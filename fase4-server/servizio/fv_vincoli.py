@@ -292,6 +292,21 @@ def _dist_m(lon1, lat1, lon2, lat2) -> float:
     return 2 * 6371000 * math.asin(min(1.0, math.sqrt(a)))
 
 
+def cabine_vicine(lon: float, lat: float, n: int = 12) -> list[dict]:
+    """Le n cabine primarie più vicine al punto dalla tabella di raccordo (rete.py), come elenco {lon, lat, nome, codice_cp,
+    area_gse (solo il codice), gestore} per `cumulo.cumulo` dell'agente D (ctx["cabine"]); [] se non ci sono."""
+    try:
+        from . import rete
+        per_cp, altre = rete.raccordo()
+    except Exception:   # noqa: BLE001 - senza raccordo niente cabina, l'analisi va avanti
+        return []
+    voci = [r for r in list(per_cp.values()) + list(altre) if r.get("lat") is not None and r.get("lon") is not None]
+    voci.sort(key=lambda r: _dist_m(lon, lat, r["lon"], r["lat"]))
+    return [{"lon": r["lon"], "lat": r["lat"], "nome": r.get("nome_cp_ed") or r.get("osm_nome") or "",
+             "codice_cp": r.get("cod_cp_ed") or "", "area_gse": r.get("cod_ac") or "", "gestore": r.get("gestore") or ""}
+            for r in voci[:n]]
+
+
 def rete_vicina(terreno, ctx: dict) -> dict:
     """Cabine primarie più vicine al terreno (tabella di raccordo di rete.py: posizioni OpenStreetMap ODbL, codice dell'area
     del GSE solo come codice, gestore) con il livello di saturazione di e-distribuzione, se c'è; criticità del comune."""
@@ -357,7 +372,10 @@ class Richiesta(BaseModel):
     lettura: Literal["norma", "prudente"] = "prudente"             # V1: la sceglie l'utente, predefinita «prudente»
     margine_m: float = Field(5, ge=0, le=100)
     pezzo_min_m2: float | None = Field(None, ge=0, le=1_000_000)  # None: dalla potenza (analisi.pezzo_minimo, V7)
-    soglia_pendenza_pct: float | None = Field(None, ge=1, le=100)  # None: quella del registro (strato di B)
+    soglia_pendenza_pct: float | None = Field(None, ge=1, le=100)  # forma vecchia: una soglia per tutte e due le letture
+    pendenza_norma_pct: float | None = Field(None, ge=1, le=100)     # None: 20 % (Paolo 30/11 ore 21:31 e 21:38)
+    pendenza_prudente_pct: float | None = Field(None, ge=1, le=100)  # None: 15 %
+    sin_idonei: bool = True                                         # «Considera i SIN aree idonee» (predefinita sì)
     area_gse: str | None = Field(None, max_length=20)
 
     @field_validator("fasce_km")
@@ -436,7 +454,17 @@ def esegui(r: Richiesta) -> dict:
     out = FA.analizza(t, r.potenza_kwp, r.cer, r.agrivoltaico, cartella(), raggio_cumulo_km=r.raggio_cumulo_km,
                       fasce_km=r.fasce_km, lettura=r.lettura, margine_m=r.margine_m, pezzo_min_m2=r.pezzo_min_m2,
                       comune_istat=(comune or {}).get("istat", ""), regione=(comune or {}).get("regione", ""),
-                      rete=rete_vicina, particelle=parti or None, soglia_pendenza_pct=r.soglia_pendenza_pct)
+                      rete=rete_vicina, particelle=parti or None, soglia_pendenza_pct=r.soglia_pendenza_pct,
+                      pendenza_norma_pct=r.pendenza_norma_pct, pendenza_prudente_pct=r.pendenza_prudente_pct,
+                      sin_idonei=r.sin_idonei, cabine=cabine_vicine(t.centroid.x, t.centroid.y))
+    # «Cosa c'è intorno?»: distanza dalla cabina primaria più vicina anche tra i numeri del cumulo (decisione delle 20:00)
+    cp = (out.get("rete") or {}).get("piu_vicina")
+    if cp and isinstance(out.get("cumulo"), dict):        # con la saturazione di e-distribuzione, se c'è
+        out["cumulo"]["cabina_primaria"] = {**(out["cumulo"].get("cabina_primaria") or {}),
+                                            **{k: cp.get(k) for k in ("nome", "codice_cp", "gestore", "distanza_m", "livello",
+                                                                      "area_gse")}}
+        out["cumulo"]["cabina_primaria"].pop("lon", None)
+        out["cumulo"]["cabina_primaria"].pop("lat", None)
     out["particelle"] = [{"riferimento": x["riferimento"], **{k: x["parti"].get(k) for k in ("sezione", "foglio", "particella")},
                           "comune": x["comune"]["nome"], "istat": x["comune"]["istat"], "area_m2": round(FR.area_m2(x["geometria"]), 1),
                           "origine": x["origine"]} for x in trovate]
@@ -477,7 +505,8 @@ def info(request: Request):
     return {"disponibile": True, "versione": FV.VERSIONE, "strati": out, "gruppi": FV.NOMI_GRUPPI,
             "moduli": {n: FV.modulo(n) is not None for n in FV.moduli(strati) + ["idonee", "cumulo", "sole"]},
             "limite_cer_kwp": FA.LIMITE_CER_KWP, "ha_mwp": FA.HA_MWP, "margine_m": FA.MARGINE_M,
-            "pezzo_min_limiti": list(FA.PEZZO_MIN_LIMITI), "pezzo_min_quota": FA.PEZZO_QUOTA, "letture": list(FA.LETTURE),
+            "pezzo_min_assoluto": FA.PEZZO_MIN_ASSOLUTO, "pezzo_min_quota": FA.PEZZO_QUOTA, "pezzo_min_regola": FA.REGOLA_PEZZO,
+            "pendenza_pct": FA.PENDENZA_PCT, "sin_idonei": FA.SIN_IDONEI, "letture": list(FA.LETTURE),
             "lettura_predefinita": FA.LETTURA_PREDEFINITA, "fasce_km": list(FI.FASCE_KM),
             "fasce_max_km": FI.FASCE_MAX_KM, "fasce_max_n": FI.FASCE_MAX_N,
             "cumulo": [{k: a.get(k) for k in ("id", "nome", "sigla", "licenza", "attribuzione", "url", "nota", "mostrabile")}
@@ -538,6 +567,40 @@ async def relazione(request: Request, formato: str = "pdf"):
         "Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
+class ImpiantiIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    terreno: dict
+    fonte: Literal["osm", "tzsam"]
+    fasce_km: list[float] | None = Field(None, max_length=8)
+
+
+@router.post("/impianti")
+async def impianti(request: Request):
+    """Impianti FV esistenti di una fonte (OSM o TZ-SAM, strati distinti) nel cerchio della fascia più lontana attorno al
+    terreno dell'analisi: `cumulo.strato_mappa` dell'agente D (TZ-SAM con nota NC e modifiche ai dati), o lettura diretta."""
+    P.limita(request, "fv_vincoli", PESI["strati"])
+    _pronto()
+    corpo = await request.body()
+    if len(corpo) > 2_000_000:
+        raise HTTPException(413, "Richiesta troppo grande.")
+    try:
+        r = ImpiantiIn.model_validate_json(corpo)
+    except ValidationError as e:
+        raise HTTPException(422, _errori(e)) from None
+    t = terreno_da(Richiesta(geometria=r.terreno, potenza_kwp=1))[0]
+    try:
+        fasce = FI.fasce_valide(r.fasce_km)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    ctx = {"dati": cartella(), "centroide": (t.centroid.x, t.centroid.y), "superficie_m2": FR.area_m2(t)}
+    reg = FV.registro()
+    a = FI.archivi(reg)[f"impianti_fv_{r.fonte}"]
+    if not a.get("mostrabile") or ((cartella() / f"{a['id']}.sqlite").exists() and not FR.archivio_mostrabile(cartella() / f"{a['id']}.sqlite")):
+        raise HTTPException(403, "La licenza di questo strato non permette di mostrarne le geometrie.")
+    fc = await run_in_threadpool(FI.impianti_mappa, t, ctx, fasce, r.fonte, reg, STRATI_MAX)
+    return FA.senza_private(fc)
+
+
 @router.get("/strati")
 def strati(request: Request, id: str, bbox: str):
     P.limita(request, "fv_vincoli", PESI["strati"])
@@ -547,7 +610,7 @@ def strati(request: Request, id: str, bbox: str):
     if s is None:
         raise HTTPException(404, "Strato sconosciuto.")
     cumulo = id in FI.ARCHIVI
-    if not s.get("mostrabile"):
+    if not s.get("mostrabile") or str(s.get("mostrabile")).lower() == "false":
         raise HTTPException(403, "La licenza di questo strato non permette di mostrarne le geometrie: si usa solo per l'analisi.")
     try:
         o, s_, e, n = (float(x) for x in bbox.split(","))
@@ -574,6 +637,9 @@ def strati(request: Request, id: str, bbox: str):
         gj = FR.geojson_elementi(f, (o, s_, e, n), STRATI_MAX, semplifica_gradi=0.00002)
     except sqlite3.Error:
         raise HTTPException(503, "Archivio dello strato non leggibile.") from None
-    return {**gj, "disponibile": True, "strato": id, "nome": s["nome"],
-            "attribuzione": s.get("attribuzione") or f"{s['fonte']} ({s['licenza']})", "licenza": s["licenza"],
-            "nota": s.get("nota", "") if cumulo else ""}
+    out = {**gj, "disponibile": True, "strato": id, "nome": s["nome"],
+           "attribuzione": s.get("attribuzione") or f"{s['fonte']} ({s['licenza']})", "licenza": s["licenza"],
+           "nota": s.get("nota", "") if cumulo else ""}
+    if cumulo and "NC" in str(s.get("licenza")):       # TZ-SAM (CC BY-NC 4.0): attribuzione e menzione delle modifiche
+        out["modifiche"] = FR.leggi_info(f).get("modifiche") or s.get("modifiche", "")
+    return out

@@ -482,7 +482,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
              ha_mwp: float | dict | None = None, comune_istat: str = "", regione: str = "", rete=None,
              particelle: list[dict] | None = None, soglia_pendenza_pct: float | None = None,
              pendenza_norma_pct: float | None = None, pendenza_prudente_pct: float | None = None,
-             sin_idonei: bool = SIN_IDONEI) -> dict:
+             sin_idonei: bool = SIN_IDONEI, cabine: list[dict] | None = None) -> dict:
     """Analisi completa (risposta di POST /api/fv-vincoli/analisi, § 5). `terreno`: shapely (Multi)Polygon EPSG:4326;
     `fasce_km`: distanze del cumulo scelte dall'utente (predefinite 1, 3, 5, 10, 20; al più 50 km); `lettura`: «norma» o
     «prudente» (le aree e i giudizi si calcolano in tutte e due, i campi principali sono quelli della lettura scelta);
@@ -525,6 +525,8 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     elif pend[lettura] != PENDENZA_PCT[lettura]:
         ctx["soglia_pendenza_pct"] = pend[lettura]
     ctx["sin_idonei"] = bool(sin_idonei)                   # per idonee.classifica (agente C)
+    if cabine:                                             # per cumulo.cumulo (agente D): cabina primaria più vicina
+        ctx["cabine"] = cabine
 
     esiti = esiti_strati(terreno, ctx, strati)
     pulite = [{k: v for k, v in e.items() if not str(k).startswith("_")} for e in esiti]   # chiavi private: mai fuori

@@ -158,8 +158,9 @@ def ambiente(tmp_path, monkeypatch):
                              "soddisfatto": True, "misura": "distanza 230 m"}], "nota": "regole di prova",
                 "motivi": ["aree agricole entro 500 m da zone industriali (prova)"], "avvertenze": []}
     idonee = types.SimpleNamespace(classifica=classifica)
-    vero = FV.modulo
-    monkeypatch.setattr(FA, "modulo", lambda n: {"idonee": idonee}.get(n) or vero(n))
+    # nessun modulo vero degli altri agenti (sole.py chiamerebbe PVGIS): solo le aree idonee di prova
+    monkeypatch.setattr(FA, "modulo", lambda n: {"idonee": idonee}.get(n))
+    monkeypatch.setattr(FV, "modulo", lambda n: None)
     ambiente_visti.clear()
     ambiente_visti.update({"ctx": visti})
     app = FastAPI()
@@ -285,7 +286,14 @@ def test_analisi(ambiente):
     assert righe["141"]["letture"]["prudente"]["esclusa_m2"] > 0 and righe["141"]["letture"]["norma"]["condizionata_m2"] > 0
     assert d["giudizi"]["prudente"]["giudizio"] and len(d["verifiche_non_fatte"]) == 5
     assert d["esclusa"]["type"] in ("Polygon", "MultiPolygon")           # V2: retino unico della parte esclusa
-    assert d["pezzo_min_automatico"] and d["pezzo_min_m2"] == 1260        # V7: 10 % di 0,9 MWp × 1,4 ha/MWp
+    assert d["pezzo_min_automatico"] and d["pezzo_min_m2"] == 2520        # V7: 20 % di 0,9 MWp × 1,4 ha/MWp, almeno 2.000 m²
+    # cabina primaria più vicina anche tra i numeri del cumulo; parametri dell'utente (pendenza, SIN) nel contesto
+    assert d["cumulo"]["cabina_primaria"]["nome"] == "CP PROVA NORD" and "lon" not in d["cumulo"]["cabina_primaria"]
+    assert ambiente_visti["ctx"]["sin_idonei"] is True and ambiente_visti["ctx"]["cabine"][0]["area_gse"] == "AC001234"
+    assert d["parametri"]["pendenza_norma_pct"] == 20 and d["parametri"]["pendenza_prudente_pct"] == 15
+    q = c.post("/api/fv-vincoli/analisi", json={**CORPO, "sin_idonei": False, "pendenza_norma_pct": 25}).json()
+    assert ambiente_visti["ctx"]["sin_idonei"] is False and ambiente_visti["ctx"]["soglia_pendenza_pct"] == 25
+    assert q["parametri"]["sin_idonei"] is False and q["parametri"]["pendenza_norma_pct"] == 25
     # V1: senza lettura vale «prudente»
     corpo = {k: v for k, v in CORPO.items() if k != "lettura"}
     assert c.post("/api/fv-vincoli/analisi", json=corpo).json()["lettura"] == "prudente"
@@ -342,12 +350,21 @@ def test_info_e_strati(ambiente):
     assert c.get("/api/fv-vincoli/strati", params={"id": "prova_fiumi", "bbox": "12.49,44.01,12.52,44.03"}).status_code == 403
     assert c.get("/api/fv-vincoli/strati", params={"id": "boh", "bbox": "12.49,44.01,12.52,44.03"}).status_code == 404
     assert c.get("/api/fv-vincoli/strati", params={"id": "prova_parco", "bbox": "10,40,12,42"}).status_code == 400
-    assert i["fasce_km"] == [1, 3, 5, 10, 20] and i["fasce_max_km"] == 50 and i["pezzo_min_limiti"] == [1000, 10000] and i["lettura_predefinita"] == "prudente"
+    assert i["fasce_km"] == [1, 3, 5, 10, 20] and i["fasce_max_km"] == 50 and i["pezzo_min_assoluto"] == 2000 and i["pendenza_pct"] == {"norma": 20, "prudente": 15} and i["lettura_predefinita"] == "prudente"
     cu = {a["id"]: a for a in i["cumulo"]}
     assert cu["impianti_fv_osm"]["pronto"] and "CC BY-NC" in cu["impianti_fv_tzsam"]["licenza"]
     # impianti esistenti come strati accendibili: riquadro grande ammesso (cerchio della fascia più lontana)
     r = c.get("/api/fv-vincoli/strati", params={"id": "impianti_fv_tzsam", "bbox": "11.9,43.6,13.1,44.5"})
     assert r.status_code == 200 and len(r.json()["features"]) == 2 and "uso non commerciale" in r.json()["nota"]
+    # strato accendibile degli impianti attorno al terreno (rotta POST /impianti): TZ-SAM con nota NC e modifiche ai dati
+    terreno = {"type": "Polygon", "coordinates": [[[12.50, 44.02], [12.506, 44.02], [12.506, 44.024], [12.50, 44.024], [12.50, 44.02]]]}
+    r = c.post("/api/fv-vincoli/impianti", json={"terreno": terreno, "fonte": "tzsam", "fasce_km": [1, 5]})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert len(j["features"]) == 2 and "CC BY-NC" in j["licenza"] and "non commerciale" in j["nota"] and "modificati" in j["modifiche"]
+    j = c.post("/api/fv-vincoli/impianti", json={"terreno": terreno, "fonte": "osm", "fasce_km": [2]}).json()
+    assert [f["properties"]["nome"] for f in j["features"]] == ["Impianto A (prova)"] and "OpenStreetMap" in j["attribuzione"]
+    assert c.post("/api/fv-vincoli/impianti", json={"terreno": terreno, "fonte": "boh"}).status_code == 422
     # archivio costruito da un ripiego chiuso: la tabella info lo dice e la rotta non lo mostra
     FR.scrivi_archivio(dati / "fv_vincoli" / "prova_parco.sqlite", {"id": "prova_parco", "mostrabile": "false"},
                        [(PARCO, "Parco", "zona B", {})])

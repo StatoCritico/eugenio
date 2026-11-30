@@ -25,6 +25,7 @@ import sqlite3
 from pathlib import Path
 
 import shapely
+import shapely.geometry
 
 from .archivio import bbox_allargato, in_metri, leggi_info
 
@@ -253,3 +254,44 @@ def cumulo_fasce(terreno, ctx: dict, fasce_km=None, strati: list[dict] | None = 
     out["fonti"] = [{"testo": f"{a['nome']}: {a['attribuzione']}" + (f"; {a['modifiche']}" if a.get("modifiche") else ""),
                      "url": a.get("url", ""), "licenza": a["licenza"]} for a in out["archivi"] if a["disponibile"]]
     return out
+
+
+def impianti_mappa(terreno, ctx: dict, fasce_km=None, fonte: str = "osm", strati: list[dict] | None = None,
+                   massimo: int = 6000) -> dict:
+    """GeoJSON degli impianti FV esistenti di una fonte («osm» o «tzsam») dentro la fascia più lontana, per lo strato
+    accendibile della mappa. Con il modulo dell'agente D si usa `cumulo.strato_mappa` (TZ-SAM senza gli impianti già in
+    OSM, con licenza, attribuzione, nota NC e modifiche ai dati); altrimenti la lettura diretta dell'archivio."""
+    from . import modulo
+    if fonte not in ("osm", "tzsam"):
+        raise ValueError("fonte: osm o tzsam")
+    fasce = fasce_valide(fasce_km)
+    aid = f"impianti_fv_{fonte}"
+    a = archivi(strati)[aid]
+    d = modulo("cumulo")
+    f = getattr(d, "strato_mappa", None) if d else None
+    if callable(f):
+        r = f(terreno, ctx, fasce)
+        fc = dict((r or {}).get(fonte) or {"type": "FeatureCollection", "features": []})
+    else:
+        dati = Path((ctx or {}).get("dati") or "")
+        p = dati / f"{aid}.sqlite"
+        fc = {"type": "FeatureCollection", "features": [], "disponibile": p.exists()}
+        if p.exists():
+            t_m = in_metri(terreno)
+            for x in _impianti(_leggi(p, bbox_allargato(terreno, max(fasce) * 1000 + 50)), fonte, t_m, max(fasce) * 1000):
+                if x["fonte"] != fonte:
+                    continue
+                from .archivio import in_gradi
+                fc["features"].append({"type": "Feature", "geometry": shapely.geometry.mapping(
+                    in_gradi(x["geom"]).simplify(0.00002, preserve_topology=True)),
+                    "properties": {"nome": x["nome"], "distanza_m": round(x["distanza_m"]), "superficie_m2": round(x["area_m2"]),
+                                   "mwp_stimati": round(x["mwp"], 3)}})
+            fc["modifiche"] = leggi_info(p).get("modifiche") or a.get("modifiche", "")
+    fc["features"] = fc.get("features", [])[:massimo]
+    fc.update(strato=aid, nome=a["nome"], licenza=fc.get("licenza") or a["licenza"],
+              attribuzione=fc.get("attribuzione") or a["attribuzione"], fasce_km=fasce)
+    fc.setdefault("disponibile", True)
+    if fonte == "tzsam":
+        fc["nota"] = fc.get("nota") or NOTA_NC
+        fc["modifiche"] = fc.get("modifiche") or a.get("modifiche", "")
+    return fc
