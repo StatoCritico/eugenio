@@ -314,7 +314,7 @@ def test_registro_due_letture_e_fasce():
     for sid in ["paesaggio_136", "beni_culturali_vincolati", "aree_archeologiche"] + \
                [k for k in reg if k.startswith("paesaggio_142_")]:
         assert (reg[sid]["effetto"], reg[sid]["effetto_prudente"]) == ("condiziona", "esclude"), sid
-    assert reg["natura2000"]["effetto"] == reg["natura2000"]["effetto_prudente"] == "condiziona"
+    assert reg["natura2000"]["effetto"] == reg["natura2000"]["effetto_prudente"] == "esclude"   # V5 (30/11)
 
 
 def test_valuta_due_letture(dati):

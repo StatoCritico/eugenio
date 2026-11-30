@@ -20,9 +20,9 @@
 id = "natura2000"
 nome = "Rete Natura 2000 (SIC, ZSC, ZPS)"
 gruppo = "ambiente"
-effetto = "condiziona"
-effetto_prudente = "condiziona"
-norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze)"
+effetto = "esclude"
+effetto_prudente = "esclude"
+norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze); esclude per decisione di Paolo del 30/11/2026 (V5), anche nella lettura «norma»"
 fascia_m = 0
 vicino_m = 2000
 fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
