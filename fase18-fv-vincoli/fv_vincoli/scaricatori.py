@@ -294,8 +294,9 @@ def feature_in_geometrie(features: Iterable[dict]) -> Iterator[tuple]:
             yield g, dict(f.get("properties") or {})
 
 
-def elementi_spezzati(righe: Iterable[tuple], passo: float = PASSO) -> Iterator[tuple]:
-    """(geom, nome, tipo, attributi) → stessi elementi con i poligoni grandi già spezzati (scrivi_archivio non li rispezza)."""
+def elementi_spezzati(righe: Iterable[tuple], passo: float = PASSO, semplifica_gradi: float = 0.0) -> Iterator[tuple]:
+    """(geom, nome, tipo, attributi) → stessi elementi con i poligoni grandi già spezzati (scrivi_archivio non li rispezza).
+    `semplifica_gradi` semplifica i pezzi dei poligoni enormi, che leggi_vettoriale non ha semplificato (1e-5° ≈ 1 m)."""
     for g, nome, tipo, attr in righe:
         if g is None or g.is_empty:
             continue
@@ -305,7 +306,14 @@ def elementi_spezzati(righe: Iterable[tuple], passo: float = PASSO) -> Iterator[
             parti = pezzi(solo_poligoni(g), passo) if solo_poligoni(g) is not None else []
         else:
             parti = [g]
+        grande = semplifica_gradi and shapely.get_num_coordinates(g) > GRANDE
         for p in parti:
+            if grande:
+                p = shapely.simplify(p, semplifica_gradi, preserve_topology=True)
+                if not p.is_valid:
+                    p = solo_poligoni(shapely.make_valid(p))
+                if p is None or p.is_empty:
+                    continue
             yield p, nome, tipo, attr
 
 

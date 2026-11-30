@@ -136,26 +136,28 @@ def _strato(sid: str) -> dict:
 
 # ---------------------------------------------------------------------------------------------- costruzione
 def costruisci_frane_pai(gdb: Path, dest: Path, bbox=None) -> dict:
-    """Dal FileGDB della mosaicatura frane: frane_pai_p3p4 e frane_pai_p1p2 (semplificati a 1 m, spezzati su griglia)."""
+    """Dal FileGDB della mosaicatura frane: frane_pai_p3p4 e frane_pai_p1p2 (semplificati a 1 m, spezzati su griglia).
+    Una lettura filtrata per archivio (where sul campo della classe), così in memoria resta un blocco alla volta."""
     from .scaricatori import elementi_spezzati, leggi_vettoriale
-    from pyogrio import list_layers
+    from pyogrio import list_layers, read_info
     strati = [l for l, t in list_layers(gdb) if t and "Polygon" in str(t)] or [list_layers(gdb)[0][0]]
-    righe = {"frane_pai_p3p4": [], "frane_pai_p1p2": []}
-    conta: dict[str, int] = {}
-    for layer in strati:
-        for g, a in leggi_vettoriale(gdb, layer=layer, semplifica_m=1.0, bbox=bbox):
-            testo = next((v for k, v in a.items() if k.lower().startswith("per_fr")), "") or ""
-            c = classe_frana(testo)
-            if c is None:
-                continue
-            conta[c] = conta.get(c, 0) + 1
-            righe[STRATO_FRANE[c]].append((g, CLASSI_FRANE[c], c, {"classe": c, "testo": testo}))
-    out = {}
-    for sid, el in righe.items():
-        s = _strato(sid)
-        out[sid] = scrivi_archivio(Path(dest) / f"{sid}.sqlite",
-                                   _info(s, anno="2024", edizione="v5.0 – 2024", classi=json.dumps(conta)),
-                                   elementi_spezzati(el))
+    out, conta = {}, {}
+    for sid, classi in (("frane_pai_p3p4", ("P4", "P3")), ("frane_pai_p1p2", ("P2", "P1", "AA"))):
+        def righe():
+            for layer in strati:
+                campo = next((f for f in read_info(gdb, layer=layer)["fields"] if f.lower().startswith("per_fr")), None)
+                where = " OR ".join(f"{campo} LIKE '%{c}'" for c in classi) if campo else None
+                for g, a in leggi_vettoriale(gdb, layer=layer, semplifica_m=1.0, bbox=bbox, where=where):
+                    testo = a.get(campo, "") if campo else ""
+                    c = classe_frana(testo)
+                    if c not in classi:
+                        continue
+                    conta[c] = conta.get(c, 0) + 1
+                    yield g, CLASSI_FRANE[c], c, {"classe": c, "testo": testo}
+        s_ = _strato(sid)
+        out[sid] = scrivi_archivio(Path(dest) / f"{sid}.sqlite", _info(s_, anno="2024", edizione="v5.0 – 2024"),
+                                   elementi_spezzati(righe(), semplifica_gradi=1e-5))
+    log.info("frane PAI: elementi per classe %s", conta)
     return out
 
 
@@ -174,7 +176,7 @@ def costruisci_alluvioni(cartella: Path, dest: Path, bbox=None, solo: set | None
         el = ((g, nome, cl, {"scenario": a.get("scenario", "")})
               for g, a in leggi_vettoriale(shp, semplifica_m=1.0, bbox=bbox))
         out[sid] = scrivi_archivio(Path(dest) / f"{sid}.sqlite", _info(s, anno="2020", edizione="v5.0 – 2020"),
-                                   elementi_spezzati(el))
+                                   elementi_spezzati(el, semplifica_gradi=1e-5))
     return out
 
 
