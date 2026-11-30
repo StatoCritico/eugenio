@@ -37,7 +37,7 @@ from pathlib import Path
 import shapely
 from shapely.geometry import mapping
 
-from . import NOMI_GRUPPI, VERSIONE, modulo, moduli, registro
+from . import NOMI_GRUPPI, VERSIONE, avvisi, modulo, moduli, registro
 from .archivio import area_m2, esito_vuoto, in_gradi, in_metri, ripara, valuta_strato
 from .intorno import FASCE_KM, cumulo_fasce, fasce_valide
 
@@ -529,6 +529,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         ctx["cabine"] = cabine
 
     esiti = esiti_strati(terreno, ctx, strati)
+    avvisi.arricchisci(esiti, regione)                     # tappa 2: cartografia ricognitiva, usi civici «da chiedere»
     pulite = [{k: v for k, v in e.items() if not str(k).startswith("_")} for e in esiti]   # chiavi private: mai fuori
     idoneita, motivo = _chiama("idonee", "classifica", pulite, ctx)
     if not isinstance(idoneita, dict):
@@ -575,7 +576,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
                 if scelta["stima"] else "parti escluse tolte con la loro geometria")
     if scelta["geometria_riservata"]:
         nota_sup += "; " + NOTA_RISERVATA
-    return senza_private({
+    out = senza_private({
         "terreno": mapping(terreno), "superficie_m2": round(sup, 1), "utilizzabile_m2": utile,
         "utilizzabile": scelta["geometria"], "esclusa": scelta["esclusa_geometria"], "margine_m": margine_m,
         "pezzo_min_m2": pezzi[tipo], "pezzo_min_automatico": pezzo_auto,
@@ -597,7 +598,14 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "domande": [{**d, "gruppi": list(d["gruppi"])} for d in DOMANDE], "verifiche_non_fatte": [dict(v) for v in VERIFICHE_NON_FATTE],
         "centroide": [round(c.x, 6), round(c.y, 6)], "comune_istat": comune_istat or "", "regione": regione,
         "versione": VERSIONE,
+        # tappa 2: nota «cartografia ricognitiva» per paesaggio e beni culturali; licenza dei risultati (CC BY-SA 4.0 se
+        # si usano esiti di strati CC BY-SA: alluvioni ISPRA, IFFI; GeoJSON dell'area utile sempre CC BY 4.0)
+        "note_gruppi": avvisi.note_gruppi(pulite, regione),
+        "licenze": avvisi.licenze(pulite, strati, cumulo),
     })
+    # «solo elaborazioni» (tappa 2): nessuna geometria fuori dal terreno né sotto chiavi non previste
+    avvisi.solo_elaborazioni(out, terreno)
+    return out
 
 
 def riassunto_gruppi(esiti: list[dict], lettura: str = "norma") -> list[dict]:

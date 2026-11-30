@@ -17,7 +17,7 @@
 //     particella), «Dove sono i vincoli?» (gruppi con i semafori), «Cosa c'è intorno?» (impianti esistenti per fascia, OSM
 //     e TZ-SAM sommati senza doppioni; cabina primaria più vicina; producibilità); poi le verifiche NON fatte e le fonti.
 //     «Scarica la relazione (PDF)» → POST /api/fv-vincoli/relazione?formato=pdf con lo stesso corpo (e la lettura scelta);
-//     «Scarica i numeri (CSV)» con la licenza scritta nel file (CC BY 4.0, o CC BY-NC 4.0 se ci sono numeri TZ-SAM, V6);
+//     «Scarica i numeri (CSV)» con la licenza scritta nel file (CC BY 4.0, o CC BY-NC 4.0 se ci sono numeri TZ-SAM, V6; CC BY-SA 4.0 se si usano esiti di alluvioni ISPRA o IFFI, tappa 2);
 //     «Scarica l'area utile (GeoJSON)» solo se nessuno strato a licenza chiusa la taglia (V3). Classi delle aree idonee
 //     con testi e colori distinti (V4).
 // Mappa: ortofoto, particelle catastali (strati_gl.js), strati «mostrabili» dei vincoli (/api/fv-vincoli/strati), area utile
@@ -172,10 +172,11 @@
       { strato: "prova_fiumi", nome: "Corsi d'acqua e fasce di 150 m (prova)", gruppo: "paesaggio", effetto: "condiziona", effetto_prudente: "esclude", esito: "vicino", area_m2: 0, quota: 0, distanza_m: 320, elementi: [{ nome: "Fiume di prova", tipo: "fiume", distanza_m: 320, area_m2: 0 }], norma: "D.Lgs. 42/2004 art. 142 c. 1 lett. c", fonte: "prova", licenza: "CC BY 4.0", anno: "2024", nota: "" },
       { strato: "prova_beni", nome: "Beni culturali (prova)", gruppo: "beni_culturali", effetto: "condiziona", effetto_prudente: "esclude", esito: "non_disponibile", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "D.Lgs. 42/2004 artt. 10 e 45", fonte: "prova", licenza: "non dichiarata", anno: "", nota: "archivio non ancora preparato sul server" },
       { strato: "prova_frane", nome: "Frane (prova)", gruppo: "rischi", effetto: "esclude", effetto_prudente: "esclude", esito: "non_disponibile", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "", fonte: "prova", licenza: "CC BY 4.0", anno: "", nota: "archivio non ancora preparato sul server" },
+      { strato: "prova_alluvioni", nome: "Alluvioni P3 (prova)", gruppo: "rischi", effetto: "esclude", effetto_prudente: "esclude", esito: "nessuna", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "D.Lgs. 49/2010", fonte: "prova", licenza: "CC BY-SA 4.0", anno: "2020", nota: "" },
       { strato: "prova_uso_suolo", nome: "Uso del suolo agricolo (prova)", gruppo: "suolo", effetto: "informa", effetto_prudente: "informa", esito: "interferenza", area_m2: sup, quota: 1, distanza_m: 0, elementi: [], norma: "", fonte: "prova", licenza: "CC BY 4.0", anno: "2023", nota: "" },
     ];
     const gr = (l) => [{ gruppo: "ambiente", nome: "Ambiente", semaforo: "rosso", n: 2, non_disponibili: 0, domanda: "vincoli" }, { gruppo: "paesaggio", nome: "Paesaggio", semaforo: l === "prudente" ? "rosso" : "giallo", n: 1, non_disponibili: 0, domanda: "vincoli" },
-      { gruppo: "beni_culturali", nome: "Beni culturali", semaforo: "grigio", n: 1, non_disponibili: 1, domanda: "vincoli" }, { gruppo: "rischi", nome: "Rischi naturali", semaforo: "grigio", n: 1, non_disponibili: 1, domanda: "vincoli" },
+      { gruppo: "beni_culturali", nome: "Beni culturali", semaforo: "grigio", n: 1, non_disponibili: 1, domanda: "vincoli" }, { gruppo: "rischi", nome: "Rischi naturali", semaforo: "verde", n: 2, non_disponibili: 1, domanda: "vincoli" },
       { gruppo: "suolo", nome: "Suolo e uso agricolo", semaforo: "verde", n: 1, non_disponibili: 0, domanda: "si_puo_fare" }];
     const fasce = (b.fasce_km || FASCE_PREDEFINITE).map((k, i) => ({ km: k, n: i * 2 + 1, n_osm: i + 1, n_tzsam: i, ettari: (i * 2 + 1) * 2.1, mwp: (i * 2 + 1) * 1.3 }));
     const lettura = b.lettura || "prudente";
@@ -206,6 +207,10 @@
       domande: [{ id: "si_puo_fare", titolo: "Si può fare?", gruppi: ["suolo", "idonee"] }, { id: "vincoli", titolo: "Dove sono i vincoli?", gruppi: ["ambiente", "paesaggio", "beni_culturali", "rischi"] }, { id: "intorno", titolo: "Cosa c'è intorno?", gruppi: ["cumulo", "rete", "sole"] }],
       verifiche_non_fatte: VERIFICHE,
       fonti: [{ testo: "DATI SINTETICI DI PROVA: nessuna fonte reale" }], area_gse: b.area_gse || null,
+      note_gruppi: { paesaggio: { testo: "Cartografia ricognitiva, non certificativa (prova); per il vincolo vero: visualizzatore del MiC / geoportale regionale.", collegamenti: [{ testo: "SITAP – visualizzatore del Ministero della cultura", url: "https://sitap.cultura.gov.it/" }] },
+        beni_culturali: { testo: "Cartografia ricognitiva, non certificativa (prova); per il vincolo vero: visualizzatore del MiC / geoportale regionale.", collegamenti: [{ testo: "Vincoli in Rete – Ministero della cultura", url: "https://cultura.gov.it/vincoli-in-rete-ricerca-sia-di-tipo-alfanumerico-che-cartografico" }] } },
+      licenze: { relazione: "CC BY-SA 4.0", numeri: "CC BY-SA 4.0", area_utile: "CC BY 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.it", nc: true, strati_sa: [{ strato: "prova_alluvioni", nome: "Alluvioni P3 (prova)", licenza: "CC BY-SA 4.0" }],
+        testo: "Licenza dei risultati: CC BY-SA 4.0, perché l'analisi usa gli esiti di strati distribuiti con licenza CC BY-SA 4.0 (Alluvioni P3 (prova)): chi riusa o modifica la relazione, la pagina o il CSV deve distribuirli con la stessa licenza. Il GeoJSON dell'area utile resta CC BY 4.0. I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero: quella parte è CC BY-NC 4.0 (uso non commerciale)." },
       nota_area_gse: "area convenzionale proposta dalla mappa del GSE; verifica ufficiale: GSE",
       avvertenza: "Primo controllo indicativo, non sostituisce il certificato di destinazione urbanistica, la consultazione degli strumenti di pianificazione e il parere degli enti." };
   }
@@ -430,9 +435,17 @@
         e.nome || e.strato, `${ESITI[e.esito] || e.esito} (${EFFETTI[effetto(e, L)] || effetto(e, L)}${effetto(e, "prudente") !== e.effetto ? `; per legge: ${EFFETTI[e.effetto] || e.effetto}` : ""})${e.nota ? ` – ${e.nota}` : ""}`,
         e.esito === "non_disponibile" ? "–" : `${num(100 * (e.quota || 0), 1)} %`, dist(e.distanza_m), e.norma || ""]), { titolo: gr.nome, num: [2, 3] }));
       det.appendChild(h("p", "aiuto", es.map((e) => `${e.nome}: ${e.fonte || ""}${e.licenza ? ` (${e.licenza})` : ""}${e.anno ? `, ${e.anno}` : ""}`).join(" · ")));
+      notaGruppo(det, d, gr.gruppo);
       box.appendChild(det);
     }
     return gruppi.length;
+  }
+  // tappa 2: paesaggio e beni culturali, «cartografia ricognitiva, non certificativa» con i collegamenti per il vincolo vero
+  function notaGruppo(det, d, gruppo) {
+    const n = d.note_gruppi && d.note_gruppi[gruppo]; if (!n) return;
+    const p = h("p", "aiuto nota-ricognitiva"); p.append(n.testo || "");
+    (n.collegamenti || []).filter((c) => /^https?:\/\//.test(c.url || "")).forEach((c, k) => { p.append(k ? " · " : " Dove verificarlo: "); const a = h("a", null, c.testo || c.url); a.href = c.url; a.rel = "noopener"; a.target = "_blank"; p.appendChild(a); });
+    det.appendChild(p);
   }
   function blocco(box, n, titolo, testo) {
     const sec = h("section", "domanda-vincoli"); sec.setAttribute("aria-label", titolo);
@@ -536,7 +549,10 @@
     // fonti e avvertenza
     const fonti = h("details", "fonti-vincoli"); fonti.appendChild(h("summary", null, "Fonti e licenze"));
     const fl = h("ul"); (d.fonti || []).forEach((f) => { const li = h("li"); if (f.url) { const a = h("a", null, f.testo); a.href = f.url; li.appendChild(a); } else li.textContent = f.testo; fl.appendChild(li); });
-    fonti.appendChild(fl); box.appendChild(fonti);
+    fonti.appendChild(fl);
+    if (d.licenze && d.licenze.testo) { const pl = h("p", `aiuto licenza-risultati${d.licenze.relazione === "CC BY-SA 4.0" ? " licenza-sa" : ""}`); pl.append(d.licenze.testo, " ");
+      if (d.licenze.url) { const a = h("a", null, d.licenze.relazione); a.href = d.licenze.url; a.rel = "noopener"; a.target = "_blank"; pl.appendChild(a); } fonti.appendChild(pl); if (d.licenze.relazione === "CC BY-SA 4.0") fonti.open = true; }
+    box.appendChild(fonti);
     box.appendChild(h("p", "aiuto avvertenza-vincoli", d.avvertenza || ""));
   }
   $("scarica-relazione").addEventListener("click", async () => {
@@ -561,7 +577,11 @@
   // ================================================================== file scaricabili (V3 e V6)
   // numeri dell'analisi (area utile, per particella, cumulo per fascia, cabina): CC BY 4.0, o CC BY-NC 4.0 dichiarata se ci
   // sono numeri TZ-SAM; l'area utile in GeoJSON solo se non la taglia nessuno strato con licenza chiusa
-  const licenzaNumeri = () => ((st.esito && st.esito.cumulo && st.esito.cumulo.nota_nc) ? "CC BY-NC 4.0 (uso non commerciale: contiene numeri derivati da TZ-SAM di TransitionZero)" : "CC BY 4.0");
+  // tappa 2: CC BY-SA 4.0 se l'analisi usa esiti di strati CC BY-SA (alluvioni ISPRA, IFFI); con TZ-SAM la parte del cumulo resta CC BY-NC
+  const licenzaNumeri = () => { const d = st.esito || {}, nc = !!(d.cumulo && d.cumulo.nota_nc), sa = !!(d.licenze && d.licenze.numeri === "CC BY-SA 4.0");
+    const nomi = sa ? (d.licenze.strati_sa || []).map((x) => x.nome).join(", ") : "";
+    if (sa) return `CC BY-SA 4.0 (usa esiti di strati CC BY-SA 4.0: ${nomi}; chi lo riusa o lo modifica lo distribuisce con la stessa licenza)${nc ? "; i numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero: quella parte è CC BY-NC 4.0, uso non commerciale" : ""}`;
+    return nc ? "CC BY-NC 4.0 (uso non commerciale: contiene numeri derivati da TZ-SAM di TransitionZero)" : "CC BY 4.0"; };
   const nomeBase = () => { const p = (st.esito && st.esito.particelle) || []; return `vincoli_fv_${p.length ? String(p[0].riferimento).toLowerCase().replace(/[^a-z0-9]+/g, "_") : "terreno"}`; };
   $("scarica-numeri").addEventListener("click", () => {
     const d = st.esito; if (!d) return;

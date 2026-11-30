@@ -359,12 +359,124 @@ def scarica_osm_terre(cartella: Path, url: str = OSM_TERRE) -> int:
     return _scarica_file(url, cartella / url.rsplit("/", 1)[-1])
 
 
+# ------------------------------------------------------------------------------------------ verifica dei nomi (tappa 2)
+# Tappa 2 (01/12/2026): i nomi degli strati del SITAP e del Geoportale nazionale vengono da una sessione del 30/11 e dal
+# workspace i due servizi non rispondono (SITAP e EEA: connessione chiusa; MASE: «Access Denied» dell'Akamai). Prima
+# della costruzione completa, sull'host: `verifica` legge i GetCapabilities, dice quali nomi mancano e propone il nome
+# più simile; le correzioni sicure finiscono in `<lavoro>/correzioni_nomi.json` e scarico e costruzione le applicano da
+# sé (senza cambiare il codice). Le correzioni dubbie restano «da decidere» nell'uscita: si mettono a mano nel file.
+ZONE = {                                                   # riquadri di prova (lon0, lat0, lon1, lat1), ~20 km attorno
+    "murgia": (16.21, 40.62, 16.69, 40.98),                # 40,80 N 16,45 E (Altamura–Gravina, il caso del webinar)
+    "rimini": (12.32, 43.88, 12.81, 44.24),                # Rimini, 44,06 N 12,57 E (Emilia-Romagna, fase 17)
+}
+CORREZIONI = "correzioni_nomi.json"
+SOGLIA_SICURA = 0.92                                       # somiglianza minima per una correzione automatica
+
+
+def nomi_capabilities(xml: bytes) -> list[str]:
+    """Nomi dei FeatureType di un GetCapabilities WFS (1.0, 1.1, 2.0; GeoServer e MapServer)."""
+    import xml.etree.ElementTree as ET
+    try:
+        radice = ET.fromstring(xml)
+    except ET.ParseError as e:
+        raise IOError(f"GetCapabilities non leggibile: {xml[:200]!r}") from e
+    out = []
+    for ft in radice.iter():
+        if ft.tag.rsplit("}", 1)[-1] != "FeatureType":
+            continue
+        for c in ft:
+            if c.tag.rsplit("}", 1)[-1] == "Name" and (c.text or "").strip():
+                out.append(c.text.strip())
+                break
+    return out
+
+
+def leggi_correzioni(lavoro: Path = LAVORO) -> dict:
+    """{nome vecchio: nome giusto} da `<lavoro>/correzioni_nomi.json` (vuoto se il file non c'è o è rovinato)."""
+    p = Path(lavoro) / CORREZIONI
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        return {str(k): str(v) for k, v in (d.get("correzioni", d) or {}).items() if isinstance(v, str) and v}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def corretta(f: Fonte, correzioni: dict) -> Fonte:
+    """La fonte con il nome dello strato corretto, se c'è una correzione per il suo `layer`."""
+    import dataclasses
+    nuovo = correzioni.get(f.layer) if f.layer else None
+    return dataclasses.replace(f, layer=nuovo) if nuovo and nuovo != f.layer else f
+
+
+def _url_capabilities(f: Fonte) -> str:
+    v = "2.0.0" if f.servizio == "geoserver" else "1.1.0"
+    return _con_parametri(f.url if isinstance(f.url, str) else f.url[0], service="WFS", version=v,
+                          request="GetCapabilities")
+
+
+def _simili(nome: str, nomi: list[str]) -> list[tuple[str, float]]:
+    """Nomi più simili (somiglianza 0–1), confrontando anche senza lo spazio di lavoro («sitap_ws:» …) e senza
+    maiuscole."""
+    import difflib
+    breve = lambda n: n.split(":", 1)[-1].lower()                     # noqa: E731
+    out = []
+    for n in nomi:
+        r = max(difflib.SequenceMatcher(None, nome.lower(), n.lower()).ratio(),
+                difflib.SequenceMatcher(None, breve(nome), breve(n)).ratio())
+        if n.lower() == nome.lower() or breve(n) == breve(nome):
+            r = 1.0
+        out.append((n, round(r, 3)))
+    return sorted((x for x in out if x[1] >= 0.6), key=lambda x: -x[1])[:3]
+
+
+def verifica_nomi(fonti: Iterable[Fonte], lavoro: Path = LAVORO, leggi: Callable[[str], bytes] | None = None,
+                  scrivi: bool = True, pausa: float = 2.0) -> dict:
+    """Confronta i `layer` delle fonti WFS con i GetCapabilities dei servizi (uno per servizio, con pausa tra l'uno e
+    l'altro). Per ogni nome: «ok», «corretto» (un solo nome molto simile: correzione automatica) o «da decidere» (nessun
+    nome simile o più candidati). Con `scrivi` le correzioni sicure si aggiungono a `<lavoro>/correzioni_nomi.json`."""
+    leggi = leggi or (lambda u: _leggi(u, tentativi=3, pausa=5.0))
+    per_url: dict[str, list[Fonte]] = {}
+    for f in fonti:
+        if f.servizio in ("geoserver", "mapserver") and f.layer:
+            per_url.setdefault(_url_capabilities(f), []).append(f)
+    out: dict = {"servizi": {}, "ok": [], "corretti": {}, "da_decidere": {}, "errori": {}}
+    for k, (url, ff) in enumerate(per_url.items()):
+        if k:
+            time.sleep(pausa)
+        try:
+            nomi = nomi_capabilities(leggi(url))
+        except Exception as e:                                       # noqa: BLE001 - un servizio fermo non ferma gli altri
+            out["errori"][url] = str(e)[:300]
+            continue
+        out["servizi"][url] = len(nomi)
+        insieme = set(nomi)
+        for f in ff:
+            if f.layer in insieme:
+                out["ok"].append(f.layer)
+                continue
+            simili = _simili(f.layer, nomi)
+            sicuri = [n for n, r in simili if r >= SOGLIA_SICURA]
+            if len(sicuri) == 1:
+                out["corretti"][f.layer] = sicuri[0]
+            else:
+                out["da_decidere"][f.layer] = [{"nome": n, "somiglianza": r} for n, r in simili]
+    if scrivi and out["corretti"]:
+        Path(lavoro).mkdir(parents=True, exist_ok=True)
+        tutte = {**leggi_correzioni(lavoro), **out["corretti"]}
+        (Path(lavoro) / CORREZIONI).write_text(json.dumps({"correzioni": tutte, "aggiornato": time.strftime("%Y-%m-%d %H:%M")},
+                                                          ensure_ascii=False, indent=1), encoding="utf-8")
+        out["file_correzioni"] = str(Path(lavoro) / CORREZIONI)
+    return out
+
+
 # ------------------------------------------------------------------------------------------ scarico di un gruppo
 def scarica_fonti(fonti: Iterable[Fonte], lavoro: Path = LAVORO, bbox=None, strati: list[str] | None = None) -> dict:
     """Scarica i grezzi di ogni fonte in `lavoro/<strato>/<fonte>/`. Un servizio che non risponde non ferma gli
-    altri: finisce in `errori`. Le fonti di ripiego si scaricano solo se le principali dello strato falliscono."""
+    altri: finisce in `errori`. Le fonti di ripiego si scaricano solo se le principali dello strato falliscono.
+    I nomi degli strati si correggono con `<lavoro>/correzioni_nomi.json`, se c'è (comando `verifica`)."""
     out: dict = {"cartella": str(lavoro), "fonti": {}, "errori": {}}
-    fonti = [f for f in fonti if not strati or f.strato in strati]
+    corr = leggi_correzioni(lavoro)
+    fonti = [corretta(f, corr) for f in fonti if not strati or f.strato in strati]
     riuscite: set[str] = set()
     for f in sorted(fonti, key=lambda f: f.ripiego):
         if f.ripiego and f.strato in riuscite:
@@ -661,7 +773,8 @@ def costruisci_fonti(fonti: Iterable[Fonte], strati_reg: list[dict], lavoro: Pat
                bbox=None, strati: list[str] | None = None, costruttori: dict | None = None) -> dict:
     """Un archivio `<id>.sqlite` per ogni strato del registro che ha grezzi in `lavoro/<id>/`."""
     per_strato: dict[str, list[Fonte]] = {}
-    for f in fonti:
+    corr = leggi_correzioni(lavoro)
+    for f in (corretta(x, corr) for x in fonti):
         per_strato.setdefault(f.strato, []).append(f)
     out = {}
     for s in strati_reg:
@@ -1012,21 +1125,33 @@ def main(argv: list[str] | None = None) -> int:
                                                                "beni culturali")
     sp = p.add_subparsers(dest="comando", required=True)
     for nome, aiuto in (("scarica", "scarica i grezzi dai servizi pubblici"),
-                        ("costruisci", "costruisce gli archivi <id>.sqlite")):
+                        ("costruisci", "costruisce gli archivi <id>.sqlite"),
+                        ("verifica", "confronta i nomi degli strati con i GetCapabilities (SITAP, MASE)")):
         c = sp.add_parser(nome, help=aiuto)
         c.add_argument("--gruppo", choices=GRUPPI, required=True, action="append",
                        help="si può ripetere: --gruppo ambiente --gruppo paesaggio")
         c.add_argument("--bbox", type=float, nargs=4, metavar=("LON0", "LAT0", "LON1", "LAT1"), default=None,
                        help="solo un riquadro (prove); senza, tutta Italia")
+        c.add_argument("--zona", choices=sorted(ZONE), default=None,
+                       help="riquadro di prova già pronto (~20 km): " + ", ".join(f"{k} {v}" for k, v in ZONE.items()))
         c.add_argument("--strati", nargs="*", default=None, help="solo questi id del registro")
         c.add_argument("--lavoro", type=Path, default=LAVORO, help=f"grezzi (predefinita {LAVORO})")
         if nome == "costruisci":
             c.add_argument("--dest", type=Path, default=CARTELLA, help=f"archivi (predefinita {CARTELLA})")
             c.add_argument("--pulisci", action="store_true", help="cancella i grezzi degli strati costruiti")
+        if nome == "verifica":
+            c.add_argument("--non-scrivere", action="store_true", help=f"non aggiornare {CORREZIONI}")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    bbox = tuple(a.bbox) if a.bbox else None
+    bbox = tuple(a.bbox) if a.bbox else (ZONE[a.zona] if a.zona else None)
     out = {}
+    if a.comando == "verifica":
+        from . import strati_paesaggio
+        fonti = [f for g in a.gruppo for f in (FONTI if g == "ambiente" else strati_paesaggio.fonti_gruppo(g))
+                 if not a.strati or f.strato in a.strati]
+        r = verifica_nomi(fonti, a.lavoro, scrivi=not a.non_scrivere)
+        print(json.dumps(r, ensure_ascii=False, indent=1))
+        return 1 if r["errori"] and not r["servizi"] else 0
     for g in a.gruppo:
         if a.comando == "scarica":
             out[g] = comando_scarica(g, bbox, a.lavoro, a.strati)

@@ -302,7 +302,27 @@ def _tabella_gruppi(esito: dict, gruppi_id, gruppi_sem: dict, nomi: dict) -> lis
         b.append(R.Tabella(titolo=f"{nomi.get(g, g)} – semaforo {SEMAFORI[sem]}",
                            intestazioni=["Strato", "Esito (effetto)", "Quota %", "Distanza m", "Norma", "Elementi e note"],
                            righe=righe, decimali=[None, None, 1, 0, None, None]))
+        nota = nota_gruppo(esito, g)
+        if nota:
+            b.append(R.Avvertenza(livello="info", testo=nota))
     return b
+
+
+def nota_gruppo(esito: dict, gruppo: str) -> str:
+    """Tappa 2: nota «cartografia ricognitiva, non certificativa» di paesaggio e beni culturali con i collegamenti al
+    visualizzatore del MiC e al geoportale regionale (indirizzi interi: nel PDF si leggono e si copiano)."""
+    n = (esito.get("note_gruppi") or {}).get(gruppo)
+    if not n:
+        return ""
+    coll = "; ".join(f"{c.get('testo')}: {c.get('url')}" for c in n.get("collegamenti") or [] if c.get("url"))
+    return (n.get("testo") or "") + (f" Dove verificarlo: {coll}." if coll else "")
+
+
+def licenza_relazione(esito: dict) -> str:
+    """Licenza del documento (report.Documento.licenza): CC BY-SA 4.0 se l'analisi usa esiti di strati CC BY-SA
+    (alluvioni ISPRA, IFFI: tappa 2), altrimenti CC BY 4.0."""
+    lic = (esito.get("licenze") or {}).get("relazione")
+    return lic if lic in ("CC BY 4.0", "CC BY-SA 4.0") else "CC BY 4.0"
 
 
 def documento(esito: dict, mappa_: dict | None) -> R.Documento:
@@ -520,7 +540,9 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
         R.Avvertenza(testo=esito.get("avvertenza") or AVVERTENZA_TESTO)] + ([
         R.Avvertenza(livello="attenzione", testo="Licenza di questa relazione: CC BY-NC 4.0 (uso non commerciale), perché i numeri "
                      "del cumulo includono dati TZ-SAM di TransitionZero (CC BY-NC 4.0).")]
-        if (esito.get("cumulo") or {}).get("nota_nc") else []) + [
+        if (esito.get("cumulo") or {}).get("nota_nc") else []) + ([
+        R.Avvertenza(livello="attenzione", testo=(esito.get("licenze") or {}).get("testo") or "")]
+        if licenza_relazione(esito) == "CC BY-SA 4.0" else []) + [
         R.Paragrafo(testo=f"Analisi EuGEnio versione {esito.get('versione', '')}; strati e regole come nel registro della fase 18 "
                           "(codice aperto su github.com/statocritico/eugenio).")]))
 
@@ -538,11 +560,17 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
             visti.add(f)
             fonti.append(R.Fonte(testo=f[:1000]))
     nc = bool((esito.get("cumulo") or {}).get("nota_nc"))
+    lic = licenza_relazione(esito)
+    sa = lic == "CC BY-SA 4.0"
     fonti.append(R.Fonte(testo="Elaborazione: EuGEnio – eugenio.statocritico.it (dati elaborati "
-                               + ("CC BY-NC 4.0: contiene numeri derivati da TZ-SAM, uso non commerciale)" if nc else "CC BY 4.0)"),
+                               + (f"{lic}: usa esiti di strati CC BY-SA 4.0" if sa else "")
+                               + ("; " if sa and nc else "")
+                               + ("CC BY-NC 4.0: contiene numeri derivati da TZ-SAM, uso non commerciale" if nc else "")
+                               + ("" if sa or nc else "CC BY 4.0") + ")"
+                               + ("; GeoJSON dell'area utile CC BY 4.0" if sa else ""),
                          url=R.SITO))
     ps = esito.get("particelle") or []
-    return R.Documento(titolo="Valutazione vincoli per fotovoltaico a terra",
+    return R.Documento(titolo="Valutazione vincoli per fotovoltaico a terra", licenza=lic,
                        sottotitolo=f"Relazione di fattibilità preliminare – {_terreno_testo(esito)}"[:300],
                        nome_file=(f"vincoli_fv_{ps[0]['riferimento']}" if ps else "vincoli_fv_terreno")[:100],
                        sezioni=sez, fonti=fonti[:100])
