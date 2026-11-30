@@ -92,6 +92,7 @@ sito/
   fv-cabine.html    Fotovoltaico › Cabine primarie (17/11/2026; verificata il 23/11): fv_cabine.js
   fv-curve.html     Fotovoltaico › Curve di carico (24/11/2026, in lavorazione): strumenti/load-curve.zip; skill AU da fare
   fv-cer.html       Fotovoltaico › CER – Sviluppo impianti FV (24/11/2026, sperimentale): fv_cer.js, cer_fv_calcolo.js
+  fv-vincoli.html   Fotovoltaico › Valutazione vincoli per fotovoltaico a terra (30/11/2026, fase 18, sperimentale): fv_vincoli.js
                     (calcoli senza DOM, provati con Node), esempi/cer_fv_sedi_esempio.csv e cer_fv_curve_esempio.csv (sintetici)
   pluviometria.html Clima e meteo › Dati pluviometrici (22/11/2026; verificata il 23/11): pluviometria.js e pioggia_gl.js
                     (indice, immagini e legenda della pioggia, usato anche da rete_elettrica.js)
@@ -647,6 +648,33 @@ in `parti/scena_home.html`, in cima al fascio di luce dietro la torre) è un col
 Voce **Curve di carico** (`fv-curve.html`, prima del gruppo Fotovoltaico, in lavorazione): skill `load-curve` per
 e-distribuzione (`sito/strumenti/load-curve.zip`, dallo zip di Paolo del 24/11 con POD e percorsi d'esempio al posto di quelli veri) e skill per il Portale Consumi dell'Acquirente Unico, quando ci sarà
 l'accesso da persona giuridica.
+
+## Fotovoltaico › Valutazione vincoli per fotovoltaico a terra (30/11/2026, fase 18, sperimentale)
+
+Pagina `fv-vincoli.html` + `fv_vincoli.js` in Fotovoltaico, dopo «CER – Sviluppo impianti FV» («S» nel menu, avviso
+sperimentale; contratto in `fase18-fv-vincoli/CONTRATTO.md`). Struttura delle pagine con mappa: a sinistra mappa con
+ortofoto, «Confini delle particelle catastali» e «Contorni degli edifici» (`strati_gl.js`), strati dei vincoli
+**mostrabili** (caselle da `/api/fv-vincoli/info`, geometrie da `/api/fv-vincoli/strati` dallo zoom 12), impianti FV
+esistenti (punti arancioni, se il cumulo dà le coordinate), cerchio del cumulo, superficie utilizzabile (verde), terreno
+(bordo giallo), righello e immagine scaricabile; a destra tre passi:
+
+1. **Terreno**: «Dati catastali» (righe comune con ricerca sull'elenco `/api/comuni`, sezione, foglio, particella;
+   «+ aggiungi particella», «Trova sulla mappa», «Svuota») o «Scegli sulla mappa» (clic = particella del punto,
+   **Maiuscolo + clic** la aggiunge; per questo la mappa ha `boxZoom: false`).
+2. **Impianto**: potenza di riferimento in kWp o MWp; casella **CER** attiva solo sotto 1 MWp (sopra disabilitata, spenta e
+   con la spiegazione in `#nota-cer`); agrivoltaico; raggio del cumulo (1–50 km, 30). Con la CER la pagina legge dal
+   browser l'area convenzionale del GSE del centro del terreno (`R.gse.areaNelPunto` e `R.gse.aree`, come `rete.js`):
+   poligono solo sulla mappa (fuori dalle immagini scaricate), al server e nella relazione solo il codice `area_gse`.
+3. **Esiti**: giudizio sintetico a bordo colorato con i motivi, superficie e potenza, aree idonee (riquadro in evidenza con
+   la CER), vincoli per gruppo con i semafori (rosso esclude, giallo condizioni o verifiche, verde nessuna interferenza,
+   grigio dati non ancora disponibili), impianti esistenti per fascia e più vicini, cabine primarie, fonti e licenze,
+   avvertenza; «Scarica la relazione (PDF)» (`POST /api/fv-vincoli/relazione?formato=pdf`).
+
+Collegamento salvabile (`collegamento.js`): `kwp`, `unita`, `raggio`, `cer`, `agri` (controlli) e `p` = particelle
+`comune*sezione*foglio*particella` separate da `_` (comune col codice ISTAT quando è noto), `calcolato=1` per rifare
+l'analisi all'apertura; mai file né geometrie; regione della piccola mappa esclusa (`regione: false`). Con `?prova=1`
+risposte sintetiche generate nella pagina (particelle, strati, analisi, PDF minimo), dichiarate con l'avviso di `rete.js`.
+Prove: `tests/test_fv_vincoli_browser.py`.
 
 Pagina `fv-cer.html` in Fotovoltaico, dopo Cabine primarie («S» nel menu, avviso sperimentale). Proposta e scelte aperte:
 `documenti/PROPOSTA_TERRENI_CER_2026-11-24.md` (Project). Struttura di Cabine primarie: mappa con ortofoto, livelli e

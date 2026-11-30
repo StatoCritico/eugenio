@@ -52,6 +52,10 @@ COPY fase10-edifici3d/fonti/sagome_regionali.d /app/fonti/sagome_regionali.d
 # «Aggiungi DBTR» (07/11/2026, servizio/dbtr_coda.py): stati, nomi e controllo leggero dello zip della coda (in testa solo
 # libreria standard; la preparazione la fa il servizio edifici-coda con l'immagine energia-edifici)
 COPY fase10-edifici3d/edifici3d/coda.py /app/edifici3d/
+# (30/11/2026) fase 18 «Valutazione vincoli per fotovoltaico a terra»: pacchetto fv_vincoli (registro degli strati, archivi
+# SQLite letti con sqlite3 + shapely + pyproj, analisi, particelle dal WFS catastale), usato da servizio/fv_vincoli.py; i
+# moduli che scaricano e costruiscono gli archivi girano sull'host, ma stanno nello stesso pacchetto (import solo se servono)
+COPY fase18-fv-vincoli/fv_vincoli /app/fv_vincoli
 # registro delle versioni (07/11/2026): la newsletter mensile mette le voci del mese nella sezione «Novità di EuGEnio»
 COPY fase5-sito/novita.toml /app/novita.toml
 COPY fase4-server/servizio /app/servizio

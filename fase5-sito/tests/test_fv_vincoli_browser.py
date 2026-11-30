@@ -1,0 +1,176 @@
+"""Fotovoltaico › «Valutazione vincoli per fotovoltaico a terra» (fv-vincoli.html, fv_vincoli.js; fase 18, 30/11/2026).
+
+Sui file: voce sperimentale del menu dopo «CER – Sviluppo impianti FV» (tendina e telefono), avviso sperimentale, script
+nell'ordine giusto, niente localStorage né dati di mercato, indirizzo del GSE solo in rete.js, avvertenza legale.
+In Chromium con ?prova=1 (risposte sintetiche della pagina, nessun server): casella CER disabilitata e spenta sopra 1 MWp e
+attiva sotto, particelle dai dati catastali e dal clic sulla mappa (Maiuscolo + clic le aggiunge), analisi finta con
+giudizio, semafori e aree idonee in evidenza con la CER, scarico della relazione PDF, collegamento salvabile con i soli dati
+catastali e le opzioni, 375 px senza scorrimento orizzontale, nessun errore JS.
+"""
+from __future__ import annotations
+
+import functools
+import re
+import sys
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+QUI = Path(__file__).resolve().parents[1]
+SITO = QUI / "sito"
+sys.path.insert(0, str(QUI))
+import costruisci_pagine as C  # noqa: E402
+
+S = "window.EUGENIO_FV_VINCOLI"
+
+
+# ---------------------------------------------------------------------------------------------- file
+def test_menu_pagina_e_script():
+    t = (C.PARTI / "testata.html").read_text(encoding="utf-8")
+    assert ('<li><a href="fv-cer.html">CER – Sviluppo impianti FV <span class="cantiere prova">sperimentale</span></a></li>'
+            '<li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova">sperimentale</span></a></li>') in t
+    assert re.search(r'<li><a href="fv-cer.html">CER – Sviluppo impianti FV <span class="cantiere prova breve"[^\n]*\n\s*'
+                     r'<li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova breve" title="sperimentale">', t)
+    assert t.count('href="fv-vincoli.html"') == 2
+    s = (SITO / "fv-vincoli.html").read_text(encoding="utf-8")
+    assert "<h1>Valutazione vincoli per fotovoltaico a terra</h1>" in s and 'class="messaggio attenzione sperimentale"' in s
+    assert "<title>EuGEnio – Valutazione vincoli per fotovoltaico a terra</title>" in s
+    assert re.search(r'<script src="rete\.js\?v=\w+"></script>\s*<script src="fv_vincoli\.js\?v=\w+"></script>', s)
+    assert re.search(r'<script src="collegamento\.js\?v=\w+"></script>', s)
+    piatto = re.sub(r"\s+", " ", s)
+    assert "CC BY-NC-SA 3.0 IT" in piatto and "certificato di destinazione urbanistica" in piatto and "nei file c'è solo il codice" in piatto
+    for k in ("kwp", "unita", "raggio", "cer", "agri"):
+        assert f'data-collegamento="{k}"' in s
+    assert C.main(["--controlla"]) == 0
+    js = (SITO / "fv_vincoli.js").read_text(encoding="utf-8")
+    codice = "\n".join(r for r in js.splitlines() if not r.lstrip().startswith("//"))
+    assert "arcgis.com" not in js and "localStorage" not in codice and "sessionStorage" not in codice
+    assert not re.search(r"(?i)\b(pun|psv|igi|ttf)\b", codice)
+    assert "toLocaleString(" not in codice and "Intl.NumberFormat" not in codice
+
+
+# ---------------------------------------------------------------------------------------------- Chromium
+class Silenzioso(SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+@pytest.fixture(scope="module")
+def base():
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Silenzioso, directory=str(SITO)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_address[1]}/"
+    srv.shutdown()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    pw = pytest.importorskip("playwright.sync_api")
+    with pw.sync_playwright() as p:
+        try:
+            b = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
+        except Exception as e:  # noqa: BLE001
+            pytest.skip(f"Chromium non disponibile: {e}")
+        yield b
+        b.close()
+
+
+def _apri(browser, base, larghezza=1366, query="?prova=1"):
+    ctx = browser.new_context(viewport={"width": larghezza, "height": 900}, accept_downloads=True)
+    pg = ctx.new_page()
+    pg.errori = []
+    pg.on("pageerror", lambda e: pg.errori.append(str(e)))
+    pg.goto(base + "fv-vincoli.html" + query)
+    pg.wait_for_function(f"{S} && {S}.st.pronto", timeout=30000)
+    return ctx, pg
+
+
+def _riga(pg, i, comune, foglio, particella):
+    r = pg.locator("#righe-particelle .riga-particella").nth(i)
+    campi = r.locator("input")
+    if comune is not None:
+        campi.nth(0).fill(comune)
+    campi.nth(2).fill(foglio)
+    campi.nth(3).fill(particella)
+
+
+def test_casella_cer(browser, base):
+    ctx, pg = _apri(browser, base)
+    assert pg.locator(".rete-prova").is_visible()                       # dati sintetici dichiarati
+    assert not pg.locator("#cer").is_disabled()                          # 900 kWp: attiva
+    pg.check("#cer")
+    pg.fill("#potenza", "1000")                                          # 1 MWp esatto: non vale più
+    assert pg.locator("#cer").is_disabled() and not pg.locator("#cer").is_checked()
+    assert "non vale" in pg.inner_text("#nota-cer")
+    pg.fill("#potenza", "999")
+    assert not pg.locator("#cer").is_disabled() and not pg.locator("#cer").is_checked()
+    pg.fill("#potenza", "2")
+    pg.select_option("#unita", "mwp")                                    # 2 MWp
+    assert pg.locator("#cer").is_disabled()
+    pg.fill("#potenza", "0.5")                                           # 0,5 MWp
+    assert not pg.locator("#cer").is_disabled()
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_analisi_relazione_e_collegamento(browser, base):
+    ctx, pg = _apri(browser, base)
+    _riga(pg, 0, "Rimini (RN)", "73", "140")
+    pg.click("#aggiungi-particella")
+    _riga(pg, 1, None, "73", "141")                                      # il comune si ripete da solo
+    assert pg.locator("#righe-particelle .riga-particella").nth(1).locator("input").first.input_value() == "Rimini (RN)"
+    pg.click("#trova-particelle")
+    pg.wait_for_function("document.querySelectorAll('.riga-particella.trovata').length === 2", timeout=20000)
+    assert "2 particelle trovate" in pg.inner_text("#messaggio-terreno")
+    pg.check("#cer")
+    pg.click("#analizza")
+    pg.wait_for_function(f"{S}.st.esito && !document.querySelector('#scarica-relazione').disabled", timeout=30000)
+    testo = pg.inner_text("#esiti")
+    assert "Giudizio sintetico: fattibile con condizioni" in testo
+    assert "Aree idonee e area del GSE (CER)" in testo and pg.locator(".riquadro-idonee.in-evidenza").count() == 1
+    assert pg.locator(".gruppo-vincoli .semaforo").count() == 3 and "dato non ancora disponibile" in pg.text_content("#esiti")
+    assert "regione=" not in pg.evaluate("location.search")             # la regione della piccola mappa non va nel collegamento
+    assert re.search(r"252\.008 m²", testo)                              # punto delle migliaia
+    corpo = pg.evaluate(f"{S}.st.corpo")
+    assert corpo["cer"] is True and corpo["potenza_kwp"] == 900 and [p["particella"] for p in corpo["particelle"]] == ["140", "141"]
+    assert corpo["particelle"][0]["comune"] == "099014"
+    # relazione PDF (in prova: PDF sintetico fatto nel browser)
+    with pg.expect_download() as d:
+        pg.click("#scarica-relazione")
+    f = d.value
+    assert f.suggested_filename.endswith(".pdf") and Path(f.path()).read_bytes().startswith(b"%PDF")
+    assert "Download avviato" in pg.inner_text("#messaggio-relazione")
+    # collegamento: solo dati catastali e opzioni, poi pagina nuova che rifà l'analisi
+    pg.wait_for_function("/calcolato=1/.test(document.getElementById('collegamento-indirizzo').value)", timeout=10000)
+    link = pg.input_value("#collegamento-indirizzo")
+    assert "p=099014**73*140_099014**73*141" in link and "cer=1" in link and "kwp=900" in link
+    ctx.close()
+    ctx, pg = _apri(browser, base, query="?" + link.split("?", 1)[1])
+    pg.wait_for_function(f"{S}.st.esito", timeout=30000)
+    assert pg.locator("#cer").is_checked() and pg.locator(".riga-particella.trovata").count() == 2
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_scegli_sulla_mappa_e_telefono(browser, base):
+    ctx, pg = _apri(browser, base, 375)
+    pg.click("#modo-mappa")
+    assert pg.locator("#aiuto-mappa").is_visible() and not pg.locator("#aiuto-catasto").is_visible()
+    pg.evaluate(f"{S}.st.det.jumpTo({{center: [12.60, 44.03], zoom: 15}})")
+    pg.locator("#mappa-dettaglio").scroll_into_view_if_needed()
+    box = pg.locator("#mappa-dettaglio").bounding_box()
+    pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    pg.wait_for_function("document.querySelectorAll('.riga-particella.trovata').length === 1", timeout=20000)
+    pg.keyboard.down("Shift")
+    pg.mouse.click(box["x"] + box["width"] / 2 + 120, box["y"] + box["height"] / 2)
+    pg.keyboard.up("Shift")
+    pg.wait_for_function("document.querySelectorAll('.riga-particella.trovata').length === 2", timeout=20000)
+    pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)                 # senza Maiuscolo: ricomincia
+    pg.wait_for_function("document.querySelectorAll('.riga-particella.trovata').length === 1", timeout=20000)
+    pg.click("#analizza")
+    pg.wait_for_function(f"{S}.st.esito", timeout=30000)
+    assert not pg.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+    assert not pg.errori, pg.errori
+    ctx.close()

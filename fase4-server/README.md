@@ -1227,6 +1227,7 @@ bloccherebbe anche chi usa le API dei dati aperti con uno script.
 | `patrimonio` | `/api/patrimonio` | 2.000 edifici |
 | `luogo` | `/api/patrimonio` con `luogo=1` (ricerca di un luogo, 17/11/2026, oltre a «patrimonio») | `LUOGO_ORA` (300) |
 | `immobili_pa` | `/api/immobili-pa/cerca`, `/particella/{ref}`, `/bene/{id}` (17/11/2026) | 1.200 |
+| `fv_vincoli` | `/api/fv-vincoli/particella`, `/particella/punto`, `/strati` (1), `/analisi` (5), `/relazione` (10) (30/11/2026, fase 18) | 300 |
 | `cer_fv` | `/api/cer-fv/terreni` (24/11/2026), `/api/cer-fv/vincoli` (24/11/2026 sera: vincoli paesaggistici della Regione nel riquadro `bbox`, al massimo 0,25 gradi² e 6.000 poligoni, da `DATI/vincoli/vincoli_er.sqlite`) | 600 |
 | `immobili_pa_ente` | `/api/immobili-pa/ente/{chiavi}`, `/ente/{chiave}/beni` (peso 1) e `/ente/{chiave}/punti` (peso 3), 22/11/2026; più il tetto orario di tutto il sito `IMMOBILI_PA_ENTE_TETTO_ORA` (30.000, oltre: 503) | 600 |
 | `report` | `/api/report`, `/api/report/{tipo}` | 60 |
@@ -1305,6 +1306,25 @@ fase 17 (`python -m cer_fv terreni`): terreni in proprietà di enti pubblici con
 Campi: riferimento, centro, area, comune, foglio e particella, ente (nome, settore, sede, chiave derivata), numero di enti,
 tipologie, utilizzo, `prob_coltura` (0-100), `classe_coltura`, `campagne`, `quota_dichiarata`. Nessun dato AGREA oltre
 all'indicatore, nessun codice fiscale né soggetto cedente (prove in `tests/test_cer_fv.py`).
+
+## Valutazione vincoli per fotovoltaico a terra (fase 18, 30/11/2026)
+
+Rotte di `servizio/fv_vincoli.py` per **Fotovoltaico › Valutazione vincoli per fotovoltaico a terra** (fase 5); relazione PDF
+in `servizio/fv_vincoli_relazione.py`. Pacchetto della fase 18 copiato nell'immagine in `/app/fv_vincoli`; archivi degli
+strati letti da `DATI/fv_vincoli/<id>.sqlite` (`CARTELLA_FV_VINCOLI` per spostarli), preparati sull'host
+(`python -m fv_vincoli costruisci`). Dettagli e contratto: `fase18-fv-vincoli/README.md` e `CONTRATTO.md`.
+
+| Rotta | Cosa dà |
+|---|---|
+| `GET /api/fv-vincoli/info` | strati del registro con `pronto` (archivio presente), anno, `mostrabile`; moduli presenti; versione; `{"disponibile": false}` senza il pacchetto |
+| `GET /api/fv-vincoli/particella?comune=&sezione=&foglio=&particella=` | Feature GeoJSON della particella (comune per nome, ISTAT o Belfiore): parquet della fase 7 se c'è, altrimenti WFS catastale AdE (CC BY 4.0); 404 se non c'è, 422 se ambigua |
+| `GET /api/fv-vincoli/particella/punto?lon=&lat=` | particella che contiene il punto (non strade né acque) |
+| `POST /api/fv-vincoli/analisi` | `{"particelle": [...] \| "geometria": GeoJSON, "potenza_kwp", "cer", "agrivoltaico", "raggio_cumulo_km", "area_gse"}` → § 5 del contratto, con `rete`, `gruppi` (semafori), `particelle`, `comune`, `avvertenza`; terreno al più 2.000 ha |
+| `POST /api/fv-vincoli/relazione?formato=pdf` | stesso corpo → PDF (copertina con mappa AGEA o schema, vincoli per gruppo, aree idonee, superficie e potenza, producibilità, cumulo, rete con l'area GSE solo come codice, avvertenza, fonti) |
+| `GET /api/fv-vincoli/strati?id=&bbox=` | GeoJSON di uno strato `mostrabile` nel riquadro (al massimo 0,25 gradi², 6.000 elementi); 403 per gli strati con licenza chiusa |
+
+Limite per IP `fv_vincoli` (300 all'ora; particella, punto e strati pesano 1, l'analisi 5, la relazione 10). Il WFS catastale
+usa i tetti della ricerca di un luogo (`CATASTO_WFS_TETTO_ORA`, al più 4 chiamate insieme). Prove: `tests/test_fv_vincoli.py`.
 
 ## Immobili delle Pubbliche Amministrazioni (17/11/2026, `?v=20261117a`)
 

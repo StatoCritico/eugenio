@@ -1,0 +1,42 @@
+# Registro degli strati della fase 18 – Valutazione vincoli per fotovoltaico a terra (§ 3 del contratto, CONTRATTO.md).
+#
+# Una tabella [[strato]] per strato, un blocco per strato separato da una riga vuota: ogni agente aggiunge i suoi IN FONDO,
+# sotto un commento col suo gruppo (A ambiente/paesaggio, B rischi/suolo/sole, C aree idonee, D impianti FV e cumulo), così
+# l'unione dei rami non tocca le righe degli altri. Letto e controllato da fv_vincoli.registro() (campi obbligatori: id,
+# nome, gruppo, effetto, fonte, licenza, modulo; gruppi e effetti ammessi sotto; id unici).
+#
+# Campi:
+#   id           nome del file <id>.sqlite nella cartella dei dati (/srv/energia/dati/fv_vincoli)
+#   nome         nome leggibile (pagina e relazione)
+#   gruppo       ambiente | paesaggio | beni_culturali | rischi | suolo | idonee | cumulo | rete | sole
+#   effetto      esclude | condiziona | segnala | idonea | informa
+#                («esclude»: la parte coperta, con la fascia, si toglie dalla superficie utilizzabile)
+#   norma        riferimento normativo breve, verificato
+#   fascia_m     fascia di rispetto attorno all'elemento (0 = solo sovrapposizione)
+#   vicino_m     entro questa distanza l'esito è «vicino» (segnalato, non escluso)
+#   fonte, url, licenza, attribuzione, copertura (nazionale | <regione>), note
+#   mostrabile   false se la licenza non permette di mostrare o servire le geometrie (rotta /api/fv-vincoli/strati)
+#   modulo       modulo di fv_vincoli che lo scarica e lo costruisce (scarica(dest), costruisci(dest)) e, se ha valuta(),
+#                lo valuta; senza valuta() lo strato si valuta in modo generico (archivio.valuta_strato)
+#
+# Esempio (commentato: lo strato vero lo aggiunge l'agente A):
+#
+# [[strato]]
+# id = "natura2000"
+# nome = "Rete Natura 2000 (SIC, ZSC, ZPS)"
+# gruppo = "ambiente"
+# effetto = "esclude"
+# norma = "Dir. 92/43/CEE e 2009/147/CE; D.Lgs. 190/2024 art. 11-bis"
+# fascia_m = 0
+# vicino_m = 3000
+# fonte = "MASE"
+# url = "https://www.mase.gov.it/"
+# licenza = "CC BY 4.0"
+# attribuzione = "Rete Natura 2000: MASE (CC BY 4.0)"
+# copertura = "nazionale"
+# mostrabile = true
+# modulo = "strati_ambiente"
+# note = ""
+
+# ------------------------------------------------------------------------------------------------ agente E (prove)
+# Nessuno strato vero: quelli dei gruppi li aggiungono gli agenti A–D qui sotto.
