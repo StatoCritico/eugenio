@@ -413,6 +413,13 @@ def main(argv=None) -> int:
     dl.add_argument("--uscita", type=Path, default=Path("/dati/dbsn")); dl.add_argument("--sigla", required=True)
     dl.add_argument("--punto", nargs=2, type=float, metavar=("LON", "LAT"), required=True)
     dl.add_argument("--lavoro", type=Path, default=Path("/lavoro"))
+    da = sub.add_parser("dbsn-altezze", help="altezze del DB topografico regionale nelle sagome DBSN (colonne h_regionale …, 30/11/2026)")
+    da.add_argument("--regione", required=True, help="regione con un DB topografico con le altezze (lombardia)")
+    da.add_argument("--province", default="", help="sigle separate da virgola (predefinite: tutte quelle della regione)")
+    da.add_argument("--lavoro", type=Path, default=Path("/lavoro"), help="cartella temporanea (pezzi scaricati, cancellati)")
+    da.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"), help="cartella dei GeoPackage DBSN")
+    da.add_argument("--pezzi", default="", help="solo questi pezzi di 0,05° (es. 189_906), per le prove")
+    da.add_argument("--rifai", action="store_true", help="rifà anche i pezzi già fatti")
     cr = sub.add_parser("coda-ripristina", help="torna all'archivio precedente di un comune (copie in _precedenti/)")
     cr.add_argument("--archivio", type=Path, default=Path("/dati/edifici")); cr.add_argument("--zona", required=True)
     cr.add_argument("--comune", required=True)
@@ -439,6 +446,26 @@ def main(argv=None) -> int:
                 esiti.append({"sigla": s, "errore": str(e)})
             print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
         return 0 if all("errore" not in e for e in esiti) else 1
+    if a.cmd == "dbsn-altezze":
+        from . import altezze_regionali as AR
+        reg = a.regione.strip().lower()
+        if reg not in AR.REGIONI:
+            p.error(f"regione non prevista: {reg} ({', '.join(AR.REGIONI)})")
+        sigle = [x.strip().upper() for x in a.province.split(",") if x.strip()] or AR.REGIONI[reg]["province"]
+        a.lavoro.mkdir(parents=True, exist_ok=True)
+        esiti = []
+        for s in dict.fromkeys(sigle):
+            f = a.uscita / f"{s}.gpkg"
+            if not f.exists():
+                esiti.append({"sigla": s, "errore": f"{f} non c'è: prima `dbsn --province {s}`"})
+            else:
+                try:
+                    esiti.append(AR.elabora_provincia(f, reg, a.lavoro, rifai=a.rifai,
+                                                      solo_pezzi=[x.strip() for x in a.pezzi.split(",") if x.strip()] or None))
+                except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
+                    esiti.append({"sigla": s, "errore": str(e)})
+            print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
+        return 0 if all("errore" not in e and not e.get("errori") for e in esiti) else 1
     if a.cmd in ("coda", "coda-ripristina"):
         from . import coda as CO
         if a.cmd == "coda-ripristina":

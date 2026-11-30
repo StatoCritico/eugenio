@@ -300,6 +300,37 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   435 con l'altezza (mediana 11 m), 35 s.
 - Test: `tests/test_dbsn.py` (GeoPackage, celle, misura su raster sintetici, servizio del MASE simulato) e
   `fase4-server/tests/test_edifici_dbsn.py` (rotta).
+- **Altezze dai DB topografici regionali** (tappa 2, 30/11/2026, `edifici3d/altezze_regionali.py`; prima regione
+  Lombardia, DBGT 020101 «Unità volumetrica», `UN_VOL_AV`, CC BY 4.0, adattatore `lombardia_dbgt`):
+  `python -m edifici3d dbsn-altezze --regione lombardia [--province LO,CR] --lavoro <temporanea> --uscita /dati/dbsn`
+  (`--pezzi 189_906` per una prova, `--rifai` per rifare i pezzi già fatti). Il GeoPackage DBSN della provincia deve
+  esserci già (`dbsn --province …`). Colonne aggiunte con `ALTER TABLE` (idempotente; i file vecchi si leggono come
+  prima): `h_regionale` (gronda), `colmo_regionale` (solo se più alto di 0,5 m), `quota_regionale` (base), `fonte_regionale`,
+  `anno_regionale`, `licenza_regionale` («CC BY 4.0 (Regione Lombardia)»), `corpi_regionali`; tabella `pezzi_regionali`
+  (un lavoro interrotto riprende dal pezzo dopo) e voce `altezze_regionali` in `info`. Passi: pezzi di 0,05° con sagome →
+  unità volumetriche del pezzo (+100 m) dall'ArcGIS della Regione a pagine di 2.000, in un GeoJSON temporaneo in
+  `--lavoro` cancellato subito → adattatore → abbinamento in metri (per ogni sagoma: corpi che le stanno dentro per almeno
+  metà della loro area più quello con la sovrapposizione più grande; abbinata se coprono ≥ 50 % della sagoma o se il
+  corpo migliore ha IoU ≥ 0,5; gronda pesata sull'area dei corpi al suolo, colmo = sommità più alta, sotterranei esclusi)
+  → scarti con `plausibilita.giudica` e sotto 1,5 m (l'altezza non si scrive, la sagoma passa a LiDAR/OSM/vicini) →
+  VACUUM. Anno: `DATA_INI` del DBGT, altrimenti `anno_edizione` della fonte in `fonti/regioni.toml` (2025, revisione RNDT
+  del 25/08/2025). Correzione dell'adattatore: con `UN_VOL_EX` «02» (estrusione per altezza, l'87 % dei volumi di Lodi)
+  `UN_VOL_QE` ripete l'altezza e non è una quota: la base è la z dei vertici (prima la quota del terreno veniva 0).
+  **D2** (`con_misura_regionale`, chiamata da `dbsn.proprieta_altezza`): fra altezza regionale e LiDAR vale quella con
+  l'anno più recente (a parità d'anno la regionale, `PARI`), l'altra va in `altra_misura` `{origine, altezza, anno}`;
+  quota: DTM LiDAR → quota regionale → quota Z del DBSN.
+  **Prova dal vivo del 30/11/2026, Lodi** (zip DBSN `LO_dbsn_2025-07-28.zip` 54,6 MB, `dbsn.prepara` 68 s, 49.395 sagome,
+  15,6 MB): 58 pezzi, 180.562 volumi letti (con i doppioni ai margini), 7 min in tutto (~3–10 s per pagina di 2.000);
+  **48.210 sagome abbinate (97,6 %), 48.170 con l'altezza**, 40 scartate, 7.208 con il colmo, 37.182 con un solo corpo e
+  6.078 con due; anni dal `DATA_INI`: 2008 per 48.063 (poi 2007, 2009, 2015, 2019; nessuno dall'edizione); delle 1.185
+  non abbinate 1.119 hanno `fonte_dbsn` «03» (non dal DBGT). Peso: 15,6 → 20,9 MB dopo il VACUUM (+34 %, ~110 byte per
+  edificio). Confronto con il LiDAR PST (`calcola_cella`, celle 949_4531 e 949_4530, volo 2010, 789 sagome con tutte e due):
+  `h_regionale − h_lidar` mediana −1,7 m (p10 −4,3, p25 −2,5, p75 −0,9, p90 −0,3), |Δ| ≤ 1 m nel 28 %, ≤ 2 m nel 63 %;
+  quote: mediana −0,1 m. `UN_VOL_AV` è quindi la **gronda** (il 90° percentile del LiDAR prende parte del tetto). A Lodi
+  il DBGT è del 2008 e il volo PST del 2010: dove la cella LiDAR è misurata vince il LiDAR, altrove il DBGT.
+  Test: `tests/test_altezze_regionali.py` (abbinamento 1:1, più corpi, sovrapposizione insufficiente, scarti, colonne su
+  un GeoPackage già fatto, provincia col servizio simulato, D2), `fase4-server/tests/test_edifici_dbsn.py`
+  (`test_altezze_regionali_d2`) e `fase5-sito/tests/test_mappe_browser.py` (`test_sagome_dbsn_con_altezze_regionali_d2`).
 
 Verifiche fatte (§ 3): il catasto AdE in blocco non ha i fabbricati; aggregati Protezione Civile nazionali senza
 altezze; DBTR UVL con altezze ±3 m (da verificare se gronda o colmo, e se c'è il numero di piani); DTM ER 5×5 m
