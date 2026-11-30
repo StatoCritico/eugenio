@@ -1,0 +1,6 @@
+# venv della fase 18 sull'host (costruzione degli archivi); l'api usa solo sqlite3 + shapely + pyproj
+shapely>=2.0
+pyproj>=3.6
+pyogrio>=0.7
+geopandas>=0.14
+pytest>=8
