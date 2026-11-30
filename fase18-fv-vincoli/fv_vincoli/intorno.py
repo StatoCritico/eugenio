@@ -11,8 +11,10 @@ Decisioni di Paolo del 30/11/2026 (20:00) sul cumulo:
 
     cumulo_fasce(terreno, ctx, fasce_km) -> dict
 
-Se il modulo `cumulo` (agente D) espone `per_fasce(terreno, ctx, fasce_km)` si usa quello (stesso formato di uscita);
-altrimenti il calcolo è qui, sugli archivi del § 2. Per compatibilità con il primo archivio unito dell'agente D
+Se il modulo `cumulo` (agente D, rifatto il 30/11 sera) espone `cumulo(terreno, ctx, fasce_km)` si usa quello e la sua
+uscita (per fascia `osm`, `tzsam_solo`, `totale`) si traduce nel formato di qui con `da_cumulo_d` (adattatore semplice);
+se espone `per_fasce` (stesso formato di qui) si usa quello; altrimenti il calcolo è qui, sugli archivi del § 2 (ripiego
+da togliere quando il modulo di D è unito). Per compatibilità con il primo archivio unito dell'agente D
 (`impianti_fv.sqlite`), se quello OSM manca si legge quello come OSM (gli impianti con la sola fonte «tzsam» negli attributi
 contano come TZ-SAM).
 """
@@ -46,6 +48,9 @@ ARCHIVI = {
         "effetto": "informa", "fonte": "TransitionZero Solar Asset Mapper (TZ-SAM)", "licenza": "CC BY-NC 4.0",
         "mostrabile": True, "url": "https://www.transitionzero.org/products/solar-asset-mapper",
         "attribuzione": "TZ-SAM © TransitionZero (CC BY-NC 4.0, uso non commerciale)", "nota": "CC BY-NC 4.0, uso non commerciale",
+        # condizioni d'uso CC BY: dire se e come i dati sono stati modificati (vale quella scritta nell'archivio, se c'è)
+        "modifiche": ("dati modificati da EuGEnio: ritaglio sull'Italia, geometrie convertite e semplificate per la mappa, "
+                      "potenza stimata dalla superficie, impianti già in OpenStreetMap esclusi dai conteggi"),
     },
 }
 UNITO = "impianti_fv"        # archivio unito del primo ramo dell'agente D (letto come OSM se quello OSM manca)
@@ -121,12 +126,59 @@ def _impianti(righe: list[tuple], fonte: str, t_m, raggio_m: float) -> list[dict
     return list(out.values())
 
 
+def da_cumulo_d(r: dict, fasce: list[float], strati: list[dict] | None = None, dati=None) -> dict:
+    """Adattatore: uscita di `cumulo.cumulo` dell'agente D → formato di `cumulo_fasce` (quello che leggono pagina e PDF).
+    Si tengono i numeri aggregati (mai l'elenco degli impianti: sulla mappa vanno come strati accendibili)."""
+    arch = archivi(strati)
+    dati = Path(dati or "")
+    out = {"disponibile": bool(r.get("disponibile")), "fasce_km": r.get("fasce_km") or fasce, "raggio_km": max(fasce),
+           "fasce": [], "archivi": [], "doppioni": None, "piu_vicino_m": None, "fonti": [], "nota": r.get("nota") or "",
+           "nota_nc": "", "calcolo": "cumulo.cumulo (agente D)", "metodo": r.get("metodo") or "",
+           "licenza": r.get("licenza") or "", "indici": r.get("indici") or {}, "progetti_iter": r.get("progetti_iter")}
+    for f in r.get("fasce") or []:
+        o, t, tot = f.get("osm") or {}, f.get("tzsam_solo") or {}, f.get("totale") or {}
+        out["fasce"].append({"km": f.get("km"), "n": int(tot.get("n") or 0), "n_osm": int(o.get("n") or 0),
+                             "n_tzsam": int(t.get("n") or 0), "ettari": float(tot.get("ettari") or 0),
+                             "mwp": float(tot.get("mwp_stimati") or 0),
+                             "quota_superficie_pct": tot.get("quota_superficie_pct"), "area_fascia_km2": f.get("area_fascia_km2")})
+    imp = r.get("impianti") or []
+    if imp:
+        out["piu_vicino_m"] = min(float(x.get("distanza_m") or 0) for x in imp)
+    if any(f["n_tzsam"] for f in out["fasce"]) or "NC" in str(r.get("licenza") or ""):
+        out["nota_nc"] = NOTA_NC
+    for aid, a in arch.items():
+        presente = (dati / f"{aid}.sqlite").exists()
+        info = leggi_info(dati / f"{aid}.sqlite") if presente else {}
+        out["archivi"].append({"id": aid, "nome": a["nome"], "sigla": a["sigla"], "licenza": a["licenza"],
+                               "attribuzione": a["attribuzione"], "url": a.get("url", ""), "mostrabile": bool(a.get("mostrabile")),
+                               "nota": a.get("nota", "") if presente else NOTA_MANCA, "disponibile": presente,
+                               "archivio": aid, "edizione": info.get("edizione") or info.get("anno") or "",
+                               "modifiche": info.get("modifiche") or a.get("modifiche", "")})
+    for x in r.get("fonti") or []:
+        if isinstance(x, dict) and x.get("usata", True):
+            testo = x.get("attribuzione") or x.get("fonte") or ""
+            if x.get("licenza") and x["licenza"] not in testo:
+                testo += f" ({x['licenza']})"
+            if x.get("modifiche"):
+                testo += f"; {x['modifiche']}"
+            if testo:
+                out["fonti"].append({"testo": testo, "licenza": x.get("licenza", "")})
+    if r.get("cabina_primaria"):
+        out["cabina_primaria"] = r["cabina_primaria"]
+    return out
+
+
 def cumulo_fasce(terreno, ctx: dict, fasce_km=None, strati: list[dict] | None = None) -> dict:
     """Numeri aggregati per fascia (cumulativi: «entro k km» dal bordo del terreno) degli impianti FV a terra esistenti,
     OSM e TZ-SAM sommati senza doppioni."""
     from . import modulo
     fasce = fasce_valide(fasce_km)
     d = modulo("cumulo")
+    f_d = getattr(d, "cumulo", None) if d else None
+    if callable(f_d):
+        r = f_d(terreno, ctx, fasce)
+        if isinstance(r, dict):
+            return da_cumulo_d(r, fasce, strati, (ctx or {}).get("dati"))
     f = getattr(d, "per_fasce", None) if d else None
     if callable(f):
         r = f(terreno, ctx, fasce)
@@ -151,9 +203,10 @@ def cumulo_fasce(terreno, ctx: dict, fasce_km=None, strati: list[dict] | None = 
             p, usato = dati / f"{UNITO}.sqlite", UNITO
         voce = {"id": aid, "nome": a["nome"], "sigla": a["sigla"], "licenza": a["licenza"], "attribuzione": a["attribuzione"],
                 "url": a.get("url", ""), "mostrabile": bool(a.get("mostrabile")), "nota": a.get("nota", ""),
-                "disponibile": p.exists(), "archivio": usato}
+                "disponibile": p.exists(), "archivio": usato, "modifiche": a.get("modifiche", "")}
         if p.exists():
             info = leggi_info(p)
+            voce["modifiche"] = info.get("modifiche") or voce["modifiche"]
             voce["edizione"] = info.get("edizione") or info.get("anno") or ""
             voce["data"] = info.get("data_costruzione", "")
             try:
@@ -197,6 +250,6 @@ def cumulo_fasce(terreno, ctx: dict, fasce_km=None, strati: list[dict] | None = 
         out["nota"] = f"censimento degli impianti esistenti: {NOTA_MANCA}"
     elif mancano:
         out["nota"] = f"archivio {', '.join(mancano)} {NOTA_MANCA}: i numeri contano solo l'altro"
-    out["fonti"] = [{"testo": f"{a['nome']}: {a['attribuzione']}", "url": a.get("url", ""), "licenza": a["licenza"]}
-                    for a in out["archivi"] if a["disponibile"]]
+    out["fonti"] = [{"testo": f"{a['nome']}: {a['attribuzione']}" + (f"; {a['modifiche']}" if a.get("modifiche") else ""),
+                     "url": a.get("url", ""), "licenza": a["licenza"]} for a in out["archivi"] if a["disponibile"]]
     return out

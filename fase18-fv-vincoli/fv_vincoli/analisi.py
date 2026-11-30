@@ -9,11 +9,13 @@
    `intorno.cumulo_fasce` (impianti esistenti per le fasce in km scelte dall'utente, OSM e TZ-SAM sommati senza doppioni;
    usa `cumulo.per_fasce` dell'agente D se c'è); `sole.producibilita(terreno, ctx)` (agente B), se c'è, altrimenti una
    stima indicativa per latitudine;
-3. area utile in due **letture** (V1 aperta: «norma» con `effetto`, «prudente» con `effetto_prudente` del registro, ripiego
-   su `effetto`) e due **scenari** («FV a terra», «agrivoltaico»: nel primo si toglie anche la zona agricola se le regole
+3. area utile in due **letture** (V1, Paolo 30/11 ore 21:16: la sceglie l'utente, predefinita «prudente»; «norma» con
+   `effetto`, «prudente» con `letture`/`effetto_prudente` dell'esito o del registro, ripiego su `effetto`) e due **scenari** («FV a terra», «agrivoltaico»: nel primo si toglie anche la zona agricola se le regole
    dicono che il FV a terra vi è vietato): terreno − margine dai confini (5 m) − parti escluse (con le fasce) − pezzi più
-   piccoli del pezzo minimo (V7: 10 % della superficie necessaria per la potenza, tra 1.000 e 10.000 m², `pezzo_minimo`),
-   margine e pezzo modificabili; la parte esclusa come unico poligono cumulativo (V2); tabella per particella;
+   piccoli del pezzo minimo (V7, Paolo 30/11 ore 21:31: 20 % della superficie necessaria per la potenza e almeno 2.000 m²,
+   senza tetto, `pezzo_minimo`), margine (5 m) e pezzo modificabili dall'utente; la parte esclusa come unico poligono
+   cumulativo (V2); tabella per particella. Nella lettura «prudente» la parte coperta è `_geom_prudente` dell'esito se c'è
+   (es. pendenza oltre il 15 % invece del 20 %), altrimenti `_geom`;
 4. potenza installabile con la superficie specifica (1,4 ha/MWp a terra, 2,5 ha/MWp agrivoltaico, come la pagina CER) e
    confronto con la potenza di riferimento;
 5. giudizio sintetico: «fattibile», «fattibile con condizioni», «da verificare» (il migliore possibile finché paesaggio e
@@ -23,8 +25,9 @@ Le geometrie degli strati con `mostrabile = false` non escono mai: l'area utile 
 strati la taglia (altrimenti solo le superfici, `geometria_riservata`).
 
 I moduli degli altri agenti si caricano per nome (`fv_vincoli.modulo`): se mancano o falliscono l'analisi va avanti e lo
-dice. Un esito può portare la chiave privata `_geom` (shapely EPSG:4326, parte del terreno coperta): si usa qui e si
-toglie prima della risposta.
+dice. Un esito può portare le chiavi private `_geom` e `_geom_prudente` (shapely EPSG:4326, parte del terreno coperta
+nelle due letture): si usano qui e si tolgono prima della risposta (`senza_private`, su tutta la risposta, anche dentro
+idoneità, cumulo e sole).
 """
 from __future__ import annotations
 
@@ -42,12 +45,16 @@ log = logging.getLogger(__name__)
 
 MARGINE_M = 5.0                 # margine dai confini (V7, 30/11 ore 21:16: 5 m, modificabile)
 PEZZO_MIN_M2 = 5000.0           # solo per chi lo passa esplicitamente; il predefinito dipende dalla potenza: pezzo_minimo()
-PEZZO_QUOTA, PEZZO_MIN_LIMITI = 0.10, (1000.0, 10000.0)
+PEZZO_QUOTA, PEZZO_MIN_ASSOLUTO = 0.20, 2000.0   # V7 (30/11 ore 21:31): 20 % della superficie necessaria, almeno 2.000 m²
 HA_MWP = {"terra": 1.4, "agrivoltaico": 2.5}
 LIMITE_CER_KWP = 1000.0
 RAGGIO_CUMULO_KM = 20.0         # solo per compatibilità: ora contano le fasce dell'utente (la più lontana fa da raggio)
 LETTURE = ("norma", "prudente")  # V1 (30/11 ore 21:16): la sceglie l'utente, predefinita «prudente»
 LETTURA_PREDEFINITA = "prudente"
+# soglie di pendenza delle due letture (Paolo 30/11 ore 21:31: «norma» dal 20 %, «prudente» dal 15 %), modificabili
+# dall'utente (Paolo 30/11 ore 21:38), come la casella «Considera i SIN aree idonee» (predefinita sì)
+PENDENZA_PCT = {"norma": 20.0, "prudente": 15.0}
+SIN_IDONEI = True
 SCENARI = ("terra", "agrivoltaico")
 NOMI_SCENARI = {"terra": "FV a terra", "agrivoltaico": "agrivoltaico"}
 GIUDIZI = ("fattibile", "fattibile con condizioni", "da verificare", "critico", "non fattibile")
@@ -129,12 +136,26 @@ def esiti_strati(terreno, ctx: dict, strati: list[dict]) -> list[dict]:
 
 # ---------------------------------------------------------------------------------------------- letture e area utile
 def pezzo_minimo(potenza_kwp: float, scenario: str = "terra", ha_mwp: dict | None = None) -> float:
-    """Pezzo minimo utile in m² (V7, proposta del 30/11 ore 21:16 da confermare: QUI soltanto, così si cambia in un punto):
-    10 % della superficie necessaria per la potenza di riferimento (1,4 ha/MWp a terra, 2,5 agrivoltaico), tra 1.000 e
-    10.000 m²."""
+    """Pezzo minimo utile predefinito in m² (V7, decisione di Paolo del 30/11 ore 21:31; QUI soltanto, così si cambia in
+    un punto): 20 % della superficie necessaria per la potenza di riferimento (1,4 ha/MWp a terra, 2,5 agrivoltaico) e
+    almeno 2.000 m², senza tetto. L'utente lo può cambiare (campo della pagina, collegamento, `pezzo_min_m2`)."""
     ha = {**HA_MWP, **(ha_mwp or {})}[scenario]
     necessaria = max(0.0, float(potenza_kwp or 0)) / 1000 * ha * 10000
-    return round(min(PEZZO_MIN_LIMITI[1], max(PEZZO_MIN_LIMITI[0], PEZZO_QUOTA * necessaria)), 0)
+    return round(max(PEZZO_MIN_ASSOLUTO, PEZZO_QUOTA * necessaria), 0)
+
+
+REGOLA_PEZZO = (f"{round(100 * PEZZO_QUOTA)} % della superficie necessaria per la potenza di riferimento, almeno "
+                f"{PEZZO_MIN_ASSOLUTO:,.0f} m²".replace(",", "."))
+
+
+def senza_private(x):
+    """Copia di x senza le chiavi che cominciano con «_» (geometrie interne `_geom`, `_geom_prudente`, `_g`…), a ogni
+    livello: quello che resta può andare in una risposta, in un file o nel PDF."""
+    if isinstance(x, dict):
+        return {k: senza_private(v) for k, v in x.items() if not str(k).startswith("_")}
+    if isinstance(x, (list, tuple)):
+        return [senza_private(v) for v in x]
+    return x
 
 
 def effetto_letto(e: dict, strato: dict | None, lettura: str = "norma") -> str:
@@ -150,9 +171,16 @@ def effetto_letto(e: dict, strato: dict | None, lettura: str = "norma") -> str:
 
 
 def esiti_letti(esiti: list[dict], per_id: dict, lettura: str) -> list[dict]:
-    """Esiti con l'`effetto` della lettura scelta (quello di legge resta in `effetto_norma`)."""
-    return [{**e, "effetto_norma": e.get("effetto"), "effetto": effetto_letto(e, per_id.get(e.get("strato")), lettura)}
-            for e in esiti]
+    """Esiti con l'`effetto` della lettura scelta (quello di legge resta in `effetto_norma`) e, se l'esito ha `letture` con
+    la quota esclusa di quella lettura (es. pendenza oltre il 15 % nella «prudente»), quella quota."""
+    out = []
+    for e in esiti:
+        x = {**e, "effetto_norma": e.get("effetto"), "effetto": effetto_letto(e, per_id.get(e.get("strato")), lettura)}
+        let = (e.get("letture") or {}).get(lettura) if isinstance(e.get("letture"), dict) else None
+        if x["effetto"] == "esclude" and isinstance(let, dict) and let.get("quota_esclusa") not in (None, ""):
+            x["quota"] = float(let["quota_esclusa"])
+        out.append(x)
+    return out
 
 
 def _poligoni(g) -> list:
@@ -178,11 +206,29 @@ def _toccate(esiti: list[dict], per_id: dict, lettura: str, effetti: tuple) -> l
         s = per_id.get(e.get("strato"))
         if effetto_letto(e, s, lettura) not in effetti:
             continue
-        g = e.get("_geom")
+        g, area = _parte(e, lettura, "esclude" in effetti)
+        if g is None and area <= 0 and e.get("_geom_prudente") is not None:
+            continue                       # coperto solo nell'altra lettura (es. pendenza tra il 15 e il 20 %)
         out.append({"strato": e.get("strato"), "nome": e.get("nome") or e.get("strato"),
-                    "geom": in_metri(g) if g is not None and not g.is_empty else None, "area_m2": float(e.get("area_m2") or 0),
+                    "geom": in_metri(g) if g is not None and not g.is_empty else None, "area_m2": area,
                     "mostrabile": _mostrabile(e, s), "fascia": e.get("esito") == "fascia"})
     return out
+
+
+def _parte(e: dict, lettura: str, esclusione: bool) -> tuple:
+    """(geometria EPSG:4326 o None, m²) della parte del terreno coperta nella lettura: «prudente» usa `_geom_prudente` e la
+    superficie di `letture.prudente.esclusa_m2` quando ci sono (modulo della pendenza dell'agente B), altrimenti `_geom` e
+    `area_m2` dell'esito."""
+    g, area = e.get("_geom"), float(e.get("area_m2") or 0)
+    if lettura == "prudente" and e.get("_geom_prudente") is not None:
+        g = e["_geom_prudente"]
+        area = area_m2(g) if not g.is_empty else 0.0
+    let = (e.get("letture") or {}).get(lettura) if isinstance(e.get("letture"), dict) else None
+    if esclusione and isinstance(let, dict) and let.get("esclusa_m2") not in (None, "") and (g is None or g.is_empty):
+        area = float(let["esclusa_m2"] or 0)
+    if g is not None and g.is_empty:
+        g = None
+    return g, area
 
 
 def _mostrabile(e: dict, s: dict | None) -> bool:
@@ -355,8 +401,9 @@ def giudizio(superficie_m2: float, utilizzabile_m2: float, potenza_kwp: float, i
                        + (f": {motivi_i[0]}" if motivi_i else ""))
     elif cl == "da_verificare" and evid:
         condizioni += [f"aree idonee: {m}" for m in motivi_i] or ["aree idonee: idoneità da verificare"]
-    elif cl == "idonea_da_confermare" and evid:         # V4 in discussione: idonea secondo i dati, fonte da controllare
-        condizioni += [f"area idonea da confermare: {m}" for m in motivi_i] or ["area idonea da confermare (fonte da controllare)"]
+    elif cl == "idonea_da_confermare":                  # V4 (30/11 ore 21:31): mai via libera, sempre una condizione
+        condizioni += ([f"area idonea da confermare: {m}" for m in motivi_i] if evid else []) or \
+            ["area idonea da confermare: fonte non ufficiale o dipendente dal piano comunale, effetti da verificare"]
     elif evid and cl in ("ordinaria", "idonea"):
         info += [f"aree idonee: {m}" for m in motivi_i]
     if evid:
@@ -364,6 +411,8 @@ def giudizio(superficie_m2: float, utilizzabile_m2: float, potenza_kwp: float, i
     agr = i.get("agricolo") or {}
     if not agrivoltaico and agr.get("fv_a_terra") == "vietato":
         critici.append(agr.get("nota") or "zona agricola: FV con moduli a terra non ammesso (art. 11-bis c. 2)")
+    elif not agrivoltaico and agr.get("fv_a_terra") == "ammesso_eccezione_da_confermare":
+        condizioni.append(agr.get("nota") or "zona agricola: FV a terra ammesso solo se l'eccezione è confermata")
     elif not agrivoltaico and agr.get("fv_a_terra") == "da_verificare":
         condizioni.append(agr.get("nota") or "zona agricola o eccezioni non accertate")
     if mancano:
@@ -431,7 +480,9 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
              strati: list[dict] | None = None, raggio_cumulo_km: float | None = None, fasce_km=None,
              lettura: str = LETTURA_PREDEFINITA, margine_m: float = MARGINE_M, pezzo_min_m2: float | None = None,
              ha_mwp: float | dict | None = None, comune_istat: str = "", regione: str = "", rete=None,
-             particelle: list[dict] | None = None, soglia_pendenza_pct: float | None = None) -> dict:
+             particelle: list[dict] | None = None, soglia_pendenza_pct: float | None = None,
+             pendenza_norma_pct: float | None = None, pendenza_prudente_pct: float | None = None,
+             sin_idonei: bool = SIN_IDONEI) -> dict:
     """Analisi completa (risposta di POST /api/fv-vincoli/analisi, § 5). `terreno`: shapely (Multi)Polygon EPSG:4326;
     `fasce_km`: distanze del cumulo scelte dall'utente (predefinite 1, 3, 5, 10, 20; al più 50 km); `lettura`: «norma» o
     «prudente» (le aree e i giudizi si calcolano in tutte e due, i campi principali sono quelli della lettura scelta);
@@ -463,8 +514,17 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     ctx = {"dati": Path(dati) if dati else None, "potenza_kwp": potenza_kwp, "cer": cer, "agrivoltaico": bool(agrivoltaico),
            "comune_istat": comune_istat or "", "regione": regione, "centroide": (c.x, c.y), "superficie_m2": sup,
            "fasce_km": fasce, "raggio_cumulo_km": max(fasce), "lettura": lettura}
-    if soglia_pendenza_pct is not None:                   # strato pendenza_area_utile dell'agente B (predefinita nel registro)
+    # pendenza (strato pendenza_area_utile dell'agente B): le soglie delle due letture vanno in ctx con le loro chiavi;
+    # `soglia_pendenza_pct` (che B applica a tutte e due le geometrie) solo se l'utente ha cambiato la soglia della lettura
+    # scelta (o la passa nella forma vecchia), così con i valori predefiniti ogni lettura tiene la sua (20 % e 15 %)
+    pend = {"norma": float(pendenza_norma_pct) if pendenza_norma_pct else PENDENZA_PCT["norma"],
+            "prudente": float(pendenza_prudente_pct) if pendenza_prudente_pct else PENDENZA_PCT["prudente"]}
+    ctx["soglia_pendenza_norma_pct"], ctx["soglia_pendenza_prudente_pct"] = pend["norma"], pend["prudente"]
+    if soglia_pendenza_pct is not None:
         ctx["soglia_pendenza_pct"] = float(soglia_pendenza_pct)
+    elif pend[lettura] != PENDENZA_PCT[lettura]:
+        ctx["soglia_pendenza_pct"] = pend[lettura]
+    ctx["sin_idonei"] = bool(sin_idonei)                   # per idonee.classifica (agente C)
 
     esiti = esiti_strati(terreno, ctx, strati)
     pulite = [{k: v for k, v in e.items() if not str(k).startswith("_")} for e in esiti]   # chiavi private: mai fuori
@@ -472,6 +532,10 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     if not isinstance(idoneita, dict):
         idoneita = {"regime": "cer" if cer else "ordinario", "classe": "da_verificare", "criteri": [], "procedura": "",
                     "nota": motivo or NOTA_MODULO, "disponibile": False, "in_evidenza": cer, "motivi": [], "avvertenze": []}
+    if not sin_idonei:
+        idoneita.setdefault("avvertenze", [])
+        idoneita["avvertenze"] = list(idoneita["avvertenze"]) + [
+            "scelta dell'utente: i siti di interesse nazionale (SIN) non sono considerati aree idonee"]
     aree, tabella = aree_utili(terreno, esiti, per_id, idoneita.get("agricolo"), margine_m, pezzi, particelle, ha_d)
     try:
         cumulo = cumulo_fasce(terreno, ctx, fasce, strati)
@@ -509,12 +573,16 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
                 if scelta["stima"] else "parti escluse tolte con la loro geometria")
     if scelta["geometria_riservata"]:
         nota_sup += "; " + NOTA_RISERVATA
-    return {
+    return senza_private({
         "terreno": mapping(terreno), "superficie_m2": round(sup, 1), "utilizzabile_m2": utile,
         "utilizzabile": scelta["geometria"], "esclusa": scelta["esclusa_geometria"], "margine_m": margine_m,
         "pezzo_min_m2": pezzi[tipo], "pezzo_min_automatico": pezzo_auto,
-        "pezzo_min_regola": (f"{round(100 * PEZZO_QUOTA)} % della superficie necessaria per la potenza di riferimento, tra "
-                             f"{_num(PEZZO_MIN_LIMITI[0], 0)} e {_num(PEZZO_MIN_LIMITI[1], 0)} m²"),
+        "pezzo_min_regola": REGOLA_PEZZO,
+        "parametri": {"margine_m": margine_m, "pezzo_min_m2": pezzi[tipo], "pezzo_min_automatico": pezzo_auto,
+                      "pendenza_norma_pct": pend["norma"], "pendenza_prudente_pct": pend["prudente"],
+                      "pendenza_pct_usata": ctx.get("soglia_pendenza_pct", pend[lettura]), "sin_idonei": bool(sin_idonei),
+                      "fasce_km": fasce, "lettura": lettura},
+        "sin_idonei": bool(sin_idonei),
         "nota_superficie": nota_sup,
         "potenza_kwp": potenza_kwp, "cer": cer, "agrivoltaico": bool(agrivoltaico), "tipo": tipo, "ha_mwp": ha,
         "potenza_installabile_kwp": installabile, "superficie_necessaria_m2": round(necessaria, 1),
@@ -527,7 +595,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "domande": [{**d, "gruppi": list(d["gruppi"])} for d in DOMANDE], "verifiche_non_fatte": [dict(v) for v in VERIFICHE_NON_FATTE],
         "centroide": [round(c.x, 6), round(c.y, 6)], "comune_istat": comune_istat or "", "regione": regione,
         "versione": VERSIONE,
-    }
+    })
 
 
 def riassunto_gruppi(esiti: list[dict], lettura: str = "norma") -> list[dict]:

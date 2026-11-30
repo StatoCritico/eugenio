@@ -25,6 +25,15 @@ STRATI = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def senza_moduli_veri(monkeypatch):
+    """Nessuna prova dipende dai moduli degli altri agenti (idonee.py, sole.py che chiamerebbe PVGIS, cumulo.py…): dopo
+    l'unione dei rami ci sono, ma qui si provano solo struttura e analisi; chi vuole un modulo lo mette lui."""
+    monkeypatch.setattr(FA, "modulo", lambda n: None)
+    monkeypatch.setattr(sys.modules["fv_vincoli"], "modulo", lambda n: None)
+    monkeypatch.setattr(CLI, "modulo", lambda n: None, raising=False)
+
+
 @pytest.fixture()
 def dati(tmp_path):
     FR.scrivi_archivio(tmp_path / "esclude.sqlite", {"id": "esclude"}, [(box(12.500, 44.020, 12.503, 44.024), "Zona", "ZSC", {})])
@@ -92,6 +101,9 @@ def test_giudizio_cer_testo_di_idonee():
     agr = {**i, "agricolo": {"fv_a_terra": "vietato", "nota": "zona agricola: FV con moduli a terra non ammesso"}}
     assert FA.giudizio(10000, 9000, 500, 600, pa, agr, False)[0] == "critico"
     assert FA.giudizio(10000, 9000, 500, 600, pa, agr, False, agrivoltaico=True)[0] == "fattibile"
+    # classi nuove dell'agente C: «idonea_da_confermare» ed eccezione agricola da confermare non sono mai un via libera
+    for x in ({"classe": "idonea_da_confermare"}, {"classe": "idonea", "agricolo": {"fv_a_terra": "ammesso_eccezione_da_confermare"}}):
+        assert FA.giudizio(10000, 9000, 500, 600, pa, x, False)[0] == "fattibile con condizioni"
 
 
 def test_letture_scenari_e_particelle(dati):
@@ -120,9 +132,9 @@ def test_letture_scenari_e_particelle(dati):
     p = FA.analizza(T, 900, dati=dati, strati=strati)
     assert p["lettura"] == "prudente" and p["utilizzabile_m2"] == p["aree"]["prudente"]["terra"]["utile_m2"] and p["utilizzabile"] is None
     assert p["esclusa"]["type"] in ("Polygon", "MultiPolygon") and p["aree"]["norma"]["terra"]["esclusa_geometria"]
-    # pezzo minimo dalla potenza (V7): 10 % della superficie necessaria, tra 1.000 e 10.000 m²
-    assert p["pezzo_min_automatico"] and p["pezzo_min_m2"] == 1260 and p["aree"]["prudente"]["agrivoltaico"]["pezzo_min_m2"] == 2250
-    assert FA.pezzo_minimo(100) == 1000 and FA.pezzo_minimo(50000) == 10000
+    # pezzo minimo dalla potenza (V7, 30/11 ore 21:31): 20 % della superficie necessaria, almeno 2.000 m², senza tetto
+    assert p["pezzo_min_automatico"] and p["pezzo_min_m2"] == 2520 and p["aree"]["prudente"]["agrivoltaico"]["pezzo_min_m2"] == 4500
+    assert FA.pezzo_minimo(100) == 2000 and FA.pezzo_minimo(50000) == 140000 and "almeno 2.000 m²" in p["pezzo_min_regola"]
     assert len(d["verifiche_non_fatte"]) == 5 and [x["id"] for x in d["domande"]] == ["si_puo_fare", "vincoli", "intorno"]
     with pytest.raises(ValueError):
         FA.analizza(T, 900, dati=dati, strati=strati, lettura="a caso")
@@ -165,7 +177,7 @@ def test_cumulo_per_fasce(dati):
     assert [x["km"] for x in d["cumulo"]["fasce"]] == [2, 10]
 
 
-def test_registro_e_cli(tmp_path, capsys):
+def test_registro_e_cli(tmp_path, capsys, monkeypatch):
     assert FV.registro() == [] or isinstance(FV.registro(), list)
     assert CLI.main(["info", "--dati", str(tmp_path)]) == 0
     assert json.loads(capsys.readouterr().out)["dati"] == str(tmp_path)
@@ -183,13 +195,10 @@ def test_registro_e_cli(tmp_path, capsys):
     assert CLI._moduli_scelti([{"modulo": "strati_infrastrutture", "gruppo": "idonee"}], "infrastrutture", None) == ["strati_infrastrutture"]
     # senza rete: il modulo è finto (quello vero scaricherebbe l'estratto OSM)
     finto = types.SimpleNamespace(scarica=lambda dest: f"scaricato in {dest.name}")
-    vero = CLI.modulo
-    CLI.modulo = lambda n: finto if n == "strati_infrastrutture" else None
-    try:
-        assert CLI.main(["scarica", "--gruppo", "infrastrutture", "--dest", str(tmp_path)]) == 0
-        assert json.loads(capsys.readouterr().out)["strati_infrastrutture"].startswith("scaricato")
-    finally:
-        CLI.modulo = vero
+    monkeypatch.setattr(CLI, "modulo", lambda n: finto if n == "strati_infrastrutture" else None)
+    monkeypatch.setattr(CLI, "registro", lambda *a: [{"id": "x", "modulo": "strati_infrastrutture", "gruppo": "idonee"}])
+    assert CLI.main(["scarica", "--gruppo", "infrastrutture", "--dest", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out)["strati_infrastrutture"].startswith("scaricato")
 
 
 def test_lettura_gml():
@@ -227,3 +236,49 @@ def test_attributi_non_json(tmp_path):
                        [(box(12.5, 44.0, 12.51, 44.01), "x", "t", {"data": datetime.date(2024, 5, 1)})])
     assert FR.cerca(tmp_path / "d.sqlite", (12.4, 43.9, 12.6, 44.1))[0][3] == {"data": "2024-05-01"}
     assert FR.archivio_mostrabile(tmp_path / "d.sqlite") is False
+
+
+def test_lettura_prudente_con_geom_prudente(dati, monkeypatch):
+    """Pendenza (modulo dell'agente B): `_geom` = oltre il 20 % (norma), `_geom_prudente` = oltre il 15 % (prudente)."""
+    s = {"id": "pendenza_area_utile", "nome": "Pendenza", "gruppo": "suolo", "effetto": "esclude", "fonte": "DTM",
+         "licenza": "CC BY 4.0", "modulo": "sole", "mostrabile": True}
+    norma, prudente = box(12.500, 44.020, 12.501, 44.024), box(12.500, 44.020, 12.503, 44.024)
+    visti = {}
+
+    def valuta(t, ctx):
+        visti.update(ctx)
+        return [{**FR.esito_vuoto(s, "interferenza"), "area_m2": FR.area_m2(norma), "quota": 1 / 6, "_geom": norma,
+                 "_geom_prudente": prudente,
+                 "letture": {"norma": {"effetto": "esclude", "quota_esclusa": 1 / 6},
+                             "prudente": {"effetto": "esclude", "quota_esclusa": 0.5}}}]
+    monkeypatch.setattr(FA, "modulo", lambda n: {"sole": types.SimpleNamespace(valuta=valuta)}.get(n))
+    d = FA.analizza(T, 300, dati=dati, strati=[s], margine_m=0, pezzo_min_m2=0)
+    a = d["aree"]
+    assert a["norma"]["terra"]["vincoli_m2"] == pytest.approx(FR.area_m2(norma), rel=0.01)
+    assert a["prudente"]["terra"]["vincoli_m2"] == pytest.approx(FR.area_m2(prudente), rel=0.01)
+    assert "\"_geom" not in json.dumps(d)            # nessuna chiave privata, a nessun livello
+    # soglie modificabili (Paolo 30/11 ore 21:38): predefinite 20/15, nel ctx con le loro chiavi; quella generica solo se cambiata
+    assert visti["soglia_pendenza_norma_pct"] == 20 and visti["soglia_pendenza_prudente_pct"] == 15
+    assert "soglia_pendenza_pct" not in visti and visti["sin_idonei"] is True
+    d = FA.analizza(T, 300, dati=dati, strati=[s], pendenza_prudente_pct=12, sin_idonei=False)
+    assert visti["soglia_pendenza_pct"] == 12 and visti["sin_idonei"] is False
+    assert d["parametri"]["pendenza_prudente_pct"] == 12 and d["parametri"]["sin_idonei"] is False
+    assert any("SIN" in a for a in d["idoneita"]["avvertenze"])
+
+
+def test_cumulo_dall_interfaccia_di_d(dati, monkeypatch):
+    """Adattatore per `cumulo.cumulo` dell'agente D (fasce con osm / tzsam_solo / totale)."""
+    from fv_vincoli import intorno as FI
+    r = {"disponibile": True, "fasce_km": [2, 10], "licenza": "ODbL 1.0 + CC BY-NC 4.0", "nota": "",
+         "fasce": [{"km": 2, "osm": {"n": 1, "ettari": 2.0, "mwp_stimati": 1.0}, "tzsam_solo": {"n": 1, "ettari": 1.0, "mwp_stimati": 0.5},
+                    "totale": {"n": 2, "ettari": 3.0, "mwp_stimati": 1.5}, "area_fascia_km2": 13.0},
+                   {"km": 10, "osm": {"n": 3, "ettari": 9.0, "mwp_stimati": 5.0}, "tzsam_solo": {"n": 1, "ettari": 1.0, "mwp_stimati": 0.5},
+                    "totale": {"n": 4, "ettari": 10.0, "mwp_stimati": 5.5}, "area_fascia_km2": 320.0}],
+         "impianti": [{"distanza_m": 700, "_g": "x"}], "fonti": [{"fonte": "TZ-SAM", "licenza": "CC BY-NC 4.0", "attribuzione": "TZ-SAM",
+                                                                 "modifiche": "ritaglio", "usata": True}]}
+    finto = types.SimpleNamespace(cumulo=lambda t, ctx, f: r)
+    monkeypatch.setattr(sys.modules["fv_vincoli"], "modulo", lambda n: finto if n == "cumulo" else None)
+    c = FI.cumulo_fasce(T, {"dati": dati}, [2, 10])
+    assert [f["n"] for f in c["fasce"]] == [2, 4] and c["fasce"][0]["n_tzsam"] == 1 and c["fasce"][1]["mwp"] == 5.5
+    assert c["piu_vicino_m"] == 700 and "CC BY-NC" in c["nota_nc"] and "impianti" not in c
+    assert any("ritaglio" in f["testo"] for f in c["fonti"])
