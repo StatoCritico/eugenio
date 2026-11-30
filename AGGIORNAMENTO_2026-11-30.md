@@ -34,6 +34,22 @@ installati qui), fase 5 `test_mappe_browser.py` completo (36, con la nuova prova
 - **PD3** – [Server] `~/energia/fase4-server/aggiorna_da_github.sh --forza` e poi `cat ~/.eugenio_versione`: deve
   dire `v2026.11.30`. (Oppure aspetta l'aggiornamento automatico delle 4:40 e fai i passi DB domani.)
 
+## Correzione del 30/11 mattina: release `v2026.11.30b`
+
+Al passo DB4 il comando si è fermato con `{"sigla": "CZ", "errore": "geopandas is required to use pyogrio.read_dataframe()"}`:
+l'immagine della fase 10 non ha geopandas. Ora il geodatabase si legge con `pyogrio.raw` (prova nuova
+`test_righe_dal_geodatabase_senza_geopandas`; provato su Catanzaro, 121.255 edifici in 16 s, e Rimini). Nessun cambiamento
+per gli utenti né per il sito (resta `?v=20261130a`).
+
+- **PE1** – [Browser] Merge della pull request (collegamento nella risposta di Claude).
+- **PE2** – [Browser] Release `v2026.11.30b` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.11.30b&target=main&title=v2026.11.30b%20%E2%80%93%20Correzione%20della%20preparazione%20del%20DBSN&body=Correzione%20interna%20%28nessuna%20novit%C3%A0%20per%20gli%20utenti%29%3A%20il%20comando%20%60dbsn%60%20della%20fase%2010%20legge%20il%20geodatabase%20dell%27IGM%20senza%20geopandas%2C%20che%20l%27immagine%20della%20fase%2010%20non%20ha%20%28errore%20%C2%ABgeopandas%20is%20required%20to%20use%20pyogrio.read_dataframe%28%29%C2%BB%20al%20passo%20DB4%29.%0A%0ADopo%20l%27installazione%3A%20passi%20DB3b%2C%20DB4%20e%20DB6%20di%20AGGIORNAMENTO_2026-11-30.md.
+- **PE3** – [Server] `~/energia/fase4-server/aggiorna_da_github.sh --forza` e poi `cat ~/.eugenio_versione`: deve dire
+  `v2026.11.30b`.
+- **DB3b** – [Server] di nuovo la build dell'immagine della fase 10 (il codice nuovo entra solo così):
+  `cd ~/energia/fase4-server && docker compose --profile edifici build edifici-lidar`
+- Poi **DB4** di nuovo (Catanzaro) e DB5, quindi DB6.
+
 ## Passi del DBSN (dopo PD3)
 
 **DB1 – Server**: spazio libero (servono ~2 GB sul disco principale e ~1,5 GB su `/srv/lavoro`):
@@ -69,13 +85,46 @@ sagome con il messaggio «Sagome dal DBSN dell'Istituto Geografico Militare…»
 un paio di minuti la pagina dice «Altezze dal LiDAR del MASE arrivate per N edifici». Se compare «OpenStreetMap»
 invece del DBSN, mandami `docker compose logs api --since 10m | grep -i -E "dbsn|lidar"`.
 
-**DB6 – Server**: le altre province delle cinque regioni (qualche ora in tutto, per lo zip dell'IGM; si può lanciare in
-`screen` o `tmux`; una provincia fallita non ferma le altre e si rilancia da sola con `--province`):
+**DB6 – Server**: le altre 23 province delle cinque regioni dentro **tmux** (qualche ora: lo zip dell'IGM arriva a
+~1 MB/s; se chiudi il terminale o cade la connessione il lavoro continua). Una provincia fallita non ferma le altre.
 
-```bash
-cd ~/energia/fase4-server && docker compose --profile edifici run --rm -v /srv/lavoro/dbsn_tmp:/lavoro edifici-lidar \
-    dbsn --regioni calabria,puglia,sicilia,basilicata,molise --lavoro /lavoro --uscita /dati/dbsn
-```
+1. Apri una sessione tmux con un nome:
+
+   ```bash
+   tmux new -s dbsn
+   ```
+
+   Si apre un terminale con la barra verde in fondo.
+
+2. Nella sessione lancia la preparazione e tieni il registro in un file:
+
+   ```bash
+   cd ~/energia/fase4-server && docker compose --profile edifici run --rm -v /srv/lavoro/dbsn_tmp:/lavoro edifici-lidar \
+       dbsn --regioni calabria,puglia,sicilia,basilicata,molise --lavoro /lavoro --uscita /dati/dbsn 2>&1 | tee ~/dbsn.log
+   ```
+
+   Compare una riga `{"sigla": "CS", "edifici": …}` per provincia (Catanzaro si rifà: pochi minuti in più).
+
+3. Stacca la sessione senza fermarla: premi **Ctrl+B**, lascia, poi premi **D**. Torni al terminale normale con
+   `[detached (from session dbsn)]`. Ora puoi chiudere il terminale.
+
+4. Per vedere a che punto è, da un terminale qualsiasi:
+
+   ```bash
+   grep -c '"edifici"' ~/dbsn.log; grep errore ~/dbsn.log; ls -la /srv/energia/dati/dbsn
+   ```
+
+   Il primo numero sale fino a 24; la seconda riga deve restare vuota.
+
+5. Per rientrare nella sessione: `tmux attach -t dbsn` (uscita di nuovo con Ctrl+B, poi D).
+
+6. Alla fine (24 righe, il comando è tornato al prompt dentro tmux) chiudi la sessione: rientra con
+   `tmux attach -t dbsn` e scrivi `exit`.
+
+7. Se qualche provincia ha dato errore, rilancia solo quelle (stesso comando con `--province BA,LE` al posto di
+   `--regioni …`, dentro una nuova sessione tmux). Controlla che `/srv/lavoro/dbsn_tmp` sia vuota: `ls /srv/lavoro/dbsn_tmp`.
+
+Se `tmux` non c'è: `sudo apt-get install -y tmux`.
 
 **DB7 – Server**, dopo qualche giorno: spazio usato e celle misurate:
 
