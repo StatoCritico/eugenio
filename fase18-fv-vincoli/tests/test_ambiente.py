@@ -123,7 +123,7 @@ def test_scarica_ripiego_solo_se_la_principale_fallisce(tmp_path, monkeypatch):
         return 1
     monkeypatch.setattr(A, "scarica_eea", eea)
     monkeypatch.setattr(A, "scarica_mapserver", ms)
-    out = A.scarica([f for f in A.FONTI if f.strato == "natura2000"], tmp_path)
+    out = A.scarica_fonti([f for f in A.FONTI if f.strato == "natura2000"], tmp_path)
     assert usate == ["eea", "pcn"] and out["errori"] and any(v == 1 for v in out["fonti"].values())
 
 
@@ -292,3 +292,162 @@ def test_valuta_con_fascia(tmp_path, dati, monkeypatch):
     t = _quadrato(*_metri(16.51, 40.805, 100), 200)          # da 100 a 300 m dall'area
     e = _esito(P.valuta(t, _ctx(dati)), "paesaggio_136")
     assert e["esito"] == "fascia" and e["quota"] == pytest.approx(0.5, abs=0.05)
+
+
+# ------------------------------------------------------------------------------------------------ campioni
+def test_campioni_presenti_e_non_vuoti():
+    """I campioni sintetici stanno nel repository e le prove non li toccano (si copiano in tmp_path)."""
+    for n in ("eea_natura2000.geojson", "pcn_ramsar.gml", "sitap_136.json", "terre.geojson", "vir_beni.json"):
+        p = CAMPIONI / n
+        assert p.exists() and p.stat().st_size > 100, n
+        if p.suffix != ".gml":
+            assert json.loads(p.read_text(encoding="utf-8"))["features"], n
+
+
+# ------------------------------------------------------------------------------------------------ due letture (V1)
+def test_registro_due_letture_e_fasce():
+    reg = {s["id"]: s for s in A.registro() if s.get("modulo") in ("strati_ambiente", "strati_paesaggio")}
+    for s in reg.values():
+        assert s["effetto_prudente"] in EFFETTI, s["id"]
+        assert 0 in s["fasce_m"] and 500 in s["fasce_m"], s["id"]
+    # artt. 136, 142 e beni culturali: «condiziona» per norma, «esclude» nella lettura prudente
+    for sid in ["paesaggio_136", "beni_culturali_vincolati", "aree_archeologiche"] + \
+               [k for k in reg if k.startswith("paesaggio_142_")]:
+        assert (reg[sid]["effetto"], reg[sid]["effetto_prudente"]) == ("condiziona", "esclude"), sid
+    assert reg["natura2000"]["effetto"] == reg["natura2000"]["effetto_prudente"] == "condiziona"
+
+
+def test_valuta_due_letture(dati):
+    t = _quadrato(*_metri(16.51, 40.805, -50), 100)          # metà dentro l'area dell'art. 136
+    e = _esito(P.valuta(t, _ctx(dati)), "paesaggio_136")
+    assert e["effetto"] == "condiziona" and e["effetto_prudente"] == "esclude"
+    assert e["letture"]["norma"] == {"effetto": "condiziona", "esclusa_m2": 0.0, "quota_esclusa": 0.0}
+    assert e["letture"]["prudente"]["effetto"] == "esclude"
+    assert e["letture"]["prudente"]["esclusa_m2"] == pytest.approx(5000, rel=0.05)
+    lontano = _esito(P.valuta(_quadrato(*_metri(16.51, 40.80, 2000), 50), _ctx(dati)), "paesaggio_136")
+    assert lontano["letture"]["prudente"]["esclusa_m2"] == 0.0     # «vicino» o «nessuna»: niente da togliere
+
+
+# ------------------------------------------------------------------------------------------------ fasce (agente C)
+def test_fasce_quote_per_distanza(dati):
+    t = _quadrato(*_metri(16.51, 40.805, 100), 100)          # da 100 a 200 m a est dell'area dell'art. 136
+    e = _esito(P.valuta(t, _ctx(dati)), "paesaggio_136")
+    f = {x["m"]: x for x in e["fasce"]}
+    assert set(f) >= {0.0, 150.0, 300.0, 500.0, 1000.0, 3000.0}
+    assert f[0.0]["quota"] == 0 and not f[0.0]["tutto"]
+    assert f[150.0]["quota"] == pytest.approx(0.5, abs=0.05) and not f[150.0]["tutto"]
+    assert f[300.0]["quota"] == pytest.approx(1.0, abs=1e-3) and f[300.0]["tutto"]
+    assert all(x["tipi"] is None and 95 < x["distanza_m"] < 105 for x in e["fasce"])
+    assert e["esito"] == "vicino"
+
+
+def test_fasce_beni_puntuali_500_m(dati):
+    """Beni puntuali: il terreno è tutto entro 500 m dalla masseria (art. 11-bis c. 4), non entro 150 m."""
+    t = _quadrato(*_metri(16.52, 40.80, 200), 50)
+    f = {x["m"]: x for x in _esito(P.valuta(t, _ctx(dati)), "beni_culturali_vincolati")["fasce"]}
+    assert f[500.0]["tutto"] and f[150.0]["quota"] == 0 and f[0.0]["quota"] == 0
+
+
+def test_distanze_dalle_regole_delle_aree_idonee(tmp_path):
+    regole = tmp_path / "regole_idonee.toml"
+    regole.write_text('''
+[ruoli]
+beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "beni_culturali_vincolati"]
+natura2000 = ["natura2000"]
+[[regola]]
+id = "x"
+vincolo_beni_m = 500
+condizione = { strato = "zone_industriali", entro_m = 350 }
+[[regola]]
+id = "y"
+condizione = { ruolo = "beni_tutelati", entro_m = 7000, oltre_m = 3000 }
+[[regola]]
+id = "z"
+condizione = { ruolo = "natura2000", dentro = true }
+''', encoding="utf-8")
+    reg = {s["id"]: s for s in A.registro()}
+    d = A.distanze_fasce(reg["paesaggio_142_boschi"], regole)
+    assert {0.0, 500.0, 3000.0, 7000.0} <= set(d) and 350.0 not in d
+    assert A.distanze_regole(reg["natura2000"], regole) == {0.0}
+    assert A.distanze_regole(reg["unesco"], regole) == set()
+    assert A.distanze_regole(reg["unesco"], tmp_path / "manca.toml") == set()
+
+
+# ------------------------------------------------------------------------------------------------ licenze (V2)
+def test_nessuna_geometria_negli_esiti(dati):
+    t = _quadrato(*_metri(16.51, 40.805, -50), 100)
+    esiti = P.valuta(t, _ctx(dati))
+    e = _esito(esiti, "paesaggio_136")
+    assert e["mostrabile"] is False
+    assert "_geom" in e and e["_geom"].area > 0               # privata, per la superficie utilizzabile dell'analisi
+    testo = json.dumps(A.esiti_pubblici(esiti), ensure_ascii=False)
+    assert "coordinates" not in testo and "_geom" not in testo and "16.5" not in testo
+    senza = P.valuta(t, dict(_ctx(dati), geometrie_interne=False))
+    assert all("_geom" not in x for x in senza)
+
+
+def test_elementi_mostrabili_solo_con_licenza_aperta(tmp_path, dati):
+    with pytest.raises(PermissionError):
+        A.elementi_mostrabili("paesaggio_136", (16.4, 40.7, 16.6, 40.9), _ctx(dati))
+    with pytest.raises(PermissionError):
+        A.elementi_mostrabili("beni_culturali_vincolati", (16.4, 40.7, 16.6, 40.9), _ctx(dati))
+    with pytest.raises(PermissionError):                          # strato aperto ma archivio non ancora preparato
+        A.elementi_mostrabili("natura2000", (16.4, 40.7, 16.6, 40.9), _ctx(dati))
+    import geopandas as gpd
+    gdf = gpd.read_file(CAMPIONI / "eea_natura2000.geojson")
+    principale = next(f for f in A.FONTI if f.strato == "natura2000" and not f.ripiego)
+    d = tmp_path / "lavoro" / "natura2000" / principale.codice
+    d.mkdir(parents=True)
+    gdf.to_file(d / "n2k.gpkg", driver="GPKG")
+    A.comando_costruisci("ambiente", None, tmp_path / "lavoro", dati / "fv_vincoli", ["natura2000"])
+    fc = A.elementi_mostrabili("natura2000", (16.4, 40.8, 16.5, 40.9), _ctx(dati))
+    assert len(fc["features"]) == 1 and fc["features"][0]["properties"]["nome"].startswith("IT9999901")
+    # lo stesso strato costruito dal ripiego del MASE (licenza chiusa) non si mostra più
+    shutil.rmtree(tmp_path / "lavoro")
+    ripiego = next(f for f in A.FONTI if f.strato == "natura2000" and f.ripiego)
+    _metti(tmp_path / "lavoro", ripiego, "pcn_ramsar.gml")
+    A.comando_costruisci("ambiente", None, tmp_path / "lavoro", dati / "fv_vincoli", ["natura2000"])
+    assert A.leggi_info(dati / "fv_vincoli" / "natura2000.sqlite")["mostrabile"] == "false"
+    with pytest.raises(PermissionError):
+        A.elementi_mostrabili("natura2000", (16.3, 40.6, 16.5, 40.8), _ctx(dati))
+    e = _esito(A.valuta(_quadrato(16.405, 40.705), _ctx(dati)), "natura2000")
+    assert e["mostrabile"] is False and "ripiego" in e["nota"] and e["esito"] == "interferenza"
+
+
+def test_nessuna_funzione_pubblica_restituisce_geometrie_non_mostrabili(dati):
+    """Le funzioni dei moduli pensate per uscire (valuta, esiti_pubblici, elementi_mostrabili) su uno strato chiuso."""
+    t = _quadrato(*_metri(16.51, 40.805, -50), 100)
+    for f in (A.valuta, P.valuta):
+        for e in A.esiti_pubblici(f(t, _ctx(dati))):
+            for v in e.values():
+                assert not hasattr(v, "geom_type")
+            assert not any(k in json.dumps(e) for k in ('"coordinates"', '"wkb"', '"geometry"'))
+
+
+# ------------------------------------------------------------------------------------------------ interfacce
+def test_interfaccia_comandi_agente_E(tmp_path, monkeypatch):
+    """`python -m fv_vincoli costruisci` dell'agente E chiama modulo.costruisci(dest) e modulo.scarica(dest)."""
+    chiamate = []
+    monkeypatch.setattr(A, "comando_costruisci", lambda g, bbox, lav, dest, strati, pulisci: chiamate.append(("c", g, dest)) or {})
+    monkeypatch.setattr(A, "comando_scarica", lambda g, bbox, lav, strati: chiamate.append(("s", g)) or {})
+    assert set(A.costruisci(tmp_path)) == {"ambiente"} and set(P.costruisci(tmp_path)) == {"paesaggio", "beni_culturali"}
+    A.scarica(tmp_path)
+    P.scarica(tmp_path)
+    assert ("c", "ambiente", tmp_path) in chiamate and ("c", "beni_culturali", tmp_path) in chiamate
+    assert ("s", "ambiente") in chiamate and ("s", "paesaggio") in chiamate
+
+
+def test_riga_di_comando_costruisci(tmp_path, capsys):
+    f136 = next(f for f in P.FONTI_PAESAGGIO if f.layer == "sitap_public:wms_sitap_v1497_pol")
+    _metti(tmp_path / "lavoro", f136, "sitap_136.json")
+    r = A.main(["costruisci", "--gruppo", "paesaggio", "--strati", "paesaggio_136", "--lavoro", str(tmp_path / "lavoro"),
+                "--dest", str(tmp_path / "dati"), "--pulisci"])
+    out = json.loads(capsys.readouterr().out)
+    assert r == 0 and out["paesaggio"]["paesaggio_136"]["elementi"] == 1
+    assert (tmp_path / "dati" / "paesaggio_136.sqlite").exists() and not (tmp_path / "lavoro" / "paesaggio_136").exists()
+
+
+def test_ctx_dati_none_usa_la_cartella_predefinita(monkeypatch, tmp_path):
+    monkeypatch.setattr(A, "CARTELLA", tmp_path)
+    esiti = A.valuta(_quadrato(16.5, 40.8), {"dati": None})
+    assert all(e["esito"] == "non_disponibile" and e["fasce"] == [] for e in esiti)

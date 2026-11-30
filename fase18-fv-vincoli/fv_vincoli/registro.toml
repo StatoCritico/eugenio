@@ -1,12 +1,19 @@
 # Registro degli strati della fase 18 (contratto § 3). Una tabella [[strato]] per archivio <id>.sqlite.
 # Strati dei gruppi «ambiente», «paesaggio» e «beni_culturali»: agente A, 30/11/2026.
-# Effetti (scelte prudenti, da confermare da Paolo):
+# Effetti:
 #   esclude    → la parte coperta si toglie dalla superficie utilizzabile (vincolo che di fatto vieta il FV a terra);
 #   condiziona → serve un atto in più (autorizzazione paesaggistica, VINCA, nulla osta…): resta utilizzabile;
 #   segnala    → informazione da considerare, nessun atto obbligatorio.
-# Il vincolo paesaggistico (artt. 136 e 142 del D.Lgs. 42/2004) NON vieta in assoluto: richiede l'autorizzazione
-# paesaggistica (art. 146) e toglie l'area dalle aree idonee (art. 11-bis del D.Lgs. 190/2024, introdotto dal
-# D.L. 175/2025 convertito dalla L. 4/2026). Fanno eccezione, qui, boschi e zone umide (esclude).
+# Due letture (piano del 30/11/2026, § 1; decisione V1 ancora aperta, quindi entrambe nel registro e negli esiti):
+#   effetto          → lettura «norma»: quello che dice la legge. Il vincolo paesaggistico (artt. 136, 142 e 143 del
+#                      D.Lgs. 42/2004), i beni culturali (artt. 10, 21, 45), le aree protette (nulla osta, L. 394/1991)
+#                      NON vietano in assoluto: serve l'autorizzazione e l'area non è idonea (art. 11-bis del D.Lgs.
+#                      190/2024, introdotto dal D.L. 175/2025 convertito dalla L. 4/2026) → «condiziona»;
+#   effetto_prudente → lettura «prudente» (criterio dell'analista, come l'ing. Amore nel webinar del 25/11/2026: le aree
+#                      degli artt. 136, 142 e 143 e dei beni culturali «si scartano sempre») → «esclude»; parchi esclusi
+#                      (zone A e B dei piani di regola vietano). Quale lettura vale lo decide Paolo (V1): qui nessuna scelta.
+#   fasce_m          → distanze (m) per le `fasce` dell'esito: quota del terreno entro ciascuna distanza dagli elementi
+#                      (proposta dell'agente C); si aggiungono da sé le distanze delle regole delle aree idonee.
 
 # ------------------------------------------------------------------------------------------------ ambiente
 [[strato]]
@@ -14,9 +21,11 @@ id = "natura2000"
 nome = "Rete Natura 2000 (SIC, ZSC, ZPS)"
 gruppo = "ambiente"
 effetto = "condiziona"
+effetto_prudente = "condiziona"
 norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze)"
 fascia_m = 0
 vicino_m = 2000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
 fonte = "Agenzia europea dell'ambiente (EEA) – Natura 2000 (vector), version end 2024"
 url = "https://sdi.eea.europa.eu/catalogue/srv/api/records/91357f39-7866-41ce-b447-43905c364ec8"
 licenza = "CC BY 4.0"
@@ -31,10 +40,12 @@ note = "Perimetri trasmessi dall'Italia alla Commissione a fine 2024; la trasmis
 id = "aree_protette"
 nome = "Aree naturali protette (parchi nazionali e regionali, riserve, altre aree EUAP)"
 gruppo = "ambiente"
-effetto = "esclude"
+effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "L. 394/1991 artt. 11, 12, 13 e 32 (regolamento e piano del parco, nulla osta dell'Ente, aree contigue); leggi regionali sulle aree protette; anche bene paesaggistico (D.Lgs. 42/2004 art. 142 c. 1 f)"
 fascia_m = 0
 vicino_m = 1000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
 fonte = "Agenzia europea dell'ambiente (EEA) – Nationally designated areas (CDDA/NatDA), solo Italia"
 url = "https://www.eea.europa.eu/data-and-maps/data/nationally-designated-areas-national-cdda-5"
 licenza = "CC BY 4.0"
@@ -43,16 +54,18 @@ anno = "2026"
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_ambiente"
-note = "Scelta prudente: i piani dei parchi di regola vietano il FV a terra nelle zone A e B; nelle zone C e D e nelle aree contigue può essere ammesso con il nulla osta dell'Ente: verificare il piano e il regolamento. Ripiego (se l'EEA non risponde): parchi nazionali e regionali del SITAP (senza riserve; licenza non dichiarata)."
+note = "Lettura prudente «esclude»: i piani dei parchi di regola vietano il FV a terra nelle zone A e B; nelle zone C e D e nelle aree contigue può essere ammesso con il nulla osta dell'Ente: verificare il piano e il regolamento. Ripiego (se l'EEA non risponde): parchi nazionali e regionali del SITAP (senza riserve; licenza non dichiarata)."
 
 [[strato]]
 id = "iba"
 nome = "Important Bird Areas (IBA)"
 gruppo = "ambiente"
 effetto = "segnala"
+effetto_prudente = "condiziona"
 norma = "Nessun vincolo proprio: inventario BirdLife/LIPU che la Corte di giustizia UE usa come riferimento per le ZPS (C-3/96, C-378/01); da considerare nella VIA e nella VINCA"
 fascia_m = 0
 vicino_m = 1000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
 fonte = "Geoportale nazionale (MASE) – IBA 2025"
 url = "http://wms.pcn.minambiente.it/ogc?map=/ms_ogc/wfs/IBA.map&service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (Geoportale nazionale, MASE; inventario BirdLife International / LIPU)"
@@ -67,10 +80,12 @@ note = "Licenza non dichiarata: solo elaborazioni (decisione del 20/11/2026)."
 id = "ramsar"
 nome = "Zone umide di importanza internazionale (Ramsar)"
 gruppo = "ambiente"
-effetto = "esclude"
+effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "Convenzione di Ramsar (D.P.R. 448/1976); bene paesaggistico D.Lgs. 42/2004 art. 142 c. 1 i; di regola anche sito Natura 2000 o area protetta"
 fascia_m = 0
 vicino_m = 1000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
 fonte = "Geoportale nazionale (MASE) – Siti protetti, zone umide di importanza internazionale (Ramsar)"
 url = "http://wms.pcn.minambiente.it/ogc?map=/ms_ogc/wfs/RAMSAR.map&service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (Geoportale nazionale, MASE)"
@@ -87,9 +102,11 @@ id = "paesaggio_136"
 nome = "Immobili e aree di notevole interesse pubblico (D.Lgs. 42/2004 art. 136)"
 gruppo = "paesaggio"
 effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 artt. 136, 140-141 e 146 (autorizzazione paesaggistica); fuori dalle aree idonee con la fascia di 500 m per il FV (D.Lgs. 190/2024 art. 11-bis, D.L. 175/2025 conv. L. 4/2026)"
 fascia_m = 0
 vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – SITAP (vincoli ex L. 1497/1939 e piani paesaggistici regionali)"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (SITAP, MiC)"
@@ -105,9 +122,11 @@ id = "paesaggio_142_acque"
 nome = "Territori costieri, contermini ai laghi e fasce dei corsi d'acqua (art. 142 c. 1 a, b, c)"
 gruppo = "paesaggio"
 effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 art. 142 c. 1 a (300 m dalla battigia del mare), b (300 m dai laghi), c (150 m dai corsi d'acqua degli elenchi delle acque pubbliche) e art. 146; esclusioni del c. 2 non considerate; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
 fascia_m = 0
 vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – SITAP (fasce fluviali nazionali e strati regionali); costa ricostruita da OpenStreetMap"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (SITAP, MiC); costa: ODbL 1.0 (© OpenStreetMap contributors)"
@@ -122,10 +141,12 @@ note = "Fiumi 150 m: strato nazionale del SITAP più i piani regionali. Laghi: s
 id = "paesaggio_142_boschi"
 nome = "Territori coperti da foreste e boschi (art. 142 c. 1 g)"
 gruppo = "paesaggio"
-effetto = "esclude"
+effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 art. 142 c. 1 g e art. 146; D.Lgs. 34/2018 artt. 3 e 8 (trasformazione del bosco solo autorizzata e con compensazione); definizione di bosco delle leggi regionali"
 fascia_m = 0
 vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – SITAP (boschi della banca dati VAS-VIA e strati regionali)"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (SITAP, MiC)"
@@ -134,16 +155,18 @@ anno = "2025"
 copertura = "nazionale"
 mostrabile = false
 modulo = "strati_paesaggio"
-note = "Scelta prudente (come la fase 17 per l'Emilia-Romagna): il FV a terra in bosco richiede la trasformazione del bosco, quasi mai concessa per un impianto. Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto."
+note = "Lettura prudente «esclude» (come la fase 17 per l'Emilia-Romagna): il FV a terra in bosco richiede la trasformazione del bosco, quasi mai concessa per un impianto. Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto."
 
 [[strato]]
 id = "paesaggio_142_montagne"
 nome = "Montagne oltre 1.600 m (Alpi) e 1.200 m (Appennini e isole), ghiacciai e circhi glaciali (art. 142 c. 1 d, e)"
 gruppo = "paesaggio"
 effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 art. 142 c. 1 d ed e e art. 146; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
 fascia_m = 0
 vicino_m = 0
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – SITAP (zone altimetriche nazionali e strati regionali)"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (SITAP, MiC)"
@@ -158,10 +181,12 @@ note = "Le zone altimetriche del SITAP coprono tutta Italia; con il DTM 5 m (fas
 id = "paesaggio_142_umide"
 nome = "Zone umide (art. 142 c. 1 i)"
 gruppo = "paesaggio"
-effetto = "esclude"
+effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 art. 142 c. 1 i (zone umide del D.P.R. 448/1976) e art. 146"
 fascia_m = 0
 vicino_m = 300
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – SITAP (zone umide nazionali e strati regionali)"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (SITAP, MiC)"
@@ -170,16 +195,18 @@ anno = "2025"
 copertura = "nazionale"
 mostrabile = false
 modulo = "strati_paesaggio"
-note = "Scelta prudente (come la fase 17): zone umide escluse."
+note = "Lettura prudente «esclude» (come la fase 17): zone umide escluse."
 
 [[strato]]
 id = "paesaggio_142_usi_civici"
 nome = "Usi civici e università agrarie (art. 142 c. 1 h)"
 gruppo = "paesaggio"
 effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 art. 142 c. 1 h e art. 146; L. 168/2017 (domini collettivi inalienabili, mutamento di destinazione solo autorizzato); L. 1766/1927"
 fascia_m = 0
 vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – SITAP (punti nazionali e strati regionali)"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (SITAP, MiC)"
@@ -195,9 +222,11 @@ id = "paesaggio_142_vulcani"
 nome = "Vulcani (art. 142 c. 1 l)"
 gruppo = "paesaggio"
 effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 art. 142 c. 1 l e art. 146"
 fascia_m = 0
 vicino_m = 0
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – SITAP"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (SITAP, MiC)"
@@ -213,9 +242,11 @@ id = "paesaggio_142_archeo"
 nome = "Zone di interesse archeologico (art. 142 c. 1 m)"
 gruppo = "paesaggio"
 effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 art. 142 c. 1 m e art. 146 (autorizzazione paesaggistica con parere della Soprintendenza); fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
 fascia_m = 0
 vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – SITAP (strato nazionale e piani regionali)"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (SITAP, MiC)"
@@ -232,9 +263,11 @@ id = "beni_culturali_vincolati"
 nome = "Beni culturali dichiarati e tutela indiretta (Vincoli in Rete)"
 gruppo = "beni_culturali"
 effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 artt. 10, 13, 21 e 45 (beni dichiarati, autorizzazione della Soprintendenza, prescrizioni di tutela indiretta); fascia di 500 m esclusa dalle aree idonee per il FV (D.Lgs. 190/2024 art. 11-bis)"
 fascia_m = 0
 vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – Vincoli in Rete, dal SITAP"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (Vincoli in Rete / SITAP, MiC)"
@@ -250,9 +283,11 @@ id = "beni_culturali_schedati"
 nome = "Beni culturali catalogati senza dichiarazione (Vincoli in Rete)"
 gruppo = "beni_culturali"
 effetto = "segnala"
+effetto_prudente = "condiziona"
 norma = "Da verificare: i beni pubblici o di enti senza scopo di lucro con più di 70 anni sono tutelati fino alla verifica (D.Lgs. 42/2004 artt. 10 c. 1 e 12)"
 fascia_m = 0
 vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – Vincoli in Rete, dal SITAP"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (Vincoli in Rete / SITAP, MiC)"
@@ -267,10 +302,12 @@ note = ""
 id = "aree_archeologiche"
 nome = "Aree e zone archeologiche vincolate"
 gruppo = "beni_culturali"
-effetto = "esclude"
+effetto = "condiziona"
+effetto_prudente = "esclude"
 norma = "D.Lgs. 42/2004 artt. 10, 13 e 21 (ogni intervento autorizzato dalla Soprintendenza); fascia di 500 m esclusa dalle aree idonee per il FV (D.Lgs. 190/2024 art. 11-bis)"
 fascia_m = 0
 vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Ministero della cultura – Vincoli in Rete (aree archeologiche vincolate), dal SITAP"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (Vincoli in Rete / SITAP, MiC)"
@@ -279,16 +316,18 @@ anno = "2025"
 copertura = "nazionale"
 mostrabile = false
 modulo = "strati_paesaggio"
-note = "Scelta prudente: in un'area archeologica vincolata pali e scavi di un impianto a terra non sono di regola autorizzabili."
+note = "Lettura prudente «esclude»: in un'area archeologica vincolata pali e scavi di un impianto a terra non sono di regola autorizzabili."
 
 [[strato]]
 id = "unesco"
 nome = "Siti UNESCO e zone tampone"
 gruppo = "beni_culturali"
 effetto = "segnala"
+effetto_prudente = "condiziona"
 norma = "Convenzione UNESCO del 1972 (L. 184/1977); L. 77/2006 (piani di gestione); le zone tampone non sono un vincolo di per sé"
 fascia_m = 0
 vicino_m = 1000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
 fonte = "Ministero della cultura – SITAP"
 url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
 licenza = "non dichiarata (SITAP, MiC)"

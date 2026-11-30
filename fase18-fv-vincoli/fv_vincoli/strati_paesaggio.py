@@ -231,5 +231,22 @@ COSTRUTTORI = {"osm_costa": elementi_costa}
 
 # ---------------------------------------------------------------------------------------------------- valutazione
 def valuta(terreno, ctx: dict) -> list[dict]:
-    """Esiti degli strati dei gruppi «paesaggio» e «beni_culturali» (contratto § 4)."""
+    """Esiti degli strati dei gruppi «paesaggio» e «beni_culturali» (contratto § 4), con `effetto_prudente`, `letture`,
+    `fasce` e `mostrabile` come in `strati_ambiente.valuta_strato`."""
     return valuta_strati(terreno, ctx, "strati_paesaggio")
+
+
+# ---------------------------------------------------------------------------------------------------- comandi
+# Interfaccia di `python -m fv_vincoli scarica|costruisci` dell'agente E: `modulo.scarica(dest)`, `modulo.costruisci(dest)`.
+def scarica(dest: Path | None = None, *, gruppi=("paesaggio", "beni_culturali"), bbox=None, lavoro: Path | None = None,
+            strati=None) -> dict:
+    """Scarica i grezzi dei gruppi «paesaggio» e «beni_culturali» (dest non serve: c'è per l'interfaccia comune)."""
+    from .strati_ambiente import LAVORO, comando_scarica
+    return {g: comando_scarica(g, bbox, lavoro or LAVORO, strati) for g in gruppi}
+
+
+def costruisci(dest: Path | None = None, *, gruppi=("paesaggio", "beni_culturali"), bbox=None,
+               lavoro: Path | None = None, strati=None, pulisci: bool = False) -> dict:
+    """Costruisce gli archivi dei gruppi «paesaggio» e «beni_culturali» in `dest` (predefinita CARTELLA)."""
+    from .strati_ambiente import CARTELLA, LAVORO, comando_costruisci
+    return {g: comando_costruisci(g, bbox, lavoro or LAVORO, Path(dest or CARTELLA), strati, pulisci) for g in gruppi}

@@ -13,10 +13,15 @@ R*Tree, `CONTRATTO.md` § 2) e si valutano sul terreno (`valuta(terreno, ctx)`, 
 - `ramsar`       zone umide di importanza internazionale (Ramsar) dal WFS del Geoportale nazionale (licenza non
                  dichiarata).
 
-Il motore (classe `Fonte`, `scarica`, `costruisci`, `valuta_strati`) serve anche a `strati_paesaggio.py` (gruppi
-«paesaggio» e «beni_culturali», dal SITAP del Ministero della cultura).
+Il motore (classe `Fonte`, `scarica_fonti`, `costruisci_fonti`, `valuta_strati`) serve anche a `strati_paesaggio.py`
+(gruppi «paesaggio» e «beni_culturali», dal SITAP del Ministero della cultura).
 
-Effetti e norme stanno nel registro (`registro.toml`): qui solo come si prendono e si misurano i dati.
+Effetti e norme stanno nel registro (`registro.toml`): qui solo come si prendono e si misurano i dati. Oltre al § 4 del
+contratto ogni esito ha `effetto_prudente` e `letture` (le due letture «norma» e «prudente» del piano del 30/11, decisione
+V1 aperta), `fasce` (quota del terreno entro ogni distanza delle regole, proposta dell'agente C) e `mostrabile`.
+
+Licenze: le geometrie degli elementi non escono mai dalla valutazione (solo nomi, tipi, distanze, aree); l'unica funzione
+che le restituisce, `elementi_mostrabili`, rifiuta gli strati non mostrabili (PermissionError).
 """
 from __future__ import annotations
 
@@ -39,7 +44,8 @@ from typing import Callable, Iterable
 log = logging.getLogger("fv_vincoli.strati_ambiente")
 
 DATI = Path(os.environ.get("DATI", "/srv/energia/dati"))
-CARTELLA = DATI / "fv_vincoli"                                       # archivi <id>.sqlite (contratto § 1)
+# archivi <id>.sqlite (contratto § 1); FV_VINCOLI_DATI come nel pacchetto dell'agente E
+CARTELLA = Path(os.environ.get("FV_VINCOLI_DATI") or (DATI / "fv_vincoli"))
 LAVORO = Path(os.environ.get("FV_VINCOLI_TMP", "/srv/lavoro/fv_vincoli_tmp"))   # grezzi, cancellati alla fine
 REGISTRO = Path(__file__).with_name("registro.toml")
 UA = "EuGEnio (eugenio.statocritico.it) fv_vincoli"
@@ -354,7 +360,7 @@ def scarica_osm_terre(cartella: Path, url: str = OSM_TERRE) -> int:
 
 
 # ------------------------------------------------------------------------------------------ scarico di un gruppo
-def scarica(fonti: Iterable[Fonte], lavoro: Path = LAVORO, bbox=None, strati: list[str] | None = None) -> dict:
+def scarica_fonti(fonti: Iterable[Fonte], lavoro: Path = LAVORO, bbox=None, strati: list[str] | None = None) -> dict:
     """Scarica i grezzi di ogni fonte in `lavoro/<strato>/<fonte>/`. Un servizio che non risponde non ferma gli
     altri: finisce in `errori`. Le fonti di ripiego si scaricano solo se le principali dello strato falliscono."""
     out: dict = {"cartella": str(lavoro), "fonti": {}, "errori": {}}
@@ -612,13 +618,34 @@ def elementi_fonte(f: Fonte, cartella: Path, bbox=None):
         if g is None or (riquadro is not None and not g.intersects(riquadro)):
             continue
         nome, tipo = nome_tipo(f, p)
-        attr = {k: v for k, v in p.items() if v is not None and str(v) != "nan" and not isinstance(v, (bytes, bytearray))}
+        attr = _attributi_json(p)
         attr["fonte_servizio"] = f.layer or f.servizio
         if f.regione:
             attr["regione_fonte"] = f.regione
         for pezzo in griglia(g):
             if riquadro is None or pezzo.intersects(riquadro):     # nelle prove: solo i pezzi del riquadro
                 yield pezzo, nome, tipo, attr
+
+
+def _attributi_json(p: dict) -> dict:
+    """Attributi pronti per JSON con qualunque `scrivi_archivio` (anche quello dell'agente E, senza `default=str`): date
+    e numeri di numpy/pandas diventano testo o numeri semplici; vuoti, NaN e binari si tolgono."""
+    out = {}
+    for k, v in p.items():
+        if v is None or isinstance(v, (bytes, bytearray)) or str(v) in ("nan", "NaT", "None"):
+            continue
+        if isinstance(v, (bool, int, float, str)):
+            out[str(k)] = v
+        elif hasattr(v, "item") and not hasattr(v, "isoformat"):       # numeri di numpy
+            try:
+                out[str(k)] = v.item()
+            except (ValueError, TypeError):
+                out[str(k)] = str(v)
+        elif hasattr(v, "isoformat"):                                   # date, Timestamp
+            out[str(k)] = v.isoformat()
+        else:
+            out[str(k)] = str(v)
+    return out
 
 
 def _italiano(f: Fonte, p: dict) -> bool:
@@ -630,7 +657,7 @@ def _italiano(f: Fonte, p: dict) -> bool:
     return v.upper() in ("ITA", "IT") if v else _primo(p, "cddaId", "siteCode").upper().startswith("IT")
 
 
-def costruisci(fonti: Iterable[Fonte], strati_reg: list[dict], lavoro: Path = LAVORO, dest: Path = CARTELLA,
+def costruisci_fonti(fonti: Iterable[Fonte], strati_reg: list[dict], lavoro: Path = LAVORO, dest: Path = CARTELLA,
                bbox=None, strati: list[str] | None = None, costruttori: dict | None = None) -> dict:
     """Un archivio `<id>.sqlite` per ogni strato del registro che ha grezzi in `lavoro/<id>/`."""
     per_strato: dict[str, list[Fonte]] = {}
@@ -674,54 +701,178 @@ def costruisci(fonti: Iterable[Fonte], strati_reg: list[dict], lavoro: Path = LA
 
 
 # ------------------------------------------------------------------------------------------ valutazione (§ 4)
+NOTA_MANCA = "archivio non ancora preparato sul server"
+PIENA = 0.999                       # quota oltre la quale il terreno è «tutto» entro una fascia (come idonee.py)
+LETTURE = ("norma", "prudente")     # decisione V1 aperta: si calcolano entrambe, sceglie chi usa l'esito
+REGOLE = Path(__file__).with_name("regole_idonee.toml")               # dell'agente C: se c'è, se ne leggono le distanze
+
+
 def _cartella_archivi(ctx: dict) -> Path:
-    d = Path(ctx.get("dati") or DATI)
+    d = Path(ctx.get("dati") or CARTELLA)
     return d / "fv_vincoli" if (d / "fv_vincoli").is_dir() else d
 
 
-def valuta_strato(terreno, s: dict, cartella: Path, tr=None) -> dict:
-    """Esito di uno strato sul terreno (shapely EPSG:4326), nel formato del contratto (§ 4)."""
+def _vero(v) -> bool:
+    return v is True or str(v).strip().lower() in ("true", "1", "sì", "si", "yes")
+
+
+def _corrisponde(sid: str, gruppo: str, nomi) -> bool:
+    """Un id del registro corrisponde a un elenco di ruoli di regole_idonee.toml (id esatti, «prefisso*», «gruppo:x»)."""
+    for n in nomi or []:
+        n = str(n)
+        if n == sid or (n.endswith("*") and sid.startswith(n[:-1])) or (n.startswith("gruppo:") and gruppo == n[7:]):
+            return True
+    return False
+
+
+def distanze_regole(s: dict, percorso: Path = REGOLE) -> set[float]:
+    """Distanze (m) che le regole delle aree idonee chiedono per lo strato `s` (per `strato` o per `ruolo`, anche con
+    `vincolo_beni_m` per i beni tutelati). Vuoto se il file dell'agente C non c'è ancora o non si legge."""
+    try:
+        with open(percorso, "rb") as f:
+            d = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
+        return set()
+    ruoli = d.get("ruoli", {})
+    sid, gruppo = s["id"], s.get("gruppo", "")
+    out: set[float] = set()
+    for r in d.get("regola", []):
+        c = r.get("condizione") or {}
+        if c.get("tipi"):
+            continue                                  # i tipi degli strati di questo modulo non hanno regole proprie
+        mio = c.get("strato") == sid or (c.get("ruolo") and _corrisponde(sid, gruppo, ruoli.get(c["ruolo"], [c["ruolo"]])))
+        if mio:
+            out.add(0.0 if c.get("dentro") else float(c.get("entro_m") or 0))
+            if c.get("oltre_m"):
+                out.add(float(c["oltre_m"]))
+        if r.get("vincolo_beni_m") and _corrisponde(sid, gruppo, ruoli.get("beni_tutelati", [])):
+            out.add(float(r["vincolo_beni_m"]))
+    return out
+
+
+def distanze_fasce(s: dict, percorso_regole: Path = REGOLE) -> list[float]:
+    """Distanze delle `fasce` di uno strato: 0 (sovrapposizione), la fascia di rispetto, «vicino», `fasce_m` del
+    registro e le distanze delle regole delle aree idonee."""
+    d = {0.0, float(s.get("fascia_m", 0) or 0), float(s.get("vicino_m", 0) or 0)}
+    d |= {float(x) for x in s.get("fasce_m", []) or []}
+    d |= distanze_regole(s, percorso_regole)
+    return sorted(x for x in d if x >= 0)
+
+
+def effetti(s: dict) -> dict:
+    """Effetto nelle due letture: «norma» (campo `effetto`, quello del contratto) e «prudente» (`effetto_prudente`,
+    uguale a `effetto` se manca)."""
+    e = s.get("effetto", "")
+    return {"norma": e, "prudente": s.get("effetto_prudente") or e}
+
+
+def _letture(s: dict, esito: str, area: float, quota: float) -> dict:
+    """Per ogni lettura: effetto e parte del terreno esclusa (solo se l'effetto è «esclude» e c'è sovrapposizione)."""
+    out = {}
+    for k, eff in effetti(s).items():
+        tocca = esito in ("interferenza", "fascia")
+        out[k] = {"effetto": eff, "esclusa_m2": round(area, 1) if eff == "esclude" and tocca else 0.0,
+                  "quota_esclusa": round(quota, 4) if eff == "esclude" and tocca else 0.0}
+    return out
+
+
+def esito_vuoto(s: dict, esito: str = "non_disponibile", nota: str = "") -> dict:
+    """Esito senza misure (archivio mancante o illeggibile): mai «nessuna», così la relazione non lo prende per «nessun
+    vincolo»."""
+    return {"strato": s["id"], "nome": s.get("nome", s["id"]), "gruppo": s.get("gruppo", ""),
+            "effetto": s.get("effetto", ""), "effetto_prudente": effetti(s)["prudente"],
+            "letture": _letture(s, esito, 0.0, 0.0), "esito": esito, "area_m2": 0.0, "quota": 0.0, "distanza_m": None,
+            "elementi": [], "fasce": [], "norma": s.get("norma", ""), "fonte": s.get("fonte", ""),
+            "licenza": s.get("licenza", ""), "anno": str(s.get("anno", "")), "mostrabile": bool(s.get("mostrabile")),
+            "nota": nota or s.get("note", "")}
+
+
+def _bbox_metri(g, metri: float) -> tuple[float, float, float, float]:
+    x0, y0, x1, y1 = g.bounds
+    lat = (y0 + y1) / 2
+    dy = metri / 110_574.0
+    dx = metri / (111_320.0 * max(0.2, math.cos(math.radians(lat))))
+    return x0 - dx, y0 - dy, x1 + dx, y1 + dy
+
+
+def calcola_fasce(T, geometrie: list, distanze: list[float]) -> list[dict]:
+    """Quota del terreno T (EPSG:3035) entro ciascuna distanza dagli elementi (EPSG:3035): formato di `idonee.py`
+    dell'agente C, `{"m", "tipi", "quota", "area_m2", "distanza_m", "tutto"}`.
+
+    Per ogni distanza m gli elementi si ritagliano al riquadro di T allargato di m (un punto di T entro m da un elemento
+    ha il punto più vicino dell'elemento dentro quel riquadro: il ritaglio non cambia il risultato) e solo dopo si
+    allargano: i boschi grandi non costano più dei piccoli."""
+    import shapely
+    sup = T.area or 1.0
+    vivi = [(g, float(T.distance(g))) for g in geometrie if g is not None and not g.is_empty]
+    dmin = round(min(d for _, d in vivi), 1) if vivi else None
+    out = []
+    for m in distanze:
+        f = {"m": m, "tipi": None, "quota": 0.0, "area_m2": 0.0, "distanza_m": dmin, "tutto": False}
+        sel = [g for g, d in vivi if d <= m]
+        if sel:
+            x0, y0, x1, y1 = T.bounds
+            riq = shapely.box(x0 - m - 1, y0 - m - 1, x1 + m + 1, y1 + m + 1)
+            u = shapely.union_all([g.intersection(riq) for g in sel])
+            zona = u.buffer(m, quad_segs=16) if m > 0 else u
+            if shapely.get_dimensions(zona) == 2 and zona.intersects(T):
+                a = float(T.intersection(zona).area)
+                q = min(1.0, a / sup)
+                f.update(quota=round(q, 4), area_m2=round(a, 1), tutto=q >= PIENA)
+        out.append(f)
+    return out
+
+
+def valuta_strato(terreno, s: dict, cartella: Path, tr=None, geometria: bool = True,
+                  percorso_regole: Path = REGOLE) -> dict:
+    """Esito di uno strato sul terreno (shapely EPSG:4326), nel formato del contratto (§ 4), più:
+
+    - `effetto_prudente` e `letture` = {"norma": {...}, "prudente": {...}} (effetto e parte esclusa in ciascuna lettura:
+      decisione V1 aperta, nessuna scelta qui);
+    - `fasce` = [{"m", "tipi", "quota", "area_m2", "distanza_m", "tutto"}] per le distanze del registro e delle regole
+      (proposta dell'agente C: così le aree idonee sanno se il terreno è TUTTO entro una fascia);
+    - `mostrabile` (registro E archivio: un archivio fatto dal ripiego con licenza chiusa non è mostrabile);
+    - con `geometria=True` la chiave privata `_geom` (parte del terreno coperta, EPSG:4326) che l'analisi usa per la
+      superficie utilizzabile e **toglie** prima di rispondere, come vuole `analisi.py` dell'agente E.
+
+    Mai geometrie degli elementi dello strato: solo nomi, tipi, distanze e aree."""
     import shapely
     from pyproj import Transformer
     tr = tr or Transformer.from_crs(4326, EPSG_MISURE, always_xy=True)
-    base = {"strato": s["id"], "nome": s.get("nome", s["id"]), "gruppo": s.get("gruppo", ""), "effetto": s.get("effetto", ""),
-            "esito": "non_disponibile", "area_m2": 0.0, "quota": 0.0, "distanza_m": None, "elementi": [],
-            "norma": s.get("norma", ""), "fonte": s.get("fonte", ""), "licenza": s.get("licenza", ""),
-            "anno": str(s.get("anno", "")), "nota": s.get("note", "")}
     percorso = cartella / f"{s['id']}.sqlite"
     if not percorso.exists():
-        base["nota"] = "archivio non ancora preparato sul server"
-        return base
+        return esito_vuoto(s, "non_disponibile", NOTA_MANCA)
     info = leggi_info(percorso)
+    base = esito_vuoto(s, "nessuna", s.get("note", ""))
     if info.get("licenza"):
         base["licenza"] = info["licenza"]
     if info.get("anno"):
         base["anno"] = info["anno"]
+    if "mostrabile" in info:
+        base["mostrabile"] = bool(s.get("mostrabile")) and _vero(info["mostrabile"])
     fascia = float(s.get("fascia_m", 0) or 0)
     vicino = float(s.get("vicino_m", 0) or 0)
-    raggio = max(fascia, vicino) + 50.0
-    x0, y0, x1, y1 = terreno.bounds
-    lat = (y0 + y1) / 2
-    dy = raggio / 111_320.0
-    dx = raggio / (111_320.0 * max(0.2, math.cos(math.radians(lat))))
-    trovati = cerca(percorso, (x0 - dx, y0 - dy, x1 + dx, y1 + dy))
+    distanze = distanze_fasce(s, percorso_regole)
+    raggio = max([fascia, vicino] + distanze) + 50.0
+    trovati = cerca(percorso, _bbox_metri(terreno, raggio))
     T = proietta(terreno, tr)
     area_t = T.area or 1.0
-    parti, per_nome = [], {}
+    parti, per_nome, vicine = [], {}, []
     interf = False
     dmin = None
     for g, nome, tipo, attr in trovati:
+        if g is None or g.is_empty:
+            continue
         G = proietta(g, tr)
         d = T.distance(G)
         if d > raggio:
             continue
+        vicine.append(G)
         dmin = d if dmin is None else min(dmin, d)
         copre = G.buffer(fascia) if fascia > 0 else G
-        a = 0.0
         if shapely.get_dimensions(copre) == 2 and copre.intersects(T):
             x = copre.intersection(T)
-            a = x.area
-            if a > 0:
+            if x.area > 0:
                 parti.append(x)
         if d == 0:
             interf = True
@@ -730,7 +881,8 @@ def valuta_strato(terreno, s: dict, cartella: Path, tr=None) -> dict:
         e["distanza_m"] = min(e["distanza_m"], d)
         if d == 0 and shapely.get_dimensions(G) == 2:
             e["area_m2"] += G.intersection(T).area
-    area = shapely.union_all(parti).area if parti else 0.0
+    unione = shapely.union_all(parti) if parti else None
+    area = unione.area if unione is not None else 0.0
     if interf:
         esito = "interferenza"
     elif area > 0:
@@ -742,29 +894,36 @@ def valuta_strato(terreno, s: dict, cartella: Path, tr=None) -> dict:
     elementi = sorted(per_nome.values(), key=lambda e: (e["distanza_m"], -e["area_m2"]))
     elementi = [dict(e, distanza_m=round(e["distanza_m"], 1), area_m2=round(e["area_m2"], 1)) for e in elementi
                 if e["distanza_m"] <= max(vicino, fascia) or e["distanza_m"] == 0][:10]
-    base.update(esito=esito, area_m2=round(area, 1), quota=round(min(1.0, area / area_t), 4),
-                distanza_m=round(dmin, 1) if dmin is not None else None, elementi=elementi)
-    if info.get("ripiego") == "true":
+    quota = min(1.0, area / area_t)
+    base.update(esito=esito, area_m2=round(area, 1), quota=round(quota, 4),
+                distanza_m=round(dmin, 1) if dmin is not None else None, elementi=elementi,
+                letture=_letture(s, esito, area, quota), fasce=calcola_fasce(T, vicine, distanze))
+    if _vero(info.get("ripiego")):
         base["nota"] = (base["nota"] + " " if base["nota"] else "") + "Archivio costruito dalla fonte di ripiego (" + \
             info.get("licenza", "") + ")."
+    if esito == "fascia" and fascia:
+        base["nota"] = (base["nota"] + " " if base["nota"] else "") + f"Fascia di rispetto di {int(fascia)} m."
+    if geometria and unione is not None and not unione.is_empty:
+        from pyproj import Transformer as _T
+        base["_geom"] = proietta(unione, _T.from_crs(EPSG_MISURE, 4326, always_xy=True))
     return base
 
 
-def valuta_strati(terreno, ctx: dict, modulo: str, percorso_registro: Path = REGISTRO) -> list[dict]:
+def valuta_strati(terreno, ctx: dict, modulo: str, percorso_registro: Path = REGISTRO,
+                  percorso_regole: Path = REGOLE) -> list[dict]:
+    """Esiti degli strati del registro che appartengono a `modulo`. `ctx["geometrie_interne"] = False` toglie anche la
+    chiave privata `_geom`."""
     from pyproj import Transformer
     tr = Transformer.from_crs(4326, EPSG_MISURE, always_xy=True)
     cartella = _cartella_archivi(ctx)
+    geometria = ctx.get("geometrie_interne", True) is not False
     out = []
     for s in strati_del_modulo(modulo, percorso_registro):
         try:
-            out.append(valuta_strato(terreno, s, cartella, tr))
+            out.append(valuta_strato(terreno, s, cartella, tr, geometria, percorso_regole))
         except Exception as e:                                    # noqa: BLE001 - un archivio rovinato non ferma l'analisi
             log.exception("valutazione di %s fallita", s.get("id"))
-            out.append({"strato": s["id"], "nome": s.get("nome", ""), "gruppo": s.get("gruppo", ""),
-                        "effetto": s.get("effetto", ""), "esito": "non_disponibile", "area_m2": 0.0, "quota": 0.0,
-                        "distanza_m": None, "elementi": [], "norma": s.get("norma", ""), "fonte": s.get("fonte", ""),
-                        "licenza": s.get("licenza", ""), "anno": str(s.get("anno", "")),
-                        "nota": f"errore nella lettura dell'archivio ({type(e).__name__})"})
+            out.append(esito_vuoto(s, "non_disponibile", f"errore nella lettura dell'archivio ({type(e).__name__})"))
     return out
 
 
@@ -773,11 +932,45 @@ def valuta(terreno, ctx: dict) -> list[dict]:
     return valuta_strati(terreno, ctx, "strati_ambiente")
 
 
+def esiti_pubblici(esiti: list[dict]) -> list[dict]:
+    """Esiti senza le chiavi private (`_geom`…): quello che può andare in una risposta, in un file o nel PDF."""
+    return [{k: v for k, v in e.items() if not str(k).startswith("_")} for e in esiti]
+
+
+# ------------------------------------------------------------------------------------------ licenze: cosa si può mostrare
+def mostrabile(sid: str, ctx: dict | None = None, percorso_registro: Path = REGISTRO) -> bool:
+    """True solo se lo strato è `mostrabile` nel registro E nell'archivio (un archivio costruito da un ripiego con licenza
+    chiusa resta non mostrabile anche se la fonte principale è aperta). Strato sconosciuto o archivio mancante: False."""
+    s = next((x for x in registro(percorso_registro) if x.get("id") == sid), None)
+    if s is None or not _vero(s.get("mostrabile")):
+        return False
+    p = _cartella_archivi(ctx or {}) / f"{sid}.sqlite"
+    if not p.exists():
+        return False
+    return _vero(leggi_info(p).get("mostrabile", "true"))
+
+
+def elementi_mostrabili(sid: str, bbox, ctx: dict | None = None, massimo: int = 5000,
+                        percorso_registro: Path = REGISTRO) -> dict:
+    """GeoJSON degli elementi di uno strato nel riquadro, per la mappa (`GET /api/fv-vincoli/strati`). È l'unica funzione
+    di questi moduli che restituisce geometrie degli elementi: **PermissionError** se lo strato non è mostrabile
+    (licenza non dichiarata o restrittiva: SITAP, Vincoli in Rete, IBA, Ramsar, ripiego MASE)."""
+    if not mostrabile(sid, ctx, percorso_registro):
+        raise PermissionError(f"strato {sid} non mostrabile: licenza non dichiarata o restrittiva, solo elaborazioni")
+    import shapely
+    feats = []
+    for g, nome, tipo, _a in cerca(_cartella_archivi(ctx or {}) / f"{sid}.sqlite", tuple(bbox)):
+        if len(feats) >= massimo:
+            return {"type": "FeatureCollection", "features": [], "troppi": True}
+        feats.append({"type": "Feature", "geometry": shapely.geometry.mapping(g), "properties": {"nome": nome, "tipo": tipo}})
+    return {"type": "FeatureCollection", "features": feats}
+
+
 # ------------------------------------------------------------------------------------------ comandi del gruppo
 def comando_scarica(gruppo: str, bbox=None, lavoro: Path = LAVORO, strati=None) -> dict:
     from . import strati_paesaggio
     fonti = FONTI if gruppo == "ambiente" else strati_paesaggio.fonti_gruppo(gruppo)
-    return scarica(fonti, lavoro, bbox, strati)
+    return scarica_fonti(fonti, lavoro, bbox, strati)
 
 
 def comando_costruisci(gruppo: str, bbox=None, lavoro: Path = LAVORO, dest: Path = CARTELLA, strati=None,
@@ -788,9 +981,62 @@ def comando_costruisci(gruppo: str, bbox=None, lavoro: Path = LAVORO, dest: Path
     else:
         fonti, modulo, costr = strati_paesaggio.fonti_gruppo(gruppo), "strati_paesaggio", strati_paesaggio.COSTRUTTORI
     reg = [s for s in strati_del_modulo(modulo) if s.get("gruppo") == gruppo]
-    out = costruisci(fonti, reg, lavoro, dest, bbox, strati, costr)
+    out = costruisci_fonti(fonti, reg, lavoro, dest, bbox, strati, costr)
     if pulisci:
         for s in reg:
             if out.get(s["id"], {}).get("elementi") is not None:
                 shutil.rmtree(lavoro / s["id"], ignore_errors=True)
     return out
+
+
+# Interfaccia chiamata da `python -m fv_vincoli scarica|costruisci` dell'agente E: `modulo.scarica(dest)` e
+# `modulo.costruisci(dest)`, con `dest` = cartella degli archivi. I grezzi vanno sempre in LAVORO.
+def scarica(dest: Path | None = None, *, bbox=None, lavoro: Path = LAVORO, strati=None) -> dict:
+    """Scarica i grezzi del gruppo «ambiente» (dest non serve: c'è per l'interfaccia comune)."""
+    return {"ambiente": comando_scarica("ambiente", bbox, lavoro, strati)}
+
+
+def costruisci(dest: Path | None = None, *, bbox=None, lavoro: Path = LAVORO, strati=None, pulisci: bool = False) -> dict:
+    """Costruisce gli archivi del gruppo «ambiente» in `dest` (predefinita CARTELLA)."""
+    return {"ambiente": comando_costruisci("ambiente", bbox, lavoro, Path(dest or CARTELLA), strati, pulisci)}
+
+
+GRUPPI = ("ambiente", "paesaggio", "beni_culturali")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """`python -m fv_vincoli.strati_ambiente scarica|costruisci --gruppo …` (anche `python -m fv_vincoli …`)."""
+    import argparse
+    import sys
+    p = argparse.ArgumentParser(prog="fv_vincoli", description="Vincoli per FV a terra (fase 18): ambiente, paesaggio, "
+                                                               "beni culturali")
+    sp = p.add_subparsers(dest="comando", required=True)
+    for nome, aiuto in (("scarica", "scarica i grezzi dai servizi pubblici"),
+                        ("costruisci", "costruisce gli archivi <id>.sqlite")):
+        c = sp.add_parser(nome, help=aiuto)
+        c.add_argument("--gruppo", choices=GRUPPI, required=True, action="append",
+                       help="si può ripetere: --gruppo ambiente --gruppo paesaggio")
+        c.add_argument("--bbox", type=float, nargs=4, metavar=("LON0", "LAT0", "LON1", "LAT1"), default=None,
+                       help="solo un riquadro (prove); senza, tutta Italia")
+        c.add_argument("--strati", nargs="*", default=None, help="solo questi id del registro")
+        c.add_argument("--lavoro", type=Path, default=LAVORO, help=f"grezzi (predefinita {LAVORO})")
+        if nome == "costruisci":
+            c.add_argument("--dest", type=Path, default=CARTELLA, help=f"archivi (predefinita {CARTELLA})")
+            c.add_argument("--pulisci", action="store_true", help="cancella i grezzi degli strati costruiti")
+    a = p.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    bbox = tuple(a.bbox) if a.bbox else None
+    out = {}
+    for g in a.gruppo:
+        if a.comando == "scarica":
+            out[g] = comando_scarica(g, bbox, a.lavoro, a.strati)
+        else:
+            out[g] = comando_costruisci(g, bbox, a.lavoro, a.dest, a.strati, a.pulisci)
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+    errori = sum(len(v.get("errori", {})) for v in out.values() if isinstance(v, dict))
+    sys.stdout.flush()
+    return 1 if errori and a.comando == "scarica" and not any(v.get("fonti") for v in out.values()) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
