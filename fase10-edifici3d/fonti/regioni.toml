@@ -137,6 +137,8 @@ scheda = "https://geodati.gov.it/resource/id/r_lombar:3493af32-587c-4bca-92a4-ea
 servizio = "https://www.cartografia.servizirl.it/arcgis5/rest/services/BaseMap/DBGT_Tema0201_Edificato/MapServer/0"
 url_prova = "https://www.cartografia.servizirl.it/arcgis5/rest/services/BaseMap/DBGT_Tema0201_Edificato/MapServer/0?f=json"
 altezza = "UN_VOL_AV («altezza volume»); UN_VOL_QE quota di estrusione"
+edizione = "2025-08-25"                 # revisione della scheda RNDT (letta il 30/11/2026)
+anno_edizione = 2025                    # anno della misura quando manca DATA_INI (altezze regionali nel DBSN, 30/11/2026)
 prova = "05/11/2026: query di 8 volumi a Milano; 08/11/2026: archivio di Milano dal DBT 2020 del Comune (coincide col DBGT regionale), 237.402 corpi"
 motivo = "fonte aperta e provata; adattatore DBGT → corpi pronto (05/11/2026); manca il download completo (o i pezzi) per la prima zona"
 usata_in = "fonti/lombardia.toml, fonti/lombardia_milano.toml, edifici3d/regionali.py (lombardia_dbgt)"

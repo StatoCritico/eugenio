@@ -276,6 +276,15 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   (Treviso, senza GeoPackage) → sagome venete; GeoPackage rovinato o DBSN spento → sagome venete).
 - Il container dell'api (utente 1000) scrive nei GeoPackage: la cartella `/srv/energia/dati/dbsn` deve essere dell'utente
   1000. Test `tests/test_edifici_dbsn.py`.
+- **Altezze regionali** (tappa 2, 30/11/2026; colonne `h_regionale` … scritte da `edifici3d dbsn-altezze`, README della
+  fase 10; prima regione Lombardia, DBGT CC BY 4.0): origine `regionale`. **D2**: fra `regionale` e `pst_lidar` vale la
+  misura con l'anno più recente (a parità la regionale); la proprietà `altra_misura` `{origine, altezza, anno}` (con
+  `licenza` e `attribuzione` se è la regionale) riporta l'altra. Corpo con l'altezza regionale: `licenza` «ODbL 1.0;
+  altezza CC BY 4.0 (Regione Lombardia)», `attribuzione_altezza`, `anno_regionale`, `colmo` se i corpi regionali sono di
+  altezze diverse; quota: DTM LiDAR → quota regionale → quota DBSN. In `sagome`: `altezze_regionali` (quanti),
+  `attribuzione_altezze_regionali`, `licenze_altezze_regionali` e il testo; licenza, attribuzione e nota della risposta e
+  `X-Licenza` (es. `ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0`) le comprendono. L'immagine dell'api copia anche
+  `edifici3d/altezze_regionali.py` (solo libreria standard nella parte usata dall'api). Test `test_altezze_regionali_d2`.
 
 ## Altezze GHSL al posto dei 9 m (30/11/2026, tappa 4)
 

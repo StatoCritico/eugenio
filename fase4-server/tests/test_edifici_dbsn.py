@@ -239,3 +239,35 @@ def test_d1_dbsn_spento_sagome_venete(veneto, monkeypatch):
     monkeypatch.setattr(C, "EDIFICI_DBSN", False)
     d = c.get(f"/api/edifici/osm?lon={PADOVA[0]}&lat={PADOVA[1]}").json()
     assert d["sagome"]["regione"] == "Veneto" and len(wfs) == 1
+
+
+def test_altezze_regionali_d2(client):
+    """Tappa 2 (30/11/2026): colonne regionali nel GeoPackage (DBGT Lombardia, CC BY 4.0). D2: vale la misura più recente
+    fra regionale e LiDAR; la scheda riporta l'altra misura; licenza del corpo «ODbL 1.0; altezza CC BY 4.0 (Regione …)»."""
+    from edifici3d import altezze_regionali as AR
+    c, f = client
+    _misura(f, {1: 12.0, 2: 14.0})                      # LiDAR 2012 sulle sagome 0 e 1
+    AR.aggiungi_colonne(f)
+    con = sqlite3.connect(f)
+    reg = AR.REGIONI["lombardia"]
+    for fid, h, anno in ((1, 10.5, 2015), (2, 13.0, 2008), (3, 7.5, 2008)):
+        con.execute("UPDATE edifici SET h_regionale = ?, quota_regionale = 305, fonte_regionale = ?, anno_regionale = ?, "
+                    "licenza_regionale = 'CC BY 4.0 (Regione Lombardia)', corpi_regionali = 1 WHERE fid = ?",
+                    (h, reg["fonte"], anno, fid))
+    con.commit(); con.close()
+    r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
+    d = r.json()
+    fs = {x["properties"]["id"]: x["properties"] for x in d["features"]}
+    a, b, s3 = fs["dbsn_CZ-1"], fs["dbsn_CZ-2"], fs["dbsn_CZ-3"]
+    assert a["origine_altezza"] == "regionale" and a["gronda"] == 10.5 and a["anno_regionale"] == 2015     # 2015 > 2012
+    assert a["altra_misura"] == {"origine": "pst_lidar", "altezza": 12.0, "anno": 2012}
+    assert a["licenza"] == "ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)" and "osm_id" not in a
+    assert a["attribuzione_altezza"] == reg["attribuzione"] and a["quota_terreno"] == 300               # quota LiDAR prima
+    assert b["origine_altezza"] == "pst_lidar" and b["gronda"] == 14.0                                  # 2012 > 2008
+    assert b["altra_misura"]["origine"] == "regionale" and b["altra_misura"]["altezza"] == 13.0
+    assert s3["origine_altezza"] == "regionale" and s3["quota_terreno"] == 305 and "altra_misura" not in s3
+    s = d["sagome"]
+    assert s["altezze_regionali"] == 2 and s["altezze_lidar"] == 1 and "Regione" in s["testo"]
+    assert s["attribuzione_altezze_regionali"] == [reg["attribuzione"]]
+    assert reg["attribuzione"] in d["attribuzione"] and "CC BY 4.0 (Regione Lombardia)" in d["licenza"]
+    assert r.headers["x-licenza"] == "ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0"

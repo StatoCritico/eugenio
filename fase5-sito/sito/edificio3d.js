@@ -405,7 +405,8 @@
   // height né building:levels, mediana dei corpi DBTR vicini (entro 200 m, almeno 3, altezze non stimate), altrimenti 9 m;
   // origine per corpo: osm_height, osm_piani, dbtr_vicini, fissa
   // (30/11/2026, tappa 4) ghsl: stima di quartiere del GHS-BUILT-H del JRC (100 m), dopo i vicini e prima dei 9 m
-  const ORIGINI_ALTEZZA = ["pst_lidar", "osm_height", "osm_piani", "dbtr_vicini", "lidar_vicini", "osm_vicini", "ghsl", "fissa"];
+  // (30/11/2026, tappa 2) «regionale»: altezza del DB topografico della Regione nelle sagome DBSN (D2: vedi altraMisura)
+  const ORIGINI_ALTEZZA = ["pst_lidar", "regionale", "osm_height", "osm_piani", "dbtr_vicini", "lidar_vicini", "osm_vicini", "ghsl", "fissa"];
   const NOTA_GHSL = "stima di quartiere (GHSL 100 m), non una misura dell'edificio";
   const ATTRIBUZIONE_GHSL = "GHS-BUILT-H R2023A – © Unione europea, Joint Research Centre (CC BY 4.0); altezza media netta degli edifici "
     + "per cella di 100 m (2018); ritagliata sull'Italia, arrotondata al mezzo metro e campionata per sagoma da EuGEnio";
@@ -457,7 +458,7 @@
   }
   // conteggi per origine delle altezze dei corpi OSM; nota sotto la mappa, nell'immagine e nel report
   function contaOrigini(lista) {
-    const n = { pst_lidar: 0, osm_height: 0, osm_piani: 0, dbtr_vicini: 0, lidar_vicini: 0, osm_vicini: 0, ghsl: 0, fissa: 0, regionali: 0 };
+    const n = { pst_lidar: 0, regionale: 0, osm_height: 0, osm_piani: 0, dbtr_vicini: 0, lidar_vicini: 0, osm_vicini: 0, ghsl: 0, fissa: 0, regionali: 0 };
     lista.forEach((p) => { n[origineAltezza(p)]++; if (p.regione_sagoma) n.regionali++; });
     return n;
   }
@@ -468,9 +469,10 @@
     return s ? `Sagome dalla ${String(s.nome || s.regione).replace(/ – .*$/, "")} (${s.licenza}), altezze da OpenStreetMap dove ci sono, altrimenti stimate.` : "";
   }
   function testoAltezzeOsm(n, dove = "") {
-    const tot = n.pst_lidar + n.osm_height + n.osm_piani + n.dbtr_vicini + n.lidar_vicini + n.osm_vicini + n.ghsl + n.fissa;
+    const tot = n.pst_lidar + n.regionale + n.osm_height + n.osm_piani + n.dbtr_vicini + n.lidar_vicini + n.osm_vicini + n.ghsl + n.fissa;
     if (!tot) return "";
-    const parti = [...(n.pst_lidar ? [`${n.pst_lidar} misurati dal LiDAR del MASE (PST, voli 2008–2014)`] : []), `${n.osm_height + n.osm_piani} con l'altezza dal dato OSM (height o piani × 3 m${n.regionali ? ", dall'edificio OSM sovrapposto" : ""})`,
+    const parti = [...(n.pst_lidar ? [`${n.pst_lidar} misurati dal LiDAR del MASE (PST, voli 2008–2014)`] : []),
+      ...(n.regionale ? [`${n.regionale} con l'altezza dal DB topografico della Regione (misura più recente del LiDAR)`] : []), `${n.osm_height + n.osm_piani} con l'altezza dal dato OSM (height o piani × 3 m${n.regionali ? ", dall'edificio OSM sovrapposto" : ""})`,
       `${n.dbtr_vicini} stimati dalla mediana dei corpi DBTR vicini (entro 200 m)`,
       ...(n.lidar_vicini ? [`${n.lidar_vicini} dalla mediana dei vicini misurati dal LiDAR (entro 200 m)`] : []),
       ...(n.osm_vicini ? [`${n.osm_vicini} dalla mediana dei vicini con l'altezza OSM (entro 200 m)`] : []),
@@ -610,12 +612,19 @@
     const buchi = fori.slice(0, 200).map((r) => r.map(pr.avanti));
     return { id: String(p.id), edificio: String(p.edificio), ring, buchi, lonlat: f.geometry, gronda: +p.gronda, colmo: p.colmo ? +p.colmo : null,
       tetto: p.tetto || "piano", falde: +p.falde || 0, piani: p.piani ? +p.piani : null, quota: p.quota_terreno !== undefined ? +p.quota_terreno : 0,
-      fonte_sagoma: p.fonte_sagoma || "", fonte_altezza: p.fonte_altezza || "", licenza: p.licenza || "", qualita: p.qualita || "",
+      fonte_sagoma: p.fonte_sagoma || "", fonte_altezza: (p.fonte_altezza || "") + testoAltraMisura(p.altra_misura), licenza: p.licenza || "", qualita: p.qualita || "",
       uso: p.uso || null, sintetico: !!p.sintetico, modificato: false, falde: null, lidar: null, archivio: +p.archivio || 0,
       foglio: p.foglio || null, numero: p.numero || null, nome: p.nome || null, destinazione: p.destinazione || null,
       origine_altezza: p.origine_altezza || null, tipo_edificio: p.tipo_edificio || null, regione_sagoma: p.regione_sagoma || null,
       quotaNota: p.quota_terreno !== undefined && p.quota_terreno !== null && Number.isFinite(+p.quota_terreno),
       h_scartata: Number.isFinite(+p.h_dbtr_scartata) && p.h_dbtr_scartata !== undefined && p.h_dbtr_scartata !== null ? +p.h_dbtr_scartata : null };
+  }
+  // (30/11/2026, D2) l'altra misura della sagoma DBSN (LiDAR o DB regionale, la meno recente) nella fonte dell'altezza
+  const NOMI_MISURA = { pst_lidar: "LiDAR PST", lidar_regionale: "LiDAR regionale", pnrr_lidar: "LiDAR PNRR", regionale: "DB topografico regionale" };
+  function testoAltraMisura(a) {
+    if (!a || !Number.isFinite(+a.altezza) || a.altezza === null) return "";
+    return `; altra misura: ${NOMI_MISURA[a.origine] || a.origine} ${EUGENIO_NUMERI.formato(+a.altezza, 1, 0)} m${a.anno ? ` (${a.anno})` : ""}, `
+      + "vale la più recente";
   }
   // fonte dell'altezza da mostrare (07/11/2026): l'altezza del DBTR non plausibile portata alla stima si dichiara
   function testoAltezza(c) {
@@ -1608,6 +1617,7 @@
   // fonte usata per ogni corpo, dalla più affidabile (05/11/2026): falde LiDAR → DB topografico regionale con le altezze →
   // modello importato DXF/IFC → OSM → stima
   const LIVELLI = ["falde LiDAR", "corpi dal LiDAR", "DB topografico regionale", "modello importato (DXF/IFC)", "sagome DBSN con altezze LiDAR",
+    "sagome DBSN con altezze del DB regionale",
     "sagome regionali con altezze OSM o stimate", "OpenStreetMap", "stima", "dato dell'utente", "dati sintetici"];
   function livelloFonte(c) {
     if (c.sintetico) return "dati sintetici";
@@ -1615,6 +1625,7 @@
     if (c.edificio === "MODELLO") return "modello importato (DXF/IFC)";
     if (c.lidar && c.lidar.stato === "ok") return "falde LiDAR";
     if (c.regione_sagoma === "dbsn" && c.origine_altezza === "pst_lidar") return "sagome DBSN con altezze LiDAR";   // 30/11/2026
+    if (c.regione_sagoma === "dbsn" && c.origine_altezza === "regionale") return "sagome DBSN con altezze del DB regionale";
     if (c.regione_sagoma) return "sagome regionali con altezze OSM o stimate";      // 08/11/2026 (Veneto); DBSN senza LiDAR
     const t = `${c.fonte_sagoma} ${c.fonte_altezza} ${c.licenza}`.toLowerCase();
     if (/stima|stimat/.test(String(c.fonte_altezza).toLowerCase())) return "stima";
@@ -1675,7 +1686,8 @@
     // ripiego OSM (07/11/2026): licenza della sagoma, mai confusa con quella dell'archivio CC BY
     if (archivi.some((a) => a.osm) && stato.osm.visti.size && stato.osm.sagome)
       righe.push(`Sagome degli edifici fuori dal DBTR: ${stato.osm.sagome.attribuzione} (${stato.osm.sagome.scheda || ""}), ${stato.osm.sagome.servizio ? `dal ${stato.osm.sagome.servizio}` : "dal servizio WFS della Regione"}.`
-        + (stato.osm.sagome.altezze_lidar ? ` Altezze: ${stato.osm.sagome.attribuzione_altezze} (${stato.osm.sagome.scheda_altezze || ""}).` : ""));
+        + (stato.osm.sagome.altezze_lidar ? ` Altezze: ${stato.osm.sagome.attribuzione_altezze} (${stato.osm.sagome.scheda_altezze || ""}).` : "")
+        + ((stato.osm.sagome.attribuzione_altezze_regionali || []).length ? ` Altezze regionali: ${stato.osm.sagome.attribuzione_altezze_regionali.join("; ")}.` : ""));
     if (archivi.some((a) => a.osm) && stato.osm.visti.size)
       righe.push("Edifici fuori dal DBTR: © OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright), tramite l'API Overpass; "
         + "ripiego con altezze in parte stimate.");
@@ -3301,6 +3313,9 @@
           + "(feb. 2022), IODL 2.0, e in Sardegna e Campania quelle della Regione, CC BY 4.0, con le altezze di OpenStreetMap; altrove "
           + "edifici © OpenStreetMap contributors, ODbL 1.0; altezze in parte stimate "
           + "(dove manca altro, GHS-BUILT-H R2023A – © Unione europea, Joint Research Centre, CC BY 4.0: stima di quartiere, non una misura).");
+        // (30/11/2026, tappa 2) altezze dei DB topografici regionali nelle sagome DBSN
+        o.append(" In Lombardia altezze delle sagome DBSN anche da Regione Lombardia – DBGT, Unità volumetrica, CC BY 4.0: "
+          + "vale la misura più recente fra DB regionale e LiDAR.");
         o.id = "fonti-osm"; o.hidden = true; $("fonti-3d").append(" ", o);
       }
       stato.mappa = await creaMappa();

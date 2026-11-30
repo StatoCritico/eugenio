@@ -1559,6 +1559,46 @@ def test_altezza_ghsl_in_scheda_legenda_e_report(browser, base, tmp_path):
     ctx.close()
 
 
+def test_sagome_dbsn_con_altezze_regionali_d2(browser, base, tmp_path):
+    """30/11/2026 (tappa 2): a Lodi il server dà le sagome DBSN con l'altezza del DBGT della Lombardia; D2: vale la misura più
+    recente fra regionale e LiDAR e la fonte dell'altezza riporta l'altra misura; livello «sagome DBSN con altezze del DB
+    regionale», conteggio nella nota, attribuzione della Regione nelle fonti."""
+    _archivio_tetti(tmp_path)
+    lon0, lat0 = 9.4955, 45.3155
+    d = _risposta_dbsn(lon0, lat0, in_arrivo=False)
+    reg = {"Regione Lombardia – DBGT, Unità volumetrica (CC BY 4.0)"}
+    d["features"][0]["properties"].update(gronda=10.5, altezza=10.5, origine_altezza="regionale", anno_regionale=2015,
+                                           licenza="ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)",
+                                           qualita="misurata (DB topografico regionale, 2015)",
+                                           fonte_altezza="DBGT Lombardia – Unità volumetrica (020101) (2015): altezza 10,5 m",
+                                           altra_misura={"origine": "pst_lidar", "altezza": 12.0, "anno": 2012})
+    del d["features"][0]["properties"]["anno_volo"]
+    d["features"][1]["properties"]["altra_misura"] = {"origine": "regionale", "altezza": 11.0, "anno": 2008}
+    d["sagome"].update(altezze_regionali=1, altezze_lidar=1, attribuzione_altezze_regionali=sorted(reg))
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(lat0))
+    pg.route("**/api/edifici/osm?*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(d)))
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+    lon, lat = lon0 + 10 / (111320 * math.cos(math.radians(lat0))), lat0 + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    assert "Regione Lombardia – DBGT" in pg.text_content("#fonti-osm")
+    pg.evaluate("document.getElementById('genera-3d').click()")
+    attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
+    c = pg.evaluate(f"(() => {{ const c = {s}.corpi[0]; return [c.gronda, c.licenza, c.origine_altezza, {E}.livelloFonte(c), c.fonte_altezza]; }})()")
+    assert c[:4] == [10.5, "ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)", "regionale", "sagome DBSN con altezze del DB regionale"], c
+    assert "altra misura: LiDAR PST 12 m (2012), vale la più recente" in c[4], c
+    nota = pg.text_content("#nota-altezze-osm")
+    assert "dal DB topografico della Regione" in nota, nota
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
 # ------------------------------------------------------------------- 08/11/2026: ricerca col solo comune, Cesena, barra a sinistra
 PAGINE_RICERCA = ["modelli3d.html", "ortofoto.html"] + [p for p in PAGINE_3D_TUTTE if p != "modelli3d.html"]
 MAPPA_DI = {"ortofoto.html": "window.EUGENIO_ORTOFOTO.stato.mappa"}

@@ -35,7 +35,7 @@ COPY fase10-edifici3d/edifici3d/__init__.py fase10-edifici3d/edifici3d/analisi.p
 # serve (corpi, feature GeoJSON); shapely e pyproj sono in requirements.txt
 COPY fase10-edifici3d/edifici3d/modello.py fase10-edifici3d/edifici3d/osm.py fase10-edifici3d/edifici3d/osm_campione.py \
      fase10-edifici3d/edifici3d/tessere.py fase10-edifici3d/edifici3d/sagome_regionali.py \
-     fase10-edifici3d/edifici3d/dbsn.py /app/edifici3d/
+     fase10-edifici3d/edifici3d/dbsn.py fase10-edifici3d/edifici3d/altezze_regionali.py /app/edifici3d/
 # (30/11/2026, tappa 4) altezze GHSL al posto dei 9 m: campionatore del raster in /dati/ghsl (rasterio e pyproj già installati)
 COPY fase10-edifici3d/edifici3d/ghsl.py /app/edifici3d/
 # sagome regionali al volo con le altezze OSM (08/11/2026): fonti accese (Veneto)

@@ -91,8 +91,10 @@ DATE_NOTE = {s: ("2025-09-02" if s in ("FR", "LT", "RI", "RM", "VT") else DATA_D
              for ps in PROVINCE.values() for s in ps}
 _COLLEGAMENTO = re.compile(r"porta-magna/data/dbsn/([A-Za-z_]+)_dbsn_(\d{4}-\d{2}-\d{2})\.zip")
 SIGLA = re.compile(r"^[A-Z]{2}$")
-# colonne aggiunte ai GeoPackage già fatti con ALTER TABLE: `sagome` le legge solo se ci sono (tappa 4: h_ghsl, ghsl.py)
-COLONNE_FACOLTATIVE = ("h_ghsl",)
+# colonne aggiunte dopo la preparazione con ALTER TABLE (anche ai GeoPackage già fatti): `sagome` le legge solo se ci
+# sono. Tappa 4: h_ghsl (ghsl.py); tappa 2: altezze del DB regionale (altezze_regionali.py)
+COLONNE_FACOLTATIVE = ("h_ghsl", "h_regionale", "colmo_regionale", "quota_regionale", "fonte_regionale", "anno_regionale",
+                       "licenza_regionale", "corpi_regionali")
 
 
 def nome_cella(lon: float, lat: float) -> str:
@@ -214,18 +216,18 @@ def sagome(file: Path, celle: list[str], riquadro: tuple[float, float, float, fl
     con = sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=30)
     try:
         out = []
-        tabella = {r[1] for r in con.execute("PRAGMA table_info(edifici)")}
-        extra = [c for c in COLONNE_FACOLTATIVE if c in tabella]      # colonne aggiunte dopo (ALTER TABLE): solo se ci sono
+        # colonne aggiunte dopo la preparazione (GHSL, altezze regionali, 30/11/2026): si leggono se ci sono
+        presenti = {r[1] for r in con.execute("PRAGMA table_info(edifici)")}
+        nomi = ["fid", "geom", "edi_uso", "edi_ty", "fonte_dbsn", "cella", "area", "quota_dbsn", "h_lidar", "quota_lidar",
+                "pixel_lidar", "anno_volo"] + [c for c in COLONNE_FACOLTATIVE if c in presenti]
         for i in range(0, len(celle), 200):
             parte = celle[i:i + 200]
-            q = (f"SELECT fid, geom, edi_uso, edi_ty, fonte_dbsn, cella, area, quota_dbsn, h_lidar, quota_lidar, pixel_lidar, "
-                 f"anno_volo{''.join(', ' + c for c in extra)} FROM edifici WHERE cella IN ({','.join('?' * len(parte))})")
+            q = f"SELECT {', '.join(nomi)} FROM edifici WHERE cella IN ({','.join('?' * len(parte))})"
             for row in con.execute(q, parte):
                 g, env = da_blob(row[1])
                 if riquadro and env and (env[1] < riquadro[0] or env[0] > riquadro[2] or env[3] < riquadro[1] or env[2] > riquadro[3]):
                     continue
-                out.append(dict(zip(("fid", "geom", "edi_uso", "edi_ty", "fonte_dbsn", "cella", "area", "quota_dbsn", "h_lidar",
-                                     "quota_lidar", "pixel_lidar", "anno_volo", *extra), (row[0], g) + tuple(row[2:]))))
+                out.append(dict(zip(nomi, (row[0], g) + tuple(row[2:]))))
         return out
     finally:
         con.close()
@@ -655,7 +657,8 @@ def _segna(file: Path, cella: str, riga: dict) -> None:
 
 # ------------------------------------------------------------------------------------------- dalla riga al corpo
 def proprieta_altezza(e: dict) -> dict:
-    """Proprietà di altezza e quota di una sagoma DBSN dal GeoPackage (solo quello che c'è: LiDAR e quota)."""
+    """Proprietà di altezza e quota di una sagoma DBSN dal GeoPackage (solo quello che c'è: LiDAR, altezza regionale e
+    quota)."""
     p = {}
     if e.get("h_lidar") is not None:
         h, anno = float(e["h_lidar"]), e.get("anno_volo")
@@ -665,8 +668,13 @@ def proprieta_altezza(e: dict) -> dict:
                                f"{e.get('pixel_lidar')} pixel ({h:g} m)")
     if e.get("quota_lidar") is not None:
         p.update(quota_terreno=float(e["quota_lidar"]), fonte_quota="DTM LiDAR PST 1 m")
+    elif e.get("quota_regionale") is not None:
+        p.update(quota_terreno=float(e["quota_regionale"]), fonte_quota="quota della base nel DB topografico regionale")
     elif e.get("quota_dbsn") is not None:
         p.update(quota_terreno=float(e["quota_dbsn"]), fonte_quota="quota della sagoma DBSN")
+    if e.get("h_regionale") is not None:          # D2 (30/11/2026): vale la misura più recente fra regionale e LiDAR
+        from .altezze_regionali import con_misura_regionale
+        p = con_misura_regionale(e, p)
     return p
 
 
