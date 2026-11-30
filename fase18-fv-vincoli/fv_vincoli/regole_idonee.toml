@@ -51,7 +51,9 @@ unesco = ["unesco"]
 sin = ["sin"]
 siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati"]
 cave = ["cave_miniere", "cave"]
-impianti_fv = ["impianti_fv"]
+# (tappa 1, 01/12/2026) gli impianti esistenti stanno in due archivi (OSM e TZ-SAM, decisione del 30/11): con il solo
+# «impianti_fv» la regola della lett. a risultava sempre «strato non presente nell'analisi»
+impianti_fv = ["impianti_fv_osm", "impianti_fv_tzsam", "impianti_fv"]
 # beni tutelati dal Codice dei beni culturali e del paesaggio (parte II e III): per l'art. 11-bis c. 4 lett. m (500 m) e
 # per l'autorizzazione paesaggistica. Non i beni solo «schedati» né i siti UNESCO (hanno regole loro).
 beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche"]
@@ -63,7 +65,8 @@ beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche"]
 # registro) cita OpenStreetMap, ODbL o TZ-SAM, e ogni strato senza fonte dichiarata.
 [fonti]
 non_ufficiali = ["autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti",
-                 "discariche", "servizio_idrico", "stazioni_elettriche", "impianti_fv"]
+                 "discariche", "servizio_idrico", "stazioni_elettriche", "impianti_fv", "impianti_fv_osm",
+                 "impianti_fv_tzsam", "linee_elettriche_at"]
 
 # ======================================================================================== NAZIONALI: aree idonee
 [[regola]]
