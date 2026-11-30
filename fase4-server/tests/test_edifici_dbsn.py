@@ -255,19 +255,6 @@ def test_altezze_regionali_d2(client):
         con.execute("UPDATE edifici SET h_regionale = ?, quota_regionale = 305, fonte_regionale = ?, anno_regionale = ?, "
                     "licenza_regionale = 'CC BY 4.0 (Regione Lombardia)', corpi_regionali = 1 WHERE fid = ?",
                     (h, reg["fonte"], anno, fid))
-
-
-def test_altezze_lidar_regionale(client):
-    """(tappa 3) Sagome misurate da una fonte regionale del registro (`fonte_lidar` = tn_2014): origine `lidar_regionale`,
-    licenza e attribuzione della Provincia di Trento, `lidar.fonti` con le fonti usate; le altre restano PST. (Il
-    GeoPackage di prova è in Calabria: qui conta solo l'etichetta scritta da calcola_cella.)"""
-    c, f = client
-    _misura(f, {1: 12.0, 2: 14.0, 3: 10.0})
-    DB.aggiorna_schema(f)
-    con = sqlite3.connect(f)
-    con.execute("UPDATE edifici SET fonte_lidar = 'tn_2014', anno_volo = 2014 WHERE fid IN (1, 2)")
-    con.execute("UPDATE edifici SET fonte_lidar = 'pst' WHERE fid = 3")
-    con.execute("UPDATE celle_lidar SET fonte = 'tn_2014,pst', fonti_provate = 'pst'")
     con.commit(); con.close()
     r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
     d = r.json()
@@ -287,6 +274,21 @@ def test_altezze_lidar_regionale(client):
     assert r.headers["x-licenza"] == "ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0"
 
 
+def test_altezze_lidar_regionale(client):
+    """(tappa 3) Sagome misurate da una fonte regionale del registro (`fonte_lidar` = tn_2014): origine `lidar_regionale`,
+    licenza e attribuzione della Provincia di Trento, `lidar.fonti` con le fonti usate; le altre restano PST. (Il
+    GeoPackage di prova è in Calabria: qui conta solo l'etichetta scritta da calcola_cella.)"""
+    c, f = client
+    _misura(f, {1: 12.0, 2: 14.0, 3: 10.0})
+    DB.aggiorna_schema(f)
+    con = sqlite3.connect(f)
+    con.execute("UPDATE edifici SET fonte_lidar = 'tn_2014', anno_volo = 2014 WHERE fid IN (1, 2)")
+    con.execute("UPDATE edifici SET fonte_lidar = 'pst' WHERE fid = 3")
+    con.execute("UPDATE celle_lidar SET fonte = 'tn_2014,pst', fonti_provate = 'pst'")
+    con.commit(); con.close()
+    r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
+    d = r.json()
+    fs = {x["properties"]["id"]: x["properties"] for x in d["features"]}
     a = fs["dbsn_CZ-1"]
     assert a["origine_altezza"] == "lidar_regionale" and a["gronda"] == 12.0 and a["anno_volo"] == 2014
     assert a["licenza"] == "ODbL 1.0; altezza CC BY 4.0" and "Trento" in a["fonte_altezza"] and "2014" in a["fonte_altezza"]

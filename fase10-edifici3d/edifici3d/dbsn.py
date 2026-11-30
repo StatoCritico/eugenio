@@ -233,7 +233,9 @@ def sagome(file: Path, celle: list[str], riquadro: tuple[float, float, float, fl
                 g, env = da_blob(row[1])
                 if riquadro and env and (env[1] < riquadro[0] or env[0] > riquadro[2] or env[3] < riquadro[1] or env[2] > riquadro[3]):
                     continue
-                out.append(dict(zip(nomi, (row[0], g) + tuple(row[2:]))))
+                r = dict(zip(nomi, (row[0], g) + tuple(row[2:])))
+                r.setdefault("fonte_lidar", None)          # tappa 3: file di prima, righe PST (h_ghsl invece manca se non c'è)
+                out.append(r)
         return out
     finally:
         con.close()
