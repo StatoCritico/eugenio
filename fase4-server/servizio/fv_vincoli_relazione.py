@@ -40,7 +40,7 @@ CLASSI = {"idonea": "idonea", "non_idonea": "non idonea", "ordinaria": "ordinari
           "da_verificare": "da verificare (dati mancanti o norma incerta)",
           "idonea_da_confermare": "idonea, da confermare (fonte non ufficiale o dipendente dal piano comunale: effetti al condizionale)"}
 # V4 (Paolo 30/11 ore 21:31): colori distinti delle cinque classi, gli stessi della pagina (stile.css, .classe-idonee-*)
-COLORI_CLASSI = {"idonea": (46, 125, 50), "idonea_da_confermare": (0, 121, 107), "da_verificare": (191, 120, 0),
+COLORI_CLASSI = {"idonea": (46, 125, 50), "idonea_da_confermare": (0, 121, 107), "da_verificare": (163, 95, 0),
                  "non_idonea": (198, 40, 40), "ordinaria": (97, 97, 97)}
 COLORI_GIUDIZI = {"fattibile": (46, 125, 50), "fattibile con condizioni": (191, 120, 0), "da verificare": (21, 101, 192),
                   "critico": (230, 81, 0), "non fattibile": (198, 40, 40)}

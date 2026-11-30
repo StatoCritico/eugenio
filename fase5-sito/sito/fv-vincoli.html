@@ -300,10 +300,16 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <div class="campi-cer campi-vincoli">
           <label>Margine dai confini (m) <input id="margine" type="number" min="0" max="100" step="1" value="5" data-collegamento="margine"></label>
           <label>Pezzo minimo utile (m²) <input id="pezzo" type="number" min="0" max="1000000" step="100" placeholder="dalla potenza" data-collegamento="pezzo"></label>
+          <label>Pendenza esclusa, lettura «norma» (%) <input id="pendenza-norma" type="number" min="1" max="100" step="1" value="20" data-collegamento="pn"></label>
+          <label>Pendenza esclusa, lettura «prudente» (%) <input id="pendenza-prudente" type="number" min="1" max="100" step="1" value="15" data-collegamento="pp"></label>
         </div>
+        <label class="casella"><input id="sin-idonei" type="checkbox" checked data-collegamento="sin"> Considera i SIN (siti di
+          interesse nazionale per le bonifiche) aree idonee</label>
         <p class="aiuto">I pezzi di terreno che restano liberi ma sono più piccoli del pezzo minimo non si usano. Se lasci
-          vuoto il campo, il pezzo minimo dipende dalla potenza: il 10 % della superficie necessaria (1,4 ha/MWp a terra, 2,5
-          in agrivoltaico), tra 1.000 e 10.000 m².</p>
+          vuoto il campo, il pezzo minimo dipende dalla potenza: il 20 % della superficie necessaria (1,4 ha/MWp a terra, 2,5
+          in agrivoltaico) e almeno 2.000 m². Le parti con pendenza oltre la soglia della lettura scelta si tolgono dall'area
+          utile (predefinite 20 % e 15 %). I SIN sono aree idonee per l'art. 11-bis del D.Lgs. 190/2024: togliendo la spunta
+          un terreno in un SIN non è più «idoneo». Tutti i valori finiscono nel collegamento e nella relazione.</p>
       </details>
       <div class="riga-campi">
         <button class="bottone" id="analizza" type="button">Analizza</button>
@@ -317,7 +323,12 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="esiti"><p class="aiuto">Indica il terreno e premi «Analizza».</p></div>
       <div class="riga-campi">
         <button class="bottone" id="scarica-relazione" type="button" disabled>Scarica la relazione (PDF)</button>
+        <button class="bottone secondario" id="scarica-numeri" type="button" disabled>Scarica i numeri (CSV)</button>
+        <button class="bottone secondario" id="scarica-utile" type="button" disabled>Scarica l'area utile (GeoJSON)</button>
       </div>
+      <p class="aiuto" id="nota-scarica">L'area utile si scarica solo se tutti i vincoli che la tagliano hanno una licenza
+        aperta. I numeri sono CC BY 4.0 se vengono solo da OpenStreetMap e dalle fonti aperte, CC BY-NC 4.0 (uso non
+        commerciale) se contengono numeri TZ-SAM: la licenza è scritta nel file.</p>
       <div class="messaggio" id="messaggio-relazione" role="status" aria-live="polite"></div>
     </div>
   </section>

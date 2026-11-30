@@ -2152,3 +2152,11 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .parametri-vincoli { margin: var(--s2) 0; }
 .parametri-vincoli summary { cursor: pointer; font-weight: 600; font-size: var(--c-s); }
 .nota-lettura-esiti { font-size: var(--c-s); }
+/* (30/11/2026 sera, fase 18, V4) classi delle aree idonee: testi e colori distinti, gli stessi del PDF; testo bianco su fondo
+   pieno, contrasto ≥ 4,5:1 in tutti e due i temi */
+.classe-idonee { display: inline-block; padding: .1rem .55rem; border-radius: 999px; color: #fff; font-weight: 600; line-height: 1.4; }
+.classe-idonee-idonea { background: #2e7d32; }
+.classe-idonee-idonea_da_confermare { background: #00796b; }
+.classe-idonee-da_verificare { background: #a35f00; }
+.classe-idonee-non_idonea { background: #c62828; }
+.classe-idonee-ordinaria { background: #616161; }

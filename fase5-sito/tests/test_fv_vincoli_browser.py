@@ -41,7 +41,7 @@ def test_menu_pagina_e_script():
     assert re.search(r'<script src="collegamento\.js\?v=\w+"></script>', s)
     piatto = re.sub(r"\s+", " ", s)
     assert "CC BY-NC-SA 3.0 IT" in piatto and "certificato di destinazione urbanistica" in piatto and "nei file c'è solo il codice" in piatto
-    for k in ("kwp", "unita", "fasce", "lettura", "margine", "pezzo", "cer", "agri"):
+    for k in ("kwp", "unita", "fasce", "lettura", "margine", "pezzo", "cer", "agri", "pn", "pp", "sin"):
         assert f'data-collegamento="{k}"' in s
     assert C.main(["--controlla"]) == 0
     js = (SITO / "fv_vincoli.js").read_text(encoding="utf-8")
@@ -149,14 +149,29 @@ def test_analisi_relazione_e_collegamento(browser, base):
     pg.select_option("#lettura", "norma")
     assert "Area utile (lettura «norma»)" in pg.inner_text("#esiti") and pg.evaluate(f"{S}.st.corpo.lettura") == "norma"
     assert pg.evaluate("window.EUGENIO_FV_VINCOLI.st.det.getSource('fv-utile').serialize().data.type") == "Feature"
-    assert not pg.locator("#scarica-relazione").is_disabled()
+    assert not pg.locator("#scarica-relazione").is_disabled() and not pg.locator("#scarica-utile").is_disabled()
+    with pg.expect_download() as d:
+        pg.click("#scarica-utile")
+    import json
+    gj = json.loads(Path(d.value.path()).read_text(encoding="utf-8"))
+    assert gj["features"][0]["geometry"]["type"] == "Polygon" and gj["features"][0]["properties"]["licenza"] == "CC BY 4.0"
     pg.select_option("#lettura", "prudente")
     # impianti esistenti: strati accendibili distinti, nel cerchio della fascia più lontana
     pg.check("#strato-tzsam")
     pg.wait_for_function(f"{S}.st.impianti.get('impianti_fv_tzsam') && {S}.st.impianti.get('impianti_fv_tzsam').n === 6", timeout=10000)
-    assert "TZ-SAM (6 nel cerchio), CC BY-NC 4.0, uso non commerciale" in pg.inner_text("#legenda-vincoli")
+    assert "TZ-SAM (6 nel cerchio), CC BY-NC 4.0, uso non commerciale; dati modificati" in pg.inner_text("#legenda-vincoli")
     assert pg.evaluate(f"{S}.st.det.getSource('fv-raggio').serialize().data.features.length") == 5
     assert "Aree idonee e area del GSE (CER)" in testo and pg.locator(".riquadro-idonee.in-evidenza").count() == 1
+    # V4: classe con testo e colore propri («idonea, da confermare» nella prova con la CER)
+    cl = pg.locator(".classe-idonee-idonea_da_confermare")
+    assert cl.count() == 1 and "da confermare" in cl.inner_text() and "valgono solo se confermati" in testo
+    assert cl.evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(0, 121, 107)"
+    # file: numeri in CSV con la licenza (CC BY-NC per i numeri TZ-SAM); area utile in GeoJSON solo se disegnabile
+    assert pg.locator("#scarica-utile").is_disabled()                    # lettura prudente: tagliata da strati chiusi
+    with pg.expect_download() as d:
+        pg.click("#scarica-numeri")
+    csv = Path(d.value.path()).read_text(encoding="utf-8-sig")
+    assert "Licenza di questo file: CC BY-NC 4.0" in csv and "Impianti FV esistenti per fascia" in csv and "Pendenza esclusa prudente %;15" in csv
     assert pg.locator(".gruppo-vincoli .semaforo").count() == 5 and "dato non ancora disponibile" in pg.text_content("#esiti")
     assert "regione=" not in pg.evaluate("location.search")             # la regione della piccola mappa non va nel collegamento
     assert re.search(r"252\.008 m²", testo)                              # punto delle migliaia
@@ -194,14 +209,22 @@ def test_fasce_e_parametri(browser, base):
     pg.click(".parametri-vincoli summary")
     pg.fill("#margine", "10")
     pg.fill("#pezzo", "2000")
+    pg.fill("#pendenza-prudente", "12")
+    pg.uncheck("#sin-idonei")
     pg.click("#analizza")
     pg.wait_for_function(f"{S}.st.esito", timeout=30000)
     c = pg.evaluate(f"{S}.st.corpo")
-    assert "10 % della superficie necessaria" not in pg.inner_text("#esiti")       # pezzo scritto dall'utente
+    assert "20 % della superficie necessaria" not in pg.inner_text("#esiti")       # pezzo scritto dall'utente
+    assert c["pendenza_prudente_pct"] == 12 and c["pendenza_norma_pct"] == 20 and c["sin_idonei"] is False
+    assert "oltre il 12 % nella «prudente»" in pg.inner_text("#esiti") and "non considerati aree idonee" in pg.inner_text("#esiti")
     assert c["fasce_km"] == [4, 12] and c["margine_m"] == 10 and c["pezzo_min_m2"] == 2000 and c["lettura"] == "prudente"
     assert "12 km" in pg.inner_text("#esiti") and "pezzo minimo 2.000 m²" in pg.inner_text("#esiti")
     pg.wait_for_function("/fasce=/.test(document.getElementById('collegamento-indirizzo').value)", timeout=10000)
-    assert "margine=10" in pg.input_value("#collegamento-indirizzo")
+    link = pg.input_value("#collegamento-indirizzo")
+    assert "margine=10" in link and "pp=12" in link and "sin=0" in link
+    # cambiare la lettura con una soglia di pendenza propria chiede di rifare l'analisi (la soglia passata è quella scelta)
+    pg.select_option("#lettura", "norma")
+    assert pg.locator("#scarica-relazione").is_disabled()
     assert not pg.errori, pg.errori
     ctx.close()
 
