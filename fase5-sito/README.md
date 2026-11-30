@@ -117,6 +117,24 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Altezze in tutta Italia: riunione delle quattro tappe (30/11/2026, `?v=20261130b`, release `v2026.11.30c`)
+
+- Versione del sito `?v=20261130b` in tutte le pagine (`costruisci_pagine.py`), voce in cima a `novita.toml`
+  («Edifici 3D in tutta Italia: sagome dell'IGM, altezze regionali e più LiDAR»), `EUGENIO_PER_AGENTI.md` (le due copie
+  uguali, radice e `sito/`) e `llms.txt` con le origini `regionale`, `lidar_regionale`, `ghsl` e il DBSN in tutta Italia.
+- `edificio3d.js`: origini dell'altezza `regionale`, `lidar_regionale`, `pst_lidar`, …, `ghsl`, `fissa` nella stessa
+  lista (`ORIGINI_ALTEZZA`, `contaOrigini`); **D2 modificata da Paolo** (30/11 pomeriggio): dove c'è l'altezza del DB
+  regionale vale quella e la fonte dell'altezza aggiunge «; altra misura: LiDAR PST 12 m (2010) (vale l'altezza di gronda
+  del DB regionale)» (`testoAltraMisura`; se l'altezza regionale non è valida vale il LiDAR e il testo lo dice); vicini
+  misurati «dal LiDAR o dal DB regionale»; Bolzano con «(2013, data della scheda)» nel nome della fonte (`anno_da_scheda`
+  di `lidar.fonti`); testo unico delle fonti del ripiego (`#fonti-osm`: DBSN, LiDAR delle Province, sagome regionali dove
+  il DBSN manca, OSM, GHSL, DBGT della Lombardia).
+- `privacy.html`: i servizi LiDAR (MASE, Bolzano, Trento) ricevono dal server solo il riquadro della cella; IGM, Regione
+  Lombardia e JRC si scaricano in anticipo senza legame con le ricerche. `sitografia.html`: voce «DBGT, Unità
+  volumetrica – Regione Lombardia» e nota sull'anno di Bolzano.
+- Test: `tests/test_mappe_browser.py::test_sagome_dbsn_con_altezze_regionali_d2` (regionale 2008 + LiDAR 2010 → vale la
+  regionale, LiDAR come altra misura) con le prove delle quattro tappe.
+
 ## Modelli 3D: altezze dai LiDAR regionali sul momento (30/11/2026, tappa 3 delle altezze; versione da fissare alla riunione dei rami)
 
 - `edificio3d.js`: origine dell'altezza `lidar_regionale` (sagome DBSN misurate dal LiDAR della Provincia autonoma di

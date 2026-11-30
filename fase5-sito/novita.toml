@@ -22,6 +22,21 @@
 
 [[voce]]
 data = "2026-11-30"
+versione = "20261130b"
+titolo = "Edifici 3D in tutta Italia: sagome dell'IGM, altezze regionali e più LiDAR"
+migliorato = [
+  "Territorio › Modelli 3D: dove non c'è un archivio del comune, le sagome degli edifici vengono dal Database di Sintesi Nazionale dell'Istituto Geografico Militare (ODbL) in tutta Italia, non più solo al Sud. Le sagome della Regione (Veneto, Sardegna, Campania) e quelle di OpenStreetMap restano dove il DBSN manca.",
+  "Territorio › Modelli 3D: in Lombardia l'altezza degli edifici viene dal DB topografico della Regione (altezza di gronda) dove c'è. Se c'è anche una misura LiDAR, la scheda la mostra accanto come «altra misura».",
+  "Territorio › Modelli 3D: oltre al LiDAR del Ministero dell'Ambiente, le altezze si misurano anche dal LiDAR delle Province autonome di Bolzano e di Trento, più fitto (50 cm).",
+  "Territorio › Modelli 3D: dove un edificio non ha misure né altezze di OpenStreetMap o di edifici vicini, al posto dei 9 m fissi c'è l'altezza media degli edifici del quartiere stimata dal JRC della Commissione europea (GHSL, celle di 100 m). È una stima di quartiere, non una misura dell'edificio, e la pagina lo scrive.",
+]
+collegamenti = [
+  { testo = "Modelli 3D", indirizzo = "modelli3d.html" },
+  { testo = "Release v2026.11.30c su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.11.30c" },
+]
+
+[[voce]]
+data = "2026-11-30"
 versione = "20261130a"
 titolo = "Edifici 3D al Sud: sagome dell'IGM e altezze dal LiDAR"
 migliorato = [
