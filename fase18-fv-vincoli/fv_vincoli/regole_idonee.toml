@@ -1,0 +1,628 @@
+# Regole delle aree idonee per il fotovoltaico a terra e l'agrivoltaico (fase 18, agente C, 30/11/2026).
+#
+# Le legge `fv_vincoli.idonee.classifica(esiti, ctx)`. Quadro normativo, link interi e incertezze in
+# ../ricerche/C_aree_idonee_normativa.md. Primo controllo indicativo: non sostituisce CDU, piani e pareri degli enti.
+#
+# [[regola]]
+#   id            identificativo breve (unico)
+#   codice        articolo (va nei criteri della relazione)
+#   ambito        "nazionale" oppure il nome della regione ("Emilia-Romagna", "Piemonte", …)
+#   tipo          idonea                 rende il terreno area idonea se la condizione è piena
+#                 non_idonea             area non idonea (per norma regionale o per scelta del progetto, vedi nota)
+#                 verifica               impedisce la classe «idonea» se la condizione è vera o ignota (→ da_verificare)
+#                 informa                solo un'informazione nella relazione (condizioni, adempimenti)
+#   tecnologie    ["fv_terra", "agrivoltaico"] (predefinito: tutte e due)
+#   eccezione_agricola  true se l'area è tra quelle del c. 2 dell'art. 11-bis (FV a terra ammesso anche in zona agricola)
+#   affidabilita  alta  (geometria certa: es. distanza da un'autostrada)
+#                 media (indizio: la norma chiede titolarità, stato o destinazione urbanistica che i dati aperti non danno)
+#   condizione    { strato = "<id>" | ruolo = "<ruolo>", tipi = [...], entro_m = X, oltre_m = Y, dentro = true }
+#                   entro_m: il terreno deve stare INTERAMENTE entro X m dagli elementi (dentro = entro_m 0)
+#                   oltre_m: e interamente oltre Y m (anello, es. Sicilia 50–500 m)
+#                 condizione vuota = vale sempre (per le regole «informa» e «verifica» di una regione)
+#   quando        { agricolo = true, cer = true, agrivoltaico = false, potenza_min_kw = …, potenza_max_kw = … }
+#   vincolo_beni_m  per le aree idonee REGIONALI: non valgono entro questa distanza dai beni tutelati (art. 11-bis c. 4
+#                 lett. m: 500 m per il FV)
+#   stato         vigente | incerta (norma annullata/impugnata/non pubblicata o letta solo su fonte secondaria) |
+#                 non_applicata (tenuta per memoria)
+#   fonte         link intero; verificata = data della verifica; nota = testo per la relazione
+
+versione = "2026-11-30"
+
+# Ruoli: quali strati degli altri agenti fanno da «sito di bonifica», «cava», «zona agricola», ecc. Elenco di id esatti,
+# prefissi con l'asterisco («paesaggio_142_*») e gruppi («gruppo:paesaggio»); valgono tutti gli strati trovati. Id allineati
+# ai registri degli agenti A e B del 30/11/2026 (sera); gli altri nomi restano come alternative.
+[ruoli]
+agricolo = ["uso_suolo_agricolo", "suolo_agricolo", "aree_agricole"]
+natura2000 = ["natura2000"]
+aree_protette = ["aree_protette"]
+unesco = ["unesco"]
+sin = ["sin", "siti_bonifica"]
+cave = ["cave_miniere", "cave"]
+impianti_fv = ["impianti_fv"]
+# beni tutelati dal Codice dei beni culturali e del paesaggio (parte II e III): per l'art. 11-bis c. 4 lett. m (500 m) e
+# per l'autorizzazione paesaggistica. Non i beni solo «schedati» né i siti UNESCO (hanno regole loro).
+beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche"]
+# beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
+beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche"]
+
+# ======================================================================================== NAZIONALI: aree idonee
+[[regola]]
+id = "naz_l2_autostrade"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 2"
+ambito = "nazionale"
+tipo = "idonea"
+eccezione_agricola = true
+affidabilita = "alta"
+testo = "Aree adiacenti alla rete autostradale entro 300 m (solo fotovoltaico)"
+condizione = { strato = "autostrade", tipi = ["autostrada"], entro_m = 300 }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Distanza dagli assi delle autostrade (OpenStreetMap, highway=motorway con sigla A…). Il terreno deve stare tutto entro 300 m perché valgano le semplificazioni (art. 11-quater c. 3)."
+
+[[regola]]
+id = "naz_l2_raccordi"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 2"
+ambito = "nazionale"
+tipo = "idonea"
+eccezione_agricola = true
+affidabilita = "media"
+testo = "Entro 300 m da raccordi, svincoli o tratte classificate autostrada senza sigla A (appartenenza alla rete autostradale da verificare)"
+condizione = { strato = "autostrade", tipi = ["svincolo", "raccordo", "altra_autostrada"], entro_m = 300 }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Raccordi autostradali (RA) e tangenziali classificate autostrada in OpenStreetMap: che facciano parte della «rete autostradale» va verificato con il gestore."
+
+[[regola]]
+id = "naz_e_ferrovie"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. e)"
+ambito = "nazionale"
+tipo = "idonea"
+eccezione_agricola = true
+affidabilita = "media"
+testo = "Siti e impianti nella disponibilità delle società del gruppo FS e dei gestori di infrastrutture ferroviarie"
+condizione = { strato = "ferrovie", tipi = ["area_ferroviaria", "linea_dismessa"], dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Conta la disponibilità del sito (FS, RFI o altro gestore), non la vicinanza ai binari: l'area ferroviaria di OpenStreetMap è solo un indizio; la legge non prevede una fascia attorno alle ferrovie."
+
+[[regola]]
+id = "naz_e_autostrade_siti"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. e)"
+ambito = "nazionale"
+tipo = "idonea"
+eccezione_agricola = true
+affidabilita = "media"
+testo = "Siti e impianti nella disponibilità delle società concessionarie autostradali"
+condizione = { strato = "autostrade", tipi = ["area_autostradale"], dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Aree di servizio e pertinenze autostradali in OpenStreetMap: la disponibilità del concessionario va verificata (art. 11-bis c. 7: affidamento con procedura a evidenza pubblica)."
+
+[[regola]]
+id = "naz_f_aeroporti"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. f)"
+ambito = "nazionale"
+tipo = "idonea"
+eccezione_agricola = true
+affidabilita = "media"
+testo = "Siti e impianti nella disponibilità delle società di gestione aeroportuale all'interno dei sedimi aeroportuali"
+condizione = { strato = "aeroporti", tipi = ["aeroporto"], dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Ferme le verifiche tecniche dell'ENAC. Il sedime di OpenStreetMap è un indizio: conta la disponibilità del gestore aeroportuale."
+
+[[regola]]
+id = "naz_d_discariche"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. d)"
+ambito = "nazionale"
+tipo = "idonea"
+eccezione_agricola = true
+affidabilita = "media"
+testo = "Discariche o lotti di discarica chiusi ovvero ripristinati"
+condizione = { strato = "discariche", dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "OpenStreetMap non dice se la discarica è chiusa o ripristinata: da verificare con l'autorizzazione e il piano di ripristino."
+
+[[regola]]
+id = "naz_b_bonifiche"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. b)"
+ambito = "nazionale"
+tipo = "idonea"
+affidabilita = "alta"
+testo = "Aree dei siti oggetto di bonifica (titolo V, parte IV, D.Lgs. 152/2006)"
+condizione = { ruolo = "sin", dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Non è tra le eccezioni del c. 2: in zona agricola un sito di bonifica non basta per il FV con moduli a terra."
+
+[[regola]]
+id = "naz_c_cave"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. c)"
+ambito = "nazionale"
+tipo = "idonea"
+eccezione_agricola = true
+affidabilita = "media"
+testo = "Cave e miniere cessate, non recuperate o abbandonate o in condizioni di degrado ambientale, o porzioni non suscettibili di ulteriore sfruttamento"
+condizione = { ruolo = "cave", dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Lo stato della cava (cessata, non più sfruttabile) va verificato con il piano delle attività estrattive."
+
+[[regola]]
+id = "naz_l1_stabilimenti"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 1"
+ambito = "nazionale"
+tipo = "idonea"
+eccezione_agricola = true
+affidabilita = "media"
+testo = "Aree interne a stabilimenti e impianti industriali (art. 268 c. 1 lett. h e l D.Lgs. 152/2006) e aree agricole entro 350 m da essi"
+condizione = { strato = "stabilimenti", entro_m = 350 }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Stabilimenti con emissioni in atmosfera, non agricoli né zootecnici né FER: OpenStreetMap (man_made=works, centrali non rinnovabili, impianti rifiuti) è un indizio; serve l'autorizzazione alle emissioni dello stabilimento."
+
+[[regola]]
+id = "naz_l4_zone_produttive"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 4"
+ambito = "nazionale"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Aree a destinazione industriale, direzionale, artigianale, commerciale, logistica o per centri di elaborazione dati"
+condizione = { strato = "zone_industriali", dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Conta la destinazione urbanistica (PRG/PUG/PGT): il perimetro OpenStreetMap (landuse industrial/commercial/retail) va confermato con il certificato di destinazione urbanistica."
+
+[[regola]]
+id = "naz_l7_servizio_idrico"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 7"
+ambito = "nazionale"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Impianti e aree di pertinenza del servizio idrico integrato"
+condizione = { strato = "servizio_idrico", dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Depuratori e impianti dell'acqua in OpenStreetMap: la pertinenza al servizio idrico integrato va verificata con il gestore."
+
+[[regola]]
+id = "naz_a_impianti_esistenti"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. a)"
+ambito = "nazionale"
+tipo = "idonea"
+eccezione_agricola = true
+affidabilita = "media"
+testo = "Siti con impianti FV già installati: rifacimento, potenziamento o ricostruzione senza variazione dell'area occupata (in aree agricole nessun aumento)"
+condizione = { ruolo = "impianti_fv", dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Vale solo per interventi sull'impianto esistente (non per un impianto nuovo accanto): da verificare il titolo dell'impianto."
+
+[[regola]]
+id = "naz_ghi_demanio"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. g), h), i)"
+ambito = "nazionale"
+tipo = "informa"
+testo = "Beni del demanio militare, del Ministero dell'interno e della giustizia e beni dello Stato individuati dall'Agenzia del demanio sono aree idonee: nessun dato aperto usato qui, da verificare se il terreno è pubblico."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
+verificata = "2026-11-30"
+
+# ================================================================== NAZIONALI: non idonee (scelta del progetto) e verifiche
+[[regola]]
+id = "prog_natura2000"
+codice = "Dir. 92/43/CEE; D.Lgs. 190/2024 art. 7 c. 2 e art. 11-bis c. 4 lett. b)"
+ambito = "nazionale"
+tipo = "non_idonea"
+testo = "Siti della Rete Natura 2000"
+condizione = { ruolo = "natura2000", dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art7!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Scelta prudente del progetto (decisione del 24/11/2026 per la pagina CER): la legge statale non elenca più aree non idonee; nei siti Natura 2000 non c'è attività libera (art. 7 c. 2), serve la valutazione d'incidenza e le Regioni devono salvaguardarli. La non idoneità non è un divieto (Corte cost. 156/2026)."
+
+[[regola]]
+id = "prog_aree_protette"
+codice = "L. 394/1991; D.Lgs. 190/2024 art. 7 c. 2 e art. 11-bis c. 4 lett. b)"
+ambito = "nazionale"
+tipo = "non_idonea"
+testo = "Aree naturali protette (parchi e riserve)"
+condizione = { ruolo = "aree_protette", dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art7!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Scelta prudente del progetto (decisione del 24/11/2026; le zone D e le aree contigue, solo segnalate in quella decisione, vanno tenute in uno strato a parte): nelle aree protette non c'è attività libera (art. 7 c. 2) e valgono le norme del piano del parco. La non idoneità non è un divieto (Corte cost. 156/2026)."
+
+[[regola]]
+id = "naz_unesco"
+codice = "D.Lgs. 190/2024 art. 11-quinquies (Corte cost. 197/2026; L. 202/2026)"
+ambito = "nazionale"
+tipo = "verifica"
+testo = "Zone di protezione (core e buffer) dei siti UNESCO"
+condizione = { ruolo = "unesco", dentro = true }
+stato = "incerta"
+fonte = "https://www.cortecostituzionale.it/stampa-pdf-pronuncia/2026/197"
+verificata = "2026-11-30"
+nota = "L'art. 11-quinquies (solo attività libera nelle zone UNESCO; dal 10/11/2026 anche PAS e AU interamente in buffer zone idonea, L. 202/2026) è stato dichiarato illegittimo nel testo del DL 175/2025 (Corte cost. 197/2026, depositata il 12/11/2026): regime da verificare con la Soprintendenza."
+
+[[regola]]
+id = "naz_attivita_libera_beni"
+codice = "D.Lgs. 190/2024 art. 7 c. 2 e c. 4–5"
+ambito = "nazionale"
+tipo = "informa"
+testo = "Beni culturali (parte II del Codice): niente attività libera; beni paesaggistici (art. 136): serve l'autorizzazione paesaggistica."
+condizione = { ruolo = "beni_tutelati", dentro = true }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art7!vig=2026-11-30"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "naz_fascia_autostrada"
+codice = "DPR 495/1992 art. 26 c. 2 lett. a); D.Lgs. 190/2024 art. 7 c. 8"
+ambito = "nazionale"
+tipo = "informa"
+testo = "Fascia di rispetto stradale di 60 m dalle autostrade fuori dai centri abitati: verificare con il gestore se i moduli vi sono ammessi (giurisprudenza non uniforme); in fascia di rispetto niente attività libera."
+condizione = { strato = "autostrade", tipi = ["autostrada", "svincolo", "raccordo", "altra_autostrada"], entro_m = 60 }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1992-12-16;495~art26!vig=2026-11-30"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "naz_fascia_ferrovia"
+codice = "DPR 753/1980 art. 49"
+ambito = "nazionale"
+tipo = "informa"
+testo = "Divieto di costruire a meno di 30 m dalla più vicina rotaia (deroghe del gestore, art. 60): verificare con RFI o il gestore."
+condizione = { strato = "ferrovie", tipi = ["linea"], entro_m = 30 }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1980-07-11;753~art49!vig=2026-11-30"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "naz_aeroporti_enac"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. f) (verifiche ENAC)"
+ambito = "nazionale"
+tipo = "informa"
+testo = "Aeroporto entro 5 km: possibile valutazione ENAC di ostacoli e abbagliamento (distanza di attenzione scelta dal progetto, non fissata dalla legge)."
+condizione = { strato = "aeroporti", tipi = ["aeroporto"], entro_m = 5000 }
+stato = "incerta"
+fonte = "https://www.enac.gov.it/"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "naz_dm_2024"
+codice = "DM MASE 21/06/2024 (aree idonee)"
+ambito = "nazionale"
+tipo = "informa"
+testo = "Il DM 21/06/2024 (art. 7 annullato dal TAR Lazio 9155/2025, sentenza riformata dal Consiglio di Stato 6151/2026) è superato dall'art. 11-bis del D.Lgs. 190/2024: non usato."
+condizione = {}
+stato = "non_applicata"
+fonte = "https://www.qualenergia.it/pro/articoli-pro/aree-idonee-consiglio-stato-ripristina-decreto-2024/"
+verificata = "2026-11-30"
+
+# =============================================================================================== EMILIA-ROMAGNA
+[[regola]]
+id = "er_3a_bonifiche_100"
+codice = "L.R. Emilia-Romagna 5/2026 art. 3 c. 1 lett. a)"
+ambito = "Emilia-Romagna"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Aree entro 100 m dai siti oggetto di bonifica, nella disponibilità del richiedente non responsabile dell'inquinamento"
+condizione = { ruolo = "sin", entro_m = 100 }
+stato = "vigente"
+fonte = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
+verificata = "2026-11-30"
+nota = "Area idonea regionale: non vale in zona agricola per il FV con moduli a terra (art. 11-bis c. 2), né entro 500 m dai beni tutelati (art. 11-bis c. 4 lett. m)."
+
+[[regola]]
+id = "er_3e_cave_ripristinate"
+codice = "L.R. Emilia-Romagna 5/2026 art. 3 c. 1 lett. e)"
+ambito = "Emilia-Romagna"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Cave ripristinate (L.R. 17/1991) con destinazione finale agricola o a invaso"
+condizione = { ruolo = "cave", dentro = true }
+stato = "vigente"
+fonte = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "er_1c5_colture_certificate"
+codice = "L.R. Emilia-Romagna 5/2026 art. 1 c. 5 e art. 10 c. 9"
+ambito = "Emilia-Romagna"
+tipo = "informa"
+testo = "Nelle aree agricole idonee con colture certificate (biologico, produzione integrata, DOP/IGP, foraggi del Parmigiano Reggiano) si possono installare solo impianti agrivoltaici; per il FV a terra nelle aree della lett. l) serve l'attestazione di un agronomo sull'assenza di colture certificate nel triennio."
+condizione = {}
+quando = { agricolo = true }
+stato = "vigente"
+fonte = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "er_4_sau"
+codice = "L.R. Emilia-Romagna 5/2026 art. 4 (mod. L.R. 15/2026)"
+ambito = "Emilia-Romagna"
+tipo = "informa"
+testo = "Aree agricole idonee tra lo 0,8 % e l'1,5 % della SAU regionale 2020 e 2,5 % della SAU comunale (derogabile dal Comune): raggiunte le soglie, le aree agricole perdono lo status di idonee e il parere del Comune diventa vincolante. Controllare il monitoraggio pubblicato dalla Regione."
+condizione = {}
+quando = { agricolo = true }
+stato = "vigente"
+fonte = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "er_10c7_cer"
+codice = "L.R. Emilia-Romagna 5/2026 art. 10 c. 7 (mod. L.R. 15/2026)"
+ambito = "Emilia-Romagna"
+tipo = "informa"
+testo = "Fuori dalle aree idonee, nelle aree agricole è ammissibile il FV a terra intestato a una CER o nella sua disponibilità e sotto il suo controllo, o per progetti PNRR/PNC (senza più il limite di 1 MW: resta quello degli incentivi)."
+condizione = {}
+quando = { agricolo = true, cer = true }
+stato = "vigente"
+fonte = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "er_11_agrivoltaico"
+codice = "L.R. Emilia-Romagna 5/2026 art. 11"
+ambito = "Emilia-Romagna"
+tipo = "informa"
+testo = "Agrivoltaico: produzione lorda vendibile effettiva almeno l'80 % di quella standard del Comune, relazione agronomica asseverata all'istanza e ogni tre anni; conta come suolo agricolo il 30 % della superficie o la proiezione dei pannelli se maggiore (art. 5)."
+condizione = {}
+quando = { agrivoltaico = true }
+stato = "vigente"
+fonte = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "er_dal125_pregio"
+codice = "DAL Emilia-Romagna 125/2023 (colture di pregio), art. 21 L.R. 5/2026"
+ambito = "Emilia-Romagna"
+tipo = "informa"
+testo = "Restano le previsioni della DAL 125/2023 sulle colture di pregio: il progetto applica per prudenza l'occupazione massima del 10 % del terreno con colture certificate (decisione del 24/11/2026)."
+condizione = {}
+quando = { agricolo = true }
+stato = "incerta"
+fonte = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "er_7_cumulo"
+codice = "L.R. Emilia-Romagna 5/2026 art. 7 (mod. L.R. 15/2026)"
+ambito = "Emilia-Romagna"
+tipo = "informa"
+testo = "Frazionamento artificioso: istanze dello stesso soggetto o di soggetti collegati entro 1 km nello stesso Comune o in Comuni contermini si sommano per il regime (attività libera → PAS → AU); non per impianti in attività libera sotto 200 kW."
+condizione = {}
+stato = "vigente"
+fonte = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
+verificata = "2026-11-30"
+
+# ===================================================================================================== PIEMONTE
+[[regola]]
+id = "pie_4b_bonifiche_100"
+codice = "L.R. Piemonte 15/2026 art. 4 c. 1 lett. b)"
+ambito = "Piemonte"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Aree entro 100 m dai siti oggetto di bonifica"
+condizione = { ruolo = "sin", entro_m = 100 }
+stato = "vigente"
+fonte = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/29/attach/aa_aa_regione%20piemonte%20-%20legge%20regionale_2026-07-27_101737.pdf"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "pie_4c_zone_produttive_350"
+codice = "L.R. Piemonte 15/2026 art. 4 c. 1 lett. c)"
+ambito = "Piemonte"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Aree entro 350 m dalle aree a destinazione industriale, direzionale, artigianale, commerciale, logistica o per centri dati"
+condizione = { strato = "zone_industriali", entro_m = 350 }
+stato = "vigente"
+fonte = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/29/attach/aa_aa_regione%20piemonte%20-%20legge%20regionale_2026-07-27_101737.pdf"
+verificata = "2026-11-30"
+nota = "Area idonea regionale: in zona agricola non apre al FV con moduli a terra (art. 11-bis c. 2), salvo CER, PNRR o agrivoltaico."
+
+[[regola]]
+id = "pie_4d_superstrade_150"
+codice = "L.R. Piemonte 15/2026 art. 4 c. 1 lett. d)"
+ambito = "Piemonte"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Aree entro 150 m da superstrade e strade ad alto scorrimento con almeno due corsie per senso di marcia"
+condizione = { strato = "strade_principali", tipi = ["superstrada"], entro_m = 150 }
+stato = "vigente"
+fonte = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/29/attach/aa_aa_regione%20piemonte%20-%20legge%20regionale_2026-07-27_101737.pdf"
+verificata = "2026-11-30"
+nota = "Superstrade riconosciute in OpenStreetMap (highway=trunk a carreggiate separate con almeno 2 corsie): nel rispetto dei vincoli e della sicurezza stradale."
+
+[[regola]]
+id = "pie_sau"
+codice = "L.R. Piemonte 15/2026"
+ambito = "Piemonte"
+tipo = "informa"
+testo = "Aree agricole idonee al massimo lo 0,8 % della SAU regionale (agrivoltaico compreso) e il 2 % per comune, elevabile al 3 % per autoconsumo agricolo-industriale o CER."
+condizione = {}
+quando = { agricolo = true }
+stato = "incerta"
+fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
+verificata = "2026-11-30"
+nota = "Soglie lette sulla fonte secondaria: da confermare sul BU."
+
+# ==================================================================================================== LOMBARDIA
+[[regola]]
+id = "lom_discariche"
+codice = "L.R. Lombardia 10/2026 (aree idonee per il fotovoltaico)"
+ambito = "Lombardia"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Discariche ante-norma o cessate"
+condizione = { strato = "discariche", dentro = true }
+stato = "vigente"
+fonte = "https://www.tedioli.com/wp-content/uploads/2026/06/LOMBARDIA_LR_n10__21_05_2026.pdf"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "lom_cave_attive"
+codice = "L.R. Lombardia 10/2026 (aree idonee per il fotovoltaico)"
+ambito = "Lombardia"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Cave in attività, nelle porzioni dove l'attività estrattiva è terminata"
+condizione = { ruolo = "cave", dentro = true }
+stato = "vigente"
+fonte = "https://www.tedioli.com/wp-content/uploads/2026/06/LOMBARDIA_LR_n10__21_05_2026.pdf"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "lom_sau"
+codice = "L.R. Lombardia 10/2026 art. 2"
+ambito = "Lombardia"
+tipo = "informa"
+testo = "Aree agricole per impianti FER al massimo lo 0,8 % della SAU regionale, 2 % provinciale e 3 % comunale (fino al 5 % per CER): raggiunte le soglie le istanze di FV a terra e agrivoltaico in area agricola sono improcedibili. Mappatura delle aree idonee: D.g.r. XII/6874 del 05/10/2026."
+condizione = {}
+quando = { agricolo = true }
+stato = "vigente"
+fonte = "https://www.tedioli.com/wp-content/uploads/2026/06/LOMBARDIA_LR_n10__21_05_2026.pdf"
+verificata = "2026-11-30"
+
+# ====================================================================================== ALTRE REGIONI (prudenza)
+[[regola]]
+id = "sic_cabine_500"
+codice = "L.R. Sicilia 21/2026 (art. 1-bis L.R. 29/2015)"
+ambito = "Sicilia"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Aree entro 500 m da cabine primarie e stazioni elettriche della RTN, esclusa la prima fascia di 50 m"
+condizione = { strato = "stazioni_elettriche", tipi = ["cabina_primaria", "stazione_rtn"], entro_m = 500, oltre_m = 50 }
+stato = "incerta"
+fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
+verificata = "2026-11-30"
+nota = "Letta sulla fonte secondaria (testo GURS s.o. n. 36 del 07/08/2026 da leggere): resta «da verificare»."
+
+[[regola]]
+id = "lig_cabine_300"
+codice = "L.R. Liguria 12/2026"
+ambito = "Liguria"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Aree senza vincoli ambientali entro 300 m da punti di connessione, cabine primarie e stazioni elettriche"
+condizione = { strato = "stazioni_elettriche", tipi = ["cabina_primaria", "stazione_rtn"], entro_m = 300 }
+stato = "incerta"
+fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
+verificata = "2026-11-30"
+nota = "Letta sulla fonte secondaria: da confermare sul BURL n. 11 del 07/10/2026."
+
+[[regola]]
+id = "pug_stazioni_300"
+codice = "DDL Puglia n. 31/2026 (approvato il 10/11/2026, non pubblicato)"
+ambito = "Puglia"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Aree entro 300 m da stazioni AT della RTN e cabine AT/MT"
+condizione = { strato = "stazioni_elettriche", tipi = ["cabina_primaria", "stazione_rtn"], entro_m = 300 }
+stato = "incerta"
+fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
+verificata = "2026-11-30"
+nota = "Legge approvata dal Consiglio regionale ma non ancora pubblicata sul BURP al 21/11/2026: non in vigore."
+
+[[regola]]
+id = "sar_lr20"
+codice = "L.R. Sardegna 20/2024 (allegati A–F), Corte cost. 184/2025, 144/2026, 156/2026"
+ambito = "Sardegna"
+tipo = "verifica"
+testo = "La L.R. 20/2024 elenca aree non idonee (allegati A–E) e idonee (allegato F); un impianto anche in parte in area non idonea perde la procedura semplificata. Gli allegati non sono controllati qui: verificarli."
+condizione = {}
+stato = "incerta"
+fonte = "https://www.cortecostituzionale.it/stampa-pdf-pronuncia/2026/144"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "tos_legge_nuova"
+codice = "PdL Toscana n. 35 (XII leg.), approvata il 25/11/2026"
+ambito = "Toscana"
+tipo = "informa"
+testo = "Legge regionale sulle aree idonee approvata dal Consiglio il 25/11/2026, non ancora pubblicata: per ora valgono solo le aree idonee statali."
+condizione = {}
+stato = "incerta"
+fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "ven_lr17"
+codice = "L.R. Veneto 17/2022; DDL della Giunta del 28/07/2026"
+ambito = "Veneto"
+tipo = "informa"
+testo = "Nessuna legge sulle aree idonee ex art. 11-bis (disegno di legge in Consiglio); resta la L.R. 17/2022 sul FV a terra (indicatori di idoneità e non idoneità; in zona agricola da 1 MW agrivoltaico o asservimento di 15 volte la superficie)."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.regione.veneto.it/web/energia/aree-idonee"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "nessuna_legge_lazio"
+codice = "Art. 11-bis c. 3 D.Lgs. 190/2024"
+ambito = "Lazio"
+tipo = "informa"
+testo = "Nessuna legge regionale sulle aree idonee: valgono solo le aree idonee statali (art. 11-bis c. 1)."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "nessuna_legge_campania"
+codice = "Art. 11-bis c. 3 D.Lgs. 190/2024"
+ambito = "Campania"
+tipo = "informa"
+testo = "Nessuna legge regionale sulle aree idonee: valgono solo le aree idonee statali (art. 11-bis c. 1)."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "nessuna_legge_basilicata"
+codice = "Art. 11-bis c. 3 D.Lgs. 190/2024"
+ambito = "Basilicata"
+tipo = "informa"
+testo = "Nessuna legge regionale sulle aree idonee (disegno di legge in preparazione, 17/11/2026): valgono solo le aree idonee statali."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
+verificata = "2026-11-30"
+
+[[regola]]
+id = "nessuna_legge_calabria"
+codice = "PdL Calabria n. 116 (XIII leg.)"
+ambito = "Calabria"
+tipo = "informa"
+testo = "Nessuna legge regionale sulle aree idonee (proposta n. 116 del 17/09/2026, riferita al vecchio art. 20): valgono solo le aree idonee statali."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
+verificata = "2026-11-30"

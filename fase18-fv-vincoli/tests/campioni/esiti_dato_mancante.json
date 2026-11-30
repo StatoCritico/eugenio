@@ -1,0 +1,459 @@
+{
+ "descrizione": "Terreno SINTETICO entro 300 m da un'autostrada ma con l'archivio Natura 2000 non ancora preparato",
+ "ctx": {
+  "potenza_kwp": 900,
+  "cer": true,
+  "agrivoltaico": false,
+  "regione": "Veneto"
+ },
+ "esiti": [
+  {
+   "strato": "autostrade",
+   "nome": "autostrade",
+   "gruppo": "idonee",
+   "effetto": "idonea",
+   "esito": "vicino",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": 80.0,
+   "elementi": [
+    {
+     "nome": "A14 Autostrada Adriatica",
+     "tipo": "autostrada",
+     "distanza_m": 80.0,
+     "area_m2": 0
+    }
+   ],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "",
+   "fasce": [
+    {
+     "m": 0,
+     "tipi": [
+      "area_autostradale"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    },
+    {
+     "m": 60,
+     "tipi": [
+      "altra_autostrada",
+      "autostrada",
+      "raccordo",
+      "svincolo"
+     ],
+     "quota": 0.0,
+     "distanza_m": 80.0
+    },
+    {
+     "m": 300,
+     "tipi": [
+      "altra_autostrada",
+      "raccordo",
+      "svincolo"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    },
+    {
+     "m": 300,
+     "tipi": [
+      "autostrada"
+     ],
+     "quota": 1.0,
+     "distanza_m": 80.0
+    }
+   ]
+  },
+  {
+   "strato": "strade_principali",
+   "nome": "strade_principali",
+   "gruppo": "idonee",
+   "effetto": "informa",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "",
+   "fasce": [
+    {
+     "m": 150,
+     "tipi": [
+      "superstrada"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    }
+   ]
+  },
+  {
+   "strato": "ferrovie",
+   "nome": "ferrovie",
+   "gruppo": "idonee",
+   "effetto": "idonea",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "",
+   "fasce": [
+    {
+     "m": 0,
+     "tipi": [
+      "area_ferroviaria",
+      "linea_dismessa"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    },
+    {
+     "m": 30,
+     "tipi": [
+      "linea"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    }
+   ]
+  },
+  {
+   "strato": "zone_industriali",
+   "nome": "zone_industriali",
+   "gruppo": "idonee",
+   "effetto": "idonea",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "",
+   "fasce": [
+    {
+     "m": 0,
+     "tipi": null,
+     "quota": 0.0,
+     "distanza_m": null
+    },
+    {
+     "m": 350,
+     "tipi": null,
+     "quota": 0.0,
+     "distanza_m": null
+    }
+   ]
+  },
+  {
+   "strato": "stabilimenti",
+   "nome": "stabilimenti",
+   "gruppo": "idonee",
+   "effetto": "idonea",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "",
+   "fasce": [
+    {
+     "m": 350,
+     "tipi": null,
+     "quota": 0.0,
+     "distanza_m": null
+    }
+   ]
+  },
+  {
+   "strato": "aeroporti",
+   "nome": "aeroporti",
+   "gruppo": "idonee",
+   "effetto": "idonea",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "",
+   "fasce": [
+    {
+     "m": 0,
+     "tipi": [
+      "aeroporto"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    },
+    {
+     "m": 5000,
+     "tipi": [
+      "aeroporto"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    }
+   ]
+  },
+  {
+   "strato": "discariche",
+   "nome": "discariche",
+   "gruppo": "idonee",
+   "effetto": "idonea",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "",
+   "fasce": [
+    {
+     "m": 0,
+     "tipi": null,
+     "quota": 0.0,
+     "distanza_m": null
+    }
+   ]
+  },
+  {
+   "strato": "servizio_idrico",
+   "nome": "servizio_idrico",
+   "gruppo": "idonee",
+   "effetto": "idonea",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "",
+   "fasce": [
+    {
+     "m": 0,
+     "tipi": null,
+     "quota": 0.0,
+     "distanza_m": null
+    }
+   ]
+  },
+  {
+   "strato": "stazioni_elettriche",
+   "nome": "stazioni_elettriche",
+   "gruppo": "idonee",
+   "effetto": "informa",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "",
+   "fasce": [
+    {
+     "m": 50,
+     "tipi": [
+      "cabina_primaria",
+      "stazione_rtn"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    },
+    {
+     "m": 300,
+     "tipi": [
+      "cabina_primaria",
+      "stazione_rtn"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    },
+    {
+     "m": 500,
+     "tipi": [
+      "cabina_primaria",
+      "stazione_rtn"
+     ],
+     "quota": 0.0,
+     "distanza_m": null
+    }
+   ]
+  },
+  {
+   "strato": "natura2000",
+   "nome": "natura2000",
+   "gruppo": "ambiente",
+   "effetto": "condiziona",
+   "esito": "non_disponibile",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": "archivio non ancora preparato sul server"
+  },
+  {
+   "strato": "aree_protette",
+   "nome": "aree_protette",
+   "gruppo": "ambiente",
+   "effetto": "esclude",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": ""
+  },
+  {
+   "strato": "unesco",
+   "nome": "unesco",
+   "gruppo": "beni_culturali",
+   "effetto": "segnala",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": ""
+  },
+  {
+   "strato": "paesaggio_136",
+   "nome": "paesaggio_136",
+   "gruppo": "paesaggio",
+   "effetto": "condiziona",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": ""
+  },
+  {
+   "strato": "beni_culturali_vincolati",
+   "nome": "beni_culturali_vincolati",
+   "gruppo": "beni_culturali",
+   "effetto": "condiziona",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": ""
+  },
+  {
+   "strato": "sin",
+   "nome": "sin",
+   "gruppo": "rischi",
+   "effetto": "idonea",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": ""
+  },
+  {
+   "strato": "cave_miniere",
+   "nome": "cave_miniere",
+   "gruppo": "suolo",
+   "effetto": "idonea",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": ""
+  },
+  {
+   "strato": "uso_suolo_agricolo",
+   "nome": "uso_suolo_agricolo",
+   "gruppo": "suolo",
+   "effetto": "informa",
+   "esito": "interferenza",
+   "area_m2": 20000.0,
+   "quota": 1.0,
+   "distanza_m": 0.0,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": ""
+  },
+  {
+   "strato": "impianti_fv",
+   "nome": "impianti_fv",
+   "gruppo": "cumulo",
+   "effetto": "informa",
+   "esito": "nessuna",
+   "area_m2": 0.0,
+   "quota": 0.0,
+   "distanza_m": null,
+   "elementi": [],
+   "norma": "",
+   "fonte": "SINTETICO",
+   "licenza": "",
+   "anno": "",
+   "nota": ""
+  }
+ ]
+}
