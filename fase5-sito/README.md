@@ -655,25 +655,37 @@ Pagina `fv-vincoli.html` + `fv_vincoli.js` in Fotovoltaico, dopo «CER – Svilu
 sperimentale; contratto in `fase18-fv-vincoli/CONTRATTO.md`). Struttura delle pagine con mappa: a sinistra mappa con
 ortofoto, «Confini delle particelle catastali» e «Contorni degli edifici» (`strati_gl.js`), strati dei vincoli
 **mostrabili** (caselle da `/api/fv-vincoli/info`, geometrie da `/api/fv-vincoli/strati` dallo zoom 12), impianti FV
-esistenti (punti arancioni, se il cumulo dà le coordinate), cerchio del cumulo, superficie utilizzabile (verde), terreno
-(bordo giallo), righello e immagine scaricabile; a destra tre passi:
+esistenti OSM e TZ-SAM come **strati accendibili distinti** (`POST /api/fv-vincoli/impianti`, cerchio della fascia più
+lontana; TZ-SAM con «CC BY-NC 4.0, uso non commerciale» e le modifiche ai dati in legenda), cerchi tratteggiati delle fasce,
+cabina primaria più vicina, area utile (verde, solo se nessuno strato a licenza chiusa la taglia), parte esclusa con un
+**unico retino cumulativo** rosso (V2: non si risale ai singoli strati), terreno (bordo giallo), righello e immagine
+scaricabile; a destra tre passi:
 
 1. **Terreno**: «Dati catastali» (righe comune con ricerca sull'elenco `/api/comuni`, sezione, foglio, particella;
    «+ aggiungi particella», «Trova sulla mappa», «Svuota») o «Scegli sulla mappa» (clic = particella del punto,
    **Maiuscolo + clic** la aggiunge; per questo la mappa ha `boxZoom: false`).
 2. **Impianto**: potenza di riferimento in kWp o MWp; casella **CER** attiva solo sotto 1 MWp (sopra disabilitata, spenta e
-   con la spiegazione in `#nota-cer`); agrivoltaico; raggio del cumulo (1–50 km, 30). Con la CER la pagina legge dal
-   browser l'area convenzionale del GSE del centro del terreno (`R.gse.areaNelPunto` e `R.gse.aree`, come `rete.js`):
-   poligono solo sulla mappa (fuori dalle immagini scaricate), al server e nella relazione solo il codice `area_gse`.
-3. **Esiti**: giudizio sintetico a bordo colorato con i motivi, superficie e potenza, aree idonee (riquadro in evidenza con
-   la CER), vincoli per gruppo con i semafori (rosso esclude, giallo condizioni o verifiche, verde nessuna interferenza,
-   grigio dati non ancora disponibili), impianti esistenti per fascia e più vicini, cabine primarie, fonti e licenze,
-   avvertenza; «Scarica la relazione (PDF)» (`POST /api/fv-vincoli/relazione?formato=pdf`).
+   con la spiegazione in `#nota-cer`); agrivoltaico; **lettura dei vincoli** «prudente» (predefinita, V1) o «norma»; fasce
+   del cumulo in km (predefinite 1, 3, 5, 10, 20; al più 8 e 50 km); «Parametri dell'area utile»: margine dai confini (5 m),
+   pezzo minimo (vuoto = 20 % della superficie necessaria per la potenza, almeno 2.000 m², V7), pendenza esclusa nelle due
+   letture (20 % e 15 %), casella «Considera i SIN aree idonee» (spuntata). Con la CER la pagina legge dal browser l'area
+   convenzionale del GSE del centro del terreno (`R.gse.areaNelPunto` e `R.gse.aree`, come `rete.js`): poligono solo sulla
+   mappa, al server e nella relazione solo il codice `area_gse`.
+3. **Esiti** in tre blocchi come le tre domande del webinar: giudizio sintetico (nella lettura scelta, con quello dell'altra),
+   «Si può fare?» (aree idonee con la **classe in un cartellino colorato**, V4: idonea verde, idonea da confermare
+   verde-azzurro con l'avviso sugli effetti al condizionale, da verificare ambra, non idonea rossa, ordinaria grigia; area
+   utile nei due scenari; tabella **per particella**), «Dove sono i vincoli?» (gruppi con i semafori), «Cosa c'è intorno?»
+   (impianti per fascia OSM + TZ-SAM senza doppioni, cabina primaria più vicina con distanza, saturazione e codice GSE,
+   producibilità); poi le **verifiche non fatte** (CDU, usi civici, MT/BT, gasdotti, acquedotti), fonti e avvertenza.
+   Cambiare la lettura aggiorna gli esiti senza rifare l'analisi, tranne con soglie di pendenza diverse dalle predefinite.
+   File: «Scarica la relazione (PDF)», «Scarica i numeri (CSV)» (licenza nel file: CC BY 4.0, o CC BY-NC 4.0 con numeri
+   TZ-SAM, V6), «Scarica l'area utile (GeoJSON)» (solo se l'area utile è disegnabile, V3).
 
-Collegamento salvabile (`collegamento.js`): `kwp`, `unita`, `raggio`, `cer`, `agri` (controlli) e `p` = particelle
-`comune*sezione*foglio*particella` separate da `_` (comune col codice ISTAT quando è noto), `calcolato=1` per rifare
-l'analisi all'apertura; mai file né geometrie; regione della piccola mappa esclusa (`regione: false`). Con `?prova=1`
-risposte sintetiche generate nella pagina (particelle, strati, analisi, PDF minimo), dichiarate con l'avviso di `rete.js`.
+Collegamento salvabile (`collegamento.js`): `kwp`, `unita`, `cer`, `agri`, `lettura`, `fasce`, `margine`, `pezzo`, `pn`,
+`pp` (soglie di pendenza), `sin` (controlli) e `p` = particelle `comune*sezione*foglio*particella` separate da `_` (comune
+col codice ISTAT quando è noto), `calcolato=1` per rifare l'analisi all'apertura; mai file né geometrie; regione della
+piccola mappa esclusa (`regione: false`). Con `?prova=1` risposte sintetiche generate nella pagina (particelle, strati,
+impianti, analisi con classe «idonea da confermare» sotto la CER, PDF minimo), dichiarate con l'avviso di `rete.js`.
 Prove: `tests/test_fv_vincoli_browser.py`.
 
 Pagina `fv-cer.html` in Fotovoltaico, dopo Cabine primarie («S» nel menu, avviso sperimentale). Proposta e scelte aperte:
