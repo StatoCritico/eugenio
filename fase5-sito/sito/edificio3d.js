@@ -40,7 +40,7 @@
 // affidabilità) se c'è, altrimenti il DBTR dell'Emilia-Romagna; i corpi di un archivio meno affidabile che cadono dentro
 // quelli di uno più affidabile non si usano.
 //
-// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261124c):
+// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261130a):
 //  - il punto trovato con la ricerca (cerca_luogo.js, modulo comune con Ortofoto) si **trascina** per correggerlo (l'ANNCSU
 //    è a volte impreciso) e, da zoom 15, un clic sulla mappa lo sposta lì; la scelta dell'edificio usa sempre il punto
 //    corretto (l'edificio che lo contiene, o il più vicino entro 30 m) e «Genera il 3D» parte da lì;
@@ -177,7 +177,7 @@
     let elenco = null;
     const valida = (b) => typeof b === "string" && /^\/edifici3d\/[\w-]+(\/[\w-]+)*\/$/.test(b) && !b.includes("..");
     try {
-      const r = await fetch("/edifici3d/archivi.json?v=20261124c", { cache: "no-cache" });   // mai l'elenco vecchio
+      const r = await fetch("/edifici3d/archivi.json?v=20261130a", { cache: "no-cache" });   // mai l'elenco vecchio
       if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) {
         const d = await r.json();
         elenco = d.archivi;
@@ -361,9 +361,12 @@
         // altezze fisse vicino al DB topografico caricato nel browser: mediana dei suoi corpi entro 200 m (il server fa lo
         // stesso con gli archivi DBTR che ha, servizio/edifici_osm.py)
         if (stato.locale) altezzeDaVicini(fs, puntiDbtr(stato.locale.features), "del DB topografico del tuo file");
-        stato.osm.info = { data: d.data || null, stimate: fs.filter((f) => /^(fissa|dbtr_vicini|osm_vicini)$/.test(f.properties.origine_altezza)).length, corpi: fs.length };
+        stato.osm.info = { data: d.data || null, stimate: fs.filter((f) => /^(fissa|dbtr_vicini|lidar_vicini|osm_vicini)$/.test(f.properties.origine_altezza)).length, corpi: fs.length };
         if (d.sagome && d.sagome.attribuzione) stato.osm.sagome = { ...d.sagome };
         if (d.avviso_sagome) stato.osm.avvisoSagome = String(d.avviso_sagome).slice(0, 300);
+        // (30/11/2026) sagome DBSN: altezze LiDAR del MASE misurate sul momento in sottofondo; la zona si richiede dopo
+        if (d.lidar) stato.osm.lidar = { ...d.lidar };
+        if (d.lidar && d.lidar.stato === "in_arrivo") lidarInArrivo(k, lon, lat, +d.lidar.riprova_s || 120);
         return fs;
       })());
     }
@@ -378,10 +381,29 @@
       return [];
     }
   }
+  // (30/11/2026) LiDAR PST sul momento: il server misura in sottofondo le celle della zona; dopo `riprova_s` secondi la
+  // pagina richiede la zona (al più 3 volte) e, se le altezze sono arrivate, lo dice (in 3D: «Genera il 3D» di nuovo)
+  const lidarAttese = new Map();
+  function lidarInArrivo(k, lon, lat, secondi) {
+    const n = (lidarAttese.get(k) || 0) + 1;
+    if (n > 3) return;
+    lidarAttese.set(k, n);
+    messaggio("messaggio", `Le altezze misurate dal LiDAR del MASE per questa zona sono in calcolo sul server (circa ${Math.round(secondi)} s): `
+      + "intanto si usano le altezze da OpenStreetMap o stimate.");
+    setTimeout(async () => {
+      const prima = (stato.osm.lidar && stato.osm.lidar.misurate) || 0;
+      stato.osm.celle.delete(k);
+      const fs = await edificiOsm(lon, lat);
+      const l = stato.osm.lidar || {};
+      if (fs.length && (l.misurate || 0) > prima)
+        messaggio("messaggio", `Altezze dal LiDAR del MASE arrivate per ${EUGENIO_NUMERI.formato(l.misurate)} edifici della zona`
+          + (stato.in3d ? ": premi di nuovo «Genera il 3D» per usarle." : "."));
+    }, Math.min(600, Math.max(5, secondi)) * 1000);
+  }
   // altezze dei corpi OSM (07/11/2026 sera, decisione di Paolo; stessa regola di osm_campione.altezze_da_vicini): senza
   // height né building:levels, mediana dei corpi DBTR vicini (entro 200 m, almeno 3, altezze non stimate), altrimenti 9 m;
   // origine per corpo: osm_height, osm_piani, dbtr_vicini, fissa
-  const ORIGINI_ALTEZZA = ["osm_height", "osm_piani", "dbtr_vicini", "osm_vicini", "fissa"];
+  const ORIGINI_ALTEZZA = ["pst_lidar", "osm_height", "osm_piani", "dbtr_vicini", "lidar_vicini", "osm_vicini", "fissa"];
   function origineAltezza(p) {
     if (ORIGINI_ALTEZZA.includes(p.origine_altezza)) return p.origine_altezza;
     const f = String(p.fonte_altezza || "");
@@ -429,23 +451,26 @@
   }
   // conteggi per origine delle altezze dei corpi OSM; nota sotto la mappa, nell'immagine e nel report
   function contaOrigini(lista) {
-    const n = { osm_height: 0, osm_piani: 0, dbtr_vicini: 0, osm_vicini: 0, fissa: 0, regionali: 0 };
+    const n = { pst_lidar: 0, osm_height: 0, osm_piani: 0, dbtr_vicini: 0, lidar_vicini: 0, osm_vicini: 0, fissa: 0, regionali: 0 };
     lista.forEach((p) => { n[origineAltezza(p)]++; if (p.regione_sagoma) n.regionali++; });
     return n;
   }
   // sagome regionali al volo (08/11/2026): «Sagome dalla Regione X (licenza), altezze da OpenStreetMap dove ci sono, altrimenti stimate»
   function testoSagomeRegionali() {
     const s = stato.osm && stato.osm.sagome;
+    if (s && s.testo) return String(s.testo);                // (30/11/2026) DBSN: testo dal server
     return s ? `Sagome dalla ${String(s.nome || s.regione).replace(/ – .*$/, "")} (${s.licenza}), altezze da OpenStreetMap dove ci sono, altrimenti stimate.` : "";
   }
   function testoAltezzeOsm(n, dove = "") {
-    const tot = n.osm_height + n.osm_piani + n.dbtr_vicini + n.osm_vicini + n.fissa;
+    const tot = n.pst_lidar + n.osm_height + n.osm_piani + n.dbtr_vicini + n.lidar_vicini + n.osm_vicini + n.fissa;
     if (!tot) return "";
-    const parti = [`${n.osm_height + n.osm_piani} con l'altezza dal dato OSM (height o piani × 3 m${n.regionali ? ", dall'edificio OSM sovrapposto" : ""})`,
+    const parti = [...(n.pst_lidar ? [`${n.pst_lidar} misurati dal LiDAR del MASE (PST, voli 2008–2014)`] : []), `${n.osm_height + n.osm_piani} con l'altezza dal dato OSM (height o piani × 3 m${n.regionali ? ", dall'edificio OSM sovrapposto" : ""})`,
       `${n.dbtr_vicini} stimati dalla mediana dei corpi DBTR vicini (entro 200 m)`,
+      ...(n.lidar_vicini ? [`${n.lidar_vicini} dalla mediana dei vicini misurati dal LiDAR (entro 200 m)`] : []),
       ...(n.osm_vicini ? [`${n.osm_vicini} dalla mediana dei vicini con l'altezza OSM (entro 200 m)`] : []), `${n.fissa} a 9 m fissi (stima)`];
     const chi = n.regionali ? `Edifici fuori dal DBTR${dove}: ${EUGENIO_NUMERI.formato(tot)} (${EUGENIO_NUMERI.formato(n.regionali)} con la sagoma della Regione, `
       + `${EUGENIO_NUMERI.formato(tot - n.regionali)} da OpenStreetMap)` : `Edifici OpenStreetMap${dove}: ${EUGENIO_NUMERI.formato(tot)}`;
+    // (30/11/2026) «la sagoma della Regione» vale anche per il DBSN (che al Sud viene dai DB topografici regionali)
     return `${n.regionali ? `${testoSagomeRegionali()} ` : ""}${chi}, di cui ${parti.join(", ")}. Le altezze stimate sono indicate come «stima» nella tabella dei corpi.`;
   }
   // corpi OSM della vista: in 3D l'edificio e i vicini, in 2D le sagome OSM ricevute che cadono nella mappa
@@ -510,7 +535,14 @@
   function avvisoOsm(k) {
     const a = stato.archivi[k];
     if (!a || !a.osm) return "";
-    if (stato.osm.sagome) return ` Qui non c'è ancora il DBTR: ${testoSagomeRegionali()} Edifici OSM senza sagoma regionale: © OpenStreetMap contributors (ODbL 1.0).`;
+    if (stato.osm.sagome) {
+      const s = stato.osm.sagome, l = stato.osm.lidar;
+      // (30/11/2026) DBSN: niente edifici OSM aggiunti; stato del LiDAR del MASE misurato sul momento
+      const lidar = l && l.stato === "in_arrivo" ? " Le altezze misurate dal LiDAR del MASE per questa zona sono in calcolo sul server: intanto altezze da OpenStreetMap o stimate."
+        : l && l.stato === "fatto" && l.misurate ? ` Altezze dal LiDAR del MASE per ${EUGENIO_NUMERI.formato(l.misurate)} edifici della zona.` : "";
+      return ` Qui non c'è ancora il DBTR: ${testoSagomeRegionali()}`
+        + (s.osm_aggiunti || s.regione !== "DBSN" ? " Edifici OSM senza sagoma regionale: © OpenStreetMap contributors (ODbL 1.0)." : "") + lidar;
+    }
     return (stato.osm.avvisoSagome ? ` ${stato.osm.avvisoSagome}` : "") + " Qui non c'è ancora il DBTR: si usa OpenStreetMap come ripiego (© OpenStreetMap contributors, ODbL 1.0), con qualità "
       + "inferiore e altezze in parte stimate (dove OSM non ha né altezza né piani: mediana dei corpi DBTR vicini, se ci sono, altrimenti 9 m).";
   }
@@ -1560,13 +1592,15 @@
 
   // fonte usata per ogni corpo, dalla più affidabile (05/11/2026): falde LiDAR → DB topografico regionale con le altezze →
   // modello importato DXF/IFC → OSM → stima
-  const LIVELLI = ["falde LiDAR", "corpi dal LiDAR", "DB topografico regionale", "modello importato (DXF/IFC)", "sagome regionali con altezze OSM o stimate", "OpenStreetMap", "stima", "dato dell'utente", "dati sintetici"];
+  const LIVELLI = ["falde LiDAR", "corpi dal LiDAR", "DB topografico regionale", "modello importato (DXF/IFC)", "sagome DBSN con altezze LiDAR",
+    "sagome regionali con altezze OSM o stimate", "OpenStreetMap", "stima", "dato dell'utente", "dati sintetici"];
   function livelloFonte(c) {
     if (c.sintetico) return "dati sintetici";
     if (c.modificato) return "dato dell'utente";
     if (c.edificio === "MODELLO") return "modello importato (DXF/IFC)";
     if (c.lidar && c.lidar.stato === "ok") return "falde LiDAR";
-    if (c.regione_sagoma) return "sagome regionali con altezze OSM o stimate";      // 08/11/2026 (Veneto)
+    if (c.regione_sagoma === "dbsn" && c.origine_altezza === "pst_lidar") return "sagome DBSN con altezze LiDAR";   // 30/11/2026
+    if (c.regione_sagoma) return "sagome regionali con altezze OSM o stimate";      // 08/11/2026 (Veneto); DBSN senza LiDAR
     const t = `${c.fonte_sagoma} ${c.fonte_altezza} ${c.licenza}`.toLowerCase();
     if (/stima|stimat/.test(String(c.fonte_altezza).toLowerCase())) return "stima";
     if (/osm|openstreetmap|odbl/.test(t)) return "OpenStreetMap";
@@ -1625,7 +1659,8 @@
     })).forEach((t) => righe.push(t));
     // ripiego OSM (07/11/2026): licenza della sagoma, mai confusa con quella dell'archivio CC BY
     if (archivi.some((a) => a.osm) && stato.osm.visti.size && stato.osm.sagome)
-      righe.push(`Sagome degli edifici fuori dal DBTR: ${stato.osm.sagome.attribuzione} (${stato.osm.sagome.scheda || ""}), dal servizio WFS della Regione.`);
+      righe.push(`Sagome degli edifici fuori dal DBTR: ${stato.osm.sagome.attribuzione} (${stato.osm.sagome.scheda || ""}), ${stato.osm.sagome.servizio ? `dal ${stato.osm.sagome.servizio}` : "dal servizio WFS della Regione"}.`
+        + (stato.osm.sagome.altezze_lidar ? ` Altezze: ${stato.osm.sagome.attribuzione_altezze} (${stato.osm.sagome.scheda_altezze || ""}).` : ""));
     if (archivi.some((a) => a.osm) && stato.osm.visti.size)
       righe.push("Edifici fuori dal DBTR: © OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright), tramite l'API Overpass; "
         + "ripiego con altezze in parte stimate.");
@@ -1932,7 +1967,7 @@
   // comune che contiene il punto (confini ISTAT del sito, dati/mappa/08.json, stesse coordinate di patrimonio.js)
   async function comuneDi(lon, lat) {
     try {
-      const m = await json("dati/mappa/08.json?v=20261124c");
+      const m = await json("dati/mappa/08.json?v=20261130a");
       const p = lonlatSvg(lon, lat);
       for (const c of m.comuni) {
         for (const parte of c.d.split("M").filter(Boolean)) {
@@ -2261,7 +2296,7 @@
   let lavoratore = null;
   function orizzonti(punti, ostacoli, lontano = null) {
     return new Promise((ok, ko) => {
-      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261124c"); } catch (e) { ko(e); return; }
+      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261130a"); } catch (e) { ko(e); return; }
       const id = Math.random();
       const f = (e) => { if (e.data.id === id) { lavoratore.removeEventListener("message", f); ok(e.data.orizzonti); } };
       lavoratore.addEventListener("message", f);
@@ -2879,7 +2914,7 @@
   async function datiDpr() {
     if (stato.dpr === null) {
       stato.dpr = false;
-      try { stato.dpr = await json("dati/dpr412.json?v=20261124c"); } catch { /* senza file: niente zona */ }
+      try { stato.dpr = await json("dati/dpr412.json?v=20261130a"); } catch { /* senza file: niente zona */ }
     }
     return stato.dpr || null;
   }
@@ -3042,6 +3077,11 @@
       note.push(`${testoSagomeRegionali()} ${stato.osm.sagome.attribuzione}; altezze ed edifici aggiunti © OpenStreetMap contributors (ODbL 1.0). `
         + "Altezza di ogni sagoma dall'edificio OSM che le si sovrappone di più (height, poi piani × 3 m), altrimenti mediana dei vicini o 9 m.");
       fonti.push(`${stato.osm.sagome.attribuzione} – ${stato.osm.sagome.scheda || ""}`);
+      if (stato.osm.sagome.attribuzione_altezze) {                // (30/11/2026) LiDAR PST del MASE
+        note.push("Altezze misurate dal LiDAR del PST del MASE (90° percentile di DSM − DTM sulla sagoma, volo indicato per corpo) dove c'è; "
+          + "dove il LiDAR non c'è o l'edificio è posteriore al volo, altezza da OpenStreetMap o stimata.");
+        fonti.push(`${stato.osm.sagome.attribuzione_altezze} – ${stato.osm.sagome.scheda_altezze || ""}`);
+      }
     }
     if (osmUsato) {
       note.push("Sagome da OpenStreetMap (ripiego dove non c'è ancora il DBTR): completezza variabile, qualità inferiore, altezze dal tag height "
@@ -3233,7 +3273,9 @@
       }
       if (stato.osmAttivo && $("fonti-3d")) {
         const o = h("span", null, "Fuori dal DBTR (ripiego): in Veneto sagome della Regione del Veneto – Edifici del Veneto (feb. 2022), IODL 2.0, "
-          + "con le altezze di OpenStreetMap; altrove edifici © OpenStreetMap contributors, ODbL 1.0; altezze in parte stimate.");
+          + "con le altezze di OpenStreetMap; in Calabria, Puglia, Sicilia, Basilicata e Molise sagome del DBSN – Istituto Geografico "
+          + "Militare, ODbL 1.0, con le altezze del LiDAR del Piano Straordinario di Telerilevamento – Ministero dell'Ambiente e della "
+          + "Sicurezza Energetica, CC BY 4.0; altrove edifici © OpenStreetMap contributors, ODbL 1.0; altezze in parte stimate.");
         o.id = "fonti-osm"; o.hidden = true; $("fonti-3d").append(" ", o);
       }
       stato.mappa = await creaMappa();

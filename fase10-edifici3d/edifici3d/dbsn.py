@@ -1,0 +1,580 @@
+"""Sagome del DBSN dell'IGM con le altezze del LiDAR PST del MASE (30/11/2026, decisione di Paolo).
+
+Livello della cascata delle fonti delle pagine 3D dopo le sagome regionali al volo e prima del ripiego OpenStreetMap
+(`documenti/CATENA_SAGOME_2026-11-30.md`). Nelle regioni senza un DB topografico aperto con le altezze (prima fase:
+Calabria, Puglia, Sicilia, Basilicata, Molise) le sagome vengono dal **Database di Sintesi Nazionale** dell'Istituto
+Geografico Militare (strato `edifc`, ODbL 1.0, al Sud per il 98–99 % dai DB topografici regionali), preparate una volta
+per provincia in un **GeoPackage** (`<sigla>.gpkg` in /dati/dbsn, uno per provincia, ~300–400 byte per edificio). Il
+DBSN non ha altezze (`edifc_at` vuoto, verificato il 30/11/2026 su 741.630 edifici): le altezze si misurano dal **LiDAR
+del PST** (DSM First − DTM a 1 m, CC BY 4.0, voli 2008–2014) **sul momento**, cella per cella (0,01°, la griglia del
+quadro d'unione del MASE), quando una pagina chiede la zona: i due raster si scaricano in una cartella temporanea, si
+calcolano altezza e quota del terreno di ogni sagoma, si scrivono nel GeoPackage e i raster si cancellano subito.
+
+Il GeoPackage si scrive e si legge con `sqlite3` e `shapely` (niente GDAL): lo legge anche l'immagine dell'api. Tabelle:
+  edifici(fid, geom, edi_uso, edi_ty, fonte_dbsn, cella, area, quota_dbsn, h_lidar, quota_lidar, pixel_lidar, anno_volo)
+  celle_lidar(cella, stato, tavola, data_volo, anno, edifici, con_altezza, quando)   – stato: fatto, non_disponibile, errore
+  info(chiave, valore)
+più le tabelle obbligatorie del formato (gpkg_spatial_ref_sys, gpkg_contents, gpkg_geometry_columns): si apre in QGIS.
+
+Regole delle altezze (pst_lidar): 90° percentile di DSM − DTM sui pixel della sagoma rientrata di 1 m, almeno
+`PIXEL_MIN` pixel validi in tutti e due i raster, valore fra 2 e 80 m; altrimenti nessuna altezza LiDAR (edificio
+probabilmente posteriore al volo, o zona senza dati) e si passa alle altezze di OpenStreetMap, ai vicini e ai 9 m.
+Quota del terreno: mediana del DTM sotto la sagoma; senza LiDAR la quota Z del DBSN quando non è zero.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import logging
+import math
+import re
+import sqlite3
+import struct
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+# ------------------------------------------------------------------------------------------------------------ costanti
+DATA_DBSN = "2025-07-28"
+URL_DBSN = "https://igmi.esercito.difesa.it/porta-magna/data/dbsn/{sigla}_dbsn_{data}.zip"
+SCHEDA_DBSN = "https://www.igmi.org/it/dbsn-database-di-sintesi-nazionale"
+LICENZA_DBSN = "ODbL 1.0"
+ATTRIBUZIONE_DBSN = "DBSN – Istituto Geografico Militare (ODbL 1.0)"
+
+QU_PST = ("https://gis.platform.sim.mase.gov.it/portalgis/rest/services/Hosted/Grigliato_lidar/FeatureServer/2/query")
+DOWNLOAD_PST = "https://sim.mase.gov.it/core/api/esri/api/v1/downloads"
+SCHEDA_PST = "https://sim.mase.gov.it/pst/"
+LICENZA_PST = "CC BY 4.0"
+ATTRIBUZIONE_PST = "LiDAR del Piano Straordinario di Telerilevamento – Ministero dell'Ambiente e della Sicurezza Energetica (CC BY 4.0)"
+USER_AGENT = "EuGEnio (https://eugenio.statocritico.it)"
+
+CELLA = 0.01                      # griglia 1x1 del quadro d'unione del PST (0,01° ≈ 1 km)
+PIXEL_MIN = 10
+H_MIN, H_MAX = 2.0, 80.0
+RIENTRO_M = 1.0
+MAX_ZIP_MB = 60                   # un riquadro 1x1 pesa ~4 MB (GeoTIFF float32 1000 × 1000)
+
+PROVINCE = {                      # prima fase (regioni senza DB topografico aperto con le altezze)
+    "calabria": ["CS", "CZ", "KR", "RC", "VV"],
+    "puglia": ["BA", "BT", "BR", "FG", "LE", "TA"],
+    "sicilia": ["AG", "CL", "CT", "EN", "ME", "PA", "RG", "SR", "TP"],
+    "basilicata": ["MT", "PZ"],
+    "molise": ["CB", "IS"],
+}
+SIGLA = re.compile(r"^[A-Z]{2}$")
+
+
+def nome_cella(lon: float, lat: float) -> str:
+    """Cella di 0,01° del punto, nella numerazione della griglia del PST (angolo sud-ovest × 100)."""
+    return f"{math.floor(lon * 100 + 1e-9)}_{math.floor(lat * 100 + 1e-9)}"
+
+
+def centro_cella(cella: str) -> tuple[float, float]:
+    i, j = (int(x) for x in cella.split("_"))
+    return (i + 0.5) * CELLA, (j + 0.5) * CELLA
+
+
+def celle_attorno(lon: float, lat: float, raggio_m: float) -> list[str]:
+    dlon, dlat = raggio_m / (111320 * math.cos(math.radians(lat))), raggio_m / 110574
+    return [f"{i}_{j}" for i in range(math.floor((lon - dlon) * 100), math.floor((lon + dlon) * 100) + 1)
+            for j in range(math.floor((lat - dlat) * 100), math.floor((lat + dlat) * 100) + 1)]
+
+
+def anno_volo(data: str | None) -> int | None:
+    """«080213 - 080610» (AAMMGG) → 2008."""
+    m = re.match(r"\s*(\d{2})\d{4}", str(data or ""))
+    return 2000 + int(m.group(1)) if m else None
+
+
+# ------------------------------------------------------------------------------------------- GeoPackage senza GDAL
+_ENVELOPE = {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}
+
+
+def gpkg_blob(geom) -> bytes:
+    """Geometria shapely (WGS84, 2D) → blob GeoPackage (intestazione GP con l'inviluppo XY e WKB little-endian)."""
+    import shapely
+    minx, miny, maxx, maxy = geom.bounds
+    return (b"GP" + bytes([0, 0b00000011]) + struct.pack("<i", 4326) + struct.pack("<4d", minx, maxx, miny, maxy)
+            + shapely.to_wkb(geom, byte_order=1, output_dimension=2))
+
+
+def da_blob(b: bytes):
+    """Blob GeoPackage → (geometria shapely, (minx, maxx, miny, maxy) o None)."""
+    import shapely
+    flags = b[3]
+    n = _ENVELOPE.get((flags >> 1) & 0b111, 0)
+    env = struct.unpack("<4d" if flags & 1 else ">4d", b[8:40]) if n >= 32 else None
+    return shapely.from_wkb(bytes(b[8 + n:])), env
+
+
+_SCHEMA = """
+PRAGMA application_id = 1196444487;
+PRAGMA user_version = 10300;
+CREATE TABLE gpkg_spatial_ref_sys (srs_name TEXT NOT NULL, srs_id INTEGER PRIMARY KEY, organization TEXT NOT NULL,
+  organization_coordsys_id INTEGER NOT NULL, definition TEXT NOT NULL, description TEXT);
+INSERT INTO gpkg_spatial_ref_sys VALUES ('Undefined cartesian SRS', -1, 'NONE', -1, 'undefined', NULL),
+  ('Undefined geographic SRS', 0, 'NONE', 0, 'undefined', NULL),
+  ('WGS 84 geodetic', 4326, 'EPSG', 4326, 'GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AXIS["Latitude",NORTH],AXIS["Longitude",EAST],AUTHORITY["EPSG","4326"]]', NULL);
+CREATE TABLE gpkg_contents (table_name TEXT NOT NULL PRIMARY KEY, data_type TEXT NOT NULL, identifier TEXT UNIQUE,
+  description TEXT DEFAULT '', last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  min_x DOUBLE, min_y DOUBLE, max_x DOUBLE, max_y DOUBLE, srs_id INTEGER);
+CREATE TABLE gpkg_geometry_columns (table_name TEXT NOT NULL, column_name TEXT NOT NULL, geometry_type_name TEXT NOT NULL,
+  srs_id INTEGER NOT NULL, z TINYINT NOT NULL, m TINYINT NOT NULL, CONSTRAINT pk_geom_cols PRIMARY KEY (table_name, column_name));
+CREATE TABLE edifici (fid INTEGER PRIMARY KEY, geom BLOB, edi_uso TEXT, edi_ty TEXT, fonte_dbsn TEXT, cella TEXT NOT NULL,
+  area REAL, quota_dbsn REAL, h_lidar REAL, quota_lidar REAL, pixel_lidar INTEGER, anno_volo INTEGER);
+CREATE TABLE celle_lidar (cella TEXT PRIMARY KEY, stato TEXT NOT NULL, tavola TEXT, data_volo TEXT, anno INTEGER,
+  edifici INTEGER, con_altezza INTEGER, quando TEXT);
+CREATE TABLE info (chiave TEXT PRIMARY KEY, valore TEXT);
+INSERT INTO gpkg_geometry_columns VALUES ('edifici', 'geom', 'GEOMETRY', 4326, 0, 0);
+"""
+
+
+def scrivi_gpkg(file: Path, righe, info: dict) -> dict:
+    """righe: iterabile di dict (geom shapely WGS84, edi_uso, edi_ty, fonte_dbsn, area, quota_dbsn) → GeoPackage nuovo,
+    scritto in `<file>.nuovo` e poi rinominato (l'api può leggere il vecchio nel frattempo)."""
+    file = Path(file)
+    tmp = file.with_name(file.name + ".nuovo")
+    tmp.unlink(missing_ok=True)
+    con = sqlite3.connect(tmp)
+    con.executescript(_SCHEMA)
+    n, rq = 0, [math.inf, math.inf, -math.inf, -math.inf]
+    lotto = []
+    for r in righe:
+        g = r["geom"]
+        if g is None or g.is_empty:
+            continue
+        p = g.representative_point()
+        x0, y0, x1, y1 = g.bounds
+        rq = [min(rq[0], x0), min(rq[1], y0), max(rq[2], x1), max(rq[3], y1)]
+        lotto.append((gpkg_blob(g), r.get("edi_uso"), r.get("edi_ty"), r.get("fonte_dbsn"), nome_cella(p.x, p.y),
+                      r.get("area"), r.get("quota_dbsn")))
+        n += 1
+        if len(lotto) >= 20000:
+            con.executemany("INSERT INTO edifici (geom, edi_uso, edi_ty, fonte_dbsn, cella, area, quota_dbsn) VALUES (?,?,?,?,?,?,?)", lotto)
+            lotto = []
+    if lotto:
+        con.executemany("INSERT INTO edifici (geom, edi_uso, edi_ty, fonte_dbsn, cella, area, quota_dbsn) VALUES (?,?,?,?,?,?,?)", lotto)
+    con.execute("CREATE INDEX edifici_cella ON edifici (cella)")
+    if n:
+        con.execute("INSERT INTO gpkg_contents (table_name, data_type, identifier, description, min_x, min_y, max_x, max_y, srs_id) "
+                    "VALUES ('edifici', 'features', 'edifici', ?, ?, ?, ?, ?, 4326)",
+                    (f"{ATTRIBUZIONE_DBSN}; altezze {ATTRIBUZIONE_PST}", *rq))
+    info = dict(info, edifici=n, riquadro=[round(v, 6) for v in rq] if n else None,
+                creato=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    con.executemany("INSERT INTO info VALUES (?, ?)", [(k, json.dumps(v, ensure_ascii=False)) for k, v in info.items()])
+    con.commit()
+    con.close()
+    tmp.replace(file)
+    return info
+
+
+def leggi_info(file: Path) -> dict:
+    con = sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=30)
+    try:
+        return {k: json.loads(v) for k, v in con.execute("SELECT chiave, valore FROM info")}
+    finally:
+        con.close()
+
+
+def sagome(file: Path, celle: list[str], riquadro: tuple[float, float, float, float] | None = None) -> list[dict]:
+    """Sagome delle celle (e dentro il riquadro lon0, lat0, lon1, lat1, se c'è) come dict con la geometria shapely."""
+    if not celle:
+        return []
+    con = sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=30)
+    try:
+        out = []
+        for i in range(0, len(celle), 200):
+            parte = celle[i:i + 200]
+            q = (f"SELECT fid, geom, edi_uso, edi_ty, fonte_dbsn, cella, area, quota_dbsn, h_lidar, quota_lidar, pixel_lidar, "
+                 f"anno_volo FROM edifici WHERE cella IN ({','.join('?' * len(parte))})")
+            for row in con.execute(q, parte):
+                g, env = da_blob(row[1])
+                if riquadro and env and (env[1] < riquadro[0] or env[0] > riquadro[2] or env[3] < riquadro[1] or env[2] > riquadro[3]):
+                    continue
+                out.append(dict(zip(("fid", "geom", "edi_uso", "edi_ty", "fonte_dbsn", "cella", "area", "quota_dbsn", "h_lidar",
+                                     "quota_lidar", "pixel_lidar", "anno_volo"), (row[0], g) + tuple(row[2:]))))
+        return out
+    finally:
+        con.close()
+
+
+def stato_celle(file: Path, celle: list[str]) -> dict[str, dict]:
+    """{cella: riga di celle_lidar} per le celle già calcolate (o senza LiDAR)."""
+    if not celle:
+        return {}
+    con = sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=30)
+    try:
+        q = f"SELECT cella, stato, anno, quando FROM celle_lidar WHERE cella IN ({','.join('?' * len(celle))})"
+        return {c: {"stato": s, "anno": a, "quando": w} for c, s, a, w in con.execute(q, celle)}
+    finally:
+        con.close()
+
+
+def celle_con_edifici(file: Path, celle: list[str]) -> set[str]:
+    if not celle:
+        return set()
+    con = sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=30)
+    try:
+        q = f"SELECT DISTINCT cella FROM edifici WHERE cella IN ({','.join('?' * len(celle))})"
+        return {r[0] for r in con.execute(q, celle)}
+    finally:
+        con.close()
+
+
+def archivi(cartella: Path) -> list[dict]:
+    """Voci di <cartella>/indice.json (scritto da `prepara`): sigla, file, riquadro, edifici, data."""
+    try:
+        d = json.loads((Path(cartella) / "indice.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for v in d.get("province", []):
+        r, s = v.get("riquadro"), str(v.get("sigla", ""))
+        if SIGLA.match(s) and isinstance(r, list) and len(r) == 4 and (Path(cartella) / f"{s}.gpkg").exists():
+            out.append(dict(v, file=Path(cartella) / f"{s}.gpkg"))
+    return out
+
+
+def scrivi_indice(cartella: Path) -> dict:
+    cartella = Path(cartella)
+    voci = []
+    for f in sorted(cartella.glob("*.gpkg")):
+        if not SIGLA.match(f.stem):
+            continue
+        try:
+            i = leggi_info(f)
+        except sqlite3.Error:
+            continue
+        voci.append({"sigla": f.stem, "regione": i.get("regione"), "riquadro": i.get("riquadro"), "edifici": i.get("edifici"),
+                     "data_dbsn": i.get("data_dbsn"), "creato": i.get("creato")})
+    d = {"fonte": ATTRIBUZIONE_DBSN, "scheda": SCHEDA_DBSN, "licenza": LICENZA_DBSN, "altezze": ATTRIBUZIONE_PST,
+         "scheda_altezze": SCHEDA_PST, "province": voci}
+    tmp = cartella / "indice.json.nuovo"
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(cartella / "indice.json")
+    return d
+
+
+# ------------------------------------------------------------------------------------- preparazione (immagine fase 10)
+def regione_di(sigla: str) -> str | None:
+    return next((r for r, ps in PROVINCE.items() if sigla in ps), None)
+
+
+def _scarica(url: str, dest: Path, timeout: float = 1800) -> Path:
+    """Scaricamento con ripresa (l'IGM va a ~1 MB/s); tre tentativi."""
+    import httpx
+    for tentativo in range(3):
+        fatto = dest.stat().st_size if dest.exists() else 0
+        h = {"User-Agent": USER_AGENT, **({"Range": f"bytes={fatto}-"} if fatto else {})}
+        try:
+            with httpx.stream("GET", url, headers=h, timeout=timeout, follow_redirects=True) as r:
+                if r.status_code == 416:
+                    return dest
+                r.raise_for_status()
+                with open(dest, "ab" if fatto and r.status_code == 206 else "wb") as f:
+                    for b in r.iter_bytes(1 << 20):
+                        f.write(b)
+            return dest
+        except httpx.HTTPError as e:
+            log.warning("DBSN: scaricamento interrotto (%s), tentativo %d", e, tentativo + 1)
+            time.sleep(5)
+    raise RuntimeError(f"scaricamento non riuscito: {url}")
+
+
+def righe_gdb(gdb: Path):
+    """Strato `edifc` del geodatabase DBSN (EPSG:7794, Z) → righe WGS84 2D con uso, tipo, fonte, area e quota Z."""
+    import numpy as np
+    import pyogrio
+    import shapely
+    from pyproj import Transformer
+    df = pyogrio.read_dataframe(gdb, layer="edifc", columns=["edifc_uso", "edifc_ty", "meta_ist"])
+    crs = df.crs.to_string() if df.crs is not None else "EPSG:7794"
+    a_wgs = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
+    for uso, ty, meta, g in zip(df["edifc_uso"], df["edifc_ty"], df["meta_ist"], df.geometry):
+        if g is None or g.is_empty:
+            continue
+        z = shapely.get_coordinates(g, include_z=True)[:, 2]
+        z = z[np.isfinite(z)]
+        quota = round(float(np.median(z)), 1) if len(z) and np.abs(z).max() > 0.01 else None
+        g2 = shapely.force_2d(g)
+        if not g2.is_valid:
+            g2 = shapely.make_valid(g2)
+        area = float(g2.area)
+        if area < 4:
+            continue
+        gw = shapely.transform(g2, lambda xy: np.column_stack(a_wgs.transform(xy[:, 0], xy[:, 1])))
+        yield {"geom": gw, "edi_uso": None if uso is None else str(uso), "edi_ty": None if ty is None else str(ty),
+               "fonte_dbsn": None if meta is None else str(meta), "area": round(area, 1), "quota_dbsn": quota}
+
+
+def prepara(sigla: str, lavoro: Path, uscita: Path, data: str = DATA_DBSN, tieni_zip: bool = False) -> dict:
+    """Una provincia: zip del DBSN in `lavoro` → strato `edifc` → <uscita>/<sigla>.gpkg; poi la cartella temporanea si
+    cancella (anche se qualcosa va storto)."""
+    import shutil
+    sigla = sigla.upper()
+    if not SIGLA.match(sigla):
+        raise ValueError(f"sigla non valida: {sigla}")
+    lavoro, uscita = Path(lavoro), Path(uscita)
+    uscita.mkdir(parents=True, exist_ok=True)
+    tmp = lavoro / f"dbsn_{sigla}"
+    tmp.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    try:
+        zf = _scarica(URL_DBSN.format(sigla=sigla, data=data), tmp / f"{sigla}.zip")
+        peso_zip = zf.stat().st_size
+        with zipfile.ZipFile(zf) as z:
+            for m in z.infolist():
+                n = Path(m.filename)
+                if n.is_absolute() or ".." in n.parts or not str(n).split("/")[0].endswith(".gdb"):
+                    continue
+                z.extract(m, tmp)
+        if not tieni_zip:
+            zf.unlink(missing_ok=True)
+        gdb = next(tmp.glob("*.gdb"))
+        info = scrivi_gpkg(uscita / f"{sigla}.gpkg", righe_gdb(gdb),
+                           {"sigla": sigla, "regione": regione_di(sigla), "data_dbsn": data, "fonte": ATTRIBUZIONE_DBSN,
+                            "licenza": LICENZA_DBSN, "scheda": SCHEDA_DBSN, "altezze": ATTRIBUZIONE_PST})
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    scrivi_indice(uscita)
+    peso = (uscita / f"{sigla}.gpkg").stat().st_size
+    return {"sigla": sigla, "edifici": info["edifici"], "gpkg_mb": round(peso / 1e6, 1), "zip_mb": round(peso_zip / 1e6, 1),
+            "secondi": round(time.time() - t0)}
+
+
+# ------------------------------------------------------------------------------------------- LiDAR PST sul momento
+def riquadro_pst(lon: float, lat: float, client=None) -> dict | None:
+    """Riquadro 1x1 del quadro d'unione che contiene il punto, se il LiDAR c'è (campo `contratto` compilato)."""
+    import httpx
+    q = {"geometry": f"{lon},{lat}", "geometryType": "esriGeometryPoint", "inSR": 4326, "spatialRel": "esriSpatialRelIntersects",
+         "where": "contratto <> '' AND contratto IS NOT NULL AND contratto <> ' '",
+         "outFields": "fid,tavola,regione,contratto,data", "returnGeometry": "false", "f": "json"}
+    c = client or httpx
+    r = c.get(QU_PST, params=q, timeout=60, headers={"User-Agent": USER_AGENT})
+    r.raise_for_status()
+    fs = r.json().get("features") or []
+    return fs[0]["attributes"] if fs else None
+
+
+def url_pubblico(url: str) -> str:
+    """URL della notifica (rete interna del MASE) → URL pubblico del file, come fa il carrello del sito del MASE."""
+    from urllib.parse import urlparse
+    u = urlparse(url)
+    if url.startswith(DOWNLOAD_PST.split("/api/v1")[0]):
+        return url
+    path = u.path[len("/core/api/esri"):] if u.path.startswith("/core/api/esri/") else u.path
+    return f"{DOWNLOAD_PST.split('/api/v1')[0]}{path}" + (f"?{u.query}" if u.query else "")
+
+
+def scarica_pst(rq: dict, layer: str, cartella: Path, client=None, attesa_s: float = 180) -> Path:
+    """Un prodotto (`dtm_1x1`, `dsm_first_1x1`) di un riquadro: richiesta, notifica (SSE), file; restituisce il TIFF."""
+    import httpx
+    c = client or httpx.Client(timeout=attesa_s, headers={"User-Agent": USER_AGENT})
+    try:
+        corpo = {"canale": "PST2", "prodotto": "LIDAR_2014", "layer": layer, "metadataList": [],
+                 "tileList": [{"fid": str(rq["fid"]), "tavola": rq["tavola"], "regione": rq.get("regione") or "",
+                               "contratto": rq.get("contratto") or ""}]}
+        r = c.post(DOWNLOAD_PST, json=corpo)
+        r.raise_for_status()
+        d = r.json()
+        if d.get("reason") != "OK" or not d.get("idSessione"):
+            raise RuntimeError(f"richiesta rifiutata: {d.get('reason')}")
+        sid = d["idSessione"]
+        url = None
+        with c.stream("GET", f"{DOWNLOAD_PST}/{sid}/events", timeout=attesa_s) as s:
+            for riga in s.iter_lines():
+                if riga.startswith("data:") and len(riga) > 6:
+                    try:
+                        n = json.loads(riga[5:].strip())
+                    except ValueError:
+                        continue
+                    if n.get("url"):
+                        url = url_pubblico(n["url"])
+                        break
+                if riga.startswith("event: end"):
+                    break
+        if not url:
+            raise RuntimeError("nessun file nella notifica")
+        zf = cartella / f"{layer}.zip"
+        with c.stream("GET", url, timeout=attesa_s) as s:
+            s.raise_for_status()
+            peso = 0
+            with open(zf, "wb") as f:
+                for b in s.iter_bytes(1 << 20):
+                    peso += len(b)
+                    if peso > MAX_ZIP_MB * 1e6:
+                        raise RuntimeError("file troppo grande")
+                    f.write(b)
+        try:
+            c.post(f"{DOWNLOAD_PST}/{sid}/ack")
+        except httpx.HTTPError:
+            pass
+        with zipfile.ZipFile(zf) as z:
+            tif = [m for m in z.infolist() if m.filename.lower().endswith((".tif", ".tiff"))
+                   and "/" not in m.filename.strip("/") and m.file_size < MAX_ZIP_MB * 1e6]
+            if not tif:
+                raise RuntimeError("nessun GeoTIFF nello zip")
+            dest = cartella / f"{layer}.tif"
+            with z.open(tif[0]) as src, open(dest, "wb") as out:
+                out.write(src.read())
+        zf.unlink(missing_ok=True)
+        return dest
+    finally:
+        if client is None:
+            c.close()
+
+
+def misura(dtm: Path, dsm: Path, edifici: list[dict]) -> dict[int, dict]:
+    """{fid: {h, quota, pixel}} dalle sagome (geom WGS84) e dai due raster del riquadro (EPSG:4326, nodata −9999)."""
+    import numpy as np
+    import rasterio
+    from rasterio.features import rasterize
+    from pyproj import Transformer
+    from shapely.ops import transform
+    if not edifici:
+        return {}
+    with rasterio.open(dtm) as a, rasterio.open(dsm) as b:
+        if a.shape != b.shape or a.transform != b.transform:
+            raise RuntimeError("DTM e DSM non allineati")
+        za, zb = a.read(1).astype("float64"), b.read(1).astype("float64")
+        nda, ndb, tr, forma = a.nodata, b.nodata, a.transform, a.shape
+    valido = np.isfinite(za) & np.isfinite(zb)
+    if nda is not None:
+        valido &= za != nda
+    if ndb is not None:
+        valido &= zb != ndb
+    valido &= (za > -100) & (zb > -100)
+    lon0 = edifici[0]["geom"].representative_point().x
+    zona = 32 if lon0 < 12 else 33
+    avanti = Transformer.from_crs("EPSG:4326", f"EPSG:{32600 + zona}", always_xy=True).transform
+    indietro = Transformer.from_crs(f"EPSG:{32600 + zona}", "EPSG:4326", always_xy=True).transform
+    forme = []
+    for k, e in enumerate(edifici):
+        try:
+            g = transform(indietro, transform(avanti, e["geom"]).buffer(-RIENTRO_M))
+        except Exception:   # noqa: BLE001
+            continue
+        if not g.is_empty:
+            forme.append((g, k + 1))
+    if not forme:
+        return {}
+    lab = rasterize(forme, out_shape=forma, transform=tr, fill=0, dtype="int32")
+    sel = (lab > 0) & valido
+    ids, h, q = lab[sel], (zb - za)[sel], za[sel]
+    ordine = np.argsort(ids, kind="stable")
+    ids, h, q = ids[ordine], h[ordine], q[ordine]
+    out = {}
+    if not len(ids):
+        return out
+    tagli = np.flatnonzero(np.diff(ids)) + 1
+    for gi, gh, gq in zip(np.split(ids, tagli), np.split(h, tagli), np.split(q, tagli)):
+        e = edifici[int(gi[0]) - 1]
+        n = len(gh)
+        hh = float(np.percentile(gh, 90)) if n >= PIXEL_MIN else None
+        out[e["fid"]] = {"pixel": n, "quota": round(float(np.median(gq)), 1),
+                         "h": round(hh * 2) / 2 if hh is not None and H_MIN <= hh <= H_MAX else None}
+    return out
+
+
+def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None) -> dict:
+    """LiDAR PST sul momento per una cella del GeoPackage: riquadro, DTM e DSM nella cartella temporanea, altezze e quote
+    scritte nel GeoPackage, raster cancellati. Restituisce la riga di celle_lidar."""
+    import shutil
+    lon, lat = centro_cella(cella)
+    quando = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    eds = sagome(file, [cella])
+    try:
+        rq = riquadro_pst(lon, lat, client)
+    except Exception as e:   # noqa: BLE001 - rete o servizio giù: si riprova più tardi
+        _segna(file, cella, {"stato": "errore", "quando": quando, "edifici": len(eds)})
+        raise RuntimeError(f"quadro d'unione del PST non raggiungibile: {e}") from e
+    if not rq:
+        riga = {"stato": "non_disponibile", "quando": quando, "edifici": len(eds), "con_altezza": 0}
+        _segna(file, cella, riga)
+        return riga
+    tmp = Path(tempfile.mkdtemp(prefix=f"pst_{cella}_", dir=cartella_tmp))
+    try:
+        dtm = scarica_pst(rq, "dtm_1x1", tmp, client)
+        dsm = scarica_pst(rq, "dsm_first_1x1", tmp, client)
+        m = misura(dtm, dsm, eds)
+    except Exception as e:   # noqa: BLE001
+        _segna(file, cella, {"stato": "errore", "quando": quando, "tavola": rq.get("tavola"), "edifici": len(eds)})
+        raise RuntimeError(f"LiDAR della cella {cella} non calcolato: {e}") from e
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    anno = anno_volo(rq.get("data"))
+    con = sqlite3.connect(file, timeout=60)
+    try:
+        con.executemany("UPDATE edifici SET h_lidar = ?, quota_lidar = ?, pixel_lidar = ?, anno_volo = ? WHERE fid = ?",
+                        [(v["h"], v["quota"], v["pixel"], anno, fid) for fid, v in m.items()])
+        con.commit()
+    finally:
+        con.close()
+    riga = {"stato": "fatto", "quando": quando, "tavola": rq.get("tavola"), "data_volo": rq.get("data"), "anno": anno,
+            "edifici": len(eds), "con_altezza": sum(1 for v in m.values() if v["h"] is not None)}
+    _segna(file, cella, riga)
+    return riga
+
+
+def _segna(file: Path, cella: str, riga: dict) -> None:
+    con = sqlite3.connect(file, timeout=60)
+    try:
+        con.execute("INSERT OR REPLACE INTO celle_lidar (cella, stato, tavola, data_volo, anno, edifici, con_altezza, quando) "
+                    "VALUES (?,?,?,?,?,?,?,?)", (cella, riga["stato"], riga.get("tavola"), riga.get("data_volo"),
+                                                  riga.get("anno"), riga.get("edifici"), riga.get("con_altezza"), riga["quando"]))
+        con.commit()
+    finally:
+        con.close()
+
+
+# ------------------------------------------------------------------------------------------- dalla riga al corpo
+def proprieta_altezza(e: dict) -> dict:
+    """Proprietà di altezza e quota di una sagoma DBSN dal GeoPackage (solo quello che c'è: LiDAR e quota)."""
+    p = {}
+    if e.get("h_lidar") is not None:
+        h, anno = float(e["h_lidar"]), e.get("anno_volo")
+        p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), origine_altezza="pst_lidar",
+                 qualita=f"misurata (LiDAR PST{f', volo {anno}' if anno else ''})", anno_volo=anno,
+                 fonte_altezza=f"LiDAR PST del MASE{f' (volo {anno})' if anno else ''}: 90° percentile di DSM − DTM su "
+                               f"{e.get('pixel_lidar')} pixel ({h:g} m)")
+    if e.get("quota_lidar") is not None:
+        p.update(quota_terreno=float(e["quota_lidar"]), fonte_quota="DTM LiDAR PST 1 m")
+    elif e.get("quota_dbsn") is not None:
+        p.update(quota_terreno=float(e["quota_dbsn"]), fonte_quota="quota della sagoma DBSN")
+    return p
+
+
+def altezze_da_vicini_lidar(features: list[dict], raggio: float = 200.0, minimo: int = 3) -> int:
+    """Sagome ancora a 9 m fissi → mediana dei vicini con l'altezza LiDAR entro `raggio` m (origine `lidar_vicini`)."""
+    from .osm_campione import _centro
+    con = []
+    for f in features:
+        p = f.get("properties") or {}
+        if p.get("origine_altezza") == "pst_lidar":
+            c = _centro(f.get("geometry"))
+            if c is not None:
+                con.append((c[0], c[1], float(p["gronda"])))
+    if not con:
+        return 0
+    lat0 = sum(v[1] for v in con) / len(con)
+    kx, ky = 111320.0 * math.cos(math.radians(lat0)), 110574.0
+    n = 0
+    for f in features:
+        p = f.get("properties") or {}
+        if p.get("origine_altezza") != "fissa":
+            continue
+        c = _centro(f.get("geometry"))
+        if c is None:
+            continue
+        hs = sorted(h for lo, la, h in con if ((lo - c[0]) * kx) ** 2 + ((la - c[1]) * ky) ** 2 <= raggio * raggio)
+        if len(hs) < minimo:
+            continue
+        m = hs[len(hs) // 2] if len(hs) % 2 else (hs[len(hs) // 2 - 1] + hs[len(hs) // 2]) / 2
+        h = round(m * 2) / 2
+        p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), qualita="stima", origine_altezza="lidar_vicini",
+                 fonte_altezza=f"stima: mediana dei vicini misurati dal LiDAR PST ({len(hs)} entro {raggio:g} m: {h:g} m)")
+        n += 1
+    return n

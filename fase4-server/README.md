@@ -252,6 +252,22 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   quote. Test `test_quote_dei_punti_con_il_ripiego_copernicus`, `test_quote_da_copernicus_senza_il_dtm_veneto` e la
   quota nel test dei corpi OSM (Copernicus simulato, nessuna rete).
 
+## Sagome DBSN con le altezze LiDAR (30/11/2026, `?v=20261130a`)
+
+- `GET /api/edifici/osm` (`servizio/edifici_osm.py`): fuori dalle regioni con le sagome al volo, nelle province con il
+  GeoPackage del DBSN in `CARTELLA_DBSN` (`/dati/dbsn`, preparato con `edifici3d dbsn`, README della fase 10) le sagome
+  sono quelle del **DBSN dell'IGM** (ODbL 1.0) e gli edifici OSM non si aggiungono; altezze LiDAR PST già misurate
+  (`pst_lidar`, CC BY 4.0), poi l'edificio OSM sovrapposto, i vicini misurati (`lidar_vicini`), DBTR o OSM, 9 m; quote
+  LiDAR o DBSN prima di quelle del server. Campo `lidar` con lo stato; `X-Licenza: ODbL 1.0; CC BY 4.0`.
+- **LiDAR sul momento**: le celle di 0,01° della zona non ancora misurate vanno in una coda in memoria (al più
+  `LIDAR_PST_CODA_MAX` = 40), un filo in sottofondo ne misura una alla volta (`dbsn.calcola_cella`: DTM e DSM dal servizio
+  del MASE in `CARTELLA_DBSN/_tmp`, cancellati subito; ~35 s per cella), tetto `LIDAR_PST_TETTO_ORA` (60) celle all'ora per
+  tutto il sito, dopo un errore la cella si riprova dopo `LIDAR_PST_RIPROVA_ORE` (24). Con celle in coda la risposta ha
+  `lidar.stato = "in_arrivo"` e `riprova_s`, ed è `Cache-Control: no-store`: la pagina richiede la zona dopo.
+- `EDIFICI_DBSN=false` spegne le sagome DBSN, `LIDAR_PST=false` le misure (restano le altezze OSM e stimate).
+- Il container dell'api (utente 1000) scrive nei GeoPackage: la cartella `/srv/energia/dati/dbsn` deve essere dell'utente
+  1000. Test `tests/test_edifici_dbsn.py`.
+
 ## Aggiunte dell'08/11/2026 (stessa versione `?v=20261107b`)
 
 - **Sagome regionali al volo** (`servizio/edifici_osm.py`, `edifici3d/sagome_regionali.py` e `fonti/sagome_regionali.toml`

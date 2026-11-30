@@ -21,6 +21,18 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-11-30"
+versione = "20261130a"
+titolo = "Edifici 3D al Sud: sagome dell'IGM e altezze dal LiDAR"
+migliorato = [
+  "Territorio › Modelli 3D: in Calabria, Puglia, Sicilia, Basilicata e Molise, dove la Regione non pubblica gli edifici con le altezze, le sagome vengono dal Database di Sintesi Nazionale dell'Istituto Geografico Militare (ODbL) invece che da OpenStreetMap. Le altezze si misurano dal rilievo LiDAR del Ministero dell'Ambiente (voli 2008–2014) la prima volta che qualcuno apre la zona: in un paio di minuti arrivano e la pagina lo dice. Dove il LiDAR non c'è o l'edificio è più recente del volo, resta l'altezza di OpenStreetMap o la stima, sempre indicata per ogni corpo.",
+]
+collegamenti = [
+  { testo = "Modelli 3D", indirizzo = "modelli3d.html" },
+  { testo = "Release v2026.11.30 su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.11.30" },
+]
+
+[[voce]]
 data = "2026-11-24"
 versione = "20261124c"
 titolo = "CER – Sviluppo impianti FV: vincoli paesaggistici"

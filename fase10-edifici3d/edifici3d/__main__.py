@@ -403,10 +403,42 @@ def main(argv=None) -> int:
     co.add_argument("--pausa-url", default="http://api:8000/api/salute",
                     help="aspetta finché il server calcola previsioni (vuoto: non controllare)")
     co.add_argument("--finestra", default="03:15-07:00", help="ore in cui non si prepara (pipeline LiDAR); vuoto: sempre")
+    db = sub.add_parser("dbsn", help="DBSN dell'IGM per provincia → GeoPackage delle sagome (30/11/2026); temporanei cancellati")
+    db.add_argument("--province", default="", help="sigle separate da virgola (es. CZ,KR)")
+    db.add_argument("--regioni", default="", help="calabria, puglia, sicilia, basilicata, molise (separate da virgola)")
+    db.add_argument("--lavoro", type=Path, default=Path("/lavoro"), help="cartella temporanea (zip ed estrazione)")
+    db.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"))
+    db.add_argument("--data", default=None, help="edizione del DBSN nel nome dello zip (predefinita in dbsn.DATA_DBSN)")
+    dl = sub.add_parser("dbsn-lidar", help="LiDAR PST sul momento per la cella di un punto (prova; di solito lo fa l'api)")
+    dl.add_argument("--uscita", type=Path, default=Path("/dati/dbsn")); dl.add_argument("--sigla", required=True)
+    dl.add_argument("--punto", nargs=2, type=float, metavar=("LON", "LAT"), required=True)
+    dl.add_argument("--lavoro", type=Path, default=Path("/lavoro"))
     cr = sub.add_parser("coda-ripristina", help="torna all'archivio precedente di un comune (copie in _precedenti/)")
     cr.add_argument("--archivio", type=Path, default=Path("/dati/edifici")); cr.add_argument("--zona", required=True)
     cr.add_argument("--comune", required=True)
     a = p.parse_args(argv)
+    if a.cmd in ("dbsn", "dbsn-lidar"):
+        from . import dbsn as DB
+        if a.cmd == "dbsn-lidar":
+            a.lavoro.mkdir(parents=True, exist_ok=True)
+            print(json.dumps(DB.calcola_cella(a.uscita / f"{a.sigla.upper()}.gpkg", DB.nome_cella(*a.punto), a.lavoro),
+                             ensure_ascii=False))
+            return 0
+        sigle = [x.strip().upper() for x in a.province.split(",") if x.strip()]
+        for r in (x.strip().lower() for x in a.regioni.split(",") if x.strip()):
+            if r not in DB.PROVINCE:
+                p.error(f"regione non prevista: {r} ({', '.join(DB.PROVINCE)})")
+            sigle += DB.PROVINCE[r]
+        if not sigle:
+            p.error("dbsn: servono --province o --regioni")
+        esiti = []
+        for s in dict.fromkeys(sigle):
+            try:
+                esiti.append(DB.prepara(s, a.lavoro, a.uscita, a.data or DB.DATA_DBSN))
+            except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
+                esiti.append({"sigla": s, "errore": str(e)})
+            print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
+        return 0 if all("errore" not in e for e in esiti) else 1
     if a.cmd in ("coda", "coda-ripristina"):
         from . import coda as CO
         if a.cmd == "coda-ripristina":

@@ -234,6 +234,16 @@ EDIFICI_OSM_URL = [u.strip() for u in os.environ.get("EDIFICI_OSM_URL", "").spli
 EDIFICI_REGIONALI = os.environ.get("EDIFICI_REGIONALI", "true").lower() not in ("false", "0", "no", "spento")
 EDIFICI_REGIONALI_TETTO_ORA = int(os.environ.get("EDIFICI_REGIONALI_TETTO_ORA", "300"))   # chiamate ai WFS regionali all'ora
 EDIFICI_REGIONALI_TIMEOUT_S = float(os.environ.get("EDIFICI_REGIONALI_TIMEOUT_S", "30"))
+# (30/11/2026) sagome del DBSN dell'IGM con le altezze del LiDAR PST (servizio/edifici_osm.py, edifici3d/dbsn.py): nelle
+# province preparate (`edifici3d dbsn`, GeoPackage in CARTELLA_DBSN) la rotta /api/edifici/osm dà le sagome DBSN al posto
+# di quelle OSM; le altezze si misurano dal LiDAR del MASE sul momento, una cella di 0,01° alla volta in sottofondo
+# (raster in CARTELLA_DBSN/_tmp, cancellati subito). EDIFICI_DBSN=false spegne le sagome, LIDAR_PST=false le misure.
+EDIFICI_DBSN = os.environ.get("EDIFICI_DBSN", "true").lower() not in ("false", "0", "no", "spento")
+CARTELLA_DBSN = Path(os.environ.get("CARTELLA_DBSN", str(DATI / "dbsn")))
+LIDAR_PST = os.environ.get("LIDAR_PST", "true").lower() not in ("false", "0", "no", "spento")
+LIDAR_PST_TETTO_ORA = int(os.environ.get("LIDAR_PST_TETTO_ORA", "60"))      # celle misurate all'ora per tutto il sito
+LIDAR_PST_CODA_MAX = int(os.environ.get("LIDAR_PST_CODA_MAX", "40"))        # celle in attesa al massimo
+LIDAR_PST_RIPROVA_ORE = float(os.environ.get("LIDAR_PST_RIPROVA_ORE", "24"))  # dopo un errore si riprova la cella dopo
 # istanza di riserva di Overpass comune allo strato OSM e al ripiego (07/11/2026: Overpass API Europa, ovp.dresel.systems,
 # al posto di maps.mail.ru): assente = quella del TOML; presente ma vuota = nessuna riserva (se dal server non risponde)
 OVERPASS_RISERVA = ([u.strip() for u in os.environ["OVERPASS_RISERVA"].split(",") if u.strip()]

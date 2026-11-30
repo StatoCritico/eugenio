@@ -34,7 +34,8 @@ COPY fase10-edifici3d/edifici3d/__init__.py fase10-edifici3d/edifici3d/analisi.p
 # ripiego OpenStreetMap di Modelli 3D (07/11/2026, servizio/edifici_osm.py): il lettore OSM della fase 10 e quello che gli
 # serve (corpi, feature GeoJSON); shapely e pyproj sono in requirements.txt
 COPY fase10-edifici3d/edifici3d/modello.py fase10-edifici3d/edifici3d/osm.py fase10-edifici3d/edifici3d/osm_campione.py \
-     fase10-edifici3d/edifici3d/tessere.py fase10-edifici3d/edifici3d/sagome_regionali.py /app/edifici3d/
+     fase10-edifici3d/edifici3d/tessere.py fase10-edifici3d/edifici3d/sagome_regionali.py \
+     fase10-edifici3d/edifici3d/dbsn.py /app/edifici3d/
 # sagome regionali al volo con le altezze OSM (08/11/2026): fonti accese (Veneto)
 COPY fase10-edifici3d/fonti/sagome_regionali.toml /app/fonti/sagome_regionali.toml
 # altre regioni, un file per regione (08/11/2026: Sardegna WFS e Campania ArcGIS REST); la cartella c'è sempre (almeno il

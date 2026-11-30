@@ -273,9 +273,37 @@ Catena delle fonti delle sagome in Modelli 3D (dall'08/11/2026): modello dell'ut
 (ODbL 1.0, ripiego; altezza `height` → `building:levels` × 3 m → stima di 9 m dichiarata) → nessun 3D (Overpass giù o
 ripiego spento).
 
+**Catena delle sagome dal 30/11/2026** (decisione di Paolo, `documenti/CATENA_SAGOME_2026-11-30.md`; `edifici3d/dbsn.py`):
+modello dell'utente → DB topografico caricato nel browser → archivio del comune (DB topografico con altezze) → sagome
+regionali al volo (Veneto, Sardegna, Campania) → **DBSN dell'IGM** (ODbL 1.0, GeoPackage per provincia in `/dati/dbsn`,
+prima fase Calabria, Puglia, Sicilia, Basilicata, Molise; dove c'è, gli edifici OSM **non** si aggiungono) → OpenStreetMap
+al volo → nessun 3D. Altezze delle sagome senza altezza: **LiDAR PST del MASE** (`pst_lidar`: 90° percentile di DSM First
+− DTM sulla sagoma rientrata di 1 m, almeno 10 pixel, 2–80 m, anno del volo dichiarato; CC BY 4.0) → OSM `height` / piani
+→ mediana dei vicini misurati (`lidar_vicini`), DBTR (`dbtr_vicini`) o OSM (`osm_vicini`) → 9 m. Quote: DTM LiDAR 1 m →
+quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m → Copernicus.
+
+- **Preparazione** (una volta per provincia, poi a ogni edizione del DBSN): `python -m edifici3d dbsn --regioni calabria
+  --lavoro <temporanea> --uscita /dati/dbsn` (o `--province CZ,KR`). Per ogni provincia: zip del DBSN
+  (`https://igmi.esercito.difesa.it/porta-magna/data/dbsn/<SIGLA>_dbsn_<data>.zip`, ~1 MB/s, con ripresa), estrazione
+  del solo geodatabase, strato `edifc` → `<SIGLA>.gpkg` (WGS84 2D, campi `edi_uso`, `edi_ty`, `fonte_dbsn` = `meta_ist`,
+  `cella` di 0,01° con indice, `area`, `quota_dbsn`; colonne LiDAR vuote), poi la cartella temporanea si cancella;
+  `indice.json` delle province. Il GeoPackage si scrive con `sqlite3` (niente GDAL; lo apre anche QGIS). Peso misurato:
+  ~250 byte per edificio (Rimini, 136.780 edifici: 34 MB in 11 s).
+- **LiDAR sul momento** (`dbsn.calcola_cella`, chiamato dall'api in sottofondo; a mano `python -m edifici3d dbsn-lidar
+  --sigla CZ --punto LON LAT`): riquadro 1x1 del quadro d'unione (`…/Grigliato_lidar/FeatureServer/2`, campo `contratto`
+  compilato), richiesta `POST https://sim.mase.gov.it/core/api/esri/api/v1/downloads` (`canale` PST2, `prodotto`
+  LIDAR_2014, `layer` `dtm_1x1` e `dsm_first_1x1`), notifica SSE `…/downloads/<id>/events`, file da
+  `…/downloads/<id>/file/<n>` (l'indirizzo interno della notifica si porta su `sim.mase.gov.it/core/api/esri`, come fa il
+  carrello del sito del MASE), conferma `…/ack`. Raster (GeoTIFF float32 1000 × 1000, EPSG:4326, nodata −9999, ~4 MB
+  ciascuno) in una cartella temporanea, cancellata subito dopo; risultati in `edifici` e in `celle_lidar` (`fatto`,
+  `non_disponibile`, `errore`). Prova dal vivo del 30/11/2026: Rimini, riquadro D44051256_0101 (volo 2008), 1.812 sagome,
+  435 con l'altezza (mediana 11 m), 35 s.
+- Test: `tests/test_dbsn.py` (GeoPackage, celle, misura su raster sintetici, servizio del MASE simulato) e
+  `fase4-server/tests/test_edifici_dbsn.py` (rotta).
+
 Verifiche fatte (§ 3): il catasto AdE in blocco non ha i fabbricati; aggregati Protezione Civile nazionali senza
 altezze; DBTR UVL con altezze ±3 m (da verificare se gronda o colmo, e se c'è il numero di piani); DTM ER 5×5 m
-(dicembre 2025); LiDAR RER2023/24 e RER2025/26 (DSM e LAS solo su richiesta); PST MASE non automatizzabile, portale
+(dicembre 2025); LiDAR RER2023/24 e RER2025/26 (DSM e LAS solo su richiesta); PST MASE (dal 30/11/2026 automatizzato con il servizio di download del sito, vedi sopra), portale
 offline fino al 7/11/2026 (dal 16/11/2026 di nuovo online su https://sim.mase.gov.it/pst/); LiDAR PNRR a 25 cm in arrivo; strato edifici Zornade = OSM (ODbL); GlobalBuildingAtlas
 CC BY-NC (escluso); PVGIS 30 chiamate/s, niente CORS, `userhorizon`.
 

@@ -1424,6 +1424,72 @@ def test_sagome_venete_con_altezze_osm_in_modelli3d(browser, base, tmp_path):
     ctx.close()
 
 
+def _risposta_dbsn(lon0=16.5945, lat0=38.9055, in_arrivo=True):
+    """Risposta di /api/edifici/osm in Calabria (30/11/2026): sagome del DBSN con le altezze LiDAR PST (o in arrivo)."""
+    kx, ky = 111320 * math.cos(math.radians(lat0)), 110574
+    def q(i, dx, dy, w, h, **p):
+        r = [[lon0 + (dx + a) / kx, lat0 + (dy + b) / ky] for a, b in [(0, 0), (w, 0), (w, h), (0, h), (0, 0)]]
+        return {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [r]}, "properties": {"id": i, "edificio": i, **p}}
+    reg = dict(fonte_sagoma="DBSN – Istituto Geografico Militare (ODbL 1.0)", regione_sagoma="dbsn", uso="residenziale", quota_terreno=300.0)
+    lidar = dict(gronda=12.0, altezza=12.0, origine_altezza="pst_lidar", licenza="ODbL 1.0; altezza CC BY 4.0", anno_volo=2012,
+                 qualita="misurata (LiDAR PST, volo 2012)", fonte_altezza="LiDAR PST del MASE (volo 2012): 90° percentile di DSM − DTM su 300 pixel (12 m)")
+    stima = dict(gronda=9.0, altezza=9.0, origine_altezza="fissa", licenza="ODbL 1.0", qualita="stima",
+                 fonte_altezza="stima: 9 m fissi (nessun edificio OSM con l'altezza sovrapposto)")
+    fs = [q("dbsn_CZ-1", 0, 0, 20, 10, **reg, **(stima if in_arrivo else lidar)),
+          q("dbsn_CZ-2", 40, 0, 12, 12, **reg, **(stima if in_arrivo else lidar))]
+    return {"type": "FeatureCollection", "features": fs, "corpi": 2,
+            "licenza": "ODbL 1.0 (sagome); CC BY 4.0 (altezze LiDAR); ODbL 1.0 (altezze OSM)",
+            "sagome": {"regione": "DBSN", "nome": "DBSN – Istituto Geografico Militare", "licenza": "ODbL 1.0",
+                       "attribuzione": "DBSN – Istituto Geografico Militare (ODbL 1.0)", "scheda": "https://www.igmi.org/it/dbsn-database-di-sintesi-nazionale",
+                       "corpi": 2, "con_altezza_osm": 0, "osm_aggiunti": 0, "altezze_lidar": 0 if in_arrivo else 2,
+                       "testo": "Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0), altezze misurate dal LiDAR del PST del MASE (CC BY 4.0) dove c'è, altrimenti da OpenStreetMap o stimate.",
+                       "servizio": "GeoPackage del server, preparato dal DBSN",
+                       "attribuzione_altezze": "LiDAR del Piano Straordinario di Telerilevamento – Ministero dell'Ambiente e della Sicurezza Energetica (CC BY 4.0)",
+                       "scheda_altezze": "https://sim.mase.gov.it/pst/"},
+            "lidar": {"stato": "in_arrivo", "celle_in_arrivo": 1, "riprova_s": 1, "misurate": 0} if in_arrivo
+            else {"stato": "fatto", "celle_in_arrivo": 0, "misurate": 2, "anni_volo": [2012]},
+            "centro": [lon0, lat0], "raggio": 400, "quote_dtm": 2, "data": "2026-11-30T09:00:00Z"}
+
+
+def test_sagome_dbsn_con_lidar_in_arrivo_in_modelli3d(browser, base, tmp_path):
+    """30/11/2026: in Calabria il server dà le sagome del DBSN; con il LiDAR «in arrivo» la pagina lo dice, richiede la zona
+    dopo `riprova_s` e annuncia le altezze arrivate; corpo con l'altezza LiDAR nel livello «sagome DBSN con altezze LiDAR»,
+    attribuzione del MASE nelle fonti e nel report."""
+    _archivio_tetti(tmp_path)
+    risposte = [_risposta_dbsn(in_arrivo=True), _risposta_dbsn(in_arrivo=False)]
+    chiamate = []
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(38.9))
+    pg.route("**/api/edifici/osm?*", lambda r: (chiamate.append(1), r.fulfill(status=200, content_type="application/json",
+                                                                              body=json.dumps(risposte[min(len(chiamate), 2) - 1])))[1])
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+    lon, lat = 16.5945 + 10 / (111320 * math.cos(math.radians(38.9055))), 38.9055 + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    assert "in calcolo sul server" in pg.text_content("#messaggio")
+    attendi(pg, "document.getElementById('messaggio').textContent.includes('Altezze dal LiDAR del MASE arrivate per 2 edifici')", 30000)
+    assert len(chiamate) == 2
+    assert "LiDAR del Piano Straordinario" in pg.text_content("#fonti-osm")
+    pg.evaluate(f"{E}.impostaPunto({lon}, {lat}, 'clic')")
+    pg.evaluate(f"{E}.puntoCambiato()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    pg.evaluate("document.getElementById('genera-3d').click()")
+    attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
+    c = pg.evaluate(f"(() => {{ const c = {s}.corpi[0]; return [c.gronda, c.licenza, c.origine_altezza, {E}.livelloFonte(c)]; }})()")
+    assert c == [12, "ODbL 1.0; altezza CC BY 4.0", "pst_lidar", "sagome DBSN con altezze LiDAR"], c
+    nota = pg.text_content("#nota-altezze-osm")
+    assert "misurati dal LiDAR del MASE" in nota, nota
+    rep = pg.evaluate(f"{E}.corpoReport()")
+    assert any("Ministero dell'Ambiente" in f for f in rep["fonti"]) and any("LiDAR del PST" in n for n in rep["note"]), rep
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
 # ------------------------------------------------------------------- 08/11/2026: ricerca col solo comune, Cesena, barra a sinistra
 PAGINE_RICERCA = ["modelli3d.html", "ortofoto.html"] + [p for p in PAGINE_3D_TUTTE if p != "modelli3d.html"]
 MAPPA_DI = {"ortofoto.html": "window.EUGENIO_ORTOFOTO.stato.mappa"}

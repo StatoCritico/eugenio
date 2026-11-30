@@ -199,8 +199,8 @@ def unisci(wfs: dict, fonte: dict, osm: dict, lon: float, lat: float) -> dict:
     extra = []
     for i, f in enumerate(osm_f):
         g = osm_g[i]
-        if g is None or g.is_empty or coperta[i] > OSM_DOPPIO * g.area:
-            continue
+        if g is None or g.is_empty or coperta[i] > OSM_DOPPIO * g.area or fonte.get("osm_extra") is False:
+            continue                                   # (30/11/2026) DBSN: dove c'è, gli edifici OSM non si aggiungono
         extra.append(f)
     for f in out:
         f.pop("_g", None)
