@@ -57,6 +57,13 @@ sottofondo** (una alla volta, tetto LIDAR_PST_TETTO_ORA all'ora): DTM e DSM del 
 CARTELLA_DBSN/_tmp, altezze e quote si scrivono nel GeoPackage e i raster si cancellano; la risposta lo dice in `lidar`
 (`in_arrivo`, senza copia nel browser) e la pagina richiede la zona dopo `riprova_s` secondi. Quote: DTM LiDAR, poi la
 quota Z del DBSN, poi quelle del server. EDIFICI_DBSN=false spegne le sagome DBSN, LIDAR_PST=false le misure.
+
+**Altezze GHSL al posto dei 9 m** (30/11/2026, tappa 4, decisione D3 di Paolo; `edifici3d/ghsl.py`): dopo i vicini misurati
+e prima dei 9 m fissi, i corpi ancora «fissa» prendono l'altezza media netta degli edifici della cella di 100 m del
+**GHS-BUILT-H R2023A** del JRC (2018, CC BY 4.0), origine `ghsl`, con la nota «stima di quartiere (GHSL 100 m), non una
+misura dell'edificio» nella fonte dell'altezza e in `ghsl` della risposta. Sagome DBSN: valore già campionato nel
+GeoPackage (colonna `h_ghsl`, `edifici3d dbsn-ghsl`); sagome regionali, edifici OSM e GeoPackage senza la colonna: dal
+raster del server (GHSL_FILE, /dati/ghsl, ~7 MB), se c'è. Valori fuori 2–80 m o nulli → 9 m. GHSL=false lo spegne.
 """
 from __future__ import annotations
 
@@ -91,6 +98,11 @@ try:                                    # sagome DBSN con le altezze LiDAR PST (
 except ImportError as e:                # pragma: no cover
     DB = None
     log.warning("edifici3d.dbsn non disponibile: %s", e)
+try:                                    # altezze GHSL al posto dei 9 m (30/11/2026, tappa 4)
+    from edifici3d import ghsl as GH
+except ImportError as e:                # pragma: no cover
+    GH = None
+    log.warning("edifici3d.ghsl non disponibile: %s", e)
 
 CELLA = 0.002
 ITALIA = (6.6, 35.4, 18.6, 47.1)
@@ -544,6 +556,8 @@ def con_sagome_dbsn(d: dict) -> dict:
             p.pop("osm_id", None)
         p.update(extra)
         p["fonte_sagoma_dbsn"] = e.get("fonte_dbsn")
+        if "h_ghsl" in e:                                # tappa 4: valore GHSL già campionato (si usa in con_altezze_ghsl)
+            p["_h_ghsl"] = e["h_ghsl"]
     DB.altezze_da_vicini_lidar(u["features"])
     try:
         OC.altezze_da_vicini(u["features"], vicini_dbtr(lo, la, OC.RAGGIO_VOLO + OC.RAGGIO_VICINI + 50))
@@ -577,6 +591,58 @@ def con_sagome_dbsn(d: dict) -> dict:
                 f["properties"]["quota_terreno"] = q["quota_terreno"]
                 f["properties"]["fonte_quota"] = q["fonte_quota"]
     return u
+
+
+# ---------------------------------------------------------------------------- altezze GHSL al posto dei 9 m (tappa 4)
+_ghsl: dict = {"mtime": None, "cam": None}
+_ghsl_turno = threading.Lock()                           # rasterio: un dataset non si legge da più fili insieme
+
+
+def _campionatore_ghsl():
+    """Raster GHSL del server aperto una volta (riaperto se il file cambia); None se manca."""
+    try:
+        mt = C.GHSL_FILE.stat().st_mtime
+    except OSError:
+        return None
+    if _ghsl["mtime"] != mt:
+        if _ghsl["cam"] is not None:
+            _ghsl["cam"].close()
+        _ghsl.update(mtime=mt, cam=GH.Campionatore(C.GHSL_FILE))
+    return _ghsl["cam"]
+
+
+def con_altezze_ghsl(d: dict) -> dict:
+    """Corpi ancora a 9 m fissi → altezza GHSL (valore del GeoPackage DBSN o raster del server), dopo tutti i vicini.
+    Toglie sempre la chiave interna `_h_ghsl`."""
+    fs = d.get("features") or []
+    if not C.GHSL or GH is None:
+        for f in fs:
+            (f.get("properties") or {}).pop("_h_ghsl", None)
+        return d
+    with _ghsl_turno:
+        try:
+            cam = _campionatore_ghsl()
+        except Exception as e:   # noqa: BLE001 - raster illeggibile: valgono solo i valori del GeoPackage
+            log.warning("GHSL: raster non aperto (%s)", e)
+            cam = None
+        try:
+            n = GH.altezze_da_ghsl(fs, cam)
+        except Exception as e:   # noqa: BLE001 - restano i 9 m
+            log.warning("GHSL: altezze non calcolate (%s)", e)
+            for f in fs:
+                (f.get("properties") or {}).pop("_h_ghsl", None)
+            n = 0
+    if n:
+        OC.conta_altezze(d)
+        d["ghsl"] = {"corpi": n, "nota": GH.NOTA, "versione": GH.VERSIONE, "anno": GH.ANNO, "licenza": GH.LICENZA,
+                     "attribuzione": GH.ATTRIBUZIONE, "scheda": GH.SCHEDA}
+        if d.get("attribuzione"):
+            d["attribuzione"] = f"{d['attribuzione']}; altezze stimate di quartiere: {GH.ATTRIBUZIONE}"
+        if d.get("licenza") and GH.LICENZA not in str(d["licenza"]):
+            d["licenza"] = f"{d['licenza']}; {GH.LICENZA} (altezze GHSL)"
+        if d.get("nota"):
+            d["nota"] = f"{d['nota']} Dove non c'è altro, altezza GHSL: {GH.NOTA}."
+    return d
 
 
 @router.get("/osm")
@@ -619,10 +685,13 @@ def edifici_osm(request: Request, lon: float = Query(...), lat: float = Query(..
     risposta = con_sagome_dbsn(base)                    # D1 (30/11/2026, tappa 1): il DBSN prima delle sagome regionali
     if not risposta.get("sagome"):
         risposta = con_sagome_regionali(base, nome)     # al volo solo dove la provincia DBSN manca o non si legge
+    risposta = con_altezze_ghsl(risposta)                # tappa 4: GHSL dopo i vicini, prima dei 9 m
     if "quote_dtm" not in risposta:
         risposta = con_quote(risposta)                  # 09/11/2026 b: anche gli edifici OSM alla quota del terreno
     s = risposta.get("sagome") or {}
     lic = "; ".join(dict.fromkeys([s["licenza"]] + ([DB.LICENZA_PST] if s.get("altezze_lidar") else []) + ["ODbL 1.0"])) \
         if s.get("licenza") else "ODbL 1.0"
+    if risposta.get("ghsl") and GH is not None and GH.LICENZA not in lic:
+        lic = f"{lic}; {GH.LICENZA}"
     cache = "no-store" if (risposta.get("lidar") or {}).get("stato") == "in_arrivo" else "private, max-age=3600"
     return JSONResponse(risposta, headers={"Cache-Control": cache, "X-Licenza": lic})

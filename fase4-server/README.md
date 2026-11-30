@@ -277,6 +277,22 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
 - Il container dell'api (utente 1000) scrive nei GeoPackage: la cartella `/srv/energia/dati/dbsn` deve essere dell'utente
   1000. Test `tests/test_edifici_dbsn.py`.
 
+## Altezze GHSL al posto dei 9 m (30/11/2026, tappa 4)
+
+- `GET /api/edifici/osm`: dopo le misure, le altezze OSM e i vicini misurati, i corpi ancora a 9 m fissi prendono
+  l'altezza **GHSL** (`origine_altezza = "ghsl"`): altezza media netta degli edifici della cella di 100 m del
+  **GHS-BUILT-H R2023A** del JRC (2018, CC BY 4.0), con la nota «stima di quartiere (GHSL 100 m), non una misura
+  dell'edificio» nella `fonte_altezza` e nel campo `ghsl` della risposta (corpi, nota, versione, licenza, attribuzione,
+  scheda); `altezze.ghsl` nei conteggi, attribuzione del JRC e `CC BY 4.0` in `licenza` e `X-Licenza`; licenza del corpo
+  «… ; altezza CC BY 4.0». Ordine: misura > OSM > vicini misurati > GHSL > 9 m (`con_altezze_ghsl`, dopo
+  `con_sagome_dbsn`). Valori fuori 2–80 m o nulli → 9 m.
+- Sagome DBSN: valore già campionato nel GeoPackage (colonna `h_ghsl`, `edifici3d dbsn-ghsl`, README della fase 10).
+  Sagome regionali al volo, edifici OSM al volo e GeoPackage senza la colonna: dal raster del server `GHSL_FILE`
+  (`/dati/ghsl/ghs_built_h_italia.tif`, ~6 MB, aperto una volta e riaperto se cambia; letture una alla volta). Senza il
+  raster restano i 9 m. La copia su disco di Overpass non cambia (il GHSL si calcola a ogni risposta).
+- `GHSL=false` nel `.env` lo spegne. Immagine dell'api: copia `fase10-edifici3d/edifici3d/ghsl.py` (rasterio e pyproj
+  già installati). Test `tests/test_edifici_ghsl.py`.
+
 ## Aggiunte dell'08/11/2026 (stessa versione `?v=20261107b`)
 
 - **Sagome regionali al volo** (`servizio/edifici_osm.py`, `edifici3d/sagome_regionali.py` e `fonti/sagome_regionali.toml`

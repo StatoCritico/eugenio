@@ -244,6 +244,10 @@ LIDAR_PST = os.environ.get("LIDAR_PST", "true").lower() not in ("false", "0", "n
 LIDAR_PST_TETTO_ORA = int(os.environ.get("LIDAR_PST_TETTO_ORA", "60"))      # celle misurate all'ora per tutto il sito
 LIDAR_PST_CODA_MAX = int(os.environ.get("LIDAR_PST_CODA_MAX", "40"))        # celle in attesa al massimo
 LIDAR_PST_RIPROVA_ORE = float(os.environ.get("LIDAR_PST_RIPROVA_ORE", "24"))  # dopo un errore si riprova la cella dopo
+# (30/11/2026, tappa 4) altezze GHSL GHS-BUILT-H del JRC (edifici3d/ghsl.py): ultimo gradino prima dei 9 m per le sagome
+# DBSN (colonna h_ghsl), regionali al volo e OSM al volo, se il raster è sul server. GHSL=false le spegne.
+GHSL = os.environ.get("GHSL", "true").lower() not in ("false", "0", "no", "spento")
+GHSL_FILE = Path(os.environ.get("GHSL_FILE", str(DATI / "ghsl" / "ghs_built_h_italia.tif")))
 # istanza di riserva di Overpass comune allo strato OSM e al ripiego (07/11/2026: Overpass API Europa, ovp.dresel.systems,
 # al posto di maps.mail.ru): assente = quella del TOML; presente ma vuota = nessuna riserva (se dal server non risponde)
 OVERPASS_RISERVA = ([u.strip() for u in os.environ["OVERPASS_RISERVA"].split(",") if u.strip()]

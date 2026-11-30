@@ -280,7 +280,8 @@ dalla tappa 1 tutte le province; dove c'è, gli edifici OSM **non** si aggiungon
 Sardegna, Campania) **solo dove la provincia DBSN manca** (D1, tappa 1 del 30/11/2026) → OpenStreetMap al volo → nessun
 3D. Altezze delle sagome senza altezza: **LiDAR PST del MASE** (`pst_lidar`: 90° percentile di DSM First
 − DTM sulla sagoma rientrata di 1 m, almeno 10 pixel, 2–80 m, anno del volo dichiarato; CC BY 4.0) → OSM `height` / piani
-→ mediana dei vicini misurati (`lidar_vicini`), DBTR (`dbtr_vicini`) o OSM (`osm_vicini`) → 9 m. Quote: DTM LiDAR 1 m →
+→ mediana dei vicini misurati (`lidar_vicini`), DBTR (`dbtr_vicini`) o OSM (`osm_vicini`) → **GHSL 100 m** (`ghsl`, dal
+30/11/2026, tappa 4, sotto) → 9 m. Quote: DTM LiDAR 1 m →
 quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m → Copernicus.
 
 - **Preparazione** (una volta per provincia, poi a ogni edizione del DBSN): `python -m edifici3d dbsn --regioni calabria
@@ -325,6 +326,45 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
 - Test: `tests/test_dbsn.py` (GeoPackage, celle, misura su raster sintetici, servizio del MASE simulato; tappa 1:
   province complete, date dalla pagina e ripiego, `--regioni tutte`, `--salta-presenti`, provincia fallita) e
   `fase4-server/tests/test_edifici_dbsn.py` (rotta, D1).
+
+**Altezze GHSL al posto dei 9 m fissi** (30/11/2026, tappa 4, decisione D3 di Paolo; `edifici3d/ghsl.py`): ultimo
+gradino prima dei 9 m per le sagome DBSN, le sagome regionali al volo e gli edifici OSM al volo, con l'origine `ghsl` e la
+nota «stima di quartiere (GHSL 100 m), non una misura dell'edificio» nella fonte dell'altezza, nella legenda e nei file.
+
+- **Il dato** (verificato il 30/11/2026 sull'archivio del JRC): **GHS-BUILT-H R2023A**, strato ANBH (*Average of the Net
+  Building Height*: volume costruito / superficie costruita della cella), anno **2018**, celle di **100 m** in Mollweide
+  (ESRI:54009), tessere di 1000 km (10.000 × 10.000 px float32, LZW, nodata −1, 0 = nessun edificio). Licenza **CC BY
+  4.0**, © Unione europea (file `copyright.txt` dell'archivio). Citazione: Pesaresi, M.; Politis, P. (2023):
+  GHS-BUILT-H R2023A – GHS building height, derived from AW3D30, SRTM30, and Sentinel2 composite (2018). European
+  Commission, JRC. PID http://data.europa.eu/89h/85005901-3a49-48dd-9d19-6261354f56fe. Scheda:
+  https://human-settlement.emergency.copernicus.eu/ghs_buH2023.php. Tessere:
+  `https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_H_GLOBE_R2023A/GHS_BUILT_H_ANBH_E2018_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_H_ANBH_E2018_GLOBE_R2023A_54009_100_V1_0_<R4_C19|R4_C20|R5_C19|R5_C20>.zip`
+  (Italia: 42 + 26 + 11 + 9 = 87 MB di zip; il file mondiale è di 2 GB). Non c'è una versione più recente né a 10 m
+  dell'altezza: la R2025A è solo l'edizione artica; a 10 m il JRC dà la superficie (GHS-BUILT-S) e le classi
+  morfologiche (GHS-BUILT-C), non le altezze. Da valutare in futuro: Urban Atlas Building Block Height 2021 (Copernicus,
+  10 m, solo le città principali).
+- **Raster sul server** (una volta): `python -m edifici3d ghsl-scarica --lavoro <temporanea>` → le 4 tessere nella
+  cartella temporanea, ritaglio sul riquadro dell'Italia (6,6–18,6 E, 35,4–47,1 N) **nella stessa griglia** del JRC
+  (nessun ricampionamento), altezza in mezzi metri su un byte (0 = niente, fino a 127 m), COG ZSTD con predittore, scala
+  0,5 e licenza nei metadati → `/dati/ghsl/ghs_built_h_italia.tif` (`GHSL_FILE`), temporanei cancellati. **Misurato il
+  30/11/2026 con le tessere vere: 6,3 MB**, 11.218 × 12.975 pixel, 98 s. Si tiene sul server (≪ 0,5 GB): serve anche
+  all'api per OSM al volo e sagome regionali al volo. Prova dei valori contro le tessere originali: Milano Duomo 26 m
+  (25,86), Roma Prati 11,5 (11,40), Napoli 13 (13,06), Catanzaro 14 (14,19), Bari 23,5 (23,64), campagna 2,5.
+- **Campionamento una volta per sagoma** (`ghsl.campiona_gpkg`): centro dell'inviluppo della sagoma (dall'intestazione
+  del blob, senza leggere la geometria) → pixel del GHSL; se lì il GHSL non vede edifici, media dei pixel con edifici dei
+  3 × 3 attorno; tenuto solo fra 2 e 80 m, altrimenti nullo (→ 9 m). Colonna `h_ghsl` della tabella `edifici`, aggiunta
+  con `ALTER TABLE` se manca (vale per i GeoPackage già fatti; `dbsn.sagome` la legge solo se c'è, tupla
+  `COLONNE_FACOLTATIVE`), chiave `ghsl` in `info` (versione, conteggi, data). Velocità: 300.000 sagome in 2,4 s, +1 byte
+  circa per sagoma. Per le province già pronte: `python -m edifici3d dbsn-ghsl tutte` (o `--province CZ,KR`, `--regioni
+  calabria`); `dbsn.prepara` lo fa da sé alla fine se il raster c'è (riga `ghsl_con_valore` nell'esito).
+- **Al volo** (`ghsl.altezze_da_ghsl`, chiamato dall'api dopo tutti i vicini): i corpi ancora `fissa` prendono il valore
+  del GeoPackage (`_h_ghsl`, anche nullo: allora restano i 9 m) o, se il GeoPackage non ha la colonna o il corpo non è
+  DBSN, il valore del raster. Altezza arrotondata al mezzo metro, `qualita` «stima», `licenza` «… ; altezza CC BY 4.0».
+  Le origini `pst_lidar`, `lidar_vicini` e `ghsl` sono ora riconosciute da `osm_campione.origine_altezza` (prima il
+  LiDAR contava come «fissa» nei conteggi e i vicini DBTR potevano sovrascriverlo) e contate in `altezze` solo se ci sono.
+- Test: `tests/test_ghsl.py` (tessere, ritaglio COG da una tessera sintetica, campionamento con i casi 3 × 3 e fuori
+  2–80 m, colonna aggiunta a un GeoPackage già fatto, comando `dbsn-ghsl tutte`, altezze al volo) e
+  `fase4-server/tests/test_edifici_ghsl.py` (ordine nella rotta).
 
 Verifiche fatte (§ 3): il catasto AdE in blocco non ha i fabbricati; aggregati Protezione Civile nazionali senza
 altezze; DBTR UVL con altezze ±3 m (da verificare se gronda o colmo, e se c'è il numero di piani); DTM ER 5×5 m
