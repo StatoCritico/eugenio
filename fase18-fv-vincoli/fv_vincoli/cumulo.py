@@ -1,30 +1,34 @@
-"""Cumulo: «radar» degli impianti FV a terra già realizzati attorno al terreno (§ 7 del contratto).
+"""Cumulo: impianti FV a terra già realizzati attorno al terreno, per fasce scelte dall'utente (§ 7 del contratto, con le
+decisioni di Paolo del 30/11/2026, 20:00 e 21:16).
 
-`radar(terreno, ctx, raggio_km=30)` legge `impianti_fv.sqlite` (costruito da `impianti_fv.py`) con l'indice R*Tree e
-restituisce, per gli impianti entro il raggio (distanza minima dal bordo del terreno, in EPSG:3035):
+Due archivi separati, mai uniti in un file:
+  * `impianti_fv_osm.sqlite`   OpenStreetMap, ODbL 1.0 (con la carta ISPRA dei cambiamenti, CC BY 4.0, se usata);
+  * `impianti_fv_tzsam.sqlite` TransitionZero TZ-SAM, **CC BY-NC 4.0** (solo uso non commerciale).
+L'unione senza doppioni si fa **al momento della domanda** (`impianti_fv.doppioni`): un impianto TZ-SAM che si sovrappone a
+uno OSM conta una volta sola e valgono area e potenza dell'impianto OSM; restano «solo TZ-SAM» gli altri.
 
-  * l'elenco (distanza, superficie, MWp stimati dalla superficie, MWp dichiarati se ci sono, anno, fonti, comune);
-  * conteggi e somme per fascia cumulativa 1, 3, 5, 10, 20, 30 km (quelle oltre il raggio scelto non ci sono);
-  * indici per le relazioni sugli impatti cumulativi:
-      - `quota_superficie`: superficie degli impianti dentro l'area di studio / area di studio (terreno allargato del
-        raggio), in %; anche per ogni fascia;
-      - `mwp_km2`: MWp stimati per km² dell'area di studio;
-      - `ipc_puglia`: Indice di Pressione Cumulativa del Criterio A della D.G.R. Puglia 2122/2012 e D.D. Servizio Ecologia
-        162/2014: IPC = 100 × S_IT / AVA, con R = √(S_i/π) (S_i superficie dell'impianto in progetto, qui il terreno),
-        R_AVA = 6·R, AVA = π·R_AVA² − aree non idonee, S_IT = superfici degli impianti FV (realizzati, autorizzati e in
-        autorizzazione) dentro l'AVA compreso quello in progetto; sostenibile se IPC ≤ 3. Qui è **indicativo**: S_IT ha solo
-        gli impianti realizzati (più il terreno) e le aree non idonee non sono tolte dall'AVA, quindi l'IPC vero è più alto.
-        Si calcola sempre, ma la nota dice che la regola vale per i progetti in Puglia;
-  * se c'è `econnextion.sqlite` (solo sul server, mai nel repository: § decisione del 20/11 sui dati Terna) i **progetti in
-    iter** di connessione FV nei comuni toccati dal cerchio: potenza per stato di avanzamento, ripartita per la quota
-    della superficie del comune dentro il cerchio, e una somma pesata per la maturità dell'iter (pesi in
-    `econnextion.PESI_STATO`). Solo elaborazioni aggregate: niente righe del file.
+Funzioni:
+  * `cumulo(terreno, ctx, fasce_km=[1, 3, 5, 10, 20])`: per ogni fascia (cumulativa, distanza minima dal bordo del
+    terreno, massimo 50 km) numero, ettari e MWp stimati, separati per fonte (`osm`, `tzsam_solo`) e sommati (`totale`);
+    `licenza` dei numeri e la nota «include dati TZ-SAM, CC BY-NC 4.0» quando ci sono numeri TZ-SAM; elenco dei più vicini;
+    indici (quota della superficie coperta, MWp/km², IPC indicativo pugliese); progetti in iter per comune (Econnextion,
+    solo numeri); distanza dalla cabina primaria più vicina se `ctx["cabine"]` c'è.
+  * `strato_mappa(terreno, ctx, fasce_km)`: GeoJSON separato per fonte degli impianti dentro la fascia più ampia, con
+    attribuzione; quello TZ-SAM con la nota NC e le modifiche fatte ai dati (come chiedono le condizioni d'uso).
+  * `distanza_cabina(terreno, cabine)`: cabina primaria più vicina da un elenco qualsiasi (lo passa l'agente E da
+    `servizio/rete.py` e dal raccordo delle cabine: qui nessuna lettura di archivi di rete).
+  * `radar(terreno, ctx, raggio_km=30)`: compatibilità col contratto, = `cumulo` con le fasce standard fino al raggio.
+  * `valuta(terreno, ctx)`: esito § 4 dello strato `impianti_fv_osm` per i due archivi (effetto «informa»).
 
-Prestazioni: una lettura R*Tree del riquadro, trasformazioni vettoriali di shapely 2; < 0,3 s a 30 km in Puglia.
+IPC (Criterio A, D.G.R. Puglia 2122/2012 e D.D. Servizio Ecologia 162/2014): IPC = 100 × S_IT / AVA, R = √(S_i/π),
+R_AVA = 6·R, AVA = π·R_AVA² − aree non idonee, S_IT = impianti FV (realizzati, autorizzati, in autorizzazione) dentro l'AVA
+più quello in progetto; sostenibile se ≤ 3. Qui **indicativo**: solo impianti realizzati, AVA senza togliere le aree non
+idonee (l'IPC vero è più alto); `applicabile` solo in Puglia.
+
+Prestazioni: due letture R*Tree del riquadro, trasformazioni vettoriali di shapely 2: centesimi di secondo a 20 km.
 """
 from __future__ import annotations
 
-import json
 import math
 import sqlite3
 import time
@@ -33,15 +37,18 @@ from pathlib import Path
 import shapely
 from shapely import wkb as swkb
 
-from .impianti_fv import ID, in_gradi, in_metri
+from .impianti_fv import ID_OSM, ID_TZSAM, MODIFICHE_TZSAM, NOTA_TZSAM, doppioni, in_gradi, in_metri, leggi_archivio
 
-FASCE_KM = (1, 3, 5, 10, 20, 30)
-RAGGIO_MIN_KM, RAGGIO_MAX_KM = 1.0, 50.0
-MAX_ELENCO = 300            # impianti elencati (i più vicini); i totali li contano tutti
+FASCE_PREDEFINITE = (1, 3, 5, 10, 20)
+FASCE_RADAR = (1, 3, 5, 10, 20, 30)
+FASCIA_MAX_KM = 50.0
+MAX_ELENCO = 300            # impianti elencati (i più vicini); i conteggi li contano tutti
 SOGLIA_IPC = 3.0
 NORMA_IPC = ("D.G.R. Puglia 23/10/2012 n. 2122 e D.D. Servizio Ecologia 06/06/2014 n. 162, Criterio A: "
              "IPC = 100·S_IT/AVA, R_AVA = 6·√(S_i/π), soglia 3")
 NOTA_MANCA = "archivio non ancora preparato sul server"
+LICENZA_OSM = "ODbL 1.0 (© OpenStreetMap contributors)"
+LICENZA_TZSAM = "CC BY-NC 4.0 (TransitionZero TZ-SAM)"
 
 
 def _archivio(dati, nome: str) -> Path | None:
@@ -54,120 +61,206 @@ def _archivio(dati, nome: str) -> Path | None:
     return None
 
 
-def _info(con) -> dict:
-    return {k: v for k, v in con.execute("SELECT chiave, valore FROM info")}
+def _info(percorso: Path) -> dict:
+    con = sqlite3.connect(f"file:{percorso}?mode=ro", uri=True)
+    try:
+        return {k: v for k, v in con.execute("SELECT chiave, valore FROM info")}
+    finally:
+        con.close()
 
 
 def _riquadro(g3035, metri: float) -> tuple:
     """Riquadro lon/lat che contiene il terreno allargato di `metri` (con un piccolo margine)."""
-    x0, y0, x1, y1 = in_gradi(shapely.box(*g3035.buffer(metri * 1.02, 8).bounds)).bounds
-    return x0, y0, x1, y1
+    return in_gradi(shapely.box(*g3035.buffer(metri * 1.02, 8).bounds)).bounds
 
 
-def radar(terreno, ctx: dict, raggio_km: float = 30) -> dict:
-    t0 = time.perf_counter()
-    raggio_km = max(RAGGIO_MIN_KM, min(RAGGIO_MAX_KM, float(raggio_km or 30)))
-    fasce = [f for f in FASCE_KM if f < raggio_km] + [raggio_km]
-    fasce = sorted(set(float(f) for f in fasce))
-    out = {"raggio_km": raggio_km, "disponibile": False, "n_impianti": 0, "superficie_ha": 0.0, "mwp_stimati": 0.0,
-           "fasce": [], "impianti": [], "indici": {}, "progetti_iter": None, "fonti": [], "nota": ""}
-    arch = _archivio((ctx or {}).get("dati"), f"{ID}.sqlite")
-    t3035 = in_metri(terreno)
-    if arch is None:
-        out["nota"] = NOTA_MANCA
-        out["progetti_iter"] = progetti_iter(t3035, ctx, raggio_km)
-        return out
-    r_m = raggio_km * 1000.0
-    studio = t3035.buffer(r_m, 32)
-    area_studio = studio.area
-    con = sqlite3.connect(f"file:{arch}?mode=ro", uri=True)
+def fasce_valide(fasce_km) -> list[float]:
+    """Fasce in km, ordinate, senza doppioni, tra 0,1 e 50; vuote o sbagliate → quelle predefinite."""
     try:
-        info = _info(con)
-        x0, y0, x1, y1 = _riquadro(t3035, r_m)
-        righe = con.execute(
-            "SELECT e.id, e.wkb, e.nome, e.attributi FROM elementi e JOIN elementi_rt r ON e.id = r.id "
-            "WHERE r.maxx >= ? AND r.minx <= ? AND r.maxy >= ? AND r.miny <= ?", (x0, x1, y0, y1)).fetchall()
-    finally:
-        con.close()
-    if righe:
-        geoms = in_metri(shapely.from_wkb([r[1] for r in righe]))
-        dist = shapely.distance(geoms, t3035)
-    else:
-        geoms, dist = [], []
-    imp = []
-    for (iid, _w, nome, attr), g, d in zip(righe, geoms, dist):
-        if d > r_m:
+        f = sorted({round(float(x), 3) for x in (fasce_km or []) if 0.1 <= float(x) <= FASCIA_MAX_KM})
+    except (TypeError, ValueError):
+        f = []
+    return f or [float(x) for x in FASCE_PREDEFINITE]
+
+
+def _impianti(t3035, ctx: dict, r_m: float) -> tuple[list[dict], dict]:
+    """Impianti dei due archivi entro r_m dal terreno, con `fonte` («osm» o «tzsam») e, per TZ-SAM, `doppione`."""
+    dati = (ctx or {}).get("dati")
+    arch = {"osm": _archivio(dati, f"{ID_OSM}.sqlite"), "tzsam": _archivio(dati, f"{ID_TZSAM}.sqlite")}
+    bbox = _riquadro(t3035, r_m)
+    out, info = [], {}
+    for fonte, p in arch.items():
+        if p is None:
             continue
-        a = json.loads(attr or "{}")
-        area = float(a.get("area_m2") or g.area)
-        imp.append({"id": iid, "nome": nome, "distanza_m": round(float(d), 0), "superficie_m2": round(area, 0),
-                    "mwp_stimati": round(float(a.get("mwp_stimati") or 0), 3),
-                    "mwp_dichiarati": a.get("mwp_osm"), "mwp_tzsam": a.get("mwp_tzsam"), "anno": a.get("anno"),
-                    "fonti": a.get("fonti", []), "comune": a.get("comune"), "prov": a.get("prov"),
-                    "lon": a.get("lon"), "lat": a.get("lat"), "sovrapposto": bool(d == 0),
-                    "_g": g})
-    imp.sort(key=lambda x: (x["distanza_m"], -x["superficie_m2"]))
-    # fasce cumulative: conteggi, somme, quota della superficie della corona di studio coperta da impianti
+        info[fonte] = _info(p)
+        righe = leggi_archivio(p, bbox)
+        if not righe:
+            continue
+        geoms = in_metri([r[1] for r in righe])
+        dist = shapely.distance(geoms, t3035)
+        for (iid, g4, nome, a), g, d in zip(righe, geoms, dist):
+            if d <= r_m:
+                out.append({"id": iid, "fonte": fonte, "nome": nome, "distanza_m": round(float(d), 0),
+                            "superficie_m2": round(float(a.get("area_m2") or g.area), 0),
+                            "mwp_stimati": round(float(a.get("mwp_stimati") or 0), 3), "mwp_osm": a.get("mwp_osm"),
+                            "mwp_tzsam": a.get("mwp_tzsam"), "anno": a.get("anno"), "comune": a.get("comune"),
+                            "prov": a.get("prov"), "lon": a.get("lon"), "lat": a.get("lat"),
+                            "sovrapposto": bool(d == 0), "_g": g, "_g4": g4})
+    osm = [x for x in out if x["fonte"] == "osm"]
+    tz = [x for x in out if x["fonte"] == "tzsam"]
+    for x, d in zip(tz, doppioni([o["_g"] for o in osm], [t["_g"] for t in tz])):
+        x["doppione"] = d
+    return out, info
+
+
+def _somma(lista: list[dict], zona) -> dict:
+    return {"n": len(lista), "ettari": round(sum(x["superficie_m2"] for x in lista) / 1e4, 2),
+            "mwp_stimati": round(sum(x["mwp_stimati"] for x in lista), 2),
+            "_area_in": sum(x["_g"].intersection(zona).area for x in lista)}
+
+
+def cumulo(terreno, ctx: dict, fasce_km=FASCE_PREDEFINITE) -> dict:
+    t0 = time.perf_counter()
+    fasce = fasce_valide(fasce_km)
+    r_m = fasce[-1] * 1000.0
+    t3035 = in_metri(terreno)
+    out = {"fasce_km": fasce, "disponibile": False, "fasce": [], "impianti": [], "indici": {}, "licenza": "",
+           "nota": "", "fonti": [], "progetti_iter": None, "cabina_primaria": None}
+    imp, info = _impianti(t3035, ctx, r_m)
+    out["progetti_iter"] = progetti_iter(t3035, ctx, fasce[-1])
+    if ctx and ctx.get("cabine"):
+        out["cabina_primaria"] = distanza_cabina(terreno, ctx["cabine"])
+    if not info:
+        out["nota"] = NOTA_MANCA
+        return out
+    validi = [x for x in imp if not x.get("doppione")]
+    validi.sort(key=lambda x: (x["distanza_m"], -x["superficie_m2"]))
     for f in fasce:
-        dentro = [x for x in imp if x["distanza_m"] <= f * 1000]
-        zona = t3035.buffer(f * 1000, 32) if f != raggio_km else studio
-        area_in = sum(x["_g"].intersection(zona).area for x in dentro)
-        out["fasce"].append({"km": f, "n": len(dentro), "superficie_ha": round(sum(x["superficie_m2"] for x in dentro) / 1e4, 2),
-                             "mwp_stimati": round(sum(x["mwp_stimati"] for x in dentro), 2),
-                             "quota_superficie_pct": round(100 * area_in / zona.area, 3)})
-    tot = out["fasce"][-1]
-    out.update({"disponibile": True, "n_impianti": tot["n"], "superficie_ha": tot["superficie_ha"],
-                "mwp_stimati": tot["mwp_stimati"]})
-    # IPC indicativo (Criterio A Puglia)
+        zona = t3035.buffer(f * 1000, 32)
+        dentro = [x for x in validi if x["distanza_m"] <= f * 1000]
+        o = _somma([x for x in dentro if x["fonte"] == "osm"], zona)
+        t = _somma([x for x in dentro if x["fonte"] == "tzsam"], zona)
+        tot = {"n": o["n"] + t["n"], "ettari": round(o["ettari"] + t["ettari"], 2),
+               "mwp_stimati": round(o["mwp_stimati"] + t["mwp_stimati"], 2),
+               "quota_superficie_pct": round(100 * (o["_area_in"] + t["_area_in"]) / zona.area, 3)}
+        for d in (o, t):
+            d.pop("_area_in")
+        out["fasce"].append({"km": f, "osm": o, "tzsam_solo": t, "totale": tot,
+                             "area_fascia_km2": round(zona.area / 1e6, 2)})
+    con_tz = any(f["tzsam_solo"]["n"] for f in out["fasce"])
+    out["disponibile"] = True
+    out["licenza"] = LICENZA_OSM + (" + " + LICENZA_TZSAM if con_tz else "")
+    note = [NOTA_TZSAM] if con_tz else []
+    if "osm" not in info:
+        note.append(f"archivio OpenStreetMap: {NOTA_MANCA}")
+    if "tzsam" not in info:
+        note.append("archivio TZ-SAM non presente: solo OpenStreetMap")
+    out["nota"] = "; ".join(note)
+    ultima = out["fasce"][-1]
     s_i = float((ctx or {}).get("superficie_m2") or t3035.area)
     r_ava = 6 * math.sqrt(s_i / math.pi)
     ava = t3035.centroid.buffer(r_ava, 32)
-    s_it = sum(x["_g"].intersection(ava).area for x in imp if x["distanza_m"] <= r_ava) + s_i \
-        - sum(x["_g"].intersection(t3035).area for x in imp if x["sovrapposto"])
+    sovr = sum(x["_g"].intersection(t3035).area for x in validi if x["sovrapposto"])
+    s_it = sum(x["_g"].intersection(ava).area for x in validi if x["distanza_m"] <= r_ava) + s_i - sovr
     ipc = 100 * s_it / ava.area if ava.area else None
-    regione = str((ctx or {}).get("regione") or "")
+    tot = ultima["totale"]
     out["indici"] = {
-        "area_studio_km2": round(area_studio / 1e6, 1),
-        "quota_superficie_pct": tot["quota_superficie_pct"],
-        "mwp_km2": round(tot["mwp_stimati"] / (area_studio / 1e6), 3) if area_studio else None,
-        "superficie_media_ha": round(tot["superficie_ha"] / tot["n"], 2) if tot["n"] else None,
+        "area_studio_km2": ultima["area_fascia_km2"], "quota_superficie_pct": tot["quota_superficie_pct"],
+        "mwp_km2": round(tot["mwp_stimati"] / ultima["area_fascia_km2"], 3) if ultima["area_fascia_km2"] else None,
+        "superficie_media_ha": round(tot["ettari"] / tot["n"], 2) if tot["n"] else None,
         "mwp_medi": round(tot["mwp_stimati"] / tot["n"], 2) if tot["n"] else None,
-        "impianti_sovrapposti": sum(1 for x in imp if x["sovrapposto"]),
-        "superficie_sovrapposta_m2": round(sum(x["_g"].intersection(t3035).area for x in imp if x["sovrapposto"]), 0),
+        "impianti_sovrapposti": sum(1 for x in validi if x["sovrapposto"]),
+        "superficie_sovrapposta_m2": round(sovr, 0),
         "ipc_puglia": {"valore": round(ipc, 2) if ipc is not None else None, "soglia": SOGLIA_IPC,
                        "supera": bool(ipc is not None and ipc > SOGLIA_IPC), "r_ava_m": round(r_ava, 0),
                        "s_i_m2": round(s_i, 0), "s_it_m2": round(s_it, 0), "norma": NORMA_IPC,
-                       "applicabile": regione.lower() == "puglia",
+                       "applicabile": str((ctx or {}).get("regione") or "").lower() == "puglia",
                        "nota": "indicativo: solo impianti realizzati e AVA senza togliere le aree non idonee "
                                "(l'IPC vero è più alto); la regola vale per i progetti in Puglia"},
     }
-    out["impianti"] = [{k: v for k, v in x.items() if k != "_g"} for x in imp[:MAX_ELENCO]]
-    out["elenco_troncato"] = len(imp) > MAX_ELENCO
-    out["fonti"] = [{"fonte": info.get("fonte", ""), "licenza": info.get("licenza", ""),
-                     "attribuzione": info.get("attribuzione", ""), "edizione": info.get("edizione", ""),
-                     "data_costruzione": info.get("data_costruzione", "")}]
-    out["metodo"] = (f"impianti a terra ≥ {info.get('soglia_m2', '2000')} m²; potenza stimata = superficie × "
-                     "densità per epoca di costruzione (MWp/ha) " + info.get("densita_mwp_ha", "?") +
-                     "; distanza minima dal bordo del terreno")
-    out["progetti_iter"] = progetti_iter(t3035, ctx, raggio_km)
+    out["impianti"] = [{k: v for k, v in x.items() if not k.startswith("_") and k != "doppione"}
+                       for x in validi[:MAX_ELENCO]]
+    out["elenco_troncato"] = len(validi) > MAX_ELENCO
+    for fonte, i in info.items():
+        out["fonti"].append({"fonte": i.get("fonte", ""), "licenza": i.get("licenza", ""),
+                             "attribuzione": i.get("attribuzione", ""), "edizione": i.get("edizione", ""),
+                             "modifiche": i.get("modifiche", ""), "usata": fonte == "osm" or con_tz})
+    densita = next((i.get("densita_mwp_ha") for i in info.values() if i.get("densita_mwp_ha")), "?")
+    out["metodo"] = (f"impianti a terra ≥ 2.000 m²; potenza stimata = superficie × densità per epoca (MWp/ha) {densita}; "
+                     "distanza minima dal bordo del terreno; un impianto TZ-SAM sovrapposto a uno OSM conta una volta "
+                     "con area e potenza OSM")
     if out["progetti_iter"] and out["progetti_iter"].get("fonte"):
         out["fonti"].append({"fonte": out["progetti_iter"]["fonte"], "licenza": out["progetti_iter"]["licenza"],
-                             "attribuzione": out["progetti_iter"]["fonte"], "edizione": out["progetti_iter"]["data"]})
+                             "attribuzione": out["progetti_iter"]["fonte"], "edizione": out["progetti_iter"]["data"],
+                             "usata": True})
     out["tempo_s"] = round(time.perf_counter() - t0, 3)
     return out
 
 
+def radar(terreno, ctx: dict, raggio_km: float = 30) -> dict:
+    """Compatibilità col § 7 del contratto: `cumulo` con le fasce 1, 3, 5, 10, 20, 30 km fino al raggio (1–50 km)."""
+    r = max(1.0, min(FASCIA_MAX_KM, float(raggio_km or 30)))
+    return cumulo(terreno, ctx, [f for f in FASCE_RADAR if f < r] + [r])
+
+
+def strato_mappa(terreno, ctx: dict, fasce_km=FASCE_PREDEFINITE, semplifica_gradi: float = 0.00002) -> dict:
+    """{"osm": FeatureCollection, "tzsam": FeatureCollection, "fasce_km"} degli impianti dentro la fascia più ampia,
+    separati per fonte, ciascuno con la sua attribuzione. In «tzsam» solo gli impianti che non sono già in OSM (come nei
+    conteggi), con la nota NC e le modifiche fatte ai dati. Collezioni vuote se l'archivio manca."""
+    fasce = fasce_valide(fasce_km)
+    t3035 = in_metri(terreno)
+    imp, info = _impianti(t3035, ctx, fasce[-1] * 1000.0)
+    out = {}
+    for fonte in ("osm", "tzsam"):
+        i = info.get(fonte, {})
+        feats = []
+        for x in imp:
+            if x["fonte"] != fonte or x.get("doppione"):
+                continue
+            g = x["_g4"].simplify(semplifica_gradi, preserve_topology=True) if semplifica_gradi else x["_g4"]
+            feats.append({"type": "Feature", "geometry": shapely.geometry.mapping(g),
+                          "properties": {"id": x["id"], "nome": x["nome"], "distanza_m": x["distanza_m"],
+                                         "superficie_m2": x["superficie_m2"], "mwp_stimati": x["mwp_stimati"],
+                                         "anno": x["anno"], "fonte": "OpenStreetMap" if fonte == "osm" else "TZ-SAM"}})
+        fc = {"type": "FeatureCollection", "features": feats, "fonte": i.get("fonte", ""),
+              "licenza": LICENZA_OSM if fonte == "osm" else LICENZA_TZSAM,
+              "attribuzione": i.get("attribuzione", ""), "edizione": i.get("edizione", ""), "disponibile": bool(i)}
+        if fonte == "tzsam":
+            fc["nota"] = NOTA_TZSAM
+            fc["modifiche"] = i.get("modifiche") or MODIFICHE_TZSAM
+        out[fonte] = fc
+    out["fasce_km"] = fasce
+    return out
+
+
+def distanza_cabina(terreno, cabine) -> dict | None:
+    """Cabina primaria più vicina al terreno (distanza minima dal bordo, EPSG:3035).
+
+    `cabine`: elenco di dict con almeno `lon`, `lat` (WGS84) e, se ci sono, `nome`, `codice`, `gestore`, `fonte`…
+    (li passa chi le legge, l'agente E da `servizio/rete.py` e dal raccordo delle cabine). Tutti i campi della cabina
+    tornano nella risposta, più `distanza_m`; None se l'elenco è vuoto o senza coordinate valide."""
+    t = in_metri(terreno)
+    valide = [c for c in (cabine or []) if c.get("lon") is not None and c.get("lat") is not None]
+    if not valide:
+        return None
+    punti = in_metri(shapely.points([[float(c["lon"]), float(c["lat"])] for c in valide]))
+    d = shapely.distance(punti, t)
+    i = int(d.argmin())
+    return {**valide[i], "distanza_m": round(float(d[i]), 0)}
+
+
 def progetti_iter(t3035, ctx: dict, raggio_km: float) -> dict | None:
-    """Progetti FV in iter di connessione (Econnextion, Terna) nei comuni toccati dal cerchio; None se manca l'archivio."""
+    """Progetti FV in iter di connessione (Econnextion, Terna) nei comuni toccati dal cerchio: solo numeri aggregati
+    (nessuna riga del file); None se manca l'archivio (che sta solo sul server)."""
     arch = _archivio((ctx or {}).get("dati"), "econnextion.sqlite")
     if arch is None:
         return None
-    from .econnextion import PESI_STATO, ORDINE_STATI
+    from .econnextion import ORDINE_STATI, PESI_STATO
     cerchio = t3035.buffer(raggio_km * 1000.0, 32)
     x0, y0, x1, y1 = _riquadro(t3035, raggio_km * 1000.0)
     con = sqlite3.connect(f"file:{arch}?mode=ro", uri=True)
     try:
-        info = _info(con)
+        info = {k: v for k, v in con.execute("SELECT chiave, valore FROM info")}
         com = con.execute("SELECT c.istat, c.nome, c.wkb FROM comuni c JOIN comuni_rt r ON c.rid = r.id "
                           "WHERE r.maxx >= ? AND r.minx <= ? AND r.maxy >= ? AND r.miny <= ?", (x0, x1, y0, y1)).fetchall()
         quote = {}
@@ -183,7 +276,8 @@ def progetti_iter(t3035, ctx: dict, raggio_km: float) -> dict | None:
             for istat, stato, mw in con.execute(
                     f"SELECT istat, stato, SUM(potenza_mw) FROM progetti WHERE fonte = 'Solare' AND istat IN ({segnaposti}) "
                     "GROUP BY istat, stato", list(quote)):
-                s = stati.setdefault(stato, {"stato": stato, "mw_comuni": 0.0, "mw_quota": 0.0, "peso": PESI_STATO.get(stato, 0)})
+                s = stati.setdefault(stato, {"stato": stato, "mw_comuni": 0.0, "mw_quota": 0.0,
+                                             "peso": PESI_STATO.get(stato, 0)})
                 s["mw_comuni"] += mw
                 s["mw_quota"] += mw * quote[istat][1]
     finally:
@@ -205,9 +299,10 @@ def progetti_iter(t3035, ctx: dict, raggio_km: float) -> dict | None:
 
 
 def valuta(terreno, ctx: dict) -> list[dict]:
-    """Esito § 4 per il registro (strato «impianti_fv», effetto «informa»): impianti vicini entro 1 km / 3 km."""
-    r = radar(terreno, ctx, raggio_km=float((ctx or {}).get("raggio_cumulo_km") or 30))
-    base = {"strato": ID, "nome": "Impianti FV a terra esistenti (cumulo)", "gruppo": "cumulo", "effetto": "informa",
+    """Esito § 4 per il registro (strato «impianti_fv_osm», che vale per i due archivi; effetto «informa»): impianti
+    sovrapposti al terreno o entro 3 km."""
+    r = cumulo(terreno, ctx, (ctx or {}).get("fasce_cumulo_km") or FASCE_PREDEFINITE)
+    base = {"strato": ID_OSM, "nome": "Impianti FV a terra esistenti (cumulo: OpenStreetMap + solo TZ-SAM)", "gruppo": "cumulo", "effetto": "informa",
             "norma": "D.Lgs. 152/2006 all. VII (impatti cumulativi); " + NORMA_IPC.split(",")[0]}
     if not r["disponibile"]:
         return [{**base, "esito": "non_disponibile", "area_m2": 0, "quota": 0, "distanza_m": None, "elementi": [],
@@ -217,9 +312,13 @@ def valuta(terreno, ctx: dict) -> list[dict]:
     esito = "interferenza" if dmin == 0 else ("vicino" if dmin is not None and dmin <= 3000 else "nessuna")
     sovr = float(r["indici"].get("superficie_sovrapposta_m2") or 0)
     sup = float((ctx or {}).get("superficie_m2") or in_metri(terreno).area or 1)
-    f = r["fonti"][0]
+    ult = r["fasce"][-1]
+    nota = f"{ult['totale']['n']} impianti entro {ult['km']:g} km, {ult['totale']['mwp_stimati']:.0f} MWp stimati"
+    if r["nota"]:
+        nota += "; " + r["nota"]
+    fonti = [f for f in r["fonti"] if f.get("usata") and "Terna" not in f["fonte"]]
     return [{**base, "esito": esito, "area_m2": sovr, "quota": round(min(1.0, sovr / sup), 4), "distanza_m": dmin,
              "elementi": [{"nome": x["nome"], "tipo": "fv_terra", "distanza_m": x["distanza_m"],
                            "area_m2": x["superficie_m2"]} for x in vicini[:10]],
-             "fonte": f["fonte"], "licenza": f["licenza"], "anno": f["edizione"][:4],
-             "nota": f"{r['n_impianti']} impianti entro {r['raggio_km']:g} km, {r['mwp_stimati']:.0f} MWp stimati"}]
+             "fonte": " + ".join(f["fonte"] for f in fonti), "licenza": r["licenza"],
+             "anno": next((f["edizione"][:4] for f in fonti if f.get("edizione")), ""), "nota": nota}]

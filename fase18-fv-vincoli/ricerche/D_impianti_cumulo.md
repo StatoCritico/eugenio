@@ -10,7 +10,7 @@ impatti cumulativi della fase 18.
 | Fonte | Che cosa dà | Licenza | Uso |
 |---|---|---|---|
 | **OpenStreetMap** – estratto Italia di Geofabrik https://download.geofabrik.de/europe/italy-latest.osm.pbf (~2 GB, giornaliero); specchio https://download.openstreetmap.fr/extracts/europe/italy-latest.osm.pbf ed estratti regionali https://download.openstreetmap.fr/extracts/europe/italy/ | aree `power=plant` + `plant:source=solar` (recinti) e `power=generator` + `generator:source=solar` (file di pannelli); `start_date`, `name`, `operator`; la potenza (`plant:output:electricity`) è quasi sempre `yes` | ODbL 1.0, «© OpenStreetMap contributors» (https://www.openstreetmap.org/copyright) | base dell'archivio pubblico |
-| **TransitionZero Solar Asset Mapper (TZ-SAM)** – Zenodo https://zenodo.org/records/11368204 (DOI 10.5281/zenodo.11368204; su Zenodo c'è **solo il rilascio Q1 2024**, `2024Q1_final_analysis_polygons.gpkg`, 33 MB); i rilasci trimestrali successivi (fino a Q1 2026, maggio 2026) si scaricano dal modulo con registrazione di https://www.transitionzero.org/products/solar-asset-mapper | poligoni (cluster) da Sentinel-2 + apprendimento automatico, `capacity_mw` stimata, `constructed_before` / `constructed_after` | **CC BY-NC 4.0** (Zenodo e condizioni d'uso https://www.transitionzero.org/terms/tz-sam-terms-of-use), non CC BY 4.0; licenze commerciali a richiesta | facoltativo (`--tzsam`): decisione da prendere (§ 6) |
+| **TransitionZero Solar Asset Mapper (TZ-SAM)** – Zenodo https://zenodo.org/records/11368204 (DOI 10.5281/zenodo.11368204; su Zenodo c'è **solo il rilascio Q1 2024**, `2024Q1_final_analysis_polygons.gpkg`, 33 MB); i rilasci trimestrali successivi (fino a Q1 2026, maggio 2026) si scaricano dal modulo con registrazione di https://www.transitionzero.org/products/solar-asset-mapper | poligoni (cluster) da Sentinel-2 + apprendimento automatico, `capacity_mw` stimata, `constructed_before` / `constructed_after` | **CC BY-NC 4.0** (Zenodo e condizioni d'uso https://www.transitionzero.org/terms/tz-sam-terms-of-use), non CC BY 4.0; licenze commerciali a richiesta | archivio **separato** `impianti_fv_tzsam.sqlite` (decisione di Paolo del 30/11/2026), mai unito a OSM in un file; nota NC e modifiche in ogni uso |
 | **ISPRA/SNPA, carta nazionale del consumo di suolo** – carta dei cambiamenti a 10 m della fase 16 (`consumo_suolo_<a>-<b>.tif`) | pixel passati alla classe **125 «fotovoltaico a terra ad alta densità»** (codici 2125 e xxx125) nell'ultimo anno | CC BY 4.0 | facoltativo (`--ispra-cambi`): gli impianti più nuovi. Il 30/11/2026 il groupware ISPRA (https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suolo/library) risponde 404 dal workspace (pagina di Google Sites): da verificare anche per la fase 16 |
 | GSE Atlaimpianti | solo punti, solo impianti incentivati, banca dati con download limitati | banca dati GSE | **non usato** (contratto § 9) |
 | Overpass API | campioni | ODbL | non raggiungibile dal workspace; non serve (estratti) |
@@ -19,20 +19,30 @@ Numeri delle fonti sul campione Puglia + Basilicata + Lazio (estratti OSM del 29
 `power=plant`, il resto generatori, molti sui tetti nel Lazio); TZ-SAM Q1 2024: 4.930 poligoni nel riquadro dell'Italia
 (381 fuori dai confini). Nei recinti OSM la potenza c'è in 6 casi su 1.821 (gli altri `yes` o niente).
 
-## 2. Costruzione dell'archivio (`fv_vincoli/impianti_fv.py`)
+## 2. Costruzione degli archivi (`fv_vincoli/impianti_fv.py`)
+
+Decisione di Paolo (30/11/2026, 20:00 e 21:16): **due archivi separati**, `impianti_fv_osm.sqlite` (ODbL, con ISPRA
+CC BY 4.0 se usata) e `impianti_fv_tzsam.sqlite` (CC BY-NC 4.0); l'unione senza doppioni si fa al momento della domanda.
+Motivo: un archivio unico che contiene OSM è una banca dati derivata che l'ODbL obbliga a condividere con l'ODbL, cioè
+anche per usi commerciali, cosa che la licenza NC di TZ-SAM vieta.
 
 1. OSM: aree FV; via le aree sui tetti (`location=roof|rooftop`, `generator:place=roof`, `building=*`); i generatori che
    stanno per più di metà in un recinto si scartano, gli altri si raggruppano con una chiusura di 10 m (un gruppo = un
    impianto); seconda lettura degli edifici OSM: via i candidati coperti per più di metà da edifici (Puglia 13, Lazio 14).
-2. OSM si unisce per sovrapposizione (≥ 30 % dell'area del più piccolo, a catena).
+2. Dentro ciascun archivio, poligoni sovrapposti per ≥ 30 % dell'area del più piccolo sono lo stesso impianto (a catena);
+   nell'archivio OSM i poligoni ISPRA confermano o aggiungono impianti.
 3. TZ-SAM: poligoni erosi di 10 m (alone Sentinel-2: TZ-SAM/OSM sullo stesso impianto in Puglia, 919 coppie: mediana 1,28
-   senza erosione, 1,14 con 5 m, 1,06 con 8 m, **1,01 con 10 m**); un gruppo TZ-SAM che tocca impianti OSM li conferma
-   (fonte in `fonti`, capacità divisa per quota d'intersezione), la parte fuori diventa un impianto se è ≥ 30 % e ≥ 2.000 m²,
-   se non tocca nulla è un impianto nuovo. Lo stesso per ISPRA.
+   senza erosione, 1,14 con 5 m, 1,06 con 8 m, **1,01 con 10 m**).
 4. Soglia: impianti ≥ **2.000 m²**. Motivo: un impianto a terra da 100 kWp occupa ~2.000 m²; sotto la soglia ci sono quasi
-   solo tetti, pensiline e serre; il Radar GIS e le relazioni sul cumulo considerano impianti «a terra».
+   solo tetti, pensiline e serre; le relazioni sul cumulo considerano impianti «a terra».
 5. Comune, provincia e regione dal punto interno dell'impianto nei confini ISTAT generalizzati della mappa del sito
    (entro 2 km dalla costa: comune più vicino; oltre: fuori Italia, scartato).
+6. Unione al volo (`doppioni`): un impianto TZ-SAM è già in OSM se si sovrappone a un impianto OSM per ≥ 30 % dell'area del
+   più piccolo o se gli impianti OSM ne coprono ≥ 30 %; conta una volta, con area e potenza OSM.
+
+Modifiche ai dati TZ-SAM da dichiarare (condizioni d'uso: «You must also clearly indicate if you have made any changes»):
+ritaglio sull'Italia, poligoni erosi di 10 m, comune ISTAT aggiunto, potenza ristimata dalla superficie (la capacità
+originale resta in `mwp_tzsam`), impianti già in OpenStreetMap esclusi dai conteggi.
 
 ## 3. Potenza stimata dalla superficie
 
@@ -45,20 +55,26 @@ Verifiche e calibrazione:
 - Valori tipici: impianti del Conto Energia 2010–2013 (moduli 230–250 Wp, file distanziate) 2–2,5 ha/MWp, cioè 0,40–0,50
   MWp/ha; impianti recenti (moduli 400–600 Wp) 1,4–1,6 ha/MWp (0,62–0,71; il contratto usa 1,4 ha/MWp per il nuovo).
 - Totali per provincia (Terna, potenza efficiente lorda FV 2025, **tetti compresi**; numeri solo interni, CSV fuori dal
-  repository): rapporto MWp stimati a terra / potenza Terna totale, con OSM + TZ-SAM Q1 2024 e la densità per epoca:
-  Viterbo 0,63, Lecce 0,69, Matera 0,67, Taranto 0,62, Barletta-Andria-Trani 0,61, Foggia 0,60, Latina 0,57, Bari 0,45,
-  Potenza 0,42, Frosinone 0,26, Roma 0,19, Rieti 0,11: compatibile con la quota a terra di queste province (alta al Sud e
-  nel Viterbese, bassa attorno a Roma). **Anomalia: Brindisi 1,12** (più della potenza FV totale): da guardare (recinti OSM
-  o cluster TZ-SAM larghi, impianti vecchi molto radi, o provincia di connessione diversa).
+  repository): rapporto MWp stimati a terra / potenza Terna totale. Con un solo archivio unito (prima versione, OSM +
+  TZ-SAM fusi): Viterbo 0,63, Lecce 0,69, Matera 0,67, Taranto 0,62, Barletta-Andria-Trani 0,61, Foggia 0,60, Latina 0,57,
+  Bari 0,45, Potenza 0,42, Frosinone 0,26, Roma 0,19, Rieti 0,11, **Brindisi 1,12** (anomalia). Con i due archivi e
+  l'unione al volo (OSM ha la precedenza, densità 0,50 dove OSM non ha l'anno): Viterbo 0,61, Lecce 0,71, Matera 0,54,
+  Taranto 0,64, Barletta-Andria-Trani 0,64, Foggia 0,58, Latina 0,49, Bari 0,44, Potenza 0,41, Frosinone 0,28, Roma 0,19,
+  Rieti 0,11, Brindisi 0,95. Compatibile con la quota a terra di queste province (alta al Sud e nel Viterbese, bassa
+  attorno a Roma); Brindisi resta alta: da guardare (recinti OSM larghi, impianti vecchi molto radi, o provincia di
+  connessione diversa).
 - Comuni con impianti noti (Legambiente, Comuni Rinnovabili 2025): **Montalto di Castro** 61 impianti, 974 ha, **461 MWp
   stimati contro 455,7 MW**; **Tuscania** 34 impianti, 393 ha, **202 MWp contro 400,8 MW** (sottostima: impianti del
   2024–2026 che TZ-SAM Q1 2024 non ha e che OSM non ha ancora disegnato; con il rilascio TZ-SAM più recente e la carta ISPRA
   dei cambiamenti dovrebbe migliorare).
 
-## 4. Radar (`fv_vincoli/cumulo.py`)
+## 4. Cumulo per fasce (`fv_vincoli/cumulo.py`)
 
-Impianti con distanza minima dal bordo del terreno ≤ raggio; fasce 1/3/5/10/20/30 km; indici: quota della superficie
-dell'area di studio coperta da impianti, MWp/km², superficie e MWp medi, impianti sovrapposti al terreno.
+Decisione di Paolo: niente «radar» come quello del post, ma fasce scelte dall'utente (predefinite 1, 3, 5, 10, 20 km,
+massimo 50), distanza minima dal bordo del terreno; per ogni fascia numero, ettari e MWp stimati separati per fonte
+(OpenStreetMap, solo TZ-SAM) e sommati, con il campo `licenza` dei numeri e la nota «include dati TZ-SAM, CC BY-NC 4.0»
+quando ci sono numeri TZ-SAM. Per la mappa `strato_mappa` dà un GeoJSON per fonte, con attribuzione (TZ-SAM con nota NC e
+modifiche). `distanza_cabina(terreno, cabine)` trova la cabina primaria più vicina da un elenco passato dall'agente E.
 
 **IPC (Criterio A, Puglia)** – D.G.R. Puglia 23/10/2012 n. 2122 e Determinazione del Dirigente del Servizio Ecologia
 06/06/2014 n. 162 («Indirizzi applicativi per la valutazione degli impatti cumulativi di impianti di produzione di energia
@@ -67,9 +83,9 @@ R_AVA = 6·R; AVA = π·R_AVA² − aree non idonee (R.R. 24/2010); S_IT = somma
 autorizzati e in corso di autorizzazione nell'AVA; sostenibile se IPC ≤ 3 (3 % di sottrazione di suolo agricolo). Formula
 ricostruita da relazioni VIA che la applicano (es. https://va.mite.gov.it/File/Documento/1012963 e
 https://va.mite.gov.it/File/Documento/824542): **il testo della D.D. 162/2014 sul BURP non è stato letto**, da verificare.
-Nel radar è indicativa (solo impianti realizzati + terreno, AVA senza togliere le aree non idonee: l'IPC vero è più alto) e
-`applicabile` solo in Puglia. Il Criterio B (FV–eolico, buffer di 2 km dagli aerogeneratori) richiede gli aerogeneratori:
-non fatto.
+Nel calcolo è indicativa (solo impianti realizzati + terreno, AVA senza togliere le aree non idonee: l'IPC vero è più
+alto) e `applicabile` solo in Puglia. Il Criterio B (FV–eolico, buffer di 2 km dagli aerogeneratori) richiede gli
+aerogeneratori: non fatto.
 
 ## 5. Progetti in iter: Terna Econnextion (`fv_vincoli/econnextion.py`)
 
@@ -81,28 +97,30 @@ facoltativi `filterSource`, `filterRegion`, `filterProvince`, `filterMunicipalit
 Regione, Provincia, Comune, Tipo Impianto, Fonte, Stato Connessione, Potenza (MW); la vista per comune non ha il numero di
 pratiche. Il 30/11/2026: 2.739 righe (1.520 del solare), aggiornamento del 31/10/2026; tutti i comuni abbinati ai codici
 ISTAT (regione + nome normalizzato). Stati e pesi indicativi della maturità: STMG da accettare 0,05, STMG accettate 0,10,
-Progetti in valutazione 0,20, Progetti con nulla osta 0,35, STMD/Contratti 0,60 (da confermare). Nel radar: comuni toccati
+Progetti in valutazione 0,20, Progetti con nulla osta 0,35, STMD/Contratti 0,60 (da confermare). Nel cumulo: comuni toccati
 dal cerchio, quota della loro superficie dentro il cerchio, MW per stato ripartiti per quota, somma pesata. Dati Terna:
 solo elaborazioni, archivio solo sul server, nessuna riga nella risposta.
 
 ## 6. Confronto con il Radar GIS (Murgia) e altri punti
 
-Archivio di prova: OSM (Puglia, Basilicata, Lazio, 29/11/2026) + TZ-SAM Q1 2024; raggio 30 km da un terreno di ~0,8 ha.
+Archivi di prova: OSM (Puglia, Basilicata, Lazio, 29/11/2026) e TZ-SAM Q1 2024, separati, unione al volo; fasce fino a
+30 km da un terreno di ~0,8 ha. Impianti / MWp stimati (OSM + solo TZ-SAM = totale):
 
-| Punto | Impianti | ha | MWp stimati | MWp medi | Radar GIS |
-|---|---|---|---|---|---|
-| Murgia nord, 40,80 N 16,45 E (tra Gravina e Altamura) | 148 | 455 | 207 | 1,40 | 141 impianti ≈ 205 MWp |
-| Murgia sud, 40,65 N 16,35 E (verso Matera/Irsina) | 138 | 452 | 222 | 1,61 | 136 impianti ≈ 200 MWp |
-| Montalto di Castro, 42,35 N 11,61 E | 160 | 2.091 | 1.057 | 6,61 | – |
-| Tuscania, 42,42 N 11,87 E | 216 | 2.432 | 1.230 | 5,69 | – |
+| Punto | 10 km | 20 km | 30 km | Radar GIS (30 km) |
+|---|---|---|---|---|
+| Murgia nord, 40,80 N 16,45 E (tra Gravina e Altamura) | 15/23 + 0/0 = 15/23 | 59/84 + 3/5 = 62/89 | 121/171 + 17/29 = **138/200** (407 ha) | 141 ≈ 205 MWp |
+| Murgia sud, 40,65 N 16,35 E (verso Matera/Irsina) | 10/12 + 0/0 = 10/12 | 50/69 + 9/16 = 59/85 | 112/150 + 15/29 = **127/179** (358 ha) | 136 ≈ 200 MWp |
+| Montalto di Castro, 42,35 N 11,61 E | 63/604 | 110/871 + 1/1 | 149/1.020 + 6/17 = 155/1.038 | – |
+| Tuscania, 42,42 N 11,87 E | 35/270 + 1/11 | 89/573 + 2/11 | 203/1.182 + 2/11 = 205/1.193 | – |
 
-Solo OSM (senza TZ-SAM): Murgia nord 122 impianti, 343 ha, 171 MWp; Murgia sud 113, 294 ha, 151 MWp; Montalto di Castro
-155, 2.057 ha, 1.022 MWp; Tuscania 203, 2.376 ha, 1.182 MWp. I punti esatti del Radar GIS non sono noti, quindi il
-confronto è d'ordine di grandezza: numero di impianti +5 % / +1 % e potenza +1 % / +11 % con OSM + TZ-SAM; con solo OSM
-−13 % / −17 % di impianti e −17 % / −25 % di potenza.
+I punti esatti del Radar GIS non sono noti, quindi il confronto è d'ordine di grandezza: −2 % / −7 % di impianti e
+−2 % / −11 % di potenza. Con la prima versione (archivio unico, potenza per epoca anche dagli anni di TZ-SAM) erano 148/207 e
+138/222. Per comune, contro Legambiente (Comuni Rinnovabili 2025): Montalto di Castro 461 MWp stimati contro 455,7 MW;
+Tuscania 202 contro 400,8 (mancano gli impianti del 2024–2026).
 
-Tempi del radar a 30 km: 0,02–0,05 s (0,8 s il primo, con l'avvio di Python e degli import); prova con 20.000 impianti
-sintetici < 2 s. Costruzione: ~2 minuti per Puglia + Basilicata + Lazio (con la rilettura degli edifici); Italia ~15 minuti.
+Tempi del cumulo a 30 km con i due archivi: 0,02–0,09 s (0,6 s il primo, con l'avvio di Python e degli import); prova con
+30.000 impianti sintetici (20.000 OSM, 10.000 TZ-SAM) < 2 s. Costruzione: ~2 minuti per l'archivio OSM di Puglia +
+Basilicata + Lazio (con la rilettura degli edifici), ~10 s per TZ-SAM; Italia ~15 minuti.
 
 ## 7. Limiti
 

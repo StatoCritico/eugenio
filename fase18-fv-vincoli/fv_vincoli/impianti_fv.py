@@ -1,4 +1,6 @@
-"""Impianti fotovoltaici a terra già realizzati in Italia → archivio `impianti_fv.sqlite` (§ 2 e § 7 del contratto).
+"""Impianti fotovoltaici a terra già realizzati in Italia → DUE archivi separati (§ 2 e § 7 del contratto; decisione di
+Paolo del 30/11/2026): `impianti_fv_osm.sqlite` (OpenStreetMap, ODbL) e `impianti_fv_tzsam.sqlite` (TZ-SAM, CC BY-NC 4.0),
+mai uniti in un file. L'unione senza doppioni si fa al momento della domanda (`doppioni`, usata da `cumulo.py`).
 
 Fonti (ricerca e licenze in `../ricerche/D_impianti_cumulo.md`):
 
@@ -6,36 +8,37 @@ Fonti (ricerca e licenze in `../ricerche/D_impianti_cumulo.md`):
     `plant:method=photovoltaic`) e aree `power=generator` con `generator:source=solar` (o `generator:method=photovoltaic`),
     dall'estratto Italia di Geofabrik (https://download.geofabrik.de/europe/italy-latest.osm.pbf, ~2 GB) o dagli estratti
     regionali di https://download.openstreetmap.fr/extracts/europe/italy/ (letti uno dopo l'altro, stesso risultato).
-  * **TransitionZero Solar Asset Mapper (TZ-SAM)** (facoltativo, `--tzsam`): poligoni da Sentinel-2 + apprendimento
-    automatico, con capacità stimata (`capacity_mw`) e finestra di costruzione (`constructed_before`/`constructed_after`).
-    Licenza **CC BY-NC 4.0** (non commerciale, NON CC BY 4.0 come si pensava): vedi le decisioni da confermare.
-  * **ISPRA, carta dei cambiamenti del consumo di suolo** (facoltativo, `--ispra-cambi`, serve rasterio): pixel di 10 m
-    passati nell'ultimo anno alla classe 125 «fotovoltaico a terra ad alta densità» (codici 2125 e xx…125), per gli impianti
-    più recenti che OSM e TZ-SAM non hanno ancora (CC BY 4.0, la stessa carta della fase 16).
+  * **ISPRA, carta dei cambiamenti del consumo di suolo** (facoltativo nell'archivio OSM, `--ispra-cambi`, serve rasterio):
+    pixel di 10 m passati nell'ultimo anno alla classe 125 «fotovoltaico a terra ad alta densità» (codici 2125 e xxx125),
+    per gli impianti più recenti (CC BY 4.0, la stessa carta della fase 16).
+  * **TransitionZero Solar Asset Mapper (TZ-SAM)** (archivio a parte, `costruisci-tzsam`): poligoni da Sentinel-2 +
+    apprendimento automatico, capacità stimata (`capacity_mw`) e finestra di costruzione. Licenza **CC BY-NC 4.0** (non
+    commerciale): attribuzione, nota NC e menzione delle modifiche (MODIFICHE_TZSAM) in ogni uso.
 
-Unione senza doppioni (tutto in EPSG:3035):
+Costruzione di ciascun archivio (EPSG:3035):
   1. i `power=generator` (spesso le singole file di pannelli) che stanno per più di metà dentro un `power=plant` si
-     scartano (c'è già il recinto); gli altri si raggruppano per vicinanza (chiusura morfologica di CHIUSURA_M metri) e ogni
-     gruppo vale un impianto;
-  2. due candidati di fonti qualsiasi sono lo **stesso impianto** se l'intersezione è almeno SOVRAPPOSIZIONE (30 %) dell'area
-     del più piccolo (unione-ricerca, quindi anche a catena); la geometria è l'unione delle geometrie, le fonti stanno in
-     `attributi["fonti"]` con i riferimenti (`osm`: w123/r45, `tzsam`: cluster_id, `ispra`: n. pixel);
+     scartano (c'è già il recinto); gli altri si raggruppano per vicinanza (chiusura di CHIUSURA_M metri);
+  2. poligoni della stessa fonte che si sovrappongono per almeno SOVRAPPOSIZIONE (30 %) dell'area del più piccolo sono lo
+     stesso impianto (unione-ricerca); nell'archivio OSM i poligoni ISPRA confermano o aggiungono impianti;
   3. restano gli impianti di almeno SOGLIA_M2 (2.000 m² ≈ 0,1 MWp): sotto ci sono quasi solo tetti e pensiline; si
      scartano anche le aree OSM con `location=roof|rooftop`, `generator:place=roof` o `building=*` e (seconda lettura del
-     file, `togli_tetti`) quelle coperte per più di metà da edifici OSM.
+     file, `togli_tetti`) quelle coperte per più di metà da edifici OSM;
+  4. i poligoni TZ-SAM si erodono di EROSIONE_TZSAM_M (10 m, alone del pixel Sentinel-2).
 
 Potenza stimata = superficie (ha) × densità per epoca (DENSITA_MWP_HA: 0,45 MWp/ha entro il 2017, 0,65 dal 2018, 0,50 se
 l'anno non si sa), calibrata sulle potenze per provincia di Terna e su TZ-SAM (vedi `calibra`, `confronta_province` e la
-ricerca). La potenza dichiarata in OSM (rara) e quella stimata da TZ-SAM restano negli attributi (`mwp_osm`, `mwp_tzsam`).
+ricerca). La potenza dichiarata in OSM (rara) e la capacità TZ-SAM originale restano negli attributi (`mwp_osm`,
+`mwp_tzsam`).
 
 Uso (sull'host, venv della fase 18 con pyosmium, shapely, pyproj, pyogrio; rasterio solo per --ispra-cambi):
 
-    python -m fv_vincoli.impianti_fv scarica  --cartella /srv/lavoro/fv_vincoli_tmp [--tzsam-zenodo]
+    python -m fv_vincoli.impianti_fv scarica --cartella /srv/lavoro/fv_vincoli_tmp [--tzsam-zenodo]
     python -m fv_vincoli.impianti_fv costruisci --osm /srv/lavoro/fv_vincoli_tmp/italy-latest.osm.pbf \\
-            [--tzsam …/analysis_polygons.gpkg] [--ispra-cambi …/consumo_suolo_2024-2025.tif] \\
-            [--uscita /srv/energia/dati/fv_vincoli/impianti_fv.sqlite]
-    python -m fv_vincoli.impianti_fv calibra  --osm … [--tzsam …]          # stampa i rapporti MWp/ha
-    python -m fv_vincoli.impianti_fv province --archivio …/impianti_fv.sqlite --anno 2025 --csv /srv/lavoro/…/province.csv
+            [--ispra-cambi …/consumo_suolo_2024-2025.tif] [--uscita …/fv_vincoli/impianti_fv_osm.sqlite]
+    python -m fv_vincoli.impianti_fv costruisci-tzsam --tzsam …/analysis_polygons.gpkg --edizione "Q1 2026" \\
+            [--uscita …/fv_vincoli/impianti_fv_tzsam.sqlite]
+    python -m fv_vincoli.impianti_fv calibra --osm … [--tzsam …]            # stampa i rapporti MWp/ha
+    python -m fv_vincoli.impianti_fv province --dati /srv/energia/dati/fv_vincoli --anno 2025 --csv /srv/lavoro/…/province.csv
             # controllo interno di completezza contro la potenza FV di Terna per provincia (CSV fuori dal repository)
 """
 from __future__ import annotations
@@ -59,7 +62,9 @@ from shapely.strtree import STRtree
 
 log = logging.getLogger("fv_vincoli.impianti_fv")
 
-ID = "impianti_fv"
+ID = "impianti_fv"              # nome comune dello strato (registro); gli archivi sono due, separati:
+ID_OSM = "impianti_fv_osm"      # OpenStreetMap (ODbL) [+ ISPRA, CC BY 4.0]
+ID_TZSAM = "impianti_fv_tzsam"  # TZ-SAM (CC BY-NC 4.0)
 SOGLIA_M2 = 2000.0          # superficie minima di un impianto a terra (sotto: tetti, pensiline, piccoli impianti)
 CHIUSURA_M = 10.0           # raggruppamento delle file di pannelli (`power=generator`) senza recinto
 SOVRAPPOSIZIONE = 0.30      # quota dell'area del più piccolo oltre la quale due poligoni sono lo stesso impianto
@@ -83,8 +88,10 @@ AGENTE = {"User-Agent": "EuGEnio (https://eugenio.statocritico.it) - impianti FV
 MAPPA = Path(__file__).resolve().parents[2] / "fase5-sito" / "sito" / "dati" / "mappa"
 
 ATTRIBUZIONE_OSM = "© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)"
-ATTRIBUZIONE_TZSAM = "TransitionZero Solar Asset Mapper, TransitionZero, {edizione} release (CC BY-NC 4.0); modificato: " \
-                     "ritaglio Italia, unione con OpenStreetMap, potenza ristimata dalla superficie"
+ATTRIBUZIONE_TZSAM = "TransitionZero Solar Asset Mapper, TransitionZero, {edizione} release (CC BY-NC 4.0)"
+MODIFICHE_TZSAM = ("dati modificati da EuGEnio: ritaglio sull'Italia, poligoni erosi di 10 m, comune ISTAT aggiunto, "
+                   "potenza ristimata dalla superficie, impianti già in OpenStreetMap esclusi dai conteggi")
+NOTA_TZSAM = "include dati TZ-SAM, CC BY-NC 4.0 (solo uso non commerciale)"
 ATTRIBUZIONE_ISPRA = "ISPRA/SNPA, carta nazionale del consumo di suolo, cambiamenti {periodo} (CC BY 4.0)"
 
 _A3035 = Transformer.from_crs(4326, 3035, always_xy=True)
@@ -516,18 +523,8 @@ def _scrivi(percorso: Path, info: dict, elementi) -> int:
     return n
 
 
-def costruisci(osm: list[Path], uscita: Path, tzsam: Path | None = None, ispra: Path | None = None,
-               mappa: Path = MAPPA, edizione_tzsam: str = "", periodo_ispra: str = "",
-               senza_edifici: bool = False) -> dict:
-    cand = []
-    for f in osm:
-        c = [x for x in raggruppa_generatori(leggi_osm(Path(f))) if x["geom"].area >= SOGLIA_M2 / 2]
-        cand += c if senza_edifici else togli_tetti(c, Path(f))
-    if tzsam:
-        cand += leggi_tzsam(Path(tzsam))
-    if ispra:
-        cand += leggi_ispra_cambi(Path(ispra))
-    impianti = unisci(cand)
+def _scrivi_impianti(impianti: list[dict], uscita: Path, info: dict, mappa: Path) -> dict:
+    """Impianti (EPSG:3035) → archivio § 2 con comune, provincia e regione; quelli fuori Italia si scartano."""
     com = Comuni(comuni_mappa(mappa))
     elementi, fuori = [], 0
     for imp in impianti:
@@ -542,28 +539,50 @@ def costruisci(osm: list[Path], uscita: Path, tzsam: Path | None = None, ispra: 
                      "lon": round(pt.x, 6), "lat": round(pt.y, 6)})
         nome = imp["nome"] or f"Impianto FV a terra ({c['nome']})"
         elementi.append((g4, nome, "fv_terra", attr))
-    fonti = ["OpenStreetMap"] + (["TZ-SAM"] if tzsam else []) + (["ISPRA"] if ispra else [])
-    licenze = ["ODbL 1.0 (OpenStreetMap)"] + (["CC BY-NC 4.0 (TZ-SAM)"] if tzsam else []) + \
-              (["CC BY 4.0 (ISPRA)"] if ispra else [])
-    attrib = [ATTRIBUZIONE_OSM] + ([ATTRIBUZIONE_TZSAM.format(edizione=edizione_tzsam or "?")] if tzsam else []) + \
-             ([ATTRIBUZIONE_ISPRA.format(periodo=periodo_ispra or "?")] if ispra else [])
-    info = {"id": ID, "nome": "Impianti fotovoltaici a terra esistenti", "fonte": " + ".join(fonti),
-            "url": " ".join([URL_GEOFABRIK] + ([URL_TZSAM] if tzsam else [])),
-            "licenza": "; ".join(licenze), "attribuzione": " — ".join(attrib),
-            "anno": str(dt.date.today().year), "edizione": dt.date.today().isoformat() + (f", TZ-SAM {edizione_tzsam}"
-                                                                                          if tzsam else ""),
-            "copertura": "nazionale", "soglia_m2": str(SOGLIA_M2), "densita_mwp_ha": json.dumps(DENSITA_MWP_HA),
-            "sovrapposizione": str(SOVRAPPOSIZIONE)}
+    info = {"anno": str(dt.date.today().year), "copertura": "nazionale", "soglia_m2": str(SOGLIA_M2),
+            "densita_mwp_ha": json.dumps(DENSITA_MWP_HA), "sovrapposizione": str(SOVRAPPOSIZIONE), **info}
     try:     # archivio.py dell'agente E, se c'è (passo enorme: niente pezzi); altrimenti la scrittura locale, identica
         from .archivio import scrivi_archivio
         n = scrivi_archivio(Path(uscita), info, elementi, passo=1e9)
     except ImportError:
         n = _scrivi(Path(uscita), info, elementi)
-    tot = {"impianti": n, "fuori_italia": fuori, "ha": round(sum(e[3]["area_m2"] for e in elementi) / 1e4, 1),
+    tot = {"archivio": str(uscita), "impianti": n, "fuori_italia": fuori,
+           "ha": round(sum(e[3]["area_m2"] for e in elementi) / 1e4, 1),
            "mwp": round(sum(e[3]["mwp_stimati"] for e in elementi), 1),
            "per_fonte": dict(sorted(_conta_fonti(elementi).items()))}
-    log.info("impianti_fv: %s", tot)
+    log.info("%s: %s", info["id"], tot)
     return tot
+
+
+def costruisci_osm(osm: list[Path], uscita: Path, ispra: Path | None = None, mappa: Path = MAPPA,
+                   periodo_ispra: str = "", senza_edifici: bool = False) -> dict:
+    """Archivio `impianti_fv_osm.sqlite`: OpenStreetMap (ODbL) e, a richiesta, la carta ISPRA dei cambiamenti (CC BY 4.0,
+    compatibile: entra in una banca dati ODbL con la sua attribuzione). Mostrabile con l'attribuzione ODbL."""
+    cand = []
+    for f in osm:
+        c = [x for x in raggruppa_generatori(leggi_osm(Path(f))) if x["geom"].area >= SOGLIA_M2 / 2]
+        cand += c if senza_edifici else togli_tetti(c, Path(f))
+    if ispra:
+        cand += leggi_ispra_cambi(Path(ispra))
+    attrib = [ATTRIBUZIONE_OSM] + ([ATTRIBUZIONE_ISPRA.format(periodo=periodo_ispra or "?")] if ispra else [])
+    info = {"id": ID_OSM, "nome": "Impianti fotovoltaici a terra esistenti (OpenStreetMap)",
+            "fonte": "OpenStreetMap" + (" + ISPRA" if ispra else ""), "url": URL_GEOFABRIK,
+            "licenza": "ODbL 1.0" + (" (con dati ISPRA CC BY 4.0)" if ispra else ""), "attribuzione": " — ".join(attrib),
+            "edizione": dt.date.today().isoformat() + (f", ISPRA {periodo_ispra}" if ispra else ""),
+            "mostrabile": "true"}
+    return _scrivi_impianti(unisci(cand), uscita, info, mappa)
+
+
+def costruisci_tzsam(tzsam: Path, uscita: Path, edizione: str = "", mappa: Path = MAPPA) -> dict:
+    """Archivio `impianti_fv_tzsam.sqlite`: SOLO TZ-SAM (CC BY-NC 4.0), mai unito a OSM in un file (decisione di Paolo
+    del 30/11/2026): l'unione senza doppioni si fa al momento della domanda (cumulo.py). Modifiche ai dati, da dichiarare
+    come chiedono le condizioni d'uso: ritaglio Italia, erosione di 10 m, comune ISTAT, potenza ristimata dalla superficie
+    (la capacità TZ-SAM originale resta in `mwp_tzsam`)."""
+    info = {"id": ID_TZSAM, "nome": "Impianti fotovoltaici a terra esistenti (TZ-SAM)", "fonte": "TransitionZero TZ-SAM",
+            "url": URL_TZSAM, "licenza": "CC BY-NC 4.0", "attribuzione": ATTRIBUZIONE_TZSAM.format(edizione=edizione or "?"),
+            "modifiche": MODIFICHE_TZSAM, "edizione": edizione or "?", "mostrabile": "true",
+            "nota": NOTA_TZSAM}
+    return _scrivi_impianti(unisci(leggi_tzsam(Path(tzsam))), uscita, info, mappa)
 
 
 def _conta_fonti(elementi) -> dict:
@@ -630,20 +649,64 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z]+", " ", s).strip()
 
 
-def confronta_province(archivio: Path, anno: int, csv_uscita: Path, mappa: Path = MAPPA) -> list[dict]:
-    """MWp stimati a terra per provincia (archivio) contro la potenza FV di Terna (tetti compresi): CSV fuori dal
-    repository, uso interno. Il rapporto atteso è la quota a terra della provincia (0,3–0,9 al Sud, bassa al Nord)."""
+def doppioni(osm_geoms: list, tz_geoms: list) -> list[bool]:
+    """Per ogni poligono TZ-SAM (EPSG:3035): True se è già un impianto OSM, cioè se l'intersezione con un impianto OSM è
+    ≥ SOVRAPPOSIZIONE dell'area del più piccolo o se gli impianti OSM ne coprono ≥ SOVRAPPOSIZIONE dell'area. L'unione
+    dei due archivi si fa così, al momento della domanda; vale l'impianto OSM (area e potenza)."""
+    if not osm_geoms or not tz_geoms:
+        return [False] * len(tz_geoms)
+    albero = STRtree(osm_geoms)
+    out = []
+    for g in tz_geoms:
+        coperta, dop = 0.0, False
+        for i in albero.query(g, predicate="intersects"):
+            o = osm_geoms[int(i)]
+            inter = o.intersection(g).area
+            coperta += inter
+            if inter >= SOVRAPPOSIZIONE * min(o.area, g.area):
+                dop = True
+                break
+        out.append(dop or (g.area > 0 and coperta >= SOVRAPPOSIZIONE * g.area))
+    return out
+
+
+def leggi_archivio(percorso: Path, bbox=None) -> list[tuple]:
+    """[(id, geom 4326, nome, attributi)] di un archivio impianti, tutto o nel riquadro lon/lat."""
+    con = sqlite3.connect(f"file:{percorso}?mode=ro", uri=True)
+    try:
+        if bbox is None:
+            righe = con.execute("SELECT id, wkb, nome, attributi FROM elementi").fetchall()
+        else:
+            x0, y0, x1, y1 = bbox
+            righe = con.execute(
+                "SELECT e.id, e.wkb, e.nome, e.attributi FROM elementi e JOIN elementi_rt r ON e.id = r.id "
+                "WHERE r.maxx >= ? AND r.minx <= ? AND r.maxy >= ? AND r.miny <= ?", (x0, x1, y0, y1)).fetchall()
+    finally:
+        con.close()
+    geoms = shapely.from_wkb([r[1] for r in righe]) if righe else []
+    return [(r[0], g, r[2], json.loads(r[3] or "{}")) for r, g in zip(righe, geoms)]
+
+
+def confronta_province(dati: Path, anno: int, csv_uscita: Path, mappa: Path = MAPPA) -> list[dict]:
+    """MWp stimati a terra per provincia (OSM + solo TZ-SAM, unione al volo) contro la potenza FV di Terna (tetti
+    compresi): CSV fuori dal repository, uso interno. Il rapporto atteso è la quota a terra della provincia."""
     import csv
-    con = sqlite3.connect(f"file:{archivio}?mode=ro", uri=True)
-    somme: dict = defaultdict(lambda: {"n": 0, "ha": 0.0, "mwp": 0.0, "mwp_tzsam": 0.0})
-    for (a,) in con.execute("SELECT attributi FROM elementi"):
-        a = json.loads(a)
+    osm = leggi_archivio(Path(dati) / f"{ID_OSM}.sqlite") if (Path(dati) / f"{ID_OSM}.sqlite").exists() else []
+    tz = leggi_archivio(Path(dati) / f"{ID_TZSAM}.sqlite") if (Path(dati) / f"{ID_TZSAM}.sqlite").exists() else []
+    dop = doppioni([in_metri(x[1]) for x in osm], [in_metri(x[1]) for x in tz])
+    somme: dict = defaultdict(lambda: {"n_osm": 0, "mwp_osm": 0.0, "n_tzsam": 0, "mwp_tzsam_solo": 0.0, "ha": 0.0})
+    for _, _, _, a in osm:
         s = somme[(a.get("regione"), a.get("prov"))]
-        s["n"] += 1
+        s["n_osm"] += 1
+        s["mwp_osm"] += a["mwp_stimati"]
         s["ha"] += a["area_m2"] / 1e4
-        s["mwp"] += a["mwp_stimati"]
-        s["mwp_tzsam"] += a.get("mwp_tzsam") or 0
-    con.close()
+    for (_, _, _, a), d in zip(tz, dop):
+        if d:
+            continue
+        s = somme[(a.get("regione"), a.get("prov"))]
+        s["n_tzsam"] += 1
+        s["mwp_tzsam_solo"] += a["mwp_stimati"]
+        s["ha"] += a["area_m2"] / 1e4
     nomi = {}
     italia = json.loads((Path(mappa) / "italia.json").read_text(encoding="utf-8"))
     for r in italia["regioni"]:
@@ -658,9 +721,9 @@ def confronta_province(archivio: Path, anno: int, csv_uscita: Path, mappa: Path 
         t = terna.get((_norm(reg), _norm(nome)))
         if t is None:     # nomi diversi (Bolzano/Bozen, Forlì-Cesena…, province sarde): stesso inizio
             t = next((v for (rr, pp), v in terna.items() if rr == _norm(reg) and pp[:6] == _norm(nome)[:6]), None)
-        righe.append({"regione": reg, "provincia": nome, "sigla": sigla, "impianti": s["n"], "ha": round(s["ha"], 1),
-                      "mwp_stimati": round(s["mwp"], 1), "mwp_tzsam": round(s["mwp_tzsam"], 1),
-                      f"terna_{anno}_mw": t, "rapporto": round(s["mwp"] / t, 3) if t else None})
+        tot = s["mwp_osm"] + s["mwp_tzsam_solo"]
+        righe.append({"regione": reg, "provincia": nome, "sigla": sigla, **{k: round(v, 1) for k, v in s.items()},
+                      "mwp_totale": round(tot, 1), f"terna_{anno}_mw": t, "rapporto": round(tot / t, 3) if t else None})
     csv_uscita = Path(csv_uscita)
     csv_uscita.parent.mkdir(parents=True, exist_ok=True)
     with open(csv_uscita, "w", newline="", encoding="utf-8") as f:
@@ -713,38 +776,43 @@ def _scarica_file(c, url: str, dest: Path) -> Path:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="python -m fv_vincoli.impianti_fv", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+    dati = Path(os.environ.get("FV_VINCOLI_DATI", "/srv/energia/dati/fv_vincoli"))
     s = sub.add_parser("scarica")
     s.add_argument("--cartella", type=Path, default=Path(os.environ.get("FV_VINCOLI_TMP", "/srv/lavoro/fv_vincoli_tmp")))
     s.add_argument("--tzsam-zenodo", action="store_true")
     c = sub.add_parser("province", help="controllo interno: MWp stimati per provincia contro Terna (CSV fuori dal repo)")
-    c.add_argument("--archivio", type=Path, required=True)
+    c.add_argument("--dati", type=Path, default=dati, help="cartella con impianti_fv_osm.sqlite e impianti_fv_tzsam.sqlite")
     c.add_argument("--anno", type=int, default=dt.date.today().year - 1)
     c.add_argument("--csv", type=Path, required=True)
-    for nome in ("costruisci", "calibra"):
-        p = sub.add_parser(nome)
-        p.add_argument("--osm", type=Path, nargs="+", required=True)
-        p.add_argument("--tzsam", type=Path)
-        if nome == "costruisci":
-            p.add_argument("--edizione-tzsam", default="")
-            p.add_argument("--ispra-cambi", type=Path)
-            p.add_argument("--periodo-ispra", default="")
-            p.add_argument("--mappa", type=Path, default=MAPPA)
-            p.add_argument("--senza-edifici", action="store_true", help="non rilegge gli edifici OSM (più veloce)")
-            p.add_argument("--uscita", type=Path, default=Path(os.environ.get(
-                "FV_VINCOLI_DATI", "/srv/energia/dati/fv_vincoli")) / f"{ID}.sqlite")
+    o = sub.add_parser("costruisci", help="archivio OpenStreetMap (ODbL) [+ ISPRA]")
+    o.add_argument("--osm", type=Path, nargs="+", required=True)
+    o.add_argument("--ispra-cambi", type=Path)
+    o.add_argument("--periodo-ispra", default="")
+    o.add_argument("--mappa", type=Path, default=MAPPA)
+    o.add_argument("--senza-edifici", action="store_true", help="non rilegge gli edifici OSM (più veloce)")
+    o.add_argument("--uscita", type=Path, default=dati / f"{ID_OSM}.sqlite")
+    t = sub.add_parser("costruisci-tzsam", help="archivio TZ-SAM (CC BY-NC 4.0), separato")
+    t.add_argument("--tzsam", type=Path, required=True)
+    t.add_argument("--edizione", default="", help="es. «Q1 2026» o «May 2024»")
+    t.add_argument("--mappa", type=Path, default=MAPPA)
+    t.add_argument("--uscita", type=Path, default=dati / f"{ID_TZSAM}.sqlite")
+    k = sub.add_parser("calibra")
+    k.add_argument("--osm", type=Path, nargs="+", required=True)
+    k.add_argument("--tzsam", type=Path)
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if a.cmd == "scarica":
-        print(json.dumps(scarica(a.cartella, a.tzsam_zenodo), ensure_ascii=False, indent=1))
+        r = scarica(a.cartella, a.tzsam_zenodo)
     elif a.cmd == "province":
-        righe = confronta_province(a.archivio, a.anno, a.csv)
-        print(f"{len(righe)} province in {a.csv}")
+        righe = confronta_province(a.dati, a.anno, a.csv)
+        r = f"{len(righe)} province in {a.csv}"
     elif a.cmd == "costruisci":
-        print(json.dumps(costruisci(a.osm, a.uscita, a.tzsam, a.ispra_cambi, a.mappa, a.edizione_tzsam, a.periodo_ispra,
-                                    a.senza_edifici),
-                         ensure_ascii=False, indent=1))
+        r = costruisci_osm(a.osm, a.uscita, a.ispra_cambi, a.mappa, a.periodo_ispra, a.senza_edifici)
+    elif a.cmd == "costruisci-tzsam":
+        r = costruisci_tzsam(a.tzsam, a.uscita, a.edizione, a.mappa)
     else:
-        print(json.dumps(calibra(a.osm, a.tzsam), ensure_ascii=False, indent=1))
+        r = calibra(a.osm, a.tzsam)
+    print(json.dumps(r, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

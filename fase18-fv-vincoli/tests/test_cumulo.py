@@ -105,22 +105,26 @@ def test_ispra_cambi_classe_125(tmp_path):
     assert all(i["fonti"] == ["ispra"] and "solo ISPRA" in i["nota"] for i in imp)
 
 
-# ------------------------------------------------------------------------------------------------- radar
-def _archivio(tmp_path: Path, impianti: list[tuple]) -> Path:
-    """impianti: [(x, y, lato_m, anno, fonti)] relativi a C0 → impianti_fv.sqlite nel formato del contratto."""
+# ------------------------------------------------------------------------------------------------- cumulo
+def _archivio(tmp_path: Path, impianti: list[tuple], fonte: str = "osm") -> Path:
+    """impianti: [(x, y, lato_m, anno)] relativi a C0 → impianti_fv_osm.sqlite o impianti_fv_tzsam.sqlite (§ 2)."""
     el = []
-    for k, (x, y, lato, anno, fonti) in enumerate(impianti):
+    for k, (x, y, lato, anno) in enumerate(impianti):
         g = quadrato(x, y, lato)
         area = g.area
         g4 = I.in_gradi(g)
         p = g4.representative_point()
-        el.append((g4, f"Impianto {k}", "fv_terra", {"area_m2": area, "mwp_stimati": I.mwp_stimati(area, anno),
-                                                       "anno": anno, "fonti": fonti, "comune": "Prova", "prov": "BA",
-                                                       "regione": "Puglia", "lon": p.x, "lat": p.y}))
-    dest = tmp_path / "impianti_fv.sqlite"
-    I._scrivi(dest, {"id": "impianti_fv", "fonte": "OpenStreetMap", "licenza": "ODbL 1.0 (OpenStreetMap)",
-                     "attribuzione": I.ATTRIBUZIONE_OSM, "edizione": "prova", "soglia_m2": "2000",
-                     "densita_mwp_ha": json.dumps(I.DENSITA_MWP_HA)}, el)
+        el.append((g4, f"Impianto {fonte} {k}", "fv_terra",
+                   {"area_m2": area, "mwp_stimati": I.mwp_stimati(area, anno), "anno": anno, "fonti": [fonte],
+                    "comune": "Prova", "prov": "BA", "regione": "Puglia", "lon": p.x, "lat": p.y}))
+    if fonte == "osm":
+        info = {"id": I.ID_OSM, "fonte": "OpenStreetMap", "licenza": "ODbL 1.0", "attribuzione": I.ATTRIBUZIONE_OSM}
+    else:
+        info = {"id": I.ID_TZSAM, "fonte": "TransitionZero TZ-SAM", "licenza": "CC BY-NC 4.0",
+                "attribuzione": I.ATTRIBUZIONE_TZSAM.format(edizione="prova"), "modifiche": I.MODIFICHE_TZSAM}
+    dest = tmp_path / f"impianti_fv_{fonte}.sqlite"
+    I._scrivi(dest, {**info, "edizione": "2026-11-30", "soglia_m2": "2000", "densita_mwp_ha": json.dumps(I.DENSITA_MWP_HA)},
+              el)
     return dest
 
 
@@ -128,36 +132,88 @@ def terreno(lato=100):
     return I.in_gradi(quadrato(0, 0, lato))
 
 
-def test_radar_fasce_e_distanze(tmp_path):
-    # centri a 0,5 / 2 / 4 / 8 / 15 / 25 / 35 km a est del terreno (lato 100 m: bordo a 50 m dal centro)
-    distanze = [500, 2000, 4000, 8000, 15000, 25000, 35000]
-    _archivio(tmp_path, [(d, 0, 100, 2011, ["osm"]) for d in distanze])
-    r = cumulo.radar(terreno(), {"dati": tmp_path, "superficie_m2": 10000, "regione": "Puglia"}, 30)
-    assert r["disponibile"] and r["n_impianti"] == 6               # quello a 35 km è fuori
+def test_fasce_e_distanze_solo_osm(tmp_path):
+    # centri a 0,5 / 2 / 4 / 8 / 15 / 25 km a est del terreno (lato 100 m: bordo a 50 m dal centro)
+    _archivio(tmp_path, [(d, 0, 100, 2011) for d in (500, 2000, 4000, 8000, 15000, 25000)])
+    r = cumulo.cumulo(terreno(), {"dati": tmp_path, "superficie_m2": 10000, "regione": "Puglia"})
+    assert r["disponibile"] and r["fasce_km"] == [1, 3, 5, 10, 20]
+    assert {f["km"]: f["totale"]["n"] for f in r["fasce"]} == {1: 1, 3: 2, 5: 3, 10: 4, 20: 5}   # 25 km è fuori
+    assert all(f["tzsam_solo"]["n"] == 0 and f["osm"]["n"] == f["totale"]["n"] for f in r["fasce"])
     d = [x["distanza_m"] for x in r["impianti"]]
-    assert d == sorted(d)
-    assert d[0] == pytest.approx(500 - 50 - 50, abs=2)             # bordo-bordo
-    fasce = {f["km"]: f["n"] for f in r["fasce"]}
-    assert fasce == {1: 1, 3: 2, 5: 3, 10: 4, 20: 5, 30: 6}
-    assert r["mwp_stimati"] == pytest.approx(6 * I.mwp_stimati(10000, 2011), abs=0.01)
-    assert r["indici"]["area_studio_km2"] == pytest.approx(math.pi * 30.05 ** 2, rel=0.01)
-    assert r["indici"]["quota_superficie_pct"] == pytest.approx(100 * 6 * 10000 / (math.pi * 30050 ** 2), abs=6e-4)
-    assert r["fonti"][0]["licenza"].startswith("ODbL")
+    assert d == sorted(d) and d[0] == pytest.approx(500 - 50 - 50, abs=2)          # bordo-bordo
+    assert r["fasce"][-1]["totale"]["mwp_stimati"] == pytest.approx(5 * I.mwp_stimati(10000, 2011), abs=0.01)
+    assert r["fasce"][-1]["totale"]["ettari"] == pytest.approx(5.0, abs=0.01)
+    assert r["indici"]["quota_superficie_pct"] == pytest.approx(100 * 5 * 10000 / (math.pi * 20050 ** 2), abs=6e-4)
+    # senza archivio TZ-SAM: niente nota NC, licenza solo ODbL, ma si dice che manca
+    assert r["licenza"].startswith("ODbL") and "CC BY-NC" not in r["licenza"] and "TZ-SAM non presente" in r["nota"]
 
 
-def test_radar_raggio_variabile_e_limiti(tmp_path):
-    _archivio(tmp_path, [(2000, 0, 100, 2011, ["osm"]), (8000, 0, 100, 2011, ["osm"])])
-    r = cumulo.radar(terreno(), {"dati": tmp_path}, 5)
-    assert r["raggio_km"] == 5 and [f["km"] for f in r["fasce"]] == [1, 3, 5] and r["n_impianti"] == 1
-    assert cumulo.radar(terreno(), {"dati": tmp_path}, 500)["raggio_km"] == cumulo.RAGGIO_MAX_KM
-    assert cumulo.radar(terreno(), {"dati": tmp_path}, 0.1)["raggio_km"] == cumulo.RAGGIO_MIN_KM
+def test_unione_al_volo_osm_tzsam(tmp_path):
+    # OSM: 4 ha a 2 km; TZ-SAM: lo stesso impianto (un po' più largo, deve contare una volta con l'area OSM),
+    # un impianto solo TZ-SAM di 1 ha a 8 km, uno a 30 km (fuori)
+    _archivio(tmp_path, [(2000, 0, 200, 2011)], "osm")
+    _archivio(tmp_path, [(2000, 0, 220, 2017), (8000, 0, 100, 2021), (30000, 0, 100, 2021)], "tzsam")
+    r = cumulo.cumulo(terreno(), {"dati": tmp_path}, [3, 10])
+    f3, f10 = r["fasce"]
+    assert f3["osm"]["n"] == 1 and f3["tzsam_solo"]["n"] == 0 and f3["totale"]["ettari"] == pytest.approx(4.0, abs=0.01)
+    assert f10["osm"]["n"] == 1 and f10["tzsam_solo"]["n"] == 1 and f10["totale"]["n"] == 2
+    assert f10["tzsam_solo"]["mwp_stimati"] == pytest.approx(I.mwp_stimati(10000, 2021), abs=0.01)
+    assert f10["totale"]["mwp_stimati"] == pytest.approx(I.mwp_stimati(40000, 2011) + I.mwp_stimati(10000, 2021), abs=0.02)
+    assert r["nota"].startswith(I.NOTA_TZSAM) and "CC BY-NC 4.0" in r["licenza"]
+    assert [x["fonte"] for x in r["impianti"]] == ["osm", "tzsam"]
+    # con fasce che non arrivano al solo-TZ-SAM: niente nota NC
+    r1 = cumulo.cumulo(terreno(), {"dati": tmp_path}, [3])
+    assert "CC BY-NC" not in r1["licenza"] and r1["nota"] == ""
 
 
-def test_radar_ipc(tmp_path):
+def test_fasce_scelte_dall_utente():
+    assert cumulo.fasce_valide([20, 1, 1, 5]) == [1, 5, 20]
+    assert cumulo.fasce_valide([0.5, 80]) == [0.5]                 # oltre 50 km scartata
+    assert cumulo.fasce_valide(None) == [1, 3, 5, 10, 20]
+    assert cumulo.fasce_valide(["x"]) == [1, 3, 5, 10, 20]
+
+
+def test_strato_mappa_separato_per_fonte(tmp_path):
+    _archivio(tmp_path, [(2000, 0, 200, 2011)], "osm")
+    _archivio(tmp_path, [(2000, 0, 220, 2017), (8000, 0, 100, 2021)], "tzsam")
+    m = cumulo.strato_mappa(terreno(), {"dati": tmp_path}, [10])
+    assert len(m["osm"]["features"]) == 1 and m["osm"]["licenza"].startswith("ODbL")
+    assert "OpenStreetMap contributors" in m["osm"]["attribuzione"]
+    assert len(m["tzsam"]["features"]) == 1                           # il doppione di OSM non si disegna
+    assert m["tzsam"]["nota"] == I.NOTA_TZSAM and "modificati" in m["tzsam"]["modifiche"]
+    assert "TransitionZero" in m["tzsam"]["attribuzione"]
+    assert m["tzsam"]["features"][0]["geometry"]["type"] in ("Polygon", "MultiPolygon")
+
+
+def test_distanza_cabina():
+    lon, lat = I.in_gradi(shapely.Point(C0[0] + 3050, C0[1])).coords[0]
+    lon2, lat2 = I.in_gradi(shapely.Point(C0[0] - 9050, C0[1])).coords[0]
+    c = cumulo.distanza_cabina(terreno(), [{"nome": "CP Lontana", "lon": lon2, "lat": lat2},
+                                           {"nome": "CP Vicina", "codice": "X1", "lon": lon, "lat": lat},
+                                           {"nome": "senza coordinate"}])
+    assert c["nome"] == "CP Vicina" and c["codice"] == "X1" and c["distanza_m"] == pytest.approx(3000, abs=2)
+    assert cumulo.distanza_cabina(terreno(), []) is None
+
+
+def test_cabina_nel_cumulo(tmp_path):
+    _archivio(tmp_path, [(2000, 0, 100, 2011)])
+    lon, lat = I.in_gradi(shapely.Point(C0[0] + 1050, C0[1])).coords[0]
+    r = cumulo.cumulo(terreno(), {"dati": tmp_path, "cabine": [{"nome": "CP", "lon": lon, "lat": lat}]}, [5])
+    assert r["cabina_primaria"]["distanza_m"] == pytest.approx(1000, abs=2)
+
+
+def test_radar_compatibile(tmp_path):
+    _archivio(tmp_path, [(2000, 0, 100, 2011), (8000, 0, 100, 2011), (28000, 0, 100, 2011)])
+    r = cumulo.radar(terreno(), {"dati": tmp_path}, 30)
+    assert r["fasce_km"] == [1, 3, 5, 10, 20, 30] and r["fasce"][-1]["totale"]["n"] == 3
+    assert cumulo.radar(terreno(), {"dati": tmp_path}, 500)["fasce_km"][-1] == cumulo.FASCIA_MAX_KM
+
+
+def test_ipc(tmp_path):
     # terreno di 10 ha (lato 316 m): R = √(S/π) = 178 m, R_AVA = 1.070 m; un impianto di 4 ha a 600 m dal centro
     lato = math.sqrt(100000)
-    _archivio(tmp_path, [(600 + 100, 0, 200, 2011, ["osm"])])
-    r = cumulo.radar(terreno(lato), {"dati": tmp_path, "superficie_m2": 100000, "regione": "Puglia"}, 10)
+    _archivio(tmp_path, [(600 + 100, 0, 200, 2011)])
+    r = cumulo.cumulo(terreno(lato), {"dati": tmp_path, "superficie_m2": 100000, "regione": "Puglia"}, [10])
     ipc = r["indici"]["ipc_puglia"]
     r_ava = 6 * math.sqrt(100000 / math.pi)
     assert ipc["r_ava_m"] == pytest.approx(r_ava, abs=1)
@@ -166,34 +222,40 @@ def test_radar_ipc(tmp_path):
     assert ipc["supera"] is True and ipc["applicabile"] is True
 
 
-def test_radar_sovrapposto_e_valuta(tmp_path):
-    _archivio(tmp_path, [(0, 0, 200, 2011, ["osm", "tzsam"]), (5000, 0, 100, None, ["tzsam"])])
-    r = cumulo.radar(terreno(100), {"dati": tmp_path, "superficie_m2": 10000}, 30)
+def test_sovrapposto_e_valuta(tmp_path):
+    _archivio(tmp_path, [(0, 0, 200, 2011)], "osm")
+    _archivio(tmp_path, [(5000, 0, 100, None)], "tzsam")
+    r = cumulo.cumulo(terreno(100), {"dati": tmp_path, "superficie_m2": 10000})
     assert r["impianti"][0]["sovrapposto"] and r["indici"]["impianti_sovrapposti"] == 1
     assert r["indici"]["superficie_sovrapposta_m2"] == pytest.approx(10000, rel=0.01)
     e = cumulo.valuta(terreno(100), {"dati": tmp_path, "superficie_m2": 10000})[0]
     assert e["esito"] == "interferenza" and e["distanza_m"] == 0 and e["effetto"] == "informa"
     assert e["quota"] == pytest.approx(1.0, rel=0.01) and len(e["elementi"]) == 2
+    assert "CC BY-NC" in e["licenza"] and I.NOTA_TZSAM in e["nota"]
 
 
-def test_radar_archivio_mancante(tmp_path):
-    r = cumulo.radar(terreno(), {"dati": tmp_path}, 30)
+def test_archivi_mancanti(tmp_path):
+    r = cumulo.cumulo(terreno(), {"dati": tmp_path})
     assert r["disponibile"] is False and r["nota"] == cumulo.NOTA_MANCA and r["progetti_iter"] is None
     assert cumulo.valuta(terreno(), {"dati": tmp_path})[0]["esito"] == "non_disponibile"
+    m = cumulo.strato_mappa(terreno(), {"dati": tmp_path})
+    assert m["osm"]["features"] == [] and not m["osm"]["disponibile"]
 
 
-def test_radar_veloce_su_molti_impianti(tmp_path):
-    # 20.000 impianti su un quadrato di 120 km: il radar a 30 km deve restare sotto i 2 s
+def test_veloce_su_molti_impianti(tmp_path):
+    # 20.000 impianti OSM e 10.000 TZ-SAM su un quadrato di 120 km: cumulo a 20 km sotto i 2 s
     import random
     rnd = random.Random(1)
-    imp = [(rnd.uniform(-60000, 60000), rnd.uniform(-60000, 60000), rnd.uniform(50, 400), 2011, ["osm"])
-           for _ in range(20000)]
-    _archivio(tmp_path, imp)
+    osm = [(rnd.uniform(-60000, 60000), rnd.uniform(-60000, 60000), rnd.uniform(50, 400), 2011) for _ in range(20000)]
+    tz = [(x + 5, y, lato, 2017) for x, y, lato, _ in osm[:5000]] + \
+         [(rnd.uniform(-60000, 60000), rnd.uniform(-60000, 60000), 100, 2017) for _ in range(5000)]
+    _archivio(tmp_path, osm, "osm")
+    _archivio(tmp_path, tz, "tzsam")
     t0 = time.perf_counter()
-    r = cumulo.radar(terreno(), {"dati": tmp_path}, 30)
+    r = cumulo.cumulo(terreno(), {"dati": tmp_path}, [1, 3, 5, 10, 20])
     assert time.perf_counter() - t0 < 2.0
-    attesi = sum(1 for x, y, lato, *_ in imp if math.hypot(x, y) < 30000 - lato)
-    assert r["n_impianti"] >= attesi and len(r["impianti"]) == cumulo.MAX_ELENCO and r["elenco_troncato"]
+    assert r["fasce"][-1]["osm"]["n"] >= sum(1 for x, y, lato, _ in osm if math.hypot(x, y) < 20000 - lato)
+    assert len(r["impianti"]) == cumulo.MAX_ELENCO and r["elenco_troncato"]
 
 
 # ------------------------------------------------------------------------------------------------- Econnextion

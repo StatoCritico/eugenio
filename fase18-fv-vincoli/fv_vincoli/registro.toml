@@ -2,21 +2,38 @@
 
 # --- agente D: impianti esistenti e cumulo -------------------------------------------------------------------------
 [[strato]]
-id = "impianti_fv"
-nome = "Impianti fotovoltaici a terra esistenti (radar del cumulo)"
+id = "impianti_fv_osm"
+nome = "Impianti fotovoltaici a terra esistenti – OpenStreetMap (cumulo)"
 gruppo = "cumulo"
 effetto = "informa"
 norma = "D.Lgs. 152/2006, all. VII alla parte II (impatti cumulativi); in Puglia D.G.R. 2122/2012 e D.D. Servizio Ecologia 162/2014 (IPC, Criterio A)"
 fascia_m = 0
 vicino_m = 3000
-fonte = "OpenStreetMap (+ TZ-SAM e ISPRA se usati nella costruzione)"
+fonte = "OpenStreetMap (+ ISPRA, carta dei cambiamenti, se usata)"
 url = "https://download.geofabrik.de/europe/italy-latest.osm.pbf"
 licenza = "ODbL 1.0"
 attribuzione = "© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)"
 copertura = "nazionale"
 mostrabile = true
 modulo = "cumulo"
-note = "Impianti a terra ≥ 2.000 m², potenza stimata dalla superficie (0,45 MWp/ha entro il 2017, 0,65 dal 2018, 0,50 se l'anno non si sa). TZ-SAM è CC BY-NC 4.0: incompatibile con la condivisione ODbL dell'archivio, si aggiunge (--tzsam) solo dopo la decisione di Paolo; l'attribuzione vera è nella tabella info dell'archivio."
+note = "Impianti a terra ≥ 2.000 m², potenza stimata dalla superficie (0,45 MWp/ha entro il 2017, 0,65 dal 2018, 0,50 se l'anno non si sa). L'esito di cumulo.valuta vale per i due archivi (OSM + solo TZ-SAM, unione al volo). Per la mappa usare cumulo.strato_mappa (GeoJSON per fonte con attribuzione)."
+
+[[strato]]
+id = "impianti_fv_tzsam"
+nome = "Impianti fotovoltaici a terra esistenti – TransitionZero TZ-SAM (cumulo)"
+gruppo = "cumulo"
+effetto = "informa"
+norma = "D.Lgs. 152/2006, all. VII alla parte II (impatti cumulativi)"
+fascia_m = 0
+vicino_m = 3000
+fonte = "TransitionZero Solar Asset Mapper (TZ-SAM)"
+url = "https://zenodo.org/records/11368204"
+licenza = "CC BY-NC 4.0"
+attribuzione = "TransitionZero Solar Asset Mapper, TransitionZero (CC BY-NC 4.0); dati modificati da EuGEnio (vedi tabella info dell'archivio)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "cumulo"
+note = "Archivio separato, mai unito a OSM in un file (decisione del 30/11/2026). Solo uso non commerciale: ogni numero o geometria TZ-SAM porta la nota «include dati TZ-SAM, CC BY-NC 4.0» e la menzione delle modifiche; nei conteggi e in mappa solo gli impianti che non sono già in OSM. Mostrare con cumulo.strato_mappa, non con la rotta generica (che non aggiunge la nota NC)."
 
 [[strato]]
 id = "econnextion"
