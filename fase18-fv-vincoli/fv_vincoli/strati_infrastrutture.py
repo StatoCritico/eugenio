@@ -18,6 +18,8 @@ risponde). Strati (un archivio `<id>.sqlite` ciascuno, formato del § 2 del cont
   servizio_idrico     man_made=wastewater_plant («depuratore»), water_works («potabilizzatore»)  lett. l n. 7
   stazioni_elettriche power=substation ≥ 40 kV («cabina_primaria», «stazione_rtn»)             leggi regionali (Sicilia,
                                                                                                Liguria, Puglia)
+  linee_elettriche_at power=line e power=cable ≥ 40 kV («linea_at» 40–150 kV, «linea_aat» ≥ 220 kV, «cavo_at»)
+                      (tappa 1, 01/12/2026: segnala, per servitù di elettrodotto, DPA e distanze CEI 11-4)
 
 OpenStreetMap dà la geometria, non la titolarità né la destinazione urbanistica: per questo le regole che usano questi
 strati (regole_idonee.toml) hanno quasi tutte affidabilità «media» e danno «da verificare».
@@ -64,21 +66,22 @@ DATI = Path(os.environ.get("FV_VINCOLI_DATI") or (Path(os.environ.get("DATI", "/
 TEMPORANEI = Path(os.environ.get("FV_VINCOLI_TMP", "/srv/lavoro/fv_vincoli_tmp"))
 
 STRATI = ("autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti", "discariche",
-          "servizio_idrico", "stazioni_elettriche")
+          "servizio_idrico", "stazioni_elettriche", "linee_elettriche_at")
 NOMI = {"autostrade": "Autostrade (OpenStreetMap)", "strade_principali": "Superstrade e strade extraurbane principali (OpenStreetMap)",
         "ferrovie": "Ferrovie e aree ferroviarie (OpenStreetMap)",
         "zone_industriali": "Zone industriali, artigianali e commerciali (OpenStreetMap)",
         "stabilimenti": "Stabilimenti e impianti industriali (OpenStreetMap)", "aeroporti": "Aeroporti (OpenStreetMap)",
         "discariche": "Discariche (OpenStreetMap)", "servizio_idrico": "Impianti del servizio idrico (OpenStreetMap)",
-        "stazioni_elettriche": "Cabine primarie e stazioni elettriche (OpenStreetMap)"}
+        "stazioni_elettriche": "Cabine primarie e stazioni elettriche (OpenStreetMap)",
+        "linee_elettriche_at": "Linee elettriche ad alta tensione (OpenStreetMap)"}
 
 # filtro dei tag per il PBF: (chiave, valore)
 FILTRO = [("highway", v) for v in ("motorway", "motorway_link", "trunk", "services", "rest_area")] + \
     [("railway", v) for v in ("rail", "narrow_gauge", "disused", "abandoned")] + \
     [("landuse", v) for v in ("railway", "industrial", "commercial", "retail", "landfill")] + \
     [("man_made", v) for v in ("works", "wastewater_plant", "water_works")] + \
-    [("power", "plant"), ("power", "substation"), ("aeroway", "aerodrome"), ("amenity", "waste_disposal"),
-     ("industrial", "waste_handling")]
+    [("power", "plant"), ("power", "substation"), ("power", "line"), ("power", "cable"), ("aeroway", "aerodrome"),
+     ("amenity", "waste_disposal"), ("industrial", "waste_handling")]
 
 RINNOVABILI = {"solar", "wind", "hydro", "biomass", "biogas", "geothermal", "tidal", "wave", "biofuel", "photovoltaic"}
 _RE_A = re.compile(r"(^|[;\s])A\s?\d", re.I)
@@ -123,6 +126,17 @@ def classifica_tag(tags: dict, forma: str) -> list[tuple[str, str]]:
             out.append(("ferrovie", "linea"))
         elif rw in ("disused", "abandoned"):
             out.append(("ferrovie", "linea_dismessa"))
+        if t.get("power") in ("line", "cable"):
+            kv = _kv(t, "voltage")
+            terna = "terna" in (t.get("operator", "") + t.get("owner", "")).lower()
+            # la tensione decide la classe; il gestore Terna conta solo se la tensione manca (Terna ha anche linee a
+            # 132 kV: prova del 01/12/2026 a Rimini, «Linea 352» e «Santarcangelo-Unicem»)
+            if t.get("power") == "cable" and (kv or 0) >= 40:
+                out.append(("linee_elettriche_at", "cavo_at"))
+            elif t.get("power") == "line" and kv is not None and kv >= 220:
+                out.append(("linee_elettriche_at", "linea_aat"))
+            elif t.get("power") == "line" and ((kv is not None and kv >= 40) or (kv is None and terna)):
+                out.append(("linee_elettriche_at", "linea_at"))
         return out
     if forma == "area":
         if hw in ("services", "rest_area"):
@@ -344,6 +358,8 @@ def costruisci_da_oggetti(oggetti: Iterable[tuple[dict, str, object, str]], dest
                 if sid in per_strato and (sid, tipo) not in visti:
                     visti.add((sid, tipo))
                     per_strato[sid].append((g, nome_osm(tags), tipo, attributi_osm(tags, oid)))
+    if "autostrade" in per_strato:
+        per_strato["autostrade"] = solo_aree_autostradali(per_strato["autostrade"])
     esito = {}
     for sid, els in per_strato.items():
         info = {"id": sid, "nome": NOMI[sid], "fonte": fonte, "url": url, "licenza": LICENZA,
@@ -356,6 +372,31 @@ def costruisci_da_oggetti(oggetti: Iterable[tuple[dict, str, object, str]], dest
         "Licenza: Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/): chi la riusa deve citare la "
         "fonte e ridistribuire le versioni modificate con la stessa licenza.\n", encoding="utf-8")
     return esito
+
+
+AREA_AUTOSTRADALE_M = 100.0     # un'area di servizio è «autostradale» solo se tocca (quasi) un'autostrada o uno svincolo
+
+
+def solo_aree_autostradali(elementi: list[tuple], entro_m: float = AREA_AUTOSTRADALE_M) -> list[tuple]:
+    """Toglie le aree di servizio (highway=services/rest_area) che non stanno lungo un'autostrada: in OSM lo stesso tag
+    si usa anche per i distributori e le aree di sosta delle strade statali (prova del 01/12/2026 sulla Murgia: due
+    «aree autostradali» sulla SS 96 ad Altamura, a 9 km dalla prima autostrada), e la lett. e dell'art. 11-bis c. 1 vale
+    solo per i siti autostradali."""
+    linee = [g for g, _n, tipo, _a in elementi if tipo != "area_autostradale" and g is not None and not g.is_empty]
+    if not linee:
+        return [e for e in elementi if e[2] != "area_autostradale"]
+    albero = shapely.STRtree(linee)
+    tenuti = []
+    for e in elementi:
+        if e[2] != "area_autostradale":
+            tenuti.append(e)
+            continue
+        g_m = _in_metri(e[0])
+        o, s_, est, n = _bbox_allargato(e[0], entro_m)
+        vicine = [linee[int(i)] for i in albero.query(shapely.box(o, s_, est, n))]
+        if any(g_m.distance(_in_metri(x)) <= entro_m for x in vicine):
+            tenuti.append(e)
+    return tenuti
 
 
 def _scarica_file(url: str, dest: Path) -> Path:
@@ -376,21 +417,41 @@ def _scarica_file(url: str, dest: Path) -> Path:
     return dest
 
 
-def costruisci(dest: Path, pbf: Path | None = None, tmp: Path | None = None) -> dict:
-    """Archivi dall'estratto PBF (`pbf` o FV_VINCOLI_PBF). I temporanei vanno in `tmp` e si cancellano alla fine."""
-    pbf = Path(pbf or os.environ.get("FV_VINCOLI_PBF") or "")
-    if not pbf.is_file():
+def _senza_doppioni(flussi: Iterable[Iterator[tuple]]) -> Iterator[tuple]:
+    """Oggetti di più estratti uno dopo l'altro, una volta sola per id OSM (le vie a cavallo dei confini regionali
+    stanno in tutti e due gli estratti)."""
+    visti: set[tuple[str, str]] = set()
+    for flusso in flussi:
+        for tags, forma, g, oid in flusso:
+            if (oid, forma) in visti:
+                continue
+            visti.add((oid, forma))
+            yield tags, forma, g, oid
+
+
+def costruisci(dest: Path, pbf: Path | list | None = None, tmp: Path | None = None) -> dict:
+    """Archivi dall'estratto PBF (`pbf` o FV_VINCOLI_PBF; anche più estratti, es. regionali di openstreetmap.fr, letti
+    uno dopo l'altro senza doppioni: nella variabile separati da «:»). I temporanei vanno in `tmp` e si cancellano."""
+    if isinstance(pbf, (list, tuple)):
+        pbfs = [Path(x) for x in pbf]
+    else:
+        pbfs = [Path(x) for x in str(pbf or os.environ.get("FV_VINCOLI_PBF") or "").split(":") if x]
+    if not pbfs or not all(x.is_file() for x in pbfs):
         return {"errore": "estratto PBF non trovato: indica FV_VINCOLI_PBF o usa «scarica»"}
     tmp = Path(tmp or TEMPORANEI)
-    ridotto = tmp / "infrastrutture_filtrato.osm.pbf"
+    ridotti = [tmp / f"infrastrutture_filtrato_{i}.osm.pbf" for i in range(len(pbfs))]
     try:
-        log.info("filtro %s → %s", pbf, ridotto)
-        filtra_pbf(pbf, ridotto)
-        edizione = dt.date.fromtimestamp(pbf.stat().st_mtime).isoformat()
-        esito = costruisci_da_oggetti(oggetti_pbf(ridotto), Path(dest), "OpenStreetMap, estratto Italia di Geofabrik",
+        for x, r in zip(pbfs, ridotti):
+            log.info("filtro %s → %s", x, r)
+            filtra_pbf(x, r)
+        edizione = dt.date.fromtimestamp(max(x.stat().st_mtime for x in pbfs)).isoformat()
+        fonte = ("OpenStreetMap, estratto Italia di Geofabrik" if len(pbfs) == 1 and "italy" in pbfs[0].name
+                 else "OpenStreetMap, estratti " + ", ".join(x.name.split("-latest")[0] for x in pbfs))
+        esito = costruisci_da_oggetti(_senza_doppioni(oggetti_pbf(r) for r in ridotti), Path(dest), fonte,
                                       URL_GEOFABRIK, edizione)
     finally:
-        ridotto.unlink(missing_ok=True)
+        for r in ridotti:
+            r.unlink(missing_ok=True)
     return esito
 
 
@@ -555,7 +616,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--dest", type=Path, default=DATI)
     a.add_argument("--tieni-pbf", action="store_true")
     b = s.add_parser("costruisci", help="da un PBF già scaricato")
-    b.add_argument("--pbf", type=Path, required=True)
+    b.add_argument("--pbf", type=Path, nargs="+", required=True, help="uno o più estratti (es. regionali)")
     b.add_argument("--dest", type=Path, default=DATI)
     c = s.add_parser("overpass", help="riquadro di prova da Overpass")
     c.add_argument("--bbox", type=float, nargs=4, required=True, metavar=("OVEST", "SUD", "EST", "NORD"))

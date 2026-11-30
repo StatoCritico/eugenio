@@ -1,0 +1,49 @@
+"""Prove della tappa 1 (01/12/2026): correzioni trovate provando i moduli sui dati veri della Murgia e di Rimini.
+Solo campioni sintetici, nessuna rete."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+from shapely.geometry import LineString, Polygon
+
+QUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(QUI.parent))
+CAMPIONI = QUI / "campioni"
+
+
+def test_linee_at_per_tensione():
+    from fv_vincoli import strati_infrastrutture as S
+    c = S.classifica_tag
+    assert c({"power": "line", "voltage": "132000", "operator": "Terna"}, "linea") == [("linee_elettriche_at", "linea_at")]
+    assert c({"power": "line", "voltage": "380000"}, "linea") == [("linee_elettriche_at", "linea_aat")]
+    assert c({"power": "line", "operator": "Terna"}, "linea") == [("linee_elettriche_at", "linea_at")]
+    assert c({"power": "cable", "voltage": "150000"}, "linea") == [("linee_elettriche_at", "cavo_at")]
+    assert c({"power": "line", "voltage": "15000"}, "linea") == []          # MT: non aperta come strato
+    assert c({"power": "minor_line", "voltage": "20000"}, "linea") == []
+
+
+def test_aree_di_servizio_solo_lungo_le_autostrade():
+    """highway=services sulla SS 96 ad Altamura non è un sito autostradale (lett. e)."""
+    from fv_vincoli import strati_infrastrutture as S
+    a14 = LineString([(12.40, 44.06), (12.50, 44.07)])
+    vicina = Polygon([(12.45, 44.0652), (12.4506, 44.0652), (12.4506, 44.0656), (12.45, 44.0656)])   # ~10 m
+    lontana = Polygon([(16.55, 40.80), (16.551, 40.80), (16.551, 40.801), (16.55, 40.801)])
+    el = [(a14, "A14", "autostrada", {}), (vicina, "", "area_autostradale", {}), (lontana, "", "area_autostradale", {})]
+    tenuti = S.solo_aree_autostradali(el)
+    assert [e[2] for e in tenuti] == ["autostrada", "area_autostradale"] and tenuti[1][0] is vicina
+    # senza autostrade nel riquadro le aree di servizio cadono tutte
+    assert S.solo_aree_autostradali([(lontana, "", "area_autostradale", {})]) == []
+
+
+def test_piu_estratti_senza_doppioni(tmp_path):
+    """Estratti regionali letti uno dopo l'altro: le vie a cavallo dei confini contano una volta."""
+    pytest.importorskip("osmium")
+    from fv_vincoli import strati_infrastrutture as S
+    f = CAMPIONI / "infrastrutture_sintetico.osm"
+    uno = S.costruisci(tmp_path / "uno", [f], tmp=tmp_path / "t1")
+    due = S.costruisci(tmp_path / "due", [f, f], tmp=tmp_path / "t2")
+    assert uno == due and uno["autostrade"] == 1 and uno["stazioni_elettriche"] == 1
+    assert not list((tmp_path / "t2").glob("*.pbf"))                          # temporanei cancellati
+    assert "errore" in S.costruisci(tmp_path / "tre", [f, tmp_path / "manca.osm.pbf"])

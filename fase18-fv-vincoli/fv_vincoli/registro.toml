@@ -972,3 +972,25 @@ modulo = "sole"
 archivio = ""
 note = "Esposizione da NO a NE con pendenza oltre il 5 %: producibilità minore e ombre più lunghe."
 
+
+# ------------------------------------------------------------------------------------------------ tappa 1 (01/12/2026)
+# Linee AT da OpenStreetMap: chieste per la tappa 1 accanto alle stazioni; solo «segnala» (servitù dell'elettrodotto,
+# DPA, distanze dai conduttori), nessuna regola delle aree idonee le usa.
+
+[[strato]]
+id = "linee_elettriche_at"
+nome = "Linee elettriche ad alta tensione (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "segnala"
+effetto_prudente = "segnala"
+norma = "Servitù di elettrodotto (R.D. 1775/1933 artt. 119-123); DPCM 08/07/2003 e DM 29/05/2008 (fasce di rispetto, DPA); norma CEI 11-4 (distanze dai conduttori)"
+fascia_m = 0
+vicino_m = 100
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "power=line e power=cable con tensione ≥ 40 kV: «linea_at» (40–150 kV, o Terna senza tensione), «linea_aat» (≥ 220 kV), «cavo_at» (interrato). Tracciato indicativo (OSM): la fascia di servitù e la DPA le dà il gestore. Non comprende le linee MT/BT (non aperte)."
