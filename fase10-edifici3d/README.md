@@ -300,6 +300,28 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   435 con l'altezza (mediana 11 m), 35 s.
 - Test: `tests/test_dbsn.py` (GeoPackage, celle, misura su raster sintetici, servizio del MASE simulato) e
   `fase4-server/tests/test_edifici_dbsn.py` (rotta).
+- **Tappa 3 – LiDAR sul momento oltre al PST** (30/11/2026, `edifici3d/lidar_momento.py`, `fonti/lidar_momento.toml`):
+  registro delle fonti con nome, area (riquadro WGS84), licenza, attribuzione, scheda, risoluzione, anno del volo, modo di
+  scaricare (`pst_api`, `wcs`, `tessere_ascii` con quadro d'unione WFS, `url_tavola` con l'URL nel quadro), priorità (numero
+  più basso prima: la più recente vince) e stato (`attiva` / `in_attesa`). Attive: **Trento** `tn_2014` (LiDAR PAT
+  2014/2018, DSM First − DTM 0,5 m, CC BY 4.0, quadro `stem:inqlid2014_new`, tessere ASCII di 500 m), **Bolzano** `bz_05`
+  (DSM/DTM 0,5 m, CC0 1.0, WCS di geoservices9 con `geotiff:compression=Deflate`, anno 2013 dalla scheda RNDT), `pst`. In
+  attesa: PNRR 25 cm (`pnrr_dsm`), ER RER 2023-24 (WCS 401), Genova 2018, Sardegna DSM 2008 (`dbu:QU2k_fasciacostiera2008_DTM_DSM1m`),
+  Adige 0,2 m 2024 di Bolzano (trovato nel GetCapabilities, solo l'alveo). `calcola_cella` prova le fonti attive che
+  toccano la cella in ordine; ogni fonte misura solo le sagome che le precedenti non coprono (meno di 10 m² di pixel
+  validi): Bolzano e Trento chiedono solo il riquadro delle sagome della cella (WCS) o solo le tessere che toccano le
+  sagome (unite e cancellate subito). Stessa `misura` (DSM − DTM, 90° percentile, rientro 1 m, 2–80 m): per i raster in
+  metri la sagoma si porta nel sistema del raster; **`PIXEL_MIN` in proporzione alla superficie**: 10 pixel a 1 m = 10 m²,
+  quindi **40 pixel a 0,5 m** (`lidar_momento.pixel_minimi`; 250 a 0,2 m). Colonne nuove con `ALTER TABLE` idempotente
+  (`dbsn.aggiorna_schema`, anche sui GeoPackage già fatti): `edifici.fonte_lidar`, `celle_lidar.fonte`,
+  `celle_lidar.fonti_provate`; le righe senza fonte sono PST. Origine dell'altezza `lidar_regionale` (con anno, licenza e
+  attribuzione della fonte) accanto a `pst_lidar`. A mano: `python -m edifici3d dbsn-lidar --sigla TN --punto LON LAT
+  [--fonti tn_2014]`. Prove dal vivo del 30/11/2026 (container di sviluppo, DBSN BZ e TN 2025-07-28 preparati con
+  `dbsn.prepara`: BZ 151.500 edifici, 40,5 MB; TN 136.696 edifici, 196,7 MB): **Merano** cella 1115_4667, 859 sagome, 679
+  altezze (mediana 13 m), 21 s, 13,6 MB; cella 1116_4667, 766 sagome, 548 altezze (698 da Bolzano, 1 dal PST per le sagome
+  fuori dal DTM 0,5 m), 113 s; **Rovereto** cella 1104_4589, 354 sagome, 349 altezze (mediana 11,5 m), 13–20 s, **112 MB**
+  (15 tessere per prodotto). Test `tests/test_lidar_momento.py` (registro, scelta per priorità e copertura, WCS simulato,
+  ripiego sul PST per le sagome non coperte, tessere ASCII sintetiche con quadro WFS simulato, schema idempotente, errori).
 
 Verifiche fatte (§ 3): il catasto AdE in blocco non ha i fabbricati; aggregati Protezione Civile nazionali senza
 altezze; DBTR UVL con altezze ±3 m (da verificare se gronda o colmo, e se c'è il numero di piani); DTM ER 5×5 m

@@ -1,0 +1,185 @@
+# Registro delle fonti LiDAR «sul momento» per le sagome DBSN (fase 10, tappa 3 del piano delle altezze, 30/11/2026).
+#
+# `edifici3d/dbsn.py` → `calcola_cella` prende le fonti **attive** il cui `riquadro` (WGS84: lon0, lat0, lon1, lat1)
+# tocca la cella di 0,01°, in ordine di `priorita` (numero più basso prima: **la più recente vince**), e per ogni fonte
+# misura solo le sagome ancora senza dati delle fonti precedenti (DSM − DTM, 90° percentile, rientro di 1 m, almeno
+# 10 m² di pixel validi, 2–80 m). Ogni sagoma misurata riceve `fonte_lidar` = `id` della fonte; la cella scrive in
+# `celle_lidar` le fonti usate (`fonte`) e quelle provate (`fonti_provate`): se nel registro si accende una fonte nuova
+# che copre la cella, l'api la rimette in coda (dopo LIDAR_PST_RIPROVA_ORE). Nessun raster resta sul server: i file si
+# scaricano nella cartella temporanea della cella e si cancellano subito dopo il calcolo.
+#
+# Modi di scaricare (`modo`):
+#   pst_api        – quadro d'unione e servizio di download del sito del MASE (codice in dbsn.py; anno dal riquadro)
+#   wcs            – WCS 2.0.1 chiesto sul riquadro della cella nel sistema della fonte (`url_dsm`/`url_dtm` con
+#                    {x0} {y0} {x1} {y1}); si ritaglia solo la porzione della cella dentro `estensione`
+#   tessere_ascii  – quadro d'unione WFS (`quadro_wfs`, `quadro_strato`, `quadro_crs`) e tessere ASCII Grid con l'URL
+#                    costruito dai campi della tessera (`url_dsm`/`url_dtm` con {n_tavola} …); si scaricano solo le
+#                    tessere che toccano le sagome della cella, si uniscono sul riquadro delle sagome e si cancellano
+#   url_tavola     – come tessere_ascii, ma l'URL del file sta già in un campo della tessera (es. {dsm_buildi}, {LINK_DSM})
+# Stato: «attiva» (usata) o «in_attesa» (scritta qui per non perderla; non usata finché non si verifica dal vivo).
+# Gli URL stanno solo qui, mai nel codice. Licenze: le altezze si dichiarano «ODbL 1.0; altezza <licenza>» sulle sagome
+# DBSN (CONTESTO_ALTEZZE, regole delle licenze).
+
+# ------------------------------------------------------------------------------------------------------------ attive
+[[fonte]]
+id = "tn_2014"
+stato = "attiva"
+priorita = 30
+nome = "LiDAR PAT 2014/2018 della Provincia autonoma di Trento"
+nome_breve = "LiDAR della Provincia autonoma di Trento"
+area = "Provincia autonoma di Trento (tranne Campolongo e le Dolomiti Unesco, rilevate a parte)"
+riquadro = [10.44, 45.67, 11.98, 46.54]
+licenza = "CC BY 4.0"
+attribuzione = "Provincia autonoma di Trento – LiDAR PAT 2014/2018, DSM First − DTM 0,5 m (CC BY 4.0)"
+scheda = "https://geodati.gov.it/resource/id/p_TN:9bb00ab2-8c9e-4afd-aac4-8b6caef3edc9"
+risoluzione = 0.5
+anno = 2014                         # voli 2013–2015 (DSM First); nel 2018 solo voli per il terreno sotto la vegetazione
+anni = "2013–2015, integrato nel 2018"
+modo = "tessere_ascii"
+crs = "EPSG:25832"
+quadro_wfs = "https://siat.provincia.tn.it/geoserver/wfs"
+quadro_strato = "stem:inqlid2014_new"
+quadro_crs = "EPSG:25832"
+campo_nome = "n_tavola"
+lato_tessera = 500                  # tessere ASCII di 500 × 500 m, 1000 × 1000 celle (~7,4 MB ciascuna)
+max_tessere = 24                    # per prodotto e per cella (una cella di 0,01° ne tocca al più 4 × 4 = 16)
+max_mb_file = 20
+url_dsm = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_dsmfirst_asc/{n_tavola}_DSMFirst.asc"
+url_dtm = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_dtm_asc/{n_tavola}_DTM.asc"
+verifica = "30/11/2026: WFS stem:inqlid2014_new (x_min, y_min, n_tavola) e tessere DSMFirst/DTM 200 (7,4 MB, ASCII 1000×1000, cellsize 0,50, nodata −9999); scheda RNDT: CC BY 4.0, voli 2013-2015 e 2018"
+
+[[fonte]]
+id = "bz_05"
+stato = "attiva"
+priorita = 40
+nome = "DSM e DTM 0,5 m della Provincia autonoma di Bolzano"
+nome_breve = "LiDAR della Provincia autonoma di Bolzano"
+area = "Provincia autonoma di Bolzano (DTM 0,5 m nelle aree insediative; fuori il DTM è a 2,5 m e qui non si usa)"
+riquadro = [10.38, 46.21, 12.48, 47.10]
+licenza = "CC0 1.0"
+attribuzione = "Provincia autonoma di Bolzano – DSM e DTM 0,5 m (CC0 1.0)"
+scheda = "https://geodati.gov.it/resource/id/p_bz:Elevation:DigitalElevationModel-0.5m"
+risoluzione = 0.5
+anno = 2013                         # data di creazione delle schede RNDT (30/11/2013): anno del volo da confermare
+anni = "scheda del 2013"
+modo = "wcs"
+crs = "EPSG:25832"
+estensione = [610544.75, 5121880.25, 758512.75, 5216600.25]   # DescribeCoverage, uguale per DSM e DTM
+max_mb = 80                         # per prodotto: una cella di 0,01° a 0,5 m pesa ~14 MB (GeoTIFF float32 non compresso)
+url_dsm = "https://geoservices9.civis.bz.it/geoserver/ows?service=WCS&version=2.0.1&request=GetCoverage&coverageId=p_bz-Elevation__DigitalElevationModel-0.5m&format=image/tiff&subset=E({x0},{x1})&subset=N({y0},{y1})&geotiff:compression=Deflate"
+url_dtm = "https://geoservices9.civis.bz.it/geoserver/ows?service=WCS&version=2.0.1&request=GetCoverage&coverageId=p_bz-Elevation__DigitalTerrainModel-0.5m&format=image/tiff&subset=E({x0},{x1})&subset=N({y0},{y1})&geotiff:compression=Deflate"
+verifica = "30/11/2026: GetCapabilities e DescribeCoverage 200; GetCoverage 200×200 m a Merano: DSM e DTM 400×400 celle a 0,5 m, EPSG:25832, nodata −9999, stessa griglia; schede RNDT CC0 1.0"
+
+[[fonte]]
+id = "pst"
+stato = "attiva"
+priorita = 90                       # voli 2008–2014: dopo tutte le fonti regionali più recenti
+nome = "LiDAR del Piano Straordinario di Telerilevamento del MASE"
+nome_breve = "LiDAR PST del MASE"
+area = "Italia, dove il quadro d'unione del PST ha il campo «contratto» compilato"
+riquadro = [6.6, 35.4, 18.6, 47.1]
+licenza = "CC BY 4.0"
+attribuzione = "LiDAR del Piano Straordinario di Telerilevamento – Ministero dell'Ambiente e della Sicurezza Energetica (CC BY 4.0)"
+scheda = "https://sim.mase.gov.it/pst/"
+risoluzione = 1.0
+anni = "2008–2014 (anno del volo letto per riquadro)"
+modo = "pst_api"
+verifica = "30/11/2026: Rimini, riquadro D44051256_0101 (volo 2008), 1.812 sagome, 435 altezze, 35 s"
+
+# ------------------------------------------------------------------------------------------------------ in attesa
+[[fonte]]
+id = "pnrr_dsm"
+stato = "in_attesa"
+priorita = 5
+nome = "LiDAR nazionale PNRR (progetto SIM del MASE) – DSM 25 cm"
+nome_breve = "LiDAR PNRR del MASE"
+area = "Italia (copertura da verificare quando esce)"
+riquadro = [6.6, 35.4, 18.6, 47.1]
+licenza = "da confermare"
+attribuzione = "Ministero dell'Ambiente e della Sicurezza Energetica – LiDAR PNRR"
+scheda = "https://sim.mase.gov.it/pst/"
+risoluzione = 0.25
+anni = "2024–2026 (da verificare)"
+modo = "da_definire"
+motivo = "16/11/2026: non ancora pubblicato (zone/rimini.toml, fonte pnrr_dsm); origine dell'altezza prevista: pnrr_lidar"
+
+[[fonte]]
+id = "er_rer_2023"
+stato = "in_attesa"
+priorita = 10
+nome = "Rilievo LiDAR RER 2023-24 della Regione Emilia-Romagna – DSM First 0,5 m"
+nome_breve = "LiDAR della Regione Emilia-Romagna"
+area = "Emilia-Romagna"
+riquadro = [9.19, 43.73, 12.76, 45.14]
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – Rilievo LiDAR RER 2023-24, DSM First − DTM 0,5 m (CC BY 4.0)"
+scheda = "https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-60"
+risoluzione = 0.5
+anno = 2023
+modo = "wcs"
+crs = "EPSG:7791"
+motivo = "WCS «dsmfirst2023_24» risponde 401 (zone/rimini.toml, 04/11/2026); il DTM 0,5 m è pubblico (wcs/dtmrer2023_24)"
+
+[[fonte]]
+id = "genova_2018"
+stato = "in_attesa"
+priorita = 20
+nome = "LiDAR 2018 del Comune di Genova – DSM e DTM 50 cm"
+nome_breve = "LiDAR del Comune di Genova"
+area = "Comune di Genova, area urbanizzata"
+riquadro = [8.66, 44.38, 9.10, 44.52]
+licenza = "CC BY 4.0"
+attribuzione = "Comune di Genova – DSM e DTM 50 cm, LiDAR 2018 (CC BY 4.0)"
+scheda = "https://geodati.gov.it/resource/id/c_d969:c39859c3-3aad-45b5-a474-0bfaa854bddf"
+risoluzione = 0.5
+anno = 2018
+modo = "url_tavola"
+crs = "EPSG:7791"
+quadro_wfs = "https://mappe.comune.genova.it/geoserver/ows"
+quadro_strato = "MEDIATORE:V_QU_DSM_DTM_50CM_BUFFER10M"
+quadro_crs = "EPSG:7791"
+campo_nome = "TAVOLA"
+url_dsm = "https://mappe.comune.genova.it/gis/rilievo/01_DSM_50CM_REV/{LINK_DSM}"
+url_dtm = "https://mappe.comune.genova.it/gis/rilievo/02_DTM_50CM_REV/{LINK_DTM}"
+motivo = "Genova ha già l'archivio con le altezze; serve solo se il DBSN arriva in Liguria fuori dall'archivio (fonti/liguria.toml)"
+
+[[fonte]]
+id = "sardegna_2008"
+stato = "in_attesa"
+priorita = 50
+nome = "LiDAR 2008 della fascia costiera della Regione Sardegna – DSM buildings e DTM 1 m"
+nome_breve = "LiDAR della Regione Sardegna"
+area = "Sardegna, fascia costiera"
+riquadro = [8.12, 38.85, 9.84, 41.32]
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – LiDAR 2008 fascia costiera, DSM buildings − DTM 1 m (CC BY 4.0)"
+scheda = "https://geodati.gov.it/resource/id/R_SARDEG:BFPNM"
+risoluzione = 1.0
+anno = 2008
+modo = "url_tavola"
+crs = "EPSG:7791"
+quadro_wfs = "https://webgis.regione.sardegna.it/geoserver/ows"
+quadro_strato = "dbu:QU2k_fasciacostiera2008_DTM_DSM1m"
+quadro_crs = "EPSG:3003"
+campo_nome = "nomemappa"
+url_dsm = "{dsm_buildi}"
+url_dtm = "{dtm}"
+motivo = "zip di ASCII per tessera 1:2.000 (fonti/sardegna.toml); in Sardegna oggi ci sono le sagome regionali al volo: si accende con il DBSN sardo (tappa 1)"
+
+[[fonte]]
+id = "bz_adige_2024"
+stato = "in_attesa"
+priorita = 8
+nome = "DSM e DTM 0,2 m 2024 del corso dell'Adige della Provincia autonoma di Bolzano"
+nome_breve = "LiDAR 2024 dell'Adige (Provincia autonoma di Bolzano)"
+area = "fascia lungo l'Adige da Merano a Salorno"
+riquadro = [11.05, 46.21, 11.34, 46.67]
+licenza = "CC0 1.0"
+attribuzione = "Provincia autonoma di Bolzano – DSM e DTM 0,2 m 2024 dell'Adige (CC0 1.0)"
+scheda = "https://geodati.gov.it/resource/id/p_bz:Elevation:DigitalElevationModel-0.5m"
+risoluzione = 0.2
+anno = 2024
+modo = "wcs"
+crs = "EPSG:25832"
+estensione = [659857.49, 5121953.55, 678104.09, 5172035.55]
+motivo = "trovata il 30/11/2026 nel GetCapabilities (coverage …EtschAdige-0.2m-2024): copre solo l'alveo e gli argini (a Merano centro tutto nodata); a 0,2 m una cella pesa ~85 MB per prodotto; scheda e licenza da verificare"

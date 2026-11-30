@@ -13,6 +13,8 @@ calcolano altezza e quota del terreno di ogni sagoma, si scrivono nel GeoPackage
 Il GeoPackage si scrive e si legge con `sqlite3` e `shapely` (niente GDAL): lo legge anche l'immagine dell'api. Tabelle:
   edifici(fid, geom, edi_uso, edi_ty, fonte_dbsn, cella, area, quota_dbsn, h_lidar, quota_lidar, pixel_lidar, anno_volo)
   celle_lidar(cella, stato, tavola, data_volo, anno, edifici, con_altezza, quando)   – stato: fatto, non_disponibile, errore
+  (tappa 3, 30/11/2026: colonne aggiunte con ALTER TABLE al primo calcolo, `aggiorna_schema`: edifici.fonte_lidar = id
+  della fonte del registro `fonti/lidar_momento.toml`; celle_lidar.fonte e celle_lidar.fonti_provate)
   info(chiave, valore)
 più le tabelle obbligatorie del formato (gpkg_spatial_ref_sys, gpkg_contents, gpkg_geometry_columns): si apre in QGIS.
 
@@ -20,6 +22,9 @@ Regole delle altezze (pst_lidar): 90° percentile di DSM − DTM sui pixel della
 `PIXEL_MIN` pixel validi in tutti e due i raster, valore fra 2 e 80 m; altrimenti nessuna altezza LiDAR (edificio
 probabilmente posteriore al volo, o zona senza dati) e si passa alle altezze di OpenStreetMap, ai vicini e ai 9 m.
 Quota del terreno: mediana del DTM sotto la sagoma; senza LiDAR la quota Z del DBSN quando non è zero.
+Dalla tappa 3 (30/11/2026) la stessa misura vale per le fonti LiDAR regionali del registro (`edifici3d/lidar_momento.py`:
+Bolzano DSM/DTM 0,5 m per WCS, Trento LiDAR PAT 2014/2018 a tessere ASCII), provate prima del PST perché più recenti:
+origine `lidar_regionale`, con anno e attribuzione della fonte; a 0,5 m servono 40 pixel (stessi 10 m²).
 """
 from __future__ import annotations
 
@@ -186,16 +191,17 @@ def sagome(file: Path, celle: list[str], riquadro: tuple[float, float, float, fl
     con = sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=30)
     try:
         out = []
+        fl = "fonte_lidar" if "fonte_lidar" in _colonne(con, "edifici") else "NULL"   # tappa 3: file preparati prima
         for i in range(0, len(celle), 200):
             parte = celle[i:i + 200]
             q = (f"SELECT fid, geom, edi_uso, edi_ty, fonte_dbsn, cella, area, quota_dbsn, h_lidar, quota_lidar, pixel_lidar, "
-                 f"anno_volo FROM edifici WHERE cella IN ({','.join('?' * len(parte))})")
+                 f"anno_volo, {fl} FROM edifici WHERE cella IN ({','.join('?' * len(parte))})")
             for row in con.execute(q, parte):
                 g, env = da_blob(row[1])
                 if riquadro and env and (env[1] < riquadro[0] or env[0] > riquadro[2] or env[3] < riquadro[1] or env[2] > riquadro[3]):
                     continue
                 out.append(dict(zip(("fid", "geom", "edi_uso", "edi_ty", "fonte_dbsn", "cella", "area", "quota_dbsn", "h_lidar",
-                                     "quota_lidar", "pixel_lidar", "anno_volo"), (row[0], g) + tuple(row[2:]))))
+                                     "quota_lidar", "pixel_lidar", "anno_volo", "fonte_lidar"), (row[0], g) + tuple(row[2:]))))
         return out
     finally:
         con.close()
@@ -207,8 +213,11 @@ def stato_celle(file: Path, celle: list[str]) -> dict[str, dict]:
         return {}
     con = sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=30)
     try:
-        q = f"SELECT cella, stato, anno, quando FROM celle_lidar WHERE cella IN ({','.join('?' * len(celle))})"
-        return {c: {"stato": s, "anno": a, "quando": w} for c, s, a, w in con.execute(q, celle)}
+        nuove = {"fonte", "fonti_provate"} <= set(_colonne(con, "celle_lidar"))   # tappa 3
+        q = (f"SELECT cella, stato, anno, quando, {'fonte, fonti_provate' if nuove else 'NULL, NULL'} FROM celle_lidar "
+             f"WHERE cella IN ({','.join('?' * len(celle))})")
+        return {c: {"stato": s, "anno": a, "quando": w, "fonte": f, "fonti_provate": p}
+                for c, s, a, w, f, p in con.execute(q, celle)}
     finally:
         con.close()
 
@@ -436,13 +445,18 @@ def scarica_pst(rq: dict, layer: str, cartella: Path, client=None, attesa_s: flo
             c.close()
 
 
-def misura(dtm: Path, dsm: Path, edifici: list[dict]) -> dict[int, dict]:
-    """{fid: {h, quota, pixel}} dalle sagome (geom WGS84) e dai due raster del riquadro (EPSG:4326, nodata −9999)."""
+def misura(dtm: Path, dsm: Path, edifici: list[dict], crs: str | None = None) -> dict[int, dict]:
+    """{fid: {h, quota, pixel}} dalle sagome (geom WGS84) e dai due raster allineati (nodata −9999).
+
+    Raster in gradi (PST, EPSG:4326): la sagoma si rientra in UTM e torna in gradi. Raster in metri (fonti regionali,
+    tappa 3, p. es. EPSG:25832; `crs` per gli ASCII senza sistema): la sagoma si porta nel sistema del raster e si rientra
+    lì. Pixel minimi a parità di superficie (`lidar_momento.pixel_minimi`): 10 m², cioè 10 pixel a 1 m e 40 a 0,5 m."""
     import numpy as np
     import rasterio
     from rasterio.features import rasterize
-    from pyproj import Transformer
+    from pyproj import CRS, Transformer
     from shapely.ops import transform
+    from .lidar_momento import pixel_minimi
     if not edifici:
         return {}
     with rasterio.open(dtm) as a, rasterio.open(dsm) as b:
@@ -450,20 +464,30 @@ def misura(dtm: Path, dsm: Path, edifici: list[dict]) -> dict[int, dict]:
             raise RuntimeError("DTM e DSM non allineati")
         za, zb = a.read(1).astype("float64"), b.read(1).astype("float64")
         nda, ndb, tr, forma = a.nodata, b.nodata, a.transform, a.shape
+        crs_r = crs or (a.crs.to_string() if a.crs else "EPSG:4326")
     valido = np.isfinite(za) & np.isfinite(zb)
     if nda is not None:
         valido &= za != nda
     if ndb is not None:
         valido &= zb != ndb
     valido &= (za > -100) & (zb > -100)
-    lon0 = edifici[0]["geom"].representative_point().x
-    zona = 32 if lon0 < 12 else 33
-    avanti = Transformer.from_crs("EPSG:4326", f"EPSG:{32600 + zona}", always_xy=True).transform
-    indietro = Transformer.from_crs(f"EPSG:{32600 + zona}", "EPSG:4326", always_xy=True).transform
+    in_gradi = CRS.from_user_input(crs_r).is_geographic
+    if in_gradi:
+        lon0 = edifici[0]["geom"].representative_point().x
+        zona = 32 if lon0 < 12 else 33
+        avanti = Transformer.from_crs("EPSG:4326", f"EPSG:{32600 + zona}", always_xy=True).transform
+        indietro = Transformer.from_crs(f"EPSG:{32600 + zona}", "EPSG:4326", always_xy=True).transform
+        minimo = PIXEL_MIN
+    else:
+        avanti = Transformer.from_crs("EPSG:4326", crs_r, always_xy=True).transform
+        indietro = None
+        minimo = pixel_minimi(abs(tr.a * tr.e), PIXEL_MIN)
     forme = []
     for k, e in enumerate(edifici):
         try:
-            g = transform(indietro, transform(avanti, e["geom"]).buffer(-RIENTRO_M))
+            g = transform(avanti, e["geom"]).buffer(-RIENTRO_M)
+            if indietro is not None:
+                g = transform(indietro, g)
         except Exception:   # noqa: BLE001
             continue
         if not g.is_empty:
@@ -482,75 +506,173 @@ def misura(dtm: Path, dsm: Path, edifici: list[dict]) -> dict[int, dict]:
     for gi, gh, gq in zip(np.split(ids, tagli), np.split(h, tagli), np.split(q, tagli)):
         e = edifici[int(gi[0]) - 1]
         n = len(gh)
-        hh = float(np.percentile(gh, 90)) if n >= PIXEL_MIN else None
-        out[e["fid"]] = {"pixel": n, "quota": round(float(np.median(gq)), 1),
+        hh = float(np.percentile(gh, 90)) if n >= minimo else None
+        out[e["fid"]] = {"pixel": n, "quota": round(float(np.median(gq)), 1), "coperta": n >= minimo,
                          "h": round(hh * 2) / 2 if hh is not None and H_MIN <= hh <= H_MAX else None}
     return out
 
 
-def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None) -> dict:
-    """LiDAR PST sul momento per una cella del GeoPackage: riquadro, DTM e DSM nella cartella temporanea, altezze e quote
-    scritte nel GeoPackage, raster cancellati. Restituisce la riga di celle_lidar."""
-    import shutil
-    lon, lat = centro_cella(cella)
-    quando = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    eds = sagome(file, [cella])
-    try:
-        rq = riquadro_pst(lon, lat, client)
-    except Exception as e:   # noqa: BLE001 - rete o servizio giù: si riprova più tardi
-        _segna(file, cella, {"stato": "errore", "quando": quando, "edifici": len(eds)})
-        raise RuntimeError(f"quadro d'unione del PST non raggiungibile: {e}") from e
-    if not rq:
-        riga = {"stato": "non_disponibile", "quando": quando, "edifici": len(eds), "con_altezza": 0}
-        _segna(file, cella, riga)
-        return riga
-    tmp = Path(tempfile.mkdtemp(prefix=f"pst_{cella}_", dir=cartella_tmp))
-    try:
-        dtm = scarica_pst(rq, "dtm_1x1", tmp, client)
-        dsm = scarica_pst(rq, "dsm_first_1x1", tmp, client)
-        m = misura(dtm, dsm, eds)
-    except Exception as e:   # noqa: BLE001
-        _segna(file, cella, {"stato": "errore", "quando": quando, "tavola": rq.get("tavola"), "edifici": len(eds)})
-        raise RuntimeError(f"LiDAR della cella {cella} non calcolato: {e}") from e
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    anno = anno_volo(rq.get("data"))
+def _colonne(con, tabella: str) -> list[str]:
+    return [r[1] for r in con.execute(f"PRAGMA table_info({tabella})")]
+
+
+def aggiorna_schema(file: Path) -> None:
+    """Colonne della tappa 3 (30/11/2026) nei GeoPackage già preparati: `edifici.fonte_lidar`, `celle_lidar.fonte` e
+    `celle_lidar.fonti_provate`. Idempotente (si aggiunge solo quello che manca)."""
     con = sqlite3.connect(file, timeout=60)
     try:
-        con.executemany("UPDATE edifici SET h_lidar = ?, quota_lidar = ?, pixel_lidar = ?, anno_volo = ? WHERE fid = ?",
-                        [(v["h"], v["quota"], v["pixel"], anno, fid) for fid, v in m.items()])
+        for tab, col in (("edifici", "fonte_lidar"), ("celle_lidar", "fonte"), ("celle_lidar", "fonti_provate")):
+            if col not in _colonne(con, tab):
+                try:
+                    con.execute(f"ALTER TABLE {tab} ADD COLUMN {col} TEXT")
+                except sqlite3.OperationalError as e:            # un'altra richiesta l'ha appena aggiunta
+                    if "duplicate column" not in str(e):
+                        raise
         con.commit()
     finally:
         con.close()
-    riga = {"stato": "fatto", "quando": quando, "tavola": rq.get("tavola"), "data_volo": rq.get("data"), "anno": anno,
-            "edifici": len(eds), "con_altezza": sum(1 for v in m.values() if v["h"] is not None)}
+
+
+def _leggi_pst(cella: str, edifici: list[dict], cartella: Path, client=None) -> dict:
+    """Modo `pst_api`: riquadro 1x1 del PST che contiene il centro della cella, DTM e DSM First (EPSG:4326)."""
+    lon, lat = centro_cella(cella)
+    try:
+        rq = riquadro_pst(lon, lat, client)
+    except Exception as e:   # noqa: BLE001
+        raise RuntimeError(f"quadro d'unione del PST non raggiungibile: {e}") from e
+    if not rq:
+        return {}
+    t0 = time.time()
+    dtm = scarica_pst(rq, "dtm_1x1", cartella, client)
+    dsm = scarica_pst(rq, "dsm_first_1x1", cartella, client)
+    return {"dtm": dtm, "dsm": dsm, "crs": None, "tavola": rq.get("tavola"), "data_volo": rq.get("data"),
+            "anno": anno_volo(rq.get("data")), "mb": round((dtm.stat().st_size + dsm.stat().st_size) / 1e6, 1),
+            "secondi": round(time.time() - t0, 1), "file": 2}
+
+
+def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti: list[dict] | None = None) -> dict:
+    """LiDAR sul momento per una cella del GeoPackage (tappa 3: fonti del registro `fonti/lidar_momento.toml`).
+
+    Le fonti attive che toccano la cella si provano in ordine di priorità (la più recente prima); ogni fonte misura solo
+    le sagome che le precedenti non coprono (meno di 10 m² di pixel validi). Per ogni fonte: raster della sola porzione
+    utile in una cartella temporanea, misura, cartella cancellata. Altezza, quota, pixel, anno e `fonte_lidar` nel
+    GeoPackage; in `celle_lidar` la fonte (o le fonti) usate e quelle provate. Restituisce la riga di celle_lidar (con
+    `mb` e `secondi`)."""
+    import shutil
+    from . import lidar_momento as LM
+    quando = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    aggiorna_schema(file)
+    eds = sagome(file, [cella])
+    fonti = LM.fonti_per_cella(cella) if fonti is None else fonti
+    restano = list(eds)
+    risultati: dict[int, tuple[dict, dict, dict]] = {}       # fid → (misura, fonte, meta)
+    provate, usate, errori, mb, t0 = [], [], [], 0.0, time.time()
+    meta_principale: dict = {}
+    for f in fonti:
+        if not restano and eds:
+            provate.append(f["id"])                         # niente da misurare: la fonte conta come vista
+            continue
+        tmp = Path(tempfile.mkdtemp(prefix=f"lidar_{f['id']}_{cella}_", dir=cartella_tmp))
+        try:
+            if f["modo"] == "pst_api":
+                meta = _leggi_pst(cella, restano, tmp, client)
+            else:
+                meta = LM.LETTORI[f["modo"]](f, restano, tmp, client, LM.riquadro_cella(cella))
+            provate.append(f["id"])
+            if not meta:
+                continue
+            mb += meta.get("mb") or 0
+            m = misura(meta["dtm"], meta["dsm"], restano, meta.get("crs"))
+        except Exception as e:   # noqa: BLE001 - rete o servizio giù: si passa alla fonte successiva
+            errori.append(f"{f['id']}: {e}")
+            log.warning("LiDAR %s cella %s: %s", f["id"], cella, e)
+            continue
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        anno = meta.get("anno") or f.get("anno")
+        coperte = 0
+        for e in restano:
+            v = m.get(e["fid"])
+            if v is None:
+                continue
+            vecchio = risultati.get(e["fid"])
+            if v["coperta"] or vecchio is None:
+                risultati[e["fid"]] = (v, f, dict(meta, anno=anno))
+            coperte += bool(v["coperta"])
+        if coperte:
+            usate.append(f["id"])
+            meta_principale = meta_principale or dict(meta, anno=anno)
+        restano = [e for e in restano if not (risultati.get(e["fid"]) and risultati[e["fid"]][0]["coperta"])]
+    if errori and not usate:
+        _segna(file, cella, {"stato": "errore", "quando": quando, "edifici": len(eds), "fonti_provate": ",".join(provate)})
+        raise RuntimeError(f"LiDAR della cella {cella} non calcolato: {'; '.join(errori)}")
+    if not usate and not risultati:
+        riga = {"stato": "non_disponibile", "quando": quando, "edifici": len(eds), "con_altezza": 0,
+                "fonti_provate": ",".join(provate)}
+        _segna(file, cella, riga)
+        return riga
+    con = sqlite3.connect(file, timeout=60)
+    try:
+        con.executemany("UPDATE edifici SET h_lidar = ?, quota_lidar = ?, pixel_lidar = ?, anno_volo = ?, fonte_lidar = ? WHERE fid = ?",
+                        [(v["h"] if v["coperta"] else None, v["quota"], v["pixel"], meta.get("anno"), f["id"], fid)
+                         for fid, (v, f, meta) in risultati.items()])
+        con.commit()
+    finally:
+        con.close()
+    anni = sorted({meta.get("anno") for _v, _f, meta in risultati.values() if meta.get("anno")})
+    riga = {"stato": "fatto", "quando": quando, "tavola": meta_principale.get("tavola"),
+            "data_volo": meta_principale.get("data_volo"), "anno": anni[-1] if anni else None,
+            "edifici": len(eds), "con_altezza": sum(1 for v, _f, _m in risultati.values() if v["h"] is not None and v["coperta"]),
+            "fonte": ",".join(usate), "fonti_provate": ",".join(provate), "mb": round(mb, 1),
+            "secondi": round(time.time() - t0, 1)}
+    if errori:
+        riga["errori"] = errori
     _segna(file, cella, riga)
     return riga
 
 
 def _segna(file: Path, cella: str, riga: dict) -> None:
+    aggiorna_schema(file)
     con = sqlite3.connect(file, timeout=60)
     try:
-        con.execute("INSERT OR REPLACE INTO celle_lidar (cella, stato, tavola, data_volo, anno, edifici, con_altezza, quando) "
-                    "VALUES (?,?,?,?,?,?,?,?)", (cella, riga["stato"], riga.get("tavola"), riga.get("data_volo"),
-                                                  riga.get("anno"), riga.get("edifici"), riga.get("con_altezza"), riga["quando"]))
+        con.execute("INSERT OR REPLACE INTO celle_lidar (cella, stato, tavola, data_volo, anno, edifici, con_altezza, quando, "
+                    "fonte, fonti_provate) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (cella, riga["stato"], riga.get("tavola"), riga.get("data_volo"), riga.get("anno"), riga.get("edifici"),
+                     riga.get("con_altezza"), riga["quando"], riga.get("fonte"), riga.get("fonti_provate")))
         con.commit()
     finally:
         con.close()
 
 
 # ------------------------------------------------------------------------------------------- dalla riga al corpo
+def _m(v: float) -> str:
+    return f"{float(v):g}".replace(".", ",")
+
+
 def proprieta_altezza(e: dict) -> dict:
     """Proprietà di altezza e quota di una sagoma DBSN dal GeoPackage (solo quello che c'è: LiDAR e quota)."""
     p = {}
+    fl = e.get("fonte_lidar") or "pst"                   # tappa 3: righe senza fonte = PST (scritte prima)
+    if e.get("h_lidar") is not None or e.get("quota_lidar") is not None:
+        from .lidar_momento import fonte as voce
+        v = voce(fl)
     if e.get("h_lidar") is not None:
         h, anno = float(e["h_lidar"]), e.get("anno_volo")
-        p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), origine_altezza="pst_lidar",
-                 qualita=f"misurata (LiDAR PST{f', volo {anno}' if anno else ''})", anno_volo=anno,
-                 fonte_altezza=f"LiDAR PST del MASE{f' (volo {anno})' if anno else ''}: 90° percentile di DSM − DTM su "
-                               f"{e.get('pixel_lidar')} pixel ({h:g} m)")
+        if fl == "pst":
+            p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), origine_altezza="pst_lidar",
+                     qualita=f"misurata (LiDAR PST{f', volo {anno}' if anno else ''})", anno_volo=anno,
+                     fonte_altezza=f"LiDAR PST del MASE{f' (volo {anno})' if anno else ''}: 90° percentile di DSM − DTM su "
+                                   f"{e.get('pixel_lidar')} pixel ({h:g} m)")
+        else:
+            nome = v.get("nome_breve") or v["nome"]
+            p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), origine_altezza="lidar_regionale",
+                     qualita=f"misurata ({nome}{f', volo {anno}' if anno else ''})", anno_volo=anno,
+                     fonte_altezza=f"{nome}{f' ({anno})' if anno else ''}, {_m(v['risoluzione'])} m: 90° percentile di DSM − DTM "
+                                   f"su {e.get('pixel_lidar')} pixel ({h:g} m)")
+        p.update(fonte_lidar=fl, licenza_altezza=v["licenza"], attribuzione_altezza=v["attribuzione"])
     if e.get("quota_lidar") is not None:
-        p.update(quota_terreno=float(e["quota_lidar"]), fonte_quota="DTM LiDAR PST 1 m")
+        p.update(quota_terreno=float(e["quota_lidar"]),
+                 fonte_quota="DTM LiDAR PST 1 m" if fl == "pst" else f"DTM {v.get('nome_breve') or v['nome']} {_m(v['risoluzione'])} m")
     elif e.get("quota_dbsn") is not None:
         p.update(quota_terreno=float(e["quota_dbsn"]), fonte_quota="quota della sagoma DBSN")
     return p
@@ -562,7 +684,7 @@ def altezze_da_vicini_lidar(features: list[dict], raggio: float = 200.0, minimo:
     con = []
     for f in features:
         p = f.get("properties") or {}
-        if p.get("origine_altezza") == "pst_lidar":
+        if p.get("origine_altezza") in ("pst_lidar", "lidar_regionale"):
             c = _centro(f.get("geometry"))
             if c is not None:
                 con.append((c[0], c[1], float(p["gronda"])))
@@ -584,6 +706,6 @@ def altezze_da_vicini_lidar(features: list[dict], raggio: float = 200.0, minimo:
         m = hs[len(hs) // 2] if len(hs) % 2 else (hs[len(hs) // 2 - 1] + hs[len(hs) // 2]) / 2
         h = round(m * 2) / 2
         p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), qualita="stima", origine_altezza="lidar_vicini",
-                 fonte_altezza=f"stima: mediana dei vicini misurati dal LiDAR PST ({len(hs)} entro {raggio:g} m: {h:g} m)")
+                 fonte_altezza=f"stima: mediana dei vicini misurati dal LiDAR ({len(hs)} entro {raggio:g} m: {h:g} m)")
         n += 1
     return n
