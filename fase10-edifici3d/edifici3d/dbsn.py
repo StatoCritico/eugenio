@@ -1,8 +1,9 @@
 """Sagome del DBSN dell'IGM con le altezze del LiDAR PST del MASE (30/11/2026, decisione di Paolo).
 
-Livello della cascata delle fonti delle pagine 3D dopo le sagome regionali al volo e prima del ripiego OpenStreetMap
-(`documenti/CATENA_SAGOME_2026-11-30.md`). Nelle regioni senza un DB topografico aperto con le altezze (prima fase:
-Calabria, Puglia, Sicilia, Basilicata, Molise) le sagome vengono dal **Database di Sintesi Nazionale** dell'Istituto
+Livello della cascata delle fonti delle pagine 3D dopo gli archivi dei comuni e prima delle sagome regionali al volo e
+del ripiego OpenStreetMap (`documenti/CATENA_SAGOME_2026-11-30.md`, D1 del piano delle altezze). Prima fase (30/11):
+Calabria, Puglia, Sicilia, Basilicata, Molise; tappa 1 (30/11): tutte le 107 province, ciascuna con l'edizione letta
+dalla pagina dei download dell'IGM. Le sagome vengono dal **Database di Sintesi Nazionale** dell'Istituto
 Geografico Militare (strato `edifc`, ODbL 1.0, al Sud per il 98–99 % dai DB topografici regionali), preparate una volta
 per provincia in un **GeoPackage** (`<sigla>.gpkg` in /dati/dbsn, uno per provincia, ~300–400 byte per edificio). Il
 DBSN non ha altezze (`edifc_at` vuoto, verificato il 30/11/2026 su 741.630 edifici): le altezze si misurano dal **LiDAR
@@ -57,13 +58,38 @@ H_MIN, H_MAX = 2.0, 80.0
 RIENTRO_M = 1.0
 MAX_ZIP_MB = 60                   # un riquadro 1x1 pesa ~4 MB (GeoTIFF float32 1000 × 1000)
 
-PROVINCE = {                      # prima fase (regioni senza DB topografico aperto con le altezze)
-    "calabria": ["CS", "CZ", "KR", "RC", "VV"],
-    "puglia": ["BA", "BT", "BR", "FG", "LE", "TA"],
-    "sicilia": ["AG", "CL", "CT", "EN", "ME", "PA", "RG", "SR", "TP"],
-    "basilicata": ["MT", "PZ"],
+PROVINCE = {                      # tutte le province d'Italia (tappa 1, 30/11/2026): 107 sigle DBSN, San Marino escluso
+    "piemonte": ["AL", "AT", "BI", "CN", "NO", "TO", "VB", "VC"],
+    "valle_d_aosta": ["AO"],
+    "lombardia": ["BG", "BS", "CO", "CR", "LC", "LO", "MB", "MI", "MN", "PV", "SO", "VA"],
+    "bolzano": ["BZ"],
+    "trento": ["TN"],
+    "veneto": ["BL", "PD", "RO", "TV", "VE", "VI", "VR"],
+    "friuli_venezia_giulia": ["GO", "PN", "TS", "UD"],
+    "liguria": ["GE", "IM", "SP", "SV"],
+    "emilia_romagna": ["BO", "FC", "FE", "MO", "PC", "PR", "RA", "RE", "RN"],
+    "toscana": ["AR", "FI", "GR", "LI", "LU", "MS", "PI", "PO", "PT", "SI"],
+    "umbria": ["PG", "TR"],
+    "marche": ["AN", "AP", "FM", "MC", "PU"],
+    "lazio": ["FR", "LT", "RI", "RM", "VT"],
+    "abruzzo": ["AQ", "CH", "PE", "TE"],
     "molise": ["CB", "IS"],
+    "campania": ["AV", "BN", "CE", "NA", "SA"],
+    "puglia": ["BA", "BT", "BR", "FG", "LE", "TA"],
+    "basilicata": ["MT", "PZ"],
+    "calabria": ["CS", "CZ", "KR", "RC", "VV"],
+    "sicilia": ["AG", "CL", "CT", "EN", "ME", "PA", "RG", "SR", "TP"],
+    "sardegna": ["CA", "NU", "OR", "SS", "SU"],   # sigle del DBSN (province del 2016, Sud Sardegna = SU)
 }
+ALIAS_REGIONI = {"trentino_alto_adige": ["bolzano", "trento"], "valle_aosta": ["valle_d_aosta"],
+                 "emilia": ["emilia_romagna"], "friuli": ["friuli_venezia_giulia"]}
+
+# Edizioni del DBSN per provincia: si leggono dalla pagina dei download dell'IGM (collegamenti
+# porta-magna/data/dbsn/<SIGLA>_dbsn_<data>.zip). Se la pagina non risponde vale la tabella nota (30/11/2026).
+PAGINA_DOWNLOAD = "https://igmi.esercito.difesa.it/en/?p=1386958"
+DATE_NOTE = {s: ("2025-09-02" if s in ("FR", "LT", "RI", "RM", "VT") else DATA_DBSN)
+             for ps in PROVINCE.values() for s in ps}
+_COLLEGAMENTO = re.compile(r"porta-magna/data/dbsn/([A-Za-z_]+)_dbsn_(\d{4}-\d{2}-\d{2})\.zip")
 SIGLA = re.compile(r"^[A-Z]{2}$")
 
 
@@ -249,7 +275,7 @@ def scrivi_indice(cartella: Path) -> dict:
         except sqlite3.Error:
             continue
         voci.append({"sigla": f.stem, "regione": i.get("regione"), "riquadro": i.get("riquadro"), "edifici": i.get("edifici"),
-                     "data_dbsn": i.get("data_dbsn"), "creato": i.get("creato")})
+                     "data_dbsn": i.get("data_dbsn"), "data_da": i.get("data_da"), "creato": i.get("creato")})
     d = {"fonte": ATTRIBUZIONE_DBSN, "scheda": SCHEDA_DBSN, "licenza": LICENZA_DBSN, "altezze": ATTRIBUZIONE_PST,
          "scheda_altezze": SCHEDA_PST, "province": voci}
     tmp = cartella / "indice.json.nuovo"
@@ -261,6 +287,77 @@ def scrivi_indice(cartella: Path) -> dict:
 # ------------------------------------------------------------------------------------- preparazione (immagine fase 10)
 def regione_di(sigla: str) -> str | None:
     return next((r for r, ps in PROVINCE.items() if sigla in ps), None)
+
+
+def sigle_delle_regioni(regioni: str) -> list[str]:
+    """«tutte» o nomi separati da virgola (Emilia-Romagna, valle d'aosta, trentino_alto_adige…) → sigle, nell'ordine.
+    ValueError per un nome che non c'è."""
+    out = []
+    for r in (x.strip() for x in regioni.split(",") if x.strip()):
+        k = re.sub(r"[^a-z]+", "_", r.lower()).strip("_")
+        if k == "tutte":
+            out += [s for ps in PROVINCE.values() for s in ps]
+            continue
+        chiavi = ALIAS_REGIONI.get(k, [k])
+        for c in chiavi:
+            if c not in PROVINCE:
+                raise ValueError(f"regione non prevista: {r} (tutte, {', '.join(PROVINCE)})")
+            out += PROVINCE[c]
+    return list(dict.fromkeys(out))
+
+
+def date_da_pagina(testo: str) -> dict[str, str]:
+    """{sigla: data} dai collegamenti agli zip delle province nella pagina dei download dell'IGM. Solo sigle di due
+    lettere (gli zip regionali come «Lazio» e San Marino «SMR» si scartano); se una sigla compare con più date vale la
+    più recente."""
+    out: dict[str, str] = {}
+    for s, d in _COLLEGAMENTO.findall(testo or ""):
+        if SIGLA.match(s) and d > out.get(s, ""):
+            out[s] = d
+    return out
+
+
+def date_province(url: str = PAGINA_DOWNLOAD, client=None, tentativi: int = 3) -> tuple[dict[str, str], str]:
+    """(date per sigla, da dove vengono: «pagina IGM» o «tabella nota»). La pagina dell'IGM a volte chiude la connessione
+    al primo colpo: tre tentativi, poi la tabella nota con un avviso nel registro. Le sigle che la pagina non elenca
+    prendono la data della tabella."""
+    import httpx
+    c = client or httpx.Client(timeout=90, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    errore = "nessun collegamento agli zip delle province"
+    try:
+        for k in range(tentativi):
+            try:
+                r = c.get(url)
+                r.raise_for_status()
+                d = date_da_pagina(r.text)
+                if d:
+                    mancano = [s for s in DATE_NOTE if s not in d]
+                    if mancano:
+                        log.warning("DBSN: la pagina dell'IGM non elenca %s: uso la tabella nota", ",".join(mancano))
+                    return {**DATE_NOTE, **d}, "pagina IGM"
+                errore = "nessun collegamento agli zip delle province"
+            except httpx.HTTPError as e:
+                errore = str(e) or type(e).__name__
+            if k + 1 < tentativi:
+                time.sleep(5)
+    finally:
+        if client is None:
+            c.close()
+    log.warning("DBSN: pagina dei download dell'IGM non letta (%s): uso le date note (Lazio 2025-09-02, altre %s)",
+                errore, DATA_DBSN)
+    return dict(DATE_NOTE), "tabella nota"
+
+
+def gia_pronta(uscita: Path, sigla: str, data: str) -> bool:
+    """La provincia ha già il GeoPackage della stessa edizione (data in `info`) con almeno un edificio."""
+    f = Path(uscita) / f"{sigla}.gpkg"
+    if not f.exists():
+        return False
+    try:
+        i = leggi_info(f)
+    except (sqlite3.Error, ValueError):
+        return False
+    return i.get("data_dbsn") == data and bool(i.get("edifici"))
 
 
 def _scarica(url: str, dest: Path, timeout: float = 1800) -> Path:
@@ -319,13 +416,17 @@ def righe_gdb(gdb: Path):
                "quota_dbsn": quota}
 
 
-def prepara(sigla: str, lavoro: Path, uscita: Path, data: str = DATA_DBSN, tieni_zip: bool = False) -> dict:
+def prepara(sigla: str, lavoro: Path, uscita: Path, data: str | None = None, tieni_zip: bool = False,
+            data_da: str = "") -> dict:
     """Una provincia: zip del DBSN in `lavoro` → strato `edifc` → <uscita>/<sigla>.gpkg; poi la cartella temporanea si
-    cancella (anche se qualcosa va storto)."""
+    cancella (anche se qualcosa va storto). `data`: edizione dello zip (senza: tabella nota); `data_da`: da dove viene
+    la data (pagina IGM, tabella nota, --data), scritto in `info`."""
     import shutil
     sigla = sigla.upper()
     if not SIGLA.match(sigla):
         raise ValueError(f"sigla non valida: {sigla}")
+    if not data:
+        data, data_da = DATE_NOTE.get(sigla, DATA_DBSN), data_da or "tabella nota"
     lavoro, uscita = Path(lavoro), Path(uscita)
     uscita.mkdir(parents=True, exist_ok=True)
     tmp = lavoro / f"dbsn_{sigla}"
@@ -344,14 +445,16 @@ def prepara(sigla: str, lavoro: Path, uscita: Path, data: str = DATA_DBSN, tieni
             zf.unlink(missing_ok=True)
         gdb = next(tmp.glob("*.gdb"))
         info = scrivi_gpkg(uscita / f"{sigla}.gpkg", righe_gdb(gdb),
-                           {"sigla": sigla, "regione": regione_di(sigla), "data_dbsn": data, "fonte": ATTRIBUZIONE_DBSN,
-                            "licenza": LICENZA_DBSN, "scheda": SCHEDA_DBSN, "altezze": ATTRIBUZIONE_PST})
+                           {"sigla": sigla, "regione": regione_di(sigla), "data_dbsn": data,
+                            "data_da": data_da or None, "zip": URL_DBSN.format(sigla=sigla, data=data),
+                            "fonte": ATTRIBUZIONE_DBSN, "licenza": LICENZA_DBSN, "scheda": SCHEDA_DBSN,
+                            "altezze": ATTRIBUZIONE_PST})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     scrivi_indice(uscita)
     peso = (uscita / f"{sigla}.gpkg").stat().st_size
-    return {"sigla": sigla, "edifici": info["edifici"], "gpkg_mb": round(peso / 1e6, 1), "zip_mb": round(peso_zip / 1e6, 1),
-            "secondi": round(time.time() - t0)}
+    return {"sigla": sigla, "data_dbsn": data, "edifici": info["edifici"], "gpkg_mb": round(peso / 1e6, 1),
+            "zip_mb": round(peso_zip / 1e6, 1), "secondi": round(time.time() - t0)}
 
 
 # ------------------------------------------------------------------------------------------- LiDAR PST sul momento

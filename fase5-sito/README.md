@@ -2043,3 +2043,13 @@ termini e dice che l'uso interno non ha obblighi. Anche la pagina Mirror, nelle 
 nuova. Il test `test_attribuzione_agpl_in_tutte_le_pagine` controlla il piè di ogni pagina, la sezione della Licenza e
 il file dei termini. Nessuna voce di Novità, perché non cambia nessuna funzione per gli utenti. La versione del sito
 non cambia.
+
+## DBSN in tutte le province (30/11/2026, tappa 1 del piano delle altezze; versione del sito la decide il coordinatore)
+
+- `edificio3d.js`: testo delle fonti del ripiego (`#fonti-osm`) e messaggio dell'attesa aggiornati alla catena D1 (sagome
+  del DBSN nelle province preparate, poi le sagome regionali di Veneto, Sardegna e Campania dove il DBSN manca, poi OSM).
+  `privacy.html` e `sitografia.html` non elencano più le cinque regioni della prima fase. Il comportamento della pagina
+  non cambia: chiede `/api/edifici/osm` solo dove il contesto non è coperto da un archivio del comune; la scelta fra DBSN
+  e sagome regionali la fa il server (README della fase 4, § Sagome DBSN).
+- Prova `tests/test_mappe_browser.py::test_dbsn_chiesto_a_imola_non_a_rimini`: a Rimini (archivio DBTR) nessuna richiesta
+  alla rotta, a Imola sì, con le sagome DBSN mostrate.

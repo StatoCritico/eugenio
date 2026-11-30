@@ -146,3 +146,96 @@ def test_fuori_dalle_province_preparate(client):
     c, _ = client
     d = c.get("/api/edifici/osm?lon=12.565&lat=44.058").json()                        # Rimini: nessun GeoPackage
     assert "sagome" not in d and "lidar" not in d
+
+
+# ------------------------------------------------------------------------------ D1 (tappa 1, 30/11/2026): DBSN prima delle sagome regionali
+PADOVA = (11.8768, 45.4064)
+SUSEGANA = (12.246, 45.850)                    # provincia di Treviso: nessun GeoPackage DBSN nella prova
+
+
+def _q_in(lon, lat, dx, dy, lato=20.0):
+    kx = 111320 * np.cos(np.radians(lat))
+    x, y = lon + dx / kx, lat + dy / 110574
+    return box(x, y, x + lato / kx, y + lato / 110574)
+
+
+def _wfs_veneto(lon, lat):
+    """Tre sagome della Regione del Veneto (EPSG:6876, MultiPolygon con z = 0 come il WFS vero) attorno al punto."""
+    from pyproj import Transformer
+    x0, y0 = Transformer.from_crs("EPSG:4326", "EPSG:6876", always_xy=True).transform(lon, lat)
+    def q(dx):
+        return [[[[x0 + dx, y0, 0], [x0 + dx + 15, y0, 0], [x0 + dx + 15, y0 + 10, 0], [x0 + dx, y0 + 10, 0], [x0 + dx, y0, 0]]]]
+    return {"type": "FeatureCollection", "features": [{"type": "Feature", "id": f"edifici_veneto_feb2022.{i}",
+            "geometry": {"type": "MultiPolygon", "coordinates": q(30 * i)}, "properties": {"edi_ty": "01", "edi_uso": "01"}}
+            for i in range(3)]}
+
+
+@pytest.fixture()
+def veneto(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "DATI", tmp_path)
+    monkeypatch.setattr(C, "CARTELLA_EDIFICI_INTERNA", tmp_path / "edifici")
+    monkeypatch.setattr(C, "CARTELLA_TERRENO", tmp_path / "terreno")
+    monkeypatch.setattr(C, "CARTELLA_DBSN", tmp_path / "dbsn")
+    monkeypatch.setattr(T, "_dtm_cache", None)
+    monkeypatch.setattr(T, "quote_copernicus", lambda punti: [20.0] * len(punti))
+    EO._archivi_cache.update(mtime=None, archivi=[]); EO._celle_cache.clear()
+    for k, v in {"EDIFICI_OSM": True, "EDIFICI_REGIONALI": True, "EDIFICI_DBSN": True, "LIDAR_PST": True, "EDIFICI_OSM_URL": [],
+                 "TURNSTILE_SITEKEY": "", "TURNSTILE_SECRET": ""}.items():
+        monkeypatch.setattr(C, k, v)
+    monkeypatch.setattr(EO.time, "sleep", lambda s: None)
+    monkeypatch.setattr(EO, "_lavora_lidar", lambda: None)
+    EO._coda_lidar.clear(); EO._in_coda.clear(); EO._lavoratore[0] = None
+    P.limiti.clear()
+    vuoto = b'<?xml version="1.0" encoding="UTF-8"?><osm version="0.6"></osm>'
+    monkeypatch.setattr(S, "_scarica", lambda url, dati=None, timeout=None: httpx.Response(200, content=vuoto, headers={"content-type": "application/osm3s+xml"}))
+    monkeypatch.setattr(S, "istanze_overpass", lambda: ["https://principale/api/interpreter"])
+    wfs = []
+
+    def finto_get(url, timeout=None, headers=None):              # WFS del Veneto: risponde con le sagome attorno al punto chiesto
+        wfs.append(url)
+        lo, la = SUSEGANA if len(wfs) and "bbox=" in url and float(url.split("bbox=")[1].split(",")[1]) > 5.06e6 else PADOVA
+        return httpx.Response(200, json=_wfs_veneto(lo, la), headers={"content-type": "application/json"})
+    monkeypatch.setattr(EO.httpx, "get", finto_get)
+    (tmp_path / "dbsn").mkdir()
+    f = tmp_path / "dbsn" / "PD.gpkg"
+    DB.scrivi_gpkg(f, [{"geom": _q_in(*PADOVA, 30 * k, 0), "edi_uso": "01", "edi_ty": "01", "fonte_dbsn": "05", "area": 400.0,
+                        "quota_dbsn": None} for k in range(4)],
+                   {"sigla": "PD", "regione": "veneto", "data_dbsn": "2025-07-28", "data_da": "pagina IGM"})
+    DB.scrivi_indice(tmp_path / "dbsn")
+    app = FastAPI()
+    app.include_router(EO.router)
+    yield TestClient(app), wfs, f
+    P.limiti.clear()
+    EO._coda_lidar.clear(); EO._in_coda.clear(); EO._lavoratore[0] = None
+
+
+def test_d1_padova_dbsn_prima_delle_sagome_venete(veneto):
+    c, wfs, _ = veneto
+    assert EO.regionali_in_copia(*PADOVA, "x")                        # dentro una provincia DBSN il WFS non si conta
+    d = c.get(f"/api/edifici/osm?lon={PADOVA[0]}&lat={PADOVA[1]}").json()
+    assert d["sagome"]["regione"] == "DBSN" and wfs == []                                    # il WFS del Veneto non si chiama
+    assert {f["properties"]["id"] for f in d["features"]} == {f"dbsn_PD-{i}" for i in range(1, 5)}
+    assert d["lidar"]["stato"] == "in_arrivo" and DB.archivi(C.CARTELLA_DBSN)[0]["data_dbsn"] == "2025-07-28"
+
+
+def test_d1_sagome_venete_fuori_dal_dbsn(veneto):
+    c, wfs, _ = veneto
+    assert not EO.regionali_in_copia(*SUSEGANA, "y")
+    d = c.get(f"/api/edifici/osm?lon={SUSEGANA[0]}&lat={SUSEGANA[1]}").json()
+    assert d["sagome"]["regione"] == "Veneto" and len(wfs) == 1 and "lidar" not in d
+    assert {f["properties"]["id"] for f in d["features"]} == {"veneto_0", "veneto_1", "veneto_2"}
+
+
+def test_d1_dbsn_illeggibile_sagome_venete(veneto):
+    """Il GeoPackage della provincia c'è nell'indice ma non si legge (file rovinato): la rotta passa alle sagome venete."""
+    c, wfs, f = veneto
+    f.write_bytes(b"non sono un GeoPackage")
+    d = c.get(f"/api/edifici/osm?lon={PADOVA[0]}&lat={PADOVA[1]}").json()
+    assert d["sagome"]["regione"] == "Veneto" and len(wfs) == 1
+
+
+def test_d1_dbsn_spento_sagome_venete(veneto, monkeypatch):
+    c, wfs, _ = veneto
+    monkeypatch.setattr(C, "EDIFICI_DBSN", False)
+    d = c.get(f"/api/edifici/osm?lon={PADOVA[0]}&lat={PADOVA[1]}").json()
+    assert d["sagome"]["regione"] == "Veneto" and len(wfs) == 1

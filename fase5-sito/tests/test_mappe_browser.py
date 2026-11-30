@@ -1490,6 +1490,34 @@ def test_sagome_dbsn_con_lidar_in_arrivo_in_modelli3d(browser, base, tmp_path):
     ctx.close()
 
 
+
+def test_dbsn_chiesto_a_imola_non_a_rimini(browser, base, tmp_path):
+    """Tappa 1 (30/11/2026, D1): dove c'è l'archivio del comune (Rimini, DBTR) la pagina non chiede nulla a /api/edifici/osm
+    (quindi nemmeno il DBSN); a Imola, fuori dai comuni preparati, lo chiede e mostra le sagome del DBSN che il server dà
+    al posto di OSM (e, in Veneto, al posto delle sagome regionali al volo)."""
+    dati = _diciannove_comuni(tmp_path)
+    imola = (11.7140, 44.3535)
+    risposta = _risposta_dbsn(*imola, in_arrivo=False)
+    ctx, pg = pagina(browser)
+    osm = []
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/edifici/osm?*", lambda r: (osm.append(r.request.url), r.fulfill(status=200, content_type="application/json",
+                                                                                   body=json.dumps(risposta)))[1])
+    pg.goto(base + "modelli3d.html")
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.filter((a) => !a.osm).length === 19", 30000)
+    lo, la = dati["rimini"]["punti"][0]
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lo}, {la}], zoom: 18 }}); {E}.impostaPunto({lo}, {la}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio.startsWith('rimini-')")
+    assert osm == [], osm
+    lo, la = imola[0] + 10 / (111320 * math.cos(math.radians(imola[1]))), imola[1] + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lo}, {la}], zoom: 18 }}); {E}.impostaPunto({lo}, {la}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    assert len(osm) == 1 and "lon=11.71" in osm[0], osm
+    assert "DBSN" in pg.text_content("#fonti-osm") and "dove il DBSN manca" in pg.text_content("#fonti-osm")
+    assert not pg.errori, pg.errori
+    ctx.close()
+
 # ------------------------------------------------------------------- 08/11/2026: ricerca col solo comune, Cesena, barra a sinistra
 PAGINE_RICERCA = ["modelli3d.html", "ortofoto.html"] + [p for p in PAGINE_3D_TUTTE if p != "modelli3d.html"]
 MAPPA_DI = {"ortofoto.html": "window.EUGENIO_ORTOFOTO.stato.mappa"}

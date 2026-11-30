@@ -46,9 +46,11 @@ alla volta ai WFS, almeno un secondo tra due, tetto EDIFICI_REGIONALI_TETTO_ORA 
 regionale, il Copernicus DEM 90 m delle tessere del terreno, anche per gli edifici OSM), così la vista 3D ha il terreno. Se il WFS
 non risponde o non trova sagome resta il ripiego OSM, con l'avviso. EDIFICI_REGIONALI=false le spegne.
 
-**Sagome del DBSN con le altezze LiDAR** (30/11/2026, decisione di Paolo; `documenti/CATENA_SAGOME_2026-11-30.md`): fuori
-dalle regioni con le sagome al volo, nelle province preparate con `edifici3d dbsn` (GeoPackage in CARTELLA_DBSN, letti
-con sqlite3) la rotta dà le **sagome del DBSN dell'IGM** (ODbL 1.0) e gli edifici OSM non si aggiungono. Altezze: LiDAR
+**Sagome del DBSN con le altezze LiDAR** (30/11/2026, decisione di Paolo; `documenti/CATENA_SAGOME_2026-11-30.md`): nelle
+province preparate con `edifici3d dbsn` (GeoPackage in CARTELLA_DBSN, letti con sqlite3) la rotta dà le **sagome del DBSN
+dell'IGM** (ODbL 1.0) e gli edifici OSM non si aggiungono. **D1** (tappa 1, 30/11/2026): il DBSN viene **prima** delle
+sagome regionali al volo; Veneto, Sardegna e Campania le danno solo dove la provincia DBSN non è preparata o il suo
+GeoPackage non si legge (e in quel caso la cella non chiede nulla al WFS regionale). Altezze: LiDAR
 PST del MASE già misurato (`pst_lidar`, CC BY 4.0, anno del volo) → edificio OSM sovrapposto (height, piani) → mediana dei
 vicini LiDAR (`lidar_vicini`), DBTR o OSM → 9 m. Le celle di 0,01° della zona non ancora misurate vanno in una **coda in
 sottofondo** (una alla volta, tetto LIDAR_PST_TETTO_ORA all'ora): DTM e DSM del riquadro si scaricano in
@@ -292,9 +294,23 @@ def _copia_reg_valida(fonte_id: str, nome: str) -> bool:
         return False
 
 
+def dbsn_nel_punto(lo: float, la: float) -> bool:
+    """Il punto è nel riquadro di una provincia DBSN preparata (D1: lì il WFS regionale non si chiama)?"""
+    if not C.EDIFICI_DBSN or DB is None:
+        return False
+    try:
+        return any(v["riquadro"][0] <= lo <= v["riquadro"][2] and v["riquadro"][1] <= la <= v["riquadro"][3]
+                   for v in DB.archivi(C.CARTELLA_DBSN))
+    except Exception:   # noqa: BLE001
+        return False
+
+
 def regionali_in_copia(lo: float, la: float, nome: str) -> bool:
-    """La cella non chiede nulla al WFS regionale (fuori dalle regioni con le sagome al volo, o sagome già in copia)?"""
+    """La cella non chiede nulla al WFS regionale (fuori dalle regioni con le sagome al volo, dentro una provincia DBSN
+    preparata, o sagome già in copia)?"""
     if not C.EDIFICI_REGIONALI or SR is None:
+        return True
+    if dbsn_nel_punto(lo, la):
         return True
     try:
         fonte = SR.fonte_nel_punto(lo, la)
@@ -599,9 +615,10 @@ def edifici_osm(request: Request, lon: float = Query(...), lat: float = Query(..
                 scrivi_copia(nome, d)
         finally:
             _turno.release()
-    risposta = con_sagome_regionali(con_altezze_vicine(d), nome)
+    base = con_altezze_vicine(d)
+    risposta = con_sagome_dbsn(base)                    # D1 (30/11/2026, tappa 1): il DBSN prima delle sagome regionali
     if not risposta.get("sagome"):
-        risposta = con_sagome_dbsn(risposta)            # 30/11/2026: DBSN dove non ci sono sagome regionali
+        risposta = con_sagome_regionali(base, nome)     # al volo solo dove la provincia DBSN manca o non si legge
     if "quote_dtm" not in risposta:
         risposta = con_quote(risposta)                  # 09/11/2026 b: anche gli edifici OSM alla quota del terreno
     s = risposta.get("sagome") or {}

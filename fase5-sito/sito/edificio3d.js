@@ -345,7 +345,7 @@
     const k = `${Math.round(lat / CELLA_OSM)}_${Math.round(lon / CELLA_OSM)}`;
     if (!stato.osm.celle.has(k)) {
       stato.osm.celle.set(k, (async () => {
-        messaggio("messaggio", "Attorno a questo punto manca il DB topografico: chiedo gli edifici al server (sagome della Regione dove ci sono, altrimenti OpenStreetMap; può volerci qualche secondo)…");
+        messaggio("messaggio", "Attorno a questo punto manca il DB topografico: chiedo gli edifici al server (sagome del DBSN o della Regione dove ci sono, altrimenti OpenStreetMap; può volerci qualche secondo)…");
         const r = await fetch(`/api/edifici/osm?lon=${lon.toFixed(6)}&lat=${lat.toFixed(6)}`);
         let d = null;
         try { d = await r.json(); } catch { d = null; }
@@ -3272,10 +3272,12 @@
         o.appendChild(b); $("fonti-3d").append(" ", o);
       }
       if (stato.osmAttivo && $("fonti-3d")) {
-        const o = h("span", null, "Fuori dal DBTR (ripiego): in Veneto sagome della Regione del Veneto – Edifici del Veneto (feb. 2022), IODL 2.0, "
-          + "con le altezze di OpenStreetMap; in Calabria, Puglia, Sicilia, Basilicata e Molise sagome del DBSN – Istituto Geografico "
-          + "Militare, ODbL 1.0, con le altezze del LiDAR del Piano Straordinario di Telerilevamento – Ministero dell'Ambiente e della "
-          + "Sicurezza Energetica, CC BY 4.0; altrove edifici © OpenStreetMap contributors, ODbL 1.0; altezze in parte stimate.");
+        // (30/11/2026, tappa 1 – D1) il DBSN in tutte le province preparate, prima delle sagome regionali al volo
+        const o = h("span", null, "Fuori dal DBTR (ripiego): sagome del DBSN – Istituto Geografico Militare, ODbL 1.0, nelle province "
+          + "preparate sul server, con le altezze del LiDAR del Piano Straordinario di Telerilevamento – Ministero dell'Ambiente e della "
+          + "Sicurezza Energetica, CC BY 4.0; dove il DBSN manca, in Veneto sagome della Regione del Veneto – Edifici del Veneto "
+          + "(feb. 2022), IODL 2.0, e in Sardegna e Campania quelle della Regione, CC BY 4.0, con le altezze di OpenStreetMap; altrove "
+          + "edifici © OpenStreetMap contributors, ODbL 1.0; altezze in parte stimate.");
         o.id = "fonti-osm"; o.hidden = true; $("fonti-3d").append(" ", o);
       }
       stato.mappa = await creaMappa();
