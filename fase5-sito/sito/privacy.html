@@ -11,12 +11,12 @@ try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage
 if(t==="light")d.dataset.theme="light";if(/^(ambra|indaco|lime|verde)$/.test(v))d.dataset.vestito=v;
 var f=localStorage.getItem("menu-fissato");if(/^(clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|statistiche)$/.test(f))d.dataset.menuFissato=f}catch(e){}
 function eugenioLoghi(){var d=document.documentElement,v=d.dataset.vestito||"corallo",t=d.dataset.theme==="light"?"chiaro":"scuro";
-document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261130a";if(i.getAttribute("src")!==s)i.src=s})}</script>
-<script src="protezione.js?v=20261130a"></script>
-<script src="numeri.js?v=20261130a"></script>
-<link rel="stylesheet" href="stile.css?v=20261130a">
-<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261130a">
-<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261130a">
+document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261130b";if(i.getAttribute("src")!==s)i.src=s})}</script>
+<script src="protezione.js?v=20261130b"></script>
+<script src="numeri.js?v=20261130b"></script>
+<link rel="stylesheet" href="stile.css?v=20261130b">
+<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261130b">
+<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261130b">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
 </head>
@@ -24,7 +24,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <!-- testata -->
 <header class="testata">
   <div class="testata-alta">
-    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261130a" alt="EuGEnio" width="153" height="28"></a>
+    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261130b" alt="EuGEnio" width="153" height="28"></a>
     <script>eugenioLoghi()</script>
     <span class="sezione">un servizio per uno <a href="https://statocritico.it">Stato Critico</a></span>
     <nav class="menu-info" aria-label="Altre pagine">
@@ -32,7 +32,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <a href="faq.html">F.A.Q.</a>
       <a href="sitografia.html">Sitografia</a>
       <a href="mirror.html">Mirror</a>
-      <a href="novita.html" class="voce-novita" data-ultima="20261130a">Novità</a>
+      <a href="novita.html" class="voce-novita" data-ultima="20261130b">Novità</a>
       <a href="esempi.html">Esempi</a>
       <a href="contributi.html">Contributi</a>
       <a href="contatti.html">Contattaci</a>
@@ -63,7 +63,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <ul><li><a href="indici-prezzi.html">Indici dei prezzi</a></li><li><a href="indicatori.html">Costi energetici Sanità</a></li><li><a href="rete-elettrica.html">Stato della rete elettrica</a></li><li><a href="elettricita.html">Produzione e consumi di elettricità</a></li><li><a href="carichi.html">Carichi elettrici</a></li><li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <h2>Altre pagine</h2>
-        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261130a">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
+        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261130b">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
         <h2 id="aspetto-telefono">Aspetto</h2>
         <div class="vestito">
           <ul class="vestito-elenco" id="vestiti-telefono" role="listbox" aria-labelledby="aspetto-telefono" aria-orientation="horizontal" tabindex="0">
@@ -286,9 +286,19 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       dal DBTR, e le tessere della mappa per lo strato «Contorni degli edifici» – e, quando cerchi una via senza numero civico
       nelle mappe, il codice ISTAT del comune e le parole del nome della via, senza altri dati su di te.</li>
     <li><strong>Servizio di download del LiDAR del Ministero dell'Ambiente e della Sicurezza Energetica</strong>
-      (<a href="https://sim.mase.gov.it/pst/">sim.mase.gov.it</a>): nelle zone con le sagome del DBSN (Calabria, Puglia, Sicilia,
-      Basilicata, Molise) riceve dal server di EuGEnio, non dal tuo browser, il centro di un riquadro di circa 1 km da misurare
-      e il suo codice, senza altri dati su di te.</li>
+      (<a href="https://sim.mase.gov.it/pst/">sim.mase.gov.it</a>): nelle zone con le sagome del DBSN (le province preparate sul
+      server) riceve dal server di EuGEnio, non dal tuo browser, solo il riquadro della cella di circa 1 km da misurare
+      (il suo centro e il suo codice), senza altri dati su di te.</li>
+    <li><strong>Servizi LiDAR delle Province autonome di Bolzano e di Trento</strong>
+      (<a href="https://geoservices9.civis.bz.it/geoserver/ows">geoservices9.civis.bz.it</a>, servizio WCS del geocatalogo di
+      Bolzano; <a href="https://siat.provincia.tn.it/">siat.provincia.tn.it</a>, SIAT di Trento): nelle zone con le sagome del
+      DBSN di quelle due province ricevono dal server di EuGEnio, non dal tuo browser, solo il riquadro della cella di circa
+      1 km da misurare (a Trento i nomi delle tessere di 500 m che lo toccano), senza altri dati su di te. I file
+      scaricati si cancellano subito dopo il calcolo.</li>
+    <li><strong>Dati preparati in anticipo</strong>: le sagome del DBSN dell'Istituto Geografico Militare, le altezze del
+      DB topografico della Regione Lombardia e la stima di quartiere GHSL del Joint Research Centre della Commissione europea
+      il server li scarica una volta, per provincia o per tutta Italia, senza alcun legame con le tue ricerche: a questi
+      servizi non arriva nulla di quello che fai sul sito.</li>
     <li><strong>Cartografia catastale dell'Agenzia delle Entrate</strong> (servizio WFS INSPIRE,
       <a href="https://wfs.cartografia.agenziaentrate.gov.it/inspire/wfs/owfs01.php?SERVICE=WFS&amp;REQUEST=GetCapabilities">wfs.cartografia.agenziaentrate.gov.it</a>):
       quando cerchi un indirizzo con il numero civico (o foglio e particella) nelle mappe, riceve dal server di EuGEnio, non dal
@@ -335,10 +345,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 </main>
 <footer class="piede">
   <!-- piede -->
-  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261130a" alt="" width="44" height="44">
+  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261130b" alt="" width="44" height="44">
   <p class="piede-testi">EuGEnio è un servizio di <a href="https://statocritico.it">Stato Critico</a>. Codice open source su <a href="https://github.com/statocritico/eugenio">GitHub</a>. <a href="privacy.html">Privacy</a> · <a href="contatti.html">Contattaci</a> · <a href="licenza.html">Licenza</a> (codice AGPL con <a href="licenza.html#attribuzione">termini aggiuntivi</a>, dati <a href="licenza.html#dati">CC BY 4.0</a>). <span class="piede-attribuzione">EuGEnio © 2026 Paolo Bianco – Stato Critico – <a href="https://eugenio.statocritico.it">https://eugenio.statocritico.it</a></span></p>
   <!-- /piede -->
 </footer>
-<script src="aspetto.js?v=20261130a"></script>
+<script src="aspetto.js?v=20261130b"></script>
 </body>
 </html>

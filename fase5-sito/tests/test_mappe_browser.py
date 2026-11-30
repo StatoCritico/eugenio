@@ -1490,6 +1490,158 @@ def test_sagome_dbsn_con_lidar_in_arrivo_in_modelli3d(browser, base, tmp_path):
     ctx.close()
 
 
+
+def test_dbsn_chiesto_a_imola_non_a_rimini(browser, base, tmp_path):
+    """Tappa 1 (30/11/2026, D1): dove c'è l'archivio del comune (Rimini, DBTR) la pagina non chiede nulla a /api/edifici/osm
+    (quindi nemmeno il DBSN); a Imola, fuori dai comuni preparati, lo chiede e mostra le sagome del DBSN che il server dà
+    al posto di OSM (e, in Veneto, al posto delle sagome regionali al volo)."""
+    dati = _diciannove_comuni(tmp_path)
+    imola = (11.7140, 44.3535)
+    risposta = _risposta_dbsn(*imola, in_arrivo=False)
+    ctx, pg = pagina(browser)
+    osm = []
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/edifici/osm?*", lambda r: (osm.append(r.request.url), r.fulfill(status=200, content_type="application/json",
+                                                                                   body=json.dumps(risposta)))[1])
+    pg.goto(base + "modelli3d.html")
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.filter((a) => !a.osm).length === 19", 30000)
+    lo, la = dati["rimini"]["punti"][0]
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lo}, {la}], zoom: 18 }}); {E}.impostaPunto({lo}, {la}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio.startsWith('rimini-')")
+    assert osm == [], osm
+    lo, la = imola[0] + 10 / (111320 * math.cos(math.radians(imola[1]))), imola[1] + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lo}, {la}], zoom: 18 }}); {E}.impostaPunto({lo}, {la}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    assert len(osm) == 1 and "lon=11.71" in osm[0], osm
+    assert "DBSN" in pg.text_content("#fonti-osm") and "dove il DBSN manca" in pg.text_content("#fonti-osm")
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_altezza_ghsl_in_scheda_legenda_e_report(browser, base, tmp_path):
+    """30/11/2026, tappa 4: sagoma DBSN con l'altezza GHSL (origine «ghsl»): nota «stima di quartiere (GHSL 100 m), non una
+    misura dell'edificio» nella fonte del corpo, nella nota sotto la mappa e nella legenda; attribuzione del JRC nel report."""
+    _archivio_tetti(tmp_path)
+    d = _risposta_dbsn(in_arrivo=False)
+    nota = "stima di quartiere (GHSL 100 m), non una misura dell'edificio"
+    d["features"][0]["properties"].update(gronda=14.5, altezza=14.5, piani=5, origine_altezza="ghsl", qualita="stima",
+                                          licenza="ODbL 1.0; altezza CC BY 4.0", nota_altezza=nota,
+                                          fonte_altezza=f"{nota}: altezza media netta degli edifici della cella di 100 m del GHS-BUILT-H R2023A del JRC (2018, CC BY 4.0): 14.5 m")
+    d["features"][0]["properties"].pop("anno_volo", None)
+    d["ghsl"] = {"corpi": 1, "nota": nota, "versione": "GHS-BUILT-H R2023A (ANBH, 2018, 100 m)", "anno": 2018, "licenza": "CC BY 4.0",
+                 "attribuzione": "GHS-BUILT-H R2023A – © Unione europea, Joint Research Centre (CC BY 4.0)",
+                 "scheda": "https://human-settlement.emergency.copernicus.eu/ghs_buH2023.php"}
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(38.9))
+    pg.route("**/api/edifici/osm?*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(d)))
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+    lon, lat = 16.5945 + 10 / (111320 * math.cos(math.radians(38.9055))), 38.9055 + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    assert "GHS-BUILT-H" in pg.text_content("#fonti-osm")
+    pg.evaluate("document.getElementById('genera-3d').click()")
+    attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
+    c = pg.evaluate(f"(() => {{ const c = {s}.corpi[0]; return [c.gronda, c.origine_altezza, c.fonte_altezza, {E}.livelloFonte(c)]; }})()")
+    assert c[0] == 14.5 and c[1] == "ghsl" and c[2].startswith(nota) and c[3] == "sagome regionali con altezze OSM o stimate", c
+    t = pg.text_content("#nota-altezze-osm")
+    assert "con l'altezza GHSL del JRC" in t and nota in t, t
+    attendi(pg, "document.getElementById('legenda-ghsl') && !document.getElementById('legenda-ghsl').hidden", 10000)
+    assert nota in pg.text_content("#legenda-ghsl")
+    rep = pg.evaluate(f"{E}.corpoReport()")
+    assert any("Joint Research Centre" in f for f in rep["fonti"]) and any(nota in n for n in rep["note"]), rep
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_sagome_dbsn_con_altezze_regionali_d2(browser, base, tmp_path):
+    """30/11/2026 (tappa 2): a Lodi il server dà le sagome DBSN con l'altezza del DBGT della Lombardia; D2 (modificata nel
+    pomeriggio): regionale 2008 + LiDAR 2010 → vale la regionale (gronda) e la fonte dell'altezza riporta l'altra misura
+    (LiDAR); livello «sagome DBSN con altezze del DB regionale», conteggio nella nota, attribuzione della Regione."""
+    _archivio_tetti(tmp_path)
+    lon0, lat0 = 9.4955, 45.3155
+    d = _risposta_dbsn(lon0, lat0, in_arrivo=False)
+    reg = {"Regione Lombardia – DBGT, Unità volumetrica (CC BY 4.0)"}
+    d["features"][0]["properties"].update(gronda=10.5, altezza=10.5, origine_altezza="regionale", anno_regionale=2008,
+                                           licenza="ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)",
+                                           qualita="misurata (DB topografico regionale, 2008)",
+                                           fonte_altezza="DBGT Lombardia – Unità volumetrica (020101) (2008): altezza 10,5 m",
+                                           altra_misura={"origine": "pst_lidar", "altezza": 12.0, "anno": 2010})
+    del d["features"][0]["properties"]["anno_volo"]
+    d["features"][1]["properties"]["altra_misura"] = {"origine": "regionale", "altezza": 0.8, "anno": 2008}   # regionale non valida
+    d["sagome"].update(altezze_regionali=1, altezze_lidar=1, attribuzione_altezze_regionali=sorted(reg))
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(lat0))
+    pg.route("**/api/edifici/osm?*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(d)))
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+    lon, lat = lon0 + 10 / (111320 * math.cos(math.radians(lat0))), lat0 + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    assert "Regione Lombardia – DBGT" in pg.text_content("#fonti-osm")
+    pg.evaluate("document.getElementById('genera-3d').click()")
+    attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
+    c = pg.evaluate(f"(() => {{ const c = {s}.corpi[0]; return [c.gronda, c.licenza, c.origine_altezza, {E}.livelloFonte(c), c.fonte_altezza]; }})()")
+    assert c[:4] == [10.5, "ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)", "regionale", "sagome DBSN con altezze del DB regionale"], c
+    assert "altra misura: LiDAR PST 12 m (2010) (vale l'altezza di gronda del DB regionale)" in c[4], c
+    nota = pg.text_content("#nota-altezze-osm")
+    assert "dal DB topografico della Regione" in nota, nota
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_sagome_dbsn_con_lidar_regionale_in_modelli3d(browser, base, tmp_path):
+    """(tappa 3, 30/11/2026) Altezze misurate dal LiDAR della Provincia autonoma di Trento (`lidar_regionale`): livello
+    «sagome DBSN con altezze LiDAR», nome e anno della fonte nella nota delle altezze, attribuzione della Provincia (CC BY
+    4.0) e del MASE nelle fonti del report, una riga per fonte."""
+    _archivio_tetti(tmp_path)
+    r = _risposta_dbsn(in_arrivo=False)
+    tn = {"id": "tn_2014", "nome": "LiDAR della Provincia autonoma di Trento", "licenza": "CC BY 4.0", "anni": [2014],
+          "attribuzione": "Provincia autonoma di Trento – LiDAR PAT 2014/2018, DSM First − DTM 0,5 m (CC BY 4.0)",
+          "scheda": "https://geodati.gov.it/resource/id/p_TN:9bb00ab2-8c9e-4afd-aac4-8b6caef3edc9"}
+    pst = {"id": "pst", "nome": "LiDAR PST del MASE", "licenza": "CC BY 4.0", "anni": [2012], "scheda": "https://sim.mase.gov.it/pst/",
+           "attribuzione": "LiDAR del Piano Straordinario di Telerilevamento – Ministero dell'Ambiente e della Sicurezza Energetica (CC BY 4.0)"}
+    r["features"][0]["properties"].update(origine_altezza="lidar_regionale", anno_volo=2014, fonte_lidar="tn_2014",
+                                          qualita="misurata (LiDAR della Provincia autonoma di Trento, volo 2014)",
+                                          fonte_altezza="LiDAR della Provincia autonoma di Trento (2014), 0,5 m: 90° percentile di DSM − DTM su 800 pixel (12 m)")
+    r["lidar"].update(fonti=[tn, pst], nome=f"{tn['nome']} e {pst['nome']}")
+    r["sagome"]["attribuzione_altezze"] = f"{tn['attribuzione']}; {pst['attribuzione']}"
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(38.9))
+    pg.route("**/api/edifici/osm?*", lambda q: q.fulfill(status=200, content_type="application/json", body=json.dumps(r)))
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+    lon, lat = 16.5945 + 10 / (111320 * math.cos(math.radians(38.9055))), 38.9055 + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    pg.evaluate("document.getElementById('genera-3d').click()")
+    attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
+    c = pg.evaluate(f"(() => {{ const c = {s}.corpi[0]; return [c.origine_altezza, {E}.livelloFonte(c)]; }})()")
+    assert c == ["lidar_regionale", "sagome DBSN con altezze LiDAR"], c
+    nota = pg.text_content("#nota-altezze-osm")
+    assert "misurati dal LiDAR della Provincia autonoma di Trento (2014)" in nota and "misurati dal LiDAR del MASE" in nota, nota
+    rep = pg.evaluate(f"{E}.corpoReport()")
+    assert any(f.startswith("Provincia autonoma di Trento – LiDAR PAT") for f in rep["fonti"]), rep["fonti"]
+    assert any("Ministero dell'Ambiente" in f for f in rep["fonti"])
+    assert any("LiDAR della Provincia autonoma di Trento (2014) e LiDAR PST del MASE (2012)" in n for n in rep["note"]), rep["note"]
+    assert "Trento" in pg.text_content("#fonti-osm")
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
 # ------------------------------------------------------------------- 08/11/2026: ricerca col solo comune, Cesena, barra a sinistra
 PAGINE_RICERCA = ["modelli3d.html", "ortofoto.html"] + [p for p in PAGINE_3D_TUTTE if p != "modelli3d.html"]
 MAPPA_DI = {"ortofoto.html": "window.EUGENIO_ORTOFOTO.stato.mappa"}

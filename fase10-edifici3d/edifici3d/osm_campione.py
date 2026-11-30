@@ -262,11 +262,16 @@ def corpi_al_volo(testo: bytes | str, lon: float, lat: float, altezza_stima: flo
 RAGGIO_VICINI = 200.0
 MINIMO_VICINI = 3
 ORIGINI = ("osm_height", "osm_piani", "dbtr_vicini", "osm_vicini", "fissa")   # osm_vicini: sagome regionali (08/11/2026)
+# (30/11/2026) origini delle sagome DBSN e del GHSL (tappa 4): riconosciute (prima il LiDAR contava come «fissa» e i vicini
+# DBTR potevano sovrascriverlo) e contate in «altezze» solo se ci sono
+# (30/11/2026, riunione delle tappe) anche lidar_regionale (Bolzano, Trento) e regionale (DB topografico della Regione):
+# senza queste due i vicini DBTR potevano sovrascrivere misure vere
+ORIGINI_ALTRE = ("regionale", "lidar_regionale", "pst_lidar", "lidar_vicini", "ghsl")
 
 
 def origine_altezza(p: dict) -> str:
     """Origine dell'altezza di un corpo OSM dalle sue proprietà."""
-    if p.get("origine_altezza") in ORIGINI:
+    if p.get("origine_altezza") in ORIGINI + ORIGINI_ALTRE:
         return p["origine_altezza"]
     f = str(p.get("fonte_altezza", ""))
     if f.startswith("OSM height"):
@@ -280,9 +285,10 @@ def conta_altezze(d: dict) -> dict:
     """Conteggi per origine (chiave «altezze») e i due totali di prima (altezze_stimate, altezze_osm)."""
     n = {k: 0 for k in ORIGINI}
     for f in d.get("features", []):
-        n[origine_altezza(f["properties"])] += 1
+        o = origine_altezza(f["properties"])
+        n[o] = n.get(o, 0) + 1
     d["altezze"] = n
-    d["altezze_stimate"] = n["dbtr_vicini"] + n["osm_vicini"] + n["fissa"]
+    d["altezze_stimate"] = n["dbtr_vicini"] + n["osm_vicini"] + n["fissa"] + n.get("lidar_vicini", 0) + n.get("ghsl", 0)
     d["altezze_osm"] = n["osm_height"] + n["osm_piani"]
     return d
 

@@ -117,6 +117,36 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Altezze in tutta Italia: riunione delle quattro tappe (30/11/2026, `?v=20261130b`, release `v2026.11.30c`)
+
+- Versione del sito `?v=20261130b` in tutte le pagine (`costruisci_pagine.py`), voce in cima a `novita.toml`
+  («Edifici 3D in tutta Italia: sagome dell'IGM, altezze regionali e più LiDAR»), `EUGENIO_PER_AGENTI.md` (le due copie
+  uguali, radice e `sito/`) e `llms.txt` con le origini `regionale`, `lidar_regionale`, `ghsl` e il DBSN in tutta Italia.
+- `edificio3d.js`: origini dell'altezza `regionale`, `lidar_regionale`, `pst_lidar`, …, `ghsl`, `fissa` nella stessa
+  lista (`ORIGINI_ALTEZZA`, `contaOrigini`); **D2 modificata da Paolo** (30/11 pomeriggio): dove c'è l'altezza del DB
+  regionale vale quella e la fonte dell'altezza aggiunge «; altra misura: LiDAR PST 12 m (2010) (vale l'altezza di gronda
+  del DB regionale)» (`testoAltraMisura`; se l'altezza regionale non è valida vale il LiDAR e il testo lo dice); vicini
+  misurati «dal LiDAR o dal DB regionale»; Bolzano con «(2013, data della scheda)» nel nome della fonte (`anno_da_scheda`
+  di `lidar.fonti`); testo unico delle fonti del ripiego (`#fonti-osm`: DBSN, LiDAR delle Province, sagome regionali dove
+  il DBSN manca, OSM, GHSL, DBGT della Lombardia).
+- `privacy.html`: i servizi LiDAR (MASE, Bolzano, Trento) ricevono dal server solo il riquadro della cella; IGM, Regione
+  Lombardia e JRC si scaricano in anticipo senza legame con le ricerche. `sitografia.html`: voce «DBGT, Unità
+  volumetrica – Regione Lombardia» e nota sull'anno di Bolzano.
+- Test: `tests/test_mappe_browser.py::test_sagome_dbsn_con_altezze_regionali_d2` (regionale 2008 + LiDAR 2010 → vale la
+  regionale, LiDAR come altra misura) con le prove delle quattro tappe.
+
+## Modelli 3D: altezze dai LiDAR regionali sul momento (30/11/2026, tappa 3 delle altezze; versione da fissare alla riunione dei rami)
+
+- `edificio3d.js`: origine dell'altezza `lidar_regionale` (sagome DBSN misurate dal LiDAR della Provincia autonoma di
+  Trento o di Bolzano, registro `fase10-edifici3d/fonti/lidar_momento.toml`) accanto a `pst_lidar`: livello «sagome DBSN
+  con altezze LiDAR», conteggio nella nota delle altezze («N misurati dal LiDAR della Provincia autonoma di Trento (2014)»),
+  messaggi «in calcolo» / «arrivate» con il nome delle fonti dal server (`lidar.fonti`, funzione `nomeLidar`; senza
+  `lidar.fonti` resta «LiDAR del MASE»), nota e fonti del report con **una riga di attribuzione per fonte**; testo delle
+  fonti del ripiego con Trento (CC BY 4.0) e Bolzano (CC0 1.0).
+- `sitografia.html`: voci «LiDAR PAT 2014/2018 – Provincia autonoma di Trento» (CC BY 4.0) e «DSM e DTM 0,5 m – Provincia
+  autonoma di Bolzano» (CC0 1.0).
+- Test: `tests/test_mappe_browser.py::test_sagome_dbsn_con_lidar_regionale_in_modelli3d`.
+
 ## Numeri col punto delle migliaia ovunque (20/11/2026, richiesta di Paolo; `?v=20261121a`)
 
 Modulo comune `sito/numeri.js` (`window.EUGENIO_NUMERI.formato(v, decimali, minimi, vuoto)` e `raggruppa(testo)`), nella
@@ -2043,3 +2073,13 @@ termini e dice che l'uso interno non ha obblighi. Anche la pagina Mirror, nelle 
 nuova. Il test `test_attribuzione_agpl_in_tutte_le_pagine` controlla il piè di ogni pagina, la sezione della Licenza e
 il file dei termini. Nessuna voce di Novità, perché non cambia nessuna funzione per gli utenti. La versione del sito
 non cambia.
+
+## DBSN in tutte le province (30/11/2026, tappa 1 del piano delle altezze; versione del sito la decide il coordinatore)
+
+- `edificio3d.js`: testo delle fonti del ripiego (`#fonti-osm`) e messaggio dell'attesa aggiornati alla catena D1 (sagome
+  del DBSN nelle province preparate, poi le sagome regionali di Veneto, Sardegna e Campania dove il DBSN manca, poi OSM).
+  `privacy.html` e `sitografia.html` non elencano più le cinque regioni della prima fase. Il comportamento della pagina
+  non cambia: chiede `/api/edifici/osm` solo dove il contesto non è coperto da un archivio del comune; la scelta fra DBSN
+  e sagome regionali la fa il server (README della fase 4, § Sagome DBSN).
+- Prova `tests/test_mappe_browser.py::test_dbsn_chiesto_a_imola_non_a_rimini`: a Rimini (archivio DBTR) nessuna richiesta
+  alla rotta, a Imola sì, con le sagome DBSN mostrate.

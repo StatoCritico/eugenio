@@ -240,6 +240,11 @@ def tetto_globale(tipo: str, tetto: int, peso: int = 1) -> bool:
     return limiti.prova(_TUTTI, tipo, max(0, int(tetto)), 3600, peso)
 
 
+def usate_globali(tipo: str) -> int:
+    """Chiamate contate nell'ultima ora per tutto il sito sotto `tipo` (tetti di `tetto_globale`)."""
+    return limiti.usate(_TUTTI, tipo, 3600)
+
+
 def zornade_disponibile(previste: int = 1) -> None:
     """503 se le chiamate Zornade previste farebbero superare il tetto orario di tutto il sito."""
     usate = limiti.usate(_TUTTI, "zornade", 3600)

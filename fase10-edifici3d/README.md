@@ -274,16 +274,18 @@ Catena delle fonti delle sagome in Modelli 3D (dall'08/11/2026): modello dell'ut
 ripiego spento).
 
 **Catena delle sagome dal 30/11/2026** (decisione di Paolo, `documenti/CATENA_SAGOME_2026-11-30.md`; `edifici3d/dbsn.py`):
-modello dell'utente → DB topografico caricato nel browser → archivio del comune (DB topografico con altezze) → sagome
-regionali al volo (Veneto, Sardegna, Campania) → **DBSN dell'IGM** (ODbL 1.0, GeoPackage per provincia in `/dati/dbsn`,
-prima fase Calabria, Puglia, Sicilia, Basilicata, Molise; dove c'è, gli edifici OSM **non** si aggiungono) → OpenStreetMap
-al volo → nessun 3D. Altezze delle sagome senza altezza: **LiDAR PST del MASE** (`pst_lidar`: 90° percentile di DSM First
+modello dell'utente → DB topografico caricato nel browser → archivio del comune (DB topografico con altezze) → **DBSN
+dell'IGM** (ODbL 1.0, GeoPackage per provincia in `/dati/dbsn`; prima fase Calabria, Puglia, Sicilia, Basilicata, Molise,
+dalla tappa 1 tutte le province; dove c'è, gli edifici OSM **non** si aggiungono) → sagome regionali al volo (Veneto,
+Sardegna, Campania) **solo dove la provincia DBSN manca** (D1, tappa 1 del 30/11/2026) → OpenStreetMap al volo → nessun
+3D. Altezze delle sagome senza altezza: **LiDAR PST del MASE** (`pst_lidar`: 90° percentile di DSM First
 − DTM sulla sagoma rientrata di 1 m, almeno 10 pixel, 2–80 m, anno del volo dichiarato; CC BY 4.0) → OSM `height` / piani
-→ mediana dei vicini misurati (`lidar_vicini`), DBTR (`dbtr_vicini`) o OSM (`osm_vicini`) → 9 m. Quote: DTM LiDAR 1 m →
+→ mediana dei vicini misurati (`lidar_vicini`), DBTR (`dbtr_vicini`) o OSM (`osm_vicini`) → **GHSL 100 m** (`ghsl`, dal
+30/11/2026, tappa 4, sotto) → 9 m. Quote: DTM LiDAR 1 m →
 quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m → Copernicus.
 
 - **Preparazione** (una volta per provincia, poi a ogni edizione del DBSN): `python -m edifici3d dbsn --regioni calabria
-  --lavoro <temporanea> --uscita /dati/dbsn` (o `--province CZ,KR`). Per ogni provincia: zip del DBSN
+  --lavoro <temporanea> --uscita /dati/dbsn` (o `--province CZ,KR`, o `--regioni tutte --salta-presenti`). Per ogni provincia: zip del DBSN
   (`https://igmi.esercito.difesa.it/porta-magna/data/dbsn/<SIGLA>_dbsn_<data>.zip`, ~1 MB/s, con ripresa), estrazione
   del solo geodatabase, strato `edifc` → `<SIGLA>.gpkg` (WGS84 2D, campi `edi_uso`, `edi_ty`, `fonte_dbsn` = `meta_ist`,
   `cella` di 0,01° con indice, `area`, `quota_dbsn`; colonne LiDAR vuote), poi la cartella temporanea si cancella;
@@ -298,8 +300,131 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   ciascuno) in una cartella temporanea, cancellata subito dopo; risultati in `edifici` e in `celle_lidar` (`fatto`,
   `non_disponibile`, `errore`). Prova dal vivo del 30/11/2026: Rimini, riquadro D44051256_0101 (volo 2008), 1.812 sagome,
   435 con l'altezza (mediana 11 m), 35 s.
-- Test: `tests/test_dbsn.py` (GeoPackage, celle, misura su raster sintetici, servizio del MASE simulato) e
-  `fase4-server/tests/test_edifici_dbsn.py` (rotta).
+- **Tappa 1 – tutte le province** (30/11/2026, piano `documenti/PIANO_ALTEZZE_ITALIA_2026-11-30.md`): `PROVINCE` ha
+  le 107 sigle del DBSN in 21 voci (19 regioni più `bolzano` e `trento`, chiavi come i file di `fonti/`:
+  `emilia_romagna`, `friuli_venezia_giulia`, `valle_d_aosta`…; Sardegna con le sigle del DBSN CA NU OR SS SU; San
+  Marino `SMR` escluso). `--regioni tutte` o nomi separati da virgola (accetta anche «Emilia-Romagna»,
+  `trentino_alto_adige`). **Edizione per provincia**: `dbsn.date_province()` legge la pagina dei download dell'IGM
+  (`https://igmi.esercito.difesa.it/en/?p=1386958`, che rimanda alla pagina «national-synthesis-database-download») e
+  prende la data dai collegamenti `porta-magna/data/dbsn/<SIGLA>_dbsn_<data>.zip` (la più recente se una sigla ne ha
+  due; zip regionali e `SMR` scartati); la pagina a volte chiude la connessione al primo colpo: tre tentativi, poi la
+  **tabella nota** `DATE_NOTE` (Lazio FR LT RI RM VT 2025-09-02, le altre 2025-07-28) con un avviso nel registro.
+  `--data AAAA-MM-GG` forza l'edizione per tutte. La data vera e da dove viene (`data_da`: «pagina IGM», «tabella nota»,
+  «--data») vanno in `info` del GeoPackage (con l'indirizzo dello zip) e in `indice.json`. **`--salta-presenti`**: salta
+  le province con il GeoPackage della stessa edizione (data in `info`, almeno un edificio), rifà quelle con un'edizione
+  diversa (rifarle cancella le altezze LiDAR già misurate: si rimisurano sul momento). Una provincia fallita non ferma le
+  altre: riga `{"sigla": …, "errore": …}` e codice di uscita 1; in fondo una riga `{"fine": true, "preparate", "saltate",
+  "errori", "gpkg_mb"}`. Estratto della pagina (solo i collegamenti) in `tests/dbsn_pagina_igm_campione.html`.
+- **Pesi per tutta Italia** (HEAD sugli zip del 30/11/2026, edizione 2025-07-28 / Lazio 2025-09-02): zip **18,6 GB**
+  in tutto (le 24 province già fatte 4,3 GB, le altre 83 **14,4 GB**; il più grande Roma 795 MB, poi Cosenza 582, Brescia
+  520, Potenza 503, Forlì-Cesena 495). Per regione (MB): Lombardia 2.736, Lazio 2.150, Calabria 1.380, Piemonte 1.352,
+  Emilia-Romagna 1.334, Puglia 1.247, Campania 1.061, Sardegna 1.054, Toscana 947, Veneto 881, Abruzzo 860, Sicilia
+  806, Basilicata 748, Friuli Venezia Giulia 366, Trento 316, Liguria 291, Marche 289, Bolzano 278, Umbria 240, Valle
+  d'Aosta 203, Molise 89. GeoPackage: ~0,23 × lo zip (24 province: 998 MB da 4,3 GB) → ~4,3 GB in tutto, ~3,4 GB in più;
+  temporanei: lo zip e il geodatabase di una provincia alla volta (fino a ~3 GB per Roma). Tempo: a ~1 MB/s ~4 ore di
+  scaricamento più l'elaborazione, in pratica **5–8 ore**.
+- Test: `tests/test_dbsn.py` (GeoPackage, celle, misura su raster sintetici, servizio del MASE simulato; tappa 1:
+  province complete, date dalla pagina e ripiego, `--regioni tutte`, `--salta-presenti`, provincia fallita) e
+  `fase4-server/tests/test_edifici_dbsn.py` (rotta, D1).
+
+- **Altezze dai DB topografici regionali** (tappa 2, 30/11/2026, `edifici3d/altezze_regionali.py`; prima regione
+  Lombardia, DBGT 020101 «Unità volumetrica», `UN_VOL_AV`, CC BY 4.0, adattatore `lombardia_dbgt`):
+  `python -m edifici3d dbsn-altezze --regione lombardia [--province LO,CR] --lavoro <temporanea> --uscita /dati/dbsn`
+  (`--pezzi 189_906` per una prova, `--rifai` per rifare i pezzi già fatti). Il GeoPackage DBSN della provincia deve
+  esserci già (`dbsn --province …`). Colonne aggiunte con `ALTER TABLE` (idempotente; i file vecchi si leggono come
+  prima): `h_regionale` (gronda), `colmo_regionale` (solo se più alto di 0,5 m), `quota_regionale` (base), `fonte_regionale`,
+  `anno_regionale`, `licenza_regionale` («CC BY 4.0 (Regione Lombardia)»), `corpi_regionali`; tabella `pezzi_regionali`
+  (un lavoro interrotto riprende dal pezzo dopo) e voce `altezze_regionali` in `info`. Passi: pezzi di 0,05° con sagome →
+  unità volumetriche del pezzo (+100 m) dall'ArcGIS della Regione a pagine di 2.000, in un GeoJSON temporaneo in
+  `--lavoro` cancellato subito → adattatore → abbinamento in metri (per ogni sagoma: corpi che le stanno dentro per almeno
+  metà della loro area più quello con la sovrapposizione più grande; abbinata se coprono ≥ 50 % della sagoma o se il
+  corpo migliore ha IoU ≥ 0,5; gronda pesata sull'area dei corpi al suolo, colmo = sommità più alta, sotterranei esclusi)
+  → scarti con `plausibilita.giudica` e sotto 1,5 m (l'altezza non si scrive, la sagoma passa a LiDAR/OSM/vicini) →
+  VACUUM. Anno: `DATA_INI` del DBGT, altrimenti `anno_edizione` della fonte in `fonti/regioni.toml` (2025, revisione RNDT
+  del 25/08/2025). Correzione dell'adattatore: con `UN_VOL_EX` «02» (estrusione per altezza, l'87 % dei volumi di Lodi)
+  `UN_VOL_QE` ripete l'altezza e non è una quota: la base è la z dei vertici (prima la quota del terreno veniva 0).
+  **D2** (`con_misura_regionale`, chiamata da `dbsn.proprieta_altezza`; **modificata da Paolo il 30/11/2026 pomeriggio**):
+  dove la sagoma ha un'altezza regionale valida (`regionale_valida`: fra 1,5 e 150 m) **vale quella** (gronda), qualunque
+  sia l'anno del LiDAR; il LiDAR (`pst_lidar`, `lidar_regionale`) vale solo dove la regione non dà un'altezza valida o la
+  sagoma non è abbinata. L'altra misura va sempre in `altra_misura` `{origine, altezza, anno}` e la scheda la mostra
+  («altra misura: LiDAR PST 12 m (2010) (vale l'altezza di gronda del DB regionale)»). Quota: DTM LiDAR → quota
+  regionale → quota Z del DBSN. `lidar_vicini` usa come vicini anche le sagome con l'altezza `regionale`.
+  **Prova dal vivo del 30/11/2026, Lodi** (zip DBSN `LO_dbsn_2025-07-28.zip` 54,6 MB, `dbsn.prepara` 68 s, 49.395 sagome,
+  15,6 MB): 58 pezzi, 180.562 volumi letti (con i doppioni ai margini), 7 min in tutto (~3–10 s per pagina di 2.000);
+  **48.210 sagome abbinate (97,6 %), 48.170 con l'altezza**, 40 scartate, 7.208 con il colmo, 37.182 con un solo corpo e
+  6.078 con due; anni dal `DATA_INI`: 2008 per 48.063 (poi 2007, 2009, 2015, 2019; nessuno dall'edizione); delle 1.185
+  non abbinate 1.119 hanno `fonte_dbsn` «03» (non dal DBGT). Peso: 15,6 → 20,9 MB dopo il VACUUM (+34 %, ~110 byte per
+  edificio). Confronto con il LiDAR PST (`calcola_cella`, celle 949_4531 e 949_4530, volo 2010, 789 sagome con tutte e due):
+  `h_regionale − h_lidar` mediana −1,7 m (p10 −4,3, p25 −2,5, p75 −0,9, p90 −0,3), |Δ| ≤ 1 m nel 28 %, ≤ 2 m nel 63 %;
+  quote: mediana −0,1 m. `UN_VOL_AV` è quindi la **gronda** (il 90° percentile del LiDAR prende parte del tetto). A Lodi
+  il DBGT è del 2008 e il volo PST del 2010: con la D2 modificata vale comunque il DBGT (gronda), il LiDAR resta nella
+  scheda come altra misura.
+  Test: `tests/test_altezze_regionali.py` (abbinamento 1:1, più corpi, sovrapposizione insufficiente, scarti, colonne su
+  un GeoPackage già fatto, provincia col servizio simulato, D2: regionale 2008 + LiDAR 2010 → regionale, LiDAR in
+  `altra_misura`; regionale non valida → LiDAR), `fase4-server/tests/test_edifici_dbsn.py`
+  (`test_altezze_regionali_d2`) e `fase5-sito/tests/test_mappe_browser.py` (`test_sagome_dbsn_con_altezze_regionali_d2`).
+
+- **Tappa 3 – LiDAR sul momento oltre al PST** (30/11/2026, `edifici3d/lidar_momento.py`, `fonti/lidar_momento.toml`):
+  registro delle fonti con nome, area (riquadro WGS84), licenza, attribuzione, scheda, risoluzione, anno del volo, modo di
+  scaricare (`pst_api`, `wcs`, `tessere_ascii` con quadro d'unione WFS, `url_tavola` con l'URL nel quadro), priorità (numero
+  più basso prima: la più recente vince) e stato (`attiva` / `in_attesa`). Attive: **Trento** `tn_2014` (LiDAR PAT
+  2014/2018, DSM First − DTM 0,5 m, CC BY 4.0, quadro `stem:inqlid2014_new`, tessere ASCII di 500 m), **Bolzano** `bz_05`
+  (DSM/DTM 0,5 m, CC0 1.0, WCS di geoservices9 con `geotiff:compression=Deflate`, anno 2013 dalla scheda RNDT), `pst`. In
+  attesa: PNRR 25 cm (`pnrr_dsm`), ER RER 2023-24 (WCS 401), Genova 2018, Sardegna DSM 2008 (`dbu:QU2k_fasciacostiera2008_DTM_DSM1m`),
+  Adige 0,2 m 2024 di Bolzano (trovato nel GetCapabilities, solo l'alveo). `calcola_cella` prova le fonti attive che
+  toccano la cella in ordine; ogni fonte misura solo le sagome che le precedenti non coprono (meno di 10 m² di pixel
+  validi): Bolzano e Trento chiedono solo il riquadro delle sagome della cella (WCS) o solo le tessere che toccano le
+  sagome (unite e cancellate subito). Stessa `misura` (DSM − DTM, 90° percentile, rientro 1 m, 2–80 m): per i raster in
+  metri la sagoma si porta nel sistema del raster; **`PIXEL_MIN` in proporzione alla superficie**: 10 pixel a 1 m = 10 m²,
+  quindi **40 pixel a 0,5 m** (`lidar_momento.pixel_minimi`; 250 a 0,2 m). Colonne nuove con `ALTER TABLE` idempotente
+  (`dbsn.aggiorna_schema`, anche sui GeoPackage già fatti): `edifici.fonte_lidar`, `celle_lidar.fonte`,
+  `celle_lidar.fonti_provate`; le righe senza fonte sono PST. Origine dell'altezza `lidar_regionale` (con anno, licenza e
+  attribuzione della fonte) accanto a `pst_lidar`. A mano: `python -m edifici3d dbsn-lidar --sigla TN --punto LON LAT
+  [--fonti tn_2014]`. Prove dal vivo del 30/11/2026 (container di sviluppo, DBSN BZ e TN 2025-07-28 preparati con
+  `dbsn.prepara`: BZ 151.500 edifici, 40,5 MB; TN 136.696 edifici, 196,7 MB): **Merano** cella 1115_4667, 859 sagome, 679
+  altezze (mediana 13 m), 21 s, 13,6 MB; cella 1116_4667, 766 sagome, 548 altezze (698 da Bolzano, 1 dal PST per le sagome
+  fuori dal DTM 0,5 m), 113 s; **Rovereto** cella 1104_4589, 354 sagome, 349 altezze (mediana 11,5 m), 13–20 s, **112 MB**
+  (15 tessere per prodotto). Test `tests/test_lidar_momento.py` (registro, scelta per priorità e copertura, WCS simulato,
+  ripiego sul PST per le sagome non coperte, tessere ASCII sintetiche con quadro WFS simulato, schema idempotente, errori).
+
+**Altezze GHSL al posto dei 9 m fissi** (30/11/2026, tappa 4, decisione D3 di Paolo; `edifici3d/ghsl.py`): ultimo
+gradino prima dei 9 m per le sagome DBSN, le sagome regionali al volo e gli edifici OSM al volo, con l'origine `ghsl` e la
+nota «stima di quartiere (GHSL 100 m), non una misura dell'edificio» nella fonte dell'altezza, nella legenda e nei file.
+
+- **Il dato** (verificato il 30/11/2026 sull'archivio del JRC): **GHS-BUILT-H R2023A**, strato ANBH (*Average of the Net
+  Building Height*: volume costruito / superficie costruita della cella), anno **2018**, celle di **100 m** in Mollweide
+  (ESRI:54009), tessere di 1000 km (10.000 × 10.000 px float32, LZW, nodata −1, 0 = nessun edificio). Licenza **CC BY
+  4.0**, © Unione europea (file `copyright.txt` dell'archivio). Citazione: Pesaresi, M.; Politis, P. (2023):
+  GHS-BUILT-H R2023A – GHS building height, derived from AW3D30, SRTM30, and Sentinel2 composite (2018). European
+  Commission, JRC. PID http://data.europa.eu/89h/85005901-3a49-48dd-9d19-6261354f56fe. Scheda:
+  https://human-settlement.emergency.copernicus.eu/ghs_buH2023.php. Tessere:
+  `https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_H_GLOBE_R2023A/GHS_BUILT_H_ANBH_E2018_GLOBE_R2023A_54009_100/V1-0/tiles/GHS_BUILT_H_ANBH_E2018_GLOBE_R2023A_54009_100_V1_0_<R4_C19|R4_C20|R5_C19|R5_C20>.zip`
+  (Italia: 42 + 26 + 11 + 9 = 87 MB di zip; il file mondiale è di 2 GB). Non c'è una versione più recente né a 10 m
+  dell'altezza: la R2025A è solo l'edizione artica; a 10 m il JRC dà la superficie (GHS-BUILT-S) e le classi
+  morfologiche (GHS-BUILT-C), non le altezze. Da valutare in futuro: Urban Atlas Building Block Height 2021 (Copernicus,
+  10 m, solo le città principali).
+- **Raster sul server** (una volta): `python -m edifici3d ghsl-scarica --lavoro <temporanea>` → le 4 tessere nella
+  cartella temporanea, ritaglio sul riquadro dell'Italia (6,6–18,6 E, 35,4–47,1 N) **nella stessa griglia** del JRC
+  (nessun ricampionamento), altezza in mezzi metri su un byte (0 = niente, fino a 127 m), COG ZSTD con predittore, scala
+  0,5 e licenza nei metadati → `/dati/ghsl/ghs_built_h_italia.tif` (`GHSL_FILE`), temporanei cancellati. **Misurato il
+  30/11/2026 con le tessere vere: 6,3 MB**, 11.218 × 12.975 pixel, 98 s. Si tiene sul server (≪ 0,5 GB): serve anche
+  all'api per OSM al volo e sagome regionali al volo. Prova dei valori contro le tessere originali: Milano Duomo 26 m
+  (25,86), Roma Prati 11,5 (11,40), Napoli 13 (13,06), Catanzaro 14 (14,19), Bari 23,5 (23,64), campagna 2,5.
+- **Campionamento una volta per sagoma** (`ghsl.campiona_gpkg`): centro dell'inviluppo della sagoma (dall'intestazione
+  del blob, senza leggere la geometria) → pixel del GHSL; se lì il GHSL non vede edifici, media dei pixel con edifici dei
+  3 × 3 attorno; tenuto solo fra 2 e 80 m, altrimenti nullo (→ 9 m). Colonna `h_ghsl` della tabella `edifici`, aggiunta
+  con `ALTER TABLE` se manca (vale per i GeoPackage già fatti; `dbsn.sagome` la legge solo se c'è, tupla
+  `COLONNE_FACOLTATIVE`), chiave `ghsl` in `info` (versione, conteggi, data). Velocità: 300.000 sagome in 2,4 s, +1 byte
+  circa per sagoma. Per le province già pronte: `python -m edifici3d dbsn-ghsl tutte` (o `--province CZ,KR`, `--regioni
+  calabria`); `dbsn.prepara` lo fa da sé alla fine se il raster c'è (riga `ghsl_con_valore` nell'esito).
+- **Al volo** (`ghsl.altezze_da_ghsl`, chiamato dall'api dopo tutti i vicini): i corpi ancora `fissa` prendono il valore
+  del GeoPackage (`_h_ghsl`, anche nullo: allora restano i 9 m) o, se il GeoPackage non ha la colonna o il corpo non è
+  DBSN, il valore del raster. Altezza arrotondata al mezzo metro, `qualita` «stima», `licenza` «… ; altezza CC BY 4.0».
+  Le origini `pst_lidar`, `lidar_vicini` e `ghsl` sono ora riconosciute da `osm_campione.origine_altezza` (prima il
+  LiDAR contava come «fissa» nei conteggi e i vicini DBTR potevano sovrascriverlo) e contate in `altezze` solo se ci sono.
+- Test: `tests/test_ghsl.py` (tessere, ritaglio COG da una tessera sintetica, campionamento con i casi 3 × 3 e fuori
+  2–80 m, colonna aggiunta a un GeoPackage già fatto, comando `dbsn-ghsl tutte`, altezze al volo) e
+  `fase4-server/tests/test_edifici_ghsl.py` (ordine nella rotta).
 
 Verifiche fatte (§ 3): il catasto AdE in blocco non ha i fabbricati; aggregati Protezione Civile nazionali senza
 altezze; DBTR UVL con altezze ±3 m (da verificare se gronda o colmo, e se c'è il numero di piani); DTM ER 5×5 m

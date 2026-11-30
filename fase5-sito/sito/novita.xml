@@ -9,6 +9,16 @@
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
   <entry>
+    <title>30 novembre 2026 – Edifici 3D in tutta Italia: sagome dell&#x27;IGM, altezze regionali e più LiDAR</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261130-2</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261130-2"/>
+    <updated>2026-11-30T12:00:00Z</updated>
+    <summary>Edifici 3D in tutta Italia: sagome dell&#x27;IGM, altezze regionali e più LiDAR</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Territorio › Modelli 3D: dove non c&amp;#x27;è un archivio del comune, le sagome degli edifici vengono dal Database di Sintesi Nazionale dell&amp;#x27;Istituto Geografico Militare (ODbL) in tutta Italia, non più solo al Sud. Le sagome della Regione (Veneto, Sardegna, Campania) e quelle di OpenStreetMap restano dove il DBSN manca.&lt;/li&gt;&lt;li&gt;Territorio › Modelli 3D: in Lombardia l&amp;#x27;altezza degli edifici viene dal DB topografico della Regione (altezza di gronda) dove c&amp;#x27;è. Se c&amp;#x27;è anche una misura LiDAR, la scheda la mostra accanto come «altra misura».&lt;/li&gt;&lt;li&gt;Territorio › Modelli 3D: oltre al LiDAR del Ministero dell&amp;#x27;Ambiente, le altezze si misurano anche dal LiDAR delle Province autonome di Bolzano e di Trento, più fitto (50 cm).&lt;/li&gt;&lt;li&gt;Territorio › Modelli 3D: dove un edificio non ha misure né altezze di OpenStreetMap o di edifici vicini, al posto dei 9 m fissi c&amp;#x27;è l&amp;#x27;altezza media degli edifici del quartiere stimata dal JRC della Commissione europea (GHSL, celle di 100 m). È una stima di quartiere, non una misura dell&amp;#x27;edificio, e la pagina lo scrive.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-collegamenti&quot;&gt;&lt;a href=&quot;https://eugenio.statocritico.it/modelli3d.html&quot;&gt;Modelli 3D&lt;/a&gt; · &lt;a href=&quot;https://github.com/StatoCritico/eugenio/releases/tag/v2026.11.30c&quot;&gt;Release v2026.11.30c su GitHub&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>30 novembre 2026 – Edifici 3D al Sud: sagome dell&#x27;IGM e altezze dal LiDAR</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261130</id>
     <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261130"/>

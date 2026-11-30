@@ -254,7 +254,7 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
 
 ## Sagome DBSN con le altezze LiDAR (30/11/2026, `?v=20261130a`)
 
-- `GET /api/edifici/osm` (`servizio/edifici_osm.py`): fuori dalle regioni con le sagome al volo, nelle province con il
+- `GET /api/edifici/osm` (`servizio/edifici_osm.py`): nelle province con il
   GeoPackage del DBSN in `CARTELLA_DBSN` (`/dati/dbsn`, preparato con `edifici3d dbsn`, README della fase 10) le sagome
   sono quelle del **DBSN dell'IGM** (ODbL 1.0) e gli edifici OSM non si aggiungono; altezze LiDAR PST già misurate
   (`pst_lidar`, CC BY 4.0), poi l'edificio OSM sovrapposto, i vicini misurati (`lidar_vicini`), DBTR o OSM, 9 m; quote
@@ -265,8 +265,58 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   tutto il sito, dopo un errore la cella si riprova dopo `LIDAR_PST_RIPROVA_ORE` (24). Con celle in coda la risposta ha
   `lidar.stato = "in_arrivo"` e `riprova_s`, ed è `Cache-Control: no-store`: la pagina richiede la zona dopo.
 - `EDIFICI_DBSN=false` spegne le sagome DBSN, `LIDAR_PST=false` le misure (restano le altezze OSM e stimate).
+- **D1** (tappa 1, 30/11/2026, piano `documenti/PIANO_ALTEZZE_ITALIA_2026-11-30.md`): con il DBSN in tutte le province
+  il DBSN viene **prima** delle sagome regionali al volo. La rotta prova prima `con_sagome_dbsn`; Veneto, Sardegna e
+  Campania (`con_sagome_regionali`) solo se la zona non è in una provincia preparata, se il GeoPackage non si legge o
+  con `EDIFICI_DBSN=false`. Dentro il riquadro di una provincia preparata la cella non chiede nulla al WFS regionale e
+  conta nel limite «edifici_osm_copia» (`dbsn_nel_punto`). La pagina non cambia comportamento: chiede la rotta solo dove
+  il contesto non è coperto da un archivio del comune (a Rimini no, a Imola sì; prova
+  `fase5-sito/tests/test_mappe_browser.py::test_dbsn_chiesto_a_imola_non_a_rimini`). Prove in
+  `tests/test_edifici_dbsn.py` (`test_d1_*`: Padova con il GeoPackage PD sintetico → DBSN senza chiamare il WFS; Susegana
+  (Treviso, senza GeoPackage) → sagome venete; GeoPackage rovinato o DBSN spento → sagome venete).
 - Il container dell'api (utente 1000) scrive nei GeoPackage: la cartella `/srv/energia/dati/dbsn` deve essere dell'utente
   1000. Test `tests/test_edifici_dbsn.py`.
+- **Altezze regionali** (tappa 2, 30/11/2026; colonne `h_regionale` … scritte da `edifici3d dbsn-altezze`, README della
+  fase 10; prima regione Lombardia, DBGT CC BY 4.0): origine `regionale`. **D2** (modificata il 30/11/2026 pomeriggio): dove
+  la sagoma ha un'altezza regionale valida vale quella (gronda), anche se il LiDAR è più recente; il LiDAR (`pst_lidar`,
+  `lidar_regionale`) vale solo dove la regione non dà un'altezza valida o la sagoma non è abbinata; la proprietà
+  `altra_misura` `{origine, altezza, anno}` (con `licenza` e `attribuzione` se è la regionale) riporta l'altra.
+  `sagome.altre_misure_lidar` conta le sagome con il LiDAR misurato ma mostrato come altra misura (contano per lo stato
+  `fatto` del campo `lidar` e per la licenza LiDAR in `X-Licenza`). Corpo con l'altezza regionale: `licenza` «ODbL 1.0;
+  altezza CC BY 4.0 (Regione Lombardia)», `attribuzione_altezza`, `anno_regionale`, `colmo` se i corpi regionali sono di
+  altezze diverse; quota: DTM LiDAR → quota regionale → quota DBSN. In `sagome`: `altezze_regionali` (quanti),
+  `attribuzione_altezze_regionali`, `licenze_altezze_regionali` e il testo; licenza, attribuzione e nota della risposta e
+  `X-Licenza` (es. `ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0`) le comprendono. L'immagine dell'api copia anche
+  `edifici3d/altezze_regionali.py` (solo libreria standard nella parte usata dall'api). Test `test_altezze_regionali_d2`.
+- **Tappa 3 – LiDAR regionali sul momento** (30/11/2026, ramo `claude/2026-11-30-altezze-lidar-fonti`): la coda usa il
+  registro `fonti/lidar_momento.toml` della fase 10 (copiato nell'immagine con `edifici3d/lidar_momento.py`):
+  `calcola_cella` prova le fonti attive che coprono la cella, **la più recente prima** (Trento LiDAR PAT 2014/2018 0,5 m,
+  Bolzano DSM/DTM 0,5 m, poi il PST), anche dove il PST non c'è. Le sagome misurate da una fonte regionale hanno
+  `origine_altezza = "lidar_regionale"`, `fonte_lidar`, `anno_volo`, `licenza_altezza`, `attribuzione_altezza` e licenza
+  «ODbL 1.0; altezza <licenza della fonte>» (CC BY 4.0 per Trento, CC0 1.0 per Bolzano); `lidar_vicini` usa anche queste
+  misure. Il campo `lidar` ha ora `nome` e `fonti` (id, nome, licenza, attribuzione, scheda, risoluzione, anni dei voli
+  delle fonti usate nella zona); `sagome.licenze_altezze` alimenta `X-Licenza`. Una cella già calcolata torna in coda
+  (dopo `LIDAR_PST_RIPROVA_ORE`) se il registro accende una fonte che la copre e che non era fra le `fonti_provate`
+  (`fonti_nuove`). Tetto orario e coda come prima (`LIDAR_PST_*`, `LIDAR_PST=false` spegne tutte le fonti). Pesi
+  scaricati per cella (prove del 30/11): PST ~8 MB, Bolzano ~14 MB (WCS con compressione Deflate, ~20 s), **Trento ~110 MB**
+  (15 tessere ASCII da 7,4 MB per prodotto, ~15–20 s): tutti in `CARTELLA_DBSN/_tmp`, cancellati subito. Test
+  `test_altezze_lidar_regionale`, `test_fonte_nuova_rimette_in_coda`.
+
+## Altezze GHSL al posto dei 9 m (30/11/2026, tappa 4)
+
+- `GET /api/edifici/osm`: dopo le misure, le altezze OSM e i vicini misurati, i corpi ancora a 9 m fissi prendono
+  l'altezza **GHSL** (`origine_altezza = "ghsl"`): altezza media netta degli edifici della cella di 100 m del
+  **GHS-BUILT-H R2023A** del JRC (2018, CC BY 4.0), con la nota «stima di quartiere (GHSL 100 m), non una misura
+  dell'edificio» nella `fonte_altezza` e nel campo `ghsl` della risposta (corpi, nota, versione, licenza, attribuzione,
+  scheda); `altezze.ghsl` nei conteggi, attribuzione del JRC e `CC BY 4.0` in `licenza` e `X-Licenza`; licenza del corpo
+  «… ; altezza CC BY 4.0». Ordine: misura > OSM > vicini misurati > GHSL > 9 m (`con_altezze_ghsl`, dopo
+  `con_sagome_dbsn`). Valori fuori 2–80 m o nulli → 9 m.
+- Sagome DBSN: valore già campionato nel GeoPackage (colonna `h_ghsl`, `edifici3d dbsn-ghsl`, README della fase 10).
+  Sagome regionali al volo, edifici OSM al volo e GeoPackage senza la colonna: dal raster del server `GHSL_FILE`
+  (`/dati/ghsl/ghs_built_h_italia.tif`, ~6 MB, aperto una volta e riaperto se cambia; letture una alla volta). Senza il
+  raster restano i 9 m. La copia su disco di Overpass non cambia (il GHSL si calcola a ogni risposta).
+- `GHSL=false` nel `.env` lo spegne. Immagine dell'api: copia `fase10-edifici3d/edifici3d/ghsl.py` (rasterio e pyproj
+  già installati). Test `tests/test_edifici_ghsl.py`.
 
 ## Aggiunte dell'08/11/2026 (stessa versione `?v=20261107b`)
 

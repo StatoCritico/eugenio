@@ -114,6 +114,10 @@ class Adattatore:
 def _corpo_lombardia(p: dict, g: Polygon, z: float | None, quota_dtm: float | None) -> Corpo | None:
     h = numero(p.get("UN_VOL_AV"))
     qe = numero(p.get("UN_VOL_QE"))
+    if str(p.get("UN_VOL_EX") or "").strip() == "02":
+        # 30/11/2026 (Lodi): con UN_VOL_EX «02» (estrusione per altezza, 87 % dei volumi della provincia) UN_VOL_QE ripete
+        # l'altezza e non è una quota: la base è la z dei vertici
+        qe = None
     if (h is None or h <= 0) and qe is not None and z is not None:
         h = qe - z                              # se manca l'altezza: quota di estrusione − quota della base
     if not h or h <= 0 or g.area < 1:

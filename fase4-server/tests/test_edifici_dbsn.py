@@ -119,6 +119,7 @@ def test_celle_non_misurate_in_coda(client):
     r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
     d = r.json()
     assert d["lidar"]["stato"] == "in_arrivo" and d["lidar"]["celle_in_arrivo"] >= 1 and d["lidar"]["riprova_s"] > 0
+    assert [x["id"] for x in d["lidar"]["fonti"]] == ["pst"]                      # (tappa 3) in Calabria solo il PST
     assert r.headers["cache-control"] == "no-store"
     assert EO._coda_lidar and EO._coda_lidar[0][0] == f
     fs = {x["properties"]["id"]: x["properties"] for x in d["features"]}
@@ -146,3 +147,204 @@ def test_fuori_dalle_province_preparate(client):
     c, _ = client
     d = c.get("/api/edifici/osm?lon=12.565&lat=44.058").json()                        # Rimini: nessun GeoPackage
     assert "sagome" not in d and "lidar" not in d
+
+
+# ------------------------------------------------------------------------------ D1 (tappa 1, 30/11/2026): DBSN prima delle sagome regionali
+PADOVA = (11.8768, 45.4064)
+SUSEGANA = (12.246, 45.850)                    # provincia di Treviso: nessun GeoPackage DBSN nella prova
+
+
+def _q_in(lon, lat, dx, dy, lato=20.0):
+    kx = 111320 * np.cos(np.radians(lat))
+    x, y = lon + dx / kx, lat + dy / 110574
+    return box(x, y, x + lato / kx, y + lato / 110574)
+
+
+def _wfs_veneto(lon, lat):
+    """Tre sagome della Regione del Veneto (EPSG:6876, MultiPolygon con z = 0 come il WFS vero) attorno al punto."""
+    from pyproj import Transformer
+    x0, y0 = Transformer.from_crs("EPSG:4326", "EPSG:6876", always_xy=True).transform(lon, lat)
+    def q(dx):
+        return [[[[x0 + dx, y0, 0], [x0 + dx + 15, y0, 0], [x0 + dx + 15, y0 + 10, 0], [x0 + dx, y0 + 10, 0], [x0 + dx, y0, 0]]]]
+    return {"type": "FeatureCollection", "features": [{"type": "Feature", "id": f"edifici_veneto_feb2022.{i}",
+            "geometry": {"type": "MultiPolygon", "coordinates": q(30 * i)}, "properties": {"edi_ty": "01", "edi_uso": "01"}}
+            for i in range(3)]}
+
+
+@pytest.fixture()
+def veneto(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "DATI", tmp_path)
+    monkeypatch.setattr(C, "CARTELLA_EDIFICI_INTERNA", tmp_path / "edifici")
+    monkeypatch.setattr(C, "CARTELLA_TERRENO", tmp_path / "terreno")
+    monkeypatch.setattr(C, "CARTELLA_DBSN", tmp_path / "dbsn")
+    monkeypatch.setattr(T, "_dtm_cache", None)
+    monkeypatch.setattr(T, "quote_copernicus", lambda punti: [20.0] * len(punti))
+    EO._archivi_cache.update(mtime=None, archivi=[]); EO._celle_cache.clear()
+    for k, v in {"EDIFICI_OSM": True, "EDIFICI_REGIONALI": True, "EDIFICI_DBSN": True, "LIDAR_PST": True, "EDIFICI_OSM_URL": [],
+                 "TURNSTILE_SITEKEY": "", "TURNSTILE_SECRET": ""}.items():
+        monkeypatch.setattr(C, k, v)
+    monkeypatch.setattr(EO.time, "sleep", lambda s: None)
+    monkeypatch.setattr(EO, "_lavora_lidar", lambda: None)
+    EO._coda_lidar.clear(); EO._in_coda.clear(); EO._lavoratore[0] = None
+    P.limiti.clear()
+    vuoto = b'<?xml version="1.0" encoding="UTF-8"?><osm version="0.6"></osm>'
+    monkeypatch.setattr(S, "_scarica", lambda url, dati=None, timeout=None: httpx.Response(200, content=vuoto, headers={"content-type": "application/osm3s+xml"}))
+    monkeypatch.setattr(S, "istanze_overpass", lambda: ["https://principale/api/interpreter"])
+    wfs = []
+
+    def finto_get(url, timeout=None, headers=None):              # WFS del Veneto: risponde con le sagome attorno al punto chiesto
+        wfs.append(url)
+        lo, la = SUSEGANA if len(wfs) and "bbox=" in url and float(url.split("bbox=")[1].split(",")[1]) > 5.06e6 else PADOVA
+        return httpx.Response(200, json=_wfs_veneto(lo, la), headers={"content-type": "application/json"})
+    monkeypatch.setattr(EO.httpx, "get", finto_get)
+    (tmp_path / "dbsn").mkdir()
+    f = tmp_path / "dbsn" / "PD.gpkg"
+    DB.scrivi_gpkg(f, [{"geom": _q_in(*PADOVA, 30 * k, 0), "edi_uso": "01", "edi_ty": "01", "fonte_dbsn": "05", "area": 400.0,
+                        "quota_dbsn": None} for k in range(4)],
+                   {"sigla": "PD", "regione": "veneto", "data_dbsn": "2025-07-28", "data_da": "pagina IGM"})
+    DB.scrivi_indice(tmp_path / "dbsn")
+    app = FastAPI()
+    app.include_router(EO.router)
+    yield TestClient(app), wfs, f
+    P.limiti.clear()
+    EO._coda_lidar.clear(); EO._in_coda.clear(); EO._lavoratore[0] = None
+
+
+def test_d1_padova_dbsn_prima_delle_sagome_venete(veneto):
+    c, wfs, _ = veneto
+    assert EO.regionali_in_copia(*PADOVA, "x")                        # dentro una provincia DBSN il WFS non si conta
+    d = c.get(f"/api/edifici/osm?lon={PADOVA[0]}&lat={PADOVA[1]}").json()
+    assert d["sagome"]["regione"] == "DBSN" and wfs == []                                    # il WFS del Veneto non si chiama
+    assert {f["properties"]["id"] for f in d["features"]} == {f"dbsn_PD-{i}" for i in range(1, 5)}
+    assert d["lidar"]["stato"] == "in_arrivo" and DB.archivi(C.CARTELLA_DBSN)[0]["data_dbsn"] == "2025-07-28"
+
+
+def test_d1_sagome_venete_fuori_dal_dbsn(veneto):
+    c, wfs, _ = veneto
+    assert not EO.regionali_in_copia(*SUSEGANA, "y")
+    d = c.get(f"/api/edifici/osm?lon={SUSEGANA[0]}&lat={SUSEGANA[1]}").json()
+    assert d["sagome"]["regione"] == "Veneto" and len(wfs) == 1 and "lidar" not in d
+    assert {f["properties"]["id"] for f in d["features"]} == {"veneto_0", "veneto_1", "veneto_2"}
+
+
+def test_d1_dbsn_illeggibile_sagome_venete(veneto):
+    """Il GeoPackage della provincia c'è nell'indice ma non si legge (file rovinato): la rotta passa alle sagome venete."""
+    c, wfs, f = veneto
+    f.write_bytes(b"non sono un GeoPackage")
+    d = c.get(f"/api/edifici/osm?lon={PADOVA[0]}&lat={PADOVA[1]}").json()
+    assert d["sagome"]["regione"] == "Veneto" and len(wfs) == 1
+
+
+def test_d1_dbsn_spento_sagome_venete(veneto, monkeypatch):
+    c, wfs, _ = veneto
+    monkeypatch.setattr(C, "EDIFICI_DBSN", False)
+    d = c.get(f"/api/edifici/osm?lon={PADOVA[0]}&lat={PADOVA[1]}").json()
+    assert d["sagome"]["regione"] == "Veneto" and len(wfs) == 1
+
+
+def test_altezze_regionali_d2(client):
+    """Tappa 2 (30/11/2026): colonne regionali nel GeoPackage (DBGT Lombardia, CC BY 4.0). D2 modificata (pomeriggio): dove
+    c'è un'altezza regionale valida vale quella, anche se il LiDAR è più recente (regionale 2008 + LiDAR 2012 → regionale);
+    la scheda riporta l'altra misura; licenza del corpo «ODbL 1.0; altezza CC BY 4.0 (Regione …)»."""
+    from edifici3d import altezze_regionali as AR
+    c, f = client
+    _misura(f, {1: 12.0, 2: 14.0})                      # LiDAR 2012 sulle sagome 0 e 1
+    AR.aggiungi_colonne(f)
+    con = sqlite3.connect(f)
+    reg = AR.REGIONI["lombardia"]
+    for fid, h, anno in ((1, 10.5, 2015), (2, 13.0, 2008), (3, 7.5, 2008)):
+        con.execute("UPDATE edifici SET h_regionale = ?, quota_regionale = 305, fonte_regionale = ?, anno_regionale = ?, "
+                    "licenza_regionale = 'CC BY 4.0 (Regione Lombardia)', corpi_regionali = 1 WHERE fid = ?",
+                    (h, reg["fonte"], anno, fid))
+    con.commit(); con.close()
+    r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
+    d = r.json()
+    fs = {x["properties"]["id"]: x["properties"] for x in d["features"]}
+    a, b, s3 = fs["dbsn_CZ-1"], fs["dbsn_CZ-2"], fs["dbsn_CZ-3"]
+    assert a["origine_altezza"] == "regionale" and a["gronda"] == 10.5 and a["anno_regionale"] == 2015
+    assert a["altra_misura"] == {"origine": "pst_lidar", "altezza": 12.0, "anno": 2012}
+    assert a["licenza"] == "ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)" and "osm_id" not in a
+    assert a["attribuzione_altezza"] == reg["attribuzione"] and a["quota_terreno"] == 300               # quota LiDAR prima
+    assert b["origine_altezza"] == "regionale" and b["gronda"] == 13.0 and b["anno_regionale"] == 2008   # anche se 2012 > 2008
+    assert b["altra_misura"] == {"origine": "pst_lidar", "altezza": 14.0, "anno": 2012}
+    assert s3["origine_altezza"] == "regionale" and s3["quota_terreno"] == 305 and "altra_misura" not in s3
+    s = d["sagome"]
+    assert s["altezze_regionali"] == 3 and s["altezze_lidar"] == 0 and s["altre_misure_lidar"] == 2 and "Regione" in s["testo"]
+    assert d["lidar"]["stato"] == "fatto" and "gronda" in s["testo"]
+    assert s["attribuzione_altezze_regionali"] == [reg["attribuzione"]]
+    assert reg["attribuzione"] in d["attribuzione"] and "CC BY 4.0 (Regione Lombardia)" in d["licenza"]
+    assert r.headers["x-licenza"] == "ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0"
+
+
+def test_altezze_lidar_regionale(client):
+    """(tappa 3) Sagome misurate da una fonte regionale del registro (`fonte_lidar` = tn_2014): origine `lidar_regionale`,
+    licenza e attribuzione della Provincia di Trento, `lidar.fonti` con le fonti usate; le altre restano PST. (Il
+    GeoPackage di prova è in Calabria: qui conta solo l'etichetta scritta da calcola_cella.)"""
+    c, f = client
+    _misura(f, {1: 12.0, 2: 14.0, 3: 10.0})
+    DB.aggiorna_schema(f)
+    con = sqlite3.connect(f)
+    con.execute("UPDATE edifici SET fonte_lidar = 'tn_2014', anno_volo = 2014 WHERE fid IN (1, 2)")
+    con.execute("UPDATE edifici SET fonte_lidar = 'pst' WHERE fid = 3")
+    con.execute("UPDATE celle_lidar SET fonte = 'tn_2014,pst', fonti_provate = 'pst'")
+    con.commit(); con.close()
+    r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
+    d = r.json()
+    fs = {x["properties"]["id"]: x["properties"] for x in d["features"]}
+    a = fs["dbsn_CZ-1"]
+    assert a["origine_altezza"] == "lidar_regionale" and a["gronda"] == 12.0 and a["anno_volo"] == 2014
+    assert a["licenza"] == "ODbL 1.0; altezza CC BY 4.0" and "Trento" in a["fonte_altezza"] and "2014" in a["fonte_altezza"]
+    assert "Trento" in a["fonte_quota"] and a["fonte_lidar"] == "tn_2014"
+    assert fs["dbsn_CZ-3"]["origine_altezza"] == "pst_lidar"
+    assert fs["dbsn_CZ-5"]["origine_altezza"] == "lidar_vicini"                     # vicini: anche le misure regionali
+    L = d["lidar"]
+    assert L["stato"] == "fatto" and L["misurate"] == 3 and [x["id"] for x in L["fonti"]] == ["tn_2014", "pst"]
+    assert L["fonti"][0]["anni"] == [2014] and "Provincia autonoma di Trento" in L["attribuzione"] and "Telerilevamento" in L["attribuzione"]
+    assert "Trento" in d["sagome"]["testo"] and "Trento" in d["attribuzione"]
+    assert r.headers["x-licenza"] == "ODbL 1.0; CC BY 4.0"
+
+
+def test_fonte_nuova_rimette_in_coda(client, monkeypatch):
+    """(tappa 3) Una cella calcolata col solo PST torna in coda se nel registro si accende una fonte che la copre (dopo
+    LIDAR_PST_RIPROVA_ORE dal calcolo); una cella che ha già provato tutte le fonti no."""
+    c, f = client
+    _misura(f, {1: 12.0})                                       # celle «fatto» il 30/11 alle 8, senza fonti_provate (= pst)
+    monkeypatch.setattr(C, "LIDAR_PST_RIPROVA_ORE", 0)
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert d["lidar"]["stato"] == "fatto" and not EO._coda_lidar         # nel registro vero qui c'è solo il PST
+    nuova = {"id": "calabria_2025", "stato": "attiva", "priorita": 1}
+    monkeypatch.setattr(EO.LM, "fonti_per_cella", lambda cella, registro=None: [nuova, {"id": "pst"}])
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert d["lidar"]["stato"] == "in_arrivo" and EO._coda_lidar
+    assert d["lidar"]["fonti"][0]["id"] == "pst"                       # misure già fatte col PST: si dice quelle
+    assert EO.fonti_nuove("1659_3890", {"fonti_provate": "calabria_2025,pst"}) == []
+    monkeypatch.setattr(C, "LIDAR_PST_RIPROVA_ORE", 10 ** 6)             # calcolata da poco: si aspetta
+    EO._coda_lidar.clear(); EO._in_coda.clear()
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert not EO._coda_lidar
+
+
+def test_in_arrivo_con_la_fonte_prevista(client, monkeypatch):
+    """(tappa 3) Celle in coda dove la prima fonte del registro è regionale: `lidar.fonti` e `nome` dicono quella (la pagina
+    scrive «Le altezze misurate dal LiDAR della Provincia autonoma di Bolzano … in calcolo»), non il PST."""
+    c, _ = client
+    monkeypatch.setattr(EO.LM, "fonti_per_cella", lambda cella, registro=None: [EO.LM.fonte("bz_05"), EO.LM.fonte("pst")])
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert d["lidar"]["stato"] == "in_arrivo" and [x["id"] for x in d["lidar"]["fonti"]] == ["bz_05"]
+    assert "Bolzano" in d["lidar"]["nome"] and d["lidar"]["licenza"] == "CC0 1.0"
+
+
+def test_tetto_orario_separato_di_trento(monkeypatch):
+    """(30/11/2026, decisione di Paolo) Le celle coperte dal LiDAR di Trento (`tn_2014`, ~110 MB per cella) hanno un tetto
+    orario loro di 15 celle (`celle_ora` del registro), oltre a quello di tutte le misure; le altre celle restano al tetto
+    di oggi (LIDAR_PST_TETTO_ORA)."""
+    P.limiti.clear()
+    monkeypatch.setattr(C, "LIDAR_PST_TETTO_ORA", 60)
+    rovereto, cosenza = DB.nome_cella(11.0425, 45.8905), DB.nome_cella(16.25, 39.3)
+    assert EO.tetti_lidar(rovereto) == [("lidar_pst", 60), ("lidar_tn_2014", 15)]
+    assert EO.tetti_lidar(cosenza) == [("lidar_pst", 60)]
+    assert [EO.tetto_lidar_pieno(rovereto) for _ in range(16)] == [""] * 15 + ["lidar_tn_2014"]
+    assert P.usate_globali("lidar_tn_2014") == 15 and P.usate_globali("lidar_pst") == 15     # la sedicesima non conta
+    assert all(EO.tetto_lidar_pieno(cosenza) == "" for _ in range(45))                        # fuori Trento: fino a 60
+    assert EO.tetto_lidar_pieno(cosenza) == "lidar_pst" and EO.tetto_lidar_pieno(rovereto) == "lidar_pst"
+    P.limiti.clear()

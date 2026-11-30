@@ -405,40 +405,123 @@ def main(argv=None) -> int:
     co.add_argument("--finestra", default="03:15-07:00", help="ore in cui non si prepara (pipeline LiDAR); vuoto: sempre")
     db = sub.add_parser("dbsn", help="DBSN dell'IGM per provincia → GeoPackage delle sagome (30/11/2026); temporanei cancellati")
     db.add_argument("--province", default="", help="sigle separate da virgola (es. CZ,KR)")
-    db.add_argument("--regioni", default="", help="calabria, puglia, sicilia, basilicata, molise (separate da virgola)")
+    db.add_argument("--regioni", default="", help="«tutte» o regioni separate da virgola (es. lombardia,emilia_romagna)")
     db.add_argument("--lavoro", type=Path, default=Path("/lavoro"), help="cartella temporanea (zip ed estrazione)")
     db.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"))
-    db.add_argument("--data", default=None, help="edizione del DBSN nel nome dello zip (predefinita in dbsn.DATA_DBSN)")
+    db.add_argument("--data", default=None, help="forza l'edizione del DBSN nel nome dello zip (AAAA-MM-GG); senza: data "
+                    "di ogni provincia letta dalla pagina dei download dell'IGM (o tabella nota se non risponde)")
+    db.add_argument("--salta-presenti", action="store_true",
+                    help="salta le province già preparate con la stessa edizione; rifà quelle con un'edizione diversa")
     dl = sub.add_parser("dbsn-lidar", help="LiDAR PST sul momento per la cella di un punto (prova; di solito lo fa l'api)")
     dl.add_argument("--uscita", type=Path, default=Path("/dati/dbsn")); dl.add_argument("--sigla", required=True)
     dl.add_argument("--punto", nargs=2, type=float, metavar=("LON", "LAT"), required=True)
     dl.add_argument("--lavoro", type=Path, default=Path("/lavoro"))
+    dl.add_argument("--fonti", default="", help="(tappa 3) id del registro fonti/lidar_momento.toml separati da virgola "
+                                                "(es. bz_05); predefinito: le fonti attive che coprono la cella")
+    # (30/11/2026, tappa 4) GHSL GHS-BUILT-H del JRC: raster dell'Italia (una volta) e colonna h_ghsl delle province pronte
+    gs = sub.add_parser("ghsl-scarica", help="GHS-BUILT-H R2023A del JRC sull'Italia → COG compresso (una volta; ~7 MB)")
+    gs.add_argument("--uscita", type=Path, default=None, help="predefinito /dati/ghsl/ghs_built_h_italia.tif (GHSL_FILE)")
+    gs.add_argument("--lavoro", type=Path, default=Path("/lavoro"), help="cartella temporanea delle tessere (cancellata)")
+    dg = sub.add_parser("dbsn-ghsl", help="altezza GHSL per sagoma (colonna h_ghsl) nei GeoPackage DBSN già pronti")
+    dg.add_argument("tutte", nargs="?", choices=["tutte"], help="tutte le province presenti in --uscita")
+    dg.add_argument("--province", default="", help="sigle separate da virgola (es. CZ,KR)")
+    dg.add_argument("--regioni", default="", help="regioni separate da virgola (province presenti), o «tutte»")
+    dg.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"))
+    dg.add_argument("--raster", type=Path, default=None, help="predefinito /dati/ghsl/ghs_built_h_italia.tif (GHSL_FILE)")
+    da = sub.add_parser("dbsn-altezze", help="altezze del DB topografico regionale nelle sagome DBSN (colonne h_regionale …, 30/11/2026)")
+    da.add_argument("--regione", required=True, help="regione con un DB topografico con le altezze (lombardia)")
+    da.add_argument("--province", default="", help="sigle separate da virgola (predefinite: tutte quelle della regione)")
+    da.add_argument("--lavoro", type=Path, default=Path("/lavoro"), help="cartella temporanea (pezzi scaricati, cancellati)")
+    da.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"), help="cartella dei GeoPackage DBSN")
+    da.add_argument("--pezzi", default="", help="solo questi pezzi di 0,05° (es. 189_906), per le prove")
+    da.add_argument("--rifai", action="store_true", help="rifà anche i pezzi già fatti")
     cr = sub.add_parser("coda-ripristina", help="torna all'archivio precedente di un comune (copie in _precedenti/)")
     cr.add_argument("--archivio", type=Path, default=Path("/dati/edifici")); cr.add_argument("--zona", required=True)
     cr.add_argument("--comune", required=True)
     a = p.parse_args(argv)
-    if a.cmd in ("dbsn", "dbsn-lidar"):
-        from . import dbsn as DB
-        if a.cmd == "dbsn-lidar":
-            a.lavoro.mkdir(parents=True, exist_ok=True)
-            print(json.dumps(DB.calcola_cella(a.uscita / f"{a.sigla.upper()}.gpkg", DB.nome_cella(*a.punto), a.lavoro),
-                             ensure_ascii=False))
+    if a.cmd in ("ghsl-scarica", "dbsn-ghsl"):
+        from . import dbsn as DB, ghsl as GH
+        if a.cmd == "ghsl-scarica":
+            print(json.dumps(GH.prepara(a.uscita or GH.FILE_ITALIA, a.lavoro), ensure_ascii=False))
             return 0
+        presenti = sorted(f.stem for f in a.uscita.glob("*.gpkg") if DB.SIGLA.match(f.stem))
         sigle = [x.strip().upper() for x in a.province.split(",") if x.strip()]
         for r in (x.strip().lower() for x in a.regioni.split(",") if x.strip()):
+            if r == "tutte":
+                sigle += presenti
+                continue
             if r not in DB.PROVINCE:
                 p.error(f"regione non prevista: {r} ({', '.join(DB.PROVINCE)})")
-            sigle += DB.PROVINCE[r]
+            sigle += [s for s in DB.PROVINCE[r] if s in presenti]
+        if a.tutte:
+            sigle += presenti
         if not sigle:
-            p.error("dbsn: servono --province o --regioni")
+            p.error("dbsn-ghsl: servono tutte, --province o --regioni (e GeoPackage presenti in --uscita)")
         esiti = []
         for s in dict.fromkeys(sigle):
             try:
-                esiti.append(DB.prepara(s, a.lavoro, a.uscita, a.data or DB.DATA_DBSN))
+                esiti.append(dict(GH.campiona_gpkg(a.uscita / f"{s}.gpkg", a.raster), sigla=s))
             except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
                 esiti.append({"sigla": s, "errore": str(e)})
             print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
         return 0 if all("errore" not in e for e in esiti) else 1
+    if a.cmd in ("dbsn", "dbsn-lidar"):
+        from . import dbsn as DB
+        if a.cmd == "dbsn-lidar":
+            a.lavoro.mkdir(parents=True, exist_ok=True)
+            from . import lidar_momento as LM
+            fonti = [LM.fonte(x.strip()) for x in a.fonti.split(",") if x.strip()] or None
+            print(json.dumps(DB.calcola_cella(a.uscita / f"{a.sigla.upper()}.gpkg", DB.nome_cella(*a.punto), a.lavoro,
+                                              fonti=fonti), ensure_ascii=False))
+            return 0
+        sigle = [x.strip().upper() for x in a.province.split(",") if x.strip()]
+        try:
+            sigle += DB.sigle_delle_regioni(a.regioni)
+        except ValueError as e:
+            p.error(str(e))
+        if not sigle:
+            p.error("dbsn: servono --province o --regioni")
+        if a.data:
+            date, da = {}, "--data"
+        else:
+            date, da = DB.date_province()
+        print(json.dumps({"province": len(dict.fromkeys(sigle)), "date_da": da}, ensure_ascii=False), flush=True)
+        esiti = []
+        for s in dict.fromkeys(sigle):
+            data = a.data or date.get(s) or DB.DATE_NOTE.get(s, DB.DATA_DBSN)
+            try:
+                if a.salta_presenti and DB.gia_pronta(a.uscita, s, data):
+                    esiti.append({"sigla": s, "data_dbsn": data, "saltata": "già preparata con questa edizione"})
+                else:
+                    esiti.append(DB.prepara(s, a.lavoro, a.uscita, data, data_da=da))
+            except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
+                esiti.append({"sigla": s, "data_dbsn": data, "errore": str(e)})
+            print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
+        fatte = [e for e in esiti if "edifici" in e]
+        print(json.dumps({"fine": True, "preparate": len(fatte), "saltate": sum("saltata" in e for e in esiti),
+                          "errori": [e["sigla"] for e in esiti if "errore" in e],
+                          "gpkg_mb": round(sum(e["gpkg_mb"] for e in fatte), 1)}, ensure_ascii=False), flush=True)
+        return 0 if all("errore" not in e for e in esiti) else 1
+    if a.cmd == "dbsn-altezze":
+        from . import altezze_regionali as AR
+        reg = a.regione.strip().lower()
+        if reg not in AR.REGIONI:
+            p.error(f"regione non prevista: {reg} ({', '.join(AR.REGIONI)})")
+        sigle = [x.strip().upper() for x in a.province.split(",") if x.strip()] or AR.REGIONI[reg]["province"]
+        a.lavoro.mkdir(parents=True, exist_ok=True)
+        esiti = []
+        for s in dict.fromkeys(sigle):
+            f = a.uscita / f"{s}.gpkg"
+            if not f.exists():
+                esiti.append({"sigla": s, "errore": f"{f} non c'è: prima `dbsn --province {s}`"})
+            else:
+                try:
+                    esiti.append(AR.elabora_provincia(f, reg, a.lavoro, rifai=a.rifai,
+                                                      solo_pezzi=[x.strip() for x in a.pezzi.split(",") if x.strip()] or None))
+                except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
+                    esiti.append({"sigla": s, "errore": str(e)})
+            print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
+        return 0 if all("errore" not in e and not e.get("errori") for e in esiti) else 1
     if a.cmd in ("coda", "coda-ripristina"):
         from . import coda as CO
         if a.cmd == "coda-ripristina":
