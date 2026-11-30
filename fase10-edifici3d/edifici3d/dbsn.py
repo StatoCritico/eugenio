@@ -285,15 +285,23 @@ def _scarica(url: str, dest: Path, timeout: float = 1800) -> Path:
 
 
 def righe_gdb(gdb: Path):
-    """Strato `edifc` del geodatabase DBSN (EPSG:7794, Z) → righe WGS84 2D con uso, tipo, fonte, area e quota Z."""
+    """Strato `edifc` del geodatabase DBSN (EPSG:7794, Z) → righe WGS84 2D con uso, tipo, fonte, area e quota Z.
+    Letto con `pyogrio.raw.read` (WKB e colonne in numpy): l'immagine della fase 10 non ha geopandas né pyarrow
+    (correzione del 30/11/2026, prima prova sul server)."""
     import numpy as np
-    import pyogrio
     import shapely
+    from pyogrio.raw import read
     from pyproj import Transformer
-    df = pyogrio.read_dataframe(gdb, layer="edifc", columns=["edifc_uso", "edifc_ty", "meta_ist"])
-    crs = df.crs.to_string() if df.crs is not None else "EPSG:7794"
+    meta, _fid, geom, campi = read(gdb, layer="edifc", columns=["edifc_uso", "edifc_ty", "meta_ist"])
+    nomi = list(meta["fields"])
+    col = {n: campi[i] for i, n in enumerate(nomi)}
+    crs = meta.get("crs") or "EPSG:7794"
     a_wgs = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
-    for uso, ty, meta, g in zip(df["edifc_uso"], df["edifc_ty"], df["meta_ist"], df.geometry):
+    usi, tipi, fonti = col.get("edifc_uso"), col.get("edifc_ty"), col.get("meta_ist")
+    for k, wkb in enumerate(geom):
+        if wkb is None:
+            continue
+        g = shapely.from_wkb(wkb)
         if g is None or g.is_empty:
             continue
         z = shapely.get_coordinates(g, include_z=True)[:, 2]
@@ -306,8 +314,9 @@ def righe_gdb(gdb: Path):
         if area < 4:
             continue
         gw = shapely.transform(g2, lambda xy: np.column_stack(a_wgs.transform(xy[:, 0], xy[:, 1])))
-        yield {"geom": gw, "edi_uso": None if uso is None else str(uso), "edi_ty": None if ty is None else str(ty),
-               "fonte_dbsn": None if meta is None else str(meta), "area": round(area, 1), "quota_dbsn": quota}
+        v = lambda c: None if c is None or c[k] is None else str(c[k])   # noqa: E731
+        yield {"geom": gw, "edi_uso": v(usi), "edi_ty": v(tipi), "fonte_dbsn": v(fonti), "area": round(area, 1),
+               "quota_dbsn": quota}
 
 
 def prepara(sigla: str, lavoro: Path, uscita: Path, data: str = DATA_DBSN, tieni_zip: bool = False) -> dict:

@@ -181,3 +181,29 @@ def test_vicini_lidar():
         fs.append({"geometry": g.__geo_interface__, "properties": p})
     assert DB.altezze_da_vicini_lidar(fs) == 1
     assert fs[3]["properties"]["origine_altezza"] == "lidar_vicini" and fs[3]["properties"]["gronda"] == 11.0
+
+
+def test_righe_dal_geodatabase_senza_geopandas(tmp_path, monkeypatch):
+    """30/11/2026: sul server l'immagine della fase 10 non ha geopandas («geopandas is required to use
+    pyogrio.read_dataframe()»): `righe_gdb` legge con `pyogrio.raw` e non deve importare geopandas né pyarrow."""
+    pyogrio = pytest.importorskip("pyogrio")
+    import builtins
+    import shapely
+    from pyogrio.raw import write
+    g = [shapely.to_wkb(shapely.Polygon([(7400000, 4310000, 250), (7400020, 4310000, 250), (7400020, 4310020, 250), (7400000, 4310020, 250)])),
+         shapely.to_wkb(shapely.Polygon([(7400100, 4310000, 0), (7400101, 4310000, 0), (7400101, 4310001, 0)]))]          # sotto 4 m²: scartata
+    f = tmp_path / "Prova_dbsn.gdb"
+    write(f, np.array(g, dtype=object), [np.array(["01", "08"], dtype=object), np.array(["01", "01"], dtype=object),
+                                         np.array(["04", "02"], dtype=object)],
+          fields=["edifc_uso", "edifc_ty", "meta_ist"], layer="edifc", driver="OpenFileGDB", crs="EPSG:7794",
+          geometry_type="Polygon Z")
+    vero = builtins.__import__
+
+    def senza(nome, *a, **k):
+        if nome.split(".")[0] in ("geopandas", "pyarrow"):
+            raise ImportError(nome)
+        return vero(nome, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", senza)
+    righe = list(DB.righe_gdb(f))
+    assert len(righe) == 1 and righe[0]["edi_uso"] == "01" and righe[0]["fonte_dbsn"] == "04" and righe[0]["quota_dbsn"] == 250.0
+    assert righe[0]["area"] == 400.0 and 16 < righe[0]["geom"].centroid.x < 17 and 38 < righe[0]["geom"].centroid.y < 39.5
