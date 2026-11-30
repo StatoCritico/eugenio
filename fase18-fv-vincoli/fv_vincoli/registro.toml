@@ -1,0 +1,36 @@
+# Registro degli strati della fase 18 (§ 3 del contratto). Ogni agente aggiunge qui le sue tabelle [[strato]].
+
+# --- agente D: impianti esistenti e cumulo -------------------------------------------------------------------------
+[[strato]]
+id = "impianti_fv"
+nome = "Impianti fotovoltaici a terra esistenti (radar del cumulo)"
+gruppo = "cumulo"
+effetto = "informa"
+norma = "D.Lgs. 152/2006, all. VII alla parte II (impatti cumulativi); in Puglia D.G.R. 2122/2012 e D.D. Servizio Ecologia 162/2014 (IPC, Criterio A)"
+fascia_m = 0
+vicino_m = 3000
+fonte = "OpenStreetMap (+ TZ-SAM e ISPRA se usati nella costruzione)"
+url = "https://download.geofabrik.de/europe/italy-latest.osm.pbf"
+licenza = "ODbL 1.0"
+attribuzione = "© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "cumulo"
+note = "Impianti a terra ≥ 2.000 m², potenza stimata dalla superficie (0,45 MWp/ha entro il 2017, 0,65 dal 2018, 0,50 se l'anno non si sa). TZ-SAM è CC BY-NC 4.0: incompatibile con la condivisione ODbL dell'archivio, si aggiunge (--tzsam) solo dopo la decisione di Paolo; l'attribuzione vera è nella tabella info dell'archivio."
+
+[[strato]]
+id = "econnextion"
+nome = "Progetti FV in iter di connessione per comune (Terna Econnextion)"
+gruppo = "cumulo"
+effetto = "informa"
+norma = "Delibera ARG/elt 99/08 dell'ARERA (TICA): stati dell'iter di connessione (STMG, STMD)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Terna, Econnextion (Download Center, connessioni FER per comune)"
+url = "https://dati.terna.it/download-center#/connessioni/fer"
+licenza = "dati Terna: solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati Terna Econnextion"
+copertura = "nazionale"
+mostrabile = false
+modulo = "cumulo"
+note = "Solo sul server (/srv/energia/dati/fv_vincoli/econnextion.sqlite), mai nel repository; il radar mostra solo somme per stato sui comuni del cerchio (decisione del 20/11/2026)."
