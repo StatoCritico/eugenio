@@ -40,3 +40,156 @@
 
 # ------------------------------------------------------------------------------------------------ agente E (prove)
 # Nessuno strato vero: quelli dei gruppi li aggiungono gli agenti A–D qui sotto.
+[[strato]]
+id = "autostrade"
+nome = "Autostrade (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. e) e l) n. 2 (300 m); DPR 495/1992 art. 26 (fascia 60 m)"
+fascia_m = 0
+vicino_m = 1000
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "Assi highway=motorway: «autostrada» con sigla A…, «raccordo» RA…, «altra_autostrada» (tangenziali classificate autostrada), «svincolo»; aree di servizio («area_autostradale»). Esiti con `fasce` (300 m e 60 m)."
+
+[[strato]]
+id = "strade_principali"
+nome = "Superstrade e strade extraurbane principali (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "informa"
+norma = "L.R. Piemonte 15/2026 art. 4 c. 1 lett. d) (150 m); DPR 495/1992 art. 26 (fascia 40 m tipo B)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "highway=trunk: «superstrada» se a carreggiate separate con almeno 2 corsie per senso (oneway e lanes ≥ 2), altrimenti «extraurbana_principale»."
+
+[[strato]]
+id = "ferrovie"
+nome = "Ferrovie e aree ferroviarie (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. e); DPR 753/1980 art. 49 (30 m)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "Linee railway=rail e narrow_gauge («linea»), dismesse («linea_dismessa»), aree landuse=railway («area_ferroviaria»). L'idoneità dipende dalla disponibilità del sito (FS, gestori), non dalla distanza."
+
+[[strato]]
+id = "zone_industriali"
+nome = "Zone industriali, artigianali e commerciali (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 4; L.R. Piemonte 15/2026 art. 4 c. 1 lett. c) (350 m)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "landuse=industrial («industriale»), commercial e retail («commerciale»): indizio della destinazione urbanistica, da confermare col CDU."
+
+[[strato]]
+id = "stabilimenti"
+nome = "Stabilimenti e impianti industriali (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 1 (stabilimenti ex art. 268 D.Lgs. 152/2006 e aree agricole entro 350 m)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "man_made=works («stabilimento»), power=plant non rinnovabili («centrale»), impianti di gestione dei rifiuti («trattamento_rifiuti»): l'autorizzazione alle emissioni va verificata."
+
+[[strato]]
+id = "aeroporti"
+nome = "Aeroporti (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. f) (sedimi aeroportuali, verifiche ENAC)"
+fascia_m = 0
+vicino_m = 5000
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "aeroway=aerodrome: «aeroporto» (internazionali, regionali, pubblici o con codice IATA), «militare», «aviosuperficie»."
+
+[[strato]]
+id = "discariche"
+nome = "Discariche (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. d) (chiuse o ripristinate)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "landuse=landfill: OpenStreetMap non dice se la discarica è chiusa o ripristinata."
+
+[[strato]]
+id = "servizio_idrico"
+nome = "Impianti del servizio idrico (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 7"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "man_made=wastewater_plant («depuratore») e water_works («potabilizzatore»)."
+
+[[strato]]
+id = "stazioni_elettriche"
+nome = "Cabine primarie e stazioni elettriche (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "informa"
+norma = "Leggi regionali: Sicilia L.R. 21/2026 (500 m), Liguria L.R. 12/2026 (300 m), Puglia DDL 31/2026 (300 m, non pubblicato)"
+fascia_m = 0
+vicino_m = 1000
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "power=substation ≥ 40 kV: «stazione_rtn» (≥ 220 kV o gestore Terna), «cabina_primaria» (40–150 kV); escluse trazione, industriali e cabine secondarie. Non sostituisce le cabine primarie della fase 7 né le aree del GSE."
+

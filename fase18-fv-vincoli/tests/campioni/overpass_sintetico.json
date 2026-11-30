@@ -1,0 +1,373 @@
+{
+ "version": 0.6,
+ "osm3s": {
+  "timestamp_osm_base": "2026-11-29T00:00:00Z",
+  "copyright": "SINTETICO"
+ },
+ "elements": [
+  {
+   "type": "way",
+   "id": 1,
+   "tags": {
+    "highway": "motorway",
+    "ref": "A99",
+    "name": "Autostrada SINTETICA"
+   },
+   "geometry": [
+    {
+     "lat": 43.99,
+     "lon": 11.0
+    },
+    {
+     "lat": 44.02,
+     "lon": 11.0
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 2,
+   "tags": {
+    "highway": "motorway_link"
+   },
+   "geometry": [
+    {
+     "lat": 44.02,
+     "lon": 11.0
+    },
+    {
+     "lat": 44.022,
+     "lon": 11.004
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 3,
+   "tags": {
+    "highway": "motorway",
+    "ref": "RA99",
+    "name": "Raccordo SINTETICO"
+   },
+   "geometry": [
+    {
+     "lat": 43.99,
+     "lon": 11.05
+    },
+    {
+     "lat": 44.02,
+     "lon": 11.05
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 4,
+   "tags": {
+    "highway": "trunk",
+    "oneway": "yes",
+    "lanes": "2",
+    "ref": "SS999"
+   },
+   "geometry": [
+    {
+     "lat": 43.99,
+     "lon": 10.98
+    },
+    {
+     "lat": 44.02,
+     "lon": 10.98
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 5,
+   "tags": {
+    "highway": "trunk",
+    "lanes": "2"
+   },
+   "geometry": [
+    {
+     "lat": 43.99,
+     "lon": 10.96
+    },
+    {
+     "lat": 44.02,
+     "lon": 10.96
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 6,
+   "tags": {
+    "railway": "rail",
+    "usage": "main",
+    "name": "Ferrovia SINTETICA"
+   },
+   "geometry": [
+    {
+     "lat": 43.99,
+     "lon": 11.02
+    },
+    {
+     "lat": 44.02,
+     "lon": 11.02
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 7,
+   "tags": {
+    "landuse": "industrial",
+    "name": "Zona industriale SINTETICA"
+   },
+   "geometry": [
+    {
+     "lat": 44.0,
+     "lon": 11.03
+    },
+    {
+     "lat": 44.0,
+     "lon": 11.035
+    },
+    {
+     "lat": 44.004,
+     "lon": 11.035
+    },
+    {
+     "lat": 44.004,
+     "lon": 11.03
+    },
+    {
+     "lat": 44.0,
+     "lon": 11.03
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 8,
+   "tags": {
+    "landuse": "landfill",
+    "name": "Discarica SINTETICA"
+   },
+   "geometry": [
+    {
+     "lat": 44.01,
+     "lon": 11.04
+    },
+    {
+     "lat": 44.01,
+     "lon": 11.042
+    },
+    {
+     "lat": 44.012,
+     "lon": 11.042
+    },
+    {
+     "lat": 44.012,
+     "lon": 11.04
+    },
+    {
+     "lat": 44.01,
+     "lon": 11.04
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 9,
+   "tags": {
+    "man_made": "wastewater_plant"
+   },
+   "geometry": [
+    {
+     "lat": 44.01,
+     "lon": 11.044
+    },
+    {
+     "lat": 44.01,
+     "lon": 11.045
+    },
+    {
+     "lat": 44.011,
+     "lon": 11.045
+    },
+    {
+     "lat": 44.011,
+     "lon": 11.044
+    },
+    {
+     "lat": 44.01,
+     "lon": 11.044
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 10,
+   "tags": {
+    "power": "plant",
+    "plant:source": "solar"
+   },
+   "geometry": [
+    {
+     "lat": 44.01,
+     "lon": 11.046
+    },
+    {
+     "lat": 44.01,
+     "lon": 11.047
+    },
+    {
+     "lat": 44.011,
+     "lon": 11.047
+    },
+    {
+     "lat": 44.011,
+     "lon": 11.046
+    },
+    {
+     "lat": 44.01,
+     "lon": 11.046
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 11,
+   "tags": {
+    "power": "plant",
+    "plant:source": "gas",
+    "name": "Centrale SINTETICA"
+   },
+   "geometry": [
+    {
+     "lat": 44.01,
+     "lon": 11.048
+    },
+    {
+     "lat": 44.01,
+     "lon": 11.049
+    },
+    {
+     "lat": 44.011,
+     "lon": 11.049
+    },
+    {
+     "lat": 44.011,
+     "lon": 11.048
+    },
+    {
+     "lat": 44.01,
+     "lon": 11.048
+    }
+   ]
+  },
+  {
+   "type": "node",
+   "id": 12,
+   "lat": 44.005,
+   "lon": 11.01,
+   "tags": {
+    "power": "substation",
+    "voltage": "132000;15000",
+    "name": "CP SINTETICA"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13,
+   "lat": 44.006,
+   "lon": 11.012,
+   "tags": {
+    "power": "substation",
+    "substation": "minor_distribution",
+    "voltage": "15000"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 14,
+   "tags": {
+    "type": "multipolygon",
+    "aeroway": "aerodrome",
+    "aerodrome:type": "regional",
+    "iata": "ZZZ",
+    "name": "Aeroporto SINTETICO"
+   },
+   "members": [
+    {
+     "type": "way",
+     "ref": 101,
+     "role": "outer",
+     "geometry": [
+      {
+       "lat": 44.0,
+       "lon": 11.06
+      },
+      {
+       "lat": 44.0,
+       "lon": 11.07
+      },
+      {
+       "lat": 44.006,
+       "lon": 11.07
+      }
+     ]
+    },
+    {
+     "type": "way",
+     "ref": 102,
+     "role": "outer",
+     "geometry": [
+      {
+       "lat": 44.006,
+       "lon": 11.07
+      },
+      {
+       "lat": 44.006,
+       "lon": 11.06
+      },
+      {
+       "lat": 44.0,
+       "lon": 11.06
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "way",
+   "id": 15,
+   "tags": {
+    "landuse": "railway"
+   },
+   "geometry": [
+    {
+     "lat": 44.0,
+     "lon": 11.019
+    },
+    {
+     "lat": 44.0,
+     "lon": 11.021
+    },
+    {
+     "lat": 44.002,
+     "lon": 11.021
+    },
+    {
+     "lat": 44.002,
+     "lon": 11.019
+    },
+    {
+     "lat": 44.0,
+     "lon": 11.019
+    }
+   ]
+  }
+ ]
+}
