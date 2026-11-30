@@ -1,0 +1,10 @@
+# Fase 18 – valutazione vincoli per fotovoltaico a terra (venv sull'host; l'api usa solo shapely e pyproj, già nell'immagine)
+shapely>=2.0
+pyproj>=3.6
+numpy>=1.26
+httpx>=0.27          # scaricamenti dei moduli di gruppo e WFS catastale dalla riga di comando
+pyarrow>=15          # parquet delle particelle della fase 7 (facoltativo)
+# per costruire gli archivi dai formati GIS (Shapefile, GeoPackage) i moduli di gruppo possono usare:
+pyogrio>=0.9
+geopandas>=1.0
+pytest>=8

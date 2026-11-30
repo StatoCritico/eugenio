@@ -1,0 +1,568 @@
+"""Relazione di fattibilità (PDF) della «Valutazione vincoli per fotovoltaico a terra» (fase 18, § 8 del contratto).
+
+Dalla risposta dell'analisi (`fv_vincoli.esegui`) si compone un `report.Documento` e lo si stampa con fpdf2 (report.py):
+  * copertina: terreno (dati catastali, comune, superficie), potenza di riferimento, CER sì/no, giudizio sintetico con i
+    motivi e la **mappa statica** (ortofoto AGEA 2022-2024 dal proxy delle ortofoto, CC BY 4.0, con il contorno del
+    terreno e la superficie utilizzabile; se le tessere non arrivano, uno schema senza ortofoto);
+  * tre sezioni come le tre domande del webinar: «1. Si può fare?» (aree idonee e zona agricola, suolo, area utile nelle
+    due letture «norma»/«prudente» e nei due scenari FV a terra/agrivoltaico, tabella per particella, potenza installabile),
+    «2. Dove sono i vincoli?» (ambiente, paesaggio, beni culturali, rischi: esito, quota, distanza, norma), «3. Cosa c'è
+    intorno?» (impianti esistenti per le fasce dell'utente, OSM e TZ-SAM sommati senza doppioni; cabina primaria più vicina
+    con distanza, saturazione e area del GSE **solo come codice**; producibilità);
+  * verifiche NON fatte (CDU, usi civici, linee MT/BT, gasdotti, acquedotti), fonti e licenze di tutto, avvertenza legale.
+La mappa disegna solo il terreno e l'area utile calcolata da EuGEnio, e l'area utile solo se nessuno strato con licenza
+chiusa (`mostrabile = false`) la taglia: le geometrie di quegli strati non entrano mai nel PDF.
+Numeri col punto delle migliaia (report.numero). Le aree convenzionali del GSE non entrano mai nella mappa.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import io
+import logging
+import math
+from pathlib import Path
+
+from . import config as C, report as R
+
+log = logging.getLogger(__name__)
+
+PIXEL_MAX = 900               # lato massimo della mappa
+TESSERE_MAX = 16
+ATTESA_TESSERE_S = 25
+FONTE_ORTOFOTO = "agea"
+ESITI = {"interferenza": "interferisce", "fascia": "nella fascia di rispetto", "vicino": "vicino",
+         "nessuna": "nessuna interferenza", "non_disponibile": "dato non ancora disponibile"}
+EFFETTI = {"esclude": "esclude", "condiziona": "condiziona", "segnala": "da verificare", "idonea": "area idonea",
+           "informa": "informativo"}
+SEMAFORI = {"rosso": "rosso", "giallo": "giallo", "verde": "verde", "grigio": "grigio (dati non disponibili)"}
+CLASSI = {"idonea": "idonea", "non_idonea": "non idonea", "ordinaria": "ordinaria (né idonea né non idonea)",
+          "da_verificare": "da verificare (dati mancanti o norma incerta)",
+          "idonea_da_confermare": "idonea, da confermare (fonte non ufficiale o dipendente dal piano comunale: effetti al condizionale)"}
+# V4 (Paolo 30/11 ore 21:31): colori distinti delle cinque classi, gli stessi della pagina (stile.css, .classe-idonee-*)
+COLORI_CLASSI = {"idonea": (46, 125, 50), "idonea_da_confermare": (0, 121, 107), "da_verificare": (163, 95, 0),
+                 "non_idonea": (198, 40, 40), "ordinaria": (97, 97, 97)}
+COLORI_GIUDIZI = {"fattibile": (46, 125, 50), "fattibile con condizioni": (191, 120, 0), "da verificare": (21, 101, 192),
+                  "critico": (230, 81, 0), "non fattibile": (198, 40, 40)}
+DA_VERIFICARE = (
+    "certificato di destinazione urbanistica (CDU) del Comune e norme del piano urbanistico comunale;",
+    "piano paesaggistico regionale e piani territoriali (provinciali, dei parchi, di bacino);",
+    "vincolo idrogeologico, fasce fluviali e pericolosità (PAI/PGRA), usi civici;",
+    "parere degli enti competenti (Soprintendenza, Regione, Provincia, Comune, gestore di rete) e procedura autorizzativa;",
+    "connessione: preventivo del gestore di rete (STMG) e, per le CER, area convenzionale con la ricerca per POD del GSE.",
+)
+
+
+def numero(x, d: int = 0) -> str:
+    return "—" if x is None else R.numero(float(x), d)
+
+
+# ---------------------------------------------------------------------------------------------- mappa statica
+def _pixel(lon: float, lat: float, z: int) -> tuple[float, float]:
+    n = 256 * 2 ** z
+    s = math.sin(math.radians(max(-85.0, min(85.0, lat))))
+    return (lon + 180) / 360 * n, (0.5 - math.log((1 + s) / (1 - s)) / (4 * math.pi)) * n
+
+
+def _zoom(o: float, s: float, e: float, n: float) -> int:
+    for z in range(18, 9, -1):
+        x0, y0 = _pixel(o, n, z)
+        x1, y1 = _pixel(e, s, z)
+        nt = (math.floor(x1 / 256) - math.floor(x0 / 256) + 1) * (math.floor(y1 / 256) - math.floor(y0 / 256) + 1)
+        if max(x1 - x0, y1 - y0) <= PIXEL_MAX and nt <= TESSERE_MAX:
+            return z
+    return 10
+
+
+async def prendi_tessera(z: int, x: int, y: int) -> tuple[bytes, str] | None:
+    """(byte, anni) della tessera AGEA dalla copia del proxy delle ortofoto o dalla fonte; None se non c'è."""
+    from . import ortofoto as O
+    f = O.fonti().get(FONTE_ORTOFOTO)
+    if f is None or not f.accesa() or not f.nei_report or not O.dentro(f, z, x, y):
+        return None
+    p = O.file_copia(f, z, x, y)
+    d = O.leggi_copia(p) if f.cache else None
+    if d is not None:
+        try:
+            return d, O.file_anno(p).read_text(encoding="ascii").strip()
+        except OSError:
+            pass
+    if (await asyncio.to_thread(O.guasti.ferma_per, f.id)) > 0:
+        return None
+    r = await O.tessera_anni(f, z, x, y)
+    if not isinstance(r, tuple):
+        return None
+    dati, _tipo, usati = r
+    return dati, ",".join(map(str, usati))
+
+
+def _citazione_ortofoto(anni: set[int]) -> str:
+    try:
+        from . import ortofoto as O
+        f = O.fonti().get(FONTE_ORTOFOTO)
+        if f is None:
+            return ""
+        return f.citazione.replace("{anni}", O.testo_anni(anni) if anni else O.testo_anni(f.anni, intervallo=True))
+    except Exception:   # noqa: BLE001
+        return "AGEA – Agenzia per le Erogazioni in Agricoltura, ortofoto RGB (CC BY 4.0)"
+
+
+async def mappa(esito: dict) -> dict | None:
+    """{"png": byte, "didascalia": testo, "ortofoto": bool} con il terreno; None se Pillow manca."""
+    try:
+        from PIL import Image  # noqa: F401
+        from shapely.geometry import shape
+    except ImportError:
+        return None
+    t = shape(esito["terreno"])
+    o, s, e, n = t.bounds
+    mx, my = max((e - o) * 0.35, 0.0015), max((n - s) * 0.35, 0.0011)
+    o, s, e, n = o - mx, s - my, e + mx, n + my
+    z = _zoom(o, s, e, n)
+    x0, y0 = _pixel(o, n, z)
+    x1, y1 = _pixel(e, s, z)
+    tx = range(math.floor(x0 / 256), math.floor(x1 / 256) + 1)
+    ty = range(math.floor(y0 / 256), math.floor(y1 / 256) + 1)
+    chiavi = [(z, i, j) for i in tx for j in ty]
+    try:
+        tessere = await asyncio.wait_for(asyncio.gather(*(prendi_tessera(*k) for k in chiavi), return_exceptions=True),
+                                         ATTESA_TESSERE_S)
+    except (asyncio.TimeoutError, Exception) as ex:   # noqa: BLE001
+        log.info("fv_vincoli: tessere della mappa non arrivate (%s)", ex)
+        tessere = [None] * len(chiavi)
+    pezzi = {k: v for k, v in zip(chiavi, tessere) if isinstance(v, tuple)}
+    return await asyncio.to_thread(_disegna, esito, z, (x0, y0, x1, y1), tx, ty, pezzi)
+
+
+def _font(dim: int):
+    from PIL import ImageFont
+    for f in (Path(C.REPORT_FONT_DIR) / "DejaVuSans.ttf", Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")):
+        try:
+            return ImageFont.truetype(str(f), dim)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def _disegna(esito: dict, z: int, px: tuple, tx, ty, pezzi: dict) -> dict:
+    from PIL import Image, ImageDraw
+    from shapely.geometry import shape
+    x0, y0, x1, y1 = px
+    ox, oy = tx[0] * 256, ty[0] * 256
+    tela = Image.new("RGB", (len(tx) * 256, len(ty) * 256), (246, 246, 242))
+    anni: set[int] = set()
+    for (zz, i, j), (dati, a) in pezzi.items():
+        try:
+            im = Image.open(io.BytesIO(dati)).convert("RGBA")
+            tela.paste(im, ((i - tx[0]) * 256, (j - ty[0]) * 256), im)
+            anni |= {int(x) for x in str(a).split(",") if x.strip().isdigit()}
+        except Exception:   # noqa: BLE001 - tessera rotta: resta il fondo
+            continue
+    ortofoto = bool(pezzi)
+    if not ortofoto:                                  # schema: griglia leggera ogni 100 m circa
+        d = ImageDraw.Draw(tela)
+        for k in range(0, tela.width, 64):
+            d.line([(k, 0), (k, tela.height)], fill=(225, 225, 220))
+        for k in range(0, tela.height, 64):
+            d.line([(0, k), (tela.width, k)], fill=(225, 225, 220))
+    sopra = Image.new("RGBA", tela.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(sopra)
+
+    def anelli(g):
+        for p in getattr(g, "geoms", [g]):
+            if p.geom_type != "Polygon":
+                continue
+            yield [(_pixel(lon, lat, z)[0] - ox, _pixel(lon, lat, z)[1] - oy) for lon, lat in p.exterior.coords]
+            for b in p.interiors:
+                yield [(_pixel(lon, lat, z)[0] - ox, _pixel(lon, lat, z)[1] - oy) for lon, lat in b.coords]
+    if esito.get("utilizzabile"):
+        for a in anelli(shape(esito["utilizzabile"])):
+            d.polygon(a, fill=(46, 157, 79, 90))
+    if esito.get("esclusa"):                          # V2: retino unico cumulativo delle parti escluse
+        maschera = Image.new("L", tela.size, 0)
+        dm = ImageDraw.Draw(maschera)
+        pol = shape(esito["esclusa"])
+        for p_ in getattr(pol, "geoms", [pol]):
+            if p_.geom_type != "Polygon":
+                continue
+            r = list(anelli(p_))
+            dm.polygon(r[0], fill=255)
+            for buco in r[1:]:
+                dm.polygon(buco, fill=0)
+        righe_ = Image.new("RGBA", tela.size, (0, 0, 0, 0))
+        dr = ImageDraw.Draw(righe_)
+        for k in range(-tela.height, tela.width, 10):
+            dr.line([(k, tela.height), (k + tela.height, 0)], fill=(211, 47, 47, 230), width=2)
+        sopra.paste(righe_, (0, 0), maschera)
+        for a in anelli(pol):
+            d.line(a + a[:1], fill=(211, 47, 47, 255), width=2)
+    for a in anelli(shape(esito["terreno"])):
+        d.line(a + a[:1], fill=(20, 20, 20, 255), width=6)
+        d.line(a + a[:1], fill=(255, 212, 0, 255), width=3)
+    tela = Image.alpha_composite(tela.convert("RGBA"), sopra)
+    tela = tela.crop((int(x0 - ox), int(y0 - oy), int(x1 - ox), int(y1 - oy))).convert("RGB")
+    # barra della scala (metri per pixel a quella latitudine)
+    lat = esito["centroide"][1]
+    mpp = 156543.03392 * math.cos(math.radians(lat)) / 2 ** z
+    obiettivo = tela.width * mpp / 4
+    passo = max(10, 10 ** math.floor(math.log10(obiettivo)))
+    lung = next(v for v in (passo * 5, passo * 2, passo) if v <= obiettivo) if obiettivo >= passo else passo
+    w = lung / mpp
+    d = ImageDraw.Draw(tela)
+    xb, yb = 12, tela.height - 16
+    d.rectangle([xb - 4, yb - 20, xb + w + 60, yb + 8], fill=(255, 255, 255))
+    d.line([(xb, yb), (xb + w, yb)], fill=(0, 0, 0), width=3)
+    d.text((xb + w + 6, yb - 12), f"{numero(lung)} m" if lung < 1000 else f"{numero(lung / 1000, 1 if lung % 1000 else 0)} km",
+           fill=(0, 0, 0), font=_font(13))
+    d.text((tela.width - 22, 8), "N", fill=(0, 0, 0) if not ortofoto else (255, 255, 255), font=_font(16))
+    buf = io.BytesIO()
+    tela.save(buf, "PNG", optimize=True)
+    utile = "superficie utile (verde)" if esito.get("utilizzabile") else \
+        "superficie utile non disegnata (la tagliano strati con licenza chiusa: se ne danno solo le superfici)"
+    if esito.get("esclusa"):
+        utile += ", parte esclusa dai vincoli (retino rosso unico, senza distinguere gli strati)"
+    if ortofoto:
+        cit = _citazione_ortofoto(anni)
+        did = (f"Terreno (contorno giallo) e {utile} su ortofoto {cit}; particelle: Agenzia delle "
+               "Entrate (CC BY 4.0).")
+    else:
+        cit = ""
+        did = f"Schema del terreno (contorno giallo) e {utile}: ortofoto non disponibile ora."
+    return {"png": buf.getvalue(), "didascalia": did[:300], "ortofoto": ortofoto, "citazione": cit}
+
+
+def cartellini(esito: dict) -> bytes | None:
+    """PNG con due cartellini colorati (giudizio sintetico e classe delle aree idonee), perché il PDF di report.py non ha
+    blocchi colorati: colori e testi distinti per ogni classe (V4). None senza Pillow."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    i = esito.get("idoneita") or {}
+    voci = [("Giudizio sintetico", str(esito.get("giudizio") or "—"), COLORI_GIUDIZI.get(esito.get("giudizio"), (97, 97, 97))),
+            ("Aree idonee", i.get("classe_testo") or CLASSI.get(i.get("classe"), i.get("classe") or "—"),
+             COLORI_CLASSI.get(i.get("classe"), (97, 97, 97)))]
+    w, h_ = 1600, 74
+    im = Image.new("RGB", (w, h_ * len(voci) + 12 * (len(voci) - 1)), (255, 255, 255))
+    d = ImageDraw.Draw(im)
+    f1, f2 = _font(24), _font(30)
+    for k, (titolo, testo, col) in enumerate(voci):
+        y = k * (h_ + 12)
+        d.rounded_rectangle([0, y, w - 1, y + h_], radius=10, fill=col)
+        d.text((22, y + 22), titolo.upper(), fill=(255, 255, 255), font=f1)
+        d.text((380, y + 18), testo[:70], fill=(255, 255, 255), font=f2)
+    buf = io.BytesIO()
+    im.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+# ---------------------------------------------------------------------------------------------- documento
+def _terreno_testo(esito: dict) -> str:
+    ps = esito.get("particelle") or []
+    if not ps:
+        return "terreno indicato sulla mappa"
+    return "; ".join(f"{p['comune']}{' sez. ' + p['sezione'] if p.get('sezione') else ''} foglio {p['foglio']} "
+                     f"particella {p['particella']}" for p in ps)
+
+
+def nome_file(esito: dict) -> str:
+    ps = esito.get("particelle") or []
+    base = f"vincoli_fv_{ps[0]['riferimento']}" if ps else "vincoli_fv_terreno"
+    d = R.Documento(titolo="x", nome_file=base[:100])
+    return R.nome_file(d, "pdf")
+
+
+def _kw(x) -> str:
+    x = float(x or 0)
+    return f"{numero(x / 1000, 2)} MWp" if x >= 1000 else f"{numero(x)} kWp"
+
+
+def _m2(x) -> str:
+    return f"{numero(x)} m² ({numero(float(x or 0) / 10000, 2)} ha)"
+
+
+def _tabella_gruppi(esito: dict, gruppi_id, gruppi_sem: dict, nomi: dict) -> list:
+    b = []
+    for g in gruppi_id:
+        es = [e for e in esito["esiti"] if e.get("gruppo") == g]
+        if not es:
+            continue
+        righe = []
+        for e in es:
+            el = "; ".join(x.get("nome") or x.get("tipo") or "" for x in (e.get("elementi") or [])[:3])
+            eff = EFFETTI.get(e.get("effetto"), e.get("effetto") or "")
+            ep = e.get("effetto_prudente")
+            if ep and ep != e.get("effetto"):
+                eff += f"; prudente: {EFFETTI.get(ep, ep)}"
+            righe.append([e.get("nome") or e["strato"], f"{ESITI.get(e['esito'], e['esito'])} ({eff})",
+                          None if e["esito"] == "non_disponibile" else round(100 * float(e.get("quota") or 0), 1),
+                          None if e.get("distanza_m") is None else round(float(e["distanza_m"])),
+                          e.get("norma") or "", (el + (f" – {e['nota']}" if e.get("nota") else ""))[:300]])
+        sem = (gruppi_sem.get(g) or {}).get("semaforo", "grigio")
+        b.append(R.Tabella(titolo=f"{nomi.get(g, g)} – semaforo {SEMAFORI[sem]}",
+                           intestazioni=["Strato", "Esito (effetto)", "Quota %", "Distanza m", "Norma", "Elementi e note"],
+                           righe=righe, decimali=[None, None, 1, 0, None, None]))
+    return b
+
+
+def documento(esito: dict, mappa_: dict | None) -> R.Documento:
+    from fv_vincoli import NOMI_GRUPPI
+    from fv_vincoli.analisi import DOMANDE, LETTURE, MOTIVO_PAESAGGIO, NOMI_SCENARI, SCENARI, VERIFICHE_NON_FATTE, riassunto_gruppi
+    sez: list[R.Sezione] = []
+    c = esito.get("comune") or {}
+    sup = esito["superficie_m2"]
+    lettura = esito.get("lettura", "norma")
+    voci = [R.Voce(chiave="Terreno", valore=_terreno_testo(esito)),
+            R.Voce(chiave="Comune", valore=f"{c.get('nome') or '—'}" + (f" ({c['provincia']})" if c.get("provincia") else "")
+                   + (f", {c['regione']}" if c.get("regione") else "") + (f" – ISTAT {c['istat']}" if c.get("istat") else "")),
+            R.Voce(chiave="Superficie del terreno", valore=_m2(sup)),
+            R.Voce(chiave="Potenza di riferimento", valore=_kw(esito["potenza_kwp"])),
+            R.Voce(chiave="Tipo di impianto", valore="agrivoltaico" if esito.get("agrivoltaico") else "a terra"),
+            R.Voce(chiave="Comunità energetica (CER)", valore="sì" if esito.get("cer") else "no"),
+            R.Voce(chiave="Lettura dei vincoli", valore=LETTURE_TESTO.get(lettura, lettura))]
+    if esito.get("cer") and esito.get("area_gse"):
+        voci.append(R.Voce(chiave="Area convenzionale GSE (codice)", valore=f"{esito['area_gse']} – {esito.get('nota_area_gse', '')}"))
+    voci.append(R.Voce(chiave="Giudizio sintetico", valore=esito["giudizio"].upper()))
+    altra = next((l for l in LETTURE if l != lettura), None)
+    gl = (esito.get("giudizi") or {}).get(altra) if altra else None
+    if gl:
+        voci.append(R.Voce(chiave=f"Giudizio con la lettura «{altra}»", valore=gl["giudizio"]))
+    cart = cartellini(esito)
+    blocchi: list = ([R.Immagine(formato="png", dati=base64.b64encode(cart).decode(), larghezza_cm=16,
+                                 didascalia=f"Giudizio sintetico (lettura «{lettura}») e classe delle aree idonee.")] if cart else []) + [
+                     R.ChiaveValore(voci=voci),
+                     R.Avvertenza(testo=f"Giudizio sintetico: {esito['giudizio']}.",
+                                  livello="attenzione" if esito["giudizio"] in ("critico", "non fattibile", "da verificare") else "info"),
+                     R.Elenco(voci=[m[:1].upper() + m[1:] for m in esito.get("motivi") or []])]
+    if mappa_:
+        blocchi.append(R.Immagine(formato="png", dati=base64.b64encode(mappa_["png"]).decode(),
+                                  didascalia=mappa_["didascalia"], larghezza_cm=16))
+    blocchi.append(R.Paragrafo(testo="La relazione segue le tre domande dell'analisi vincolistica: 1. Si può fare? 2. Dove sono "
+                                     "i vincoli? 3. Cosa c'è intorno? In fondo, le verifiche che questo controllo non fa."))
+    sez.append(R.Sezione(titolo="Terreno e risultato", blocchi=blocchi))
+
+    gruppi_sem = {g["gruppo"]: g for g in riassunto_gruppi(esito["esiti"], lettura)}
+    dom = {d["id"]: d for d in (esito.get("domande") or DOMANDE)}
+
+    # 1. Si può fare?
+    i = esito.get("idoneita") or {}
+    b: list = [R.Paragrafo(testo=f"Uso del suolo, aree idonee, divieto del FV a terra in area agricola e superficie utile nei "
+                                 f"due scenari (FV a terra e agrivoltaico).")]
+    cl_testo = i.get("classe_testo") or CLASSI.get(i.get("classe"), i.get("classe") or "—")
+    if i.get("classe") == "idonea_da_confermare" or i.get("condizionale"):
+        b.append(R.Avvertenza(livello="attenzione", testo=f"Classe «{cl_testo}»: il criterio è soddisfatto secondo i dati "
+                              "disponibili, ma la fonte non è ufficiale (per esempio OpenStreetMap) o dipende dal piano "
+                              "comunale: gli effetti dell'area idonea valgono solo se confermati."))
+    v = [R.Voce(chiave="Regime", valore={"cer": "CER (potenza sotto 1 MWp)", "aree_idonee": "aree idonee",
+                                         "ordinario": "ordinario"}.get(i.get("regime"), i.get("regime") or "—")),
+         R.Voce(chiave="Classe", valore=cl_testo + (f" – {CLASSI[i['classe']]}" if i.get("classe_testo") and i.get("classe") in CLASSI else "")),
+         R.Voce(chiave="Procedura indicativa", valore=i.get("procedura") or "—")]
+    agr = i.get("agricolo") or {}
+    if agr.get("nota"):
+        v.append(R.Voce(chiave="Zona agricola", valore=agr["nota"]))
+    b.append(R.ChiaveValore(voci=v))
+    if i.get("motivi"):
+        b.append(R.Elenco(voci=[str(m)[:1].upper() + str(m)[1:] for m in i["motivi"]]))
+    if i.get("effetti"):
+        b.append(R.Paragrafo(testo="Effetti: " + "; ".join(str(x) for x in i["effetti"][:10]) + "."))
+    if i.get("dichiarazione"):
+        b.append(R.Paragrafo(testo=str(i["dichiarazione"])[:1500]))
+    if i.get("criteri"):
+        b.append(R.Tabella(titolo="Criteri delle aree idonee", intestazioni=["Criterio", "Testo", "Soddisfatto", "Misura"],
+                           righe=[[x.get("codice", ""), (x.get("testo") or "")[:300], x.get("soddisfatto"), x.get("misura") or ""]
+                                  for x in i["criteri"][:60]]))
+    if i.get("avvertenze"):
+        b.append(R.Paragrafo(testo="Avvertenze sulle aree idonee: " + "; ".join(str(a) for a in i["avvertenze"][:10]) + "."))
+    elif i.get("nota") and not i.get("motivi"):
+        b.append(R.Paragrafo(testo=i["nota"]))
+    if esito.get("cer"):
+        b.append(R.Avvertenza(livello="info", testo="Con la CER (potenza sotto 1 MWp) la classificazione delle aree idonee è sempre "
+                              "valutata e in evidenza; per la CER l'area idonea non serve per la deroga al divieto agricolo"
+                              + (f"; area convenzionale del GSE del terreno: codice {esito['area_gse']} ({NOTA_GSE_TESTO})."
+                                 if esito.get("area_gse") else ".")))
+    b += _tabella_gruppi(esito, dom.get("si_puo_fare", {}).get("gruppi", ("suolo", "idonee")), gruppi_sem, NOMI_GRUPPI)
+    # area utile: due letture x due scenari
+    aree = esito.get("aree") or {}
+    righe = []
+    for l in LETTURE:
+        for sc in SCENARI:
+            x = (aree.get(l) or {}).get(sc)
+            if not x:
+                continue
+            righe.append([f"{l}{' (scelta)' if l == lettura else ''}", NOMI_SCENARI[sc], round(x["vincoli_m2"]), round(x["margine_m2"]),
+                          round(x["scartata_m2"]), round(x["utile_m2"]), round(x["condizionata_m2"]),
+                          round(float(x["potenza_kwp"]) / 1000, 2)])
+    if righe:
+        b.append(R.Tabella(titolo="Area utile nelle due letture e nei due scenari",
+                           intestazioni=["Lettura", "Scenario", "Esclusa dai vincoli m²", "Margine m²", "Pezzi scartati m²",
+                                         "Utile m²", "di cui condizionata m²", "Potenza MWp"],
+                           righe=righe, decimali=[None, None, 0, 0, 0, 0, 0, 2]))
+    ha = {sc: float(((aree.get(lettura) or {}).get(sc) or {}).get("ha_mwp") or HA[sc]) for sc in HA}
+    pm = " / ".join(f"{numero(((aree.get(lettura) or {}).get(sc) or {}).get('pezzo_min_m2', esito.get('pezzo_min_m2', 0)))} m² "
+                    f"{NOMI_SCENARI[sc]}" for sc in SCENARI)
+    regola = f" ({esito['pezzo_min_regola']})" if esito.get("pezzo_min_automatico") and esito.get("pezzo_min_regola") else ""
+    b.append(R.Paragrafo(testo=f"Margine dai confini {numero(esito.get('margine_m', 5))} m; pezzo minimo utile {pm}{regola} "
+                               f"(i pezzi più piccoli non si usano); la parte esclusa è disegnata come un unico retino, senza "
+                               f"distinguere gli strati; superficie "
+                               f"specifica {numero(ha['terra'], 1)} ha/MWp a terra, {numero(ha['agrivoltaico'], 1)} ha/MWp "
+                               "agrivoltaico. Lettura «norma»: effetto dei vincoli secondo la legge; «prudente»: criterio "
+                               "dell'analista (per esempio le aree dei vincoli paesaggistici escluse invece che condizionate). "
+                               f"Nota: {esito.get('nota_superficie', '')}."))
+    par = esito.get("parametri") or {}
+    if par:
+        b.append(R.Tabella(titolo="Parametri scelti (modificabili nella pagina)", intestazioni=["Parametro", "Valore"], righe=[
+            ["Lettura dei vincoli", LETTURE_TESTO.get(lettura, lettura)],
+            ["Margine dai confini", f"{numero(par.get('margine_m'))} m"],
+            ["Pezzo minimo utile", f"{numero(par.get('pezzo_min_m2'))} m²" + (" (predefinito: " + str(esito.get("pezzo_min_regola") or "") + ")"
+                                                                            if par.get("pezzo_min_automatico") else " (scelto dall'utente)")],
+            ["Pendenza esclusa, lettura «norma»", f"oltre il {numero(par.get('pendenza_norma_pct'))} %"],
+            ["Pendenza esclusa, lettura «prudente»", f"oltre il {numero(par.get('pendenza_prudente_pct'))} %"],
+            ["SIN come aree idonee", "sì (art. 11-bis D.Lgs. 190/2024)" if par.get("sin_idonei", True)
+             else "no: per scelta dell'utente un terreno in un SIN non è considerato area idonea"],
+            ["Fasce del cumulo", ", ".join(f"{numero(x, 1 if float(x) % 1 else 0)} km" for x in par.get("fasce_km") or [])]]))
+    tab = esito.get("particelle_tabella") or []
+    if tab:
+        b.append(R.Tabella(titolo=f"Per particella (lettura «{lettura}»)",
+                           intestazioni=["Particella", "Superficie m²", "Esclusa m²", "Motivo dell'esclusione", "Condizionata m²",
+                                         "Utile FV a terra m²", "Utile agrivoltaico m²"],
+                           righe=[[_rif(p), round(p["superficie_m2"]), round(p["letture"][lettura]["esclusa_m2"]),
+                                   "; ".join(p["letture"][lettura]["motivi"])[:300] or "—",
+                                   round(p["letture"][lettura]["condizionata_m2"]), round(p["letture"][lettura]["utile_terra_m2"]),
+                                   round(p["letture"][lettura]["utile_agrivoltaico_m2"])] for p in tab[:40]],
+                           decimali=[None, 0, 0, None, 0, 0, 0]))
+    ut = esito["utilizzabile_m2"]
+    b.append(R.ChiaveValore(voci=[
+        R.Voce(chiave=f"Superficie utile ({'agrivoltaico' if esito.get('agrivoltaico') else 'FV a terra'}, lettura «{lettura}»)",
+               valore=f"{_m2(ut)}, {numero(100 * ut / sup if sup else 0)} % del terreno"),
+        R.Voce(chiave="Potenza installabile", valore=_kw(esito["potenza_installabile_kwp"])),
+        R.Voce(chiave="Superficie necessaria per la potenza di riferimento", valore=f"{numero(esito['superficie_necessaria_m2'])} m²"),
+        R.Voce(chiave="Confronto", valore="la superficie utile basta" if esito.get("basta") else "la superficie utile non basta")]))
+    sez.append(R.Sezione(titolo="1. Si può fare?", blocchi=b))
+
+    # 2. Dove sono i vincoli?
+    b = [R.Paragrafo(testo="Per ogni strato: effetto sul progetto (esclude, condiziona, da verificare, informativo; tra parentesi "
+                           "l'effetto nella lettura prudente, se diverso), esito sul terreno, quota del terreno coperta (con la "
+                           "fascia di rispetto, se c'è), distanza minima e riferimento normativo. «Dato non ancora disponibile» "
+                           "vuol dire che l'archivio non è ancora sul server: non va letto come «nessun vincolo». Le geometrie "
+                           "degli strati con licenza chiusa non si mostrano: se ne danno solo le superfici e le distanze.")]
+    b += _tabella_gruppi(esito, dom.get("vincoli", {}).get("gruppi", ("ambiente", "paesaggio", "beni_culturali", "rischi")),
+                         gruppi_sem, NOMI_GRUPPI)
+    if not esito.get("paesaggio_verificato", True):
+        b.append(R.Avvertenza(livello="attenzione", testo=MOTIVO_PAESAGGIO[:1].upper() + MOTIVO_PAESAGGIO[1:] + "."))
+    if len(b) == 1:
+        b.append(R.Paragrafo(testo="Nessuno strato di vincoli è ancora nel registro di questa installazione."))
+    sez.append(R.Sezione(titolo="2. Dove sono i vincoli?", blocchi=b))
+
+    # 3. Cosa c'è intorno?
+    b = []
+    cu = esito.get("cumulo") or {}
+    if cu.get("fasce"):
+        b.append(R.Tabella(titolo="Impianti FV a terra già realizzati, per fascia di distanza dal terreno",
+                           intestazioni=["Entro (km)", "Impianti", "di cui OSM", "di cui TZ-SAM", "Superficie (ha)", "Potenza stimata (MWp)"],
+                           righe=[[f.get("km"), f.get("n"), f.get("n_osm"), f.get("n_tzsam"), f.get("ettari"), f.get("mwp")]
+                                  for f in cu["fasce"]], decimali=[1, 0, 0, 0, 1, 2]))
+    righe_a = [f"{a.get('sigla') or a.get('nome')}: {a.get('attribuzione') or ''}" + (f" – {a['nota']}" if a.get("nota") else "")
+               + (f"; {a['modifiche']}" if a.get("modifiche") and a.get("disponibile") else "")
+               + ("" if a.get("disponibile") else " (archivio non ancora sul server)") for a in cu.get("archivi") or []]
+    if righe_a:
+        b.append(R.Elenco(voci=righe_a))
+    testo = cu.get("metodo") or "Censimento degli impianti già realizzati attorno al terreno, per gli impatti cumulativi."
+    if cu.get("doppioni"):
+        testo += f" Impianti TZ-SAM già contati con OSM (doppioni tolti): {numero(cu['doppioni'])}."
+    if cu.get("piu_vicino_m") is not None:
+        testo += f" Impianto più vicino a {numero(cu['piu_vicino_m'] / 1000, 2)} km."
+    if cu.get("nota_nc"):
+        testo += f" I numeri {cu['nota_nc']}."
+    if cu.get("nota"):
+        testo += f" {cu['nota'][:1].upper() + cu['nota'][1:]}."
+    b.append(R.Paragrafo(testo=testo))
+    re_ = esito.get("rete") or {}
+    cp = re_.get("piu_vicina") or ((re_.get("cabine") or [None])[0])
+    if cp:
+        b.append(R.ChiaveValore(voci=[
+            R.Voce(chiave="Cabina primaria più vicina", valore=f"{cp.get('nome') or cp.get('codice_cp') or '—'}"
+                   + (f" ({cp['gestore']})" if cp.get("gestore") else "")),
+            R.Voce(chiave="Distanza dal terreno", valore=f"{numero(float(cp.get('distanza_m') or 0) / 1000, 2)} km in linea d'aria"),
+            R.Voce(chiave="Saturazione", valore=cp.get("livello") or "senza dato"),
+            R.Voce(chiave="Area convenzionale GSE (solo codice)", valore=cp.get("area_gse") or "—")]))
+        if len(re_.get("cabine") or []) > 1:
+            b.append(R.Tabella(titolo="Altre cabine primarie vicine",
+                               intestazioni=["Cabina", "Codice cabina", "Area GSE (codice)", "Gestore", "Distanza (km)", "Saturazione"],
+                               righe=[[x.get("nome") or "—", x.get("codice_cp") or "—", x.get("area_gse") or "—", x.get("gestore") or "—",
+                                       round(float(x.get("distanza_m") or 0) / 1000, 2), x.get("livello") or "senza dato"]
+                                      for x in re_["cabine"][1:]], decimali=[None, None, None, None, 2, None]))
+        cc = re_.get("criticita_comune")
+        if cc:
+            b.append(R.Paragrafo(testo=f"Criticità del comune (classificazione di EuGEnio sui dati di e-distribuzione): livello {cc.get('livello') or 'senza dato'}"
+                                       + (f", dato del {cc['data']}" if cc.get("data") else "") + "."))
+        b.append(R.Paragrafo(testo="Distanza in linea d'aria dal bordo del terreno alla cabina. L'area convenzionale del GSE è "
+                                   f"riportata solo col suo codice ({NOTA_GSE_TESTO}); la connessione si verifica col preventivo "
+                                   "del gestore di rete."))
+    else:
+        b.append(R.Paragrafo(testo=re_.get("nota") or "Dati della rete elettrica non disponibili."))
+    b += _tabella_gruppi(esito, [g for g in dom.get("intorno", {}).get("gruppi", ("cumulo", "rete", "sole"))], gruppi_sem, NOMI_GRUPPI)
+    so = esito.get("sole") or {}
+    voci = [R.Voce(chiave="Producibilità specifica", valore=f"{numero(so.get('kwh_kwp'))} kWh/kWp all'anno" if so.get("kwh_kwp") else "—")]
+    if so.get("energia_mwh_riferimento") is not None:
+        voci.append(R.Voce(chiave="Energia con la potenza di riferimento", valore=f"{numero(so['energia_mwh_riferimento'])} MWh all'anno"))
+        voci.append(R.Voce(chiave="Energia con la potenza installabile", valore=f"{numero(so['energia_mwh_installabile'])} MWh all'anno"))
+    voci.append(R.Voce(chiave="Metodo", valore=so.get("metodo") or so.get("nota") or "—"))
+    b.append(R.ChiaveValore(voci=voci))
+    sez.append(R.Sezione(titolo="3. Cosa c'è intorno?", blocchi=b))
+
+    # verifiche non fatte e avvertenza
+    vn = esito.get("verifiche_non_fatte") or [dict(x) for x in VERIFICHE_NON_FATTE]
+    sez.append(R.Sezione(titolo="Verifiche non fatte da questo controllo", blocchi=[
+        R.Tabella(intestazioni=["Verifica", "Perché non c'è / come farla", "A chi chiedere"],
+                  righe=[[x["voce"], x["come"], x["chi"]] for x in vn]),
+        R.Paragrafo(testo="Restano da verificare in ogni caso:"), R.Elenco(voci=list(DA_VERIFICARE))]))
+    sez.append(R.Sezione(titolo="Avvertenza", blocchi=[
+        R.Avvertenza(testo=esito.get("avvertenza") or AVVERTENZA_TESTO)] + ([
+        R.Avvertenza(livello="attenzione", testo="Licenza di questa relazione: CC BY-NC 4.0 (uso non commerciale), perché i numeri "
+                     "del cumulo includono dati TZ-SAM di TransitionZero (CC BY-NC 4.0).")]
+        if (esito.get("cumulo") or {}).get("nota_nc") else []) + [
+        R.Paragrafo(testo=f"Analisi EuGEnio versione {esito.get('versione', '')}; strati e regole come nel registro della fase 18 "
+                          "(codice aperto su github.com/statocritico/eugenio).")]))
+
+    fonti, visti = [], set()
+    for f in esito.get("fonti") or []:
+        t = (f.get("testo") or "").strip()
+        if t and t not in visti:
+            visti.add(t)
+            u = f.get("url") or None
+            fonti.append(R.Fonte(testo=t[:1000], url=u if u and u.startswith("http") and " " not in u else None))
+    if mappa_ and mappa_.get("citazione"):
+        fonti.append(R.Fonte(testo=f"Ortofoto della mappa: {mappa_['citazione']}", url="https://geoportale.agea.gov.it/legal-notes"))
+    for f in (esito.get("rete") or {}).get("fonti") or []:
+        if f not in visti:
+            visti.add(f)
+            fonti.append(R.Fonte(testo=f[:1000]))
+    nc = bool((esito.get("cumulo") or {}).get("nota_nc"))
+    fonti.append(R.Fonte(testo="Elaborazione: EuGEnio – eugenio.statocritico.it (dati elaborati "
+                               + ("CC BY-NC 4.0: contiene numeri derivati da TZ-SAM, uso non commerciale)" if nc else "CC BY 4.0)"),
+                         url=R.SITO))
+    ps = esito.get("particelle") or []
+    return R.Documento(titolo="Valutazione vincoli per fotovoltaico a terra",
+                       sottotitolo=f"Relazione di fattibilità preliminare – {_terreno_testo(esito)}"[:300],
+                       nome_file=(f"vincoli_fv_{ps[0]['riferimento']}" if ps else "vincoli_fv_terreno")[:100],
+                       sezioni=sez, fonti=fonti[:100])
+
+
+def _rif(p: dict) -> str:
+    if p.get("foglio"):
+        return f"{p.get('comune') or ''}{' sez. ' + p['sezione'] if p.get('sezione') else ''} fg. {p['foglio']} part. {p.get('particella', '')}".strip()
+    return p.get("riferimento") or "terreno"
+
+
+HA = {"terra": 1.4, "agrivoltaico": 2.5}
+LETTURE_TESTO = {"norma": "norma (effetto dei vincoli secondo la legge)",
+                 "prudente": "prudente (criterio dell'analista: alcune aree condizionate sono escluse)"}
+
+
+NOTA_GSE_TESTO = "area convenzionale proposta dalla mappa del GSE; verifica ufficiale: GSE"
+AVVERTENZA_TESTO = ("Primo controllo indicativo, non sostituisce il certificato di destinazione urbanistica, la consultazione "
+                    "degli strumenti di pianificazione e il parere degli enti.")
+
+
+def pdf(esito: dict, mappa_: dict | None) -> bytes:
+    return R.genera(documento(esito, mappa_), "pdf")

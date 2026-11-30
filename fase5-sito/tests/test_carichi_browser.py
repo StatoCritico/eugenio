@@ -32,7 +32,7 @@ import costruisci_pagine as C  # noqa: E402
 def test_menu_e_pagina():
     t = (C.PARTI / "testata.html").read_text(encoding="utf-8")
     assert t.count('href="carichi.html"') == 2
-    assert re.search(r'href="carichi.html">Carichi elettrici</a>', t)      # 23/11/2026: non più sperimentale
+    assert re.search(r'href="carichi.html">Carichi elettrici nazionali</a>', t)      # 23/11/2026: non più sperimentale; 30/11: «nazionali»
     assert t.index('href="carichi.html"') > t.index('href="elettricita.html"')        # dopo «Produzione e consumi»
     s = (SITO / "carichi.html").read_text(encoding="utf-8")
     assert '<p class="gruppo-servizio">Statistiche</p>' in s and "Servizio sperimentale non ancora verificato" not in s

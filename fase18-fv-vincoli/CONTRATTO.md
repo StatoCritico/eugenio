@@ -96,6 +96,11 @@ ctx = {"dati": Path, "potenza_kwp": float, "cer": bool, "agrivoltaico": bool, "c
        "regione": "Emilia-Romagna", "centroide": (lon, lat), "superficie_m2": float}
 ```
 
+Chiavi aggiunte il 30/11 sera (agente E, decisioni di Paolo): `fasce_km`, `lettura`, `soglia_pendenza_norma_pct` (20),
+`soglia_pendenza_prudente_pct` (15), `soglia_pendenza_pct` (solo se l'utente cambia la soglia della lettura scelta),
+`sin_idonei` (bool, predefinito true), `cabine` (elenco {lon, lat, nome, codice_cp, area_gse, gestore} per `cumulo.cumulo`).
+Un esito può avere, oltre a `_geom`, la chiave privata `_geom_prudente` (parte coperta nella lettura «prudente»).
+
 `fv_vincoli/analisi.py` (agente E): `analizza(terreno, potenza_kwp, cer, agrivoltaico, dati) -> dict` chiama tutti i
 moduli, poi `idonee.classifica(esiti, ctx)` (agente C) e `cumulo.radar(terreno, ctx)` (agente D), e calcola:
 
@@ -121,6 +126,9 @@ come informazione. Le regole stanno in `regole_idonee.toml` (nazionali + regiona
 verifica di ogni regola.
 
 ## 7. Cumulo (agente D) – `cumulo.radar(terreno, ctx, raggio_km=30) -> dict`
+
+(30/11 sera: si usano `cumulo.cumulo(terreno, ctx, fasce_km)` e `cumulo.strato_mappa(terreno, ctx, fasce_km)`; l'analisi li
+legge con l'adattatore `intorno.da_cumulo_d` e la rotta `POST /api/fv-vincoli/impianti`.)
 
 Impianti FV a terra **già realizzati** entro il raggio (archivio `impianti_fv.sqlite`: poligoni da TZ-SAM CC BY 4.0 e
 OpenStreetMap ODbL, uniti e senza doppioni), con distanza, superficie e potenza stimata dalla superficie; conteggi e somme

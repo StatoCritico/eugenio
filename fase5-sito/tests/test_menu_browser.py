@@ -108,9 +108,10 @@ def test_menu_computer(base, browser):
     gme = pg.locator(G.format("fotovoltaico") + " .tendina .voce-gme:not(.voce-corso)")
     assert gme.count() == 1 and gme.get_attribute("aria-disabled") == "true"
     corso = pg.locator(G.format("fotovoltaico") + " .tendina .voce-corso")
-    # (17/11/2026) «Cabine primarie» voce cliccabile del Fotovoltaico; (24/11/2026) + «CER – Sviluppo impianti FV»
-    assert corso.count() == 8 and pg.locator(G.format("fotovoltaico") + " .tendina a").count() == 2
-    assert [pg.locator(G.format("fotovoltaico") + " .tendina a").nth(i).get_attribute("href") for i in range(2)] == ["fv-cabine.html", "fv-cer.html"]
+    # (17/11/2026) «Cabine primarie» voce cliccabile del Fotovoltaico; (24/11/2026) + «CER – Sviluppo impianti FV»;
+    # (30/11/2026) + «Valutazione vincoli per fotovoltaico a terra»
+    assert corso.count() == 8 and pg.locator(G.format("fotovoltaico") + " .tendina a").count() == 3
+    assert [pg.locator(G.format("fotovoltaico") + " .tendina a").nth(i).get_attribute("href") for i in range(3)] == ["fv-cabine.html", "fv-cer.html", "fv-vincoli.html"]
     assert corso.first.get_attribute("title") == "In lavorazione: disponibile prossimamente"
     assert corso.first.locator("svg.segnale path[fill='#f5c400']").count() == 1           # triangolo giallo
     assert float(corso.first.evaluate("e => getComputedStyle(e).opacity")) < 1 and corso.first.evaluate("e => getComputedStyle(e).cursor") == "not-allowed"
@@ -247,10 +248,11 @@ def test_menu_08_11_sei_gruppi_tendine_e_tastiera(base, browser):
         assert pg.locator(G.format("edificio") + " .tendina a").count() == 3
         assert pg.locator(G.format("edificio") + " .tendina .voce-corso").count() == 5
         # (11/11/2026) Statistiche: Indici dei prezzi prima di Costi energetici Sanità; (20/11/2026) in fondo
-        # «Produzione e consumi di elettricità» e poi «Carichi elettrici»; (22/11/2026) «Suolo e aree agricole»
+        # «Produzione e consumi di elettricità» e poi «Carichi elettrici»; (22/11/2026) «Suolo e aree agricole»;
+        # (30/11/2026, Paolo) «Carichi elettrici» diventa «Carichi elettrici nazionali»
         assert [x.strip() for x in pg.locator(G.format("statistiche") + " .tendina a").all_text_contents()] == \
             ["Indici dei prezzi", "Costi energetici Sanità", "Stato della rete elettrica",   # 23/11/2026: validate
-             "Produzione e consumi di elettricità", "Carichi elettrici",
+             "Produzione e consumi di elettricità", "Carichi elettrici nazionali",
              "Suolo e aree agricole S (sperimentale)"]
         ctx.close()
     ctx, pg = pagina(browser, 1366)
