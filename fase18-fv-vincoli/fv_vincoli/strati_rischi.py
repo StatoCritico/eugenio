@@ -2,23 +2,32 @@
 
 Strati (registro.toml, gruppo «rischi»), tutti archivi `<id>.sqlite` del § 2 del contratto:
 
-| id                        | fonte                                                    | licenza      | effetto     |
-|---------------------------|----------------------------------------------------------|--------------|-------------|
-| frane_pai_p3p4            | ISPRA, mosaicatura nazionale frane PAI v5.0 (2024)       | CC BY 4.0    | esclude     |
-| frane_pai_p1p2            | idem, classi P2, P1 e aree di attenzione AA              | CC BY 4.0    | condiziona  |
-| alluvioni_p3              | ISPRA, mosaicatura pericolosità idraulica v5.0 (2020), HPH | CC BY-SA 4.0 | esclude   |
-| alluvioni_p2              | idem, MPH (Tr 100–200 anni)                              | CC BY-SA 4.0 | condiziona  |
-| alluvioni_p1              | idem, LPH (scarsa probabilità, eventi estremi)           | CC BY-SA 4.0 | condiziona  |
-| iffi_frane                | ISPRA e Regioni, Inventario dei fenomeni franosi IFFI    | CC BY-SA 4.0 | segnala     |
-| vincolo_idrogeologico     | Regioni (Piemonte, Puglia, Friuli-Venezia Giulia)        | varie        | condiziona  |
-| incendi_effis             | Copernicus EMS – EFFIS, aree percorse (≥ ~30 ha)          | CC BY 4.0    | segnala     |
-| sin                       | perimetri dei Siti di interesse nazionale (MASE/ISPRA)   | da verificare| idonea      |
+| id                        | fonte                                                    | licenza      | effetto (norma / prudente) |
+|---------------------------|----------------------------------------------------------|--------------|----------------------------|
+| frane_pai_p4, _p3         | ISPRA, mosaicatura nazionale frane PAI v5.0 (2024)       | CC BY 4.0    | esclude / esclude          |
+| frane_pai_p2, _aa         | idem, classi P2 e aree di attenzione AA                  | CC BY 4.0    | condiziona / esclude       |
+| frane_pai_p1              | idem, classe P1                                          | CC BY 4.0    | condiziona / condiziona    |
+| alluvioni_p3              | ISPRA, mosaicatura pericolosità idraulica v5.0 (2020), HPH | CC BY-SA 4.0 | esclude / esclude        |
+| alluvioni_p2              | idem, MPH (Tr 100–200 anni)                              | CC BY-SA 4.0 | condiziona / esclude       |
+| alluvioni_p1              | idem, LPH (scarsa probabilità, eventi estremi)           | CC BY-SA 4.0 | condiziona / condiziona    |
+| iffi_frane                | ISPRA e Regioni, Inventario dei fenomeni franosi IFFI    | CC BY-SA 4.0 | segnala / condiziona       |
+| vincolo_idrogeologico     | Regioni (Piemonte, Puglia, Friuli-Venezia Giulia, Sardegna) | varie     | condiziona / condiziona    |
+| incendi_regionali         | Regioni (Sardegna, Friuli-Venezia Giulia, Basilicata): boschi e pascoli bruciati | varie | esclude / esclude |
+| incendi_effis             | Copernicus EMS – EFFIS, aree percorse (≥ ~30 ha)          | CC BY 4.0    | segnala / condiziona       |
+| sin                       | perimetri dei Siti di interesse nazionale (MASE/ISPRA)   | da verificare| idonea (con `fasce`)       |
+| siti_bonifica             | Puglia, SIT: siti potenzialmente inquinati               | non dichiarata | idonea (con `fasce`)     |
 
-Le classi P3 e P4 da frana e lo scenario P3 idraulico sono quelli che i PAI e i PGRA sottopongono ai divieti più severi
-(nuove costruzioni ammesse solo in casi limitati e con studio di compatibilità): qui «esclude» la parte coperta, scelta
-prudente da confermare con le norme dell'Autorità di bacino distrettuale del terreno. P1, P2, AA e gli scenari P2/P1
-idraulici «condizionano» (studio di compatibilità idraulica/geologica). La mosaicatura ISPRA ha «valenza
-tecnico-scientifica»: per il valore legale si rimanda alle cartografie delle Autorità di bacino (nota negli esiti).
+Classi PAI (decisione V8 aperta): uno strato per classe, con le classi raccolte nel campo `classi` del registro; per
+cambiare l'effetto di una classe basta cambiare `effetto` (lettura «norma») o `effetto_prudente` (lettura «prudente»,
+decisione V1 aperta) del suo strato; per unire due classi si spostano in `classi` e si ricostruisce l'archivio. Le classi
+P3 e P4 da frana e lo scenario P3 idraulico sono quelli che i PAI e i PGRA sottopongono ai divieti più severi (nuove
+costruzioni ammesse solo in casi limitati e con studio di compatibilità): nella proposta «escludono» la parte coperta.
+La mosaicatura ISPRA ha «valenza tecnico-scientifica»: per il valore legale si rimanda alle cartografie delle Autorità
+di bacino (nota negli esiti).
+
+Ogni esito ha anche `effetto_prudente` (dal registro) e, per SIN e siti contaminati, `fasce`: la quota del terreno entro
+le distanze del registro (`fasce_m`) e delle regole delle aree idonee che usano lo strato (formato dell'agente C:
+[{"m", "tipi", "quota", "distanza_m"}]).
 
 Uso:
     python -m fv_vincoli scarica --gruppo rischi [--dest DIR]        (scarica(dest): scarica, costruisce, pulisce)
@@ -26,7 +35,7 @@ Uso:
     python -m fv_vincoli.strati_rischi costruisci [--solo …]         (dai file già nella cartella temporanea)
 
 `valuta(terreno, ctx)` usa la valutazione generica `archivio.valuta_strato` e aggiunge le note (classi trovate, valore
-legale, copertura regionale del vincolo idrogeologico, anni degli incendi).
+legale, copertura regionale del vincolo idrogeologico e degli incendi, anni e scadenze dei vincoli degli incendi).
 """
 from __future__ import annotations
 
@@ -37,11 +46,15 @@ import logging
 import re
 import shutil
 import sys
+import tomllib
 import unicodedata
 from pathlib import Path
 
-from . import DATI, TEMPORANEI, registro
-from .archivio import NOTA_MANCA, esito_vuoto, leggi_info, scrivi_archivio, valuta_strato
+import shapely
+
+from . import DATI, QUI, TEMPORANEI, registro
+from .archivio import (NOTA_MANCA, bbox_allargato, cerca, esito_vuoto, in_metri, leggi_info, scrivi_archivio,
+                       valuta_strato)
 
 log = logging.getLogger(__name__)
 MODULO = "strati_rischi"
@@ -61,14 +74,13 @@ NOTA_PAI = ("Mosaicatura ISPRA con valenza tecnico-scientifica: per il valore le
 CLASSI_FRANE = {"P4": "Pericolosità da frana molto elevata (P4)", "P3": "Pericolosità da frana elevata (P3)",
                 "P2": "Pericolosità da frana media (P2)", "P1": "Pericolosità da frana moderata (P1)",
                 "AA": "Area di attenzione (AA)"}
-STRATO_FRANE = {"P4": "frane_pai_p3p4", "P3": "frane_pai_p3p4", "P2": "frane_pai_p1p2", "P1": "frane_pai_p1p2",
-                "AA": "frane_pai_p1p2"}
-# file della mosaicatura idraulica (uno per scenario)
-SCENARI = {"alluvioni_p3": ("HPH_", "P3", "Pericolosità idraulica elevata (P3, Tr 20–50 anni)"),
-           "alluvioni_p2": ("MPH_", "P2", "Pericolosità idraulica media (P2, Tr 100–200 anni)"),
-           "alluvioni_p1": ("LPH_", "P1", "Pericolosità idraulica bassa (P1, eventi estremi)")}
+# file e nomi della mosaicatura idraulica (uno shapefile per scenario: HPH_, MPH_, LPH_)
+FILE_SCENARIO = {"P3": "HPH_", "P2": "MPH_", "P1": "LPH_"}
+NOMI_SCENARIO = {"P3": "Pericolosità idraulica elevata (P3, Tr 20–50 anni)",
+                 "P2": "Pericolosità idraulica media (P2, Tr 100–200 anni)",
+                 "P1": "Pericolosità idraulica bassa (P1, eventi estremi)"}
 
-# Vincolo idrogeologico (R.D. 3267/1923): censimento delle fonti regionali al 30/11/2026 (ricerche/B_rischi_suolo_sole.md).
+# Vincolo idrogeologico (R.D.L. 3267/1923): censimento delle fonti regionali al 30/11/2026 (ricerche/B_rischi_suolo_sole.md).
 # «tipo»: zip (shapefile), wfs (GeoJSON WFS 1.0.0), arcgis (strati ArcGIS REST, GeoJSON a pagine).
 VINCOLO_REGIONI = {
     "Piemonte": {"tipo": "zip", "url": "https://www.datigeo-piem-download.it/direct/Geoportale/RegionePiemonte/"
@@ -84,6 +96,13 @@ VINCOLO_REGIONI = {
                               "typename": "ZONE_VINC:VINCOLO_IDROGEOLOGICO",
                               "licenza": "citazione della fonte (metadati RNDT)", "edizione": "2010",
                               "attribuzione": "Regione Autonoma Friuli Venezia Giulia – Vincolo idrogeologico"},
+    # geoserver del Geoportale della Sardegna (CFVA): 798 perimetri, campi comune, normativa (art. 17 e 47 R.D.L.
+    # 3267/1923), determinaz, vigente_da; trovato il 30/11/2026 (gli indirizzi dei vecchi metadati davano 404)
+    "Sardegna": {"tipo": "wfs", "url": "https://webgis2.regione.sardegna.it/geoserver/dbu/ows",
+                 "typename": "dbu:vincolo_idrogeologico_sardegna_rdl_3267_1923",
+                 "licenza": "IODL 2.0 (condizioni d'uso del Geoportale Sardegna, da confermare)", "edizione": "CFVA",
+                 "attribuzione": "Regione Autonoma della Sardegna – Corpo forestale e di vigilanza ambientale, "
+                                 "Vincolo idrogeologico R.D.L. 3267/1923"},
 }
 # regioni censite senza un servizio aperto scaricabile dal workspace (da riprovare dal server: vedi ricerche)
 VINCOLO_SENZA = {
@@ -96,8 +115,45 @@ VINCOLO_SENZA = {
     "Lombardia": "«Carta delle aree soggette a vincolo idrogeologico» nel Geoportale (download a pacchetti con "
                  "richiesta): non automatizzato",
     "Veneto": "PTRC 1992 tavola 10 (WFS idt2-geoserver non raggiungibile dal workspace): da collegare dal server",
-    "Sardegna": "art. 17 e 53 R.D.L. 3267/1923 nel geoportale regionale: indirizzi dei metadati non più validi",
 }
+
+# Aree percorse dal fuoco (L. 353/2000 art. 10, testo in vigore dal 9/11/2021, verificato su Normattiva il 30/11/2026):
+# vincoli solo su «zone boscate» e «pascoli» (15 anni destinazione, 10 anni edifici e strutture per attività produttive).
+# Si tengono solo boschi e pascoli degli ultimi ANNI_INCENDI anni. Censimento delle fonti regionali al 30/11/2026.
+SARDEGNA_WFS = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+FVG_WFS = "https://serviziogc.regione.fvg.it/geoserver/ZONE_RISC/wfs"
+BASILICATA_WFS = "http://rsdi.regione.basilicata.it/rbgeoserver2016/aree_percorse_dal_fuoco/ows"
+INCENDI_REGIONI = {
+    "Sardegna": {"licenza": "IODL 2.0 (condizioni d'uso del Geoportale Sardegna, da confermare)",
+                 "attribuzione": "Regione Autonoma della Sardegna – CFVA, Tipologie dei soprassuoli percorsi dal fuoco",
+                 "periodo": "2005–2025", "url": SARDEGNA_WFS},
+    "Friuli-Venezia Giulia": {"licenza": "non indicata (metadati RNDT)",
+                              "attribuzione": "Regione Autonoma Friuli Venezia Giulia – Corpo forestale regionale, "
+                                              "superfici boscate e pascoli bruciati",
+                              "periodo": "2010–2026", "url": FVG_WFS},
+    "Basilicata": {"licenza": "IODL 2.0",
+                   "attribuzione": "Regione Basilicata – RSDI, Aree percorse dal fuoco (IODL 2.0)",
+                   "periodo": "2004–2025", "url": BASILICATA_WFS},
+}
+INCENDI_SENZA = {
+    "Puglia": "nessun servizio aperto delle aree percorse dal fuoco nel SIT regionale (30/11/2026): i perimetri dei "
+              "Carabinieri forestali sono forniti dalla Protezione civile regionale su richiesta",
+    "Sicilia": "Sistema informativo forestale (SIF) del Corpo forestale: webGIS e WMS del catasto incendi, mappe "
+               "accessibili previa convenzione; nessun download aperto",
+    "Calabria": "nessun dataset regionale aperto trovato (30/11/2026): catasti comunali",
+    "Toscana": "nessun dataset regionale aperto: dal febbraio 2025 i rilievi dei Carabinieri forestali si consultano "
+               "nel SIAN (catasto incendi, accesso dei Comuni)",
+    "Liguria": "WFS annuali del geoportale (es. M2563:L9976, incendi 2020) raggiungibili: adattatore da fare",
+    "Piemonte": "solo WMS delle aree percorse di almeno 10 ha: non scaricabile",
+}
+
+# Siti contaminati regionali (anagrafi dei siti da bonificare, D.Lgs. 152/2006 art. 251)
+BONIFICHE_REGIONI = {
+    "Puglia": {"url": "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/SitiContaminati/MapServer/0",
+               "licenza": "non dichiarata (SIT Puglia)",
+               "attribuzione": "Regione Puglia – SIT, Siti potenzialmente inquinati"},
+}
+BONIFICHE_SENZA = {}
 
 SIN_NOTA = ("perimetri dei SIN: servizio WFS di ISPRA/MASE da individuare sul server (`python -m fv_vincoli.strati_rischi "
             "scarica --solo sin` cerca i layer «SIN» nel geoserver di ISPRA) oppure file messo a mano in "
@@ -134,17 +190,43 @@ def _strato(sid: str) -> dict:
     raise KeyError(f"strato {sid} non nel registro")
 
 
+def strati_per_classe(prefisso: str, strati: list[dict] | None = None) -> dict[str, list[str]]:
+    """{id dello strato: [classi]} degli strati del registro con l'id che comincia per `prefisso` («frane_pai_»,
+    «alluvioni_»), dal campo `classi` (decisione V8: le classi si spostano tra gli strati nel registro). ValueError se
+    una classe è in due strati: la stessa area verrebbe contata due volte con effetti diversi."""
+    out, viste = {}, {}
+    for s in miei_strati(strati):
+        if not s["id"].startswith(prefisso):
+            continue
+        cl = [str(c).upper() for c in (s.get("classi") or [])]
+        for c in cl:
+            if c in viste:
+                raise ValueError(f"registro: classe {c} sia in {viste[c]} sia in {s['id']}")
+            viste[c] = s["id"]
+        out[s["id"]] = cl
+    return out
+
+
+def nome_classi(classi: list[str]) -> str:
+    return ", ".join(classi)
+
+
 # ---------------------------------------------------------------------------------------------- costruzione
-def costruisci_frane_pai(gdb: Path, dest: Path, bbox=None) -> dict:
-    """Dal FileGDB della mosaicatura frane: frane_pai_p3p4 e frane_pai_p1p2 (semplificati a 1 m, spezzati su griglia).
-    Una lettura filtrata per archivio (where sul campo della classe), così in memoria resta un blocco alla volta."""
+def costruisci_frane_pai(gdb: Path, dest: Path, bbox=None, strati: list[dict] | None = None) -> dict:
+    """Dal FileGDB della mosaicatura frane: un archivio per strato del registro (frane_pai_p4, _p3, _p2, _p1, _aa, con
+    le classi del campo `classi`), semplificati a 1 m e spezzati su griglia. Una lettura filtrata per archivio (where sul
+    campo della classe), così in memoria resta un blocco alla volta."""
     from .scaricatori import elementi_spezzati, leggi_vettoriale
     from pyogrio import list_layers, read_info
-    strati = [l for l, t in list_layers(gdb) if t and "Polygon" in str(t)] or [list_layers(gdb)[0][0]]
+    layers = [l for l, t in list_layers(gdb) if t and "Polygon" in str(t)] or [list_layers(gdb)[0][0]]
+    per_strato = strati_per_classe("frane_pai_", strati)
+    mancano = set(CLASSI_FRANE) - {c for cl in per_strato.values() for c in cl}
+    if mancano:
+        log.warning("frane PAI: classi %s in nessuno strato del registro (non archiviate)", sorted(mancano))
     out, conta = {}, {}
-    for sid, classi in (("frane_pai_p3p4", ("P4", "P3")), ("frane_pai_p1p2", ("P2", "P1", "AA"))):
-        def righe():
-            for layer in strati:
+    for sid, classi in per_strato.items():
+        def righe(classi=tuple(classi)):
+            for layer in layers:
                 campo = next((f for f in read_info(gdb, layer=layer)["fields"] if f.lower().startswith("per_fr")), None)
                 where = " OR ".join(f"{campo} LIKE '%{c}'" for c in classi) if campo else None
                 for g, a in leggi_vettoriale(gdb, layer=layer, semplifica_m=1.0, bbox=bbox, where=where):
@@ -154,28 +236,36 @@ def costruisci_frane_pai(gdb: Path, dest: Path, bbox=None) -> dict:
                         continue
                     conta[c] = conta.get(c, 0) + 1
                     yield g, CLASSI_FRANE[c], c, {"classe": c, "testo": testo}
-        s_ = _strato(sid)
-        out[sid] = scrivi_archivio(Path(dest) / f"{sid}.sqlite", _info(s_, anno="2024", edizione="v5.0 – 2024"),
-                                   elementi_spezzati(righe(), semplifica_gradi=1e-5))
+        s_ = next(s for s in miei_strati(strati) if s["id"] == sid)
+        info = _info(s_, anno="2024", edizione="v5.0 – 2024", classi=nome_classi(classi))
+        out[sid] = scrivi_archivio(Path(dest) / f"{sid}.sqlite", info, elementi_spezzati(righe(), semplifica_gradi=1e-5))
     log.info("frane PAI: elementi per classe %s", conta)
     return out
 
 
-def costruisci_alluvioni(cartella: Path, dest: Path, bbox=None, solo: set | None = None) -> dict:
-    """Dagli shapefile HPH/MPH/LPH della mosaicatura idraulica (EPSG:3035): alluvioni_p3, _p2, _p1."""
+def costruisci_alluvioni(cartella: Path, dest: Path, bbox=None, solo: set | None = None,
+                         strati: list[dict] | None = None) -> dict:
+    """Dagli shapefile HPH/MPH/LPH della mosaicatura idraulica (EPSG:3035): un archivio per strato del registro
+    (alluvioni_p3, _p2, _p1), con gli scenari del campo `classi`."""
     from .scaricatori import elementi_spezzati, leggi_vettoriale
     out = {}
-    for sid, (prefisso, cl, nome) in SCENARI.items():
+    for sid, classi in strati_per_classe("alluvioni_", strati).items():
         if solo and sid not in solo:
             continue
-        shp = next(iter(sorted(Path(cartella).rglob(f"{prefisso}*.shp"))), None)
-        if shp is None:
-            log.warning("%s: manca %s*.shp in %s", sid, prefisso, cartella)
+        file = []
+        for cl in classi:
+            shp = next(iter(sorted(Path(cartella).rglob(f"{FILE_SCENARIO.get(cl, '?')}*.shp"))), None)
+            if shp is None:
+                log.warning("%s: manca %s*.shp in %s", sid, FILE_SCENARIO.get(cl, cl), cartella)
+            else:
+                file.append((cl, shp))
+        if not file:
             continue
-        s = _strato(sid)
-        el = ((g, nome, cl, {"scenario": a.get("scenario", "")})
-              for g, a in leggi_vettoriale(shp, semplifica_m=1.0, bbox=bbox))
-        out[sid] = scrivi_archivio(Path(dest) / f"{sid}.sqlite", _info(s, anno="2020", edizione="v5.0 – 2020"),
+        s = next(x for x in miei_strati(strati) if x["id"] == sid)
+        el = ((g, NOMI_SCENARIO[cl], cl, {"scenario": a.get("scenario", "")})
+              for cl, shp in file for g, a in leggi_vettoriale(shp, semplifica_m=1.0, bbox=bbox))
+        out[sid] = scrivi_archivio(Path(dest) / f"{sid}.sqlite",
+                                   _info(s, anno="2020", edizione="v5.0 – 2020", classi=nome_classi(classi)),
                                    elementi_spezzati(el, semplifica_gradi=1e-5))
     return out
 
@@ -204,7 +294,9 @@ def righe_vincolo(regione: str, fonte: dict, tmp: Path, c=None) -> list[tuple]:
             out += [(g, nome, "vincolo", attr) for g, _a in leggi_vettoriale(shp, semplifica_m=0.5)]
     elif fonte["tipo"] == "wfs":
         d = geojson_wfs(fonte["url"], fonte["typename"], c)
-        out += [(g, nome, "vincolo", attr) for g, _a in feature_in_geometrie(d.get("features") or [])]
+        out += [(g, nome, "vincolo", {**attr, "comune": a.get("comune") or a.get("COMUNE"),
+                                      "normativa": a.get("normativa")})
+                for g, a in feature_in_geometrie(d.get("features") or [])]
     elif fonte["tipo"] == "arcgis":
         for n, prov in fonte["strati"].items():
             f = geojson_arcgis(f"{fonte['url']}/{n}", c)
@@ -213,33 +305,158 @@ def righe_vincolo(regione: str, fonte: dict, tmp: Path, c=None) -> list[tuple]:
     return out
 
 
-def costruisci_vincolo(dest: Path, tmp: Path, c=None, righe_per_regione: dict | None = None) -> int:
-    """Un archivio unico con le regioni disponibili; in info le regioni e le licenze (mostrabile = false nel registro:
-    la licenza della Puglia non è dichiarata)."""
+def costruisci_regionale(sid: str, dest: Path, fonti: dict, senza: dict, righe_per_regione: dict | None = None,
+                         raccogli=None, **extra) -> int:
+    """Archivio unico `<sid>.sqlite` da fonti regionali: `raccogli(regione, fonte)` → righe (geom, nome, tipo, attributi);
+    una regione che non risponde non ferma le altre. In info: `regioni` (coperte, con elementi, licenza e attribuzione),
+    `regioni_senza` (censite senza un servizio aperto, con il motivo) ed `errori` (quelle che non hanno risposto)."""
     from .scaricatori import elementi_spezzati
-    s = _strato("vincolo_idrogeologico")
+    s = _strato(sid)
     tutte, fatte, errori = [], {}, {}
     if righe_per_regione is None:
         righe_per_regione = {}
-        for reg, fonte in VINCOLO_REGIONI.items():
+        for reg, fonte in fonti.items():
             try:
-                righe_per_regione[reg] = righe_vincolo(reg, fonte, tmp, c)
+                righe_per_regione[reg] = list(raccogli(reg, fonte))
             except Exception as e:    # noqa: BLE001 - una regione che non risponde non ferma le altre
-                log.warning("vincolo idrogeologico %s non scaricato: %s", reg, e)
+                log.warning("%s %s non scaricato: %s", sid, reg, e)
                 errori[reg] = f"{e.__class__.__name__}: {e}"[:200]
     for reg, r in righe_per_regione.items():
         if r:
-            fatte[reg] = {"elementi": len(r), "licenza": VINCOLO_REGIONI.get(reg, {}).get("licenza", ""),
-                          "attribuzione": VINCOLO_REGIONI.get(reg, {}).get("attribuzione", "")}
+            fatte[reg] = {"elementi": len(r), "licenza": fonti.get(reg, {}).get("licenza", ""),
+                          "attribuzione": fonti.get(reg, {}).get("attribuzione", "")}
             tutte += r
     if not tutte:
-        raise RuntimeError(f"vincolo idrogeologico: nessuna regione scaricata ({errori})")
-    return scrivi_archivio(Path(dest) / "vincolo_idrogeologico.sqlite",
+        raise RuntimeError(f"{sid}: nessuna regione scaricata ({errori})")
+    return scrivi_archivio(Path(dest) / f"{sid}.sqlite",
                            _info(s, regioni=json.dumps(fatte, ensure_ascii=False),
-                                 regioni_senza=json.dumps(VINCOLO_SENZA, ensure_ascii=False),
+                                 regioni_senza=json.dumps({**senza, **{r: f"servizio non raggiungibile ({e})"
+                                                                       for r, e in errori.items()}}, ensure_ascii=False),
                                  errori=json.dumps(errori, ensure_ascii=False) if errori else None,
-                                 anno=str(dt.date.today().year)),
+                                 anno=str(dt.date.today().year), **extra),
                            elementi_spezzati(tutte))
+
+
+def costruisci_vincolo(dest: Path, tmp: Path, c=None, righe_per_regione: dict | None = None) -> int:
+    """Un archivio unico con le regioni disponibili; in info le regioni e le licenze (mostrabile = false nel registro:
+    la licenza della Puglia non è dichiarata)."""
+    return costruisci_regionale("vincolo_idrogeologico", dest, VINCOLO_REGIONI, VINCOLO_SENZA, righe_per_regione,
+                                lambda reg, fonte: righe_vincolo(reg, fonte, tmp, c))
+
+
+# ---------------------------------------------------------------------------------------------- incendi regionali
+def data_iso(v) -> str:
+    """«23/04/2025», «2012-03-17Z», «2011-08-27T00:00:00», 20200318 → «AAAA-MM-GG» ("" se non si riconosce)."""
+    s = str(v or "").strip()
+    m = re.match(r"(\d{4})-?(\d{2})-?(\d{2})", s)
+    if m:
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", s)
+    if m:
+        return f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}"
+    return ""
+
+
+def riga_incendio(g, regione: str, anno: int, soprassuolo: str, data: str = "", **attr) -> tuple:
+    """Riga dell'archivio incendi_regionali: tipo = anno (per le note), soprassuolo nel nome e negli attributi."""
+    quando = f"il {data}" if data else f"nel {anno}"
+    nome = f"{soprassuolo.capitalize()} percorso dal fuoco {quando} ({regione})"
+    return (g, nome, str(anno), {"regione": regione, "anno": anno, "data": data, "soprassuolo": soprassuolo,
+                                 "destinazione_fino_al": anno + ANNI_INCENDI, "edificazione_fino_al": anno + 10,
+                                 **{k: v for k, v in attr.items() if v not in (None, "")}})
+
+
+def righe_incendi_sardegna(c=None, oggi: dt.date | None = None) -> list[tuple]:
+    """Geoserver del Geoportale Sardegna, strati dbu:areeincendiatetipol<anno> (CFVA, tipologie dei soprassuoli: BOSCO,
+    PASCOLO, ALTRO; campo «tipologia» dal 2024, «tipozona» prima). Si tengono boschi e pascoli."""
+    from .scaricatori import feature_in_geometrie, geojson_wfs
+    oggi = oggi or dt.date.today()
+    out = []
+    for anno in range(oggi.year - ANNI_INCENDI, oggi.year + 1):
+        try:
+            d = geojson_wfs(SARDEGNA_WFS, f"dbu:areeincendiatetipol{anno}", c)
+        except Exception as e:      # noqa: BLE001 - anno non ancora pubblicato
+            log.info("incendi Sardegna %d non letti: %s", anno, e)
+            continue
+        for g, p in feature_in_geometrie(d.get("features") or []):
+            p = {str(k).lower(): v for k, v in p.items()}
+            tipo = str(p.get("tipologia") or p.get("tipozona") or "").strip().lower()
+            if tipo not in ("bosco", "pascolo"):
+                continue
+            out.append(riga_incendio(g, "Sardegna", anno, tipo, data_iso(p.get("data")),
+                                     codice=p.get("cod_incend") or p.get("idincendio"), comune=p.get("comune")))
+    return out
+
+
+def righe_incendi_fvg(c=None, oggi: dt.date | None = None) -> list[tuple]:
+    """WFS ZONE_RISC del Friuli-Venezia Giulia: superfici boscate e pascoli bruciati (campo ANNO_FNIB)."""
+    from .scaricatori import feature_in_geometrie, geojson_wfs
+    oggi = oggi or dt.date.today()
+    da = oggi.year - ANNI_INCENDI
+    out = []
+    for strato, sopr in (("ZONE_RISC:SUPERFICIE_BOSCATA_BRUCIATA", "bosco"),
+                         ("ZONE_RISC:SUPERFICIE_BRUCIATA_PASCOLO", "pascolo")):
+        d = geojson_wfs(FVG_WFS, strato, c, extra={"CQL_FILTER": f"ANNO_FNIB>={da}"})
+        for g, p in feature_in_geometrie(d.get("features") or []):
+            try:
+                anno = int(p.get("ANNO_FNIB"))
+            except (TypeError, ValueError):
+                continue
+            if anno >= da:
+                out.append(riga_incendio(g, "Friuli-Venezia Giulia", anno, sopr, codice=p.get("CODICE")))
+    return out
+
+
+def righe_incendi_basilicata(c=None, oggi: dt.date | None = None) -> list[tuple]:
+    """RSDI della Basilicata, uno strato WFS per anno (aree_percorse_dal_fuoco:incendi_<anno>): solo aree boscate e
+    pascoli (perimetrazione ex art. 10 L. 353/2000). Il server non risponde dal workspace (30/11/2026): da provare dal
+    server; gli anni che mancano si saltano."""
+    from .scaricatori import feature_in_geometrie, geojson_wfs
+    oggi = oggi or dt.date.today()
+    out, letti = [], 0
+    for anno in range(oggi.year - ANNI_INCENDI, oggi.year + 1):
+        try:
+            d = geojson_wfs(BASILICATA_WFS, f"aree_percorse_dal_fuoco:incendi_{anno}", c)
+            letti += 1
+        except Exception as e:      # noqa: BLE001
+            log.info("incendi Basilicata %d non letti: %s", anno, e)
+            continue
+        for g, p in feature_in_geometrie(d.get("features") or []):
+            data = next((data_iso(v) for k, v in p.items() if "data" in str(k).lower() and data_iso(v)), "")
+            out.append(riga_incendio(g, "Basilicata", anno, "bosco o pascolo", data))
+    if not letti:
+        raise RuntimeError("RSDI Basilicata non raggiungibile")
+    return out
+
+
+RACCOGLI_INCENDI = {"Sardegna": righe_incendi_sardegna, "Friuli-Venezia Giulia": righe_incendi_fvg,
+                    "Basilicata": righe_incendi_basilicata}
+
+
+def costruisci_incendi_regionali(dest: Path, c=None, righe_per_regione: dict | None = None,
+                                 oggi: dt.date | None = None) -> int:
+    oggi = oggi or dt.date.today()
+    return costruisci_regionale("incendi_regionali", dest, INCENDI_REGIONI, INCENDI_SENZA, righe_per_regione,
+                                lambda reg, _f: RACCOGLI_INCENDI[reg](c, oggi),
+                                periodo_norma=f"{oggi.year - ANNI_INCENDI}–{oggi.year}")
+
+
+# ---------------------------------------------------------------------------------------------- siti contaminati
+def righe_bonifiche(regione: str, fonte: dict, c=None) -> list[tuple]:
+    from .scaricatori import feature_in_geometrie, geojson_arcgis
+    out = []
+    for g, a in feature_in_geometrie(geojson_arcgis(fonte["url"], c)):
+        tipo = str(a.get("TIPO") or "sito").strip().lower()
+        nome = " ".join(str(a.get("NOME") or "").split())
+        out.append((g, f"{tipo.capitalize()}{' – ' + nome if nome else ''} ({a.get('COMUNE') or regione})", tipo,
+                    {"regione": regione, "comune": a.get("COMUNE"), "archivio_regionale": a.get("N_ARCH_REG"),
+                     "nota": (a.get("NOTE") or "").strip() or None}))
+    return out
+
+
+def costruisci_bonifiche(dest: Path, c=None, righe_per_regione: dict | None = None) -> int:
+    return costruisci_regionale("siti_bonifica", dest, BONIFICHE_REGIONI, BONIFICHE_SENZA, righe_per_regione,
+                                lambda reg, fonte: righe_bonifiche(reg, fonte, c))
 
 
 def scarica_effis(c=None, riquadri: list | None = None, oggi: dt.date | None = None) -> list[dict]:
@@ -335,16 +552,25 @@ def costruisci_sin(dest: Path, tmp: Path, c=None, features: list[dict] | None = 
 
 
 # ---------------------------------------------------------------------------------------------- scarica / costruisci
-GRUPPI_SCARICO = ("frane", "alluvioni", "iffi", "vincolo", "incendi", "sin")
-STRATI_DI = {"frane": {"frane_pai_p3p4", "frane_pai_p1p2"}, "alluvioni": set(SCENARI), "iffi": {"iffi_frane"},
-             "vincolo": {"vincolo_idrogeologico"}, "incendi": {"incendi_effis"}, "sin": {"sin"}}
+GRUPPI_SCARICO = ("frane", "alluvioni", "iffi", "vincolo", "incendi", "incendi_regionali", "sin", "bonifiche")
+
+
+def strati_di(k: str) -> set[str]:
+    """Id degli strati costruiti da una fonte (per --solo con gli id)."""
+    fissi = {"iffi": {"iffi_frane"}, "vincolo": {"vincolo_idrogeologico"}, "incendi": {"incendi_effis"},
+             "incendi_regionali": {"incendi_regionali"}, "sin": {"sin"}, "bonifiche": {"siti_bonifica"}}
+    if k == "frane":
+        return set(strati_per_classe("frane_pai_"))
+    if k == "alluvioni":
+        return set(strati_per_classe("alluvioni_"))
+    return fissi.get(k, set())
 
 
 def _scelti(solo) -> list[str]:
     if not solo:
         return list(GRUPPI_SCARICO)
     solo = set(solo)
-    return [k for k in GRUPPI_SCARICO if k in solo or STRATI_DI[k] & solo]
+    return [k for k in GRUPPI_SCARICO if k in solo or strati_di(k) & solo]
 
 
 def scarica(dest: Path = DATI, solo: list[str] | None = None, tieni: bool = False, tmp: Path | None = None) -> dict:
@@ -367,8 +593,8 @@ def scarica(dest: Path = DATI, solo: list[str] | None = None, tieni: bool = Fals
             elif k == "alluvioni":
                 z = tmp / "alluvioni.zip"
                 scarica_file(URL_ALLUVIONI, z, c)
-                esito[k] = costruisci_alluvioni(estrai_zip(z, tmp / "alluvioni"), dest,
-                                                solo=set(solo) & set(SCENARI) if solo and set(solo) & set(SCENARI) else None)
+                scelti = set(solo or ()) & strati_di("alluvioni")
+                esito[k] = costruisci_alluvioni(estrai_zip(z, tmp / "alluvioni"), dest, solo=scelti or None)
             elif k == "iffi":
                 z = tmp / "iffi.zip"
                 scarica_file(URL_IFFI, z, c)
@@ -377,8 +603,12 @@ def scarica(dest: Path = DATI, solo: list[str] | None = None, tieni: bool = Fals
                 esito[k] = costruisci_vincolo(dest, tmp, c)
             elif k == "incendi":
                 esito[k] = costruisci_effis(scarica_effis(c), dest)
+            elif k == "incendi_regionali":
+                esito[k] = costruisci_incendi_regionali(dest, c)
             elif k == "sin":
                 esito[k] = costruisci_sin(dest, tmp, c)
+            elif k == "bonifiche":
+                esito[k] = costruisci_bonifiche(dest, c)
         except Exception as e:      # noqa: BLE001 - una fonte che non risponde non ferma le altre
             log.exception("rischi: %s non costruito", k)
             esito[k] = f"errore: {e.__class__.__name__}: {e}"[:300]
@@ -413,43 +643,128 @@ def costruisci(dest: Path = DATI, solo: list[str] | None = None, tmp: Path | Non
 
 
 # ---------------------------------------------------------------------------------------------- valutazione
+REGIONI_ITALIA = ("Abruzzo", "Basilicata", "Calabria", "Campania", "Emilia-Romagna", "Friuli-Venezia Giulia", "Lazio",
+                  "Liguria", "Lombardia", "Marche", "Molise", "Piemonte", "Puglia", "Sardegna", "Sicilia", "Toscana",
+                  "Trentino-Alto Adige", "Umbria", "Valle d'Aosta", "Veneto")
+
+
 def _regione_ctx(ctx: dict) -> str | None:
     r = norm(ctx.get("regione") or "")
     if not r:
         return None
-    for reg in [*VINCOLO_REGIONI, *VINCOLO_SENZA]:
+    for reg in REGIONI_ITALIA:
         if norm(reg) == r or norm(reg).startswith(r) or r.startswith(norm(reg)):
             return reg
     return ctx.get("regione")
 
 
-def _nota_vincolo(e: dict, ctx: dict, dati: Path) -> dict:
-    """Il vincolo idrogeologico c'è solo per alcune regioni: fuori da quelle l'esito è «non_disponibile» con il motivo,
-    mai «nessuna» (che vorrebbe dire «non vincolato»)."""
-    info = leggi_info(Path(dati) / "vincolo_idrogeologico.sqlite")
+def copertura_regionale(e: dict, s: dict, ctx: dict, dati: Path, senza: dict, verifica: str) -> dict:
+    """Strati con fonti solo regionali (vincolo idrogeologico, incendi regionali, siti contaminati): fuori dalle regioni
+    coperte l'esito è «non_disponibile» con il motivo, mai «nessuna» (che vorrebbe dire «non vincolato»); idem se la
+    regione non è nel contesto e non c'è nessun perimetro nei dintorni."""
+    if e["esito"] == "non_disponibile":
+        return e
+    info = leggi_info(Path(dati) / f"{s['id']}.sqlite")
     try:
         coperte = list(json.loads(info.get("regioni") or "{}"))
+        senza = {**senza, **json.loads(info.get("regioni_senza") or "{}")}
     except ValueError:
         coperte = []
     reg = _regione_ctx(ctx)
-    if e["esito"] == "non_disponibile":
-        return e
     if reg and reg not in coperte:
-        motivo = VINCOLO_SENZA.get(reg, "la Regione non pubblica un servizio aperto con i perimetri")
-        return {**esito_vuoto({**_strato("vincolo_idrogeologico"), "id": e["strato"]}, "non_disponibile",
-                              f"{reg}: {motivo}. Verificare presso il Comune o la Regione."), "gruppo": e["gruppo"]}
+        motivo = senza.get(reg, "la Regione non pubblica un servizio aperto con i perimetri")
+        return esito_vuoto(s, "non_disponibile", f"{reg}: {motivo}. {verifica}", info)
     if not reg and e["esito"] == "nessuna":
-        e = {**e, "esito": "non_disponibile",
-             "nota": ("regione del terreno non indicata e nessun perimetro nei dintorni: il vincolo è disponibile solo per "
-                      + ", ".join(coperte) + "; verificare presso il Comune.")}
-    elif e["esito"] != "nessuna":
-        e = {**e, "nota": "Il vincolo non vieta l'impianto: serve l'autorizzazione per i movimenti di terreno "
-                          "(R.D. 3267/1923 art. 7 e leggi regionali). " + (e.get("nota") or "")}
+        return {**e, "esito": "non_disponibile",
+                "nota": (f"regione del terreno non indicata e nessun perimetro nei dintorni: lo strato copre solo "
+                         f"{', '.join(coperte) or 'alcune regioni'}. {verifica}")}
     return e
 
 
+def letture(e: dict, s: dict) -> dict:
+    """Aggiunge all'esito l'effetto nella lettura «prudente» (decisione V1 aperta: `effetto` è la lettura «norma»), le
+    classi raccolte nello strato e il collegamento al testo vigente della norma, se il registro li ha."""
+    e["effetto_prudente"] = s.get("effetto_prudente") or s.get("effetto")
+    if s.get("classi"):
+        e["classi"] = list(s["classi"])
+    if s.get("norma_url"):
+        e["norma_url"] = s["norma_url"]
+    return e
+
+
+def distanze_regole(sid: str, percorso: Path | None = None) -> set[float]:
+    """Distanze (m) che le regole delle aree idonee (regole_idonee.toml dell'agente C, se c'è) chiedono per lo strato,
+    direttamente (`strato`) o tramite un ruolo (`[ruoli]`)."""
+    p = Path(percorso or QUI / "regole_idonee.toml")
+    try:
+        d = tomllib.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except (OSError, tomllib.TOMLDecodeError):
+        return set()
+    ruoli = {r for r, ids in (d.get("ruoli") or {}).items()
+             if any(sid == x or (str(x).endswith("*") and sid.startswith(str(x)[:-1])) for x in ids or [])}
+    out = set()
+    for r in d.get("regola") or []:
+        c = r.get("condizione") or {}
+        if c.get("strato") == sid or c.get("ruolo") in ruoli:
+            for k in ("entro_m", "oltre_m"):
+                if c.get(k):
+                    out.add(float(c[k]))
+    return out
+
+
+def distanze_fasce(s: dict, regole: Path | None = None) -> list[float]:
+    """0 (dentro), le distanze `fasce_m` del registro e quelle delle regole delle aree idonee."""
+    return sorted({0.0} | {float(x) for x in s.get("fasce_m") or []} | distanze_regole(s["id"], regole))
+
+
+def fasce(terreno, geometrie, distanze) -> list[dict]:
+    """Quota del terreno entro ogni distanza dagli elementi (shapely EPSG:4326) e distanza minima, nel formato
+    dell'agente C: [{"m", "tipi": None, "quota", "distanza_m"}]. Aree in EPSG:3035."""
+    t_m = in_metri(terreno)
+    sup = t_m.area or 1.0
+    geo = [in_metri(g) for g in geometrie if g is not None and not g.is_empty]
+    if not geo:
+        return [{"m": m, "tipi": None, "quota": 0.0, "distanza_m": None} for m in distanze]
+    u = shapely.union_all(geo)
+    dist = round(float(t_m.distance(u)), 1)
+    out = []
+    for m in distanze:
+        zona = u.buffer(m, quad_segs=16) if m > 0 else u
+        q = float(t_m.intersection(zona).area) / sup if zona.intersects(t_m) else 0.0
+        out.append({"m": m, "tipi": None, "quota": round(min(1.0, q), 4), "distanza_m": dist})
+    return out
+
+
+def fasce_archivio(s: dict, terreno, dati: Path) -> list[dict]:
+    """`fasce` di uno strato vettoriale dal suo archivio (elementi entro la distanza più grande)."""
+    dist = distanze_fasce(s)
+    el = cerca(Path(dati) / f"{s['id']}.sqlite", bbox_allargato(terreno, max(dist) + 10))
+    return fasce(terreno, [g for g, _n, _t, _a in el], dist)
+
+
+def _nota_incendi_regionali(e: dict, oggi: dt.date | None = None) -> dict:
+    """Anni degli incendi trovati e scadenze dei vincoli (L. 353/2000 art. 10 c. 1); aree con i vincoli già scaduti
+    (archivio non ricostruito) → «nessuna» con la nota."""
+    oggi = oggi or dt.date.today()
+    if e["esito"] not in ("interferenza", "fascia", "vicino"):
+        return e
+    anni = sorted({int(x["tipo"]) for x in e.get("elementi", []) if str(x.get("tipo", "")).isdigit()})
+    if anni and anni[-1] + ANNI_INCENDI < oggi.year:
+        return {**e, "esito": "nessuna", "area_m2": 0.0, "quota": 0.0, "elementi": [],
+                "nota": f"Incendi del {', '.join(map(str, anni))}: vincoli di 15 anni già scaduti."}
+    ultimo = anni[-1] if anni else None
+    testo = f"Boschi o pascoli percorsi dal fuoco nel {', '.join(map(str, anni))} (rilievi regionali). " if anni else ""
+    if ultimo:
+        testo += (f"L. 353/2000 art. 10 c. 1: destinazione invariata fino al {ultimo + ANNI_INCENDI}; divieto di edifici, "
+                  "strutture e infrastrutture per attività produttive " +
+                  (f"fino al {ultimo + 10}" if ultimo + 10 >= oggi.year else f"scaduto nel {ultimo + 10}") +
+                  " (salvo previsioni urbanistiche anteriori all'incendio). ")
+    return {**e, "nota": testo + "Fonte ufficiale: il catasto comunale delle aree percorse dal fuoco (art. 10 c. 2)."}
+
+
 def valuta(terreno, ctx: dict) -> list[dict]:
-    """Esiti degli strati del gruppo «rischi» (§ 4), dagli archivi in ctx["dati"]."""
+    """Esiti degli strati del gruppo «rischi» (§ 4), dagli archivi in ctx["dati"], con `effetto_prudente` e, per SIN e
+    siti contaminati, `fasce`."""
     dati = Path(ctx.get("dati") or DATI)
     ctx = {**ctx, "dati": dati}
     out = []
@@ -459,28 +774,53 @@ def valuta(terreno, ctx: dict) -> list[dict]:
         except Exception as ex:      # noqa: BLE001 - un archivio guasto non ferma gli altri
             log.exception("rischi: %s non valutato", s["id"])
             e = esito_vuoto(s, "non_disponibile", f"valutazione non riuscita ({ex.__class__.__name__})")
-        if s["id"].startswith(("frane_pai", "alluvioni")) and e["esito"] in ("interferenza", "fascia", "vicino"):
+        sid = s["id"]
+        if sid.startswith(("frane_pai", "alluvioni")) and e["esito"] in ("interferenza", "fascia", "vicino"):
             classi = sorted({x.get("tipo") for x in e.get("elementi", []) if x.get("tipo")})
             e["nota"] = (f"Classi trovate: {', '.join(classi)}. " if classi else "") + NOTA_PAI
-        elif s["id"] == "vincolo_idrogeologico":
-            e = _nota_vincolo(e, ctx, dati)
-        elif s["id"] == "incendi_effis" and e["esito"] in ("interferenza", "vicino"):
+        elif sid == "vincolo_idrogeologico":
+            e = copertura_regionale(e, s, ctx, dati, VINCOLO_SENZA, "Verificare presso il Comune o la Regione.")
+            if e["esito"] not in ("nessuna", "non_disponibile"):
+                e["nota"] = ("Il vincolo non vieta l'impianto: serve l'autorizzazione per i movimenti di terreno "
+                             "(R.D.L. 3267/1923 art. 7 e leggi regionali). " + (e.get("nota") or "")).strip()
+        elif sid == "incendi_regionali":
+            e = copertura_regionale(e, s, ctx, dati, INCENDI_SENZA,
+                                    "Verificare il catasto comunale delle aree percorse dal fuoco; ripiego: EFFIS.")
+            e = _nota_incendi_regionali(e)
+            if e["esito"] == "nessuna" and not e.get("nota"):
+                per = leggi_info(dati / f"{sid}.sqlite").get("periodo_norma", "")
+                e["nota"] = (f"Nessun bosco o pascolo percorso dal fuoco nei rilievi regionali{' (' + per + ')' if per else ''}"
+                             ": resta da verificare il catasto comunale (L. 353/2000 art. 10 c. 2).")
+        elif sid == "incendi_effis" and e["esito"] in ("interferenza", "vicino"):
             anni = sorted({x.get("tipo") for x in e.get("elementi", []) if x.get("tipo")})
-            e["nota"] = (f"Incendi del {', '.join(anni)} (EFFIS, solo aree di almeno ~30 ha). L. 353/2000 art. 10: "
-                         "per 15 anni la destinazione non può cambiare e per 10 anni vi sono vietati edifici e "
-                         "strutture per attività produttive: verificare il catasto comunale delle aree percorse dal "
-                         "fuoco, che è la fonte ufficiale.")
-        elif s["id"] == "incendi_effis" and e["esito"] == "nessuna":
+            e["nota"] = (f"Incendi del {', '.join(anni)} (EFFIS, solo aree di almeno ~30 ha, senza distinguere il "
+                         "soprassuolo). L. 353/2000 art. 10 c. 1: solo se erano boschi o pascoli, per 15 anni la "
+                         "destinazione non può cambiare e per 10 anni vi sono vietati edifici e strutture per attività "
+                         "produttive; i seminativi non sono vincolati. Fonte ufficiale: il catasto comunale.")
+        elif sid == "incendi_effis" and e["esito"] == "nessuna":
             per = leggi_info(dati / "incendi_effis.sqlite").get("periodo", "")
             e["nota"] = (f"Nessuna area percorsa nell'archivio EFFIS{' (' + per + ')' if per else ''}, che ha solo gli "
                          "incendi di almeno ~30 ha: il catasto comunale delle aree percorse dal fuoco (L. 353/2000, "
                          "15 anni) resta da verificare.")
-        elif s["id"] == "sin" and e["esito"] == "interferenza":
-            e["nota"] = ("Area di un Sito di interesse nazionale da bonificare: area idonea (D.Lgs. 190/2024 art. 11-bis "
-                         "c. 1 lett. b), compatibilmente con le attività di bonifica.")
+        elif sid in ("sin", "siti_bonifica"):
+            if sid == "siti_bonifica":
+                e = copertura_regionale(e, s, ctx, dati, BONIFICHE_SENZA,
+                                        "Verificare l'anagrafe dei siti da bonificare della Regione o dell'ARPA.")
+            if e["esito"] != "non_disponibile":
+                try:
+                    e["fasce"] = fasce_archivio(s, terreno, dati)
+                except Exception as ex:   # noqa: BLE001
+                    log.exception("rischi: fasce di %s non calcolate", sid)
+                    e["nota"] = (e.get("nota") or "") + f" Fasce non calcolate ({ex.__class__.__name__})."
+            if e["esito"] == "interferenza":
+                e["nota"] = (("Area di un Sito di interesse nazionale da bonificare" if sid == "sin" else
+                              "Area di un sito contaminato o potenzialmente contaminato (anagrafe regionale)") +
+                             ": area idonea solo se oggetto di bonifica (D.Lgs. 190/2024 art. 11-bis c. 1 lett. b), "
+                             "compatibilmente con le attività di bonifica; in zona agricola non basta per il FV con "
+                             "moduli a terra (c. 2).")
         if e["esito"] == "non_disponibile" and not e.get("nota"):
             e["nota"] = NOTA_MANCA
-        out.append(e)
+        out.append(letture(e, s))
     return out
 
 

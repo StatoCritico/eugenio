@@ -25,10 +25,14 @@ sys.path.insert(0, str(QUI.parent))
 pytest.importorskip("fv_vincoli.archivio")          # lo scrive l'agente E: senza, queste prove non hanno senso
 
 from shapely.geometry import box, mapping  # noqa: E402
-from shapely.ops import transform as trasforma  # noqa: E402
 
 import fv_vincoli as F  # noqa: E402
 from fv_vincoli import scaricatori as S, sole, strati_rischi as R, strati_suolo as SU  # noqa: E402
+
+def trasforma(f, g):
+    """Come shapely.ops.transform (deprecata): applica f(x, y) a tutte le coordinate."""
+    return shapely.transform(g, lambda c: np.column_stack(f(c[:, 0], c[:, 1])))
+
 
 A3035 = pyproj.Transformer.from_crs(4326, 3035, always_xy=True)
 D3035 = pyproj.Transformer.from_crs(3035, 4326, always_xy=True)
@@ -59,13 +63,31 @@ def per_id(esiti):
 def test_registro_strati_b_validi():
     st = [s for s in F.registro() if s["modulo"] in ("strati_rischi", "strati_suolo", "sole")]
     ids = {s["id"] for s in st}
-    assert {"frane_pai_p3p4", "frane_pai_p1p2", "alluvioni_p3", "alluvioni_p2", "alluvioni_p1", "iffi_frane",
-            "vincolo_idrogeologico", "incendi_effis", "sin", "uso_suolo_agricolo", "uso_suolo_bosco",
-            "suolo_consumato", "cave_miniere", "pendenza_forte", "esposizione_nord"} <= ids
+    assert {"frane_pai_p4", "frane_pai_p3", "frane_pai_p2", "frane_pai_p1", "frane_pai_aa", "alluvioni_p3",
+            "alluvioni_p2", "alluvioni_p1", "iffi_frane", "vincolo_idrogeologico", "incendi_regionali", "incendi_effis",
+            "sin", "siti_bonifica", "uso_suolo_agricolo", "uso_suolo_bosco", "suolo_consumato", "cave_miniere",
+            "pendenza_forte", "pendenza_area_utile", "esposizione_nord"} <= ids
     eff = {s["id"]: s["effetto"] for s in st}
-    assert eff["frane_pai_p3p4"] == eff["alluvioni_p3"] == "esclude"
-    assert eff["frane_pai_p1p2"] == eff["alluvioni_p2"] == eff["alluvioni_p1"] == "condiziona"
-    assert eff["sin"] == eff["cave_miniere"] == "idonea"
+    # proposta V8: frane P3–P4 e alluvioni P3 escludono; P1–P2 e AA condizionano
+    assert eff["frane_pai_p4"] == eff["frane_pai_p3"] == eff["alluvioni_p3"] == "esclude"
+    assert eff["frane_pai_p2"] == eff["frane_pai_p1"] == eff["frane_pai_aa"] == "condiziona"
+    assert eff["alluvioni_p2"] == eff["alluvioni_p1"] == "condiziona"
+    assert eff["sin"] == eff["siti_bonifica"] == eff["cave_miniere"] == "idonea"
+    assert eff["pendenza_area_utile"] == "esclude" and eff["pendenza_forte"] == "informa"
+    # lettura «prudente» (V1) per ogni strato, mai più permissiva della lettura «norma»
+    ordine = {"informa": 0, "idonea": 0, "segnala": 1, "condiziona": 2, "esclude": 3}
+    for s in st:
+        assert s.get("effetto_prudente") in F.EFFETTI, s["id"]
+        assert ordine[s["effetto_prudente"]] >= ordine[s["effetto"]], s["id"]
+    # ogni classe PAI in un solo strato, tutte le classi coperte
+    assert sorted(c for cl in R.strati_per_classe("frane_pai_").values() for c in cl) == sorted(R.CLASSI_FRANE)
+    assert sorted(c for cl in R.strati_per_classe("alluvioni_").values() for c in cl) == ["P1", "P2", "P3"]
+    # norme: niente più art. 20 D.Lgs. 199/2021 (abrogato dal 22/11/2025)
+    norme = {s["id"]: s["norma"] for s in st}
+    assert norme["uso_suolo_agricolo"].startswith(
+        "D.Lgs. 190/2024 art. 11-bis c. 2 (introdotto dal D.L. 175/2025, conv. L. 4/2026)")
+    assert not any("199/2021" in n for n in norme.values())
+    assert "353/2000 art. 10" in norme["incendi_regionali"] and "15 anni" in norme["incendi_regionali"]
     # licenza chiusa o non dichiarata → non mostrabile
     assert not next(s for s in st if s["id"] == "vincolo_idrogeologico")["mostrabile"]
     for m in ("strati_rischi", "strati_suolo", "sole"):
@@ -78,7 +100,9 @@ def test_senza_archivi_tutto_non_disponibile(tmp_path):
     assert es and all(e["esito"] == "non_disponibile" and e["nota"] for e in es)
     for e in es:
         assert {"strato", "nome", "gruppo", "effetto", "esito", "area_m2", "quota", "distanza_m", "elementi", "norma",
-                "fonte", "licenza", "anno", "nota"} <= set(e)
+                "fonte", "licenza", "anno", "nota", "effetto_prudente"} <= set(e)
+    assert per_id(es)["frane_pai_p2"]["effetto_prudente"] == "esclude"
+    assert per_id(es)["frane_pai_p2"]["classi"] == ["P2"]
 
 
 # ---------------------------------------------------------------------------------------------- frane PAI
@@ -112,14 +136,27 @@ def test_frane_pai_da_filegdb(tmp_path):
         _scrivi_vettoriale(gdb, [p3, p1], {"per_fr_ita": ["Elevata P3", "Moderata P1"]}, "EPSG:32632", "GPKG")
         print("FileGDB non scrivibile:", e)
     n = R.costruisci_frane_pai(gdb, tmp_path)
-    assert n == {"frane_pai_p3p4": 1, "frane_pai_p1p2": 1}
+    assert n == {"frane_pai_p4": 0, "frane_pai_p3": 1, "frane_pai_p2": 0, "frane_pai_p1": 1, "frane_pai_aa": 0}
     e = per_id(R.valuta(GRAVINA, ctx(tmp_path)))
-    assert e["frane_pai_p3p4"]["esito"] == "interferenza"
-    assert 0.4 < e["frane_pai_p3p4"]["quota"] < 0.6
-    assert e["frane_pai_p3p4"]["elementi"][0]["tipo"] == "P3"
-    assert "Autorità di bacino" in e["frane_pai_p3p4"]["nota"]
-    assert e["frane_pai_p1p2"]["esito"] == "nessuna"
-    assert "_geom" in e["frane_pai_p3p4"]             # per la superficie utilizzabile (effetto «esclude»)
+    assert e["frane_pai_p3"]["esito"] == "interferenza"
+    assert 0.4 < e["frane_pai_p3"]["quota"] < 0.6
+    assert e["frane_pai_p3"]["elementi"][0]["tipo"] == "P3"
+    assert "Autorità di bacino" in e["frane_pai_p3"]["nota"]
+    assert e["frane_pai_p1"]["esito"] == "nessuna" and e["frane_pai_p4"]["esito"] == "nessuna"
+    assert "_geom" in e["frane_pai_p3"]               # per la superficie utilizzabile (effetto «esclude»)
+    assert R.leggi_info(tmp_path / "frane_pai_p3.sqlite")["classi"] == "P3"
+    # V8 configurabile: P3 e P2 nello stesso strato «condiziona» → l'archivio cambia, l'effetto lo dà il registro
+    reg = [dict(s) for s in F.registro()]
+    for s in reg:
+        if s["id"] == "frane_pai_p3":
+            s["classi"], s["effetto"] = ["P3", "P2"], "condiziona"
+    reg = [s for s in reg if s["id"] != "frane_pai_p2"]
+    alt = tmp_path / "alt"
+    n2 = R.costruisci_frane_pai(gdb, alt, strati=reg)
+    assert n2["frane_pai_p3"] == 1 and "frane_pai_p2" not in n2
+    assert R.leggi_info(alt / "frane_pai_p3.sqlite")["classi"] == "P3, P2"
+    with pytest.raises(ValueError):                   # una classe in due strati: errore, non doppio conteggio
+        R.strati_per_classe("frane_pai_", reg + [{**reg[0], "id": "frane_pai_doppio", "classi": ["P4"]}])
 
 
 # ---------------------------------------------------------------------------------------------- alluvioni
@@ -162,6 +199,22 @@ def test_vincolo_idrogeologico_regioni(tmp_path):
     # Matera (Basilicata) senza regione nel contesto e senza perimetri vicini → non disponibile
     m = per_id(R.valuta(MATERA, ctx(tmp_path)))["vincolo_idrogeologico"]
     assert m["esito"] == "non_disponibile" and "Puglia" in m["nota"]
+    # Matera con la regione: il motivo della Basilicata dal censimento
+    b = per_id(R.valuta(MATERA, ctx(tmp_path, regione="Basilicata")))["vincolo_idrogeologico"]
+    assert b["esito"] == "non_disponibile" and "RSDI" in b["nota"] and b["effetto_prudente"] == "condiziona"
+
+
+def test_vincolo_sardegna_wfs(tmp_path):
+    """Sardegna: WFS del Geoportale (GeoJSON in lon, lat), con comune e normativa negli attributi."""
+    zona = {"type": "Feature", "geometry": mapping(quadrato(8.46, 39.11, 500)),
+            "properties": {"comune": "SAN GIOVANNI SUERGIU", "normativa": "ART.17 R.D.L. 3267/1923"}}
+    f = _Effis([zona])
+    righe = R.righe_vincolo("Sardegna", R.VINCOLO_REGIONI["Sardegna"], tmp_path, f)
+    assert len(righe) == 1 and righe[0][3]["comune"] == "SAN GIOVANNI SUERGIU" and "Sardegna" in righe[0][1]
+    assert "Sardegna" not in R.VINCOLO_SENZA
+    R.costruisci_vincolo(tmp_path, tmp_path, righe_per_regione={"Sardegna": righe})
+    t = quadrato(8.461, 39.111, 100)
+    assert per_id(R.valuta(t, ctx(tmp_path, regione="Sardegna")))["vincolo_idrogeologico"]["esito"] == "interferenza"
 
 
 class _Risposta:
@@ -237,6 +290,137 @@ def test_sin_idoneo(tmp_path):
     assert R.costruisci_sin(tmp_path, tmp_path, features=[sin]) == 1
     e = per_id(R.valuta(ALTAMURA, ctx(tmp_path)))["sin"]
     assert e["esito"] == "interferenza" and e["effetto"] == "idonea" and "11-bis" in e["nota"]
+    f0 = next(f for f in e["fasce"] if f["m"] == 0)
+    assert f0["quota"] == pytest.approx(1.0) and f0["distanza_m"] == 0.0
+
+
+def rettangolo_3035(x0, y0, x1, y1):
+    return trasforma(D3035.transform, box(x0, y0, x1, y1))
+
+
+def test_sin_fasce(tmp_path):
+    """SIN a 120 m a ovest del terreno di Gravina (200 × 200 m): quote entro 0, 100, 150, 300, 500 m."""
+    x, y = A3035.transform(16.42, 40.82)
+    sin = {"type": "Feature", "geometry": mapping(rettangolo_3035(x - 500, y, x - 120, y + 200)),
+           "properties": {"nome": "Prova"}}
+    R.costruisci_sin(tmp_path, tmp_path, features=[sin])
+    e = per_id(R.valuta(GRAVINA, ctx(tmp_path)))["sin"]
+    assert e["esito"] == "vicino" and e["distanza_m"] == pytest.approx(120, abs=1)
+    q = {f["m"]: f["quota"] for f in e["fasce"]}
+    assert set(q) >= {0.0, 100.0, 150.0, 300.0, 500.0}
+    assert q[0.0] == 0.0 and q[100.0] == 0.0
+    assert q[150.0] == pytest.approx(0.15, abs=0.01) and q[300.0] == pytest.approx(0.90, abs=0.01)
+    assert q[500.0] == pytest.approx(1.0, abs=0.001)
+    assert all(f["tipi"] is None and f["distanza_m"] == pytest.approx(120, abs=1) for f in e["fasce"])
+
+
+def test_distanze_dalle_regole(tmp_path):
+    """Le distanze delle regole delle aree idonee (agente C) si aggiungono alle fasce del registro."""
+    p = tmp_path / "regole.toml"
+    p.write_text('[ruoli]\nsin = ["sin", "siti_bonifica"]\ncave = ["cave_*"]\n\n'
+                 '[[regola]]\ncondizione = { ruolo = "sin", entro_m = 100 }\n\n'
+                 '[[regola]]\ncondizione = { ruolo = "cave", entro_m = 350, oltre_m = 50 }\n\n'
+                 '[[regola]]\ncondizione = { strato = "sin", entro_m = 700 }\n', encoding="utf-8")
+    assert R.distanze_regole("siti_bonifica", p) == {100.0}
+    assert R.distanze_regole("cave_miniere", p) == {350.0, 50.0}
+    assert R.distanze_regole("sin", p) == {100.0, 700.0}
+    s = next(x for x in F.registro() if x["id"] == "sin")
+    assert R.distanze_fasce(s, p) == [0.0, 100.0, 150.0, 300.0, 500.0, 700.0]
+    assert R.distanze_regole("sin", tmp_path / "manca.toml") == set()
+
+
+def test_siti_bonifica_puglia(tmp_path):
+    x, y = A3035.transform(16.55, 40.83)
+    g = rettangolo_3035(x + 150, y, x + 400, y + 200)          # copre un quarto del terreno di Altamura
+    anelli = [[list(c) for c in g.exterior.coords]]
+    feats = [{"attributes": {"TIPO": "DISCARICA", "NOME": "Ex discarica  prova", "COMUNE": "ALTAMURA",
+                             "N_ARCH_REG": "BA/1", "NOTE": " "}, "geometry": {"rings": anelli}}]
+    assert R.costruisci_bonifiche(tmp_path, c=_ArcgisVecchio(feats)) == 1
+    info = R.leggi_info(tmp_path / "siti_bonifica.sqlite")
+    assert "Puglia" in json.loads(info["regioni"])
+    e = per_id(R.valuta(ALTAMURA, ctx(tmp_path, regione="Puglia")))["siti_bonifica"]
+    assert e["esito"] == "interferenza" and e["quota"] == pytest.approx(0.25, abs=0.02)
+    assert e["elementi"][0]["nome"] == "Discarica – Ex discarica prova (ALTAMURA)"
+    assert next(f for f in e["fasce"] if f["m"] == 100)["quota"] == pytest.approx(0.75, abs=0.02)
+    assert "oggetto di bonifica" in e["nota"]
+    # fuori dalla Puglia: non disponibile, mai «nessuna»
+    r = per_id(R.valuta(RIMINI, ctx(tmp_path, regione="Emilia-Romagna")))["siti_bonifica"]
+    assert r["esito"] == "non_disponibile" and "fasce" not in r
+
+
+# ---------------------------------------------------------------------------------------------- incendi regionali
+class _WfsFinto:
+    """WFS finto: risponde per typeName (Sardegna, Friuli-Venezia Giulia); gli altri (Basilicata) non rispondono."""
+
+    def __init__(self, per_strato):
+        self.per_strato = per_strato
+        self.chiesti = []
+
+    def get(self, url, params=None):
+        tn = params.get("typeName")
+        self.chiesti.append((url, tn, params.get("CQL_FILTER")))
+        if "basilicata" in url:
+            raise ConnectionError("503")
+        feats = self.per_strato.get(tn)
+        if feats is None:
+            class Errore(_Risposta):
+                def raise_for_status(self):
+                    raise RuntimeError("404")
+            return Errore({})
+        return _Risposta({"type": "FeatureCollection", "features": feats})
+
+
+def test_incendi_regionali(tmp_path):
+    import datetime as dt
+    oggi = dt.date(2026, 11, 30)
+    x, y = A3035.transform(9.0, 39.7)
+    bosco = rettangolo_3035(x, y, x + 100, y + 200)                  # metà ovest del terreno
+    altro = rettangolo_3035(x + 100, y, x + 200, y + 200)            # metà est: seminativo, non vincolato
+    sard = {"dbu:areeincendiatetipol2021": [
+        {"type": "Feature", "geometry": mapping(bosco),
+         "properties": {"tipologia": "BOSCO", "data": "28/07/2021", "cod_incend": "2021/CA/1", "comune": "BARUMINI"}},
+        {"type": "Feature", "geometry": mapping(altro), "properties": {"tipologia": "ALTRO", "data": "28/07/2021"}}],
+        "dbu:areeincendiatetipol2012": [
+        {"type": "Feature", "geometry": mapping(altro),
+         "properties": {"tipozona": "PASCOLO", "data": "2012-03-17Z", "idincendio": "CA05001"}}]}
+    xf, yf = A3035.transform(13.0, 46.2)
+    fvg = {"ZONE_RISC:SUPERFICIE_BOSCATA_BRUCIATA": [
+        {"type": "Feature", "geometry": mapping(rettangolo_3035(xf, yf, xf + 50, yf + 50)),
+         "properties": {"ANNO_FNIB": 2022, "CODICE": "X"}}],
+        "ZONE_RISC:SUPERFICIE_BRUCIATA_PASCOLO": []}
+    c = _WfsFinto({**sard, **fvg})
+    n = R.costruisci_incendi_regionali(tmp_path, c=c, oggi=oggi)
+    assert n == 3                                                    # 2 Sardegna (bosco 2021, pascolo 2012) + 1 FVG
+    assert ("https://serviziogc.regione.fvg.it/geoserver/ZONE_RISC/wfs", "ZONE_RISC:SUPERFICIE_BOSCATA_BRUCIATA",
+            "ANNO_FNIB>=2011") in c.chiesti
+    info = R.leggi_info(tmp_path / "incendi_regionali.sqlite")
+    assert set(json.loads(info["regioni"])) == {"Sardegna", "Friuli-Venezia Giulia"}
+    assert "Basilicata" in json.loads(info["errori"]) and "Basilicata" in json.loads(info["regioni_senza"])
+    terreno = rettangolo_3035(x, y, x + 200, y + 200)
+    e = per_id(R.valuta(terreno, ctx(tmp_path, regione="Sardegna")))["incendi_regionali"]
+    assert e["esito"] == "interferenza" and e["effetto"] == "esclude" and e["effetto_prudente"] == "esclude"
+    assert e["quota"] == pytest.approx(1.0, abs=0.01)                # bosco 2021 + pascolo 2012 (ancora vincolato)
+    assert "_geom" in e and "norma_url" in e and "normattiva" in e["norma_url"]
+    assert "2012, 2021" in e["nota"] and "fino al 2036" in e["nota"] and "fino al 2031" in e["nota"]
+    nomi = {x["nome"] for x in e["elementi"]}
+    assert "Bosco percorso dal fuoco il 2021-07-28 (Sardegna)" in nomi
+    # Basilicata non raggiunta, Puglia senza servizio: non disponibile con il motivo
+    b = per_id(R.valuta(MATERA, ctx(tmp_path, regione="Basilicata")))["incendi_regionali"]
+    assert b["esito"] == "non_disponibile" and "non raggiungibile" in b["nota"] and "EFFIS" in b["nota"]
+    p = per_id(R.valuta(GRAVINA, ctx(tmp_path, regione="Puglia")))["incendi_regionali"]
+    assert p["esito"] == "non_disponibile" and "Protezione civile" in p["nota"]
+    # vincoli scaduti (archivio non ricostruito): «nessuna»
+    vecchio = {"esito": "interferenza", "elementi": [{"tipo": "2005"}], "quota": 1.0, "area_m2": 10.0}
+    assert R._nota_incendi_regionali(vecchio, oggi)["esito"] == "nessuna"
+    d = R._nota_incendi_regionali({"esito": "interferenza", "elementi": [{"tipo": "2014"}]}, oggi)
+    assert "fino al 2029" in d["nota"] and "scaduto nel 2024" in d["nota"]
+
+
+def test_data_iso():
+    assert R.data_iso("23/04/2025") == "2025-04-23"
+    assert R.data_iso("2012-03-17Z") == "2012-03-17"
+    assert R.data_iso(20200318) == "2020-03-18"
+    assert R.data_iso("") == "" and R.data_iso(None) == ""
 
 
 # ---------------------------------------------------------------------------------------------- suolo (raster)
@@ -277,6 +461,18 @@ def test_suolo_quote_da_raster(tmp_path):
     sc = e["suolo_consumato"]
     assert sc["quota"] == pytest.approx(0.20, abs=0.04)
     assert {x["tipo"] for x in sc["elementi"]} == {"fv", "cave"} and "Fotovoltaico" in sc["nota"]
+    cv = e["cave_miniere"]
+    fq = {f["m"]: f["quota"] for f in cv["fasce"]}
+    assert fq[0.0] == pytest.approx(0.10, abs=0.02) and fq[100.0] == pytest.approx(0.60, abs=0.03)
+    assert fq[150.0] == pytest.approx(0.85, abs=0.03) and fq[300.0] == pytest.approx(1.0, abs=0.01)
+    assert cv["effetto_prudente"] == "idonea" and e["uso_suolo_bosco"]["effetto_prudente"] == "esclude"
+    assert e["uso_suolo_agricolo"]["norma"].startswith("D.Lgs. 190/2024 art. 11-bis c. 2")
+    # terreno senza cave a 230 m dalla cava: «vicino» con la distanza
+    x0, y0 = A3035.transform(16.42, 40.82)
+    lontano = trasforma(D3035.transform, box(x0 - 100, y0 + 100, x0 - 50, y0 + 150))
+    v = per_id(SU.valuta(lontano, ctx(tmp_path)))["cave_miniere"]
+    assert v["esito"] == "vicino" and v["distanza_m"] == pytest.approx(230, abs=12)
+    assert next(f for f in v["fasce"] if f["m"] == 300)["quota"] == pytest.approx(1.0, abs=0.01)
     q = SU.quota_agricola(GRAVINA, ctx(tmp_path))
     assert q["disponibile"] and q["quota"] == pytest.approx(0.75, abs=0.03) and "Seminativi" in q["classi"]
     # un terreno minuscolo (5 × 5 m) dentro un pixel di seminativo: si conta il pixel toccato
@@ -324,10 +520,46 @@ def test_valuta_sole(monkeypatch):
     sole._copia.clear()
     es = per_id(sole.valuta(ALTAMURA, ctx("/inesistente"), quote=_piano(25.0)))
     assert es["pendenza_forte"]["esito"] == "interferenza" and es["pendenza_forte"]["quota"] > 0.95
+    assert es["pendenza_forte"]["effetto"] == "informa" and "_geom" not in es["pendenza_forte"]
+    u = es["pendenza_area_utile"]
+    assert u["esito"] == "interferenza" and u["effetto"] == "esclude" and u["quota"] > 0.95
+    assert "_geom" in u and A_m2(u["_geom"]) == pytest.approx(40000, rel=0.05)
     assert es["esposizione_nord"]["esito"] == "interferenza"
+    assert all("effetto_prudente" in e for e in es.values())
+    # soglia scelta dall'utente (30 %): niente da togliere
+    es = per_id(sole.valuta(ALTAMURA, ctx("/inesistente", soglia_pendenza_pct=30), quote=_piano(25.0)))
+    assert es["pendenza_area_utile"]["esito"] == "nessuna" and "30 %" in es["pendenza_area_utile"]["nota"]
     sole._copia.clear()
     es = per_id(sole.valuta(GRAVINA, ctx("/inesistente"), quote=_piano(2.0)))
     assert es["pendenza_forte"]["esito"] == "nessuna" and es["esposizione_nord"]["esito"] == "nessuna"
+    assert es["pendenza_area_utile"]["esito"] == "nessuna"
+
+
+def A_m2(g):
+    return trasforma(A3035.transform, g).area
+
+
+def test_pendenza_tolta_dall_area_utile(monkeypatch, tmp_path):
+    """L'analisi dell'agente E toglie la parte ripida dall'area utile (effetto «esclude» con _geom)."""
+    from fv_vincoli import analisi
+    sole._copia.clear()
+    x, y = A3035.transform(16.55, 40.83)
+
+    def quote(punti, fonti):          # metà ovest piana, metà est al 40 %
+        fonti.append("dtm")
+        out = []
+        for lon, lat in punti:
+            px, _py = A3035.transform(lon, lat)
+            out.append(400.0 + max(0.0, px - (x + 100)) * 0.40)
+        return out
+    monkeypatch.setattr(sole, "quote_server", quote)
+    monkeypatch.setattr(sole, "_pvcalc", lambda p: (_ for _ in ()).throw(RuntimeError("niente rete")))
+    monkeypatch.setattr(sole, "da_clima", lambda istat: None)
+    r = analisi.analizza(ALTAMURA, 100.0, dati=tmp_path)
+    e = next(x for x in r["esiti"] if x["strato"] == "pendenza_area_utile")
+    assert e["esito"] == "interferenza" and 0.4 < e["quota"] < 0.6 and "_geom" not in e
+    # 40.000 m² − margine di 5 m − metà ripida ≈ 18.000–20.000 m²
+    assert 15000 < r["utilizzabile_m2"] < 21000
 
 
 PVGIS = {"inputs": {"meteo_data": {"radiation_db": "PVGIS-SARAH3", "year_min": 2005, "year_max": 2023,

@@ -42,16 +42,30 @@
 # Nessuno strato vero: quelli dei gruppi li aggiungono gli agenti A–D qui sotto.
 
 # ------------------------------------------------------------------------------------------------ agente B (rischi, suolo, sole)
-# Fonti, licenze e scelte in ../ricerche/B_rischi_suolo_sole.md e nel README (§ «Rischi, suolo e sole»).
-# Campo in più `archivio` (proposta): file dell'archivio quando non è <id>.sqlite (carte raster COG) o "" se lo strato si
-# calcola senza archivio (DTM del server).
+# Fonti, licenze e scelte in ../ricerche/B_rischi_suolo_sole.md e nel README (§ «Rischi, suolo e sole»). Norme ricontrollate
+# il 30/11/2026 (art. 20 D.Lgs. 199/2021 abrogato dal 22/11/2025: le aree idonee stanno nell'art. 11-bis D.Lgs. 190/2024).
+# Campi in più (proposte, letti solo dai moduli dell'agente B; registro() li lascia passare):
+#   archivio          file dell'archivio quando non è <id>.sqlite (carte raster COG) o "" se lo strato si calcola senza
+#                     archivio (DTM del server)
+#   effetto_prudente  effetto nella lettura «prudente» (criterio dell'analista, decisione V1 aperta); `effetto` è la lettura
+#                     «norma». Ogni esito porta entrambi: la scelta della lettura spetta all'analisi
+#   classi            classi della fonte raccolte nello strato (mosaicature PAI di ISPRA: P4, P3, P2, P1, AA; scenari
+#                     idraulici P3, P2, P1). Decisione V8 aperta: per cambiare l'effetto di una classe si cambia `effetto`
+#                     dello strato di quella classe; per unire due classi in uno strato si spostano in `classi` (e si
+#                     ricostruisce l'archivio). Ogni classe in un solo strato
+#   fasce_m           distanze (m) a cui l'esito dà la quota del terreno (`fasce`, proposta dell'agente C); in più le
+#                     distanze delle regole di regole_idonee.toml che usano lo strato
+#   soglia_pct        soglia di pendenza (%) degli strati di pendenza
+#   norma_url         testo vigente della norma citata (Normattiva)
 
 [[strato]]
-id = "frane_pai_p3p4"
-nome = "Pericolosità da frana PAI elevata e molto elevata (P3, P4)"
+id = "frane_pai_p4"
+nome = "Pericolosità da frana PAI molto elevata (P4)"
 gruppo = "rischi"
 effetto = "esclude"
-norma = "PAI delle Autorità di bacino distrettuali (L. 183/1989, D.L. 180/1998, D.Lgs. 152/2006 art. 65 e 67)"
+effetto_prudente = "esclude"
+classi = ["P4"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI dell'Autorità di bacino distrettuale (nuove opere di regola vietate)"
 fascia_m = 0
 vicino_m = 200
 fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
@@ -61,14 +75,73 @@ attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da fr
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_rischi"
-note = "Esclusione prudente: nelle classi P3/P4 i PAI vietano o limitano le nuove opere; valore legale nelle carte delle Autorità di bacino."
+note = "Valore legale nelle carte e nelle norme dell'Autorità di bacino distrettuale; la mosaicatura ISPRA ha valenza tecnico-scientifica."
 
 [[strato]]
-id = "frane_pai_p1p2"
-nome = "Pericolosità da frana PAI media, moderata e aree di attenzione (P2, P1, AA)"
+id = "frane_pai_p3"
+nome = "Pericolosità da frana PAI elevata (P3)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+classi = ["P3"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (opere pubbliche o di interesse pubblico ammesse in casi limitati, con studio di compatibilità geologica)"
+fascia_m = 0
+vicino_m = 200
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI (v. 5.0 – 2024) – Piattaforma IdroGEO (CC BY 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = "Esclusione proposta (decisione V8): molti PAI ammettono in P3 le opere di interesse pubblico non altrimenti localizzabili."
+
+[[strato]]
+id = "frane_pai_p2"
+nome = "Pericolosità da frana PAI media (P2)"
 gruppo = "rischi"
 effetto = "condiziona"
-norma = "PAI delle Autorità di bacino distrettuali (D.Lgs. 152/2006 art. 65 e 67): studio di compatibilità geologica"
+effetto_prudente = "esclude"
+classi = ["P2"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (studio di compatibilità geologica e geotecnica)"
+fascia_m = 0
+vicino_m = 100
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI (v. 5.0 – 2024) – Piattaforma IdroGEO (CC BY 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = ""
+
+[[strato]]
+id = "frane_pai_p1"
+nome = "Pericolosità da frana PAI moderata (P1)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+classi = ["P1"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (di regola rinvio agli strumenti urbanistici)"
+fascia_m = 0
+vicino_m = 0
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI (v. 5.0 – 2024) – Piattaforma IdroGEO (CC BY 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = ""
+
+[[strato]]
+id = "frane_pai_aa"
+nome = "Aree di attenzione PAI per frana (AA)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+classi = ["AA"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (aree da studiare; in alcuni PAI equiparate a P4 fino allo studio)"
 fascia_m = 0
 vicino_m = 100
 fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
@@ -85,7 +158,9 @@ id = "alluvioni_p3"
 nome = "Pericolosità idraulica elevata (P3, alluvioni frequenti, Tr 20–50 anni)"
 gruppo = "rischi"
 effetto = "esclude"
-norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE), PGRA e PAI delle Autorità di bacino distrettuali"
+effetto_prudente = "esclude"
+classi = ["P3"]
+norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE): PGRA; D.Lgs. 152/2006 art. 65 e 67: norme dei PAI delle Autorità di bacino distrettuali"
 fascia_m = 0
 vicino_m = 200
 fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità idraulica v5.0 (2020), piattaforma IdroGEO"
@@ -102,7 +177,9 @@ id = "alluvioni_p2"
 nome = "Pericolosità idraulica media (P2, alluvioni poco frequenti, Tr 100–200 anni)"
 gruppo = "rischi"
 effetto = "condiziona"
-norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE), PGRA: studio di compatibilità idraulica"
+effetto_prudente = "esclude"
+classi = ["P2"]
+norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE): PGRA; D.Lgs. 152/2006 art. 65 e 67: studio di compatibilità idraulica"
 fascia_m = 0
 vicino_m = 100
 fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità idraulica v5.0 (2020), piattaforma IdroGEO"
@@ -119,7 +196,9 @@ id = "alluvioni_p1"
 nome = "Pericolosità idraulica bassa (P1, scarsa probabilità o eventi estremi)"
 gruppo = "rischi"
 effetto = "condiziona"
-norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE), PGRA"
+effetto_prudente = "condiziona"
+classi = ["P1"]
+norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE): PGRA"
 fascia_m = 0
 vicino_m = 0
 fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità idraulica v5.0 (2020), piattaforma IdroGEO"
@@ -136,6 +215,7 @@ id = "iffi_frane"
 nome = "Frane dell'Inventario dei fenomeni franosi in Italia (IFFI)"
 gruppo = "rischi"
 effetto = "segnala"
+effetto_prudente = "condiziona"
 norma = "Inventario conoscitivo (non vincolante): base dei PAI"
 fascia_m = 0
 vicino_m = 100
@@ -150,27 +230,49 @@ note = "Poligoni delle frane (~498.000); aggiornamento diverso per regione."
 
 [[strato]]
 id = "vincolo_idrogeologico"
-nome = "Vincolo idrogeologico (R.D. 3267/1923)"
+nome = "Vincolo idrogeologico (R.D.L. 3267/1923)"
 gruppo = "rischi"
 effetto = "condiziona"
-norma = "R.D. 3267/1923 art. 1 e 7, R.D. 1126/1926; leggi forestali regionali: autorizzazione ai movimenti di terreno"
+effetto_prudente = "condiziona"
+norma = "R.D.L. 3267/1923 art. 1 e 7, R.D. 1126/1926; leggi forestali regionali: autorizzazione ai movimenti di terreno"
 fascia_m = 0
 vicino_m = 0
-fonte = "Regioni Piemonte (2016), Puglia (SIT), Friuli-Venezia Giulia (2010)"
+fonte = "Regioni Piemonte (2016), Puglia (SIT), Friuli-Venezia Giulia (2010), Sardegna (Corpo forestale, Geoportale)"
 url = "https://www.geoportale.piemonte.it/"
-licenza = "Piemonte CC BY 4.0; Puglia non dichiarata; Friuli-Venezia Giulia citazione della fonte"
-attribuzione = "Vincolo idrogeologico: Regione Piemonte (CC BY 4.0), Regione Puglia – SIT, Regione Autonoma Friuli Venezia Giulia"
-copertura = "Piemonte, Puglia, Friuli-Venezia Giulia"
+licenza = "Piemonte CC BY 4.0; Puglia non dichiarata; Friuli-Venezia Giulia citazione della fonte; Sardegna IODL 2.0 (da confermare)"
+attribuzione = "Vincolo idrogeologico: Regione Piemonte (CC BY 4.0), Regione Puglia – SIT, Regione Autonoma Friuli Venezia Giulia, Regione Autonoma della Sardegna – CFVA"
+copertura = "Piemonte, Puglia, Friuli-Venezia Giulia, Sardegna"
 mostrabile = false
 modulo = "strati_rischi"
 note = "Nessun mosaico nazionale. Altre regioni: esito non disponibile con il motivo. mostrabile=false per la licenza non dichiarata della Puglia."
+
+[[strato]]
+id = "incendi_regionali"
+nome = "Boschi e pascoli percorsi dal fuoco negli ultimi 15 anni (rilievi regionali)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+norma = "L. 353/2000 art. 10 c. 1 (testo in vigore dal 9/11/2021): zone boscate e pascoli percorsi dal fuoco, destinazione invariata per almeno 15 anni e, per 10 anni, divieto di edifici, strutture e infrastrutture per insediamenti civili e attività produttive (salvo previsioni urbanistiche anteriori all'incendio); i seminativi e gli altri soprassuoli non sono vincolati"
+norma_url = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2000-11-21;353~art10!vig=2026-11-30"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regioni: Sardegna (Corpo forestale e di vigilanza ambientale, tipologie dei soprassuoli 2005–2025), Friuli-Venezia Giulia (superfici boscate e pascoli bruciati 2010–2026), Basilicata (RSDI, boschi e pascoli 2004–2025)"
+url = "https://www.sardegnageoportale.it/"
+licenza = "Sardegna IODL 2.0 (da confermare); Friuli-Venezia Giulia non indicata; Basilicata IODL 2.0"
+attribuzione = "Aree percorse dal fuoco: Regione Autonoma della Sardegna – CFVA; Regione Autonoma Friuli Venezia Giulia – Corpo forestale regionale; Regione Basilicata – RSDI (IODL 2.0)"
+copertura = "Sardegna, Friuli-Venezia Giulia, Basilicata"
+mostrabile = false
+modulo = "strati_rischi"
+note = "Solo boschi e pascoli (gli unici soprassuoli vincolati dall'art. 10) degli ultimi 15 anni. Fonte ufficiale: il catasto comunale delle aree percorse dal fuoco (art. 10 c. 2). mostrabile=false per la licenza non indicata del Friuli-Venezia Giulia."
 
 [[strato]]
 id = "incendi_effis"
 nome = "Aree percorse dal fuoco (EFFIS, dal 2016, incendi di almeno ~30 ha)"
 gruppo = "rischi"
 effetto = "segnala"
-norma = "L. 353/2000 art. 10 c. 1 (vincolo di destinazione 15 anni, divieto di edificare 10 anni): fonte ufficiale il catasto comunale"
+effetto_prudente = "condiziona"
+norma = "L. 353/2000 art. 10 c. 1 (testo in vigore dal 9/11/2021): vincoli solo su zone boscate e pascoli (15 anni destinazione, 10 anni edificazione); fonte ufficiale il catasto comunale"
+norma_url = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2000-11-21;353~art10!vig=2026-11-30"
 fascia_m = 0
 vicino_m = 0
 fonte = "Copernicus Emergency Management Service – EFFIS (JRC), aree percorse MODIS/VIIRS"
@@ -180,16 +282,18 @@ attribuzione = "© Unione europea, Copernicus Emergency Management Service – E
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_rischi"
-note = "Ripiego segnalato: il WFS di EFFIS ha le aree percorse dal 2016 (non tutti i 15 anni della legge), solo gli incendi di almeno ~30 ha e non quelli solo agricoli; il catasto incendi (L. 353/2000) è comunale e non ha un mosaico nazionale aperto."
+note = "Ripiego segnalato: il WFS di EFFIS ha le aree percorse dal 2016 (non tutti i 15 anni della legge), solo gli incendi di almeno ~30 ha, senza distinguere boschi, pascoli e seminativi; il catasto incendi (L. 353/2000) è comunale e non ha un mosaico nazionale aperto."
 
 [[strato]]
 id = "sin"
 nome = "Siti di interesse nazionale da bonificare (SIN)"
 gruppo = "rischi"
 effetto = "idonea"
-norma = "D.Lgs. 152/2006 art. 252; D.Lgs. 190/2024 art. 11-bis c. 1 lett. b (aree idonee: siti oggetto di bonifica)"
+effetto_prudente = "idonea"
+norma = "D.Lgs. 152/2006 art. 252; D.Lgs. 190/2024 art. 11-bis c. 1 lett. b (introdotto dal D.L. 175/2025, conv. L. 4/2026): aree dei siti oggetto di bonifica; non tra le eccezioni del c. 2 per il FV a terra in zona agricola"
 fascia_m = 0
 vicino_m = 500
+fasce_m = [100, 150, 300, 500]
 fonte = "MASE/ISPRA – perimetri dei Siti di interesse nazionale (servizio da individuare sul server)"
 url = "https://www.isprambiente.gov.it/it/attivita/suolo-e-territorio/siti-contaminati/siti-di-interesse-nazionale-sin"
 licenza = "da verificare"
@@ -197,14 +301,34 @@ attribuzione = "Perimetri dei SIN: MASE/ISPRA"
 copertura = "nazionale"
 mostrabile = false
 modulo = "strati_rischi"
-note = "Archivio da preparare: il servizio WFS dei perimetri (MOSAICO, dal 2025) non era raggiungibile dal workspace."
+note = "Archivio da preparare: il servizio WFS dei perimetri (MOSAICO, dal 2025) non era raggiungibile dal workspace. Esito con `fasce` (100 m: leggi regionali di Emilia-Romagna e Piemonte)."
+
+[[strato]]
+id = "siti_bonifica"
+nome = "Siti contaminati o potenzialmente contaminati (anagrafe regionale)"
+gruppo = "rischi"
+effetto = "idonea"
+effetto_prudente = "idonea"
+norma = "D.Lgs. 152/2006 art. 242 e 251 (anagrafe dei siti da bonificare); D.Lgs. 190/2024 art. 11-bis c. 1 lett. b (introdotto dal D.L. 175/2025, conv. L. 4/2026): idonee le aree dei siti oggetto di bonifica"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [100, 150, 300, 500]
+fonte = "Regione Puglia – SIT, Siti potenzialmente inquinati (393 perimetri: punti vendita carburanti, discariche, siti industriali)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/SitiContaminati/MapServer"
+licenza = "non dichiarata (SIT Puglia)"
+attribuzione = "Regione Puglia – SIT, Siti potenzialmente inquinati"
+copertura = "Puglia"
+mostrabile = false
+modulo = "strati_rischi"
+note = "Sito «potenzialmente» inquinato non vuol dire «oggetto di bonifica»: lo stato del procedimento va verificato con la Regione o l'ARPA. Esito con `fasce`."
 
 [[strato]]
 id = "uso_suolo_agricolo"
 nome = "Uso agricolo del suolo (quota del terreno)"
 gruppo = "suolo"
 effetto = "informa"
-norma = "D.Lgs. 199/2021 art. 20 c. 1-bis (D.L. 63/2024 art. 5): FV a terra in aree agricole; D.Lgs. 190/2024 art. 11-bis"
+effetto_prudente = "informa"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 2 (introdotto dal D.L. 175/2025, conv. L. 4/2026): FV con moduli a terra in zone classificate agricole solo nelle aree del c. 1 lett. a, c, d, e, f, l n. 1–2, salvo CER, PNRR e agrivoltaico elevato"
 fascia_m = 0
 vicino_m = 0
 fonte = "ISPRA/SNPA – Carta nazionale di uso del suolo (10 m), integra Copernicus"
@@ -215,14 +339,15 @@ copertura = "nazionale"
 mostrabile = false
 modulo = "strati_suolo"
 archivio = "uso_suolo_ispra.tif"
-note = "Uso rilevato (seminativi, foraggere, colture permanenti, aree agroforestali, altri usi agricoli), non la zona urbanistica. Raster: niente geometrie da servire."
+note = "Uso rilevato (seminativi, foraggere, colture permanenti, aree agroforestali, altri usi agricoli), non la zona urbanistica: il divieto del c. 2 vale per le zone agricole dei piani urbanistici (CDU). Raster: niente geometrie da servire."
 
 [[strato]]
 id = "uso_suolo_bosco"
 nome = "Uso forestale del suolo (ripiego per i boschi)"
 gruppo = "suolo"
 effetto = "segnala"
-norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. g; D.Lgs. 34/2018 (definizione di bosco): verifica sulla carta forestale regionale"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. g; D.Lgs. 34/2018 art. 3 e 4 (definizione di bosco): verifica sulla carta forestale regionale"
 fascia_m = 0
 vicino_m = 0
 fonte = "ISPRA/SNPA – Carta nazionale di uso del suolo (10 m)"
@@ -240,7 +365,8 @@ id = "suolo_consumato"
 nome = "Suolo già consumato (superfici artificiali)"
 gruppo = "suolo"
 effetto = "informa"
-norma = "D.Lgs. 190/2024 art. 11-bis (aree idonee: superfici edificate, aree produttive e piazzali)"
+effetto_prudente = "informa"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l n. 3 e 4 (introdotto dal D.L. 175/2025, conv. L. 4/2026): strutture edificate e pertinenze, aree industriali, artigianali, commerciali"
 fascia_m = 0
 vicino_m = 0
 fonte = "ISPRA/SNPA – Carta nazionale del consumo di suolo (10 m, ultimo anno)"
@@ -258,9 +384,11 @@ id = "cave_miniere"
 nome = "Cave e miniere"
 gruppo = "suolo"
 effetto = "idonea"
-norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. c (cave e miniere cessate, non recuperate o abbandonate o non più sfruttabili)"
+effetto_prudente = "idonea"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. c (introdotto dal D.L. 175/2025, conv. L. 4/2026): cave e miniere cessate, non recuperate o abbandonate o porzioni non più sfruttabili; ammesse anche in zona agricola (c. 2)"
 fascia_m = 0
-vicino_m = 0
+vicino_m = 500
+fasce_m = [100, 150, 300, 500]
 fonte = "ISPRA/SNPA – Carta di uso del suolo (classe 3) e Carta del consumo di suolo (classi 123–124)"
 url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suolo/library"
 licenza = "CC BY 4.0"
@@ -269,13 +397,15 @@ copertura = "nazionale"
 mostrabile = false
 modulo = "strati_suolo"
 archivio = "uso_suolo_ispra.tif"
-note = "Idonea solo se la cava è cessata o non più sfruttabile: lo stato va verificato (catasti regionali delle cave)."
+note = "Idonea solo se la cava è cessata o non più sfruttabile: lo stato va verificato (catasti regionali delle cave). Esito con `fasce` dai pixel delle carte."
 
 [[strato]]
 id = "pendenza_forte"
-nome = "Pendenza oltre il 20 %"
+nome = "Pendenza del terreno (statistiche)"
 gruppo = "sole"
-effetto = "segnala"
+effetto = "informa"
+effetto_prudente = "informa"
+soglia_pct = 20.0
 norma = ""
 fascia_m = 0
 vicino_m = 0
@@ -287,13 +417,34 @@ copertura = "nazionale"
 mostrabile = false
 modulo = "sole"
 archivio = ""
-note = "Soglia del 20 % da confermare (strutture fisse a terra di solito fino al 15–25 %)."
+note = "Pendenza media, 90° percentile e quota oltre la soglia; la parte oltre la soglia è l'esito separato pendenza_area_utile."
+
+[[strato]]
+id = "pendenza_area_utile"
+nome = "Parte del terreno con pendenza oltre il 20 % (tolta dall'area utile)"
+gruppo = "sole"
+effetto = "esclude"
+effetto_prudente = "esclude"
+soglia_pct = 20.0
+norma = "Criterio tecnico (non una norma): strutture fisse a terra di solito fino al 15–25 % di pendenza"
+fascia_m = 0
+vicino_m = 0
+fonte = "DTM del server: DTM regionali, HR-DTM-5m CNR-IRPI (CC BY 4.0), Copernicus DEM GLO-90"
+url = "https://doi.org/10.5281/zenodo.24009736"
+licenza = "CC BY 4.0"
+attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
+copertura = "nazionale"
+mostrabile = false
+modulo = "sole"
+archivio = ""
+note = "Soglia del 20 % da confermare (soglia_pct, o ctx[\"soglia_pendenza_pct\"]); esito con la geometria delle celle ripide (_geom) per l'area utile."
 
 [[strato]]
 id = "esposizione_nord"
 nome = "Versanti esposti a nord"
 gruppo = "sole"
 effetto = "segnala"
+effetto_prudente = "segnala"
 norma = ""
 fascia_m = 0
 vicino_m = 0

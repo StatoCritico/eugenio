@@ -14,14 +14,19 @@ Archivi raster (non .sqlite: proposta di estensione del contratto nel resoconto)
 Entrambi convertiti in COG (tasselli 512 × 512, DEFLATE) perché la lettura a finestra di una particella costi poco.
 
 Strati del registro (gruppo «suolo», campo `archivio` = file raster):
-  uso_suolo_agricolo   informa    quota agricola del terreno (dato per l'agente C: D.L. 63/2024 art. 5, FV a terra in aree
-                                  agricole, ora D.Lgs. 199/2021 art. 20 c. 1-bis e D.Lgs. 190/2024 art. 11-bis)
+  uso_suolo_agricolo   informa    quota agricola del terreno (dato per l'agente C: FV con moduli a terra in zone agricole,
+                                  D.Lgs. 190/2024 art. 11-bis c. 2, introdotto dal D.L. 175/2025, conv. L. 4/2026; l'art.
+                                  20 c. 1-bis del D.Lgs. 199/2021 è abrogato dal 22/11/2025)
   uso_suolo_bosco      segnala    uso forestale (ripiego: il vincolo paesaggistico dei boschi, art. 142 c. 1 lett. g, è
                                   dell'agente A con le carte forestali regionali)
   suolo_consumato      informa    suolo già consumato/artificiale (per le aree idonee: superfici già impermeabilizzate,
                                   piazzali, aree produttive)
   cave_miniere         idonea     cave e miniere (uso 3, consumo 123–124): idonee se cessate, non recuperate o abbandonate
-                                  (D.Lgs. 190/2024 art. 11-bis c. 1 lett. c): da verificare lo stato della cava
+                                  (D.Lgs. 190/2024 art. 11-bis c. 1 lett. c): da verificare lo stato della cava. Esito con
+                                  `fasce` (quota del terreno entro 100, 150, 300, 500 m e le distanze delle regole) dai
+                                  pixel delle due carte trasformati in poligoni
+
+Ogni esito porta anche `effetto_prudente` (lettura «prudente», decisione V1 aperta) dal registro.
 
 Uso:
     python -m fv_vincoli scarica --gruppo suolo [--dest DIR]
@@ -40,9 +45,11 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 from . import DATI, TEMPORANEI, registro
 from .archivio import NOTA_MANCA, esito_vuoto, in_metri
+from .strati_rischi import distanze_fasce, fasce, letture
 
 log = logging.getLogger(__name__)
 MODULO = "strati_suolo"
@@ -94,10 +101,9 @@ def conta_classi(tif: Path, terreno) -> dict:
     from rasterio.windows import from_bounds
     from pyproj import Transformer
     from shapely.geometry import mapping
-    from shapely.ops import transform as trasforma
     with rasterio.open(tif) as src:
         t = Transformer.from_crs("EPSG:4326", src.crs, always_xy=True)
-        g = trasforma(t.transform, terreno)
+        g = shapely.transform(terreno, lambda c: np.column_stack(t.transform(c[:, 0], c[:, 1])))
         o, s, e, n = g.bounds
         a = src.transform
         w = from_bounds(o - abs(a.a), s - abs(a.e), e + abs(a.a), n + abs(a.e), a)
@@ -121,6 +127,33 @@ def conta_classi(tif: Path, terreno) -> dict:
     fatt = sup / tot if tot > 0 else 0.0
     return {"classi": {int(k): float(n) * pix * fatt for k, n in zip(v, c)}, "valida_m2": min(sup, tot * fatt) if tot else 0.0,
             "pixel_m2": pix, "superficie_m2": sup, "pixel": int(c.sum())}
+
+
+def poligoni_classi(tif: Path, terreno, valori, margine_m: float) -> list:
+    """Poligoni (shapely EPSG:4326) dei pixel della carta con valore in `valori` entro `margine_m` dal terreno (finestra
+    allargata, rasterio.features.shapes): servono per le `fasce` (distanza delle cave dal terreno)."""
+    import rasterio
+    from rasterio.features import shapes
+    from rasterio.windows import Window, from_bounds
+    from pyproj import Transformer
+    from shapely.geometry import shape
+    with rasterio.open(tif) as src:
+        t = Transformer.from_crs("EPSG:4326", src.crs, always_xy=True)
+        g = shapely.transform(terreno, lambda c: np.column_stack(t.transform(c[:, 0], c[:, 1])))
+        o, s, e, n = g.buffer(margine_m + 2 * abs(src.transform.a)).bounds
+        w = from_bounds(o, s, e, n, src.transform).round_offsets().round_lengths()
+        w = w.intersection(Window(0, 0, src.width, src.height))
+        dati = src.read(1, window=w)
+        tw = src.window_transform(w)
+        indietro = Transformer.from_crs(src.crs, "EPSG:4326", always_xy=True)
+    m = np.isin(dati, list(valori))
+    if not m.any():
+        return []
+    out = []
+    for geo, _v in shapes(m.astype("uint8"), mask=m, transform=tw):
+        p = shape(geo)
+        out.append(shapely.transform(p, lambda c: np.column_stack(indietro.transform(c[:, 0], c[:, 1]))))
+    return out
 
 
 def scheda(tif: Path) -> dict:
@@ -164,7 +197,7 @@ def valuta(terreno, ctx: dict) -> list[dict]:
     try:
         agr, altri, gruppo_di = classi()
     except ImportError:
-        return [esito_vuoto(s, "non_disponibile", "classi della fase 16 non trovate") for s in strati.values()]
+        return [letture(esito_vuoto(s, "non_disponibile", "classi della fase 16 non trovate"), s) for s in strati.values()]
     uso = cons = None
     tif_uso, tif_cons = dati / FILE_USO, dati / FILE_CONSUMO
     try:
@@ -230,12 +263,29 @@ def valuta(terreno, ctx: dict) -> list[dict]:
                            "area_m2": round(a_cons, 1)})
             # due carte con griglie diverse: si prende la più estesa delle due (non la somma, per non contare due volte)
             area = max(a_uso, a_cons)
-            out.append(_esito(s, area, sup, el, iu or ic,
-                              "Area idonea solo se la cava o miniera è cessata, non recuperata o abbandonata o non più "
-                              "sfruttabile (D.Lgs. 190/2024 art. 11-bis c. 1 lett. c): verificare con la Regione." if area else ""))
+            e = _esito(s, area, sup, el, iu or ic,
+                       "Area idonea solo se la cava o miniera è cessata, non recuperata o abbandonata o non più "
+                       "sfruttabile (D.Lgs. 190/2024 art. 11-bis c. 1 lett. c): verificare con la Regione." if area else "")
+            try:
+                dist = distanze_fasce(s)
+                geo = []
+                if isinstance(uso, dict):
+                    geo += poligoni_classi(tif_uso, terreno, {3}, max(dist))
+                if isinstance(cons, dict):
+                    geo += poligoni_classi(tif_cons, terreno, {123, 124}, max(dist))
+                e["fasce"] = fasce(terreno, geo, dist)
+                d = next((f["distanza_m"] for f in e["fasce"] if f["distanza_m"] is not None), None)
+                if e["esito"] == "nessuna" and d is not None and d <= float(s.get("vicino_m") or 0):
+                    e.update(esito="vicino", distanza_m=d,
+                             nota=f"Cava o miniera a {round(d)} m dal terreno (carte ISPRA): vedi le fasce per le aree "
+                                  "idonee che dipendono dalla distanza.")
+            except Exception as ex:      # noqa: BLE001 - fasce non calcolate: l'esito resta
+                log.exception("suolo: fasce delle cave non calcolate")
+                e["nota"] = (e.get("nota") or "") + f" Fasce non calcolate ({ex.__class__.__name__})."
+            out.append(e)
         else:
             out.append(esito_vuoto(s, "non_disponibile", "strato senza valutazione"))
-    return out
+    return [letture(e, strati[e["strato"]]) for e in out]
 
 
 # ---------------------------------------------------------------------------------------------- preparazione

@@ -14,7 +14,9 @@ Niente dati nuovi: si riusa quello che il server ha già (fase 4, `servizio/`):
 Funzioni per l'analisi (agente E):
   * `producibilita(terreno, ctx) -> dict` l'oggetto «sole» del § 5: kwh_kwp, mwh_anno alla potenza di riferimento,
     mensili, angoli ottimali, metodo, fonte, e «terreno» (quota, pendenza, esposizione);
-  * `valuta(terreno, ctx) -> list[dict]` esiti degli strati «pendenza_forte» ed «esposizione_nord» (effetto «segnala»).
+  * `valuta(terreno, ctx) -> list[dict]` esiti degli strati «pendenza_forte» (informa: statistiche), «pendenza_area_utile»
+    (esclude: la parte oltre la soglia, con la geometria `_geom` delle celle ripide, così l'analisi la toglie dall'area
+    utile; soglia dal registro, `soglia_pct`, o da ctx["soglia_pendenza_pct"]) ed «esposizione_nord» (segnala).
 
 Nell'immagine dell'api `servizio` è importabile; sull'host (riga di comando) senza fastapi il DTM e PVGIS del server non
 ci sono: il terreno risulta «non disponibile» e PVGIS si chiama direttamente (senza copia su disco).
@@ -31,6 +33,7 @@ import shapely
 
 from . import registro
 from .archivio import esito_vuoto, in_gradi, in_metri
+from .strati_rischi import letture
 
 log = logging.getLogger(__name__)
 MODULO = "sole"
@@ -164,14 +167,14 @@ def _prevalente(e: np.ndarray) -> str | None:
     return SETTORI[int(k.argmax())]
 
 
-def terreno_in_copia(terreno, quote=None) -> dict:
+def terreno_in_copia(terreno, quote=None, soglia: float = SOGLIA_PENDENZA) -> dict:
     """analisi_terreno con una piccola copia in memoria (valuta e producibilita la chiedono entrambe)."""
-    k = terreno.wkb
+    k = (terreno.wkb, float(soglia))
     with _blocco:
         if k in _copia:
             _copia.move_to_end(k)
             return _copia[k]
-    r = analisi_terreno(terreno, quote)
+    r = analisi_terreno(terreno, quote, soglia)
     with _blocco:
         _copia[k] = r
         while len(_copia) > 32:
@@ -271,7 +274,7 @@ def producibilita(terreno, ctx: dict, pvcalc=None, orizzonte=None, clima=None, q
         return None
     out["potenza_riferimento_kwp"] = potenza
     out["mwh_anno"] = round(potenza * out["kwh_kwp"] / 1000, 1)
-    t = terreno_in_copia(terreno, quote)
+    t = terreno_in_copia(terreno, quote, soglia_pendenza(ctx))
     out["terreno"] = {k: v for k, v in t.items() if not k.startswith("_")}
     return out
 
@@ -281,22 +284,44 @@ def miei_strati(strati: list[dict] | None = None) -> list[dict]:
     return [s for s in (strati if strati is not None else registro()) if s["modulo"] == MODULO]
 
 
+def soglia_pendenza(ctx: dict | None = None, strati: list[dict] | None = None) -> float:
+    """Soglia di pendenza (%): ctx["soglia_pendenza_pct"] se c'è (scelta dell'utente), poi `soglia_pct` dello strato
+    pendenza_area_utile nel registro, poi SOGLIA_PENDENZA (20 %, da confermare)."""
+    v = (ctx or {}).get("soglia_pendenza_pct")
+    if v is None:
+        v = next((s.get("soglia_pct") for s in miei_strati(strati) if s["id"] == "pendenza_area_utile"), None)
+    try:
+        v = float(v) if v is not None else SOGLIA_PENDENZA
+    except (TypeError, ValueError):
+        v = SOGLIA_PENDENZA
+    return v if 0 < v < 1000 else SOGLIA_PENDENZA
+
+
 def valuta(terreno, ctx: dict, quote=None) -> list[dict]:
-    """Esiti «pendenza_forte» ed «esposizione_nord» (§ 4): quota del terreno oltre la soglia di pendenza e quota esposta
-    a nord (da NO a NE, con pendenza > 5 %). Effetto «segnala»: decidere se escludere spetta a chi progetta."""
-    t = terreno_in_copia(terreno, quote)
+    """Esiti (§ 4) «pendenza_forte» (informa: pendenza media, 90° percentile, quota oltre la soglia),
+    «pendenza_area_utile» (esclude: parte del terreno oltre la soglia, con `_geom` per l'area utile) ed
+    «esposizione_nord» (segnala: quota esposta da NO a NE con pendenza > 5 %). Con `effetto_prudente` dal registro."""
+    soglia = soglia_pendenza(ctx)
+    t = terreno_in_copia(terreno, quote, soglia)
     out = []
     for s in miei_strati():
         if not t.get("disponibile"):
-            out.append(esito_vuoto(s, "non_disponibile", t.get("nota", "")))
+            out.append(letture(esito_vuoto(s, "non_disponibile", t.get("nota", "")), s))
             continue
         e = esito_vuoto(s, "nessuna", t.get("nota", ""), {"anno": ""})
+        sg = f"{t['soglia_pendenza_pct']:g}"
+        geom = None
         if s["id"] == "pendenza_forte":
             q, a = t["quota_pendenza_oltre"], t["area_pendenza_oltre_m2"]
             testo = (f"pendenza media {t['pendenza_media_pct']} %, 90° percentile {t['pendenza_p90_pct']} %; "
-                     f"oltre il {t['soglia_pendenza_pct']:g} %: {round(100 * q)} % del terreno")
-            el = [{"nome": f"Pendenza oltre il {t['soglia_pendenza_pct']:g} %", "tipo": "pendenza", "distanza_m": 0.0,
-                   "area_m2": a}]
+                     f"oltre il {sg} %: {round(100 * q)} % del terreno")
+            el = [{"nome": f"Pendenza oltre il {sg} %", "tipo": "pendenza", "distanza_m": 0.0, "area_m2": a}]
+        elif s["id"] == "pendenza_area_utile":
+            q, a = t["quota_pendenza_oltre"], t["area_pendenza_oltre_m2"]
+            testo = (f"parte con pendenza oltre il {sg} %: {round(100 * q)} % del terreno ({round(a)} m²), tolta "
+                     "dall'area utile (criterio tecnico, soglia da confermare)")
+            el = [{"nome": f"Pendenza oltre il {sg} %", "tipo": "pendenza", "distanza_m": 0.0, "area_m2": a}]
+            geom = t.get("_geom_ripida")
         elif s["id"] == "esposizione_nord":
             q, a = t["quota_esposta_nord"], t["area_esposta_nord_m2"]
             testo = (f"esposizione prevalente {t['esposizione_prevalente']}; versanti esposti a nord (NO–NE, pendenza "
@@ -306,7 +331,10 @@ def valuta(terreno, ctx: dict, quote=None) -> list[dict]:
         else:
             continue
         e["nota"] = f"{testo}. {t.get('nota', '')}".strip()
-        if q >= QUOTA_SEGNALA:
+        # l'area da togliere conta anche se piccola; le statistiche e l'esposizione si segnalano oltre QUOTA_SEGNALA
+        if (q > 0 and s["id"] == "pendenza_area_utile") or q >= QUOTA_SEGNALA:
             e.update(esito="interferenza", quota=q, area_m2=a, distanza_m=0.0, elementi=el)
-        out.append(e)
+            if geom is not None and not geom.is_empty:
+                e["_geom"] = geom
+        out.append(letture(e, s))
     return out

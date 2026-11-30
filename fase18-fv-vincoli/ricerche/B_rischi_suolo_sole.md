@@ -29,16 +29,26 @@ Note:
   `is_valid` sul poligono intero durano minuti. `scaricatori.pezzi()` taglia prima su griglia (ricorsivo a metà, con
   `clip_by_rect`) e ripara solo i pezzi finali; la semplificazione a 1 m si fa solo sui poligoni sotto 100.000 vertici.
 
-**Effetto per classe (scelta prudente, da confermare – decisione di Paolo):**
+**Effetto per classe (decisione V8 aperta; aggiornato la sera del 30/11):** uno strato per classe, con il campo
+`classi` nel registro; l'effetto si cambia nel registro (`effetto` = lettura «norma», `effetto_prudente` = lettura
+«prudente», decisione V1 del 30/11: sceglie l'utente, predefinita «prudente»).
 
-| Classe | Strato | Effetto | Perché |
+| Classe | Strato | Norma / prudente | Perché |
 |---|---|---|---|
-| Frana P4, P3 | `frane_pai_p3p4` | esclude | nelle norme dei PAI (es. NTA PAI Puglia art. 13–14, PAI Po «Ee/Fa») nuove opere vietate salvo eccezioni |
-| Frana P2, P1, AA | `frane_pai_p1p2` | condiziona | ammesse con studio di compatibilità geologica |
-| Idraulica P3 (Tr 20–50) | `alluvioni_p3` | esclude | aree «ad alta probabilità», vincoli più severi nei PAI/PGRA |
-| Idraulica P2 (Tr 100–200) | `alluvioni_p2` | condiziona | studio di compatibilità idraulica |
-| Idraulica P1 | `alluvioni_p1` | condiziona | come chiesto (P1/P2 condizionano); molti PAI qui lasciano libertà ai Comuni |
-| Frane IFFI | `iffi_frane` | segnala | inventario conoscitivo, non vincolo |
+| Frana P4 | `frane_pai_p4` | esclude / esclude | nelle norme dei PAI (es. NTA PAI Puglia art. 13–14, PAI Po «Ee/Fa») nuove opere vietate salvo eccezioni |
+| Frana P3 | `frane_pai_p3` | esclude / esclude | idem; alcune NTA ammettono opere di interesse pubblico non altrimenti localizzabili |
+| Frana P2 | `frane_pai_p2` | condiziona / esclude | ammesse con studio di compatibilità geologica |
+| Frana P1 | `frane_pai_p1` | condiziona / condiziona | di regola rinvio agli strumenti urbanistici |
+| Frana AA | `frane_pai_aa` | condiziona / esclude | aree da studiare; alcuni PAI le equiparano a P4 fino allo studio |
+| Idraulica P3 (Tr 20–50) | `alluvioni_p3` | esclude / esclude | aree «ad alta probabilità», vincoli più severi nei PAI/PGRA |
+| Idraulica P2 (Tr 100–200) | `alluvioni_p2` | condiziona / esclude | studio di compatibilità idraulica |
+| Idraulica P1 | `alluvioni_p1` | condiziona / condiziona | molti PAI qui lasciano libertà ai Comuni |
+| Frane IFFI | `iffi_frane` | segnala / condiziona | inventario conoscitivo, non vincolo |
+
+Scenari idraulici verificati sul testo vigente del D.Lgs. 49/2010 art. 6 c. 2 (Normattiva, 30/11/2026): a) scarsa
+probabilità o eventi estremi; b) alluvioni poco frequenti, Tr 100–200 anni (media probabilità); c) alluvioni frequenti,
+Tr 20–50 anni (elevata probabilità). Il c. 5 rinvia per il rischio alle 4 classi del D.P.C.M. 29/09/1998 (R1–R4).
+Spiegazione per la pagina nel README (§ «Classi PAI»).
 
 Gli scenari idraulici sono annidati (P3 ⊂ P2 ⊂ P1): la pagina non deve sommarli.
 
@@ -56,9 +66,9 @@ Nessun mosaico nazionale. Censimento delle fonti regionali (30/11/2026):
 | Basilicata | webGIS RSDI del vincolo (digitalizzazione 2023–2024, Ufficio Foreste); `rsdi.regione.basilicata.it` risponde 503 al workspace | da collegare dal server | da verificare |
 | Lombardia | «Carta delle aree soggette a vincolo idrogeologico» nel Geoportale: download a pacchetti con richiesta | non automatizzato | da verificare |
 | Veneto | PTRC 1992 tav. 10, WFS `idt2-geoserver.regione.veneto.it` (non raggiungibile dal workspace) | da collegare dal server | da verificare |
-| Sardegna | art. 17 e 53 R.D.L. 3267/1923: indirizzi dei metadati (zip e WFS) non più validi (404) | non disponibile | – |
+| **Sardegna** | geoserver del Geoportale `https://webgis2.regione.sardegna.it/geoserver/dbu/ows`, `dbu:vincolo_idrogeologico_sardegna_rdl_3267_1923` (798 perimetri, 21 MB GeoJSON; campi comune, normativa art. 17/47, vigente_da); i vecchi indirizzi dei metadati davano 404 | **fatto**, provato il 30/11 sera | IODL 2.0 (condizioni del Geoportale, da confermare per lo strato) |
 
-Archivio unico `vincolo_idrogeologico.sqlite` (2.936 pezzi con le tre regioni), regione e licenza negli attributi,
+Archivio unico `vincolo_idrogeologico.sqlite` (2.936 pezzi con le prime tre regioni, più la Sardegna), regione e licenza negli attributi,
 elenco delle regioni coperte e dei motivi delle altre nella tabella `info`. Effetto **condiziona** (il vincolo non vieta:
 serve l'autorizzazione ai movimenti di terreno). Fuori dalle regioni coperte l'esito è `non_disponibile` con il motivo
 (mai «nessuna»); se la regione non è nel contesto e non c'è nessun perimetro nei dintorni, idem.
@@ -86,7 +96,9 @@ tutti i pixel toccati), conteggio per classe × area del pixel, riportato alla s
 incluso in rasterio (`strati_suolo.prepara_cog`), così l'api legge solo i tasselli della particella (pochi kB).
 
 Uso per gli altri agenti:
-- quota agricola del terreno (DL 63/2024 art. 5 → D.Lgs. 199/2021 art. 20 c. 1-bis; D.Lgs. 190/2024 art. 11-bis): esito
+- quota agricola del terreno (divieto del FV con moduli a terra in zone agricole: D.Lgs. 190/2024 art. 11-bis c. 2,
+  introdotto dal D.L. 175/2025, conv. L. 4/2026; l'art. 20 c. 1-bis del D.Lgs. 199/2021, dal D.L. 63/2024, è abrogato
+  dal 22/11/2025, correzione segnalata dall'agente C): esito
   `uso_suolo_agricolo` (`quota`, `elementi` per classe) o `strati_suolo.quota_agricola(terreno, ctx)`; è l'uso
   **rilevato**, non la zona E del PRG (lo dice la nota);
 - boschi: `uso_suolo_bosco` (segnala, ripiego: il vincolo art. 142 c. 1 lett. g è del gruppo paesaggio);
@@ -105,7 +117,45 @@ Uso per gli altri agenti:
   30/11/2026: **13.064** aree in Italia, ma **solo dal 2016** (il WFS non serve gli anni prima: i 15 anni della legge
   non sono coperti per il 2011–2015; nell'esito il periodo dei dati è dichiarato).
 
+### 4.1 Testo della legge e fonti regionali (30/11/2026, sera)
+
+L. 353/2000 art. 10 c. 1, testo in vigore dal 9/11/2021 (versione 6 su Normattiva,
+https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2000-11-21;353~art10!vig=2026-11-30): «Le zone boscate ed i
+pascoli i cui soprassuoli siano stati percorsi dal fuoco non possono avere una destinazione diversa da quella preesistente
+all'incendio per almeno quindici anni»; «è inoltre vietata per dieci anni, sui predetti soprassuoli, la realizzazione di
+edifici nonché di strutture e infrastrutture finalizzate ad insediamenti civili ed attività produttive, fatti salvi i casi
+in cui detta realizzazione sia stata prevista in data precedente l'incendio dagli strumenti urbanistici». Dunque: oggetto
+**boschi e pascoli** (i seminativi no), **15 anni** destinazione, **10 anni** edificazione (il relatore del webinar
+citava solo i 10 anni); in più 5 anni per rimboschimenti pubblici, 10 anni pascolo e caccia (solo boschi), 3 anni
+prodotti del sottobosco. Il c. 2 affida ai Comuni il catasto, aggiornato ogni anno.
+
+| Regione | Servizio | Prova dal workspace | Licenza | Uso |
+|---|---|---|---|---|
+| Sardegna | geoserver `webgis2.regione.sardegna.it/geoserver/dbu/ows`: `dbu:areeincendiatetipol2005…2025` (tipologie: BOSCO, PASCOLO, ALTRO; campo `tipologia` dal 2024, `tipozona` prima) e `areeincendiateperim<anno>`; zip `webgis.regione.sardegna.it/scaricocartografiaETL/cfva/areeIncendiateTipol<anno>.zip` (2005–2025) | ok (2025: 1.515 poligoni) | IODL 2.0 dal 2014 per i dati del Geoportale; metadati CFVA «fare riferimento alle specifiche»: da confermare | **fatto** |
+| Friuli-Venezia Giulia | WFS `serviziogc.regione.fvg.it/geoserver/ZONE_RISC/wfs`: `SUPERFICIE_BOSCATA_BRUCIATA` (728), `SUPERFICIE_BRUCIATA_PASCOLO` (22), `SUPERFICIE_NON_BOSCATA_BRUCIATA` (542, non usata); campo `ANNO_FNIB` (2010–2026, pochi casi dal 1964) | ok | «non indicato» nei metadati | **fatto** |
+| Basilicata | RSDI `rsdi.regione.basilicata.it/rbgeoserver2016/aree_percorse_dal_fuoco/ows`, uno strato per anno `incendi_<anno>` (boschi e pascoli dal 2004; il webinar cita 2005–2025) | 503 / timeout | IODL 2.0 (metadati INSPIRE) | **fatto**, da provare dal server |
+| Liguria | WFS annuali `geoservizi.regione.liguria.it/geoserver/M<id>/wfs` (es. `M2563:L9976` incendi 2020, 106 poligoni) e archivi 1996–2002, 2003–2019 | ok | «nessuna condizione» | da fare |
+| Puglia | nessun servizio nel SIT (ArcGIS `Operationals*`: nessuno strato incendi); ARPA usa i file della Protezione civile | – | – | no |
+| Sicilia | SIF (`sif.regione.sicilia.it`), webGIS del catasto incendi; mappe «previa convenzione» | – | – | no |
+| Calabria | nessun dataset regionale trovato | – | – | no |
+| Toscana | nessun dataset regionale; dopo la chiusura del SIM (febbraio 2025) i rilievi sono nel SIAN, catasto incendi per i Comuni | – | – | no |
+| Piemonte | WMS degli incendi boschivi (aree ≥ 10 ha) | – | – | no (solo WMS) |
+
+Archivio `incendi_regionali.sqlite`: solo boschi e pascoli degli ultimi 15 anni, `tipo` = anno, attributi regione,
+data, soprassuolo, `destinazione_fino_al`, `edificazione_fino_al`; effetto **esclude** in entrambe le letture (la legge
+vieta strutture per attività produttive per 10 anni e il cambio di destinazione per 15). Da ricostruire ogni anno.
+
 ## 5. Siti contaminati, cave e miniere
+
+- **Siti contaminati regionali**: SIT Puglia, ArcGIS `Operationals/SitiContaminati/MapServer/0` «Siti Potenzialmente
+  Inquinati» (393 poligoni: 135 punti vendita, 98 discariche, 54 siti industriali, …; licenza non dichiarata →
+  `mostrabile = false`) → strato `siti_bonifica` (idonea, con `fasce`). «Potenzialmente inquinato» non vuol dire «oggetto
+  di bonifica»: nota nell'esito. Nello stesso servizio `Operationals/Cave` (3.322 cave autorizzate, campi FASC_CAVA,
+  MATERIALE, COMUNE): possibile aggiunta per lo stato delle cave in Puglia.
+- **Fasce** (proposta dell'agente C): SIN, siti contaminati e cave hanno nell'esito `fasce` con la quota del terreno
+  entro 0, 100, 150, 300, 500 m e le distanze delle regole delle aree idonee (100 m dai siti di bonifica in
+  Emilia-Romagna e Piemonte).
+
 
 - **SIN**: perimetri decretati dal MASE (42 siti). ISPRA dice che dal 2025 i servizi WMS/WFS di MOSAICO sono nel suo
   catalogo dei metadati, ma `mosaicositicontaminati.isprambiente.it` e `sdi.isprambiente.it` non rispondono dal
