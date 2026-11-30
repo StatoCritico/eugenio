@@ -87,16 +87,21 @@ città: 3–4 chiamate, 10–20 secondi; dopo resta in copia in memoria (24 ore)
   contorno del terreno e la superficie utilizzabile; se non arrivano entro 25 s, uno schema senza ortofoto.
 - `aggiorna_da_github.sh` copia anche `fase18-fv-vincoli`.
 
-## Note per l'unione dei rami (30/11/2026)
+## Unione dei rami (30/11/2026, sera)
 
-- Il ramo B (`claude/fv18-b-rischi`) contiene **copie vecchie** (commit d36efd2) di `fv_vincoli/__init__.py`, `analisi.py` e
-  `archivio.py`: nell'unione valgono quelle di questo ramo (E).
-- `registro.toml`: ogni agente ha aggiunto i suoi strati in fondo; l'unione è la concatenazione dei blocchi (provata il
-  30/11: 46 strati di A, B e C, id unici, `registro()` li legge).
-- Prova d'integrazione del 30/11 sera (copia temporanea con i moduli di A 223d66f, B d0c5cce, C f0f0d7e, D f7f22a3, senza
-  archivi): `analizza` gira con tutti i moduli (46 esiti «non_disponibile», classe di C «da_verificare», PVGIS di B,
-  nessuna chiave `_…` nella risposta); `cumulo_fasce` e `impianti_mappa` con `cumulo.cumulo`/`strato_mappa` di D su archivi
-  sintetici danno fasce, nota NC, cabina e modifiche TZ-SAM.
+I cinque rami degli agenti sono stati riuniti in `claude/2026-11-30-fv-vincoli` (unione di E, poi C, D, A, B):
+- codice comune (`__init__.py`, `__main__.py`, `analisi.py`, `archivio.py`) quello di E (il ramo B ne aveva copie vecchie);
+- `registro.toml`: intestazione di E e blocchi [[strato]] di C, D, A, B (49 strati, id unici, letti da `registro()`);
+- README: sezioni generali di E e la sezione di ciascun agente; `requirements.txt` riscritto con tutti i pacchetti;
+- due prove adattate al registro unito (`test_frane_pai_da_filegdb`: lo strato di base è una frana, non il primo del
+  registro; `test_emilia_romagna_regola_regionale`: con lo strato «sin» dichiarato la regola ER delle bonifiche, legata
+  alla disponibilità del terreno, dà «idonea_da_confermare» come vuole la decisione V4).
+Prove dopo l'unione: fase 18 112 passate; fase 4 (fv_vincoli, report, aggiorna_da_github, protezione) 65 passate e 11
+saltate (servono bash, git, rsync, flock); fase 5 (pagina, menu, home, carichi, costruisci_pagine) 68 passate e 1 saltata.
+Prova d'integrazione senza archivi: `analizza` con tutti i moduli in ~2 s, 49 esiti «non_disponibile», giudizio «da
+verificare», nessuna chiave `_…` nella risposta.
+Ricerche sull'Emilia-Romagna (30/11): `ricerche/ER_1_urbanistica_idonee_paesaggio.md`, `ER_2_rischi_incendi_sismica.md`,
+`ER_3_infrastrutture_siti_impianti.md` (sintesi nel Project: `documenti/VINCOLI_FV_EMILIA_ROMAGNA_2026-11-30.md`).
 
 ## Strati ambiente e paesaggio
 
