@@ -314,7 +314,12 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   le province con il GeoPackage della stessa edizione (data in `info`, almeno un edificio), rifà quelle con un'edizione
   diversa (rifarle cancella le altezze LiDAR già misurate: si rimisurano sul momento). Una provincia fallita non ferma le
   altre: riga `{"sigla": …, "errore": …}` e codice di uscita 1; in fondo una riga `{"fine": true, "preparate", "saltate",
-  "errori", "gpkg_mb"}`. Estratto della pagina (solo i collegamenti) in `tests/dbsn_pagina_igm_campione.html`.
+  "errori", "gpkg_mb"}`; l'errore riporta anche il tipo (`StopIteration`, `ReadTimeout`…), mai vuoto. Estratto della
+  pagina (solo i collegamenti) in `tests/dbsn_pagina_igm_campione.html`.
+- **Zip con la cartella `.gdb` annidata** (30/11/2026): quasi tutti gli zip dell'IGM hanno `<Nome>_dbsn.gdb/` al primo
+  livello; quello di Forlì-Cesena la ha dentro altre cartelle e due volte (`D:/FC_dbsn_2025-07-28/…` e
+  `FC_dbsn_2025-07-28/…`). `estrai_gdb()` prende la prima cartella `.gdb` a qualsiasi livello, toglie quello che c'è
+  prima e ignora la seconda copia (FC: 192.594 edifici).
 - **Pesi per tutta Italia** (HEAD sugli zip del 30/11/2026, edizione 2025-07-28 / Lazio 2025-09-02): zip **18,6 GB**
   in tutto (le 24 province già fatte 4,3 GB, le altre 83 **14,4 GB**; il più grande Roma 795 MB, poi Cosenza 582, Brescia
   520, Potenza 503, Forlì-Cesena 495). Per regione (MB): Lombardia 2.736, Lazio 2.150, Calabria 1.380, Piemonte 1.352,

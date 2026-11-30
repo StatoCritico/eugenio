@@ -327,3 +327,30 @@ def test_comando_salta_presenti_e_province_fallite(tmp_path, monkeypatch, capsys
     fatte.clear()
     assert main(["dbsn", "--province", "CZ", "--data", "2026-02-02", "--uscita", str(usc)]) == 0
     assert fatte == [("CZ", "2026-02-02", "--data")]
+
+
+def test_zip_con_gdb_annidato_e_doppio(tmp_path):
+    """Zip dell'IGM come quello di Forlì-Cesena (30/11/2026): la cartella .gdb dentro altre cartelle, due volte."""
+    import zipfile
+    from edifici3d import dbsn
+    zf = tmp_path / "FC.zip"
+    with zipfile.ZipFile(zf, "w") as z:
+        z.writestr("D:/FC_dbsn_2025-07-28/Disclaimer.pdf", b"x")
+        z.writestr("D:/FC_dbsn_2025-07-28/Forli-Cesena_dbsn.gdb/a00000001.gdbtable", b"uno")
+        z.writestr("FC_dbsn_2025-07-28/Forli-Cesena_dbsn.gdb/a00000001.gdbtable", b"due")
+        z.writestr("../fuori.gdb/x", b"no")
+    gdb = dbsn.estrai_gdb(zf, tmp_path / "lav")
+    assert gdb == tmp_path / "lav" / "Forli-Cesena_dbsn.gdb"
+    assert (gdb / "a00000001.gdbtable").read_bytes() == b"uno"
+    assert sorted(p.name for p in (tmp_path / "lav").iterdir()) == ["Forli-Cesena_dbsn.gdb"]
+
+
+def test_zip_senza_gdb(tmp_path):
+    import zipfile
+    import pytest
+    from edifici3d import dbsn
+    zf = tmp_path / "X.zip"
+    with zipfile.ZipFile(zf, "w") as z:
+        z.writestr("leggimi.txt", b"x")
+    with pytest.raises(RuntimeError, match="non c'è una cartella .gdb"):
+        dbsn.estrai_gdb(zf, tmp_path / "lav")
