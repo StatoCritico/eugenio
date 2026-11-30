@@ -55,7 +55,10 @@
 #                     ricostruisce l'archivio). Ogni classe in un solo strato
 #   fasce_m           distanze (m) a cui l'esito dà la quota del terreno (`fasce`, proposta dell'agente C); in più le
 #                     distanze delle regole di regole_idonee.toml che usano lo strato
-#   soglia_pct        soglia di pendenza (%) degli strati di pendenza
+#   soglia_pct        soglia di pendenza (%) degli strati di pendenza nella lettura «norma»
+#   soglia_pct_prudente  idem nella lettura «prudente» (decisione del 30/11, 21:31: 20 % e 15 %)
+#   idoneita          per le aree idonee (agente C): «idonea» o «da_verificare» (non è un effetto: gli effetti ammessi
+#                     da registro() sono esclude, condiziona, segnala, idonea, informa)
 #   norma_url         testo vigente della norma citata (Normattiva)
 
 [[strato]]
@@ -290,6 +293,7 @@ nome = "Siti di interesse nazionale da bonificare (SIN)"
 gruppo = "rischi"
 effetto = "idonea"
 effetto_prudente = "idonea"
+idoneita = "idonea"
 norma = "D.Lgs. 152/2006 art. 252; D.Lgs. 190/2024 art. 11-bis c. 1 lett. b (introdotto dal D.L. 175/2025, conv. L. 4/2026): aree dei siti oggetto di bonifica; non tra le eccezioni del c. 2 per il FV a terra in zona agricola"
 fascia_m = 0
 vicino_m = 500
@@ -307,8 +311,9 @@ note = "Archivio da preparare: il servizio WFS dei perimetri (MOSAICO, dal 2025)
 id = "siti_bonifica"
 nome = "Siti contaminati o potenzialmente contaminati (anagrafe regionale)"
 gruppo = "rischi"
-effetto = "idonea"
-effetto_prudente = "idonea"
+effetto = "segnala"
+effetto_prudente = "segnala"
+idoneita = "da_verificare"
 norma = "D.Lgs. 152/2006 art. 242 e 251 (anagrafe dei siti da bonificare); D.Lgs. 190/2024 art. 11-bis c. 1 lett. b (introdotto dal D.L. 175/2025, conv. L. 4/2026): idonee le aree dei siti oggetto di bonifica"
 fascia_m = 0
 vicino_m = 500
@@ -320,7 +325,7 @@ attribuzione = "Regione Puglia – SIT, Siti potenzialmente inquinati"
 copertura = "Puglia"
 mostrabile = false
 modulo = "strati_rischi"
-note = "Sito «potenzialmente» inquinato non vuol dire «oggetto di bonifica»: lo stato del procedimento va verificato con la Regione o l'ARPA. Esito con `fasce`."
+note = "Decisione del 30/11 (21:31): per le aree idonee «da_verificare», non «idonea» (campo idoneita): un sito potenzialmente inquinato non è necessariamente un'area da bonificare. Esito con `fasce`."
 
 [[strato]]
 id = "uso_suolo_agricolo"
@@ -406,6 +411,7 @@ gruppo = "sole"
 effetto = "informa"
 effetto_prudente = "informa"
 soglia_pct = 20.0
+soglia_pct_prudente = 15.0
 norma = ""
 fascia_m = 0
 vicino_m = 0
@@ -421,11 +427,12 @@ note = "Pendenza media, 90° percentile e quota oltre la soglia; la parte oltre 
 
 [[strato]]
 id = "pendenza_area_utile"
-nome = "Parte del terreno con pendenza oltre il 20 % (tolta dall'area utile)"
+nome = "Parte del terreno troppo ripida (oltre il 20 %, lettura «prudente» oltre il 15 %), tolta dall'area utile"
 gruppo = "sole"
 effetto = "esclude"
 effetto_prudente = "esclude"
 soglia_pct = 20.0
+soglia_pct_prudente = 15.0
 norma = "Criterio tecnico (non una norma): strutture fisse a terra di solito fino al 15–25 % di pendenza"
 fascia_m = 0
 vicino_m = 0
@@ -437,7 +444,7 @@ copertura = "nazionale"
 mostrabile = false
 modulo = "sole"
 archivio = ""
-note = "Soglia del 20 % da confermare (soglia_pct, o ctx[\"soglia_pendenza_pct\"]); esito con la geometria delle celle ripide (_geom) per l'area utile."
+note = "Soglie decise il 30/11: 20 % nella lettura «norma», 15 % nella «prudente» (ctx[\"soglia_pendenza_pct\"] le sostituisce entrambe). Campi principali e _geom = lettura «norma»; `letture` e _geom_prudente per la «prudente»."
 
 [[strato]]
 id = "esposizione_nord"

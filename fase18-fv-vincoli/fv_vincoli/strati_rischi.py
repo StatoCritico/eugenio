@@ -15,7 +15,7 @@ Strati (registro.toml, gruppo «rischi»), tutti archivi `<id>.sqlite` del § 2 
 | incendi_regionali         | Regioni (Sardegna, Friuli-Venezia Giulia, Basilicata): boschi e pascoli bruciati | varie | esclude / esclude |
 | incendi_effis             | Copernicus EMS – EFFIS, aree percorse (≥ ~30 ha)          | CC BY 4.0    | segnala / condiziona       |
 | sin                       | perimetri dei Siti di interesse nazionale (MASE/ISPRA)   | da verificare| idonea (con `fasce`)       |
-| siti_bonifica             | Puglia, SIT: siti potenzialmente inquinati               | non dichiarata | idonea (con `fasce`)     |
+| siti_bonifica             | Puglia, SIT: siti potenzialmente inquinati               | non dichiarata | segnala; idoneità «da_verificare» (con `fasce`) |
 
 Classi PAI (decisione V8 aperta): uno strato per classe, con le classi raccolte nel campo `classi` del registro; per
 cambiare l'effetto di una classe basta cambiare `effetto` (lettura «norma») o `effetto_prudente` (lettura «prudente»,
@@ -682,11 +682,21 @@ def copertura_regionale(e: dict, s: dict, ctx: dict, dati: Path, senza: dict, ve
 
 
 def letture(e: dict, s: dict) -> dict:
-    """Aggiunge all'esito l'effetto nella lettura «prudente» (decisione V1 aperta: `effetto` è la lettura «norma»), le
-    classi raccolte nello strato e il collegamento al testo vigente della norma, se il registro li ha."""
+    """Aggiunge all'esito l'effetto nella lettura «prudente» (decisione V1 del 30/11: l'utente sceglie, predefinita
+    «prudente»; `effetto` è la lettura «norma»), `letture` nel formato dell'agente A ({"norma": {"effetto",
+    "esclusa_m2", "quota_esclusa"}, "prudente": {…}}; se il modulo le ha già calcolate, es. la pendenza con due soglie,
+    restano), le classi raccolte nello strato, `idoneita` per le aree idonee e il collegamento al testo della norma."""
     e["effetto_prudente"] = s.get("effetto_prudente") or s.get("effetto")
+    if not isinstance(e.get("letture"), dict):
+        tocca = e.get("esito") in ("interferenza", "fascia")
+        e["letture"] = {k: {"effetto": eff,
+                            "esclusa_m2": round(float(e.get("area_m2") or 0), 1) if eff == "esclude" and tocca else 0.0,
+                            "quota_esclusa": round(float(e.get("quota") or 0), 4) if eff == "esclude" and tocca else 0.0}
+                        for k, eff in (("norma", s.get("effetto")), ("prudente", e["effetto_prudente"]))}
     if s.get("classi"):
         e["classi"] = list(s["classi"])
+    if s.get("idoneita"):
+        e["idoneita"] = s["idoneita"]
     if s.get("norma_url"):
         e["norma_url"] = s["norma_url"]
     return e
@@ -812,12 +822,15 @@ def valuta(terreno, ctx: dict) -> list[dict]:
                 except Exception as ex:   # noqa: BLE001
                     log.exception("rischi: fasce di %s non calcolate", sid)
                     e["nota"] = (e.get("nota") or "") + f" Fasce non calcolate ({ex.__class__.__name__})."
-            if e["esito"] == "interferenza":
-                e["nota"] = (("Area di un Sito di interesse nazionale da bonificare" if sid == "sin" else
-                              "Area di un sito contaminato o potenzialmente contaminato (anagrafe regionale)") +
-                             ": area idonea solo se oggetto di bonifica (D.Lgs. 190/2024 art. 11-bis c. 1 lett. b), "
-                             "compatibilmente con le attività di bonifica; in zona agricola non basta per il FV con "
-                             "moduli a terra (c. 2).")
+            if e["esito"] == "interferenza" and sid == "sin":
+                e["nota"] = ("Area di un Sito di interesse nazionale da bonificare: area idonea (D.Lgs. 190/2024 art. "
+                             "11-bis c. 1 lett. b), compatibilmente con le attività di bonifica; in zona agricola non "
+                             "basta per il FV con moduli a terra (c. 2).")
+            elif e["esito"] in ("interferenza", "fascia", "vicino") and sid == "siti_bonifica":
+                e["nota"] = ("Sito potenzialmente inquinato dell'anagrafe regionale: per le aree idonee «da verificare». "
+                             "Un sito potenzialmente inquinato non è necessariamente un'area da bonificare: verificare "
+                             "con l'anagrafe regionale (D.Lgs. 190/2024 art. 11-bis c. 1 lett. b vale per i siti oggetto "
+                             "di bonifica).")
         if e["esito"] == "non_disponibile" and not e.get("nota"):
             e["nota"] = NOTA_MANCA
         out.append(letture(e, s))

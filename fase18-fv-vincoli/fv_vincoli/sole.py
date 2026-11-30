@@ -107,9 +107,10 @@ def pendenza_esposizione(z: np.ndarray, passo: float) -> tuple[np.ndarray, np.nd
     return pend, espo
 
 
-def analisi_terreno(terreno, quote=None, soglia: float = SOGLIA_PENDENZA) -> dict:
+def analisi_terreno(terreno, quote=None, soglia: float = SOGLIA_PENDENZA, altre_soglie=()) -> dict:
     """Quota, pendenza ed esposizione del terreno. `quote(punti, fonti)` → quote in m (None dove manca); predefinita
-    quella del server (servizio.terreno). Superfici stimate dalla quota di punti della griglia × superficie."""
+    quella del server (servizio.terreno). Superfici stimate dalla quota di punti della griglia × superficie.
+    `per_soglia`: {soglia: {"quota", "area_m2", "_geom"}} per `soglia` e `altre_soglie` (una sola lettura del DTM)."""
     quote = quote or quote_server
     xs, ys, passo, dentro, punti = griglia(terreno)
     fonti: list = []
@@ -150,10 +151,16 @@ def analisi_terreno(terreno, quote=None, soglia: float = SOGLIA_PENDENZA) -> dic
                  "Pendenze indicative dal Copernicus DEM a 90 m: il DTM a 5 m non era disponibile per questo terreno."),
     }
     # parti ripide (per la mappa e per l'analisi): celle della griglia sopra la soglia, unite
-    celle = [shapely.box(xs[j] - passo / 2, ys[i] - passo / 2, xs[j] + passo / 2, ys[i] + passo / 2)
-             for i, j in zip(*np.nonzero(mp & (pend > soglia)))]
-    if celle:
-        out["_geom_ripida"] = in_gradi(shapely.union_all(celle).intersection(in_metri(terreno)))
+    t_m = in_metri(terreno)
+    out["per_soglia"] = {}
+    for sg in dict.fromkeys([float(soglia), *map(float, altre_soglie)]):
+        rip = p > sg
+        celle = [shapely.box(xs[j] - passo / 2, ys[i] - passo / 2, xs[j] + passo / 2, ys[i] + passo / 2)
+                 for i, j in zip(*np.nonzero(mp & (pend > sg)))]
+        out["per_soglia"][sg] = {"quota": round(float(rip.sum()) / n, 4), "area_m2": round(sup * float(rip.sum()) / n, 1),
+                                 "_geom": in_gradi(shapely.union_all(celle).intersection(t_m)) if celle else None}
+    if out["per_soglia"][float(soglia)]["_geom"] is not None:
+        out["_geom_ripida"] = out["per_soglia"][float(soglia)]["_geom"]
     return out
 
 
@@ -167,14 +174,14 @@ def _prevalente(e: np.ndarray) -> str | None:
     return SETTORI[int(k.argmax())]
 
 
-def terreno_in_copia(terreno, quote=None, soglia: float = SOGLIA_PENDENZA) -> dict:
+def terreno_in_copia(terreno, quote=None, soglia: float = SOGLIA_PENDENZA, altre_soglie=()) -> dict:
     """analisi_terreno con una piccola copia in memoria (valuta e producibilita la chiedono entrambe)."""
-    k = (terreno.wkb, float(soglia))
+    k = (terreno.wkb, float(soglia), tuple(float(x) for x in altre_soglie))
     with _blocco:
         if k in _copia:
             _copia.move_to_end(k)
             return _copia[k]
-    r = analisi_terreno(terreno, quote, soglia)
+    r = analisi_terreno(terreno, quote, soglia, altre_soglie)
     with _blocco:
         _copia[k] = r
         while len(_copia) > 32:
@@ -274,8 +281,9 @@ def producibilita(terreno, ctx: dict, pvcalc=None, orizzonte=None, clima=None, q
         return None
     out["potenza_riferimento_kwp"] = potenza
     out["mwh_anno"] = round(potenza * out["kwh_kwp"] / 1000, 1)
-    t = terreno_in_copia(terreno, quote, soglia_pendenza(ctx))
-    out["terreno"] = {k: v for k, v in t.items() if not k.startswith("_")}
+    sn, sp = soglie_pendenza(ctx)
+    t = terreno_in_copia(terreno, quote, sn, (sp,))
+    out["terreno"] = {k: v for k, v in t.items() if not k.startswith("_") and k != "per_soglia"}
     return out
 
 
@@ -284,25 +292,37 @@ def miei_strati(strati: list[dict] | None = None) -> list[dict]:
     return [s for s in (strati if strati is not None else registro()) if s["modulo"] == MODULO]
 
 
-def soglia_pendenza(ctx: dict | None = None, strati: list[dict] | None = None) -> float:
-    """Soglia di pendenza (%): ctx["soglia_pendenza_pct"] se c'è (scelta dell'utente), poi `soglia_pct` dello strato
-    pendenza_area_utile nel registro, poi SOGLIA_PENDENZA (20 %, da confermare)."""
+SOGLIA_PRUDENTE = 15.0       # % : lettura «prudente» (decisione del 30/11, 21:31)
+
+
+def soglie_pendenza(ctx: dict | None = None, strati: list[dict] | None = None) -> tuple[float, float]:
+    """(soglia «norma», soglia «prudente») in %: ctx["soglia_pendenza_pct"] se c'è (scelta dell'utente, vale per tutte e
+    due le letture), altrimenti `soglia_pct` e `soglia_pct_prudente` dello strato pendenza_area_utile nel registro
+    (20 % e 15 %)."""
+    def num(v, d):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            return d
+        return v if 0 < v < 1000 else d
     v = (ctx or {}).get("soglia_pendenza_pct")
-    if v is None:
-        v = next((s.get("soglia_pct") for s in miei_strati(strati) if s["id"] == "pendenza_area_utile"), None)
-    try:
-        v = float(v) if v is not None else SOGLIA_PENDENZA
-    except (TypeError, ValueError):
-        v = SOGLIA_PENDENZA
-    return v if 0 < v < 1000 else SOGLIA_PENDENZA
+    if v is not None and num(v, None) is not None:
+        return num(v, SOGLIA_PENDENZA), num(v, SOGLIA_PENDENZA)
+    s = next((x for x in miei_strati(strati) if x["id"] == "pendenza_area_utile"), {})
+    return num(s.get("soglia_pct"), SOGLIA_PENDENZA), num(s.get("soglia_pct_prudente"), SOGLIA_PRUDENTE)
+
+
+def soglia_pendenza(ctx: dict | None = None, strati: list[dict] | None = None) -> float:
+    """Soglia della lettura «norma» (vedi soglie_pendenza)."""
+    return soglie_pendenza(ctx, strati)[0]
 
 
 def valuta(terreno, ctx: dict, quote=None) -> list[dict]:
     """Esiti (§ 4) «pendenza_forte» (informa: pendenza media, 90° percentile, quota oltre la soglia),
     «pendenza_area_utile» (esclude: parte del terreno oltre la soglia, con `_geom` per l'area utile) ed
     «esposizione_nord» (segnala: quota esposta da NO a NE con pendenza > 5 %). Con `effetto_prudente` dal registro."""
-    soglia = soglia_pendenza(ctx)
-    t = terreno_in_copia(terreno, quote, soglia)
+    sn, sp = soglie_pendenza(ctx)
+    t = terreno_in_copia(terreno, quote, sn, (sp,))
     out = []
     for s in miei_strati():
         if not t.get("disponibile"):
@@ -317,11 +337,22 @@ def valuta(terreno, ctx: dict, quote=None) -> list[dict]:
                      f"oltre il {sg} %: {round(100 * q)} % del terreno")
             el = [{"nome": f"Pendenza oltre il {sg} %", "tipo": "pendenza", "distanza_m": 0.0, "area_m2": a}]
         elif s["id"] == "pendenza_area_utile":
-            q, a = t["quota_pendenza_oltre"], t["area_pendenza_oltre_m2"]
-            testo = (f"parte con pendenza oltre il {sg} %: {round(100 * q)} % del terreno ({round(a)} m²), tolta "
-                     "dall'area utile (criterio tecnico, soglia da confermare)")
-            el = [{"nome": f"Pendenza oltre il {sg} %", "tipo": "pendenza", "distanza_m": 0.0, "area_m2": a}]
-            geom = t.get("_geom_ripida")
+            n_, p_ = t["per_soglia"][sn], t["per_soglia"][sp]
+            q, a = n_["quota"], n_["area_m2"]
+            testo = (f"parte con pendenza oltre il {sn:g} % (lettura «norma»): {round(100 * q)} % del terreno "
+                     f"({round(a)} m²); oltre il {sp:g} % (lettura «prudente»): {round(100 * p_['quota'])} % "
+                     f"({round(p_['area_m2'])} m²); tolta dall'area utile (criterio tecnico)")
+            el = [{"nome": f"Pendenza oltre il {sn:g} %", "tipo": "pendenza", "distanza_m": 0.0, "area_m2": a}]
+            geom = n_["_geom"]
+            e["letture"] = {"norma": {"effetto": s["effetto"], "soglia_pct": sn, "esclusa_m2": a, "quota_esclusa": q},
+                            "prudente": {"effetto": s.get("effetto_prudente") or s["effetto"], "soglia_pct": sp,
+                                         "esclusa_m2": p_["area_m2"], "quota_esclusa": p_["quota"]}}
+            if p_["_geom"] is not None and not p_["_geom"].is_empty:
+                e["_geom_prudente"] = p_["_geom"]           # proposta per l'analisi (E): area utile «prudente»
+            if p_["quota"] > 0 and q == 0:                   # ripido solo per la lettura «prudente»
+                e.update(esito="interferenza", distanza_m=0.0, quota=0.0, area_m2=0.0, elementi=[
+                    {"nome": f"Pendenza oltre il {sp:g} %", "tipo": "pendenza", "distanza_m": 0.0,
+                     "area_m2": p_["area_m2"]}])
         elif s["id"] == "esposizione_nord":
             q, a = t["quota_esposta_nord"], t["area_esposta_nord_m2"]
             testo = (f"esposizione prevalente {t['esposizione_prevalente']}; versanti esposti a nord (NO–NE, pendenza "

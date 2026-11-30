@@ -29,7 +29,7 @@ Note:
   `is_valid` sul poligono intero durano minuti. `scaricatori.pezzi()` taglia prima su griglia (ricorsivo a metà, con
   `clip_by_rect`) e ripara solo i pezzi finali; la semplificazione a 1 m si fa solo sui poligoni sotto 100.000 vertici.
 
-**Effetto per classe (decisione V8 aperta; aggiornato la sera del 30/11):** uno strato per classe, con il campo
+**Effetto per classe (decisione V8 confermata da Paolo il 30/11 alle 21:31):** uno strato per classe, con il campo
 `classi` nel registro; l'effetto si cambia nel registro (`effetto` = lettura «norma», `effetto_prudente` = lettura
 «prudente», decisione V1 del 30/11: sceglie l'utente, predefinita «prudente»).
 
@@ -149,7 +149,8 @@ vieta strutture per attività produttive per 10 anni e il cambio di destinazione
 
 - **Siti contaminati regionali**: SIT Puglia, ArcGIS `Operationals/SitiContaminati/MapServer/0` «Siti Potenzialmente
   Inquinati» (393 poligoni: 135 punti vendita, 98 discariche, 54 siti industriali, …; licenza non dichiarata →
-  `mostrabile = false`) → strato `siti_bonifica` (idonea, con `fasce`). «Potenzialmente inquinato» non vuol dire «oggetto
+  `mostrabile = false`) → strato `siti_bonifica` (effetto «segnala», `idoneita = "da_verificare"` per decisione di
+  Paolo del 30/11, 21:31; con `fasce`). «Potenzialmente inquinato» non vuol dire «oggetto
   di bonifica»: nota nell'esito. Nello stesso servizio `Operationals/Cave` (3.322 cave autorizzate, campi FASC_CAVA,
   MATERIALE, COMUNE): possibile aggiunta per lo stato delle cave in Puglia.
 - **Fasce** (proposta dell'agente C): SIN, siti contaminati e cave hanno nell'esito `fasce` con la quota del terreno
@@ -168,7 +169,7 @@ vieta strutture per attività produttive per 10 anni e il cambio di destinazione
 
 - Quote dal DTM con `servizio.terreno.quote_punti(punti, ripiego=True)` (fase 4): DTM regionali → HR-DTM-5m CNR-IRPI
   (Zenodo, /vsicurl, CC BY 4.0) → Copernicus DEM 90 m. Griglia in EPSG:3035 con al più 2.500 punti (passo ≥ 5 m),
-  pendenza ed esposizione con differenze centrali. Soglia di pendenza 20 % (da confermare), esposizione nord = da NO a
+  pendenza ed esposizione con differenze centrali. Soglie di pendenza decise il 30/11 (21:31): 20 % nella lettura «norma», 15 % nella «prudente»; esposizione nord = da NO a
   NE con pendenza > 5 %.
 - Producibilità con PVGIS 5.3 (`servizio.pvgis.pvcalc`, copia su disco e ritmo): `optimalangles=1`, perdite 14 %,
   orizzonte di EuGEnio se disponibile. Prova del 30/11 a Gravina in Puglia: 1.469 kWh/kWp, 35°, azimut −7°, SARAH3

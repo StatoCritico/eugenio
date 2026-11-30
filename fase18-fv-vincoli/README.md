@@ -4,7 +4,7 @@ Contratto tra gli agenti: [`CONTRATTO.md`](CONTRATTO.md).
 
 ## Rischi, suolo e sole
 
-Agente B, 30/11/2026 (ripreso la sera, con le decisioni V1 delle 21:16). Moduli `fv_vincoli/strati_rischi.py`,
+Agente B, 30/11/2026 (ripreso la sera, con le decisioni di Paolo delle 21:16 e 21:31). Moduli `fv_vincoli/strati_rischi.py`,
 `fv_vincoli/strati_suolo.py`, `fv_vincoli/sole.py` e gli attrezzi comuni per scaricare `fv_vincoli/scaricatori.py` (solo
 sull'host). Ricerca completa delle fonti, con indirizzi, licenze, campi e prove:
 [`ricerche/B_rischi_suolo_sole.md`](ricerche/B_rischi_suolo_sole.md).
@@ -28,21 +28,21 @@ Effetto nelle due letture (decisione V1 del 30/11: l'utente sceglie, predefinita
 | `vincolo_idrogeologico` | rischi | condiziona / condiziona | Regioni (R.D.L. 3267/1923) | Piemonte CC BY 4.0; Puglia non dichiarata; FVG citazione; Sardegna IODL 2.0 da confermare | no | Piemonte, Puglia, Friuli-Venezia Giulia, Sardegna |
 | `incendi_regionali` | rischi | esclude / esclude | Regioni: boschi e pascoli percorsi dal fuoco negli ultimi 15 anni | Sardegna IODL 2.0 da confermare; FVG non indicata; Basilicata IODL 2.0 | no | Sardegna, Friuli-Venezia Giulia, Basilicata (dal server) |
 | `incendi_effis` | rischi | segnala / condiziona | Copernicus EMS – EFFIS, aree percorse ≥ ~30 ha, dal 2016 | CC BY 4.0 | sì | Italia |
-| `sin` | rischi | idonea (con `fasce`) | perimetri dei Siti di interesse nazionale | da verificare | no | Italia (archivio da preparare) |
-| `siti_bonifica` | rischi | idonea (con `fasce`) | Puglia, SIT: 393 siti potenzialmente inquinati | non dichiarata | no | Puglia |
+| `sin` | rischi | idonea, `idoneita` «idonea» (con `fasce`) | perimetri dei Siti di interesse nazionale | da verificare | no | Italia (archivio da preparare) |
+| `siti_bonifica` | rischi | segnala; per le aree idonee `idoneita` «da_verificare» (con `fasce`) | Puglia, SIT: 393 siti potenzialmente inquinati | non dichiarata | no | Puglia |
 | `uso_suolo_agricolo` | suolo | informa | ISPRA, Carta nazionale di uso del suolo 2023 (10 m) | CC BY 4.0 | no (raster) | Italia |
 | `uso_suolo_bosco` | suolo | segnala / esclude | idem, uso forestale (ripiego per i boschi) | CC BY 4.0 | no | Italia |
 | `suolo_consumato` | suolo | informa | ISPRA, Carta nazionale del consumo di suolo (10 m) | CC BY 4.0 | no | Italia |
 | `cave_miniere` | suolo | idonea (con `fasce`) | uso del suolo 3 + consumo 123–124 | CC BY 4.0 | no | Italia |
 | `pendenza_forte` | sole | informa | DTM del server (regionali, HR-DTM-5m CNR-IRPI, Copernicus 90 m) | CC BY 4.0 | no | Italia |
-| `pendenza_area_utile` | sole | esclude / esclude | idem: parte oltre la soglia (20 %, da confermare) | CC BY 4.0 | no | Italia |
+| `pendenza_area_utile` | sole | esclude / esclude | idem: parte oltre il 20 % («norma») o il 15 % («prudente») | CC BY 4.0 | no | Italia |
 | `esposizione_nord` | sole | segnala | idem | CC BY 4.0 | no | Italia |
 
 Le licenze **CC BY-SA** (alluvioni, IFFI) obbligano a distribuire con la stessa licenza gli archivi derivati e gli
 estratti. Norme ricontrollate il 30/11/2026: l'art. 20 del D.Lgs. 199/2021 è abrogato dal 22/11/2025, le aree idonee
 e il divieto agricolo stanno nell'art. 11-bis del D.Lgs. 190/2024 (introdotto dal D.L. 175/2025, conv. L. 4/2026).
 
-### Classi PAI: che cosa vogliono dire (decisione V8 aperta)
+### Classi PAI: che cosa vogliono dire (decisione V8 confermata il 30/11)
 
 **Pericolosità** (P) = probabilità che un fenomeno di una data intensità avvenga in un'area in un certo tempo; dice
 *quanto è probabile* la frana o l'alluvione, non che cosa c'è sotto. **Rischio** (R) = conseguenze attese:
@@ -81,8 +81,8 @@ delle mosaicature.
 **Effetto per classe configurabile**: uno strato per classe, con il campo `classi` del registro. Per cambiare l'effetto di
 una classe basta cambiare `effetto` o `effetto_prudente` del suo strato; per raccogliere più classi in uno strato si
 spostano in `classi` (es. `classi = ["P3", "P2"]`) e si ricostruisce l'archivio. Ogni classe in un solo strato (altrimenti
-`strati_per_classe` dà errore: la stessa area verrebbe contata due volte). Proposta: frane P4–P3 e alluvioni P3 escludono;
-P2, P1 e AA condizionano (nella lettura «prudente» escludono anche frane P2 e AA e alluvioni P2).
+`strati_per_classe` dà errore: la stessa area verrebbe contata due volte). Confermato da Paolo (V8, 30/11): frane P4–P3 e
+alluvioni P3 escludono; P2, P1 e AA condizionano (nella lettura «prudente» escludono anche frane P2 e AA e alluvioni P2).
 
 ### Aree percorse dal fuoco
 
@@ -116,10 +116,18 @@ motivo, e resta EFFIS (ripiego, «segnala»: incendi ≥ ~30 ha dal 2016, senza 
   di `regole_idonee.toml` che usano lo strato (direttamente o con i `[ruoli]`), se il file c'è. Per le cave i poligoni
   vengono dai pixel delle carte ISPRA (finestra allargata, `rasterio.features.shapes`); entro `vicino_m` (500 m) l'esito
   è «vicino» con la distanza.
-- **`pendenza_area_utile`**: la parte con pendenza oltre la soglia (registro `soglia_pct` = 20, o
-  `ctx["soglia_pendenza_pct"]`) con la geometria delle celle ripide (`_geom`): l'analisi la toglie dall'area utile come gli
-  altri strati «esclude». `pendenza_forte` resta come statistica (media, 90° percentile).
-- **`effetto_prudente`**, `classi`, `norma_url` aggiunti a ogni esito da `strati_rischi.letture()`.
+- **`pendenza_area_utile`** (decisione del 30/11, 21:31): soglia per lettura, **20 %** nella «norma» (`soglia_pct`) e
+  **15 %** nella «prudente» (`soglia_pct_prudente`); `ctx["soglia_pendenza_pct"]`, se passato, vale per tutte e due. Un
+  solo calcolo sul DTM dà le due parti ripide: campi principali e `_geom` = lettura «norma»; `letture` = {"norma":
+  {"effetto", "soglia_pct", "esclusa_m2", "quota_esclusa"}, "prudente": {…}} e `_geom_prudente` per la «prudente»
+  (proposta all'agente E: nell'area utile «prudente» usare `_geom_prudente` quando c'è). `pendenza_forte` resta come
+  statistica (media, 90° percentile).
+- **`siti_bonifica`** (decisione del 30/11, 21:31): effetto «segnala» e `idoneita = "da_verificare"` (non «idonea»: un
+  sito potenzialmente inquinato non è necessariamente un'area da bonificare, va verificato con l'anagrafe regionale);
+  «da_verificare» non è tra gli effetti ammessi da `registro()`, per questo è un campo a parte. `sin` resta «idonea».
+- **`incendi_regionali`**: esclude in tutte e due le letture (confermato il 30/11, 21:31).
+- **`effetto_prudente`**, `letture` (formato dell'agente A, con la parte esclusa in ciascuna lettura), `classi`,
+  `idoneita`, `norma_url` aggiunti a ogni esito da `strati_rischi.letture()`.
 
 ### Valutazione (api, solo sqlite3 + shapely + pyproj + rasterio)
 
@@ -167,5 +175,5 @@ di Toscana e Veneto per il vincolo idrogeologico.
 norme aggiornate), frane da un FileGDB sintetico con classi spostate nel registro, alluvioni annidate (Rimini), vincolo
 idrogeologico per regione (anche Sardegna WFS), ArcGIS vecchio con Esri JSON, EFFIS finto, incendi regionali (Sardegna e
 FVG finti, Basilicata che non risponde, scadenze), SIN e siti contaminati con `fasce`, distanze dalle regole, carte raster
-sintetiche con le classi ISPRA e le fasce delle cave, piano inclinato per pendenza ed esposizione, area utile ridotta
+sintetiche con le classi ISPRA e le fasce delle cave, piano inclinato per pendenza ed esposizione (soglie 20 % e 15 %), area utile ridotta
 dalla pendenza nell'analisi dell'agente E, PVGIS finto e ripieghi.

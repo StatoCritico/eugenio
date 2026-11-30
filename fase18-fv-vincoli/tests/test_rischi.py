@@ -72,7 +72,14 @@ def test_registro_strati_b_validi():
     assert eff["frane_pai_p4"] == eff["frane_pai_p3"] == eff["alluvioni_p3"] == "esclude"
     assert eff["frane_pai_p2"] == eff["frane_pai_p1"] == eff["frane_pai_aa"] == "condiziona"
     assert eff["alluvioni_p2"] == eff["alluvioni_p1"] == "condiziona"
-    assert eff["sin"] == eff["siti_bonifica"] == eff["cave_miniere"] == "idonea"
+    assert eff["sin"] == eff["cave_miniere"] == "idonea"
+    # decisioni del 30/11 (21:31): siti potenzialmente inquinati «da_verificare» per le aree idonee, SIN «idonea»;
+    # incendi regionali escludono in tutte e due le letture; pendenza 20 % («norma») e 15 % («prudente»)
+    per = {s["id"]: s for s in st}
+    assert eff["siti_bonifica"] == "segnala" and per["siti_bonifica"]["idoneita"] == "da_verificare"
+    assert per["sin"]["idoneita"] == "idonea"
+    assert per["incendi_regionali"]["effetto"] == per["incendi_regionali"]["effetto_prudente"] == "esclude"
+    assert per["pendenza_area_utile"]["soglia_pct"] == 20 and per["pendenza_area_utile"]["soglia_pct_prudente"] == 15
     assert eff["pendenza_area_utile"] == "esclude" and eff["pendenza_forte"] == "informa"
     # lettura «prudente» (V1) per ogni strato, mai più permissiva della lettura «norma»
     ordine = {"informa": 0, "idonea": 0, "segnala": 1, "condiziona": 2, "esclude": 3}
@@ -100,7 +107,8 @@ def test_senza_archivi_tutto_non_disponibile(tmp_path):
     assert es and all(e["esito"] == "non_disponibile" and e["nota"] for e in es)
     for e in es:
         assert {"strato", "nome", "gruppo", "effetto", "esito", "area_m2", "quota", "distanza_m", "elementi", "norma",
-                "fonte", "licenza", "anno", "nota", "effetto_prudente"} <= set(e)
+                "fonte", "licenza", "anno", "nota", "effetto_prudente", "letture"} <= set(e)
+        assert set(e["letture"]) == {"norma", "prudente"}
     assert per_id(es)["frane_pai_p2"]["effetto_prudente"] == "esclude"
     assert per_id(es)["frane_pai_p2"]["classi"] == ["P2"]
 
@@ -342,7 +350,8 @@ def test_siti_bonifica_puglia(tmp_path):
     assert e["esito"] == "interferenza" and e["quota"] == pytest.approx(0.25, abs=0.02)
     assert e["elementi"][0]["nome"] == "Discarica – Ex discarica prova (ALTAMURA)"
     assert next(f for f in e["fasce"] if f["m"] == 100)["quota"] == pytest.approx(0.75, abs=0.02)
-    assert "oggetto di bonifica" in e["nota"]
+    assert e["effetto"] == "segnala" and e["idoneita"] == "da_verificare"
+    assert "non è necessariamente un'area da bonificare" in e["nota"] and "anagrafe regionale" in e["nota"]
     # fuori dalla Puglia: non disponibile, mai «nessuna»
     r = per_id(R.valuta(RIMINI, ctx(tmp_path, regione="Emilia-Romagna")))["siti_bonifica"]
     assert r["esito"] == "non_disponibile" and "fasce" not in r
@@ -400,6 +409,7 @@ def test_incendi_regionali(tmp_path):
     e = per_id(R.valuta(terreno, ctx(tmp_path, regione="Sardegna")))["incendi_regionali"]
     assert e["esito"] == "interferenza" and e["effetto"] == "esclude" and e["effetto_prudente"] == "esclude"
     assert e["quota"] == pytest.approx(1.0, abs=0.01)                # bosco 2021 + pascolo 2012 (ancora vincolato)
+    assert e["letture"]["norma"]["quota_esclusa"] == e["letture"]["prudente"]["quota_esclusa"] == e["quota"]
     assert "_geom" in e and "norma_url" in e and "normattiva" in e["norma_url"]
     assert "2012, 2021" in e["nota"] and "fino al 2036" in e["nota"] and "fino al 2031" in e["nota"]
     nomi = {x["nome"] for x in e["elementi"]}
@@ -526,9 +536,20 @@ def test_valuta_sole(monkeypatch):
     assert "_geom" in u and A_m2(u["_geom"]) == pytest.approx(40000, rel=0.05)
     assert es["esposizione_nord"]["esito"] == "interferenza"
     assert all("effetto_prudente" in e for e in es.values())
-    # soglia scelta dall'utente (30 %): niente da togliere
+    assert u["letture"]["norma"]["soglia_pct"] == 20 and u["letture"]["prudente"]["soglia_pct"] == 15
+    assert "_geom_prudente" in u
+    # 17 %: sotto la soglia «norma» (20 %), sopra la «prudente» (15 %)
+    sole._copia.clear()
+    es = per_id(sole.valuta(ALTAMURA, ctx("/inesistente"), quote=_piano(17.0)))
+    u = es["pendenza_area_utile"]
+    assert u["esito"] == "interferenza" and u["quota"] == 0.0 and "_geom" not in u and "_geom_prudente" in u
+    assert u["letture"]["norma"]["quota_esclusa"] == 0.0 and u["letture"]["prudente"]["quota_esclusa"] > 0.95
+    assert "15 %" in u["nota"] and "20 %" in u["nota"]
+    # soglia scelta dall'utente (30 %, vale per tutte e due le letture): niente da togliere
+    sole._copia.clear()
     es = per_id(sole.valuta(ALTAMURA, ctx("/inesistente", soglia_pendenza_pct=30), quote=_piano(25.0)))
     assert es["pendenza_area_utile"]["esito"] == "nessuna" and "30 %" in es["pendenza_area_utile"]["nota"]
+    assert es["pendenza_area_utile"]["letture"]["prudente"]["soglia_pct"] == 30
     sole._copia.clear()
     es = per_id(sole.valuta(GRAVINA, ctx("/inesistente"), quote=_piano(2.0)))
     assert es["pendenza_forte"]["esito"] == "nessuna" and es["esposizione_nord"]["esito"] == "nessuna"
