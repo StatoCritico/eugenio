@@ -10,6 +10,10 @@ Dalla risposta dell'analisi (`fv_vincoli.esegui`) si compone un `report.Document
     intorno?» (impianti esistenti per le fasce dell'utente, OSM e TZ-SAM sommati senza doppioni; cabina primaria più vicina
     con distanza, saturazione e area del GSE **solo come codice**; producibilità);
   * verifiche NON fatte (CDU, usi civici, linee MT/BT, gasdotti, acquedotti), fonti e licenze di tutto, avvertenza legale.
+Tappa 5 (01/12/2026): dopo la copertina l'**indice** (con i numeri di pagina) e **«In breve: le tre domande»**, una pagina
+con la risposta a ciascuna domanda (`analisi.risposte_domande`); poi le **«Scelte dell'analista»** (effetti cambiati
+dall'utente rispetto alla lettura, con la regola prudente), i dettagli delle tre domande e, se l'utente lo chiede,
+l'appendice **«Confronto»** con le altre analisi della sessione (rifatte dal server).
 La mappa disegna solo il terreno e l'area utile calcolata da EuGEnio, e l'area utile solo se nessuno strato con licenza
 chiusa (`mostrabile = false`) la taglia: le geometrie di quegli strati non entrano mai nel PDF.
 Numeri col punto delle migliaia (report.numero). Le aree convenzionali del GSE non entrano mai nella mappa.
@@ -292,7 +296,11 @@ def _tabella_gruppi(esito: dict, gruppi_id, gruppi_sem: dict, nomi: dict) -> lis
             el = "; ".join(x.get("nome") or x.get("tipo") or "" for x in (e.get("elementi") or [])[:3])
             eff = EFFETTI.get(e.get("effetto"), e.get("effetto") or "")
             ep = e.get("effetto_prudente")
-            if ep and ep != e.get("effetto"):
+            if e.get("effetto_utente"):          # tappa 5: effetto scelto dall'analista
+                o = e.get("effetti_originali") or {}
+                eff = (f"{EFFETTI.get(e['effetto_utente'], e['effetto_utente'])} per scelta dell'analista; norma: "
+                       f"{EFFETTI.get(o.get('norma'), o.get('norma') or '—')}, prudente: {EFFETTI.get(o.get('prudente'), o.get('prudente') or '—')}")
+            elif ep and ep != e.get("effetto"):
                 eff += f"; prudente: {EFFETTI.get(ep, ep)}"
             righe.append([e.get("nome") or e["strato"], f"{ESITI.get(e['esito'], e['esito'])} ({eff})",
                           None if e["esito"] == "non_disponibile" else round(100 * float(e.get("quota") or 0), 1),
@@ -305,7 +313,75 @@ def _tabella_gruppi(esito: dict, gruppi_id, gruppi_sem: dict, nomi: dict) -> lis
     return b
 
 
-def documento(esito: dict, mappa_: dict | None) -> R.Documento:
+def _scelte(esito: dict, lettura: str) -> R.Sezione | None:
+    """Sezione «Scelte dell'analista» (tappa 5): una riga per strato con l'effetto cambiato dall'utente e la differenza
+    rispetto alla lettura scelta; la regola prudente sugli strati che vietano, se è scattata."""
+    righe = esito.get("scelte_analista") or []
+    if not righe:
+        return None
+    tab = R.Tabella(titolo=f"Effetti scelti dall'analista e differenza rispetto alla lettura «{lettura}»",
+                    intestazioni=["Strato", "Scelta per", "Lettura «norma»", "Lettura «prudente»", "Scelta dell'analista",
+                                  f"Rispetto a «{lettura}»", "Sul terreno"],
+                    righe=[[r.get("nome") or r["strato"], "strato" if r.get("scelta_da") == "strato" else f"gruppo «{r.get('gruppo_nome') or r.get('gruppo')}»",
+                            EFFETTI.get(r.get("norma"), r.get("norma") or "—"), EFFETTI.get(r.get("prudente"), r.get("prudente") or "—"),
+                            EFFETTI.get(r.get("scelto"), r.get("scelto")), r.get("differenza_lettura") or "—",
+                            ESITI.get(r.get("esito"), r.get("esito") or "—")] for r in righe[:80]])
+    b: list = [R.Paragrafo(testo="L'analista ha cambiato l'effetto di alcuni strati rispetto alla lettura scelta (riquadro "
+                                 "«Personalizza» della pagina). Area utile e giudizio di questa relazione tengono conto di "
+                                 "queste scelte; la classificazione delle aree idonee no: segue le regole di legge."), tab]
+    note = list(dict.fromkeys(r["nota"] for r in righe if r.get("nota")))
+    if note:
+        b.append(R.Avvertenza(livello="attenzione", testo="Regola prudente: " + "; ".join(note) + "."))
+    return R.Sezione(titolo="Scelte dell'analista", blocchi=b)
+
+
+def _riassunto(esito: dict, lettura: str) -> R.Sezione:
+    """«In breve: le tre domande» (tappa 5): una pagina con la risposta a ciascuna domanda, poi i dettagli."""
+    from fv_vincoli.analisi import risposte_domande
+    risposte = ((esito.get("risposte") or {}).get(lettura)) or risposte_domande(esito, lettura)
+    b: list = [R.Paragrafo(testo=f"Giudizio sintetico (lettura «{lettura}»): {esito['giudizio']}. Le risposte qui sotto "
+                                 "riassumono i dettagli delle sezioni 1, 2 e 3.")]
+    for n, x in enumerate(risposte, 1):
+        b.append(R.ChiaveValore(titolo=f"{n}. {x['titolo']}", voci=[
+            R.Voce(chiave="Risposta", valore=x["risposta"]),
+            R.Voce(chiave="Semaforo", valore=SEMAFORI.get(x.get("semaforo"), x.get("semaforo") or "—"))]))
+        if x.get("punti"):
+            b.append(R.Elenco(voci=[str(p)[:400] for p in x["punti"][:6]]))
+    return R.Sezione(titolo="In breve: le tre domande", blocchi=b, nuova_pagina=True)
+
+
+def _confronto(esito: dict, righe: list[dict], lettura: str) -> R.Sezione:
+    """Appendice «Confronto» (tappa 5): le analisi della sessione rifatte dal server, nella lettura della relazione."""
+    from fv_vincoli.analisi import NOMI_SCENARI  # noqa: F401 - stessi nomi degli scenari
+    tab = []
+    for r in righe:
+        if r.get("errore"):
+            tab.append([r.get("terreno") or "—", None, None, None, "—", f"analisi non riuscita: {r['errore']}", "—", None])
+            continue
+        imp = ("—" if r.get("impianti") is None else
+               f"{numero(r['impianti'])} entro {numero(r['fascia_km'], 1 if float(r['fascia_km']) % 1 else 0)} km "
+               f"({numero(r.get('impianti_mwp') or 0, 1)} MWp)")
+        tab.append([f"{r['terreno']} ({_kw(r.get('potenza_kwp'))})", round(float(r.get("superficie_m2") or 0)),
+                    None if r.get("utile_terra_m2") is None else round(float(r["utile_terra_m2"])),
+                    None if r.get("utile_agrivoltaico_m2") is None else round(float(r["utile_agrivoltaico_m2"])),
+                    CLASSI.get(r.get("classe"), r.get("classe") or "—").split(" (")[0], r.get("giudizio") or "—", imp,
+                    None if r.get("cabina_m") is None else round(float(r["cabina_m"]) / 1000, 2)])
+    b: list = [R.Paragrafo(testo=f"Terreni analizzati nella stessa sessione (al più cinque, il primo è quello di questa "
+                                 f"relazione), ognuno con la sua analisi e i suoi parametri, nella lettura «{lettura}». Le "
+                                 "analisi sono state rifatte dal server per questa relazione; più particelle della stessa "
+                                 "analisi restano un terreno solo."),
+               R.Tabella(titolo="Confronto tra i terreni", intestazioni=["Terreno (potenza)", "Superficie m²", "Utile FV a terra m²",
+                                                                        "Utile agrivoltaico m²", "Aree idonee", "Giudizio",
+                                                                        "Impianti FV nella fascia", "Cabina primaria km"],
+                         righe=tab, decimali=[None, 0, 0, 0, None, None, None, 2])]
+    if any(r.get("scelte_analista") for r in righe):
+        b.append(R.Paragrafo(testo="Alcune analisi hanno effetti scelti dall'analista: i numeri ne tengono conto."))
+    if any(r.get("nc") for r in righe):
+        b.append(R.Paragrafo(testo="I numeri degli impianti includono dati TZ-SAM (TransitionZero), CC BY-NC 4.0, uso non commerciale."))
+    return R.Sezione(titolo="Appendice – Confronto", blocchi=b, nuova_pagina=True)
+
+
+def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = None) -> R.Documento:
     from fv_vincoli import NOMI_GRUPPI
     from fv_vincoli.analisi import DOMANDE, LETTURE, MOTIVO_PAESAGGIO, NOMI_SCENARI, SCENARI, VERIFICHE_NON_FATTE, riassunto_gruppi
     sez: list[R.Sezione] = []
@@ -338,8 +414,14 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
         blocchi.append(R.Immagine(formato="png", dati=base64.b64encode(mappa_["png"]).decode(),
                                   didascalia=mappa_["didascalia"], larghezza_cm=16))
     blocchi.append(R.Paragrafo(testo="La relazione segue le tre domande dell'analisi vincolistica: 1. Si può fare? 2. Dove sono "
-                                     "i vincoli? 3. Cosa c'è intorno? In fondo, le verifiche che questo controllo non fa."))
+                                     "i vincoli? 3. Cosa c'è intorno? Dopo l'indice, una pagina riassume la risposta a "
+                                     "ciascuna domanda; seguono i dettagli e, in fondo, le verifiche che questo controllo non fa."))
     sez.append(R.Sezione(titolo="Terreno e risultato", blocchi=blocchi))
+    sez.append(R.Sezione(titolo="Indice", nuova_pagina=True, indice=True))
+    sez.append(_riassunto(esito, lettura))
+    sc = _scelte(esito, lettura)
+    if sc:
+        sez.append(sc)
 
     gruppi_sem = {g["gruppo"]: g for g in riassunto_gruppi(esito["esiti"], lettura)}
     dom = {d["id"]: d for d in (esito.get("domande") or DOMANDE)}
@@ -419,7 +501,9 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
             ["Pendenza esclusa, lettura «prudente»", f"oltre il {numero(par.get('pendenza_prudente_pct'))} %"],
             ["SIN come aree idonee", "sì (art. 11-bis D.Lgs. 190/2024)" if par.get("sin_idonei", True)
              else "no: per scelta dell'utente un terreno in un SIN non è considerato area idonea"],
-            ["Fasce del cumulo", ", ".join(f"{numero(x, 1 if float(x) % 1 else 0)} km" for x in par.get("fasce_km") or [])]]))
+            ["Fasce del cumulo", ", ".join(f"{numero(x, 1 if float(x) % 1 else 0)} km" for x in par.get("fasce_km") or [])],
+            ["Scelte dell'analista", f"{len(esito.get('scelte_analista') or [])} strati con l'effetto cambiato (vedi «Scelte dell'analista»)"
+             if esito.get("scelte_analista") else "nessuna: effetti della lettura scelta"]]))
     tab = esito.get("particelle_tabella") or []
     if tab:
         b.append(R.Tabella(titolo=f"Per particella (lettura «{lettura}»)",
@@ -436,8 +520,9 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
                valore=f"{_m2(ut)}, {numero(100 * ut / sup if sup else 0)} % del terreno"),
         R.Voce(chiave="Potenza installabile", valore=_kw(esito["potenza_installabile_kwp"])),
         R.Voce(chiave="Superficie necessaria per la potenza di riferimento", valore=f"{numero(esito['superficie_necessaria_m2'])} m²"),
-        R.Voce(chiave="Confronto", valore="la superficie utile basta" if esito.get("basta") else "la superficie utile non basta")]))
-    sez.append(R.Sezione(titolo="1. Si può fare?", blocchi=b))
+        R.Voce(chiave="Confronto", valore="la superficie utile basta" if esito.get("basta") else "la superficie utile non basta"),
+        R.Voce(chiave="Area utile in GeoJSON", valore=_geojson_testo(esito, lettura))]))
+    sez.append(R.Sezione(titolo="1. Si può fare?", blocchi=b, nuova_pagina=True))
 
     # 2. Dove sono i vincoli?
     b = [R.Paragrafo(testo="Per ogni strato: effetto sul progetto (esclude, condiziona, da verificare, informativo; tra parentesi "
@@ -523,6 +608,8 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
         if (esito.get("cumulo") or {}).get("nota_nc") else []) + [
         R.Paragrafo(testo=f"Analisi EuGEnio versione {esito.get('versione', '')}; strati e regole come nel registro della fase 18 "
                           "(codice aperto su github.com/statocritico/eugenio).")]))
+    if confronto:
+        sez.append(_confronto(esito, confronto, lettura))
 
     fonti, visti = [], set()
     for f in esito.get("fonti") or []:
@@ -548,6 +635,17 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
                        sezioni=sez, fonti=fonti[:100])
 
 
+def _geojson_testo(esito: dict, lettura: str) -> str:
+    """Se e con che licenza l'area utile si scarica in GeoJSON dalla pagina (V3, tappa 5), per i due scenari."""
+    from fv_vincoli.analisi import NOMI_SCENARI, SCENARI, licenza_area_utile
+    parti = []
+    for sc in SCENARI:
+        a = ((esito.get("aree") or {}).get(lettura) or {}).get(sc) or {}
+        parti.append(f"{NOMI_SCENARI[sc]}: " + (f"scaricabile dalla pagina ({licenza_area_utile(a)})" if a.get("geometria")
+                                                else f"non scaricabile ({a.get('motivo_non_scaricabile') or 'geometria non disponibile'})"))
+    return "; ".join(parti)
+
+
 def _rif(p: dict) -> str:
     if p.get("foglio"):
         return f"{p.get('comune') or ''}{' sez. ' + p['sezione'] if p.get('sezione') else ''} fg. {p['foglio']} part. {p.get('particella', '')}".strip()
@@ -564,5 +662,5 @@ AVVERTENZA_TESTO = ("Primo controllo indicativo, non sostituisce il certificato 
                     "degli strumenti di pianificazione e il parere degli enti.")
 
 
-def pdf(esito: dict, mappa_: dict | None) -> bytes:
-    return R.genera(documento(esito, mappa_), "pdf")
+def pdf(esito: dict, mappa_: dict | None, confronto: list[dict] | None = None) -> bytes:
+    return R.genera(documento(esito, mappa_, confronto), "pdf")

@@ -213,6 +213,12 @@ def personalizzabile(e: dict, strato: dict | None = None) -> bool:
     return any(effetto_letto(e, strato, l) in EFFETTI_UTENTE for l in LETTURE)
 
 
+def esito_registro(strato: dict) -> dict:
+    """Esito «vuoto» con gli effetti del registro (per chiedere a `personalizzabile` e `vieta` dello strato in sé)."""
+    return {"strato": strato.get("id"), "effetto": strato.get("effetto"),
+            "effetto_prudente": strato.get("effetto_prudente") or strato.get("effetto")}
+
+
 def effetti_validi(effetti_utente: dict | None, strati: list[dict]) -> dict:
     """{id: effetto} controllato: chiavi = id di uno strato del registro o nome di un gruppo, effetti in EFFETTI_UTENTE (anche
     nella forma compatta «e», «c», «s»). ValueError se qualcosa non va (meglio dirlo che ignorarlo in silenzio)."""
@@ -223,7 +229,7 @@ def effetti_validi(effetti_utente: dict | None, strati: list[dict]) -> dict:
         if v not in EFFETTI_UTENTE:
             raise ValueError(f"effetto «{v}» non ammesso per «{k}» ({', '.join(EFFETTI_UTENTE)})")
         if k in ids:
-            if not personalizzabile({}, ids[k]):
+            if not personalizzabile(esito_registro(ids[k]), ids[k]):
                 raise ValueError(f"l'effetto dello strato «{k}» non si può cambiare (area idonea o informativo)")
         elif k not in NOMI_GRUPPI:
             raise ValueError(f"strato o gruppo «{k}» sconosciuto")
@@ -901,6 +907,9 @@ def risposte_domande(esito: dict, lettura: str | None = None) -> list[dict]:
         sem, risp = "rosso", "No, con i dati disponibili: " + ("non resta superficie utile." if utile <= 1 else "giudizio «non fattibile».")
     elif cl == "non_idonea":
         sem, risp = "rosso", "Con forti limiti: l'area non è idonea secondo le regole delle aree idonee."
+    elif g == "critico":
+        mot = (((esito.get("giudizi") or {}).get(l) or {}).get("motivi") or esito.get("motivi") or [""])[0]
+        sem, risp = "arancione", "Con forti limiti: giudizio «critico»" + (f" ({mot})." if mot else ".")
     elif agr.get("fv_a_terra") == "vietato" and tipo == "terra":
         sem, risp = "arancione", "Solo come agrivoltaico: in zona agricola il FV con moduli a terra non è ammesso."
     elif pot and inst < pot:
