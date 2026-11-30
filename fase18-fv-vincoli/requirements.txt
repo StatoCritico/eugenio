@@ -8,3 +8,6 @@ pyarrow>=15          # parquet delle particelle della fase 7 (facoltativo)
 pyogrio>=0.9
 geopandas>=1.0
 pytest>=8
+# venv della fase 18 sull'host (costruzione degli archivi); l'api usa solo sqlite3 + shapely + pyproj
+pyogrio>=0.7
+geopandas>=0.14
