@@ -353,7 +353,8 @@ def dichiarazione(c: dict, agrivoltaico: bool = False) -> str:
 def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None,
                percorso_registro: Path | None = None) -> dict:
     """Classificazione del terreno (§ 6 del contratto). Non solleva eccezioni per dati mancanti: li dichiara.
-    `ctx["lettura"]` («norma» o «prudente») non cambia l'idoneità."""
+    `ctx["lettura"]` («norma» o «prudente») non cambia l'idoneità. `ctx["sin_idonei"]` (predefinito True): con False la
+    regola dei SIN (art. 11-bis c. 1 lett. b; regole con `parametro = "sin_idonei"`) non rende il terreno idoneo."""
     d = carica_regole(percorso_regole)
     ruoli = d.get("ruoli", {})
     vicini = _vicino_registro(percorso_registro)
@@ -385,6 +386,17 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
             continue
         v = valuta_condizione(esiti, r.get("condizione") or {}, ruoli, vicini)
         cop = v["copertura"]
+        # parametro dell'utente (richiesta di Paolo del 30/11, 21:38): con ctx["sin_idonei"] = False la regola non
+        # rende il terreno idoneo e compare solo tra le informazioni
+        par = r.get("parametro")
+        if par and not ctx.get(par, True):
+            if cop in ("intera", "parziale"):
+                informazioni.append({"id": r["id"], "codice": r["codice"], "testo": r["testo"],
+                                     "misura": _misura(r, v), "stato": r["stato"], "fonte": r["fonte"],
+                                     "verificata": r["verificata"], "nota": "esclusa per scelta dell'utente",
+                                     "esclusa_utente": True})
+                fonti.append({"testo": r["codice"], "url": r["fonte"]})
+            continue
         if r["tipo"] == "informa":
             if cop in ("intera", "parziale"):
                 informazioni.append({"id": r["id"], "codice": r["codice"], "testo": r["testo"], "misura": _misura(r, v),

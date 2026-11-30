@@ -309,6 +309,24 @@ def test_siti_potenzialmente_inquinati_da_verificare():
     assert r3["classe"] == "idonea" and crit(r3, "naz_b_bonifiche")["fonte_ufficiale"] is True
 
 
+def test_sin_idonei_parametro_utente():
+    esiti, ctx = caso("agricolo_senza_eccezioni")
+    esito(esiti, "uso_suolo_agricolo").update({"esito": "nessuna", "quota": 0.0, "distanza_m": None})
+    _sin(esiti)
+    assert idonee.classifica(esiti, ctx)["classe"] == "idonea"                         # predefinito: True
+    assert idonee.classifica(esiti, {**ctx, "sin_idonei": True})["classe"] == "idonea"
+    r = idonee.classifica(esiti, {**ctx, "sin_idonei": False})
+    assert r["classe"] == "ordinaria" and not any(c["id"] == "naz_b_bonifiche" for c in r["criteri"])
+    i = next(x for x in r["informazioni"] if x["id"] == "naz_b_bonifiche")
+    assert i["nota"] == "esclusa per scelta dell'utente" and i["esclusa_utente"]
+    # con i SIN esclusi un sito potenzialmente inquinato non è più «superato» dal SIN
+    r2 = idonee.classifica(esiti + [_siti_bonifica()], {**ctx, "regione": "Puglia", "sin_idonei": False})
+    assert r2["classe"] == "da_verificare"
+    # fuori dal SIN il parametro non aggiunge nulla
+    e0, _ = caso("agricolo_senza_eccezioni")
+    assert not any(x["id"] == "naz_b_bonifiche" for x in idonee.classifica(e0, {**ctx, "sin_idonei": False})["informazioni"])
+
+
 def test_prevalenze():
     """non_idonea > da_verificare > idonea_da_confermare > idonea > ordinaria (segnali che limitano); fra criteri di
     area idonea, alternativi, vince il più solido."""

@@ -16,7 +16,7 @@ link interi e la data di verifica: `ricerche/C_aree_idonee_normativa.md`.
 | `fv_vincoli/regole_idonee.toml` | regole: nazionali (art. 11-bis D.Lgs. 190/2024, art. 7, fasce di rispetto) e regionali (Emilia-Romagna, Piemonte, Lombardia, Sicilia, Liguria, Puglia, Sardegna, Toscana, Veneto, Lazio, Campania, Basilicata, Calabria), ognuna con articolo, testo, condizione, affidabilità, stato, fonte e data di verifica |
 | `fv_vincoli/strati_infrastrutture.py` | strati `autostrade`, `strade_principali`, `ferrovie`, `zone_industriali`, `stabilimenti`, `aeroporti`, `discariche`, `servizio_idrico`, `stazioni_elettriche` da OpenStreetMap; `valuta()` con le `fasce` |
 | `fv_vincoli/registro.toml` | i nove strati sopra (gruppo `idonee`, effetto `idonea` o `informa`, licenza ODbL 1.0) |
-| `tests/test_idonee.py` | 23 prove con esiti e campioni OSM **sintetici** (`tests/campioni/`), senza rete |
+| `tests/test_idonee.py` | 24 prove con esiti e campioni OSM **sintetici** (`tests/campioni/`), senza rete |
 
 ### Il quadro in breve (30/11/2026)
 
@@ -65,6 +65,11 @@ link interi e la data di verifica: `ricerche/C_aree_idonee_normativa.md`.
   il più solido, quindi un criterio certo dà «idonea» anche se un altro è solo da confermare, e un criterio da
   confermare dà «idonea_da_confermare» anche se un altro è solo parziale. Ogni criterio ha `livello` (`certa`,
   `da_confermare`, `dubbia`), `fonte_dati` e `fonte_ufficiale`.
+- **SIN idonei** è un parametro dell'utente (richiesta di Paolo del 30/11, 21:38): `ctx["sin_idonei"]`, predefinito
+  `True`. Con `False` la regola dei SIN (art. 11-bis c. 1 lett. b; nel TOML le regole con `parametro = "sin_idonei"`,
+  oggi solo `naz_b_bonifiche`) non rende il terreno «idonea»: se il terreno tocca un SIN il criterio compare tra le
+  `informazioni` con la nota «esclusa per scelta dell'utente» (`esclusa_utente: true`). Le aree idonee regionali entro
+  100 m dai siti di bonifica (Emilia-Romagna, Piemonte) restano: sono altre norme.
 - L'idoneità **non dipende dalla lettura** «norma»/«prudente» scelta dall'utente: `effetto_prudente` e `letture` degli
   esiti e `ctx["lettura"]` sono ignorati; delle `fasce` si usa `tutto` quando c'è (altrimenti `quota` ≥ 0,999).
 - Uno strato che non esiste proprio nell'analisi (non nel registro) non blocca: finisce nelle `avvertenze`.
@@ -114,7 +119,7 @@ di tutta Italia non è ancora stato elaborato (da fare sul server).
 ### Prove
 
 ```bash
-python -m pytest -q tests/test_idonee.py   # 23 prove, solo dati sintetici: casi del contratto (fascia autostradale
+python -m pytest -q tests/test_idonee.py   # 24 prove, solo dati sintetici: casi del contratto (fascia autostradale
                                            # < 1 MW con CER, agricolo senza eccezioni, Natura 2000, dato mancante,
                                            # regola regionale dell'Emilia-Romagna), idonea da confermare, siti
                                            # potenzialmente inquinati, prevalenze, letture, Sicilia, Sardegna, procedure,

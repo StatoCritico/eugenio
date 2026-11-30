@@ -28,6 +28,8 @@
 #                 lett. m: 500 m per il FV)
 #   superata_da   (solo «verifica») id di regole idonee: se una di esse è soddisfatta con certezza, la verifica non blocca
 #   ignota_blocca (solo «verifica», predefinito true) false = un dato mancante va nelle avvertenze, non blocca
+#   parametro     nome di un'opzione booleana dell'utente in ctx (predefinita true): se false la regola non conta e
+#                 compare solo tra le informazioni con la nota «esclusa per scelta dell'utente» (es. "sin_idonei")
 #   motivo        (solo «verifica») testo breve aggiunto al motivo della classe
 #   stato         vigente | incerta (norma annullata/impugnata/non pubblicata o letta solo su fonte secondaria) |
 #                 non_applicata (tenuta per memoria)
@@ -156,6 +158,7 @@ tipo = "idonea"
 affidabilita = "alta"
 testo = "Aree dei siti oggetto di bonifica (titolo V, parte IV, D.Lgs. 152/2006)"
 condizione = { ruolo = "sin", dentro = true }
+parametro = "sin_idonei"
 stato = "vigente"
 fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
 verificata = "2026-11-30"
