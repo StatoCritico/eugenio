@@ -4,9 +4,14 @@ Dalla risposta dell'analisi (`fv_vincoli.esegui`) si compone un `report.Document
   * copertina: terreno (dati catastali, comune, superficie), potenza di riferimento, CER sì/no, giudizio sintetico con i
     motivi e la **mappa statica** (ortofoto AGEA 2022-2024 dal proxy delle ortofoto, CC BY 4.0, con il contorno del
     terreno e la superficie utilizzabile; se le tessere non arrivano, uno schema senza ortofoto);
-  * vincoli per gruppo (esito, quota, distanza, norma), aree idonee, superficie utilizzabile e potenza installabile,
-    producibilità, cumulo (tabella per fascia e impianti più vicini), rete (cabina primaria più vicina, area del GSE **solo
-    come codice**, saturazione), fonti e licenze di tutto, avvertenza legale.
+  * tre sezioni come le tre domande del webinar: «1. Si può fare?» (aree idonee e zona agricola, suolo, area utile nelle
+    due letture «norma»/«prudente» e nei due scenari FV a terra/agrivoltaico, tabella per particella, potenza installabile),
+    «2. Dove sono i vincoli?» (ambiente, paesaggio, beni culturali, rischi: esito, quota, distanza, norma), «3. Cosa c'è
+    intorno?» (impianti esistenti per le fasce dell'utente, OSM e TZ-SAM sommati senza doppioni; cabina primaria più vicina
+    con distanza, saturazione e area del GSE **solo come codice**; producibilità);
+  * verifiche NON fatte (CDU, usi civici, linee MT/BT, gasdotti, acquedotti), fonti e licenze di tutto, avvertenza legale.
+La mappa disegna solo il terreno e l'area utile calcolata da EuGEnio, e l'area utile solo se nessuno strato con licenza
+chiusa (`mostrabile = false`) la taglia: le geometrie di quegli strati non entrano mai nel PDF.
 Numeri col punto delle migliaia (report.numero). Le aree convenzionali del GSE non entrano mai nella mappa.
 """
 from __future__ import annotations
@@ -32,7 +37,7 @@ EFFETTI = {"esclude": "esclude", "condiziona": "condiziona", "segnala": "da veri
            "informa": "informativo"}
 SEMAFORI = {"rosso": "rosso", "giallo": "giallo", "verde": "verde", "grigio": "grigio (dati non disponibili)"}
 CLASSI = {"idonea": "idonea", "non_idonea": "non idonea", "ordinaria": "ordinaria (né idonea né non idonea)",
-          "da_verificare": "da verificare"}
+          "da_verificare": "da verificare (dati mancanti)", "idonea_da_confermare": "idonea da confermare (fonte da controllare)"}
 DA_VERIFICARE = (
     "certificato di destinazione urbanistica (CDU) del Comune e norme del piano urbanistico comunale;",
     "piano paesaggistico regionale e piani territoriali (provinciali, dei parchi, di bacino);",
@@ -167,6 +172,24 @@ def _disegna(esito: dict, z: int, px: tuple, tx, ty, pezzi: dict) -> dict:
     if esito.get("utilizzabile"):
         for a in anelli(shape(esito["utilizzabile"])):
             d.polygon(a, fill=(46, 157, 79, 90))
+    if esito.get("esclusa"):                          # V2: retino unico cumulativo delle parti escluse
+        maschera = Image.new("L", tela.size, 0)
+        dm = ImageDraw.Draw(maschera)
+        pol = shape(esito["esclusa"])
+        for p_ in getattr(pol, "geoms", [pol]):
+            if p_.geom_type != "Polygon":
+                continue
+            r = list(anelli(p_))
+            dm.polygon(r[0], fill=255)
+            for buco in r[1:]:
+                dm.polygon(buco, fill=0)
+        righe_ = Image.new("RGBA", tela.size, (0, 0, 0, 0))
+        dr = ImageDraw.Draw(righe_)
+        for k in range(-tela.height, tela.width, 10):
+            dr.line([(k, tela.height), (k + tela.height, 0)], fill=(211, 47, 47, 230), width=2)
+        sopra.paste(righe_, (0, 0), maschera)
+        for a in anelli(pol):
+            d.line(a + a[:1], fill=(211, 47, 47, 255), width=2)
     for a in anelli(shape(esito["terreno"])):
         d.line(a + a[:1], fill=(20, 20, 20, 255), width=6)
         d.line(a + a[:1], fill=(255, 212, 0, 255), width=3)
@@ -188,13 +211,17 @@ def _disegna(esito: dict, z: int, px: tuple, tx, ty, pezzi: dict) -> dict:
     d.text((tela.width - 22, 8), "N", fill=(0, 0, 0) if not ortofoto else (255, 255, 255), font=_font(16))
     buf = io.BytesIO()
     tela.save(buf, "PNG", optimize=True)
+    utile = "superficie utile (verde)" if esito.get("utilizzabile") else \
+        "superficie utile non disegnata (la tagliano strati con licenza chiusa: se ne danno solo le superfici)"
+    if esito.get("esclusa"):
+        utile += ", parte esclusa dai vincoli (retino rosso unico, senza distinguere gli strati)"
     if ortofoto:
         cit = _citazione_ortofoto(anni)
-        did = (f"Terreno (contorno giallo) e superficie utilizzabile (verde) su ortofoto {cit}; particelle: Agenzia delle "
+        did = (f"Terreno (contorno giallo) e {utile} su ortofoto {cit}; particelle: Agenzia delle "
                "Entrate (CC BY 4.0).")
     else:
         cit = ""
-        did = "Schema del terreno (contorno giallo) e della superficie utilizzabile (verde): ortofoto non disponibile ora."
+        did = f"Schema del terreno (contorno giallo) e {utile}: ortofoto non disponibile ora."
     return {"png": buf.getvalue(), "didascalia": did[:300], "ortofoto": ortofoto, "citazione": cit}
 
 
@@ -219,142 +246,225 @@ def _kw(x) -> str:
     return f"{numero(x / 1000, 2)} MWp" if x >= 1000 else f"{numero(x)} kWp"
 
 
-def documento(esito: dict, mappa_: dict | None) -> R.Documento:
-    sez: list[R.Sezione] = []
-    c = esito.get("comune") or {}
-    sup = esito["superficie_m2"]
-    voci = [R.Voce(chiave="Terreno", valore=_terreno_testo(esito)),
-            R.Voce(chiave="Comune", valore=f"{c.get('nome') or '—'}" + (f" ({c['provincia']})" if c.get("provincia") else "")
-                   + (f", {c['regione']}" if c.get("regione") else "") + (f" – ISTAT {c['istat']}" if c.get("istat") else "")),
-            R.Voce(chiave="Superficie del terreno", valore=f"{numero(sup)} m² ({numero(sup / 10000, 2)} ha)"),
-            R.Voce(chiave="Potenza di riferimento", valore=_kw(esito["potenza_kwp"])),
-            R.Voce(chiave="Tipo di impianto", valore="agrivoltaico" if esito.get("agrivoltaico") else "a terra"),
-            R.Voce(chiave="Comunità energetica (CER)", valore="sì" if esito.get("cer") else "no")]
-    if esito.get("cer") and esito.get("area_gse"):
-        voci.append(R.Voce(chiave="Area convenzionale GSE (codice)", valore=f"{esito['area_gse']} – {esito.get('nota_area_gse', '')}"))
-    voci.append(R.Voce(chiave="Giudizio sintetico", valore=esito["giudizio"].upper()))
-    blocchi: list = [R.ChiaveValore(voci=voci),
-                     R.Avvertenza(testo=f"Giudizio sintetico: {esito['giudizio']}.",
-                                  livello="attenzione" if esito["giudizio"] in ("critico", "non fattibile") else "info"),
-                     R.Elenco(voci=[m[:1].upper() + m[1:] for m in esito.get("motivi") or []])]
-    if mappa_:
-        blocchi.append(R.Immagine(formato="png", dati=base64.b64encode(mappa_["png"]).decode(),
-                                  didascalia=mappa_["didascalia"], larghezza_cm=16))
-    sez.append(R.Sezione(titolo="Terreno e risultato", blocchi=blocchi))
+def _m2(x) -> str:
+    return f"{numero(x)} m² ({numero(float(x or 0) / 10000, 2)} ha)"
 
-    # vincoli per gruppo
-    from fv_vincoli import NOMI_GRUPPI
-    from fv_vincoli.analisi import riassunto_gruppi
-    gruppi = {g["gruppo"]: g for g in riassunto_gruppi(esito["esiti"])}
-    b: list = [R.Paragrafo(testo="Per ogni strato: effetto sul progetto (esclude, condiziona, da verificare, informativo), esito "
-                                  "sul terreno, quota del terreno coperta (con la fascia di rispetto, se c'è), distanza minima e "
-                                  "riferimento normativo. «Dato non ancora disponibile» vuol dire che l'archivio non è ancora "
-                                  "sul server: non va letto come «nessun vincolo».")]
-    for g, nome in NOMI_GRUPPI.items():
+
+def _tabella_gruppi(esito: dict, gruppi_id, gruppi_sem: dict, nomi: dict) -> list:
+    b = []
+    for g in gruppi_id:
         es = [e for e in esito["esiti"] if e.get("gruppo") == g]
         if not es:
             continue
         righe = []
         for e in es:
             el = "; ".join(x.get("nome") or x.get("tipo") or "" for x in (e.get("elementi") or [])[:3])
-            righe.append([e.get("nome") or e["strato"],
-                          f"{ESITI.get(e['esito'], e['esito'])} ({EFFETTI.get(e.get('effetto'), e.get('effetto') or '')})",
+            eff = EFFETTI.get(e.get("effetto"), e.get("effetto") or "")
+            ep = e.get("effetto_prudente")
+            if ep and ep != e.get("effetto"):
+                eff += f"; prudente: {EFFETTI.get(ep, ep)}"
+            righe.append([e.get("nome") or e["strato"], f"{ESITI.get(e['esito'], e['esito'])} ({eff})",
                           None if e["esito"] == "non_disponibile" else round(100 * float(e.get("quota") or 0), 1),
                           None if e.get("distanza_m") is None else round(float(e["distanza_m"])),
                           e.get("norma") or "", (el + (f" – {e['nota']}" if e.get("nota") else ""))[:300]])
-        b.append(R.Tabella(titolo=f"{nome} – semaforo {SEMAFORI[gruppi[g]['semaforo']]}",
+        sem = (gruppi_sem.get(g) or {}).get("semaforo", "grigio")
+        b.append(R.Tabella(titolo=f"{nomi.get(g, g)} – semaforo {SEMAFORI[sem]}",
                            intestazioni=["Strato", "Esito (effetto)", "Quota %", "Distanza m", "Norma", "Elementi e note"],
                            righe=righe, decimali=[None, None, 1, 0, None, None]))
-    if len(b) == 1:
-        b.append(R.Paragrafo(testo="Nessuno strato di vincoli è ancora nel registro di questa installazione."))
-    sez.append(R.Sezione(titolo="Vincoli per gruppo", blocchi=b))
+    return b
 
-    # aree idonee
+
+def documento(esito: dict, mappa_: dict | None) -> R.Documento:
+    from fv_vincoli import NOMI_GRUPPI
+    from fv_vincoli.analisi import DOMANDE, LETTURE, MOTIVO_PAESAGGIO, NOMI_SCENARI, SCENARI, VERIFICHE_NON_FATTE, riassunto_gruppi
+    sez: list[R.Sezione] = []
+    c = esito.get("comune") or {}
+    sup = esito["superficie_m2"]
+    lettura = esito.get("lettura", "norma")
+    voci = [R.Voce(chiave="Terreno", valore=_terreno_testo(esito)),
+            R.Voce(chiave="Comune", valore=f"{c.get('nome') or '—'}" + (f" ({c['provincia']})" if c.get("provincia") else "")
+                   + (f", {c['regione']}" if c.get("regione") else "") + (f" – ISTAT {c['istat']}" if c.get("istat") else "")),
+            R.Voce(chiave="Superficie del terreno", valore=_m2(sup)),
+            R.Voce(chiave="Potenza di riferimento", valore=_kw(esito["potenza_kwp"])),
+            R.Voce(chiave="Tipo di impianto", valore="agrivoltaico" if esito.get("agrivoltaico") else "a terra"),
+            R.Voce(chiave="Comunità energetica (CER)", valore="sì" if esito.get("cer") else "no"),
+            R.Voce(chiave="Lettura dei vincoli", valore=LETTURE_TESTO.get(lettura, lettura))]
+    if esito.get("cer") and esito.get("area_gse"):
+        voci.append(R.Voce(chiave="Area convenzionale GSE (codice)", valore=f"{esito['area_gse']} – {esito.get('nota_area_gse', '')}"))
+    voci.append(R.Voce(chiave="Giudizio sintetico", valore=esito["giudizio"].upper()))
+    altra = next((l for l in LETTURE if l != lettura), None)
+    gl = (esito.get("giudizi") or {}).get(altra) if altra else None
+    if gl:
+        voci.append(R.Voce(chiave=f"Giudizio con la lettura «{altra}»", valore=gl["giudizio"]))
+    blocchi: list = [R.ChiaveValore(voci=voci),
+                     R.Avvertenza(testo=f"Giudizio sintetico: {esito['giudizio']}.",
+                                  livello="attenzione" if esito["giudizio"] in ("critico", "non fattibile", "da verificare") else "info"),
+                     R.Elenco(voci=[m[:1].upper() + m[1:] for m in esito.get("motivi") or []])]
+    if mappa_:
+        blocchi.append(R.Immagine(formato="png", dati=base64.b64encode(mappa_["png"]).decode(),
+                                  didascalia=mappa_["didascalia"], larghezza_cm=16))
+    blocchi.append(R.Paragrafo(testo="La relazione segue le tre domande dell'analisi vincolistica: 1. Si può fare? 2. Dove sono "
+                                     "i vincoli? 3. Cosa c'è intorno? In fondo, le verifiche che questo controllo non fa."))
+    sez.append(R.Sezione(titolo="Terreno e risultato", blocchi=blocchi))
+
+    gruppi_sem = {g["gruppo"]: g for g in riassunto_gruppi(esito["esiti"], lettura)}
+    dom = {d["id"]: d for d in (esito.get("domande") or DOMANDE)}
+
+    # 1. Si può fare?
     i = esito.get("idoneita") or {}
-    b = [R.ChiaveValore(voci=[R.Voce(chiave="Regime", valore={"cer": "CER (potenza sotto 1 MWp)", "aree_idonee": "aree idonee",
-                                                               "ordinario": "ordinario"}.get(i.get("regime"), i.get("regime") or "—")),
-                              R.Voce(chiave="Classe", valore=CLASSI.get(i.get("classe"), i.get("classe") or "—")),
-                              R.Voce(chiave="Procedura indicativa", valore=i.get("procedura") or "—")])]
+    b: list = [R.Paragrafo(testo=f"Uso del suolo, aree idonee, divieto del FV a terra in area agricola e superficie utile nei "
+                                 f"due scenari (FV a terra e agrivoltaico).")]
+    v = [R.Voce(chiave="Regime", valore={"cer": "CER (potenza sotto 1 MWp)", "aree_idonee": "aree idonee",
+                                         "ordinario": "ordinario"}.get(i.get("regime"), i.get("regime") or "—")),
+         R.Voce(chiave="Classe", valore=CLASSI.get(i.get("classe"), i.get("classe") or "—")),
+         R.Voce(chiave="Procedura indicativa", valore=i.get("procedura") or "—")]
+    agr = i.get("agricolo") or {}
+    if agr.get("nota"):
+        v.append(R.Voce(chiave="Zona agricola", valore=agr["nota"]))
+    b.append(R.ChiaveValore(voci=v))
+    if i.get("motivi"):
+        b.append(R.Elenco(voci=[str(m)[:1].upper() + str(m)[1:] for m in i["motivi"]]))
     if i.get("criteri"):
-        b.append(R.Tabella(intestazioni=["Criterio", "Testo", "Soddisfatto", "Misura"],
+        b.append(R.Tabella(titolo="Criteri delle aree idonee", intestazioni=["Criterio", "Testo", "Soddisfatto", "Misura"],
                            righe=[[x.get("codice", ""), (x.get("testo") or "")[:300], x.get("soddisfatto"), x.get("misura") or ""]
                                   for x in i["criteri"][:60]]))
-    if i.get("nota"):
+    if i.get("avvertenze"):
+        b.append(R.Paragrafo(testo="Avvertenze sulle aree idonee: " + "; ".join(str(a) for a in i["avvertenze"][:10]) + "."))
+    elif i.get("nota") and not i.get("motivi"):
         b.append(R.Paragrafo(testo=i["nota"]))
     if esito.get("cer"):
         b.append(R.Avvertenza(livello="info", testo="Con la CER (potenza sotto 1 MWp) la classificazione delle aree idonee è sempre "
-                              "valutata" + (f"; area convenzionale del GSE del terreno: codice {esito['area_gse']} ({NOTA_GSE_TESTO})."
-                                            if esito.get("area_gse") else ".")))
-    sez.append(R.Sezione(titolo="Aree idonee", blocchi=b))
-
-    # superficie e potenza
+                              "valutata e in evidenza; per la CER l'area idonea non serve per la deroga al divieto agricolo"
+                              + (f"; area convenzionale del GSE del terreno: codice {esito['area_gse']} ({NOTA_GSE_TESTO})."
+                                 if esito.get("area_gse") else ".")))
+    b += _tabella_gruppi(esito, dom.get("si_puo_fare", {}).get("gruppi", ("suolo", "idonee")), gruppi_sem, NOMI_GRUPPI)
+    # area utile: due letture x due scenari
+    aree = esito.get("aree") or {}
+    righe = []
+    for l in LETTURE:
+        for sc in SCENARI:
+            x = (aree.get(l) or {}).get(sc)
+            if not x:
+                continue
+            righe.append([f"{l}{' (scelta)' if l == lettura else ''}", NOMI_SCENARI[sc], round(x["vincoli_m2"]), round(x["margine_m2"]),
+                          round(x["scartata_m2"]), round(x["utile_m2"]), round(x["condizionata_m2"]),
+                          round(float(x["potenza_kwp"]) / 1000, 2)])
+    if righe:
+        b.append(R.Tabella(titolo="Area utile nelle due letture e nei due scenari",
+                           intestazioni=["Lettura", "Scenario", "Esclusa dai vincoli m²", "Margine m²", "Pezzi scartati m²",
+                                         "Utile m²", "di cui condizionata m²", "Potenza MWp"],
+                           righe=righe, decimali=[None, None, 0, 0, 0, 0, 0, 2]))
+    ha = {sc: float(((aree.get(lettura) or {}).get(sc) or {}).get("ha_mwp") or HA[sc]) for sc in HA}
+    pm = " / ".join(f"{numero(((aree.get(lettura) or {}).get(sc) or {}).get('pezzo_min_m2', esito.get('pezzo_min_m2', 0)))} m² "
+                    f"{NOMI_SCENARI[sc]}" for sc in SCENARI)
+    regola = f" ({esito['pezzo_min_regola']})" if esito.get("pezzo_min_automatico") and esito.get("pezzo_min_regola") else ""
+    b.append(R.Paragrafo(testo=f"Margine dai confini {numero(esito.get('margine_m', 5))} m; pezzo minimo utile {pm}{regola} "
+                               f"(i pezzi più piccoli non si usano); la parte esclusa è disegnata come un unico retino, senza "
+                               f"distinguere gli strati; superficie "
+                               f"specifica {numero(ha['terra'], 1)} ha/MWp a terra, {numero(ha['agrivoltaico'], 1)} ha/MWp "
+                               "agrivoltaico. Lettura «norma»: effetto dei vincoli secondo la legge; «prudente»: criterio "
+                               "dell'analista (per esempio le aree dei vincoli paesaggistici escluse invece che condizionate). "
+                               f"Nota: {esito.get('nota_superficie', '')}."))
+    tab = esito.get("particelle_tabella") or []
+    if tab:
+        b.append(R.Tabella(titolo=f"Per particella (lettura «{lettura}»)",
+                           intestazioni=["Particella", "Superficie m²", "Esclusa m²", "Motivo dell'esclusione", "Condizionata m²",
+                                         "Utile FV a terra m²", "Utile agrivoltaico m²"],
+                           righe=[[_rif(p), round(p["superficie_m2"]), round(p["letture"][lettura]["esclusa_m2"]),
+                                   "; ".join(p["letture"][lettura]["motivi"])[:300] or "—",
+                                   round(p["letture"][lettura]["condizionata_m2"]), round(p["letture"][lettura]["utile_terra_m2"]),
+                                   round(p["letture"][lettura]["utile_agrivoltaico_m2"])] for p in tab[:40]],
+                           decimali=[None, 0, 0, None, 0, 0, 0]))
     ut = esito["utilizzabile_m2"]
-    voci = [R.Voce(chiave="Superficie del terreno", valore=f"{numero(sup)} m²"),
-            R.Voce(chiave="Margine perimetrale", valore=f"{numero(esito.get('margine_m', 5))} m"),
-            R.Voce(chiave="Superficie esclusa (vincoli e margine)", valore=f"{numero(max(0.0, sup - ut))} m²"),
-            R.Voce(chiave="Superficie utilizzabile", valore=f"{numero(ut)} m² ({numero(ut / 10000, 2)} ha, {numero(100 * ut / sup if sup else 0)} %)"),
-            R.Voce(chiave="Superficie specifica", valore=f"{numero(esito['ha_mwp'], 1)} ha per MWp ({'agrivoltaico' if esito.get('agrivoltaico') else 'a terra'})"),
-            R.Voce(chiave="Potenza installabile", valore=_kw(esito["potenza_installabile_kwp"])),
-            R.Voce(chiave="Potenza di riferimento", valore=_kw(esito["potenza_kwp"])),
-            R.Voce(chiave="Superficie necessaria per la potenza di riferimento", valore=f"{numero(esito['superficie_necessaria_m2'])} m²"),
-            R.Voce(chiave="Confronto", valore="la superficie utilizzabile basta" if esito.get("basta") else "la superficie utilizzabile non basta")]
-    sez.append(R.Sezione(titolo="Superficie utilizzabile e potenza installabile",
-                         blocchi=[R.ChiaveValore(voci=voci), R.Paragrafo(testo=f"Nota: {esito.get('nota_superficie', '')}. "
-                                  "Le superfici specifiche sono valori indicativi (accessi, cabine, distanze tra le file).")]))
+    b.append(R.ChiaveValore(voci=[
+        R.Voce(chiave=f"Superficie utile ({'agrivoltaico' if esito.get('agrivoltaico') else 'FV a terra'}, lettura «{lettura}»)",
+               valore=f"{_m2(ut)}, {numero(100 * ut / sup if sup else 0)} % del terreno"),
+        R.Voce(chiave="Potenza installabile", valore=_kw(esito["potenza_installabile_kwp"])),
+        R.Voce(chiave="Superficie necessaria per la potenza di riferimento", valore=f"{numero(esito['superficie_necessaria_m2'])} m²"),
+        R.Voce(chiave="Confronto", valore="la superficie utile basta" if esito.get("basta") else "la superficie utile non basta")]))
+    sez.append(R.Sezione(titolo="1. Si può fare?", blocchi=b))
 
-    # producibilità
+    # 2. Dove sono i vincoli?
+    b = [R.Paragrafo(testo="Per ogni strato: effetto sul progetto (esclude, condiziona, da verificare, informativo; tra parentesi "
+                           "l'effetto nella lettura prudente, se diverso), esito sul terreno, quota del terreno coperta (con la "
+                           "fascia di rispetto, se c'è), distanza minima e riferimento normativo. «Dato non ancora disponibile» "
+                           "vuol dire che l'archivio non è ancora sul server: non va letto come «nessun vincolo». Le geometrie "
+                           "degli strati con licenza chiusa non si mostrano: se ne danno solo le superfici e le distanze.")]
+    b += _tabella_gruppi(esito, dom.get("vincoli", {}).get("gruppi", ("ambiente", "paesaggio", "beni_culturali", "rischi")),
+                         gruppi_sem, NOMI_GRUPPI)
+    if not esito.get("paesaggio_verificato", True):
+        b.append(R.Avvertenza(livello="attenzione", testo=MOTIVO_PAESAGGIO[:1].upper() + MOTIVO_PAESAGGIO[1:] + "."))
+    if len(b) == 1:
+        b.append(R.Paragrafo(testo="Nessuno strato di vincoli è ancora nel registro di questa installazione."))
+    sez.append(R.Sezione(titolo="2. Dove sono i vincoli?", blocchi=b))
+
+    # 3. Cosa c'è intorno?
+    b = []
+    cu = esito.get("cumulo") or {}
+    if cu.get("fasce"):
+        b.append(R.Tabella(titolo="Impianti FV a terra già realizzati, per fascia di distanza dal terreno",
+                           intestazioni=["Entro (km)", "Impianti", "di cui OSM", "di cui TZ-SAM", "Superficie (ha)", "Potenza stimata (MWp)"],
+                           righe=[[f.get("km"), f.get("n"), f.get("n_osm"), f.get("n_tzsam"), f.get("ettari"), f.get("mwp")]
+                                  for f in cu["fasce"]], decimali=[1, 0, 0, 0, 1, 2]))
+    righe_a = [f"{a.get('sigla') or a.get('nome')}: {a.get('attribuzione') or ''}" + (f" – {a['nota']}" if a.get("nota") else "")
+               + ("" if a.get("disponibile") else " (archivio non ancora sul server)") for a in cu.get("archivi") or []]
+    if righe_a:
+        b.append(R.Elenco(voci=righe_a))
+    testo = cu.get("metodo") or "Censimento degli impianti già realizzati attorno al terreno, per gli impatti cumulativi."
+    if cu.get("doppioni"):
+        testo += f" Impianti TZ-SAM già contati con OSM (doppioni tolti): {numero(cu['doppioni'])}."
+    if cu.get("piu_vicino_m") is not None:
+        testo += f" Impianto più vicino a {numero(cu['piu_vicino_m'] / 1000, 2)} km."
+    if cu.get("nota_nc"):
+        testo += f" I numeri {cu['nota_nc']}."
+    if cu.get("nota"):
+        testo += f" {cu['nota'][:1].upper() + cu['nota'][1:]}."
+    b.append(R.Paragrafo(testo=testo))
+    re_ = esito.get("rete") or {}
+    cp = re_.get("piu_vicina") or ((re_.get("cabine") or [None])[0])
+    if cp:
+        b.append(R.ChiaveValore(voci=[
+            R.Voce(chiave="Cabina primaria più vicina", valore=f"{cp.get('nome') or cp.get('codice_cp') or '—'}"
+                   + (f" ({cp['gestore']})" if cp.get("gestore") else "")),
+            R.Voce(chiave="Distanza dal terreno", valore=f"{numero(float(cp.get('distanza_m') or 0) / 1000, 2)} km in linea d'aria"),
+            R.Voce(chiave="Saturazione", valore=cp.get("livello") or "senza dato"),
+            R.Voce(chiave="Area convenzionale GSE (solo codice)", valore=cp.get("area_gse") or "—")]))
+        if len(re_.get("cabine") or []) > 1:
+            b.append(R.Tabella(titolo="Altre cabine primarie vicine",
+                               intestazioni=["Cabina", "Codice cabina", "Area GSE (codice)", "Gestore", "Distanza (km)", "Saturazione"],
+                               righe=[[x.get("nome") or "—", x.get("codice_cp") or "—", x.get("area_gse") or "—", x.get("gestore") or "—",
+                                       round(float(x.get("distanza_m") or 0) / 1000, 2), x.get("livello") or "senza dato"]
+                                      for x in re_["cabine"][1:]], decimali=[None, None, None, None, 2, None]))
+        cc = re_.get("criticita_comune")
+        if cc:
+            b.append(R.Paragrafo(testo=f"Criticità del comune (classificazione di EuGEnio sui dati di e-distribuzione): livello {cc.get('livello') or 'senza dato'}"
+                                       + (f", dato del {cc['data']}" if cc.get("data") else "") + "."))
+        b.append(R.Paragrafo(testo="Distanza in linea d'aria dal bordo del terreno alla cabina. L'area convenzionale del GSE è "
+                                   f"riportata solo col suo codice ({NOTA_GSE_TESTO}); la connessione si verifica col preventivo "
+                                   "del gestore di rete."))
+    else:
+        b.append(R.Paragrafo(testo=re_.get("nota") or "Dati della rete elettrica non disponibili."))
+    b += _tabella_gruppi(esito, [g for g in dom.get("intorno", {}).get("gruppi", ("cumulo", "rete", "sole"))], gruppi_sem, NOMI_GRUPPI)
     so = esito.get("sole") or {}
     voci = [R.Voce(chiave="Producibilità specifica", valore=f"{numero(so.get('kwh_kwp'))} kWh/kWp all'anno" if so.get("kwh_kwp") else "—")]
     if so.get("energia_mwh_riferimento") is not None:
         voci.append(R.Voce(chiave="Energia con la potenza di riferimento", valore=f"{numero(so['energia_mwh_riferimento'])} MWh all'anno"))
         voci.append(R.Voce(chiave="Energia con la potenza installabile", valore=f"{numero(so['energia_mwh_installabile'])} MWh all'anno"))
     voci.append(R.Voce(chiave="Metodo", valore=so.get("metodo") or so.get("nota") or "—"))
-    sez.append(R.Sezione(titolo="Producibilità", blocchi=[R.ChiaveValore(voci=voci)]))
+    b.append(R.ChiaveValore(voci=voci))
+    sez.append(R.Sezione(titolo="3. Cosa c'è intorno?", blocchi=b))
 
-    # cumulo
-    cu = esito.get("cumulo") or {}
-    b = []
-    if cu.get("fasce"):
-        b.append(R.Tabella(titolo=f"Impianti FV a terra già realizzati entro {numero(cu.get('raggio_km', 30))} km",
-                           intestazioni=["Entro (km)", "Impianti", "Superficie (ha)", "Potenza stimata (MWp)"],
-                           righe=[[f.get("km"), f.get("n"), round(float(f.get("area_m2") or 0) / 10000, 1),
-                                   round(float(f.get("potenza_kwp") or 0) / 1000, 2)] for f in cu["fasce"]],
-                           decimali=[0, 0, 1, 2]))
-    if cu.get("impianti"):
-        b.append(R.Tabella(titolo="Impianti più vicini", intestazioni=["Impianto", "Distanza (km)", "Superficie (ha)", "Potenza stimata (kWp)", "Fonte"],
-                           righe=[[x.get("nome") or "—", round(float(x.get("distanza_m") or 0) / 1000, 2),
-                                   round(float(x.get("area_m2") or 0) / 10000, 2), round(float(x.get("potenza_kwp") or 0)),
-                                   x.get("fonte") or ""] for x in cu["impianti"][:15]],
-                           decimali=[None, 2, 2, 0, None]))
-    if cu.get("progetti"):
-        b.append(R.Paragrafo(testo=f"Progetti in iter nel comune (elaborazione, senza i dati di origine): {cu['progetti'] if isinstance(cu['progetti'], str) else len(cu['progetti'])}."))
-    b.append(R.Paragrafo(testo=cu.get("nota") or ("Censimento degli impianti già realizzati attorno al terreno, per gli impatti "
-                                                  "cumulativi; potenza stimata dalla superficie.")))
-    sez.append(R.Sezione(titolo="Impianti esistenti e cumulo", blocchi=b))
-
-    # rete
-    re_ = esito.get("rete") or {}
-    b = []
-    if re_.get("cabine"):
-        b.append(R.Tabella(titolo="Cabine primarie più vicine",
-                           intestazioni=["Cabina", "Codice cabina", "Area GSE (codice)", "Gestore", "Distanza (km)", "Saturazione"],
-                           righe=[[x.get("nome") or "—", x.get("codice_cp") or "—", x.get("area_gse") or "—", x.get("gestore") or "—",
-                                   round(float(x.get("distanza_m") or 0) / 1000, 2), x.get("livello") or "senza dato"] for x in re_["cabine"]],
-                           decimali=[None, None, None, None, 2, None]))
-        cc = re_.get("criticita_comune")
-        if cc:
-            b.append(R.Paragrafo(testo=f"Criticità del comune (classificazione di EuGEnio sui dati di e-distribuzione): livello {cc.get('livello') or 'senza dato'}"
-                                       + (f", dato del {cc['data']}" if cc.get("data") else "") + "."))
-        b.append(R.Paragrafo(testo="Distanza in linea d'aria dal centro del terreno. L'area convenzionale del GSE è riportata solo "
-                                   f"col suo codice ({NOTA_GSE_TESTO}); la connessione si verifica col preventivo del gestore di rete."))
-    else:
-        b.append(R.Paragrafo(testo=re_.get("nota") or "Dati della rete elettrica non disponibili."))
-    sez.append(R.Sezione(titolo="Rete elettrica", blocchi=b))
-
-    # avvertenza legale
+    # verifiche non fatte e avvertenza
+    vn = esito.get("verifiche_non_fatte") or [dict(x) for x in VERIFICHE_NON_FATTE]
+    sez.append(R.Sezione(titolo="Verifiche non fatte da questo controllo", blocchi=[
+        R.Tabella(intestazioni=["Verifica", "Perché non c'è / come farla", "A chi chiedere"],
+                  righe=[[x["voce"], x["come"], x["chi"]] for x in vn]),
+        R.Paragrafo(testo="Restano da verificare in ogni caso:"), R.Elenco(voci=list(DA_VERIFICARE))]))
     sez.append(R.Sezione(titolo="Avvertenza", blocchi=[
-        R.Avvertenza(testo=esito.get("avvertenza") or AVVERTENZA_TESTO),
-        R.Paragrafo(testo="Restano da verificare in ogni caso:"), R.Elenco(voci=list(DA_VERIFICARE)),
+        R.Avvertenza(testo=esito.get("avvertenza") or AVVERTENZA_TESTO)] + ([
+        R.Avvertenza(livello="attenzione", testo="Licenza di questa relazione: CC BY-NC 4.0 (uso non commerciale), perché i numeri "
+                     "del cumulo includono dati TZ-SAM di TransitionZero (CC BY-NC 4.0).")]
+        if (esito.get("cumulo") or {}).get("nota_nc") else []) + [
         R.Paragrafo(testo=f"Analisi EuGEnio versione {esito.get('versione', '')}; strati e regole come nel registro della fase 18 "
                           "(codice aperto su github.com/statocritico/eugenio).")]))
 
@@ -371,12 +481,26 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
         if f not in visti:
             visti.add(f)
             fonti.append(R.Fonte(testo=f[:1000]))
-    fonti.append(R.Fonte(testo="Elaborazione: EuGEnio – eugenio.statocritico.it (dati elaborati CC BY 4.0)", url=R.SITO))
+    nc = bool((esito.get("cumulo") or {}).get("nota_nc"))
+    fonti.append(R.Fonte(testo="Elaborazione: EuGEnio – eugenio.statocritico.it (dati elaborati "
+                               + ("CC BY-NC 4.0: contiene numeri derivati da TZ-SAM, uso non commerciale)" if nc else "CC BY 4.0)"),
+                         url=R.SITO))
     ps = esito.get("particelle") or []
     return R.Documento(titolo="Valutazione vincoli per fotovoltaico a terra",
                        sottotitolo=f"Relazione di fattibilità preliminare – {_terreno_testo(esito)}"[:300],
                        nome_file=(f"vincoli_fv_{ps[0]['riferimento']}" if ps else "vincoli_fv_terreno")[:100],
                        sezioni=sez, fonti=fonti[:100])
+
+
+def _rif(p: dict) -> str:
+    if p.get("foglio"):
+        return f"{p.get('comune') or ''}{' sez. ' + p['sezione'] if p.get('sezione') else ''} fg. {p['foglio']} part. {p.get('particella', '')}".strip()
+    return p.get("riferimento") or "terreno"
+
+
+HA = {"terra": 1.4, "agrivoltaico": 2.5}
+LETTURE_TESTO = {"norma": "norma (effetto dei vincoli secondo la legge)",
+                 "prudente": "prudente (criterio dell'analista: alcune aree condizionate sono escluse)"}
 
 
 NOTA_GSE_TESTO = "area convenzionale proposta dalla mappa del GSE; verifica ufficiale: GSE"

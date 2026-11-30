@@ -56,6 +56,7 @@ vicino_m = 500
 fonte = "Prova"
 licenza = "licenza chiusa"
 mostrabile = false
+effetto_prudente = "esclude"
 modulo = "strati_prova"
 
 [[strato]]
@@ -107,6 +108,9 @@ class WfsFinto:
         return gml_particelle([(r, g) for r, g in self.particelle if g.intersects(q)])
 
 
+ambiente_visti: dict = {}
+
+
 @pytest.fixture()
 def ambiente(tmp_path, monkeypatch):
     dati = tmp_path / "dati"
@@ -137,18 +141,27 @@ def ambiente(tmp_path, monkeypatch):
     async def nessuna_tessera(z, x, y):          # nessuna rete: la mappa della relazione è lo schema
         return None
     monkeypatch.setattr(RZ, "prendi_tessera", nessuna_tessera)
-    # moduli degli altri agenti: idonee (C) e cumulo (D) di prova
-    idonee = types.SimpleNamespace(classifica=lambda esiti, ctx: {
-        "regime": "cer" if ctx["cer"] else "ordinario", "classe": "idonea", "procedura": "PAS",
-        "criteri": [{"codice": "art. 11-bis c. 1 lett. c", "testo": "aree agricole entro 500 m da zone industriali", "soddisfatto": True,
-                     "misura": "distanza 230 m"}], "nota": "regole di prova"})
-    cumulo = types.SimpleNamespace(radar=lambda terreno, ctx, raggio_km=30: {
-        "disponibile": True, "raggio_km": raggio_km,
-        "fasce": [{"km": k, "n": n, "area_m2": n * 25000.0, "potenza_kwp": n * 1700.0} for k, n in ((1, 0), (3, 1), (5, 2), (10, 4), (20, 9), (30, 15))],
-        "impianti": [{"nome": "Impianto A (prova)", "distanza_m": 2200, "area_m2": 30000, "potenza_kwp": 2100, "fonte": "TZ-SAM (CC BY 4.0)"}],
-        "fonti": [{"testo": "Impianti FV: TZ-SAM (CC BY 4.0) e OpenStreetMap (ODbL)", "url": "https://example.org/tzsam"}]})
+    # impianti FV esistenti: due archivi separati (OSM e TZ-SAM), un doppione
+    FR.scrivi_archivio(dati / "fv_vincoli" / "impianti_fv_osm.sqlite", {"id": "impianti_fv_osm"},
+                       [(box(12.520, 44.020, 12.522, 44.022), "Impianto A (prova)", "fv", {"mwp_stimati": 2.1}),
+                        (box(12.560, 44.030, 12.565, 44.033), "Impianto B (prova)", "fv", {})], passo=1e9)
+    FR.scrivi_archivio(dati / "fv_vincoli" / "impianti_fv_tzsam.sqlite", {"id": "impianti_fv_tzsam"},
+                       [(box(12.5205, 44.0205, 12.5215, 44.0215), "", "fv", {}),                   # dentro A: doppione
+                        (box(12.540, 44.020, 12.541, 44.021), "", "fv", {"mwp_stimati": 0.5})], passo=1e9)
+    # modulo delle aree idonee (C) di prova: registra il contesto
+    visti = {}
+
+    def classifica(esiti, ctx):
+        visti.update(ctx)
+        return {"regime": "cer" if ctx["cer"] else "ordinario", "classe": "idonea", "procedura": "PAS", "in_evidenza": ctx["cer"],
+                "criteri": [{"codice": "art. 11-bis c. 1 lett. c", "testo": "aree agricole entro 500 m da zone industriali",
+                             "soddisfatto": True, "misura": "distanza 230 m"}], "nota": "regole di prova",
+                "motivi": ["aree agricole entro 500 m da zone industriali (prova)"], "avvertenze": []}
+    idonee = types.SimpleNamespace(classifica=classifica)
     vero = FV.modulo
-    monkeypatch.setattr(FA, "modulo", lambda n: {"idonee": idonee, "cumulo": cumulo}.get(n) or vero(n))
+    monkeypatch.setattr(FA, "modulo", lambda n: {"idonee": idonee}.get(n) or vero(n))
+    ambiente_visti.clear()
+    ambiente_visti.update({"ctx": visti})
     app = FastAPI()
     app.include_router(F.router)
     return TestClient(app), finto, dati
@@ -156,7 +169,7 @@ def ambiente(tmp_path, monkeypatch):
 
 CORPO = {"particelle": [{"comune": "Rimini", "sezione": "", "foglio": "73", "particella": "140"},
                         {"comune": "099014", "foglio": "0073", "particella": "141"}],
-         "potenza_kwp": 900, "cer": True, "agrivoltaico": False, "raggio_cumulo_km": 30, "area_gse": "AC001234"}
+         "potenza_kwp": 900, "cer": True, "agrivoltaico": False, "fasce_km": [1, 3, 5, 10], "area_gse": "AC001234", "lettura": "norma"}
 
 
 # ---------------------------------------------------------------------------------------------- registro e archivio
@@ -256,11 +269,35 @@ def test_analisi(ambiente):
     assert d["basta"] and d["giudizio"] == "fattibile con condizioni"
     assert any("Parco di prova" in m for m in d["motivi"]) and any("non ancora disponibili" in m for m in d["motivi"])
     assert d["idoneita"]["classe"] == "idonea" and d["idoneita"]["regime"] == "cer"
-    assert d["cumulo"]["fasce"][-1]["km"] == 30
+    f = {x["km"]: x for x in d["cumulo"]["fasce"]}
+    assert list(f) == [1, 3, 5, 10] and d["cumulo"]["doppioni"] == 1 and (f[1]["n"], f[3]["n"], f[5]["n"]) == (1, 2, 3)
+    assert f[3]["n_tzsam"] == 1 and "CC BY-NC" in d["cumulo"]["nota_nc"] and f[1]["mwp"] == 2.1
     assert d["rete"]["cabine"][0]["nome"] == "CP PROVA NORD" and d["rete"]["cabine"][0]["area_gse"] == "AC001234"
+    assert d["rete"]["piu_vicina"]["nome"] == "CP PROVA NORD" and d["rete"]["piu_vicina"]["distanza_m"] < 1500   # dal bordo
+    # contesto delle regole regionali dalla particella
+    assert ambiente_visti["ctx"]["comune_istat"] == "099014" and ambiente_visti["ctx"]["regione"] == "Emilia-Romagna"
+    # due letture, due scenari, tabella per particella
+    a = d["aree"]
+    assert a["prudente"]["terra"]["utile_m2"] < a["norma"]["terra"]["utile_m2"] and a["prudente"]["terra"]["geometria"] is None
+    assert a["norma"]["terra"]["geometria"] is not None and d["utilizzabile"] == a["norma"]["terra"]["geometria"]
+    righe = {r["particella"]: r for r in d["particelle_tabella"]}
+    assert set(righe) == {"140", "141"} and righe["140"]["letture"]["norma"]["motivi"] == ["Parco di prova"]
+    assert righe["141"]["letture"]["prudente"]["esclusa_m2"] > 0 and righe["141"]["letture"]["norma"]["condizionata_m2"] > 0
+    assert d["giudizi"]["prudente"]["giudizio"] and len(d["verifiche_non_fatte"]) == 5
+    assert d["esclusa"]["type"] in ("Polygon", "MultiPolygon")           # V2: retino unico della parte esclusa
+    assert d["pezzo_min_automatico"] and d["pezzo_min_m2"] == 1260        # V7: 10 % di 0,9 MWp × 1,4 ha/MWp
+    # V1: senza lettura vale «prudente»
+    corpo = {k: v for k, v in CORPO.items() if k != "lettura"}
+    assert c.post("/api/fv-vincoli/analisi", json=corpo).json()["lettura"] == "prudente"
     assert d["area_gse"] == "AC001234" and "verifica ufficiale: GSE" in d["nota_area_gse"]
     assert {g["gruppo"]: g["semaforo"] for g in d["gruppi"]} == {"ambiente": "rosso", "paesaggio": "giallo", "rischi": "grigio"}
     assert any("Agenzia delle Entrate" in f["testo"] for f in d["fonti"]) and any("TZ-SAM" in f["testo"] for f in d["fonti"])
+    assert set(d["gruppi_letture"]) == {"norma", "prudente"}
+    # lettura prudente: la fascia del fiume (licenza chiusa) esclude, l'area utile non ha geometria
+    p = c.post("/api/fv-vincoli/analisi", json={**CORPO, "lettura": "prudente", "pezzo_min_m2": 0, "margine_m": 0}).json()
+    assert p["lettura"] == "prudente" and p["utilizzabile"] is None and "licenza" in p["nota_superficie"]
+    assert c.post("/api/fv-vincoli/analisi", json={**CORPO, "fasce_km": [60]}).status_code == 422
+    assert c.post("/api/fv-vincoli/analisi", json={**CORPO, "lettura": "boh"}).status_code == 422
     assert "certificato di destinazione urbanistica" in d["avvertenza"]
 
 
@@ -295,7 +332,7 @@ def test_limite_per_ip(ambiente, monkeypatch):
 
 # ---------------------------------------------------------------------------------------------- info e strati
 def test_info_e_strati(ambiente):
-    c, _, _ = ambiente
+    c, _, dati = ambiente
     i = c.get("/api/fv-vincoli/info").json()
     st = {s["id"]: s for s in i["strati"]}
     assert i["disponibile"] and st["prova_parco"]["pronto"] and not st["prova_frane"]["pronto"]
@@ -305,6 +342,16 @@ def test_info_e_strati(ambiente):
     assert c.get("/api/fv-vincoli/strati", params={"id": "prova_fiumi", "bbox": "12.49,44.01,12.52,44.03"}).status_code == 403
     assert c.get("/api/fv-vincoli/strati", params={"id": "boh", "bbox": "12.49,44.01,12.52,44.03"}).status_code == 404
     assert c.get("/api/fv-vincoli/strati", params={"id": "prova_parco", "bbox": "10,40,12,42"}).status_code == 400
+    assert i["fasce_km"] == [1, 3, 5, 10, 20] and i["fasce_max_km"] == 50 and i["pezzo_min_limiti"] == [1000, 10000] and i["lettura_predefinita"] == "prudente"
+    cu = {a["id"]: a for a in i["cumulo"]}
+    assert cu["impianti_fv_osm"]["pronto"] and "CC BY-NC" in cu["impianti_fv_tzsam"]["licenza"]
+    # impianti esistenti come strati accendibili: riquadro grande ammesso (cerchio della fascia più lontana)
+    r = c.get("/api/fv-vincoli/strati", params={"id": "impianti_fv_tzsam", "bbox": "11.9,43.6,13.1,44.5"})
+    assert r.status_code == 200 and len(r.json()["features"]) == 2 and "uso non commerciale" in r.json()["nota"]
+    # archivio costruito da un ripiego chiuso: la tabella info lo dice e la rotta non lo mostra
+    FR.scrivi_archivio(dati / "fv_vincoli" / "prova_parco.sqlite", {"id": "prova_parco", "mostrabile": "false"},
+                       [(PARCO, "Parco", "zona B", {})])
+    assert c.get("/api/fv-vincoli/strati", params={"id": "prova_parco", "bbox": "12.49,44.01,12.52,44.03"}).status_code == 403
 
 
 # ---------------------------------------------------------------------------------------------- relazione PDF
@@ -321,14 +368,22 @@ def test_relazione_pdf_con_schema(ambiente):
     assert "vincoli_fv_h294_007300_140.pdf" in r.headers["content-disposition"]
     t = " ".join(_testo_pdf(r.content).split())
     for x in ("Valutazione vincoli per fotovoltaico a terra", "Rimini", "foglio 73 particella 140", "FATTIBILE CON CONDIZIONI",
-              "Parco di prova", "nella fascia di rispetto", "dato non ancora disponibile", "Aree idonee", "art. 11-bis",
-              "Superficie utilizzabile", "Producibilità", "Impianti esistenti e cumulo", "Impianto A (prova)",
+              "1. Si può fare?", "2. Dove sono i vincoli?", "3. Cosa c'è intorno?", "Area utile nelle due letture",
+              "Per particella", "agrivoltaico", "prudente",
+              "Parco di prova", "nella fascia di rispetto", "dato non ancora disponibile", "aree idonee", "art. 11-bis",
+              "Producibilità", "per fascia di distanza", "TZ-SAM", "uso non commerciale", "Cabina primaria più vicina",
               "CP PROVA NORD", "AC001234", "verifica ufficiale: GSE", "Agenzia delle Entrate", "CC BY 4.0",
-              "certificato di destinazione urbanistica", "Schema del terreno", "900 kWp"):
+              "Verifiche non fatte", "Usi civici", "Gasdotti", "Acquedotti", "MT/BT",
+              "certificato di destinazione urbanistica", "Schema del terreno", "900 kWp", "retino rosso unico",
+              "Lettura dei vincoli", "norma (effetto dei vincoli secondo la legge)", "CC BY-NC 4.0: contiene numeri"):
         assert x in t, x
     # numeri col punto delle migliaia (superficie in m²)
     import re
     assert re.search(r"\d{1,3}\.\d{3} m²", t)
+    # lettura prudente: l'area utile tagliata da uno strato a licenza chiusa non si disegna
+    r = c.post("/api/fv-vincoli/relazione?formato=pdf", json={**CORPO, "lettura": "prudente"})
+    t = " ".join(_testo_pdf(r.content).split())
+    assert r.status_code == 200 and "superficie utile non disegnata" in t
 
 
 def test_relazione_con_ortofoto(ambiente, monkeypatch):

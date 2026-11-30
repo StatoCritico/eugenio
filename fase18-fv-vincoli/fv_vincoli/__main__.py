@@ -1,10 +1,12 @@
 """Riga di comando della fase 18 (sull'host, venv della fase 18).
 
   python -m fv_vincoli info [--dati DIR]                    strati del registro, moduli presenti e archivi pronti
-  python -m fv_vincoli scarica --gruppo ambiente [--dest DIR]   chiama scarica(dest) dei moduli del gruppo (o --modulo X)
+  python -m fv_vincoli scarica --gruppo ambiente [--dest DIR]   chiama scarica(dest) dei moduli del gruppo (o --modulo X;
+                                                                --gruppo infrastrutture = modulo strati_infrastrutture)
   python -m fv_vincoli costruisci [--gruppo X] [--dest DIR]     chiama costruisci(dest) dei moduli (tutti se senza gruppo)
   python -m fv_vincoli analizza --particella H294:_:73:140 [--particella …] --potenza 900 [--cer] [--agrivoltaico]
-                                [--geojson terreno.geojson] [--dati DIR] [--wfs --centro LON,LAT]
+                                [--geojson terreno.geojson] [--dati DIR] [--wfs --centro LON,LAT] [--fasce 1,3,5,10,20]
+                                [--lettura norma|prudente] [--margine 5] [--pezzo-min 5000] [--comune-istat 099014]
       analisi completa da riga di comando (JSON). La particella si legge da un GeoJSON (--geojson) o, con --wfs, dal
       WFS catastale dell'Agenzia delle Entrate (CC BY 4.0) con la stessa ricerca dell'api (fogli del comune, poi particelle
       del foglio): «belfiore:sezione:foglio:particella», sezione «_» se non c'è.
@@ -20,13 +22,22 @@ import logging
 import sys
 from pathlib import Path
 
-from . import DATI, REGISTRO, file_archivio, modulo, moduli, registro
+from . import DATI, GRUPPI, REGISTRO, file_archivio, modulo, moduli, registro
 
 
 def _moduli_scelti(strati: list[dict], gruppo: str | None, nome: str | None) -> list[str]:
+    """Moduli da chiamare: quello indicato, oppure quelli degli strati del gruppo; `--gruppo X` vale anche come nome breve
+    del modulo (`strati_X` o `X`, es. `--gruppo infrastrutture` → `strati_infrastrutture`, i cui strati stanno nel gruppo
+    «idonee»)."""
     if nome:
         return [nome]
-    return moduli([s for s in strati if not gruppo or s["gruppo"] == gruppo])
+    scelti = moduli([s for s in strati if not gruppo or s["gruppo"] == gruppo])
+    if gruppo:
+        trovati = [n for n in (f"strati_{gruppo}", gruppo) if n in moduli(strati) or modulo(n) is not None]
+        if not trovati and gruppo not in GRUPPI:
+            trovati = [f"strati_{gruppo}"]          # così il resoconto dice «modulo assente» invece di non dire niente
+        scelti += [n for n in trovati[:1] if n not in scelti]
+    return scelti
 
 
 def _esegui(funzione: str, strati: list[dict], gruppo: str | None, nome: str | None, dest: Path) -> dict:
@@ -92,7 +103,13 @@ def main(argv: list[str] | None = None) -> int:
     a_.add_argument("--potenza", type=float, required=True, help="potenza di riferimento in kWp")
     a_.add_argument("--cer", action="store_true")
     a_.add_argument("--agrivoltaico", action="store_true")
-    a_.add_argument("--raggio", type=float, default=30, help="raggio del cumulo in km (1–50)")
+    a_.add_argument("--fasce", default=None, help="fasce del cumulo in km separate da virgole (predefinite 1,3,5,10,20; al più 50)")
+    a_.add_argument("--raggio", type=float, default=None, help="(vecchio) raggio del cumulo in km: fasce predefinite fino a lì")
+    a_.add_argument("--lettura", choices=("norma", "prudente"), default="prudente")
+    a_.add_argument("--margine", type=float, default=5.0, help="margine dai confini in m (predefinito 5)")
+    a_.add_argument("--pezzo-min", type=float, default=None, help="pezzo minimo utile in m² (predefinito: 10 %% della superficie necessaria, tra 1.000 e 10.000)")
+    a_.add_argument("--comune-istat", default="", help="codice ISTAT del comune (per le regole regionali)")
+    a_.add_argument("--regione", default="", help="regione (se manca si ricava dal codice ISTAT)")
     a_.add_argument("--dati", type=Path, default=DATI)
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -103,7 +120,9 @@ def main(argv: list[str] | None = None) -> int:
         out = _esegui(a.comando, strati, a.gruppo, a.modulo, a.dest)
     else:
         from .analisi import analizza
-        out = analizza(_terreno(a), a.potenza, a.cer, a.agrivoltaico, a.dati, strati=strati, raggio_cumulo_km=a.raggio)
+        out = analizza(_terreno(a), a.potenza, a.cer, a.agrivoltaico, a.dati, strati=strati, raggio_cumulo_km=a.raggio,
+                       fasce_km=a.fasce, lettura=a.lettura, margine_m=a.margine, pezzo_min_m2=a.pezzo_min,
+                       comune_istat=a.comune_istat, regione=a.regione)
     print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
     return 0
 

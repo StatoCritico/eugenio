@@ -42,7 +42,9 @@ def test_valuta_strato(dati):
     assert m["esito"] == "non_disponibile" and m["nota"] == FR.NOTA_MANCA
 
 
-def test_analizza_senza_moduli(dati):
+def test_analizza_senza_moduli(dati, monkeypatch):
+    monkeypatch.setattr(FA, "modulo", lambda n: None)          # indipendente dai moduli degli altri agenti (idonee.py…)
+    monkeypatch.setattr(sys.modules["fv_vincoli"], "modulo", lambda n: None)
     d = FA.analizza(T, 900, cer=True, dati=dati, strati=STRATI)
     assert d["cer"] and d["idoneita"]["classe"] == "da_verificare" and not d["cumulo"]["disponibile"]
     assert d["utilizzabile_m2"] < d["superficie_m2"] * 0.5 and d["sole"]["kwh_kwp"] > 1000
@@ -64,9 +66,103 @@ def test_analizza_con_moduli_di_prova(dati, monkeypatch):
 
 def test_giudizi():
     e = [{"effetto": "esclude", "esito": "interferenza", "quota": 1.0, "nome": "Parco"}]
+    pa = [{"effetto": "condiziona", "esito": "nessuna", "gruppo": "paesaggio", "nome": "Art. 142"}]
     assert FA.giudizio(10000, 0, 500, 0, e, {}, False)[0] == "non fattibile"
     assert FA.giudizio(10000, 9000, 500, 600, [], {"classe": "non_idonea"}, False)[0] == "critico"
-    assert FA.giudizio(10000, 9000, 500, 600, [], {"classe": "idonea"}, True)[0] == "fattibile"
+    assert FA.giudizio(10000, 9000, 500, 600, pa, {"classe": "idonea"}, True)[0] == "fattibile"
+    # senza strati del paesaggio (o con quelli non disponibili) al più «da verificare»
+    g, m = FA.giudizio(10000, 9000, 500, 600, [], {"classe": "idonea"}, True)
+    assert g == "da verificare" and m[0] == FA.MOTIVO_PAESAGGIO
+    nd = [{**pa[0], "esito": "non_disponibile"}]
+    assert FA.giudizio(10000, 9000, 500, 600, nd, {"classe": "idonea"}, True)[0] == "da verificare"
+
+
+def test_giudizio_cer_testo_di_idonee():
+    """Con CER e classe «ordinaria» niente «idoneità … non riconosciuta: regime ordinario»: per la CER l'area idonea non
+    serve per la deroga agricola. Si usano motivi e avvertenze di idonee.classifica."""
+    pa = [{"effetto": "condiziona", "esito": "nessuna", "gruppo": "paesaggio", "nome": "Art. 142"}]
+    i = {"classe": "ordinaria", "in_evidenza": True, "motivi": ["nessuna area idonea riconosciuta negli strati disponibili"],
+         "avvertenze": ["non controllato: siti FS (dato non disponibile)"], "agricolo": {"fv_a_terra": "ammesso_cer"}}
+    g, m = FA.giudizio(10000, 9000, 500, 600, pa, i, True)
+    assert g == "fattibile" and not any("non riconosciuta" in x for x in m)
+    assert "aree idonee: nessuna area idonea riconosciuta negli strati disponibili" in m
+    assert "aree idonee: non controllato: siti FS (dato non disponibile)" in m
+    g, m = FA.giudizio(10000, 9000, 500, 600, pa, {**i, "classe": "da_verificare", "motivi": ["siti FS: solo in parte"]}, True)
+    assert g == "fattibile con condizioni" and "aree idonee: siti FS: solo in parte" in m
+    agr = {**i, "agricolo": {"fv_a_terra": "vietato", "nota": "zona agricola: FV con moduli a terra non ammesso"}}
+    assert FA.giudizio(10000, 9000, 500, 600, pa, agr, False)[0] == "critico"
+    assert FA.giudizio(10000, 9000, 500, 600, pa, agr, False, agrivoltaico=True)[0] == "fattibile"
+
+
+def test_letture_scenari_e_particelle(dati):
+    """Lettura «norma» e «prudente» (effetto_prudente del registro), due scenari, pezzo minimo, tabella per particella,
+    geometria dell'area utile mai restituita se la taglia uno strato non mostrabile."""
+    strati = [{**STRATI[0], "mostrabile": True}, {**STRATI[1], "effetto_prudente": "esclude", "mostrabile": False}]
+    p1, p2 = box(12.500, 44.020, 12.503, 44.024), box(12.503, 44.020, 12.506, 44.024)
+    parts = [{"riferimento": "A", "geometria": p1}, {"riferimento": "B", "geometria": p2}]
+    d = FA.analizza(T, 900, dati=dati, strati=strati, particelle=parts, comune_istat="099014", regione="Emilia-Romagna",
+                    lettura="norma")
+    a = d["aree"]
+    assert set(a) == {"norma", "prudente"} and set(a["norma"]) == {"terra", "agrivoltaico"}
+    assert a["prudente"]["terra"]["utile_m2"] < a["norma"]["terra"]["utile_m2"]          # la fascia del fiume esclude
+    assert a["norma"]["terra"]["geometria"] is not None and d["utilizzabile"] is not None
+    assert a["prudente"]["terra"]["geometria"] is None and a["prudente"]["terra"]["geometria_riservata"]
+    assert d["giudizi"]["norma"]["giudizio"] and d["giudizi"]["prudente"]["giudizio"]
+    righe = {r["riferimento"]: r for r in d["particelle_tabella"]}
+    assert righe["A"]["letture"]["norma"]["esclusa_m2"] > 0.9 * righe["A"]["superficie_m2"]
+    assert "Esclude" in righe["A"]["letture"]["norma"]["motivi"] and righe["B"]["letture"]["norma"]["esclusa_m2"] == 0
+    assert righe["B"]["letture"]["prudente"]["esclusa_m2"] > 0 and righe["B"]["letture"]["norma"]["condizionata_m2"] > 0
+    assert righe["B"]["letture"]["norma"]["utile_terra_m2"] == pytest.approx(a["norma"]["terra"]["utile_m2"], rel=0.02)
+    # pezzo minimo enorme: niente di utile
+    z = FA.analizza(T, 900, dati=dati, strati=strati, pezzo_min_m2=1e7)
+    assert z["utilizzabile_m2"] == 0 and z["aree"]["norma"]["terra"]["pezzi_scartati"] >= 1 and z["giudizio"] == "non fattibile"
+    # lettura prudente (predefinita, V1): i campi principali sono i suoi; la parte esclusa c'è sempre come retino unico (V2)
+    p = FA.analizza(T, 900, dati=dati, strati=strati)
+    assert p["lettura"] == "prudente" and p["utilizzabile_m2"] == p["aree"]["prudente"]["terra"]["utile_m2"] and p["utilizzabile"] is None
+    assert p["esclusa"]["type"] in ("Polygon", "MultiPolygon") and p["aree"]["norma"]["terra"]["esclusa_geometria"]
+    # pezzo minimo dalla potenza (V7): 10 % della superficie necessaria, tra 1.000 e 10.000 m²
+    assert p["pezzo_min_automatico"] and p["pezzo_min_m2"] == 1260 and p["aree"]["prudente"]["agrivoltaico"]["pezzo_min_m2"] == 2250
+    assert FA.pezzo_minimo(100) == 1000 and FA.pezzo_minimo(50000) == 10000
+    assert len(d["verifiche_non_fatte"]) == 5 and [x["id"] for x in d["domande"]] == ["si_puo_fare", "vincoli", "intorno"]
+    with pytest.raises(ValueError):
+        FA.analizza(T, 900, dati=dati, strati=strati, lettura="a caso")
+
+
+def test_ctx_comune_e_regione(dati, monkeypatch):
+    visti = {}
+    finto = types.SimpleNamespace(classifica=lambda e, c: visti.update(c) or {"classe": "ordinaria", "motivi": []},
+                                  regione=lambda c: "Emilia-Romagna" if c.get("comune_istat", "").startswith("099") else None)
+    monkeypatch.setattr(FA, "modulo", lambda n: {"idonee": finto}.get(n))
+    d = FA.analizza(T, 900, cer=True, dati=dati, strati=STRATI, comune_istat="099014")
+    assert visti["comune_istat"] == "099014" and visti["regione"] == "Emilia-Romagna" and d["regione"] == "Emilia-Romagna"
+
+
+def _impianti(cartella, nome, elementi):
+    FR.scrivi_archivio(cartella / f"{nome}.sqlite", {"id": nome, "licenza": "x"},
+                       [(g, n, "fv", {"area_m2": None, **a}) for g, n, a in elementi], passo=1e9)
+
+
+def test_cumulo_per_fasce(dati):
+    """OSM e TZ-SAM in archivi separati, somme senza doppioni, fasce dell'utente."""
+    from fv_vincoli import intorno as FI
+    vicino = box(12.510, 44.020, 12.512, 44.022)           # ~0,3 km a est
+    lontano = box(12.560, 44.020, 12.563, 44.023)          # ~4,3 km
+    _impianti(dati, "impianti_fv_osm", [(vicino, "A", {"mwp_stimati": 2.0}), (lontano, "B", {})])
+    _impianti(dati, "impianti_fv_tzsam", [(box(12.5105, 44.0205, 12.5115, 44.0215), "dup", {}),     # dentro A: doppione
+                                          (box(12.530, 44.020, 12.531, 44.021), "C", {"mwp_stimati": 0.4})])  # ~1,9 km
+    r = FI.cumulo_fasce(T, {"dati": dati}, [1, 3, 5])
+    f = {x["km"]: x for x in r["fasce"]}
+    assert r["disponibile"] and r["doppioni"] == 1 and r["fasce_km"] == [1, 3, 5]
+    assert (f[1]["n"], f[3]["n"], f[5]["n"]) == (1, 2, 3) and f[3]["n_tzsam"] == 1 and f[5]["n_osm"] == 2
+    assert f[1]["mwp"] == 2.0 and f[5]["ettari"] > f[3]["ettari"] and "CC BY-NC" in r["nota_nc"]
+    assert [a["sigla"] for a in r["archivi"]] == ["OSM", "TZ-SAM"] and all(a["disponibile"] for a in r["archivi"])
+    assert FI.fasce_valide("20, 1,3;3") == [1, 3, 20] and FI.fasce_valide(None) == [1, 3, 5, 10, 20]
+    with pytest.raises(ValueError):
+        FI.fasce_valide([60])
+    vuoto = FI.cumulo_fasce(T, {"dati": dati / "niente"}, None)
+    assert not vuoto["disponibile"] and vuoto["fasce"][0]["n"] == 0 and "non ancora preparato" in vuoto["nota"]
+    d = FA.analizza(T, 900, dati=dati, strati=STRATI, fasce_km=[2, 10])
+    assert [x["km"] for x in d["cumulo"]["fasce"]] == [2, 10]
 
 
 def test_registro_e_cli(tmp_path, capsys):
@@ -79,6 +175,21 @@ def test_registro_e_cli(tmp_path, capsys):
     g.write_text(json.dumps({"type": "Polygon", "coordinates": [list(T.exterior.coords)]}))
     assert CLI.main(["analizza", "--geojson", str(g), "--potenza", "300", "--dati", str(tmp_path)]) == 0
     assert json.loads(capsys.readouterr().out)["potenza_kwp"] == 300
+    assert CLI.main(["analizza", "--geojson", str(g), "--potenza", "300", "--dati", str(tmp_path), "--fasce", "2,4",
+                     "--lettura", "prudente", "--comune-istat", "099014"]) == 0
+    o = json.loads(capsys.readouterr().out)
+    assert o["lettura"] == "prudente" and o["cumulo"]["fasce_km"] == [2, 4] and o["comune_istat"] == "099014"
+    # --gruppo infrastrutture = modulo strati_infrastrutture (agente C), anche se i suoi strati sono nel gruppo «idonee»
+    assert CLI._moduli_scelti([{"modulo": "strati_infrastrutture", "gruppo": "idonee"}], "infrastrutture", None) == ["strati_infrastrutture"]
+    # senza rete: il modulo è finto (quello vero scaricherebbe l'estratto OSM)
+    finto = types.SimpleNamespace(scarica=lambda dest: f"scaricato in {dest.name}")
+    vero = CLI.modulo
+    CLI.modulo = lambda n: finto if n == "strati_infrastrutture" else None
+    try:
+        assert CLI.main(["scarica", "--gruppo", "infrastrutture", "--dest", str(tmp_path)]) == 0
+        assert json.loads(capsys.readouterr().out)["strati_infrastrutture"].startswith("scaricato")
+    finally:
+        CLI.modulo = vero
 
 
 def test_lettura_gml():
@@ -93,3 +204,26 @@ def test_lettura_gml():
     with pytest.raises(ValueError):
         FP.norm_foglio("7;3")
     assert len(FP.celle((12.0, 44.0, 12.03, 44.02))) == 3 * 3
+
+
+def test_letture_degli_esiti_e_mostrabile_dell_esito(dati, monkeypatch):
+    """Esiti con `letture` (moduli dell'agente A) e `mostrabile: false` nell'esito (archivio da un ripiego chiuso)."""
+    def valuta(t, ctx):
+        e = FR.valuta_strato(STRATI[1], t, ctx)
+        return [{**e, "effetto": "condiziona", "mostrabile": False,
+                 "letture": {"norma": {"effetto": "condiziona"}, "prudente": {"effetto": "esclude"}}}]
+    monkeypatch.setattr(FA, "modulo", lambda n: {"strati_prova": types.SimpleNamespace(valuta=valuta)}.get(n))
+    strati = [{**STRATI[1], "mostrabile": True}]                      # il registro direbbe «mostrabile»
+    d = FA.analizza(T, 900, dati=dati, strati=strati, lettura="prudente")
+    assert d["aree"]["prudente"]["terra"]["utile_m2"] < d["aree"]["norma"]["terra"]["utile_m2"]
+    assert d["utilizzabile"] is None and d["aree"]["prudente"]["terra"]["geometria_riservata"]
+    assert d["esiti"][0]["effetto_prudente"] == "esclude" and all(not k.startswith("_") for e in d["esiti"] for k in e)
+    assert [g["semaforo"] for g in FA.riassunto_gruppi(d["esiti"], "prudente")] == ["rosso"]
+
+
+def test_attributi_non_json(tmp_path):
+    import datetime
+    FR.scrivi_archivio(tmp_path / "d.sqlite", {"id": "d", "mostrabile": "false"},
+                       [(box(12.5, 44.0, 12.51, 44.01), "x", "t", {"data": datetime.date(2024, 5, 1)})])
+    assert FR.cerca(tmp_path / "d.sqlite", (12.4, 43.9, 12.6, 44.1))[0][3] == {"data": "2024-05-01"}
+    assert FR.archivio_mostrabile(tmp_path / "d.sqlite") is False

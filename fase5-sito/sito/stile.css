@@ -2138,3 +2138,17 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .pagina-fv-vincoli .tabella-scorre { margin-top: .5rem; }
 .fonti-vincoli { margin-top: var(--s3); font-size: var(--c-s); }
 .avvertenza-vincoli { border-left: 3px solid var(--attenzione); padding-left: .6rem; }
+/* (30/11/2026, fase 18) esiti in tre blocchi come le tre domande dell'analisi vincolistica, giudizio «da verificare»,
+   verifiche non fatte, parametri dell'area utile */
+.giudizio-blu { border-color: #4f6fa8; }
+.domanda-vincoli { margin: var(--s4) 0 0; padding-top: var(--s2); border-top: 2px solid var(--linea); }
+.domanda-vincoli > h3 { display: flex; align-items: baseline; gap: .5rem; margin-top: 0 !important; }
+.domanda-vincoli > h3 .n-domanda { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  background: var(--primario); color: var(--carta); font-size: var(--c-s); }
+.domanda-vincoli h4 { font: 600 var(--c-s)/1.3 var(--titoli); margin: var(--s3) 0 var(--s1); }
+.verifiche-non-fatte { margin-top: var(--s4); padding: .6rem 1rem; border: 1px dashed var(--bordo); border-radius: 8px; }
+.verifiche-non-fatte h3 { margin-top: 0 !important; }
+.verifiche-non-fatte li { margin: .2rem 0; }
+.parametri-vincoli { margin: var(--s2) 0; }
+.parametri-vincoli summary { cursor: pointer; font-weight: 600; font-size: var(--c-s); }
+.nota-lettura-esiti { font-size: var(--c-s); }

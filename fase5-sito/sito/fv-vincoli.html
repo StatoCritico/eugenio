@@ -181,26 +181,34 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     <p class="sotto">Un primo controllo dei vincoli per un impianto fotovoltaico a terra o agrivoltaico: indica il terreno con i
       <b>dati catastali</b> o sceglilo sulla mappa, scrivi la <b>potenza di riferimento</b> e premi «Analizza». La pagina dice
       quali vincoli toccano il terreno (ambiente, paesaggio, beni culturali, rischi, suolo), se è un'<b>area idonea</b>, quanta
-      superficie resta utilizzabile e quanta potenza ci sta, quanti impianti FV ci sono già intorno e qual è la cabina primaria
-      più vicina; poi scarichi la <b>relazione di fattibilità</b> in PDF.</p>
+      superficie resta utile (a terra e in agrivoltaico) e quanta potenza ci sta, quanti impianti FV ci sono già nelle fasce di
+      distanza che scegli e quanto è lontana la cabina primaria più vicina; poi scarichi la <b>relazione di fattibilità</b> in
+      PDF. Gli esiti seguono le tre domande dell'analisi vincolistica: <b>si può fare? dove sono i vincoli? cosa c'è
+      intorno?</b></p>
     <div class="mappa mappa-gl mappa-dettaglio" id="mappa-dettaglio" role="region" aria-label="Mappa con ortofoto, particelle catastali, terreno, vincoli e impianti FV esistenti"></div>
     <div class="comandi-ortofoto comandi-dettaglio">
       <label>Ortofoto <select id="fonte-dettaglio"><option value="">nessuna ortofoto</option></select></label>
       <div class="caselle-strati" id="caselle-strati"></div>
       <div class="caselle-strati" id="caselle-fv">
-        <label class="casella-strato"><input type="checkbox" id="strato-impianti" checked> Impianti FV esistenti</label>
-        <label class="casella-strato"><input type="checkbox" id="strato-raggio" checked> Cerchio del cumulo</label>
-        <label class="casella-strato"><input type="checkbox" id="strato-utilizzabile" checked> Superficie utilizzabile</label>
+        <label class="casella-strato"><input type="checkbox" id="strato-utilizzabile" checked> Area utile</label>
+        <label class="casella-strato"><input type="checkbox" id="strato-esclusa" checked> Parte esclusa (retino)</label>
+        <label class="casella-strato"><input type="checkbox" id="strato-raggio" checked> Fasce del cumulo</label>
+        <label class="casella-strato"><input type="checkbox" id="strato-osm"> Impianti FV esistenti – OpenStreetMap</label>
+        <label class="casella-strato"><input type="checkbox" id="strato-tzsam"> Impianti FV esistenti – TZ-SAM <span class="aiuto-breve">(CC BY-NC 4.0, uso non commerciale)</span></label>
+        <label class="casella-strato"><input type="checkbox" id="strato-cabina" checked> Cabina primaria più vicina</label>
       </div>
       <div class="caselle-strati" id="caselle-vincoli" aria-label="Strati dei vincoli"></div>
       <div id="posto-righello"></div>
       <div id="sposta-ortofoto"></div>
     </div>
     <div class="legenda legenda-rete" id="legenda-vincoli" aria-live="polite"></div>
-    <p class="aiuto">Il terreno ha il bordo giallo, la superficie utilizzabile è verde; i vincoli che si possono mostrare (secondo la
-      loro licenza) si accendono con le caselle e si vedono da vicino (zoom 12 e oltre). Gli impianti FV già realizzati sono i
-      punti arancioni, il cerchio è il raggio del cumulo. Con «Scegli sulla mappa» un clic prende la particella catastale che
-      contiene il punto, <b>Maiuscolo + clic</b> la aggiunge alle altre. Il righello misura distanze e aree.</p>
+    <p class="aiuto">Il terreno ha il bordo giallo, l'area utile (lettura e scenario scelti) è verde, la parte esclusa dai
+      vincoli ha un unico retino rosso (tutti i vincoli insieme, senza distinguerli); i vincoli che si possono
+      mostrare (secondo la loro licenza) si accendono con le caselle e si vedono da vicino (zoom 12 e oltre): degli altri si
+      danno solo superfici e distanze. Gli impianti FV già realizzati (OpenStreetMap e TZ-SAM, strati distinti) si accendono
+      dopo l'analisi, nel cerchio della fascia più lontana; i cerchi tratteggiati sono le fasce del cumulo, il punto viola
+      la cabina primaria più vicina. Con «Scegli sulla mappa» un clic prende la particella catastale che contiene il punto,
+      <b>Maiuscolo + clic</b> la aggiunge alle altre. Il righello misura distanze e aree.</p>
     <p class="aiuto attribuzione-gse" id="attribuzione-gse" hidden></p>
     <p class="attribuzione-ortofoto" id="attribuzione-ortofoto" aria-live="polite"></p>
     <div class="legenda-strati" id="legenda-strati" aria-live="polite" hidden></div>
@@ -217,7 +225,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         server di EuGEnio e nei file c'è solo il codice. Cabine primarie: posizioni © <a
         href="https://www.openstreetmap.org/copyright">contributori OpenStreetMap</a> (ODbL 1.0), saturazione di <a
         href="https://www.e-distribuzione.it/a-chi-ci-rivolgiamo/produttori/aree-critiche.html">e-distribuzione S.p.A.</a> (dati
-        pubblici, citati come fonte). Confini: <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0). Mappa: <a
+        pubblici, citati come fonte). Impianti FV esistenti: © <a href="https://www.openstreetmap.org/copyright">contributori
+        OpenStreetMap</a> (ODbL 1.0) e <a href="https://www.transitionzero.org/products/solar-asset-mapper">TZ-SAM ©
+        TransitionZero</a> (CC BY-NC 4.0, uso non commerciale), in due archivi separati; i numeri per fascia li sommano senza
+        doppioni. Confini: <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0). Mappa: <a
         href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3).</p>
       <p>È un <b>primo controllo indicativo</b>: non sostituisce il certificato di destinazione urbanistica, la consultazione degli
         strumenti di pianificazione e il parere degli enti. Uno strato «non ancora disponibile» non vuol dire «nessun vincolo».</p>
@@ -266,13 +277,34 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="campi-cer campi-vincoli">
         <label>Potenza di riferimento <span class="riga-unita"><input id="potenza" type="number" min="1" step="any" value="900" data-collegamento="kwp"
           aria-describedby="nota-cer"><select id="unita" data-collegamento="unita" aria-label="Unità della potenza"><option value="kwp">kWp</option><option value="mwp">MWp</option></select></span></label>
-        <label>Raggio del cumulo (km) <input id="raggio" type="number" min="1" max="50" step="1" value="30" data-collegamento="raggio"></label>
       </div>
       <label class="casella casella-cer"><input id="cer" type="checkbox" data-collegamento="cer"> <span><b>CER</b> – impianto per una
         comunità energetica rinnovabile: valuta e mostra in evidenza le aree idonee e l'area convenzionale del GSE del terreno</span></label>
       <p class="aiuto" id="nota-cer">La casella CER vale solo sotto 1 MWp (limite degli incentivi del GSE per le CER).</p>
       <label class="casella"><input id="agrivoltaico" type="checkbox" data-collegamento="agri"> Agrivoltaico (2,5 ha per MWp
         invece di 1,4: moduli sollevati e coltivazione sotto)</label>
+      <div class="campi-cer campi-vincoli">
+        <label>Lettura dei vincoli <select id="lettura" data-collegamento="lettura" aria-describedby="nota-lettura">
+          <option value="prudente" selected>prudente (criterio dell'analista)</option><option value="norma">norma (come dice la legge)</option></select></label>
+        <label>Fasce del cumulo (km) <input id="fasce" type="text" inputmode="decimal" value="1, 3, 5, 10, 20" data-collegamento="fasce"
+          aria-describedby="nota-fasce"></label>
+      </div>
+      <p class="aiuto" id="nota-lettura">«Prudente» (predefinita): le aree dei vincoli paesaggistici e simili si
+        <b>escludono</b>, come fa chi le scarta sempre; «norma»: <b>condizionano</b> (serve un'autorizzazione). Area utile,
+        giudizio e relazione seguono la lettura scelta; l'analisi calcola tutte e due, quindi cambiandola gli esiti si
+        aggiornano senza rifare l'analisi.</p>
+      <p class="aiuto" id="nota-fasce">Distanze dal bordo del terreno entro cui contare gli impianti FV già realizzati,
+        separate da virgole (decimali col punto, es. 2.5): al più 8 fasce e 50 km.</p>
+      <details class="parametri-vincoli">
+        <summary>Parametri dell'area utile</summary>
+        <div class="campi-cer campi-vincoli">
+          <label>Margine dai confini (m) <input id="margine" type="number" min="0" max="100" step="1" value="5" data-collegamento="margine"></label>
+          <label>Pezzo minimo utile (m²) <input id="pezzo" type="number" min="0" max="1000000" step="100" placeholder="dalla potenza" data-collegamento="pezzo"></label>
+        </div>
+        <p class="aiuto">I pezzi di terreno che restano liberi ma sono più piccoli del pezzo minimo non si usano. Se lasci
+          vuoto il campo, il pezzo minimo dipende dalla potenza: il 10 % della superficie necessaria (1,4 ha/MWp a terra, 2,5
+          in agrivoltaico), tra 1.000 e 10.000 m².</p>
+      </details>
       <div class="riga-campi">
         <button class="bottone" id="analizza" type="button">Analizza</button>
       </div>

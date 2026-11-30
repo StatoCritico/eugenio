@@ -6,13 +6,19 @@
 //     GET /api/fv-vincoli/particella, oppure «Scegli sulla mappa»: clic = la particella che contiene il punto
 //     (GET /api/fv-vincoli/particella/punto), Maiuscolo + clic = la aggiunge; più particelle = un solo terreno;
 //  2. impianto: potenza di riferimento (kWp o MWp), casella CER attiva SOLO sotto 1 MWp (sopra spenta e disabilitata, con la
-//     spiegazione), agrivoltaico, raggio del cumulo (1–50 km, 30 di predefinito);
-//  3. «Analizza» → POST /api/fv-vincoli/analisi: giudizio, esiti per gruppo con i semafori, aree idonee (in evidenza con la
-//     CER, insieme all'area convenzionale del GSE letta DAL BROWSER come in rete.js: poligono solo sulla mappa, al server e nei
-//     file solo il codice), superficie utilizzabile, potenza installabile, cumulo, rete; «Scarica la relazione (PDF)» →
-//     POST /api/fv-vincoli/relazione?formato=pdf con lo stesso corpo.
-// Mappa: ortofoto, particelle catastali (strati_gl.js), strati «mostrabili» dei vincoli (/api/fv-vincoli/strati), impianti FV
-// esistenti, cerchio del cumulo, righello. Collegamento salvabile: solo dati catastali e opzioni (mai file).
+//     spiegazione), agrivoltaico, lettura dei vincoli «norma» / «prudente» (decisione V1 aperta: l'analisi le calcola
+//     tutte e due, il menu cambia gli esiti senza rifarla), fasce del cumulo in km scritte dall'utente (predefinite 1, 3, 5,
+//     10, 20; al più 8 e 50 km), margine dai confini (5 m) e pezzo minimo utile (5.000 m²);
+//  3. «Analizza» → POST /api/fv-vincoli/analisi; esiti in tre blocchi come le tre domande del webinar: «Si può fare?» (aree
+//     idonee, in evidenza con la CER insieme all'area convenzionale del GSE letta DAL BROWSER come in rete.js: poligono solo
+//     sulla mappa, al server e nei file solo il codice; area utile nei due scenari FV a terra / agrivoltaico; tabella per
+//     particella), «Dove sono i vincoli?» (gruppi con i semafori), «Cosa c'è intorno?» (impianti esistenti per fascia, OSM
+//     e TZ-SAM sommati senza doppioni; cabina primaria più vicina; producibilità); poi le verifiche NON fatte e le fonti.
+//     «Scarica la relazione (PDF)» → POST /api/fv-vincoli/relazione?formato=pdf con lo stesso corpo (e la lettura scelta).
+// Mappa: ortofoto, particelle catastali (strati_gl.js), strati «mostrabili» dei vincoli (/api/fv-vincoli/strati), area utile
+// (solo se nessuno strato a licenza chiusa la taglia), cerchi delle fasce, impianti FV esistenti OSM e TZ-SAM come strati
+// accendibili distinti (stessa rotta, cerchio della fascia più lontana), cabina primaria più vicina, righello. Collegamento
+// salvabile: solo dati catastali e opzioni (mai file).
 // Con ?prova=1 niente server: risposte SINTETICHE generate qui (e dati di rete sintetici di rete.js), dichiarate in pagina.
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -20,14 +26,24 @@
   if (!$("mappa-dettaglio") || !window.maplibregl || !R || !C) return;
   const ml = window.maplibregl;
   const LIMITE_CER_KWP = 1000, ZOOM_VINCOLI = 12, CONTESTO = "s2cloudless2016";
-  const COLORE_TERRENO = "#ffd400", COLORE_UTILE = "#2e9d4f", COLORE_IMPIANTI = "#f08a00", COLORE_RAGGIO = "#7b1fa2";
+  const COLORE_TERRENO = "#ffd400", COLORE_UTILE = "#2e9d4f", COLORE_RAGGIO = "#7b1fa2", COLORE_CABINA = "#6a1b9a", COLORE_ESCLUSA = "#d32f2f";
+  const IMPIANTI = [{ id: "impianti_fv_osm", casella: "strato-osm", colore: "#f08a00", sigla: "OSM", attribuzione: "© contributori OpenStreetMap (ODbL 1.0)" },
+    { id: "impianti_fv_tzsam", casella: "strato-tzsam", colore: "#d81b60", sigla: "TZ-SAM", attribuzione: "TZ-SAM © TransitionZero (CC BY-NC 4.0, uso non commerciale)" }];
+  const FASCE_PREDEFINITE = [1, 3, 5, 10, 20], FASCE_MAX_KM = 50, FASCE_MAX_N = 8;
+  const SCENARI = { terra: "FV a terra", agrivoltaico: "agrivoltaico" };
   const COLORI_VINCOLI = ["#c62828", "#7b1fa2", "#1565c0", "#00838f", "#6d4c41", "#ad1457", "#2e7d32", "#ef6c00"];
   const SEMAFORI = { rosso: "#d32f2f", giallo: "#f5c400", verde: "#2e9d4f", grigio: "#9a9a9a" };
   const NOMI_SEMAFORI = { rosso: "esclude parte del terreno", giallo: "condizioni o verifiche", verde: "nessuna interferenza", grigio: "dati non ancora disponibili" };
   const ESITI = { interferenza: "interferisce", fascia: "nella fascia di rispetto", vicino: "vicino", nessuna: "nessuna interferenza", non_disponibile: "dato non ancora disponibile" };
   const EFFETTI = { esclude: "esclude", condiziona: "condiziona", segnala: "da verificare", idonea: "area idonea", informa: "informativo" };
-  const CLASSI = { idonea: "idonea", non_idonea: "non idonea", ordinaria: "ordinaria (né idonea né non idonea)", da_verificare: "da verificare" };
-  const GIUDIZI = { "fattibile": "verde", "fattibile con condizioni": "giallo", "critico": "arancione", "non fattibile": "rosso" };
+  const CLASSI = { idonea: "idonea", non_idonea: "non idonea", ordinaria: "ordinaria (né idonea né non idonea)", da_verificare: "da verificare (dati mancanti)", idonea_da_confermare: "idonea da confermare (fonte da controllare)" };
+  const GIUDIZI = { "fattibile": "verde", "fattibile con condizioni": "giallo", "da verificare": "blu", "critico": "arancione", "non fattibile": "rosso" };
+  // verifiche che il controllo NON fa (le stesse di fv_vincoli.analisi.VERIFICHE_NON_FATTE): sempre in pagina
+  const VERIFICHE = [{ voce: "Destinazione urbanistica", come: "certificato di destinazione urbanistica (CDU) e norme del piano comunale", chi: "Comune" },
+    { voce: "Usi civici", come: "quasi mai cartografati: chiederli subito", chi: "Comune e Regione" },
+    { voce: "Linee elettriche di media e bassa tensione (MT/BT)", come: "tracciati e fasce non aperti", chi: "gestore della rete di distribuzione" },
+    { voce: "Gasdotti", come: "tracciati e fasce di rispetto non aperti", chi: "gestore della rete del gas" },
+    { voce: "Acquedotti e fognature", come: "tracciati e fasce non aperti", chi: "gestore del servizio idrico" }];
   const vuota = () => ({ type: "FeatureCollection", features: [] });
   const colore = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888";
   const num = (x, d = 0) => (x === null || x === undefined || !Number.isFinite(+x) ? "–" : window.EUGENIO_NUMERI.formato(+x, d));
@@ -39,7 +55,7 @@
   const st = {
     det: null, fonti: [], fonte: null, contesto: null, manuale: false, sposta: null, strati: null, righello: null, pronto: false,
     modo: "catasto", righe: [], info: null, esito: null, corpo: null, area: null, areaGeo: null, comuni: new Map(),
-    vincoliAccesi: new Set(), vincoli: new Map(),
+    vincoliAccesi: new Set(), vincoli: new Map(), impianti: new Map(),
   };
   R.avvisoProva(document.querySelector(".pannello"));
 
@@ -84,7 +100,8 @@
       return { disponibile: true, versione: "prova", limite_cer_kwp: LIMITE_CER_KWP, strati: [
         { id: "prova_natura2000", nome: "Rete Natura 2000 (prova)", gruppo: "ambiente", effetto: "esclude", mostrabile: true, pronto: true, licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA" },
         { id: "prova_fiumi", nome: "Corsi d'acqua e fasce di 150 m (prova)", gruppo: "paesaggio", effetto: "condiziona", mostrabile: true, pronto: true, licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA" },
-        { id: "prova_chiuso", nome: "Strato con licenza chiusa (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: true, licenza: "riservata" }] };
+        { id: "prova_chiuso", nome: "Strato con licenza chiusa (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: true, licenza: "riservata" }],
+        cumulo: IMPIANTI.map((x) => ({ id: x.id, sigla: x.sigla, attribuzione: x.attribuzione, pronto: true, mostrabile: true })) };
     }
     if (u.pathname.endsWith("/particella/punto")) {
       const lon = +q.get("lon"), lat = +q.get("lat");
@@ -102,6 +119,12 @@
       const dx = 300 / (111320 * Math.cos(c[4] * Math.PI / 180));
       return featureProva(c, (q.get("sezione") || "").toUpperCase(), q.get("foglio"), q.get("particella"), quadrato(c[3] + 0.03 + f * 0.03 + n * dx, c[4] - 0.02, 150, 210));
     }
+    if (u.pathname.endsWith("/strati") && /^impianti_fv_/.test(q.get("id"))) {
+      const [o, s, e, n] = q.get("bbox").split(",").map(Number), x = (o + e) / 2, y = (s + n) / 2, tz = q.get("id") === "impianti_fv_tzsam";
+      const features = [0, 1, 2, 3, 4, 5].map((i) => { const a = i * 1.1 + (tz ? 0.5 : 0), d = (1500 + i * 2600) * (tz ? 1.3 : 1);
+        return { type: "Feature", geometry: quadrato(x + Math.cos(a) * d / (111320 * Math.cos(y * Math.PI / 180)), y + Math.sin(a) * d / 110574, 90 + i * 20, 70 + i * 15), properties: { nome: `Impianto di prova ${i + 1}`, tipo: "fv" } }; });
+      return { type: "FeatureCollection", disponibile: true, attribuzione: "DATI SINTETICI DI PROVA", nota: tz ? "CC BY-NC 4.0, uso non commerciale" : "", features };
+    }
     if (u.pathname.endsWith("/strati")) {
       const [o, s, e, n] = q.get("bbox").split(",").map(Number), x = (o + e) / 2, y = (s + n) / 2;
       const g = q.get("id") === "prova_fiumi" ? quadrato(x + 0.004, y, 40, 900) : quadrato(x - 0.005, y + 0.003, 400, 300);
@@ -111,35 +134,65 @@
     throw new Error("rotta di prova sconosciuta");
   }
   function analisiProva(b) {
-    const gs = st.righe.filter((r) => r.feature).map((r) => r.feature.geometry);
+    const righe = st.righe.filter((r) => r.feature), gs = righe.map((r) => r.feature.geometry);
     if (!gs.length) throw new Error("Indica il terreno: dati catastali di almeno una particella o un poligono.");
     const sup = gs.reduce((a, g) => a + areaGeo(g), 0), c = centro(gs);
-    const kwp = +b.potenza_kwp, cer = !!b.cer && kwp < LIMITE_CER_KWP, ha = b.agrivoltaico ? 2.5 : 1.4;
-    const utile = Math.round(sup * 0.78), inst = utile / 10000 / ha * 1000;
+    const kwp = +b.potenza_kwp, cer = !!b.cer && kwp < LIMITE_CER_KWP, tipo = b.agrivoltaico ? "agrivoltaico" : "terra";
+    const HA = { terra: 1.4, agrivoltaico: 2.5 }, quote = { norma: { terra: 0.78, agrivoltaico: 0.8 }, prudente: { terra: 0.6, agrivoltaico: 0.62 } };
+    const aree = {}, giudizi = {};
+    for (const l of ["norma", "prudente"]) {
+      aree[l] = {};
+      for (const sc of ["terra", "agrivoltaico"]) {
+        const u = Math.round(sup * quote[l][sc]);
+        aree[l][sc] = { utile_m2: u, quota_utile: quote[l][sc], vincoli_m2: Math.round(sup * (l === "norma" ? 0.18 : 0.36)), margine_m2: Math.round(sup * 0.02),
+          scartata_m2: Math.round(sup * 0.02), pezzi: 1, pezzi_scartati: 1, condizionata_m2: l === "norma" ? Math.round(sup * 0.1) : 0, stima: false,
+          potenza_kwp: Math.round(u / 10000 / HA[sc] * 1000 * 10) / 10, ha_mwp: HA[sc], motivi: ["Rete Natura 2000 (prova)"],
+          geometria: l === "norma" ? gs[0] : null, geometria_riservata: l === "prudente", pezzo_min_m2: b.pezzo_min_m2 === null || b.pezzo_min_m2 === undefined ? Math.min(10000, Math.max(1000, Math.round(0.1 * kwp / 1000 * HA[sc] * 10000))) : +b.pezzo_min_m2,
+          esclusa_geometria: ((g) => { const r = g.coordinates[0], o = Math.min(...r.map((p) => p[0])), e = Math.max(...r.map((p) => p[0])), s_ = Math.min(...r.map((p) => p[1])), n = Math.max(...r.map((p) => p[1])), x = o + (e - o) * (l === "norma" ? 0.18 : 0.36);
+            return { type: "Polygon", coordinates: [[[o, s_], [x, s_], [x, n], [o, n], [o, s_]]] }; })(gs[0].type === "Polygon" ? gs[0] : { coordinates: gs[0].coordinates[0] }) };
+      }
+      const inst = aree[l][tipo].potenza_kwp;
+      giudizi[l] = { giudizio: inst < kwp ? "critico" : "da verificare", motivi: [...(inst < kwp ? [`la superficie utilizzabile basta per ${kw(inst)}, meno della potenza di riferimento (${kw(kwp)})`] : []),
+        "vincoli paesaggistici e beni culturali non ancora verificati (strati non disponibili su questo server): il giudizio non può essere migliore di «da verificare»",
+        "«Rete Natura 2000 (prova)» copre il 18 % del terreno (parte esclusa)", "«Corsi d'acqua e fasce di 150 m (prova)» a 320 m dal terreno",
+        "dati non ancora disponibili sul server per 1 strati: controllo incompleto", ...(cer ? ["aree idonee: nessuna area idonea riconosciuta negli strati disponibili"] : [])] };
+    }
     const esiti = [
-      { strato: "prova_natura2000", nome: "Rete Natura 2000 (prova)", gruppo: "ambiente", effetto: "esclude", esito: "interferenza", area_m2: Math.round(sup * 0.18), quota: 0.18, distanza_m: 0, elementi: [{ nome: "ZSC di prova", tipo: "ZSC", distanza_m: 0, area_m2: Math.round(sup * 0.18) }], norma: "Dir. 92/43/CEE", fonte: "prova", licenza: "CC BY 4.0", anno: "2025", nota: "" },
-      { strato: "prova_parchi", nome: "Parchi e riserve (prova)", gruppo: "ambiente", effetto: "esclude", esito: "nessuna", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "L. 394/1991", fonte: "prova", licenza: "CC BY 4.0", anno: "2025", nota: "" },
-      { strato: "prova_fiumi", nome: "Corsi d'acqua e fasce di 150 m (prova)", gruppo: "paesaggio", effetto: "condiziona", esito: "vicino", area_m2: 0, quota: 0, distanza_m: 320, elementi: [{ nome: "Fiume di prova", tipo: "fiume", distanza_m: 320, area_m2: 0 }], norma: "D.Lgs. 42/2004 art. 142 c. 1 lett. c", fonte: "prova", licenza: "CC BY 4.0", anno: "2024", nota: "" },
-      { strato: "prova_frane", nome: "Frane (prova)", gruppo: "rischi", effetto: "esclude", esito: "non_disponibile", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "", fonte: "prova", licenza: "CC BY 4.0", anno: "", nota: "archivio non ancora preparato sul server" },
+      { strato: "prova_natura2000", nome: "Rete Natura 2000 (prova)", gruppo: "ambiente", effetto: "esclude", effetto_prudente: "esclude", esito: "interferenza", area_m2: Math.round(sup * 0.18), quota: 0.18, distanza_m: 0, elementi: [{ nome: "ZSC di prova", tipo: "ZSC", distanza_m: 0, area_m2: Math.round(sup * 0.18) }], norma: "Dir. 92/43/CEE", fonte: "prova", licenza: "CC BY 4.0", anno: "2025", nota: "" },
+      { strato: "prova_parchi", nome: "Parchi e riserve (prova)", gruppo: "ambiente", effetto: "esclude", effetto_prudente: "esclude", esito: "nessuna", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "L. 394/1991", fonte: "prova", licenza: "CC BY 4.0", anno: "2025", nota: "" },
+      { strato: "prova_fiumi", nome: "Corsi d'acqua e fasce di 150 m (prova)", gruppo: "paesaggio", effetto: "condiziona", effetto_prudente: "esclude", esito: "vicino", area_m2: 0, quota: 0, distanza_m: 320, elementi: [{ nome: "Fiume di prova", tipo: "fiume", distanza_m: 320, area_m2: 0 }], norma: "D.Lgs. 42/2004 art. 142 c. 1 lett. c", fonte: "prova", licenza: "CC BY 4.0", anno: "2024", nota: "" },
+      { strato: "prova_beni", nome: "Beni culturali (prova)", gruppo: "beni_culturali", effetto: "condiziona", effetto_prudente: "esclude", esito: "non_disponibile", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "D.Lgs. 42/2004 artt. 10 e 45", fonte: "prova", licenza: "non dichiarata", anno: "", nota: "archivio non ancora preparato sul server" },
+      { strato: "prova_frane", nome: "Frane (prova)", gruppo: "rischi", effetto: "esclude", effetto_prudente: "esclude", esito: "non_disponibile", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "", fonte: "prova", licenza: "CC BY 4.0", anno: "", nota: "archivio non ancora preparato sul server" },
+      { strato: "prova_uso_suolo", nome: "Uso del suolo agricolo (prova)", gruppo: "suolo", effetto: "informa", effetto_prudente: "informa", esito: "interferenza", area_m2: sup, quota: 1, distanza_m: 0, elementi: [], norma: "", fonte: "prova", licenza: "CC BY 4.0", anno: "2023", nota: "" },
     ];
-    const gruppi = [{ gruppo: "ambiente", nome: "Ambiente", semaforo: "rosso", n: 2, non_disponibili: 0 }, { gruppo: "paesaggio", nome: "Paesaggio", semaforo: "giallo", n: 1, non_disponibili: 0 },
-      { gruppo: "rischi", nome: "Rischi naturali", semaforo: "grigio", n: 1, non_disponibili: 1 }];
-    const fasce = [1, 3, 5, 10, 20, 30].filter((k) => k <= b.raggio_cumulo_km || k === 1).map((k, i) => ({ km: k, n: i * 2, area_m2: i * 2 * 21000, potenza_kwp: i * 2 * 1500 }));
-    const impianti = [0, 1, 2, 3, 4, 5].map((i) => { const a = i * 1.1, d = 1500 + i * 2600; return { nome: `Impianto di prova ${i + 1}`, distanza_m: d, area_m2: 18000 + i * 4000, potenza_kwp: 1300 + i * 280,
-      lon: c.lon + Math.cos(a) * d / (111320 * Math.cos(c.lat * Math.PI / 180)), lat: c.lat + Math.sin(a) * d / 110574, fonte: "DATI SINTETICI DI PROVA" }; });
-    const giudizio = inst < kwp ? "critico" : "fattibile con condizioni";
-    const motivi = [...(inst < kwp ? [`la superficie utilizzabile basta per ${kw(inst)}, meno della potenza di riferimento (${kw(kwp)})`] : []),
-      "«Rete Natura 2000 (prova)» copre il 18 % del terreno (parte esclusa)", "«Corsi d'acqua e fasce di 150 m (prova)» a 320 m dal terreno",
-      "dati non ancora disponibili sul server per 1 strati: controllo incompleto"];
+    const gr = (l) => [{ gruppo: "ambiente", nome: "Ambiente", semaforo: "rosso", n: 2, non_disponibili: 0, domanda: "vincoli" }, { gruppo: "paesaggio", nome: "Paesaggio", semaforo: l === "prudente" ? "rosso" : "giallo", n: 1, non_disponibili: 0, domanda: "vincoli" },
+      { gruppo: "beni_culturali", nome: "Beni culturali", semaforo: "grigio", n: 1, non_disponibili: 1, domanda: "vincoli" }, { gruppo: "rischi", nome: "Rischi naturali", semaforo: "grigio", n: 1, non_disponibili: 1, domanda: "vincoli" },
+      { gruppo: "suolo", nome: "Suolo e uso agricolo", semaforo: "verde", n: 1, non_disponibili: 0, domanda: "si_puo_fare" }];
+    const fasce = (b.fasce_km || FASCE_PREDEFINITE).map((k, i) => ({ km: k, n: i * 2 + 1, n_osm: i + 1, n_tzsam: i, ettari: (i * 2 + 1) * 2.1, mwp: (i * 2 + 1) * 1.3 }));
+    const lettura = b.lettura || "prudente";
+    const particelle = righe.map((r) => { const p = r.feature.properties, a = +p.area_m2 || 0, L = {};
+      for (const l of ["norma", "prudente"]) L[l] = { esclusa_m2: Math.round(a * (l === "norma" ? 0.18 : 0.36)), motivi: l === "norma" ? ["Rete Natura 2000 (prova)"] : ["Rete Natura 2000 (prova)", "Corsi d'acqua e fasce di 150 m (prova)"],
+        condizionata_m2: l === "norma" ? Math.round(a * 0.1) : 0, motivi_condizione: [], stima: false, utile_terra_m2: Math.round(a * quote[l].terra), utile_agrivoltaico_m2: Math.round(a * quote[l].agrivoltaico) };
+      return { riferimento: p.riferimento, comune: p.comune, sezione: p.sezione, foglio: p.foglio, particella: p.particella, superficie_m2: a, letture: L }; });
+    const scelta = aree[lettura][tipo];
     return { terreno: gs.length === 1 ? gs[0] : { type: "MultiPolygon", coordinates: gs.flatMap((g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates)) },
-      utilizzabile: gs[0], superficie_m2: sup, utilizzabile_m2: utile, margine_m: 5, potenza_kwp: kwp, cer, agrivoltaico: !!b.agrivoltaico, ha_mwp: ha,
-      potenza_installabile_kwp: Math.round(inst * 10) / 10, superficie_necessaria_m2: Math.round(kwp / 1000 * ha * 10000), basta: inst >= kwp,
-      giudizio, motivi, esiti, gruppi, centroide: [c.lon, c.lat],
-      particelle: st.righe.filter((r) => r.feature).map((r) => ({ ...r.feature.properties, area_m2: r.feature.properties.area_m2 })), comune: { nome: st.righe[0] && st.righe[0].feature ? st.righe[0].feature.properties.comune : "Rimini" },
-      idoneita: { regime: cer ? "cer" : "ordinario", classe: "idonea", procedura: "PAS", criteri: [{ codice: "art. 11-bis c. 1 lett. c", testo: "aree agricole entro 500 m da zone industriali (prova)", soddisfatto: true, misura: "distanza 230 m" }], nota: "regole SINTETICHE di prova" },
-      cumulo: { disponibile: true, raggio_km: +b.raggio_cumulo_km, fasce, impianti },
-      rete: { disponibile: true, cabine: [{ nome: "CP DI PROVA", codice_cp: "DP000", area_gse: "AC000PROVA", gestore: "prova", distanza_m: 3400, livello: "GIALLO" }] },
-      sole: { kwh_kwp: 1259, energia_mwh_riferimento: Math.round(kwp * 1.259), energia_mwh_installabile: Math.round(inst * 1.259), metodo: "stima indicativa per latitudine (prova)" },
+      utilizzabile: scelta.geometria, esclusa: scelta.esclusa_geometria, superficie_m2: sup, utilizzabile_m2: scelta.utile_m2, margine_m: +b.margine_m,
+      pezzo_min_m2: b.pezzo_min_m2 === null ? scelta.pezzo_min_m2 : +b.pezzo_min_m2, pezzo_min_automatico: b.pezzo_min_m2 === null, pezzo_min_regola: "10 % della superficie necessaria per la potenza di riferimento, tra 1.000 e 10.000 m²", potenza_kwp: kwp, cer, agrivoltaico: !!b.agrivoltaico, tipo, ha_mwp: HA[tipo],
+      potenza_installabile_kwp: scelta.potenza_kwp, superficie_necessaria_m2: Math.round(kwp / 1000 * HA[tipo] * 10000), basta: scelta.potenza_kwp >= kwp,
+      lettura, aree, giudizi, giudizio: giudizi[lettura].giudizio, motivi: giudizi[lettura].motivi, paesaggio_verificato: false,
+      esiti, gruppi: gr(lettura), gruppi_letture: { norma: gr("norma"), prudente: gr("prudente") }, centroide: [c.lon, c.lat], particelle_tabella: particelle,
+      particelle: righe.map((r) => ({ ...r.feature.properties })), comune: { nome: righe[0].feature.properties.comune },
+      idoneita: { regime: cer ? "cer" : "ordinario", classe: "ordinaria", procedura: "PAS", in_evidenza: cer, motivi: ["nessuna area idonea riconosciuta negli strati disponibili"], avvertenze: ["non controllato: siti FS (prova)"],
+        agricolo: { fv_a_terra: cer ? "ammesso_cer" : "da_verificare", nota: cer ? "FV a terra in zona agricola ammesso perché il progetto è finalizzato a una CER (prova)" : "zona agricola o eccezioni non accertate: verificare CDU e titolarità prima del FV a terra (prova)" },
+        criteri: [{ codice: "art. 11-bis c. 1 lett. c", testo: "aree agricole entro 500 m da zone industriali (prova)", soddisfatto: false, misura: "distanza 830 m" }], nota: "regole SINTETICHE di prova" },
+      cumulo: { disponibile: true, fasce_km: b.fasce_km || FASCE_PREDEFINITE, fasce, doppioni: 2, piu_vicino_m: 1500, nota_nc: "include dati TZ-SAM (TransitionZero), CC BY-NC 4.0, uso non commerciale",
+        archivi: IMPIANTI.map((x) => ({ id: x.id, sigla: x.sigla, attribuzione: x.attribuzione, disponibile: true, nota: x.sigla === "TZ-SAM" ? "CC BY-NC 4.0, uso non commerciale" : "" })),
+        metodo: "impianti FV a terra già realizzati entro la fascia (prova)" },
+      rete: { disponibile: true, cabine: [{ nome: "CP DI PROVA", codice_cp: "DP000", area_gse: "AC000PROVA", gestore: "prova", distanza_m: 3400, livello: "GIALLO", lon: c.lon + 0.03, lat: c.lat + 0.02 },
+        { nome: "CP DI PROVA 2", codice_cp: "DP001", area_gse: "AC001PROVA", gestore: "prova", distanza_m: 7900, livello: null, lon: c.lon - 0.08, lat: c.lat + 0.05 }] },
+      sole: { kwh_kwp: 1259, energia_mwh_riferimento: Math.round(kwp * 1.259), energia_mwh_installabile: Math.round(scelta.potenza_kwp * 1.259), metodo: "stima indicativa per latitudine (prova)" },
+      domande: [{ id: "si_puo_fare", titolo: "Si può fare?", gruppi: ["suolo", "idonee"] }, { id: "vincoli", titolo: "Dove sono i vincoli?", gruppi: ["ambiente", "paesaggio", "beni_culturali", "rischi"] }, { id: "intorno", titolo: "Cosa c'è intorno?", gruppi: ["cumulo", "rete", "sole"] }],
+      verifiche_non_fatte: VERIFICHE,
       fonti: [{ testo: "DATI SINTETICI DI PROVA: nessuna fonte reale" }], area_gse: b.area_gse || null,
       nota_area_gse: "area convenzionale proposta dalla mappa del GSE; verifica ufficiale: GSE",
       avvertenza: "Primo controllo indicativo, non sostituisce il certificato di destinazione urbanistica, la consultazione degli strumenti di pianificazione e il parere degli enti." };
@@ -279,7 +332,20 @@
       : "La casella CER vale solo sotto 1 MWp (limite degli incentivi del GSE per le CER): spuntala per valutare in evidenza le aree idonee e l'area convenzionale del GSE del terreno.";
   }
   for (const id of ["potenza", "unita"]) { $(id).addEventListener("input", () => { aggiornaCer(); invalida(); }); $(id).addEventListener("change", () => { aggiornaCer(); invalida(); }); }
-  for (const id of ["cer", "agrivoltaico", "raggio"]) $(id).addEventListener("change", invalida);
+  for (const id of ["cer", "agrivoltaico", "fasce", "margine", "pezzo"]) $(id).addEventListener("change", invalida);
+  // la lettura non rifà l'analisi: le aree e i giudizi ci sono già per tutte e due
+  $("lettura").addEventListener("change", () => { if (st.corpo) st.corpo.lettura = lettura(); if (st.esito) { esiti(); disegna(); } });
+  const lettura = () => ($("lettura").value === "norma" ? "norma" : "prudente");
+  function fasceKm() {
+    const t = String($("fasce").value || "").trim();
+    if (!t) return { valori: FASCE_PREDEFINITE.slice() };
+    const v = t.split(/[\s;,]+/).filter(Boolean).map(Number);
+    if (v.some((x) => !Number.isFinite(x) || x < 0.1 || x > FASCE_MAX_KM)) return { errore: `Le fasce del cumulo sono distanze in km tra 0,1 e ${FASCE_MAX_KM}, separate da virgole.` };
+    const u = [...new Set(v.map((x) => Math.round(x * 100) / 100))].sort((a, b) => a - b);
+    if (u.length > FASCE_MAX_N) return { errore: `Al più ${FASCE_MAX_N} fasce del cumulo.` };
+    return { valori: u };
+  }
+  const numeroCampo = (id, def, min, max) => { const v = Number($(id).value); return Number.isFinite(v) && $(id).value !== "" ? Math.min(max, Math.max(min, v)) : def; };
   function invalida() { if (st.esito) { $("scarica-relazione").disabled = true; messaggio("messaggio-relazione", "Hai cambiato i dati: premi di nuovo «Analizza» per la relazione."); } }
 
   // area convenzionale del GSE dal browser (solo con la CER): codice al server, poligono solo sulla mappa
@@ -298,11 +364,13 @@
     return { particelle: st.righe.filter((r) => r.feature).map((r) => ({ comune: r.feature.properties.istat || codiceComune(r.comune.value),
       sezione: r.feature.properties.sezione || "", foglio: String(r.feature.properties.foglio), particella: String(r.feature.properties.particella) })),
     potenza_kwp: potenzaKwp(), cer: $("cer").checked && potenzaKwp() < LIMITE_CER_KWP, agrivoltaico: $("agrivoltaico").checked,
-    raggio_cumulo_km: Math.min(50, Math.max(1, Number($("raggio").value) || 30)), area_gse: st.area ? st.area.COD_AC : null };
+    fasce_km: fasceKm().valori || FASCE_PREDEFINITE.slice(), lettura: lettura(), margine_m: numeroCampo("margine", 5, 0, 100),
+    pezzo_min_m2: $("pezzo").value === "" ? null : numeroCampo("pezzo", null, 0, 1000000), area_gse: st.area ? st.area.COD_AC : null };
   }
   $("analizza").addEventListener("click", () => analizza());
   async function analizza() {
     if (!potenzaKwp()) { messaggio("messaggio-analisi", "Scrivi la potenza di riferimento.", true); return; }
+    const fk = fasceKm(); if (fk.errore) { messaggio("messaggio-analisi", fk.errore, true); return; }
     $("analizza").disabled = true; $("avanzamento-analisi").hidden = false; $("barra-analisi").style.width = "15%";
     try {
       if (st.righe.some((r) => !r.feature && r.foglio.value.trim())) { messaggio("messaggio-analisi", "Cerco le particelle…"); if (!(await trova(false))) throw new Error("prima correggi le particelle non trovate"); }
@@ -313,6 +381,7 @@
       messaggio("messaggio-analisi", "Analisi dei vincoli…");
       st.corpo = corpo();
       st.esito = await api("/api/fv-vincoli/analisi", st.corpo);
+      st.impianti.clear();
       $("barra-analisi").style.width = "100%";
       messaggio("messaggio-analisi", `Analisi fatta: ${st.esito.giudizio}.`);
       $("scarica-relazione").disabled = false; messaggio("messaggio-relazione", "");
@@ -329,59 +398,114 @@
     for (const [k, v] of righe) { dl.append(h("dt", null, k)); const dd = h("dd"); if (v instanceof Node) dd.appendChild(v); else dd.textContent = v; dl.append(dd); }
     return dl;
   }
-  function esiti() {
-    const d = st.esito, box = $("esiti"); box.innerHTML = "";
-    if (!d) { box.appendChild(h("p", "aiuto", "Indica il terreno e premi «Analizza».")); return; }
-    // giudizio
-    const g = h("div", `giudizio giudizio-${GIUDIZI[d.giudizio] || "giallo"}`); g.setAttribute("role", "status");
-    g.append(h("p", "giudizio-titolo", `Giudizio sintetico: ${d.giudizio}`));
-    const ul = h("ul"); (d.motivi || []).forEach((m) => ul.appendChild(h("li", null, m[0].toUpperCase() + m.slice(1)))); g.appendChild(ul);
-    box.appendChild(g);
-    // superficie e potenza
-    box.appendChild(h("h3", null, "Superficie e potenza"));
-    box.appendChild(chiaveValore([
-      ["Terreno", `${(d.particelle || []).map((p) => `${p.comune}${p.sezione ? ` sez. ${p.sezione}` : ""} fg. ${p.foglio} part. ${p.particella}`).join("; ") || "particelle della mappa"}`],
-      ["Superficie del terreno", m2(d.superficie_m2)],
-      ["Superficie utilizzabile", `${m2(d.utilizzabile_m2)}, ${num(100 * d.utilizzabile_m2 / (d.superficie_m2 || 1))} %`],
-      ["Potenza installabile", `${kw(d.potenza_installabile_kwp)} (${num(d.ha_mwp, 1)} ha/MWp, ${d.agrivoltaico ? "agrivoltaico" : "a terra"})`],
-      ["Potenza di riferimento", `${kw(d.potenza_kwp)}: ${d.basta ? "la superficie basta" : `la superficie non basta (ne servono ${m2(d.superficie_necessaria_m2)})`}`],
-      ["Producibilità", d.sole && d.sole.kwh_kwp ? `${num(d.sole.kwh_kwp)} kWh/kWp all'anno, ${num(d.sole.energia_mwh_riferimento)} MWh con la potenza di riferimento (${d.sole.metodo || ""})` : "–"]]));
-    // aree idonee (in evidenza con la CER)
-    const i = d.idoneita || {};
-    const id = h("div", d.cer ? "riquadro-idonee in-evidenza" : "riquadro-idonee");
-    id.appendChild(h("h3", null, d.cer ? "Aree idonee e area del GSE (CER)" : "Aree idonee"));
-    const righeI = [["Classe", CLASSI[i.classe] || i.classe || "–"], ["Regime", { cer: "CER (sotto 1 MWp)", aree_idonee: "aree idonee", ordinario: "ordinario" }[i.regime] || i.regime || "–"], ["Procedura indicativa", i.procedura || "–"]];
-    if (d.cer) righeI.push(["Area convenzionale GSE", d.area_gse ? `${d.area_gse} (${d.nota_area_gse || "verifica ufficiale: GSE"})` : "non letta dal servizio del GSE"]);
-    id.appendChild(chiaveValore(righeI));
-    if ((i.criteri || []).length) id.appendChild(R.tabella(["Criterio", "Testo", "Soddisfatto", "Misura"], i.criteri.map((x) => [x.codice || "", x.testo || "", x.soddisfatto === true ? "sì" : x.soddisfatto === false ? "no" : "–", x.misura || ""]), { titolo: "Criteri delle aree idonee" }));
-    if (i.nota) id.appendChild(h("p", "aiuto", i.nota));
-    box.appendChild(id);
-    // vincoli per gruppo
-    box.appendChild(h("h3", null, "Vincoli per gruppo"));
-    for (const gr of d.gruppi || []) {
+  const effetto = (e, L) => (L === "prudente" ? e.effetto_prudente || e.effetto : e.effetto);
+  const m2breve = (x) => `${num(x)} m²`;
+  function gruppiDomanda(box, d, L, domanda) {
+    const gruppi = ((d.gruppi_letture && d.gruppi_letture[L]) || d.gruppi || []).filter((g) => (g.domanda || "vincoli") === domanda);
+    for (const gr of gruppi) {
       const det = h("details", "gruppo-vincoli"); det.open = gr.semaforo === "rosso" || gr.semaforo === "giallo";
       const s = h("summary"); s.append(pallino(gr.semaforo), ` ${gr.nome} `, h("span", "aiuto-breve", `– ${NOMI_SEMAFORI[gr.semaforo]} (${gr.n} ${gr.n === 1 ? "strato" : "strati"})`));
       det.appendChild(s);
       const es = d.esiti.filter((e) => e.gruppo === gr.gruppo);
       det.appendChild(R.tabella(["Strato", "Esito", "Quota", "Distanza", "Norma"], es.map((e) => [
-        e.nome || e.strato, `${ESITI[e.esito] || e.esito} (${EFFETTI[e.effetto] || e.effetto})${e.nota ? ` – ${e.nota}` : ""}`,
+        e.nome || e.strato, `${ESITI[e.esito] || e.esito} (${EFFETTI[effetto(e, L)] || effetto(e, L)}${effetto(e, "prudente") !== e.effetto ? `; per legge: ${EFFETTI[e.effetto] || e.effetto}` : ""})${e.nota ? ` – ${e.nota}` : ""}`,
         e.esito === "non_disponibile" ? "–" : `${num(100 * (e.quota || 0), 1)} %`, dist(e.distanza_m), e.norma || ""]), { titolo: gr.nome, num: [2, 3] }));
       det.appendChild(h("p", "aiuto", es.map((e) => `${e.nome}: ${e.fonte || ""}${e.licenza ? ` (${e.licenza})` : ""}${e.anno ? `, ${e.anno}` : ""}`).join(" · ")));
       box.appendChild(det);
     }
-    if (!(d.gruppi || []).length) box.appendChild(h("p", "aiuto", "Nessuno strato di vincoli è ancora nel registro di questo server."));
-    // cumulo
+    return gruppi.length;
+  }
+  function blocco(box, n, titolo, testo) {
+    const sec = h("section", "domanda-vincoli"); sec.setAttribute("aria-label", titolo);
+    const t = h("h3"); t.append(h("span", "n-domanda", String(n)), titolo); sec.appendChild(t);
+    if (testo) sec.appendChild(h("p", "aiuto", testo));
+    box.appendChild(sec); return sec;
+  }
+  function verificheNonFatte(box, d) {
+    const v = h("section", "verifiche-non-fatte"); v.id = "verifiche-non-fatte";
+    v.appendChild(h("h3", null, "Verifiche che questo controllo non fa"));
+    v.appendChild(h("p", "aiuto", "Dati non aperti o non cartografati: vanno chiesti a chi li ha, in ogni caso."));
+    const ul = h("ul"); ((d && d.verifiche_non_fatte) || VERIFICHE).forEach((x) => { const li = h("li"); li.append(h("b", null, x.voce), `: ${x.come} – ${x.chi}.`); ul.appendChild(li); });
+    v.appendChild(ul); box.appendChild(v);
+  }
+  function esiti() {
+    const d = st.esito, box = $("esiti"); box.innerHTML = "";
+    if (!d) { box.appendChild(h("p", "aiuto", "Indica il terreno e premi «Analizza».")); verificheNonFatte(box, null); return; }
+    const L = d.giudizi && d.giudizi[lettura()] ? lettura() : (d.lettura || "norma"), tipo = d.tipo || (d.agrivoltaico ? "agrivoltaico" : "terra");
+    const G = (d.giudizi && d.giudizi[L]) || { giudizio: d.giudizio, motivi: d.motivi };
+    const A = (d.aree && d.aree[L]) || null, scelta = A ? A[tipo] : { utile_m2: d.utilizzabile_m2, potenza_kwp: d.potenza_installabile_kwp, ha_mwp: d.ha_mwp };
+    // giudizio
+    const g = h("div", `giudizio giudizio-${GIUDIZI[G.giudizio] || "giallo"}`); g.setAttribute("role", "status");
+    g.append(h("p", "giudizio-titolo", `Giudizio sintetico: ${G.giudizio}`));
+    const altra = L === "norma" ? "prudente" : "norma";
+    if (d.giudizi && d.giudizi[altra]) g.append(h("p", "aiuto nota-lettura-esiti", `Lettura «${L}» dei vincoli; con la lettura «${altra}»: ${d.giudizi[altra].giudizio}.`));
+    const ul = h("ul"); (G.motivi || []).forEach((m) => ul.appendChild(h("li", null, m[0].toUpperCase() + m.slice(1)))); g.appendChild(ul);
+    box.appendChild(g);
+    box.appendChild(chiaveValore([
+      ["Terreno", `${(d.particelle || []).map((p) => `${p.comune}${p.sezione ? ` sez. ${p.sezione}` : ""} fg. ${p.foglio} part. ${p.particella}`).join("; ") || "particelle della mappa"}`],
+      ["Superficie del terreno", m2(d.superficie_m2)]]));
+
+    // 1. Si può fare?
+    let b = blocco(box, 1, "Si può fare?", "Aree idonee, zona agricola, uso del suolo e superficie utile nei due scenari.");
+    const i = d.idoneita || {};
+    const id = h("div", d.cer ? "riquadro-idonee in-evidenza" : "riquadro-idonee");
+    id.appendChild(h("h4", null, d.cer ? "Aree idonee e area del GSE (CER)" : "Aree idonee (informazione)"));
+    const righeI = [["Classe", CLASSI[i.classe] || i.classe || "–"], ["Regime", { cer: "CER (sotto 1 MWp)", aree_idonee: "aree idonee", ordinario: "ordinario" }[i.regime] || i.regime || "–"], ["Procedura indicativa", i.procedura || "–"]];
+    if (i.agricolo && i.agricolo.nota) righeI.push(["Zona agricola", i.agricolo.nota]);
+    if (d.cer) righeI.push(["Area convenzionale GSE", d.area_gse ? `${d.area_gse} (${d.nota_area_gse || "verifica ufficiale: GSE"})` : "non letta dal servizio del GSE"]);
+    id.appendChild(chiaveValore(righeI));
+    if ((i.motivi || []).length) { const u = h("ul"); i.motivi.forEach((m) => u.appendChild(h("li", null, String(m)[0].toUpperCase() + String(m).slice(1)))); id.appendChild(u); }
+    if ((i.criteri || []).length) id.appendChild(R.tabella(["Criterio", "Testo", "Soddisfatto", "Misura"], i.criteri.map((x) => [x.codice || "", x.testo || "", x.soddisfatto === true ? "sì" : x.soddisfatto === false ? "no" : "–", x.misura || ""]), { titolo: "Criteri delle aree idonee" }));
+    if ((i.avvertenze || []).length) id.appendChild(h("p", "aiuto", `Avvertenze: ${i.avvertenze.join("; ")}.`));
+    else if (i.nota && !(i.motivi || []).length) id.appendChild(h("p", "aiuto", i.nota));
+    if (d.cer) id.appendChild(h("p", "aiuto", "Per la CER l'area idonea non serve per la deroga al divieto del FV a terra in area agricola."));
+    b.appendChild(id);
+    gruppiDomanda(b, d, L, "si_puo_fare");
+    b.appendChild(h("h4", null, `Area utile (lettura «${L}»)`));
+    if (A) {
+      b.appendChild(R.tabella(["Scenario", "Utile", "Quota", "di cui condizionata", "Esclusa dai vincoli", "Potenza installabile"], ["terra", "agrivoltaico"].map((sc) => { const x = A[sc];
+        return [`${SCENARI[sc]}${sc === tipo ? " (scelto)" : ""}`, m2breve(x.utile_m2), `${num(100 * x.utile_m2 / (d.superficie_m2 || 1))} %`, m2breve(x.condizionata_m2), m2breve(x.vincoli_m2), `${kw(x.potenza_kwp)} (${num(x.ha_mwp, 1)} ha/MWp)`]; }),
+        { titolo: "Area utile nei due scenari", num: [1, 2, 3, 4, 5] }));
+    }
+    b.appendChild(chiaveValore([
+      ["Potenza di riferimento", `${kw(d.potenza_kwp)}: ${scelta.potenza_kwp >= d.potenza_kwp ? "la superficie utile basta" : `la superficie utile non basta (ne servono ${m2(d.superficie_necessaria_m2)})`}`],
+      ["Parametri", `margine dai confini ${num(d.margine_m)} m, pezzo minimo ${num(A ? A[tipo].pezzo_min_m2 || d.pezzo_min_m2 : d.pezzo_min_m2)} m²${d.pezzo_min_automatico ? ` (${d.pezzo_min_regola || "dalla potenza"})` : ""}${A && A[tipo].pezzi_scartati ? ` (${num(A[tipo].pezzi_scartati)} pezzi scartati, ${m2breve(A[tipo].scartata_m2)})` : ""}`]]));
+    if (A && A[tipo].geometria_riservata) b.appendChild(h("p", "aiuto", "L'area utile non si disegna sulla mappa: la tagliano strati con licenza chiusa, di cui si danno solo le superfici."));
+    const tab = d.particelle_tabella || [];
+    if (tab.length) b.appendChild(h("h4", null, `Per particella (lettura «${L}»)`));
+    if (tab.length) b.appendChild(R.tabella(["Particella", "Superficie", "Esclusa", "Motivo", "Condizionata", "Utile a terra", "Utile agrivoltaico"], tab.map((p) => { const x = p.letture[L];
+      return [p.foglio ? `${p.comune || ""} fg. ${p.foglio} part. ${p.particella}` : p.riferimento, m2breve(p.superficie_m2), m2breve(x.esclusa_m2), x.motivi.join("; ") || "–", m2breve(x.condizionata_m2), m2breve(x.utile_terra_m2), m2breve(x.utile_agrivoltaico_m2)]; }),
+      { titolo: "Per particella", num: [1, 2, 4, 5, 6] }));
+
+    // 2. Dove sono i vincoli?
+    b = blocco(box, 2, "Dove sono i vincoli?", "Ambiente, paesaggio, beni culturali e pericolosità: esito sul terreno, quota coperta, distanza e norma.");
+    if (!gruppiDomanda(b, d, L, "vincoli")) b.appendChild(h("p", "aiuto", "Nessuno strato di vincoli è ancora nel registro di questo server."));
+    if (d.paesaggio_verificato === false) b.appendChild(h("p", "aiuto avvertenza-vincoli", "Paesaggio e beni culturali non sono ancora verificati (strati non disponibili): il giudizio non può essere migliore di «da verificare»."));
+
+    // 3. Cosa c'è intorno?
+    b = blocco(box, 3, "Cosa c'è intorno?", "Impianti FV già realizzati nelle fasce scelte, cabina primaria più vicina, producibilità.");
     const cu = d.cumulo || {};
-    box.appendChild(h("h3", null, `Impianti FV esistenti entro ${num(cu.raggio_km || +$("raggio").value)} km`));
-    if ((cu.fasce || []).length) {
-      box.appendChild(R.tabella(["Entro", "Impianti", "Superficie", "Potenza stimata"], cu.fasce.map((f) => [`${num(f.km)} km`, num(f.n), `${num((f.area_m2 || 0) / 10000, 1)} ha`, kw(f.potenza_kwp || 0)]), { titolo: "Cumulo per fascia", num: [1, 2, 3] }));
-      if ((cu.impianti || []).length) box.appendChild(R.tabella(["Impianto", "Distanza", "Superficie", "Potenza stimata"], cu.impianti.slice(0, 10).map((x) => [x.nome || "–", dist(x.distanza_m), `${num((x.area_m2 || 0) / 10000, 2)} ha`, kw(x.potenza_kwp || 0)]), { titolo: "Impianti più vicini", num: [1, 2, 3] }));
-    } else box.appendChild(h("p", "aiuto", cu.nota || "Censimento degli impianti non ancora disponibile."));
-    // rete
-    const re = d.rete || {};
-    box.appendChild(h("h3", null, "Rete elettrica"));
-    if ((re.cabine || []).length) box.appendChild(R.tabella(["Cabina primaria", "Area GSE (codice)", "Distanza", "Saturazione"], re.cabine.map((x) => [x.nome || x.codice_cp || "–", x.area_gse || "–", dist(x.distanza_m), x.livello ? R.NOMI[x.livello] || x.livello : "senza dato"]), { titolo: "Cabine primarie più vicine", num: [2] }));
-    else box.appendChild(h("p", "aiuto", re.nota || "Dati della rete non disponibili."));
+    b.appendChild(h("h4", null, "Impianti FV esistenti per fascia"));
+    if ((cu.fasce || []).length && cu.disponibile !== false) {
+      b.appendChild(R.tabella(["Entro", "Impianti", "OSM", "TZ-SAM", "Superficie", "Potenza stimata"], cu.fasce.map((f) => [`${num(f.km, f.km % 1 ? 1 : 0)} km`, num(f.n), num(f.n_osm), num(f.n_tzsam), `${num(f.ettari, 1)} ha`, `${num(f.mwp, 1)} MWp`]),
+        { titolo: "Cumulo per fascia", num: [1, 2, 3, 4, 5] }));
+      const note = [`Numeri sommati senza doppioni${cu.doppioni ? ` (${num(cu.doppioni)} impianti TZ-SAM già contati con OSM)` : ""}`];
+      if (cu.piu_vicino_m !== null && cu.piu_vicino_m !== undefined) note.push(`impianto più vicino a ${dist(cu.piu_vicino_m)}`);
+      if (cu.nota_nc) note.push(cu.nota_nc);
+      if (cu.nota) note.push(cu.nota);
+      b.appendChild(h("p", "aiuto", `${note.join("; ")}. Accendi gli strati «Impianti FV esistenti» sulla mappa per vederli.`));
+    } else b.appendChild(h("p", "aiuto", cu.nota || "Censimento degli impianti non ancora disponibile."));
+    const re = d.rete || {}, cp = re.piu_vicina || (re.cabine || [])[0];
+    b.appendChild(h("h4", null, "Cabina primaria più vicina"));
+    if (cp) {
+      b.appendChild(chiaveValore([["Cabina", `${cp.nome || cp.codice_cp || "–"}${cp.gestore ? ` (${cp.gestore})` : ""}`], ["Distanza dal terreno", `${dist(cp.distanza_m)} in linea d'aria`],
+        ["Saturazione", cp.livello ? R.NOMI[cp.livello] || cp.livello : "senza dato"], ["Area GSE (solo codice)", cp.area_gse || "–"]]));
+      if ((re.cabine || []).length > 1) b.appendChild(R.tabella(["Altre cabine", "Area GSE (codice)", "Distanza", "Saturazione"], re.cabine.slice(1).map((x) => [x.nome || x.codice_cp || "–", x.area_gse || "–", dist(x.distanza_m), x.livello ? R.NOMI[x.livello] || x.livello : "senza dato"]), { titolo: "Altre cabine primarie vicine", num: [2] }));
+    } else b.appendChild(h("p", "aiuto", re.nota || "Dati della rete non disponibili."));
+    gruppiDomanda(b, d, L, "intorno");
+    b.appendChild(chiaveValore([["Producibilità", d.sole && d.sole.kwh_kwp ? `${num(d.sole.kwh_kwp)} kWh/kWp all'anno, ${num(d.sole.energia_mwh_riferimento)} MWh con la potenza di riferimento (${d.sole.metodo || ""})` : "–"]]));
+
+    verificheNonFatte(box, d);
     // fonti e avvertenza
     const fonti = h("details", "fonti-vincoli"); fonti.appendChild(h("summary", null, "Fonti e licenze"));
     const fl = h("ul"); (d.fonti || []).forEach((f) => { const li = h("li"); if (f.url) { const a = h("a", null, f.testo); a.href = f.url; li.appendChild(a); } else li.textContent = f.testo; fl.appendChild(li); });
@@ -409,6 +533,31 @@
 
   // ================================================================== mappa
   function fcTerreno() { return { type: "FeatureCollection", features: st.righe.filter((r) => r.feature).map((r) => r.feature) }; }
+  const fasceAnalisi = () => { const d = st.esito, c = d && d.cumulo; return (c && (c.fasce_km || (c.fasce || []).map((f) => f.km))) || (st.corpo && st.corpo.fasce_km) || FASCE_PREDEFINITE; };
+  const esclusaGeo = () => { const d = st.esito; if (!d) return null; const L = lettura(), t = d.tipo || (d.agrivoltaico ? "agrivoltaico" : "terra");
+    return d.aree && d.aree[L] ? d.aree[L][t].esclusa_geometria : d.esclusa; };
+  const utileGeo = () => { const d = st.esito; if (!d) return null; const L = lettura(), t = d.tipo || (d.agrivoltaico ? "agrivoltaico" : "terra");
+    return d.aree && d.aree[L] ? d.aree[L][t].geometria : d.utilizzabile; };
+  // impianti FV esistenti (OSM e TZ-SAM, strati distinti): tutto il cerchio della fascia più lontana, una volta per analisi
+  async function stratiImpianti() {
+    const m = st.det, d = st.esito; if (!m) return;
+    for (const x of IMPIANTI) {
+      const src = m.getSource(`fv-imp-${x.id}`); if (!src) continue;
+      const acceso = $(x.casella).checked && !!d && !!d.centroide;
+      for (const k of ["fondo", "linea"]) m.setLayoutProperty(`fv-imp-${x.id}-${k}`, "visibility", acceso ? "visible" : "none");
+      if (!acceso) continue;
+      const km = Math.max(...fasceAnalisi()) + Math.sqrt((d.superficie_m2 || 0) / Math.PI) / 1000 + 0.2, [lon, lat] = d.centroide;
+      const dx = km / (111.32 * Math.cos(lat * Math.PI / 180)), dy = km / 110.574;
+      const chiave = [lon - dx, lat - dy, lon + dx, lat + dy].map((v) => v.toFixed(4)).join(",");
+      if ((st.impianti.get(x.id) || {}).chiave === chiave) continue;
+      try {
+        const r = await api(`/api/fv-vincoli/strati?id=${x.id}&bbox=${chiave}`);
+        st.impianti.set(x.id, { chiave, n: (r.features || []).length, troppi: !!r.troppi, disponibile: r.disponibile !== false, nota: r.nota || "" });
+        src.setData(r.features ? r : vuota());
+      } catch (e) { st.impianti.set(x.id, { chiave, errore: e.message }); src.setData(vuota()); messaggio("messaggio-dettaglio", `Impianti ${x.sigla} non letti: ${e.message}`, true); }
+    }
+    legenda();
+  }
   function cerchio(lon, lat, km, n = 96) {
     const kx = 111.32 * Math.cos(lat * Math.PI / 180), ky = 110.574, c = [];
     for (let i = 0; i <= n; i++) { const a = 2 * Math.PI * i / n; c.push([lon + km * Math.cos(a) / kx, lat + km * Math.sin(a) / ky]); }
@@ -423,10 +572,14 @@
     const m = st.det; if (!m || !m.getSource("fv-terreno")) return;
     const d = st.esito;
     disegnaTerreno();
-    m.getSource("fv-utile").setData(d && d.utilizzabile ? { type: "Feature", geometry: d.utilizzabile, properties: {} } : vuota());
-    const imp = d && d.cumulo ? (d.cumulo.impianti || []).filter((x) => Number.isFinite(+x.lon) && Number.isFinite(+x.lat)) : [];
-    m.getSource("fv-impianti").setData({ type: "FeatureCollection", features: imp.map((x, i) => ({ type: "Feature", geometry: { type: "Point", coordinates: [+x.lon, +x.lat] }, properties: { i } })) });
-    m.getSource("fv-raggio").setData(d && d.centroide ? { type: "FeatureCollection", features: [cerchio(d.centroide[0], d.centroide[1], (d.cumulo && d.cumulo.raggio_km) || +$("raggio").value)] } : vuota());
+    m.getSource("fv-utile").setData(utileGeo() ? { type: "Feature", geometry: utileGeo(), properties: {} } : vuota());
+    m.getSource("fv-esclusa").setData(esclusaGeo() ? { type: "Feature", geometry: esclusaGeo(), properties: {} } : vuota());
+    // cerchi delle fasce: attorno al centro, col raggio equivalente del terreno aggiunto (distanze dal bordo)
+    const r0 = d ? Math.sqrt((d.superficie_m2 || 0) / Math.PI) / 1000 : 0;
+    m.getSource("fv-raggio").setData(d && d.centroide ? { type: "FeatureCollection", features: fasceAnalisi().map((k) => cerchio(d.centroide[0], d.centroide[1], k + r0)) } : vuota());
+    const cp = d && d.rete ? d.rete.piu_vicina || (d.rete.cabine || [])[0] : null;
+    m.getSource("fv-cabina").setData(cp && Number.isFinite(+cp.lon) && Number.isFinite(+cp.lat) ? { type: "Feature", geometry: { type: "Point", coordinates: [+cp.lon, +cp.lat] }, properties: { nome: cp.nome || cp.codice_cp || "" } } : vuota());
+    stratiImpianti();
     m.getSource("fv-area-gse").setData(st.areaGeo || vuota());
     const a = $("attribuzione-gse"); a.hidden = !st.areaGeo;
     a.textContent = st.areaGeo ? `${R.ATTR.gse} (${R.GSE.SCHEDA}); area semplificata, letta dal tuo browser. Non entra nelle immagini scaricate né nella relazione (solo il codice).` : "";
@@ -448,20 +601,27 @@
     const m = st.det; if (!m || !m.getLayer("fv-utile")) return;
     const vedi = (id, si) => m.getLayer(id) && m.setLayoutProperty(id, "visibility", si ? "visible" : "none");
     vedi("fv-utile", $("strato-utilizzabile").checked);
-    vedi("fv-impianti", $("strato-impianti").checked);
+    vedi("fv-esclusa", $("strato-esclusa").checked);
+    vedi("fv-esclusa-linea", $("strato-esclusa").checked);
     vedi("fv-raggio", $("strato-raggio").checked);
+    vedi("fv-cabina", $("strato-cabina").checked);
   }
-  for (const id of ["strato-utilizzabile", "strato-impianti", "strato-raggio"]) $(id).addEventListener("change", () => { vediLivelli(); legenda(); });
+  for (const id of ["strato-utilizzabile", "strato-esclusa", "strato-raggio", "strato-cabina"]) $(id).addEventListener("change", () => { vediLivelli(); legenda(); });
+  for (const x of IMPIANTI) $(x.casella).addEventListener("change", () => stratiImpianti());
   function legenda() {
     const L = $("legenda-vincoli"); L.innerHTML = "";
     const voce = (col, t, tipo = "area") => { const s = h("span"), i = h("i", "campione-rete"); i.setAttribute("aria-hidden", "true");
-      if (tipo === "punto") { i.style.background = col; i.style.borderRadius = "50%"; } else if (tipo === "linea") { i.style.background = "transparent"; i.style.border = `2px dashed ${col}`; }
+      if (tipo === "punto") { i.style.background = col; i.style.borderRadius = "50%"; }
+      else if (tipo === "retino") { i.style.background = `repeating-linear-gradient(-45deg, ${col} 0 2px, transparent 2px 6px)`; i.style.border = `2px solid ${col}`; } else if (tipo === "linea") { i.style.background = "transparent"; i.style.border = `2px dashed ${col}`; }
       else { i.style.background = `${col}55`; i.style.border = `2px solid ${col}`; }
       s.append(i, t); L.appendChild(s); };
     voce(COLORE_TERRENO, "terreno");
-    if (st.esito && $("strato-utilizzabile").checked) voce(COLORE_UTILE, "superficie utilizzabile");
-    if (st.esito && $("strato-impianti").checked && st.det && st.det.getSource("fv-impianti")) voce(COLORE_IMPIANTI, "impianti FV esistenti", "punto");
-    if (st.esito && $("strato-raggio").checked) voce(COLORE_RAGGIO, `raggio del cumulo (${num((st.esito.cumulo && st.esito.cumulo.raggio_km) || +$("raggio").value)} km)`, "linea");
+    if (st.esito && $("strato-utilizzabile").checked) voce(COLORE_UTILE, utileGeo() ? `area utile (${lettura()}, ${SCENARI[st.esito.tipo] || "FV a terra"})` : "area utile: non disegnata (strati a licenza chiusa)");
+    if (st.esito && $("strato-esclusa").checked && esclusaGeo()) voce(COLORE_ESCLUSA, "parte esclusa dai vincoli (tutti insieme)", "retino");
+    if (st.esito && $("strato-raggio").checked) voce(COLORE_RAGGIO, `fasce del cumulo (${fasceAnalisi().map((k) => num(k, k % 1 ? 1 : 0)).join(", ")} km)`, "linea");
+    for (const x of IMPIANTI) if (st.esito && $(x.casella).checked) { const v = st.impianti.get(x.id) || {};
+      voce(x.colore, `impianti FV esistenti – ${x.sigla}${v.errore ? ": non letti" : v.disponibile === false ? ": archivio non ancora sul server" : v.troppi ? ": troppi, non disegnati" : v.n !== undefined ? ` (${num(v.n)} nel cerchio)` : ""}${x.sigla === "TZ-SAM" ? ", CC BY-NC 4.0, uso non commerciale" : ""}`); }
+    if (st.esito && $("strato-cabina").checked && st.det && st.det.getSource("fv-cabina")) voce(COLORE_CABINA, "cabina primaria più vicina", "punto");
     if (st.areaGeo) voce(colore("--primario"), "area convenzionale del GSE (dal vivo)");
     for (const sid of st.vincoliAccesi) { const s = (st.info && st.info.strati || []).find((x) => x.id === sid); const v = st.vincoli.get(sid);
       if (s) voce(s.colore, `${s.nome}${v && v.troppi ? ": troppi elementi, avvicinati" : st.det && st.det.getZoom() < ZOOM_VINCOLI ? `: dallo zoom ${ZOOM_VINCOLI}` : ""}`); }
@@ -511,17 +671,32 @@
     m.addLayer({ id: "fv-raggio", type: "line", source: "fv-raggio", paint: { "line-color": COLORE_RAGGIO, "line-width": 2, "line-dasharray": [3, 2] } }, prima);
     m.addSource("fv-utile", { type: "geojson", data: vuota() });
     m.addLayer({ id: "fv-utile", type: "fill", source: "fv-utile", paint: { "fill-color": COLORE_UTILE, "fill-opacity": 0.35 } }, prima);
+    // V2: parte esclusa come UN retino cumulativo (unione di tutti i vincoli che escludono: non si risale ai singoli strati)
+    const tela = document.createElement("canvas"); tela.width = tela.height = 12;
+    const cx = tela.getContext("2d"); cx.strokeStyle = COLORE_ESCLUSA; cx.lineWidth = 2;
+    cx.beginPath(); cx.moveTo(0, 12); cx.lineTo(12, 0); cx.moveTo(-6, 6); cx.lineTo(6, -6); cx.moveTo(6, 18); cx.lineTo(18, 6); cx.stroke();
+    if (!m.hasImage("retino-escluso")) m.addImage("retino-escluso", cx.getImageData(0, 0, 12, 12));
+    m.addSource("fv-esclusa", { type: "geojson", data: vuota() });
+    m.addLayer({ id: "fv-esclusa", type: "fill", source: "fv-esclusa", paint: { "fill-pattern": "retino-escluso", "fill-opacity": 0.9 } }, prima);
+    m.addLayer({ id: "fv-esclusa-linea", type: "line", source: "fv-esclusa", paint: { "line-color": COLORE_ESCLUSA, "line-width": 1.5 } }, prima);
     m.addSource("fv-terreno", { type: "geojson", data: vuota(), attribution: "Particelle: Agenzia delle Entrate (CC BY 4.0)" });
     m.addLayer({ id: "fv-terreno-fondo", type: "fill", source: "fv-terreno", paint: { "fill-color": COLORE_TERRENO, "fill-opacity": 0.12 } }, prima);
     m.addLayer({ id: "fv-terreno-alone", type: "line", source: "fv-terreno", paint: { "line-color": "#1a1a1a", "line-width": 5 } }, prima);
     m.addLayer({ id: "fv-terreno-linea", type: "line", source: "fv-terreno", paint: { "line-color": COLORE_TERRENO, "line-width": 2.6 } }, prima);
-    m.addSource("fv-impianti", { type: "geojson", data: vuota() });
-    m.addLayer({ id: "fv-impianti", type: "circle", source: "fv-impianti", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4, 14, 8],
-      "circle-color": COLORE_IMPIANTI, "circle-stroke-color": "#1a1a1a", "circle-stroke-width": 1.5 } }, prima);
-    R.suggerimento(m, () => ["fv-impianti", "fv-terreno-fondo", ...[...st.vincoliAccesi].map((s) => `fv-v-${s}-fondo`)], (f) => {
+    for (const x of IMPIANTI) {
+      m.addSource(`fv-imp-${x.id}`, { type: "geojson", data: vuota(), attribution: x.attribuzione });
+      m.addLayer({ id: `fv-imp-${x.id}-fondo`, type: "fill", source: `fv-imp-${x.id}`, layout: { visibility: "none" }, paint: { "fill-color": x.colore, "fill-opacity": 0.45 } }, prima);
+      m.addLayer({ id: `fv-imp-${x.id}-linea`, type: "line", source: `fv-imp-${x.id}`, layout: { visibility: "none" }, paint: { "line-color": x.colore, "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.5, 14, 2.5] } }, prima);
+    }
+    m.addSource("fv-cabina", { type: "geojson", data: vuota(), attribution: "Cabine primarie: © contributori OpenStreetMap (ODbL 1.0)" });
+    m.addLayer({ id: "fv-cabina", type: "circle", source: "fv-cabina", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 5, 14, 9],
+      "circle-color": COLORE_CABINA, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } }, prima);
+    R.suggerimento(m, () => ["fv-cabina", ...IMPIANTI.map((x) => `fv-imp-${x.id}-fondo`), "fv-terreno-fondo", ...[...st.vincoliAccesi].map((s) => `fv-v-${s}-fondo`)], (f) => {
       const p = f.properties || {};
-      if (f.layer.id === "fv-impianti") { const x = ((st.esito && st.esito.cumulo && st.esito.cumulo.impianti) || [])[p.i] || {};
-        return { titolo: x.nome || "Impianto FV", righe: [`A ${dist(x.distanza_m)} dal terreno`, `Superficie ${num((x.area_m2 || 0) / 10000, 2)} ha, potenza stimata ${kw(x.potenza_kwp || 0)}`, x.fonte || ""].filter(Boolean), cursore: false }; }
+      if (f.layer.id === "fv-cabina") { const re = (st.esito && st.esito.rete) || {}, cp = re.piu_vicina || (re.cabine || [])[0] || {};
+        return { titolo: `Cabina primaria ${p.nome || ""}`, righe: [`A ${dist(cp.distanza_m)} dal terreno`, `Saturazione: ${cp.livello ? R.NOMI[cp.livello] || cp.livello : "senza dato"}`, cp.area_gse ? `Area GSE (codice): ${cp.area_gse}` : ""].filter(Boolean), cursore: false }; }
+      const imp = IMPIANTI.find((x) => f.layer.id === `fv-imp-${x.id}-fondo`);
+      if (imp) return { titolo: p.nome || "Impianto FV esistente", righe: [imp.attribuzione], cursore: false };
       if (f.layer.id === "fv-terreno-fondo") return { titolo: `Particella ${p.riferimento || ""}`, righe: [`${p.comune || ""} foglio ${p.foglio || "–"} particella ${p.particella || "–"}`, `${num(p.area_m2)} m²`], cursore: false };
       const sid = f.layer.id.replace(/^fv-v-/, "").replace(/-fondo$/, ""), s = (st.info && st.info.strati || []).find((x) => x.id === sid) || {};
       return { titolo: s.nome || sid, righe: [p.nome, p.tipo, s.attribuzione || s.licenza].filter(Boolean), cursore: false };
@@ -623,9 +798,10 @@
     if (f) righe.push(`Ortofoto: ${citOrto(f)} – licenza ${f.licenza} (${f.scheda}).`);
     else if (st.contesto) righe.push(`Contesto: ${st.contesto.citazione} – licenza ${st.contesto.licenza} (${st.contesto.scheda}).`);
     if (st.strati) righe.push(...st.strati.righe());
-    righe.push("Terreno (bordo giallo): particelle dell'Agenzia delle Entrate (CC BY 4.0); superficie utilizzabile in verde: elaborazione EuGEnio.");
+    righe.push("Terreno (bordo giallo): particelle dell'Agenzia delle Entrate (CC BY 4.0); area utile in verde e parte esclusa a retino rosso (tutti i vincoli insieme): elaborazione EuGEnio.");
     for (const sid of st.vincoliAccesi) { const s = (st.info.strati || []).find((x) => x.id === sid); if (s) righe.push(`${s.nome}: ${s.attribuzione || s.fonte || ""} (${s.licenza}).`); }
-    if (st.esito && $("strato-impianti").checked) righe.push("Impianti FV esistenti (punti arancioni): vedi le fonti della relazione.");
+    for (const x of IMPIANTI) if (st.esito && $(x.casella).checked) righe.push(`Impianti FV esistenti ${x.sigla}: ${x.attribuzione}.`);
+    if (st.esito && $("strato-cabina").checked) righe.push("Cabina primaria più vicina: posizione © contributori OpenStreetMap (ODbL 1.0).");
     righe.push(`${R.ATTR.confini}. Mappa: MapLibre GL JS (BSD-3).`);
     if (st.areaGeo) righe.push("L'area convenzionale del GSE non entra nell'immagine (licenza CC BY-NC-SA).");
     if (R.PROVA) righe.unshift("ATTENZIONE: DATI SINTETICI DI PROVA (?prova=1), non reali.");
@@ -662,7 +838,8 @@
   // ================================================================== avvio
   aggiungiRiga();
   aggiornaCer();
+  esiti();
   comuni();
   mappa().catch((e) => messaggio("messaggio-dettaglio", `Mappa non disponibile: ${e.message}`, true)).finally(() => { st.pronto = true; });
-  window.EUGENIO_FV_VINCOLI = { st, analizza, trova, corpo, potenzaKwp };
+  window.EUGENIO_FV_VINCOLI = { st, analizza, trova, corpo, potenzaKwp, fasceKm };
 })();

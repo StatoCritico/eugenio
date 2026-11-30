@@ -81,6 +81,33 @@ def spezza(g, passo: float = PASSO_GRIGLIA) -> list:
     return out
 
 
+def _json_altro(x):
+    """Valori non JSON negli attributi (date, Decimal, numpy…): date in ISO, numeri come numeri, il resto come testo."""
+    if hasattr(x, "isoformat"):
+        return x.isoformat()
+    if hasattr(x, "item"):
+        try:
+            return x.item()
+        except Exception:   # noqa: BLE001
+            pass
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return str(x)
+
+
+def vero(v) -> bool:
+    """Valore «sì» di un campo letto dal registro o dalla tabella info (true, 1, sì…)."""
+    return v is True or str(v).strip().lower() in ("true", "1", "si", "sì", "yes")
+
+
+def archivio_mostrabile(percorso: Path) -> bool:
+    """False se la tabella info dell'archivio dice `mostrabile = false` (archivio costruito da un ripiego con licenza
+    chiusa, anche se la fonte principale dello strato è aperta); True se non lo dice."""
+    i = leggi_info(percorso)
+    return vero(i.get("mostrabile", "true"))
+
+
 def scrivi_archivio(percorso: Path, info: dict, elementi: Iterable, passo: float = PASSO_GRIGLIA) -> int:
     """Scrive l'archivio (sostituisce quello di prima solo alla fine). `elementi`: (geometria shapely EPSG:4326, nome, tipo,
     attributi dict). Restituisce il numero di elementi scritti (pezzi compresi)."""
@@ -100,7 +127,7 @@ def scrivi_archivio(percorso: Path, info: dict, elementi: Iterable, passo: float
                 n += 1
                 o, s, e, nn = pezzo.bounds
                 db.execute("INSERT INTO elementi VALUES (?,?,?,?,?)",
-                           (n, swkb.dumps(pezzo), nome, tipo, json.dumps(attr or {}, ensure_ascii=False)))
+                           (n, swkb.dumps(pezzo), nome, tipo, json.dumps(attr or {}, ensure_ascii=False, default=_json_altro)))
                 db.execute("INSERT INTO elementi_rt VALUES (?,?,?,?,?)", (n, o, e, s, nn))
         meta = {"versione_formato": VERSIONE_FORMATO, "data_costruzione": dt.date.today().isoformat(), **(info or {}),
                 "n_elementi": n}

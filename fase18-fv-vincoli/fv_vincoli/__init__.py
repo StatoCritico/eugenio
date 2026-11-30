@@ -38,7 +38,8 @@ OBBLIGATORI = ("id", "nome", "gruppo", "effetto", "fonte", "licenza", "modulo")
 
 
 def registro(percorso: Path | None = None) -> list[dict]:
-    """Strati del registro, con i valori predefiniti (fascia 0, vicino 0, mostrabile false, copertura nazionale).
+    """Strati del registro, con i valori predefiniti (fascia 0, vicino 0, mostrabile false, copertura nazionale,
+    effetto_prudente = effetto se manca: lettura «prudente» del criterio dell'analista, decisione V1 aperta).
     ValueError se uno strato è scritto male: meglio fermarsi che valutare un vincolo a metà."""
     p = Path(percorso or REGISTRO)
     d = tomllib.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
@@ -51,11 +52,14 @@ def registro(percorso: Path | None = None) -> list[dict]:
             raise ValueError(f"{p.name}: gruppo «{s['gruppo']}» non ammesso per {s['id']} ({', '.join(GRUPPI)})")
         if s["effetto"] not in EFFETTI:
             raise ValueError(f"{p.name}: effetto «{s['effetto']}» non ammesso per {s['id']} ({', '.join(EFFETTI)})")
+        if s.get("effetto_prudente") and s["effetto_prudente"] not in EFFETTI:
+            raise ValueError(f"{p.name}: effetto_prudente «{s['effetto_prudente']}» non ammesso per {s['id']} ({', '.join(EFFETTI)})")
         if s["id"] in visti:
             raise ValueError(f"{p.name}: strato {s['id']} ripetuto")
         visti.add(s["id"])
         out.append({"fascia_m": 0.0, "vicino_m": 0.0, "mostrabile": False, "copertura": "nazionale", "norma": "",
                     "url": "", "attribuzione": "", "note": "", **s,
+                    "effetto_prudente": s.get("effetto_prudente") or s["effetto"],
                     "fascia_m": float(s.get("fascia_m", 0) or 0), "vicino_m": float(s.get("vicino_m", 0) or 0)})
     return out
 

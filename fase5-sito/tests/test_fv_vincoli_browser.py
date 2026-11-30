@@ -41,7 +41,7 @@ def test_menu_pagina_e_script():
     assert re.search(r'<script src="collegamento\.js\?v=\w+"></script>', s)
     piatto = re.sub(r"\s+", " ", s)
     assert "CC BY-NC-SA 3.0 IT" in piatto and "certificato di destinazione urbanistica" in piatto and "nei file c'è solo il codice" in piatto
-    for k in ("kwp", "unita", "raggio", "cer", "agri"):
+    for k in ("kwp", "unita", "fasce", "lettura", "margine", "pezzo", "cer", "agri"):
         assert f'data-collegamento="{k}"' in s
     assert C.main(["--controlla"]) == 0
     js = (SITO / "fv_vincoli.js").read_text(encoding="utf-8")
@@ -128,9 +128,36 @@ def test_analisi_relazione_e_collegamento(browser, base):
     pg.click("#analizza")
     pg.wait_for_function(f"{S}.st.esito && !document.querySelector('#scarica-relazione').disabled", timeout=30000)
     testo = pg.inner_text("#esiti")
-    assert "Giudizio sintetico: fattibile con condizioni" in testo
+    assert "Giudizio sintetico: da verificare" in testo and "paesaggistici e beni culturali non ancora verificati" in testo
+    # tre blocchi come le tre domande, nell'ordine
+    titoli = pg.locator("#esiti .domanda-vincoli > h3").all_inner_texts()
+    assert [t.split("\n")[-1].strip() for t in titoli] == ["Si può fare?", "Dove sono i vincoli?", "Cosa c'è intorno?"], titoli
+    assert "Per particella" in testo and "Impianti FV esistenti per fascia" in testo
+    assert pg.locator("[data-titolo='Area utile nei due scenari'] tbody tr").count() == 2
+    assert pg.locator("[data-titolo='Per particella'] tbody tr").count() == 2
+    assert "Cabina primaria più vicina" in testo and "CC BY-NC 4.0, uso non commerciale" in testo
+    # con la CER e la classe «ordinaria» niente «non riconosciuta: regime ordinario»
+    assert "non riconosciuta" not in testo and "Per la CER l'area idonea non serve" in testo
+    for v in ("Destinazione urbanistica", "Usi civici", "MT/BT", "Gasdotti", "Acquedotti"):
+        assert v in pg.inner_text("#verifiche-non-fatte")
+    # lettura predefinita «prudente» (V1): area utile non disegnata, retino unico della parte esclusa (V2)
+    assert "Area utile (lettura «prudente»)" in testo and "non si disegna" in testo
+    assert pg.evaluate("window.EUGENIO_FV_VINCOLI.st.det.getSource('fv-utile').serialize().data.type") == "FeatureCollection"
+    assert pg.evaluate("window.EUGENIO_FV_VINCOLI.st.det.getSource('fv-esclusa').serialize().data.type") == "Feature"
+    assert "parte esclusa dai vincoli (tutti insieme)" in pg.inner_text("#legenda-vincoli")
+    # «norma»: esiti aggiornati senza rifare l'analisi
+    pg.select_option("#lettura", "norma")
+    assert "Area utile (lettura «norma»)" in pg.inner_text("#esiti") and pg.evaluate(f"{S}.st.corpo.lettura") == "norma"
+    assert pg.evaluate("window.EUGENIO_FV_VINCOLI.st.det.getSource('fv-utile').serialize().data.type") == "Feature"
+    assert not pg.locator("#scarica-relazione").is_disabled()
+    pg.select_option("#lettura", "prudente")
+    # impianti esistenti: strati accendibili distinti, nel cerchio della fascia più lontana
+    pg.check("#strato-tzsam")
+    pg.wait_for_function(f"{S}.st.impianti.get('impianti_fv_tzsam') && {S}.st.impianti.get('impianti_fv_tzsam').n === 6", timeout=10000)
+    assert "TZ-SAM (6 nel cerchio), CC BY-NC 4.0, uso non commerciale" in pg.inner_text("#legenda-vincoli")
+    assert pg.evaluate(f"{S}.st.det.getSource('fv-raggio').serialize().data.features.length") == 5
     assert "Aree idonee e area del GSE (CER)" in testo and pg.locator(".riquadro-idonee.in-evidenza").count() == 1
-    assert pg.locator(".gruppo-vincoli .semaforo").count() == 3 and "dato non ancora disponibile" in pg.text_content("#esiti")
+    assert pg.locator(".gruppo-vincoli .semaforo").count() == 5 and "dato non ancora disponibile" in pg.text_content("#esiti")
     assert "regione=" not in pg.evaluate("location.search")             # la regione della piccola mappa non va nel collegamento
     assert re.search(r"252\.008 m²", testo)                              # punto delle migliaia
     corpo = pg.evaluate(f"{S}.st.corpo")
@@ -150,6 +177,31 @@ def test_analisi_relazione_e_collegamento(browser, base):
     ctx, pg = _apri(browser, base, query="?" + link.split("?", 1)[1])
     pg.wait_for_function(f"{S}.st.esito", timeout=30000)
     assert pg.locator("#cer").is_checked() and pg.locator(".riga-particella.trovata").count() == 2
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_fasce_e_parametri(browser, base):
+    ctx, pg = _apri(browser, base)
+    assert pg.evaluate(f"{S}.fasceKm()")["valori"] == [1, 3, 5, 10, 20]
+    pg.fill("#fasce", "2, 7.5;30 2")
+    assert pg.evaluate(f"{S}.fasceKm()")["valori"] == [2, 7.5, 30]
+    pg.fill("#fasce", "1, 60")
+    _riga(pg, 0, "Rimini (RN)", "73", "140")
+    pg.click("#analizza")
+    pg.wait_for_function("/50/.test(document.getElementById('messaggio-analisi').textContent)", timeout=10000)
+    pg.fill("#fasce", "4, 12")
+    pg.click(".parametri-vincoli summary")
+    pg.fill("#margine", "10")
+    pg.fill("#pezzo", "2000")
+    pg.click("#analizza")
+    pg.wait_for_function(f"{S}.st.esito", timeout=30000)
+    c = pg.evaluate(f"{S}.st.corpo")
+    assert "10 % della superficie necessaria" not in pg.inner_text("#esiti")       # pezzo scritto dall'utente
+    assert c["fasce_km"] == [4, 12] and c["margine_m"] == 10 and c["pezzo_min_m2"] == 2000 and c["lettura"] == "prudente"
+    assert "12 km" in pg.inner_text("#esiti") and "pezzo minimo 2.000 m²" in pg.inner_text("#esiti")
+    pg.wait_for_function("/fasce=/.test(document.getElementById('collegamento-indirizzo').value)", timeout=10000)
+    assert "margine=10" in pg.input_value("#collegamento-indirizzo")
     assert not pg.errori, pg.errori
     ctx.close()
 

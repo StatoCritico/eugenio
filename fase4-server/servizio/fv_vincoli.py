@@ -19,10 +19,14 @@ Rotte (limite per IP «fv_vincoli»; le rotte pesanti contano di più):
   GET  /api/fv-vincoli/particella?comune=&sezione=&foglio=&particella=    GeoJSON (Feature) della particella
   GET  /api/fv-vincoli/particella/punto?lon=&lat=  particella che contiene il punto
   POST /api/fv-vincoli/analisi                    {"particelle": [{comune, sezione, foglio, particella}…] | "geometria":
-                                                  GeoJSON, "potenza_kwp", "cer", "agrivoltaico", "raggio_cumulo_km",
-                                                  "area_gse" (solo il codice, letto dal browser)} → § 5 del contratto
+                                                  GeoJSON, "potenza_kwp", "cer", "agrivoltaico", "fasce_km" (distanze del
+                                                  cumulo scelte dall'utente, al più 50 km), "lettura" (norma | prudente),
+                                                  "margine_m", "pezzo_min_m2", "area_gse" (solo il codice, letto dal
+                                                  browser)} → § 5 del contratto
+
   POST /api/fv-vincoli/relazione?formato=pdf      stesso corpo → relazione di fattibilità (PDF, report.py)
-  GET  /api/fv-vincoli/strati?id=&bbox=           GeoJSON degli elementi di uno strato «mostrabile» nel riquadro
+  GET  /api/fv-vincoli/strati?id=&bbox=           GeoJSON degli elementi di uno strato «mostrabile» nel riquadro (anche
+                                                  gli impianti FV esistenti, OSM e TZ-SAM come strati distinti)
 """
 from __future__ import annotations
 
@@ -38,6 +42,7 @@ import unicodedata
 from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
@@ -47,9 +52,9 @@ from . import config as C, protezione as P
 
 try:                                  # pacchetto della fase 18 (/app/fv_vincoli nell'immagine)
     import fv_vincoli as FV
-    from fv_vincoli import analisi as FA, archivio as FR, particelle as FP
+    from fv_vincoli import analisi as FA, archivio as FR, intorno as FI, particelle as FP
 except ImportError:                   # pragma: no cover - immagine senza la fase 18
-    FV = FA = FR = FP = None
+    FV = FA = FR = FI = FP = None
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/fv-vincoli")
@@ -59,6 +64,7 @@ MAX_PARTICELLE = 20
 MAX_HA = 2000                         # superficie massima del terreno (20 km²)
 MAX_LATO_GRADI = 0.25
 STRATI_GRADI2 = 0.25
+STRATI_GRADI2_CUMULO = 2.5            # impianti FV esistenti: tutto il cerchio della fascia più lontana (50 km) in una volta
 STRATI_MAX = 6000
 AVVERTENZA = ("Primo controllo indicativo, non sostituisce il certificato di destinazione urbanistica, la consultazione "
               "degli strumenti di pianificazione e il parere degli enti.")
@@ -290,12 +296,16 @@ def rete_vicina(terreno, ctx: dict) -> dict:
     """Cabine primarie più vicine al terreno (tabella di raccordo di rete.py: posizioni OpenStreetMap ODbL, codice dell'area
     del GSE solo come codice, gestore) con il livello di saturazione di e-distribuzione, se c'è; criticità del comune."""
     from . import rete
+    from shapely.geometry import Point
     per_cp, altre = rete.raccordo()
     lon, lat = ctx["centroide"]
     voci = [r for r in list(per_cp.values()) + list(altre) if r.get("lat") is not None and r.get("lon") is not None]
     if not voci:
         return {"disponibile": False, "nota": "posizioni delle cabine primarie non ancora sul server"}
     voci.sort(key=lambda r: _dist_m(lon, lat, r["lon"], r["lat"]))
+    t_m = FR.in_metri(terreno)
+    bordo = {id(r): float(t_m.distance(FR.in_metri(Point(r["lon"], r["lat"])))) for r in voci[:12]}
+    voci = sorted(voci[:12], key=lambda r: bordo[id(r)])
     sat = {}
     try:
         db = rete.connetti(scrittura=False)
@@ -310,9 +320,10 @@ def rete_vicina(terreno, ctx: dict) -> dict:
         s = sat.get(r.get("cod_cp_ed") or "") or {}
         cab.append({"nome": r.get("nome_cp_ed") or r.get("osm_nome") or "", "codice_cp": r.get("cod_cp_ed") or "",
                     "area_gse": r.get("cod_ac") or "", "gestore": r.get("gestore") or "",
-                    "distanza_m": round(_dist_m(lon, lat, r["lon"], r["lat"])), "lon": r["lon"], "lat": r["lat"],
+                    "distanza_m": round(bordo[id(r)]), "lon": r["lon"], "lat": r["lat"],
                     "livello": s.get("livello"), "trasformatori": s.get("trasf"), "data_saturazione": s.get("data")})
-    out = {"disponibile": True, "cabine": cab, "nota_area_gse": NOTA_GSE,
+    out = {"disponibile": True, "cabine": cab, "piu_vicina": cab[0] if cab else None, "nota_area_gse": NOTA_GSE,
+           "metodo": "distanza in linea d'aria dal bordo del terreno alla posizione della cabina (OpenStreetMap)",
            "fonti": [rete.LICENZE["posizioni_cabine"]["attribuzione"] + " (" + rete.LICENZE["posizioni_cabine"]["licenza"] + ")",
                      rete.LICENZE["codici_gse"]["attribuzione"] + " (solo i codici)", rete.FONTE_ED]}
     if ctx.get("comune_istat"):
@@ -341,8 +352,22 @@ class Richiesta(BaseModel):
     potenza_kwp: float = Field(gt=0, le=500_000)
     cer: bool = False
     agrivoltaico: bool = False
-    raggio_cumulo_km: float = Field(30, ge=1, le=50)
+    fasce_km: list[float] | None = Field(None, max_length=8)
+    raggio_cumulo_km: float | None = Field(None, ge=1, le=50)     # vecchia forma: fasce predefinite fino al raggio
+    lettura: Literal["norma", "prudente"] = "prudente"             # V1: la sceglie l'utente, predefinita «prudente»
+    margine_m: float = Field(5, ge=0, le=100)
+    pezzo_min_m2: float | None = Field(None, ge=0, le=1_000_000)  # None: dalla potenza (analisi.pezzo_minimo, V7)
+    soglia_pendenza_pct: float | None = Field(None, ge=1, le=100)  # None: quella del registro (strato di B)
     area_gse: str | None = Field(None, max_length=20)
+
+    @field_validator("fasce_km")
+    @classmethod
+    def _fasce(cls, v):
+        if v is None:
+            return v
+        if any(not (0.1 <= x <= 50) for x in v):
+            raise ValueError("le fasce del cumulo vanno da 0,1 a 50 km")
+        return v
 
     @field_validator("area_gse")
     @classmethod
@@ -391,15 +416,27 @@ def terreno_da(r: Richiesta) -> tuple[object, list[dict], dict | None]:
     return t, trovate, comune
 
 
+def shapely_union(gs: list):
+    from shapely.ops import unary_union
+    return unary_union(gs)
+
+
 def esegui(r: Richiesta) -> dict:
     """Analisi completa (sincrona: va in un thread)."""
     _pronto()
     t, trovate, comune = terreno_da(r)
     if comune is None:
         comune = comune_vicino(t.centroid.x, t.centroid.y)
+    parti = [{"riferimento": x["riferimento"], "geometria": x["geometria"], "comune": x["comune"]["nome"],
+              **{k: x["parti"].get(k) or "" for k in ("sezione", "foglio", "particella")}} for x in trovate]
+    if r.geometria and parti:
+        resto = t.difference(FR.ripara(shapely_union([p["geometria"] for p in parti])))
+        if FR.area_m2(resto) > 1:
+            parti.append({"riferimento": "disegnato", "geometria": resto, "comune": "", "sezione": "", "foglio": "", "particella": ""})
     out = FA.analizza(t, r.potenza_kwp, r.cer, r.agrivoltaico, cartella(), raggio_cumulo_km=r.raggio_cumulo_km,
+                      fasce_km=r.fasce_km, lettura=r.lettura, margine_m=r.margine_m, pezzo_min_m2=r.pezzo_min_m2,
                       comune_istat=(comune or {}).get("istat", ""), regione=(comune or {}).get("regione", ""),
-                      rete=rete_vicina)
+                      rete=rete_vicina, particelle=parti or None, soglia_pendenza_pct=r.soglia_pendenza_pct)
     out["particelle"] = [{"riferimento": x["riferimento"], **{k: x["parti"].get(k) for k in ("sezione", "foglio", "particella")},
                           "comune": x["comune"]["nome"], "istat": x["comune"]["istat"], "area_m2": round(FR.area_m2(x["geometria"]), 1),
                           "origine": x["origine"]} for x in trovate]
@@ -407,7 +444,8 @@ def esegui(r: Richiesta) -> dict:
     out["area_gse"] = r.area_gse
     if r.area_gse:
         out["nota_area_gse"] = NOTA_GSE
-    out["gruppi"] = FA.riassunto_gruppi(out["esiti"])
+    out["gruppi"] = FA.riassunto_gruppi(out["esiti"], r.lettura)
+    out["gruppi_letture"] = {l: FA.riassunto_gruppi(out["esiti"], l) for l in FA.LETTURE}
     out["avvertenza"] = AVVERTENZA
     return out
 
@@ -438,7 +476,14 @@ def info(request: Request):
                    | {"pronto": f.exists(), "anno": i.get("anno") or i.get("edizione") or "", "data": i.get("data_costruzione", "")})
     return {"disponibile": True, "versione": FV.VERSIONE, "strati": out, "gruppi": FV.NOMI_GRUPPI,
             "moduli": {n: FV.modulo(n) is not None for n in FV.moduli(strati) + ["idonee", "cumulo", "sole"]},
-            "limite_cer_kwp": FA.LIMITE_CER_KWP, "ha_mwp": FA.HA_MWP, "margine_m": FA.MARGINE_M, "avvertenza": AVVERTENZA}
+            "limite_cer_kwp": FA.LIMITE_CER_KWP, "ha_mwp": FA.HA_MWP, "margine_m": FA.MARGINE_M,
+            "pezzo_min_limiti": list(FA.PEZZO_MIN_LIMITI), "pezzo_min_quota": FA.PEZZO_QUOTA, "letture": list(FA.LETTURE),
+            "lettura_predefinita": FA.LETTURA_PREDEFINITA, "fasce_km": list(FI.FASCE_KM),
+            "fasce_max_km": FI.FASCE_MAX_KM, "fasce_max_n": FI.FASCE_MAX_N,
+            "cumulo": [{k: a.get(k) for k in ("id", "nome", "sigla", "licenza", "attribuzione", "url", "nota", "mostrabile")}
+                       | {"pronto": (d / f"{a['id']}.sqlite").exists()} for a in FI.archivi(strati).values()],
+            "verifiche_non_fatte": [dict(v) for v in FA.VERIFICHE_NON_FATTE],
+            "domande": [{**x, "gruppi": list(x["gruppi"])} for x in FA.DOMANDE], "avvertenza": AVVERTENZA}
 
 
 @router.get("/particella")
@@ -463,6 +508,11 @@ def particella_punto(request: Request, lon: float, lat: float):
     c = next((c for c in comuni() if c["belfiore"] == p.get("belfiore")), None) or comune_vicino(lon, lat)
     x["comune"] = c
     x["origine"] = "wfs"
+    try:                              # così l'analisi che segue (dati catastali) non richiama il WFS
+        k = (p["belfiore"], FP.norm_sezione(p.get("sezione") or ""), FP.norm_foglio(p["foglio"]), FP.norm_particella(p["particella"]))
+        _in_copia(_copia_particelle, k, (x["riferimento"], x["geometria"], "wfs"))
+    except (KeyError, ValueError):
+        pass
     return _feature(x)
 
 
@@ -492,23 +542,38 @@ async def relazione(request: Request, formato: str = "pdf"):
 def strati(request: Request, id: str, bbox: str):
     P.limita(request, "fv_vincoli", PESI["strati"])
     _pronto()
-    s = next((x for x in FV.registro() if x["id"] == id), None)
+    reg = FV.registro()
+    s = next((x for x in reg if x["id"] == id), None) or FI.archivi(reg).get(id)
     if s is None:
         raise HTTPException(404, "Strato sconosciuto.")
+    cumulo = id in FI.ARCHIVI
     if not s.get("mostrabile"):
         raise HTTPException(403, "La licenza di questo strato non permette di mostrarne le geometrie: si usa solo per l'analisi.")
     try:
         o, s_, e, n = (float(x) for x in bbox.split(","))
     except ValueError:
         raise HTTPException(400, "bbox: ovest,sud,est,nord in gradi") from None
-    if not (o < e and s_ < n) or (e - o) * (n - s_) > STRATI_GRADI2:
-        raise HTTPException(400, f"Riquadro non valido o più grande di {STRATI_GRADI2} gradi²: avvicinati.")
+    massimo = STRATI_GRADI2_CUMULO if cumulo else STRATI_GRADI2
+    if not (o < e and s_ < n) or (e - o) * (n - s_) > massimo:
+        raise HTTPException(400, f"Riquadro non valido o più grande di {massimo} gradi²: avvicinati.")
     f = cartella() / f"{id}.sqlite"
     if not f.exists():
         return {"type": "FeatureCollection", "features": [], "disponibile": False}
+    # il registro non basta: un archivio costruito da un ripiego con licenza chiusa (es. Natura 2000 dal MASE) lo dice nella
+    # sua tabella info (`mostrabile = false`); il modulo del gruppo può avere un controllo suo (`mostrabile(id, ctx)`)
+    controllo = getattr(FV.modulo(s.get("modulo") or ""), "mostrabile", None) if s.get("modulo") else None
+    ok = FR.archivio_mostrabile(f)
+    if ok and callable(controllo):
+        try:
+            ok = bool(controllo(id, {"dati": cartella()}))
+        except Exception:   # noqa: BLE001 - nel dubbio non si mostra
+            ok = False
+    if not ok:
+        raise HTTPException(403, "L'archivio di questo strato viene da una fonte con licenza chiusa: si usa solo per l'analisi.")
     try:
         gj = FR.geojson_elementi(f, (o, s_, e, n), STRATI_MAX, semplifica_gradi=0.00002)
     except sqlite3.Error:
         raise HTTPException(503, "Archivio dello strato non leggibile.") from None
     return {**gj, "disponibile": True, "strato": id, "nome": s["nome"],
-            "attribuzione": s.get("attribuzione") or f"{s['fonte']} ({s['licenza']})", "licenza": s["licenza"]}
+            "attribuzione": s.get("attribuzione") or f"{s['fonte']} ({s['licenza']})", "licenza": s["licenza"],
+            "nota": s.get("nota", "") if cumulo else ""}
