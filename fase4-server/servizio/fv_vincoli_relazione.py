@@ -37,7 +37,13 @@ EFFETTI = {"esclude": "esclude", "condiziona": "condiziona", "segnala": "da veri
            "informa": "informativo"}
 SEMAFORI = {"rosso": "rosso", "giallo": "giallo", "verde": "verde", "grigio": "grigio (dati non disponibili)"}
 CLASSI = {"idonea": "idonea", "non_idonea": "non idonea", "ordinaria": "ordinaria (né idonea né non idonea)",
-          "da_verificare": "da verificare (dati mancanti)", "idonea_da_confermare": "idonea da confermare (fonte da controllare)"}
+          "da_verificare": "da verificare (dati mancanti o norma incerta)",
+          "idonea_da_confermare": "idonea, da confermare (fonte non ufficiale o dipendente dal piano comunale: effetti al condizionale)"}
+# V4 (Paolo 30/11 ore 21:31): colori distinti delle cinque classi, gli stessi della pagina (stile.css, .classe-idonee-*)
+COLORI_CLASSI = {"idonea": (46, 125, 50), "idonea_da_confermare": (0, 121, 107), "da_verificare": (191, 120, 0),
+                 "non_idonea": (198, 40, 40), "ordinaria": (97, 97, 97)}
+COLORI_GIUDIZI = {"fattibile": (46, 125, 50), "fattibile con condizioni": (191, 120, 0), "da verificare": (21, 101, 192),
+                  "critico": (230, 81, 0), "non fattibile": (198, 40, 40)}
 DA_VERIFICARE = (
     "certificato di destinazione urbanistica (CDU) del Comune e norme del piano urbanistico comunale;",
     "piano paesaggistico regionale e piani territoriali (provinciali, dei parchi, di bacino);",
@@ -225,6 +231,31 @@ def _disegna(esito: dict, z: int, px: tuple, tx, ty, pezzi: dict) -> dict:
     return {"png": buf.getvalue(), "didascalia": did[:300], "ortofoto": ortofoto, "citazione": cit}
 
 
+def cartellini(esito: dict) -> bytes | None:
+    """PNG con due cartellini colorati (giudizio sintetico e classe delle aree idonee), perché il PDF di report.py non ha
+    blocchi colorati: colori e testi distinti per ogni classe (V4). None senza Pillow."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    i = esito.get("idoneita") or {}
+    voci = [("Giudizio sintetico", str(esito.get("giudizio") or "—"), COLORI_GIUDIZI.get(esito.get("giudizio"), (97, 97, 97))),
+            ("Aree idonee", i.get("classe_testo") or CLASSI.get(i.get("classe"), i.get("classe") or "—"),
+             COLORI_CLASSI.get(i.get("classe"), (97, 97, 97)))]
+    w, h_ = 1600, 74
+    im = Image.new("RGB", (w, h_ * len(voci) + 12 * (len(voci) - 1)), (255, 255, 255))
+    d = ImageDraw.Draw(im)
+    f1, f2 = _font(24), _font(30)
+    for k, (titolo, testo, col) in enumerate(voci):
+        y = k * (h_ + 12)
+        d.rounded_rectangle([0, y, w - 1, y + h_], radius=10, fill=col)
+        d.text((22, y + 22), titolo.upper(), fill=(255, 255, 255), font=f1)
+        d.text((380, y + 18), testo[:70], fill=(255, 255, 255), font=f2)
+    buf = io.BytesIO()
+    im.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
 # ---------------------------------------------------------------------------------------------- documento
 def _terreno_testo(esito: dict) -> str:
     ps = esito.get("particelle") or []
@@ -296,7 +327,10 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
     gl = (esito.get("giudizi") or {}).get(altra) if altra else None
     if gl:
         voci.append(R.Voce(chiave=f"Giudizio con la lettura «{altra}»", valore=gl["giudizio"]))
-    blocchi: list = [R.ChiaveValore(voci=voci),
+    cart = cartellini(esito)
+    blocchi: list = ([R.Immagine(formato="png", dati=base64.b64encode(cart).decode(), larghezza_cm=16,
+                                 didascalia=f"Giudizio sintetico (lettura «{lettura}») e classe delle aree idonee.")] if cart else []) + [
+                     R.ChiaveValore(voci=voci),
                      R.Avvertenza(testo=f"Giudizio sintetico: {esito['giudizio']}.",
                                   livello="attenzione" if esito["giudizio"] in ("critico", "non fattibile", "da verificare") else "info"),
                      R.Elenco(voci=[m[:1].upper() + m[1:] for m in esito.get("motivi") or []])]
@@ -314,9 +348,14 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
     i = esito.get("idoneita") or {}
     b: list = [R.Paragrafo(testo=f"Uso del suolo, aree idonee, divieto del FV a terra in area agricola e superficie utile nei "
                                  f"due scenari (FV a terra e agrivoltaico).")]
+    cl_testo = i.get("classe_testo") or CLASSI.get(i.get("classe"), i.get("classe") or "—")
+    if i.get("classe") == "idonea_da_confermare" or i.get("condizionale"):
+        b.append(R.Avvertenza(livello="attenzione", testo=f"Classe «{cl_testo}»: il criterio è soddisfatto secondo i dati "
+                              "disponibili, ma la fonte non è ufficiale (per esempio OpenStreetMap) o dipende dal piano "
+                              "comunale: gli effetti dell'area idonea valgono solo se confermati."))
     v = [R.Voce(chiave="Regime", valore={"cer": "CER (potenza sotto 1 MWp)", "aree_idonee": "aree idonee",
                                          "ordinario": "ordinario"}.get(i.get("regime"), i.get("regime") or "—")),
-         R.Voce(chiave="Classe", valore=CLASSI.get(i.get("classe"), i.get("classe") or "—")),
+         R.Voce(chiave="Classe", valore=cl_testo + (f" – {CLASSI[i['classe']]}" if i.get("classe_testo") and i.get("classe") in CLASSI else "")),
          R.Voce(chiave="Procedura indicativa", valore=i.get("procedura") or "—")]
     agr = i.get("agricolo") or {}
     if agr.get("nota"):
@@ -324,6 +363,10 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
     b.append(R.ChiaveValore(voci=v))
     if i.get("motivi"):
         b.append(R.Elenco(voci=[str(m)[:1].upper() + str(m)[1:] for m in i["motivi"]]))
+    if i.get("effetti"):
+        b.append(R.Paragrafo(testo="Effetti: " + "; ".join(str(x) for x in i["effetti"][:10]) + "."))
+    if i.get("dichiarazione"):
+        b.append(R.Paragrafo(testo=str(i["dichiarazione"])[:1500]))
     if i.get("criteri"):
         b.append(R.Tabella(titolo="Criteri delle aree idonee", intestazioni=["Criterio", "Testo", "Soddisfatto", "Misura"],
                            righe=[[x.get("codice", ""), (x.get("testo") or "")[:300], x.get("soddisfatto"), x.get("misura") or ""]
@@ -365,6 +408,18 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
                                "agrivoltaico. Lettura «norma»: effetto dei vincoli secondo la legge; «prudente»: criterio "
                                "dell'analista (per esempio le aree dei vincoli paesaggistici escluse invece che condizionate). "
                                f"Nota: {esito.get('nota_superficie', '')}."))
+    par = esito.get("parametri") or {}
+    if par:
+        b.append(R.Tabella(titolo="Parametri scelti (modificabili nella pagina)", intestazioni=["Parametro", "Valore"], righe=[
+            ["Lettura dei vincoli", LETTURE_TESTO.get(lettura, lettura)],
+            ["Margine dai confini", f"{numero(par.get('margine_m'))} m"],
+            ["Pezzo minimo utile", f"{numero(par.get('pezzo_min_m2'))} m²" + (" (predefinito: " + str(esito.get("pezzo_min_regola") or "") + ")"
+                                                                            if par.get("pezzo_min_automatico") else " (scelto dall'utente)")],
+            ["Pendenza esclusa, lettura «norma»", f"oltre il {numero(par.get('pendenza_norma_pct'))} %"],
+            ["Pendenza esclusa, lettura «prudente»", f"oltre il {numero(par.get('pendenza_prudente_pct'))} %"],
+            ["SIN come aree idonee", "sì (art. 11-bis D.Lgs. 190/2024)" if par.get("sin_idonei", True)
+             else "no: per scelta dell'utente un terreno in un SIN non è considerato area idonea"],
+            ["Fasce del cumulo", ", ".join(f"{numero(x, 1 if float(x) % 1 else 0)} km" for x in par.get("fasce_km") or [])]]))
     tab = esito.get("particelle_tabella") or []
     if tab:
         b.append(R.Tabella(titolo=f"Per particella (lettura «{lettura}»)",
@@ -407,6 +462,7 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
                            righe=[[f.get("km"), f.get("n"), f.get("n_osm"), f.get("n_tzsam"), f.get("ettari"), f.get("mwp")]
                                   for f in cu["fasce"]], decimali=[1, 0, 0, 0, 1, 2]))
     righe_a = [f"{a.get('sigla') or a.get('nome')}: {a.get('attribuzione') or ''}" + (f" – {a['nota']}" if a.get("nota") else "")
+               + (f"; {a['modifiche']}" if a.get("modifiche") and a.get("disponibile") else "")
                + ("" if a.get("disponibile") else " (archivio non ancora sul server)") for a in cu.get("archivi") or []]
     if righe_a:
         b.append(R.Elenco(voci=righe_a))

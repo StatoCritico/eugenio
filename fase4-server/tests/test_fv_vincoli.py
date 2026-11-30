@@ -392,8 +392,16 @@ def test_relazione_pdf_con_schema(ambiente):
               "CP PROVA NORD", "AC001234", "verifica ufficiale: GSE", "Agenzia delle Entrate", "CC BY 4.0",
               "Verifiche non fatte", "Usi civici", "Gasdotti", "Acquedotti", "MT/BT",
               "certificato di destinazione urbanistica", "Schema del terreno", "900 kWp", "retino rosso unico",
-              "Lettura dei vincoli", "norma (effetto dei vincoli secondo la legge)", "CC BY-NC 4.0: contiene numeri"):
+              "Lettura dei vincoli", "norma (effetto dei vincoli secondo la legge)", "CC BY-NC 4.0: contiene numeri",
+              "Parametri scelti", "oltre il 20 %", "oltre il 15 %", "SIN come aree idonee", "almeno 2.000 m²",
+              "classe delle aree idonee"):
         assert x in t, x
+    from servizio import fv_vincoli_relazione as RZ_
+    from PIL import Image
+    png = RZ_.cartellini({"giudizio": "critico", "idoneita": {"classe": "idonea_da_confermare"}})
+    assert Image.open(io.BytesIO(png)).getpixel((5, 37)) == RZ_.COLORI_GIUDIZI["critico"]
+    assert Image.open(io.BytesIO(png)).getpixel((5, 37 + 86)) == RZ_.COLORI_CLASSI["idonea_da_confermare"]
+    assert len(set(RZ_.COLORI_CLASSI.values())) == 5
     # numeri col punto delle migliaia (superficie in m²)
     import re
     assert re.search(r"\d{1,3}\.\d{3} m²", t)
@@ -401,6 +409,10 @@ def test_relazione_pdf_con_schema(ambiente):
     r = c.post("/api/fv-vincoli/relazione?formato=pdf", json={**CORPO, "lettura": "prudente"})
     t = " ".join(_testo_pdf(r.content).split())
     assert r.status_code == 200 and "superficie utile non disegnata" in t
+    # SIN non idonei per scelta dell'utente: lo dice la relazione
+    r = c.post("/api/fv-vincoli/relazione?formato=pdf", json={**CORPO, "sin_idonei": False, "pendenza_prudente_pct": 12})
+    t = " ".join(_testo_pdf(r.content).split())
+    assert "un terreno in un SIN non è considerato area idonea" in t and "oltre il 12 %" in t
 
 
 def test_relazione_con_ortofoto(ambiente, monkeypatch):
