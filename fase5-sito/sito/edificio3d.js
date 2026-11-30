@@ -361,11 +361,12 @@
         // altezze fisse vicino al DB topografico caricato nel browser: mediana dei suoi corpi entro 200 m (il server fa lo
         // stesso con gli archivi DBTR che ha, servizio/edifici_osm.py)
         if (stato.locale) altezzeDaVicini(fs, puntiDbtr(stato.locale.features), "del DB topografico del tuo file");
-        stato.osm.info = { data: d.data || null, stimate: fs.filter((f) => /^(fissa|dbtr_vicini|lidar_vicini|osm_vicini)$/.test(f.properties.origine_altezza)).length, corpi: fs.length };
+        stato.osm.info = { data: d.data || null, stimate: fs.filter((f) => /^(fissa|dbtr_vicini|lidar_vicini|osm_vicini|ghsl)$/.test(f.properties.origine_altezza)).length, corpi: fs.length };
         if (d.sagome && d.sagome.attribuzione) stato.osm.sagome = { ...d.sagome };
         if (d.avviso_sagome) stato.osm.avvisoSagome = String(d.avviso_sagome).slice(0, 300);
         // (30/11/2026) sagome DBSN: altezze LiDAR del MASE misurate sul momento in sottofondo; la zona si richiede dopo
         if (d.lidar) stato.osm.lidar = { ...d.lidar };
+        if (d.ghsl) stato.osm.ghsl = { ...d.ghsl };          // (30/11/2026, tappa 4) altezze GHSL al posto dei 9 m
         if (d.lidar && d.lidar.stato === "in_arrivo") lidarInArrivo(k, lon, lat, +d.lidar.riprova_s || 120);
         return fs;
       })());
@@ -403,7 +404,12 @@
   // altezze dei corpi OSM (07/11/2026 sera, decisione di Paolo; stessa regola di osm_campione.altezze_da_vicini): senza
   // height né building:levels, mediana dei corpi DBTR vicini (entro 200 m, almeno 3, altezze non stimate), altrimenti 9 m;
   // origine per corpo: osm_height, osm_piani, dbtr_vicini, fissa
-  const ORIGINI_ALTEZZA = ["pst_lidar", "osm_height", "osm_piani", "dbtr_vicini", "lidar_vicini", "osm_vicini", "fissa"];
+  // (30/11/2026, tappa 4) ghsl: stima di quartiere del GHS-BUILT-H del JRC (100 m), dopo i vicini e prima dei 9 m
+  const ORIGINI_ALTEZZA = ["pst_lidar", "osm_height", "osm_piani", "dbtr_vicini", "lidar_vicini", "osm_vicini", "ghsl", "fissa"];
+  const NOTA_GHSL = "stima di quartiere (GHSL 100 m), non una misura dell'edificio";
+  const ATTRIBUZIONE_GHSL = "GHS-BUILT-H R2023A – © Unione europea, Joint Research Centre (CC BY 4.0); altezza media netta degli edifici "
+    + "per cella di 100 m (2018); ritagliata sull'Italia, arrotondata al mezzo metro e campionata per sagoma da EuGEnio";
+  const SCHEDA_GHSL = "https://human-settlement.emergency.copernicus.eu/ghs_buH2023.php";
   function origineAltezza(p) {
     if (ORIGINI_ALTEZZA.includes(p.origine_altezza)) return p.origine_altezza;
     const f = String(p.fonte_altezza || "");
@@ -451,7 +457,7 @@
   }
   // conteggi per origine delle altezze dei corpi OSM; nota sotto la mappa, nell'immagine e nel report
   function contaOrigini(lista) {
-    const n = { pst_lidar: 0, osm_height: 0, osm_piani: 0, dbtr_vicini: 0, lidar_vicini: 0, osm_vicini: 0, fissa: 0, regionali: 0 };
+    const n = { pst_lidar: 0, osm_height: 0, osm_piani: 0, dbtr_vicini: 0, lidar_vicini: 0, osm_vicini: 0, ghsl: 0, fissa: 0, regionali: 0 };
     lista.forEach((p) => { n[origineAltezza(p)]++; if (p.regione_sagoma) n.regionali++; });
     return n;
   }
@@ -462,12 +468,13 @@
     return s ? `Sagome dalla ${String(s.nome || s.regione).replace(/ – .*$/, "")} (${s.licenza}), altezze da OpenStreetMap dove ci sono, altrimenti stimate.` : "";
   }
   function testoAltezzeOsm(n, dove = "") {
-    const tot = n.pst_lidar + n.osm_height + n.osm_piani + n.dbtr_vicini + n.lidar_vicini + n.osm_vicini + n.fissa;
+    const tot = n.pst_lidar + n.osm_height + n.osm_piani + n.dbtr_vicini + n.lidar_vicini + n.osm_vicini + n.ghsl + n.fissa;
     if (!tot) return "";
     const parti = [...(n.pst_lidar ? [`${n.pst_lidar} misurati dal LiDAR del MASE (PST, voli 2008–2014)`] : []), `${n.osm_height + n.osm_piani} con l'altezza dal dato OSM (height o piani × 3 m${n.regionali ? ", dall'edificio OSM sovrapposto" : ""})`,
       `${n.dbtr_vicini} stimati dalla mediana dei corpi DBTR vicini (entro 200 m)`,
       ...(n.lidar_vicini ? [`${n.lidar_vicini} dalla mediana dei vicini misurati dal LiDAR (entro 200 m)`] : []),
-      ...(n.osm_vicini ? [`${n.osm_vicini} dalla mediana dei vicini con l'altezza OSM (entro 200 m)`] : []), `${n.fissa} a 9 m fissi (stima)`];
+      ...(n.osm_vicini ? [`${n.osm_vicini} dalla mediana dei vicini con l'altezza OSM (entro 200 m)`] : []),
+      ...(n.ghsl ? [`${n.ghsl} con l'altezza GHSL del JRC (${NOTA_GHSL})`] : []), `${n.fissa} a 9 m fissi (stima)`];
     const chi = n.regionali ? `Edifici fuori dal DBTR${dove}: ${EUGENIO_NUMERI.formato(tot)} (${EUGENIO_NUMERI.formato(n.regionali)} con la sagoma della Regione, `
       + `${EUGENIO_NUMERI.formato(tot - n.regionali)} da OpenStreetMap)` : `Edifici OpenStreetMap${dove}: ${EUGENIO_NUMERI.formato(tot)}`;
     // (30/11/2026) «la sagoma della Regione» vale anche per il DBSN (che al Sud viene dai DB topografici regionali)
@@ -492,8 +499,15 @@
       p = h("p", "aiuto nota-altezze-osm"); p.id = "nota-altezze-osm"; p.setAttribute("aria-live", "polite"); p.hidden = true;
       dopo.after(p);
     }
-    const t = testoAltezzeOsm(altezzeOsmVista(), stato.in3d ? " dell'edificio e dei vicini" : " nella vista");
+    const n = altezzeOsmVista(), t = testoAltezzeOsm(n, stato.in3d ? " dell'edificio e dei vicini" : " nella vista");
     p.textContent = t; p.hidden = !t;
+    // (30/11/2026, tappa 4) legenda: le altezze GHSL sono una stima di quartiere, non una misura
+    const lo = $("legenda-osm");
+    if (lo) {
+      let g = $("legenda-ghsl");
+      if (!g) { g = h("span", null, `altezza «GHSL»: ${NOTA_GHSL}`); g.id = "legenda-ghsl"; lo.after(g); }
+      g.hidden = lo.hidden || !n.ghsl;
+    }
   }
   // corpi OSM fuori dai comuni (o dai riquadri) coperti dal DBTR
   async function fuoriDalDbtr(fs) {
@@ -544,7 +558,8 @@
         + (s.osm_aggiunti || s.regione !== "DBSN" ? " Edifici OSM senza sagoma regionale: © OpenStreetMap contributors (ODbL 1.0)." : "") + lidar;
     }
     return (stato.osm.avvisoSagome ? ` ${stato.osm.avvisoSagome}` : "") + " Qui non c'è ancora il DBTR: si usa OpenStreetMap come ripiego (© OpenStreetMap contributors, ODbL 1.0), con qualità "
-      + "inferiore e altezze in parte stimate (dove OSM non ha né altezza né piani: mediana dei corpi DBTR vicini, se ci sono, altrimenti 9 m).";
+      + "inferiore e altezze in parte stimate (dove OSM non ha né altezza né piani: mediana dei corpi DBTR vicini, se ci sono, altrimenti "
+      + `altezza GHSL, ${NOTA_GHSL}, o 9 m).`;
   }
   // la rotta del terreno risponde? (prima della mappa: se tutte le tessere danno 404 MapLibre non finisce mai di caricare,
   // per esempio prima del rebuild dell'api o con TERRENO_ATTIVO=false; allora mappa piatta come senza DTM)
@@ -3083,6 +3098,13 @@
         fonti.push(`${stato.osm.sagome.attribuzione_altezze} – ${stato.osm.sagome.scheda_altezze || ""}`);
       }
     }
+    // (30/11/2026, tappa 4) altezze GHSL: nota e attribuzione del JRC se un corpo o un vicino le usa
+    if (stato.corpi.concat(stato.vicini).some((c) => c.origine_altezza === "ghsl")) {
+      const g = stato.osm.ghsl || {};
+      note.push(`Altezze GHSL (origine «ghsl»): ${NOTA_GHSL}. Altezza media netta degli edifici della cella di 100 m del `
+        + "GHS-BUILT-H R2023A del JRC (anno 2018), usata solo dove non ci sono misure, altezze OSM o vicini misurati; prima dei 9 m fissi.");
+      fonti.push(`${g.attribuzione || ATTRIBUZIONE_GHSL} – ${g.scheda || SCHEDA_GHSL}`);
+    }
     if (osmUsato) {
       note.push("Sagome da OpenStreetMap (ripiego dove non c'è ancora il DBTR): completezza variabile, qualità inferiore, altezze dal tag height "
         + "o dai piani (× 3 m) e altrove stimate (mediana dei corpi DBTR entro 200 m dove ci sono, altrimenti 9 m), indicate come «stima» nella "
@@ -3275,7 +3297,8 @@
         const o = h("span", null, "Fuori dal DBTR (ripiego): in Veneto sagome della Regione del Veneto – Edifici del Veneto (feb. 2022), IODL 2.0, "
           + "con le altezze di OpenStreetMap; in Calabria, Puglia, Sicilia, Basilicata e Molise sagome del DBSN – Istituto Geografico "
           + "Militare, ODbL 1.0, con le altezze del LiDAR del Piano Straordinario di Telerilevamento – Ministero dell'Ambiente e della "
-          + "Sicurezza Energetica, CC BY 4.0; altrove edifici © OpenStreetMap contributors, ODbL 1.0; altezze in parte stimate.");
+          + "Sicurezza Energetica, CC BY 4.0; altrove edifici © OpenStreetMap contributors, ODbL 1.0; altezze in parte stimate "
+          + "(dove manca altro, GHS-BUILT-H R2023A – © Unione europea, Joint Research Centre, CC BY 4.0: stima di quartiere, non una misura).");
         o.id = "fonti-osm"; o.hidden = true; $("fonti-3d").append(" ", o);
       }
       stato.mappa = await creaMappa();

@@ -413,10 +413,46 @@ def main(argv=None) -> int:
     dl.add_argument("--uscita", type=Path, default=Path("/dati/dbsn")); dl.add_argument("--sigla", required=True)
     dl.add_argument("--punto", nargs=2, type=float, metavar=("LON", "LAT"), required=True)
     dl.add_argument("--lavoro", type=Path, default=Path("/lavoro"))
+    # (30/11/2026, tappa 4) GHSL GHS-BUILT-H del JRC: raster dell'Italia (una volta) e colonna h_ghsl delle province pronte
+    gs = sub.add_parser("ghsl-scarica", help="GHS-BUILT-H R2023A del JRC sull'Italia → COG compresso (una volta; ~7 MB)")
+    gs.add_argument("--uscita", type=Path, default=None, help="predefinito /dati/ghsl/ghs_built_h_italia.tif (GHSL_FILE)")
+    gs.add_argument("--lavoro", type=Path, default=Path("/lavoro"), help="cartella temporanea delle tessere (cancellata)")
+    dg = sub.add_parser("dbsn-ghsl", help="altezza GHSL per sagoma (colonna h_ghsl) nei GeoPackage DBSN già pronti")
+    dg.add_argument("tutte", nargs="?", choices=["tutte"], help="tutte le province presenti in --uscita")
+    dg.add_argument("--province", default="", help="sigle separate da virgola (es. CZ,KR)")
+    dg.add_argument("--regioni", default="", help="regioni separate da virgola (province presenti), o «tutte»")
+    dg.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"))
+    dg.add_argument("--raster", type=Path, default=None, help="predefinito /dati/ghsl/ghs_built_h_italia.tif (GHSL_FILE)")
     cr = sub.add_parser("coda-ripristina", help="torna all'archivio precedente di un comune (copie in _precedenti/)")
     cr.add_argument("--archivio", type=Path, default=Path("/dati/edifici")); cr.add_argument("--zona", required=True)
     cr.add_argument("--comune", required=True)
     a = p.parse_args(argv)
+    if a.cmd in ("ghsl-scarica", "dbsn-ghsl"):
+        from . import dbsn as DB, ghsl as GH
+        if a.cmd == "ghsl-scarica":
+            print(json.dumps(GH.prepara(a.uscita or GH.FILE_ITALIA, a.lavoro), ensure_ascii=False))
+            return 0
+        presenti = sorted(f.stem for f in a.uscita.glob("*.gpkg") if DB.SIGLA.match(f.stem))
+        sigle = [x.strip().upper() for x in a.province.split(",") if x.strip()]
+        for r in (x.strip().lower() for x in a.regioni.split(",") if x.strip()):
+            if r == "tutte":
+                sigle += presenti
+                continue
+            if r not in DB.PROVINCE:
+                p.error(f"regione non prevista: {r} ({', '.join(DB.PROVINCE)})")
+            sigle += [s for s in DB.PROVINCE[r] if s in presenti]
+        if a.tutte:
+            sigle += presenti
+        if not sigle:
+            p.error("dbsn-ghsl: servono tutte, --province o --regioni (e GeoPackage presenti in --uscita)")
+        esiti = []
+        for s in dict.fromkeys(sigle):
+            try:
+                esiti.append(dict(GH.campiona_gpkg(a.uscita / f"{s}.gpkg", a.raster), sigla=s))
+            except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
+                esiti.append({"sigla": s, "errore": str(e)})
+            print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
+        return 0 if all("errore" not in e for e in esiti) else 1
     if a.cmd in ("dbsn", "dbsn-lidar"):
         from . import dbsn as DB
         if a.cmd == "dbsn-lidar":

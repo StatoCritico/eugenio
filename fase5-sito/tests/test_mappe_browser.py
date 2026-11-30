@@ -1490,6 +1490,46 @@ def test_sagome_dbsn_con_lidar_in_arrivo_in_modelli3d(browser, base, tmp_path):
     ctx.close()
 
 
+def test_altezza_ghsl_in_scheda_legenda_e_report(browser, base, tmp_path):
+    """30/11/2026, tappa 4: sagoma DBSN con l'altezza GHSL (origine «ghsl»): nota «stima di quartiere (GHSL 100 m), non una
+    misura dell'edificio» nella fonte del corpo, nella nota sotto la mappa e nella legenda; attribuzione del JRC nel report."""
+    _archivio_tetti(tmp_path)
+    d = _risposta_dbsn(in_arrivo=False)
+    nota = "stima di quartiere (GHSL 100 m), non una misura dell'edificio"
+    d["features"][0]["properties"].update(gronda=14.5, altezza=14.5, piani=5, origine_altezza="ghsl", qualita="stima",
+                                          licenza="ODbL 1.0; altezza CC BY 4.0", nota_altezza=nota,
+                                          fonte_altezza=f"{nota}: altezza media netta degli edifici della cella di 100 m del GHS-BUILT-H R2023A del JRC (2018, CC BY 4.0): 14.5 m")
+    d["features"][0]["properties"].pop("anno_volo", None)
+    d["ghsl"] = {"corpi": 1, "nota": nota, "versione": "GHS-BUILT-H R2023A (ANBH, 2018, 100 m)", "anno": 2018, "licenza": "CC BY 4.0",
+                 "attribuzione": "GHS-BUILT-H R2023A – © Unione europea, Joint Research Centre (CC BY 4.0)",
+                 "scheda": "https://human-settlement.emergency.copernicus.eu/ghs_buH2023.php"}
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(38.9))
+    pg.route("**/api/edifici/osm?*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(d)))
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+    lon, lat = 16.5945 + 10 / (111320 * math.cos(math.radians(38.9055))), 38.9055 + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    assert "GHS-BUILT-H" in pg.text_content("#fonti-osm")
+    pg.evaluate("document.getElementById('genera-3d').click()")
+    attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
+    c = pg.evaluate(f"(() => {{ const c = {s}.corpi[0]; return [c.gronda, c.origine_altezza, c.fonte_altezza, {E}.livelloFonte(c)]; }})()")
+    assert c[0] == 14.5 and c[1] == "ghsl" and c[2].startswith(nota) and c[3] == "sagome regionali con altezze OSM o stimate", c
+    t = pg.text_content("#nota-altezze-osm")
+    assert "con l'altezza GHSL del JRC" in t and nota in t, t
+    attendi(pg, "document.getElementById('legenda-ghsl') && !document.getElementById('legenda-ghsl').hidden", 10000)
+    assert nota in pg.text_content("#legenda-ghsl")
+    rep = pg.evaluate(f"{E}.corpoReport()")
+    assert any("Joint Research Centre" in f for f in rep["fonti"]) and any(nota in n for n in rep["note"]), rep
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
 # ------------------------------------------------------------------- 08/11/2026: ricerca col solo comune, Cesena, barra a sinistra
 PAGINE_RICERCA = ["modelli3d.html", "ortofoto.html"] + [p for p in PAGINE_3D_TUTTE if p != "modelli3d.html"]
 MAPPA_DI = {"ortofoto.html": "window.EUGENIO_ORTOFOTO.stato.mappa"}

@@ -65,6 +65,8 @@ PROVINCE = {                      # prima fase (regioni senza DB topografico ape
     "molise": ["CB", "IS"],
 }
 SIGLA = re.compile(r"^[A-Z]{2}$")
+# colonne aggiunte ai GeoPackage già fatti con ALTER TABLE: `sagome` le legge solo se ci sono (tappa 4: h_ghsl, ghsl.py)
+COLONNE_FACOLTATIVE = ("h_ghsl",)
 
 
 def nome_cella(lon: float, lat: float) -> str:
@@ -186,16 +188,18 @@ def sagome(file: Path, celle: list[str], riquadro: tuple[float, float, float, fl
     con = sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=30)
     try:
         out = []
+        tabella = {r[1] for r in con.execute("PRAGMA table_info(edifici)")}
+        extra = [c for c in COLONNE_FACOLTATIVE if c in tabella]      # colonne aggiunte dopo (ALTER TABLE): solo se ci sono
         for i in range(0, len(celle), 200):
             parte = celle[i:i + 200]
             q = (f"SELECT fid, geom, edi_uso, edi_ty, fonte_dbsn, cella, area, quota_dbsn, h_lidar, quota_lidar, pixel_lidar, "
-                 f"anno_volo FROM edifici WHERE cella IN ({','.join('?' * len(parte))})")
+                 f"anno_volo{''.join(', ' + c for c in extra)} FROM edifici WHERE cella IN ({','.join('?' * len(parte))})")
             for row in con.execute(q, parte):
                 g, env = da_blob(row[1])
                 if riquadro and env and (env[1] < riquadro[0] or env[0] > riquadro[2] or env[3] < riquadro[1] or env[2] > riquadro[3]):
                     continue
                 out.append(dict(zip(("fid", "geom", "edi_uso", "edi_ty", "fonte_dbsn", "cella", "area", "quota_dbsn", "h_lidar",
-                                     "quota_lidar", "pixel_lidar", "anno_volo"), (row[0], g) + tuple(row[2:]))))
+                                     "quota_lidar", "pixel_lidar", "anno_volo", *extra), (row[0], g) + tuple(row[2:]))))
         return out
     finally:
         con.close()
@@ -348,10 +352,16 @@ def prepara(sigla: str, lavoro: Path, uscita: Path, data: str = DATA_DBSN, tieni
                             "licenza": LICENZA_DBSN, "scheda": SCHEDA_DBSN, "altezze": ATTRIBUZIONE_PST})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    try:                              # (tappa 4) altezza GHSL per sagoma, se il raster è sul server (/dati/ghsl)
+        from . import ghsl as GH
+        if GH.raster_disponibile():
+            info["ghsl"] = GH.campiona_gpkg(uscita / f"{sigla}.gpkg")
+    except Exception as e:   # noqa: BLE001 - senza GHSL restano i 9 m; si rifà con `dbsn-ghsl`
+        log.warning("DBSN %s: GHSL non campionato (%s)", sigla, e)
     scrivi_indice(uscita)
     peso = (uscita / f"{sigla}.gpkg").stat().st_size
     return {"sigla": sigla, "edifici": info["edifici"], "gpkg_mb": round(peso / 1e6, 1), "zip_mb": round(peso_zip / 1e6, 1),
-            "secondi": round(time.time() - t0)}
+            "secondi": round(time.time() - t0), **({"ghsl_con_valore": info["ghsl"]["con_valore"]} if info.get("ghsl") else {})}
 
 
 # ------------------------------------------------------------------------------------------- LiDAR PST sul momento
