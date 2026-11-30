@@ -164,7 +164,8 @@ def test_frane_pai_da_filegdb(tmp_path):
     assert n2["frane_pai_p3"] == 1 and "frane_pai_p2" not in n2
     assert R.leggi_info(alt / "frane_pai_p3.sqlite")["classi"] == "P3, P2"
     with pytest.raises(ValueError):                   # una classe in due strati: errore, non doppio conteggio
-        R.strati_per_classe("frane_pai_", reg + [{**reg[0], "id": "frane_pai_doppio", "classi": ["P4"]}])
+        base = next(s for s in reg if s["id"].startswith("frane_pai_"))   # registro unito: il primo strato non è una frana
+        R.strati_per_classe("frane_pai_", reg + [{**base, "id": "frane_pai_doppio", "classi": ["P4"]}])
 
 
 # ---------------------------------------------------------------------------------------------- alluvioni

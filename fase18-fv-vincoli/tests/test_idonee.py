@@ -192,11 +192,12 @@ def test_emilia_romagna_regola_regionale():
     assert c["copertura"] == "parziale" and "40 m" in c["misura"]
     assert r["classe"] == "da_verificare"
     assert r["agricolo"]["zona_agricola"] == "no" and r["agricolo"]["fv_a_terra"] == "ammesso"
-    # con la fascia calcolata (terreno tutto entro 100 m): resta da verificare (affidabilità media: disponibilità)
+    # con la fascia calcolata (terreno tutto entro 100 m): criterio soddisfatto ma legato alla disponibilità del terreno →
+    # «idonea_da_confermare» (V4, 30/11; con il registro unito lo strato «sin» ha la sua fonte dichiarata)
     e2 = copy.deepcopy(esiti)
     esito(e2, "sin")["fasce"] = [{"m": 100, "tipi": None, "quota": 1.0, "distanza_m": 40.0}]
     r2 = idonee.classifica(e2, ctx)
-    assert crit(r2, "er_3a_bonifiche_100")["soddisfatto"] is True and r2["classe"] == "da_verificare"
+    assert crit(r2, "er_3a_bonifiche_100")["soddisfatto"] is True and r2["classe"] == "idonea_da_confermare"
     # entro 500 m da un bene tutelato: le Regioni non possono qualificarla idonea (art. 11-bis c. 4 lett. m)
     esito(e2, "paesaggio_136").update({"esito": "vicino", "distanza_m": 200.0})
     c3 = crit(idonee.classifica(e2, ctx), "er_3a_bonifiche_100")

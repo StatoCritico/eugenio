@@ -1,13 +1,13 @@
-# Fase 18 – valutazione vincoli per fotovoltaico a terra (venv sull'host; l'api usa solo shapely e pyproj, già nell'immagine)
+# Fase 18 – valutazione vincoli per fotovoltaico a terra (venv sull'host per costruire gli archivi).
+# L'api legge gli archivi con sqlite3 + shapely + pyproj + rasterio, già nell'immagine dell'api (niente GDAL vettoriale,
+# niente geopandas nell'api).
 shapely>=2.0
 pyproj>=3.6
 numpy>=1.26
+rasterio>=1.3        # carte ISPRA (uso e consumo di suolo, cave), pendenza dal DTM
 httpx>=0.27          # scaricamenti dei moduli di gruppo e WFS catastale dalla riga di comando
 pyarrow>=15          # parquet delle particelle della fase 7 (facoltativo)
-# per costruire gli archivi dai formati GIS (Shapefile, GeoPackage) i moduli di gruppo possono usare:
-pyogrio>=0.9
+pyogrio>=0.9         # Shapefile, GeoPackage, FileGDB dei dati scaricati
 geopandas>=1.0
+osmium>=4.0          # pyosmium: infrastrutture e impianti FV dall'estratto OpenStreetMap
 pytest>=8
-# venv della fase 18 sull'host (costruzione degli archivi); l'api usa solo sqlite3 + shapely + pyproj
-pyogrio>=0.7
-geopandas>=0.14
