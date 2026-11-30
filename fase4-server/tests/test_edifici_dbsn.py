@@ -119,6 +119,7 @@ def test_celle_non_misurate_in_coda(client):
     r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
     d = r.json()
     assert d["lidar"]["stato"] == "in_arrivo" and d["lidar"]["celle_in_arrivo"] >= 1 and d["lidar"]["riprova_s"] > 0
+    assert [x["id"] for x in d["lidar"]["fonti"]] == ["pst"]                      # (tappa 3) in Calabria solo il PST
     assert r.headers["cache-control"] == "no-store"
     assert EO._coda_lidar and EO._coda_lidar[0][0] == f
     fs = {x["properties"]["id"]: x["properties"] for x in d["features"]}
@@ -254,6 +255,19 @@ def test_altezze_regionali_d2(client):
         con.execute("UPDATE edifici SET h_regionale = ?, quota_regionale = 305, fonte_regionale = ?, anno_regionale = ?, "
                     "licenza_regionale = 'CC BY 4.0 (Regione Lombardia)', corpi_regionali = 1 WHERE fid = ?",
                     (h, reg["fonte"], anno, fid))
+
+
+def test_altezze_lidar_regionale(client):
+    """(tappa 3) Sagome misurate da una fonte regionale del registro (`fonte_lidar` = tn_2014): origine `lidar_regionale`,
+    licenza e attribuzione della Provincia di Trento, `lidar.fonti` con le fonti usate; le altre restano PST. (Il
+    GeoPackage di prova è in Calabria: qui conta solo l'etichetta scritta da calcola_cella.)"""
+    c, f = client
+    _misura(f, {1: 12.0, 2: 14.0, 3: 10.0})
+    DB.aggiorna_schema(f)
+    con = sqlite3.connect(f)
+    con.execute("UPDATE edifici SET fonte_lidar = 'tn_2014', anno_volo = 2014 WHERE fid IN (1, 2)")
+    con.execute("UPDATE edifici SET fonte_lidar = 'pst' WHERE fid = 3")
+    con.execute("UPDATE celle_lidar SET fonte = 'tn_2014,pst', fonti_provate = 'pst'")
     con.commit(); con.close()
     r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
     d = r.json()
@@ -271,3 +285,46 @@ def test_altezze_regionali_d2(client):
     assert s["attribuzione_altezze_regionali"] == [reg["attribuzione"]]
     assert reg["attribuzione"] in d["attribuzione"] and "CC BY 4.0 (Regione Lombardia)" in d["licenza"]
     assert r.headers["x-licenza"] == "ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0"
+
+
+    a = fs["dbsn_CZ-1"]
+    assert a["origine_altezza"] == "lidar_regionale" and a["gronda"] == 12.0 and a["anno_volo"] == 2014
+    assert a["licenza"] == "ODbL 1.0; altezza CC BY 4.0" and "Trento" in a["fonte_altezza"] and "2014" in a["fonte_altezza"]
+    assert "Trento" in a["fonte_quota"] and a["fonte_lidar"] == "tn_2014"
+    assert fs["dbsn_CZ-3"]["origine_altezza"] == "pst_lidar"
+    assert fs["dbsn_CZ-5"]["origine_altezza"] == "lidar_vicini"                     # vicini: anche le misure regionali
+    L = d["lidar"]
+    assert L["stato"] == "fatto" and L["misurate"] == 3 and [x["id"] for x in L["fonti"]] == ["tn_2014", "pst"]
+    assert L["fonti"][0]["anni"] == [2014] and "Provincia autonoma di Trento" in L["attribuzione"] and "Telerilevamento" in L["attribuzione"]
+    assert "Trento" in d["sagome"]["testo"] and "Trento" in d["attribuzione"]
+    assert r.headers["x-licenza"] == "ODbL 1.0; CC BY 4.0"
+
+
+def test_fonte_nuova_rimette_in_coda(client, monkeypatch):
+    """(tappa 3) Una cella calcolata col solo PST torna in coda se nel registro si accende una fonte che la copre (dopo
+    LIDAR_PST_RIPROVA_ORE dal calcolo); una cella che ha già provato tutte le fonti no."""
+    c, f = client
+    _misura(f, {1: 12.0})                                       # celle «fatto» il 30/11 alle 8, senza fonti_provate (= pst)
+    monkeypatch.setattr(C, "LIDAR_PST_RIPROVA_ORE", 0)
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert d["lidar"]["stato"] == "fatto" and not EO._coda_lidar         # nel registro vero qui c'è solo il PST
+    nuova = {"id": "calabria_2025", "stato": "attiva", "priorita": 1}
+    monkeypatch.setattr(EO.LM, "fonti_per_cella", lambda cella, registro=None: [nuova, {"id": "pst"}])
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert d["lidar"]["stato"] == "in_arrivo" and EO._coda_lidar
+    assert d["lidar"]["fonti"][0]["id"] == "pst"                       # misure già fatte col PST: si dice quelle
+    assert EO.fonti_nuove("1659_3890", {"fonti_provate": "calabria_2025,pst"}) == []
+    monkeypatch.setattr(C, "LIDAR_PST_RIPROVA_ORE", 10 ** 6)             # calcolata da poco: si aspetta
+    EO._coda_lidar.clear(); EO._in_coda.clear()
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert not EO._coda_lidar
+
+
+def test_in_arrivo_con_la_fonte_prevista(client, monkeypatch):
+    """(tappa 3) Celle in coda dove la prima fonte del registro è regionale: `lidar.fonti` e `nome` dicono quella (la pagina
+    scrive «Le altezze misurate dal LiDAR della Provincia autonoma di Bolzano … in calcolo»), non il PST."""
+    c, _ = client
+    monkeypatch.setattr(EO.LM, "fonti_per_cella", lambda cella, registro=None: [EO.LM.fonte("bz_05"), EO.LM.fonte("pst")])
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert d["lidar"]["stato"] == "in_arrivo" and [x["id"] for x in d["lidar"]["fonti"]] == ["bz_05"]
+    assert "Bolzano" in d["lidar"]["nome"] and d["lidar"]["licenza"] == "CC0 1.0"

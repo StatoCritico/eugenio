@@ -117,6 +117,18 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Modelli 3D: altezze dai LiDAR regionali sul momento (30/11/2026, tappa 3 delle altezze; versione da fissare alla riunione dei rami)
+
+- `edificio3d.js`: origine dell'altezza `lidar_regionale` (sagome DBSN misurate dal LiDAR della Provincia autonoma di
+  Trento o di Bolzano, registro `fase10-edifici3d/fonti/lidar_momento.toml`) accanto a `pst_lidar`: livello «sagome DBSN
+  con altezze LiDAR», conteggio nella nota delle altezze («N misurati dal LiDAR della Provincia autonoma di Trento (2014)»),
+  messaggi «in calcolo» / «arrivate» con il nome delle fonti dal server (`lidar.fonti`, funzione `nomeLidar`; senza
+  `lidar.fonti` resta «LiDAR del MASE»), nota e fonti del report con **una riga di attribuzione per fonte**; testo delle
+  fonti del ripiego con Trento (CC BY 4.0) e Bolzano (CC0 1.0).
+- `sitografia.html`: voci «LiDAR PAT 2014/2018 – Provincia autonoma di Trento» (CC BY 4.0) e «DSM e DTM 0,5 m – Provincia
+  autonoma di Bolzano» (CC0 1.0).
+- Test: `tests/test_mappe_browser.py::test_sagome_dbsn_con_lidar_regionale_in_modelli3d`.
+
 ## Numeri col punto delle migliaia ovunque (20/11/2026, richiesta di Paolo; `?v=20261121a`)
 
 Modulo comune `sito/numeri.js` (`window.EUGENIO_NUMERI.formato(v, decimali, minimi, vuoto)` e `raggruppa(testo)`), nella

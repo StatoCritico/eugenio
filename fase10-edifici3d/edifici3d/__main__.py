@@ -416,6 +416,8 @@ def main(argv=None) -> int:
     dl.add_argument("--uscita", type=Path, default=Path("/dati/dbsn")); dl.add_argument("--sigla", required=True)
     dl.add_argument("--punto", nargs=2, type=float, metavar=("LON", "LAT"), required=True)
     dl.add_argument("--lavoro", type=Path, default=Path("/lavoro"))
+    dl.add_argument("--fonti", default="", help="(tappa 3) id del registro fonti/lidar_momento.toml separati da virgola "
+                                                "(es. bz_05); predefinito: le fonti attive che coprono la cella")
     # (30/11/2026, tappa 4) GHSL GHS-BUILT-H del JRC: raster dell'Italia (una volta) e colonna h_ghsl delle province pronte
     gs = sub.add_parser("ghsl-scarica", help="GHS-BUILT-H R2023A del JRC sull'Italia → COG compresso (una volta; ~7 MB)")
     gs.add_argument("--uscita", type=Path, default=None, help="predefinito /dati/ghsl/ghs_built_h_italia.tif (GHSL_FILE)")
@@ -467,8 +469,10 @@ def main(argv=None) -> int:
         from . import dbsn as DB
         if a.cmd == "dbsn-lidar":
             a.lavoro.mkdir(parents=True, exist_ok=True)
-            print(json.dumps(DB.calcola_cella(a.uscita / f"{a.sigla.upper()}.gpkg", DB.nome_cella(*a.punto), a.lavoro),
-                             ensure_ascii=False))
+            from . import lidar_momento as LM
+            fonti = [LM.fonte(x.strip()) for x in a.fonti.split(",") if x.strip()] or None
+            print(json.dumps(DB.calcola_cella(a.uscita / f"{a.sigla.upper()}.gpkg", DB.nome_cella(*a.punto), a.lavoro,
+                                              fonti=fonti), ensure_ascii=False))
             return 0
         sigle = [x.strip().upper() for x in a.province.split(",") if x.strip()]
         try:

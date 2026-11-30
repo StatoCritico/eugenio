@@ -57,6 +57,11 @@ sottofondo** (una alla volta, tetto LIDAR_PST_TETTO_ORA all'ora): DTM e DSM del 
 CARTELLA_DBSN/_tmp, altezze e quote si scrivono nel GeoPackage e i raster si cancellano; la risposta lo dice in `lidar`
 (`in_arrivo`, senza copia nel browser) e la pagina richiede la zona dopo `riprova_s` secondi. Quote: DTM LiDAR, poi la
 quota Z del DBSN, poi quelle del server. EDIFICI_DBSN=false spegne le sagome DBSN, LIDAR_PST=false le misure.
+(tappa 3, 30/11/2026) La coda usa il registro `fonti/lidar_momento.toml` della fase 10: `calcola_cella` prova le fonti
+attive che coprono la cella, la più recente prima (Trento LiDAR PAT 2014/2018 e Bolzano DSM/DTM 0,5 m, poi il PST), anche
+dove il PST non c'è; le altezze regionali hanno origine `lidar_regionale` con anno, licenza e attribuzione della fonte, e
+`lidar.fonti` dice quali fonti sono state usate nella zona. Una cella già calcolata torna in coda (dopo
+LIDAR_PST_RIPROVA_ORE) se nel registro si accende una fonte che la copre e che non era stata provata. Stesso tetto orario.
 
 **Altezze GHSL al posto dei 9 m** (30/11/2026, tappa 4, decisione D3 di Paolo; `edifici3d/ghsl.py`): dopo i vicini misurati
 e prima dei 9 m fissi, i corpi ancora «fissa» prendono l'altezza media netta degli edifici della cella di 100 m del
@@ -103,6 +108,11 @@ try:                                    # altezze GHSL al posto dei 9 m (30/11/2
 except ImportError as e:                # pragma: no cover
     GH = None
     log.warning("edifici3d.ghsl non disponibile: %s", e)
+try:                                    # registro delle fonti LiDAR sul momento (tappa 3, 30/11/2026)
+    from edifici3d import lidar_momento as LM
+except ImportError as e:                # pragma: no cover
+    LM = None
+    log.warning("edifici3d.lidar_momento non disponibile: %s", e)
 
 CELLA = 0.002
 ITALIA = (6.6, 35.4, 18.6, 47.1)
@@ -437,14 +447,15 @@ def con_sagome_regionali(d: dict, nome: str) -> dict:
 FONTE_DBSN = {"id": "dbsn", "regione": "DBSN", "ente": "DBSN dell'Istituto Geografico Militare",
               "nome": "DBSN – Istituto Geografico Militare", "crs": "EPSG:4326", "crs_risposta": "EPSG:4326",
               "osm_extra": False}
-NOTA_DBSN = ("Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0); altezze misurate dal LiDAR del PST del MASE "
-             "(CC BY 4.0, voli 2008–2014) dove c'è, altrimenti dall'edificio OpenStreetMap sovrapposto (height o piani × 3 m) "
-             "o stimate (mediana dei vicini, altrimenti 9 m), sempre dichiarate per corpo.")
+NOTA_DBSN = ("Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0); altezze misurate dal LiDAR più recente che copre "
+             "la zona (Provincia autonoma di Trento 2014/2018 e di Bolzano 0,5 m, poi il PST del MASE, CC BY 4.0, voli 2008–2014) "
+             "dove c'è, altrimenti dall'edificio OpenStreetMap sovrapposto (height o piani × 3 m) "
+             "o stimate (mediana dei vicini, altrimenti 9 m), sempre dichiarate per corpo con la fonte e l'anno.")
 NOTA_DBSN_REGIONALI = ("Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0); altezze dal DB topografico della "
-                       "Regione (unità volumetriche, CC BY 4.0) e dal LiDAR del PST del MASE (CC BY 4.0, voli 2008–2014): "
-                       "vale la misura più recente e la scheda mostra anche l'altra; altrimenti dall'edificio OpenStreetMap "
-                       "sovrapposto (height o piani × 3 m) o stimate (mediana dei vicini, altrimenti 9 m), sempre dichiarate "
-                       "per corpo.")
+                       "Regione (altezza di gronda delle unità volumetriche, CC BY 4.0) dove c'è; altrove misurate dal LiDAR "
+                       "più recente che copre la zona (CC BY 4.0 o CC0 1.0); la scheda mostra anche l'altra misura; "
+                       "altrimenti dall'edificio OpenStreetMap sovrapposto (height o piani × 3 m) o stimate (mediana dei "
+                       "vicini, GHSL, altrimenti 9 m), sempre dichiarate per corpo.")
 _coda_lidar: list[tuple[Path, str]] = []
 _in_coda: set[tuple[str, str]] = set()
 _coda_cv = threading.Condition()
@@ -462,7 +473,7 @@ def _lavora_lidar() -> None:                            # pragma: no cover - fil
                 tmp = C.CARTELLA_DBSN / "_tmp"
                 tmp.mkdir(parents=True, exist_ok=True)
                 r = DB.calcola_cella(file, cella, tmp)
-                log.info("LiDAR PST %s %s: %s", file.stem, cella, r)
+                log.info("LiDAR %s %s: %s", file.stem, cella, r)
             else:
                 log.warning("LiDAR PST: tetto orario raggiunto, cella %s rimandata", cella)
         except Exception as e:   # noqa: BLE001
@@ -471,6 +482,20 @@ def _lavora_lidar() -> None:                            # pragma: no cover - fil
             with _coda_cv:
                 _in_coda.discard((str(file), cella))
             time.sleep(2)
+
+
+def fonti_nuove(cella: str, s: dict) -> list[str]:
+    """(tappa 3) Fonti attive del registro LiDAR che coprono la cella e non sono state provate nell'ultimo calcolo
+    (`celle_lidar.fonti_provate`): una fonte accesa dopo rimette la cella in coda. Le celle calcolate prima della tappa 3
+    (senza `fonti_provate`) hanno provato solo il PST."""
+    if LM is None:
+        return []
+    provate = set(filter(None, str(s.get("fonti_provate") or "pst").split(",")))
+    try:
+        return [v["id"] for v in LM.fonti_per_cella(cella) if v["id"] not in provate]
+    except Exception as e:   # noqa: BLE001 - registro illeggibile: si resta su quello che c'è
+        log.warning("registro LiDAR: %s", e)
+        return []
 
 
 def accoda_lidar(file: Path, celle: list[str]) -> int:
@@ -482,9 +507,9 @@ def accoda_lidar(file: Path, celle: list[str]) -> int:
     da_fare = []
     for c in DB.celle_con_edifici(file, celle):
         s = stato.get(c)
-        if s and s["stato"] in ("fatto", "non_disponibile"):
+        if s and s["stato"] in ("fatto", "non_disponibile") and not fonti_nuove(c, s):
             continue
-        if s and s["stato"] == "errore":
+        if s and (s["stato"] == "errore" or fonti_nuove(c, s)):
             try:
                 quando = dt.datetime.strptime(s["quando"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
             except (TypeError, ValueError):
@@ -548,17 +573,18 @@ def con_sagome_dbsn(d: dict) -> dict:
         return d
     fonte = dict(FONTE_DBSN, licenza=DB.LICENZA_DBSN, attribuzione=DB.ATTRIBUZIONE_DBSN, scheda=DB.SCHEDA_DBSN)
     u = SR.unisci({"features": righe}, fonte, d, lo, la)
-    misurate, regionali, attr_reg, lic_reg = 0, 0, {}, {}
+    misurate, regionali, attr_reg, lic_reg, usate = 0, 0, {}, {}, {}
     for f in u["features"]:
         p = f["properties"]
         e = per_id.get(p.get("id"))
         if e is None:
             continue
         extra = DB.proprieta_altezza(e)
-        if extra.get("origine_altezza") == "pst_lidar":
+        if extra.get("origine_altezza") in ("pst_lidar", "lidar_regionale"):
             misurate += 1
-            p["licenza"] = f"{DB.LICENZA_DBSN}; altezza {DB.LICENZA_PST}"
+            p["licenza"] = f"{DB.LICENZA_DBSN}; altezza {extra.get('licenza_altezza') or DB.LICENZA_PST}"
             p.pop("osm_id", None)
+            usate.setdefault(extra.get("fonte_lidar") or "pst", set()).add(e.get("anno_volo"))
         elif extra.get("origine_altezza") == "regionale":             # D2 (30/11/2026): DB topografico regionale
             regionali += 1
             p["licenza"] = f"{DB.LICENZA_DBSN}; altezza {extra.get('licenza_altezza') or 'CC BY 4.0'}"
@@ -584,32 +610,51 @@ def con_sagome_dbsn(d: dict) -> dict:
     for k in ("centro", "raggio", "cella"):
         u[k] = d.get(k)
     anni = sorted({s["anno"] for s in stati.values() if s.get("anno")})
-    u["sagome"].update(testo=("Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0), altezze misurate dal LiDAR del "
-                              "PST del MASE (CC BY 4.0) dove c'è, altrimenti da OpenStreetMap o stimate."),
+    # (tappa 3) fonti LiDAR usate nella zona, dal registro: nome, licenza, attribuzione, scheda, anni dei voli
+    fonti_lidar = []
+    previste = []                                        # nessuna misura ancora: la prima fonte che coprirà ogni cella
+    if not usate and LM is not None:
+        try:
+            previste = list(dict.fromkeys(v[0]["id"] for v in (LM.fonti_per_cella(c) for c in celle) if v))
+        except Exception as e:   # noqa: BLE001
+            log.warning("registro LiDAR: %s", e)
+    for fid in sorted(usate or previste, key=lambda x: (LM.fonte(x).get("priorita", 99) if LM is not None else 0, x)) or ["pst"]:
+        v = LM.fonte(fid) if LM is not None else {"id": "pst", "nome_breve": "LiDAR PST del MASE", "licenza": DB.LICENZA_PST,
+                                                    "attribuzione": DB.ATTRIBUZIONE_PST, "scheda": DB.SCHEDA_PST}
+        fonti_lidar.append({"id": v["id"], "nome": v.get("nome_breve") or v.get("nome"), "licenza": v["licenza"],
+                            "attribuzione": v["attribuzione"], "scheda": v["scheda"], "risoluzione": v.get("risoluzione"),
+                            "anni": sorted(a for a in usate.get(fid, ()) if a)})
+    attr_lidar = "; ".join(x["attribuzione"] for x in fonti_lidar)
+    lic_lidar = "; ".join(dict.fromkeys(x["licenza"] for x in fonti_lidar))
+    nomi_lidar = " e ".join(x["nome"] for x in fonti_lidar)
+    u["sagome"].update(testo=(f"Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0), altezze misurate dal {nomi_lidar} "
+                              f"({lic_lidar}) dove c'è, altrimenti da OpenStreetMap o stimate."),
                        servizio="GeoPackage del server, preparato dal DBSN", altezze_lidar=misurate,
-                       attribuzione_altezze=DB.ATTRIBUZIONE_PST, scheda_altezze=DB.SCHEDA_PST)
+                       attribuzione_altezze=attr_lidar, scheda_altezze=fonti_lidar[0]["scheda"],
+                       licenze_altezze=list(dict.fromkeys(x["licenza"] for x in fonti_lidar)))
     if attr_reg:                                                     # altezze dei DB topografici regionali (30/11/2026)
         u["sagome"].update(testo=("Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0), altezze dal DB topografico "
-                                  f"della Regione ({', '.join(lic_reg) or 'CC BY 4.0'}) e dal LiDAR del PST del MASE (CC BY 4.0): "
-                                  "vale la misura più recente; altrimenti da OpenStreetMap o stimate."),
+                                  f"della Regione ({', '.join(lic_reg) or 'CC BY 4.0'}, altezza di gronda) dove c'è, altrove dal "
+                                  f"{nomi_lidar} ({lic_lidar}); altrimenti da OpenStreetMap o stimate."),
                            altezze_regionali=regionali, attribuzione_altezze_regionali=list(attr_reg),
                            licenze_altezze_regionali=list(lic_reg))
     stato_lidar = ("in_arrivo" if in_arrivo else "spento" if not C.LIDAR_PST else "fatto" if misurate else "non_disponibile")
     u["lidar"] = {"stato": stato_lidar,
                   "celle_in_arrivo": in_arrivo, "anni_volo": anni, "misurate": misurate,
-                  "attribuzione": DB.ATTRIBUZIONE_PST, "scheda": DB.SCHEDA_PST, "licenza": DB.LICENZA_PST}
+                  "attribuzione": attr_lidar, "scheda": fonti_lidar[0]["scheda"], "licenza": lic_lidar,
+                  "nome": nomi_lidar, "fonti": fonti_lidar}
     if in_arrivo:
         u["lidar"]["riprova_s"] = 45 + 40 * min(in_arrivo, 6)
-    u.update({"licenza": f"{DB.LICENZA_DBSN} (sagome); {DB.LICENZA_PST} (altezze LiDAR); ODbL 1.0 (altezze OSM)",
-              "attribuzione": f"{DB.ATTRIBUZIONE_DBSN}; altezze: {DB.ATTRIBUZIONE_PST}; altre altezze © OpenStreetMap contributors (ODbL 1.0)",
-              "scheda": DB.SCHEDA_DBSN, "fonte": "DBSN dell'Istituto Geografico Militare, LiDAR PST del MASE e OpenStreetMap (API Overpass)",
+    u.update({"licenza": f"{DB.LICENZA_DBSN} (sagome); {lic_lidar} (altezze LiDAR); ODbL 1.0 (altezze OSM)",
+              "attribuzione": f"{DB.ATTRIBUZIONE_DBSN}; altezze: {attr_lidar}; altre altezze © OpenStreetMap contributors (ODbL 1.0)",
+              "scheda": DB.SCHEDA_DBSN, "fonte": f"DBSN dell'Istituto Geografico Militare, {nomi_lidar} e OpenStreetMap (API Overpass)",
               "nota": NOTA_DBSN, "data": d.get("data"), "data_osm": d.get("data")})
     if attr_reg:
         u.update({"licenza": f"{DB.LICENZA_DBSN} (sagome); {'; '.join(lic_reg) or 'CC BY 4.0'} (altezze regionali); "
-                             f"{DB.LICENZA_PST} (altezze LiDAR); ODbL 1.0 (altezze OSM)",
-                  "attribuzione": f"{DB.ATTRIBUZIONE_DBSN}; altezze: {'; '.join(attr_reg)}; {DB.ATTRIBUZIONE_PST}; "
+                             f"{lic_lidar} (altezze LiDAR); ODbL 1.0 (altezze OSM)",
+                  "attribuzione": f"{DB.ATTRIBUZIONE_DBSN}; altezze: {'; '.join(attr_reg)}; {attr_lidar}; "
                                   "altre altezze © OpenStreetMap contributors (ODbL 1.0)",
-                  "fonte": "DBSN dell'Istituto Geografico Militare, DB topografico regionale, LiDAR PST del MASE e "
+                  "fonte": f"DBSN dell'Istituto Geografico Militare, DB topografico regionale, {nomi_lidar} e "
                            "OpenStreetMap (API Overpass)", "nota": NOTA_DBSN_REGIONALI})
     u = con_quote(u)
     for f in u["features"]:                              # quota LiDAR o DBSN prima di quella del server
@@ -719,7 +764,8 @@ def edifici_osm(request: Request, lon: float = Query(...), lat: float = Query(..
         risposta = con_quote(risposta)                  # 09/11/2026 b: anche gli edifici OSM alla quota del terreno
     s = risposta.get("sagome") or {}
     lic = "; ".join(dict.fromkeys([s["licenza"]] + list(s.get("licenze_altezze_regionali") or [])
-                                  + ([DB.LICENZA_PST] if s.get("altezze_lidar") else []) + ["ODbL 1.0"])) \
+                                  + (list(s.get("licenze_altezze") or [DB.LICENZA_PST]) if s.get("altezze_lidar") else [])
+                                  + ["ODbL 1.0"])) \
         if s.get("licenza") else "ODbL 1.0"
     if risposta.get("ghsl") and GH is not None and GH.LICENZA not in lic:
         lic = f"{lic}; {GH.LICENZA}"

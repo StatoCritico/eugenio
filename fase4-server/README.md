@@ -285,6 +285,19 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   `attribuzione_altezze_regionali`, `licenze_altezze_regionali` e il testo; licenza, attribuzione e nota della risposta e
   `X-Licenza` (es. `ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0`) le comprendono. L'immagine dell'api copia anche
   `edifici3d/altezze_regionali.py` (solo libreria standard nella parte usata dall'api). Test `test_altezze_regionali_d2`.
+- **Tappa 3 – LiDAR regionali sul momento** (30/11/2026, ramo `claude/2026-11-30-altezze-lidar-fonti`): la coda usa il
+  registro `fonti/lidar_momento.toml` della fase 10 (copiato nell'immagine con `edifici3d/lidar_momento.py`):
+  `calcola_cella` prova le fonti attive che coprono la cella, **la più recente prima** (Trento LiDAR PAT 2014/2018 0,5 m,
+  Bolzano DSM/DTM 0,5 m, poi il PST), anche dove il PST non c'è. Le sagome misurate da una fonte regionale hanno
+  `origine_altezza = "lidar_regionale"`, `fonte_lidar`, `anno_volo`, `licenza_altezza`, `attribuzione_altezza` e licenza
+  «ODbL 1.0; altezza <licenza della fonte>» (CC BY 4.0 per Trento, CC0 1.0 per Bolzano); `lidar_vicini` usa anche queste
+  misure. Il campo `lidar` ha ora `nome` e `fonti` (id, nome, licenza, attribuzione, scheda, risoluzione, anni dei voli
+  delle fonti usate nella zona); `sagome.licenze_altezze` alimenta `X-Licenza`. Una cella già calcolata torna in coda
+  (dopo `LIDAR_PST_RIPROVA_ORE`) se il registro accende una fonte che la copre e che non era fra le `fonti_provate`
+  (`fonti_nuove`). Tetto orario e coda come prima (`LIDAR_PST_*`, `LIDAR_PST=false` spegne tutte le fonti). Pesi
+  scaricati per cella (prove del 30/11): PST ~8 MB, Bolzano ~14 MB (WCS con compressione Deflate, ~20 s), **Trento ~110 MB**
+  (15 tessere ASCII da 7,4 MB per prodotto, ~15–20 s): tutti in `CARTELLA_DBSN/_tmp`, cancellati subito. Test
+  `test_altezze_lidar_regionale`, `test_fonte_nuova_rimette_in_coda`.
 
 ## Altezze GHSL al posto dei 9 m (30/11/2026, tappa 4)
 
