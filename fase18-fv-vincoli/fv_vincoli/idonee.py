@@ -2,19 +2,32 @@
 
     classifica(esiti, ctx) -> {"regime", "classe", "criteri", "procedura", "agricolo", "nota", …}
 
-`esiti`: gli esiti degli strati (§ 4 del contratto: strato, gruppo, effetto, esito, quota, distanza_m, elementi; gli
-strati delle infrastrutture hanno anche `fasce`, la quota del terreno entro ciascuna distanza usata dalle regole);
+`esiti`: gli esiti degli strati (§ 4 del contratto: strato, gruppo, effetto, esito, quota, distanza_m, elementi, fonte;
+molti strati hanno anche `fasce` = [{m, tipi, quota, area_m2, distanza_m, tutto}], la quota del terreno entro ciascuna
+distanza usata dalle regole, ed `effetto_prudente`/`letture`, che qui non servono: l'idoneità NON dipende dalla
+lettura «norma» o «prudente» scelta dall'utente, `ctx["lettura"]` è ignorato);
 `ctx`: potenza_kwp, cer, agrivoltaico, regione, comune_istat (§ 5).
 
 Le regole stanno in `regole_idonee.toml` (nazionali e regionali, ognuna con articolo, fonte e data di verifica); il
-quadro normativo in `../ricerche/C_aree_idonee_normativa.md`. Principi di prudenza:
+quadro normativo in `../ricerche/C_aree_idonee_normativa.md`. Classi (decisioni di Paolo del 30/11/2026, V4 e V5):
 
-  * «idonea» solo con un criterio pieno (terreno INTERAMENTE nell'area, art. 11-quater c. 3), di affidabilità «alta»,
-    da una norma vigente, e senza aree non idonee, verifiche aperte o dati mancanti;
-  * un criterio che dipende da titolarità o destinazione urbanistica (affidabilità «media»), un terreno solo in parte
-    nell'area, una norma «incerta» o un archivio non ancora preparato danno «da_verificare», mai «idonea»;
-  * «non_idonea» per i siti Natura 2000 e le aree protette è una scelta del progetto (decisione del 24/11/2026): la legge
+  * «idonea»: un criterio pieno (terreno INTERAMENTE nell'area, art. 11-quater c. 3), di affidabilità «alta», da una
+    norma vigente, su un dato di FONTE UFFICIALE (es. perimetri dei SIN del MASE, cartografia regionale delle aree
+    idonee), senza aree non idonee, verifiche aperte o dati mancanti;
+  * «idonea_da_confermare»: criterio pieno e norma vigente, ma fonte NON ufficiale (OpenStreetMap: autostrade, zone
+    produttive, stabilimenti, FS, aeroporti, discariche…) o criterio che dipende da destinazione urbanistica o
+    titolarità (affidabilità «media»): gli effetti dell'area idonea si scrivono al condizionale;
+  * «da_verificare»: dati mancanti (archivio non preparato, strato non controllato), terreno solo in parte nell'area,
+    norma «incerta», beni tutelati non controllati, siti potenzialmente inquinati, UNESCO, Sardegna;
+  * «non_idonea»: siti Natura 2000 e aree protette (scelta del progetto, decisioni del 24/11 e del 30/11/2026): la legge
     statale non elenca più aree non idonee e la non idoneità non è un divieto (Corte cost. 156/2026);
+  * «ordinaria»: nessun criterio e tutti i dati che contano ci sono.
+
+Prevalenza: non_idonea > da_verificare > idonea_da_confermare > idonea > ordinaria per i segnali che LIMITANO
+(un'area non idonea vince anche su un'area idonea per legge; una verifica aperta o un dato mancante vince su qualunque
+idoneità). I criteri di area idonea sono invece ALTERNATIVI (art. 11-bis c. 1: basta una lettera): fra loro conta il più
+solido, quindi un criterio certo dà «idonea» anche se un altro è solo da confermare o parziale, e un criterio da
+confermare dà «idonea_da_confermare» anche se un altro è parziale.
   * il vincolo agricolo (art. 11-bis c. 2: FV con moduli a terra in zona agricola solo nelle aree delle lett. a, c, d,
     e, f, l n. 1 e 2, o per una CER o per il PNRR; agrivoltaico sempre ammesso) è valutato a parte (`agricolo`).
 
@@ -88,6 +101,28 @@ def carica_regole(percorso: Path | None = None) -> dict:
     return d
 
 
+_NON_UFFICIALE = re.compile(r"openstreetmap|\bosm\b|odbl|tz-sam", re.I)
+
+
+def fonte_strato(e: dict, d_regole: dict, registro: dict) -> tuple[str, bool]:
+    """(nome breve della fonte, ufficiale?) di un esito. Non ufficiale se lo strato è in `[fonti] non_ufficiali` delle
+    regole o se fonte/licenza (dell'esito o del registro) citano OpenStreetMap, ODbL o TZ-SAM. Senza alcuna fonte:
+    non ufficiale (prudenza)."""
+    sid = e.get("strato")
+    reg = registro.get(sid) or {}
+    testo = " ".join(str(x or "") for x in (e.get("fonte"), e.get("licenza"), reg.get("fonte"), reg.get("licenza")))
+    lista = set((d_regole.get("fonti") or {}).get("non_ufficiali") or [])
+    if sid in lista or _NON_UFFICIALE.search(testo):
+        osm = re.search(r"openstreetmap|\bosm\b|odbl", testo, re.I)
+        return ("OpenStreetMap" if osm else (e.get("fonte") or reg.get("fonte") or "una fonte non ufficiale")), False
+    nome = e.get("fonte") or reg.get("fonte") or ""
+    return (nome or "i dati disponibili"), bool(nome)
+
+
+def _registro_strati(percorso: Path | None = None) -> dict[str, dict]:
+    return {s.get("id"): s for s in _toml(percorso or REGISTRO).get("strato", [])}
+
+
 def _vicino_registro(percorso: Path | None = None) -> dict[str, float]:
     """vicino_m (o fascia_m) degli strati nel registro: serve a capire se «nessuna» vuol dire «niente entro X m»."""
     out = {}
@@ -150,7 +185,11 @@ def _copertura_esito(e: dict, cond: dict, vicini: dict) -> dict:
     f = _fascia(e, entro, tipi)
     if f is not None:
         q = float(f.get("quota") or 0)
-        out = {"copertura": "intera" if q >= PIENA else ("parziale" if q > 0 else "nessuna"), "quota": q,
+        if isinstance(f.get("tutto"), bool):      # campo «tutto» degli strati degli altri agenti: vale lui
+            cop = "intera" if f["tutto"] else ("parziale" if q > 0 else "nessuna")
+        else:
+            cop = "intera" if q >= PIENA else ("parziale" if q > 0 else "nessuna")
+        out = {"copertura": cop, "quota": q,
                "distanza_m": f.get("distanza_m"), "motivo": ""}
         if cond.get("oltre_m") and out["copertura"] != "nessuna":
             g = _fascia(e, float(cond["oltre_m"]), tipi)
@@ -269,14 +308,60 @@ def _misura(r: dict, v: dict) -> str:
     return "nessun elemento" + ("" if entro <= 0 else f" entro {_m(entro)}") + (f" (il più vicino a {_m(d)})" if d else "")
 
 
+def _codice_breve(codice: str) -> str:
+    """«D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 2» → «art. 11-bis c. 1 lett. l) n. 2» (le regionali restano intere)."""
+    return re.sub(r"^D\.Lgs\. 190/2024\s+", "", codice)
+
+
+def effetti_area_idonea(eccezione_agricola: bool = False, agrivoltaico: bool = False,
+                        condizionale: bool = False) -> list[str]:
+    """Effetti dell'area idonea (D.Lgs. 190/2024 all. B, art. 11-quater, art. 11-bis c. 2; D.Lgs. 152/2006 all. II-bis
+    e IV), al presente o al condizionale («idonea_da_confermare»)."""
+    if condizionale:
+        out = ["basterebbe la PAS fino a 12 MW invece dell'autorizzazione unica (all. B sez. I lett. b)",
+               "il parere paesaggistico sarebbe obbligatorio ma non vincolante e non servirebbe l'autorizzazione "
+               "paesaggistica per gli interventi degli all. A e B; in autorizzazione unica i termini sarebbero ridotti "
+               "di un terzo (art. 11-quater, solo con l'impianto interamente nell'area)",
+               "la verifica di assoggettabilità a VIA servirebbe solo oltre 12 MW (regionale, D.Lgs. 152/2006 all. IV "
+               "p. 2 lett. d-quater) e oltre 25 MW (statale, all. II-bis n. 1 lett. a-bis)"]
+        if eccezione_agricola and not agrivoltaico:
+            out.append("il FV con moduli a terra sarebbe ammesso anche in zona agricola (art. 11-bis c. 2)")
+    else:
+        out = ["PAS fino a 12 MW invece dell'autorizzazione unica (all. B sez. I lett. b)",
+               "parere paesaggistico obbligatorio ma non vincolante, senza autorizzazione paesaggistica per gli "
+               "interventi degli all. A e B; in autorizzazione unica termini ridotti di un terzo (art. 11-quater, solo "
+               "con l'impianto interamente nell'area)",
+               "verifica di assoggettabilità a VIA solo oltre 12 MW (regionale, D.Lgs. 152/2006 all. IV p. 2 lett. "
+               "d-quater) e oltre 25 MW (statale, all. II-bis n. 1 lett. a-bis)"]
+        if eccezione_agricola and not agrivoltaico:
+            out.append("FV con moduli a terra ammesso anche in zona agricola (art. 11-bis c. 2)")
+    return out
+
+
+def dichiarazione(c: dict, agrivoltaico: bool = False) -> str:
+    """Testo per la pagina e la relazione di un criterio pieno «certo» o «da confermare» (decisione V4 del 30/11)."""
+    cod = _codice_breve(c["codice"])
+    if c.get("livello") == "certa":
+        eff = effetti_area_idonea(c.get("eccezione_agricola"), agrivoltaico, False)
+        return (f"Il terreno è in area idonea ({cod}) secondo {c['fonte_dati']}. Effetti: " + "; ".join(eff) + ".")
+    eff = effetti_area_idonea(c.get("eccezione_agricola"), agrivoltaico, True)
+    return (f"Il terreno risulta in area idonea ({cod}) secondo {c['fonte_dati']}: da confermare con il certificato di "
+            "destinazione urbanistica o con la cartografia ufficiale. Se confermata: " + "; ".join(eff) + ".")
+
+
 # --------------------------------------------------------------------------------------------- classificazione
 def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None,
                percorso_registro: Path | None = None) -> dict:
-    """Classificazione del terreno (§ 6 del contratto). Non solleva eccezioni per dati mancanti: li dichiara."""
+    """Classificazione del terreno (§ 6 del contratto). Non solleva eccezioni per dati mancanti: li dichiara.
+    `ctx["lettura"]` («norma» o «prudente») non cambia l'idoneità."""
     d = carica_regole(percorso_regole)
     ruoli = d.get("ruoli", {})
     vicini = _vicino_registro(percorso_registro)
+    registro = _registro_strati(percorso_registro)
     esiti = [e for e in (esiti or []) if isinstance(e, dict)]
+    per_id = {}
+    for e in esiti:
+        per_id.setdefault(e.get("strato"), e)
     p_kw = max(0.0, float(ctx.get("potenza_kwp") or 0))
     cer = bool(ctx.get("cer")) and p_kw < LIMITE_CER_KW
     agrivolt = bool(ctx.get("agrivoltaico"))
@@ -317,49 +402,88 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
         sodd = {"intera": True, "nessuna": False}.get(cop)   # parziale, ignota, non_valutata → None
         if bloccata and bloccata != "?":
             sodd, cop = False, "esclusa"
+        # fonte dei dati che soddisfano la condizione: ufficiale solo se lo sono tutti gli strati che la toccano
+        usati = [per_id[s] for s in v.get("strati", []) if s in per_id]
+        if cop == "intera":
+            usati = [e for e in usati if e.get("esito") not in ("nessuna", "non_disponibile")] or usati
+        ff = [fonte_strato(e, d, registro) for e in usati]
+        nomi = list(dict.fromkeys(n for n, _u in ff))
         c = {"id": r["id"], "codice": r["codice"], "testo": r["testo"], "tipo": r["tipo"], "soddisfatto": sodd,
              "copertura": cop, "misura": _misura(r, v) if cop != "esclusa" else bloccata,
              "affidabilita": r.get("affidabilita", "alta" if r["tipo"] != "idonea" else "media"),
              "stato": r["stato"], "eccezione_agricola": bool(r.get("eccezione_agricola")),
              "fonte": r["fonte"], "verificata": r["verificata"], "nota": r.get("nota", ""),
-             "beni_da_verificare": bloccata == "?"}
+             "beni_da_verificare": bloccata == "?",
+             "fonte_dati": ", ".join(nomi) or "i dati disponibili", "fonte_ufficiale": bool(ff) and all(u for _n, u in ff),
+             "livello": None}
+        if r["tipo"] == "idonea" and cop == "intera":
+            if c["stato"] != "vigente" or c["beni_da_verificare"]:
+                c["livello"] = "dubbia"
+            elif c["affidabilita"] == "alta" and c["fonte_ufficiale"]:
+                c["livello"] = "certa"
+            else:
+                c["livello"] = "da_confermare"
+            if c["livello"] in ("certa", "da_confermare"):
+                c["dichiarazione"] = dichiarazione(c, agrivolt)
+        if r["tipo"] == "verifica":
+            c["superata_da"] = list(r.get("superata_da") or [])
+            c["ignota_blocca"] = bool(r.get("ignota_blocca", True))
+            c["motivo"] = r.get("motivo") or ""
         criteri.append(c)
         if cop in ("intera", "parziale", "esclusa"):
             fonti.append({"testo": r["codice"], "url": r["fonte"]})
 
     # ---------------------------------------------------------------------------------------------- classe
+    # Prevalenza (decisione V4 del 30/11/2026): non_idonea > da_verificare > idonea_da_confermare > idonea > ordinaria
+    # per i segnali che limitano; fra criteri di area idonea, alternativi tra loro, vince il più solido.
     idonee = [c for c in criteri if c["tipo"] == "idonea"]
     piene = [c for c in idonee if c["copertura"] == "intera"]
-    certe = [c for c in piene if c["affidabilita"] == "alta" and c["stato"] == "vigente" and not c["beni_da_verificare"]]
+    certe = [c for c in piene if c["livello"] == "certa"]
+    da_confermare = [c for c in piene if c["livello"] == "da_confermare"]
+    ids_certe = {c["id"] for c in certe}
     non_id = [c for c in criteri if c["tipo"] == "non_idonea" and c["copertura"] in ("intera", "parziale")]
     non_id_ignote = [c for c in criteri if c["tipo"] == "non_idonea" and c["copertura"] == "ignota"]
-    verifiche = [c for c in criteri if c["tipo"] == "verifica" and c["copertura"] in ("intera", "parziale", "ignota")]
-    dubbi = [c for c in idonee if c["copertura"] in ("parziale", "ignota") or (c["copertura"] == "intera" and c not in certe)]
+    verifiche = [c for c in criteri if c["tipo"] == "verifica" and not (set(c["superata_da"]) & ids_certe)
+                 and (c["copertura"] in ("intera", "parziale") or (c["copertura"] == "ignota" and c["ignota_blocca"]))]
+    dubbi = [c for c in idonee if c["copertura"] in ("parziale", "ignota") or c["livello"] == "dubbia"]
     non_valutati = [c for c in criteri if c["copertura"] == "non_valutata"]
     motivi: list[str] = []
-    if non_id and piene:
-        classe = "da_verificare"
-        motivi.append(f"area idonea ({piene[0]['codice']}) ma dentro «{non_id[0]['testo']}»: idoneità per legge, "
-                      "vincoli da verificare (scelta prudente)")
-    elif non_id:
+    dich = ""
+    if non_id:
         classe = "non_idonea"
         motivi.append(f"dentro «{non_id[0]['testo']}»" + (" (in parte)" if non_id[0]["copertura"] == "parziale" else ""))
-    elif certe and not non_id_ignote and not verifiche:
-        classe = "idonea"
-        motivi.append(f"{certe[0]['testo']} ({certe[0]['codice']})")
-    elif certe or dubbi or non_id_ignote or verifiche:
+        if piene:
+            motivi.append(f"il terreno sarebbe in area idonea per legge ({_codice_breve(piene[0]['codice'])}), ma il "
+                          "progetto tratta i siti Natura 2000 e le aree protette come non idonei (decisioni del 24/11 e "
+                          "del 30/11/2026; la non idoneità non è un divieto)")
+    elif non_id_ignote or verifiche:
         classe = "da_verificare"
-        for c in (certe + dubbi)[:3]:
-            perche = {"parziale": "solo in parte", "ignota": "dato non disponibile"}.get(c["copertura"])
-            if not perche:
-                perche = ("norma incerta" if c["stato"] != "vigente" else
-                          "beni tutelati non controllati" if c["beni_da_verificare"] else
-                          "da confermare (titolarità, stato o destinazione urbanistica)")
-            motivi.append(f"{c['testo']}: {perche}")
         for c in non_id_ignote[:2]:
             motivi.append(f"non controllato: {c['testo']} (dato non disponibile)")
         for c in verifiche[:2]:
-            motivi.append(f"da verificare: {c['testo']}")
+            perche = "dato non disponibile" if c["copertura"] == "ignota" else c["motivo"]
+            motivi.append(f"da verificare: {c['testo']}" + (f" ({perche})" if perche else ""))
+        for c in (certe + da_confermare)[:1]:
+            motivi.append(f"criterio di area idonea soddisfatto ma non decisivo finché le verifiche restano aperte: "
+                          f"{c['testo']} ({_codice_breve(c['codice'])}, secondo {c['fonte_dati']})")
+    elif certe:
+        classe = "idonea"
+        motivi.append(f"{certe[0]['testo']} ({certe[0]['codice']})")
+        dich = certe[0]["dichiarazione"]
+    elif da_confermare:
+        classe = "idonea_da_confermare"
+        c = da_confermare[0]
+        perche = (f"secondo una fonte non ufficiale ({c['fonte_dati']})" if not c["fonte_ufficiale"] else
+                  "criterio che dipende da destinazione urbanistica o titolarità")
+        motivi.append(f"{c['testo']} ({c['codice']}), {perche}")
+        dich = c["dichiarazione"]
+    elif dubbi:
+        classe = "da_verificare"
+        for c in dubbi[:3]:
+            perche = {"parziale": "solo in parte", "ignota": "dato non disponibile"}.get(c["copertura"])
+            if not perche:
+                perche = "norma incerta" if c["stato"] != "vigente" else "beni tutelati non controllati"
+            motivi.append(f"{c['testo']}: {perche}")
     else:
         classe = "ordinaria"
         motivi.append("nessuna area idonea riconosciuta negli strati disponibili")
@@ -370,7 +494,9 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
     # ---------------------------------------------------------------------------------------------- agricolo
     eccezioni = [c for c in piene if c["eccezione_agricola"]]
     ecc_certe = [c for c in eccezioni if c in certe]
-    ecc_dubbie = [c for c in idonee if c["eccezione_agricola"] and c not in ecc_certe and c["copertura"] in ("intera", "parziale", "ignota")]
+    ecc_confermare = [c for c in eccezioni if c in da_confermare]
+    ecc_dubbie = [c for c in idonee if c["eccezione_agricola"] and c not in ecc_certe and c not in ecc_confermare
+                  and c["copertura"] in ("intera", "parziale", "ignota")]
     if agrivolt:
         fv_terra = "non_pertinente"
     elif zona_agr == "no":
@@ -379,6 +505,8 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
         fv_terra = "ammesso_eccezione"
     elif cer:
         fv_terra = "ammesso_cer"
+    elif ecc_confermare:
+        fv_terra = "ammesso_eccezione_da_confermare"
     elif ecc_dubbie or zona_agr == "non_nota":
         fv_terra = "da_verificare"
     else:
@@ -391,6 +519,10 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
                              "(art. 11-bis c. 2)",
         "ammesso_cer": "FV a terra in zona agricola ammesso perché il progetto è finalizzato a una CER (art. 11-bis c. 2, "
                        "secondo periodo; art. 31 D.Lgs. 199/2021)",
+        "ammesso_eccezione_da_confermare":
+            "il FV a terra sarebbe ammesso anche in zona agricola "
+            f"({_codice_breve(ecc_confermare[0]['codice']) if ecc_confermare else ''}, art. 11-bis c. 2) se l'area idonea "
+            "fosse confermata con il certificato di destinazione urbanistica o con la cartografia ufficiale",
         "da_verificare": "zona agricola o eccezioni non accertate: verificare CDU e titolarità prima del FV a terra",
         "vietato": "zona agricola: FV con moduli a terra non ammesso (art. 11-bis c. 2, ex art. 5 DL 63/2024); "
                    "ammessi l'agrivoltaico con moduli elevati o un impianto per una CER",
@@ -417,13 +549,23 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
         if f["testo"] not in visti:
             visti.add(f["testo"])
             f_uniche.append(f)
-    nomi_classe = {"idonea": "Area idonea", "non_idonea": "Area non idonea", "ordinaria": "Area ordinaria",
-                   "da_verificare": "Idoneità da verificare"}
-    nota = f"{nomi_classe[classe]}: {'; '.join(motivi)}. {agricolo['nota'][0].upper() + agricolo['nota'][1:]}. {NOTA_GENERALE}"
-    return {"regime": regime, "classe": classe, "criteri": criteri, "procedura": proc["codice"],
-            "procedura_dettaglio": proc, "agricolo": agricolo, "nota": nota, "motivi": motivi,
+    nota = (f"{NOMI_CLASSE[classe]}: {'; '.join(motivi)}." + (f" {dich}" if dich else "")
+            + f" {agricolo['nota'][0].upper() + agricolo['nota'][1:]}. {NOTA_GENERALE}")
+    effetti = []
+    if classe in ("idonea", "idonea_da_confermare"):
+        c0 = (certe or da_confermare)[0]
+        effetti = effetti_area_idonea(c0["eccezione_agricola"], agrivolt, classe == "idonea_da_confermare")
+    return {"regime": regime, "classe": classe, "classe_testo": NOMI_CLASSE[classe], "criteri": criteri,
+            "procedura": proc["codice"], "procedura_dettaglio": proc, "agricolo": agricolo, "nota": nota,
+            "motivi": motivi, "dichiarazione": dich, "effetti": effetti, "condizionale": classe == "idonea_da_confermare",
             "regione": reg or "", "informazioni": informazioni, "avvertenze": avvertenze, "fonti": f_uniche,
             "in_evidenza": bool(cer), "versione_regole": d.get("versione", ""), "disponibile": True}
+
+
+NOMI_CLASSE = {"idonea": "Area idonea", "idonea_da_confermare": "Area idonea da confermare",
+               "non_idonea": "Area non idonea", "ordinaria": "Area ordinaria",
+               "da_verificare": "Idoneità da verificare"}
+CLASSI = ("non_idonea", "da_verificare", "idonea_da_confermare", "idonea", "ordinaria")   # in ordine di prevalenza
 
 
 def informazioni_cer(p_kw: float) -> list[dict]:
@@ -481,8 +623,8 @@ def procedura(p_kw: float, agrivoltaico: bool, classe: str, criteri: list[dict],
         codice, rif = "PAS", "D.Lgs. 190/2024 art. 8, all. B sez. I lett. d) (FV a terra 5–15 MW in zone produttive)"
     elif p_kw <= 300000:
         codice, rif = "AU", "D.Lgs. 190/2024 art. 9, all. C sez. I lett. a) (FV da 1 a 300 MW, Regione)"
-        if classe == "da_verificare" and p_kw < 12000:
-            note.append("se l'area è confermata idonea basta la PAS (all. B lett. b)")
+        if classe in ("da_verificare", "idonea_da_confermare") and p_kw < 12000:
+            note.append("se l'area fosse confermata idonea basterebbe la PAS (all. B sez. I lett. b)")
     else:
         codice, rif = "AU statale", "D.Lgs. 190/2024 art. 9, all. C sez. II (oltre 300 MW)"
     if reg == "Emilia-Romagna" and "naz_l1_stabilimenti" in piene and codice == "AU":
@@ -490,6 +632,10 @@ def procedura(p_kw: float, agrivoltaico: bool, classe: str, criteri: list[dict],
                     "dell'energia va in autoconsumo (L.R. 5/2026 art. 10 c. 1)")
     if classe == "idonea":
         note.append("in area idonea il parere paesaggistico è obbligatorio ma non vincolante (art. 11-quater)")
+    elif classe == "idonea_da_confermare":
+        note.append("se l'area fosse confermata idonea il parere paesaggistico sarebbe obbligatorio ma non vincolante "
+                    "(art. 11-quater) e la verifica di assoggettabilità a VIA servirebbe solo oltre 12 MW; finché non è "
+                    "confermata si indica la procedura ordinaria")
     # valutazioni ambientali (indicative)
     if codice in ("attività libera", "PAS"):
         via = "nessuna VIA né verifica di assoggettabilità (art. 13 c. 1 D.Lgs. 190/2024); resta la valutazione d'incidenza se tocca Natura 2000"

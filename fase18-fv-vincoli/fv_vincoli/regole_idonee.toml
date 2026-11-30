@@ -13,8 +13,12 @@
 #                 informa                solo un'informazione nella relazione (condizioni, adempimenti)
 #   tecnologie    ["fv_terra", "agrivoltaico"] (predefinito: tutte e due)
 #   eccezione_agricola  true se l'area è tra quelle del c. 2 dell'art. 11-bis (FV a terra ammesso anche in zona agricola)
-#   affidabilita  alta  (geometria certa: es. distanza da un'autostrada)
+#   affidabilita  alta  (geometria certa: es. distanza da un'autostrada, perimetro di un SIN)
 #                 media (indizio: la norma chiede titolarità, stato o destinazione urbanistica che i dati aperti non danno)
+#                 Classe che ne viene con il terreno tutto nell'area e norma vigente (decisione V4 del 30/11/2026):
+#                 «idonea» solo con affidabilità alta E fonte ufficiale dei dati; «idonea_da_confermare» con affidabilità
+#                 media o fonte non ufficiale (vedi [fonti]); «da_verificare» con norma incerta, terreno solo in parte
+#                 nell'area o dati mancanti.
 #   condizione    { strato = "<id>" | ruolo = "<ruolo>", tipi = [...], entro_m = X, oltre_m = Y, dentro = true }
 #                   entro_m: il terreno deve stare INTERAMENTE entro X m dagli elementi (dentro = entro_m 0)
 #                   oltre_m: e interamente oltre Y m (anello, es. Sicilia 50–500 m)
@@ -22,6 +26,9 @@
 #   quando        { agricolo = true, cer = true, agrivoltaico = false, potenza_min_kw = …, potenza_max_kw = … }
 #   vincolo_beni_m  per le aree idonee REGIONALI: non valgono entro questa distanza dai beni tutelati (art. 11-bis c. 4
 #                 lett. m: 500 m per il FV)
+#   superata_da   (solo «verifica») id di regole idonee: se una di esse è soddisfatta con certezza, la verifica non blocca
+#   ignota_blocca (solo «verifica», predefinito true) false = un dato mancante va nelle avvertenze, non blocca
+#   motivo        (solo «verifica») testo breve aggiunto al motivo della classe
 #   stato         vigente | incerta (norma annullata/impugnata/non pubblicata o letta solo su fonte secondaria) |
 #                 non_applicata (tenuta per memoria)
 #   fonte         link intero; verificata = data della verifica; nota = testo per la relazione
@@ -36,7 +43,11 @@ agricolo = ["uso_suolo_agricolo", "suolo_agricolo", "aree_agricole"]
 natura2000 = ["natura2000"]
 aree_protette = ["aree_protette"]
 unesco = ["unesco"]
-sin = ["sin", "siti_bonifica"]
+# SIN: solo i perimetri ufficiali (MASE/ISPRA). I siti potenzialmente inquinati delle anagrafi regionali (strato
+# `siti_bonifica` dell'agente B, campo `idoneita` = "da_verificare") NON sono «siti oggetto di bonifica»: ruolo a parte
+# (decisione del 30/11/2026, 21:31).
+sin = ["sin"]
+siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati"]
 cave = ["cave_miniere", "cave"]
 impianti_fv = ["impianti_fv"]
 # beni tutelati dal Codice dei beni culturali e del paesaggio (parte II e III): per l'art. 11-bis c. 4 lett. m (500 m) e
@@ -44,6 +55,13 @@ impianti_fv = ["impianti_fv"]
 beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche"]
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
 beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche"]
+
+# Fonti NON ufficiali (decisione V4 del 30/11/2026): un criterio soddisfatto su questi strati dà al più
+# «idonea_da_confermare». Oltre a questo elenco è non ufficiale ogni strato la cui fonte o licenza (nell'esito o nel
+# registro) cita OpenStreetMap, ODbL o TZ-SAM, e ogni strato senza fonte dichiarata.
+[fonti]
+non_ufficiali = ["autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti",
+                 "discariche", "servizio_idrico", "stazioni_elettriche", "impianti_fv"]
 
 # ======================================================================================== NAZIONALI: aree idonee
 [[regola]]
@@ -141,7 +159,22 @@ condizione = { ruolo = "sin", dentro = true }
 stato = "vigente"
 fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30"
 verificata = "2026-11-30"
-nota = "Non è tra le eccezioni del c. 2: in zona agricola un sito di bonifica non basta per il FV con moduli a terra."
+nota = "Perimetri ufficiali dei SIN (MASE/ISPRA): unico criterio statale che oggi può dare «idonea» senza conferma. Non è tra le eccezioni del c. 2: in zona agricola un sito di bonifica non basta per il FV con moduli a terra."
+
+[[regola]]
+id = "naz_b_siti_potenzialmente_inquinati"
+codice = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. b); D.Lgs. 152/2006 art. 242 e 251"
+ambito = "nazionale"
+tipo = "verifica"
+testo = "Sito potenzialmente inquinato dell'anagrafe regionale"
+motivo = "un sito potenzialmente inquinato non è necessariamente un'area da bonificare: verificare lo stato del procedimento (se è un sito oggetto di bonifica l'area è idonea, lett. b)"
+condizione = { ruolo = "siti_potenzialmente_inquinati", dentro = true }
+superata_da = ["naz_b_bonifiche"]
+ignota_blocca = false
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2006-04-03;152~art242!vig=2026-11-30"
+verificata = "2026-11-30"
+nota = "Decisione del 30/11/2026 (21:31): «da verificare», mai «idonea» né «non idonea». Un dato mancante non blocca (anagrafi solo per alcune regioni: oggi Puglia); dentro un SIN certo vale il SIN."
 
 [[regola]]
 id = "naz_c_cave"

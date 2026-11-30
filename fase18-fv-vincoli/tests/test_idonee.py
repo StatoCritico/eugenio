@@ -72,13 +72,23 @@ def test_regione():
 def test_fascia_autostradale_cer_sotto_1_mw():
     esiti, ctx = caso("autostrada_cer_er")
     r = idonee.classifica(esiti, ctx)
-    assert r["classe"] == "idonea"
+    # autostrada da OpenStreetMap: fonte non ufficiale → «idonea_da_confermare» (decisione V4 del 30/11/2026)
+    assert r["classe"] == "idonea_da_confermare" and r["condizionale"]
     assert r["regime"] == "cer" and r["in_evidenza"]
     c = crit(r, "naz_l2_autostrade")
     assert c["soddisfatto"] is True and c["copertura"] == "intera" and "300 m" in c["misura"]
+    assert c["livello"] == "da_confermare" and c["fonte_ufficiale"] is False and c["fonte_dati"] == "OpenStreetMap"
+    assert r["dichiarazione"].startswith("Il terreno risulta in area idonea (art. 11-bis c. 1 lett. l) n. 2) secondo "
+                                         "OpenStreetMap: da confermare con il certificato di destinazione urbanistica "
+                                         "o con la cartografia ufficiale")
+    assert "basterebbe la PAS fino a 12 MW" in r["dichiarazione"] and "sarebbe" in r["dichiarazione"]
+    assert r["dichiarazione"] in r["nota"] and any("sarebbe ammesso anche in zona agricola" in x for x in r["effetti"])
     assert r["procedura"] == "PAS" and "lett. f" in r["procedura_dettaglio"]["riferimento"]
     assert "nessuna VIA" in r["procedura_dettaglio"]["via"]
-    assert r["agricolo"]["fv_a_terra"] == "ammesso_eccezione"
+    assert r["agricolo"]["fv_a_terra"] == "ammesso_cer"       # certo per la CER, l'eccezione dell'autostrada no
+    r_no_cer = idonee.classifica(esiti, {**ctx, "cer": False})
+    assert r_no_cer["agricolo"]["fv_a_terra"] == "ammesso_eccezione_da_confermare"
+    assert "sarebbe ammesso" in r_no_cer["agricolo"]["nota"]
     assert r["regione"] == "Emilia-Romagna"
     ids_info = {i["id"] for i in r["informazioni"]}
     assert {"cer_dm414", "cer_pnrr", "er_10c7_cer", "er_1c5_colture_certificate", "er_4_sau"} <= ids_info
@@ -136,12 +146,21 @@ def test_natura2000():
     z["esito"] = "interferenza"
     esito(e2, "uso_suolo_agricolo").update({"esito": "nessuna", "quota": 0.0, "distanza_m": None})
     r2 = idonee.classifica(e2, {**ctx, "potenza_kwp": 3000})
-    assert r2["procedura"] == "AU" and r2["classe"] == "da_verificare"
-    # area idonea per legge dentro Natura 2000: conflitto → da verificare (scelta prudente)
+    assert r2["procedura"] == "AU" and r2["classe"] == "non_idonea"
+    # area idonea per legge dentro Natura 2000: prevale «non_idonea» (decisione V5 del 30/11/2026), detto nei motivi
     e3 = copy.deepcopy(esiti)
     a = esito(e3, "autostrade")
     next(x for x in a["fasce"] if x["m"] == 300 and x["tipi"] == ["autostrada"])["quota"] = 1.0
-    assert idonee.classifica(e3, ctx)["classe"] == "da_verificare"
+    r3 = idonee.classifica(e3, ctx)
+    assert r3["classe"] == "non_idonea" and any("sarebbe in area idonea per legge" in m for m in r3["motivi"])
+    # anche con un SIN certo (fonte ufficiale) e anche per le aree protette
+    e4 = copy.deepcopy(esiti)
+    esito(e4, "sin").update({"esito": "interferenza", "quota": 1.0, "distanza_m": 0.0, "fonte": "MASE"})
+    assert idonee.classifica(e4, ctx)["classe"] == "non_idonea"
+    esito(e4, "natura2000").update({"esito": "nessuna", "quota": 0.0, "distanza_m": None})
+    esito(e4, "aree_protette").update({"esito": "interferenza", "quota": 1.0, "distanza_m": 0.0})
+    r4 = idonee.classifica(e4, ctx)
+    assert r4["classe"] == "non_idonea" and crit(r4, "prog_aree_protette")["copertura"] == "intera"
 
 
 def test_dato_mancante_da_verificare():
@@ -214,8 +233,18 @@ def test_procedure_e_soglie():
     e = copy.deepcopy(esiti)
     a = esito(e, "autostrade")
     next(x for x in a["fasce"] if x["m"] == 300 and x["tipi"] == ["autostrada"])["quota"] = 1.0
+    # da OpenStreetMap: idonea da confermare → procedura ordinaria, con la PAS al condizionale
     r = idonee.classifica(e, {**ctx, "potenza_kwp": 8000})
-    assert r["classe"] == "idonea" and r["procedura"] == "PAS" and "lett. b" in r["procedura_dettaglio"]["riferimento"]
+    assert r["classe"] == "idonea_da_confermare" and r["procedura"] == "AU"
+    assert any("basterebbe la PAS" in n for n in r["procedura_dettaglio"]["note"])
+    # SIN dal perimetro ufficiale, fuori zona agricola: idonea → PAS fino a 12 MW, verifica VIA oltre 12 MW
+    e = copy.deepcopy(esiti)
+    esito(e, "sin").update({"esito": "interferenza", "quota": 1.0, "distanza_m": 0.0, "fonte": "MASE"})
+    esito(e, "uso_suolo_agricolo").update({"esito": "nessuna", "quota": 0.0, "distanza_m": None})
+    r = idonee.classifica(e, {**ctx, "potenza_kwp": 8000})
+    assert r["classe"] == "idonea" and r["regime"] == "aree_idonee" and not r["condizionale"]
+    assert r["procedura"] == "PAS" and "lett. b" in r["procedura_dettaglio"]["riferimento"]
+    assert r["dichiarazione"].startswith("Il terreno è in area idonea (art. 11-bis c. 1 lett. b)) secondo MASE")
     r = idonee.classifica(e, {**ctx, "potenza_kwp": 20000})
     assert r["procedura"] == "AU" and "d-quater" in r["procedura_dettaglio"]["via"]
     r = idonee.classifica(e, {**ctx, "potenza_kwp": 400000})
@@ -231,8 +260,116 @@ def test_strato_assente_non_blocca_ma_avvisa():
     esiti, ctx = caso("autostrada_cer_er")
     senza = [e for e in esiti if e["strato"] != "unesco"]
     r = idonee.classifica(senza, ctx)
-    assert r["classe"] == "idonea"
+    assert r["classe"] == "idonea_da_confermare"
     assert any("UNESCO" in a for a in r["avvertenze"])
+
+
+# ------------------------------------------------------------------------------------------------ decisioni del 30/11 sera
+def _sin(esiti, fonte="MASE/ISPRA – perimetri dei SIN"):
+    esito(esiti, "sin").update({"esito": "interferenza", "quota": 1.0, "distanza_m": 0.0, "fonte": fonte})
+
+
+def _siti_bonifica(quota=1.0, esito_="interferenza"):
+    return {"strato": "siti_bonifica", "gruppo": "rischi", "effetto": "segnala", "effetto_prudente": "segnala",
+            "idoneita": "da_verificare", "esito": esito_, "quota": quota, "distanza_m": 0.0 if quota else None,
+            "fonte": "Regione Puglia – SIT, Siti potenzialmente inquinati", "licenza": "non dichiarata",
+            "elementi": [{"nome": "Ex distributore SINTETICO", "tipo": "punto vendita carburanti", "distanza_m": 0}],
+            "fasce": [{"m": 0, "tipi": None, "quota": quota, "area_m2": 1000.0 * quota, "distanza_m": 0.0, "tutto": quota >= 1}]}
+
+
+def test_ruolo_sin_senza_siti_bonifica():
+    ruoli = idonee.carica_regole()["ruoli"]
+    assert ruoli["sin"] == ["sin"] and "siti_bonifica" in ruoli["siti_potenzialmente_inquinati"]
+
+
+def test_siti_potenzialmente_inquinati_da_verificare():
+    esiti, ctx = caso("agricolo_senza_eccezioni")
+    ctx = {**ctx, "regione": "Puglia", "comune_istat": ""}
+    esito(esiti, "uso_suolo_agricolo").update({"esito": "nessuna", "quota": 0.0, "distanza_m": None})
+    base = idonee.classifica(esiti, ctx)
+    assert base["classe"] == "ordinaria"
+    r = idonee.classifica(esiti + [_siti_bonifica()], ctx)
+    assert r["classe"] == "da_verificare"                     # mai «idonea» (lett. b) né «non_idonea»
+    assert crit(r, "naz_b_bonifiche")["copertura"] == "nessuna"
+    assert any("non è necessariamente un'area da bonificare" in m for m in r["motivi"])
+    # anche solo in parte
+    assert idonee.classifica(esiti + [_siti_bonifica(0.3)], ctx)["classe"] == "da_verificare"
+    # anagrafe non disponibile (altre regioni): non blocca, resta ordinaria
+    nd = {**_siti_bonifica(0.0, "non_disponibile"), "fasce": []}
+    assert idonee.classifica(esiti + [nd], ctx)["classe"] == "ordinaria"
+    # prevale su un'area idonea da confermare (OSM)…
+    e2 = copy.deepcopy(esiti)
+    next(x for x in esito(e2, "autostrade")["fasce"] if x["m"] == 300 and x["tipi"] == ["autostrada"])["quota"] = 1.0
+    assert idonee.classifica(e2, ctx)["classe"] == "idonea_da_confermare"
+    assert idonee.classifica(e2 + [_siti_bonifica()], ctx)["classe"] == "da_verificare"
+    # …ma dentro un SIN dal perimetro ufficiale il SIN resta «idonea»
+    e3 = copy.deepcopy(esiti)
+    _sin(e3)
+    r3 = idonee.classifica(e3 + [_siti_bonifica()], ctx)
+    assert r3["classe"] == "idonea" and crit(r3, "naz_b_bonifiche")["fonte_ufficiale"] is True
+
+
+def test_prevalenze():
+    """non_idonea > da_verificare > idonea_da_confermare > idonea > ordinaria (segnali che limitano); fra criteri di
+    area idonea, alternativi, vince il più solido."""
+    assert idonee.CLASSI == ("non_idonea", "da_verificare", "idonea_da_confermare", "idonea", "ordinaria")
+    esiti, ctx = caso("agricolo_senza_eccezioni")
+    esito(esiti, "uso_suolo_agricolo").update({"esito": "nessuna", "quota": 0.0, "distanza_m": None})
+    cl = lambda e: idonee.classifica(e, ctx)["classe"]
+    assert cl(esiti) == "ordinaria"
+    osm = copy.deepcopy(esiti)
+    next(x for x in esito(osm, "autostrade")["fasce"] if x["m"] == 300 and x["tipi"] == ["autostrada"])["quota"] = 1.0
+    assert cl(osm) == "idonea_da_confermare"
+    # idonea (SIN ufficiale) + idonea da confermare (autostrada OSM) → idonea: basta un criterio certo
+    both = copy.deepcopy(osm)
+    _sin(both)
+    r = idonee.classifica(both, ctx)
+    assert r["classe"] == "idonea" and crit(r, "naz_l2_autostrade")["livello"] == "da_confermare"
+    # idonea da confermare + criterio solo parziale (zona produttiva in parte) → idonea da confermare
+    p = copy.deepcopy(osm)
+    esito(p, "zone_industriali")["fasce"][0]["quota"] = 0.4
+    assert cl(p) == "idonea_da_confermare"
+    # solo parziale → da verificare
+    p2 = copy.deepcopy(esiti)
+    esito(p2, "zone_industriali")["fasce"][0]["quota"] = 0.4
+    assert cl(p2) == "da_verificare"
+    # dato mancante (Natura 2000 non controllata) → da verificare anche con un criterio certo
+    nd = copy.deepcopy(both)
+    esito(nd, "natura2000").update({"esito": "non_disponibile"})
+    assert cl(nd) == "da_verificare"
+    # norma incerta (UNESCO) → da verificare anche con un criterio certo
+    un = copy.deepcopy(both)
+    esito(un, "unesco").update({"esito": "interferenza", "quota": 1.0, "distanza_m": 0.0})
+    assert cl(un) == "da_verificare"
+    # area non idonea → vince su tutto, anche su dati mancanti e verifiche aperte
+    ni = copy.deepcopy(un)
+    esito(ni, "aree_protette").update({"esito": "interferenza", "quota": 0.2, "distanza_m": 0.0})
+    esito(ni, "natura2000").update({"esito": "non_disponibile"})
+    assert cl(ni) == "non_idonea"
+
+
+def test_idoneita_non_dipende_dalla_lettura_e_campo_tutto():
+    esiti, ctx = caso("autostrada_cer_er")
+    for e in esiti:
+        e["effetto_prudente"] = "esclude" if e["strato"] in ("natura2000", "aree_protette") else e.get("effetto")
+        e["letture"] = {"norma": {"effetto": e.get("effetto")}, "prudente": {"effetto": e["effetto_prudente"]}}
+    a = idonee.classifica(esiti, {**ctx, "lettura": "norma"})
+    b = idonee.classifica(esiti, {**ctx, "lettura": "prudente"})
+    assert a == b and a["classe"] == "idonea_da_confermare"
+    # «tutto» degli altri agenti prevale sulla quota arrotondata
+    e2 = copy.deepcopy(esiti)
+    f = next(x for x in esito(e2, "autostrade")["fasce"] if x["m"] == 300 and x["tipi"] == ["autostrada"])
+    f.update({"quota": 1.0, "tutto": False, "area_m2": 9999.0})
+    assert crit(idonee.classifica(e2, ctx), "naz_l2_autostrade")["copertura"] == "parziale"
+
+
+def test_fonte_strato():
+    d = idonee.carica_regole()
+    reg = idonee._registro_strati()
+    assert idonee.fonte_strato({"strato": "autostrade", "fonte": "SINTETICO"}, d, reg) == ("OpenStreetMap", False)
+    assert idonee.fonte_strato({"strato": "x", "fonte": "OpenStreetMap", "licenza": "ODbL 1.0"}, d, reg)[1] is False
+    assert idonee.fonte_strato({"strato": "sin", "fonte": "MASE"}, d, reg) == ("MASE", True)
+    assert idonee.fonte_strato({"strato": "ignoto"}, d, reg)[1] is False      # senza fonte: non ufficiale
 
 
 # ------------------------------------------------------------------------------------------------ strati infrastrutture
@@ -288,7 +425,7 @@ def test_overpass_sintetico_archivi_e_fasce(tmp_path):
     # terreno dentro la discarica SINTETICA
     t2 = box(11.0405, 44.0105, 11.0415, 44.0115)
     r2 = idonee.classifica(S.valuta(t2, _ctx_dati(tmp_path)), _ctx_dati(tmp_path))
-    assert crit(r2, "naz_d_discariche")["soddisfatto"] is True and r2["classe"] == "da_verificare"
+    assert crit(r2, "naz_d_discariche")["soddisfatto"] is True and r2["classe"] == "idonea_da_confermare"
 
 
 def test_archivio_mancante_non_disponibile(tmp_path):

@@ -261,13 +261,17 @@ Toscana, Umbria (riscontro sulla fonte secondaria Altheon).
 
 - Le aree **idonee** del c. 1 sono quasi tutte definite da **titolarità o stato giuridico** (disponibilità di FS o del
   concessionario, cava «cessata», discarica «chiusa», destinazione urbanistica): i dati aperti (OpenStreetMap) danno solo
-  un **indizio** geometrico. Quindi: criterio soddisfatto con affidabilità «media» → classe **«da verificare»**, mai
-  «idonea»; «idonea» solo con criteri **geometrici** pieni (es. terreno **interamente** entro 300 m da un'autostrada)
-  e senza vincoli che lo impediscano.
+  un **indizio** geometrico. Quindi (decisione V4 di Paolo del 30/11/2026, 21:31): criterio pieno con affidabilità
+  «media» o su fonte **non ufficiale** (OpenStreetMap) → classe **«idonea da confermare»** (effetti al condizionale, da
+  confermare con il CDU o con la cartografia ufficiale); «idonea» solo con criteri **geometrici** pieni su **fonte
+  ufficiale** (es. perimetro di un SIN del MASE) e senza vincoli che lo impediscano.
+- Siti **potenzialmente inquinati** delle anagrafi regionali → «da verificare» (un sito potenzialmente inquinato non è
+  necessariamente un'area da bonificare); i SIN restano «idonea» (decisione del 30/11/2026, 21:31).
 - Impianto solo **in parte** in area idonea → 11-quater non si applica (c. 3) → «da verificare» (parte idonea indicata).
 - Dato mancante (archivio non pronto) per un criterio che potrebbe applicarsi → **«da verificare»**.
-- Natura 2000, aree protette, beni tutelati (Codice): classe **«non idonea»** come **scelta del progetto** (decisione di
-  Paolo del 24/11/2026 per la pagina CER, estesa qui); la legge statale non contiene più un elenco di aree non idonee e
+- Natura 2000 e aree protette: classe **«non idonea»** come **scelta del progetto** (decisioni di Paolo del 24/11/2026
+  per la pagina CER e V5 del 30/11/2026), che prevale anche su un'area idonea per legge; beni tutelati del Codice: solo
+  informazione e limite dei 500 m per le aree idonee regionali; la legge statale non contiene più un elenco di aree non idonee e
   la non idoneità **non è un divieto** (Corte cost. 156/2026): lo dice la nota.
 - Regioni senza legge: solo regole statali; leggi approvate ma non pubblicate o impugnate: `stato = "incerta"` → al più
   «da verificare».

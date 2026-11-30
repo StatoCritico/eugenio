@@ -4,7 +4,9 @@ Contratto comune tra gli agenti: `CONTRATTO.md`. Le sezioni di questo README le 
 
 ## Aree idonee
 
-Stato al 30/11/2026 (agente C, ramo `claude/fv18-c-idonee`): motore delle regole, regole nazionali e regionali, strati
+Stato al 30/11/2026, sera (agente C, ramo `claude/fv18-c-idonee`): applicate le decisioni di Paolo del 30/11 (21:16 e
+21:31: classe «idonea_da_confermare», Natura 2000 e aree protette «non_idonea», siti potenzialmente inquinati «da
+verificare»). Motore delle regole, regole nazionali e regionali, strati
 delle infrastrutture da OpenStreetMap e prove pronti; archivi da costruire sul server. Quadro normativo completo, con i
 link interi e la data di verifica: `ricerche/C_aree_idonee_normativa.md`.
 
@@ -14,7 +16,7 @@ link interi e la data di verifica: `ricerche/C_aree_idonee_normativa.md`.
 | `fv_vincoli/regole_idonee.toml` | regole: nazionali (art. 11-bis D.Lgs. 190/2024, art. 7, fasce di rispetto) e regionali (Emilia-Romagna, Piemonte, Lombardia, Sicilia, Liguria, Puglia, Sardegna, Toscana, Veneto, Lazio, Campania, Basilicata, Calabria), ognuna con articolo, testo, condizione, affidabilità, stato, fonte e data di verifica |
 | `fv_vincoli/strati_infrastrutture.py` | strati `autostrade`, `strade_principali`, `ferrovie`, `zone_industriali`, `stabilimenti`, `aeroporti`, `discariche`, `servizio_idrico`, `stazioni_elettriche` da OpenStreetMap; `valuta()` con le `fasce` |
 | `fv_vincoli/registro.toml` | i nove strati sopra (gruppo `idonee`, effetto `idonea` o `informa`, licenza ODbL 1.0) |
-| `tests/test_idonee.py` | 18 prove con esiti e campioni OSM **sintetici** (`tests/campioni/`), senza rete |
+| `tests/test_idonee.py` | 23 prove con esiti e campioni OSM **sintetici** (`tests/campioni/`), senza rete |
 
 ### Il quadro in breve (30/11/2026)
 
@@ -34,23 +36,42 @@ link interi e la data di verifica: `ricerche/C_aree_idonee_normativa.md`.
 
 ### Come classifica (prudenza)
 
-- `classe`:
-  - **idonea** solo se una regola di affidabilità «alta» e vigente è piena (terreno **interamente** nell'area, come chiede
-    l'art. 11-quater c. 3) e non ci sono aree non idonee, verifiche aperte o archivi mancanti per gli strati che contano.
-    Oggi l'unica regola «alta» geometrica è la fascia di 300 m dalle autostrade (sigla A) e la bonifica (strato `sin`);
-  - **da_verificare** se il criterio dipende da titolarità, stato o destinazione urbanistica (FS, aeroporti, cave
-    cessate, discariche chiuse, zone produttive: affidabilità «media»), se il terreno è solo in parte nell'area, se la
-    norma è incerta (leggi regionali impugnate, non pubblicate o lette solo su fonte secondaria; UNESCO), se un archivio
-    non è ancora sul server (`non_disponibile`), se un'area idonea per legge cade in Natura 2000 o in un'area protetta,
-    e sempre in Sardegna (allegati della L.R. 20/2024 non controllati);
-  - **non_idonea** per Natura 2000 e aree protette: scelta prudente del progetto (decisione del 24/11/2026), detta nella
-    nota (la legge statale non elenca più aree non idonee; la non idoneità non è un divieto, Corte cost. 156/2026);
+- `classe` (decisioni V4 e V5 del 30/11/2026):
+  - **idonea** solo se un criterio di affidabilità «alta», da una norma vigente, è pieno (terreno **interamente**
+    nell'area, art. 11-quater c. 3) **su dati di fonte ufficiale** (oggi: perimetri dei SIN del MASE/ISPRA, strato `sin`;
+    domani la cartografia regionale delle aree idonee), senza aree non idonee, verifiche aperte o dati mancanti;
+  - **idonea_da_confermare** se il criterio è pieno e la norma vigente, ma la fonte **non è ufficiale** (OpenStreetMap:
+    autostrade, zone produttive, stabilimenti, FS, aeroporti, discariche, servizio idrico, cabine; elenco `[fonti]
+    non_ufficiali` nelle regole, più ogni strato che cita OpenStreetMap, ODbL o TZ-SAM o non dichiara la fonte) oppure
+    dipende da **destinazione urbanistica o titolarità** (affidabilità «media»: FS, aeroporti, cave cessate, discariche
+    chiuse, zone produttive, aree idonee regionali). Testo per pagina e relazione (`dichiarazione`): «Il terreno risulta
+    in area idonea (art. 11-bis c. 1 lett. …) secondo <fonte>: da confermare con il certificato di destinazione
+    urbanistica o con la cartografia ufficiale», seguito dagli effetti **al condizionale** (`effetti`: PAS fino a 12 MW,
+    parere paesaggistico non vincolante, verifica di VIA solo oltre 12 MW, FV a terra in zona agricola per le lettere del
+    c. 2). La procedura indicata resta quella ordinaria, con la PAS al condizionale nelle note;
+  - **da_verificare** per dati mancanti (archivio `non_disponibile`, Natura 2000 o aree protette non controllate, beni
+    tutelati non controllati per le regole regionali) o norma incerta (leggi regionali impugnate, non pubblicate o lette
+    solo su fonte secondaria; UNESCO; Sardegna), per un terreno solo in parte nell'area e per i **siti potenzialmente
+    inquinati** (strato `siti_bonifica` dell'agente B, anagrafi regionali: «un sito potenzialmente inquinato non è
+    necessariamente un'area da bonificare»; un'anagrafe non disponibile non blocca, va nelle avvertenze; dentro un SIN
+    ufficiale vale il SIN, che resta **idonea**);
+  - **non_idonea** per Natura 2000 e aree protette, anche solo in parte e anche se il terreno è in un'area idonea per
+    legge (lo dicono i motivi): scelta prudente del progetto (decisioni del 24/11 e del 30/11/2026, V5); la legge statale
+    non elenca più aree non idonee e la non idoneità non è un divieto (Corte cost. 156/2026);
   - **ordinaria** quando nessuna regola si applica e tutti i dati ci sono.
+- **Prevalenza** (`idonee.CLASSI`): non_idonea > da_verificare > idonea_da_confermare > idonea > ordinaria. Vale per i
+  segnali che **limitano**: un'area non idonea vince su tutto, una verifica aperta o un dato mancante vince su qualunque
+  idoneità. I criteri di area idonea sono invece **alternativi** (art. 11-bis c. 1: basta una lettera): fra loro conta
+  il più solido, quindi un criterio certo dà «idonea» anche se un altro è solo da confermare, e un criterio da
+  confermare dà «idonea_da_confermare» anche se un altro è solo parziale. Ogni criterio ha `livello` (`certa`,
+  `da_confermare`, `dubbia`), `fonte_dati` e `fonte_ufficiale`.
+- L'idoneità **non dipende dalla lettura** «norma»/«prudente» scelta dall'utente: `effetto_prudente` e `letture` degli
+  esiti e `ctx["lettura"]` sono ignorati; delle `fasce` si usa `tutto` quando c'è (altrimenti `quota` ≥ 0,999).
 - Uno strato che non esiste proprio nell'analisi (non nel registro) non blocca: finisce nelle `avvertenze`.
 - Le aree idonee **regionali** non valgono entro 500 m dai beni tutelati (art. 11-bis c. 4 lett. m) e non aprono al FV a
   terra in zona agricola.
 - `agricolo.fv_a_terra`: `ammesso` (nessuna zona agricola negli strati), `ammesso_eccezione` (lett. del c. 2 piena e
-  certa), `ammesso_cer`, `vietato`, `da_verificare`, `non_pertinente` (agrivoltaico). La zona agricola viene dall'uso del
+  certa), `ammesso_cer`, `ammesso_eccezione_da_confermare` (lett. del c. 2 piena ma da confermare: nota al condizionale), `vietato`, `da_verificare`, `non_pertinente` (agrivoltaico). La zona agricola viene dall'uso del
   suolo (strato `uso_suolo_agricolo` dell'agente B): la classificazione urbanistica va letta nel CDU.
 - `procedura` (impianto nuovo): `attività libera`, `PAS`, `AU`, `AU statale` o `non ammesso a terra`, con
   `procedura_dettaglio` (riferimento all'allegato, VIA indicativa, note). Sempre «indicativa».
@@ -58,11 +79,12 @@ link interi e la data di verifica: `ricerche/C_aree_idonee_normativa.md`.
   altrimenti `ordinario`.
 - La regione si prende da `ctx["regione"]` o dalle prime tre cifre del codice ISTAT del comune (`ctx["comune_istat"]`).
 
-Risposta (oltre ai campi del § 6): `procedura_dettaglio`, `motivi`, `regione`, `informazioni` (regole «informa» che
+Risposta (oltre ai campi del § 6): `classe_testo`, `dichiarazione` e `effetti` (per «idonea» al presente, per
+«idonea_da_confermare» al condizionale, con `condizionale: true`), `procedura_dettaglio`, `motivi`, `regione`, `informazioni` (regole «informa» che
 valgono: fasce di rispetto, SAU, colture certificate, CER…), `avvertenze`, `fonti` (testo e link), `in_evidenza`,
 `versione_regole`. Ogni criterio ha `id`, `codice`, `testo`, `tipo`, `soddisfatto` (true, false o null se parziale o
 ignoto), `copertura` (`intera`, `parziale`, `nessuna`, `ignota`, `non_valutata`, `esclusa`), `misura`, `affidabilita`,
-`stato`, `eccezione_agricola`, `fonte`, `verificata`, `nota`.
+`stato`, `eccezione_agricola`, `fonte`, `verificata`, `nota`, `livello`, `fonte_dati`, `fonte_ufficiale`.
 
 ### Strati delle infrastrutture (OpenStreetMap, ODbL)
 
@@ -92,9 +114,10 @@ di tutta Italia non è ancora stato elaborato (da fare sul server).
 ### Prove
 
 ```bash
-python -m pytest -q tests/test_idonee.py   # 18 prove, solo dati sintetici: casi del contratto (fascia autostradale
+python -m pytest -q tests/test_idonee.py   # 23 prove, solo dati sintetici: casi del contratto (fascia autostradale
                                            # < 1 MW con CER, agricolo senza eccezioni, Natura 2000, dato mancante,
-                                           # regola regionale dell'Emilia-Romagna), Sicilia, Sardegna, procedure e soglie,
+                                           # regola regionale dell'Emilia-Romagna), idonea da confermare, siti
+                                           # potenzialmente inquinati, prevalenze, letture, Sicilia, Sardegna, procedure,
                                            # strati da Overpass JSON e da OSM XML con pyosmium
 ```
 
@@ -105,3 +128,8 @@ python -m pytest -q tests/test_idonee.py   # 18 prove, solo dati sintetici: casi
 - Sorte dell'art. 11-quinquies dopo la Corte cost. 197/2026 e la L. 202/2026.
 - Soglie di VIA per le aree idonee (all. II e II-bis D.Lgs. 152/2006): esito sempre indicativo.
 - Finestra del contributo PNRR per le CER (Facility CACER) per i progetti nuovi.
+- Allineamento con l'agente A: nel suo registro `natura2000` ha `effetto = "condiziona"` in entrambe le letture, mentre la
+  decisione V5 del 30/11 dice che Natura 2000 **esclude** come i parchi. Qui (idoneità) entrambi sono già «non_idonea»;
+  l'effetto sull'area utile va corretto nel registro dell'agente A.
+- Nuovo valore `agricolo.fv_a_terra = "ammesso_eccezione_da_confermare"` e nuova classe `idonea_da_confermare`: il
+  giudizio dell'agente E (`analisi.py`) va controllato perché li tratti come condizioni, non come via libera.
