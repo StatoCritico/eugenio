@@ -264,7 +264,9 @@ MINIMO_VICINI = 3
 ORIGINI = ("osm_height", "osm_piani", "dbtr_vicini", "osm_vicini", "fissa")   # osm_vicini: sagome regionali (08/11/2026)
 # (30/11/2026) origini delle sagome DBSN e del GHSL (tappa 4): riconosciute (prima il LiDAR contava come «fissa» e i vicini
 # DBTR potevano sovrascriverlo) e contate in «altezze» solo se ci sono
-ORIGINI_ALTRE = ("pst_lidar", "lidar_vicini", "ghsl")
+# (30/11/2026, riunione delle tappe) anche lidar_regionale (Bolzano, Trento) e regionale (DB topografico della Regione):
+# senza queste due i vicini DBTR potevano sovrascrivere misure vere
+ORIGINI_ALTRE = ("regionale", "lidar_regionale", "pst_lidar", "lidar_vicini", "ghsl")
 
 
 def origine_altezza(p: dict) -> str:

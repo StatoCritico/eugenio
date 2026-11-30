@@ -390,7 +390,9 @@
   function nomeLidar(soloRegionali = false) {
     const l = (stato.osm && stato.osm.lidar) || {};
     const fonti = Array.isArray(l.fonti) ? l.fonti.filter((f) => f && f.nome && !(soloRegionali && f.id === "pst")) : [];
-    if (fonti.length) return fonti.map((f) => String(f.nome) + (Array.isArray(f.anni) && f.anni.length ? ` (${f.anni.join(", ")})` : "")).join(" e ");
+    // (30/11/2026) Bolzano: l'anno del registro è la data della scheda RNDT (anno_da_scheda), non quella del volo
+    if (fonti.length) return fonti.map((f) => String(f.nome) + (Array.isArray(f.anni) && f.anni.length
+      ? ` (${f.anni.join(", ")}${f.anno_da_scheda ? ", data della scheda" : ""})` : "")).join(" e ");
     return soloRegionali ? "LiDAR regionale" : "LiDAR del MASE";
   }
   function lidarInArrivo(k, lon, lat, secondi) {
@@ -484,7 +486,7 @@
       ...(n.lidar_regionale ? [`${n.lidar_regionale} misurati dal ${nomeLidar(true)}`] : []),
       ...(n.pst_lidar ? [`${n.pst_lidar} misurati dal LiDAR del MASE (PST, voli 2008–2014)`] : []), `${n.osm_height + n.osm_piani} con l'altezza dal dato OSM (height o piani × 3 m${n.regionali ? ", dall'edificio OSM sovrapposto" : ""})`,
       `${n.dbtr_vicini} stimati dalla mediana dei corpi DBTR vicini (entro 200 m)`,
-      ...(n.lidar_vicini ? [`${n.lidar_vicini} dalla mediana dei vicini misurati dal LiDAR (entro 200 m)`] : []),
+      ...(n.lidar_vicini ? [`${n.lidar_vicini} dalla mediana dei vicini misurati dal LiDAR o dal DB regionale (entro 200 m)`] : []),
       ...(n.osm_vicini ? [`${n.osm_vicini} dalla mediana dei vicini con l'altezza OSM (entro 200 m)`] : []),
       ...(n.ghsl ? [`${n.ghsl} con l'altezza GHSL del JRC (${NOTA_GHSL})`] : []), `${n.fissa} a 9 m fissi (stima)`];
     const chi = n.regionali ? `Edifici fuori dal DBTR${dove}: ${EUGENIO_NUMERI.formato(tot)} (${EUGENIO_NUMERI.formato(n.regionali)} con la sagoma della Regione, `
@@ -629,12 +631,13 @@
       quotaNota: p.quota_terreno !== undefined && p.quota_terreno !== null && Number.isFinite(+p.quota_terreno),
       h_scartata: Number.isFinite(+p.h_dbtr_scartata) && p.h_dbtr_scartata !== undefined && p.h_dbtr_scartata !== null ? +p.h_dbtr_scartata : null };
   }
-  // (30/11/2026, D2) l'altra misura della sagoma DBSN (LiDAR o DB regionale, la meno recente) nella fonte dell'altezza
+  // (30/11/2026, D2 modificata nel pomeriggio) l'altra misura della sagoma DBSN nella fonte dell'altezza: dove c'è
+  // l'altezza del DB regionale vale quella (gronda) e il LiDAR è l'altra misura; dove la regionale non è valida vale il LiDAR
   const NOMI_MISURA = { pst_lidar: "LiDAR PST", lidar_regionale: "LiDAR regionale", pnrr_lidar: "LiDAR PNRR", regionale: "DB topografico regionale" };
   function testoAltraMisura(a) {
     if (!a || !Number.isFinite(+a.altezza) || a.altezza === null) return "";
-    return `; altra misura: ${NOMI_MISURA[a.origine] || a.origine} ${EUGENIO_NUMERI.formato(+a.altezza, 1, 0)} m${a.anno ? ` (${a.anno})` : ""}, `
-      + "vale la più recente";
+    return `; altra misura: ${NOMI_MISURA[a.origine] || a.origine} ${EUGENIO_NUMERI.formato(+a.altezza, 1, 0)} m${a.anno ? ` (${a.anno})` : ""} `
+      + (a.origine === "regionale" ? "(altezza del DB regionale non valida: vale il LiDAR)" : "(vale l'altezza di gronda del DB regionale)");
   }
   // fonte dell'altezza da mostrare (07/11/2026): l'altezza del DBTR non plausibile portata alla stima si dichiara
   function testoAltezza(c) {

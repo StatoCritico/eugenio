@@ -69,6 +69,14 @@ def test_registro_vero():
     tn = LM.fonte("tn_2014")
     assert tn["licenza"] == "CC BY 4.0" and tn["quadro_strato"] == "stem:inqlid2014_new" and tn["modo"] == "tessere_ascii"
     assert LM.fonte(None)["id"] == "pst"                                   # righe scritte prima della tappa 3
+    # (30/11/2026, decisioni di Paolo) Trento: tetto orario separato di 15 celle; Bolzano: anno = data della scheda RNDT;
+    # Adige 0,2 m 2024 resta in attesa
+    assert tn["celle_ora"] == 15 and not bz.get("celle_ora") and not LM.fonte("pst").get("celle_ora")
+    assert bz["anno_da_scheda"] is True and "data della scheda" in bz["attribuzione"] and "data della scheda" in bz["anni"]
+    assert LM.testo_anno(bz, 2013) == "2013 (data della scheda)" and LM.testo_anno(tn, 2014) == "2014"
+    assert LM.fonte("bz_adige_2024")["stato"] == "in_attesa"
+    rovereto, merano, cosenza = DB.nome_cella(11.0425, 45.8905), DB.nome_cella(11.1575, 46.6705), DB.nome_cella(16.25, 39.3)
+    assert LM.tetti_orari(rovereto) == [("tn_2014", 15)] and LM.tetti_orari(merano) == [] and LM.tetti_orari(cosenza) == []
 
 
 def test_registro_controllato(tmp_path):
@@ -161,6 +169,7 @@ def test_bolzano_wcs_simulato(tmp_path):
     assert all(e["fonte_lidar"] == "bz_05" and e["pixel_lidar"] >= 40 and e["quota_lidar"] == 300.0 for e in eds.values())
     p = DB.proprieta_altezza(eds[1])
     assert p["origine_altezza"] == "lidar_regionale" and p["licenza_altezza"] == "CC0 1.0"
+    assert "(2013 (data della scheda))" in p["fonte_altezza"] and "2013 (data della scheda)" in p["qualita"], p
     assert "Bolzano" in p["fonte_altezza"] and "0,5 m" in p["fonte_altezza"] and "Bolzano" in p["fonte_quota"]
     s = DB.stato_celle(f, [cella])[cella]
     assert s["fonte"] == "bz_05" and s["anno"] == 2013

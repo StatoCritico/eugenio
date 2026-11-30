@@ -53,7 +53,8 @@ sagome regionali al volo; Veneto, Sardegna e Campania le danno solo dove la prov
 GeoPackage non si legge (e in quel caso la cella non chiede nulla al WFS regionale). Altezze: LiDAR
 PST del MASE già misurato (`pst_lidar`, CC BY 4.0, anno del volo) → edificio OSM sovrapposto (height, piani) → mediana dei
 vicini LiDAR (`lidar_vicini`), DBTR o OSM → 9 m. Le celle di 0,01° della zona non ancora misurate vanno in una **coda in
-sottofondo** (una alla volta, tetto LIDAR_PST_TETTO_ORA all'ora): DTM e DSM del riquadro si scaricano in
+sottofondo** (una alla volta, tetto LIDAR_PST_TETTO_ORA all'ora; le fonti del registro con `celle_ora` hanno in più un
+tetto loro, Trento 15 celle all'ora): DTM e DSM del riquadro si scaricano in
 CARTELLA_DBSN/_tmp, altezze e quote si scrivono nel GeoPackage e i raster si cancellano; la risposta lo dice in `lidar`
 (`in_arrivo`, senza copia nel browser) e la pagina richiede la zona dopo `riprova_s` secondi. Quote: DTM LiDAR, poi la
 quota Z del DBSN, poi quelle del server. EDIFICI_DBSN=false spegne le sagome DBSN, LIDAR_PST=false le misure.
@@ -469,19 +470,43 @@ def _lavora_lidar() -> None:                            # pragma: no cover - fil
                 _coda_cv.wait()
             file, cella = _coda_lidar.pop(0)
         try:
-            if P.tetto_globale("lidar_pst", C.LIDAR_PST_TETTO_ORA):
+            pieno = tetto_lidar_pieno(cella)
+            if not pieno:
                 tmp = C.CARTELLA_DBSN / "_tmp"
                 tmp.mkdir(parents=True, exist_ok=True)
                 r = DB.calcola_cella(file, cella, tmp)
                 log.info("LiDAR %s %s: %s", file.stem, cella, r)
             else:
-                log.warning("LiDAR PST: tetto orario raggiunto, cella %s rimandata", cella)
+                log.warning("LiDAR: tetto orario raggiunto (%s), cella %s rimandata", pieno, cella)
         except Exception as e:   # noqa: BLE001
             log.warning("LiDAR PST: %s", e)
         finally:
             with _coda_cv:
                 _in_coda.discard((str(file), cella))
             time.sleep(2)
+
+
+def tetti_lidar(cella: str) -> list[tuple[str, int]]:
+    """Tetti orari che una cella consuma: quello di tutte le misure (LIDAR_PST_TETTO_ORA) e quelli separati delle fonti
+    del registro che la coprono (`celle_ora`, 30/11/2026: Trento `tn_2014` 15 celle all'ora, ~110 MB per cella)."""
+    tetti = [("lidar_pst", C.LIDAR_PST_TETTO_ORA)]
+    if LM is not None:
+        try:
+            tetti += [(f"lidar_{i}", n) for i, n in LM.tetti_orari(cella)]
+        except Exception as e:   # noqa: BLE001 - registro illeggibile: resta il tetto di tutte le misure
+            log.warning("registro LiDAR: %s", e)
+    return tetti
+
+
+def tetto_lidar_pieno(cella: str) -> str:
+    """'' se la cella si può misurare ora (e allora conta in tutti i suoi tetti), altrimenti il nome del tetto pieno."""
+    tetti = tetti_lidar(cella)
+    for tipo, tetto in tetti:
+        if P.usate_globali(tipo) + 1 > max(0, int(tetto)):
+            return tipo
+    for tipo, tetto in tetti:
+        P.tetto_globale(tipo, tetto)
+    return ""
 
 
 def fonti_nuove(cella: str, s: dict) -> list[str]:
@@ -573,7 +598,7 @@ def con_sagome_dbsn(d: dict) -> dict:
         return d
     fonte = dict(FONTE_DBSN, licenza=DB.LICENZA_DBSN, attribuzione=DB.ATTRIBUZIONE_DBSN, scheda=DB.SCHEDA_DBSN)
     u = SR.unisci({"features": righe}, fonte, d, lo, la)
-    misurate, regionali, attr_reg, lic_reg, usate = 0, 0, {}, {}, {}
+    misurate, regionali, attr_reg, lic_reg, usate, altre_lidar = 0, 0, {}, {}, {}, 0
     for f in u["features"]:
         p = f["properties"]
         e = per_id.get(p.get("id"))
@@ -589,6 +614,9 @@ def con_sagome_dbsn(d: dict) -> dict:
             regionali += 1
             p["licenza"] = f"{DB.LICENZA_DBSN}; altezza {extra.get('licenza_altezza') or 'CC BY 4.0'}"
             p.pop("osm_id", None)
+            if (extra.get("altra_misura") or {}).get("origine") in ("pst_lidar", "lidar_regionale"):
+                altre_lidar += 1                     # D2 (pomeriggio): LiDAR misurato ma mostrato come altra misura
+                usate.setdefault(extra.get("fonte_lidar") or "pst", set()).add(e.get("anno_volo"))
         if e.get("h_regionale") is not None:                          # misura regionale scelta o mostrata come altra
             reg = extra if extra.get("origine_altezza") == "regionale" else {
                 "attribuzione_altezza": (extra.get("altra_misura") or {}).get("attribuzione")}
@@ -623,13 +651,15 @@ def con_sagome_dbsn(d: dict) -> dict:
                                                     "attribuzione": DB.ATTRIBUZIONE_PST, "scheda": DB.SCHEDA_PST}
         fonti_lidar.append({"id": v["id"], "nome": v.get("nome_breve") or v.get("nome"), "licenza": v["licenza"],
                             "attribuzione": v["attribuzione"], "scheda": v["scheda"], "risoluzione": v.get("risoluzione"),
-                            "anni": sorted(a for a in usate.get(fid, ()) if a)})
+                            "anni": sorted(a for a in usate.get(fid, ()) if a),
+                            **({"anno_da_scheda": True} if v.get("anno_da_scheda") else {})})   # Bolzano: anno = scheda RNDT
     attr_lidar = "; ".join(x["attribuzione"] for x in fonti_lidar)
     lic_lidar = "; ".join(dict.fromkeys(x["licenza"] for x in fonti_lidar))
     nomi_lidar = " e ".join(x["nome"] for x in fonti_lidar)
     u["sagome"].update(testo=(f"Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0), altezze misurate dal {nomi_lidar} "
                               f"({lic_lidar}) dove c'è, altrimenti da OpenStreetMap o stimate."),
                        servizio="GeoPackage del server, preparato dal DBSN", altezze_lidar=misurate,
+                       altre_misure_lidar=altre_lidar,
                        attribuzione_altezze=attr_lidar, scheda_altezze=fonti_lidar[0]["scheda"],
                        licenze_altezze=list(dict.fromkeys(x["licenza"] for x in fonti_lidar)))
     if attr_reg:                                                     # altezze dei DB topografici regionali (30/11/2026)
@@ -638,7 +668,8 @@ def con_sagome_dbsn(d: dict) -> dict:
                                   f"{nomi_lidar} ({lic_lidar}); altrimenti da OpenStreetMap o stimate."),
                            altezze_regionali=regionali, attribuzione_altezze_regionali=list(attr_reg),
                            licenze_altezze_regionali=list(lic_reg))
-    stato_lidar = ("in_arrivo" if in_arrivo else "spento" if not C.LIDAR_PST else "fatto" if misurate else "non_disponibile")
+    stato_lidar = ("in_arrivo" if in_arrivo else "spento" if not C.LIDAR_PST else "fatto" if misurate or altre_lidar
+                   else "non_disponibile")
     u["lidar"] = {"stato": stato_lidar,
                   "celle_in_arrivo": in_arrivo, "anni_volo": anni, "misurate": misurate,
                   "attribuzione": attr_lidar, "scheda": fonti_lidar[0]["scheda"], "licenza": lic_lidar,
@@ -764,7 +795,8 @@ def edifici_osm(request: Request, lon: float = Query(...), lat: float = Query(..
         risposta = con_quote(risposta)                  # 09/11/2026 b: anche gli edifici OSM alla quota del terreno
     s = risposta.get("sagome") or {}
     lic = "; ".join(dict.fromkeys([s["licenza"]] + list(s.get("licenze_altezze_regionali") or [])
-                                  + (list(s.get("licenze_altezze") or [DB.LICENZA_PST]) if s.get("altezze_lidar") else [])
+                                  + (list(s.get("licenze_altezze") or [DB.LICENZA_PST])
+                                     if s.get("altezze_lidar") or s.get("altre_misure_lidar") else [])
                                   + ["ODbL 1.0"])) \
         if s.get("licenza") else "ODbL 1.0"
     if risposta.get("ghsl") and GH is not None and GH.LICENZA not in lic:

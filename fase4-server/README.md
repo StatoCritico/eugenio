@@ -277,9 +277,12 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
 - Il container dell'api (utente 1000) scrive nei GeoPackage: la cartella `/srv/energia/dati/dbsn` deve essere dell'utente
   1000. Test `tests/test_edifici_dbsn.py`.
 - **Altezze regionali** (tappa 2, 30/11/2026; colonne `h_regionale` … scritte da `edifici3d dbsn-altezze`, README della
-  fase 10; prima regione Lombardia, DBGT CC BY 4.0): origine `regionale`. **D2**: fra `regionale` e `pst_lidar` vale la
-  misura con l'anno più recente (a parità la regionale); la proprietà `altra_misura` `{origine, altezza, anno}` (con
-  `licenza` e `attribuzione` se è la regionale) riporta l'altra. Corpo con l'altezza regionale: `licenza` «ODbL 1.0;
+  fase 10; prima regione Lombardia, DBGT CC BY 4.0): origine `regionale`. **D2** (modificata il 30/11/2026 pomeriggio): dove
+  la sagoma ha un'altezza regionale valida vale quella (gronda), anche se il LiDAR è più recente; il LiDAR (`pst_lidar`,
+  `lidar_regionale`) vale solo dove la regione non dà un'altezza valida o la sagoma non è abbinata; la proprietà
+  `altra_misura` `{origine, altezza, anno}` (con `licenza` e `attribuzione` se è la regionale) riporta l'altra.
+  `sagome.altre_misure_lidar` conta le sagome con il LiDAR misurato ma mostrato come altra misura (contano per lo stato
+  `fatto` del campo `lidar` e per la licenza LiDAR in `X-Licenza`). Corpo con l'altezza regionale: `licenza` «ODbL 1.0;
   altezza CC BY 4.0 (Regione Lombardia)», `attribuzione_altezza`, `anno_regionale`, `colmo` se i corpi regionali sono di
   altezze diverse; quota: DTM LiDAR → quota regionale → quota DBSN. In `sagome`: `altezze_regionali` (quanti),
   `attribuzione_altezze_regionali`, `licenze_altezze_regionali` e il testo; licenza, attribuzione e nota della risposta e

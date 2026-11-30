@@ -1,7 +1,7 @@
 """Altezze dei DB topografici regionali nelle sagome DBSN (tappa 2, 30/11/2026, edifici3d/altezze_regionali.py), senza
 rete: abbinamento su geometrie sintetiche (1:1, più corpi in una sagoma, sovrapposizione insufficiente), scarti, colonne
-aggiunte a un GeoPackage già fatto, provincia intera con il servizio della Regione simulato, D2 (misura più recente fra
-regionale e LiDAR) nelle proprietà della scheda. La prova dal vivo (Lodi) è nel README della fase 10.
+aggiunte a un GeoPackage già fatto, provincia intera con il servizio della Regione simulato, D2 (dove c'è un'altezza
+regionale valida vale quella, il LiDAR resta come altra misura) nelle proprietà della scheda. La prova dal vivo (Lodi) è nel README della fase 10.
 """
 from __future__ import annotations
 
@@ -180,21 +180,34 @@ def test_d2_solo_regionale():
     assert p["attribuzione_altezza"] == R.LOMBARDIA.attribuzione and "altra_misura" not in p
 
 
-def test_d2_lidar_piu_recente():
+def test_d2_vale_la_regionale_anche_con_lidar_piu_recente():
+    """D2 modificata (30/11/2026 pomeriggio): regionale 2008 + LiDAR 2010 → vale la regionale (gronda), il LiDAR resta
+    nella scheda come altra misura; la quota resta quella del DTM LiDAR."""
     p = DB.proprieta_altezza(_e(h_lidar=11.0, anno_volo=2010, pixel_lidar=200, quota_lidar=79.8))
-    assert p["origine_altezza"] == "pst_lidar" and p["gronda"] == 11.0 and p["quota_terreno"] == 79.8
-    assert p["altra_misura"] == {"origine": "regionale", "altezza": 9.0, "anno": 2008, "licenza": "CC BY 4.0 (Regione Lombardia)",
-                                 "attribuzione": R.LOMBARDIA.attribuzione}
+    assert p["origine_altezza"] == "regionale" and p["gronda"] == 9.0 and p["anno_regionale"] == 2008
+    assert p["altra_misura"] == {"origine": "pst_lidar", "altezza": 11.0, "anno": 2010} and "anno_volo" not in p
+    assert p["quota_terreno"] == 79.8 and p["attribuzione_altezza"] == R.LOMBARDIA.attribuzione
 
 
-def test_d2_regionale_piu_recente_o_pari():
+def test_d2_regionale_con_piu_corpi_e_lidar_regionale():
     p = DB.proprieta_altezza(_e(h_lidar=11.0, anno_volo=2010, pixel_lidar=200, anno_regionale=2015, colmo_regionale=12.5,
                                 corpi_regionali=3))
     assert p["origine_altezza"] == "regionale" and p["gronda"] == 9.0 and p["colmo"] == 12.5 and "anno_volo" not in p
     assert p["altra_misura"] == {"origine": "pst_lidar", "altezza": 11.0, "anno": 2010}
     assert "3 corpi" in p["fonte_altezza"]
-    p = DB.proprieta_altezza(_e(h_lidar=11.0, anno_volo=2008, pixel_lidar=200))
-    assert p["origine_altezza"] == AR.PARI == "regionale"
+    p = DB.proprieta_altezza(_e(h_lidar=12.0, anno_volo=2014, pixel_lidar=800, fonte_lidar="tn_2014"))
+    assert p["origine_altezza"] == "regionale" and p["altra_misura"]["origine"] == "lidar_regionale"
+
+
+def test_d2_regionale_non_valida_vale_il_lidar():
+    """Altezza regionale fuori dai limiti (non valida): vale il LiDAR, la regionale resta come altra misura; senza LiDAR
+    la sagoma passa a OSM, vicini, GHSL o 9 m."""
+    p = DB.proprieta_altezza(_e(h_regionale=0.8, h_lidar=11.0, anno_volo=2010, pixel_lidar=200))
+    assert p["origine_altezza"] == "pst_lidar" and p["gronda"] == 11.0
+    assert p["altra_misura"] == {"origine": "regionale", "altezza": 0.8, "anno": 2008, "licenza": "CC BY 4.0 (Regione Lombardia)",
+                                 "attribuzione": R.LOMBARDIA.attribuzione}
+    assert "origine_altezza" not in DB.proprieta_altezza(_e(h_regionale=0.8))
+    assert AR.regionale_valida(9.0) and not AR.regionale_valida(None) and not AR.regionale_valida(float("nan"))
 
 
 def test_senza_regionale_come_prima():

@@ -17,6 +17,9 @@
 #                    tessere che toccano le sagome della cella, si uniscono sul riquadro delle sagome e si cancellano
 #   url_tavola     – come tessere_ascii, ma l'URL del file sta già in un campo della tessera (es. {dsm_buildi}, {LINK_DSM})
 # Stato: «attiva» (usata) o «in_attesa» (scritta qui per non perderla; non usata finché non si verifica dal vivo).
+# Campi facoltativi (30/11/2026, decisioni di Paolo): `celle_ora` = tetto orario separato di celle per la fonte (la coda
+# dell'api lo conta oltre a LIDAR_PST_TETTO_ORA, per le celle che la fonte copre); `anno_da_scheda = true` = l'anno è la
+# data della scheda RNDT, non quella del volo (nei testi «2013 (data della scheda)»).
 # Gli URL stanno solo qui, mai nel codice. Licenze: le altezze si dichiarano «ODbL 1.0; altezza <licenza>» sulle sagome
 # DBSN (CONTESTO_ALTEZZE, regole delle licenze).
 
@@ -43,6 +46,7 @@ quadro_crs = "EPSG:25832"
 campo_nome = "n_tavola"
 lato_tessera = 500                  # tessere ASCII di 500 × 500 m, 1000 × 1000 celle (~7,4 MB ciascuna)
 max_tessere = 24                    # per prodotto e per cella (una cella di 0,01° ne tocca al più 4 × 4 = 16)
+celle_ora = 15                      # (30/11/2026, Paolo) tetto orario separato: ~110 MB per cella; letto dalla coda dell'api
 max_mb_file = 20
 url_dsm = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_dsmfirst_asc/{n_tavola}_DSMFirst.asc"
 url_dtm = "https://siatservices.provincia.tn.it/stemdata/2014_lidar_dtm_asc/{n_tavola}_DTM.asc"
@@ -57,11 +61,12 @@ nome_breve = "LiDAR della Provincia autonoma di Bolzano"
 area = "Provincia autonoma di Bolzano (DTM 0,5 m nelle aree insediative; fuori il DTM è a 2,5 m e qui non si usa)"
 riquadro = [10.38, 46.21, 12.48, 47.10]
 licenza = "CC0 1.0"
-attribuzione = "Provincia autonoma di Bolzano – DSM e DTM 0,5 m (CC0 1.0)"
+attribuzione = "Provincia autonoma di Bolzano – DSM e DTM 0,5 m, 2013 (data della scheda) (CC0 1.0)"
 scheda = "https://geodati.gov.it/resource/id/p_bz:Elevation:DigitalElevationModel-0.5m"
 risoluzione = 0.5
 anno = 2013                         # data di creazione delle schede RNDT (30/11/2013): anno del volo da confermare
-anni = "scheda del 2013"
+anno_da_scheda = true               # (30/11/2026, Paolo) l'anno è la data della scheda RNDT: nei testi «2013 (data della scheda)»
+anni = "2013 (data della scheda)"
 modo = "wcs"
 crs = "EPSG:25832"
 estensione = [610544.75, 5121880.25, 758512.75, 5216600.25]   # DescribeCoverage, uguale per DSM e DTM

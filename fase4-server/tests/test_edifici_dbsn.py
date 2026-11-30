@@ -243,8 +243,9 @@ def test_d1_dbsn_spento_sagome_venete(veneto, monkeypatch):
 
 
 def test_altezze_regionali_d2(client):
-    """Tappa 2 (30/11/2026): colonne regionali nel GeoPackage (DBGT Lombardia, CC BY 4.0). D2: vale la misura più recente
-    fra regionale e LiDAR; la scheda riporta l'altra misura; licenza del corpo «ODbL 1.0; altezza CC BY 4.0 (Regione …)»."""
+    """Tappa 2 (30/11/2026): colonne regionali nel GeoPackage (DBGT Lombardia, CC BY 4.0). D2 modificata (pomeriggio): dove
+    c'è un'altezza regionale valida vale quella, anche se il LiDAR è più recente (regionale 2008 + LiDAR 2012 → regionale);
+    la scheda riporta l'altra misura; licenza del corpo «ODbL 1.0; altezza CC BY 4.0 (Regione …)»."""
     from edifici3d import altezze_regionali as AR
     c, f = client
     _misura(f, {1: 12.0, 2: 14.0})                      # LiDAR 2012 sulle sagome 0 e 1
@@ -260,15 +261,16 @@ def test_altezze_regionali_d2(client):
     d = r.json()
     fs = {x["properties"]["id"]: x["properties"] for x in d["features"]}
     a, b, s3 = fs["dbsn_CZ-1"], fs["dbsn_CZ-2"], fs["dbsn_CZ-3"]
-    assert a["origine_altezza"] == "regionale" and a["gronda"] == 10.5 and a["anno_regionale"] == 2015     # 2015 > 2012
+    assert a["origine_altezza"] == "regionale" and a["gronda"] == 10.5 and a["anno_regionale"] == 2015
     assert a["altra_misura"] == {"origine": "pst_lidar", "altezza": 12.0, "anno": 2012}
     assert a["licenza"] == "ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)" and "osm_id" not in a
     assert a["attribuzione_altezza"] == reg["attribuzione"] and a["quota_terreno"] == 300               # quota LiDAR prima
-    assert b["origine_altezza"] == "pst_lidar" and b["gronda"] == 14.0                                  # 2012 > 2008
-    assert b["altra_misura"]["origine"] == "regionale" and b["altra_misura"]["altezza"] == 13.0
+    assert b["origine_altezza"] == "regionale" and b["gronda"] == 13.0 and b["anno_regionale"] == 2008   # anche se 2012 > 2008
+    assert b["altra_misura"] == {"origine": "pst_lidar", "altezza": 14.0, "anno": 2012}
     assert s3["origine_altezza"] == "regionale" and s3["quota_terreno"] == 305 and "altra_misura" not in s3
     s = d["sagome"]
-    assert s["altezze_regionali"] == 2 and s["altezze_lidar"] == 1 and "Regione" in s["testo"]
+    assert s["altezze_regionali"] == 3 and s["altezze_lidar"] == 0 and s["altre_misure_lidar"] == 2 and "Regione" in s["testo"]
+    assert d["lidar"]["stato"] == "fatto" and "gronda" in s["testo"]
     assert s["attribuzione_altezze_regionali"] == [reg["attribuzione"]]
     assert reg["attribuzione"] in d["attribuzione"] and "CC BY 4.0 (Regione Lombardia)" in d["licenza"]
     assert r.headers["x-licenza"] == "ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0"
@@ -330,3 +332,19 @@ def test_in_arrivo_con_la_fonte_prevista(client, monkeypatch):
     d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
     assert d["lidar"]["stato"] == "in_arrivo" and [x["id"] for x in d["lidar"]["fonti"]] == ["bz_05"]
     assert "Bolzano" in d["lidar"]["nome"] and d["lidar"]["licenza"] == "CC0 1.0"
+
+
+def test_tetto_orario_separato_di_trento(monkeypatch):
+    """(30/11/2026, decisione di Paolo) Le celle coperte dal LiDAR di Trento (`tn_2014`, ~110 MB per cella) hanno un tetto
+    orario loro di 15 celle (`celle_ora` del registro), oltre a quello di tutte le misure; le altre celle restano al tetto
+    di oggi (LIDAR_PST_TETTO_ORA)."""
+    P.limiti.clear()
+    monkeypatch.setattr(C, "LIDAR_PST_TETTO_ORA", 60)
+    rovereto, cosenza = DB.nome_cella(11.0425, 45.8905), DB.nome_cella(16.25, 39.3)
+    assert EO.tetti_lidar(rovereto) == [("lidar_pst", 60), ("lidar_tn_2014", 15)]
+    assert EO.tetti_lidar(cosenza) == [("lidar_pst", 60)]
+    assert [EO.tetto_lidar_pieno(rovereto) for _ in range(16)] == [""] * 15 + ["lidar_tn_2014"]
+    assert P.usate_globali("lidar_tn_2014") == 15 and P.usate_globali("lidar_pst") == 15     # la sedicesima non conta
+    assert all(EO.tetto_lidar_pieno(cosenza) == "" for _ in range(45))                        # fuori Trento: fino a 60
+    assert EO.tetto_lidar_pieno(cosenza) == "lidar_pst" and EO.tetto_lidar_pieno(rovereto) == "lidar_pst"
+    P.limiti.clear()

@@ -1560,20 +1560,20 @@ def test_altezza_ghsl_in_scheda_legenda_e_report(browser, base, tmp_path):
 
 
 def test_sagome_dbsn_con_altezze_regionali_d2(browser, base, tmp_path):
-    """30/11/2026 (tappa 2): a Lodi il server dà le sagome DBSN con l'altezza del DBGT della Lombardia; D2: vale la misura più
-    recente fra regionale e LiDAR e la fonte dell'altezza riporta l'altra misura; livello «sagome DBSN con altezze del DB
-    regionale», conteggio nella nota, attribuzione della Regione nelle fonti."""
+    """30/11/2026 (tappa 2): a Lodi il server dà le sagome DBSN con l'altezza del DBGT della Lombardia; D2 (modificata nel
+    pomeriggio): regionale 2008 + LiDAR 2010 → vale la regionale (gronda) e la fonte dell'altezza riporta l'altra misura
+    (LiDAR); livello «sagome DBSN con altezze del DB regionale», conteggio nella nota, attribuzione della Regione."""
     _archivio_tetti(tmp_path)
     lon0, lat0 = 9.4955, 45.3155
     d = _risposta_dbsn(lon0, lat0, in_arrivo=False)
     reg = {"Regione Lombardia – DBGT, Unità volumetrica (CC BY 4.0)"}
-    d["features"][0]["properties"].update(gronda=10.5, altezza=10.5, origine_altezza="regionale", anno_regionale=2015,
+    d["features"][0]["properties"].update(gronda=10.5, altezza=10.5, origine_altezza="regionale", anno_regionale=2008,
                                            licenza="ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)",
-                                           qualita="misurata (DB topografico regionale, 2015)",
-                                           fonte_altezza="DBGT Lombardia – Unità volumetrica (020101) (2015): altezza 10,5 m",
-                                           altra_misura={"origine": "pst_lidar", "altezza": 12.0, "anno": 2012})
+                                           qualita="misurata (DB topografico regionale, 2008)",
+                                           fonte_altezza="DBGT Lombardia – Unità volumetrica (020101) (2008): altezza 10,5 m",
+                                           altra_misura={"origine": "pst_lidar", "altezza": 12.0, "anno": 2010})
     del d["features"][0]["properties"]["anno_volo"]
-    d["features"][1]["properties"]["altra_misura"] = {"origine": "regionale", "altezza": 11.0, "anno": 2008}
+    d["features"][1]["properties"]["altra_misura"] = {"origine": "regionale", "altezza": 0.8, "anno": 2008}   # regionale non valida
     d["sagome"].update(altezze_regionali=1, altezze_lidar=1, attribuzione_altezze_regionali=sorted(reg))
     ctx, pg = pagina(browser)
     _con_strati(pg)
@@ -1592,7 +1592,7 @@ def test_sagome_dbsn_con_altezze_regionali_d2(browser, base, tmp_path):
     attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
     c = pg.evaluate(f"(() => {{ const c = {s}.corpi[0]; return [c.gronda, c.licenza, c.origine_altezza, {E}.livelloFonte(c), c.fonte_altezza]; }})()")
     assert c[:4] == [10.5, "ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)", "regionale", "sagome DBSN con altezze del DB regionale"], c
-    assert "altra misura: LiDAR PST 12 m (2012), vale la più recente" in c[4], c
+    assert "altra misura: LiDAR PST 12 m (2010) (vale l'altezza di gronda del DB regionale)" in c[4], c
     nota = pg.text_content("#nota-altezze-osm")
     assert "dal DB topografico della Regione" in nota, nota
     assert not pg.errori, pg.errori

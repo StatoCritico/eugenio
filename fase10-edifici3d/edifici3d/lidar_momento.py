@@ -87,6 +87,19 @@ def fonte(id_: str | None, registro: list[dict] | None = None) -> dict:
     return dict(PST_PREDEFINITA, id=id_ or "pst") if (id_ or "pst") == "pst" else dict(PST_PREDEFINITA, id=id_, nome=id_, nome_breve=id_)
 
 
+def testo_anno(v: dict, anno) -> str:
+    """Anno da mostrare per una misura della fonte `v`: «2013 (data della scheda)» se l'anno del registro è la data della
+    scheda RNDT (`anno_da_scheda`, Bolzano), altrimenti l'anno com'è."""
+    if not anno:
+        return ""
+    return f"{anno} (data della scheda)" if v.get("anno_da_scheda") else str(anno)
+
+
+def tetti_orari(cella: str, registro: list[dict] | None = None) -> list[tuple[str, int]]:
+    """Tetti orari separati (`celle_ora`) delle fonti attive che coprono la cella: [(id, celle all'ora)] (Trento 15)."""
+    return [(v["id"], int(v["celle_ora"])) for v in fonti_per_cella(cella, registro) if v.get("celle_ora")]
+
+
 def riquadro_cella(cella: str, passo: float = 0.01) -> tuple[float, float, float, float]:
     i, j = (int(x) for x in cella.split("_"))
     return i * passo, j * passo, (i + 1) * passo, (j + 1) * passo

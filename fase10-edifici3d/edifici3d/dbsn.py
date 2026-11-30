@@ -783,10 +783,12 @@ def proprieta_altezza(e: dict) -> dict:
                      fonte_altezza=f"LiDAR PST del MASE{f' (volo {anno})' if anno else ''}: 90° percentile di DSM − DTM su "
                                    f"{e.get('pixel_lidar')} pixel ({h:g} m)")
         else:
-            nome = v.get("nome_breve") or v["nome"]
+            from .lidar_momento import testo_anno
+            nome, ta = v.get("nome_breve") or v["nome"], testo_anno(v, anno)   # Bolzano: «2013 (data della scheda)»
             p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), origine_altezza="lidar_regionale",
-                     qualita=f"misurata ({nome}{f', volo {anno}' if anno else ''})", anno_volo=anno,
-                     fonte_altezza=f"{nome}{f' ({anno})' if anno else ''}, {_m(v['risoluzione'])} m: 90° percentile di DSM − DTM "
+                     qualita=f"misurata ({nome}{(f', {ta}' if v.get('anno_da_scheda') else f', volo {ta}') if anno else ''})",
+                     anno_volo=anno,
+                     fonte_altezza=f"{nome}{f' ({ta})' if anno else ''}, {_m(v['risoluzione'])} m: 90° percentile di DSM − DTM "
                                    f"su {e.get('pixel_lidar')} pixel ({h:g} m)")
         p.update(fonte_lidar=fl, licenza_altezza=v["licenza"], attribuzione_altezza=v["attribuzione"])
     if e.get("quota_lidar") is not None:
@@ -796,19 +798,20 @@ def proprieta_altezza(e: dict) -> dict:
         p.update(quota_terreno=float(e["quota_regionale"]), fonte_quota="quota della base nel DB topografico regionale")
     elif e.get("quota_dbsn") is not None:
         p.update(quota_terreno=float(e["quota_dbsn"]), fonte_quota="quota della sagoma DBSN")
-    if e.get("h_regionale") is not None:          # D2 (30/11/2026): vale la misura più recente fra regionale e LiDAR
+    if e.get("h_regionale") is not None:          # D2 (30/11/2026 pomeriggio): vale l'altezza regionale valida, poi il LiDAR
         from .altezze_regionali import con_misura_regionale
         p = con_misura_regionale(e, p)
     return p
 
 
 def altezze_da_vicini_lidar(features: list[dict], raggio: float = 200.0, minimo: int = 3) -> int:
-    """Sagome ancora a 9 m fissi → mediana dei vicini con l'altezza LiDAR entro `raggio` m (origine `lidar_vicini`)."""
+    """Sagome ancora a 9 m fissi → mediana dei vicini misurati (LiDAR o DB topografico regionale) entro `raggio` m (origine
+    `lidar_vicini`)."""
     from .osm_campione import _centro
     con = []
     for f in features:
         p = f.get("properties") or {}
-        if p.get("origine_altezza") in ("pst_lidar", "lidar_regionale"):
+        if p.get("origine_altezza") in ("pst_lidar", "lidar_regionale", "regionale"):   # anche le altezze regionali (30/11)
             c = _centro(f.get("geometry"))
             if c is not None:
                 con.append((c[0], c[1], float(p["gronda"])))
@@ -830,6 +833,6 @@ def altezze_da_vicini_lidar(features: list[dict], raggio: float = 200.0, minimo:
         m = hs[len(hs) // 2] if len(hs) % 2 else (hs[len(hs) // 2 - 1] + hs[len(hs) // 2]) / 2
         h = round(m * 2) / 2
         p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), qualita="stima", origine_altezza="lidar_vicini",
-                 fonte_altezza=f"stima: mediana dei vicini misurati dal LiDAR ({len(hs)} entro {raggio:g} m: {h:g} m)")
+                 fonte_altezza=f"stima: mediana dei vicini misurati dal LiDAR o dal DB regionale ({len(hs)} entro {raggio:g} m: {h:g} m)")
         n += 1
     return n

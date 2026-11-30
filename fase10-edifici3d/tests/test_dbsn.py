@@ -183,6 +183,19 @@ def test_vicini_lidar():
     assert fs[3]["properties"]["origine_altezza"] == "lidar_vicini" and fs[3]["properties"]["gronda"] == 11.0
 
 
+def test_vicini_misurati_anche_regionali():
+    """30/11/2026 (riunione delle tappe): `lidar_vicini` usa anche le sagome con l'altezza del DB regionale e del LiDAR delle
+    Province; le loro origini non diventano «fissa» per i vicini DBTR (osm_campione.ORIGINI_ALTRE)."""
+    from edifici3d import osm_campione as OC
+    fs = []
+    for k, o in enumerate(("regionale", "lidar_regionale", "regionale", "fissa")):
+        fs.append({"geometry": _quadrato(30 * k, 0).__geo_interface__, "properties": {"origine_altezza": o, "gronda": 8.0 + k}})
+    assert DB.altezze_da_vicini_lidar(fs) == 1
+    p = fs[3]["properties"]
+    assert p["origine_altezza"] == "lidar_vicini" and p["gronda"] == 9.0 and "DB regionale" in p["fonte_altezza"]
+    assert [OC.origine_altezza(f["properties"]) for f in fs[:2]] == ["regionale", "lidar_regionale"]
+
+
 def test_righe_dal_geodatabase_senza_geopandas(tmp_path, monkeypatch):
     """30/11/2026: sul server l'immagine della fase 10 non ha geopandas («geopandas is required to use
     pyogrio.read_dataframe()»): `righe_gdb` legge con `pyogrio.raw` e non deve importare geopandas né pyarrow."""

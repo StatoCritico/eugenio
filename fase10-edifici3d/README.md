@@ -343,9 +343,12 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   VACUUM. Anno: `DATA_INI` del DBGT, altrimenti `anno_edizione` della fonte in `fonti/regioni.toml` (2025, revisione RNDT
   del 25/08/2025). Correzione dell'adattatore: con `UN_VOL_EX` «02» (estrusione per altezza, l'87 % dei volumi di Lodi)
   `UN_VOL_QE` ripete l'altezza e non è una quota: la base è la z dei vertici (prima la quota del terreno veniva 0).
-  **D2** (`con_misura_regionale`, chiamata da `dbsn.proprieta_altezza`): fra altezza regionale e LiDAR vale quella con
-  l'anno più recente (a parità d'anno la regionale, `PARI`), l'altra va in `altra_misura` `{origine, altezza, anno}`;
-  quota: DTM LiDAR → quota regionale → quota Z del DBSN.
+  **D2** (`con_misura_regionale`, chiamata da `dbsn.proprieta_altezza`; **modificata da Paolo il 30/11/2026 pomeriggio**):
+  dove la sagoma ha un'altezza regionale valida (`regionale_valida`: fra 1,5 e 150 m) **vale quella** (gronda), qualunque
+  sia l'anno del LiDAR; il LiDAR (`pst_lidar`, `lidar_regionale`) vale solo dove la regione non dà un'altezza valida o la
+  sagoma non è abbinata. L'altra misura va sempre in `altra_misura` `{origine, altezza, anno}` e la scheda la mostra
+  («altra misura: LiDAR PST 12 m (2010) (vale l'altezza di gronda del DB regionale)»). Quota: DTM LiDAR → quota
+  regionale → quota Z del DBSN. `lidar_vicini` usa come vicini anche le sagome con l'altezza `regionale`.
   **Prova dal vivo del 30/11/2026, Lodi** (zip DBSN `LO_dbsn_2025-07-28.zip` 54,6 MB, `dbsn.prepara` 68 s, 49.395 sagome,
   15,6 MB): 58 pezzi, 180.562 volumi letti (con i doppioni ai margini), 7 min in tutto (~3–10 s per pagina di 2.000);
   **48.210 sagome abbinate (97,6 %), 48.170 con l'altezza**, 40 scartate, 7.208 con il colmo, 37.182 con un solo corpo e
@@ -354,9 +357,11 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   edificio). Confronto con il LiDAR PST (`calcola_cella`, celle 949_4531 e 949_4530, volo 2010, 789 sagome con tutte e due):
   `h_regionale − h_lidar` mediana −1,7 m (p10 −4,3, p25 −2,5, p75 −0,9, p90 −0,3), |Δ| ≤ 1 m nel 28 %, ≤ 2 m nel 63 %;
   quote: mediana −0,1 m. `UN_VOL_AV` è quindi la **gronda** (il 90° percentile del LiDAR prende parte del tetto). A Lodi
-  il DBGT è del 2008 e il volo PST del 2010: dove la cella LiDAR è misurata vince il LiDAR, altrove il DBGT.
+  il DBGT è del 2008 e il volo PST del 2010: con la D2 modificata vale comunque il DBGT (gronda), il LiDAR resta nella
+  scheda come altra misura.
   Test: `tests/test_altezze_regionali.py` (abbinamento 1:1, più corpi, sovrapposizione insufficiente, scarti, colonne su
-  un GeoPackage già fatto, provincia col servizio simulato, D2), `fase4-server/tests/test_edifici_dbsn.py`
+  un GeoPackage già fatto, provincia col servizio simulato, D2: regionale 2008 + LiDAR 2010 → regionale, LiDAR in
+  `altra_misura`; regionale non valida → LiDAR), `fase4-server/tests/test_edifici_dbsn.py`
   (`test_altezze_regionali_d2`) e `fase5-sito/tests/test_mappe_browser.py` (`test_sagome_dbsn_con_altezze_regionali_d2`).
 
 - **Tappa 3 – LiDAR sul momento oltre al PST** (30/11/2026, `edifici3d/lidar_momento.py`, `fonti/lidar_momento.toml`):

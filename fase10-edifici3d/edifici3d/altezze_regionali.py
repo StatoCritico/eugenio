@@ -27,9 +27,11 @@ Passi per provincia:
 5. anno della misura: data del dato regionale (`DATA_INI` del DBGT, «inizio validità») se c'è, altrimenti l'anno
    dell'edizione dichiarato in `fonti/regioni.toml` (`anno_edizione`).
 
-**D2 (decisione di Paolo del 30/11/2026):** fra l'altezza regionale e quella LiDAR vale la misura con l'anno più recente
-(`con_misura_regionale`, chiamata da `dbsn.proprieta_altezza`); a parità d'anno vale la regionale (`PARI`). La scheda
-riporta anche l'altra misura (`altra_misura: {origine, altezza, anno}`). Licenza del corpo: «ODbL 1.0; altezza CC BY 4.0
+**D2 (decisione di Paolo del 30/11/2026, modificata nel pomeriggio):** dove la sagoma ha un'altezza valida del DB regionale
+(`h_regionale` fra `H_MIN_REG` e `H_MAX_REG`, gli scarti di `plausibilita.py` non si scrivono) **vale quella** (gronda),
+qualunque sia l'anno del LiDAR; il LiDAR (`pst_lidar`, `lidar_regionale`) vale solo dove la regione non dà un'altezza
+valida o la sagoma non è abbinata (`con_misura_regionale`, chiamata da `dbsn.proprieta_altezza`). La scheda riporta
+sempre anche l'altra misura (`altra_misura: {origine, altezza, anno}`). Licenza del corpo: «ODbL 1.0; altezza CC BY 4.0
 (Regione Lombardia)».
 """
 from __future__ import annotations
@@ -70,7 +72,7 @@ SOGLIA_DENTRO = 0.5          # un corpo «sta dentro» la sagoma se almeno metà
 SOGLIA_COPERTURA = 0.5       # la sagoma è abbinata se i corpi ne coprono almeno metà ...
 SOGLIA_IOU = 0.5             # ... o se il corpo migliore ha IoU ≥ 0,5
 H_MIN_REG = 1.5
-PARI = "regionale"           # a parità d'anno vince la misura regionale (domanda aperta per Paolo)
+H_MAX_REG = 150.0            # oltre: non valida (stesso limite di plausibilita.py)
 ORIGINI_LIDAR = ("pst_lidar", "lidar_regionale", "pnrr_lidar")
 
 
@@ -421,17 +423,28 @@ def proprieta_regionale(e: dict) -> dict:
 
 
 def con_misura_regionale(e: dict, p: dict) -> dict:
-    """D2: `p` (proprietà da `dbsn.proprieta_altezza`, con l'eventuale misura LiDAR) + altezza regionale → vale la misura
-    più recente; l'altra resta in `altra_misura`."""
+    """D2 (30/11/2026 pomeriggio): `p` (proprietà da `dbsn.proprieta_altezza`, con l'eventuale misura LiDAR) + altezza
+    regionale → dove l'altezza regionale è valida vale quella (gronda) e il LiDAR va in `altra_misura`; altrimenti resta
+    il LiDAR, con l'altezza regionale (se c'è) in `altra_misura`."""
     reg = proprieta_regionale(e)
     if not reg:
         return p
-    if p.get("origine_altezza") not in ORIGINI_LIDAR:
-        return {**p, **reg}
-    a_l, a_r = p.get("anno_volo"), reg.get("anno_regionale")
-    lidar_vince = a_l is not None and (a_r is None or a_l > a_r or (a_l == a_r and PARI != "regionale"))
-    if lidar_vince:
-        return {**p, "altra_misura": {"origine": "regionale", "altezza": reg["gronda"], "anno": a_r,
-                                      "licenza": reg["licenza_altezza"], "attribuzione": reg["attribuzione_altezza"]}}
-    altra = {"origine": p["origine_altezza"], "altezza": p.get("gronda"), "anno": a_l}
-    return {**{k: v for k, v in p.items() if k not in ("anno_volo",)}, **reg, "altra_misura": altra}
+    lidar = p.get("origine_altezza") in ORIGINI_LIDAR
+    if regionale_valida(reg["gronda"]):
+        if not lidar:
+            return {**p, **reg}
+        altra = {"origine": p["origine_altezza"], "altezza": p.get("gronda"), "anno": p.get("anno_volo")}
+        return {**{k: v for k, v in p.items() if k not in ("anno_volo",)}, **reg, "altra_misura": altra}
+    if not lidar:
+        return p                        # altezza regionale non valida e nessun LiDAR: OSM, vicini, GHSL, 9 m
+    return {**p, "altra_misura": {"origine": "regionale", "altezza": reg["gronda"], "anno": reg.get("anno_regionale"),
+                                  "licenza": reg["licenza_altezza"], "attribuzione": reg["attribuzione_altezza"]}}
+
+
+def regionale_valida(h) -> bool:
+    """Altezza regionale usabile come altezza della sagoma (D2): numero finito fra H_MIN_REG e H_MAX_REG."""
+    try:
+        h = float(h)
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(h) and H_MIN_REG <= h <= H_MAX_REG
