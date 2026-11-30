@@ -44,7 +44,7 @@ def test_celle_e_anni():
     assert DB.centro_cella("1256_4405") == pytest.approx((12.565, 44.055))
     assert DB.anno_volo("080213 - 080610") == 2008 and DB.anno_volo(" ") is None
     assert set(DB.celle_attorno(12.565, 44.055, 400)) >= {"1256_4405"} and len(DB.celle_attorno(12.565, 44.055, 400)) <= 9
-    assert DB.regione_di("CZ") == "calabria" and DB.regione_di("RN") is None
+    assert DB.regione_di("CZ") == "calabria" and DB.regione_di("RN") == "emilia_romagna" and DB.regione_di("SM") is None
 
 
 def test_gpkg_scritto_e_riletto(tmp_path):
@@ -207,3 +207,110 @@ def test_righe_dal_geodatabase_senza_geopandas(tmp_path, monkeypatch):
     righe = list(DB.righe_gdb(f))
     assert len(righe) == 1 and righe[0]["edi_uso"] == "01" and righe[0]["fonte_dbsn"] == "04" and righe[0]["quota_dbsn"] == 250.0
     assert righe[0]["area"] == 400.0 and 16 < righe[0]["geom"].centroid.x < 17 and 38 < righe[0]["geom"].centroid.y < 39.5
+
+
+# ------------------------------------------------------------------ tappa 1 (30/11/2026): tutte le province, date dall'IGM
+CAMPIONE = Path(__file__).with_name("dbsn_pagina_igm_campione.html")
+LAZIO = {"FR", "LT", "RI", "RM", "VT"}
+
+
+def test_province_complete():
+    sigle = [s for ps in DB.PROVINCE.values() for s in ps]
+    assert len(sigle) == 107 and len(set(sigle)) == 107 and all(DB.SIGLA.match(s) for s in sigle)
+    assert "SMR" not in sigle and DB.PROVINCE["sardegna"] == ["CA", "NU", "OR", "SS", "SU"]
+    assert len(DB.PROVINCE) == 21 and set(DB.DATE_NOTE) == set(sigle)       # 19 regioni + Bolzano e Trento
+    assert {s for s, d in DB.DATE_NOTE.items() if d == "2025-09-02"} == LAZIO
+    # le sigle coincidono con quelle della pagina dell'IGM (estratto del 30/11/2026)
+    assert set(DB.date_da_pagina(CAMPIONE.read_text(encoding="utf-8"))) == set(sigle)
+
+
+def test_date_dalla_pagina_igm():
+    d = DB.date_da_pagina(CAMPIONE.read_text(encoding="utf-8"))
+    assert len(d) == 107 and "SMR" not in d and "Lazio" not in d                  # zip regionali e San Marino scartati
+    assert {s for s, v in d.items() if v == "2025-09-02"} == LAZIO and d["CZ"] == d["BO"] == "2025-07-28"
+    # una sigla con due edizioni: vale la più recente
+    t = ('<a href="/porta-magna/data/dbsn/PD_dbsn_2025-07-28.zip">PD</a>'
+         '<a href="https://x/porta-magna/data/dbsn/PD_dbsn_2026-03-01.zip">PD</a>')
+    assert DB.date_da_pagina(t) == {"PD": "2026-03-01"}
+
+
+def test_date_province_dalla_pagina_e_ripiego(monkeypatch, caplog):
+    httpx = pytest.importorskip("httpx")
+    monkeypatch.setattr(DB.time, "sleep", lambda s: None)
+    testo = CAMPIONE.read_text(encoding="utf-8").replace("RM_dbsn_2025-09-02", "RM_dbsn_2026-01-15")
+    chiamate = []
+
+    def pagina(req):
+        chiamate.append(str(req.url))
+        if len(chiamate) == 1:                                   # la prima volta l'IGM chiude la connessione
+            raise httpx.ConnectError("Connection reset by peer", request=req)
+        return httpx.Response(200, text=testo)
+    with httpx.Client(transport=httpx.MockTransport(pagina)) as c:
+        d, da = DB.date_province(client=c)
+    assert da == "pagina IGM" and len(chiamate) == 2 and d["RM"] == "2026-01-15" and d["FR"] == "2025-09-02" and len(d) == 107
+    caplog.clear()
+    with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(503))) as c:
+        d, da = DB.date_province(client=c)
+    assert da == "tabella nota" and d == DB.DATE_NOTE and "pagina dei download dell'IGM non letta" in caplog.text
+    with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, text="<html>nuova grafica</html>"))) as c:
+        assert DB.date_province(client=c)[1] == "tabella nota"
+
+
+def test_sigle_delle_regioni():
+    assert len(DB.sigle_delle_regioni("tutte")) == 107
+    assert DB.sigle_delle_regioni("Emilia-Romagna") == DB.PROVINCE["emilia_romagna"]
+    assert DB.sigle_delle_regioni("trentino_alto_adige, valle d'aosta") == ["BZ", "TN", "AO"]
+    assert DB.sigle_delle_regioni("calabria,calabria") == DB.PROVINCE["calabria"]
+    with pytest.raises(ValueError):
+        DB.sigle_delle_regioni("padania")
+
+
+def _zip_finto(url, dest, timeout=0):
+    with zipfile.ZipFile(dest, "w") as z:
+        z.writestr("Prova.gdb/a00000001.gdbtable", b"x")
+    return dest
+
+
+def test_prepara_scrive_la_data_in_info_e_indice(tmp_path, monkeypatch):
+    visti = []
+    monkeypatch.setattr(DB, "_scarica", lambda url, dest, timeout=0: visti.append(url) or _zip_finto(url, dest))
+    monkeypatch.setattr(DB, "righe_gdb", lambda gdb: iter([{"geom": _quadrato(0, 0), "area": 400.0}]))
+    esito = DB.prepara("rm", tmp_path / "lavoro", tmp_path / "dbsn", "2025-09-02", data_da="pagina IGM")
+    assert esito["sigla"] == "RM" and esito["data_dbsn"] == "2025-09-02" and esito["edifici"] == 1
+    assert visti == ["https://igmi.esercito.difesa.it/porta-magna/data/dbsn/RM_dbsn_2025-09-02.zip"]
+    i = DB.leggi_info(tmp_path / "dbsn" / "RM.gpkg")
+    assert i["data_dbsn"] == "2025-09-02" and i["data_da"] == "pagina IGM" and i["regione"] == "lazio"
+    v = json.loads((tmp_path / "dbsn" / "indice.json").read_text(encoding="utf-8"))["province"]
+    assert v[0]["sigla"] == "RM" and v[0]["data_dbsn"] == "2025-09-02" and v[0]["data_da"] == "pagina IGM"
+    assert not list((tmp_path / "lavoro").iterdir())                                  # temporanei cancellati
+    DB.prepara("FR", tmp_path / "lavoro", tmp_path / "dbsn")                         # senza data: tabella nota
+    assert DB.leggi_info(tmp_path / "dbsn" / "FR.gpkg")["data_dbsn"] == "2025-09-02"
+
+
+def test_comando_salta_presenti_e_province_fallite(tmp_path, monkeypatch, capsys):
+    from edifici3d.__main__ import main
+    usc = tmp_path / "dbsn"
+    usc.mkdir()
+    for s, d in (("CZ", "2025-07-28"), ("KR", "2024-01-01")):        # CZ già fatta, KR di un'edizione vecchia
+        DB.scrivi_gpkg(usc / f"{s}.gpkg", [{"geom": _quadrato(0, 0)}], {"sigla": s, "data_dbsn": d})
+    monkeypatch.setattr(DB, "date_province", lambda: (dict(DB.DATE_NOTE), "pagina IGM"))
+    fatte = []
+
+    def prepara(s, lavoro, uscita, data=None, tieni_zip=False, data_da=""):
+        if s == "VV":
+            raise RuntimeError("scaricamento non riuscito")
+        fatte.append((s, data, data_da))
+        return {"sigla": s, "data_dbsn": data, "edifici": 10, "gpkg_mb": 1.0, "zip_mb": 3.0, "secondi": 1}
+    monkeypatch.setattr(DB, "prepara", prepara)
+    rc = main(["dbsn", "--province", "CZ,VV,KR", "--regioni", "lazio", "--salta-presenti", "--uscita", str(usc),
+               "--lavoro", str(tmp_path / "l")])
+    righe = [json.loads(r) for r in capsys.readouterr().out.splitlines()]
+    assert rc == 1 and righe[0] == {"province": 8, "date_da": "pagina IGM"}
+    per = {r["sigla"]: r for r in righe if "sigla" in r}
+    assert "saltata" in per["CZ"] and "errore" in per["VV"] and per["KR"]["edifici"] == 10    # VV fallita, KR rifatta
+    assert [f[0] for f in fatte] == ["KR", "FR", "LT", "RI", "RM", "VT"] and fatte[1][1:] == ("2025-09-02", "pagina IGM")
+    assert righe[-1] == {"fine": True, "preparate": 6, "saltate": 1, "errori": ["VV"], "gpkg_mb": 6.0}
+    # senza --salta-presenti si rifà anche CZ; --data forza l'edizione per tutte
+    fatte.clear()
+    assert main(["dbsn", "--province", "CZ", "--data", "2026-02-02", "--uscita", str(usc)]) == 0
+    assert fatte == [("CZ", "2026-02-02", "--data")]

@@ -274,16 +274,17 @@ Catena delle fonti delle sagome in Modelli 3D (dall'08/11/2026): modello dell'ut
 ripiego spento).
 
 **Catena delle sagome dal 30/11/2026** (decisione di Paolo, `documenti/CATENA_SAGOME_2026-11-30.md`; `edifici3d/dbsn.py`):
-modello dell'utente → DB topografico caricato nel browser → archivio del comune (DB topografico con altezze) → sagome
-regionali al volo (Veneto, Sardegna, Campania) → **DBSN dell'IGM** (ODbL 1.0, GeoPackage per provincia in `/dati/dbsn`,
-prima fase Calabria, Puglia, Sicilia, Basilicata, Molise; dove c'è, gli edifici OSM **non** si aggiungono) → OpenStreetMap
-al volo → nessun 3D. Altezze delle sagome senza altezza: **LiDAR PST del MASE** (`pst_lidar`: 90° percentile di DSM First
+modello dell'utente → DB topografico caricato nel browser → archivio del comune (DB topografico con altezze) → **DBSN
+dell'IGM** (ODbL 1.0, GeoPackage per provincia in `/dati/dbsn`; prima fase Calabria, Puglia, Sicilia, Basilicata, Molise,
+dalla tappa 1 tutte le province; dove c'è, gli edifici OSM **non** si aggiungono) → sagome regionali al volo (Veneto,
+Sardegna, Campania) **solo dove la provincia DBSN manca** (D1, tappa 1 del 30/11/2026) → OpenStreetMap al volo → nessun
+3D. Altezze delle sagome senza altezza: **LiDAR PST del MASE** (`pst_lidar`: 90° percentile di DSM First
 − DTM sulla sagoma rientrata di 1 m, almeno 10 pixel, 2–80 m, anno del volo dichiarato; CC BY 4.0) → OSM `height` / piani
 → mediana dei vicini misurati (`lidar_vicini`), DBTR (`dbtr_vicini`) o OSM (`osm_vicini`) → 9 m. Quote: DTM LiDAR 1 m →
 quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m → Copernicus.
 
 - **Preparazione** (una volta per provincia, poi a ogni edizione del DBSN): `python -m edifici3d dbsn --regioni calabria
-  --lavoro <temporanea> --uscita /dati/dbsn` (o `--province CZ,KR`). Per ogni provincia: zip del DBSN
+  --lavoro <temporanea> --uscita /dati/dbsn` (o `--province CZ,KR`, o `--regioni tutte --salta-presenti`). Per ogni provincia: zip del DBSN
   (`https://igmi.esercito.difesa.it/porta-magna/data/dbsn/<SIGLA>_dbsn_<data>.zip`, ~1 MB/s, con ripresa), estrazione
   del solo geodatabase, strato `edifc` → `<SIGLA>.gpkg` (WGS84 2D, campi `edi_uso`, `edi_ty`, `fonte_dbsn` = `meta_ist`,
   `cella` di 0,01° con indice, `area`, `quota_dbsn`; colonne LiDAR vuote), poi la cartella temporanea si cancella;
@@ -298,8 +299,32 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   ciascuno) in una cartella temporanea, cancellata subito dopo; risultati in `edifici` e in `celle_lidar` (`fatto`,
   `non_disponibile`, `errore`). Prova dal vivo del 30/11/2026: Rimini, riquadro D44051256_0101 (volo 2008), 1.812 sagome,
   435 con l'altezza (mediana 11 m), 35 s.
-- Test: `tests/test_dbsn.py` (GeoPackage, celle, misura su raster sintetici, servizio del MASE simulato) e
-  `fase4-server/tests/test_edifici_dbsn.py` (rotta).
+- **Tappa 1 – tutte le province** (30/11/2026, piano `documenti/PIANO_ALTEZZE_ITALIA_2026-11-30.md`): `PROVINCE` ha
+  le 107 sigle del DBSN in 21 voci (19 regioni più `bolzano` e `trento`, chiavi come i file di `fonti/`:
+  `emilia_romagna`, `friuli_venezia_giulia`, `valle_d_aosta`…; Sardegna con le sigle del DBSN CA NU OR SS SU; San
+  Marino `SMR` escluso). `--regioni tutte` o nomi separati da virgola (accetta anche «Emilia-Romagna»,
+  `trentino_alto_adige`). **Edizione per provincia**: `dbsn.date_province()` legge la pagina dei download dell'IGM
+  (`https://igmi.esercito.difesa.it/en/?p=1386958`, che rimanda alla pagina «national-synthesis-database-download») e
+  prende la data dai collegamenti `porta-magna/data/dbsn/<SIGLA>_dbsn_<data>.zip` (la più recente se una sigla ne ha
+  due; zip regionali e `SMR` scartati); la pagina a volte chiude la connessione al primo colpo: tre tentativi, poi la
+  **tabella nota** `DATE_NOTE` (Lazio FR LT RI RM VT 2025-09-02, le altre 2025-07-28) con un avviso nel registro.
+  `--data AAAA-MM-GG` forza l'edizione per tutte. La data vera e da dove viene (`data_da`: «pagina IGM», «tabella nota»,
+  «--data») vanno in `info` del GeoPackage (con l'indirizzo dello zip) e in `indice.json`. **`--salta-presenti`**: salta
+  le province con il GeoPackage della stessa edizione (data in `info`, almeno un edificio), rifà quelle con un'edizione
+  diversa (rifarle cancella le altezze LiDAR già misurate: si rimisurano sul momento). Una provincia fallita non ferma le
+  altre: riga `{"sigla": …, "errore": …}` e codice di uscita 1; in fondo una riga `{"fine": true, "preparate", "saltate",
+  "errori", "gpkg_mb"}`. Estratto della pagina (solo i collegamenti) in `tests/dbsn_pagina_igm_campione.html`.
+- **Pesi per tutta Italia** (HEAD sugli zip del 30/11/2026, edizione 2025-07-28 / Lazio 2025-09-02): zip **18,6 GB**
+  in tutto (le 24 province già fatte 4,3 GB, le altre 83 **14,4 GB**; il più grande Roma 795 MB, poi Cosenza 582, Brescia
+  520, Potenza 503, Forlì-Cesena 495). Per regione (MB): Lombardia 2.736, Lazio 2.150, Calabria 1.380, Piemonte 1.352,
+  Emilia-Romagna 1.334, Puglia 1.247, Campania 1.061, Sardegna 1.054, Toscana 947, Veneto 881, Abruzzo 860, Sicilia
+  806, Basilicata 748, Friuli Venezia Giulia 366, Trento 316, Liguria 291, Marche 289, Bolzano 278, Umbria 240, Valle
+  d'Aosta 203, Molise 89. GeoPackage: ~0,23 × lo zip (24 province: 998 MB da 4,3 GB) → ~4,3 GB in tutto, ~3,4 GB in più;
+  temporanei: lo zip e il geodatabase di una provincia alla volta (fino a ~3 GB per Roma). Tempo: a ~1 MB/s ~4 ore di
+  scaricamento più l'elaborazione, in pratica **5–8 ore**.
+- Test: `tests/test_dbsn.py` (GeoPackage, celle, misura su raster sintetici, servizio del MASE simulato; tappa 1:
+  province complete, date dalla pagina e ripiego, `--regioni tutte`, `--salta-presenti`, provincia fallita) e
+  `fase4-server/tests/test_edifici_dbsn.py` (rotta, D1).
 
 Verifiche fatte (§ 3): il catasto AdE in blocco non ha i fabbricati; aggregati Protezione Civile nazionali senza
 altezze; DBTR UVL con altezze ±3 m (da verificare se gronda o colmo, e se c'è il numero di piani); DTM ER 5×5 m

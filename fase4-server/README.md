@@ -254,7 +254,7 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
 
 ## Sagome DBSN con le altezze LiDAR (30/11/2026, `?v=20261130a`)
 
-- `GET /api/edifici/osm` (`servizio/edifici_osm.py`): fuori dalle regioni con le sagome al volo, nelle province con il
+- `GET /api/edifici/osm` (`servizio/edifici_osm.py`): nelle province con il
   GeoPackage del DBSN in `CARTELLA_DBSN` (`/dati/dbsn`, preparato con `edifici3d dbsn`, README della fase 10) le sagome
   sono quelle del **DBSN dell'IGM** (ODbL 1.0) e gli edifici OSM non si aggiungono; altezze LiDAR PST già misurate
   (`pst_lidar`, CC BY 4.0), poi l'edificio OSM sovrapposto, i vicini misurati (`lidar_vicini`), DBTR o OSM, 9 m; quote
@@ -265,6 +265,15 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   tutto il sito, dopo un errore la cella si riprova dopo `LIDAR_PST_RIPROVA_ORE` (24). Con celle in coda la risposta ha
   `lidar.stato = "in_arrivo"` e `riprova_s`, ed è `Cache-Control: no-store`: la pagina richiede la zona dopo.
 - `EDIFICI_DBSN=false` spegne le sagome DBSN, `LIDAR_PST=false` le misure (restano le altezze OSM e stimate).
+- **D1** (tappa 1, 30/11/2026, piano `documenti/PIANO_ALTEZZE_ITALIA_2026-11-30.md`): con il DBSN in tutte le province
+  il DBSN viene **prima** delle sagome regionali al volo. La rotta prova prima `con_sagome_dbsn`; Veneto, Sardegna e
+  Campania (`con_sagome_regionali`) solo se la zona non è in una provincia preparata, se il GeoPackage non si legge o
+  con `EDIFICI_DBSN=false`. Dentro il riquadro di una provincia preparata la cella non chiede nulla al WFS regionale e
+  conta nel limite «edifici_osm_copia» (`dbsn_nel_punto`). La pagina non cambia comportamento: chiede la rotta solo dove
+  il contesto non è coperto da un archivio del comune (a Rimini no, a Imola sì; prova
+  `fase5-sito/tests/test_mappe_browser.py::test_dbsn_chiesto_a_imola_non_a_rimini`). Prove in
+  `tests/test_edifici_dbsn.py` (`test_d1_*`: Padova con il GeoPackage PD sintetico → DBSN senza chiamare il WFS; Susegana
+  (Treviso, senza GeoPackage) → sagome venete; GeoPackage rovinato o DBSN spento → sagome venete).
 - Il container dell'api (utente 1000) scrive nei GeoPackage: la cartella `/srv/energia/dati/dbsn` deve essere dell'utente
   1000. Test `tests/test_edifici_dbsn.py`.
 
