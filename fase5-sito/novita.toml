@@ -21,6 +21,19 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-01"
+versione = "20261201a"
+titolo = "Modelli 3D più rapido dove ci sono le sagome dell'IGM"
+migliorato = [
+  "Territorio › Modelli 3D: dove ci sono le sagome del DBSN dell'Istituto Geografico Militare, gli edifici compaiono subito, senza aspettare OpenStreetMap; le altezze di OpenStreetMap arrivano poco dopo e la pagina le aggiunge da sola.",
+  "Territorio › Modelli 3D: la nota sotto la mappa, l'immagine e il report citano solo le fonti della zona che si vede (prima, passando da una città all'altra, poteva restare la fonte della città precedente) e dicono «sagoma del DBSN dell'IGM» per le sagome dell'IGM.",
+]
+collegamenti = [
+  { testo = "Modelli 3D", indirizzo = "modelli3d.html" },
+  { testo = "Release v2026.11.30e su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.11.30e" },
+]
+
+[[voce]]
 data = "2026-11-30"
 versione = "20261130b"
 titolo = "Edifici 3D in tutta Italia: sagome dell'IGM, altezze regionali e più LiDAR"

@@ -49,6 +49,17 @@ def _xml():
     return ('<?xml version="1.0" encoding="UTF-8"?><osm version="0.6">' + "".join(nodi) + "".join(vie) + "</osm>").encode()
 
 
+def osm_subito(monkeypatch):
+    """(01/12/2026) Nelle province DBSN Overpass va in sottofondo: qui il filo gira subito, così la prima risposta ha già le
+    altezze OSM (le prove del sottofondo vero sono in fondo al file)."""
+    EO._osm_coda.clear(); EO._osm_in_coda.clear(); EO._osm_errori.clear()
+
+    def subito(lo, la, nome):
+        EO._osm_sottofondo(lo, la, nome)
+        return "in_arrivo"
+    monkeypatch.setattr(EO, "avvia_osm", subito)
+
+
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "DATI", tmp_path)
@@ -64,6 +75,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(EO.time, "sleep", lambda s: None)
     monkeypatch.setattr(EO, "_lavora_lidar", lambda: None)          # niente filo vero: si guarda solo la coda
     EO._coda_lidar.clear(); EO._in_coda.clear(); EO._lavoratore[0] = None
+    osm_subito(monkeypatch)
     P.limiti.clear()
     xml = _xml()
     monkeypatch.setattr(S, "_scarica", lambda url, dati=None, timeout=None: httpx.Response(200, content=xml, headers={"content-type": "application/osm3s+xml"}))
@@ -186,6 +198,7 @@ def veneto(tmp_path, monkeypatch):
     monkeypatch.setattr(EO.time, "sleep", lambda s: None)
     monkeypatch.setattr(EO, "_lavora_lidar", lambda: None)
     EO._coda_lidar.clear(); EO._in_coda.clear(); EO._lavoratore[0] = None
+    osm_subito(monkeypatch)
     P.limiti.clear()
     vuoto = b'<?xml version="1.0" encoding="UTF-8"?><osm version="0.6"></osm>'
     monkeypatch.setattr(S, "_scarica", lambda url, dati=None, timeout=None: httpx.Response(200, content=vuoto, headers={"content-type": "application/osm3s+xml"}))
@@ -348,3 +361,103 @@ def test_tetto_orario_separato_di_trento(monkeypatch):
     assert all(EO.tetto_lidar_pieno(cosenza) == "" for _ in range(45))                        # fuori Trento: fino a 60
     assert EO.tetto_lidar_pieno(cosenza) == "lidar_pst" and EO.tetto_lidar_pieno(rovereto) == "lidar_pst"
     P.limiti.clear()
+
+
+# ------------------------------------------------- (01/12/2026) OSM in sottofondo nelle province DBSN (prove di Paolo)
+import threading   # noqa: E402
+import time   # noqa: E402
+
+
+@pytest.fixture()
+def lento(client, monkeypatch):
+    """Overpass simulato lento (fermo finché la prova non lo libera) e coda OSM vera."""
+    monkeypatch.setattr(EO, "avvia_osm", ORIGINALE_AVVIA)
+    via, chiamate = threading.Event(), []
+    xml = _xml()
+
+    def scarica(url, dati=None, timeout=None):
+        chiamate.append(url)
+        via.wait(20)
+        return httpx.Response(200, content=xml, headers={"content-type": "application/osm3s+xml"})
+    monkeypatch.setattr(S, "_scarica", scarica)
+    yield client, via, chiamate
+    via.set()
+    _aspetta_coda()
+
+
+def _aspetta_coda(s=10.0):
+    t = time.monotonic()
+    while (EO._osm_coda or EO._osm_in_coda) and time.monotonic() - t < s:
+        time.sleep(0.02)
+
+
+ORIGINALE_AVVIA = EO.avvia_osm
+
+
+def test_dbsn_risponde_senza_aspettare_overpass(lento):
+    (c, f), via, chiamate = lento
+    t = time.monotonic()
+    r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
+    assert time.monotonic() - t < 3 and r.status_code == 200, r.text                 # Overpass è ancora fermo
+    d = r.json()
+    assert d["sagome"]["regione"] == "DBSN" and len(d["features"]) == 6
+    assert d["osm"]["stato"] == "in_arrivo" and d["osm"]["riprova_s"] > 0 and r.headers["cache-control"] == "no-store"
+    p = {x["properties"]["id"]: x["properties"] for x in d["features"]}
+    assert p["dbsn_CZ-1"]["origine_altezza"] != "osm_height"                          # niente OSM per ora
+    r2 = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")                               # stessa cella: niente doppioni
+    assert r2.json()["osm"]["stato"] == "in_arrivo" and len(EO._osm_in_coda) == 1
+    via.set()
+    _aspetta_coda()
+    assert len(chiamate) == 1 and EO.leggi_copia(EO.cella(LON, LAT)[2]) is not None
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()                        # la volta dopo: altezze OSM
+    p = {x["properties"]["id"]: x["properties"] for x in d["features"]}
+    assert "osm" not in d and p["dbsn_CZ-1"]["origine_altezza"] == "osm_height" and p["dbsn_CZ-4"]["origine_altezza"] == "osm_piani"
+
+
+def test_coda_osm_limitata_ed_errori(lento, monkeypatch):
+    (c, f), via, _ = lento
+    monkeypatch.setattr(EO, "OSM_CODA_MAX", 1)
+    EO._osm_coda.append((0.0, 0.0, "altra")); EO._osm_in_coda.add("altra")         # coda già piena
+    assert EO.avvia_osm(LON, LAT, "x") == "rimandato"
+    EO._osm_coda.clear(); EO._osm_in_coda.clear()
+    EO._osm_errori["y"] = time.monotonic()                                         # errore recente: non si riprova subito
+    assert EO.avvia_osm(LON, LAT, "y") == "non_disponibile"
+
+
+def test_coda_piena_risposta(lento, monkeypatch):
+    (c, f), via, _ = lento
+    monkeypatch.setattr(EO, "avvia_osm", lambda lo, la, nome: "rimandato")
+    r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
+    d = r.json()
+    assert d["osm"]["stato"] == "in_arrivo" and d["osm"]["coda_piena"] and d["osm"]["riprova_s"] == EO.OSM_RIPROVA_PIENA_S
+    monkeypatch.setattr(EO, "avvia_osm", lambda lo, la, nome: "non_disponibile")
+    r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
+    assert r.json()["osm"]["stato"] == "non_disponibile" and "riprova_s" not in r.json()["osm"]
+    assert r.headers["cache-control"] == "no-store"                                  # il LiDAR è ancora in arrivo
+
+
+def test_dbsn_non_prende_il_turno(lento):
+    """Il turno di Overpass occupato (un'altra cella in corso) non ferma la risposta DBSN."""
+    (c, f), via, _ = lento
+    assert EO._turno.acquire(timeout=1)
+    try:
+        t = time.monotonic()
+        r = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}")
+        assert r.status_code == 200 and time.monotonic() - t < 3 and r.json()["osm"]["stato"] == "in_arrivo"
+    finally:
+        EO._turno.release()
+
+
+def test_fuori_dal_dbsn_si_aspetta_overpass(lento):
+    """Fuori dalle province DBSN tutto come prima: la rotta aspetta Overpass e risponde con gli edifici OSM."""
+    (c, f), via, chiamate = lento
+    lon, lat = 12.0, 43.0                                                          # Umbria: nessun GeoPackage
+    risultato = {}
+    th = threading.Thread(target=lambda: risultato.update(r=c.get(f"/api/edifici/osm?lon={lon}&lat={lat}")))
+    th.start()
+    th.join(1.0)
+    assert th.is_alive() and not EO._osm_coda                                       # aspetta Overpass, niente sottofondo
+    via.set()
+    th.join(10)
+    d = risultato["r"].json()
+    assert risultato["r"].status_code == 200 and "osm" not in d and "sagome" not in d and len(chiamate) == 1

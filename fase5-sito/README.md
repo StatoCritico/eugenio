@@ -117,6 +117,22 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Modelli 3D: nota che segue la vista, parole per il DBSN, OSM in arrivo (01/12/2026; versione dal coordinatore)
+
+- `edificio3d.js`: le risposte di `/api/edifici/osm` si tengono **per cella** (`stato.osm.risposte`: sagome, LiDAR,
+  avviso, stato OSM) e ogni corpo porta la sua cella (`cella_osm`). Nota sotto la mappa, righe dell'immagine, avvisi e
+  report usano solo le celle della vista (in 2D le sagome ricevute che cadono nella mappa, in 3D i corpi e i vicini;
+  `risposteVista`, `sagomeDi`, `fontiLidar`), con i testi diversi uniti senza doppioni. Prima valeva l'ultima risposta
+  arrivata: a Imola, dopo Lodi, la nota citava il DB topografico della Regione Lombardia. Cercando un altro luogo la vista
+  cambia e con lei i testi.
+- Conteggio delle sagome: «N con la sagoma del DBSN dell'IGM» per le sagome DBSN (`regione_sagoma = "dbsn"`), «N con la
+  sagoma della Regione» solo per le sagome regionali al volo (Veneto, Sardegna, Campania), poi «N da OpenStreetMap».
+- Province DBSN: se il server risponde `osm.stato = "in_arrivo"` (OpenStreetMap chiesto in sottofondo, README della fase
+  4) la pagina richiede la cella dopo `riprova_s` secondi (al più 5 volte, `osmInArrivo`, come per il LiDAR) e le sagome
+  sulla mappa si aggiornano con le altezze arrivate.
+- Test `tests/test_mappe_browser.py::test_nota_segue_la_vista_e_parole_dbsn` (Lodi con il DBGT, poi Imola: niente
+  Lombardia nella nota, nell'immagine e nel report) e `::test_altezze_osm_in_arrivo_si_richiede_la_cella`.
+
 ## Altezze in tutta Italia: riunione delle quattro tappe (30/11/2026, `?v=20261130b`, release `v2026.11.30c`)
 
 - Versione del sito `?v=20261130b` in tutte le pagine (`costruisci_pagine.py`), voce in cima a `novita.toml`
