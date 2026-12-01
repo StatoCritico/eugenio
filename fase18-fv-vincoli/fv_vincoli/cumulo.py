@@ -238,7 +238,7 @@ def ipc_puglia(t3035, s_i: float, realizzati: list, ctx: dict | None = None) -> 
     con = 100 * (s_it + s_i) / area if area else None
     anagrafe = any(pu.values()) or _archivio((ctx or {}).get("dati"), ANAGRAFE_PUGLIA) is not None
     nota = ("indicativo: AVA senza togliere le aree non idonee (l'IPC vero è più alto); S_IT = impianti realizzati "
-            "(OpenStreetMap e TZ-SAM)" + (" più quelli autorizzati e in valutazione dell'anagrafe FER della Puglia"
+            "(OpenStreetMap e TZ-SAM)" + (" più quelli realizzati, autorizzati e in valutazione dell'anagrafe FER della Puglia"
                                           if anagrafe else ", senza gli autorizzati e quelli in autorizzazione") +
             ", senza l'impianto in valutazione (come negli stralci della D.D. 162/2014 nelle relazioni di VIA; il testo sul "
             "BURP non è stato letto); la regola vale per i progetti in Puglia")

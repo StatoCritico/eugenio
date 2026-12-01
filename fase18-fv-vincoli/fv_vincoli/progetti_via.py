@@ -540,6 +540,12 @@ def costruisci_puglia(features: list[dict], uscita: Path) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ archivio
+# comuni soppressi per fusione che le schede citano ancora (nome normalizzato → comune nuovo)
+FUSI = {"massa fiscaglia": "fiscaglia", "migliaro": "fiscaglia", "sissa": "sissa trecasali", "trecasali": "sissa trecasali",
+        "sorbolo": "sorbolo mezzani", "mezzani": "sorbolo mezzani", "tresigallo": "tresignana", "formignana": "tresignana",
+        "san giovanni in persiceto": "san giovanni in persiceto"}
+
+
 def abbina_comuni(progetti: list[dict], comuni: list[dict]) -> tuple[list[tuple], set, list[str]]:
     """Nomi dei comuni dei progetti → codici ISTAT (con la regione se c'è, poi il solo nome se è unico).
     Ritorna ([(progetto, istat, nome, quota)], istat usati, nomi non abbinati)."""
@@ -552,6 +558,7 @@ def abbina_comuni(progetti: list[dict], comuni: list[dict]) -> tuple[list[tuple]
     for p in progetti:
         trovati = []
         for nome in p.get("comuni") or []:
+            nome = FUSI.get(norm(nome), nome)
             cand = []
             for reg in p.get("regioni") or [""]:
                 cand = per_reg.get((norm(reg), norm(nome))) or cand
