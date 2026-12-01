@@ -455,7 +455,8 @@ def verifica_nomi(fonti: Iterable[Fonte], lavoro: Path = LAVORO, leggi: Callable
                 out["ok"].append(f.layer)
                 continue
             simili = _simili(f.layer, nomi)
-            sicuri = [n for n, r in simili if r >= SOGLIA_SICURA]
+            uguali = [n for n, r in simili if r >= 1.0]           # stesso nome con altre maiuscole o altro workspace
+            sicuri = uguali if len(uguali) == 1 else [n for n, r in simili if r >= SOGLIA_SICURA]
             if len(sicuri) == 1:
                 out["corretti"][f.layer] = sicuri[0]
             else:
