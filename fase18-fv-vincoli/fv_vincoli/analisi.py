@@ -908,8 +908,7 @@ def risposte_domande(esito: dict, lettura: str | None = None) -> list[dict]:
     elif cl == "non_idonea":
         sem, risp = "rosso", "Con forti limiti: l'area non è idonea secondo le regole delle aree idonee."
     elif g == "critico":
-        mot = (((esito.get("giudizi") or {}).get(l) or {}).get("motivi") or esito.get("motivi") or [""])[0]
-        sem, risp = "arancione", "Con forti limiti: giudizio «critico»" + (f" ({mot})." if mot else ".")
+        sem, risp = "arancione", "Con forti limiti: giudizio «critico» (i motivi sono nel giudizio sintetico)."
     elif agr.get("fv_a_terra") == "vietato" and tipo == "terra":
         sem, risp = "arancione", "Solo come agrivoltaico: in zona agricola il FV con moduli a terra non è ammesso."
     elif pot and inst < pot:

@@ -186,7 +186,7 @@
       const inst = aree[l][tipo].potenza_kwp;
       giudizi[l] = { giudizio: inst < kwp || liberaN ? "critico" : "da verificare", motivi: [...(liberaN ? [notaTetto] : []), ...(inst < kwp ? [`la superficie utilizzabile basta per ${kw(inst)}, meno della potenza di riferimento (${kw(kwp)})`] : []),
         "vincoli paesaggistici e beni culturali non ancora verificati (strati non disponibili su questo server): il giudizio non può essere migliore di «da verificare»",
-        "«Rete Natura 2000 (prova)» copre il 18 % del terreno (parte esclusa)", "«Corsi d'acqua e fasce di 150 m (prova)» a 320 m dal terreno",
+        liberaN ? "«Rete Natura 2000 (prova)»: da verificare" : "«Rete Natura 2000 (prova)» copre il 18 % del terreno (parte esclusa)", "«Corsi d'acqua e fasce di 150 m (prova)» a 320 m dal terreno",
         "dati non ancora disponibili sul server per 1 strati: controllo incompleto", ...(cer ? ["aree idonee: nessuna area idonea riconosciuta negli strati disponibili"] : [])] };
     }
     const esiti = [
@@ -251,7 +251,7 @@
       avvertenza: "Primo controllo indicativo, non sostituisce il certificato di destinazione urbanistica, la consultazione degli strumenti di pianificazione e il parere degli enti." };
     const risp = (l) => [
       { id: "si_puo_fare", titolo: "Si può fare?", semaforo: giudizi[l].giudizio === "critico" ? "arancione" : "giallo",
-        risposta: giudizi[l].giudizio === "critico" ? `Con forti limiti: giudizio «critico» (${giudizi[l].motivi[0]}).` : "Probabilmente sì, con verifiche: idoneità o zona agricola da confermare.",
+        risposta: giudizi[l].giudizio === "critico" ? "Con forti limiti: giudizio «critico» (i motivi sono nel giudizio sintetico)." : "Probabilmente sì, con verifiche: idoneità o zona agricola da confermare.",
         punti: [`Area utile FV a terra: ${num(aree[l].terra.utile_m2)} m², ${kw(aree[l].terra.potenza_kwp)}.`, `Area utile agrivoltaico: ${num(aree[l].agrivoltaico.utile_m2)} m², ${kw(aree[l].agrivoltaico.potenza_kwp)}.`] },
       { id: "vincoli", titolo: "Dove sono i vincoli?", semaforo: liberaN ? "giallo" : "rosso", risposta: liberaN ? "Nessuna esclusione, ma vincoli che chiedono autorizzazioni o verifiche." : `Vincoli che escludono parte del terreno (${num(aree[l][tipo].vincoli_m2)} m² nello scenario scelto).`,
         punti: ["Dati non ancora disponibili per 2 strati: non vuol dire «nessun vincolo»."] },
