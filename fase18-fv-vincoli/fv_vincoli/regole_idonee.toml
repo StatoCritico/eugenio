@@ -41,7 +41,9 @@ versione = "2026-11-30"
 # prefissi con l'asterisco («paesaggio_142_*») e gruppi («gruppo:paesaggio»); valgono tutti gli strati trovati. Id allineati
 # ai registri degli agenti A e B del 30/11/2026 (sera); gli altri nomi restano come alternative.
 [ruoli]
-agricolo = ["uso_suolo_agricolo", "suolo_agricolo", "aree_agricole"]
+# tappa 3a (01/12/2026): aggiunti gli strati regionali dell'Emilia-Romagna (prefisso er_), che dentro la regione
+# sostituiscono i nazionali dello stesso tema (analisi.scegli_copertura).
+agricolo = ["uso_suolo_agricolo", "suolo_agricolo", "aree_agricole", "er_uso_suolo_agricolo"]
 natura2000 = ["natura2000"]
 aree_protette = ["aree_protette"]
 unesco = ["unesco"]
@@ -49,14 +51,15 @@ unesco = ["unesco"]
 # `siti_bonifica` dell'agente B, campo `idoneita` = "da_verificare") NON sono «siti oggetto di bonifica»: ruolo a parte
 # (decisione del 30/11/2026, 21:31).
 sin = ["sin"]
-siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati"]
-cave = ["cave_miniere", "cave"]
-impianti_fv = ["impianti_fv"]
+siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati"]
+cave = ["cave_miniere", "cave", "er_cave"]
+impianti_fv = ["impianti_fv", "er_impianti_fv"]
 # beni tutelati dal Codice dei beni culturali e del paesaggio (parte II e III): per l'art. 11-bis c. 4 lett. m (500 m) e
 # per l'autorizzazione paesaggistica. Non i beni solo «schedati» né i siti UNESCO (hanno regole loro).
-beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche"]
+beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche",
+                 "er_paesaggio_136", "er_paesaggio_142_*", "er_beni_archeologici"]
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
-beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche"]
+beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici"]
 
 # Fonti NON ufficiali (decisione V4 del 30/11/2026): un criterio soddisfatto su questi strati dà al più
 # «idonea_da_confermare». Oltre a questo elenco è non ufficiale ogni strato la cui fonte o licenza (nell'esito o nel
