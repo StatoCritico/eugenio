@@ -253,6 +253,12 @@ def cumulo_fasce(terreno, ctx: dict, fasce_km=None, strati: list[dict] | None = 
         out["nota"] = f"archivio {', '.join(mancano)} {NOTA_MANCA}: i numeri contano solo l'altro"
     out["fonti"] = [{"testo": f"{a['nome']}: {a['attribuzione']}" + (f"; {a['modifiche']}" if a.get("modifiche") else ""),
                      "url": a.get("url", ""), "licenza": a["licenza"]} for a in out["archivi"] if a["disponibile"]]
+    # cabina primaria più vicina anche senza il modulo dell'agente D (tappa 1, 01/12/2026: prima mancava in questo ripiego)
+    cab = [c for c in (ctx or {}).get("cabine") or [] if c.get("lon") is not None and c.get("lat") is not None]
+    if cab:
+        dist = [(float(t_m.distance(in_metri(shapely.Point(c["lon"], c["lat"])))), i) for i, c in enumerate(cab)]
+        d, i = min(dist)
+        out["cabina_primaria"] = {**cab[i], "distanza_m": round(d)}
     return out
 
 

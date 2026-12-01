@@ -848,7 +848,9 @@ url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suol
 licenza = "CC BY 4.0"
 attribuzione = "ISPRA/SNPA – Carta nazionale di uso del suolo (CC BY 4.0); integra dati Copernicus (© Unione europea)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "strati_suolo"
 archivio = "uso_suolo_ispra.tif"
 note = "Uso rilevato (seminativi, foraggere, colture permanenti, aree agroforestali, altri usi agricoli), non la zona urbanistica: il divieto del c. 2 vale per le zone agricole dei piani urbanistici (CDU). Raster: niente geometrie da servire."
@@ -867,7 +869,9 @@ url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suol
 licenza = "CC BY 4.0"
 attribuzione = "ISPRA/SNPA – Carta nazionale di uso del suolo (CC BY 4.0)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "strati_suolo"
 archivio = "uso_suolo_ispra.tif"
 note = "Ripiego segnalato: il vincolo dei boschi lo valuta il gruppo paesaggio con le carte regionali."
@@ -886,7 +890,9 @@ url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suol
 licenza = "CC BY 4.0"
 attribuzione = "ISPRA/SNPA – Carta nazionale del consumo di suolo (CC BY 4.0)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "strati_suolo"
 archivio = "consumo_suolo_ispra.tif"
 note = "Per classe: edifici, strade, piazzali, cantieri, cave, fotovoltaico a terra, altro."
@@ -906,7 +912,9 @@ url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suol
 licenza = "CC BY 4.0"
 attribuzione = "ISPRA/SNPA – Carte nazionali di uso e consumo di suolo (CC BY 4.0)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "strati_suolo"
 archivio = "uso_suolo_ispra.tif"
 note = "Idonea solo se la cava è cessata o non più sfruttabile: lo stato va verificato (catasti regionali delle cave). Esito con `fasce` dai pixel delle carte."
@@ -927,7 +935,9 @@ url = "https://doi.org/10.5281/zenodo.24009736"
 licenza = "CC BY 4.0"
 attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "sole"
 archivio = ""
 note = "Pendenza media, 90° percentile e quota oltre la soglia; la parte oltre la soglia è l'esito separato pendenza_area_utile."
@@ -948,7 +958,9 @@ url = "https://doi.org/10.5281/zenodo.24009736"
 licenza = "CC BY 4.0"
 attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "sole"
 archivio = ""
 note = "Soglie decise il 30/11: 20 % nella lettura «norma», 15 % nella «prudente» (ctx[\"soglia_pendenza_pct\"] le sostituisce entrambe). Campi principali e _geom = lettura «norma»; `letture` e _geom_prudente per la «prudente»."
@@ -967,7 +979,9 @@ url = "https://doi.org/10.5281/zenodo.24009736"
 licenza = "CC BY 4.0"
 attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "sole"
 archivio = ""
 note = "Esposizione da NO a NE con pendenza oltre il 5 %: producibilità minore e ombre più lunghe."
@@ -2436,3 +2450,25 @@ mostrabile = false
 modulo = "concorrenza"
 archivio = "impianti_fer_puglia"
 note = "Formato § 2, tipo = categoria (realizzato, autorizzato, in_valutazione, escluso). Serve alla concorrenza (autorizzati e in valutazione) e all'IPC (tutte le categorie tranne escluso)."
+
+# ------------------------------------------------------------------------------------------------ tappa 1 (01/12/2026)
+# Linee AT da OpenStreetMap: chieste per la tappa 1 accanto alle stazioni; solo «segnala» (servitù dell'elettrodotto,
+# DPA, distanze dai conduttori), nessuna regola delle aree idonee le usa.
+
+[[strato]]
+id = "linee_elettriche_at"
+nome = "Linee elettriche ad alta tensione (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "segnala"
+effetto_prudente = "segnala"
+norma = "Servitù di elettrodotto (R.D. 1775/1933 artt. 119-123); DPCM 08/07/2003 e DM 29/05/2008 (fasce di rispetto, DPA); norma CEI 11-4 (distanze dai conduttori)"
+fascia_m = 0
+vicino_m = 100
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "power=line e power=cable con tensione ≥ 40 kV: «linea_at» (40–150 kV, o Terna senza tensione), «linea_aat» (≥ 220 kV), «cavo_at» (interrato). Tracciato indicativo (OSM): la fascia di servitù e la DPA le dà il gestore. Non comprende le linee MT/BT (non aperte)."

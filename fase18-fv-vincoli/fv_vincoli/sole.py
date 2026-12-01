@@ -198,16 +198,28 @@ def parametri_pvgis(lat: float, lon: float, orizzonte: list[float] | None = None
     return p
 
 
-def _pvcalc(p: dict) -> dict:
-    """PVGIS con la copia su disco e il ritmo del server (servizio.pvgis); sull'host, chiamata diretta."""
-    P = _servizio("pvgis")
-    if P is not None:
-        return P.pvcalc(p)
+def _pvcalc(p: dict, tentativi: int = 2, pausa_s: float = 2.0) -> dict:
+    """PVGIS con la copia su disco e il ritmo del server (servizio.pvgis); sull'host, chiamata diretta. Un secondo
+    tentativo dopo un errore di rete (tappa 1, 01/12/2026: un «connection reset» isolato di PVGIS faceva cadere la
+    producibilità sulla stima per latitudine)."""
+    import time
+
     import httpx
-    with httpx.Client(timeout=40, headers={"User-Agent": "EuGEnio/1.0 (+https://eugenio.statocritico.it)"}) as c:
-        r = c.get(PVGIS_URL, params=p)
-    r.raise_for_status()
-    return r.json()
+    P = _servizio("pvgis")
+    for i in range(tentativi):
+        try:
+            if P is not None:
+                return P.pvcalc(p)
+            with httpx.Client(timeout=40, headers={"User-Agent": "EuGEnio/1.0 (+https://eugenio.statocritico.it)"}) as c:
+                r = c.get(PVGIS_URL, params=p)
+            r.raise_for_status()
+            return r.json()
+        except httpx.TransportError:
+            if i + 1 >= tentativi:
+                raise
+            log.info("sole: PVGIS non ha risposto, nuovo tentativo tra %g s", pausa_s)
+            time.sleep(pausa_s)
+    raise RuntimeError("PVGIS: nessun tentativo")
 
 
 def _orizzonte(lat: float, lon: float) -> list[float] | None:
