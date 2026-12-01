@@ -302,6 +302,28 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   (15 tessere ASCII da 7,4 MB per prodotto, ~15–20 s): tutti in `CARTELLA_DBSN/_tmp`, cancellati subito. Test
   `test_altezze_lidar_regionale`, `test_fonte_nuova_rimette_in_coda`.
 
+## Province DBSN: risposta subito, OpenStreetMap in sottofondo (01/12/2026, prove di Paolo; versione dal coordinatore)
+
+- Problema: nelle province DBSN `GET /api/edifici/osm` chiedeva prima Overpass e solo dopo dava le sagome DBSN; con
+  `_turno` (una chiamata alla volta, 1 s tra due) e molte celle da 0,002° la pagina aspettava a lungo. Lì OSM serve solo
+  per le altezze di riserva (`osm_height`, `osm_piani`).
+- Ora, se la copia OSM della cella non c'è, la rotta costruisce subito la risposta DBSN da una risposta OSM vuota
+  (`_risposta_vuota` → `con_sagome_dbsn`, senza prendere `_turno`) e mette la cella nella **coda OSM in sottofondo**
+  (`avvia_osm`): un solo filo (`_lavora_osm`), una cella alla volta, con lo stesso turno, la stessa pausa di 1 s, lo stesso
+  tetto orario `overpass` e la stessa copia su disco (`scarica_cella`, usata anche dalla strada normale). La risposta ha
+  `osm: {"stato": "in_arrivo", "riprova_s": 12, "nota": …}` e `Cache-Control: no-store`; la richiesta dopo trova la copia
+  e le altezze OSM entrano. Coda al più `OSM_CODA_MAX` (20) celle: oltre, `osm.coda_piena` e `riprova_s` 60 (la cella entra
+  alla richiesta dopo). Dopo un errore di Overpass la cella non si richiede in sottofondo per 5 minuti
+  (`osm.stato = "non_disponibile"`, risposta DBSN senza altezze OSM). Dove nessuna provincia DBSN preparata copre la cella
+  (o il GeoPackage non dà sagome) tutto come prima: la rotta aspetta Overpass.
+- Overpass che **rifiuta** (406 o 403: oggi overpass-api.de verso il server) si salta per 3 ore
+  (`strati.chiedi_overpass`, `_sospese`), così ogni cella va subito alla riserva (ovp.dresel.systems); se le istanze sono
+  tutte sospese si provano comunque.
+- Test: `tests/test_edifici_dbsn.py` (`test_dbsn_risponde_senza_aspettare_overpass` con Overpass simulato fermo,
+  `test_dbsn_non_prende_il_turno`, `test_coda_osm_limitata_ed_errori`, `test_coda_piena_risposta`,
+  `test_fuori_dal_dbsn_si_aspetta_overpass`; nelle altre prove DBSN il filo gira subito, `osm_subito`),
+  `tests/test_strati.py::test_overpass_406_saltata_per_ore`.
+
 ## Altezze GHSL al posto dei 9 m (30/11/2026, tappa 4)
 
 - `GET /api/edifici/osm`: dopo le misure, le altezze OSM e i vicini misurati, i corpi ancora a 9 m fissi prendono

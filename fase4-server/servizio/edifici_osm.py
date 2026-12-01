@@ -70,6 +70,11 @@ e prima dei 9 m fissi, i corpi ancora «fissa» prendono l'altezza media netta d
 misura dell'edificio» nella fonte dell'altezza e in `ghsl` della risposta. Sagome DBSN: valore già campionato nel
 GeoPackage (colonna `h_ghsl`, `edifici3d dbsn-ghsl`); sagome regionali, edifici OSM e GeoPackage senza la colonna: dal
 raster del server (GHSL_FILE, /dati/ghsl, ~7 MB), se c'è. Valori fuori 2–80 m o nulli → 9 m. GHSL=false lo spegne.
+
+**OSM in sottofondo nelle province DBSN** (01/12/2026, prove di Paolo): senza la copia OSM della cella la rotta risponde
+subito con le sagome DBSN (senza prendere il turno di Overpass) e mette la cella in una coda in sottofondo (un filo, al più
+OSM_CODA_MAX celle, stesso turno, pausa, tetto e copia); la risposta lo dice in `osm` (`in_arrivo`, `riprova_s`) con
+Cache-Control no-store e la richiesta dopo ha le altezze OSM. Fuori dalle province DBSN tutto come prima.
 """
 from __future__ import annotations
 
@@ -750,6 +755,121 @@ def con_altezze_ghsl(d: dict) -> dict:
     return d
 
 
+# --------------------------------------------- OSM in sottofondo nelle province DBSN (01/12/2026, prove di Paolo)
+# Nelle province DBSN preparate OSM serve solo per le altezze di riserva (osm_height, osm_piani): la rotta risponde subito
+# con le sagome DBSN e chiede Overpass in un filo a parte (stesso turno, stessa pausa di un secondo, stesso tetto orario,
+# stessa copia su disco), così la richiesta dopo trova la copia e le altezze OSM entrano.
+OSM_RIPROVA_S = 12                      # la pagina richiede la cella dopo questi secondi
+OSM_RIPROVA_PIENA_S = 60                # coda piena: la pagina riprova più tardi (e la cella entra in coda allora)
+OSM_CODA_MAX = 20                       # celle al massimo in attesa di Overpass in sottofondo (non intasare Overpass)
+OSM_PAUSA_ERRORE_S = 300                # dopo un errore di Overpass la cella non si richiede in sottofondo per 5 minuti
+_osm_coda: list[tuple[float, float, str]] = []
+_osm_in_coda: set[str] = set()          # celle in coda o in lavorazione
+_osm_errori: dict[str, float] = {}
+_osm_cv = threading.Condition()
+_osm_lavoratore = [None]
+
+
+def _risposta_vuota(lo: float, la: float) -> dict:
+    """Risposta OSM senza edifici (per costruire subito la risposta DBSN mentre Overpass lavora)."""
+    return {"type": "FeatureCollection", "features": [], "corpi": 0, "licenza": "ODbL 1.0", "centro": [lo, la],
+            "raggio": OC.RAGGIO_VOLO, "cella": CELLA, "scheda": SCHEDA, "nota": NOTA, "fonte": "OpenStreetMap, tramite l'API Overpass",
+            "data": None}
+
+
+def scarica_cella(lo: float, la: float, nome: str, attesa_turno: float | None = None) -> dict:
+    """Una chiamata a Overpass per la cella, con il turno unico, la pausa di un secondo e il tetto orario del sito; scrive
+    la copia su disco. HTTPException se il turno non arriva, il tetto è pieno o Overpass sbaglia."""
+    if not _turno.acquire(timeout=C.EDIFICI_OSM_ATTESA_S if attesa_turno is None else attesa_turno):
+        raise HTTPException(503, "OpenStreetMap è molto richiesto in questo momento: riprova tra poco.",
+                            headers={"Retry-After": "10"})
+    try:
+        d = leggi_copia(nome)                           # un'altra richiesta della stessa cella può averla appena scritta
+        if d is not None:
+            return d
+        if not P.tetto_globale("overpass", C.EDIFICI_OSM_TETTO_ORA):
+            raise HTTPException(503, "Gli edifici OpenStreetMap hanno esaurito la quota di quest'ora per tutti gli "
+                                     "utenti del sito: riprova più tardi.", headers={"Retry-After": "600"})
+        attesa = 1.0 - (time.monotonic() - _ultima[0])
+        if attesa > 0:
+            time.sleep(attesa)
+        try:
+            d = chiedi(lo, la)
+        finally:
+            _ultima[0] = time.monotonic()
+        d.update({"centro": [lo, la], "raggio": OC.RAGGIO_VOLO, "cella": CELLA, "scheda": SCHEDA, "nota": NOTA,
+                  "fonte": "OpenStreetMap, tramite l'API Overpass",
+                  "data": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        scrivi_copia(nome, d)
+        return d
+    finally:
+        _turno.release()
+
+
+def _osm_sottofondo(lo: float, la: float, nome: str) -> None:
+    """Una cella della coda: Overpass con il turno comune (le risposte DBSN non prendono mai il turno)."""
+    try:
+        scarica_cella(lo, la, nome, attesa_turno=max(C.EDIFICI_OSM_ATTESA_S, 2 * C.EDIFICI_OSM_TIMEOUT_S + 5))
+    except HTTPException as e:
+        log.warning("Edifici OSM in sottofondo, cella %s: %s", nome, e.detail)
+        _osm_errori[nome] = time.monotonic()
+    except Exception as e:   # noqa: BLE001 - il filo non deve morire in silenzio
+        log.warning("Edifici OSM in sottofondo, cella %s: %s", nome, e)
+        _osm_errori[nome] = time.monotonic()
+
+
+def _lavora_osm() -> None:
+    """Filo unico della coda OSM: una cella alla volta, nell'ordine di arrivo."""
+    while True:
+        with _osm_cv:
+            while not _osm_coda:
+                _osm_cv.wait()
+            lo, la, nome = _osm_coda.pop(0)
+        try:
+            _osm_sottofondo(lo, la, nome)
+        finally:
+            with _osm_cv:
+                _osm_in_coda.discard(nome)
+
+
+def avvia_osm(lo: float, la: float, nome: str) -> str:
+    """Mette la cella nella coda OSM in sottofondo (una volta sola, al più OSM_CODA_MAX celle): «in_arrivo»; «rimandato» se
+    la coda è piena; «non_disponibile» se l'ultima prova è fallita da meno di OSM_PAUSA_ERRORE_S secondi."""
+    with _osm_cv:
+        if nome in _osm_in_coda:
+            return "in_arrivo"
+        t0 = _osm_errori.get(nome)
+        if t0 is not None and time.monotonic() - t0 < OSM_PAUSA_ERRORE_S:
+            return "non_disponibile"
+        if len(_osm_coda) >= OSM_CODA_MAX:
+            return "rimandato"
+        _osm_errori.pop(nome, None)
+        _osm_coda.append((lo, la, nome)); _osm_in_coda.add(nome)
+        if _osm_lavoratore[0] is None or not _osm_lavoratore[0].is_alive():
+            _osm_lavoratore[0] = threading.Thread(target=_lavora_osm, name="osm-sottofondo", daemon=True)
+            _osm_lavoratore[0].start()
+        _osm_cv.notify()
+    return "in_arrivo"
+
+
+def _rispondi(risposta: dict) -> JSONResponse:
+    risposta = con_altezze_ghsl(risposta)                # tappa 4: GHSL dopo i vicini, prima dei 9 m
+    if "quote_dtm" not in risposta:
+        risposta = con_quote(risposta)                  # 09/11/2026 b: anche gli edifici OSM alla quota del terreno
+    s = risposta.get("sagome") or {}
+    lic = "; ".join(dict.fromkeys([s["licenza"]] + list(s.get("licenze_altezze_regionali") or [])
+                                  + (list(s.get("licenze_altezze") or [DB.LICENZA_PST])
+                                     if s.get("altezze_lidar") or s.get("altre_misure_lidar") else [])
+                                  + ["ODbL 1.0"])) \
+        if s.get("licenza") else "ODbL 1.0"
+    if risposta.get("ghsl") and GH is not None and GH.LICENZA not in lic:
+        lic = f"{lic}; {GH.LICENZA}"
+    in_arrivo = ((risposta.get("lidar") or {}).get("stato") == "in_arrivo"
+                 or (risposta.get("osm") or {}).get("stato") == "in_arrivo")
+    cache = "no-store" if in_arrivo else "private, max-age=3600"
+    return JSONResponse(risposta, headers={"Cache-Control": cache, "X-Licenza": lic})
+
+
 @router.get("/osm")
 def edifici_osm(request: Request, lon: float = Query(...), lat: float = Query(...)):
     if not C.EDIFICI_OSM:
@@ -763,43 +883,26 @@ def edifici_osm(request: Request, lon: float = Query(...), lat: float = Query(..
     d = leggi_copia(nome)
     # (09/11/2026) la copia non consuma il limite di Overpass: conta solo nel tetto alto «edifici_osm_copia»
     P.limita(request, "edifici_osm_copia" if d is not None and regionali_in_copia(lo, la, nome) else "edifici_osm")
-    if d is None:
-        if not _turno.acquire(timeout=C.EDIFICI_OSM_ATTESA_S):
-            raise HTTPException(503, "OpenStreetMap è molto richiesto in questo momento: riprova tra poco.",
-                                headers={"Retry-After": "10"})
-        try:
-            d = leggi_copia(nome)                       # un'altra richiesta della stessa cella può averla appena scritta
+    if d is None and C.EDIFICI_DBSN and DB is not None:
+        # (01/12/2026) provincia DBSN: sagome subito, OSM (solo altezze di riserva) in sottofondo. con_sagome_dbsn guarda i
+        # riquadri delle province preparate attorno alla cella (400 m): fuori risponde subito senza sagome e si va avanti
+        prova = con_sagome_dbsn(con_altezze_vicine(_risposta_vuota(lo, la)))
+        if prova.get("sagome"):
+            stato_osm = avvia_osm(lo, la, nome)
+            d = leggi_copia(nome)                       # Overpass già arrivato (o filo eseguito subito nelle prove)
             if d is None:
-                if not P.tetto_globale("overpass", C.EDIFICI_OSM_TETTO_ORA):
-                    raise HTTPException(503, "Gli edifici OpenStreetMap hanno esaurito la quota di quest'ora per tutti gli "
-                                             "utenti del sito: riprova più tardi.", headers={"Retry-After": "600"})
-                attesa = 1.0 - (time.monotonic() - _ultima[0])
-                if attesa > 0:
-                    time.sleep(attesa)
-                try:
-                    d = chiedi(lo, la)
-                finally:
-                    _ultima[0] = time.monotonic()
-                d.update({"centro": [lo, la], "raggio": OC.RAGGIO_VOLO, "cella": CELLA, "scheda": SCHEDA, "nota": NOTA,
-                          "fonte": "OpenStreetMap, tramite l'API Overpass",
-                          "data": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
-                scrivi_copia(nome, d)
-        finally:
-            _turno.release()
+                attesa = stato_osm != "non_disponibile"   # «rimandato» (coda piena): per la pagina è in arrivo, più tardi
+                prova["osm"] = {"stato": "in_arrivo" if attesa else stato_osm,
+                                **({"riprova_s": OSM_RIPROVA_S if stato_osm == "in_arrivo" else OSM_RIPROVA_PIENA_S} if attesa else {}),
+                                **({"coda_piena": True} if stato_osm == "rimandato" else {}),
+                                "nota": ("Le altezze di riserva da OpenStreetMap (height, piani) per questa zona sono in arrivo: "
+                                         "intanto altezze misurate o stimate." if attesa else
+                                         "OpenStreetMap (API Overpass) non ha risposto: altezze misurate o stimate, senza quelle OSM.")}
+                return _rispondi(prova)
+    if d is None:
+        d = scarica_cella(lo, la, nome)
     base = con_altezze_vicine(d)
     risposta = con_sagome_dbsn(base)                    # D1 (30/11/2026, tappa 1): il DBSN prima delle sagome regionali
     if not risposta.get("sagome"):
         risposta = con_sagome_regionali(base, nome)     # al volo solo dove la provincia DBSN manca o non si legge
-    risposta = con_altezze_ghsl(risposta)                # tappa 4: GHSL dopo i vicini, prima dei 9 m
-    if "quote_dtm" not in risposta:
-        risposta = con_quote(risposta)                  # 09/11/2026 b: anche gli edifici OSM alla quota del terreno
-    s = risposta.get("sagome") or {}
-    lic = "; ".join(dict.fromkeys([s["licenza"]] + list(s.get("licenze_altezze_regionali") or [])
-                                  + (list(s.get("licenze_altezze") or [DB.LICENZA_PST])
-                                     if s.get("altezze_lidar") or s.get("altre_misure_lidar") else [])
-                                  + ["ODbL 1.0"])) \
-        if s.get("licenza") else "ODbL 1.0"
-    if risposta.get("ghsl") and GH is not None and GH.LICENZA not in lic:
-        lic = f"{lic}; {GH.LICENZA}"
-    cache = "no-store" if (risposta.get("lidar") or {}).get("stato") == "in_arrivo" else "private, max-age=3600"
-    return JSONResponse(risposta, headers={"Cache-Control": cache, "X-Licenza": lic})
+    return _rispondi(risposta)

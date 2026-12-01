@@ -258,6 +258,30 @@ def test_overpass_istanza_di_riserva(monkeypatch):
         T._overpass(s, "[out:json];")
 
 
+def test_overpass_406_saltata_per_ore(monkeypatch):
+    """01/12/2026: overpass-api.de risponde 406 al server; si salta per qualche ora e si va subito alla riserva."""
+    monkeypatch.setattr(T, "_sospese", {})
+    chiamate = []
+
+    def finto(url, dati=None):
+        chiamate.append(url)
+        if "principale" in url:
+            return httpx.Response(406, headers={"content-type": "text/html"}, text="Not Acceptable")
+        return httpx.Response(200, headers={"content-type": "application/json"}, json={"elements": []})
+
+    monkeypatch.setattr(T, "_scarica", finto)
+    urls = ["https://principale/api/interpreter", "https://riserva/api/interpreter"]
+    assert T.chiedi_overpass(urls, "q").status_code == 200 and chiamate == urls
+    chiamate.clear()
+    assert T.chiedi_overpass(urls, "q").status_code == 200 and chiamate == [urls[1]]      # la principale non si prova più
+    chiamate.clear()
+    assert T.chiedi_overpass(urls[:1], "q").status_code == 406 and chiamate == urls[:1]   # sola istanza: si prova comunque
+    T._sospese[urls[0]] = 0                                                                # pausa finita
+    chiamate.clear()
+    T.chiedi_overpass(urls, "q")
+    assert chiamate == urls
+
+
 def test_overpass_riserva_dal_env(monkeypatch):
     """07/11/2026: OVERPASS_RISERVA nel .env sostituisce la riserva del TOML; vuota = nessuna riserva (procedura F11 bis)."""
     s = T.strati()["osm_edifici"]
