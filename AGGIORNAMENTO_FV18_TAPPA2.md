@@ -8,7 +8,8 @@ Ramo `claude/fv18-tappa-t2` (da `claude/2026-11-30-fv-vincoli`, commit `e07333c`
 1. **Nomi degli strati del SITAP e del Geoportale nazionale**: dal workspace il SITAP (`sitap.cultura.gov.it`), l'EEA
    (`sdi.eea.europa.eu`) e `cultura.gov.it` chiudono la connessione (riprovato il 01/12 con pause di 25 s e intestazioni da
    browser: sempre chiusa), il Geoportale del MASE risponde «Access Denied» (Akamai: blocco esplicito, non aggirato).
-   Per questo gli archivi veri non ci sono ancora. Nuovo comando **`verifica`**: legge i GetCapabilities, dice quali nomi
+   Più tardi il SITAP ha risposto: nomi verificati (tutti giusti) e archivi di prova di Murgia e Rimini costruiti nel
+   workspace (fuori dal repository); EEA e MASE restano da fare dal server. Nuovo comando **`verifica`**: legge i GetCapabilities, dice quali nomi
    mancano e propone il più simile; le correzioni sicure finiscono in `/srv/lavoro/fv_vincoli_tmp/correzioni_nomi.json`
    e `scarica`/`costruisci` le applicano da sole, senza cambiare il codice. Nuova opzione **`--zona murgia|rimini`**
    (riquadri di ~20 km attorno a 40,80 N 16,45 E e a Rimini) per gli archivi di prova ritagliati.
@@ -43,6 +44,8 @@ in `/srv/energia/dati/fv_vincoli/` (utente 1000), i temporanei in `/srv/lavoro/f
 - **W6** – [Server] verifica dei nomi:
   `cd ~/energia/fase18-fv-vincoli && .venv/bin/python -m fv_vincoli.strati_ambiente verifica --gruppo ambiente --gruppo paesaggio --gruppo beni_culturali`
   → un JSON con `servizi` (numero di strati letti per servizio), `ok`, `corretti`, `da_decidere`, `errori`.
+  (Dal workspace, il 01/12 nel pomeriggio, il SITAP ha risposto: 271 strati, **tutti i 121 nomi giusti**; il controllo
+  serve per gli aggiornamenti futuri e per IBA e Ramsar del MASE, che dal workspace davano errore sul GetFeature.)
   **Mandami l'uscita intera**: se `da_decidere` non è vuoto scelgo io il nome giusto e ti do la riga da aggiungere a
   `/srv/lavoro/fv_vincoli_tmp/correzioni_nomi.json`.
 - **W7** – [Server] prova ritagliata sulla Murgia (archivi in una cartella di prova, **non** in quella dell'api: un archivio
