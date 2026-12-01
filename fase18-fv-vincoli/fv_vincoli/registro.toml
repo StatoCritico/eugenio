@@ -1938,3 +1938,446 @@ modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "topografico"
 note = "Entro 5 km: verificare le mappe di vincolo ENAC."
+
+# ------------------------------------------------------------------------------------------------ tappa 3b: Basilicata, Puglia, Umbria
+# Strati regionali (01/12/2026). Campi della tappa 3: `regione` (strato pertinente solo per i terreni in quella regione:
+# fuori si toglie dagli esiti) e `sostituisce` (dentro la regione l'esito regionale, se disponibile, prende il posto degli
+# strati nazionali elencati; se l'archivio regionale manca restano quelli nazionali). Li applica regioni.applica(),
+# chiamata alla fine di analisi.esiti_strati. Ricerca: ../ricerche/T3b_basilicata_puglia_umbria.md.
+
+[[strato]]
+id = "pug_pptr_bp_136"
+nome = "PPTR Puglia – immobili e aree di notevole interesse pubblico (art. 136)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 artt. 136, 146; PPTR Puglia (DGR 176/2015 e agg.) NTA art. 79; D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+vicino_m = 500
+fonte = "Regione Puglia – SIT, PPTR approvato (servizio PPTR_APPROVATO, ultimo aggiornamento)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+sostituisce = ["paesaggio_136"]
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Licenza IODL 2.0 dal metadato RNDT/INSPIRE r_puglia:96cc1031-ba4c-43a4-9aab-b2afd8da4545 (letto il 01/12/2026). Si usa il gruppo «PPTR aggiornato alla DGR …» più recente del servizio."
+
+[[strato]]
+id = "pug_pptr_bp_142"
+nome = "PPTR Puglia – aree tutelate per legge (art. 142)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 artt. 142, 146; PPTR Puglia NTA artt. 41–80; D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+vicino_m = 300
+fonte = "Regione Puglia – SIT, PPTR approvato: coste, laghi, fiumi, boschi, zone umide Ramsar, parchi, usi civici, zone archeologiche"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+sostituisce = ["paesaggio_142_acque", "paesaggio_142_boschi", "paesaggio_142_umide", "paesaggio_142_usi_civici", "paesaggio_142_archeo"]
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Montagne (lett. d) e vulcani (lett. l) non ci sono in Puglia; i parchi (lett. f) restano anche nello strato nazionale delle aree protette."
+
+[[strato]]
+id = "pug_pptr_ucp"
+nome = "PPTR Puglia – ulteriori contesti paesaggistici (art. 143)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPTR Puglia NTA artt. 38, 91 (accertamento di compatibilità paesaggistica)"
+vicino_m = 300
+fonte = "Regione Puglia – SIT, PPTR approvato: ulteriori contesti (componenti geomorfologiche, idrologiche, botanico-vegetazionali, naturalistiche, culturali, percettive)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Tutti i contesti poligonali (lame e gravine, versanti, sorgenti, reticolo RER, aree di rispetto di boschi e parchi, prati e pascoli, tratturi, siti storico-culturali, paesaggi rurali, coni visuali, ecc.); niente punti e linee. Per alcuni contesti le NTA dichiarano non ammissibili gli impianti FER: «condiziona» in tutte e due le letture (da confermare con Paolo)."
+
+[[strato]]
+id = "pug_pptr_vincolo_idrogeologico"
+nome = "Vincolo idrogeologico (PPTR Puglia)"
+gruppo = "rischi"
+effetto = "condiziona"
+norma = "R.D.L. 3267/1923 artt. 1, 7; PPTR Puglia (UCP «vincolo idrogeologico»)"
+fonte = "Regione Puglia – SIT, PPTR approvato, ulteriore contesto «Vincolo idrogeologico»"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+sostituisce = ["vincolo_idrogeologico"]
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Stessa fonte regionale dello strato dell'agente B (AreeVincoloIdrogeologico, licenza non dichiarata) ma con licenza IODL 2.0: in Puglia prevale."
+
+[[strato]]
+id = "pug_rr24_non_idonee"
+nome = "Aree non idonee FER (R.R. Puglia 24/2010)"
+gruppo = "idonee"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+norma = "R.R. Puglia 30/12/2010 n. 24 (D.M. 10/09/2010 § 17); Corte cost. 156/2026: la non idoneità non è un divieto"
+fonte = "Regione Puglia – SIT, servizio FERAreeNonIdonee (senza il gruppo PAI)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata (metadato RNDT: «Nessuno»)"
+attribuzione = "Regione Puglia – SIT, Aree non idonee FER (R.R. 24/2010)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Cartografia del 2010 (beni, aree protette, coni visuali, ecc. con le fasce del regolamento). La L.R. 26/2026 non la richiama: solo segnalazione."
+
+[[strato]]
+id = "pug_pai_alluvioni_ap"
+nome = "PAI Puglia – alta pericolosità idraulica (AP, Tr 30 anni)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+norma = "PAI Puglia NTA artt. 6–7 (AP); PAI Bradano (fasce Tr 30); D.Lgs. 152/2006 art. 65"
+fonte = "Regione Puglia – SIT, copia del PAI (UoM Puglia e Bradano) nel servizio FERAreeNonIdonee"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata"
+attribuzione = "Autorità di bacino distrettuale dell'Appennino meridionale, tramite il SIT Puglia"
+copertura = "Puglia"
+regione = "Puglia"
+classi = ["AP"]
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Si somma alla mosaicatura ISPRA (non la sostituisce: la copia del SIT è del 2022 e non copre il bacino del Fortore con le stesse classi). Per il valore legale vale la cartografia del Distretto."
+
+[[strato]]
+id = "pug_pai_alluvioni_mp"
+nome = "PAI Puglia – media pericolosità idraulica (MP, Tr 200 anni)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "PAI Puglia NTA art. 8 (MP); PAI Bradano (fasce Tr 200)"
+fonte = "Regione Puglia – SIT, copia del PAI (UoM Puglia e Bradano)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata"
+attribuzione = "Autorità di bacino distrettuale dell'Appennino meridionale, tramite il SIT Puglia"
+copertura = "Puglia"
+regione = "Puglia"
+classi = ["MP"]
+mostrabile = false
+modulo = "regioni.puglia"
+
+[[strato]]
+id = "pug_pai_alluvioni_bp"
+nome = "PAI Puglia – bassa pericolosità idraulica (BP, Tr 500 anni)"
+gruppo = "rischi"
+effetto = "condiziona"
+norma = "PAI Puglia NTA art. 9 (BP); PAI Bradano (fasce Tr 500)"
+fonte = "Regione Puglia – SIT, copia del PAI (UoM Puglia e Bradano)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata"
+attribuzione = "Autorità di bacino distrettuale dell'Appennino meridionale, tramite il SIT Puglia"
+copertura = "Puglia"
+regione = "Puglia"
+classi = ["BP"]
+mostrabile = false
+modulo = "regioni.puglia"
+
+[[strato]]
+id = "pug_pai_rischio"
+nome = "PAI Puglia – aree a rischio (R1–R4)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+norma = "D.P.C.M. 29/09/1998; PAI Puglia e Bradano"
+fonte = "Regione Puglia – SIT, copia del PAI (rischio)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata"
+attribuzione = "Autorità di bacino distrettuale dell'Appennino meridionale, tramite il SIT Puglia"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Il rischio (pericolosità × elementi esposti) che la mosaicatura ISPRA non ha; per un impianto conta la pericolosità."
+
+[[strato]]
+id = "pug_sin"
+nome = "Siti di interesse nazionale (SIT Puglia)"
+gruppo = "rischi"
+effetto = "idonea"
+idoneita = "idonea"
+norma = "D.Lgs. 152/2006 art. 252; D.Lgs. 190/2024 art. 11-bis c. 1 lett. b"
+fasce_m = [100, 500]
+vicino_m = 500
+fonte = "Regione Puglia – SIT, servizio SIN (Taranto, Brindisi, Manfredonia, Bari-Fibronit)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/SIN/MapServer/0"
+licenza = "non dichiarata"
+attribuzione = "Regione Puglia – SIT, Siti di interesse nazionale"
+copertura = "Puglia"
+regione = "Puglia"
+sostituisce = ["sin"]
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Perimetri dei SIN pubblicati dalla Regione (fonte ufficiale): in Puglia prendono il posto dello strato nazionale «sin» finché non c'è."
+
+[[strato]]
+id = "pug_impianti_fer_2122"
+nome = "Impianti FER del censimento regionale (DGR Puglia 2122/2012)"
+gruppo = "cumulo"
+effetto = "informa"
+norma = "DGR Puglia 23/10/2012 n. 2122 (impatti cumulativi); L.R. Puglia 26/2026 art. 1 c. 7–10"
+vicino_m = 10000
+fonte = "Regione Puglia – SIT, servizio ImpiantiFERDGR2122 (FV, eolico, biomasse: realizzati, autorizzati, in valutazione)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/ImpiantiFERDGR2122/MapServer"
+licenza = "non dichiarata (metadato RNDT: «Nessuno»)"
+attribuzione = "Regione Puglia – Censimento degli impianti FER (DGR 2122/2012)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Solo numeri e superfici per fascia e per stato (puglia.impianti_autorizzati, per la tappa 4), mai le geometrie."
+
+[[strato]]
+id = "pug_incendi_eventi"
+nome = "Incendi di bosco, macchia e canneti 2017–2024 (Puglia, punti)"
+gruppo = "rischi"
+effetto = "segnala"
+norma = "L. 353/2000 art. 10 (vincoli solo su boschi e pascoli percorsi: verificare il catasto comunale)"
+vicino_m = 500
+fonte = "Regione Puglia – dati.puglia.it, «Eventi incendi 2017-2024»"
+url = "https://dati.puglia.it/ckan/dataset/eventi-incendi-2017-2024"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Puglia – Eventi incendi 2017-2024 (CC BY 4.0)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Località degli incendi, non perimetri: segnalazione entro 500 m. In Puglia non c'è un servizio aperto delle aree percorse."
+
+[[strato]]
+id = "bas_ppr_136"
+nome = "PPR Basilicata – immobili e aree di notevole interesse pubblico (art. 136)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 artt. 136, 146; PPR Basilicata; D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+vicino_m = 500
+fonte = "Regione Basilicata – RSDI, PPR (WFS ppr:beni_paesaggistici_136, beni_parchi_rimembranza_art136)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_136"]
+mostrabile = true
+modulo = "regioni.basilicata"
+note = "Licenza IODL 2.0 nei metadati RNDT (r_basili:7ccb5ec5:15f2438228e:-7ab4), dati validati da Regione e MiC."
+
+[[strato]]
+id = "bas_ppr_142_acque"
+nome = "PPR Basilicata – coste, laghi, fiumi (art. 142 lett. a, b, c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. a, b, c"
+fonte = "Regione Basilicata – RSDI, PPR (fasce di 300 e 150 m)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_acque"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_montagne"
+nome = "PPR Basilicata – montagne oltre 1.200 m (art. 142 lett. d)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. d"
+fonte = "Regione Basilicata – RSDI, PPR"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_montagne"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_boschi"
+nome = "PPR Basilicata – foreste e boschi (art. 142 lett. g)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. g; D.Lgs. 34/2018"
+fonte = "Regione Basilicata – RSDI, PPR"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_boschi"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_umide"
+nome = "PPR Basilicata – zone umide (art. 142 lett. i)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. i"
+vicino_m = 300
+fonte = "Regione Basilicata – RSDI, PPR"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_umide"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_vulcani"
+nome = "PPR Basilicata – vulcani (art. 142 lett. l)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. l"
+fonte = "Regione Basilicata – RSDI, PPR (Vulture)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_vulcani"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_archeo"
+nome = "PPR Basilicata – zone di interesse archeologico (art. 142 lett. m)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. m"
+vicino_m = 500
+fonte = "Regione Basilicata – RSDI, PPR (zone ope legis)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_archeo"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_beni_culturali"
+nome = "PPR Basilicata – beni culturali (art. 10: monumentali, archeologici, tratturi)"
+gruppo = "beni_culturali"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 artt. 10, 21; D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+vicino_m = 500
+fonte = "Regione Basilicata – RSDI, PPR (beni monumentali, aree archeologiche, tratturi, parchi della rimembranza)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+mostrabile = true
+modulo = "regioni.basilicata"
+note = "Si somma a Vincoli in Rete (che ha anche la tutela indiretta, art. 45): nessuna sostituzione."
+
+[[strato]]
+id = "bas_ppr_143"
+nome = "PPR Basilicata – ulteriori contesti (art. 143: geositi, alberi monumentali)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPR Basilicata"
+vicino_m = 300
+fonte = "Regione Basilicata – RSDI, PPR"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_sin"
+nome = "Siti di interesse nazionale (RSDI Basilicata: Val Basento, Tito)"
+gruppo = "rischi"
+effetto = "idonea"
+idoneita = "idonea"
+norma = "D.Lgs. 152/2006 art. 252; D.Lgs. 190/2024 art. 11-bis c. 1 lett. b"
+fasce_m = [100, 500]
+vicino_m = 500
+fonte = "Regione Basilicata – RSDI, workspace «sin» (Ferrandina-Pisticci, Salandra-Ferrandina, Tito)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/sin/ows"
+licenza = "da verificare (catalogo RSDI)"
+attribuzione = "Regione Basilicata – RSDI, Siti di interesse nazionale"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["sin"]
+mostrabile = false
+modulo = "regioni.basilicata"
+note = "Nel catalogo c'è solo il WMS: il WFS dello stesso workspace è da provare dal server. Le planimetrie di Tito sono delle aree svincolate: da controllare prima di usarle."
+
+[[strato]]
+id = "bas_capacita_uso_suoli"
+nome = "Capacità d'uso dei suoli (Basilicata)"
+gruppo = "suolo"
+effetto = "informa"
+norma = "Land Capability Classification (USDA); L.R. Puglia/Basilicata: nessun divieto, informazione agronomica"
+fonte = "Regione Basilicata – RSDI, carte dei suoli (workspace «carte_suolo»)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/carte_suolo/ows"
+licenza = "da verificare (catalogo RSDI)"
+attribuzione = "Regione Basilicata – RSDI, Carte dei suoli"
+copertura = "Basilicata"
+regione = "Basilicata"
+mostrabile = false
+modulo = "regioni.basilicata"
+note = "Lo strato si sceglie per parola chiave «capacit» nel GetCapabilities: nel catalogo RNDT non c'è una scheda della capacità d'uso (01/12/2026)."
+
+[[strato]]
+id = "umb_aree_idonee"
+nome = "Aree idonee FER – cartografia regionale dell'Umbria"
+gruppo = "idonee"
+effetto = "idonea"
+norma = "L.R. Umbria 16/10/2025 n. 7 art. 3 (mod. L.R. 4/2026; impugnata: ric. 48/2025 e 11/2026); D.Lgs. 190/2024 art. 11-bis c. 3"
+fonte = "Regione Umbria – WebGIS «Impianti a Fonti Rinnovabili – Aree di Accelerazione e Aree Idonee» (dal 01/06/2026)"
+url = "https://siat.regione.umbria.it/webgisimpfer"
+licenza = "da verificare"
+attribuzione = "Regione Umbria – Aree idonee e aree di accelerazione (WebGIS impfer)"
+copertura = "Umbria"
+regione = "Umbria"
+mostrabile = false
+modulo = "regioni.umbria"
+note = "Cartografia «ai fini ricognitivi» (art. 3 c. 4): al più «idonea da confermare» (regola umb_cartografia_idonee). Servizio da indicare sul server (FV_UMBRIA_URL)."
+
+[[strato]]
+id = "umb_zone_accelerazione"
+nome = "Zone di accelerazione terrestri (Umbria, PRIZAT preadottato)"
+gruppo = "idonee"
+effetto = "informa"
+norma = "D.Lgs. 190/2024 art. 12; DGR Umbria 473/2026 (preadozione del PRIZAT)"
+fonte = "Regione Umbria – WebGIS impfer, zone di accelerazione"
+url = "https://siat.regione.umbria.it/webgisimpfer"
+licenza = "da verificare"
+attribuzione = "Regione Umbria – Aree idonee e aree di accelerazione (WebGIS impfer)"
+copertura = "Umbria"
+regione = "Umbria"
+mostrabile = false
+modulo = "regioni.umbria"
+note = "Piano non ancora adottato in via definitiva: solo informazione."

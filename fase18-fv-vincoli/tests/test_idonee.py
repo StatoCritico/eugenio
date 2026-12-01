@@ -280,7 +280,9 @@ def _siti_bonifica(quota=1.0, esito_="interferenza"):
 
 def test_ruolo_sin_senza_siti_bonifica():
     ruoli = idonee.carica_regole()["ruoli"]
-    assert ruoli["sin"] == ["sin"] and "siti_bonifica" in ruoli["siti_potenzialmente_inquinati"]
+    # tappa 3b: anche i perimetri ufficiali dei SIN pubblicati dalle Regioni (pug_sin, bas_sin), mai le anagrafi
+    assert ruoli["sin"][0] == "sin" and not set(ruoli["sin"]) & set(ruoli["siti_potenzialmente_inquinati"])
+    assert "siti_bonifica" in ruoli["siti_potenzialmente_inquinati"]
 
 
 def test_siti_potenzialmente_inquinati_da_verificare():
@@ -465,7 +467,7 @@ def test_registro_strati_infrastrutture():
         assert s["gruppo"] == "idonee" and s["effetto"] in ("idonea", "informa") and s["licenza"] == "ODbL 1.0"
     # ogni strato citato dalle regole esiste nel registro
     citati = {(r.get("condizione") or {}).get("strato") for r in idonee.carica_regole()["regola"]} - {None}
-    assert citati <= {s["id"] for s in miei}
+    assert citati <= {s["id"] for s in d["strato"]}          # tappa 3b: anche strati regionali
 
 
 def test_pbf_sintetico(tmp_path):

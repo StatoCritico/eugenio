@@ -766,3 +766,57 @@ Archivi costruiti sui riquadri di Rimini/Valmarecchia (12,38–12,62 E, 43,96–
 - **Budrio B249 f. 85 p. 14** (7.991 m²): PGRA vigente P2 e P1 su tutto il terreno, P3 vigente a 33 m ma **P3 del III
   ciclo su tutto il terreno**, rischio R2, capacità d'uso II, seminativi.
 Tempi dell'analisi 2–7 s (DBTR compreso). Esiti in `/home/claude/dati_tappe/T3a/prove/` (fuori dal repository).
+
+## Tappa 3b – Basilicata, Puglia, Umbria (strati regionali)
+
+Agente della tappa 3b, 01/12/2026, ramo `claude/fv18-tappa-t3b`. Ricerca completa (servizi, URL, licenze lette,
+raggiungibilità, leggi): [`ricerche/T3b_basilicata_puglia_umbria.md`](ricerche/T3b_basilicata_puglia_umbria.md).
+Procedura per il server (passi S1–S6): [`../AGGIORNAMENTO_FV18_TAPPA3_SUD_UMBRIA.md`](../AGGIORNAMENTO_FV18_TAPPA3_SUD_UMBRIA.md).
+
+### Convenzione `regione` / `sostituisce`
+
+- `regione = "<Regione>"` nel registro: strato pertinente solo lì; fuori si toglie dagli esiti (non diventa «non
+  disponibile» e non abbassa il giudizio); con la regione ignota restano solo gli esiti che trovano qualcosa.
+- `sostituisce = [id nazionali]`: dentro la regione, se l'archivio regionale c'è, gli esiti nazionali elencati si
+  tolgono e l'esito regionale porta `sostituisce` e la nota «prevale sugli strati nazionali …»; se manca, restano i
+  nazionali (ripiego) e la nota lo dice.
+- `regioni.applica(esiti, strati, ctx)` alla fine di `analisi.esiti_strati`; `fv_vincoli.modulo()` accetta nomi con il
+  punto (`regioni.puglia`). Una sola fonte regionale per tema nazionale e regione (prova del registro).
+
+### Strati
+
+| id | fonte | licenza | effetto norma / prudente | sostituisce |
+|---|---|---|---|---|
+| `pug_pptr_bp_136` | SIT Puglia, PPTR (gruppo più recente, DGR 1155/2026) | IODL 2.0, mostrabile | condiziona / esclude | `paesaggio_136` |
+| `pug_pptr_bp_142` | idem, art. 142 | IODL 2.0, mostrabile | condiziona / esclude | `paesaggio_142_acque/boschi/umide/usi_civici/archeo` |
+| `pug_pptr_ucp` | idem, ulteriori contesti (art. 143) | IODL 2.0, mostrabile | condiziona / condiziona | – |
+| `pug_pptr_vincolo_idrogeologico` | idem, UCP vincolo idrogeologico | IODL 2.0, mostrabile | condiziona | `vincolo_idrogeologico` |
+| `pug_rr24_non_idonee` | SIT, aree non idonee R.R. 24/2010 | non dichiarata | segnala / condiziona | – |
+| `pug_pai_alluvioni_ap/mp/bp` | SIT, copia del PAI (UoM Puglia, Bradano) | non dichiarata | come le classi ISPRA | – (si sommano) |
+| `pug_pai_rischio` | idem, R1–R4 | non dichiarata | segnala / condiziona | – |
+| `pug_sin` | SIT, SIN | non dichiarata | idonea | `sin` |
+| `pug_impianti_fer_2122` | SIT, censimento FER DGR 2122/2012 | non dichiarata (solo numeri) | informa | – |
+| `pug_incendi_eventi` | dati.puglia.it, incendi 2017–2024 (punti) | CC BY 4.0 | segnala (500 m) | – |
+| `bas_ppr_136`, `bas_ppr_142_*` | RSDI Basilicata, PPR (WFS `ppr:*`) | IODL 2.0, mostrabili | condiziona / esclude | i rispettivi `paesaggio_*` |
+| `bas_ppr_beni_culturali`, `bas_ppr_143` | idem (art. 10 con i tratturi; geositi, alberi monumentali) | IODL 2.0 | condiziona / esclude; condiziona | – |
+| `bas_sin`, `bas_capacita_uso_suoli` | RSDI (workspace `sin`, `carte_suolo`) | da verificare | idonea; informa | `sin`; – |
+| `umb_aree_idonee`, `umb_zone_accelerazione` | WebGIS Umbria «Aree di accelerazione e aree idonee» (indirizzo da indicare sul server) | da verificare | idonea; informa | – |
+
+`puglia.impianti_autorizzati(terreno, ctx, fasce_km)`: per la tappa 4, impianti FV, eolici e a biomasse del censimento
+regionale per fascia e per stato (realizzato, autorizzato, in iter, non noto, decaduto), solo numeri ed ettari.
+
+### Regole (regole_idonee.toml)
+
+- `pug_stazioni_300` ora **vigente**: L.R. Puglia 24/11/2026 n. 26 (BURP n. 94 del 26/11/2026), art. 2 c. 2 lett. d;
+  affidabilità media → al più «idonea da confermare». Nuove: `pug_lr26_agricolo`, `pug_lr26_altre`, `pug_rr24_informa`.
+- Umbria: `umb_cartografia_idonee` (cartografia «ai fini ricognitivi», art. 3 c. 4 L.R. 7/2025: al più «idonea da
+  confermare», mai «idonea»), `umb_lr7_informa` (legge impugnata, sentenza pendente).
+- Ruoli: `sin` += `pug_sin`, `bas_sin`; `beni_tutelati` += PPTR e PPR regionali; `beni_culturali` += `bas_ppr_beni_culturali`.
+
+### Prove
+
+`python -m pytest -q tests/test_regioni_t3b.py` (14 prove, senza rete: registro, sostituzioni dentro/fuori/regione
+ignota/ripiego, analisi con archivi sintetici, PPTR con l'elenco degli strati finto, CSV degli incendi, stati e fasce del
+censimento FER, GetCapabilities della RSDI e nome cambiato, servizio che non risponde, Umbria). Adattate due prove di C
+in `test_idonee.py` (ruolo `sin` con i SIN regionali; strati citati dalle regole cercati in tutto il registro).
+Prove dal vivo (workspace): vedi la ricerca, § 5.
