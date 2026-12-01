@@ -665,3 +665,104 @@ letture con i vertici degli strati chiusi cercati in tutta la risposta, guardia,
 `fase4-server/tests/test_fv_vincoli_tappa2.py` (5: rotta /analisi nelle due letture, /strati 403, /info, PDF con la mappa
 spiata, CC BY-SA e note, relazione senza SA, geometria aggiunta per errore tolta dalla rotta); prova del browser
 aggiornata (licenza, note, CSV).
+
+## Emilia-Romagna (tappa 3a)
+
+Tappa 3a, 01/12/2026 (ramo `claude/fv18-tappa-t3a`): adattatori dell'Emilia-Romagna con le fonti trovate il 30/11
+(`ricerche/ER_1_*.md`, `ER_2_*.md`, `ER_3_*.md`). Moduli **`fv_vincoli/regioni/emilia_romagna.py`** e
+**`fv_vincoli/regioni/er_dbtr.py`** (DBTR dal vivo), con la convenzione della tappa 3 definita dalla tappa 3b
+(`regioni/__init__.py`, copiato tale e quale, come la riga in fondo ad `analisi.esiti_strati` e i nomi di modulo con il
+punto in `fv_vincoli.modulo`). 45 strati nel registro sotto «tappa 3a: Emilia-Romagna», tutti `regione = copertura =
+"Emilia-Romagna"`, `modulo = "regioni.emilia_romagna"`, licenza **CC BY 4.0**, `mostrabile = true`, id con il prefisso `er_`.
+
+### Regionale al posto del nazionale
+
+Campi del registro (convenzione della tappa 3): `regione` (fuori regione l'esito si toglie), `sostituisce = ["<id
+nazionale>"]` (dentro la regione l'esito regionale, se disponibile, prende il posto dei nazionali; se è «non_disponibile»
+restano i nazionali e la nota dell'esito regionale lo dice); in più qui `valore_legale` («ufficiale», «adottato, in
+salvaguardia», «ricognitivo…»), copiato nell'esito. `regioni.applica` fa il resto. Casi propri dell'Emilia-Romagna:
+- la variante PAI 2025 copre solo Reno, Romagnoli e Marecchia-Conca: nel bacino del Po (Unità di gestione da
+  `er_uom`, o provincia PC/PR/RE/MO) gli esiti `er_frane_p*` sono «non_disponibile» → resta la mosaicatura ISPRA;
+- `copre(terreno, ctx)`: Emilia-Romagna sì/no dal codice ISTAT o dai confini dei Comuni di `er_comuni` (usato quando la
+  regione non è nel contesto).
+In `regole_idonee.toml` (`[ruoli]`) aggiunti gli id `er_*` ai ruoli `agricolo`, `siti_potenzialmente_inquinati`, `cave`,
+`impianti_fv`, `beni_tutelati` (`er_paesaggio_142_*`), `beni_culturali`.
+
+### Strati
+
+| id | sostituisce | norma / prudente | fonte |
+|---|---|---|---|
+| `er_paesaggio_136`, `_142_acque` (a, b, c), `_142_montagne` (d, e), `_142_boschi` (g), `_142_umide` (i), `_142_archeo` (m) | `paesaggio_136`, `paesaggio_142_*` | condiziona / esclude | PTPR adeguato, ricognizione DGR 1018/2026 (zip del catalogo, gli stessi della fase 17; d, e, i dal WFS del Patrimonio culturale) |
+| `er_paesaggio_142_parchi` (f, con le aree di protezione esterna) | – | condiziona / esclude | WFS Patrimonio culturale `rer_parchi_riserve_pl` |
+| `er_paesaggio_142_usi_civici` | `paesaggio_142_usi_civici` | condiziona / esclude | 286 aree accertate, 194 punti incerti, presenza per i 330 Comuni |
+| `er_tutele_ptpr` | – | condiziona / condiziona (ricognitivo) | mosaico PTPR/PTCP, artt. 13, 15, 17–23, 25 |
+| `er_alberi_monumentali`, `er_geositi` | – | segnala / condiziona | WFS Patrimonio culturale, catasto dei geositi |
+| `er_beni_archeologici` (diretta/indiretta nel tipo) | `aree_archeologiche` | condiziona / esclude | WFS Patrimonio culturale `ba_v_vincoli_pl` |
+| `er_alluvioni_p3/p2/p1` (PGRA vigente) | `alluvioni_p3/p2/p1` (ISPRA, CC BY-SA) | come gli ISPRA | AdBPo GeoNode, `<uom>_p{n}_<ambito>_vigente` |
+| `er_alluvioni_pgra3_p3/p2/p1` (III ciclo, in salvaguardia, accanto al vigente) | – | come sopra | AdBPo `<uom>_{h,m,l}_<ambito>_pda2025` |
+| `er_rischio_alluvioni` (R1–R4) | – | segnala / condiziona | AdBPo `aaa02_f_itb2018_classrisk` |
+| `er_frane_p4/p3/p2/p1` (variante PAI 2025, in salvaguardia) | `frane_pai_p4…p1` | come gli ISPRA | AdBPo `dissesto_versante_20260127`; solo UoM Reno, Romagnoli, Marecchia-Conca (nel bacino del Po resta ISPRA) |
+| `er_ps267` | – | esclude / esclude (da confermare) | AdBPo `ps267_20260127` |
+| `er_fasce_pai_a/b/c` | – | A esclude; B condiziona/esclude; C segnala/condiziona | AdBPo `paipo_fascia{a,b,c}_dis_fiume_vigente` |
+| `er_frane_inventario` (a1 attive, a2 quiescenti) | `iffi_frane` (CC BY-SA) | segnala / condiziona | carta inventario 1:10.000 (zip 158 MB) |
+| `er_frane_2023` (fascia 20 m ricostruita) | – | condiziona / esclude | frane del maggio 2023, agg. nov. 2025 |
+| `er_incendi` (solo bosco e pascolo, ultimi 15 anni) | `incendi_regionali` | esclude / esclude | catasto regionale 2003–2025; nota «verificare il catasto comunale» |
+| `er_microzonazione` (zone instabili L1–L3) | – | segnala / condiziona | WebMS (DPC, CNR-IGAG); Comune senza studio → «non disponibile» |
+| `er_siti_contaminati` (punti, `idoneita = da_verificare`, `fasce`) | `siti_bonifica` | segnala | anagrafe regionale (CSV, 1.455 siti) |
+| `er_rir` | – | segnala / condiziona | ARPAE, perimetri RIR (REST; lo zip del catalogo dà 404) |
+| `er_uso_suolo_agricolo`, `er_uso_suolo_bosco` (dissolti per classe e cella) | `uso_suolo_agricolo`, `uso_suolo_bosco` | informa; segnala / esclude | uso del suolo 2023 1:10.000 (WFS a tessere) |
+| `er_cave` (Qa, Qi, Qq) | `cave_miniere` | idonea (con `fasce`) | idem |
+| `er_discariche`, `er_impianti_fv` (Ro), `er_capacita_uso`, `er_colture` | – | informa | uso del suolo 2023, ARPAE, carta 1:50.000, iCOLT |
+| `er_dbtr_strade`, `_ferrovie`, `_cimiteri`, `_aeroporti`, `_elettrodotti` | – | esclude; esclude; condiziona/esclude; segnala; segnala/condiziona | DBTR via WMS, **al momento dell'analisi** |
+
+SIN di Fidenza e OGR di Bologna: nessun perimetro regionale aperto (catalogo: 0 risultati); restano nello strato
+nazionale `sin` dell'agente B. Le discariche ufficiali (`er_discariche`) sono solo informazione: la regola delle aree
+idonee usa lo strato OSM `discariche` per id (proposta: un ruolo `discariche`).
+
+Archivi ausiliari (senza voce nel registro): `er_comuni` (Comuni e presenza di usi civici; confine della regione),
+`er_uom` (Unità di gestione AdBPo), `er_ms_comuni` (stato della microzonazione).
+
+### DBTR dal vivo (`regioni/er_dbtr.py`)
+
+WFS 401 e scarico con credenziali: si interroga il WMS. Per strato una GetMap in EPSG:25832 (~1 m/pixel, 10 m per gli
+aeroporti), i pixel disegnati diventano poligoni, un GetFeatureInfo per pezzo (al più 12) dà classifica e tipo; fasce:
+strade A 60, B 40, C 30, D–F 20, vicinali 10 m (classifica mancante → 20 m) dall'asse più mezza carreggiata indicativa;
+ferrovie 30 m dalla piattaforma; cimiteri 200 m (solo `Ty_sub = 8`); elettrodotti DPA 46 m («prudente» 68 m); aeroporti
+entro 5 km. Prove dal vivo del 01/12: 3–11 s per terreno (cinque strati in parallelo), copia in memoria per un'ora. Si
+spegne con `FV_VINCOLI_DBTR=0` o `ctx["dbtr_dal_vivo"] = False` (esito «non disponibile» con il motivo). Limiti: geometria
+dal disegno; niente perimetro dei centri abitati; nessuna tensione delle linee.
+
+### Cumulo: terza fonte CC BY (proposta d'interfaccia)
+
+`er_impianti_fv.sqlite` ha gli attributi degli archivi dell'agente D (`area_m2`, `mwp_stimati` a 0,50 MWp/ha, `anno_fonte`
+«≤2023», `fonti`, `lon`, `lat`). `regioni.emilia_romagna.aggiungi_al_cumulo(risultato, terreno, ctx)` prende l'uscita di
+`intorno.cumulo_fasce` e aggiunge, per fascia, gli impianti regionali **non** già in OSM o TZ-SAM (sovrapposizione ≥ 30 %
+del più piccolo, come `impianti_fv.doppioni`): `n_er`, somme aggiornate, fonte CC BY 4.0 e `nota_er`. Non tocca i due
+archivi né le licenze di OSM e TZ-SAM. Per agganciarla basta, in `analisi.analizza` dopo `cumulo_fasce`:
+`cumulo = _chiama("regioni.emilia_romagna", "aggiungi_al_cumulo", cumulo, terreno, ctx)[0] or cumulo` (non fatto qui: lo decide il
+coordinatore con l'agente D).
+
+### Comandi sul server
+
+Procedura passo passo in [`../AGGIORNAMENTO_FV18_TAPPA3_ER.md`](../AGGIORNAMENTO_FV18_TAPPA3_ER.md). In breve:
+`python -m fv_vincoli.regioni.emilia_romagna scarica --tmp /srv/lavoro/fv_vincoli_tmp/er` (tutto, ~1–2 GB temporanei, 1–2 ore: l'uso
+del suolo 2023 si scarica a tessere di 10 km), `--solo <id>…` per uno strato, `--bbox O S E N` per una prova, `elenco`.
+
+### Prove
+
+`tests/test_er.py` (17 prove, senza rete; campioni `tests/campioni/er_siti_contaminati.csv`, `er_uso_suolo.geojson`):
+registro, prevalenza dentro/fuori con `regioni.applica`, area utile col regionale dentro e col nazionale fuori, usi civici nei tre casi, variante
+PAI fuori dalle UoM, incendi con scadenze, siti contaminati con le fasce, microzonazione assente, costruttori da file
+sintetici, DBTR con un WMS finto (PNG disegnato, GetFeatureInfo, copia, errore), cumulo senza doppioni.
+
+### Prove dal vivo (01/12/2026)
+
+Archivi costruiti sui riquadri di Rimini/Valmarecchia (12,38–12,62 E, 43,96–44,08 N) e di Budrio (11,50–11,60 E,
+44,52–44,60 N), analisi di tre particelle vere (300 kWp, CER, lettura «prudente», archivi nazionali assenti):
+- **Verucchio L797 f. 9 p. 348** (3.256 m²): PGRA vigente P2 e III ciclo P2 su tutto il terreno, capacità d'uso II,
+  colture permanenti, strada comunale con fascia (14 %), area aeroportuale a 3,1 km, sito dell'anagrafe a 155 m;
+- **Rimini H294 f. 105 p. 1046** (4.598 m²): art. 136 su tutto il terreno (Covignano), PTPR art. 19 (90 %), bosco a 84 m,
+  fasce stradali (34 %);
+- **Budrio B249 f. 85 p. 14** (7.991 m²): PGRA vigente P2 e P1 su tutto il terreno, P3 vigente a 33 m ma **P3 del III
+  ciclo su tutto il terreno**, rischio R2, capacità d'uso II, seminativi.
+Tempi dell'analisi 2–7 s (DBTR compreso). Esiti in `/home/claude/dati_tappe/T3a/prove/` (fuori dal repository).

@@ -127,6 +127,13 @@ def esiti_strati(terreno, ctx: dict, strati: list[dict]) -> list[dict]:
             except Exception as e:   # noqa: BLE001
                 log.exception("fv_vincoli: strato %s non valutato", s["id"])
                 esiti.append(esito_vuoto(s, "non_disponibile", f"valutazione non riuscita ({e.__class__.__name__})"))
+    # strati regionali (tappa 3): fuori regione si tolgono, dentro prevalgono su quelli in `sostituisce`
+    reg = modulo("regioni")
+    if reg is not None and callable(getattr(reg, "applica", None)):
+        try:
+            esiti = reg.applica(esiti, strati, ctx)
+        except Exception:   # noqa: BLE001
+            log.exception("fv_vincoli: sostituzioni regionali non applicate")
     ordine = {g: i for i, g in enumerate(NOMI_GRUPPI)}
     esiti.sort(key=lambda e: (ordine.get(e.get("gruppo"), 99), e.get("strato", "")))
     return esiti
