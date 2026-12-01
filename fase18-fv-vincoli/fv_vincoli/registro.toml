@@ -268,7 +268,7 @@ note = "Perimetri trasmessi dall'Italia alla Commissione a fine 2024; la trasmis
 id = "aree_protette"
 nome = "Aree naturali protette (parchi nazionali e regionali, riserve, altre aree EUAP)"
 gruppo = "ambiente"
-effetto = "condiziona"
+effetto = "esclude"
 effetto_prudente = "esclude"
 norma = "L. 394/1991 artt. 11, 12, 13 e 32 (regolamento e piano del parco, nulla osta dell'Ente, aree contigue); leggi regionali sulle aree protette; anche bene paesaggistico (D.Lgs. 42/2004 art. 142 c. 1 f)"
 fascia_m = 0
@@ -282,7 +282,7 @@ anno = "2026"
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_ambiente"
-note = "Lettura prudente «esclude»: i piani dei parchi di regola vietano il FV a terra nelle zone A e B; nelle zone C e D e nelle aree contigue può essere ammesso con il nulla osta dell'Ente: verificare il piano e il regolamento. Ripiego (se l'EEA non risponde): parchi nazionali e regionali del SITAP (senza riserve; licenza non dichiarata)."
+note = "Esclude in entrambe le letture (decisione V5 di Paolo, 30/11/2026). I piani dei parchi di regola vietano il FV a terra nelle zone A e B; nelle zone C e D e nelle aree contigue può essere ammesso con il nulla osta dell'Ente: verificare il piano e il regolamento. Ripiego (se l'EEA non risponde): parchi nazionali e regionali del SITAP (senza riserve; licenza non dichiarata)."
 
 [[strato]]
 id = "iba"
