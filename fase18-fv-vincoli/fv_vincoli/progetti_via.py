@@ -252,7 +252,8 @@ def mase_info(html_: str) -> dict:
     out = {"titolo": campo("Progetto"), "opera": campo("Opera"), "tipologia_opera": campo("Tipologia di opera"),
            "regioni": [x.strip() for x in campo("Regioni").split(",") if x.strip()],
            "province": [x.strip() for x in campo("Province").split(",") if x.strip()],
-           "comuni": [x.strip() for x in campo("Comuni").split(",") if x.strip()], "procedure": []}
+           "comuni": [x.strip() for x in campo("Comuni").split(",") if x.strip() and not re.match(r"nessun", x.strip(), re.I)],
+           "procedure": []}
     tab = re.search(r'class="table DatiAmministrativiResTable">(.*?)</table>', html_, re.S)
     if tab:
         blocchi = re.split(r'<tr class="trProcedura">', tab.group(1))[1:]
