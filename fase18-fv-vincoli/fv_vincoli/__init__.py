@@ -67,7 +67,8 @@ def registro(percorso: Path | None = None) -> list[dict]:
 def modulo(nome: str):
     """Il modulo `fv_vincoli.<nome>` se esiste, altrimenti None (senza errore: lo scrive un altro agente). Un modulo che
     esiste ma non si importa (errore nel codice) fa scrivere l'errore nel registro e vale come assente."""
-    if not nome or not nome.replace("_", "").isalnum():
+    # nomi con il punto per i sottopacchetti (tappa 3: «regioni.puglia»), ogni parte alfanumerica
+    if not nome or not all(x.replace("_", "").isalnum() for x in nome.split(".")):
         return None
     pieno = f"{__name__}.{nome}"
     if importlib.util.find_spec(pieno) is None:
