@@ -5,9 +5,19 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-11-30T12:00:00Z</updated>
+  <updated>2026-12-01T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
+  <entry>
+    <title>1 dicembre 2026 – Modelli 3D più rapido dove ci sono le sagome dell&#x27;IGM</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261201</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261201"/>
+    <updated>2026-12-01T12:00:00Z</updated>
+    <summary>Modelli 3D più rapido dove ci sono le sagome dell&#x27;IGM</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Territorio › Modelli 3D: dove ci sono le sagome del DBSN dell&amp;#x27;Istituto Geografico Militare, gli edifici compaiono subito, senza aspettare OpenStreetMap; le altezze di OpenStreetMap arrivano poco dopo e la pagina le aggiunge da sola.&lt;/li&gt;&lt;li&gt;Territorio › Modelli 3D: la nota sotto la mappa, l&amp;#x27;immagine e il report citano solo le fonti della zona che si vede (prima, passando da una città all&amp;#x27;altra, poteva restare la fonte della città precedente) e dicono «sagoma del DBSN dell&amp;#x27;IGM» per le sagome dell&amp;#x27;IGM.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-collegamenti&quot;&gt;&lt;a href=&quot;https://eugenio.statocritico.it/modelli3d.html&quot;&gt;Modelli 3D&lt;/a&gt; · &lt;a href=&quot;https://github.com/StatoCritico/eugenio/releases/tag/v2026.11.30e&quot;&gt;Release v2026.11.30e su GitHub&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>30 novembre 2026 – Edifici 3D in tutta Italia: sagome dell&#x27;IGM, altezze regionali e più LiDAR</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261130-2</id>
