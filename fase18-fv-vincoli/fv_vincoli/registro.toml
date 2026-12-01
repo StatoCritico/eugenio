@@ -972,3 +972,58 @@ modulo = "sole"
 archivio = ""
 note = "Esposizione da NO a NE con pendenza oltre il 5 %: producibilità minore e ombre più lunghe."
 
+
+# ---------------------------------------------------------------- tappa 4 (iter e concorrenza, 01/12/2026)
+[[strato]]
+id = "progetti_via_mase"
+nome = "Progetti FV e agrivoltaici in VIA di competenza statale (MASE)"
+gruppo = "rete"
+effetto = "informa"
+norma = "D.Lgs. 152/2006 artt. 19-27 e all. II (VIA statale: FV oltre 10 MW, art. 31 c. 6 D.L. 77/2021); all. VII (impatti cumulativi)"
+fascia_m = 0
+vicino_m = 0
+fonte = "MASE, portale Valutazioni e Autorizzazioni Ambientali (va.mite.gov.it), tipologie «Fotovoltaici» e «Agrivoltaici»"
+url = "https://va.mite.gov.it/it-IT/Ricerca/ViaTipologia?tipologiaID=38"
+licenza = "non dichiarata («Tutti i diritti riservati» nel piè di pagina): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati del portale Valutazioni Ambientali del MASE"
+copertura = "nazionale"
+mostrabile = false
+modulo = "concorrenza"
+archivio = "progetti_via_mase"
+note = "Archivio per comune (formato progetti_via, non § 2): progetti, stato normalizzato, potenza dal titolo, comuni ISTAT. Solo numeri aggregati nella «Concorrenza sulla rete». Costruito da progetti_via.py (~1.700 schede, ~40 minuti)."
+
+[[strato]]
+id = "progetti_via_er"
+nome = "Progetti FV e agrivoltaici in VIA regionale (Emilia-Romagna, ViaVas)"
+gruppo = "rete"
+effetto = "informa"
+norma = "D.Lgs. 152/2006 artt. 19-27-bis; L.R. Emilia-Romagna 4/2018"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna, banca dati ViaVas"
+url = "https://serviziambiente.regione.emilia-romagna.it/viavasweb/ricerca"
+licenza = "non dichiarata: solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati della banca dati ViaVas della Regione Emilia-Romagna"
+copertura = "Emilia-Romagna"
+mostrabile = false
+modulo = "concorrenza"
+archivio = "progetti_via_er"
+note = "Procedure con «voltaic» nel titolo, riunite per progetto (comune in comune e potenza entro il 2 %)."
+
+[[strato]]
+id = "impianti_fer_puglia"
+nome = "Anagrafe degli impianti FER della Puglia (D.G.R. 2122/2012) – fotovoltaico"
+gruppo = "rete"
+effetto = "informa"
+norma = "D.G.R. Puglia 2122/2012 e D.D. Servizio Ecologia 162/2014 (impatti cumulativi, Criterio A)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Puglia, SIT Puglia – servizio ImpiantiFERDGR2122, «FOTOVOLTAICO – Area Impianti»"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/ImpiantiFERDGR2122/MapServer/2"
+licenza = "non dichiarata (metadato INSPIRE: «ancora da valutare»): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati del SIT Puglia (anagrafe FER, D.G.R. 2122/2012)"
+copertura = "Puglia"
+mostrabile = false
+modulo = "concorrenza"
+archivio = "impianti_fer_puglia"
+note = "Formato § 2, tipo = categoria (realizzato, autorizzato, in_valutazione, escluso). Serve alla concorrenza (autorizzati e in valutazione) e all'IPC (tutte le categorie tranne escluso)."

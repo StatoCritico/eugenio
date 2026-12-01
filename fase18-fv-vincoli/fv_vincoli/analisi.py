@@ -567,8 +567,12 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
             r_rete = {"disponibile": False, "nota": f"rete elettrica non letta ({e.__class__.__name__})"}
     # «Concorrenza sulla rete» (tappa 4): progetti in iter nei comuni delle fasce, con la cabina primaria della rete
     try:
-        from .concorrenza import concorrenza as _conc
-        conc = _conc(terreno, ctx, fasce, r_rete)
+        from .concorrenza import _cabina, concorrenza as _conc
+        conc = ctx.pop("_concorrenza", None)              # già calcolata da concorrenza.valuta (esiti del registro)
+        if isinstance(conc, dict) and conc.get("fasce_km") == fasce:
+            _cabina(conc, r_rete)
+        else:
+            conc = _conc(terreno, ctx, fasce, r_rete)
     except Exception as e:   # noqa: BLE001
         log.exception("fv_vincoli: concorrenza non calcolata")
         conc = {"disponibile": False, "fasce_km": fasce, "fasce": [], "nota": f"concorrenza non calcolata ({e.__class__.__name__})"}

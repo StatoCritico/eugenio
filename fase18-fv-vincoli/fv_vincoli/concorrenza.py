@@ -314,6 +314,47 @@ def _cabina(out: dict, rete: dict | None) -> None:
         out["criticita_comune"] = rete["criticita_comune"]
 
 
+STRATI = {   # id del registro → (fonte nei numeri della fascia, archivio)
+    "econnextion": ("econnextion", ECONNEXTION),
+    "progetti_via_mase": ("via", f"{PREFISSO_VIA}mase.sqlite"),
+    "progetti_via_er": ("via", f"{PREFISSO_VIA}er.sqlite"),
+    "impianti_fer_puglia": ("puglia", PUGLIA),
+}
+
+
+def valuta(terreno, ctx: dict) -> list[dict]:
+    """Esiti § 4 (effetto «informa», gruppo «rete») degli archivi della concorrenza: «vicino» se nella fascia più ampia ci
+    sono MW in iter di quella fonte, «nessuna» se no, «non_disponibile» se l'archivio manca. Il calcolo resta in
+    ctx["_concorrenza"] perché l'analisi non lo rifaccia. Senza geometrie e senza elementi (fonti solo per elaborazioni)."""
+    c = concorrenza(terreno, ctx)
+    if isinstance(ctx, dict):
+        ctx["_concorrenza"] = c
+    cart = _cartella((ctx or {}).get("dati"))
+    from . import registro
+    try:
+        per_id = {s["id"]: s for s in registro()}
+    except Exception:   # noqa: BLE001
+        per_id = {}
+    out = []
+    ult = (c.get("fasce") or [None])[-1]
+    for sid, (chiave, nome_file) in STRATI.items():
+        s = per_id.get(sid, {"nome": sid, "gruppo": "rete", "effetto": "informa", "fonte": "", "licenza": "", "norma": ""})
+        base = {"strato": sid, "nome": s.get("nome", sid), "gruppo": s.get("gruppo", "rete"), "effetto": "informa",
+                "area_m2": 0, "quota": 0, "distanza_m": None, "elementi": [], "norma": s.get("norma", ""),
+                "fonte": s.get("fonte", ""), "licenza": s.get("licenza", ""), "anno": "", "mostrabile": False}
+        if cart is None or not (cart / nome_file).exists() or not ult:
+            out.append({**base, "esito": "non_disponibile", "nota": "archivio non ancora preparato sul server"})
+            continue
+        f = ult.get(chiave) or {}
+        mw = float(f.get("mw") or 0)
+        n = f.get("n")
+        nota = (f"{mw:.0f} MW in iter".replace(".", ",") + (f" ({n} progetti)" if n is not None else "")
+                + f" nei comuni entro {ult['km']:g} km (quota dei comuni dentro la fascia)")
+        out.append({**base, "esito": "vicino" if mw > 0 else "nessuna", "nota": nota,
+                    "anno": (leggi_info(cart / nome_file).get("edizione") or "")[:4]})
+    return out
+
+
 def riassunto(c: dict) -> str:
     """Una riga per pagina e relazione: stima nella fascia più ampia."""
     if not c or not c.get("disponibile") or not c.get("fasce"):

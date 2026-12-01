@@ -261,3 +261,15 @@ def test_analizza_ha_la_concorrenza(dati, monkeypatch):
     assert c["disponibile"] and [f["km"] for f in c["fasce"]] == [2, 10] and c["cabina_primaria"]["livello"] == "GIALLO"
     assert any("Terna" in f["testo"] for f in d["fonti"])
     json.dumps(d)
+
+
+def test_valuta_esiti_del_registro(dati, tmp_path):
+    ctx = {"dati": dati, "fasce_km": [1, 20]}
+    es = {e["strato"]: e for e in CO.valuta(terreno(), ctx)}
+    assert set(es) == {"econnextion", "progetti_via_mase", "progetti_via_er", "impianti_fer_puglia"}
+    assert es["progetti_via_mase"]["esito"] == "vicino" and es["progetti_via_mase"]["effetto"] == "informa"
+    assert es["impianti_fer_puglia"]["esito"] == "non_disponibile" and es["econnextion"]["esito"] == "vicino"
+    assert all(not e["elementi"] and e["mostrabile"] is False for e in es.values())
+    assert ctx["_concorrenza"]["disponibile"]                     # l'analisi non la ricalcola
+    vuoti = CO.valuta(terreno(), {"dati": tmp_path / "manca"})
+    assert all(e["esito"] == "non_disponibile" for e in vuoti)
