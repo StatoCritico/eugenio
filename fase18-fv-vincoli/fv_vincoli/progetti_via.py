@@ -14,7 +14,7 @@ Fonti (ricerca in `ricerche/T4_iter_concorrenza.md`):
   solo elaborazioni, archivio `progetti_via_er.sqlite`.
 * **puglia** – anagrafe degli impianti FER della D.G.R. 2122/2012 sul SIT Puglia (servizio ArcGIS
   `Operationals/ImpiantiFERDGR2122/MapServer/2`, «FOTOVOLTAICO – Area Impianti», ~3.700 poligoni con stato della pratica,
-  stato dell'impianto, VIA e categoria d'impatto). Metadato INSPIRE: licenza «ancora da valutare» → solo elaborazioni,
+  stato dell'impianto, VIA e categoria d'impatto). Licenza non dichiarata (la scheda RNDT su dati.gov.it riporta solo quella del catalogo) → solo elaborazioni,
   archivio `impianti_fer_puglia.sqlite` nel formato § 2 del contratto (serve anche all'IPC del Criterio A).
 
 Formato di `progetti_via_<fonte>.sqlite` (proposta per il contratto, § 2-bis):
@@ -84,7 +84,7 @@ FONTI = {
            "copertura": "Emilia-Romagna"},
     "puglia": {"id": "impianti_fer_puglia", "nome": "Anagrafe degli impianti FER della Puglia (D.G.R. 2122/2012) – fotovoltaico",
                "fonte": "Regione Puglia, SIT Puglia – anagrafe impianti FER (D.G.R. 2122/2012)", "url": PUGLIA_FER,
-               "licenza": "non dichiarata (metadato INSPIRE: «ancora da valutare»): solo elaborazioni",
+               "licenza": "non dichiarata (servizio senza licenza; su dati.gov.it la CC BY 4.0 è quella del catalogo RNDT): solo elaborazioni",
                "attribuzione": "Elaborazione EuGEnio su dati del SIT Puglia (anagrafe FER, D.G.R. 2122/2012)",
                "copertura": "Puglia"},
 }
