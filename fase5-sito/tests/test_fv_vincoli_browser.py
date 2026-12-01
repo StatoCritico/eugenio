@@ -136,6 +136,11 @@ def test_analisi_relazione_e_collegamento(browser, base):
     assert pg.locator("[data-titolo='Area utile nei due scenari'] tbody tr").count() == 2
     assert pg.locator("[data-titolo='Per particella'] tbody tr").count() == 2
     assert "Cabina primaria più vicina" in testo and "CC BY-NC 4.0, uso non commerciale" in testo
+    # tappa 4: «Concorrenza sulla rete» nel terzo blocco, una riga per fascia, solo numeri aggregati
+    assert "Concorrenza sulla rete" in testo and "massimo tra le fonti" in testo
+    assert pg.locator("[data-titolo='Progetti FV in iter nei comuni dentro le fasce'] tbody tr").count() == 5
+    terzo = pg.locator("#esiti .domanda-vincoli").nth(2).inner_text()
+    assert "Concorrenza sulla rete" in terzo and "Cabina primaria più vicina: CP DI PROVA" in terzo
     # con la CER e la classe «ordinaria» niente «non riconosciuta: regime ordinario»
     assert "non riconosciuta" not in testo and "Per la CER l'area idonea non serve" in testo
     for v in ("Destinazione urbanistica", "Usi civici", "MT/BT", "Gasdotti", "Acquedotti"):
