@@ -114,3 +114,17 @@ dati.regione.basilicata.it). I nomi dei servizi e le licenze sono stati letti ne
 File in `/home/claude/dati_tappe/T3b/` (fuori dal repository): `prove/ferrandina.geojson` (D547 Fg. 66 p.lla 220, dal
 WFS catastale), `prove/murgia.geojson` (Altamura A225 Fg. 123 p.lla 15), archivi della Puglia sul riquadro 16,40–16,65
 E × 40,75–40,95 N in `archivi/`, esiti in `prove/esiti_*.json`. Vedi il resoconto (README, sezione della tappa 3b).
+
+Risultati (01/12/2026, archivi della Puglia costruiti dal vivo su riquadro; strati nazionali assenti nel workspace):
+- archivi: PPTR 136 2 elementi, PPTR 142 503, UCP 1.605, vincolo idrogeologico 53, R.R. 24/2010 3.250 (uno strato
+  raster dei coni visuali saltato), PAI AP 8, MP 5, BP 5, rischio 68, incendi 80 punti, censimento FER 241 (il servizio
+  rifiuta il parametro `objectIds`: l'adattatore passa da sé a `where OBJECTID IN (…)`), SIN 0 nel riquadro;
+- **Murgia** (Altamura, A225 Fg. 123 p.lla 15, 3,17 ha, 900 kWp, CER): UCP «Siti di rilevanza naturalistica: Murgia
+  Alta» e area di rispetto dei boschi su tutto il terreno; bosco del PPTR a 12 m; incendio di bosco del 28/06/2022 a
+  163 m; aree non idonee R.R. 24/2010 (SIC/ZPS, IBA, sistema di naturalità) su tutto il terreno; nessun PAI; impianti del
+  censimento entro 20 km: FV 51 realizzati (165 ha), 4 autorizzati (53 ha), 4 in iter (155 ha), 5 decaduti; eolico 47
+  realizzati; il più vicino a 3,8 km. Idoneità «da verificare» (mancano gli altri archivi), regola `pug_stazioni_300`
+  valutata. Giudizio «da verificare».
+- **Ferrandina** (D547 Fg. 66 p.lla 220, 6,05 ha): gli strati `bas_*` sono «non disponibili» (RSDI non raggiungibile);
+  nessun esito `pug_*` (tolti fuori regione).
+Esiti completi in `/home/claude/dati_tappe/T3b/prove/esiti_murgia.json` e `esiti_ferrandina.json`.
