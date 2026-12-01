@@ -2160,3 +2160,27 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .classe-idonee-da_verificare { background: #a35f00; }
 .classe-idonee-non_idonea { background: #c62828; }
 .classe-idonee-ordinaria { background: #616161; }
+/* (01/12/2026, fase 18, tappa 5) strumenti dell'analista: «Personalizza», «In breve», scelte dell'analista, confronto */
+.personalizza { display: grid; gap: .35rem; margin: var(--s2) 0; }
+.personalizza .gruppo-effetto { border-top: 1px solid var(--linea); padding-top: .35rem; }
+.personalizza .riga-effetto { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: .5rem; align-items: center; }
+.personalizza .riga-effetto > span { min-width: 0; overflow-wrap: anywhere; }
+.personalizza .riga-effetto select { width: 100%; }
+.personalizza .riga-effetto.cambiata > span { font-weight: 700; }
+.personalizza .riga-effetto.gruppo > span { font-weight: 600; }
+.personalizza details { margin: .2rem 0 .2rem .8rem; }
+.personalizza details summary { cursor: pointer; font-size: var(--c-s); }
+.personalizza .riga-effetto small { display: block; color: var(--tenue); font-weight: 400; font-size: var(--c-xs); }
+.personalizza .vieta-nota { color: var(--attenzione); }
+@media (max-width: 600px) { .personalizza .riga-effetto { grid-template-columns: 1fr; gap: .15rem; } }
+.in-breve { display: grid; gap: .5rem; margin: var(--s2) 0 var(--s3); }
+.in-breve .risposta { padding: .45rem .7rem; border: 1px solid var(--bordo); border-left-width: 6px; border-radius: 6px; background: var(--rialzo); }
+.in-breve .risposta b { display: block; font-family: var(--titoli); }
+.in-breve .risposta p { margin: .15rem 0 0; }
+.in-breve .sem-rosso { border-left-color: #d32f2f; } .in-breve .sem-arancione { border-left-color: #f08a00; }
+.in-breve .sem-giallo { border-left-color: #e0b400; } .in-breve .sem-verde { border-left-color: #2e9d4f; }
+.in-breve .sem-grigio { border-left-color: #9a9a9a; }
+.scelte-analista { margin: var(--s2) 0 var(--s3); }
+.confronto-vincoli { margin-top: var(--s4); padding-top: var(--s2); border-top: 2px solid var(--linea); }
+.confronto-vincoli h3 { font: 700 var(--c-m)/1.25 var(--titoli); margin: 0 0 var(--s2); }
+.confronto-vincoli .questa td:first-child { font-weight: 700; }

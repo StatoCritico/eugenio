@@ -887,3 +887,85 @@ Aggiornamento consigliato: una volta al mese, come Econnextion.
 2. Lettere per la licenza: MASE (DG Valutazioni ambientali), Regione Emilia-Romagna (Area VIA), Regione Puglia (SIT e
    anagrafe FER); Piemonte (SIVIA) e Liguria hanno servizi con le geometrie dei progetti in VIA: prossimi da provare.
 3. Se mettere i numeri della concorrenza anche nel CSV scaricabile (ora solo pagina e PDF).
+
+## Strumenti dell'analista (tappa 5)
+
+Tappa 5, 01/12/2026 (senza «Disegna un vincolo», che diventa una tappa 6 eventuale, decisione di Paolo). Codice in
+`fv_vincoli/analisi.py` (funzioni sotto il commento «tappa 5»), rotte in `fase4-server/servizio/fv_vincoli.py`, relazione
+in `fase4-server/servizio/fv_vincoli_relazione.py`, pagina in `fase5-sito/sito/fv_vincoli.js` e `fv-vincoli.html`.
+Nessun archivio nuovo: **niente da fare sul server** oltre al solito aggiornamento del codice.
+
+### 1. «Personalizza»: effetti scelti dall'utente
+
+- Riquadro «Personalizza gli effetti dei vincoli» (sotto i parametri dell'area utile): per ogni **gruppo** e, aprendo il
+  gruppo, per ogni **strato** un menu «come la lettura / come il gruppo», «esclude», «condiziona», «da verificare»
+  («segnala»). Si possono cambiare solo gli strati che escludono, condizionano o segnalano in almeno una lettura (non le
+  aree idonee né gli strati informativi). Lo strato prevale sul suo gruppo.
+- Corpo della richiesta: `effetti_utente = {id strato o gruppo: "esclude" | "condiziona" | "segnala"}` (al più 80; id
+  sconosciuto o effetto non cambiabile → 422). Nel contesto dei moduli: `ctx["effetti_utente"]`. Nel collegamento in forma
+  compatta: `eu=natura2000.s~paesaggio.e` (`e`, `c`, `s`).
+- `analisi.applica_scelte`: si applica **dopo la lettura** e **dopo** `idonee.classifica` (le aree idonee seguono la legge,
+  non il criterio dell'analista), a tutte e due le letture: `effetto`, `effetto_prudente` e `letture[*]` diventano quello
+  scelto, l'originale resta in `effetti_originali`. Passando a «esclude» la parte esclusa è quella della lettura che già
+  escludeva (o tutta la parte coperta); passando a un effetto più lieve non esclude più niente.
+- Risposta: `effetti_utente`, `parametri.effetti_utente`, `scelte_analista` (una riga per strato toccato: chiave usata,
+  effetti nelle due letture, scelto, `differenza` per lettura e `differenza_lettura` = «uguale», «più severa», «meno
+  severa», esito, `vieta`, `tetto`, `nota`). Nella pagina tabella «Scelte dell'analista» sotto il giudizio; nel PDF sezione
+  «Scelte dell'analista»; nel CSV una sezione.
+- **Regola prudente (da confermare con Paolo)**: si può togliere l'esclusione anche a uno strato che vieta, ma se lo strato
+  tocca il terreno (interferenza o fascia) il giudizio di quella lettura è **al più «critico»**, con la nota in testa ai
+  motivi (`tetto_giudizio`). «Vietano» = gli strati che escludono nella lettura «norma» (frane P4–P3, alluvioni P3, incendi,
+  Natura 2000…) più Natura 2000 e parchi (`VIETANO`, V5: il registro dà ai parchi «condiziona» nella «norma», quindi per i
+  parchi la regola scatta nella lettura «prudente»). Esclusa la pendenza (`SENZA_TETTO`): ha la sua soglia modificabile.
+  Rendere più severo uno strato non ha limiti.
+
+### 2. Area utile scaricabile (GeoJSON)
+
+- Già c'era (agente E) per il solo scenario scelto; ora un **elemento per scenario** (FV a terra, agrivoltaico) della
+  lettura scelta, solo dove la geometria si può dare (V3: tutti gli strati che la tagliano mostrabili, senza stime). Ogni
+  area ha `tagliata_da` (strato, nome, licenza, attribuzione, mostrabile) e `motivo_non_scaricabile`; la risposta ha
+  `proprieta_area_utile` (particelle, parametri, fonti, attribuzione del catasto, avvertenza).
+- Proprietà di ogni elemento: scenario, lettura, particelle, superficie del terreno e utile, quota, potenza, ha/MWp, margine,
+  pezzo minimo, pendenze, SIN, effetti scelti, strati che la tagliano, fonti, attribuzioni, licenza, avvertenza, versione.
+  La FeatureCollection ha `licenza` e `non_inclusi` (scenari tolti con il motivo). `analisi.area_utile_geojson(esito,
+  lettura)` (Python, per prove e riga di comando) e `geojsonUtile()` della pagina sono gemelle.
+- Licenza **CC BY 4.0** (decisione di Paolo); **CC BY-SA 4.0** se la tagliano strati CC BY-SA (alluvioni ISPRA, IFFI), come
+  la relazione che li usa (**da confermare**). Pulsante spento con la spiegazione sotto (`#motivo-utile`, anche nel
+  `title`); nel PDF la voce «Area utile in GeoJSON» dice se si scarica e perché no.
+
+### 3. Confronto tra terreni
+
+- Ogni analisi riuscita entra nella tabella «Confronto tra i terreni analizzati» (al più 5, **solo in memoria** finché la
+  pagina è aperta: la pagina non usa archivi del browser). La stessa analisi (stesse particelle e parametri) sostituisce la
+  vecchia. Colonne: terreno (potenza, scelte dell'analista), superficie, utile a terra, utile agrivoltaico, classe
+  d'idoneità, giudizio (nella lettura scelta), impianti nella fascia scelta (menu; predefinita 5 km o la più lontana),
+  distanza dalla cabina primaria; «×» toglie una riga, «Svuota il confronto».
+- Casella «Aggiungi alla relazione (PDF) l'appendice «Confronto»»: il corpo della relazione porta `confronto` (i corpi delle
+  altre analisi, al più 4) e `confronto_fascia_km`; il server **rifà** le analisi (nel PDF mai numeri presi dal browser),
+  peso 5 per analisi nel limite per IP; un'analisi che non riesce resta in tabella con l'errore. `analisi.riga_confronto`
+  (Python) e `rigaConfronto` della pagina sono gemelle. Più particelle della stessa analisi restano un terreno solo.
+
+### 4. Relazione: le tre domande più chiare
+
+Copertina (giudizio, mappa) → **Indice** con i numeri di pagina e i segnalibri del PDF → **«In breve: le tre domande»**
+(una pagina: per ciascuna domanda risposta, semaforo e al più 6 punti, da `analisi.risposte_domande`, anche nella risposta
+come `risposte[lettura]` e nella pagina nel riquadro «In breve») → «Scelte dell'analista» (se ci sono) → dettagli
+«1. Si può fare?» (pagina nuova), «2.», «3.» → verifiche non fatte, avvertenza → «Appendice – Confronto» (se chiesta).
+In `report.py` due campi nuovi di `Sezione`, validi solo nel PDF: `nuova_pagina` e `indice` (segnaposto dell'indice di
+fpdf2); gli altri formati li ignorano.
+
+### Prove
+
+```bash
+P=/home/claude/wt/venvE/bin/python
+$P -m pytest -q fase18-fv-vincoli/tests/test_strumenti_analista.py          # 6 prove
+(cd fase4-server && $P -m pytest -q tests/test_fv_vincoli_t5.py tests/test_report.py)
+(cd fase5-sito && $P -m pytest -q tests/test_fv_vincoli_t5_browser.py)      # Chromium, ?prova=1
+```
+
+### Da confermare con Paolo
+
+- Regola prudente sugli strati che vietano (al più «critico») e l'elenco `VIETANO`/`SENZA_TETTO`.
+- GeoJSON CC BY-SA 4.0 quando lo tagliano strati CC BY-SA (eccezione alla decisione «CC BY 4.0»).
+- Il registro dà ai parchi (`aree_protette`) «condiziona» nella lettura «norma», mentre V5 dice che escludono: da allineare
+  (lo fa chi cura il registro dell'ambiente).

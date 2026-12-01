@@ -759,3 +759,26 @@ def test_regola_file_excel_ods():
         assert cit in " ".join(solo_testo_odf(piede).split())                # 3. piè di stampa di ogni pagina
         assert 'style:master-page-name="Default"' in x
         assert not any(n.startswith("Object") for n in zipfile.ZipFile(io.BytesIO(b)).namelist())
+
+
+def test_pdf_nuova_pagina_e_indice():
+    """Sezioni su pagina nuova e indice con i numeri di pagina e i segnalibri (01/12/2026, relazione dei vincoli FV);
+    negli altri formati i due campi si ignorano."""
+    from pypdf import PdfReader
+    d = R.Documento(titolo="Prova dell'indice", sezioni=[
+        R.Sezione(titolo="Copertina", blocchi=[R.Paragrafo(testo="primo")]),
+        R.Sezione(titolo="Indice", nuova_pagina=True, indice=True),
+        R.Sezione(titolo="In breve", blocchi=[R.Paragrafo(testo="riassunto")]),
+        R.Sezione(titolo="Dettagli", nuova_pagina=True, blocchi=[R.Paragrafo(testo="dettagli")])],
+        fonti=[R.Fonte(testo="una fonte")])
+    r = PdfReader(io.BytesIO(R.genera(d, "pdf")))
+    assert len(r.pages) == 4
+    t = " ".join(r.pages[1].extract_text().split())
+    assert "Copertina 1" in t and "In breve 3" in t and "Dettagli 4" in t and "Fonti e attribuzioni 4" in t
+    assert [o.title for o in r.outline] == ["Copertina", "In breve", "Dettagli", "Fonti e attribuzioni"]
+    assert "Dettagli" in r.pages[3].extract_text() and "Dettagli" not in r.pages[2].extract_text()
+    for f in ("docx", "odt", "xlsx", "ods"):
+        assert R.genera(d, f)
+    # senza indice: niente segnalibri, come prima
+    d2 = R.Documento(titolo="x", sezioni=[R.Sezione(titolo="A", blocchi=[R.Paragrafo(testo="a")])])
+    assert not PdfReader(io.BytesIO(R.genera(d2, "pdf"))).outline

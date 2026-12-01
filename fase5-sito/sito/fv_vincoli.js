@@ -25,6 +25,12 @@
 // accendibili distinti (POST /api/fv-vincoli/impianti, cerchio della fascia più lontana; TZ-SAM con nota NC e modifiche), cabina primaria più vicina, righello. Collegamento
 // salvabile: solo dati catastali e opzioni (mai file).
 // Con ?prova=1 niente server: risposte SINTETICHE generate qui (e dati di rete sintetici di rete.js), dichiarate in pagina.
+// Tappa 5 (01/12/2026), strumenti dell'analista: riquadro «Personalizza» (effetto per gruppo o strato rispetto alla lettura:
+// `effetti_utente` nel corpo, `eu=id.e~id.c` nel collegamento; regola prudente: togliere l'esclusione a uno strato che vieta
+// porta il giudizio al più a «critico», la applica il server), riquadro «In breve» con le risposte alle tre domande, tabella
+// delle scelte dell'analista, area utile in GeoJSON per scenario (spiegazione quando non si può), confronto tra al più 5
+// analisi della sessione (in memoria) con l'appendice «Confronto» nel PDF a richiesta.
+// (sessione = finché la pagina è aperta: niente archivi del browser)
 (function () {
   const $ = (id) => document.getElementById(id);
   const R = window.EUGENIO_RETE, C = window.EUGENIO_CONFINI;
@@ -37,7 +43,13 @@
   const FASCE_PREDEFINITE = [1, 3, 5, 10, 20], FASCE_MAX_KM = 50, FASCE_MAX_N = 8;
   const SCENARI = { terra: "FV a terra", agrivoltaico: "agrivoltaico" };
   const COLORI_VINCOLI = ["#c62828", "#7b1fa2", "#1565c0", "#00838f", "#6d4c41", "#ad1457", "#2e7d32", "#ef6c00"];
-  const SEMAFORI = { rosso: "#d32f2f", giallo: "#f5c400", verde: "#2e9d4f", grigio: "#9a9a9a" };
+  const SEMAFORI = { rosso: "#d32f2f", arancione: "#f08a00", giallo: "#f5c400", verde: "#2e9d4f", grigio: "#9a9a9a" };
+  // tappa 5: effetti che l'utente può scegliere, forma compatta del collegamento, confronto tra analisi
+  const EFFETTI_UTENTE = ["esclude", "condiziona", "segnala"], SIGLE = { esclude: "e", condiziona: "c", segnala: "s" };
+  const DA_SIGLA = { e: "esclude", c: "condiziona", s: "segnala" };
+  const CONFRONTO_MAX = 5;
+  const NOMI_GRUPPI = { ambiente: "Ambiente", paesaggio: "Paesaggio", beni_culturali: "Beni culturali", rischi: "Rischi naturali", suolo: "Suolo e uso agricolo",
+    idonee: "Aree idonee", cumulo: "Impianti esistenti e cumulo", rete: "Rete elettrica", sole: "Sole e producibilità" };
   const NOMI_SEMAFORI = { rosso: "esclude parte del terreno", giallo: "condizioni o verifiche", verde: "nessuna interferenza", grigio: "dati non ancora disponibili" };
   const ESITI = { interferenza: "interferisce", fascia: "nella fascia di rispetto", vicino: "vicino", nessuna: "nessuna interferenza", non_disponibile: "dato non ancora disponibile" };
   const EFFETTI = { esclude: "esclude", condiziona: "condiziona", segnala: "da verificare", idonea: "area idonea", informa: "informativo" };
@@ -63,7 +75,7 @@
   const st = {
     det: null, fonti: [], fonte: null, contesto: null, manuale: false, sposta: null, strati: null, righello: null, pronto: false,
     modo: "catasto", righe: [], info: null, esito: null, corpo: null, area: null, areaGeo: null, comuni: new Map(),
-    vincoliAccesi: new Set(), vincoli: new Map(), impianti: new Map(),
+    vincoliAccesi: new Set(), vincoli: new Map(), impianti: new Map(), effetti: {}, confronto: [],
   };
   R.avvisoProva(document.querySelector(".pannello"));
 
@@ -107,8 +119,13 @@
     if (u.pathname.endsWith("/info")) {
       return { disponibile: true, versione: "prova", limite_cer_kwp: LIMITE_CER_KWP, strati: [
         { id: "prova_natura2000", nome: "Rete Natura 2000 (prova)", gruppo: "ambiente", effetto: "esclude", mostrabile: true, pronto: true, licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA" },
-        { id: "prova_fiumi", nome: "Corsi d'acqua e fasce di 150 m (prova)", gruppo: "paesaggio", effetto: "condiziona", mostrabile: true, pronto: true, licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA" },
-        { id: "prova_chiuso", nome: "Strato con licenza chiusa (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: true, licenza: "riservata" }],
+        { id: "prova_fiumi", nome: "Corsi d'acqua e fasce di 150 m (prova)", gruppo: "paesaggio", effetto: "condiziona", effetto_prudente: "esclude", mostrabile: true, pronto: true, licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA" },
+        { id: "prova_chiuso", nome: "Strato con licenza chiusa (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: true, licenza: "riservata" },
+        { id: "prova_parchi", nome: "Parchi e riserve (prova)", gruppo: "ambiente", effetto: "condiziona", effetto_prudente: "esclude", mostrabile: false, pronto: true, licenza: "CC BY 4.0", vieta: true },
+        { id: "prova_beni", nome: "Beni culturali (prova)", gruppo: "beni_culturali", effetto: "condiziona", effetto_prudente: "esclude", mostrabile: false, pronto: false, licenza: "non dichiarata" },
+        { id: "prova_frane", nome: "Frane (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: false, licenza: "CC BY 4.0", vieta: true },
+        { id: "prova_uso_suolo", nome: "Uso del suolo agricolo (prova)", gruppo: "suolo", effetto: "informa", mostrabile: false, pronto: true, licenza: "CC BY 4.0" }].map((x) => ({
+          effetto_prudente: x.effetto, vieta: x.effetto === "esclude", personalizzabile: EFFETTI_UTENTE.includes(x.effetto) || EFFETTI_UTENTE.includes(x.effetto_prudente), ...x })),
         cumulo: IMPIANTI.map((x) => ({ id: x.id, sigla: x.sigla, attribuzione: x.attribuzione, pronto: true, mostrabile: true })) };
     }
     if (u.pathname.endsWith("/particella/punto")) {
@@ -148,6 +165,10 @@
     const sup = gs.reduce((a, g) => a + areaGeo(g), 0), c = centro(gs);
     const kwp = +b.potenza_kwp, cer = !!b.cer && kwp < LIMITE_CER_KWP, tipo = b.agrivoltaico ? "agrivoltaico" : "terra";
     const HA = { terra: 1.4, agrivoltaico: 2.5 }, quote = { norma: { terra: 0.78, agrivoltaico: 0.8 }, prudente: { terra: 0.6, agrivoltaico: 0.62 } };
+    // tappa 5 (prova): Natura 2000 senza esclusione per scelta dell'utente = +18 % di area utile e giudizio al più «critico»
+    const eu = b.effetti_utente || {}, sceltaN = eu.prova_natura2000 || eu.ambiente, liberaN = !!sceltaN && sceltaN !== "esclude";
+    if (liberaN) for (const l of ["norma", "prudente"]) for (const sc of ["terra", "agrivoltaico"]) quote[l][sc] += 0.18;
+    const notaTetto = "esclusione tolta per scelta dell'analista a «Rete Natura 2000 (prova)», che per legge o per decisione di EuGEnio esclude: il giudizio non può essere migliore di «critico»";
     const aree = {}, giudizi = {};
     for (const l of ["norma", "prudente"]) {
       aree[l] = {};
@@ -156,14 +177,16 @@
         aree[l][sc] = { utile_m2: u, quota_utile: quote[l][sc], vincoli_m2: Math.round(sup * (l === "norma" ? 0.18 : 0.36)), margine_m2: Math.round(sup * 0.02),
           scartata_m2: Math.round(sup * 0.02), pezzi: 1, pezzi_scartati: 1, condizionata_m2: l === "norma" ? Math.round(sup * 0.1) : 0, stima: false,
           potenza_kwp: Math.round(u / 10000 / HA[sc] * 1000 * 10) / 10, ha_mwp: HA[sc], motivi: ["Rete Natura 2000 (prova)"],
-          geometria: l === "norma" ? gs[0] : null, geometria_riservata: l === "prudente", pezzo_min_m2: b.pezzo_min_m2 === null || b.pezzo_min_m2 === undefined ? Math.max(2000, Math.round(0.2 * kwp / 1000 * HA[sc] * 10000)) : +b.pezzo_min_m2,
+          geometria: l === "norma" ? gs[0] : null, geometria_riservata: l === "prudente",
+          tagliata_da: [{ strato: "prova_natura2000", nome: "Rete Natura 2000 (prova)", licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA", mostrabile: true }],
+          motivo_non_scaricabile: l === "prudente" ? "la tagliano strati con licenza chiusa o non dichiarata: se ne danno solo le superfici, non la geometria (decisione V3)" : "", pezzo_min_m2: b.pezzo_min_m2 === null || b.pezzo_min_m2 === undefined ? Math.max(2000, Math.round(0.2 * kwp / 1000 * HA[sc] * 10000)) : +b.pezzo_min_m2,
           esclusa_geometria: ((g) => { const r = g.coordinates[0], o = Math.min(...r.map((p) => p[0])), e = Math.max(...r.map((p) => p[0])), s_ = Math.min(...r.map((p) => p[1])), n = Math.max(...r.map((p) => p[1])), x = o + (e - o) * (l === "norma" ? 0.18 : 0.36);
             return { type: "Polygon", coordinates: [[[o, s_], [x, s_], [x, n], [o, n], [o, s_]]] }; })(gs[0].type === "Polygon" ? gs[0] : { coordinates: gs[0].coordinates[0] }) };
       }
       const inst = aree[l][tipo].potenza_kwp;
-      giudizi[l] = { giudizio: inst < kwp ? "critico" : "da verificare", motivi: [...(inst < kwp ? [`la superficie utilizzabile basta per ${kw(inst)}, meno della potenza di riferimento (${kw(kwp)})`] : []),
+      giudizi[l] = { giudizio: inst < kwp || liberaN ? "critico" : "da verificare", motivi: [...(liberaN ? [notaTetto] : []), ...(inst < kwp ? [`la superficie utilizzabile basta per ${kw(inst)}, meno della potenza di riferimento (${kw(kwp)})`] : []),
         "vincoli paesaggistici e beni culturali non ancora verificati (strati non disponibili su questo server): il giudizio non può essere migliore di «da verificare»",
-        "«Rete Natura 2000 (prova)» copre il 18 % del terreno (parte esclusa)", "«Corsi d'acqua e fasce di 150 m (prova)» a 320 m dal terreno",
+        liberaN ? "«Rete Natura 2000 (prova)»: da verificare" : "«Rete Natura 2000 (prova)» copre il 18 % del terreno (parte esclusa)", "«Corsi d'acqua e fasce di 150 m (prova)» a 320 m dal terreno",
         "dati non ancora disponibili sul server per 1 strati: controllo incompleto", ...(cer ? ["aree idonee: nessuna area idonea riconosciuta negli strati disponibili"] : [])] };
     }
     const esiti = [
@@ -175,6 +198,18 @@
       { strato: "prova_alluvioni", nome: "Alluvioni P3 (prova)", gruppo: "rischi", effetto: "esclude", effetto_prudente: "esclude", esito: "nessuna", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "D.Lgs. 49/2010", fonte: "prova", licenza: "CC BY-SA 4.0", anno: "2020", nota: "" },
       { strato: "prova_uso_suolo", nome: "Uso del suolo agricolo (prova)", gruppo: "suolo", effetto: "informa", effetto_prudente: "informa", esito: "interferenza", area_m2: sup, quota: 1, distanza_m: 0, elementi: [], norma: "", fonte: "prova", licenza: "CC BY 4.0", anno: "2023", nota: "" },
     ];
+    const scelte = [];
+    for (const e of esiti) {
+      const scelto = eu[e.strato] || eu[e.gruppo];
+      if (!scelto || !(EFFETTI_UTENTE.includes(e.effetto) || EFFETTI_UTENTE.includes(e.effetto_prudente))) continue;
+      const orig = { norma: e.effetto, prudente: e.effetto_prudente }, L0 = b.lettura || "prudente";
+      const diff = (a) => (a === scelto ? "uguale" : ({ segnala: 1, condiziona: 2, esclude: 3 }[scelto] > { segnala: 1, condiziona: 2, esclude: 3 }[a] ? "più severa" : "meno severa"));
+      const tetto = e.strato === "prova_natura2000" && scelto !== "esclude";
+      scelte.push({ strato: e.strato, nome: e.nome, gruppo: e.gruppo, gruppo_nome: e.gruppo, scelta_da: eu[e.strato] ? "strato" : "gruppo", chiave: eu[e.strato] ? e.strato : e.gruppo,
+        norma: orig.norma, prudente: orig.prudente, scelto, differenza: { norma: diff(orig.norma), prudente: diff(orig.prudente) }, differenza_lettura: diff(orig[L0]),
+        esito: e.esito, vieta: e.strato === "prova_natura2000", tetto: { norma: tetto, prudente: tetto }, nota: tetto ? notaTetto : "" });
+      Object.assign(e, { effetti_originali: orig, effetto: scelto, effetto_prudente: scelto, effetto_utente: scelto, scelta_da: eu[e.strato] ? "strato" : "gruppo" });
+    }
     const gr = (l) => [{ gruppo: "ambiente", nome: "Ambiente", semaforo: "rosso", n: 2, non_disponibili: 0, domanda: "vincoli" }, { gruppo: "paesaggio", nome: "Paesaggio", semaforo: l === "prudente" ? "rosso" : "giallo", n: 1, non_disponibili: 0, domanda: "vincoli" },
       { gruppo: "beni_culturali", nome: "Beni culturali", semaforo: "grigio", n: 1, non_disponibili: 1, domanda: "vincoli" }, { gruppo: "rischi", nome: "Rischi naturali", semaforo: "verde", n: 2, non_disponibili: 1, domanda: "vincoli" },
       { gruppo: "suolo", nome: "Suolo e uso agricolo", semaforo: "verde", n: 1, non_disponibili: 0, domanda: "si_puo_fare" }];
@@ -185,7 +220,7 @@
         condizionata_m2: l === "norma" ? Math.round(a * 0.1) : 0, motivi_condizione: [], stima: false, utile_terra_m2: Math.round(a * quote[l].terra), utile_agrivoltaico_m2: Math.round(a * quote[l].agrivoltaico) };
       return { riferimento: p.riferimento, comune: p.comune, sezione: p.sezione, foglio: p.foglio, particella: p.particella, superficie_m2: a, letture: L }; });
     const scelta = aree[lettura][tipo];
-    return { terreno: gs.length === 1 ? gs[0] : { type: "MultiPolygon", coordinates: gs.flatMap((g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates)) },
+    const out = { terreno: gs.length === 1 ? gs[0] : { type: "MultiPolygon", coordinates: gs.flatMap((g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates)) },
       utilizzabile: scelta.geometria, esclusa: scelta.esclusa_geometria, superficie_m2: sup, utilizzabile_m2: scelta.utile_m2, margine_m: +b.margine_m,
       pezzo_min_m2: b.pezzo_min_m2 === null ? scelta.pezzo_min_m2 : +b.pezzo_min_m2, pezzo_min_automatico: b.pezzo_min_m2 === null, pezzo_min_regola: "20 % della superficie necessaria per la potenza di riferimento, almeno 2.000 m²",
       parametri: { margine_m: +b.margine_m, pendenza_norma_pct: b.pendenza_norma_pct, pendenza_prudente_pct: b.pendenza_prudente_pct, sin_idonei: b.sin_idonei !== false, fasce_km: b.fasce_km }, potenza_kwp: kwp, cer, agrivoltaico: !!b.agrivoltaico, tipo, ha_mwp: HA[tipo],
@@ -217,8 +252,23 @@
         beni_culturali: { testo: "Cartografia ricognitiva, non certificativa (prova); per il vincolo vero: visualizzatore del MiC / geoportale regionale.", collegamenti: [{ testo: "Vincoli in Rete – Ministero della cultura", url: "https://cultura.gov.it/vincoli-in-rete-ricerca-sia-di-tipo-alfanumerico-che-cartografico" }] } },
       licenze: { relazione: "CC BY-SA 4.0", numeri: "CC BY-SA 4.0", area_utile: "CC BY 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.it", nc: true, strati_sa: [{ strato: "prova_alluvioni", nome: "Alluvioni P3 (prova)", licenza: "CC BY-SA 4.0" }],
         testo: "Licenza dei risultati: CC BY-SA 4.0, perché l'analisi usa gli esiti di strati distribuiti con licenza CC BY-SA 4.0 (Alluvioni P3 (prova)): chi riusa o modifica la relazione, la pagina o il CSV deve distribuirli con la stessa licenza. Il GeoJSON dell'area utile resta CC BY 4.0. I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero: quella parte è CC BY-NC 4.0 (uso non commerciale)." },
+      effetti_utente: { ...eu }, scelte_analista: scelte,
+      proprieta_area_utile: { titolo: "Area utile per fotovoltaico a terra o agrivoltaico calcolata da EuGEnio", fonte: "EuGEnio – https://eugenio.statocritico.it",
+        particelle: righe.map((r) => { const p = r.feature.properties; return `${p.comune} fg. ${p.foglio} part. ${p.particella}`; }), superficie_terreno_m2: sup, potenza_riferimento_kwp: kwp,
+        margine_m: +b.margine_m, pezzo_min_automatico: b.pezzo_min_m2 === null, pendenza_norma_pct: b.pendenza_norma_pct, pendenza_prudente_pct: b.pendenza_prudente_pct, sin_idonei: b.sin_idonei !== false,
+        effetti_utente: Object.entries(eu).map(([k, v]) => `${k}=${v}`).join("; "), fonti: ["DATI SINTETICI DI PROVA: nessuna fonte reale"],
+        attribuzione_particelle: "Particelle: Agenzia delle Entrate – cartografia catastale (CC BY 4.0)", avvertenza: "Primo controllo indicativo (DATI DI PROVA).", versione: "prova" },
       nota_area_gse: "area convenzionale proposta dalla mappa del GSE; verifica ufficiale: GSE",
       avvertenza: "Primo controllo indicativo, non sostituisce il certificato di destinazione urbanistica, la consultazione degli strumenti di pianificazione e il parere degli enti." };
+    const risp = (l) => [
+      { id: "si_puo_fare", titolo: "Si può fare?", semaforo: giudizi[l].giudizio === "critico" ? "arancione" : "giallo",
+        risposta: giudizi[l].giudizio === "critico" ? "Con forti limiti: giudizio «critico» (i motivi sono nel giudizio sintetico)." : "Probabilmente sì, con verifiche: idoneità o zona agricola da confermare.",
+        punti: [`Area utile FV a terra: ${num(aree[l].terra.utile_m2)} m², ${kw(aree[l].terra.potenza_kwp)}.`, `Area utile agrivoltaico: ${num(aree[l].agrivoltaico.utile_m2)} m², ${kw(aree[l].agrivoltaico.potenza_kwp)}.`] },
+      { id: "vincoli", titolo: "Dove sono i vincoli?", semaforo: liberaN ? "giallo" : "rosso", risposta: liberaN ? "Nessuna esclusione, ma vincoli che chiedono autorizzazioni o verifiche." : `Vincoli che escludono parte del terreno (${num(aree[l][tipo].vincoli_m2)} m² nello scenario scelto).`,
+        punti: ["Dati non ancora disponibili per 2 strati: non vuol dire «nessun vincolo»."] },
+      { id: "intorno", titolo: "Cosa c'è intorno?", semaforo: "giallo", risposta: `${fasce[fasce.length - 1].n} impianti FV a terra entro ${fasce[fasce.length - 1].km} km; cabina primaria più vicina a 3,4 km.`, punti: ["Impianto più vicino a 1,5 km."] }];
+    out.risposte = { norma: risp("norma"), prudente: risp("prudente") };
+    return out;
   }
   function pdfProva() {
     // PDF minimo valido (una pagina di testo) per provare lo scarico senza server
@@ -374,7 +424,7 @@
     return { valori: u };
   }
   const numeroCampo = (id, def, min, max) => { const v = Number($(id).value); return Number.isFinite(v) && $(id).value !== "" ? Math.min(max, Math.max(min, v)) : def; };
-  function invalida() { if (st.esito) { for (const id of ["scarica-relazione", "scarica-numeri", "scarica-utile"]) $(id).disabled = true; messaggio("messaggio-relazione", "Hai cambiato i dati: premi di nuovo «Analizza» per la relazione e i file."); } }
+  function invalida() { if (st.esito) { for (const id of ["scarica-relazione", "scarica-numeri", "scarica-utile"]) $(id).disabled = true; $("confronto-pdf").disabled = true; $("motivo-utile").textContent = ""; messaggio("messaggio-relazione", "Hai cambiato i dati: premi di nuovo «Analizza» per la relazione e i file."); } }
 
   // area convenzionale del GSE dal browser (solo con la CER): codice al server, poligono solo sulla mappa
   async function areaGse() {
@@ -395,7 +445,56 @@
     fasce_km: fasceKm().valori || FASCE_PREDEFINITE.slice(), lettura: lettura(), margine_m: numeroCampo("margine", 5, 0, 100),
     pezzo_min_m2: $("pezzo").value === "" ? null : numeroCampo("pezzo", null, 0, 1000000), area_gse: st.area ? st.area.COD_AC : null,
     pendenza_norma_pct: numeroCampo("pendenza-norma", PENDENZA.norma, 1, 100), pendenza_prudente_pct: numeroCampo("pendenza-prudente", PENDENZA.prudente, 1, 100),
-    sin_idonei: $("sin-idonei").checked };
+    sin_idonei: $("sin-idonei").checked, effetti_utente: Object.keys(st.effetti).length ? { ...st.effetti } : null };
+  }
+
+  // ================================================================== 2b. «Personalizza» (tappa 5): effetto per gruppo o strato
+  const strPersonalizzabili = () => ((st.info && st.info.strati) || []).filter((s) => s.personalizzabile !== undefined ? s.personalizzabile
+    : EFFETTI_UTENTE.includes(s.effetto) || EFFETTI_UTENTE.includes(s.effetto_prudente));
+  function menuEffetto(id, etichetta, nota) {
+    const sel = h("select"); sel.dataset.effetto = id; sel.setAttribute("aria-label", etichetta);
+    const o0 = h("option", null, nota); o0.value = ""; sel.appendChild(o0);
+    for (const e of EFFETTI_UTENTE) { const o = h("option", null, EFFETTI[e]); o.value = e; sel.appendChild(o); }
+    sel.value = st.effetti[id] || "";
+    sel.addEventListener("change", () => { if (sel.value) st.effetti[id] = sel.value; else delete st.effetti[id]; segnaPersonalizza(); invalida(); aggiornaCollegamento(); });
+    return sel;
+  }
+  function personalizza() {
+    const box = $("personalizza"); if (!box) return;
+    box.innerHTML = "";
+    const strati = strPersonalizzabili();
+    if (!strati.length) { box.appendChild(h("p", "aiuto", st.info ? "Nessuno strato dei vincoli nel registro di questo server." : "Gli strati arrivano dal server…")); segnaPersonalizza(); return; }
+    const gruppi = [...new Set(strati.map((s) => s.gruppo))];
+    for (const g of gruppi) {
+      const nome = (st.info.gruppi && st.info.gruppi[g]) || NOMI_GRUPPI[g] || g, del = strati.filter((s) => s.gruppo === g);
+      const div = h("div", "gruppo-effetto"), riga = h("div", "riga-effetto gruppo"); riga.dataset.id = g;
+      riga.append(h("span", null, `${nome} (tutto il gruppo)`), menuEffetto(g, `Effetto del gruppo ${nome}`, "come la lettura"));
+      div.appendChild(riga);
+      const det = h("details"); det.appendChild(h("summary", null, `uno strato alla volta (${del.length})`));
+      det.open = del.some((s) => st.effetti[s.id]);
+      for (const s of del) {
+        const r = h("div", "riga-effetto"); r.dataset.id = s.id;
+        const t = h("span", null, s.nome);
+        t.appendChild(h("small", null, `lettura «norma»: ${EFFETTI[s.effetto] || s.effetto}; «prudente»: ${EFFETTI[s.effetto_prudente || s.effetto] || s.effetto_prudente}`));
+        if (s.vieta) t.appendChild(h("small", "vieta-nota", "esclude per legge o per decisione di EuGEnio: senza esclusione il giudizio è al più «critico»"));
+        r.append(t, menuEffetto(s.id, `Effetto dello strato ${s.nome}`, "come il gruppo")); det.appendChild(r);
+      }
+      div.appendChild(det); box.appendChild(div);
+    }
+    segnaPersonalizza();
+  }
+  function segnaPersonalizza() {
+    const n = Object.keys(st.effetti).length;
+    $("conta-personalizza").textContent = n ? `(${n} ${n === 1 ? "scelta" : "scelte"})` : "";
+    document.querySelectorAll("#personalizza .riga-effetto").forEach((r) => r.classList.toggle("cambiata", !!st.effetti[r.dataset.id]));
+    $("azzera-personalizza").disabled = !n;
+  }
+  $("azzera-personalizza").addEventListener("click", () => { st.effetti = {}; personalizza(); invalida(); aggiornaCollegamento(); });
+  const effettiInCollegamento = () => Object.entries(st.effetti).map(([k, v]) => `${k}.${SIGLE[v]}`).join("~") || null;
+  function effettiDaCollegamento(t) {
+    const out = {};
+    for (const x of String(t || "").split("~")) { const [k, v] = x.split("."); if (/^[a-z0-9_]{1,40}$/.test(k || "") && DA_SIGLA[v]) out[k] = DA_SIGLA[v]; }
+    return out;
   }
   $("analizza").addEventListener("click", () => analizza());
   async function analizza() {
@@ -415,6 +514,7 @@
       $("barra-analisi").style.width = "100%";
       messaggio("messaggio-analisi", `Analisi fatta: ${st.esito.giudizio}.`);
       $("scarica-relazione").disabled = false; $("scarica-numeri").disabled = false; messaggio("messaggio-relazione", "");
+      nelConfronto(st.esito, st.corpo);
       esiti(); disegna(); inquadra();
     } catch (e) {
       messaggio("messaggio-analisi", `Analisi non riuscita: ${e.message}`, true);
@@ -466,8 +566,10 @@
       const s = h("summary"); s.append(pallino(gr.semaforo), ` ${gr.nome} `, h("span", "aiuto-breve", `– ${NOMI_SEMAFORI[gr.semaforo]} (${gr.n} ${gr.n === 1 ? "strato" : "strati"})`));
       det.appendChild(s);
       const es = d.esiti.filter((e) => e.gruppo === gr.gruppo);
+      const testoEffetto = (e) => (e.effetto_utente ? `${EFFETTI[e.effetto_utente] || e.effetto_utente}, scelta dell'analista; lettura «${L}»: ${EFFETTI[(e.effetti_originali || {})[L]] || (e.effetti_originali || {})[L] || "–"}`
+        : `${EFFETTI[effetto(e, L)] || effetto(e, L)}${effetto(e, "prudente") !== e.effetto ? `; per legge: ${EFFETTI[e.effetto] || e.effetto}` : ""}`);
       det.appendChild(R.tabella(["Strato", "Esito", "Quota", "Distanza", "Norma"], es.map((e) => [
-        e.nome || e.strato, `${ESITI[e.esito] || e.esito} (${EFFETTI[effetto(e, L)] || effetto(e, L)}${effetto(e, "prudente") !== e.effetto ? `; per legge: ${EFFETTI[e.effetto] || e.effetto}` : ""})${e.nota ? ` – ${e.nota}` : ""}`,
+        e.nome || e.strato, `${ESITI[e.esito] || e.esito} (${testoEffetto(e)})${e.nota ? ` – ${e.nota}` : ""}`,
         e.esito === "non_disponibile" ? "–" : `${num(100 * (e.quota || 0), 1)} %`, dist(e.distanza_m), e.norma || ""]), { titolo: gr.nome, num: [2, 3] }));
       det.appendChild(h("p", "aiuto", es.map((e) => `${e.nome}: ${e.fonte || ""}${e.licenza ? ` (${e.licenza})` : ""}${e.anno ? `, ${e.anno}` : ""}`).join(" · ")));
       notaGruppo(det, d, gr.gruppo);
@@ -508,6 +610,27 @@
     if (d.giudizi && d.giudizi[altra]) g.append(h("p", "aiuto nota-lettura-esiti", `Lettura «${L}» dei vincoli; con la lettura «${altra}»: ${d.giudizi[altra].giudizio}.`));
     const ul = h("ul"); (G.motivi || []).forEach((m) => ul.appendChild(h("li", null, m[0].toUpperCase() + m.slice(1)))); g.appendChild(ul);
     box.appendChild(g);
+    // tappa 5: «In breve», la risposta a ciascuna delle tre domande (come la pagina di riassunto della relazione)
+    const rs = d.risposte && d.risposte[L];
+    if (rs && rs.length) {
+      const ib = h("section", "in-breve"); ib.setAttribute("aria-label", "In breve: le tre domande");
+      rs.forEach((x, k) => { const c = h("div", `risposta sem-${x.semaforo || "grigio"}`); c.append(h("b", null, `${k + 1}. ${x.titolo}`), h("p", null, x.risposta)); ib.appendChild(c); });
+      box.appendChild(ib);
+    }
+    // tappa 5: scelte dell'analista con la differenza rispetto alla lettura
+    const sa = d.scelte_analista || [];
+    if (sa.length) {
+      const sc = h("details", "scelte-analista"); sc.open = true;
+      sc.appendChild(h("summary", null, `Scelte dell'analista (${sa.length} ${sa.length === 1 ? "strato" : "strati"} con l'effetto cambiato)`));
+      const ori = (r) => ({ norma: r.norma, prudente: r.prudente })[L];
+      const diff = (r) => (ori(r) === r.scelto ? "uguale" : ({ segnala: 1, condiziona: 2, esclude: 3 }[r.scelto] > ({ segnala: 1, condiziona: 2, esclude: 3 }[ori(r)] || 0) ? "più severa" : "meno severa"));
+      sc.appendChild(R.tabella(["Strato", "Scelta per", `Lettura «${L}»`, "Scelta", "Differenza", "Sul terreno"], sa.map((r) => [r.nome || r.strato,
+        r.scelta_da === "strato" ? "strato" : `gruppo «${NOMI_GRUPPI[r.gruppo] || r.gruppo}»`, EFFETTI[ori(r)] || ori(r) || "–", EFFETTI[r.scelto] || r.scelto, diff(r), ESITI[r.esito] || r.esito || "–"]),
+      { titolo: "Scelte dell'analista" }));
+      const note = [...new Set(sa.filter((r) => r.tetto && r.tetto[L]).map((r) => r.nota))];
+      if (note.length) sc.appendChild(h("p", "aiuto avvertenza-vincoli", `Regola prudente: ${note.join("; ")}.`));
+      box.appendChild(sc);
+    }
     box.appendChild(chiaveValore([
       ["Terreno", `${(d.particelle || []).map((p) => `${p.comune}${p.sezione ? ` sez. ${p.sezione}` : ""} fg. ${p.foglio} part. ${p.particella}`).join("; ") || "particelle della mappa"}`],
       ["Superficie del terreno", m2(d.superficie_m2)]]));
@@ -544,7 +667,7 @@
       ["SIN", par.sin_idonei === false ? "non considerati aree idonee (scelta dell'utente)" : "considerati aree idonee (art. 11-bis D.Lgs. 190/2024)"],
       ["Parametri", `margine dai confini ${num(d.margine_m)} m, pezzo minimo ${num(A ? A[tipo].pezzo_min_m2 || d.pezzo_min_m2 : d.pezzo_min_m2)} m²${d.pezzo_min_automatico ? ` (${d.pezzo_min_regola || "dalla potenza"})` : ""}${A && A[tipo].pezzi_scartati ? ` (${num(A[tipo].pezzi_scartati)} pezzi scartati, ${m2breve(A[tipo].scartata_m2)})` : ""}`]]));
     if (A && A[tipo].geometria_riservata) b.appendChild(h("p", "aiuto", "L'area utile non si disegna sulla mappa e non si scarica: la tagliano strati con licenza chiusa, di cui si danno solo le superfici."));
-    $("scarica-utile").disabled = !utileGeo() || $("scarica-relazione").disabled;
+    statoUtile();
     const tab = d.particelle_tabella || [];
     if (tab.length) b.appendChild(h("h4", null, `Per particella (lettura «${L}»)`));
     if (tab.length) b.appendChild(R.tabella(["Particella", "Superficie", "Esclusa", "Motivo", "Condizionata", "Utile a terra", "Utile agrivoltaico"], tab.map((p) => { const x = p.letture[L];
@@ -593,6 +716,7 @@
       if (d.licenze.url) { const a = h("a", null, d.licenze.relazione); a.href = d.licenze.url; a.rel = "noopener"; a.target = "_blank"; pl.appendChild(a); } fonti.appendChild(pl); if (d.licenze.relazione === "CC BY-SA 4.0") fonti.open = true; }
     box.appendChild(fonti);
     box.appendChild(h("p", "aiuto avvertenza-vincoli", d.avvertenza || ""));
+    confronto();
   }
   $("scarica-relazione").addEventListener("click", async () => {
     if (!st.esito || !st.corpo) return;
@@ -600,9 +724,9 @@
     messaggio("messaggio-relazione", "Preparo la relazione in PDF…");
     try {
       let blob, nome = "vincoli_fv.pdf";
-      if (R.PROVA) blob = pdfProva();
+      if (R.PROVA) { st.ultimaRelazione = corpoRelazione(); blob = pdfProva(); }
       else {
-        const r = await fetch("/api/fv-vincoli/relazione?formato=pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(st.corpo) });
+        const r = await fetch("/api/fv-vincoli/relazione?formato=pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpoRelazione()) });
         if (!r.ok) { const d = await r.json().catch(() => null); throw new Error(r.status === 429 ? "hai raggiunto il limite delle richieste per ora" : (d && typeof d.detail === "string" ? d.detail : `errore ${r.status}`)); }
         blob = await r.blob();
         const RP = window.EUGENIO_REPORT; nome = (RP && RP.nomeDaIntestazione(r.headers.get("Content-Disposition"))) || nome;
@@ -634,18 +758,101 @@
     { titolo: "Cabina primaria più vicina", intestazioni: ["Cabina", "Distanza m", "Saturazione", "Area GSE (solo codice)"], righe: cp ? [[cp.nome || cp.codice_cp || "", cp.distanza_m, cp.livello || "", cp.area_gse || ""]] : [] },
     { titolo: "Giudizio e parametri", intestazioni: ["Voce", "Valore"], righe: [["Giudizio", (d.giudizi && d.giudizi[L] || d).giudizio], ["Classe delle aree idonee", (d.idoneita || {}).classe || ""],
       ["Lettura", L], ["Margine dai confini m", d.margine_m], ["Pezzo minimo m²", A ? A[d.tipo].pezzo_min_m2 : d.pezzo_min_m2], ["Pendenza esclusa norma %", par.pendenza_norma_pct], ["Pendenza esclusa prudente %", par.pendenza_prudente_pct],
-      ["SIN aree idonee", par.sin_idonei === false ? "no" : "sì"]] }];
+      ["SIN aree idonee", par.sin_idonei === false ? "no" : "sì"]] },
+    { titolo: "Scelte dell'analista (effetto cambiato rispetto alla lettura)", intestazioni: ["Strato", "Scelta per", "Lettura norma", "Lettura prudente", "Scelta", `Rispetto a «${L}»`, "Nota"],
+      righe: (d.scelte_analista || []).map((r) => [r.nome || r.strato, r.scelta_da === "strato" ? "strato" : `gruppo ${r.gruppo}`, r.norma, r.prudente, r.scelto, (r.differenza || {})[L] || r.differenza_lettura, r.nota || ""]) }];
     R.csv(`${nomeBase()}_numeri.csv`, sez, [`Licenza di questo file: ${licenzaNumeri()}`, ...(cu.nota_nc ? [cu.nota_nc] : []),
       ...(d.fonti || []).map((f) => `Fonte: ${f.testo}`), d.avvertenza || ""]);
   });
+  // area utile in GeoJSON (V3, tappa 5): un elemento per scenario dove la geometria si può dare; gemella di
+  // fv_vincoli.analisi.area_utile_geojson (stesse proprietà). Licenza CC BY 4.0, CC BY-SA 4.0 se la tagliano strati CC BY-SA.
+  const licenzaUtile = (a) => ((a.tagliata_da || []).some((t) => /SA/i.test(t.licenza || "")) ? "CC BY-SA 4.0" : "CC BY 4.0");
+  function geojsonUtile() {
+    const d = st.esito; if (!d || !d.aree) return null;
+    const L = lettura(), A = d.aree[L] || {}, pr = d.proprieta_area_utile || {}, features = [], fuori = [];
+    for (const sc of ["terra", "agrivoltaico"]) {
+      const a = A[sc] || {};
+      if (!a.geometria) { fuori.push({ scenario: SCENARI[sc], motivo: a.motivo_non_scaricabile || "geometria non disponibile" }); continue; }
+      const attr = [pr.attribuzione_particelle, ...(a.tagliata_da || []).map((t) => t.attribuzione || `${t.nome} (${t.licenza || ""})`)].filter(Boolean);
+      features.push({ type: "Feature", geometry: a.geometria, properties: { scenario: sc, scenario_nome: SCENARI[sc], lettura: L, particelle: (pr.particelle || []).join("; "),
+        superficie_terreno_m2: pr.superficie_terreno_m2 ?? d.superficie_m2, superficie_utile_m2: a.utile_m2, quota_utile: a.quota_utile, condizionata_m2: a.condizionata_m2, pezzi: a.pezzi,
+        potenza_installabile_kwp: a.potenza_kwp, ha_mwp: a.ha_mwp, potenza_riferimento_kwp: pr.potenza_riferimento_kwp ?? d.potenza_kwp, margine_m: pr.margine_m ?? d.margine_m,
+        pezzo_min_m2: a.pezzo_min_m2, pendenza_norma_pct: pr.pendenza_norma_pct, pendenza_prudente_pct: pr.pendenza_prudente_pct, sin_idonei: pr.sin_idonei,
+        effetti_utente: pr.effetti_utente || "", tagliata_da: (a.tagliata_da || []).map((t) => t.nome).join("; "), fonti: (pr.fonti || (d.fonti || []).map((f) => f.testo)).join(" · "),
+        attribuzioni: [...new Set(attr)].join(" · "), licenza: licenzaUtile(a), fonte: pr.fonte || "EuGEnio – https://eugenio.statocritico.it", avvertenza: pr.avvertenza || d.avvertenza || "",
+        versione: pr.versione || d.versione || "", ...(R.PROVA ? { attenzione: "DATI SINTETICI DI PROVA (?prova=1), non reali" } : {}) } });
+    }
+    return { type: "FeatureCollection", name: `area_utile_${L}`, titolo: pr.titolo || "Area utile calcolata da EuGEnio", lettura: L,
+      licenza: features.some((f) => f.properties.licenza === "CC BY-SA 4.0") ? "CC BY-SA 4.0" : "CC BY 4.0", fonte: pr.fonte || "EuGEnio", avvertenza: pr.avvertenza || "", non_inclusi: fuori, features };
+  }
+  function statoUtile() {
+    const b = $("scarica-utile"), m = $("motivo-utile"), d = st.esito;
+    if (!d || $("scarica-relazione").disabled) { b.disabled = true; b.title = ""; m.textContent = ""; return; }
+    const g = geojsonUtile(), L = lettura();
+    b.disabled = !g || !g.features.length;
+    const fuori = g ? g.non_inclusi : [];
+    m.textContent = !g ? "" : !g.features.length ? `Area utile non scaricabile (lettura «${L}»): ${[...new Set(fuori.map((x) => x.motivo))].join("; ")}.`
+      : fuori.length ? `Nel file solo ${g.features.map((f) => f.properties.scenario_nome).join(" e ")}: ${fuori.map((x) => `${x.scenario}, ${x.motivo}`).join("; ")}.`
+        : `Area utile scaricabile per FV a terra e agrivoltaico (lettura «${L}», ${g.licenza}).`;
+    b.title = m.textContent;
+  }
   $("scarica-utile").addEventListener("click", () => {
-    const d = st.esito, g = utileGeo(); if (!d || !g) return;
-    const fc = { type: "FeatureCollection", features: [{ type: "Feature", geometry: g, properties: {
-      descrizione: `area utile per FV (${SCENARI[d.tipo] || "FV a terra"}, lettura «${lettura()}») calcolata da EuGEnio`, utile_m2: d.aree[lettura()][d.tipo].utile_m2,
-      licenza: "CC BY 4.0", fonte: "EuGEnio – eugenio.statocritico.it", fonti_dati: (d.fonti || []).map((f) => f.testo).join(" · "), avvertenza: d.avvertenza || "",
-      ...(R.PROVA ? { attenzione: "DATI SINTETICI DI PROVA (?prova=1), non reali" } : {}) } }] };
-    R.scaricaBlob(new Blob([JSON.stringify(fc)], { type: "application/geo+json" }), `${nomeBase()}_area_utile.geojson`);
+    const g = geojsonUtile(); if (!g || !g.features.length) return;
+    R.scaricaBlob(new Blob([JSON.stringify(g)], { type: "application/geo+json" }), `${nomeBase()}_area_utile_${lettura()}.geojson`);
   });
+
+  // ================================================================== confronto tra analisi (tappa 5)
+  // una voce per analisi (al più 5, solo in memoria finché la pagina è aperta: niente archivi del browser, come il resto
+  // della pagina): numeri ridotti delle due letture e il corpo della richiesta, che la relazione manda al server per rifare
+  // le altre analisi (appendice «Confronto»: nel PDF mai numeri presi dal browser)
+  const salvaConfronto = () => {};
+  const chiaveTerreno = (c) => JSON.stringify([(c.particelle || []).map((p) => [p.comune, p.sezione || "", p.foglio, p.particella]).sort(), c.potenza_kwp, c.agrivoltaico, c.cer,
+    c.margine_m, c.pezzo_min_m2, c.pendenza_norma_pct, c.pendenza_prudente_pct, c.sin_idonei, c.effetti_utente || null, c.fasce_km]);
+  function nelConfronto(d, c) {
+    if (!d || !c) return;
+    const L = {}; for (const l of ["norma", "prudente"]) { const A = (d.aree || {})[l] || {}; L[l] = { terra: (A.terra || {}).utile_m2, agrivoltaico: (A.agrivoltaico || {}).utile_m2, giudizio: ((d.giudizi || {})[l] || d).giudizio }; }
+    const cu = d.cumulo || {}, cp = cu.cabina_primaria || (d.rete || {}).piu_vicina || {};
+    const v = { chiave: chiaveTerreno(c), corpo: { ...c }, terreno: (d.particelle || []).map((p) => `${p.comune} fg. ${p.foglio} part. ${p.particella}`).join("; ") || "terreno della mappa",
+      superficie_m2: d.superficie_m2, potenza_kwp: d.potenza_kwp, letture: L, classe: (d.idoneita || {}).classe || "", fasce: (cu.fasce || []).map((f) => ({ km: f.km, n: f.n, mwp: f.mwp })),
+      cabina_m: cp.distanza_m ?? null, scelte: (d.scelte_analista || []).length, nc: !!cu.nota_nc };
+    delete v.corpo.lettura;
+    st.confronto = st.confronto.filter((x) => x.chiave !== v.chiave).concat([v]).slice(-CONFRONTO_MAX);
+    st.attuale = v.chiave; salvaConfronto();
+  }
+  // gemella di fv_vincoli.analisi.riga_confronto (fascia predefinita: 5 km se c'è, altrimenti la più lontana)
+  function fasciaDi(v, km) { const fs = v.fasce || []; if (!fs.length) return null; return km === null ? fs.find((f) => +f.km === 5) || fs[fs.length - 1] : fs.find((f) => Math.abs(+f.km - km) < 1e-6) || null; }
+  function confronto() {
+    const box = $("confronto-box"), n = st.confronto.length; box.hidden = !n;
+    if (!n) return;
+    const sel = $("confronto-fascia"), prima = sel.value;
+    const km = [...new Set(st.confronto.flatMap((v) => (v.fasce || []).map((f) => +f.km)))].sort((a, b) => a - b);
+    sel.innerHTML = ""; km.forEach((k) => { const o = h("option", null, `${num(k, k % 1 ? 1 : 0)} km`); o.value = String(k); sel.appendChild(o); });
+    sel.value = km.map(String).includes(prima) ? prima : String(km.includes(5) ? 5 : km[km.length - 1] ?? "");
+    const k = sel.value === "" ? null : +sel.value, L = lettura();
+    const righe = st.confronto.map((v) => { const f = fasciaDi(v, k), x = v.letture[L] || {}, via = h("button", "bottone secondario piccolo", "×");
+      via.type = "button"; via.title = "Togli dal confronto"; via.setAttribute("aria-label", `Togli ${v.terreno} dal confronto`);
+      via.addEventListener("click", () => { st.confronto = st.confronto.filter((y) => y !== v); salvaConfronto(); confronto(); });
+      return [`${v.terreno}${v.chiave === st.attuale ? " (questa analisi)" : ""} – ${kw(v.potenza_kwp)}${v.scelte ? `, ${v.scelte} scelte dell'analista` : ""}`, m2breve(v.superficie_m2),
+        m2breve(x.terra), m2breve(x.agrivoltaico), (CLASSI[v.classe] || v.classe || "–").split(" (")[0], x.giudizio || "–",
+        f ? `${num(f.n)} (${num(f.mwp, 1)} MWp)` : "–", dist(v.cabina_m), via]; });
+    const t = $("confronto-tabella"); t.innerHTML = "";
+    t.appendChild(R.tabella(["Terreno", "Superficie", "Utile a terra", "Utile agrivoltaico", "Aree idonee", "Giudizio", `Impianti entro ${k === null ? "–" : `${num(k, k % 1 ? 1 : 0)} km`}`, "Cabina primaria", ""], righe,
+      { titolo: "Confronto tra i terreni", num: [1, 2, 3, 7] }));
+    t.querySelectorAll("tbody tr").forEach((tr, i) => tr.classList.toggle("questa", st.confronto[i].chiave === st.attuale));
+    if (st.confronto.some((v) => v.nc)) t.appendChild(h("p", "aiuto", "I numeri degli impianti includono dati TZ-SAM (TransitionZero), CC BY-NC 4.0, uso non commerciale."));
+    const altre = st.confronto.filter((v) => v.chiave !== st.attuale).length;
+    $("confronto-pdf").disabled = !altre || !st.esito; if (!altre) $("confronto-pdf").checked = false;
+  }
+  $("confronto-fascia").addEventListener("change", confronto);
+  $("svuota-confronto").addEventListener("click", () => { st.confronto = []; salvaConfronto(); confronto(); });
+  function corpoRelazione() {
+    const c = { ...st.corpo };
+    if ($("confronto-pdf").checked) {
+      const altre = st.confronto.filter((v) => v.chiave !== st.attuale).slice(-(CONFRONTO_MAX - 1)).map((v) => ({ ...v.corpo }));
+      if (altre.length) { c.confronto = altre; const k = $("confronto-fascia").value; if (k !== "") c.confronto_fascia_km = +k; }
+    }
+    return c;
+  }
 
   // ================================================================== mappa
   function fcTerreno() { return { type: "FeatureCollection", features: st.righe.filter((r) => r.feature).map((r) => r.feature) }; }
@@ -845,7 +1052,7 @@
     try { await C.aggiungi(m, { clic: false }); } catch { /* confini non disponibili */ }
     stratiFv(m);
     try { st.info = await api("/api/fv-vincoli/info"); } catch { st.info = null; }
-    if (st.info && st.info.disponibile) caselleVincoli();
+    if (st.info && st.info.disponibile) { caselleVincoli(); personalizza(); }
     else messaggio("messaggio-dettaglio", "La valutazione dei vincoli non è ancora attiva su questo server.", true);
     if (window.EUGENIO_STRATI) {
       try { st.strati = await window.EUGENIO_STRATI.aggiungi(m, { caselle: $("caselle-strati"), legenda: $("legenda-strati"), sotto: () => primoSopra(m) }); } catch { /* strati non disponibili */ }
@@ -932,15 +1139,16 @@
   // p = comune*sezione*foglio*particella, più particelle separate da «_» (comune: codice ISTAT se noto); calcolato=1 rifà l'analisi
   function aggiornaCollegamento() { if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna(); }
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
-    chiavi: ["p", "calcolato"], principali: ["p"], regione: false,
+    chiavi: ["p", "calcolato", "eu"], principali: ["p"], regione: false,
     pronto: () => st.pronto,
     leggi: () => {
       if (!st.pronto) return null;
       const p = righeValide().map((r) => [r.feature ? r.feature.properties.istat || codiceComune(r.comune.value) : codiceComune(r.comune.value), r.sezione.value.trim(), r.foglio.value.trim(), r.particella.value.trim()]
         .map((x) => String(x).replace(/[*_]/g, " ")).join("*")).join("_");
-      return { p: p || null, calcolato: st.esito && $("scarica-relazione").disabled === false ? "1" : null };
+      return { p: p || null, calcolato: st.esito && $("scarica-relazione").disabled === false ? "1" : null, eu: effettiInCollegamento() };
     },
     applica: async (q) => {
+      if (q.get("eu")) { st.effetti = effettiDaCollegamento(q.get("eu")); personalizza(); }
       const p = q.get("p");
       if (!p) return;
       svuota();
@@ -957,5 +1165,6 @@
   esiti();
   comuni();
   mappa().catch((e) => messaggio("messaggio-dettaglio", `Mappa non disponibile: ${e.message}`, true)).finally(() => { st.pronto = true; });
-  window.EUGENIO_FV_VINCOLI = { st, analizza, trova, corpo, potenzaKwp, fasceKm };
+  confronto();
+  window.EUGENIO_FV_VINCOLI = { st, analizza, trova, corpo, potenzaKwp, fasceKm, geojsonUtile, corpoRelazione };
 })();

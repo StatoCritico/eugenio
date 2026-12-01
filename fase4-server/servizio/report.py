@@ -250,8 +250,13 @@ Blocco = Annotated[Union[Paragrafo, Elenco, Tabella, ChiaveValore, Immagine, Avv
 
 
 class Sezione(_Base):
+    """`nuova_pagina` e `indice` (01/12/2026, relazione dei vincoli FV) valgono solo nel PDF: la sezione comincia su una
+    pagina nuova; la sezione con `indice` stampa, dopo i suoi blocchi, l'indice delle sezioni con i numeri di pagina (e il
+    PDF ha i segnalibri). Negli altri formati si ignorano."""
     titolo: Breve | None = None
     blocchi: list[Blocco] = Field(default_factory=list, max_length=C.REPORT_MAX_BLOCCHI)
+    nuova_pagina: bool = False
+    indice: bool = False
 
 
 class Fonte(_Base):
@@ -818,8 +823,25 @@ def _pdf(doc: Documento) -> bytes:
     pdf.ln(2)
     pdf.set_font(famiglia, "", 10)
 
+    con_indice = any(s.indice for s in doc.sezioni)
+
+    def indice_pdf(p, outline):
+        """Indice delle sezioni con i numeri di pagina e i collegamenti (segnaposto di fpdf2)."""
+        p.set_font(famiglia, "", 10)
+        for o in outline:
+            link = p.add_link(page=o.page_number)
+            p.set_x(p.l_margin)
+            p.cell(epw - 14, 7, o.name, link=link)
+            p.cell(14, 7, str(o.page_number), align="R", link=link, new_x="LMARGIN", new_y="NEXT")
+
     for s in doc.sezioni:
+        if s.nuova_pagina and pdf.get_y() > pdf.t_margin + 2:
+            pdf.add_page()
         if s.titolo:
+            if con_indice and not s.indice:
+                if pdf.get_y() > pdf.h - 60:  # come titolo(): il segnalibro deve puntare alla pagina del titolo
+                    pdf.add_page()
+                pdf.start_section(t(s.titolo), strict=False)
             titolo(s.titolo, 13)
         for b in s.blocchi:
             if isinstance(b, Paragrafo):
@@ -878,8 +900,14 @@ def _pdf(doc: Documento) -> bytes:
                 pdf.set_font(famiglia, "", 10)
                 pdf.set_fill_color(255, 255, 255)   # le tabelle riempiono le celle col colore corrente
                 pdf.ln(2)
+        if s.indice:                          # l'indice si scrive alla fine, quando le pagine sono note (una pagina)
+            pdf.insert_toc_placeholder(indice_pdf, pages=1)
 
     if doc.fonti:
+        if con_indice:
+            if pdf.get_y() > pdf.h - 60:
+                pdf.add_page()
+            pdf.start_section(t("Fonti e attribuzioni"), strict=False)
         titolo("Fonti e attribuzioni", 13)
         pdf.set_font(famiglia, "", 9)
         for f in doc.fonti:

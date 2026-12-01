@@ -24,7 +24,12 @@ Rotte (limite per IP «fv_vincoli»; le rotte pesanti contano di più):
                                                   "margine_m", "pezzo_min_m2", "area_gse" (solo il codice, letto dal
                                                   browser)} → § 5 del contratto
 
-  POST /api/fv-vincoli/relazione?formato=pdf      stesso corpo → relazione di fattibilità (PDF, report.py)
+                                                  "effetti_utente" ({id strato o gruppo: esclude | condiziona | segnala},
+                                                  riquadro «Personalizza», tappa 5)
+  POST /api/fv-vincoli/relazione?formato=pdf      stesso corpo → relazione di fattibilità (PDF, report.py); con
+                                                  "confronto" (al più 4 corpi di altre analisi della sessione) e
+                                                  "confronto_fascia_km" anche l'appendice «Confronto» (le analisi si
+                                                  rifanno sul server: nel PDF solo numeri calcolati qui)
   GET  /api/fv-vincoli/strati?id=&bbox=           GeoJSON degli elementi di uno strato «mostrabile» nel riquadro (anche
                                                   gli impianti FV esistenti, OSM e TZ-SAM come strati distinti)
 """
@@ -59,7 +64,9 @@ except ImportError:                   # pragma: no cover - immagine senza la fas
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/fv-vincoli")
 
-PESI = {"particella": 1, "punto": 1, "analisi": 5, "relazione": 10, "strati": 1}
+PESI = {"particella": 1, "punto": 1, "analisi": 5, "relazione": 10, "strati": 1, "confronto": 5}   # confronto: per analisi
+RE_ID_EFFETTO = re.compile(r"^[a-z0-9_]{1,40}$")
+CONFRONTO_ALTRE = 4                   # analisi in più nell'appendice «Confronto» (5 in tutto con quella della relazione)
 MAX_PARTICELLE = 20
 MAX_HA = 2000                         # superficie massima del terreno (20 km²)
 MAX_LATO_GRADI = 0.25
@@ -360,7 +367,7 @@ class ParticellaIn(BaseModel):
     particella: str = Field(min_length=1, max_length=10)
 
 
-class Richiesta(BaseModel):
+class Analisi(BaseModel):
     model_config = ConfigDict(extra="forbid")
     particelle: list[ParticellaIn] = Field(default_factory=list, max_length=MAX_PARTICELLE)
     geometria: dict | None = None
@@ -377,6 +384,15 @@ class Richiesta(BaseModel):
     pendenza_prudente_pct: float | None = Field(None, ge=1, le=100)  # None: 15 %
     sin_idonei: bool = True                                         # «Considera i SIN aree idonee» (predefinita sì)
     area_gse: str | None = Field(None, max_length=20)
+    # tappa 5: effetti scelti dall'utente per gruppo o strato (applicati dopo la lettura; regola prudente in analisi.py)
+    effetti_utente: dict[str, Literal["esclude", "condiziona", "segnala"]] | None = Field(None, max_length=80)
+
+    @field_validator("effetti_utente")
+    @classmethod
+    def _effetti(cls, v):
+        if v and any(not RE_ID_EFFETTO.fullmatch(k) for k in v):
+            raise ValueError("nome di strato o di gruppo non valido negli effetti scelti")
+        return v or None
 
     @field_validator("fasce_km")
     @classmethod
@@ -393,6 +409,12 @@ class Richiesta(BaseModel):
         if v and not RE_AREA_GSE.fullmatch(v):
             raise ValueError("codice dell'area GSE non valido")
         return v or None
+
+
+class Richiesta(Analisi):
+    """Corpo di /analisi e /relazione: un'analisi, più (solo per la relazione) le altre analisi da confrontare."""
+    confronto: list[Analisi] | None = Field(None, max_length=CONFRONTO_ALTRE)
+    confronto_fascia_km: float | None = Field(None, ge=0.1, le=50)
 
 
 def _errori(e: ValidationError) -> str:
@@ -439,7 +461,7 @@ def shapely_union(gs: list):
     return unary_union(gs)
 
 
-def esegui(r: Richiesta) -> dict:
+def esegui(r: Analisi) -> dict:
     """Analisi completa (sincrona: va in un thread)."""
     _pronto()
     t, trovate, comune = terreno_da(r)
@@ -451,12 +473,18 @@ def esegui(r: Richiesta) -> dict:
         resto = t.difference(FR.ripara(shapely_union([p["geometria"] for p in parti])))
         if FR.area_m2(resto) > 1:
             parti.append({"riferimento": "disegnato", "geometria": resto, "comune": "", "sezione": "", "foglio": "", "particella": ""})
+    if r.effetti_utente:                  # strati o gruppi sconosciuti, effetti non cambiabili: 422 prima di cercare altro
+        try:
+            FA.effetti_validi(r.effetti_utente, FV.registro())
+        except ValueError as e:
+            raise HTTPException(422, f"Scelte dell'analista non valide: {e}.") from None
     out = FA.analizza(t, r.potenza_kwp, r.cer, r.agrivoltaico, cartella(), raggio_cumulo_km=r.raggio_cumulo_km,
                       fasce_km=r.fasce_km, lettura=r.lettura, margine_m=r.margine_m, pezzo_min_m2=r.pezzo_min_m2,
                       comune_istat=(comune or {}).get("istat", ""), regione=(comune or {}).get("regione", ""),
                       rete=rete_vicina, particelle=parti or None, soglia_pendenza_pct=r.soglia_pendenza_pct,
                       pendenza_norma_pct=r.pendenza_norma_pct, pendenza_prudente_pct=r.pendenza_prudente_pct,
-                      sin_idonei=r.sin_idonei, cabine=cabine_vicine(t.centroid.x, t.centroid.y))
+                      sin_idonei=r.sin_idonei, cabine=cabine_vicine(t.centroid.x, t.centroid.y),
+                      effetti_utente=r.effetti_utente)
     # «Cosa c'è intorno?»: distanza dalla cabina primaria più vicina anche tra i numeri del cumulo (decisione delle 20:00)
     cp = (out.get("rete") or {}).get("piu_vicina")
     if cp and isinstance(out.get("cumulo"), dict):        # con la saturazione di e-distribuzione, se c'è
@@ -475,6 +503,9 @@ def esegui(r: Richiesta) -> dict:
     out["gruppi"] = FA.riassunto_gruppi(out["esiti"], r.lettura)
     out["gruppi_letture"] = {l: FA.riassunto_gruppi(out["esiti"], l) for l in FA.LETTURE}
     out["avvertenza"] = AVVERTENZA
+    # tappa 5: proprietà del GeoJSON dell'area utile e risposte brevi, ora con le particelle e la cabina del server
+    out["proprieta_area_utile"] = FA.proprieta_area_utile(out)
+    out["risposte"] = {l: FA.risposte_domande(out, l) for l in FA.LETTURE}
     # tappa 2, «solo elaborazioni»: ultimo controllo dopo le aggiunte del server (nessuna geometria fuori dal terreno o
     # sotto chiavi non previste; gli strati con mostrabile = false entrano solo nel retino unico della parte esclusa)
     try:
@@ -506,9 +537,11 @@ def info(request: Request):
     for s in strati:
         f = d / f"{s['id']}.sqlite"
         i = FR.leggi_info(f) if f.exists() else {}
-        out.append({k: s.get(k) for k in ("id", "nome", "gruppo", "effetto", "norma", "fascia_m", "vicino_m", "fonte",
-                                           "url", "licenza", "attribuzione", "copertura", "mostrabile")}
-                   | {"pronto": f.exists(), "anno": i.get("anno") or i.get("edizione") or "", "data": i.get("data_costruzione", "")})
+        out.append({k: s.get(k) for k in ("id", "nome", "gruppo", "effetto", "effetto_prudente", "norma", "fascia_m", "vicino_m",
+                                           "fonte", "url", "licenza", "attribuzione", "copertura", "mostrabile")}
+                   | {"pronto": f.exists(), "anno": i.get("anno") or i.get("edizione") or "", "data": i.get("data_costruzione", ""),
+                      "personalizzabile": FA.personalizzabile(FA.esito_registro(s), s),
+                      "vieta": FA.vieta(s["id"], FA.esito_registro(s), s)})
     return {"disponibile": True, "versione": FV.VERSIONE, "strati": out, "gruppi": FV.NOMI_GRUPPI,
             "moduli": {n: FV.modulo(n) is not None for n in FV.moduli(strati) + ["idonee", "cumulo", "sole"]},
             "limite_cer_kwp": FA.LIMITE_CER_KWP, "ha_mwp": FA.HA_MWP, "margine_m": FA.MARGINE_M,
@@ -519,7 +552,10 @@ def info(request: Request):
             "cumulo": [{k: a.get(k) for k in ("id", "nome", "sigla", "licenza", "attribuzione", "url", "nota", "mostrabile")}
                        | {"pronto": (d / f"{a['id']}.sqlite").exists()} for a in FI.archivi(strati).values()],
             "verifiche_non_fatte": [dict(v) for v in FA.VERIFICHE_NON_FATTE],
-            "domande": [{**x, "gruppi": list(x["gruppi"])} for x in FA.DOMANDE], "avvertenza": AVVERTENZA}
+            "domande": [{**x, "gruppi": list(x["gruppi"])} for x in FA.DOMANDE], "avvertenza": AVVERTENZA,
+            # tappa 5: «Personalizza» (effetti ammessi, regola prudente) e confronto tra analisi
+            "effetti_utente": list(FA.EFFETTI_UTENTE), "nota_tetto": FA.NOTA_TETTO.format(nome="…"),
+            "confronto_max": FA.CONFRONTO_MAX, "licenza_area_utile": FA.LICENZA_AREA_UTILE}
 
 
 @router.get("/particella")
@@ -565,10 +601,22 @@ async def relazione(request: Request, formato: str = "pdf"):
         raise HTTPException(400, "La relazione si scarica in PDF.")
     P.limita(request, "fv_vincoli", PESI["relazione"])
     r = await _richiesta(request)
+    if r.confronto:                       # ogni analisi in più pesa come un'analisi
+        P.limita(request, "fv_vincoli", PESI["confronto"] * len(r.confronto))
     esito = await run_in_threadpool(esegui, r)
+    confronto = None
+    if r.confronto:                       # appendice «Confronto»: le altre analisi si rifanno qui (mai numeri del browser)
+        confronto = [FA.riga_confronto(esito, r.lettura, r.confronto_fascia_km)]
+        for x in r.confronto:
+            try:
+                e = await run_in_threadpool(esegui, x)
+                confronto.append(FA.riga_confronto(e, r.lettura, r.confronto_fascia_km))
+            except HTTPException as ex:
+                confronto.append({"terreno": "; ".join(f"{p.comune} fg. {p.foglio} part. {p.particella}" for p in x.particelle)
+                                  or "terreno disegnato", "errore": str(ex.detail)[:200]})
     from . import fv_vincoli_relazione as RZ
     mappa = await RZ.mappa(esito)
-    contenuto = await run_in_threadpool(RZ.pdf, esito, mappa)
+    contenuto = await run_in_threadpool(RZ.pdf, esito, mappa, confronto)
     nome = RZ.nome_file(esito)
     return Response(contenuto, media_type="application/pdf", headers={
         "Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})

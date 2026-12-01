@@ -88,6 +88,29 @@ CATASTO = {"testo": "Particelle: Agenzia delle Entrate – cartografia catastale
            "url": "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/consultazione-cartografia-catastale",
            "licenza": "CC BY 4.0"}
 
+# ------------------------------------------------------------------ tappa 5 (01/12/2026): strumenti dell'analista
+# «Personalizza»: l'utente cambia l'effetto di un GRUPPO o di uno STRATO rispetto alla lettura scelta (`effetti_utente`,
+# {id: effetto}; lo strato prevale sul suo gruppo). Si applica DOPO la lettura, a tutte e due le letture, e non tocca la
+# classificazione delle aree idonee (che segue le regole di legge, non il criterio dell'analista).
+EFFETTI_UTENTE = ("esclude", "condiziona", "segnala")
+SIGLE_EFFETTI = {"e": "esclude", "c": "condiziona", "s": "segnala"}   # forma compatta del collegamento della pagina
+GRAVITA = {"segnala": 1, "condiziona": 2, "esclude": 3}
+# Regola prudente (DA CONFERMARE con Paolo): si può togliere l'esclusione anche a uno strato di legge che vieta, ma se lo
+# strato tocca davvero il terreno il giudizio diventa AL PIÙ «critico», con la nota. «Vietano»: gli strati che escludono
+# nella lettura «norma» (legge o decisione di Paolo: frane P4–P3, alluvioni P3, incendi, Natura 2000) e quelli che Paolo
+# ha deciso esclusi (V5: Natura 2000 e parchi, anche se il registro dà ai parchi «condiziona» nella lettura «norma»).
+# Fa eccezione la pendenza: è un criterio tecnico con la sua soglia modificabile.
+VIETANO = ("natura2000", "aree_protette")
+SENZA_TETTO = ("pendenza_area_utile",)
+TETTO_SCELTE = "critico"
+NOTA_TETTO = ("esclusione tolta per scelta dell'analista a «{nome}», che per legge o per decisione di EuGEnio esclude: il "
+              "giudizio non può essere migliore di «critico»")
+# Area utile scaricabile (V3, Paolo 30/11; licenza CC BY 4.0 per decisione di Paolo): solo se tutti gli strati che la
+# tagliano sono «mostrabili» e senza stime. Se la taglia uno strato CC BY-SA (alluvioni ISPRA, IFFI) il file diventa CC
+# BY-SA 4.0, come la relazione che usa quei dati (DA CONFERMARE: è un'eccezione alla decisione «CC BY 4.0»).
+LICENZA_AREA_UTILE = "CC BY 4.0"
+CONFRONTO_MAX = 5                # analisi messe a confronto nella pagina e nell'appendice del PDF (questa compresa)
+
 
 def producibilita_indicativa(lat: float) -> dict:
     """Producibilità specifica indicativa (kWh/kWp all'anno) di un impianto a terra fisso ben orientato, per latitudine:
@@ -191,6 +214,112 @@ def esiti_letti(esiti: list[dict], per_id: dict, lettura: str) -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------------------------------------- scelte dell'analista
+def personalizzabile(e: dict, strato: dict | None = None) -> bool:
+    """Vero se l'effetto dello strato si può cambiare: «esclude», «condiziona» o «segnala» in almeno una lettura (non le
+    aree idonee e gli strati informativi, che non tolgono e non condizionano superficie)."""
+    return any(effetto_letto(e, strato, l) in EFFETTI_UTENTE for l in LETTURE)
+
+
+def esito_registro(strato: dict) -> dict:
+    """Esito «vuoto» con gli effetti del registro (per chiedere a `personalizzabile` e `vieta` dello strato in sé)."""
+    return {"strato": strato.get("id"), "effetto": strato.get("effetto"),
+            "effetto_prudente": strato.get("effetto_prudente") or strato.get("effetto")}
+
+
+def effetti_validi(effetti_utente: dict | None, strati: list[dict]) -> dict:
+    """{id: effetto} controllato: chiavi = id di uno strato del registro o nome di un gruppo, effetti in EFFETTI_UTENTE (anche
+    nella forma compatta «e», «c», «s»). ValueError se qualcosa non va (meglio dirlo che ignorarlo in silenzio)."""
+    out = {}
+    ids = {s["id"]: s for s in strati}
+    for k, v in (effetti_utente or {}).items():
+        k, v = str(k).strip(), SIGLE_EFFETTI.get(str(v).strip(), str(v).strip())
+        if v not in EFFETTI_UTENTE:
+            raise ValueError(f"effetto «{v}» non ammesso per «{k}» ({', '.join(EFFETTI_UTENTE)})")
+        if k in ids:
+            if not personalizzabile(esito_registro(ids[k]), ids[k]):
+                raise ValueError(f"l'effetto dello strato «{k}» non si può cambiare (area idonea o informativo)")
+        elif k not in NOMI_GRUPPI:
+            raise ValueError(f"strato o gruppo «{k}» sconosciuto")
+        out[k] = v
+    return out
+
+
+def vieta(sid: str, e: dict, strato: dict | None) -> bool:
+    """Strato «di legge che vieta» per la regola prudente sulle scelte dell'analista (vedi VIETANO)."""
+    return sid not in SENZA_TETTO and (sid in VIETANO or effetto_letto(e, strato, "norma") == "esclude")
+
+
+def _differenza(prima: str, dopo: str) -> str:
+    if prima == dopo:
+        return "uguale"
+    if prima not in GRAVITA:
+        return "cambiata"
+    return "più severa" if GRAVITA.get(dopo, 0) > GRAVITA[prima] else "meno severa"
+
+
+def applica_scelte(esiti: list[dict], per_id: dict, effetti_utente: dict | None, lettura: str = LETTURA_PREDEFINITA
+                   ) -> tuple[list[dict], list[dict]]:
+    """Esiti con gli effetti scelti dall'utente (tappa 5) e righe della tabella «Scelte dell'analista».
+
+    L'effetto scelto vale in tutte e due le letture (`effetto`, `effetto_prudente` e `letture[*].effetto`); l'effetto
+    originale resta in `effetti_originali` = {"norma", "prudente"}. Se lo strato passa a «esclude», la parte esclusa è quella
+    della lettura che già escludeva o, se nessuna, tutta la parte coperta; se passa a un effetto più lieve non esclude più
+    niente. Una riga per strato toccato dalla scelta (con la chiave usata: strato o gruppo) e la differenza rispetto alle due
+    letture; `tetto` = la regola prudente su uno strato che vieta (vedi VIETANO) vale per quella lettura."""
+    eu = effetti_utente or {}
+    if not eu:
+        return esiti, []
+    out, righe = [], []
+    for e in esiti:
+        sid, s = e.get("strato"), per_id.get(e.get("strato"))
+        chiave = sid if sid in eu else e.get("gruppo") if e.get("gruppo") in eu else None
+        if chiave is None or not personalizzabile(e, s):
+            out.append(e)
+            continue
+        scelto = eu[chiave]
+        orig = {l: effetto_letto(e, s, l) for l in LETTURE}
+        x = {**e, "effetto": scelto, "effetto_prudente": scelto, "effetti_originali": orig, "effetto_utente": scelto,
+             "scelta_da": "strato" if chiave == sid else "gruppo"}
+        let = e.get("letture") if isinstance(e.get("letture"), dict) else None
+        if let:
+            nuove = {}
+            for l in LETTURE:
+                lo = dict(let.get(l) or {})
+                if scelto == "esclude":
+                    fonte = lo if orig[l] == "esclude" else next(
+                        (dict(let.get(k) or {}) for k in LETTURE if orig[k] == "esclude"), {})
+                    lo["esclusa_m2"] = fonte.get("esclusa_m2", e.get("area_m2") or 0)
+                    lo["quota_esclusa"] = fonte.get("quota_esclusa", e.get("quota") or 0)
+                else:
+                    lo["esclusa_m2"], lo["quota_esclusa"] = 0, 0
+                lo["effetto"] = scelto
+                nuove[l] = lo
+            x["letture"] = {**let, **nuove}
+        tocca = e.get("esito") in ("interferenza", "fascia")
+        tetto = {l: bool(tocca and vieta(sid, e, s) and orig[l] == "esclude" and scelto != "esclude") for l in LETTURE}
+        nome = e.get("nome") or sid
+        righe.append({"strato": sid, "nome": nome, "gruppo": e.get("gruppo"), "gruppo_nome": NOMI_GRUPPI.get(e.get("gruppo"), ""),
+                      "scelta_da": x["scelta_da"], "chiave": chiave, "norma": orig["norma"], "prudente": orig["prudente"],
+                      "scelto": scelto, "differenza": {l: _differenza(orig[l], scelto) for l in LETTURE},
+                      "differenza_lettura": _differenza(orig[lettura], scelto), "esito": e.get("esito"),
+                      "quota": e.get("quota"), "vieta": vieta(sid, e, s), "tetto": tetto,
+                      "nota": NOTA_TETTO.format(nome=nome) if any(tetto.values()) else ""})
+        out.append(x)
+    return out, righe
+
+
+def tetto_giudizio(g: str, motivi: list[str], righe: list[dict], lettura: str) -> tuple[str, list[str]]:
+    """Regola prudente sulle scelte dell'analista: se l'utente toglie l'esclusione a uno strato che vieta e che tocca il
+    terreno, il giudizio è al più «critico» (con la nota in testa ai motivi)."""
+    note = [r["nota"] for r in righe if (r.get("tetto") or {}).get(lettura)]
+    if not note:
+        return g, motivi
+    if GIUDIZI.index(g) < GIUDIZI.index(TETTO_SCELTE):
+        return TETTO_SCELTE, note + [m for m in motivi if m not in note]
+    return g, motivi + [m for m in note if m not in motivi]
+
+
 def _poligoni(g) -> list:
     if g is None or g.is_empty:
         return []
@@ -219,7 +348,9 @@ def _toccate(esiti: list[dict], per_id: dict, lettura: str, effetti: tuple) -> l
             continue                       # coperto solo nell'altra lettura (es. pendenza tra il 15 e il 20 %)
         out.append({"strato": e.get("strato"), "nome": e.get("nome") or e.get("strato"),
                     "geom": in_metri(g) if g is not None and not g.is_empty else None, "area_m2": area,
-                    "mostrabile": _mostrabile(e, s), "fascia": e.get("esito") == "fascia"})
+                    "mostrabile": _mostrabile(e, s), "fascia": e.get("esito") == "fascia",
+                    "licenza": e.get("licenza") or (s or {}).get("licenza", ""),
+                    "attribuzione": (s or {}).get("attribuzione", "")})
     return out
 
 
@@ -256,11 +387,13 @@ def _agricola(esiti: list[dict], per_id: dict, agricolo: dict, sup: float) -> li
             s = per_id.get(e.get("strato"))
             out.append({"strato": e["strato"], "nome": "zona agricola: FV con moduli a terra non ammesso (art. 11-bis c. 2)",
                         "geom": in_metri(g) if g is not None and not g.is_empty else None,
-                        "area_m2": float(e.get("area_m2") or 0), "mostrabile": _mostrabile(e, s), "fascia": False})
+                        "area_m2": float(e.get("area_m2") or 0), "mostrabile": _mostrabile(e, s), "fascia": False,
+                        "licenza": e.get("licenza") or (s or {}).get("licenza", ""), "attribuzione": (s or {}).get("attribuzione", "")})
     if not out:
         q = agricolo.get("quota")
         out.append({"strato": "agricolo", "nome": "zona agricola: FV con moduli a terra non ammesso (art. 11-bis c. 2)",
-                    "geom": None, "area_m2": sup * (float(q) if q is not None else 1.0), "mostrabile": True, "fascia": False})
+                    "geom": None, "area_m2": sup * (float(q) if q is not None else 1.0), "mostrabile": True, "fascia": False,
+                    "licenza": "", "attribuzione": ""})
     return out
 
 
@@ -289,7 +422,30 @@ def _scenario(t_m, base, voci: list[dict], cond: list[dict], pezzo_min_m2: float
             "condizionata_m2": round(min(condizionata, utile), 1), "stima": bool(stima),
             "motivi": list(dict.fromkeys(v["nome"] for v in voci)),
             "geometria": (mapping(in_gradi(utile_g)) if utile_g is not None and not riservata and not stima else None),
-            "geometria_riservata": riservata}
+            "geometria_riservata": riservata,
+            # tappa 5: chi taglia l'area utile (licenza del GeoJSON scaricabile, spiegazione del pulsante spento)
+            "tagliata_da": _tagliata_da(voci),
+            "motivo_non_scaricabile": _motivo_non_scaricabile(utile_g, riservata, stima)}
+
+
+def _tagliata_da(voci: list[dict]) -> list[dict]:
+    out = {}
+    for v in voci:
+        if v.get("geom") is not None or v.get("area_m2", 0) > 0:
+            out.setdefault(v["strato"], {"strato": v["strato"], "nome": v["nome"], "licenza": v.get("licenza", ""),
+                                         "attribuzione": v.get("attribuzione", ""), "mostrabile": bool(v["mostrabile"])})
+    return list(out.values())
+
+
+def _motivo_non_scaricabile(utile_g, riservata: bool, stima: float) -> str:
+    if utile_g is None or utile_g.is_empty:
+        return "non resta area utile"
+    if riservata:
+        return ("la tagliano strati con licenza chiusa o non dichiarata: se ne danno solo le superfici, non la geometria "
+                "(decisione V3)")
+    if stima:
+        return "alcune parti escluse sono note solo come superficie (stima): la geometria non sarebbe esatta"
+    return ""
 
 
 def aree_utili(terreno, esiti: list[dict], per_id: dict, agricolo: dict | None = None, margine_m: float = MARGINE_M,
@@ -490,12 +646,14 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
              ha_mwp: float | dict | None = None, comune_istat: str = "", regione: str = "", rete=None,
              particelle: list[dict] | None = None, soglia_pendenza_pct: float | None = None,
              pendenza_norma_pct: float | None = None, pendenza_prudente_pct: float | None = None,
-             sin_idonei: bool = SIN_IDONEI, cabine: list[dict] | None = None) -> dict:
+             sin_idonei: bool = SIN_IDONEI, cabine: list[dict] | None = None, effetti_utente: dict | None = None) -> dict:
     """Analisi completa (risposta di POST /api/fv-vincoli/analisi, § 5). `terreno`: shapely (Multi)Polygon EPSG:4326;
     `fasce_km`: distanze del cumulo scelte dall'utente (predefinite 1, 3, 5, 10, 20; al più 50 km); `lettura`: «norma» o
     «prudente» (le aree e i giudizi si calcolano in tutte e due, i campi principali sono quelli della lettura scelta);
     `particelle`: [{riferimento, geometria (EPSG:4326), comune, sezione, foglio, particella}] per la tabella per particella;
-    `rete`: funzione facoltativa (terreno, ctx) -> dict (la cabina primaria più vicina: la dà il server)."""
+    `rete`: funzione facoltativa (terreno, ctx) -> dict (la cabina primaria più vicina: la dà il server);
+    `effetti_utente`: {id strato o gruppo: «esclude» | «condiziona» | «segnala»} scelti dall'utente nel riquadro
+    «Personalizza» (tappa 5), applicati dopo la lettura (vedi `applica_scelte`, regola prudente in VIETANO)."""
     terreno = ripara(terreno)
     if terreno is None or terreno.is_empty or terreno.geom_type not in ("Polygon", "MultiPolygon"):
         raise ValueError("il terreno deve essere un poligono")
@@ -516,6 +674,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
              else {sc: max(0.0, float(pezzo_min_m2)) for sc in SCENARI})
     strati = registro() if strati is None else strati
     per_id = {s["id"]: s for s in strati}
+    eu = effetti_validi(effetti_utente, strati)
     regione = _regione(comune_istat or "", regione or "")
     sup = area_m2(terreno)
     c = terreno.centroid
@@ -535,6 +694,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     ctx["sin_idonei"] = bool(sin_idonei)                   # per idonee.classifica (agente C)
     if cabine:                                             # per cumulo.cumulo (agente D): cabina primaria più vicina
         ctx["cabine"] = cabine
+    ctx["effetti_utente"] = dict(eu)                       # tappa 5: scelte dell'analista (applicate dopo la lettura)
 
     esiti = esiti_strati(terreno, ctx, strati)
     avvisi.arricchisci(esiti, regione)                     # tappa 2: cartografia ricognitiva, usi civici «da chiedere»
@@ -547,6 +707,8 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         idoneita.setdefault("avvertenze", [])
         idoneita["avvertenze"] = list(idoneita["avvertenze"]) + [
             "scelta dell'utente: i siti di interesse nazionale (SIN) non sono considerati aree idonee"]
+    # scelte dell'analista: dopo la lettura e dopo le aree idonee (che seguono le regole di legge)
+    esiti, scelte = applica_scelte(esiti, per_id, eu, lettura)
     aree, tabella = aree_utili(terreno, esiti, per_id, idoneita.get("agricolo"), margine_m, pezzi, particelle, ha_d)
     try:
         cumulo = cumulo_fasce(terreno, ctx, fasce, strati)
@@ -589,12 +751,15 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         a = aree[l][tipo]
         g, m = giudizio(sup, a["utile_m2"], potenza_kwp, a["potenza_kwp"], esiti_letti(esiti, per_id, l), idoneita, cer,
                         bool(agrivoltaico))
+        g, m = tetto_giudizio(g, m, scelte, l)
         giudizi[l] = {"giudizio": g, "motivi": m}
     fonti = _fonti(esiti, strati, idoneita, cumulo, conc, sole, r_rete)
     nota_sup = ("per alcuni vincoli la parte esclusa è tolta come superficie (stima: le parti potrebbero sovrapporsi)"
                 if scelta["stima"] else "parti escluse tolte con la loro geometria")
     if scelta["geometria_riservata"]:
         nota_sup += "; " + NOTA_RISERVATA
+    esiti_out = [{**{k: v for k, v in e.items() if not str(k).startswith("_")},
+                  "effetto_prudente": effetto_letto(e, per_id.get(e.get("strato")), "prudente")} for e in esiti]
     out = senza_private({
         "terreno": mapping(terreno), "superficie_m2": round(sup, 1), "utilizzabile_m2": utile,
         "utilizzabile": scelta["geometria"], "esclusa": scelta["esclusa_geometria"], "margine_m": margine_m,
@@ -603,7 +768,8 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "parametri": {"margine_m": margine_m, "pezzo_min_m2": pezzi[tipo], "pezzo_min_automatico": pezzo_auto,
                       "pendenza_norma_pct": pend["norma"], "pendenza_prudente_pct": pend["prudente"],
                       "pendenza_pct_usata": ctx.get("soglia_pendenza_pct", pend[lettura]), "sin_idonei": bool(sin_idonei),
-                      "fasce_km": fasce, "lettura": lettura},
+                      "fasce_km": fasce, "lettura": lettura, "effetti_utente": dict(eu)},
+        "effetti_utente": dict(eu), "scelte_analista": scelte,
         "sin_idonei": bool(sin_idonei),
         "nota_superficie": nota_sup,
         "potenza_kwp": potenza_kwp, "cer": cer, "agrivoltaico": bool(agrivoltaico), "tipo": tipo, "ha_mwp": ha,
@@ -612,18 +778,229 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "lettura": lettura, "letture": list(LETTURE), "scenari": list(SCENARI), "aree": aree, "particelle_tabella": tabella,
         "giudizio": giudizi[lettura]["giudizio"], "motivi": giudizi[lettura]["motivi"], "giudizi": giudizi,
         "paesaggio_verificato": paesaggio_verificato(esiti),
-        "esiti": [{**e, "effetto_prudente": effetto_letto(e, per_id.get(e.get("strato")), "prudente")} for e in pulite],
+        "esiti": esiti_out,
         "idoneita": idoneita, "cumulo": cumulo, "concorrenza": conc, "rete": r_rete, "sole": sole, "fonti": fonti,
         "domande": [{**d, "gruppi": list(d["gruppi"])} for d in DOMANDE], "verifiche_non_fatte": [dict(v) for v in VERIFICHE_NON_FATTE],
         "centroide": [round(c.x, 6), round(c.y, 6)], "comune_istat": comune_istat or "", "regione": regione,
         "versione": VERSIONE,
         # tappa 2: nota «cartografia ricognitiva» per paesaggio e beni culturali; licenza dei risultati (CC BY-SA 4.0 se
         # si usano esiti di strati CC BY-SA: alluvioni ISPRA, IFFI; GeoJSON dell'area utile sempre CC BY 4.0)
-        "note_gruppi": avvisi.note_gruppi(pulite, regione),
-        "licenze": avvisi.licenze(pulite, strati, cumulo),
+        "note_gruppi": avvisi.note_gruppi(esiti_out, regione),
+        "licenze": avvisi.licenze(esiti_out, strati, cumulo),
     })
+    out["proprieta_area_utile"] = proprieta_area_utile(out)
+    out["risposte"] = {l: risposte_domande(out, l) for l in LETTURE}
     # «solo elaborazioni» (tappa 2): nessuna geometria fuori dal terreno né sotto chiavi non previste
     avvisi.solo_elaborazioni(out, terreno)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- area utile scaricabile
+AVVERTENZA_FILE = ("Primo controllo indicativo, non sostituisce il certificato di destinazione urbanistica, la consultazione "
+                   "degli strumenti di pianificazione e il parere degli enti.")
+EFFETTI_TESTO = {"esclude": "esclude", "condiziona": "condiziona", "segnala": "da verificare", "idonea": "area idonea",
+                 "informa": "informativo"}
+
+
+def _rif_particella(p: dict) -> str:
+    if p.get("foglio"):
+        sez = f" sez. {p['sezione']}" if p.get("sezione") else ""
+        return f"{p.get('comune') or ''}{sez} fg. {p['foglio']} part. {p.get('particella', '')}".strip()
+    return str(p.get("riferimento") or "terreno")
+
+
+def particelle_testo(esito: dict) -> list[str]:
+    """Riferimenti leggibili delle particelle dell'analisi (quelle trovate dal server, o la tabella per particella)."""
+    ps = esito.get("particelle") or esito.get("particelle_tabella") or []
+    return [_rif_particella(p) for p in ps] or ["terreno indicato sulla mappa"]
+
+
+def proprieta_area_utile(esito: dict) -> dict:
+    """Proprietà comuni del GeoJSON dell'area utile (uguali per le due letture e i due scenari): la pagina e
+    `area_utile_geojson` ci aggiungono quelle dello scenario. Solo dati pubblici: niente geometrie degli strati."""
+    par = esito.get("parametri") or {}
+    eu = par.get("effetti_utente") or {}
+    return {"titolo": "Area utile per fotovoltaico a terra o agrivoltaico calcolata da EuGEnio",
+            "fonte": "EuGEnio – https://eugenio.statocritico.it", "particelle": particelle_testo(esito),
+            "superficie_terreno_m2": esito.get("superficie_m2"), "potenza_riferimento_kwp": esito.get("potenza_kwp"),
+            "margine_m": par.get("margine_m"), "pezzo_min_automatico": bool(par.get("pezzo_min_automatico")),
+            "pendenza_norma_pct": par.get("pendenza_norma_pct"), "pendenza_prudente_pct": par.get("pendenza_prudente_pct"),
+            "sin_idonei": par.get("sin_idonei", True),
+            "effetti_utente": "; ".join(f"{k}={v}" for k, v in eu.items()),
+            "fonti": [f.get("testo") for f in esito.get("fonti") or [] if f.get("testo")],
+            "attribuzione_particelle": CATASTO["testo"], "avvertenza": AVVERTENZA_FILE, "versione": esito.get("versione", VERSIONE)}
+
+
+def licenza_area_utile(area: dict) -> str:
+    """CC BY 4.0 (decisione di Paolo), CC BY-SA 4.0 se la tagliano strati CC BY-SA (da confermare)."""
+    return "CC BY-SA 4.0" if any("SA" in str(t.get("licenza", "")).upper() for t in area.get("tagliata_da") or []) \
+        else LICENZA_AREA_UTILE
+
+
+def area_utile_geojson(esito: dict, lettura: str | None = None) -> dict:
+    """FeatureCollection dell'area utile nella lettura (predefinita: quella dell'analisi), un elemento per scenario (FV a
+    terra, agrivoltaico) **solo** dove la geometria si può dare (V3: tutti gli strati che la tagliano mostrabili, senza
+    stime); gli scenari tolti sono in `non_inclusi` con il motivo. Proprietà: particelle, superficie, scenario, lettura,
+    parametri, fonti, attribuzioni, licenza. Gemella di `scaricaUtile` della pagina (fv_vincoli.js)."""
+    l = lettura or esito.get("lettura") or LETTURA_PREDEFINITA
+    pr = esito.get("proprieta_area_utile") or proprieta_area_utile(esito)
+    feats, fuori, licenze = [], [], []
+    for sc in SCENARI:
+        a = ((esito.get("aree") or {}).get(l) or {}).get(sc) or {}
+        if not a.get("geometria"):
+            fuori.append({"scenario": NOMI_SCENARI[sc], "motivo": a.get("motivo_non_scaricabile") or "geometria non disponibile"})
+            continue
+        lic = licenza_area_utile(a)
+        licenze.append(lic)
+        attr = [pr["attribuzione_particelle"]] + [t.get("attribuzione") or f"{t['nome']} ({t.get('licenza', '')})"
+                                                  for t in a.get("tagliata_da") or []]
+        feats.append({"type": "Feature", "geometry": a["geometria"], "properties": {
+            "scenario": sc, "scenario_nome": NOMI_SCENARI[sc], "lettura": l, "particelle": "; ".join(pr["particelle"]),
+            "superficie_terreno_m2": pr["superficie_terreno_m2"], "superficie_utile_m2": a.get("utile_m2"),
+            "quota_utile": a.get("quota_utile"), "condizionata_m2": a.get("condizionata_m2"), "pezzi": a.get("pezzi"),
+            "potenza_installabile_kwp": a.get("potenza_kwp"), "ha_mwp": a.get("ha_mwp"),
+            "potenza_riferimento_kwp": pr["potenza_riferimento_kwp"], "margine_m": pr["margine_m"],
+            "pezzo_min_m2": a.get("pezzo_min_m2"), "pendenza_norma_pct": pr["pendenza_norma_pct"],
+            "pendenza_prudente_pct": pr["pendenza_prudente_pct"], "sin_idonei": pr["sin_idonei"],
+            "effetti_utente": pr["effetti_utente"],
+            "tagliata_da": "; ".join(t["nome"] for t in a.get("tagliata_da") or []),
+            "fonti": " · ".join(pr["fonti"]), "attribuzioni": " · ".join(dict.fromkeys(attr)),
+            "licenza": lic, "fonte": pr["fonte"], "avvertenza": pr["avvertenza"], "versione": pr["versione"]}})
+    return {"type": "FeatureCollection", "name": f"area_utile_{l}", "titolo": pr["titolo"], "lettura": l,
+            "licenza": "CC BY-SA 4.0" if "CC BY-SA 4.0" in licenze else LICENZA_AREA_UTILE,
+            "fonte": pr["fonte"], "avvertenza": pr["avvertenza"], "non_inclusi": fuori, "features": feats}
+
+
+# ---------------------------------------------------------------------------------------------- confronto tra analisi
+def _fascia(cumulo: dict, km: float | None) -> dict | None:
+    fs = [f for f in (cumulo or {}).get("fasce") or [] if f.get("km") is not None]
+    if not fs:
+        return None
+    if km is None:                       # predefinita: 5 km se c'è, altrimenti la più lontana
+        return next((f for f in fs if abs(float(f["km"]) - 5) < 1e-6), fs[-1])
+    return next((f for f in fs if abs(float(f["km"]) - float(km)) < 1e-6), None)
+
+
+def riga_confronto(esito: dict, lettura: str | None = None, fascia_km: float | None = None) -> dict:
+    """Una riga della tabella «Confronto» (tappa 5: più terreni analizzati nella stessa sessione, ognuno con la sua analisi;
+    più particelle della stessa analisi restano un terreno solo): superficie, utile nei due scenari, classe d'idoneità,
+    giudizio, cumulo nella fascia scelta, distanza dalla cabina primaria. Gemella di `rigaConfronto` della pagina."""
+    l = lettura if lettura in LETTURE else esito.get("lettura") or LETTURA_PREDEFINITA
+    a = (esito.get("aree") or {}).get(l) or {}
+    f = _fascia(esito.get("cumulo") or {}, fascia_km)
+    cu = esito.get("cumulo") or {}
+    cp = cu.get("cabina_primaria") or (esito.get("rete") or {}).get("piu_vicina") or {}
+    return {"terreno": "; ".join(particelle_testo(esito)), "superficie_m2": esito.get("superficie_m2"),
+            "potenza_kwp": esito.get("potenza_kwp"), "lettura": l,
+            "utile_terra_m2": (a.get("terra") or {}).get("utile_m2"), "utile_agrivoltaico_m2": (a.get("agrivoltaico") or {}).get("utile_m2"),
+            "classe": (esito.get("idoneita") or {}).get("classe") or "",
+            "giudizio": ((esito.get("giudizi") or {}).get(l) or {}).get("giudizio") or esito.get("giudizio") or "",
+            "fascia_km": f.get("km") if f else fascia_km, "impianti": f.get("n") if f else None,
+            "impianti_ettari": f.get("ettari") if f else None, "impianti_mwp": f.get("mwp") if f else None,
+            "cabina_m": cp.get("distanza_m"), "cabina": cp.get("nome") or cp.get("codice_cp") or "",
+            "scelte_analista": len(esito.get("scelte_analista") or []), "nc": bool(cu.get("nota_nc"))}
+
+
+# ---------------------------------------------------------------------------------------------- le tre domande in breve
+def risposte_domande(esito: dict, lettura: str | None = None) -> list[dict]:
+    """Risposta breve a ciascuna delle tre domande (riassunto di una pagina della relazione e riquadro «In breve» della
+    pagina): {id, titolo, semaforo, risposta, punti}. Solo testo dai numeri già calcolati: niente di nuovo."""
+    l = lettura if lettura in LETTURE else esito.get("lettura") or LETTURA_PREDEFINITA
+    tipo = esito.get("tipo") or ("agrivoltaico" if esito.get("agrivoltaico") else "terra")
+    a = (esito.get("aree") or {}).get(l) or {}
+    sc = a.get(tipo) or {}
+    sup = float(esito.get("superficie_m2") or 0) or 1.0
+    pot = float(esito.get("potenza_kwp") or 0)
+    i = esito.get("idoneita") or {}
+    agr = i.get("agricolo") or {}
+    cl = i.get("classe") or "da_verificare"
+    utile, inst = float(sc.get("utile_m2") or 0), float(sc.get("potenza_kwp") or 0)
+    g = ((esito.get("giudizi") or {}).get(l) or {}).get("giudizio") or esito.get("giudizio") or ""
+    # 1. Si può fare?
+    punti = [f"Aree idonee: classe «{i.get('classe_testo') or cl.replace('_', ' ')}»"
+             + (f", procedura indicativa {i['procedura']}" if i.get("procedura") else "") + "."]
+    for s_ in SCENARI:
+        x = a.get(s_) or {}
+        if x:
+            punti.append(f"Area utile {NOMI_SCENARI[s_]}{' (scenario scelto)' if s_ == tipo else ''}: {_num(x.get('utile_m2') or 0, 0)} m² "
+                         f"({round(100 * float(x.get('utile_m2') or 0) / sup)} % del terreno), {_kw(float(x.get('potenza_kwp') or 0))}.")
+    if pot:
+        punti.append(f"Potenza di riferimento {_kw(pot)}: " + ("la superficie utile basta." if inst >= pot else
+                                                              f"la superficie utile non basta (ne servono {_num(esito.get('superficie_necessaria_m2') or 0, 0)} m²)."))
+    if agr.get("nota"):
+        punti.append(f"Zona agricola: {agr['nota']}")
+    if utile <= 1 or g == "non fattibile":
+        sem, risp = "rosso", "No, con i dati disponibili: " + ("non resta superficie utile." if utile <= 1 else "giudizio «non fattibile».")
+    elif cl == "non_idonea":
+        sem, risp = "rosso", "Con forti limiti: l'area non è idonea secondo le regole delle aree idonee."
+    elif g == "critico":
+        sem, risp = "arancione", "Con forti limiti: giudizio «critico» (i motivi sono nel giudizio sintetico)."
+    elif agr.get("fv_a_terra") == "vietato" and tipo == "terra":
+        sem, risp = "arancione", "Solo come agrivoltaico: in zona agricola il FV con moduli a terra non è ammesso."
+    elif pot and inst < pot:
+        sem, risp = "arancione", f"In parte: la superficie utile basta per {_kw(inst)}, meno della potenza di riferimento."
+    elif cl in ("da_verificare", "idonea_da_confermare") or agr.get("fv_a_terra") in ("da_verificare", "ammesso_eccezione_da_confermare"):
+        sem, risp = "giallo", "Probabilmente sì, con verifiche: idoneità o zona agricola da confermare."
+    else:
+        sem, risp = "verde", "Sì, secondo i dati disponibili (restano CDU e pareri degli enti)."
+    out = [{"id": "si_puo_fare", "titolo": "Si può fare?", "semaforo": sem, "risposta": risp, "punti": punti}]
+    # 2. Dove sono i vincoli?
+    gruppi_v = next((d["gruppi"] for d in DOMANDE if d["id"] == "vincoli"), ())
+    es = [e for e in esito.get("esiti") or [] if e.get("gruppo") in gruppi_v]
+    tocca = [e for e in es if e.get("esito") in ("interferenza", "fascia")]
+    escl = sorted([e for e in tocca if effetto_letto(e, None, l) == "esclude"], key=lambda e: -float(e.get("quota") or 0))
+    cond = [e for e in tocca if effetto_letto(e, None, l) in ("condiziona", "segnala")]
+    vic = [e for e in es if e.get("esito") == "vicino" and effetto_letto(e, None, l) in ("esclude", "condiziona")]
+    manca = [e for e in es if e.get("esito") == "non_disponibile"]
+    punti = [f"«{e.get('nome') or e.get('strato')}» esclude il {max(1, round(100 * float(e.get('quota') or 0)))} % del terreno"
+             + (" (con la fascia di rispetto)" if e.get("esito") == "fascia" else "") + "." for e in escl[:4]]
+    if cond:
+        punti.append("Condizionano o sono da verificare: " + ", ".join(f"«{e.get('nome') or e.get('strato')}»" for e in cond[:5])
+                     + (f" e altri {len(cond) - 5}" if len(cond) > 5 else "") + ".")
+    if vic:
+        punti.append("Vicini al terreno: " + ", ".join(f"«{e.get('nome') or e.get('strato')}» a {_m(e.get('distanza_m'))}" for e in vic[:4]) + ".")
+    if manca:
+        punti.append(f"Dati non ancora disponibili per {len(manca)} strati: non vuol dire «nessun vincolo».")
+    if not esito.get("paesaggio_verificato", True):
+        punti.append("Paesaggio e beni culturali non ancora verificati: il giudizio non può essere migliore di «da verificare».")
+    if escl:
+        sem, risp = "rosso", f"Vincoli che escludono parte del terreno ({_num(float(sc.get('vincoli_m2') or 0), 0)} m² nello scenario scelto)."
+    elif cond or vic:
+        sem, risp = "giallo", "Nessuna esclusione, ma vincoli che chiedono autorizzazioni o verifiche."
+    elif es and len(manca) == len(es):
+        sem, risp = "grigio", "Non si sa ancora: gli strati dei vincoli non sono disponibili su questo server."
+    else:
+        sem, risp = "verde", "Nessun vincolo negli strati disponibili."
+    sa = esito.get("scelte_analista") or []
+    if sa:
+        punti.append(f"Scelte dell'analista: effetto cambiato per {len(sa)} strati (tabella «Scelte dell'analista»).")
+    out.append({"id": "vincoli", "titolo": "Dove sono i vincoli?", "semaforo": sem, "risposta": risp, "punti": punti})
+    # 3. Cosa c'è intorno?
+    cu = esito.get("cumulo") or {}
+    fs = cu.get("fasce") or []
+    cp = cu.get("cabina_primaria") or (esito.get("rete") or {}).get("piu_vicina") or {}
+    punti = []
+    if fs and cu.get("disponibile") is not False:
+        f = fs[-1]
+        risp = f"{_num(f.get('n') or 0, 0)} impianti FV a terra entro {_num(float(f['km']), 1 if float(f['km']) % 1 else 0)} km ({_num(float(f.get('mwp') or 0), 1)} MWp stimati)"
+        punti += [f"Entro {_num(float(x['km']), 1 if float(x['km']) % 1 else 0)} km: {_num(x.get('n') or 0, 0)} impianti, "
+                  f"{_num(float(x.get('ettari') or 0), 1)} ha, {_num(float(x.get('mwp') or 0), 1)} MWp." for x in fs[:4]]
+        if cu.get("piu_vicino_m") is not None:
+            punti.append(f"Impianto più vicino a {_m(cu['piu_vicino_m'])}.")
+        sem = "giallo" if (fs[0].get("n") or 0) > 0 else "verde"
+    else:
+        risp, sem = "censimento degli impianti non ancora disponibile", "grigio"
+    if cp.get("distanza_m") is not None:
+        risp += f"; cabina primaria più vicina a {_m(cp['distanza_m'])}"
+        punti.append(f"Cabina primaria più vicina: {cp.get('nome') or cp.get('codice_cp') or 'senza nome'}, a {_m(cp['distanza_m'])} "
+                     f"in linea d'aria" + (f", saturazione {cp['livello']}" if cp.get("livello") else "") + ".")
+    so = esito.get("sole") or {}
+    if so.get("kwh_kwp"):
+        punti.append(f"Producibilità: {_num(so['kwh_kwp'], 0)} kWh/kWp all'anno ({so.get('metodo') or 'stima'}).")
+    if cu.get("nota_nc"):
+        punti.append(f"I numeri del cumulo {cu['nota_nc']}.")
+    out.append({"id": "intorno", "titolo": "Cosa c'è intorno?", "semaforo": sem, "risposta": risp[:1].upper() + risp[1:] + ".",
+                "punti": punti})
     return out
 
 
