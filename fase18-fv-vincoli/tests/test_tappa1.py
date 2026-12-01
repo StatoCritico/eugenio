@@ -47,3 +47,41 @@ def test_piu_estratti_senza_doppioni(tmp_path):
     assert uno == due and uno["autostrade"] == 1 and uno["stazioni_elettriche"] == 1
     assert not list((tmp_path / "t2").glob("*.pbf"))                          # temporanei cancellati
     assert "errore" in S.costruisci(tmp_path / "tre", [f, tmp_path / "manca.osm.pbf"])
+
+
+def test_pendenza_non_nasconde_la_superficie_utile():
+    """La parte ripida (DTM CC BY) si toglie ma non rende «riservata» la geometria dell'area utile."""
+    from shapely.geometry import box
+    from fv_vincoli import registro
+    from fv_vincoli.analisi import aree_utili
+    per_id = {s["id"]: s for s in registro()}
+    t = box(12.430, 44.000, 12.432, 44.0015)
+    ripida = box(12.430, 44.000, 12.4305, 44.0015)
+    e = {"strato": "pendenza_area_utile", "gruppo": "sole", "effetto": "esclude", "esito": "interferenza",
+         "area_m2": 1000.0, "quota": 0.25, "_geom": ripida}
+    aree, _ = aree_utili(t, [e], per_id, None, 5.0, 0.0)
+    a = aree["norma"]["terra"]
+    assert a["vincoli_m2"] > 0 and not a["geometria_riservata"] and a["geometria"] is not None
+    # uno strato con licenza non dichiarata la nasconde ancora
+    e2 = {**e, "strato": "paesaggio_136", "gruppo": "paesaggio"}
+    assert aree_utili(t, [e2], per_id, None, 5.0, 0.0)[0]["norma"]["terra"]["geometria_riservata"]
+
+
+def test_lettura_vettoriale_filtrata_si_ferma(tmp_path, monkeypatch):
+    """Con un filtro, un blocco vuoto vuol dire «finiti»: niente letture fino al numero totale del file."""
+    pytest.importorskip("pyogrio")
+    import numpy as np
+    import pyogrio.raw
+    from fv_vincoli import scaricatori as S
+    chiamate = []
+
+    def leggi(percorso, **k):
+        chiamate.append(k["skip_features"])
+        n = 0 if k["skip_features"] else 3
+        g = np.array([Polygon([(0, 0), (1, 0), (1, 1)]).wkb] * n, dtype=object)
+        return {"fields": np.array(["a"])}, None, g, [np.array([1] * n)]
+    monkeypatch.setattr(S, "read_info", lambda *a, **k: {"crs": "EPSG:4326", "features": 1_000_000}, raising=False)
+    monkeypatch.setattr("pyogrio.read_info", lambda *a, **k: {"crs": "EPSG:4326", "features": 1_000_000})
+    monkeypatch.setattr(pyogrio.raw, "read", leggi)
+    out = list(S.leggi_vettoriale(tmp_path / "x.gdb", where="classe = 'P4'"))
+    assert len(out) == 3 and chiamate == [0]

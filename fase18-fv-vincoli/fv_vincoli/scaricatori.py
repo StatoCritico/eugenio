@@ -243,9 +243,10 @@ def leggi_vettoriale(percorso, layer=None, colonne: list[str] | None = None, sem
         meta, _fid, geom, campi = read(percorso, layer=layer, columns=colonne, skip_features=inizio,
                                        max_features=blocco, where=where, bbox=bbox)
         if geom is None or len(geom) == 0:
-            if n == 0:
-                break
-            continue
+            # con un filtro (where, bbox) skip_features conta gli elementi già filtrati: un blocco vuoto vuol dire che
+            # sono finiti. Prima si andava avanti fino al numero totale del file: 53 letture complete del FileGDB delle
+            # frane (875 MB) per ogni classe, oltre 10 minuti senza fine (prova del 01/12/2026, tappa 1)
+            break
         g = shapely.from_wkb(geom)
         # le geometrie enormi (> GRANDE vertici) si riparano a pezzi dopo il taglio su griglia (pezzi()): make_valid e
         # simplify sul poligono intero costano minuti
@@ -259,7 +260,7 @@ def leggi_vettoriale(percorso, layer=None, colonne: list[str] | None = None, sem
             if g[k] is None or g[k].is_empty:
                 continue
             yield g[k], {nomi[j]: _valore(campi[j][k]) for j in range(len(nomi))}
-        if n == 0:
+        if n == 0 or len(geom) < blocco:
             break
 
 

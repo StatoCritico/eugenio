@@ -848,7 +848,9 @@ url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suol
 licenza = "CC BY 4.0"
 attribuzione = "ISPRA/SNPA – Carta nazionale di uso del suolo (CC BY 4.0); integra dati Copernicus (© Unione europea)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "strati_suolo"
 archivio = "uso_suolo_ispra.tif"
 note = "Uso rilevato (seminativi, foraggere, colture permanenti, aree agroforestali, altri usi agricoli), non la zona urbanistica: il divieto del c. 2 vale per le zone agricole dei piani urbanistici (CDU). Raster: niente geometrie da servire."
@@ -867,7 +869,9 @@ url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suol
 licenza = "CC BY 4.0"
 attribuzione = "ISPRA/SNPA – Carta nazionale di uso del suolo (CC BY 4.0)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "strati_suolo"
 archivio = "uso_suolo_ispra.tif"
 note = "Ripiego segnalato: il vincolo dei boschi lo valuta il gruppo paesaggio con le carte regionali."
@@ -886,7 +890,9 @@ url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suol
 licenza = "CC BY 4.0"
 attribuzione = "ISPRA/SNPA – Carta nazionale del consumo di suolo (CC BY 4.0)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "strati_suolo"
 archivio = "consumo_suolo_ispra.tif"
 note = "Per classe: edifici, strade, piazzali, cantieri, cave, fotovoltaico a terra, altro."
@@ -906,7 +912,9 @@ url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suol
 licenza = "CC BY 4.0"
 attribuzione = "ISPRA/SNPA – Carte nazionali di uso e consumo di suolo (CC BY 4.0)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "strati_suolo"
 archivio = "uso_suolo_ispra.tif"
 note = "Idonea solo se la cava è cessata o non più sfruttabile: lo stato va verificato (catasti regionali delle cave). Esito con `fasce` dai pixel delle carte."
@@ -927,7 +935,9 @@ url = "https://doi.org/10.5281/zenodo.24009736"
 licenza = "CC BY 4.0"
 attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "sole"
 archivio = ""
 note = "Pendenza media, 90° percentile e quota oltre la soglia; la parte oltre la soglia è l'esito separato pendenza_area_utile."
@@ -948,7 +958,9 @@ url = "https://doi.org/10.5281/zenodo.24009736"
 licenza = "CC BY 4.0"
 attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "sole"
 archivio = ""
 note = "Soglie decise il 30/11: 20 % nella lettura «norma», 15 % nella «prudente» (ctx[\"soglia_pendenza_pct\"] le sostituisce entrambe). Campi principali e _geom = lettura «norma»; `letture` e _geom_prudente per la «prudente»."
@@ -967,7 +979,9 @@ url = "https://doi.org/10.5281/zenodo.24009736"
 licenza = "CC BY 4.0"
 attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
 copertura = "nazionale"
-mostrabile = false
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
 modulo = "sole"
 archivio = ""
 note = "Esposizione da NO a NE con pendenza oltre il 5 %: producibilità minore e ombre più lunghe."
