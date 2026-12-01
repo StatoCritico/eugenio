@@ -115,12 +115,12 @@ in `fv_vincoli/registro.toml` (16 strati); le ricerche fatte (cosa risponde, cos
 ```bash
 cd /srv/energia/eugenio/fase18-fv-vincoli          # o dove sta il repository sul server
 python3 -m venv /srv/energia/venv-fv18 && /srv/energia/venv-fv18/bin/pip install -r requirements.txt
-/srv/energia/venv-fv18/bin/python -m fv_vincoli scarica    --gruppo ambiente --gruppo paesaggio --gruppo beni_culturali
-/srv/energia/venv-fv18/bin/python -m fv_vincoli costruisci --gruppo ambiente --gruppo paesaggio --gruppo beni_culturali --pulisci
+/srv/energia/venv-fv18/bin/python -m fv_vincoli.strati_ambiente scarica    --gruppo ambiente --gruppo paesaggio --gruppo beni_culturali
+/srv/energia/venv-fv18/bin/python -m fv_vincoli.strati_ambiente costruisci --gruppo ambiente --gruppo paesaggio --gruppo beni_culturali --pulisci
 # prove su un riquadro (lon0 lat0 lon1 lat1), es. la Murgia:
-/srv/energia/venv-fv18/bin/python -m fv_vincoli scarica    --gruppo paesaggio --bbox 16.3 40.6 16.8 41.0
+/srv/energia/venv-fv18/bin/python -m fv_vincoli.strati_ambiente scarica    --gruppo paesaggio --bbox 16.3 40.6 16.8 41.0
 # un solo strato:
-/srv/energia/venv-fv18/bin/python -m fv_vincoli scarica    --gruppo ambiente --strati natura2000
+/srv/energia/venv-fv18/bin/python -m fv_vincoli.strati_ambiente scarica    --gruppo ambiente --strati natura2000
 ```
 
 - Gli stessi comandi: `python -m fv_vincoli.strati_ambiente scarica|costruisci …`. Per il `__main__` dell'agente E i due
@@ -616,3 +616,44 @@ Senza il rilascio recente, `scarica --tzsam-zenodo` prende quello di Zenodo (Q1 
 già scaricata dalla fase 16 si aggiunge a `costruisci` `--ispra-cambi <raw>/carte/consumo_suolo_2024-2025.tif
 --periodo-ispra 2024-2025` (serve rasterio). Aggiornamento consigliato: OSM ed Econnextion una volta al mese, TZ-SAM a ogni
 rilascio trimestrale, ISPRA a ogni edizione.
+
+## Tappa 2 – paesaggio e beni culturali ad uso interno, alluvioni e IFFI in CC BY-SA
+
+01/12/2026, ramo `claude/fv18-tappa-t2`. Procedura per il server (passi W1–W14): [`AGGIORNAMENTO_FV18_TAPPA2.md`](../AGGIORNAMENTO_FV18_TAPPA2.md).
+Nota sui comandi qui sopra: `--bbox`, `--zona` e `--strati` li conosce solo `python -m fv_vincoli.strati_ambiente`, non il
+comando comune `python -m fv_vincoli`.
+
+- **Servizi dal workspace (01/12)**: SITAP, EEA, `cultura.gov.it` e Vincoli in Rete chiudono la connessione (riprovato con
+  pause e intestazioni da browser); MASE «Access Denied» (blocco esplicito dell'Akamai, non aggirato). Gli archivi veri
+  restano da costruire sul server; tutto è provato su campioni sintetici.
+- **`verifica`** (`python -m fv_vincoli.strati_ambiente verifica --gruppo …`): legge i GetCapabilities del SITAP e del
+  MASE (`strati_ambiente.nomi_capabilities`, uno per servizio, pausa di 2 s), per ogni `layer` delle fonti dice «ok»,
+  «corretto» (stesso nome con altre maiuscole o un solo nome con somiglianza ≥ 0,92) o «da decidere» (con i candidati).
+  Le correzioni sicure vanno in `<lavoro>/correzioni_nomi.json` (`{"correzioni": {vecchio: nuovo}}`), che `scarica_fonti`
+  e `costruisci_fonti` applicano da sole (`leggi_correzioni`, `corretta`); quelle «da decidere» si aggiungono a mano.
+- **`--zona murgia|rimini`** (`strati_ambiente.ZONE`): riquadri di ~20 km per gli archivi di prova ritagliati. Vanno in una
+  cartella di prova (`--dest`), mai in quella dell'api: fuori dal riquadro direbbero «nessun vincolo».
+- **`fv_vincoli/avvisi.py`** (senza rete e senza GDAL, lo usa anche l'api):
+  - `arricchisci(esiti, regione)`: negli esiti di paesaggio e beni culturali `avviso` («cartografia ricognitiva, non
+    certificativa; per il vincolo vero: visualizzatore del MiC / geoportale regionale») e `collegamenti` (SITAP, Vincoli
+    in Rete, geoportale di Emilia-Romagna, Puglia, Basilicata); negli usi civici la nota «da chiedere al Comune» (e
+    `da_chiedere = "Comune"`) se l'archivio manca o se la Regione ha solo i punti indicativi del SITAP (perimetri solo in
+    Campania, FVG, Lazio, Calabria, Umbria, Veneto);
+  - `note_gruppi(esiti, regione)` → `note_gruppi` della risposta (pagina e PDF);
+  - `licenze(esiti, strati, cumulo)` → `licenze` della risposta: `relazione` e `numeri` = «CC BY-SA 4.0» se è stato
+    letto (esito diverso da «non_disponibile», anche «nessuna») almeno uno strato CC BY-SA (alluvioni, IFFI), altrimenti
+    «CC BY 4.0»; `area_utile` sempre «CC BY 4.0» (decisione di Paolo); `strati_sa`, `nc` (TZ-SAM), `testo`, `url`;
+  - `solo_elaborazioni(risposta, terreno)`: toglie ogni geometria GeoJSON fuori dalle chiavi `terreno`, `utilizzabile`,
+    `esclusa`, `geometria`, `esclusa_geometria` o fuori dal terreno; la chiamano `analisi.analizza` e la rotta (`esegui`).
+- **Relazione PDF** (`fv_vincoli_relazione.py`): `Documento.licenza` = `licenze.relazione` (con CC BY-SA cambiano anche i
+  testi di licenza e il piè di pagina di `report.py`), avvertenza con il testo della licenza, fonte «Elaborazione:
+  EuGEnio» con la licenza giusta (e la parte NC del cumulo), nota ricognitiva sotto le tabelle di paesaggio e beni
+  culturali con gli indirizzi interi.
+- **Pagina** (`fv_vincoli.js`): nota ricognitiva con i collegamenti sotto i gruppi, «Licenza dei risultati» in «Fonti e
+  licenze» (aperto da sé con CC BY-SA), CSV con «Licenza di questo file: CC BY-SA 4.0 …»; GeoJSON dell'area utile CC BY 4.0.
+
+Prove: `tests/test_tappa2.py` (11: capabilities, correzioni applicate, zone e riga di comando, solo elaborazioni nelle due
+letture con i vertici degli strati chiusi cercati in tutta la risposta, guardia, CC BY-SA, registro, note);
+`fase4-server/tests/test_fv_vincoli_tappa2.py` (5: rotta /analisi nelle due letture, /strati 403, /info, PDF con la mappa
+spiata, CC BY-SA e note, relazione senza SA, geometria aggiunta per errore tolta dalla rotta); prova del browser
+aggiornata (licenza, note, CSV).
