@@ -289,6 +289,13 @@ def geojson_geoserver(url: str, typename: str, c=None, bbox=None, cql: str | Non
         for k in range(4):
             try:
                 r = c.get(url, params=p)
+                if r.status_code == 400 and "natural order" in r.text and inizio == 0:
+                    # strato senza chiave primaria (es. fasce PAI Po): niente pagine, una richiesta sola
+                    p.pop("count"), p.pop("startIndex")
+                    r = c.get(url, params=p)
+                    r.raise_for_status()
+                    yield from r.json().get("features") or []
+                    return
                 r.raise_for_status()
                 d = r.json()
                 break
