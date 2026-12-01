@@ -139,17 +139,23 @@ def righe_rr24(c=None, bbox=None) -> tuple[list, dict]:
                 return True
             s = per_id.get(s.get("parentLayerId"))
         return False
-    out, usati = [], []
+    out, usati, errori = [], [], []
     for s in strati:
-        if s.get("subLayerIds") or nel_pai(s):
-            continue
+        if s.get("subLayerIds") or nel_pai(s) or (s.get("type") and s["type"] != "Feature Layer"):
+            continue                                   # gruppi, PAI (strati a parte) e strati raster (zone dei coni)
         n = s["name"].strip()
-        f = arcgis_features(f"{FER_NON_IDONEE}/{s['id']}", c, bbox=bbox)
+        try:
+            f = arcgis_features(f"{FER_NON_IDONEE}/{s['id']}", c, bbox=bbox)
+        except RuntimeError as e:                      # uno strato che non risponde non ferma gli altri
+            log.warning("R.R. 24/2010, strato %s non letto: %s", s["id"], e)
+            errori.append(f"{s['id']} {n}")
+            continue
         out += righe_da_feature(f, lambda p, n=n: f"Area non idonea R.R. 24/2010 – {n}"
                                 + (f": {str(p.get('OGGETTO_VI')).strip()[:100]}" if p.get("OGGETTO_VI") else ""),
                                 n, lambda p: {"codice": p.get("CODICE")})
         usati.append(f"{s['id']} {n}")
-    return out, {"strati_fonte": usati, "edizione": "R.R. 30/12/2010 n. 24 (cartografia del SIT)"}
+    return out, {"strati_fonte": usati, "strati_non_letti": errori or None,
+                 "edizione": "R.R. 30/12/2010 n. 24 (cartografia del SIT)"}
 
 
 def righe_pai(elenco, c=None, bbox=None, classe=None) -> tuple[list, dict]:
