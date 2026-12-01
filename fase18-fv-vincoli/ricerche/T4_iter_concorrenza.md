@@ -18,7 +18,7 @@ vanno riprovati dal server).
 | Potenza | solo nel titolo (MW, MWp, kWp, «potenza in immissione»…): `progetti_via.potenza_da_testo` prende la prima potenza che non riguarda accumuli, idrogeno o aerogeneratori |
 | Ripubblicazione aperta | la **Regione Puglia** ripubblica in CC BY 4.0 l'elenco delle procedure statali FER nel suo territorio (dati.puglia.it, dataset `impianti-proposti-via-fer`, XLSX, 670 righe: provincia, comune, stato «Aperto/Trasmesso/Chiuso», fonte, MW; agg. 28/11/2025): utile come controllo, non usato (doppione del MASE) |
 
-Implementato: `python -m fv_vincoli.progetti_via mase` → `progetti_via_mase.sqlite` (~1.730 schede, ~40 minuti con 1 s di
+Implementato: `python -m fv_vincoli.progetti_via mase` → `progetti_via_mase.sqlite` (~1.730 schede, ~1 ora con 1 s di
 pausa). Nessun nome di persona e nessun proponente negli archivi.
 
 ## 2. Portali VIA delle regioni e province autonome (censimento)
@@ -122,3 +122,20 @@ difetto. Pesi di maturità indicativi (Econnextion: quelli di `econnextion.PESI_
    la Puglia ripubblica già in CC BY 4.0 le procedure statali.
 2. **Pesi di maturità** di VIA e anagrafe (sopra) e la regola dei 5 anni.
 3. Se esportare i numeri della concorrenza anche nel CSV (ora solo pagina e PDF).
+
+## 8. Prove con i dati veri (workspace, 01/12/2026; archivi in `/home/claude/dati_tappe/T4/`, non nel repository)
+
+- **ViaVas ER**: 29 pagine di risultati per «voltaic» (~290 procedure, tolte le «VIA ministeriali» che sono pareri sulle
+  procedure statali), riunite in **222 progetti**: in corso 32, favorevoli 123, solo fase preliminare 26, negativi o
+  archiviati 41; 116 senza potenza nel titolo (soprattutto i più vecchi: contano nel numero, non nei MW); 101 comuni,
+  4 nomi di comuni fusi poi aggiunti alla tabella `FUSI`.
+- **MASE**: prova su 737 schede (il resto si stava scaricando: il sito risponde in 1–6 s): in corso 237, favorevoli 309,
+  preliminari 2, negativi/archiviati 126, **sconosciuti 63** (VIA «Conclusa» con il numero del decreto ma senza il campo
+  «Esito»: non si contano); 5 senza potenza; 423 comuni, tutti abbinati ai codici ISTAT.
+- **Anagrafe FER Puglia**: 3.750 elementi (3.719 poligoni, alcuni spezzati sulla griglia): realizzati 3.228, autorizzati o
+  in cantiere 295, in valutazione 158, annullati 37.
+- **Econnextion**: 2.739 righe, 1.520 del solare (138 GW), aggiornamento del 31/10/2026.
+- Concorrenza attorno a Lugo (ER, 11,80 E 44,42), fasce 1–20 km: entro 20 km 26 comuni, stima 956 MW (Econnextion
+  prevale in 9 comuni, la VIA in 4), 29 progetti in VIA. Attorno a Cerignola (FG): entro 20 km 20 comuni, stima 3.826 MW
+  (tutta da Econnextion: in Puglia le richieste di connessione superano di molto i progetti in VIA), 85 progetti in VIA
+  per 807 MW, 23 poligoni autorizzati o in valutazione dell'anagrafe (984 MW stimati). Tempo: ~0,5 s.

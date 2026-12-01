@@ -990,7 +990,7 @@ copertura = "nazionale"
 mostrabile = false
 modulo = "concorrenza"
 archivio = "progetti_via_mase"
-note = "Archivio per comune (formato progetti_via, non § 2): progetti, stato normalizzato, potenza dal titolo, comuni ISTAT. Solo numeri aggregati nella «Concorrenza sulla rete». Costruito da progetti_via.py (~1.700 schede, ~40 minuti)."
+note = "Archivio per comune (formato progetti_via, non § 2): progetti, stato normalizzato, potenza dal titolo, comuni ISTAT. Solo numeri aggregati nella «Concorrenza sulla rete». Costruito da progetti_via.py (~1.700 schede, ~1 ora)."
 
 [[strato]]
 id = "progetti_via_er"

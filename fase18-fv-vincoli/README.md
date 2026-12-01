@@ -669,7 +669,7 @@ Puglia** (regola pugliese: altrove sembrerebbe un limite che non c'è); nella ri
 ### Comandi (sull'host)
 
 ```bash
-python -m fv_vincoli.progetti_via mase   --uscita /srv/energia/dati/fv_vincoli/progetti_via_mase.sqlite --cache /srv/lavoro/fv_vincoli_tmp/progetti_via/mase   # ~45 min
+python -m fv_vincoli.progetti_via mase   --uscita /srv/energia/dati/fv_vincoli/progetti_via_mase.sqlite --cache /srv/lavoro/fv_vincoli_tmp/progetti_via/mase   # ~1 ora
 python -m fv_vincoli.progetti_via er     --uscita /srv/energia/dati/fv_vincoli/progetti_via_er.sqlite   --cache /srv/lavoro/fv_vincoli_tmp/progetti_via/er     # ~10 min
 python -m fv_vincoli.progetti_via puglia --uscita /srv/energia/dati/fv_vincoli/impianti_fer_puglia.sqlite                                                    # ~1 min
 python -m fv_vincoli.concorrenza 15.90 41.27 /srv/energia/dati/fv_vincoli        # prova: numeri attorno a un punto

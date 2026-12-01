@@ -24,8 +24,8 @@ ls ~/energia/fase18-fv-vincoli/fv_vincoli/progetti_via.py ~/energia/fase18-fv-vi
 
 Devono comparire i due file.
 
-**C2 – Server**: progetti FV e agrivoltaici in VIA statale (portale del MASE, ~1.730 schede con 1,5 s di pausa: **~45
-minuti**; meglio dentro `tmux` o `screen`):
+**C2 – Server**: progetti FV e agrivoltaici in VIA statale (portale del MASE, ~1.730 schede con 1,5 s di pausa: **~1 ora**,
+il sito risponde lentamente; meglio dentro `tmux` o `screen`):
 
 ```bash
 cd ~/energia/fase18-fv-vincoli && /srv/energia/venv-fv18/bin/python -m fv_vincoli.progetti_via mase \
