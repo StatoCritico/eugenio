@@ -476,6 +476,15 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
     if cu.get("nota"):
         testo += f" {cu['nota'][:1].upper() + cu['nota'][1:]}."
     b.append(R.Paragrafo(testo=testo))
+    ipc = (cu.get("indici") or {}).get("ipc_puglia") or {}
+    if ipc.get("applicabile") and ipc.get("valore") is not None:      # regola pugliese: solo per i terreni in Puglia
+        b.append(R.Paragrafo(testo=(
+            f"Indice di pressione cumulativa (IPC, Criterio A della D.G.R. Puglia 2122/2012 e D.D. 162/2014), indicativo: "
+            f"{numero(ipc['valore'], 2)} senza l'impianto in progetto, {numero(ipc.get('valore_con_progetto'), 2)} con l'impianto "
+            f"(soglia {numero(ipc.get('soglia'))}; raggio dell'area di valutazione {numero(float(ipc.get('r_ava_m') or 0) / 1000, 2)} km)"
+            + (": oltre la soglia, possibile criticità" if ipc.get("supera") or ipc.get("supera_con_progetto") else "")
+            + f". {ipc.get('nota') or ''}.")))
+    b += blocchi_concorrenza(esito.get("concorrenza"))
     re_ = esito.get("rete") or {}
     cp = re_.get("piu_vicina") or ((re_.get("cabine") or [None])[0])
     if cp:
@@ -546,6 +555,60 @@ def documento(esito: dict, mappa_: dict | None) -> R.Documento:
                        sottotitolo=f"Relazione di fattibilità preliminare – {_terreno_testo(esito)}"[:300],
                        nome_file=(f"vincoli_fv_{ps[0]['riferimento']}" if ps else "vincoli_fv_terreno")[:100],
                        sezioni=sez, fonti=fonti[:100])
+
+
+NOMI_VIA = {"in_corso": "in corso", "positivo": "favorevole (meno di 5 anni)", "preliminare": "solo fase preliminare"}
+
+
+def blocchi_concorrenza(c: dict | None) -> list:
+    """«Concorrenza sulla rete» (tappa 4): progetti FV in iter nei comuni dentro le fasce, solo numeri aggregati."""
+    b = [R.Paragrafo(testo="Concorrenza sulla rete: progetti FV in iter nei comuni vicini (chiedono la stessa rete nella "
+                           "stessa zona).")]
+    if not c or not c.get("disponibile") or not c.get("fasce"):
+        b.append(R.Paragrafo(testo=(c or {}).get("nota") or "Progetti in iter non ancora disponibili su questo server."))
+        return b
+    pu = any(f.get("puglia") for f in c["fasce"])
+    righe = []
+    for f in c["fasce"]:
+        v, e, p = f.get("via"), f.get("econnextion"), f.get("puglia")
+        righe.append([f.get("km"), f.get("n_comuni"), f.get("stima_mw"), f.get("stima_mw_pesati"),
+                      f"{v['n']} · {numero(v['mw'], 1)} MW" if v else "—", e["mw"] if e else None]
+                     + ([f"{p['n']} · {numero(p['mw'], 1)} MW" if p else "—"] if pu else []))
+    b.append(R.Tabella(titolo="Progetti FV in iter nei comuni dentro le fasce (MW)",
+                       intestazioni=["Entro (km)", "Comuni", "Stima in iter", "Stima pesata", "Progetti in VIA (n · MW)",
+                                     "Richieste a Terna"] + (["Puglia: autorizzati e in valutazione"] if pu else []),
+                       righe=righe, decimali=[1, 0, 1, 1, None, 1] + ([None] if pu else [])))
+    u = c["fasce"][-1]
+    dett = []
+    if u.get("via"):
+        dett.append("VIA " + "; ".join(f"{NOMI_VIA.get(x['stato'], x['stato'])}: {x['n']} progetti, {numero(x['mw'], 1)} MW"
+                                       for x in u["via"]["per_stato"]))
+    if u.get("econnextion") and u["econnextion"].get("per_stato"):
+        dett.append("richieste di connessione a Terna: " + ", ".join(f"{x['stato']} {numero(x['mw'], 1)} MW"
+                                                                     for x in u["econnextion"]["per_stato"]))
+    if u.get("puglia"):
+        dett.append("anagrafe FER della Puglia: " + "; ".join(f"{x['nome']} {x['n']}, {numero(x['mw'], 1)} MW"
+                                                             for x in u["puglia"]["per_categoria"]))
+    if dett:
+        b.append(R.Paragrafo(testo=f"Entro {numero(u['km'], 1 if float(u['km']) % 1 else 0)} km, per stato dell'iter: "
+                                   + " · ".join(dett) + "."))
+    testo = "Metodo: " + (c.get("metodo") or "") + "."
+    if c.get("doppioni_via"):
+        testo += f" Progetti presenti in due portali VIA contati una volta: {c['doppioni_via']}."
+    if c.get("nota"):
+        testo += f" {c['nota'][:1].upper() + c['nota'][1:]}."
+    testo += " Solo numeri elaborati: le licenze delle fonti non permettono di riportare i singoli progetti."
+    b.append(R.Paragrafo(testo=testo))
+    cp = c.get("cabina_primaria")
+    if cp:
+        b.append(R.Paragrafo(testo=f"Cabina primaria più vicina: {cp.get('nome') or cp.get('codice_cp') or '—'} a "
+                                   f"{numero(float(cp.get('distanza_m') or 0) / 1000, 2)} km, saturazione "
+                                   f"{cp.get('livello') or 'senza dato'}."))
+    if c.get("archivi"):
+        b.append(R.Elenco(voci=[f"{a.get('attribuzione') or a.get('nome')}"
+                                + (f" ({a['edizione']})" if a.get("edizione") else "") + f" – licenza: {a.get('licenza') or 'non dichiarata'}"
+                                for a in c["archivi"]]))
+    return b
 
 
 def _rif(p: dict) -> str:

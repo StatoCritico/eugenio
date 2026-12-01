@@ -432,3 +432,33 @@ def test_relazione_con_ortofoto(ambiente, monkeypatch):
     from pypdf import PdfReader
     assert sum(len(p.images) for p in PdfReader(io.BytesIO(r.content)).pages) >= 2      # logo e mappa
     assert c.post("/api/fv-vincoli/relazione?formato=docx", json=CORPO).status_code == 400
+
+
+def test_concorrenza_nella_risposta_e_nella_relazione(ambiente):
+    """Tappa 4: «Concorrenza sulla rete» nel terzo gruppo, anche quando gli archivi dei progetti in iter mancano."""
+    c, _, _ = ambiente
+    d = c.post("/api/fv-vincoli/analisi", json=CORPO).json()
+    co = d["concorrenza"]
+    assert co["disponibile"] is False and "non ancora preparati" in co["nota"]
+    assert co["cabina_primaria"]["nome"] == "CP PROVA NORD" and "lon" not in co["cabina_primaria"]
+    r = c.post("/api/fv-vincoli/relazione?formato=pdf", json=CORPO)
+    t = " ".join(_testo_pdf(r.content).split())
+    assert "Concorrenza sulla rete" in t and "non ancora preparati" in t
+
+
+def test_blocchi_concorrenza_e_ipc_nella_relazione():
+    from servizio import fv_vincoli_relazione as RZ_
+    from servizio import report as R_
+    co = {"disponibile": True, "metodo": "per ogni comune il massimo tra le fonti", "doppioni_via": 1, "nota": "",
+          "cabina_primaria": {"nome": "CP X", "distanza_m": 2500, "livello": "ROSSO"},
+          "archivi": [{"attribuzione": "Elaborazione su dati Terna", "licenza": "solo elaborazioni", "edizione": "2026-10-31"}],
+          "fasce": [{"km": 5, "n_comuni": 3, "stima_mw": 120.5, "stima_mw_pesati": 30.2,
+                     "via": {"n": 2, "mw": 90.0, "per_stato": [{"stato": "in_corso", "n": 2, "mw": 90.0}]},
+                     "econnextion": None,
+                     "puglia": {"n": 1, "mw": 2.6, "per_categoria": [{"nome": "autorizzati", "n": 1, "mw": 2.6}]}}]}
+    b = RZ_.blocchi_concorrenza(co)
+    tab = next(x for x in b if isinstance(x, R_.Tabella))
+    assert len(tab.intestazioni) == 7 and tab.righe[0][4] == "2 · 90,0 MW"
+    testo = " ".join(getattr(x, "testo", "") or "" for x in b)
+    assert "massimo tra le fonti" in testo and "CP X" in testo and "contati una volta: 1" in testo
+    assert "non ancora disponibili" in " ".join(x.testo for x in RZ_.blocchi_concorrenza({"disponibile": False}))
