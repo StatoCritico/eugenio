@@ -627,8 +627,16 @@ con la relazione PDF. Risultati, controlli a mano e decisioni da prendere:
 [`../AGGIORNAMENTO_FV18_TAPPA1.md`](../AGGIORNAMENTO_FV18_TAPPA1.md) (passi V1–V14, **dopo** i passi AI1–AI37 delle altezze).
 
 Correzioni (prove nuove in `tests/test_tappa1.py`):
-- `scaricatori.leggi_vettoriale` si ferma al primo blocco incompleto quando c'è un filtro: prima la costruzione delle frane
-  di tutta Italia rileggeva il FileGDB 53 volte per classe e non finiva;
+- `scaricatori.leggi_vettoriale` legge i file vettoriali in **una sola passata** a blocchi di 20.000 (flusso Arrow di GDAL,
+  `pyogrio.raw.open_arrow`, funzione `_blocchi_vettoriali`). Prima leggeva a pagine con `skip_features`: senza filtro
+  rileggeva il FileGDB delle frane 53 volte per classe; con il filtro (`where`) il driver OpenFileGDB **ridava sempre la
+  stessa pagina** (provato sul file vero il 02/12/2026: per P4 8 pagine con gli stessi 20.000 poligoni, 160.000 letti e
+  20.000 distinti su 148.294). Gli archivi di tutta Italia costruiti così erano sbagliati (poligoni distinti: P4 20.000
+  su 148.294, P3 246.912 su 267.808, P2 99.259 su 387.312, P1 20.000 su 223.582, solo AA completo); i ritagli delle due
+  zone di prova no (meno di 20.000 poligoni per classe, un blocco solo). Ricostruiti con la correzione: poligoni letti
+  per classe uguali al conteggio del FileGDB con lo stesso filtro, nessun WKB ripetuto; prove di regressione
+  `test_regressione_filegdb_filtrato_a_piu_blocchi` (FileGDB sintetico, 21.000 elementi filtrati su 42.000: con il codice
+  di prima 31.000 letti con doppioni) e `test_regressione_frane_pai_blocco_piccolo`;
 - `strati_infrastrutture`: aree di servizio «autostradali» solo entro 100 m da un'autostrada (`solo_aree_autostradali`);
   nuovo strato **`linee_elettriche_at`** (power=line/cable ≥ 40 kV, «segnala», vicino 100 m: `linea_at`, `linea_aat`
   ≥ 220 kV, `cavo_at`); `costruisci --pbf A B …` legge più estratti (es. regionali) senza doppioni ai confini;
@@ -659,16 +667,23 @@ OSM di 460 MB contro 2,58 GB dell'Italia: fattore ~5,6); «zone» = i due ritagl
 | di cui `ferrovie` / `zone_industriali` / `autostrade` / `linee_elettriche_at` | 2.507 / 1.898 / 626 / 976 | 0,85 / 0,81 / 0,24 / 0,33 MB | 6,2 / 4,8 / 2,1 / 2,2 MB | ~35 / 27 / 12 / 12 MB | | |
 | `impianti_fv_osm` | 546 / 3.396 | 0,41 MB | 2,2 MB (regioni) | **~8 MB** | 139 s regioni → **~12–15 min** Italia | 0,9 GB |
 | `impianti_fv_tzsam` (Q1 2024) | 343 / 4.549 Italia | 0,27 MB | **3,3 MB (Italia)** | 3,3 MB | **4 s** (grezzo GeoPackage 33 MB) | 0,2 GB |
-| `frane_pai_p4` | 5.324 | 6,3 MB | **162 MB (Italia, 148.294 poligoni)** | 162 MB | **14 min** (Italia) | < 1 GB |
-| `frane_pai_p3` / `p2` / `p1` / `aa` | 5.789 / 8.295 / 4.930 / 0 | 7,1 / 9,2 / 4,2 / 0 MB | (vedi sotto) | ~290 / ~420 / ~240 / ~35 MB | ~1 h 30 min in tutto (≈ 170 poligoni/s) | < 1 GB |
-| frane PAI, totale | 24.338 | 26,9 MB | grezzo: zip 789 MB + FileGDB 875 MB | **~1,1–1,2 GB** | **~1,5–2 h** | < 1 GB |
+| `frane_pai_p4` | 5.324 | 6,3 MB | **157 MB (Italia, 149.106 elementi da 148.294 poligoni)** | 157 MB | **1,5 min** (Italia) | ~1,1 GB |
+| `frane_pai_p3` / `p2` / `p1` / `aa` | 5.789 / 8.295 / 4.930 / 0 | 7,1 / 9,2 / 4,2 / 0 MB | **330 / 357 / 268 / 49 MB** (Italia; 269.088 / 388.972 / 225.372 / 33.769 elementi) | idem | 2 / 2 / 1,7 / 0,5 min | ~1,1 GB |
+| frane PAI, totale | 24.338 | 26,9 MB | **1,16 GB** (Italia); grezzo: zip 789 MB + FileGDB 875 MB | 1,16 GB | **7–7,5 min** (≈ 2.400 poligoni/s) | ~1,1 GB |
 | pendenza, producibilità | – | – | nessun archivio (DTM e PVGIS al momento) | – | 3–8 s per analisi | – |
 
-Le stime delle frane vengono dal P4 misurato (1,1 kB per poligono) e dal numero di poligoni per classe del file (P2
-387.312, P3 267.808, P1 223.582, AA 33.088). Il nucleo della tappa 1 occupa quindi **~1,3 GB** in
+Le frane di tutta Italia sono misurate (ricostruzione del 02/12/2026 dopo la correzione della lettura filtrata: le misure
+del 01/12, 14 minuti per il P4, erano prese con la lettura di prima); poligoni per classe del file: P4 148.294, P3 267.808,
+P2 387.312, P1 223.582, AA 33.088. Il nucleo della tappa 1 occupa quindi **~1,3 GB** in
 `/srv/energia/dati/fv_vincoli` (più Natura 2000 e aree protette dell'EEA, ~0,1–0,15 GB secondo l'agente A) e chiede al
 più **~3,5 GB** temporanei in `/srv/lavoro/fv_vincoli_tmp` (estratto OSM 2,6 GB, poi zip e FileGDB delle frane 1,7 GB,
 uno dopo l'altro), cancellati alla fine. Rispetto al § 5 del piano (pericolosità ISPRA ~0,8 GB per frane, alluvioni e IFFI)
 le sole frane pesano di più: il totale della fase 18 sale da ~3,5 a **~4–4,5 GB**.
 
 Un'analisi completa dalla riga di comando: 6–14 s (DTM remoto e PVGIS), 14–34 s con la relazione PDF e le ortofoto.
+
+Prove di V16 rifatte il 02/12/2026 con le frane di **tutta Italia** ricostruite (e infrastrutture e impianti delle quattro
+regioni): Rimini (`--punto 12.475407,44.079422`, particella H294_004200.701, 54.880 m², «da verificare», 19 s con il PDF)
+e Gravina (`--punto 16.45426,40.82383`, E155_010700.510, 3.985 m², «critico», 10 s) danno gli stessi risultati delle prove
+sui ritagli; anche R3 (Verucchio, metà in frana P3: 5.807 m², 54 %; P4 a 46,6 m). Dettagli in
+[`ricerche/T1_prove_dati_veri.md`](ricerche/T1_prove_dati_veri.md), § 7.

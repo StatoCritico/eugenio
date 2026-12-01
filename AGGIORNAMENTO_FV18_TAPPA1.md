@@ -14,7 +14,8 @@ temporaneo di `/srv/lavoro` e la stessa banda. Non serve fermare il sito: l'api 
 finché un archivio manca dice «archivio non ancora preparato sul server».
 
 **Spazio**: ~1,4 GB in `/srv/energia/dati/fv_vincoli` alla fine; al più ~3,5 GB temporanei in `/srv/lavoro/fv_vincoli_tmp`
-(uno scarico alla volta), cancellati passo per passo. **Tempo**: ~3 ore, quasi tutte d'attesa (le frane da sole ~2 ore).
+(uno scarico alla volta), cancellati passo per passo. **Tempo**: ~1–1,5 ore, quasi tutte d'attesa (le frane ~20–40 minuti
+con lo scarico).
 
 Ogni passo dice **dove** si fa e **che cosa deve comparire**. I comandi lunghi vanno dentro `tmux` (se la connessione cade
 il lavoro continua: per rientrare `tmux attach -t fv18`).
@@ -109,8 +110,9 @@ rm -f $FV_VINCOLI_TMP/italy-latest.osm.pbf $FV_VINCOLI_TMP/2024Q1_final_analysis
 Deve comparire pochi kB.
 
 **V11 – Server**: frane PAI dell'ISPRA (mosaicatura 2024, CC BY 4.0): scarica lo zip di 789 MB, lo estrae (875 MB),
-costruisce i cinque archivi per classe e cancella i temporanei. **~2 ore** (misurato: classe P4 di tutta Italia, 148.294
-poligoni, in 14 minuti); memoria sotto 1 GB:
+costruisce i cinque archivi per classe e cancella i temporanei. **~20–40 minuti** con lo scarico (misurato nel workspace il
+02/12/2026: costruzione dei cinque archivi di tutta Italia in 7–7,5 minuti, P4 in 1,5 minuti; sul processore ARM del
+server prevedere 2–3 volte tanto); memoria ~1,1 GB al massimo:
 
 ```bash
 .venv/bin/python -m fv_vincoli.strati_rischi scarica --solo frane --dest $FV_VINCOLI_DATI
@@ -118,9 +120,12 @@ poligoni, in 14 minuti); memoria sotto 1 GB:
 
 Sono normali molte righe `RuntimeWarning: organizePolygons() received a polygon with more than 100 parts`. Alla fine
 `{"frane": {"frane_pai_p4": …, "frane_pai_p3": …, "frane_pai_p2": …, "frane_pai_p1": …, "frane_pai_aa": …}}` (ordine di
-grandezza dei poligoni della mosaicatura: P4 148.000, P3 268.000, P2 387.000, P1 224.000, AA 33.000; gli elementi
-dell'archivio sono un po' di più perché i poligoni grandi si spezzano); in `$FV_VINCOLI_DATI` cinque file
-`frane_pai_*.sqlite`, ~1,1–1,2 GB in tutto. Se compare `errore`, copia la riga a Claude.
+grandezza degli elementi: P4 149.106, P3 269.088, P2 388.972, P1 225.372, AA 33.769; sono un po' più dei poligoni della
+mosaicatura, P4 148.294, P3 267.808, P2 387.312, P1 223.582, AA 33.088, perché i poligoni grandi si spezzano); nel
+registro a schermo la riga `frane PAI: elementi per classe {'P4': 148294, 'P3': 267808, 'P2': 387312,
+'P1': 223582, 'AA': 33088}` deve dare **esattamente** questi numeri (la versione di prima del 01/12 ne leggeva copie e ne
+perdeva: se i numeri sono diversi, copia la riga a Claude). In `$FV_VINCOLI_DATI` cinque file `frane_pai_*.sqlite`,
+~1,16 GB in tutto (P4 157 MB, P3 330, P2 357, P1 268, AA 49). Se compare `errore`, copia la riga a Claude.
 
 **V12 – Server**: Natura 2000 e aree protette dall'EEA (CC BY 4.0). Dal workspace di Claude l'EEA non risponde: è la
 **prima prova vera**, tempi non misurati (grezzo ~1–2 GB):

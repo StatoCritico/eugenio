@@ -79,7 +79,8 @@ ortofoto.
 
 1. `scaricatori.leggi_vettoriale`: con un filtro (`where`, `bbox`) un blocco vuoto non fermava la lettura, che andava
    avanti fino al numero totale di elementi del file: 53 letture complete del FileGDB delle frane (875 MB) per classe,
-   la costruzione delle frane di tutta Italia non finiva in oltre 10 minuti. Ora si ferma al primo blocco incompleto.
+   la costruzione delle frane di tutta Italia non finiva in oltre 10 minuti. La prima correzione (fermarsi al primo
+   blocco incompleto) ha scoperto un difetto più grave, corretto il 02/12/2026: vedi § 7.
 2. `strati_infrastrutture`: le aree di servizio (`highway=services`) diventavano «area autostradale» anche sulle strade
    statali (due sulla SS 96 ad Altamura, a 9 km dalla prima autostrada): ora solo entro 100 m da un'autostrada o uno
    svincolo.
@@ -105,3 +106,55 @@ ortofoto.
 - **Area idonea per una differenza di bordo**: R2 è al 99,1 % in un'area commerciale OSM; la regola chiede il 99,9 %. Con
   OSM la differenza è quasi sempre di disegno: proposta di una tolleranza (es. 2 %) solo per la classe «idonea da
   confermare».
+
+## 7. Difetto della lettura filtrata e frane di tutta Italia ricostruite (02/12/2026)
+
+**Difetto.** `leggi_vettoriale` leggeva a pagine di 20.000 con `skip_features` e `max_features`. Sul FileGDB della
+mosaicatura frane, con il filtro sulla classe (`where per_fr_ita LIKE '%P4'`), il driver OpenFileGDB di GDAL 3.12 ridava
+**sempre la stessa pagina** (fid 911.630, 911.631, … per skip 0, 20.000, …, 140.000). Con il FileGDB sintetico delle prove,
+invece, `skip_features` conta gli elementi **non** filtrati: in entrambi i casi doppioni e poligoni persi. Rifatta la
+lettura vecchia sul file vero, poligoni letti e distinti per classe:
+
+| Classe | Poligoni nel FileGDB | Lettura di prima: letti / distinti | Persi | Dopo la correzione: letti (= distinti) |
+|---|---|---|---|---|
+| P4 | 148.294 | 160.000 / 20.000 | 128.294 | 148.294 |
+| P3 | 267.808 | 280.000 / 246.912 | 20.896 | 267.808 |
+| P2 | 387.312 | 400.000 / 99.259 | 288.053 | 387.312 |
+| P1 | 223.582 | 240.000 / 20.000 | 203.582 | 223.582 |
+| AA | 33.088 | 33.088 / 33.088 | 0 | 33.088 |
+
+I ritagli delle zone di prova (§ 1–4) **non** erano toccati: meno di 20.000 poligoni per classe, un blocco solo. Erano
+sbagliati solo gli archivi di tutta Italia e le misure di tempo prese con loro (14 minuti per il P4).
+
+**Correzione** (`scaricatori._blocchi_vettoriali`): una sola passata sul file con il flusso Arrow di GDAL
+(`pyogrio.raw.open_arrow`, blocchi di 20.000, filtro e riquadro passati a GDAL); senza pyarrow si legge tutto in una volta.
+Prove di regressione in `tests/test_tappa1.py`: `test_regressione_filegdb_filtrato_a_piu_blocchi` (FileGDB sintetico con
+42.000 elementi, 21.000 filtrati, quindi due blocchi anche con il blocco vero: il codice di prima ne leggeva 31.000 con
+doppioni) e `test_regressione_frane_pai_blocco_piccolo` (costruzione delle frane con blocchi di 7 elementi: ogni poligono
+una volta sola nell'archivio della sua classe).
+
+**Ricostruzione** con `strati_rischi.costruisci_frane_pai` dal FileGDB già estratto: poligoni per classe (riga di log
+`frane PAI: elementi per classe`) **uguali** al conteggio del FileGDB con lo stesso filtro, nessun WKB ripetuto negli
+archivi. Due ricostruzioni di fila danno archivi identici (stesso hash dei WKB).
+
+| Archivio | Elementi (pezzi) | Peso | Tempo |
+|---|---|---|---|
+| `frane_pai_p4` | 149.106 | 157 MB | 1,5 min |
+| `frane_pai_p3` | 269.088 | 330 MB | 2 min |
+| `frane_pai_p2` | 388.972 | 357 MB | 2 min |
+| `frane_pai_p1` | 225.372 | 268 MB | 1,7 min |
+| `frane_pai_aa` | 33.769 | 49 MB | 0,5 min |
+| totale | 1.066.307 | 1,16 GB | 7–7,5 min, memoria al massimo 1,05 GB |
+
+**Prove V16 rifatte** con questi archivi (e con infrastrutture e impianti delle quattro regioni), dalla riga di comando
+con `--wfs`, 800 kWp con CER, lettura prudente:
+
+| Prova | Particella | Superficie | Area utile | Installabile | Giudizio / idoneità | Esiti non nulli | Tempo |
+|---|---|---|---|---|---|---|---|
+| Rimini, `--punto 12.475407,44.079422` | H294_004200.701 | 54.880 m² | 49.870 m² | 3.562 kWp | da verificare / da_verificare | A14 a 30,2 m, linea AT a 96 m, zona industriale (interferenza) | 19 s con il PDF (1,1 MB) |
+| Gravina, `--punto 16.45426,40.82383` | E155_010700.510 | 3.985 m² | 2.692 m² | 192 kWp | critico / da_verificare | zona P.I.P. a 82 m, ferrovia a 339 m, strada a 460 m | 10 s |
+| R3 (Verucchio, dal GeoJSON) | L797 foglio 18 part. 1004 | 10.761 m² | 0 | 0 | non fattibile | frana P3 5.807 m² (54 %), P4 a 46,6 m | 4 s |
+
+Risultati identici a quelli delle prove sui ritagli (§ 3): nessuna frana su R2 e M2, la frana P3 e la P4 vicina su R3.
+Natura 2000 resta «non disponibile» a Gravina (EEA non raggiungibile dal workspace): sul server la M2 deve risultare
+`non_idonea` (passo V16 della procedura).
