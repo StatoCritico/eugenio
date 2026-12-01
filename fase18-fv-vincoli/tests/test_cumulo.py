@@ -217,9 +217,12 @@ def test_ipc(tmp_path):
     ipc = r["indici"]["ipc_puglia"]
     r_ava = 6 * math.sqrt(100000 / math.pi)
     assert ipc["r_ava_m"] == pytest.approx(r_ava, abs=1)
-    attesa = 100 * (40000 + 100000) / (math.pi * r_ava ** 2)        # impianto tutto dentro l'AVA + terreno
+    # S_IT = solo gli altri impianti del dominio (stralci della D.D. 162/2014 nelle relazioni di VIA, tappa 4)
+    attesa = 100 * 40000 / (math.pi * r_ava ** 2)
     assert ipc["valore"] == pytest.approx(attesa, rel=0.02)
-    assert ipc["supera"] is True and ipc["applicabile"] is True
+    assert ipc["supera"] is False and ipc["applicabile"] is True and ipc["supera_con_progetto"] is True
+    assert ipc["valore_con_progetto"] == pytest.approx(100 * (40000 + 100000) / (math.pi * r_ava ** 2), rel=0.02)
+    assert ipc["anagrafe_puglia"] is False and ipc["s_it_per_categoria_m2"]["autorizzato"] == 0
 
 
 def test_sovrapposto_e_valuta(tmp_path):
