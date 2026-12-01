@@ -171,7 +171,16 @@ def test_analisi_relazione_e_collegamento(browser, base):
     with pg.expect_download() as d:
         pg.click("#scarica-numeri")
     csv = Path(d.value.path()).read_text(encoding="utf-8-sig")
-    assert "Licenza di questo file: CC BY-NC 4.0" in csv and "Impianti FV esistenti per fascia" in csv and "Pendenza esclusa prudente %;15" in csv
+    # tappa 2: la prova usa un esito di alluvioni (CC BY-SA 4.0) → CSV CC BY-SA, con la parte TZ-SAM dichiarata CC BY-NC
+    assert "Licenza di questo file: CC BY-SA 4.0" in csv and "quella parte è CC BY-NC 4.0, uso non commerciale" in csv
+    assert "Impianti FV esistenti per fascia" in csv and "Pendenza esclusa prudente %;15" in csv
+    # tappa 2: licenza dei risultati nella pagina e nota «cartografia ricognitiva» con i collegamenti per il vincolo vero
+    lic = pg.locator("#esiti .licenza-risultati.licenza-sa")
+    assert lic.count() == 1 and "CC BY-SA 4.0" in lic.text_content() and "GeoJSON dell'area utile resta CC BY 4.0" in lic.text_content()
+    assert lic.locator("a").get_attribute("href").startswith("https://creativecommons.org/licenses/by-sa/4.0")
+    note = pg.locator("#esiti .nota-ricognitiva")
+    assert note.count() == 2 and "non certificativa" in note.first.text_content()
+    assert note.first.locator("a").first.get_attribute("href") == "https://sitap.cultura.gov.it/"
     assert pg.locator(".gruppo-vincoli .semaforo").count() == 5 and "dato non ancora disponibile" in pg.text_content("#esiti")
     assert "regione=" not in pg.evaluate("location.search")             # la regione della piccola mappa non va nel collegamento
     assert re.search(r"252\.008 m²", testo)                              # punto delle migliaia

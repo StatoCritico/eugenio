@@ -475,6 +475,13 @@ def esegui(r: Richiesta) -> dict:
     out["gruppi"] = FA.riassunto_gruppi(out["esiti"], r.lettura)
     out["gruppi_letture"] = {l: FA.riassunto_gruppi(out["esiti"], l) for l in FA.LETTURE}
     out["avvertenza"] = AVVERTENZA
+    # tappa 2, «solo elaborazioni»: ultimo controllo dopo le aggiunte del server (nessuna geometria fuori dal terreno o
+    # sotto chiavi non previste; gli strati con mostrabile = false entrano solo nel retino unico della parte esclusa)
+    try:
+        from fv_vincoli import avvisi as FAV
+        FAV.solo_elaborazioni(out, t)
+    except ImportError:   # pragma: no cover - pacchetto della fase 18 più vecchio
+        pass
     return out
 
 
