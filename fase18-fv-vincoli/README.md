@@ -616,3 +616,59 @@ Senza il rilascio recente, `scarica --tzsam-zenodo` prende quello di Zenodo (Q1 
 già scaricata dalla fase 16 si aggiunge a `costruisci` `--ispra-cambi <raw>/carte/consumo_suolo_2024-2025.tif
 --periodo-ispra 2024-2025` (serve rasterio). Aggiornamento consigliato: OSM ed Econnextion una volta al mese, TZ-SAM a ogni
 rilascio trimestrale, ISPRA a ogni edizione.
+
+## Tappa 1 – nucleo con dati aperti, prove su dati veri (01/12/2026)
+
+Ramo `claude/fv18-tappa-t1`. Prima prova su **archivi veri** (finora solo campioni sintetici): archivi costruiti nel
+workspace con i comandi dei moduli e ritagliati su due zone (Murgia, 40,80 N 16,45 E; Rimini/Valmarecchia, 44,02 N
+12,45 E), cinque particelle vere dal WFS catastale analizzate con 800 kWp e CER e con 5 MWp senza CER, nelle due letture,
+con la relazione PDF. Risultati, controlli a mano e decisioni da prendere:
+[`ricerche/T1_prove_dati_veri.md`](ricerche/T1_prove_dati_veri.md). Procedura per il server:
+[`../AGGIORNAMENTO_FV18_TAPPA1.md`](../AGGIORNAMENTO_FV18_TAPPA1.md) (passi V1–V14, **dopo** i passi AI1–AI37 delle altezze).
+
+Correzioni (prove nuove in `tests/test_tappa1.py`):
+- `scaricatori.leggi_vettoriale` si ferma al primo blocco incompleto quando c'è un filtro: prima la costruzione delle frane
+  di tutta Italia rileggeva il FileGDB 53 volte per classe e non finiva;
+- `strati_infrastrutture`: aree di servizio «autostradali» solo entro 100 m da un'autostrada (`solo_aree_autostradali`);
+  nuovo strato **`linee_elettriche_at`** (power=line/cable ≥ 40 kV, «segnala», vicino 100 m: `linea_at`, `linea_aat`
+  ≥ 220 kV, `cavo_at`); `costruisci --pbf A B …` legge più estratti (es. regionali) senza doppioni ai confini;
+- `regole_idonee.toml`: ruolo `impianti_fv` = `impianti_fv_osm` + `impianti_fv_tzsam` (la lett. a era sempre «strato non
+  presente»); i due archivi e le linee AT tra le fonti non ufficiali;
+- registro: pendenza, esposizione, uso e consumo di suolo, cave `mostrabile = true` (CC BY 4.0; prima nascondevano la
+  superficie utile di quasi ogni terreno in collina come se avessero una licenza chiusa);
+- `sole._pvcalc`: secondo tentativo dopo un errore di rete di PVGIS; `intorno.cumulo_fasce` (ripiego senza il modulo
+  dell'agente D) dà anche la cabina primaria più vicina;
+- `python -m fv_vincoli analizza`: moduli del server della fase 4 se importabili (DTM regionali → HR-DTM-5m → Copernicus,
+  PVGIS con la copia su disco, cabine dalla tabella di raccordo e saturazione), altrimenti PVGIS diretto e cabine
+  dall'archivio `stazioni_elettriche`; comune e regione dal centro del terreno; `--punto LON,LAT`, `--pdf FILE`,
+  `--uscita FILE`, `--pendenza-norma`, `--pendenza-prudente`, `--sin-non-idonei`, `--senza-server`; risposta come la rotta
+  (particelle, comune, gruppi, avvertenza). `requirements.txt`: fastapi, fpdf2, pillow (per i moduli del server e il PDF).
+
+Dal workspace **non** rispondono: EEA (Natura 2000, aree protette), MASE (ripiego), groupware e SDI di ISPRA (uso e
+consumo di suolo), Geofabrik e overpass-api.de (usati openstreetmap.fr e ovp.dresel.systems): quegli archivi si
+costruiscono solo sul server.
+
+### Pesi e tempi misurati (aggiorna il § 5 del piano)
+
+Misure del 01/12/2026 nel workspace (4 CPU); «regioni» = Puglia + Basilicata + Emilia-Romagna + Marche (61.500 km², estratti
+OSM di 460 MB contro 2,58 GB dell'Italia: fattore ~5,6); «zone» = i due ritagli di prova (~2 × 5.500 km²).
+
+| Archivio | Elementi (zone / regioni) | Peso zone | Peso regioni o Italia (misurato) | Stima Italia | Tempo di costruzione | Memoria |
+|---|---|---|---|---|---|---|
+| infrastrutture OSM (10 archivi) | 7.756 / 52.395 | 3,0 MB | 19 MB (regioni) | **~110 MB** | 57 s regioni → **~6 min** Italia (più ~10 min di scarico di 2 GB) | 2,2 GB regioni (Italia 3–4 GB stimati) |
+| di cui `ferrovie` / `zone_industriali` / `autostrade` / `linee_elettriche_at` | 2.507 / 1.898 / 626 / 976 | 0,85 / 0,81 / 0,24 / 0,33 MB | 6,2 / 4,8 / 2,1 / 2,2 MB | ~35 / 27 / 12 / 12 MB | | |
+| `impianti_fv_osm` | 546 / 3.396 | 0,41 MB | 2,2 MB (regioni) | **~8 MB** | 139 s regioni → **~12–15 min** Italia | 0,9 GB |
+| `impianti_fv_tzsam` (Q1 2024) | 343 / 4.549 Italia | 0,27 MB | **3,3 MB (Italia)** | 3,3 MB | **4 s** (grezzo GeoPackage 33 MB) | 0,2 GB |
+| `frane_pai_p4` | 5.324 | 6,3 MB | **162 MB (Italia, 148.294 poligoni)** | 162 MB | **14 min** (Italia) | < 1 GB |
+| `frane_pai_p3` / `p2` / `p1` / `aa` | 5.789 / 8.295 / 4.930 / 0 | 7,1 / 9,2 / 4,2 / 0 MB | (vedi sotto) | ~290 / ~420 / ~240 / ~35 MB | ~1 h 30 min in tutto (≈ 170 poligoni/s) | < 1 GB |
+| frane PAI, totale | 24.338 | 26,9 MB | grezzo: zip 789 MB + FileGDB 875 MB | **~1,1–1,2 GB** | **~1,5–2 h** | < 1 GB |
+| pendenza, producibilità | – | – | nessun archivio (DTM e PVGIS al momento) | – | 3–8 s per analisi | – |
+
+Le stime delle frane vengono dal P4 misurato (1,1 kB per poligono) e dal numero di poligoni per classe del file (P2
+387.312, P3 267.808, P1 223.582, AA 33.088). Il nucleo della tappa 1 occupa quindi **~1,3 GB** in
+`/srv/energia/dati/fv_vincoli` (più Natura 2000 e aree protette dell'EEA, ~0,1–0,15 GB secondo l'agente A) e chiede al
+più **~3,5 GB** temporanei in `/srv/lavoro/fv_vincoli_tmp` (estratto OSM 2,6 GB, poi zip e FileGDB delle frane 1,7 GB,
+uno dopo l'altro), cancellati alla fine. Rispetto al § 5 del piano (pericolosità ISPRA ~0,8 GB per frane, alluvioni e IFFI)
+le sole frane pesano di più: il totale della fase 18 sale da ~3,5 a **~4–4,5 GB**.
+
+Un'analisi completa dalla riga di comando: 6–14 s (DTM remoto e PVGIS), 14–34 s con la relazione PDF e le ortofoto.

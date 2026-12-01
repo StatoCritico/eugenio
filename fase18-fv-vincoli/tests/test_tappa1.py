@@ -85,3 +85,33 @@ def test_lettura_vettoriale_filtrata_si_ferma(tmp_path, monkeypatch):
     monkeypatch.setattr(pyogrio.raw, "read", leggi)
     out = list(S.leggi_vettoriale(tmp_path / "x.gdb", where="classe = 'P4'"))
     assert len(out) == 3 and chiamate == [0]
+
+
+def test_riga_di_comando_analizza_con_cabine_e_tabella(tmp_path, monkeypatch):
+    """`analizza` dalla riga di comando: cabina primaria dall'archivio OSM, tabella per particella, risposta come la
+    rotta (gruppi, avvertenza), JSON su file. Senza rete: moduli degli altri agenti spenti, niente server."""
+    import json
+    from shapely.geometry import Point, box, mapping
+    from fv_vincoli import __main__ as CLI
+    from fv_vincoli import analisi as FA
+    from fv_vincoli.archivio import scrivi_archivio
+    monkeypatch.setattr(FA, "modulo", lambda n: None)
+    monkeypatch.setattr(sys.modules["fv_vincoli"], "modulo", lambda n: None)
+    monkeypatch.setattr(CLI, "comune_del_punto", lambda lon, lat: {"istat": "099014", "nome": "Rimini", "regione": "Emilia-Romagna"})
+    dati = tmp_path / "dati"
+    scrivi_archivio(dati / "stazioni_elettriche.sqlite", {"id": "stazioni_elettriche"},
+                    [(Point(12.48, 44.08), "CP finta", "cabina_primaria", {}), (Point(12.40, 44.0), "lontana", "cabina_primaria", {}),
+                     (Point(12.476, 44.078), "trazione", "altro", {})])
+    t = box(12.474, 44.078, 12.477, 44.0805)
+    f = tmp_path / "t.geojson"
+    f.write_text(json.dumps({"type": "Feature", "properties": {"riferimento": "H294_004200.701",
+                 "parti": {"belfiore": "H294", "foglio": "42", "particella": "701"}}, "geometry": mapping(t)}))
+    out = tmp_path / "esito.json"
+    assert CLI.main(["analizza", "--geojson", str(f), "--potenza", "800", "--cer", "--senza-server", "--dati", str(dati),
+                     "--uscita", str(out)]) == 0
+    d = json.loads(out.read_text())
+    assert d["comune"]["istat"] == "099014" and d["regione"] == "Emilia-Romagna"
+    assert d["cumulo"]["cabina_primaria"]["nome"] == "CP finta" and d["cumulo"]["cabina_primaria"]["distanza_m"] > 0
+    assert d["particelle_tabella"][0]["riferimento"] == "H294_004200.701" and d["particelle"][0]["foglio"] == "42"
+    assert d["gruppi"] and d["avvertenza"] and d["riga_di_comando"]["moduli_server"] is False
+    assert not any(str(k).startswith("_") for k in d)
