@@ -285,14 +285,34 @@
     s += `trailer\n<< /Size ${ogg.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
     return new Blob([s], { type: "application/pdf" });
   }
+  // al più 10 valutazioni all'ora per IP (decisione di Paolo, 01/12/2026): il server dice quante ne restano
+  // (X-EuGEnio-Valutazioni «rimaste/limite»); la relazione e il confronto di analisi già fatte non le contano di nuovo
+  const provaValutazioni = new Set();
+  function valutazioniRimaste(intestazione) {
+    const m = /^(\d+)\/(\d+)$/.exec(intestazione || ""); if (!m) return;
+    const el = $("valutazioni-rimaste"); if (!el) return;
+    el.textContent = `Valutazioni rimaste in quest'ora: ${m[1]} di ${m[2]}.`; el.hidden = false;
+  }
+  function erroreRisposta(r, d) {
+    if (r.status === 429) {
+      const min = Math.max(1, Math.ceil((+r.headers.get("Retry-After") || 600) / 60));
+      if (r.headers.get("X-EuGEnio-Limite") === "fv_vincoli_valutazioni") { valutazioniRimaste(`0/${(d && /massimo (\d+)/.exec(d.detail || "") || [0, 10])[1]}`);
+        return `Hai raggiunto le 10 valutazioni dell'ora: riprova tra ${min} minut${min === 1 ? "o" : "i"}`; }
+      return `Hai raggiunto il limite delle richieste per ora: riprova tra ${min} minut${min === 1 ? "o" : "i"}`;
+    }
+    return d && typeof d.detail === "string" ? d.detail : `errore ${r.status}`;
+  }
   async function api(percorso, corpo) {
-    if (R.PROVA) return finto(percorso, corpo);
+    if (R.PROVA) {
+      if (percorso.endsWith("/analisi")) { const k = JSON.stringify({ ...corpo, lettura: undefined });
+        if (!provaValutazioni.has(k) && provaValutazioni.size >= 10) { const e = new Error("Hai raggiunto le 10 valutazioni dell'ora: riprova tra 60 minuti (prova)"); e.stato = 429; throw e; }
+        provaValutazioni.add(k); valutazioniRimaste(`${10 - provaValutazioni.size}/10`); }
+      return finto(percorso, corpo);
+    }
     const r = await fetch(percorso, corpo ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) } : undefined);
     const d = await r.json().catch(() => null);
-    if (!r.ok) {
-      const e = new Error(r.status === 429 ? "Hai raggiunto il limite delle richieste per ora: riprova tra qualche minuto." : (d && typeof d.detail === "string" ? d.detail : `errore ${r.status}`));
-      e.stato = r.status; throw e;
-    }
+    valutazioniRimaste(r.headers.get("X-EuGEnio-Valutazioni"));
+    if (!r.ok) { const e = new Error(erroreRisposta(r, d)); e.stato = r.status; throw e; }
     return d;
   }
 
@@ -727,7 +747,8 @@
       if (R.PROVA) { st.ultimaRelazione = corpoRelazione(); blob = pdfProva(); }
       else {
         const r = await fetch("/api/fv-vincoli/relazione?formato=pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpoRelazione()) });
-        if (!r.ok) { const d = await r.json().catch(() => null); throw new Error(r.status === 429 ? "hai raggiunto il limite delle richieste per ora" : (d && typeof d.detail === "string" ? d.detail : `errore ${r.status}`)); }
+        valutazioniRimaste(r.headers.get("X-EuGEnio-Valutazioni"));
+        if (!r.ok) { const d = await r.json().catch(() => null); throw new Error(erroreRisposta(r, d)); }
         blob = await r.blob();
         const RP = window.EUGENIO_REPORT; nome = (RP && RP.nomeDaIntestazione(r.headers.get("Content-Disposition"))) || nome;
       }

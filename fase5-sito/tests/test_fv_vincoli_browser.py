@@ -124,9 +124,11 @@ def test_analisi_relazione_e_collegamento(browser, base):
     pg.click("#trova-particelle")
     pg.wait_for_function("document.querySelectorAll('.riga-particella.trovata').length === 2", timeout=20000)
     assert "2 particelle trovate" in pg.inner_text("#messaggio-terreno")
+    assert "Al massimo 10 valutazioni all'ora" in pg.inner_text("#valutazioni-rimaste")
     pg.check("#cer")
     pg.click("#analizza")
     pg.wait_for_function(f"{S}.st.esito && !document.querySelector('#scarica-relazione').disabled", timeout=30000)
+    assert "Valutazioni rimaste in quest'ora: 9 di 10" in pg.inner_text("#valutazioni-rimaste")   # 01/12/2026
     testo = pg.inner_text("#esiti")
     assert "Giudizio sintetico: da verificare" in testo and "paesaggistici e beni culturali non ancora verificati" in testo
     # tre blocchi come le tre domande, nell'ordine

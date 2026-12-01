@@ -1228,6 +1228,7 @@ bloccherebbe anche chi usa le API dei dati aperti con uno script.
 | `luogo` | `/api/patrimonio` con `luogo=1` (ricerca di un luogo, 17/11/2026, oltre a «patrimonio») | `LUOGO_ORA` (300) |
 | `immobili_pa` | `/api/immobili-pa/cerca`, `/particella/{ref}`, `/bene/{id}` (17/11/2026) | 1.200 |
 | `fv_vincoli` | `/api/fv-vincoli/particella`, `/particella/punto`, `/strati`, `/impianti` (1), `/analisi` (5), `/relazione` (10) (30/11/2026, fase 18) | 300 |
+| `fv_vincoli_valutazioni` | `/analisi` e `/relazione` (anche le analisi del confronto): **al massimo 10 valutazioni all'ora** (decisione di Paolo, 01/12/2026). Ogni analisi nuova conta 1; la stessa analisi rifatta nell'ora (anche nell'altra lettura), la sua relazione PDF e il confronto di analisi già fatte non contano di nuovo (memoria per IP in `fv_vincoli.Valutazioni`, persa al riavvio). Le risposte dicono quante ne restano: `X-EuGEnio-Valutazioni: rimaste/limite` | 10 |
 | `cer_fv` | `/api/cer-fv/terreni` (24/11/2026), `/api/cer-fv/vincoli` (24/11/2026 sera: vincoli paesaggistici della Regione nel riquadro `bbox`, al massimo 0,25 gradi² e 6.000 poligoni, da `DATI/vincoli/vincoli_er.sqlite`) | 600 |
 | `immobili_pa_ente` | `/api/immobili-pa/ente/{chiavi}`, `/ente/{chiave}/beni` (peso 1) e `/ente/{chiave}/punti` (peso 3), 22/11/2026; più il tetto orario di tutto il sito `IMMOBILI_PA_ENTE_TETTO_ORA` (30.000, oltre: 503) | 600 |
 | `report` | `/api/report`, `/api/report/{tipo}` | 60 |

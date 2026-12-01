@@ -136,7 +136,7 @@ def ambiente(tmp_path, monkeypatch):
     finto = WfsFinto()
     monkeypatch.setattr(F, "scarica_wfs", finto)
     F._copia_fogli.clear(); F._copia_particelle.clear(); F._comuni_file.cache_clear()
-    P.limiti.clear()
+    P.limiti.clear(); F.valutazioni.azzera()
 
     async def nessuna_tessera(z, x, y):          # nessuna rete: la mappa della relazione è lo schema
         return None
@@ -462,3 +462,39 @@ def test_blocchi_concorrenza_e_ipc_nella_relazione():
     testo = " ".join(getattr(x, "testo", "") or "" for x in b)
     assert "massimo tra le fonti" in testo and "CP X" in testo and "contati una volta: 1" in testo
     assert "non ancora disponibili" in " ".join(x.testo for x in RZ_.blocchi_concorrenza({"disponibile": False}))
+
+
+# ---------------------------------------------------------------------------------------------- 10 valutazioni all'ora
+def test_dieci_valutazioni_all_ora(ambiente):
+    """Decisione di Paolo (01/12/2026): al più 10 valutazioni all'ora per IP. Ogni analisi nuova conta 1; la stessa
+    analisi rifatta (anche con l'altra lettura), la relazione e il confronto di analisi già fatte non contano di nuovo."""
+    c, _, _ = ambiente
+    r = c.post("/api/fv-vincoli/analisi", json=CORPO)
+    assert r.status_code == 200 and r.headers["X-EuGEnio-Valutazioni"] == "9/10"
+    assert "X-EuGEnio-Valutazioni" in r.headers["Access-Control-Expose-Headers"]
+    r = c.post("/api/fv-vincoli/analisi", json={**CORPO, "lettura": "prudente"})          # stessa analisi, altra lettura
+    assert r.headers["X-EuGEnio-Valutazioni"] == "9/10"
+    r = c.post("/api/fv-vincoli/relazione?formato=pdf", json=CORPO)                          # PDF dell'analisi già fatta
+    assert r.status_code == 200 and r.headers["X-EuGEnio-Valutazioni"] == "9/10"
+    for k in range(2, 11):                                                                   # altre 9 potenze: 9 nuove
+        r = c.post("/api/fv-vincoli/analisi", json={**CORPO, "potenza_kwp": 900 + k})
+        assert r.status_code == 200, (k, r.text)
+    assert r.headers["X-EuGEnio-Valutazioni"] == "0/10"
+    r = c.post("/api/fv-vincoli/analisi", json={**CORPO, "potenza_kwp": 800})                # l'undicesima
+    assert r.status_code == 429 and r.headers["X-EuGEnio-Limite"] == "fv_vincoli_valutazioni"
+    assert "massimo 10 valutazioni" in r.json()["detail"] and int(r.headers["Retry-After"]) > 0
+    # già fatte nell'ora: si rivedono e si scaricano ancora, anche nel confronto
+    assert c.post("/api/fv-vincoli/analisi", json={**CORPO, "potenza_kwp": 905}).status_code == 200
+    r = c.post("/api/fv-vincoli/relazione?formato=pdf", json={**CORPO, "confronto": [{**CORPO, "potenza_kwp": 903}]})
+    assert r.status_code == 200, r.text
+    # un confronto con un terreno nuovo invece conta, e non c'è più posto
+    r = c.post("/api/fv-vincoli/relazione?formato=pdf", json={**CORPO, "confronto": [{**CORPO, "potenza_kwp": 700}]})
+    assert r.status_code == 429
+
+
+def test_valutazioni_finestra_e_ip():
+    v = F.Valutazioni(finestra=3600)
+    v.segna("1.1.1.1", ["a"], ora=0)
+    assert v.nuove("1.1.1.1", ["a", "b", "b"], ora=10) == ["b"]
+    assert v.nuove("2.2.2.2", ["a"], ora=10) == ["a"]                 # altro IP
+    assert v.nuove("1.1.1.1", ["a"], ora=3700) == ["a"]               # dopo un'ora si conta di nuovo

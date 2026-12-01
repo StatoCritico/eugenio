@@ -75,7 +75,10 @@ città: 3–4 chiamate, 10–20 secondi; dopo resta in copia in memoria (24 ore)
 ## Server
 
 - Rotte in `fase4-server/servizio/fv_vincoli.py` (§ 8), relazione PDF in `fase4-server/servizio/fv_vincoli_relazione.py`;
-  limite per IP `fv_vincoli` (300 all'ora; particella e strati 1, analisi 5, relazione 10).
+  limite per IP `fv_vincoli` (300 all'ora; particella e strati 1, analisi 5, relazione 10)); in più **al massimo 10 valutazioni all'ora** per IP
+  (`fv_vincoli_valutazioni`, decisione di Paolo del 01/12/2026): ogni analisi nuova conta 1, la relazione e il confronto
+  di analisi già fatte nell'ora no; la pagina mostra «Valutazioni rimaste in quest'ora: N di 10» e, all'undicesima,
+  «Hai raggiunto le 10 valutazioni dell'ora: riprova tra N minuti».
 - Il Dockerfile dell'api copia il pacchetto in `/app/fv_vincoli`; l'api legge gli archivi da `DATI/fv_vincoli`
   (`CARTELLA_FV_VINCOLI` per cambiarla) con sqlite3 + shapely + pyproj.
 - Particella: prima il parquet delle particelle della fase 7 (`immobili_pa_<anno>_particelle.parquet` nella cartella degli

@@ -14,7 +14,10 @@ L'analisi è quella del pacchetto della fase 18 (`fv_vincoli.analisi.analizza`, 
 qui si aggiunge la **rete**: cabina primaria più vicina dalla tabella di raccordo (`rete.py`: posizioni OpenStreetMap ODbL,
 codice dell'area GSE **solo come codice**) e saturazione di e-distribuzione, se c'è.
 
-Rotte (limite per IP «fv_vincoli»; le rotte pesanti contano di più):
+Rotte (limite per IP «fv_vincoli»; le rotte pesanti contano di più). In più, decisione di Paolo del 01/12/2026: al più
+**10 valutazioni all'ora** per IP (limite «fv_vincoli_valutazioni»). Una valutazione è un terreno con i suoi parametri
+analizzato da /analisi; la relazione PDF e il confronto non la contano di nuovo se la stessa analisi è già stata fatta
+nell'ora (vedi `Valutazioni`). Le risposte dicono quante ne restano (X-EuGEnio-Valutazioni: «rimaste/limite»).
   GET  /api/fv-vincoli/info                       strati del registro, archivi presenti sul server, versione
   GET  /api/fv-vincoli/particella?comune=&sezione=&foglio=&particella=    GeoJSON (Feature) della particella
   GET  /api/fv-vincoli/particella/punto?lon=&lat=  particella che contiene il punto
@@ -63,6 +66,74 @@ except ImportError:                   # pragma: no cover - immagine senza la fas
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/fv-vincoli")
+
+VALUTAZIONI = "fv_vincoli_valutazioni"
+
+
+class Valutazioni:
+    """Analisi già contate per IP nell'ultima ora (01/12/2026, «al massimo 10 valutazioni all'ora»): la relazione PDF e il
+    confronto rifanno analisi già fatte dalla pagina, e quelle non si contano due volte. Chiave: IP + impronta del corpo
+    dell'analisi senza la lettura (norma/prudente cambia solo la presentazione). In memoria: dopo un riavvio, o con più
+    processi, al più una valutazione si conta di nuovo."""
+
+    def __init__(self, finestra: float = 3600, massimo: int = 50_000):
+        self.finestra, self.massimo = finestra, massimo
+        self._viste: OrderedDict[str, float] = OrderedDict()
+        self._blocco = threading.Lock()
+
+    @staticmethod
+    def impronta(r: "Analisi") -> str:
+        import hashlib
+        d = r.model_dump(mode="json", exclude={"lettura", "confronto", "confronto_fascia_km"})
+        import json as _j
+        return hashlib.sha256(_j.dumps(d, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:32]
+
+    def _pulisci(self, ora: float) -> None:
+        while self._viste and (ora - next(iter(self._viste.values())) > self.finestra or len(self._viste) > self.massimo):
+            self._viste.popitem(last=False)
+
+    def nuove(self, ip: str, impronte: list[str], ora: float | None = None) -> list[str]:
+        """Impronte non ancora contate nell'ora per l'IP (senza doppioni)."""
+        ora = time.time() if ora is None else ora
+        with self._blocco:
+            self._pulisci(ora)
+            return [x for x in dict.fromkeys(impronte) if f"{ip}|{x}" not in self._viste]
+
+    def azzera(self) -> None:
+        with self._blocco:
+            self._viste.clear()
+
+    def segna(self, ip: str, impronte: list[str], ora: float | None = None) -> None:
+        ora = time.time() if ora is None else ora
+        with self._blocco:
+            for x in impronte:
+                k = f"{ip}|{x}"
+                self._viste.pop(k, None)
+                self._viste[k] = ora
+            self._pulisci(ora)
+
+
+valutazioni = Valutazioni()
+
+
+def conta_valutazioni(request: Request, corpi: list) -> list[str]:
+    """429 se le analisi nuove superano le valutazioni rimaste nell'ora; altrimenti le conta e le restituisce. Le analisi
+    già contate nell'ora (stesso corpo) non si contano di nuovo. Se poi l'analisi fallisce resta contata: evita giri a
+    vuoto a chi prova corpi sbagliati."""
+    ip = P.chiave_ip(request)
+    nuove = valutazioni.nuove(ip, [Valutazioni.impronta(c) for c in corpi])
+    if nuove:
+        P.limita(request, VALUTAZIONI, len(nuove))
+        valutazioni.segna(ip, nuove)
+    return nuove
+
+
+def intestazione_valutazioni(request: Request) -> dict[str, str]:
+    n, finestra = P.soglia(VALUTAZIONI)
+    usate = P.limiti.usate(P.chiave_ip(request), VALUTAZIONI, finestra)
+    return {"X-EuGEnio-Valutazioni": f"{max(0, n - usate)}/{n}",
+            "Access-Control-Expose-Headers": "X-EuGEnio-Valutazioni, Retry-After, X-EuGEnio-Limite"}
+
 
 PESI = {"particella": 1, "punto": 1, "analisi": 5, "relazione": 10, "strati": 1, "confronto": 5}   # confronto: per analisi
 RE_ID_EFFETTO = re.compile(r"^[a-z0-9_]{1,40}$")
@@ -589,9 +660,11 @@ def particella_punto(request: Request, lon: float, lat: float):
 
 
 @router.post("/analisi")
-async def analisi(request: Request):
+async def analisi(request: Request, response: Response):
     P.limita(request, "fv_vincoli", PESI["analisi"])
     r = await _richiesta(request)
+    conta_valutazioni(request, [r])
+    response.headers.update(intestazione_valutazioni(request))
     return await run_in_threadpool(esegui, r)
 
 
@@ -603,6 +676,8 @@ async def relazione(request: Request, formato: str = "pdf"):
     r = await _richiesta(request)
     if r.confronto:                       # ogni analisi in più pesa come un'analisi
         P.limita(request, "fv_vincoli", PESI["confronto"] * len(r.confronto))
+    # al più 10 valutazioni all'ora: la relazione e il confronto contano solo le analisi non ancora fatte nell'ora
+    conta_valutazioni(request, [r, *(r.confronto or [])])
     esito = await run_in_threadpool(esegui, r)
     confronto = None
     if r.confronto:                       # appendice «Confronto»: le altre analisi si rifanno qui (mai numeri del browser)
@@ -619,7 +694,8 @@ async def relazione(request: Request, formato: str = "pdf"):
     contenuto = await run_in_threadpool(RZ.pdf, esito, mappa, confronto)
     nome = RZ.nome_file(esito)
     return Response(contenuto, media_type="application/pdf", headers={
-        "Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+        "Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+        **intestazione_valutazioni(request)})
 
 
 class ImpiantiIn(BaseModel):

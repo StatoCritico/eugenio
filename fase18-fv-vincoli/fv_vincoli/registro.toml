@@ -241,7 +241,7 @@ licenza = "dati Terna: solo elaborazioni"
 attribuzione = "Elaborazione EuGEnio su dati Terna Econnextion"
 copertura = "nazionale"
 mostrabile = false
-modulo = "cumulo"
+modulo = "concorrenza"   # 02/12/2026, unione delle tappe: l'esito per il registro lo dà concorrenza.valuta (tappa 4)
 note = "Solo sul server (/srv/energia/dati/fv_vincoli/econnextion.sqlite), mai nel repository; il radar mostra solo somme per stato sui comuni del cerchio (decisione del 20/11/2026)."
 
 [[strato]]
