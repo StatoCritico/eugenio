@@ -227,26 +227,49 @@ def ripara_array(geoms: np.ndarray) -> np.ndarray:
     return geoms
 
 
+BLOCCO = 20000                # elementi per blocco della lettura vettoriale
+
+
+def _blocchi_vettoriali(percorso, layer, colonne, where, bbox, blocco: int) -> Iterator[tuple]:
+    """(nomi dei campi, array di WKB, colonne) a blocchi, in **una sola passata** sul file.
+
+    Tappa 1 (01/12/2026): prima si leggeva a pagine con `skip_features`, ma con un filtro (`where`) il FileGDB delle frane
+    restituiva **sempre la prima pagina** (skip 0 e skip 140.000 danno gli stessi 20.000 elementi): l'archivio delle frane P4
+    di tutta Italia aveva 8 copie degli stessi 20.000 poligoni e mancavano gli altri 128.294. Ora si usa il flusso Arrow
+    di GDAL (pyogrio.raw.open_arrow), che legge una volta sola e rispetta filtri e riquadro; senza pyarrow si legge tutto
+    in una volta (corretto, più memoria)."""
+    from pyogrio import raw
+    try:
+        import pyarrow  # noqa: F401
+        aperto = raw.open_arrow(percorso, layer=layer, columns=colonne, where=where, bbox=bbox, batch_size=blocco,
+                                use_pyarrow=True)
+    except ImportError:
+        aperto = None
+    if aperto is None:
+        meta, _fid, geom, campi = raw.read(percorso, layer=layer, columns=colonne, where=where, bbox=bbox)
+        if geom is not None and len(geom):
+            yield list(meta["fields"]), np.asarray(geom, dtype=object), campi
+        return
+    with aperto as (meta, lettore):
+        gcol = meta.get("geometry_name") or "wkb_geometry"
+        for b in lettore:
+            if b.num_rows == 0:
+                continue
+            nomi = [n for n in b.schema.names if n != gcol and n != meta.get("fid_column")]
+            geom = np.asarray(b.column(gcol).to_pylist(), dtype=object)
+            yield nomi, geom, [np.asarray(b.column(n).to_pylist(), dtype=object) for n in nomi]
+
+
 def leggi_vettoriale(percorso, layer=None, colonne: list[str] | None = None, semplifica_m: float = 0.0,
                      where: str | None = None, bbox: tuple | None = None) -> Iterator[tuple]:
     """(geometria EPSG:4326, attributi) di un file vettoriale (shapefile, FileGDB, GeoPackage, GeoJSON) letto con pyogrio
-    a blocchi di 20.000 elementi. `semplifica_m` semplifica nel sistema d'origine se è in metri (PAI 1:10.000 → 1 m).
-    `bbox` (nel sistema del file) limita la lettura (prove su un campione)."""
+    a blocchi di 20.000 elementi in una sola passata. `semplifica_m` semplifica nel sistema d'origine se è in metri (PAI
+    1:10.000 → 1 m). `bbox` (nel sistema del file) limita la lettura (prove su un campione)."""
     from pyogrio import read_info
-    from pyogrio.raw import read
     info = read_info(percorso, layer=layer)
     crs = info.get("crs") or "EPSG:4326"
     metrico = CRS.from_user_input(crs).is_projected
-    n = int(info.get("features") or 0)
-    blocco = 20000
-    for inizio in range(0, max(n, 1), blocco):
-        meta, _fid, geom, campi = read(percorso, layer=layer, columns=colonne, skip_features=inizio,
-                                       max_features=blocco, where=where, bbox=bbox)
-        if geom is None or len(geom) == 0:
-            # con un filtro (where, bbox) skip_features conta gli elementi già filtrati: un blocco vuoto vuol dire che
-            # sono finiti. Prima si andava avanti fino al numero totale del file: 53 letture complete del FileGDB delle
-            # frane (875 MB) per ogni classe, oltre 10 minuti senza fine (prova del 01/12/2026, tappa 1)
-            break
+    for nomi, geom, campi in _blocchi_vettoriali(percorso, layer, colonne, where, bbox, BLOCCO):
         g = shapely.from_wkb(geom)
         # le geometrie enormi (> GRANDE vertici) si riparano a pezzi dopo il taglio su griglia (pezzi()): make_valid e
         # simplify sul poligono intero costano minuti
@@ -255,13 +278,10 @@ def leggi_vettoriale(percorso, layer=None, colonne: list[str] | None = None, sem
         if semplifica_m and metrico:
             g[piccole] = shapely.simplify(g[piccole], semplifica_m, preserve_topology=True)
         g = in_4326(g, crs)
-        nomi = list(meta["fields"])
         for k in range(len(g)):
             if g[k] is None or g[k].is_empty:
                 continue
             yield g[k], {nomi[j]: _valore(campi[j][k]) for j in range(len(nomi))}
-        if n == 0 or len(geom) < blocco:
-            break
 
 
 def _valore(v):

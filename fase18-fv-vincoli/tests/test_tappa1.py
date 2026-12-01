@@ -67,24 +67,22 @@ def test_pendenza_non_nasconde_la_superficie_utile():
     assert aree_utili(t, [e2], per_id, None, 5.0, 0.0)[0]["norma"]["terra"]["geometria_riservata"]
 
 
-def test_lettura_vettoriale_filtrata_si_ferma(tmp_path, monkeypatch):
-    """Con un filtro, un blocco vuoto vuol dire «finiti»: niente letture fino al numero totale del file."""
+def test_lettura_vettoriale_filtrata_completa(tmp_path, monkeypatch):
+    """Con un filtro si leggono tutti gli elementi, una volta sola (prima, a pagine con skip_features, il FileGDB delle
+    frane ridava sempre la prima pagina: copie degli stessi poligoni e gli altri persi)."""
     pytest.importorskip("pyogrio")
     import numpy as np
-    import pyogrio.raw
+    from pyogrio.raw import write
     from fv_vincoli import scaricatori as S
-    chiamate = []
-
-    def leggi(percorso, **k):
-        chiamate.append(k["skip_features"])
-        n = 0 if k["skip_features"] else 3
-        g = np.array([Polygon([(0, 0), (1, 0), (1, 1)]).wkb] * n, dtype=object)
-        return {"fields": np.array(["a"])}, None, g, [np.array([1] * n)]
-    monkeypatch.setattr(S, "read_info", lambda *a, **k: {"crs": "EPSG:4326", "features": 1_000_000}, raising=False)
-    monkeypatch.setattr("pyogrio.read_info", lambda *a, **k: {"crs": "EPSG:4326", "features": 1_000_000})
-    monkeypatch.setattr(pyogrio.raw, "read", leggi)
-    out = list(S.leggi_vettoriale(tmp_path / "x.gdb", where="classe = 'P4'"))
-    assert len(out) == 3 and chiamate == [0]
+    f = tmp_path / "frane.gpkg"
+    geom = np.array([Polygon([(i, 0), (i + 0.5, 0), (i + 0.5, 0.5)]).wkb for i in range(25)], dtype=object)
+    write(f, geom, [np.array([f"P{i % 2 + 3}" for i in range(25)], dtype=object), np.arange(25)], ["classe", "n"],
+          driver="GPKG", geometry_type="Polygon", crs="EPSG:4326")
+    monkeypatch.setattr(S, "BLOCCO", 4)
+    letti = [a["n"] for _g, a in S.leggi_vettoriale(f, where="classe = 'P3'")]
+    assert sorted(letti) == list(range(0, 25, 2))                   # 13 elementi, nessun doppione
+    assert len(list(S.leggi_vettoriale(f))) == 25
+    assert [a["n"] for _g, a in S.leggi_vettoriale(f, bbox=(0, 0, 2.2, 1))] == [0, 1, 2]
 
 
 def test_riga_di_comando_analizza_con_cabine_e_tabella(tmp_path, monkeypatch):
