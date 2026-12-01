@@ -331,16 +331,23 @@ def er_dettaglio(html_: str) -> dict:
     for parte in re.split(r"prov\.\s*", altre):
         nomi = parte.split(":", 1)[1] if ":" in parte else parte
         comuni += [x.strip() for x in nomi.split(",") if x.strip()]
-    esito = ""
+    esito, data_esito = "", ""
     if "Decisioni" in g and "Documenti Presenti" in g:
+        # righe «Tipo decisione | Atto (gg/mm/aaaa - n. - tipo) | Esito | Descrizione»: vale l'esito del provvedimento
+        # (di VIA, di screening…), altrimenti l'ultimo; le volture e le proroghe non cambiano l'esito
         sez = g[g.index("Decisioni"):g.index("Documenti Presenti")]
-        if len(sez) > 1 and not re.search(r"documenti$|^Descrizione$", sez[-1]):
-            esito = sez[-1]
+        righe = [(sez[i - 1] if i else "", sez[i], sez[i + 1]) for i in range(len(sez) - 1)
+                 if re.match(r"\d{1,2}/\d{1,2}/\d{4}\s*-", sez[i])]
+        scelta = [r for r in righe if r[0].lower().startswith("provvedimento")] or \
+                 [r for r in righe if not re.search(r"voltura|proroga", r[0], re.I)] or righe
+        if scelta:
+            esito, data_esito = scelta[-1][2], _data_iso(scelta[-1][1])
     data = ""
     if "Protocollo di attivazione" in g:
         k = g.index("Protocollo di attivazione")
         data = next((_data_iso(x) for x in g[k:k + 6] if _data_iso(x)), "")
     return {"titolo": val("Titolo"), "stato": val("Stato"), "procedura": val("Tipo Procedura"), "esito": esito,
+            "data_esito": data_esito,
             "comuni": list(dict.fromkeys(c for c in comuni if c)), "provincia": val("Provincia/Città Metropolitana"),
             "data_avvio": data}
 
@@ -379,11 +386,13 @@ def scarica_er(cliente: Cliente, testi=("voltaic",), massimo: int | None = None)
         except Exception as e:      # noqa: BLE001
             log.warning("ViaVas %s: %s", pid, e)
             continue
+        if re.search(r"ministerial", d["procedura"], re.I):
+            continue        # parere regionale su una procedura statale: il progetto è già nell'archivio del MASE
         s = stato_procedura(d["procedura"], d["stato"], d["esito"])
         out.append({"id": f"er:{pid}", "fonte": "er", "codice": pid, "titolo": d["titolo"],
                     "tipologia": tipologia_da_testo(d["titolo"]), "potenza_mw": potenza_da_testo(d["titolo"]),
                     "procedura": d["procedura"], "stato": s, "stato_fonte": d["stato"], "esito": d["esito"],
-                    "data_avvio": d["data_avvio"], "data_esito": "", "url": u, "comuni": d["comuni"],
+                    "data_avvio": d["data_avvio"], "data_esito": d["data_esito"], "url": u, "comuni": d["comuni"],
                     "regioni": ["Emilia-Romagna"], "province": [d["provincia"]] if d["provincia"] else []})
     return unisci_procedure(out)
 
