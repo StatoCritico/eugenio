@@ -623,9 +623,17 @@ rilascio trimestrale, ISPRA a ogni edizione.
 Nota sui comandi qui sopra: `--bbox`, `--zona` e `--strati` li conosce solo `python -m fv_vincoli.strati_ambiente`, non il
 comando comune `python -m fv_vincoli`.
 
-- **Servizi dal workspace (01/12)**: SITAP, EEA, `cultura.gov.it` e Vincoli in Rete chiudono la connessione (riprovato con
-  pause e intestazioni da browser); MASE «Access Denied» (blocco esplicito dell'Akamai, non aggirato). Gli archivi veri
-  restano da costruire sul server; tutto è provato su campioni sintetici.
+- **Servizi dal workspace (01/12)**: in mattinata SITAP, EEA, `cultura.gov.it` e Vincoli in Rete chiudevano la
+  connessione; più tardi il **SITAP ha risposto**. `verifica` sul GetCapabilities vero (271 strati): **tutti i 121 nomi
+  usati dai moduli ci sono** (nessuna correzione). Archivi ritagliati costruiti nel workspace (fuori dal repository) per
+  la **Murgia** (paesaggio_136 76 pezzi, boschi 155, archeo 82, umide 4, beni vincolati 267, schedati 380, aree
+  archeologiche 33, UNESCO 9, parchi dal ripiego SITAP 12) e per **Rimini** (136: 96, boschi 1.058, usi civici 28, beni
+  vincolati 234, schedati 828, aree archeologiche 8, parchi 8): scarico ~10 minuti per zona (i parchi del ripiego si
+  leggono per tutta Italia a tessere, ~7 min). Analisi vera su un terreno a Irsina (tutto il comune è vincolato art. 136):
+  «interferenza» al 100 %, «da verificare» in lettura norma e «non fattibile» in lettura prudente, area utile non
+  disegnata, retino dentro il terreno. **Non raggiunti**: EEA (Natura 2000, NatDA: connessione chiusa) e Geoportale del
+  MASE (IBA, Ramsar, Natura 2000 di ripiego: GetCapabilities sì, GetFeature «ExceptionReport» e poi 403 dell'Akamai;
+  blocco esplicito, non aggirato): da fare sul server.
 - **`verifica`** (`python -m fv_vincoli.strati_ambiente verifica --gruppo …`): legge i GetCapabilities del SITAP e del
   MASE (`strati_ambiente.nomi_capabilities`, uno per servizio, pausa di 2 s), per ogni `layer` delle fonti dice «ok»,
   «corretto» (stesso nome con altre maiuscole o un solo nome con somiglianza ≥ 0,92) o «da decidere» (con i candidati).
