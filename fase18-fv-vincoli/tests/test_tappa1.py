@@ -85,6 +85,54 @@ def test_lettura_vettoriale_filtrata_completa(tmp_path, monkeypatch):
     assert [a["n"] for _g, a in S.leggi_vettoriale(f, bbox=(0, 0, 2.2, 1))] == [0, 1, 2]
 
 
+def _filegdb_frane(percorso, n: int):
+    """FileGDB sintetico come la mosaicatura delle frane (EPSG:32632, campo per_fr_ita): pari «Elevata P3», dispari
+    «Media P2», quadratini di 50 m su una griglia di 1.000 colonne."""
+    import numpy as np
+    import shapely
+    from pyogrio.raw import write
+    i = np.arange(n)
+    x, y = 600_000 + (i % 1000) * 100.0, 4_900_000 + (i // 1000) * 100.0
+    g = shapely.to_wkb(shapely.box(x, y, x + 50, y + 50))
+    classe = np.where(i % 2 == 0, "Elevata P3", "Media P2").astype(object)
+    write(percorso, g, [classe, i.astype(np.int32)], ["per_fr_ita", "n"], driver="OpenFileGDB",
+          geometry_type="Polygon", crs="EPSG:32632", layer="frane")
+
+
+def test_regressione_filegdb_filtrato_a_piu_blocchi(tmp_path):
+    """Regressione del difetto delle frane (tappa 1, 01/12/2026): nel FileGDB (driver OpenFileGDB) `skip_features` con
+    un `where` conta gli elementi **non** filtrati, quindi la lettura a pagine di 20.000 ridava elementi già letti e ne
+    perdeva altri (P4 di tutta Italia: 8 copie degli stessi 20.000 poligoni). Qui 21.000 elementi filtrati su 42.000:
+    più di un blocco anche con il BLOCCO vero; il codice di prima dava doppioni."""
+    pytest.importorskip("pyogrio")
+    pytest.importorskip("pyarrow")
+    from fv_vincoli import scaricatori as S
+    f = tmp_path / "frane.gdb"
+    _filegdb_frane(f, 42_000)
+    letti = [a["n"] for _g, a in S.leggi_vettoriale(f, where="per_fr_ita LIKE '%P3'")]
+    assert len(letti) == len(set(letti)) == 21_000                  # nessun doppione, nessuno perso
+    assert set(letti) == set(range(0, 42_000, 2))
+
+
+def test_regressione_frane_pai_blocco_piccolo(tmp_path, monkeypatch):
+    """Costruzione delle frane da un FileGDB con BLOCCO piccolo (molti blocchi per classe): ogni poligono finisce una
+    volta sola nell'archivio della sua classe."""
+    pytest.importorskip("pyogrio")
+    import sqlite3
+    from fv_vincoli import scaricatori as S
+    from fv_vincoli import strati_rischi as R
+    f = tmp_path / "frane.gdb"
+    _filegdb_frane(f, 103)
+    monkeypatch.setattr(S, "BLOCCO", 7)
+    R.costruisci_frane_pai(f, tmp_path / "arch")
+    for sid, attesi in (("frane_pai_p3", 52), ("frane_pai_p2", 51)):
+        db = sqlite3.connect(tmp_path / "arch" / f"{sid}.sqlite")
+        n, distinti = db.execute("SELECT count(*), count(DISTINCT wkb) FROM elementi").fetchone()
+        assert n == distinti == attesi, sid
+    assert sqlite3.connect(tmp_path / "arch" / "frane_pai_p4.sqlite").execute(
+        "SELECT count(*) FROM elementi").fetchone()[0] == 0
+
+
 def test_riga_di_comando_analizza_con_cabine_e_tabella(tmp_path, monkeypatch):
     """`analizza` dalla riga di comando: cabina primaria dall'archivio OSM, tabella per particella, risposta come la
     rotta (gruppi, avvertenza), JSON su file. Senza rete: moduli degli altri agenti spenti, niente server."""
