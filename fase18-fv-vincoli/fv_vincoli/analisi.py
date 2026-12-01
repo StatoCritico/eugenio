@@ -71,7 +71,8 @@ DOMANDE = (
     {"id": "vincoli", "titolo": "Dove sono i vincoli?", "gruppi": ("ambiente", "paesaggio", "beni_culturali", "rischi"),
      "testo": "ambiente, paesaggio, beni culturali, pericolosità"},
     {"id": "intorno", "titolo": "Cosa c'è intorno?", "gruppi": ("cumulo", "rete", "sole"),
-     "testo": "impianti FV già realizzati per fascia, cabina primaria più vicina, producibilità"},
+     "testo": "impianti FV già realizzati per fascia, concorrenza sulla rete (progetti in iter), cabina primaria più vicina, "
+             "producibilità"},
 )
 # verifiche che EuGEnio NON fa (dati non aperti o non cartografati): sempre nella pagina e nella relazione
 VERIFICHE_NON_FATTE = (
@@ -564,13 +565,20 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         except Exception as e:   # noqa: BLE001
             log.exception("fv_vincoli: rete non letta")
             r_rete = {"disponibile": False, "nota": f"rete elettrica non letta ({e.__class__.__name__})"}
+    # «Concorrenza sulla rete» (tappa 4): progetti in iter nei comuni delle fasce, con la cabina primaria della rete
+    try:
+        from .concorrenza import concorrenza as _conc
+        conc = _conc(terreno, ctx, fasce, r_rete)
+    except Exception as e:   # noqa: BLE001
+        log.exception("fv_vincoli: concorrenza non calcolata")
+        conc = {"disponibile": False, "fasce_km": fasce, "fasce": [], "nota": f"concorrenza non calcolata ({e.__class__.__name__})"}
     giudizi = {}
     for l in LETTURE:
         a = aree[l][tipo]
         g, m = giudizio(sup, a["utile_m2"], potenza_kwp, a["potenza_kwp"], esiti_letti(esiti, per_id, l), idoneita, cer,
                         bool(agrivoltaico))
         giudizi[l] = {"giudizio": g, "motivi": m}
-    fonti = _fonti(esiti, strati, idoneita, cumulo, sole, r_rete)
+    fonti = _fonti(esiti, strati, idoneita, cumulo, conc, sole, r_rete)
     nota_sup = ("per alcuni vincoli la parte esclusa è tolta come superficie (stima: le parti potrebbero sovrapporsi)"
                 if scelta["stima"] else "parti escluse tolte con la loro geometria")
     if scelta["geometria_riservata"]:
@@ -593,7 +601,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "giudizio": giudizi[lettura]["giudizio"], "motivi": giudizi[lettura]["motivi"], "giudizi": giudizi,
         "paesaggio_verificato": paesaggio_verificato(esiti),
         "esiti": [{**e, "effetto_prudente": effetto_letto(e, per_id.get(e.get("strato")), "prudente")} for e in pulite],
-        "idoneita": idoneita, "cumulo": cumulo, "rete": r_rete, "sole": sole, "fonti": fonti,
+        "idoneita": idoneita, "cumulo": cumulo, "concorrenza": conc, "rete": r_rete, "sole": sole, "fonti": fonti,
         "domande": [{**d, "gruppi": list(d["gruppi"])} for d in DOMANDE], "verifiche_non_fatte": [dict(v) for v in VERIFICHE_NON_FATTE],
         "centroide": [round(c.x, 6), round(c.y, 6)], "comune_istat": comune_istat or "", "regione": regione,
         "versione": VERSIONE,

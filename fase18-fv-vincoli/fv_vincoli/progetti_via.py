@@ -449,10 +449,10 @@ def scarica_puglia(get_json=None, pagina: int = 500, pausa: float = 1.0) -> list
         with urllib.request.urlopen(req, timeout=180) as r:
             return json.load(r)
     get_json = get_json or _get
-    out, offset = [], 0
-    while True:
-        q = urllib.parse.urlencode({"where": "1=1", "outFields": "*", "returnGeometry": "true", "outSR": "4326",
-                                    "resultOffset": offset, "resultRecordCount": pagina, "orderByFields": "OBJECTID",
+    out, offset, ultimo = [], 0, -1
+    while True:        # a pagine per OBJECTID crescente: il servizio ignora resultOffset (prova del 01/12/2026)
+        q = urllib.parse.urlencode({"where": f"OBJECTID > {ultimo}", "outFields": "*", "returnGeometry": "true",
+                                    "outSR": "4326", "resultRecordCount": pagina, "orderByFields": "OBJECTID",
                                     "f": "json"})
         d = None
         for i in range(4):
@@ -466,9 +466,10 @@ def scarica_puglia(get_json=None, pagina: int = 500, pausa: float = 1.0) -> list
             raise RuntimeError(f"SIT Puglia: pagina {offset} non scaricata")
         fs = d.get("features") or []
         out += fs
-        if not fs or (len(fs) < pagina and not d.get("exceededTransferLimit")):
+        nuovo = max((int((f.get("attributes") or {}).get("OBJECTID") or -1) for f in fs), default=ultimo)
+        if not fs or nuovo <= ultimo or len(out) > 50000:
             break
-        offset += len(fs)
+        ultimo, offset = nuovo, offset + len(fs)
         time.sleep(pausa)
     return out
 
