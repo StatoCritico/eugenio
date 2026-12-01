@@ -29,7 +29,7 @@ import numpy as np
 import shapely
 from pyproj import Transformer
 
-from .archivio import MAX_ELEMENTI_ESITO, esito_vuoto, in_gradi, in_metri
+from ..archivio import MAX_ELEMENTI_ESITO, esito_vuoto, in_gradi, in_metri
 
 log = logging.getLogger(__name__)
 

@@ -127,88 +127,16 @@ def esiti_strati(terreno, ctx: dict, strati: list[dict]) -> list[dict]:
             except Exception as e:   # noqa: BLE001
                 log.exception("fv_vincoli: strato %s non valutato", s["id"])
                 esiti.append(esito_vuoto(s, "non_disponibile", f"valutazione non riuscita ({e.__class__.__name__})"))
-    esiti, ctx["strati_sostituiti"] = scegli_copertura(esiti, strati, terreno, ctx)
+    # strati regionali (tappa 3): fuori regione si tolgono, dentro prevalgono su quelli in `sostituisce`
+    reg = modulo("regioni")
+    if reg is not None and callable(getattr(reg, "applica", None)):
+        try:
+            esiti = reg.applica(esiti, strati, ctx)
+        except Exception:   # noqa: BLE001
+            log.exception("fv_vincoli: sostituzioni regionali non applicate")
     ordine = {g: i for i, g in enumerate(NOMI_GRUPPI)}
     esiti.sort(key=lambda e: (ordine.get(e.get("gruppo"), 99), e.get("strato", "")))
     return esiti
-
-
-# ---------------------------------------------------------------------------------------------- strati regionali
-# Proposta di contratto della tappa 3a (01/12/2026): campi `sostituisce` e `solo_in_copertura` del registro.
-def _norm_regione(t) -> str:
-    import unicodedata
-    t = unicodedata.normalize("NFKD", str(t or "")).encode("ascii", "ignore").decode().lower()
-    return "".join(ch for ch in t if ch.isalpha())
-
-
-def _nazionale(s: dict) -> bool:
-    return _norm_regione(s.get("copertura") or "nazionale") in ("nazionale", "italia", "")
-
-
-def dentro_copertura(s: dict, terreno, ctx: dict, cache: dict | None = None) -> bool:
-    """Il terreno è nella copertura dello strato? Strati nazionali: sempre. Strati regionali: dalla regione del contesto
-    (`ctx["regione"]`, nome con o senza trattino); se manca, dalla funzione `copre(terreno, ctx)` del modulo dello strato
-    (es. confini dei Comuni dall'archivio regionale), altrimenti no."""
-    if _nazionale(s):
-        return True
-    coperte = {_norm_regione(x) for x in str(s.get("copertura")).split(",") if x.strip()}
-    reg = _norm_regione(ctx.get("regione"))
-    if reg:
-        return reg in coperte
-    cache = {} if cache is None else cache
-    nome = s.get("modulo") or ""
-    if nome not in cache:
-        m = modulo(nome)
-        f = getattr(m, "copre", None) if m else None
-        try:
-            cache[nome] = bool(f(terreno, ctx)) if callable(f) else False
-        except Exception:   # noqa: BLE001
-            log.exception("fv_vincoli: copre() di %s non riuscita", nome)
-            cache[nome] = False
-    return cache[nome]
-
-
-def scegli_copertura(esiti: list[dict], strati: list[dict], terreno, ctx: dict) -> tuple[list[dict], list[dict]]:
-    """Strati regionali che prevalgono sui nazionali dello stesso tema (registro: `sostituisce = ["<id nazionale>"]`,
-    `solo_in_copertura = true`):
-      * fuori dalla copertura lo strato regionale non compare (non è un dato mancante: vale il nazionale);
-      * dentro, se l'esito regionale c'è, gli esiti nazionali che sostituisce escono dall'elenco (restano in
-        `strati_sostituiti`, con il motivo) e l'esito regionale ha `sostituisce`;
-      * dentro, se l'esito regionale è «non_disponibile» (archivio non preparato, o la fonte non copre il terreno, es. la
-        variante PAI fuori dalle sue Unità di gestione), resta il nazionale con una nota, e l'esito regionale esce; se manca
-        anche il nazionale resta solo l'esito regionale (un solo «non_disponibile» per tema).
-    Gli strati senza questi campi (anche quelli regionali degli agenti A–D) non cambiano."""
-    per_esito = {e.get("strato"): e for e in esiti}
-    tolti: set = set()
-    sostituiti: list[dict] = []
-    cache: dict = {}
-    for s in strati:
-        sost = [x for x in (s.get("sostituisce") or []) if x]
-        if not (sost or s.get("solo_in_copertura")) or _nazionale(s):
-            continue
-        e = per_esito.get(s["id"])
-        if not dentro_copertura(s, terreno, ctx, cache):
-            tolti.add(s["id"])
-            continue
-        if not sost or e is None:
-            continue
-        naz = [per_esito[x] for x in sost if x in per_esito]
-        if e.get("esito") == "non_disponibile":
-            if any(n.get("esito") != "non_disponibile" for n in naz):
-                tolti.add(s["id"])
-                for n in naz:
-                    n["nota"] = (f"{n.get('nota') or ''} Dato regionale «{s.get('nome', s['id'])}» non usabile qui "
-                                 f"({e.get('nota') or 'non disponibile'}): vale questo strato.").strip()
-            else:
-                tolti.update(n.get("strato") for n in naz)
-            continue
-        e["sostituisce"] = [n.get("strato") for n in naz] or sost
-        for n in naz:
-            tolti.add(n.get("strato"))
-            sostituiti.append({"strato": n.get("strato"), "nome": n.get("nome"), "esito": n.get("esito"),
-                               "sostituito_da": s["id"], "nome_sostituto": s.get("nome", s["id"]),
-                               "copertura": s.get("copertura")})
-    return [e for e in esiti if e.get("strato") not in tolti], sostituiti
 
 
 
@@ -671,7 +599,6 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "lettura": lettura, "letture": list(LETTURE), "scenari": list(SCENARI), "aree": aree, "particelle_tabella": tabella,
         "giudizio": giudizi[lettura]["giudizio"], "motivi": giudizi[lettura]["motivi"], "giudizi": giudizi,
         "paesaggio_verificato": paesaggio_verificato(esiti),
-        "strati_sostituiti": ctx.get("strati_sostituiti") or [],   # tappa 3a: nazionali sostituiti dai regionali
         "esiti": [{**e, "effetto_prudente": effetto_letto(e, per_id.get(e.get("strato")), "prudente")} for e in pulite],
         "idoneita": idoneita, "cumulo": cumulo, "rete": r_rete, "sole": sole, "fonti": fonti,
         "domande": [{**d, "gruppi": list(d["gruppi"])} for d in DOMANDE], "verifiche_non_fatte": [dict(v) for v in VERIFICHE_NON_FATTE],

@@ -3,7 +3,7 @@
 Fonti trovate il 30/11/2026 (`ricerche/ER_1_*.md`, `ER_2_*.md`, `ER_3_*.md`), tutte **CC BY 4.0** (o «cc-by» del catalogo
 regionale): gli strati hanno `copertura = "Emilia-Romagna"` e, dove c'è un dato nazionale dello stesso tema,
 `sostituisce = ["<id nazionale>"]`. Dentro la regione vale il regionale, fuori il nazionale: lo decide
-`analisi.scegli_copertura` (proposta di contratto della tappa 3a, README). Gli strati sono nel registro sotto il commento
+`regioni.applica` (convenzione della tappa 3, `regioni/__init__.py`). Gli strati sono nel registro sotto il commento
 «tappa 3a: Emilia-Romagna» (id con il prefisso `er_`).
 
 | gruppo        | strati                                                                                   | fonte                    |
@@ -25,9 +25,9 @@ pacchetti del catalogo) si leggono da lì se ci sono, senza riscaricarli e senza
 pacchetti si chiedono al catalogo con `cer_fv.vincoli.url_zip` (o con la copia qui sotto se la fase 17 non c'è).
 
 Uso (sull'host, venv della fase 18):
-    python -m fv_vincoli scarica --modulo strati_er [--dest DIR]
-    python -m fv_vincoli.strati_er scarica [--solo er_incendi …] [--bbox O S E N] [--tieni] [--dest DIR] [--tmp DIR]
-    python -m fv_vincoli.strati_er costruisci [--solo …] [--bbox …]      (dai file già nella cartella temporanea)
+    python -m fv_vincoli scarica --modulo regioni.emilia_romagna [--dest DIR]
+    python -m fv_vincoli.regioni.emilia_romagna scarica [--solo er_incendi …] [--bbox O S E N] [--tieni] [--dest DIR] [--tmp DIR]
+    python -m fv_vincoli.regioni.emilia_romagna costruisci [--solo …] [--bbox …]      (dai file già nella cartella temporanea)
 
 `valuta(terreno, ctx)` (api: solo sqlite3, shapely, pyproj; httpx per il DBTR dal vivo) usa `archivio.valuta_strato` e
 aggiunge le regole proprie: usi civici in tre casi, copertura della variante PAI, anni e scadenze degli incendi, Comuni
@@ -52,11 +52,11 @@ from pathlib import Path
 import shapely
 from shapely.geometry import Point, box
 
-from . import DATI, QUI, TEMPORANEI, registro
-from .archivio import NOTA_MANCA, area_m2, bbox_allargato, cerca, esito_vuoto, leggi_info, scrivi_archivio, valuta_strato
+from .. import DATI, QUI, TEMPORANEI, registro
+from ..archivio import NOTA_MANCA, area_m2, bbox_allargato, cerca, esito_vuoto, leggi_info, scrivi_archivio, valuta_strato
 
 log = logging.getLogger(__name__)
-MODULO = "strati_er"
+MODULO = "regioni.emilia_romagna"
 REGIONE = "Emilia-Romagna"
 BBOX_ER = (9.19, 43.72, 12.76, 45.14)                     # lon/lat, con un piccolo margine
 PROVINCE_ER = ("033", "034", "035", "036", "037", "038", "039", "040", "099")
@@ -135,7 +135,7 @@ def _info(s: dict, **extra) -> dict:
     """Tabella info di un archivio (§ 2) con i campi del registro e quelli della tappa 3a."""
     return {"id": s["id"], "nome": s["nome"], "fonte": s["fonte"], "url": s.get("url", ""), "licenza": s["licenza"],
             "attribuzione": s.get("attribuzione", ""), "copertura": REGIONE, "regioni": json.dumps([REGIONE]),
-            "mostrabile": "true" if s.get("mostrabile") else "false", "valore": s.get("valore", ""),
+            "mostrabile": "true" if s.get("mostrabile") else "false", "valore_legale": s.get("valore_legale", ""), "regione": REGIONE,
             **{k: v for k, v in extra.items() if v is not None}}
 
 
@@ -159,12 +159,12 @@ def dentro_bbox(g, bbox) -> bool:
 
 # ---------------------------------------------------------------------------------------------- rete (solo host)
 def _client(timeout: float = 300):
-    from .scaricatori import client
+    from ..scaricatori import client
     return client(timeout)
 
 
 def _scarica(url: str, dest: Path, c=None) -> Path:
-    from .scaricatori import scarica_file
+    from ..scaricatori import scarica_file
     scarica_file(url, dest, c)
     return dest
 
@@ -242,7 +242,7 @@ def gml_pc(nome: str, tmp: Path, c=None, bbox=None) -> Path:
 def leggi(percorso, layer=None, where: str | None = None, bbox=None) -> Iterator[tuple]:
     """(geometria EPSG:4326, attributi) di un vettoriale (anche `/vsizip/…`), con `scaricatori.leggi_vettoriale` (pyogrio).
     `bbox` in lon/lat: si filtra dopo la lettura (i file regionali sono in UTM)."""
-    from .scaricatori import leggi_vettoriale
+    from ..scaricatori import leggi_vettoriale
     for g, a in leggi_vettoriale(str(percorso), layer=layer, where=where, semplifica_m=0.5):
         if dentro_bbox(g, bbox):
             yield g, a
@@ -333,7 +333,7 @@ def strati_pgra(nomi: list[str], classe: str, ciclo: str) -> list[str]:
 def righe_geojson(features: Iterable[dict], punti: bool = False) -> Iterator[tuple]:
     """(geometria shapely riparata, proprietà) dalle feature GeoJSON; `punti` tiene anche punti e linee."""
     from shapely.geometry import shape
-    from .scaricatori import solo_poligoni
+    from ..scaricatori import solo_poligoni
     for f in features:
         if not f.get("geometry"):
             continue
@@ -631,7 +631,7 @@ def c_siti_contaminati(tmp, c, bbox):
 
 
 def c_rir(tmp, c, bbox):
-    from .scaricatori import geojson_arcgis
+    from ..scaricatori import geojson_arcgis
     for g, a in righe_geojson(geojson_arcgis(f"{ARPAE_REST}/RIRImpianti/MapServer/1", c)):
         if dentro_bbox(g, bbox):
             yield g, f"Stabilimento RIR: {_txt(a.get('NOME'))} ({_txt(a.get('COMUNE')).title()})"[:200], \
@@ -703,7 +703,7 @@ def righe_uso_suolo(gml: list[Path], scelta, bbox=None) -> Iterator[tuple]:
 def dissolvi(righe: Iterable[tuple], chiave, passo: float = 0.05) -> Iterator[tuple]:
     """Unisce i poligoni per cella della griglia di `passo` gradi e per `chiave(attributi)`: archivi piccoli e veloci per
     gli strati che servono solo come quota del terreno (uso agricolo, boschi)."""
-    from .archivio import spezza
+    from ..archivio import spezza
     celle: dict = {}
     for g, a in righe:
         k = chiave(a)
@@ -840,7 +840,7 @@ DBTR = ("er_dbtr_elettrodotti", "er_dbtr_strade", "er_dbtr_ferrovie", "er_dbtr_c
 
 def costruisci_strato(sid: str, dest: Path, tmp: Path, c=None, bbox=None, gml=None) -> int:
     """Scrive `<dest>/<sid>.sqlite` (formato § 2) dal suo costruttore; restituisce il numero di elementi scritti."""
-    from .scaricatori import elementi_spezzati
+    from ..scaricatori import elementi_spezzati
     dest, tmp = Path(dest), Path(tmp)
     tmp.mkdir(parents=True, exist_ok=True)
     if sid in AUSILIARI:
@@ -885,7 +885,7 @@ def costruisci(dest: Path = DATI, solo: list[str] | None = None, tmp: Path | Non
             esito[sid] = {"elementi": costruisci_strato(sid, dest, tmp, c, bbox, gml if sid in USO_SUOLO else None),
                           "secondi": round(time.time() - t0, 1)}
         except Exception as e:   # noqa: BLE001
-            log.exception("strati_er: %s non costruito", sid)
+            log.exception("emilia_romagna: %s non costruito", sid)
             esito[sid] = {"errore": f"{e.__class__.__name__}: {e}"[:300]}
     return esito
 
@@ -956,11 +956,12 @@ def uom(terreno, dati: Path, ctx: dict) -> str | None:
 
 
 def _letture(e: dict, s: dict) -> dict:
-    from .strati_rischi import letture
+    from ..strati_rischi import letture
     e = letture(e, s)
     e["copertura"] = REGIONE
-    if s.get("valore"):
-        e["valore"] = s["valore"]
+    e["regione"] = REGIONE
+    if s.get("valore_legale"):
+        e["valore_legale"] = s["valore_legale"]
     e["mostrabile"] = bool(s.get("mostrabile"))
     return e
 
@@ -1022,7 +1023,7 @@ def _microzonazione(e: dict, terreno, dati: Path) -> dict:
 
 def valuta(terreno, ctx: dict) -> list[dict]:
     """Esiti degli strati dell'Emilia-Romagna (§ 4). Fuori dalla regione: «non_disponibile» con il motivo (l'analisi li
-    toglie: `solo_in_copertura`). Il DBTR si interroga dal vivo (`er_dbtr.valuta`), se non è spento con
+    toglie: campo `regione`). Il DBTR si interroga dal vivo (`er_dbtr.valuta`), se non è spento con
     `ctx["dbtr_dal_vivo"] = False` o `FV_VINCOLI_DBTR=0`."""
     dati = _dati(ctx)
     ctx = {**ctx, "dati": dati}
@@ -1038,7 +1039,7 @@ def valuta(terreno, ctx: dict) -> list[dict]:
         try:
             e = valuta_strato(s, terreno, ctx)
         except Exception as ex:   # noqa: BLE001
-            log.exception("strati_er: %s non valutato", sid)
+            log.exception("emilia_romagna: %s non valutato", sid)
             e = esito_vuoto(s, "non_disponibile", f"valutazione non riuscita ({ex.__class__.__name__})")
         if e["esito"] == "non_disponibile":
             out.append(_letture(e, s))
@@ -1062,13 +1063,13 @@ def valuta(terreno, ctx: dict) -> list[dict]:
             classi = sorted({x.get("tipo") for x in e.get("elementi") or [] if x.get("tipo")})
             _aggiungi(e, f"Ambiti: {', '.join(classi)}. Valore legale: PGRA e PAI dell'Autorità di bacino del Po.")
         elif sid == "er_incendi":
-            from .strati_rischi import _nota_incendi_regionali
+            from ..strati_rischi import _nota_incendi_regionali
             e = _nota_incendi_regionali(e)
             _aggiungi(e, "Verificare il catasto comunale delle aree percorse dal fuoco (valore legale).")
         elif sid == "er_microzonazione":
             e = _microzonazione(e, terreno, dati)
         elif sid in ("er_siti_contaminati", "er_cave"):
-            from .strati_rischi import fasce_archivio
+            from ..strati_rischi import fasce_archivio
             try:
                 e["fasce"] = fasce_archivio(s, terreno, dati)
             except Exception as ex:   # noqa: BLE001
@@ -1103,7 +1104,7 @@ def _valuta_dbtr(terreno, ctx: dict, strati: list[dict]) -> list[dict]:
         from .er_dbtr import valuta as vd
         return [_letture(e, s) for e, s in zip(vd(terreno, ctx, strati), strati)]
     except Exception as ex:   # noqa: BLE001
-        log.exception("strati_er: DBTR non interrogato")
+        log.exception("emilia_romagna: DBTR non interrogato")
         return [_letture(esito_vuoto(s, "non_disponibile", f"DBTR non raggiungibile ({ex.__class__.__name__})"), s)
                 for s in strati]
 
@@ -1112,7 +1113,7 @@ def _valuta_dbtr(terreno, ctx: dict, strati: list[dict]) -> list[dict]:
 def impianti_er(terreno, ctx: dict, raggio_m: float) -> list[dict]:
     """Impianti FV a terra dell'archivio `er_impianti_fv` entro `raggio_m` dal terreno, nello stesso formato degli
     impianti di `cumulo._impianti` (agente D), con `fonte = "er"`. Proposta: terza fonte del cumulo (CC BY 4.0)."""
-    from .archivio import in_metri
+    from ..archivio import in_metri
     p = _dati(ctx) / "er_impianti_fv.sqlite"
     if not p.exists():
         return []
@@ -1134,7 +1135,7 @@ def aggiungi_al_cumulo(risultato: dict, terreno, ctx: dict, soglia: float = 0.30
     Non cambia niente se l'archivio regionale manca o il terreno è fuori regione. Proposta d'interfaccia: vedi README."""
     if not isinstance(risultato, dict) or not risultato.get("fasce") or not in_regione(terreno, ctx):
         return risultato
-    from .archivio import in_metri
+    from ..archivio import in_metri
     fasce = [float(f.get("km") or 0) for f in risultato["fasce"]]
     er = impianti_er(terreno, ctx, max(fasce) * 1000)
     if not er:
@@ -1171,7 +1172,7 @@ def aggiungi_al_cumulo(risultato: dict, terreno, ctx: dict, soglia: float = 0.30
 
 # ---------------------------------------------------------------------------------------------- riga di comando
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m fv_vincoli.strati_er", description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(prog="python -m fv_vincoli.regioni.emilia_romagna", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="comando", required=True)
     for nome in ("scarica", "costruisci"):
         x = sub.add_parser(nome)

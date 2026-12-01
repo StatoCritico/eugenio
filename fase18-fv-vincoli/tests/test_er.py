@@ -1,5 +1,5 @@
 """Prove della tappa 3a (Emilia-Romagna, 01/12/2026): registro degli strati regionali, prevalenza del regionale sul
-nazionale (`analisi.scegli_copertura`), valutazioni proprie di `strati_er` (usi civici, variante PAI fuori copertura,
+nazionale (`regioni.applica`, convenzione della tappa 3), valutazioni proprie di `regioni.emilia_romagna` (usi civici, variante PAI fuori copertura,
 incendi, siti contaminati, microzonazione), costruttori da file sintetici, DBTR dal vivo con un WMS finto, cumulo con
 l'uso del suolo regionale. Nessuna rete: campioni sintetici in `tests/campioni/er_*` e in cartelle temporanee."""
 from __future__ import annotations
@@ -15,7 +15,8 @@ from shapely.geometry import Point, box, mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import fv_vincoli as FV  # noqa: E402
-from fv_vincoli import analisi as FA, archivio as FR, er_dbtr as D, strati_er as E  # noqa: E402
+from fv_vincoli import analisi as FA, archivio as FR, regioni as RG  # noqa: E402
+from fv_vincoli.regioni import emilia_romagna as E, er_dbtr as D  # noqa: E402
 
 CAMPIONI = Path(__file__).resolve().parent / "campioni"
 T = box(12.500, 44.020, 12.506, 44.024)                 # ~480 × 445 m vicino a Rimini
@@ -39,11 +40,11 @@ def strato(sid):
 def test_registro_strati_er():
     r = FV.registro()
     per_id = {s["id"]: s for s in r}
-    er = [s for s in r if s["modulo"] == "strati_er"]
+    er = [s for s in r if s["modulo"] == "regioni.emilia_romagna"]
     assert len(er) == 45
     for s in er:
-        assert s["id"].startswith("er_") and s["copertura"] == "Emilia-Romagna" and s["solo_in_copertura"] is True
-        assert s["licenza"] == "CC BY 4.0" and s["mostrabile"] is True and s.get("valore")
+        assert s["id"].startswith("er_") and s["copertura"] == "Emilia-Romagna" and s["regione"] == "Emilia-Romagna"
+        assert s["licenza"] == "CC BY 4.0" and s["mostrabile"] is True and s.get("valore_legale")
         assert s["id"] in E.COSTRUTTORI or s["id"] in E.DBTR
         for x in s.get("sostituisce") or []:
             assert x in per_id and per_id[x]["copertura"] == "nazionale" or x in ("incendi_regionali", "siti_bonifica")
@@ -67,42 +68,34 @@ def test_strati_pgra_per_classe():
 NAZ = {"id": "naz", "nome": "Nazionale", "gruppo": "rischi", "effetto": "esclude", "fonte": "ISPRA", "licenza": "CC BY-SA 4.0",
        "modulo": "prova_assente", "copertura": "nazionale", "mostrabile": True, "fascia_m": 0.0, "vicino_m": 0.0}
 REG = {**NAZ, "id": "reg", "nome": "Regionale", "fonte": "AdBPo", "licenza": "CC BY 4.0", "copertura": "Emilia-Romagna",
-       "sostituisce": ["naz"], "solo_in_copertura": True}
+       "regione": "Emilia-Romagna", "sostituisce": ["naz"]}
 SOLO = {**NAZ, "id": "solo", "nome": "Solo regionale", "effetto": "segnala", "copertura": "Emilia-Romagna",
-        "solo_in_copertura": True}
+        "regione": "Emilia-Romagna"}
 
 
 def _es(sid, esito="interferenza", nota=""):
     return {**FR.esito_vuoto({"id": sid, "nome": sid, "gruppo": "rischi", "effetto": "esclude"}, esito, nota)}
 
 
-def test_scegli_copertura_dentro_fuori():
+def test_applica_dentro_fuori():
     strati = [NAZ, REG, SOLO]
     es = [_es("naz"), _es("reg", "nessuna"), _es("solo")]
-    dentro, sost = FA.scegli_copertura([dict(x) for x in es], strati, T, {"regione": "Emilia Romagna"})
+    dentro = RG.applica([dict(x) for x in es], strati, {"regione": "Emilia Romagna"})
     assert [e["strato"] for e in dentro] == ["reg", "solo"] and dentro[0]["sostituisce"] == ["naz"]
-    assert sost == [{"strato": "naz", "nome": "naz", "esito": "interferenza", "sostituito_da": "reg",
-                     "nome_sostituto": "Regionale", "copertura": "Emilia-Romagna"}]
-    fuori, sost = FA.scegli_copertura([dict(x) for x in es], strati, T, {"regione": "Marche"})
-    assert [e["strato"] for e in fuori] == ["naz"] and sost == []
-    # regione ignota: chiede copre() al modulo dello strato (qui assente) → fuori
-    ignota, _ = FA.scegli_copertura([dict(x) for x in es], strati, T, {"regione": ""})
-    assert [e["strato"] for e in ignota] == ["naz"]
+    fuori = RG.applica([dict(x) for x in es], strati, {"regione": "Marche"})
+    assert [e["strato"] for e in fuori] == ["naz"]
 
 
-def test_scegli_copertura_regionale_mancante():
-    strati = [NAZ, REG]
-    es, _ = FA.scegli_copertura([_es("naz"), _es("reg", "non_disponibile", "fuori copertura")], strati, T,
-                                {"regione": "Emilia-Romagna"})
-    assert [e["strato"] for e in es] == ["naz"] and "fuori copertura" in es[0]["nota"]
-    es, _ = FA.scegli_copertura([_es("naz", "non_disponibile"), _es("reg", "non_disponibile")], strati, T,
-                                {"regione": "Emilia-Romagna"})
-    assert [e["strato"] for e in es] == ["reg"]                       # un solo «non disponibile» per tema
+def test_applica_regionale_mancante():
+    es = RG.applica([_es("naz"), _es("reg", "non_disponibile", "fuori copertura")], [NAZ, REG], {"regione": "Emilia-Romagna"})
+    assert [e["strato"] for e in es] == ["naz", "reg"] and "nazionali" in es[1]["nota"]
 
 
 def test_analizza_usa_il_regionale_dentro_e_il_nazionale_fuori(tmp_path, monkeypatch):
-    monkeypatch.setattr(FA, "modulo", lambda n: None)
-    monkeypatch.setattr(sys.modules["fv_vincoli"], "modulo", lambda n: None)
+    vero = FV.modulo
+    solo_regioni = lambda n: vero(n) if n == "regioni" else None   # noqa: E731
+    monkeypatch.setattr(FA, "modulo", solo_regioni)
+    monkeypatch.setattr(sys.modules["fv_vincoli"], "modulo", solo_regioni)
     FR.scrivi_archivio(tmp_path / "naz.sqlite", {"id": "naz"}, [(box(12.500, 44.020, 12.503, 44.024), "ISPRA P3", "P3", {})])
     FR.scrivi_archivio(tmp_path / "reg.sqlite", {"id": "reg"}, [(box(12.500, 44.020, 12.501, 44.024), "AdBPo P3", "P3", {})])
     strati = [NAZ, REG, SOLO]
@@ -111,8 +104,8 @@ def test_analizza_usa_il_regionale_dentro_e_il_nazionale_fuori(tmp_path, monkeyp
     sup = dentro["superficie_m2"]
     assert dentro["utilizzabile_m2"] == pytest.approx(sup * 5 / 6, rel=0.02)          # esclude solo 1/6 (regionale)
     assert fuori["utilizzabile_m2"] == pytest.approx(sup / 2, rel=0.02)               # esclude 1/2 (nazionale)
-    assert {e["strato"] for e in dentro["esiti"]} == {"reg", "solo"} and dentro["strati_sostituiti"][0]["strato"] == "naz"
-    assert {e["strato"] for e in fuori["esiti"]} == {"naz"} and fuori["strati_sostituiti"] == []
+    assert {e["strato"] for e in dentro["esiti"]} == {"reg", "solo"}
+    assert {e["strato"] for e in fuori["esiti"]} == {"naz"}
     json.dumps(dentro)
 
 
@@ -138,7 +131,7 @@ def test_valuta_strati_er(dati_er):
     assert len(es) == 45 and all("_geom" not in e or e["esito"] in ("interferenza", "fascia") for e in es.values())
     uc = es["er_paesaggio_142_usi_civici"]
     assert uc["esito"] == "vicino" and uc.get("possibile") and "chiedere al comune" in uc["nota"].lower()
-    assert "DGR 1018/2026" in uc["nota"] and uc["effetto_prudente"] == "esclude" and uc["valore"].startswith("ricognitivo")
+    assert "DGR 1018/2026" in uc["nota"] and uc["effetto_prudente"] == "esclude" and uc["valore_legale"].startswith("ricognitivo")
     fr = es["er_frane_p3"]
     assert fr["esito"] == "interferenza" and fr["quota"] == pytest.approx(0.5, abs=0.02) and "salvaguardia" in fr["nota"]
     inc = es["er_incendi"]
@@ -159,9 +152,9 @@ def test_frane_fuori_dalle_uom_della_variante(dati_er):
     e = next(x for x in E.valuta(po, {"dati": dati_er, "regione": "Emilia-Romagna", "comune_istat": "035001"})
              if x["strato"] == "er_frane_p3")
     assert e["esito"] == "non_disponibile" and "PTCP" in e["nota"]
-    # e l'analisi tiene la frana nazionale (ISPRA)
-    es, _ = FA.scegli_copertura([e, _es("frane_pai_p3")], FV.registro(), po, {"regione": "Emilia-Romagna"})
-    assert any(x["strato"] == "frane_pai_p3" for x in es) and not any(x["strato"] == "er_frane_p3" for x in es)
+    # e l'analisi tiene la frana nazionale (ISPRA), con la nota sull'esito regionale
+    es = RG.applica([e, _es("frane_pai_p3")], FV.registro(), {"regione": "Emilia-Romagna"})
+    assert any(x["strato"] == "frane_pai_p3" for x in es) and "nazionali" in next(x for x in es if x["strato"] == "er_frane_p3")["nota"]
 
 
 def test_usi_civici_comune_senza(dati_er):

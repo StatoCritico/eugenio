@@ -974,12 +974,11 @@ note = "Esposizione da NO a NE con pendenza oltre il 5 %: producibilità minore 
 
 
 # ------------------------------------------------------------------------------------------------ tappa 3a: Emilia-Romagna
-# Strati regionali (modulo strati_er, 01/12/2026). Campi nuovi, proposta di contratto (README, sezione della tappa 3a):
-#   sostituisce        id degli strati nazionali dello stesso tema: dentro la copertura vale il regionale, fuori il
-#                      nazionale (analisi.scegli_copertura); se l'archivio regionale manca o la fonte non copre il
-#                      terreno (esito «non_disponibile») resta il nazionale
-#   solo_in_copertura  true: fuori dalla copertura lo strato non compare (non è un dato mancante)
-#   valore             valore legale del dato (ufficiale, adottato in salvaguardia, ricognitivo…), per pagina e relazione
+# Strati regionali (modulo regioni.emilia_romagna, 01/12/2026), con la convenzione della tappa 3 (regioni/__init__.py):
+#   regione        lo strato vale solo per i terreni in questa regione (fuori si toglie dagli esiti)
+#   sostituisce    id degli strati nazionali dello stesso tema: dentro la regione, se l'esito regionale c'è, prevale;
+#                  se è «non_disponibile» (archivio mancante, o fonte che non copre il terreno) restano i nazionali
+#   valore_legale  valore legale del dato (ufficiale, adottato in salvaguardia, ricognitivo…), per pagina e relazione
 
 [[strato]]
 id = "er_paesaggio_136"
@@ -996,10 +995,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["paesaggio_136"]
-solo_in_copertura = true
-valore = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
 note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
@@ -1017,10 +1016,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["paesaggio_142_acque"]
-solo_in_copertura = true
-valore = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
 note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
@@ -1038,10 +1037,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["paesaggio_142_montagne"]
-solo_in_copertura = true
-valore = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
 note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
@@ -1059,10 +1058,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
 note = "Vincolo paesaggistico della lett. f (con le aree di protezione esterna dei parchi regionali): la disciplina dell'area protetta resta nello strato nazionale «aree_protette». Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
@@ -1080,10 +1079,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["paesaggio_142_boschi"]
-solo_in_copertura = true
-valore = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
 note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
@@ -1101,10 +1100,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["paesaggio_142_usi_civici"]
-solo_in_copertura = true
-valore = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
 note = "286 aree accertate (poligoni) e 194 casi incerti (punti) della ricognizione regionale, più la presenza per Comune (330 Comuni, 67 con usi civici). Esito: dentro un'area accertata = interferenza; Comune con usi civici o punto incerto vicino = «uso civico possibile: chiedere al Comune o all'ufficio usi civici della Regione»; Comune senza usi civici censiti = nessuno. Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
@@ -1122,10 +1121,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["paesaggio_142_umide"]
-solo_in_copertura = true
-valore = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
 note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
@@ -1143,10 +1142,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["paesaggio_142_archeo"]
-solo_in_copertura = true
-valore = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
 note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
@@ -1164,10 +1163,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – mosaico delle tutele PTPR/PTCP (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
+valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
 note = "Mosaico delle tutele dei PTCP provinciali (file 2018–2019): costa (13, 15), corsi d'acqua (17, 18), particolare interesse paesaggistico (19), calanchi, dossi e crinali (20), archeologia e centuriazione (21), insediamenti e zone storiche (22, 23), tutela naturalistica (25), corpi idrici (28). Ricognitivo: la norma vigente è nel PTCP/PTAV e nel piano comunale."
 
 [[strato]]
@@ -1185,10 +1184,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – alberi monumentali (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ufficiale (elenco regionale)"
+valore_legale = "ufficiale (elenco regionale)"
 note = "Punti: l'area di pertinenza dell'albero va verificata sul posto."
 
 [[strato]]
@@ -1206,10 +1205,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – catasto dei geositi (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ricognitivo"
+valore_legale = "ricognitivo"
 note = "Geositi di rilevanza regionale e locale."
 
 [[strato]]
@@ -1227,10 +1226,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Patrimonio culturale dell'Emilia-Romagna – beni archeologici immobili tutelati (CC BY 4.0, protocollo Regione-MiC del 29/06/2016)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["aree_archeologiche"]
-solo_in_copertura = true
-valore = "ufficiale (provvedimenti di tutela)"
+valore_legale = "ufficiale (provvedimenti di tutela)"
 note = "305 poligoni: tutela diretta (285) e indiretta (20), nel tipo. I beni architettonici (solo punti, licenza non dichiarata) restano nello strato nazionale."
 
 [[strato]]
@@ -1249,10 +1248,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["alluvioni_p3"]
-solo_in_copertura = true
-valore = "ufficiale (vigente)"
+valore_legale = "ufficiale (vigente)"
 note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambito (reticolo principale, secondario collinare-montano e di pianura, laghi). Sostituisce in Emilia-Romagna la mosaicatura ISPRA (CC BY-SA). Scenari annidati: non sommarli."
 
 [[strato]]
@@ -1271,10 +1270,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["alluvioni_p2"]
-solo_in_copertura = true
-valore = "ufficiale (vigente)"
+valore_legale = "ufficiale (vigente)"
 note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambito (reticolo principale, secondario collinare-montano e di pianura, laghi). Sostituisce in Emilia-Romagna la mosaicatura ISPRA (CC BY-SA). Scenari annidati: non sommarli."
 
 [[strato]]
@@ -1293,10 +1292,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["alluvioni_p1"]
-solo_in_copertura = true
-valore = "ufficiale (vigente)"
+valore_legale = "ufficiale (vigente)"
 note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambito (reticolo principale, secondario collinare-montano e di pianura, laghi). Sostituisce in Emilia-Romagna la mosaicatura ISPRA (CC BY-SA). Scenari annidati: non sommarli."
 
 [[strato]]
@@ -1315,10 +1314,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA III ciclo, progetto 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "adottato, in salvaguardia (si mostra accanto al vigente)"
+valore_legale = "adottato, in salvaguardia (si mostra accanto al vigente)"
 note = "PGRA III ciclo 2027–2033, mappe adottate (Delibere CIP 10 e 11/2025, DSG 4/2026) con misure temporanee di salvaguardia. Adottate, non approvate: si mostrano accanto al vigente."
 
 [[strato]]
@@ -1337,10 +1336,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA III ciclo, progetto 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "adottato, in salvaguardia (si mostra accanto al vigente)"
+valore_legale = "adottato, in salvaguardia (si mostra accanto al vigente)"
 note = "PGRA III ciclo 2027–2033, mappe adottate (Delibere CIP 10 e 11/2025, DSG 4/2026) con misure temporanee di salvaguardia. Adottate, non approvate: si mostrano accanto al vigente."
 
 [[strato]]
@@ -1359,10 +1358,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA III ciclo, progetto 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "adottato, in salvaguardia (si mostra accanto al vigente)"
+valore_legale = "adottato, in salvaguardia (si mostra accanto al vigente)"
 note = "PGRA III ciclo 2027–2033, mappe adottate (Delibere CIP 10 e 11/2025, DSG 4/2026) con misure temporanee di salvaguardia. Adottate, non approvate: si mostrano accanto al vigente."
 
 [[strato]]
@@ -1380,10 +1379,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe del rischio di alluvione (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ufficiale (II ciclo)"
+valore_legale = "ufficiale (II ciclo)"
 note = "Rischio = pericolosità × elementi esposti × vulnerabilità: per un impianto conta la pericolosità; il rischio dice quanto è già esposto il luogo."
 
 [[strato]]
@@ -1402,10 +1401,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – dissesti di versante del progetto di variante al PAI 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["frane_pai_p4"]
-solo_in_copertura = true
-valore = "adottato, in salvaguardia"
+valore_legale = "adottato, in salvaguardia"
 note = "Copre le Unità di gestione Reno (ITI021), Fiumi Romagnoli (ITR081) e Marecchia-Conca (ITI01319); nella parte del bacino del Po (Piacenza–Modena) il dissesto vigente è quello dei PTCP: lì resta la mosaicatura ISPRA (esito regionale «fuori copertura»)."
 
 [[strato]]
@@ -1424,10 +1423,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – dissesti di versante del progetto di variante al PAI 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["frane_pai_p3"]
-solo_in_copertura = true
-valore = "adottato, in salvaguardia"
+valore_legale = "adottato, in salvaguardia"
 note = "Copre le Unità di gestione Reno (ITI021), Fiumi Romagnoli (ITR081) e Marecchia-Conca (ITI01319); nella parte del bacino del Po (Piacenza–Modena) il dissesto vigente è quello dei PTCP: lì resta la mosaicatura ISPRA (esito regionale «fuori copertura»)."
 
 [[strato]]
@@ -1446,10 +1445,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – dissesti di versante del progetto di variante al PAI 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["frane_pai_p2"]
-solo_in_copertura = true
-valore = "adottato, in salvaguardia"
+valore_legale = "adottato, in salvaguardia"
 note = "Copre le Unità di gestione Reno (ITI021), Fiumi Romagnoli (ITR081) e Marecchia-Conca (ITI01319); nella parte del bacino del Po (Piacenza–Modena) il dissesto vigente è quello dei PTCP: lì resta la mosaicatura ISPRA (esito regionale «fuori copertura»)."
 
 [[strato]]
@@ -1468,10 +1467,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – dissesti di versante del progetto di variante al PAI 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["frane_pai_p1"]
-solo_in_copertura = true
-valore = "adottato, in salvaguardia"
+valore_legale = "adottato, in salvaguardia"
 note = "Copre le Unità di gestione Reno (ITI021), Fiumi Romagnoli (ITR081) e Marecchia-Conca (ITI01319); nella parte del bacino del Po (Piacenza–Modena) il dissesto vigente è quello dei PTCP: lì resta la mosaicatura ISPRA (esito regionale «fuori copertura»)."
 
 [[strato]]
@@ -1489,10 +1488,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – aree a rischio idrogeologico molto elevato PS267 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ufficiale"
+valore_legale = "ufficiale"
 note = "Esclusione proposta (da confermare): nelle zone 2 alcune opere sono ammesse con studio di compatibilità."
 
 [[strato]]
@@ -1510,10 +1509,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – fasce fluviali del PAI Po (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ufficiale (vigente)"
+valore_legale = "ufficiale (vigente)"
 note = "Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
 
 [[strato]]
@@ -1531,10 +1530,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – fasce fluviali del PAI Po (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ufficiale (vigente)"
+valore_legale = "ufficiale (vigente)"
 note = "Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
 
 [[strato]]
@@ -1552,10 +1551,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Autorità di bacino distrettuale del fiume Po – fasce fluviali del PAI Po (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ufficiale (vigente)"
+valore_legale = "ufficiale (vigente)"
 note = "Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
 
 [[strato]]
@@ -1573,10 +1572,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – carta inventario delle frane 1:10.000 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["iffi_frane"]
-solo_in_copertura = true
-valore = "tecnico-conoscitivo"
+valore_legale = "tecnico-conoscitivo"
 note = "Solo frane attive (a1*) e quiescenti (a2*), con il tipo. Sostituisce l'IFFI (CC BY-SA) in Emilia-Romagna."
 
 [[strato]]
@@ -1594,10 +1593,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – frane del maggio 2023, agg. novembre 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ufficiale (inventario); fascia ricostruita"
+valore_legale = "ufficiale (inventario); fascia ricostruita"
 note = "L'area con indirizzi normativi (frane oltre 100 m² più 20 m) non ha un file scaricabile: qui è ricostruita con la stessa regola (indicativa)."
 
 [[strato]]
@@ -1616,10 +1615,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – catasto regionale delle aree percorse dal fuoco (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["incendi_regionali"]
-solo_in_copertura = true
-valore = "ricognitivo (vale il catasto approvato dal Comune)"
+valore_legale = "ricognitivo (vale il catasto approvato dal Comune)"
 note = "Solo i poligoni con soprassuolo BOSCO o PASCOLO degli ultimi 15 anni; «ALTRO» non è vincolato. Verificare il catasto comunale (art. 10 c. 2)."
 
 [[strato]]
@@ -1637,10 +1636,10 @@ licenza = "CC BY 4.0"
 attribuzione = "DPC – CNR-IGAG, WebMS, microzonazione sismica (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "tecnico (studi validati; vale lo studio recepito nel piano comunale)"
+valore_legale = "tecnico (studi validati; vale lo studio recepito nel piano comunale)"
 note = "Livelli 1–3: liquefazione, instabilità di versante, faglie attive e capaci, cedimenti differenziali. Non è un divieto: serve alla progettazione (NTC 2018). 84 Comuni dell'Emilia-Romagna senza studio."
 
 [[strato]]
@@ -1660,10 +1659,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – elenco dei siti contaminati dell'anagrafe regionale (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["siti_bonifica"]
-solo_in_copertura = true
-valore = "ufficiale (solo un punto per sito, senza perimetro)"
+valore_legale = "ufficiale (solo un punto per sito, senza perimetro)"
 note = "Un punto per sito con lo stato del procedimento (potenzialmente contaminato, contaminato, in bonifica, certificato…): per le aree idonee «da verificare» (decisione del 30/11). Il perimetro va chiesto al Comune o ad ARPAE."
 
 [[strato]]
@@ -1681,10 +1680,10 @@ licenza = "CC BY 4.0"
 attribuzione = "ARPAE Emilia-Romagna – stabilimenti a rischio di incidente rilevante (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ufficiale"
+valore_legale = "ufficiale"
 note = "Le aree di danno (ERIR) sono nel piano comunale: entro qualche centinaio di metri verificare l'elaborato RIR."
 
 [[strato]]
@@ -1702,10 +1701,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["uso_suolo_agricolo"]
-solo_in_copertura = true
-valore = "uso rilevato (non la zona urbanistica)"
+valore_legale = "uso rilevato (non la zona urbanistica)"
 note = "Classi del primo livello 2 (seminativi, colture permanenti, prati, zone agricole eterogenee). Uso rilevato, non la zona urbanistica: la classificazione va letta nel CDU."
 
 [[strato]]
@@ -1723,10 +1722,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["uso_suolo_bosco"]
-solo_in_copertura = true
-valore = "uso rilevato"
+valore_legale = "uso rilevato"
 note = "Classi 31 (boschi) e 32 (arbusteti, rimboschimenti) dell'uso del suolo regionale."
 
 [[strato]]
@@ -1745,10 +1744,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = ["cave_miniere"]
-solo_in_copertura = true
-valore = "uso rilevato (lo stato della cava va verificato)"
+valore_legale = "uso rilevato (lo stato della cava va verificato)"
 note = "Qa aree estrattive attive, Qi inattive, Qq discariche e depositi di cave: idonea solo se cessata o non più sfruttabile (catasto delle attività estrattive, non pubblicato)."
 
 [[strato]]
@@ -1766,10 +1765,10 @@ licenza = "CC BY 4.0"
 attribuzione = "ARPAE Emilia-Romagna – impianti di gestione dei rifiuti (CC BY 4.0); Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ufficiale (punti) e uso rilevato (poligoni)"
+valore_legale = "ufficiale (punti) e uso rilevato (poligoni)"
 note = "Informazione: la regola delle aree idonee usa ancora lo strato «discariche» (OpenStreetMap); proposta: un ruolo «discariche» nelle regole."
 
 [[strato]]
@@ -1787,10 +1786,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – capacità d'uso dei suoli, ed. 2021 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "tecnico"
+valore_legale = "tecnico"
 note = "Classi I–II: suoli di alta capacità agricola (il webinar li segnala)."
 
 [[strato]]
@@ -1808,10 +1807,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Arpae Emilia-Romagna – colture in atto iCOLT (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "tecnico (da satellite)"
+valore_legale = "tecnico (da satellite)"
 note = "Erbacee estive e autunno-vernine, medica e prati, risaie, frutteti e vigneti: indizio di coltura di pregio, non dice se è certificata (DOP, biologico)."
 
 [[strato]]
@@ -1829,10 +1828,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "uso rilevato (ortofoto AGEA 2023)"
+valore_legale = "uso rilevato (ortofoto AGEA 2023)"
 note = "1.043 poligoni, 1.997 ha in tutta la regione (anno 2023). Terza fonte del cumulo, CC BY: proposta d'interfaccia nel README (sezione della tappa 3a)."
 
 [[strato]]
@@ -1850,10 +1849,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "topografico ricognitivo; DPA indicative (la fascia vera la dà il gestore)"
+valore_legale = "topografico ricognitivo; DPA indicative (la fascia vera la dà il gestore)"
 note = "Il DBTR non ha la tensione: si usa la DPA di 46 m (lettura «prudente» 68 m, doppia terna 380 kV). Geometria ricavata dall'immagine del WMS (passo ~1 m)."
 
 [[strato]]
@@ -1871,10 +1870,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ricognitivo (centro abitato e fasce vigenti nel piano comunale)"
+valore_legale = "ricognitivo (centro abitato e fasce vigenti nel piano comunale)"
 note = "Fascia dall'asse più mezza carreggiata indicativa; classifica mancante sulle comunali → 20 m (F). Dentro il centro abitato le fasce sono minori: il perimetro è una delibera comunale."
 
 [[strato]]
@@ -1892,10 +1891,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "topografico ricognitivo"
+valore_legale = "topografico ricognitivo"
 note = "Fascia dal bordo della piattaforma (indicativa: la norma la misura dalla rotaia)."
 
 [[strato]]
@@ -1913,10 +1912,10 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "ricognitivo (la fascia approvata è nel piano comunale)"
+valore_legale = "ricognitivo (la fascia approvata è nel piano comunale)"
 note = "Verificare la fascia approvata dal Comune."
 
 [[strato]]
@@ -1934,8 +1933,8 @@ licenza = "CC BY 4.0"
 attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
 copertura = "Emilia-Romagna"
 mostrabile = true
-modulo = "strati_er"
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
 sostituisce = []
-solo_in_copertura = true
-valore = "topografico"
+valore_legale = "topografico"
 note = "Entro 5 km: verificare le mappe di vincolo ENAC."
