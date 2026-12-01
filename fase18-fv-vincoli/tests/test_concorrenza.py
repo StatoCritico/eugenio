@@ -48,6 +48,10 @@ def test_potenza_e_tipologia():
     assert PV.potenza_da_testo("potenza di picco pari a 28.436,92 kWp") == pytest.approx(28.437, abs=1e-3)
     assert PV.potenza_da_testo("potenza 63,054 Mwe") == pytest.approx(63.054)
     assert PV.potenza_da_testo("impianto fotovoltaico in comune di X") is None
+    assert PV.potenza_da_testo('con sistema di accumulo, denominato "Cerro", della potenza nominale di 46,078 MWp') == 46.078
+    assert PV.potenza_da_testo("della potenza di 99.792 MW in comune di Uta") == 99.792          # punto decimale
+    assert PV.potenza_da_testo("potenza complessiva pari a 21 MWn") == 21
+    assert PV.potenza_da_testo("impianto fotovoltaico con sistema di accumulo da 15,336 MW") is None
     assert PV.tipologia_da_testo("impianto agro-fotovoltaico") == "agrivoltaico"
     assert PV.tipologia_da_testo("parco agrivoltaico") == "agrivoltaico"
     assert PV.tipologia_da_testo("impianto fotovoltaico a terra") == "fotovoltaico"

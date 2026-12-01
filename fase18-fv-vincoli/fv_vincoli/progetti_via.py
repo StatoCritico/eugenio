@@ -137,30 +137,38 @@ def pulisci(s: str) -> str:
 
 
 _NUM = r"(\d{1,3}(?:[.\s]\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)"
-_RE_POT = re.compile(_NUM + r"\s*(gw|mw|kw)\s*(?:p|e|ac|dc|el|picco)?\b", re.I)
+_RE_POT = re.compile(_NUM + r"\s*(gw|mw|kw)\s*(?:p|e|ac|dc|el|n|picco)?\b", re.I)
 _ESCLUSI = re.compile(r"accumul|bess|storage|batteri|elettroliz|idrogeno|eolic|aerogenerator", re.I)
 
 
-def _numero(s: str) -> float:
+def _numero(s: str, unita: str = "mw") -> float:
     s = s.replace(" ", "")
     if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?", s):           # 28.436,92 → 28436.92
-        s = s.replace(".", "")
+        v = float(s.replace(".", "").replace(",", "."))
+        if unita == "mw" and v > 2000 and "," not in s:             # «99.792 MW» = 99,792 MW (punto decimale)
+            v = float(s)
+        return v
     return float(s.replace(",", "."))
 
 
 def potenza_da_testo(t: str) -> float | None:
-    """Potenza in MW dal titolo: la prima potenza che non riguarda accumuli, idrogeno o aerogeneratori (le 60 lettere
-    prima del numero non devono citarli); kW → MW, GW → MW. None se non c'è o è fuori scala (< 0,01 o > 2.000 MW)."""
+    """Potenza in MW dal titolo: la prima potenza che non riguarda accumuli, idrogeno o aerogeneratori (una di queste
+    parole nelle 60 lettere prima del numero, senza virgole né «denominato» in mezzo, la esclude, a meno che subito prima
+    ci sia «fotovoltaico», «agrivoltaico» o «solare»); kW → MW, GW → MW. None se manca o è fuori scala (0,01–2.000 MW)."""
     t = t or ""
     for m in _RE_POT.finditer(t):
         prima = t[max(0, m.start() - 60):m.start()]
-        if _ESCLUSI.search(prima) and not re.search(r"fotovolt|agrivolt|agro-?fotovolt|solare", prima[-35:], re.I):
-            continue
+        esc = list(_ESCLUSI.finditer(prima))
+        if esc:
+            tratto = prima[esc[-1].start():]
+            if not re.search(r",|denominat", tratto, re.I) and not re.search(r"fotovolt|agrivolt|agro-?fotovolt|solare",
+                                                                             tratto, re.I):
+                continue
+        u = m.group(2).lower()
         try:
-            v = _numero(m.group(1))
+            v = _numero(m.group(1), u)
         except ValueError:
             continue
-        u = m.group(2).lower()
         mw = v / 1000 if u == "kw" else v * 1000 if u == "gw" else v
         if 0.01 <= mw <= 2000:
             return round(mw, 3)
@@ -285,6 +293,8 @@ def scarica_mase(cliente: Cliente, tipologie=MASE_TIPOLOGIE, massimo: int | None
             log.warning("MASE %s: %s", pid, e)
             continue
         titolo = info["titolo"] or r["titolo"]
+        if re.search(r"eolic|aerogenerator", titolo, re.I) and not re.search(r"fotovolt|agrivolt|agrovolt|solare", titolo, re.I):
+            continue        # eolico finito per errore nelle tipologie FV
         stato, proc = stato_progetto(info["procedure"])
         out.append({"id": f"mase:{pid}", "fonte": "mase", "codice": pid, "titolo": titolo,
                     "tipologia": tipologia_da_testo(titolo, r["tipologia_lista"]) if r["tipologia_lista"] == "fotovoltaico"
