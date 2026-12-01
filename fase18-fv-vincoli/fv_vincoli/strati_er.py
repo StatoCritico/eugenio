@@ -766,8 +766,11 @@ def c_impianti_fv(tmp, c, bbox, gml=None):
 
 def c_discariche(tmp, c, bbox, gml=None):
     yield from _sigle(SIGLE_DISCARICHE)(tmp, c, bbox, gml)
+    c = c or _client(300)
     for aa in range(dt.date.today().year - 2000, 15, -1):        # ultima serie annuale pubblicata (es. 24)
         try:
+            if c.head(URL_DISCARICHE.format(aa=aa)).status_code != 200:
+                continue
             z = _scarica(URL_DISCARICHE.format(aa=aa), Path(tmp) / f"discariche_{aa}.zip", c)
             shp = tutti_shp(z)
         except Exception:   # noqa: BLE001
@@ -798,7 +801,7 @@ def c_colture(tmp, c, bbox):
             continue
         for p in shp:
             for g, a in leggi(p, bbox=bbox):
-                cl = next((_txt(a.get(k)) for k in ("DESCR", "CLASSE", "Classe", "DESC_CLASS", "COLTURA", "descr") if _txt(a.get(k))), "")
+                cl = next((_txt(a.get(k)) for k in ("NOME", "DESCR", "CLASSE", "Classe", "DESC_CLASS", "COLTURA", "descr") if _txt(a.get(k))), "")
                 yield g, f"Colture {a_}: {cl}"[:200], cl or "coltura", {"anno": a_}
         return
 
