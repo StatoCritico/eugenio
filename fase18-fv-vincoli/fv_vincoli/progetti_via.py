@@ -542,8 +542,7 @@ def costruisci_puglia(features: list[dict], uscita: Path) -> dict:
 # ------------------------------------------------------------------------------------------------ archivio
 # comuni soppressi per fusione che le schede citano ancora (nome normalizzato → comune nuovo)
 FUSI = {"massa fiscaglia": "fiscaglia", "migliaro": "fiscaglia", "sissa": "sissa trecasali", "trecasali": "sissa trecasali",
-        "sorbolo": "sorbolo mezzani", "mezzani": "sorbolo mezzani", "tresigallo": "tresignana", "formignana": "tresignana",
-        "san giovanni in persiceto": "san giovanni in persiceto"}
+        "sorbolo": "sorbolo mezzani", "mezzani": "sorbolo mezzani", "tresigallo": "tresignana", "formignana": "tresignana"}
 
 
 def abbina_comuni(progetti: list[dict], comuni: list[dict]) -> tuple[list[tuple], set, list[str]]:
