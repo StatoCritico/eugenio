@@ -619,35 +619,24 @@ rilascio trimestrale, ISPRA a ogni edizione.
 ## Emilia-Romagna (tappa 3a)
 
 Tappa 3a, 01/12/2026 (ramo `claude/fv18-tappa-t3a`): adattatori dell'Emilia-Romagna con le fonti trovate il 30/11
-(`ricerche/ER_1_*.md`, `ER_2_*.md`, `ER_3_*.md`). Modulo **`fv_vincoli/strati_er.py`** (nome piatto come gli altri
-`strati_*.py`: il campo `modulo` del registro ammette solo lettere e `_`, quindi niente `regioni/emilia_romagna.py`) e
-**`fv_vincoli/er_dbtr.py`** (DBTR dal vivo). 45 strati nel registro sotto «tappa 3a: Emilia-Romagna», tutti
-`copertura = "Emilia-Romagna"`, licenza **CC BY 4.0**, `mostrabile = true`, id con il prefisso `er_`.
+(`ricerche/ER_1_*.md`, `ER_2_*.md`, `ER_3_*.md`). Moduli **`fv_vincoli/regioni/emilia_romagna.py`** e
+**`fv_vincoli/regioni/er_dbtr.py`** (DBTR dal vivo), con la convenzione della tappa 3 definita dalla tappa 3b
+(`regioni/__init__.py`, copiato tale e quale, come la riga in fondo ad `analisi.esiti_strati` e i nomi di modulo con il
+punto in `fv_vincoli.modulo`). 45 strati nel registro sotto «tappa 3a: Emilia-Romagna», tutti `regione = copertura =
+"Emilia-Romagna"`, `modulo = "regioni.emilia_romagna"`, licenza **CC BY 4.0**, `mostrabile = true`, id con il prefisso `er_`.
 
-### Regionale al posto del nazionale (proposta di contratto)
+### Regionale al posto del nazionale
 
-Campi nuovi del registro (letti da `registro()` senza modifiche, che lascia passare i campi in più):
-
-| campo | significato |
-|---|---|
-| `sostituisce = ["<id nazionale>"]` | dentro la copertura vale lo strato regionale, fuori il nazionale dello stesso tema |
-| `solo_in_copertura = true` | fuori dalla copertura lo strato non compare (non è un dato mancante e non abbassa il giudizio) |
-| `valore` | valore legale del dato («ufficiale», «adottato, in salvaguardia», «ricognitivo…»), per pagina e relazione |
-
-Modifica minima ad `analisi.py`: `esiti_strati` chiama alla fine **`scegli_copertura(esiti, strati, terreno, ctx)`**:
-- fuori dalla copertura gli strati con `solo_in_copertura`/`sostituisce` escono;
-- dentro, se l'esito regionale c'è, gli esiti nazionali sostituiti escono (l'esito regionale ha `sostituisce`) e vanno nella
-  nuova chiave della risposta **`strati_sostituiti`** (`[{strato, nome, esito, sostituito_da, nome_sostituto, copertura}]`);
-- dentro, se l'esito regionale è `non_disponibile` (archivio non preparato, o fonte che non copre il terreno: es. variante
-  PAI fuori dalle sue Unità di gestione), resta il nazionale con una nota; se manca anche quello resta il solo regionale.
-- «Dentro» si decide con `ctx["regione"]` (nome normalizzato: «Emilia Romagna» = «Emilia-Romagna»); se manca, con
-  `copre(terreno, ctx)` del modulo dello strato (qui: codice ISTAT del Comune, poi i confini dei Comuni di `er_comuni`).
-- Gli strati regionali degli agenti A–D senza questi campi (vincolo idrogeologico, incendi regionali…) non cambiano.
-
-Da aggiungere al contratto (§ 3 e § 5) se il coordinatore è d'accordo: i tre campi, la chiave `strati_sostituiti` della
-risposta, la funzione facoltativa `copre(terreno, ctx)` dei moduli regionali. In `regole_idonee.toml` (`[ruoli]`) aggiunti
-gli id `er_*` ai ruoli `agricolo`, `siti_potenzialmente_inquinati`, `cave`, `impianti_fv`, `beni_tutelati`
-(`er_paesaggio_142_*`), `beni_culturali`.
+Campi del registro (convenzione della tappa 3): `regione` (fuori regione l'esito si toglie), `sostituisce = ["<id
+nazionale>"]` (dentro la regione l'esito regionale, se disponibile, prende il posto dei nazionali; se è «non_disponibile»
+restano i nazionali e la nota dell'esito regionale lo dice); in più qui `valore_legale` («ufficiale», «adottato, in
+salvaguardia», «ricognitivo…»), copiato nell'esito. `regioni.applica` fa il resto. Casi propri dell'Emilia-Romagna:
+- la variante PAI 2025 copre solo Reno, Romagnoli e Marecchia-Conca: nel bacino del Po (Unità di gestione da
+  `er_uom`, o provincia PC/PR/RE/MO) gli esiti `er_frane_p*` sono «non_disponibile» → resta la mosaicatura ISPRA;
+- `copre(terreno, ctx)`: Emilia-Romagna sì/no dal codice ISTAT o dai confini dei Comuni di `er_comuni` (usato quando la
+  regione non è nel contesto).
+In `regole_idonee.toml` (`[ruoli]`) aggiunti gli id `er_*` ai ruoli `agricolo`, `siti_potenzialmente_inquinati`, `cave`,
+`impianti_fv`, `beni_tutelati` (`er_paesaggio_142_*`), `beni_culturali`.
 
 ### Strati
 
@@ -683,7 +672,7 @@ idonee usa lo strato OSM `discariche` per id (proposta: un ruolo `discariche`).
 Archivi ausiliari (senza voce nel registro): `er_comuni` (Comuni e presenza di usi civici; confine della regione),
 `er_uom` (Unità di gestione AdBPo), `er_ms_comuni` (stato della microzonazione).
 
-### DBTR dal vivo (`er_dbtr.py`)
+### DBTR dal vivo (`regioni/er_dbtr.py`)
 
 WFS 401 e scarico con credenziali: si interroga il WMS. Per strato una GetMap in EPSG:25832 (~1 m/pixel, 10 m per gli
 aeroporti), i pixel disegnati diventano poligoni, un GetFeatureInfo per pezzo (al più 12) dà classifica e tipo; fasce:
@@ -696,22 +685,34 @@ dal disegno; niente perimetro dei centri abitati; nessuna tensione delle linee.
 ### Cumulo: terza fonte CC BY (proposta d'interfaccia)
 
 `er_impianti_fv.sqlite` ha gli attributi degli archivi dell'agente D (`area_m2`, `mwp_stimati` a 0,50 MWp/ha, `anno_fonte`
-«≤2023», `fonti`, `lon`, `lat`). `strati_er.aggiungi_al_cumulo(risultato, terreno, ctx)` prende l'uscita di
+«≤2023», `fonti`, `lon`, `lat`). `regioni.emilia_romagna.aggiungi_al_cumulo(risultato, terreno, ctx)` prende l'uscita di
 `intorno.cumulo_fasce` e aggiunge, per fascia, gli impianti regionali **non** già in OSM o TZ-SAM (sovrapposizione ≥ 30 %
 del più piccolo, come `impianti_fv.doppioni`): `n_er`, somme aggiornate, fonte CC BY 4.0 e `nota_er`. Non tocca i due
 archivi né le licenze di OSM e TZ-SAM. Per agganciarla basta, in `analisi.analizza` dopo `cumulo_fasce`:
-`cumulo = _chiama("strati_er", "aggiungi_al_cumulo", cumulo, terreno, ctx)[0] or cumulo` (non fatto qui: lo decide il
+`cumulo = _chiama("regioni.emilia_romagna", "aggiungi_al_cumulo", cumulo, terreno, ctx)[0] or cumulo` (non fatto qui: lo decide il
 coordinatore con l'agente D).
 
 ### Comandi sul server
 
 Procedura passo passo in [`../AGGIORNAMENTO_FV18_TAPPA3_ER.md`](../AGGIORNAMENTO_FV18_TAPPA3_ER.md). In breve:
-`python -m fv_vincoli.strati_er scarica --tmp /srv/lavoro/fv_vincoli_tmp/er` (tutto, ~1–2 GB temporanei, 1–2 ore: l'uso
+`python -m fv_vincoli.regioni.emilia_romagna scarica --tmp /srv/lavoro/fv_vincoli_tmp/er` (tutto, ~1–2 GB temporanei, 1–2 ore: l'uso
 del suolo 2023 si scarica a tessere di 10 km), `--solo <id>…` per uno strato, `--bbox O S E N` per una prova, `elenco`.
 
 ### Prove
 
 `tests/test_er.py` (17 prove, senza rete; campioni `tests/campioni/er_siti_contaminati.csv`, `er_uso_suolo.geojson`):
-registro, prevalenza dentro/fuori, area utile col regionale dentro e col nazionale fuori, usi civici nei tre casi, variante
+registro, prevalenza dentro/fuori con `regioni.applica`, area utile col regionale dentro e col nazionale fuori, usi civici nei tre casi, variante
 PAI fuori dalle UoM, incendi con scadenze, siti contaminati con le fasce, microzonazione assente, costruttori da file
 sintetici, DBTR con un WMS finto (PNG disegnato, GetFeatureInfo, copia, errore), cumulo senza doppioni.
+
+### Prove dal vivo (01/12/2026)
+
+Archivi costruiti sui riquadri di Rimini/Valmarecchia (12,38–12,62 E, 43,96–44,08 N) e di Budrio (11,50–11,60 E,
+44,52–44,60 N), analisi di tre particelle vere (300 kWp, CER, lettura «prudente», archivi nazionali assenti):
+- **Verucchio L797 f. 9 p. 348** (3.256 m²): PGRA vigente P2 e III ciclo P2 su tutto il terreno, capacità d'uso II,
+  colture permanenti, strada comunale con fascia (14 %), area aeroportuale a 3,1 km, sito dell'anagrafe a 155 m;
+- **Rimini H294 f. 105 p. 1046** (4.598 m²): art. 136 su tutto il terreno (Covignano), PTPR art. 19 (90 %), bosco a 84 m,
+  fasce stradali (34 %);
+- **Budrio B249 f. 85 p. 14** (7.991 m²): PGRA vigente P2 e P1 su tutto il terreno, P3 vigente a 33 m ma **P3 del III
+  ciclo su tutto il terreno**, rischio R2, capacità d'uso II, seminativi.
+Tempi dell'analisi 2–7 s (DBTR compreso). Esiti in `/home/claude/dati_tappe/T3a/prove/` (fuori dal repository).
