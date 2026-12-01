@@ -820,3 +820,70 @@ ignota/ripiego, analisi con archivi sintetici, PPTR con l'elenco degli strati fi
 censimento FER, GetCapabilities della RSDI e nome cambiato, servizio che non risponde, Umbria). Adattate due prove di C
 in `test_idonee.py` (ruolo `sin` con i SIN regionali; strati citati dalle regole cercati in tutto il registro).
 Prove dal vivo (workspace): vedi la ricerca, § 5.
+
+## Iter e concorrenza (tappa 4)
+
+Tappa 4, 01/12/2026 (ramo `claude/fv18-tappa-t4`). Dal corso (sezione 7): «controllare gli altri impianti autorizzati o
+in VIA nei dintorni»; dal webinar: «Concorrenza: gli impianti in autorizzazione chiedono la stessa rete nella stessa
+zona». Ricerca (portale del MASE, censimento dei 21 portali regionali, ViaVas, anagrafe FER della Puglia, IPC):
+[`ricerche/T4_iter_concorrenza.md`](ricerche/T4_iter_concorrenza.md). Procedura per il server: passi C1–C9 di
+`AGGIORNAMENTO_FV18_TAPPA4.md` (nella radice del repository).
+
+| File | Che cosa fa |
+|---|---|
+| `fv_vincoli/progetti_via.py` | scaricatori e costruttori: **MASE** (va.mite.gov.it, tipologie «Fotovoltaici» e «Agrivoltaici», scheda di ogni progetto: comuni, procedure, stato, esito) → `progetti_via_mase.sqlite`; **ViaVas Emilia-Romagna** (ricerca «voltaic», procedure riunite per progetto) → `progetti_via_er.sqlite`; **anagrafe FER della Puglia** (SIT Puglia, `ImpiantiFERDGR2122/MapServer/2`, poligoni con categoria realizzato / autorizzato / in valutazione) → `impianti_fer_puglia.sqlite` (formato § 2) |
+| `fv_vincoli/concorrenza.py` | `concorrenza(terreno, ctx, fasce_km, rete)`: numeri per fascia; `valuta(terreno, ctx)`: esiti «informa» degli archivi (gruppo «rete»; anche `econnextion`) |
+| `fv_vincoli/cumulo.py` | `ipc_puglia(...)`: IPC corretto (vedi sotto) |
+| `fv_vincoli/analisi.py` | chiave `concorrenza` nella risposta (dopo la rete, con la cabina primaria) |
+| pagina, PDF | blocco «Concorrenza sulla rete» e riga dell'IPC (solo Puglia) nel terzo gruppo; `fv_vincoli.js`, `fv_vincoli_relazione.blocchi_concorrenza` |
+| `tests/test_concorrenza.py` | 10 prove sintetiche (lettori, stato, archivi, massimo per comune, doppioni, anagrafe, IPC, analisi) |
+
+### Archivi `progetti_via_<fonte>.sqlite` (proposta di § 2-bis del contratto)
+
+`info` come § 2 (con `stati`, `non_abbinati`, `mostrabile = false`); `progetti` (id, fonte, codice, titolo, tipologia,
+potenza_mw dal titolo, procedura, **stato** normalizzato, stato e esito della fonte, date, url, comuni);
+`progetti_comuni` (progetto, istat, comune, quota = 1/n); `comuni` + `comuni_rt` con i confini (ISTAT 2026, ~50 m) **dei
+soli comuni con progetti**. Stati: `in_corso`, `positivo` (VIA favorevole, «da non assoggettare», PAUR, ottemperanza),
+`preliminare` (scoping, valutazione preliminare, screening che chiede la VIA), `negativo` (negativa, archiviata,
+ritirata), `sconosciuto`. Nessun nome di persona né proponente.
+
+### Metodo della concorrenza (senza doppi conteggi)
+
+- Per ogni fascia (distanza dal bordo del terreno) i comuni che la toccano contano per la **quota della loro superficie**
+  dentro la fascia.
+- Per comune, per fonte: Econnextion = MW del solare in tutti gli stati; VIA = progetti in corso, preliminari o favorevoli
+  da meno di 5 anni (art. 25 c. 5 D.Lgs. 152/2006), divisi in parti uguali tra i loro comuni, un progetto presente nel
+  MASE e in ViaVas (stesso comune, potenza ±2 %) una volta sola; Puglia = poligoni autorizzati o in valutazione non
+  realizzati, 0,65 MWp/ha, nel comune del loro centro.
+- **Per comune il massimo tra le fonti**, non la somma (vedono in buona parte gli stessi progetti): stima per difetto.
+- Stima pesata con pesi di maturità indicativi: Econnextion `PESI_STATO`; VIA in corso 0,20, preliminare 0,10, favorevole
+  0,35; Puglia in valutazione 0,20, autorizzato 0,60 (**da confermare con Paolo**).
+- Cabina primaria più vicina con la saturazione di e-distribuzione (dalla rete del server). Solo numeri: per Terna
+  decisione del 20/11, per MASE, ViaVas e SIT Puglia perché la licenza non è dichiarata.
+
+### IPC (Criterio A, D.G.R. Puglia 2122/2012 e D.D. 162/2014)
+
+Testo sul BURP non trovato; formula verificata sugli stralci della D.D. in tre relazioni di VIA sul portale del MASE:
+IPC = 100 × S_IT / AVA, R_AVA = 6·√(S_i/π) dal baricentro, AVA = π·R_AVA² − aree non idonee, soglia 3, e **S_IT senza
+l'impianto in valutazione** (prima `cumulo.py` lo sommava: corretto; `valore_con_progetto` lo aggiunge come lettura
+prudente). S_IT = unione delle superfici di OSM/TZ-SAM e, se c'è l'anagrafe, degli autorizzati e in valutazione della
+Puglia, senza la parte sul terreno. AVA ancora senza togliere le aree non idonee (IPC vero più alto). Mostrato **solo in
+Puglia** (regola pugliese: altrove sembrerebbe un limite che non c'è); nella risposta JSON resta con `applicabile`.
+
+### Comandi (sull'host)
+
+```bash
+python -m fv_vincoli.progetti_via mase   --uscita /srv/energia/dati/fv_vincoli/progetti_via_mase.sqlite --cache /srv/lavoro/fv_vincoli_tmp/progetti_via/mase   # ~1 ora
+python -m fv_vincoli.progetti_via er     --uscita /srv/energia/dati/fv_vincoli/progetti_via_er.sqlite   --cache /srv/lavoro/fv_vincoli_tmp/progetti_via/er     # ~10 min
+python -m fv_vincoli.progetti_via puglia --uscita /srv/energia/dati/fv_vincoli/impianti_fer_puglia.sqlite                                                    # ~1 min
+python -m fv_vincoli.concorrenza 15.90 41.27 /srv/energia/dati/fv_vincoli        # prova: numeri attorno a un punto
+```
+
+Aggiornamento consigliato: una volta al mese, come Econnextion.
+
+### Da confermare con Paolo
+
+1. Pesi di maturità di VIA e anagrafe e la regola dei 5 anni per le VIA favorevoli.
+2. Lettere per la licenza: MASE (DG Valutazioni ambientali), Regione Emilia-Romagna (Area VIA), Regione Puglia (SIT e
+   anagrafe FER); Piemonte (SIVIA) e Liguria hanno servizi con le geometrie dei progetti in VIA: prossimi da provare.
+3. Se mettere i numeri della concorrenza anche nel CSV scaricabile (ora solo pagina e PDF).

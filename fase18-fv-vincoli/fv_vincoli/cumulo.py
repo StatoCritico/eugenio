@@ -21,9 +21,16 @@ Funzioni:
   * `valuta(terreno, ctx)`: esito § 4 dello strato `impianti_fv_osm` per i due archivi (effetto «informa»).
 
 IPC (Criterio A, D.G.R. Puglia 2122/2012 e D.D. Servizio Ecologia 162/2014): IPC = 100 × S_IT / AVA, R = √(S_i/π),
-R_AVA = 6·R, AVA = π·R_AVA² − aree non idonee, S_IT = impianti FV (realizzati, autorizzati, in autorizzazione) dentro l'AVA
-più quello in progetto; sostenibile se ≤ 3. Qui **indicativo**: solo impianti realizzati, AVA senza togliere le aree non
-idonee (l'IPC vero è più alto); `applicabile` solo in Puglia.
+R_AVA = 6·R dal baricentro dell'impianto in valutazione, AVA = π·R_AVA² − aree non idonee (R.R. 24/2010), S_IT = Σ superfici
+degli impianti FV del «dominio» (realizzati, autorizzati, in corso di autorizzazione) dentro l'AVA; sostenibile se ≤ 3.
+Verifica della tappa 4 (01/12/2026): il testo della D.D. 162/2014 sul BURP **non è stato trovato** in rete; la formula è
+quella dello stralcio della D.D. riprodotto in tre relazioni di VIA sul portale del MASE (va.mite.gov.it, documenti 756742,
+775866, 1012963), che contano in S_IT **solo gli altri impianti** (non quello in valutazione): corretto qui (prima S_i era
+sommato). Resta **indicativo**: AVA senza togliere le aree non idonee (l'IPC vero è più alto) e S_IT con gli impianti
+realizzati di OSM/TZ-SAM più, se c'è l'archivio `impianti_fer_puglia.sqlite`, quelli autorizzati e in valutazione
+dell'anagrafe FER della Puglia (unione delle superfici, senza la parte sul terreno). `valore_con_progetto` aggiunge S_i
+(lettura prudente). `applicabile` solo in Puglia: altrove il numero resta nella risposta come informazione ma pagina e
+relazione non lo mostrano (non è una regola di quelle regioni).
 
 Prestazioni: due letture R*Tree del riquadro, trasformazioni vettoriali di shapely 2: centesimi di secondo a 20 km.
 """
@@ -158,11 +165,8 @@ def cumulo(terreno, ctx: dict, fasce_km=FASCE_PREDEFINITE) -> dict:
     out["nota"] = "; ".join(note)
     ultima = out["fasce"][-1]
     s_i = float((ctx or {}).get("superficie_m2") or t3035.area)
-    r_ava = 6 * math.sqrt(s_i / math.pi)
-    ava = t3035.centroid.buffer(r_ava, 32)
     sovr = sum(x["_g"].intersection(t3035).area for x in validi if x["sovrapposto"])
-    s_it = sum(x["_g"].intersection(ava).area for x in validi if x["distanza_m"] <= r_ava) + s_i - sovr
-    ipc = 100 * s_it / ava.area if ava.area else None
+    ipc_d = ipc_puglia(t3035, s_i, [x["_g"] for x in validi], ctx)
     tot = ultima["totale"]
     out["indici"] = {
         "area_studio_km2": ultima["area_fascia_km2"], "quota_superficie_pct": tot["quota_superficie_pct"],
@@ -171,12 +175,7 @@ def cumulo(terreno, ctx: dict, fasce_km=FASCE_PREDEFINITE) -> dict:
         "mwp_medi": round(tot["mwp_stimati"] / tot["n"], 2) if tot["n"] else None,
         "impianti_sovrapposti": sum(1 for x in validi if x["sovrapposto"]),
         "superficie_sovrapposta_m2": round(sovr, 0),
-        "ipc_puglia": {"valore": round(ipc, 2) if ipc is not None else None, "soglia": SOGLIA_IPC,
-                       "supera": bool(ipc is not None and ipc > SOGLIA_IPC), "r_ava_m": round(r_ava, 0),
-                       "s_i_m2": round(s_i, 0), "s_it_m2": round(s_it, 0), "norma": NORMA_IPC,
-                       "applicabile": str((ctx or {}).get("regione") or "").lower() == "puglia",
-                       "nota": "indicativo: solo impianti realizzati e AVA senza togliere le aree non idonee "
-                               "(l'IPC vero è più alto); la regola vale per i progetti in Puglia"},
+        "ipc_puglia": ipc_d,
     }
     out["impianti"] = [{k: v for k, v in x.items() if not k.startswith("_") and k != "doppione"}
                        for x in validi[:MAX_ELENCO]]
@@ -195,6 +194,61 @@ def cumulo(terreno, ctx: dict, fasce_km=FASCE_PREDEFINITE) -> dict:
                              "usata": True})
     out["tempo_s"] = round(time.perf_counter() - t0, 3)
     return out
+
+
+ANAGRAFE_PUGLIA = "impianti_fer_puglia.sqlite"
+CATEGORIE_DOMINIO = ("realizzato", "autorizzato", "in_valutazione")
+
+
+def _anagrafe_puglia(ctx: dict, t3035, r_m: float) -> dict[str, list]:
+    """Poligoni dell'anagrafe FER della Puglia (archivio solo per elaborazioni) entro r_m, per categoria, in EPSG:3035."""
+    p = _archivio((ctx or {}).get("dati"), ANAGRAFE_PUGLIA)
+    out: dict[str, list] = {c: [] for c in CATEGORIE_DOMINIO}
+    if p is None:
+        return out
+    from .archivio import cerca
+    for g, _nome, tipo, _a in cerca(p, _riquadro(t3035, r_m)):
+        if tipo in out:
+            gm = in_metri(g)
+            if shapely.distance(gm, t3035) <= r_m:
+                out[tipo].append(gm)
+    return out
+
+
+def ipc_puglia(t3035, s_i: float, realizzati: list, ctx: dict | None = None) -> dict:
+    """IPC indicativo del Criterio A (vedi la nota in testa al modulo). `realizzati`: poligoni EPSG:3035 degli impianti
+    esistenti (OSM e solo TZ-SAM, già senza doppioni). Le superfici si uniscono (nessun doppio conteggio tra fonti) e
+    si toglie la parte sul terreno in valutazione."""
+    r_ava = 6 * math.sqrt(s_i / math.pi) if s_i > 0 else 0.0
+    ava = t3035.centroid.buffer(r_ava, 64)
+    pu = _anagrafe_puglia(ctx or {}, t3035, r_ava)
+    fuori = ava.difference(t3035)
+    vicini = [g for g in realizzati if shapely.distance(g, ava) == 0]
+    parti, gia = {}, None
+    for cat, gs in (("realizzato", vicini + pu["realizzato"]), ("autorizzato", pu["autorizzato"]),
+                    ("in_valutazione", pu["in_valutazione"])):
+        u = shapely.union_all(gs).intersection(fuori) if gs else shapely.Polygon()
+        if gia is not None and not u.is_empty:
+            u = u.difference(gia)
+        parti[cat] = float(u.area)
+        gia = u if gia is None else shapely.union_all([gia, u])
+    s_it = sum(parti.values())
+    area = float(ava.area)
+    ipc = 100 * s_it / area if area else None
+    con = 100 * (s_it + s_i) / area if area else None
+    anagrafe = any(pu.values()) or _archivio((ctx or {}).get("dati"), ANAGRAFE_PUGLIA) is not None
+    nota = ("indicativo: AVA senza togliere le aree non idonee (l'IPC vero è più alto); S_IT = impianti realizzati "
+            "(OpenStreetMap e TZ-SAM)" + (" più quelli realizzati, autorizzati e in valutazione dell'anagrafe FER della Puglia"
+                                          if anagrafe else ", senza gli autorizzati e quelli in autorizzazione") +
+            ", senza l'impianto in valutazione (come negli stralci della D.D. 162/2014 nelle relazioni di VIA; il testo sul "
+            "BURP non è stato letto); la regola vale per i progetti in Puglia")
+    return {"valore": round(ipc, 2) if ipc is not None else None, "soglia": SOGLIA_IPC,
+            "supera": bool(ipc is not None and ipc > SOGLIA_IPC),
+            "valore_con_progetto": round(con, 2) if con is not None else None,
+            "supera_con_progetto": bool(con is not None and con > SOGLIA_IPC),
+            "r_ava_m": round(r_ava, 0), "ava_m2": round(area, 0), "s_i_m2": round(s_i, 0), "s_it_m2": round(s_it, 0),
+            "s_it_per_categoria_m2": {k: round(v, 0) for k, v in parti.items()}, "anagrafe_puglia": anagrafe,
+            "norma": NORMA_IPC, "applicabile": str((ctx or {}).get("regione") or "").lower() == "puglia", "nota": nota}
 
 
 def radar(terreno, ctx: dict, raggio_km: float = 30) -> dict:

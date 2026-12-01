@@ -201,6 +201,12 @@
       cumulo: { disponibile: true, cabina_primaria: { nome: "CP DI PROVA", distanza_m: 3400, livello: "GIALLO" }, fasce_km: b.fasce_km || FASCE_PREDEFINITE, fasce, doppioni: 2, piu_vicino_m: 1500, nota_nc: "include dati TZ-SAM (TransitionZero), CC BY-NC 4.0, uso non commerciale",
         archivi: IMPIANTI.map((x) => ({ id: x.id, sigla: x.sigla, attribuzione: x.attribuzione, disponibile: true, nota: x.sigla === "TZ-SAM" ? "CC BY-NC 4.0, uso non commerciale" : "" })),
         metodo: "impianti FV a terra già realizzati entro la fascia (prova)" },
+      concorrenza: { disponibile: true, fasce_km: b.fasce_km || FASCE_PREDEFINITE, doppioni_via: 1, nota: "",
+        fasce: (b.fasce_km || FASCE_PREDEFINITE).map((k, i) => ({ km: k, n_comuni: 1 + i, stima_mw: 40 * (i + 1), stima_mw_pesati: 9 * (i + 1),
+          econnextion: { mw: 30 * (i + 1), mw_pesati: 5 * (i + 1), per_stato: [{ stato: "STMG accettate", mw: 20 * (i + 1) }, { stato: "STMD/Contratti", mw: 10 * (i + 1) }] },
+          via: { n: i + 1, mw: 25 * (i + 1), per_stato: [{ stato: "in_corso", n: i + 1, mw: 20 * (i + 1) }, { stato: "preliminare", n: 0, mw: 0 }, { stato: "positivo", n: 1, mw: 5 * (i + 1) }] }, puglia: null })),
+        cabina_primaria: { nome: "CP DI PROVA", distanza_m: 3400, livello: "GIALLO" },
+        archivi: [{ id: "econnextion", attribuzione: "Elaborazione su dati Terna (prova)" }, { id: "progetti_via_mase", attribuzione: "Elaborazione su dati del portale VIA del MASE (prova)" }] },
       rete: { disponibile: true, cabine: [{ nome: "CP DI PROVA", codice_cp: "DP000", area_gse: "AC000PROVA", gestore: "prova", distanza_m: 3400, livello: "GIALLO", lon: c.lon + 0.03, lat: c.lat + 0.02 },
         { nome: "CP DI PROVA 2", codice_cp: "DP001", area_gse: "AC001PROVA", gestore: "prova", distanza_m: 7900, livello: null, lon: c.lon - 0.08, lat: c.lat + 0.05 }] },
       sole: { kwh_kwp: 1259, energia_mwh_riferimento: Math.round(kwp * 1.259), energia_mwh_installabile: Math.round(scelta.potenza_kwp * 1.259), metodo: "stima indicativa per latitudine (prova)" },
@@ -417,6 +423,35 @@
 
   // ================================================================== 3. esiti
   function pallino(sem) { const i = h("i", "semaforo"); i.style.background = SEMAFORI[sem] || SEMAFORI.grigio; i.setAttribute("aria-hidden", "true"); return i; }
+  // «Concorrenza sulla rete» (tappa 4): progetti FV in iter nei comuni dentro le fasce, solo numeri aggregati
+  function concorrenzaRete(b, c) {
+    b.appendChild(h("h4", null, "Concorrenza sulla rete"));
+    const box = h("div", "concorrenza-rete"); b.appendChild(box);
+    if (!c || !c.disponibile || !(c.fasce || []).length) { box.appendChild(h("p", "aiuto", (c && c.nota) || "Progetti in iter non ancora disponibili su questo server.")); return; }
+    const mw = (x) => (x === null || x === undefined ? "–" : `${num(x, x < 10 ? 1 : 0)} MW`);
+    const pu = c.fasce.some((f) => f.puglia);
+    const righe = c.fasce.map((f) => [`${num(f.km, f.km % 1 ? 1 : 0)} km`, num(f.n_comuni), mw(f.stima_mw), mw(f.stima_mw_pesati),
+      f.via ? `${num(f.via.n)} · ${mw(f.via.mw)}` : "–", f.econnextion ? mw(f.econnextion.mw) : "–", ...(pu ? [f.puglia ? `${num(f.puglia.n)} · ${mw(f.puglia.mw)}` : "–"] : [])]);
+    box.appendChild(R.tabella(["Entro", "Comuni", "Stima", "Pesata", "VIA", "Terna", ...(pu ? ["Puglia"] : [])], righe,
+      { titolo: "Progetti FV in iter nei comuni dentro le fasce", num: [1, 2, 3, 5] }));
+    const ult = c.fasce[c.fasce.length - 1], dett = [];
+    const NOMI_VIA = { in_corso: "in corso", positivo: "favorevole (meno di 5 anni)", preliminare: "solo fase preliminare" };
+    if (ult.via) dett.push(`VIA ${ult.via.per_stato.map((x) => `${NOMI_VIA[x.stato] || x.stato}: ${num(x.n)} ${x.n === 1 ? "progetto" : "progetti"}, ${mw(x.mw)}`).join("; ")}`);
+    if (ult.econnextion && ult.econnextion.per_stato.length) dett.push(`richieste di connessione a Terna: ${ult.econnextion.per_stato.map((x) => `${x.stato} ${mw(x.mw)}`).join(", ")}`);
+    if (ult.puglia) dett.push(`anagrafe FER della Puglia: ${ult.puglia.per_categoria.map((x) => `${x.nome} ${num(x.n)}, ${mw(x.mw)}`).join("; ")}`);
+    if (dett.length) box.appendChild(h("p", "aiuto", `Entro ${num(ult.km, ult.km % 1 ? 1 : 0)} km, per stato dell'iter – ${dett.join(" · ")}.`));
+    const note = ["Colonne: stima dei MW in iter; stima pesata per maturità; progetti in VIA (numero · MW); richieste di connessione a Terna (MW)" + (pu ? "; Puglia: autorizzati e in valutazione dell'anagrafe FER (numero · MW)" : ""),
+      `stima: per ogni comune il massimo tra le fonti (richieste di connessione a Terna, procedure di VIA del MASE e delle regioni${c.fasce.some((f) => f.puglia) ? ", anagrafe FER della Puglia" : ""}), non la somma, perché vedono in buona parte gli stessi progetti; i comuni contano per la quota della loro superficie dentro la fascia`,
+      "progetti in VIA: numero · MW (un progetto su più comuni si divide in parti uguali; VIA favorevoli da più di 5 anni non contate)",
+      "la stima pesata tiene conto di quanto è avanzato l'iter (pesi indicativi, non probabilità di realizzazione)"];
+    if (c.doppioni_via) note.push(`${num(c.doppioni_via)} ${c.doppioni_via === 1 ? "progetto presente" : "progetti presenti"} in due portali VIA ${c.doppioni_via === 1 ? "contato" : "contati"} una volta`);
+    if (c.nota) note.push(c.nota);
+    box.appendChild(h("p", "aiuto", `${note.join("; ")}. Solo numeri elaborati: le fonti non permettono di mostrare i singoli progetti.`));
+    const cc = c.cabina_primaria;
+    if (cc) box.appendChild(h("p", "aiuto", `Cabina primaria più vicina: ${cc.nome || cc.codice_cp || "senza nome"} a ${dist(cc.distanza_m)}, saturazione ${cc.livello ? R.NOMI[cc.livello] || cc.livello : "senza dato"}${c.criticita_comune && c.criticita_comune.livello ? `; criticità del comune ${R.NOMI[c.criticita_comune.livello] || c.criticita_comune.livello}` : ""}.`));
+    if ((c.archivi || []).length) box.appendChild(h("p", "aiuto", `Fonti: ${c.archivi.map((a) => a.attribuzione || a.nome).join("; ")}.`));
+  }
+
   function chiaveValore(righe) {
     const dl = h("dl", "scheda-rete scheda-vincoli");
     for (const [k, v] of righe) { dl.append(h("dt", null, k)); const dd = h("dd"); if (v instanceof Node) dd.appendChild(v); else dd.textContent = v; dl.append(dd); }
@@ -522,7 +557,7 @@
     if (d.paesaggio_verificato === false) b.appendChild(h("p", "aiuto avvertenza-vincoli", "Paesaggio e beni culturali non sono ancora verificati (strati non disponibili): il giudizio non può essere migliore di «da verificare»."));
 
     // 3. Cosa c'è intorno?
-    b = blocco(box, 3, "Cosa c'è intorno?", "Impianti FV già realizzati nelle fasce scelte, cabina primaria più vicina, producibilità.");
+    b = blocco(box, 3, "Cosa c'è intorno?", "Impianti FV già realizzati nelle fasce scelte, concorrenza sulla rete (progetti in iter), cabina primaria più vicina, producibilità.");
     const cu = d.cumulo || {};
     b.appendChild(h("h4", null, "Impianti FV esistenti per fascia"));
     if ((cu.fasce || []).length && cu.disponibile !== false) {
@@ -535,6 +570,10 @@
       if (cu.nota) note.push(cu.nota);
       b.appendChild(h("p", "aiuto", `${note.join("; ")}. Accendi gli strati «Impianti FV esistenti» sulla mappa per vederli.`));
     } else b.appendChild(h("p", "aiuto", cu.nota || "Censimento degli impianti non ancora disponibile."));
+    const ipc = (cu.indici || {}).ipc_puglia;          // IPC del Criterio A: solo per i terreni in Puglia (regola pugliese)
+    if (ipc && ipc.applicabile && ipc.valore !== null && ipc.valore !== undefined)
+      b.appendChild(h("p", "aiuto ipc-puglia", `Indice di pressione cumulativa (IPC, Criterio A della D.G.R. Puglia 2122/2012 e D.D. 162/2014), indicativo: ${num(ipc.valore, 2)} senza l'impianto in progetto, ${num(ipc.valore_con_progetto, 2)} con l'impianto (soglia ${num(ipc.soglia)}; raggio dell'area di valutazione ${dist(ipc.r_ava_m)})${ipc.supera || ipc.supera_con_progetto ? " – oltre la soglia: possibile criticità" : ""}. ${ipc.nota || ""}.`));
+    concorrenzaRete(b, d.concorrenza);
     const re = d.rete || {}, cp = re.piu_vicina || (re.cabine || [])[0];
     b.appendChild(h("h4", null, "Cabina primaria più vicina"));
     if (cp) {
