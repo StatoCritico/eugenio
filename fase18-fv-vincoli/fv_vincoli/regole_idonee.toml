@@ -48,15 +48,16 @@ unesco = ["unesco"]
 # SIN: solo i perimetri ufficiali (MASE/ISPRA). I siti potenzialmente inquinati delle anagrafi regionali (strato
 # `siti_bonifica` dell'agente B, campo `idoneita` = "da_verificare") NON sono «siti oggetto di bonifica»: ruolo a parte
 # (decisione del 30/11/2026, 21:31).
-sin = ["sin"]
+sin = ["sin", "pug_sin", "bas_sin"]
 siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati"]
 cave = ["cave_miniere", "cave"]
 impianti_fv = ["impianti_fv"]
 # beni tutelati dal Codice dei beni culturali e del paesaggio (parte II e III): per l'art. 11-bis c. 4 lett. m (500 m) e
 # per l'autorizzazione paesaggistica. Non i beni solo «schedati» né i siti UNESCO (hanno regole loro).
-beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche"]
+beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche",
+                 "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali"]
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
-beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche"]
+beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "bas_ppr_beni_culturali"]
 
 # Fonti NON ufficiali (decisione V4 del 30/11/2026): un criterio soddisfatto su questi strati dà al più
 # «idonea_da_confermare». Oltre a questo elenco è non ufficiale ogni strato la cui fonte o licenza (nell'esito o nel
@@ -574,17 +575,50 @@ nota = "Letta sulla fonte secondaria: da confermare sul BURL n. 11 del 07/10/202
 
 [[regola]]
 id = "pug_stazioni_300"
-codice = "DDL Puglia n. 31/2026 (approvato il 10/11/2026, non pubblicato)"
+codice = "L.R. Puglia 24/11/2026 n. 26 art. 2 c. 2 lett. d"
 ambito = "Puglia"
 tipo = "idonea"
 affidabilita = "media"
 vincolo_beni_m = 500
-testo = "Aree entro 300 m da stazioni AT della RTN e cabine AT/MT"
+testo = "Aree entro 300 m dalle stazioni AT della RTN e dalle cabine AT/MT, compatibilmente con la pianificazione del gestore della RTN e la disponibilità degli stalli"
 condizione = { strato = "stazioni_elettriche", tipi = ["cabina_primaria", "stazione_rtn"], entro_m = 300 }
-stato = "incerta"
-fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
-verificata = "2026-11-30"
-nota = "Legge approvata dal Consiglio regionale ma non ancora pubblicata sul BURP al 21/11/2026: non in vigore."
+stato = "vigente"
+fonte = "https://burp.regione.puglia.it/documents/20135/2860041/LR_26_2026.pdf/89dcebb7-d137-7582-0bcc-0d834d741df8?version=1.0&t=1795707548865"
+verificata = "2026-12-01"
+nota = "Legge pubblicata sul BURP n. 94 del 26/11/2026, in vigore lo stesso giorno (art. 12). Non valgono le aree dell'art. 11-bis c. 4 lett. b e m e gli habitat fuori Natura 2000 della DGR 2442/2018 (art. 2 c. 2); nelle aree agricole idonee solo agrivoltaico avanzato (art. 5 c. 3); legge non ancora esaminata dal Consiglio dei ministri. Cabine da OpenStreetMap: al più «idonea da confermare»."
+
+[[regola]]
+id = "pug_lr26_agricolo"
+codice = "L.R. Puglia 26/2026 art. 5"
+ambito = "Puglia"
+tipo = "informa"
+testo = "Nelle autorizzazioni sono di norma prove evidenti di effetti negativi significativi sul settore agricolo la presenza di ulivi, di produzioni DOP, IGP, STG, DOC, DOCG e De.Co., di produzioni biologiche e l'iscrizione nel Registro dei paesaggi rurali storici (anche per 5 anni dopo la sostituzione della coltura o l'espianto di ulivi per Xylella); nelle aree agricole idonee per la legge regionale solo agrivoltaico avanzato; limite aggiuntivo dello 0,8 % della SAU regionale."
+condizione = {}
+stato = "vigente"
+fonte = "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=14358"
+verificata = "2026-12-01"
+
+[[regola]]
+id = "pug_lr26_altre"
+codice = "L.R. Puglia 26/2026 art. 2 c. 2 lett. a–i"
+ambito = "Puglia"
+tipo = "informa"
+testo = "Altre aree idonee regionali non controllate qui: ambiti portuali (autoconsumo), 500 m da infrastrutture di ricarica (solo per la ricarica), sedimi e fasce di 350/100 m degli impianti del servizio idrico (nella disponibilità del gestore), 350 m da data center e impianti di idrogeno (asserviti), siti di Regione, enti locali, università e centri di ricerca (autoconsumo prevalente), aree agricole di imprese agricole entro 300 m da fabbricati D7/D10 o 150 m da pozzi (agrivoltaico, fabbisogno dell'impresa)."
+condizione = {}
+stato = "vigente"
+fonte = "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=14358"
+verificata = "2026-12-01"
+
+[[regola]]
+id = "pug_rr24_informa"
+codice = "R.R. Puglia 30/12/2010 n. 24"
+ambito = "Puglia"
+tipo = "informa"
+testo = "Il terreno ricade in aree non idonee della cartografia del R.R. 24/2010: elevata probabilità di esito negativo per le tipologie indicate dal regolamento, non un divieto (Corte cost. 156/2026); l'art. 11-bis del D.Lgs. 190/2024 non prevede più aree non idonee statali."
+condizione = { strato = "pug_rr24_non_idonee", dentro = true }
+stato = "vigente"
+fonte = "https://www.cortecostituzionale.it/scheda-pronuncia/2026/156"
+verificata = "2026-12-01"
 
 [[regola]]
 id = "sar_lr20"
@@ -662,3 +696,29 @@ condizione = {}
 stato = "vigente"
 fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
 verificata = "2026-11-30"
+
+# ------------------------------------------------------------------------------------------------ tappa 3b: Umbria
+[[regola]]
+id = "umb_cartografia_idonee"
+codice = "L.R. Umbria 16/10/2025 n. 7 art. 3 (cartografia ricognitiva, c. 4)"
+ambito = "Umbria"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Area idonea nella cartografia regionale dell'Umbria (WebGIS «Aree di Accelerazione e Aree Idonee»)"
+condizione = { strato = "umb_aree_idonee", dentro = true }
+stato = "vigente"
+fonte = "https://consiglio.regione.umbria.it/sites/default/files/2026-02/legge-regionale-16-10-2025-n-7-umbria_0.pdf"
+verificata = "2026-12-01"
+nota = "Cartografia «ai fini ricognitivi» (art. 3 c. 4) e criteri legati a destinazione urbanistica o titolarità: al più «idonea da confermare». Legge impugnata (ric. 48/2025: artt. 1 c. 2, 3 c. 1 lett. y e All. A, 4 c. 1, 5 c. 1; ric. 11/2026 sulla L.R. 4/2026), udienza del 17/11/2026, sentenza non depositata al 01/12/2026: le aree dell'Allegato A (lett. y) sono le più incerte."
+
+[[regola]]
+id = "umb_lr7_informa"
+codice = "L.R. Umbria 7/2025 artt. 3–5 (mod. L.R. 4/2026)"
+ambito = "Umbria"
+tipo = "informa"
+testo = "Legge regionale sulle aree idonee impugnata dal Governo, giudizio pendente (udienza del 17/11/2026). Aree idonee anche entro 300 m da A1, E45 e raccordi Terni-Orte e Perugia-Bettolle e dalle ferrovie (art. 3 c. 1 lett. n, o). La Regione (nota prot. 67913/2025) considera disapplicati gli artt. 4 (aree non idonee) e 5 in contrasto con il D.Lgs. 190/2024."
+condizione = {}
+stato = "incerta"
+fonte = "https://www.cortecostituzionale.it/scheda-ricorso/2025/48"
+verificata = "2026-12-01"

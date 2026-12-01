@@ -64,7 +64,11 @@ def stessa(a: str | None, b: str | None) -> bool:
 def applica(esiti: list[dict], strati: list[dict], ctx: dict) -> list[dict]:
     """Filtra gli esiti secondo `regione` e `sostituisce` del registro (vedi il docstring del modulo)."""
     per_id = {s["id"]: s for s in strati}
-    regionali = {s["id"]: s for s in strati if s.get("regione")}
+    try:                                   # i moduli regionali danno gli esiti di tutti i loro strati del registro
+        tutti = {s["id"]: s for s in registro() if s.get("regione")}
+    except Exception:   # noqa: BLE001
+        tutti = {}
+    regionali = {**tutti, **{s["id"]: s for s in strati if s.get("regione")}}
     if not regionali:
         return esiti
     reg = regione_ctx(ctx)
