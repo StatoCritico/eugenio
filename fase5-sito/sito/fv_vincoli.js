@@ -680,6 +680,7 @@
     det.appendChild(h("h4", null, g.titolo));
     det.appendChild(h("p", "aiuto", `Regione del terreno: ${g.regione || "non riconosciuta"}. ${g.verificata ? `Testi verificati il ${g.verificata}` : "Testo generico"}${g.affidabilita ? `; fonti: ${g.affidabilita}` : ""}. Sintesi, non parere legale.`));
     det.appendChild(chiaveValore((g.voci || []).map((x) => [x.tema, x.testo])));
+    if (g.ancora_da_verificare) det.appendChild(h("p", "aiuto", `Ancora da verificare presso la Regione: ${Array.isArray(g.ancora_da_verificare) ? g.ancora_da_verificare.join("; ") : g.ancora_da_verificare}.`));
     if ((g.cartografie || []).length) det.appendChild(R.tabella(["Valore", "Strati che trovano qualcosa"], g.cartografie.map((c) => {
       const t = c.strati.filter((x) => x.trovato !== false).map((x) => x.nome), n = c.strati.length - t.length;
       return [c.classe, `${t.join(", ")}${n ? `${t.length ? " · " : ""}${n} senza trovare nulla` : ""}`]; }), { titolo: "Valore legale delle cartografie" }));
