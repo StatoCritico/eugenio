@@ -1697,7 +1697,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ufficiale (vigente)"
-note = "Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
+note = "Bloccata su «esclude» per legge (decisione di Paolo, 02/12/2026, risposta 3A): la deroga dell'art. 38 NTA PAI Po per le opere pubbliche «non altrimenti localizzabili» non regge per un impianto FV, che si può sempre localizzare fuori dall'alveo di piena. Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
 
 [[strato]]
 id = "er_fasce_pai_b"
@@ -1725,7 +1725,7 @@ note = "Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2
 id = "er_fasce_pai_c"
 nome = "Fascia fluviale C del PAI Po"
 gruppo = "rischi"
-effetto = "segnala"
+effetto = "condiziona"
 effetto_prudente = "esclude"
 origine_effetto = "legge"
 norma = "PAI Po, Norme di attuazione art. 31 (area di inondazione per piena catastrofica); D.Lgs. 152/2006 art. 65 e 67"
@@ -1741,7 +1741,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ufficiale (vigente)"
-note = "Segnala nella lettura «norma», esclude nella «prudente» (decisione di Paolo, 02/12/2026, D12; prima condiziona). Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
+note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Segnala nella lettura «norma», esclude nella «prudente» (decisione di Paolo, 02/12/2026, D12; prima condiziona). Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
 
 [[strato]]
 id = "er_frane_inventario"
@@ -2823,7 +2823,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "progetto di variante adottato, in salvaguardia"
-note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+note = "Bloccata su «esclude» per legge (decisione di Paolo, 02/12/2026, risposta 3A): la deroga dell'art. 38 NTA PAI Po per le opere pubbliche «non altrimenti localizzabili» non regge per un impianto FV, che si può sempre localizzare fuori dall'alveo di piena. Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
 
 [[strato]]
 id = "er_fasce_pai_var_b"
@@ -2851,7 +2851,7 @@ note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non 
 id = "er_fasce_pai_var_c"
 nome = "Fascia fluviale C della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
 gruppo = "rischi"
-effetto = "segnala"
+effetto = "condiziona"
 effetto_prudente = "esclude"
 origine_effetto = "legge"
 norma = "PAI Po, Norme di attuazione art. 31 (area di inondazione per piena catastrofica), estese ai bacini di Reno, Romagnoli e Marecchia-Conca dal progetto di variante (Delibera CIP AdBPo 13 del 18/12/2025); misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
@@ -2867,5 +2867,5 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "progetto di variante adottato, in salvaguardia"
-note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
 

@@ -41,7 +41,7 @@ Testo delle decisioni: `DECISIONI_PAOLO_2026-12-02.md` (fuori dal repository). O
 | D2 | righe a parte, fuori dal totale: «VIA favorevoli scadute (più di 5 anni)» e «esito non noto» (n e MW per fascia) | `concorrenza.concorrenza` (`via.a_parte`), pagina, PDF (colonne con l'asterisco) |
 | D4 | concorrenza nel CSV, solo numeri aggregati (colonne per stato, righe a parte, Econnextion, fonte prevalente) e riga della cabina primaria; nota di licenza nell'intestazione | `fv_vincoli.js` (`sezioniConcorrenza`) |
 | D11 | PS267: zona 1 e 2 escludono sempre (dal 02/12 pomeriggio diviso per zona: DB) | registro `er_ps267_z1`, `er_ps267_z2` |
-| D12 | fasce PAI Po: A esclude/esclude, B condiziona/esclude, C segnala/**esclude**; in più (11:45) le fasce della variante PAI 2025 dal GeoPackage AdBPo, solo elaborazioni | registro, `er_fasce_pai_var_a/b/c`, `regioni/emilia_romagna.py` |
+| D12 | fasce PAI Po: A esclude/esclude (bloccata), B condiziona/esclude, C **condiziona**/**esclude** (risposta 3A); in più (11:45) le fasce della variante PAI 2025 dal GeoPackage AdBPo, solo elaborazioni | registro, `er_fasce_pai_var_a/b/c`, `regioni/emilia_romagna.py` |
 | D13 | strade DBTR senza classifica: 20 m, **parametro dell'utente** (`fascia_strade_senza_classifica_m`, collegamento `fs`); fasce extraurbane sempre | `regioni/er_dbtr.py`, `analisi.analizza`, rotta, pagina, PDF («Parametri»), CSV |
 | D14 | siti contaminati ER: solo procedimenti aperti | `regioni/emilia_romagna.sito_aperto`, filtro in `archivio.valuta_strato` e `strati_rischi.fasce_archivio` |
 | D15 | PTPR ER: artt. 9–12 e 28 «segnala» con l'invito a controllare PTCP/PUG; art. 29 condiziona/esclude | `er_tutele_ptpr_sistemi`, `er_tutele_ptpr_29` |
@@ -218,9 +218,10 @@ informa) non hanno effetti personalizzabili: la fascia di 60 m resta un'informaz
 **Casi dubbi**: risolti dalla decisione di Paolo, 02/12/2026 (DA…DI): 1 PAI P3/P4 → DA; 2 PS267 → DB; 3 strade → DC; 4 P1 → DD; 5 parchi → DE
 (nota sulla zona A, zonizzazioni in DA_FARE); 6 UCP senza misure → DF; 7 `er_tutele_ptpr` → DG; 8 bosco → DH.
 Restano aperti:
-1. **Fasce PAI Po** (`er_fasce_pai_*`, anche della variante): non sono classi di pericolosità e non rientrano in DA/DD;
-   la fascia C resta «segnala» nella lettura norma (D12) e la A esclude per legge (bloccata), anche se l'art. 38 delle
-   NTA del PAI Po ammette opere pubbliche o di interesse pubblico con studio di compatibilità: da confermare.
+1. **Fasce PAI Po** (`er_fasce_pai_*`, anche della variante) – **deciso da Paolo il 02/12/2026 (risposta 3A)**: la
+   fascia A resta bloccata su «esclude» per legge (la deroga dell'art. 38 NTA per le opere «non altrimenti
+   localizzabili» non regge per un FV); B minimo «condiziona»; C passa a «condiziona» nella lettura norma (minimo di
+   legge «condiziona», come DD) ed esclude nella prudente.
 2. **`er_frane_2023`** (frane del maggio 2023, misure temporanee AdBPo): già legge con minimo «condiziona», senza la
    nota dello studio di compatibilità (non è un'area PAI di pericolosità in senso stretto).
 3. **Rischio** (`er_rischio_alluvioni`, `pug_pai_rischio`): classi di rischio, non di pericolosità: restano decisione
@@ -919,7 +920,7 @@ In `regole_idonee.toml` (`[ruoli]`) aggiunti gli id `er_*` ai ruoli `agricolo`, 
 | `er_rischio_alluvioni` (R1–R4) | – | segnala / condiziona | AdBPo `aaa02_f_itb2018_classrisk` |
 | `er_frane_p4/p3/p2/p1` (variante PAI 2025, in salvaguardia) | `frane_pai_p4…p1` | come gli ISPRA | AdBPo `dissesto_versante_20260127`; solo UoM Reno, Romagnoli, Marecchia-Conca (nel bacino del Po resta ISPRA) |
 | `er_ps267_z1`, `er_ps267_z2` (per zona, campo `pai_leg`; alias `er_ps267`) | – | esclude / esclude: zona 1 e zona 2 sempre (D11); zona 1 bloccata, zona 2 modificabile fino a «condiziona» (DB) | AdBPo `ps267_20260127`; `python -m fv_vincoli.regioni.emilia_romagna ripartisci-ps267` dal vecchio archivio, senza rete |
-| `er_fasce_pai_a/b/c` | – | A esclude/esclude; B condiziona/esclude; C segnala/**esclude** (D12) | AdBPo `paipo_fascia{a,b,c}_dis_fiume_vigente` |
+| `er_fasce_pai_a/b/c` | – | A esclude/esclude (bloccata); B condiziona/esclude; C condiziona/**esclude** (D12, risposta 3A) | AdBPo `paipo_fascia{a,b,c}_dis_fiume_vigente` |
 | `er_fasce_pai_var_a/b/c` (variante PAI 2025: Reno, Romagnoli, Marecchia-Conca; **solo elaborazioni**) | – | come le vigenti (D12); con le vigenti vince la più severa | AdBPo, GeoPackage `PAI_Po_FasceFluviali.gpkg` (29/01/2026, EPSG:3035) |
 | `er_frane_inventario` (a1 attive, a2 quiescenti) | `iffi_frane` (CC BY-SA) | segnala / condiziona | carta inventario 1:10.000 (zip 158 MB) |
 | `er_frane_2023` (fascia 20 m ricostruita) | – | condiziona / esclude | frane del maggio 2023, agg. nov. 2025 |
