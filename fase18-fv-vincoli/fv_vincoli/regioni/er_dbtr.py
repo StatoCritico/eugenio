@@ -48,6 +48,19 @@ CLASSI_STRADE = {"1": ("A", 60, 12), "2": ("B", 40, 9), "3": ("C", 30, 5), "4": 
                  "6": ("F", 20, 3)}
 FASCIA_VICINALE = 10
 FASCIA_IGNOTA = 20            # classifica mancante (97/98, frequente sulle comunali): come F
+# Decisione di Paolo, 02/12/2026 (D13): classifica mancante → 20 m sempre, ma è un **parametro dell'utente** (come margine e
+# pendenza): ctx["fascia_strade_senza_classifica_m"]. Le fasce extraurbane valgono sempre (il perimetro dei centri abitati
+# non è disponibile: nota nell'allegato 2 della relazione).
+CTX_FASCIA_IGNOTA = "fascia_strade_senza_classifica_m"
+
+
+def fascia_ignota(ctx: dict | None) -> float:
+    """Fascia delle strade senza classifica scelta dall'utente (D13), predefinita FASCIA_IGNOTA, fra 0 e 100 m."""
+    v = (ctx or {}).get(CTX_FASCIA_IGNOTA)
+    try:
+        return max(0.0, min(100.0, float(v))) if v is not None else float(FASCIA_IGNOTA)
+    except (TypeError, ValueError):
+        return float(FASCIA_IGNOTA)
 
 STRATI = {
     "er_dbtr_elettrodotti": {"layers": ["TEA_Tratta_di_elettrodotto_aereo"], "raggio": 150, "m_px": 1.0,
@@ -159,7 +172,7 @@ def fascia_strada(a: dict) -> tuple[str, float, float]:
         return f"{nome or 'strada'} (tipo {let})", float(f), float(mezza)
     if amm == "9":
         return f"{nome or 'strada vicinale'} (vicinale)", float(FASCIA_VICINALE), 2.0
-    return f"{nome or 'strada'} (classifica non assegnata: come F)", float(FASCIA_IGNOTA), 3.0
+    return f"{nome or 'strada'} (classifica non assegnata)", float(FASCIA_IGNOTA), 3.0
 
 
 def leggi_strato(sid: str, terreno) -> list[dict]:
@@ -190,7 +203,7 @@ def leggi_strato(sid: str, terreno) -> list[dict]:
         if cfg.get("strade"):
             nome, f, mezza = fascia_strada(a)
             out.append({"geom": _da25832(p.buffer(mezza)), "nome": nome, "tipo": nome.split("(")[-1].rstrip(")"),
-                        "fascia": f, "fascia_prudente": f})
+                        "fascia": f, "fascia_prudente": f, "senza_classifica": nome.endswith("(classifica non assegnata)")})
         else:
             nm = str(a.get("Nm_sub") or a.get("Nome") or "").strip()
             nm = "" if nm.upper() in ("NON ASSEGNATO", "NULL") else nm
@@ -201,10 +214,13 @@ def leggi_strato(sid: str, terreno) -> list[dict]:
     return out
 
 
-def esito(strato: dict, terreno, elementi: list[dict]) -> dict:
+def esito(strato: dict, terreno, elementi: list[dict], ctx: dict | None = None) -> dict:
     """Esito § 4 dai pezzi letti: «interferenza», «fascia», «vicino» (entro `vicino_m` del registro) o «nessuna»; `_geom`
-    e `_geom_prudente` (parte del terreno nella fascia nelle due letture)."""
+    e `_geom_prudente` (parte del terreno nella fascia nelle due letture). Le strade senza classifica hanno la fascia scelta
+    dall'utente (D13, `fascia_ignota(ctx)`)."""
     e = esito_vuoto(strato, "nessuna", "", {"anno": "DBTR"})
+    fi = fascia_ignota(ctx)
+    elementi = [{**x, "fascia": fi, "fascia_prudente": fi} if x.get("senza_classifica") else x for x in elementi]
     vicino = max(float(strato.get("vicino_m") or 0), max([x["fascia"] for x in elementi] + [0]))
     t = in_metri(terreno)
     sup = t.area or 1.0
@@ -264,8 +280,12 @@ def valuta(terreno, ctx: dict, strati: list[dict]) -> list[dict]:
         if s["id"] not in STRATI:
             return esito_vuoto(s, "non_disponibile", "strato DBTR sconosciuto")
         try:
-            e = esito(s, terreno, leggi_strato(s["id"], terreno))
+            e = esito(s, terreno, leggi_strato(s["id"], terreno), ctx)
             e["nota"] = NOTE.get(s["id"], "")
+            if s["id"] == "er_dbtr_strade" and any(x.get("tipo") == "classifica non assegnata" for x in e.get("elementi") or []):
+                m = f"{fascia_ignota(ctx):g}".replace(".", ",")
+                e["nota"] += (f" Strade senza classifica: fascia di {m} m (parametro dell'utente, predefinito 20 m come "
+                              "le strade di tipo F; decisione di Paolo, 02/12/2026, D13).")
             return e
         except Exception as ex:   # noqa: BLE001
             log.warning("DBTR %s: %s", s["id"], ex)

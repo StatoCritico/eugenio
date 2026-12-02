@@ -1,6 +1,6 @@
 """Prove nel browser della tappa 5 della pagina «Valutazione vincoli per fotovoltaico a terra» (01/12/2026), con ?prova=1
 (nessun server): riquadro «Personalizza» (effetti per gruppo e strato, nel corpo e nel collegamento in forma compatta,
-regola prudente), «In breve» con le tre domande, tabella delle scelte dell'analista, area utile in GeoJSON per scenario con
+effetti di legge non modificabili, D17), «In breve» con le tre domande, tabella delle scelte dell'analista, area utile in GeoJSON per scenario con
 la spiegazione quando il pulsante è spento, confronto tra al più cinque analisi della sessione e appendice nel PDF."""
 from __future__ import annotations
 
@@ -24,35 +24,39 @@ def test_personalizza_e_collegamento(browser, base):  # noqa: F811
     righe = pg.locator("#personalizza .riga-effetto.gruppo")
     assert righe.count() == 4                                             # ambiente, paesaggio, beni culturali, rischi (non il suolo)
     assert "Uso del suolo" not in pg.inner_text("#personalizza")         # informativo: non si cambia
-    assert "senza esclusione il giudizio è al più «critico»" in pg.text_content("#personalizza")
+    # D17: lucchetto con la norma, opzioni sotto il minimo di legge spente, strati di legge che escludono bloccati
+    assert "per legge condiziona (D.P.R. 357/1997 art. 5" in pg.text_content("#personalizza")
+    assert pg.locator("#personalizza .lucchetto-legge").count() >= 3 and "al più «critico»" not in pg.text_content("#personalizza")
+    assert pg.is_disabled("select[data-effetto='prova_chiuso']")
+    assert pg.evaluate("[...document.querySelector(\"select[data-effetto='prova_natura2000']\").options].filter(o => o.disabled).map(o => o.value)") == ["segnala"]
     _riga(pg, 0, "Rimini (RN)", "73", "140")
     _analizza(pg)
     t = pg.inner_text("#esiti")
     assert pg.locator(".in-breve .risposta").count() == 3 and "Scelte dell'analista" not in t
     utile0 = pg.evaluate(f"{S}.st.esito.aree.prudente.terra.utile_m2")
-    # Natura 2000 «da verificare»: area utile più grande, giudizio «critico» con la nota, tabella delle scelte
+    # Natura 2000 «condiziona» (sotto non si scende): area utile più grande, niente regola «al più critico», tabella
     pg.locator("#personalizza .gruppo-effetto").first.locator("summary").click()       # strati dell'ambiente
-    pg.select_option("select[data-effetto='prova_natura2000']", "segnala")
+    pg.select_option("select[data-effetto='prova_natura2000']", "condiziona")
     assert pg.locator("#scarica-relazione").is_disabled()                # cambiare una scelta chiede di rifare l'analisi
-    assert pg.evaluate(f"{S}.corpo().effetti_utente") == {"prova_natura2000": "segnala"}
+    assert pg.evaluate(f"{S}.corpo().effetti_utente") == {"prova_natura2000": "condiziona"}
     pg.select_option("select[data-effetto='paesaggio']", "esclude")
     assert "(2 scelte)" in pg.inner_text("#conta-personalizza")
     _analizza(pg)
     assert pg.evaluate(f"{S}.st.esito.aree.prudente.terra.utile_m2") > utile0
     t = pg.inner_text("#esiti")
-    assert "Giudizio sintetico: critico" in t and "esclusione tolta per scelta dell'analista" in t
+    assert "Giudizio sintetico: da verificare" in t and "esclusione tolta" not in t and "Regola prudente" not in t
     assert pg.locator("[data-titolo=\"Scelte dell'analista\"] tbody tr").count() == 2
-    assert "meno severa" in t and "Regola prudente" in t and "scelta dell'analista; lettura «prudente»: esclude" in t
+    assert "meno severa" in t and "Minimo di legge" in t and "scelta dell'analista; lettura «prudente»: esclude" in t
     # collegamento in forma compatta e ripristino
     pg.wait_for_function("/eu=/.test(document.getElementById('collegamento-indirizzo').value)", timeout=10000)
     link = pg.input_value("#collegamento-indirizzo")
-    assert "eu=prova_natura2000.s~paesaggio.e" in link.replace("%7E", "~")
+    assert "eu=prova_natura2000.c~paesaggio.e" in link.replace("%7E", "~")
     ctx.close()
     ctx, pg = _apri(browser, base, query="?" + link.split("?", 1)[1])
     pg.wait_for_function(f"{S}.st.esito", timeout=30000)
-    assert pg.evaluate(f"{S}.st.effetti") == {"prova_natura2000": "segnala", "paesaggio": "esclude"}
+    assert pg.evaluate(f"{S}.st.effetti") == {"prova_natura2000": "condiziona", "paesaggio": "esclude"}
     assert pg.input_value("select[data-effetto='paesaggio']") == "esclude"
-    assert "Giudizio sintetico: critico" in pg.inner_text("#esiti")
+    assert "Scelte dell'analista" in pg.inner_text("#esiti")
     pg.click("#personalizza-box summary")
     pg.click("#azzera-personalizza")
     assert pg.evaluate(f"{S}.st.effetti") == {} and pg.input_value("select[data-effetto='paesaggio']") == ""
@@ -71,7 +75,7 @@ def test_area_utile_e_confronto(browser, base):  # noqa: F811
     with pg.expect_download() as d:
         pg.click("#scarica-utile")
     gj = json.loads(Path(d.value.path()).read_text(encoding="utf-8"))
-    assert [f["properties"]["scenario"] for f in gj["features"]] == ["terra", "agrivoltaico"] and gj["licenza"] == "CC BY 4.0"
+    assert [f["properties"]["scenario"] for f in gj["features"]] == ["terra", "agrivoltaico"] and gj["licenza"] == "CC BY-SA 4.0"   # D16: come la relazione
     p = gj["features"][0]["properties"]
     for k in ("particelle", "superficie_terreno_m2", "superficie_utile_m2", "lettura", "margine_m", "pezzo_min_m2", "fonti",
               "attribuzioni", "licenza", "tagliata_da"):
@@ -106,4 +110,17 @@ def test_area_utile_e_confronto(browser, base):  # noqa: F811
     pg.click("#svuota-confronto")
     assert pg.locator("#confronto-box").is_hidden()
     assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_scelta_sotto_la_legge_e_alias(browser, base):  # noqa: F811
+    """D17: «da verificare» su Natura 2000 (via collegamento) vale solo fino a «condiziona», con l'avviso; D19: il vecchio
+    id «pug_pptr_ucp» del collegamento diventa i tre strati UCP; D13: la fascia delle strade nel corpo e nel collegamento."""
+    ctx, pg = _apri(browser, base, query="?prova=1&p=099014**73*140&eu=prova_natura2000.s~pug_pptr_ucp.c&fs=35&calcolato=1")
+    pg.wait_for_function(f"{S}.st.esito", timeout=30000)
+    e = pg.evaluate(f"{S}.st.effetti")
+    assert e["prova_natura2000"] == "segnala" and e["pug_pptr_ucp_esclude"] == e["pug_pptr_ucp_segnala"] == "condiziona"
+    assert pg.evaluate(f"{S}.corpo().fascia_strade_senza_classifica_m") == 35
+    t = pg.inner_text("#esiti")
+    assert "Effetti di legge: scelta applicata solo fino all'effetto di legge" in t and "fascia di 35 m" in t
     ctx.close()

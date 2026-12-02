@@ -6,10 +6,9 @@ la stessa interfaccia della pagina: `POST https://dati.terna.it/api/sitecore/dat
 Colonne: Regione, Provincia, Comune, Tipo Impianto, Fonte (Biomasse, Eolico on/off-shore, Geotermico, Idroelettrico,
 Solare), Stato Connessione, Potenza (MW). Il 30/11/2026: 2.739 righe, 1.520 del solare (aggiornamento del 31/10/2026).
 
-Stati (dal meno al più avanzato) e pesi indicativi della maturità dell'iter (PESI_STATO, da confermare: non sono
-probabilità di realizzazione, servono solo a dare un ordine di grandezza della «pressione» in arrivo):
-  STMG da accettare 0,05 · STMG accettate 0,10 · Progetti in valutazione 0,20 · Progetti con nulla osta 0,35 ·
-  STMD/Contratti 0,60.
+Stati (dal meno al più avanzato, ORDINE_STATI): STMG da accettare · STMG accettate · Progetti in valutazione ·
+Progetti con nulla osta · STMD/Contratti. Si danno i totali lordi per stato, senza pesi di maturità (decisione di Paolo,
+02/12/2026, D1).
 
 Licenza: i dati Terna si usano **solo per elaborazioni** (decisione del 20/11/2026): l'archivio sta in
 `/srv/energia/dati/fv_vincoli/econnextion.sqlite`, mai nel repository, `mostrabile = false`; il radar ne mostra solo
@@ -44,8 +43,6 @@ URL_DC = "https://dati.terna.it/api/sitecore/dati/downloadcenter/recordsv2"
 PAGINA_DC = "https://dati.terna.it/download-center#/connessioni/fer"
 AGENTE = "EuGEnio (https://eugenio.statocritico.it) - connessioni FER per comune"
 ORDINE_STATI = ["STMG da accettare", "STMG accettate", "Progetti in valutazione", "Progetti con nulla osta", "STMD/Contratti"]
-PESI_STATO = {"STMG da accettare": 0.05, "STMG accettate": 0.10, "Progetti in valutazione": 0.20,
-              "Progetti con nulla osta": 0.35, "STMD/Contratti": 0.60}
 PAGINA = 5000
 SEMPLIFICA_GRADI = 0.0005       # ~50 m: i confini servono solo per le quote di superficie
 
@@ -154,7 +151,7 @@ def costruisci(dati: dict, uscita: Path, mappa: Path = MAPPA) -> dict:
                 "anno": (dati.get("aggiornamento") or "")[:4], "edizione": dati.get("aggiornamento") or "",
                 "copertura": "nazionale", "data_costruzione": dt.datetime.now().isoformat(timespec="seconds"),
                 "n_elementi": str(len(righe)), "versione_formato": "1", "mostrabile": "false",
-                "pesi_stato": json.dumps(PESI_STATO, ensure_ascii=False), "non_abbinati": json.dumps(mancano, ensure_ascii=False)}
+                "non_abbinati": json.dumps(mancano, ensure_ascii=False)}
         con.executemany("INSERT INTO info VALUES (?,?)", list(info.items()))
         con.commit()
     finally:

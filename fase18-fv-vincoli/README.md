@@ -30,6 +30,196 @@ il parere degli enti; le verifiche che **non** fa (CDU, usi civici, linee MT/BT,
 | cumulo | niente radar: fasce in km dell'utente (1, 3, 5, 10, 20; al più 8 e 50 km), impianti come strati accendibili (OSM e TZ-SAM distinti), numeri per fascia (numero, ettari, MWp) e **distanza dalla cabina primaria più vicina** | `intorno.cumulo_fasce` (adattatore per `cumulo.cumulo` di D), `impianti_mappa` |
 | 21:38 | **SIN idonei** (casella, predefinita sì → `ctx["sin_idonei"]`) e **soglie di pendenza** delle due letture (20 % e 15 %) modificabili: in ctx `soglia_pendenza_norma_pct` e `soglia_pendenza_prudente_pct`; `soglia_pendenza_pct` (che B applica a tutte e due le geometrie) solo se l'utente cambia la soglia della lettura scelta | `analisi.analizza`, pagina, PDF |
 
+## Decisioni di Paolo del 02/12/2026 (D1–D19)
+
+Testo delle decisioni: `DECISIONI_PAOLO_2026-12-02.md` (fuori dal repository). Ogni scelta è citata nel codice come
+«decisione di Paolo, 02/12/2026 (Dn)». Ramo `claude/fv18-decisioni`.
+
+| | Decisione | Dove |
+|---|---|---|
+| D1 | concorrenza senza pesi né stime pesate: totali lordi per stato | `concorrenza.py`, `econnextion.py` (tolto `PESI_STATO`), `cumulo.progetti_iter`, pagina, PDF |
+| D2 | righe a parte, fuori dal totale: «VIA favorevoli scadute (più di 5 anni)» e «esito non noto» (n e MW per fascia) | `concorrenza.concorrenza` (`via.a_parte`), pagina, PDF (colonne con l'asterisco) |
+| D4 | concorrenza nel CSV, solo numeri aggregati (colonne per stato, righe a parte, Econnextion, fonte prevalente) e riga della cabina primaria; nota di licenza nell'intestazione | `fv_vincoli.js` (`sezioniConcorrenza`) |
+| D11 | PS267: zona 1 e 2 escludono sempre | registro `er_ps267` |
+| D12 | fasce PAI Po: A esclude/esclude, B condiziona/esclude, C segnala/**esclude**; in più (11:45) le fasce della variante PAI 2025 dal GeoPackage AdBPo, solo elaborazioni | registro, `er_fasce_pai_var_a/b/c`, `regioni/emilia_romagna.py` |
+| D13 | strade DBTR senza classifica: 20 m, **parametro dell'utente** (`fascia_strade_senza_classifica_m`, collegamento `fs`); fasce extraurbane sempre | `regioni/er_dbtr.py`, `analisi.analizza`, rotta, pagina, PDF («Parametri»), CSV |
+| D14 | siti contaminati ER: solo procedimenti aperti | `regioni/emilia_romagna.sito_aperto`, filtro in `archivio.valuta_strato` e `strati_rischi.fasce_archivio` |
+| D15 | PTPR ER: artt. 9–12 e 28 «segnala» con l'invito a controllare PTCP/PUG; art. 29 condiziona/esclude | `er_tutele_ptpr_sistemi`, `er_tutele_ptpr_29` |
+| D16 | CC BY-SA solo se uno strato CC BY-SA trova qualcosa; GeoJSON allineato; nota TZ-SAM sotto la tabella del cumulo; «CC BY 4.0*» nel piè di pagina | `avvisi.licenze`, `analisi.licenza_area_utile`, `report.Documento.asterisco_licenza`, relazione, pagina, CSV |
+| D17 | effetti di legge non modificabili, decisioni modificabili fino al minimo di legge; tolta la regola «al più critico» | registro (`origine_effetto`, `effetto_legge`, `norma_effetto`), `fv_vincoli.legge`, `analisi.minimo_legge`/`applica_scelte`/`bloccato`, rotta `/info`, pagina (lucchetto), PDF |
+| D18 | nella relazione «MWp degli impianti esistenti stimati dalla superficie» | `fv_vincoli_relazione.py`, pagina |
+| D19 | UCP Puglia: doline e reticolo RER escludono (decisione), città consolidata e strade/luoghi panoramici segnala/condiziona, soglie della 4.4.1 con la potenza dell'utente, note su coni visuali, agrivoltaico, artt. 81–82; alias `pug_pptr_ucp` | `regioni/puglia.py`, registro, `analisi.ALIAS_STRATI`, pagina |
+
+Procedura per il server (UCP ripartiti, strati nuovi dell'Emilia-Romagna, prove): [`../AGGIORNAMENTO_FV18_DECISIONI.md`](../AGGIORNAMENTO_FV18_DECISIONI.md).
+Prove: fase 18 tutte passate (`tests/test_strumenti_analista.py`, `test_ucp_puglia.py`, `test_er.py`, `test_concorrenza.py`,
+`test_tappa2.py` adattate e ampliate); fase 4 `test_fv_vincoli*.py`, `test_report.py`; fase 5 `test_fv_vincoli_browser.py`,
+`test_fv_vincoli_t5_browser.py`, `test_fv_cer.py`.
+
+Allegati della relazione (D9): non fatti qui; il materiale raccolto per regione è in
+[`ricerche/ALLEGATI_MATERIALE.md`](ricerche/ALLEGATI_MATERIALE.md).
+
+### Effetti di legge e decisioni (D17)
+
+**Legge** = l'effetto della lettura «norma» è imposto da una norma (divieto, fascia di rispetto, autorizzazione o verifica
+obbligatoria): non si allenta. **Decisione** = scelta di Paolo/EuGEnio (Natura 2000 e parchi per V5, letture prudenti,
+soglie, criteri tecnici, segnalazioni di fonti non ufficiali): si cambia fino al minimo di legge (colonna «minimo»; «—» =
+nessuno). La parte in più della lettura «prudente» è sempre una decisione. Per gli strati «idonea» e «informa» il campo è
+solo documentario (non si personalizzano). Un esito può dichiarare un minimo diverso da quello del registro quando dipende
+dagli elementi trovati (UCP del PPTR: doline e reticolo RER per decisione, gli altri contesti per legge; contesti sotto la
+soglia della 4.4.1).
+
+| Strato | Gruppo | norma / prudente | Origine | Minimo di legge | Motivo |
+|---|---|---|---|---|---|
+| `autostrade` | idonee | idonea / idonea | legge | — | area idonea per l'art. 11-bis c. 1 D.Lgs. 190/2024 |
+| `strade_principali` | idonee | informa / informa | decisione | — | informativo: scelta di EuGEnio di riportarlo |
+| `ferrovie` | idonee | idonea / idonea | legge | — | area idonea per l'art. 11-bis |
+| `zone_industriali` | idonee | idonea / idonea | legge | — | area idonea per l'art. 11-bis |
+| `stabilimenti` | idonee | idonea / idonea | legge | — | area idonea per l'art. 11-bis |
+| `aeroporti` | idonee | idonea / idonea | legge | — | area idonea per l'art. 11-bis |
+| `discariche` | idonee | idonea / idonea | legge | — | area idonea per l'art. 11-bis |
+| `servizio_idrico` | idonee | idonea / idonea | legge | — | area idonea per l'art. 11-bis |
+| `stazioni_elettriche` | idonee | informa / informa | decisione | — | informativo (leggi regionali diverse): scelta di EuGEnio |
+| `impianti_fv_osm` | cumulo | informa / informa | decisione | — | informativo (cumulo) |
+| `impianti_fv_tzsam` | cumulo | informa / informa | decisione | — | informativo (cumulo) |
+| `econnextion` | cumulo | informa / informa | decisione | — | informativo (concorrenza) |
+| `natura2000` | ambiente | esclude / esclude | decisione | condiziona | V5: l'esclusione è una decisione; per legge serve la VIncA |
+| `aree_protette` | ambiente | esclude / esclude | decisione | condiziona | V5: l'esclusione è una decisione; per legge serve il nulla osta (divieti solo in alcune zone dei piani dei parchi) |
+| `iba` | ambiente | segnala / condiziona | decisione | — | nessun vincolo proprio: scelta prudente di EuGEnio |
+| `ramsar` | ambiente | condiziona / esclude | legge | condiziona | bene paesaggistico art. 142 c. 1 i: autorizzazione paesaggistica |
+| `paesaggio_136` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `paesaggio_142_acque` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `paesaggio_142_boschi` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica e trasformazione del bosco autorizzata |
+| `paesaggio_142_montagne` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `paesaggio_142_umide` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `paesaggio_142_usi_civici` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica e mutamento di destinazione autorizzato |
+| `paesaggio_142_vulcani` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `paesaggio_142_archeo` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica con parere della Soprintendenza |
+| `beni_culturali_vincolati` | beni_culturali | condiziona / esclude | legge | condiziona | autorizzazione della Soprintendenza (artt. 21, 45) |
+| `beni_culturali_schedati` | beni_culturali | segnala / condiziona | legge | segnala | verifica dell'interesse culturale (art. 12): da verificare |
+| `aree_archeologiche` | beni_culturali | condiziona / esclude | legge | condiziona | autorizzazione della Soprintendenza |
+| `unesco` | beni_culturali | segnala / condiziona | decisione | — | le zone UNESCO non sono un vincolo di per sé: scelta di EuGEnio |
+| `frane_pai_p4` | rischi | esclude / esclude | legge | esclude | norme di attuazione dei PAI: nuove opere vietate |
+| `frane_pai_p3` | rischi | esclude / esclude | legge | esclude | norme di attuazione dei PAI: opere ammesse solo in casi limitati |
+| `frane_pai_p2` | rischi | condiziona / esclude | legge | condiziona | norme dei PAI: studio di compatibilità |
+| `frane_pai_p1` | rischi | condiziona / condiziona | decisione | — | norme dei PAI di regola senza condizioni proprie (rinvio agli strumenti urbanistici): condizione prudente di EuGEnio |
+| `frane_pai_aa` | rischi | condiziona / esclude | legge | condiziona | norme dei PAI: aree da studiare (in alcuni PAI come P4) |
+| `alluvioni_p3` | rischi | esclude / esclude | legge | esclude | norme dei PAI sulle aree a pericolosità elevata: divieti |
+| `alluvioni_p2` | rischi | condiziona / esclude | legge | condiziona | norme dei PAI: studio di compatibilità idraulica |
+| `alluvioni_p1` | rischi | condiziona / condiziona | decisione | — | il PGRA non pone condizioni proprie nelle aree P1: condizione prudente di EuGEnio |
+| `iffi_frane` | rischi | segnala / condiziona | decisione | — | inventario conoscitivo, non vincolante |
+| `vincolo_idrogeologico` | rischi | condiziona / condiziona | legge | condiziona | R.D.L. 3267/1923: autorizzazione ai movimenti di terreno |
+| `incendi_regionali` | rischi | esclude / esclude | legge | esclude | L. 353/2000 art. 10 c. 1: divieti per 10 e 15 anni |
+| `incendi_effis` | rischi | segnala / condiziona | decisione | — | rilievi satellitari, non il catasto comunale: segnalazione di EuGEnio |
+| `sin` | rischi | idonea / idonea | legge | — | area idonea per l'art. 11-bis c. 1 lett. b |
+| `siti_bonifica` | rischi | segnala / segnala | legge | segnala | anagrafe dei siti (art. 251 D.Lgs. 152/2006): da verificare |
+| `uso_suolo_agricolo` | suolo | informa / informa | legge | — | base del divieto dell'art. 11-bis c. 2 (applicato dalle regole delle aree idonee) |
+| `uso_suolo_bosco` | suolo | segnala / esclude | legge | segnala | bosco = bene paesaggistico (art. 142 c. 1 g), da verificare sulla carta forestale |
+| `suolo_consumato` | suolo | informa / informa | legge | — | criteri dell'art. 11-bis c. 1 lett. l |
+| `cave_miniere` | suolo | idonea / idonea | legge | — | area idonea per l'art. 11-bis c. 1 lett. c |
+| `pendenza_forte` | sole | informa / informa | decisione | — | informativo |
+| `pendenza_area_utile` | sole | esclude / esclude | decisione | — | criterio tecnico di EuGEnio con soglia modificabile |
+| `esposizione_nord` | sole | segnala / segnala | decisione | — | criterio tecnico di EuGEnio |
+| `er_paesaggio_136` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `er_paesaggio_142_acque` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `er_paesaggio_142_montagne` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `er_paesaggio_142_parchi` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `er_paesaggio_142_boschi` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica e trasformazione del bosco autorizzata |
+| `er_paesaggio_142_usi_civici` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica e mutamento di destinazione autorizzato |
+| `er_paesaggio_142_umide` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `er_paesaggio_142_archeo` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica con parere della Soprintendenza |
+| `er_tutele_ptpr` | paesaggio | condiziona / condiziona | legge | condiziona | norme del PTPR/PTCP sugli ulteriori contesti: condizioni (cartografia ricognitiva) |
+| `er_alberi_monumentali` | paesaggio | segnala / condiziona | legge | segnala | L. 10/2013 art. 7: abbattimento vietato (da verificare la pertinenza) |
+| `er_geositi` | paesaggio | segnala / condiziona | legge | segnala | L.R. 9/2006: tutela della geodiversità, da verificare |
+| `er_beni_archeologici` | beni_culturali | condiziona / esclude | legge | condiziona | autorizzazione della Soprintendenza |
+| `er_alluvioni_p3` | rischi | esclude / esclude | legge | esclude | PAI Po e PAI regionali: divieti nelle aree P3 |
+| `er_alluvioni_p2` | rischi | condiziona / esclude | legge | condiziona | norme dei PAI: condizioni |
+| `er_alluvioni_p1` | rischi | condiziona / condiziona | decisione | — | nessuna condizione propria nelle aree P1: condizione prudente di EuGEnio |
+| `er_alluvioni_pgra3_p3` | rischi | esclude / esclude | legge | esclude | misure temporanee di salvaguardia del III ciclo (Delibere CIP AdBPo 10 e 11/2025) |
+| `er_alluvioni_pgra3_p2` | rischi | condiziona / esclude | legge | condiziona | misure temporanee di salvaguardia: condizioni |
+| `er_alluvioni_pgra3_p1` | rischi | condiziona / condiziona | decisione | — | nessuna condizione propria nelle aree P1: condizione prudente di EuGEnio |
+| `er_rischio_alluvioni` | rischi | segnala / condiziona | decisione | — | classi di rischio informative |
+| `er_frane_p4` | rischi | esclude / esclude | legge | esclude | misure temporanee di salvaguardia della variante PAI 2025: divieti |
+| `er_frane_p3` | rischi | esclude / esclude | legge | esclude | misure temporanee di salvaguardia della variante PAI 2025: divieti |
+| `er_frane_p2` | rischi | condiziona / esclude | legge | condiziona | misure temporanee di salvaguardia: condizioni |
+| `er_frane_p1` | rischi | condiziona / condiziona | decisione | — | nessuna condizione propria nelle aree P1: condizione prudente di EuGEnio |
+| `er_ps267` | rischi | esclude / esclude | legge | esclude | PS267: zona 1 inedificabile, zona 2 con forti limitazioni (D11: esclude sempre) |
+| `er_fasce_pai_a` | rischi | esclude / esclude | legge | esclude | PAI Po NTA art. 29: fascia A, divieti |
+| `er_fasce_pai_b` | rischi | condiziona / esclude | legge | condiziona | PAI Po NTA art. 30: fascia B, condizioni |
+| `er_fasce_pai_c` | rischi | segnala / esclude | legge | segnala | PAI Po NTA art. 31: rinvio ai piani (D12: prudente esclude) |
+| `er_frane_inventario` | rischi | segnala / condiziona | decisione | — | inventario conoscitivo |
+| `er_frane_2023` | rischi | condiziona / esclude | legge | condiziona | indirizzi normativi e misure temporanee dei decreti AdBPo 32/2024 e 13/2025 |
+| `er_incendi` | rischi | esclude / esclude | legge | esclude | L. 353/2000 art. 10 c. 1: divieti per 10 e 15 anni |
+| `er_microzonazione` | rischi | segnala / condiziona | decisione | — | studi di microzonazione: informazione per il progetto |
+| `er_siti_contaminati` | rischi | segnala / segnala | legge | segnala | anagrafe dei siti (art. 251 D.Lgs. 152/2006): da verificare |
+| `er_rir` | rischi | segnala / condiziona | legge | segnala | D.Lgs. 105/2015 e D.M. 9/5/2001: compatibilità con le aree di danno, da verificare |
+| `er_uso_suolo_agricolo` | suolo | informa / informa | legge | — | base del divieto dell'art. 11-bis c. 2 |
+| `er_uso_suolo_bosco` | suolo | segnala / esclude | legge | segnala | bosco = bene paesaggistico, da verificare sulla carta forestale |
+| `er_cave` | suolo | idonea / idonea | legge | — | area idonea (art. 11-bis c. 1 lett. c) |
+| `er_discariche` | idonee | informa / informa | decisione | — | informativo |
+| `er_capacita_uso` | suolo | informa / informa | decisione | — | informazione agronomica |
+| `er_colture` | suolo | informa / informa | decisione | — | informazione (L.R. 5/2026: attestazione dell'agronomo) |
+| `er_impianti_fv` | cumulo | informa / informa | decisione | — | informativo (cumulo) |
+| `er_dbtr_elettrodotti` | rete | segnala / condiziona | legge | segnala | DPA del D.M. 29/5/2008 e servitù di elettrodotto: da verificare |
+| `er_dbtr_strade` | idonee | esclude / esclude | legge | esclude | D.Lgs. 285/1992 art. 16 e D.P.R. 495/1992 art. 26: fasce di rispetto fuori dai centri abitati |
+| `er_dbtr_ferrovie` | idonee | esclude / esclude | legge | esclude | D.P.R. 753/1980 art. 49: 30 m |
+| `er_dbtr_cimiteri` | idonee | condiziona / esclude | legge | condiziona | R.D. 1265/1934 art. 338: 200 m riducibili dal Comune |
+| `er_dbtr_aeroporti` | idonee | segnala / segnala | legge | segnala | Codice della navigazione art. 707: verifiche ENAC |
+| `pug_pptr_bp_136` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146; NTA PPTR art. 79) |
+| `pug_pptr_bp_142` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146; NTA PPTR artt. 41–80) |
+| `pug_pptr_ucp_esclude` | paesaggio | esclude / esclude | legge | esclude | NTA del PPTR: impianti FER «non ammissibili» salvo la 4.4.1 (doline e reticolo RER: decisione D19, minimo di legge «condiziona») |
+| `pug_pptr_ucp_condiziona` | paesaggio | condiziona / esclude | legge | condiziona | NTA del PPTR: accertamento di compatibilità (artt. 89, 91), saggi archeologici (art. 81 c. 3 bis) |
+| `pug_pptr_ucp_segnala` | paesaggio | segnala / condiziona | legge | segnala | NTA del PPTR: solo indirizzi e direttive (prudente condiziona: D19.3) |
+| `pug_pptr_vincolo_idrogeologico` | rischi | condiziona / condiziona | legge | condiziona | R.D.L. 3267/1923: autorizzazione |
+| `pug_rr24_non_idonee` | idonee | segnala / condiziona | legge | segnala | R.R. 24/2010: non idoneità, non divieto (Corte cost. 156/2026); prudente condiziona: D6 |
+| `pug_pai_alluvioni_ap` | rischi | esclude / esclude | legge | esclude | PAI Puglia NTA artt. 6–7: divieti |
+| `pug_pai_alluvioni_mp` | rischi | condiziona / esclude | legge | condiziona | PAI Puglia NTA art. 8: condizioni |
+| `pug_pai_alluvioni_bp` | rischi | condiziona / condiziona | legge | condiziona | PAI Puglia NTA art. 9: condizioni |
+| `pug_pai_rischio` | rischi | segnala / condiziona | decisione | — | classi di rischio informative |
+| `pug_sin` | rischi | idonea / idonea | legge | — | area idonea (art. 11-bis c. 1 lett. b) |
+| `pug_impianti_fer_2122` | cumulo | informa / informa | decisione | — | informativo (cumulo) |
+| `pug_incendi_eventi` | rischi | segnala / segnala | decisione | — | punti degli incendi, non i perimetri: segnalazione di EuGEnio |
+| `bas_ppr_136` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `bas_ppr_142_acque` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `bas_ppr_142_montagne` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `bas_ppr_142_boschi` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `bas_ppr_142_umide` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `bas_ppr_142_vulcani` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `bas_ppr_142_archeo` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
+| `bas_ppr_beni_culturali` | beni_culturali | condiziona / esclude | legge | condiziona | autorizzazione della Soprintendenza |
+| `bas_ppr_143` | paesaggio | condiziona / condiziona | legge | condiziona | norme del PPR sugli ulteriori contesti: condizioni |
+| `bas_sin` | rischi | idonea / idonea | legge | — | area idonea (art. 11-bis c. 1 lett. b) |
+| `bas_capacita_uso_suoli` | suolo | informa / informa | decisione | — | informazione agronomica |
+| `umb_aree_idonee` | idonee | idonea / idonea | legge | — | L.R. Umbria 7/2025 art. 3 (al più «idonea da confermare»: D8) |
+| `umb_zone_accelerazione` | idonee | informa / informa | decisione | — | informativo (PRIZAT preadottato) |
+| `progetti_via_mase` | rete | informa / informa | decisione | — | informativo (concorrenza) |
+| `progetti_via_er` | rete | informa / informa | decisione | — | informativo (concorrenza) |
+| `impianti_fer_puglia` | rete | informa / informa | decisione | — | informativo (concorrenza) |
+| `linee_elettriche_at` | idonee | segnala / segnala | legge | segnala | servitù di elettrodotto e DPA: da verificare |
+| `er_tutele_ptpr_sistemi` | paesaggio | segnala / segnala | decisione | — | D15: «segnala» con l'invito a controllare PTCP/PUG |
+| `er_tutele_ptpr_29` | rischi | condiziona / esclude | legge | condiziona | PTPR art. 29 e L. 445/1908: interventi limitati (D15: prudente esclude) |
+| `er_fasce_pai_var_a` | rischi | esclude / esclude | legge | esclude | PAI Po NTA art. 29 estesa dal progetto di variante (in salvaguardia) |
+| `er_fasce_pai_var_b` | rischi | condiziona / esclude | legge | condiziona | PAI Po NTA art. 30 (variante in salvaguardia) |
+| `er_fasce_pai_var_c` | rischi | segnala / esclude | legge | segnala | PAI Po NTA art. 31 (D12: prudente esclude) |
+
+**Casi dubbi (decisioni aperte per Paolo)**:
+1. `frane_pai_p3` e `alluvioni_p3` (e gli equivalenti regionali): «legge» perché le norme dei PAI vietano le nuove opere,
+   ma alcuni PAI ammettono opere di interesse pubblico (il FV lo è, D.Lgs. 387/2003 art. 12) con studio di compatibilità:
+   in quei bacini l'esclusione sarebbe in parte una decisione.
+2. `er_ps267`: zona 2 «con forti limitazioni», non inedificabile: l'esclusione della zona 2 (D11) è in parte una
+   decisione; l'archivio non distingue le zone nell'esito.
+3. `er_dbtr_strade`: le fasce del Codice della strada sono di legge, ma la fascia di 20 m per le strade senza classifica
+   (D13) e l'applicazione delle fasce extraurbane anche nei centri abitati sono decisioni; l'esito non le separa (minimo
+   di legge = tutta la fascia).
+4. `frane_pai_p1`, `alluvioni_p1`, `er_*_p1`: classificate «decisione» (le norme non pongono condizioni proprie nelle
+   aree P1): il minimo di legge è nessuno.
+5. `aree_protette`: minimo di legge «condiziona» (nulla osta), ma nelle zone A dei piani dei parchi la legge vieta: il
+   dato non distingue le zone.
+6. `pug_pptr_ucp_segnala`: «legge» con effetto «segnala», ma l'accertamento di compatibilità (NTA art. 89) è obbligatorio
+   per ogni modifica dello stato dei luoghi negli UCP: si potrebbe considerare un minimo «condiziona».
+7. `er_tutele_ptpr`: norme del PTPR/PTCP, ma il mosaico è ricognitivo: classificato «legge» (condiziona).
+8. `uso_suolo_bosco`, `er_uso_suolo_bosco`: «legge» con «segnala» (il bosco è un bene paesaggistico, ma la carta
+   dell'uso del suolo non è la carta forestale).
+
 ## Comandi
 
 Sull'host, con il venv della fase (`python -m venv .venv && .venv/bin/pip install -r requirements.txt`), dalla cartella
@@ -579,8 +769,8 @@ Econnextion e prove pronti; archivi da costruire sul server. Ricerca, fonti, lic
   IPC = 100·S_IT/AVA, R_AVA = 6·√(S_i/π), soglia 3; senza togliere le aree non idonee e senza gli impianti solo
   autorizzati, quindi è un valore minimo; `applicabile` solo in Puglia).
 - `progetti_iter` (se c'è `econnextion.sqlite`): comuni toccati dalla fascia più ampia con la quota di superficie dentro,
-  MW per stato dell'iter ripartiti per quella quota, somma pesata per maturità (pesi in `econnextion.PESI_STATO`). Solo
-  numeri: nessuna riga del file Terna.
+  MW per stato dell'iter ripartiti per quella quota (totali lordi per stato, senza pesi: decisione di Paolo, 02/12/2026,
+  D1). Solo numeri: nessuna riga del file Terna.
 - `cabina_primaria`: se `ctx["cabine"]` c'è, la più vicina con `distanza_m` (vedi sotto).
 - Tempo: 0,02–0,09 s a 30 km in Puglia e nel Viterbese; prova con 30.000 impianti sintetici < 2 s.
 
@@ -675,8 +865,10 @@ Tappa 3a, 01/12/2026 (ramo `claude/fv18-tappa-t3a`): adattatori dell'Emilia-Roma
 (`ricerche/ER_1_*.md`, `ER_2_*.md`, `ER_3_*.md`). Moduli **`fv_vincoli/regioni/emilia_romagna.py`** e
 **`fv_vincoli/regioni/er_dbtr.py`** (DBTR dal vivo), con la convenzione della tappa 3 definita dalla tappa 3b
 (`regioni/__init__.py`, copiato tale e quale, come la riga in fondo ad `analisi.esiti_strati` e i nomi di modulo con il
-punto in `fv_vincoli.modulo`). 45 strati nel registro sotto «tappa 3a: Emilia-Romagna», tutti `regione = copertura =
-"Emilia-Romagna"`, `modulo = "regioni.emilia_romagna"`, licenza **CC BY 4.0**, `mostrabile = true`, id con il prefisso `er_`.
+punto in `fv_vincoli.modulo`). 45 strati nel registro sotto «tappa 3a: Emilia-Romagna», più 5 aggiunti il 02/12/2026 in
+fondo al registro (`er_tutele_ptpr_sistemi`, `er_tutele_ptpr_29`, D15; `er_fasce_pai_var_a/b/c`, variante PAI 2025), tutti
+`regione = copertura = "Emilia-Romagna"`, `modulo = "regioni.emilia_romagna"`, id con il prefisso `er_`; licenza **CC BY
+4.0** e `mostrabile = true` tranne le fasce della variante (licenza non dichiarata: solo elaborazioni).
 
 ### Regionale al posto del nazionale
 
@@ -699,19 +891,22 @@ In `regole_idonee.toml` (`[ruoli]`) aggiunti gli id `er_*` ai ruoli `agricolo`, 
 | `er_paesaggio_142_parchi` (f, con le aree di protezione esterna) | – | condiziona / esclude | WFS Patrimonio culturale `rer_parchi_riserve_pl` |
 | `er_paesaggio_142_usi_civici` | `paesaggio_142_usi_civici` | condiziona / esclude | 286 aree accertate, 194 punti incerti, presenza per i 330 Comuni |
 | `er_tutele_ptpr` | – | condiziona / condiziona (ricognitivo) | mosaico PTPR/PTCP, artt. 13, 15, 17–23, 25 |
+| `er_tutele_ptpr_sistemi` (artt. 9–12, 28) | – | segnala / segnala, con l'invito a controllare PTCP/PUG (D15) | mosaico PTPR/PTCP |
+| `er_tutele_ptpr_29` (abitati da consolidare) | – | condiziona / esclude (D15) | mosaico PTPR/PTCP, art. 29 |
 | `er_alberi_monumentali`, `er_geositi` | – | segnala / condiziona | WFS Patrimonio culturale, catasto dei geositi |
 | `er_beni_archeologici` (diretta/indiretta nel tipo) | `aree_archeologiche` | condiziona / esclude | WFS Patrimonio culturale `ba_v_vincoli_pl` |
 | `er_alluvioni_p3/p2/p1` (PGRA vigente) | `alluvioni_p3/p2/p1` (ISPRA, CC BY-SA) | come gli ISPRA | AdBPo GeoNode, `<uom>_p{n}_<ambito>_vigente` |
 | `er_alluvioni_pgra3_p3/p2/p1` (III ciclo, in salvaguardia, accanto al vigente) | – | come sopra | AdBPo `<uom>_{h,m,l}_<ambito>_pda2025` |
 | `er_rischio_alluvioni` (R1–R4) | – | segnala / condiziona | AdBPo `aaa02_f_itb2018_classrisk` |
 | `er_frane_p4/p3/p2/p1` (variante PAI 2025, in salvaguardia) | `frane_pai_p4…p1` | come gli ISPRA | AdBPo `dissesto_versante_20260127`; solo UoM Reno, Romagnoli, Marecchia-Conca (nel bacino del Po resta ISPRA) |
-| `er_ps267` | – | esclude / esclude (da confermare) | AdBPo `ps267_20260127` |
-| `er_fasce_pai_a/b/c` | – | A esclude; B condiziona/esclude; C segnala/condiziona | AdBPo `paipo_fascia{a,b,c}_dis_fiume_vigente` |
+| `er_ps267` | – | esclude / esclude: zona 1 e zona 2 sempre (decisione di Paolo, 02/12/2026, D11) | AdBPo `ps267_20260127` |
+| `er_fasce_pai_a/b/c` | – | A esclude/esclude; B condiziona/esclude; C segnala/**esclude** (D12) | AdBPo `paipo_fascia{a,b,c}_dis_fiume_vigente` |
+| `er_fasce_pai_var_a/b/c` (variante PAI 2025: Reno, Romagnoli, Marecchia-Conca; **solo elaborazioni**) | – | come le vigenti (D12); con le vigenti vince la più severa | AdBPo, GeoPackage `PAI_Po_FasceFluviali.gpkg` (29/01/2026, EPSG:3035) |
 | `er_frane_inventario` (a1 attive, a2 quiescenti) | `iffi_frane` (CC BY-SA) | segnala / condiziona | carta inventario 1:10.000 (zip 158 MB) |
 | `er_frane_2023` (fascia 20 m ricostruita) | – | condiziona / esclude | frane del maggio 2023, agg. nov. 2025 |
 | `er_incendi` (solo bosco e pascolo, ultimi 15 anni) | `incendi_regionali` | esclude / esclude | catasto regionale 2003–2025; nota «verificare il catasto comunale» |
 | `er_microzonazione` (zone instabili L1–L3) | – | segnala / condiziona | WebMS (DPC, CNR-IGAG); Comune senza studio → «non disponibile» |
-| `er_siti_contaminati` (punti, `idoneita = da_verificare`, `fasce`) | `siti_bonifica` | segnala | anagrafe regionale (CSV, 1.455 siti) |
+| `er_siti_contaminati` (punti, `idoneita = da_verificare`, `fasce`; **solo procedimenti aperti**, D14) | `siti_bonifica` | segnala | anagrafe regionale (CSV, 1.455 siti) |
 | `er_rir` | – | segnala / condiziona | ARPAE, perimetri RIR (REST; lo zip del catalogo dà 404) |
 | `er_uso_suolo_agricolo`, `er_uso_suolo_bosco` (dissolti per classe e cella) | `uso_suolo_agricolo`, `uso_suolo_bosco` | informa; segnala / esclude | uso del suolo 2023 1:10.000 (WFS a tessere) |
 | `er_cave` (Qa, Qi, Qq) | `cave_miniere` | idonea (con `fasce`) | idem |
@@ -729,7 +924,8 @@ Archivi ausiliari (senza voce nel registro): `er_comuni` (Comuni e presenza di u
 
 WFS 401 e scarico con credenziali: si interroga il WMS. Per strato una GetMap in EPSG:25832 (~1 m/pixel, 10 m per gli
 aeroporti), i pixel disegnati diventano poligoni, un GetFeatureInfo per pezzo (al più 12) dà classifica e tipo; fasce:
-strade A 60, B 40, C 30, D–F 20, vicinali 10 m (classifica mancante → 20 m) dall'asse più mezza carreggiata indicativa;
+strade A 60, B 40, C 30, D–F 20, vicinali 10 m (classifica mancante → 20 m, **parametro dell'utente** `fascia_strade_senza_classifica_m`:
+decisione di Paolo, 02/12/2026, D13; fasce extraurbane sempre) dall'asse più mezza carreggiata indicativa;
 ferrovie 30 m dalla piattaforma; cimiteri 200 m (solo `Ty_sub = 8`); elettrodotti DPA 46 m («prudente» 68 m); aeroporti
 entro 5 km. Prove dal vivo del 01/12: 3–11 s per terreno (cinque strati in parallelo), copia in memoria per un'ora. Si
 spegne con `FV_VINCOLI_DBTR=0` o `ctx["dbtr_dal_vivo"] = False` (esito «non disponibile» con il motivo). Limiti: geometria
@@ -836,18 +1032,26 @@ server: [`../AGGIORNAMENTO_FV18_UCP.md`](../AGGIORNAMENTO_FV18_UCP.md).
 
 | Strato | Contesti | Norma / prudente |
 |---|---|---|
-| `pug_pptr_ucp_esclude` | versanti, lame e gravine, grotte, geositi, inghiottitoi, cordoni dunari, sorgenti, aree di rispetto dei boschi, aree umide, prati e pascoli, formazioni arbustive, siti di rilevanza naturalistica, aree di rispetto dei parchi, testimonianze della stratificazione (siti, tratturi) e loro aree di rispetto, paesaggi rurali, coni visuali | esclude / esclude |
-| `pug_pptr_ucp_condiziona` | reticolo idrografico della RER (art. 47), aree a rischio archeologico (art. 81 c. 3 bis), doline (nessuna misura propria), contesti nuovi non ancora classificati | condiziona / esclude |
-| `pug_pptr_ucp_segnala` | città consolidata, luoghi panoramici, strade a valenza paesaggistica e panoramiche (solo indirizzi e direttive) | segnala / segnala |
+| `pug_pptr_ucp_esclude` | versanti, lame e gravine, grotte, geositi, inghiottitoi, cordoni dunari, sorgenti, aree di rispetto dei boschi, aree umide, prati e pascoli, formazioni arbustive, siti di rilevanza naturalistica, aree di rispetto dei parchi, testimonianze della stratificazione (siti, tratturi) e loro aree di rispetto, paesaggi rurali, coni visuali; **doline** (D19.1) e **reticolo idrografico della RER** (D19.2) per decisione | esclude / esclude |
+| `pug_pptr_ucp_condiziona` | aree a rischio archeologico (art. 81 c. 3 bis), contesti nuovi non ancora classificati | condiziona / esclude |
+| `pug_pptr_ucp_segnala` | città consolidata, luoghi panoramici, strade a valenza paesaggistica e panoramiche (solo indirizzi e direttive) | segnala / **condiziona** (D19.3) |
 
 - Perché «esclude» anche nella lettura «norma»: le NTA dichiarano non ammissibili gli impianti di energia «fatta
   eccezione» per quelli della 4.4.1 parte seconda, che per il FV ammette solo moduli sugli edifici e a terra fino a 3 kW
-  (in pochi contesti 20 o 200 kW). Per la regola prudente delle scelte dell'analista lo strato «vieta» (giudizio al più
-  «critico» se l'utente toglie l'esclusione).
+  (in pochi contesti 20 o 200 kW). È un effetto **di legge** (D17): «Personalizza» non lo allenta, salvo per doline e
+  reticolo RER, che escludono per decisione (minimo di legge «condiziona», accertamento degli artt. 89 e 91: l'esito ha
+  `_geom_legge`, `effetto_legge`, `norma_legge`).
+- **Impianti piccolissimi (D19.4)**: con la potenza inserita dall'utente, nei contesti dove la 4.4.1 ammette il FV a terra
+  (`SOGLIE_UCP_KW`: siti di rilevanza naturalistica, aree di rispetto dei parchi, coni visuali 3 kW; «Murgia Alta» 200 kW
+  con il piano aziendale) una potenza **fino alla soglia** fa «condiziona» invece di «esclude» (`puglia._ucp_esclude`); la
+  nota sulle soglie c'è sempre. Coni visuali senza fasce A/B/C (D19.5), agrivoltaico escluso con la nota sulla
+  giurisprudenza (D19.6), artt. 81–82 con la nota sulle zone rurali (D19.7): note dell'esito e materiale per l'allegato 2.
+- Alias: il vecchio id `pug_pptr_ucp` vale nei collegamenti salvati e negli effetti scelti (`analisi.ALIAS_STRATI`, pagina).
 - Tabella in `regioni/puglia.py` (`UCP_CONTESTI`, `contesto_ucp`); ogni elemento degli archivi ha negli attributi
   `contesto`, `articolo_nta`, `effetto_nta`, `certezza`; la nota dell'esito elenca i contesti trovati con l'articolo.
 - Un solo scarico dal SIT per i tre archivi; `--solo pug_pptr_ucp` vale ancora (costruisce i tre). Senza rete, dal vecchio
-  archivio unico: `python -m fv_vincoli.regioni.puglia ripartisci-ucp --dest DIR`.
+  archivio unico **o dai tre archivi già costruiti** (per applicare la tabella di D19: doline e reticolo RER passano a
+  «esclude»): `python -m fv_vincoli.regioni.puglia ripartisci-ucp --dest DIR`.
 - Nessun riferimento al vecchio id in `regole_idonee.toml` (gli UCP non sono «beni tutelati» per l'art. 11-bis c. 4
   lett. m), in `fase4-server` e in `fase5-sito` (la pagina legge gli strati dal registro).
 - Prove: `tests/test_ucp_puglia.py` (24 prove, senza rete: ogni strato UCP del servizio classificato, effetti per tipo,
@@ -858,12 +1062,14 @@ server: [`../AGGIORNAMENTO_FV18_UCP.md`](../AGGIORNAMENTO_FV18_UCP.md).
   «Murgia Alta», art. 73; aree di rispetto dei boschi, art. 63) su tutto il terreno, 0 m², «non fattibile» in tutte e
   due le letture.
 
-### Da confermare con Paolo
+### Decisioni di Paolo (02/12/2026, D19)
 
-Doline e reticolo RER in «condiziona» (o «esclude»?); contesti senza misure in «segnala» (o prudente «condiziona», visto
-l'accertamento obbligatorio?); eccezioni per impianti piccolissimi solo in nota; coni visuali senza fasce A/B/C;
-agrivoltaico trattato come FV; artt. 81–82 solo nelle zone rurali; testo delle NTA del 2015 senza varianti trovate.
-Dettagli nella ricerca, § 5.
+Doline e reticolo RER escludono sempre (D19.1–2); città consolidata, luoghi e strade panoramiche segnala / condiziona
+(D19.3); impianti piccolissimi con la potenza dell'utente (D19.4); coni visuali, agrivoltaico e artt. 81–82 escludono con
+la nota (D19.5–7). Resta in DA_FARE: ricontrollare se esce un testo coordinato delle NTA (D19.8). Caso dubbio per Paolo: le
+soglie della 4.4.1 sono lette solo nei contesti dove la ricerca ha trovato una soglia per il FV a terra (il § 1 della
+ricerca dice «fino a 3 kW» in generale, la tabella «solo FV sugli edifici» per molti contesti): da ricontrollare
+sull'elaborato 4.4.1 (`ricerche/ALLEGATI_MATERIALE.md`).
 
 ## Iter e concorrenza (tappa 4)
 
@@ -900,8 +1106,12 @@ ritirata), `sconosciuto`. Nessun nome di persona né proponente.
   MASE e in ViaVas (stesso comune, potenza ±2 %) una volta sola; Puglia = poligoni autorizzati o in valutazione non
   realizzati, 0,65 MWp/ha, nel comune del loro centro.
 - **Per comune il massimo tra le fonti**, non la somma (vedono in buona parte gli stessi progetti): stima per difetto.
-- Stima pesata con pesi di maturità indicativi: Econnextion `PESI_STATO`; VIA in corso 0,20, preliminare 0,10, favorevole
-  0,35; Puglia in valutazione 0,20, autorizzato 0,60 (**da confermare con Paolo**).
+- **Niente pesi né stime pesate** (decisione di Paolo, 02/12/2026, D1): solo totali lordi divisi per stato (VIA
+  preliminare, in corso, favorevole; Puglia in valutazione, autorizzato; Econnextion per stato dell'iter).
+- **Righe a parte, fuori dal totale** (D2): «VIA favorevoli scadute (più di 5 anni)» e «esito non noto» (procedure
+  concluse senza esito o stato non riconosciuto), numero e MW per fascia (`via.a_parte`).
+- **CSV** (D4): la concorrenza entra nel CSV della pagina con i soli numeri aggregati per fascia (colonne per stato, righe
+  a parte, Econnextion, fonte prevalente) e una riga per la cabina primaria; nota di licenza nell'intestazione.
 - Cabina primaria più vicina con la saturazione di e-distribuzione (dalla rete del server). Solo numeri: per Terna
   decisione del 20/11, per MASE, ViaVas e SIT Puglia perché la licenza non è dichiarata.
 
@@ -925,12 +1135,12 @@ python -m fv_vincoli.concorrenza 15.90 41.27 /srv/energia/dati/fv_vincoli       
 
 Aggiornamento consigliato: una volta al mese, come Econnextion.
 
-### Da confermare con Paolo
+### Decisioni di Paolo (02/12/2026)
 
-1. Pesi di maturità di VIA e anagrafe e la regola dei 5 anni per le VIA favorevoli.
-2. Lettere per la licenza: MASE (DG Valutazioni ambientali), Regione Emilia-Romagna (Area VIA), Regione Puglia (SIT e
-   anagrafe FER); Piemonte (SIVIA) e Liguria hanno servizi con le geometrie dei progetti in VIA: prossimi da provare.
-3. Se mettere i numeri della concorrenza anche nel CSV scaricabile (ora solo pagina e PDF).
+1. Pesi di maturità: tolti (D1); VIA favorevoli di più di 5 anni ed esito non noto in righe a parte (D2).
+2. Lettere per la licenza: MASE, Regione Emilia-Romagna (ViaVas), Regione Puglia (anagrafe FER) (D3, lettere a parte);
+   Piemonte (SIVIA) e Liguria in DA_FARE.
+3. Concorrenza nel CSV: sì, solo numeri aggregati (D4).
 
 ## Strumenti dell'analista (tappa 5)
 
@@ -949,19 +1159,23 @@ Nessun archivio nuovo: **niente da fare sul server** oltre al solito aggiornamen
   sconosciuto o effetto non cambiabile → 422). Nel contesto dei moduli: `ctx["effetti_utente"]`. Nel collegamento in forma
   compatta: `eu=natura2000.s~paesaggio.e` (`e`, `c`, `s`).
 - `analisi.applica_scelte`: si applica **dopo la lettura** e **dopo** `idonee.classifica` (le aree idonee seguono la legge,
-  non il criterio dell'analista), a tutte e due le letture: `effetto`, `effetto_prudente` e `letture[*]` diventano quello
-  scelto, l'originale resta in `effetti_originali`. Passando a «esclude» la parte esclusa è quella della lettura che già
+  non il criterio dell'analista), a tutte e due le letture, **mai sotto il minimo di legge** (D17, sotto): `effetto`,
+  `effetto_prudente` e `letture[*]` diventano quello applicato, l'originale resta in `effetti_originali`. Passando a «esclude» la parte esclusa è quella della lettura che già
   escludeva (o tutta la parte coperta); passando a un effetto più lieve non esclude più niente.
 - Risposta: `effetti_utente`, `parametri.effetti_utente`, `scelte_analista` (una riga per strato toccato: chiave usata,
-  effetti nelle due letture, scelto, `differenza` per lettura e `differenza_lettura` = «uguale», «più severa», «meno
-  severa», esito, `vieta`, `tetto`, `nota`). Nella pagina tabella «Scelte dell'analista» sotto il giudizio; nel PDF sezione
-  «Scelte dell'analista»; nel CSV una sezione.
-- **Regola prudente (da confermare con Paolo)**: si può togliere l'esclusione anche a uno strato che vieta, ma se lo strato
-  tocca il terreno (interferenza o fascia) il giudizio di quella lettura è **al più «critico»**, con la nota in testa ai
-  motivi (`tetto_giudizio`). «Vietano» = gli strati che escludono nella lettura «norma» (frane P4–P3, alluvioni P3, incendi,
-  Natura 2000…) più Natura 2000 e parchi (`VIETANO`, V5: il registro dà ai parchi «condiziona» nella «norma», quindi per i
-  parchi la regola scatta nella lettura «prudente»). Esclusa la pendenza (`SENZA_TETTO`): ha la sua soglia modificabile.
-  Rendere più severo uno strato non ha limiti.
+  effetti nelle due letture, scelto, `applicato` e `bloccata` per lettura, `legge` = {origine, effetto, norma},
+  `differenza` per lettura e `differenza_lettura`, esito, `avviso`), `avvisi_scelte`. Nella pagina tabella «Scelte
+  dell'analista» sotto il giudizio (colonne «Applicata» e «Minimo di legge», avvisi); nel PDF sezione «Scelte
+  dell'analista»; nel CSV una sezione.
+- **Effetti di legge e decisioni (decisione di Paolo, 02/12/2026, D17)**: tolta la regola «al più critico» (`VIETANO`,
+  `SENZA_TETTO`, `TETTO_SCELTE`, `NOTA_TETTO`, `tetto_giudizio`). Ogni strato del registro ha `origine_effetto` («legge» o
+  «decisione»; più `effetto_legge` e `norma_effetto` quando il minimo di legge è più lieve dell'effetto della lettura
+  «norma»): `fv_vincoli.legge(strato)`, `analisi.minimo_legge(esito, strato)`. Una scelta sotto il minimo di legge vale
+  solo fino a quello (con la sua parte esclusa: `_geom` della lettura «norma» o `_geom_legge` dell'esito) o è ignorata,
+  sempre con l'avviso; la rotta non dà 422 per questo. Pagina: lucchetto con la norma, opzioni sotto il minimo spente,
+  menu spento per gli strati che escludono per legge in tutte e due le letture (`/info`: `origine_effetto`,
+  `effetto_legge`, `norma_legge`, `bloccato`). Classificazione di tutti gli strati e casi dubbi: § «Effetti di legge e
+  decisioni» qui sotto.
 
 ### 2. Area utile scaricabile (GeoJSON)
 
@@ -973,8 +1187,8 @@ Nessun archivio nuovo: **niente da fare sul server** oltre al solito aggiornamen
   pezzo minimo, pendenze, SIN, effetti scelti, strati che la tagliano, fonti, attribuzioni, licenza, avvertenza, versione.
   La FeatureCollection ha `licenza` e `non_inclusi` (scenari tolti con il motivo). `analisi.area_utile_geojson(esito,
   lettura)` (Python, per prove e riga di comando) e `geojsonUtile()` della pagina sono gemelle.
-- Licenza **CC BY 4.0** (decisione di Paolo); **CC BY-SA 4.0** se la tagliano strati CC BY-SA (alluvioni ISPRA, IFFI), come
-  la relazione che li usa (**da confermare**). Pulsante spento con la spiegazione sotto (`#motivo-utile`, anche nel
+- Licenza **CC BY 4.0** (decisione di Paolo); **CC BY-SA 4.0** quando lo è la relazione, cioè solo se uno strato CC BY-SA
+  (alluvioni ISPRA, IFFI) trova qualcosa (decisione di Paolo, 02/12/2026, D16: GeoJSON allineato). Pulsante spento con la spiegazione sotto (`#motivo-utile`, anche nel
   `title`); nel PDF la voce «Area utile in GeoJSON» dice se si scarica e perché no.
 
 ### 3. Confronto tra terreni
@@ -1007,12 +1221,11 @@ $P -m pytest -q fase18-fv-vincoli/tests/test_strumenti_analista.py          # 6 
 (cd fase5-sito && $P -m pytest -q tests/test_fv_vincoli_t5_browser.py)      # Chromium, ?prova=1
 ```
 
-### Da confermare con Paolo
+### Decisioni di Paolo (02/12/2026)
 
-- Regola prudente sugli strati che vietano (al più «critico») e l'elenco `VIETANO`/`SENZA_TETTO`.
-- GeoJSON CC BY-SA 4.0 quando lo tagliano strati CC BY-SA (eccezione alla decisione «CC BY 4.0»).
-- Il registro dà ai parchi (`aree_protette`) «condiziona» nella lettura «norma», mentre V5 dice che escludono: da allineare
-  (lo fa chi cura il registro dell'ambiente).
+- Regola prudente «al più critico»: tolta, sostituita dagli effetti di legge non modificabili (D17).
+- GeoJSON CC BY-SA 4.0: solo quando lo è la relazione (D16).
+- Parchi: `aree_protette` esclude in tutte e due le letture (V5), come decisione con il minimo di legge «condiziona» (D17).
 
 ## Tappa 1 – nucleo con dati aperti, prove su dati veri (01/12/2026)
 

@@ -207,14 +207,15 @@ def esito_vuoto(strato: dict, esito: str, nota: str = "", info: dict | None = No
             "licenza": strato.get("licenza", ""), "anno": info.get("anno") or info.get("edizione") or "", "nota": nota}
 
 
-def valuta_strato(strato: dict, terreno, ctx: dict, geometria: bool = True) -> dict:
+def valuta_strato(strato: dict, terreno, ctx: dict, geometria: bool = True, filtro=None) -> dict:
     """Esito (§ 4) di uno strato del registro sul terreno, dall'archivio `<dati>/<id>.sqlite`:
       * «interferenza» se un elemento si sovrappone al terreno; «fascia» se la sola fascia di rispetto (fascia_m) lo tocca;
         «vicino» se è entro vicino_m; altrimenti «nessuna»; «non_disponibile» se l'archivio manca o non si legge;
       * area_m2 e quota: parte del terreno coperta (con la fascia); distanza_m: minima dal terreno (0 se si sovrappone);
       * elementi: al più MAX_ELEMENTI_ESITO, dal più vicino.
     Con `geometria=True` l'esito ha anche `_geom` (parte coperta, shapely EPSG:4326, mai nelle risposte: la usa
-    l'analisi per la superficie utilizzabile)."""
+    l'analisi per la superficie utilizzabile). `filtro(nome, tipo, attributi) -> bool`, se c'è, tiene solo gli elementi che
+    lo soddisfano (es. siti contaminati con il procedimento aperto, D14)."""
     dati = Path(ctx.get("dati") or "")
     p = dati / f"{strato['id']}.sqlite"
     if not p.exists():
@@ -232,7 +233,7 @@ def valuta_strato(strato: dict, terreno, ctx: dict, geometria: bool = True) -> d
     coperti = []
     dmin = None
     for g, nome, tipo, attr in elementi:
-        if g is None or g.is_empty:
+        if g is None or g.is_empty or (filtro is not None and not filtro(nome, tipo, attr)):
             continue
         g_m = in_metri(g)
         d = float(t_m.distance(g_m))

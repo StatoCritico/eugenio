@@ -2171,7 +2171,9 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .personalizza details { margin: .2rem 0 .2rem .8rem; }
 .personalizza details summary { cursor: pointer; font-size: var(--c-s); }
 .personalizza .riga-effetto small { display: block; color: var(--tenue); font-weight: 400; font-size: var(--c-xs); }
-.personalizza .vieta-nota { color: var(--attenzione); }
+.personalizza .legge-nota { color: var(--attenzione); }
+/* D17 (02/12/2026): lucchetto degli effetti imposti dalla legge */
+.personalizza .lucchetto-legge { display: inline-flex; vertical-align: -1px; color: var(--attenzione); }
 @media (max-width: 600px) { .personalizza .riga-effetto { grid-template-columns: 1fr; gap: .15rem; } }
 .in-breve { display: grid; gap: .5rem; margin: var(--s2) 0 var(--s3); }
 .in-breve .risposta { padding: .45rem .7rem; border: 1px solid var(--bordo); border-left-width: 6px; border-radius: 6px; background: var(--rialzo); }

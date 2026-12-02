@@ -100,9 +100,15 @@ PTPR = {
 # strati del WFS del Patrimonio culturale (GML 2, EPSG:4326; fase 17: beni_archeologici.gml, zone_umide.gml)
 PC_STRATI = {"beni_archeologici": "ba_v_vincoli_pl", "zone_umide": "rer_bp_zoneumide_pl", "montagna": "rer_bp_montagna_pl",
              "circhi": "rer_bp_circhiglaciali_pl", "parchi": "rer_parchi_riserve_pl", "alberi": "am_v_alberi_pt"}
-# mosaico PTPR/PTCP: articoli usati (art. 28 e i «sistemi» degli artt. 9–12 escluse: coprono quasi tutta la pianura o
+# mosaico PTPR/PTCP: articoli di er_tutele_ptpr (art. 28 e i «sistemi» degli artt. 9–12 a parte: coprono quasi tutta la pianura o
 # la collina e non dicono niente di specifico per un impianto)
 PTPR_ARTICOLI = ("13", "15", "17", "18", "19", "20", "21a", "21b1", "21b2", "21c", "21d", "22", "23", "25")
+# decisione di Paolo, 02/12/2026 (D15): sistemi (artt. 9–12) e corpi idrici (art. 28) «segnala» con l'invito a controllare
+# PTCP/PUG (strato er_tutele_ptpr_sistemi); abitati da consolidare (art. 29) condiziona / esclude (er_tutele_ptpr_29)
+PTPR_SISTEMI = ("9", "10", "11", "12", "28")
+PTPR_ART29 = ("29",)
+NOTA_SISTEMI_PTPR = ("Sistemi o corpi idrici del PTPR (artt. 9–12, 28): nessun divieto specifico per il FV nel PTPR; "
+                     "controllare le norme del PTCP/PTAV e del PUG del Comune (decisione di Paolo, 02/12/2026, D15).")
 # uso del suolo 2023 (CLC a 4 livelli: COD_1 2 = agricolo; COD_2 31-32 = boschi e arbusteti)
 SIGLE_CAVE = ("Qa", "Qi", "Qq")
 SIGLE_DISCARICHE = ("Qu",)
@@ -110,6 +116,18 @@ SIGLE_FV = ("Ro",)
 NOMI_AGRICOLI = {21: "seminativi", 22: "colture permanenti", 23: "prati stabili", 24: "zone agricole eterogenee"}
 NOMI_BOSCO = {31: "boschi", 32: "arbusteti e vegetazione in evoluzione"}
 CAPACITA_ALTA = ("I", "II")
+
+# Siti contaminati (decisione di Paolo, 02/12/2026, D14): contano solo i procedimenti aperti (potenzialmente contaminato,
+# contaminato, attivata la bonifica, da monitorare, monitoraggio della bonifica); fuori i chiusi (non contaminato,
+# certificato, bonificato). Uno stato non riconosciuto conta (prudenza) e la nota lo dice.
+SITI_CHIUSI = re.compile(r"non\s+contaminat|certificat|bonificat[oa]", re.I)
+
+
+def sito_aperto(nome, tipo, attributi=None) -> bool:
+    """Vero se il procedimento del sito è aperto (D14): lo stato è in `attributi["stato"]` o nel `tipo` dell'archivio."""
+    stato = str((attributi or {}).get("stato") or tipo or "")
+    return not SITI_CHIUSI.search(stato)
+
 
 NOTA_PTPR = ("Ricognizione dei beni paesaggistici assunta con DGR 1018/2026 (adeguamento del PTPR con il MiC): efficacia "
              "giuridica solo dopo l'adozione; il vincolo per legge (art. 142) esiste comunque. Le zone escluse dall'art. "
@@ -443,13 +461,13 @@ def c_geositi(tmp, c, bbox):
             yield g, f"Geosito: {nome}" if nome else "Geosito", _txt(a.get("RILEVANZA") or a.get("TIPO") or "geosito"), {}
 
 
-def c_tutele_ptpr(tmp, c, bbox):
+def c_tutele_ptpr(tmp, c, bbox, articoli=PTPR_ARTICOLI):
     c = c or _client(300)
     r = c.get(CATALOGO + "package_search", params={"q": "PTCP art", "rows": 100})
     r.raise_for_status()
     for p in r.json()["result"]["results"]:
         m = re.match(r"ptcp-art(\d+[a-z0-9]*)-", p.get("name", ""))
-        if not m or m.group(1) not in PTPR_ARTICOLI:
+        if not m or m.group(1) not in articoli:
             continue
         urls = [x["url"] for x in p.get("resources", []) if (x.get("format") or "").upper() in ("SHP", "ZIP")]
         if not urls:
@@ -514,6 +532,25 @@ def _c_fascia(f: str):
     def fn(tmp, c, bbox):
         return _adbpo([f"paipo_fascia{f}_dis_fiume_vigente"], tmp, c, bbox,
                       lambda a: f"Fascia {f.upper()} del PAI Po: {_txt(a.get('nomeidro'))}", f"fascia {f.upper()}")
+    return fn
+
+
+# Fasce fluviali del progetto di variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca), GeoPackage dell'AdBPo in
+# EPSG:3035 senza licenza dichiarata: solo elaborazioni (aggiunta di Paolo del 02/12/2026, ore 11:45). Uno scarico per i tre
+# strati (il file resta nella cartella temporanea finché non si cancella).
+URL_FASCE_VARIANTE = ("https://www.adbpo.it/PAI/PAI_PROG_VARIANTE_2026/Tavole_delle_fasce_fluviali_PAI/"
+                      "PAI_Po_FasceFluviali.gpkg")
+STRATI_FASCE_VARIANTE = {"a": "PAIPo_FasciaA_dis_fiume", "b": "PAIPo_FasciaB_dis_fiume", "c": "PAIPo_FasciaC_dis_fiume"}
+
+
+def _c_fascia_variante(f: str, gpkg: Path | None = None):
+    def fn(tmp, c, bbox):
+        g = gpkg or _scarica(URL_FASCE_VARIANTE, Path(tmp) / "PAI_Po_FasceFluviali.gpkg", c)
+        for geom, a in leggi(g, layer=STRATI_FASCE_VARIANTE[f], bbox=bbox):
+            if geom.geom_type not in ("Polygon", "MultiPolygon"):
+                continue
+            yield (geom, f"Fascia {f.upper()} (variante PAI 2025): {_txt(a.get('NOMEIDRO'))}"[:200],
+                   f"fascia {f.upper()} variante", {"codidro": _txt(a.get("CODIDRO")), "piano": _txt(a.get("PIANO"))})
     return fn
 
 
@@ -820,11 +857,14 @@ COSTRUTTORI = {
     "er_paesaggio_142_boschi": c_paesaggio_142_boschi, "er_paesaggio_142_usi_civici": c_paesaggio_142_usi_civici,
     "er_paesaggio_142_umide": c_paesaggio_142_umide, "er_paesaggio_142_archeo": c_paesaggio_142_archeo,
     "er_tutele_ptpr": c_tutele_ptpr, "er_alberi_monumentali": c_alberi_monumentali, "er_geositi": c_geositi,
+    "er_tutele_ptpr_sistemi": lambda tmp, c, bbox: c_tutele_ptpr(tmp, c, bbox, PTPR_SISTEMI),
+    "er_tutele_ptpr_29": lambda tmp, c, bbox: c_tutele_ptpr(tmp, c, bbox, PTPR_ART29),
     "er_beni_archeologici": c_beni_archeologici,
     **{f"er_alluvioni_{k}": _c_pgra(k, "vigente") for k in ("p1", "p2", "p3")},
     **{f"er_alluvioni_pgra3_{k}": _c_pgra(k, "pda2025") for k in ("p1", "p2", "p3")},
     "er_rischio_alluvioni": c_rischio_alluvioni, **{f"er_frane_{k}": _c_frane(k) for k in ("p1", "p2", "p3", "p4")},
     "er_ps267": c_ps267, **{f"er_fasce_pai_{f}": _c_fascia(f) for f in "abc"},
+    **{f"er_fasce_pai_var_{f}": _c_fascia_variante(f) for f in "abc"},
     "er_frane_inventario": c_frane_inventario, "er_frane_2023": c_frane_2023, "er_incendi": c_incendi,
     "er_microzonazione": c_microzonazione, "er_siti_contaminati": c_siti_contaminati, "er_rir": c_rir,
     "er_uso_suolo_agricolo": c_uso_suolo_agricolo, "er_uso_suolo_bosco": c_uso_suolo_bosco, "er_cave": c_cave,
@@ -1037,7 +1077,7 @@ def valuta(terreno, ctx: dict) -> list[dict]:
             continue
         sid = s["id"]
         try:
-            e = valuta_strato(s, terreno, ctx)
+            e = valuta_strato(s, terreno, ctx, filtro=sito_aperto if sid == "er_siti_contaminati" else None)
         except Exception as ex:   # noqa: BLE001
             log.exception("emilia_romagna: %s non valutato", sid)
             e = esito_vuoto(s, "non_disponibile", f"valutazione non riuscita ({ex.__class__.__name__})")
@@ -1049,6 +1089,8 @@ def valuta(terreno, ctx: dict) -> list[dict]:
             if sid == "er_paesaggio_142_usi_civici":
                 e = _usi_civici(e, s, terreno, dati)
             _aggiungi(e, NOTA_PTPR)
+        elif sid == "er_tutele_ptpr_sistemi" and tocca:
+            _aggiungi(e, NOTA_SISTEMI_PTPR)
         elif sid.startswith("er_frane_p"):
             u = uom(terreno, dati, ctx)
             if u == "ITN008":
@@ -1057,6 +1099,9 @@ def valuta(terreno, ctx: dict) -> list[dict]:
                 if tocca:
                     _aggiungi(e, "Stati: " + ", ".join(sorted({x.get("nome", "") for x in e.get("elementi") or []}))[:300] + ".")
                 _aggiungi(e, "Progetto di variante al PAI 2025, in salvaguardia (Delibera CIP AdBPo 13/2025).")
+        elif sid.startswith("er_fasce_pai_var_") and tocca:
+            _aggiungi(e, "Progetto di variante PAI 2025, in salvaguardia; dato solo per elaborazioni (licenza non "
+                         "dichiarata). Con le fasce vigenti vale la più severa.")
         elif sid.startswith("er_alluvioni_pgra3"):
             _aggiungi(e, NOTA_SALVAGUARDIA)
         elif sid.startswith("er_alluvioni_p") and tocca:
@@ -1071,12 +1116,14 @@ def valuta(terreno, ctx: dict) -> list[dict]:
         elif sid in ("er_siti_contaminati", "er_cave"):
             from ..strati_rischi import fasce_archivio
             try:
-                e["fasce"] = fasce_archivio(s, terreno, dati)
+                e["fasce"] = fasce_archivio(s, terreno, dati, sito_aperto if sid == "er_siti_contaminati" else None)
             except Exception as ex:   # noqa: BLE001
                 _aggiungi(e, f"Fasce non calcolate ({ex.__class__.__name__}).")
             if sid == "er_siti_contaminati" and tocca:
                 stati = sorted({x.get("tipo") for x in e.get("elementi") or [] if x.get("tipo")})
-                _aggiungi(e, f"Siti dell'anagrafe regionale ({', '.join(stati)}): per le aree idonee «da verificare»; "
+                _aggiungi(e, f"Siti dell'anagrafe regionale con il procedimento aperto ({', '.join(stati)}; i siti non "
+                             "contaminati, certificati o bonificati non contano: decisione di Paolo, 02/12/2026, D14): "
+                             "per le aree idonee «da verificare»; "
                              "un sito potenzialmente contaminato non è necessariamente un'area da bonificare. Solo il "
                              "punto del sito: il perimetro va chiesto al Comune o ad ARPAE.")
             if sid == "er_cave" and tocca:

@@ -26,7 +26,8 @@ from fv_vincoli import archivio as FR, avvisi as AV  # noqa: E402
 from servizio import fv_vincoli_relazione as RZ  # noqa: E402
 
 # vincolo paesaggistico non mostrabile che attraversa le particelle 140 e 141 (vertici fuori dal terreno, decimali
-# riconoscibili) e alluvioni CC BY-SA lontane dal terreno (esito «nessuna», ma usate)
+# riconoscibili) e alluvioni CC BY-SA a ~9 km dal terreno, entro la distanza «vicino» dello strato: trovano qualcosa, quindi
+# la relazione è CC BY-SA (D16, decisione di Paolo, 02/12/2026: con il solo esito «nessuna» resterebbe CC BY)
 VINCOLO = shapely.Polygon([(12.5031234, 44.0181234), (12.5081234, 44.0181234), (12.5081234, 44.0261234),
                            (12.5031234, 44.0261234)])
 VERTICI = sorted({f"{v:.7f}" for x, y in VINCOLO.exterior.coords for v in (x, y)}
@@ -50,6 +51,7 @@ id = "prova_alluvioni"
 nome = "Alluvioni P3 (prova)"
 gruppo = "rischi"
 effetto = "esclude"
+vicino_m = 20000
 fonte = "ISPRA (prova)"
 licenza = "CC BY-SA 4.0"
 attribuzione = "ISPRA, mosaicatura (prova) (CC BY-SA 4.0)"
@@ -112,7 +114,8 @@ def test_rotta_analisi_nessuna_geometria_riservata(catena, lettura):
     # /info: nessuna geometria
     assert "coordinates" not in c.get("/api/fv-vincoli/info").text
     # licenze e note nella risposta
-    assert d["licenze"]["relazione"] == "CC BY-SA 4.0" and d["licenze"]["area_utile"] == "CC BY 4.0"
+    assert d["licenze"]["relazione"] == "CC BY-SA 4.0" and d["licenze"]["area_utile"] == "CC BY-SA 4.0"     # D16
+    assert {e["strato"]: e for e in d["esiti"]}["prova_alluvioni"]["esito"] == "vicino"
     assert "non certificativa" in d["note_gruppi"]["paesaggio"]["testo"]
     assert any(cl["url"] == "https://geoportale.regione.emilia-romagna.it/" for cl in d["note_gruppi"]["paesaggio"]["collegamenti"])
 
@@ -140,8 +143,8 @@ def test_relazione_pdf_solo_elaborazioni_e_cc_by_sa(catena, monkeypatch):
     assert "superficie utile non disegnata" in t and "retino rosso unico" in t
     # licenza CC BY-SA 4.0: avvertenza, testo della licenza nelle avvertenze del documento, fonti
     assert "CC BY-SA 4.0" in t and "Condividi allo stesso modo" in t and "stessa licenza" in t
-    assert "GeoJSON dell'area utile resta CC BY 4.0" in t and "Alluvioni P3 (prova)" in t
-    assert "contiene numeri derivati da TZ-SAM" in t                          # la parte NC resta dichiarata
+    assert "GeoJSON dell'area utile" in t and "Alluvioni P3 (prova)" in t
+    assert "includono dati TZ-SAM" in t and "CC BY-SA 4.0* citando" in t      # D16: nota e asterisco per la parte NC
     # nota «cartografia ricognitiva» con il collegamento al MiC e al geoportale regionale
     assert "ricognitiva, non certificativa" in t and "sitap.cultura.gov.it" in t and "geoportale.regione.emilia-romagna.it" in t
 

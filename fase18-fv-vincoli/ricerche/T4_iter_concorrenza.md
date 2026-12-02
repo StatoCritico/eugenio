@@ -139,3 +139,7 @@ difetto. Pesi di maturità indicativi (Econnextion: quelli di `econnextion.PESI_
   prevale in 9 comuni, la VIA in 4), 29 progetti in VIA. Attorno a Cerignola (FG): entro 20 km 20 comuni, stima 3.826 MW
   (tutta da Econnextion: in Puglia le richieste di connessione superano di molto i progetti in VIA), 85 progetti in VIA
   per 807 MW, 23 poligoni autorizzati o in valutazione dell'anagrafe (984 MW stimati). Tempo: ~0,5 s.
+
+**Aggiornamento 02/12/2026 (decisioni di Paolo D1, D2, D4)**: tolti i pesi di maturità e la stima pesata (solo totali
+lordi per stato); VIA favorevoli di più di 5 anni ed esito non noto in righe a parte, fuori dal totale; concorrenza nel
+CSV con i soli numeri aggregati.

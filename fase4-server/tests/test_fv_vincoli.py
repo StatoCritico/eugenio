@@ -36,6 +36,9 @@ id = "prova_parco"
 nome = "Parco di prova"
 gruppo = "ambiente"
 effetto = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "L. 394/1991 art. 13"
 norma = "L. 394/1991"
 vicino_m = 2000
 fonte = "Prova"
@@ -50,6 +53,7 @@ id = "prova_fiumi"
 nome = "Corsi d'acqua (fascia di 150 m)"
 gruppo = "paesaggio"
 effetto = "condiziona"
+origine_effetto = "legge"
 norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. c"
 fascia_m = 150
 vicino_m = 500
@@ -64,6 +68,7 @@ id = "prova_frane"
 nome = "Frane (archivio che manca)"
 gruppo = "rischi"
 effetto = "esclude"
+origine_effetto = "legge"
 fonte = "Prova"
 licenza = "CC BY 4.0"
 modulo = "strati_prova"
@@ -392,7 +397,8 @@ def test_relazione_pdf_con_schema(ambiente):
               "CP PROVA NORD", "AC001234", "verifica ufficiale: GSE", "Agenzia delle Entrate", "CC BY 4.0",
               "Verifiche non fatte", "Usi civici", "Gasdotti", "Acquedotti", "MT/BT",
               "certificato di destinazione urbanistica", "Schema del terreno", "900 kWp", "retino rosso unico",
-              "Lettura dei vincoli", "norma (effetto dei vincoli secondo la legge)", "CC BY-NC 4.0: contiene numeri",
+              "Lettura dei vincoli", "norma (effetto dei vincoli secondo la legge)", "i numeri degli impianti esistenti includono dati TZ-SAM",
+              "CC BY 4.0* citando", "MWp stimati dalla superficie", "Fascia delle strade senza classifica",
               "Parametri scelti", "oltre il 20 %", "oltre il 15 %", "SIN come aree idonee", "almeno 2.000 m²",
               "classe delle aree idonee"):
         assert x in t, x
@@ -452,14 +458,19 @@ def test_blocchi_concorrenza_e_ipc_nella_relazione():
     co = {"disponibile": True, "metodo": "per ogni comune il massimo tra le fonti", "doppioni_via": 1, "nota": "",
           "cabina_primaria": {"nome": "CP X", "distanza_m": 2500, "livello": "ROSSO"},
           "archivi": [{"attribuzione": "Elaborazione su dati Terna", "licenza": "solo elaborazioni", "edizione": "2026-10-31"}],
-          "fasce": [{"km": 5, "n_comuni": 3, "stima_mw": 120.5, "stima_mw_pesati": 30.2,
-                     "via": {"n": 2, "mw": 90.0, "per_stato": [{"stato": "in_corso", "n": 2, "mw": 90.0}]},
+          "fasce": [{"km": 5, "n_comuni": 3, "stima_mw": 120.5,
+                     "via": {"n": 2, "mw": 90.0, "per_stato": [{"stato": "in_corso", "n": 2, "mw": 90.0}],
+                             "a_parte": [{"stato": "scaduto", "n": 1, "mw": 30.0}, {"stato": "sconosciuto", "n": 0, "mw": 0}]},
                      "econnextion": None,
                      "puglia": {"n": 1, "mw": 2.6, "per_categoria": [{"nome": "autorizzati", "n": 1, "mw": 2.6}]}}]}
     b = RZ_.blocchi_concorrenza(co)
-    tab = next(x for x in b if isinstance(x, R_.Tabella))
-    assert len(tab.intestazioni) == 7 and tab.righe[0][4] == "2 · 90,0 MW"
+    tab, via = [x for x in b if isinstance(x, R_.Tabella)][:2]
+    # D1 (02/12/2026): niente stima pesata; totali lordi per stato; D2: scadute ed esito non noto fuori dal totale
+    assert len(tab.intestazioni) == 6 and tab.righe[0][4] == "2 · 90,0" and not any("pesat" in x.lower() for x in tab.intestazioni)
+    assert via.intestazioni[1:] == ["Preliminare", "In corso", "Favorevole (meno di 5 anni)", "Favorevoli scadute (più di 5 anni)*",
+                                    "Esito non noto*"] and via.righe[0][2] == "2 · 90,0" and via.righe[0][4] == "1 · 30,0"
     testo = " ".join(getattr(x, "testo", "") or "" for x in b)
+    assert "Fuori dal totale" in testo
     assert "massimo tra le fonti" in testo and "CP X" in testo and "contati una volta: 1" in testo
     assert "non ancora disponibili" in " ".join(x.testo for x in RZ_.blocchi_concorrenza({"disponibile": False}))
 

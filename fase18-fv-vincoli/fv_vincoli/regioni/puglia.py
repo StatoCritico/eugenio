@@ -86,10 +86,12 @@ UCP_CONTESTI = {
     "Geositi (fascia tutela)": ("geositi", "NTA art. 56 c. 2 lett. a5", "esclude", "alta"),
     "Inghiottitoi": ("inghiottitoi", "NTA art. 56 c. 2 lett. a5", "esclude", "alta"),
     "Cordoni dunari": ("cordoni_dunari", "NTA art. 56 c. 2 lett. a5", "esclude", "alta"),
-    "Doline": ("doline", "NTA artt. 50 c. 3, 52 c. 2, 89, 91 (nessuna misura propria)", "condiziona", "bassa"),
+    # doline: nessuna misura propria nelle NTA, «esclude» per decisione di Paolo (02/12/2026, D19.1)
+    "Doline": ("doline", "NTA artt. 50 c. 3, 52 c. 2, 89, 91 (nessuna misura propria)", "esclude", "bassa"),
     # 6.1.2 componenti idrologiche
     "Sorgenti": ("sorgenti", "NTA art. 48 c. 2 lett. a6", "esclude", "alta"),
-    "Reticolo idrografico di connessione della R.E.R.": ("reticolo_rer", "NTA art. 47 c. 2–3 lett. b3", "condiziona",
+    # reticolo RER: nessun divieto esplicito, «esclude» per decisione di Paolo (02/12/2026, D19.2)
+    "Reticolo idrografico di connessione della R.E.R.": ("reticolo_rer", "NTA art. 47 c. 2–3 lett. b3", "esclude",
                                                          "media"),
     # 6.2.1 componenti botanico-vegetazionali
     "Aree di rispetto dei boschi": ("rispetto_boschi", "NTA art. 63 c. 2 lett. a5", "esclude", "alta"),
@@ -127,6 +129,35 @@ UCP_IGNOTO = ("altro", "NTA artt. 89, 91 (contesto non ancora classificato)", "c
 UCP_STRATI = {"esclude": "pug_pptr_ucp_esclude", "condiziona": "pug_pptr_ucp_condiziona",
               "segnala": "pug_pptr_ucp_segnala"}
 UCP_VECCHIO = "pug_pptr_ucp"           # id del 01/12/2026 (un solo archivio): alias di --solo e fonte di ripartisci_ucp
+# Contesti che escludono per DECISIONE di Paolo (02/12/2026, D19.1–2), non per le NTA: per legge resta l'accertamento di
+# compatibilità paesaggistica (NTA artt. 89 e 91, «condiziona»), minimo sotto cui «Personalizza» non scende (D17).
+UCP_DECISIONE = {"doline": "D19.1: nessuna misura di salvaguardia propria nelle NTA (artt. 50, 52)",
+                 "reticolo_rer": "D19.2: NTA art. 47, nessun divieto esplicito (impianti «così come indicati» nella 4.4.1)"}
+NORMA_ACCERTAMENTO = "PPTR Puglia, NTA artt. 89 c. 1 lett. b.1 e 91 (accertamento di compatibilità paesaggistica)"
+# Impianti piccolissimi (decisione di Paolo, 02/12/2026, D19.4): soglie della linea guida 4.4.1 parte seconda per i moduli
+# FV a terra, per contesto (kW). Sotto la soglia (potenza inserita dall'utente ≤ soglia) il contesto «condiziona» invece di
+# «escludere»; la nota resta sempre. Solo i contesti dove la ricerca (../../ricerche/UCP_PPTR_Puglia.md) ha letto una
+# soglia per il FV a terra; negli altri la 4.4.1 ammette solo il FV sugli edifici (soglia 0). Coni visuali: le fasce A
+# (3 kW), B (20 kW) e C (200 kW) non si distinguono nel servizio (D19.5): si usa la più severa. Siti di rilevanza
+# naturalistica come «Murgia Alta»: fino a 200 kW solo in aree agricole con un piano di miglioramento aziendale approvato
+# (condizione da verificare): soglia 200 con la condizione nella nota.
+SOGLIE_UCP_KW = {"siti_rilevanza_naturalistica": 3.0, "rispetto_parchi": 3.0, "coni_visuali": 3.0}
+SOGLIE_UCP_NOME_KW = {("siti_rilevanza_naturalistica", "murgia alta"): 200.0}
+NOTA_SOGLIE = ("Eccezioni dell'elaborato 4.4.1 parte seconda per il FV a terra: fino a 3 kW nei siti di rilevanza "
+               "naturalistica, nelle aree di rispetto dei parchi e nei coni visuali (fascia A; 20 kW in fascia B e 200 kW "
+               "in fascia C, fasce non distinguibili nei dati); fino a 200 kW in alcuni siti come «Murgia Alta», solo in "
+               "aree agricole con un piano di miglioramento aziendale approvato; negli altri contesti solo FV sugli "
+               "edifici. Sotto la soglia del contesto il vincolo condiziona invece di escludere (decisione di Paolo, "
+               "02/12/2026, D19.4).")
+
+
+def soglia_ucp_kw(contesto: str, nome: str = "") -> float:
+    """Potenza massima (kW) del FV a terra ammessa dalla 4.4.1 parte seconda nel contesto (0 = solo sugli edifici)."""
+    n = str(nome or "").lower()
+    for (k, parola), v in SOGLIE_UCP_NOME_KW.items():
+        if k == contesto and parola in n:
+            return v
+    return SOGLIE_UCP_KW.get(contesto, 0.0)
 
 
 def _senza_poligoni(n: str) -> str:
@@ -235,20 +266,13 @@ def dividi_ucp(righe: list[tuple]) -> dict[str, list[tuple]]:
     out = {k: [] for k in UCP_STRATI}
     for g, nome, tipo, a in righe:
         a = dict(a or {})
-        if not a.get("effetto_nta"):
-            a.update(attributi_ucp(tipo))
+        a.update(attributi_ucp(tipo))          # sempre dalla tabella di oggi (D19: doline e reticolo RER ora escludono)
         out.setdefault(a["effetto_nta"], []).append((g, nome, tipo, a))
     return out
 
 
-def ripartisci_ucp(dest: Path = DATI, sorgente: Path | None = None) -> dict:
-    """Costruisce i tre archivi UCP (esclude, condiziona, segnala) dal vecchio archivio unico `pug_pptr_ucp.sqlite`
-    (01/12/2026) senza scaricare di nuovo: stessi elementi, con il tipo di contesto negli attributi."""
+def _leggi_tutto(p: Path) -> tuple[dict, list[tuple]]:
     from shapely import wkb
-    dest = Path(dest)
-    p = Path(sorgente) if sorgente else dest / f"{UCP_VECCHIO}.sqlite"
-    if not p.exists():
-        raise FileNotFoundError(f"manca {p}: usare «scarica --solo {UCP_VECCHIO}»")
     con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
     try:
         info = dict(con.execute("SELECT chiave, valore FROM info"))
@@ -256,6 +280,29 @@ def ripartisci_ucp(dest: Path = DATI, sorgente: Path | None = None) -> dict:
                  for w, n, t, a in con.execute("SELECT wkb, nome, tipo, attributi FROM elementi")]
     finally:
         con.close()
+    return info, righe
+
+
+def ripartisci_ucp(dest: Path = DATI, sorgente: Path | None = None) -> dict:
+    """Costruisce i tre archivi UCP (esclude, condiziona, segnala) senza scaricare di nuovo: dal vecchio archivio unico
+    `pug_pptr_ucp.sqlite` (01/12/2026) o, se manca, dai tre archivi già costruiti (per applicare la tabella di oggi:
+    decisione di Paolo del 02/12/2026, D19, doline e reticolo RER passati a «esclude»). Stessi elementi, con il tipo di
+    contesto negli attributi. Gli elementi dei tre archivi vecchi si leggono tutti prima di riscriverli."""
+    dest = Path(dest)
+    p = Path(sorgente) if sorgente else dest / f"{UCP_VECCHIO}.sqlite"
+    tre = [dest / f"{sid}.sqlite" for sid in UCP_STRATI.values()]
+    if p.exists():
+        info, righe = _leggi_tutto(p)
+    elif sorgente is None and any(x.exists() for x in tre):
+        info, righe = {}, []
+        for x in tre:
+            if x.exists():
+                i, r = _leggi_tutto(x)
+                info = info or i
+                righe += r
+        p = tre[0]
+    else:
+        raise FileNotFoundError(f"manca {p}: usare «scarica --solo {UCP_VECCHIO}»")
     extra = {k: info.get(k) for k in ("edizione", "strati_fonte") if info.get(k)}
     if extra.get("strati_fonte"):
         try:
@@ -267,7 +314,17 @@ def ripartisci_ucp(dest: Path = DATI, sorgente: Path | None = None) -> dict:
     esito = {}
     for eff, rr in dividi_ucp(righe).items():
         sid = UCP_STRATI[eff]
-        esito[sid] = costruisci_strato(per_id[sid], rr, dest, **extra) if rr else "nessun elemento"
+        if rr:
+            esito[sid] = costruisci_strato(per_id[sid], rr, dest, **extra)
+        elif (dest / f"{sid}.sqlite").exists():         # archivio rimasto senza elementi: vuoto, non vecchio
+            from ..archivio import scrivi_archivio
+            s = per_id[sid]
+            esito[sid] = scrivi_archivio(dest / f"{sid}.sqlite", {
+                "id": sid, "nome": s["nome"], "fonte": s.get("fonte", ""), "licenza": s.get("licenza", ""),
+                "attribuzione": s.get("attribuzione", ""), "copertura": s.get("copertura", ""), "regione": REGIONE,
+                "mostrabile": "true" if s.get("mostrabile") else "false", "ripartito_da": extra["ripartito_da"]}, [])
+        else:
+            esito[sid] = "nessun elemento"
     return esito
 
 
@@ -428,19 +485,17 @@ costruisci = scarica
 NOTE = {
     "pug_pptr_ucp_esclude": (
         "Ulteriori contesti del PPTR in cui le misure di salvaguardia delle NTA dichiarano non ammissibili gli impianti "
-        "per la produzione di energia, salvo quelli dell'elaborato 4.4.1 parte seconda (per il fotovoltaico: moduli "
-        "sugli edifici e moduli a terra fino a 3 kW; in alcuni siti di rilevanza naturalistica e nella fascia C dei coni "
-        "visuali fino a 200 kW, nei coni in fascia B fino a 20 kW). Un impianto FV a terra non vi rientra. Per gli artt. "
-        "81–82 vale nelle zone omogenee a destinazione rurale; per l'agrivoltaico la giurisprudenza non è univoca."),
+        "per la produzione di energia, salvo quelli dell'elaborato 4.4.1 parte seconda. " + NOTA_SOGLIE + " Agrivoltaico: "
+        "escluso come il FV a terra, ma la giurisprudenza non è univoca (TAR Lecce 248/2022 lo ha tenuto fuori dalla "
+        "4.4.1, TAR Bari 992/2024 e TAR Lecce 2025 no; decisione di Paolo, 02/12/2026, D19.6)."),
     "pug_pptr_ucp_condiziona": (
         "Ulteriori contesti del PPTR senza divieto esplicito per gli impianti: serve l'accertamento di compatibilità "
-        "paesaggistica (NTA artt. 89 e 91), con le condizioni dell'articolo (reticolo della RER: impianti «così come "
-        "indicati» nell'elaborato 4.4.1 parte seconda; aree a rischio archeologico: saggi preventivi con nulla osta "
-        "della Soprintendenza)."),
+        "paesaggistica (NTA artt. 89 e 91), con le condizioni dell'articolo (aree a rischio archeologico: saggi "
+        "preventivi con nulla osta della Soprintendenza; contesti nuovi non ancora classificati: prudenza)."),
     "pug_pptr_ucp_segnala": (
         "Ulteriori contesti del PPTR senza misure di salvaguardia per gli impianti (solo indirizzi e direttive): resta "
         "l'accertamento di compatibilità paesaggistica per le modifiche dello stato dei luoghi (NTA art. 89 c. 1 lett. "
-        "b.1)."),
+        "b.1); nella lettura «prudente» condiziona (decisione di Paolo, 02/12/2026, D19.3)."),
     "pug_rr24_non_idonee": ("Aree non idonee del R.R. 24/2010: indicano un'elevata probabilità di esito negativo, non un "
                             "divieto (Corte cost. 156/2026; l'art. 11-bis D.Lgs. 190/2024 non prevede più aree non "
                             "idonee statali). La L.R. 26/2026 non le richiama."),
@@ -448,6 +503,19 @@ NOTE = {
                            "i perimetri: verificare il catasto comunale delle aree percorse dal fuoco (L. 353/2000 "
                            "art. 10)."),
 }
+
+
+# note aggiunte quando il contesto è fra quelli trovati (decisioni di Paolo, 02/12/2026, D19)
+NOTE_CONTESTO = {
+    "doline": "Doline: escludono per decisione di Paolo (D19.1); per le NTA serve l'accertamento di compatibilità.",
+    "reticolo_rer": "Reticolo idrografico della RER: esclude per decisione di Paolo (D19.2); l'art. 47 non lo vieta "
+                    "espressamente.",
+    "coni_visuali": "Coni visuali: le fasce di intervisibilità A, B e C non si distinguono nei dati (D19.5).",
+    "stratificazione_siti": "Artt. 81–82: valgono nelle zone omogenee a destinazione rurale (verificare la zona nel "
+                            "PUG/PRG, D19.7).",
+}
+for _k in ("stratificazione_tratturi", "rispetto_tratturi", "rispetto_siti_storico_culturali", "rispetto_zone_archeologiche"):
+    NOTE_CONTESTO[_k] = NOTE_CONTESTO["stratificazione_siti"]
 
 
 def contesti_trovati(e: dict) -> list[str]:
@@ -468,12 +536,88 @@ def _note(e: dict, s: dict) -> dict:
             trovati = contesti_trovati(e)
             if trovati:
                 nota = "Contesti: " + "; ".join(trovati) + ". " + nota
+            chiavi = {contesto_ucp(x.get("tipo") or "")[0] for x in e.get("elementi") or []}
+            extra = list(dict.fromkeys(NOTE_CONTESTO[k] for k in chiavi if k in NOTE_CONTESTO))
+            if extra:
+                nota += " " + " ".join(extra)
         e["nota"] = ((e.get("nota") or "") + " " + nota).strip()
     return e
 
 
+def _ucp_esclude(e: dict, s: dict, terreno, ctx: dict) -> dict:
+    """Esito di `pug_pptr_ucp_esclude` con la potenza dell'utente (D19.4) e il minimo di legge (D17): i contesti in cui la
+    potenza è sotto la soglia della 4.4.1 parte seconda condizionano invece di escludere; doline e reticolo RER escludono
+    per decisione (minimo di legge: «condiziona», accertamento). Parte esclusa (`_geom`), parte esclusa per legge
+    (`_geom_legge`, solo se diversa), `effetto_legge` e `norma_legge` per l'esito."""
+    import shapely
+    from ..archivio import area_m2, in_gradi
+    if e.get("esito") not in ("interferenza", "fascia"):
+        return e
+    p = Path(ctx.get("dati") or DATI) / f"{s['id']}.sqlite"
+    if not p.exists():
+        return e
+    pot = float(ctx.get("potenza_kwp") or 0)
+    fascia = float(s.get("fascia_m") or 0)
+    t_m = in_metri(terreno)
+    sup = float(t_m.area) or 1.0
+    escl, legali, sotto, articoli = [], [], [], []
+    for g, nome, tipo, attr in cerca(p, bbox_allargato(terreno, fascia + 10)):
+        if g is None or g.is_empty:
+            continue
+        z = in_metri(g)
+        z = z.buffer(fascia) if fascia > 0 else z
+        if not z.intersects(t_m):
+            continue
+        parte = t_m.intersection(z)
+        if parte.is_empty or parte.area <= 0:
+            continue
+        k, art, _eff, _c = contesto_ucp(tipo)
+        k = (attr or {}).get("contesto") or k
+        if pot > 0 and pot <= soglia_ucp_kw(k, nome):
+            sotto.append(_senza_poligoni(re.sub(r"^\s*UCP\s*[–-]\s*", "", str(tipo or ""), flags=re.I)))
+            continue
+        escl.append(parte)
+        if k not in UCP_DECISIONE:
+            legali.append(parte)
+            articoli.append(art)
+    if not sotto and not escl:
+        return e
+    u = shapely.union_all(escl) if escl else None
+    ul = shapely.union_all(legali) if legali else None
+    a, al = (float(u.area) if u is not None else 0.0), (float(ul.area) if ul is not None else 0.0)
+    if sotto:
+        kw = f"{pot:g}".replace(".", ",")
+        e["nota"] = ((e.get("nota") or "") + f" Sotto la soglia della 4.4.1 per {kw} kWp (condizionano invece di "
+                     f"escludere): {', '.join(dict.fromkeys(sotto))}.").strip()
+    if u is None:                                      # tutti i contesti sotto soglia: condiziona
+        e["effetto"] = e["effetto_prudente"] = "condiziona"
+        for l in ("norma", "prudente"):
+            e["letture"][l] = {"effetto": "condiziona", "esclusa_m2": 0.0, "quota_esclusa": 0.0}
+    else:
+        e["_geom"] = in_gradi(u)
+        for l in ("norma", "prudente"):
+            e["letture"][l] = {"effetto": "esclude", "esclusa_m2": round(a, 1), "quota_esclusa": round(min(1.0, a / sup), 4)}
+    if ul is None:
+        e["effetto_legge"], e["norma_legge"] = "condiziona", NORMA_ACCERTAMENTO
+    else:
+        e["effetto_legge"] = "esclude"
+        e["norma_legge"] = "PPTR Puglia, " + "; ".join(dict.fromkeys(articoli))
+        if abs(al - a) > 1:
+            e["_geom_legge"] = in_gradi(ul)
+            e["esclusa_legge_m2"], e["quota_legge"] = round(al, 1), round(min(1.0, al / sup), 4)
+    return e
+
+
 def valuta(terreno, ctx: dict) -> list[dict]:
-    return valuta_regione(MODULO, terreno, ctx, _note)
+    out = valuta_regione(MODULO, terreno, ctx, _note)
+    per_id = {s["id"]: s for s in strati_modulo(MODULO)}
+    for e in out:
+        if e.get("strato") == UCP_STRATI["esclude"]:
+            try:
+                _ucp_esclude(e, per_id[e["strato"]], terreno, {**ctx, "dati": ctx.get("dati") or DATI})
+            except Exception:   # noqa: BLE001 - l'esito resta quello generico (esclude tutto)
+                log.exception("Puglia: soglie degli UCP non applicate")
+    return out
 
 
 def impianti_autorizzati(terreno, ctx: dict, fasce_km=(1, 3, 5, 10, 20)) -> dict:

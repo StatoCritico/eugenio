@@ -20,12 +20,25 @@ def test_analisi_con_scelte_dell_analista(ambiente):  # noqa: F811
     assert d["aree"]["norma"]["terra"]["utile_m2"] > base["aree"]["norma"]["terra"]["utile_m2"]
     r = d["scelte_analista"]
     assert len(r) == 1 and r[0]["strato"] == "prova_parco" and r[0]["differenza_lettura"] == "meno severa"
-    # il parco esclude nella lettura «norma»: togliergli l'esclusione porta il giudizio al più a «critico»
-    assert r[0]["vieta"] and r[0]["tetto"]["norma"] and d["giudizio"] == "critico" and "critico" in d["motivi"][0]
+    # D17: il parco esclude per decisione (V5), per legge «condiziona» (nulla osta): «segnala» vale solo fino a «condiziona»
+    assert r[0]["applicato"] == {"norma": "condiziona", "prudente": "condiziona"} and r[0]["bloccata"]["norma"]
+    assert "fino all'effetto di legge" in r[0]["avviso"] and d["avvisi_scelte"] == [r[0]["avviso"]]
+    assert "vieta" not in r[0] and "tetto" not in r[0] and not any("critico" in m for m in d["motivi"][:1])
     assert d["effetti_utente"] == {"prova_parco": "segnala"} and d["parametri"]["effetti_utente"] == {"prova_parco": "segnala"}
     e = {x["strato"]: x for x in d["esiti"]}["prova_parco"]
-    assert e["effetto_utente"] == "segnala" and e["effetti_originali"]["norma"] == "esclude"
+    assert e["effetto_utente"] == "segnala" and e["effetti_originali"]["norma"] == "esclude" and e["effetto"] == "condiziona"
+    assert e["origine_effetto"] == "decisione" and e["effetto_legge"] == "condiziona"
+    # effetto di legge (fascia del fiume «condiziona»): «segnala» toglie solo l'esclusione prudente, con l'avviso
+    f = c.post("/api/fv-vincoli/analisi", json={**CORPO, "effetti_utente": {"prova_fiumi": "segnala"}}).json()
+    r = f["scelte_analista"][0]
+    assert r["applicato"] == {"norma": "condiziona", "prudente": "condiziona"} and "fino all'effetto di legge" in r["avviso"]
+    # D13: fascia delle strade senza classifica nel corpo e nei parametri
+    q = c.post("/api/fv-vincoli/analisi", json={**CORPO, "fascia_strade_senza_classifica_m": 35}).json()
+    assert q["parametri"]["fascia_strade_senza_classifica_m"] == 35
+    assert c.post("/api/fv-vincoli/analisi", json={**CORPO, "fascia_strade_senza_classifica_m": 500}).status_code == 422
     assert {g["gruppo"]: g["semaforo"] for g in d["gruppi"]}["ambiente"] == "giallo"
+    # vecchio id degli UCP del PPTR (collegamenti salvati): alias accettato, non 422
+    assert FA.ALIAS_STRATI["pug_pptr_ucp"][0] == "pug_pptr_ucp_esclude"
     # gruppo intero e forma compatta non ammessa nel corpo (solo nel collegamento della pagina)
     g = c.post("/api/fv-vincoli/analisi", json={**CORPO, "effetti_utente": {"paesaggio": "esclude"}}).json()
     assert g["aree"]["norma"]["terra"]["utile_m2"] < base["aree"]["norma"]["terra"]["utile_m2"]
@@ -52,7 +65,11 @@ def test_info_per_personalizza(ambiente):  # noqa: F811
     i = c.get("/api/fv-vincoli/info").json()
     s = {x["id"]: x for x in i["strati"]}
     assert s["prova_fiumi"]["effetto_prudente"] == "esclude" and s["prova_fiumi"]["personalizzabile"]
-    assert s["prova_parco"]["vieta"] and not s["prova_fiumi"]["vieta"]
+    assert "vieta" not in s["prova_parco"] and "nota_tetto" not in i
+    assert s["prova_parco"]["origine_effetto"] == "decisione" and s["prova_parco"]["effetto_legge"] == "condiziona"
+    assert s["prova_parco"]["norma_legge"] == "L. 394/1991 art. 13" and not s["prova_parco"]["bloccato"]
+    assert s["prova_frane"]["origine_effetto"] == "legge" and s["prova_frane"]["bloccato"]
+    assert i["fascia_strade_senza_classifica_m"] == 20 and i["alias_strati"]["pug_pptr_ucp"]
     assert i["effetti_utente"] == ["esclude", "condiziona", "segnala"] and i["confronto_max"] == 5
     assert i["licenza_area_utile"] == "CC BY 4.0"
 
@@ -67,10 +84,11 @@ def test_relazione_indice_riassunto_scelte_e_confronto(ambiente):  # noqa: F811
     from pypdf import PdfReader
     pdf = PdfReader(io.BytesIO(r.content))
     t = " ".join(_testo_pdf(r.content).split())
-    for x in ("Indice", "In breve: le tre domande", "Risposta", "Scelte dell'analista", "Regola prudente",
-              "esclusione tolta per scelta dell'analista", "meno severa", "per scelta dell'analista; norma: esclude",
+    for x in ("Indice", "In breve: le tre domande", "Risposta", "Scelte dell'analista", "Effetti di legge",
+              "fino all'effetto di legge", "Minimo di legge", "L. 394/1991 art. 13", "meno severa",
+              "per scelta dell'analista; norma: esclude",
               "Area utile in GeoJSON", "Appendice – Confronto", "Confronto tra i terreni", "400 kWp",
-              "analisi non riuscita", "entro 3 km", "Cabina primaria", "CRITICO"):
+              "analisi non riuscita", "entro 3 km", "Cabina primaria"):
         assert x in t, x
     titoli = [o.title for o in pdf.outline]
     assert titoli[:4] == ["Terreno e risultato", "In breve: le tre domande", "Scelte dell'analista", "1. Si può fare?"]

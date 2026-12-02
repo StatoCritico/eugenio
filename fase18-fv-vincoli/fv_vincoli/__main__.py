@@ -7,7 +7,7 @@
   python -m fv_vincoli analizza --particella H294:_:73:140 [--particella …] --potenza 900 [--cer] [--agrivoltaico]
                                 [--geojson terreno.geojson] [--dati DIR] [--wfs --centro LON,LAT] [--fasce 1,3,5,10,20]
                                 [--lettura norma|prudente] [--margine 5] [--pezzo-min 5000] [--comune-istat 099014]
-                                [--pendenza-norma 20] [--pendenza-prudente 15] [--sin-non-idonei] [--pdf relazione.pdf]
+                                [--pendenza-norma 20] [--pendenza-prudente 15] [--sin-non-idonei] [--fascia-strade 20] [--pdf relazione.pdf]
       analisi completa da riga di comando (JSON). La particella si legge da un GeoJSON (--geojson) o, con --wfs, dal
       WFS catastale dell'Agenzia delle Entrate (CC BY 4.0) con la stessa ricerca dell'api (fogli del comune, poi particelle
       del foglio): «belfiore:sezione:foglio:particella», sezione «_» se non c'è. Con --punto LON,LAT (ripetibile, con
@@ -214,6 +214,8 @@ def main(argv: list[str] | None = None) -> int:
     a_.add_argument("--pendenza-norma", type=float, default=None, help="soglia di pendenza della lettura «norma» in %% (20)")
     a_.add_argument("--pendenza-prudente", type=float, default=None, help="soglia della lettura «prudente» in %% (15)")
     a_.add_argument("--sin-non-idonei", action="store_true", help="non considerare i SIN aree idonee (predefinito: idonei)")
+    a_.add_argument("--fascia-strade", type=float, default=None,
+                    help="fascia in m delle strade senza classifica del DBTR (20; decisione di Paolo, 02/12/2026, D13)")
     a_.add_argument("--senza-server", action="store_true", help="non usare i moduli della fase 4 (DTM, PVGIS, cabine)")
     a_.add_argument("--pdf", type=Path, default=None, help="scrive anche la relazione PDF (funzioni della fase 4)")
     a_.add_argument("--uscita", type=Path, default=None, help="scrive il JSON in questo file invece che a schermo")
@@ -247,7 +249,8 @@ def main(argv: list[str] | None = None) -> int:
                        fasce_km=a.fasce, lettura=a.lettura, margine_m=a.margine, pezzo_min_m2=a.pezzo_min,
                        comune_istat=istat, regione=regione, particelle=righe or None, rete=rete,
                        pendenza_norma_pct=a.pendenza_norma, pendenza_prudente_pct=a.pendenza_prudente,
-                       sin_idonei=not a.sin_non_idonei, cabine=cabine or None)
+                       sin_idonei=not a.sin_non_idonei, cabine=cabine or None,
+                       fascia_strade_senza_classifica_m=a.fascia_strade)
         # come la rotta POST /api/fv-vincoli/analisi (servizio.fv_vincoli.esegui): particelle, comune, gruppi, avvertenza
         from .analisi import LETTURE, riassunto_gruppi
         from .archivio import area_m2

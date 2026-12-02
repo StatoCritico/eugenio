@@ -323,12 +323,12 @@ def test_econnextion_archivio_e_radar(tmp_path):
     assert p["stati"][0]["stato"] == "Progetti con nulla osta" and p["stati"][0]["mw_comuni"] == 100.0
     q = p["comuni"][0]["quota_area"]
     assert p["mw_quota_totale"] == pytest.approx(100 * q, abs=0.11)
-    assert p["mw_pesati"] == pytest.approx(100 * q * econnextion.PESI_STATO["Progetti con nulla osta"], abs=0.11)
+    assert "mw_pesati" not in p and "peso" not in p["stati"][0]          # D1 (02/12/2026): niente pesi
     p2 = cumulo.progetti_iter(I.in_metri(t), {"dati": dati}, 3)
     assert {c["istat"] for c in p2["comuni"]} == {"072001", "072002"}
     assert sum(s["mw_comuni"] for s in p2["stati"]) == pytest.approx(150.0)     # l'eolico non conta
     # mai righe del file nella risposta: solo comuni, stati aggregati e totali
-    assert set(p2) == {"comuni", "stati", "mw_quota_totale", "mw_pesati", "fonte", "licenza", "data", "nota"}
+    assert set(p2) == {"comuni", "stati", "mw_quota_totale", "fonte", "licenza", "data", "nota"}
 
 
 def test_comuni_mappa_e_ricerca(tmp_path):

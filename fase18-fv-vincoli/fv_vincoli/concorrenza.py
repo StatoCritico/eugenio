@@ -12,16 +12,19 @@ Fonti (archivi solo sul server, tutti `mostrabile = false`: qui escono **solo nu
 Metodo (dichiarato nella risposta e nella relazione):
   1. **Comuni nelle fasce**: per ogni fascia (distanza dal bordo del terreno) i comuni che la toccano e la quota della loro
      superficie dentro la fascia; i MW di ogni comune si contano per quella quota (come per Econnextion nel cumulo).
-  2. **Per comune, per fonte**: Econnextion = MW del solare in tutti gli stati (pesati per maturità con
-     `econnextion.PESI_STATO`); VIA = MW dei progetti in corso, favorevoli da meno di 5 anni o in fase preliminare (un
+  2. **Per comune, per fonte**: Econnextion = MW del solare in tutti gli stati; VIA = MW dei progetti in corso,
+     favorevoli da meno di 5 anni o in fase preliminare (un
      progetto in più comuni si divide in parti uguali; un progetto presente sia nel MASE sia in un portale regionale — stesso
      comune e potenza entro il 2 % — conta una volta); Puglia = MW stimati dei poligoni autorizzati o in valutazione non
      ancora realizzati (superficie × 0,65 MWp/ha, assegnati al comune che contiene il loro centro).
   3. **Senza doppi conteggi**: per ogni comune si prende il **massimo** tra le fonti, non la somma: le fonti vedono in
      buona parte gli stessi progetti (quasi tutti i progetti in VIA hanno già una richiesta di connessione a Terna; gli
      autorizzati pugliesi sono in Econnextion come STMD o nulla osta). È una stima per difetto della pressione in arrivo.
-  4. **Pesi di maturità** (da confermare con Paolo): Econnextion come `econnextion.PESI_STATO`; VIA in corso 0,20,
-     preliminare 0,10, favorevole 0,35; Puglia in valutazione 0,20, autorizzato 0,60. Non sono probabilità di realizzazione.
+  4. **Niente stima pesata** (decisione di Paolo, 02/12/2026, D1): si danno solo i **totali lordi divisi per stato** del
+     progetto (VIA: preliminare, in corso, favorevole; Puglia: in valutazione, autorizzato; Econnextion: stati dell'iter
+     di connessione), oltre al massimo tra le fonti per comune.
+  5. **Righe a parte, fuori dal totale** (D2): «VIA favorevoli scadute (più di 5 anni)» e «esito non noto» (procedure
+     concluse senza esito o stato non riconosciuto), con numero di progetti e MW per fascia (`via.a_parte`).
 
     concorrenza(terreno, ctx, fasce_km=None, rete=None) -> dict
 """
@@ -41,22 +44,25 @@ from .intorno import fasce_valide
 ECONNEXTION = "econnextion.sqlite"
 PUGLIA = "impianti_fer_puglia.sqlite"
 PREFISSO_VIA = "progetti_via_"
-PESI_VIA = {"in_corso": 0.20, "preliminare": 0.10, "positivo": 0.35}
-PESI_PUGLIA = {"in_valutazione": 0.20, "autorizzato": 0.60}
+STATI_VIA = ("in_corso", "preliminare", "positivo")   # nel totale (D1: totali lordi per stato, senza pesi)
+STATI_VIA_A_PARTE = ("scaduto", "sconosciuto")        # D2: righe a parte, fuori dal totale
+CATEGORIE_PUGLIA = ("in_valutazione", "autorizzato")
 DENSITA_AUTORIZZATI_MWP_HA = 0.65            # come impianti_fv per gli impianti dal 2018
 ANNI_VALIDITA_VIA = 5                        # art. 25 c. 5 D.Lgs. 152/2006: efficacia del provvedimento di VIA ≥ 5 anni
 NOTA_MANCA = "archivi dei progetti in iter non ancora preparati sul server"
 NOMI_STATI_VIA = {"in_corso": "VIA o verifica in corso", "preliminare": "solo fase preliminare (scoping, valutazione "
                   "preliminare, screening che chiede la VIA)", "positivo": "VIA favorevole (da meno di 5 anni)"}
+NOMI_A_PARTE = {"scaduto": "VIA favorevoli scadute (più di 5 anni)",
+                "sconosciuto": "esito non noto (procedure concluse senza esito o stato non riconosciuto)"}
 NOMI_PUGLIA = {"in_valutazione": "in valutazione (anagrafe FER Puglia)", "autorizzato": "autorizzati o in cantiere, non "
                "ancora realizzati (anagrafe FER Puglia)"}
 METODO = ("per ogni fascia, i comuni che la toccano contano per la quota della loro superficie dentro la fascia; per ogni "
           "comune si prende il massimo tra le fonti (richieste di connessione a Terna, procedure di VIA del MASE e delle "
           "regioni, anagrafe FER della Puglia), non la somma, perché le fonti vedono in buona parte gli stessi progetti; un "
           "progetto in VIA su più comuni si divide in parti uguali; un progetto presente nel MASE e in un portale regionale "
-          "(stesso comune, potenza entro il 2 %) conta una volta; VIA favorevoli da più di 5 anni e progetti con esito "
-          "negativo, archiviati o ritirati non si contano; i pesi stimano quanto è avanzato l'iter e non sono una "
-          "probabilità di realizzazione")
+          "(stesso comune, potenza entro il 2 %) conta una volta; i progetti con esito negativo, archiviati o ritirati non si "
+          "contano; le VIA favorevoli da più di 5 anni e i progetti con esito non noto sono in righe a parte, fuori dal "
+          "totale; si danno i totali lordi per stato, senza pesi")
 
 
 def _cartella(dati) -> Path | None:
@@ -91,7 +97,6 @@ def _comuni(archivi: list[Path], bbox) -> dict[str, dict]:
 
 
 def _econnextion(p: Path, istat: list[str]) -> tuple[dict, dict]:
-    from .econnextion import PESI_STATO
     per: dict[str, dict] = {}
     if not istat:
         return per, leggi_info(p)
@@ -100,9 +105,8 @@ def _econnextion(p: Path, istat: list[str]) -> tuple[dict, dict]:
         q = ",".join("?" * len(istat))
         for i, stato, mw in con.execute(f"SELECT istat, stato, SUM(potenza_mw) FROM progetti WHERE fonte = 'Solare' "
                                         f"AND istat IN ({q}) GROUP BY istat, stato", istat):
-            d = per.setdefault(i, {"mw": 0.0, "pesati": 0.0, "stati": {}})
+            d = per.setdefault(i, {"mw": 0.0, "stati": {}})
             d["mw"] += mw or 0
-            d["pesati"] += (mw or 0) * PESI_STATO.get(stato, 0)
             d["stati"][stato] = d["stati"].get(stato, 0) + (mw or 0)
     finally:
         con.close()
@@ -111,7 +115,8 @@ def _econnextion(p: Path, istat: list[str]) -> tuple[dict, dict]:
 
 def _via(archivi: list[Path], istat: list[str], oggi: dt.date) -> tuple[dict, list[dict], dict]:
     """Progetti in VIA dei comuni dati, da tutti gli archivi `progetti_via_*` (MASE per primo), senza doppioni.
-    Ritorna ({istat: [(id, stato, mw_quota)]}, info degli archivi, {id: progetto})."""
+    Ritorna ({istat: [(id, stato, mw_quota)]}, info degli archivi, {id: progetto}); stato «scaduto» = VIA favorevole
+    di più di 5 anni (D2), «sconosciuto» = esito non noto (D2): tutti e due fuori dal totale."""
     progetti: dict[str, dict] = {}
     righe: list[tuple] = []
     infos = []
@@ -131,9 +136,9 @@ def _via(archivi: list[Path], istat: list[str], oggi: dt.date) -> tuple[dict, li
                     f"SELECT p.id, c.istat, c.quota, p.stato, p.potenza_mw, p.data_avvio, p.data_esito, p.n_comuni "
                     f"FROM progetti_comuni c JOIN progetti p ON p.id = c.progetto WHERE c.istat IN ({q})", istat):
                 if stato == "positivo" and (d_es or d_av or "9999") < limite:
-                    continue                                            # VIA favorevole scaduta o già realizzato
-                if stato not in PESI_VIA:
-                    continue                                            # negativo, sconosciuto
+                    stato = "scaduto"                                   # VIA favorevole scaduta (D2: riga a parte)
+                if stato not in STATI_VIA and stato not in STATI_VIA_A_PARTE:
+                    continue                                            # negativo, archiviato, ritirato
                 righe.append((pid, i, quota, stato, mw))
                 progetti.setdefault(pid, {"id": pid, "stato": stato, "mw": mw, "comuni": set(), "fonte": p.stem})
                 progetti[pid]["comuni"].add(i)
@@ -162,7 +167,7 @@ def _puglia(p: Path, bbox, t3035, comuni: dict, r_max: float) -> tuple[list[dict
     from .archivio import cerca
     pezzi: dict[str, dict] = {}
     for g, nome, tipo, a in cerca(p, bbox):
-        if tipo not in PESI_PUGLIA:
+        if tipo not in CATEGORIE_PUGLIA:
             continue
         k = str(a.get("objectid") or nome)
         x = pezzi.get(k)
@@ -191,7 +196,7 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
     cart = _cartella((ctx or {}).get("dati"))
     oggi = oggi or dt.date.today()
     out = {"disponibile": False, "fasce_km": fasce, "fasce": [], "comuni": [], "archivi": [], "fonti": [], "metodo": METODO,
-           "pesi": {"econnextion": None, "via": PESI_VIA, "puglia": PESI_PUGLIA}, "nota": "", "cabina_primaria": None,
+           "nota": "", "cabina_primaria": None,
            "licenza": "solo numeri elaborati (fonti con licenza non dichiarata o riservata: nessun dato dei singoli progetti)"}
     _cabina(out, rete)
     if cart is None or not cart.exists():
@@ -226,57 +231,57 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
     pug_per_comune: dict[str, dict] = {}
     for x in pug:
         if x["istat"]:
-            d = pug_per_comune.setdefault(x["istat"], {"mw": 0.0, "pesati": 0.0})
+            d = pug_per_comune.setdefault(x["istat"], {"mw": 0.0})
             d["mw"] += x["mw"]
-            d["pesati"] += x["mw"] * PESI_PUGLIA[x["cat"]]
-    from .econnextion import ORDINE_STATI, PESI_STATO
-    out["pesi"]["econnextion"] = PESI_STATO
+    from .econnextion import ORDINE_STATI
     for f in fasce:
         q = quote[f]
         e_stati: dict[str, float] = {}
-        e_mw = e_pes = 0.0
-        v_stati = {s: {"n": 0, "mw": 0.0} for s in PESI_VIA}
+        e_mw = 0.0
+        v_stati = {s: {"n": 0, "mw": 0.0} for s in STATI_VIA + STATI_VIA_A_PARTE}
         v_visti: set = set()
-        stima = stima_p = 0.0
+        a_parte_visti: set = set()
+        stima = 0.0
         prevale = {"econnextion": 0, "via": 0, "puglia": 0}
         for k, qk in q.items():
             e = econ.get(k) or {}
             for s, mw in (e.get("stati") or {}).items():
                 e_stati[s] = e_stati.get(s, 0) + mw * qk
             e_mw += (e.get("mw") or 0) * qk
-            e_pes += (e.get("pesati") or 0) * qk
-            v_mw = v_pes = 0.0
+            v_mw = 0.0
             for pid, s, mwq in via.get(k, []):
                 v_stati[s]["mw"] += mwq * qk
-                v_mw += mwq
-                v_pes += mwq * PESI_VIA[s]
-                if pid not in v_visti:
-                    v_visti.add(pid)
+                visti = v_visti if s in STATI_VIA else a_parte_visti
+                if s in STATI_VIA:
+                    v_mw += mwq
+                if pid not in visti:
+                    visti.add(pid)
                     v_stati[s]["n"] += 1
             pu = pug_per_comune.get(k) or {}
-            cand = {"econnextion": (e.get("mw") or 0, e.get("pesati") or 0), "via": (v_mw, v_pes),
-                    "puglia": (pu.get("mw") or 0, pu.get("pesati") or 0)}
-            migliore = max(cand, key=lambda n: cand[n][0])
-            if cand[migliore][0] > 0:
+            cand = {"econnextion": e.get("mw") or 0, "via": v_mw, "puglia": pu.get("mw") or 0}
+            migliore = max(cand, key=lambda n: cand[n])
+            if cand[migliore] > 0:
                 prevale[migliore] += 1
-            stima += cand[migliore][0] * qk
-            stima_p += max(v[1] for v in cand.values()) * qk
+            stima += cand[migliore] * qk
         dentro = [x for x in pug if x["distanza_m"] <= f * 1000]
         pu_cat = {c: {"n": sum(1 for x in dentro if x["cat"] == c), "ettari": round(sum(x["area_m2"] for x in dentro if x["cat"] == c) / 1e4, 1),
-                      "mw": round(sum(x["mw"] for x in dentro if x["cat"] == c), 1)} for c in PESI_PUGLIA}
+                      "mw": round(sum(x["mw"] for x in dentro if x["cat"] == c), 1)} for c in CATEGORIE_PUGLIA}
         out["fasce"].append({
             "km": f, "n_comuni": len(q),
-            "econnextion": {"mw": round(e_mw, 1), "mw_pesati": round(e_pes, 1),
+            "econnextion": {"mw": round(e_mw, 1),
                             "per_stato": [{"stato": s, "mw": round(e_stati[s], 1)} for s in
                                           sorted(e_stati, key=lambda s: ORDINE_STATI.index(s) if s in ORDINE_STATI else 99)]}
             if p_e.exists() else None,
-            "via": {"n": len(v_visti), "mw": round(sum(v["mw"] for v in v_stati.values()), 1),
+            "via": {"n": len(v_visti), "mw": round(sum(v_stati[s]["mw"] for s in STATI_VIA), 1),
                     "per_stato": [{"stato": s, "nome": NOMI_STATI_VIA[s], "n": v_stati[s]["n"], "mw": round(v_stati[s]["mw"], 1)}
-                                  for s in ("in_corso", "preliminare", "positivo")]} if p_via else None,
+                                  for s in ("preliminare", "in_corso", "positivo")],
+                    # D2: fuori dal totale
+                    "a_parte": [{"stato": s, "nome": NOMI_A_PARTE[s], "n": v_stati[s]["n"], "mw": round(v_stati[s]["mw"], 1)}
+                                for s in STATI_VIA_A_PARTE]} if p_via else None,
             "puglia": {"n": sum(v["n"] for v in pu_cat.values()), "mw": round(sum(v["mw"] for v in pu_cat.values()), 1),
-                       "per_categoria": [{"categoria": c, "nome": NOMI_PUGLIA[c], **pu_cat[c]} for c in PESI_PUGLIA]}
+                       "per_categoria": [{"categoria": c, "nome": NOMI_PUGLIA[c], **pu_cat[c]} for c in CATEGORIE_PUGLIA]}
             if p_pu.exists() else None,
-            "stima_mw": round(stima, 1), "stima_mw_pesati": round(stima_p, 1), "fonte_prevalente": prevale})
+            "stima_mw": round(stima, 1), "fonte_prevalente": prevale})
     nomi = {k: comuni[k]["nome"] for k in quote[fasce[-1]]}
     out["comuni"] = [{"istat": k, "nome": nomi[k], "quota": round(v, 3)}
                      for k, v in sorted(quote[fasce[-1]].items(), key=lambda kv: -kv[1])][:40]
@@ -360,7 +365,7 @@ def riassunto(c: dict) -> str:
     if not c or not c.get("disponibile") or not c.get("fasce"):
         return (c or {}).get("nota") or NOTA_MANCA
     f = c["fasce"][-1]
-    pezzi = [f"stima di {f['stima_mw']:.0f} MW di progetti FV in iter nei {f['n_comuni']} comuni entro {f['km']:g} km"
+    pezzi = [f"{f['stima_mw']:.0f} MW di progetti FV in iter (massimo tra le fonti per comune) nei {f['n_comuni']} comuni entro {f['km']:g} km"
              .replace(".", ",")]
     if f.get("via"):
         pezzi.append(f"{f['via']['n']} progetti in VIA")

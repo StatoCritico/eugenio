@@ -137,7 +137,7 @@ def test_analisi_relazione_e_collegamento(browser, base):
     assert "Per particella" in testo and "Impianti FV esistenti per fascia" in testo
     assert pg.locator("[data-titolo='Area utile nei due scenari'] tbody tr").count() == 2
     assert pg.locator("[data-titolo='Per particella'] tbody tr").count() == 2
-    assert "Cabina primaria più vicina" in testo and "CC BY-NC 4.0, uso non commerciale" in testo
+    assert "Cabina primaria più vicina" in testo and "con licenza CC BY-NC 4.0" in testo and "MWp stimati dalla superficie" in testo
     # tappa 4: «Concorrenza sulla rete» nel terzo blocco, una riga per fascia, solo numeri aggregati
     assert "Concorrenza sulla rete" in testo and "massimo tra le fonti" in testo
     assert pg.locator("[data-titolo='Progetti FV in iter nei comuni dentro le fasce'] tbody tr").count() == 5
@@ -161,7 +161,7 @@ def test_analisi_relazione_e_collegamento(browser, base):
         pg.click("#scarica-utile")
     import json
     gj = json.loads(Path(d.value.path()).read_text(encoding="utf-8"))
-    assert gj["features"][0]["geometry"]["type"] == "Polygon" and gj["features"][0]["properties"]["licenza"] == "CC BY 4.0"
+    assert gj["features"][0]["geometry"]["type"] == "Polygon" and gj["features"][0]["properties"]["licenza"] == "CC BY-SA 4.0"   # D16: come la relazione
     pg.select_option("#lettura", "prudente")
     # impianti esistenti: strati accendibili distinti, nel cerchio della fascia più lontana
     pg.check("#strato-tzsam")
@@ -178,12 +178,16 @@ def test_analisi_relazione_e_collegamento(browser, base):
     with pg.expect_download() as d:
         pg.click("#scarica-numeri")
     csv = Path(d.value.path()).read_text(encoding="utf-8-sig")
-    # tappa 2: la prova usa un esito di alluvioni (CC BY-SA 4.0) → CSV CC BY-SA, con la parte TZ-SAM dichiarata CC BY-NC
-    assert "Licenza di questo file: CC BY-SA 4.0" in csv and "quella parte è CC BY-NC 4.0, uso non commerciale" in csv
+    # D16: alluvioni (CC BY-SA 4.0) vicine al terreno → CSV CC BY-SA, con l'asterisco e la nota TZ-SAM (CC BY-NC)
+    assert "Licenza di questo file: CC BY-SA 4.0*" in csv and "con licenza CC BY-NC 4.0: quella parte" in csv
+    # D4: concorrenza nel CSV (solo numeri aggregati per fascia, colonne per stato, righe a parte D2, cabina)
+    assert "Concorrenza sulla rete: progetti FV in iter per fascia" in csv and "VIA favorevoli scadute (più di 5 anni) n, fuori totale" in csv
+    assert "Comuni con fonte prevalente Terna" in csv and "Concorrenza: cabina primaria più vicina" in csv and "pesat" not in csv.lower()
+    assert "Fascia strade senza classifica m;20" in csv
     assert "Impianti FV esistenti per fascia" in csv and "Pendenza esclusa prudente %;15" in csv
     # tappa 2: licenza dei risultati nella pagina e nota «cartografia ricognitiva» con i collegamenti per il vincolo vero
     lic = pg.locator("#esiti .licenza-risultati.licenza-sa")
-    assert lic.count() == 1 and "CC BY-SA 4.0" in lic.text_content() and "GeoJSON dell'area utile resta CC BY 4.0" in lic.text_content()
+    assert lic.count() == 1 and "CC BY-SA 4.0*" in lic.text_content() and "GeoJSON dell'area utile" in lic.text_content()
     assert lic.locator("a").get_attribute("href").startswith("https://creativecommons.org/licenses/by-sa/4.0")
     note = pg.locator("#esiti .nota-ricognitiva")
     assert note.count() == 2 and "non certificativa" in note.first.text_content()

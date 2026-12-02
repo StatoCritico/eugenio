@@ -34,7 +34,23 @@ NOMI_GRUPPI = {"ambiente": "Ambiente", "paesaggio": "Paesaggio", "beni_culturali
                "rischi": "Rischi naturali", "suolo": "Suolo e uso agricolo", "idonee": "Aree idonee",
                "cumulo": "Impianti esistenti e cumulo", "rete": "Rete elettrica", "sole": "Sole e producibilità"}
 EFFETTI = ("esclude", "condiziona", "segnala", "idonea", "informa")
+# D17 (decisione di Paolo, 02/12/2026): origine dell'effetto e ordine di gravità degli effetti che tolgono o condizionano
+ORIGINI = ("legge", "decisione")
+GRAVITA = {"segnala": 1, "condiziona": 2, "esclude": 3}
 OBBLIGATORI = ("id", "nome", "gruppo", "effetto", "fonte", "licenza", "modulo")
+
+
+def legge(strato: dict | None) -> dict:
+    """Minimo di legge di uno strato (D17): {"origine": «legge» | «decisione», "effetto": effetto minimo imposto dalla
+    legge nella lettura «norma» ("" se nessuno), "norma": riferimento}. Con origine «legge» il minimo è l'effetto della
+    lettura «norma» (o `effetto_legge` se dichiarato); con «decisione» solo `effetto_legge`, se c'è. Senza il campo
+    (strati sintetici delle prove) l'origine è «decisione»: nessun lucchetto."""
+    s = strato or {}
+    o = s.get("origine_effetto") or "decisione"
+    eff = s.get("effetto_legge") or (s.get("effetto") if o == "legge" else "")
+    if eff not in GRAVITA:
+        eff = ""
+    return {"origine": o, "effetto": eff, "norma": s.get("norma_effetto") or s.get("norma") or ""}
 
 
 def registro(percorso: Path | None = None) -> list[dict]:
@@ -54,6 +70,11 @@ def registro(percorso: Path | None = None) -> list[dict]:
             raise ValueError(f"{p.name}: effetto «{s['effetto']}» non ammesso per {s['id']} ({', '.join(EFFETTI)})")
         if s.get("effetto_prudente") and s["effetto_prudente"] not in EFFETTI:
             raise ValueError(f"{p.name}: effetto_prudente «{s['effetto_prudente']}» non ammesso per {s['id']} ({', '.join(EFFETTI)})")
+        if s.get("origine_effetto") and s["origine_effetto"] not in ORIGINI:
+            raise ValueError(f"{p.name}: origine_effetto «{s['origine_effetto']}» non ammessa per {s['id']} ({', '.join(ORIGINI)})")
+        if s.get("effetto_legge") and (s["effetto_legge"] not in GRAVITA or s["effetto"] in GRAVITA
+                                       and GRAVITA[s["effetto_legge"]] > GRAVITA[s["effetto"]]):
+            raise ValueError(f"{p.name}: effetto_legge «{s['effetto_legge']}» di {s['id']} non ammesso o più severo dell'effetto")
         if s["id"] in visti:
             raise ValueError(f"{p.name}: strato {s['id']} ripetuto")
         visti.add(s["id"])
