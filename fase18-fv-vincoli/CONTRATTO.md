@@ -77,6 +77,8 @@ regione = "Puglia"                   # strato regionale: solo per i terreni di q
 sostituisce = ["paesaggio_136"]      # strati nazionali che lo strato regionale sostituisce dentro la regione
 valore_legale = "ufficiale (vigente)"  # ufficiale | adottato, in salvaguardia | ricognitivo | tecnico … (pagina, relazione
                                        # e Allegato 1; senza il campo valgono le regole [[valore_legale]] di allegati.toml)
+fonte_altrove = "…"                    # facoltativo (02/12/2026): testo della fonte da citare fuori dalle regioni coperte
+                                       # (allegato 2 e «Fonti e attribuzioni» non citano fonti di altre regioni)
 ```
 
 Licenze chiuse o non dichiarate: `mostrabile = false`, si usano solo per le elaborazioni (decisione del 20/11 per Terna, del
