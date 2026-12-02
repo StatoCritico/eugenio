@@ -26,7 +26,7 @@ REG = {"id": "pug_pptr_bp_136", "nome": "PPTR art. 136", "gruppo": "paesaggio", 
        "effetto_prudente": "esclude", "fonte": "SIT Puglia", "licenza": "IODL 2.0", "modulo": "regioni.puglia",
        "fascia_m": 0.0, "vicino_m": 500.0, "regione": "Puglia", "copertura": "Puglia", "sostituisce": ["paesaggio_136"],
        "mostrabile": True}
-UCP = {**REG, "id": "pug_pptr_ucp", "nome": "PPTR UCP", "sostituisce": []}
+UCP = {**REG, "id": "pug_pptr_ucp_esclude", "nome": "PPTR UCP (esclude)", "effetto": "esclude", "sostituisce": []}
 
 
 def es(sid, esito="nessuna", **k):
@@ -56,10 +56,11 @@ def test_registro_regionale_coerente():
 
 # ------------------------------------------------------------------------------------------------ sostituzioni
 def test_applica_sostituisce_dentro_la_regione():
-    esiti = [es("paesaggio_136", "interferenza", quota=0.3), es("pug_pptr_bp_136", "nessuna"), es("pug_pptr_ucp", "vicino")]
+    esiti = [es("paesaggio_136", "interferenza", quota=0.3), es("pug_pptr_bp_136", "nessuna"),
+             es("pug_pptr_ucp_esclude", "vicino")]
     out = RG.applica(esiti, [NAZ, REG, UCP], {"regione": "Puglia"})
     ids = [e["strato"] for e in out]
-    assert ids == ["pug_pptr_bp_136", "pug_pptr_ucp"]
+    assert ids == ["pug_pptr_bp_136", "pug_pptr_ucp_esclude"]
     assert out[0]["sostituisce"] == ["paesaggio_136"] and "prevale" in out[0]["nota"]
 
 
@@ -71,7 +72,8 @@ def test_applica_ripiego_nazionale_se_manca_il_regionale():
 
 
 def test_applica_fuori_regione_e_regione_ignota():
-    esiti = [es("paesaggio_136", "interferenza"), es("pug_pptr_bp_136", "interferenza"), es("pug_pptr_ucp", "nessuna")]
+    esiti = [es("paesaggio_136", "interferenza"), es("pug_pptr_bp_136", "interferenza"),
+             es("pug_pptr_ucp_esclude", "nessuna")]
     fuori = RG.applica(esiti, [NAZ, REG, UCP], {"regione": "Emilia-Romagna"})
     assert [e["strato"] for e in fuori] == ["paesaggio_136"]
     ignota = RG.applica(esiti, [NAZ, REG, UCP], {})
@@ -98,7 +100,7 @@ def test_analisi_con_strati_regionali(dati, monkeypatch):
     d = FA.analizza(T, 900, dati=dati, strati=strati, regione="Puglia")
     ids = {e["strato"]: e for e in d["esiti"]}
     assert "paesaggio_136" not in ids and ids["pug_pptr_bp_136"]["esito"] == "interferenza"
-    assert ids["pug_pptr_ucp"]["esito"] == "non_disponibile"         # archivio regionale mancante: lo dice
+    assert ids["pug_pptr_ucp_esclude"]["esito"] == "non_disponibile"         # archivio regionale mancante: lo dice
     assert d["aree"]["prudente"]["terra"]["utile_m2"] < d["aree"]["norma"]["terra"]["utile_m2"]
     e = FA.analizza(T, 900, dati=dati, strati=strati, regione="Emilia-Romagna")
     assert {x["strato"] for x in e["esiti"]} == {"paesaggio_136"}
