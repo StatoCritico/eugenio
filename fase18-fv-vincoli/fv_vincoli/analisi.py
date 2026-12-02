@@ -658,11 +658,16 @@ def _num(x: float, d: int) -> str:
     return s.replace(",", "\u0001").replace(".", ",").replace("\u0001", ".")
 
 
-def _fonti(esiti: list[dict], strati: list[dict], *altri: dict) -> list[dict]:
+def _fonti(esiti: list[dict], strati: list[dict], *altri: dict, regione: str | None = None) -> list[dict]:
+    """Fonti e attribuzioni; senza le fonti regionali degli strati non disponibili fuori dalle regioni che coprono
+    (es. SIT Puglia per un terreno nelle Marche, 02/12/2026; `regione` None = nessun filtro)."""
+    from .allegati import fuori_copertura
     per_id = {s["id"]: s for s in strati}
     out, visti = [CATASTO], {CATASTO["testo"]}
     for e in esiti:
         s = per_id.get(e.get("strato"), {})
+        if regione is not None and e.get("esito") == "non_disponibile" and fuori_copertura(s, regione):
+            continue
         testo = s.get("attribuzione") or f"{e.get('nome') or e.get('strato')}: {e.get('fonte', '')}"
         lic = e.get("licenza") or s.get("licenza", "")
         if lic and lic not in testo:
@@ -809,7 +814,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         g, m = giudizio(sup, a["utile_m2"], potenza_kwp, a["potenza_kwp"], esiti_letti(esiti, per_id, l), idoneita, cer,
                         bool(agrivoltaico))
         giudizi[l] = {"giudizio": g, "motivi": m}
-    fonti = _fonti(esiti, strati, idoneita, cumulo, conc, sole, r_rete)
+    fonti = _fonti(esiti, strati, idoneita, cumulo, conc, sole, r_rete, regione=ctx.get("regione") or "")
     nota_sup = ("per alcuni vincoli la parte esclusa è tolta come superficie (stima: le parti potrebbero sovrapporsi)"
                 if scelta["stima"] else "parti escluse tolte con la loro geometria")
     if scelta["geometria_riservata"]:

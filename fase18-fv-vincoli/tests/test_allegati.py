@@ -185,3 +185,37 @@ def test_analisi_porta_gli_allegati(tmp_path, monkeypatch):
     a = e["allegati"]
     assert a["regione"] == "Lazio" and "PTPR" not in a["legislazione"]["voci"][0]["testo"]
     assert {x["id"] for x in a["verifiche"]["voci"]} >= {"strato:natura2000", "strato:paesaggio_136", "cdu", "piano_paesaggistico"}
+
+
+def test_fonti_regionali_fuori_regione(tmp_path, monkeypatch):
+    """Strati nazionali con fonti solo regionali (vincolo idrogeologico, incendi regionali, siti contaminati della
+    Puglia): fuori dalle regioni coperte l'allegato 2 non cita la fonte regionale (testo generico `fonte_altrove`, niente
+    url) e «Fonti e attribuzioni» non la elenca (02/12/2026); nella regione coperta la fonte resta."""
+    from shapely.geometry import box
+    from fv_vincoli import analisi as FA
+    regionali = ("vincolo_idrogeologico", "incendi_regionali", "siti_bonifica")
+    for sid in regionali:
+        assert PER_ID[sid]["copertura"] != "nazionale" and PER_ID[sid]["fonte_altrove"]
+    assert not AL.fuori_copertura(PER_ID["natura2000"], "Marche")
+    assert AL.fuori_copertura(PER_ID["siti_bonifica"], "Marche") and not AL.fuori_copertura(PER_ID["siti_bonifica"], "Puglia")
+    assert not AL.fuori_copertura(PER_ID["vincolo_idrogeologico"], "Friuli Venezia Giulia")
+    nd = [_e(sid, "non_disponibile", nota="archivio non ancora preparato sul server") for sid in regionali]
+    v = _voci(AL.allegati(_esito("Marche", nd, comune="Tavullia"), REG))
+    for sid in regionali:
+        m = v[f"strato:{sid}"]["motivo"]
+        assert "Puglia" not in m and "Piemonte" not in m and "Sardegna" not in m and "http" not in m, m
+        assert "Marche" in m and PER_ID[sid]["fonte_altrove"] in m
+    v = _voci(AL.allegati(_esito("Puglia", nd, comune="Altamura"), REG))
+    assert "Regione Puglia – SIT" in v["strato:siti_bonifica"]["motivo"] and "http" in v["strato:siti_bonifica"]["motivo"]
+    assert "Puglia (SIT)" in v["strato:vincolo_idrogeologico"]["motivo"]
+    assert "Sardegna" not in v["strato:incendi_regionali"]["motivo"]          # la Puglia non è coperta dagli incendi
+    # analisi: le fonti regionali non disponibili fuori regione non vanno in «Fonti e attribuzioni»
+    strati = [s for s in REG if s["id"] in regionali + ("natura2000",)]
+    monkeypatch.setattr(FA, "modulo", lambda nome: None)
+    for regione, attese in (("Marche", set()), ("Puglia", {"siti_bonifica", "vincolo_idrogeologico"})):
+        e = FA.analizza(box(12.74, 43.908, 12.7445, 43.911), 500, dati=tmp_path, strati=strati, regione=regione)
+        fonti = {f.get("strato") for f in e["fonti"]}
+        assert fonti & set(regionali) == attese, regione
+        assert "natura2000" in fonti
+        testo = " ".join(x["motivo"] for x in e["allegati"]["verifiche"]["voci"])
+        assert ("SIT Puglia" in testo or "Regione Puglia" in testo) == (regione == "Puglia")

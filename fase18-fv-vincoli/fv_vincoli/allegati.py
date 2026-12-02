@@ -88,6 +88,16 @@ def testo_regione(regione: str, d: dict | None = None) -> tuple[dict, bool]:
     return {**d.get("generica", {}), "nome": regione or ""}, False
 
 
+def fuori_copertura(strato: dict | None, regione: str) -> bool:
+    """True se lo strato ha fonti solo regionali (`copertura` = elenco di regioni del registro, es. vincolo
+    idrogeologico, incendi regionali, siti contaminati della Puglia) e la regione del terreno non è fra quelle (o non è
+    nota): lì fonte e url del registro nominano altre regioni e non si citano (02/12/2026)."""
+    cop = str((strato or {}).get("copertura") or "nazionale")
+    if _norm(cop) in ("nazionale", "italia"):
+        return False
+    return _norm(nome_regione(regione)) not in {_norm(x) for x in re.split(r"[,;]", cop) if x.strip()}
+
+
 def _registro(strati) -> dict:
     if strati is None:
         try:
@@ -261,6 +271,10 @@ def verifiche(esito: dict, strati=None, d: dict | None = None) -> dict:
             nota += " (servizio non raggiungibile o valutazione non riuscita: riprovare più tardi)"
         fonte = s.get("fonte") or e.get("fonte") or ""
         url = s.get("url") or ""
+        if fuori_copertura(s, reg):                    # fonti di altre regioni: testo generico, niente url (02/12/2026)
+            fonte, url = s.get("fonte_altrove") or f"dati della Regione, non ancora raccolti da EuGEnio per {reg or 'questa regione'}", ""
+            if nota == NOTA_NON_DISPONIBILE:
+                nota = f"per {reg or 'la regione del terreno'} EuGEnio non ha ancora un dato aperto di questo strato"
         voci.append({"id": f"strato:{sid}", "categoria": cat, "voce": e.get("nome") or s.get("nome") or sid,
                      "motivo": nota[:1].upper() + nota[1:] + (f". Fonte: {fonte}" if fonte else "") + (f" ({url})" if url.startswith("http") else ""),
                      "chi": _riempi(_chi_strato(sid, s, d), ctx), "rif": "", "strati": [sid]})
