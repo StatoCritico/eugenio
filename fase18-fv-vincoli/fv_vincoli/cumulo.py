@@ -309,7 +309,7 @@ def progetti_iter(t3035, ctx: dict, raggio_km: float) -> dict | None:
     arch = _archivio((ctx or {}).get("dati"), "econnextion.sqlite")
     if arch is None:
         return None
-    from .econnextion import ORDINE_STATI, PESI_STATO
+    from .econnextion import ORDINE_STATI
     cerchio = t3035.buffer(raggio_km * 1000.0, 32)
     x0, y0, x1, y1 = _riquadro(t3035, raggio_km * 1000.0)
     con = sqlite3.connect(f"file:{arch}?mode=ro", uri=True)
@@ -330,8 +330,7 @@ def progetti_iter(t3035, ctx: dict, raggio_km: float) -> dict | None:
             for istat, stato, mw in con.execute(
                     f"SELECT istat, stato, SUM(potenza_mw) FROM progetti WHERE fonte = 'Solare' AND istat IN ({segnaposti}) "
                     "GROUP BY istat, stato", list(quote)):
-                s = stati.setdefault(stato, {"stato": stato, "mw_comuni": 0.0, "mw_quota": 0.0,
-                                             "peso": PESI_STATO.get(stato, 0)})
+                s = stati.setdefault(stato, {"stato": stato, "mw_comuni": 0.0, "mw_quota": 0.0})
                 s["mw_comuni"] += mw
                 s["mw_quota"] += mw * quote[istat][1]
     finally:
@@ -344,12 +343,11 @@ def progetti_iter(t3035, ctx: dict, raggio_km: float) -> dict | None:
                        sorted(quote.items(), key=lambda kv: -kv[1][1])],
             "stati": elenco,
             "mw_quota_totale": round(sum(s["mw_quota"] for s in elenco), 1),
-            "mw_pesati": round(sum(s["mw_quota"] * s["peso"] for s in elenco), 1),
             "fonte": info.get("attribuzione", "Terna, Econnextion"), "licenza": info.get("licenza", ""),
             "data": info.get("edizione", ""),
             "nota": "progetti in iter di connessione alla rete (non autorizzazioni), per comune: la potenza di ogni comune "
-                    "è ripartita per la quota della sua superficie dentro il cerchio; i pesi stimano quanto è avanzato "
-                    "l'iter e non sono una probabilità di realizzazione"}
+                    "è ripartita per la quota della sua superficie dentro il cerchio; totali lordi per stato dell'iter, "
+                    "senza pesi (decisione di Paolo, 02/12/2026, D1)"}
 
 
 def valuta(terreno, ctx: dict) -> list[dict]:

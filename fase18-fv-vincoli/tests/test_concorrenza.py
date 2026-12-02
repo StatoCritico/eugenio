@@ -163,9 +163,10 @@ def dati(tmp_path, monkeypatch):
     mase = [_progetto("mase:1", "mase", 80.0, "in_corso", ["Alfa"]),
             _progetto("mase:2", "mase", 40.0, "positivo", ["Alfa", "Beta"], "2023-09-15", "2024-10-07"),
             _progetto("mase:3", "mase", 70.0, "positivo", ["Alfa"], "2015-01-01", "2016-05-01"),    # VIA di più di 5 anni
-            _progetto("mase:4", "mase", 99.0, "negativo", ["Beta"])]
+            _progetto("mase:4", "mase", 99.0, "negativo", ["Beta"]),
+            _progetto("mase:5", "mase", 25.0, "sconosciuto", ["Beta"])]                        # esito non noto (D2)
     r = PV.costruisci(mase, tmp_path / "progetti_via_mase.sqlite", "mase")
-    assert r["progetti"] == 4 and r["comuni"] == 2 and r["n_non_abbinati"] == 0
+    assert r["progetti"] == 5 and r["comuni"] == 2 and r["n_non_abbinati"] == 0
     er = [_progetto("er:9", "er", 80.5, "in_corso", ["ALFA"]),                                      # doppione di mase:1
           _progetto("er:10", "er", 12.0, "preliminare", ["BETA"])]
     PV.costruisci(er, tmp_path / "progetti_via_er.sqlite", "er")
@@ -201,9 +202,13 @@ def test_concorrenza_massimo_per_comune(dati):
     assert stati["in_corso"]["mw"] == pytest.approx(80, abs=0.1) and stati["positivo"]["mw"] == pytest.approx(40, abs=0.1)
     assert stati["preliminare"]["n"] == 1
     assert r["doppioni_via"] == 1
-    pesati_a = max(50 * econnextion.PESI_STATO["STMG accettate"], 80 * 0.20 + 20 * 0.35)
-    pesati_b = max(10 * econnextion.PESI_STATO["STMD/Contratti"], 20 * 0.35 + 12 * 0.10)
-    assert f20["stima_mw_pesati"] == pytest.approx(pesati_a + pesati_b, abs=0.2)
+    # D1 (02/12/2026): niente stime pesate; D2: VIA favorevoli scadute ed esito non noto a parte, fuori dal totale
+    assert "stima_mw_pesati" not in f20 and "mw_pesati" not in f20["econnextion"] and "pesi" not in r
+    a_parte = {s["stato"]: s for s in f20["via"]["a_parte"]}
+    assert a_parte["scaduto"]["n"] == 1 and a_parte["scaduto"]["mw"] == pytest.approx(70, abs=0.1)
+    assert a_parte["sconosciuto"]["n"] == 1 and a_parte["sconosciuto"]["mw"] == pytest.approx(25, abs=0.1)
+    assert f20["via"]["mw"] == pytest.approx(80 + 40 + 12, abs=0.2)
+    assert [s["stato"] for s in f1["via"]["a_parte"]] == ["scaduto", "sconosciuto"] and f1["via"]["a_parte"][1]["n"] == 0
     assert f20["fonte_prevalente"] == {"econnextion": 0, "via": 2, "puglia": 0}
     testo = json.dumps(r, ensure_ascii=False)
     assert "mase:1" not in testo and "impianto fotovoltaico 80" not in testo     # solo numeri aggregati
