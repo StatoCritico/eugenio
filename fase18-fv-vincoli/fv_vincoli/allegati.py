@@ -11,7 +11,9 @@ regione del terreno; i testi e le voci stanno in `allegati.toml` (dati separati 
 - **Allegato 2 – Verifiche non fatte automaticamente** (`verifiche`): strati «non disponibili» con il motivo e a chi
   chiedere, controlli senza dati aperti, dati con copertura parziale, criteri che dipendono dal progetto o dalla
   proprietà, letture e stime di EuGEnio da confermare; ogni voce secondo la regione e secondo l'esito (`[[verifica]]`
-  con le condizioni `quando`). È anche l'elenco del CSV della pagina.
+  con le condizioni `quando`). È anche l'elenco del CSV della pagina. Nel PDF le voci si raggruppano per ufficio o ente
+  da interpellare (`uffici`, `per_ufficio`, `righe_uffici`; decisione di Paolo, 02/12/2026, risposta B); fuori dalle
+  regioni coperte gli strati con fonti solo regionali citano `fonte_altrove` (`fuori_copertura`).
 - **Allegato 3 – Nota sulle licenze** (`licenze`): licenza della relazione (CC BY 4.0, CC BY-SA 4.0 solo se uno strato
   CC BY-SA trova qualcosa, D16) e obblighi di chi la riusa; dati mostrati con la loro licenza; dati solo come numeri
   aggregati (Terna/Econnextion, portali VIA, SIT Puglia) e perché; dati TZ-SAM CC BY-NC (l'asterisco del piè di
@@ -86,6 +88,16 @@ def testo_regione(regione: str, d: dict | None = None) -> tuple[dict, bool]:
         if k and _norm(r["nome"]) == k:
             return r, True
     return {**d.get("generica", {}), "nome": regione or ""}, False
+
+
+def fuori_copertura(strato: dict | None, regione: str) -> bool:
+    """True se lo strato ha fonti solo regionali (`copertura` = elenco di regioni del registro, es. vincolo
+    idrogeologico, incendi regionali, siti contaminati della Puglia) e la regione del terreno non è fra quelle (o non è
+    nota): lì fonte e url del registro nominano altre regioni e non si citano (02/12/2026)."""
+    cop = str((strato or {}).get("copertura") or "nazionale")
+    if _norm(cop) in ("nazionale", "italia"):
+        return False
+    return _norm(nome_regione(regione)) not in {_norm(x) for x in re.split(r"[,;]", cop) if x.strip()}
 
 
 def _registro(strati) -> dict:
@@ -262,9 +274,13 @@ def verifiche(esito: dict, strati=None, d: dict | None = None) -> dict:
             nota += " (servizio non raggiungibile o valutazione non riuscita: riprovare più tardi)"
         fonte = s.get("fonte") or e.get("fonte") or ""
         url = s.get("url") or ""
+        if fuori_copertura(s, reg):                    # fonti di altre regioni: testo generico, niente url (02/12/2026)
+            fonte, url = s.get("fonte_altrove") or f"dati della Regione, non ancora raccolti da EuGEnio per {reg or 'questa regione'}", ""
+            if nota == NOTA_NON_DISPONIBILE:
+                nota = f"per {reg or 'la regione del terreno'} EuGEnio non ha ancora un dato aperto di questo strato"
         voci.append({"id": f"strato:{sid}", "categoria": cat, "voce": e.get("nome") or s.get("nome") or sid,
                      "motivo": nota[:1].upper() + nota[1:] + (f". Fonte: {fonte}" if fonte else "") + (f" ({url})" if url.startswith("http") else ""),
-                     "chi": _riempi(_chi_strato(sid, s, d), ctx), "rif": "", "strati": [sid]})
+                     "chi": _riempi(_chi_strato(sid, s, d), ctx), "rif": "", "strati": [sid], "nota": nota, "chiedere": ""})
     # 2. voci della regione e dell'esito
     for v in d.get("verifica") or []:
         regs = v.get("regioni") or []
@@ -279,7 +295,7 @@ def verifiche(esito: dict, strati=None, d: dict | None = None) -> dict:
             motivo = _motivo_usi_civici(esito, motivo)
         voci.append({"id": v["id"], "categoria": v.get("categoria", "dati_non_aperti"), "voce": _riempi(v["voce"], ctx),
                      "motivo": motivo, "chi": _riempi(v.get("chi", ""), ctx), "rif": v.get("rif", ""),
-                     "strati": list(v.get("strati") or [])})
+                     "strati": list(v.get("strati") or []), "chiedere": _riempi(v.get("chiedere", ""), ctx)})
     tolti = set()
     for x in voci:
         if x["id"].startswith("strato:") or not x["strati"]:
@@ -288,6 +304,7 @@ def verifiche(esito: dict, strati=None, d: dict | None = None) -> dict:
         if nd:
             x["motivo"] = (x["motivo"].rstrip(". ") + ". Non disponibili su questo server: "
                            + "; ".join(y["voce"] for y in nd) + ".")
+            x["assorbiti"] = [nome_breve(y["voce"]) for y in nd]
             tolti.update(y["id"] for y in nd)
     voci = [x for x in voci if x["id"] not in tolti]
     ordine = {c: i for i, c in enumerate(ORDINE_CATEGORIE)}
@@ -300,7 +317,95 @@ def verifiche(esito: dict, strati=None, d: dict | None = None) -> dict:
                              "aperti, servizi non raggiungibili, coperture parziali, criteri che dipendono dal progetto o "
                              "dalla proprietà, letture di EuGEnio da confermare. Per ognuno: perché e a chi chiedere."),
             "voci": voci, "in_ogni_caso": list(d.get("in_ogni_caso") or []),
-            "categorie": [{"id": c, "nome": nomi.get(c, c)} for c in ORDINE_CATEGORIE if any(x["categoria"] == c for x in voci)]}
+            "categorie": [{"id": c, "nome": nomi.get(c, c)} for c in ORDINE_CATEGORIE if any(x["categoria"] == c for x in voci)],
+            "uffici": per_ufficio(voci, d, ctx, reg)}
+
+
+# ---------------------------------------------------------------------------------------------- Allegato 2 per ufficio
+def nome_breve(nome: str) -> str:
+    """Nome di una voce senza le parentesi lunghe («Pericolosità idraulica bassa (P1, scarsa probabilità)» →
+    «Pericolosità idraulica bassa»); le sigle brevi restano («Aree aeroportuali (DBTR)»)."""
+    n = re.sub(r"\s*\(([^()]*)\)", lambda m: m.group(0) if len(m.group(1)) <= 12 else "", str(nome or ""))
+    return n.strip() or str(nome or "")
+
+
+def _parole(testo: str, parole) -> int | None:
+    """Prima posizione, a inizio di parola e senza distinguere maiuscole, di una delle parole nel testo."""
+    pos = [m.start() for p in parole or [] for m in [re.search(r"(?<![^\W\d_])" + re.escape(p), testo, re.I)] if m]
+    return min(pos) if pos else None
+
+
+def ufficio_di(chi: str, d: dict | None = None) -> tuple[str | None, list[str]]:
+    """(ufficio principale, altri uffici nominati) di un testo «a chi chiedere», con le regole [[ufficio]] del TOML:
+    il principale è il primo nominato nel testo (a pari posizione, la parola più lunga)."""
+    d = d or testi()
+    trovati = []
+    for u in d.get("ufficio") or []:
+        best = None
+        for p in u.get("parole") or []:
+            i = _parole(chi, [p])
+            if i is not None and (best is None or (i, -len(p)) < best):
+                best = (i, -len(p))
+        if best is not None:
+            trovati.append((best, u["id"]))
+    trovati.sort()
+    return (trovati[0][1] if trovati else None), [x[1] for x in trovati[1:]]
+
+
+def _frase(t: str) -> str:
+    t = str(t or "").strip().split(". ")[0].rstrip(". ")
+    return t[:1].lower() + t[1:] if t[1:2].islower() else t
+
+
+def per_ufficio(voci: list[dict], d: dict | None = None, ctx: dict | None = None, reg: str = "") -> list[dict]:
+    """Allegato 2 raggruppato per ufficio o ente da interpellare (decisione di Paolo, 02/12/2026, risposta B: nel PDF
+    metà dello spazio; pagina e CSV restano per voce). Per gruppo: nome, voci (nomi brevi), perché (deduplicato, con il
+    numero di voci), cosa chiedere (deduplicato), altri uffici nominati, decisioni citate."""
+    d = d or testi()
+    ctx = ctx or {}
+    regole = {u["id"]: u for u in d.get("ufficio") or []}
+    ordine = {u["id"]: i for i, u in enumerate(d.get("ufficio") or [])}
+    brevi = d.get("categorie_brevi") or d.get("categorie") or {}
+    gruppi: dict[str, dict] = {}
+    for x in voci:
+        uid, altri = ufficio_di(x.get("chi") or "", d)
+        chiave = uid or f"altro:{x.get('chi') or ''}"
+        if uid:
+            u = regole[uid]
+            nome = _riempi(u.get("nome", uid), ctx) if not (uid == "regione" and not reg) else "Regione"
+        else:
+            nome = x.get("chi") or "Ente competente"
+        g = gruppi.setdefault(chiave, {"id": chiave, "nome": nome, "voci": [], "id_voci": [], "perche": {}, "chiedere": [],
+                                       "anche": [], "rif": [], "categorie": []})
+        x["ufficio"] = chiave
+        g["voci"].append(nome_breve(x.get("voce") or ""))
+        g["id_voci"].append(x["id"])
+        if x["categoria"] not in g["categorie"]:
+            g["categorie"].append(x["categoria"])
+        motivi = [_frase(x.get("nota") or NOTA_NON_DISPONIBILE) if x["id"].startswith("strato:")
+                  else brevi.get(x["categoria"], x["categoria"])]
+        if x["id"].startswith("strato:"):
+            chiedere = (regole.get(uid) or {}).get("chiedere_strati") or "dato ufficiale aggiornato"
+        else:
+            chiedere = x.get("chiedere") or nome_breve(x.get("voce") or "").lower()
+            if x.get("assorbiti"):
+                motivi.append("non disponibili su questo server: " + ", ".join(x["assorbiti"]))
+        for m in motivi:
+            g["perche"][m] = g["perche"].get(m, 0) + 1
+        if chiedere not in g["chiedere"]:
+            g["chiedere"].append(chiedere)
+        if x.get("rif") and x["rif"] not in g["rif"]:
+            g["rif"].append(x["rif"])
+        for a in altri:
+            n = regole[a].get("breve") or _riempi(regole[a].get("nome", a), ctx)
+            if a != uid and n not in g["anche"]:
+                g["anche"].append(n)
+    out = []
+    for g in sorted(gruppi.values(), key=lambda g: (ordine.get(g["id"], 99), g["id"])):
+        g["n"] = len(g["voci"])
+        g["perche"] = [f"{k} ({n})" if n > 1 else k for k, n in g["perche"].items()]
+        out.append(g)
+    return out
 
 
 def _motivo_usi_civici(esito: dict, base: str) -> str:
@@ -418,6 +523,19 @@ def allegati(esito: dict, strati=None) -> dict:
     return {"versione": d.get("versione", ""), "regione": nome_regione(esito.get("regione") or ""),
             "legislazione": legislazione(esito, strati, d), "verifiche": verifiche(esito, strati, d),
             "licenze": licenze(esito, strati, d)}
+
+
+def righe_uffici(alleg: dict) -> list[list[str]]:
+    """Allegato 2 per ufficio, come righe della tabella del PDF: [a chi chiedere, voci e perché, cosa chiedere]."""
+    out = []
+    for g in ((alleg or {}).get("verifiche") or {}).get("uffici") or []:
+        chi = g["nome"] + (f" (anche: {', '.join(g['anche'])})" if g.get("anche") else "")
+        cosa = (f"{g['n']} {'voce' if g['n'] == 1 else 'voci'}: " + "; ".join(g["voci"]) + ". Perché: "
+                + "; ".join(g["perche"])
+                + (f" ({'decisione' if len(g['rif']) == 1 else 'decisioni'} {', '.join(g['rif'])})" if g.get("rif") else "") + ".")
+        chiedere = "; ".join(g["chiedere"])
+        out.append([chi, cosa, chiedere[:1].upper() + chiedere[1:] + "."])
+    return out
 
 
 def righe_csv(alleg: dict) -> list[list[str]]:

@@ -201,3 +201,77 @@ def test_analisi_porta_gli_allegati(tmp_path, monkeypatch):
     a = e["allegati"]
     assert a["regione"] == "Lazio" and "PTPR" not in a["legislazione"]["voci"][0]["testo"]
     assert {x["id"] for x in a["verifiche"]["voci"]} >= {"strato:natura2000", "strato:paesaggio_136", "cdu", "piano_paesaggistico"}
+
+
+def test_fonti_regionali_fuori_regione(tmp_path, monkeypatch):
+    """Strati nazionali con fonti solo regionali (vincolo idrogeologico, incendi regionali, siti contaminati della
+    Puglia): fuori dalle regioni coperte l'allegato 2 non cita la fonte regionale (testo generico `fonte_altrove`, niente
+    url) e «Fonti e attribuzioni» non la elenca (02/12/2026); nella regione coperta la fonte resta."""
+    from shapely.geometry import box
+    from fv_vincoli import analisi as FA
+    regionali = ("vincolo_idrogeologico", "incendi_regionali", "siti_bonifica")
+    for sid in regionali:
+        assert PER_ID[sid]["copertura"] != "nazionale" and PER_ID[sid]["fonte_altrove"]
+    assert not AL.fuori_copertura(PER_ID["natura2000"], "Marche")
+    assert AL.fuori_copertura(PER_ID["siti_bonifica"], "Marche") and not AL.fuori_copertura(PER_ID["siti_bonifica"], "Puglia")
+    assert not AL.fuori_copertura(PER_ID["vincolo_idrogeologico"], "Friuli Venezia Giulia")
+    nd = [_e(sid, "non_disponibile", nota="archivio non ancora preparato sul server") for sid in regionali]
+    v = _voci(AL.allegati(_esito("Marche", nd, comune="Tavullia"), REG))
+    for sid in regionali:
+        m = v[f"strato:{sid}"]["motivo"]
+        assert "Puglia" not in m and "Piemonte" not in m and "Sardegna" not in m and "http" not in m, m
+        assert "Marche" in m and PER_ID[sid]["fonte_altrove"] in m
+    v = _voci(AL.allegati(_esito("Puglia", nd, comune="Altamura"), REG))
+    assert "Regione Puglia – SIT" in v["strato:siti_bonifica"]["motivo"] and "http" in v["strato:siti_bonifica"]["motivo"]
+    assert "Puglia (SIT)" in v["strato:vincolo_idrogeologico"]["motivo"]
+    assert "Sardegna" not in v["strato:incendi_regionali"]["motivo"]          # la Puglia non è coperta dagli incendi
+    # analisi: le fonti regionali non disponibili fuori regione non vanno in «Fonti e attribuzioni»
+    strati = [s for s in REG if s["id"] in regionali + ("natura2000",)]
+    monkeypatch.setattr(FA, "modulo", lambda nome: None)
+    for regione, attese in (("Marche", set()), ("Puglia", {"siti_bonifica", "vincolo_idrogeologico"})):
+        e = FA.analizza(box(12.74, 43.908, 12.7445, 43.911), 500, dati=tmp_path, strati=strati, regione=regione)
+        fonti = {f.get("strato") for f in e["fonti"]}
+        assert fonti & set(regionali) == attese, regione
+        assert "natura2000" in fonti
+        testo = " ".join(x["motivo"] for x in e["allegati"]["verifiche"]["voci"])
+        assert ("SIT Puglia" in testo or "Regione Puglia" in testo) == (regione == "Puglia")
+
+
+def test_allegato_2_per_ufficio():
+    """Allegato 2 raggruppato per ufficio o ente da interpellare (decisione di Paolo, 02/12/2026, risposta B): ogni voce
+    e ogni «a chi chiedere» degli strati ha un ufficio delle regole [[ufficio]]; per gruppo voci, perché deduplicato,
+    cosa chiedere; pagina e CSV restano per voce."""
+    d = AL.testi()
+    for v in d["verifica"]:                                   # ogni voce ha cosa chiedere e un ufficio riconosciuto
+        assert v.get("chiedere"), v["id"]
+        assert AL.ufficio_di(AL._riempi(v["chi"], {"comune": "Comune di X", "autorita_bacino": "Autorità di bacino Y"}), d)[0], v["id"]
+    for k, chi in d["chi_strato"].items():
+        assert AL.ufficio_di(chi.replace("{autorita_bacino}", "Autorità di bacino Y"), d)[0], k
+    assert AL.ufficio_di("Regione (ufficio Natura 2000) e MASE", d) == ("regione", ["nazionale"])
+    assert AL.ufficio_di("ente proprietario della strada; gestore ferroviario; Comune di X", d)[0] == "gestori"
+    assert AL.ufficio_di("Geoportale nazionale (MASE)", d)[0] == "nazionale"
+    assert AL.ufficio_di("qualcuno che non conosciamo", d) == (None, [])
+    assert AL.nome_breve("Pericolosità idraulica bassa (P1, scarsa probabilità di alluvioni)") == "Pericolosità idraulica bassa"
+    assert AL.nome_breve("Aree aeroportuali (DBTR)") == "Aree aeroportuali (DBTR)"
+    e = esito_er()
+    e["esiti"] += [_e("iba", "non_disponibile"), _e("ramsar", "non_disponibile"), _e("suolo_consumato", "non_disponibile")]
+    a = AL.allegati(e, REG)
+    v, u = a["verifiche"]["voci"], {g["id"]: g for g in a["verifiche"]["uffici"]}
+    assert sum(g["n"] for g in u.values()) == len(v) and len(u) < len(v) / 2      # ogni voce in un solo gruppo
+    assert all(x["ufficio"] in u for x in v)
+    assert list(u)[0] == "comune" and list(u).index("regione") < list(u).index("nazionale")   # ordine delle regole
+    assert u["comune"]["nome"] == "Comune di Rimini" and "Destinazione urbanistica" in u["comune"]["voci"]
+    assert any("certificato di destinazione urbanistica" in c.lower() for c in u["comune"]["chiedere"])
+    assert u["regione"]["nome"] == "Regione Emilia-Romagna"
+    n = u["nazionale"]                                                              # perché deduplicato col numero
+    assert n["n"] == 3 and n["perche"] == ["archivio non ancora preparato sul server (3)"] and len(n["chiedere"]) == 1
+    assert u["gestori"]["voci"] == ["Linee elettriche di media e bassa tensione (MT/BT)", "Gasdotti", "Acquedotti e fognature"]
+    assert "D13" in u["comune"]["rif"]
+    assert any(p.startswith("non disponibili su questo server: Fascia fluviale A") for p in u["bacino"]["perche"])
+    righe = AL.righe_uffici(a)
+    assert len(righe) == len(u) and all(len(r) == 3 for r in righe)
+    assert righe[0][0].startswith("Comune di Rimini") and "voci: " in righe[0][1] and "Perché: " in righe[0][1]
+    assert len(AL.righe_csv(a)) == len(v)                                           # il CSV resta per voce
+    # regione ignota: «Regione» senza nome
+    x = AL.allegati({**esito_marche(), "regione": "", "comune": None}, REG)
+    assert any(g["nome"] == "Regione" for g in x["verifiche"]["uffici"])

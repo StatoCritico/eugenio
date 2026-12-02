@@ -783,10 +783,21 @@ def sezioni_allegati(esito: dict) -> list[R.Sezione]:
     # Allegato 2
     v = a["verifiche"]
     b = [R.Paragrafo(testo=v.get("introduzione") or "")]
-    for c in v.get("categorie") or []:
-        righe = [[x["voce"], x["motivo"] + (f" (decisione {x['rif']})" if x.get("rif") and x["rif"] not in x["motivo"] else ""),
-                  x["chi"]] for x in v["voci"] if x["categoria"] == c["id"]]
-        b.append(R.Tabella(titolo=c["nome"], intestazioni=["Verifica", "Perché", "A chi chiedere"], righe=righe))
+    if v.get("uffici"):
+        # per ufficio o ente da interpellare (decisione di Paolo, 02/12/2026, risposta B): circa metà dello spazio; il
+        # dettaglio voce per voce resta nella pagina e nel CSV
+        from fv_vincoli.allegati import righe_uffici
+        n = len(v.get("voci") or [])
+        b.append(R.Paragrafo(testo=f"Le {n} verifiche sono raggruppate per ufficio o ente da interpellare. Il dettaglio "
+                                   "voce per voce (motivo completo, fonte e indirizzo del dato) è nella pagina e nel CSV "
+                                   "«Allegato 2 – Verifiche non fatte automaticamente»."))
+        b.append(R.Tabella(intestazioni=["A chi chiedere", "Che cosa e perché", "Cosa chiedere"], righe=righe_uffici(a),
+                           larghezze=[22, 44, 34]))
+    else:                                            # allegati di una versione precedente: per categoria
+        for c in v.get("categorie") or []:
+            righe = [[x["voce"], x["motivo"] + (f" (decisione {x['rif']})" if x.get("rif") and x["rif"] not in x["motivo"] else ""),
+                      x["chi"]] for x in v["voci"] if x["categoria"] == c["id"]]
+            b.append(R.Tabella(titolo=c["nome"], intestazioni=["Verifica", "Perché", "A chi chiedere"], righe=righe))
     if v.get("in_ogni_caso"):
         b.append(R.Paragrafo(testo="Restano da verificare in ogni caso:"))
         b.append(R.Elenco(voci=list(v["in_ogni_caso"])))

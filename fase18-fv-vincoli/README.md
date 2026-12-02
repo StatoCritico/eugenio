@@ -1330,6 +1330,22 @@ niente dati GME/EEX.
   Umbria: WebGIS e sentenza attesa (D8), PAI del Tevere; regioni senza modulo: piano paesaggistico, PAI del distretto,
   legge regionale non applicata. Nella pagina e nel **CSV** (sezione «Allegato 2 – Verifiche non fatte
   automaticamente»; `allegati.righe_csv` è la gemella Python).
+- **Allegato 2 nel PDF per ufficio** (decisione di Paolo, 02/12/2026, risposta B): le voci si raggruppano per ufficio o
+  ente da interpellare (`verifiche.uffici`, `allegati.per_ufficio`; righe del PDF `allegati.righe_uffici`): una riga per
+  Comune, Provincia, Regione, Ente parco, Soprintendenza, Autorità di bacino, MASE/ISPRA, gestori di reti e
+  infrastrutture, ENAC, GSE/Terna, autorità VIA, professionisti (regole `[[ufficio]]` del TOML, in ordine di stampa).
+  L'ufficio di una voce è il primo nominato nel suo «a chi chiedere» (`allegati.ufficio_di`: parole a inizio di parola,
+  a pari posizione la più lunga); gli altri nominati vanno in «anche: …» (`breve`). Per gruppo: numero e nomi brevi
+  delle voci (`nome_breve`: via le parentesi lunghe), **perché** deduplicato col conteggio (per gli strati il motivo
+  dell'esito, per le altre voci la categoria in breve, `[categorie_brevi]`; gli strati assorbiti da una voce; le
+  decisioni citate), **cosa chiedere** deduplicato (campo `chiedere` di ogni `[[verifica]]`, `chiedere_strati`
+  dell'ufficio per gli strati non disponibili). Pagina (riquadro) e CSV restano per voce, con motivo completo, fonte e
+  indirizzo. Pagine dell'allegato 2 nei tre casi di prova (Verucchio, Murgia, Tavullia): **5, 5, 4 → 2, 2, 2**.
+- **Fonti di altre regioni** (02/12/2026): gli strati nazionali con fonti solo regionali (`copertura` = elenco di
+  regioni: vincolo idrogeologico, incendi regionali, siti contaminati del SIT Puglia) hanno nel registro
+  `fonte_altrove`; fuori dalle regioni coperte (`allegati.fuori_copertura`) l'allegato 2 cita quella al posto di fonte e
+  url, con il motivo «per <regione> EuGEnio non ha ancora un dato aperto di questo strato», e «Fonti e attribuzioni»
+  (`analisi._fonti`) non elenca le fonti regionali degli strati non disponibili.
 - **Allegato 3 – Nota sulle licenze** (`licenze`): licenza della relazione (CC BY 4.0; CC BY-SA 4.0 solo se uno strato
   CC BY-SA trova qualcosa, D16) con gli obblighi di chi riusa; dati mostrati per licenza (con catasto e ortofoto AGEA);
   dati solo come numeri aggregati e perché (Terna/Econnextion, portali VIA, SIT Puglia; solo se hanno contato qualcosa
@@ -1338,12 +1354,13 @@ niente dati GME/EEX.
   (CC BY-NC), ODbL, retino unico, MWp stimati dalla superficie (D18).
 - Pagina: riquadro a scomparsa «Allegati della relazione» sotto le verifiche non fatte (`allegatiPagina`), CSV con
   l'allegato 2.
-- Prove: `tests/test_allegati.py` (5: testi di tutte le regioni con la verifica del 02/12, ER, Puglia,
-  Marche/Piemonte/regione ignota, analisi);
-  `fase4-server/tests/test_fv_vincoli_allegati.py` (4: rotta → PDF che termina con i tre allegati, PDF ER, Puglia,
-  regione senza modulo); `fase5-sito/tests/test_fv_vincoli_browser.py` (riquadro e CSV). PDF di prova con dati veri delle
-  tappe (Verucchio, Murgia, Tavullia): `/home/claude/dati_tappe/ALL/relazione_{er,puglia,marche}.pdf` (fuori dal
-  repository; script `prova_allegati.py`).
+- Prove: `tests/test_allegati.py` (7: testi di tutte le regioni con la verifica del 02/12, ER, Puglia, Marche/Piemonte/regione ignota, analisi,
+  fonti regionali fuori regione, allegato 2 per ufficio); `fase4-server/tests/test_fv_vincoli_allegati.py` (5: rotta →
+  PDF che termina con i tre allegati, PDF ER, Puglia, regione senza modulo, allegato 2 per ufficio);
+  `fase5-sito/tests/test_fv_vincoli_browser.py` (riquadro e CSV). PDF di prova con dati veri delle tappe (Verucchio,
+  Murgia, Tavullia): `/home/claude/dati_tappe/ALL/relazione_{er,puglia,marche}.pdf`; dopo le rifiniture del 02/12/2026
+  `/home/claude/dati_tappe/RIF/dopo/relazione_{er,puglia,marche}.pdf` (prima: `RIF/prima/`; fuori dal repository;
+  script `prova_allegati.py`, pagine con `misura.py`).
 - **Server**: niente archivi nuovi; basta l'aggiornamento del codice (`aggiorna_da_github.sh`). Prova: «Scarica la
   relazione (PDF)» → le ultime pagine prima di «Fonti e attribuzioni» sono «Allegato 1 – Nota sulla legislazione
   regionale», «Allegato 2 – Verifiche non fatte automaticamente», «Allegato 3 – Nota sulle licenze».

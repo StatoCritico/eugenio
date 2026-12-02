@@ -23,6 +23,9 @@
 #   fascia_m     fascia di rispetto attorno all'elemento (0 = solo sovrapposizione)
 #   vicino_m     entro questa distanza l'esito è «vicino» (segnalato, non escluso)
 #   fonte, url, licenza, attribuzione, copertura (nazionale | <regione>), note
+#   fonte_altrove (facoltativo, strati con fonti solo regionali: copertura = elenco di regioni) dove cercare il dato
+#                fuori dalle regioni coperte: lo usa l'allegato 2 al posto di fonte e url, che nominano altre regioni
+#                (02/12/2026); fuori copertura le fonti regionali non vanno nemmeno in «Fonti e attribuzioni»
 #   mostrabile   false se la licenza non permette di mostrare o servire le geometrie (rotta /api/fv-vincoli/strati)
 #   modulo       modulo di fv_vincoli che lo scarica e lo costruisce (scarica(dest), costruisci(dest)) e, se ha valuta(),
 #                lo valuta; senza valuta() lo strato si valuta in modo generico (archivio.valuta_strato)
@@ -827,6 +830,7 @@ url = "https://www.geoportale.piemonte.it/"
 licenza = "Piemonte CC BY 4.0; Puglia non dichiarata; Friuli-Venezia Giulia citazione della fonte; Sardegna IODL 2.0 (da confermare)"
 attribuzione = "Vincolo idrogeologico: Regione Piemonte (CC BY 4.0), Regione Puglia – SIT, Regione Autonoma Friuli Venezia Giulia, Regione Autonoma della Sardegna – CFVA"
 copertura = "Piemonte, Puglia, Friuli-Venezia Giulia, Sardegna"
+fonte_altrove = "Regione (servizio forestale) o Comune: perimetri del vincolo idrogeologico (nessun mosaico nazionale)"
 mostrabile = false
 modulo = "strati_rischi"
 note = "Nessun mosaico nazionale. Altre regioni: esito non disponibile con il motivo. mostrabile=false per la licenza non dichiarata della Puglia."
@@ -847,6 +851,7 @@ url = "https://www.sardegnageoportale.it/"
 licenza = "Sardegna IODL 2.0 (da confermare); Friuli-Venezia Giulia non indicata; Basilicata IODL 2.0"
 attribuzione = "Aree percorse dal fuoco: Regione Autonoma della Sardegna – CFVA; Regione Autonoma Friuli Venezia Giulia – Corpo forestale regionale; Regione Basilicata – RSDI (IODL 2.0)"
 copertura = "Sardegna, Friuli-Venezia Giulia, Basilicata"
+fonte_altrove = "catasto comunale delle aree percorse dal fuoco (L. 353/2000 art. 10); rilievi regionali dei Carabinieri forestali"
 mostrabile = false
 modulo = "strati_rischi"
 note = "Solo boschi e pascoli (gli unici soprassuoli vincolati dall'art. 10) degli ultimi 15 anni. Fonte ufficiale: il catasto comunale delle aree percorse dal fuoco (art. 10 c. 2). mostrabile=false per la licenza non indicata del Friuli-Venezia Giulia."
@@ -909,6 +914,7 @@ url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/SitiConta
 licenza = "non dichiarata (SIT Puglia)"
 attribuzione = "Regione Puglia – SIT, Siti potenzialmente inquinati"
 copertura = "Puglia"
+fonte_altrove = "anagrafe regionale dei siti da bonificare (art. 251 D.Lgs. 152/2006), presso la Regione o l'ARPA"
 mostrabile = false
 modulo = "strati_rischi"
 note = "Decisione del 30/11 (21:31): per le aree idonee «da_verificare», non «idonea» (campo idoneita): un sito potenzialmente inquinato non è necessariamente un'area da bonificare. Esito con `fasce`."

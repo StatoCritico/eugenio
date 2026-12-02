@@ -89,12 +89,14 @@ def applica(esiti: list[dict], strati: list[dict], ctx: dict) -> list[dict]:
             sost = [x for x in (s.get("sostituisce") or []) if x in per_id]
             if reg and sost:
                 e = dict(e)
+                base = (e.get("nota") or "").rstrip(" .")           # punto prima della frase aggiunta (02/12/2026)
+                base = base + "." if base else ""
                 if e.get("esito") == "non_disponibile":
-                    e["nota"] = ((e.get("nota") or "") + " Si usano gli strati nazionali: "
+                    e["nota"] = (base + " Si usano gli strati nazionali: "
                                  + ", ".join(per_id[x].get("nome", x) for x in sost) + ".").strip()
                 else:
                     e["sostituisce"] = sost
-                    e["nota"] = ((e.get("nota") or "") + " Fonte regionale: prevale sugli strati nazionali "
+                    e["nota"] = (base + " Fonte regionale: prevale sugli strati nazionali "
                                  + ", ".join(f"«{per_id[x].get('nome', x)}»" for x in sost) + ".").strip()
         elif sid in via:
             continue

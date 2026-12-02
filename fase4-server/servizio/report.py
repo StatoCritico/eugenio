@@ -164,13 +164,16 @@ class Elenco(_Base):
 
 
 class Tabella(_Base):
-    """`decimali`, se presente, ha un valore per colonna (None = automatico: 0 per gli interi, 2 per i decimali)."""
+    """`decimali`, se presente, ha un valore per colonna (None = automatico: 0 per gli interi, 2 per i decimali).
+    `larghezze` (facoltativo, solo PDF, 02/12/2026): larghezze relative delle colonne, a tutta pagina; senza, le
+    larghezze si calcolano dal contenuto."""
     tipo: Literal["tabella"] = "tabella"
     titolo: Breve | None = None
     intestazioni: list[Breve] = Field(min_length=1, max_length=C.REPORT_MAX_COLONNE)
     righe: list[list[Cella]] = Field(max_length=C.REPORT_MAX_RIGHE)
     decimali: list[Annotated[int, Field(ge=0, le=8)] | None] | None = None
     nota: Testo | None = None
+    larghezze: list[Annotated[float, Field(gt=0, le=100)]] | None = None
 
     @model_validator(mode="after")
     def _forma(self):
@@ -183,6 +186,8 @@ class Tabella(_Base):
                     raise ValueError("cella troppo lunga")
         if self.decimali is not None and len(self.decimali) != n:
             raise ValueError("decimali deve avere un valore per colonna")
+        if self.larghezze is not None and len(self.larghezze) != n:
+            raise ValueError("larghezze deve avere un valore per colonna")
         return self
 
 
@@ -781,7 +786,17 @@ def _pdf(doc: Documento) -> bytes:
         pdf.ln(1.5)
         pdf.set_font(famiglia, "", 10)
 
-    def tabella_pdf(intest: list[str] | None, righe: list[list[str]], destra: list[bool], larghezze=None):
+    def altezza_titolo(testo: str, dim: float, spazio_prima: float = 3) -> float:
+        """Altezza in mm del titolo scritto da titolo() (senza scriverlo)."""
+        pdf.set_font(famiglia, grassetto, dim)
+        n = len(pdf.multi_cell(0, dim * 0.5, t(testo), dry_run=True, output="LINES"))
+        pdf.set_font(famiglia, "", 10)
+        return spazio_prima + n * dim * 0.5 + 1.5
+
+    def tabella_pdf(intest: list[str] | None, righe: list[list[str]], destra: list[bool], larghezze=None,
+                    titolo_tab: str | None = None):
+        """Tabella; `titolo_tab` si scrive sopra e resta con l'intestazione e la prima riga (02/12/2026: il titolo non
+        deve restare in fondo a una pagina con la tabella sulla successiva)."""
         n = len(righe[0]) if righe else len(intest or [])
         dim = 9 if n <= 5 else 8 if n <= 8 else 7 if n <= 12 else 6
         pdf.set_font(famiglia, "", dim)
@@ -803,6 +818,15 @@ def _pdf(doc: Documento) -> bytes:
             larghezza = epw if totale > epw * 0.6 else max(totale * 1.4, epw * 0.5)
         else:
             larghezza = epw
+        if titolo_tab:
+            # keep-with-next: titolo + intestazione + prima riga; se non stanno nel resto della pagina, pagina nuova
+            # (solo se insieme stanno in una pagina vuota, altrimenti si lascia spezzare a fpdf2)
+            serve = altezza_titolo(titolo_tab, 11, 1) + altezza_righe(([intest] if intest else []) + righe[:1],
+                                                                      larghezze, larghezza, dim, intest is not None)
+            if pdf.get_y() + serve > pdf.page_break_trigger and pdf.t_margin + serve <= pdf.page_break_trigger:
+                pdf.add_page()
+            titolo(titolo_tab, 11, 1)
+            pdf.set_font(famiglia, "", dim)
         allinea = tuple("RIGHT" if x else "LEFT" for x in destra)
         with pdf.table(col_widths=larghezze, text_align=allinea, line_height=dim * 0.5, align="LEFT",
                        first_row_as_headings=intest is not None, repeat_headings=1, width=larghezza,
@@ -814,6 +838,17 @@ def _pdf(doc: Documento) -> bytes:
                     riga.cell(t(c))
         pdf.set_font(famiglia, "", 10)
         pdf.ln(2)
+
+    def altezza_righe(righe: list[list[str]], larghezze, larghezza: float, dim: float, prima_intest: bool) -> float:
+        """Altezza in mm delle righe di una tabella di tabella_pdf (stesse larghezze, interlinea e margini interni)."""
+        tot, somma = 0.0, sum(larghezze) or 1
+        for i, r in enumerate(righe):
+            pdf.set_font(famiglia, grassetto if (i == 0 and prima_intest) else "", dim)
+            linee = max([len(pdf.multi_cell(larghezza * w / somma - 2, dim * 0.5, t(str(c)), dry_run=True, output="LINES"))
+                         for c, w in zip(r, larghezze)] + [1])
+            tot += linee * dim * 0.5 + 2
+        pdf.set_font(famiglia, "", 10)
+        return tot
 
     # intestazione
     pdf.set_font(famiglia, grassetto, 18)
@@ -860,22 +895,22 @@ def _pdf(doc: Documento) -> bytes:
                     pdf.multi_cell(epw - 8, 5, t(v), align="L", new_x="LMARGIN", new_y="NEXT")
                 pdf.ln(1.5)
             elif isinstance(b, Tabella):
-                if b.titolo:
-                    titolo(b.titolo, 11, 1)
                 num = _colonne_numeriche(b)
                 righe = [[testo_cella(r[j] if j < len(r) else None, _dec(b, j)) for j in range(len(b.intestazioni))]
                          for r in b.righe]
-                tabella_pdf(list(b.intestazioni), righe, num)
+                tabella_pdf(list(b.intestazioni), righe, num, tuple(b.larghezze) if b.larghezze else None,
+                            titolo_tab=b.titolo)
                 if b.nota:
                     pdf.set_font(famiglia, corsivo, 8)
                     pdf.multi_cell(0, 4, t(b.nota), align="L", new_x="LMARGIN", new_y="NEXT")
                     pdf.set_font(famiglia, "", 10)
                     pdf.ln(1)
             elif isinstance(b, ChiaveValore):
-                if b.titolo:
-                    titolo(b.titolo, 11, 1)
                 if b.voci:
-                    tabella_pdf(None, [[v.chiave, _valore_voce(v)] for v in b.voci], [False, False], (40, 60))
+                    tabella_pdf(None, [[v.chiave, _valore_voce(v)] for v in b.voci], [False, False], (40, 60),
+                                titolo_tab=b.titolo)
+                elif b.titolo:
+                    titolo(b.titolo, 11, 1)
             elif isinstance(b, Immagine):
                 larg = min(b.larghezza_cm * 10, epw)
                 dati = _svg_per_pdf(b.byte(), famiglia, bool(font)) if b.formato == "svg" else b.byte()
