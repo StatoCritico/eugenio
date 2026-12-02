@@ -42,7 +42,7 @@ Se il vecchio archivio non c'è, o per prendere l'aggiornamento più recente del
 ## U4 – Prova (browser, server)
 L'api legge gli archivi a ogni richiesta: non serve riavviarla.
 1. **Browser**: https://eugenio.statocritico.it/api/fv-vincoli/info → negli strati ci sono `pug_pptr_ucp_esclude`
-   (`"effetto": "esclude"`, `"vieta": true`), `pug_pptr_ucp_condiziona`, `pug_pptr_ucp_segnala`, tutti con
+   (`"effetto": "esclude"`, `"origine_effetto": "legge"`; prima del 02/12/2026 `"vieta": true`), `pug_pptr_ucp_condiziona`, `pug_pptr_ucp_segnala`, tutti con
    `"pronto": true`, e **non** c'è `pug_pptr_ucp`.
 2. **Server**: `cd /srv/energia/eugenio/fase18-fv-vincoli && sudo -u '#1000' /srv/energia/venv-fv18/bin/python -m fv_vincoli analizza --particella A225:_:123:15 --wfs --centro 16.521,40.850 --potenza 900 --cer --comune-istat 072004 > /srv/lavoro/fv_vincoli_tmp/prova_ucp.json`
 3. Nel file, fra gli `esiti`: `pug_pptr_ucp_esclude` con `"esito": "interferenza"`, `"effetto": "esclude"` e la nota

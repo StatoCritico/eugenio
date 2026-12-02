@@ -107,6 +107,10 @@ quando l'archivio nazionale c'è.
 
 ## 5. Decisioni aperte per Paolo
 
+**Decise il 02/12/2026 (D19)**: 1 doline «esclude» sempre; 2 reticolo RER «esclude» sempre; 3 contesti senza misure
+segnala / prudente condiziona; 4 potenza dell'utente con le soglie della 4.4.1 (`puglia.SOGLIE_UCP_KW`); 5–7 esclude con
+la nota (allegato 2); 8 in DA_FARE. Il testo sotto è quello della ricerca, prima delle decisioni.
+
 1. **Doline** (nessuna misura di salvaguardia propria): messe in «condiziona» (prudente «esclude») per l'accertamento
    obbligatorio; in alternativa «segnala» o, più severo, «esclude» come i geositi (art. 52 c. 2).
 2. **Reticolo idrografico della RER** (art. 47): nessun divieto esplicito, ma la 4.4.1 per questo contesto elenca solo il

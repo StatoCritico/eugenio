@@ -227,7 +227,7 @@ def personalizzabile(e: dict, strato: dict | None = None) -> bool:
 
 
 def esito_registro(strato: dict) -> dict:
-    """Esito «vuoto» con gli effetti del registro (per chiedere a `personalizzabile` e `vieta` dello strato in sé)."""
+    """Esito «vuoto» con gli effetti del registro (per chiedere a `personalizzabile` e `bloccato` dello strato in sé)."""
     return {"strato": strato.get("id"), "effetto": strato.get("effetto"),
             "effetto_prudente": strato.get("effetto_prudente") or strato.get("effetto")}
 
