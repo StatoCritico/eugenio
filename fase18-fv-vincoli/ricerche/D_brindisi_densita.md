@@ -110,8 +110,9 @@ gli impianti a terra sono del Conto Energia: densità reale 0,43–0,45, quindi 
 ogni impianto OSM senza anno l'anno più vecchio dei poligoni TZ-SAM che lo ricoprono (stesso criterio di `doppioni`,
 intersezione ≥ 30 % del più piccolo). La usano `cumulo._impianti` (la potenza dell'impianto OSM si ricalcola,
 `anno_fonte = "tzsam"`; se succede, licenza e nota NC di TZ-SAM compaiono anche senza impianti «solo TZ-SAM») e
-`impianti_fv.confronta_province` (colonna `n_osm_epoca_tzsam`). Prove: `test_epoca_da_tzsam`,
-`test_cumulo_epoca_osm_da_tzsam`. Il ripiego `intorno.cumulo_fasce` (usato solo se manca il modulo `cumulo`) non lo fa.
+`impianti_fv.confronta_province` (colonna `n_osm_epoca_tzsam`) e il ripiego `intorno.cumulo_fasce` (usato solo se manca
+il modulo `cumulo`; campo `osm_epoca_tzsam`). Prove: `test_epoca_da_tzsam`, `test_cumulo_epoca_osm_da_tzsam`,
+`test_cumulo_ripiego_epoca_da_tzsam`.
 
 Effetto (rapporto MWp stimati a terra / potenza FV Terna 2025, tetti compresi):
 
@@ -149,14 +150,16 @@ somma delle stime pugliesi passa da **2.646 MWp (1,06)** a **2.462 MWp (0,99)**.
   non vede e OSM non ha ancora disegnato: la regione torna in pari (0,99) anche perché i due errori si compensano.
 - Altre anomalie da guardare: **Enna 0,93** (solo TZ-SAM, nessun OSM siciliano nell'archivio di prova).
 
-## 6. Da decidere (Paolo)
+## 6. Decisioni prese e cose aperte
 
-1. Confermare la correzione «epoca da TZ-SAM» nell'unione al volo (fatta nel codice, nessun valore di densità cambiato).
-2. Lasciare 0,45 per gli impianti entro il 2017: la verifica sull'anagrafe pugliese (122 impianti, 349 MW) dà 0,447. Non
-   proporre una densità per classe di dimensione né una specifica per Brindisi (0,43): differenza piccola, campione piccolo.
-3. Fare lo stesso controllo con Atlaimpianti quando sarà raggiungibile (da un PC: la nota legale non è una licenza aperta,
-   quindi solo verifica interna) e ripetere il confronto per provincia sull'archivio nazionale costruito sul server.
-4. Eventuale: portare l'epoca da TZ-SAM anche nel ripiego `intorno.cumulo_fasce`.
+Decisione di Paolo, 02/12/2026:
+- correzione «epoca da TZ-SAM» nell'unione al volo **confermata**, anche nel ripiego `intorno.cumulo_fasce` (fatto);
+- densità **0,45 / 0,65 / 0,50** invariate, senza valori speciali per Brindisi (0,43) né densità per classe di dimensione.
+
+Restano aperti:
+1. Ripetere il controllo con Atlaimpianti quando sarà raggiungibile (da un PC: la nota legale non è una licenza aperta,
+   quindi solo verifica interna).
+2. Ripetere il confronto per provincia sull'archivio nazionale costruito sul server.
 
 ## 7. Come rifare la verifica (script fuori dal repository)
 
