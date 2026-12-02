@@ -63,6 +63,10 @@ Verifiche e calibrazione:
   Rieti 0,11, Brindisi 0,95. Compatibile con la quota a terra di queste province (alta al Sud e nel Viterbese, bassa
   attorno a Roma); Brindisi resta alta: da guardare (recinti OSM larghi, impianti vecchi molto radi, o provincia di
   connessione diversa).
+  **Verifica del 02/12/2026** (`D_brindisi_densita.md`): recinti, doppioni e oggetti non FV sono a posto; la causa era la
+  densità «anno ignoto» (0,50) data agli impianti OSM senza anno, quasi tutti del Conto Energia (densità reale 0,447 su 122
+  impianti dell'anagrafe FER pugliese). Con l'epoca presa da TZ-SAM nell'unione al volo: Brindisi 0,86, Lecce 0,65, Puglia
+  2.462 MWp contro ~2.490 MW a terra del GSE.
 - Comuni con impianti noti (Legambiente, Comuni Rinnovabili 2025): **Montalto di Castro** 61 impianti, 974 ha, **461 MWp
   stimati contro 455,7 MW**; **Tuscania** 34 impianti, 393 ha, **202 MWp contro 400,8 MW** (sottostima: impianti del
   2024–2026 che TZ-SAM Q1 2024 non ha e che OSM non ha ancora disegnato; con il rilascio TZ-SAM più recente e la carta ISPRA

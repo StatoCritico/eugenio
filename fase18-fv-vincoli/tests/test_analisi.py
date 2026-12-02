@@ -266,6 +266,29 @@ def test_lettura_prudente_con_geom_prudente(dati, monkeypatch):
     assert any("SIN" in a for a in d["idoneita"]["avvertenze"])
 
 
+def test_cumulo_ripiego_epoca_da_tzsam(dati, monkeypatch):
+    """Ripiego intorno.cumulo_fasce (senza il modulo cumulo): l'impianto OSM senza anno prende l'epoca dal TZ-SAM che lo
+    ricopre (decisione di Paolo, 02/12/2026); quello con il suo anno lo tiene; nota NC anche senza impianti solo TZ-SAM."""
+    from fv_vincoli import intorno as FI
+    from fv_vincoli import impianti_fv as I
+    monkeypatch.setattr(sys.modules["fv_vincoli"], "modulo", lambda n: None)
+    a, b = box(12.510, 44.020, 12.512, 44.022), box(12.530, 44.020, 12.532, 44.022)
+    area_a, area_b = I.in_metri(a).area, I.in_metri(b).area
+    _impianti(dati, "impianti_fv_osm", [(a, "A", {"area_m2": area_a, "mwp_stimati": I.mwp_stimati(area_a)}),
+                                        (b, "B", {"area_m2": area_b, "anno": 2022, "mwp_stimati": I.mwp_stimati(area_b, 2022)})])
+    _impianti(dati, "impianti_fv_tzsam", [(a.buffer(0.0001), "a", {"anno": 2017}), (b.buffer(0.0001), "b", {"anno": 2017})])
+    r = FI.cumulo_fasce(T, {"dati": dati}, [1, 5])
+    f = {x["km"]: x for x in r["fasce"]}
+    assert r["calcolo"] == "intorno.cumulo_fasce" and r["doppioni"] == 2 and r["osm_epoca_tzsam"] == 1
+    assert f[1]["n"] == 1 and f[1]["mwp"] == pytest.approx(I.mwp_stimati(area_a, 2017), abs=0.01)
+    assert f[5]["mwp"] == pytest.approx(I.mwp_stimati(area_a, 2017) + I.mwp_stimati(area_b, 2022), abs=0.02)
+    assert f[5]["n_tzsam"] == 0 and "CC BY-NC" in r["nota_nc"]
+    # senza TZ-SAM: densità «anno ignoto», niente nota NC
+    (dati / "impianti_fv_tzsam.sqlite").unlink()
+    r0 = FI.cumulo_fasce(T, {"dati": dati}, [1])
+    assert r0["fasce"][0]["mwp"] == pytest.approx(I.mwp_stimati(area_a), abs=0.01) and not r0["nota_nc"]
+
+
 def test_cumulo_dall_interfaccia_di_d(dati, monkeypatch):
     """Adattatore per `cumulo.cumulo` dell'agente D (fasce con osm / tzsam_solo / totale)."""
     from fv_vincoli import intorno as FI

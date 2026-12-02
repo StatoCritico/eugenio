@@ -115,7 +115,8 @@ def _impianti(righe: list[tuple], fonte: str, t_m, raggio_m: float) -> list[dict
         if x is None:
             out[chiave] = {"fonte": f, "geom": g, "distanza_m": float(d), "nome": nome or "",
                            "mwp": float(a["mwp_stimati"]) if a.get("mwp_stimati") not in (None, "") else None,
-                           "area_attr": float(a["area_m2"]) if a.get("area_m2") not in (None, "") else None}
+                           "area_attr": float(a["area_m2"]) if a.get("area_m2") not in (None, "") else None,
+                           "anno": int(a["anno"]) if str(a.get("anno") or "").isdigit() else None}
         else:
             x["geom"] = x["geom"].union(g)
             x["distanza_m"] = min(x["distanza_m"], float(d))
@@ -192,7 +193,8 @@ def cumulo_fasce(terreno, ctx: dict, fasce_km=None, strati: list[dict] | None = 
            "piu_vicino_m": None, "fonti": [], "nota": "", "nota_nc": "", "calcolo": "intorno.cumulo_fasce",
            "metodo": ("impianti FV a terra già realizzati con distanza minima dal bordo del terreno entro la fascia; OSM e "
                       "TZ-SAM letti da archivi separati e sommati senza doppioni (un impianto TZ-SAM che si sovrappone a uno "
-                      f"OSM conta una volta); potenza stimata dalla superficie (in mancanza: {DENSITA_MWP_HA:g} MWp/ha)")}
+                      f"OSM conta una volta); potenza stimata dalla superficie (in mancanza: {DENSITA_MWP_HA:g} MWp/ha); se OSM non "
+                      "ha l'anno, l'epoca è quella di TZ-SAM")}
     t_m = in_metri(terreno)
     bbox = bbox_allargato(terreno, raggio_m + 50)
     per_fonte: dict[str, list[dict]] = {"osm": [], "tzsam": []}
@@ -221,8 +223,17 @@ def cumulo_fasce(terreno, ctx: dict, fasce_km=None, strati: list[dict] | None = 
         else:
             voce["nota"] = NOTA_MANCA
         out["archivi"].append(voce)
-    # doppioni: un impianto TZ-SAM che si sovrappone (area comune > 0) a uno OSM conta una volta
     osm, tz = per_fonte["osm"], per_fonte["tzsam"]
+    # epoca degli impianti OSM senza anno dal poligono TZ-SAM che li ricopre (decisione di Paolo, 02/12/2026; come
+    # cumulo._impianti): densità per epoca di impianti_fv invece di «anno ignoto», area OSM
+    if osm and tz:
+        from .impianti_fv import epoca_da_tzsam, mwp_stimati
+        senza = [x for x in osm if x["anno"] is None]
+        for x, e in zip(senza, epoca_da_tzsam([x["geom"] for x in senza], [t["geom"] for t in tz],
+                                              [t["anno"] for t in tz])):
+            if e is not None:
+                x.update({"anno": e, "anno_fonte": "tzsam", "mwp": mwp_stimati(x["area_m2"], e)})
+    # doppioni: un impianto TZ-SAM che si sovrappone (area comune > 0) a uno OSM conta una volta
     if osm and tz:
         albero = shapely.STRtree([x["geom"] for x in osm])
         tenuti = []
@@ -244,8 +255,9 @@ def cumulo_fasce(terreno, ctx: dict, fasce_km=None, strati: list[dict] | None = 
     if tutti:
         out["piu_vicino_m"] = round(min(x["distanza_m"] for x in tutti))
         out["sovrapposti"] = sum(1 for x in tutti if x["distanza_m"] <= 0.01)
-    if any(f["n_tzsam"] for f in out["fasce"]):
-        out["nota_nc"] = NOTA_NC
+    if any(f["n_tzsam"] for f in out["fasce"]) or any(x.get("anno_fonte") == "tzsam" for x in osm):
+        out["nota_nc"] = NOTA_NC                     # anche quando TZ-SAM ha dato solo l'epoca a impianti OSM
+    out["osm_epoca_tzsam"] = sum(1 for x in osm if x.get("anno_fonte") == "tzsam")
     mancano = [a["sigla"] for a in out["archivi"] if not a["disponibile"]]
     if not out["disponibile"]:
         out["nota"] = f"censimento degli impianti esistenti: {NOTA_MANCA}"

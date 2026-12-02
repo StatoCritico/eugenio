@@ -166,6 +166,37 @@ def test_unione_al_volo_osm_tzsam(tmp_path):
     assert "CC BY-NC" not in r1["licenza"] and r1["nota"] == ""
 
 
+def test_epoca_da_tzsam():
+    # OSM senza anno: prende l'anno più vecchio dei TZ-SAM che lo ricoprono (stesso criterio dei doppioni); un TZ-SAM
+    # «grappolo» più grande dell'impianto vale; un TZ-SAM che lo tocca appena no; TZ-SAM senza anno non conta
+    osm = [quadrato(0, 0, 200), quadrato(5000, 0, 200), quadrato(9000, 0, 200)]
+    tz = [quadrato(0, 0, 220), quadrato(50, 0, 600), quadrato(5000 + 195, 0, 200), quadrato(9000, 0, 200)]
+    assert I.epoca_da_tzsam(osm, tz, [2019, 2017, 2017, None]) == [2017, None, None]
+    assert I.epoca_da_tzsam(osm, [], []) == [None, None, None] and I.epoca_da_tzsam([], tz, [2017] * 4) == []
+
+
+def test_cumulo_epoca_osm_da_tzsam(tmp_path):
+    # Impianto OSM di 4 ha senza anno a 2 km, lo stesso in TZ-SAM visto nel 2017: conta una volta (OSM) con la densità
+    # «entro il 2017», non «ignota»; un altro OSM con il suo anno (2022) lo tiene anche se TZ-SAM dice 2017
+    _archivio(tmp_path, [(2000, 0, 200, None), (6000, 0, 200, 2022)], "osm")
+    _archivio(tmp_path, [(2000, 0, 220, 2017), (6000, 0, 220, 2017)], "tzsam")
+    r = cumulo.cumulo(terreno(), {"dati": tmp_path}, [3, 10])
+    f3, f10 = r["fasce"]
+    assert f3["totale"]["n"] == 1 and f3["tzsam_solo"]["n"] == 0
+    assert f3["totale"]["mwp_stimati"] == pytest.approx(I.mwp_stimati(40000, 2017), abs=0.01)
+    assert f3["totale"]["mwp_stimati"] < I.mwp_stimati(40000, None)
+    assert f10["totale"]["mwp_stimati"] == pytest.approx(I.mwp_stimati(40000, 2017) + I.mwp_stimati(40000, 2022), abs=0.02)
+    primo = r["impianti"][0]
+    assert primo["fonte"] == "osm" and primo["anno"] == 2017 and primo["anno_fonte"] == "tzsam"
+    assert r["impianti"][1]["anno"] == 2022 and "anno_fonte" not in r["impianti"][1]
+    # TZ-SAM usato (anche solo per l'epoca): attribuzione e nota NC
+    assert "CC BY-NC 4.0" in r["licenza"] and r["nota"].startswith(I.NOTA_TZSAM)
+    # senza archivio TZ-SAM: densità «ignota»
+    (tmp_path / "impianti_fv_tzsam.sqlite").unlink()
+    r0 = cumulo.cumulo(terreno(), {"dati": tmp_path}, [3])
+    assert r0["fasce"][0]["totale"]["mwp_stimati"] == pytest.approx(I.mwp_stimati(40000, None), abs=0.01)
+
+
 def test_fasce_scelte_dall_utente():
     assert cumulo.fasce_valide([20, 1, 1, 5]) == [1, 5, 20]
     assert cumulo.fasce_valide([0.5, 80]) == [0.5]                 # oltre 50 km scartata
