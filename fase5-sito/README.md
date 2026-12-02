@@ -668,25 +668,32 @@ scaricabile; a destra tre passi:
    con la spiegazione in `#nota-cer`); agrivoltaico; **lettura dei vincoli** «prudente» (predefinita, V1) o «norma»; fasce
    del cumulo in km (predefinite 1, 3, 5, 10, 20; al più 8 e 50 km); «Parametri dell'area utile»: margine dai confini (5 m),
    pezzo minimo (vuoto = 20 % della superficie necessaria per la potenza, almeno 2.000 m², V7), pendenza esclusa nelle due
-   letture (20 % e 15 %), casella «Considera i SIN aree idonee» (spuntata). Con la CER la pagina legge dal browser l'area
+   letture (20 % e 15 %), fascia delle strade senza classifica (20 m, D13 del 02/12/2026), casella «Considera i SIN aree
+   idonee» (spuntata). «Personalizza gli effetti dei vincoli» (tappa 5): per gruppo o strato; **D17 (02/12/2026)**: lucchetto
+   con la norma per gli effetti di legge, opzioni sotto il minimo di legge spente, menu spento per gli strati che escludono
+   per legge in tutte e due le letture; la tabella «Scelte dell'analista» ha «Applicata», «Minimo di legge» e gli avvisi. Con la CER la pagina legge dal browser l'area
    convenzionale del GSE del centro del terreno (`R.gse.areaNelPunto` e `R.gse.aree`, come `rete.js`): poligono solo sulla
    mappa, al server e nella relazione solo il codice `area_gse`.
 3. **Esiti** in tre blocchi come le tre domande del webinar: giudizio sintetico (nella lettura scelta, con quello dell'altra),
    «Si può fare?» (aree idonee con la **classe in un cartellino colorato**, V4: idonea verde, idonea da confermare
    verde-azzurro con l'avviso sugli effetti al condizionale, da verificare ambra, non idonea rossa, ordinaria grigia; area
    utile nei due scenari; tabella **per particella**), «Dove sono i vincoli?» (gruppi con i semafori), «Cosa c'è intorno?»
-   (impianti per fascia OSM + TZ-SAM senza doppioni, cabina primaria più vicina con distanza, saturazione e codice GSE,
-   producibilità); poi le **verifiche non fatte** (CDU, usi civici, MT/BT, gasdotti, acquedotti), fonti e avvertenza.
+   (impianti per fascia OSM + TZ-SAM senza doppioni, «MWp stimati dalla superficie» e la nota TZ-SAM sotto la tabella,
+   D16/D18; concorrenza sulla rete con totali lordi per stato e le VIA scadute ed esito non noto a parte, D1/D2; cabina
+   primaria più vicina con distanza, saturazione e codice GSE, producibilità); poi le **verifiche non fatte** (CDU, usi civici, MT/BT, gasdotti, acquedotti), fonti e avvertenza.
    Cambiare la lettura aggiorna gli esiti senza rifare l'analisi, tranne con soglie di pendenza diverse dalle predefinite.
-   File: «Scarica la relazione (PDF)», «Scarica i numeri (CSV)» (licenza nel file: CC BY 4.0, o CC BY-NC 4.0 con numeri
-   TZ-SAM, V6), «Scarica l'area utile (GeoJSON)» (solo se l'area utile è disegnabile, V3).
+   File: «Scarica la relazione (PDF)», «Scarica i numeri (CSV)» (licenza nel file, D16: CC BY 4.0, CC BY-SA 4.0 solo se
+   uno strato CC BY-SA trova qualcosa, con l'asterisco e la nota CC BY-NC per i numeri TZ-SAM; concorrenza con i soli
+   numeri aggregati per fascia, D4), «Scarica l'area utile (GeoJSON)» (solo se l'area utile è disegnabile, V3; stessa
+   licenza della relazione, D16).
 
 Collegamento salvabile (`collegamento.js`): `kwp`, `unita`, `cer`, `agri`, `lettura`, `fasce`, `margine`, `pezzo`, `pn`,
-`pp` (soglie di pendenza), `sin` (controlli) e `p` = particelle `comune*sezione*foglio*particella` separate da `_` (comune
+`pp` (soglie di pendenza), `sin`, `fs` (fascia delle strade senza classifica) (controlli), `eu` (effetti scelti,
+`id.e~id.c`; il vecchio id `pug_pptr_ucp` vale per i tre strati UCP) e `p` = particelle `comune*sezione*foglio*particella` separate da `_` (comune
 col codice ISTAT quando è noto), `calcolato=1` per rifare l'analisi all'apertura; mai file né geometrie; regione della
 piccola mappa esclusa (`regione: false`). Con `?prova=1` risposte sintetiche generate nella pagina (particelle, strati,
 impianti, analisi con classe «idonea da confermare» sotto la CER, PDF minimo), dichiarate con l'avviso di `rete.js`.
-Prove: `tests/test_fv_vincoli_browser.py`.
+Prove: `tests/test_fv_vincoli_browser.py`, `tests/test_fv_vincoli_t5_browser.py`.
 
 Pagina `fv-cer.html` in Fotovoltaico, dopo Cabine primarie («S» nel menu, avviso sperimentale). Proposta e scelte aperte:
 `documenti/PROPOSTA_TERRENI_CER_2026-11-24.md` (Project). Struttura di Cabine primarie: mappa con ortofoto, livelli e
