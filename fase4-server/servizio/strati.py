@@ -280,13 +280,23 @@ def _scarica(url: str, dati: str | None = None, timeout: float | None = None) ->
         return c.post(url, data={"data": dati}) if dati is not None else c.get(url)
 
 
+# (01/12/2026, dato del server) overpass-api.de risponde 406 al server di EuGEnio: un'istanza che rifiuta (406, 403) si
+# salta per OVERPASS_PAUSA_RIFIUTO_S secondi, così ogni cella non la prova più per prima; se le saltate sono tutte, si
+# provano comunque.
+RIFIUTO_OVERPASS = (403, 406)
+OVERPASS_PAUSA_RIFIUTO_S = 3 * 3600
+_sospese: dict[str, float] = {}
+
+
 def chiedi_overpass(urls, query: str, formato: str = "json", timeout: float | None = None, nome: str = "Overpass") -> httpx.Response:
     """Prova le istanze di Overpass in ordine (le pubbliche sono spesso sovraccariche: 502/504/429, o lente) e
     restituisce la prima risposta 200 del formato chiesto («json» o «xml»), altrimenti l'ultima ottenuta; se nessuna
     risponde, l'ultimo errore di rete. Usata dallo strato «Contorni degli edifici» e dal ripiego OSM di Modelli 3D
     (servizio/edifici_osm.py, 07/11/2026)."""
     ultima, errore = None, None
-    for url in urls:
+    ora = time.monotonic()
+    attive = [u for u in urls if _sospese.get(u, 0) <= ora] or list(urls)   # (01/12/2026) 406/403: istanza saltata per ore
+    for url in attive:
         try:
             r = _scarica(url, query, timeout) if timeout else _scarica(url, query)
         except httpx.HTTPError as e:
@@ -296,6 +306,10 @@ def chiedi_overpass(urls, query: str, formato: str = "json", timeout: float | No
         if r.status_code == 200 and formato in r.headers.get("content-type", ""):
             return r
         log.info("%s: %s risponde %s", nome, url, r.status_code)
+        if r.status_code in RIFIUTO_OVERPASS:
+            _sospese[url] = time.monotonic() + OVERPASS_PAUSA_RIFIUTO_S
+            log.warning("%s: %s rifiuta le richieste (%s), saltata per %d ore", nome, url, r.status_code,
+                        OVERPASS_PAUSA_RIFIUTO_S // 3600)
         ultima = r
     if ultima is not None:
         return ultima

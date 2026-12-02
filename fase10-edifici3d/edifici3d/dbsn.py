@@ -433,6 +433,37 @@ def righe_gdb(gdb: Path):
                "quota_dbsn": quota}
 
 
+def estrai_gdb(zf: Path, dest: Path) -> Path:
+    """Estrae dallo zip dell'IGM solo la cartella `<nome>.gdb` in `dest` e la restituisce.
+
+    Quasi tutti gli zip hanno la cartella `.gdb` al primo livello; alcuni (Forlì-Cesena, 30/11/2026) la hanno dentro
+    altre cartelle, anche due volte (`D:/FC_dbsn_2025-07-28/…` e `FC_dbsn_2025-07-28/…`): si prende la prima, si toglie
+    tutto quello che sta prima del nome `.gdb` e si scartano percorsi con `..`."""
+    dest = Path(dest)
+    scelta = None
+    with zipfile.ZipFile(zf) as z:
+        for m in z.infolist():
+            if m.is_dir():
+                continue
+            parti = [p for p in m.filename.replace("\\", "/").split("/") if p]
+            i = next((k for k, p in enumerate(parti) if p.lower().endswith(".gdb")), None)
+            if i is None or ".." in parti[i:] or len(parti) == i + 1:
+                continue
+            radice = "/".join(parti[:i + 1])
+            if scelta is None:
+                scelta = radice
+            if radice != scelta:              # seconda copia della stessa cartella: si ignora
+                continue
+            uscita = dest.joinpath(*parti[i:])
+            uscita.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(m) as sorgente, open(uscita, "wb") as f:
+                while blocco := sorgente.read(1 << 20):
+                    f.write(blocco)
+    if scelta is None:
+        raise RuntimeError(f"nello zip {Path(zf).name} non c'è una cartella .gdb")
+    return dest / scelta.split("/")[-1]
+
+
 def prepara(sigla: str, lavoro: Path, uscita: Path, data: str | None = None, tieni_zip: bool = False,
             data_da: str = "") -> dict:
     """Una provincia: zip del DBSN in `lavoro` → strato `edifc` → <uscita>/<sigla>.gpkg; poi la cartella temporanea si
@@ -452,12 +483,7 @@ def prepara(sigla: str, lavoro: Path, uscita: Path, data: str | None = None, tie
     try:
         zf = _scarica(URL_DBSN.format(sigla=sigla, data=data), tmp / f"{sigla}.zip")
         peso_zip = zf.stat().st_size
-        with zipfile.ZipFile(zf) as z:
-            for m in z.infolist():
-                n = Path(m.filename)
-                if n.is_absolute() or ".." in n.parts or not str(n).split("/")[0].endswith(".gdb"):
-                    continue
-                z.extract(m, tmp)
+        estrai_gdb(zf, tmp)
         if not tieni_zip:
             zf.unlink(missing_ok=True)
         gdb = next(tmp.glob("*.gdb"))

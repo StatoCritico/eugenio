@@ -1786,3 +1786,94 @@ def test_barra_della_colonna_della_mappa_a_sinistra(browser_con_barre, base):
         assert pg.evaluate("document.documentElement.scrollWidth") <= 376, nome
         assert pg.evaluate("getComputedStyle(document.querySelector('main')).direction") == "ltr", nome
         ctx.close()
+
+
+def _risposta_dbsn_lodi_imola():
+    """(01/12/2026) Due risposte DBSN diverse: Lodi con le altezze del DBGT della Lombardia, Imola senza (ids diversi)."""
+    lodi, imola = (9.4955, 45.3155), (11.7140, 44.3535)
+    a = _risposta_dbsn(*lodi, in_arrivo=False)
+    a["sagome"].update(altezze_regionali=1, attribuzione_altezze_regionali=["Regione Lombardia – DBGT, Unità volumetrica (CC BY 4.0)"],
+                       testo="Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0), altezze dal DB topografico della Regione "
+                             "(CC BY 4.0 (Regione Lombardia), altezza di gronda) dove c'è, altrove dal LiDAR PST del MASE (CC BY 4.0); "
+                             "altrimenti da OpenStreetMap o stimate.")
+    a["features"][0]["properties"].update(origine_altezza="regionale", gronda=10.5, altezza=10.5,
+                                           licenza="ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)")
+    for f in a["features"]:
+        f["properties"]["id"] = f["properties"]["edificio"] = f["properties"]["id"].replace("CZ", "LO")
+    b = _risposta_dbsn(*imola, in_arrivo=False)
+    for f in b["features"]:
+        f["properties"]["id"] = f["properties"]["edificio"] = f["properties"]["id"].replace("CZ", "BO")
+    return lodi, imola, a, b
+
+
+def test_nota_segue_la_vista_e_parole_dbsn(browser, base, tmp_path):
+    """01/12/2026 (prove di Paolo): a Imola, dopo Lodi nella stessa pagina, la nota sotto la mappa, l'immagine e il report
+    citano solo le risposte delle celle della vista (niente Regione Lombardia); le sagome DBSN si contano «con la sagoma
+    del DBSN dell'IGM», non «della Regione»."""
+    _archivio_tetti(tmp_path)
+    lodi, imola, ra, rb = _risposta_dbsn_lodi_imola()
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(45.0))
+    pg.route("**/api/edifici/osm?*", lambda r: r.fulfill(status=200, content_type="application/json",
+                                                       body=json.dumps(ra if "lon=9." in r.request.url else rb)))
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+
+    def vai(lo0, la0, atteso):
+        lon, lat = lo0 + 10 / (111320 * math.cos(math.radians(la0))), la0 + 5 / 110574
+        pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+        attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === '{atteso}'", 25000)
+        attendi(pg, "!document.getElementById('nota-altezze-osm').hidden", 10000)
+        return pg.text_content("#nota-altezze-osm")
+
+    nota = vai(*lodi, "dbsn_LO-1")
+    assert "Regione Lombardia" in nota and "2 con la sagoma del DBSN dell'IGM" in nota and "con la sagoma della Regione" not in nota, nota
+    nota = vai(*imola, "dbsn_BO-1")
+    assert "Lombardia" not in nota and "DB topografico della Regione" not in nota, nota
+    assert "Edifici fuori dal DBTR nella vista: 2 (2 con la sagoma del DBSN dell'IGM, 0 da OpenStreetMap)" in nota, nota
+    assert "con la sagoma della Regione" not in nota
+    img = json.dumps(pg.evaluate(f"{E}.opzioniImmagine()"), ensure_ascii=False)      # righe dell'immagine: solo la vista
+    assert "Lombardia" not in img and "DBSN – Istituto Geografico Militare" in img, img[:2000]
+    pg.evaluate("document.getElementById('genera-3d').click()")
+    attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
+    rep = pg.evaluate(f"{E}.corpoReport()")
+    testo = json.dumps(rep, ensure_ascii=False)
+    assert "Lombardia" not in testo and "con la sagoma del DBSN dell'IGM" in testo, testo[:2000]
+    assert pg.evaluate(f"{s}.corpi[0].cella_osm")
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_altezze_osm_in_arrivo_si_richiede_la_cella(browser, base, tmp_path):
+    """01/12/2026: nelle province DBSN il server risponde subito con `osm.stato = in_arrivo` (Overpass in sottofondo): la
+    pagina richiede la cella dopo `riprova_s` secondi e prende le altezze OSM arrivate."""
+    _archivio_tetti(tmp_path)
+    prima = _risposta_dbsn(in_arrivo=False)
+    prima["osm"] = {"stato": "in_arrivo", "riprova_s": 1}
+    dopo = _risposta_dbsn(in_arrivo=False)
+    dopo["features"][1]["properties"].update(origine_altezza="osm_piani", gronda=9.0, altezza=9.0, licenza="ODbL 1.0; altezza ODbL 1.0",
+                                             fonte_altezza="OSM building:levels × 3 m (edificio OSM w4 sovrapposto per il 81 %)")
+    chiamate = []
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(38.9))
+    pg.route("**/api/edifici/osm?*", lambda r: (chiamate.append(1), r.fulfill(status=200, content_type="application/json",
+                                                                              body=json.dumps(prima if len(chiamate) == 1 else dopo)))[1])
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+    lon, lat = 16.5945 + 10 / (111320 * math.cos(math.radians(38.9055))), 38.9055 + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    assert "in arrivo dal server" in pg.text_content("#messaggio")
+    attendi(pg, f"[...{s}.osm.visti.values()].some((f) => f.properties.origine_altezza === 'osm_piani')", 15000)
+    assert len(chiamate) == 2, chiamate
+    attendi(pg, "document.getElementById('nota-altezze-osm').textContent.includes(\"1 con l'altezza dal dato OSM\")", 10000)
+    assert not pg.errori, pg.errori
+    ctx.close()

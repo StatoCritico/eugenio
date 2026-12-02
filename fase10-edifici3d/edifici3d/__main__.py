@@ -462,7 +462,7 @@ def main(argv=None) -> int:
             try:
                 esiti.append(dict(GH.campiona_gpkg(a.uscita / f"{s}.gpkg", a.raster), sigla=s))
             except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
-                esiti.append({"sigla": s, "errore": str(e)})
+                esiti.append({"sigla": s, "errore": f"{type(e).__name__}: {e}".rstrip(": ")})
             print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
         return 0 if all("errore" not in e for e in esiti) else 1
     if a.cmd in ("dbsn", "dbsn-lidar"):
@@ -495,7 +495,7 @@ def main(argv=None) -> int:
                 else:
                     esiti.append(DB.prepara(s, a.lavoro, a.uscita, data, data_da=da))
             except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
-                esiti.append({"sigla": s, "data_dbsn": data, "errore": str(e)})
+                esiti.append({"sigla": s, "data_dbsn": data, "errore": f"{type(e).__name__}: {e}".rstrip(": ")})
             print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
         fatte = [e for e in esiti if "edifici" in e]
         print(json.dumps({"fine": True, "preparate": len(fatte), "saltate": sum("saltata" in e for e in esiti),
@@ -519,7 +519,7 @@ def main(argv=None) -> int:
                     esiti.append(AR.elabora_provincia(f, reg, a.lavoro, rifai=a.rifai,
                                                       solo_pezzi=[x.strip() for x in a.pezzi.split(",") if x.strip()] or None))
                 except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
-                    esiti.append({"sigla": s, "errore": str(e)})
+                    esiti.append({"sigla": s, "errore": f"{type(e).__name__}: {e}".rstrip(": ")})
             print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
         return 0 if all("errore" not in e and not e.get("errori") for e in esiti) else 1
     if a.cmd in ("coda", "coda-ripristina"):
