@@ -164,13 +164,16 @@ class Elenco(_Base):
 
 
 class Tabella(_Base):
-    """`decimali`, se presente, ha un valore per colonna (None = automatico: 0 per gli interi, 2 per i decimali)."""
+    """`decimali`, se presente, ha un valore per colonna (None = automatico: 0 per gli interi, 2 per i decimali).
+    `larghezze` (facoltativo, solo PDF, 02/12/2026): larghezze relative delle colonne, a tutta pagina; senza, le
+    larghezze si calcolano dal contenuto."""
     tipo: Literal["tabella"] = "tabella"
     titolo: Breve | None = None
     intestazioni: list[Breve] = Field(min_length=1, max_length=C.REPORT_MAX_COLONNE)
     righe: list[list[Cella]] = Field(max_length=C.REPORT_MAX_RIGHE)
     decimali: list[Annotated[int, Field(ge=0, le=8)] | None] | None = None
     nota: Testo | None = None
+    larghezze: list[Annotated[float, Field(gt=0, le=100)]] | None = None
 
     @model_validator(mode="after")
     def _forma(self):
@@ -183,6 +186,8 @@ class Tabella(_Base):
                     raise ValueError("cella troppo lunga")
         if self.decimali is not None and len(self.decimali) != n:
             raise ValueError("decimali deve avere un valore per colonna")
+        if self.larghezze is not None and len(self.larghezze) != n:
+            raise ValueError("larghezze deve avere un valore per colonna")
         return self
 
 
@@ -893,7 +898,8 @@ def _pdf(doc: Documento) -> bytes:
                 num = _colonne_numeriche(b)
                 righe = [[testo_cella(r[j] if j < len(r) else None, _dec(b, j)) for j in range(len(b.intestazioni))]
                          for r in b.righe]
-                tabella_pdf(list(b.intestazioni), righe, num, titolo_tab=b.titolo)
+                tabella_pdf(list(b.intestazioni), righe, num, tuple(b.larghezze) if b.larghezze else None,
+                            titolo_tab=b.titolo)
                 if b.nota:
                     pdf.set_font(famiglia, corsivo, 8)
                     pdf.multi_cell(0, 4, t(b.nota), align="L", new_x="LMARGIN", new_y="NEXT")

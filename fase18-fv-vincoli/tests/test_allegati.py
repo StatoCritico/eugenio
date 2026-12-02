@@ -219,3 +219,43 @@ def test_fonti_regionali_fuori_regione(tmp_path, monkeypatch):
         assert "natura2000" in fonti
         testo = " ".join(x["motivo"] for x in e["allegati"]["verifiche"]["voci"])
         assert ("SIT Puglia" in testo or "Regione Puglia" in testo) == (regione == "Puglia")
+
+
+def test_allegato_2_per_ufficio():
+    """Allegato 2 raggruppato per ufficio o ente da interpellare (decisione di Paolo, 02/12/2026, risposta B): ogni voce
+    e ogni «a chi chiedere» degli strati ha un ufficio delle regole [[ufficio]]; per gruppo voci, perché deduplicato,
+    cosa chiedere; pagina e CSV restano per voce."""
+    d = AL.testi()
+    for v in d["verifica"]:                                   # ogni voce ha cosa chiedere e un ufficio riconosciuto
+        assert v.get("chiedere"), v["id"]
+        assert AL.ufficio_di(AL._riempi(v["chi"], {"comune": "Comune di X", "autorita_bacino": "Autorità di bacino Y"}), d)[0], v["id"]
+    for k, chi in d["chi_strato"].items():
+        assert AL.ufficio_di(chi.replace("{autorita_bacino}", "Autorità di bacino Y"), d)[0], k
+    assert AL.ufficio_di("Regione (ufficio Natura 2000) e MASE", d) == ("regione", ["nazionale"])
+    assert AL.ufficio_di("ente proprietario della strada; gestore ferroviario; Comune di X", d)[0] == "gestori"
+    assert AL.ufficio_di("Geoportale nazionale (MASE)", d)[0] == "nazionale"
+    assert AL.ufficio_di("qualcuno che non conosciamo", d) == (None, [])
+    assert AL.nome_breve("Pericolosità idraulica bassa (P1, scarsa probabilità di alluvioni)") == "Pericolosità idraulica bassa"
+    assert AL.nome_breve("Aree aeroportuali (DBTR)") == "Aree aeroportuali (DBTR)"
+    e = esito_er()
+    e["esiti"] += [_e("iba", "non_disponibile"), _e("ramsar", "non_disponibile"), _e("suolo_consumato", "non_disponibile")]
+    a = AL.allegati(e, REG)
+    v, u = a["verifiche"]["voci"], {g["id"]: g for g in a["verifiche"]["uffici"]}
+    assert sum(g["n"] for g in u.values()) == len(v) and len(u) < len(v) / 2      # ogni voce in un solo gruppo
+    assert all(x["ufficio"] in u for x in v)
+    assert list(u)[0] == "comune" and list(u).index("regione") < list(u).index("nazionale")   # ordine delle regole
+    assert u["comune"]["nome"] == "Comune di Rimini" and "Destinazione urbanistica" in u["comune"]["voci"]
+    assert any("certificato di destinazione urbanistica" in c.lower() for c in u["comune"]["chiedere"])
+    assert u["regione"]["nome"] == "Regione Emilia-Romagna"
+    n = u["nazionale"]                                                              # perché deduplicato col numero
+    assert n["n"] == 3 and n["perche"] == ["archivio non ancora preparato sul server (3)"] and len(n["chiedere"]) == 1
+    assert u["gestori"]["voci"] == ["Linee elettriche di media e bassa tensione (MT/BT)", "Gasdotti", "Acquedotti e fognature"]
+    assert "D13" in u["comune"]["rif"]
+    assert any(p.startswith("non disponibili su questo server: Fascia fluviale A") for p in u["bacino"]["perche"])
+    righe = AL.righe_uffici(a)
+    assert len(righe) == len(u) and all(len(r) == 3 for r in righe)
+    assert righe[0][0].startswith("Comune di Rimini") and "voci: " in righe[0][1] and "Perché: " in righe[0][1]
+    assert len(AL.righe_csv(a)) == len(v)                                           # il CSV resta per voce
+    # regione ignota: «Regione» senza nome
+    x = AL.allegati({**esito_marche(), "regione": "", "comune": None}, REG)
+    assert any(g["nome"] == "Regione" for g in x["verifiche"]["uffici"])

@@ -416,6 +416,7 @@ categoria = "dati_non_aperti"
 voce = "Destinazione urbanistica"
 motivo = "La zona del piano comunale e le sue norme non sono un dato aperto nazionale: EuGEnio legge l'uso del suolo rilevato, non la destinazione urbanistica, e da questa dipende anche il divieto del FV a terra in zona agricola."
 chi = "{comune}: certificato di destinazione urbanistica (CDU) e norme del piano"
+chiedere = "certificato di destinazione urbanistica (CDU) con le norme della zona"
 
 [[verifica]]
 id = "usi_civici"
@@ -424,6 +425,7 @@ categoria = "dati_non_aperti"
 voce = "Usi civici"
 motivo = "Quasi mai cartografati come dato aperto: dove EuGEnio non ha i perimetri o li ha solo indicativi, vanno chiesti; anche dove la ricognizione regionale non ne trova, la conferma è del Comune."
 chi = "{comune} e ufficio usi civici della Regione"
+chiedere = "attestazione sugli usi civici del terreno"
 
 [[verifica]]
 id = "linee_mt_bt"
@@ -432,6 +434,7 @@ categoria = "dati_non_aperti"
 voce = "Linee elettriche di media e bassa tensione (MT/BT)"
 motivo = "Tracciati e fasce di rispetto non sono aperti (le linee AT vengono da OpenStreetMap o dalla carta tecnica regionale, indicative)."
 chi = "gestore della rete di distribuzione"
+chiedere = "tracciati delle linee MT/BT e fasce di rispetto vicino al terreno"
 
 [[verifica]]
 id = "gasdotti"
@@ -440,6 +443,7 @@ categoria = "dati_non_aperti"
 voce = "Gasdotti"
 motivo = "Tracciati e fasce di rispetto non aperti."
 chi = "gestore della rete del gas (trasporto e distribuzione)"
+chiedere = "tracciati dei gasdotti e fasce di rispetto"
 
 [[verifica]]
 id = "acquedotti"
@@ -448,6 +452,7 @@ categoria = "dati_non_aperti"
 voce = "Acquedotti e fognature"
 motivo = "Tracciati e fasce non aperti."
 chi = "gestore del servizio idrico integrato"
+chiedere = "tracciati di acquedotti e fognature e fasce di rispetto"
 
 [[verifica]]
 id = "catasto_incendi"
@@ -456,6 +461,7 @@ categoria = "dati_non_aperti"
 voce = "Catasto delle aree percorse dal fuoco"
 motivo = "I divieti della L. 353/2000 valgono sulle aree del catasto comunale; le carte regionali e i rilievi satellitari usati qui ne sono una ricognizione."
 chi = "{comune} (catasto delle aree percorse dal fuoco)"
+chiedere = "estratto del catasto delle aree percorse dal fuoco"
 
 [[verifica]]
 id = "art142_c2"
@@ -464,6 +470,7 @@ categoria = "dati_non_aperti"
 voce = "Zone escluse dal vincolo dell'art. 142 (comma 2)"
 motivo = "Le zone A e B dei piani comunali al 6/9/1985 sono escluse da alcuni vincoli dell'art. 142, ma non sono cartografate: EuGEnio applica il vincolo dove la carta lo disegna."
 chi = "{comune} (ufficio urbanistica)"
+chiedere = "se il terreno era in zona A o B al 6/9/1985 (art. 142 c. 2)"
 
 [[verifica]]
 id = "fasce_strade_naz"
@@ -473,6 +480,7 @@ categoria = "dati_non_aperti"
 voce = "Fasce di rispetto di strade e ferrovie"
 motivo = "Le fasce del Codice della strada (fuori dai centri abitati) e la fascia ferroviaria di 30 m dipendono dalla classifica della strada e dal perimetro del centro abitato, che non sono dati aperti; con OpenStreetMap EuGEnio dà solo la distanza."
 chi = "ente proprietario della strada; gestore ferroviario; {comune} (delibera di delimitazione del centro abitato)"
+chiedere = "classifica delle strade vicine, fasce di rispetto e perimetro del centro abitato"
 
 [[verifica]]
 id = "elettrodotti_dpa"
@@ -481,6 +489,7 @@ categoria = "dati_non_aperti"
 voce = "Distanza di prima approssimazione (DPA) degli elettrodotti"
 motivo = "La DPA vera e le servitù le dà il gestore della linea; quelle di EuGEnio sono indicative."
 chi = "gestore della linea (Terna o distributore)"
+chiedere = "DPA e servitù delle linee vicine"
 
 [[verifica]]
 id = "enac"
@@ -489,6 +498,7 @@ categoria = "dati_non_aperti"
 voce = "Ostacoli e abbagliamento vicino agli aeroporti"
 motivo = "Vicino agli aeroporti l'ENAC chiede la valutazione degli ostacoli e del possibile abbagliamento; la distanza di attenzione di EuGEnio è una scelta prudente, non una norma."
 chi = "ENAC (valutazione di compatibilità ostacoli e pericoli)"
+chiedere = "valutazione di compatibilità ostacoli e pericoli (anche abbagliamento)"
 
 [[verifica]]
 id = "perimetri_siti"
@@ -497,6 +507,7 @@ categoria = "copertura"
 voce = "Perimetro dei siti contaminati e stato del procedimento"
 motivo = "Delle anagrafi regionali c'è spesso solo un punto per sito: perimetro, stato della bonifica e disponibilità dell'area (per le aree idonee) vanno accertati."
 chi = "{comune}, ARPA e Regione (anagrafe dei siti da bonificare)"
+chiedere = "perimetro dei siti contaminati vicini e stato del procedimento"
 
 [[verifica]]
 id = "idonea_titolarita"
@@ -505,6 +516,7 @@ categoria = "progetto"
 voce = "Requisiti dell'area idonea"
 motivo = "Molte aree idonee per legge dipendono da titolarità o stato giuridico (disponibilità del gestore ferroviario o autostradale, cava cessata, discarica chiusa, destinazione industriale del piano), che i dati aperti indicano solo come indizio; l'impianto deve stare tutto nell'area idonea perché valga l'art. 11-quater."
 chi = "proprietario e gestore dell'area; {comune} (CDU)"
+chiedere = "titolo e disponibilità dell'area idonea (e CDU)"
 
 [[verifica]]
 id = "agrivoltaico"
@@ -513,6 +525,7 @@ categoria = "progetto"
 voce = "Requisiti dell'agrivoltaico"
 motivo = "Moduli elevati, continuità dell'attività agricola e asseverazione che resta almeno l'80 % della produzione lorda vendibile: dipendono dal progetto e dall'azienda."
 chi = "agronomo e progettista; Regione (linee guida)"
+chiedere = "verifica dei requisiti dell'agrivoltaico sul progetto"
 
 [[verifica]]
 id = "cer"
@@ -521,6 +534,7 @@ categoria = "progetto"
 voce = "Comunità energetica e area convenzionale"
 motivo = "La deroga al divieto agricolo e gli incentivi valgono per un progetto finalizzato a una CER (atto costitutivo, disponibilità dell'impianto); la cabina primaria si verifica per POD sulla mappa del GSE."
 chi = "GSE (ricerca per POD) e proponente della CER"
+chiedere = "cabina primaria per POD e requisiti della CER"
 
 [[verifica]]
 id = "impianti_esistenti"
@@ -529,6 +543,7 @@ categoria = "letture"
 voce = "Potenza degli impianti FV esistenti"
 motivo = "I MWp degli impianti esistenti sono stimati dalla superficie (0,45, 0,65 o 0,50 MWp per ettaro secondo l'epoca, decisione di Paolo, 02/12/2026, D18), non sono potenze dichiarate."
 chi = "GSE (Atlaimpianti, solo consultazione) e Terna"
+chiedere = "potenze vere degli impianti esistenti vicini"
 rif = "D18"
 
 [[verifica]]
@@ -538,6 +553,7 @@ categoria = "letture"
 voce = "VIA favorevoli scadute ed esito non noto"
 motivo = "Sono fuori dal totale della concorrenza (decisione di Paolo, 02/12/2026, D2): se il provvedimento è scaduto o l'impianto è già realizzato si vede solo sul portale della VIA."
 chi = "autorità competente per la VIA (Ministero dell'ambiente o Regione)"
+chiedere = "stato delle VIA favorevoli scadute o senza esito noto"
 rif = "D2"
 
 [[verifica]]
@@ -547,6 +563,7 @@ categoria = "letture"
 voce = "Effetti di legge e decisioni di EuGEnio"
 motivo = "La relazione distingue gli effetti imposti dalla legge dalle decisioni di EuGEnio (decisione di Paolo, 02/12/2026, D17); il «minimo di legge» è una lettura delle norme fatta da EuGEnio, non un parere."
 chi = "enti competenti e consulente legale"
+chiedere = "conferma della lettura di legge sugli effetti dei vincoli"
 rif = "D17"
 
 # --- regioni senza modulo regionale
@@ -557,6 +574,7 @@ categoria = "dati_non_aperti"
 voce = "Piano paesaggistico regionale e ulteriori contesti"
 motivo = "Per {regione} EuGEnio non legge il piano paesaggistico regionale: usa solo la cartografia nazionale dei beni del Codice, che non comprende gli ulteriori contesti e le prescrizioni del piano."
 chi = "Regione (ufficio paesaggio) e Soprintendenza"
+chiedere = "ulteriori contesti e prescrizioni del piano paesaggistico sul terreno"
 
 [[verifica]]
 id = "pai_distretto"
@@ -565,6 +583,7 @@ categoria = "copertura"
 voce = "PAI e PGRA dell'Autorità di bacino"
 motivo = "Per {regione} EuGEnio usa la mosaicatura nazionale ISPRA, che può non comprendere gli aggiornamenti recenti né le fasce e le norme del piano."
 chi = "{autorita_bacino}"
+chiedere = "PAI e PGRA vigenti sul terreno (fasce e norme)"
 
 [[verifica]]
 id = "legge_regionale"
@@ -573,6 +592,7 @@ categoria = "copertura"
 voce = "Aree idonee della legge regionale"
 motivo = "La legge regionale di {regione} sulle aree idonee (Allegato 1) aggiunge criteri che EuGEnio non applica ancora automaticamente."
 chi = "Regione (mappatura delle aree idonee) e {comune}"
+chiedere = "aree idonee della legge regionale sul terreno"
 
 # --- Emilia-Romagna
 [[verifica]]
@@ -583,6 +603,7 @@ categoria = "dati_non_aperti"
 voce = "Perimetro dei centri abitati e classifica delle strade"
 motivo = "Le fasce di rispetto delle strade sono applicate sempre come fuori dai centri abitati, perché il perimetro del centro abitato (delibera comunale, art. 4 del Codice della strada) non è disponibile: dentro il centro abitato le fasce sono minori. Le strade senza classifica hanno una fascia di 20 m o quella scelta dall'utente (decisione di Paolo, 02/12/2026, D13)."
 chi = "{comune} (delibera di delimitazione del centro abitato) ed ente proprietario della strada"
+chiedere = "delibera di delimitazione del centro abitato e classifica delle strade"
 rif = "D13"
 
 [[verifica]]
@@ -594,6 +615,7 @@ categoria = "copertura"
 voce = "Fasce fluviali della variante PAI 2025"
 motivo = "Il GeoPackage dell'Autorità di bacino copre solo le Unità di gestione di Reno, Fiumi Romagnoli e Marecchia-Conca (una trentina di corsi d'acqua): fuori da queste resta il vigente (fasce del PAI del Po). Il progetto di variante è in salvaguardia: l'approvazione va verificata."
 chi = "Autorità di bacino del Po (stato della variante)"
+chiedere = "stato della variante PAI 2025 e fasce vigenti sul terreno"
 rif = "D12"
 
 [[verifica]]
@@ -604,6 +626,7 @@ categoria = "copertura"
 voce = "Pericolosità da frana nel bacino del Po"
 motivo = "Il terreno è fuori dalle Unità di gestione della variante PAI 2025: il dissesto vigente è quello dei PTCP con valore di PAI, che non è un dato regionale unico; EuGEnio usa la mosaicatura nazionale."
 chi = "Provincia (PTCP) e Autorità di bacino del Po"
+chiedere = "dissesto del PTCP con valore di PAI sul terreno"
 
 [[verifica]]
 id = "er_ptpr_sistemi"
@@ -613,6 +636,7 @@ categoria = "copertura"
 voce = "Tutele del PTPR nei piani provinciali e comunali"
 motivo = "Sistemi e corpi idrici del PTPR (artt. 9–12 e 28) sono solo «da verificare» e le altre tutele vengono da un mosaico ricognitivo: le norme vere sono nel PTCP/PTAV e nel PUG (decisione di Paolo, 02/12/2026, D15)."
 chi = "Provincia o Città metropolitana (PTCP/PTAV) e {comune} (PUG)"
+chiedere = "tutele del PTPR recepite nel PTCP/PTAV e nel PUG"
 rif = "D15"
 
 [[verifica]]
@@ -624,6 +648,7 @@ categoria = "copertura"
 voce = "Abitati da consolidare (PTPR art. 29)"
 motivo = "Il perimetro vigente è nel PTCP/PTAV e nel piano comunale."
 chi = "Provincia o Città metropolitana e {comune}"
+chiedere = "perimetro vigente degli abitati da consolidare"
 rif = "D15"
 
 [[verifica]]
@@ -634,6 +659,7 @@ categoria = "letture"
 voce = "Zona 2 del PS267"
 motivo = "La zona 2 è esclusa per decisione di EuGEnio (D11, 02/12/2026) anche se alcune opere sono ammesse con uno studio di compatibilità approvato dall'Autorità di bacino (DB): per un progetto vero va chiesto. La zona 1 è inedificabile."
 chi = "Autorità di bacino del Po e Regione"
+chiedere = "ammissibilità dell'impianto in zona 2 del PS267 (studio di compatibilità)"
 rif = "D11"
 
 [[verifica]]
@@ -644,6 +670,7 @@ categoria = "copertura"
 voce = "Siti contaminati: procedimenti aperti"
 motivo = "Contano solo i procedimenti aperti (decisione di Paolo, 02/12/2026, D14); dell'anagrafe c'è un punto per sito, non il perimetro."
 chi = "{comune} o ARPAE"
+chiedere = "procedimenti di bonifica aperti vicino al terreno"
 rif = "D14"
 
 [[verifica]]
@@ -654,6 +681,7 @@ categoria = "progetto"
 voce = "Colture certificate"
 motivo = "Biologico, produzione integrata, DOP e IGP sono dati aziendali: per il FV a terra serve l'attestazione di un agronomo sull'assenza di colture certificate nel triennio (L.R. 5/2026 art. 10 c. 9)."
 chi = "agronomo, sui fascicoli aziendali dei CAA"
+chiedere = "attestazione sull'assenza di colture certificate nel triennio"
 
 [[verifica]]
 id = "er_mappatura"
@@ -663,6 +691,7 @@ categoria = "dati_non_aperti"
 voce = "Mappatura delle aree idonee e quota della SAU"
 motivo = "La mappatura regionale (art. 8 della L.R. 5/2026) e il monitoraggio della quota di SAU per Comune non erano pubblicati al 30/11/2026: le aree agricole idonee regionali non si possono verificare."
 chi = "Regione Emilia-Romagna (strutture energia e agricoltura)"
+chiedere = "mappatura regionale delle aree idonee e quota di SAU del Comune"
 
 [[verifica]]
 id = "er_tavola_vincoli"
@@ -672,6 +701,7 @@ categoria = "dati_non_aperti"
 voce = "Tavola dei vincoli del piano comunale"
 motivo = "La tavola dei vincoli del PUG (art. 37 L.R. 24/2017), richiamata dalla legge sulle aree idonee, non è pubblicata come servizio interrogabile."
 chi = "{comune} (ufficio di piano)"
+chiedere = "tavola dei vincoli del PUG"
 
 [[verifica]]
 id = "er_vincolo_idrogeologico"
@@ -682,6 +712,7 @@ categoria = "dati_non_aperti"
 voce = "Vincolo idrogeologico"
 motivo = "Nessun perimetro aperto regionale, provinciale o comunale trovato."
 chi = "{comune} o Unione dei Comuni (ufficio vincolo idrogeologico)"
+chiedere = "se il terreno è nel vincolo idrogeologico"
 
 [[verifica]]
 id = "er_demanio_idrico"
@@ -691,6 +722,7 @@ categoria = "dati_non_aperti"
 voce = "Demanio idrico e reticolo dei Consorzi di bonifica"
 motivo = "Le fasce di 10 m dai corsi d'acqua (R.D. 523/1904) e quelle dei canali di bonifica non sono dati aperti."
 chi = "Agenzia regionale per la sicurezza territoriale e la protezione civile; Consorzio di bonifica"
+chiedere = "fasce del demanio idrico e dei canali di bonifica"
 
 # --- Puglia (D19)
 [[verifica]]
@@ -701,6 +733,7 @@ categoria = "copertura"
 voce = "Coni visuali: fasce A, B, C"
 motivo = "Le fasce di intervisibilità A, B, C non si distinguono nei dati del SIT: si applica la più severa (fascia A, 3 kW), decisione di Paolo, 02/12/2026 (D19.5)."
 chi = "Regione Puglia, Sezione tutela e valorizzazione del paesaggio (tavole dei coni, elaborato 4.4.1)"
+chiedere = "fascia A, B o C dei coni visuali sul terreno"
 rif = "D19.5"
 
 [[verifica]]
@@ -711,6 +744,7 @@ categoria = "dati_non_aperti"
 voce = "Zona omogenea rurale (NTA del PPTR, artt. 81–82)"
 motivo = "Le misure valgono nelle zone omogenee a destinazione rurale alla data del PPTR: la zona del PUG/PRG non è un dato aperto (decisione di Paolo, 02/12/2026, D19.7)."
 chi = "{comune} (CDU e PUG/PRG)"
+chiedere = "zona del PUG/PRG alla data del PPTR (zona rurale o no)"
 rif = "D19.7"
 
 [[verifica]]
@@ -721,6 +755,7 @@ categoria = "letture"
 voce = "Agrivoltaico negli ulteriori contesti del PPTR"
 motivo = "Escluso come il FV a terra (decisione di Paolo, 02/12/2026, D19.6), ma la giurisprudenza non è univoca (TAR Lecce 248/2022, TAR Bari 992/2024 e successive): per un progetto agrivoltaico serve un parere legale o la posizione della Regione."
 chi = "Regione Puglia (paesaggio) e consulente legale"
+chiedere = "posizione sull'agrivoltaico negli ulteriori contesti"
 rif = "D19.6"
 
 [[verifica]]
@@ -731,6 +766,7 @@ categoria = "letture"
 voce = "Soglie dell'elaborato 4.4.1 parte seconda"
 motivo = "Lette solo dove la ricerca ha trovato una soglia per il FV a terra (3 kW in più contesti, 200 kW per la «Murgia Alta» con il piano di miglioramento aziendale, che EuGEnio non può verificare): da ricontrollare contesto per contesto sull'elaborato (D19.4)."
 chi = "Regione Puglia, Sezione tutela e valorizzazione del paesaggio"
+chiedere = "soglie dell'elaborato 4.4.1 per i contesti trovati"
 rif = "D19.4"
 
 [[verifica]]
@@ -741,6 +777,7 @@ categoria = "letture"
 voce = "Doline e reticolo della rete ecologica"
 motivo = "Escludono per decisione di Paolo (02/12/2026, D19.1–2); per le NTA serve l'accertamento di compatibilità paesaggistica (artt. 89 e 91)."
 chi = "Regione Puglia o Comune delegato (accertamento di compatibilità paesaggistica)"
+chiedere = "accertamento di compatibilità paesaggistica (doline, reticolo)"
 rif = "D19.1–2"
 
 [[verifica]]
@@ -751,6 +788,7 @@ categoria = "letture"
 voce = "Contesti del PPTR non ancora classificati"
 motivo = "Contesti nuovi del servizio regionale, non ancora nella tabella di EuGEnio: per prudenza «condiziona»."
 chi = "Regione Puglia (paesaggio)"
+chiedere = "disciplina dei contesti nuovi del PPTR"
 
 [[verifica]]
 id = "pug_nta"
@@ -760,6 +798,7 @@ categoria = "letture"
 voce = "Testo delle NTA del PPTR"
 motivo = "Letto il testo pubblicato nel 2015: va ricontrollato se esce un testo coordinato con le modifiche (D19.8)."
 chi = "Regione Puglia (SIT, elaborati del PPTR)"
+chiedere = "testo coordinato delle NTA del PPTR, se c'è"
 rif = "D19.8"
 
 [[verifica]]
@@ -770,6 +809,7 @@ categoria = "dati_non_aperti"
 voce = "Aree agricole di pregio e habitat (L.R. 26/2026)"
 motivo = "Ulivi monumentali, zone DOP/IGP, biologico, paesaggi rurali storici e habitat della DGR 2442/2018 limitano le aree idonee regionali: EuGEnio non li legge ancora."
 chi = "Regione Puglia (agricoltura e paesaggio) e agronomo"
+chiedere = "aree agricole di pregio e habitat sul terreno"
 
 [[verifica]]
 id = "pug_pai"
@@ -779,6 +819,7 @@ categoria = "copertura"
 voce = "PAI aggiornato"
 motivo = "La copia del PAI nel SIT regionale è del 2022: varianti e aggiornamenti successivi vanno visti sul piano dell'Autorità."
 chi = "Autorità di bacino distrettuale dell'Appennino meridionale"
+chiedere = "PAI vigente con varianti successive al 2022"
 
 # --- Basilicata
 [[verifica]]
@@ -789,6 +830,7 @@ categoria = "dati_non_aperti"
 voce = "PAI dell'ex Autorità di bacino della Basilicata"
 motivo = "Frane e alluvioni del PAI non sono un servizio aperto: EuGEnio usa la mosaicatura ISPRA."
 chi = "Autorità di bacino distrettuale dell'Appennino meridionale"
+chiedere = "PAI vigente sul terreno (frane e alluvioni)"
 
 [[verifica]]
 id = "bas_vincolo_idrogeologico"
@@ -799,6 +841,7 @@ categoria = "dati_non_aperti"
 voce = "Vincolo idrogeologico"
 motivo = "La digitalizzazione regionale è solo nel WebGIS dell'Ufficio foreste, non aperta."
 chi = "Regione Basilicata, Ufficio foreste e tutela del territorio"
+chiedere = "se il terreno è nel vincolo idrogeologico"
 
 # --- Umbria
 [[verifica]]
@@ -809,6 +852,7 @@ categoria = "copertura"
 voce = "Aree idonee della L.R. 7/2025"
 motivo = "Il WebGIS regionale non era raggiungibile dal servizio di EuGEnio e la sua licenza non è stata letta; la legge è impugnata (sentenza attesa): le aree idonee regionali restano al più «da confermare» (D8)."
 chi = "Regione Umbria (WebGIS delle aree idonee)"
+chiedere = "aree idonee della L.R. 7/2025 sul terreno"
 rif = "D8"
 
 [[verifica]]
@@ -819,6 +863,7 @@ categoria = "copertura"
 voce = "PAI del Tevere"
 motivo = "EuGEnio usa la mosaicatura ISPRA: fasce e norme del PAI vanno viste sul piano."
 chi = "Autorità di bacino distrettuale dell'Appennino centrale"
+chiedere = "fasce e norme del PAI del Tevere sul terreno"
 
 # ------------------------------------------------------------------------------------------------ Allegato 3
 [licenze]
@@ -873,3 +918,103 @@ motivo = "licenza da verificare"
 [[non_mostrati]]
 strati = ["siti_bonifica"]
 motivo = "SIT Puglia: licenza non dichiarata"
+
+# ------------------------------------------------------------------------------------------------ Allegato 2 nel PDF
+# Voci raggruppate per ufficio o ente da interpellare (decisione di Paolo, 02/12/2026, risposta B; pagina e CSV restano
+# per voce). L'ufficio di una voce è il primo nominato nel suo «a chi chiedere» (`parole` cercate a inizio di parola,
+# senza distinguere maiuscole; a pari posizione vince la parola più lunga); gli altri nominati vanno in «anche».
+# In ordine di stampa. `nome` accetta {comune}, {regione}, {autorita_bacino}; `breve` = nome in «anche: …»;
+# `chiedere_strati` = cosa chiedere per gli
+# strati «non disponibili» del gruppo (le altre voci hanno il loro `chiedere`). Senza corrispondenza: gruppo col testo
+# «a chi chiedere» della voce.
+[[ufficio]]
+id = "comune"
+nome = "{comune}"
+breve = "Comune"
+parole = ["Comune", "Unione dei Comuni"]
+chiedere_strati = "conferma sul terreno dei dati non disponibili (CDU e uffici comunali)"
+
+[[ufficio]]
+id = "provincia"
+nome = "Provincia o Città metropolitana"
+breve = "Provincia"
+parole = ["Provincia", "Città metropolitana"]
+chiedere_strati = "piano territoriale provinciale (PTCP/PTAV) sul terreno"
+
+[[ufficio]]
+id = "regione"
+nome = "Regione {regione}"
+breve = "Regione"
+parole = ["Regione", "Regioni", "Agenzia regionale"]
+chiedere_strati = "cartografia regionale ufficiale aggiornata degli strati elencati"
+
+[[ufficio]]
+id = "ente_parco"
+nome = "Ente parco"
+breve = "Ente parco"
+parole = ["Ente parco"]
+chiedere_strati = "perimetro e zonizzazione dell'area protetta"
+
+[[ufficio]]
+id = "soprintendenza"
+nome = "Soprintendenza archeologia, belle arti e paesaggio"
+breve = "Soprintendenza"
+parole = ["Soprintendenza"]
+chiedere_strati = "vincoli paesaggistici e culturali sul terreno"
+
+[[ufficio]]
+id = "bacino"
+nome = "{autorita_bacino}"
+breve = "Autorità di bacino"
+parole = ["Autorità di bacino"]
+chiedere_strati = "pericolosità e fasce del PAI/PGRA vigenti sul terreno"
+
+[[ufficio]]
+id = "nazionale"
+nome = "Ministero dell'ambiente (MASE) e ISPRA"
+breve = "MASE/ISPRA"
+parole = ["Ministero dell'ambiente", "MASE", "ISPRA", "Geoportale nazionale", "Agenzia europea"]
+chiedere_strati = "perimetri ufficiali aggiornati (geoportali nazionali)"
+
+[[ufficio]]
+id = "gestori"
+nome = "Gestori di reti e infrastrutture"
+breve = "gestori delle reti"
+parole = ["gestore", "ente proprietario della strada", "Consorzio di bonifica"]
+chiedere_strati = "tracciati e fasce di rispetto"
+
+[[ufficio]]
+id = "enac"
+nome = "ENAC"
+breve = "ENAC"
+parole = ["ENAC"]
+chiedere_strati = "valutazione di compatibilità ostacoli e pericoli"
+
+[[ufficio]]
+id = "gse_terna"
+nome = "GSE e Terna"
+breve = "GSE/Terna"
+parole = ["GSE", "Terna"]
+chiedere_strati = "dati degli impianti e della rete"
+
+[[ufficio]]
+id = "via"
+nome = "Autorità competente per la VIA (Ministero dell'ambiente o Regione)"
+breve = "autorità VIA"
+parole = ["autorità competente per la VIA"]
+chiedere_strati = "stato delle procedure di VIA"
+
+[[ufficio]]
+id = "professionisti"
+nome = "Professionisti del progetto e proprietà (agronomo, progettista, consulente legale)"
+breve = "professionisti"
+parole = ["agronomo", "progettista", "consulente legale", "proprietario e gestore dell'area", "enti competenti", "proponente"]
+chiedere_strati = "verifiche sul progetto"
+
+# Categorie in breve, nel «perché» dei gruppi per ufficio (per gli strati non disponibili: il motivo dell'esito).
+[categorie_brevi]
+non_disponibile = "strato non disponibile"
+copertura = "dati con copertura parziale"
+dati_non_aperti = "dati non aperti"
+progetto = "dipende dal progetto o dalla proprietà"
+letture = "lettura o stima di EuGEnio da confermare"

@@ -53,8 +53,8 @@ def test_relazione_dalla_rotta_termina_con_i_tre_allegati(ambiente):  # noqa: F8
     corpo = " ".join(" ".join(pagine[:i1]).split())
     assert "Verifiche non fatte da questo controllo" not in corpo             # ora sono nell'Allegato 2
     for x in ("L.R. 29/05/2026 n. 5", "Autorità di bacino distrettuale del fiume Po", "Valore legale delle cartografie",
-              "Quadro nazionale", "art. 11-bis", "Strati non disponibili per questa analisi", "Controlli senza dati aperti",
-              "Destinazione urbanistica", "Gasdotti", "Restano da verificare in ogni caso", "Licenza di questa relazione",
+              "Quadro nazionale", "art. 11-bis", "raggruppate per ufficio o ente da interpellare", "Che cosa e perché", "Cosa chiedere",
+              "dati non aperti", "Destinazione urbanistica", "Certificato di destinazione urbanistica (CDU)", "Gasdotti", "Restano da verificare in ogni caso", "Licenza di questa relazione",
               "Dati usati nei calcoli e mai mostrati", "TZ-SAM", "stimati dalla superficie", "tre allegati"):
         assert x in t, x
 
@@ -63,7 +63,7 @@ def test_pdf_emilia_romagna():
     t, pagine = _pdf_allegati(TA.esito_er())
     assert _inizi(pagine) == sorted(_inizi(pagine))
     for x in ("Regione del terreno: Emilia-Romagna", "L.R. 27/10/2026 n. 15", "DGR 1018/2026", "PGRA del III ciclo",
-              "Adottato, in salvaguardia", "Dati con copertura parziale", "Perimetro dei centri abitati", "D13",
+              "Adottato, in salvaguardia", "dati con copertura parziale", "Perimetro dei centri abitati", "D13",
               "Comune di Rimini", "Licenza di questa relazione: CC BY-SA 4.0*", "stessa licenza",
               "Dati riportati solo come numeri aggregati", "Terna", "L'asterisco dopo la licenza", "ODbL 1.0"):
         assert x in t, x
@@ -88,3 +88,27 @@ def test_pdf_regione_senza_modulo():
         assert x in t, x
     t, _ = _pdf_allegati({**TA.esito_marche(), "regione": "", "comune": None})
     assert "non ha ancora un testo specifico" in t and "Regione del terreno: non riconosciuta" in t
+
+
+def test_allegato_2_per_ufficio():
+    """Allegato 2 del PDF raggruppato per ufficio o ente da interpellare (decisione di Paolo, 02/12/2026, risposta B):
+    una riga per ufficio con le voci, il perché e cosa chiedere; niente più tabelle per categoria; circa metà dello
+    spazio rispetto alla tabella per voce."""
+    for esito in (TA.esito_er(), TA.esito_puglia(), TA.esito_marche()):
+        a = AL.allegati(esito, TA.REG)
+        v = a["verifiche"]
+        sez = RZ.sezioni_allegati({**esito, "allegati": a})[1]
+        tab = [b for b in sez.blocchi if isinstance(b, R.Tabella)]
+        assert len(tab) == 1 and tab[0].intestazioni == ["A chi chiedere", "Che cosa e perché", "Cosa chiedere"]
+        assert len(tab[0].righe) == len(v["uffici"]) < len(v["voci"])
+        t, _ = _pdf_allegati(esito)
+        assert "Gestori di reti e infrastrutture" in t and "Gasdotti" in t and "Verifica Perché A chi chiedere" not in t
+    # spazio: la vecchia tabella per voce (allegati senza «uffici») è più lunga
+    esito = TA.esito_er()
+    a = AL.allegati(esito, TA.REG)
+    vecchio = {**a, "verifiche": {k: x for k, x in a["verifiche"].items() if k != "uffici"}}
+    def altezza(al):
+        doc = R.Documento(titolo="x", sezioni=[RZ.sezioni_allegati({**esito, "allegati": al})[1]])
+        from pypdf import PdfReader
+        return len(PdfReader(io.BytesIO(R.genera(doc, "pdf"))).pages)
+    assert altezza(a) < altezza(vecchio)
