@@ -132,7 +132,7 @@
         { id: "prova_frane", nome: "Frane (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: false, licenza: "CC BY 4.0", origine_effetto: "legge", effetto_legge: "esclude", norma_legge: "PAI, norme di attuazione (prova)", bloccato: true },
         { id: "prova_uso_suolo", nome: "Uso del suolo agricolo (prova)", gruppo: "suolo", effetto: "informa", mostrabile: false, pronto: true, licenza: "CC BY 4.0", origine_effetto: "legge" }].map((x) => ({
           effetto_prudente: x.effetto, effetto_legge: "", bloccato: false, personalizzabile: EFFETTI_UTENTE.includes(x.effetto) || EFFETTI_UTENTE.includes(x.effetto_prudente), ...x })),
-        alias_strati: { pug_pptr_ucp: ["pug_pptr_ucp_esclude", "pug_pptr_ucp_condiziona", "pug_pptr_ucp_segnala"] }, fascia_strade_senza_classifica_m: 20,
+        alias_strati: { pug_pptr_ucp: ["pug_pptr_ucp_esclude", "pug_pptr_ucp_condiziona", "pug_pptr_ucp_segnala"], er_ps267: ["er_ps267_z1", "er_ps267_z2"] }, fascia_strade_senza_classifica_m: 20,
         cumulo: IMPIANTI.map((x) => ({ id: x.id, sigla: x.sigla, attribuzione: x.attribuzione, pronto: true, mostrabile: true })) };
     }
     if (u.pathname.endsWith("/particella/punto")) {
@@ -550,8 +550,9 @@
   const effettiInCollegamento = () => Object.entries(st.effetti).map(([k, v]) => `${k}.${SIGLE[v]}`).join("~") || null;
   function effettiDaCollegamento(t) {
     const out = {};
-    // alias dei vecchi id (D19: «pug_pptr_ucp» ora sono tre strati), per i collegamenti salvati prima del 02/12/2026
-    const alias = (st.info && st.info.alias_strati) || { pug_pptr_ucp: ["pug_pptr_ucp_esclude", "pug_pptr_ucp_condiziona", "pug_pptr_ucp_segnala"] };
+    // alias dei vecchi id (D19: «pug_pptr_ucp» ora sono tre strati; DB: «er_ps267» due, per zona), per i collegamenti
+    // salvati prima del 02/12/2026
+    const alias = (st.info && st.info.alias_strati) || { pug_pptr_ucp: ["pug_pptr_ucp_esclude", "pug_pptr_ucp_condiziona", "pug_pptr_ucp_segnala"], er_ps267: ["er_ps267_z1", "er_ps267_z2"] };
     for (const x of String(t || "").split("~")) { const [k, v] = x.split("."); if (/^[a-z0-9_]{1,40}$/.test(k || "") && DA_SIGLA[v]) for (const id of alias[k] || [k]) if (!alias[k] || !(id in out)) out[id] = DA_SIGLA[v]; }
     return out;
   }

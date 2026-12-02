@@ -39,6 +39,7 @@ effetto = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "L. 394/1991 art. 13"
+nota_scelta = "Parco di prova abbassato dall'analista: in zona A (riserva integrale) gli impianti non sono ammessi."
 norma = "L. 394/1991"
 vicino_m = 2000
 fonte = "Prova"
