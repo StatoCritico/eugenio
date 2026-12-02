@@ -2144,14 +2144,14 @@ copertura = "Puglia"
 regione = "Puglia"
 mostrabile = true
 modulo = "regioni.puglia"
-note = "Nessun divieto esplicito per gli impianti FER, ma accertamento di compatibilità con le condizioni dell'articolo; nella lettura «prudente» esclude. Le doline (nessuna misura di salvaguardia propria) e i contesti nuovi non ancora classificati finiscono qui: da confermare con Paolo."
+note = "Nessun divieto esplicito per gli impianti FER, ma accertamento di compatibilità con le condizioni dell'articolo; nella lettura «prudente» esclude. Aree a rischio archeologico (art. 81 c. 3 bis) e contesti nuovi non ancora classificati. Doline e reticolo RER sono passati a «esclude» (decisione di Paolo, 02/12/2026, D19.1–2)."
 
 [[strato]]
 id = "pug_pptr_ucp_segnala"
 nome = "PPTR Puglia – ulteriori contesti senza limiti specifici per gli impianti"
 gruppo = "paesaggio"
 effetto = "segnala"
-effetto_prudente = "segnala"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPTR Puglia NTA artt. 76–78 (città consolidata), 85–87 (luoghi panoramici, strade a valenza paesaggistica e panoramiche); art. 89 c. 1 lett. b.1"
 vicino_m = 300
@@ -2163,7 +2163,7 @@ copertura = "Puglia"
 regione = "Puglia"
 mostrabile = true
 modulo = "regioni.puglia"
-note = "Solo indirizzi e direttive per gli enti locali: nessuna misura di salvaguardia sugli impianti. Le modifiche dello stato dei luoghi negli UCP restano soggette all'accertamento di compatibilità (art. 89 c. 1 lett. b.1)."
+note = "Solo indirizzi e direttive per gli enti locali: nessuna misura di salvaguardia sugli impianti. Le modifiche dello stato dei luoghi negli UCP restano soggette all'accertamento di compatibilità (art. 89 c. 1 lett. b.1). Nella lettura «prudente» condiziona: l'accertamento di compatibilità (art. 89) resta obbligatorio (decisione di Paolo, 02/12/2026, D19.3)."
 
 [[strato]]
 id = "pug_pptr_vincolo_idrogeologico"
