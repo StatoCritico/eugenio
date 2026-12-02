@@ -744,11 +744,18 @@ def sezioni_allegati(esito: dict) -> list[R.Sezione]:
     if g.get("cartografie"):
         righe = []
         for c in g["cartografie"]:
-            nomi = "; ".join(x["nome"] + (f" ({x['dettaglio']})" if x.get("dettaglio") else "") for x in c["strati"])
+            gruppi: dict[str, list] = {}
+            for x in c["strati"]:                    # strati che trovano qualcosa, per dettaglio del registro
+                if x.get("trovato", True):
+                    gruppi.setdefault(x.get("dettaglio") or "", []).append(x["nome"])
+            altri = sum(1 for x in c["strati"] if not x.get("trovato", True))
+            nomi = " · ".join((f"{k}: " if k else "") + ", ".join(v) for k, v in gruppi.items())
+            if altri:
+                nomi += (" · " if nomi else "") + f"{altri} {'strato letto' if altri == 1 else 'strati letti'} senza trovare nulla"
             spieg = c["spiegazione"] + (f" Qui: {'; '.join(c['regole'])}." if c.get("regole") else "")
             righe.append([c["classe"], spieg, nomi])
         b.append(R.Tabella(titolo="Valore legale delle cartografie usate in questa analisi",
-                           intestazioni=["Valore", "Che cosa vuol dire", "Strati letti"], righe=righe))
+                           intestazioni=["Valore", "Che cosa vuol dire", "Strati che trovano qualcosa sul terreno o vicino"], righe=righe))
     coll = _collegamenti(g.get("collegamenti"))
     if coll:
         b.append(R.Paragrafo(testo="Dove leggere i testi:"))
@@ -781,8 +788,8 @@ def sezioni_allegati(esito: dict) -> list[R.Sezione]:
                             + (l_.get("testo_licenza") or ""))]
     t = l_.get("titoli") or {}
     if l_.get("mostrati"):
-        b.append(R.Tabella(titolo=t.get("mostrati") or "Dati mostrati", intestazioni=["Licenza", "Fonti e attribuzioni"],
-                           righe=[[m["licenza"], "; ".join(m["fonti"])] for m in l_["mostrati"]]))
+        b.append(R.Paragrafo(testo=(t.get("mostrati") or "Dati mostrati") + ":"))     # elenco: si spezza fra le pagine
+        b.append(R.Elenco(voci=[f"{m['licenza']}: {f}" for m in l_["mostrati"] for f in m["fonti"]][:400]))
     if l_.get("aggregati"):
         b.append(R.Tabella(titolo=t.get("aggregati") or "Solo numeri aggregati", intestazioni=["Dato", "Licenza", "Perché solo numeri"],
                            righe=[[x["nome"], x["licenza"], x["motivo"]] for x in l_["aggregati"]]))

@@ -578,6 +578,7 @@ rif = "D13"
 [[verifica]]
 id = "er_fasce_variante"
 regioni = ["Emilia-Romagna"]
+strati = ["er_fasce_pai_var_*"]
 quando = ["sempre"]
 categoria = "copertura"
 voce = "Fasce fluviali della variante PAI 2025"
@@ -608,6 +609,7 @@ rif = "D15"
 id = "er_ptpr_29"
 regioni = ["Emilia-Romagna"]
 quando = ["trovato:er_tutele_ptpr_29"]
+strati = ["er_tutele_ptpr_29"]
 categoria = "copertura"
 voce = "Abitati da consolidare (PTPR art. 29)"
 motivo = "Il perimetro vigente è nel PTCP/PTAV e nel piano comunale."

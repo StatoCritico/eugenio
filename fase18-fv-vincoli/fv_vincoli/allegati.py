@@ -163,13 +163,14 @@ def legislazione(esito: dict, strati=None, d: dict | None = None) -> dict:
         v = valore_legale(sid, per_id.get(sid), e, d)
         dett = v["testo"] if ((e.get("valore_legale") or (per_id.get(sid) or {}).get("valore_legale"))) else ""
         classi.setdefault(v["classe"], []).append({"strato": sid, "nome": e.get("nome") or sid, "dettaglio": dett,
-                                                  "regola": "" if dett else v["testo"]})
+                                                  "regola": "" if dett else v["testo"],
+                                                  "trovato": e.get("esito") in TROVATO})
     cart = []
     for c in ORDINE_CLASSI:
         if c in classi:
             regole = list(dict.fromkeys(x["regola"] for x in classi[c] if x["regola"]))
             cart.append({"classe": c, "spiegazione": d.get("classi", {}).get(c, c), "regole": regole,
-                         "strati": [{k: x[k] for k in ("strato", "nome", "dettaglio")} for x in classi[c]]})
+                         "strati": [{k: x[k] for k in ("strato", "nome", "dettaglio", "trovato")} for x in classi[c]]})
     naz = d.get("nazionale", {})
     return {"titolo": TITOLI["legislazione"], "regione": reg or "", "specifica": specifica,
             "modulo": bool(t.get("modulo")), "verificata": t.get("verificata", ""), "affidabilita": t.get("affidabilita", ""),
@@ -278,8 +279,16 @@ def verifiche(esito: dict, strati=None, d: dict | None = None) -> dict:
         voci.append({"id": v["id"], "categoria": v.get("categoria", "dati_non_aperti"), "voce": _riempi(v["voce"], ctx),
                      "motivo": motivo, "chi": _riempi(v.get("chi", ""), ctx), "rif": v.get("rif", ""),
                      "strati": list(v.get("strati") or [])})
-    sostituiti = [m for x in voci if not x["id"].startswith("strato:") for m in x["strati"]]
-    voci = [x for x in voci if not (x["id"].startswith("strato:") and any(_corrisponde(x["strati"][0], m) for m in sostituiti))]
+    tolti = set()
+    for x in voci:
+        if x["id"].startswith("strato:") or not x["strati"]:
+            continue
+        nd = [y for y in voci if y["id"].startswith("strato:") and any(_corrisponde(y["strati"][0], m) for m in x["strati"])]
+        if nd:
+            x["motivo"] = (x["motivo"].rstrip(". ") + ". Non disponibili su questo server: "
+                           + "; ".join(y["voce"] for y in nd) + ".")
+            tolti.update(y["id"] for y in nd)
+    voci = [x for x in voci if x["id"] not in tolti]
     ordine = {c: i for i, c in enumerate(ORDINE_CATEGORIE)}
     voci.sort(key=lambda x: ordine.get(x["categoria"], 99))
     nomi = d.get("categorie") or {}
@@ -335,8 +344,11 @@ def licenze(esito: dict, strati=None, d: dict | None = None) -> dict:
         licenza = e.get("licenza") or s.get("licenza") or "non indicata"
         nome = e.get("nome") or s.get("nome") or sid
         ag = _primo(sid, d.get("aggregati"))
-        if ag:
-            aggregati.append({"strato": sid, "nome": nome, "licenza": licenza, "motivo": ag["motivo"]})
+        if ag:                                         # solo se ha contato qualcosa vicino al terreno
+            if e.get("esito") in TROVATO:
+                aggregati.append({"strato": sid, "nome": nome, "licenza": licenza, "motivo": ag["motivo"]})
+            else:
+                visti.discard(sid)
             continue
         if sid == TZSAM:
             continue                                   # nota NC a parte
@@ -347,15 +359,17 @@ def licenze(esito: dict, strati=None, d: dict | None = None) -> dict:
                                  "motivo": nm["motivo"] if nm else f"licenza: {licenza}",
                                  "esito": e.get("esito"), "trovato": e.get("esito") in TROVATO})
             continue
+        licenza = s.get("licenza") or licenza          # licenza dello strato (l'esito del cumulo le somma)
         if "odbl" in licenza.lower():
             osm = True
         att = s.get("attribuzione") or f"{nome}: {s.get('fonte') or e.get('fonte') or ''}"
         mostrati.setdefault(licenza, [])
         if att not in mostrati[licenza]:
             mostrati[licenza].append(att)
+    usati = _fonti_concorrenza(esito.get("concorrenza"))
     for a in (esito.get("concorrenza") or {}).get("archivi") or []:   # concorrenza: solo numeri aggregati (D1, D4)
         aid = a.get("id") or ""
-        if aid in visti:
+        if aid in visti or not any(_corrisponde(aid, m) for m in usati):
             continue
         visti.add(aid)
         ag = _primo(aid, d.get("aggregati"))
@@ -378,6 +392,20 @@ def licenze(esito: dict, strati=None, d: dict | None = None) -> dict:
             "aggregati": aggregati, "non_mostrati": non_mostrati,
             "tzsam": {"licenza": "CC BY-NC 4.0", "nota": L.get("nc", "")} if nc else None,
             "note": [n for n in note if n]}
+
+
+def _fonti_concorrenza(c: dict | None) -> set[str]:
+    """Archivi della concorrenza che hanno contato qualcosa nelle fasce (modelli di id)."""
+    out = set()
+    for f in (c or {}).get("fasce") or []:
+        if (f.get("econnextion") or {}).get("mw"):
+            out.add("econnextion")
+        v = f.get("via") or {}
+        if v.get("n") or any((x.get("n") or 0) > 0 for x in v.get("a_parte") or []):
+            out.add("progetti_via_*")
+        if (f.get("puglia") or {}).get("n"):
+            out.update({"impianti_fer_puglia", "pug_impianti_fer_2122"})
+    return out
 
 
 # ---------------------------------------------------------------------------------------------- insieme
