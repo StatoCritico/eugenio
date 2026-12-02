@@ -544,7 +544,7 @@ Econnextion e prove pronti; archivi da costruire sul server. Ricerca, fonti, lic
 | `fv_vincoli/cumulo.py` | `cumulo(terreno, ctx, fasce_km=[1,3,5,10,20])`, `strato_mappa(...)`, `distanza_cabina(terreno, cabine)`, `radar(...)` (compatibilità § 7), `valuta(...)` (esito § 4) |
 | `fv_vincoli/econnextion.py` | progetti FV in iter di connessione per comune (Terna Econnextion) → `econnextion.sqlite`, **solo sul server** |
 | `fv_vincoli/registro.toml` | strati `impianti_fv_osm` (ODbL), `impianti_fv_tzsam` (CC BY-NC 4.0), `econnextion` (non mostrabile) |
-| `tests/test_cumulo.py` | 20 prove con campioni sintetici (unione, fasce, unione al volo, strato in mappa, cabina, IPC, 30.000 impianti < 2 s, Econnextion) |
+| `tests/test_cumulo.py` | 22 prove con campioni sintetici (unione, fasce, unione al volo, epoca da TZ-SAM, strato in mappa, cabina, IPC, 30.000 impianti < 2 s, Econnextion) |
 
 ### I due archivi
 
@@ -564,6 +564,11 @@ Econnextion e prove pronti; archivi da costruire sul server. Ricerca, fonti, lic
   l'anno non si sa (in OSM l'anno e la potenza ci sono quasi mai). In `attributi`: `area_m2`, `mwp_stimati`,
   `densita_mwp_ha`, `mwp_osm`, `mwp_tzsam` (capacità TZ-SAM originale), `anno` e `anno_fonte`, `fonti`, `rif`,
   `comune_istat`, `comune`, `prov`, `regione`, `lon`, `lat`. Un impianto = una riga (i poligoni non si spezzano).
+- **Epoca da TZ-SAM** (02/12/2026, ricerca `ricerche/D_brindisi_densita.md`): nell'unione al volo un impianto OSM senza
+  anno prende l'anno più vecchio dei poligoni TZ-SAM che lo ricoprono (`impianti_fv.epoca_da_tzsam`, stesso criterio dei
+  doppioni; 2017 = già visibile nelle prime immagini) e la potenza si ricalcola con quella densità (di solito 0,45 invece
+  di 0,50). I valori di densità non cambiano. Effetto: Brindisi da 0,95 a 0,86 della potenza Terna, Lecce da 0,71 a 0,65,
+  Puglia da 2.646 a 2.462 MWp contro ~2.490 MW a terra del GSE (61 % di 4.082 MW, rapporto statistico 2025).
 
 ### Cumulo per fasce (`cumulo.cumulo`)
 
@@ -571,7 +576,10 @@ Econnextion e prove pronti; archivi da costruire sul server. Ricerca, fonti, lic
   10, 20). Per ogni fascia: `osm`, `tzsam_solo` e `totale`, ciascuno con numero, ettari e MWp stimati; nel totale anche la
   quota della superficie della fascia coperta da impianti.
 - **Unione al volo** (`impianti_fv.doppioni`): un impianto TZ-SAM è un doppione se si sovrappone a un impianto OSM per
-  ≥ 30 % dell'area del più piccolo, o se gli impianti OSM ne coprono ≥ 30 %; conta una volta con area e potenza OSM.
+  ≥ 30 % dell'area del più piccolo, o se gli impianti OSM ne coprono ≥ 30 %; conta una volta con area OSM. Se l'impianto
+  OSM non ha l'anno, prende l'epoca da TZ-SAM (`anno_fonte = "tzsam"` nell'elenco) e la potenza si ricalcola; in quel caso
+  i numeri usano dati TZ-SAM e compaiono licenza e nota NC anche senza impianti «solo TZ-SAM». Il ripiego
+  `intorno.cumulo_fasce` (senza il modulo `cumulo`) non lo fa ancora.
 - `licenza` dei numeri («ODbL 1.0 …» e, se ci sono numeri TZ-SAM, «+ CC BY-NC 4.0 …») e `nota` «include dati TZ-SAM,
   CC BY-NC 4.0 (solo uso non commerciale)» quando ci sono; `fonti` con attribuzione, edizione e modifiche.
 - Elenco dei più vicini (al più 300, con `fonte`), indici (area di studio, quota coperta, MWp/km², superficie e MWp

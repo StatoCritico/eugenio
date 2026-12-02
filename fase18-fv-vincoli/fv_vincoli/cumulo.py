@@ -44,7 +44,8 @@ from pathlib import Path
 import shapely
 from shapely import wkb as swkb
 
-from .impianti_fv import ID_OSM, ID_TZSAM, MODIFICHE_TZSAM, NOTA_TZSAM, doppioni, in_gradi, in_metri, leggi_archivio
+from .impianti_fv import (ID_OSM, ID_TZSAM, MODIFICHE_TZSAM, NOTA_TZSAM, doppioni, epoca_da_tzsam, in_gradi, in_metri,
+                          leggi_archivio, mwp_stimati)
 
 FASCE_PREDEFINITE = (1, 3, 5, 10, 20)
 FASCE_RADAR = (1, 3, 5, 10, 20, 30)
@@ -117,6 +118,12 @@ def _impianti(t3035, ctx: dict, r_m: float) -> tuple[list[dict], dict]:
     tz = [x for x in out if x["fonte"] == "tzsam"]
     for x, d in zip(tz, doppioni([o["_g"] for o in osm], [t["_g"] for t in tz])):
         x["doppione"] = d
+    # epoca degli impianti OSM senza anno dal poligono TZ-SAM dello stesso impianto (densità «entro il 2017» invece di
+    # «ignota»; ricerca D_brindisi_densita.md): l'impianto resta OSM (area OSM), la potenza si ricalcola con l'epoca
+    senza = [o for o in osm if o["anno"] is None]
+    for o, e in zip(senza, epoca_da_tzsam([o["_g"] for o in senza], [t["_g"] for t in tz], [t["anno"] for t in tz])):
+        if e is not None:
+            o.update({"anno": e, "anno_fonte": "tzsam", "mwp_stimati": mwp_stimati(o["superficie_m2"], e)})
     return out, info
 
 
@@ -154,7 +161,8 @@ def cumulo(terreno, ctx: dict, fasce_km=FASCE_PREDEFINITE) -> dict:
             d.pop("_area_in")
         out["fasce"].append({"km": f, "osm": o, "tzsam_solo": t, "totale": tot,
                              "area_fascia_km2": round(zona.area / 1e6, 2)})
-    con_tz = any(f["tzsam_solo"]["n"] for f in out["fasce"])
+    con_tz = (any(f["tzsam_solo"]["n"] for f in out["fasce"])
+              or any(x.get("anno_fonte") == "tzsam" for x in validi if x["distanza_m"] <= r_m))   # epoca da TZ-SAM
     out["disponibile"] = True
     out["licenza"] = LICENZA_OSM + (" + " + LICENZA_TZSAM if con_tz else "")
     note = [NOTA_TZSAM] if con_tz else []
@@ -187,7 +195,7 @@ def cumulo(terreno, ctx: dict, fasce_km=FASCE_PREDEFINITE) -> dict:
     densita = next((i.get("densita_mwp_ha") for i in info.values() if i.get("densita_mwp_ha")), "?")
     out["metodo"] = (f"impianti a terra ≥ 2.000 m²; potenza stimata = superficie × densità per epoca (MWp/ha) {densita}; "
                      "distanza minima dal bordo del terreno; un impianto TZ-SAM sovrapposto a uno OSM conta una volta "
-                     "con area e potenza OSM")
+                     "con area OSM; se OSM non ha l'anno, l'epoca è quella di TZ-SAM")
     if out["progetti_iter"] and out["progetti_iter"].get("fonte"):
         out["fonti"].append({"fonte": out["progetti_iter"]["fonte"], "licenza": out["progetti_iter"]["licenza"],
                              "attribuzione": out["progetti_iter"]["fonte"], "edizione": out["progetti_iter"]["data"],

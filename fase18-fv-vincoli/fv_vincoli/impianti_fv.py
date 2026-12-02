@@ -28,7 +28,8 @@ Costruzione di ciascun archivio (EPSG:3035):
 Potenza stimata = superficie (ha) × densità per epoca (DENSITA_MWP_HA: 0,45 MWp/ha entro il 2017, 0,65 dal 2018, 0,50 se
 l'anno non si sa), calibrata sulle potenze per provincia di Terna e su TZ-SAM (vedi `calibra`, `confronta_province` e la
 ricerca). La potenza dichiarata in OSM (rara) e la capacità TZ-SAM originale restano negli attributi (`mwp_osm`,
-`mwp_tzsam`).
+`mwp_tzsam`). Nell'unione al volo un impianto OSM senza anno prende l'epoca dal poligono TZ-SAM che lo ricopre
+(`epoca_da_tzsam`; verifica sull'anagrafe FER della Puglia in ricerche/D_brindisi_densita.md).
 
 Uso (sull'host, venv della fase 18 con pyosmium, shapely, pyproj, pyogrio; rasterio solo per --ispra-cambi):
 
@@ -670,6 +671,28 @@ def doppioni(osm_geoms: list, tz_geoms: list) -> list[bool]:
     return out
 
 
+def epoca_da_tzsam(osm_geoms: list, tz_geoms: list, tz_anni: list) -> list[int | None]:
+    """Per ogni impianto OSM (EPSG:3035): l'anno più vecchio dei poligoni TZ-SAM che lo ricoprono (intersezione ≥
+    SOVRAPPOSIZIONE dell'area del più piccolo, lo stesso criterio di `doppioni`), None se nessuno. Serve a dare l'epoca
+    agli impianti OSM senza `start_date` (quasi tutti) al momento dell'unione: TZ-SAM segna «constructed_before» il
+    trimestre in cui l'impianto compare nelle immagini, 2017 per quelli già visibili nelle prime. Senza questo tutti gli
+    impianti OSM prendevano la densità «anno ignoto» (0,50), anche dove erano del Conto Energia (0,45): in provincia di
+    Brindisi la stima scende del 9 % (ricerca D_brindisi_densita.md, 02/12/2026)."""
+    out: list[int | None] = [None] * len(osm_geoms)
+    validi = [(g, a) for g, a in zip(tz_geoms, tz_anni) if a]
+    if not osm_geoms or not validi:
+        return out
+    albero = STRtree([g for g, _ in validi])
+    for k, o in enumerate(osm_geoms):
+        anni = []
+        for i in albero.query(o, predicate="intersects"):
+            g, a = validi[int(i)]
+            if o.intersection(g).area >= SOVRAPPOSIZIONE * min(o.area, g.area):
+                anni.append(int(a))
+        out[k] = min(anni) if anni else None
+    return out
+
+
 def leggi_archivio(percorso: Path, bbox=None) -> list[tuple]:
     """[(id, geom 4326, nome, attributi)] di un archivio impianti, tutto o nel riquadro lon/lat."""
     con = sqlite3.connect(f"file:{percorso}?mode=ro", uri=True)
@@ -693,12 +716,19 @@ def confronta_province(dati: Path, anno: int, csv_uscita: Path, mappa: Path = MA
     import csv
     osm = leggi_archivio(Path(dati) / f"{ID_OSM}.sqlite") if (Path(dati) / f"{ID_OSM}.sqlite").exists() else []
     tz = leggi_archivio(Path(dati) / f"{ID_TZSAM}.sqlite") if (Path(dati) / f"{ID_TZSAM}.sqlite").exists() else []
-    dop = doppioni([in_metri(x[1]) for x in osm], [in_metri(x[1]) for x in tz])
-    somme: dict = defaultdict(lambda: {"n_osm": 0, "mwp_osm": 0.0, "n_tzsam": 0, "mwp_tzsam_solo": 0.0, "ha": 0.0})
-    for _, _, _, a in osm:
+    osm_m, tz_m = [in_metri(x[1]) for x in osm], [in_metri(x[1]) for x in tz]
+    dop = doppioni(osm_m, tz_m)
+    epoca = epoca_da_tzsam(osm_m, tz_m, [x[3].get("anno") for x in tz])
+    somme: dict = defaultdict(lambda: {"n_osm": 0, "mwp_osm": 0.0, "n_tzsam": 0, "mwp_tzsam_solo": 0.0, "ha": 0.0,
+                                       "n_osm_epoca_tzsam": 0})
+    for (_, _, _, a), e in zip(osm, epoca):
         s = somme[(a.get("regione"), a.get("prov"))]
         s["n_osm"] += 1
-        s["mwp_osm"] += a["mwp_stimati"]
+        if a.get("anno") is None and e is not None:     # epoca dal poligono TZ-SAM dello stesso impianto
+            s["mwp_osm"] += mwp_stimati(a["area_m2"], e)
+            s["n_osm_epoca_tzsam"] += 1
+        else:
+            s["mwp_osm"] += a["mwp_stimati"]
         s["ha"] += a["area_m2"] / 1e4
     for (_, _, _, a), d in zip(tz, dop):
         if d:
