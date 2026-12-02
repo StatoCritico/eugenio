@@ -1303,8 +1303,16 @@ niente dati GME/EEX.
   sentenze 127, 156, 184 e 197/2026, art. 11-quater e regimi, Codice dei beni culturali, PAI/PGRA, L. 353/2000).
   **Regioni con testo specifico: tutte e 20** (`idonee.REGIONI`): Emilia-Romagna, Puglia, Basilicata, Umbria (con modulo
   regionale, dalle ricerche ER_*, T3b, UCP); le altre 16 dalla tabella del § 4 di `ricerche/C_aree_idonee_normativa.md`
-  (legge e stato al 30/11/2026), con piano paesaggistico e Autorità di bacino da informazioni generali **segnate «da
-  verificare»** nel PDF. Regione non riconosciuta: testo generico onesto (`[generica]`).
+  (legge e stato al 30/11/2026). **Verifica del 02/12/2026** (decisione di Paolo, ramo `claude/fv18-regioni-allegato1`,
+  `ricerche/REGIONI_ALLEGATO1.md`): per queste 16 regioni e per la Basilicata piano paesaggistico (stato, estremi,
+  aggiornamenti, salvaguardia), Autorità di bacino distrettuale e piani vigenti o adottati in salvaguardia, stato delle
+  leggi sulle aree idonee riletti sulle fonti ufficiali, con fonti e date; campo **`ancora_da_verificare`** per regione
+  (vuoto se tutto è confermato), esposto in `legislazione.ancora_da_verificare`: il PDF non dice più «informazioni
+  generali» ma «Da verificare presso la Regione: …» solo per quello che manca. Novità trovate: PAI dissesti
+  dell'Appennino settentrionale approvato (DPCM 29/01/2026), PAI distrettuali frane e idraulico dell'Appennino centrale
+  adottati in salvaguardia (26/05/2026), variante PAI frane della Sardegna (16/12/2025), D.A. 25/GAB/2026 sui piani
+  paesaggistici siciliani, L.R. Marche 4/2024 in vigore; PPR della Basilicata non approvato né adottato. Regione non
+  riconosciuta: testo generico onesto (`[generica]`).
 - **Allegato 2 – Verifiche non fatte automaticamente** (`verifiche`): dall'esito concreto, per categoria (strati non
   disponibili per questa analisi con il motivo, la fonte e a chi chiedere; dati con copertura parziale; controlli senza
   dati aperti; criteri che dipendono dal progetto o dalla proprietà; letture e stime di EuGEnio da confermare), poi
@@ -1329,7 +1337,8 @@ niente dati GME/EEX.
   (CC BY-NC), ODbL, retino unico, MWp stimati dalla superficie (D18).
 - Pagina: riquadro a scomparsa «Allegati della relazione» sotto le verifiche non fatte (`allegatiPagina`), CSV con
   l'allegato 2.
-- Prove: `tests/test_allegati.py` (5: testi di tutte le regioni, ER, Puglia, Marche/Piemonte/regione ignota, analisi);
+- Prove: `tests/test_allegati.py` (5: testi di tutte le regioni con la verifica del 02/12, ER, Puglia,
+  Marche/Piemonte/regione ignota, analisi);
   `fase4-server/tests/test_fv_vincoli_allegati.py` (4: rotta → PDF che termina con i tre allegati, PDF ER, Puglia,
   regione senza modulo); `fase5-sito/tests/test_fv_vincoli_browser.py` (riquadro e CSV). PDF di prova con dati veri delle
   tappe (Verucchio, Murgia, Tavullia): `/home/claude/dati_tappe/ALL/relazione_{er,puglia,marche}.pdf` (fuori dal
@@ -1338,7 +1347,12 @@ niente dati GME/EEX.
   relazione (PDF)» → le ultime pagine prima di «Fonti e attribuzioni» sono «Allegato 1 – Nota sulla legislazione
   regionale», «Allegato 2 – Verifiche non fatte automaticamente», «Allegato 3 – Nota sulle licenze».
 - Da aggiornare a mano quando cambia qualcosa: `allegati.toml` (date `verificata` per regione, stato delle leggi, sentenze
-  attese: Umbria, Puglia al Consiglio dei ministri, L.R. ER 15/2026, Toscana da pubblicare).
+  attese: Umbria, Puglia al Consiglio dei ministri, L.R. ER 15/2026, Toscana da pubblicare; dalla verifica del 02/12:
+  Liguria L.R. 12/2026 e Abruzzo L.R. 34/2026 al Consiglio dei ministri, revoca formale del piano paesaggistico di Palermo,
+  approvazione della variante PAI frane della Sardegna, DPCM dei PAI distrettuali dell'Appennino centrale, proposte di
+  legge di Marche e Veneto, campo `ancora_da_verificare`).
+- Il riquadro della pagina (`allegatiPagina` in `fase5-sito/sito/fv_vincoli.js`) non mostra ancora
+  `ancora_da_verificare`: proposta per il coordinatore (una riga), non fatta qui.
 
 ## Tappa 1 – nucleo con dati aperti, prove su dati veri (01/12/2026)
 
