@@ -1,5 +1,5 @@
-"""Prove della tappa 5 (01/12/2026): strumenti dell'analista. Effetti scelti dall'utente («Personalizza») con la regola
-prudente sugli strati che vietano, area utile scaricabile in GeoJSON per scenario, riga del confronto tra analisi, risposte
+"""Prove della tappa 5 (01/12/2026): strumenti dell'analista. Effetti scelti dall'utente («Personalizza») mai sotto il
+minimo di legge (D17, decisione di Paolo, 02/12/2026; tolta la regola «al più critico»), area utile scaricabile in GeoJSON per scenario, riga del confronto tra analisi, risposte
 brevi alle tre domande. Nessuna rete, nessun modulo degli altri agenti (campioni sintetici scritti qui)."""
 from __future__ import annotations
 
@@ -18,19 +18,21 @@ from fv_vincoli import analisi as FA, archivio as FR  # noqa: E402
 T = box(12.500, 44.020, 12.506, 44.024)                       # ~21 ha
 
 
-def _strato(id_, gruppo, effetto, prudente=None, mostrabile=True, licenza="CC BY 4.0", fascia=0.0, modulo="strati_prova"):
+def _strato(id_, gruppo, effetto, prudente=None, mostrabile=True, licenza="CC BY 4.0", fascia=0.0, modulo="strati_prova",
+            **k):
     return {"id": id_, "nome": id_.replace("_", " ").capitalize(), "gruppo": gruppo, "effetto": effetto,
             "effetto_prudente": prudente or effetto, "fascia_m": fascia, "vicino_m": 500.0, "fonte": "prova",
             "licenza": licenza, "attribuzione": f"{id_}: prova ({licenza})", "modulo": modulo, "norma": "n",
-            "mostrabile": mostrabile}
+            "mostrabile": mostrabile, **k}
 
 
 STRATI = [
-    _strato("natura2000", "ambiente", "esclude"),                                   # 30 % a ovest
-    _strato("paesaggio_136", "paesaggio", "condiziona", "esclude"),                 # 20 % a est
-    _strato("alluvioni_p3", "rischi", "esclude", licenza="CC BY-SA 4.0"),           # nessuna interferenza (lontano)
-    _strato("iffi_frane", "rischi", "segnala", "condiziona", licenza="CC BY-SA 4.0"),  # striscia al centro
-    _strato("autostrade", "idonee", "idonea"),
+    _strato("natura2000", "ambiente", "esclude", origine_effetto="decisione", effetto_legge="condiziona",
+            norma_effetto="D.P.R. 357/1997 art. 5"),                                # 30 % a ovest
+    _strato("paesaggio_136", "paesaggio", "condiziona", "esclude", origine_effetto="legge"),   # 20 % a est
+    _strato("alluvioni_p3", "rischi", "esclude", licenza="CC BY-SA 4.0", origine_effetto="legge"),  # lontano
+    _strato("iffi_frane", "rischi", "segnala", "condiziona", licenza="CC BY-SA 4.0", origine_effetto="decisione"),  # centro
+    _strato("autostrade", "idonee", "idonea", origine_effetto="legge"),
 ]
 
 
@@ -53,7 +55,8 @@ def dati(tmp_path):
 def _analizza(dati, **k):
     k.setdefault("pezzo_min_m2", 0)
     k.setdefault("margine_m", 0)
-    return FA.analizza(T, 900, dati=dati, strati=STRATI, **k)
+    k.setdefault("strati", STRATI)
+    return FA.analizza(T, 900, dati=dati, **k)
 
 
 def test_effetti_validi():
@@ -92,27 +95,63 @@ def test_gruppo_e_strato_e_ctx(dati, monkeypatch):
     json.dumps(d)
 
 
-def test_regola_prudente_sugli_strati_che_vietano(dati):
-    """Natura 2000 (V5) tolta dalle esclusioni: area utile più grande, ma giudizio al più «critico» con la nota; uno
-    strato che non tocca il terreno non fa scattare il tetto; rendere più severo uno strato non lo fa mai."""
+def test_effetti_di_legge_non_si_allentano(dati):
+    """D17 (decisione di Paolo, 02/12/2026): le decisioni (Natura 2000 per V5, letture prudenti) si cambiano fino al
+    minimo di legge, non sotto; gli effetti di legge restano, con l'avviso; niente più regola «al più critico»."""
     base = _analizza(dati, lettura="norma")
+    # Natura 2000: esclusione per decisione (V5), per legge «condiziona» (VIncA): la scelta «segnala» vale fino a «condiziona»
     d = _analizza(dati, lettura="norma", effetti_utente={"natura2000": "segnala"})
     assert d["aree"]["norma"]["terra"]["utile_m2"] > base["aree"]["norma"]["terra"]["utile_m2"] + 30000
     r = d["scelte_analista"][0]
-    assert r["vieta"] and r["tetto"] == {"norma": True, "prudente": True} and "critico" in r["nota"]
-    assert d["giudizio"] in ("critico", "non fattibile") and d["giudizi"]["prudente"]["giudizio"] in ("critico", "non fattibile")
-    assert any("esclusione tolta per scelta dell'analista" in m for m in d["motivi"])
-    # alluvioni P3 (esclude per legge) ma lontane dal terreno: nessun tetto
+    assert r["applicato"] == {"norma": "condiziona", "prudente": "condiziona"} and r["bloccata"] == {"norma": True, "prudente": True}
+    assert r["legge"] == {"origine": "decisione", "effetto": "condiziona", "norma": "D.P.R. 357/1997 art. 5"}
+    assert "fino all'effetto di legge" in r["avviso"] and "D.P.R. 357/1997" in r["avviso"] and d["avvisi_scelte"] == [r["avviso"]]
+    assert "vieta" not in r and "tetto" not in r and not hasattr(FA, "tetto_giudizio") and not hasattr(FA, "VIETANO")
+    assert not any("critico" in m for m in d["motivi"][:1]) or base["giudizio"] == "critico"
+    e = {x["strato"]: x for x in d["esiti"]}["natura2000"]
+    assert e["effetto"] == "condiziona" and e["effetto_legge"] == "condiziona"
+    # paesaggio: «condiziona» per legge; la scelta «segnala» toglie solo la parte in più della lettura prudente
+    p = _analizza(dati, lettura="prudente", effetti_utente={"paesaggio_136": "segnala"})
+    r = p["scelte_analista"][0]
+    assert r["applicato"] == {"norma": "condiziona", "prudente": "condiziona"} and r["differenza"]["prudente"] == "meno severa"
+    assert p["aree"]["prudente"]["terra"]["utile_m2"] > base["aree"]["prudente"]["terra"]["utile_m2"] + 20000
+    # alluvioni P3: esclude per legge (lontane dal terreno): la scelta si ignora del tutto, con l'avviso
     q = _analizza(dati, lettura="norma", effetti_utente={"alluvioni_p3": "segnala"})
-    assert q["scelte_analista"][0]["tetto"] == {"norma": False, "prudente": False} and q["giudizio"] == base["giudizio"]
-    # più severo: nessun tetto
+    r = q["scelte_analista"][0]
+    assert r["applicato"] == {"norma": "esclude", "prudente": "esclude"} and "scelta ignorata" in r["avviso"]
+    assert q["giudizio"] == base["giudizio"]
+    # più severo: sempre ammesso, nessun avviso
     s = _analizza(dati, lettura="norma", effetti_utente={"iffi_frane": "esclude"})
-    assert not any(s["scelte_analista"][0]["tetto"].values()) and s["aree"]["norma"]["terra"]["utile_m2"] < base["aree"]["norma"]["terra"]["utile_m2"]
-    # la funzione da sola
-    righe = [{"nota": "n", "tetto": {"norma": True}}]
-    assert FA.tetto_giudizio("fattibile", ["a"], righe, "norma") == ("critico", ["n", "a"])
-    assert FA.tetto_giudizio("non fattibile", ["a"], righe, "norma") == ("non fattibile", ["a", "n"])
-    assert FA.tetto_giudizio("fattibile", ["a"], righe, "prudente") == ("fattibile", ["a"])
+    assert s["scelte_analista"][0]["avviso"] == "" and s["aree"]["norma"]["terra"]["utile_m2"] < base["aree"]["norma"]["terra"]["utile_m2"]
+    # strato di legge che esclude e tocca il terreno: la parte esclusa resta quella di legge
+    strati = [{**STRATI[0], "origine_effetto": "legge", "effetto_legge": ""}] + STRATI[1:]
+    x = FA.analizza(T, 900, dati=dati, strati=strati, margine_m=0, pezzo_min_m2=0, lettura="norma",
+                    effetti_utente={"ambiente": "segnala"})
+    assert x["aree"]["norma"]["terra"]["utile_m2"] == pytest.approx(base["aree"]["norma"]["terra"]["utile_m2"])
+    assert "scelta ignorata" in x["scelte_analista"][0]["avviso"] and FA.bloccato(strati[0]) and not FA.bloccato(STRATI[0])
+
+
+def test_minimo_di_legge_dell_esito():
+    """Un esito può dichiarare il suo minimo di legge (es. UCP del PPTR: doline per decisione, altri contesti per legge)."""
+    legale = box(12.500, 44.020, 12.502, 44.024)
+    e = {"strato": "x", "effetto": "esclude", "esito": "interferenza", "area_m2": 1000, "quota": 0.5, "_geom": T,
+         "effetto_legge": "esclude", "norma_legge": "NTA art. 53", "_geom_legge": legale, "esclusa_legge_m2": 300,
+         "quota_legge": 0.15, "letture": {"norma": {"effetto": "esclude", "esclusa_m2": 1000, "quota_esclusa": 0.5},
+                                          "prudente": {"effetto": "esclude", "esclusa_m2": 1000, "quota_esclusa": 0.5}}}
+    s = _strato("x", "paesaggio", "esclude", origine_effetto="legge")
+    m = FA.minimo_legge(e, s)
+    assert m["effetto"] == "esclude" and m["geom"] is legale and m["esclusa_m2"] == 300 and m["norma"] == "NTA art. 53"
+    es, righe = FA.applica_scelte([e], {"x": s}, {"x": "condiziona"})
+    assert es[0]["_geom"] is legale and es[0]["_geom_prudente"] is legale and es[0]["letture"]["norma"]["esclusa_m2"] == 300
+    assert "fino all'effetto di legge" in righe[0]["avviso"]
+    # senza minimo di legge nell'esito: dal registro (decisione: nessun minimo)
+    assert FA.minimo_legge({"effetto": "esclude"}, _strato("y", "sole", "esclude"))["effetto"] == ""
+
+
+def test_alias_del_vecchio_strato_ucp():
+    strati = [_strato(x, "paesaggio", "esclude") for x in FA.ALIAS_STRATI["pug_pptr_ucp"]]
+    assert FA.effetti_validi({"pug_pptr_ucp": "c"}, strati) == {x: "condiziona" for x in FA.ALIAS_STRATI["pug_pptr_ucp"]}
+    assert FA.effetti_validi({"pug_pptr_ucp": "c", "pug_pptr_ucp_esclude": "e"}, strati)["pug_pptr_ucp_esclude"] == "esclude"
 
 
 def test_scelte_con_le_letture_del_modulo(dati, monkeypatch):
@@ -132,7 +171,8 @@ def test_scelte_con_le_letture_del_modulo(dati, monkeypatch):
     d = FA.analizza(T, 900, dati=dati, strati=strati, margine_m=0, pezzo_min_m2=0, effetti_utente={"paesaggio_136": "segnala"})
     assert d["aree"]["prudente"]["terra"]["utile_m2"] == pytest.approx(d["aree"]["norma"]["terra"]["utile_m2"])
     e = d["esiti"][0]
-    assert e["letture"]["prudente"]["effetto"] == "segnala" and e["letture"]["prudente"]["esclusa_m2"] == 0
+    # paesaggio «condiziona» per legge (D17): la scelta «segnala» si ferma a «condiziona», senza esclusione
+    assert e["letture"]["prudente"]["effetto"] == "condiziona" and e["letture"]["prudente"]["esclusa_m2"] == 0
     # «esclude» anche nella «norma»: la quota esclusa è quella della lettura che già escludeva
     x = FA.analizza(T, 900, dati=dati, strati=strati, margine_m=0, pezzo_min_m2=0, lettura="norma",
                     effetti_utente={"paesaggio_136": "esclude"})
@@ -142,7 +182,7 @@ def test_scelte_con_le_letture_del_modulo(dati, monkeypatch):
 
 
 def test_area_utile_geojson(dati):
-    d = _analizza(dati, lettura="norma")
+    d = _analizza(dati, lettura="norma", strati=[s for s in STRATI if s["id"] != "iffi_frane"])
     g = FA.area_utile_geojson(d)
     assert g["type"] == "FeatureCollection" and [f["properties"]["scenario"] for f in g["features"]] == ["terra", "agrivoltaico"]
     p = g["features"][0]["properties"]
@@ -153,7 +193,8 @@ def test_area_utile_geojson(dati):
     assert "Agenzia delle Entrate" in p["attribuzioni"] and "natura2000: prova" in p["attribuzioni"]
     assert shape(g["features"][0]["geometry"]).area > 0 and g["non_inclusi"] == []
     assert d["aree"]["norma"]["terra"]["motivo_non_scaricabile"] == ""
-    # CC BY-SA: se la taglia uno strato CC BY-SA (IFFI reso «esclude») il file diventa CC BY-SA 4.0
+    # CC BY-SA (D16): IFFI trova qualcosa sul terreno, anche solo «da verificare»: il file è CC BY-SA 4.0 come la relazione
+    assert FA.area_utile_geojson(_analizza(dati, lettura="norma"))["licenza"] == "CC BY-SA 4.0"
     s = FA.area_utile_geojson(_analizza(dati, lettura="norma", effetti_utente={"iffi_frane": "esclude"}))
     assert s["licenza"] == "CC BY-SA 4.0" and s["features"][0]["properties"]["licenza"] == "CC BY-SA 4.0"
     assert "iffi_frane=esclude" in s["features"][0]["properties"]["effetti_utente"]
@@ -181,3 +222,17 @@ def test_riga_confronto_e_risposte(dati):
     assert "3" not in risp[2]["risposta"] or "impianti" in risp[2]["risposta"]
     assert "7 impianti FV a terra entro 10 km" in risp[2]["risposta"] and "2,4 km" in risp[2]["risposta"]
     assert set(_analizza(dati)["risposte"]) == {"norma", "prudente"}
+
+
+def test_registro_classifica_tutti_gli_strati():
+    """D17: ogni strato del registro dice se l'effetto è di legge o una decisione; alcuni casi fissati dalle decisioni."""
+    reg = {s["id"]: s for s in FV.registro()}
+    assert all(s.get("origine_effetto") in FV.ORIGINI for s in reg.values())
+    for sid in ("natura2000", "aree_protette", "pendenza_area_utile", "iba", "er_tutele_ptpr_sistemi"):
+        assert reg[sid]["origine_effetto"] == "decisione", sid
+    for sid in ("incendi_regionali", "er_incendi", "er_ps267", "er_fasce_pai_a", "pug_pptr_ucp_esclude", "er_dbtr_strade",
+                "frane_pai_p4", "frane_pai_p3", "alluvioni_p3"):
+        assert reg[sid]["origine_effetto"] == "legge" and FV.legge(reg[sid])["effetto"] == "esclude", sid
+    assert FV.legge(reg["natura2000"])["effetto"] == FV.legge(reg["aree_protette"])["effetto"] == "condiziona"
+    assert FV.legge(reg["pendenza_area_utile"])["effetto"] == ""
+    assert FA.bloccato(reg["incendi_regionali"]) and not FA.bloccato(reg["natura2000"])

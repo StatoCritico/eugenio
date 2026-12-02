@@ -37,7 +37,7 @@ from pathlib import Path
 import shapely
 from shapely.geometry import mapping
 
-from . import NOMI_GRUPPI, VERSIONE, avvisi, modulo, moduli, registro
+from . import GRAVITA, NOMI_GRUPPI, VERSIONE, avvisi, legge, modulo, moduli, registro
 from .archivio import area_m2, esito_vuoto, in_gradi, in_metri, ripara, valuta_strato
 from .intorno import FASCE_KM, cumulo_fasce, fasce_valide
 
@@ -97,17 +97,19 @@ CATASTO = {"testo": "Particelle: Agenzia delle Entrate – cartografia catastale
 # classificazione delle aree idonee (che segue le regole di legge, non il criterio dell'analista).
 EFFETTI_UTENTE = ("esclude", "condiziona", "segnala")
 SIGLE_EFFETTI = {"e": "esclude", "c": "condiziona", "s": "segnala"}   # forma compatta del collegamento della pagina
-GRAVITA = {"segnala": 1, "condiziona": 2, "esclude": 3}
-# Regola prudente (DA CONFERMARE con Paolo): si può togliere l'esclusione anche a uno strato di legge che vieta, ma se lo
-# strato tocca davvero il terreno il giudizio diventa AL PIÙ «critico», con la nota. «Vietano»: gli strati che escludono
-# nella lettura «norma» (legge o decisione di Paolo: frane P4–P3, alluvioni P3, incendi, Natura 2000) e quelli che Paolo
-# ha deciso esclusi (V5: Natura 2000 e parchi, anche se il registro dà ai parchi «condiziona» nella lettura «norma»).
-# Fa eccezione la pendenza: è un criterio tecnico con la sua soglia modificabile.
-VIETANO = ("natura2000", "aree_protette")
-SENZA_TETTO = ("pendenza_area_utile",)
-TETTO_SCELTE = "critico"
-NOTA_TETTO = ("esclusione tolta per scelta dell'analista a «{nome}», che per legge o per decisione di EuGEnio esclude: il "
-              "giudizio non può essere migliore di «critico»")
+# Effetti di legge e decisioni (decisione di Paolo, 02/12/2026, D17): ogni strato del registro dice se l'effetto della
+# lettura «norma» è imposto dalla legge (`origine_effetto = "legge"`) o è una decisione di Paolo/EuGEnio («decisione»:
+# letture prudenti, Natura 2000 e parchi V5, soglie, criteri tecnici), con l'eventuale minimo di legge (`effetto_legge`,
+# `norma_effetto`; vedi fv_vincoli.legge). Le decisioni si possono cambiare fino al minimo di legge, non sotto: una scelta
+# che scenderebbe sotto la legge si applica solo fino all'effetto di legge (o si ignora del tutto) con un avviso. Al posto
+# della vecchia regola «al più critico» (tolta: non serve più, D17). Un esito può portare il suo minimo di legge
+# (`effetto_legge`, `norma_legge` e la chiave privata `_geom_legge`, parte esclusa per legge) quando dipende dagli elementi
+# trovati (es. UCP del PPTR: doline e reticolo RER per decisione, gli altri contesti per legge).
+NOTA_LEGGE = "«{nome}» {effetto} per legge ({norma})"
+AVVISO_IGNORATA = "scelta ignorata: " + NOTA_LEGGE + ", effetto non modificabile"
+AVVISO_FINO_LEGGE = "scelta applicata solo fino all'effetto di legge: " + NOTA_LEGGE
+# alias di id del registro per i collegamenti salvati (D19: il vecchio strato unico degli UCP del PPTR ora sono tre)
+ALIAS_STRATI = {"pug_pptr_ucp": ("pug_pptr_ucp_esclude", "pug_pptr_ucp_condiziona", "pug_pptr_ucp_segnala")}
 # Area utile scaricabile (V3, Paolo 30/11; licenza CC BY 4.0 per decisione di Paolo): solo se tutti gli strati che la
 # tagliano sono «mostrabili» e senza stime. CC BY-SA 4.0 quando lo è la relazione, cioè se uno strato CC BY-SA trova
 # qualcosa (decisione di Paolo, 02/12/2026, D16: GeoJSON allineato alla relazione).
@@ -231,14 +233,20 @@ def esito_registro(strato: dict) -> dict:
 
 
 def effetti_validi(effetti_utente: dict | None, strati: list[dict]) -> dict:
-    """{id: effetto} controllato: chiavi = id di uno strato del registro o nome di un gruppo, effetti in EFFETTI_UTENTE (anche
-    nella forma compatta «e», «c», «s»). ValueError se qualcosa non va (meglio dirlo che ignorarlo in silenzio)."""
+    """{id: effetto} controllato: chiavi = id di uno strato del registro (o un suo alias, ALIAS_STRATI) o nome di un gruppo,
+    effetti in EFFETTI_UTENTE (anche nella forma compatta «e», «c», «s»). ValueError se qualcosa non va (meglio dirlo che
+    ignorarlo in silenzio). Gli effetti di legge non sono un errore: `applica_scelte` li rispetta e lo dice (D17)."""
     out = {}
     ids = {s["id"]: s for s in strati}
     for k, v in (effetti_utente or {}).items():
         k, v = str(k).strip(), SIGLE_EFFETTI.get(str(v).strip(), str(v).strip())
         if v not in EFFETTI_UTENTE:
             raise ValueError(f"effetto «{v}» non ammesso per «{k}» ({', '.join(EFFETTI_UTENTE)})")
+        if k in ALIAS_STRATI and k not in ids:
+            for x in ALIAS_STRATI[k]:
+                if x in ids and x not in (effetti_utente or {}):
+                    out.setdefault(x, v)
+            continue
         if k in ids:
             if not personalizzabile(esito_registro(ids[k]), ids[k]):
                 raise ValueError(f"l'effetto dello strato «{k}» non si può cambiare (area idonea o informativo)")
@@ -248,9 +256,32 @@ def effetti_validi(effetti_utente: dict | None, strati: list[dict]) -> dict:
     return out
 
 
-def vieta(sid: str, e: dict, strato: dict | None) -> bool:
-    """Strato «di legge che vieta» per la regola prudente sulle scelte dell'analista (vedi VIETANO)."""
-    return sid not in SENZA_TETTO and (sid in VIETANO or effetto_letto(e, strato, "norma") == "esclude")
+def minimo_legge(e: dict, strato: dict | None) -> dict:
+    """Minimo di legge dell'esito (D17): {"effetto" ("" se nessuno), "norma", "origine", "geom" (parte esclusa per legge,
+    EPSG:4326, solo se l'effetto è «esclude»), "esclusa_m2", "quota"}. L'esito può dichiararlo lui (`effetto_legge`,
+    `norma_legge`, `_geom_legge`, `esclusa_legge_m2`); altrimenti dal registro: con origine «legge» è l'effetto della
+    lettura «norma» dell'esito, con la sua parte esclusa."""
+    lg = legge(strato)
+    eff = e.get("effetto_legge") if "effetto_legge" in e else (
+        effetto_letto(e, strato, "norma") if lg["origine"] == "legge" else lg["effetto"])
+    eff = eff if eff in GRAVITA else ""
+    out = {"effetto": eff, "norma": e.get("norma_legge") or lg["norma"] or e.get("norma") or "",
+           "origine": e.get("origine_effetto") or lg["origine"], "geom": None, "esclusa_m2": 0.0, "quota": 0.0}
+    if eff == "esclude":
+        let = ((e.get("letture") or {}).get("norma") or {}) if isinstance(e.get("letture"), dict) else {}
+        out["geom"] = e.get("_geom_legge") if e.get("_geom_legge") is not None else e.get("_geom")
+        out["esclusa_m2"] = float(e.get("esclusa_legge_m2") if e.get("esclusa_legge_m2") is not None
+                                  else let.get("esclusa_m2", e.get("area_m2")) or 0)
+        out["quota"] = float(e.get("quota_legge") if e.get("quota_legge") is not None
+                             else let.get("quota_esclusa", e.get("quota")) or 0)
+    return out
+
+
+def bloccato(strato: dict) -> bool:
+    """Vero se nessuna scelta può cambiare l'effetto dello strato: esclude per legge già nella lettura «norma» e in tutte e
+    due le letture (lucchetto nella pagina)."""
+    return legge(strato)["effetto"] == "esclude" and all(effetto_letto(esito_registro(strato), strato, l) == "esclude"
+                                                         for l in LETTURE)
 
 
 def _differenza(prima: str, dopo: str) -> str:
@@ -265,11 +296,13 @@ def applica_scelte(esiti: list[dict], per_id: dict, effetti_utente: dict | None,
                    ) -> tuple[list[dict], list[dict]]:
     """Esiti con gli effetti scelti dall'utente (tappa 5) e righe della tabella «Scelte dell'analista».
 
-    L'effetto scelto vale in tutte e due le letture (`effetto`, `effetto_prudente` e `letture[*].effetto`); l'effetto
-    originale resta in `effetti_originali` = {"norma", "prudente"}. Se lo strato passa a «esclude», la parte esclusa è quella
-    della lettura che già escludeva o, se nessuna, tutta la parte coperta; se passa a un effetto più lieve non esclude più
-    niente. Una riga per strato toccato dalla scelta (con la chiave usata: strato o gruppo) e la differenza rispetto alle due
-    letture; `tetto` = la regola prudente su uno strato che vieta (vedi VIETANO) vale per quella lettura."""
+    L'effetto scelto vale in tutte e due le letture, ma **mai sotto il minimo di legge** (D17, `minimo_legge`): in quella
+    lettura vale l'effetto di legge, con la sua parte esclusa, e la riga ha l'avviso. Risultato in `effetto` (lettura
+    «norma»), `effetto_prudente` e `letture[*].effetto`; l'effetto originale resta in `effetti_originali`. Se lo strato
+    passa a «esclude» per scelta, la parte esclusa è quella della lettura che già escludeva o, se nessuna, tutta la parte
+    coperta; se passa a un effetto più lieve non esclude più niente. Una riga per strato toccato dalla scelta (con la chiave
+    usata: strato o gruppo), la differenza rispetto alle due letture, l'effetto applicato, il minimo di legge, `bloccata`
+    per lettura e `avviso`."""
     eu = effetti_utente or {}
     if not eu:
         return esiti, []
@@ -282,45 +315,52 @@ def applica_scelte(esiti: list[dict], per_id: dict, effetti_utente: dict | None,
             continue
         scelto = eu[chiave]
         orig = {l: effetto_letto(e, s, l) for l in LETTURE}
-        x = {**e, "effetto": scelto, "effetto_prudente": scelto, "effetti_originali": orig, "effetto_utente": scelto,
-             "scelta_da": "strato" if chiave == sid else "gruppo"}
+        ml = minimo_legge(e, s)
+        g_min = GRAVITA.get(ml["effetto"], 0)
+        applicato = {l: scelto if GRAVITA[scelto] >= g_min else ml["effetto"] for l in LETTURE}
+        bloccata = {l: GRAVITA[scelto] < g_min for l in LETTURE}
+        x = {**e, "effetto": applicato["norma"], "effetto_prudente": applicato["prudente"], "effetti_originali": orig,
+             "effetto_utente": scelto, "scelta_da": "strato" if chiave == sid else "gruppo",
+             "effetto_legge": ml["effetto"], "norma_legge": ml["norma"]}
         let = e.get("letture") if isinstance(e.get("letture"), dict) else None
-        if let:
-            nuove = {}
-            for l in LETTURE:
-                lo = dict(let.get(l) or {})
-                if scelto == "esclude":
-                    fonte = lo if orig[l] == "esclude" else next(
-                        (dict(let.get(k) or {}) for k in LETTURE if orig[k] == "esclude"), {})
-                    lo["esclusa_m2"] = fonte.get("esclusa_m2", e.get("area_m2") or 0)
-                    lo["quota_esclusa"] = fonte.get("quota_esclusa", e.get("quota") or 0)
-                else:
-                    lo["esclusa_m2"], lo["quota_esclusa"] = 0, 0
-                lo["effetto"] = scelto
-                nuove[l] = lo
-            x["letture"] = {**let, **nuove}
-        tocca = e.get("esito") in ("interferenza", "fascia")
-        tetto = {l: bool(tocca and vieta(sid, e, s) and orig[l] == "esclude" and scelto != "esclude") for l in LETTURE}
+        nuove = {}
+        for l in LETTURE:
+            lo = dict((let or {}).get(l) or {})
+            if applicato[l] == "esclude" and bloccata[l]:          # minimo di legge: la parte esclusa per legge
+                lo["esclusa_m2"], lo["quota_esclusa"] = round(ml["esclusa_m2"], 1), round(ml["quota"], 4)
+            elif applicato[l] == "esclude":
+                fonte = lo if orig[l] == "esclude" else next(
+                    (dict((let or {}).get(k) or {}) for k in LETTURE if orig[k] == "esclude"), {})
+                lo["esclusa_m2"] = fonte.get("esclusa_m2", e.get("area_m2") or 0)
+                lo["quota_esclusa"] = fonte.get("quota_esclusa", e.get("quota") or 0)
+            else:
+                lo["esclusa_m2"], lo["quota_esclusa"] = 0, 0
+            lo["effetto"] = applicato[l]
+            nuove[l] = lo
+        x["letture"] = {**(let or {}), **nuove}
+        g_leg = ml["geom"]
+        if applicato["norma"] == "esclude" and bloccata["norma"] and g_leg is not None:
+            x["_geom"] = g_leg
+        if applicato["prudente"] == "esclude" and bloccata["prudente"]:
+            if g_leg is not None:
+                x["_geom_prudente"] = g_leg
+            else:
+                x.pop("_geom_prudente", None)
         nome = e.get("nome") or sid
+        avviso = ""
+        if any(bloccata.values()):
+            testo = {"effetto": EFFETTI_TESTO.get(ml["effetto"], ml["effetto"]), "nome": nome, "norma": ml["norma"] or "norma"}
+            ignorata = applicato == orig and e.get("_geom_legge") is None    # niente cambia, nemmeno la parte esclusa
+            avviso = (AVVISO_IGNORATA if ignorata else AVVISO_FINO_LEGGE).format(**testo)
         righe.append({"strato": sid, "nome": nome, "gruppo": e.get("gruppo"), "gruppo_nome": NOMI_GRUPPI.get(e.get("gruppo"), ""),
                       "scelta_da": x["scelta_da"], "chiave": chiave, "norma": orig["norma"], "prudente": orig["prudente"],
-                      "scelto": scelto, "differenza": {l: _differenza(orig[l], scelto) for l in LETTURE},
-                      "differenza_lettura": _differenza(orig[lettura], scelto), "esito": e.get("esito"),
-                      "quota": e.get("quota"), "vieta": vieta(sid, e, s), "tetto": tetto,
-                      "nota": NOTA_TETTO.format(nome=nome) if any(tetto.values()) else ""})
+                      "scelto": scelto, "applicato": applicato, "bloccata": bloccata,
+                      "legge": {"origine": ml["origine"], "effetto": ml["effetto"], "norma": ml["norma"]},
+                      "differenza": {l: _differenza(orig[l], applicato[l]) for l in LETTURE},
+                      "differenza_lettura": _differenza(orig[lettura], applicato[lettura]), "esito": e.get("esito"),
+                      "quota": e.get("quota"), "avviso": avviso, "nota": avviso})
         out.append(x)
     return out, righe
-
-
-def tetto_giudizio(g: str, motivi: list[str], righe: list[dict], lettura: str) -> tuple[str, list[str]]:
-    """Regola prudente sulle scelte dell'analista: se l'utente toglie l'esclusione a uno strato che vieta e che tocca il
-    terreno, il giudizio è al più «critico» (con la nota in testa ai motivi)."""
-    note = [r["nota"] for r in righe if (r.get("tetto") or {}).get(lettura)]
-    if not note:
-        return g, motivi
-    if GIUDIZI.index(g) < GIUDIZI.index(TETTO_SCELTE):
-        return TETTO_SCELTE, note + [m for m in motivi if m not in note]
-    return g, motivi + [m for m in note if m not in motivi]
 
 
 def _poligoni(g) -> list:
@@ -657,7 +697,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     `particelle`: [{riferimento, geometria (EPSG:4326), comune, sezione, foglio, particella}] per la tabella per particella;
     `rete`: funzione facoltativa (terreno, ctx) -> dict (la cabina primaria più vicina: la dà il server);
     `effetti_utente`: {id strato o gruppo: «esclude» | «condiziona» | «segnala»} scelti dall'utente nel riquadro
-    «Personalizza» (tappa 5), applicati dopo la lettura (vedi `applica_scelte`, regola prudente in VIETANO)."""
+    «Personalizza» (tappa 5), applicati dopo la lettura, mai sotto il minimo di legge (vedi `applica_scelte`, D17)."""
     terreno = ripara(terreno)
     if terreno is None or terreno.is_empty or terreno.geom_type not in ("Polygon", "MultiPolygon"):
         raise ValueError("il terreno deve essere un poligono")
@@ -758,7 +798,6 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         a = aree[l][tipo]
         g, m = giudizio(sup, a["utile_m2"], potenza_kwp, a["potenza_kwp"], esiti_letti(esiti, per_id, l), idoneita, cer,
                         bool(agrivoltaico))
-        g, m = tetto_giudizio(g, m, scelte, l)
         giudizi[l] = {"giudizio": g, "motivi": m}
     fonti = _fonti(esiti, strati, idoneita, cumulo, conc, sole, r_rete)
     nota_sup = ("per alcuni vincoli la parte esclusa è tolta come superficie (stima: le parti potrebbero sovrapporsi)"
@@ -778,6 +817,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
                       "fascia_strade_senza_classifica_m": fascia_strade,
                       "fasce_km": fasce, "lettura": lettura, "effetti_utente": dict(eu)},
         "effetti_utente": dict(eu), "scelte_analista": scelte,
+        "avvisi_scelte": list(dict.fromkeys(r["avviso"] for r in scelte if r.get("avviso"))),
         "sin_idonei": bool(sin_idonei),
         "nota_superficie": nota_sup,
         "potenza_kwp": potenza_kwp, "cer": cer, "agrivoltaico": bool(agrivoltaico), "tipo": tipo, "ha_mwp": ha,
