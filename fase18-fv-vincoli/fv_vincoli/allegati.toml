@@ -15,6 +15,16 @@
 versione = "2026-12-02"
 data_verifica = "02/12/2026"
 
+# Allegato 2: restano da verificare in ogni caso (fine dell'allegato; chiave in cima perché TOML la metterebbe
+# dentro l'ultima tabella).
+in_ogni_caso = [
+  "certificato di destinazione urbanistica (CDU) del Comune e norme del piano urbanistico comunale;",
+  "piano paesaggistico regionale e piani territoriali (provinciali, dei parchi, di bacino);",
+  "vincolo idrogeologico, fasce fluviali e pericolosità (PAI/PGRA), usi civici;",
+  "parere degli enti competenti (Soprintendenza, Regione, Provincia, Comune, gestore di rete) e procedura autorizzativa;",
+  "connessione: preventivo del gestore di rete (STMG) e, per le CER, area convenzionale con la ricerca per POD del GSE.",
+]
+
 # ------------------------------------------------------------------------------------------------ Allegato 1
 [nazionale]
 titolo = "Quadro nazionale (vale per tutte le regioni)"
@@ -809,15 +819,6 @@ categoria = "copertura"
 voce = "PAI del Tevere"
 motivo = "EuGEnio usa la mosaicatura ISPRA: fasce e norme del PAI vanno viste sul piano."
 chi = "Autorità di bacino distrettuale dell'Appennino centrale"
-
-# Restano da verificare in ogni caso (fine dell'allegato 2).
-in_ogni_caso = [
-  "certificato di destinazione urbanistica (CDU) del Comune e norme del piano urbanistico comunale;",
-  "piano paesaggistico regionale e piani territoriali (provinciali, dei parchi, di bacino);",
-  "vincolo idrogeologico, fasce fluviali e pericolosità (PAI/PGRA), usi civici;",
-  "parere degli enti competenti (Soprintendenza, Regione, Provincia, Comune, gestore di rete) e procedura autorizzativa;",
-  "connessione: preventivo del gestore di rete (STMG) e, per le CER, area convenzionale con la ricerca per POD del GSE.",
-]
 
 # ------------------------------------------------------------------------------------------------ Allegato 3
 [licenze]
