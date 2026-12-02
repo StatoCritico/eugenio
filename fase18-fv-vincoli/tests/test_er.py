@@ -41,7 +41,7 @@ def test_registro_strati_er():
     r = FV.registro()
     per_id = {s["id"]: s for s in r}
     er = [s for s in r if s["modulo"] == "regioni.emilia_romagna"]
-    assert len(er) == 45
+    assert len(er) == 47
     for s in er:
         assert s["id"].startswith("er_") and s["copertura"] == "Emilia-Romagna" and s["regione"] == "Emilia-Romagna"
         assert s["licenza"] == "CC BY 4.0" and s["mostrabile"] is True and s.get("valore_legale")
@@ -128,7 +128,7 @@ def dati_er(tmp_path):
 
 def test_valuta_strati_er(dati_er):
     es = {e["strato"]: e for e in E.valuta(T, {"dati": dati_er, "regione": "Emilia-Romagna", "comune_istat": "099014"})}
-    assert len(es) == 45 and all("_geom" not in e or e["esito"] in ("interferenza", "fascia") for e in es.values())
+    assert len(es) == 47 and all("_geom" not in e or e["esito"] in ("interferenza", "fascia") for e in es.values())
     uc = es["er_paesaggio_142_usi_civici"]
     assert uc["esito"] == "vicino" and uc.get("possibile") and "chiedere al comune" in uc["nota"].lower()
     assert "DGR 1018/2026" in uc["nota"] and uc["effetto_prudente"] == "esclude" and uc["valore_legale"].startswith("ricognitivo")
@@ -144,6 +144,19 @@ def test_valuta_strati_er(dati_er):
     assert es["er_alluvioni_p3"]["esito"] == "non_disponibile"                        # archivio non preparato
     assert es["er_dbtr_strade"]["esito"] == "non_disponibile" and "spento" in es["er_dbtr_strade"]["nota"]
     assert all(e["copertura"] == "Emilia-Romagna" and "letture" in e for e in es.values())
+
+
+def test_siti_contaminati_solo_procedimenti_aperti(dati_er):
+    """D14 (decisione di Paolo, 02/12/2026): non contaminato, certificato e bonificato non contano."""
+    ctx = {"dati": dati_er, "regione": "Emilia-Romagna", "comune_istat": "099014"}
+    for stato, conta in (("certificato", False), ("non contaminato", False), ("bonificato", False),
+                         ("attivata la bonifica", True), ("monitoraggio bonifica", True), ("da monitorare", True)):
+        FR.scrivi_archivio(dati_er / "er_siti_contaminati.sqlite", {"id": "er_siti_contaminati"},
+                           [(Point(12.5065, 44.022), "Sito", stato, {"stato": stato.capitalize()})])
+        e = next(x for x in E.valuta(T, ctx) if x["strato"] == "er_siti_contaminati")
+        assert (e["esito"] != "nessuna") is conta, stato
+        assert any(f["quota"] > 0 for f in e["fasce"]) is conta, stato
+    assert E.sito_aperto("x", "potenzialmente contaminato") and not E.sito_aperto("x", "x", {"stato": "Certificato"})
 
 
 def test_frane_fuori_dalle_uom_della_variante(dati_er):

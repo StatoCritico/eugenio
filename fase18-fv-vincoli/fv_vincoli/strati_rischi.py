@@ -745,11 +745,12 @@ def fasce(terreno, geometrie, distanze) -> list[dict]:
     return out
 
 
-def fasce_archivio(s: dict, terreno, dati: Path) -> list[dict]:
-    """`fasce` di uno strato vettoriale dal suo archivio (elementi entro la distanza più grande)."""
+def fasce_archivio(s: dict, terreno, dati: Path, filtro=None) -> list[dict]:
+    """`fasce` di uno strato vettoriale dal suo archivio (elementi entro la distanza più grande; `filtro(nome, tipo,
+    attributi)` come in `archivio.valuta_strato`)."""
     dist = distanze_fasce(s)
     el = cerca(Path(dati) / f"{s['id']}.sqlite", bbox_allargato(terreno, max(dist) + 10))
-    return fasce(terreno, [g for g, _n, _t, _a in el], dist)
+    return fasce(terreno, [g for g, n, t, a in el if filtro is None or filtro(n, t, a)], dist)
 
 
 def _nota_incendi_regionali(e: dict, oggi: dt.date | None = None) -> dict:

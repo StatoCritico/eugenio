@@ -1164,11 +1164,11 @@ note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguament
 
 [[strato]]
 id = "er_tutele_ptpr"
-nome = "Tutele del PTPR (mosaico PTPR/PTCP: artt. 13–28)"
+nome = "Tutele del PTPR (mosaico PTPR/PTCP: artt. 13–25)"
 gruppo = "paesaggio"
 effetto = "condiziona"
 effetto_prudente = "condiziona"
-norma = "PTPR Emilia-Romagna (DCR 1338/1993) e PTCP che lo attuano: artt. 13, 15, 17–23, 25, 28 delle norme (art. 143 D.Lgs. 42/2004, ulteriori contesti); L.R. 24/2017 art. 37 (tavola dei vincoli)"
+norma = "PTPR Emilia-Romagna (DCR 1338/1993) e PTCP che lo attuano: artt. 13, 15, 17–23, 25 delle norme (art. 143 D.Lgs. 42/2004, ulteriori contesti); L.R. 24/2017 art. 37 (tavola dei vincoli)"
 fascia_m = 0
 vicino_m = 0
 fonte = "Regione Emilia-Romagna – mosaico PTPR/PTCP del catalogo dei dati"
@@ -1181,7 +1181,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
-note = "Mosaico delle tutele dei PTCP provinciali (file 2018–2019): costa (13, 15), corsi d'acqua (17, 18), particolare interesse paesaggistico (19), calanchi, dossi e crinali (20), archeologia e centuriazione (21), insediamenti e zone storiche (22, 23), tutela naturalistica (25), corpi idrici (28). Ricognitivo: la norma vigente è nel PTCP/PTAV e nel piano comunale."
+note = "Mosaico delle tutele dei PTCP provinciali (file 2018–2019): costa (13, 15), corsi d'acqua (17, 18), particolare interesse paesaggistico (19), calanchi, dossi e crinali (20), archeologia e centuriazione (21), insediamenti e zone storiche (22, 23), tutela naturalistica (25). I sistemi (artt. 9–12) e i corpi idrici (art. 28) sono in er_tutele_ptpr_sistemi, gli abitati da consolidare (art. 29) in er_tutele_ptpr_29 (decisione di Paolo, 02/12/2026, D15). Ricognitivo: la norma vigente è nel PTCP/PTAV e nel piano comunale."
 
 [[strato]]
 id = "er_alberi_monumentali"
@@ -1506,7 +1506,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ufficiale"
-note = "Esclusione proposta (da confermare): nelle zone 2 alcune opere sono ammesse con studio di compatibilità."
+note = "Zona 1 e zona 2 escludono sempre, in tutte e due le letture (decisione di Paolo, 02/12/2026, D11), anche se nelle zone 2 alcune opere sono ammesse con studio di compatibilità."
 
 [[strato]]
 id = "er_fasce_pai_a"
@@ -1555,7 +1555,7 @@ id = "er_fasce_pai_c"
 nome = "Fascia fluviale C del PAI Po"
 gruppo = "rischi"
 effetto = "segnala"
-effetto_prudente = "condiziona"
+effetto_prudente = "esclude"
 norma = "PAI Po, Norme di attuazione art. 31 (area di inondazione per piena catastrofica); D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0
 vicino_m = 0
@@ -1569,7 +1569,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ufficiale (vigente)"
-note = "Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
+note = "Segnala nella lettura «norma», esclude nella «prudente» (decisione di Paolo, 02/12/2026, D12; prima condiziona). Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
 
 [[strato]]
 id = "er_frane_inventario"
@@ -1677,7 +1677,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = ["siti_bonifica"]
 valore_legale = "ufficiale (solo un punto per sito, senza perimetro)"
-note = "Un punto per sito con lo stato del procedimento (potenzialmente contaminato, contaminato, in bonifica, certificato…): per le aree idonee «da verificare» (decisione del 30/11). Il perimetro va chiesto al Comune o ad ARPAE."
+note = "Un punto per sito con lo stato del procedimento: contano solo i procedimenti aperti (potenzialmente contaminato, contaminato, attivata la bonifica, da monitorare, monitoraggio della bonifica); non contaminato, certificato e bonificato no (decisione di Paolo, 02/12/2026, D14). Per le aree idonee «da verificare» (decisione del 30/11). Il perimetro va chiesto al Comune o ad ARPAE."
 
 [[strato]]
 id = "er_rir"
@@ -2511,3 +2511,50 @@ copertura = "nazionale"
 mostrabile = true
 modulo = "strati_infrastrutture"
 note = "power=line e power=cable con tensione ≥ 40 kV: «linea_at» (40–150 kV, o Terna senza tensione), «linea_aat» (≥ 220 kV), «cavo_at» (interrato). Tracciato indicativo (OSM): la fascia di servitù e la DPA le dà il gestore. Non comprende le linee MT/BT (non aperte)."
+
+# ------------------------------------------------------------------------------------------------ decisioni del 02/12/2026
+# PTPR dell'Emilia-Romagna (decisione di Paolo, 02/12/2026, D15): i sistemi (artt. 9–12) e i corpi idrici (art. 28)
+# «segnalano» con l'invito a controllare PTCP/PTAV e PUG; gli abitati da consolidare (art. 29) condizionano (prudente:
+# escludono). Stesso mosaico PTPR/PTCP del catalogo regionale di er_tutele_ptpr, articoli diversi.
+
+[[strato]]
+id = "er_tutele_ptpr_sistemi"
+nome = "Sistemi e corpi idrici del PTPR (mosaico PTPR/PTCP: artt. 9–12 e 28)"
+gruppo = "paesaggio"
+effetto = "segnala"
+effetto_prudente = "segnala"
+norma = "PTPR Emilia-Romagna (DCR 1338/1993) artt. 9–12 (sistemi dei crinali e collinare, forestale e boschivo, costiero) e art. 28 (zone di tutela dei corpi idrici superficiali e sotterranei); PTCP/PTAV che li attuano"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna – mosaico PTPR/PTCP del catalogo dei dati"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset?q=PTCP%20art"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – mosaico delle tutele PTPR/PTCP (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
+note = "Coprono gran parte di pianura e collina e non hanno un divieto specifico per il FV: «da verificare», con l'invito a controllare le norme del PTCP/PTAV e del PUG (decisione di Paolo, 02/12/2026, D15)."
+
+[[strato]]
+id = "er_tutele_ptpr_29"
+nome = "Abitati da consolidare o da trasferire (PTPR art. 29)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "PTPR Emilia-Romagna (DCR 1338/1993) art. 29 e L. 445/1908 (abitati da consolidare o da trasferire): interventi limitati e subordinati alle verifiche di stabilità; PTCP/PTAV che lo attuano"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione Emilia-Romagna – mosaico PTPR/PTCP del catalogo dei dati"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset?q=PTCP%20art"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – mosaico delle tutele PTPR/PTCP (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
+note = "Condiziona nella lettura «norma», esclude nella «prudente» (decisione di Paolo, 02/12/2026, D15). Il perimetro vigente è nel PTCP/PTAV e nel piano comunale."
