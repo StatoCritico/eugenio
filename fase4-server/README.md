@@ -1026,10 +1026,12 @@ Blocchi (campo `tipo`):
 |---|---|
 | `paragrafo` | `testo` |
 | `elenco` | `voci`, `numerato` |
-| `tabella` | `titolo`, `intestazioni`, `righe` (celle: numero, testo, sì/no, vuoto), `decimali` per colonna, `nota` |
+| `tabella` | `titolo`, `intestazioni`, `righe` (celle: numero, testo, sì/no, vuoto), `decimali` per colonna, `nota`, `larghezze` (facoltativo, solo PDF: larghezze relative delle colonne, a tutta pagina; senza, dal contenuto) |
 | `chiave_valore` | `titolo`, `voci` (`chiave`, `valore`, `unita`, `decimali`) |
 | `immagine` | `formato` `png` o `svg`, `dati` in base64, `didascalia`, `larghezza_cm` |
 | `avvertenza` | `testo`, `livello` (`attenzione` o `info`) |
+
+Nel **PDF** il titolo di una tabella (e di un `chiave_valore`) resta con l'intestazione e la prima riga (02/12/2026): se titolo, intestazione e prima riga non stanno nel resto della pagina, la tabella comincia su una pagina nuova (se stanno in una pagina vuota; altrimenti fpdf2 la spezza come prima). In Word e ODT lo fanno già gli stili dei titoli («mantieni con il successivo»). Prova: `test_report.py::test_pdf_titolo_tabella_con_la_tabella`.
 
 Ogni file porta l'**intestazione** "Prodotto da EuGEnio – eugenio.statocritico.it" (in Word e PDF nell'intestazione
 di ogni pagina, con il collegamento al sito; in Excel nella prima riga del foglio Info e nell'intestazione di stampa di
@@ -1332,6 +1334,7 @@ anni)*» ed «Esito non noto*» (D2); sezione «Scelte dell'analista» con «App
 4.0 solo se uno strato CC BY-SA trova qualcosa, nota TZ-SAM sotto la tabella del cumulo e «CC BY 4.0*» nel piè di pagina
 (D16: campo nuovo `asterisco_licenza` di `report.Documento`, che aggiunge l'asterisco alla licenza dei testi del piè);
 «MWp stimati dalla superficie» (D18).
+Allegato 2 della relazione (02/12/2026, risposta B di Paolo): nel PDF una tabella sola, una riga per ufficio o ente da interpellare («A chi chiedere», «Che cosa e perché», «Cosa chiedere», larghezze 22/44/34; `allegati.righe_uffici` della fase 18), circa metà dello spazio; pagina e CSV restano per voce. Allegati composti da una versione precedente (senza `uffici`): le tabelle per categoria di prima. Prova: `tests/test_fv_vincoli_allegati.py::test_allegato_2_per_ufficio`.
 
 Limite per IP `fv_vincoli` (300 all'ora; particella, punto e strati pesano 1, l'analisi 5, la relazione 10). Il WFS catastale
 usa i tetti della ricerca di un luogo (`CATASTO_WFS_TETTO_ORA`, al più 4 chiamate insieme). Le 12 cabine primarie più vicine

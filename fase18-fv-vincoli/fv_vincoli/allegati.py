@@ -11,7 +11,9 @@ regione del terreno; i testi e le voci stanno in `allegati.toml` (dati separati 
 - **Allegato 2 – Verifiche non fatte automaticamente** (`verifiche`): strati «non disponibili» con il motivo e a chi
   chiedere, controlli senza dati aperti, dati con copertura parziale, criteri che dipendono dal progetto o dalla
   proprietà, letture e stime di EuGEnio da confermare; ogni voce secondo la regione e secondo l'esito (`[[verifica]]`
-  con le condizioni `quando`). È anche l'elenco del CSV della pagina.
+  con le condizioni `quando`). È anche l'elenco del CSV della pagina. Nel PDF le voci si raggruppano per ufficio o ente
+  da interpellare (`uffici`, `per_ufficio`, `righe_uffici`; decisione di Paolo, 02/12/2026, risposta B); fuori dalle
+  regioni coperte gli strati con fonti solo regionali citano `fonte_altrove` (`fuori_copertura`).
 - **Allegato 3 – Nota sulle licenze** (`licenze`): licenza della relazione (CC BY 4.0, CC BY-SA 4.0 solo se uno strato
   CC BY-SA trova qualcosa, D16) e obblighi di chi la riusa; dati mostrati con la loro licenza; dati solo come numeri
   aggregati (Terna/Econnextion, portali VIA, SIT Puglia) e perché; dati TZ-SAM CC BY-NC (l'asterisco del piè di
