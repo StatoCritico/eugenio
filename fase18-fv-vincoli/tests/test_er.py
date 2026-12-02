@@ -278,6 +278,21 @@ def test_fascia_strada():
     assert f == 20.0 and "2845" not in nome and "Via Della Fontanina" in nome
 
 
+def test_fascia_strade_senza_classifica_parametro():
+    """D13 (decisione di Paolo, 02/12/2026): classifica mancante → 20 m predefiniti, parametro dell'utente."""
+    from fv_vincoli.archivio import in_gradi, in_metri
+    s = strato("er_dbtr_strade")
+    x0, _y0, x1, y1 = in_metri(T).bounds
+    strada = in_gradi(box(x0 - 50, y1 + 5, x1 + 50, y1 + 8))                         # 5 m a nord del terreno
+    el = [{"geom": strada, "nome": "Via X (classifica non assegnata)", "tipo": "classifica non assegnata",
+           "fascia": 20.0, "fascia_prudente": 20.0, "senza_classifica": True}]
+    e20 = D.esito(s, T, el, {})
+    e40 = D.esito(s, T, el, {"fascia_strade_senza_classifica_m": 40})
+    e0 = D.esito(s, T, el, {"fascia_strade_senza_classifica_m": 0})
+    assert e20["esito"] == "fascia" and e40["area_m2"] > 1.5 * e20["area_m2"] and e0["esito"] == "vicino"
+    assert D.fascia_ignota({}) == 20.0 and D.fascia_ignota({"fascia_strade_senza_classifica_m": 500}) == 100.0
+
+
 # ---------------------------------------------------------------------------------------------- cumulo
 def test_aggiungi_al_cumulo_senza_doppioni(tmp_path):
     a = box(12.520, 44.020, 12.522, 44.022)              # anche in OSM

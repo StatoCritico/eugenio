@@ -55,6 +55,9 @@ LETTURA_PREDEFINITA = "prudente"
 # dall'utente (Paolo 30/11 ore 21:38), come la casella «Considera i SIN aree idonee» (predefinita sì)
 PENDENZA_PCT = {"norma": 20.0, "prudente": 15.0}
 SIN_IDONEI = True
+# fascia di rispetto delle strade senza classifica del Codice della strada (DBTR dell'Emilia-Romagna): 20 m come le strade
+# di tipo F, modificabile dall'utente come margine e pendenza (decisione di Paolo, 02/12/2026, D13)
+FASCIA_STRADE_SENZA_CLASSIFICA_M = 20.0
 SCENARI = ("terra", "agrivoltaico")
 NOMI_SCENARI = {"terra": "FV a terra", "agrivoltaico": "agrivoltaico"}
 GIUDIZI = ("fattibile", "fattibile con condizioni", "da verificare", "critico", "non fattibile")
@@ -646,7 +649,8 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
              ha_mwp: float | dict | None = None, comune_istat: str = "", regione: str = "", rete=None,
              particelle: list[dict] | None = None, soglia_pendenza_pct: float | None = None,
              pendenza_norma_pct: float | None = None, pendenza_prudente_pct: float | None = None,
-             sin_idonei: bool = SIN_IDONEI, cabine: list[dict] | None = None, effetti_utente: dict | None = None) -> dict:
+             sin_idonei: bool = SIN_IDONEI, cabine: list[dict] | None = None, effetti_utente: dict | None = None,
+             fascia_strade_senza_classifica_m: float | None = None) -> dict:
     """Analisi completa (risposta di POST /api/fv-vincoli/analisi, § 5). `terreno`: shapely (Multi)Polygon EPSG:4326;
     `fasce_km`: distanze del cumulo scelte dall'utente (predefinite 1, 3, 5, 10, 20; al più 50 km); `lettura`: «norma» o
     «prudente» (le aree e i giudizi si calcolano in tutte e due, i campi principali sono quelli della lettura scelta);
@@ -692,6 +696,9 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     elif pend[lettura] != PENDENZA_PCT[lettura]:
         ctx["soglia_pendenza_pct"] = pend[lettura]
     ctx["sin_idonei"] = bool(sin_idonei)                   # per idonee.classifica (agente C)
+    fascia_strade = (FASCIA_STRADE_SENZA_CLASSIFICA_M if fascia_strade_senza_classifica_m is None
+                     else max(0.0, min(100.0, float(fascia_strade_senza_classifica_m))))
+    ctx["fascia_strade_senza_classifica_m"] = fascia_strade   # D13: per regioni.er_dbtr
     if cabine:                                             # per cumulo.cumulo (agente D): cabina primaria più vicina
         ctx["cabine"] = cabine
     ctx["effetti_utente"] = dict(eu)                       # tappa 5: scelte dell'analista (applicate dopo la lettura)
@@ -768,6 +775,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "parametri": {"margine_m": margine_m, "pezzo_min_m2": pezzi[tipo], "pezzo_min_automatico": pezzo_auto,
                       "pendenza_norma_pct": pend["norma"], "pendenza_prudente_pct": pend["prudente"],
                       "pendenza_pct_usata": ctx.get("soglia_pendenza_pct", pend[lettura]), "sin_idonei": bool(sin_idonei),
+                      "fascia_strade_senza_classifica_m": fascia_strade,
                       "fasce_km": fasce, "lettura": lettura, "effetti_utente": dict(eu)},
         "effetti_utente": dict(eu), "scelte_analista": scelte,
         "sin_idonei": bool(sin_idonei),
@@ -826,6 +834,7 @@ def proprieta_area_utile(esito: dict) -> dict:
             "margine_m": par.get("margine_m"), "pezzo_min_automatico": bool(par.get("pezzo_min_automatico")),
             "pendenza_norma_pct": par.get("pendenza_norma_pct"), "pendenza_prudente_pct": par.get("pendenza_prudente_pct"),
             "sin_idonei": par.get("sin_idonei", True),
+            "fascia_strade_senza_classifica_m": par.get("fascia_strade_senza_classifica_m", FASCIA_STRADE_SENZA_CLASSIFICA_M),
             "effetti_utente": "; ".join(f"{k}={v}" for k, v in eu.items()),
             "fonti": [f.get("testo") for f in esito.get("fonti") or [] if f.get("testo")],
             "attribuzione_particelle": CATASTO["testo"], "avvertenza": AVVERTENZA_FILE, "versione": esito.get("versione", VERSIONE)}
@@ -862,6 +871,7 @@ def area_utile_geojson(esito: dict, lettura: str | None = None) -> dict:
             "potenza_riferimento_kwp": pr["potenza_riferimento_kwp"], "margine_m": pr["margine_m"],
             "pezzo_min_m2": a.get("pezzo_min_m2"), "pendenza_norma_pct": pr["pendenza_norma_pct"],
             "pendenza_prudente_pct": pr["pendenza_prudente_pct"], "sin_idonei": pr["sin_idonei"],
+            "fascia_strade_senza_classifica_m": pr.get("fascia_strade_senza_classifica_m"),
             "effetti_utente": pr["effetti_utente"],
             "tagliata_da": "; ".join(t["nome"] for t in a.get("tagliata_da") or []),
             "fonti": " · ".join(pr["fonti"]), "attribuzioni": " · ".join(dict.fromkeys(attr)),

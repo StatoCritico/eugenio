@@ -674,27 +674,50 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
                        sezioni=sez, fonti=fonti[:100])
 
 
-NOMI_VIA = {"in_corso": "in corso", "positivo": "favorevole (meno di 5 anni)", "preliminare": "solo fase preliminare"}
+NOMI_VIA = {"in_corso": "in corso", "positivo": "favorevole (meno di 5 anni)", "preliminare": "solo fase preliminare",
+            "scaduto": "favorevoli scadute (più di 5 anni)", "sconosciuto": "esito non noto"}
+
+
+def _n_mw(x: dict | None) -> str:
+    return f"{x.get('n', 0)} · {numero(x.get('mw') or 0, 1)}" if x else "—"
 
 
 def blocchi_concorrenza(c: dict | None) -> list:
-    """«Concorrenza sulla rete» (tappa 4): progetti FV in iter nei comuni dentro le fasce, solo numeri aggregati."""
+    """«Concorrenza sulla rete» (tappa 4): progetti FV in iter nei comuni dentro le fasce, solo numeri aggregati. Totali
+    lordi per stato, senza pesi (decisione di Paolo, 02/12/2026, D1); VIA favorevoli scadute ed esito non noto in colonne a
+    parte, fuori dal totale (D2)."""
     b = [R.Paragrafo(testo="Concorrenza sulla rete: progetti FV in iter nei comuni vicini (chiedono la stessa rete nella "
                            "stessa zona).")]
     if not c or not c.get("disponibile") or not c.get("fasce"):
         b.append(R.Paragrafo(testo=(c or {}).get("nota") or "Progetti in iter non ancora disponibili su questo server."))
         return b
     pu = any(f.get("puglia") for f in c["fasce"])
+    via = any(f.get("via") for f in c["fasce"])
     righe = []
     for f in c["fasce"]:
         v, e, p = f.get("via"), f.get("econnextion"), f.get("puglia")
-        righe.append([f.get("km"), f.get("n_comuni"), f.get("stima_mw"), f.get("stima_mw_pesati"),
-                      f"{v['n']} · {numero(v['mw'], 1)} MW" if v else "—", e["mw"] if e else None]
-                     + ([f"{p['n']} · {numero(p['mw'], 1)} MW" if p else "—"] if pu else []))
-    b.append(R.Tabella(titolo="Progetti FV in iter nei comuni dentro le fasce (MW)",
-                       intestazioni=["Entro (km)", "Comuni", "Stima in iter", "Stima pesata", "Progetti in VIA (n · MW)",
-                                     "Richieste a Terna"] + (["Puglia: autorizzati e in valutazione"] if pu else []),
-                       righe=righe, decimali=[1, 0, 1, 1, None, 1] + ([None] if pu else [])))
+        righe.append([f.get("km"), f.get("n_comuni"), f.get("stima_mw"), e["mw"] if e else None,
+                      f"{v['n']} · {numero(v['mw'], 1)}" if v else "—"]
+                     + ([f"{p['n']} · {numero(p['mw'], 1)}" if p else "—"] if pu else []))
+    b.append(R.Tabella(titolo="Progetti FV in iter nei comuni dentro le fasce (MW, totali lordi)",
+                       intestazioni=["Entro (km)", "Comuni", "MW in iter (massimo tra le fonti)", "Richieste a Terna (MW)",
+                                     "Progetti in VIA (n · MW)"] + (["Puglia: autorizzati e in valutazione (n · MW)"] if pu else []),
+                       righe=righe, decimali=[1, 0, 1, 1, None] + ([None] if pu else [])))
+    if via:
+        rv = []
+        for f in c["fasce"]:
+            v = f.get("via") or {}
+            st = {x["stato"]: x for x in v.get("per_stato") or []}
+            ap = {x["stato"]: x for x in v.get("a_parte") or []}
+            rv.append([f.get("km")] + [_n_mw(st.get(k)) for k in ("preliminare", "in_corso", "positivo")]
+                      + [_n_mw(ap.get(k)) for k in ("scaduto", "sconosciuto")])
+        b.append(R.Tabella(titolo="Progetti in VIA per stato (numero · MW); le ultime due colonne sono fuori dal totale",
+                           intestazioni=["Entro (km)", "Preliminare", "In corso", "Favorevole (meno di 5 anni)",
+                                         "Favorevoli scadute (più di 5 anni)*", "Esito non noto*"],
+                           righe=rv, decimali=[1, None, None, None, None, None]))
+        b.append(R.Paragrafo(testo="* Fuori dal totale (decisione di Paolo, 02/12/2026): VIA favorevoli di più di 5 anni "
+                                   "(art. 25 c. 5 D.Lgs. 152/2006: il provvedimento può essere scaduto o l'impianto già "
+                                   "realizzato) e procedure concluse senza esito noto."))
     u = c["fasce"][-1]
     dett = []
     if u.get("via"):
