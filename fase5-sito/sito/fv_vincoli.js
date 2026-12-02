@@ -17,7 +17,8 @@
 //     particella), «Dove sono i vincoli?» (gruppi con i semafori), «Cosa c'è intorno?» (impianti esistenti per fascia, OSM
 //     e TZ-SAM sommati senza doppioni; cabina primaria più vicina; producibilità); poi le verifiche NON fatte e le fonti.
 //     «Scarica la relazione (PDF)» → POST /api/fv-vincoli/relazione?formato=pdf con lo stesso corpo (e la lettura scelta);
-//     «Scarica i numeri (CSV)» con la licenza scritta nel file (CC BY 4.0, o CC BY-NC 4.0 se ci sono numeri TZ-SAM, V6; CC BY-SA 4.0 se si usano esiti di alluvioni ISPRA o IFFI, tappa 2);
+//     «Scarica i numeri (CSV)» con la licenza scritta nel file (CC BY 4.0, CC BY-SA 4.0 solo se alluvioni ISPRA o IFFI
+//     trovano qualcosa, D16; con numeri TZ-SAM «CC BY 4.0*» e la nota CC BY-NC) e la concorrenza (D4: solo numeri aggregati);
 //     «Scarica l'area utile (GeoJSON)» solo se nessuno strato a licenza chiusa la taglia (V3). Classi delle aree idonee
 //     con testi e colori distinti (V4).
 // Mappa: ortofoto, particelle catastali (strati_gl.js), strati «mostrabili» dei vincoli (/api/fv-vincoli/strati), area utile
@@ -26,8 +27,9 @@
 // salvabile: solo dati catastali e opzioni (mai file).
 // Con ?prova=1 niente server: risposte SINTETICHE generate qui (e dati di rete sintetici di rete.js), dichiarate in pagina.
 // Tappa 5 (01/12/2026), strumenti dell'analista: riquadro «Personalizza» (effetto per gruppo o strato rispetto alla lettura:
-// `effetti_utente` nel corpo, `eu=id.e~id.c` nel collegamento; regola prudente: togliere l'esclusione a uno strato che vieta
-// porta il giudizio al più a «critico», la applica il server), riquadro «In breve» con le risposte alle tre domande, tabella
+// `effetti_utente` nel corpo, `eu=id.e~id.c` nel collegamento; decisione di Paolo del 02/12/2026, D17: gli effetti imposti
+// dalla legge non si allentano, lucchetto con la norma, opzioni sotto il minimo di legge spente; il server ignora o riduce le
+// scelte sotto la legge con un avviso), riquadro «In breve» con le risposte alle tre domande, tabella
 // delle scelte dell'analista, area utile in GeoJSON per scenario (spiegazione quando non si può), confronto tra al più 5
 // analisi della sessione (in memoria) con l'appendice «Confronto» nel PDF a richiesta.
 // (sessione = finché la pagina è aperta: niente archivi del browser)
@@ -118,14 +120,19 @@
     const u = new URL(percorso, location.origin), q = u.searchParams;
     if (u.pathname.endsWith("/info")) {
       return { disponibile: true, versione: "prova", limite_cer_kwp: LIMITE_CER_KWP, strati: [
-        { id: "prova_natura2000", nome: "Rete Natura 2000 (prova)", gruppo: "ambiente", effetto: "esclude", mostrabile: true, pronto: true, licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA" },
-        { id: "prova_fiumi", nome: "Corsi d'acqua e fasce di 150 m (prova)", gruppo: "paesaggio", effetto: "condiziona", effetto_prudente: "esclude", mostrabile: true, pronto: true, licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA" },
-        { id: "prova_chiuso", nome: "Strato con licenza chiusa (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: true, licenza: "riservata" },
-        { id: "prova_parchi", nome: "Parchi e riserve (prova)", gruppo: "ambiente", effetto: "condiziona", effetto_prudente: "esclude", mostrabile: false, pronto: true, licenza: "CC BY 4.0", vieta: true },
-        { id: "prova_beni", nome: "Beni culturali (prova)", gruppo: "beni_culturali", effetto: "condiziona", effetto_prudente: "esclude", mostrabile: false, pronto: false, licenza: "non dichiarata" },
-        { id: "prova_frane", nome: "Frane (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: false, licenza: "CC BY 4.0", vieta: true },
-        { id: "prova_uso_suolo", nome: "Uso del suolo agricolo (prova)", gruppo: "suolo", effetto: "informa", mostrabile: false, pronto: true, licenza: "CC BY 4.0" }].map((x) => ({
-          effetto_prudente: x.effetto, vieta: x.effetto === "esclude", personalizzabile: EFFETTI_UTENTE.includes(x.effetto) || EFFETTI_UTENTE.includes(x.effetto_prudente), ...x })),
+        { id: "prova_natura2000", nome: "Rete Natura 2000 (prova)", gruppo: "ambiente", effetto: "esclude", mostrabile: true, pronto: true, licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA",
+          origine_effetto: "decisione", effetto_legge: "condiziona", norma_legge: "D.P.R. 357/1997 art. 5 (valutazione di incidenza)" },
+        { id: "prova_fiumi", nome: "Corsi d'acqua e fasce di 150 m (prova)", gruppo: "paesaggio", effetto: "condiziona", effetto_prudente: "esclude", mostrabile: true, pronto: true, licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA",
+          origine_effetto: "legge", effetto_legge: "condiziona", norma_legge: "D.Lgs. 42/2004 art. 146" },
+        { id: "prova_chiuso", nome: "Strato con licenza chiusa (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: true, licenza: "riservata", origine_effetto: "legge", effetto_legge: "esclude", norma_legge: "PAI (prova)", bloccato: true },
+        { id: "prova_parchi", nome: "Parchi e riserve (prova)", gruppo: "ambiente", effetto: "esclude", mostrabile: false, pronto: true, licenza: "CC BY 4.0",
+          origine_effetto: "decisione", effetto_legge: "condiziona", norma_legge: "L. 394/1991 art. 13 (nulla osta)" },
+        { id: "prova_beni", nome: "Beni culturali (prova)", gruppo: "beni_culturali", effetto: "condiziona", effetto_prudente: "esclude", mostrabile: false, pronto: false, licenza: "non dichiarata",
+          origine_effetto: "legge", effetto_legge: "condiziona", norma_legge: "D.Lgs. 42/2004 art. 21" },
+        { id: "prova_frane", nome: "Frane (prova)", gruppo: "rischi", effetto: "esclude", mostrabile: false, pronto: false, licenza: "CC BY 4.0", origine_effetto: "legge", effetto_legge: "esclude", norma_legge: "PAI, norme di attuazione (prova)", bloccato: true },
+        { id: "prova_uso_suolo", nome: "Uso del suolo agricolo (prova)", gruppo: "suolo", effetto: "informa", mostrabile: false, pronto: true, licenza: "CC BY 4.0", origine_effetto: "legge" }].map((x) => ({
+          effetto_prudente: x.effetto, effetto_legge: "", bloccato: false, personalizzabile: EFFETTI_UTENTE.includes(x.effetto) || EFFETTI_UTENTE.includes(x.effetto_prudente), ...x })),
+        alias_strati: { pug_pptr_ucp: ["pug_pptr_ucp_esclude", "pug_pptr_ucp_condiziona", "pug_pptr_ucp_segnala"] }, fascia_strade_senza_classifica_m: 20,
         cumulo: IMPIANTI.map((x) => ({ id: x.id, sigla: x.sigla, attribuzione: x.attribuzione, pronto: true, mostrabile: true })) };
     }
     if (u.pathname.endsWith("/particella/punto")) {
@@ -165,10 +172,13 @@
     const sup = gs.reduce((a, g) => a + areaGeo(g), 0), c = centro(gs);
     const kwp = +b.potenza_kwp, cer = !!b.cer && kwp < LIMITE_CER_KWP, tipo = b.agrivoltaico ? "agrivoltaico" : "terra";
     const HA = { terra: 1.4, agrivoltaico: 2.5 }, quote = { norma: { terra: 0.78, agrivoltaico: 0.8 }, prudente: { terra: 0.6, agrivoltaico: 0.62 } };
-    // tappa 5 (prova): Natura 2000 senza esclusione per scelta dell'utente = +18 % di area utile e giudizio al più «critico»
+    // tappa 5 (prova): Natura 2000 senza esclusione per scelta dell'utente = +18 % di area utile; D17: esclude per decisione
+    // (V5), per legge «condiziona» (VIncA): «da verificare» vale solo fino a «condiziona», con l'avviso
     const eu = b.effetti_utente || {}, sceltaN = eu.prova_natura2000 || eu.ambiente, liberaN = !!sceltaN && sceltaN !== "esclude";
     if (liberaN) for (const l of ["norma", "prudente"]) for (const sc of ["terra", "agrivoltaico"]) quote[l][sc] += 0.18;
-    const notaTetto = "esclusione tolta per scelta dell'analista a «Rete Natura 2000 (prova)», che per legge o per decisione di EuGEnio esclude: il giudizio non può essere migliore di «critico»";
+    const LEGGE_PROVA = { prova_natura2000: ["decisione", "condiziona", "D.P.R. 357/1997 art. 5 (valutazione di incidenza)"], prova_parchi: ["decisione", "condiziona", "L. 394/1991 art. 13 (nulla osta)"],
+      prova_fiumi: ["legge", "condiziona", "D.Lgs. 42/2004 art. 146"], prova_beni: ["legge", "condiziona", "D.Lgs. 42/2004 art. 21"], prova_frane: ["legge", "esclude", "PAI, norme di attuazione (prova)"],
+      prova_alluvioni: ["legge", "esclude", "PAI, norme di attuazione (prova)"] };
     const aree = {}, giudizi = {};
     for (const l of ["norma", "prudente"]) {
       aree[l] = {};
@@ -184,9 +194,9 @@
             return { type: "Polygon", coordinates: [[[o, s_], [x, s_], [x, n], [o, n], [o, s_]]] }; })(gs[0].type === "Polygon" ? gs[0] : { coordinates: gs[0].coordinates[0] }) };
       }
       const inst = aree[l][tipo].potenza_kwp;
-      giudizi[l] = { giudizio: inst < kwp || liberaN ? "critico" : "da verificare", motivi: [...(liberaN ? [notaTetto] : []), ...(inst < kwp ? [`la superficie utilizzabile basta per ${kw(inst)}, meno della potenza di riferimento (${kw(kwp)})`] : []),
+      giudizi[l] = { giudizio: inst < kwp ? "critico" : "da verificare", motivi: [...(inst < kwp ? [`la superficie utilizzabile basta per ${kw(inst)}, meno della potenza di riferimento (${kw(kwp)})`] : []),
         "vincoli paesaggistici e beni culturali non ancora verificati (strati non disponibili su questo server): il giudizio non può essere migliore di «da verificare»",
-        liberaN ? "«Rete Natura 2000 (prova)»: da verificare" : "«Rete Natura 2000 (prova)» copre il 18 % del terreno (parte esclusa)", "«Corsi d'acqua e fasce di 150 m (prova)» a 320 m dal terreno",
+        liberaN ? "«Rete Natura 2000 (prova)»: servono autorizzazioni o condizioni particolari" : "«Rete Natura 2000 (prova)» copre il 18 % del terreno (parte esclusa)", "«Corsi d'acqua e fasce di 150 m (prova)» a 320 m dal terreno",
         "dati non ancora disponibili sul server per 1 strati: controllo incompleto", ...(cer ? ["aree idonee: nessuna area idonea riconosciuta negli strati disponibili"] : [])] };
     }
     const esiti = [
@@ -195,23 +205,28 @@
       { strato: "prova_fiumi", nome: "Corsi d'acqua e fasce di 150 m (prova)", gruppo: "paesaggio", effetto: "condiziona", effetto_prudente: "esclude", esito: "vicino", area_m2: 0, quota: 0, distanza_m: 320, elementi: [{ nome: "Fiume di prova", tipo: "fiume", distanza_m: 320, area_m2: 0 }], norma: "D.Lgs. 42/2004 art. 142 c. 1 lett. c", fonte: "prova", licenza: "CC BY 4.0", anno: "2024", nota: "" },
       { strato: "prova_beni", nome: "Beni culturali (prova)", gruppo: "beni_culturali", effetto: "condiziona", effetto_prudente: "esclude", esito: "non_disponibile", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "D.Lgs. 42/2004 artt. 10 e 45", fonte: "prova", licenza: "non dichiarata", anno: "", nota: "archivio non ancora preparato sul server" },
       { strato: "prova_frane", nome: "Frane (prova)", gruppo: "rischi", effetto: "esclude", effetto_prudente: "esclude", esito: "non_disponibile", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "", fonte: "prova", licenza: "CC BY 4.0", anno: "", nota: "archivio non ancora preparato sul server" },
-      { strato: "prova_alluvioni", nome: "Alluvioni P3 (prova)", gruppo: "rischi", effetto: "esclude", effetto_prudente: "esclude", esito: "nessuna", area_m2: 0, quota: 0, distanza_m: null, elementi: [], norma: "D.Lgs. 49/2010", fonte: "prova", licenza: "CC BY-SA 4.0", anno: "2020", nota: "" },
+      { strato: "prova_alluvioni", nome: "Alluvioni P3 (prova)", gruppo: "rischi", effetto: "esclude", effetto_prudente: "esclude", esito: "vicino", area_m2: 0, quota: 0, distanza_m: 420, elementi: [], norma: "D.Lgs. 49/2010", fonte: "prova", licenza: "CC BY-SA 4.0", anno: "2020", nota: "" },
       { strato: "prova_uso_suolo", nome: "Uso del suolo agricolo (prova)", gruppo: "suolo", effetto: "informa", effetto_prudente: "informa", esito: "interferenza", area_m2: sup, quota: 1, distanza_m: 0, elementi: [], norma: "", fonte: "prova", licenza: "CC BY 4.0", anno: "2023", nota: "" },
     ];
-    const scelte = [];
+    const scelte = [], G = { segnala: 1, condiziona: 2, esclude: 3 };
     for (const e of esiti) {
+      const [origine, minimo, normaL] = LEGGE_PROVA[e.strato] || ["decisione", "", ""];
+      Object.assign(e, { origine_effetto: origine, effetto_legge: minimo, norma_legge: normaL });
       const scelto = eu[e.strato] || eu[e.gruppo];
       if (!scelto || !(EFFETTI_UTENTE.includes(e.effetto) || EFFETTI_UTENTE.includes(e.effetto_prudente))) continue;
       const orig = { norma: e.effetto, prudente: e.effetto_prudente }, L0 = b.lettura || "prudente";
-      const diff = (a) => (a === scelto ? "uguale" : ({ segnala: 1, condiziona: 2, esclude: 3 }[scelto] > { segnala: 1, condiziona: 2, esclude: 3 }[a] ? "più severa" : "meno severa"));
-      const tetto = e.strato === "prova_natura2000" && scelto !== "esclude";
+      const app = { norma: G[scelto] >= (G[minimo] || 0) ? scelto : minimo, prudente: G[scelto] >= (G[minimo] || 0) ? scelto : minimo };
+      const blocca = G[scelto] < (G[minimo] || 0);
+      const diff = (a, x) => (a === x ? "uguale" : (G[x] > G[a] ? "più severa" : "meno severa"));
+      const avviso = !blocca ? "" : app.norma === orig.norma && app.prudente === orig.prudente ? `scelta ignorata: «${e.nome}» ${EFFETTI[minimo]} per legge (${normaL}), effetto non modificabile`
+        : `scelta applicata solo fino all'effetto di legge: «${e.nome}» ${EFFETTI[minimo]} per legge (${normaL})`;
       scelte.push({ strato: e.strato, nome: e.nome, gruppo: e.gruppo, gruppo_nome: e.gruppo, scelta_da: eu[e.strato] ? "strato" : "gruppo", chiave: eu[e.strato] ? e.strato : e.gruppo,
-        norma: orig.norma, prudente: orig.prudente, scelto, differenza: { norma: diff(orig.norma), prudente: diff(orig.prudente) }, differenza_lettura: diff(orig[L0]),
-        esito: e.esito, vieta: e.strato === "prova_natura2000", tetto: { norma: tetto, prudente: tetto }, nota: tetto ? notaTetto : "" });
-      Object.assign(e, { effetti_originali: orig, effetto: scelto, effetto_prudente: scelto, effetto_utente: scelto, scelta_da: eu[e.strato] ? "strato" : "gruppo" });
+        norma: orig.norma, prudente: orig.prudente, scelto, applicato: app, bloccata: { norma: blocca, prudente: blocca }, legge: { origine, effetto: minimo, norma: normaL },
+        differenza: { norma: diff(orig.norma, app.norma), prudente: diff(orig.prudente, app.prudente) }, differenza_lettura: diff(orig[L0], app[L0]), esito: e.esito, avviso, nota: avviso });
+      Object.assign(e, { effetti_originali: orig, effetto: app.norma, effetto_prudente: app.prudente, effetto_utente: scelto, scelta_da: eu[e.strato] ? "strato" : "gruppo" });
     }
     const gr = (l) => [{ gruppo: "ambiente", nome: "Ambiente", semaforo: "rosso", n: 2, non_disponibili: 0, domanda: "vincoli" }, { gruppo: "paesaggio", nome: "Paesaggio", semaforo: l === "prudente" ? "rosso" : "giallo", n: 1, non_disponibili: 0, domanda: "vincoli" },
-      { gruppo: "beni_culturali", nome: "Beni culturali", semaforo: "grigio", n: 1, non_disponibili: 1, domanda: "vincoli" }, { gruppo: "rischi", nome: "Rischi naturali", semaforo: "verde", n: 2, non_disponibili: 1, domanda: "vincoli" },
+      { gruppo: "beni_culturali", nome: "Beni culturali", semaforo: "grigio", n: 1, non_disponibili: 1, domanda: "vincoli" }, { gruppo: "rischi", nome: "Rischi naturali", semaforo: "giallo", n: 2, non_disponibili: 1, domanda: "vincoli" },
       { gruppo: "suolo", nome: "Suolo e uso agricolo", semaforo: "verde", n: 1, non_disponibili: 0, domanda: "si_puo_fare" }];
     const fasce = (b.fasce_km || FASCE_PREDEFINITE).map((k, i) => ({ km: k, n: i * 2 + 1, n_osm: i + 1, n_tzsam: i, ettari: (i * 2 + 1) * 2.1, mwp: (i * 2 + 1) * 1.3 }));
     const lettura = b.lettura || "prudente";
@@ -223,7 +238,8 @@
     const out = { terreno: gs.length === 1 ? gs[0] : { type: "MultiPolygon", coordinates: gs.flatMap((g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates)) },
       utilizzabile: scelta.geometria, esclusa: scelta.esclusa_geometria, superficie_m2: sup, utilizzabile_m2: scelta.utile_m2, margine_m: +b.margine_m,
       pezzo_min_m2: b.pezzo_min_m2 === null ? scelta.pezzo_min_m2 : +b.pezzo_min_m2, pezzo_min_automatico: b.pezzo_min_m2 === null, pezzo_min_regola: "20 % della superficie necessaria per la potenza di riferimento, almeno 2.000 m²",
-      parametri: { margine_m: +b.margine_m, pendenza_norma_pct: b.pendenza_norma_pct, pendenza_prudente_pct: b.pendenza_prudente_pct, sin_idonei: b.sin_idonei !== false, fasce_km: b.fasce_km }, potenza_kwp: kwp, cer, agrivoltaico: !!b.agrivoltaico, tipo, ha_mwp: HA[tipo],
+      parametri: { margine_m: +b.margine_m, pendenza_norma_pct: b.pendenza_norma_pct, pendenza_prudente_pct: b.pendenza_prudente_pct, sin_idonei: b.sin_idonei !== false, fasce_km: b.fasce_km,
+        fascia_strade_senza_classifica_m: b.fascia_strade_senza_classifica_m ?? 20 }, potenza_kwp: kwp, cer, agrivoltaico: !!b.agrivoltaico, tipo, ha_mwp: HA[tipo],
       potenza_installabile_kwp: scelta.potenza_kwp, superficie_necessaria_m2: Math.round(kwp / 1000 * HA[tipo] * 10000), basta: scelta.potenza_kwp >= kwp,
       lettura, aree, giudizi, giudizio: giudizi[lettura].giudizio, motivi: giudizi[lettura].motivi, paesaggio_verificato: false,
       esiti, gruppi: gr(lettura), gruppi_letture: { norma: gr("norma"), prudente: gr("prudente") }, centroide: [c.lon, c.lat], particelle_tabella: particelle,
@@ -237,9 +253,10 @@
         archivi: IMPIANTI.map((x) => ({ id: x.id, sigla: x.sigla, attribuzione: x.attribuzione, disponibile: true, nota: x.sigla === "TZ-SAM" ? "CC BY-NC 4.0, uso non commerciale" : "" })),
         metodo: "impianti FV a terra già realizzati entro la fascia (prova)" },
       concorrenza: { disponibile: true, fasce_km: b.fasce_km || FASCE_PREDEFINITE, doppioni_via: 1, nota: "",
-        fasce: (b.fasce_km || FASCE_PREDEFINITE).map((k, i) => ({ km: k, n_comuni: 1 + i, stima_mw: 40 * (i + 1), stima_mw_pesati: 9 * (i + 1),
-          econnextion: { mw: 30 * (i + 1), mw_pesati: 5 * (i + 1), per_stato: [{ stato: "STMG accettate", mw: 20 * (i + 1) }, { stato: "STMD/Contratti", mw: 10 * (i + 1) }] },
-          via: { n: i + 1, mw: 25 * (i + 1), per_stato: [{ stato: "in_corso", n: i + 1, mw: 20 * (i + 1) }, { stato: "preliminare", n: 0, mw: 0 }, { stato: "positivo", n: 1, mw: 5 * (i + 1) }] }, puglia: null })),
+        fasce: (b.fasce_km || FASCE_PREDEFINITE).map((k, i) => ({ km: k, n_comuni: 1 + i, stima_mw: 40 * (i + 1), fonte_prevalente: { econnextion: 1, via: i, puglia: 0 },
+          econnextion: { mw: 30 * (i + 1), per_stato: [{ stato: "STMG accettate", mw: 20 * (i + 1) }, { stato: "STMD/Contratti", mw: 10 * (i + 1) }] },
+          via: { n: i + 1, mw: 25 * (i + 1), per_stato: [{ stato: "preliminare", n: 0, mw: 0 }, { stato: "in_corso", n: i + 1, mw: 20 * (i + 1) }, { stato: "positivo", n: 1, mw: 5 * (i + 1) }],
+            a_parte: [{ stato: "scaduto", nome: "VIA favorevoli scadute (più di 5 anni)", n: 1, mw: 12 }, { stato: "sconosciuto", nome: "esito non noto", n: i, mw: 3 * i }] }, puglia: null })),
         cabina_primaria: { nome: "CP DI PROVA", distanza_m: 3400, livello: "GIALLO" },
         archivi: [{ id: "econnextion", attribuzione: "Elaborazione su dati Terna (prova)" }, { id: "progetti_via_mase", attribuzione: "Elaborazione su dati del portale VIA del MASE (prova)" }] },
       rete: { disponibile: true, cabine: [{ nome: "CP DI PROVA", codice_cp: "DP000", area_gse: "AC000PROVA", gestore: "prova", distanza_m: 3400, livello: "GIALLO", lon: c.lon + 0.03, lat: c.lat + 0.02 },
@@ -250,9 +267,11 @@
       fonti: [{ testo: "DATI SINTETICI DI PROVA: nessuna fonte reale" }], area_gse: b.area_gse || null,
       note_gruppi: { paesaggio: { testo: "Cartografia ricognitiva, non certificativa (prova); per il vincolo vero: visualizzatore del MiC / geoportale regionale.", collegamenti: [{ testo: "SITAP – visualizzatore del Ministero della cultura", url: "https://sitap.cultura.gov.it/" }] },
         beni_culturali: { testo: "Cartografia ricognitiva, non certificativa (prova); per il vincolo vero: visualizzatore del MiC / geoportale regionale.", collegamenti: [{ testo: "Vincoli in Rete – Ministero della cultura", url: "https://cultura.gov.it/vincoli-in-rete-ricerca-sia-di-tipo-alfanumerico-che-cartografico" }] } },
-      licenze: { relazione: "CC BY-SA 4.0", numeri: "CC BY-SA 4.0", area_utile: "CC BY 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.it", nc: true, strati_sa: [{ strato: "prova_alluvioni", nome: "Alluvioni P3 (prova)", licenza: "CC BY-SA 4.0" }],
-        testo: "Licenza dei risultati: CC BY-SA 4.0, perché l'analisi usa gli esiti di strati distribuiti con licenza CC BY-SA 4.0 (Alluvioni P3 (prova)): chi riusa o modifica la relazione, la pagina o il CSV deve distribuirli con la stessa licenza. Il GeoJSON dell'area utile resta CC BY 4.0. I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero: quella parte è CC BY-NC 4.0 (uso non commerciale)." },
-      effetti_utente: { ...eu }, scelte_analista: scelte,
+      licenze: { relazione: "CC BY-SA 4.0", numeri: "CC BY-SA 4.0", area_utile: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/deed.it", nc: true, asterisco: true,
+        strati_sa: [{ strato: "prova_alluvioni", nome: "Alluvioni P3 (prova)", licenza: "CC BY-SA 4.0" }],
+        nota_nc: "* I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero, con licenza CC BY-NC 4.0: quella parte si può riusare solo per scopi non commerciali.",
+        testo: "Licenza dei risultati: CC BY-SA 4.0*, perché strati distribuiti con licenza CC BY-SA 4.0 (Alluvioni P3 (prova)) trovano vincoli sul terreno o vicino: chi riusa o modifica la relazione, la pagina, il CSV o il GeoJSON dell'area utile deve distribuirli con la stessa licenza. * I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero, con licenza CC BY-NC 4.0: quella parte si può riusare solo per scopi non commerciali." },
+      effetti_utente: { ...eu }, scelte_analista: scelte, avvisi_scelte: [...new Set(scelte.map((r) => r.avviso).filter(Boolean))],
       proprieta_area_utile: { titolo: "Area utile per fotovoltaico a terra o agrivoltaico calcolata da EuGEnio", fonte: "EuGEnio – https://eugenio.statocritico.it",
         particelle: righe.map((r) => { const p = r.feature.properties; return `${p.comune} fg. ${p.foglio} part. ${p.particella}`; }), superficie_terreno_m2: sup, potenza_riferimento_kwp: kwp,
         margine_m: +b.margine_m, pezzo_min_automatico: b.pezzo_min_m2 === null, pendenza_norma_pct: b.pendenza_norma_pct, pendenza_prudente_pct: b.pendenza_prudente_pct, sin_idonei: b.sin_idonei !== false,
@@ -425,7 +444,7 @@
       : "La casella CER vale solo sotto 1 MWp (limite degli incentivi del GSE per le CER): spuntala per valutare in evidenza le aree idonee e l'area convenzionale del GSE del terreno.";
   }
   for (const id of ["potenza", "unita"]) { $(id).addEventListener("input", () => { aggiornaCer(); invalida(); }); $(id).addEventListener("change", () => { aggiornaCer(); invalida(); }); }
-  for (const id of ["cer", "agrivoltaico", "fasce", "margine", "pezzo", "pendenza-norma", "pendenza-prudente", "sin-idonei"]) $(id).addEventListener("change", invalida);
+  for (const id of ["cer", "agrivoltaico", "fasce", "margine", "pezzo", "pendenza-norma", "pendenza-prudente", "sin-idonei", "fascia-strade"]) $(id).addEventListener("change", invalida);
   // la lettura non rifà l'analisi: le aree e i giudizi ci sono già per tutte e due
   // (con soglie di pendenza diverse dalle predefinite la soglia passata al server è quella della lettura scelta: si rifà l'analisi)
   $("lettura").addEventListener("change", () => {
@@ -465,16 +484,29 @@
     fasce_km: fasceKm().valori || FASCE_PREDEFINITE.slice(), lettura: lettura(), margine_m: numeroCampo("margine", 5, 0, 100),
     pezzo_min_m2: $("pezzo").value === "" ? null : numeroCampo("pezzo", null, 0, 1000000), area_gse: st.area ? st.area.COD_AC : null,
     pendenza_norma_pct: numeroCampo("pendenza-norma", PENDENZA.norma, 1, 100), pendenza_prudente_pct: numeroCampo("pendenza-prudente", PENDENZA.prudente, 1, 100),
-    sin_idonei: $("sin-idonei").checked, effetti_utente: Object.keys(st.effetti).length ? { ...st.effetti } : null };
+    sin_idonei: $("sin-idonei").checked, effetti_utente: Object.keys(st.effetti).length ? { ...st.effetti } : null,
+    // D13 (decisione di Paolo, 02/12/2026): fascia delle strade senza classifica, predefinita 20 m
+    fascia_strade_senza_classifica_m: numeroCampo("fascia-strade", 20, 0, 100) };
   }
 
   // ================================================================== 2b. «Personalizza» (tappa 5): effetto per gruppo o strato
   const strPersonalizzabili = () => ((st.info && st.info.strati) || []).filter((s) => s.personalizzabile !== undefined ? s.personalizzabile
     : EFFETTI_UTENTE.includes(s.effetto) || EFFETTI_UTENTE.includes(s.effetto_prudente));
-  function menuEffetto(id, etichetta, nota) {
+  // D17 (decisione di Paolo, 02/12/2026): gli effetti imposti dalla legge non si allentano. Le opzioni sotto il minimo di legge
+  // sono spente (con il motivo); uno strato che esclude per legge in tutte e due le letture ha il menu spento e il lucchetto.
+  const GRAVITA = { segnala: 1, condiziona: 2, esclude: 3 };
+  function lucchetto(s) {
+    const l = h("span", "lucchetto-legge"); l.setAttribute("role", "img");
+    l.setAttribute("aria-label", "effetto di legge"); l.title = `${EFFETTI[s.effetto_legge] || s.effetto_legge} per legge: ${s.norma_legge || "norma"}`;
+    l.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7h1zm2 0h4V5a2 2 0 0 0-4 0v2z"/></svg>';
+    return l;
+  }
+  function menuEffetto(id, etichetta, nota, s = null) {
     const sel = h("select"); sel.dataset.effetto = id; sel.setAttribute("aria-label", etichetta);
     const o0 = h("option", null, nota); o0.value = ""; sel.appendChild(o0);
-    for (const e of EFFETTI_UTENTE) { const o = h("option", null, EFFETTI[e]); o.value = e; sel.appendChild(o); }
+    const minimo = s ? GRAVITA[s.effetto_legge] || 0 : 0;
+    for (const e of EFFETTI_UTENTE) { const o = h("option", null, EFFETTI[e] + (GRAVITA[e] < minimo ? " (non sotto la legge)" : "")); o.value = e; o.disabled = GRAVITA[e] < minimo; sel.appendChild(o); }
+    if (s && s.bloccato) sel.disabled = true;
     sel.value = st.effetti[id] || "";
     sel.addEventListener("change", () => { if (sel.value) st.effetti[id] = sel.value; else delete st.effetti[id]; segnaPersonalizza(); invalida(); aggiornaCollegamento(); });
     return sel;
@@ -495,9 +527,11 @@
       for (const s of del) {
         const r = h("div", "riga-effetto"); r.dataset.id = s.id;
         const t = h("span", null, s.nome);
+        if (s.effetto_legge) t.prepend(lucchetto(s), " ");
         t.appendChild(h("small", null, `lettura «norma»: ${EFFETTI[s.effetto] || s.effetto}; «prudente»: ${EFFETTI[s.effetto_prudente || s.effetto] || s.effetto_prudente}`));
-        if (s.vieta) t.appendChild(h("small", "vieta-nota", "esclude per legge o per decisione di EuGEnio: senza esclusione il giudizio è al più «critico»"));
-        r.append(t, menuEffetto(s.id, `Effetto dello strato ${s.nome}`, "come il gruppo")); det.appendChild(r);
+        if (s.effetto_legge) t.appendChild(h("small", "legge-nota", `per legge ${EFFETTI[s.effetto_legge] || s.effetto_legge} (${s.norma_legge || "norma"})${s.bloccato ? ": non modificabile" : ": si può cambiare solo la parte decisa da EuGEnio"}`));
+        else if (s.origine_effetto === "decisione") t.appendChild(h("small", "legge-nota", "decisione di EuGEnio: modificabile"));
+        r.append(t, menuEffetto(s.id, `Effetto dello strato ${s.nome}`, "come il gruppo", s)); det.appendChild(r);
       }
       div.appendChild(det); box.appendChild(div);
     }
@@ -513,7 +547,9 @@
   const effettiInCollegamento = () => Object.entries(st.effetti).map(([k, v]) => `${k}.${SIGLE[v]}`).join("~") || null;
   function effettiDaCollegamento(t) {
     const out = {};
-    for (const x of String(t || "").split("~")) { const [k, v] = x.split("."); if (/^[a-z0-9_]{1,40}$/.test(k || "") && DA_SIGLA[v]) out[k] = DA_SIGLA[v]; }
+    // alias dei vecchi id (D19: «pug_pptr_ucp» ora sono tre strati), per i collegamenti salvati prima del 02/12/2026
+    const alias = (st.info && st.info.alias_strati) || { pug_pptr_ucp: ["pug_pptr_ucp_esclude", "pug_pptr_ucp_condiziona", "pug_pptr_ucp_segnala"] };
+    for (const x of String(t || "").split("~")) { const [k, v] = x.split("."); if (/^[a-z0-9_]{1,40}$/.test(k || "") && DA_SIGLA[v]) for (const id of alias[k] || [k]) if (!alias[k] || !(id in out)) out[id] = DA_SIGLA[v]; }
     return out;
   }
   $("analizza").addEventListener("click", () => analizza());
@@ -549,21 +585,28 @@
     const box = h("div", "concorrenza-rete"); b.appendChild(box);
     if (!c || !c.disponibile || !(c.fasce || []).length) { box.appendChild(h("p", "aiuto", (c && c.nota) || "Progetti in iter non ancora disponibili su questo server.")); return; }
     const mw = (x) => (x === null || x === undefined ? "–" : `${num(x, x < 10 ? 1 : 0)} MW`);
-    const pu = c.fasce.some((f) => f.puglia);
-    const righe = c.fasce.map((f) => [`${num(f.km, f.km % 1 ? 1 : 0)} km`, num(f.n_comuni), mw(f.stima_mw), mw(f.stima_mw_pesati),
-      f.via ? `${num(f.via.n)} · ${mw(f.via.mw)}` : "–", f.econnextion ? mw(f.econnextion.mw) : "–", ...(pu ? [f.puglia ? `${num(f.puglia.n)} · ${mw(f.puglia.mw)}` : "–"] : [])]);
-    box.appendChild(R.tabella(["Entro", "Comuni", "Stima", "Pesata", "VIA", "Terna", ...(pu ? ["Puglia"] : [])], righe,
-      { titolo: "Progetti FV in iter nei comuni dentro le fasce", num: [1, 2, 3, 5] }));
+    const pu = c.fasce.some((f) => f.puglia), via = c.fasce.some((f) => f.via);
+    const nmw = (x) => (x ? `${num(x.n)} · ${mw(x.mw)}` : "–");
+    // decisione di Paolo, 02/12/2026 (D1): niente stima pesata, solo totali lordi divisi per stato
+    const righe = c.fasce.map((f) => [`${num(f.km, f.km % 1 ? 1 : 0)} km`, num(f.n_comuni), mw(f.stima_mw), f.econnextion ? mw(f.econnextion.mw) : "–",
+      f.via ? `${num(f.via.n)} · ${mw(f.via.mw)}` : "–", ...(pu ? [f.puglia ? `${num(f.puglia.n)} · ${mw(f.puglia.mw)}` : "–"] : [])]);
+    box.appendChild(R.tabella(["Entro", "Comuni", "MW in iter", "Terna", "VIA", ...(pu ? ["Puglia"] : [])], righe,
+      { titolo: "Progetti FV in iter nei comuni dentro le fasce", num: [1, 2, 3] }));
+    if (via) {   // D2: VIA favorevoli scadute ed esito non noto a parte, fuori dal totale
+      const st_ = (f, k) => ((f.via || {}).per_stato || []).find((x) => x.stato === k), ap = (f, k) => ((f.via || {}).a_parte || []).find((x) => x.stato === k);
+      box.appendChild(R.tabella(["Entro", "Preliminare", "In corso", "Favorevole", "Scadute*", "Esito non noto*"], c.fasce.map((f) => [`${num(f.km, f.km % 1 ? 1 : 0)} km`,
+        nmw(st_(f, "preliminare")), nmw(st_(f, "in_corso")), nmw(st_(f, "positivo")), nmw(ap(f, "scaduto")), nmw(ap(f, "sconosciuto"))]),
+      { titolo: "Progetti in VIA per stato (numero · MW)" }));
+      box.appendChild(h("p", "aiuto", "* Fuori dal totale: VIA favorevoli di più di 5 anni (il provvedimento può essere scaduto o l'impianto già realizzato) e procedure concluse senza esito noto."));
+    }
     const ult = c.fasce[c.fasce.length - 1], dett = [];
-    const NOMI_VIA = { in_corso: "in corso", positivo: "favorevole (meno di 5 anni)", preliminare: "solo fase preliminare" };
-    if (ult.via) dett.push(`VIA ${ult.via.per_stato.map((x) => `${NOMI_VIA[x.stato] || x.stato}: ${num(x.n)} ${x.n === 1 ? "progetto" : "progetti"}, ${mw(x.mw)}`).join("; ")}`);
     if (ult.econnextion && ult.econnextion.per_stato.length) dett.push(`richieste di connessione a Terna: ${ult.econnextion.per_stato.map((x) => `${x.stato} ${mw(x.mw)}`).join(", ")}`);
     if (ult.puglia) dett.push(`anagrafe FER della Puglia: ${ult.puglia.per_categoria.map((x) => `${x.nome} ${num(x.n)}, ${mw(x.mw)}`).join("; ")}`);
     if (dett.length) box.appendChild(h("p", "aiuto", `Entro ${num(ult.km, ult.km % 1 ? 1 : 0)} km, per stato dell'iter – ${dett.join(" · ")}.`));
-    const note = ["Colonne: stima dei MW in iter; stima pesata per maturità; progetti in VIA (numero · MW); richieste di connessione a Terna (MW)" + (pu ? "; Puglia: autorizzati e in valutazione dell'anagrafe FER (numero · MW)" : ""),
-      `stima: per ogni comune il massimo tra le fonti (richieste di connessione a Terna, procedure di VIA del MASE e delle regioni${c.fasce.some((f) => f.puglia) ? ", anagrafe FER della Puglia" : ""}), non la somma, perché vedono in buona parte gli stessi progetti; i comuni contano per la quota della loro superficie dentro la fascia`,
-      "progetti in VIA: numero · MW (un progetto su più comuni si divide in parti uguali; VIA favorevoli da più di 5 anni non contate)",
-      "la stima pesata tiene conto di quanto è avanzato l'iter (pesi indicativi, non probabilità di realizzazione)"];
+    const note = ["Colonne: MW in iter (per ogni comune il massimo tra le fonti); richieste di connessione a Terna (MW); progetti in VIA (numero · MW)" + (pu ? "; Puglia: autorizzati e in valutazione dell'anagrafe FER (numero · MW)" : ""),
+      `MW in iter: per ogni comune il massimo tra le fonti (richieste di connessione a Terna, procedure di VIA del MASE e delle regioni${pu ? ", anagrafe FER della Puglia" : ""}), non la somma, perché vedono in buona parte gli stessi progetti; i comuni contano per la quota della loro superficie dentro la fascia`,
+      "progetti in VIA: un progetto su più comuni si divide in parti uguali",
+      "totali lordi per stato, senza pesi"];
     if (c.doppioni_via) note.push(`${num(c.doppioni_via)} ${c.doppioni_via === 1 ? "progetto presente" : "progetti presenti"} in due portali VIA ${c.doppioni_via === 1 ? "contato" : "contati"} una volta`);
     if (c.nota) note.push(c.nota);
     box.appendChild(h("p", "aiuto", `${note.join("; ")}. Solo numeri elaborati: le fonti non permettono di mostrare i singoli progetti.`));
@@ -587,7 +630,8 @@
       det.appendChild(s);
       const es = d.esiti.filter((e) => e.gruppo === gr.gruppo);
       const testoEffetto = (e) => (e.effetto_utente ? `${EFFETTI[e.effetto_utente] || e.effetto_utente}, scelta dell'analista; lettura «${L}»: ${EFFETTI[(e.effetti_originali || {})[L]] || (e.effetti_originali || {})[L] || "–"}`
-        : `${EFFETTI[effetto(e, L)] || effetto(e, L)}${effetto(e, "prudente") !== e.effetto ? `; per legge: ${EFFETTI[e.effetto] || e.effetto}` : ""}`);
+        : `${EFFETTI[effetto(e, L)] || effetto(e, L)}${effetto(e, "prudente") !== e.effetto ? `; lettura «norma»: ${EFFETTI[e.effetto] || e.effetto}` : ""}`)
+        + (e.origine_effetto === "legge" && e.effetto_legge ? "; effetto di legge" : e.origine_effetto === "decisione" && EFFETTI_UTENTE.includes(e.effetto) ? `; decisione di EuGEnio${e.effetto_legge ? `, per legge ${EFFETTI[e.effetto_legge]}` : ""}` : "");
       det.appendChild(R.tabella(["Strato", "Esito", "Quota", "Distanza", "Norma"], es.map((e) => [
         e.nome || e.strato, `${ESITI[e.esito] || e.esito} (${testoEffetto(e)})${e.nota ? ` – ${e.nota}` : ""}`,
         e.esito === "non_disponibile" ? "–" : `${num(100 * (e.quota || 0), 1)} %`, dist(e.distanza_m), e.norma || ""]), { titolo: gr.nome, num: [2, 3] }));
@@ -642,13 +686,16 @@
     if (sa.length) {
       const sc = h("details", "scelte-analista"); sc.open = true;
       sc.appendChild(h("summary", null, `Scelte dell'analista (${sa.length} ${sa.length === 1 ? "strato" : "strati"} con l'effetto cambiato)`));
-      const ori = (r) => ({ norma: r.norma, prudente: r.prudente })[L];
-      const diff = (r) => (ori(r) === r.scelto ? "uguale" : ({ segnala: 1, condiziona: 2, esclude: 3 }[r.scelto] > ({ segnala: 1, condiziona: 2, esclude: 3 }[ori(r)] || 0) ? "più severa" : "meno severa"));
-      sc.appendChild(R.tabella(["Strato", "Scelta per", `Lettura «${L}»`, "Scelta", "Differenza", "Sul terreno"], sa.map((r) => [r.nome || r.strato,
-        r.scelta_da === "strato" ? "strato" : `gruppo «${NOMI_GRUPPI[r.gruppo] || r.gruppo}»`, EFFETTI[ori(r)] || ori(r) || "–", EFFETTI[r.scelto] || r.scelto, diff(r), ESITI[r.esito] || r.esito || "–"]),
+      const ori = (r) => ({ norma: r.norma, prudente: r.prudente })[L], app = (r) => (r.applicato || {})[L] || r.scelto;
+      const diff = (r) => (ori(r) === app(r) ? "uguale" : (GRAVITA[app(r)] > (GRAVITA[ori(r)] || 0) ? "più severa" : "meno severa"));
+      const legge = (r) => { const g = r.legge || {}; return g.effetto ? `${EFFETTI[g.effetto] || g.effetto} (${g.norma || "norma"})` : g.origine === "decisione" ? "nessuno (decisione)" : "–"; };
+      sc.appendChild(R.tabella(["Strato", "Scelta per", `Lettura «${L}»`, "Scelta", "Applicata", "Minimo di legge", "Differenza", "Sul terreno"], sa.map((r) => [r.nome || r.strato,
+        r.scelta_da === "strato" ? "strato" : `gruppo «${NOMI_GRUPPI[r.gruppo] || r.gruppo}»`, EFFETTI[ori(r)] || ori(r) || "–", EFFETTI[r.scelto] || r.scelto, EFFETTI[app(r)] || app(r),
+        legge(r), diff(r), ESITI[r.esito] || r.esito || "–"]),
       { titolo: "Scelte dell'analista" }));
-      const note = [...new Set(sa.filter((r) => r.tetto && r.tetto[L]).map((r) => r.nota))];
-      if (note.length) sc.appendChild(h("p", "aiuto avvertenza-vincoli", `Regola prudente: ${note.join("; ")}.`));
+      // D17: le scelte sotto il minimo di legge sono ignorate o applicate solo fino alla legge (lo dice il server)
+      const avv = [...new Set(sa.map((r) => r.avviso).filter(Boolean))];
+      if (avv.length) sc.appendChild(h("p", "aiuto avvertenza-vincoli", `Effetti di legge: ${avv.join("; ")}.`));
       box.appendChild(sc);
     }
     box.appendChild(chiaveValore([
@@ -685,6 +732,7 @@
       ["Potenza di riferimento", `${kw(d.potenza_kwp)}: ${scelta.potenza_kwp >= d.potenza_kwp ? "la superficie utile basta" : `la superficie utile non basta (ne servono ${m2(d.superficie_necessaria_m2)})`}`],
       ["Pendenza esclusa", `oltre il ${num(par.pendenza_norma_pct ?? 20)} % nella lettura «norma», oltre il ${num(par.pendenza_prudente_pct ?? 15)} % nella «prudente»`],
       ["SIN", par.sin_idonei === false ? "non considerati aree idonee (scelta dell'utente)" : "considerati aree idonee (art. 11-bis D.Lgs. 190/2024)"],
+      ["Strade senza classifica", `fascia di ${num(par.fascia_strade_senza_classifica_m ?? 20)} m (DBTR dell'Emilia-Romagna; predefinita 20 m)`],
       ["Parametri", `margine dai confini ${num(d.margine_m)} m, pezzo minimo ${num(A ? A[tipo].pezzo_min_m2 || d.pezzo_min_m2 : d.pezzo_min_m2)} m²${d.pezzo_min_automatico ? ` (${d.pezzo_min_regola || "dalla potenza"})` : ""}${A && A[tipo].pezzi_scartati ? ` (${num(A[tipo].pezzi_scartati)} pezzi scartati, ${m2breve(A[tipo].scartata_m2)})` : ""}`]]));
     if (A && A[tipo].geometria_riservata) b.appendChild(h("p", "aiuto", "L'area utile non si disegna sulla mappa e non si scarica: la tagliano strati con licenza chiusa, di cui si danno solo le superfici."));
     statoUtile();
@@ -704,11 +752,13 @@
     const cu = d.cumulo || {};
     b.appendChild(h("h4", null, "Impianti FV esistenti per fascia"));
     if ((cu.fasce || []).length && cu.disponibile !== false) {
-      b.appendChild(R.tabella(["Entro", "Impianti", "OSM", "TZ-SAM", "Superficie", "Potenza stimata"], cu.fasce.map((f) => [`${num(f.km, f.km % 1 ? 1 : 0)} km`, num(f.n), num(f.n_osm), num(f.n_tzsam), `${num(f.ettari, 1)} ha`, `${num(f.mwp, 1)} MWp`]),
+      b.appendChild(R.tabella(["Entro", "Impianti", "OSM", "TZ-SAM", "Superficie", "MWp stimati dalla superficie"], cu.fasce.map((f) => [`${num(f.km, f.km % 1 ? 1 : 0)} km`, num(f.n), num(f.n_osm), num(f.n_tzsam), `${num(f.ettari, 1)} ha`, `${num(f.mwp, 1)} MWp`]),
         { titolo: "Cumulo per fascia", num: [1, 2, 3, 4, 5] }));
+      // D16: nota di licenza TZ-SAM sotto la tabella del cumulo (spiega l'asterisco della licenza dei risultati)
+      if (cu.nota_nc) b.appendChild(h("p", "aiuto nota-tzsam", (d.licenze && d.licenze.nota_nc) || "* I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero, con licenza CC BY-NC 4.0: quella parte si può riusare solo per scopi non commerciali."));
       const note = [`Numeri sommati senza doppioni${cu.doppioni ? ` (${num(cu.doppioni)} impianti TZ-SAM già contati con OSM)` : ""}`];
       if (cu.piu_vicino_m !== null && cu.piu_vicino_m !== undefined) note.push(`impianto più vicino a ${dist(cu.piu_vicino_m)}`);
-      if (cu.nota_nc) note.push(cu.nota_nc);
+      note.push("MWp stimati dalla superficie degli impianti");
       const cc = cu.cabina_primaria; if (cc && cc.distanza_m !== undefined) note.push(`cabina primaria più vicina (${cc.nome || cc.codice_cp || "senza nome"}) a ${dist(cc.distanza_m)}`);
       if (cu.nota) note.push(cu.nota);
       b.appendChild(h("p", "aiuto", `${note.join("; ")}. Accendi gli strati «Impianti FV esistenti» sulla mappa per vederli.`));
@@ -759,13 +809,15 @@
   });
 
   // ================================================================== file scaricabili (V3 e V6)
-  // numeri dell'analisi (area utile, per particella, cumulo per fascia, cabina): CC BY 4.0, o CC BY-NC 4.0 dichiarata se ci
-  // sono numeri TZ-SAM; l'area utile in GeoJSON solo se non la taglia nessuno strato con licenza chiusa
-  // tappa 2: CC BY-SA 4.0 se l'analisi usa esiti di strati CC BY-SA (alluvioni ISPRA, IFFI); con TZ-SAM la parte del cumulo resta CC BY-NC
+  // numeri dell'analisi (area utile, per particella, cumulo per fascia, concorrenza, cabina): decisione di Paolo, 02/12/2026
+  // (D16): CC BY 4.0, CC BY-SA 4.0 solo se uno strato CC BY-SA (alluvioni ISPRA, IFFI) trova qualcosa; con numeri TZ-SAM
+  // «CC BY 4.0*» e la nota CC BY-NC per quella parte. L'area utile in GeoJSON ha la stessa licenza della relazione, solo se
+  // non la taglia nessuno strato con licenza chiusa (V3)
   const licenzaNumeri = () => { const d = st.esito || {}, nc = !!(d.cumulo && d.cumulo.nota_nc), sa = !!(d.licenze && d.licenze.numeri === "CC BY-SA 4.0");
     const nomi = sa ? (d.licenze.strati_sa || []).map((x) => x.nome).join(", ") : "";
-    if (sa) return `CC BY-SA 4.0 (usa esiti di strati CC BY-SA 4.0: ${nomi}; chi lo riusa o lo modifica lo distribuisce con la stessa licenza)${nc ? "; i numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero: quella parte è CC BY-NC 4.0, uso non commerciale" : ""}`;
-    return nc ? "CC BY-NC 4.0 (uso non commerciale: contiene numeri derivati da TZ-SAM di TransitionZero)" : "CC BY 4.0"; };
+    const nota = nc ? `; ${(d.licenze && d.licenze.nota_nc) || "* i numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero, con licenza CC BY-NC 4.0: quella parte si può riusare solo per scopi non commerciali"}` : "";
+    if (sa) return `CC BY-SA 4.0${nc ? "*" : ""} (strati CC BY-SA 4.0 trovano vincoli sul terreno o vicino: ${nomi}; chi lo riusa o lo modifica lo distribuisce con la stessa licenza)${nota}`;
+    return `CC BY 4.0${nc ? "*" : ""}${nota}`; };
   const nomeBase = () => { const p = (st.esito && st.esito.particelle) || []; return `vincoli_fv_${p.length ? String(p[0].riferimento).toLowerCase().replace(/[^a-z0-9]+/g, "_") : "terreno"}`; };
   $("scarica-numeri").addEventListener("click", () => {
     const d = st.esito; if (!d) return;
@@ -777,17 +829,44 @@
     { titolo: "Impianti FV esistenti per fascia (OSM e TZ-SAM sommati senza doppioni)", intestazioni: ["Entro km", "Impianti", "di cui OSM", "di cui TZ-SAM", "Ettari", "MWp stimati"],
       righe: (cu.fasce || []).map((f) => [f.km, f.n, f.n_osm, f.n_tzsam, f.ettari, f.mwp]) },
     { titolo: "Cabina primaria più vicina", intestazioni: ["Cabina", "Distanza m", "Saturazione", "Area GSE (solo codice)"], righe: cp ? [[cp.nome || cp.codice_cp || "", cp.distanza_m, cp.livello || "", cp.area_gse || ""]] : [] },
+    ...sezioniConcorrenza(d.concorrenza),
     { titolo: "Giudizio e parametri", intestazioni: ["Voce", "Valore"], righe: [["Giudizio", (d.giudizi && d.giudizi[L] || d).giudizio], ["Classe delle aree idonee", (d.idoneita || {}).classe || ""],
       ["Lettura", L], ["Margine dai confini m", d.margine_m], ["Pezzo minimo m²", A ? A[d.tipo].pezzo_min_m2 : d.pezzo_min_m2], ["Pendenza esclusa norma %", par.pendenza_norma_pct], ["Pendenza esclusa prudente %", par.pendenza_prudente_pct],
-      ["SIN aree idonee", par.sin_idonei === false ? "no" : "sì"]] },
-    { titolo: "Scelte dell'analista (effetto cambiato rispetto alla lettura)", intestazioni: ["Strato", "Scelta per", "Lettura norma", "Lettura prudente", "Scelta", `Rispetto a «${L}»`, "Nota"],
-      righe: (d.scelte_analista || []).map((r) => [r.nome || r.strato, r.scelta_da === "strato" ? "strato" : `gruppo ${r.gruppo}`, r.norma, r.prudente, r.scelto, (r.differenza || {})[L] || r.differenza_lettura, r.nota || ""]) }];
-    R.csv(`${nomeBase()}_numeri.csv`, sez, [`Licenza di questo file: ${licenzaNumeri()}`, ...(cu.nota_nc ? [cu.nota_nc] : []),
+      ["SIN aree idonee", par.sin_idonei === false ? "no" : "sì"], ["Fascia strade senza classifica m", par.fascia_strade_senza_classifica_m ?? 20]] },
+    { titolo: "Scelte dell'analista (effetto cambiato rispetto alla lettura; mai sotto il minimo di legge)", intestazioni: ["Strato", "Scelta per", "Lettura norma", "Lettura prudente", "Scelta",
+      "Applicata norma", "Applicata prudente", "Minimo di legge", "Norma del minimo", `Rispetto a «${L}»`, "Avviso"],
+      righe: (d.scelte_analista || []).map((r) => [r.nome || r.strato, r.scelta_da === "strato" ? "strato" : `gruppo ${r.gruppo}`, r.norma, r.prudente, r.scelto,
+        (r.applicato || {}).norma || r.scelto, (r.applicato || {}).prudente || r.scelto, (r.legge || {}).effetto || "", (r.legge || {}).norma || "", (r.differenza || {})[L] || r.differenza_lettura, r.avviso || r.nota || ""]) }];
+    R.csv(`${nomeBase()}_numeri.csv`, sez, [`Licenza di questo file: ${licenzaNumeri()}`,
+      ...(d.concorrenza && d.concorrenza.disponibile ? ["Concorrenza sulla rete: solo numeri aggregati per fascia (fonti con licenza non dichiarata o riservata: Terna, MASE, portali regionali, SIT Puglia); nessun dato dei singoli progetti"] : []),
       ...(d.fonti || []).map((f) => `Fonte: ${f.testo}`), d.avvertenza || ""]);
   });
   // area utile in GeoJSON (V3, tappa 5): un elemento per scenario dove la geometria si può dare; gemella di
   // fv_vincoli.analisi.area_utile_geojson (stesse proprietà). Licenza CC BY 4.0, CC BY-SA 4.0 se la tagliano strati CC BY-SA.
-  const licenzaUtile = (a) => ((a.tagliata_da || []).some((t) => /SA/i.test(t.licenza || "")) ? "CC BY-SA 4.0" : "CC BY 4.0");
+  // D16: stessa licenza della relazione (CC BY-SA 4.0 solo se uno strato CC BY-SA trova qualcosa)
+  const licenzaUtile = (a) => { const l = st.esito && st.esito.licenze && st.esito.licenze.area_utile;
+    return l === "CC BY 4.0" || l === "CC BY-SA 4.0" ? l : (a.tagliata_da || []).some((t) => /SA/i.test(t.licenza || "")) ? "CC BY-SA 4.0" : "CC BY 4.0"; };
+  // D4 (decisione di Paolo, 02/12/2026): concorrenza nel CSV, solo numeri aggregati per fascia (colonne per stato, righe a
+  // parte D2, Econnextion, fonte prevalente) e una riga per la cabina primaria (distanza, saturazione)
+  function sezioniConcorrenza(c) {
+    if (!c || !c.disponibile || !(c.fasce || []).length) return [];
+    const stv = (f, k) => ((f.via || {}).per_stato || []).find((x) => x.stato === k) || {}, ap = (f, k) => ((f.via || {}).a_parte || []).find((x) => x.stato === k) || {};
+    const stati = [...new Set(c.fasce.flatMap((f) => ((f.econnextion || {}).per_stato || []).map((x) => x.stato)))];
+    const pu = c.fasce.some((f) => f.puglia), cat = (f, k) => ((f.puglia || {}).per_categoria || []).find((x) => x.categoria === k) || {};
+    const righe = c.fasce.map((f) => { const fp = f.fonte_prevalente || {};
+      return [f.km, f.n_comuni, f.stima_mw, stv(f, "preliminare").n, stv(f, "preliminare").mw, stv(f, "in_corso").n, stv(f, "in_corso").mw, stv(f, "positivo").n, stv(f, "positivo").mw,
+        ap(f, "scaduto").n, ap(f, "scaduto").mw, ap(f, "sconosciuto").n, ap(f, "sconosciuto").mw, (f.econnextion || {}).mw,
+        ...stati.map((k) => (((f.econnextion || {}).per_stato || []).find((x) => x.stato === k) || {}).mw),
+        ...(pu ? [cat(f, "in_valutazione").n, cat(f, "in_valutazione").mw, cat(f, "autorizzato").n, cat(f, "autorizzato").mw] : []),
+        fp.econnextion, fp.via, fp.puglia]; });
+    const cc = c.cabina_primaria;
+    return [{ titolo: "Concorrenza sulla rete: progetti FV in iter per fascia (totali lordi, solo numeri aggregati)", intestazioni: ["Entro km", "Comuni", "MW in iter (massimo tra le fonti)",
+      "VIA preliminare n", "VIA preliminare MW", "VIA in corso n", "VIA in corso MW", "VIA favorevole n", "VIA favorevole MW",
+      "VIA favorevoli scadute (più di 5 anni) n, fuori totale", "VIA favorevoli scadute MW, fuori totale", "Esito non noto n, fuori totale", "Esito non noto MW, fuori totale",
+      "Richieste a Terna MW", ...stati.map((k) => `Terna ${k} MW`), ...(pu ? ["Puglia in valutazione n", "Puglia in valutazione MW", "Puglia autorizzati n", "Puglia autorizzati MW"] : []),
+      "Comuni con fonte prevalente Terna", "Comuni con fonte prevalente VIA", "Comuni con fonte prevalente Puglia"], righe },
+    { titolo: "Concorrenza: cabina primaria più vicina", intestazioni: ["Cabina", "Distanza m", "Saturazione"], righe: cc ? [[cc.nome || cc.codice_cp || "", cc.distanza_m, cc.livello || ""]] : [] }];
+  }
   function geojsonUtile() {
     const d = st.esito; if (!d || !d.aree) return null;
     const L = lettura(), A = d.aree[L] || {}, pr = d.proprieta_area_utile || {}, features = [], fuori = [];

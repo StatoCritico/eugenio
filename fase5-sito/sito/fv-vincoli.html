@@ -303,6 +303,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <label>Pezzo minimo utile (m²) <input id="pezzo" type="number" min="0" max="1000000" step="100" placeholder="dalla potenza" data-collegamento="pezzo"></label>
           <label>Pendenza esclusa, lettura «norma» (%) <input id="pendenza-norma" type="number" min="1" max="100" step="1" value="20" data-collegamento="pn"></label>
           <label>Pendenza esclusa, lettura «prudente» (%) <input id="pendenza-prudente" type="number" min="1" max="100" step="1" value="15" data-collegamento="pp"></label>
+          <label>Fascia delle strade senza classifica (m) <input id="fascia-strade" type="number" min="0" max="100" step="1" value="20" data-collegamento="fs"></label>
         </div>
         <label class="casella"><input id="sin-idonei" type="checkbox" checked data-collegamento="sin"> Considera i SIN (siti di
           interesse nazionale per le bonifiche) aree idonee</label>
@@ -310,7 +311,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           vuoto il campo, il pezzo minimo dipende dalla potenza: il 20 % della superficie necessaria (1,4 ha/MWp a terra, 2,5
           in agrivoltaico) e almeno 2.000 m². Le parti con pendenza oltre la soglia della lettura scelta si tolgono dall'area
           utile (predefinite 20 % e 15 %). I SIN sono aree idonee per l'art. 11-bis del D.Lgs. 190/2024: togliendo la spunta
-          un terreno in un SIN non è più «idoneo». Tutti i valori finiscono nel collegamento e nella relazione.</p>
+          un terreno in un SIN non è più «idoneo». Le strade del database topografico dell'Emilia-Romagna senza la classifica
+          del Codice della strada hanno una fascia di rispetto di 20 m (come le strade di tipo F), che puoi cambiare; le fasce
+          sono quelle fuori dai centri abitati, perché il perimetro dei centri abitati non è disponibile. Tutti i valori
+          finiscono nel collegamento e nella relazione.</p>
       </details>
       <details class="parametri-vincoli personalizza-vincoli" id="personalizza-box">
         <summary>Personalizza gli effetti dei vincoli <span class="aiuto-breve" id="conta-personalizza"></span></summary>
@@ -318,9 +322,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           quello della lettura scelta (<b>esclude</b> toglie la parte coperta dall'area utile, <b>condiziona</b> chiede
           un'autorizzazione, <b>da verificare</b> la segnala). La scelta di uno strato vale più di quella del suo gruppo e
           vale in tutte e due le letture. Le aree idonee non cambiano: seguono le regole di legge.</p>
-        <p class="aiuto avvertenza-vincoli">Regola prudente: se togli l'esclusione a uno strato che per legge (o per
-          decisione di EuGEnio, come Natura 2000 e parchi) esclude, e lo strato tocca il terreno, il giudizio non può essere
-          migliore di «critico».</p>
+        <p class="aiuto avvertenza-vincoli">Gli effetti imposti dalla legge non si possono allentare (lucchetto con la
+          norma): puoi cambiare solo le decisioni di EuGEnio (letture prudenti, Natura 2000 e parchi, soglie), fino al minimo
+          di legge. Per esempio Natura 2000 esclude per decisione, ma per legge serve comunque la valutazione di incidenza:
+          al più «condiziona». Una scelta di gruppo sotto la legge vale solo fino a quella, e il risultato lo dice.</p>
         <div id="personalizza" class="personalizza"><p class="aiuto">Gli strati arrivano dal server…</p></div>
         <div class="riga-campi"><button class="bottone secondario piccolo" id="azzera-personalizza" type="button">Torna agli effetti della lettura</button></div>
       </details>
