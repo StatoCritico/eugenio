@@ -582,6 +582,9 @@ def esegui(r: Analisi) -> dict:
     # tappa 5: proprietà del GeoJSON dell'area utile e risposte brevi, ora con le particelle e la cabina del server
     out["proprieta_area_utile"] = FA.proprieta_area_utile(out)
     out["risposte"] = {l: FA.risposte_domande(out, l) for l in FA.LETTURE}
+    # D9 (decisione di Paolo, 02/12/2026): allegati ricomposti con il comune e le particelle del server
+    if hasattr(FA, "calcola_allegati"):
+        out["allegati"] = FA.calcola_allegati(out, FV.registro())
     # tappa 2, «solo elaborazioni»: ultimo controllo dopo le aggiunte del server (nessuna geometria fuori dal terreno o
     # sotto chiavi non previste; gli strati con mostrabile = false entrano solo nel retino unico della parte esclusa)
     try:
