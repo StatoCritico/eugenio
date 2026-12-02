@@ -6,10 +6,12 @@ in CC BY-SA.
   collegamento per il vincolo vero: visualizzatore del MiC e, dove c'è, geoportale della Regione.
 - **Usi civici**: dove il dato manca (archivio non pronto) o è solo puntuale e indicativo (Regioni senza poligoni nel
   SITAP), l'esito dice «da chiedere al Comune».
-- **Licenza dei risultati**: se l'analisi usa gli esiti di strati CC BY-SA 4.0 (mosaicatura ISPRA delle alluvioni,
-  inventario IFFI) la relazione PDF, il CSV dei numeri e la pagina dichiarano CC BY-SA 4.0 (come i file con i dati
-  pluviometrici del DPC: campo `licenza` di `report.Documento`); il GeoJSON dell'area utile resta **CC BY 4.0** per
-  decisione di Paolo. Gli strati con licenza non dichiarata o chiusa (`mostrabile = false`) si usano solo per le
+- **Licenza dei risultati** (decisione di Paolo, 02/12/2026, D16): la relazione PDF, la pagina, il CSV dei numeri e il
+  GeoJSON dell'area utile diventano CC BY-SA 4.0 **solo se uno strato CC BY-SA 4.0** (mosaicatura ISPRA delle alluvioni,
+  inventario IFFI) **trova qualcosa** sul terreno o vicino (interferenza, fascia, vicino), non se è solo letto con esito
+  «nessuna interferenza» (come i file con i dati pluviometrici del DPC: campo `licenza` di `report.Documento`). I numeri
+  del cumulo con dati TZ-SAM (CC BY-NC 4.0) hanno la loro nota sotto la tabella e un asterisco dopo la licenza nel piè di
+  pagina («CC BY 4.0*»): la licenza dei risultati non cambia. Gli strati con licenza non dichiarata o chiusa (`mostrabile = false`) si usano solo per le
   elaborazioni: di loro non esce nessuna geometria (`solo_elaborazioni`), la parte esclusa entra solo nel retino unico.
 
 Niente rete, niente GDAL: lo usa anche l'api.
@@ -115,14 +117,19 @@ def _sa(testo) -> bool:
     return "BY-SA" in t and "NC" not in t
 
 
+TROVATO = ("interferenza", "fascia", "vicino")
+NOTA_NC = ("* I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero, con licenza CC BY-NC 4.0: "
+           "quella parte si può riusare solo per scopi non commerciali.")
+
+
 def strati_sa(esiti: list[dict], strati: list[dict] | None = None) -> list[dict]:
-    """Strati CC BY-SA i cui esiti l'analisi ha davvero usato (archivio letto: ogni esito tranne «non_disponibile», anche
-    «nessuna interferenza», che è comunque un risultato ricavato da quei dati)."""
+    """Strati CC BY-SA che hanno trovato qualcosa (interferenza, fascia o vicino): solo questi rendono CC BY-SA i risultati
+    (D16, decisione di Paolo, 02/12/2026). Un esito «nessuna interferenza» o «non_disponibile» non conta."""
     per_id = {s.get("id"): s for s in strati or []}
     out, visti = [], set()
     for e in esiti:
         sid = e.get("strato")
-        if e.get("esito") == "non_disponibile" or sid in visti:
+        if e.get("esito") not in TROVATO or sid in visti:
             continue
         s = per_id.get(sid, {})
         if _sa(e.get("licenza")) or (not e.get("licenza") and _sa(s.get("licenza"))):
@@ -133,23 +140,24 @@ def strati_sa(esiti: list[dict], strati: list[dict] | None = None) -> list[dict]
 
 
 def licenze(esiti: list[dict], strati: list[dict] | None = None, cumulo: dict | None = None) -> dict:
-    """Licenze dei risultati di un'analisi: `relazione` (PDF e pagina), `numeri` (CSV), `area_utile` (GeoJSON, sempre CC
-    BY 4.0: decisione di Paolo), con l'elenco degli strati CC BY-SA usati e i testi da mostrare. I numeri del cumulo con
-    dati TZ-SAM restano dichiarati a parte (CC BY-NC 4.0, `nota_nc` del cumulo)."""
+    """Licenze dei risultati di un'analisi (D16, decisione di Paolo, 02/12/2026): `relazione` (PDF e pagina), `numeri`
+    (CSV) e `area_utile` (GeoJSON) sono la stessa, CC BY-SA 4.0 solo se uno strato CC BY-SA trova qualcosa, altrimenti
+    CC BY 4.0. Con dati TZ-SAM nel cumulo (`nota_nc`) la licenza non cambia: `asterisco` = «CC BY 4.0*» nel piè di
+    pagina e `nota_nc` (NOTA_NC) sotto la tabella del cumulo spiega l'asterisco."""
     sa = strati_sa(esiti, strati)
     nc = bool((cumulo or {}).get("nota_nc"))
     lic = BY_SA if sa else BY
     nomi = ", ".join(x["nome"] for x in sa)
     if sa:
-        testo = (f"Licenza dei risultati: {BY_SA}, perché l'analisi usa gli esiti di strati distribuiti con licenza "
-                 f"{BY_SA} ({nomi}): chi riusa o modifica la relazione, la pagina o il CSV deve distribuirli con la "
-                 f"stessa licenza. Il GeoJSON dell'area utile resta {BY}.")
+        testo = (f"Licenza dei risultati: {BY_SA}, perché strati distribuiti con licenza {BY_SA} ({nomi}) trovano "
+                 f"vincoli sul terreno o vicino: chi riusa o modifica la relazione, la pagina, il CSV o il GeoJSON "
+                 f"dell'area utile deve distribuirli con la stessa licenza.")
     else:
         testo = f"Licenza dei risultati: {BY}."
     if nc:
-        testo += (" I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero: quella parte è "
-                  "CC BY-NC 4.0 (uso non commerciale).")
-    return {"relazione": lic, "numeri": lic, "area_utile": BY, "url": URL[lic], "strati_sa": sa, "nc": nc, "testo": testo}
+        testo = testo.replace(f": {lic}", f": {lic}*", 1) + " " + NOTA_NC
+    return {"relazione": lic, "numeri": lic, "area_utile": lic, "url": URL[lic], "strati_sa": sa, "nc": nc,
+            "asterisco": nc, "nota_nc": NOTA_NC if nc else "", "testo": testo}
 
 
 # ---------------------------------------------------------------------------------------------- solo elaborazioni

@@ -109,8 +109,8 @@ TETTO_SCELTE = "critico"
 NOTA_TETTO = ("esclusione tolta per scelta dell'analista a «{nome}», che per legge o per decisione di EuGEnio esclude: il "
               "giudizio non può essere migliore di «critico»")
 # Area utile scaricabile (V3, Paolo 30/11; licenza CC BY 4.0 per decisione di Paolo): solo se tutti gli strati che la
-# tagliano sono «mostrabili» e senza stime. Se la taglia uno strato CC BY-SA (alluvioni ISPRA, IFFI) il file diventa CC
-# BY-SA 4.0, come la relazione che usa quei dati (DA CONFERMARE: è un'eccezione alla decisione «CC BY 4.0»).
+# tagliano sono «mostrabili» e senza stime. CC BY-SA 4.0 quando lo è la relazione, cioè se uno strato CC BY-SA trova
+# qualcosa (decisione di Paolo, 02/12/2026, D16: GeoJSON allineato alla relazione).
 LICENZA_AREA_UTILE = "CC BY 4.0"
 CONFRONTO_MAX = 5                # analisi messe a confronto nella pagina e nell'appendice del PDF (questa compresa)
 
@@ -840,8 +840,13 @@ def proprieta_area_utile(esito: dict) -> dict:
             "attribuzione_particelle": CATASTO["testo"], "avvertenza": AVVERTENZA_FILE, "versione": esito.get("versione", VERSIONE)}
 
 
-def licenza_area_utile(area: dict) -> str:
-    """CC BY 4.0 (decisione di Paolo), CC BY-SA 4.0 se la tagliano strati CC BY-SA (da confermare)."""
+def licenza_area_utile(area: dict, esito: dict | None = None) -> str:
+    """Licenza del GeoJSON dell'area utile (D16, decisione di Paolo, 02/12/2026): la stessa della relazione
+    (`esito["licenze"]["area_utile"]`), CC BY-SA 4.0 se uno strato CC BY-SA trova qualcosa; senza l'esito, CC BY-SA 4.0
+    se la tagliano strati CC BY-SA (che quindi hanno trovato qualcosa), altrimenti CC BY 4.0."""
+    lic = ((esito or {}).get("licenze") or {}).get("area_utile")
+    if lic in ("CC BY 4.0", "CC BY-SA 4.0"):
+        return lic
     return "CC BY-SA 4.0" if any("SA" in str(t.get("licenza", "")).upper() for t in area.get("tagliata_da") or []) \
         else LICENZA_AREA_UTILE
 
@@ -859,7 +864,7 @@ def area_utile_geojson(esito: dict, lettura: str | None = None) -> dict:
         if not a.get("geometria"):
             fuori.append({"scenario": NOMI_SCENARI[sc], "motivo": a.get("motivo_non_scaricabile") or "geometria non disponibile"})
             continue
-        lic = licenza_area_utile(a)
+        lic = licenza_area_utile(a, esito)
         licenze.append(lic)
         attr = [pr["attribuzione_particelle"]] + [t.get("attribuzione") or f"{t['nome']} ({t.get('licenza', '')})"
                                                   for t in a.get("tagliata_da") or []]

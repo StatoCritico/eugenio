@@ -4,7 +4,7 @@
   correzioni applicate da scarico e costruzione; zone di prova (Murgia, Rimini);
 - «solo elaborazioni»: nessuna geometria di uno strato `mostrabile = false` esce dall'analisi (solo il retino unico,
   dentro il terreno);
-- licenza dei risultati (CC BY-SA 4.0 con gli esiti di alluvioni e IFFI; area utile sempre CC BY 4.0);
+- licenza dei risultati (CC BY-SA 4.0 solo se alluvioni o IFFI trovano qualcosa, anche per l'area utile: D16);
 - nota «cartografia ricognitiva, non certificativa» e usi civici «da chiedere al Comune».
 Nessuna rete.
 """
@@ -210,12 +210,21 @@ def test_solo_elaborazioni_toglie_geometrie_fuori_posto():
 
 
 # ---------------------------------------------------------------------------------------------- 3. licenza CC BY-SA
-def test_licenza_cc_by_sa_se_si_usano_alluvioni_o_iffi(dati):
+def test_licenza_cc_by_sa_solo_se_lo_strato_trova_qualcosa(dati):
+    """D16 (decisione di Paolo, 02/12/2026): CC BY-SA solo se uno strato CC BY-SA trova qualcosa (interferenza, fascia,
+    vicino), non se è solo letto con esito «nessuna interferenza»; GeoJSON allineato alla relazione."""
+    d = FA.analizza(T, 900, cer=False, dati=dati, strati=STRATI, regione="Puglia")
+    lic = d["licenze"]                                     # alluvioni lontane: «nessuna» → CC BY
+    assert lic["relazione"] == lic["numeri"] == lic["area_utile"] == "CC BY 4.0" and not lic["strati_sa"]
+    # alluvioni vicine (entro 500 m): «vicino» → CC BY-SA per relazione, CSV e GeoJSON
+    FR.scrivi_archivio(dati / "alluvioni_p3.sqlite", {"id": "alluvioni_p3", "licenza": "CC BY-SA 4.0"},
+                       [(box(16.4575, 40.800, 16.458, 40.804), "P3", "alluvione", {})])
     d = FA.analizza(T, 900, cer=False, dati=dati, strati=STRATI, regione="Puglia")
     lic = d["licenze"]
-    assert lic["relazione"] == lic["numeri"] == "CC BY-SA 4.0" and lic["area_utile"] == "CC BY 4.0"
+    assert lic["relazione"] == lic["numeri"] == lic["area_utile"] == "CC BY-SA 4.0"
     assert [x["strato"] for x in lic["strati_sa"]] == ["alluvioni_p3"]          # IFFI non disponibile: non usato
-    assert "by-sa/4.0" in lic["url"] and "stessa licenza" in lic["testo"] and "resta CC BY 4.0" in lic["testo"]
+    assert "by-sa/4.0" in lic["url"] and "stessa licenza" in lic["testo"] and "GeoJSON" in lic["testo"]
+    assert FA.licenza_area_utile({"tagliata_da": []}, d) == "CC BY-SA 4.0"
     # senza l'archivio delle alluvioni (esito «non disponibile») niente SA
     (dati / "alluvioni_p3.sqlite").unlink()
     d = FA.analizza(T, 900, cer=False, dati=dati, strati=STRATI, regione="Puglia")
@@ -224,12 +233,16 @@ def test_licenza_cc_by_sa_se_si_usano_alluvioni_o_iffi(dati):
 
 def test_licenze_con_cumulo_nc():
     es = [{"strato": "iffi_frane", "nome": "IFFI", "esito": "vicino", "licenza": "CC BY-SA 4.0"},
+          {"strato": "alluvioni_p3", "nome": "P3", "esito": "nessuna", "licenza": "CC BY-SA 4.0"},     # letto, niente trovato
           {"strato": "tz", "esito": "nessuna", "licenza": "CC BY-NC 4.0"},
           {"strato": "nc_sa", "esito": "nessuna", "licenza": "CC BY-NC-SA 3.0 IT"}]
     lic = AV.licenze(es, [], {"nota_nc": "include dati TZ-SAM"})
-    assert lic["relazione"] == "CC BY-SA 4.0" and lic["nc"] and "CC BY-NC 4.0 (uso non commerciale)" in lic["testo"]
+    # D16: la licenza resta quella dei risultati, con l'asterisco spiegato dalla nota TZ-SAM
+    assert lic["relazione"] == "CC BY-SA 4.0" and lic["nc"] and lic["asterisco"] and "CC BY-SA 4.0*" in lic["testo"]
+    assert lic["nota_nc"].startswith("* ") and "CC BY-NC 4.0" in lic["nota_nc"]
     assert [x["strato"] for x in lic["strati_sa"]] == ["iffi_frane"]
-    assert AV.licenze([], [], None) == {**AV.licenze([], [], None), "relazione": "CC BY 4.0", "area_utile": "CC BY 4.0"}
+    vuote = AV.licenze([], [], None)
+    assert vuote["relazione"] == vuote["area_utile"] == "CC BY 4.0" and not vuote["asterisco"] and vuote["nota_nc"] == ""
 
 
 def test_registro_alluvioni_e_iffi_sono_cc_by_sa():
