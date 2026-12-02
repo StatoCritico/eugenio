@@ -28,7 +28,9 @@ nell'ora (vedi `Valutazioni`). Le risposte dicono quante ne restano (X-EuGEnio-V
                                                   browser)} → § 5 del contratto
 
                                                   "effetti_utente" ({id strato o gruppo: esclude | condiziona | segnala},
-                                                  riquadro «Personalizza», tappa 5)
+                                                  riquadro «Personalizza», tappa 5: mai sotto il minimo di legge, D17,
+                                                  scelte ignorate o ridotte con l'avviso in «avvisi_scelte»),
+                                                  "fascia_strade_senza_classifica_m" (20 m, D13)
   POST /api/fv-vincoli/relazione?formato=pdf      stesso corpo → relazione di fattibilità (PDF, report.py); con
                                                   "confronto" (al più 4 corpi di altre analisi della sessione) e
                                                   "confronto_fascia_km" anche l'appendice «Confronto» (le analisi si
@@ -455,8 +457,10 @@ class Analisi(BaseModel):
     pendenza_prudente_pct: float | None = Field(None, ge=1, le=100)  # None: 15 %
     sin_idonei: bool = True                                         # «Considera i SIN aree idonee» (predefinita sì)
     area_gse: str | None = Field(None, max_length=20)
-    # tappa 5: effetti scelti dall'utente per gruppo o strato (applicati dopo la lettura; regola prudente in analisi.py)
+    # tappa 5: effetti scelti dall'utente per gruppo o strato (applicati dopo la lettura, mai sotto il minimo di legge: D17)
     effetti_utente: dict[str, Literal["esclude", "condiziona", "segnala"]] | None = Field(None, max_length=80)
+    # D13 (decisione di Paolo, 02/12/2026): fascia delle strade senza classifica del DBTR, None = 20 m
+    fascia_strade_senza_classifica_m: float | None = Field(None, ge=0, le=100)
 
     @field_validator("effetti_utente")
     @classmethod
@@ -555,7 +559,8 @@ def esegui(r: Analisi) -> dict:
                       rete=rete_vicina, particelle=parti or None, soglia_pendenza_pct=r.soglia_pendenza_pct,
                       pendenza_norma_pct=r.pendenza_norma_pct, pendenza_prudente_pct=r.pendenza_prudente_pct,
                       sin_idonei=r.sin_idonei, cabine=cabine_vicine(t.centroid.x, t.centroid.y),
-                      effetti_utente=r.effetti_utente)
+                      effetti_utente=r.effetti_utente,
+                      fascia_strade_senza_classifica_m=r.fascia_strade_senza_classifica_m)
     # «Cosa c'è intorno?»: distanza dalla cabina primaria più vicina anche tra i numeri del cumulo (decisione delle 20:00)
     cp = (out.get("rete") or {}).get("piu_vicina")
     if cp and isinstance(out.get("cumulo"), dict):        # con la saturazione di e-distribuzione, se c'è
@@ -612,20 +617,23 @@ def info(request: Request):
                                            "fonte", "url", "licenza", "attribuzione", "copertura", "mostrabile")}
                    | {"pronto": f.exists(), "anno": i.get("anno") or i.get("edizione") or "", "data": i.get("data_costruzione", ""),
                       "personalizzabile": FA.personalizzabile(FA.esito_registro(s), s),
-                      "vieta": FA.vieta(s["id"], FA.esito_registro(s), s)})
+                      # D17: origine dell'effetto (legge | decisione), minimo di legge e lucchetto
+                      "origine_effetto": FV.legge(s)["origine"], "effetto_legge": FV.legge(s)["effetto"],
+                      "norma_legge": FV.legge(s)["norma"], "bloccato": FA.bloccato(s)})
     return {"disponibile": True, "versione": FV.VERSIONE, "strati": out, "gruppi": FV.NOMI_GRUPPI,
             "moduli": {n: FV.modulo(n) is not None for n in FV.moduli(strati) + ["idonee", "cumulo", "sole"]},
             "limite_cer_kwp": FA.LIMITE_CER_KWP, "ha_mwp": FA.HA_MWP, "margine_m": FA.MARGINE_M,
             "pezzo_min_assoluto": FA.PEZZO_MIN_ASSOLUTO, "pezzo_min_quota": FA.PEZZO_QUOTA, "pezzo_min_regola": FA.REGOLA_PEZZO,
             "pendenza_pct": FA.PENDENZA_PCT, "sin_idonei": FA.SIN_IDONEI, "letture": list(FA.LETTURE),
+            "fascia_strade_senza_classifica_m": FA.FASCIA_STRADE_SENZA_CLASSIFICA_M,
             "lettura_predefinita": FA.LETTURA_PREDEFINITA, "fasce_km": list(FI.FASCE_KM),
             "fasce_max_km": FI.FASCE_MAX_KM, "fasce_max_n": FI.FASCE_MAX_N,
             "cumulo": [{k: a.get(k) for k in ("id", "nome", "sigla", "licenza", "attribuzione", "url", "nota", "mostrabile")}
                        | {"pronto": (d / f"{a['id']}.sqlite").exists()} for a in FI.archivi(strati).values()],
             "verifiche_non_fatte": [dict(v) for v in FA.VERIFICHE_NON_FATTE],
             "domande": [{**x, "gruppi": list(x["gruppi"])} for x in FA.DOMANDE], "avvertenza": AVVERTENZA,
-            # tappa 5: «Personalizza» (effetti ammessi, regola prudente) e confronto tra analisi
-            "effetti_utente": list(FA.EFFETTI_UTENTE), "nota_tetto": FA.NOTA_TETTO.format(nome="…"),
+            # tappa 5: «Personalizza» (effetti ammessi; D17: mai sotto il minimo di legge) e confronto tra analisi
+            "effetti_utente": list(FA.EFFETTI_UTENTE), "alias_strati": {k: list(v) for k, v in FA.ALIAS_STRATI.items()},
             "confronto_max": FA.CONFRONTO_MAX, "licenza_area_utile": FA.LICENZA_AREA_UTILE}
 
 

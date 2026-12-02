@@ -269,6 +269,9 @@ class Documento(_Base):
     # (22/11/2026) licenza dei dati del documento: CC BY-SA 4.0 per i file con dati «share alike» (dati pluviometrici del
     # DPC): cambia i testi della licenza in avvertenze e piè di pagina (_lic)
     licenza: Literal["CC BY 4.0", "CC BY-SA 4.0"] = "CC BY 4.0"
+    # (02/12/2026, fase 18, D16) asterisco dopo la licenza nel piè di pagina («CC BY 4.0*»): una parte dei dati ha una
+    # licenza diversa (es. numeri TZ-SAM, CC BY-NC 4.0), spiegata da una nota nel documento
+    asterisco_licenza: bool = False
     sottotitolo: Breve | None = None
     data: dt.date | dt.datetime | None = None          # vuota = oggi
     nome_file: Annotated[str, StringConstraints(max_length=120)] | None = None   # senza estensione
@@ -370,6 +373,8 @@ def _dec(t: Tabella, j: int) -> int | None:
 def _lic(doc: Documento, testo: str) -> str:
     """Testo di licenza adattato al documento: con CC BY-SA 4.0 (dati pluviometrici del DPC, 22/11/2026) la licenza, il suo
     nome, il collegamento e l'obbligo di condividere i lavori derivati con la stessa licenza."""
+    if getattr(doc, "asterisco_licenza", False):       # D16: «CC BY 4.0*» nel piè di pagina (la nota spiega l'asterisco)
+        testo = testo.replace("4.0 citando", "4.0* citando").replace("(CC BY 4.0)", "(CC BY 4.0*)")
     if getattr(doc, "licenza", "CC BY 4.0") != "CC BY-SA 4.0":
         return testo
     return (testo.replace("CC BY 4.0", "CC BY-SA 4.0")

@@ -805,7 +805,11 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     if scelta["geometria_riservata"]:
         nota_sup += "; " + NOTA_RISERVATA
     esiti_out = [{**{k: v for k, v in e.items() if not str(k).startswith("_")},
-                  "effetto_prudente": effetto_letto(e, per_id.get(e.get("strato")), "prudente")} for e in esiti]
+                  "effetto_prudente": effetto_letto(e, per_id.get(e.get("strato")), "prudente"),
+                  # D17: effetto di legge o decisione, con il minimo di legge (pagina: lucchetto e norma)
+                  "origine_effetto": e.get("origine_effetto") or legge(per_id.get(e.get("strato")))["origine"],
+                  "effetto_legge": minimo_legge(e, per_id.get(e.get("strato")))["effetto"],
+                  "norma_legge": minimo_legge(e, per_id.get(e.get("strato")))["norma"]} for e in esiti]
     out = senza_private({
         "terreno": mapping(terreno), "superficie_m2": round(sup, 1), "utilizzabile_m2": utile,
         "utilizzabile": scelta["geometria"], "esclusa": scelta["esclusa_geometria"], "margine_m": margine_m,

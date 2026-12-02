@@ -302,6 +302,11 @@ def _tabella_gruppi(esito: dict, gruppi_id, gruppi_sem: dict, nomi: dict) -> lis
                        f"{EFFETTI.get(o.get('norma'), o.get('norma') or '—')}, prudente: {EFFETTI.get(o.get('prudente'), o.get('prudente') or '—')}")
             elif ep and ep != e.get("effetto"):
                 eff += f"; prudente: {EFFETTI.get(ep, ep)}"
+            if e.get("origine_effetto") == "legge" and e.get("effetto_legge"):      # D17
+                eff += "; effetto di legge"
+            elif e.get("origine_effetto") == "decisione" and e.get("effetto") in ("esclude", "condiziona", "segnala"):
+                eff += "; decisione di EuGEnio" + (f", per legge {EFFETTI.get(e['effetto_legge'], e['effetto_legge'])}"
+                                                   if e.get("effetto_legge") else "")
             righe.append([e.get("nome") or e["strato"], f"{ESITI.get(e['esito'], e['esito'])} ({eff})",
                           None if e["esito"] == "non_disponibile" else round(100 * float(e.get("quota") or 0), 1),
                           None if e.get("distanza_m") is None else round(float(e["distanza_m"])),
@@ -327,8 +332,8 @@ def nota_gruppo(esito: dict, gruppo: str) -> str:
 
 
 def licenza_relazione(esito: dict) -> str:
-    """Licenza del documento (report.Documento.licenza): CC BY-SA 4.0 se l'analisi usa esiti di strati CC BY-SA
-    (alluvioni ISPRA, IFFI: tappa 2), altrimenti CC BY 4.0."""
+    """Licenza del documento (report.Documento.licenza): CC BY-SA 4.0 solo se uno strato CC BY-SA (alluvioni ISPRA, IFFI)
+    trova qualcosa sul terreno o vicino (decisione di Paolo, 02/12/2026, D16), altrimenti CC BY 4.0."""
     lic = (esito.get("licenze") or {}).get("relazione")
     return lic if lic in ("CC BY 4.0", "CC BY-SA 4.0") else "CC BY 4.0"
 
@@ -336,24 +341,40 @@ def licenza_relazione(esito: dict) -> str:
 
 
 def _scelte(esito: dict, lettura: str) -> R.Sezione | None:
-    """Sezione «Scelte dell'analista» (tappa 5): una riga per strato con l'effetto cambiato dall'utente e la differenza
-    rispetto alla lettura scelta; la regola prudente sugli strati che vietano, se è scattata."""
+    """Sezione «Scelte dell'analista» (tappa 5): una riga per strato con l'effetto cambiato dall'utente, l'effetto
+    applicato e il minimo di legge (D17, decisione di Paolo, 02/12/2026: gli effetti di legge non si allentano), con gli
+    avvisi delle scelte ignorate o applicate solo fino alla legge."""
     righe = esito.get("scelte_analista") or []
     if not righe:
         return None
+    def _app(r):
+        a = r.get("applicato") or {}
+        if not a:
+            return EFFETTI.get(r.get("scelto"), r.get("scelto"))
+        return (EFFETTI.get(a.get("norma"), a.get("norma")) if a.get("norma") == a.get("prudente") else
+                f"norma: {EFFETTI.get(a.get('norma'), a.get('norma'))}; prudente: {EFFETTI.get(a.get('prudente'), a.get('prudente'))}")
+    def _legge(r):
+        lg = r.get("legge") or {}
+        if not lg.get("effetto"):
+            return "nessuno (decisione)" if lg.get("origine") == "decisione" else "—"
+        return f"{EFFETTI.get(lg['effetto'], lg['effetto'])} ({lg.get('norma') or 'norma'})"[:200]
     tab = R.Tabella(titolo=f"Effetti scelti dall'analista e differenza rispetto alla lettura «{lettura}»",
                     intestazioni=["Strato", "Scelta per", "Lettura «norma»", "Lettura «prudente»", "Scelta dell'analista",
-                                  f"Rispetto a «{lettura}»", "Sul terreno"],
+                                  "Applicata", "Minimo di legge", f"Rispetto a «{lettura}»", "Sul terreno"],
                     righe=[[r.get("nome") or r["strato"], "strato" if r.get("scelta_da") == "strato" else f"gruppo «{r.get('gruppo_nome') or r.get('gruppo')}»",
                             EFFETTI.get(r.get("norma"), r.get("norma") or "—"), EFFETTI.get(r.get("prudente"), r.get("prudente") or "—"),
-                            EFFETTI.get(r.get("scelto"), r.get("scelto")), r.get("differenza_lettura") or "—",
+                            EFFETTI.get(r.get("scelto"), r.get("scelto")), _app(r), _legge(r), r.get("differenza_lettura") or "—",
                             ESITI.get(r.get("esito"), r.get("esito") or "—")] for r in righe[:80]])
     b: list = [R.Paragrafo(testo="L'analista ha cambiato l'effetto di alcuni strati rispetto alla lettura scelta (riquadro "
-                                 "«Personalizza» della pagina). Area utile e giudizio di questa relazione tengono conto di "
-                                 "queste scelte; la classificazione delle aree idonee no: segue le regole di legge."), tab]
-    note = list(dict.fromkeys(r["nota"] for r in righe if r.get("nota")))
-    if note:
-        b.append(R.Avvertenza(livello="attenzione", testo="Regola prudente: " + "; ".join(note) + "."))
+                                 "«Personalizza» della pagina). Si possono cambiare le decisioni di EuGEnio (letture "
+                                 "prudenti, Natura 2000 e parchi, soglie, criteri tecnici), non gli effetti imposti dalla "
+                                 "legge: una scelta che scenderebbe sotto il minimo di legge vale solo fino a quello o è "
+                                 "ignorata (decisione di Paolo, 02/12/2026). Area utile e giudizio di questa relazione "
+                                 "tengono conto delle scelte; la classificazione delle aree idonee no: segue le regole di "
+                                 "legge."), tab]
+    avvisi = list(dict.fromkeys(r.get("avviso") or r.get("nota") for r in righe if r.get("avviso") or r.get("nota")))
+    if avvisi:
+        b.append(R.Avvertenza(livello="attenzione", testo="Effetti di legge: " + "; ".join(avvisi) + "."))
     return R.Sezione(titolo="Scelte dell'analista", blocchi=b)
 
 
@@ -523,6 +544,9 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
             ["Pendenza esclusa, lettura «prudente»", f"oltre il {numero(par.get('pendenza_prudente_pct'))} %"],
             ["SIN come aree idonee", "sì (art. 11-bis D.Lgs. 190/2024)" if par.get("sin_idonei", True)
              else "no: per scelta dell'utente un terreno in un SIN non è considerato area idonea"],
+            ["Fascia delle strade senza classifica (DBTR)", f"{numero(par.get('fascia_strade_senza_classifica_m', 20))} m"
+             + (" (predefinita, come le strade di tipo F)" if float(par.get("fascia_strade_senza_classifica_m", 20) or 0) == 20
+                else " (scelta dell'utente)")],
             ["Fasce del cumulo", ", ".join(f"{numero(x, 1 if float(x) % 1 else 0)} km" for x in par.get("fasce_km") or [])],
             ["Scelte dell'analista", f"{len(esito.get('scelte_analista') or [])} strati con l'effetto cambiato (vedi «Scelte dell'analista»)"
              if esito.get("scelte_analista") else "nessuna: effetti della lettura scelta"]]))
@@ -564,22 +588,27 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
     b = []
     cu = esito.get("cumulo") or {}
     if cu.get("fasce"):
+        # D16: la tabella con dati TZ-SAM ha la sua nota di licenza sotto (l'asterisco del piè di pagina rimanda qui);
+        # D18: MWp stimati dalla superficie
+        nota_nc = (esito.get("licenze") or {}).get("nota_nc") or (
+            "* I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero, con licenza CC BY-NC 4.0: "
+            "quella parte si può riusare solo per scopi non commerciali." if cu.get("nota_nc") else "")
         b.append(R.Tabella(titolo="Impianti FV a terra già realizzati, per fascia di distanza dal terreno",
-                           intestazioni=["Entro (km)", "Impianti", "di cui OSM", "di cui TZ-SAM", "Superficie (ha)", "Potenza stimata (MWp)"],
+                           intestazioni=["Entro (km)", "Impianti", "di cui OSM", "di cui TZ-SAM", "Superficie (ha)",
+                                         "MWp stimati dalla superficie"],
                            righe=[[f.get("km"), f.get("n"), f.get("n_osm"), f.get("n_tzsam"), f.get("ettari"), f.get("mwp")]
-                                  for f in cu["fasce"]], decimali=[1, 0, 0, 0, 1, 2]))
+                                  for f in cu["fasce"]], decimali=[1, 0, 0, 0, 1, 2], nota=nota_nc or None))
     righe_a = [f"{a.get('sigla') or a.get('nome')}: {a.get('attribuzione') or ''}" + (f" – {a['nota']}" if a.get("nota") else "")
                + (f"; {a['modifiche']}" if a.get("modifiche") and a.get("disponibile") else "")
                + ("" if a.get("disponibile") else " (archivio non ancora sul server)") for a in cu.get("archivi") or []]
     if righe_a:
         b.append(R.Elenco(voci=righe_a))
-    testo = cu.get("metodo") or "Censimento degli impianti già realizzati attorno al terreno, per gli impatti cumulativi."
+    testo = (cu.get("metodo") or "Censimento degli impianti già realizzati attorno al terreno, per gli impatti cumulativi.") + \
+        (" MWp degli impianti esistenti stimati dalla superficie (0,45, 0,65 o 0,50 MWp per ettaro secondo l'epoca).")
     if cu.get("doppioni"):
         testo += f" Impianti TZ-SAM già contati con OSM (doppioni tolti): {numero(cu['doppioni'])}."
     if cu.get("piu_vicino_m") is not None:
         testo += f" Impianto più vicino a {numero(cu['piu_vicino_m'] / 1000, 2)} km."
-    if cu.get("nota_nc"):
-        testo += f" I numeri {cu['nota_nc']}."
     if cu.get("nota"):
         testo += f" {cu['nota'][:1].upper() + cu['nota'][1:]}."
     b.append(R.Paragrafo(testo=testo))
@@ -634,8 +663,8 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
         R.Paragrafo(testo="Restano da verificare in ogni caso:"), R.Elenco(voci=list(DA_VERIFICARE))]))
     sez.append(R.Sezione(titolo="Avvertenza", blocchi=[
         R.Avvertenza(testo=esito.get("avvertenza") or AVVERTENZA_TESTO)] + ([
-        R.Avvertenza(livello="attenzione", testo="Licenza di questa relazione: CC BY-NC 4.0 (uso non commerciale), perché i numeri "
-                     "del cumulo includono dati TZ-SAM di TransitionZero (CC BY-NC 4.0).")]
+        R.Avvertenza(livello="info", testo=(esito.get("licenze") or {}).get("nota_nc") or "* I numeri degli impianti FV "
+                     "esistenti includono dati TZ-SAM di TransitionZero (CC BY-NC 4.0, uso non commerciale).")]
         if (esito.get("cumulo") or {}).get("nota_nc") else []) + ([
         R.Avvertenza(livello="attenzione", testo=(esito.get("licenze") or {}).get("testo") or "")]
         if licenza_relazione(esito) == "CC BY-SA 4.0" else []) + [
@@ -661,14 +690,12 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
     lic = licenza_relazione(esito)
     sa = lic == "CC BY-SA 4.0"
     fonti.append(R.Fonte(testo="Elaborazione: EuGEnio – eugenio.statocritico.it (dati elaborati "
-                               + (f"{lic}: usa esiti di strati CC BY-SA 4.0" if sa else "")
-                               + ("; " if sa and nc else "")
-                               + ("CC BY-NC 4.0: contiene numeri derivati da TZ-SAM, uso non commerciale" if nc else "")
-                               + ("" if sa or nc else "CC BY 4.0") + ")"
-                               + ("; GeoJSON dell'area utile CC BY 4.0" if sa else ""),
+                               + (f"{lic}: strati CC BY-SA 4.0 trovano vincoli sul terreno o vicino" if sa else lic)
+                               + ("; * i numeri degli impianti esistenti includono dati TZ-SAM, CC BY-NC 4.0, uso non "
+                                  "commerciale" if nc else "") + ")",
                          url=R.SITO))
     ps = esito.get("particelle") or []
-    return R.Documento(titolo="Valutazione vincoli per fotovoltaico a terra", licenza=lic,
+    return R.Documento(titolo="Valutazione vincoli per fotovoltaico a terra", licenza=lic, asterisco_licenza=nc,
                        sottotitolo=f"Relazione di fattibilità preliminare – {_terreno_testo(esito)}"[:300],
                        nome_file=(f"vincoli_fv_{ps[0]['riferimento']}" if ps else "vincoli_fv_terreno")[:100],
                        sezioni=sez, fonti=fonti[:100])
@@ -757,7 +784,7 @@ def _geojson_testo(esito: dict, lettura: str) -> str:
     parti = []
     for sc in SCENARI:
         a = ((esito.get("aree") or {}).get(lettura) or {}).get(sc) or {}
-        parti.append(f"{NOMI_SCENARI[sc]}: " + (f"scaricabile dalla pagina ({licenza_area_utile(a)})" if a.get("geometria")
+        parti.append(f"{NOMI_SCENARI[sc]}: " + (f"scaricabile dalla pagina ({licenza_area_utile(a, esito)})" if a.get("geometria")
                                                 else f"non scaricabile ({a.get('motivo_non_scaricabile') or 'geometria non disponibile'})"))
     return "; ".join(parti)
 
