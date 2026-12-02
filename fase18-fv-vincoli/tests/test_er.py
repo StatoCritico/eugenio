@@ -41,9 +41,12 @@ def test_registro_strati_er():
     r = FV.registro()
     per_id = {s["id"]: s for s in r}
     er = [s for s in r if s["modulo"] == "regioni.emilia_romagna"]
-    assert len(er) == 47
+    assert len(er) == 50
     for s in er:
         assert s["id"].startswith("er_") and s["copertura"] == "Emilia-Romagna" and s["regione"] == "Emilia-Romagna"
+        if s["id"].startswith("er_fasce_pai_var_"):        # GeoPackage AdBPo senza licenza: solo elaborazioni
+            assert s["mostrabile"] is False and "non dichiarata" in s["licenza"] and "salvaguardia" in s["valore_legale"]
+            continue
         assert s["licenza"] == "CC BY 4.0" and s["mostrabile"] is True and s.get("valore_legale")
         assert s["id"] in E.COSTRUTTORI or s["id"] in E.DBTR
         for x in s.get("sostituisce") or []:
@@ -128,7 +131,7 @@ def dati_er(tmp_path):
 
 def test_valuta_strati_er(dati_er):
     es = {e["strato"]: e for e in E.valuta(T, {"dati": dati_er, "regione": "Emilia-Romagna", "comune_istat": "099014"})}
-    assert len(es) == 47 and all("_geom" not in e or e["esito"] in ("interferenza", "fascia") for e in es.values())
+    assert len(es) == 50 and all("_geom" not in e or e["esito"] in ("interferenza", "fascia") for e in es.values())
     uc = es["er_paesaggio_142_usi_civici"]
     assert uc["esito"] == "vicino" and uc.get("possibile") and "chiedere al comune" in uc["nota"].lower()
     assert "DGR 1018/2026" in uc["nota"] and uc["effetto_prudente"] == "esclude" and uc["valore_legale"].startswith("ricognitivo")
@@ -320,3 +323,36 @@ def test_aggiungi_al_cumulo_senza_doppioni(tmp_path):
     assert [f["n_er"] for f in r["fasce"]] == [0, 1] and r["fasce"][1]["n"] == 2 and r["fasce"][1]["mwp_stimati"] == 3.75
     assert "CC BY 4.0" in r["fonti"][-1]["licenza"] and "2023" in r["nota_er"]
     assert E.aggiungi_al_cumulo(base, T, {"dati": tmp_path, "regione": "Toscana"}) is base
+
+
+def test_fasce_della_variante_pai_2025_da_geopackage(tmp_path):
+    """Aggiunta di Paolo del 02/12/2026 (con D12): fasce A/B/C della variante PAI 2025 dal GeoPackage dell'AdBPo (EPSG:3035),
+    solo per elaborazioni, stessi effetti delle fasce vigenti; insieme alle vigenti vince il più severo."""
+    gpd = pytest.importorskip("geopandas")
+    from fv_vincoli.archivio import in_metri
+    x0, y0, x1, y1 = in_metri(T).bounds
+    gpkg = tmp_path / "fasce.gpkg"
+    for f, (a, b) in {"A": (x0 - 10, x0 + (x1 - x0) / 3), "B": (x0 - 10, x1 + 10), "C": (x0 - 500, x1 + 500)}.items():
+        gpd.GeoDataFrame({"FASCIA": [f], "CODIDRO": ["0600000000000"], "NOMEIDRO": ["Fiume Reno"], "PIANO": ["PAI"]},
+                         geometry=[box(a, y0 - 10, b, y1 + 10)], crs="EPSG:3035").to_file(
+            gpkg, layer=f"PAIPo_Fascia{f}_dis_fiume", driver="GPKG")
+    dati = tmp_path / "dati"
+    for f in "abc":
+        righe = list(E._c_fascia_variante(f, gpkg)(tmp_path, None, None))
+        assert len(righe) == 1 and righe[0][2] == f"fascia {f.upper()} variante" and "Reno" in righe[0][1]
+        FR.scrivi_archivio(dati / f"er_fasce_pai_var_{f}.sqlite", E._info(strato(f"er_fasce_pai_var_{f}")), righe)
+        assert FR.leggi_info(dati / f"er_fasce_pai_var_{f}.sqlite")["mostrabile"] == "false"
+    # fascia A vigente su un terzo del terreno, dall'altro lato
+    FR.scrivi_archivio(dati / "er_fasce_pai_a.sqlite", E._info(strato("er_fasce_pai_a")),
+                       [(FR.in_gradi(box(x1 - (x1 - x0) / 3, y0 - 10, x1 + 10, y1 + 10)), "A vigente", "fascia A", {})])
+    es = {e["strato"]: e for e in E.valuta(T, {"dati": dati, "regione": "Emilia-Romagna", "comune_istat": "037006"})}
+    va, vb, vc = es["er_fasce_pai_var_a"], es["er_fasce_pai_var_b"], es["er_fasce_pai_var_c"]
+    assert va["letture"]["norma"]["effetto"] == "esclude" and vb["letture"]["norma"]["effetto"] == "condiziona"
+    assert vb["letture"]["prudente"]["effetto"] == "esclude" and vc["letture"]["norma"]["effetto"] == "segnala"
+    assert vc["letture"]["prudente"]["effetto"] == "esclude" and "salvaguardia" in va["nota"] and va["mostrabile"] is False
+    strati = [s for s in FV.registro() if s["id"] in ("er_fasce_pai_a", "er_fasce_pai_var_a", "er_fasce_pai_var_b")]
+    d = FA.analizza(T, 300, dati=dati, strati=strati, regione="Emilia-Romagna", margine_m=0, pezzo_min_m2=0)
+    sup = d["superficie_m2"]
+    assert d["aree"]["norma"]["terra"]["utile_m2"] == pytest.approx(sup / 3, rel=0.05)      # A vigente + A variante
+    assert d["aree"]["prudente"]["terra"]["utile_m2"] == pytest.approx(0, abs=5)            # B esclude nella prudente
+    assert d["aree"]["norma"]["terra"]["geometria"] is None                                 # solo elaborazioni

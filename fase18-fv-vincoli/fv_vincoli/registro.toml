@@ -2697,3 +2697,75 @@ modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
 note = "Condiziona nella lettura «norma», esclude nella «prudente» (decisione di Paolo, 02/12/2026, D15). Il perimetro vigente è nel PTCP/PTAV e nel piano comunale."
+
+# Fasce fluviali della variante PAI 2025 per Reno, Bacini romagnoli e Marecchia-Conca (aggiunta di Paolo del 02/12/2026,
+# ore 11:45, con D12): GeoPackage dell'AdBPo senza licenza dichiarata → SOLO elaborazioni (mostrabile = false), licenza
+# chiesta all'AdBPo con la lettera del 02/12/2026. Stessi effetti delle fasce vigenti (D12); con le fasce vigenti vince il
+# più severo (le parti escluse si uniscono). Fuori da queste UoM restano solo le fasce vigenti.
+
+[[strato]]
+id = "er_fasce_pai_var_a"
+nome = "Fascia fluviale A della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "PAI Po, Norme di attuazione art. 29 (fascia di deflusso della piena), estese ai bacini di Reno, Romagnoli e Marecchia-Conca dal progetto di variante (Delibera CIP AdBPo 13 del 18/12/2025); misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – Tavole delle fasce fluviali del progetto di variante PAI (GeoPackage del 29/01/2026)"
+url = "https://www.adbpo.it/PAI/PAI_PROG_VARIANTE_2026/Tavole_delle_fasce_fluviali_PAI/PAI_Po_FasceFluviali.gpkg"
+licenza = "non dichiarata (richiesta all'AdBPo con lettera del 02/12/2026): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati dell'Autorità di bacino distrettuale del fiume Po (fasce fluviali del progetto di variante PAI)"
+copertura = "Emilia-Romagna"
+mostrabile = false
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "progetto di variante adottato, in salvaguardia"
+note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+
+[[strato]]
+id = "er_fasce_pai_var_b"
+nome = "Fascia fluviale B della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "PAI Po, Norme di attuazione art. 30 (fascia di esondazione), estese ai bacini di Reno, Romagnoli e Marecchia-Conca dal progetto di variante (Delibera CIP AdBPo 13 del 18/12/2025); misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – Tavole delle fasce fluviali del progetto di variante PAI (GeoPackage del 29/01/2026)"
+url = "https://www.adbpo.it/PAI/PAI_PROG_VARIANTE_2026/Tavole_delle_fasce_fluviali_PAI/PAI_Po_FasceFluviali.gpkg"
+licenza = "non dichiarata (richiesta all'AdBPo con lettera del 02/12/2026): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati dell'Autorità di bacino distrettuale del fiume Po (fasce fluviali del progetto di variante PAI)"
+copertura = "Emilia-Romagna"
+mostrabile = false
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "progetto di variante adottato, in salvaguardia"
+note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+
+[[strato]]
+id = "er_fasce_pai_var_c"
+nome = "Fascia fluviale C della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "PAI Po, Norme di attuazione art. 31 (area di inondazione per piena catastrofica), estese ai bacini di Reno, Romagnoli e Marecchia-Conca dal progetto di variante (Delibera CIP AdBPo 13 del 18/12/2025); misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – Tavole delle fasce fluviali del progetto di variante PAI (GeoPackage del 29/01/2026)"
+url = "https://www.adbpo.it/PAI/PAI_PROG_VARIANTE_2026/Tavole_delle_fasce_fluviali_PAI/PAI_Po_FasceFluviali.gpkg"
+licenza = "non dichiarata (richiesta all'AdBPo con lettera del 02/12/2026): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati dell'Autorità di bacino distrettuale del fiume Po (fasce fluviali del progetto di variante PAI)"
+copertura = "Emilia-Romagna"
+mostrabile = false
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "progetto di variante adottato, in salvaguardia"
+note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+

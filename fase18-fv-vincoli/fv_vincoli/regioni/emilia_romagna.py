@@ -535,6 +535,25 @@ def _c_fascia(f: str):
     return fn
 
 
+# Fasce fluviali del progetto di variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca), GeoPackage dell'AdBPo in
+# EPSG:3035 senza licenza dichiarata: solo elaborazioni (aggiunta di Paolo del 02/12/2026, ore 11:45). Uno scarico per i tre
+# strati (il file resta nella cartella temporanea finché non si cancella).
+URL_FASCE_VARIANTE = ("https://www.adbpo.it/PAI/PAI_PROG_VARIANTE_2026/Tavole_delle_fasce_fluviali_PAI/"
+                      "PAI_Po_FasceFluviali.gpkg")
+STRATI_FASCE_VARIANTE = {"a": "PAIPo_FasciaA_dis_fiume", "b": "PAIPo_FasciaB_dis_fiume", "c": "PAIPo_FasciaC_dis_fiume"}
+
+
+def _c_fascia_variante(f: str, gpkg: Path | None = None):
+    def fn(tmp, c, bbox):
+        g = gpkg or _scarica(URL_FASCE_VARIANTE, Path(tmp) / "PAI_Po_FasceFluviali.gpkg", c)
+        for geom, a in leggi(g, layer=STRATI_FASCE_VARIANTE[f], bbox=bbox):
+            if geom.geom_type not in ("Polygon", "MultiPolygon"):
+                continue
+            yield (geom, f"Fascia {f.upper()} (variante PAI 2025): {_txt(a.get('NOMEIDRO'))}"[:200],
+                   f"fascia {f.upper()} variante", {"codidro": _txt(a.get("CODIDRO")), "piano": _txt(a.get("PIANO"))})
+    return fn
+
+
 def c_uom(tmp, c, bbox):
     return _adbpo(["zzz02_vf_uom"], tmp, c, None, lambda a: _txt(a.get("descrizione")), lambda a: _txt(a.get("sigla")))
 
@@ -845,6 +864,7 @@ COSTRUTTORI = {
     **{f"er_alluvioni_pgra3_{k}": _c_pgra(k, "pda2025") for k in ("p1", "p2", "p3")},
     "er_rischio_alluvioni": c_rischio_alluvioni, **{f"er_frane_{k}": _c_frane(k) for k in ("p1", "p2", "p3", "p4")},
     "er_ps267": c_ps267, **{f"er_fasce_pai_{f}": _c_fascia(f) for f in "abc"},
+    **{f"er_fasce_pai_var_{f}": _c_fascia_variante(f) for f in "abc"},
     "er_frane_inventario": c_frane_inventario, "er_frane_2023": c_frane_2023, "er_incendi": c_incendi,
     "er_microzonazione": c_microzonazione, "er_siti_contaminati": c_siti_contaminati, "er_rir": c_rir,
     "er_uso_suolo_agricolo": c_uso_suolo_agricolo, "er_uso_suolo_bosco": c_uso_suolo_bosco, "er_cave": c_cave,
@@ -1079,6 +1099,9 @@ def valuta(terreno, ctx: dict) -> list[dict]:
                 if tocca:
                     _aggiungi(e, "Stati: " + ", ".join(sorted({x.get("nome", "") for x in e.get("elementi") or []}))[:300] + ".")
                 _aggiungi(e, "Progetto di variante al PAI 2025, in salvaguardia (Delibera CIP AdBPo 13/2025).")
+        elif sid.startswith("er_fasce_pai_var_") and tocca:
+            _aggiungi(e, "Progetto di variante PAI 2025, in salvaguardia; dato solo per elaborazioni (licenza non "
+                         "dichiarata). Con le fasce vigenti vale la più severa.")
         elif sid.startswith("er_alluvioni_pgra3"):
             _aggiungi(e, NOTA_SALVAGUARDIA)
         elif sid.startswith("er_alluvioni_p") and tocca:
