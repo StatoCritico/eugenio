@@ -782,3 +782,21 @@ def test_pdf_nuova_pagina_e_indice():
     # senza indice: niente segnalibri, come prima
     d2 = R.Documento(titolo="x", sezioni=[R.Sezione(titolo="A", blocchi=[R.Paragrafo(testo="a")])])
     assert not PdfReader(io.BytesIO(R.genera(d2, "pdf"))).outline
+
+
+def test_pdf_titolo_tabella_con_la_tabella():
+    """Il titolo di una tabella non resta in fondo a una pagina con la tabella sulla successiva (02/12/2026, caso
+    dell'allegato 1 della relazione dei vincoli FV): con qualunque quantità di testo prima, la pagina del titolo contiene
+    anche l'intestazione e la prima riga. Vale anche per i ChiaveValore con titolo."""
+    from pypdf import PdfReader
+    lunga = "PRIMARIGA " + " ".join(["testo lungo della prima riga che occupa molte linee"] * 30)
+    for n in range(18, 42, 2):
+        for blocco in (R.Tabella(titolo="TITOLOTABELLA di prova", intestazioni=["Valore", "Spiegazione"],
+                                 righe=[["uno", lunga], ["due", "corta"]]),
+                       R.ChiaveValore(titolo="TITOLOTABELLA di prova", voci=[R.Voce(chiave="uno", valore=lunga)])):
+            d = R.Documento(titolo="Prova", sezioni=[R.Sezione(titolo="A", blocchi=[
+                R.Paragrafo(testo=f"riempitivo {i}") for i in range(n)] + [blocco])])
+            pagine = [" ".join((p.extract_text() or "").split()) for p in PdfReader(io.BytesIO(R.genera(d, "pdf"))).pages]
+            con_titolo = [i for i, p in enumerate(pagine) if "TITOLOTABELLA" in p]
+            assert len(con_titolo) == 1, n
+            assert "PRIMARIGA" in pagine[con_titolo[0]], (n, type(blocco).__name__)
