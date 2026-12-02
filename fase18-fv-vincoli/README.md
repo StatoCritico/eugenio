@@ -792,7 +792,9 @@ Procedura per il server (passi S1–S6): [`../AGGIORNAMENTO_FV18_TAPPA3_SUD_UMBR
 |---|---|---|---|---|
 | `pug_pptr_bp_136` | SIT Puglia, PPTR (gruppo più recente, DGR 1155/2026) | IODL 2.0, mostrabile | condiziona / esclude | `paesaggio_136` |
 | `pug_pptr_bp_142` | idem, art. 142 | IODL 2.0, mostrabile | condiziona / esclude | `paesaggio_142_acque/boschi/umide/usi_civici/archeo` |
-| `pug_pptr_ucp` | idem, ulteriori contesti (art. 143) | IODL 2.0, mostrabile | condiziona / condiziona | – |
+| `pug_pptr_ucp_esclude` | idem, ulteriori contesti (art. 143) dove le NTA dichiarano non ammissibili gli impianti FER (02/12/2026, sezione «UCP del PPTR Puglia per tipo») | IODL 2.0, mostrabile | esclude / esclude | – |
+| `pug_pptr_ucp_condiziona` | idem, UCP con accertamento e condizioni (reticolo RER, aree a rischio archeologico, doline) | IODL 2.0, mostrabile | condiziona / esclude | – |
+| `pug_pptr_ucp_segnala` | idem, UCP senza limiti per gli impianti (città consolidata, luoghi e strade panoramiche) | IODL 2.0, mostrabile | segnala / segnala | – |
 | `pug_pptr_vincolo_idrogeologico` | idem, UCP vincolo idrogeologico | IODL 2.0, mostrabile | condiziona | `vincolo_idrogeologico` |
 | `pug_rr24_non_idonee` | SIT, aree non idonee R.R. 24/2010 | non dichiarata | segnala / condiziona | – |
 | `pug_pai_alluvioni_ap/mp/bp` | SIT, copia del PAI (UoM Puglia, Bradano) | non dichiarata | come le classi ISPRA | – (si sommano) |
@@ -823,6 +825,45 @@ ignota/ripiego, analisi con archivi sintetici, PPTR con l'elenco degli strati fi
 censimento FER, GetCapabilities della RSDI e nome cambiato, servizio che non risponde, Umbria). Adattate due prove di C
 in `test_idonee.py` (ruolo `sin` con i SIN regionali; strati citati dalle regole cercati in tutto il registro).
 Prove dal vivo (workspace): vedi la ricerca, § 5.
+
+## UCP del PPTR Puglia per tipo (02/12/2026)
+
+Decisione di Paolo del 02/12/2026, ramo `claude/fv18-pptr-ucp`. Gli ulteriori contesti paesaggistici del PPTR (art. 143
+c. 1 lett. e del Codice) non sono più un solo strato «condiziona» (`pug_pptr_ucp` della tappa 3b): si dividono per tipo
+di contesto secondo le misure di salvaguardia delle NTA e l'elaborato 4.4.1 parte seconda. Ricerca, tabella tipo →
+articolo → effetto → certezza e fonti: [`ricerche/UCP_PPTR_Puglia.md`](ricerche/UCP_PPTR_Puglia.md). Procedura per il
+server: [`../AGGIORNAMENTO_FV18_UCP.md`](../AGGIORNAMENTO_FV18_UCP.md).
+
+| Strato | Contesti | Norma / prudente |
+|---|---|---|
+| `pug_pptr_ucp_esclude` | versanti, lame e gravine, grotte, geositi, inghiottitoi, cordoni dunari, sorgenti, aree di rispetto dei boschi, aree umide, prati e pascoli, formazioni arbustive, siti di rilevanza naturalistica, aree di rispetto dei parchi, testimonianze della stratificazione (siti, tratturi) e loro aree di rispetto, paesaggi rurali, coni visuali | esclude / esclude |
+| `pug_pptr_ucp_condiziona` | reticolo idrografico della RER (art. 47), aree a rischio archeologico (art. 81 c. 3 bis), doline (nessuna misura propria), contesti nuovi non ancora classificati | condiziona / esclude |
+| `pug_pptr_ucp_segnala` | città consolidata, luoghi panoramici, strade a valenza paesaggistica e panoramiche (solo indirizzi e direttive) | segnala / segnala |
+
+- Perché «esclude» anche nella lettura «norma»: le NTA dichiarano non ammissibili gli impianti di energia «fatta
+  eccezione» per quelli della 4.4.1 parte seconda, che per il FV ammette solo moduli sugli edifici e a terra fino a 3 kW
+  (in pochi contesti 20 o 200 kW). Per la regola prudente delle scelte dell'analista lo strato «vieta» (giudizio al più
+  «critico» se l'utente toglie l'esclusione).
+- Tabella in `regioni/puglia.py` (`UCP_CONTESTI`, `contesto_ucp`); ogni elemento degli archivi ha negli attributi
+  `contesto`, `articolo_nta`, `effetto_nta`, `certezza`; la nota dell'esito elenca i contesti trovati con l'articolo.
+- Un solo scarico dal SIT per i tre archivi; `--solo pug_pptr_ucp` vale ancora (costruisce i tre). Senza rete, dal vecchio
+  archivio unico: `python -m fv_vincoli.regioni.puglia ripartisci-ucp --dest DIR`.
+- Nessun riferimento al vecchio id in `regole_idonee.toml` (gli UCP non sono «beni tutelati» per l'art. 11-bis c. 4
+  lett. m), in `fase4-server` e in `fase5-sito` (la pagina legge gli strati dal registro).
+- Prove: `tests/test_ucp_puglia.py` (24 prove, senza rete: ogni strato UCP del servizio classificato, effetti per tipo,
+  contesto ignoto, registro, scarico unico con servizio finto e alias, ripartizione del vecchio archivio, esiti nelle due
+  letture, analisi sintetica); adattate 3 prove di `tests/test_regioni_t3b.py`.
+- Prova Murgia (Altamura A225 Fg. 123 p.lla 15, 900 kWp, CER, archivi della tappa 3b): prima `pug_pptr_ucp`
+  condiziona, 25.412 m² utili, 1.815 kWp, «da verificare»; dopo `pug_pptr_ucp_esclude` (siti di rilevanza naturalistica
+  «Murgia Alta», art. 73; aree di rispetto dei boschi, art. 63) su tutto il terreno, 0 m², «non fattibile» in tutte e
+  due le letture.
+
+### Da confermare con Paolo
+
+Doline e reticolo RER in «condiziona» (o «esclude»?); contesti senza misure in «segnala» (o prudente «condiziona», visto
+l'accertamento obbligatorio?); eccezioni per impianti piccolissimi solo in nota; coni visuali senza fasce A/B/C;
+agrivoltaico trattato come FV; artt. 81–82 solo nelle zone rurali; testo delle NTA del 2015 senza varianti trovate.
+Dettagli nella ricerca, § 5.
 
 ## Iter e concorrenza (tappa 4)
 

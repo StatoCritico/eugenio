@@ -14,7 +14,7 @@ della fase 18 (`/srv/energia/venv-fv18`, sezione «Strati ambiente e paesaggio»
    ripetono da sole).
 3. Deve comparire un JSON con un numero di elementi per ogni id `pug_…`; un «errore: …» su uno strato non ferma gli
    altri: si rilancia solo quello con `--solo <id>`.
-4. **Server**: `ls -la /srv/energia/dati/fv_vincoli/pug_*.sqlite` → 12 file di proprietà 1000:1000 (se no:
+4. **Server**: `ls -la /srv/energia/dati/fv_vincoli/pug_*.sqlite` → 14 file di proprietà 1000:1000 (dal 02/12/2026 gli UCP sono tre archivi `pug_pptr_ucp_*`) (se no:
    `sudo chown 1000:1000 /srv/energia/dati/fv_vincoli/pug_*.sqlite`). Peso atteso: PPTR UCP ~150–300 MB, PPTR 142
    ~50–100 MB, gli altri pochi MB.
 
@@ -48,7 +48,7 @@ della fase 18 (`/srv/energia/venv-fv18`, sezione «Strati ambiente e paesaggio»
 
 ## S5 – Prova (server)
 1. **Server**: `sudo -u '#1000' /srv/energia/venv-fv18/bin/python -m fv_vincoli analizza --particella A225:_:123:15 --wfs --centro 16.521,40.850 --potenza 900 --cer --comune-istat 072004 > /srv/lavoro/fv_vincoli_tmp/prova_murgia.json`
-2. Nel file, negli `esiti`: ci sono `pug_pptr_bp_142`, `pug_pptr_ucp` e **non** c'è `paesaggio_142_acque` (sostituito);
+2. Nel file, negli `esiti`: ci sono `pug_pptr_bp_142`, `pug_pptr_ucp_esclude` (dal 02/12/2026 gli UCP sono tre strati, vedi `AGGIORNAMENTO_FV18_UCP.md`) e **non** c'è `paesaggio_142_acque` (sostituito);
    nell'`idoneita` compare la regola `pug_stazioni_300` con «L.R. Puglia 24/11/2026 n. 26».
 3. **Server**: `sudo -u '#1000' /srv/energia/venv-fv18/bin/python -m fv_vincoli analizza --particella D547:_:66:220 --wfs --centro 16.403,40.473 --potenza 900 --comune-istat 077008 > /srv/lavoro/fv_vincoli_tmp/prova_ferrandina.json`
 4. Negli `esiti` ci sono i `bas_ppr_*` (o, se S3 non è riuscito, i nazionali `paesaggio_*` con la nota «Si usano gli
