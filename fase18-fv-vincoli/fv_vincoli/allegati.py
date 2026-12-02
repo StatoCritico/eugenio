@@ -174,7 +174,8 @@ def legislazione(esito: dict, strati=None, d: dict | None = None) -> dict:
     naz = d.get("nazionale", {})
     return {"titolo": TITOLI["legislazione"], "regione": reg or "", "specifica": specifica,
             "modulo": bool(t.get("modulo")), "verificata": t.get("verificata", ""), "affidabilita": t.get("affidabilita", ""),
-            "autorita_bacino": t.get("autorita_bacino", ""), "voci": voci, "note": list(t.get("note") or []),
+            "autorita_bacino": t.get("autorita_bacino", ""), "ancora_da_verificare": t.get("ancora_da_verificare", ""),
+            "voci": voci, "note": list(t.get("note") or []),
             "collegamenti": [dict(c) for c in t.get("collegamenti") or []], "cartografie": cart,
             "nazionale": {"titolo": naz.get("titolo", ""), "paragrafi": list(naz.get("paragrafi") or []),
                           "collegamenti": [dict(c) for c in naz.get("collegamenti") or []], "verificata": naz.get("verificata", "")},

@@ -84,7 +84,9 @@ def test_pdf_regione_senza_modulo():
     assert len(set(_inizi(pagine))) == 3
     for x in ("Regione del terreno: Marche", "EuGEnio non ha ancora strati regionali per Marche",
               "Appennino centrale", "Piano paesaggistico regionale e ulteriori contesti", "PAI e PGRA dell'Autorità di bacino",
-              "Fasce di rispetto di strade e ferrovie", "Comune di Tavullia", "Quadro nazionale"):
+              "Fasce di rispetto di strade e ferrovie", "Comune di Tavullia", "Quadro nazionale",
+              "Da verificare presso la Regione", "PPAR", "26/05/2026"):
         assert x in t, x
+    assert "sono generali e vanno" not in t                    # testi verificati il 02/12/2026
     t, _ = _pdf_allegati({**TA.esito_marche(), "regione": "", "comune": None})
     assert "non ha ancora un testo specifico" in t and "Regione del terreno: non riconosciuta" in t

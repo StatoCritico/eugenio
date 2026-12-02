@@ -740,9 +740,15 @@ def sezioni_allegati(esito: dict) -> list[R.Sezione]:
                               "qui sotto il testo generico; legge regionale, piano paesaggistico e piani di bacino vanno "
                               "verificati presso la Regione."))
     elif not g.get("modulo"):
+        # dal 02/12/2026 piano paesaggistico e Autorità di bacino sono verificati sulle fonti ufficiali
+        # (ricerche/REGIONI_ALLEGATO1.md): l'avvertenza dice solo che cosa resta da confermare
         b.append(R.Avvertenza(livello="info", testo=f"EuGEnio non ha ancora strati regionali per {reg}: usa i dati nazionali. "
-                              "Le informazioni sul piano paesaggistico e sull'Autorità di bacino sono generali e vanno "
-                              "verificate presso la Regione."))
+                              "Piano paesaggistico e piani di bacino sono descritti dalle fonti ufficiali lette alla data "
+                              "indicata, ma EuGEnio non ne legge la cartografia e le prescrizioni."
+                              + (f" Da verificare presso la Regione: {g['ancora_da_verificare']}."
+                                 if g.get("ancora_da_verificare") else "")))
+    if g.get("modulo") and g.get("ancora_da_verificare"):
+        b.append(R.Avvertenza(livello="info", testo=f"Da verificare presso la Regione: {g['ancora_da_verificare']}."))
     b.append(R.ChiaveValore(titolo=f"{reg}: leggi e piani", voci=[R.Voce(chiave=v["tema"], valore=v["testo"]) for v in g["voci"]]))
     if g.get("note"):
         b.append(R.Elenco(voci=list(g["note"])))
