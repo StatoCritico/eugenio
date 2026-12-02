@@ -1997,15 +1997,18 @@ mostrabile = true
 modulo = "regioni.puglia"
 note = "Montagne (lett. d) e vulcani (lett. l) non ci sono in Puglia; i parchi (lett. f) restano anche nello strato nazionale delle aree protette."
 
+# Ulteriori contesti del PPTR divisi per effetto sul FV a terra (decisione di Paolo del 02/12/2026; prima un solo strato
+# «pug_pptr_ucp», condiziona in tutte e due le letture). Tabella tipo → articolo delle NTA → effetto in
+# regioni/puglia.py (UCP_CONTESTI) e in ../ricerche/UCP_PPTR_Puglia.md; ogni elemento ha il tipo negli attributi.
 [[strato]]
-id = "pug_pptr_ucp"
-nome = "PPTR Puglia – ulteriori contesti paesaggistici (art. 143)"
+id = "pug_pptr_ucp_esclude"
+nome = "PPTR Puglia – ulteriori contesti dove gli impianti FER non sono ammissibili"
 gruppo = "paesaggio"
-effetto = "condiziona"
-effetto_prudente = "condiziona"
-norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPTR Puglia NTA artt. 38, 91 (accertamento di compatibilità paesaggistica)"
+effetto = "esclude"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPTR Puglia NTA artt. 48, 53–56, 63, 65, 66, 72, 73, 81, 82, 83, 88 (impianti per la produzione di energia non ammissibili, salvo l'elaborato 4.4.1 parte seconda: FV solo sugli edifici o a terra fino a 3 kW)"
 vicino_m = 300
-fonte = "Regione Puglia – SIT, PPTR approvato: ulteriori contesti (componenti geomorfologiche, idrologiche, botanico-vegetazionali, naturalistiche, culturali, percettive)"
+fonte = "Regione Puglia – SIT, PPTR approvato (servizio PPTR_APPROVATO, gruppo più recente), ulteriori contesti (versanti, lame e gravine, grotte, geositi, inghiottitoi, cordoni dunari, sorgenti, aree di rispetto dei boschi, aree umide, prati e pascoli, formazioni arbustive, siti di rilevanza naturalistica, aree di rispetto dei parchi, testimonianze della stratificazione insediativa e loro aree di rispetto, paesaggi rurali, coni visuali)"
 url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
 licenza = "IODL 2.0"
 attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
@@ -2013,7 +2016,43 @@ copertura = "Puglia"
 regione = "Puglia"
 mostrabile = true
 modulo = "regioni.puglia"
-note = "Tutti i contesti poligonali (lame e gravine, versanti, sorgenti, reticolo RER, aree di rispetto di boschi e parchi, prati e pascoli, tratturi, siti storico-culturali, paesaggi rurali, coni visuali, ecc.); niente punti e linee. Per alcuni contesti le NTA dichiarano non ammissibili gli impianti FER: «condiziona» in tutte e due le letture (da confermare con Paolo)."
+note = "Effetto «esclude» anche nella lettura «norma»: il divieto è nelle misure di salvaguardia delle NTA, verificate nell'accertamento di compatibilità (art. 91). Eccezioni per impianti piccolissimi (≤ 3 kW a terra; ≤ 20 o 200 kW in alcuni coni visuali e siti naturalistici) e dubbi sull'agrivoltaico nella giurisprudenza: vedi la nota dell'esito. Coni visuali con certezza media (le fasce A, B, C non sono distinte nel servizio)."
+
+[[strato]]
+id = "pug_pptr_ucp_condiziona"
+nome = "PPTR Puglia – ulteriori contesti con accertamento di compatibilità e condizioni"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPTR Puglia NTA art. 47 (reticolo della RER), art. 81 c. 3 bis–3 ter (aree a rischio archeologico), artt. 50 e 52 (doline), artt. 89 e 91 (accertamento di compatibilità paesaggistica)"
+vicino_m = 300
+fonte = "Regione Puglia – SIT, PPTR approvato (servizio PPTR_APPROVATO, gruppo più recente), ulteriori contesti (reticolo idrografico di connessione della RER, aree a rischio archeologico, doline)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Nessun divieto esplicito per gli impianti FER, ma accertamento di compatibilità con le condizioni dell'articolo; nella lettura «prudente» esclude. Le doline (nessuna misura di salvaguardia propria) e i contesti nuovi non ancora classificati finiscono qui: da confermare con Paolo."
+
+[[strato]]
+id = "pug_pptr_ucp_segnala"
+nome = "PPTR Puglia – ulteriori contesti senza limiti specifici per gli impianti"
+gruppo = "paesaggio"
+effetto = "segnala"
+effetto_prudente = "segnala"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPTR Puglia NTA artt. 76–78 (città consolidata), 85–87 (luoghi panoramici, strade a valenza paesaggistica e panoramiche); art. 89 c. 1 lett. b.1"
+vicino_m = 300
+fonte = "Regione Puglia – SIT, PPTR approvato (servizio PPTR_APPROVATO, gruppo più recente), ulteriori contesti (città consolidata, luoghi panoramici, strade a valenza paesaggistica e strade panoramiche: poligoni)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Solo indirizzi e direttive per gli enti locali: nessuna misura di salvaguardia sugli impianti. Le modifiche dello stato dei luoghi negli UCP restano soggette all'accertamento di compatibilità (art. 89 c. 1 lett. b.1)."
 
 [[strato]]
 id = "pug_pptr_vincolo_idrogeologico"

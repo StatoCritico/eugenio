@@ -5,7 +5,9 @@ e dal portale dei dati aperti (dati.puglia.it). Ricerca, licenze e prove: ../../
 |-----------------------------|---------------------------------------------------------------|------------------|------------|
 | pug_pptr_bp_136             | PPTR, beni paesaggistici art. 136 (ultimo aggiornamento DGR)   | IODL 2.0         | sì         |
 | pug_pptr_bp_142             | PPTR, beni paesaggistici art. 142                              | IODL 2.0         | sì         |
-| pug_pptr_ucp                | PPTR, ulteriori contesti paesaggistici (art. 143 c. 1 lett. e) | IODL 2.0         | sì         |
+| pug_pptr_ucp_esclude        | PPTR, UCP dove le NTA dichiarano non ammissibili gli impianti FER (FV a terra) | IODL 2.0 | sì |
+| pug_pptr_ucp_condiziona     | PPTR, UCP con FV a terra ammesso solo a condizioni / da accertamento (art. 91) | IODL 2.0 | sì |
+| pug_pptr_ucp_segnala        | PPTR, UCP senza misure specifiche per gli impianti FER          | IODL 2.0         | sì         |
 | pug_pptr_vincolo_idrogeologico | PPTR, UCP «Vincolo idrogeologico»                           | IODL 2.0         | sì         |
 | pug_rr24_non_idonee         | R.R. 24/2010, aree non idonee FER (senza il PAI)               | non dichiarata   | no         |
 | pug_pai_alluvioni_ap/mp/bp  | PAI (UoM Puglia e Bradano) nel servizio FERAreeNonIdonee       | non dichiarata   | no         |
@@ -16,7 +18,12 @@ e dal portale dei dati aperti (dati.puglia.it). Ricerca, licenze e prove: ../../
 
 Uso sull'host:
     python -m fv_vincoli.regioni.puglia scarica [--dest DIR] [--solo id …] [--bbox lon0 lat0 lon1 lat1]
+    python -m fv_vincoli.regioni.puglia ripartisci-ucp [--dest DIR]    # dal vecchio pug_pptr_ucp.sqlite, senza rete
     python -m fv_vincoli scarica --modulo regioni.puglia
+
+Ulteriori contesti (UCP, decisione di Paolo del 02/12/2026): un solo scarico dal SIT, poi tre archivi secondo l'effetto
+delle NTA del PPTR sul fotovoltaico a terra (tabella `UCP_CONTESTI`, ricerca in ../../ricerche/UCP_PPTR_Puglia.md).
+`--solo pug_pptr_ucp` vale ancora e costruisce i tre archivi.
 """
 from __future__ import annotations
 
@@ -25,12 +32,15 @@ import csv
 import io
 import json
 import logging
+import re
+import sqlite3
 import sys
 from pathlib import Path
 
 from .. import DATI
 from ..archivio import bbox_allargato, cerca, in_metri
-from . import (arcgis_features, arcgis_strati, client, costruisci_tutti, righe_da_feature, valuta as valuta_regione)
+from . import (arcgis_features, arcgis_strati, client, costruisci_strato, costruisci_tutti, norm, righe_da_feature,
+               strati_modulo, valuta as valuta_regione)
 
 log = logging.getLogger(__name__)
 MODULO = "regioni.puglia"
@@ -57,6 +67,85 @@ BP_142 = {"Territori costieri": "art. 142 c. 1 lett. a – territori costieri",
           "Zone di interesse archeologico": "art. 142 c. 1 lett. m – zone di interesse archeologico"}
 VINCOLO = {"Vincolo idrogeologico"}
 NON_UCP = {"Figure", "Ambiti", "Luoghi panoramici", "Strade a valenza paesaggistica", "Strade panoramiche"}
+
+# Ulteriori contesti (UCP) per tipo: nome dello strato del SIT (senza « (poligoni)») → (chiave, articolo delle NTA,
+# effetto sul fotovoltaico a terra nella lettura «norma», certezza). Decisione di Paolo del 02/12/2026; testo delle NTA
+# (elaborato 2, febbraio 2015) e dell'elaborato 4.4.1 parte seconda letti il 02/12/2026: vedi ricerche/UCP_PPTR_Puglia.md.
+#   esclude    → le misure di salvaguardia dichiarano non ammissibili gli impianti per la produzione di energia, salvo
+#                quelli dell'elaborato 4.4.1 parte seconda, che per il FV ammette solo moduli sugli edifici e moduli a
+#                terra fino a 3 kW (in pochi contesti 20 o 200 kW): un impianto FV a terra non ci rientra;
+#    condiziona → nessun divieto esplicito per gli impianti, ma accertamento di compatibilità paesaggistica (art. 91) con
+#                condizioni (nella lettura «prudente» esclude);
+#    segnala    → nessuna misura di salvaguardia per gli impianti (solo indirizzi e direttive; l'accertamento dell'art.
+#                89 c. 1 lett. b.1 resta per ogni modifica dello stato dei luoghi negli UCP).
+UCP_CONTESTI = {
+    # 6.1.1 componenti geomorfologiche
+    "Versanti": ("versanti", "NTA art. 53 c. 2 lett. a5", "esclude", "alta"),
+    "Lame e gravine": ("lame_gravine", "NTA art. 54 c. 2 lett. a6", "esclude", "alta"),
+    "Grotte": ("grotte", "NTA art. 55 c. 2 lett. a5", "esclude", "alta"),
+    "Geositi (fascia tutela)": ("geositi", "NTA art. 56 c. 2 lett. a5", "esclude", "alta"),
+    "Inghiottitoi": ("inghiottitoi", "NTA art. 56 c. 2 lett. a5", "esclude", "alta"),
+    "Cordoni dunari": ("cordoni_dunari", "NTA art. 56 c. 2 lett. a5", "esclude", "alta"),
+    "Doline": ("doline", "NTA artt. 50 c. 3, 52 c. 2, 89, 91 (nessuna misura propria)", "condiziona", "bassa"),
+    # 6.1.2 componenti idrologiche
+    "Sorgenti": ("sorgenti", "NTA art. 48 c. 2 lett. a6", "esclude", "alta"),
+    "Reticolo idrografico di connessione della R.E.R.": ("reticolo_rer", "NTA art. 47 c. 2–3 lett. b3", "condiziona",
+                                                         "media"),
+    # 6.2.1 componenti botanico-vegetazionali
+    "Aree di rispetto dei boschi": ("rispetto_boschi", "NTA art. 63 c. 2 lett. a5", "esclude", "alta"),
+    "Aree umide": ("aree_umide", "NTA art. 65 c. 2 lett. a8", "esclude", "alta"),
+    "Prati e pascoli naturali": ("prati_pascoli", "NTA art. 66 c. 2 lett. a6", "esclude", "alta"),
+    "Formazioni arbustive in evoluzione naturale": ("formazioni_arbustive", "NTA art. 66 c. 2 lett. a6", "esclude",
+                                                    "alta"),
+    # 6.2.2 aree protette e siti naturalistici
+    "Siti di rilevanza naturalistica": ("siti_rilevanza_naturalistica", "NTA art. 73 c. 4 lett. a2", "esclude", "alta"),
+    "Aree di rispetto dei parchi e delle riserve regionali": ("rispetto_parchi", "NTA art. 72 c. 2 lett. a2", "esclude",
+                                                              "alta"),
+    # 6.3.1 componenti culturali e insediative
+    "a - siti interessati da beni storico culturali": ("stratificazione_siti", "NTA art. 81 c. 2 lett. a2, a4",
+                                                       "esclude", "alta"),
+    "b - aree appartenenti alla rete dei tratturi": ("stratificazione_tratturi", "NTA art. 81 c. 2 lett. a2, a4",
+                                                     "esclude", "alta"),
+    "c - aree a rischio archeologico": ("rischio_archeologico", "NTA art. 81 c. 3 bis–3 ter", "condiziona", "alta"),
+    "Rete tratturi": ("rispetto_tratturi", "NTA art. 82 c. 2 lett. a2, a4", "esclude", "alta"),
+    "Siti storico culturali": ("rispetto_siti_storico_culturali", "NTA art. 82 c. 2 lett. a2, a4", "esclude", "alta"),
+    "Zone interesse archeologico": ("rispetto_zone_archeologiche", "NTA art. 82 c. 2 lett. a2, a4", "esclude", "alta"),
+    "Citta consolidata": ("citta_consolidata", "NTA artt. 76 c. 1, 77, 78 (solo indirizzi e direttive)", "segnala",
+                          "alta"),
+    "Paesaggi rurali": ("paesaggi_rurali", "NTA art. 83 c. 2 lett. a4", "esclude", "alta"),
+    # 6.3.2 componenti dei valori percettivi
+    "Coni visuali": ("coni_visuali", "NTA artt. 85 c. 4, 88 c. 2 lett. a4", "esclude", "media"),
+    "Luoghi panoramici": ("luoghi_panoramici", "NTA artt. 85 c. 3, 86, 87 (solo indirizzi e direttive)", "segnala",
+                          "media"),
+    "Strade a valenza paesaggistica": ("strade_valenza_paesaggistica",
+                                       "NTA artt. 85 c. 1, 86, 87 (solo indirizzi e direttive)", "segnala", "media"),
+    "Strade panoramiche": ("strade_panoramiche", "NTA artt. 85 c. 2, 86, 87 (solo indirizzi e direttive)", "segnala",
+                           "media"),
+}
+# contesto nuovo nel servizio (non ancora letto nelle NTA): nell'archivio «condiziona», con la nota (scelta prudente)
+UCP_IGNOTO = ("altro", "NTA artt. 89, 91 (contesto non ancora classificato)", "condiziona", "bassa")
+UCP_STRATI = {"esclude": "pug_pptr_ucp_esclude", "condiziona": "pug_pptr_ucp_condiziona",
+              "segnala": "pug_pptr_ucp_segnala"}
+UCP_VECCHIO = "pug_pptr_ucp"           # id del 01/12/2026 (un solo archivio): alias di --solo e fonte di ripartisci_ucp
+
+
+def _senza_poligoni(n: str) -> str:
+    return re.sub(r"\s*\(poligoni\)\s*$", "", str(n or "").strip())
+
+
+_UCP_NORM = {norm(k): v for k, v in UCP_CONTESTI.items()}
+
+
+def contesto_ucp(nome: str) -> tuple[str, str, str, str]:
+    """(chiave, articolo, effetto, certezza) del tipo di UCP dal nome dello strato del SIT (o dal `tipo` «UCP – …» di un
+    archivio); UCP_IGNOTO se il nome non è nella tabella."""
+    n = _senza_poligoni(re.sub(r"^\s*UCP\s*[–-]\s*", "", str(nome or ""), flags=re.I))
+    return _UCP_NORM.get(norm(n), UCP_IGNOTO)
+
+
+def attributi_ucp(nome: str) -> dict:
+    k, art, eff, cert = contesto_ucp(nome)
+    return {"contesto": k, "articolo_nta": art, "effetto_nta": eff, "certezza": cert}
 # R.R. 24/2010: strati del servizio FERAreeNonIdonee; il PAI (gruppo «P.A.I.») sta in strati a parte
 PAI_GRUPPO = "P.A.I."
 PAI_AP = [(22, "PERICOLOSI = 'AP'", "PAI Puglia – alta pericolosità idraulica (AP, Tr 30 anni)"),
@@ -101,30 +190,85 @@ def _nome_pptr(p: dict, strato: str) -> str:
 
 
 def righe_pptr(scelta: str, c=None, bbox=None, strati_servizio: list[dict] | None = None) -> tuple[list, dict]:
-    """Righe di una parte del PPTR: «bp_136», «bp_142», «ucp», «vincolo»."""
+    """Righe di una parte del PPTR: «bp_136», «bp_142», «vincolo», «ucp» (tutti gli ulteriori contesti) oppure
+    «ucp_esclude», «ucp_condiziona», «ucp_segnala» (solo i contesti con quell'effetto, tabella UCP_CONTESTI). Ogni
+    elemento UCP ha negli attributi il tipo di contesto (`contesto`, `articolo_nta`, `effetto_nta`, `certezza`)."""
     c = c or client()
     strati_servizio = strati_servizio if strati_servizio is not None else arcgis_strati(PPTR, c)
     gruppo, foglie = gruppo_pptr_recente(strati_servizio)
-    out, usati = [], []
+    solo_effetto = scelta.split("_", 1)[1] if scelta.startswith("ucp_") else None
+    out, usati, ignoti = [], [], []
     for s in foglie:
         n = s["name"].strip()
+        extra = {}
         if scelta == "bp_136" and n in BP_136:
             tipo = "art. 136 – immobili e aree di notevole interesse pubblico"
         elif scelta == "bp_142" and n in BP_142:
             tipo = BP_142[n]
         elif scelta == "vincolo" and n in VINCOLO:
             tipo = "vincolo idrogeologico (UCP del PPTR)"
-        elif scelta == "ucp" and n not in BP_136 and n not in BP_142 and n not in VINCOLO and n not in NON_UCP:
-            tipo = f"UCP – {n.replace(' (poligoni)', '')}"
+        elif scelta.startswith("ucp") and n not in BP_136 and n not in BP_142 and n not in VINCOLO and n not in NON_UCP:
+            extra = attributi_ucp(n)
+            if solo_effetto and extra["effetto_nta"] != solo_effetto:
+                continue
+            if extra["contesto"] == UCP_IGNOTO[0]:
+                ignoti.append(n)
+                log.warning("PPTR: ulteriore contesto «%s» non classificato: va nell'archivio «condiziona»", n)
+            tipo = f"UCP – {_senza_poligoni(n)}"
         else:
             continue
         f = arcgis_features(f"{PPTR}/{s['id']}", c, bbox=bbox)
         out += righe_da_feature(f, lambda p, n=n: _nome_pptr(p, n), tipo,
-                                lambda p: {"comune": p.get("NOME_COM") or p.get("NOME_COMUN") or p.get("COMUNE"),
-                                           "norma": (str(p.get("NORMA") or "").strip() or None),
-                                           "codice": p.get("CODICE") or p.get("COD_SITAP")})
+                                lambda p, x=extra: {"comune": p.get("NOME_COM") or p.get("NOME_COMUN") or p.get("COMUNE"),
+                                                    "norma": (str(p.get("NORMA") or "").strip() or None),
+                                                    "codice": p.get("CODICE") or p.get("COD_SITAP"), **x})
         usati.append(f"{s['id']} {n}")
-    return out, {"edizione": gruppo, "strati_fonte": usati}
+    info = {"edizione": gruppo, "strati_fonte": usati}
+    if ignoti:
+        info["contesti_non_classificati"] = ignoti
+    return out, info
+
+
+def dividi_ucp(righe: list[tuple]) -> dict[str, list[tuple]]:
+    """Righe UCP divise per effetto («esclude», «condiziona», «segnala»), con gli attributi del tipo di contesto
+    (aggiunti dal `tipo` «UCP – …» se mancano, come negli archivi del 01/12/2026)."""
+    out = {k: [] for k in UCP_STRATI}
+    for g, nome, tipo, a in righe:
+        a = dict(a or {})
+        if not a.get("effetto_nta"):
+            a.update(attributi_ucp(tipo))
+        out.setdefault(a["effetto_nta"], []).append((g, nome, tipo, a))
+    return out
+
+
+def ripartisci_ucp(dest: Path = DATI, sorgente: Path | None = None) -> dict:
+    """Costruisce i tre archivi UCP (esclude, condiziona, segnala) dal vecchio archivio unico `pug_pptr_ucp.sqlite`
+    (01/12/2026) senza scaricare di nuovo: stessi elementi, con il tipo di contesto negli attributi."""
+    from shapely import wkb
+    dest = Path(dest)
+    p = Path(sorgente) if sorgente else dest / f"{UCP_VECCHIO}.sqlite"
+    if not p.exists():
+        raise FileNotFoundError(f"manca {p}: usare «scarica --solo {UCP_VECCHIO}»")
+    con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    try:
+        info = dict(con.execute("SELECT chiave, valore FROM info"))
+        righe = [(wkb.loads(bytes(w)), n or "", t or "", json.loads(a) if a else {})
+                 for w, n, t, a in con.execute("SELECT wkb, nome, tipo, attributi FROM elementi")]
+    finally:
+        con.close()
+    extra = {k: info.get(k) for k in ("edizione", "strati_fonte") if info.get(k)}
+    if extra.get("strati_fonte"):
+        try:
+            extra["strati_fonte"] = json.loads(extra["strati_fonte"])
+        except ValueError:
+            pass
+    extra["ripartito_da"] = f"{p.name} del {info.get('data_costruzione', '?')}"
+    per_id = {s["id"]: s for s in strati_modulo(MODULO)}
+    esito = {}
+    for eff, rr in dividi_ucp(righe).items():
+        sid = UCP_STRATI[eff]
+        esito[sid] = costruisci_strato(per_id[sid], rr, dest, **extra) if rr else "nessun elemento"
+    return esito
 
 
 # ---------------------------------------------------------------------------------------------- R.R. 24/2010 e PAI
@@ -244,8 +388,19 @@ def raccogli(c=None, bbox=None) -> dict:
                 cache["strati"] = arcgis_strati(PPTR, c)
             return righe_pptr(scelta, c, bbox, cache["strati"])
         return f
+    def ucp(effetto):                  # un solo scarico per i tre archivi UCP
+        def f(**_k):
+            if "ucp" not in cache:
+                if "strati" not in cache:
+                    cache["strati"] = arcgis_strati(PPTR, c)
+                righe, info = righe_pptr("ucp", c, bbox, cache["strati"])
+                cache["ucp"] = (dividi_ucp(righe), info)
+            per, info = cache["ucp"]
+            return per.get(effetto) or [], info
+        return f
     return {
-        "pug_pptr_bp_136": pptr("bp_136"), "pug_pptr_bp_142": pptr("bp_142"), "pug_pptr_ucp": pptr("ucp"),
+        "pug_pptr_bp_136": pptr("bp_136"), "pug_pptr_bp_142": pptr("bp_142"),
+        **{sid: ucp(eff) for eff, sid in UCP_STRATI.items()},
         "pug_pptr_vincolo_idrogeologico": pptr("vincolo"),
         "pug_rr24_non_idonee": lambda **_k: righe_rr24(c, bbox),
         "pug_pai_alluvioni_ap": lambda **_k: righe_pai(PAI_AP, c, bbox, "AP"),
@@ -261,6 +416,8 @@ def raccogli(c=None, bbox=None) -> dict:
 def scarica(dest: Path = DATI, solo: list[str] | None = None, bbox=None) -> dict:
     """Scarica e costruisce gli archivi (non servono file temporanei: i servizi danno GeoJSON/Esri JSON)."""
     c = client()
+    if solo and UCP_VECCHIO in solo:   # id del 01/12/2026: ora sono tre archivi
+        solo = [x for x in solo if x != UCP_VECCHIO] + [x for x in UCP_STRATI.values() if x not in solo]
     return costruisci_tutti(MODULO, raccogli(c, bbox), Path(dest), solo)
 
 
@@ -269,9 +426,21 @@ costruisci = scarica
 
 # ---------------------------------------------------------------------------------------------- valutazione
 NOTE = {
-    "pug_pptr_ucp": ("Ulteriori contesti del PPTR (art. 143 c. 1 lett. e D.Lgs. 42/2004): valgono le misure di "
-                     "salvaguardia e utilizzazione delle NTA del PPTR (artt. 40–85) e l'accertamento di compatibilità "
-                     "paesaggistica (art. 91); per alcuni contesti le NTA dichiarano non ammissibili gli impianti FER."),
+    "pug_pptr_ucp_esclude": (
+        "Ulteriori contesti del PPTR in cui le misure di salvaguardia delle NTA dichiarano non ammissibili gli impianti "
+        "per la produzione di energia, salvo quelli dell'elaborato 4.4.1 parte seconda (per il fotovoltaico: moduli "
+        "sugli edifici e moduli a terra fino a 3 kW; in alcuni siti di rilevanza naturalistica e nella fascia C dei coni "
+        "visuali fino a 200 kW, nei coni in fascia B fino a 20 kW). Un impianto FV a terra non vi rientra. Per gli artt. "
+        "81–82 vale nelle zone omogenee a destinazione rurale; per l'agrivoltaico la giurisprudenza non è univoca."),
+    "pug_pptr_ucp_condiziona": (
+        "Ulteriori contesti del PPTR senza divieto esplicito per gli impianti: serve l'accertamento di compatibilità "
+        "paesaggistica (NTA artt. 89 e 91), con le condizioni dell'articolo (reticolo della RER: impianti «così come "
+        "indicati» nell'elaborato 4.4.1 parte seconda; aree a rischio archeologico: saggi preventivi con nulla osta "
+        "della Soprintendenza)."),
+    "pug_pptr_ucp_segnala": (
+        "Ulteriori contesti del PPTR senza misure di salvaguardia per gli impianti (solo indirizzi e direttive): resta "
+        "l'accertamento di compatibilità paesaggistica per le modifiche dello stato dei luoghi (NTA art. 89 c. 1 lett. "
+        "b.1)."),
     "pug_rr24_non_idonee": ("Aree non idonee del R.R. 24/2010: indicano un'elevata probabilità di esito negativo, non un "
                             "divieto (Corte cost. 156/2026; l'art. 11-bis D.Lgs. 190/2024 non prevede più aree non "
                             "idonee statali). La L.R. 26/2026 non le richiama."),
@@ -281,9 +450,25 @@ NOTE = {
 }
 
 
+def contesti_trovati(e: dict) -> list[str]:
+    """«Versanti (NTA art. 53 c. 2 lett. a5)» per ogni tipo di UCP fra gli elementi dell'esito, senza doppioni."""
+    out = []
+    for x in e.get("elementi") or []:
+        t = _senza_poligoni(re.sub(r"^\s*UCP\s*[–-]\s*", "", str(x.get("tipo") or ""), flags=re.I))
+        v = f"{t} ({contesto_ucp(t)[1]})"
+        if t and v not in out:
+            out.append(v)
+    return out
+
+
 def _note(e: dict, s: dict) -> dict:
     if s["id"] in NOTE and e.get("esito") in ("interferenza", "fascia", "vicino"):
-        e["nota"] = ((e.get("nota") or "") + " " + NOTE[s["id"]]).strip()
+        nota = NOTE[s["id"]]
+        if s["id"] in UCP_STRATI.values():
+            trovati = contesti_trovati(e)
+            if trovati:
+                nota = "Contesti: " + "; ".join(trovati) + ". " + nota
+        e["nota"] = ((e.get("nota") or "") + " " + nota).strip()
     return e
 
 
@@ -328,12 +513,15 @@ def impianti_autorizzati(terreno, ctx: dict, fasce_km=(1, 3, 5, 10, 20)) -> dict
 
 def main(argv=None) -> int:
     a = argparse.ArgumentParser(prog="fv_vincoli.regioni.puglia")
-    a.add_argument("comando", choices=("scarica", "costruisci"))
+    a.add_argument("comando", choices=("scarica", "costruisci", "ripartisci-ucp"))
     a.add_argument("--dest", type=Path, default=DATI)
     a.add_argument("--solo", nargs="*", default=None)
     a.add_argument("--bbox", nargs=4, type=float, default=None)
     x = a.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    if x.comando == "ripartisci-ucp":
+        print(json.dumps(ripartisci_ucp(x.dest), ensure_ascii=False, indent=1))
+        return 0
     print(json.dumps(scarica(x.dest, x.solo, x.bbox), ensure_ascii=False, indent=1))
     return 0
 
