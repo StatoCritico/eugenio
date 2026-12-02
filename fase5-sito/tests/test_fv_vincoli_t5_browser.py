@@ -124,3 +124,18 @@ def test_scelta_sotto_la_legge_e_alias(browser, base):  # noqa: F811
     t = pg.inner_text("#esiti")
     assert "Effetti di legge: scelta applicata solo fino all'effetto di legge" in t and "fascia di 35 m" in t
     ctx.close()
+
+
+def test_nota_dei_parchi_abbassati_e_alias_ps267(browser, base):  # noqa: F811
+    """DE (Paolo, 02/12/2026): parchi abbassati dall'analista → nota «zona A» nelle scelte; DB: il vecchio id «er_ps267»
+    del collegamento diventa le due zone."""
+    ctx, pg = _apri(browser, base, query="?prova=1&p=099014**73*140&eu=prova_parchi.c~er_ps267.c&calcolato=1")
+    pg.wait_for_function(f"{S}.st.esito", timeout=30000)
+    e = pg.evaluate(f"{S}.st.effetti")
+    assert e["prova_parchi"] == "condiziona" and e["er_ps267_z1"] == e["er_ps267_z2"] == "condiziona"
+    assert "er_ps267" not in e
+    t = pg.inner_text("#esiti")
+    assert "Effetti abbassati dall'analista: Parchi e riserve abbassati dall'analista: in zona A" in t
+    assert pg.evaluate(f"{S}.st.esito.note_scelte").__len__() == 1
+    assert not pg.errori, pg.errori
+    ctx.close()

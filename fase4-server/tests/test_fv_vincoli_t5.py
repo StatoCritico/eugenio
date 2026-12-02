@@ -28,6 +28,9 @@ def test_analisi_con_scelte_dell_analista(ambiente):  # noqa: F811
     e = {x["strato"]: x for x in d["esiti"]}["prova_parco"]
     assert e["effetto_utente"] == "segnala" and e["effetti_originali"]["norma"] == "esclude" and e["effetto"] == "condiziona"
     assert e["origine_effetto"] == "decisione" and e["effetto_legge"] == "condiziona"
+    # DE (Paolo, 02/12/2026): nota del registro quando l'analista abbassa il parco, nella riga, nell'esito e nell'elenco
+    assert "zona A" in r[0]["nota_scelta"] and d["note_scelte"] == [r[0]["nota_scelta"]] and "zona A" in e["nota"]
+    assert base["scelte_analista"] == [] and base["note_scelte"] == []
     # effetto di legge (fascia del fiume «condiziona»): «segnala» toglie solo l'esclusione prudente, con l'avviso
     f = c.post("/api/fv-vincoli/analisi", json={**CORPO, "effetti_utente": {"prova_fiumi": "segnala"}}).json()
     r = f["scelte_analista"][0]
@@ -70,6 +73,7 @@ def test_info_per_personalizza(ambiente):  # noqa: F811
     assert s["prova_parco"]["norma_legge"] == "L. 394/1991 art. 13" and not s["prova_parco"]["bloccato"]
     assert s["prova_frane"]["origine_effetto"] == "legge" and s["prova_frane"]["bloccato"]
     assert i["fascia_strade_senza_classifica_m"] == 20 and i["alias_strati"]["pug_pptr_ucp"]
+    assert i["alias_strati"]["er_ps267"] == ["er_ps267_z1", "er_ps267_z2"]          # DB: PS267 per zona
     assert i["effetti_utente"] == ["esclude", "condiziona", "segnala"] and i["confronto_max"] == 5
     assert i["licenza_area_utile"] == "CC BY 4.0"
 
@@ -86,6 +90,7 @@ def test_relazione_indice_riassunto_scelte_e_confronto(ambiente):  # noqa: F811
     t = " ".join(_testo_pdf(r.content).split())
     for x in ("Indice", "In breve: le tre domande", "Risposta", "Scelte dell'analista", "Effetti di legge",
               "fino all'effetto di legge", "Minimo di legge", "L. 394/1991 art. 13", "meno severa",
+              "Effetti abbassati dall'analista", "zona A (riserva integrale)",
               "per scelta dell'analista; norma: esclude",
               "Area utile in GeoJSON", "Appendice – Confronto", "Confronto tra i terreni", "400 kWp",
               "analisi non riuscita", "entro 3 km", "Cabina primaria"):

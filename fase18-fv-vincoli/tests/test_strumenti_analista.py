@@ -230,9 +230,11 @@ def test_registro_classifica_tutti_gli_strati():
     assert all(s.get("origine_effetto") in FV.ORIGINI for s in reg.values())
     for sid in ("natura2000", "aree_protette", "pendenza_area_utile", "iba", "er_tutele_ptpr_sistemi"):
         assert reg[sid]["origine_effetto"] == "decisione", sid
-    for sid in ("incendi_regionali", "er_incendi", "er_ps267", "er_fasce_pai_a", "pug_pptr_ucp_esclude", "er_dbtr_strade",
-                "frane_pai_p4", "frane_pai_p3", "alluvioni_p3"):
+    for sid in ("incendi_regionali", "er_incendi", "er_ps267_z1", "er_fasce_pai_a", "pug_pptr_ucp_esclude"):
         assert reg[sid]["origine_effetto"] == "legge" and FV.legge(reg[sid])["effetto"] == "esclude", sid
+    # DA, DB, DC (decisione di Paolo, 02/12/2026): esclusione per decisione, minimo di legge «condiziona»
+    for sid in ("frane_pai_p4", "frane_pai_p3", "alluvioni_p3", "er_ps267_z2", "er_dbtr_strade"):
+        assert reg[sid]["origine_effetto"] == "decisione" and FV.legge(reg[sid])["effetto"] == "condiziona", sid
     assert FV.legge(reg["natura2000"])["effetto"] == FV.legge(reg["aree_protette"])["effetto"] == "condiziona"
     assert FV.legge(reg["pendenza_area_utile"])["effetto"] == ""
     assert FA.bloccato(reg["incendi_regionali"]) and not FA.bloccato(reg["natura2000"])

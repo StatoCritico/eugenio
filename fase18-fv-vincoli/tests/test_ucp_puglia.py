@@ -75,7 +75,7 @@ def test_registro_tre_strati_ucp():
     per_id = {s["id"]: s for s in FV.registro()}
     assert "pug_pptr_ucp" not in per_id
     attesi = {"pug_pptr_ucp_esclude": ("esclude", "esclude"), "pug_pptr_ucp_condiziona": ("condiziona", "esclude"),
-              "pug_pptr_ucp_segnala": ("segnala", "condiziona")}                    # D19.3
+              "pug_pptr_ucp_segnala": ("condiziona", "condiziona")}                 # DF (prima D19.3)
     for sid, (norma, prudente) in attesi.items():
         s = per_id[sid]
         assert (s["effetto"], s["effetto_prudente"]) == (norma, prudente), sid
@@ -195,7 +195,7 @@ def test_valuta_ucp_per_effetto(dati):
     assert cond["letture"]["norma"]["effetto"] == "condiziona" and cond["letture"]["norma"]["quota_esclusa"] == 0.0
     assert cond["letture"]["prudente"]["effetto"] == "esclude" and cond["letture"]["prudente"]["quota_esclusa"] == 1.0
     assert "art. 47" in cond["nota"]
-    assert segn["esito"] == "nessuna" and segn["effetto"] == "segnala"
+    assert segn["esito"] == "nessuna" and segn["effetto"] == "condiziona"          # DF
 
 
 def test_analisi_murgia_sintetica_esclude_in_tutte_e_due_le_letture(dati, monkeypatch):
@@ -236,7 +236,7 @@ def _esclude(dati, potenza):
 
 def test_soglie_della_4_4_1_con_la_potenza_dell_utente(tmp_path):
     """D19.4: sotto la soglia del contesto «condiziona» invece di «esclude»; la nota c'è sempre."""
-    d = _dati_esclude(tmp_path, [(DENTRO, "Siti di rilevanza naturalistica: Bosco X", "UCP – Siti di rilevanza naturalistica",
+    d = _dati_esclude(tmp_path, [(DENTRO, "Siti di rilevanza naturalistica: Bosco Difesa Grande", "UCP – Siti di rilevanza naturalistica",
                                   PUG.attributi_ucp("Siti di rilevanza naturalistica"))])
     e = _esclude(d, 3)
     assert e["effetto"] == "condiziona" and e["letture"]["prudente"]["effetto"] == "condiziona"
