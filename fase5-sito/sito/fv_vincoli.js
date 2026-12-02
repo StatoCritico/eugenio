@@ -264,6 +264,11 @@
       sole: { kwh_kwp: 1259, energia_mwh_riferimento: Math.round(kwp * 1.259), energia_mwh_installabile: Math.round(scelta.potenza_kwp * 1.259), metodo: "stima indicativa per latitudine (prova)" },
       domande: [{ id: "si_puo_fare", titolo: "Si può fare?", gruppi: ["suolo", "idonee"] }, { id: "vincoli", titolo: "Dove sono i vincoli?", gruppi: ["ambiente", "paesaggio", "beni_culturali", "rischi"] }, { id: "intorno", titolo: "Cosa c'è intorno?", gruppi: ["cumulo", "rete", "sole"] }],
       verifiche_non_fatte: VERIFICHE,
+      allegati: { versione: "prova", regione: "Emilia-Romagna",
+        legislazione: { titolo: "Allegato 1 – Nota sulla legislazione regionale", regione: "Emilia-Romagna", verificata: "prova", affidabilita: "dati di prova",
+          voci: [{ tema: "Legge regionale sulle aree idonee", testo: "L.R. di prova (prova)" }], cartografie: [{ classe: "ufficiale", strati: [{ nome: "Parco di prova", trovato: true }] }] },
+        verifiche: { titolo: "Allegato 2 – Verifiche non fatte automaticamente", voci: VERIFICHE.map((x) => ({ categoria: "dati_non_aperti", categoria_nome: "Controlli senza dati aperti", voce: x.voce, motivo: x.come, chi: x.chi })) },
+        licenze: { titolo: "Allegato 3 – Nota sulle licenze", licenza: "CC BY-SA 4.0", asterisco: true, testo_licenza: "licenza di prova", aggregati: [{ nome: "Elaborazione su dati Terna (prova)", licenza: "dati Terna: solo elaborazioni", motivo: "decisione del 20/11/2026 (prova)" }], non_mostrati: [], note: [] } },
       fonti: [{ testo: "DATI SINTETICI DI PROVA: nessuna fonte reale" }], area_gse: b.area_gse || null,
       note_gruppi: { paesaggio: { testo: "Cartografia ricognitiva, non certificativa (prova); per il vincolo vero: visualizzatore del MiC / geoportale regionale.", collegamenti: [{ testo: "SITAP – visualizzatore del Ministero della cultura", url: "https://sitap.cultura.gov.it/" }] },
         beni_culturali: { testo: "Cartografia ricognitiva, non certificativa (prova); per il vincolo vero: visualizzatore del MiC / geoportale regionale.", collegamenti: [{ testo: "Vincoli in Rete – Ministero della cultura", url: "https://cultura.gov.it/vincoli-in-rete-ricerca-sia-di-tipo-alfanumerico-che-cartografico" }] } },
@@ -661,6 +666,28 @@
     const ul = h("ul"); ((d && d.verifiche_non_fatte) || VERIFICHE).forEach((x) => { const li = h("li"); li.append(h("b", null, x.voce), `: ${x.come} – ${x.chi}.`); ul.appendChild(li); });
     v.appendChild(ul); box.appendChild(v);
   }
+  // D9 (decisione di Paolo, 02/12/2026): i tre allegati della relazione anche nella pagina, in un riquadro a scomparsa
+  // (legislazione regionale, verifiche non fatte automaticamente, licenze); testi da fv_vincoli/allegati.toml
+  function allegatiPagina(box, d) {
+    const a = d && d.allegati; if (!a || !a.legislazione) return;
+    const det = h("details", "allegati-relazione"); det.id = "allegati-relazione";
+    det.appendChild(h("summary", null, "Allegati della relazione: legislazione regionale, verifiche non fatte, licenze"));
+    const g = a.legislazione, v = a.verifiche || {}, l = a.licenze || {};
+    det.appendChild(h("h4", null, g.titolo));
+    det.appendChild(h("p", "aiuto", `Regione del terreno: ${g.regione || "non riconosciuta"}. ${g.verificata ? `Testi verificati il ${g.verificata}` : "Testo generico"}${g.affidabilita ? `; fonti: ${g.affidabilita}` : ""}. Sintesi, non parere legale.`));
+    det.appendChild(chiaveValore((g.voci || []).map((x) => [x.tema, x.testo])));
+    if ((g.cartografie || []).length) det.appendChild(R.tabella(["Valore", "Strati che trovano qualcosa"], g.cartografie.map((c) => {
+      const t = c.strati.filter((x) => x.trovato !== false).map((x) => x.nome), n = c.strati.length - t.length;
+      return [c.classe, `${t.join(", ")}${n ? `${t.length ? " · " : ""}${n} senza trovare nulla` : ""}`]; }), { titolo: "Valore legale delle cartografie" }));
+    det.appendChild(h("h4", null, v.titolo || "Allegato 2"));
+    if ((v.voci || []).length) det.appendChild(R.tabella(["Tipo", "Verifica", "Perché", "A chi chiedere"], v.voci.map((x) => [x.categoria_nome || x.categoria, x.voce, x.motivo, x.chi]), { titolo: "Verifiche non fatte automaticamente" }));
+    det.appendChild(h("h4", null, l.titolo || "Allegato 3"));
+    det.appendChild(h("p", "aiuto", `Licenza: ${l.licenza || "CC BY 4.0"}${l.asterisco ? "*" : ""}. ${l.testo_licenza || ""}`));
+    if ((l.aggregati || []).length) det.appendChild(R.tabella(["Dato", "Licenza", "Perché solo numeri"], l.aggregati.map((x) => [x.nome, x.licenza, x.motivo]), { titolo: "Solo numeri aggregati" }));
+    if ((l.non_mostrati || []).length) det.appendChild(R.tabella(["Strato", "Licenza", "Perché non si mostra"], l.non_mostrati.map((x) => [x.nome, x.licenza, x.motivo]), { titolo: "Usati nei calcoli, mai mostrati" }));
+    (l.note || []).forEach((n) => det.appendChild(h("p", "aiuto", n)));
+    box.appendChild(det);
+  }
   function esiti() {
     const d = st.esito, box = $("esiti"); box.innerHTML = "";
     if (!d) { box.appendChild(h("p", "aiuto", "Indica il terreno e premi «Analizza».")); verificheNonFatte(box, null); return; }
@@ -778,6 +805,7 @@
     b.appendChild(chiaveValore([["Producibilità", d.sole && d.sole.kwh_kwp ? `${num(d.sole.kwh_kwp)} kWh/kWp all'anno, ${num(d.sole.energia_mwh_riferimento)} MWh con la potenza di riferimento (${d.sole.metodo || ""})` : "–"]]));
 
     verificheNonFatte(box, d);
+    allegatiPagina(box, d);
     // fonti e avvertenza
     const fonti = h("details", "fonti-vincoli"); fonti.appendChild(h("summary", null, "Fonti e licenze"));
     const fl = h("ul"); (d.fonti || []).forEach((f) => { const li = h("li"); if (f.url) { const a = h("a", null, f.testo); a.href = f.url; li.appendChild(a); } else li.textContent = f.testo; fl.appendChild(li); });
@@ -833,6 +861,9 @@
     { titolo: "Giudizio e parametri", intestazioni: ["Voce", "Valore"], righe: [["Giudizio", (d.giudizi && d.giudizi[L] || d).giudizio], ["Classe delle aree idonee", (d.idoneita || {}).classe || ""],
       ["Lettura", L], ["Margine dai confini m", d.margine_m], ["Pezzo minimo m²", A ? A[d.tipo].pezzo_min_m2 : d.pezzo_min_m2], ["Pendenza esclusa norma %", par.pendenza_norma_pct], ["Pendenza esclusa prudente %", par.pendenza_prudente_pct],
       ["SIN aree idonee", par.sin_idonei === false ? "no" : "sì"], ["Fascia strade senza classifica m", par.fascia_strade_senza_classifica_m ?? 20]] },
+    // D9: l'allegato 2 della relazione come elenco (gemella di fv_vincoli.allegati.righe_csv)
+    { titolo: "Allegato 2 – Verifiche non fatte automaticamente", intestazioni: ["Tipo", "Verifica", "Perché", "A chi chiedere"],
+      righe: ((d.allegati && d.allegati.verifiche && d.allegati.verifiche.voci) || []).map((x) => [x.categoria_nome || x.categoria, x.voce, x.motivo, x.chi]) },
     { titolo: "Scelte dell'analista (effetto cambiato rispetto alla lettura; mai sotto il minimo di legge)", intestazioni: ["Strato", "Scelta per", "Lettura norma", "Lettura prudente", "Scelta",
       "Applicata norma", "Applicata prudente", "Minimo di legge", "Norma del minimo", `Rispetto a «${L}»`, "Avviso"],
       righe: (d.scelte_analista || []).map((r) => [r.nome || r.strato, r.scelta_da === "strato" ? "strato" : `gruppo ${r.gruppo}`, r.norma, r.prudente, r.scelto,

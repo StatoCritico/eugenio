@@ -48,6 +48,7 @@ Testo delle decisioni: `DECISIONI_PAOLO_2026-12-02.md` (fuori dal repository). O
 | D16 | CC BY-SA solo se uno strato CC BY-SA trova qualcosa; GeoJSON allineato; nota TZ-SAM sotto la tabella del cumulo; «CC BY 4.0*» nel piè di pagina | `avvisi.licenze`, `analisi.licenza_area_utile`, `report.Documento.asterisco_licenza`, relazione, pagina, CSV |
 | D17 | effetti di legge non modificabili, decisioni modificabili fino al minimo di legge; tolta la regola «al più critico» | registro (`origine_effetto`, `effetto_legge`, `norma_effetto`), `fv_vincoli.legge`, `analisi.minimo_legge`/`applica_scelte`/`bloccato`, rotta `/info`, pagina (lucchetto), PDF |
 | D18 | nella relazione «MWp degli impianti esistenti stimati dalla superficie» | `fv_vincoli_relazione.py`, pagina |
+| D9 | ogni relazione PDF termina con tre allegati: legislazione regionale, verifiche non fatte automaticamente, licenze | `allegati.py`, `allegati.toml`, `analisi.calcola_allegati`, `fv_vincoli_relazione.sezioni_allegati`, pagina (riquadro a scomparsa), CSV (allegato 2) |
 | D19 | UCP Puglia: doline e reticolo RER escludono (decisione), città consolidata e strade/luoghi panoramici segnala/condiziona, soglie della 4.4.1 con la potenza dell'utente, note su coni visuali, agrivoltaico, artt. 81–82; alias `pug_pptr_ucp` | `regioni/puglia.py`, registro, `analisi.ALIAS_STRATI`, pagina |
 
 Procedura per il server (UCP ripartiti, strati nuovi dell'Emilia-Romagna, prove): [`../AGGIORNAMENTO_FV18_DECISIONI.md`](../AGGIORNAMENTO_FV18_DECISIONI.md).
@@ -55,7 +56,8 @@ Prove: fase 18 tutte passate (`tests/test_strumenti_analista.py`, `test_ucp_pugl
 `test_tappa2.py` adattate e ampliate); fase 4 `test_fv_vincoli*.py`, `test_report.py`; fase 5 `test_fv_vincoli_browser.py`,
 `test_fv_vincoli_t5_browser.py`, `test_fv_cer.py`.
 
-Allegati della relazione (D9): non fatti qui; il materiale raccolto per regione è in
+Allegati della relazione (D9): fatti il 02/12/2026, ramo `claude/fv18-allegati`, sezione
+«[Allegati della relazione (D9)](#allegati-della-relazione-d9)» qui sotto; il materiale raccolto per regione è in
 [`ricerche/ALLEGATI_MATERIALE.md`](ricerche/ALLEGATI_MATERIALE.md).
 
 ### Effetti di legge e decisioni (D17)
@@ -251,6 +253,7 @@ pacchetto una fixture spegne i moduli degli altri agenti (`sole.py` chiamerebbe 
 | `fv_vincoli/registro.toml` | registro degli strati: una tabella `[[strato]]` per strato, ognuno aggiunge i suoi **in fondo** sotto un commento col suo gruppo |
 | `fv_vincoli/archivio.py` | `scrivi_archivio(percorso, info, elementi)` (WKB EPSG:4326, `make_valid`, pezzi su griglia di 0,05°, R*Tree, scrittura sicura), `cerca(percorso, bbox)`, `valuta_strato(strato, terreno, ctx)` (esito generico del § 4 con fascia e «vicino», aree e distanze in EPSG:3035), `geojson_elementi` per la mappa |
 | `fv_vincoli/analisi.py` | `analizza(terreno, potenza_kwp, cer, agrivoltaico, dati, …)` (§ 5): esiti dei moduli (`valuta`) e generici per gli strati senza esito, `idonee.classifica` (con `comune_istat`, `regione`, `sin_idonei` nel ctx), cumulo per fasce, `sole.producibilita` (o stima per latitudine), area utile in due letture × due scenari (margine, parti «esclude» con le fasce, zona agricola nello scenario a terra se vietata, pezzi minimi), tabella per particella, potenza installabile, giudizi nelle due letture, fonti; `riassunto_gruppi` (semafori); `senza_private` |
+| `fv_vincoli/allegati.py`, `allegati.toml` | i tre allegati della relazione (D9): legislazione regionale (testi per le 20 regioni), verifiche non fatte automaticamente, licenze; vedi § «Allegati della relazione (D9)» |
 | `fv_vincoli/intorno.py` | «Cosa c'è intorno?»: `cumulo_fasce` (usa `cumulo.cumulo` dell'agente D con l'adattatore `da_cumulo_d`; ripiego interno sugli archivi `impianti_fv_osm` e `impianti_fv_tzsam`), `impianti_mappa` (strato accendibile: `cumulo.strato_mappa` di D o lettura diretta), `fasce_valide` |
 | `fv_vincoli/particelle.py` | particelle dal WFS INSPIRE dell'Agenzia delle Entrate (CC BY 4.0): dai dati catastali (fogli a spirale attorno al punto del comune, poi celle del foglio) e dal punto; senza rete propria (riceve la funzione che chiama il WFS) |
 | `fv_vincoli/__main__.py` | riga di comando |
@@ -1236,6 +1239,64 @@ $P -m pytest -q fase18-fv-vincoli/tests/test_strumenti_analista.py          # 6 
 - Regola prudente «al più critico»: tolta, sostituita dagli effetti di legge non modificabili (D17).
 - GeoJSON CC BY-SA 4.0: solo quando lo è la relazione (D16).
 - Parchi: `aree_protette` esclude in tutte e due le letture (V5), come decisione con il minimo di legge «condiziona» (D17).
+
+## Allegati della relazione (D9)
+
+Decisione di Paolo, 02/12/2026 (D9), ramo `claude/fv18-allegati`. Ogni relazione PDF termina con tre allegati, ognuno su
+una pagina nuova, dopo l'avvertenza e l'eventuale appendice «Confronto» (poi il solo elenco «Fonti e attribuzioni» che
+`report.py` mette in fondo a ogni documento). Testi e voci in **`fv_vincoli/allegati.toml`** (dati), logica in
+**`fv_vincoli/allegati.py`** (solo libreria standard: lo usa anche l'api). Niente citazioni lunghe di norme (parafrasi),
+niente dati GME/EEX.
+
+- `allegati.allegati(esito, strati) -> {"versione", "regione", "legislazione", "verifiche", "licenze"}`; `analizza` lo
+  mette nella risposta come `allegati` (`analisi.calcola_allegati`, protetto: se non riesce l'analisi va avanti) e la rotta
+  lo ricompone dopo aver aggiunto comune e particelle (per «Comune di X» in «A chi chiedere»).
+- **Allegato 1 – Nota sulla legislazione regionale** (`legislazione`): per la regione del terreno legge sulle aree
+  idonee, stato (in vigore, impugnata, approvata non pubblicata, progetto), ricorsi e sentenze, piano paesaggistico,
+  piani di bacino vigenti, piani adottati in salvaguardia, Autorità di bacino distrettuale, data di verifica e
+  **affidabilità del testo** (fonte primaria letta / fonte secondaria / informazione generale da verificare); tabella del
+  **valore legale delle cartografie** usate nell'analisi (ufficiale, adottato in salvaguardia, ricognitivo, tecnico,
+  indizio, amministrativo: campo `valore_legale` del registro o regole `[[valore_legale]]` del TOML; nel PDF per nome solo
+  gli strati che trovano qualcosa, gli altri contati); parte nazionale in breve (art. 11-bis D.Lgs. 190/2024 e c. 2,
+  sentenze 127, 156, 184 e 197/2026, art. 11-quater e regimi, Codice dei beni culturali, PAI/PGRA, L. 353/2000).
+  **Regioni con testo specifico: tutte e 20** (`idonee.REGIONI`): Emilia-Romagna, Puglia, Basilicata, Umbria (con modulo
+  regionale, dalle ricerche ER_*, T3b, UCP); le altre 16 dalla tabella del § 4 di `ricerche/C_aree_idonee_normativa.md`
+  (legge e stato al 30/11/2026), con piano paesaggistico e Autorità di bacino da informazioni generali **segnate «da
+  verificare»** nel PDF. Regione non riconosciuta: testo generico onesto (`[generica]`).
+- **Allegato 2 – Verifiche non fatte automaticamente** (`verifiche`): dall'esito concreto, per categoria (strati non
+  disponibili per questa analisi con il motivo, la fonte e a chi chiedere; dati con copertura parziale; controlli senza
+  dati aperti; criteri che dipendono dal progetto o dalla proprietà; letture e stime di EuGEnio da confermare), poi
+  «Restano da verificare in ogni caso». Voci `[[verifica]]` del TOML con `regioni`/`escludi` e condizioni `quando`
+  (`sempre`, `presente:`, `trovato:`, `non_disponibile:`, `letto:`, `testo:<id>:<parole>`, `agrivoltaico`, `cer`,
+  `idonea`, `cumulo`, `via_a_parte`, `senza_modulo`, `legge_regionale`); `strati` = strati «non disponibili» che la voce
+  assorbe (li cita invece di ripeterli). Dentro: CDU, usi civici (testo secondo l'esito), MT/BT, gasdotti, acquedotti,
+  catasto incendi comunale, art. 142 c. 2, fasce stradali e ferroviarie (fuori ER), DPA, ENAC, perimetri dei siti,
+  requisiti dell'area idonea, agrivoltaico, CER, MWp stimati (D18), VIA a parte (D2), minimo di legge (D17); ER: D13
+  (centri abitati), variante PAI 2025 (D12) e terreni fuori dalle UoM, PTPR (D15), PS267 (D11), siti aperti (D14),
+  colture certificate, mappatura e SAU, tavola dei vincoli, vincolo idrogeologico, demanio idrico; Puglia: coni visuali
+  (D19.5), artt. 81–82 (D19.7), agrivoltaico (D19.6), soglie 4.4.1 (D19.4), doline e RER (D19.1–2), NTA 2015 (D19.8),
+  contesti nuovi, aree agricole di pregio e habitat (L.R. 26/2026), PAI 2022; Basilicata: PAI e vincolo idrogeologico;
+  Umbria: WebGIS e sentenza attesa (D8), PAI del Tevere; regioni senza modulo: piano paesaggistico, PAI del distretto,
+  legge regionale non applicata. Nella pagina e nel **CSV** (sezione «Allegato 2 – Verifiche non fatte
+  automaticamente»; `allegati.righe_csv` è la gemella Python).
+- **Allegato 3 – Nota sulle licenze** (`licenze`): licenza della relazione (CC BY 4.0; CC BY-SA 4.0 solo se uno strato
+  CC BY-SA trova qualcosa, D16) con gli obblighi di chi riusa; dati mostrati per licenza (con catasto e ortofoto AGEA);
+  dati solo come numeri aggregati e perché (Terna/Econnextion, portali VIA, SIT Puglia; solo se hanno contato qualcosa
+  vicino al terreno); dati usati nei calcoli e mai mostrati (`mostrabile = false` del registro o dell'archivio: SITAP,
+  Vincoli in Rete, IBA, Ramsar, fasce della variante PAI, SIT Puglia…) con l'esito sul terreno; note: asterisco TZ-SAM
+  (CC BY-NC), ODbL, retino unico, MWp stimati dalla superficie (D18).
+- Pagina: riquadro a scomparsa «Allegati della relazione» sotto le verifiche non fatte (`allegatiPagina`), CSV con
+  l'allegato 2.
+- Prove: `tests/test_allegati.py` (5: testi di tutte le regioni, ER, Puglia, Marche/Piemonte/regione ignota, analisi);
+  `fase4-server/tests/test_fv_vincoli_allegati.py` (4: rotta → PDF che termina con i tre allegati, PDF ER, Puglia,
+  regione senza modulo); `fase5-sito/tests/test_fv_vincoli_browser.py` (riquadro e CSV). PDF di prova con dati veri delle
+  tappe (Verucchio, Murgia, Tavullia): `/home/claude/dati_tappe/ALL/relazione_{er,puglia,marche}.pdf` (fuori dal
+  repository; script `prova_allegati.py`).
+- **Server**: niente archivi nuovi; basta l'aggiornamento del codice (`aggiorna_da_github.sh`). Prova: «Scarica la
+  relazione (PDF)» → le ultime pagine prima di «Fonti e attribuzioni» sono «Allegato 1 – Nota sulla legislazione
+  regionale», «Allegato 2 – Verifiche non fatte automaticamente», «Allegato 3 – Nota sulle licenze».
+- Da aggiornare a mano quando cambia qualcosa: `allegati.toml` (date `verificata` per regione, stato delle leggi, sentenze
+  attese: Umbria, Puglia al Consiglio dei ministri, L.R. ER 15/2026, Toscana da pubblicare).
 
 ## Tappa 1 – nucleo con dati aperti, prove su dati veri (01/12/2026)
 

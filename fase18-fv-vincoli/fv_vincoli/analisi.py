@@ -842,6 +842,8 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     })
     out["proprieta_area_utile"] = proprieta_area_utile(out)
     out["risposte"] = {l: risposte_domande(out, l) for l in LETTURE}
+    # allegati della relazione (decisione di Paolo, 02/12/2026, D9): legislazione regionale, verifiche non fatte, licenze
+    out["allegati"] = calcola_allegati(out, strati)
     # «solo elaborazioni» (tappa 2): nessuna geometria fuori dal terreno né sotto chiavi non previste
     avvisi.solo_elaborazioni(out, terreno)
     return out
@@ -852,6 +854,16 @@ AVVERTENZA_FILE = ("Primo controllo indicativo, non sostituisce il certificato d
                    "degli strumenti di pianificazione e il parere degli enti.")
 EFFETTI_TESTO = {"esclude": "esclude", "condiziona": "condiziona", "segnala": "da verificare", "idonea": "area idonea",
                  "informa": "informativo"}
+
+
+def calcola_allegati(esito: dict, strati: list[dict] | None = None) -> dict | None:
+    """I tre allegati della relazione (D9, `allegati.allegati`); None se non si possono comporre (l'analisi va avanti)."""
+    try:
+        from .allegati import allegati
+        return allegati(esito, strati)
+    except Exception:   # noqa: BLE001
+        log.exception("fv_vincoli: allegati non composti")
+        return None
 
 
 def _rif_particella(p: dict) -> str:

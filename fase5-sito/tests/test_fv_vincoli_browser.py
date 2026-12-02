@@ -185,6 +185,15 @@ def test_analisi_relazione_e_collegamento(browser, base):
     assert "Comuni con fonte prevalente Terna" in csv and "Concorrenza: cabina primaria più vicina" in csv and "pesat" not in csv.lower()
     assert "Fascia strade senza classifica m;20" in csv
     assert "Impianti FV esistenti per fascia" in csv and "Pendenza esclusa prudente %;15" in csv
+    # D9: allegato 2 della relazione come elenco nel CSV; i tre allegati nel riquadro a scomparsa della pagina
+    assert "Allegato 2 – Verifiche non fatte automaticamente" in csv and "Controlli senza dati aperti;Gasdotti" in csv
+    al = pg.locator("#allegati-relazione")
+    assert al.count() == 1 and al.evaluate("e => e.open") is False
+    al.locator("summary").click()
+    ta = al.inner_text()
+    for x in ("Allegato 1 – Nota sulla legislazione regionale", "Emilia-Romagna", "Allegato 2 – Verifiche non fatte automaticamente",
+              "Allegato 3 – Nota sulle licenze", "Perché solo numeri", "Elaborazione su dati Terna (prova)"):
+        assert x in ta, x
     # tappa 2: licenza dei risultati nella pagina e nota «cartografia ricognitiva» con i collegamenti per il vincolo vero
     lic = pg.locator("#esiti .licenza-risultati.licenza-sa")
     assert lic.count() == 1 and "CC BY-SA 4.0*" in lic.text_content() and "GeoJSON dell'area utile" in lic.text_content()

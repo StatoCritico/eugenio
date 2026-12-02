@@ -458,7 +458,8 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
                                   didascalia=mappa_["didascalia"], larghezza_cm=16))
     blocchi.append(R.Paragrafo(testo="La relazione segue le tre domande dell'analisi vincolistica: 1. Si può fare? 2. Dove sono "
                                      "i vincoli? 3. Cosa c'è intorno? Dopo l'indice, una pagina riassume la risposta a "
-                                     "ciascuna domanda; seguono i dettagli e, in fondo, le verifiche che questo controllo non fa."))
+                                     "ciascuna domanda; seguono i dettagli e, in fondo, tre allegati: la nota sulla legislazione "
+                                     "regionale, le verifiche non fatte automaticamente e la nota sulle licenze."))
     sez.append(R.Sezione(titolo="Terreno e risultato", blocchi=blocchi))
     sez.append(R.Sezione(titolo="Indice", nuova_pagina=True, indice=True))
     sez.append(_riassunto(esito, lettura))
@@ -655,12 +656,7 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
     b.append(R.ChiaveValore(voci=voci))
     sez.append(R.Sezione(titolo="3. Cosa c'è intorno?", blocchi=b))
 
-    # verifiche non fatte e avvertenza
-    vn = esito.get("verifiche_non_fatte") or [dict(x) for x in VERIFICHE_NON_FATTE]
-    sez.append(R.Sezione(titolo="Verifiche non fatte da questo controllo", blocchi=[
-        R.Tabella(intestazioni=["Verifica", "Perché non c'è / come farla", "A chi chiedere"],
-                  righe=[[x["voce"], x["come"], x["chi"]] for x in vn]),
-        R.Paragrafo(testo="Restano da verificare in ogni caso:"), R.Elenco(voci=list(DA_VERIFICARE))]))
+    # avvertenza (le verifiche non fatte sono nell'Allegato 2, D9)
     sez.append(R.Sezione(titolo="Avvertenza", blocchi=[
         R.Avvertenza(testo=esito.get("avvertenza") or AVVERTENZA_TESTO)] + ([
         R.Avvertenza(livello="info", testo=(esito.get("licenze") or {}).get("nota_nc") or "* I numeri degli impianti FV "
@@ -672,6 +668,8 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
                           "(codice aperto su github.com/statocritico/eugenio).")]))
     if confronto:
         sez.append(_confronto(esito, confronto, lettura))
+    # D9 (decisione di Paolo, 02/12/2026): la relazione termina sempre con i tre allegati
+    sez += sezioni_allegati(esito)
 
     fonti, visti = [], set()
     for f in esito.get("fonti") or []:
@@ -699,6 +697,115 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
                        sottotitolo=f"Relazione di fattibilità preliminare – {_terreno_testo(esito)}"[:300],
                        nome_file=(f"vincoli_fv_{ps[0]['riferimento']}" if ps else "vincoli_fv_terreno")[:100],
                        sezioni=sez, fonti=fonti[:100])
+
+
+# ---------------------------------------------------------------------------------------------- allegati (D9)
+def _allegati_esito(esito: dict) -> dict | None:
+    a = esito.get("allegati")
+    if isinstance(a, dict) and a.get("legislazione"):
+        return a
+    try:
+        from fv_vincoli.allegati import allegati
+        return allegati(esito)
+    except Exception:   # noqa: BLE001 - pacchetto della fase 18 più vecchio
+        log.exception("fv_vincoli: allegati della relazione non composti")
+        return None
+
+
+def _collegamenti(cs: list) -> list[str]:
+    return [f"{c.get('testo')}: {c.get('url')}" for c in cs or [] if str(c.get("url") or "").startswith("http")]
+
+
+def sezioni_allegati(esito: dict) -> list[R.Sezione]:
+    """Allegato 1 (legislazione regionale), 2 (verifiche non fatte automaticamente) e 3 (licenze), ognuno su una pagina
+    nuova (decisione di Paolo, 02/12/2026, D9). Testi da fv_vincoli/allegati.toml, voci dall'esito concreto."""
+    a = _allegati_esito(esito)
+    if not a:
+        return []
+    out = []
+    # Allegato 1
+    g = a["legislazione"]
+    reg = g.get("regione") or "non riconosciuta"
+    b: list = [R.Paragrafo(testo=f"Regione del terreno: {reg}. " + (
+        f"Testi verificati il {g['verificata']}" if g.get("verificata") else "Testo generico") +
+        (f"; fonti: {g['affidabilita']}." if g.get("affidabilita") else ".") +
+        " È una sintesi in parole semplici, non un parere legale: le norme vanno lette nel testo ufficiale.")]
+    if not g.get("specifica"):
+        b.append(R.Avvertenza(livello="attenzione", testo="Per questa regione EuGEnio non ha ancora un testo specifico: "
+                              "qui sotto il testo generico; legge regionale, piano paesaggistico e piani di bacino vanno "
+                              "verificati presso la Regione."))
+    elif not g.get("modulo"):
+        b.append(R.Avvertenza(livello="info", testo=f"EuGEnio non ha ancora strati regionali per {reg}: usa i dati nazionali. "
+                              "Le informazioni sul piano paesaggistico e sull'Autorità di bacino sono generali e vanno "
+                              "verificate presso la Regione."))
+    b.append(R.ChiaveValore(titolo=f"{reg}: leggi e piani", voci=[R.Voce(chiave=v["tema"], valore=v["testo"]) for v in g["voci"]]))
+    if g.get("note"):
+        b.append(R.Elenco(voci=list(g["note"])))
+    if g.get("cartografie"):
+        righe = []
+        for c in g["cartografie"]:
+            gruppi: dict[str, list] = {}
+            for x in c["strati"]:                    # strati che trovano qualcosa, per dettaglio del registro
+                if x.get("trovato", True):
+                    gruppi.setdefault(x.get("dettaglio") or "", []).append(x["nome"])
+            altri = sum(1 for x in c["strati"] if not x.get("trovato", True))
+            nomi = " · ".join((f"{k}: " if k else "") + ", ".join(v) for k, v in gruppi.items())
+            if altri:
+                nomi += (" · " if nomi else "") + f"{altri} {'strato letto' if altri == 1 else 'strati letti'} senza trovare nulla"
+            spieg = c["spiegazione"] + (f" Qui: {'; '.join(c['regole'])}." if c.get("regole") else "")
+            righe.append([c["classe"], spieg, nomi])
+        b.append(R.Tabella(titolo="Valore legale delle cartografie usate in questa analisi",
+                           intestazioni=["Valore", "Che cosa vuol dire", "Strati che trovano qualcosa sul terreno o vicino"], righe=righe))
+    coll = _collegamenti(g.get("collegamenti"))
+    if coll:
+        b.append(R.Paragrafo(testo="Dove leggere i testi:"))
+        b.append(R.Elenco(voci=coll))
+    n = g.get("nazionale") or {}
+    if n.get("paragrafi"):
+        b.append(R.Paragrafo(testo=f"{n.get('titolo') or 'Quadro nazionale'} – in breve"
+                                   + (f" (verificato il {n['verificata']})" if n.get("verificata") else "") + "."))
+        b.append(R.Elenco(voci=list(n["paragrafi"])))
+        coll = _collegamenti(n.get("collegamenti"))
+        if coll:
+            b.append(R.Elenco(voci=coll))
+    out.append(R.Sezione(titolo=g["titolo"], blocchi=b, nuova_pagina=True))
+    # Allegato 2
+    v = a["verifiche"]
+    b = [R.Paragrafo(testo=v.get("introduzione") or "")]
+    for c in v.get("categorie") or []:
+        righe = [[x["voce"], x["motivo"] + (f" (decisione {x['rif']})" if x.get("rif") and x["rif"] not in x["motivo"] else ""),
+                  x["chi"]] for x in v["voci"] if x["categoria"] == c["id"]]
+        b.append(R.Tabella(titolo=c["nome"], intestazioni=["Verifica", "Perché", "A chi chiedere"], righe=righe))
+    if v.get("in_ogni_caso"):
+        b.append(R.Paragrafo(testo="Restano da verificare in ogni caso:"))
+        b.append(R.Elenco(voci=list(v["in_ogni_caso"])))
+    out.append(R.Sezione(titolo=v["titolo"], blocchi=b, nuova_pagina=True))
+    # Allegato 3
+    l_ = a["licenze"]
+    b = [R.Paragrafo(testo=l_.get("introduzione") or ""),
+         R.Avvertenza(livello="attenzione" if l_.get("licenza") == "CC BY-SA 4.0" else "info",
+                      testo=f"Licenza di questa relazione: {l_.get('licenza')}{'*' if l_.get('asterisco') else ''}. "
+                            + (l_.get("testo_licenza") or ""))]
+    t = l_.get("titoli") or {}
+    if l_.get("mostrati"):
+        b.append(R.Paragrafo(testo=(t.get("mostrati") or "Dati mostrati") + ":"))     # elenco: si spezza fra le pagine
+        b.append(R.Elenco(voci=[f"{m['licenza']}: {f}" for m in l_["mostrati"] for f in m["fonti"]][:400]))
+    if l_.get("aggregati"):
+        b.append(R.Tabella(titolo=t.get("aggregati") or "Solo numeri aggregati", intestazioni=["Dato", "Licenza", "Perché solo numeri"],
+                           righe=[[x["nome"], x["licenza"], x["motivo"]] for x in l_["aggregati"]]))
+    else:
+        b.append(R.Paragrafo(testo=(t.get("aggregati") or "Solo numeri aggregati") + ": nessuno in questa analisi."))
+    if l_.get("non_mostrati"):
+        b.append(R.Tabella(titolo=t.get("non_mostrati") or "Usati nei calcoli, mai mostrati",
+                           intestazioni=["Strato", "Licenza", "Perché non si mostra", "Esito sul terreno"],
+                           righe=[[x["nome"], x["licenza"], x["motivo"], ESITI.get(x.get("esito"), x.get("esito") or "—")]
+                                  for x in l_["non_mostrati"]]))
+    else:
+        b.append(R.Paragrafo(testo=(t.get("non_mostrati") or "Usati nei calcoli, mai mostrati") + ": nessuno in questa analisi."))
+    if l_.get("note"):
+        b.append(R.Elenco(voci=list(l_["note"])))
+    out.append(R.Sezione(titolo=l_["titolo"], blocchi=b, nuova_pagina=True))
+    return out
 
 
 NOMI_VIA = {"in_corso": "in corso", "positivo": "favorevole (meno di 5 anni)", "preliminare": "solo fase preliminare",

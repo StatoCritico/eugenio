@@ -66,6 +66,19 @@ modulo = "strati_ambiente"           # modulo che lo scarica e costruisce
 note = "…"
 ```
 
+Campi aggiunti il 01–02/12/2026 (proposte degli agenti delle tappe e delle decisioni, accolte il 02/12/2026):
+
+```toml
+origine_effetto = "legge"            # legge | decisione (D17): l'effetto della lettura «norma» è imposto dalla legge o è una
+                                     # decisione di Paolo/EuGEnio (modificabile in «Personalizza» fino al minimo di legge)
+effetto_legge = "condiziona"         # facoltativo: minimo di legge più lieve dell'effetto «norma» (es. Natura 2000, V5)
+norma_effetto = "D.P.R. 357/1997 art. 5"   # facoltativo: norma del minimo di legge (altrimenti vale `norma`)
+regione = "Puglia"                   # strato regionale: solo per i terreni di quella regione (tappa 3b)
+sostituisce = ["paesaggio_136"]      # strati nazionali che lo strato regionale sostituisce dentro la regione
+valore_legale = "ufficiale (vigente)"  # ufficiale | adottato, in salvaguardia | ricognitivo | tecnico … (pagina, relazione
+                                       # e Allegato 1; senza il campo valgono le regole [[valore_legale]] di allegati.toml)
+```
+
 Licenze chiuse o non dichiarate: `mostrabile = false`, si usano solo per le elaborazioni (decisione del 20/11 per Terna, del
 24/11 per AGREA), e la relazione cita la fonte. Mai geometrie con licenza chiusa nel repository o nelle risposte.
 
@@ -79,6 +92,11 @@ Licenze chiuse o non dichiarate: `mostrabile = false`, si usano solo per le elab
  "elementi": [{"nome": "IT4090001 Onferno", "tipo": "ZSC", "distanza_m": 0, "area_m2": 1234.5}],   // al più 10
  "norma": "…", "fonte": "MASE", "licenza": "CC BY 4.0", "anno": "2025", "nota": "…"}
 ```
+
+Chiavi aggiunte il 02/12/2026 (D17): `origine_effetto`, `effetto_legge`, `norma_legge` nell'esito pubblico (minimo di legge
+dello strato o dell'esito, per il lucchetto della pagina) e la chiave privata `_geom_legge` (parte esclusa per legge quando
+il minimo di legge dipende dagli elementi trovati, es. UCP del PPTR: doline e reticolo RER per decisione, gli altri
+contesti per legge). Un esito può avere anche `valore_legale` e `mostrabile` (moduli regionali), letti dagli allegati.
 
 Ogni modulo di gruppo espone:
 
@@ -100,6 +118,8 @@ Chiavi aggiunte il 30/11 sera (agente E, decisioni di Paolo): `fasce_km`, `lettu
 `soglia_pendenza_prudente_pct` (15), `soglia_pendenza_pct` (solo se l'utente cambia la soglia della lettura scelta),
 `sin_idonei` (bool, predefinito true), `cabine` (elenco {lon, lat, nome, codice_cp, area_gse, gestore} per `cumulo.cumulo`).
 Un esito può avere, oltre a `_geom`, la chiave privata `_geom_prudente` (parte coperta nella lettura «prudente»).
+Chiavi aggiunte il 02/12/2026: `fascia_strade_senza_classifica_m` (D13, predefinita 20, 0–100: fascia delle strade DBTR
+senza classifica, parametro dell'utente), `effetti_utente` (tappa 5, scelte dell'analista).
 
 `fv_vincoli/analisi.py` (agente E): `analizza(terreno, potenza_kwp, cer, agrivoltaico, dati) -> dict` chiama tutti i
 moduli, poi `idonee.classifica(esiti, ctx)` (agente C) e `cumulo.radar(terreno, ctx)` (agente D), e calcola:
@@ -112,6 +132,16 @@ moduli, poi `idonee.classifica(esiti, ctx)` (agente C) e `cumulo.radar(terreno, 
 Risposta di `POST /api/fv-vincoli/analisi`:
 `{"terreno": GeoJSON, "superficie_m2", "utilizzabile_m2", "potenza_kwp", "potenza_installabile_kwp", "giudizio", "motivi": [...],
  "esiti": [esito…], "idoneita": {...}, "cumulo": {...}, "rete": {...}, "sole": {...}, "fonti": [...], "versione": "…"}`
+
+Dal 02/12/2026 (D9) la risposta ha anche `allegati` = `fv_vincoli.allegati.allegati(esito, strati)`:
+`{"versione", "regione", "legislazione": {"titolo", "regione", "specifica", "modulo", "verificata", "affidabilita",
+"autorita_bacino", "voci": [{"tema", "testo"}], "note", "collegamenti", "cartografie": [{"classe", "spiegazione", "regole",
+"strati": [{"strato", "nome", "dettaglio", "trovato"}]}], "nazionale": {...}}, "verifiche": {"titolo", "introduzione",
+"voci": [{"id", "categoria", "categoria_nome", "voce", "motivo", "chi", "rif", "strati"}], "categorie", "in_ogni_caso"},
+"licenze": {"titolo", "licenza", "asterisco", "testo_licenza", "mostrati": [{"licenza", "fonti"}], "aggregati": [{"strato",
+"nome", "licenza", "motivo"}], "non_mostrati": [{"strato", "nome", "licenza", "motivo", "esito", "trovato"}], "note"}}`.
+Testi e voci in `fv_vincoli/allegati.toml` (una voce `[[regione]]` per regione, voci `[[verifica]]` con le condizioni
+`quando`); nessuna geometria, nessun dato GME/EEX.
 
 ## 6. Aree idonee (agente C) – `idonee.classifica(esiti, ctx) -> dict`
 
@@ -144,7 +174,9 @@ elaborazioni**, mai il file). Il raggio si può cambiare (1–50 km).
   "potenza_kwp", "cer", "agrivoltaico", "raggio_cumulo_km"}` → § 5.
 - `POST /api/fv-vincoli/relazione?formato=pdf` (stesso corpo) → PDF della relazione con `report.py` (attribuzioni di tutte le
   fonti usate, avvertenza: «primo controllo indicativo, non sostituisce il certificato di destinazione urbanistica, la
-  consultazione degli strumenti di pianificazione e il parere degli enti»).
+  consultazione degli strumenti di pianificazione e il parere degli enti»). Dal 02/12/2026 (D9) la relazione termina con
+  tre allegati, ognuno su una pagina nuova: «Allegato 1 – Nota sulla legislazione regionale», «Allegato 2 – Verifiche non
+  fatte automaticamente», «Allegato 3 – Nota sulle licenze» (`fv_vincoli_relazione.sezioni_allegati`).
 - `GET  /api/fv-vincoli/strati?id=&bbox=` → GeoJSON degli elementi di uno strato `mostrabile` nel riquadro (per la mappa).
 
 ## 9. Regole del progetto da rispettare

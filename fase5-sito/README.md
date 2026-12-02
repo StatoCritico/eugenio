@@ -686,6 +686,10 @@ scaricabile; a destra tre passi:
    uno strato CC BY-SA trova qualcosa, con l'asterisco e la nota CC BY-NC per i numeri TZ-SAM; concorrenza con i soli
    numeri aggregati per fascia, D4), «Scarica l'area utile (GeoJSON)» (solo se l'area utile è disegnabile, V3; stessa
    licenza della relazione, D16).
+- **Allegati della relazione** (decisione di Paolo, 02/12/2026, D9): riquadro a scomparsa `#allegati-relazione` sotto le
+  verifiche non fatte, con i tre allegati della risposta (`allegati`: legislazione regionale con il valore legale delle
+  cartografie, verifiche non fatte automaticamente, licenze); nel CSV dei numeri la sezione «Allegato 2 – Verifiche non
+  fatte automaticamente» (tipo, verifica, perché, a chi chiedere). Nel PDF i tre allegati chiudono la relazione.
 
 Collegamento salvabile (`collegamento.js`): `kwp`, `unita`, `cer`, `agri`, `lettura`, `fasce`, `margine`, `pezzo`, `pn`,
 `pp` (soglie di pendenza), `sin`, `fs` (fascia delle strade senza classifica) (controlli), `eu` (effetti scelti,
