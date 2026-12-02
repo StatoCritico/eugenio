@@ -629,10 +629,10 @@ rif = "D15"
 [[verifica]]
 id = "er_ps267"
 regioni = ["Emilia-Romagna"]
-quando = ["trovato:er_ps267"]
+quando = ["trovato:er_ps267_z2"]
 categoria = "letture"
-voce = "Zone del PS267"
-motivo = "La zona 2 è esclusa sempre (decisione di Paolo, 02/12/2026, D11) anche se alcune opere sono ammesse con uno studio di compatibilità: per un progetto vero va chiesto."
+voce = "Zona 2 del PS267"
+motivo = "La zona 2 è esclusa per decisione di EuGEnio (D11, 02/12/2026) anche se alcune opere sono ammesse con uno studio di compatibilità approvato dall'Autorità di bacino (DB): per un progetto vero va chiesto. La zona 1 è inedificabile."
 chi = "Autorità di bacino del Po e Regione"
 rif = "D11"
 
