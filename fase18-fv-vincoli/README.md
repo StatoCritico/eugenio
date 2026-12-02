@@ -40,7 +40,7 @@ Testo delle decisioni: `DECISIONI_PAOLO_2026-12-02.md` (fuori dal repository). O
 | D1 | concorrenza senza pesi né stime pesate: totali lordi per stato | `concorrenza.py`, `econnextion.py` (tolto `PESI_STATO`), `cumulo.progetti_iter`, pagina, PDF |
 | D2 | righe a parte, fuori dal totale: «VIA favorevoli scadute (più di 5 anni)» e «esito non noto» (n e MW per fascia) | `concorrenza.concorrenza` (`via.a_parte`), pagina, PDF (colonne con l'asterisco) |
 | D4 | concorrenza nel CSV, solo numeri aggregati (colonne per stato, righe a parte, Econnextion, fonte prevalente) e riga della cabina primaria; nota di licenza nell'intestazione | `fv_vincoli.js` (`sezioniConcorrenza`) |
-| D11 | PS267: zona 1 e 2 escludono sempre | registro `er_ps267` |
+| D11 | PS267: zona 1 e 2 escludono sempre (dal 02/12 pomeriggio diviso per zona: DB) | registro `er_ps267_z1`, `er_ps267_z2` |
 | D12 | fasce PAI Po: A esclude/esclude, B condiziona/esclude, C segnala/**esclude**; in più (11:45) le fasce della variante PAI 2025 dal GeoPackage AdBPo, solo elaborazioni | registro, `er_fasce_pai_var_a/b/c`, `regioni/emilia_romagna.py` |
 | D13 | strade DBTR senza classifica: 20 m, **parametro dell'utente** (`fascia_strade_senza_classifica_m`, collegamento `fs`); fasce extraurbane sempre | `regioni/er_dbtr.py`, `analisi.analizza`, rotta, pagina, PDF («Parametri»), CSV |
 | D14 | siti contaminati ER: solo procedimenti aperti | `regioni/emilia_romagna.sito_aperto`, filtro in `archivio.valuta_strato` e `strati_rischi.fasce_archivio` |
@@ -68,6 +68,17 @@ solo documentario (non si personalizzano). Un esito può dichiarare un minimo di
 dagli elementi trovati (UCP del PPTR: doline e reticolo RER per decisione, gli altri contesti per legge; contesti sotto la
 soglia della 4.4.1).
 
+Righe aggiornate con la **decisione di Paolo, 02/12/2026 (DA…DI)**: aree PAI di pericolosità con il minimo di legge «condiziona» (art. 12 D.Lgs. 387/2003
+e norme dei PAI, studio di compatibilità; P4/P3 e AP escludono per decisione, DA; anche P1, DD); PS267 diviso per zona
+(`er_ps267_z1` bloccata, `er_ps267_z2` decisione; alias `er_ps267`, DB); fasce stradali del DBTR esclusione per decisione
+con minimo «condiziona» (DC); parchi con la nota sulla zona A (DE); UCP della Puglia senza misure specifiche
+«condiziona» per legge in tutte e due le letture (DF); note del mosaico PTPR (DG) e del bosco (DH); soglie della 4.4.1
+per sito (DI, `ricerche/UCP_PPTR_Puglia.md` § 2-bis). Il campo `nota_scelta` del registro è la nota che compare quando
+l'analista abbassa l'effetto (riga delle scelte `nota_scelta`, risposta `note_scelte`, nota dell'esito; relazione e
+pagina: «Effetti abbassati dall'analista»). Gli strati OSM delle strade (`autostrade` idonea, `strade_principali`
+informa) non hanno effetti personalizzabili: la fascia di 60 m resta un'informazione delle regole delle aree idonee
+(nessun cambio per DC).
+
 | Strato | Gruppo | norma / prudente | Origine | Minimo di legge | Motivo |
 |---|---|---|---|---|---|
 | `autostrade` | idonee | idonea / idonea | legge | — | area idonea per l'art. 11-bis c. 1 D.Lgs. 190/2024 |
@@ -83,7 +94,7 @@ soglia della 4.4.1).
 | `impianti_fv_tzsam` | cumulo | informa / informa | decisione | — | informativo (cumulo) |
 | `econnextion` | cumulo | informa / informa | decisione | — | informativo (concorrenza) |
 | `natura2000` | ambiente | esclude / esclude | decisione | condiziona | V5: l'esclusione è una decisione; per legge serve la VIncA |
-| `aree_protette` | ambiente | esclude / esclude | decisione | condiziona | V5: l'esclusione è una decisione; per legge serve il nulla osta (divieti solo in alcune zone dei piani dei parchi) |
+| `aree_protette` | ambiente | esclude / esclude | decisione | condiziona | V5: l'esclusione è una decisione; per legge serve il nulla osta; nota «zona A» quando l'analista li abbassa (DE) |
 | `iba` | ambiente | segnala / condiziona | decisione | — | nessun vincolo proprio: scelta prudente di EuGEnio |
 | `ramsar` | ambiente | condiziona / esclude | legge | condiziona | bene paesaggistico art. 142 c. 1 i: autorizzazione paesaggistica |
 | `paesaggio_136` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
@@ -98,14 +109,14 @@ soglia della 4.4.1).
 | `beni_culturali_schedati` | beni_culturali | segnala / condiziona | legge | segnala | verifica dell'interesse culturale (art. 12): da verificare |
 | `aree_archeologiche` | beni_culturali | condiziona / esclude | legge | condiziona | autorizzazione della Soprintendenza |
 | `unesco` | beni_culturali | segnala / condiziona | decisione | — | le zone UNESCO non sono un vincolo di per sé: scelta di EuGEnio |
-| `frane_pai_p4` | rischi | esclude / esclude | legge | esclude | norme di attuazione dei PAI: nuove opere vietate |
-| `frane_pai_p3` | rischi | esclude / esclude | legge | esclude | norme di attuazione dei PAI: opere ammesse solo in casi limitati |
-| `frane_pai_p2` | rischi | condiziona / esclude | legge | condiziona | norme dei PAI: studio di compatibilità |
-| `frane_pai_p1` | rischi | condiziona / condiziona | decisione | — | norme dei PAI di regola senza condizioni proprie (rinvio agli strumenti urbanistici): condizione prudente di EuGEnio |
-| `frane_pai_aa` | rischi | condiziona / esclude | legge | condiziona | norme dei PAI: aree da studiare (in alcuni PAI come P4) |
-| `alluvioni_p3` | rischi | esclude / esclude | legge | esclude | norme dei PAI sulle aree a pericolosità elevata: divieti |
-| `alluvioni_p2` | rischi | condiziona / esclude | legge | condiziona | norme dei PAI: studio di compatibilità idraulica |
-| `alluvioni_p1` | rischi | condiziona / condiziona | decisione | — | il PGRA non pone condizioni proprie nelle aree P1: condizione prudente di EuGEnio |
+| `frane_pai_p4` | rischi | esclude / esclude | decisione | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità; l'esclusione è una decisione (DA) |
+| `frane_pai_p3` | rischi | esclude / esclude | decisione | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità; l'esclusione è una decisione (DA) |
+| `frane_pai_p2` | rischi | condiziona / esclude | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `frane_pai_p1` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità: nessuna area PAI scende a «segnala» (DD) |
+| `frane_pai_aa` | rischi | condiziona / esclude | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `alluvioni_p3` | rischi | esclude / esclude | decisione | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità; l'esclusione è una decisione (DA) |
+| `alluvioni_p2` | rischi | condiziona / esclude | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `alluvioni_p1` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DD) |
 | `iffi_frane` | rischi | segnala / condiziona | decisione | — | inventario conoscitivo, non vincolante |
 | `vincolo_idrogeologico` | rischi | condiziona / condiziona | legge | condiziona | R.D.L. 3267/1923: autorizzazione ai movimenti di terreno |
 | `incendi_regionali` | rischi | esclude / esclude | legge | esclude | L. 353/2000 art. 10 c. 1: divieti per 10 e 15 anni |
@@ -113,7 +124,7 @@ soglia della 4.4.1).
 | `sin` | rischi | idonea / idonea | legge | — | area idonea per l'art. 11-bis c. 1 lett. b |
 | `siti_bonifica` | rischi | segnala / segnala | legge | segnala | anagrafe dei siti (art. 251 D.Lgs. 152/2006): da verificare |
 | `uso_suolo_agricolo` | suolo | informa / informa | legge | — | base del divieto dell'art. 11-bis c. 2 (applicato dalle regole delle aree idonee) |
-| `uso_suolo_bosco` | suolo | segnala / esclude | legge | segnala | bosco = bene paesaggistico (art. 142 c. 1 g), da verificare sulla carta forestale |
+| `uso_suolo_bosco` | suolo | segnala / esclude | legge | segnala | bosco = bene paesaggistico; nota D.Lgs. 34/2018: autorizzazione alla trasformazione e compensazione (DH) |
 | `suolo_consumato` | suolo | informa / informa | legge | — | criteri dell'art. 11-bis c. 1 lett. l |
 | `cave_miniere` | suolo | idonea / idonea | legge | — | area idonea per l'art. 11-bis c. 1 lett. c |
 | `pendenza_forte` | sole | informa / informa | decisione | — | informativo |
@@ -127,22 +138,23 @@ soglia della 4.4.1).
 | `er_paesaggio_142_usi_civici` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica e mutamento di destinazione autorizzato |
 | `er_paesaggio_142_umide` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146) |
 | `er_paesaggio_142_archeo` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica con parere della Soprintendenza |
-| `er_tutele_ptpr` | paesaggio | condiziona / condiziona | legge | condiziona | norme del PTPR/PTCP sugli ulteriori contesti: condizioni (cartografia ricognitiva) |
+| `er_tutele_ptpr` | paesaggio | condiziona / condiziona | legge | condiziona | norme del PTPR/PTCP sugli ulteriori contesti; nota: perimetro del mosaico indicativo, da verificare su PTCP e PUG (DG) |
 | `er_alberi_monumentali` | paesaggio | segnala / condiziona | legge | segnala | L. 10/2013 art. 7: abbattimento vietato (da verificare la pertinenza) |
 | `er_geositi` | paesaggio | segnala / condiziona | legge | segnala | L.R. 9/2006: tutela della geodiversità, da verificare |
 | `er_beni_archeologici` | beni_culturali | condiziona / esclude | legge | condiziona | autorizzazione della Soprintendenza |
-| `er_alluvioni_p3` | rischi | esclude / esclude | legge | esclude | PAI Po e PAI regionali: divieti nelle aree P3 |
-| `er_alluvioni_p2` | rischi | condiziona / esclude | legge | condiziona | norme dei PAI: condizioni |
-| `er_alluvioni_p1` | rischi | condiziona / condiziona | decisione | — | nessuna condizione propria nelle aree P1: condizione prudente di EuGEnio |
-| `er_alluvioni_pgra3_p3` | rischi | esclude / esclude | legge | esclude | misure temporanee di salvaguardia del III ciclo (Delibere CIP AdBPo 10 e 11/2025) |
-| `er_alluvioni_pgra3_p2` | rischi | condiziona / esclude | legge | condiziona | misure temporanee di salvaguardia: condizioni |
-| `er_alluvioni_pgra3_p1` | rischi | condiziona / condiziona | decisione | — | nessuna condizione propria nelle aree P1: condizione prudente di EuGEnio |
+| `er_alluvioni_p3` | rischi | esclude / esclude | decisione | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità; l'esclusione è una decisione (DA) |
+| `er_alluvioni_p2` | rischi | condiziona / esclude | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `er_alluvioni_p1` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DD) |
+| `er_alluvioni_pgra3_p3` | rischi | esclude / esclude | decisione | condiziona | misure di salvaguardia del III ciclo; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `er_alluvioni_pgra3_p2` | rischi | condiziona / esclude | legge | condiziona | misure di salvaguardia; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `er_alluvioni_pgra3_p1` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DD) |
 | `er_rischio_alluvioni` | rischi | segnala / condiziona | decisione | — | classi di rischio informative |
-| `er_frane_p4` | rischi | esclude / esclude | legge | esclude | misure temporanee di salvaguardia della variante PAI 2025: divieti |
-| `er_frane_p3` | rischi | esclude / esclude | legge | esclude | misure temporanee di salvaguardia della variante PAI 2025: divieti |
-| `er_frane_p2` | rischi | condiziona / esclude | legge | condiziona | misure temporanee di salvaguardia: condizioni |
-| `er_frane_p1` | rischi | condiziona / condiziona | decisione | — | nessuna condizione propria nelle aree P1: condizione prudente di EuGEnio |
-| `er_ps267` | rischi | esclude / esclude | legge | esclude | PS267: zona 1 inedificabile, zona 2 con forti limitazioni (D11: esclude sempre) |
+| `er_frane_p4` | rischi | esclude / esclude | decisione | condiziona | salvaguardia della variante PAI 2025; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `er_frane_p3` | rischi | esclude / esclude | decisione | condiziona | salvaguardia della variante PAI 2025; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `er_frane_p2` | rischi | condiziona / esclude | legge | condiziona | salvaguardia; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `er_frane_p1` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DD) |
+| `er_ps267_z1` | rischi | esclude / esclude | legge | esclude | PS267 zona 1 inedificabile: bloccata (DB) |
+| `er_ps267_z2` | rischi | esclude / esclude | decisione | condiziona | PS267 zona 2: esclusa per decisione (D11), per legge solo con studio di compatibilità (DB) |
 | `er_fasce_pai_a` | rischi | esclude / esclude | legge | esclude | PAI Po NTA art. 29: fascia A, divieti |
 | `er_fasce_pai_b` | rischi | condiziona / esclude | legge | condiziona | PAI Po NTA art. 30: fascia B, condizioni |
 | `er_fasce_pai_c` | rischi | segnala / esclude | legge | segnala | PAI Po NTA art. 31: rinvio ai piani (D12: prudente esclude) |
@@ -153,14 +165,14 @@ soglia della 4.4.1).
 | `er_siti_contaminati` | rischi | segnala / segnala | legge | segnala | anagrafe dei siti (art. 251 D.Lgs. 152/2006): da verificare |
 | `er_rir` | rischi | segnala / condiziona | legge | segnala | D.Lgs. 105/2015 e D.M. 9/5/2001: compatibilità con le aree di danno, da verificare |
 | `er_uso_suolo_agricolo` | suolo | informa / informa | legge | — | base del divieto dell'art. 11-bis c. 2 |
-| `er_uso_suolo_bosco` | suolo | segnala / esclude | legge | segnala | bosco = bene paesaggistico, da verificare sulla carta forestale |
+| `er_uso_suolo_bosco` | suolo | segnala / esclude | legge | segnala | come sopra, carta regionale (DH) |
 | `er_cave` | suolo | idonea / idonea | legge | — | area idonea (art. 11-bis c. 1 lett. c) |
 | `er_discariche` | idonee | informa / informa | decisione | — | informativo |
 | `er_capacita_uso` | suolo | informa / informa | decisione | — | informazione agronomica |
 | `er_colture` | suolo | informa / informa | decisione | — | informazione (L.R. 5/2026: attestazione dell'agronomo) |
 | `er_impianti_fv` | cumulo | informa / informa | decisione | — | informativo (cumulo) |
 | `er_dbtr_elettrodotti` | rete | segnala / condiziona | legge | segnala | DPA del D.M. 29/5/2008 e servitù di elettrodotto: da verificare |
-| `er_dbtr_strade` | idonee | esclude / esclude | legge | esclude | D.Lgs. 285/1992 art. 16 e D.P.R. 495/1992 art. 26: fasce di rispetto fuori dai centri abitati |
+| `er_dbtr_strade` | idonee | esclude / esclude | decisione | condiziona | D.Lgs. 285/1992 art. 16, D.P.R. 495/1992 artt. 26 e 28: l'esclusione è una decisione; nota quando l'analista le riduce (DC) |
 | `er_dbtr_ferrovie` | idonee | esclude / esclude | legge | esclude | D.P.R. 753/1980 art. 49: 30 m |
 | `er_dbtr_cimiteri` | idonee | condiziona / esclude | legge | condiziona | R.D. 1265/1934 art. 338: 200 m riducibili dal Comune |
 | `er_dbtr_aeroporti` | idonee | segnala / segnala | legge | segnala | Codice della navigazione art. 707: verifiche ENAC |
@@ -168,12 +180,12 @@ soglia della 4.4.1).
 | `pug_pptr_bp_142` | paesaggio | condiziona / esclude | legge | condiziona | autorizzazione paesaggistica (art. 146; NTA PPTR artt. 41–80) |
 | `pug_pptr_ucp_esclude` | paesaggio | esclude / esclude | legge | esclude | NTA del PPTR: impianti FER «non ammissibili» salvo la 4.4.1 (doline e reticolo RER: decisione D19, minimo di legge «condiziona») |
 | `pug_pptr_ucp_condiziona` | paesaggio | condiziona / esclude | legge | condiziona | NTA del PPTR: accertamento di compatibilità (artt. 89, 91), saggi archeologici (art. 81 c. 3 bis) |
-| `pug_pptr_ucp_segnala` | paesaggio | segnala / condiziona | legge | segnala | NTA del PPTR: solo indirizzi e direttive (prudente condiziona: D19.3) |
+| `pug_pptr_ucp_segnala` | paesaggio | condiziona / condiziona | legge | condiziona | NTA del PPTR art. 89 c. 1 lett. b.1: accertamento di compatibilità (DF, al posto di D19.3) |
 | `pug_pptr_vincolo_idrogeologico` | rischi | condiziona / condiziona | legge | condiziona | R.D.L. 3267/1923: autorizzazione |
 | `pug_rr24_non_idonee` | idonee | segnala / condiziona | legge | segnala | R.R. 24/2010: non idoneità, non divieto (Corte cost. 156/2026); prudente condiziona: D6 |
-| `pug_pai_alluvioni_ap` | rischi | esclude / esclude | legge | esclude | PAI Puglia NTA artt. 6–7: divieti |
-| `pug_pai_alluvioni_mp` | rischi | condiziona / esclude | legge | condiziona | PAI Puglia NTA art. 8: condizioni |
-| `pug_pai_alluvioni_bp` | rischi | condiziona / condiziona | legge | condiziona | PAI Puglia NTA art. 9: condizioni |
+| `pug_pai_alluvioni_ap` | rischi | esclude / esclude | decisione | condiziona | PAI Puglia NTA artt. 6–7; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `pug_pai_alluvioni_mp` | rischi | condiziona / esclude | legge | condiziona | PAI Puglia NTA art. 8; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `pug_pai_alluvioni_bp` | rischi | condiziona / condiziona | legge | condiziona | PAI Puglia NTA art. 9; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DD) |
 | `pug_pai_rischio` | rischi | segnala / condiziona | decisione | — | classi di rischio informative |
 | `pug_sin` | rischi | idonea / idonea | legge | — | area idonea (art. 11-bis c. 1 lett. b) |
 | `pug_impianti_fer_2122` | cumulo | informa / informa | decisione | — | informativo (cumulo) |
@@ -201,24 +213,18 @@ soglia della 4.4.1).
 | `er_fasce_pai_var_b` | rischi | condiziona / esclude | legge | condiziona | PAI Po NTA art. 30 (variante in salvaguardia) |
 | `er_fasce_pai_var_c` | rischi | segnala / esclude | legge | segnala | PAI Po NTA art. 31 (D12: prudente esclude) |
 
-**Casi dubbi (decisioni aperte per Paolo)**:
-1. `frane_pai_p3` e `alluvioni_p3` (e gli equivalenti regionali): «legge» perché le norme dei PAI vietano le nuove opere,
-   ma alcuni PAI ammettono opere di interesse pubblico (il FV lo è, D.Lgs. 387/2003 art. 12) con studio di compatibilità:
-   in quei bacini l'esclusione sarebbe in parte una decisione.
-2. `er_ps267`: zona 2 «con forti limitazioni», non inedificabile: l'esclusione della zona 2 (D11) è in parte una
-   decisione; l'archivio non distingue le zone nell'esito.
-3. `er_dbtr_strade`: le fasce del Codice della strada sono di legge, ma la fascia di 20 m per le strade senza classifica
-   (D13) e l'applicazione delle fasce extraurbane anche nei centri abitati sono decisioni; l'esito non le separa (minimo
-   di legge = tutta la fascia).
-4. `frane_pai_p1`, `alluvioni_p1`, `er_*_p1`: classificate «decisione» (le norme non pongono condizioni proprie nelle
-   aree P1): il minimo di legge è nessuno.
-5. `aree_protette`: minimo di legge «condiziona» (nulla osta), ma nelle zone A dei piani dei parchi la legge vieta: il
-   dato non distingue le zone.
-6. `pug_pptr_ucp_segnala`: «legge» con effetto «segnala», ma l'accertamento di compatibilità (NTA art. 89) è obbligatorio
-   per ogni modifica dello stato dei luoghi negli UCP: si potrebbe considerare un minimo «condiziona».
-7. `er_tutele_ptpr`: norme del PTPR/PTCP, ma il mosaico è ricognitivo: classificato «legge» (condiziona).
-8. `uso_suolo_bosco`, `er_uso_suolo_bosco`: «legge» con «segnala» (il bosco è un bene paesaggistico, ma la carta
-   dell'uso del suolo non è la carta forestale).
+**Casi dubbi**: risolti dalla decisione di Paolo, 02/12/2026 (DA…DI): 1 PAI P3/P4 → DA; 2 PS267 → DB; 3 strade → DC; 4 P1 → DD; 5 parchi → DE
+(nota sulla zona A, zonizzazioni in DA_FARE); 6 UCP senza misure → DF; 7 `er_tutele_ptpr` → DG; 8 bosco → DH.
+Restano aperti:
+1. **Fasce PAI Po** (`er_fasce_pai_*`, anche della variante): non sono classi di pericolosità e non rientrano in DA/DD;
+   la fascia C resta «segnala» nella lettura norma (D12) e la A esclude per legge (bloccata), anche se l'art. 38 delle
+   NTA del PAI Po ammette opere pubbliche o di interesse pubblico con studio di compatibilità: da confermare.
+2. **`er_frane_2023`** (frane del maggio 2023, misure temporanee AdBPo): già legge con minimo «condiziona», senza la
+   nota dello studio di compatibilità (non è un'area PAI di pericolosità in senso stretto).
+3. **Rischio** (`er_rischio_alluvioni`, `pug_pai_rischio`): classi di rischio, non di pericolosità: restano decisione
+   senza minimo.
+4. **DI, siti non riconosciuti**: la soglia della 4.4.1 vale solo se il nome del sito del SIT si abbina a quelli
+   dell'elaborato; i nomi delle aree di rispetto dei parchi del SIT non sono stati visti nei campioni.
 
 ## Comandi
 
@@ -909,7 +915,7 @@ In `regole_idonee.toml` (`[ruoli]`) aggiunti gli id `er_*` ai ruoli `agricolo`, 
 | `er_alluvioni_pgra3_p3/p2/p1` (III ciclo, in salvaguardia, accanto al vigente) | – | come sopra | AdBPo `<uom>_{h,m,l}_<ambito>_pda2025` |
 | `er_rischio_alluvioni` (R1–R4) | – | segnala / condiziona | AdBPo `aaa02_f_itb2018_classrisk` |
 | `er_frane_p4/p3/p2/p1` (variante PAI 2025, in salvaguardia) | `frane_pai_p4…p1` | come gli ISPRA | AdBPo `dissesto_versante_20260127`; solo UoM Reno, Romagnoli, Marecchia-Conca (nel bacino del Po resta ISPRA) |
-| `er_ps267` | – | esclude / esclude: zona 1 e zona 2 sempre (decisione di Paolo, 02/12/2026, D11) | AdBPo `ps267_20260127` |
+| `er_ps267_z1`, `er_ps267_z2` (per zona, campo `pai_leg`; alias `er_ps267`) | – | esclude / esclude: zona 1 e zona 2 sempre (D11); zona 1 bloccata, zona 2 modificabile fino a «condiziona» (DB) | AdBPo `ps267_20260127`; `python -m fv_vincoli.regioni.emilia_romagna ripartisci-ps267` dal vecchio archivio, senza rete |
 | `er_fasce_pai_a/b/c` | – | A esclude/esclude; B condiziona/esclude; C segnala/**esclude** (D12) | AdBPo `paipo_fascia{a,b,c}_dis_fiume_vigente` |
 | `er_fasce_pai_var_a/b/c` (variante PAI 2025: Reno, Romagnoli, Marecchia-Conca; **solo elaborazioni**) | – | come le vigenti (D12); con le vigenti vince la più severa | AdBPo, GeoPackage `PAI_Po_FasceFluviali.gpkg` (29/01/2026, EPSG:3035) |
 | `er_frane_inventario` (a1 attive, a2 quiescenti) | `iffi_frane` (CC BY-SA) | segnala / condiziona | carta inventario 1:10.000 (zip 158 MB) |
@@ -1000,7 +1006,7 @@ Procedura per il server (passi S1–S6): [`../AGGIORNAMENTO_FV18_TAPPA3_SUD_UMBR
 | `pug_pptr_bp_142` | idem, art. 142 | IODL 2.0, mostrabile | condiziona / esclude | `paesaggio_142_acque/boschi/umide/usi_civici/archeo` |
 | `pug_pptr_ucp_esclude` | idem, ulteriori contesti (art. 143) dove le NTA dichiarano non ammissibili gli impianti FER (02/12/2026, sezione «UCP del PPTR Puglia per tipo») | IODL 2.0, mostrabile | esclude / esclude | – |
 | `pug_pptr_ucp_condiziona` | idem, UCP con accertamento e condizioni (reticolo RER, aree a rischio archeologico, doline) | IODL 2.0, mostrabile | condiziona / esclude | – |
-| `pug_pptr_ucp_segnala` | idem, UCP senza limiti per gli impianti (città consolidata, luoghi e strade panoramiche) | IODL 2.0, mostrabile | segnala / segnala | – |
+| `pug_pptr_ucp_segnala` | idem, UCP senza limiti propri per gli impianti (città consolidata, luoghi e strade panoramiche) | IODL 2.0, mostrabile | condiziona / condiziona (DF) | – |
 | `pug_pptr_vincolo_idrogeologico` | idem, UCP vincolo idrogeologico | IODL 2.0, mostrabile | condiziona | `vincolo_idrogeologico` |
 | `pug_rr24_non_idonee` | SIT, aree non idonee R.R. 24/2010 | non dichiarata | segnala / condiziona | – |
 | `pug_pai_alluvioni_ap/mp/bp` | SIT, copia del PAI (UoM Puglia, Bradano) | non dichiarata | come le classi ISPRA | – (si sommano) |
@@ -1044,17 +1050,19 @@ server: [`../AGGIORNAMENTO_FV18_UCP.md`](../AGGIORNAMENTO_FV18_UCP.md).
 |---|---|---|
 | `pug_pptr_ucp_esclude` | versanti, lame e gravine, grotte, geositi, inghiottitoi, cordoni dunari, sorgenti, aree di rispetto dei boschi, aree umide, prati e pascoli, formazioni arbustive, siti di rilevanza naturalistica, aree di rispetto dei parchi, testimonianze della stratificazione (siti, tratturi) e loro aree di rispetto, paesaggi rurali, coni visuali; **doline** (D19.1) e **reticolo idrografico della RER** (D19.2) per decisione | esclude / esclude |
 | `pug_pptr_ucp_condiziona` | aree a rischio archeologico (art. 81 c. 3 bis), contesti nuovi non ancora classificati | condiziona / esclude |
-| `pug_pptr_ucp_segnala` | città consolidata, luoghi panoramici, strade a valenza paesaggistica e panoramiche (solo indirizzi e direttive) | segnala / **condiziona** (D19.3) |
+| `pug_pptr_ucp_segnala` | città consolidata, luoghi panoramici, strade a valenza paesaggistica e panoramiche (solo indirizzi e direttive) | **condiziona / condiziona**, per legge: accertamento art. 89 (DF, al posto di D19.3) |
 
 - Perché «esclude» anche nella lettura «norma»: le NTA dichiarano non ammissibili gli impianti di energia «fatta
-  eccezione» per quelli della 4.4.1 parte seconda, che per il FV ammette solo moduli sugli edifici e a terra fino a 3 kW
-  (in pochi contesti 20 o 200 kW). È un effetto **di legge** (D17): «Personalizza» non lo allenta, salvo per doline e
+  eccezione» per quelli della 4.4.1 parte seconda, che per il FV ammette moduli sugli edifici e, solo in alcuni contesti
+  e siti, a terra fino a 3, 20 o 200 kW (§ 2-bis della ricerca). È un effetto **di legge** (D17): «Personalizza» non lo allenta, salvo per doline e
   reticolo RER, che escludono per decisione (minimo di legge «condiziona», accertamento degli artt. 89 e 91: l'esito ha
   `_geom_legge`, `effetto_legge`, `norma_legge`).
-- **Impianti piccolissimi (D19.4)**: con la potenza inserita dall'utente, nei contesti dove la 4.4.1 ammette il FV a terra
-  (`SOGLIE_UCP_KW`: siti di rilevanza naturalistica, aree di rispetto dei parchi, coni visuali 3 kW; «Murgia Alta» 200 kW
-  con il piano aziendale) una potenza **fino alla soglia** fa «condiziona» invece di «esclude» (`puglia._ucp_esclude`); la
-  nota sulle soglie c'è sempre. Coni visuali senza fasce A/B/C (D19.5), agrivoltaico escluso con la nota sulla
+- **Impianti piccolissimi (D19.4; soglie ricontrollate sull'elaborato, DI)**: con la potenza inserita dall'utente, nei
+  contesti e nei siti dove la 4.4.1 ammette il FV a terra (`SOGLIE_UCP_KW`: coni visuali 3 kW, fascia A; `SOGLIE_UCP_SITI`:
+  siti di rilevanza naturalistica e aree di rispetto dei parchi regionali **per sito**, 0, 3 o 200 kW con il piano
+  aziendale, sito riconosciuto dal nome; tabella con le pagine in `ricerche/UCP_PPTR_Puglia.md` § 2-bis) una potenza
+  **fino alla soglia** fa «condiziona» invece di «esclude» (`puglia._ucp_esclude`, `soglia_ucp_kw`); la nota sulle
+  soglie c'è sempre. Coni visuali senza fasce A/B/C (D19.5), agrivoltaico escluso con la nota sulla
   giurisprudenza (D19.6), artt. 81–82 con la nota sulle zone rurali (D19.7): note dell'esito e materiale per l'allegato 2.
 - Alias: il vecchio id `pug_pptr_ucp` vale nei collegamenti salvati e negli effetti scelti (`analisi.ALIAS_STRATI`, pagina).
 - Tabella in `regioni/puglia.py` (`UCP_CONTESTI`, `contesto_ucp`); ogni elemento degli archivi ha negli attributi
@@ -1076,10 +1084,44 @@ server: [`../AGGIORNAMENTO_FV18_UCP.md`](../AGGIORNAMENTO_FV18_UCP.md).
 
 Doline e reticolo RER escludono sempre (D19.1–2); città consolidata, luoghi e strade panoramiche segnala / condiziona
 (D19.3); impianti piccolissimi con la potenza dell'utente (D19.4); coni visuali, agrivoltaico e artt. 81–82 escludono con
-la nota (D19.5–7). Resta in DA_FARE: ricontrollare se esce un testo coordinato delle NTA (D19.8). Caso dubbio per Paolo: le
-soglie della 4.4.1 sono lette solo nei contesti dove la ricerca ha trovato una soglia per il FV a terra (il § 1 della
-ricerca dice «fino a 3 kW» in generale, la tabella «solo FV sugli edifici» per molti contesti): da ricontrollare
-sull'elaborato 4.4.1 (`ricerche/ALLEGATI_MATERIALE.md`).
+la nota (D19.5–7). Resta in DA_FARE: ricontrollare se esce un testo coordinato delle NTA (D19.8). Pomeriggio del 02/12
+(decisione di Paolo, 02/12/2026, DF e DI): contesti senza misure «condiziona» in tutte e due le letture, per legge (art. 89);
+soglie della 4.4.1 ricontrollate contesto per contesto e sito per sito sull'elaborato (fatto: vedi sotto e
+`ricerche/UCP_PPTR_Puglia.md` § 2-bis).
+
+### Classificazione legge/decisione del 02/12/2026 pomeriggio (DA–DI)
+
+Ramo `claude/fv18-classificazione` (decisione di Paolo, 02/12/2026 (DA…DI); tabella aggiornata in § «Effetti di legge e
+decisioni»). Codice: registro (`effetto_legge`, `norma_effetto`, `origine_effetto`, campo nuovo `nota_scelta`),
+`analisi.applica_scelte` (nota nella riga `nota_scelta`, nell'esito e in `note_scelte` della risposta),
+`analisi.ALIAS_STRATI["er_ps267"]`, `regioni/emilia_romagna.py` (`zona_ps267`, `ripartisci_ps267`, comando
+`ripartisci-ps267`, `NOTA_MOSAICO_PTPR`), `strati_suolo.NOTA_BOSCO`, `regioni/puglia.py` (`SOGLIE_UCP_SITI`,
+`soglia_ucp_kw`), relazione («Effetti abbassati dall'analista» nella sezione delle scelte), pagina (stessa nota, alias
+`er_ps267`, CSV). Materiale per gli allegati 1 e 2: `ricerche/ALLEGATI_MATERIALE.md` § «Aggiunte del 02/12,
+classificazione». Prove: `tests/test_decisioni_da_di.py` (46), adattate `test_er.py`, `test_ucp_puglia.py`,
+`test_strumenti_analista.py`; fase 4 `test_fv_vincoli_t5.py`; fase 5 `test_fv_vincoli_t5_browser.py`.
+
+Procedura per il server (dopo l'aggiornamento del codice; un'azione per passo):
+
+0. **Server**: codice aggiornato come al passo D0 di `../AGGIORNAMENTO_FV18_DECISIONI.md`
+   (`~/energia/fase4-server/aggiorna_da_github.sh`, dopo l'unione del coordinatore).
+1. **Server**: `cd /srv/energia/eugenio/fase18-fv-vincoli`
+2. **Server**: `sudo -u '#1000' /srv/energia/venv-fv18/bin/python -m fv_vincoli.regioni.emilia_romagna ripartisci-ps267 --dest /srv/energia/dati/fv_vincoli`
+   → compare `{"er_ps267_z1": N1, "er_ps267_z2": N2}` (senza rete, dal vecchio `er_ps267.sqlite`; con l'archivio di
+   Rimini della tappa 3a: 8 e 18). Se il vecchio archivio manca: `... emilia_romagna scarica --solo er_ps267_z1
+   er_ps267_z2 --tmp /srv/lavoro/fv_vincoli_tmp/er` (con rete).
+3. **Server**: `ls -l /srv/energia/dati/fv_vincoli/er_ps267_z*.sqlite` → due file di proprietà 1000:1000 (se no:
+   `sudo chown 1000:1000 /srv/energia/dati/fv_vincoli/er_ps267_z*.sqlite`).
+4. L'api legge gli archivi a ogni richiesta: non serve riavviarla.
+5. **Browser**: https://eugenio.statocritico.it/api/fv-vincoli/info → `er_ps267_z1` con `"bloccato": true`, `er_ps267_z2`
+   con `"effetto_legge": "condiziona"`, `"alias_strati"` con `er_ps267`; `frane_pai_p4` con `"origine_effetto":
+   "decisione"` e `"effetto_legge": "condiziona"`.
+6. **Browser**: pagina «Valutazione vincoli per fotovoltaico a terra», «Personalizza», gruppo Rischi → «PS267, zona 1»
+   con il lucchetto, «zona 2» modificabile fino a «condiziona»; un collegamento salvato con `eu=er_ps267.c` funziona.
+7. **Server** (facoltativo, dopo la prova): `sudo rm /srv/energia/dati/fv_vincoli/er_ps267.sqlite` (il vecchio
+   archivio unico non serve più).
+
+Nessun archivio nuovo per DA, DC–DI (solo registro e codice).
 
 ## Iter e concorrenza (tappa 4)
 
