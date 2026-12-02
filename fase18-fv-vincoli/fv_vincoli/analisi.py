@@ -108,8 +108,13 @@ SIGLE_EFFETTI = {"e": "esclude", "c": "condiziona", "s": "segnala"}   # forma co
 NOTA_LEGGE = "«{nome}» {effetto} per legge ({norma})"
 AVVISO_IGNORATA = "scelta ignorata: " + NOTA_LEGGE + ", effetto non modificabile"
 AVVISO_FINO_LEGGE = "scelta applicata solo fino all'effetto di legge: " + NOTA_LEGGE
-# alias di id del registro per i collegamenti salvati (D19: il vecchio strato unico degli UCP del PPTR ora sono tre)
-ALIAS_STRATI = {"pug_pptr_ucp": ("pug_pptr_ucp_esclude", "pug_pptr_ucp_condiziona", "pug_pptr_ucp_segnala")}
+# alias di id del registro per i collegamenti salvati (D19: il vecchio strato unico degli UCP del PPTR ora sono tre; DB:
+# il PS267 dell'Emilia-Romagna ora è diviso per zona)
+ALIAS_STRATI = {"pug_pptr_ucp": ("pug_pptr_ucp_esclude", "pug_pptr_ucp_condiziona", "pug_pptr_ucp_segnala"),
+                "er_ps267": ("er_ps267_z1", "er_ps267_z2")}
+# Nota del registro (`nota_scelta`) quando l'analista abbassa l'effetto di uno strato rispetto alla lettura (decisione di
+# Paolo, 02/12/2026, DA–DE: aree PAI, PS267 zona 2, fasce stradali, parchi): nella riga delle scelte e nella nota
+# dell'esito, così la relazione e la pagina la mostrano.
 # Area utile scaricabile (V3, Paolo 30/11; licenza CC BY 4.0 per decisione di Paolo): solo se tutti gli strati che la
 # tagliano sono «mostrabili» e senza stime. CC BY-SA 4.0 quando lo è la relazione, cioè se uno strato CC BY-SA trova
 # qualcosa (decisione di Paolo, 02/12/2026, D16: GeoJSON allineato alla relazione).
@@ -347,6 +352,11 @@ def applica_scelte(esiti: list[dict], per_id: dict, effetti_utente: dict | None,
             else:
                 x.pop("_geom_prudente", None)
         nome = e.get("nome") or sid
+        nota_scelta = ""
+        if (s or {}).get("nota_scelta") and any(GRAVITA.get(applicato[l], 0) < GRAVITA.get(orig[l], 0) for l in LETTURE):
+            nota_scelta = s["nota_scelta"]
+            if nota_scelta not in (x.get("nota") or ""):
+                x["nota"] = ((x.get("nota") or "").rstrip() + " " + nota_scelta).strip()
         avviso = ""
         if any(bloccata.values()):
             testo = {"effetto": EFFETTI_TESTO.get(ml["effetto"], ml["effetto"]), "nome": nome, "norma": ml["norma"] or "norma"}
@@ -358,7 +368,7 @@ def applica_scelte(esiti: list[dict], per_id: dict, effetti_utente: dict | None,
                       "legge": {"origine": ml["origine"], "effetto": ml["effetto"], "norma": ml["norma"]},
                       "differenza": {l: _differenza(orig[l], applicato[l]) for l in LETTURE},
                       "differenza_lettura": _differenza(orig[lettura], applicato[lettura]), "esito": e.get("esito"),
-                      "quota": e.get("quota"), "avviso": avviso, "nota": avviso})
+                      "quota": e.get("quota"), "avviso": avviso, "nota": avviso, "nota_scelta": nota_scelta})
         out.append(x)
     return out, righe
 
@@ -822,6 +832,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
                       "fasce_km": fasce, "lettura": lettura, "effetti_utente": dict(eu)},
         "effetti_utente": dict(eu), "scelte_analista": scelte,
         "avvisi_scelte": list(dict.fromkeys(r["avviso"] for r in scelte if r.get("avviso"))),
+        "note_scelte": list(dict.fromkeys(r["nota_scelta"] for r in scelte if r.get("nota_scelta"))),
         "sin_idonei": bool(sin_idonei),
         "nota_superficie": nota_sup,
         "potenza_kwp": potenza_kwp, "cer": cer, "agrivoltaico": bool(agrivoltaico), "tipo": tipo, "ha_mwp": ha,

@@ -11,7 +11,7 @@ regionale): gli strati hanno `copertura = "Emilia-Romagna"` e, dove c'è un dato
 | paesaggio     | er_paesaggio_136, _142_acque, _montagne, _parchi, _boschi, _usi_civici, _umide, _archeo   | PTPR adeguato (DGR 1018/2026), catalogo RER e WFS Patrimonio culturale |
 | paesaggio     | er_tutele_ptpr (mosaico PTPR/PTCP), er_alberi_monumentali, er_geositi                     | catalogo RER             |
 | beni culturali| er_beni_archeologici (tutela diretta e indiretta)                                        | WFS Patrimonio culturale |
-| rischi        | er_alluvioni_p1..p3 (PGRA vigente), er_alluvioni_pgra3_p1..p3 (III ciclo, in salvaguardia), er_rischio_alluvioni (R1–R4), er_frane_p1..p4 (variante PAI 2025), er_ps267, er_fasce_pai_a..c | Autorità di bacino del Po (GeoNode) |
+| rischi        | er_alluvioni_p1..p3 (PGRA vigente), er_alluvioni_pgra3_p1..p3 (III ciclo, in salvaguardia), er_rischio_alluvioni (R1–R4), er_frane_p1..p4 (variante PAI 2025), er_ps267_z1 e _z2 (PS267 per zona), er_fasce_pai_a..c | Autorità di bacino del Po (GeoNode) |
 | rischi        | er_frane_inventario (1:10.000), er_frane_2023, er_incendi (2003–2025), er_microzonazione (WebMS), er_siti_contaminati, er_rir | Regione, DPC/CNR-IGAG, ARPAE |
 | suolo, idonee, cumulo | er_uso_suolo_agricolo, er_uso_suolo_bosco, er_cave, er_discariche, er_impianti_fv (uso del suolo 2023), er_capacita_uso, er_colture (iCOLT) | Regione, ARPAE |
 | idonee, rete  | er_dbtr_strade, _ferrovie, _cimiteri, _aeroporti, _elettrodotti (DBTR via WMS, **dal vivo**: `er_dbtr.py`) | DBTR regionale |
@@ -28,6 +28,7 @@ Uso (sull'host, venv della fase 18):
     python -m fv_vincoli scarica --modulo regioni.emilia_romagna [--dest DIR]
     python -m fv_vincoli.regioni.emilia_romagna scarica [--solo er_incendi …] [--bbox O S E N] [--tieni] [--dest DIR] [--tmp DIR]
     python -m fv_vincoli.regioni.emilia_romagna costruisci [--solo …] [--bbox …]      (dai file già nella cartella temporanea)
+    python -m fv_vincoli.regioni.emilia_romagna ripartisci-ps267 [--dest DIR]   (dal vecchio er_ps267.sqlite, senza rete)
 
 `valuta(terreno, ctx)` (api: solo sqlite3, shapely, pyproj; httpx per il DBTR dal vivo) usa `archivio.valuta_strato` e
 aggiunge le regole proprie: usi civici in tre casi, copertura della variante PAI, anni e scadenze degli incendi, Comuni
@@ -109,6 +110,9 @@ PTPR_SISTEMI = ("9", "10", "11", "12", "28")
 PTPR_ART29 = ("29",)
 NOTA_SISTEMI_PTPR = ("Sistemi o corpi idrici del PTPR (artt. 9–12, 28): nessun divieto specifico per il FV nel PTPR; "
                      "controllare le norme del PTCP/PTAV e del PUG del Comune (decisione di Paolo, 02/12/2026, D15).")
+# mosaico PTPR/PTCP (er_tutele_ptpr): legge, minimo «condiziona», perimetro indicativo (decisione di Paolo, 02/12/2026, DG)
+NOTA_MOSAICO_PTPR = ("Perimetro del mosaico PTPR/PTCP indicativo (cartografia ricognitiva): da verificare sulle tavole del "
+                     "PTCP (o PTAV) e del PUG del Comune.")
 # uso del suolo 2023 (CLC a 4 livelli: COD_1 2 = agricolo; COD_2 31-32 = boschi e arbusteti)
 SIGLE_CAVE = ("Qa", "Qi", "Qq")
 SIGLE_DISCARICHE = ("Qu",)
@@ -522,10 +526,55 @@ def _c_frane(classe: str):
     return f
 
 
-def c_ps267(tmp, c, bbox):
-    return _adbpo(["ps267_20260127"], tmp, c, bbox,
-                  lambda a: f"{_txt(a.get('pai_leg')) or 'PS267'} ({_txt(a.get('origine'))})",
-                  lambda a: _txt(a.get("pai_leg")) or "PS267")
+# PS267 diviso per zona (decisione di Paolo, 02/12/2026, DB): campo `pai_leg` dell'AdBPo, valori letti il 01/12/2026
+# «PS267 Zona 1» e «PS267 Zona 2» (ricerche/ER_2_rischi_incendi_sismica.md). Zona 1 inedificabile: esclude per legge
+# (bloccata); zona 2: esclude per decisione, minimo di legge «condiziona» (studio di compatibilità). Un valore che non
+# dice «zona 2» va nella zona 1 (prudenza: il PAI Po ha anche «Zona I» e «Zona B-Pr» per le esondazioni, assenti oggi).
+PS267_VECCHIO = "er_ps267"              # id del 01/12/2026 (un solo archivio): alias di --solo e fonte di ripartisci_ps267
+PS267_ZONE = {"1": "er_ps267_z1", "2": "er_ps267_z2"}
+
+
+def zona_ps267(pai_leg) -> str:
+    """«1» o «2» dal campo `pai_leg` («PS267 Zona 2» → «2»); «1» se la zona non si riconosce (prudenza)."""
+    v = _txt(pai_leg).lower()
+    return "2" if re.search(r"zona\s*(2|ii)\b", v) else "1"
+
+
+def _c_ps267(zona: str):
+    def f(tmp, c, bbox):
+        for g, nome, tipo, a in _adbpo(["ps267_20260127"], tmp, c, bbox,
+                                       lambda a: f"{_txt(a.get('pai_leg')) or 'PS267'} ({_txt(a.get('origine'))})",
+                                       lambda a: _txt(a.get("pai_leg")) or "PS267"):
+            if zona_ps267(a.get("pai_leg") or tipo) == zona:
+                yield g, nome, tipo, a
+    return f
+
+
+def ripartisci_ps267(dest: Path = DATI, sorgente: Path | None = None) -> dict:
+    """Costruisce `er_ps267_z1` e `er_ps267_z2` dal vecchio archivio unico `er_ps267.sqlite` (01/12/2026), senza rete:
+    stessi elementi, divisi con `zona_ps267` sul campo `pai_leg` degli attributi (o sul tipo). Il vecchio archivio resta
+    (si può cancellare a mano)."""
+    import sqlite3
+    from shapely import wkb as _wkb
+    dest = Path(dest)
+    p = Path(sorgente) if sorgente else dest / f"{PS267_VECCHIO}.sqlite"
+    if not p.exists():
+        raise FileNotFoundError(f"manca {p}: usare «scarica --solo er_ps267_z1 er_ps267_z2»")
+    con = sqlite3.connect(p)
+    try:
+        info = dict(con.execute("SELECT chiave, valore FROM info").fetchall())
+        righe = [(_wkb.loads(w), n, t, json.loads(a or "{}"))
+                 for w, n, t, a in con.execute("SELECT wkb, nome, tipo, attributi FROM elementi")]
+    finally:
+        con.close()
+    esito = {}
+    for z, sid in PS267_ZONE.items():
+        s = _strato(sid)
+        rr = [r for r in righe if zona_ps267(r[3].get("pai_leg") or r[2]) == z]
+        esito[sid] = scrivi_archivio(dest / f"{sid}.sqlite", _info(
+            s, edizione=info.get("edizione") or info.get("data_costruzione"), riquadro=info.get("riquadro"),
+            nota=s.get("note", "")[:500], ripartito_da=f"{p.name} del {info.get('data_costruzione', '?')}"), rr)
+    return esito
 
 
 def _c_fascia(f: str):
@@ -863,7 +912,7 @@ COSTRUTTORI = {
     **{f"er_alluvioni_{k}": _c_pgra(k, "vigente") for k in ("p1", "p2", "p3")},
     **{f"er_alluvioni_pgra3_{k}": _c_pgra(k, "pda2025") for k in ("p1", "p2", "p3")},
     "er_rischio_alluvioni": c_rischio_alluvioni, **{f"er_frane_{k}": _c_frane(k) for k in ("p1", "p2", "p3", "p4")},
-    "er_ps267": c_ps267, **{f"er_fasce_pai_{f}": _c_fascia(f) for f in "abc"},
+    **{sid: _c_ps267(z) for z, sid in PS267_ZONE.items()}, **{f"er_fasce_pai_{f}": _c_fascia(f) for f in "abc"},
     **{f"er_fasce_pai_var_{f}": _c_fascia_variante(f) for f in "abc"},
     "er_frane_inventario": c_frane_inventario, "er_frane_2023": c_frane_2023, "er_incendi": c_incendi,
     "er_microzonazione": c_microzonazione, "er_siti_contaminati": c_siti_contaminati, "er_rir": c_rir,
@@ -903,6 +952,8 @@ def _scelti(solo) -> list[str]:
     tutti = list(AUSILIARI) + [s["id"] for s in miei_strati() if s["id"] not in DBTR]
     if not solo:
         return tutti
+    if PS267_VECCHIO in solo:            # id del 01/12/2026: ora sono due archivi (DB)
+        solo = [x for x in solo if x != PS267_VECCHIO] + [x for x in PS267_ZONE.values() if x not in solo]
     out = [x for x in tutti if x in solo or any(x.startswith(p.rstrip("*")) for p in solo if p.endswith("*"))]
     ignoti = [x for x in solo if x not in tutti and not x.endswith("*")]
     if ignoti:
@@ -1091,6 +1142,16 @@ def valuta(terreno, ctx: dict) -> list[dict]:
             _aggiungi(e, NOTA_PTPR)
         elif sid == "er_tutele_ptpr_sistemi" and tocca:
             _aggiungi(e, NOTA_SISTEMI_PTPR)
+        elif sid == "er_tutele_ptpr" and tocca:
+            _aggiungi(e, NOTA_MOSAICO_PTPR)
+        elif sid == "er_uso_suolo_bosco" and tocca:
+            from ..strati_suolo import NOTA_BOSCO
+            _aggiungi(e, NOTA_BOSCO)
+        elif sid in PS267_ZONE.values() and tocca:
+            art = sorted({f"{x.get('nome', '')}" for x in e.get("elementi") or [] if x.get("nome")})
+            _aggiungi(e, ("Zona 1: inedificabile, esclusione di legge." if sid.endswith("z1") else
+                          "Zona 2: esclusa per decisione (D11); per legge ammessa solo con lo studio di compatibilità "
+                          "approvato dall'Autorità di bacino.") + (f" Aree: {', '.join(art)}."[:300] if art else ""))
         elif sid.startswith("er_frane_p"):
             u = uom(terreno, dati, ctx)
             if u == "ITN008":
@@ -1230,11 +1291,17 @@ def main(argv: list[str] | None = None) -> int:
         if nome == "scarica":
             x.add_argument("--tieni", action="store_true", help="non cancellare i file temporanei")
     sub.add_parser("elenco")
+    x = sub.add_parser("ripartisci-ps267", help="er_ps267_z1 e _z2 dal vecchio er_ps267.sqlite, senza rete (DB)")
+    x.add_argument("--dest", type=Path, default=DATI)
+    x.add_argument("--sorgente", type=Path, default=None)
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if a.comando == "elenco":
         print(json.dumps({"strati": [s["id"] for s in miei_strati()], "ausiliari": list(AUSILIARI), "dal_vivo": list(DBTR)},
                          ensure_ascii=False, indent=1))
+        return 0
+    if a.comando == "ripartisci-ps267":
+        print(json.dumps(ripartisci_ps267(a.dest, a.sorgente), ensure_ascii=False, indent=1))
         return 0
     if a.comando == "scarica":
         r = scarica(a.dest, a.solo, a.tieni, a.tmp, tuple(a.bbox) if a.bbox else None)

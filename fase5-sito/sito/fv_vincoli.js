@@ -179,6 +179,8 @@
     const LEGGE_PROVA = { prova_natura2000: ["decisione", "condiziona", "D.P.R. 357/1997 art. 5 (valutazione di incidenza)"], prova_parchi: ["decisione", "condiziona", "L. 394/1991 art. 13 (nulla osta)"],
       prova_fiumi: ["legge", "condiziona", "D.Lgs. 42/2004 art. 146"], prova_beni: ["legge", "condiziona", "D.Lgs. 42/2004 art. 21"], prova_frane: ["legge", "esclude", "PAI, norme di attuazione (prova)"],
       prova_alluvioni: ["legge", "esclude", "PAI, norme di attuazione (prova)"] };
+    // DE (Paolo, 02/12/2026): nota quando l'analista abbassa i parchi (come `nota_scelta` del registro)
+    const NOTA_SCELTA_PROVA = { prova_parchi: "Parchi e riserve abbassati dall'analista: in zona A (riserva integrale) gli impianti non sono ammessi: verificare la zonizzazione del piano del parco (prova)." };
     const aree = {}, giudizi = {};
     for (const l of ["norma", "prudente"]) {
       aree[l] = {};
@@ -222,7 +224,8 @@
         : `scelta applicata solo fino all'effetto di legge: «${e.nome}» ${EFFETTI[minimo]} per legge (${normaL})`;
       scelte.push({ strato: e.strato, nome: e.nome, gruppo: e.gruppo, gruppo_nome: e.gruppo, scelta_da: eu[e.strato] ? "strato" : "gruppo", chiave: eu[e.strato] ? e.strato : e.gruppo,
         norma: orig.norma, prudente: orig.prudente, scelto, applicato: app, bloccata: { norma: blocca, prudente: blocca }, legge: { origine, effetto: minimo, norma: normaL },
-        differenza: { norma: diff(orig.norma, app.norma), prudente: diff(orig.prudente, app.prudente) }, differenza_lettura: diff(orig[L0], app[L0]), esito: e.esito, avviso, nota: avviso });
+        differenza: { norma: diff(orig.norma, app.norma), prudente: diff(orig.prudente, app.prudente) }, differenza_lettura: diff(orig[L0], app[L0]), esito: e.esito, avviso, nota: avviso,
+        nota_scelta: NOTA_SCELTA_PROVA[e.strato] && ["norma", "prudente"].some((l) => G[app[l]] < G[orig[l]]) ? NOTA_SCELTA_PROVA[e.strato] : "" });
       Object.assign(e, { effetti_originali: orig, effetto: app.norma, effetto_prudente: app.prudente, effetto_utente: scelto, scelta_da: eu[e.strato] ? "strato" : "gruppo" });
     }
     const gr = (l) => [{ gruppo: "ambiente", nome: "Ambiente", semaforo: "rosso", n: 2, non_disponibili: 0, domanda: "vincoli" }, { gruppo: "paesaggio", nome: "Paesaggio", semaforo: l === "prudente" ? "rosso" : "giallo", n: 1, non_disponibili: 0, domanda: "vincoli" },
@@ -271,7 +274,7 @@
         strati_sa: [{ strato: "prova_alluvioni", nome: "Alluvioni P3 (prova)", licenza: "CC BY-SA 4.0" }],
         nota_nc: "* I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero, con licenza CC BY-NC 4.0: quella parte si può riusare solo per scopi non commerciali.",
         testo: "Licenza dei risultati: CC BY-SA 4.0*, perché strati distribuiti con licenza CC BY-SA 4.0 (Alluvioni P3 (prova)) trovano vincoli sul terreno o vicino: chi riusa o modifica la relazione, la pagina, il CSV o il GeoJSON dell'area utile deve distribuirli con la stessa licenza. * I numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero, con licenza CC BY-NC 4.0: quella parte si può riusare solo per scopi non commerciali." },
-      effetti_utente: { ...eu }, scelte_analista: scelte, avvisi_scelte: [...new Set(scelte.map((r) => r.avviso).filter(Boolean))],
+      effetti_utente: { ...eu }, scelte_analista: scelte, avvisi_scelte: [...new Set(scelte.map((r) => r.avviso).filter(Boolean))], note_scelte: [...new Set(scelte.map((r) => r.nota_scelta).filter(Boolean))],
       proprieta_area_utile: { titolo: "Area utile per fotovoltaico a terra o agrivoltaico calcolata da EuGEnio", fonte: "EuGEnio – https://eugenio.statocritico.it",
         particelle: righe.map((r) => { const p = r.feature.properties; return `${p.comune} fg. ${p.foglio} part. ${p.particella}`; }), superficie_terreno_m2: sup, potenza_riferimento_kwp: kwp,
         margine_m: +b.margine_m, pezzo_min_automatico: b.pezzo_min_m2 === null, pendenza_norma_pct: b.pendenza_norma_pct, pendenza_prudente_pct: b.pendenza_prudente_pct, sin_idonei: b.sin_idonei !== false,
@@ -696,6 +699,9 @@
       // D17: le scelte sotto il minimo di legge sono ignorate o applicate solo fino alla legge (lo dice il server)
       const avv = [...new Set(sa.map((r) => r.avviso).filter(Boolean))];
       if (avv.length) sc.appendChild(h("p", "aiuto avvertenza-vincoli", `Effetti di legge: ${avv.join("; ")}.`));
+      // DA–DE (Paolo, 02/12/2026): nota degli strati abbassati dall'analista (aree PAI, PS267 zona 2, fasce stradali, parchi)
+      const ns = [...new Set(sa.map((r) => r.nota_scelta).filter(Boolean))];
+      if (ns.length) sc.appendChild(h("p", "aiuto avvertenza-vincoli nota-scelte", `Effetti abbassati dall'analista: ${ns.join(" ")}`));
       box.appendChild(sc);
     }
     box.appendChild(chiaveValore([
@@ -836,7 +842,7 @@
     { titolo: "Scelte dell'analista (effetto cambiato rispetto alla lettura; mai sotto il minimo di legge)", intestazioni: ["Strato", "Scelta per", "Lettura norma", "Lettura prudente", "Scelta",
       "Applicata norma", "Applicata prudente", "Minimo di legge", "Norma del minimo", `Rispetto a «${L}»`, "Avviso"],
       righe: (d.scelte_analista || []).map((r) => [r.nome || r.strato, r.scelta_da === "strato" ? "strato" : `gruppo ${r.gruppo}`, r.norma, r.prudente, r.scelto,
-        (r.applicato || {}).norma || r.scelto, (r.applicato || {}).prudente || r.scelto, (r.legge || {}).effetto || "", (r.legge || {}).norma || "", (r.differenza || {})[L] || r.differenza_lettura, r.avviso || r.nota || ""]) }];
+        (r.applicato || {}).norma || r.scelto, (r.applicato || {}).prudente || r.scelto, (r.legge || {}).effetto || "", (r.legge || {}).norma || "", (r.differenza || {})[L] || r.differenza_lettura, [r.avviso || r.nota, r.nota_scelta].filter(Boolean).join(" ")]) }];
     R.csv(`${nomeBase()}_numeri.csv`, sez, [`Licenza di questo file: ${licenzaNumeri()}`,
       ...(d.concorrenza && d.concorrenza.disponibile ? ["Concorrenza sulla rete: solo numeri aggregati per fascia (fonti con licenza non dichiarata o riservata: Terna, MASE, portali regionali, SIT Puglia); nessun dato dei singoli progetti"] : []),
       ...(d.fonti || []).map((f) => `Fonte: ${f.testo}`), d.avvertenza || ""]);

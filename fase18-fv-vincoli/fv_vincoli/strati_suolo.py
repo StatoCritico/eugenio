@@ -58,6 +58,10 @@ FILE_USO = "uso_suolo_ispra.tif"
 FILE_CONSUMO = "consumo_suolo_ispra.tif"
 # carte già scaricate dal worker della fase 16 (SUOLO_DATI/carte)
 CARTE_FASE16 = Path(os.environ.get("SUOLO_DATI") or (Path(os.environ.get("DATI", "/srv/energia/dati")) / "suolo")) / "carte"
+# Bosco nella carta dell'uso del suolo (decisione di Paolo, 02/12/2026, DH): resta «segnala» come minimo, con questa nota
+# (anche per er_uso_suolo_bosco dell'Emilia-Romagna).
+NOTA_BOSCO = ("La carta dell'uso del suolo rileva un bosco: se lo è ai sensi del D.Lgs. 34/2018 servono l'autorizzazione "
+              "alla trasformazione e la compensazione (art. 8).")
 SOGLIA_QUOTA = 0.005          # sotto lo 0,5 % del terreno (bordi, pixel misti) l'uso non si conta
 NOMI_CONSUMO = {"edifici": "Edifici", "strade": "Strade e infrastrutture", "piazzali": "Piazzali e aree produttive",
                 "cantieri": "Cantieri", "cave": "Cave e discariche", "fv": "Fotovoltaico a terra", "altro": "Altro"}
@@ -231,7 +235,7 @@ def valuta(terreno, ctx: dict) -> list[dict]:
                         "del PRG): fa fede il certificato di destinazione urbanistica.")
             else:
                 nota = ("Uso forestale nella carta ISPRA (ripiego): la qualifica di bosco e il vincolo paesaggistico "
-                        "(D.Lgs. 42/2004 art. 142 c. 1 lett. g) vanno verificati sulla carta forestale regionale.")
+                        "(D.Lgs. 42/2004 art. 142 c. 1 lett. g) vanno verificati sulla carta forestale regionale. " + NOTA_BOSCO)
             out.append(_esito(s, area, sup, el, iu, nota if area / max(sup, 1) >= SOGLIA_QUOTA else ""))
         elif sid == "suolo_consumato":
             if not isinstance(cons, dict):

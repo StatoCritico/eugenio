@@ -375,6 +375,11 @@ def _scelte(esito: dict, lettura: str) -> R.Sezione | None:
     avvisi = list(dict.fromkeys(r.get("avviso") or r.get("nota") for r in righe if r.get("avviso") or r.get("nota")))
     if avvisi:
         b.append(R.Avvertenza(livello="attenzione", testo="Effetti di legge: " + "; ".join(avvisi) + "."))
+    # note degli strati abbassati dall'analista (decisione di Paolo, 02/12/2026, DA–DE: aree PAI, PS267 zona 2, fasce
+    # stradali, parchi)
+    note = list(dict.fromkeys(r.get("nota_scelta") for r in righe if r.get("nota_scelta")))
+    if note:
+        b.append(R.Avvertenza(livello="attenzione", testo="Effetti abbassati dall'analista: " + " ".join(note)))
     return R.Sezione(titolo="Scelte dell'analista", blocchi=b)
 
 

@@ -7,7 +7,7 @@ e dal portale dei dati aperti (dati.puglia.it). Ricerca, licenze e prove: ../../
 | pug_pptr_bp_142             | PPTR, beni paesaggistici art. 142                              | IODL 2.0         | sì         |
 | pug_pptr_ucp_esclude        | PPTR, UCP dove le NTA dichiarano non ammissibili gli impianti FER (FV a terra) | IODL 2.0 | sì |
 | pug_pptr_ucp_condiziona     | PPTR, UCP con FV a terra ammesso solo a condizioni / da accertamento (art. 91) | IODL 2.0 | sì |
-| pug_pptr_ucp_segnala        | PPTR, UCP senza misure specifiche per gli impianti FER          | IODL 2.0         | sì         |
+| pug_pptr_ucp_segnala        | PPTR, UCP senza misure specifiche per gli impianti FER (condiziona: accertamento art. 89, DF) | IODL 2.0 | sì |
 | pug_pptr_vincolo_idrogeologico | PPTR, UCP «Vincolo idrogeologico»                           | IODL 2.0         | sì         |
 | pug_rr24_non_idonee         | R.R. 24/2010, aree non idonee FER (senza il PAI)               | non dichiarata   | no         |
 | pug_pai_alluvioni_ap/mp/bp  | PAI (UoM Puglia e Bradano) nel servizio FERAreeNonIdonee       | non dichiarata   | no         |
@@ -77,7 +77,9 @@ NON_UCP = {"Figure", "Ambiti", "Luoghi panoramici", "Strade a valenza paesaggist
 #    condiziona → nessun divieto esplicito per gli impianti, ma accertamento di compatibilità paesaggistica (art. 91) con
 #                condizioni (nella lettura «prudente» esclude);
 #    segnala    → nessuna misura di salvaguardia per gli impianti (solo indirizzi e direttive; l'accertamento dell'art.
-#                89 c. 1 lett. b.1 resta per ogni modifica dello stato dei luoghi negli UCP).
+#                89 c. 1 lett. b.1 resta per ogni modifica dello stato dei luoghi negli UCP). È il nome dell'archivio
+#                `pug_pptr_ucp_segnala`, ma dal 02/12/2026 lo strato «condiziona» in tutte e due le letture, per legge
+#                (accertamento art. 89: decisione di Paolo, DF, al posto di D19.3).
 UCP_CONTESTI = {
     # 6.1.1 componenti geomorfologiche
     "Versanti": ("versanti", "NTA art. 53 c. 2 lett. a5", "esclude", "alta"),
@@ -134,30 +136,109 @@ UCP_VECCHIO = "pug_pptr_ucp"           # id del 01/12/2026 (un solo archivio): a
 UCP_DECISIONE = {"doline": "D19.1: nessuna misura di salvaguardia propria nelle NTA (artt. 50, 52)",
                  "reticolo_rer": "D19.2: NTA art. 47, nessun divieto esplicito (impianti «così come indicati» nella 4.4.1)"}
 NORMA_ACCERTAMENTO = "PPTR Puglia, NTA artt. 89 c. 1 lett. b.1 e 91 (accertamento di compatibilità paesaggistica)"
-# Impianti piccolissimi (decisione di Paolo, 02/12/2026, D19.4): soglie della linea guida 4.4.1 parte seconda per i moduli
-# FV a terra, per contesto (kW). Sotto la soglia (potenza inserita dall'utente ≤ soglia) il contesto «condiziona» invece di
-# «escludere»; la nota resta sempre. Solo i contesti dove la ricerca (../../ricerche/UCP_PPTR_Puglia.md) ha letto una
-# soglia per il FV a terra; negli altri la 4.4.1 ammette solo il FV sugli edifici (soglia 0). Coni visuali: le fasce A
-# (3 kW), B (20 kW) e C (200 kW) non si distinguono nel servizio (D19.5): si usa la più severa. Siti di rilevanza
-# naturalistica come «Murgia Alta»: fino a 200 kW solo in aree agricole con un piano di miglioramento aziendale approvato
-# (condizione da verificare): soglia 200 con la condizione nella nota.
-SOGLIE_UCP_KW = {"siti_rilevanza_naturalistica": 3.0, "rispetto_parchi": 3.0, "coni_visuali": 3.0}
-SOGLIE_UCP_NOME_KW = {("siti_rilevanza_naturalistica", "murgia alta"): 200.0}
-NOTA_SOGLIE = ("Eccezioni dell'elaborato 4.4.1 parte seconda per il FV a terra: fino a 3 kW nei siti di rilevanza "
-               "naturalistica, nelle aree di rispetto dei parchi e nei coni visuali (fascia A; 20 kW in fascia B e 200 kW "
-               "in fascia C, fasce non distinguibili nei dati); fino a 200 kW in alcuni siti come «Murgia Alta», solo in "
-               "aree agricole con un piano di miglioramento aziendale approvato; negli altri contesti solo FV sugli "
-               "edifici. Sotto la soglia del contesto il vincolo condiziona invece di escludere (decisione di Paolo, "
-               "02/12/2026, D19.4).")
+# Impianti piccolissimi (decisione di Paolo, 02/12/2026, D19.4; soglie ricontrollate sull'elaborato il 02/12/2026, DI):
+# soglie della linea guida 4.4.1 parte seconda per i moduli FV «ubicati al suolo», per contesto e, dove l'elaborato le
+# distingue, per sito (kW). Sotto la soglia (potenza inserita dall'utente ≤ soglia) il contesto «condiziona» invece di
+# «escludere»; la nota resta sempre. Pagine e paragrafi: ../../ricerche/UCP_PPTR_Puglia.md § «Soglie della 4.4.1».
+#   - nei contesti non elencati qui la 4.4.1 ammette solo FV sugli edifici (o nessun impianto): nessuna soglia;
+#   - coni visuali: fascia A 3 kW, fascia B 20 kW e fascia C 200 kW (solo per i coni elencati nelle fasce B e C): le fasce
+#     non si distinguono nel servizio (D19.5), si usa la più severa (3 kW);
+#   - siti di rilevanza naturalistica (SIC e ZPS) e aree di rispetto dei parchi regionali: la soglia dipende dal sito
+#     (tabelle per lettera della 4.4.1); un sito che non si riconosce dal nome non ha soglia (prudenza); dove la 4.4.1
+#     ammette anche 200 kW «su aree agricole, solo se previsti da un piano di miglioramento aziendale approvato» la soglia
+#     è 200, con la condizione nella nota.
+SOGLIE_UCP_KW = {"coni_visuali": 3.0}
+# (contesto, soglia kW, nomi dei siti come nella 4.4.1; pagina del PDF e lettera dell'elaborato)
+SOGLIE_UCP_SITI = [
+    # Siti di rilevanza naturalistica – SIC (pp. 14–25 del PDF, 13–24 a stampa)
+    ("siti_rilevanza_naturalistica", 3.0, ("Isola e Lago di Varano", "Valle Fortore", "Lago di Occhito",
+                                           "Valle del Cervaro", "Bosco dell'Incoronata", "Valle Ofanto",
+                                           "Lago di Capaciotti", "Torre Colimena")),                      # A, p. 14
+    ("siti_rilevanza_naturalistica", 200.0, ("Monte Cornacchia", "Bosco Faeto", "Monte Sambuco", "Murgia dei Trulli",
+                                             "Mar Piccolo", "Litorale di Ugento", "Alimini", "Palude del Conte",
+                                             "Punta Prosciutto", "Porto Cesareo", "Litorale Gallipoli",
+                                             "Isola Sant'Andrea", "Manacore del Gargano")),               # B, p. 15
+    ("siti_rilevanza_naturalistica", 3.0, ("Monte Saraceno", "Duna e Lago di Lesina", "Foce del Fortore", "Monte Calvo",
+                                           "Piana di Montenero", "Bosco Quarto", "Monte Spigno", "Bosco Difesa Grande",
+                                           "Valloni e Steppe Pedegarganiche")),                           # C, pp. 15–16
+    ("siti_rilevanza_naturalistica", 3.0, ("Valloni di Mattinata", "Monte Sacro", "Isole Tremiti", "Bosco di Mesola",
+                                           "Masseria Torre Bianca", "Punta della Contessa")),             # D, p. 16
+    ("siti_rilevanza_naturalistica", 0.0, ("Testa del Gargano", "Torre Uluzzo")),                         # E, p. 17
+    ("siti_rilevanza_naturalistica", 0.0, ("Pineta Marzini", "Monte La Serra", "Bosco Jancuglia", "Monte Castello",
+                                           "Laghi di Conversano", "Pozzo Cucu", "Duna di Campomarino",
+                                           "Pineta dell'arco Jonico", "Bosco Guarini", "Acquatina di Frigole",
+                                           "Torre dell'Orso", "Boschetto di Tricase", "Rauccio",
+                                           "Bosco Macchia di Ponente", "Bosco di Cardigliano", "Palude del Capitano",
+                                           "Bosco di Otranto", "Bosco Chiuso di Presicce", "Bosco Serra dei Cianci",
+                                           "Parco delle Querce di Castro", "Bosco Pecorara", "Bosco Le Chiuse",
+                                           "Bosco Danieli", "Torre Venneri", "Bosco di Cervalora", "Bosco la Lizza",
+                                           "Masseria Zanzara", "Le Cesine", "Specchia dell'Alto", "Bosco Tramazzone",
+                                           "Litorale Brindisino", "Bosco I Lucci", "Torre Guaceto",
+                                           "Bosco di Santa Teresa", "Foce Canale Giancola")),             # F, p. 17
+    ("siti_rilevanza_naturalistica", 3.0, ("Zone Umide della Capitanata",)),                              # G, p. 18
+    ("siti_rilevanza_naturalistica", 200.0, ("Accadia", "Deliceto")),                                     # H, p. 19
+    ("siti_rilevanza_naturalistica", 200.0, ("Grotte di Castellana", "Montagna Spaccata",
+                                             "Rupi di San Mauro")),                                       # I, p. 20
+    ("siti_rilevanza_naturalistica", 200.0, ("Murgia Alta", "Alta Murgia")),                              # L, p. 21
+    ("siti_rilevanza_naturalistica", 200.0, ("Murgia di Sud Est",)),                                      # M, p. 22
+    ("siti_rilevanza_naturalistica", 3.0, ("Costa Otranto", "Santa Maria di Leuca", "Palude dei Tamari",
+                                           "Torre Inserraglio", "Bosco Curtiprezzi")),                    # N, p. 23
+    ("siti_rilevanza_naturalistica", 200.0, ("Area delle Gravine",)),                                     # O, p. 24
+    ("siti_rilevanza_naturalistica", 0.0, ("Foresta Umbra",)),                                            # P, p. 25
+    # Siti di rilevanza naturalistica – ZPS (pp. 26–29 del PDF)
+    ("siti_rilevanza_naturalistica", 3.0, ("Laghi di Lesina e Varano", "Lago di Lesina",
+                                           "Paludi presso il Golfo di Manfredonia", "Isole Tremiti")),    # A, p. 26
+    ("siti_rilevanza_naturalistica", 0.0, ("Le Cesine", "Punta della Contessa", "Torre Guaceto")),        # B, p. 26
+    ("siti_rilevanza_naturalistica", 200.0, ("Promontorio del Gargano", "Alta Murgia")),                  # C, p. 27
+    ("siti_rilevanza_naturalistica", 200.0, ("Area delle Gravine",)),                                     # D, p. 28
+    ("siti_rilevanza_naturalistica", 3.0, ("Litorale di Gallipoli", "Isola di Sant'Andrea")),             # E, p. 29
+    # Parchi e riserve naturali regionali e UCP «Area di rispetto (100 m)» (pp. 10–14 del PDF, 9–13 a stampa)
+    ("rispetto_parchi", 0.0, ("Palude del Conte", "Lama Balice", "Fiume Ofanto", "Dune Costiere",
+                              "Porto Selvaggio", "Palude del Capitano", "Punta della Contessa")),                 # D, p. 10
+    ("rispetto_parchi", 3.0, ("Isola di Sant'Andrea", "Litorale di Punta Pizzo", "Costa Otranto",
+                              "Santa Maria di Leuca", "Bosco Tricase", "Bosco di Tricase", "Litorale di Ugento",
+                              "Bosco delle Pianelle", "Litorale Tarantino Orientale")),                           # E, p. 11
+    ("rispetto_parchi", 3.0, ("Medio Fortore",)),                                                         # F, p. 11
+    ("rispetto_parchi", 3.0, ("Terra delle Gravine",)),                                                   # G, p. 12
+    ("rispetto_parchi", 0.0, ("Bosco Incoronata",)),                                                      # H, p. 13
+    ("rispetto_parchi", 0.0, ("Bosco e Paludi di Rauccio", "Rauccio")),                                   # I, p. 13
+    ("rispetto_parchi", 0.0, ("Bosco di Cerano", "Bosco di Santa Teresa", "Bosco I Lucci", "Laghi di Conversano",
+                              "Gravina di Monsignore", "Palude la Vela")),                                        # L, p. 14
+]
+CONTESTI_PER_SITO = {c for c, _s, _n in SOGLIE_UCP_SITI}
+NOTA_SOGLIE = ("Eccezioni dell'elaborato 4.4.1 parte seconda per il FV con moduli al suolo (ricontrollate il "
+               "02/12/2026): fino a 3 kW in molti siti di rilevanza naturalistica, nelle aree di rispetto di alcuni "
+               "parchi regionali (Isola di Sant'Andrea e Punta Pizzo, Costa Otranto, Litorale di Ugento, Bosco delle "
+               "Pianelle, Litorale Tarantino Orientale, Medio Fortore, Terra delle Gravine) e nei coni visuali "
+               "(fascia A; 20 kW in fascia B e 200 kW in fascia C per i coni elencati, fasce non distinguibili nei "
+               "dati); fino a 200 kW in alcuni siti (Murgia Alta, Murgia di Sud Est, Area delle Gravine, Promontorio "
+               "del Gargano, Accadia-Deliceto, Grotte di Castellana, Monte Cornacchia-Bosco Faeto e altri), solo su "
+               "aree agricole con un piano di miglioramento aziendale approvato; negli altri contesti e siti solo FV "
+               "sugli edifici. Sotto la soglia del contesto il vincolo condiziona invece di escludere (decisione di "
+               "Paolo, 02/12/2026, D19.4).")
+
+
+def _chiave_nome(s: str) -> str:
+    """Nome confrontabile: minuscole senza accenti, «S.» e «Sant'» come «santa», solo lettere e spazi singoli."""
+    import unicodedata
+    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\bs\.\s*|\bsant'?\s*", "santa ", s)
+    s = re.sub(r"[^a-z]+", " ", s)
+    return " " + re.sub(r"\s+", " ", s).strip() + " "
+
+
+_SITI_NORM = [(c, v, [_chiave_nome(n) for n in nomi]) for c, v, nomi in SOGLIE_UCP_SITI]
 
 
 def soglia_ucp_kw(contesto: str, nome: str = "") -> float:
-    """Potenza massima (kW) del FV a terra ammessa dalla 4.4.1 parte seconda nel contesto (0 = solo sugli edifici)."""
-    n = str(nome or "").lower()
-    for (k, parola), v in SOGLIE_UCP_NOME_KW.items():
-        if k == contesto and parola in n:
-            return v
-    return SOGLIE_UCP_KW.get(contesto, 0.0)
+    """Potenza massima (kW) del FV a terra ammessa dalla 4.4.1 parte seconda nel contesto (0 = solo sugli edifici o
+    niente). Per i contesti con le tabelle per sito vale il sito riconosciuto dal nome dell'elemento (la parte dopo «:»);
+    se il nome è in più tabelle (es. un SIC e una ZPS) vale la soglia più bassa; sito non riconosciuto: 0."""
+    if contesto not in CONTESTI_PER_SITO:
+        return SOGLIE_UCP_KW.get(contesto, 0.0)
+    n = _chiave_nome(str(nome or "").split(":", 1)[-1])
+    trovate = [v for c, v, nomi in _SITI_NORM if c == contesto and any(k in n for k in nomi)]
+    return min(trovate) if trovate else 0.0
 
 
 def _senza_poligoni(n: str) -> str:
@@ -493,9 +574,9 @@ NOTE = {
         "paesaggistica (NTA artt. 89 e 91), con le condizioni dell'articolo (aree a rischio archeologico: saggi "
         "preventivi con nulla osta della Soprintendenza; contesti nuovi non ancora classificati: prudenza)."),
     "pug_pptr_ucp_segnala": (
-        "Ulteriori contesti del PPTR senza misure di salvaguardia per gli impianti (solo indirizzi e direttive): resta "
-        "l'accertamento di compatibilità paesaggistica per le modifiche dello stato dei luoghi (NTA art. 89 c. 1 lett. "
-        "b.1); nella lettura «prudente» condiziona (decisione di Paolo, 02/12/2026, D19.3)."),
+        "Ulteriori contesti del PPTR senza misure di salvaguardia proprie per gli impianti (solo indirizzi e direttive): "
+        "le modifiche dello stato dei luoghi richiedono l'accertamento di compatibilità paesaggistica (NTA art. 89 c. 1 "
+        "lett. b.1), quindi condiziona in tutte e due le letture (decisione di Paolo, 02/12/2026, DF)."),
     "pug_rr24_non_idonee": ("Aree non idonee del R.R. 24/2010: indicano un'elevata probabilità di esito negativo, non un "
                             "divieto (Corte cost. 156/2026; l'art. 11-bis D.Lgs. 190/2024 non prevede più aree non "
                             "idonee statali). La L.R. 26/2026 non le richiama."),
@@ -573,8 +654,11 @@ def _ucp_esclude(e: dict, s: dict, terreno, ctx: dict) -> dict:
             continue
         k, art, _eff, _c = contesto_ucp(tipo)
         k = (attr or {}).get("contesto") or k
-        if pot > 0 and pot <= soglia_ucp_kw(k, nome):
-            sotto.append(_senza_poligoni(re.sub(r"^\s*UCP\s*[–-]\s*", "", str(tipo or ""), flags=re.I)))
+        soglia = soglia_ucp_kw(k, nome)
+        if pot > 0 and pot <= soglia:
+            sotto.append(_senza_poligoni(re.sub(r"^\s*UCP\s*[–-]\s*", "", str(tipo or ""), flags=re.I))
+                         + (" (oltre 3 kW solo su aree agricole con un piano di miglioramento aziendale approvato)"
+                            if pot > 3 and soglia > 20 and k != "coni_visuali" else ""))
             continue
         escl.append(parte)
         if k not in UCP_DECISIONE:
