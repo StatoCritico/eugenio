@@ -1579,10 +1579,12 @@ Se il comune non ha una stagione completa, la pagina mostra il messaggio dell'AP
   `/srv/energia/sito/`): sezione 3 «L'anno tipo del CTI» della Legge 10 (la sezione «Il clima dal 1940» diventa la
   4), anche senza API. Cifre (GG della zona con scarto dal DPR, zona, temperature di progetto), tabella DPR 412/93 /
   clima reale delle ultime 10 stagioni (`dati/clima/`) / anno tipo CTI, frase con località, distanze, pesi e
-  correzione di quota, avvisi, mensili in un `<details>`, riquadro «Licenza: solo citazione» e fonte («elaborazione
-  EuGEnio su anni tipo climatici CTI – Comitato Termotecnico Italiano», link try.cti2000.it). Metodo: interpolatore
-  del CTI (due località della stessa regione, pesi 1/d², 6,5 °C/km). **Non CC BY**: niente CSV e niente report con
-  questi valori; mai dati orari. Spiegazione in `metodo.html#anno-tipo-cti` e F.A.Q. `#cti-elaborazioni`.
+  correzione di quota, avvisi, mensili in un `<details>`, riquadro «Attribuzione obbligatoria» (dal 04/12/2026, dopo
+  la risposta del CTI: sì agli indicatori sintetici con paternità e fonte, no al mirroring in consultazione dei dati) e
+  fonte («elaborazione EuGEnio su anni tipo climatici CTI – Comitato Termotecnico Italiano», link
+  https://try.cti2000.it/). Metodo: interpolatore del CTI (due località della stessa regione, pesi 1/d², 6,5 °C/km).
+  **Non CC BY**: niente CSV e niente report con questi valori; mai dati orari. Testi uguali in `metodo.html`,
+  `faq.html`, `licenza.html`, `sitografia.html` ed `EUGENIO_PER_AGENTI.md`; prova `tests/test_cti_licenza.py`. Spiegazione in `metodo.html#anno-tipo-cti` e F.A.Q. `#cti-elaborazioni`.
 - `faq.html` a gruppi (`<h2 id>` + domande `<details id>`): l'indice laterale mostra solo i gruppi; i collegamenti
   diretti alle domande (es. `faq.html#garanzia`) aprono la domanda.
 - `sitografia.html` in due parti (27/10/2026): **Fonti dei dati** (Territorio e dati aperti, Energia, Norme e dati

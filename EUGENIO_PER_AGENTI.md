@@ -73,7 +73,7 @@ protezioni · 6. Flussi tipici · 7. Cosa EuGEnio non fa · 8. Privacy, funzione
 | Sanità | Ragioneria Generale dello Stato – OpenBDAP; Regione Emilia-Romagna – ReportER; ISTAT (CC BY 4.0) |
 | Prezzi PMI | Eurostat (nrg_pc_205, nrg_pc_203), riuso con citazione |
 | Gradi giorno e zone di legge | DPR 412/93, Allegato A (atto normativo, libero); abbinamento ai codici ISTAT: EuGEnio |
-| Valori ricavati dagli anni tipo CTI (pagina Legge 10) | si possono **solo citare** (EuGEnio e CTI): non sono CC BY |
+| Valori ricavati dagli anni tipo CTI (pagina Legge 10) | indicatori sintetici pubblicati con l'autorizzazione del CTI: **attribuzione obbligatoria** «elaborazione EuGEnio su anni tipo climatici CTI – Comitato Termotecnico Italiano, https://try.cti2000.it/»; non sono CC BY; i dati degli anni tipo non si consultano né si scaricano da EuGEnio |
 
 - I dati catastali (Zornade, visure) **non sostituiscono visure ed estratti ufficiali** dell'Agenzia delle Entrate.
 

@@ -6,8 +6,9 @@
 //   dati/cti/indice.json           metodo, fonte, attribuzione, località usate
 //   dati/cti/<RR>/<istat>.json     indicatori del comune (~1 kB): GG, zone, θ di progetto, mensili, località
 //   dati/clima/<RR>/<istat>.json   clima reale (per la colonna delle ultime 10 stagioni)
-// Nessun dato orario del CTI: le condizioni del CTI vietano di ripubblicarli. Questi valori NON sono sotto
-// CC BY 4.0: si possono solo citare, finché il CTI non risponde alla richiesta di autorizzazione.
+// Nessun dato orario del CTI: il CTI non consente il mirroring in consultazione dei dati degli anni tipo. Questi
+// valori NON sono sotto CC BY 4.0: il CTI ha autorizzato la pubblicazione di indicatori sintetici (risposta del
+// 04/12/2026) con paternità e fonte sempre indicate (CTI e https://try.cti2000.it/): attribuzione obbligatoria.
 // Uso: EUGENIO_CTI.mostra(contenitore, { istat, regione, dpr }) -> Promise<boolean> (false se il comune non c'è)
 (function () {
   const V = "20261201a";
@@ -164,16 +165,18 @@
     const sm = h("div", "tabella-scorre"); sm.appendChild(tm); det.appendChild(sm);
     box.appendChild(det);
 
-    // licenza: solo citazione, finché il CTI non risponde
+    // licenza: attribuzione obbligatoria al CTI (autorizzazione del CTI del 04/12/2026), non CC BY
     const lic = h("p", "avviso-legale licenza-cti");
-    lic.append(h("strong", null, "Licenza: solo citazione. "),
-      "Questi valori non hanno la licenza CC BY 4.0 del resto del sito: puoi citarli indicando la fonte («" + FONTE
-      + "»), ma non ridistribuirli, finché il CTI non risponde alla nostra richiesta di autorizzazione. Non sono "
-      + "scaricabili in CSV e non compaiono nel report.");
+    lic.append(h("strong", null, "Attribuzione obbligatoria. "),
+      "Il CTI ha autorizzato la pubblicazione di questi indicatori sintetici, calcolati senza alterare i dati "
+      + "originali. Non hanno la licenza CC BY 4.0 del resto del sito: chi li usa o li cita deve indicare sempre "
+      + "paternità e fonte, cioè «" + FONTE + "» con l'indirizzo ", link("https://try.cti2000.it/", CTI),
+      ". I dati degli anni tipo non si consultano né si scaricano da EuGEnio: si chiedono al CTI. Questi valori non "
+      + "sono nel CSV né nel report.");
     box.appendChild(lic);
 
     const f = h("p", "fonti");
-    f.append("Fonte: ", FONTE, " (", link("try.cti2000.it", CTI),
+    f.append("Fonte: ", FONTE, " (", link("https://try.cti2000.it/", CTI),
       "), anni tipo costruiti dal CTI con i dati grezzi delle ARPA e degli altri enti regionali. Clima reale: ",
       link("Weather data by Open-Meteo.com", "https://open-meteo.com/"), " (CC BY 4.0), da ERA5 ed ERA5-Land.");
     box.appendChild(f);

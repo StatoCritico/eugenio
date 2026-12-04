@@ -115,7 +115,8 @@ da `.gitignore`.
   (lettera b); le versioni modificate si distinguono dall'originale (lettera c); nessun diritto su nomi e logo (lettera e).
   Nessun obbligo per l'uso interno né sugli output di un'installazione propria. Il testo di `LICENSE` non si tocca.
 - Dati elaborati e report di EuGEnio: CC BY 4.0, riuso citando
-  «Fonte: EuGEnio – eugenio.statocritico.it»; i valori ricavati dagli anni tipo CTI si possono solo citare.
+  «Fonte: EuGEnio – eugenio.statocritico.it»; i valori ricavati dagli anni tipo CTI hanno l'attribuzione obbligatoria al CTI (CTI, https://try.cti2000.it/;
+  autorizzazione del CTI del 04/12/2026), non CC BY, e i dati degli anni tipo non si consultano né si scaricano da EuGEnio.
 - **Regola dei file Excel** (Paolo, 16/11/2026; fa parte degli obblighi di licenza): in ogni file Excel prodotto da EuGEnio
   la citazione «Fonte: EuGEnio – eugenio.statocritico.it» sta **in cima a ogni foglio**, **sotto ogni grafico** e nel
   **piè di pagina della stampa di ogni pagina**. File allineati il 16/11/2026: `psicro_UTA.xlsx` v2.2 (fase 14), Excel e ODS dei report
