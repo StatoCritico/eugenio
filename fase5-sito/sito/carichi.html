@@ -243,9 +243,9 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     <p class="aiuto" id="nota-assoluti">Per ogni quarto d'ora (o ora) del periodo, la potenza prodotta da ogni fonte, una
       sopra l'altra (MW medi del quarto d'ora o dell'ora). Le caselle sotto il grafico accendono e spengono le fonti; accanto
       a ogni fonte, l'energia prodotta nella finestra visibile. I tratti senza dati sono tratteggiati.</p>
-    <p class="messaggio attenzione nota-zona-fonti" id="nota-zona-fonti" role="note" hidden>Terna pubblica la produzione per
-      fonte solo per tutta l'Italia, non per zona di mercato: questi due grafici restano dell'Italia anche con una zona scelta
-      (nessuna ripartizione per zona è stimata).</p>
+    <p class="messaggio attenzione nota-zona-fonti" id="nota-zona-fonti" role="note" hidden>Per questa zona e questo
+      periodo manca la produzione per fonte della ENTSO-E Transparency Platform: i due grafici restano dell'Italia (Terna,
+      Download Center); nessuna ripartizione per zona è stimata.</p>
     <div class="carichi-finestra" role="group" aria-labelledby="finestra-nome">
       <span class="carichi-etichetta" id="finestra-nome">Finestra dei due grafici delle fonti</span>
       <div class="filtri carichi-finestre" id="carichi-finestre">
@@ -297,7 +297,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         rinnovabile di Terna, autoconsumi compresi; il termoelettrico tradizionale è il resto della produzione. Il saldo
         (potenza richiesta meno produzione) è l'energia arrivata dall'estero meno quella assorbita da pompaggi e accumuli:
         entra nelle barre quando è positivo, compare nel riquadretto anche quando è negativo. Fino al 2024 Terna pubblica
-        la produzione ora per ora: allora i quattro quarti d'ora dell'ora hanno gli stessi valori.</li>
+        la produzione ora per ora: allora i quattro quarti d'ora dell'ora hanno gli stessi valori. <b>Per una zona di
+        mercato</b> (dal 04/12/2026) le fonti vengono dalla ENTSO-E Transparency Platform (produzione effettiva per fonte,
+        documento A75, trasmessa da Terna): rifiuti e altre rinnovabili sono nelle bioenergie, gli accumuli e i pompaggi
+        nel saldo, che per una zona comprende anche gli scambi con le altre zone.</li>
       <li><b>Due metà.</b> La pagina è divisa in due metà con le loro scelte e i loro grafici, per confrontare due zone o
         due periodi; il divisore tra le due si trascina (o si sposta con le frecce). La piccola mappa è una sola: un clic su
         una zona la sceglie in tutte e due le metà, un secondo clic torna all'Italia; con la casella «Zona» ogni metà può
@@ -328,7 +331,9 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <div class="piede-fonti">
     <p>Dati: <a href="https://dati.terna.it/download-center">Terna S.p.A. – Fabbisogno Italia (Total Load) e produzione
       effettiva e rinnovabile per fonte</a> (Download Center del portale dati.terna.it), citati come fonte; elaborazione di
-      EuGEnio. I dati di Terna si usano qui solo per le elaborazioni della pagina e non si scaricano. Zone di mercato:
+      EuGEnio. Produzione per fonte delle zone di mercato: <a href="https://transparency.entsoe.eu/">ENTSO-E Transparency
+      Platform</a> (Actual Generation per Production Type, dati di Terna), elaborazione di EuGEnio. I dati di Terna e di
+      ENTSO-E si usano qui solo per le elaborazioni della pagina e non si scaricano. Zone di mercato:
       configurazione in vigore dal 1° gennaio 2021 (<a href="https://www.arera.it/atti-e-provvedimenti/dettaglio/19/103-19">ARERA,
       delibera 103/2019/R/eel</a>). Confini della piccola mappa: <a href="https://www.istat.it/">ISTAT</a>, unità
       amministrative a fini statistici (generalizzati, CC BY 4.0).</p>

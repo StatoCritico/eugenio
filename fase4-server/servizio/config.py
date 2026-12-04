@@ -341,6 +341,16 @@ ELETTRICITA_ORA = os.environ.get("ELETTRICITA_ORA", "05:00")
 # aggirare i limiti di Terna (1 richiesta al secondo, 300 al giorno). TERNA_API_TETTO è il nostro tetto giornaliero
 # (contatore in TERNA_DATI/quota_api.json, azzerato a mezzanotte, ora italiana), mai sopra 300.
 TERNA_CLIENT_ID = os.environ.get("TERNA_CLIENT_ID", "")
+# (04/12/2026) ENTSO-E Transparency Platform: produzione per fonte di ogni zona di mercato (A75) per «Carichi elettrici».
+# Token personale di Paolo, SOLO nel .env (mai nel codice, nei documenti, nei registri). Vuoto = niente ENTSO-E (la
+# pagina resta con le fonti dell'Italia). Archivio in ENTSOE_DATI (mai servito, mai nel repository). Al primo giro si
+# scarica da ENTSOE_DA (predefinito: il primo mese dell'archivio di Terna) al più ENTSOE_RICHIESTE richieste per giorno
+# (7 per mese); ogni giorno si rifanno gli ultimi ENTSOE_RIFAI mesi (i dati di ENTSO-E si correggono nei giorni dopo).
+ENTSOE_TOKEN = os.environ.get("ENTSOE_TOKEN", "")
+ENTSOE_DATI = Path(os.environ.get("ENTSOE_DATI") or str(DATI / "entsoe"))
+ENTSOE_DA = os.environ.get("ENTSOE_DA", "")
+ENTSOE_RICHIESTE = max(7, int(os.environ.get("ENTSOE_RICHIESTE", "350")))
+ENTSOE_RIFAI = max(1, int(os.environ.get("ENTSOE_RIFAI", "2")))
 TERNA_CLIENT_SECRET = os.environ.get("TERNA_CLIENT_SECRET", "")
 TERNA_API_TETTO = max(0, min(300, int(os.environ.get("TERNA_API_TETTO", "250"))))
 TERNA_PAUSA_S = max(1.0, float(os.environ.get("TERNA_PAUSA_S", "1.1")))     # mai sotto 1 s (vale anche per il Download Center)

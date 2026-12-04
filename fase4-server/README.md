@@ -57,6 +57,16 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
   valori predefiniti). Nessuna modifica al Caddyfile né ai volumi: le pagine leggono `dati/elettricita/` e `dati/carichi/`
   nella cartella del sito, già montata nel worker come `/sito/dati`. Messa in servizio: `../AGGIORNAMENTO_2026-11-20e.md`.
 
+## Aggiunte del 04/12/2026 (ENTSO-E: fonti per zona in «Carichi elettrici»)
+
+- `worker.entsoe()` (dentro il lavoro `terna-api`, ogni giorno): scarica con `elettricita.entsoe` (fase 15) la produzione
+  per fonte A75 delle sette zone in `ENTSOE_DATI` (`/dati/entsoe`, sul server `/srv/energia/dati/entsoe`): i mesi che
+  mancano da `ENTSOE_DA` (predefinito: il primo mese dell'archivio di Terna), al più `ENTSOE_RICHIESTE` (350) richieste
+  al giorno, e ogni giorno gli ultimi `ENTSOE_RIFAI` (2) mesi. Poi `carichi()` chiama `costruisci_carichi(…, ENTSOE_DATI)`.
+- `.env`: **`ENTSOE_TOKEN`** (token personale della Transparency Platform; solo nel `.env`, permessi 600, mai nel codice,
+  nei documenti, nei registri, nelle email). Vuoto = niente ENTSO-E (riga nel registro, nessuna email). Un errore
+  (token rifiutato, servizio fermo) manda un'email senza il token. Prove: `tests/test_terna.py` (ultime due).
+
 ## Aggiunte del 22/11/2026 (suolo e aree agricole nel worker; non ancora in una release)
 
 - Lavoro nuovo del worker `suolo` (e `suolo-forza`), fase 16: dettagli nel § «Suolo e aree agricole».
