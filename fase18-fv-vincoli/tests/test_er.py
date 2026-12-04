@@ -41,7 +41,7 @@ def test_registro_strati_er():
     r = FV.registro()
     per_id = {s["id"]: s for s in r}
     er = [s for s in r if s["modulo"] == "regioni.emilia_romagna"]
-    assert len(er) == 51                       # er_ps267 diviso per zona (DB, 02/12/2026)
+    assert len(er) == 52                       # er_ps267 diviso per zona (DB, 02/12/2026); er_natura2000 (04/12/2026)
     for s in er:
         assert s["id"].startswith("er_") and s["copertura"] == "Emilia-Romagna" and s["regione"] == "Emilia-Romagna"
         if s["id"].startswith("er_fasce_pai_var_"):        # GeoPackage AdBPo senza licenza: solo elaborazioni
@@ -131,7 +131,7 @@ def dati_er(tmp_path):
 
 def test_valuta_strati_er(dati_er):
     es = {e["strato"]: e for e in E.valuta(T, {"dati": dati_er, "regione": "Emilia-Romagna", "comune_istat": "099014"})}
-    assert len(es) == 51 and all("_geom" not in e or e["esito"] in ("interferenza", "fascia") for e in es.values())
+    assert len(es) == 52 and all("_geom" not in e or e["esito"] in ("interferenza", "fascia") for e in es.values())
     uc = es["er_paesaggio_142_usi_civici"]
     assert uc["esito"] == "vicino" and uc.get("possibile") and "chiedere al comune" in uc["nota"].lower()
     assert "DGR 1018/2026" in uc["nota"] and uc["effetto_prudente"] == "esclude" and uc["valore_legale"].startswith("ricognitivo")

@@ -1177,6 +1177,31 @@ valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTP
 note = "Vincolo paesaggistico della lett. f (con le aree di protezione esterna dei parchi regionali): la disciplina dell'area protetta resta nello strato nazionale «aree_protette». Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
+id = "er_natura2000"
+nome = "Rete Natura 2000 (SIC, ZSC, ZPS) – siti regionali"
+gruppo = "ambiente"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.P.R. 357/1997 art. 5 (valutazione di incidenza)"
+norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze); esclude per decisione di Paolo del 30/11/2026 (V5), anche nella lettura «norma»"
+fascia_m = 0
+vicino_m = 2000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
+fonte = "Regione Emilia-Romagna – Aree protette e Rete Natura 2000, siti regionali (WFS areeprotette_natura2000)"
+url = "https://servizigis.regione.emilia-romagna.it/wfs/areeprotette_natura2000"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – siti della Rete Natura 2000 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["natura2000"]
+valore_legale = "vigente (siti designati; perimetri della Regione)"
+note = "Aggiunto il 04/12/2026 nel confronto con le relazioni AUSL di Coriano e Ravenna: il servizio europeo (EEA) rispondeva 503 e il WFS del MASE con un errore, e lo strato nazionale restava «non disponibile». Lo strato regionale è stato rinominato dalla Regione («SIC_ZPS_regionali» → «Siti_regionali»)."
+
+[[strato]]
 id = "er_paesaggio_142_boschi"
 nome = "Territori coperti da foreste e boschi (art. 142 c. 1 g) – PTPR adeguato"
 gruppo = "paesaggio"

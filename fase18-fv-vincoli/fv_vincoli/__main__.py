@@ -73,9 +73,12 @@ def _info(strati: list[dict], dati: Path) -> dict:
 
 def _riga_particella(d: dict, geom) -> dict:
     """Voce della tabella per particella (analisi.aree_utili) da una particella del WFS o da un GeoJSON."""
-    parti = d.get("parti") or {}
-    return {"riferimento": d.get("riferimento") or "terreno", "geometria": geom, "comune": parti.get("belfiore", ""),
-            "sezione": parti.get("sezione", ""), "foglio": parti.get("foglio", ""), "particella": parti.get("particella", "")}
+    # dal WFS i dati catastali stanno in «parti»; in un GeoJSON possono stare anche al primo livello (04/12/2026: con
+    # le proprietà piatte la relazione usciva con «foglio  particella» vuoti)
+    parti = d.get("parti") or d
+    return {"riferimento": d.get("riferimento") or "terreno", "geometria": geom,
+            "comune": parti.get("belfiore") or parti.get("comune") or "", "sezione": parti.get("sezione") or "",
+            "foglio": str(parti.get("foglio") or ""), "particella": str(parti.get("particella") or "")}
 
 
 def _terreno(a) -> tuple[object, list[dict]]:

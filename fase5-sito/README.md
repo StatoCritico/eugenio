@@ -740,7 +740,8 @@ righello a sinistra; passi a destra.
    ammessi domanda al GSE sull'area: fuori area → esclusi. **Aree non idonee** (24/11 sera): zone A, B e C dei parchi,
    riserve e siti della Rete Natura 2000 (esclusi anche questi: Paolo, 24/11 alle 18:32), lette dal browser dal WFS della Regione
    (`servizigis.regione.emilia-romagna.it/wfs/areeprotette_natura2000`, strati `Parchi_Riserve_zone` e
-   `SIC_ZPS_regionali`, GeoJSON con `bbox` attorno a edifici e cabine, CORS aperto, CC BY 4.0) solo se la zona tocca
+   `Siti_regionali`, che fino a fine novembre 2026 si chiamava `SIC_ZPS_regionali`: dal 04/12/2026 la pagina prova il nome
+   nuovo e poi il vecchio e riconosce l'ExceptionReport XML che il WFS manda con codice 200; GeoJSON con `bbox` attorno a edifici e cabine, CORS aperto, CC BY 4.0) solo se la zona tocca
    l'Emilia-Romagna: il terreno il cui centro cade dentro è escluso; aree contigue e zone D dei parchi solo segnalate. In
    prova un'area non idonea SINTETICA attorno a un terreno. Facoltativo il **limite del 10 %** sui terreni con colture
    certificate (casella `p-10`, **accesa** per difetto dal 24/11 alle 18:32, Paolo: superficie richiesta × 10 per la classe A; DAL 125/2023, parti sulle colture di pregio

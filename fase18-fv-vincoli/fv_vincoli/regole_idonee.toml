@@ -44,7 +44,8 @@ versione = "2026-11-30"
 # tappa 3a (01/12/2026): aggiunti gli strati regionali dell'Emilia-Romagna (prefisso er_), che dentro la regione
 # sostituiscono i nazionali dello stesso tema (regioni.applica).
 agricolo = ["uso_suolo_agricolo", "suolo_agricolo", "aree_agricole", "er_uso_suolo_agricolo"]
-natura2000 = ["natura2000"]
+# er_natura2000 (04/12/2026): siti regionali dal WFS della Regione, quando il servizio europeo o quello del MASE non rispondono
+natura2000 = ["natura2000", "er_natura2000"]
 aree_protette = ["aree_protette"]
 unesco = ["unesco"]
 # SIN: solo i perimetri ufficiali (MASE/ISPRA). I siti potenzialmente inquinati delle anagrafi regionali (strato

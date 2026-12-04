@@ -1442,3 +1442,25 @@ regioni): Rimini (`--punto 12.475407,44.079422`, particella H294_004200.701, 54.
 e Gravina (`--punto 16.45426,40.82383`, E155_010700.510, 3.985 m², «critico», 10 s) danno gli stessi risultati delle prove
 sui ritagli; anche R3 (Verucchio, metà in frana P3: 5.807 m², 54 %; P4 a 46,6 m). Dettagli in
 [`ricerche/T1_prove_dati_veri.md`](ricerche/T1_prove_dati_veri.md), § 7.
+
+## Confronto con le relazioni professionali AUSL (04/12/2026)
+
+Passo 1 della pubblicazione: due studi CSI per AUSL Romagna (Coriano fg. 20 p. 94; Ravenna sez. A fg. 101 p. 839)
+confrontati con l'analisi della fase 18 su un riquadro Rimini–Ravenna. Esiti, decisione aperta sulla P3 del PGRA III
+ciclo e proposte in **`documenti/CONFRONTO_RELAZIONI_AUSL_2026-12-04.md`**. Difetti trovati e corretti:
+
+| Dove | Difetto | Correzione |
+|---|---|---|
+| `regioni/emilia_romagna.py`, uso del suolo | il WFS dà al più 30.000 poligoni per richiesta senza dirlo: tessere troncate (0 cave, 0 impianti FV nel riquadro di prova) | `_tessera_uso_suolo`: una tessera con `numberReturned` ≥ 30.000 si divide in quattro (fino a 500 m di lato) |
+| `regioni/emilia_romagna.py`, `c_rir` | i perimetri ARPAE arrivano senza geometria: archivio vuoto | ripiego sulle posizioni (strato 0, punti), nome «… – posizione (perimetro non disponibile)»; `scaricatori.geojson_arcgis` legge anche i punti |
+| `scaricatori.pezzi`, `dissolvi` | `clip_by_rect` di GEOS crea un anello di 3 punti su poligoni validi quasi degeneri (boschi ER) | intersezione normale col rettangolo quando `clip_by_rect` fallisce; `dissolvi` ripara il risultato semplificato |
+| `strati_paesaggio.fascia_costiera` | terra e mare proiettati non validi sulla costa romagnola («side location conflict»): si fermava tutto ambiente/paesaggio | `make_valid` di terre, terra e mare prima delle operazioni |
+| `scaricatori._blocchi_vettoriali` | IFFI con la codifica nel `.cst` (ISO-8859-1), che GDAL non legge: UnicodeDecodeError | `codifica_shapefile`: codifica dal `.cst` quando manca il `.cpg` |
+| registro, `er_natura2000` (nuovo) | EEA (503) e WFS del MASE in errore: Natura 2000 «non disponibile» | siti regionali dal WFS `areeprotette_natura2000` (strato `Siti_regionali`, già `SIC_ZPS_regionali`), CC BY 4.0, `sostituisce = ["natura2000"]`, ruolo `natura2000` delle aree idonee |
+| `__main__._riga_particella` | GeoJSON con proprietà piatte: «foglio  particella» vuoti nella relazione | legge `foglio`, `particella`, `sezione`, `comune` anche al primo livello |
+
+Prove: `tests/test_prova_ausl_2026_12_04.py` (8). Gli strati regionali ER sono ora **52** (`test_er.py`).
+
+Nota sui comandi di prova con `--bbox`: `strati_ambiente costruisci` vuole `--dest` (la predefinita è quella del server);
+`strati_rischi` usa `FV_VINCOLI_TMP` per i temporanei. Il WFS catastale dell'Agenzia il 04/12 rispondeva in più di 11
+secondi: per rifare un'analisi conviene `--geojson` con le particelle già lette.

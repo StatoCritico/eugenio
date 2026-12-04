@@ -139,6 +139,8 @@ def geojson_arcgis(layer_url: str, c=None, where: str = "1=1", blocco: int = 200
         for f in d.get("features") or []:
             g = f.get("geometry") or {}
             geo = anelli_esri(g["rings"]) if "rings" in g else None
+            if geo is None and "x" in g and "y" in g and g["x"] is not None:     # punti (es. stabilimenti RIR, 04/12/2026)
+                geo = {"type": "Point", "coordinates": [g["x"], g["y"]]}
             if geo:
                 out.append({"type": "Feature", "geometry": geo, "properties": f.get("attributes") or {}})
         time.sleep(pausa)
@@ -190,7 +192,12 @@ def pezzi(g, passo: float = PASSO, _ripara: bool = True) -> list:
         meta = [(o - 1, s - 1, e + 1, k), (o - 1, k, e + 1, n + 1)]
     out = []
     for r in meta:
-        c = solo_poligoni(shapely.clip_by_rect(g, *r))
+        try:
+            c = solo_poligoni(shapely.clip_by_rect(g, *r))
+        except shapely.errors.GEOSException:
+            # clip_by_rect di GEOS a volte crea da sé un anello di 3 punti su poligoni validi ma quasi degeneri
+            # (04/12/2026, boschi dell'uso del suolo ER semplificati): si usa l'intersezione normale col rettangolo
+            c = solo_poligoni(shapely.make_valid(g).intersection(shapely.box(*r)))
         if c is None or c.is_empty:
             continue
         out += pezzi(c, passo, _ripara) if c.bounds != g.bounds else pezzi_finali(c, _ripara)
@@ -230,6 +237,20 @@ def ripara_array(geoms: np.ndarray) -> np.ndarray:
 BLOCCO = 20000                # elementi per blocco della lettura vettoriale
 
 
+def codifica_shapefile(percorso) -> str | None:
+    """Codifica di uno shapefile dichiarata nel file `.cst` quando manca il `.cpg` (04/12/2026: l'IFFI di ISPRA ha
+    `frane_poly_opendataPolygon.cst` = «ISO-8859-1», che GDAL non legge; senza, i nomi con «ö» fermavano la lettura con
+    UnicodeDecodeError). None = decide GDAL (`.cpg` o LDID del DBF)."""
+    p = Path(percorso)
+    if p.suffix.lower() != ".shp" or p.with_suffix(".cpg").exists() or p.with_suffix(".CPG").exists():
+        return None
+    for cst in (p.with_suffix(".cst"), p.with_suffix(".CST")):
+        if cst.exists():
+            testo = cst.read_text(encoding="ascii", errors="ignore").strip()
+            return testo or None
+    return None
+
+
 def _blocchi_vettoriali(percorso, layer, colonne, where, bbox, blocco: int) -> Iterator[tuple]:
     """(nomi dei campi, array di WKB, colonne) a blocchi, in **una sola passata** sul file.
 
@@ -239,14 +260,15 @@ def _blocchi_vettoriali(percorso, layer, colonne, where, bbox, blocco: int) -> I
     di GDAL (pyogrio.raw.open_arrow), che legge una volta sola e rispetta filtri e riquadro; senza pyarrow si legge tutto
     in una volta (corretto, più memoria)."""
     from pyogrio import raw
+    enc = codifica_shapefile(percorso)
     try:
         import pyarrow  # noqa: F401
         aperto = raw.open_arrow(percorso, layer=layer, columns=colonne, where=where, bbox=bbox, batch_size=blocco,
-                                use_pyarrow=True)
+                                use_pyarrow=True, encoding=enc)
     except ImportError:
         aperto = None
     if aperto is None:
-        meta, _fid, geom, campi = raw.read(percorso, layer=layer, columns=colonne, where=where, bbox=bbox)
+        meta, _fid, geom, campi = raw.read(percorso, layer=layer, columns=colonne, where=where, bbox=bbox, encoding=enc)
         if geom is not None and len(geom):
             yield list(meta["fields"]), np.asarray(geom, dtype=object), campi
         return

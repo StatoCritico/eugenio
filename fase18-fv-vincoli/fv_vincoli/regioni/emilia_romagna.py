@@ -446,6 +446,31 @@ def c_paesaggio_142_parchi(tmp, c, bbox):
     return _da_pc(["parchi"], "Parco o riserva (vincolo paesaggistico)", "art. 142 c. 1 f", tmp, c, bbox)
 
 
+URL_N2000_ER = "https://servizigis.regione.emilia-romagna.it/wfs/areeprotette_natura2000"
+STRATI_N2000_ER = ("Siti_regionali", "SIC_ZPS_regionali")     # nome nuovo (dal 12/2026) e vecchio dello stesso strato
+
+
+def c_natura2000(tmp, c, bbox):
+    """Siti della Rete Natura 2000 dell'Emilia-Romagna (SIC, ZSC, ZPS) dal WFS regionale, CC BY 4.0 (04/12/2026): dentro
+    la regione sostituisce lo strato nazionale (EEA/MASE), che il 04/12 non rispondeva (EEA 503, WFS del MASE in errore).
+    La Regione ha rinominato lo strato: si prova il nome nuovo e poi il vecchio (un nome sconosciuto dà 200 con XML)."""
+    c = c or _client(300)
+    for nome in STRATI_N2000_ER:
+        r = c.get(URL_N2000_ER, params={"service": "WFS", "version": "2.0.0", "request": "GetFeature",
+                                        "typeNames": f"portale_areeprotette_natura2000:{nome}",
+                                        "outputFormat": "GEOJSON", "srsName": "EPSG:4326"})
+        r.raise_for_status()
+        if r.content.lstrip()[:1] == b"{":
+            break
+    else:
+        raise RuntimeError(f"Natura 2000 ER: nessuno strato tra {STRATI_N2000_ER}")
+    for g, a in righe_geojson(r.json().get("features") or []):
+        if dentro_bbox(g, bbox):
+            tip = _txt(a.get("Tipologia")) or "Natura 2000"
+            yield g, f"{tip} {_txt(a.get('Codice_sito'))} {_txt(a.get('Nome_sito'))}".strip()[:200], tip, \
+                {"codice": _txt(a.get("Codice_sito")), "link": _txt(a.get("Link_al_sito_Web"))}
+
+
 def c_alberi_monumentali(tmp, c, bbox):
     return _da_pc(["alberi"], "Albero monumentale", "albero monumentale", tmp, c, bbox, punti=True)
 
@@ -717,10 +742,18 @@ def c_siti_contaminati(tmp, c, bbox):
 
 
 def c_rir(tmp, c, bbox):
+    """Perimetri degli stabilimenti RIR (strato 1). Il 04/12/2026 il servizio dava i perimetri senza geometria (solo
+    attributi): allora si usano le posizioni dello strato 0 (punti), con la stessa distanza «vicino» di 500 m."""
     from ..scaricatori import geojson_arcgis
-    for g, a in righe_geojson(geojson_arcgis(f"{ARPAE_REST}/RIRImpianti/MapServer/1", c)):
+    righe = list(righe_geojson(geojson_arcgis(f"{ARPAE_REST}/RIRImpianti/MapServer/1", c)))
+    nota = ""
+    if not righe:
+        log.warning("er_rir: nessun perimetro con geometria, uso le posizioni (strato 0)")
+        righe = list(righe_geojson(geojson_arcgis(f"{ARPAE_REST}/RIRImpianti/MapServer/0", c), punti=True))
+        nota = " – posizione (perimetro non disponibile)"
+    for g, a in righe:
         if dentro_bbox(g, bbox):
-            yield g, f"Stabilimento RIR: {_txt(a.get('NOME'))} ({_txt(a.get('COMUNE')).title()})"[:200], \
+            yield g, f"Stabilimento RIR: {_txt(a.get('NOME'))} ({_txt(a.get('COMUNE')).title()}){nota}"[:200], \
                 f"soglia {_txt(a.get('SOGLIA'))}".strip(), {"tipologia": _txt(a.get("TIPOLOGIA")), "soglia": _txt(a.get("SOGLIA"))}
 
 
@@ -740,34 +773,60 @@ def tessere_uso_suolo(tmp: Path, c=None, bbox=None, lato_m: float = 10000) -> li
         x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
         lato_m = max(x1 - x0, y1 - y0) + 1
     c = c or _client(600)
-    out = []
+    out: list[Path] = []
     x = x0
     while x < x1:
         y = y0
         while y < y1:
-            f = cart / f"t_{int(x)}_{int(y)}_{int(lato_m)}.gml"
-            if not f.exists():
-                p = {"service": "WFS", "version": "2.0.0", "request": "GetFeature", "typeNames": USO_SUOLO_STRATO,
-                     "srsName": "urn:ogc:def:crs:EPSG::25832",
-                     "bbox": f"{x:.1f},{y:.1f},{x + lato_m:.1f},{y + lato_m:.1f},urn:ogc:def:crs:EPSG::25832"}
-                for k in range(4):
-                    try:
-                        r = c.get(USO_SUOLO_WFS, params=p)
-                        r.raise_for_status()
-                        part = f.with_suffix(".part")
-                        part.write_bytes(r.content)
-                        os.replace(part, f)
-                        break
-                    except Exception as ex:   # noqa: BLE001
-                        if k == 3:
-                            raise
-                        log.warning("uso del suolo %s: %s, riprovo", f.name, ex)
-                        time.sleep(5 * (k + 1))
-            if f.stat().st_size > 2000:
-                out.append(f)
+            out += _tessera_uso_suolo(cart, c, x, y, lato_m)
             y += lato_m
         x += lato_m
     return out
+
+
+# Il WFS dell'uso del suolo restituisce al massimo 30.000 poligoni per richiesta, senza dire che ne mancano
+# (numberMatched="unknown"): una tessera piena si divide in quattro e si riscarica (04/12/2026: nel riquadro di prova
+# Rimini-Ravenna un'unica tessera di 75 km dava 0 cave e 0 impianti FV e l'uso agricolo a metà)
+USO_SUOLO_MAX = 30000
+USO_SUOLO_LATO_MIN = 500.0
+
+
+def _restituiti(f: Path) -> int | None:
+    import re
+    with open(f, "rb") as h:
+        m = re.search(rb'numberReturned="(\d+)"', h.read(4096))
+    return int(m.group(1)) if m else None
+
+
+def _tessera_uso_suolo(cart: Path, c, x: float, y: float, lato: float) -> list[Path]:
+    f = cart / f"t_{int(x)}_{int(y)}_{int(lato)}.gml"
+    if not f.exists():
+        p = {"service": "WFS", "version": "2.0.0", "request": "GetFeature", "typeNames": USO_SUOLO_STRATO,
+             "srsName": "urn:ogc:def:crs:EPSG::25832",
+             "bbox": f"{x:.1f},{y:.1f},{x + lato:.1f},{y + lato:.1f},urn:ogc:def:crs:EPSG::25832"}
+        for k in range(4):
+            try:
+                r = c.get(USO_SUOLO_WFS, params=p)
+                r.raise_for_status()
+                part = f.with_suffix(".part")
+                part.write_bytes(r.content)
+                os.replace(part, f)
+                break
+            except Exception as ex:   # noqa: BLE001
+                if k == 3:
+                    raise
+                log.warning("uso del suolo %s: %s, riprovo", f.name, ex)
+                time.sleep(5 * (k + 1))
+    n = _restituiti(f)
+    if n is not None and n >= USO_SUOLO_MAX and lato / 2 >= USO_SUOLO_LATO_MIN:
+        log.info("uso del suolo %s: %d poligoni (tetto del servizio), divido in quattro", f.name, n)
+        f.unlink()
+        f.with_suffix(".gfs").unlink(missing_ok=True)
+        m = lato / 2
+        return [t for dx in (0, m) for dy in (0, m) for t in _tessera_uso_suolo(cart, c, x + dx, y + dy, m)]
+    if n is not None and n >= USO_SUOLO_MAX:
+        log.warning("uso del suolo %s: ancora %d poligoni a %.0f m di lato, possibile troncamento", f.name, n, lato)
+    return [f] if f.stat().st_size > 2000 else []
 
 
 def righe_uso_suolo(gml: list[Path], scelta, bbox=None) -> Iterator[tuple]:
@@ -799,6 +858,10 @@ def dissolvi(righe: Iterable[tuple], chiave, passo: float = 0.05) -> Iterator[tu
     for (_i, _j, k), gs in celle.items():
         u = shapely.union_all(gs)
         u = u.simplify(2e-6, preserve_topology=True)
+        if not u.is_valid:                       # la semplificazione può lasciare anelli degeneri (04/12/2026)
+            u = shapely.make_valid(u)
+            u = shapely.union_all([p for p in getattr(u, "geoms", [u]) if p.geom_type in ("Polygon", "MultiPolygon")]) \
+                if u.geom_type == "GeometryCollection" else u
         if not u.is_empty:
             yield u, k
 
@@ -903,6 +966,7 @@ def c_comuni(tmp, c, bbox):
 COSTRUTTORI = {
     "er_paesaggio_136": c_paesaggio_136, "er_paesaggio_142_acque": c_paesaggio_142_acque,
     "er_paesaggio_142_montagne": c_paesaggio_142_montagne, "er_paesaggio_142_parchi": c_paesaggio_142_parchi,
+    "er_natura2000": c_natura2000,
     "er_paesaggio_142_boschi": c_paesaggio_142_boschi, "er_paesaggio_142_usi_civici": c_paesaggio_142_usi_civici,
     "er_paesaggio_142_umide": c_paesaggio_142_umide, "er_paesaggio_142_archeo": c_paesaggio_142_archeo,
     "er_tutele_ptpr": c_tutele_ptpr, "er_alberi_monumentali": c_alberi_monumentali, "er_geositi": c_geositi,

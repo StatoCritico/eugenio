@@ -197,12 +197,16 @@ def fascia_costiera(terre, bbox, larghezza_m: float = 300.0, passo: float = 0.05
             idx = albero.query(larga, predicate="intersects")
             if len(idx) == 0:
                 continue                                 # tutto mare
-            terra = shapely.union_all([terre[k] for k in idx]).intersection(larga)
+            terra = shapely.union_all([terre[k] if terre[k].is_valid else shapely.make_valid(terre[k])
+                                       for k in idx]).intersection(larga)
             mare = larga.difference(terra)
             if mare.is_empty or mare.area < 1e-12:
                 continue                                 # tutto terra
             T = proietta(terra, a)
             M = proietta(mare, a)
+            # la proiezione può rendere non valide terra e mare (side location conflict sulla costa romagnola, 04/12/2026)
+            T = T if T.is_valid else shapely.make_valid(T)
+            M = M if M.is_valid else shapely.make_valid(M)
             f = T.intersection(M.buffer(larghezza_m, quad_segs=4))
             if f.is_empty:
                 continue
