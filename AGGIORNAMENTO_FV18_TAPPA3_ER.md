@@ -49,7 +49,8 @@ aggiunto e le tessere già scaricate restano.
 ```bash
 cat /srv/lavoro/fv_vincoli_tmp/er.json | grep -c errore ; ls -la /srv/energia/dati/fv_vincoli/er_*.sqlite | wc -l
 ```
-Deve comparire: `0` e `43`. Se ci sono errori, rifare solo quegli strati: `… regioni.emilia_romagna scarica --solo <id> <id> …`.
+Deve comparire `0` errori. Il numero di file è cresciuto con gli strati aggiunti dopo (non è più 43): dal
+04/12/2026 controllare che ci sia `er_natura2000.sqlite` (`ls /srv/energia/dati/fv_vincoli/er_natura2000.sqlite`). Se ci sono errori, rifare solo quegli strati: `… regioni.emilia_romagna scarica --solo <id> <id> …`.
 
 ## R6 – proprietario (server)
 

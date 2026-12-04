@@ -74,15 +74,15 @@ minuti) e il rilascio Q1 2024 di TZ-SAM da Zenodo (33 MB):
 Alla fine un JSON con `"osm": "/srv/lavoro/fv_vincoli_tmp/italy-latest.osm.pbf"` e `"tzsam": "…/2024Q1_final_analysis_polygons.gpkg"`.
 
 **V7 – Server**: archivi delle infrastrutture (autostrade, strade principali, ferrovie, zone industriali, stabilimenti,
-aeroporti, discariche, servizio idrico, stazioni elettriche, **linee AT**; ~6 minuti, fino a 3–4 GB di memoria):
+aeroporti, discariche, servizio idrico, stazioni elettriche, **linee AT** e, dal 04/12/2026, **linee MT**; ~6 minuti, fino a 3–4 GB di memoria):
 
 ```bash
 .venv/bin/python -m fv_vincoli.strati_infrastrutture costruisci --pbf $FV_VINCOLI_TMP/italy-latest.osm.pbf --dest $FV_VINCOLI_DATI
 ```
 
-Alla fine un JSON con dieci numeri (in Puglia, Basilicata, Emilia-Romagna e Marche erano: ferrovie 17.955, zone
+Alla fine un JSON con undici numeri (dal 04/12/2026 anche `linee_elettriche_mt`) (in Puglia, Basilicata, Emilia-Romagna e Marche erano: ferrovie 17.955, zone
 industriali 10.683, autostrade 6.034, linee AT 6.874, stazioni 735; per l'Italia aspettati numeri ~4–6 volte più
-grandi). In `$FV_VINCOLI_DATI` dieci file `.sqlite` (~110 MB in tutto) e `LEGGIMI_ODbL_infrastrutture.txt`.
+grandi). In `$FV_VINCOLI_DATI` undici file `.sqlite` (~110 MB in tutto) e `LEGGIMI_ODbL_infrastrutture.txt`.
 
 **V8 – Server**: archivio degli impianti FV esistenti da OpenStreetMap (~15 minuti):
 
@@ -140,7 +140,8 @@ compare un errore o la parola `ripiego` (fonte del MASE, licenza chiusa: l'archi
 l'uscita a Claude.
 
 **V13 – Server**: carte ISPRA dell'uso e del consumo di suolo (la carta d'uso è quella già scaricata dalla fase 16 in
-`/srv/energia/dati/suolo/carte`; quella del consumo si cerca nel groupware ISPRA):
+`/srv/energia/dati/suolo/carte`; quella del consumo si cerca nel groupware ISPRA, che dal 04/12/2026 risponde 404 su tutta l'area: per ora il
+`"consumo"` darà errore e lo strato `suolo_consumato` resterà «non disponibile», come previsto più sotto):
 
 ```bash
 .venv/bin/python -m fv_vincoli.strati_suolo scarica --dest $FV_VINCOLI_DATI
@@ -168,7 +169,7 @@ cd ~/energia/fase18-fv-vincoli && .venv/bin/python -m fv_vincoli info --dati /sr
 
 Devono esserci almeno: `aeroporti`, `autostrade`, `aree_protette`, `discariche`, `ferrovie`, `frane_pai_aa`,
 `frane_pai_p1`, `frane_pai_p2`, `frane_pai_p3`, `frane_pai_p4`, `impianti_fv_osm`, `impianti_fv_tzsam`,
-`linee_elettriche_at`, `natura2000`, `servizio_idrico`, `stabilimenti`, `stazioni_elettriche`, `strade_principali`,
+`linee_elettriche_at`, `linee_elettriche_mt`, `natura2000`, `servizio_idrico`, `stabilimenti`, `stazioni_elettriche`, `strade_principali`,
 `zone_industriali` (le carte raster dell'uso del suolo sono `.tif` e non compaiono qui).
 
 **V16 – Server**: due analisi di prova sulle particelle già controllate nel workspace (20–40 s ciascuna):
