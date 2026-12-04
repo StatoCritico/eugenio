@@ -171,10 +171,15 @@ def territorio() -> None:
     import pandas as pd
     from meteo_storico import territorio as t
     v = t.verifica(pd.read_parquet(C.DATI / "comuni.parquet"))
+    # testi persi (vuoto al posto di «None» o «NA», archivi costruiti prima del 09/11/2026): si rimettono da soli in
+    # DATI e nella cartella di lavoro del clima, senza email (04/12/2026)
+    if v.get("testi_da_ripristinare"):
+        n = sum(t.ripara_cartella(c, v["testi_da_ripristinare"]) for c in {C.DATI, C.CLIMA_LAVORO})
+        log.info("territorio: %d testi persi rimessi nei comuni (None, NA…)", n)
     if v["da_aggiornare"]:
         avvisi.invia("comuni o confini da aggiornare",
                      "Variazioni rilevate (rieseguire la fase 3 `comuni` e `territorio-blocca`):\n"
-                     + json.dumps(v, indent=1, ensure_ascii=False))
+                     + json.dumps(v, indent=1, ensure_ascii=False, default=str))
 
 
 def anncsu() -> None:
