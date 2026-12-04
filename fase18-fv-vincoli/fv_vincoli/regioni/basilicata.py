@@ -4,7 +4,7 @@ licenza **IODL 2.0** per tutti gli strati del PPR. Ricerca: ../../ricerche/T3b_b
 
 La RSDI non risponde dal workspace (503/timeout del 30/11 e del 01/12/2026): gli adattatori leggono prima il
 GetCapabilities del workspace e scelgono i typeName dall'elenco (nomi dei servizi del catalogo) o, se il nome è cambiato,
-per parole chiave; da provare sul server (procedura in AGGIORNAMENTO_FV18_TAPPA3_SUD_UMBRIA.md).
+per parole chiave; da provare sul server (procedura in AGGIORNAMENTO_2026-12-04.md, parte B, gruppo B4).
 
 | id                         | typeName (workspace «ppr» salvo indicazione)                                    | sostituisce |
 |----------------------------|---------------------------------------------------------------------------------|-------------|

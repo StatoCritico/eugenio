@@ -21,6 +21,25 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-04"
+versione = "20261204a"
+titolo = "Valutazione vincoli per il fotovoltaico a terra, fonti per zona nei carichi elettrici"
+nuovo = [
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra (sperimentale): si sceglie un terreno con i dati catastali o sulla mappa e si indica la potenza; EuGEnio controlla paesaggio, ambiente, pericolosità, aree idonee e impianti vicini e prepara una relazione di fattibilità da leggere e scaricare in PDF, con due letture («norma» e «prudente») e il giudizio sintetico con i motivi. Copertura nazionale, con più strati regionali in Emilia-Romagna, Puglia, Basilicata e Umbria.",
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: con la casella CER si può scrivere l'indirizzo dell'utenza che deve condividere l'energia, e la pagina dice se è nella stessa area convenzionale del GSE del terreno (cioè sotto la stessa cabina primaria).",
+]
+migliorato = [
+  "Statistiche › Carichi elettrici nazionali (nuovo nome della pagina «Carichi elettrici»): scegliendo una zona di mercato, i grafici delle fonti e l'energia da fonti rinnovabili sono ora quelli della zona, con i dati della piattaforma europea ENTSO-E trasmessi da Terna; prima erano sempre dell'Italia intera.",
+  "Clima e meteo › Legge 10: gli indicatori calcolati dagli anni tipo climatici del CTI hanno il permesso del CTI e un riquadro con l'attribuzione da riportare sempre quando si usano o si citano.",
+  "Fotovoltaico › CER – Sviluppo impianti FV: la pagina legge di nuovo i siti della Rete Natura 2000 della Regione Emilia-Romagna, che aveva cambiato il nome del servizio.",
+]
+collegamenti = [
+  { testo = "Valutazione vincoli per fotovoltaico a terra", indirizzo = "fv-vincoli.html" },
+  { testo = "Carichi elettrici nazionali", indirizzo = "carichi.html" },
+  { testo = "Release v2026.12.04 su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.04" },
+]
+
+[[voce]]
 data = "2026-12-01"
 versione = "20261201a"
 titolo = "Modelli 3D più rapido dove ci sono le sagome dell'IGM"

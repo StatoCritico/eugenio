@@ -51,7 +51,7 @@ Testo delle decisioni: `DECISIONI_PAOLO_2026-12-02.md` (fuori dal repository). O
 | D9 | ogni relazione PDF termina con tre allegati: legislazione regionale, verifiche non fatte automaticamente, licenze | `allegati.py`, `allegati.toml`, `analisi.calcola_allegati`, `fv_vincoli_relazione.sezioni_allegati`, pagina (riquadro a scomparsa), CSV (allegato 2) |
 | D19 | UCP Puglia: doline e reticolo RER escludono (decisione), città consolidata e strade/luoghi panoramici segnala/condiziona, soglie della 4.4.1 con la potenza dell'utente, note su coni visuali, agrivoltaico, artt. 81–82; alias `pug_pptr_ucp` | `regioni/puglia.py`, registro, `analisi.ALIAS_STRATI`, pagina |
 
-Procedura per il server (UCP ripartiti, strati nuovi dell'Emilia-Romagna, prove): [`../AGGIORNAMENTO_FV18_DECISIONI.md`](../AGGIORNAMENTO_FV18_DECISIONI.md).
+Procedura per il server (UCP ripartiti, strati nuovi dell'Emilia-Romagna, prove): [`../AGGIORNAMENTO_2026-12-04.md`](../AGGIORNAMENTO_2026-12-04.md) (parte B, gruppo B7).
 Prove: fase 18 tutte passate (`tests/test_strumenti_analista.py`, `test_ucp_puglia.py`, `test_er.py`, `test_concorrenza.py`,
 `test_tappa2.py` adattate e ampliate); fase 4 `test_fv_vincoli*.py`, `test_report.py`; fase 5 `test_fv_vincoli_browser.py`,
 `test_fv_vincoli_t5_browser.py`, `test_fv_cer.py`.
@@ -833,7 +833,7 @@ rilascio trimestrale, ISPRA a ogni edizione.
 
 ## Tappa 2 – paesaggio e beni culturali ad uso interno, alluvioni e IFFI in CC BY-SA
 
-01/12/2026, ramo `claude/fv18-tappa-t2`. Procedura per il server (passi W1–W14): [`AGGIORNAMENTO_FV18_TAPPA2.md`](../AGGIORNAMENTO_FV18_TAPPA2.md).
+01/12/2026, ramo `claude/fv18-tappa-t2`. Procedura per il server (passi W1–W14): [`AGGIORNAMENTO_2026-12-04.md`](../AGGIORNAMENTO_2026-12-04.md) (parte B, gruppo B2).
 Nota sui comandi qui sopra: `--bbox`, `--zona` e `--strati` li conosce solo `python -m fv_vincoli.strati_ambiente`, non il
 comando comune `python -m fv_vincoli`.
 
@@ -964,7 +964,7 @@ coordinatore con l'agente D).
 
 ### Comandi sul server
 
-Procedura passo passo in [`../AGGIORNAMENTO_FV18_TAPPA3_ER.md`](../AGGIORNAMENTO_FV18_TAPPA3_ER.md). In breve:
+Procedura passo passo in [`../AGGIORNAMENTO_2026-12-04.md`](../AGGIORNAMENTO_2026-12-04.md) (parte B, gruppo B3). In breve:
 `python -m fv_vincoli.regioni.emilia_romagna scarica --tmp /srv/lavoro/fv_vincoli_tmp/er` (tutto, ~1–2 GB temporanei, 1–2 ore: l'uso
 del suolo 2023 si scarica a tessere di 10 km), `--solo <id>…` per uno strato, `--bbox O S E N` per una prova, `elenco`.
 
@@ -991,7 +991,7 @@ Tempi dell'analisi 2–7 s (DBTR compreso). Esiti in `/home/claude/dati_tappe/T3
 
 Agente della tappa 3b, 01/12/2026, ramo `claude/fv18-tappa-t3b`. Ricerca completa (servizi, URL, licenze lette,
 raggiungibilità, leggi): [`ricerche/T3b_basilicata_puglia_umbria.md`](ricerche/T3b_basilicata_puglia_umbria.md).
-Procedura per il server (passi S1–S6): [`../AGGIORNAMENTO_FV18_TAPPA3_SUD_UMBRIA.md`](../AGGIORNAMENTO_FV18_TAPPA3_SUD_UMBRIA.md).
+Procedura per il server (passi S1–S6): [`../AGGIORNAMENTO_2026-12-04.md`](../AGGIORNAMENTO_2026-12-04.md) (parte B, gruppo B4).
 
 ### Convenzione `regione` / `sostituisce`
 
@@ -1049,7 +1049,7 @@ Decisione di Paolo del 02/12/2026, ramo `claude/fv18-pptr-ucp`. Gli ulteriori co
 c. 1 lett. e del Codice) non sono più un solo strato «condiziona» (`pug_pptr_ucp` della tappa 3b): si dividono per tipo
 di contesto secondo le misure di salvaguardia delle NTA e l'elaborato 4.4.1 parte seconda. Ricerca, tabella tipo →
 articolo → effetto → certezza e fonti: [`ricerche/UCP_PPTR_Puglia.md`](ricerche/UCP_PPTR_Puglia.md). Procedura per il
-server: [`../AGGIORNAMENTO_FV18_UCP.md`](../AGGIORNAMENTO_FV18_UCP.md).
+server: [`../AGGIORNAMENTO_2026-12-04.md`](../AGGIORNAMENTO_2026-12-04.md) (parte B, gruppo B6).
 
 | Strato | Contesti | Norma / prudente |
 |---|---|---|
@@ -1108,7 +1108,7 @@ classificazione». Prove: `tests/test_decisioni_da_di.py` (46), adattate `test_e
 
 Procedura per il server (dopo l'aggiornamento del codice; un'azione per passo):
 
-0. **Server**: codice aggiornato come al passo D0 di `../AGGIORNAMENTO_FV18_DECISIONI.md`
+0. **Server**: codice aggiornato come al passo D0 di `../AGGIORNAMENTO_2026-12-04.md` (parte B, gruppo B7)
    (`~/energia/fase4-server/aggiorna_da_github.sh`, dopo l'unione del coordinatore).
 1. **Server**: `cd /srv/energia/eugenio/fase18-fv-vincoli`
 2. **Server**: `sudo -u '#1000' /srv/energia/venv-fv18/bin/python -m fv_vincoli.regioni.emilia_romagna ripartisci-ps267 --dest /srv/energia/dati/fv_vincoli`
@@ -1134,7 +1134,7 @@ Tappa 4, 01/12/2026 (ramo `claude/fv18-tappa-t4`). Dal corso (sezione 7): «cont
 in VIA nei dintorni»; dal webinar: «Concorrenza: gli impianti in autorizzazione chiedono la stessa rete nella stessa
 zona». Ricerca (portale del MASE, censimento dei 21 portali regionali, ViaVas, anagrafe FER della Puglia, IPC):
 [`ricerche/T4_iter_concorrenza.md`](ricerche/T4_iter_concorrenza.md). Procedura per il server: passi C1–C9 di
-`AGGIORNAMENTO_FV18_TAPPA4.md` (nella radice del repository).
+`AGGIORNAMENTO_2026-12-04.md` (parte B, gruppo B5) (nella radice del repository).
 
 | File | Che cosa fa |
 |---|---|
@@ -1380,7 +1380,7 @@ workspace con i comandi dei moduli e ritagliati su due zone (Murgia, 40,80 N 16,
 12,45 E), cinque particelle vere dal WFS catastale analizzate con 800 kWp e CER e con 5 MWp senza CER, nelle due letture,
 con la relazione PDF. Risultati, controlli a mano e decisioni da prendere:
 [`ricerche/T1_prove_dati_veri.md`](ricerche/T1_prove_dati_veri.md). Procedura per il server:
-[`../AGGIORNAMENTO_FV18_TAPPA1.md`](../AGGIORNAMENTO_FV18_TAPPA1.md) (passi V1–V14, **dopo** i passi AI1–AI37 delle altezze).
+[`../AGGIORNAMENTO_2026-12-04.md`](../AGGIORNAMENTO_2026-12-04.md) (parte B, gruppo B1) (passi V1–V14, **dopo** i passi AI1–AI37 delle altezze).
 
 Correzioni (prove nuove in `tests/test_tappa1.py`):
 - `scaricatori.leggi_vettoriale` legge i file vettoriali in **una sola passata** a blocchi di 20.000 (flusso Arrow di GDAL,
