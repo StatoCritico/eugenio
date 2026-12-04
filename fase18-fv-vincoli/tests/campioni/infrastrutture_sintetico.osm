@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="SINTETICO">
+<node id="12" version="1" lat="44.005" lon="11.010"><tag k="power" v="substation"/><tag k="voltage" v="380000"/></node>
+<node id="1001" version="1" lat="43.99" lon="11.0"/>
+<node id="1002" version="1" lat="44.02" lon="11.0"/>
+<node id="1003" version="1" lat="44.0" lon="11.03"/>
+<node id="1004" version="1" lat="44.0" lon="11.035"/>
+<node id="1005" version="1" lat="44.004" lon="11.035"/>
+<node id="1006" version="1" lat="44.004" lon="11.03"/>
+<node id="1007" version="1" lat="43.99" lon="11.02"/>
+<node id="1008" version="1" lat="44.02" lon="11.02"/>
+<node id="1009" version="1" lat="43.9" lon="10.9"/>
+<node id="1010" version="1" lat="43.9" lon="10.901"/>
+<way id="1" version="1"><nd ref="1001"/><nd ref="1002"/><tag k="highway" v="motorway"/><tag k="ref" v="A99"/></way>
+<way id="6" version="1"><nd ref="1007"/><nd ref="1008"/><tag k="railway" v="rail"/></way>
+<way id="7" version="1"><nd ref="1003"/><nd ref="1004"/><nd ref="1005"/><nd ref="1006"/><nd ref="1003"/><tag k="landuse" v="industrial"/><tag k="name" v="Zona industriale SINTETICA"/></way>
+<way id="20" version="1"><nd ref="1009"/><nd ref="1010"/><tag k="highway" v="residential"/></way>
+</osm>

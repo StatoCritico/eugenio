@@ -320,6 +320,40 @@ python -m elettricita.carichi costruisci <archivio> <uscita>      # costruisci_c
 La pagina scarica solo i mesi del periodo scelto (12 mesi ≈ 2,6 MB non compressi, molto meno con la compressione del
 server).
 
+### Fonti per zona di mercato dalla ENTSO-E (04/12/2026, `elettricita/entsoe.py`)
+
+Terna pubblica la produzione per fonte solo per l'Italia; per le sette zone la stessa Terna la trasmette alla **ENTSO-E
+Transparency Platform** (documento **A75** «Actual Generation per Production Type», processo A16, ogni 15 minuti dal
+dicembre 2024, ogni ora prima). Con il token API di Paolo (solo `ENTSOE_TOKEN` nel `.env` del server, mai altrove):
+
+```
+ENTSOE_TOKEN=… python -m elettricita.entsoe scarica <archivio_entsoe> --da 2025-11 [--a 2026-12] [--rifai-ultimi 2]
+python -m elettricita.carichi costruisci <archivio> <uscita> --entsoe <archivio_entsoe>
+```
+
+- Richiesta: `https://web-api.tp.entsoe.eu/api?documentType=A75&processType=A16&in_Domain=<EIC>&periodStart&periodEnd`
+  (UTC, `AAAAMMGGhhmm`), una per zona e mese, pausa di 0,5 s (limite ENTSO-E: 400 al minuto). EIC: Nord
+  10Y1001A1001A73I, Centro-Nord 10Y1001A1001A70O, Centro-Sud 10Y1001A1001A71M, Sud 10Y1001A1001A788, Calabria
+  10Y1001C--00096J, Sicilia 10Y1001A1001A75E, Sardegna 10Y1001A1001A74G. «Nessun dato» (Acknowledgement, codice 999) =
+  mese vuoto; 401 = token rifiutato; 429/5xx ripetuti. Il token non compare mai nei messaggi d'errore.
+- Archivio: `A75_<ZONA>_<AAAA-MM>.json` = `{"zona", "mese", "scaricato", "righe": [[istante UTC, psrType, MW], …]}`;
+  solo le serie di **produzione** (`inBiddingZone`): il consumo dei pompaggi (`outBiddingZone`) è escluso; curveType A03
+  (punti mancanti = valore precedente) gestito.
+- Voci (`entsoe.PSR`): B16 → fv; B18, B19 → eol; B09 → geo; B10, B11, B12, B13 → idro (con i pompaggi, come Terna);
+  B01, B15, B17 (biomasse, altre rinnovabili, rifiuti) → bio; B02–B08, B14, B20 → termo; **B25 (accumuli) fuori**, quindi
+  nel saldo. Saldo della zona = potenza richiesta della zona (Terna) − produzione: scambi con le altre zone e con
+  l'estero, pompaggi e accumuli.
+- Uscita: `fonti_zone_AAAA-MM.json` = `{"mese", "zone": {ZONA: {termo, bio, idro, geo, eol, fv, saldo: [MW]}}}`; nell'indice
+  `fonte_zone` (attribuzione) e per mese `fonti_zone` (zone presenti) e `passo_fonti_zone`. Un quarto d'ora vale solo se
+  ci sono tutte le fonti della zona di quel mese.
+- Pagina: con una zona scelta i due grafici delle fonti e l'«Energia da fonti rinnovabili» sono **della zona** (titoli
+  col nome della zona, quote sulla produzione e sulla richiesta della zona); senza dati ENTSO-E per la zona e il periodo
+  restano dell'Italia con la nota. Attribuzione nel piè della pagina e nella guida.
+- Regole: come per Terna (decisione di Paolo del 20/11/2026, il proprietario primario dei dati è Terna): solo
+  elaborazioni, **niente download**, archivio solo sul server (`ENTSOE_DATI`, `/srv/energia/dati/entsoe`).
+- Worker (fase 4): `entsoe()` gira dentro il lavoro `terna-api`, ogni giorno; poi `carichi` passa l'archivio a
+  `costruisci_carichi`. Prove: `tests/test_entsoe.py` (XML finti, niente rete).
+
 ### Aggancio al worker (fase 4, unito il 20/11/2026)
 
 Il lavoro `carichi` del worker (`fase4-server/servizio/worker.py`, README della fase 4 § «Dati di Terna») gira subito

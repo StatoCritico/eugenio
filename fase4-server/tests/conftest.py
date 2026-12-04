@@ -14,7 +14,7 @@ _RADICE = Path(__file__).resolve().parents[2]
 _f10 = str(_RADICE / "fase10-edifici3d")
 if (_RADICE / "fase10-edifici3d").exists() and _f10 not in sys.path:
     sys.path.insert(0, _f10)
-for _fase in ("fase3-storico", "fase6-mercati", "fase7-territorio", "fase8-indicatori", "fase15-elettricita", "fase16-suolo", "fase17-cer-fv"):
+for _fase in ("fase3-storico", "fase6-mercati", "fase7-territorio", "fase8-indicatori", "fase15-elettricita", "fase16-suolo", "fase17-cer-fv", "fase18-fv-vincoli"):
     _p = str(_RADICE / _fase)
     if (_RADICE / _fase).exists() and _p not in sys.path:
         sys.path.append(_p)

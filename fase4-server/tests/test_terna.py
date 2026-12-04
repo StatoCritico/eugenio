@@ -723,3 +723,38 @@ def test_giorni_mancanti_dall_api_giorno_per_giorno(cartelle, monkeypatch):
     T._ripara_buchi(DCBuchi(), api, T.stato_leggi(), dt.date(2026, 2, 10), {"avvisi": []})
     assert ("load/v2.0/total-load", "14/01/2026") in api.chieste
     assert T.giorni_mancanti("carico_totale", "2026-01") == []
+
+
+# ------------------------------------------------------------------ (04/12/2026) ENTSO-E, fonti per zona
+def test_entsoe_senza_token_non_fa_niente(monkeypatch):
+    from servizio import worker as W
+    monkeypatch.setattr(C, "ENTSOE_TOKEN", "")
+    assert W.entsoe() == {"saltato": "ENTSOE_TOKEN mancante"}
+
+
+def test_entsoe_con_token_scarica_e_non_mostra_il_token(tmp_path, monkeypatch, caplog):
+    from servizio import worker as W
+    E = pytest.importorskip("elettricita.entsoe")
+    monkeypatch.setattr(C, "ENTSOE_TOKEN", "segreto-di-prova")
+    monkeypatch.setattr(C, "ENTSOE_DATI", tmp_path / "entsoe")
+    monkeypatch.setattr(C, "ENTSOE_DA", "2026-11")
+    chiamate = []
+
+    def finta(token, zona, a, m):
+        chiamate.append((zona, a, m))
+        return [(dt.datetime(a, m, 1, tzinfo=dt.timezone.utc), "B16", 100.0)]
+    monkeypatch.setattr(E, "scarica_mese", finta)
+    monkeypatch.setattr(E, "PAUSA_S", 0)
+    monkeypatch.setattr(E.time, "sleep", lambda s: None)
+    with caplog.at_level(logging.INFO):
+        es = W.entsoe()
+    assert es["richieste"] == len(chiamate) and es["richieste"] >= 7
+    assert "segreto-di-prova" not in caplog.text and "segreto-di-prova" not in json.dumps(es)
+
+    def rotta(*a, **k):
+        raise E.ErroreEntsoe("token ENTSO-E rifiutato (401): controllare ENTSOE_TOKEN nel .env")
+    monkeypatch.setattr(E, "scarica_mese", rotta)
+    inviati = []
+    monkeypatch.setattr(W.avvisi, "invia", lambda o, t: inviati.append((o, t)))
+    monkeypatch.setattr(C, "ENTSOE_RIFAI", 1)
+    assert "errore" in W.entsoe() and inviati and "segreto-di-prova" not in str(inviati)

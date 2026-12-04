@@ -2100,3 +2100,89 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .cerca-ente-cer input[type="search"] { width: 100%; max-width: 32rem; }
 .proposte-ente { display: flex; flex-direction: column; gap: 2px; max-width: 32rem; margin-top: 2px; }
 .proposte-ente button { text-align: left; }
+
+/* (30/11/2026, fase 18) Fotovoltaico › «Valutazione vincoli per fotovoltaico a terra»: righe dei dati catastali, potenza con
+   l'unità, casella CER spenta sopra 1 MWp, giudizio a bordo colorato, semafori dei gruppi, aree idonee in evidenza con la CER */
+.righe-particelle { display: flex; flex-direction: column; gap: var(--s2); margin: var(--s3) 0; }
+.riga-particella { display: grid; grid-template-columns: minmax(9rem, 2.4fr) repeat(3, minmax(4.2rem, 1fr)) auto; gap: var(--s1) var(--s2);
+  align-items: end; padding: var(--s2); border: 1px solid var(--linea); border-left: 4px solid var(--bordo); border-radius: 6px; }
+.riga-particella.trovata { border-left-color: #e0b400; }
+.riga-particella label { display: flex; flex-direction: column; gap: .2rem; font-size: var(--c-s); min-width: 0; }
+.riga-particella input { width: 100%; box-sizing: border-box; min-width: 0; }
+.riga-particella .togli-particella { align-self: end; min-width: 2.2rem; }
+.riga-particella .esito-particella { grid-column: 1 / -1; margin: 0; font-size: var(--c-xs); }
+.riga-particella .esito-particella:empty { display: none; }
+.riga-particella .esito-particella.errore { color: var(--errore); font-weight: 600; }
+@media (max-width: 600px) {
+  .riga-particella { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+  .riga-particella .campo-comune { grid-column: 1 / -1; }
+}
+.riga-unita { display: flex; gap: .4rem; }
+.riga-unita input { flex: 1 1 auto; min-width: 0; }
+.campi-vincoli .riga-unita select { width: auto; flex: none; }
+.casella-cer { margin-top: var(--s2); }
+.casella-cer.disattiva { opacity: .55; }
+.giudizio { margin: var(--s2) 0 var(--s3); padding: .7rem 1rem; border: 2px solid var(--bordo); border-left-width: 8px; border-radius: 8px; background: var(--rialzo); }
+.giudizio-verde { border-color: #2e9d4f; } .giudizio-giallo { border-color: #e0b400; }
+.giudizio-arancione { border-color: #f08a00; } .giudizio-rosso { border-color: #d32f2f; }
+.giudizio-titolo { font: 700 var(--c-l)/1.3 var(--titoli); margin: 0 0 .3rem; }
+.giudizio ul { margin: 0; padding-left: 1.2rem; }
+.semaforo { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid #1a1a1a; vertical-align: -1px; }
+.gruppo-vincoli { border-top: 1px solid var(--linea); padding: var(--s2) 0; }
+.gruppo-vincoli summary { cursor: pointer; font-weight: 600; }
+.riquadro-idonee { margin: var(--s3) 0; }
+.riquadro-idonee.in-evidenza { padding: .6rem 1rem; border: 2px solid var(--primario); border-left-width: 6px; border-radius: 8px; background: var(--tinta, var(--rialzo)); }
+.segno-vincolo { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; opacity: .85; }
+#esiti h3 { font: 700 var(--c-m)/1.25 var(--titoli); margin: var(--s4) 0 var(--s2); }
+.scheda-vincoli dd { font-weight: 500; }
+.pagina-fv-vincoli .tabella-scorre { margin-top: .5rem; }
+.fonti-vincoli { margin-top: var(--s3); font-size: var(--c-s); }
+.avvertenza-vincoli { border-left: 3px solid var(--attenzione); padding-left: .6rem; }
+/* (30/11/2026, fase 18) esiti in tre blocchi come le tre domande dell'analisi vincolistica, giudizio «da verificare»,
+   verifiche non fatte, parametri dell'area utile */
+.giudizio-blu { border-color: #4f6fa8; }
+.domanda-vincoli { margin: var(--s4) 0 0; padding-top: var(--s2); border-top: 2px solid var(--linea); }
+.domanda-vincoli > h3 { display: flex; align-items: baseline; gap: .5rem; margin-top: 0 !important; }
+.domanda-vincoli > h3 .n-domanda { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  background: var(--primario); color: var(--carta); font-size: var(--c-s); }
+.domanda-vincoli h4 { font: 600 var(--c-s)/1.3 var(--titoli); margin: var(--s3) 0 var(--s1); }
+.verifiche-non-fatte { margin-top: var(--s4); padding: .6rem 1rem; border: 1px dashed var(--bordo); border-radius: 8px; }
+.verifiche-non-fatte h3 { margin-top: 0 !important; }
+.verifiche-non-fatte li { margin: .2rem 0; }
+.parametri-vincoli { margin: var(--s2) 0; }
+.parametri-vincoli summary { cursor: pointer; font-weight: 600; font-size: var(--c-s); }
+.nota-lettura-esiti { font-size: var(--c-s); }
+/* (30/11/2026 sera, fase 18, V4) classi delle aree idonee: testi e colori distinti, gli stessi del PDF; testo bianco su fondo
+   pieno, contrasto ≥ 4,5:1 in tutti e due i temi */
+.classe-idonee { display: inline-block; padding: .1rem .55rem; border-radius: 999px; color: #fff; font-weight: 600; line-height: 1.4; }
+.classe-idonee-idonea { background: #2e7d32; }
+.classe-idonee-idonea_da_confermare { background: #00796b; }
+.classe-idonee-da_verificare { background: #a35f00; }
+.classe-idonee-non_idonea { background: #c62828; }
+.classe-idonee-ordinaria { background: #616161; }
+/* (01/12/2026, fase 18, tappa 5) strumenti dell'analista: «Personalizza», «In breve», scelte dell'analista, confronto */
+.personalizza { display: grid; gap: .35rem; margin: var(--s2) 0; }
+.personalizza .gruppo-effetto { border-top: 1px solid var(--linea); padding-top: .35rem; }
+.personalizza .riga-effetto { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; gap: .5rem; align-items: center; }
+.personalizza .riga-effetto > span { min-width: 0; overflow-wrap: anywhere; }
+.personalizza .riga-effetto select { width: 100%; }
+.personalizza .riga-effetto.cambiata > span { font-weight: 700; }
+.personalizza .riga-effetto.gruppo > span { font-weight: 600; }
+.personalizza details { margin: .2rem 0 .2rem .8rem; }
+.personalizza details summary { cursor: pointer; font-size: var(--c-s); }
+.personalizza .riga-effetto small { display: block; color: var(--tenue); font-weight: 400; font-size: var(--c-xs); }
+.personalizza .legge-nota { color: var(--attenzione); }
+/* D17 (02/12/2026): lucchetto degli effetti imposti dalla legge */
+.personalizza .lucchetto-legge { display: inline-flex; vertical-align: -1px; color: var(--attenzione); }
+@media (max-width: 600px) { .personalizza .riga-effetto { grid-template-columns: 1fr; gap: .15rem; } }
+.in-breve { display: grid; gap: .5rem; margin: var(--s2) 0 var(--s3); }
+.in-breve .risposta { padding: .45rem .7rem; border: 1px solid var(--bordo); border-left-width: 6px; border-radius: 6px; background: var(--rialzo); }
+.in-breve .risposta b { display: block; font-family: var(--titoli); }
+.in-breve .risposta p { margin: .15rem 0 0; }
+.in-breve .sem-rosso { border-left-color: #d32f2f; } .in-breve .sem-arancione { border-left-color: #f08a00; }
+.in-breve .sem-giallo { border-left-color: #e0b400; } .in-breve .sem-verde { border-left-color: #2e9d4f; }
+.in-breve .sem-grigio { border-left-color: #9a9a9a; }
+.scelte-analista { margin: var(--s2) 0 var(--s3); }
+.confronto-vincoli { margin-top: var(--s4); padding-top: var(--s2); border-top: 2px solid var(--linea); }
+.confronto-vincoli h3 { font: 700 var(--c-m)/1.25 var(--titoli); margin: 0 0 var(--s2); }
+.confronto-vincoli .questa td:first-child { font-weight: 700; }

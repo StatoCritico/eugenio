@@ -1,0 +1,141 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Gravina in Puglia – Murgia pianeggiante (vincolo assente, pendenza ~4 %)",
+    "sintetico": true
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       16.42,
+       40.82
+      ],
+      [
+       16.420276,
+       40.8227028
+      ],
+      [
+       16.423807,
+       40.822473
+      ],
+      [
+       16.4235308,
+       40.8197703
+      ],
+      [
+       16.42,
+       40.82
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Gravina in Puglia – sud-ovest (vincolo idrogeologico, incendio EFFIS 2021, pendenze forti)",
+    "sintetico": true
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       16.385,
+       40.775
+      ],
+      [
+       16.3852742,
+       40.777703
+      ],
+      [
+       16.3888028,
+       40.7774746
+      ],
+      [
+       16.3885284,
+       40.7747715
+      ],
+      [
+       16.385,
+       40.775
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Matera – bordo della gravina (pendenze oltre il 50 %)",
+    "sintetico": true
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       16.615,
+       40.665
+      ],
+      [
+       16.6152832,
+       40.6677026
+      ],
+      [
+       16.618805,
+       40.6674659
+      ],
+      [
+       16.6185217,
+       40.6647634
+      ],
+      [
+       16.615,
+       40.665
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "Rimini – pianura del Marecchia (pericolosità idraulica P3)",
+    "sintetico": true
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       12.5215,
+       44.0845
+      ],
+      [
+       12.5215991,
+       44.0867535
+      ],
+      [
+       12.5247123,
+       44.0866776
+      ],
+      [
+       12.5246131,
+       44.0844241
+      ],
+      [
+       12.5215,
+       44.0845
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

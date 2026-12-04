@@ -92,6 +92,7 @@ sito/
   fv-cabine.html    Fotovoltaico › Cabine primarie (17/11/2026; verificata il 23/11): fv_cabine.js
   fv-curve.html     Fotovoltaico › Curve di carico (24/11/2026, in lavorazione): strumenti/load-curve.zip; skill AU da fare
   fv-cer.html       Fotovoltaico › CER – Sviluppo impianti FV (24/11/2026, sperimentale): fv_cer.js, cer_fv_calcolo.js
+  fv-vincoli.html   Fotovoltaico › Valutazione vincoli per fotovoltaico a terra (30/11/2026, fase 18, sperimentale): fv_vincoli.js
                     (calcoli senza DOM, provati con Node), esempi/cer_fv_sedi_esempio.csv e cer_fv_curve_esempio.csv (sintetici)
   pluviometria.html Clima e meteo › Dati pluviometrici (22/11/2026; verificata il 23/11): pluviometria.js e pioggia_gl.js
                     (indice, immagini e legenda della pioggia, usato anche da rete_elettrica.js)
@@ -664,6 +665,61 @@ Voce **Curve di carico** (`fv-curve.html`, prima del gruppo Fotovoltaico, in lav
 e-distribuzione (`sito/strumenti/load-curve.zip`, dallo zip di Paolo del 24/11 con POD e percorsi d'esempio al posto di quelli veri) e skill per il Portale Consumi dell'Acquirente Unico, quando ci sarà
 l'accesso da persona giuridica.
 
+## Fotovoltaico › Valutazione vincoli per fotovoltaico a terra (30/11/2026, fase 18, sperimentale)
+
+Pagina `fv-vincoli.html` + `fv_vincoli.js` in Fotovoltaico, dopo «CER – Sviluppo impianti FV» («S» nel menu, avviso
+sperimentale; contratto in `fase18-fv-vincoli/CONTRATTO.md`). Struttura delle pagine con mappa: a sinistra mappa con
+ortofoto, «Confini delle particelle catastali» e «Contorni degli edifici» (`strati_gl.js`), strati dei vincoli
+**mostrabili** (caselle da `/api/fv-vincoli/info`, geometrie da `/api/fv-vincoli/strati` dallo zoom 12), impianti FV
+esistenti OSM e TZ-SAM come **strati accendibili distinti** (`POST /api/fv-vincoli/impianti`, cerchio della fascia più
+lontana; TZ-SAM con «CC BY-NC 4.0, uso non commerciale» e le modifiche ai dati in legenda), cerchi tratteggiati delle fasce,
+cabina primaria più vicina, area utile (verde, solo se nessuno strato a licenza chiusa la taglia), parte esclusa con un
+**unico retino cumulativo** rosso (V2: non si risale ai singoli strati), terreno (bordo giallo), righello e immagine
+scaricabile; a destra tre passi:
+
+(04/12/2026, confronto con le relazioni AUSL) Con la CER la pagina chiede, facoltativi, l'**indirizzo e il comune del
+punto di consumo** (`#consumo-indirizzo`, `#consumo-comune`): `cerca_luogo.js` (ora caricato anche qui) trova il punto,
+`R.gse.areaNelPunto` legge l'area convenzionale del GSE e il corpo dell'analisi porta `consumo`; la scheda «Aree
+idonee» mostra «Punto di consumo: stessa area convenzionale (stessa cabina primaria) sì/no».
+
+1. **Terreno**: «Dati catastali» (righe comune con ricerca sull'elenco `/api/comuni`, sezione, foglio, particella;
+   «+ aggiungi particella», «Trova sulla mappa», «Svuota») o «Scegli sulla mappa» (clic = particella del punto,
+   **Maiuscolo + clic** la aggiunge; per questo la mappa ha `boxZoom: false`).
+2. **Impianto**: potenza di riferimento in kWp o MWp; casella **CER** attiva solo sotto 1 MWp (sopra disabilitata, spenta e
+   con la spiegazione in `#nota-cer`); agrivoltaico; **lettura dei vincoli** «prudente» (predefinita, V1) o «norma»; fasce
+   del cumulo in km (predefinite 1, 3, 5, 10, 20; al più 8 e 50 km); «Parametri dell'area utile»: margine dai confini (5 m),
+   pezzo minimo (vuoto = 20 % della superficie necessaria per la potenza, almeno 2.000 m², V7), pendenza esclusa nelle due
+   letture (20 % e 15 %), fascia delle strade senza classifica (20 m, D13 del 02/12/2026), casella «Considera i SIN aree
+   idonee» (spuntata). «Personalizza gli effetti dei vincoli» (tappa 5): per gruppo o strato; **D17 (02/12/2026)**: lucchetto
+   con la norma per gli effetti di legge, opzioni sotto il minimo di legge spente, menu spento per gli strati che escludono
+   per legge in tutte e due le letture; la tabella «Scelte dell'analista» ha «Applicata», «Minimo di legge» e gli avvisi. Con la CER la pagina legge dal browser l'area
+   convenzionale del GSE del centro del terreno (`R.gse.areaNelPunto` e `R.gse.aree`, come `rete.js`): poligono solo sulla
+   mappa, al server e nella relazione solo il codice `area_gse`.
+3. **Esiti** in tre blocchi come le tre domande del webinar: giudizio sintetico (nella lettura scelta, con quello dell'altra),
+   «Si può fare?» (aree idonee con la **classe in un cartellino colorato**, V4: idonea verde, idonea da confermare
+   verde-azzurro con l'avviso sugli effetti al condizionale, da verificare ambra, non idonea rossa, ordinaria grigia; area
+   utile nei due scenari; tabella **per particella**), «Dove sono i vincoli?» (gruppi con i semafori), «Cosa c'è intorno?»
+   (impianti per fascia OSM + TZ-SAM senza doppioni, «MWp stimati dalla superficie» e la nota TZ-SAM sotto la tabella,
+   D16/D18; concorrenza sulla rete con totali lordi per stato e le VIA scadute ed esito non noto a parte, D1/D2; cabina
+   primaria più vicina con distanza, saturazione e codice GSE, producibilità); poi le **verifiche non fatte** (CDU, usi civici, MT/BT, gasdotti, acquedotti), fonti e avvertenza.
+   Cambiare la lettura aggiorna gli esiti senza rifare l'analisi, tranne con soglie di pendenza diverse dalle predefinite.
+   File: «Scarica la relazione (PDF)», «Scarica i numeri (CSV)» (licenza nel file, D16: CC BY 4.0, CC BY-SA 4.0 solo se
+   uno strato CC BY-SA trova qualcosa, con l'asterisco e la nota CC BY-NC per i numeri TZ-SAM; concorrenza con i soli
+   numeri aggregati per fascia, D4), «Scarica l'area utile (GeoJSON)» (solo se l'area utile è disegnabile, V3; stessa
+   licenza della relazione, D16).
+- **Allegati della relazione** (decisione di Paolo, 02/12/2026, D9): riquadro a scomparsa `#allegati-relazione` sotto le
+  verifiche non fatte, con i tre allegati della risposta (`allegati`: legislazione regionale con il valore legale delle
+  cartografie, verifiche non fatte automaticamente, licenze); nel CSV dei numeri la sezione «Allegato 2 – Verifiche non
+  fatte automaticamente» (tipo, verifica, perché, a chi chiedere). Nel PDF i tre allegati chiudono la relazione.
+
+Collegamento salvabile (`collegamento.js`): `kwp`, `unita`, `cer`, `agri`, `lettura`, `fasce`, `margine`, `pezzo`, `pn`,
+`pp` (soglie di pendenza), `sin`, `fs` (fascia delle strade senza classifica) (controlli), `eu` (effetti scelti,
+`id.e~id.c`; il vecchio id `pug_pptr_ucp` vale per i tre strati UCP) e `p` = particelle `comune*sezione*foglio*particella` separate da `_` (comune
+col codice ISTAT quando è noto), `calcolato=1` per rifare l'analisi all'apertura; mai file né geometrie; regione della
+piccola mappa esclusa (`regione: false`). Con `?prova=1` risposte sintetiche generate nella pagina (particelle, strati,
+impianti, analisi con classe «idonea da confermare» sotto la CER, PDF minimo), dichiarate con l'avviso di `rete.js`.
+Prove: `tests/test_fv_vincoli_browser.py`, `tests/test_fv_vincoli_t5_browser.py`.
+
 Pagina `fv-cer.html` in Fotovoltaico, dopo Cabine primarie («S» nel menu, avviso sperimentale). Proposta e scelte aperte:
 `documenti/PROPOSTA_TERRENI_CER_2026-11-24.md` (Project). Struttura di Cabine primarie: mappa con ortofoto, livelli e
 righello a sinistra; passi a destra.
@@ -689,7 +745,8 @@ righello a sinistra; passi a destra.
    ammessi domanda al GSE sull'area: fuori area → esclusi. **Aree non idonee** (24/11 sera): zone A, B e C dei parchi,
    riserve e siti della Rete Natura 2000 (esclusi anche questi: Paolo, 24/11 alle 18:32), lette dal browser dal WFS della Regione
    (`servizigis.regione.emilia-romagna.it/wfs/areeprotette_natura2000`, strati `Parchi_Riserve_zone` e
-   `SIC_ZPS_regionali`, GeoJSON con `bbox` attorno a edifici e cabine, CORS aperto, CC BY 4.0) solo se la zona tocca
+   `Siti_regionali`, che fino a fine novembre 2026 si chiamava `SIC_ZPS_regionali`: dal 04/12/2026 la pagina prova il nome
+   nuovo e poi il vecchio e riconosce l'ExceptionReport XML che il WFS manda con codice 200; GeoJSON con `bbox` attorno a edifici e cabine, CORS aperto, CC BY 4.0) solo se la zona tocca
    l'Emilia-Romagna: il terreno il cui centro cade dentro è escluso; aree contigue e zone D dei parchi solo segnalate. In
    prova un'area non idonea SINTETICA attorno a un terreno. Facoltativo il **limite del 10 %** sui terreni con colture
    certificate (casella `p-10`, **accesa** per difetto dal 24/11 alle 18:32, Paolo: superficie richiesta × 10 per la classe A; DAL 125/2023, parti sulle colture di pregio
@@ -1528,10 +1585,12 @@ Se il comune non ha una stagione completa, la pagina mostra il messaggio dell'AP
   `/srv/energia/sito/`): sezione 3 «L'anno tipo del CTI» della Legge 10 (la sezione «Il clima dal 1940» diventa la
   4), anche senza API. Cifre (GG della zona con scarto dal DPR, zona, temperature di progetto), tabella DPR 412/93 /
   clima reale delle ultime 10 stagioni (`dati/clima/`) / anno tipo CTI, frase con località, distanze, pesi e
-  correzione di quota, avvisi, mensili in un `<details>`, riquadro «Licenza: solo citazione» e fonte («elaborazione
-  EuGEnio su anni tipo climatici CTI – Comitato Termotecnico Italiano», link try.cti2000.it). Metodo: interpolatore
-  del CTI (due località della stessa regione, pesi 1/d², 6,5 °C/km). **Non CC BY**: niente CSV e niente report con
-  questi valori; mai dati orari. Spiegazione in `metodo.html#anno-tipo-cti` e F.A.Q. `#cti-elaborazioni`.
+  correzione di quota, avvisi, mensili in un `<details>`, riquadro «Attribuzione obbligatoria» (dal 04/12/2026, dopo
+  la risposta del CTI: sì agli indicatori sintetici con paternità e fonte, no al mirroring in consultazione dei dati) e
+  fonte («elaborazione EuGEnio su anni tipo climatici CTI – Comitato Termotecnico Italiano», link
+  https://try.cti2000.it/). Metodo: interpolatore del CTI (due località della stessa regione, pesi 1/d², 6,5 °C/km).
+  **Non CC BY**: niente CSV e niente report con questi valori; mai dati orari. Testi uguali in `metodo.html`,
+  `faq.html`, `licenza.html`, `sitografia.html` ed `EUGENIO_PER_AGENTI.md`; prova `tests/test_cti_licenza.py`. Spiegazione in `metodo.html#anno-tipo-cti` e F.A.Q. `#cti-elaborazioni`.
 - `faq.html` a gruppi (`<h2 id>` + domande `<details id>`): l'indice laterale mostra solo i gruppi; i collegamenti
   diretti alle domande (es. `faq.html#garanzia`) aprono la domanda.
 - `sitografia.html` in due parti (27/10/2026): **Fonti dei dati** (Territorio e dati aperti, Energia, Norme e dati

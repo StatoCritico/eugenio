@@ -184,7 +184,11 @@ def main(argv=None):
                   f"(anno intero {gg['gg_anno_intero']:.0f}, tendenza {gg['tendenza_gg_per_decennio']} GG/10 anni)  "
                   f"θe progetto {ris['temperatura_progetto']['invernale']} °C")
     if cmd == "territorio-verifica":
-        print(json.dumps(territorio.verifica(pd.read_parquet(arch / "comuni.parquet")), indent=1, ensure_ascii=False))
+        v = territorio.verifica(pd.read_parquet(arch / "comuni.parquet"))
+        print(json.dumps(v, indent=1, ensure_ascii=False, default=str))
+        n = territorio.ripara_cartella(arch, v["testi_da_ripristinare"])
+        if n:
+            print(f"Testi persi rimessi in comuni.parquet/comuni.json: {n} (es. «None» di Torino, «NA» di Napoli)")
     if cmd == "territorio-blocca":
         u = gramscii.ultima_revisione()
         gramscii.blocca(u["revisione"])

@@ -104,7 +104,7 @@ def test_descrizione_scheda_flottante_e_menu_fissato(browser, base):
     q, s = pg.locator(".sh-quadro").bounding_box(), pg.locator("#sh-scheda").bounding_box()
     assert s["x"] >= q["x"] and s["y"] >= q["y"] and s["x"] + s["width"] <= q["x"] + q["width"] + 1
     voci = pg.locator("#sh-scheda li a").all_inner_texts()
-    assert any("Carichi elettrici" in v for v in voci) and any("Stato della rete elettrica" in v for v in voci)
+    assert any("Carichi elettrici nazionali" in v for v in voci) and any("Stato della rete elettrica" in v for v in voci)
     assert pg.locator('.sh-punto[data-parte="traliccio"]').get_attribute("aria-expanded") == "true"
     pg.keyboard.press("Escape")
     assert pg.locator("#sh-scheda").is_hidden()
