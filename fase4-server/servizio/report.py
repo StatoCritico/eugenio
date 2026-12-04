@@ -883,8 +883,16 @@ def _pdf(doc: Documento) -> bytes:
                     pdf.add_page()
                 pdf.start_section(t(s.titolo), strict=False)
             titolo(s.titolo, 13)
-        for b in s.blocchi:
+        for k, b in enumerate(s.blocchi):
             if isinstance(b, Paragrafo):
+                # keep-with-next (03/12/2026): un paragrafo seguito da un elenco non resta in fondo alla pagina staccato
+                # dalla prima voce (es. «Quadro nazionale – in breve» dell'allegato 1 della relazione dei vincoli FV)
+                dopo = s.blocchi[k + 1] if k + 1 < len(s.blocchi) else None
+                if isinstance(dopo, Elenco) and dopo.voci:
+                    serve = (pdf.multi_cell(0, 5, t(b.testo), dry_run=True, output="HEIGHT") + 1.5
+                             + pdf.multi_cell(epw - 8, 5, t(dopo.voci[0]), dry_run=True, output="HEIGHT"))
+                    if pdf.get_y() + serve > pdf.page_break_trigger and pdf.t_margin + serve <= pdf.page_break_trigger:
+                        pdf.add_page()
                 pdf.multi_cell(0, 5, t(b.testo), align="L", new_x="LMARGIN", new_y="NEXT")
                 pdf.ln(1.5)
             elif isinstance(b, Elenco):

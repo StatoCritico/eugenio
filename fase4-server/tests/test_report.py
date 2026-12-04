@@ -800,3 +800,17 @@ def test_pdf_titolo_tabella_con_la_tabella():
             con_titolo = [i for i, p in enumerate(pagine) if "TITOLOTABELLA" in p]
             assert len(con_titolo) == 1, n
             assert "PRIMARIGA" in pagine[con_titolo[0]], (n, type(blocco).__name__)
+
+
+def test_pdf_paragrafo_non_staccato_dal_suo_elenco():
+    # 03/12/2026: un paragrafo seguito da un elenco non resta da solo in fondo alla pagina (allegato 1 dei vincoli FV,
+    # «Quadro nazionale – in breve»); si prova con un numero crescente di righe di riempimento
+    from pypdf import PdfReader
+    for n in range(30, 75):
+        blocchi = [{"tipo": "paragrafo", "testo": f"Riga di riempimento numero {i}."} for i in range(n)]
+        blocchi += [{"tipo": "paragrafo", "testo": "QUADRONAZIONALE in breve."},
+                    {"tipo": "elenco", "voci": ["PRIMAVOCE dell'elenco.", "seconda voce."]}]
+        d = R.Documento.model_validate({**ESEMPIO, "sezioni": [{"titolo": "Allegato", "blocchi": blocchi}]})
+        pagine = [p.extract_text() for p in PdfReader(io.BytesIO(R.genera(d, "pdf"))).pages]
+        dove = [i for i, t in enumerate(pagine) if "QUADRONAZIONALE" in t]
+        assert dove and "PRIMAVOCE" in pagine[dove[0]], n

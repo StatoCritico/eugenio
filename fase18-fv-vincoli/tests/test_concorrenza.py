@@ -282,3 +282,14 @@ def test_valuta_esiti_del_registro(dati, tmp_path):
     assert ctx["_concorrenza"]["disponibile"]                     # l'analisi non la ricalcola
     vuoti = CO.valuta(terreno(), {"dati": tmp_path / "manca"})
     assert all(e["esito"] == "non_disponibile" for e in vuoti)
+
+
+def test_anagrafe_puglia_solo_in_puglia_o_vicino(dati):
+    # 03/12/2026: fuori dalla Puglia, senza poligoni dell'anagrafe entro la fascia, niente colonna a 0 MW
+    PV.costruisci_puglia([_esri(I.in_gradi(quadrato(90000, 0, 100)), {"OBJECTID": 9, "ID_AUTOR": "F/9",
+                                                                        "IMPATTO": "AUTORIZZATO"})],
+                         dati / "impianti_fer_puglia.sqlite")
+    c = CO.concorrenza(terreno(), {"dati": dati}, [1, 5], oggi=OGGI)
+    assert all(f["puglia"] is None for f in c["fasce"])
+    assert "impianti_fer_puglia" not in {a["id"] for a in c["archivi"]}
+    assert "impianti_fer_puglia" not in {e["strato"] for e in CO.valuta(terreno(), {"dati": dati})}

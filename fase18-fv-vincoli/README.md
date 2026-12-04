@@ -1141,8 +1141,8 @@ zona». Ricerca (portale del MASE, censimento dei 21 portali regionali, ViaVas, 
 | `fv_vincoli/concorrenza.py` | `concorrenza(terreno, ctx, fasce_km, rete)`: numeri per fascia; `valuta(terreno, ctx)`: esiti «informa» degli archivi (gruppo «rete»; anche `econnextion`) |
 | `fv_vincoli/cumulo.py` | `ipc_puglia(...)`: IPC corretto (vedi sotto) |
 | `fv_vincoli/analisi.py` | chiave `concorrenza` nella risposta (dopo la rete, con la cabina primaria) |
-| pagina, PDF | blocco «Concorrenza sulla rete» e riga dell'IPC (solo Puglia) nel terzo gruppo; `fv_vincoli.js`, `fv_vincoli_relazione.blocchi_concorrenza` |
-| `tests/test_concorrenza.py` | 10 prove sintetiche (lettori, stato, archivi, massimo per comune, doppioni, anagrafe, IPC, analisi) |
+| pagina, PDF | blocco «Concorrenza sulla rete» e riga dell'IPC (solo Puglia) nel terzo gruppo; `fv_vincoli.js`, `fv_vincoli_relazione.blocchi_concorrenza`. **Dal 03/12/2026** la colonna e l'esito dell'anagrafe FER della Puglia compaiono solo per un terreno in Puglia o vicino (un comune pugliese nella fascia più ampia, province 071–075 e 110, o un poligono dell'anagrafe entro la fascia): altrove niente colonna a 0 MW |
+| `tests/test_concorrenza.py` | 11 prove sintetiche (lettori, stato, archivi, massimo per comune, doppioni, anagrafe, anagrafe solo in Puglia o vicino, IPC, analisi) |
 
 ### Archivi `progetti_via_<fonte>.sqlite` (proposta di § 2-bis del contratto)
 

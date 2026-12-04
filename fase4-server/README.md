@@ -1053,7 +1053,7 @@ Blocchi (campo `tipo`):
 | `immagine` | `formato` `png` o `svg`, `dati` in base64, `didascalia`, `larghezza_cm` |
 | `avvertenza` | `testo`, `livello` (`attenzione` o `info`) |
 
-Nel **PDF** il titolo di una tabella (e di un `chiave_valore`) resta con l'intestazione e la prima riga (02/12/2026): se titolo, intestazione e prima riga non stanno nel resto della pagina, la tabella comincia su una pagina nuova (se stanno in una pagina vuota; altrimenti fpdf2 la spezza come prima). In Word e ODT lo fanno già gli stili dei titoli («mantieni con il successivo»). Prova: `test_report.py::test_pdf_titolo_tabella_con_la_tabella`.
+Nel **PDF** il titolo di una tabella (e di un `chiave_valore`) resta con l'intestazione e la prima riga (02/12/2026): se titolo, intestazione e prima riga non stanno nel resto della pagina, la tabella comincia su una pagina nuova (se stanno in una pagina vuota; altrimenti fpdf2 la spezza come prima). In Word e ODT lo fanno già gli stili dei titoli («mantieni con il successivo»). Prova: `test_report.py::test_pdf_titolo_tabella_con_la_tabella`. Allo stesso modo (03/12/2026) un **paragrafo seguito da un elenco** resta con la prima voce: se non stanno insieme nel resto della pagina, il paragrafo va alla pagina nuova (es. «Quadro nazionale – in breve» nell'allegato 1 della relazione dei vincoli FV). Prova: `test_report.py::test_pdf_paragrafo_non_staccato_dal_suo_elenco`.
 
 Ogni file porta l'**intestazione** "Prodotto da EuGEnio – eugenio.statocritico.it" (in Word e PDF nell'intestazione
 di ogni pagina, con il collegamento al sito; in Excel nella prima riga del foglio Info e nell'intestazione di stampa di

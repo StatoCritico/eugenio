@@ -43,6 +43,8 @@ from .intorno import fasce_valide
 
 ECONNEXTION = "econnextion.sqlite"
 PUGLIA = "impianti_fer_puglia.sqlite"
+# province pugliesi (prime tre cifre del codice ISTAT del comune): Foggia, Bari, Taranto, Brindisi, Lecce, BAT
+PROVINCE_PUGLIA = ("071", "072", "073", "074", "075", "110")
 PREFISSO_VIA = "progetti_via_"
 STATI_VIA = ("in_corso", "preliminare", "positivo")   # nel totale (D1: totali lordi per stato, senza pesi)
 STATI_VIA_A_PARTE = ("scaduto", "sconosciuto")        # D2: righe a parte, fuori dal totale
@@ -228,6 +230,9 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
     econ, info_e = (_econnextion(p_e, toccati) if p_e.exists() else ({}, {}))
     via, info_v, tenuti = _via(p_via, toccati, oggi)
     pug, info_p = (_puglia(p_pu, bbox, t3035, comuni, r_max) if p_pu.exists() else ([], {}))
+    # l'anagrafe FER della Puglia conta solo per un terreno in Puglia o vicino (03/12/2026): un comune pugliese nella
+    # fascia più ampia o un poligono dell'anagrafe entro la fascia; altrove niente colonna a 0 MW nella pagina e nel PDF
+    puglia_vicina = p_pu.exists() and (bool(pug) or any(str(k).zfill(6)[:3] in PROVINCE_PUGLIA for k in toccati))
     pug_per_comune: dict[str, dict] = {}
     for x in pug:
         if x["istat"]:
@@ -280,7 +285,7 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
                                 for s in STATI_VIA_A_PARTE]} if p_via else None,
             "puglia": {"n": sum(v["n"] for v in pu_cat.values()), "mw": round(sum(v["mw"] for v in pu_cat.values()), 1),
                        "per_categoria": [{"categoria": c, "nome": NOMI_PUGLIA[c], **pu_cat[c]} for c in CATEGORIE_PUGLIA]}
-            if p_pu.exists() else None,
+            if puglia_vicina else None,
             "stima_mw": round(stima, 1), "fonte_prevalente": prevale})
     nomi = {k: comuni[k]["nome"] for k in quote[fasce[-1]]}
     out["comuni"] = [{"istat": k, "nome": nomi[k], "quota": round(v, 3)}
@@ -291,7 +296,7 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
         out["archivi"].append(_voce("econnextion", "Richieste di connessione FER per comune (Terna, Econnextion)", info_e))
     for i in info_v:
         out["archivi"].append(_voce(i.get("archivio") or i.get("id", ""), i.get("nome", ""), i))
-    if p_pu.exists():
+    if puglia_vicina:
         out["archivi"].append(_voce("impianti_fer_puglia", info_p.get("nome", "Anagrafe FER della Puglia"), info_p))
     mancano = [n for n, p in (("Econnextion", p_e), ("VIA", p_via[0] if p_via else None)) if p is None or not p.exists()]
     if mancano:
@@ -350,6 +355,8 @@ def valuta(terreno, ctx: dict) -> list[dict]:
         if cart is None or not (cart / nome_file).exists() or not ult:
             out.append({**base, "esito": "non_disponibile", "nota": "archivio non ancora preparato sul server"})
             continue
+        if chiave == "puglia" and ult.get("puglia") is None:
+            continue                                  # terreno lontano dalla Puglia: l'anagrafe FER non c'entra
         f = ult.get(chiave) or {}
         mw = float(f.get("mw") or 0)
         n = f.get("n")
