@@ -1,7 +1,6 @@
 # Aggiornamento del 04/12/2026 – Vincoli FV a terra, fonti per zona (ENTSO-E), CTI, falso allarme ISTAT
 
-Release **`v2026.12.04`**, sito **`?v=20261204a`**, ramo `claude/2026-11-30-fv-vincoli`, pull request **#PR** (numero
-nel passo P1).
+Release **`v2026.12.04`**, sito **`?v=20261204a`**, ramo `claude/2026-11-30-fv-vincoli`, pull request **#30**.
 
 Contenuto (dettagli nei README delle fasi 4, 5, 15 e 18):
 - **Fase 18 – Valutazione vincoli per fotovoltaico a terra** (pagina nuova, sperimentale): codice, rotte `/api/fv-vincoli`,
@@ -22,7 +21,7 @@ R6 e passo B-fine).
 
 ## Parte A – Pubblicazione e installazione
 
-- **P1** – [Browser] Merge della pull request: #PR_LINK
+- **P1** – [Browser] Merge della pull request #30: https://github.com/StatoCritico/eugenio/pull/30
 - **P2** – [Browser] Release `v2026.12.04` da questo collegamento già compilato, con **Publish release**:
   https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.04&target=main&title=v2026.12.04%20%E2%80%93%20Valutazione%20vincoli%20per%20il%20fotovoltaico%20a%20terra%2C%20fonti%20per%20zona%20nei%20carichi%20elettrici&body=%2A%2AValutazione%20vincoli%20per%20il%20fotovoltaico%20a%20terra%2C%20fonti%20per%20zona%20nei%20carichi%20elettrici%2A%2A%20%2804%2F12%2F2026%2C%20versione%2020261204a%29%0A%0ANuovo%0A-%20Fotovoltaico%20%E2%80%BA%20Valutazione%20vincoli%20per%20fotovoltaico%20a%20terra%20%28sperimentale%29%3A%20dato%20un%20terreno%20%28dati%20catastali%20o%20mappa%29%20e%20la%20potenza%2C%20controllo%20di%20paesaggio%2C%20ambiente%2C%20pericolosit%C3%A0%2C%20aree%20idonee%20e%20impianti%20vicini%2C%20con%20relazione%20di%20fattibilit%C3%A0%20in%20PDF%2C%20due%20letture%20%28%C2%ABnorma%C2%BB%20e%20%C2%ABprudente%C2%BB%29%20e%20giudizio%20sintetico.%0A-%20Con%20la%20casella%20CER%2C%20l%27indirizzo%20dell%27utenza%20che%20condivide%20l%27energia%3A%20stessa%20area%20convenzionale%20del%20GSE%20%28stessa%20cabina%20primaria%29%20s%C3%AC%20o%20no.%0A%0AMigliorato%0A-%20Statistiche%20%E2%80%BA%20Carichi%20elettrici%20nazionali%3A%20con%20una%20zona%20di%20mercato%20scelta%2C%20fonti%20ed%20energia%20rinnovabile%20della%20zona%20%28ENTSO-E%20Transparency%20Platform%2C%20dati%20di%20Terna%29.%0A-%20Clima%20e%20meteo%20%E2%80%BA%20Legge%2010%3A%20indicatori%20degli%20anni%20tipo%20CTI%20con%20il%20permesso%20del%20CTI%20e%20l%27attribuzione%20obbligatoria.%0A-%20Fotovoltaico%20%E2%80%BA%20CER%20%E2%80%93%20Sviluppo%20impianti%20FV%3A%20di%20nuovo%20letti%20i%20siti%20Rete%20Natura%202000%20della%20Regione%20Emilia-Romagna.%0A%0APagine%3A%20https%3A%2F%2Feugenio.statocritico.it%2Ffv-vincoli.html%20%C2%B7%20https%3A%2F%2Feugenio.statocritico.it%2Fcarichi.html%0A%0ADopo%20l%27installazione%3A%20passi%20P3%E2%80%93P8%20e%20parte%20B%20di%20AGGIORNAMENTO_2026-12-04.md.
 - **P3** – [Server] aggiorna il codice (ricostruisce l'api e il worker; copia anche le fasi 15 e 18):
