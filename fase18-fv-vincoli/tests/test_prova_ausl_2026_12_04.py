@@ -146,3 +146,67 @@ def test_geojson_con_proprieta_piatte_dà_foglio_e_particella():
     assert (r["comune"], r["foglio"], r["particella"]) == ("Coriano", "20", "94")
     r = _riga_particella({"parti": {"belfiore": "D004", "foglio": "20", "particella": "94"}}, box(0, 0, 1, 1))
     assert (r["comune"], r["foglio"], r["particella"]) == ("D004", "20", "94")
+
+
+# ---------------------------------------------------------------------------------------------- 8. alluvioni (decisione)
+def test_alluvioni_condizionano_in_tutte_e_due_le_letture():
+    # Paolo, 04/12/2026: P3 «condiziona» in norma e prudente; P2 e fasce B/C «condiziona» anche nella prudente;
+    # la fascia A del PAI resta esclusa (legge)
+    import fv_vincoli as F
+    reg = {s["id"]: s for s in F.registro()}
+    for sid in ("alluvioni_p3", "er_alluvioni_p3", "er_alluvioni_pgra3_p3", "pug_pai_alluvioni_ap",
+                "alluvioni_p2", "er_alluvioni_p2", "er_alluvioni_pgra3_p2", "pug_pai_alluvioni_mp",
+                "er_fasce_pai_b", "er_fasce_pai_c", "er_fasce_pai_var_b", "er_fasce_pai_var_c"):
+        assert reg[sid]["effetto"] == reg[sid]["effetto_prudente"] == "condiziona", sid
+    assert reg["er_fasce_pai_a"]["effetto_prudente"] == reg["er_fasce_pai_var_a"]["effetto"] == "esclude"
+
+
+def test_misure_di_salvaguardia_del_pgra_iii_ciclo():
+    import fv_vincoli as F
+    reg = {s["id"]: s for s in F.registro()}
+    for sid in ("er_alluvioni_pgra3_p1", "er_alluvioni_pgra3_p2", "er_alluvioni_pgra3_p3"):
+        m = reg[sid]["misure"]
+        assert len(m) == 7 and "4 del 19/01/2026" in m[0] and "DGR 1300/2016" in m[0] and "art. 7" in m[1]
+        assert "Decreto SG 4/2026" in reg[sid]["misure_titolo"]
+
+
+# ------------------------------------------------ § 5 del confronto: proposte 1–4 (04/12/2026)
+def test_linee_mt_di_openstreetmap():
+    from fv_vincoli import strati_infrastrutture as SI
+    assert ("linee_elettriche_mt", "linea_mt") in SI.classifica_tag({"power": "minor_line", "voltage": "15000"}, "linea")
+    assert ("linee_elettriche_mt", "linea_mt") in SI.classifica_tag({"power": "minor_line"}, "linea")
+    assert ("linee_elettriche_mt", "linea_mt") in SI.classifica_tag({"power": "line", "voltage": "20000"}, "linea")
+    assert not any(s == "linee_elettriche_mt" for s, _ in SI.classifica_tag({"power": "cable", "voltage": "15000"}, "linea"))
+    assert not any(s == "linee_elettriche_mt" for s, _ in SI.classifica_tag({"power": "minor_line", "voltage": "400"}, "linea"))
+    assert ("power", "minor_line") in SI.FILTRO and "linee_elettriche_mt" in SI.STRATI
+    from fv_vincoli import registro
+    s = next(x for x in registro() if x["id"] == "linee_elettriche_mt")
+    assert s["effetto"] == "segnala" and s["fascia_m"] == 7 and "ODbL" in s["licenza"]
+
+
+def _linea(tmp_path, sid, geom):
+    from fv_vincoli.archivio import scrivi_archivio
+    scrivi_archivio(tmp_path / f"{sid}.sqlite", {"id": sid}, [(geom, "linea", "linea_mt", {})])
+
+
+def test_dbtr_senza_tensione_usa_openstreetmap(tmp_path):
+    from shapely.geometry import LineString
+    from fv_vincoli.regioni import er_dbtr as D
+    g = LineString([(12.60, 43.97), (12.61, 43.97)])
+    el = [{"geom": g, "nome": "Linea elettrica aerea", "tipo": "", "fascia": 46.0, "fascia_prudente": 68.0}]
+    assert D.tensione_da_osm(el, {"dati": tmp_path}) == el                     # senza archivi OSM: tutto com'era
+    _linea(tmp_path, "linee_elettriche_mt", LineString([(12.60, 43.97005), (12.61, 43.97005)]))   # ~5 m più a nord
+    x = D.tensione_da_osm(el, {"dati": tmp_path})[0]
+    assert x["osm"] == "MT" and x["fascia"] == 7 and x["fascia_prudente"] == 11 and "media tensione" in x["nome"]
+    lontana = [{**el[0], "geom": LineString([(12.60, 43.98), (12.61, 43.98)])}]   # ~1,1 km: non è la stessa linea
+    y = D.tensione_da_osm(lontana, {"dati": tmp_path})[0]
+    assert y["osm"] is None and y["fascia"] == 46.0
+
+
+def test_cabina_di_un_utente_non_e_una_cabina_primaria():
+    from fv_vincoli.__main__ import gestore_di_rete
+    assert gestore_di_rete({"operator": "Hera Ambiente", "substation": "transmission"}) is False
+    assert gestore_di_rete({"operator": "e-distribuzione S.p.A."}) is True
+    assert gestore_di_rete({"operator": "Terna"}) is True
+    assert gestore_di_rete({"substation": "distribution"}) is True
+    assert gestore_di_rete({}) is None

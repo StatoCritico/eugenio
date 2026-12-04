@@ -677,6 +677,11 @@ cabina primaria più vicina, area utile (verde, solo se nessuno strato a licenza
 **unico retino cumulativo** rosso (V2: non si risale ai singoli strati), terreno (bordo giallo), righello e immagine
 scaricabile; a destra tre passi:
 
+(04/12/2026, confronto con le relazioni AUSL) Con la CER la pagina chiede, facoltativi, l'**indirizzo e il comune del
+punto di consumo** (`#consumo-indirizzo`, `#consumo-comune`): `cerca_luogo.js` (ora caricato anche qui) trova il punto,
+`R.gse.areaNelPunto` legge l'area convenzionale del GSE e il corpo dell'analisi porta `consumo`; la scheda «Aree
+idonee» mostra «Punto di consumo: stessa area convenzionale (stessa cabina primaria) sì/no».
+
 1. **Terreno**: «Dati catastali» (righe comune con ricerca sull'elenco `/api/comuni`, sezione, foglio, particella;
    «+ aggiungi particella», «Trova sulla mappa», «Svuota») o «Scegli sulla mappa» (clic = particella del punto,
    **Maiuscolo + clic** la aggiunge; per questo la mappa ha `boxZoom: false`).

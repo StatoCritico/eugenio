@@ -37,7 +37,7 @@ def test_menu_pagina_e_script():
     s = (SITO / "fv-vincoli.html").read_text(encoding="utf-8")
     assert "<h1>Valutazione vincoli per fotovoltaico a terra</h1>" in s and 'class="messaggio attenzione sperimentale"' in s
     assert "<title>EuGEnio – Valutazione vincoli per fotovoltaico a terra</title>" in s
-    assert re.search(r'<script src="rete\.js\?v=\w+"></script>\s*<script src="fv_vincoli\.js\?v=\w+"></script>', s)
+    assert re.search(r'<script src="rete\.js\?v=\w+"></script>\s*<script src="cerca_luogo\.js\?v=\w+"></script>\s*<script src="fv_vincoli\.js\?v=\w+"></script>', s)
     assert re.search(r'<script src="collegamento\.js\?v=\w+"></script>', s)
     piatto = re.sub(r"\s+", " ", s)
     assert "CC BY-NC-SA 3.0 IT" in piatto and "certificato di destinazione urbanistica" in piatto and "nei file c'è solo il codice" in piatto

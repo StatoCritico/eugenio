@@ -20,8 +20,9 @@ def test_linee_at_per_tensione():
     assert c({"power": "line", "voltage": "380000"}, "linea") == [("linee_elettriche_at", "linea_aat")]
     assert c({"power": "line", "operator": "Terna"}, "linea") == [("linee_elettriche_at", "linea_at")]
     assert c({"power": "cable", "voltage": "150000"}, "linea") == [("linee_elettriche_at", "cavo_at")]
-    assert c({"power": "line", "voltage": "15000"}, "linea") == []          # MT: non aperta come strato
-    assert c({"power": "minor_line", "voltage": "20000"}, "linea") == []
+    # MT: strato a parte dal 04/12/2026 (confronto con le relazioni AUSL)
+    assert c({"power": "line", "voltage": "15000"}, "linea") == [("linee_elettriche_mt", "linea_mt")]
+    assert c({"power": "minor_line", "voltage": "20000"}, "linea") == [("linee_elettriche_mt", "linea_mt")]
 
 
 def test_aree_di_servizio_solo_lungo_le_autostrade():
@@ -144,6 +145,7 @@ def test_riga_di_comando_analizza_con_cabine_e_tabella(tmp_path, monkeypatch):
     monkeypatch.setattr(FA, "modulo", lambda n: None)
     monkeypatch.setattr(sys.modules["fv_vincoli"], "modulo", lambda n: None)
     monkeypatch.setattr(CLI, "comune_del_punto", lambda lon, lat: {"istat": "099014", "nome": "Rimini", "regione": "Emilia-Romagna"})
+    monkeypatch.setattr(CLI, "area_gse_nel_punto", lambda lon, lat, timeout=20.0: "AC000PROVA")
     dati = tmp_path / "dati"
     scrivi_archivio(dati / "stazioni_elettriche.sqlite", {"id": "stazioni_elettriche"},
                     [(Point(12.48, 44.08), "CP finta", "cabina_primaria", {}), (Point(12.40, 44.0), "lontana", "cabina_primaria", {}),

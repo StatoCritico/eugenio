@@ -23,6 +23,7 @@ import concurrent.futures as cf
 import logging
 import math
 import time
+from pathlib import Path
 from io import BytesIO
 
 import numpy as np
@@ -273,6 +274,42 @@ NOTE = {
 }
 
 
+# Linee DBTR senza tensione (04/12/2026, confronto AUSL: a Coriano una linea che CSI indica come MT aveva la DPA di
+# 46 m). Si cerca la stessa linea negli archivi OSM della fase 18: una linea MT entro TOLLERANZA_OSM_M → DPA MT
+# (7 m, prudente 11 m: Linee guida DPA di e-distribuzione, Allegato B); una linea AT → DPA invariata.
+TOLLERANZA_OSM_M = 20.0
+DPA_MT, DPA_MT_PRUDENTE = 7.0, 11.0
+
+
+def tensione_da_osm(elementi: list[dict], ctx: dict | None) -> list[dict]:
+    """Aggiunge a ogni pezzo di linea DBTR `osm` = «MT», «AT» o None e, per le MT, la DPA MT."""
+    dati = Path((ctx or {}).get("dati") or "")
+    archivi = {k: dati / f"linee_elettriche_{k.lower()}.sqlite" for k in ("MT", "AT")}
+    if not elementi or not any(p.exists() for p in archivi.values()):
+        return elementi
+    from .. import strati_infrastrutture as SI
+    _, cerca = SI._archivio()
+    out = []
+    for x in elementi:
+        g = in_metri(x["geom"])
+        trovate = {}
+        for k, p in archivi.items():
+            if not p.exists():
+                continue
+            o, s, e, n = x["geom"].bounds
+            d = TOLLERANZA_OSM_M / 111000 * 1.5
+            vicine = [in_metri(v["geom"] if isinstance(v, dict) else v[0]) for v in cerca(p, (o - d, s - d, e + d, n + d))]
+            trovate[k] = any(g.distance(v) <= TOLLERANZA_OSM_M for v in vicine)
+        if trovate.get("AT"):
+            out.append({**x, "osm": "AT", "nome": f"{x['nome']} (alta tensione secondo OpenStreetMap)"})
+        elif trovate.get("MT"):
+            out.append({**x, "osm": "MT", "fascia": DPA_MT, "fascia_prudente": DPA_MT_PRUDENTE,
+                        "nome": f"{x['nome']} (media tensione secondo OpenStreetMap)"})
+        else:
+            out.append({**x, "osm": None})
+    return out
+
+
 def valuta(terreno, ctx: dict, strati: list[dict]) -> list[dict]:
     """Un esito per strato (stesso ordine di `strati`), i cinque strati in parallelo; uno strato che non risponde dà
     «non_disponibile» con il motivo e non ferma gli altri."""
@@ -280,8 +317,21 @@ def valuta(terreno, ctx: dict, strati: list[dict]) -> list[dict]:
         if s["id"] not in STRATI:
             return esito_vuoto(s, "non_disponibile", "strato DBTR sconosciuto")
         try:
-            e = esito(s, terreno, leggi_strato(s["id"], terreno), ctx)
+            el = leggi_strato(s["id"], terreno)
+            if s["id"] == "er_dbtr_elettrodotti":
+                el = tensione_da_osm(el, ctx)
+            e = esito(s, terreno, el, ctx)
             e["nota"] = NOTE.get(s["id"], "")
+            if s["id"] == "er_dbtr_elettrodotti" and e.get("elementi"):
+                osm = {x.get("osm") for x in el}
+                if "MT" in osm:
+                    e["nota"] = ("Linea del DBTR senza tensione ritrovata in OpenStreetMap come media tensione: DPA "
+                                 "indicativa 7 m (prudente 11 m, doppia terna; Linee guida DPA di e-distribuzione). "
+                                 "La fascia vera la dà il gestore.")
+                elif None in osm:
+                    e["nota"] += (" In OpenStreetMap non c'è una linea corrispondente: può essere di media tensione "
+                                  "(DPA 4–11 m) o non esistere più (il DBTR la prende dalla CTR 1:5.000 del 1977–1998); "
+                                  "46 m è il caso peggiore.")
             if s["id"] == "er_dbtr_strade" and any(x.get("tipo") == "classifica non assegnata" for x in e.get("elementi") or []):
                 m = f"{fascia_ignota(ctx):g}".replace(".", ",")
                 e["nota"] += (f" Strade senza classifica: fascia di {m} m (parametro dell'utente, predefinito 20 m come "

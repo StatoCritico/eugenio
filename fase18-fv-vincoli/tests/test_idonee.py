@@ -466,7 +466,7 @@ def test_registro_strati_infrastrutture():
     for s in miei:
         assert s["gruppo"] == "idonee" and s["licenza"] == "ODbL 1.0"
         # le linee AT (tappa 1) solo segnalano: servitù e DPA, nessuna regola delle aree idonee
-        assert s["effetto"] in (("segnala",) if s["id"] == "linee_elettriche_at" else ("idonea", "informa"))
+        assert s["effetto"] in (("segnala",) if s["id"] in ("linee_elettriche_at", "linee_elettriche_mt") else ("idonea", "informa"))
     # ogni strato citato dalle regole esiste nel registro
     citati = {(r.get("condizione") or {}).get("strato") for r in idonee.carica_regole()["regola"]} - {None}
     assert citati <= {s["id"] for s in d["strato"]}          # tappa 3b: anche strati regionali

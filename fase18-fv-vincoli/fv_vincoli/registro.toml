@@ -729,14 +729,15 @@ note = ""
 
 [[strato]]
 id = "alluvioni_p3"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità idraulica elevata (P3, alluvioni frequenti, Tr 20–50 anni)"
 gruppo = "rischi"
-effetto = "esclude"
-effetto_prudente = "esclude"
-origine_effetto = "decisione"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
 classi = ["P3"]
 norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE): PGRA; D.Lgs. 152/2006 art. 65 e 67: norme dei PAI delle Autorità di bacino distrettuali"
 fascia_m = 0
@@ -752,10 +753,11 @@ note = "CC BY-SA: i dati derivati (archivio, estratti) si distribuiscono con la 
 
 [[strato]]
 id = "alluvioni_p2"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità idraulica media (P2, alluvioni poco frequenti, Tr 100–200 anni)"
 gruppo = "rischi"
 effetto = "condiziona"
-effetto_prudente = "esclude"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
@@ -1381,14 +1383,15 @@ note = "305 poligoni: tutela diretta (285) e indiretta (20), nel tipo. I beni ar
 
 [[strato]]
 id = "er_alluvioni_p3"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità di alluvione P3 (Tr 20–50 anni) – PGRA vigente, Autorità di bacino del Po"
 gruppo = "rischi"
-effetto = "esclude"
-effetto_prudente = "esclude"
-origine_effetto = "decisione"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
 classi = ["P3"]
 norma = "D.Lgs. 49/2010 art. 6 e 7 (PGRA); D.Lgs. 152/2006 art. 65 e 67; norme del PAI Po (Titolo V) e dei PAI di Reno, Romagnoli, Marecchia-Conca"
 fascia_m = 0
@@ -1407,10 +1410,11 @@ note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambi
 
 [[strato]]
 id = "er_alluvioni_p2"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità di alluvione P2 (Tr 100–200 anni) – PGRA vigente, Autorità di bacino del Po"
 gruppo = "rischi"
 effetto = "condiziona"
-effetto_prudente = "esclude"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
@@ -1459,14 +1463,17 @@ note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambi
 
 [[strato]]
 id = "er_alluvioni_pgra3_p3"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+misure = [  "Durata: dalla pubblicazione delle mappe (Decreto del Segretario Generale AdBPo n. 4 del 19/01/2026) fino all'adozione del PGRA 2027–2033 (Delibera CIP 11/2025, art. 1 c. 2). In Emilia-Romagna, finché la Regione non le aggiorna, restano le disposizioni della DGR 1300/2016 (DSG 4/2026, art. 6).",  "In tutti gli ambiti e per P1, P2 e P3 (art. 7): il progetto deve tenere conto delle nuove aree allagabili e, dove pubblicati, dei tiranti e delle velocità; servono misure di riduzione della vulnerabilità delle opere esposte (per esempio cabine, quadri e inverter sopra il tirante) senza aumentare la pericolosità delle aree vicine; va considerato il piano comunale di protezione civile.",  "Reticolo principale (art. 8): nelle aree P2 e P3 dovute a rottura o tracimazione degli argini e fuori dalla fascia B si applica solo l'art. 7, non i limiti delle fasce A e B del PAI; per gli altri corsi d'acqua del reticolo principale la Regione valuta caso per caso se applicare i limiti delle fasce.",  "Reticolo secondario di pianura (canali di bonifica): si applica solo l'art. 7.",  "Reticolo secondario collinare e montano (art. 10): valgono i vincoli e le limitazioni dell'art. 9 delle Norme di attuazione del PAI Po (aree Ee, Eb, Em e conoidi).",  "Aree costiere marine (art. 9): attività consentite, limiti e divieti li fissano la Regione e gli enti locali con la pianificazione territoriale e urbanistica.",  "Da verificare con il Comune, l'Agenzia regionale per la sicurezza territoriale e la protezione civile e il consorzio di bonifica: le disposizioni locali, l'ambito del corso d'acqua che allaga il terreno e le verifiche idrauliche richieste per l'autorizzazione." ]
+misure_titolo = "Misure temporanee di salvaguardia del PGRA III ciclo (Delibera CIP AdBPo 11/2025, Decreto SG 4/2026, artt. 6–10)"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità di alluvione P3 (Tr 20–50 anni) – PGRA III ciclo, in salvaguardia"
 gruppo = "rischi"
-effetto = "esclude"
-effetto_prudente = "esclude"
-origine_effetto = "decisione"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
 classi = ["P3"]
 norma = "D.Lgs. 49/2010 art. 6; Delibere CIP AdBPo 10 e 11/2025 e DSG 4/2026: misure temporanee di salvaguardia"
 fascia_m = 0
@@ -1485,10 +1492,13 @@ note = "PGRA III ciclo 2027–2033, mappe adottate (Delibere CIP 10 e 11/2025, D
 
 [[strato]]
 id = "er_alluvioni_pgra3_p2"
+misure = [  "Durata: dalla pubblicazione delle mappe (Decreto del Segretario Generale AdBPo n. 4 del 19/01/2026) fino all'adozione del PGRA 2027–2033 (Delibera CIP 11/2025, art. 1 c. 2). In Emilia-Romagna, finché la Regione non le aggiorna, restano le disposizioni della DGR 1300/2016 (DSG 4/2026, art. 6).",  "In tutti gli ambiti e per P1, P2 e P3 (art. 7): il progetto deve tenere conto delle nuove aree allagabili e, dove pubblicati, dei tiranti e delle velocità; servono misure di riduzione della vulnerabilità delle opere esposte (per esempio cabine, quadri e inverter sopra il tirante) senza aumentare la pericolosità delle aree vicine; va considerato il piano comunale di protezione civile.",  "Reticolo principale (art. 8): nelle aree P2 e P3 dovute a rottura o tracimazione degli argini e fuori dalla fascia B si applica solo l'art. 7, non i limiti delle fasce A e B del PAI; per gli altri corsi d'acqua del reticolo principale la Regione valuta caso per caso se applicare i limiti delle fasce.",  "Reticolo secondario di pianura (canali di bonifica): si applica solo l'art. 7.",  "Reticolo secondario collinare e montano (art. 10): valgono i vincoli e le limitazioni dell'art. 9 delle Norme di attuazione del PAI Po (aree Ee, Eb, Em e conoidi).",  "Aree costiere marine (art. 9): attività consentite, limiti e divieti li fissano la Regione e gli enti locali con la pianificazione territoriale e urbanistica.",  "Da verificare con il Comune, l'Agenzia regionale per la sicurezza territoriale e la protezione civile e il consorzio di bonifica: le disposizioni locali, l'ambito del corso d'acqua che allaga il terreno e le verifiche idrauliche richieste per l'autorizzazione." ]
+misure_titolo = "Misure temporanee di salvaguardia del PGRA III ciclo (Delibera CIP AdBPo 11/2025, Decreto SG 4/2026, artt. 6–10)"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità di alluvione P2 (Tr 100–200 anni) – PGRA III ciclo, in salvaguardia"
 gruppo = "rischi"
 effetto = "condiziona"
-effetto_prudente = "esclude"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
@@ -1511,6 +1521,8 @@ note = "PGRA III ciclo 2027–2033, mappe adottate (Delibere CIP 10 e 11/2025, D
 
 [[strato]]
 id = "er_alluvioni_pgra3_p1"
+misure = [  "Durata: dalla pubblicazione delle mappe (Decreto del Segretario Generale AdBPo n. 4 del 19/01/2026) fino all'adozione del PGRA 2027–2033 (Delibera CIP 11/2025, art. 1 c. 2). In Emilia-Romagna, finché la Regione non le aggiorna, restano le disposizioni della DGR 1300/2016 (DSG 4/2026, art. 6).",  "In tutti gli ambiti e per P1, P2 e P3 (art. 7): il progetto deve tenere conto delle nuove aree allagabili e, dove pubblicati, dei tiranti e delle velocità; servono misure di riduzione della vulnerabilità delle opere esposte (per esempio cabine, quadri e inverter sopra il tirante) senza aumentare la pericolosità delle aree vicine; va considerato il piano comunale di protezione civile.",  "Reticolo principale (art. 8): nelle aree P2 e P3 dovute a rottura o tracimazione degli argini e fuori dalla fascia B si applica solo l'art. 7, non i limiti delle fasce A e B del PAI; per gli altri corsi d'acqua del reticolo principale la Regione valuta caso per caso se applicare i limiti delle fasce.",  "Reticolo secondario di pianura (canali di bonifica): si applica solo l'art. 7.",  "Reticolo secondario collinare e montano (art. 10): valgono i vincoli e le limitazioni dell'art. 9 delle Norme di attuazione del PAI Po (aree Ee, Eb, Em e conoidi).",  "Aree costiere marine (art. 9): attività consentite, limiti e divieti li fissano la Regione e gli enti locali con la pianificazione territoriale e urbanistica.",  "Da verificare con il Comune, l'Agenzia regionale per la sicurezza territoriale e la protezione civile e il consorzio di bonifica: le disposizioni locali, l'ambito del corso d'acqua che allaga il terreno e le verifiche idrauliche richieste per l'autorizzazione." ]
+misure_titolo = "Misure temporanee di salvaguardia del PGRA III ciclo (Delibera CIP AdBPo 11/2025, Decreto SG 4/2026, artt. 6–10)"
 nome = "Pericolosità di alluvione P1 (eventi estremi) – PGRA III ciclo, in salvaguardia"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -1732,10 +1744,11 @@ note = "Bloccata su «esclude» per legge (decisione di Paolo, 02/12/2026, rispo
 
 [[strato]]
 id = "er_fasce_pai_b"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Fascia fluviale B del PAI Po"
 gruppo = "rischi"
 effetto = "condiziona"
-effetto_prudente = "esclude"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 norma = "PAI Po, Norme di attuazione art. 30 (fascia di esondazione); D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0
@@ -1754,10 +1767,11 @@ note = "Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2
 
 [[strato]]
 id = "er_fasce_pai_c"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Fascia fluviale C del PAI Po"
 gruppo = "rischi"
 effetto = "condiziona"
-effetto_prudente = "esclude"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 norma = "PAI Po, Norme di attuazione art. 31 (area di inondazione per piena catastrofica); D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0
@@ -2325,14 +2339,15 @@ note = "Cartografia del 2010 (beni, aree protette, coni visuali, ecc. con le fas
 
 [[strato]]
 id = "pug_pai_alluvioni_ap"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "PAI Puglia – alta pericolosità idraulica (AP, Tr 30 anni)"
 gruppo = "rischi"
-effetto = "esclude"
-effetto_prudente = "esclude"
-origine_effetto = "decisione"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
 norma = "PAI Puglia NTA artt. 6–7 (AP); PAI Bradano (fasce Tr 30); D.Lgs. 152/2006 art. 65"
 fonte = "Regione Puglia – SIT, copia del PAI (UoM Puglia e Bradano) nel servizio FERAreeNonIdonee"
 url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
@@ -2347,10 +2362,11 @@ note = "Si somma alla mosaicatura ISPRA (non la sostituisce: la copia del SIT è
 
 [[strato]]
 id = "pug_pai_alluvioni_mp"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "PAI Puglia – media pericolosità idraulica (MP, Tr 200 anni)"
 gruppo = "rischi"
 effetto = "condiziona"
-effetto_prudente = "esclude"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
@@ -2778,12 +2794,31 @@ attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_infrastrutture"
-note = "power=line e power=cable con tensione ≥ 40 kV: «linea_at» (40–150 kV, o Terna senza tensione), «linea_aat» (≥ 220 kV), «cavo_at» (interrato). Tracciato indicativo (OSM): la fascia di servitù e la DPA le dà il gestore. Non comprende le linee MT/BT (non aperte)."
+note = "power=line e power=cable con tensione ≥ 40 kV: «linea_at» (40–150 kV, o Terna senza tensione), «linea_aat» (≥ 220 kV), «cavo_at» (interrato). Tracciato indicativo (OSM): la fascia di servitù e la DPA le dà il gestore. Le linee MT sono nello strato linee_elettriche_mt (04/12/2026); le BT non sono aperte."
 
 # ------------------------------------------------------------------------------------------------ decisioni del 02/12/2026
 # PTPR dell'Emilia-Romagna (decisione di Paolo, 02/12/2026, D15): i sistemi (artt. 9–12) e i corpi idrici (art. 28)
 # «segnalano» con l'invito a controllare PTCP/PTAV e PUG; gli abitati da consolidare (art. 29) condizionano (prudente:
 # escludono). Stesso mosaico PTPR/PTCP del catalogo regionale di er_tutele_ptpr, articoli diversi.
+
+[[strato]]
+id = "linee_elettriche_mt"
+nome = "Linee elettriche aeree di media tensione (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "DPCM 08/07/2003 e DM 29/05/2008 (fasce di rispetto, DPA); servitù di elettrodotto (R.D. 1775/1933 artt. 119-123)"
+fascia_m = 7
+vicino_m = 50
+fonte = "OpenStreetMap (estratto Italia di Geofabrik): power=minor_line e power=line sotto 40 kV"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "Aggiunto il 04/12/2026 (confronto con le relazioni AUSL). Fascia indicativa di 7 m per lato: DPA massima delle linee MT 15–20 kV in conduttori nudi a semplice terna (4–7 m); con la doppia terna 8–11 m (Linee guida DPA di e-distribuzione, Allegato B). Le linee in cavo elicord e interrate non hanno fascia. Tracciato indicativo (OSM, copertura incompleta): la DPA vera la dà il gestore."
 
 [[strato]]
 id = "er_tutele_ptpr_sistemi"
@@ -2858,10 +2893,11 @@ note = "Bloccata su «esclude» per legge (decisione di Paolo, 02/12/2026, rispo
 
 [[strato]]
 id = "er_fasce_pai_var_b"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Fascia fluviale B della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
 gruppo = "rischi"
 effetto = "condiziona"
-effetto_prudente = "esclude"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 norma = "PAI Po, Norme di attuazione art. 30 (fascia di esondazione), estese ai bacini di Reno, Romagnoli e Marecchia-Conca dal progetto di variante (Delibera CIP AdBPo 13 del 18/12/2025); misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0
@@ -2880,10 +2916,11 @@ note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non 
 
 [[strato]]
 id = "er_fasce_pai_var_c"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Fascia fluviale C della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
 gruppo = "rischi"
 effetto = "condiziona"
-effetto_prudente = "esclude"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 norma = "PAI Po, Norme di attuazione art. 31 (area di inondazione per piena catastrofica), estese ai bacini di Reno, Romagnoli e Marecchia-Conca dal progetto di variante (Delibera CIP AdBPo 13 del 18/12/2025); misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0

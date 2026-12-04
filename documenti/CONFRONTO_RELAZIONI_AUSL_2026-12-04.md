@@ -90,6 +90,11 @@ sono tre:
 
 Proposta: **B**. Non è cambiato nulla nel codice: la decisione spetta a Paolo.
 
+**Decisione di Paolo (04/12/2026): oltre la C.** Le P3 (e le P2 e le fasce PAI B e C) **condizionano in tutte e due
+le letture**, e la relazione elenca le misure temporanee di salvaguardia del PGRA III ciclo (Delibera CIP AdBPo
+11/2025, Decreto SG 4/2026 artt. 6–10). La fascia A continua a escludere. Rifatta l'analisi: Ravenna è ora
+«fattibile con condizioni» in tutte e due le letture, come la relazione CSI.
+
 ## 4. Difetti di EuGEnio trovati e corretti (ramo della fase 18, 04/12)
 
 1. **Uso del suolo regionale troncato.** Il WFS `uso_del_suolo` restituisce al massimo 30.000 poligoni per richiesta,
@@ -121,7 +126,7 @@ Proposta: **B**. Non è cambiato nulla nel codice: la decisione spetta a Paolo.
 Prove: `fase18-fv-vincoli/tests/test_prova_ausl_2026_12_04.py` (8 prove) e `test_er.py` aggiornata (52 strati
 regionali); per la pagina CER `fase5-sito/tests/test_fv_cer.py`.
 
-## 5. Mancanze di EuGEnio emerse dal confronto (proposte, non fatte)
+## 5. Mancanze di EuGEnio emerse dal confronto (proposte 1–4 fatte il 04/12, la 5 cercata)
 
 1. **Linee MT.** CSI segna la fascia dei tralicci MT a Ravenna, EuGEnio non la vede. Proposta: usare le
    `power=minor_line` e le linee senza tensione di OpenStreetMap come «segnala», con una DPA indicativa MT da fissare
@@ -139,6 +144,21 @@ regionali); per la pagina CER `fase5-sito/tests/test_fv_cer.py`.
    `groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suolo/library/consumo-di-suolo` risponde 404: lo
    scarico automatico dell'uso del suolo e del consumo di suolo di ISPRA non funziona più. Va trovato il nuovo
    indirizzo, che riguarda anche l'aggiornamento annuale della fase 16 sul server.
+
+**Come sono state fatte (04/12/2026, sera)**, dettagli nel README della fase 18:
+
+1. Nuovo strato `linee_elettriche_mt` da OpenStreetMap, «segnala», DPA indicativa 7 m (Linee guida di e-distribuzione,
+   Allegato B: 4–7 m a semplice terna, 8–11 m a doppia; elicord e cavi interrati senza fascia). A Ravenna la linea MT
+   di OSM attraversa il terreno.
+2. Le linee DBTR senza tensione si confrontano con OSM entro 20 m: MT → 7 m (prudente 11 m); AT → 46/68 m; nessuna →
+   nota «46 m è il caso peggiore, la linea può non esistere più». A Coriano la linea DBTR non ha corrispondenza in OSM.
+3. Campo facoltativo «Punto di consumo» (indirizzo e comune) con la CER: «stessa area convenzionale sì/no» nella
+   pagina e nella relazione; dalla riga di comando `--consumo lon,lat`. Coriano e Ceccarini: AC001E00771; terreno di
+   Ravenna e S.M. delle Croci: AC001E00797. Il POD non basta: non dice dove sta l'utenza.
+4. Nel ripiego OSM le stazioni di un gestore che non è un distributore sono escluse: a Coriano la cabina più vicina è
+   ora Riccione (e-distribuzione, 1,6 km) invece di «Hera Coriano».
+5. ISPRA: nessun indirizzo nuovo; l'area del groupware non esiste più. Ripiego per la fase 16: il file xlsx dei dati
+   principali di SNPA (serve un adattatore); per le carte raster scrivere a consumosuolo@isprambiente.it.
 
 ## 6. Note sulle relazioni CSI (da sapere, fuori dal tema vincoli)
 

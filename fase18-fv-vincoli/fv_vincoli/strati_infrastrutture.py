@@ -66,21 +66,23 @@ DATI = Path(os.environ.get("FV_VINCOLI_DATI") or (Path(os.environ.get("DATI", "/
 TEMPORANEI = Path(os.environ.get("FV_VINCOLI_TMP", "/srv/lavoro/fv_vincoli_tmp"))
 
 STRATI = ("autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti", "discariche",
-          "servizio_idrico", "stazioni_elettriche", "linee_elettriche_at")
+          "servizio_idrico", "stazioni_elettriche", "linee_elettriche_at", "linee_elettriche_mt")
 NOMI = {"autostrade": "Autostrade (OpenStreetMap)", "strade_principali": "Superstrade e strade extraurbane principali (OpenStreetMap)",
         "ferrovie": "Ferrovie e aree ferroviarie (OpenStreetMap)",
         "zone_industriali": "Zone industriali, artigianali e commerciali (OpenStreetMap)",
         "stabilimenti": "Stabilimenti e impianti industriali (OpenStreetMap)", "aeroporti": "Aeroporti (OpenStreetMap)",
         "discariche": "Discariche (OpenStreetMap)", "servizio_idrico": "Impianti del servizio idrico (OpenStreetMap)",
         "stazioni_elettriche": "Cabine primarie e stazioni elettriche (OpenStreetMap)",
-        "linee_elettriche_at": "Linee elettriche ad alta tensione (OpenStreetMap)"}
+        "linee_elettriche_at": "Linee elettriche ad alta tensione (OpenStreetMap)",
+        "linee_elettriche_mt": "Linee elettriche aeree di media tensione (OpenStreetMap)"}
 
 # filtro dei tag per il PBF: (chiave, valore)
 FILTRO = [("highway", v) for v in ("motorway", "motorway_link", "trunk", "services", "rest_area")] + \
     [("railway", v) for v in ("rail", "narrow_gauge", "disused", "abandoned")] + \
     [("landuse", v) for v in ("railway", "industrial", "commercial", "retail", "landfill")] + \
     [("man_made", v) for v in ("works", "wastewater_plant", "water_works")] + \
-    [("power", "plant"), ("power", "substation"), ("power", "line"), ("power", "cable"), ("aeroway", "aerodrome"),
+    [("power", "plant"), ("power", "substation"), ("power", "line"), ("power", "minor_line"), ("power", "cable"),
+     ("aeroway", "aerodrome"),
      ("amenity", "waste_disposal"), ("industrial", "waste_handling")]
 
 RINNOVABILI = {"solar", "wind", "hydro", "biomass", "biogas", "geothermal", "tidal", "wave", "biofuel", "photovoltaic"}
@@ -137,6 +139,14 @@ def classifica_tag(tags: dict, forma: str) -> list[tuple[str, str]]:
                 out.append(("linee_elettriche_at", "linea_aat"))
             elif t.get("power") == "line" and ((kv is not None and kv >= 40) or (kv is None and terna)):
                 out.append(("linee_elettriche_at", "linea_at"))
+            elif t.get("power") == "line" and kv is not None and kv >= 1:
+                out.append(("linee_elettriche_mt", "linea_mt"))          # power=line sotto 40 kV (04/12/2026)
+        # linee MT aeree (04/12/2026, confronto AUSL: CSI segnava la fascia dei «tralicci MT» che EuGEnio non vedeva).
+        # Le linee in cavo (interrato o elicord) non hanno fascia: power=cable sotto 40 kV resta fuori.
+        if t.get("power") == "minor_line":
+            kv = _kv(t, "voltage")
+            if kv is None or 1 <= kv < 40:
+                out.append(("linee_elettriche_mt", "linea_mt"))
         return out
     if forma == "area":
         if hw in ("services", "rest_area"):

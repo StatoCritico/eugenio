@@ -71,7 +71,7 @@ beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_arc
 [fonti]
 non_ufficiali = ["autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti",
                  "discariche", "servizio_idrico", "stazioni_elettriche", "impianti_fv", "impianti_fv_osm",
-                 "impianti_fv_tzsam", "linee_elettriche_at"]
+                 "impianti_fv_tzsam", "linee_elettriche_at", "linee_elettriche_mt"]
 
 # ======================================================================================== NAZIONALI: aree idonee
 [[regola]]

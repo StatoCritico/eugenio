@@ -446,6 +446,9 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
             R.Voce(chiave="Lettura dei vincoli", valore=LETTURE_TESTO.get(lettura, lettura))]
     if esito.get("cer") and esito.get("area_gse"):
         voci.append(R.Voce(chiave="Area convenzionale GSE (codice)", valore=f"{esito['area_gse']} – {esito.get('nota_area_gse', '')}"))
+    if esito.get("cer") and esito.get("consumo"):
+        c = esito["consumo"]
+        voci.append(R.Voce(chiave="Punto di consumo", valore=f"{c.get('indirizzo') or '—'}: {c.get('testo') or '—'}"))
     voci.append(R.Voce(chiave="Giudizio sintetico", valore=esito["giudizio"].upper()))
     altra = next((l for l in LETTURE if l != lettura), None)
     gl = (esito.get("giudizi") or {}).get(altra) if altra else None
@@ -586,6 +589,7 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
                          gruppi_sem, NOMI_GRUPPI)
     if not esito.get("paesaggio_verificato", True):
         b.append(R.Avvertenza(livello="attenzione", testo=MOTIVO_PAESAGGIO[:1].upper() + MOTIVO_PAESAGGIO[1:] + "."))
+    b += blocchi_misure(esito)
     if len(b) == 1:
         b.append(R.Paragrafo(testo="Nessuno strato di vincoli è ancora nel registro di questa installazione."))
     sez.append(R.Sezione(titolo="2. Dove sono i vincoli?", blocchi=b))
@@ -836,6 +840,29 @@ NOMI_VIA = {"in_corso": "in corso", "positivo": "favorevole (meno di 5 anni)", "
 
 def _n_mw(x: dict | None) -> str:
     return f"{x.get('n', 0)} · {numero(x.get('mw') or 0, 1)}" if x else "—"
+
+
+def blocchi_misure(esito: dict) -> list:
+    """Misure da rispettare per gli strati che toccano il terreno e che nel registro hanno `misure` (04/12/2026, decisione
+    di Paolo: le aree a pericolosità del PGRA III ciclo condizionano e la relazione elenca le misure temporanee di
+    salvaguardia del Decreto SG AdBPo 4/2026). Un elenco per titolo, con gli strati a cui vale."""
+    try:
+        from fv_vincoli import registro
+        reg = {s["id"]: s for s in registro()}
+    except Exception:  # noqa: BLE001 - senza registro niente misure
+        return []
+    gruppi: dict[str, dict] = {}
+    for e in esito.get("esiti") or []:
+        s = reg.get(e.get("strato"))
+        if not s or not s.get("misure") or e.get("esito") != "interferenza":
+            continue
+        g = gruppi.setdefault(s.get("misure_titolo") or "Misure da rispettare", {"voci": s["misure"], "strati": []})
+        g["strati"].append(e.get("nome") or s["nome"])
+    out = []
+    for titolo, g in gruppi.items():
+        out.append(R.Paragrafo(testo=f"{titolo}. Valgono per: " + "; ".join(f"«{x}»" for x in g["strati"]) + "."))
+        out.append(R.Elenco(voci=list(g["voci"])))
+    return out
 
 
 def blocchi_concorrenza(c: dict | None) -> list:

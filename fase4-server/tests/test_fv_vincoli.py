@@ -510,3 +510,15 @@ def test_valutazioni_finestra_e_ip():
     assert v.nuove("1.1.1.1", ["a", "b", "b"], ora=10) == ["b"]
     assert v.nuove("2.2.2.2", ["a"], ora=10) == ["a"]                 # altro IP
     assert v.nuove("1.1.1.1", ["a"], ora=3700) == ["a"]               # dopo un'ora si conta di nuovo
+
+
+def test_confronto_del_punto_di_consumo():
+    """(04/12/2026, confronto AUSL) «Stessa cabina primaria?» fra terreno e punto di consumo della CER."""
+    from servizio.fv_vincoli import confronto_consumo
+    assert confronto_consumo("AC001E00771", None) is None
+    s = confronto_consumo("AC001E00771", {"indirizzo": "viale Settembrini 2, Rimini", "area_gse": "AC001E00771"})
+    assert s["stessa"] is True and "stessa cabina primaria" in s["testo"]
+    d = confronto_consumo("AC001E00797", {"indirizzo": "x", "area_gse": "AC001E00771"})
+    assert d["stessa"] is False and "non può condividere" in d["testo"]
+    n = confronto_consumo("AC001E00797", {"indirizzo": "x", "area_gse": None, "nota": "indirizzo non trovato"})
+    assert n["stessa"] is None and "indirizzo non trovato" in n["testo"]

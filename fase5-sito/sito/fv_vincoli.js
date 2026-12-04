@@ -485,12 +485,30 @@
     } catch (e) { messaggio("messaggio-dettaglio", `Area convenzionale del GSE non letta: ${e.message}.`, true); }
     return st.area ? st.area.COD_AC : null;
   }
+  // (04/12/2026, confronto AUSL) area convenzionale del punto di consumo: indirizzo → punto (ricerca del sito) → codice GSE
+  async function areaConsumo() {
+    st.consumo = null;
+    const ind = $("consumo-indirizzo").value.trim(), com = $("consumo-comune").value.trim();
+    if (!$("cer").checked || !ind || !window.EUGENIO_CERCA) return null;
+    const x = await window.EUGENIO_CERCA.cerca({ indirizzo: ind, comune: com });
+    const testo = [ind, com].filter(Boolean).join(", ");
+    if (!x || !Number.isFinite(+x.lon) || !Number.isFinite(+x.lat)) {
+      st.consumo = { indirizzo: testo, area_gse: null, nota: x && x.scelta ? "indirizzo ambiguo: scrivi la via completa e il comune" : "indirizzo non trovato" };
+      return st.consumo;
+    }
+    let a = null;
+    try { a = await R.gse.areaNelPunto(+x.lon, +x.lat); } catch (e) { messaggio("messaggio-dettaglio", `Area convenzionale del punto di consumo non letta: ${e.message}.`, true); }
+    const trovato = [x.riga && x.riga.indirizzo_trovato, x.riga && x.riga.comune_catasto].filter(Boolean).join(", ") || testo;
+    st.consumo = { indirizzo: trovato, area_gse: a ? a.COD_AC : null, nota: a ? "" : "area convenzionale non letta dal servizio del GSE" };
+    return st.consumo;
+  }
   function corpo() {
     return { particelle: st.righe.filter((r) => r.feature).map((r) => ({ comune: r.feature.properties.istat || codiceComune(r.comune.value),
       sezione: r.feature.properties.sezione || "", foglio: String(r.feature.properties.foglio), particella: String(r.feature.properties.particella) })),
     potenza_kwp: potenzaKwp(), cer: $("cer").checked && potenzaKwp() < LIMITE_CER_KWP, agrivoltaico: $("agrivoltaico").checked,
     fasce_km: fasceKm().valori || FASCE_PREDEFINITE.slice(), lettura: lettura(), margine_m: numeroCampo("margine", 5, 0, 100),
     pezzo_min_m2: $("pezzo").value === "" ? null : numeroCampo("pezzo", null, 0, 1000000), area_gse: st.area ? st.area.COD_AC : null,
+    consumo: st.consumo && $("cer").checked ? { ...st.consumo } : null,
     pendenza_norma_pct: numeroCampo("pendenza-norma", PENDENZA.norma, 1, 100), pendenza_prudente_pct: numeroCampo("pendenza-prudente", PENDENZA.prudente, 1, 100),
     sin_idonei: $("sin-idonei").checked, effetti_utente: Object.keys(st.effetti).length ? { ...st.effetti } : null,
     // D13 (decisione di Paolo, 02/12/2026): fascia delle strade senza classifica, predefinita 20 m
@@ -570,7 +588,7 @@
       if (st.righe.some((r) => !r.feature && r.foglio.value.trim())) { messaggio("messaggio-analisi", "Cerco le particelle…"); if (!(await trova(false))) throw new Error("prima correggi le particelle non trovate"); }
       if (!st.righe.some((r) => r.feature)) throw new Error("indica il terreno: dati catastali o «Scegli sulla mappa»");
       $("barra-analisi").style.width = "35%";
-      if ($("cer").checked) { messaggio("messaggio-analisi", "Leggo l'area convenzionale del GSE…"); await areaGse(); } else { st.area = null; st.areaGeo = null; }
+      if ($("cer").checked) { messaggio("messaggio-analisi", "Leggo l'area convenzionale del GSE…"); await areaGse(); await areaConsumo(); } else { st.area = null; st.areaGeo = null; st.consumo = null; }
       $("barra-analisi").style.width = "55%";
       messaggio("messaggio-analisi", "Analisi dei vincoli…");
       st.corpo = corpo();
@@ -747,6 +765,7 @@
     const righeI = [["Classe", cl], ["Regime", { cer: "CER (sotto 1 MWp)", aree_idonee: "aree idonee", ordinario: "ordinario" }[i.regime] || i.regime || "–"], ["Procedura indicativa", i.procedura || "–"]];
     if (i.agricolo && i.agricolo.nota) righeI.push(["Zona agricola", i.agricolo.nota]);
     if (d.cer) righeI.push(["Area convenzionale GSE", d.area_gse ? `${d.area_gse} (${d.nota_area_gse || "verifica ufficiale: GSE"})` : "non letta dal servizio del GSE"]);
+    if (d.cer && d.consumo) righeI.push(["Punto di consumo", `${d.consumo.indirizzo || "–"}: ${d.consumo.testo || "–"}`]);
     id.appendChild(chiaveValore(righeI));
     if (i.classe === "idonea_da_confermare" || i.condizionale) id.appendChild(h("p", "aiuto avvertenza-vincoli", "Il criterio è soddisfatto secondo i dati disponibili, ma la fonte non è ufficiale (per esempio OpenStreetMap) o dipende dal piano comunale: gli effetti dell'area idonea valgono solo se confermati."));
     if ((i.motivi || []).length) { const u = h("ul"); i.motivi.forEach((m) => u.appendChild(h("li", null, String(m)[0].toUpperCase() + String(m).slice(1)))); id.appendChild(u); }

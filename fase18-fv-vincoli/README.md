@@ -116,8 +116,8 @@ informa) non hanno effetti personalizzabili: la fascia di 60 m resta un'informaz
 | `frane_pai_p2` | rischi | condiziona / esclude | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
 | `frane_pai_p1` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità: nessuna area PAI scende a «segnala» (DD) |
 | `frane_pai_aa` | rischi | condiziona / esclude | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
-| `alluvioni_p3` | rischi | esclude / esclude | decisione | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità; l'esclusione è una decisione (DA) |
-| `alluvioni_p2` | rischi | condiziona / esclude | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `alluvioni_p3` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (decisione del 04/12/2026: condiziona anche in «prudente») |
+| `alluvioni_p2` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (decisione del 04/12/2026: condiziona anche in «prudente») |
 | `alluvioni_p1` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DD) |
 | `iffi_frane` | rischi | segnala / condiziona | decisione | — | inventario conoscitivo, non vincolante |
 | `vincolo_idrogeologico` | rischi | condiziona / condiziona | legge | condiziona | R.D.L. 3267/1923: autorizzazione ai movimenti di terreno |
@@ -144,11 +144,11 @@ informa) non hanno effetti personalizzabili: la fascia di 60 m resta un'informaz
 | `er_alberi_monumentali` | paesaggio | segnala / condiziona | legge | segnala | L. 10/2013 art. 7: abbattimento vietato (da verificare la pertinenza) |
 | `er_geositi` | paesaggio | segnala / condiziona | legge | segnala | L.R. 9/2006: tutela della geodiversità, da verificare |
 | `er_beni_archeologici` | beni_culturali | condiziona / esclude | legge | condiziona | autorizzazione della Soprintendenza |
-| `er_alluvioni_p3` | rischi | esclude / esclude | decisione | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità; l'esclusione è una decisione (DA) |
-| `er_alluvioni_p2` | rischi | condiziona / esclude | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `er_alluvioni_p3` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (decisione del 04/12/2026: condiziona anche in «prudente») |
+| `er_alluvioni_p2` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (decisione del 04/12/2026: condiziona anche in «prudente») |
 | `er_alluvioni_p1` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DD) |
-| `er_alluvioni_pgra3_p3` | rischi | esclude / esclude | decisione | condiziona | misure di salvaguardia del III ciclo; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
-| `er_alluvioni_pgra3_p2` | rischi | condiziona / esclude | legge | condiziona | misure di salvaguardia; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `er_alluvioni_pgra3_p3` | rischi | condiziona / condiziona | legge | condiziona | misure di salvaguardia del III ciclo; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (decisione del 04/12/2026: condiziona anche in «prudente») |
+| `er_alluvioni_pgra3_p2` | rischi | condiziona / condiziona | legge | condiziona | misure di salvaguardia; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (decisione del 04/12/2026: condiziona anche in «prudente») |
 | `er_alluvioni_pgra3_p1` | rischi | condiziona / condiziona | legge | condiziona | D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DD) |
 | `er_rischio_alluvioni` | rischi | segnala / condiziona | decisione | — | classi di rischio informative |
 | `er_frane_p4` | rischi | esclude / esclude | decisione | condiziona | salvaguardia della variante PAI 2025; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
@@ -158,8 +158,8 @@ informa) non hanno effetti personalizzabili: la fascia di 60 m resta un'informaz
 | `er_ps267_z1` | rischi | esclude / esclude | legge | esclude | PS267 zona 1 inedificabile: bloccata (DB) |
 | `er_ps267_z2` | rischi | esclude / esclude | decisione | condiziona | PS267 zona 2: esclusa per decisione (D11), per legge solo con studio di compatibilità (DB) |
 | `er_fasce_pai_a` | rischi | esclude / esclude | legge | esclude | PAI Po NTA art. 29: fascia A, divieti |
-| `er_fasce_pai_b` | rischi | condiziona / esclude | legge | condiziona | PAI Po NTA art. 30: fascia B, condizioni |
-| `er_fasce_pai_c` | rischi | segnala / esclude | legge | segnala | PAI Po NTA art. 31: rinvio ai piani (D12: prudente esclude) |
+| `er_fasce_pai_b` | rischi | condiziona / condiziona | legge | condiziona | PAI Po NTA art. 30: fascia B, condizioni (decisione del 04/12/2026: condiziona anche in «prudente») |
+| `er_fasce_pai_c` | rischi | condiziona / condiziona | legge | condiziona | PAI Po NTA art. 31: rinvio ai piani (decisione del 04/12/2026: condiziona anche in «prudente») |
 | `er_frane_inventario` | rischi | segnala / condiziona | decisione | — | inventario conoscitivo |
 | `er_frane_2023` | rischi | condiziona / esclude | legge | condiziona | indirizzi normativi e misure temporanee dei decreti AdBPo 32/2024 e 13/2025 |
 | `er_incendi` | rischi | esclude / esclude | legge | esclude | L. 353/2000 art. 10 c. 1: divieti per 10 e 15 anni |
@@ -185,8 +185,8 @@ informa) non hanno effetti personalizzabili: la fascia di 60 m resta un'informaz
 | `pug_pptr_ucp_segnala` | paesaggio | condiziona / condiziona | legge | condiziona | NTA del PPTR art. 89 c. 1 lett. b.1: accertamento di compatibilità (DF, al posto di D19.3) |
 | `pug_pptr_vincolo_idrogeologico` | rischi | condiziona / condiziona | legge | condiziona | R.D.L. 3267/1923: autorizzazione |
 | `pug_rr24_non_idonee` | idonee | segnala / condiziona | legge | segnala | R.R. 24/2010: non idoneità, non divieto (Corte cost. 156/2026); prudente condiziona: D6 |
-| `pug_pai_alluvioni_ap` | rischi | esclude / esclude | decisione | condiziona | PAI Puglia NTA artt. 6–7; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
-| `pug_pai_alluvioni_mp` | rischi | condiziona / esclude | legge | condiziona | PAI Puglia NTA art. 8; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DA) |
+| `pug_pai_alluvioni_ap` | rischi | condiziona / condiziona | legge | condiziona | PAI Puglia NTA artt. 6–7; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (decisione del 04/12/2026: condiziona anche in «prudente») |
+| `pug_pai_alluvioni_mp` | rischi | condiziona / condiziona | legge | condiziona | PAI Puglia NTA art. 8; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (decisione del 04/12/2026: condiziona anche in «prudente») |
 | `pug_pai_alluvioni_bp` | rischi | condiziona / condiziona | legge | condiziona | PAI Puglia NTA art. 9; D.Lgs. 387/2003 art. 12 e norme del PAI: studio di compatibilità (DD) |
 | `pug_pai_rischio` | rischi | segnala / condiziona | decisione | — | classi di rischio informative |
 | `pug_sin` | rischi | idonea / idonea | legge | — | area idonea (art. 11-bis c. 1 lett. b) |
@@ -209,11 +209,12 @@ informa) non hanno effetti personalizzabili: la fascia di 60 m resta un'informaz
 | `progetti_via_er` | rete | informa / informa | decisione | — | informativo (concorrenza) |
 | `impianti_fer_puglia` | rete | informa / informa | decisione | — | informativo (concorrenza) |
 | `linee_elettriche_at` | idonee | segnala / segnala | legge | segnala | servitù di elettrodotto e DPA: da verificare |
+| `linee_elettriche_mt` | idonee | segnala / segnala | legge | segnala | DPA MT 4–11 m (e-distribuzione, Allegato B): da verificare (04/12/2026) |
 | `er_tutele_ptpr_sistemi` | paesaggio | segnala / segnala | decisione | — | D15: «segnala» con l'invito a controllare PTCP/PUG |
 | `er_tutele_ptpr_29` | rischi | condiziona / esclude | legge | condiziona | PTPR art. 29 e L. 445/1908: interventi limitati (D15: prudente esclude) |
 | `er_fasce_pai_var_a` | rischi | esclude / esclude | legge | esclude | PAI Po NTA art. 29 estesa dal progetto di variante (in salvaguardia) |
-| `er_fasce_pai_var_b` | rischi | condiziona / esclude | legge | condiziona | PAI Po NTA art. 30 (variante in salvaguardia) |
-| `er_fasce_pai_var_c` | rischi | segnala / esclude | legge | segnala | PAI Po NTA art. 31 (D12: prudente esclude) |
+| `er_fasce_pai_var_b` | rischi | condiziona / condiziona | legge | condiziona | PAI Po NTA art. 30 (variante in salvaguardia) (decisione del 04/12/2026: condiziona anche in «prudente») |
+| `er_fasce_pai_var_c` | rischi | condiziona / condiziona | legge | condiziona | PAI Po NTA art. 31 (decisione del 04/12/2026: condiziona anche in «prudente») |
 
 **Casi dubbi**: risolti dalla decisione di Paolo, 02/12/2026 (DA…DI): 1 PAI P3/P4 → DA; 2 PS267 → DB; 3 strade → DC; 4 P1 → DD; 5 parchi → DE
 (nota sulla zona A, zonizzazioni in DA_FARE); 6 UCP senza misure → DF; 7 `er_tutele_ptpr` → DG; 8 bosco → DH.
@@ -1446,7 +1447,7 @@ sui ritagli; anche R3 (Verucchio, metà in frana P3: 5.807 m², 54 %; P4 a 46,6 
 ## Confronto con le relazioni professionali AUSL (04/12/2026)
 
 Passo 1 della pubblicazione: due studi CSI per AUSL Romagna (Coriano fg. 20 p. 94; Ravenna sez. A fg. 101 p. 839)
-confrontati con l'analisi della fase 18 su un riquadro Rimini–Ravenna. Esiti, decisione aperta sulla P3 del PGRA III
+confrontati con l'analisi della fase 18 su un riquadro Rimini–Ravenna. Esiti, decisione sulla P3 del PGRA III
 ciclo e proposte in **`documenti/CONFRONTO_RELAZIONI_AUSL_2026-12-04.md`**. Difetti trovati e corretti:
 
 | Dove | Difetto | Correzione |
@@ -1464,3 +1465,43 @@ Prove: `tests/test_prova_ausl_2026_12_04.py` (8). Gli strati regionali ER sono o
 Nota sui comandi di prova con `--bbox`: `strati_ambiente costruisci` vuole `--dest` (la predefinita è quella del server);
 `strati_rischi` usa `FV_VINCOLI_TMP` per i temporanei. Il WFS catastale dell'Agenzia il 04/12 rispondeva in più di 11
 secondi: per rifare un'analisi conviene `--geojson` con le particelle già lette.
+
+### Decisioni e aggiunte del 04/12/2026 (dopo il confronto)
+
+- **Alluvioni (decisione di Paolo).** Le aree a pericolosità di alluvione P3 e P2 (ISPRA, PGRA vigente, PGRA III
+  ciclo in salvaguardia, PAI Puglia) e le fasce PAI B e C (anche della variante 2025) **condizionano in tutte e due le
+  letture**; la fascia A continua a escludere. Nel registro: `effetto = effetto_prudente = "condiziona"`,
+  `origine_effetto = "legge"` e il campo nuovo `decisione` con il testo della scelta. Con questa decisione Ravenna passa
+  da «non fattibile» a «fattibile con condizioni», come la relazione CSI.
+- **Misure di salvaguardia del PGRA III ciclo.** Campi nuovi del registro `misure_titolo` e `misure` (elenco) su
+  `er_alluvioni_pgra3_p1/p2/p3`: Delibera CIP AdBPo 11/2025 e Decreto SG 4/2026 artt. 6–10 (durata fino all'adozione
+  del PGRA 2027–2033, DGR 1300/2016 intanto; art. 7 consapevolezza, riduzione della vulnerabilità, protezione civile;
+  art. 8 reticolo principale; RSP; art. 9 aree costiere; art. 10 RSCM). La relazione (fase 4,
+  `fv_vincoli_relazione.blocchi_misure`) le elenca nella sezione «2. Dove sono i vincoli?» per gli strati che toccano il
+  terreno.
+- **Linee MT di OpenStreetMap** (proposta 1): nuovo strato `linee_elettriche_mt` (power=minor_line e power=line sotto
+  40 kV; i cavi, interrati o elicord, restano fuori perché non hanno fascia). «Segnala», `fascia_m = 7`, vicino 50 m;
+  DPA dalle Linee guida di e-distribuzione, Allegato B: 4–7 m a semplice terna, 8–11 m a doppia terna. ODbL.
+- **Linee DBTR senza tensione** (proposta 2): `er_dbtr.tensione_da_osm` cerca la stessa linea negli archivi OSM entro
+  20 m. Se è MT la DPA diventa 7 m (prudente 11 m) e il nome dice «media tensione secondo OpenStreetMap»; se è AT
+  restano 46/68 m; se non c'è, la nota dice che 46 m è il caso peggiore e che la linea (CTR 1977–1998) può non esistere
+  più.
+- **Stessa cabina primaria** (proposta 3): nella pagina, con la CER, campi facoltativi «Punto di consumo: indirizzo» e
+  «Comune»; il browser trova il punto (ricerca del sito, `cerca_luogo.js`) e legge l'area convenzionale del GSE, il
+  server (`confronto_consumo`, campo `consumo` di `POST /api/fv-vincoli/analisi`) risponde «stessa area convenzionale
+  sì/no» e la relazione lo scrive tra i dati del terreno. Riga di comando: `--cer --consumo lon,lat` (servizio del GSE
+  letto con `area_gse_nel_punto`). Il POD da solo non dice dove si trova l'utenza.
+- **Cabina primaria più vicina dal ripiego OSM** (proposta 4): `gestore_di_rete` scarta le stazioni con un `operator`
+  che non è un distributore o Terna (a Coriano «Hera Coriano», sottostazione di Hera Ambiente); senza `operator` la
+  stazione resta, con gestore «non indicato in OpenStreetMap: da verificare».
+- **Carte ISPRA** (proposta 5): l'area del groupware SINAnet è stata tolta (404 su tutta l'area, radice vuota) e non
+  c'è un indirizzo nuovo; le pagine di ISPRA puntano ancora ai vecchi file. Ripiego possibile per le statistiche della
+  fase 16: il file xlsx dei dati principali pubblicato da SNPA (fogli Comuni, Province, Regioni 2006–2025, struttura
+  diversa: serve un adattatore). Per le carte raster di `strati_suolo` non c'è ripiego: da chiedere a
+  consumosuolo@isprambiente.it.
+
+Rifatte le analisi dei due terreni: Coriano e Ravenna «fattibile con condizioni» in tutte e due le letture; tutti e due
+nella stessa area convenzionale del rispettivo ospedale (AC001E00771 Ceccarini, AC001E00797 S.M. delle Croci); a
+Ravenna la linea MT di OSM attraversa il terreno («segnala»); a Coriano la cabina più vicina è Riccione
+(e-distribuzione, 1,6 km) e la linea DBTR non ha corrispondenza in OSM (nota del caso peggiore). Prove nuove in
+`tests/test_prova_ausl_2026_12_04.py` (13 in tutto) e `fase4-server/tests/test_fv_vincoli.py`.

@@ -68,8 +68,8 @@ def test_registro_strati_b_validi():
             "sin", "siti_bonifica", "uso_suolo_agricolo", "uso_suolo_bosco", "suolo_consumato", "cave_miniere",
             "pendenza_forte", "pendenza_area_utile", "esposizione_nord"} <= ids
     eff = {s["id"]: s["effetto"] for s in st}
-    # proposta V8: frane P3–P4 e alluvioni P3 escludono; P1–P2 e AA condizionano
-    assert eff["frane_pai_p4"] == eff["frane_pai_p3"] == eff["alluvioni_p3"] == "esclude"
+    # proposta V8: frane P3–P4 escludono; P1–P2 e AA condizionano; alluvioni P3 condizionano dal 04/12/2026 (Paolo)
+    assert eff["frane_pai_p4"] == eff["frane_pai_p3"] == "esclude" and eff["alluvioni_p3"] == "condiziona"
     assert eff["frane_pai_p2"] == eff["frane_pai_p1"] == eff["frane_pai_aa"] == "condiziona"
     assert eff["alluvioni_p2"] == eff["alluvioni_p1"] == "condiziona"
     assert eff["sin"] == eff["cave_miniere"] == "idonea"
@@ -182,7 +182,7 @@ def test_alluvioni_annidate_rimini(tmp_path):
     n = R.costruisci_alluvioni(cart, tmp_path)
     assert n["alluvioni_p3"] == 1 and n["alluvioni_p2"] == 1 and n["alluvioni_p1"] > 4    # pezzi da 0,05°
     e = per_id(R.valuta(RIMINI, ctx(tmp_path)))
-    assert e["alluvioni_p3"]["esito"] == "interferenza" and e["alluvioni_p3"]["effetto"] == "esclude"
+    assert e["alluvioni_p3"]["esito"] == "interferenza" and e["alluvioni_p3"]["effetto"] == "condiziona"
     assert abs(e["alluvioni_p3"]["quota"] - 0.25) < 0.03
     assert abs(e["alluvioni_p2"]["quota"] - 0.60) < 0.03
     assert e["alluvioni_p1"]["quota"] == pytest.approx(1.0, abs=0.01)

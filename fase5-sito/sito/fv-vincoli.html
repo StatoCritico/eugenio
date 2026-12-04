@@ -282,6 +282,14 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <label class="casella casella-cer"><input id="cer" type="checkbox" data-collegamento="cer"> <span><b>CER</b> – impianto per una
         comunità energetica rinnovabile: valuta e mostra in evidenza le aree idonee e l'area convenzionale del GSE del terreno</span></label>
       <p class="aiuto" id="nota-cer">La casella CER vale solo sotto 1 MWp (limite degli incentivi del GSE per le CER).</p>
+      <div class="campi-cer campi-vincoli" id="campi-consumo">
+        <label>Punto di consumo (facoltativo): indirizzo <input id="consumo-indirizzo" type="text" maxlength="120"
+          placeholder="via e civico" aria-describedby="nota-consumo"></label>
+        <label>Comune del punto di consumo <input id="consumo-comune" type="text" maxlength="80" aria-describedby="nota-consumo"></label>
+      </div>
+      <p class="aiuto" id="nota-consumo">Con la CER: l'indirizzo dell'utenza che deve condividere l'energia (per esempio
+        l'ospedale). EuGEnio legge l'area convenzionale del GSE del punto e dice se è la stessa del terreno (stessa cabina
+        primaria: condizione per l'incentivo). Il POD da solo non dice dove si trova l'utenza: serve l'indirizzo.</p>
       <label class="casella"><input id="agrivoltaico" type="checkbox" data-collegamento="agri"> Agrivoltaico (2,5 ha per MWp
         invece di 1,4: moduli sollevati e coltivazione sotto)</label>
       <div class="campi-cer campi-vincoli">
@@ -379,6 +387,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="sposta_ortofoto.js?v=20261201a"></script>
 <script src="righello.js?v=20261201a"></script>
 <script src="rete.js?v=20261201a"></script>
+<script src="cerca_luogo.js?v=20261201a"></script>
 <script src="fv_vincoli.js?v=20261201a"></script>
 </body>
 </html>

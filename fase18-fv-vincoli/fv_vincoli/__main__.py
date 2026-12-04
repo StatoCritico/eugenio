@@ -132,6 +132,22 @@ def aggancia_server() -> bool:
         return False
 
 
+# Gestori di rete riconosciuti nel ripiego OSM (04/12/2026: a Coriano la «cabina primaria più vicina» era «Hera
+# Coriano», sottostazione privata a 132 kV del termovalorizzatore di Hera Ambiente).
+import re as _re  # noqa: E402
+GESTORI_RETE = _re.compile(r"e-?distribuzione|enel|terna|areti|unareti|inrete|ireti|edyna|set distribuzione|"
+                           r"acegas|deval|a2a reti|reti distribuzione|distribuzione", _re.I)
+
+
+def gestore_di_rete(attr: dict) -> bool | None:
+    """True se la stazione OSM è di un distributore o di Terna (o `substation=distribution`), False se ha un gestore che
+    non lo è (stazione di un utente), None se il gestore non c'è."""
+    op = str((attr or {}).get("operator") or "").strip()
+    if (attr or {}).get("substation") == "distribution" or (op and GESTORI_RETE.search(op)):
+        return True
+    return False if op else None
+
+
 def cabine_vicine(terreno, dati: Path, n: int = 12, raggio_km: float = 60.0) -> tuple[list[dict], str]:
     """Cabine primarie più vicine al terreno: dalla tabella di raccordo del server (servizio.rete, posizioni OSM con il
     codice dell'area GSE) se c'è, altrimenti dall'archivio `stazioni_elettriche` (OpenStreetMap, ODbL: cabine primarie
@@ -153,12 +169,36 @@ def cabine_vicine(terreno, dati: Path, n: int = 12, raggio_km: float = 60.0) -> 
     for g, nome, tipo, attr in cerca(f, bbox_allargato(terreno, raggio_km * 1000)):
         if tipo not in ("cabina_primaria", "stazione_rtn"):
             continue
+        rete = gestore_di_rete(attr)
+        if rete is False:                     # stazione di un utente (industria, termovalorizzatore…): non è una CP
+            continue
         p = g.representative_point() if g.geom_type != "Point" else g
         voci.append((float(t_m.distance(in_metri(g))), {"lon": round(p.x, 6), "lat": round(p.y, 6), "nome": nome or "",
-                     "codice_cp": "", "area_gse": "", "gestore": (attr or {}).get("operator", ""), "tipo": tipo,
+                     "codice_cp": "", "area_gse": "",
+                     "gestore": (attr or {}).get("operator") or "non indicato in OpenStreetMap: da verificare", "tipo": tipo,
                      "fonte": "OpenStreetMap (ODbL 1.0)"}))
     voci.sort(key=lambda v: v[0])
     return [v for _d, v in voci[:n]], "archivio stazioni_elettriche (OpenStreetMap, ODbL 1.0)"
+
+
+URL_GSE_AREE = "https://services-eu1.arcgis.com/sawHMGY9o8rHlY2j/arcgis/rest/services/AC_Comuni_2025/FeatureServer/0/query"
+
+
+def area_gse_nel_punto(lon: float, lat: float, timeout: float = 20.0) -> str | None:
+    """(04/12/2026) Codice dell'area convenzionale del GSE che contiene il punto (servizio pubblico del GSE), o None."""
+    import json
+    import urllib.parse
+    import urllib.request
+    q = urllib.parse.urlencode({"f": "json", "geometry": f"{lon},{lat}", "geometryType": "esriGeometryPoint", "inSR": "4326",
+                                "spatialRel": "esriSpatialRelIntersects", "outFields": "COD_AC", "returnGeometry": "false"})
+    try:
+        with urllib.request.urlopen(f"{URL_GSE_AREE}?{q}", timeout=timeout) as r:
+            d = json.load(r)
+        f = (d.get("features") or [None])[0]
+        return (f or {}).get("attributes", {}).get("COD_AC") or None
+    except Exception as e:   # noqa: BLE001
+        logging.warning("fv_vincoli: area GSE non letta (%s)", e)
+        return None
 
 
 def comune_del_punto(lon: float, lat: float) -> dict:
@@ -209,6 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     a_.add_argument("--potenza", type=float, required=True, help="potenza di riferimento in kWp")
     a_.add_argument("--cer", action="store_true")
     a_.add_argument("--agrivoltaico", action="store_true")
+    a_.add_argument("--consumo", default=None, help="lon,lat del punto di consumo della CER: stessa area GSE del terreno?")
     a_.add_argument("--fasce", default=None, help="fasce del cumulo in km separate da virgole (predefinite 1,3,5,10,20; al più 50)")
     a_.add_argument("--raggio", type=float, default=None, help="(vecchio) raggio del cumulo in km: fasce predefinite fino a lì")
     a_.add_argument("--lettura", choices=("norma", "prudente"), default="prudente")
@@ -268,6 +309,18 @@ def main(argv: list[str] | None = None) -> int:
             out["cumulo"]["cabina_primaria"] = {**(out["cumulo"].get("cabina_primaria") or {}),
                                                 **{k: cp.get(k) for k in ("nome", "codice_cp", "gestore", "distanza_m",
                                                                           "livello", "area_gse")}}
+        if a.cer:                    # (04/12/2026) area GSE del terreno e, con --consumo, del punto di consumo
+            out["area_gse"] = area_gse_nel_punto(c.x, c.y)
+            if out["area_gse"]:
+                out["nota_area_gse"] = "area convenzionale proposta dalla mappa del GSE; verifica ufficiale: GSE"
+            if a.consumo:
+                lon_c, lat_c = (float(v) for v in a.consumo.split(","))
+                try:
+                    from servizio.fv_vincoli import confronto_consumo
+                    out["consumo"] = confronto_consumo(out["area_gse"], {"indirizzo": f"punto {lat_c:.5f}, {lon_c:.5f}",
+                                                                         "area_gse": area_gse_nel_punto(lon_c, lat_c)})
+                except ImportError:
+                    pass
         out["gruppi"] = riassunto_gruppi(out["esiti"], a.lettura)
         out["gruppi_letture"] = {l: riassunto_gruppi(out["esiti"], l) for l in LETTURE}
         try:

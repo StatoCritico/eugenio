@@ -440,6 +440,31 @@ class ParticellaIn(BaseModel):
     particella: str = Field(min_length=1, max_length=10)
 
 
+class ConsumoIn(BaseModel):
+    """(04/12/2026) Punto di consumo della CER: indirizzo trovato e codice dell'area GSE letti dal browser."""
+    model_config = ConfigDict(extra="forbid")
+    indirizzo: str = Field("", max_length=200)
+    area_gse: str | None = Field(None, max_length=20, pattern=r"^[A-Za-z0-9_-]{3,20}$")
+    nota: str = Field("", max_length=200)
+
+
+def confronto_consumo(area_terreno: str | None, c: ConsumoIn | dict | None) -> dict | None:
+    """«Stessa cabina primaria?»: {indirizzo, area_gse, stessa (True/False/None), testo}."""
+    if not c:
+        return None
+    c = c.model_dump() if hasattr(c, "model_dump") else dict(c)
+    ac = c.get("area_gse")
+    stessa = (ac == area_terreno) if (ac and area_terreno) else None
+    if stessa is True:
+        testo = f"stessa area convenzionale del terreno ({ac}): stessa cabina primaria"
+    elif stessa is False:
+        testo = (f"area convenzionale {ac}, diversa da quella del terreno ({area_terreno}): l'utenza non può condividere "
+                 "l'energia di questo impianto nella CER")
+    else:
+        testo = "confronto non possibile: " + (c.get("nota") or ("area del terreno non letta" if ac else "area del punto non letta"))
+    return {"indirizzo": c.get("indirizzo") or "", "area_gse": ac, "stessa": stessa, "testo": testo + f" ({NOTA_GSE})"}
+
+
 class Analisi(BaseModel):
     model_config = ConfigDict(extra="forbid")
     particelle: list[ParticellaIn] = Field(default_factory=list, max_length=MAX_PARTICELLE)
@@ -457,6 +482,7 @@ class Analisi(BaseModel):
     pendenza_prudente_pct: float | None = Field(None, ge=1, le=100)  # None: 15 %
     sin_idonei: bool = True                                         # «Considera i SIN aree idonee» (predefinita sì)
     area_gse: str | None = Field(None, max_length=20)
+    consumo: ConsumoIn | None = None                                 # (04/12/2026) punto di consumo della CER
     # tappa 5: effetti scelti dall'utente per gruppo o strato (applicati dopo la lettura, mai sotto il minimo di legge: D17)
     effetti_utente: dict[str, Literal["esclude", "condiziona", "segnala"]] | None = Field(None, max_length=80)
     # D13 (decisione di Paolo, 02/12/2026): fascia delle strade senza classifica del DBTR, None = 20 m
@@ -576,6 +602,7 @@ def esegui(r: Analisi) -> dict:
     out["area_gse"] = r.area_gse
     if r.area_gse:
         out["nota_area_gse"] = NOTA_GSE
+    out["consumo"] = confronto_consumo(r.area_gse, r.consumo) if r.cer else None
     out["gruppi"] = FA.riassunto_gruppi(out["esiti"], r.lettura)
     out["gruppi_letture"] = {l: FA.riassunto_gruppi(out["esiti"], l) for l in FA.LETTURE}
     out["avvertenza"] = AVVERTENZA

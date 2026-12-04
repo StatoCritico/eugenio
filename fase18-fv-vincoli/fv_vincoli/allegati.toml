@@ -458,7 +458,7 @@ strati = ["umb_zone_accelerazione"]
 classe = "salvaguardia"
 testo = "PRIZAT solo preadottato (DGR 473/2026)"
 [[valore_legale]]
-strati = ["autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti", "discariche", "servizio_idrico", "stazioni_elettriche", "linee_elettriche_at", "impianti_fv_osm", "impianti_fv_tzsam"]
+strati = ["autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti", "discariche", "servizio_idrico", "stazioni_elettriche", "linee_elettriche_at", "linee_elettriche_mt", "impianti_fv_osm", "impianti_fv_tzsam"]
 classe = "indizio"
 testo = "OpenStreetMap e TZ-SAM: indizi geometrici, la titolarità e lo stato vanno confermati"
 [[valore_legale]]

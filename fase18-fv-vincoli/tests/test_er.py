@@ -348,11 +348,12 @@ def test_fasce_della_variante_pai_2025_da_geopackage(tmp_path):
     es = {e["strato"]: e for e in E.valuta(T, {"dati": dati, "regione": "Emilia-Romagna", "comune_istat": "037006"})}
     va, vb, vc = es["er_fasce_pai_var_a"], es["er_fasce_pai_var_b"], es["er_fasce_pai_var_c"]
     assert va["letture"]["norma"]["effetto"] == "esclude" and vb["letture"]["norma"]["effetto"] == "condiziona"
-    assert vb["letture"]["prudente"]["effetto"] == "esclude" and vc["letture"]["norma"]["effetto"] == "condiziona"   # risposta 3A di Paolo, 02/12/2026
-    assert vc["letture"]["prudente"]["effetto"] == "esclude" and "salvaguardia" in va["nota"] and va["mostrabile"] is False
+    # B e C: «condiziona» anche nella lettura prudente dal 04/12/2026 (Paolo, confronto AUSL; prima 3A del 02/12)
+    assert vb["letture"]["prudente"]["effetto"] == "condiziona" and vc["letture"]["norma"]["effetto"] == "condiziona"
+    assert vc["letture"]["prudente"]["effetto"] == "condiziona" and "salvaguardia" in va["nota"] and va["mostrabile"] is False
     strati = [s for s in FV.registro() if s["id"] in ("er_fasce_pai_a", "er_fasce_pai_var_a", "er_fasce_pai_var_b")]
     d = FA.analizza(T, 300, dati=dati, strati=strati, regione="Emilia-Romagna", margine_m=0, pezzo_min_m2=0)
     sup = d["superficie_m2"]
     assert d["aree"]["norma"]["terra"]["utile_m2"] == pytest.approx(sup / 3, rel=0.05)      # A vigente + A variante
-    assert d["aree"]["prudente"]["terra"]["utile_m2"] == pytest.approx(0, abs=5)            # B esclude nella prudente
+    assert d["aree"]["prudente"]["terra"]["utile_m2"] == pytest.approx(sup / 3, rel=0.05)   # B condiziona anche nella prudente (04/12)
     assert d["aree"]["norma"]["terra"]["geometria"] is None                                 # solo elaborazioni

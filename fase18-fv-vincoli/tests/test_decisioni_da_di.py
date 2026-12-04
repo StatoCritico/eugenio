@@ -17,9 +17,11 @@ from fv_vincoli.regioni import emilia_romagna as E, puglia as PUG  # noqa: E402
 REG = {s["id"]: s for s in FV.registro()}
 T_ER = box(12.500, 44.020, 12.506, 44.024)                 # Rimini
 T_PUG = box(16.5194, 40.8486, 16.5230, 40.8508)            # Altamura
-PAI_P4_P3 = ("frane_pai_p4", "frane_pai_p3", "alluvioni_p3", "er_alluvioni_p3", "er_alluvioni_pgra3_p3", "er_frane_p4",
-             "er_frane_p3", "pug_pai_alluvioni_ap")
-PAI_ALTRI = ("frane_pai_p2", "frane_pai_aa", "frane_pai_p1", "alluvioni_p2", "alluvioni_p1", "er_alluvioni_p2",
+# 04/12/2026 (Paolo, dopo il confronto con le relazioni AUSL): le P3 delle alluvioni non escludono più, condizionano per
+# legge in tutte e due le letture; restano escluse per decisione solo le frane P3–P4
+PAI_P4_P3 = ("frane_pai_p4", "frane_pai_p3", "er_frane_p4", "er_frane_p3")
+PAI_ALTRI = ("alluvioni_p3", "er_alluvioni_p3", "er_alluvioni_pgra3_p3", "pug_pai_alluvioni_ap",
+             "frane_pai_p2", "frane_pai_aa", "frane_pai_p1", "alluvioni_p2", "alluvioni_p1", "er_alluvioni_p2",
              "er_alluvioni_p1", "er_alluvioni_pgra3_p2", "er_alluvioni_pgra3_p1", "er_frane_p2", "er_frane_p1",
              "pug_pai_alluvioni_mp", "pug_pai_alluvioni_bp")
 
