@@ -351,6 +351,10 @@ python -m elettricita.carichi costruisci <archivio> <uscita> --entsoe <archivio_
   restano dell'Italia con la nota. Attribuzione nel piè della pagina e nella guida.
 - Regole: come per Terna (decisione di Paolo del 20/11/2026, il proprietario primario dei dati è Terna): solo
   elaborazioni, **niente download**, archivio solo sul server (`ENTSOE_DATI`, `/srv/energia/dati/entsoe`).
+- **Errori (05/12/2026)**: le risposte 429 e 5xx (anche il 599 visto per SICI 2022-01) si riprovano 3 volte; se un mese
+  non risponde ancora resta senza file, finisce in `falliti` e si riprova al giro dopo, senza fermare gli altri mesi. Il
+  giro si ferma solo con il token rifiutato (401, `TokenRifiutato`) o dopo 10 richieste fallite di fila (`MAX_FALLITI`):
+  in quei casi il worker manda l'email; i mesi falliti da soli vanno solo nel registro.
 - Worker (fase 4): `entsoe()` gira dentro il lavoro `terna-api`, ogni giorno; poi `carichi` passa l'archivio a
   `costruisci_carichi`. Prove: `tests/test_entsoe.py` (XML finti, niente rete).
 

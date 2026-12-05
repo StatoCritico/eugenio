@@ -42,6 +42,7 @@ AGENTE = "EuGEnio (https://eugenio.statocritico.it) - carichi elettrici"
 ROMA = ZoneInfo("Europe/Rome")
 UTC = dt.timezone.utc
 PAUSA_S = 0.5
+MAX_FALLITI = 10      # richieste fallite di fila: la ENTSO-E non risponde, si smette (email del worker)
 FONTE = ("ENTSO-E Transparency Platform – Actual Generation per Production Type (A75), per zona di mercato; dati "
          "trasmessi da Terna S.p.A.; elaborazione EuGEnio")
 
@@ -73,6 +74,10 @@ DURATE = {"PT15M": 15, "PT30M": 30, "PT60M": 60, "PT1H": 60}
 
 class ErroreEntsoe(RuntimeError):
     pass
+
+
+class TokenRifiutato(ErroreEntsoe):
+    """401: il token è sbagliato; ferma tutto il giro (le altre richieste fallirebbero allo stesso modo)."""
 
 
 def _ns(tag: str) -> str:
@@ -154,8 +159,8 @@ def scarica_mese(token: str, zona: str, anno: int, mese: int, tentativi: int = 3
             if e.code == 400 and corpo:              # «nessun dato» arriva come 400 con un Acknowledgement
                 return leggi_xml(corpo)
             if e.code == 401:
-                raise ErroreEntsoe("token ENTSO-E rifiutato (401): controllare ENTSOE_TOKEN nel .env") from None
-            if e.code in (429, 500, 502, 503, 504) and k + 1 < tentativi:
+                raise TokenRifiutato("token ENTSO-E rifiutato (401): controllare ENTSOE_TOKEN nel .env") from None
+            if (e.code == 429 or e.code >= 500) and k + 1 < tentativi:   # anche 599 (05/12/2026, SICI 2022-01)
                 time.sleep(30 * (k + 1))
                 continue
             raise ErroreEntsoe(f"ENTSO-E ha risposto {e.code} per {zona} {anno}-{mese:02d}") from None
@@ -192,7 +197,7 @@ def scarica(archivio: Path, mesi: list[tuple[int, int]], token: str, rifai: set[
     archivio = Path(archivio)
     archivio.mkdir(parents=True, exist_ok=True)
     rifai = rifai or set()
-    fatti, vuoti, richieste = [], [], 0
+    fatti, vuoti, falliti, richieste, di_fila = [], [], [], 0, 0
     for a, m in mesi:
         am = f"{a}-{m:02d}"
         for zona in EIC:
@@ -200,9 +205,20 @@ def scarica(archivio: Path, mesi: list[tuple[int, int]], token: str, rifai: set[
             if f.exists() and am not in rifai:
                 continue
             if massimo is not None and richieste >= massimo:
-                return {"scaricati": fatti, "vuoti": vuoti, "richieste": richieste, "interrotto": True}
-            righe = scarica_mese(token, zona, a, m)
+                return {"scaricati": fatti, "vuoti": vuoti, "falliti": falliti, "richieste": richieste, "interrotto": True}
             richieste += 1
+            try:
+                righe = scarica_mese(token, zona, a, m)
+            except TokenRifiutato:
+                raise
+            except ErroreEntsoe as e:                # (05/12/2026) un mese che non risponde non ferma gli altri:
+                falliti.append(f"{zona} {am}: {e}")  # niente file, si riprova al giro dopo
+                di_fila += 1
+                if di_fila >= MAX_FALLITI:
+                    raise ErroreEntsoe(f"{di_fila} richieste fallite di fila; l'ultima: {e}") from None
+                time.sleep(pausa)
+                continue
+            di_fila = 0
             if righe:
                 tmp = f.with_suffix(".tmp")
                 tmp.write_text(json.dumps({"zona": zona, "mese": am, "scaricato": dt.datetime.now(UTC).isoformat(timespec="seconds"),
@@ -213,7 +229,7 @@ def scarica(archivio: Path, mesi: list[tuple[int, int]], token: str, rifai: set[
             else:
                 vuoti.append(f"{zona} {am}")
             time.sleep(pausa)
-    return {"scaricati": fatti, "vuoti": vuoti, "richieste": richieste, "interrotto": False}
+    return {"scaricati": fatti, "vuoti": vuoti, "falliti": falliti, "richieste": richieste, "interrotto": False}
 
 
 def _mesi_tra(da: str, a: str) -> list[tuple[int, int]]:
