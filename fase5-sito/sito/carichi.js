@@ -392,14 +392,18 @@
   async function serie() {
     const T0 = mezzanotte(st.da), T1 = mezzanotte(giornoDopo(st.a));
     const mesi = st.mesi.filter((m) => m.t0 < T1 && m.t0 + m.n * Q > T0);
+    // (04/12/2026) con una zona scelta, le fonti della zona dalla ENTSO-E (fonti_zone_AAAA-MM.json) se ci sono nel periodo
+    const zonaFonti = st.zona !== "ITA" && mesi.some((m) => (m.fonti_zone || []).includes(st.zona));
     const caricati = await Promise.all(mesi.map((m) => Promise.all([file(`carico_${m.mese}.json`),
-      m.fonti ? file(`fonti_${m.mese}.json`).catch(() => null) : Promise.resolve(null)])));
+      zonaFonti ? ((m.fonti_zone || []).includes(st.zona) ? file(`fonti_zone_${m.mese}.json`).then((d) => ({ voci: d.zone[st.zona] })).catch(() => null) : Promise.resolve(null))
+        : m.fonti ? file(`fonti_${m.mese}.json`).catch(() => null) : Promise.resolve(null)])));
     const voci = st.ix.voci.map((v) => v.id);
     let n = 0;
     const pezzi = mesi.map((m, j) => {
       const i0 = Math.max(0, Math.ceil((T0 - m.t0) / Q)), i1 = Math.min(m.n, Math.floor((T1 - m.t0) / Q));
       n += Math.max(0, i1 - i0);
-      return { m, i0, i1, car: caricati[j][0].zone[st.zona] || [], carIt: caricati[j][0].zone.ITA || [], fon: caricati[j][1] && caricati[j][1].voci };
+      const car = caricati[j][0].zone[st.zona] || [];
+      return { m, i0, i1, car, carIt: zonaFonti ? car : caricati[j][0].zone.ITA || [], fon: caricati[j][1] && caricati[j][1].voci };
     });
     const T = new Float64Array(n), L = new Float32Array(n).fill(NaN), LI = new Float32Array(n).fill(NaN), F = {};
     voci.forEach((k) => { F[k] = new Float32Array(n).fill(NaN); });
@@ -412,8 +416,12 @@
         if (fon) for (const k of voci) { const x = fon[k] && fon[k][i]; if (x !== null && x !== undefined) F[k][p] = x; }
       }
     }
-    return st.passo === 60 ? orarie(T, L, LI, F, voci) : { T, L, LI, F, passo: 15 };
+    const S = st.passo === 60 ? orarie(T, L, LI, F, voci) : { T, L, LI, F, passo: 15 };
+    S.zonaFonti = zonaFonti;
+    return S;
   }
+  // (04/12/2026) dove sono le fonti dei grafici 3 e 4: la zona scelta (ENTSO-E) o l'Italia (Terna)
+  const luogoFonti = () => (st.serie && st.serie.zonaFonti ? nomeZona() : "Italia");
   // ore: media dei quarti d'ora con un valore (i mesi iniziano a mezzanotte italiana, cioè a un'ora piena UTC)
   function orarie(T, L, LI, F, voci) {
     const n = T.length, out = [];
@@ -595,7 +603,7 @@
   function cfgAssoluti() {
     return {
       gruppo: st.finestra,
-      titolo: () => `Potenza per fonte, MW medi per ${passoNome()} – Italia – ${periodoTesto()}`,
+      titolo: () => `Potenza per fonte, MW medi per ${passoNome()} – ${luogoFonti()} – ${periodoTesto()}`,
       dominio: dominioFonti,
       minimo: () => st.passo * 60000 * 6,
       passoTasti: () => st.passo * 60000,
@@ -639,7 +647,7 @@
         const righe = voci.slice().reverse().map((q) => [st.spente.has(q.id) ? null : q.colore,
           `${q.nome}: ${MW(S.F[q.id][i])}${st.spente.has(q.id) ? " (spenta)" : ""}`]);
         righe.push([null, `fonti accese, in tutto: ${MW(tot)}`]);
-        if (!Number.isNaN(S.L[i])) righe.push([null, `potenza richiesta (Italia): ${MW(S.L[i])}`]);
+        if (!Number.isNaN(S.L[i])) righe.push([null, `potenza richiesta (${luogoFonti()}): ${MW(S.L[i])}`]);
         if (S.passo === 15 && st.passoFonti60 && st.passoFonti60(t)) righe.push([null, "dati orari di Terna: uguali nei quattro quarti d'ora"]);
         return { x: t + dt / 2, titolo, righe, segni: accese.length ? [[t + dt / 2, v.Y(tot), "var(--inchiostro)"]] : [] };
       },
@@ -671,7 +679,7 @@
   function cfgFonti() {
     return {
       gruppo: st.finestra,
-      titolo: () => `Fonti di produzione, quota per ${passoNome()} – Italia – ${periodoTesto()}`,
+      titolo: () => `Fonti di produzione, quota per ${passoNome()} – ${luogoFonti()} – ${periodoTesto()}`,
       dominio: dominioFonti,
       minimo: () => st.passo * 60000 * 6,
       passoTasti: () => st.passo * 60000,
@@ -707,7 +715,7 @@
         const pos = voci.reduce((tt, q) => tt + Math.max(0, S.F[q.id][i]), 0);
         const righe = voci.slice().reverse().map((q) => [st.spente.has(q.id) ? null : q.colore,
           `${q.nome}: ${MW(S.F[q.id][i])}${S.F[q.id][i] > 0 ? ` (${pc(100 * S.F[q.id][i] / pos)})` : ""}${st.spente.has(q.id) ? " (spenta)" : ""}`]);
-        if (!Number.isNaN(S.L[i])) righe.push([null, `potenza richiesta (Italia): ${MW(S.L[i])}`]);
+        if (!Number.isNaN(S.L[i])) righe.push([null, `potenza richiesta (${luogoFonti()}): ${MW(S.L[i])}`]);
         if (S.passo === 15 && st.passoFonti60 && st.passoFonti60(t)) righe.push([null, "dati orari di Terna: uguali nei quattro quarti d'ora"]);
         return { x: t + dt / 2, titolo, righe };
       },
@@ -890,15 +898,16 @@
     riga("Potenza minima", MW(R.mn), R.tmn !== null ? `${dataBreve(R.tmn)}, ${oraBreve(R.tmn)}` : "");
     riga("Potenza media", MW(R.media), Number.isFinite(R.mx) && R.mx ? `${pc(100 * R.media / R.mx)} della massima` : "");
     const energiaTesto = (e) => (e >= 1e6 ? `${num(e / 1e6, 2)} TWh` : `${num(e / 1e3, 1)} GWh`);
-    if (R.ren) riga("Energia da fonti rinnovabili (Italia)", energiaTesto(R.ren.energia),
-      `${pc(R.ren.suProduzione)} della produzione nazionale${R.ren.suRichiesta !== null ? ` · ${pc(R.ren.suRichiesta)} della richiesta dell'Italia` : ""}`);
-    else riga("Energia da fonti rinnovabili (Italia)", "–", "produzione per fonte non disponibile nel periodo");
+    const lf = luogoFonti(), zf = lf !== "Italia";
+    if (R.ren) riga(`Energia da fonti rinnovabili (${lf})`, energiaTesto(R.ren.energia),
+      `${pc(R.ren.suProduzione)} della produzione ${zf ? "della zona" : "nazionale"}${R.ren.suRichiesta !== null ? ` · ${pc(R.ren.suRichiesta)} della richiesta ${zf ? "della zona" : "dell'Italia"}` : ""}`);
+    else riga(`Energia da fonti rinnovabili (${lf})`, "–", "produzione per fonte non disponibile nel periodo");
     const nota = $("nota-rinnovabili");
     nota.textContent = `Fonti rinnovabili: bioenergie, idroelettrico (come lo pubblica Terna nella produzione rinnovabile: comprende `
       + `la parte da pompaggio, che Terna non separa), geotermico, eolico e fotovoltaico, autoconsumi compresi; esclusi il `
       + `termoelettrico tradizionale e il saldo con l'estero, i pompaggi e gli accumuli. La percentuale è sulla produzione `
       + `nazionale (rinnovabili più termoelettrico) negli stessi quarti d'ora; c'è anche quella sulla potenza richiesta `
-      + `dell'Italia. Sempre valori dell'Italia, anche con una zona scelta (Terna pubblica le fonti solo per l'Italia), e per tutte `
+      + `${zf ? "della zona" : "dell'Italia"}. ${zf ? "Valori della zona dalla ENTSO-E Transparency Platform (dati di Terna)" : "Valori dell'Italia (Terna); per una zona servono i dati ENTSO-E del periodo"}, e per tutte `
       + `le fonti, anche quelle spente nei grafici.${R.ren && R.ren.quarti < R.n ? ` Contano i ${num(R.ren.quarti)} ${unita} con tutte le fonti.` : ""}`;
     riga(st.passo === 15 ? "Quarti d'ora" : "Ore", num(R.c), R.c < R.n ? `${num(R.n - R.c)} ${unita} senza dati` : "tutti con i dati");
   }
@@ -916,9 +925,9 @@
       scriviRiepilogo(riepilogo(S));
       $("titolo-profilo").textContent = `Profilo giornaliero – ${nomeZona()}`;
       $("titolo-durata").textContent = `Curva di durata – ${nomeZona()}`;
-      $("titolo-assoluti").textContent = "Potenza per fonte – Italia";
-      $("titolo-fonti").textContent = "Fonti di produzione – Italia";
-      $("nota-zona-fonti").hidden = st.zona === "ITA";
+      $("titolo-assoluti").textContent = `Potenza per fonte – ${luogoFonti()}`;
+      $("titolo-fonti").textContent = `Fonti di produzione – ${luogoFonti()}`;
+      $("nota-zona-fonti").hidden = st.zona === "ITA" || S.zonaFonti;
       const g = st.grafici, periodo = `${st.da}|${st.a}`;
       if (!g.profilo) {
         g.profilo = grafico($("grafico-profilo"), cfgProfilo());

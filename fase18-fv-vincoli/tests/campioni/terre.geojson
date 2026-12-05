@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[12.4, 43.95], [12.6, 43.95], [12.6, 44.15], [12.4, 44.15], [12.4, 43.95]]]}, "properties": {"FID": 1}}], "numberMatched": 1, "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::4326"}}}

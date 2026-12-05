@@ -171,10 +171,15 @@ def territorio() -> None:
     import pandas as pd
     from meteo_storico import territorio as t
     v = t.verifica(pd.read_parquet(C.DATI / "comuni.parquet"))
+    # testi persi (vuoto al posto di «None» o «NA», archivi costruiti prima del 09/11/2026): si rimettono da soli in
+    # DATI e nella cartella di lavoro del clima, senza email (04/12/2026)
+    if v.get("testi_da_ripristinare"):
+        n = sum(t.ripara_cartella(c, v["testi_da_ripristinare"]) for c in {C.DATI, C.CLIMA_LAVORO})
+        log.info("territorio: %d testi persi rimessi nei comuni (None, NA…)", n)
     if v["da_aggiornare"]:
         avvisi.invia("comuni o confini da aggiornare",
                      "Variazioni rilevate (rieseguire la fase 3 `comuni` e `territorio-blocca`):\n"
-                     + json.dumps(v, indent=1, ensure_ascii=False))
+                     + json.dumps(v, indent=1, ensure_ascii=False, default=str))
 
 
 def anncsu() -> None:
@@ -307,7 +312,8 @@ def terna_api() -> dict:
     un 5xx: il ciclo riprova dopo TERNA_RIPROVA_MIN minuti."""
     from . import terna
     esito = terna.aggiorna()
-    if any(esito["righe"].values()):
+    esito["entsoe"] = entsoe()
+    if any(esito["righe"].values()) or esito["entsoe"].get("scaricati"):
         try:
             esito["carichi"] = carichi()
         except Exception as e:
@@ -315,6 +321,37 @@ def terna_api() -> dict:
             avvisi.invia("errore nei file di «Carichi elettrici»", f"{type(e).__name__}: {e}")
             esito["carichi"] = {"errore": f"{type(e).__name__}: {e}"}
     return esito
+
+
+def entsoe() -> dict:
+    """(04/12/2026) Produzione per fonte delle zone di mercato dalla ENTSO-E (fase 15, elettricita/entsoe.py) in
+    ENTSOE_DATI: i mesi che mancano (dal primo dell'archivio di Terna o da ENTSOE_DA) e gli ultimi ENTSOE_RIFAI mesi.
+    Senza ENTSOE_TOKEN non fa niente (riga nel registro, nessuna email); un errore manda un'email (senza il token)."""
+    if not C.ENTSOE_TOKEN:
+        log.info("ENTSO-E: ENTSOE_TOKEN mancante, fonti per zona non aggiornate")
+        return {"saltato": "ENTSOE_TOKEN mancante"}
+    try:
+        from elettricita import entsoe as E
+    except ImportError:
+        return {"saltato": "fase 15 senza entsoe.py"}
+    from . import terna
+    da = C.ENTSOE_DA
+    if not da:
+        mesi_t = sorted(p.stem for p in terna.cartella_serie().glob("carico_totale/*.parquet"))
+        da = mesi_t[0] if mesi_t else dt.datetime.now(ROMA).strftime("%Y-%m")
+    oggi = dt.datetime.now(ROMA).strftime("%Y-%m")
+    mesi = E._mesi_tra(da, oggi)
+    rifai = {f"{a}-{m:02d}" for a, m in mesi[-C.ENTSOE_RIFAI:]}
+    try:
+        es = E.scarica(C.ENTSOE_DATI, mesi, C.ENTSOE_TOKEN, rifai, massimo=C.ENTSOE_RICHIESTE)
+    except Exception as e:
+        log.warning("ENTSO-E: %s", e)
+        avvisi.invia("ENTSO-E: produzione per zona non scaricata", f"{type(e).__name__}: {e}\n\n"
+                     "La pagina «Carichi elettrici» resta con i dati di prima.")
+        return {"errore": f"{type(e).__name__}: {e}"}
+    log.info("ENTSO-E: %d file scaricati, %d mesi senza dati, %d richieste%s", len(es["scaricati"]), len(es["vuoti"]),
+             es["richieste"], " (il resto domani)" if es.get("interrotto") else "")
+    return {k: (len(v) if isinstance(v, list) else v) for k, v in es.items()} | {"scaricati": es["scaricati"][:50]}
 
 
 def _costruisci_carichi():
@@ -347,7 +384,11 @@ def carichi() -> dict:
     finale, nuova = C.SITO_DATI / "carichi", C.SITO_DATI / ".carichi_nuova"
     shutil.rmtree(nuova, ignore_errors=True)
     try:
-        esito = f(terna.cartella_serie(), nuova)
+        import inspect
+        if "entsoe" in inspect.signature(f).parameters and C.ENTSOE_DATI.is_dir():   # (04/12/2026) fonti per zona
+            esito = f(terna.cartella_serie(), nuova, C.ENTSOE_DATI)
+        else:
+            esito = f(terna.cartella_serie(), nuova)
     except NotImplementedError as e:
         shutil.rmtree(nuova, ignore_errors=True)
         log.warning("Carichi elettrici: costruisci_carichi non è ancora pronto (%s), niente pubblicato", e)

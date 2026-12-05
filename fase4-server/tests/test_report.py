@@ -759,3 +759,58 @@ def test_regola_file_excel_ods():
         assert cit in " ".join(solo_testo_odf(piede).split())                # 3. piè di stampa di ogni pagina
         assert 'style:master-page-name="Default"' in x
         assert not any(n.startswith("Object") for n in zipfile.ZipFile(io.BytesIO(b)).namelist())
+
+
+def test_pdf_nuova_pagina_e_indice():
+    """Sezioni su pagina nuova e indice con i numeri di pagina e i segnalibri (01/12/2026, relazione dei vincoli FV);
+    negli altri formati i due campi si ignorano."""
+    from pypdf import PdfReader
+    d = R.Documento(titolo="Prova dell'indice", sezioni=[
+        R.Sezione(titolo="Copertina", blocchi=[R.Paragrafo(testo="primo")]),
+        R.Sezione(titolo="Indice", nuova_pagina=True, indice=True),
+        R.Sezione(titolo="In breve", blocchi=[R.Paragrafo(testo="riassunto")]),
+        R.Sezione(titolo="Dettagli", nuova_pagina=True, blocchi=[R.Paragrafo(testo="dettagli")])],
+        fonti=[R.Fonte(testo="una fonte")])
+    r = PdfReader(io.BytesIO(R.genera(d, "pdf")))
+    assert len(r.pages) == 4
+    t = " ".join(r.pages[1].extract_text().split())
+    assert "Copertina 1" in t and "In breve 3" in t and "Dettagli 4" in t and "Fonti e attribuzioni 4" in t
+    assert [o.title for o in r.outline] == ["Copertina", "In breve", "Dettagli", "Fonti e attribuzioni"]
+    assert "Dettagli" in r.pages[3].extract_text() and "Dettagli" not in r.pages[2].extract_text()
+    for f in ("docx", "odt", "xlsx", "ods"):
+        assert R.genera(d, f)
+    # senza indice: niente segnalibri, come prima
+    d2 = R.Documento(titolo="x", sezioni=[R.Sezione(titolo="A", blocchi=[R.Paragrafo(testo="a")])])
+    assert not PdfReader(io.BytesIO(R.genera(d2, "pdf"))).outline
+
+
+def test_pdf_titolo_tabella_con_la_tabella():
+    """Il titolo di una tabella non resta in fondo a una pagina con la tabella sulla successiva (02/12/2026, caso
+    dell'allegato 1 della relazione dei vincoli FV): con qualunque quantità di testo prima, la pagina del titolo contiene
+    anche l'intestazione e la prima riga. Vale anche per i ChiaveValore con titolo."""
+    from pypdf import PdfReader
+    lunga = "PRIMARIGA " + " ".join(["testo lungo della prima riga che occupa molte linee"] * 30)
+    for n in range(18, 42, 2):
+        for blocco in (R.Tabella(titolo="TITOLOTABELLA di prova", intestazioni=["Valore", "Spiegazione"],
+                                 righe=[["uno", lunga], ["due", "corta"]]),
+                       R.ChiaveValore(titolo="TITOLOTABELLA di prova", voci=[R.Voce(chiave="uno", valore=lunga)])):
+            d = R.Documento(titolo="Prova", sezioni=[R.Sezione(titolo="A", blocchi=[
+                R.Paragrafo(testo=f"riempitivo {i}") for i in range(n)] + [blocco])])
+            pagine = [" ".join((p.extract_text() or "").split()) for p in PdfReader(io.BytesIO(R.genera(d, "pdf"))).pages]
+            con_titolo = [i for i, p in enumerate(pagine) if "TITOLOTABELLA" in p]
+            assert len(con_titolo) == 1, n
+            assert "PRIMARIGA" in pagine[con_titolo[0]], (n, type(blocco).__name__)
+
+
+def test_pdf_paragrafo_non_staccato_dal_suo_elenco():
+    # 03/12/2026: un paragrafo seguito da un elenco non resta da solo in fondo alla pagina (allegato 1 dei vincoli FV,
+    # «Quadro nazionale – in breve»); si prova con un numero crescente di righe di riempimento
+    from pypdf import PdfReader
+    for n in range(30, 75):
+        blocchi = [{"tipo": "paragrafo", "testo": f"Riga di riempimento numero {i}."} for i in range(n)]
+        blocchi += [{"tipo": "paragrafo", "testo": "QUADRONAZIONALE in breve."},
+                    {"tipo": "elenco", "voci": ["PRIMAVOCE dell'elenco.", "seconda voce."]}]
+        d = R.Documento.model_validate({**ESEMPIO, "sezioni": [{"titolo": "Allegato", "blocchi": blocchi}]})
+        pagine = [p.extract_text() for p in PdfReader(io.BytesIO(R.genera(d, "pdf"))).pages]
+        dove = [i for i, t in enumerate(pagine) if "QUADRONAZIONALE" in t]
+        assert dove and "PRIMAVOCE" in pagine[dove[0]], n

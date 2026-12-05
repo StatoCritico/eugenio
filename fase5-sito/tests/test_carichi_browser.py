@@ -32,7 +32,7 @@ import costruisci_pagine as C  # noqa: E402
 def test_menu_e_pagina():
     t = (C.PARTI / "testata.html").read_text(encoding="utf-8")
     assert t.count('href="carichi.html"') == 2
-    assert re.search(r'href="carichi.html">Carichi elettrici</a>', t)      # 23/11/2026: non più sperimentale
+    assert re.search(r'href="carichi.html">Carichi elettrici nazionali</a>', t)      # 23/11/2026: non più sperimentale; 30/11: «nazionali»
     assert t.index('href="carichi.html"') > t.index('href="elettricita.html"')        # dopo «Produzione e consumi»
     s = (SITO / "carichi.html").read_text(encoding="utf-8")
     assert '<p class="gruppo-servizio">Statistiche</p>' in s and "Servizio sperimentale non ancora verificato" not in s
@@ -552,7 +552,7 @@ def test_energia_rinnovabile(browser, base, dati):
     assert "Energia da fonti rinnovabili (Italia)" in testo and f"{twh} TWh" in testo, testo
     assert f"{quota} della produzione nazionale" in testo and "della richiesta dell'Italia" in testo, (quota, testo)
     nota = pg.locator("#nota-rinnovabili").inner_text()
-    for parola in ("bioenergie", "idroelettrico", "pompaggio", "esclusi il termoelettrico", "produzione nazionale", "solo per l'Italia"):
+    for parola in ("bioenergie", "idroelettrico", "pompaggio", "esclusi il termoelettrico", "produzione nazionale", "Valori dell'Italia (Terna)"):
         assert parola in nota, parola
     # fonti spente e zona: lo stesso valore
     pg.locator('#grafico-assoluti input[data-fonte="fv"]').uncheck()
@@ -562,3 +562,33 @@ def test_energia_rinnovabile(browser, base, dati):
     assert pg.locator("#riepilogo-carichi > div").count() == 6
     assert f"{twh} TWh" in pg.locator("#riepilogo-carichi > div").nth(4).inner_text()
     assert errori == []
+
+
+@pytest.fixture(scope="module")
+def dati_zone(tmp_path_factory):
+    """(04/12/2026) Come `dati`, più l'archivio ENTSO-E della Sicilia (FV 300 MW, gas 500 MW) per settembre e ottobre."""
+    from elettricita import carichi as K
+    import test_carichi as T
+    tmp = tmp_path_factory.mktemp("car_zone")
+    ent = tmp / "entsoe"
+    ent.mkdir()
+    for a, m in ((2026, 9), (2026, 10)):
+        t0, n = K._griglia(a, m)
+        righe = [[(t0 + i * K.QUARTO).strftime("%Y-%m-%dT%H:%MZ"), p, v] for i in range(n) for p, v in (("B16", 300), ("B04", 500))]
+        (ent / f"A75_SICI_{a}-{m:02d}.json").write_text(json.dumps({"zona": "SICI", "mese": f"{a}-{m:02d}", "righe": righe}))
+    K.costruisci_carichi(T._archivio(tmp), tmp / "out", ent)
+    return tmp / "out"
+
+
+def test_fonti_della_zona_da_entsoe(browser, base, dati_zone):
+    pg, errori = _pagina(browser, base, dati_zone)
+    assert "Italia" in pg.locator("#titolo-fonti").inner_text()
+    pg.select_option("#carichi-zona", "SICI")
+    pg.wait_for_function("() => document.getElementById('titolo-fonti').textContent.includes('Sicilia')")
+    assert pg.locator("#nota-zona-fonti").is_hidden()
+    testo = pg.locator("#riepilogo-carichi > div").nth(4).inner_text()
+    assert "Energia da fonti rinnovabili (Sicilia)" in testo and "38 % della produzione della zona" in testo, testo
+    pg.select_option("#carichi-zona", "NORD")             # zona senza dati ENTSO-E: fonti dell'Italia e nota
+    pg.wait_for_function("() => document.getElementById('titolo-profilo').textContent.includes('Nord')")
+    assert "Italia" in pg.locator("#titolo-fonti").inner_text() and pg.locator("#nota-zona-fonti").is_visible()
+    assert not errori, errori

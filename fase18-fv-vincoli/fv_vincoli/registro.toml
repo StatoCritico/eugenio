@@ -1,0 +1,2939 @@
+# Registro degli strati della fase 18 – Valutazione vincoli per fotovoltaico a terra (§ 3 del contratto, CONTRATTO.md).
+#
+# Una tabella [[strato]] per strato, un blocco per strato separato da una riga vuota: ogni agente aggiunge i suoi IN FONDO,
+# sotto un commento col suo gruppo (A ambiente/paesaggio, B rischi/suolo/sole, C aree idonee, D impianti FV e cumulo), così
+# l'unione dei rami non tocca le righe degli altri. Letto e controllato da fv_vincoli.registro() (campi obbligatori: id,
+# nome, gruppo, effetto, fonte, licenza, modulo; gruppi e effetti ammessi sotto; id unici).
+#
+# Campi:
+#   id           nome del file <id>.sqlite nella cartella dei dati (/srv/energia/dati/fv_vincoli)
+#   nome         nome leggibile (pagina e relazione)
+#   gruppo       ambiente | paesaggio | beni_culturali | rischi | suolo | idonee | cumulo | rete | sole
+#   effetto      esclude | condiziona | segnala | idonea | informa
+#                («esclude»: la parte coperta, con la fascia, si toglie dalla superficie utilizzabile)
+#   norma        riferimento normativo breve, verificato
+#   origine_effetto  «legge» | «decisione» (decisione di Paolo, 02/12/2026, D17): «legge» = l'effetto della lettura «norma»
+#                è imposto da una norma (divieto, fascia, autorizzazione); «decisione» = scelta di Paolo/EuGEnio (letture
+#                prudenti, Natura 2000 e parchi V5, soglie, criteri tecnici). La parte in più della lettura «prudente» è
+#                sempre «decisione». Gli effetti di legge non si possono allentare con «Personalizza» (lucchetto nella
+#                pagina; la rotta ignora la scelta con un avviso); le decisioni sì, fino al minimo di legge.
+#   effetto_legge    (facoltativo) minimo di legge quando l'effetto della lettura «norma» è una decisione più severa
+#                (es. Natura 2000: esclude per V5, per legge «condiziona» con la VIncA); con origine «legge» vale `effetto`
+#   norma_effetto    (facoltativo) norma che impone il minimo di legge, se diversa da `norma`
+#   fascia_m     fascia di rispetto attorno all'elemento (0 = solo sovrapposizione)
+#   vicino_m     entro questa distanza l'esito è «vicino» (segnalato, non escluso)
+#   fonte, url, licenza, attribuzione, copertura (nazionale | <regione>), note
+#   fonte_altrove (facoltativo, strati con fonti solo regionali: copertura = elenco di regioni) dove cercare il dato
+#                fuori dalle regioni coperte: lo usa l'allegato 2 al posto di fonte e url, che nominano altre regioni
+#                (02/12/2026); fuori copertura le fonti regionali non vanno nemmeno in «Fonti e attribuzioni»
+#   mostrabile   false se la licenza non permette di mostrare o servire le geometrie (rotta /api/fv-vincoli/strati)
+#   modulo       modulo di fv_vincoli che lo scarica e lo costruisce (scarica(dest), costruisci(dest)) e, se ha valuta(),
+#                lo valuta; senza valuta() lo strato si valuta in modo generico (archivio.valuta_strato)
+#
+# Esempio (commentato: lo strato vero lo aggiunge l'agente A):
+#
+# [[strato]]
+# id = "natura2000"
+# nome = "Rete Natura 2000 (SIC, ZSC, ZPS)"
+# gruppo = "ambiente"
+# effetto = "esclude"
+# norma = "Dir. 92/43/CEE e 2009/147/CE; D.Lgs. 190/2024 art. 11-bis"
+# fascia_m = 0
+# vicino_m = 3000
+# fonte = "MASE"
+# url = "https://www.mase.gov.it/"
+# licenza = "CC BY 4.0"
+# attribuzione = "Rete Natura 2000: MASE (CC BY 4.0)"
+# copertura = "nazionale"
+# mostrabile = true
+# modulo = "strati_ambiente"
+# note = ""
+
+# ------------------------------------------------------------------------------------------------ agente E (prove)
+# Nessuno strato vero: quelli dei gruppi li aggiungono gli agenti A–D qui sotto.
+[[strato]]
+id = "autostrade"
+nome = "Autostrade (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. e) e l) n. 2 (300 m); DPR 495/1992 art. 26 (fascia 60 m)"
+fascia_m = 0
+vicino_m = 1000
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "Assi highway=motorway: «autostrada» con sigla A…, «raccordo» RA…, «altra_autostrada» (tangenziali classificate autostrada), «svincolo»; aree di servizio («area_autostradale»). Esiti con `fasce` (300 m e 60 m)."
+
+[[strato]]
+id = "strade_principali"
+nome = "Superstrade e strade extraurbane principali (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "L.R. Piemonte 15/2026 art. 4 c. 1 lett. d) (150 m); DPR 495/1992 art. 26 (fascia 40 m tipo B)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "highway=trunk: «superstrada» se a carreggiate separate con almeno 2 corsie per senso (oneway e lanes ≥ 2), altrimenti «extraurbana_principale»."
+
+[[strato]]
+id = "ferrovie"
+nome = "Ferrovie e aree ferroviarie (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. e); DPR 753/1980 art. 49 (30 m)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "Linee railway=rail e narrow_gauge («linea»), dismesse («linea_dismessa»), aree landuse=railway («area_ferroviaria»). L'idoneità dipende dalla disponibilità del sito (FS, gestori), non dalla distanza."
+
+[[strato]]
+id = "zone_industriali"
+nome = "Zone industriali, artigianali e commerciali (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 4; L.R. Piemonte 15/2026 art. 4 c. 1 lett. c) (350 m)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "landuse=industrial («industriale»), commercial e retail («commerciale»): indizio della destinazione urbanistica, da confermare col CDU."
+
+[[strato]]
+id = "stabilimenti"
+nome = "Stabilimenti e impianti industriali (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 1 (stabilimenti ex art. 268 D.Lgs. 152/2006 e aree agricole entro 350 m)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "man_made=works («stabilimento»), power=plant non rinnovabili («centrale»), impianti di gestione dei rifiuti («trattamento_rifiuti»): l'autorizzazione alle emissioni va verificata."
+
+[[strato]]
+id = "aeroporti"
+nome = "Aeroporti (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. f) (sedimi aeroportuali, verifiche ENAC)"
+fascia_m = 0
+vicino_m = 5000
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "aeroway=aerodrome: «aeroporto» (internazionali, regionali, pubblici o con codice IATA), «militare», «aviosuperficie»."
+
+[[strato]]
+id = "discariche"
+nome = "Discariche (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. d) (chiuse o ripristinate)"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "landuse=landfill: OpenStreetMap non dice se la discarica è chiusa o ripristinata."
+
+[[strato]]
+id = "servizio_idrico"
+nome = "Impianti del servizio idrico (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l) n. 7"
+fascia_m = 0
+vicino_m = 500
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "man_made=wastewater_plant («depuratore») e water_works («potabilizzatore»)."
+
+[[strato]]
+id = "stazioni_elettriche"
+nome = "Cabine primarie e stazioni elettriche (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "Leggi regionali: Sicilia L.R. 21/2026 (500 m), Liguria L.R. 12/2026 (300 m), Puglia DDL 31/2026 (300 m, non pubblicato)"
+fascia_m = 0
+vicino_m = 1000
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "power=substation ≥ 40 kV: «stazione_rtn» (≥ 220 kV o gestore Terna), «cabina_primaria» (40–150 kV); escluse trazione, industriali e cabine secondarie. Non sostituisce le cabine primarie della fase 7 né le aree del GSE."
+
+[[strato]]
+id = "impianti_fv_osm"
+nome = "Impianti fotovoltaici a terra esistenti – OpenStreetMap (cumulo)"
+gruppo = "cumulo"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "D.Lgs. 152/2006, all. VII alla parte II (impatti cumulativi); in Puglia D.G.R. 2122/2012 e D.D. Servizio Ecologia 162/2014 (IPC, Criterio A)"
+fascia_m = 0
+vicino_m = 3000
+fonte = "OpenStreetMap (+ ISPRA, carta dei cambiamenti, se usata)"
+url = "https://download.geofabrik.de/europe/italy-latest.osm.pbf"
+licenza = "ODbL 1.0"
+attribuzione = "© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "cumulo"
+note = "Impianti a terra ≥ 2.000 m², potenza stimata dalla superficie (0,45 MWp/ha entro il 2017, 0,65 dal 2018, 0,50 se l'anno non si sa). L'esito di cumulo.valuta vale per i due archivi (OSM + solo TZ-SAM, unione al volo). Per la mappa usare cumulo.strato_mappa (GeoJSON per fonte con attribuzione)."
+
+[[strato]]
+id = "impianti_fv_tzsam"
+nome = "Impianti fotovoltaici a terra esistenti – TransitionZero TZ-SAM (cumulo)"
+gruppo = "cumulo"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "D.Lgs. 152/2006, all. VII alla parte II (impatti cumulativi)"
+fascia_m = 0
+vicino_m = 3000
+fonte = "TransitionZero Solar Asset Mapper (TZ-SAM)"
+url = "https://zenodo.org/records/11368204"
+licenza = "CC BY-NC 4.0"
+attribuzione = "TransitionZero Solar Asset Mapper, TransitionZero (CC BY-NC 4.0); dati modificati da EuGEnio (vedi tabella info dell'archivio)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "cumulo"
+note = "Archivio separato, mai unito a OSM in un file (decisione del 30/11/2026). Solo uso non commerciale: ogni numero o geometria TZ-SAM porta la nota «include dati TZ-SAM, CC BY-NC 4.0» e la menzione delle modifiche; nei conteggi e in mappa solo gli impianti che non sono già in OSM. Mostrare con cumulo.strato_mappa, non con la rotta generica (che non aggiunge la nota NC)."
+
+[[strato]]
+id = "econnextion"
+nome = "Progetti FV in iter di connessione per comune (Terna Econnextion)"
+gruppo = "cumulo"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "Delibera ARG/elt 99/08 dell'ARERA (TICA): stati dell'iter di connessione (STMG, STMD)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Terna, Econnextion (Download Center, connessioni FER per comune)"
+url = "https://dati.terna.it/download-center#/connessioni/fer"
+licenza = "dati Terna: solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati Terna Econnextion"
+copertura = "nazionale"
+mostrabile = false
+modulo = "concorrenza"   # 02/12/2026, unione delle tappe: l'esito per il registro lo dà concorrenza.valuta (tappa 4)
+note = "Solo sul server (/srv/energia/dati/fv_vincoli/econnextion.sqlite), mai nel repository; il radar mostra solo somme per stato sui comuni del cerchio (decisione del 20/11/2026)."
+
+[[strato]]
+id = "natura2000"
+nome = "Rete Natura 2000 (SIC, ZSC, ZPS)"
+gruppo = "ambiente"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.P.R. 357/1997 art. 5 (valutazione di incidenza)"
+norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze); esclude per decisione di Paolo del 30/11/2026 (V5), anche nella lettura «norma»"
+fascia_m = 0
+vicino_m = 2000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
+fonte = "Agenzia europea dell'ambiente (EEA) – Natura 2000 (vector), version end 2024"
+url = "https://sdi.eea.europa.eu/catalogue/srv/api/records/91357f39-7866-41ce-b447-43905c364ec8"
+licenza = "CC BY 4.0"
+attribuzione = "Natura 2000 (vector) – version end 2024, © DG Environment / European Environment Agency, CC BY 4.0, https://doi.org/10.2909/91357f39-7866-41ce-b447-43905c364ec8"
+anno = "2024"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_ambiente"
+note = "Perimetri trasmessi dall'Italia alla Commissione a fine 2024; la trasmissione MASE di dicembre 2025 (https://download.mase.gov.it/Natura2000/Trasmissione%20CE_dicembre2025/) non si usa: licenza «solo fini non commerciali, vietate distribuzione e modifiche». Entro 2 km: segnalato perché la VINCA può servire anche fuori dal sito."
+
+[[strato]]
+id = "aree_protette"
+nome = "Aree naturali protette (parchi nazionali e regionali, riserve, altre aree EUAP)"
+gruppo = "ambiente"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "L. 394/1991 art. 13 (nulla osta dell'Ente gestore)"
+nota_scelta = "Parchi e riserve abbassati dall'analista: in zona A (riserva integrale) gli impianti non sono ammessi: verificare la zonizzazione del piano del parco (decisione di Paolo, 02/12/2026, DE)."
+norma = "L. 394/1991 artt. 11, 12, 13 e 32 (regolamento e piano del parco, nulla osta dell'Ente, aree contigue); leggi regionali sulle aree protette; anche bene paesaggistico (D.Lgs. 42/2004 art. 142 c. 1 f)"
+fascia_m = 0
+vicino_m = 1000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
+fonte = "Agenzia europea dell'ambiente (EEA) – Nationally designated areas (CDDA/NatDA), solo Italia"
+url = "https://www.eea.europa.eu/data-and-maps/data/nationally-designated-areas-national-cdda-5"
+licenza = "CC BY 4.0"
+attribuzione = "Nationally designated areas (NatDA), © European Environment Agency (EEA), CC BY 4.0"
+anno = "2026"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_ambiente"
+note = "Esclude in entrambe le letture (decisione V5 di Paolo, 30/11/2026). I piani dei parchi di regola vietano il FV a terra nelle zone A e B; nelle zone C e D e nelle aree contigue può essere ammesso con il nulla osta dell'Ente: verificare il piano e il regolamento. Ripiego (se l'EEA non risponde): parchi nazionali e regionali del SITAP (senza riserve; licenza non dichiarata)."
+
+[[strato]]
+id = "iba"
+nome = "Important Bird Areas (IBA)"
+gruppo = "ambiente"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "decisione"
+norma = "Nessun vincolo proprio: inventario BirdLife/LIPU che la Corte di giustizia UE usa come riferimento per le ZPS (C-3/96, C-378/01); da considerare nella VIA e nella VINCA"
+fascia_m = 0
+vicino_m = 1000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
+fonte = "Geoportale nazionale (MASE) – IBA 2025"
+url = "http://wms.pcn.minambiente.it/ogc?map=/ms_ogc/wfs/IBA.map&service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (Geoportale nazionale, MASE; inventario BirdLife International / LIPU)"
+attribuzione = "IBA – Important Bird Areas 2025, BirdLife International / LIPU, dal Geoportale nazionale del MASE"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_ambiente"
+note = "Licenza non dichiarata: solo elaborazioni (decisione del 20/11/2026)."
+
+[[strato]]
+id = "ramsar"
+nome = "Zone umide di importanza internazionale (Ramsar)"
+gruppo = "ambiente"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "Convenzione di Ramsar (D.P.R. 448/1976); bene paesaggistico D.Lgs. 42/2004 art. 142 c. 1 i; di regola anche sito Natura 2000 o area protetta"
+fascia_m = 0
+vicino_m = 1000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
+fonte = "Geoportale nazionale (MASE) – Siti protetti, zone umide di importanza internazionale (Ramsar)"
+url = "http://wms.pcn.minambiente.it/ogc?map=/ms_ogc/wfs/RAMSAR.map&service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (Geoportale nazionale, MASE)"
+attribuzione = "Zone umide Ramsar, Ministero dell'ambiente e della sicurezza energetica – Geoportale nazionale"
+anno = ""
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_ambiente"
+note = "Licenza non dichiarata: solo elaborazioni. Perimetri dei decreti di designazione (campo «designatio»)."
+
+# ------------------------------------------------------------------------------------------------ paesaggio
+
+[[strato]]
+id = "paesaggio_136"
+nome = "Immobili e aree di notevole interesse pubblico (D.Lgs. 42/2004 art. 136)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136, 140-141 e 146 (autorizzazione paesaggistica); fuori dalle aree idonee con la fascia di 500 m per il FV (D.Lgs. 190/2024 art. 11-bis, D.L. 175/2025 conv. L. 4/2026)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – SITAP (vincoli ex L. 1497/1939 e piani paesaggistici regionali)"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (SITAP, MiC)"
+attribuzione = "SITAP – Sistema informativo territoriale ambientale e paesaggistico, Ministero della cultura (cartografia ricognitiva, non certificativa)"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = "Cartografia ricognitiva del Ministero, non certificativa: fa fede il decreto di vincolo. Dentro 500 m il terreno non è area idonea (procedura ordinaria)."
+
+[[strato]]
+id = "paesaggio_142_acque"
+nome = "Territori costieri, contermini ai laghi e fasce dei corsi d'acqua (art. 142 c. 1 a, b, c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 a (300 m dalla battigia del mare), b (300 m dai laghi), c (150 m dai corsi d'acqua degli elenchi delle acque pubbliche) e art. 146; esclusioni del c. 2 non considerate; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – SITAP (fasce fluviali nazionali e strati regionali); costa ricostruita da OpenStreetMap"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (SITAP, MiC); costa: ODbL 1.0 (© OpenStreetMap contributors)"
+attribuzione = "SITAP, Ministero della cultura; fascia costiera ricostruita da dati © OpenStreetMap contributors (ODbL)"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = "Fiumi 150 m: strato nazionale del SITAP più i piani regionali. Laghi: solo dove la Regione l'ha dato al SITAP (mancano Liguria, Umbria, Abruzzo, Molise, Sicilia, Valle d'Aosta, Trentino-Alto Adige). Costa: piani regionali più la fascia ricostruita da OpenStreetMap, da verificare."
+
+[[strato]]
+id = "paesaggio_142_boschi"
+nome = "Territori coperti da foreste e boschi (art. 142 c. 1 g)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 g e art. 146; D.Lgs. 34/2018 artt. 3 e 8 (trasformazione del bosco solo autorizzata e con compensazione); definizione di bosco delle leggi regionali"
+fascia_m = 0
+vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – SITAP (boschi della banca dati VAS-VIA e strati regionali)"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (SITAP, MiC)"
+attribuzione = "SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = "Lettura prudente «esclude» (come la fase 17 per l'Emilia-Romagna): il FV a terra in bosco richiede la trasformazione del bosco, quasi mai concessa per un impianto. Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto."
+
+[[strato]]
+id = "paesaggio_142_montagne"
+nome = "Montagne oltre 1.600 m (Alpi) e 1.200 m (Appennini e isole), ghiacciai e circhi glaciali (art. 142 c. 1 d, e)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 d ed e e art. 146; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 0
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – SITAP (zone altimetriche nazionali e strati regionali)"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (SITAP, MiC)"
+attribuzione = "SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = "Le zone altimetriche del SITAP coprono tutta Italia; con il DTM 5 m (fase 4, terreno.py) si può controllare la quota del terreno."
+
+[[strato]]
+id = "paesaggio_142_umide"
+nome = "Zone umide (art. 142 c. 1 i)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 i (zone umide del D.P.R. 448/1976) e art. 146"
+fascia_m = 0
+vicino_m = 300
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – SITAP (zone umide nazionali e strati regionali)"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (SITAP, MiC)"
+attribuzione = "SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = "Lettura prudente «esclude» (come la fase 17): zone umide escluse."
+
+[[strato]]
+id = "paesaggio_142_usi_civici"
+nome = "Usi civici e università agrarie (art. 142 c. 1 h)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 h e art. 146; L. 168/2017 (domini collettivi inalienabili, mutamento di destinazione solo autorizzato); L. 1766/1927"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – SITAP (punti nazionali e strati regionali)"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (SITAP, MiC)"
+attribuzione = "SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = "Carta molto incompleta (punti indicativi e pochi piani regionali): l'assenza non prova che il terreno sia libero da usi civici; serve il certificato del Comune o del commissario."
+
+[[strato]]
+id = "paesaggio_142_vulcani"
+nome = "Vulcani (art. 142 c. 1 l)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 l e art. 146"
+fascia_m = 0
+vicino_m = 0
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – SITAP"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (SITAP, MiC)"
+attribuzione = "SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = ""
+
+[[strato]]
+id = "paesaggio_142_archeo"
+nome = "Zone di interesse archeologico (art. 142 c. 1 m)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 m e art. 146 (autorizzazione paesaggistica con parere della Soprintendenza); fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – SITAP (strato nazionale e piani regionali)"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (SITAP, MiC)"
+attribuzione = "SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = "Lo strato nazionale ha poche zone (44): dove manca il piano regionale vedere anche le aree archeologiche vincolate (beni culturali)."
+
+# ------------------------------------------------------------------------------------------------ beni culturali
+
+[[strato]]
+id = "beni_culturali_vincolati"
+nome = "Beni culturali dichiarati e tutela indiretta (Vincoli in Rete)"
+gruppo = "beni_culturali"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 10, 13, 21 e 45 (beni dichiarati, autorizzazione della Soprintendenza, prescrizioni di tutela indiretta); fascia di 500 m esclusa dalle aree idonee per il FV (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – Vincoli in Rete, dal SITAP"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (Vincoli in Rete / SITAP, MiC)"
+attribuzione = "Vincoli in Rete e SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = "Beni di classe «di interesse culturale» (con dichiarazione o verifica positiva), quasi tutti punti: la distanza vale dal punto, non dal perimetro del bene."
+
+[[strato]]
+id = "beni_culturali_schedati"
+nome = "Beni culturali catalogati senza dichiarazione (Vincoli in Rete)"
+gruppo = "beni_culturali"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "Da verificare: i beni pubblici o di enti senza scopo di lucro con più di 70 anni sono tutelati fino alla verifica (D.Lgs. 42/2004 artt. 10 c. 1 e 12)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – Vincoli in Rete, dal SITAP"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (Vincoli in Rete / SITAP, MiC)"
+attribuzione = "Vincoli in Rete e SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = ""
+
+[[strato]]
+id = "aree_archeologiche"
+nome = "Aree e zone archeologiche vincolate"
+gruppo = "beni_culturali"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 10, 13 e 21 (ogni intervento autorizzato dalla Soprintendenza); fascia di 500 m esclusa dalle aree idonee per il FV (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Ministero della cultura – Vincoli in Rete (aree archeologiche vincolate), dal SITAP"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (Vincoli in Rete / SITAP, MiC)"
+attribuzione = "Vincoli in Rete e SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = "Lettura prudente «esclude»: in un'area archeologica vincolata pali e scavi di un impianto a terra non sono di regola autorizzabili."
+
+[[strato]]
+id = "unesco"
+nome = "Siti UNESCO e zone tampone"
+gruppo = "beni_culturali"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "decisione"
+norma = "Convenzione UNESCO del 1972 (L. 184/1977); L. 77/2006 (piani di gestione); le zone tampone non sono un vincolo di per sé"
+fascia_m = 0
+vicino_m = 1000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
+fonte = "Ministero della cultura – SITAP"
+url = "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (SITAP, MiC)"
+attribuzione = "SITAP, Ministero della cultura"
+anno = "2025"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_paesaggio"
+note = ""
+
+[[strato]]
+id = "frane_pai_p4"
+nome = "Pericolosità da frana PAI molto elevata (P4)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P4"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI dell'Autorità di bacino distrettuale (nuove opere di regola vietate)"
+fascia_m = 0
+vicino_m = 200
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI (v. 5.0 – 2024) – Piattaforma IdroGEO (CC BY 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = "Valore legale nelle carte e nelle norme dell'Autorità di bacino distrettuale; la mosaicatura ISPRA ha valenza tecnico-scientifica."
+
+[[strato]]
+id = "frane_pai_p3"
+nome = "Pericolosità da frana PAI elevata (P3)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P3"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (opere pubbliche o di interesse pubblico ammesse in casi limitati, con studio di compatibilità geologica)"
+fascia_m = 0
+vicino_m = 200
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI (v. 5.0 – 2024) – Piattaforma IdroGEO (CC BY 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = "Esclusione proposta (decisione V8): molti PAI ammettono in P3 le opere di interesse pubblico non altrimenti localizzabili."
+
+[[strato]]
+id = "frane_pai_p2"
+nome = "Pericolosità da frana PAI media (P2)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P2"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (studio di compatibilità geologica e geotecnica)"
+fascia_m = 0
+vicino_m = 100
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI (v. 5.0 – 2024) – Piattaforma IdroGEO (CC BY 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = ""
+
+[[strato]]
+id = "frane_pai_p1"
+nome = "Pericolosità da frana PAI moderata (P1)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P1"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (di regola rinvio agli strumenti urbanistici)"
+fascia_m = 0
+vicino_m = 0
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI (v. 5.0 – 2024) – Piattaforma IdroGEO (CC BY 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = ""
+
+[[strato]]
+id = "frane_pai_aa"
+nome = "Aree di attenzione PAI per frana (AA)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["AA"]
+norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (aree da studiare; in alcuni PAI equiparate a P4 fino allo studio)"
+fascia_m = 0
+vicino_m = 100
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI v5.0 (2024), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da frana PAI (v. 5.0 – 2024) – Piattaforma IdroGEO (CC BY 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = ""
+
+[[strato]]
+id = "alluvioni_p3"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Pericolosità idraulica elevata (P3, alluvioni frequenti, Tr 20–50 anni)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+classi = ["P3"]
+norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE): PGRA; D.Lgs. 152/2006 art. 65 e 67: norme dei PAI delle Autorità di bacino distrettuali"
+fascia_m = 0
+vicino_m = 200
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità idraulica v5.0 (2020), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY-SA 4.0"
+attribuzione = "ISPRA – Mosaicatura delle aree a pericolosità idraulica (v. 5.0 – 2020), https://idrogeo.isprambiente.it (CC BY-SA 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = "CC BY-SA: i dati derivati (archivio, estratti) si distribuiscono con la stessa licenza. Scenario P3 non disponibile nel 2020 per la ex AdB regionale delle Marche."
+
+[[strato]]
+id = "alluvioni_p2"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Pericolosità idraulica media (P2, alluvioni poco frequenti, Tr 100–200 anni)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P2"]
+norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE): PGRA; D.Lgs. 152/2006 art. 65 e 67: studio di compatibilità idraulica"
+fascia_m = 0
+vicino_m = 100
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità idraulica v5.0 (2020), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY-SA 4.0"
+attribuzione = "ISPRA – Mosaicatura delle aree a pericolosità idraulica (v. 5.0 – 2020), https://idrogeo.isprambiente.it (CC BY-SA 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = "Gli scenari sono annidati (P3 ⊂ P2 ⊂ P1): non vanno sommati."
+
+[[strato]]
+id = "alluvioni_p1"
+nome = "Pericolosità idraulica bassa (P1, scarsa probabilità o eventi estremi)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P1"]
+norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE): PGRA"
+fascia_m = 0
+vicino_m = 0
+fonte = "ISPRA – Mosaicatura nazionale delle aree a pericolosità idraulica v5.0 (2020), piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY-SA 4.0"
+attribuzione = "ISPRA – Mosaicatura delle aree a pericolosità idraulica (v. 5.0 – 2020), https://idrogeo.isprambiente.it (CC BY-SA 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = ""
+
+[[strato]]
+id = "iffi_frane"
+nome = "Frane dell'Inventario dei fenomeni franosi in Italia (IFFI)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "decisione"
+norma = "Inventario conoscitivo (non vincolante): base dei PAI"
+fascia_m = 0
+vicino_m = 100
+fonte = "ISPRA e Regioni/Province autonome – Inventario dei fenomeni franosi in Italia IFFI, piattaforma IdroGEO"
+url = "https://idrogeo.isprambiente.it/app/page/open-data"
+licenza = "CC BY-SA 4.0"
+attribuzione = "ISPRA – Regioni e Province autonome. Inventario dei Fenomeni Franosi in Italia - IFFI. idrogeo.isprambiente.it (CC BY-SA 4.0)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = "Poligoni delle frane (~498.000); aggiornamento diverso per regione."
+
+[[strato]]
+id = "vincolo_idrogeologico"
+nome = "Vincolo idrogeologico (R.D.L. 3267/1923)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "R.D.L. 3267/1923 art. 1 e 7, R.D. 1126/1926; leggi forestali regionali: autorizzazione ai movimenti di terreno"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regioni Piemonte (2016), Puglia (SIT), Friuli-Venezia Giulia (2010), Sardegna (Corpo forestale, Geoportale)"
+url = "https://www.geoportale.piemonte.it/"
+licenza = "Piemonte CC BY 4.0; Puglia non dichiarata; Friuli-Venezia Giulia citazione della fonte; Sardegna IODL 2.0 (da confermare)"
+attribuzione = "Vincolo idrogeologico: Regione Piemonte (CC BY 4.0), Regione Puglia – SIT, Regione Autonoma Friuli Venezia Giulia, Regione Autonoma della Sardegna – CFVA"
+copertura = "Piemonte, Puglia, Friuli-Venezia Giulia, Sardegna"
+fonte_altrove = "Regione (servizio forestale) o Comune: perimetri del vincolo idrogeologico (nessun mosaico nazionale)"
+mostrabile = false
+modulo = "strati_rischi"
+note = "Nessun mosaico nazionale. Altre regioni: esito non disponibile con il motivo. mostrabile=false per la licenza non dichiarata della Puglia."
+
+[[strato]]
+id = "incendi_regionali"
+nome = "Boschi e pascoli percorsi dal fuoco negli ultimi 15 anni (rilievi regionali)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "L. 353/2000 art. 10 c. 1 (testo in vigore dal 9/11/2021): zone boscate e pascoli percorsi dal fuoco, destinazione invariata per almeno 15 anni e, per 10 anni, divieto di edifici, strutture e infrastrutture per insediamenti civili e attività produttive (salvo previsioni urbanistiche anteriori all'incendio); i seminativi e gli altri soprassuoli non sono vincolati"
+norma_url = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2000-11-21;353~art10!vig=2026-11-30"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regioni: Sardegna (Corpo forestale e di vigilanza ambientale, tipologie dei soprassuoli 2005–2025), Friuli-Venezia Giulia (superfici boscate e pascoli bruciati 2010–2026), Basilicata (RSDI, boschi e pascoli 2004–2025)"
+url = "https://www.sardegnageoportale.it/"
+licenza = "Sardegna IODL 2.0 (da confermare); Friuli-Venezia Giulia non indicata; Basilicata IODL 2.0"
+attribuzione = "Aree percorse dal fuoco: Regione Autonoma della Sardegna – CFVA; Regione Autonoma Friuli Venezia Giulia – Corpo forestale regionale; Regione Basilicata – RSDI (IODL 2.0)"
+copertura = "Sardegna, Friuli-Venezia Giulia, Basilicata"
+fonte_altrove = "catasto comunale delle aree percorse dal fuoco (L. 353/2000 art. 10); rilievi regionali dei Carabinieri forestali"
+mostrabile = false
+modulo = "strati_rischi"
+note = "Solo boschi e pascoli (gli unici soprassuoli vincolati dall'art. 10) degli ultimi 15 anni. Fonte ufficiale: il catasto comunale delle aree percorse dal fuoco (art. 10 c. 2). mostrabile=false per la licenza non indicata del Friuli-Venezia Giulia."
+
+[[strato]]
+id = "incendi_effis"
+nome = "Aree percorse dal fuoco (EFFIS, dal 2016, incendi di almeno ~30 ha)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "decisione"
+norma = "L. 353/2000 art. 10 c. 1 (testo in vigore dal 9/11/2021): vincoli solo su zone boscate e pascoli (15 anni destinazione, 10 anni edificazione); fonte ufficiale il catasto comunale"
+norma_url = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2000-11-21;353~art10!vig=2026-11-30"
+fascia_m = 0
+vicino_m = 0
+fonte = "Copernicus Emergency Management Service – EFFIS (JRC), aree percorse MODIS/VIIRS"
+url = "https://forest-fire.emergency.copernicus.eu/applications/data-and-services"
+licenza = "CC BY 4.0"
+attribuzione = "© Unione europea, Copernicus Emergency Management Service – European Forest Fire Information System (EFFIS), CC BY 4.0"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_rischi"
+note = "Ripiego segnalato: il WFS di EFFIS ha le aree percorse dal 2016 (non tutti i 15 anni della legge), solo gli incendi di almeno ~30 ha, senza distinguere boschi, pascoli e seminativi; il catasto incendi (L. 353/2000) è comunale e non ha un mosaico nazionale aperto."
+
+[[strato]]
+id = "sin"
+nome = "Siti di interesse nazionale da bonificare (SIN)"
+gruppo = "rischi"
+effetto = "idonea"
+effetto_prudente = "idonea"
+origine_effetto = "legge"
+idoneita = "idonea"
+norma = "D.Lgs. 152/2006 art. 252; D.Lgs. 190/2024 art. 11-bis c. 1 lett. b (introdotto dal D.L. 175/2025, conv. L. 4/2026): aree dei siti oggetto di bonifica; non tra le eccezioni del c. 2 per il FV a terra in zona agricola"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [100, 150, 300, 500]
+fonte = "MASE/ISPRA – perimetri dei Siti di interesse nazionale (servizio da individuare sul server)"
+url = "https://www.isprambiente.gov.it/it/attivita/suolo-e-territorio/siti-contaminati/siti-di-interesse-nazionale-sin"
+licenza = "da verificare"
+attribuzione = "Perimetri dei SIN: MASE/ISPRA"
+copertura = "nazionale"
+mostrabile = false
+modulo = "strati_rischi"
+note = "Archivio da preparare: il servizio WFS dei perimetri (MOSAICO, dal 2025) non era raggiungibile dal workspace. Esito con `fasce` (100 m: leggi regionali di Emilia-Romagna e Piemonte)."
+
+[[strato]]
+id = "siti_bonifica"
+nome = "Siti contaminati o potenzialmente contaminati (anagrafe regionale)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+idoneita = "da_verificare"
+norma = "D.Lgs. 152/2006 art. 242 e 251 (anagrafe dei siti da bonificare); D.Lgs. 190/2024 art. 11-bis c. 1 lett. b (introdotto dal D.L. 175/2025, conv. L. 4/2026): idonee le aree dei siti oggetto di bonifica"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [100, 150, 300, 500]
+fonte = "Regione Puglia – SIT, Siti potenzialmente inquinati (393 perimetri: punti vendita carburanti, discariche, siti industriali)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/SitiContaminati/MapServer"
+licenza = "non dichiarata (SIT Puglia)"
+attribuzione = "Regione Puglia – SIT, Siti potenzialmente inquinati"
+copertura = "Puglia"
+fonte_altrove = "anagrafe regionale dei siti da bonificare (art. 251 D.Lgs. 152/2006), presso la Regione o l'ARPA"
+mostrabile = false
+modulo = "strati_rischi"
+note = "Decisione del 30/11 (21:31): per le aree idonee «da_verificare», non «idonea» (campo idoneita): un sito potenzialmente inquinato non è necessariamente un'area da bonificare. Esito con `fasce`."
+
+[[strato]]
+id = "uso_suolo_agricolo"
+nome = "Uso agricolo del suolo (quota del terreno)"
+gruppo = "suolo"
+effetto = "informa"
+effetto_prudente = "informa"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 2 (introdotto dal D.L. 175/2025, conv. L. 4/2026): FV con moduli a terra in zone classificate agricole solo nelle aree del c. 1 lett. a, c, d, e, f, l n. 1–2, salvo CER, PNRR e agrivoltaico elevato"
+fascia_m = 0
+vicino_m = 0
+fonte = "ISPRA/SNPA – Carta nazionale di uso del suolo (10 m), integra Copernicus"
+url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suolo/library/copertura-del-suolo/carta-di-copertura-del-suolo"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA/SNPA – Carta nazionale di uso del suolo (CC BY 4.0); integra dati Copernicus (© Unione europea)"
+copertura = "nazionale"
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
+modulo = "strati_suolo"
+archivio = "uso_suolo_ispra.tif"
+note = "Uso rilevato (seminativi, foraggere, colture permanenti, aree agroforestali, altri usi agricoli), non la zona urbanistica: il divieto del c. 2 vale per le zone agricole dei piani urbanistici (CDU). Raster: niente geometrie da servire."
+
+[[strato]]
+id = "uso_suolo_bosco"
+nome = "Uso forestale del suolo (ripiego per i boschi)"
+gruppo = "suolo"
+effetto = "segnala"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+effetto_legge = "segnala"
+norma_effetto = "D.Lgs. 34/2018 artt. 3, 4 e 8 (bosco: autorizzazione alla trasformazione e compensazione); D.Lgs. 42/2004 art. 142 c. 1 lett. g"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. g; D.Lgs. 34/2018 art. 3 e 4 (definizione di bosco): verifica sulla carta forestale regionale"
+fascia_m = 0
+vicino_m = 0
+fonte = "ISPRA/SNPA – Carta nazionale di uso del suolo (10 m)"
+url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suolo/library/copertura-del-suolo/carta-di-copertura-del-suolo"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA/SNPA – Carta nazionale di uso del suolo (CC BY 4.0)"
+copertura = "nazionale"
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
+modulo = "strati_suolo"
+archivio = "uso_suolo_ispra.tif"
+note = "Ripiego segnalato: il vincolo dei boschi lo valuta il gruppo paesaggio con le carte regionali."
+
+[[strato]]
+id = "suolo_consumato"
+nome = "Suolo già consumato (superfici artificiali)"
+gruppo = "suolo"
+effetto = "informa"
+effetto_prudente = "informa"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. l n. 3 e 4 (introdotto dal D.L. 175/2025, conv. L. 4/2026): strutture edificate e pertinenze, aree industriali, artigianali, commerciali"
+fascia_m = 0
+vicino_m = 0
+fonte = "ISPRA/SNPA – Carta nazionale del consumo di suolo (10 m, ultimo anno)"
+url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suolo/library/consumo-di-suolo"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA/SNPA – Carta nazionale del consumo di suolo (CC BY 4.0)"
+copertura = "nazionale"
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
+modulo = "strati_suolo"
+archivio = "consumo_suolo_ispra.tif"
+note = "Per classe: edifici, strade, piazzali, cantieri, cave, fotovoltaico a terra, altro."
+
+[[strato]]
+id = "cave_miniere"
+nome = "Cave e miniere"
+gruppo = "suolo"
+effetto = "idonea"
+effetto_prudente = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. c (introdotto dal D.L. 175/2025, conv. L. 4/2026): cave e miniere cessate, non recuperate o abbandonate o porzioni non più sfruttabili; ammesse anche in zona agricola (c. 2)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [100, 150, 300, 500]
+fonte = "ISPRA/SNPA – Carta di uso del suolo (classe 3) e Carta del consumo di suolo (classi 123–124)"
+url = "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suolo/library"
+licenza = "CC BY 4.0"
+attribuzione = "ISPRA/SNPA – Carte nazionali di uso e consumo di suolo (CC BY 4.0)"
+copertura = "nazionale"
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
+modulo = "strati_suolo"
+archivio = "uso_suolo_ispra.tif"
+note = "Idonea solo se la cava è cessata o non più sfruttabile: lo stato va verificato (catasti regionali delle cave). Esito con `fasce` dai pixel delle carte."
+
+[[strato]]
+id = "pendenza_forte"
+nome = "Pendenza del terreno (statistiche)"
+gruppo = "sole"
+effetto = "informa"
+effetto_prudente = "informa"
+origine_effetto = "decisione"
+soglia_pct = 20.0
+soglia_pct_prudente = 15.0
+norma = ""
+fascia_m = 0
+vicino_m = 0
+fonte = "DTM del server: DTM regionali, HR-DTM-5m CNR-IRPI (CC BY 4.0), Copernicus DEM GLO-90"
+url = "https://doi.org/10.5281/zenodo.24009736"
+licenza = "CC BY 4.0"
+attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
+copertura = "nazionale"
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
+modulo = "sole"
+archivio = ""
+note = "Pendenza media, 90° percentile e quota oltre la soglia; la parte oltre la soglia è l'esito separato pendenza_area_utile."
+
+[[strato]]
+id = "pendenza_area_utile"
+nome = "Parte del terreno troppo ripida (oltre il 20 %, lettura «prudente» oltre il 15 %), tolta dall'area utile"
+gruppo = "sole"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+soglia_pct = 20.0
+soglia_pct_prudente = 15.0
+norma = "Criterio tecnico (non una norma): strutture fisse a terra di solito fino al 15–25 % di pendenza"
+fascia_m = 0
+vicino_m = 0
+fonte = "DTM del server: DTM regionali, HR-DTM-5m CNR-IRPI (CC BY 4.0), Copernicus DEM GLO-90"
+url = "https://doi.org/10.5281/zenodo.24009736"
+licenza = "CC BY 4.0"
+attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
+copertura = "nazionale"
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
+modulo = "sole"
+archivio = ""
+note = "Soglie decise il 30/11: 20 % nella lettura «norma», 15 % nella «prudente» (ctx[\"soglia_pendenza_pct\"] le sostituisce entrambe). Campi principali e _geom = lettura «norma»; `letture` e _geom_prudente per la «prudente»."
+
+[[strato]]
+id = "esposizione_nord"
+nome = "Versanti esposti a nord"
+gruppo = "sole"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "decisione"
+norma = ""
+fascia_m = 0
+vicino_m = 0
+fonte = "DTM del server: DTM regionali, HR-DTM-5m CNR-IRPI (CC BY 4.0), Copernicus DEM GLO-90"
+url = "https://doi.org/10.5281/zenodo.24009736"
+licenza = "CC BY 4.0"
+attribuzione = "HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90 (© DLR e Airbus)"
+copertura = "nazionale"
+# tappa 1 (01/12/2026): dati CC BY 4.0 (ISPRA, HR-DTM-5m): «false» nascondeva la superficie utile di quasi
+# ogni terreno in collina («la tagliano strati con licenza chiusa»); nessun archivio .sqlite, la rotta /strati dà un insieme vuoto
+mostrabile = true
+modulo = "sole"
+archivio = ""
+note = "Esposizione da NO a NE con pendenza oltre il 5 %: producibilità minore e ombre più lunghe."
+
+
+# ------------------------------------------------------------------------------------------------ tappa 3a: Emilia-Romagna
+# Strati regionali (modulo regioni.emilia_romagna, 01/12/2026), con la convenzione della tappa 3 (regioni/__init__.py):
+#   regione        lo strato vale solo per i terreni in questa regione (fuori si toglie dagli esiti)
+#   sostituisce    id degli strati nazionali dello stesso tema: dentro la regione, se l'esito regionale c'è, prevale;
+#                  se è «non_disponibile» (archivio mancante, o fonte che non copre il terreno) restano i nazionali
+#   valore_legale  valore legale del dato (ufficiale, adottato in salvaguardia, ricognitivo…), per pagina e relazione
+
+[[strato]]
+id = "er_paesaggio_136"
+nome = "Beni paesaggistici dichiarati (art. 136) – ricognizione del PTPR adeguato"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136, 146: autorizzazione paesaggistica; D.Lgs. 190/2024 art. 11-bis c. 4 (fascia di 500 m per le aree idonee)"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Emilia-Romagna – catalogo dei dati, ricognizione dei beni paesaggistici (DGR 1018/2026)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/copertura-vettoriale-dei-vincoli-articolo-136-del-dlgs-42-2004-1496228620081-664"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["paesaggio_136"]
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
+
+[[strato]]
+id = "er_paesaggio_142_acque"
+nome = "Costa, laghi, fiumi e fasce di 150 m (art. 142 c. 1 a, b, c) – PTPR adeguato"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. a, b, c; art. 146"
+fascia_m = 0
+vicino_m = 300
+fonte = "Regione Emilia-Romagna – catalogo dei dati, ricognizione dei beni paesaggistici (DGR 1018/2026)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset?q=142"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["paesaggio_142_acque"]
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
+
+[[strato]]
+id = "er_paesaggio_142_montagne"
+nome = "Montagne oltre 1.200 m e circhi glaciali (art. 142 c. 1 d, e) – PTPR adeguato"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. d, e; art. 146"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna – catalogo dei dati, ricognizione dei beni paesaggistici (DGR 1018/2026)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset?q=142"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["paesaggio_142_montagne"]
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
+
+[[strato]]
+id = "er_paesaggio_142_parchi"
+nome = "Parchi, riserve e aree di protezione esterna (art. 142 c. 1 f) – PTPR adeguato"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. f; art. 146 (vincolo paesaggistico, distinto dalla disciplina dell'area protetta)"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Emilia-Romagna – catalogo dei dati, ricognizione dei beni paesaggistici (DGR 1018/2026)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/aree-tutelate-per-legge-dlgs42-04-art-142-comma-1-lett-f-parchi-1496228620140-6746"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+note = "Vincolo paesaggistico della lett. f (con le aree di protezione esterna dei parchi regionali): la disciplina dell'area protetta resta nello strato nazionale «aree_protette». Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
+
+[[strato]]
+id = "er_natura2000"
+nome = "Rete Natura 2000 (SIC, ZSC, ZPS) – siti regionali"
+gruppo = "ambiente"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.P.R. 357/1997 art. 5 (valutazione di incidenza)"
+norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze); esclude per decisione di Paolo del 30/11/2026 (V5), anche nella lettura «norma»"
+fascia_m = 0
+vicino_m = 2000
+fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
+fonte = "Regione Emilia-Romagna – Aree protette e Rete Natura 2000, siti regionali (WFS areeprotette_natura2000)"
+url = "https://servizigis.regione.emilia-romagna.it/wfs/areeprotette_natura2000"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – siti della Rete Natura 2000 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["natura2000"]
+valore_legale = "vigente (siti designati; perimetri della Regione)"
+note = "Aggiunto il 04/12/2026 nel confronto con le relazioni AUSL di Coriano e Ravenna: il servizio europeo (EEA) rispondeva 503 e il WFS del MASE con un errore, e lo strato nazionale restava «non disponibile». Lo strato regionale è stato rinominato dalla Regione («SIC_ZPS_regionali» → «Siti_regionali»)."
+
+[[strato]]
+id = "er_paesaggio_142_boschi"
+nome = "Territori coperti da foreste e boschi (art. 142 c. 1 g) – PTPR adeguato"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. g; D.Lgs. 34/2018 (trasformazione del bosco)"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione Emilia-Romagna – catalogo dei dati, ricognizione dei beni paesaggistici (DGR 1018/2026)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/aree-tutelate-per-legge-dlgs42-04-art-142-comma-1496228620142-6746"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["paesaggio_142_boschi"]
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
+
+[[strato]]
+id = "er_paesaggio_142_usi_civici"
+nome = "Usi civici e università agrarie (art. 142 c. 1 h) – ricognizione regionale"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. h; L. 168/2017 (domini collettivi: inalienabili, destinazione agro-silvo-pastorale)"
+fascia_m = 0
+vicino_m = 1000
+fonte = "Regione Emilia-Romagna – catalogo dei dati, ricognizione dei beni paesaggistici (DGR 1018/2026)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/aree-tutelate-per-legge-dlgs42-04-art-142-comma-1496228620148-6772"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["paesaggio_142_usi_civici"]
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+note = "286 aree accertate (poligoni) e 194 casi incerti (punti) della ricognizione regionale, più la presenza per Comune (330 Comuni, 67 con usi civici). Esito: dentro un'area accertata = interferenza; Comune con usi civici o punto incerto vicino = «uso civico possibile: chiedere al Comune o all'ufficio usi civici della Regione»; Comune senza usi civici censiti = nessuno. Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
+
+[[strato]]
+id = "er_paesaggio_142_umide"
+nome = "Zone umide (art. 142 c. 1 i) – PTPR adeguato"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. i; art. 146"
+fascia_m = 0
+vicino_m = 300
+fonte = "Regione Emilia-Romagna – catalogo dei dati, ricognizione dei beni paesaggistici (DGR 1018/2026)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/aree-tutelate-per-legge-dlgs42-04-art-142-comma-1-lett-i-zone-umide"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["paesaggio_142_umide"]
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
+
+[[strato]]
+id = "er_paesaggio_142_archeo"
+nome = "Zone di interesse archeologico (art. 142 c. 1 m) – PTPR adeguato"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. m; art. 146"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Emilia-Romagna – catalogo dei dati, ricognizione dei beni paesaggistici (DGR 1018/2026)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/aree-tutelate-per-legge-dlgs42-04-art-142-comma-1496228620145-6772"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – ricognizione cartografica dei beni paesaggistici (artt. 136 e 142 D.Lgs. 42/2004) assunta con DGR 1018/2026, proposta di adeguamento del PTPR con il MiC (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["paesaggio_142_archeo"]
+valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
+note = "Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
+
+[[strato]]
+id = "er_tutele_ptpr"
+nome = "Tutele del PTPR (mosaico PTPR/PTCP: artt. 13–25)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "norme del PTPR e dei PTCP (art. 143 D.Lgs. 42/2004, ulteriori contesti): perimetro da verificare su PTCP/PTAV e PUG"
+norma = "PTPR Emilia-Romagna (DCR 1338/1993) e PTCP che lo attuano: artt. 13, 15, 17–23, 25 delle norme (art. 143 D.Lgs. 42/2004, ulteriori contesti); L.R. 24/2017 art. 37 (tavola dei vincoli)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna – mosaico PTPR/PTCP del catalogo dei dati"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset?q=PTCP%20art"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – mosaico delle tutele PTPR/PTCP (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
+note = "Mosaico delle tutele dei PTCP provinciali (file 2018–2019): costa (13, 15), corsi d'acqua (17, 18), particolare interesse paesaggistico (19), calanchi, dossi e crinali (20), archeologia e centuriazione (21), insediamenti e zone storiche (22, 23), tutela naturalistica (25). I sistemi (artt. 9–12) e i corpi idrici (art. 28) sono in er_tutele_ptpr_sistemi, gli abitati da consolidare (art. 29) in er_tutele_ptpr_29 (decisione di Paolo, 02/12/2026, D15). Ricognitivo: la norma vigente è nel PTCP/PTAV e nel piano comunale."
+
+[[strato]]
+id = "er_alberi_monumentali"
+nome = "Alberi monumentali (Emilia-Romagna)"
+gruppo = "paesaggio"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "L. 10/2013 art. 7; L.R. 2/1977 art. 6: abbattimento e modifiche vietati, area di pertinenza tutelata"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione Emilia-Romagna e MiC – Patrimonio culturale dell'Emilia-Romagna (WFS am_v_alberi_pt)"
+url = "https://www.patrimonioculturale-er.it/wfs?REQUEST=GetCapabilities&SERVICE=WFS&VERSION=1.0.0"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – alberi monumentali (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale (elenco regionale)"
+note = "Punti: l'area di pertinenza dell'albero va verificata sul posto."
+
+[[strato]]
+id = "er_geositi"
+nome = "Geositi (catasto regionale)"
+gruppo = "paesaggio"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "L.R. 9/2006 (conservazione e valorizzazione della geodiversità); PTPR"
+fascia_m = 0
+vicino_m = 200
+fonte = "Regione Emilia-Romagna – catasto dei geositi"
+url = "https://mappegis.regione.emilia-romagna.it/moka/ckan/patrimonio_geologico/Geositi_catasto_aree.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – catasto dei geositi (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ricognitivo"
+note = "Geositi di rilevanza regionale e locale."
+
+[[strato]]
+id = "er_beni_archeologici"
+nome = "Beni archeologici tutelati (tutela diretta e indiretta)"
+gruppo = "beni_culturali"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 10, 13 (tutela diretta), 45 (tutela indiretta), 21 (autorizzazione della Soprintendenza); D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+fascia_m = 0
+vicino_m = 500
+fonte = "Segretariato regionale MiC e Regione Emilia-Romagna – Patrimonio culturale dell'Emilia-Romagna (WFS ba_v_vincoli_pl)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/beni-archeologici-immobili-tutelati-dell-emilia-romagna-1496228620012-656"
+licenza = "CC BY 4.0"
+attribuzione = "Patrimonio culturale dell'Emilia-Romagna – beni archeologici immobili tutelati (CC BY 4.0, protocollo Regione-MiC del 29/06/2016)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["aree_archeologiche"]
+valore_legale = "ufficiale (provvedimenti di tutela)"
+note = "305 poligoni: tutela diretta (285) e indiretta (20), nel tipo. I beni architettonici (solo punti, licenza non dichiarata) restano nello strato nazionale."
+
+[[strato]]
+id = "er_alluvioni_p3"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Pericolosità di alluvione P3 (Tr 20–50 anni) – PGRA vigente, Autorità di bacino del Po"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+classi = ["P3"]
+norma = "D.Lgs. 49/2010 art. 6 e 7 (PGRA); D.Lgs. 152/2006 art. 65 e 67; norme del PAI Po (Titolo V) e dei PAI di Reno, Romagnoli, Marecchia-Conca"
+fascia_m = 0
+vicino_m = 200
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS (strati <UoM>_p3_<ambito>_vigente)"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["alluvioni_p3"]
+valore_legale = "ufficiale (vigente)"
+note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambito (reticolo principale, secondario collinare-montano e di pianura, laghi). Sostituisce in Emilia-Romagna la mosaicatura ISPRA (CC BY-SA). Scenari annidati: non sommarli."
+
+[[strato]]
+id = "er_alluvioni_p2"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Pericolosità di alluvione P2 (Tr 100–200 anni) – PGRA vigente, Autorità di bacino del Po"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P2"]
+norma = "D.Lgs. 49/2010 art. 6 e 7 (PGRA); D.Lgs. 152/2006 art. 65 e 67; norme del PAI Po (Titolo V) e dei PAI di Reno, Romagnoli, Marecchia-Conca"
+fascia_m = 0
+vicino_m = 100
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS (strati <UoM>_p2_<ambito>_vigente)"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["alluvioni_p2"]
+valore_legale = "ufficiale (vigente)"
+note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambito (reticolo principale, secondario collinare-montano e di pianura, laghi). Sostituisce in Emilia-Romagna la mosaicatura ISPRA (CC BY-SA). Scenari annidati: non sommarli."
+
+[[strato]]
+id = "er_alluvioni_p1"
+nome = "Pericolosità di alluvione P1 (eventi estremi) – PGRA vigente, Autorità di bacino del Po"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P1"]
+norma = "D.Lgs. 49/2010 art. 6 e 7 (PGRA); D.Lgs. 152/2006 art. 65 e 67; norme del PAI Po (Titolo V) e dei PAI di Reno, Romagnoli, Marecchia-Conca"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS (strati <UoM>_p1_<ambito>_vigente)"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["alluvioni_p1"]
+valore_legale = "ufficiale (vigente)"
+note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambito (reticolo principale, secondario collinare-montano e di pianura, laghi). Sostituisce in Emilia-Romagna la mosaicatura ISPRA (CC BY-SA). Scenari annidati: non sommarli."
+
+[[strato]]
+id = "er_alluvioni_pgra3_p3"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+misure = [  "Durata: dalla pubblicazione delle mappe (Decreto del Segretario Generale AdBPo n. 4 del 19/01/2026) fino all'adozione del PGRA 2027–2033 (Delibera CIP 11/2025, art. 1 c. 2). In Emilia-Romagna, finché la Regione non le aggiorna, restano le disposizioni della DGR 1300/2016 (DSG 4/2026, art. 6).",  "In tutti gli ambiti e per P1, P2 e P3 (art. 7): il progetto deve tenere conto delle nuove aree allagabili e, dove pubblicati, dei tiranti e delle velocità; servono misure di riduzione della vulnerabilità delle opere esposte (per esempio cabine, quadri e inverter sopra il tirante) senza aumentare la pericolosità delle aree vicine; va considerato il piano comunale di protezione civile.",  "Reticolo principale (art. 8): nelle aree P2 e P3 dovute a rottura o tracimazione degli argini e fuori dalla fascia B si applica solo l'art. 7, non i limiti delle fasce A e B del PAI; per gli altri corsi d'acqua del reticolo principale la Regione valuta caso per caso se applicare i limiti delle fasce.",  "Reticolo secondario di pianura (canali di bonifica): si applica solo l'art. 7.",  "Reticolo secondario collinare e montano (art. 10): valgono i vincoli e le limitazioni dell'art. 9 delle Norme di attuazione del PAI Po (aree Ee, Eb, Em e conoidi).",  "Aree costiere marine (art. 9): attività consentite, limiti e divieti li fissano la Regione e gli enti locali con la pianificazione territoriale e urbanistica.",  "Da verificare con il Comune, l'Agenzia regionale per la sicurezza territoriale e la protezione civile e il consorzio di bonifica: le disposizioni locali, l'ambito del corso d'acqua che allaga il terreno e le verifiche idrauliche richieste per l'autorizzazione." ]
+misure_titolo = "Misure temporanee di salvaguardia del PGRA III ciclo (Delibera CIP AdBPo 11/2025, Decreto SG 4/2026, artt. 6–10)"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Pericolosità di alluvione P3 (Tr 20–50 anni) – PGRA III ciclo, in salvaguardia"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+classi = ["P3"]
+norma = "D.Lgs. 49/2010 art. 6; Delibere CIP AdBPo 10 e 11/2025 e DSG 4/2026: misure temporanee di salvaguardia"
+fascia_m = 0
+vicino_m = 200
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS (strati <UoM>_h_<ambito>_pda2025)"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA III ciclo, progetto 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "adottato, in salvaguardia (si mostra accanto al vigente)"
+note = "PGRA III ciclo 2027–2033, mappe adottate (Delibere CIP 10 e 11/2025, DSG 4/2026) con misure temporanee di salvaguardia. Adottate, non approvate: si mostrano accanto al vigente."
+
+[[strato]]
+id = "er_alluvioni_pgra3_p2"
+misure = [  "Durata: dalla pubblicazione delle mappe (Decreto del Segretario Generale AdBPo n. 4 del 19/01/2026) fino all'adozione del PGRA 2027–2033 (Delibera CIP 11/2025, art. 1 c. 2). In Emilia-Romagna, finché la Regione non le aggiorna, restano le disposizioni della DGR 1300/2016 (DSG 4/2026, art. 6).",  "In tutti gli ambiti e per P1, P2 e P3 (art. 7): il progetto deve tenere conto delle nuove aree allagabili e, dove pubblicati, dei tiranti e delle velocità; servono misure di riduzione della vulnerabilità delle opere esposte (per esempio cabine, quadri e inverter sopra il tirante) senza aumentare la pericolosità delle aree vicine; va considerato il piano comunale di protezione civile.",  "Reticolo principale (art. 8): nelle aree P2 e P3 dovute a rottura o tracimazione degli argini e fuori dalla fascia B si applica solo l'art. 7, non i limiti delle fasce A e B del PAI; per gli altri corsi d'acqua del reticolo principale la Regione valuta caso per caso se applicare i limiti delle fasce.",  "Reticolo secondario di pianura (canali di bonifica): si applica solo l'art. 7.",  "Reticolo secondario collinare e montano (art. 10): valgono i vincoli e le limitazioni dell'art. 9 delle Norme di attuazione del PAI Po (aree Ee, Eb, Em e conoidi).",  "Aree costiere marine (art. 9): attività consentite, limiti e divieti li fissano la Regione e gli enti locali con la pianificazione territoriale e urbanistica.",  "Da verificare con il Comune, l'Agenzia regionale per la sicurezza territoriale e la protezione civile e il consorzio di bonifica: le disposizioni locali, l'ambito del corso d'acqua che allaga il terreno e le verifiche idrauliche richieste per l'autorizzazione." ]
+misure_titolo = "Misure temporanee di salvaguardia del PGRA III ciclo (Delibera CIP AdBPo 11/2025, Decreto SG 4/2026, artt. 6–10)"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Pericolosità di alluvione P2 (Tr 100–200 anni) – PGRA III ciclo, in salvaguardia"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P2"]
+norma = "D.Lgs. 49/2010 art. 6; Delibere CIP AdBPo 10 e 11/2025 e DSG 4/2026: misure temporanee di salvaguardia"
+fascia_m = 0
+vicino_m = 100
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS (strati <UoM>_m_<ambito>_pda2025)"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA III ciclo, progetto 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "adottato, in salvaguardia (si mostra accanto al vigente)"
+note = "PGRA III ciclo 2027–2033, mappe adottate (Delibere CIP 10 e 11/2025, DSG 4/2026) con misure temporanee di salvaguardia. Adottate, non approvate: si mostrano accanto al vigente."
+
+[[strato]]
+id = "er_alluvioni_pgra3_p1"
+misure = [  "Durata: dalla pubblicazione delle mappe (Decreto del Segretario Generale AdBPo n. 4 del 19/01/2026) fino all'adozione del PGRA 2027–2033 (Delibera CIP 11/2025, art. 1 c. 2). In Emilia-Romagna, finché la Regione non le aggiorna, restano le disposizioni della DGR 1300/2016 (DSG 4/2026, art. 6).",  "In tutti gli ambiti e per P1, P2 e P3 (art. 7): il progetto deve tenere conto delle nuove aree allagabili e, dove pubblicati, dei tiranti e delle velocità; servono misure di riduzione della vulnerabilità delle opere esposte (per esempio cabine, quadri e inverter sopra il tirante) senza aumentare la pericolosità delle aree vicine; va considerato il piano comunale di protezione civile.",  "Reticolo principale (art. 8): nelle aree P2 e P3 dovute a rottura o tracimazione degli argini e fuori dalla fascia B si applica solo l'art. 7, non i limiti delle fasce A e B del PAI; per gli altri corsi d'acqua del reticolo principale la Regione valuta caso per caso se applicare i limiti delle fasce.",  "Reticolo secondario di pianura (canali di bonifica): si applica solo l'art. 7.",  "Reticolo secondario collinare e montano (art. 10): valgono i vincoli e le limitazioni dell'art. 9 delle Norme di attuazione del PAI Po (aree Ee, Eb, Em e conoidi).",  "Aree costiere marine (art. 9): attività consentite, limiti e divieti li fissano la Regione e gli enti locali con la pianificazione territoriale e urbanistica.",  "Da verificare con il Comune, l'Agenzia regionale per la sicurezza territoriale e la protezione civile e il consorzio di bonifica: le disposizioni locali, l'ambito del corso d'acqua che allaga il terreno e le verifiche idrauliche richieste per l'autorizzazione." ]
+misure_titolo = "Misure temporanee di salvaguardia del PGRA III ciclo (Delibera CIP AdBPo 11/2025, Decreto SG 4/2026, artt. 6–10)"
+nome = "Pericolosità di alluvione P1 (eventi estremi) – PGRA III ciclo, in salvaguardia"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P1"]
+norma = "D.Lgs. 49/2010 art. 6; Delibere CIP AdBPo 10 e 11/2025 e DSG 4/2026: misure temporanee di salvaguardia"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS (strati <UoM>_l_<ambito>_pda2025)"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe della pericolosità del PGRA III ciclo, progetto 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "adottato, in salvaguardia (si mostra accanto al vigente)"
+note = "PGRA III ciclo 2027–2033, mappe adottate (Delibere CIP 10 e 11/2025, DSG 4/2026) con misure temporanee di salvaguardia. Adottate, non approvate: si mostrano accanto al vigente."
+
+[[strato]]
+id = "er_rischio_alluvioni"
+nome = "Rischio di alluvione R1–R4 (distretto del Po)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "decisione"
+norma = "D.Lgs. 49/2010 art. 6 c. 5 (classi di rischio, D.P.C.M. 29/09/1998)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS aaa02_f_itb2018_classrisk (II ciclo, 2020)"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – mappe del rischio di alluvione (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale (II ciclo)"
+note = "Rischio = pericolosità × elementi esposti × vulnerabilità: per un impianto conta la pericolosità; il rischio dice quanto è già esposto il luogo."
+
+[[strato]]
+id = "er_frane_p4"
+nome = "Pericolosità da frana P4 – dissesti della variante PAI 2025 (Reno, Romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P4"]
+norma = "Progetto di variante al PAI Po (Delibera CIP AdBPo 13 del 18/12/2025): carta dei dissesti di versante con misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 200
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS dissesto_versante_20260127"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – dissesti di versante del progetto di variante al PAI 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["frane_pai_p4"]
+valore_legale = "adottato, in salvaguardia"
+note = "Copre le Unità di gestione Reno (ITI021), Fiumi Romagnoli (ITR081) e Marecchia-Conca (ITI01319); nella parte del bacino del Po (Piacenza–Modena) il dissesto vigente è quello dei PTCP: lì resta la mosaicatura ISPRA (esito regionale «fuori copertura»)."
+
+[[strato]]
+id = "er_frane_p3"
+nome = "Pericolosità da frana P3 – dissesti della variante PAI 2025 (Reno, Romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P3"]
+norma = "Progetto di variante al PAI Po (Delibera CIP AdBPo 13 del 18/12/2025): carta dei dissesti di versante con misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 200
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS dissesto_versante_20260127"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – dissesti di versante del progetto di variante al PAI 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["frane_pai_p3"]
+valore_legale = "adottato, in salvaguardia"
+note = "Copre le Unità di gestione Reno (ITI021), Fiumi Romagnoli (ITR081) e Marecchia-Conca (ITI01319); nella parte del bacino del Po (Piacenza–Modena) il dissesto vigente è quello dei PTCP: lì resta la mosaicatura ISPRA (esito regionale «fuori copertura»)."
+
+[[strato]]
+id = "er_frane_p2"
+nome = "Pericolosità da frana P2 – dissesti della variante PAI 2025 (Reno, Romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P2"]
+norma = "Progetto di variante al PAI Po (Delibera CIP AdBPo 13 del 18/12/2025): carta dei dissesti di versante con misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 100
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS dissesto_versante_20260127"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – dissesti di versante del progetto di variante al PAI 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["frane_pai_p2"]
+valore_legale = "adottato, in salvaguardia"
+note = "Copre le Unità di gestione Reno (ITI021), Fiumi Romagnoli (ITR081) e Marecchia-Conca (ITI01319); nella parte del bacino del Po (Piacenza–Modena) il dissesto vigente è quello dei PTCP: lì resta la mosaicatura ISPRA (esito regionale «fuori copertura»)."
+
+[[strato]]
+id = "er_frane_p1"
+nome = "Pericolosità da frana P1 – dissesti della variante PAI 2025 (Reno, Romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+classi = ["P1"]
+norma = "Progetto di variante al PAI Po (Delibera CIP AdBPo 13 del 18/12/2025): carta dei dissesti di versante con misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS dissesto_versante_20260127"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – dissesti di versante del progetto di variante al PAI 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["frane_pai_p1"]
+valore_legale = "adottato, in salvaguardia"
+note = "Copre le Unità di gestione Reno (ITI021), Fiumi Romagnoli (ITR081) e Marecchia-Conca (ITI01319); nella parte del bacino del Po (Piacenza–Modena) il dissesto vigente è quello dei PTCP: lì resta la mosaicatura ISPRA (esito regionale «fuori copertura»)."
+
+[[strato]]
+id = "er_ps267_z1"
+nome = "Aree a rischio idrogeologico molto elevato (PS267), zona 1"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.L. 180/1998 conv. L. 267/1998 (PS267); PAI Po Titolo IV e PAI regionali: zona 1 inedificabile"
+fascia_m = 0
+vicino_m = 100
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS ps267_20260127 (aggiornamento 2025)"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – aree a rischio idrogeologico molto elevato PS267 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale"
+note = "Zona 1 (campo pai_leg dell'AdBPo «PS267 Zona 1»; PAI Marecchia-Conca art. 14): inedificabile, esclude per legge in tutte e due le letture, non modificabile (decisione di Paolo, 02/12/2026, DB). Archivio da er_ps267 (ripartisci-ps267) o dal WFS. Valori di zona non riconosciuti: qui, per prudenza."
+
+[[strato]]
+id = "er_ps267_z2"
+nome = "Aree a rischio idrogeologico molto elevato (PS267), zona 2"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.L. 180/1998 conv. L. 267/1998; PAI Po Titolo IV e PAI regionali (zona 2) con D.Lgs. 387/2003 art. 12: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "PS267 zona 2 abbassata dall'analista: l'impianto è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino (decisione di Paolo, 02/12/2026, DB)."
+norma = "D.L. 180/1998 conv. L. 267/1998 (PS267); PAI Po Titolo IV e PAI regionali: zona 2 con forti limitazioni (opere ammesse con studio di compatibilità)"
+fascia_m = 0
+vicino_m = 100
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS ps267_20260127 (aggiornamento 2025)"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – aree a rischio idrogeologico molto elevato PS267 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale"
+note = "Zona 2 (campo pai_leg dell'AdBPo «PS267 Zona 2»; PAI Marecchia-Conca art. 16): esclude per decisione in tutte e due le letture (D11), modificabile fino a «condiziona», solo con studio di compatibilità (decisione di Paolo, 02/12/2026, DB)."
+
+[[strato]]
+id = "er_fasce_pai_a"
+nome = "Fascia fluviale A del PAI Po"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "PAI Po, Norme di attuazione art. 29 (fascia di deflusso della piena); D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 100
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS paipo_fasciaa_dis_fiume_vigente"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – fasce fluviali del PAI Po (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale (vigente)"
+note = "Bloccata su «esclude» per legge (decisione di Paolo, 02/12/2026, risposta 3A): la deroga dell'art. 38 NTA PAI Po per le opere pubbliche «non altrimenti localizzabili» non regge per un impianto FV, che si può sempre localizzare fuori dall'alveo di piena. Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
+
+[[strato]]
+id = "er_fasce_pai_b"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Fascia fluviale B del PAI Po"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "PAI Po, Norme di attuazione art. 30 (fascia di esondazione); D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 100
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS paipo_fasciab_dis_fiume_vigente"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – fasce fluviali del PAI Po (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale (vigente)"
+note = "Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
+
+[[strato]]
+id = "er_fasce_pai_c"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Fascia fluviale C del PAI Po"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "PAI Po, Norme di attuazione art. 31 (area di inondazione per piena catastrofica); D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – GeoNode, WFS paipo_fasciac_dis_fiume_vigente"
+url = "https://webgis.adbpo.it/geoserver/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Autorità di bacino distrettuale del fiume Po – fasce fluviali del PAI Po (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale (vigente)"
+note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Segnala nella lettura «norma», esclude nella «prudente» (decisione di Paolo, 02/12/2026, D12; prima condiziona). Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
+
+[[strato]]
+id = "er_frane_inventario"
+nome = "Frane attive e quiescenti – carta inventario regionale 1:10.000"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "decisione"
+norma = "Inventario conoscitivo (base del PTPR art. 26 e dei PTCP con valore di PAI)"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione Emilia-Romagna – banca dati geologica 1:10.000, «Frane e depositi di versante»"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/r_emiro_2017-06-14t131444"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – carta inventario delle frane 1:10.000 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["iffi_frane"]
+valore_legale = "tecnico-conoscitivo"
+note = "Solo frane attive (a1*) e quiescenti (a2*), con il tipo. Sostituisce l'IFFI (CC BY-SA) in Emilia-Romagna."
+
+[[strato]]
+id = "er_frane_2023"
+nome = "Frane del maggio 2023 (con l'intorno di 20 m delle misure di salvaguardia)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "Piano speciale preliminare del Commissario (§ 7.2.4) e Decreti del Segretario generale AdBPo 32/2024 e 13/2025: indirizzi normativi e misure temporanee di salvaguardia sulle frane del maggio 2023 e un intorno di 20 m"
+fascia_m = 20
+vicino_m = 100
+fonte = "Regione Emilia-Romagna – inventario delle frane del maggio 2023, aggiornato a novembre 2025"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/r_emiro_2025-11-26t103728"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – frane del maggio 2023, agg. novembre 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale (inventario); fascia ricostruita"
+note = "L'area con indirizzi normativi (frane oltre 100 m² più 20 m) non ha un file scaricabile: qui è ricostruita con la stessa regola (indicativa)."
+
+[[strato]]
+id = "er_incendi"
+nome = "Boschi e pascoli percorsi dal fuoco negli ultimi 15 anni (catasto regionale)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "L. 353/2000 art. 10 c. 1 (testo in vigore dal 9/11/2021): zone boscate e pascoli percorsi dal fuoco, destinazione invariata per 15 anni e divieto per 10 anni di edifici, strutture e infrastrutture per attività produttive"
+norma_url = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2000-11-21;353~art10!vig=2026-11-30"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna – catasto regionale delle aree percorse dal fuoco 2003–2025 (rilievi dei Carabinieri forestali)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/catasto-regionale-delle-aree-percorse-dal-fuoco"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – catasto regionale delle aree percorse dal fuoco (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["incendi_regionali"]
+valore_legale = "ricognitivo (vale il catasto approvato dal Comune)"
+note = "Solo i poligoni con soprassuolo BOSCO o PASCOLO degli ultimi 15 anni; «ALTRO» non è vincolato. Verificare il catasto comunale (art. 10 c. 2)."
+
+[[strato]]
+id = "er_microzonazione"
+nome = "Microzonazione sismica: zone di attenzione e suscettibilità per instabilità"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "decisione"
+norma = "OPCM 3907/2010 e seguenti, Indirizzi e criteri per la MS (DPC 2008); DGR Emilia-Romagna 476/2021 e 564/2021; NTC 2018"
+fascia_m = 0
+vicino_m = 0
+fonte = "Dipartimento della Protezione civile e CNR-IGAG – WebMS (dato armonizzato delle Regioni)"
+url = "https://www.webms.it/"
+licenza = "CC BY 4.0"
+attribuzione = "DPC – CNR-IGAG, WebMS, microzonazione sismica (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "tecnico (studi validati; vale lo studio recepito nel piano comunale)"
+note = "Livelli 1–3: liquefazione, instabilità di versante, faglie attive e capaci, cedimenti differenziali. Non è un divieto: serve alla progettazione (NTC 2018). 84 Comuni dell'Emilia-Romagna senza studio."
+
+[[strato]]
+id = "er_siti_contaminati"
+nome = "Siti contaminati o potenzialmente contaminati (anagrafe regionale, punti)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+idoneita = "da_verificare"
+norma = "D.Lgs. 152/2006 art. 242 e 251 (anagrafe dei siti da bonificare); D.Lgs. 190/2024 art. 11-bis c. 1 lett. b; L.R. Emilia-Romagna 5/2026 art. 3 c. 1 (entro 100 m dai siti in bonifica)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [100, 150, 300, 500]
+fonte = "Regione Emilia-Romagna – anagrafe regionale dei siti contaminati (estratto, 1.455 siti)"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/elenco-dei-siti-contaminati-della-regione-emilia-romagna-1523632340215-121"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – elenco dei siti contaminati dell'anagrafe regionale (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["siti_bonifica"]
+valore_legale = "ufficiale (solo un punto per sito, senza perimetro)"
+note = "Un punto per sito con lo stato del procedimento: contano solo i procedimenti aperti (potenzialmente contaminato, contaminato, attivata la bonifica, da monitorare, monitoraggio della bonifica); non contaminato, certificato e bonificato no (decisione di Paolo, 02/12/2026, D14). Per le aree idonee «da verificare» (decisione del 30/11). Il perimetro va chiesto al Comune o ad ARPAE."
+
+[[strato]]
+id = "er_rir"
+nome = "Stabilimenti a rischio di incidente rilevante (perimetri ARPAE)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "D.Lgs. 105/2015; D.M. 9/5/2001 (elaborato RIR del piano comunale, aree di danno)"
+fascia_m = 0
+vicino_m = 500
+fonte = "ARPAE Emilia-Romagna – stabilimenti RIR, perimetri (ArcGIS REST RIRImpianti)"
+url = "https://servizi-gis.arpae.it/server/rest/services/Geoportal/RIRImpianti/MapServer"
+licenza = "CC BY 4.0"
+attribuzione = "ARPAE Emilia-Romagna – stabilimenti a rischio di incidente rilevante (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale"
+note = "Le aree di danno (ERIR) sono nel piano comunale: entro qualche centinaio di metri verificare l'elaborato RIR."
+
+[[strato]]
+id = "er_uso_suolo_agricolo"
+nome = "Uso agricolo del suolo 2023 (carta regionale 1:10.000)"
+gruppo = "suolo"
+effetto = "informa"
+effetto_prudente = "informa"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 2: FV con moduli a terra in zone agricole solo nelle aree del c. 1 lett. a, c, d, e, f, l n. 1–2, salvo CER, PNRR e agrivoltaico; L.R. Emilia-Romagna 5/2026 artt. 4 e 10"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna – uso del suolo 2023 ed. 2025 (WFS)"
+url = "https://servizigis.regione.emilia-romagna.it/wfs/uso_del_suolo"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["uso_suolo_agricolo"]
+valore_legale = "uso rilevato (non la zona urbanistica)"
+note = "Classi del primo livello 2 (seminativi, colture permanenti, prati, zone agricole eterogenee). Uso rilevato, non la zona urbanistica: la classificazione va letta nel CDU."
+
+[[strato]]
+id = "er_uso_suolo_bosco"
+nome = "Boschi e vegetazione forestale 2023 (carta regionale 1:10.000)"
+gruppo = "suolo"
+effetto = "segnala"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+effetto_legge = "segnala"
+norma_effetto = "D.Lgs. 34/2018 artt. 3, 4 e 8 (bosco: autorizzazione alla trasformazione e compensazione); D.Lgs. 42/2004 art. 142 c. 1 lett. g"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. g; D.Lgs. 34/2018 artt. 3 e 4"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna – uso del suolo 2023 ed. 2025 (WFS)"
+url = "https://servizigis.regione.emilia-romagna.it/wfs/uso_del_suolo"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["uso_suolo_bosco"]
+valore_legale = "uso rilevato"
+note = "Classi 31 (boschi) e 32 (arbusteti, rimboschimenti) dell'uso del suolo regionale."
+
+[[strato]]
+id = "er_cave"
+nome = "Aree estrattive e discariche di cava (uso del suolo 2023)"
+gruppo = "suolo"
+effetto = "idonea"
+effetto_prudente = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. c: cave e miniere cessate, non recuperate o abbandonate; L.R. Emilia-Romagna 5/2026 art. 3 c. 1 (cave ripristinate)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [100, 150, 300, 500]
+fonte = "Regione Emilia-Romagna – uso del suolo 2023 ed. 2025 (classi Qa, Qi, Qq)"
+url = "https://servizigis.regione.emilia-romagna.it/wfs/uso_del_suolo"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["cave_miniere"]
+valore_legale = "uso rilevato (lo stato della cava va verificato)"
+note = "Qa aree estrattive attive, Qi inattive, Qq discariche e depositi di cave: idonea solo se cessata o non più sfruttabile (catasto delle attività estrattive, non pubblicato)."
+
+[[strato]]
+id = "er_discariche"
+nome = "Discariche (ARPAE e uso del suolo 2023)"
+gruppo = "idonee"
+effetto = "informa"
+effetto_prudente = "informa"
+origine_effetto = "decisione"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. c (discariche chiuse e ripristinate)"
+fascia_m = 0
+vicino_m = 500
+fonte = "ARPAE Emilia-Romagna – discariche (serie annuale) e Regione – uso del suolo 2023 (classe Qu)"
+url = "https://servizi-gis.arpae.it/server/rest/services/Geoportal/RIFIUTIgestione/MapServer"
+licenza = "CC BY 4.0"
+attribuzione = "ARPAE Emilia-Romagna – impianti di gestione dei rifiuti (CC BY 4.0); Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ufficiale (punti) e uso rilevato (poligoni)"
+note = "Informazione: la regola delle aree idonee usa ancora lo strato «discariche» (OpenStreetMap); proposta: un ruolo «discariche» nelle regole."
+
+[[strato]]
+id = "er_capacita_uso"
+nome = "Capacità d'uso dei suoli (carta 1:50.000, ed. 2021)"
+gruppo = "suolo"
+effetto = "informa"
+effetto_prudente = "informa"
+origine_effetto = "decisione"
+norma = "Informazione agronomica (Land Capability Classification): non è un vincolo"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna – carta della capacità d'uso dei suoli 1:50.000"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/r_emiro_2013-11-18t131938"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – capacità d'uso dei suoli, ed. 2021 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "tecnico"
+note = "Classi I–II: suoli di alta capacità agricola (il webinar li segnala)."
+
+[[strato]]
+id = "er_colture"
+nome = "Colture in atto rilevate da satellite (Arpae iCOLT)"
+gruppo = "suolo"
+effetto = "informa"
+effetto_prudente = "informa"
+origine_effetto = "decisione"
+norma = "Informazione: L.R. Emilia-Romagna 5/2026 art. 1 c. 5 e art. 10 c. 9 (colture certificate: attestazione dell'agronomo)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Arpae Emilia-Romagna – classificazione delle colture iCOLT"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/arpa_suo_classcoltureteleril_colt2025_2026-08-31-220018"
+licenza = "CC BY 4.0"
+attribuzione = "Arpae Emilia-Romagna – colture in atto iCOLT (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "tecnico (da satellite)"
+note = "Erbacee estive e autunno-vernine, medica e prati, risaie, frutteti e vigneti: indizio di coltura di pregio, non dice se è certificata (DOP, biologico)."
+
+[[strato]]
+id = "er_impianti_fv"
+nome = "Impianti fotovoltaici a terra esistenti al 2023 (uso del suolo regionale)"
+gruppo = "cumulo"
+effetto = "informa"
+effetto_prudente = "informa"
+origine_effetto = "decisione"
+norma = ""
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna – uso del suolo 2023 ed. 2025, classe Ro «Impianti fotovoltaici»"
+url = "https://servizigis.regione.emilia-romagna.it/wfs/uso_del_suolo"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – uso del suolo 2023, coperture vettoriali di dettaglio, ed. 2025 (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "uso rilevato (ortofoto AGEA 2023)"
+note = "1.043 poligoni, 1.997 ha in tutta la regione (anno 2023). Terza fonte del cumulo, CC BY: proposta d'interfaccia nel README (sezione della tappa 3a)."
+
+[[strato]]
+id = "er_dbtr_elettrodotti"
+nome = "Linee elettriche aeree oltre 20 kV (DBTR) con le DPA indicative"
+gruppo = "rete"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "D.M. 29/5/2008 (DPA); Regione Emilia-Romagna, PG 2009/41570: DPA indicative (380 kV 46/68 m, 220 kV 27–32 m, 132 kV 16–28 m); servitù di elettrodotto"
+fascia_m = 46
+vicino_m = 150
+fonte = "Regione Emilia-Romagna – DBTR, TEA «Tratta di elettrodotto aereo» (WMS, interrogato al momento dell'analisi)"
+url = "https://servizigis.regione.emilia-romagna.it/wms/dbtr"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "topografico ricognitivo; DPA indicative (la fascia vera la dà il gestore)"
+note = "Il DBTR non ha la tensione: si usa la DPA di 46 m (lettura «prudente» 68 m, doppia terna 380 kV). Geometria ricavata dall'immagine del WMS (passo ~1 m)."
+
+[[strato]]
+id = "er_dbtr_strade"
+nome = "Strade e fasce di rispetto stradale (DBTR, classifica del Codice della strada)"
+gruppo = "idonee"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 285/1992 art. 16; D.P.R. 495/1992 artt. 26 e 28: fasce di rispetto stradale, opere ammesse secondo il confine stradale e il perimetro del centro abitato"
+nota_scelta = "Fascia di rispetto stradale ridotta dall'analista: verificare il confine stradale e il perimetro del centro abitato (artt. 26 e 28 del Regolamento del Codice della strada) (decisione di Paolo, 02/12/2026, DC)."
+norma = "D.Lgs. 285/1992 art. 16; D.P.R. 495/1992 art. 26: fuori dai centri abitati 60 m (A), 40 m (B), 30 m (C), 20 m (F), 10 m (vicinali)"
+fascia_m = 20
+vicino_m = 100
+fonte = "Regione Emilia-Romagna – DBTR, STR «Strada» con la classifica funzionale (WMS, interrogato al momento dell'analisi)"
+url = "https://servizigis.regione.emilia-romagna.it/wms/dbtr"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ricognitivo (centro abitato e fasce vigenti nel piano comunale)"
+note = "Fascia dall'asse più mezza carreggiata indicativa; classifica mancante sulle comunali → 20 m (F). Dentro il centro abitato le fasce sono minori: il perimetro è una delibera comunale."
+
+[[strato]]
+id = "er_dbtr_ferrovie"
+nome = "Ferrovie e fascia di 30 m (DBTR)"
+gruppo = "idonee"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.P.R. 753/1980 art. 49: 30 m dalla rotaia più vicina"
+fascia_m = 30
+vicino_m = 100
+fonte = "Regione Emilia-Romagna – DBTR, piattaforma ferroviaria (WMS, interrogato al momento dell'analisi)"
+url = "https://servizigis.regione.emilia-romagna.it/wms/dbtr"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "topografico ricognitivo"
+note = "Fascia dal bordo della piattaforma (indicativa: la norma la misura dalla rotaia)."
+
+[[strato]]
+id = "er_dbtr_cimiteri"
+nome = "Cimiteri e fascia di rispetto di 200 m (DBTR)"
+gruppo = "idonee"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "R.D. 1265/1934 art. 338 (200 m, riducibile dal Consiglio comunale fino a 50 m)"
+fascia_m = 200
+vicino_m = 300
+fonte = "Regione Emilia-Romagna – DBTR, SUB «area cimiteriale» (WMS, interrogato al momento dell'analisi)"
+url = "https://servizigis.regione.emilia-romagna.it/wms/dbtr"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ricognitivo (la fascia approvata è nel piano comunale)"
+note = "Verificare la fascia approvata dal Comune."
+
+[[strato]]
+id = "er_dbtr_aeroporti"
+nome = "Aree aeroportuali (DBTR)"
+gruppo = "idonee"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "Codice della navigazione art. 707 (mappe di vincolo e piani di rischio ENAC); valutazione ENAC di ostacoli e abbagliamento"
+fascia_m = 0
+vicino_m = 5000
+fonte = "Regione Emilia-Romagna – DBTR, ITS_AER «Area a servizio aeroportuale» (WMS, interrogato al momento dell'analisi)"
+url = "https://servizigis.regione.emilia-romagna.it/wms/dbtr"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "topografico"
+note = "Entro 5 km: verificare le mappe di vincolo ENAC."
+
+# ------------------------------------------------------------------------------------------------ tappa 3b: Basilicata, Puglia, Umbria
+# Strati regionali (01/12/2026). Campi della tappa 3: `regione` (strato pertinente solo per i terreni in quella regione:
+# fuori si toglie dagli esiti) e `sostituisce` (dentro la regione l'esito regionale, se disponibile, prende il posto degli
+# strati nazionali elencati; se l'archivio regionale manca restano quelli nazionali). Li applica regioni.applica(),
+# chiamata alla fine di analisi.esiti_strati. Ricerca: ../ricerche/T3b_basilicata_puglia_umbria.md.
+
+[[strato]]
+id = "pug_pptr_bp_136"
+nome = "PPTR Puglia – immobili e aree di notevole interesse pubblico (art. 136)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136, 146; PPTR Puglia (DGR 176/2015 e agg.) NTA art. 79; D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+vicino_m = 500
+fonte = "Regione Puglia – SIT, PPTR approvato (servizio PPTR_APPROVATO, ultimo aggiornamento)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+sostituisce = ["paesaggio_136"]
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Licenza IODL 2.0 dal metadato RNDT/INSPIRE r_puglia:96cc1031-ba4c-43a4-9aab-b2afd8da4545 (letto il 01/12/2026). Si usa il gruppo «PPTR aggiornato alla DGR …» più recente del servizio."
+
+[[strato]]
+id = "pug_pptr_bp_142"
+nome = "PPTR Puglia – aree tutelate per legge (art. 142)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 142, 146; PPTR Puglia NTA artt. 41–80; D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+vicino_m = 300
+fonte = "Regione Puglia – SIT, PPTR approvato: coste, laghi, fiumi, boschi, zone umide Ramsar, parchi, usi civici, zone archeologiche"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+sostituisce = ["paesaggio_142_acque", "paesaggio_142_boschi", "paesaggio_142_umide", "paesaggio_142_usi_civici", "paesaggio_142_archeo"]
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Montagne (lett. d) e vulcani (lett. l) non ci sono in Puglia; i parchi (lett. f) restano anche nello strato nazionale delle aree protette."
+
+# Ulteriori contesti del PPTR divisi per effetto sul FV a terra (decisione di Paolo del 02/12/2026; prima un solo strato
+# «pug_pptr_ucp», condiziona in tutte e due le letture). Tabella tipo → articolo delle NTA → effetto in
+# regioni/puglia.py (UCP_CONTESTI) e in ../ricerche/UCP_PPTR_Puglia.md; ogni elemento ha il tipo negli attributi.
+[[strato]]
+id = "pug_pptr_ucp_esclude"
+nome = "PPTR Puglia – ulteriori contesti dove gli impianti FER non sono ammissibili"
+gruppo = "paesaggio"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPTR Puglia NTA artt. 48, 53–56, 63, 65, 66, 72, 73, 81, 82, 83, 88 (impianti per la produzione di energia non ammissibili, salvo l'elaborato 4.4.1 parte seconda: FV solo sugli edifici o a terra fino a 3 kW)"
+vicino_m = 300
+fonte = "Regione Puglia – SIT, PPTR approvato (servizio PPTR_APPROVATO, gruppo più recente), ulteriori contesti (versanti, lame e gravine, grotte, geositi, inghiottitoi, cordoni dunari, sorgenti, aree di rispetto dei boschi, aree umide, prati e pascoli, formazioni arbustive, siti di rilevanza naturalistica, aree di rispetto dei parchi, testimonianze della stratificazione insediativa e loro aree di rispetto, paesaggi rurali, coni visuali)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Effetto «esclude» anche nella lettura «norma»: il divieto è nelle misure di salvaguardia delle NTA, verificate nell'accertamento di compatibilità (art. 91). Eccezioni per impianti piccolissimi (≤ 3 kW a terra; ≤ 20 o 200 kW in alcuni coni visuali e siti naturalistici) e dubbi sull'agrivoltaico nella giurisprudenza: vedi la nota dell'esito. Coni visuali con certezza media (le fasce A, B, C non sono distinte nel servizio)."
+
+[[strato]]
+id = "pug_pptr_ucp_condiziona"
+nome = "PPTR Puglia – ulteriori contesti con accertamento di compatibilità e condizioni"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPTR Puglia NTA art. 47 (reticolo della RER), art. 81 c. 3 bis–3 ter (aree a rischio archeologico), artt. 50 e 52 (doline), artt. 89 e 91 (accertamento di compatibilità paesaggistica)"
+vicino_m = 300
+fonte = "Regione Puglia – SIT, PPTR approvato (servizio PPTR_APPROVATO, gruppo più recente), ulteriori contesti (reticolo idrografico di connessione della RER, aree a rischio archeologico, doline)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Nessun divieto esplicito per gli impianti FER, ma accertamento di compatibilità con le condizioni dell'articolo; nella lettura «prudente» esclude. Aree a rischio archeologico (art. 81 c. 3 bis) e contesti nuovi non ancora classificati. Doline e reticolo RER sono passati a «esclude» (decisione di Paolo, 02/12/2026, D19.1–2)."
+
+[[strato]]
+id = "pug_pptr_ucp_segnala"
+nome = "PPTR Puglia – ulteriori contesti senza misure specifiche per gli impianti (accertamento di compatibilità)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "PPTR Puglia, NTA art. 89 c. 1 lett. b.1 (accertamento di compatibilità paesaggistica)"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPTR Puglia NTA artt. 76–78 (città consolidata), 85–87 (luoghi panoramici, strade a valenza paesaggistica e panoramiche); art. 89 c. 1 lett. b.1"
+vicino_m = 300
+fonte = "Regione Puglia – SIT, PPTR approvato (servizio PPTR_APPROVATO, gruppo più recente), ulteriori contesti (città consolidata, luoghi panoramici, strade a valenza paesaggistica e strade panoramiche: poligoni)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Solo indirizzi e direttive per gli enti locali: nessuna misura di salvaguardia propria sugli impianti, ma le modifiche dello stato dei luoghi negli UCP sono soggette all'accertamento di compatibilità paesaggistica (NTA art. 89 c. 1 lett. b.1): «condiziona» in tutte e due le letture, minimo di legge (decisione di Paolo, 02/12/2026, DF, al posto di D19.3)."
+
+[[strato]]
+id = "pug_pptr_vincolo_idrogeologico"
+nome = "Vincolo idrogeologico (PPTR Puglia)"
+gruppo = "rischi"
+effetto = "condiziona"
+origine_effetto = "legge"
+norma = "R.D.L. 3267/1923 artt. 1, 7; PPTR Puglia (UCP «vincolo idrogeologico»)"
+fonte = "Regione Puglia – SIT, PPTR approvato, ulteriore contesto «Vincolo idrogeologico»"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/PPTR_APPROVATO/MapServer"
+licenza = "IODL 2.0"
+attribuzione = "Regione Puglia – Piano Paesaggistico Territoriale Regionale (IODL 2.0)"
+copertura = "Puglia"
+regione = "Puglia"
+sostituisce = ["vincolo_idrogeologico"]
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Stessa fonte regionale dello strato dell'agente B (AreeVincoloIdrogeologico, licenza non dichiarata) ma con licenza IODL 2.0: in Puglia prevale."
+
+[[strato]]
+id = "pug_rr24_non_idonee"
+nome = "Aree non idonee FER (R.R. Puglia 24/2010)"
+gruppo = "idonee"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "R.R. Puglia 30/12/2010 n. 24 (D.M. 10/09/2010 § 17); Corte cost. 156/2026: la non idoneità non è un divieto"
+fonte = "Regione Puglia – SIT, servizio FERAreeNonIdonee (senza il gruppo PAI)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata (metadato RNDT: «Nessuno»)"
+attribuzione = "Regione Puglia – SIT, Aree non idonee FER (R.R. 24/2010)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Cartografia del 2010 (beni, aree protette, coni visuali, ecc. con le fasce del regolamento). La L.R. 26/2026 non la richiama: solo segnalazione."
+
+[[strato]]
+id = "pug_pai_alluvioni_ap"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "PAI Puglia – alta pericolosità idraulica (AP, Tr 30 anni)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+norma = "PAI Puglia NTA artt. 6–7 (AP); PAI Bradano (fasce Tr 30); D.Lgs. 152/2006 art. 65"
+fonte = "Regione Puglia – SIT, copia del PAI (UoM Puglia e Bradano) nel servizio FERAreeNonIdonee"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata"
+attribuzione = "Autorità di bacino distrettuale dell'Appennino meridionale, tramite il SIT Puglia"
+copertura = "Puglia"
+regione = "Puglia"
+classi = ["AP"]
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Si somma alla mosaicatura ISPRA (non la sostituisce: la copia del SIT è del 2022 e non copre il bacino del Fortore con le stesse classi). Per il valore legale vale la cartografia del Distretto."
+
+[[strato]]
+id = "pug_pai_alluvioni_mp"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "PAI Puglia – media pericolosità idraulica (MP, Tr 200 anni)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+norma = "PAI Puglia NTA art. 8 (MP); PAI Bradano (fasce Tr 200)"
+fonte = "Regione Puglia – SIT, copia del PAI (UoM Puglia e Bradano)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata"
+attribuzione = "Autorità di bacino distrettuale dell'Appennino meridionale, tramite il SIT Puglia"
+copertura = "Puglia"
+regione = "Puglia"
+classi = ["MP"]
+mostrabile = false
+modulo = "regioni.puglia"
+
+[[strato]]
+id = "pug_pai_alluvioni_bp"
+nome = "PAI Puglia – bassa pericolosità idraulica (BP, Tr 500 anni)"
+gruppo = "rischi"
+effetto = "condiziona"
+origine_effetto = "legge"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+norma = "PAI Puglia NTA art. 9 (BP); PAI Bradano (fasce Tr 500)"
+fonte = "Regione Puglia – SIT, copia del PAI (UoM Puglia e Bradano)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata"
+attribuzione = "Autorità di bacino distrettuale dell'Appennino meridionale, tramite il SIT Puglia"
+copertura = "Puglia"
+regione = "Puglia"
+classi = ["BP"]
+mostrabile = false
+modulo = "regioni.puglia"
+
+[[strato]]
+id = "pug_pai_rischio"
+nome = "PAI Puglia – aree a rischio (R1–R4)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "decisione"
+norma = "D.P.C.M. 29/09/1998; PAI Puglia e Bradano"
+fonte = "Regione Puglia – SIT, copia del PAI (rischio)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
+licenza = "non dichiarata"
+attribuzione = "Autorità di bacino distrettuale dell'Appennino meridionale, tramite il SIT Puglia"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Il rischio (pericolosità × elementi esposti) che la mosaicatura ISPRA non ha; per un impianto conta la pericolosità."
+
+[[strato]]
+id = "pug_sin"
+nome = "Siti di interesse nazionale (SIT Puglia)"
+gruppo = "rischi"
+effetto = "idonea"
+origine_effetto = "legge"
+idoneita = "idonea"
+norma = "D.Lgs. 152/2006 art. 252; D.Lgs. 190/2024 art. 11-bis c. 1 lett. b"
+fasce_m = [100, 500]
+vicino_m = 500
+fonte = "Regione Puglia – SIT, servizio SIN (Taranto, Brindisi, Manfredonia, Bari-Fibronit)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/SIN/MapServer/0"
+licenza = "non dichiarata"
+attribuzione = "Regione Puglia – SIT, Siti di interesse nazionale"
+copertura = "Puglia"
+regione = "Puglia"
+sostituisce = ["sin"]
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Perimetri dei SIN pubblicati dalla Regione (fonte ufficiale): in Puglia prendono il posto dello strato nazionale «sin» finché non c'è."
+
+[[strato]]
+id = "pug_impianti_fer_2122"
+nome = "Impianti FER del censimento regionale (DGR Puglia 2122/2012)"
+gruppo = "cumulo"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "DGR Puglia 23/10/2012 n. 2122 (impatti cumulativi); L.R. Puglia 26/2026 art. 1 c. 7–10"
+vicino_m = 10000
+fonte = "Regione Puglia – SIT, servizio ImpiantiFERDGR2122 (FV, eolico, biomasse: realizzati, autorizzati, in valutazione)"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/ImpiantiFERDGR2122/MapServer"
+licenza = "non dichiarata (metadato RNDT: «Nessuno»)"
+attribuzione = "Regione Puglia – Censimento degli impianti FER (DGR 2122/2012)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = false
+modulo = "regioni.puglia"
+note = "Solo numeri e superfici per fascia e per stato (puglia.impianti_autorizzati, per la tappa 4), mai le geometrie."
+
+[[strato]]
+id = "pug_incendi_eventi"
+nome = "Incendi di bosco, macchia e canneti 2017–2024 (Puglia, punti)"
+gruppo = "rischi"
+effetto = "segnala"
+origine_effetto = "decisione"
+norma = "L. 353/2000 art. 10 (vincoli solo su boschi e pascoli percorsi: verificare il catasto comunale)"
+vicino_m = 500
+fonte = "Regione Puglia – dati.puglia.it, «Eventi incendi 2017-2024»"
+url = "https://dati.puglia.it/ckan/dataset/eventi-incendi-2017-2024"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Puglia – Eventi incendi 2017-2024 (CC BY 4.0)"
+copertura = "Puglia"
+regione = "Puglia"
+mostrabile = true
+modulo = "regioni.puglia"
+note = "Località degli incendi, non perimetri: segnalazione entro 500 m. In Puglia non c'è un servizio aperto delle aree percorse."
+
+[[strato]]
+id = "bas_ppr_136"
+nome = "PPR Basilicata – immobili e aree di notevole interesse pubblico (art. 136)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136, 146; PPR Basilicata; D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+vicino_m = 500
+fonte = "Regione Basilicata – RSDI, PPR (WFS ppr:beni_paesaggistici_136, beni_parchi_rimembranza_art136)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_136"]
+mostrabile = true
+modulo = "regioni.basilicata"
+note = "Licenza IODL 2.0 nei metadati RNDT (r_basili:7ccb5ec5:15f2438228e:-7ab4), dati validati da Regione e MiC."
+
+[[strato]]
+id = "bas_ppr_142_acque"
+nome = "PPR Basilicata – coste, laghi, fiumi (art. 142 lett. a, b, c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. a, b, c"
+fonte = "Regione Basilicata – RSDI, PPR (fasce di 300 e 150 m)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_acque"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_montagne"
+nome = "PPR Basilicata – montagne oltre 1.200 m (art. 142 lett. d)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. d"
+fonte = "Regione Basilicata – RSDI, PPR"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_montagne"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_boschi"
+nome = "PPR Basilicata – foreste e boschi (art. 142 lett. g)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. g; D.Lgs. 34/2018"
+fonte = "Regione Basilicata – RSDI, PPR"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_boschi"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_umide"
+nome = "PPR Basilicata – zone umide (art. 142 lett. i)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. i"
+vicino_m = 300
+fonte = "Regione Basilicata – RSDI, PPR"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_umide"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_vulcani"
+nome = "PPR Basilicata – vulcani (art. 142 lett. l)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. l"
+fonte = "Regione Basilicata – RSDI, PPR (Vulture)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_vulcani"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_142_archeo"
+nome = "PPR Basilicata – zone di interesse archeologico (art. 142 lett. m)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. m"
+vicino_m = 500
+fonte = "Regione Basilicata – RSDI, PPR (zone ope legis)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["paesaggio_142_archeo"]
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_ppr_beni_culturali"
+nome = "PPR Basilicata – beni culturali (art. 10: monumentali, archeologici, tratturi)"
+gruppo = "beni_culturali"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 10, 21; D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+vicino_m = 500
+fonte = "Regione Basilicata – RSDI, PPR (beni monumentali, aree archeologiche, tratturi, parchi della rimembranza)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+mostrabile = true
+modulo = "regioni.basilicata"
+note = "Si somma a Vincoli in Rete (che ha anche la tutela indiretta, art. 45): nessuna sostituzione."
+
+[[strato]]
+id = "bas_ppr_143"
+nome = "PPR Basilicata – ulteriori contesti (art. 143: geositi, alberi monumentali)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. e; PPR Basilicata"
+vicino_m = 300
+fonte = "Regione Basilicata – RSDI, PPR"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows"
+licenza = "IODL 2.0"
+attribuzione = "Regione Basilicata – RSDI, Piano Paesaggistico Regionale (IODL 2.0)"
+copertura = "Basilicata"
+regione = "Basilicata"
+mostrabile = true
+modulo = "regioni.basilicata"
+
+[[strato]]
+id = "bas_sin"
+nome = "Siti di interesse nazionale (RSDI Basilicata: Val Basento, Tito)"
+gruppo = "rischi"
+effetto = "idonea"
+origine_effetto = "legge"
+idoneita = "idonea"
+norma = "D.Lgs. 152/2006 art. 252; D.Lgs. 190/2024 art. 11-bis c. 1 lett. b"
+fasce_m = [100, 500]
+vicino_m = 500
+fonte = "Regione Basilicata – RSDI, workspace «sin» (Ferrandina-Pisticci, Salandra-Ferrandina, Tito)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/sin/ows"
+licenza = "da verificare (catalogo RSDI)"
+attribuzione = "Regione Basilicata – RSDI, Siti di interesse nazionale"
+copertura = "Basilicata"
+regione = "Basilicata"
+sostituisce = ["sin"]
+mostrabile = false
+modulo = "regioni.basilicata"
+note = "Nel catalogo c'è solo il WMS: il WFS dello stesso workspace è da provare dal server. Le planimetrie di Tito sono delle aree svincolate: da controllare prima di usarle."
+
+[[strato]]
+id = "bas_capacita_uso_suoli"
+nome = "Capacità d'uso dei suoli (Basilicata)"
+gruppo = "suolo"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "Land Capability Classification (USDA); L.R. Puglia/Basilicata: nessun divieto, informazione agronomica"
+fonte = "Regione Basilicata – RSDI, carte dei suoli (workspace «carte_suolo»)"
+url = "http://rsdi.regione.basilicata.it/rbgeoserver2016/carte_suolo/ows"
+licenza = "da verificare (catalogo RSDI)"
+attribuzione = "Regione Basilicata – RSDI, Carte dei suoli"
+copertura = "Basilicata"
+regione = "Basilicata"
+mostrabile = false
+modulo = "regioni.basilicata"
+note = "Lo strato si sceglie per parola chiave «capacit» nel GetCapabilities: nel catalogo RNDT non c'è una scheda della capacità d'uso (01/12/2026)."
+
+[[strato]]
+id = "umb_aree_idonee"
+nome = "Aree idonee FER – cartografia regionale dell'Umbria"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "L.R. Umbria 16/10/2025 n. 7 art. 3 (mod. L.R. 4/2026; impugnata: ric. 48/2025 e 11/2026); D.Lgs. 190/2024 art. 11-bis c. 3"
+fonte = "Regione Umbria – WebGIS «Impianti a Fonti Rinnovabili – Aree di Accelerazione e Aree Idonee» (dal 01/06/2026)"
+url = "https://siat.regione.umbria.it/webgisimpfer"
+licenza = "da verificare"
+attribuzione = "Regione Umbria – Aree idonee e aree di accelerazione (WebGIS impfer)"
+copertura = "Umbria"
+regione = "Umbria"
+mostrabile = false
+modulo = "regioni.umbria"
+note = "Cartografia «ai fini ricognitivi» (art. 3 c. 4): al più «idonea da confermare» (regola umb_cartografia_idonee). Servizio da indicare sul server (FV_UMBRIA_URL)."
+
+[[strato]]
+id = "umb_zone_accelerazione"
+nome = "Zone di accelerazione terrestri (Umbria, PRIZAT preadottato)"
+gruppo = "idonee"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "D.Lgs. 190/2024 art. 12; DGR Umbria 473/2026 (preadozione del PRIZAT)"
+fonte = "Regione Umbria – WebGIS impfer, zone di accelerazione"
+url = "https://siat.regione.umbria.it/webgisimpfer"
+licenza = "da verificare"
+attribuzione = "Regione Umbria – Aree idonee e aree di accelerazione (WebGIS impfer)"
+copertura = "Umbria"
+regione = "Umbria"
+mostrabile = false
+modulo = "regioni.umbria"
+note = "Piano non ancora adottato in via definitiva: solo informazione."
+
+# ---------------------------------------------------------------- tappa 4 (iter e concorrenza, 01/12/2026)
+[[strato]]
+id = "progetti_via_mase"
+nome = "Progetti FV e agrivoltaici in VIA di competenza statale (MASE)"
+gruppo = "rete"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "D.Lgs. 152/2006 artt. 19-27 e all. II (VIA statale: FV oltre 10 MW, art. 31 c. 6 D.L. 77/2021); all. VII (impatti cumulativi)"
+fascia_m = 0
+vicino_m = 0
+fonte = "MASE, portale Valutazioni e Autorizzazioni Ambientali (va.mite.gov.it), tipologie «Fotovoltaici» e «Agrivoltaici»"
+url = "https://va.mite.gov.it/it-IT/Ricerca/ViaTipologia?tipologiaID=38"
+licenza = "non dichiarata («Tutti i diritti riservati» nel piè di pagina): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati del portale Valutazioni Ambientali del MASE"
+copertura = "nazionale"
+mostrabile = false
+modulo = "concorrenza"
+archivio = "progetti_via_mase"
+note = "Archivio per comune (formato progetti_via, non § 2): progetti, stato normalizzato, potenza dal titolo, comuni ISTAT. Solo numeri aggregati nella «Concorrenza sulla rete». Costruito da progetti_via.py (~1.700 schede, ~1 ora)."
+
+[[strato]]
+id = "progetti_via_er"
+nome = "Progetti FV e agrivoltaici in VIA regionale (Emilia-Romagna, ViaVas)"
+gruppo = "rete"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "D.Lgs. 152/2006 artt. 19-27-bis; L.R. Emilia-Romagna 4/2018"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna, banca dati ViaVas"
+url = "https://serviziambiente.regione.emilia-romagna.it/viavasweb/ricerca"
+licenza = "non dichiarata: solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati della banca dati ViaVas della Regione Emilia-Romagna"
+copertura = "Emilia-Romagna"
+mostrabile = false
+modulo = "concorrenza"
+archivio = "progetti_via_er"
+note = "Procedure con «voltaic» nel titolo, riunite per progetto (comune in comune e potenza entro il 2 %)."
+
+[[strato]]
+id = "impianti_fer_puglia"
+nome = "Anagrafe degli impianti FER della Puglia (D.G.R. 2122/2012) – fotovoltaico"
+gruppo = "rete"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "D.G.R. Puglia 2122/2012 e D.D. Servizio Ecologia 162/2014 (impatti cumulativi, Criterio A)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Puglia, SIT Puglia – servizio ImpiantiFERDGR2122, «FOTOVOLTAICO – Area Impianti»"
+url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/ImpiantiFERDGR2122/MapServer/2"
+licenza = "non dichiarata (servizio senza licenza; su dati.gov.it la CC BY 4.0 è quella del catalogo RNDT, non del dato): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati del SIT Puglia (anagrafe FER, D.G.R. 2122/2012)"
+copertura = "Puglia"
+mostrabile = false
+modulo = "concorrenza"
+archivio = "impianti_fer_puglia"
+note = "Formato § 2, tipo = categoria (realizzato, autorizzato, in_valutazione, escluso). Serve alla concorrenza (autorizzati e in valutazione) e all'IPC (tutte le categorie tranne escluso)."
+
+# ------------------------------------------------------------------------------------------------ tappa 1 (01/12/2026)
+# Linee AT da OpenStreetMap: chieste per la tappa 1 accanto alle stazioni; solo «segnala» (servitù dell'elettrodotto,
+# DPA, distanze dai conduttori), nessuna regola delle aree idonee le usa.
+
+[[strato]]
+id = "linee_elettriche_at"
+nome = "Linee elettriche ad alta tensione (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "Servitù di elettrodotto (R.D. 1775/1933 artt. 119-123); DPCM 08/07/2003 e DM 29/05/2008 (fasce di rispetto, DPA); norma CEI 11-4 (distanze dai conduttori)"
+fascia_m = 0
+vicino_m = 100
+fonte = "OpenStreetMap (estratto Italia di Geofabrik)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "power=line e power=cable con tensione ≥ 40 kV: «linea_at» (40–150 kV, o Terna senza tensione), «linea_aat» (≥ 220 kV), «cavo_at» (interrato). Tracciato indicativo (OSM): la fascia di servitù e la DPA le dà il gestore. Le linee MT sono nello strato linee_elettriche_mt (04/12/2026); le BT non sono aperte."
+
+# ------------------------------------------------------------------------------------------------ decisioni del 02/12/2026
+# PTPR dell'Emilia-Romagna (decisione di Paolo, 02/12/2026, D15): i sistemi (artt. 9–12) e i corpi idrici (art. 28)
+# «segnalano» con l'invito a controllare PTCP/PTAV e PUG; gli abitati da consolidare (art. 29) condizionano (prudente:
+# escludono). Stesso mosaico PTPR/PTCP del catalogo regionale di er_tutele_ptpr, articoli diversi.
+
+[[strato]]
+id = "linee_elettriche_mt"
+nome = "Linee elettriche aeree di media tensione (OpenStreetMap)"
+gruppo = "idonee"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "DPCM 08/07/2003 e DM 29/05/2008 (fasce di rispetto, DPA); servitù di elettrodotto (R.D. 1775/1933 artt. 119-123)"
+fascia_m = 7
+vicino_m = 50
+fonte = "OpenStreetMap (estratto Italia di Geofabrik): power=minor_line e power=line sotto 40 kV"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+note = "Aggiunto il 04/12/2026 (confronto con le relazioni AUSL). Fascia indicativa di 7 m per lato: DPA massima delle linee MT 15–20 kV in conduttori nudi a semplice terna (4–7 m); con la doppia terna 8–11 m (Linee guida DPA di e-distribuzione, Allegato B). Le linee in cavo elicord e interrate non hanno fascia. Tracciato indicativo (OSM, copertura incompleta): la DPA vera la dà il gestore."
+
+[[strato]]
+id = "er_tutele_ptpr_sistemi"
+nome = "Sistemi e corpi idrici del PTPR (mosaico PTPR/PTCP: artt. 9–12 e 28)"
+gruppo = "paesaggio"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "decisione"
+norma = "PTPR Emilia-Romagna (DCR 1338/1993) artt. 9–12 (sistemi dei crinali e collinare, forestale e boschivo, costiero) e art. 28 (zone di tutela dei corpi idrici superficiali e sotterranei); PTCP/PTAV che li attuano"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Emilia-Romagna – mosaico PTPR/PTCP del catalogo dei dati"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset?q=PTCP%20art"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – mosaico delle tutele PTPR/PTCP (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
+note = "Coprono gran parte di pianura e collina e non hanno un divieto specifico per il FV: «da verificare», con l'invito a controllare le norme del PTCP/PTAV e del PUG (decisione di Paolo, 02/12/2026, D15)."
+
+[[strato]]
+id = "er_tutele_ptpr_29"
+nome = "Abitati da consolidare o da trasferire (PTPR art. 29)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "PTPR Emilia-Romagna (DCR 1338/1993) art. 29 e L. 445/1908 (abitati da consolidare o da trasferire): interventi limitati e subordinati alle verifiche di stabilità; PTCP/PTAV che lo attuano"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione Emilia-Romagna – mosaico PTPR/PTCP del catalogo dei dati"
+url = "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset?q=PTCP%20art"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – mosaico delle tutele PTPR/PTCP (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
+note = "Condiziona nella lettura «norma», esclude nella «prudente» (decisione di Paolo, 02/12/2026, D15). Il perimetro vigente è nel PTCP/PTAV e nel piano comunale."
+
+# Fasce fluviali della variante PAI 2025 per Reno, Bacini romagnoli e Marecchia-Conca (aggiunta di Paolo del 02/12/2026,
+# ore 11:45, con D12): GeoPackage dell'AdBPo senza licenza dichiarata → SOLO elaborazioni (mostrabile = false), licenza
+# chiesta all'AdBPo con la lettera del 02/12/2026. Stessi effetti delle fasce vigenti (D12); con le fasce vigenti vince il
+# più severo (le parti escluse si uniscono). Fuori da queste UoM restano solo le fasce vigenti.
+
+[[strato]]
+id = "er_fasce_pai_var_a"
+nome = "Fascia fluviale A della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "PAI Po, Norme di attuazione art. 29 (fascia di deflusso della piena), estese ai bacini di Reno, Romagnoli e Marecchia-Conca dal progetto di variante (Delibera CIP AdBPo 13 del 18/12/2025); misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – Tavole delle fasce fluviali del progetto di variante PAI (GeoPackage del 29/01/2026)"
+url = "https://www.adbpo.it/PAI/PAI_PROG_VARIANTE_2026/Tavole_delle_fasce_fluviali_PAI/PAI_Po_FasceFluviali.gpkg"
+licenza = "non dichiarata (richiesta all'AdBPo con lettera del 02/12/2026): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati dell'Autorità di bacino distrettuale del fiume Po (fasce fluviali del progetto di variante PAI)"
+copertura = "Emilia-Romagna"
+mostrabile = false
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "progetto di variante adottato, in salvaguardia"
+note = "Bloccata su «esclude» per legge (decisione di Paolo, 02/12/2026, risposta 3A): la deroga dell'art. 38 NTA PAI Po per le opere pubbliche «non altrimenti localizzabili» non regge per un impianto FV, che si può sempre localizzare fuori dall'alveo di piena. Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+
+[[strato]]
+id = "er_fasce_pai_var_b"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Fascia fluviale B della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "PAI Po, Norme di attuazione art. 30 (fascia di esondazione), estese ai bacini di Reno, Romagnoli e Marecchia-Conca dal progetto di variante (Delibera CIP AdBPo 13 del 18/12/2025); misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – Tavole delle fasce fluviali del progetto di variante PAI (GeoPackage del 29/01/2026)"
+url = "https://www.adbpo.it/PAI/PAI_PROG_VARIANTE_2026/Tavole_delle_fasce_fluviali_PAI/PAI_Po_FasceFluviali.gpkg"
+licenza = "non dichiarata (richiesta all'AdBPo con lettera del 02/12/2026): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati dell'Autorità di bacino distrettuale del fiume Po (fasce fluviali del progetto di variante PAI)"
+copertura = "Emilia-Romagna"
+mostrabile = false
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "progetto di variante adottato, in salvaguardia"
+note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+
+[[strato]]
+id = "er_fasce_pai_var_c"
+decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nome = "Fascia fluviale C della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "PAI Po, Norme di attuazione art. 31 (area di inondazione per piena catastrofica), estese ai bacini di Reno, Romagnoli e Marecchia-Conca dal progetto di variante (Delibera CIP AdBPo 13 del 18/12/2025); misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 0
+fonte = "Autorità di bacino distrettuale del fiume Po – Tavole delle fasce fluviali del progetto di variante PAI (GeoPackage del 29/01/2026)"
+url = "https://www.adbpo.it/PAI/PAI_PROG_VARIANTE_2026/Tavole_delle_fasce_fluviali_PAI/PAI_Po_FasceFluviali.gpkg"
+licenza = "non dichiarata (richiesta all'AdBPo con lettera del 02/12/2026): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati dell'Autorità di bacino distrettuale del fiume Po (fasce fluviali del progetto di variante PAI)"
+copertura = "Emilia-Romagna"
+mostrabile = false
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = []
+valore_legale = "progetto di variante adottato, in salvaguardia"
+note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+

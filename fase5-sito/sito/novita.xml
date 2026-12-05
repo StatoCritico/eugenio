@@ -5,9 +5,21 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-12-01T12:00:00Z</updated>
+  <updated>2026-12-04T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
+  <entry>
+    <title>4 dicembre 2026 – Valutazione vincoli per il fotovoltaico a terra, fonti per zona nei carichi elettrici</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261204</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261204"/>
+    <updated>2026-12-04T12:00:00Z</updated>
+    <summary>Valutazione vincoli per il fotovoltaico a terra, fonti per zona nei carichi elettrici</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Nuovo&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Fotovoltaico › Valutazione vincoli per fotovoltaico a terra (sperimentale): si sceglie un terreno con i dati catastali o sulla mappa e si indica la potenza; EuGEnio controlla paesaggio, ambiente, pericolosità, aree idonee e impianti vicini e prepara una relazione di fattibilità da leggere e scaricare in PDF, con due letture («norma» e «prudente») e il giudizio sintetico con i motivi. Copertura nazionale, con più strati regionali in Emilia-Romagna, Puglia, Basilicata e Umbria.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: con la casella CER si può scrivere l&amp;#x27;indirizzo dell&amp;#x27;utenza che deve condividere l&amp;#x27;energia, e la pagina dice se è nella stessa area convenzionale del GSE del terreno (cioè sotto la stessa cabina primaria).&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Statistiche › Carichi elettrici nazionali (nuovo nome della pagina «Carichi elettrici»): scegliendo una zona di mercato, i grafici delle fonti e l&amp;#x27;energia da fonti rinnovabili sono ora quelli della zona, con i dati della piattaforma europea ENTSO-E trasmessi da Terna; prima erano sempre dell&amp;#x27;Italia intera.&lt;/li&gt;&lt;li&gt;Clima e meteo › Legge 10: gli indicatori calcolati dagli anni tipo climatici del CTI hanno il permesso del CTI e un riquadro con l&amp;#x27;attribuzione da riportare sempre quando si usano o si citano.&lt;/li&gt;&lt;li&gt;Fotovoltaico › CER – Sviluppo impianti FV: la pagina legge di nuovo i siti della Rete Natura 2000 della Regione Emilia-Romagna, che aveva cambiato il nome del servizio.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-collegamenti&quot;&gt;&lt;a href=&quot;https://eugenio.statocritico.it/fv-vincoli.html&quot;&gt;Valutazione vincoli per fotovoltaico a terra&lt;/a&gt; · &lt;a href=&quot;https://eugenio.statocritico.it/carichi.html&quot;&gt;Carichi elettrici nazionali&lt;/a&gt; · &lt;a href=&quot;https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.04&quot;&gt;Release v2026.12.04 su GitHub&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>1 dicembre 2026 – Modelli 3D più rapido dove ci sono le sagome dell&#x27;IGM</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261201</id>

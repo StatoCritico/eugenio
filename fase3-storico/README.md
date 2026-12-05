@@ -262,6 +262,12 @@ python -m meteo_storico territorio-blocca
 Il primo produce per ogni comune un JSON e un CSV mensile (UNI 10349-1, gradi giorno DPR 412/93,
 zona climatica risultante, tendenza, temperature di progetto stimate); dettagli nel README della
 fase 7. Gli altri due controllano nuovi comuni ISTAT e nuove versioni dei confini Gramscii.
+**Dal 04/12/2026** `territorio-verifica` (e il lavoro `territorio` del worker, il 2 di ogni mese) non conta come variazione
+un vuoto dell'archivio dove l'ISTAT ha una parola che pandas legge come «mancante» (il comune «None» di Torino, la sigla
+«NA» di Napoli: archivi costruiti prima della correzione del 09/11/2026). Questi casi vanno in `testi_da_ripristinare`,
+non fanno partire l'email e si rimettono da soli in `comuni.parquet` e `comuni.json` (`territorio.ripara_cartella`,
+scrittura atomica). L'avviso «rieseguire `comuni` e `territorio-blocca`» resta solo per comuni aggiunti, soppressi o
+cambiati davvero, o per una nuova revisione di Gramscii. Prove: `fase4-server/tests/test_territorio_comuni.py`.
 
 **Zona climatica risultante** (`legge10.zona_risultante`, decisione del 27/10/2026, uguale nella fase 9 e
 negli indicatori CTI): una zona è *coerente* se i suoi gradi giorno, calcolati sul suo stesso periodo di

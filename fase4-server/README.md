@@ -14,7 +14,7 @@ Container:
 | Container | Cosa fa |
 |---|---|
 | `api` | FastAPI: riceve il CSV dei consumi, costruisce le covariate meteo e di calendario, chiama **TiRex-2** e restituisce la previsione probabilistica (quantili 10–90 %). Fa anche da proxy verso **Zornade** (la chiave resta sul server) e geolocalizza i patrimoni edilizi (ANNCSU + Zornade) |
-| `worker` | (22/11/2026) **suolo e aree agricole** il 6 del mese dalle 05:30 (`suolo`: indicatori ISPRA, colture e censimento ISTAT, incrocio del suolo agricolo una volta per carta; ricostruisce solo se qualcosa è cambiato), vedi § «Suolo e aree agricole»; (20/11/2026) **dati di Terna**: ogni giorno alle 06:30 il giorno prima dall'API ufficiale e qualche mese di storico dal Download Center (`terna-api`, archivio `/dati/terna/serie`), poi i file di «Carichi elettrici» (`carichi`); il 5 del mese alle 05:00 le statistiche annuali per «Produzione e consumi di elettricità» (`elettricita`), vedi § «Dati di Terna»; (20/11/2026) **controllo mensile del servizio del GSE delle aree convenzionali** il 3 del mese dalle 7 (`gse-aree`, una richiesta `?f=json`, email solo se non risponde); (17/11/2026) **interruzioni della rete elettrica ogni 15 minuti** (thread a parte) e **saturazione dei trasformatori ogni notte alle 01:15** (`rete-interruzioni`, `rete-saturazione`, database `/dati/rete/rete.sqlite`); (14/11/2026) ogni giorno dopo lo storico le ore nuove dell'**archivio psicrometrico** (`psicro`, se `CARTELLA_PSICRO` c'è); (11/11/2026) dopo i mercati di ogni notte anche gli **indici dei prezzi** per il sito (`prezzi`, `/sito/dati/prezzi/indici.json`); previsioni meteo ogni 6 ore e storico meteo ogni giorno per i comuni delle `REGIONI_AGGIORNATE` (vuoto = tutte le `REGIONI` servite; giornaliero aggiornato a blocchi di comuni, vedi «Meteo nazionale a blocchi»); **dati di mercato ogni notte alle 02:30** (fase 6), seguiti dalla **sorveglianza delle fonti delle convenzioni** (pagine di Intercent-ER, Consip, CET; email solo quando cambia qualcosa); **newsletter mensile** il 12 del mese (dopo l'aggiornamento del 10 dei dati di e-distribuzione); verifica comuni/confini il 2 del mese; **indirizzario ANNCSU** il 12 del mese (fase 7); avvisi per email |
+| `worker` | (22/11/2026) **suolo e aree agricole** il 6 del mese dalle 05:30 (`suolo`: indicatori ISPRA, colture e censimento ISTAT, incrocio del suolo agricolo una volta per carta; ricostruisce solo se qualcosa è cambiato), vedi § «Suolo e aree agricole»; (20/11/2026) **dati di Terna**: ogni giorno alle 06:30 il giorno prima dall'API ufficiale e qualche mese di storico dal Download Center (`terna-api`, archivio `/dati/terna/serie`), poi i file di «Carichi elettrici» (`carichi`); il 5 del mese alle 05:00 le statistiche annuali per «Produzione e consumi di elettricità» (`elettricita`), vedi § «Dati di Terna»; (20/11/2026) **controllo mensile del servizio del GSE delle aree convenzionali** il 3 del mese dalle 7 (`gse-aree`, una richiesta `?f=json`, email solo se non risponde); (17/11/2026) **interruzioni della rete elettrica ogni 15 minuti** (thread a parte) e **saturazione dei trasformatori ogni notte alle 01:15** (`rete-interruzioni`, `rete-saturazione`, database `/dati/rete/rete.sqlite`); (14/11/2026) ogni giorno dopo lo storico le ore nuove dell'**archivio psicrometrico** (`psicro`, se `CARTELLA_PSICRO` c'è); (11/11/2026) dopo i mercati di ogni notte anche gli **indici dei prezzi** per il sito (`prezzi`, `/sito/dati/prezzi/indici.json`); previsioni meteo ogni 6 ore e storico meteo ogni giorno per i comuni delle `REGIONI_AGGIORNATE` (vuoto = tutte le `REGIONI` servite; giornaliero aggiornato a blocchi di comuni, vedi «Meteo nazionale a blocchi»); **dati di mercato ogni notte alle 02:30** (fase 6), seguiti dalla **sorveglianza delle fonti delle convenzioni** (pagine di Intercent-ER, Consip, CET; email solo quando cambia qualcosa); **newsletter mensile** il 12 del mese (dopo l'aggiornamento del 10 dei dati di e-distribuzione); verifica comuni/confini il 2 del mese (dal 04/12/2026 i vuoti al posto di «None»/«NA» si correggono da soli, senza email: vedi README della fase 3); **indirizzario ANNCSU** il 12 del mese (fase 7); avvisi per email |
 | `caddy` | sito statico della fase 5 e instradamento verso l'API, solo dentro la rete Docker |
 | `cloudflared` | **Cloudflare Tunnel**: collega il server a Cloudflare senza aprire porte; l'HTTPS lo fa Cloudflare |
 | `listmonk` + `postgres` | newsletter automatica dei dati: liste, doppia conferma, cancellazione, invii |
@@ -56,6 +56,16 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
 - Variabili nuove nel `.env`: `TERNA_CLIENT_ID`, `TERNA_CLIENT_SECRET` (facoltative: senza, l'API non parte; le altre hanno
   valori predefiniti). Nessuna modifica al Caddyfile né ai volumi: le pagine leggono `dati/elettricita/` e `dati/carichi/`
   nella cartella del sito, già montata nel worker come `/sito/dati`. Messa in servizio: `../AGGIORNAMENTO_2026-11-20e.md`.
+
+## Aggiunte del 04/12/2026 (ENTSO-E: fonti per zona in «Carichi elettrici»)
+
+- `worker.entsoe()` (dentro il lavoro `terna-api`, ogni giorno): scarica con `elettricita.entsoe` (fase 15) la produzione
+  per fonte A75 delle sette zone in `ENTSOE_DATI` (`/dati/entsoe`, sul server `/srv/energia/dati/entsoe`): i mesi che
+  mancano da `ENTSOE_DA` (predefinito: il primo mese dell'archivio di Terna), al più `ENTSOE_RICHIESTE` (350) richieste
+  al giorno, e ogni giorno gli ultimi `ENTSOE_RIFAI` (2) mesi. Poi `carichi()` chiama `costruisci_carichi(…, ENTSOE_DATI)`.
+- `.env`: **`ENTSOE_TOKEN`** (token personale della Transparency Platform; solo nel `.env`, permessi 600, mai nel codice,
+  nei documenti, nei registri, nelle email). Vuoto = niente ENTSO-E (riga nel registro, nessuna email). Un errore
+  (token rifiutato, servizio fermo) manda un'email senza il token. Prove: `tests/test_terna.py` (ultime due).
 
 ## Aggiunte del 22/11/2026 (suolo e aree agricole nel worker; non ancora in una release)
 
@@ -1048,10 +1058,12 @@ Blocchi (campo `tipo`):
 |---|---|
 | `paragrafo` | `testo` |
 | `elenco` | `voci`, `numerato` |
-| `tabella` | `titolo`, `intestazioni`, `righe` (celle: numero, testo, sì/no, vuoto), `decimali` per colonna, `nota` |
+| `tabella` | `titolo`, `intestazioni`, `righe` (celle: numero, testo, sì/no, vuoto), `decimali` per colonna, `nota`, `larghezze` (facoltativo, solo PDF: larghezze relative delle colonne, a tutta pagina; senza, dal contenuto) |
 | `chiave_valore` | `titolo`, `voci` (`chiave`, `valore`, `unita`, `decimali`) |
 | `immagine` | `formato` `png` o `svg`, `dati` in base64, `didascalia`, `larghezza_cm` |
 | `avvertenza` | `testo`, `livello` (`attenzione` o `info`) |
+
+Nel **PDF** il titolo di una tabella (e di un `chiave_valore`) resta con l'intestazione e la prima riga (02/12/2026): se titolo, intestazione e prima riga non stanno nel resto della pagina, la tabella comincia su una pagina nuova (se stanno in una pagina vuota; altrimenti fpdf2 la spezza come prima). In Word e ODT lo fanno già gli stili dei titoli («mantieni con il successivo»). Prova: `test_report.py::test_pdf_titolo_tabella_con_la_tabella`. Allo stesso modo (03/12/2026) un **paragrafo seguito da un elenco** resta con la prima voce: se non stanno insieme nel resto della pagina, il paragrafo va alla pagina nuova (es. «Quadro nazionale – in breve» nell'allegato 1 della relazione dei vincoli FV). Prova: `test_report.py::test_pdf_paragrafo_non_staccato_dal_suo_elenco`.
 
 Ogni file porta l'**intestazione** "Prodotto da EuGEnio – eugenio.statocritico.it" (in Word e PDF nell'intestazione
 di ogni pagina, con il collegamento al sito; in Excel nella prima riga del foglio Info e nell'intestazione di stampa di
@@ -1249,6 +1261,8 @@ bloccherebbe anche chi usa le API dei dati aperti con uno script.
 | `patrimonio` | `/api/patrimonio` | 2.000 edifici |
 | `luogo` | `/api/patrimonio` con `luogo=1` (ricerca di un luogo, 17/11/2026, oltre a «patrimonio») | `LUOGO_ORA` (300) |
 | `immobili_pa` | `/api/immobili-pa/cerca`, `/particella/{ref}`, `/bene/{id}` (17/11/2026) | 1.200 |
+| `fv_vincoli` | `/api/fv-vincoli/particella`, `/particella/punto`, `/strati`, `/impianti` (1), `/analisi` (5), `/relazione` (10) (30/11/2026, fase 18) | 300 |
+| `fv_vincoli_valutazioni` | `/analisi` e `/relazione` (anche le analisi del confronto): **al massimo 10 valutazioni all'ora** (decisione di Paolo, 01/12/2026). Ogni analisi nuova conta 1; la stessa analisi rifatta nell'ora (anche nell'altra lettura), la sua relazione PDF e il confronto di analisi già fatte non contano di nuovo (memoria per IP in `fv_vincoli.Valutazioni`, persa al riavvio). Le risposte dicono quante ne restano: `X-EuGEnio-Valutazioni: rimaste/limite` | 10 |
 | `cer_fv` | `/api/cer-fv/terreni` (24/11/2026), `/api/cer-fv/vincoli` (24/11/2026 sera: vincoli paesaggistici della Regione nel riquadro `bbox`, al massimo 0,25 gradi² e 6.000 poligoni, da `DATI/vincoli/vincoli_er.sqlite`) | 600 |
 | `immobili_pa_ente` | `/api/immobili-pa/ente/{chiavi}`, `/ente/{chiave}/beni` (peso 1) e `/ente/{chiave}/punti` (peso 3), 22/11/2026; più il tetto orario di tutto il sito `IMMOBILI_PA_ENTE_TETTO_ORA` (30.000, oltre: 503) | 600 |
 | `report` | `/api/report`, `/api/report/{tipo}` | 60 |
@@ -1327,6 +1341,38 @@ fase 17 (`python -m cer_fv terreni`): terreni in proprietà di enti pubblici con
 Campi: riferimento, centro, area, comune, foglio e particella, ente (nome, settore, sede, chiave derivata), numero di enti,
 tipologie, utilizzo, `prob_coltura` (0-100), `classe_coltura`, `campagne`, `quota_dichiarata`. Nessun dato AGREA oltre
 all'indicatore, nessun codice fiscale né soggetto cedente (prove in `tests/test_cer_fv.py`).
+
+## Valutazione vincoli per fotovoltaico a terra (fase 18, 30/11/2026)
+
+Rotte di `servizio/fv_vincoli.py` per **Fotovoltaico › Valutazione vincoli per fotovoltaico a terra** (fase 5); relazione PDF
+in `servizio/fv_vincoli_relazione.py`. Pacchetto della fase 18 copiato nell'immagine in `/app/fv_vincoli`; archivi degli
+strati letti da `DATI/fv_vincoli/<id>.sqlite` (`CARTELLA_FV_VINCOLI` per spostarli), preparati sull'host
+(`python -m fv_vincoli costruisci`). Dettagli e contratto: `fase18-fv-vincoli/README.md` e `CONTRATTO.md`.
+
+| Rotta | Cosa dà |
+|---|---|
+| `GET /api/fv-vincoli/info` | strati del registro con `pronto` (archivio presente), anno, `mostrabile`, `personalizzabile` e (D17, 02/12/2026) `origine_effetto` (legge \| decisione), `effetto_legge`, `norma_legge`, `bloccato`; `fascia_strade_senza_classifica_m`, `alias_strati`; moduli presenti; versione; `{"disponibile": false}` senza il pacchetto |
+| `GET /api/fv-vincoli/particella?comune=&sezione=&foglio=&particella=` | Feature GeoJSON della particella (comune per nome, ISTAT o Belfiore): parquet della fase 7 se c'è, altrimenti WFS catastale AdE (CC BY 4.0); 404 se non c'è, 422 se ambigua |
+| `GET /api/fv-vincoli/particella/punto?lon=&lat=` | particella che contiene il punto (non strade né acque) |
+| `POST /api/fv-vincoli/analisi` | `{"particelle": [...] \| "geometria": GeoJSON, "potenza_kwp", "cer", "agrivoltaico", "fasce_km" (1, 3, 5, 10, 20 predefinite; al più 8 e 50 km), "lettura" (`prudente` predefinita \| `norma`), "margine_m" (5), "pezzo_min_m2" (null = 20 % della superficie necessaria, almeno 2.000 m²), "pendenza_norma_pct" (20), "pendenza_prudente_pct" (15), "sin_idonei" (true), "fascia_strade_senza_classifica_m" (20, 0–100; decisione di Paolo, 02/12/2026, D13), "effetti_utente" ({id strato o gruppo: esclude \| condiziona \| segnala}; mai sotto il minimo di legge, D17: scelta ignorata o ridotta con l'avviso in `avvisi_scelte`, non 422; alias `pug_pptr_ucp`), "area_gse", "consumo" (04/12/2026, con la CER: `{indirizzo, area_gse, nota}` del punto di consumo letti dal browser → `consumo` nella risposta: `{indirizzo, area_gse, stessa (true/false/null), testo}`, «stessa area convenzionale = stessa cabina primaria», anche nella relazione)}` → § 5 del contratto, con `aree` (due letture × due scenari, `esclusa_geometria` = retino unico), `particelle_tabella`, `giudizi`, `parametri`, `rete` (cabine vicine), `cumulo` (fasce, `cabina_primaria`), `gruppi` (semafori), `avvertenza`, `allegati` (D9, 02/12/2026: `legislazione`, `verifiche`, `licenze`, ricomposti dalla rotta con il comune; vedi README della fase 18); mai chiavi private `_…`; terreno al più 2.000 ha |
+| `POST /api/fv-vincoli/relazione?formato=pdf` | stesso corpo → PDF: cartellini colorati di giudizio e classe delle aree idonee, lettura scelta, mappa con i soli strati aperti (ortofoto AGEA o schema, terreno, area utile se aperta, retino unico della parte esclusa), tre sezioni come le tre domande, tabella per particella, parametri scelti, cumulo per fascia con la cabina, licenza CC BY-NC dichiarata se ci sono numeri TZ-SAM; in fondo, ognuno su una pagina nuova, i tre allegati (decisione di Paolo, 02/12/2026, D9): «Allegato 1 – Nota sulla legislazione regionale», «Allegato 2 – Verifiche non fatte automaticamente» (al posto della vecchia sezione «Verifiche non fatte»), «Allegato 3 – Nota sulle licenze» (`fv_vincoli_relazione.sezioni_allegati`) |
+| `GET /api/fv-vincoli/strati?id=&bbox=` | GeoJSON di uno strato `mostrabile` nel riquadro (al massimo 0,25 gradi², 6.000 elementi); 403 se non è mostrabile nel registro **o** nella tabella `info` dell'archivio (ripiego con licenza chiusa) o per il controllo `mostrabile(id, ctx)` del modulo |
+| `POST /api/fv-vincoli/impianti` | `{"terreno": GeoJSON, "fonte": "osm" \| "tzsam", "fasce_km"}` → impianti FV esistenti della fonte nel cerchio della fascia più lontana (strato accendibile): `cumulo.strato_mappa` dell'agente D se c'è (TZ-SAM senza gli impianti già in OSM, con nota NC e `modifiche`), altrimenti lettura diretta dell'archivio |
+
+Decisioni di Paolo del 02/12/2026 nella relazione (`fv_vincoli_relazione.py`): concorrenza con totali lordi per stato,
+senza stima pesata (D1), e la tabella «Progetti in VIA per stato» con le colonne a parte «Favorevoli scadute (più di 5
+anni)*» ed «Esito non noto*» (D2); sezione «Scelte dell'analista» con «Applicata» e «Minimo di legge» e gli avvisi
+(D17, tolta la «regola prudente»); «Parametri scelti» con la fascia delle strade senza classifica (D13); licenza CC BY-SA
+4.0 solo se uno strato CC BY-SA trova qualcosa, nota TZ-SAM sotto la tabella del cumulo e «CC BY 4.0*» nel piè di pagina
+(D16: campo nuovo `asterisco_licenza` di `report.Documento`, che aggiunge l'asterisco alla licenza dei testi del piè);
+«MWp stimati dalla superficie» (D18).
+Allegato 2 della relazione (02/12/2026, risposta B di Paolo): nel PDF una tabella sola, una riga per ufficio o ente da interpellare («A chi chiedere», «Che cosa e perché», «Cosa chiedere», larghezze 22/44/34; `allegati.righe_uffici` della fase 18), circa metà dello spazio; pagina e CSV restano per voce. Allegati composti da una versione precedente (senza `uffici`): le tabelle per categoria di prima. Prova: `tests/test_fv_vincoli_allegati.py::test_allegato_2_per_ufficio`.
+
+Limite per IP `fv_vincoli` (300 all'ora; particella, punto e strati pesano 1, l'analisi 5, la relazione 10). Il WFS catastale
+usa i tetti della ricerca di un luogo (`CATASTO_WFS_TETTO_ORA`, al più 4 chiamate insieme). Le 12 cabine primarie più vicine
+(raccordo di `rete.py`) vanno al cumulo dell'agente D come `ctx["cabine"]`; la più vicina, con la saturazione di
+e-distribuzione, va in `rete.piu_vicina` e in `cumulo.cabina_primaria` (area del GSE solo come codice). Prove:
+`tests/test_fv_vincoli.py` (senza rete e senza i moduli degli altri agenti: le aree idonee sono finte).
 
 ## Immobili delle Pubbliche Amministrazioni (17/11/2026, `?v=20261117a`)
 

@@ -57,6 +57,7 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "fv-curve.html" = "skill per scaricare le curve di carico da e-distribuzione e dal Portale Consumi"
 "fv-cabine.html" = "la cabina primaria e l'area del GSE dei tuoi edifici"
 "fv-cer.html" = "potenza FV e accumulo per cabina, terreni pubblici e manifestazioni di interesse per le CER"
+"fv-vincoli.html" = "dai dati catastali di un terreno ai vincoli, alle aree idonee e alla relazione di fattibilità per un impianto a terra"
 "indici-prezzi.html" = "i prezzi dell'energia delle convenzioni pubbliche, mese per mese"
 "indicatori.html" = "quanto spende per l'energia un'azienda sanitaria, rispetto alla regione e all'Italia"
 "rete-elettrica.html" = "cabine primarie, criticità e interruzioni, comune per comune"
@@ -120,7 +121,7 @@ pagine = ["aria-freecooling.html"]
 gruppo = "fotovoltaico"
 titolo = "Fotovoltaico"
 descrizione = "La rete che riceve l'energia (cabina primaria e area del GSE) e, presto, sole, ombre e producibilità sui tetti."
-pagine = ["fv-curve.html", "fv-cabine.html", "fv-cer.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-pvgis.html", "fv-dlgs199.html"]
+pagine = ["fv-curve.html", "fv-cabine.html", "fv-cer.html", "fv-vincoli.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-pvgis.html", "fv-dlgs199.html"]
 
 [parti.solare-termico]
 gruppo = "edificio"

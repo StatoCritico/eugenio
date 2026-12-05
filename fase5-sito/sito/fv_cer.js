@@ -517,7 +517,7 @@
   // zone A, B e C dei parchi, riserve e siti della Rete Natura 2000 → non idonee (terreni esclusi); aree contigue e zone
   // D dei parchi → con limitazioni (solo una nota); zone urbanizzate dei parchi ignorate
   function classeVincolo(p, strato) {
-    if (strato === "SIC_ZPS_regionali") return { classe: "non_idonea", nome: `${p.Tipologia || "Natura 2000"} ${p.Codice_sito || ""} ${p.Nome_sito || ""}`.trim() };
+    if (strato === "Siti_regionali" || strato === "SIC_ZPS_regionali") return { classe: "non_idonea", nome: `${p.Tipologia || "Natura 2000"} ${p.Codice_sito || ""} ${p.Nome_sito || ""}`.trim() };
     const z = String(p.Codice_zona || "").trim().toUpperCase(), riserva = /^riserva/i.test(p.Tipologia || "");
     if (z === "U") return null;
     const nome = `${p.Nome_completo || p.Nome || "area protetta"}${p.Descrizione_zona ? ` – ${p.Descrizione_zona}` : ""}`;
@@ -539,12 +539,19 @@
     const chiave = bb.map((x) => x.toFixed(3)).join(",");
     if (st.vincoli && st.vincoli.chiave === chiave) return st.vincoli;
     const feats = [];
-    for (const strato of ["Parchi_Riserve_zone", "SIC_ZPS_regionali"]) {
-      const u = `${WFS_RER}?service=WFS&version=2.0.0&request=GetFeature&typeNames=portale_areeprotette_natura2000:${strato}`
-        + `&outputFormat=GEOJSON&srsName=EPSG:4326&bbox=${bb[1]},${bb[0]},${bb[3]},${bb[2]},urn:ogc:def:crs:EPSG::4326`;
-      const r = await fetch(u);
-      if (!r.ok) throw new Error(`servizio della Regione: errore ${r.status}`);
-      const d = await r.json();
+    // Natura 2000: la Regione ha rinominato lo strato (04/12/2026: «SIC_ZPS_regionali» → «Siti_regionali», stessi campi);
+    // si prova prima il nome nuovo, poi il vecchio. Un nome sconosciuto dà 200 con un ExceptionReport XML.
+    for (const nomi of [["Parchi_Riserve_zone"], ["Siti_regionali", "SIC_ZPS_regionali"]]) {
+      let d = null, strato = nomi[0];
+      for (strato of nomi) {
+        const u = `${WFS_RER}?service=WFS&version=2.0.0&request=GetFeature&typeNames=portale_areeprotette_natura2000:${strato}`
+          + `&outputFormat=GEOJSON&srsName=EPSG:4326&bbox=${bb[1]},${bb[0]},${bb[3]},${bb[2]},urn:ogc:def:crs:EPSG::4326`;
+        const r = await fetch(u);
+        if (!r.ok) throw new Error(`servizio della Regione: errore ${r.status}`);
+        const testo = await r.text();
+        if (testo.trimStart().startsWith("{")) { d = JSON.parse(testo); break; }
+      }
+      if (!d) throw new Error(`servizio della Regione: strato ${nomi.join(" / ")} non trovato`);
       for (const f of d.features || []) {
         const c = classeVincolo(f.properties || {}, strato);
         if (c && f.geometry) feats.push({ type: "Feature", geometry: f.geometry, properties: { ...c, strato } });

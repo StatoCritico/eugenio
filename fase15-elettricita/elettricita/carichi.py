@@ -7,6 +7,8 @@
         carico_AAAA-MM.json    potenza richiesta [MW, interi] per quarto d'ora, una serie per zona di mercato + Italia
                                (dal 22/11/2026 Italia = somma degli interi delle zone, dove ci sono tutte)
         fonti_AAAA-MM.json     potenza per fonte [MW, interi] per quarto d'ora, solo Italia (Terna non la divide per zona)
+        fonti_zone_AAAA-MM.json  (04/12/2026) potenza per fonte di ogni zona di mercato dalla ENTSO-E Transparency
+                               Platform (A75, dati di Terna), se c'è l'archivio ENTSO-E (elettricita/entsoe.py)
       La pagina scarica solo i mesi del periodo scelto. Il worker del server lo chiama in una cartella nuova e la
       pubblica in sito/dati/carichi/ (vedi README della fase 15).
 
@@ -374,7 +376,45 @@ def fonti_quarto(att: dict, rin: dict, carico: float | None) -> dict | None:
 
 
 # ----------------------------------------------------------------------------------------------- costruzione
-def costruisci_carichi(archivio: Path, uscita: Path) -> dict:
+def _fonte_zone() -> str:
+    from .entsoe import FONTE
+    return FONTE
+
+
+def fonti_zone(entsoe: Path, am: str, t0: dt.datetime, n: int, car: dict) -> tuple[dict, int]:
+    """(04/12/2026) Potenza per fonte di ogni zona di mercato dall'archivio ENTSO-E (A75): {zona: {voce: [MW]}} sulla
+    griglia del mese e passo dei dati. Saldo = potenza richiesta della zona meno la produzione (scambi con le altre zone
+    e con l'estero, pompaggi e accumuli). Un quarto d'ora vale solo se ci sono tutte le fonti della zona di quel mese."""
+    from . import entsoe as E
+    out, passo = {}, 15
+    for z in E.EIC:
+        righe = E.righe_zona(entsoe, z, am)
+        if not righe:
+            continue
+        somme: dict = {}
+        for t, psr, v in righe:
+            k = E.PSR.get(psr)
+            if k:
+                somme[(t, k)] = somme.get((t, k), 0.0) + v
+        s, passo_z = _serie([(t, k, v) for (t, k), v in somme.items()], t0, n, lambda k: k)
+        passo = max(passo, passo_z)
+        voci_z = [k for k in s]
+        serie = {k: [None] * n for k, _, _ in VOCI}
+        cz = car.get(z, [None] * n)
+        for i in range(n):
+            if any(s[k][i] is None for k in voci_z):
+                continue
+            for k in ("termo", "bio", "idro", "geo", "eol", "fv"):
+                serie[k][i] = s[k][i] if k in s else 0.0
+            prod = sum(serie[k][i] for k in ("termo", "bio", "idro", "geo", "eol", "fv"))
+            serie["saldo"][i] = None if cz[i] is None else cz[i] - prod
+        if any(v is not None for v in serie["fv"]):
+            out[z] = serie
+    return out, passo
+
+
+def costruisci_carichi(archivio: Path, uscita: Path, entsoe: Path | None = None) -> dict:
+    """`entsoe` (04/12/2026): cartella dell'archivio ENTSO-E (elettricita/entsoe.py); se c'è, anche fonti_zone_AAAA-MM.json."""
     archivio, uscita = Path(archivio), Path(uscita)
     uscita.mkdir(parents=True, exist_ok=True)
     ds_c = FONTE_CARICO["dataset"]
@@ -443,11 +483,20 @@ def costruisci_carichi(archivio: Path, uscita: Path) -> dict:
                              encoding="utf-8")
                 dimensioni[f.name] = f.stat().st_size
                 voce.update(fonti=True, passo_fonti=passo_g, rinnovabili=bool(rin))
+        if entsoe and Path(entsoe).is_dir():
+            fz, passo_z = fonti_zone(Path(entsoe), am, t0, n, car)
+            if fz:
+                f = uscita / f"fonti_zone_{am}.json"
+                f.write_text(json.dumps({"mese": am, "zone": {z: {k: _interi(s[:n_dati]) for k, s in v.items()} for z, v in fz.items()}},
+                                        separators=(",", ":")), encoding="utf-8")
+                dimensioni[f.name] = f.stat().st_size
+                voce.update(fonti_zone=sorted(fz), passo_fonti_zone=passo_z)
         elenco.append(voce)
     if not elenco:
         raise ValueError("archivio senza valori di potenza richiesta")
     indice = {
         "fonte": FONTE_CARICO["testo"], "fonte_generazione": FONTE_GENERAZIONE,
+        "fonte_zone": _fonte_zone(),
         "aggiornato": dt.datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), "passo": 15,
         "zone": [{"id": z, "nome": n, "terna": t} for z, n, t in ZONE],
         "voci": [{"id": k, "nome": n, "colore": c} for k, n, c in VOCI],
@@ -471,6 +520,7 @@ def main(argv: list[str] | None = None) -> None:
     c = sub.add_parser("costruisci")
     c.add_argument("archivio", type=Path)
     c.add_argument("uscita", type=Path)
+    c.add_argument("--entsoe", type=Path, default=None, help="archivio ENTSO-E (fonti per zona)")
     a = p.parse_args(argv)
     if a.comando == "scarica":
         mesi = mesi_tra(a.da, a.a)
@@ -478,7 +528,7 @@ def main(argv: list[str] | None = None) -> None:
         scarica(a.archivio, mesi[:-1], ds)
         scarica(a.archivio, mesi[-1:], ds, rifai=a.rifai_ultimo)
     else:
-        print(json.dumps(costruisci_carichi(a.archivio, a.uscita), indent=1))
+        print(json.dumps(costruisci_carichi(a.archivio, a.uscita, a.entsoe), indent=1))
 
 
 if __name__ == "__main__":

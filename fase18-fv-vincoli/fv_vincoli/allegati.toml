@@ -1,0 +1,1117 @@
+# Allegati della relazione di fattibilità (decisione di Paolo, 02/12/2026, D9): testi e voci.
+#
+# Ogni relazione PDF termina con tre allegati, costruiti da `fv_vincoli/allegati.py` con l'esito concreto dell'analisi e
+# la regione del terreno:
+#   Allegato 1 – Nota sulla legislazione regionale   ([nazionale], [[regione]], [generica], [[valore_legale]], [classi])
+#   Allegato 2 – Verifiche non fatte automaticamente  ([[verifica]], [categorie], [chi_strato], in_ogni_caso)
+#   Allegato 3 – Nota sulle licenze                   ([licenze], [[aggregati]], [[non_mostrati]])
+#
+# Regole di scrittura: parafrasi, mai citazioni lunghe di norme; niente dati GME/EEX; date di verifica sempre scritte.
+# Fonti dei testi: ricerche/C_aree_idonee_normativa.md (30/11/2026), ER_1..3, T3b_basilicata_puglia_umbria.md,
+# UCP_PPTR_Puglia.md, T4_iter_concorrenza.md, D_brindisi_densita.md, ALLEGATI_MATERIALE.md (02/12/2026),
+# REGIONI_ALLEGATO1.md (02/12/2026: piano paesaggistico, bacino e leggi delle 16 regioni senza modulo e della Basilicata).
+# Piano paesaggistico e Autorità di bacino delle regioni senza testo da ricerche dedicate (16 regioni più la Basilicata)
+# sono stati verificati sulle fonti ufficiali il 02/12/2026 (ricerche/REGIONI_ALLEGATO1.md, decisione di Paolo): dove
+# resta qualcosa non confermato il campo `ancora_da_verificare` lo dice e la relazione lo stampa («da verificare presso
+# la Regione»); `affidabilita` dice da dove vengono i testi.
+
+versione = "2026-12-02"
+data_verifica = "02/12/2026"  # anche la verifica delle 17 regioni (REGIONI_ALLEGATO1.md)
+
+# Allegato 2: restano da verificare in ogni caso (fine dell'allegato; chiave in cima perché TOML la metterebbe
+# dentro l'ultima tabella).
+in_ogni_caso = [
+  "certificato di destinazione urbanistica (CDU) del Comune e norme del piano urbanistico comunale;",
+  "piano paesaggistico regionale e piani territoriali (provinciali, dei parchi, di bacino);",
+  "vincolo idrogeologico, fasce fluviali e pericolosità (PAI/PGRA), usi civici;",
+  "parere degli enti competenti (Soprintendenza, Regione, Provincia, Comune, gestore di rete) e procedura autorizzativa;",
+  "connessione: preventivo del gestore di rete (STMG) e, per le CER, area convenzionale con la ricerca per POD del GSE.",
+]
+
+# ------------------------------------------------------------------------------------------------ Allegato 1
+[nazionale]
+titolo = "Quadro nazionale (vale per tutte le regioni)"
+paragrafi = [
+  "Aree idonee. Dal 22/11/2025 le aree idonee agli impianti da fonti rinnovabili sono definite dall'art. 11-bis del D.Lgs. 190/2024 (Testo unico FER, inserito dal D.L. 175/2025 convertito dalla L. 4/2026), che ha preso il posto dell'art. 20 del D.Lgs. 199/2021, abrogato. Il comma 1 elenca le aree idonee per legge (fra le altre: cave e miniere cessate, discariche chiuse, siti di bonifica, aree nella disponibilità dei gestori ferroviari, autostradali e aeroportuali; per il fotovoltaico anche le aree industriali, le aree agricole entro 350 m dagli stabilimenti e quelle entro 300 m dalla rete autostradale). Il comma 3 affida alle Regioni le leggi sulle aree idonee ulteriori, con i criteri del comma 4 (niente divieti generali e astratti; le Regioni non possono dichiarare idonee le aree dei beni tutelati né una fascia di 500 m attorno).",
+  "Fotovoltaico a terra in zona agricola. Il comma 2 dell'art. 11-bis ammette i moduli a terra nelle zone agricole dei piani urbanistici solo in alcune aree idonee del comma 1; il divieto non vale per i progetti delle comunità energetiche (CER) e per quelli del PNRR/PNC; l'agrivoltaico con moduli elevati è sempre ammesso, con l'asseverazione che resta almeno l'80 % della produzione lorda vendibile. La Corte costituzionale (sentenze 127/2026, 156/2026 e 184/2026) ha ritenuto legittimo il divieto e ha chiarito che la non idoneità di un'area non equivale a un divieto; la sentenza 197/2026 ha confermato l'impianto dell'art. 11-bis, ma ha dichiarato illegittimi una parte del potere sostitutivo dello Stato e l'art. 11-quinquies sui siti UNESCO nel testo originario: che cosa resti della modifica della L. 202/2026 è incerto.",
+  "Procedure. In area idonea (con l'impianto interamente dentro) il parere paesaggistico è obbligatorio ma non vincolante (art. 11-quater). I regimi sono quelli degli allegati del D.Lgs. 190/2024: attività libera in pochi casi (per esempio aree industriali sotto 5 MW, agrivoltaico sotto 5 MW), PAS fino a 1 MW ovunque e sotto 12 MW in area idonea, autorizzazione unica oltre. Le soglie della VIA e della verifica di assoggettabilità (D.Lgs. 152/2006) vanno controllate caso per caso; resta sempre la valutazione d'incidenza vicino ai siti Natura 2000.",
+  "Paesaggio e beni culturali. I beni paesaggistici degli artt. 136 e 142 del D.Lgs. 42/2004 chiedono l'autorizzazione paesaggistica (art. 146) a prescindere da come sono disegnati sulle carte; i piani paesaggistici regionali (art. 143), dove approvati con il Ministero della cultura, possono aggiungere ulteriori contesti con prescrizioni proprie. Le carte nazionali del Ministero (SITAP, Vincoli in Rete) sono ricognitive, non certificative.",
+  "Pericolosità idraulica e da frana. I piani di assetto idrogeologico (PAI) e di gestione del rischio di alluvioni (PGRA) sono delle Autorità di bacino distrettuali (D.Lgs. 152/2006, artt. 63–65; D.Lgs. 49/2010); i progetti di piano adottati hanno misure temporanee di salvaguardia fino all'approvazione. La mosaicatura nazionale dell'ISPRA ha valore tecnico: fa fede il piano dell'Autorità.",
+  "Incendi. La L. 353/2000 (art. 10) pone divieti per 10 e 15 anni sulle aree percorse dal fuoco censite nel catasto comunale; le carte regionali e satellitari ne sono una ricognizione.",
+]
+collegamenti = [
+  { testo = "Art. 11-bis D.Lgs. 190/2024 (Normattiva)", url = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis!vig=2026-11-30" },
+  { testo = "Corte costituzionale, sentenza 156/2026", url = "https://www.cortecostituzionale.it/scheda-pronuncia/2026/156" },
+  { testo = "Corte costituzionale, sentenza 197/2026", url = "https://www.cortecostituzionale.it/stampa-pdf-pronuncia/2026/197" },
+]
+verificata = "30/11/2026 (ricerca sulle aree idonee), riletto il 02/12/2026"
+
+# Testo onesto per le regioni senza una voce qui sotto (o regione non riconosciuta).
+[generica]
+legge_aree_idonee = "Per questa regione EuGEnio non ha ancora raccolto lo stato della legge regionale sulle aree idonee: valgono le aree idonee statali (art. 11-bis c. 1) e il divieto del comma 2; un'eventuale legge regionale va cercata sul bollettino ufficiale della Regione."
+stato_legge = "non verificato"
+ricorsi = "non verificati"
+paesaggio = "Stato del piano paesaggistico regionale non verificato: valgono comunque i beni del Codice (artt. 136 e 142); controllare sul sito della Regione se c'è un piano approvato o adottato con misure di salvaguardia."
+bacino = "Autorità di bacino distrettuale competente non individuata: EuGEnio usa la mosaicatura nazionale dell'ISPRA (valore tecnico)."
+autorita_bacino = "Autorità di bacino distrettuale competente"
+affidabilita = "nessuna informazione regionale raccolta: testo generico"
+verificata = ""
+
+# Una voce per regione. `modulo` = modulo regionale di EuGEnio (strati regionali), vuoto se non c'è.
+# `affidabilita`: da dove vengono i testi (fonte primaria letta, fonte secondaria, informazione generale da verificare).
+[[regione]]
+nome = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+verificata = "30/11/2026 (leggi e piani), 02/12/2026 (variante PAI)"
+affidabilita = "leggi e piani letti sulle fonti primarie (BURERT, Demetra, AdBPo, catalogo regionale)"
+legge_aree_idonee = "L.R. 29/05/2026 n. 5, modificata dalla L.R. 27/10/2026 n. 15 (in vigore dal 28/10/2026). Aree idonee ulteriori (art. 3): fra le altre, entro 100 m dai siti in bonifica nella disponibilità di chi non ne è responsabile, cave ripristinate, aree produttive ecologicamente attrezzate e poli funzionali produttivi, interporti. Aree agricole idonee entro una quota della SAU (fra 0,8 e 1,5 % di quella regionale, 2,5 % di quella comunale), che perdono l'idoneità quando la quota è raggiunta (art. 4). Con colture certificate solo agrivoltaico (art. 1 c. 5); nelle altre aree agricole il FV a terra di una CER è ammesso (art. 10 c. 7), con l'attestazione di un agronomo sull'assenza di colture certificate nel triennio (art. 10 c. 9). La mappatura delle aree idonee e il monitoraggio della SAU previsti dall'art. 8 non risultavano pubblicati al 30/11/2026."
+stato_legge = "in vigore; la L.R. 5/2026 non è stata impugnata dal Consiglio dei ministri (23/07/2026); la L.R. 15/2026 non era ancora stata esaminata al 30/11/2026"
+ricorsi = "nessun ricorso noto contro le leggi regionali sulle aree idonee al 30/11/2026"
+paesaggio = "Piano territoriale paesistico regionale (PTPR) del 1993, anteriore al Codice, attuato dai piani provinciali (PTCP/PTAV) e dai piani comunali (PUG). La ricognizione dei beni degli artt. 136 e 142 concordata con il Ministero della cultura è stata assunta con la DGR 1018/2026 (osservazioni fino al 12/11/2026): avrà efficacia solo con l'adozione, ma è la carta più aggiornata ed è quella usata qui. Il mosaico delle tutele PTPR/PTCP ha valore istruttorio."
+bacino = "Autorità di bacino distrettuale del fiume Po, anche per Reno, Fiumi Romagnoli e Marecchia-Conca. Vigenti: PAI del Po (fasce fluviali A, B, C), PAI regionali di Reno, Fiumi Romagnoli e Marecchia-Conca, PGRA del II ciclo; nel bacino del Po il dissesto vigente è quello dei PTCP con valore di PAI."
+salvaguardia = "In salvaguardia: mappe del PGRA del III ciclo 2027–2033 (Delibera CIP AdBPo 10/2025, presa d'atto delle mappe, e 11/2025, misure temporanee di salvaguardia) e progetto di variante al PAI 2025 per Reno, Fiumi Romagnoli e Marecchia-Conca (dissesti P1–P4 e fasce fluviali, Delibera CIP 13/2025); misure temporanee per le frane del maggio 2023 (decreti AdBPo 32/2024 e 13/2025). EuGEnio li legge accanto al vigente e vale il più severo (decisioni di Paolo, 02/12/2026, D10 e D12)."
+autorita_bacino = "Autorità di bacino distrettuale del fiume Po (AdBPo)"
+collegamenti = [
+  { testo = "L.R. 5/2026, testo coordinato (Demetra)", url = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5" },
+  { testo = "Adeguamento cartografico del PTPR (Regione Emilia-Romagna)", url = "https://territorio.regione.emilia-romagna.it/paesaggio/adeguamento-ptpr/ad_carto_ptpr_dlgs42" },
+  { testo = "Geoportale dell'Autorità di bacino del Po", url = "https://webgis.adbpo.it/catalogue/" },
+]
+
+[[regione]]
+nome = "Puglia"
+modulo = "regioni.puglia"
+verificata = "01/12/2026 (legge regionale), 02/12/2026 (NTA del PPTR)"
+affidabilita = "legge e piano letti sulle fonti primarie (BURP, SIT Puglia, elaborati del PPTR)"
+legge_aree_idonee = "L.R. 24/11/2026 n. 26 (BURP n. 94 del 26/11/2026), in vigore dal 26/11/2026. Conferma le aree idonee statali e ne aggiunge altre (fra cui 300 m dalle stazioni AT della rete di trasmissione e dalle cabine AT/MT, compatibilmente con la rete; aree del servizio idrico; agrivoltaico di imprese agricole vicino ai fabbricati rurali), fuori dalle aree dell'art. 11-bis c. 4 lett. b e m e dagli habitat della DGR 2442/2018. Nelle aree agricole di pregio (ulivi, DOP/IGP, biologico, paesaggi rurali storici) di norma solo agrivoltaico avanzato; limite dello 0,8 % della SAU. Il R.R. 24/2010 sulle aree non idonee non è richiamato né abrogato: dopo la sentenza 156/2026 vale come indicazione (EuGEnio lo segnala nella lettura «norma» e lo fa condizionare nella «prudente», decisione di Paolo D6)."
+stato_legge = "in vigore; non ancora esaminata dal Consiglio dei ministri (termine di 60 giorni dalla pubblicazione)"
+ricorsi = "nessun ricorso noto al 01/12/2026; sull'agrivoltaico negli ulteriori contesti del PPTR la giurisprudenza non è univoca (TAR Lecce 248/2022, TAR Bari 992/2024)"
+paesaggio = "Piano paesaggistico territoriale regionale (PPTR) approvato nel 2015 d'intesa con il Ministero della cultura (art. 143), con aggiornamenti della cartografia (l'ultimo letto: DGR 1155/2026). I beni paesaggistici e gli ulteriori contesti (UCP) hanno misure di salvaguardia nelle NTA; gli impianti da fonti rinnovabili negli UCP seguono l'elaborato 4.4.1 parte seconda (decisioni di Paolo, 02/12/2026, D19). Testo delle NTA letto: quello pubblicato nel 2015, senza un testo coordinato con le modifiche."
+bacino = "Autorità di bacino distrettuale dell'Appennino meridionale. Vigenti i PAI delle ex Autorità di bacino (Puglia, Bradano, Fortore, Ofanto) e il PGRA del distretto; EuGEnio usa la copia del PAI del SIT Puglia (aggiornata al 2022, solo per elaborazioni) insieme alla mosaicatura ISPRA, e vale la più severa (D7)."
+salvaguardia = "Nessun piano adottato in salvaguardia trattato da EuGEnio per la Puglia (il SIT pubblica anche un servizio «PPTR adottato», non usato)."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino meridionale"
+collegamenti = [
+  { testo = "L.R. Puglia 26/2026 (BURP)", url = "https://burp.regione.puglia.it/documents/20135/2860041/LR_26_2026.pdf/89dcebb7-d137-7582-0bcc-0d834d741df8?version=1.0&t=1795707548865" },
+  { testo = "SIT Puglia – PPTR", url = "http://www.sit.puglia.it/" },
+  { testo = "Distretto dell'Appennino meridionale", url = "https://www.distrettoappenninomeridionale.it" },
+]
+
+[[regione]]
+nome = "Basilicata"
+modulo = "regioni.basilicata"
+verificata = "01/12/2026 (legge), 02/12/2026 (piano paesaggistico e bacino)"
+affidabilita = "legge verificata (nessuna); stato del piano paesaggistico letto sul portale del PPR e sugli atti della Regione; Autorità di bacino da atti dell'Autorità"
+legge_aree_idonee = "Nessuna legge regionale sulle aree idonee al 02/12/2026 (un disegno di legge era annunciato a metà novembre 2026, non trovato fra gli atti della Giunta): valgono le sole aree idonee statali dell'art. 11-bis c. 1 e il divieto del comma 2."
+stato_legge = "nessuna legge"
+ricorsi = "nessuno (nessuna legge)"
+paesaggio = "Il Piano paesaggistico regionale NON è approvato né adottato: è in elaborazione con il Ministero (protocollo d'intesa del 14/09/2011, documento programmatico D.G.R. 1372 del 20/12/2018, documentazione tecnica del progetto di piano validata dal Comitato tecnico paritetico il 27/06/2023 e approvata con D.G.R. 814 del 30/11/2023, elaborati pubblicati nel 2025), con la VAS ancora in corso; non ha misure di salvaguardia. La RSDI regionale ne pubblica la ricognizione dei beni paesaggistici (artt. 136, 142, 143) e dei beni culturali, usata da EuGEnio come cartografia ricognitiva. Valgono i beni del Codice e i piani paesistici di area vasta della L.R. 3/1990."
+bacino = "Autorità di bacino distrettuale dell'Appennino meridionale (ex Autorità di bacino della Basilicata e interregionali Bradano, Sinni-Noce, Ofanto). Vigenti: PAI delle ex Autorità, aggiornati per singole perimetrazioni, e PGRA del distretto; il 18/12/2025 presa d'atto delle mappe aggiornate del PGRA ai soli fini comunitari (Delibera CIP n. 2). I PAI del distretto non sono un servizio aperto: EuGEnio usa la mosaicatura ISPRA (valore tecnico)."
+salvaguardia = "Nessun piano adottato in salvaguardia trattato da EuGEnio, né trovato."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino meridionale"
+ancora_da_verificare = "elenco ed estremi dei piani paesistici di area vasta (L.R. 3/1990) ancora vigenti"
+note = ["Il portale cartografico regionale (RSDI) non rispondeva il 30/11 e il 01/12/2026: gli strati regionali vanno provati dal server."]
+collegamenti = [
+  { testo = "Piano paesaggistico regionale (portale)", url = "https://ppr.regione.basilicata.it/" },
+  { testo = "RSDI della Basilicata", url = "https://rsdi.regione.basilicata.it/" },
+  { testo = "Distretto dell'Appennino meridionale", url = "https://www.distrettoappenninomeridionale.it" },
+]
+
+[[regione]]
+nome = "Umbria"
+modulo = "regioni.umbria"
+verificata = "01/12/2026"
+affidabilita = "legge letta sulla fonte primaria; contenzioso da fonti ufficiali e secondarie"
+legge_aree_idonee = "L.R. 16/10/2025 n. 7, modificata dalla L.R. 07/04/2026 n. 4: aree idonee (art. 3, fra cui 300 m da A1, E45 e dai raccordi Terni-Orte e Perugia-Bettolle, 300 m dalle ferrovie, 500 m dagli insediamenti produttivi) e aree non idonee (art. 4). La cartografia del WebGIS regionale ha per legge valore ricognitivo (art. 3 c. 4)."
+stato_legge = "impugnata dal Governo (ricorsi 48/2025 e 11/2026); la Regione considera disapplicati gli artt. 4 e 5. EuGEnio dà al più «idonea da confermare» (decisione di Paolo, 02/12/2026, D8)"
+ricorsi = "giudizio di legittimità costituzionale pendente: udienza pubblica del 17/11/2026, sentenza non ancora trovata al 01/12/2026"
+paesaggio = "Piano paesaggistico regionale solo preadottato (2012): valgono i beni del Codice (cartografia ricognitiva del Ministero) e i piani territoriali vigenti."
+bacino = "Autorità di bacino distrettuale dell'Appennino centrale (bacino del Tevere, gran parte della regione): EuGEnio usa la mosaicatura ISPRA (valore tecnico)."
+salvaguardia = "Programma regionale delle zone di accelerazione (PRIZAT) preadottato con DGR 473/2026: solo informazione."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino centrale"
+collegamenti = [
+  { testo = "L.R. Umbria 7/2025 (Consiglio regionale)", url = "https://consiglio.regione.umbria.it/sites/default/files/2026-02/legge-regionale-16-10-2025-n-7-umbria_0.pdf" },
+  { testo = "WebGIS regionale delle aree idonee", url = "https://siat.regione.umbria.it/webgisimpfer" },
+]
+
+# --- regioni senza modulo regionale: legge dalla ricerca del 30/11/2026 (tabella del § 4), riletta il 02/12/2026; piano
+# paesaggistico e Autorità di bacino verificati sulle fonti ufficiali il 02/12/2026 (ricerche/REGIONI_ALLEGATO1.md).
+# `ancora_da_verificare`: che cosa non è stato confermato su una fonte ufficiale (vuoto = tutto confermato); la relazione
+# lo stampa nell'avvertenza «da verificare presso la Regione».
+[[regione]]
+nome = "Piemonte"
+verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge)"
+affidabilita = "legge, piano paesaggistico e piani di bacino letti sulle fonti ufficiali (BU Piemonte, sito della Regione, atti dell'Autorità di bacino del Po)"
+legge_aree_idonee = "L.R. 28/07/2026 n. 15: fra le aree idonee ulteriori, 100 m dai siti di bonifica, 350 m dalle aree industriali, commerciali e logistiche, 150 m dalle strade a due corsie per senso; aree agricole idonee entro lo 0,8 % della SAU regionale e il 2 % di quella comunale (3 % per autoconsumo o CER). EuGEnio non applica ancora questi criteri regionali."
+stato_legge = "in vigore dal 28/07/2026; non impugnata dal Consiglio dei ministri (24/09/2026)"
+ricorsi = "nessun ricorso noto al 02/12/2026"
+paesaggio = "Piano paesaggistico regionale (Ppr) approvato con D.C.R. n. 233-35836 del 03/10/2017 sulla base dell'Accordo con il Ministero del 14/03/2017 (art. 143 del Codice), in vigore dal giorno dopo la pubblicazione sul BU n. 42 del 19/10/2017 (s.o. n. 1); regolamento attuativo D.P.G.R. 4/R del 22/03/2019; aggiornamenti puntuali con delibere di Giunta (l'ultima letta: D.G.R. 8-2423 del 13/04/2026). Le prescrizioni del Ppr, anche sugli ulteriori contesti, sono vincolanti; EuGEnio non ne legge la cartografia."
+bacino = "Autorità di bacino distrettuale del fiume Po. Vigenti: PAI del Po (D.P.C.M. 24/05/2001) con le fasce fluviali A, B, C e le varianti, variante di coordinamento PAI–PGRA (D.P.C.M. 22/02/2018), PGRA del II ciclo (D.P.C.M. 01/12/2022). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico): fa fede il piano dell'Autorità."
+salvaguardia = "Misure temporanee di salvaguardia sulle nuove aree allagabili del riesame delle mappe del PGRA (Delibere CIP dell'AdBPo n. 10 e 11 del 18/12/2025; mappe pubblicate con decreto del Segretario generale), valide fino al progetto di PGRA 2027–2033: EuGEnio non le legge."
+autorita_bacino = "Autorità di bacino distrettuale del fiume Po (AdBPo)"
+ancora_da_verificare = ""
+collegamenti = [
+  { testo = "Piano paesaggistico regionale (Regione Piemonte)", url = "https://www.regione.piemonte.it/web/node/1245" },
+  { testo = "L.R. Piemonte 15/2026 (BU n. 29/2026)", url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/29/attach/aa_aa_regione%20piemonte%20-%20legge%20regionale_2026-07-27_101737.pdf" },
+]
+
+[[regione]]
+nome = "Lombardia"
+verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge)"
+affidabilita = "piano paesaggistico e piani di bacino letti sulle fonti ufficiali (sito della Regione, atti dell'AdBPo); legge letta su una copia del BURL"
+legge_aree_idonee = "L.R. 21/05/2026 n. 10, con la mappatura approvata dalla D.g.r. XII/6874 del 05/10/2026: per il FV cave esaurite, discariche cessate, aree industriali e terziarie dei PGT, aree dismesse; aree agricole idonee entro soglie della SAU (0,8 % regionale, 2 % provinciale, 3 % comunale, fino al 5 % per le CER), oltre le quali le istanze sono improcedibili. EuGEnio non applica ancora questi criteri regionali."
+stato_legge = "in vigore; non impugnata dal Consiglio dei ministri (23/07/2026)"
+ricorsi = "nessun ricorso noto al 02/12/2026"
+paesaggio = "Piano paesaggistico regionale (PPR), sezione del Piano territoriale regionale, approvato con D.C.R. n. 951 del 19/01/2010, anteriore alla copianificazione con il Ministero: resta in vigore fino al piano copianificato, per il quale è stato riavviato il percorso con il protocollo d'intesa Regione–MiC–MASE (D.G.R. 4041 del 10/03/2025). La revisione generale del PTR (D.C.R. 1157 del 18/11/2025, BURL n. 50 dell'11/12/2025, in vigore dal 28/01/2026) non sostituisce il PPR del 2010. Nessun piano paesaggistico adottato in salvaguardia."
+bacino = "Autorità di bacino distrettuale del fiume Po. Vigenti: PAI del Po (D.P.C.M. 24/05/2001) con le fasce fluviali e le varianti, variante di coordinamento PAI–PGRA (D.P.C.M. 22/02/2018), PGRA del II ciclo (D.P.C.M. 01/12/2022). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico): fa fede il piano dell'Autorità."
+salvaguardia = "Misure temporanee di salvaguardia sulle nuove aree allagabili del riesame delle mappe del PGRA (Delibere CIP dell'AdBPo n. 10 e 11 del 18/12/2025), valide fino al progetto di PGRA 2027–2033: EuGEnio non le legge."
+autorita_bacino = "Autorità di bacino distrettuale del fiume Po (AdBPo)"
+ancora_da_verificare = "il testo della L.R. 10/2026 sul BURL ufficiale (letta su una copia)"
+collegamenti = [
+  { testo = "Piano paesaggistico regionale (Regione Lombardia)", url = "https://www.regione.lombardia.it/ambiente-e-territorio/paesaggio/piano-paesaggistico-regionale-ppr" },
+  { testo = "Nuovo PTR in vigore (Regione Lombardia)", url = "https://www.regione.lombardia.it/ambiente-e-territorio/pianificazione-territoriale/pianificazione-regionale/in-vigore-nuovo-piano-territoriale-regionale-ptr" },
+]
+
+[[regione]]
+nome = "Liguria"
+verificata = "02/12/2026 (piano paesaggistico e bacino; legge riletta su copia del testo promulgato)"
+affidabilita = "piano paesaggistico da fonti ufficiali (accordo MiC–Regione); Autorità di bacino da atti ufficiali; legge letta su una copia del testo promulgato, da confermare sul BURL"
+legge_aree_idonee = "L.R. 05/10/2026 n. 12 (BURL n. 11 del 07/10/2026): fra le aree idonee ulteriori, aree agricole con imprese agricole entro lo 0,8 % della SAU e 300 m da cabine primarie e stazioni elettriche senza vincoli ambientali; definisce come non idonee anche aree vincolate, Natura 2000 e parchi. EuGEnio non applica ancora questi criteri regionali."
+stato_legge = "in vigore dal 22/10/2026; il Consiglio dei ministri non l'aveva ancora esaminata nelle sedute lette (ultima: 18/11/2026); il termine di 60 giorni per l'impugnazione scade all'inizio di dicembre 2026"
+ricorsi = "nessun ricorso noto al 02/12/2026"
+paesaggio = "Piano territoriale di coordinamento paesistico (PTCP) approvato nel 1990, anteriore al Codice e non copianificato. Il nuovo piano paesaggistico è in elaborazione con il Ministero della cultura (protocollo d'intesa del 17/07/2017; lavori ancora in corso secondo l'accordo MiC–Regione del 2025). Nessun piano adottato in salvaguardia trovato."
+bacino = "Due Autorità: dell'Appennino settentrionale per i bacini tirrenici liguri e per il Magra, del fiume Po per il versante padano. Appennino settentrionale: PGRA del distretto (la parte idraulica dei PAI è stata sostituita dal PGRA) e PAI dissesti geomorfologici del distretto (D.P.C.M. 29/01/2026, G.U. n. 75 del 31/03/2026, in vigore dal 01/04/2026); per il versante padano PAI del Po (D.P.C.M. 24/05/2001) e PGRA del Po (D.P.C.M. 01/12/2022). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Versante padano: misure temporanee di salvaguardia sulle nuove aree allagabili del PGRA del Po (Delibere CIP AdBPo n. 10 e 11 del 18/12/2025). EuGEnio non le legge."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino settentrionale (o del fiume Po sul versante padano)"
+ancora_da_verificare = "testo della L.R. 12/2026 sul BURL; se e come il PAI dissesti distrettuale sostituisce i piani di bacino regionali liguri (stralcio assetto idrogeologico per ambiti); estremi di approvazione del PTCP"
+collegamenti = [
+  { testo = "Autorità di bacino distrettuale dell'Appennino settentrionale", url = "https://www.appenninosettentrionale.it" },
+]
+
+[[regione]]
+nome = "Abruzzo"
+verificata = "02/12/2026 (bacino da avvisi ufficiali), 30/11/2026 (legge, fonte secondaria)"
+affidabilita = "Autorità di bacino e piani adottati letti sugli avvisi ufficiali (BURA); piano paesaggistico da fonti regionali e secondarie; legge da fonte secondaria"
+legge_aree_idonee = "L.R. 07/05/2026 n. 9, con l'art. 2 sostituito dalla L.R. 28/10/2026 n. 34: fra le aree idonee ulteriori, 500 m dalle stazioni della rete di trasmissione e, per il FV su aree non agricole, 1.000 m da stabilimenti e strade extraurbane. EuGEnio non applica ancora questi criteri regionali."
+stato_legge = "in vigore; la L.R. 34/2026 non risultava esaminata dal Consiglio dei ministri nelle sedute lette (ultima: 18/11/2026)"
+ricorsi = "nessun ricorso noto al 02/12/2026"
+paesaggio = "Piano regionale paesistico (PRP) del 1990, anteriore al Codice e non copianificato; il nuovo piano paesaggistico con il Ministero risulta sospeso. Le varianti al PRP sono approvate dal Consiglio regionale caso per caso (per esempio, verbale del 12/05/2026 per Scoppito). Nessun piano paesaggistico adottato in salvaguardia trovato."
+bacino = "Autorità di bacino distrettuale dell'Appennino centrale per gran parte della regione (bacini regionali abruzzesi, Sangro, Aterno-Pescara, Tronto…), dell'Appennino meridionale per il Trigno e i bacini al confine con il Molise. Appennino centrale: vigenti i PAI dei vecchi bacini (PAI regionale dell'Abruzzo, PAI del Tevere…) e il PGRA del II ciclo. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Appennino centrale: il 26/05/2026 la Conferenza istituzionale permanente ha adottato in via definitiva il PAI distrettuale frane (Delibera n. 68) e il PAI distrettuale idraulico (Delibera n. 67), con misure di salvaguardia (norme e cartografia) vincolanti dalla pubblicazione dell'avviso in Gazzetta Ufficiale fino al D.P.C.M. di approvazione e al massimo per tre anni (avvisi sul BURA del 15/06/2026). EuGEnio non li legge: vale il più severo fra piano vigente e piano adottato."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino centrale (o meridionale, secondo il bacino)"
+ancora_da_verificare = "estremi dell'atto di approvazione del PRP del 1990 e stato del nuovo piano paesaggistico; testo ufficiale delle L.R. 9/2026 e 34/2026 sul BURA"
+collegamenti = [
+  { testo = "Autorità di bacino distrettuale dell'Appennino centrale", url = "https://www.aubac.it/" },
+  { testo = "Avviso PAI frane, adozione definitiva (BURA 15/06/2026)", url = "https://bura.regione.abruzzo.it/sites/bura.regione.abruzzo.it/files/bollettini/2026-06-15/avviso-pai-frane-adozione-definitiva-signed.pdf" },
+]
+
+[[regione]]
+nome = "Sicilia"
+verificata = "02/12/2026 (piani paesaggistici e bacino), 30/11/2026 (legge, fonte secondaria)"
+affidabilita = "piani paesaggistici e piani di bacino letti sui siti dell'Assessorato dei beni culturali e dell'Autorità di bacino; ritiro del piano di Palermo da fonti di stampa; legge da fonte secondaria"
+legge_aree_idonee = "L.R. 04/08/2026 n. 21 (art. 1-bis della L.R. 29/2015): fra le aree idonee ulteriori, 500 m da cabine primarie e stazioni della rete di trasmissione (esclusi i primi 50 m); aree agricole idonee entro lo 0,8 % della SAU. EuGEnio non applica ancora questi criteri regionali."
+stato_legge = "in vigore; non impugnata dal Consiglio dei ministri (02/10/2026)"
+ricorsi = "nessun ricorso noto al 02/12/2026"
+paesaggio = "Piani paesaggistici per ambiti provinciali (Linee guida del PTPR, D.A. 6080 del 21/05/1999), approvati dall'Assessorato regionale dei beni culturali, che in Sicilia ha la competenza esclusiva. Approvati: Trapani ambito 1 (D.A. 2286 del 20/09/2010), Caltanissetta (D.A. 1858/2015), Siracusa (D.A. 5040 del 20/10/2017), Ragusa (D.A. 32/GAB del 03/10/2018), Agrigento (D.A. 64/GAB del 30/09/2021), Trapani ambiti 2–3 (D.A. 18/GAB del 01/04/2026). Adottati, in salvaguardia: Catania (D.A. 31/GAB del 03/10/2018), Messina ambito 9 (D.A. 90 del 03/10/2019). Palermo: adottato con D.A. 24/GAB del 10/06/2026, poi annunciato il ritiro (fine settembre 2026). Enna, Messina ambito 8 e isole minori: in concertazione. Le norme di attuazione di tutti i piani sono state modificate con D.A. 25/GAB del 10/06/2026 (GURS n. 28 del 26/06/2026)."
+bacino = "Autorità di bacino del distretto idrografico della Sicilia (L.R. 8/2018). Vigenti: PAI regionale per bacino idrografico (norme di attuazione approvate con D.P.Reg. n. 9 del 06/05/2021), aggiornato di continuo con decreti del Segretario generale, e PGRA del distretto (nel 2026 presa d'atto della valutazione globale provvisoria per il nuovo ciclo, Delibera CIP n. 2 dell'08/04/2026). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Progetti di aggiornamento del PAI adottati con decreto del Segretario generale e non ancora approvati (salvaguardia, art. 65 c. 7 del D.Lgs. 152/2006): vanno cercati per comune sul sito dell'Autorità. EuGEnio non li legge."
+autorita_bacino = "Autorità di bacino del distretto idrografico della Sicilia"
+ancora_da_verificare = "se il D.A. 24/GAB/2026 (piano di Palermo) è stato formalmente revocato; esito delle contestazioni sul D.A. 25/GAB/2026; testo ufficiale della L.R. 21/2026 sulla GURS"
+collegamenti = [
+  { testo = "Piani paesaggistici (Regione Siciliana)", url = "https://www.regione.sicilia.it/istituzioni/regione/strutture-regionali/assessorato-territorio-ambiente/dipartimento-urbanistica/piani-paesaggistici" },
+  { testo = "D.A. 25/GAB del 10/06/2026 (norme di attuazione)", url = "https://www.regione.sicilia.it/sites/default/files/2026-06/D.A.%20N.25%20%20DEL%2010%20GIUGNO%202026%20MODIFICHE%20DELLE%20NORME%20DI%20ATTUAZIONE%20DEI%20PIANI%20PAESAGGISTICI%20%20.pdf" },
+  { testo = "PAI – aggiornamenti 2026 (Autorità di bacino della Sicilia)", url = "https://www.regione.sicilia.it/istituzioni/regione/strutture-regionali/presidenza-regione/autorita-bacino-distretto-idrografico-sicilia/pai-anno-2026" },
+]
+
+[[regione]]
+nome = "Sardegna"
+verificata = "02/12/2026 (bacino e piano paesaggistico), 30/11/2026 (legge e sentenze)"
+affidabilita = "legge e sentenze lette sulle fonti primarie; piani di bacino letti sulle delibere dell'Autorità di bacino regionale; piano paesaggistico da fonti ufficiali e di categoria"
+legge_aree_idonee = "L.R. 05/12/2024 n. 20 (scritta sul vecchio art. 20 del D.Lgs. 199/2021), modificata dalla L.R. 31/2025: allegati con aree non idonee e idonee; un impianto anche solo in parte in area non idonea perde la procedura semplificata. Nessuna legge scritta sull'art. 11-bis; la Regione ha impugnato l'art. 11-bis (Corte cost. 197/2026). EuGEnio dà solo un avviso «da verificare»."
+stato_legge = "in vigore solo in parte: sentenze della Corte costituzionale 184/2025 e 144/2026 (illegittimità parziali), 156/2026"
+ricorsi = "contenzioso costituzionale in gran parte definito; nessuna nuova questione trovata al 02/12/2026"
+paesaggio = "Piano paesaggistico regionale – primo ambito omogeneo (ambiti costieri) approvato con D.G.R. n. 36/7 del 05/09/2006 e in vigore dall'08/09/2006; non copre gli ambiti interni e non è stato rifatto con il Ministero secondo l'art. 143. Nel 2026 la Regione ha avviato la revisione del PPR (incontri territoriali da giugno 2026), con il riesame dei decreti di vincolo: nessun piano nuovo adottato al 02/12/2026."
+bacino = "Autorità di bacino regionale della Sardegna (distretto idrografico della Sardegna). Vigenti: PAI (D.P.G.R. n. 67 del 10/07/2006; norme di attuazione aggiornate da ultimo con le Delibere del Comitato istituzionale n. 10 del 14/05/2025 e n. 1 del 19/02/2026), Piano stralcio delle fasce fluviali (PSFF), PGRA del II ciclo (D.P.C.M. 01/12/2022). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Variante generale del PAI per le frane nei sub-bacini 1 (Sulcis), 2 (Tirso), 4 (Liscia), 5 (Posada-Cedrino), 6 (Sud-orientale) e 7 (Flumendosa-Campidano-Cixerri), adottata in via definitiva con Delibera del Comitato istituzionale n. 20 del 16/12/2025: le nuove aree di pericolosità sono in salvaguardia fino al decreto di approvazione del Presidente della Regione. EuGEnio non la legge."
+autorita_bacino = "Autorità di bacino regionale della Sardegna"
+ancora_da_verificare = "se la variante PAI frane 2025 è già stata approvata con decreto del Presidente; estremi del decreto di approvazione del PPR 2006"
+collegamenti = [
+  { testo = "Autorità di bacino regionale della Sardegna", url = "https://autoritadibacino.regione.sardegna.it/" },
+  { testo = "Corte costituzionale, sentenza 144/2026", url = "https://www.cortecostituzionale.it/stampa-pdf-pronuncia/2026/144" },
+]
+
+[[regione]]
+nome = "Valle d'Aosta"
+verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge)"
+affidabilita = "piano paesaggistico letto sul BUR e sul sito della Regione; Autorità di bacino da atti dell'AdBPo; legge da fonte secondaria"
+legge_aree_idonee = "L.R. 28/07/2025 n. 24 (scritta sul vecchio art. 20): divieto del FV a terra in area agricola salvo eccezioni, come la legge statale. Nessuna regola aggiuntiva applicata da EuGEnio."
+stato_legge = "in vigore"
+ricorsi = "nessun ricorso noto al 02/12/2026"
+paesaggio = "Piano territoriale paesistico (PTP) approvato con L.R. 10/04/1998 n. 13: piano urbanistico-territoriale con specifica considerazione dei valori paesistici, anteriore al Codice e non copianificato con il Ministero secondo l'art. 143. Nessun nuovo piano paesaggistico adottato trovato."
+bacino = "Autorità di bacino distrettuale del fiume Po. Vigenti: PAI del Po (D.P.C.M. 24/05/2001) e PGRA del II ciclo (D.P.C.M. 01/12/2022); la Regione applica le misure del distretto secondo il proprio Statuto. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Misure temporanee di salvaguardia sulle nuove aree allagabili del PGRA del Po (Delibere CIP AdBPo n. 10 e 11 del 18/12/2025), applicate in Valle d'Aosta secondo lo Statuto: EuGEnio non le legge."
+autorita_bacino = "Autorità di bacino distrettuale del fiume Po (AdBPo)"
+ancora_da_verificare = "testo ufficiale della L.R. 24/2025; cartografie regionali degli ambiti inedificabili (frane, inondazioni) della L.R. 11/1998"
+collegamenti = [
+  { testo = "L.R. 13/1998, PTP (BUR Valle d'Aosta n. 32/1998)", url = "https://gestionewww.regione.vda.it/amministrazione/leggi/bollettino_ufficiale_new/archive/1998/32-1998-1.pdf" },
+]
+
+[[regione]]
+nome = "Friuli-Venezia Giulia"
+verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge)"
+affidabilita = "piano paesaggistico e piani di bacino letti sulle fonti ufficiali (sito della Regione, atti dell'Autorità delle Alpi orientali); legge dagli atti del Consiglio regionale"
+legge_aree_idonee = "L.R. 04/03/2025 n. 2 (scritta sul vecchio art. 20): fra l'altro un limite del 3 % della superficie agricola comunale. Solo informazione per EuGEnio."
+stato_legge = "in vigore"
+ricorsi = "nessun ricorso noto al 02/12/2026"
+paesaggio = "Piano paesaggistico regionale (PPR-FVG) approvato con D.P.Reg. n. 0111/Pres del 24/04/2018 dopo l'accordo con il Ministero del 14/03/2018 (art. 143), pubblicato sul s.o. n. 25 al BUR n. 19 del 09/05/2018 ed efficace dal 10/05/2018; aggiornato con la variante 01/2023; accordo MiC–Regione per l'attuazione del 26/10/2021 e regolamento per la conformazione dei piani comunali (modificato con D.P.Reg. 031/Pres del 28/03/2025). Prescrizioni vincolanti che EuGEnio non legge."
+bacino = "Autorità di bacino distrettuale delle Alpi orientali. Vigenti: PGRA (primo aggiornamento, D.P.C.M. 01/12/2022), riferimento unico per la pericolosità idraulica, che ha fatto cessare i piani stralcio per la sicurezza idraulica; per la pericolosità geologica e da valanga restano i PAI dei vecchi bacini. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Adottate in salvaguardia le mappe riesaminate di allagabilità, pericolosità e rischio del PGRA (Delibera della Conferenza istituzionale permanente n. 12 del 18/12/2025, art. 65 cc. 7–8 del D.Lgs. 152/2006), in vigore dal giorno dopo l'avviso in Gazzetta Ufficiale: EuGEnio non le legge."
+autorita_bacino = "Autorità di bacino distrettuale delle Alpi orientali"
+ancora_da_verificare = "elenco ed estremi dei PAI ancora vigenti per frane e valanghe (PAI dei bacini regionali e dei bacini nazionali)"
+collegamenti = [
+  { testo = "Piano paesaggistico regionale (Regione FVG)", url = "https://www.regione.fvg.it/rafvg/cms/RAFVG/ambiente-territorio/pianificazione-gestione-territorio/FOGLIA21/" },
+]
+
+[[regione]]
+nome = "Toscana"
+verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge, notizia di stampa)"
+affidabilita = "piano paesaggistico e piani di bacino letti sulle fonti ufficiali (delibere regionali, atti dell'Autorità dell'Appennino settentrionale); legge da notizia di stampa"
+legge_aree_idonee = "Proposta di legge n. 35 approvata dal Consiglio regionale il 25/11/2026 (notizia di stampa), non ancora pubblicata sul BURT al 02/12/2026: il testo definitivo va letto sul bollettino. Valgono intanto le aree idonee statali."
+stato_legge = "approvata, non pubblicata"
+ricorsi = "nessuno (legge non ancora pubblicata)"
+paesaggio = "Piano di indirizzo territoriale con valenza di piano paesaggistico (PIT-PPR) approvato con D.C.R. n. 37 del 27/03/2015, d'intesa con il Ministero (art. 143); attuato anche con progetti di paesaggio (per esempio «Territori della Lunigiana», D.C.R. 63/2025). Prescrizioni e schede d'ambito vincolanti che EuGEnio non legge."
+bacino = "Autorità di bacino distrettuale dell'Appennino settentrionale per gran parte della regione (Arno, Serchio, Magra, bacini regionali toscani); piccole parti nei distretti del Po e dell'Appennino centrale. Vigenti: PGRA del distretto (la parte idraulica dei PAI è stata sostituita dal PGRA) e PAI dissesti geomorfologici del distretto, adottato con Delibera CIP n. 39 del 28/03/2024 e approvato con D.P.C.M. 29/01/2026 (G.U. n. 75 del 31/03/2026, in vigore dal 01/04/2026). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Nessun piano distrettuale adottato in salvaguardia trovato per l'Appennino settentrionale (il PGRA 2027–2033 è alla verifica di VAS, 2026)."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino settentrionale"
+ancora_da_verificare = "testo e data di pubblicazione della legge sulle aree idonee (BURT); quali PAI frana dei vecchi bacini cessano con il PAI dissesti (disciplina transitoria)"
+collegamenti = [
+  { testo = "Autorità di bacino distrettuale dell'Appennino settentrionale", url = "https://www.appenninosettentrionale.it" },
+]
+
+[[regione]]
+nome = "Veneto"
+verificata = "02/12/2026 (piano paesaggistico, bacino e stato della legge)"
+affidabilita = "piano paesaggistico, piani di bacino e progetto di legge letti sul sito e sul BUR della Regione"
+legge_aree_idonee = "Disegno di legge della Giunta del 28/07/2026 sulle ulteriori aree idonee (solo FV e accumuli; aree agricole entro lo 0,8 % della SAU) all'esame del Consiglio; Piano delle zone di accelerazione (PIZAT) adottato con D.G.R. 798 del 28/07/2026. Resta la L.R. 19/07/2022 n. 17, ormai assorbita dal divieto statale del comma 2. Valgono le aree idonee statali."
+stato_legge = "progetto di legge (non approvato dal Consiglio al 02/12/2026)"
+ricorsi = "nessuno"
+paesaggio = "Il Piano territoriale regionale di coordinamento (PTRC, D.C.R. n. 62 del 30/06/2020, BUR n. 107 del 17/07/2020) è privo della specifica considerazione dei valori paesaggistici: non è un piano paesaggistico ai sensi dell'art. 143. Il piano paesaggistico è in redazione congiunta con il Ministero (protocollo dell'11/11/2022): variante al PTRC per i beni paesaggistici (I stralcio) avviata con D.G.R. 745/2023, documento preliminare adottato con D.G.R. 759 del 02/07/2024; adozione della variante non trovata al 02/12/2026."
+bacino = "Autorità di bacino distrettuale delle Alpi orientali per gran parte della regione; del fiume Po per il Delta e i bacini meridionali (Fissero-Tartaro-Canalbianco). Alpi orientali: PGRA (D.P.C.M. 01/12/2022), riferimento per la pericolosità idraulica; PAI dei vecchi bacini per frane e valanghe. Po: PAI del Po e PAI del Delta, PGRA del Po. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Alpi orientali: mappe riesaminate del PGRA adottate in salvaguardia (Delibera CIP n. 12 del 18/12/2025). Po: progetto di variante al PAI del Po esteso ai bacini Fissero-Tartaro-Canalbianco, Reno, Romagnoli e Conca-Marecchia (Delibera CIP n. 13 del 18/12/2025) e misure temporanee sulle nuove aree allagabili (Delibere 10 e 11/2025). EuGEnio non li legge."
+autorita_bacino = "Autorità di bacino distrettuale delle Alpi orientali (o del fiume Po, secondo il bacino)"
+ancora_da_verificare = "stato del piano paesaggistico d'ambito «Arco costiero adriatico» (PPRA); se il progetto di variante PAI del Po prevede salvaguardia nel bacino Fissero-Tartaro-Canalbianco"
+collegamenti = [
+  { testo = "Variante PTRC con valenza paesaggistica (Regione Veneto)", url = "https://www.regione.veneto.it/web/ptrc/ptrc-variante-con-specifica-considerazione-dei-valori-paesaggistici-i-stralcio" },
+  { testo = "Pianificazione di bacino (Regione Veneto)", url = "https://www.regione.veneto.it/web/ambiente-e-territorio/pianificazione-bacino" },
+]
+
+[[regione]]
+nome = "Calabria"
+verificata = "02/12/2026 (piano paesaggistico), 30/11/2026 (legge)"
+affidabilita = "piano paesaggistico letto su atti regionali; Autorità di bacino da atti dell'Autorità; stato della legge da fonte secondaria"
+legge_aree_idonee = "Proposta di legge n. 116 depositata il 17/09/2026, scritta sul vecchio art. 20: valgono le aree idonee statali."
+stato_legge = "progetto di legge"
+ricorsi = "nessuno"
+paesaggio = "Quadro territoriale regionale a valenza paesaggistica (QTRP) approvato con D.C.R. n. 134 del 01/08/2016 (BURC n. 84 del 05/08/2016), con disposizioni di salvaguardia per i piani comunali; il piano paesaggistico vero e proprio (16 piani paesaggistici d'ambito) è in elaborazione in copianificazione con il Ministero (ancora in corso nel 2024). Il QTRP non è un piano approvato d'intesa ai sensi dell'art. 143."
+bacino = "Autorità di bacino distrettuale dell'Appennino meridionale (tutta la regione). Vigenti: PAI dell'ex Autorità di bacino regionale della Calabria, aggiornato per singole perimetrazioni, e PGRA del distretto; il 18/12/2025 la Conferenza ha preso atto delle mappe aggiornate del PGRA ai soli fini comunitari (Delibera CIP n. 2). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Nessun piano distrettuale adottato in salvaguardia trovato."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino meridionale"
+ancora_da_verificare = "stato attuale dei piani paesaggistici d'ambito; estremi del PAI calabrese vigente e del PGRA del II ciclo"
+collegamenti = [
+  { testo = "Distretto dell'Appennino meridionale", url = "https://www.distrettoappenninomeridionale.it" },
+]
+
+[[regione]]
+nome = "Marche"
+verificata = "02/12/2026 (legge, bacino), 30/11/2026"
+affidabilita = "legge regionale vigente letta sul BUR; proposta della Giunta da copia; piani di bacino da avvisi ufficiali; piano paesaggistico da atti regionali, estremi da verificare"
+legge_aree_idonee = "Resta in vigore la L.R. 21/03/2024 n. 4 (BUR n. 28 del 28/03/2024), norme transitorie sul FV scritte sul vecchio art. 20, con indicatori di non idoneità (fra cui ambiti di tutela del PPAR); la Giunta ha approvato il 19/10/2026 una proposta di legge sulle ulteriori aree idonee (art. 11-bis; aree agricole idonee fra 0,8 e 3 % della SAU) che abroga la L.R. 4/2024, all'esame dell'Assemblea. Valgono le aree idonee statali."
+stato_legge = "progetto di legge (Giunta, 19/10/2026); la L.R. 4/2024 resta in vigore fino all'abrogazione e dopo la sentenza 156/2026 vale come indicazione"
+ricorsi = "nessuno noto"
+paesaggio = "Piano paesistico ambientale regionale (PPAR) del 1989, anteriore al Codice e non copianificato; la L.R. 19/2023 sul governo del territorio prevede un nuovo Piano paesaggistico regionale d'intesa con il Ministero, in elaborazione (documento preliminare). Nessun piano adottato in salvaguardia trovato."
+bacino = "Autorità di bacino distrettuale dell'Appennino centrale per gran parte della regione; del fiume Po per il Conca-Marecchia (Montefeltro). Appennino centrale: vigenti i PAI dei vecchi bacini (PAI regionale delle Marche, PAI del Tevere…) e il PGRA del II ciclo. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Appennino centrale: PAI distrettuale frane e PAI distrettuale idraulico adottati in via definitiva il 26/05/2026 (Delibere CIP n. 68 e 67), con misure di salvaguardia vincolanti dalla pubblicazione dell'avviso in Gazzetta Ufficiale, fino al D.P.C.M. e al massimo per tre anni; Po: progetto di variante PAI esteso al Conca-Marecchia (Delibera CIP n. 13 del 18/12/2025). EuGEnio non li legge: vale il più severo."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino centrale (o del fiume Po, secondo il bacino)"
+ancora_da_verificare = "estremi di approvazione del PPAR e stato del nuovo piano paesaggistico; numero e iter della proposta di legge della Giunta"
+collegamenti = [
+  { testo = "L.R. Marche 4/2024 (BUR n. 28/2024, copia GSE)", url = "https://gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_LR_n4__21_03_2024.pdf" },
+  { testo = "Autorità di bacino distrettuale dell'Appennino centrale", url = "https://www.aubac.it/" },
+]
+
+[[regione]]
+nome = "Molise"
+verificata = "02/12/2026 (piano paesaggistico e bacino, fonti in parte secondarie), 30/11/2026 (legge)"
+affidabilita = "piano paesaggistico da relazioni ufficiali di procedimenti VIA e da una sentenza costituzionale; Autorità di bacino da atti dell'Autorità; stato della legge da fonte secondaria"
+legge_aree_idonee = "Nessuna legge: la Giunta ha approvato nel 2026 una proposta di legge sulle aree idonee scritta sull'art. 11-bis (fonte secondaria). Valgono le aree idonee statali."
+stato_legge = "progetto di legge"
+ricorsi = "nessuno"
+paesaggio = "Piano territoriale paesistico-ambientale regionale formato dagli otto Piani territoriali paesistico-ambientali di area vasta (PTPAAV, L.R. 01/12/1989 n. 24), approvati nei primi anni '90, anteriori al Codice; nessun piano paesaggistico copianificato ai sensi dell'art. 143 trovato."
+bacino = "Autorità di bacino distrettuale dell'Appennino meridionale (Biferno, Fortore, Trigno, Saccione, Volturno). Vigenti: PAI delle ex Autorità di bacino interregionali e regionali e PGRA del distretto; il 18/12/2025 presa d'atto delle mappe aggiornate del PGRA ai soli fini comunitari. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Nessun piano distrettuale adottato in salvaguardia trovato."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino meridionale"
+ancora_da_verificare = "elenco ed estremi dei PTPAAV su una fonte regionale; stato della copianificazione con il Ministero; data e numero della proposta di legge"
+collegamenti = [
+  { testo = "Distretto dell'Appennino meridionale", url = "https://www.distrettoappenninomeridionale.it" },
+]
+
+[[regione]]
+nome = "Lazio"
+verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge)"
+affidabilita = "piano paesaggistico e piani di bacino letti sulle fonti ufficiali (BURL, sito della Regione, avvisi dell'Autorità); assenza di legge da fonte secondaria"
+legge_aree_idonee = "Nessuna legge regionale sulle aree idonee al 02/12/2026 (gruppo tecnico regionale, DGR 782/2021 e 744/2024): valgono le aree idonee statali."
+stato_legge = "nessuna legge"
+ricorsi = "nessuno"
+paesaggio = "Piano territoriale paesistico regionale (PTPR) approvato con D.C.R. n. 5 del 21/04/2021 (BURL n. 56 del 10/06/2021, s. n. 2), con accordo con il Ministero del 27/05/2021: sostituisce i vecchi PTP, salvo il PTP 15/12 di Roma (Caffarella, Appia antica). Rettifiche con D.G.R. 228/2022, 670/2022, 259/2024 e 1078 del 20/11/2025; classificazione dei paesaggi delle Tavole A dopo la sentenza TAR Lazio 11183/2022 (D.C.R. n. 4 del 02/07/2025); D.G.R. 183 del 02/04/2026 dopo i tavoli tecnici con il Ministero. Prescrizioni vincolanti che EuGEnio non legge."
+bacino = "Autorità di bacino distrettuale dell'Appennino centrale per gran parte della regione (Tevere, bacini regionali laziali); dell'Appennino meridionale per il Liri-Garigliano. Appennino centrale: vigenti il PAI del Tevere (variante alle norme approvata con D.P.C.M. 04/06/2025, G.U. n. 234 dell'08/10/2025), i PAI dei bacini regionali e il PGRA del II ciclo. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Appennino centrale: PAI distrettuale frane e PAI distrettuale idraulico adottati in via definitiva il 26/05/2026 (Delibere CIP n. 68 e 67), con misure di salvaguardia vincolanti dalla pubblicazione dell'avviso in Gazzetta Ufficiale, fino al D.P.C.M. e al massimo per tre anni. EuGEnio non li legge: vale il più severo."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino centrale (o meridionale, secondo il bacino)"
+ancora_da_verificare = ""
+collegamenti = [
+  { testo = "PTPR approvato con DCR 5/2021 (Regione Lazio)", url = "https://www.regione.lazio.it/cittadini/urbanistica/pianificazione-paesaggistica/ptpr" },
+  { testo = "Autorità di bacino distrettuale dell'Appennino centrale", url = "https://www.aubac.it/" },
+]
+
+[[regione]]
+nome = "Campania"
+verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge)"
+affidabilita = "stato del piano paesaggistico da fonti ufficiali (MiC) e di stampa; Autorità di bacino da atti dell'Autorità; assenza di legge da fonte secondaria"
+legge_aree_idonee = "Nessuna legge regionale sulle aree idonee né proposta trovata al 02/12/2026: valgono le aree idonee statali."
+stato_legge = "nessuna legge"
+ricorsi = "nessuno"
+paesaggio = "Nessun piano paesaggistico regionale approvato ai sensi dell'art. 143: il PPR è in elaborazione con il Ministero della cultura (intesa del 2010, lavori congiunti dal 2016, percorso partecipativo nel 2025); la Giunta ha adottato uno stralcio funzionale del PPR per l'isola d'Ischia insieme al Piano di ricostruzione. Valgono i piani paesistici d'ambito e il piano urbanistico-territoriale dell'area sorrentino-amalfitana (L.R. 35/1987), oltre ai beni del Codice."
+bacino = "Autorità di bacino distrettuale dell'Appennino meridionale (tutta la regione). Vigenti: PAI delle ex Autorità di bacino (Liri-Garigliano-Volturno, bacini regionali campani, Sele…), aggiornati per singole perimetrazioni, e PGRA del distretto; il 18/12/2025 presa d'atto delle mappe aggiornate del PGRA ai soli fini comunitari. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Nessun piano distrettuale adottato in salvaguardia trovato; stralcio del PPR per Ischia adottato (misure di salvaguardia da verificare)."
+autorita_bacino = "Autorità di bacino distrettuale dell'Appennino meridionale"
+ancora_da_verificare = "data ed estremi dell'adozione dello stralcio del PPR per Ischia; elenco ed estremi dei piani paesistici d'ambito vigenti"
+collegamenti = [
+  { testo = "Distretto dell'Appennino meridionale", url = "https://www.distrettoappenninomeridionale.it" },
+]
+
+[[regione]]
+nome = "Trentino-Alto Adige"
+verificata = "02/12/2026 (leggi provinciali, piani paesaggistici)"
+affidabilita = "legge e piano di Trento letti sui siti della Provincia; piani paesaggistici di Bolzano da metadati ufficiali; bacino da atti delle Autorità"
+legge_aree_idonee = "Provincia di Trento: L.P. 02/05/2022 n. 4, allegato B «aree idonee» integrato dall'art. 56 della L.P. 07/08/2026 n. 6 (assestamento), in vigore dall'08/08/2026 (fra le aree idonee, 100 m dalle aree industriali edificate e 50 m dalla rete autostradale per le aree agricole; regole per il FV in area agricola). Provincia di Bolzano: nessuna legge sulle aree idonee trovata. EuGEnio non applica le regole provinciali."
+stato_legge = "Trento in vigore; Bolzano nessuna legge"
+ricorsi = "nessun ricorso noto al 02/12/2026"
+paesaggio = "Trento: Piano urbanistico provinciale (PUP) approvato con L.P. 27/05/2008 n. 5, in vigore dal 26/06/2008, con la Carta del paesaggio e la carta delle tutele paesistiche (competenza provinciale per statuto speciale). Bolzano: L.P. 10/07/2018 n. 9 «Territorio e paesaggio» (modificata da ultimo dalle L.P. 1/2026 e 7/2026); i vincoli paesaggistici sono posti con il piano paesaggistico di ciascun comune. Pende davanti alla Corte costituzionale una questione sulla tutela degli insiemi della L.P. 9/2018 (ordinanza del TAR di Bolzano, reg. ord. 158/2026)."
+bacino = "Autorità di bacino distrettuale delle Alpi orientali (Adige, Brenta) e del fiume Po (Sarca-Mincio, Chiese) per il Trentino; Alpi orientali per l'Alto Adige. Le Province applicano i piani del distretto secondo lo Statuto e hanno strumenti propri (a Trento la Carta di sintesi della pericolosità del PUP). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
+salvaguardia = "Alpi orientali: mappe riesaminate del PGRA adottate in salvaguardia (Delibera CIP n. 12 del 18/12/2025); Po: misure temporanee sulle nuove aree allagabili (Delibere 10 e 11/2025), applicate a Trento secondo il proprio ordinamento. EuGEnio non le legge."
+autorita_bacino = "Autorità di bacino distrettuale delle Alpi orientali (o del fiume Po, secondo il bacino)"
+ancora_da_verificare = "strumenti di pericolosità della Provincia di Bolzano (piani delle zone di pericolo) e il loro rapporto con il PGRA"
+collegamenti = [
+  { testo = "L.P. Trento 4/2022 aggiornata (circolare del 12/08/2026)", url = "https://www.provincia.tn.it/Amministrazione/Documenti/Circolare-assessore-Gottardi-12-agosto-2026" },
+  { testo = "Piano urbanistico provinciale (Provincia di Trento)", url = "https://www.provincia.tn.it/Amministrazione/Documenti/Piano-urbanistico-provinciale-aggiornamenti-e-varianti" },
+]
+
+# Valore legale delle cartografie (Allegato 1). Classi, nell'ordine in cui si stampano.
+[classi]
+ufficiale = "Ufficiale: dato dell'ente che ha il piano o il provvedimento (fa fede comunque l'atto)."
+salvaguardia = "Adottato, in salvaguardia: misure temporanee fino all'approvazione; si legge accanto al vigente e vale il più severo."
+ricognitivo = "Ricognitivo: rappresentazione non certificativa; il vincolo vale per legge o secondo l'atto, non secondo la carta."
+tecnico = "Tecnico o conoscitivo: studio, rilievo, inventario o mosaicatura, senza valore di piano."
+indizio = "Indizio da fonte non ufficiale (OpenStreetMap, rilievi da satellite): da confermare."
+amministrativo = "Dati amministrativi sui progetti e sulle richieste di connessione: usati solo come numeri."
+
+# Valore legale per gli strati senza `valore_legale` nel registro (quasi tutti i nazionali). Il primo che corrisponde
+# vale; «*» alla fine = prefisso. Il campo `valore_legale` del registro, se c'è, prevale.
+[[valore_legale]]
+strati = ["paesaggio_*", "beni_culturali_*", "aree_archeologiche", "unesco"]
+classe = "ricognitivo"
+testo = "cartografia del Ministero della cultura (SITAP, Vincoli in Rete), non certificativa"
+[[valore_legale]]
+strati = ["frane_pai_*", "alluvioni_p*"]
+classe = "tecnico"
+testo = "mosaicatura nazionale ISPRA dei PAI e dei PGRA: fa fede il piano dell'Autorità di bacino"
+[[valore_legale]]
+strati = ["iffi_frane", "iba", "incendi_effis", "pug_incendi_eventi", "pendenza_*", "esposizione_nord", "uso_suolo_*", "suolo_consumato", "cave_miniere", "bas_capacita_uso_suoli"]
+classe = "tecnico"
+testo = "inventari, rilievi da satellite e modelli del terreno"
+[[valore_legale]]
+strati = ["natura2000", "aree_protette", "ramsar", "sin", "pug_sin", "bas_sin", "siti_bonifica"]
+classe = "ufficiale"
+testo = "perimetri ed elenchi ufficiali (copie nazionali o europee): fa fede l'atto istitutivo"
+[[valore_legale]]
+strati = ["vincolo_idrogeologico", "incendi_regionali", "pug_pptr_vincolo_idrogeologico"]
+classe = "ricognitivo"
+testo = "copie regionali: valgono la carta dell'ente forestale e il catasto comunale degli incendi"
+[[valore_legale]]
+strati = ["pug_pptr_bp_*", "pug_pptr_ucp_*"]
+classe = "ufficiale"
+testo = "PPTR approvato (cartografia aggiornata dalle delibere della Giunta regionale)"
+[[valore_legale]]
+strati = ["pug_rr24_non_idonee"]
+classe = "ufficiale"
+testo = "R.R. 24/2010: aree non idonee come indicazione, non come divieto (Corte cost. 156/2026)"
+[[valore_legale]]
+strati = ["pug_pai_*"]
+classe = "ricognitivo"
+testo = "copia del PAI nel SIT regionale (2022): fa fede il piano dell'Autorità di bacino distrettuale"
+[[valore_legale]]
+strati = ["bas_ppr_*"]
+classe = "ricognitivo"
+testo = "ricognizione dei beni del piano paesaggistico nella RSDI regionale"
+[[valore_legale]]
+strati = ["umb_aree_idonee"]
+classe = "ricognitivo"
+testo = "cartografia delle aree idonee «ai fini ricognitivi» (L.R. Umbria 7/2025 art. 3 c. 4), legge impugnata"
+[[valore_legale]]
+strati = ["umb_zone_accelerazione"]
+classe = "salvaguardia"
+testo = "PRIZAT solo preadottato (DGR 473/2026)"
+[[valore_legale]]
+strati = ["autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti", "discariche", "servizio_idrico", "stazioni_elettriche", "linee_elettriche_at", "linee_elettriche_mt", "impianti_fv_osm", "impianti_fv_tzsam"]
+classe = "indizio"
+testo = "OpenStreetMap e TZ-SAM: indizi geometrici, la titolarità e lo stato vanno confermati"
+[[valore_legale]]
+strati = ["econnextion", "progetti_via_*", "impianti_fer_puglia", "pug_impianti_fer_2122"]
+classe = "amministrativo"
+testo = "richieste di connessione, procedure di VIA e anagrafi degli impianti"
+
+# ------------------------------------------------------------------------------------------------ Allegato 2
+[categorie]
+non_disponibile = "Strati non disponibili per questa analisi"
+copertura = "Dati con copertura parziale"
+dati_non_aperti = "Controlli senza dati aperti"
+progetto = "Criteri che dipendono dal progetto o dalla proprietà"
+letture = "Letture e stime di EuGEnio da confermare"
+
+# A chi chiedere il dato di uno strato «non disponibile» (il primo che corrisponde; altrimenti la fonte del registro).
+[chi_strato]
+"vincolo_idrogeologico" = "Comune o Unione dei Comuni; ufficio forestale della Regione"
+"incendi_*" = "Comune (catasto delle aree percorse dal fuoco)"
+"er_incendi" = "Comune (catasto delle aree percorse dal fuoco)"
+"er_microzonazione" = "Comune (studio di microzonazione sismica) e Regione, servizio geologico"
+"er_frane_p*" = "Autorità di bacino del Po e Provincia (PTCP con valore di PAI)"
+"er_fasce_pai_*" = "Autorità di bacino del Po"
+"er_dbtr_*" = "Regione Emilia-Romagna (DBTR) e, per le fasce vere, Comune ed ente proprietario"
+"paesaggio_*" = "Soprintendenza e Regione (piano paesaggistico)"
+"beni_culturali_*" = "Soprintendenza archeologia, belle arti e paesaggio"
+"aree_archeologiche" = "Soprintendenza archeologia, belle arti e paesaggio"
+"frane_pai_*" = "{autorita_bacino}"
+"alluvioni_p*" = "{autorita_bacino}"
+"pug_pai_*" = "Autorità di bacino distrettuale dell'Appennino meridionale"
+"bas_*" = "Regione Basilicata (RSDI) e Soprintendenza"
+"umb_*" = "Regione Umbria (WebGIS delle aree idonee)"
+"sin" = "Ministero dell'ambiente (MASE) e Regione"
+"siti_bonifica" = "Comune, ARPA e Regione (anagrafe dei siti)"
+"natura2000" = "Regione (ufficio Natura 2000) e MASE"
+"aree_protette" = "Ente parco o Regione"
+"uso_suolo_*" = "Comune (CDU) e Regione"
+
+# Voci dell'allegato 2. `regioni` vuoto = tutte; `escludi` = regioni escluse. `quando` (basta una condizione):
+#   sempre · presente:<id> (lo strato è fra gli esiti) · trovato:<id> (interferenza, fascia o vicino) ·
+#   non_disponibile:<id> · letto:<id> (esito diverso da non_disponibile) · testo:<id>:<parole> (nota o elementi di un
+#   esito trovato contengono le parole) · agrivoltaico · cer · idonea (classe idonea o da confermare) · cumulo (numeri
+#   degli impianti esistenti) · via_a_parte (VIA scadute o con esito non noto) · senza_modulo (regione senza modulo
+#   regionale) · legge_regionale (regione con legge sulle aree idonee non applicata da EuGEnio).
+# `strati` (facoltativo): strati «non disponibili» che la voce sostituisce nell'elenco (per non ripeterli).
+# Gli <id> accettano «*» alla fine (prefisso). Nei testi: {comune} = «Comune di X» (o «Comune»), {regione},
+# {autorita_bacino}.
+[[verifica]]
+id = "cdu"
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Destinazione urbanistica"
+motivo = "La zona del piano comunale e le sue norme non sono un dato aperto nazionale: EuGEnio legge l'uso del suolo rilevato, non la destinazione urbanistica, e da questa dipende anche il divieto del FV a terra in zona agricola."
+chi = "{comune}: certificato di destinazione urbanistica (CDU) e norme del piano"
+chiedere = "certificato di destinazione urbanistica (CDU) con le norme della zona"
+
+[[verifica]]
+id = "usi_civici"
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Usi civici"
+motivo = "Quasi mai cartografati come dato aperto: dove EuGEnio non ha i perimetri o li ha solo indicativi, vanno chiesti; anche dove la ricognizione regionale non ne trova, la conferma è del Comune."
+chi = "{comune} e ufficio usi civici della Regione"
+chiedere = "attestazione sugli usi civici del terreno"
+
+[[verifica]]
+id = "linee_mt_bt"
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Linee elettriche di media e bassa tensione (MT/BT)"
+motivo = "Tracciati e fasce di rispetto non sono aperti (le linee AT vengono da OpenStreetMap o dalla carta tecnica regionale, indicative)."
+chi = "gestore della rete di distribuzione"
+chiedere = "tracciati delle linee MT/BT e fasce di rispetto vicino al terreno"
+
+[[verifica]]
+id = "gasdotti"
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Gasdotti"
+motivo = "Tracciati e fasce di rispetto non aperti."
+chi = "gestore della rete del gas (trasporto e distribuzione)"
+chiedere = "tracciati dei gasdotti e fasce di rispetto"
+
+[[verifica]]
+id = "acquedotti"
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Acquedotti e fognature"
+motivo = "Tracciati e fasce non aperti."
+chi = "gestore del servizio idrico integrato"
+chiedere = "tracciati di acquedotti e fognature e fasce di rispetto"
+
+[[verifica]]
+id = "catasto_incendi"
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Catasto delle aree percorse dal fuoco"
+motivo = "I divieti della L. 353/2000 valgono sulle aree del catasto comunale; le carte regionali e i rilievi satellitari usati qui ne sono una ricognizione."
+chi = "{comune} (catasto delle aree percorse dal fuoco)"
+chiedere = "estratto del catasto delle aree percorse dal fuoco"
+
+[[verifica]]
+id = "art142_c2"
+quando = ["presente:paesaggio_*", "presente:er_paesaggio_*", "presente:pug_pptr_bp_*", "presente:bas_ppr_*"]
+categoria = "dati_non_aperti"
+voce = "Zone escluse dal vincolo dell'art. 142 (comma 2)"
+motivo = "Le zone A e B dei piani comunali al 6/9/1985 sono escluse da alcuni vincoli dell'art. 142, ma non sono cartografate: EuGEnio applica il vincolo dove la carta lo disegna."
+chi = "{comune} (ufficio urbanistica)"
+chiedere = "se il terreno era in zona A o B al 6/9/1985 (art. 142 c. 2)"
+
+[[verifica]]
+id = "fasce_strade_naz"
+quando = ["trovato:strade_principali", "trovato:autostrade", "trovato:ferrovie"]
+escludi = ["Emilia-Romagna"]
+categoria = "dati_non_aperti"
+voce = "Fasce di rispetto di strade e ferrovie"
+motivo = "Le fasce del Codice della strada (fuori dai centri abitati) e la fascia ferroviaria di 30 m dipendono dalla classifica della strada e dal perimetro del centro abitato, che non sono dati aperti; con OpenStreetMap EuGEnio dà solo la distanza."
+chi = "ente proprietario della strada; gestore ferroviario; {comune} (delibera di delimitazione del centro abitato)"
+chiedere = "classifica delle strade vicine, fasce di rispetto e perimetro del centro abitato"
+
+[[verifica]]
+id = "elettrodotti_dpa"
+quando = ["trovato:linee_elettriche_at", "trovato:er_dbtr_elettrodotti"]
+categoria = "dati_non_aperti"
+voce = "Distanza di prima approssimazione (DPA) degli elettrodotti"
+motivo = "La DPA vera e le servitù le dà il gestore della linea; quelle di EuGEnio sono indicative."
+chi = "gestore della linea (Terna o distributore)"
+chiedere = "DPA e servitù delle linee vicine"
+
+[[verifica]]
+id = "enac"
+quando = ["trovato:aeroporti", "trovato:er_dbtr_aeroporti"]
+categoria = "dati_non_aperti"
+voce = "Ostacoli e abbagliamento vicino agli aeroporti"
+motivo = "Vicino agli aeroporti l'ENAC chiede la valutazione degli ostacoli e del possibile abbagliamento; la distanza di attenzione di EuGEnio è una scelta prudente, non una norma."
+chi = "ENAC (valutazione di compatibilità ostacoli e pericoli)"
+chiedere = "valutazione di compatibilità ostacoli e pericoli (anche abbagliamento)"
+
+[[verifica]]
+id = "perimetri_siti"
+quando = ["trovato:siti_bonifica", "trovato:er_siti_contaminati", "trovato:sin", "trovato:pug_sin", "trovato:bas_sin"]
+categoria = "copertura"
+voce = "Perimetro dei siti contaminati e stato del procedimento"
+motivo = "Delle anagrafi regionali c'è spesso solo un punto per sito: perimetro, stato della bonifica e disponibilità dell'area (per le aree idonee) vanno accertati."
+chi = "{comune}, ARPA e Regione (anagrafe dei siti da bonificare)"
+chiedere = "perimetro dei siti contaminati vicini e stato del procedimento"
+
+[[verifica]]
+id = "idonea_titolarita"
+quando = ["idonea"]
+categoria = "progetto"
+voce = "Requisiti dell'area idonea"
+motivo = "Molte aree idonee per legge dipendono da titolarità o stato giuridico (disponibilità del gestore ferroviario o autostradale, cava cessata, discarica chiusa, destinazione industriale del piano), che i dati aperti indicano solo come indizio; l'impianto deve stare tutto nell'area idonea perché valga l'art. 11-quater."
+chi = "proprietario e gestore dell'area; {comune} (CDU)"
+chiedere = "titolo e disponibilità dell'area idonea (e CDU)"
+
+[[verifica]]
+id = "agrivoltaico"
+quando = ["agrivoltaico"]
+categoria = "progetto"
+voce = "Requisiti dell'agrivoltaico"
+motivo = "Moduli elevati, continuità dell'attività agricola e asseverazione che resta almeno l'80 % della produzione lorda vendibile: dipendono dal progetto e dall'azienda."
+chi = "agronomo e progettista; Regione (linee guida)"
+chiedere = "verifica dei requisiti dell'agrivoltaico sul progetto"
+
+[[verifica]]
+id = "cer"
+quando = ["cer"]
+categoria = "progetto"
+voce = "Comunità energetica e area convenzionale"
+motivo = "La deroga al divieto agricolo e gli incentivi valgono per un progetto finalizzato a una CER (atto costitutivo, disponibilità dell'impianto); la cabina primaria si verifica per POD sulla mappa del GSE."
+chi = "GSE (ricerca per POD) e proponente della CER"
+chiedere = "cabina primaria per POD e requisiti della CER"
+
+[[verifica]]
+id = "impianti_esistenti"
+quando = ["cumulo"]
+categoria = "letture"
+voce = "Potenza degli impianti FV esistenti"
+motivo = "I MWp degli impianti esistenti sono stimati dalla superficie (0,45, 0,65 o 0,50 MWp per ettaro secondo l'epoca, decisione di Paolo, 02/12/2026, D18), non sono potenze dichiarate."
+chi = "GSE (Atlaimpianti, solo consultazione) e Terna"
+chiedere = "potenze vere degli impianti esistenti vicini"
+rif = "D18"
+
+[[verifica]]
+id = "via_a_parte"
+quando = ["via_a_parte"]
+categoria = "letture"
+voce = "VIA favorevoli scadute ed esito non noto"
+motivo = "Sono fuori dal totale della concorrenza (decisione di Paolo, 02/12/2026, D2): se il provvedimento è scaduto o l'impianto è già realizzato si vede solo sul portale della VIA."
+chi = "autorità competente per la VIA (Ministero dell'ambiente o Regione)"
+chiedere = "stato delle VIA favorevoli scadute o senza esito noto"
+rif = "D2"
+
+[[verifica]]
+id = "minimo_legge"
+quando = ["sempre"]
+categoria = "letture"
+voce = "Effetti di legge e decisioni di EuGEnio"
+motivo = "La relazione distingue gli effetti imposti dalla legge dalle decisioni di EuGEnio (decisione di Paolo, 02/12/2026, D17); il «minimo di legge» è una lettura delle norme fatta da EuGEnio, non un parere."
+chi = "enti competenti e consulente legale"
+chiedere = "conferma della lettura di legge sugli effetti dei vincoli"
+rif = "D17"
+
+# --- regioni senza modulo regionale
+[[verifica]]
+id = "piano_paesaggistico"
+quando = ["senza_modulo"]
+categoria = "dati_non_aperti"
+voce = "Piano paesaggistico regionale e ulteriori contesti"
+motivo = "Per {regione} EuGEnio non legge il piano paesaggistico regionale: usa solo la cartografia nazionale dei beni del Codice, che non comprende gli ulteriori contesti e le prescrizioni del piano."
+chi = "Regione (ufficio paesaggio) e Soprintendenza"
+chiedere = "ulteriori contesti e prescrizioni del piano paesaggistico sul terreno"
+
+[[verifica]]
+id = "pai_distretto"
+quando = ["senza_modulo"]
+categoria = "copertura"
+voce = "PAI e PGRA dell'Autorità di bacino"
+motivo = "Per {regione} EuGEnio usa la mosaicatura nazionale ISPRA, che può non comprendere gli aggiornamenti recenti né le fasce e le norme del piano."
+chi = "{autorita_bacino}"
+chiedere = "PAI e PGRA vigenti sul terreno (fasce e norme)"
+
+[[verifica]]
+id = "legge_regionale"
+quando = ["legge_regionale"]
+categoria = "copertura"
+voce = "Aree idonee della legge regionale"
+motivo = "La legge regionale di {regione} sulle aree idonee (Allegato 1) aggiunge criteri che EuGEnio non applica ancora automaticamente."
+chi = "Regione (mappatura delle aree idonee) e {comune}"
+chiedere = "aree idonee della legge regionale sul terreno"
+
+# --- Emilia-Romagna
+[[verifica]]
+id = "er_strade_d13"
+regioni = ["Emilia-Romagna"]
+quando = ["presente:er_dbtr_strade"]
+categoria = "dati_non_aperti"
+voce = "Perimetro dei centri abitati e classifica delle strade"
+motivo = "Le fasce di rispetto delle strade sono applicate sempre come fuori dai centri abitati, perché il perimetro del centro abitato (delibera comunale, art. 4 del Codice della strada) non è disponibile: dentro il centro abitato le fasce sono minori. Le strade senza classifica hanno una fascia di 20 m o quella scelta dall'utente (decisione di Paolo, 02/12/2026, D13)."
+chi = "{comune} (delibera di delimitazione del centro abitato) ed ente proprietario della strada"
+chiedere = "delibera di delimitazione del centro abitato e classifica delle strade"
+rif = "D13"
+
+[[verifica]]
+id = "er_fasce_variante"
+regioni = ["Emilia-Romagna"]
+strati = ["er_fasce_pai_var_*"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Fasce fluviali della variante PAI 2025"
+motivo = "Il GeoPackage dell'Autorità di bacino copre solo le Unità di gestione di Reno, Fiumi Romagnoli e Marecchia-Conca (una trentina di corsi d'acqua): fuori da queste resta il vigente (fasce del PAI del Po). Il progetto di variante è in salvaguardia: l'approvazione va verificata."
+chi = "Autorità di bacino del Po (stato della variante)"
+chiedere = "stato della variante PAI 2025 e fasce vigenti sul terreno"
+rif = "D12"
+
+[[verifica]]
+id = "er_fuori_uom"
+regioni = ["Emilia-Romagna"]
+quando = ["testo:er_frane_p*:fuori dalle Unità"]
+categoria = "copertura"
+voce = "Pericolosità da frana nel bacino del Po"
+motivo = "Il terreno è fuori dalle Unità di gestione della variante PAI 2025: il dissesto vigente è quello dei PTCP con valore di PAI, che non è un dato regionale unico; EuGEnio usa la mosaicatura nazionale."
+chi = "Provincia (PTCP) e Autorità di bacino del Po"
+chiedere = "dissesto del PTCP con valore di PAI sul terreno"
+
+[[verifica]]
+id = "er_ptpr_sistemi"
+regioni = ["Emilia-Romagna"]
+quando = ["trovato:er_tutele_ptpr_sistemi", "trovato:er_tutele_ptpr"]
+categoria = "copertura"
+voce = "Tutele del PTPR nei piani provinciali e comunali"
+motivo = "Sistemi e corpi idrici del PTPR (artt. 9–12 e 28) sono solo «da verificare» e le altre tutele vengono da un mosaico ricognitivo: le norme vere sono nel PTCP/PTAV e nel PUG (decisione di Paolo, 02/12/2026, D15)."
+chi = "Provincia o Città metropolitana (PTCP/PTAV) e {comune} (PUG)"
+chiedere = "tutele del PTPR recepite nel PTCP/PTAV e nel PUG"
+rif = "D15"
+
+[[verifica]]
+id = "er_ptpr_29"
+regioni = ["Emilia-Romagna"]
+quando = ["trovato:er_tutele_ptpr_29"]
+strati = ["er_tutele_ptpr_29"]
+categoria = "copertura"
+voce = "Abitati da consolidare (PTPR art. 29)"
+motivo = "Il perimetro vigente è nel PTCP/PTAV e nel piano comunale."
+chi = "Provincia o Città metropolitana e {comune}"
+chiedere = "perimetro vigente degli abitati da consolidare"
+rif = "D15"
+
+[[verifica]]
+id = "er_ps267"
+regioni = ["Emilia-Romagna"]
+quando = ["trovato:er_ps267_z2"]
+categoria = "letture"
+voce = "Zona 2 del PS267"
+motivo = "La zona 2 è esclusa per decisione di EuGEnio (D11, 02/12/2026) anche se alcune opere sono ammesse con uno studio di compatibilità approvato dall'Autorità di bacino (DB): per un progetto vero va chiesto. La zona 1 è inedificabile."
+chi = "Autorità di bacino del Po e Regione"
+chiedere = "ammissibilità dell'impianto in zona 2 del PS267 (studio di compatibilità)"
+rif = "D11"
+
+[[verifica]]
+id = "er_siti_aperti"
+regioni = ["Emilia-Romagna"]
+quando = ["presente:er_siti_contaminati"]
+categoria = "copertura"
+voce = "Siti contaminati: procedimenti aperti"
+motivo = "Contano solo i procedimenti aperti (decisione di Paolo, 02/12/2026, D14); dell'anagrafe c'è un punto per sito, non il perimetro."
+chi = "{comune} o ARPAE"
+chiedere = "procedimenti di bonifica aperti vicino al terreno"
+rif = "D14"
+
+[[verifica]]
+id = "er_colture"
+regioni = ["Emilia-Romagna"]
+quando = ["sempre"]
+categoria = "progetto"
+voce = "Colture certificate"
+motivo = "Biologico, produzione integrata, DOP e IGP sono dati aziendali: per il FV a terra serve l'attestazione di un agronomo sull'assenza di colture certificate nel triennio (L.R. 5/2026 art. 10 c. 9)."
+chi = "agronomo, sui fascicoli aziendali dei CAA"
+chiedere = "attestazione sull'assenza di colture certificate nel triennio"
+
+[[verifica]]
+id = "er_mappatura"
+regioni = ["Emilia-Romagna"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Mappatura delle aree idonee e quota della SAU"
+motivo = "La mappatura regionale (art. 8 della L.R. 5/2026) e il monitoraggio della quota di SAU per Comune non erano pubblicati al 30/11/2026: le aree agricole idonee regionali non si possono verificare."
+chi = "Regione Emilia-Romagna (strutture energia e agricoltura)"
+chiedere = "mappatura regionale delle aree idonee e quota di SAU del Comune"
+
+[[verifica]]
+id = "er_tavola_vincoli"
+regioni = ["Emilia-Romagna"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Tavola dei vincoli del piano comunale"
+motivo = "La tavola dei vincoli del PUG (art. 37 L.R. 24/2017), richiamata dalla legge sulle aree idonee, non è pubblicata come servizio interrogabile."
+chi = "{comune} (ufficio di piano)"
+chiedere = "tavola dei vincoli del PUG"
+
+[[verifica]]
+id = "er_vincolo_idrogeologico"
+regioni = ["Emilia-Romagna"]
+strati = ["vincolo_idrogeologico"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico"
+motivo = "Nessun perimetro aperto regionale, provinciale o comunale trovato."
+chi = "{comune} o Unione dei Comuni (ufficio vincolo idrogeologico)"
+chiedere = "se il terreno è nel vincolo idrogeologico"
+
+[[verifica]]
+id = "er_demanio_idrico"
+regioni = ["Emilia-Romagna"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Demanio idrico e reticolo dei Consorzi di bonifica"
+motivo = "Le fasce di 10 m dai corsi d'acqua (R.D. 523/1904) e quelle dei canali di bonifica non sono dati aperti."
+chi = "Agenzia regionale per la sicurezza territoriale e la protezione civile; Consorzio di bonifica"
+chiedere = "fasce del demanio idrico e dei canali di bonifica"
+
+# --- Puglia (D19)
+[[verifica]]
+id = "pug_coni"
+regioni = ["Puglia"]
+quando = ["testo:pug_pptr_ucp_*:coni visuali"]
+categoria = "copertura"
+voce = "Coni visuali: fasce A, B, C"
+motivo = "Le fasce di intervisibilità A, B, C non si distinguono nei dati del SIT: si applica la più severa (fascia A, 3 kW), decisione di Paolo, 02/12/2026 (D19.5)."
+chi = "Regione Puglia, Sezione tutela e valorizzazione del paesaggio (tavole dei coni, elaborato 4.4.1)"
+chiedere = "fascia A, B o C dei coni visuali sul terreno"
+rif = "D19.5"
+
+[[verifica]]
+id = "pug_81_82"
+regioni = ["Puglia"]
+quando = ["testo:pug_pptr_ucp_*:art. 81", "testo:pug_pptr_ucp_*:art. 82", "testo:pug_pptr_ucp_*:tratturi", "testo:pug_pptr_ucp_*:storico culturali", "testo:pug_pptr_ucp_*:stratificazione"]
+categoria = "dati_non_aperti"
+voce = "Zona omogenea rurale (NTA del PPTR, artt. 81–82)"
+motivo = "Le misure valgono nelle zone omogenee a destinazione rurale alla data del PPTR: la zona del PUG/PRG non è un dato aperto (decisione di Paolo, 02/12/2026, D19.7)."
+chi = "{comune} (CDU e PUG/PRG)"
+chiedere = "zona del PUG/PRG alla data del PPTR (zona rurale o no)"
+rif = "D19.7"
+
+[[verifica]]
+id = "pug_agrivoltaico"
+regioni = ["Puglia"]
+quando = ["agrivoltaico"]
+categoria = "letture"
+voce = "Agrivoltaico negli ulteriori contesti del PPTR"
+motivo = "Escluso come il FV a terra (decisione di Paolo, 02/12/2026, D19.6), ma la giurisprudenza non è univoca (TAR Lecce 248/2022, TAR Bari 992/2024 e successive): per un progetto agrivoltaico serve un parere legale o la posizione della Regione."
+chi = "Regione Puglia (paesaggio) e consulente legale"
+chiedere = "posizione sull'agrivoltaico negli ulteriori contesti"
+rif = "D19.6"
+
+[[verifica]]
+id = "pug_soglie"
+regioni = ["Puglia"]
+quando = ["trovato:pug_pptr_ucp_esclude"]
+categoria = "letture"
+voce = "Soglie dell'elaborato 4.4.1 parte seconda"
+motivo = "Lette solo dove la ricerca ha trovato una soglia per il FV a terra (3 kW in più contesti, 200 kW per la «Murgia Alta» con il piano di miglioramento aziendale, che EuGEnio non può verificare): da ricontrollare contesto per contesto sull'elaborato (D19.4)."
+chi = "Regione Puglia, Sezione tutela e valorizzazione del paesaggio"
+chiedere = "soglie dell'elaborato 4.4.1 per i contesti trovati"
+rif = "D19.4"
+
+[[verifica]]
+id = "pug_doline"
+regioni = ["Puglia"]
+quando = ["testo:pug_pptr_ucp_*:dolin", "testo:pug_pptr_ucp_*:reticolo"]
+categoria = "letture"
+voce = "Doline e reticolo della rete ecologica"
+motivo = "Escludono per decisione di Paolo (02/12/2026, D19.1–2); per le NTA serve l'accertamento di compatibilità paesaggistica (artt. 89 e 91)."
+chi = "Regione Puglia o Comune delegato (accertamento di compatibilità paesaggistica)"
+chiedere = "accertamento di compatibilità paesaggistica (doline, reticolo)"
+rif = "D19.1–2"
+
+[[verifica]]
+id = "pug_contesti_nuovi"
+regioni = ["Puglia"]
+quando = ["testo:pug_pptr_ucp_condiziona:non ancora classificat", "testo:pug_pptr_ucp_condiziona:contesto nuovo"]
+categoria = "letture"
+voce = "Contesti del PPTR non ancora classificati"
+motivo = "Contesti nuovi del servizio regionale, non ancora nella tabella di EuGEnio: per prudenza «condiziona»."
+chi = "Regione Puglia (paesaggio)"
+chiedere = "disciplina dei contesti nuovi del PPTR"
+
+[[verifica]]
+id = "pug_nta"
+regioni = ["Puglia"]
+quando = ["presente:pug_pptr_ucp_*"]
+categoria = "letture"
+voce = "Testo delle NTA del PPTR"
+motivo = "Letto il testo pubblicato nel 2015: va ricontrollato se esce un testo coordinato con le modifiche (D19.8)."
+chi = "Regione Puglia (SIT, elaborati del PPTR)"
+chiedere = "testo coordinato delle NTA del PPTR, se c'è"
+rif = "D19.8"
+
+[[verifica]]
+id = "pug_pregio"
+regioni = ["Puglia"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Aree agricole di pregio e habitat (L.R. 26/2026)"
+motivo = "Ulivi monumentali, zone DOP/IGP, biologico, paesaggi rurali storici e habitat della DGR 2442/2018 limitano le aree idonee regionali: EuGEnio non li legge ancora."
+chi = "Regione Puglia (agricoltura e paesaggio) e agronomo"
+chiedere = "aree agricole di pregio e habitat sul terreno"
+
+[[verifica]]
+id = "pug_pai"
+regioni = ["Puglia"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "PAI aggiornato"
+motivo = "La copia del PAI nel SIT regionale è del 2022: varianti e aggiornamenti successivi vanno visti sul piano dell'Autorità."
+chi = "Autorità di bacino distrettuale dell'Appennino meridionale"
+chiedere = "PAI vigente con varianti successive al 2022"
+
+# --- Basilicata
+[[verifica]]
+id = "bas_pai"
+regioni = ["Basilicata"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "PAI dell'ex Autorità di bacino della Basilicata"
+motivo = "Frane e alluvioni del PAI non sono un servizio aperto: EuGEnio usa la mosaicatura ISPRA."
+chi = "Autorità di bacino distrettuale dell'Appennino meridionale"
+chiedere = "PAI vigente sul terreno (frane e alluvioni)"
+
+[[verifica]]
+id = "bas_vincolo_idrogeologico"
+regioni = ["Basilicata"]
+strati = ["vincolo_idrogeologico"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico"
+motivo = "La digitalizzazione regionale è solo nel WebGIS dell'Ufficio foreste, non aperta."
+chi = "Regione Basilicata, Ufficio foreste e tutela del territorio"
+chiedere = "se il terreno è nel vincolo idrogeologico"
+
+# --- Umbria
+[[verifica]]
+id = "umb_webgis"
+regioni = ["Umbria"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Aree idonee della L.R. 7/2025"
+motivo = "Il WebGIS regionale non era raggiungibile dal servizio di EuGEnio e la sua licenza non è stata letta; la legge è impugnata (sentenza attesa): le aree idonee regionali restano al più «da confermare» (D8)."
+chi = "Regione Umbria (WebGIS delle aree idonee)"
+chiedere = "aree idonee della L.R. 7/2025 sul terreno"
+rif = "D8"
+
+[[verifica]]
+id = "umb_pai"
+regioni = ["Umbria"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "PAI del Tevere"
+motivo = "EuGEnio usa la mosaicatura ISPRA: fasce e norme del PAI vanno viste sul piano."
+chi = "Autorità di bacino distrettuale dell'Appennino centrale"
+chiedere = "fasce e norme del PAI del Tevere sul terreno"
+
+# ------------------------------------------------------------------------------------------------ Allegato 3
+[licenze]
+introduzione = "Le fonti hanno licenze diverse: alcune permettono di mostrare le geometrie, altre solo di usarle nei calcoli. Qui sotto, per questa analisi, quali dati la relazione mostra, quali riporta solo come numeri aggregati e quali usa senza mostrarli, e con quale licenza si può riusare la relazione."
+by = "La relazione è distribuita con licenza CC BY 4.0: chi la riusa (anche per scopi commerciali) deve citare EuGEnio (eugenio.statocritico.it) e le fonti elencate, indicare se l'ha modificata e non far credere che EuGEnio o le fonti approvino il riuso."
+by_sa = "La relazione è distribuita con licenza CC BY-SA 4.0 perché strati con licenza CC BY-SA 4.0 trovano qualcosa sul terreno o vicino ({strati}) (decisione di Paolo, 02/12/2026, D16): chi la riusa deve citare EuGEnio e le fonti, indicare le modifiche e distribuire le opere derivate con la stessa licenza. Uno strato CC BY-SA letto senza trovare nulla non cambia la licenza."
+nc = "* L'asterisco dopo la licenza nel piè di pagina rimanda a questa nota: i numeri degli impianti FV esistenti includono dati TZ-SAM di TransitionZero, con licenza CC BY-NC 4.0; quella parte si può riusare solo per scopi non commerciali. La licenza della relazione non cambia (D16)."
+odbl = "I dati di OpenStreetMap (© OpenStreetMap contributors) sono sotto ODbL 1.0: la relazione è un'opera prodotta che li cita; chi estrae e ridistribuisce i dati stessi deve rispettare la ODbL."
+stime = "MWp degli impianti esistenti stimati dalla superficie: 0,45, 0,65 o 0,50 MWp per ettaro secondo l'epoca dell'impianto (decisione di Paolo, 02/12/2026, D18); non sono potenze dichiarate."
+retino = "Le parti escluse dagli strati usati solo nei calcoli entrano nel retino rosso unico della mappa, senza distinguere gli strati; l'area utile che tagliano non si disegna e non si scarica in GeoJSON."
+mostrati = "Dati mostrati nella relazione (nomi, esiti, misure; nella mappa del PDF solo il terreno, l'area utile e il retino della parte esclusa)"
+aggregati = "Dati riportati solo come numeri aggregati"
+non_mostrati = "Dati usati nei calcoli e mai mostrati"
+sempre_mostrati = [
+  { testo = "Particelle: Agenzia delle Entrate, cartografia catastale", licenza = "CC BY 4.0" },
+  { testo = "Ortofoto della mappa, quando disponibile: AGEA (anni indicati nella didascalia)", licenza = "CC BY 4.0" },
+]
+
+# Perché alcuni dati escono solo come numeri (il primo che corrisponde all'id).
+[[aggregati]]
+strati = ["econnextion"]
+motivo = "dati di Terna (Econnextion): per decisione del 20/11/2026 si usano solo come numeri elaborati, mai il file"
+[[aggregati]]
+strati = ["progetti_via_mase"]
+motivo = "portale VIA del Ministero dell'ambiente: licenza non dichiarata («Tutti i diritti riservati» nel piè di pagina)"
+[[aggregati]]
+strati = ["progetti_via_*"]
+motivo = "portale VIA regionale: licenza non dichiarata"
+[[aggregati]]
+strati = ["impianti_fer_puglia", "pug_impianti_fer_2122"]
+motivo = "SIT Puglia, anagrafe degli impianti FER: servizio senza licenza (metadato «Nessuno»)"
+
+# Perché alcuni dati si usano solo nei calcoli (mostrabile = false); il primo che corrisponde all'id.
+[[non_mostrati]]
+strati = ["paesaggio_*", "beni_culturali_*", "aree_archeologiche", "unesco"]
+motivo = "SITAP e Vincoli in Rete del Ministero della cultura: licenza non dichiarata"
+[[non_mostrati]]
+strati = ["iba", "ramsar"]
+motivo = "Geoportale nazionale (MASE): licenza non dichiarata"
+[[non_mostrati]]
+strati = ["er_fasce_pai_var_*"]
+motivo = "GeoPackage delle fasce della variante PAI 2025 senza licenza nella cartella di pubblicazione dell'AdBPo (licenza chiesta con lettera del 02/12/2026)"
+[[non_mostrati]]
+strati = ["pug_*"]
+motivo = "servizio del SIT Puglia senza licenza dichiarata"
+[[non_mostrati]]
+strati = ["vincolo_idrogeologico", "incendi_regionali"]
+motivo = "copie regionali con licenze diverse o non dichiarate"
+[[non_mostrati]]
+strati = ["sin", "bas_*", "umb_*"]
+motivo = "licenza da verificare"
+[[non_mostrati]]
+strati = ["siti_bonifica"]
+motivo = "SIT Puglia: licenza non dichiarata"
+
+# ------------------------------------------------------------------------------------------------ Allegato 2 nel PDF
+# Voci raggruppate per ufficio o ente da interpellare (decisione di Paolo, 02/12/2026, risposta B; pagina e CSV restano
+# per voce). L'ufficio di una voce è il primo nominato nel suo «a chi chiedere» (`parole` cercate a inizio di parola,
+# senza distinguere maiuscole; a pari posizione vince la parola più lunga); gli altri nominati vanno in «anche».
+# In ordine di stampa. `nome` accetta {comune}, {regione}, {autorita_bacino}; `breve` = nome in «anche: …»;
+# `chiedere_strati` = cosa chiedere per gli
+# strati «non disponibili» del gruppo (le altre voci hanno il loro `chiedere`). Senza corrispondenza: gruppo col testo
+# «a chi chiedere» della voce.
+[[ufficio]]
+id = "comune"
+nome = "{comune}"
+breve = "Comune"
+parole = ["Comune", "Unione dei Comuni"]
+chiedere_strati = "conferma sul terreno dei dati non disponibili (CDU e uffici comunali)"
+
+[[ufficio]]
+id = "provincia"
+nome = "Provincia o Città metropolitana"
+breve = "Provincia"
+parole = ["Provincia", "Città metropolitana"]
+chiedere_strati = "piano territoriale provinciale (PTCP/PTAV) sul terreno"
+
+[[ufficio]]
+id = "regione"
+nome = "Regione {regione}"
+breve = "Regione"
+parole = ["Regione", "Regioni", "Agenzia regionale"]
+chiedere_strati = "cartografia regionale ufficiale aggiornata degli strati elencati"
+
+[[ufficio]]
+id = "ente_parco"
+nome = "Ente parco"
+breve = "Ente parco"
+parole = ["Ente parco"]
+chiedere_strati = "perimetro e zonizzazione dell'area protetta"
+
+[[ufficio]]
+id = "soprintendenza"
+nome = "Soprintendenza archeologia, belle arti e paesaggio"
+breve = "Soprintendenza"
+parole = ["Soprintendenza"]
+chiedere_strati = "vincoli paesaggistici e culturali sul terreno"
+
+[[ufficio]]
+id = "bacino"
+nome = "{autorita_bacino}"
+breve = "Autorità di bacino"
+parole = ["Autorità di bacino"]
+chiedere_strati = "pericolosità e fasce del PAI/PGRA vigenti sul terreno"
+
+[[ufficio]]
+id = "nazionale"
+nome = "Ministero dell'ambiente (MASE) e ISPRA"
+breve = "MASE/ISPRA"
+parole = ["Ministero dell'ambiente", "MASE", "ISPRA", "Geoportale nazionale", "Agenzia europea"]
+chiedere_strati = "perimetri ufficiali aggiornati (geoportali nazionali)"
+
+[[ufficio]]
+id = "gestori"
+nome = "Gestori di reti e infrastrutture"
+breve = "gestori delle reti"
+parole = ["gestore", "ente proprietario della strada", "Consorzio di bonifica"]
+chiedere_strati = "tracciati e fasce di rispetto"
+
+[[ufficio]]
+id = "enac"
+nome = "ENAC"
+breve = "ENAC"
+parole = ["ENAC"]
+chiedere_strati = "valutazione di compatibilità ostacoli e pericoli"
+
+[[ufficio]]
+id = "gse_terna"
+nome = "GSE e Terna"
+breve = "GSE/Terna"
+parole = ["GSE", "Terna"]
+chiedere_strati = "dati degli impianti e della rete"
+
+[[ufficio]]
+id = "via"
+nome = "Autorità competente per la VIA (Ministero dell'ambiente o Regione)"
+breve = "autorità VIA"
+parole = ["autorità competente per la VIA"]
+chiedere_strati = "stato delle procedure di VIA"
+
+[[ufficio]]
+id = "professionisti"
+nome = "Professionisti del progetto e proprietà (agronomo, progettista, consulente legale)"
+breve = "professionisti"
+parole = ["agronomo", "progettista", "consulente legale", "proprietario e gestore dell'area", "enti competenti", "proponente"]
+chiedere_strati = "verifiche sul progetto"
+
+# Categorie in breve, nel «perché» dei gruppi per ufficio (per gli strati non disponibili: il motivo dell'esito).
+[categorie_brevi]
+non_disponibile = "strato non disponibile"
+copertura = "dati con copertura parziale"
+dati_non_aperti = "dati non aperti"
+progetto = "dipende dal progetto o dalla proprietà"
+letture = "lettura o stima di EuGEnio da confermare"

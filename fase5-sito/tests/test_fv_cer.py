@@ -256,3 +256,12 @@ def test_pagina_in_prova(browser, base):
     assert acc[0] == "none" and acc[1] == "visible"
     assert not errori, errori
     ctx.close()
+
+
+def test_natura2000_regionale_col_nome_nuovo_dello_strato():
+    # 04/12/2026: la Regione ha rinominato «SIC_ZPS_regionali» in «Siti_regionali» (stessi campi); col nome vecchio il
+    # WFS risponde 200 con un ExceptionReport XML. La pagina prova prima il nome nuovo e riconosce la risposta non JSON.
+    js = (SITO / "fv_cer.js").read_text(encoding="utf-8")
+    assert '["Siti_regionali", "SIC_ZPS_regionali"]' in js
+    assert 'testo.trimStart().startsWith("{")' in js
+    assert 'strato === "Siti_regionali"' in js
