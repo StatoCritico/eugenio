@@ -69,6 +69,16 @@ Ordine: B1 tappa 1 (nucleo nazionale), B2 tappa 2 (paesaggio, alluvioni, IFFI), 
 Basilicata, Umbria, B5 iter e concorrenza, B6 UCP del PPTR, B7 decisioni del 02/12. I passi «codice aggiornato» delle
 procedure (U0, D0 e simili) sono già fatti con P3: saltarli. Ogni gruppo si può fare un giorno diverso.
 
+**Proprietario delle cartelle (corretto il 05/12/2026)**: i comandi della parte B girano come `ubuntu`. **All'inizio di
+ogni gruppo** (e se un comando si ferma con «Permission denied») dare le cartelle a `ubuntu`:
+
+```bash
+sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp
+```
+
+I `chown 1000:1000` alla fine dei gruppi (V14, W12, R6, C6, U3, D2) restano: servono all'api; il gruppo dopo ridà le
+cartelle a `ubuntu` con questo comando. L'ultimo è B-fine.
+
 ---
 
 ### B1 – Tappa 1: nucleo nazionale
@@ -111,10 +121,12 @@ Devono comparire la release annunciata da Claude e i due file (nessun «No such 
 df -h / /srv/lavoro
 ```
 
-**V3 – Server**: cartelle dei dati e dei temporanei, dell'utente 1000 (quello dei container):
+**V3 – Server**: cartelle dei dati e dei temporanei, dell'utente `ubuntu` per tutta la parte B (i comandi girano come
+`ubuntu`; il proprietario 1000 dei container si rimette alla fine, V14 e B-fine). Corretto il 05/12/2026: con `1000:1000`
+lo scarico di V6 si fermava con «Permission denied».
 
 ```bash
-sudo mkdir -p /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp && sudo chown 1000:1000 /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp
+sudo mkdir -p /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp && sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp
 ```
 
 **V4 – Server**: venv della fase 18 (5–10 minuti sul processore ARM; se `venv` manca: `sudo apt install -y python3-venv`):
@@ -311,7 +323,7 @@ in `/srv/energia/dati/fv_vincoli/` (utente 1000), i temporanei in `/srv/lavoro/f
 - **W3** – [Server] venv della fase 18, se non c'è già:
   `cd ~/energia/fase18-fv-vincoli && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
   → finisce con «Successfully installed …» (o niente da installare).
-- **W4** – [Server] cartelle: `sudo mkdir -p /srv/lavoro/fv_vincoli_tmp /srv/energia/dati/fv_vincoli && sudo chown 1000:1000 /srv/lavoro/fv_vincoli_tmp /srv/energia/dati/fv_vincoli`
+- **W4** – [Server] cartelle: `sudo mkdir -p /srv/lavoro/fv_vincoli_tmp /srv/energia/dati/fv_vincoli && sudo chown -R ubuntu:ubuntu /srv/lavoro/fv_vincoli_tmp /srv/energia/dati/fv_vincoli`
   → nessun messaggio.
 - **W5** – [Server] il server raggiunge il SITAP? `curl -s -o /dev/null -w "%{http_code}\n" "https://sitap.cultura.gov.it/geoserver/wfs?service=WFS&request=GetCapabilities"`
   → `200`. Lo stesso con `"http://wms.pcn.minambiente.it/ogc?map=/ms_ogc/wfs/IBA.map&service=WFS&request=GetCapabilities"`
@@ -373,7 +385,7 @@ del repository sotto è `/srv/energia/eugenio`: se sul server è un altro, usare
 
 ```bash
 sudo mkdir -p /srv/lavoro/fv_vincoli_tmp/er /srv/energia/dati/fv_vincoli
-sudo chown 1000:1000 /srv/lavoro/fv_vincoli_tmp/er /srv/energia/dati/fv_vincoli
+sudo chown -R ubuntu:ubuntu /srv/lavoro/fv_vincoli_tmp /srv/energia/dati/fv_vincoli
 ```
 Deve comparire: nessun messaggio.
 

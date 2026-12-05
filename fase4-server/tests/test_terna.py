@@ -752,7 +752,7 @@ def test_entsoe_con_token_scarica_e_non_mostra_il_token(tmp_path, monkeypatch, c
     assert "segreto-di-prova" not in caplog.text and "segreto-di-prova" not in json.dumps(es)
 
     def rotta(*a, **k):
-        raise E.ErroreEntsoe("token ENTSO-E rifiutato (401): controllare ENTSOE_TOKEN nel .env")
+        raise E.TokenRifiutato("token ENTSO-E rifiutato (401): controllare ENTSOE_TOKEN nel .env")
     monkeypatch.setattr(E, "scarica_mese", rotta)
     inviati = []
     monkeypatch.setattr(W.avvisi, "invia", lambda o, t: inviati.append((o, t)))

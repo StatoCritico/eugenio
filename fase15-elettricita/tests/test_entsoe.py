@@ -84,3 +84,46 @@ def test_costruisci_carichi_con_entsoe(tmp_path):
     assert ix["mesi"][0]["fonti_zone"] == ["SICI"] and "ENTSO-E" in ix["fonte_zone"]
     fz = json.loads((out / "fonti_zone_2026-11.json").read_text())
     assert fz["zone"]["SICI"]["fv"][0] == 300 and fz["zone"]["SICI"]["saldo"][0] == 1000 - 800
+
+
+def test_un_mese_che_non_risponde_non_ferma_gli_altri(tmp_path, monkeypatch):
+    # (05/12/2026) «ENTSO-E ha risposto 599 per SICI 2022-01» fermava tutto il giro: ora quel mese resta senza file
+    def finto(token, zona, a, m):
+        if zona == "SICI" and (a, m) == (2022, 1):
+            raise E.ErroreEntsoe("ENTSO-E ha risposto 599 per SICI 2022-01")
+        return [(dt.datetime(a, m, 1, tzinfo=dt.timezone.utc), "B16", 1.0)]
+    monkeypatch.setattr(E, "scarica_mese", finto)
+    es = E.scarica(tmp_path, [(2022, 1), (2022, 2)], "token-finto", pausa=0)
+    assert es["falliti"] == ["SICI 2022-01: ENTSO-E ha risposto 599 per SICI 2022-01"]
+    assert len(es["scaricati"]) == 13 and not (tmp_path / "A75_SICI_2022-01.json").exists()
+    es = E.scarica(tmp_path, [(2022, 1), (2022, 2)], "token-finto", pausa=0)    # giro dopo: solo quello mancante
+    assert es["richieste"] == 1 and es["falliti"]
+
+
+def test_token_rifiutato_e_troppi_errori_di_fila_fermano(tmp_path, monkeypatch):
+    def token(*_):
+        raise E.TokenRifiutato("token ENTSO-E rifiutato (401)")
+    monkeypatch.setattr(E, "scarica_mese", token)
+    with pytest.raises(E.TokenRifiutato):
+        E.scarica(tmp_path, [(2022, 1)], "token-finto", pausa=0)
+
+    def giu(*_):
+        raise E.ErroreEntsoe("ENTSO-E non raggiungibile")
+    monkeypatch.setattr(E, "scarica_mese", giu)
+    with pytest.raises(E.ErroreEntsoe, match="di fila"):
+        E.scarica(tmp_path, [(2022, 1), (2022, 2)], "token-finto", pausa=0)
+
+
+def test_599_si_riprova(monkeypatch):
+    import io
+    import urllib.error
+    chiamate = []
+
+    def apri(req, timeout):
+        chiamate.append(1)
+        if len(chiamate) == 1:
+            raise urllib.error.HTTPError("u", 599, "x", {}, io.BytesIO(b""))
+        return io.BytesIO(_doc(_ts("B16", [1, 2])))
+    monkeypatch.setattr(E.urllib.request, "urlopen", apri)
+    monkeypatch.setattr(E.time, "sleep", lambda s: None)
+    assert len(E.scarica_mese("t", "SICI", 2022, 1)) == 2 and len(chiamate) == 2

@@ -351,6 +351,8 @@ def entsoe() -> dict:
         return {"errore": f"{type(e).__name__}: {e}"}
     log.info("ENTSO-E: %d file scaricati, %d mesi senza dati, %d richieste%s", len(es["scaricati"]), len(es["vuoti"]),
              es["richieste"], " (il resto domani)" if es.get("interrotto") else "")
+    for f in es.get("falliti", []):                  # (05/12/2026) solo nel registro: si riprovano domani, nessuna email
+        log.warning("ENTSO-E: mese non scaricato, si riprova domani: %s", f)
     return {k: (len(v) if isinstance(v, list) else v) for k, v in es.items()} | {"scaricati": es["scaricati"][:50]}
 
 
