@@ -331,7 +331,12 @@ def main(argv: list[str] | None = None) -> int:
         out["avvertenza"] = AVVERTENZA
         out["riga_di_comando"] = {"moduli_server": server, "cabine": fonte_cabine}
         if a.pdf:
-            out["riga_di_comando"]["pdf"] = str(a.pdf) if scrivi_pdf(out, a.pdf) else ""
+            try:
+                out["riga_di_comando"]["pdf"] = str(a.pdf) if scrivi_pdf(out, a.pdf) else ""
+            except Exception as e:   # noqa: BLE001  (06/12/2026: un errore del PDF non fa perdere l'analisi)
+                print(f"relazione PDF non scritta: {type(e).__name__}: {e}", file=sys.stderr)
+                out["riga_di_comando"]["pdf"] = ""
+                out["riga_di_comando"]["errore_pdf"] = f"{type(e).__name__}: {e}"
     testo = json.dumps(out, ensure_ascii=False, indent=1, default=str)
     if getattr(a, "uscita", None):
         Path(a.uscita).write_text(testo, encoding="utf-8")

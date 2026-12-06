@@ -1,0 +1,99 @@
+# Aggiornamento del 06/12/2026 – Correzione dei PDF e punto della parte B (vincoli FV)
+
+Release **`v2026.12.06`**, ramo `claude/2026-12-06-pdf-colonne`, pull request **#32**. Sito invariato
+(`?v=20261204a`), nessuna voce di Novità.
+
+## 1. Dove siamo (06/12, 10:45)
+
+| Cosa | Stato |
+|---|---|
+| #30 – vincoli FV, ENTSO-E, CTI, ISTAT (`v2026.12.04`) | ✅ unita e pubblicata il 05/12; parte A (P1–P8) fatta, 93 testi ISTAT rimessi |
+| #31 – ENTSO-E, un mese in 599 non ferma lo scarico (`v2026.12.05`) | ✅ unita e pubblicata il 05/12; installata dalle 4:40 del 06/12 |
+| #32 – PDF con testi lunghissimi (`v2026.12.06`) | ⏳ **da pubblicare**: parte A qui sotto |
+| Parte B, **B1** (nucleo nazionale) | ✅ fatta il 05–06/12 (dettagli sotto) |
+| Parte B, **B2–B7** | da fare: parte C qui sotto |
+| Atlante meteo dettagliato (ramo `claude/2026-12-06-atlante-meteo`) | pronto, **non** in questa release: aspetta il via di Paolo |
+
+**B1 – esito** (procedura `AGGIORNAMENTO_2026-12-04.md`, V1–V16):
+- infrastrutture da OSM: 11 archivi, linee MT comprese (V7);
+- impianti FV: OSM 6.976 impianti a terra (4,8 MB), TZ-SAM 4.549 (V8, V9);
+- frane PAI: P4 148.294, P3 267.808, P2 387.312, P1 223.582, AA 33.088, esatti (V11);
+- Natura 2000 14.155 elementi e aree protette 6.404 **dai ripieghi** (MASE e SITAP, solo elaborazioni): l'EEA rispondeva
+  503 (V12, ancora 503 il 06/12 alle 10:26);
+- carta d'uso del suolo ISPRA 2023 (199 MB); carta del consumo di suolo **non disponibile** (groupware ISPRA in 404) (V13);
+- V15: 20 archivi pronti; V16: Rimini «da verificare», Gravina «non_idonea» (Natura 2000 di ripiego funziona).
+- Trovato al V16 il difetto dei PDF corretto dalla #32.
+
+Correzioni alla procedura del 04/12 fatte il 05/12 (già su `main`): cartelle della parte B a `ubuntu` durante il
+lavoro (`chown 1000:1000` solo alla fine dei gruppi).
+
+## 2. Parte A – Pubblicazione della #32
+
+**Che cosa corregge**: la relazione PDF di un terreno di Rimini (12.475407, 44.079422) si fermava con «Not enough
+horizontal space to render a single character», **anche nel sito**: in una tabella un testo lunghissimo senza spazi
+lasciava alle colonne accanto meno di un carattere. Ora una parola conta al più 60 mm nel calcolo delle larghezze (la
+spezza fpdf2) e la stima delle righe non scende sotto un carattere. Dalla riga di comando (`analizza --pdf`) un errore
+del PDF non fa più perdere l'analisi. Prove: 73 passate con fpdf2 2.8.9 e 2.9.0, prova nuova
+`test_pdf_tabella_con_parola_lunghissima`.
+
+- **G1** – [Browser] Merge della pull request #32: https://github.com/StatoCritico/eugenio/pull/32
+- **G2** – [Browser] Release `v2026.12.06` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.06&target=main&title=v2026.12.06%20%E2%80%93%20Relazione%20PDF%3A%20tabelle%20con%20testi%20lunghissimi&body=%2A%2ARelazione%20PDF%3A%20tabelle%20con%20testi%20lunghissimi%2A%2A%20%2806%2F12%2F2026%2C%20correzione%2C%20sito%20invariato%29%0A%0A-%20Fotovoltaico%20%E2%80%BA%20Valutazione%20vincoli%20per%20fotovoltaico%20a%20terra%3A%20la%20relazione%20PDF%20di%20alcuni%20terreni%20%28con%20un%20testo%20lunghissimo%20senza%20spazi%20in%20una%20tabella%29%20non%20si%20generava%3B%20ora%20s%C3%AC.%20Vale%20per%20tutti%20i%20report%20PDF%20di%20EuGEnio.%0A%0ADopo%20l%27installazione%3A%20passi%20G3%E2%80%93G4%20di%20AGGIORNAMENTO_2026-12-06.md.
+- **G3** – [Server] Installazione subito (oppure niente: la installa da solo l'aggiornamento delle 4:40):
+
+  ```bash
+  ~/energia/fase4-server/aggiorna_da_github.sh --forza && cat ~/.eugenio_versione
+  ```
+
+  Ultima riga: `v2026.12.06`. Non va lanciato mentre gira un passo pesante della parte B (V7, V11, R4).
+- **G4** – [Server] Prova della relazione dalla riga di comando (20–40 s):
+
+  ```bash
+  cd ~/energia/fase18-fv-vincoli && export DATI=/srv/energia/dati && .venv/bin/python -m fv_vincoli analizza --punto 12.475407,44.079422 --wfs --potenza 800 --cer --uscita /tmp/fv_r2.json --pdf /tmp/fv_r2.pdf > /tmp/g4.txt 2>&1; ls -lh /tmp/fv_r2.pdf; rm -f /tmp/fv_r2.json /tmp/fv_r2.pdf /tmp/g4.txt
+  ```
+
+  Deve comparire il file `/tmp/fv_r2.pdf` (qualche centinaio di kB). Facoltativo, dal browser:
+  https://eugenio.statocritico.it/fv-vincoli.html, un clic sullo stesso punto di Rimini, «Analizza», poi «Scarica la
+  relazione (PDF)».
+
+## 3. Parte C – Seguito della parte B (server)
+
+I passi sono in `AGGIORNAMENTO_2026-12-04.md`. Tre regole valgono per tutti i gruppi:
+- **All'inizio di ogni gruppo** (e a ogni «Permission denied»):
+
+  ```bash
+  sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp
+  ```
+
+- comandi lunghi **dentro tmux** (`tmux attach -t fv18`, oppure `tmux new -s fv18`), e in ogni finestra nuova:
+
+  ```bash
+  cd ~/energia/fase18-fv-vincoli && export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati
+  ```
+
+- uscite lunghe in un file (`comando > ~/nome.txt 2>&1; tail -40 ~/nome.txt`), così non si perdono; in tmux si risale
+  con **Ctrl+b** poi **[** (frecce o Pagina su, **q** per uscire).
+
+I passi di «codice aggiornato» e del venv (W1–W3, U0, D0, C1) sono già fatti: saltarli.
+
+| Gruppo | Che cosa | Da dove si parte | Tempo |
+|---|---|---|---|
+| **B2** | paesaggio, beni culturali (SITAP), IBA/Ramsar, alluvioni e IFFI ISPRA | W4 → W5 → W6 (mandare l'uscita a Claude) → W7–W9 (prove Murgia e Rimini, mandare le uscite) → W10 dopo il via di Claude → W11–W14 | ore |
+| **B3** | Emilia-Romagna (51 strati, CC BY 4.0) | R1 (con il `chown` della regola sopra) → R2 → R3 → R4 (1–2 ore) → R5–R7 | 1–2 ore |
+| **B4** | Puglia, Basilicata, Umbria | S1 → S2 → S3 → S4 (serve il browser sul PC per l'Umbria) → S5 | 1–2 ore |
+| **B5** | iter e concorrenza (VIA MASE, ViaVas ER, anagrafe FER Puglia, Econnextion) | C2 (~1 ora) → C3 → C4 → C5 → C6 → C7 → C8 | ~1,5 ore |
+| **B6** | UCP del PPTR Puglia in tre archivi | U1 (dopo S1 di B4) → U3 → U4 | minuti |
+| **B7** | decisioni del 02/12 (UCP, PTPR, fasce PAI del Po) | D1 (dopo B6) → D2 → D3 | 5–20 minuti |
+| **B-fine** | proprietario e spazio | `chown 1000:1000`, poi l'elenco degli strati con `"archivio": false` a Claude | minuti |
+
+**Da rifare più avanti (B1-bis)**: V12 di nuovo quando l'EEA risponde (`curl -s -o /dev/null -w "%{http_code}\n"
+https://sdi.eea.europa.eu/webdav/datastore/public/` → `200`): gli archivi EEA (CC BY 4.0, mostrabili sulla mappa)
+prendono il posto di quelli di ripiego. V13 per il consumo di suolo quando torna il groupware ISPRA.
+
+## 4. Altre cose rimaste per strada
+
+- **ENTSO-E (E5 di `AGGIORNAMENTO_2026-12-05.md`)**: nessuna email «ENTSO-E: produzione per zona non scaricata» dopo le
+  6:30; il numero dei file cresce: `ls /srv/energia/dati/entsoe/A75_*.json | wc -l`.
+- **ISPRA**: la fase 16 manderà l'email «le fonti non rispondono da due mesi» (attesa, decisione del 04/12: si aspetta).
+- **Lettere PEC dei vincoli FV**: pronte in `documenti/LETTERE_VINCOLI_FV_PRONTE_2026-12-04.md`, da spedire.
+- **Atlante meteo dettagliato**: pronto sul ramo, si pubblica al via di Paolo.

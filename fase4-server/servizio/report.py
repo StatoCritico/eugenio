@@ -807,11 +807,14 @@ def _pdf(doc: Documento) -> bytes:
             for j in range(n):
                 celle = [t(r[j]) for r in righe[:200]]
                 parole = [p for c in celle for p in c.split()]
-                w = max([pdf.get_string_width(p) for p in parole] + [3.0])
+                # (06/12/2026) una parola lunghissima (indirizzo internet, codice) conta al più 60 mm: fpdf2 la spezza;
+                # prima prendeva quasi tutta la pagina e le colonne accanto restavano sotto un carattere (relazione
+                # dei vincoli FV di Rimini: «Not enough horizontal space to render a single character»)
+                w = max([min(pdf.get_string_width(p), 60) for p in parole] + [3.0])
                 w = max(w, min(max([pdf.get_string_width(c) for c in celle] + [0.0]), 60))
                 if intest:
                     pdf.set_font(famiglia, grassetto, dim)
-                    w = max(w, max(pdf.get_string_width(p) for p in (t(intest[j]).split() or [""])))
+                    w = max(w, max(min(pdf.get_string_width(p), 60) for p in (t(intest[j]).split() or [""])))
                     pdf.set_font(famiglia, "", dim)
                 larghezze.append(w + 2.5)
             totale = sum(larghezze)     # tabelle strette: non a tutta pagina
@@ -842,10 +845,16 @@ def _pdf(doc: Documento) -> bytes:
     def altezza_righe(righe: list[list[str]], larghezze, larghezza: float, dim: float, prima_intest: bool) -> float:
         """Altezza in mm delle righe di una tabella di tabella_pdf (stesse larghezze, interlinea e margini interni)."""
         tot, somma = 0.0, sum(larghezze) or 1
+        minima = pdf.get_string_width("W") * 1.5    # (06/12/2026) mai meno di un carattere: è solo una stima
+
+        def _linee(w: float, dim: float, testo: str) -> int:
+            try:
+                return len(pdf.multi_cell(w, dim * 0.5, t(testo), dry_run=True, output="LINES"))
+            except Exception:   # noqa: BLE001  (stima: se fpdf2 non riesce, una riga ogni w mm di testo)
+                return max(1, int(pdf.get_string_width(t(testo)) / max(w, 1)) + 1)
         for i, r in enumerate(righe):
             pdf.set_font(famiglia, grassetto if (i == 0 and prima_intest) else "", dim)
-            linee = max([len(pdf.multi_cell(larghezza * w / somma - 2, dim * 0.5, t(str(c)), dry_run=True, output="LINES"))
-                         for c, w in zip(r, larghezze)] + [1])
+            linee = max([_linee(max(larghezza * w / somma - 2, minima), dim, str(c)) for c, w in zip(r, larghezze)] + [1])
             tot += linee * dim * 0.5 + 2
         pdf.set_font(famiglia, "", 10)
         return tot

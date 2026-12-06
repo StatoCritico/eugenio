@@ -1065,6 +1065,13 @@ Blocchi (campo `tipo`):
 
 Nel **PDF** il titolo di una tabella (e di un `chiave_valore`) resta con l'intestazione e la prima riga (02/12/2026): se titolo, intestazione e prima riga non stanno nel resto della pagina, la tabella comincia su una pagina nuova (se stanno in una pagina vuota; altrimenti fpdf2 la spezza come prima). In Word e ODT lo fanno già gli stili dei titoli («mantieni con il successivo»). Prova: `test_report.py::test_pdf_titolo_tabella_con_la_tabella`. Allo stesso modo (03/12/2026) un **paragrafo seguito da un elenco** resta con la prima voce: se non stanno insieme nel resto della pagina, il paragrafo va alla pagina nuova (es. «Quadro nazionale – in breve» nell'allegato 1 della relazione dei vincoli FV). Prova: `test_report.py::test_pdf_paragrafo_non_staccato_dal_suo_elenco`.
 
+**Parole lunghissime nelle tabelle del PDF** (06/12/2026): nel calcolo delle larghezze una parola conta al più 60 mm
+(un indirizzo internet o un codice senza spazi lo spezza fpdf2) e la stima dell'altezza delle righe non scende mai sotto
+un carattere. Prima, nella relazione dei vincoli FV di un terreno di Rimini, le colonne accanto a un testo lunghissimo
+restavano sotto un carattere e il PDF si fermava con «Not enough horizontal space to render a single character» (con
+fpdf2 2.8.9 e 2.9.0). Prova: `test_report.py::test_pdf_tabella_con_parola_lunghissima`. Dalla riga di comando della fase
+18 (`analizza --pdf`) un errore del PDF non fa più perdere l'analisi: il JSON si scrive lo stesso, con `errore_pdf`.
+
 Ogni file porta l'**intestazione** "Prodotto da EuGEnio – eugenio.statocritico.it" (in Word e PDF nell'intestazione
 di ogni pagina, con il collegamento al sito; in Excel nella prima riga del foglio Info e nell'intestazione di stampa di
 ogni foglio) e chiude con le **fonti e attribuzioni** e le **avvertenze** complete (una volta, in fondo; in Excel nel
