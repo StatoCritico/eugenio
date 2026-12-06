@@ -814,3 +814,18 @@ def test_pdf_paragrafo_non_staccato_dal_suo_elenco():
         pagine = [p.extract_text() for p in PdfReader(io.BytesIO(R.genera(d, "pdf"))).pages]
         dove = [i for i, t in enumerate(pagine) if "QUADRONAZIONALE" in t]
         assert dove and "PRIMAVOCE" in pagine[dove[0]], n
+
+
+def test_pdf_tabella_con_parola_lunghissima():
+    """(06/12/2026) Relazione dei vincoli FV di Rimini: una cella con un testo lunghissimo senza spazi (indirizzo
+    internet) lasciava alle colonne accanto meno di un carattere e fpdf2 si fermava con «Not enough horizontal space to
+    render a single character», anche nella stima del titolo che resta con la tabella."""
+    from pypdf import PdfReader
+    url = "https://esempio.it/" + "a" * 400
+    for righe, intest in (([["1", url, "x"]], ["N", "Testo", "Z"]),
+                          ([["x", "y" * 300, "1", "2", "3", "4"]], ["A", "B", "C", "D", "E", "F"]),
+                          ([[url] * 10], [f"colonna {i}" for i in range(10)])):
+        d = R.Documento(titolo="Prova", sezioni=[R.Sezione(titolo="A", blocchi=[
+            R.Tabella(titolo="TITOLOTABELLA", intestazioni=intest, righe=righe)])])
+        testo = " ".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(R.genera(d, "pdf"))).pages)
+        assert "TITOLOTABELLA" in testo
