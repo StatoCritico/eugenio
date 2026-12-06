@@ -212,7 +212,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `elettricita.html` | elettricita.js | a | regione o vista=italia, modo (già; dal 21/11/2026 anche `emissioni`), inizio e fine (dal 22/11/2026; `anno` dei collegamenti vecchi = un anno solo), barre, fondo, ortofoto |
 | `rete-elettrica.html` | rete_elettrica.js | a | regione, comune (già), criticita, altri, cabine, interruzioni, ortofoto; prova=1 resta |
 | `pluviometria.html` | pluviometria.js | a | durata, passo, secondi, fine (null = ultimo dato), lat, lon, pioggia, interruzioni, ortofoto (22/11/2026) |
-| `atlante-meteo.html` | atlante_meteo.js | a | grandezza, periodo, calcolo, da, a, vista, step, lat, lon, z (solo lontano dall'Italia intera), opacita, ortofoto, confini, nomi, particelle, contorni (06/12/2026, non pubblicata) |
+| `atlante-meteo.html` | atlante_meteo.js | a | grandezza, periodo, calcolo, da, a, vista, step, sotto, sopra, goccia (codice ISTAT del punto del contagocce), lat, lon, z (solo lontano dall'Italia intera), opacita, ortofoto, confini, nomi, particelle, contorni (06/12/2026, non pubblicata) |
 | `ortofoto.html` | ortofoto.js | a | lat, lon, z, fonte (già), archivio, particelle, contorni (lo spostamento manuale della foto resta nella scheda) |
 | `edifici-pubblici.html` | edifici_pubblici.js, pubblici_enti.js | a | lat, lon, z, ref o bene (già), tipi, enti, ortofoto, fonte, particelle, contorni; dal 22/11/2026 modo (`enti`), sel (chiavi degli enti nell'ordine dei colori), ruolo, natura, ordina (`colonna:asc|desc`), tipo_ente, regione_ente (secondari) |
 | `aria-trasformazioni.html` | aria_trasformazioni.js | a | comune (già), anni, inverno, estate, diagramma, uta (dati e sequenze diversi dai predefiniti, JSON compatto) |
@@ -348,7 +348,19 @@ scelte a destra.
   Scala dei colori **comune a tutte le viste** (minimo e massimo della richiesta). Riepilogo della vista (giorni misurati,
   previsti e di clima medio, minimo e massimo con il comune); CSV con una colonna per periodo (citazione in riga 1, `;` e
   virgola decimale, licenza CC BY 4.0).
-- **Collegamento**: `?grandezza=…&periodo=…&calcolo=…&da=K1&a=K2&vista=N&step=…&lat=…&lon=…&z=…&opacita=…&ortofoto=0|1&confini=0|1&nomi=0|1`
+- **Soglie** (Paolo, 06/12/2026 alle 15:01): «Soglia inferiore» e «Soglia superiore» (vuote = nessuna, virgola o punto
+  decimale); si colorano solo le zone **sotto** l'inferiore e/o **sopra** la superiore (con tutte e due: fuori dalla
+  fascia); subito, senza ricalcolare, per tutte le viste. Sulla scala la parte nascosta è grigia a strisce con il segno
+  delle soglie; nel riepilogo quanti punti meteo restano colorati; sotto il mouse «entro le soglie, non colorato»; nella
+  didascalia dell'immagine scaricata. Avviso se una soglia non è un numero o se l'inferiore è sopra la superiore;
+  cambiando grandezza le soglie si tolgono (unità diversa). «Togli le soglie».
+- **Contagocce** (Paolo, 06/12/2026 alle 15:03): pulsante sotto la mappa accanto al righello (Esc o un secondo clic lo
+  spengono; mentre è acceso i nomi lasciano passare il clic). Un clic sceglie il **punto meteo più vicino** (segnato con
+  una goccia) e a destra compare la **sequenza** dei suoi valori in tutte le viste della selezione (non interpolati), con
+  i giorni misurati/previsti/clima medio e ● per i valori oltre le soglie; un clic su una riga mostra quella vista. «Scarica
+  la sequenza del punto (CSV)»: citazione, grandezza, calcolo, punto scelto e punto meteo (ISTAT, coordinate, distanza),
+  soglie, una riga per periodo, licenza CC BY 4.0. Si aggiorna da solo a ogni «Calcola».
+- **Collegamento**: `?grandezza=…&periodo=…&calcolo=…&da=K1&a=K2&vista=N&step=…&sotto=…&sopra=…&goccia=ISTAT&lat=…&lon=…&z=…&opacita=…&ortofoto=0|1&confini=0|1&nomi=0|1`
   (la vista della mappa solo lontano dall'Italia intera).
 - Prove: `tests/test_atlante_browser.py` (punti sintetici per tutti i comuni dai file `dati/mappa`, rotte intercettate).
 

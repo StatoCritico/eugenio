@@ -307,3 +307,100 @@ def test_collegamento_e_telefono(base, browser):
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert pg.errori == []
     ctx.close()
+
+
+PIENI = "(()=>{const c=EUGENIO_ATLANTE.stato.tela,d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n})()"
+
+
+def test_soglie(base, browser):
+    """Soglia inferiore e superiore (Paolo, 06/12/2026 alle 15:01): si colorano solo le zone oltre le soglie."""
+    chiesti: list[str] = []
+    ctx, pg = _pagina(browser, chiesti)
+    pg.goto(base + "atlante-meteo.html")
+    _attendi_mappa(pg)
+    tutti = pg.evaluate(PIENI)
+    assert pg.inner_text(".unita-soglia >> nth=0") == "°C"
+    n = len(chiesti)
+    pg.fill("#soglia-max", "15")
+    pg.wait_for_function(f"{PIENI} < {tutti} * 0.9", timeout=5000)
+    sopra = pg.evaluate(PIENI)
+    assert 0 < sopra < tutti
+    assert not [u for u in chiesti[n:] if "/api/atlante/valori" in u]            # niente ricalcolo
+    assert pg.query_selector(".scala-barra .scala-nascosta") and pg.query_selector(".scala-barra .scala-soglia")
+    assert "colorate solo le zone sopra 15,0 °C" in pg.inner_text("#scala-atlante")
+    assert "Soglie" in pg.inner_text("#riepilogo-atlante") and "punti meteo su" in pg.inner_text("#riepilogo-atlante")
+    pg.wait_for_timeout(500)
+    assert "sopra=15" in pg.url
+    # tutte e due (con la virgola): fuori dalla fascia 12–15
+    pg.fill("#soglia-min", "12,0")
+    pg.wait_for_function(f"{PIENI} > {sopra}", timeout=5000)
+    assert "sotto 12,0 °C o sopra 15,0 °C" in pg.inner_text("#scala-atlante")
+    # soglie incoerenti o non numeriche: avviso
+    pg.fill("#soglia-min", "20")
+    pg.wait_for_function("document.getElementById('messaggio-soglie').textContent.includes('sopra la superiore')", timeout=5000)
+    pg.fill("#soglia-min", "abc")
+    pg.wait_for_function("document.getElementById('messaggio-soglie').textContent.includes('non è un numero')", timeout=5000)
+    # togli le soglie: di nuovo tutta la mappa
+    pg.click("#soglie-via")
+    pg.wait_for_function(f"{PIENI} === {tutti}", timeout=5000)
+    assert not pg.query_selector(".scala-barra .scala-nascosta")
+    # cambiando grandezza le soglie si tolgono (unità diversa)
+    pg.fill("#soglia-max", "15")
+    pg.wait_for_timeout(400)
+    pg.check("input[name=grandezza][value=pioggia_mm]")
+    assert pg.input_value("#soglia-max") == "" and "grandezza è cambiata" in pg.inner_text("#messaggio-soglie")
+    assert pg.errori == []
+    ctx.close()
+
+
+def test_soglie_dal_collegamento(base, browser):
+    chiesti: list[str] = []
+    ctx, pg = _pagina(browser, chiesti)
+    pg.goto(base + "atlante-meteo.html?sotto=10&sopra=16")
+    _attendi_mappa(pg)
+    assert pg.input_value("#soglia-min") == "10" and pg.input_value("#soglia-max") == "16"
+    assert "sotto 10,0 °C o sopra 16,0 °C" in pg.inner_text("#scala-atlante")
+    assert pg.errori == []
+    ctx.close()
+
+
+def test_contagocce(base, browser):
+    """Contagocce (Paolo, 06/12/2026 alle 15:03): clic su un punto → sequenza del punto meteo più vicino e CSV."""
+    chiesti: list[str] = []
+    ctx, pg = _pagina(browser, chiesti)
+    pg.goto(base + "atlante-meteo.html")
+    _attendi_mappa(pg)
+    assert pg.is_disabled("#scarica-goccia")
+    pg.click("#contagocce")
+    assert pg.get_attribute("#contagocce", "aria-pressed") == "true"
+    # clic vicino a Bologna, anche sopra un nome (col contagocce acceso i nomi lasciano passare il clic)
+    pg.query_selector("#mappa-atlante").scroll_into_view_if_needed()
+    pg.wait_for_timeout(300)
+    xy = pg.evaluate("(()=>{const p=EUGENIO_ATLANTE.stato.mappa.project([11.343,44.494]);return [p.x,p.y]})()")
+    b = pg.query_selector("#mappa-atlante").bounding_box()
+    pg.mouse.click(b["x"] + xy[0], b["y"] + xy[1])
+    pg.wait_for_selector(".tabella-goccia")
+    testo = pg.inner_text("#goccia")
+    assert "punto meteo di Bologna (BO)" in testo
+    righe = pg.eval_on_selector_all(".tabella-goccia tbody tr", "r=>r.map(x=>x.textContent)")
+    assert len(righe) == 12 and righe[0].startswith("dicembre 2025") and righe[-1].startswith("novembre 2026")
+    assert pg.query_selector(".tabella-goccia tr.vista-attuale") and pg.query_selector(".segno-goccia")
+    # un clic su una riga mostra quella vista
+    pg.click(".tabella-goccia tbody tr >> nth=0")
+    assert pg.inner_text("#vista-corrente") == "Vista 1 di 12: dicembre 2025"
+    # i valori sono quelli del punto meteo nella sequenza
+    i = pg.evaluate("EUGENIO_ATLANTE.stato.goccia.i")
+    v0 = pg.evaluate(f"EUGENIO_ATLANTE.stato.dati.viste[0].valori[{i}]")
+    assert ("–" if v0 is None else f"{v0:.1f}".replace(".", ",")) in righe[0]
+    with pg.expect_download() as d:
+        pg.click("#scarica-goccia")
+    csv = Path(d.value.path()).read_bytes().decode("utf-8-sig")
+    assert csv.startswith("Fonte: EuGEnio") and "punto meteo più vicino: Bologna (BO, ISTAT 037006)" in csv
+    assert "periodo;dal;al;valore (°C);giorni misurati" in csv and csv.count("\r\n") > 16 and "CC BY 4.0" in csv
+    pg.wait_for_timeout(500)
+    assert "goccia=037006" in pg.url
+    # Esc spegne il contagocce
+    pg.keyboard.press("Escape")
+    assert pg.get_attribute("#contagocce", "aria-pressed") == "false"
+    assert pg.errori == []
+    ctx.close()

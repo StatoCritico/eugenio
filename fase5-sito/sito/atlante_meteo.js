@@ -25,6 +25,10 @@
 //    da mostrare (da N periodi fa a quello in corso, al più 60); «Calcola» (chiede tutte le viste in una volta e mostra la
 //    più recente), «Indietro» e «Avanti» (una vista), «Anima» (in ciclo, ogni «Step» secondi, predefinito 1); scala dei
 //    colori comune a tutte le viste; riepilogo della vista, CSV con una colonna per periodo, collegamento salvabile.
+//  - Soglie (Paolo, 06/12/2026 alle 15:01): inferiore e/o superiore; si colorano solo le zone sotto l'inferiore o sopra la
+//    superiore (con tutte e due: fuori dalla fascia); parte nascosta grigia sulla scala; subito, senza ricalcolare.
+//  - Contagocce (Paolo, 06/12/2026 alle 15:03): pulsante sotto la mappa; un clic sceglie il punto meteo più vicino e a
+//    destra compare la sequenza dei suoi valori in tutte le viste, con il CSV.
 //  Rotte: /api/atlante/catalogo, /api/atlante/punti, /api/atlante/valori (fase4-server/servizio/atlante.py).
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -63,7 +67,7 @@
     mappa: null, cat: null, punti: null, firma: "", val: null, grandezza: "t_media", tipo: "mese", da: 12, a: 1,
     dati: null, i: 0, vecchi: true, anima: false, timerAnima: 0, cursore: null, giro: 0, griglia: null, lut: null, lo: 0, hi: 1,
     tela: document.createElement("canvas"), ultima: null, timer: 0, regioni: null,
-    fuoco: null, etichette: [], giroNomi: 0, mouse: null, pronto: false, strati: null, righello: null,
+    fuoco: null, etichette: [], giroNomi: 0, mouse: null, soglie: { sotto: null, sopra: null }, timerSoglie: 0, contagocce: false, goccia: null, segnoGoccia: null, pronto: false, strati: null, righello: null,
   };
   const h = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined && t !== null) e.textContent = t; return e; };
   const messaggio = (id, t, errore = false) => { const m = $(id); if (m) { m.textContent = t; m.classList.toggle("errore", errore); } };
@@ -154,6 +158,48 @@
   const indiceColore = (v) => Math.max(0, Math.min(255, Math.round((v - st.lo) / (st.hi - st.lo) * 255)));
   const coloreCss = (v) => { const i = indiceColore(v) * 3, l = st.lut; return `rgb(${l[i]},${l[i + 1]},${l[i + 2]})`; };
 
+  // ------------------------------------------------------------------ soglie (Paolo, 06/12/2026 alle 15:01)
+  // Solo inferiore: zone con valore < soglia; solo superiore: valore > soglia; tutte e due: fuori dalla fascia.
+  function leggiSoglia(id) {
+    const t = String($(id).value || "").trim().replace(/\s/g, "").replace(",", ".");
+    if (!t) return null;
+    const v = Number(t);
+    return Number.isFinite(v) ? v : NaN;
+  }
+  function soglie() {
+    const sotto = leggiSoglia("soglia-min"), sopra = leggiSoglia("soglia-max");
+    st.soglie = { sotto: Number.isFinite(sotto) ? sotto : null, sopra: Number.isFinite(sopra) ? sopra : null };
+    const err = [];
+    if (Number.isNaN(sotto)) err.push("la soglia inferiore non è un numero");
+    if (Number.isNaN(sopra)) err.push("la soglia superiore non è un numero");
+    const { sotto: a, sopra: b } = st.soglie;
+    if (a !== null && b !== null && a >= b) err.push("la soglia inferiore è sopra la superiore: si vede tutta la mappa");
+    messaggio("messaggio-soglie", err.length ? `Attenzione: ${err.join("; ")}.` : "", err.length > 0);
+    return st.soglie;
+  }
+  const conSoglie = () => !!(st.soglie && (st.soglie.sotto !== null || st.soglie.sopra !== null));
+  function passa(v) {
+    const s_ = st.soglie;
+    if (!conSoglie()) return true;
+    return (s_.sotto !== null && v < s_.sotto) || (s_.sopra !== null && v > s_.sopra);
+  }
+  function testoSoglie(u) {
+    const s_ = st.soglie, d = st.val ? st.val.decimali : 1, p = [];
+    if (s_.sotto !== null) p.push(`sotto ${num(s_.sotto, d)} ${u}`);
+    if (s_.sopra !== null) p.push(`sopra ${num(s_.sopra, d)} ${u}`);
+    return p.join(" o ");
+  }
+  function applicaSoglie() {
+    soglie();
+    if (!st.val) return;
+    scala(); disegna(); riepilogo(); mostraGoccia();
+    if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
+  }
+  function unitaSoglie() {
+    const u = st.val ? st.val.unita : (grandezza() || {}).unita || "";
+    document.querySelectorAll(".unita-soglia").forEach((x) => { x.textContent = u; });
+  }
+
   function scala() {
     const s = $("scala-atlante"); s.innerHTML = "";
     const v = st.val;
@@ -173,8 +219,94 @@
       t.style.left = `${(x - st.lo) / (st.hi - st.lo) * 100}%`;
       tacche.appendChild(t);
     }
+    barra.style.position = "relative";
+    if (conSoglie()) {
+      // parte nascosta della scala in grigio, con il segno delle soglie
+      const pos = (x) => Math.max(0, Math.min(100, (x - st.lo) / (st.hi - st.lo) * 100));
+      const { sotto: a, sopra: b } = st.soglie;
+      const da = a !== null ? pos(a) : 0, fino = b !== null ? pos(b) : 100;
+      if (fino > da) { const g_ = h("span", "scala-nascosta"); g_.style.left = `${da}%`; g_.style.width = `${fino - da}%`; barra.appendChild(g_); }
+      for (const x of [a, b]) if (x !== null) { const m_ = h("span", "scala-soglia"); m_.style.left = `${pos(x)}%`; barra.appendChild(m_); }
+    }
     s.append(barra, tacche);
+    if (conSoglie()) s.appendChild(h("p", "aiuto scala-nota", `Soglie: colorate solo le zone ${testoSoglie(v.unita)}; la parte grigia della scala è nascosta.`));
     if (v.con_valore < v.punti) s.appendChild(h("p", "aiuto scala-nota", `Senza colore: fuori dall'Italia, a più di 25 km da un punto meteo o dove i dati del periodo non bastano (${num(v.punti - v.con_valore)} punti su ${num(v.punti)}).`));
+  }
+
+  // ------------------------------------------------------------------ contagocce (Paolo, 06/12/2026 alle 15:03)
+  // Con il pulsante acceso un clic sulla mappa sceglie il punto meteo più vicino; a destra la sequenza dei suoi valori in
+  // tutte le viste della selezione (grandezza, calcolo, periodi), da scaricare in CSV.
+  function piuVicino(lon, lat) {
+    const P = st.punti; if (!P) return null;
+    const c = Math.cos(lat * Math.PI / 180);
+    let best = -1, bd = Infinity;
+    for (let i = 0; i < P.n; i++) { const dx = (P.lon[i] - lon) * c, dy = P.lat[i] - lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+    return best < 0 ? null : { i: best, km: Math.sqrt(bd) * 111.2 };
+  }
+  function contagocce(attivo) {
+    st.contagocce = attivo === undefined ? !st.contagocce : attivo;
+    const b = $("contagocce"); b.setAttribute("aria-pressed", String(st.contagocce));
+    if (st.mappa) st.mappa.getCanvas().style.cursor = st.contagocce ? "crosshair" : "";
+    box.classList.toggle("con-contagocce", st.contagocce);
+  }
+  async function goccia(lon, lat) {
+    const v = piuVicino(lon, lat);
+    if (!v) return;
+    st.goccia = { lon, lat, i: v.i, km: v.km };
+    const P = st.punti;
+    if (st.segnoGoccia) st.segnoGoccia.remove();
+    const el = h("span", "segno-goccia"); el.title = `Contagocce: ${P.nome[v.i]}`;
+    st.segnoGoccia = new ml.Marker({ element: el, anchor: "bottom" }).setLngLat([P.lon[v.i], P.lat[v.i]]).addTo(st.mappa);
+    if (!(await pronti())) return;
+    mostraGoccia();
+    if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
+  }
+  function mostraGoccia() {
+    const g = st.goccia, d = st.dati, box_ = $("goccia");
+    if (!g || !d || !st.punti) return;
+    const P = st.punti, i = g.i, gr = grandezza();
+    box_.innerHTML = "";
+    box_.appendChild(h("p", null, `Punto scelto ${num(g.lat, 4)} N, ${num(g.lon, 4)} E → punto meteo di ${P.nome[i]}${P.prov[i] ? ` (${P.prov[i]})` : ""}, a ${num(g.km, g.km < 10 ? 1 : 0)} km.`));
+    box_.appendChild(h("p", "aiuto", `${gr ? gr.nome : d.nome} – ${d.nome_calcolo} (${d.unita}), ${num(d.viste.length)} ${NOMI_TIPO[d.periodo][d.viste.length === 1 ? 0 : 1]}.`));
+    const tab = h("table", "tabella tabella-goccia"), th = h("tr");
+    for (const t of ["Periodo", `Valore (${d.unita})`, "Giorni misurati / previsti / clima medio"]) th.appendChild(h("th", null, t));
+    const thead = h("thead"); thead.appendChild(th); tab.appendChild(thead);
+    const tb = h("tbody");
+    d.viste.forEach((x, k) => {
+      const r = h("tr"), v = x.valori[i];
+      if (k === st.i) r.className = "vista-attuale";
+      const oltre = v !== null && conSoglie() && passa(v) ? " ●" : "";
+      r.append(h("td", null, x.etichetta), h("td", "numero", v === null ? "–" : `${num(v, d.decimali)}${oltre}`), h("td", "numero", `${x.giorni_misurati} / ${x.giorni_previsti} / ${x.giorni_clima}`));
+      r.addEventListener("click", () => mostraVista(k));
+      tb.appendChild(r);
+    });
+    tab.appendChild(tb);
+    box_.appendChild(tab);
+    if (conSoglie()) box_.appendChild(h("p", "aiuto", `● = oltre le soglie (${testoSoglie(d.unita)}).`));
+    $("scarica-goccia").disabled = false;
+  }
+  function scaricaGoccia() {
+    const g = st.goccia, d = st.dati, P = st.punti;
+    if (!g || !d || !P) return;
+    const i = g.i, gr = grandezza();
+    const cella = (x) => (x === null || x === undefined ? "" : typeof x === "number" ? String(x).replace(".", ",") : /[;"\n]/.test(x) ? `"${String(x).replace(/"/g, '""')}"` : String(x));
+    const righe = [`${FONTE} (dati estratti il ${dataIt(iso(new Date()))})`,
+      cella(`${gr ? gr.nome : d.nome} – ${d.nome_calcolo} (${d.unita}), sequenza per ${NOMI_TIPO[d.periodo][0]}`),
+      cella(`Punto scelto: ${g.lat.toFixed(5)} N, ${g.lon.toFixed(5)} E; punto meteo più vicino: ${P.nome[i]} (${P.prov[i]}, ISTAT ${P.istat[i]}), ${P.lat[i]} N, ${P.lon[i]} E, a ${g.km.toFixed(2)} km`),
+      ...(conSoglie() ? [cella(`Soglie: ${testoSoglie(d.unita)}`)] : []),
+      "", ["periodo", "dal", "al", `valore (${d.unita})`, ...(conSoglie() ? ["oltre le soglie"] : []), "giorni misurati", "giorni previsti", "giorni di clima medio"].map(cella).join(";")];
+    for (const x of d.viste) {
+      const v = x.valori[i];
+      righe.push([x.etichetta, x.dal, x.al, v, ...(conSoglie() ? [v === null ? "" : passa(v) ? "sì" : "no"] : []), x.giorni_misurati, x.giorni_previsti, x.giorni_clima].map(cella).join(";"));
+    }
+    righe.push("", cella(d.fonte), cella("Licenza dei dati: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.it), citando EuGEnio come fonte."),
+      cella("Valore del punto meteo più vicino al punto scelto (baricentro degli edifici del comune, ISTAT 2021), non interpolato. Valore vuoto = dati del periodo insufficienti."),
+      cella("Confidenza 95 % / 99 %: valore non superato nel 95 % / 99 % dei giorni del periodo (percentile dei valori giornalieri)."));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + righe.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = `atlante_${d.variabile}_${d.calcolo}_${d.periodo}_${P.istat[i]}_${d.viste[0].dal}_${d.viste[d.viste.length - 1].al}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
   // ------------------------------------------------------------------ disegno della superficie
@@ -200,7 +332,7 @@
       for (let i = 0; i < w; i++) {
         const x = x0 + (i + 0.5) / w * (x1 - x0);
         const v = stima(x, y, interp, dmax, tmp);
-        if (v === null) continue;
+        if (v === null || !passa(v)) continue;
         const k = (j * w + i) * 4, c = indiceColore(v) * 3;
         d[k] = lut[c]; d[k + 1] = lut[c + 1]; d[k + 2] = lut[c + 2]; d[k + 3] = 255;
       }
@@ -242,7 +374,8 @@
     const dove = nome || `${num(lat, 4)} N, ${num(lon, 4)} E`;
     if (v === null) return `${dove}: nessun valore (fuori dall'Italia, lontano dai punti meteo o dati del periodo insufficienti).`;
     const vic = vicino >= 0 ? `punto meteo più vicino: ${P.nome[vicino]}${P.prov[vicino] ? ` (${P.prov[vicino]})` : ""}, a ${num(dkm, dkm < 10 ? 1 : 0)} km` : "";
-    return `${dove}: ${num(v, val.decimali)} ${val.unita} (${val.aggregazione}${interp ? ", stima interpolata" : ""})${vic ? ` – ${vic}` : ""}.`;
+    const fuori = conSoglie() && !passa(v) ? " – entro le soglie, non colorato" : "";
+    return `${dove}: ${num(v, val.decimali)} ${val.unita} (${val.aggregazione}${interp ? ", stima interpolata" : ""})${fuori}${vic ? ` – ${vic}` : ""}.`;
   }
   async function leggiValore(lon, lat, nome) {
     const p = $("valore-punto");
@@ -390,7 +523,13 @@
       if (g.gruppo !== gruppo) { gruppo = g.gruppo; box_.appendChild(h("p", "scelta-gruppo", gruppo)); ul = h("div", "scelta-voci"); box_.appendChild(ul); }
       const l = h("label", "casella-strato"), i = h("input");
       i.type = "radio"; i.name = "grandezza"; i.value = g.id; i.checked = g.id === st.grandezza; i.dataset.collegamento = "grandezza";
-      i.addEventListener("change", () => { if (i.checked) { st.grandezza = g.id; calcoliPossibili(); cambiata(); } });
+      i.addEventListener("change", () => {
+        if (!i.checked) return;
+        st.grandezza = g.id; calcoliPossibili();
+        // le soglie erano nell'unità della grandezza di prima
+        if (conSoglie()) { $("soglia-min").value = ""; $("soglia-max").value = ""; soglie(); messaggio("messaggio-soglie", "Soglie tolte: la grandezza è cambiata."); }
+        unitaSoglie(); cambiata();
+      });
       l.append(i, ` ${g.nome} `, h("span", "aiuto-breve", `(${g.unita})`));
       ul.appendChild(l);
     }
@@ -466,7 +605,9 @@
     if (!d || !d.viste.length) return;
     st.i = i;
     st.val = { ...d, ...d.viste[i], min: d.min, max: d.max, aggregazione: d.nome_calcolo, punti: d.punti };
+    soglie(); unitaSoglie();
     indicizza(); estremi(); scala(); disegna(); riepilogo();
+    mostraGoccia();
     $("vista-corrente").textContent = `Vista ${num(i + 1)} di ${num(d.viste.length)}: ${d.viste[i].etichetta}`;
     $("indietro").disabled = i <= 0; $("avanti").disabled = i >= d.viste.length - 1;
     if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
@@ -521,6 +662,10 @@
     const dove = (i) => (i >= 0 && P ? ` (${P.nome[i]}${P.prov[i] ? `, ${P.prov[i]}` : ""})` : "");
     if (vv.min !== null) riga("Minimo", `${num(vv.min, v.decimali)} ${v.unita}${dove(i0)}`);
     if (vv.max !== null) riga("Massimo", `${num(vv.max, v.decimali)} ${v.unita}${dove(i1)}`);
+    if (conSoglie()) {
+      const n_ = v.valori.filter((x) => x !== null && passa(x)).length;
+      riga("Soglie", `colorate solo le zone ${testoSoglie(v.unita)}: ${num(n_)} punti meteo su ${num(v.con_valore)} con un valore`);
+    }
     riga("Scala dei colori", `uguale per tutte le ${num(st.dati.viste.length)} viste: da ${num(st.lo, v.decimali)} a ${num(st.hi, v.decimali)} ${v.unita}`);
     riga("Fonte", "Open-Meteo.com (ERA5 Copernicus, ICON DWD, ICON-2I Arpae, IFS ECMWF), elaborazioni EuGEnio – CC BY 4.0");
   }
@@ -611,6 +756,7 @@
       const g = grandezza();
       righe.push(`${g ? g.nome : v.nome} – ${v.aggregazione}, ${v.unita}, ${v.etichetta} (dal ${dataIt(v.dal)} al ${dataIt(v.al)}): colori da ${num(st.lo, v.decimali)} (chiaro${SCALE_DI_VAR() === "temperatura" ? ", blu" : ""}) a ${num(st.hi, v.decimali)} (scuro${SCALE_DI_VAR() === "temperatura" ? ", rosso" : ""}); opacità ${$("opacita").value} %.`);
       righe.push(`Giorni: ${v.giorni_misurati} misurati, ${v.giorni_previsti} previsti, ${v.giorni_clima} di clima medio. ${st.mappa.getZoom() >= ZOOM_INTERP ? "Valori interpolati tra i punti meteo (1/d²)." : "Ogni zona ha il valore del punto meteo più vicino."}`);
+      if (conSoglie()) righe.push(`Soglie: colorate solo le zone ${testoSoglie(v.unita)}.`);
       righe.push(v.fonte);
     }
     if (acceso("strato-ortofoto") && orto.fonte) righe.push(`Ortofoto: ${citOrto(orto.fonte)} – licenza ${orto.fonte.licenza} (${orto.fonte.scheda}).`);
@@ -669,6 +815,15 @@
     m.on("moveend", sosta);
     if (window.EUGENIO_ESPORTA) window.EUGENIO_ESPORTA.pulsanti($("scarica-mappa"), m, opzioniImmagine, $("messaggio-mappa"));
     $("scarica-csv").addEventListener("click", scaricaCsv);
+    for (const id of ["soglia-min", "soglia-max"]) {
+      $(id).addEventListener("input", () => { clearTimeout(st.timerSoglie); st.timerSoglie = setTimeout(applicaSoglie, 300); });
+      $(id).addEventListener("change", applicaSoglie);
+    }
+    $("contagocce").addEventListener("click", () => contagocce());
+    $("scarica-goccia").addEventListener("click", scaricaGoccia);
+    m.on("click", (e) => { if (st.contagocce) goccia(e.lngLat.lng, e.lngLat.lat); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.contagocce) contagocce(false); });
+    $("soglie-via").addEventListener("click", () => { $("soglia-min").value = ""; $("soglia-max").value = ""; applicaSoglie(); });
 
     // catalogo, punti, cursore
     try {
@@ -711,19 +866,24 @@
     $("indietro").addEventListener("click", () => passo(-1));
     $("anima").addEventListener("click", anima);
     aggiornaNomi();
+    if (qs.get("sotto") !== null) $("soglia-min").value = qs.get("sotto");
+    if (qs.get("sopra") !== null) $("soglia-max").value = qs.get("sopra");
+    soglie(); unitaSoglie();
     const vQ = parseInt(qs.get("vista"), 10);
     st.pronto = true;
     await calcola(Number.isFinite(vQ) ? vQ - 1 : "ultima");
+    const gQ = qs.get("goccia");
+    if (gQ && st.punti && st.punti.pos.has(gQ)) { const i = st.punti.pos.get(gQ); goccia(st.punti.lon[i], st.punti.lat[i]); }
   }
 
   // collegamento a questa simulazione: grandezza, periodo, calcolo, step, caselle e opacità sono controlli data-collegamento;
   // qui i periodi scelti (da, a: periodi indietro), la vista mostrata e la zona della mappa
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
-    chiavi: ["da", "a", "vista", "lat", "lon", "z"], principali: ["da", "a"],
+    chiavi: ["da", "a", "vista", "goccia", "lat", "lon", "z"], principali: ["da", "a"],
     leggi: () => {
       if (!st.pronto) return null;
       const m = st.mappa, c = m.getCenter(), italia = m.getZoom() < ZOOM_PROVINCE && !st.fuoco;
-      return { da: st.da, a: st.a, vista: st.dati && !st.vecchi ? st.i + 1 : null,
+      return { da: st.da, a: st.a, vista: st.dati && !st.vecchi ? st.i + 1 : null, goccia: st.goccia && st.punti ? st.punti.istat[st.goccia.i] : null,
         lat: italia ? null : c.lat.toFixed(4), lon: italia ? null : c.lng.toFixed(4), z: italia ? null : m.getZoom().toFixed(1) };
     },
     applica: async () => { /* già letti all'avvio, prima del primo calcolo */ },
