@@ -371,8 +371,17 @@ def test_contagocce(base, browser):
     pg.goto(base + "atlante-meteo.html")
     _attendi_mappa(pg)
     assert pg.is_disabled("#scarica-goccia")
+    croci = "EUGENIO_ATLANTE.stato.mappa.getLayoutProperty('punti-meteo','visibility')"
+    assert pg.evaluate(croci) == "none"
     pg.click("#contagocce")
     assert pg.get_attribute("#contagocce", "aria-pressed") == "true"
+    # croci dei punti meteo con un valore (Paolo, 06/12 alle 15:45): da lontano una parte, da vicino di più
+    assert pg.evaluate(croci) == "visible"
+    tot = pg.evaluate("EUGENIO_ATLANTE.stato.dati.viste[EUGENIO_ATLANTE.stato.i].con_valore")
+    assert pg.evaluate("EUGENIO_ATLANTE.stato.chiaveCroci").split("|")[1] == str(tot)
+    pg.wait_for_function("EUGENIO_ATLANTE.stato.mappa.queryRenderedFeatures({layers:['punti-meteo']}).length > 50", timeout=10000)
+    lontano = pg.evaluate("EUGENIO_ATLANTE.stato.mappa.queryRenderedFeatures({layers:['punti-meteo']}).length")
+    assert lontano < tot
     # clic vicino a Bologna, anche sopra un nome (col contagocce acceso i nomi lasciano passare il clic)
     pg.query_selector("#mappa-atlante").scroll_into_view_if_needed()
     pg.wait_for_timeout(300)
@@ -399,8 +408,14 @@ def test_contagocce(base, browser):
     assert "periodo;dal;al;valore (°C);giorni misurati" in csv and csv.count("\r\n") > 16 and "CC BY 4.0" in csv
     pg.wait_for_timeout(500)
     assert "goccia=037006" in pg.url
-    # Esc spegne il contagocce
+    # da vicino (zoom 11 su Bologna) si vedono tutte le croci della zona, senza buchi
+    pg.evaluate("EUGENIO_ATLANTE.stato.mappa.jumpTo({center:[11.34,44.49],zoom:11})")
+    pg.wait_for_timeout(800)
+    vicino = pg.evaluate("(()=>{const m=EUGENIO_ATLANTE.stato.mappa,b=m.getBounds(),P=EUGENIO_ATLANTE.stato.punti,v=EUGENIO_ATLANTE.stato.val.valori;let n=0;for(let i=0;i<P.n;i++)if(v[i]!==null&&b.contains([P.lon[i],P.lat[i]]))n++;return [n,m.queryRenderedFeatures({layers:['punti-meteo']}).length]})()")
+    assert vicino[0] > 0 and vicino[1] >= vicino[0]          # (anche le croci a cavallo del bordo)
+    # Esc spegne il contagocce e le croci
     pg.keyboard.press("Escape")
     assert pg.get_attribute("#contagocce", "aria-pressed") == "false"
+    assert pg.evaluate(croci) == "none"
     assert pg.errori == []
     ctx.close()
