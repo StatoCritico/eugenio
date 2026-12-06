@@ -167,6 +167,14 @@ def test_analisi_relazione_e_collegamento(browser, base):
     pg.check("#strato-tzsam")
     pg.wait_for_function(f"{S}.st.impianti.get('impianti_fv_tzsam') && {S}.st.impianti.get('impianti_fv_tzsam').n === 6", timeout=10000)
     assert "TZ-SAM (6 nel cerchio), CC BY-NC 4.0, uso non commerciale; dati modificati" in pg.inner_text("#legenda-vincoli")
+    # altri impianti da fonti rinnovabili (Global Energy Monitor, 06/12/2026): cerchi colorati per fonte, tabella per fascia
+    assert "Altri impianti da fonti rinnovabili" in testo and "Eolico in progetto" in testo and "Parco eolico di prova" in testo
+    assert "GEM" in pg.locator("[data-titolo='Progetti FV in iter nei comuni dentro le fasce'] thead").inner_text()
+    pg.check("#strato-gem")
+    pg.wait_for_function(f"{S}.st.gem && {S}.st.gem.n === 4", timeout=10000)
+    leg = pg.inner_text("#legenda-vincoli")
+    assert "Global Energy Monitor (4 nel cerchio)" in leg and "geotermia" in leg
+    assert pg.evaluate(f"{S}.st.det.getLayoutProperty('fv-gem', 'visibility')") == "visible"
     assert pg.evaluate(f"{S}.st.det.getSource('fv-raggio').serialize().data.features.length") == 5
     assert "Aree idonee e area del GSE (CER)" in testo and pg.locator(".riquadro-idonee.in-evidenza").count() == 1
     # V4: classe con testo e colore propri («idonea, da confermare» nella prova con la CER)
@@ -185,6 +193,7 @@ def test_analisi_relazione_e_collegamento(browser, base):
     assert "Comuni con fonte prevalente Terna" in csv and "Concorrenza: cabina primaria più vicina" in csv and "pesat" not in csv.lower()
     assert "Fascia strade senza classifica m;20" in csv
     assert "Impianti FV esistenti per fascia" in csv and "Pendenza esclusa prudente %;15" in csv
+    assert "Altri impianti da fonti rinnovabili per fascia (Global Energy Monitor, CC BY 4.0)" in csv
     # D9: allegato 2 della relazione come elenco nel CSV; i tre allegati nel riquadro a scomparsa della pagina
     assert "Allegato 2 – Verifiche non fatte automaticamente" in csv and "Controlli senza dati aperti;Gasdotti" in csv
     al = pg.locator("#allegati-relazione")

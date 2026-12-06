@@ -196,6 +196,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <label class="casella-strato"><input type="checkbox" id="strato-raggio" checked> Fasce del cumulo</label>
         <label class="casella-strato"><input type="checkbox" id="strato-osm"> Impianti FV esistenti – OpenStreetMap</label>
         <label class="casella-strato"><input type="checkbox" id="strato-tzsam"> Impianti FV esistenti – TZ-SAM <span class="aiuto-breve">(CC BY-NC 4.0, uso non commerciale)</span></label>
+        <label class="casella-strato"><input type="checkbox" id="strato-gem"> Altri impianti rinnovabili – GEM <span class="aiuto-breve">(eolico, idro, bio, geotermia, FV in progetto)</span></label>
         <label class="casella-strato"><input type="checkbox" id="strato-cabina" checked> Cabina primaria più vicina</label>
       </div>
       <div class="caselle-strati" id="caselle-vincoli" aria-label="Strati dei vincoli"></div>
@@ -207,8 +208,9 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       vincoli ha un unico retino rosso (tutti i vincoli insieme, senza distinguerli); i vincoli che si possono
       mostrare (secondo la loro licenza) si accendono con le caselle e si vedono da vicino (zoom 12 e oltre): degli altri si
       danno solo superfici e distanze. Gli impianti FV già realizzati (OpenStreetMap e TZ-SAM, strati distinti) si accendono
-      dopo l'analisi, nel cerchio della fascia più lontana; i cerchi tratteggiati sono le fasce del cumulo, il punto viola
-      la cabina primaria più vicina. Con «Scegli sulla mappa» un clic prende la particella catastale che contiene il punto,
+      dopo l'analisi, nel cerchio della fascia più lontana, come gli altri impianti da fonti rinnovabili di Global Energy
+      Monitor (cerchi colorati per fonte, bordo scuro se in progetto); i cerchi tratteggiati sono le fasce del cumulo, il
+      punto viola la cabina primaria più vicina. Con «Scegli sulla mappa» un clic prende la particella catastale che contiene il punto,
       <b>Maiuscolo + clic</b> la aggiunge alle altre. Il righello misura distanze e aree.</p>
     <p class="aiuto attribuzione-gse" id="attribuzione-gse" hidden></p>
     <p class="attribuzione-ortofoto" id="attribuzione-ortofoto" aria-live="polite"></p>

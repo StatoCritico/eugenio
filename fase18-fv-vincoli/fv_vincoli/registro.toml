@@ -250,6 +250,24 @@ modulo = "cumulo"
 note = "Archivio separato, mai unito a OSM in un file (decisione del 30/11/2026). Solo uso non commerciale: ogni numero o geometria TZ-SAM porta la nota «include dati TZ-SAM, CC BY-NC 4.0» e la menzione delle modifiche; nei conteggi e in mappa solo gli impianti che non sono già in OSM. Mostrare con cumulo.strato_mappa, non con la rotta generica (che non aggiunge la nota NC)."
 
 [[strato]]
+id = "gem_impianti"
+nome = "Altri impianti da fonti rinnovabili – Global Energy Monitor (eolico, idroelettrico, bioenergia, geotermia, FV in progetto)"
+gruppo = "cumulo"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "D.Lgs. 152/2006, all. VII alla parte II (impatti cumulativi, anche con impianti di altre fonti)"
+fascia_m = 0
+vicino_m = 3000
+fonte = "Global Energy Monitor (GEM): Global Wind Power Tracker, Global Solar Power Tracker, Global Hydropower Tracker, Global Bioenergy Power Tracker, Geothermal Power Tracker"
+url = "https://globalenergymonitor.org/projects/global-integrated-power-tracker/"
+licenza = "CC BY 4.0"
+attribuzione = "Global Energy Monitor, tracker dell'eolico, del solare, dell'idroelettrico, delle bioenergie e della geotermia (CC BY 4.0); dati modificati da EuGEnio (vedi tabella info dell'archivio)"
+copertura = "nazionale"
+mostrabile = true
+modulo = "gem"
+note = "File ricevuti da GEM il 06/12/2026 (modulo del sito, nessuno scaricamento automatico): archivio costruito con `python -m fv_vincoli.gem costruisci`. Punti, non poligoni: si mostrano con la rotta POST /api/fv-vincoli/impianti-gem (strato a cerchi della pagina), non con la rotta generica degli strati. Posizioni «segnaposto» (più progetti diversi sullo stesso punto approssimato) scartate. Il FV in esercizio di GEM non entra nei numeri (lo misurano OSM e TZ-SAM); i progetti FV da 20 MW in su entrano nella concorrenza sulla rete. Le righe del solare con «TZ ID» (CC BY-NC 4.0) stanno nell'archivio separato `gem_fv_tz.sqlite`, fuori dai numeri."
+
+[[strato]]
 id = "econnextion"
 nome = "Progetti FV in iter di connessione per comune (Terna Econnextion)"
 gruppo = "cumulo"

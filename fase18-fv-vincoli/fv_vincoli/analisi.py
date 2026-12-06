@@ -74,8 +74,8 @@ DOMANDE = (
     {"id": "vincoli", "titolo": "Dove sono i vincoli?", "gruppi": ("ambiente", "paesaggio", "beni_culturali", "rischi"),
      "testo": "ambiente, paesaggio, beni culturali, pericolosità"},
     {"id": "intorno", "titolo": "Cosa c'è intorno?", "gruppi": ("cumulo", "rete", "sole"),
-     "testo": "impianti FV già realizzati per fascia, concorrenza sulla rete (progetti in iter), cabina primaria più vicina, "
-             "producibilità"},
+     "testo": "impianti FV già realizzati per fascia, altri impianti da fonti rinnovabili (eolico, idroelettrico, "
+             "bioenergia, geotermia), concorrenza sulla rete (progetti in iter), cabina primaria più vicina, producibilità"},
 )
 # verifiche che EuGEnio NON fa (dati non aperti o non cartografati): sempre nella pagina e nella relazione
 VERIFICHE_NON_FATTE = (
@@ -808,6 +808,16 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     except Exception as e:   # noqa: BLE001
         log.exception("fv_vincoli: concorrenza non calcolata")
         conc = {"disponibile": False, "fasce_km": fasce, "fasce": [], "nota": f"concorrenza non calcolata ({e.__class__.__name__})"}
+    # altri impianti da fonti rinnovabili (Global Energy Monitor, 06/12/2026): già calcolati da gem.valuta, se c'è
+    try:
+        gem_r = ctx.pop("_gem", None)
+        if not isinstance(gem_r, dict) or gem_r.get("fasce_km") != fasce:
+            from .gem import intorno as _gem_intorno
+            gem_r = _gem_intorno(terreno, ctx, fasce)
+    except Exception as e:   # noqa: BLE001
+        log.exception("fv_vincoli: impianti GEM non letti")
+        gem_r = {"disponibile": False, "fasce_km": fasce, "fasce": [], "vicini": [],
+                 "nota": f"altri impianti non letti ({e.__class__.__name__})"}
     giudizi = {}
     for l in LETTURE:
         a = aree[l][tipo]
@@ -847,7 +857,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "giudizio": giudizi[lettura]["giudizio"], "motivi": giudizi[lettura]["motivi"], "giudizi": giudizi,
         "paesaggio_verificato": paesaggio_verificato(esiti),
         "esiti": esiti_out,
-        "idoneita": idoneita, "cumulo": cumulo, "concorrenza": conc, "rete": r_rete, "sole": sole, "fonti": fonti,
+        "idoneita": idoneita, "cumulo": cumulo, "concorrenza": conc, "impianti_fer": gem_r, "rete": r_rete, "sole": sole, "fonti": fonti,
         "domande": [{**d, "gruppi": list(d["gruppi"])} for d in DOMANDE], "verifiche_non_fatte": [dict(v) for v in VERIFICHE_NON_FATTE],
         "centroide": [round(c.x, 6), round(c.y, 6)], "comune_istat": comune_istat or "", "regione": regione,
         "versione": VERSIONE,
@@ -1081,6 +1091,10 @@ def risposte_domande(esito: dict, lettura: str | None = None) -> list[dict]:
         risp += f"; cabina primaria più vicina a {_m(cp['distanza_m'])}"
         punti.append(f"Cabina primaria più vicina: {cp.get('nome') or cp.get('codice_cp') or 'senza nome'}, a {_m(cp['distanza_m'])} "
                      f"in linea d'aria" + (f", saturazione {cp['livello']}" if cp.get("livello") else "") + ".")
+    gm = esito.get("impianti_fer") or {}
+    if gm.get("disponibile") and gm.get("fasce"):          # altri impianti FER di Global Energy Monitor (06/12/2026)
+        from .gem import riassunto as _gem_riassunto
+        punti.append(_gem_riassunto(gm) + " (Global Energy Monitor).")
     so = esito.get("sole") or {}
     if so.get("kwh_kwp"):
         punti.append(f"Producibilità: {_num(so['kwh_kwp'], 0)} kWh/kWp all'anno ({so.get('metodo') or 'stima'}).")

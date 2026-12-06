@@ -10,6 +10,7 @@ pyarrow>=15          # parquet delle particelle della fase 7 (facoltativo)
 pyogrio>=0.9         # Shapefile, GeoPackage, FileGDB dei dati scaricati
 geopandas>=1.0
 osmium>=4.0          # pyosmium: infrastrutture e impianti FV dall'estratto OpenStreetMap
+openpyxl>=3.1        # tracker di Global Energy Monitor in Excel (gem.py, 06/12/2026)
 pytest>=8
 # Tappa 1 (01/12/2026): `python -m fv_vincoli analizza` usa i moduli del server della fase 4 se li può importare (quote dal
 # DTM, PVGIS con la copia su disco, relazione PDF con --pdf); senza questi tre resta PVGIS diretto e niente PDF.

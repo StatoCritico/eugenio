@@ -180,6 +180,9 @@ elaborazioni**, mai il file). Il raggio si può cambiare (1–50 km).
   tre allegati, ognuno su una pagina nuova: «Allegato 1 – Nota sulla legislazione regionale», «Allegato 2 – Verifiche non
   fatte automaticamente», «Allegato 3 – Nota sulle licenze» (`fv_vincoli_relazione.sezioni_allegati`).
 - `GET  /api/fv-vincoli/strati?id=&bbox=` → GeoJSON degli elementi di uno strato `mostrabile` nel riquadro (per la mappa).
+- `POST /api/fv-vincoli/impianti-gem` `{"terreno": GeoJSON, "fasce_km"}` → punti degli altri impianti da fonti rinnovabili
+  di Global Energy Monitor (CC BY 4.0) nel cerchio della fascia più lontana (06/12/2026, `gem.strato_mappa`). La risposta
+  dell'analisi ha in più `impianti_fer` (`gem.intorno`) e, nella concorrenza, la colonna `gem` di ogni fascia.
 
 ## 9. Regole del progetto da rispettare
 

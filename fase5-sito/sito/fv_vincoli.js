@@ -23,7 +23,8 @@
 //     con testi e colori distinti (V4).
 // Mappa: ortofoto, particelle catastali (strati_gl.js), strati «mostrabili» dei vincoli (/api/fv-vincoli/strati), area utile
 // (solo se nessuno strato a licenza chiusa la taglia), cerchi delle fasce, impianti FV esistenti OSM e TZ-SAM come strati
-// accendibili distinti (POST /api/fv-vincoli/impianti, cerchio della fascia più lontana; TZ-SAM con nota NC e modifiche), cabina primaria più vicina, righello. Collegamento
+// accendibili distinti (POST /api/fv-vincoli/impianti, cerchio della fascia più lontana; TZ-SAM con nota NC e modifiche), altri
+// impianti da fonti rinnovabili di Global Energy Monitor (POST /api/fv-vincoli/impianti-gem, cerchi colorati per fonte), cabina primaria più vicina, righello. Collegamento
 // salvabile: solo dati catastali e opzioni (mai file).
 // Con ?prova=1 niente server: risposte SINTETICHE generate qui (e dati di rete sintetici di rete.js), dichiarate in pagina.
 // Tappa 5 (01/12/2026), strumenti dell'analista: riquadro «Personalizza» (effetto per gruppo o strato rispetto alla lettura:
@@ -40,6 +41,10 @@
   const ml = window.maplibregl;
   const LIMITE_CER_KWP = 1000, ZOOM_VINCOLI = 12, CONTESTO = "s2cloudless2016";
   const COLORE_TERRENO = "#ffd400", COLORE_UTILE = "#2e9d4f", COLORE_RAGGIO = "#7b1fa2", COLORE_CABINA = "#6a1b9a", COLORE_ESCLUSA = "#d32f2f";
+  // altri impianti da fonti rinnovabili di Global Energy Monitor (06/12/2026): punti colorati per fonte, bordo scuro se in progetto
+  const GEM = { id: "gem_impianti", casella: "strato-gem", attribuzione: "Global Energy Monitor (CC BY 4.0)",
+    colori: { eolico: "#1e88e5", idro: "#00897b", bio: "#7cb342", geo: "#8d6e63", fv: "#f9a825" },
+    nomi: { eolico: "eolico", idro: "idroelettrico", bio: "bioenergia", geo: "geotermia", fv: "FV in progetto (≥ 20 MW)" } };
   const IMPIANTI = [{ id: "impianti_fv_osm", fonte: "osm", casella: "strato-osm", colore: "#f08a00", sigla: "OSM", attribuzione: "© contributori OpenStreetMap (ODbL 1.0)" },
     { id: "impianti_fv_tzsam", fonte: "tzsam", casella: "strato-tzsam", colore: "#d81b60", sigla: "TZ-SAM", attribuzione: "TZ-SAM © TransitionZero (CC BY-NC 4.0, uso non commerciale)" }];
   const FASCE_PREDEFINITE = [1, 3, 5, 10, 20], FASCE_MAX_KM = 50, FASCE_MAX_N = 8;
@@ -77,7 +82,7 @@
   const st = {
     det: null, fonti: [], fonte: null, contesto: null, manuale: false, sposta: null, strati: null, righello: null, pronto: false,
     modo: "catasto", righe: [], info: null, esito: null, corpo: null, area: null, areaGeo: null, comuni: new Map(),
-    vincoliAccesi: new Set(), vincoli: new Map(), impianti: new Map(), effetti: {}, confronto: [],
+    vincoliAccesi: new Set(), vincoli: new Map(), impianti: new Map(), gem: null, effetti: {}, confronto: [],
   };
   R.avvisoProva(document.querySelector(".pannello"));
 
@@ -150,6 +155,13 @@
       const f = (+q.get("foglio") || hash(q.get("foglio"))) % 7, n = (+q.get("particella") || hash(q.get("particella"))) % 10;
       const dx = 300 / (111320 * Math.cos(c[4] * Math.PI / 180));
       return featureProva(c, (q.get("sezione") || "").toUpperCase(), q.get("foglio"), q.get("particella"), quadrato(c[3] + 0.03 + f * 0.03 + n * dx, c[4] - 0.02, 150, 210));
+    }
+    if (u.pathname.endsWith("/impianti-gem")) {
+      const x = st.esito.centroide[0], y = st.esito.centroide[1];
+      const features = [["eolico", "esercizio", 24], ["eolico", "annunciato", 80], ["idro", "esercizio", 12], ["fv", "pre_costruzione", 45]].map(([f, s, mw], i) => { const a = i * 1.7 + 0.3, d = 2500 + i * 3000;
+        return { type: "Feature", geometry: { type: "Point", coordinates: [x + Math.cos(a) * d / (111320 * Math.cos(y * Math.PI / 180)), y + Math.sin(a) * d / 110574] },
+          properties: { nome: `Impianto ${GEM.nomi[f]} di prova ${i + 1}`, fonte: f, fonte_nome: GEM.nomi[f], mw, stato: s, stato_nome: s === "esercizio" ? "in esercizio" : s.replace("_", "-"), in_progetto: s !== "esercizio", distanza_m: d } }; });
+      return { type: "FeatureCollection", disponibile: true, attribuzione: "DATI SINTETICI DI PROVA", licenza: "CC BY 4.0", features };
     }
     if (u.pathname.endsWith("/impianti")) {
       const x = st.esito.centroide[0], y = st.esito.centroide[1], tz = corpo.fonte === "tzsam";
@@ -259,9 +271,16 @@
         fasce: (b.fasce_km || FASCE_PREDEFINITE).map((k, i) => ({ km: k, n_comuni: 1 + i, stima_mw: 40 * (i + 1), fonte_prevalente: { econnextion: 1, via: i, puglia: 0 },
           econnextion: { mw: 30 * (i + 1), per_stato: [{ stato: "STMG accettate", mw: 20 * (i + 1) }, { stato: "STMD/Contratti", mw: 10 * (i + 1) }] },
           via: { n: i + 1, mw: 25 * (i + 1), per_stato: [{ stato: "preliminare", n: 0, mw: 0 }, { stato: "in_corso", n: i + 1, mw: 20 * (i + 1) }, { stato: "positivo", n: 1, mw: 5 * (i + 1) }],
-            a_parte: [{ stato: "scaduto", nome: "VIA favorevoli scadute (più di 5 anni)", n: 1, mw: 12 }, { stato: "sconosciuto", nome: "esito non noto", n: i, mw: 3 * i }] }, puglia: null })),
+            a_parte: [{ stato: "scaduto", nome: "VIA favorevoli scadute (più di 5 anni)", n: 1, mw: 12 }, { stato: "sconosciuto", nome: "esito non noto", n: i, mw: 3 * i }] }, puglia: null,
+          gem: { n: i > 0 ? 1 : 0, mw: i > 0 ? 45 : 0, per_stato: [{ stato: "pre_costruzione", nome: "in pre-costruzione", n: i > 0 ? 1 : 0, mw: i > 0 ? 45 : 0 }] } })),
         cabina_primaria: { nome: "CP DI PROVA", distanza_m: 3400, livello: "GIALLO" },
         archivi: [{ id: "econnextion", attribuzione: "Elaborazione su dati Terna (prova)" }, { id: "progetti_via_mase", attribuzione: "Elaborazione su dati del portale VIA del MASE (prova)" }] },
+      impianti_fer: { disponibile: true, fasce_km: b.fasce_km || FASCE_PREDEFINITE, segnaposto_esclusi: 2, metodo: "impianti di Global Energy Monitor (prova)", nota: "2 impianti con posizione «segnaposto» non contati (prova)",
+        fasce: (b.fasce_km || FASCE_PREDEFINITE).map((k, i) => ({ km: k, eolico: { esercizio: { n: i, mw: 24 * i }, in_progetto: { n: i > 1 ? 1 : 0, mw: i > 1 ? 80 : 0 }, in_progetto_mare: { n: 0, mw: 0 }, altri: { n: 0, mw: 0 } },
+          idro: { esercizio: { n: i > 2 ? 1 : 0, mw: i > 2 ? 12 : 0 }, in_progetto: { n: 0, mw: 0 } }, bio: { esercizio: { n: 0, mw: 0 }, in_progetto: { n: 0, mw: 0 } }, geo: { esercizio: { n: 0, mw: 0 }, in_progetto: { n: 0, mw: 0 } },
+          fv_in_progetto: { n: i > 0 ? 1 : 0, mw: i > 0 ? 45 : 0, per_stato: [] } })),
+        vicini: [{ nome: "Parco eolico di prova", fonte: "eolico", fonte_nome: "eolico", mw: 24, stato: "esercizio", stato_nome: "in esercizio", distanza_m: 2500, fasi: 1 }],
+        fonti: [{ testo: "Global Energy Monitor (DATI SINTETICI DI PROVA)", licenza: "CC BY 4.0" }] },
       rete: { disponibile: true, cabine: [{ nome: "CP DI PROVA", codice_cp: "DP000", area_gse: "AC000PROVA", gestore: "prova", distanza_m: 3400, livello: "GIALLO", lon: c.lon + 0.03, lat: c.lat + 0.02 },
         { nome: "CP DI PROVA 2", codice_cp: "DP001", area_gse: "AC001PROVA", gestore: "prova", distanza_m: 7900, livello: null, lon: c.lon - 0.08, lat: c.lat + 0.05 }] },
       sole: { kwh_kwp: 1259, energia_mwh_riferimento: Math.round(kwp * 1.259), energia_mwh_installabile: Math.round(scelta.potenza_kwp * 1.259), metodo: "stima indicativa per latitudine (prova)" },
@@ -593,7 +612,7 @@
       messaggio("messaggio-analisi", "Analisi dei vincoli…");
       st.corpo = corpo();
       st.esito = await api("/api/fv-vincoli/analisi", st.corpo);
-      st.impianti.clear();
+      st.impianti.clear(); st.gem = null;
       $("barra-analisi").style.width = "100%";
       messaggio("messaggio-analisi", `Analisi fatta: ${st.esito.giudizio}.`);
       $("scarica-relazione").disabled = false; $("scarica-numeri").disabled = false; messaggio("messaggio-relazione", "");
@@ -607,17 +626,35 @@
   // ================================================================== 3. esiti
   function pallino(sem) { const i = h("i", "semaforo"); i.style.background = SEMAFORI[sem] || SEMAFORI.grigio; i.setAttribute("aria-hidden", "true"); return i; }
   // «Concorrenza sulla rete» (tappa 4): progetti FV in iter nei comuni dentro le fasce, solo numeri aggregati
+  // altri impianti da fonti rinnovabili di Global Energy Monitor (06/12/2026): numeri per fascia e i più vicini (CC BY 4.0)
+  function altriImpianti(b, g) {
+    b.appendChild(h("h4", null, "Altri impianti da fonti rinnovabili"));
+    if (!g || !g.disponibile || !(g.fasce || []).length) { b.appendChild(h("p", "aiuto", (g && g.nota) || "Archivio di Global Energy Monitor non ancora disponibile su questo server.")); return; }
+    const mw = (x) => `${num(x, x < 10 ? 1 : 0)} MW`, nmw = (x) => (x && x.n ? `${num(x.n)} · ${mw(x.mw)}` : "–");
+    b.appendChild(R.tabella(["Entro", "Eolico", "Eolico in progetto", "Idro", "Bio", "Geo"], g.fasce.map((f) => [`${num(f.km, f.km % 1 ? 1 : 0)} km`,
+      nmw(f.eolico.esercizio), nmw(f.eolico.in_progetto), nmw(f.idro.esercizio), nmw(f.bio.esercizio), nmw(f.geo.esercizio)]),
+      { titolo: "Altri impianti da fonti rinnovabili per fascia (numero · MW)" }));
+    b.appendChild(h("p", "aiuto", "Numero di impianti · MW, in esercizio salvo la colonna «Eolico in progetto»; Idro = idroelettrico, Bio = bioenergia, Geo = geotermia."));
+    const v = g.vicini || [];
+    if (v.length) b.appendChild(R.tabella(["Impianto", "Fonte", "Stato", "Potenza", "Distanza"], v.slice(0, 10).map((x) => [x.nome || "–", `${x.fonte_nome}${x.offshore ? " in mare" : ""}`, x.stato_nome || "", x.mw ? mw(x.mw) : "–", dist(x.distanza_m)]),
+      { titolo: "Impianti più vicini", num: [3, 4] }));
+    const note = ["Global Energy Monitor (CC BY 4.0): potenze e stati come li pubblica GEM, «in progetto» = annunciato, in pre-costruzione o in costruzione",
+      "il fotovoltaico in esercizio è nella tabella sopra (OpenStreetMap e TZ-SAM); i progetti FV da 20 MW in su sono nella concorrenza sulla rete"];
+    if (g.nota) note.push(g.nota);
+    b.appendChild(h("p", "aiuto", `${note.join("; ")}. Accendi lo strato «Altri impianti da fonti rinnovabili» sulla mappa per vederli.`));
+  }
   function concorrenzaRete(b, c) {
     b.appendChild(h("h4", null, "Concorrenza sulla rete"));
     const box = h("div", "concorrenza-rete"); b.appendChild(box);
     if (!c || !c.disponibile || !(c.fasce || []).length) { box.appendChild(h("p", "aiuto", (c && c.nota) || "Progetti in iter non ancora disponibili su questo server.")); return; }
     const mw = (x) => (x === null || x === undefined ? "–" : `${num(x, x < 10 ? 1 : 0)} MW`);
-    const pu = c.fasce.some((f) => f.puglia), via = c.fasce.some((f) => f.via);
+    const pu = c.fasce.some((f) => f.puglia), via = c.fasce.some((f) => f.via), gm = c.fasce.some((f) => f.gem);
     const nmw = (x) => (x ? `${num(x.n)} · ${mw(x.mw)}` : "–");
     // decisione di Paolo, 02/12/2026 (D1): niente stima pesata, solo totali lordi divisi per stato
     const righe = c.fasce.map((f) => [`${num(f.km, f.km % 1 ? 1 : 0)} km`, num(f.n_comuni), mw(f.stima_mw), f.econnextion ? mw(f.econnextion.mw) : "–",
-      f.via ? `${num(f.via.n)} · ${mw(f.via.mw)}` : "–", ...(pu ? [f.puglia ? `${num(f.puglia.n)} · ${mw(f.puglia.mw)}` : "–"] : [])]);
-    box.appendChild(R.tabella(["Entro", "Comuni", "MW in iter", "Terna", "VIA", ...(pu ? ["Puglia"] : [])], righe,
+      f.via ? `${num(f.via.n)} · ${mw(f.via.mw)}` : "–", ...(pu ? [f.puglia ? `${num(f.puglia.n)} · ${mw(f.puglia.mw)}` : "–"] : []),
+      ...(gm ? [f.gem && f.gem.n ? nmw(f.gem) : "–"] : [])]);
+    box.appendChild(R.tabella(["Entro", "Comuni", "MW in iter", "Terna", "VIA", ...(pu ? ["Puglia"] : []), ...(gm ? ["GEM"] : [])], righe,
       { titolo: "Progetti FV in iter nei comuni dentro le fasce", num: [1, 2, 3] }));
     if (via) {   // D2: VIA favorevoli scadute ed esito non noto a parte, fuori dal totale
       const st_ = (f, k) => ((f.via || {}).per_stato || []).find((x) => x.stato === k), ap = (f, k) => ((f.via || {}).a_parte || []).find((x) => x.stato === k);
@@ -629,9 +666,10 @@
     const ult = c.fasce[c.fasce.length - 1], dett = [];
     if (ult.econnextion && ult.econnextion.per_stato.length) dett.push(`richieste di connessione a Terna: ${ult.econnextion.per_stato.map((x) => `${x.stato} ${mw(x.mw)}`).join(", ")}`);
     if (ult.puglia) dett.push(`anagrafe FER della Puglia: ${ult.puglia.per_categoria.map((x) => `${x.nome} ${num(x.n)}, ${mw(x.mw)}`).join("; ")}`);
+    if (ult.gem && ult.gem.n) dett.push(`Global Energy Monitor: ${(ult.gem.per_stato || []).filter((x) => x.n).map((x) => `${x.nome} ${num(x.n)}, ${mw(x.mw)}`).join("; ")}`);
     if (dett.length) box.appendChild(h("p", "aiuto", `Entro ${num(ult.km, ult.km % 1 ? 1 : 0)} km, per stato dell'iter – ${dett.join(" · ")}.`));
-    const note = ["Colonne: MW in iter (per ogni comune il massimo tra le fonti); richieste di connessione a Terna (MW); progetti in VIA (numero · MW)" + (pu ? "; Puglia: autorizzati e in valutazione dell'anagrafe FER (numero · MW)" : ""),
-      `MW in iter: per ogni comune il massimo tra le fonti (richieste di connessione a Terna, procedure di VIA del MASE e delle regioni${pu ? ", anagrafe FER della Puglia" : ""}), non la somma, perché vedono in buona parte gli stessi progetti; i comuni contano per la quota della loro superficie dentro la fascia`,
+    const note = ["Colonne: MW in iter (per ogni comune il massimo tra le fonti); richieste di connessione a Terna (MW); progetti in VIA (numero · MW)" + (pu ? "; Puglia: autorizzati e in valutazione dell'anagrafe FER (numero · MW)" : "") + (gm ? "; GEM: progetti FV da 20 MW in su di Global Energy Monitor, annunciati, in pre-costruzione o in costruzione, per distanza dal terreno (numero · MW)" : ""),
+      `MW in iter: per ogni comune il massimo tra le fonti (richieste di connessione a Terna, procedure di VIA del MASE e delle regioni${pu ? ", anagrafe FER della Puglia" : ""}${gm ? ", Global Energy Monitor" : ""}), non la somma, perché vedono in buona parte gli stessi progetti; i comuni contano per la quota della loro superficie dentro la fascia`,
       "progetti in VIA: un progetto su più comuni si divide in parti uguali",
       "totali lordi per stato, senza pesi"];
     if (c.doppioni_via) note.push(`${num(c.doppioni_via)} ${c.doppioni_via === 1 ? "progetto presente" : "progetti presenti"} in due portali VIA ${c.doppioni_via === 1 ? "contato" : "contati"} una volta`);
@@ -820,6 +858,7 @@
     const ipc = (cu.indici || {}).ipc_puglia;          // IPC del Criterio A: solo per i terreni in Puglia (regola pugliese)
     if (ipc && ipc.applicabile && ipc.valore !== null && ipc.valore !== undefined)
       b.appendChild(h("p", "aiuto ipc-puglia", `Indice di pressione cumulativa (IPC, Criterio A della D.G.R. Puglia 2122/2012 e D.D. 162/2014), indicativo: ${num(ipc.valore, 2)} senza l'impianto in progetto, ${num(ipc.valore_con_progetto, 2)} con l'impianto (soglia ${num(ipc.soglia)}; raggio dell'area di valutazione ${dist(ipc.r_ava_m)})${ipc.supera || ipc.supera_con_progetto ? " – oltre la soglia: possibile criticità" : ""}. ${ipc.nota || ""}.`));
+    altriImpianti(b, d.impianti_fer);
     concorrenzaRete(b, d.concorrenza);
     const re = d.rete || {}, cp = re.piu_vicina || (re.cabine || [])[0];
     b.appendChild(h("h4", null, "Cabina primaria più vicina"));
@@ -884,6 +923,7 @@
     { titolo: "Impianti FV esistenti per fascia (OSM e TZ-SAM sommati senza doppioni)", intestazioni: ["Entro km", "Impianti", "di cui OSM", "di cui TZ-SAM", "Ettari", "MWp stimati"],
       righe: (cu.fasce || []).map((f) => [f.km, f.n, f.n_osm, f.n_tzsam, f.ettari, f.mwp]) },
     { titolo: "Cabina primaria più vicina", intestazioni: ["Cabina", "Distanza m", "Saturazione", "Area GSE (solo codice)"], righe: cp ? [[cp.nome || cp.codice_cp || "", cp.distanza_m, cp.livello || "", cp.area_gse || ""]] : [] },
+    ...sezioniGem(d.impianti_fer),
     ...sezioniConcorrenza(d.concorrenza),
     { titolo: "Giudizio e parametri", intestazioni: ["Voce", "Valore"], righe: [["Giudizio", (d.giudizi && d.giudizi[L] || d).giudizio], ["Classe delle aree idonee", (d.idoneita || {}).classe || ""],
       ["Lettura", L], ["Margine dai confini m", d.margine_m], ["Pezzo minimo m²", A ? A[d.tipo].pezzo_min_m2 : d.pezzo_min_m2], ["Pendenza esclusa norma %", par.pendenza_norma_pct], ["Pendenza esclusa prudente %", par.pendenza_prudente_pct],
@@ -906,23 +946,33 @@
     return l === "CC BY 4.0" || l === "CC BY-SA 4.0" ? l : (a.tagliata_da || []).some((t) => /SA/i.test(t.licenza || "")) ? "CC BY-SA 4.0" : "CC BY 4.0"; };
   // D4 (decisione di Paolo, 02/12/2026): concorrenza nel CSV, solo numeri aggregati per fascia (colonne per stato, righe a
   // parte D2, Econnextion, fonte prevalente) e una riga per la cabina primaria (distanza, saturazione)
+  // altri impianti da fonti rinnovabili di Global Energy Monitor (CC BY 4.0, 06/12/2026): numeri per fascia nel CSV
+  function sezioniGem(g) {
+    if (!g || !g.disponibile || !(g.fasce || []).length) return [];
+    const nm = (x) => [(x || {}).n, (x || {}).mw];
+    return [{ titolo: "Altri impianti da fonti rinnovabili per fascia (Global Energy Monitor, CC BY 4.0)", intestazioni: ["Entro km", "Eolico in esercizio n", "Eolico in esercizio MW",
+      "Eolico in progetto n", "Eolico in progetto MW", "di cui in mare MW", "Idroelettrico n", "Idroelettrico MW", "Bioenergia n", "Bioenergia MW", "Geotermia n", "Geotermia MW", "FV in progetto da 20 MW n", "FV in progetto da 20 MW MW"],
+      righe: g.fasce.map((f) => [f.km, ...nm(f.eolico.esercizio), ...nm(f.eolico.in_progetto), (f.eolico.in_progetto_mare || {}).mw, ...nm(f.idro.esercizio), ...nm(f.bio.esercizio), ...nm(f.geo.esercizio), ...nm(f.fv_in_progetto)]) }];
+  }
   function sezioniConcorrenza(c) {
     if (!c || !c.disponibile || !(c.fasce || []).length) return [];
     const stv = (f, k) => ((f.via || {}).per_stato || []).find((x) => x.stato === k) || {}, ap = (f, k) => ((f.via || {}).a_parte || []).find((x) => x.stato === k) || {};
     const stati = [...new Set(c.fasce.flatMap((f) => ((f.econnextion || {}).per_stato || []).map((x) => x.stato)))];
     const pu = c.fasce.some((f) => f.puglia), cat = (f, k) => ((f.puglia || {}).per_categoria || []).find((x) => x.categoria === k) || {};
+    const gm = c.fasce.some((f) => f.gem);
     const righe = c.fasce.map((f) => { const fp = f.fonte_prevalente || {};
       return [f.km, f.n_comuni, f.stima_mw, stv(f, "preliminare").n, stv(f, "preliminare").mw, stv(f, "in_corso").n, stv(f, "in_corso").mw, stv(f, "positivo").n, stv(f, "positivo").mw,
         ap(f, "scaduto").n, ap(f, "scaduto").mw, ap(f, "sconosciuto").n, ap(f, "sconosciuto").mw, (f.econnextion || {}).mw,
         ...stati.map((k) => (((f.econnextion || {}).per_stato || []).find((x) => x.stato === k) || {}).mw),
         ...(pu ? [cat(f, "in_valutazione").n, cat(f, "in_valutazione").mw, cat(f, "autorizzato").n, cat(f, "autorizzato").mw] : []),
-        fp.econnextion, fp.via, fp.puglia]; });
+        fp.econnextion, fp.via, fp.puglia, ...(gm ? [(f.gem || {}).n, (f.gem || {}).mw, fp.gem] : [])]; });
     const cc = c.cabina_primaria;
     return [{ titolo: "Concorrenza sulla rete: progetti FV in iter per fascia (totali lordi, solo numeri aggregati)", intestazioni: ["Entro km", "Comuni", "MW in iter (massimo tra le fonti)",
       "VIA preliminare n", "VIA preliminare MW", "VIA in corso n", "VIA in corso MW", "VIA favorevole n", "VIA favorevole MW",
       "VIA favorevoli scadute (più di 5 anni) n, fuori totale", "VIA favorevoli scadute MW, fuori totale", "Esito non noto n, fuori totale", "Esito non noto MW, fuori totale",
       "Richieste a Terna MW", ...stati.map((k) => `Terna ${k} MW`), ...(pu ? ["Puglia in valutazione n", "Puglia in valutazione MW", "Puglia autorizzati n", "Puglia autorizzati MW"] : []),
-      "Comuni con fonte prevalente Terna", "Comuni con fonte prevalente VIA", "Comuni con fonte prevalente Puglia"], righe },
+      "Comuni con fonte prevalente Terna", "Comuni con fonte prevalente VIA", "Comuni con fonte prevalente Puglia",
+      ...(gm ? ["GEM progetti FV da 20 MW n", "GEM progetti FV da 20 MW MW", "Comuni con fonte prevalente GEM"] : [])], righe },
     { titolo: "Concorrenza: cabina primaria più vicina", intestazioni: ["Cabina", "Distanza m", "Saturazione"], righe: cc ? [[cc.nome || cc.codice_cp || "", cc.distanza_m, cc.livello || ""]] : [] }];
   }
   function geojsonUtile() {
@@ -1039,6 +1089,23 @@
     }
     legenda();
   }
+  // altri impianti da fonti rinnovabili (Global Energy Monitor): punti nel cerchio della fascia più lontana, una volta per analisi
+  async function stratoGem() {
+    const m = st.det, d = st.esito; if (!m || !m.getSource("fv-gem")) return;
+    const acceso = $(GEM.casella).checked && !!d && !!d.centroide;
+    m.setLayoutProperty("fv-gem", "visibility", acceso ? "visible" : "none");
+    if (acceso) {
+      const chiave = `${d.centroide.join(",")}|${fasceAnalisi().join(",")}`;
+      if ((st.gem || {}).chiave !== chiave) {
+        try {
+          const r = await api("/api/fv-vincoli/impianti-gem", { terreno: d.terreno, fasce_km: fasceAnalisi() });
+          st.gem = { chiave, n: (r.features || []).length, troppi: !!r.troppi, disponibile: r.disponibile !== false };
+          m.getSource("fv-gem").setData(r.features ? r : vuota());
+        } catch (e) { st.gem = { chiave, errore: e.message }; m.getSource("fv-gem").setData(vuota()); messaggio("messaggio-dettaglio", `Altri impianti non letti: ${e.message}`, true); }
+      }
+    }
+    legenda();
+  }
   function cerchio(lon, lat, km, n = 96) {
     const kx = 111.32 * Math.cos(lat * Math.PI / 180), ky = 110.574, c = [];
     for (let i = 0; i <= n; i++) { const a = 2 * Math.PI * i / n; c.push([lon + km * Math.cos(a) / kx, lat + km * Math.sin(a) / ky]); }
@@ -1061,6 +1128,7 @@
     const cp = d && d.rete ? d.rete.piu_vicina || (d.rete.cabine || [])[0] : null;
     m.getSource("fv-cabina").setData(cp && Number.isFinite(+cp.lon) && Number.isFinite(+cp.lat) ? { type: "Feature", geometry: { type: "Point", coordinates: [+cp.lon, +cp.lat] }, properties: { nome: cp.nome || cp.codice_cp || "" } } : vuota());
     stratiImpianti();
+    stratoGem();
     m.getSource("fv-area-gse").setData(st.areaGeo || vuota());
     const a = $("attribuzione-gse"); a.hidden = !st.areaGeo;
     a.textContent = st.areaGeo ? `${R.ATTR.gse} (${R.GSE.SCHEDA}); area semplificata, letta dal tuo browser. Non entra nelle immagini scaricate né nella relazione (solo il codice).` : "";
@@ -1089,6 +1157,7 @@
   }
   for (const id of ["strato-utilizzabile", "strato-esclusa", "strato-raggio", "strato-cabina"]) $(id).addEventListener("change", () => { vediLivelli(); legenda(); });
   for (const x of IMPIANTI) $(x.casella).addEventListener("change", () => stratiImpianti());
+  $(GEM.casella).addEventListener("change", () => stratoGem());
   function legenda() {
     const L = $("legenda-vincoli"); L.innerHTML = "";
     const voce = (col, t, tipo = "area") => { const s = h("span"), i = h("i", "campione-rete"); i.setAttribute("aria-hidden", "true");
@@ -1102,6 +1171,10 @@
     if (st.esito && $("strato-raggio").checked) voce(COLORE_RAGGIO, `fasce del cumulo (${fasceAnalisi().map((k) => num(k, k % 1 ? 1 : 0)).join(", ")} km)`, "linea");
     for (const x of IMPIANTI) if (st.esito && $(x.casella).checked) { const v = st.impianti.get(x.id) || {};
       voce(x.colore, `impianti FV esistenti – ${x.sigla}${v.errore ? ": non letti" : v.disponibile === false ? ": archivio non ancora sul server" : v.troppi ? ": troppi, non disegnati" : v.n !== undefined ? ` (${num(v.n)} nel cerchio)` : ""}${x.sigla === "TZ-SAM" ? `, CC BY-NC 4.0, uso non commerciale${v.modifiche ? `; ${v.modifiche}` : ""}` : ""}`); }
+    if (st.esito && $(GEM.casella).checked) { const v = st.gem || {};
+      const stato = v.errore ? ": non letti" : v.disponibile === false ? ": archivio non ancora sul server" : v.troppi ? ": troppi, disegnati in parte" : v.n !== undefined ? ` (${num(v.n)} nel cerchio)` : "";
+      for (const [k, col] of Object.entries(GEM.colori)) voce(col, GEM.nomi[k], "punto");
+      voce("#9e9e9e", `altri impianti rinnovabili, Global Energy Monitor${stato}; bordo scuro = in progetto`, "punto"); }
     if (st.esito && $("strato-cabina").checked && st.det && st.det.getSource("fv-cabina")) voce(COLORE_CABINA, "cabina primaria più vicina", "punto");
     if (st.areaGeo) voce(colore("--primario"), "area convenzionale del GSE (dal vivo)");
     for (const sid of st.vincoliAccesi) { const s = (st.info && st.info.strati || []).find((x) => x.id === sid); const v = st.vincoli.get(sid);
@@ -1110,7 +1183,7 @@
   // strati «mostrabili» dei vincoli (licenza che permette di mostrarli): caselle e GeoJSON della zona sullo schermo
   function caselleVincoli() {
     const box = $("caselle-vincoli"); box.innerHTML = "";
-    const mostrabili = (st.info && st.info.strati || []).filter((s) => s.mostrabile && s.pronto);
+    const mostrabili = (st.info && st.info.strati || []).filter((s) => s.mostrabile && s.pronto && s.id !== GEM.id);
     mostrabili.forEach((s, i) => {
       s.colore = COLORI_VINCOLI[i % COLORI_VINCOLI.length];
       const l = h("label", "casella-strato"), c = h("input"); c.type = "checkbox"; c.id = `vincolo-${s.id}`; c.dataset.strato = s.id;
@@ -1131,7 +1204,7 @@
       const m = st.det; if (!m) return;
       const b = m.getBounds(), bb = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
       const lontano = m.getZoom() < ZOOM_VINCOLI || (bb[2] - bb[0]) * (bb[3] - bb[1]) > 0.25;
-      for (const s of (st.info && st.info.strati || []).filter((x) => x.mostrabile && x.pronto)) {
+      for (const s of (st.info && st.info.strati || []).filter((x) => x.mostrabile && x.pronto && x.id !== GEM.id)) {
         const src = m.getSource(`fv-v-${s.id}`); if (!src) continue;
         const acceso = st.vincoliAccesi.has(s.id);
         for (const k of ["fondo", "linea"]) m.setLayoutProperty(`fv-v-${s.id}-${k}`, "visibility", acceso ? "visible" : "none");
@@ -1169,13 +1242,20 @@
       m.addLayer({ id: `fv-imp-${x.id}-fondo`, type: "fill", source: `fv-imp-${x.id}`, layout: { visibility: "none" }, paint: { "fill-color": x.colore, "fill-opacity": 0.45 } }, prima);
       m.addLayer({ id: `fv-imp-${x.id}-linea`, type: "line", source: `fv-imp-${x.id}`, layout: { visibility: "none" }, paint: { "line-color": x.colore, "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.5, 14, 2.5] } }, prima);
     }
+    m.addSource("fv-gem", { type: "geojson", data: vuota(), attribution: GEM.attribuzione });
+    m.addLayer({ id: "fv-gem", type: "circle", source: "fv-gem", layout: { visibility: "none" }, paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3.5, 14, 8],
+      "circle-color": ["match", ["get", "fonte"], ...Object.entries(GEM.colori).flat(), "#757575"],
+      "circle-stroke-color": ["case", ["get", "in_progetto"], "#1a1a1a", "#ffffff"], "circle-stroke-width": ["case", ["get", "in_progetto"], 2.2, 1.2] } }, prima);
     m.addSource("fv-cabina", { type: "geojson", data: vuota(), attribution: "Cabine primarie: © contributori OpenStreetMap (ODbL 1.0)" });
     m.addLayer({ id: "fv-cabina", type: "circle", source: "fv-cabina", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 5, 14, 9],
       "circle-color": COLORE_CABINA, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } }, prima);
-    R.suggerimento(m, () => ["fv-cabina", ...IMPIANTI.map((x) => `fv-imp-${x.id}-fondo`), "fv-terreno-fondo", ...[...st.vincoliAccesi].map((s) => `fv-v-${s}-fondo`)], (f) => {
+    R.suggerimento(m, () => ["fv-cabina", "fv-gem", ...IMPIANTI.map((x) => `fv-imp-${x.id}-fondo`), "fv-terreno-fondo", ...[...st.vincoliAccesi].map((s) => `fv-v-${s}-fondo`)], (f) => {
       const p = f.properties || {};
       if (f.layer.id === "fv-cabina") { const re = (st.esito && st.esito.rete) || {}, cp = re.piu_vicina || (re.cabine || [])[0] || {};
         return { titolo: `Cabina primaria ${p.nome || ""}`, righe: [`A ${dist(cp.distanza_m)} dal terreno`, `Saturazione: ${cp.livello ? R.NOMI[cp.livello] || cp.livello : "senza dato"}`, cp.area_gse ? `Area GSE (codice): ${cp.area_gse}` : ""].filter(Boolean), cursore: false }; }
+      if (f.layer.id === "fv-gem") return { titolo: p.nome || "Impianto", righe: [`${p.fonte_nome || ""}, ${p.stato_nome || ""}${p.mw ? `, ${num(+p.mw, +p.mw < 10 ? 1 : 0)} MW` : ""}`,
+        `A ${dist(+p.distanza_m)} dal terreno`, GEM.attribuzione], cursore: false };
       const imp = IMPIANTI.find((x) => f.layer.id === `fv-imp-${x.id}-fondo`);
       if (imp) return { titolo: p.nome || "Impianto FV esistente", righe: [imp.attribuzione], cursore: false };
       if (f.layer.id === "fv-terreno-fondo") return { titolo: `Particella ${p.riferimento || ""}`, righe: [`${p.comune || ""} foglio ${p.foglio || "–"} particella ${p.particella || "–"}`, `${num(p.area_m2)} m²`], cursore: false };
@@ -1282,6 +1362,7 @@
     righe.push("Terreno (bordo giallo): particelle dell'Agenzia delle Entrate (CC BY 4.0); area utile in verde e parte esclusa a retino rosso (tutti i vincoli insieme): elaborazione EuGEnio.");
     for (const sid of st.vincoliAccesi) { const s = (st.info.strati || []).find((x) => x.id === sid); if (s) righe.push(`${s.nome}: ${s.attribuzione || s.fonte || ""} (${s.licenza}).`); }
     for (const x of IMPIANTI) if (st.esito && $(x.casella).checked) righe.push(`Impianti FV esistenti ${x.sigla}: ${x.attribuzione}.`);
+    if (st.esito && $(GEM.casella).checked) righe.push(`Altri impianti da fonti rinnovabili: ${GEM.attribuzione}, dati modificati da EuGEnio (solo Italia, posizioni segnaposto scartate).`);
     if (st.esito && $("strato-cabina").checked) righe.push("Cabina primaria più vicina: posizione © contributori OpenStreetMap (ODbL 1.0).");
     righe.push(`${R.ATTR.confini}. Mappa: MapLibre GL JS (BSD-3).`);
     if (st.areaGeo) righe.push("L'area convenzionale del GSE non entra nell'immagine (licenza CC BY-NC-SA).");
