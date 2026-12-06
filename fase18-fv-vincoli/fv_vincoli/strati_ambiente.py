@@ -266,6 +266,25 @@ def _geoserver_a_tessere(url: str, layer: str, cartella: Path, bbox=None, pausa:
     return n
 
 
+RE_RESTITUITI = re.compile(rb'"numberReturned"\s*:\s*(\d+)')
+
+
+def _numero_elementi(dati: bytes, layer: str) -> int:
+    """Elementi di una pagina GeoJSON di GeoServer senza leggerla tutta (06/12/2026: i boschi della Basilicata hanno un
+    elemento da 130 MB e `json.loads` della pagina portava il server fuori memoria, «Killed» al passo W10).
+    GeoServer scrive `numberReturned` in fondo; se manca, si legge il JSON come prima."""
+    if not dati.lstrip()[:1] == b"{":
+        raise IOError(f"{layer}: risposta non JSON ({dati[:200]!r})")
+    m = RE_RESTITUITI.search(dati[-4096:]) or (RE_RESTITUITI.search(dati[:4096]) if len(dati) > 4096 else None)
+    if m:
+        return int(m.group(1))
+    try:
+        d = json.loads(dati)
+    except ValueError as e:
+        raise IOError(f"{layer}: risposta non JSON ({dati[:200]!r})") from e
+    return len(d.get("features") or [])
+
+
 def _geoserver_a_pagine(url: str, layer: str, cartella: Path, bbox=None, pagina: int = 5000, pausa: float = 0.5) -> int:
     cartella.mkdir(parents=True, exist_ok=True)
     n, inizio, k = 0, 0, 0
@@ -275,11 +294,7 @@ def _geoserver_a_pagine(url: str, layer: str, cartella: Path, bbox=None, pagina:
         if bbox:   # in WFS 2.0 con l'urn l'ordine è lat, lon
             p["bbox"] = f"{bbox[1]},{bbox[0]},{bbox[3]},{bbox[2]},urn:ogc:def:crs:EPSG::4326"
         dati = _leggi(_con_parametri(url, **p))
-        try:
-            d = json.loads(dati)
-        except ValueError as e:
-            raise IOError(f"{layer}: risposta non JSON ({dati[:200]!r})") from e
-        m = len(d.get("features") or [])
+        m = _numero_elementi(dati, layer)
         if m:
             k += 1
             (cartella / f"p{k:05d}.json").write_bytes(dati)

@@ -837,6 +837,14 @@ rilascio trimestrale, ISPRA a ogni edizione.
 Nota sui comandi qui sopra: `--bbox`, `--zona` e `--strati` li conosce solo `python -m fv_vincoli.strati_ambiente`, non il
 comando comune `python -m fv_vincoli`.
 
+- **Memoria nello scarico a pagine (06/12/2026)**: sul server W10 è stato fermato dal sistema («Killed») sui boschi della
+  Basilicata, che hanno un elemento da 130 MB: ogni pagina si leggeva con `json.loads` solo per contarne gli elementi.
+  Ora il numero viene da `numberReturned`, che GeoServer scrive in fondo alla risposta (`_numero_elementi`), e la pagina
+  si salva così com'è; il JSON si legge solo se quel campo manca. Prova: `test_ambiente.py::test_pagine_contate_senza_leggere_il_json`.
+  Lo scarico a tessere (viste del SITAP senza chiave primaria) legge ancora ogni tessera, perché toglie i doppioni per `id`.
+- **W11**: per alluvioni e IFFI è già `scarica` a costruire gli archivi; il `costruisci` dopo risponde «nessun file nella
+  cartella temporanea: usare scarica», ed è normale.
+
 - **Servizi dal workspace (01/12)**: in mattinata SITAP, EEA, `cultura.gov.it` e Vincoli in Rete chiudevano la
   connessione; più tardi il **SITAP ha risposto**. `verifica` sul GetCapabilities vero (271 strati): **tutti i 121 nomi
   usati dai moduli ci sono** (nessuna correzione). Archivi ritagliati costruiti nel workspace (fuori dal repository) per

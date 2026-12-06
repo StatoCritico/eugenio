@@ -1,5 +1,8 @@
 # Aggiornamento del 06/12/2026 – Correzione dei PDF e punto della parte B (vincoli FV)
 
+> **Aggiornato alle 17:30**: #32 pubblicata (G1–G4 fatti); W1–W9 e W11 di B2 fatti; **W10 fermato dal sistema per
+> memoria**: correzione nella #33 (`v2026.12.06b`), parte D in fondo.
+
 Release **`v2026.12.06`**, ramo `claude/2026-12-06-pdf-colonne`, pull request **#32**. Sito invariato
 (`?v=20261204a`), nessuna voce di Novità.
 
@@ -97,3 +100,54 @@ prendono il posto di quelli di ripiego. V13 per il consumo di suolo quando torna
 - **ISPRA**: la fase 16 manderà l'email «le fonti non rispondono da due mesi» (attesa, decisione del 04/12: si aspetta).
 - **Lettere PEC dei vincoli FV**: pronte in `documenti/LETTERE_VINCOLI_FV_PRONTE_2026-12-04.md`, da spedire.
 - **Atlante meteo dettagliato**: pronto sul ramo, si pubblica al via di Paolo.
+
+## 5. Parte D – Correzione di W10 e ripresa (pull request #33, `v2026.12.06b`)
+
+**Che cosa è successo**: W10 (paesaggio e beni culturali dal SITAP, tutta Italia) si è fermato alle 13:29 con
+`Killed`: il sistema l'ha chiuso per mancanza di memoria mentre scaricava i boschi della **Basilicata** (un elemento da
+130 MB; ogni pagina si leggeva tutta solo per contarne gli elementi). Prima erano già scaricati i grezzi di
+`paesaggio_136`, `paesaggio_142_acque` e `paesaggio_142_boschi` nazionale (281.568 elementi). W11 (alluvioni, IFFI) è
+riuscito: P3 35.621, P2 37.799, P1 36.258, IFFI 498.246.
+
+**Correzione**: il numero degli elementi di ogni pagina si legge da `numberReturned`, in fondo alla risposta, senza
+leggere il JSON.
+
+- **D1** – [Browser] Merge della pull request #33: https://github.com/StatoCritico/eugenio/pull/33
+- **D2** – [Browser] Release `v2026.12.06b` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.06b&target=main&title=v2026.12.06b%20%E2%80%93%20Vincoli%20FV%3A%20scarico%20degli%20strati%20senza%20esaurire%20la%20memoria&body=%2A%2AVincoli%20FV%3A%20scarico%20degli%20strati%20senza%20esaurire%20la%20memoria%2A%2A%20%2806%2F12%2F2026%2C%20correzione%20interna%2C%20sito%20invariato%29%0A%0A-%20Lo%20scarico%20degli%20strati%20del%20SITAP%20%28paesaggio%20e%20beni%20culturali%29%20non%20legge%20pi%C3%B9%20ogni%20pagina%20per%20contarne%20gli%20elementi%3A%20i%20boschi%20della%20Basilicata%2C%20con%20un%20elemento%20da%20130%20MB%2C%20portavano%20il%20server%20fuori%20memoria.%0A%0ADopo%20l%27installazione%3A%20parte%20D%20di%20AGGIORNAMENTO_2026-12-06.md.
+- **D3** – [Server, finestra normale, fuori da tmux] installazione:
+
+  ```bash
+  ~/energia/fase4-server/aggiorna_da_github.sh --forza && cat ~/.eugenio_versione
+  ```
+
+  Ultima riga: `v2026.12.06b`.
+- **D4** – [Server, in tmux] che cosa c'è già nei temporanei (i grezzi restano finché non si costruisce):
+
+  ```bash
+  cd ~/energia/fase18-fv-vincoli && export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati && sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp && ls /srv/lavoro/fv_vincoli_tmp; free -h
+  ```
+
+  Devono esserci almeno `paesaggio_136` e `paesaggio_142_acque`.
+- **D5** – [Server, in tmux] scarico dei soli strati che mancano (lo scarico di uno strato ricomincia da capo, quindi si
+  rifanno solo boschi e i successivi; ~1–2 ore):
+
+  ```bash
+  { .venv/bin/python -m fv_vincoli.strati_ambiente scarica --gruppo paesaggio --strati paesaggio_142_boschi paesaggio_142_montagne paesaggio_142_umide paesaggio_142_usi_civici paesaggio_142_vulcani paesaggio_142_archeo && .venv/bin/python -m fv_vincoli.strati_ambiente scarica --gruppo beni_culturali; } > ~/d5.txt 2>&1; grep -E "non scaricato|Killed|Traceback" ~/d5.txt | head; tail -3 ~/d5.txt
+  ```
+
+  Nessuna riga «non scaricato», «Killed» o «Traceback» (se una fonte regionale non risponde, la riga compare ma gli
+  altri strati vanno avanti: mandarla a Claude). Se D4 non mostra `natura2000`, `aree_protette`, `iba` e `ramsar`,
+  scaricare anche `--gruppo ambiente` (Natura 2000 e aree protette restano dai ripieghi finché l'EEA dà 503).
+- **D6** – [Server, in tmux] costruzione dei tre gruppi e riassunto:
+
+  ```bash
+  .venv/bin/python -m fv_vincoli.strati_ambiente costruisci --gruppo ambiente --gruppo paesaggio --gruppo beni_culturali --pulisci > ~/d6.txt 2>&1; python3 - <<'X'
+  import json
+  t=open('/home/ubuntu/d6.txt').read(); j=json.loads(t[t.rfind('\n{')+1:])
+  for g,s in j.items():
+      for k,v in s.items(): print(g, k, v.get('elementi'), v.get('mb'), v.get('ripiego',''), v.get('esito',''), v.get('errore',''))
+  X
+  ```
+
+  Mandare l'elenco a Claude. Poi W12 (proprietario e pulizia), W13 e W14 nel browser, e si passa a B3.
