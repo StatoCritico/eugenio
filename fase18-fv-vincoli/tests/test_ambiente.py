@@ -451,3 +451,30 @@ def test_ctx_dati_none_usa_la_cartella_predefinita(monkeypatch, tmp_path):
     monkeypatch.setattr(A, "CARTELLA", tmp_path)
     esiti = A.valuta(_quadrato(16.5, 40.8), {"dati": None})
     assert all(e["esito"] == "non_disponibile" and e["fasce"] == [] for e in esiti)
+
+
+def test_pagine_contate_senza_leggere_il_json(tmp_path, monkeypatch):
+    """(06/12/2026) W10 fermato dal sistema («Killed») sui boschi della Basilicata: un elemento da 130 MB e `json.loads`
+    di ogni pagina solo per contarne gli elementi. Ora il numero viene da `numberReturned` e il JSON non si legge."""
+    import json as _json
+    from fv_vincoli import strati_ambiente as A
+    grande = '{"type":"Feature","id":"x.%d","properties":{},"geometry":{"type":"Point","coordinates":[12,44]}}'
+    pagine = [('{"type":"FeatureCollection","features":[' + ",".join(grande % i for i in range(3)) +
+               '],"totalFeatures":5,"numberMatched":5,"numberReturned":3}').encode(),
+              ('{"type":"FeatureCollection","features":[' + ",".join(grande % i for i in range(3, 5)) +
+               '],"numberReturned":2}').encode()]
+    monkeypatch.setattr(A, "_leggi", lambda url: pagine.pop(0))
+    monkeypatch.setattr(A.time, "sleep", lambda s: None)
+
+    def vietato(*a, **k):
+        raise AssertionError("json.loads non deve servire per contare")
+    monkeypatch.setattr(A.json, "loads", vietato)
+    try:
+        n = A._geoserver_a_pagine("https://esempio/wfs", "strato", tmp_path, pagina=3)
+    finally:
+        monkeypatch.setattr(A.json, "loads", _json.loads)
+    assert n == 5 and len(list(tmp_path.glob("p*.json"))) == 2
+    assert A._numero_elementi(b'{"type":"FeatureCollection","features":[{"a":1}]}', "s") == 1   # senza numberReturned
+    import pytest
+    with pytest.raises(IOError):
+        A._numero_elementi(b"<html>errore</html>", "s")
