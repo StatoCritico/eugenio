@@ -354,7 +354,9 @@ in `/srv/energia/dati/fv_vincoli/` (utente 1000), i temporanei in `/srv/lavoro/f
   → archivi in `/srv/energia/dati/fv_vincoli/` (`ls -la /srv/energia/dati/fv_vincoli/*.sqlite`).
 - **W11** – [Server] alluvioni e IFFI (CC BY-SA), se non già fatti con la tappa 1:
   `.venv/bin/python -m fv_vincoli.strati_rischi scarica --solo alluvioni && .venv/bin/python -m fv_vincoli.strati_rischi costruisci --solo alluvioni`
-  e lo stesso con `--solo iffi` → `alluvioni_p1/p2/p3.sqlite` e `iffi_frane.sqlite`.
+  e lo stesso con `--solo iffi` → `alluvioni_p1/p2/p3.sqlite` e `iffi_frane.sqlite`. Per questi strati è già `scarica` a
+  costruire gli archivi e a cancellare i temporanei: il `costruisci` dopo risponde «nessun file nella cartella
+  temporanea: usare scarica», ed è normale (06/12/2026: alluvioni P3 35.621, P2 37.799, P1 36.258; IFFI 498.246).
 - **W12** – [Server] proprietario e pulizia: `sudo chown -R 1000:1000 /srv/energia/dati/fv_vincoli && rm -rf /srv/lavoro/fv_vincoli_tmp/prova_murgia /srv/lavoro/fv_vincoli_tmp/prova_rimini /srv/lavoro/fv_vincoli_tmp/murgia.geojson`
   (il file `correzioni_nomi.json` resta: serve agli aggiornamenti).
 - **W13** – [Browser] https://eugenio.statocritico.it/api/fv-vincoli/info → `paesaggio_136`, `beni_culturali_vincolati`,
