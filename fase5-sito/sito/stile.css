@@ -2218,6 +2218,7 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .campo-indirizzo-terreno { display: block; margin: .5rem 0; font-weight: 600; }
 .campo-indirizzo-terreno input { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; font-weight: 400; }
 /* Clima e meteo › Atlante meteo (06/12/2026): scala dei colori sopra la mappa, avviso d'interpolazione in basso a
+/* Clima e meteo › Atlante meteo dettagliato (06/12/2026): scala dei colori sopra la mappa, avviso d'interpolazione in basso a
    sinistra dentro la mappa, valore sotto il mouse sotto la mappa, nomi a un livello (marcatori), opacità dei colori */
 @media (min-width: 861px) { .pagina-atlante .mappa-area > * { flex-shrink: 0; } }
 .pagina-atlante .mappa-area .mappa-dettaglio { flex: none; position: relative; }
@@ -2236,12 +2237,15 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .opacita-atlante { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .opacita-atlante input[type="range"] { width: 9rem; }
 .opacita-atlante output { min-width: 3.2rem; font-variant-numeric: tabular-nums; }
-.etichetta-atlante { font: 600 .74rem/1.2 var(--testo, inherit); padding: .12rem .4rem; border-radius: 3px; cursor: pointer; white-space: nowrap;
-  color: var(--inchiostro); background: color-mix(in srgb, var(--foglio) 82%, transparent); border: 1px solid var(--linea); }
-.etichetta-atlante:hover, .etichetta-atlante:focus-visible { border-color: var(--primario); outline: none; }
-.etichetta-atlante.livello-regione { font-size: .8rem; font-weight: 700; padding: .14rem .45rem; }
-.etichetta-atlante.livello-provincia { font-size: .8rem; }
-.etichetta-atlante.livello-comune { font-weight: 500; font-size: .7rem; padding: .08rem .3rem; }
+/* nomi senza riquadro (Paolo, 06/12/2026 alle 09:52: «non devono coprire la mappa»): solo testo con un alone del colore
+   della carta, così si leggono su colori, ortofoto e confini senza nascondere quello che c'è sotto */
+.etichetta-atlante { font: 600 .74rem/1.15 var(--testo, inherit); padding: 0 .15rem; margin: 0; cursor: pointer; white-space: nowrap;
+  color: var(--inchiostro); background: none; border: 0; border-radius: 2px;
+  text-shadow: 0 0 2px var(--carta), 0 0 2px var(--carta), 0 0 3px var(--carta), 1px 1px 1px var(--carta), -1px -1px 1px var(--carta); }
+.etichetta-atlante:hover, .etichetta-atlante:focus-visible { color: var(--primario); text-decoration: underline; outline: none; }
+.etichetta-atlante.livello-regione { font-size: .82rem; font-weight: 700; letter-spacing: .02em; }
+.etichetta-atlante.livello-provincia { font-size: .78rem; }
+.etichetta-atlante.livello-comune { font-weight: 500; font-size: .7rem; }
 .scelta-grandezza .scelta-gruppo { margin: var(--s2) 0 .15rem; font-weight: 600; font-size: .85rem; color: var(--tenue); }
 .scelta-grandezza .scelta-voci { display: flex; flex-direction: column; gap: .15rem; }
 .periodi-pronti { flex-wrap: wrap; gap: var(--s1); margin-bottom: var(--s2); }

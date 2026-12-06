@@ -1,4 +1,4 @@
-"""Clima e meteo › «Atlante meteo» (atlante-meteo.html, 06/12/2026, richiesta di Paolo): mappa a colori di una grandezza
+"""Clima e meteo › «Atlante meteo dettagliato» (atlante-meteo.html, 06/12/2026, richiesta di Paolo): mappa a colori di una grandezza
 meteo su un periodo scelto, con tutti i punti meteo del server (uno per comune, nel baricentro degli edifici).
 
 Rotte:
@@ -503,7 +503,7 @@ def _calcola(g: Grandezza, calcolo: str, tipo: str, da: int, a: int) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------- rotte
-router = APIRouter(prefix="/api/atlante", tags=["atlante meteo"])
+router = APIRouter(prefix="/api/atlante", tags=["atlante meteo dettagliato"])
 
 
 def _risposta(dati, max_age: int) -> JSONResponse:

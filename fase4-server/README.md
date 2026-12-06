@@ -908,9 +908,9 @@ Center, storico che riprende dallo stato, Download Center fermo, email dopo 3 gi
 non è pronto o i file sono pochi (o manca `italia.json`), email dopo due mesi senza risposta, `carichi` assente/non
 pronto/pubblicato, lavori nel ciclo e nei comandi, nessun catalogo di mercato, un aggiornamento alla volta, mesi vecchi dell'IMCEI senza dati saltati.
 
-## Atlante meteo (06/12/2026, non ancora pubblicato)
+## Atlante meteo dettagliato (06/12/2026, non ancora pubblicato)
 
-Dati della pagina Clima e meteo › «Atlante meteo» (`atlante-meteo.html`, sperimentale): una grandezza meteo a colori su
+Dati della pagina Clima e meteo › «Atlante meteo dettagliato» (`atlante-meteo.html`): una grandezza meteo a colori su
 tutta Italia, una «vista» per settimana, mese o anno, con tutti i punti meteo del server (uno per comune,
 `comuni.parquet`). Modulo `servizio/atlante.py`, nessun lavoro del worker, nessun file nuovo: legge `giornaliero.parquet`
 (storico ERA5 corretto, dal 2015) e `previsioni/ultima.parquet` (previsione del sito).

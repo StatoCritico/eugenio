@@ -1,5 +1,5 @@
 "use strict";
-// Clima e meteo › «Atlante meteo» (atlante-meteo.html, 06/12/2026, richiesta di Paolo).
+// Clima e meteo › «Atlante meteo dettagliato» (atlante-meteo.html, 06/12/2026, richiesta di Paolo).
 //
 // Mappa a colori («heatmap», un diagramma a superficie) di una grandezza meteo su un periodo scelto, con TUTTI i punti
 // meteo del server (uno per comune, nel baricentro degli edifici: /api/atlante/punti), non un colore per comune.
@@ -617,7 +617,7 @@
     else if (acceso("strato-ortofoto") && orto.contesto) righe.push(`Contesto: ${orto.contesto.citazione} – licenza ${orto.contesto.licenza} (${orto.contesto.scheda}).`);
     if (st.strati) righe.push(...st.strati.righe());
     righe.push(`${C.ATTRIBUZIONE}. Mappa: MapLibre GL JS (BSD-3).`);
-    return { titolo: `Atlante meteo${v ? ` – ${v.nome}, ${v.aggregazione}, ${v.etichetta}` : ""}`, righe, nome: `atlante_${v ? `${v.variabile}_${v.calcolo}_${v.dal}_${v.al}` : "meteo"}` };
+    return { titolo: `Atlante meteo dettagliato${v ? ` – ${v.nome}, ${v.aggregazione}, ${v.etichetta}` : ""}`, righe, nome: `atlante_${v ? `${v.variabile}_${v.calcolo}_${v.dal}_${v.al}` : "meteo"}` };
   }
 
   // ------------------------------------------------------------------ avvio
