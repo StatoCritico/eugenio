@@ -28,7 +28,8 @@
 //  - Soglie (Paolo, 06/12/2026 alle 15:01): inferiore e/o superiore; si colorano solo le zone sotto l'inferiore o sopra la
 //    superiore (con tutte e due: fuori dalla fascia); parte nascosta grigia sulla scala; subito, senza ricalcolare.
 //  - Contagocce (Paolo, 06/12/2026 alle 15:03): pulsante sotto la mappa; un clic sceglie il punto meteo più vicino e a
-//    destra compare la sequenza dei suoi valori in tutte le viste, con il CSV.
+//    destra compare la sequenza dei suoi valori in tutte le viste, con il CSV. Col contagocce acceso la mappa mostra le
+//    croci dei punti meteo con un valore (15:45): da lontano solo quelle che non si sovrappongono, da vicino tutte.
 //  Rotte: /api/atlante/catalogo, /api/atlante/punti, /api/atlante/valori (fase4-server/servizio/atlante.py).
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -67,7 +68,7 @@
     mappa: null, cat: null, punti: null, firma: "", val: null, grandezza: "t_media", tipo: "mese", da: 12, a: 1,
     dati: null, i: 0, vecchi: true, anima: false, timerAnima: 0, cursore: null, giro: 0, griglia: null, lut: null, lo: 0, hi: 1,
     tela: document.createElement("canvas"), ultima: null, timer: 0, regioni: null,
-    fuoco: null, etichette: [], giroNomi: 0, mouse: null, soglie: { sotto: null, sopra: null }, timerSoglie: 0, contagocce: false, goccia: null, segnoGoccia: null, pronto: false, strati: null, righello: null,
+    fuoco: null, etichette: [], giroNomi: 0, mouse: null, soglie: { sotto: null, sopra: null }, timerSoglie: 0, contagocce: false, goccia: null, segnoGoccia: null, chiaveCroci: "", pronto: false, strati: null, righello: null,
   };
   const h = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined && t !== null) e.textContent = t; return e; };
   const messaggio = (id, t, errore = false) => { const m = $(id); if (m) { m.textContent = t; m.classList.toggle("errore", errore); } };
@@ -243,11 +244,40 @@
     for (let i = 0; i < P.n; i++) { const dx = (P.lon[i] - lon) * c, dy = P.lat[i] - lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
     return best < 0 ? null : { i: best, km: Math.sqrt(bd) * 111.2 };
   }
+  // croci dei punti meteo con un valore (Paolo, 06/12/2026 alle 15:45): solo col contagocce acceso; strato «symbol» con
+  // un'icona disegnata qui (nessun font serve) e senza sovrapposizioni, così da lontano MapLibre ne mostra una parte e
+  // avvicinandosi compaiono tutte
+  function iconaCroce(m) {
+    if (m.hasImage("croce-punto")) return;
+    const r = window.devicePixelRatio > 1 ? 2 : 1, n = 11 * r, c = document.createElement("canvas");
+    c.width = c.height = n;
+    const x = c.getContext("2d");
+    const segno = (col, w) => { x.strokeStyle = col; x.lineWidth = w; x.lineCap = "round"; x.beginPath(); x.moveTo(n / 2, 1.5 * r); x.lineTo(n / 2, n - 1.5 * r); x.moveTo(1.5 * r, n / 2); x.lineTo(n - 1.5 * r, n / 2); x.stroke(); };
+    segno("rgba(255,255,255,.95)", 3.2 * r);
+    segno("#1b1b1f", 1.4 * r);
+    m.addImage("croce-punto", x.getImageData(0, 0, n, n), { pixelRatio: r });
+  }
+  function aggiornaCroci() {
+    const m = st.mappa;
+    if (!m || !m.getLayer("punti-meteo")) return;
+    m.setLayoutProperty("punti-meteo", "visibility", st.contagocce ? "visible" : "none");
+    if (!st.contagocce || !st.punti) return;
+    const P = st.punti, v = st.val ? st.val.valori : null, f = [];
+    for (let i = 0; i < P.n; i++) {
+      if (v && (v[i] === null || v[i] === undefined)) continue;
+      f.push({ type: "Feature", properties: { i }, geometry: { type: "Point", coordinates: [P.lon[i], P.lat[i]] } });
+    }
+    const chiave = `${st.firma}|${f.length}|${st.dati ? st.dati.variabile : ""}|${st.i}`;
+    if (chiave === st.chiaveCroci) return;
+    st.chiaveCroci = chiave;
+    m.getSource("punti-meteo").setData({ type: "FeatureCollection", features: f });
+  }
   function contagocce(attivo) {
     st.contagocce = attivo === undefined ? !st.contagocce : attivo;
     const b = $("contagocce"); b.setAttribute("aria-pressed", String(st.contagocce));
     if (st.mappa) st.mappa.getCanvas().style.cursor = st.contagocce ? "crosshair" : "";
     box.classList.toggle("con-contagocce", st.contagocce);
+    aggiornaCroci(); aggiornaNomi();
   }
   async function goccia(lon, lat) {
     const v = piuVicino(lon, lat);
@@ -468,14 +498,16 @@
       if (!c.c) continue;
       const p = m.project(c.c);
       const w = c.nome.length * larg[c.livello] + 14, hh = alt[c.livello];
+      // col contagocce acceso il nome del comune va sotto il punto meteo, così la croce resta visibile
+      const giu = st.contagocce && c.livello === "comune" ? hh / 2 + 7 : 0;
       // se il posto è occupato si prova un po' sopra, sotto, a destra e a sinistra (le regioni piccole accanto alle grandi)
       const prove = [[0, 0], [0, -hh - 2], [0, hh + 2], [w * 0.55, 0], [-w * 0.55, 0], [w * 0.4, -hh - 2], [-w * 0.4, hh + 2], [w * 0.55, hh + 2], [-w * 0.55, -hh - 2], [0, -2 * hh - 4], [0, 2 * hh + 4]];
       let r = null, off = null;
       for (const [dx, dy] of prove) {
-        const q = [p.x + dx - w / 2, p.y + dy - hh / 2, p.x + dx + w / 2, p.y + dy + hh / 2];
+        const q = [p.x + dx - w / 2, p.y + giu + dy - hh / 2, p.x + dx + w / 2, p.y + giu + dy + hh / 2];
         if (q[2] < 0 || q[0] > W || q[3] < 0 || q[1] > H) continue;
         if (posti.some((z) => q[0] < z[2] + 2 && q[2] > z[0] - 2 && q[1] < z[3] + 2 && q[3] > z[1] - 2)) continue;
-        r = q; off = [dx, dy]; break;
+        r = q; off = [dx, dy + giu]; break;
       }
       if (!r) continue;
       posti.push(r);
@@ -607,7 +639,7 @@
     st.val = { ...d, ...d.viste[i], min: d.min, max: d.max, aggregazione: d.nome_calcolo, punti: d.punti };
     soglie(); unitaSoglie();
     indicizza(); estremi(); scala(); disegna(); riepilogo();
-    mostraGoccia();
+    mostraGoccia(); aggiornaCroci();
     $("vista-corrente").textContent = `Vista ${num(i + 1)} di ${num(d.viste.length)}: ${d.viste[i].etichetta}`;
     $("indietro").disabled = i <= 0; $("avanti").disabled = i >= d.viste.length - 1;
     if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
@@ -790,6 +822,10 @@
     try { st.regioni = await C.regioniItalia(); } catch { st.regioni = null; }
     m.addSource("atlante", { type: "image", url: vuota(), coordinates: angoli(0.4, 0.3, 0.41, 0.31) });
     m.addLayer({ id: "atlante", type: "raster", source: "atlante", paint: { "raster-opacity": 0.4, "raster-fade-duration": 0, "raster-resampling": "linear" } }, primoConfine(m));
+    iconaCroce(m);
+    m.addSource("punti-meteo", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    m.addLayer({ id: "punti-meteo", type: "symbol", source: "punti-meteo",
+      layout: { visibility: "none", "icon-image": "croce-punto", "icon-allow-overlap": false, "icon-ignore-placement": false, "icon-padding": 3 } });
     if (window.EUGENIO_STRATI) {
       try { st.strati = await window.EUGENIO_STRATI.aggiungi(m, { caselle: $("caselle-strati"), legenda: $("legenda-strati"), sotto: () => primoConfine(m) }); } catch { /* strati non disponibili */ }
     }
