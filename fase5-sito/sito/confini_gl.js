@@ -19,7 +19,7 @@
 //                                   per le pagine che colorano i comuni (Stato della rete elettrica, 17/11/2026)
 //  await C.provinceRegione("08")    FeatureCollection delle province (cod a 3 cifre, sigla, nome)
 //  await C.regioniItalia()          FeatureCollection delle regioni (cod, nome, bbox), lon/lat; per le etichette e la
-//                                   maschera dell'Atlante meteo (06/12/2026)
+//                                   maschera dell'Atlante meteo dettagliato (06/12/2026)
 //  C.ITALIA                         riquadro dell'Italia
 //  C.ATTRIBUZIONE                   testo per la mappa e per le immagini scaricate
 (function () {

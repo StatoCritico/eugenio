@@ -1,6 +1,6 @@
-"""Clima e meteo › «Atlante meteo» (atlante-meteo.html, atlante_meteo.js; 06/12/2026, richiesta di Paolo).
+"""Clima e meteo › «Atlante meteo dettagliato» (atlante-meteo.html, atlante_meteo.js; 06/12/2026, richiesta di Paolo).
 
-Sui file: voce di menu dopo Previsioni (sperimentale), avviso sperimentale, licenze, niente dati di mercato.
+Sui file: voce di menu dopo Previsioni (senza «S» né avviso sperimentale: Paolo, 06/12 alle 09:52), licenze, niente dati di mercato.
 In Chromium (si salta se Playwright o Chromium non ci sono), senza rete, con /api/… intercettate e un punto meteo
 sintetico per ogni comune d'Italia (dai file dati/mappa del sito):
   - mappa su tutta Italia con i colori (sorgente «image»), scala graduata sopra la mappa, opacità predefinita 40 %;
@@ -44,8 +44,9 @@ def test_menu_file_e_licenze():
     clima = [v["pagina"] for v in gruppi["clima"]["voci"]]
     assert clima.index("atlante-meteo.html") == clima.index("previsioni.html") + 1
     s = _t("atlante-meteo.html")
-    assert "<h1>Atlante meteo</h1>" in s and '<p class="gruppo-servizio">Clima e meteo</p>' in s
-    assert "Servizio sperimentale non ancora verificato" in s
+    assert "<h1>Atlante meteo dettagliato</h1>" in s and '<p class="gruppo-servizio">Clima e meteo</p>' in s
+    assert "Servizio sperimentale non ancora verificato" not in s            # (Paolo, 06/12 alle 09:52)
+    assert "Atlante meteo dettagliato <span" not in t
     assert 'id="opacita" type="range" min="0" max="100" step="5" value="40"' in s
     for k in ("Settimana", "Mese", "Anno", "Media", "Picco massimo", "Picco minimo", "Confidenza 95 %", "Confidenza 99 %",
               ">Calcola<", "Indietro", "Avanti", "Anima", 'id="step" type="number" min="0.2" max="10" step="0.1" value="1"',
@@ -286,6 +287,11 @@ def test_mappa_nomi_valori_periodi(base, browser):
     csv = Path(d.value.path()).read_text(encoding="utf-8-sig")
     assert csv.startswith("Fonte: EuGEnio – eugenio.statocritico.it") and "CC BY 4.0" in csv and "istat;comune;provincia;lat;lon;dicembre 2025" in csv
     assert "novembre 2026 (2026-11-01 – 2026-11-30)" in csv and "Confidenza 95 %" in csv
+    # nomi senza riquadro (Paolo, 06/12 alle 09:52)
+    pg.check("#strato-nomi")
+    pg.wait_for_selector(".etichetta-atlante")
+    st_ = pg.evaluate("(()=>{const s=getComputedStyle(document.querySelector('.etichetta-atlante'));return [s.backgroundColor,s.borderTopWidth,s.textShadow]})()")
+    assert st_[0] in ("rgba(0, 0, 0, 0)", "transparent") and st_[1] == "0px" and st_[2] != "none"
     assert pg.errori == []
     ctx.close()
 

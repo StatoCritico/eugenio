@@ -1,4 +1,4 @@
-"""Prove di «Atlante meteo» (servizio/atlante.py, 06/12/2026) su una cartella dati sintetica.
+"""Prove di «Atlante meteo dettagliato» (servizio/atlante.py, 06/12/2026) su una cartella dati sintetica.
 
   cd fase4-server && python -m pytest tests/test_atlante.py -q
 """

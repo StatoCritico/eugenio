@@ -103,7 +103,7 @@ sito/
                     dal vivo, cabine del comune, mappa) e analisi_pubbliche.js (energia condivisa)
   collegamento.js   «Collegamento a questa simulazione» (20/11/2026): scelte della pagina nella query string, riquadro con
                     l'indirizzo e «Copia» in fondo al pannello; inventario delle pagine qui sotto, regole in README_stile.md
-  atlante-meteo.html Clima e meteo › Atlante meteo (06/12/2026, sperimentale, non ancora pubblicata): atlante_meteo.js
+  atlante-meteo.html Clima e meteo › Atlante meteo dettagliato (06/12/2026, non ancora pubblicata): atlante_meteo.js
                     (superficie a colori dai punti meteo, nomi a un livello, scala, opacità, periodo), rotte /api/atlante/…
 costruisci_dpr412.py  rigenera dati/dpr412.* (Normattiva + elenchi ISTAT di comuni, soppressi e variazioni)
 abbinamento_dpr412.md scelte e casi dell'abbinamento al codice ISTAT attuale (refusi, fusioni, cambi di nome)
@@ -310,10 +310,10 @@ sulla voce si apre la pagina, aprendo anche il relativo menu in alto in orizzont
   `test_home_browser.py` (23/11: scena nella finestra e solo bersagli attivi, titoli a turno, descrizione, scheda
   flottante e menu fissato, pagina di un altro gruppo, tema chiaro e vecchi indirizzi, telefono a 375 px senza sbordare).
 
-## Clima e meteo › Atlante meteo (06/12/2026, richiesta di Paolo; sperimentale, non ancora pubblicata)
+## Clima e meteo › Atlante meteo dettagliato (06/12/2026, richiesta di Paolo; non ancora pubblicata)
 
-Pagina `atlante-meteo.html` con `atlante_meteo.js`, nel menu dopo Previsioni con la «S»; rotte `/api/atlante/catalogo`,
-`/punti`, `/valori` (README della fase 4, «Atlante meteo»). Struttura delle altre pagine: mappa e comandi a sinistra,
+Pagina `atlante-meteo.html` con `atlante_meteo.js`, nel menu dopo Previsioni, **non sperimentale** (niente «S» né avviso: Paolo, 06/12 alle 09:52); rotte `/api/atlante/catalogo`,
+`/punti`, `/valori` (README della fase 4, «Atlante meteo dettagliato»). Struttura delle altre pagine: mappa e comandi a sinistra,
 scelte a destra.
 - **Mappa**: si apre su tutta Italia (con `?lat=&lon=&z=` sul punto); piccola mappa accanto al titolo → regione; zoom con
   la rotella, spostamento col mouse, rotazione spenta. Livelli dal basso: contesto Sentinel-2 e ortofoto (fonte migliore
@@ -331,7 +331,8 @@ scelte a destra.
   divergenti blu – grigio – rosso con il grigio a metà tra minimo e massimo (non a 0 °C).
 - **Valore sotto il mouse**: dopo 0,1 s di mouse fermo, sotto la mappa: coordinate, valore (con «stima interpolata» da
   vicino) e punto meteo più vicino con la distanza. Fuori dall'Italia «nessun valore».
-- **Nomi a un livello** (marcatori HTML, pulsanti): regioni sotto lo zoom 6,8, province fino al 9, comuni oltre (al centro
+- **Nomi a un livello** (marcatori HTML, pulsanti **senza riquadro**, solo testo con un alone del colore della carta per
+  leggerli senza coprire la mappa: Paolo, 06/12 alle 09:52): regioni sotto lo zoom 6,8, province fino al 9, comuni oltre (al centro
   del comune il punto meteo); nomi sovrapposti saltati, prima i più grandi, provando sei posizioni intorno al centro. Un clic
   su una regione la inquadra (zoom 7–8,7) e mostra **solo** le sue province; su una provincia (zoom 9,1–12) **solo** i suoi
   comuni; su un comune lo inquadra e scrive il valore nel suo punto meteo. Tornando indietro con lo zoom o uscendo dalla

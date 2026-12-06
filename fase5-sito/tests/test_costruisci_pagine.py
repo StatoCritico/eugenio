@@ -607,8 +607,8 @@ def test_etichette_brevi_nelle_tendine():
     # Modelli 3D, Trasformazioni (UTA), Ore di funzionamento, Carichi latenti, Cabine primarie, Stato della rete
     # elettrica, Produzione e consumi di elettricità, Carichi elettrici: restano 7 «S»; (24/11/2026) + Fotovoltaico › CER –
     # Sviluppo impianti FV: 8; (30/11/2026) + Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: 9;
-    # (06/12/2026) + Clima e meteo › Atlante meteo: 10
-    assert len(s) == pannello.count(">sperimentale<") == 10 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 6
+    # (06/12/2026) Clima e meteo › Atlante meteo dettagliato non sperimentale (Paolo, 09:52): restano 9
+    assert len(s) == pannello.count(">sperimentale<") == 9 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 6
     assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 14
     assert tendine.count('fill="#f5c400"') == 16 and tendine.count('stroke="#1a1a1a"') >= 18      # giallo con il bordo scuro
     css = (QUI / "sito" / "stile.css").read_text(encoding="utf-8")
