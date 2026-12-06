@@ -908,6 +908,35 @@ Center, storico che riprende dallo stato, Download Center fermo, email dopo 3 gi
 non è pronto o i file sono pochi (o manca `italia.json`), email dopo due mesi senza risposta, `carichi` assente/non
 pronto/pubblicato, lavori nel ciclo e nei comandi, nessun catalogo di mercato, un aggiornamento alla volta, mesi vecchi dell'IMCEI senza dati saltati.
 
+## Atlante meteo (06/12/2026, non ancora pubblicato)
+
+Dati della pagina Clima e meteo › «Atlante meteo» (`atlante-meteo.html`, sperimentale): una grandezza meteo a colori su
+tutta Italia, una «vista» per settimana, mese o anno, con tutti i punti meteo del server (uno per comune,
+`comuni.parquet`). Modulo `servizio/atlante.py`, nessun lavoro del worker, nessun file nuovo: legge `giornaliero.parquet`
+(storico ERA5 corretto, dal 2015) e `previsioni/ultima.parquet` (previsione del sito).
+
+| rotta | risposta |
+|---|---|
+| `GET /api/atlante/catalogo` | grandezze (le 12 colonne di `giornaliero.parquet`, con unità e calcoli possibili), calcoli, per ogni tipo di periodo quanti se ne possono chiedere all'indietro, `max_viste` (60), `primo`, `ultimo_storico`, `oggi`, numero e `firma` dei punti |
+| `GET /api/atlante/punti` | `[istat, nome, provincia, lat, lon]` dei comuni serviti (`REGIONI`), in ordine di codice, con la `firma` |
+| `GET /api/atlante/valori?variabile=…&calcolo=…&periodo=settimana\|mese\|anno&da=K1&a=K2` | le viste da K1 a K2 periodi indietro (0 = in corso), in ordine di tempo; per ognuna etichetta, date, giorni misurati, previsti e di clima medio, `min`, `max` e un valore per punto (stesso ordine di `/punti`); `min` e `max` di tutte le viste per una scala comune |
+
+Periodi (decisione di Paolo del 06/12/2026, 09:25): settimana da lunedì a domenica, mese e anno di calendario, contati da
+oggi. Calcoli sui valori giornalieri del periodo: `media`, `massimo` (picco), `minimo` (picco), `p95` e `p99`
+(«confidenza 95 % / 99 %», letta come **percentile**: valore non superato nel 95 % / 99 % dei giorni del periodo, da
+confermare con Paolo) e `totale` solo per pioggia, neve, radiazione e gradi giorno; per queste grandezze gli altri calcoli
+sono valori al giorno (unità «… al giorno», °C per i gradi giorno). Un punto con meno dell'80 % dei giorni del periodo resta
+`null`; il totale è la media dei giorni con dato × i giorni. I giorni dopo l'ultimo dello storico prendono la previsione
+giornaliera del sito (giorni con almeno 20 ore, solo i comuni di `REGIONI_AGGIORNATE`) e, dove manca, il **clima medio**:
+media dello stesso giorno dell'anno negli ultimi 10 anni con una media mobile di 7 giorni.
+
+Lo storico si legge **un row group alla volta** (giornaliero a blocchi); somme, picchi e percentili per punto e vista si
+calcolano blocco per blocco (percentili con un solo ordinamento su chiave × ampiezza + valore). Misurato su un file
+sintetico nazionale (7.896 comuni × 4.350 giorni, PC di prova): 12 mesi di medie 1,1 s, 10 anni di percentili 3,3 s, 53
+settimane con quella in corso 6,3 s (clima medio calcolato la prima volta e poi tenuto in memoria), memoria massima
+~0,5 GB; sul server ARM aspettarsi il doppio. Un calcolo alla volta (semaforo), ultimi 48 risultati in memoria finché i file
+non cambiano. Limite per IP `ATLANTE_ORA` (300 richieste all'ora, `.env` facoltativo). Prove: `tests/test_atlante.py`.
+
 ## Dati pluviometrici (22/11/2026)
 
 Dati della pagina Clima e meteo › «Dati pluviometrici» (`pluviometria.html`, sperimentale), della casella «Pioggia

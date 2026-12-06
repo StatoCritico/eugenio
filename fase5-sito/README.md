@@ -103,6 +103,8 @@ sito/
                     dal vivo, cabine del comune, mappa) e analisi_pubbliche.js (energia condivisa)
   collegamento.js   «Collegamento a questa simulazione» (20/11/2026): scelte della pagina nella query string, riquadro con
                     l'indirizzo e «Copia» in fondo al pannello; inventario delle pagine qui sotto, regole in README_stile.md
+  atlante-meteo.html Clima e meteo › Atlante meteo (06/12/2026, sperimentale, non ancora pubblicata): atlante_meteo.js
+                    (superficie a colori dai punti meteo, nomi a un livello, scala, opacità, periodo), rotte /api/atlante/…
 costruisci_dpr412.py  rigenera dati/dpr412.* (Normattiva + elenchi ISTAT di comuni, soppressi e variazioni)
 abbinamento_dpr412.md scelte e casi dell'abbinamento al codice ISTAT attuale (refusi, fusioni, cambi di nome)
 costruisci_mappa.py  genera dati/mappa/ dai confini Gramscii (versione bloccata) e da comuni.parquet nazionale
@@ -214,6 +216,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `elettricita.html` | elettricita.js | a | regione o vista=italia, modo (già; dal 21/11/2026 anche `emissioni`), inizio e fine (dal 22/11/2026; `anno` dei collegamenti vecchi = un anno solo), barre, fondo, ortofoto |
 | `rete-elettrica.html` | rete_elettrica.js | a | regione, comune (già), criticita, altri, cabine, interruzioni, ortofoto; prova=1 resta |
 | `pluviometria.html` | pluviometria.js | a | durata, passo, secondi, fine (null = ultimo dato), lat, lon, pioggia, interruzioni, ortofoto (22/11/2026) |
+| `atlante-meteo.html` | atlante_meteo.js | a | grandezza, periodo, calcolo, da, a, vista, step, lat, lon, z (solo lontano dall'Italia intera), opacita, ortofoto, confini, nomi, particelle, contorni (06/12/2026, non pubblicata) |
 | `ortofoto.html` | ortofoto.js | a | lat, lon, z, fonte (già), archivio, particelle, contorni (lo spostamento manuale della foto resta nella scheda) |
 | `edifici-pubblici.html` | edifici_pubblici.js, pubblici_enti.js | a | lat, lon, z, ref o bene (già), tipi, enti, ortofoto, fonte, particelle, contorni; dal 22/11/2026 modo (`enti`), sel (chiavi degli enti nell'ordine dei colori), ruolo, natura, ordina (`colonna:asc|desc`), tipo_ente, regione_ente (secondari) |
 | `aria-trasformazioni.html` | aria_trasformazioni.js | a | comune (già), anni, inverno, estate, diagramma, uta (dati e sequenze diversi dai predefiniti, JSON compatto) |
@@ -310,6 +313,47 @@ sulla voce si apre la pagina, aprendo anche il relativo menu in alto in orizzont
 - Prove: `test_costruisci_pagine.py::test_pagina_iniziale` (parti, schede, righe, voci, redirect, novità) e
   `test_home_browser.py` (23/11: scena nella finestra e solo bersagli attivi, titoli a turno, descrizione, scheda
   flottante e menu fissato, pagina di un altro gruppo, tema chiaro e vecchi indirizzi, telefono a 375 px senza sbordare).
+
+## Clima e meteo › Atlante meteo (06/12/2026, richiesta di Paolo; sperimentale, non ancora pubblicata)
+
+Pagina `atlante-meteo.html` con `atlante_meteo.js`, nel menu dopo Previsioni con la «S»; rotte `/api/atlante/catalogo`,
+`/punti`, `/valori` (README della fase 4, «Atlante meteo»). Struttura delle altre pagine: mappa e comandi a sinistra,
+scelte a destra.
+- **Mappa**: si apre su tutta Italia (con `?lat=&lon=&z=` sul punto); piccola mappa accanto al titolo → regione; zoom con
+  la rotella, spostamento col mouse, rotazione spenta. Livelli dal basso: contesto Sentinel-2 e ortofoto (fonte migliore
+  nel punto, casella «Ortofoto», accesa), **colori** (sorgente MapLibre `image` id `atlante`, ridisegnata a ogni fine
+  movimento con un margine del 15 % per lato), particelle e contorni degli edifici (`strati_gl.js`, sopra i colori),
+  confini ISTAT (casella), nomi (casella). Righello, immagine scaricabile (senza i nomi, che sono marcatori HTML).
+- **Superficie**: tutti i punti meteo del server (`/api/atlante/punti`) in una griglia di celle da 25 km; da lontano ogni
+  pixel (passo 2 px) prende il valore del punto più vicino; **dallo zoom 8** (`ZOOM_INTERP`) media pesata 1/d² degli 8
+  punti più vicini (passo 3 px) e in basso a sinistra «Interpolazione attiva…». Niente colore oltre 25 km dal punto più
+  vicino e fuori dall'Italia (maschera con le regioni di `dati/mappa/italia.json`, `C.regioniItalia()` aggiunta a
+  `confini_gl.js`). **Opacità** 0–100 %, predefinita 40 %.
+- **Scala** sopra la mappa: barra a gradiente con le tacche (passo «bello»), titolo con grandezza, aggregazione, unità e
+  periodo. Scale sequenziali a una tinta, chiaro → scuro (pioggia e gradi giorno di riscaldamento blu, radiazione arancio,
+  vento acqua, neve viola, umidità verde, nuvolosità grigio-blu, gradi giorno di raffrescamento rosso); temperature
+  divergenti blu – grigio – rosso con il grigio a metà tra minimo e massimo (non a 0 °C).
+- **Valore sotto il mouse**: dopo 0,1 s di mouse fermo, sotto la mappa: coordinate, valore (con «stima interpolata» da
+  vicino) e punto meteo più vicino con la distanza. Fuori dall'Italia «nessun valore».
+- **Nomi a un livello** (marcatori HTML, pulsanti): regioni sotto lo zoom 6,8, province fino al 9, comuni oltre (al centro
+  del comune il punto meteo); nomi sovrapposti saltati, prima i più grandi, provando sei posizioni intorno al centro. Un clic
+  su una regione la inquadra (zoom 7–8,7) e mostra **solo** le sue province; su una provincia (zoom 9,1–12) **solo** i suoi
+  comuni; su un comune lo inquadra e scrive il valore nel suo punto meteo. Tornando indietro con lo zoom o uscendo dalla
+  zona (30 % di margine) si torna ai nomi della vista.
+- **Scelte** (interfaccia rivista da Paolo il 06/12/2026 alle 09:25): grandezza (radio per gruppo, una sola); **periodo**
+  di ogni vista (Settimana, Mese, Anno); **calcolo** sui giorni del periodo (Media, Picco massimo, Picco minimo,
+  Confidenza 95 % e 99 % = percentile, Totale solo per pioggia, neve, radiazione e gradi giorno, spento per le altre);
+  **periodi da mostrare** col cursore a due indicatori (`cursore_periodo.js`; a sinistra il periodo più lontano, a destra
+  quello in corso; valori da 1 perché il modulo tratta lo 0 come «non dato»; al più 60: l'indicatore fermo segue quello che
+  si muove); predefiniti mese, media, da 12 mesi fa al mese scorso (anni: da 10 a 1). Pulsanti **Calcola** (una richiesta
+  con tutte le viste, mostra la più recente), **◀ Indietro** e **Avanti ▶** (una vista), **▶ Anima** (in ciclo dalla prima,
+  ogni **Step** secondi, predefinito 1; «❚❚ Ferma»); Indietro, Avanti e Anima calcolano da sé se le scelte sono cambiate.
+  Scala dei colori **comune a tutte le viste** (minimo e massimo della richiesta). Riepilogo della vista (giorni misurati,
+  previsti e di clima medio, minimo e massimo con il comune); CSV con una colonna per periodo (citazione in riga 1, `;` e
+  virgola decimale, licenza CC BY 4.0).
+- **Collegamento**: `?grandezza=…&periodo=…&calcolo=…&da=K1&a=K2&vista=N&step=…&lat=…&lon=…&z=…&opacita=…&ortofoto=0|1&confini=0|1&nomi=0|1`
+  (la vista della mappa solo lontano dall'Italia intera).
+- Prove: `tests/test_atlante_browser.py` (punti sintetici per tutti i comuni dai file `dati/mappa`, rotte intercettate).
 
 ## Clima e meteo › Dati pluviometrici (22/11/2026, richiesta di Paolo; sperimentale, release `v2026.11.22b`, versione 20261122b)
 
