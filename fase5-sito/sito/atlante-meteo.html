@@ -196,6 +196,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <label class="casella-strato"><input id="strato-nomi" type="checkbox" checked data-collegamento="nomi"> Nomi</label>
       </div>
       <div id="posto-righello"></div>
+      <button class="bottone secondario contagocce" id="contagocce" type="button" aria-pressed="false" title="Scegli un punto della mappa: la sequenza dei valori del punto meteo più vicino"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3c3 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.8 6-11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Contagocce</button>
       <label class="opacita-atlante">Opacità dei colori <input id="opacita" type="range" min="0" max="100" step="5" value="40" data-collegamento="opacita" aria-describedby="opacita-valore"> <output id="opacita-valore" for="opacita">40 %</output></label>
     </div>
     <p class="attribuzione-ortofoto" id="attribuzione-ortofoto" aria-live="polite"></p>
@@ -248,8 +249,21 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       </div>
     </div>
 
+    <div class="passo" id="passo-soglie">
+      <h2><span class="n">3</span>Soglie (facoltative)</h2>
+      <p class="aiuto">Con una soglia la mappa colora solo le zone oltre la soglia: sotto la soglia inferiore, sopra quella
+        superiore, o tutte e due (fuori dalla fascia tra le due). Vuote = tutta la mappa. Valgono per tutte le viste e si
+        applicano subito, senza ricalcolare.</p>
+      <div class="riga-campi campi-soglie">
+        <label>Soglia inferiore <input id="soglia-min" type="text" inputmode="decimal" autocomplete="off" placeholder="nessuna" data-collegamento="sotto"> <span class="unita-soglia"></span></label>
+        <label>Soglia superiore <input id="soglia-max" type="text" inputmode="decimal" autocomplete="off" placeholder="nessuna" data-collegamento="sopra"> <span class="unita-soglia"></span></label>
+        <button class="bottone secondario" id="soglie-via" type="button">Togli le soglie</button>
+      </div>
+      <div class="messaggio" id="messaggio-soglie" role="status" aria-live="polite"></div>
+    </div>
+
     <div class="passo" id="passo-viste">
-      <h2><span class="n">3</span>Periodi da mostrare</h2>
+      <h2><span class="n">4</span>Periodi da mostrare</h2>
       <div class="cursore-anno cursore-periodo" role="group" aria-labelledby="viste-etichetta">
         <span id="viste-etichetta">Da <b id="viste-scelte">–</b></span>
         <span class="cursore-riga"><span id="viste-min"></span>
@@ -272,15 +286,24 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="messaggio" id="messaggio-periodo" role="status" aria-live="polite"></div>
     </div>
 
+    <div class="passo" id="passo-contagocce">
+      <h2><span class="n">5</span>Contagocce</h2>
+      <p class="aiuto">Premi «Contagocce» sotto la mappa e fai clic su un punto: qui compare la sequenza dei valori del
+        punto meteo più vicino per tutti i periodi scelti (grandezza, calcolo e periodi di questa pagina), da scaricare in
+        CSV. Ogni clic sceglie un punto nuovo; un secondo clic sul pulsante lo spegne.</p>
+      <div id="goccia" aria-live="polite"><p class="aiuto">Nessun punto scelto.</p></div>
+      <div class="riga-campi"><button class="bottone secondario" id="scarica-goccia" type="button" disabled>Scarica la sequenza del punto (CSV)</button></div>
+    </div>
+
     <div class="passo" id="passo-dati">
-      <h2><span class="n">4</span>Dati della mappa</h2>
+      <h2><span class="n">6</span>Dati della mappa</h2>
       <dl class="scheda-rete" id="riepilogo-atlante"><dt>Stato</dt><dd>caricamento…</dd></dl>
       <div class="riga-campi"><button class="bottone secondario" id="scarica-csv" type="button" disabled>Scarica i valori dei punti, una colonna per periodo (CSV)</button></div>
       <div class="messaggio" id="messaggio-dati" role="status" aria-live="polite"></div>
     </div>
 
     <div class="passo" id="passo-regole">
-      <h2><span class="n">5</span>Come leggere la mappa</h2>
+      <h2><span class="n">7</span>Come leggere la mappa</h2>
       <ul>
         <li><b>I punti</b>: il sito ha un punto meteo per ogni comune, nel baricentro degli edifici (dove si consuma energia),
           non nel centro geometrico né sulla cima più alta. La mappa usa tutti i punti che il server ha.</li>
@@ -302,6 +325,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <li><b>Colori</b>: la scala sopra la mappa va dal valore più basso al più alto del periodo; per le temperature il
           grigio sta a metà tra i due estremi, non a 0 °C. L'opacità sotto la mappa schiarisce i colori per vedere l'ortofoto;
           particelle, edifici e confini restano sopra.</li>
+        <li><b>Contagocce</b>: prende il valore del punto meteo più vicino al clic (non quello interpolato) in ogni
+          periodo della sequenza; nella tabella e nel CSV anche i giorni misurati, previsti e di clima medio.</li>
+        <li><b>Soglie</b>: con la soglia inferiore restano colorate solo le zone con un valore più basso, con la superiore
+          solo quelle con un valore più alto; con tutte e due le zone fuori dalla fascia. Sulla scala la parte nascosta è
+          grigia. Il valore sotto il mouse si legge anche nelle zone non colorate.</li>
       </ul>
     </div>
   </section>
