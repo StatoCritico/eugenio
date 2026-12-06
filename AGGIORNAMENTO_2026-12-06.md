@@ -59,7 +59,7 @@ del PDF non fa più perdere l'analisi. Prove: 73 passate con fpdf2 2.8.9 e 2.9.0
 ## 3. Parte C – Seguito della parte B (server)
 
 I passi sono in `AGGIORNAMENTO_2026-12-04.md`. Tre regole valgono per tutti i gruppi:
-- **All'inizio di ogni gruppo** (e a ogni «Permission denied"):
+- **All'inizio di ogni gruppo** (e a ogni «Permission denied»):
 
   ```bash
   sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp
