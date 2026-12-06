@@ -364,6 +364,10 @@ scelte a destra.
   i giorni misurati/previsti/clima medio e ● per i valori oltre le soglie; un clic su una riga mostra quella vista. «Scarica
   la sequenza del punto (CSV)»: citazione, grandezza, calcolo, punto scelto e punto meteo (ISTAT, coordinate, distanza),
   soglie, una riga per periodo, licenza CC BY 4.0. Si aggiorna da solo a ogni «Calcola».
+  **Croci dei punti** (Paolo, 06/12 alle 15:45): col contagocce acceso uno strato `symbol` `punti-meteo` (icona
+  `croce-punto` disegnata in un canvas, niente font) segna i punti meteo con un valore nella vista;
+  `icon-allow-overlap: false`, così da lontano MapLibre ne mostra solo una parte e avvicinandosi compaiono tutte; i nomi
+  dei comuni scendono sotto il punto per non coprire la croce.
 - **Collegamento**: `?grandezza=…&periodo=…&calcolo=…&da=K1&a=K2&vista=N&step=…&sotto=…&sopra=…&goccia=ISTAT&lat=…&lon=…&z=…&opacita=…&ortofoto=0|1&confini=0|1&nomi=0|1`
   (la vista della mappa solo lontano dall'Italia intera).
 - Prove: `tests/test_atlante_browser.py` (punti sintetici per tutti i comuni dai file `dati/mappa`, rotte intercettate).
