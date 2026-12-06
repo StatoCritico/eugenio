@@ -42,7 +42,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <nav class="menu-pannello" aria-label="Menu completo">
         <h2>Servizi</h2>
         <details class="pannello-gruppo" data-gruppo="clima"><summary>Clima e meteo</summary>
-          <ul><li><a href="dati.html">Dati climatici</a></li><li><a href="legge10.html">Legge 10</a></li><li><a href="pluviometria.html">Dati pluviometrici</a></li><li><a href="previsioni.html">Previsioni</a></li><li><a href="edificio-clima.html">Cambiamento climatico</a></li><li><a href="dati-per-email.html">Newsletter e avvisi</a></li></ul>
+          <ul><li><a href="dati.html">Dati climatici</a></li><li><a href="legge10.html">Legge 10</a></li><li><a href="pluviometria.html">Dati pluviometrici</a></li><li><a href="previsioni.html">Previsioni</a></li><li><a href="atlante-meteo.html">Atlante meteo <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-clima.html">Cambiamento climatico</a></li><li><a href="dati-per-email.html">Newsletter e avvisi</a></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="patrimonio"><summary>Territorio</summary>
           <ul><li><a href="patrimonio.html">Patrimonio</a></li><li><a href="edifici-pubblici.html">Edifici pubblici</a></li><li><a href="ortofoto.html">Ortofoto</a></li><li><a href="lidar.html">LiDAR <span class="cantiere">in sviluppo</span></a></li><li><a href="modelli3d.html">Modelli 3D</a></li><li><a href="importa-dxf-ifc.html">Importa DXF/IFC <span class="cantiere prova">sperimentale</span></a></li><li><a href="aggiungi-dbtr.html">Aggiungi edifici (DB topografico) <span class="cantiere prova">sperimentale</span></a></li><li><a href="dbtr-istruzioni.html">Scaricare i DB topografici</a></li><li><a href="visure.html">Visure <span class="cantiere">in sviluppo</span></a></li></ul>
@@ -87,6 +87,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
             <li><a href="legge10.html">Legge 10</a></li>
             <li><a href="pluviometria.html">Dati pluviometrici</a></li>
             <li><a href="previsioni.html">Previsioni</a></li>
+            <li><a href="atlante-meteo.html">Atlante meteo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
             <li><a href="edificio-clima.html">Cambiamento climatico</a></li>
             <li><a href="dati-per-email.html">Newsletter e avvisi</a></li>
           </ul></details></li>
@@ -231,6 +232,20 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     <li>Un tecnico vuole vedere se i guasti alla rete elettrica di una notte di maltempo in Romagna sono arrivati con la
       pioggia: in <a href="pluviometria.html">Dati pluviometrici</a> accende le interruzioni, sceglie 24 ore con passo di 3 ore
       e avvia l'animazione. I dati servono a fini statistici, non come allerta.</li>
+  </ul>
+
+  <h3>Atlante meteo <span class="cantiere prova">sperimentale</span></h3>
+  <ul class="esempi-casi">
+    <li>Un energy manager con sedi in tutta Italia vuole sapere dove l'inverno appena passato è stato più freddo: apre
+      <a href="atlante-meteo.html">Atlante meteo</a>, sceglie i gradi giorno di riscaldamento, «Mese» e «Totale del
+      periodo» per gli ultimi 12 mesi, preme «Anima» e poi fa clic sui nomi della regione e della provincia per vedere i
+      comuni delle sue sedi.</li>
+    <li>Un impiantista cerca la temperatura da usare per un'unità esterna: sceglie la temperatura massima, «Anno» e
+      «Confidenza 99 %» sugli ultimi 10 anni in <a href="atlante-meteo.html">Atlante meteo</a> e legge il valore del suo
+      comune con «Indietro» e «Avanti».</li>
+    <li>Un progettista vuole confrontare la radiazione solare dell'ultimo anno tra la costa e l'Appennino: in
+      <a href="atlante-meteo.html">Atlante meteo</a> sceglie la radiazione globale, «Anno» e «Totale del periodo» da 1 a 5 anni fa, si avvicina alla zona
+      (da vicino i valori sono interpolati tra i punti meteo) e legge il valore fermando il mouse sulla mappa.</li>
   </ul>
 
   <h3>Cambiamento climatico <span class="cantiere prova">sperimentale</span></h3>

@@ -2186,3 +2186,43 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .confronto-vincoli { margin-top: var(--s4); padding-top: var(--s2); border-top: 2px solid var(--linea); }
 .confronto-vincoli h3 { font: 700 var(--c-m)/1.25 var(--titoli); margin: 0 0 var(--s2); }
 .confronto-vincoli .questa td:first-child { font-weight: 700; }
+
+/* Clima e meteo › Atlante meteo (06/12/2026): scala dei colori sopra la mappa, avviso d'interpolazione in basso a
+   sinistra dentro la mappa, valore sotto il mouse sotto la mappa, nomi a un livello (marcatori), opacità dei colori */
+@media (min-width: 861px) { .pagina-atlante .mappa-area > * { flex-shrink: 0; } }
+.pagina-atlante .mappa-area .mappa-dettaglio { flex: none; position: relative; }
+.scala-atlante { margin: var(--s2) 0 var(--s1); min-height: 3.4rem; }
+.scala-atlante .scala-titolo { margin: 0 0 .25rem; font-weight: 600; font-size: var(--c-s, .9rem); }
+.scala-barra { height: 14px; border-radius: 4px; border: 1px solid var(--linea); }
+.scala-tacche { position: relative; height: 1.2rem; margin: 2px .6rem 0; font-size: .78rem; color: var(--tenue); }
+.scala-tacca { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scala-tacca::before { content: ""; position: absolute; left: 50%; top: -4px; height: 4px; border-left: 1px solid var(--tenue); }
+.scala-nota { margin: .2rem 0 0; }
+.avviso-interpolazione { position: absolute; left: 8px; bottom: 34px; z-index: 3; margin: 0; padding: .25rem .55rem; max-width: 70%;
+  font-size: .8rem; border-radius: 4px; background: color-mix(in srgb, var(--foglio) 88%, transparent); color: var(--inchiostro);
+  border: 1px solid var(--linea); pointer-events: none; }
+.valore-atlante { margin: var(--s1) 0 0; min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.comandi-atlante { align-items: center; }
+.opacita-atlante { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.opacita-atlante input[type="range"] { width: 9rem; }
+.opacita-atlante output { min-width: 3.2rem; font-variant-numeric: tabular-nums; }
+.etichetta-atlante { font: 600 .74rem/1.2 var(--testo, inherit); padding: .12rem .4rem; border-radius: 3px; cursor: pointer; white-space: nowrap;
+  color: var(--inchiostro); background: color-mix(in srgb, var(--foglio) 82%, transparent); border: 1px solid var(--linea); }
+.etichetta-atlante:hover, .etichetta-atlante:focus-visible { border-color: var(--primario); outline: none; }
+.etichetta-atlante.livello-regione { font-size: .8rem; font-weight: 700; padding: .14rem .45rem; }
+.etichetta-atlante.livello-provincia { font-size: .8rem; }
+.etichetta-atlante.livello-comune { font-weight: 500; font-size: .7rem; padding: .08rem .3rem; }
+.scelta-grandezza .scelta-gruppo { margin: var(--s2) 0 .15rem; font-weight: 600; font-size: .85rem; color: var(--tenue); }
+.scelta-grandezza .scelta-voci { display: flex; flex-direction: column; gap: .15rem; }
+.periodi-pronti { flex-wrap: wrap; gap: var(--s1); margin-bottom: var(--s2); }
+.periodi-pronti .bottone[aria-pressed="true"] { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); }
+.pagina-atlante .cursore-periodo { width: 100%; }
+.pagina-atlante #tipo-periodo { margin-bottom: var(--s2); }
+.pagina-atlante #tipo-periodo label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.pagina-atlante #tipo-periodo input, .scelta-calcolo input { accent-color: var(--primario); }
+.scelta-calcolo { display: flex; flex-direction: column; gap: .2rem; }
+.scelta-calcolo .spento { opacity: .5; }
+.comandi-viste { flex-wrap: wrap; gap: var(--s1); align-items: center; margin-top: var(--s2); }
+.comandi-viste input[type="number"] { width: 4.2rem; }
+.vista-corrente { font-weight: 600; margin: var(--s2) 0 0; min-height: 1.4em; }
+.comandi-viste label { display: inline-flex; align-items: center; gap: .35rem; flex-direction: row; white-space: nowrap; }
