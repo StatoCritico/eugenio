@@ -1,0 +1,14 @@
+/* Feed Atom delle Novità (novita.xml) aperto nel browser (07/12/2026, richiesta di Paolo): un foglio CSS sull'XML, perché
+   l'XSLT non è più supportato dai Chromium recenti. Mostra il titolo (con la data) di ogni voce; il testo completo con i
+   collegamenti è nella pagina novita.html. I lettori di feed ignorano questo file. */
+feed { display: block; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; font: 16px/1.5 system-ui, -apple-system, "Segoe UI",
+  Roboto, sans-serif; color: #1d1d1f; background: #fafaf8; }
+feed::before { content: "Questo è il feed Atom delle novità di EuGEnio: per riceverle, copia l'indirizzo di questa pagina nel tuo lettore di feed. Il testo completo, con i collegamenti, è nella pagina eugenio.statocritico.it/novita.html.";
+  display: block; margin: 0 0 1.2rem; padding: .6rem .8rem; background: #fff4ee; border: 1px solid #f0c3ad; border-radius: 6px; font-size: .95rem; }
+feed > title { display: block; font-size: 1.8rem; font-weight: 700; margin: 0 0 .2rem; }
+feed > subtitle { display: block; padding-bottom: .8rem; margin-bottom: 1rem; border-bottom: 2px solid #e4572e; }
+id, link, author, icon, updated, summary, content { display: none; }
+entry { display: block; padding: .7rem 0 .9rem; border-bottom: 1px solid #ddd; }
+entry > title { display: block; font-size: 1.1rem; font-weight: 700; color: #b5401d; }
+@media (prefers-color-scheme: dark) { feed { background: #1c1b1a; color: #eee; } feed::before { background: #2a211d; border-color: #6b3d29; }
+  entry { border-color: #444; } entry > title { color: #ff8a5c; } }

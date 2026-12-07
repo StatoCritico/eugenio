@@ -689,6 +689,7 @@ def test_novita_versione_feed_e_menu():
     A = "{http://www.w3.org/2005/Atom}"
     xml = (QUI / "sito" / "novita.xml").read_text(encoding="utf-8")
     assert xml == CP.feed_novita(voci)
+    assert '<?xml-stylesheet type="text/css" href="novita_feed.css"?>' in xml and (QUI / "sito" / "novita_feed.css").exists()   # 07/12/2026
     r = ET.fromstring(xml.encode("utf-8"))
     assert r.tag == f"{A}feed" and r.find(f"{A}id") is not None and r.find(f"{A}updated").text.startswith(voci[0]["data"])
     entries = r.findall(f"{A}entry")

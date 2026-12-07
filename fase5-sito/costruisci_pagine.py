@@ -415,7 +415,11 @@ def feed_novita(voci: list[dict]) -> str:
     <content type="html">{e(contenuto)}</content>
   </entry>""")
     agg = quando(voci[0]) if voci else "2026-10-27T12:00:00Z"
+    # (07/12/2026, Paolo: «XSL per novita.xml») aperto nel browser il feed si legge come una pagina semplice grazie a un foglio
+    # CSS (novita_feed.css): l'XSLT non c'è più nei Chromium recenti («the browser does not support»), il CSS sull'XML
+    # funziona ovunque; i lettori di feed lo ignorano
     return f"""<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet type="text/css" href="novita_feed.css"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="it">
   <title>Novità di EuGEnio</title>
   <subtitle>Le novità di EuGEnio (Stato Critico), versione per versione.</subtitle>

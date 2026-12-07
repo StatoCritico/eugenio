@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet type="text/css" href="novita_feed.css"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="it">
   <title>Novità di EuGEnio</title>
   <subtitle>Le novità di EuGEnio (Stato Critico), versione per versione.</subtitle>

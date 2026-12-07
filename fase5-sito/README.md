@@ -1706,7 +1706,7 @@ in ODT. Sul server i due formati sono spenti (rispondono 410, variabile `REPORT_
   stesso giorno). Mai dati GME/EEX, fase 2 o `uni_privato`.
 - `python costruisci_pagine.py` genera `sito/novita.html` (pagina di testo con l'indice laterale per versione; dal
   21/11/2026 sotto ogni titolo, in piccolo, «gg/mm/aaaa · versione …») e
-  `sito/novita.xml` (feed Atom con indirizzi assoluti); `--controlla` li confronta come le altre pagine. La testata ha
+  `sito/novita.xml` (feed Atom con indirizzi assoluti; dal 07/12/2026 con `<?xml-stylesheet type="text/css" href="novita_feed.css"?>`: aperto nel browser mostra l'avviso e i titoli delle voci; si è scelto il CSS e non l'XSLT, che i Chromium recenti non leggono più); `--controlla` li confronta come le altre pagine. La testata ha
   «Novità» tra Mirror e Contattaci (computer e telefono) con `data-ultima` = versione dell'ultima voce; la testa comune ha
   il `<link rel="alternate" type="application/atom+xml">`; `aspetto.js` mette un pallino sul collegamento se l'ultima
   versione vista (`localStorage` «novita-vista», con try/catch, nessun cookie) è più vecchia; la prima visita non lo
