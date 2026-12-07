@@ -66,3 +66,39 @@ accelerazione 2, 3, 6.
 - **S1** (Puglia, 20–60 minuti) e gli incendi della Basilicata (S3 punto 3), dopo R4.
 - **B4-bis**: S2 e S3 della Basilicata fra qualche giorno.
 - Poi B5, B6, B7 e B-fine (`AGGIORNAMENTO_2026-12-04.md`).
+
+## 5. Certificato del SIAT (pull request #35, `v2026.12.07b`) e strati di rischio mancanti
+
+**U4 del 07/12, 10:54**: dal server `000`. Non è un blocco: il server della Regione non manda il certificato intermedio
+«DigiCert Global G2 TLS RSA SHA256 2020 CA1» (lo emette DigiCert, la radice è in certifi). I browser lo scaricano da
+soli, `curl` e Python no («unable to get local issuer certificate»). La #35 lo aggiunge al client della fase 18
+(`fv_vincoli/certificati/`, verificato con `openssl verify`), con il controllo dei certificati acceso.
+
+**R7 del 07/12 (Verucchio fg. 9 part. 348, 300 kWp)**: P2 PGRA vigente e III ciclo sul 100 %, capacità d'uso classe II,
+strade DBTR 14 %, Natura 2000 regionale a 792 m; giudizio «non fattibile» (3.256 m², pezzo utile sotto i 2.000 m²).
+**B3 chiusa.** La pagina dice «8 strati non disponibili»: 5 arrivano con B5 o dipendono da ISPRA, ma **vincolo
+idrogeologico, incendi EFFIS e SIN non erano in nessun passo della parte B** → passo C4 (B2-bis).
+
+- **C1** – [Browser] Merge della pull request #35: https://github.com/StatoCritico/eugenio/pull/35
+- **C2** – [Browser] Release `v2026.12.07b` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.07b&target=main&title=v2026.12.07b%20%E2%80%93%20Vincoli%20FV%3A%20certificato%20del%20servizio%20umbro&body=%2A%2AVincoli%20FV%3A%20certificato%20del%20servizio%20umbro%2A%2A%20%2807%2F12%2F2026%2C%20correzione%20interna%2C%20sito%20invariato%29%0A%0A-%20Lo%20scarico%20delle%20aree%20idonee%20dell%27Umbria%20funziona%20anche%20dal%20server%3A%20il%20servizio%20della%20Regione%20non%20manda%20il%20certificato%20intermedio%2C%20che%20ora%20EuGEnio%20aggiunge%20da%20s%C3%A9%20%28il%20controllo%20dei%20certificati%20resta%20acceso%29.%0A%0ADopo%20l%27installazione%3A%20passi%20C1%E2%80%93C3%20di%20AGGIORNAMENTO_2026-12-07.md.
+- **C3** – [Server, finestra normale] installazione, poi in tmux di nuovo U4 e U5:
+
+  ```bash
+  ~/energia/fase4-server/aggiorna_da_github.sh --forza && cat ~/.eugenio_versione
+  ```
+
+  ```bash
+  cd ~/energia/fase18-fv-vincoli && export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati && sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp
+  FV_UMBRIA_URL=https://siat.regione.umbria.it/arcgis/rest/services/public/WEBGIS_IMPFER_ETRS89_UTM33N/MapServer .venv/bin/python -m fv_vincoli.regioni.umbria scarica --dest /srv/energia/dati/fv_vincoli > ~/u5.txt 2>&1; tail -20 ~/u5.txt
+  ```
+
+  (`curl` di U4 continua a dare `000`: è normale, il certificato in più lo usa solo la fase 18.)
+- **C4 (B2-bis)** – [Server, in tmux] vincolo idrogeologico, incendi EFFIS e regionali (anche la Basilicata del passo
+  S3.3), SIN, siti in bonifica:
+
+  ```bash
+  .venv/bin/python -m fv_vincoli.strati_rischi scarica --solo vincolo incendi incendi_regionali sin bonifiche --dest /srv/energia/dati/fv_vincoli > ~/b2bis.txt 2>&1; tail -25 ~/b2bis.txt
+  ```
+
+Poi S1 (Puglia), B5, B6, B7 e B-fine.
