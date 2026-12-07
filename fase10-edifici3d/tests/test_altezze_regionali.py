@@ -189,6 +189,16 @@ def test_d2_vale_la_regionale_anche_con_lidar_piu_recente():
     assert p["quota_terreno"] == 79.8 and p["attribuzione_altezza"] == R.LOMBARDIA.attribuzione
 
 
+def test_d2_altra_misura_pst_con_piu_date_di_volo():
+    """07/12/2026: LiDAR PST di una cella con più date di volo come altra misura → `periodo` «2010–2016» (l'anno resta il
+    più recente, per i confronti); con una sola data niente `periodo`."""
+    p = DB.proprieta_altezza(_e(h_lidar=11.0, anno_volo=2016, periodo_volo="2010–2016", pixel_lidar=200))
+    assert p["altra_misura"] == {"origine": "pst_lidar", "altezza": 11.0, "anno": 2016, "periodo": "2010–2016"}
+    assert "anno_volo" not in p and "periodo_volo" not in p and p["origine_altezza"] == "regionale"
+    p = DB.proprieta_altezza(_e(h_lidar=11.0, anno_volo=2012, periodo_volo="2012", pixel_lidar=200))
+    assert p["altra_misura"] == {"origine": "pst_lidar", "altezza": 11.0, "anno": 2012} and "periodo_volo" not in p
+
+
 def test_d2_regionale_con_piu_corpi_e_lidar_regionale():
     p = DB.proprieta_altezza(_e(h_lidar=11.0, anno_volo=2010, pixel_lidar=200, anno_regionale=2015, colmo_regionale=12.5,
                                 corpi_regionali=3))

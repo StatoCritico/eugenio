@@ -434,7 +434,9 @@ def con_misura_regionale(e: dict, p: dict) -> dict:
         if not lidar:
             return {**p, **reg}
         altra = {"origine": p["origine_altezza"], "altezza": p.get("gronda"), "anno": p.get("anno_volo")}
-        return {**{k: v for k, v in p.items() if k not in ("anno_volo",)}, **reg, "altra_misura": altra}
+        if p.get("periodo_volo") and p["periodo_volo"] != str(p.get("anno_volo")):   # 07/12/2026: «2010–2016»
+            altra["periodo"] = p["periodo_volo"]
+        return {**{k: v for k, v in p.items() if k not in ("anno_volo", "periodo_volo")}, **reg, "altra_misura": altra}
     if not lidar:
         return p                        # altezza regionale non valida e nessun LiDAR: OSM, vicini, GHSL, 9 m
     return {**p, "altra_misura": {"origine": "regionale", "altezza": reg["gronda"], "anno": reg.get("anno_regionale"),

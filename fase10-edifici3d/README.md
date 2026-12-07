@@ -284,6 +284,21 @@ Sardegna, Campania) **solo dove la provincia DBSN manca** (D1, tappa 1 del 30/11
 30/11/2026, tappa 4, sotto) → 9 m. Quote: DTM LiDAR 1 m →
 quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m → Copernicus.
 
+- **Più date di volo nella stessa cella PST** (07/12/2026, decisione di Paolo; `dbsn.anno_volo`, `dbsn.periodo_volo`):
+  il campo `data` del quadro d'unione (AAMMGG) a volte ha più date separate da « - » («100327 - 100328 - 160620»).
+  Prima si prendeva la prima (2010); ora si dichiarano **tutte, come intervallo**: `periodo_volo` = «2010–2016» (una sola
+  data o date dello stesso anno: «2012»), mostrato nella scheda (`qualita` «misurata (LiDAR PST, voli 2010–2016)»,
+  `fonte_altezza` «LiDAR PST del MASE (voli 2010–2016): …»), nell'altra misura (`altra_misura.periodo`, solo se
+  diverso dall'anno) e nella nota delle fonti del report (`lidar.fonti[].periodi`). `anno_volo` resta un intero, ora
+  **l'anno più recente** (2016), per i confronti; anche `celle_lidar.anno`. Nel GeoPackage la colonna nuova
+  `edifici.periodo_volo` (TEXT) si aggiunge con `ALTER TABLE` al primo calcolo di una cella (`aggiorna_schema`, come
+  `fonte_lidar`): i GeoPackage già sul server funzionano senza. Per le righe misurate prima (colonna assente o vuota,
+  anno = prima data) `sagome` rilegge gli anni da `celle_lidar.data_volo` quando la cella è del solo PST e corregge
+  `anno_volo` in memoria, senza scrivere nel file: non serve ricalcolare le celle. Test `tests/test_dbsn.py`
+  (`test_anni_del_volo_con_piu_date`, `test_proprieta_con_piu_date_di_volo`, `test_periodo_dalle_celle_per_i_geopackage_di_prima`,
+  `test_calcola_cella_dal_servizio_simulato` con una e con più date) e `tests/test_altezze_regionali.py`
+  (`test_d2_altra_misura_pst_con_piu_date_di_volo`).
+
 - **Preparazione** (una volta per provincia, poi a ogni edizione del DBSN): `python -m edifici3d dbsn --regioni calabria
   --lavoro <temporanea> --uscita /dati/dbsn` (o `--province CZ,KR`, o `--regioni tutte --salta-presenti`). Per ogni provincia: zip del DBSN
   (`https://igmi.esercito.difesa.it/porta-magna/data/dbsn/<SIGLA>_dbsn_<data>.zip`, ~1 MB/s, con ripresa), estrazione

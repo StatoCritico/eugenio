@@ -146,6 +146,10 @@ collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre
   misurati «dal LiDAR o dal DB regionale»; Bolzano con «(2013, data della scheda)» nel nome della fonte (`anno_da_scheda`
   di `lidar.fonti`); testo unico delle fonti del ripiego (`#fonti-osm`: DBSN, LiDAR delle Province, sagome regionali dove
   il DBSN manca, OSM, GHSL, DBGT della Lombardia).
+- (07/12/2026, decisione di Paolo) celle PST con più date di volo: l'altra misura mostra il periodo
+  (`altra_misura.periodo`, «altra misura: LiDAR PST 12 m (2010–2016)»; senza, l'anno come prima) e la nota delle altezze
+  del report i periodi delle fonti (`lidar.fonti[].periodi`, «LiDAR PST del MASE (2010–2016)»; server di prima: gli
+  `anni`). Test `tests/test_mappe_browser.py::test_sagome_dbsn_pst_con_piu_date_di_volo`.
 - `privacy.html`: i servizi LiDAR (MASE, Bolzano, Trento) ricevono dal server solo il riquadro della cella; IGM, Regione
   Lombardia e JRC si scaricano in anticipo senza legame con le ricerche. `sitografia.html`: voce «DBGT, Unità
   volumetrica – Regione Lombardia» e nota sull'anno di Bolzano.
