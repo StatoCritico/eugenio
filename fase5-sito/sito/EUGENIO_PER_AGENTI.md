@@ -406,14 +406,16 @@ regionali al volo (Veneto, Sardegna, Campania) arrivano solo dove la provincia D
 gronda del DB topografico della Regione dove c'è (`origine_altezza: "regionale"`, `anno_regionale`, licenza «ODbL 1.0;
 altezza CC BY 4.0 (Regione Lombardia)»), altrimenti LiDAR misurato sul momento: delle Province autonome di Trento (CC BY
 4.0) e Bolzano (CC0 1.0, anno 2013 = data della scheda RNDT) con `origine_altezza: "lidar_regionale"` e `fonte_lidar`,
-poi PST del MASE (`pst_lidar`, CC BY 4.0); 90° percentile di DSM − DTM, `anno_volo`, licenza e attribuzione dell'altezza
-per corpo; l'altra misura (LiDAR o regionale) è in `altra_misura` `{origine, altezza, anno}`. Poi edificio OSM
+poi PST del MASE (`pst_lidar`, CC BY 4.0); 90° percentile di DSM − DTM, `anno_volo` (il più recente se la cella PST
+ha più date di volo) e `periodo_volo` (tutte, come intervallo: «2010–2016»), licenza e attribuzione dell'altezza
+per corpo; l'altra misura (LiDAR o regionale) è in `altra_misura` `{origine, altezza, anno}` (con `periodo` se i voli
+sono di più anni). Poi edificio OSM
 sovrapposto (`osm_height`, `osm_piani`), mediana dei vicini misurati, LiDAR o regionali (`lidar_vicini`), DBTR o OSM,
 **GHSL** (`origine_altezza: "ghsl"`, GHS-BUILT-H R2023A del JRC, 100 m, 2018, CC BY 4.0, «stima di quartiere (GHSL 100 m),
 non una misura dell'edificio», campo `ghsl` della risposta; anche per le sagome regionali e gli edifici OSM al volo), 9 m;
 quote `quota_terreno` con `fonte_quota` (DTM LiDAR, quota regionale, quota della sagoma DBSN, poi quelle del server).
 Campo `lidar`: `stato` (`fatto`, `in_arrivo`, `non_disponibile`, `spento`), `celle_in_arrivo`, `riprova_s`, `anni_volo`,
-`misurate`, `nome`, `fonti` (id, nome, licenza, attribuzione, scheda, risoluzione, anni), attribuzione e licenza: con `in_arrivo` il server sta scaricando il LiDAR delle celle di 0,01° della zona (una alla volta,
+`misurate`, `nome`, `fonti` (id, nome, licenza, attribuzione, scheda, risoluzione, anni, periodi), attribuzione e licenza: con `in_arrivo` il server sta scaricando il LiDAR delle celle di 0,01° della zona (una alla volta,
 in sottofondo) e la risposta non va tenuta in copia (`Cache-Control: no-store`): si richiede dopo `riprova_s` secondi.
 `sagome` ha in più `testo`, `servizio`, `altezze_lidar`, `altre_misure_lidar`, `attribuzione_altezze`, `scheda_altezze`,
 `licenze_altezze` e, con le altezze regionali, `altezze_regionali`, `attribuzione_altezze_regionali`,

@@ -1599,6 +1599,47 @@ def test_sagome_dbsn_con_altezze_regionali_d2(browser, base, tmp_path):
     ctx.close()
 
 
+def test_sagome_dbsn_pst_con_piu_date_di_volo(browser, base, tmp_path):
+    """07/12/2026 (decisione di Paolo): cella PST con più date di volo («100327 - 100328 - 160620») → si dichiarano tutte,
+    come intervallo: «2010–2016» nell'altra misura della scheda (`altra_misura.periodo`) e nella nota delle altezze del
+    report (`lidar.fonti[].periodi`); senza `periodi` (server di prima) restano gli anni."""
+    _archivio_tetti(tmp_path)
+    lon0, lat0 = 9.4955, 45.3155
+    d = _risposta_dbsn(lon0, lat0, in_arrivo=False)
+    d["features"][0]["properties"].update(gronda=10.5, altezza=10.5, origine_altezza="regionale", anno_regionale=2008,
+                                           licenza="ODbL 1.0; altezza CC BY 4.0 (Regione Lombardia)",
+                                           qualita="misurata (DB topografico regionale, 2008)",
+                                           fonte_altezza="DBGT Lombardia – Unità volumetrica (020101) (2008): altezza 10,5 m",
+                                           altra_misura={"origine": "pst_lidar", "altezza": 12.0, "anno": 2016, "periodo": "2010–2016"})
+    del d["features"][0]["properties"]["anno_volo"]
+    d["features"][1]["properties"].update(anno_volo=2016, periodo_volo="2010–2016", qualita="misurata (LiDAR PST, voli 2010–2016)")
+    pst = {"id": "pst", "nome": "LiDAR PST del MASE", "licenza": "CC BY 4.0", "anni": [2016], "periodi": ["2010–2016"],
+           "scheda": "https://sim.mase.gov.it/pst/",
+           "attribuzione": "LiDAR del Piano Straordinario di Telerilevamento – Ministero dell'Ambiente e della Sicurezza Energetica (CC BY 4.0)"}
+    d["lidar"].update(fonti=[pst], nome=pst["nome"], anni_volo=[2016])
+    d["sagome"].update(altezze_regionali=1, altezze_lidar=1, attribuzione_altezze_regionali=["Regione Lombardia – DBGT, Unità volumetrica (CC BY 4.0)"])
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(lat0))
+    pg.route("**/api/edifici/osm?*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(d)))
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+    lon, lat = lon0 + 10 / (111320 * math.cos(math.radians(lat0))), lat0 + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    pg.evaluate("document.getElementById('genera-3d').click()")
+    attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
+    c = pg.evaluate(f"{s}.corpi[0].fonte_altezza")
+    assert "altra misura: LiDAR PST 12 m (2010–2016) (vale l'altezza di gronda del DB regionale)" in c, c
+    rep = pg.evaluate(f"{E}.corpoReport()")
+    assert any("LiDAR PST del MASE (2010–2016)" in n for n in rep["note"]), rep["note"]
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
 def test_sagome_dbsn_con_lidar_regionale_in_modelli3d(browser, base, tmp_path):
     """(tappa 3, 30/11/2026) Altezze misurate dal LiDAR della Provincia autonoma di Trento (`lidar_regionale`): livello
     «sagome DBSN con altezze LiDAR», nome e anno della fonte nella nota delle altezze, attribuzione della Provincia (CC BY

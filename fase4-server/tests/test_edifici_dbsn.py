@@ -122,6 +122,7 @@ def test_sagome_dbsn_con_altezze_lidar(client):
     assert fs["dbsn_CZ-5"]["origine_altezza"] == "lidar_vicini"                     # mediana dei tre misurati entro 200 m
     assert fs["dbsn_CZ-3"]["uso"] == "capannone"
     assert d["lidar"]["stato"] == "fatto" and d["lidar"]["anni_volo"] == [2012] and d["lidar"]["licenza"] == "CC BY 4.0"
+    assert d["lidar"]["fonti"][0]["anni"] == [2012] and d["lidar"]["fonti"][0]["periodi"] == ["2012"]
     assert d["altezze"]["pst_lidar"] == 3 if "pst_lidar" in d.get("altezze", {}) else True
     assert not EO._coda_lidar                                                         # niente da misurare
 
@@ -287,6 +288,22 @@ def test_altezze_regionali_d2(client):
     assert s["attribuzione_altezze_regionali"] == [reg["attribuzione"]]
     assert reg["attribuzione"] in d["attribuzione"] and "CC BY 4.0 (Regione Lombardia)" in d["licenza"]
     assert r.headers["x-licenza"] == "ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0"
+
+
+def test_sagome_dbsn_con_piu_date_di_volo(client):
+    """07/12/2026: cella PST con più date di volo («100327 - 100328 - 160620»), misurata prima della colonna
+    `periodo_volo`: nella scheda «voli 2010–2016», `anno_volo` = 2016, `lidar.fonti[].periodi` = ["2010–2016"]."""
+    c, f = client
+    _misura(f, {1: 12.0, 2: 14.0, 3: 10.0})
+    con = sqlite3.connect(f)
+    con.execute("UPDATE edifici SET anno_volo = 2010")
+    con.execute("UPDATE celle_lidar SET data_volo = '100327 - 100328 - 160620', anno = 2010")
+    con.commit(); con.close()
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    a = {x["properties"]["id"]: x["properties"] for x in d["features"]}["dbsn_CZ-1"]
+    assert a["origine_altezza"] == "pst_lidar" and a["anno_volo"] == 2016 and a["periodo_volo"] == "2010–2016"
+    assert a["qualita"] == "misurata (LiDAR PST, voli 2010–2016)" and "(voli 2010–2016)" in a["fonte_altezza"]
+    assert d["lidar"]["fonti"][0]["periodi"] == ["2010–2016"] and d["lidar"]["fonti"][0]["anni"] == [2016]
 
 
 def test_altezze_lidar_regionale(client):

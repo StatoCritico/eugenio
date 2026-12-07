@@ -13,6 +13,8 @@ calcolano altezza e quota del terreno di ogni sagoma, si scrivono nel GeoPackage
 
 Il GeoPackage si scrive e si legge con `sqlite3` e `shapely` (niente GDAL): lo legge anche l'immagine dell'api. Tabelle:
   edifici(fid, geom, edi_uso, edi_ty, fonte_dbsn, cella, area, quota_dbsn, h_lidar, quota_lidar, pixel_lidar, anno_volo)
+  (07/12/2026: anche edifici.periodo_volo, testo «2010–2016» con tutte le date di volo della cella PST; `anno_volo` è
+  l'anno più recente, per i confronti)
   celle_lidar(cella, stato, tavola, data_volo, anno, edifici, con_altezza, quando)   – stato: fatto, non_disponibile, errore
   (tappa 3, 30/11/2026: colonne aggiunte con ALTER TABLE al primo calcolo, `aggiorna_schema`: edifici.fonte_lidar = id
   della fonte del registro `fonti/lidar_momento.toml`; celle_lidar.fonte e celle_lidar.fonti_provate)
@@ -100,7 +102,7 @@ SIGLA = re.compile(r"^[A-Z]{2}$")
 # sono. Tappa 3: fonte_lidar (aggiorna_schema, lidar_momento.py); tappa 4: h_ghsl (ghsl.py); tappa 2: altezze del DB
 # regionale (altezze_regionali.py). Una sola tupla per tutte.
 COLONNE_FACOLTATIVE = ("fonte_lidar", "h_ghsl", "h_regionale", "colmo_regionale", "quota_regionale", "fonte_regionale", "anno_regionale",
-                       "licenza_regionale", "corpi_regionali")
+                       "licenza_regionale", "corpi_regionali", "periodo_volo")
 
 
 def nome_cella(lon: float, lat: float) -> str:
@@ -119,10 +121,31 @@ def celle_attorno(lon: float, lat: float, raggio_m: float) -> list[str]:
             for j in range(math.floor((lat - dlat) * 100), math.floor((lat + dlat) * 100) + 1)]
 
 
+def _anni_data(data: str | None) -> list[int]:
+    """Anni delle date AAMMGG del campo `data` del quadro d'unione del PST, anche più date separate da « - »
+    («100327 - 100328 - 160620» → [2010, 2016])."""
+    return sorted({2000 + int(m.group(1)) for m in re.finditer(r"(?<!\d)(\d{2})\d{4}(?!\d)", str(data or ""))})
+
+
 def anno_volo(data: str | None) -> int | None:
-    """«080213 - 080610» (AAMMGG) → 2008."""
-    m = re.match(r"\s*(\d{2})\d{4}", str(data or ""))
-    return 2000 + int(m.group(1)) if m else None
+    """Anno del volo per i confronti: il più recente delle date (07/12/2026, decisione di Paolo; prima era la prima data).
+    «080213 - 080610» → 2008; «100327 - 100328 - 160620» → 2016."""
+    anni = _anni_data(data)
+    return anni[-1] if anni else None
+
+
+def periodo_volo(data: str | None) -> str | None:
+    """Anni del volo da mostrare (07/12/2026): tutte le date, come intervallo. «100327 - 100328 - 160620» → «2010–2016»;
+    «080213 - 080610» → «2008»."""
+    anni = _anni_data(data)
+    if not anni:
+        return None
+    return str(anni[0]) if anni[0] == anni[-1] else f"{anni[0]}–{anni[-1]}"
+
+
+def testo_volo(periodo: str | None) -> str:
+    """«volo 2012» o «voli 2010–2016»."""
+    return f"{'voli' if '–' in str(periodo) else 'volo'} {periodo}"
 
 
 # ------------------------------------------------------------------------------------------- GeoPackage senza GDAL
@@ -235,10 +258,31 @@ def sagome(file: Path, celle: list[str], riquadro: tuple[float, float, float, fl
                     continue
                 r = dict(zip(nomi, (row[0], g) + tuple(row[2:])))
                 r.setdefault("fonte_lidar", None)          # tappa 3: file di prima, righe PST (h_ghsl invece manca se non c'è)
+                r.setdefault("periodo_volo", None)
                 out.append(r)
+        _periodo_dalle_celle(con, out)
         return out
     finally:
         con.close()
+
+
+def _periodo_dalle_celle(con, eds: list[dict]) -> None:
+    """(07/12/2026) Righe PST misurate prima di `periodo_volo` (o di GeoPackage senza la colonna): anni del volo dal campo
+    `data_volo` di `celle_lidar`, quando la cella è stata misurata dal solo PST (allora `data_volo` è quella del PST);
+    `anno_volo` diventa l'anno più recente, come per le celle nuove. Nel file non si scrive niente."""
+    manca = {e["cella"] for e in eds if e.get("periodo_volo") is None and e.get("anno_volo") is not None
+             and (e.get("fonte_lidar") or "pst") == "pst"}
+    if not manca:
+        return
+    solo_pst = " AND (fonte IS NULL OR fonte = 'pst')" if "fonte" in _colonne(con, "celle_lidar") else ""   # prima: solo PST
+    q = (f"SELECT cella, data_volo FROM celle_lidar WHERE data_volo IS NOT NULL{solo_pst} "
+         f"AND cella IN ({','.join('?' * len(manca))})")
+    date = dict(con.execute(q, sorted(manca)).fetchall())
+    for e in eds:
+        d = date.get(e["cella"])
+        if (d and periodo_volo(d) and e.get("periodo_volo") is None and e.get("anno_volo") is not None
+                and (e.get("fonte_lidar") or "pst") == "pst"):
+            e["periodo_volo"], e["anno_volo"] = periodo_volo(d), anno_volo(d)
 
 
 def stato_celle(file: Path, celle: list[str]) -> dict[str, dict]:
@@ -662,10 +706,12 @@ def _colonne(con, tabella: str) -> list[str]:
 
 def aggiorna_schema(file: Path) -> None:
     """Colonne della tappa 3 (30/11/2026) nei GeoPackage già preparati: `edifici.fonte_lidar`, `celle_lidar.fonte` e
-    `celle_lidar.fonti_provate`. Idempotente (si aggiunge solo quello che manca)."""
+    `celle_lidar.fonti_provate`; dal 07/12/2026 `edifici.periodo_volo` (anni del volo PST come testo, «2010–2016»).
+    Idempotente (si aggiunge solo quello che manca)."""
     con = sqlite3.connect(file, timeout=60)
     try:
-        for tab, col in (("edifici", "fonte_lidar"), ("celle_lidar", "fonte"), ("celle_lidar", "fonti_provate")):
+        for tab, col in (("edifici", "fonte_lidar"), ("celle_lidar", "fonte"), ("celle_lidar", "fonti_provate"),
+                         ("edifici", "periodo_volo")):
             if col not in _colonne(con, tab):
                 try:
                     con.execute(f"ALTER TABLE {tab} ADD COLUMN {col} TEXT")
@@ -690,7 +736,7 @@ def _leggi_pst(cella: str, edifici: list[dict], cartella: Path, client=None) -> 
     dtm = scarica_pst(rq, "dtm_1x1", cartella, client)
     dsm = scarica_pst(rq, "dsm_first_1x1", cartella, client)
     return {"dtm": dtm, "dsm": dsm, "crs": None, "tavola": rq.get("tavola"), "data_volo": rq.get("data"),
-            "anno": anno_volo(rq.get("data")), "mb": round((dtm.stat().st_size + dsm.stat().st_size) / 1e6, 1),
+            "anno": anno_volo(rq.get("data")), "periodo": periodo_volo(rq.get("data")), "mb": round((dtm.stat().st_size + dsm.stat().st_size) / 1e6, 1),
             "secondi": round(time.time() - t0, 1), "file": 2}
 
 
@@ -757,8 +803,9 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
         return riga
     con = sqlite3.connect(file, timeout=60)
     try:
-        con.executemany("UPDATE edifici SET h_lidar = ?, quota_lidar = ?, pixel_lidar = ?, anno_volo = ?, fonte_lidar = ? WHERE fid = ?",
-                        [(v["h"] if v["coperta"] else None, v["quota"], v["pixel"], meta.get("anno"), f["id"], fid)
+        con.executemany("UPDATE edifici SET h_lidar = ?, quota_lidar = ?, pixel_lidar = ?, anno_volo = ?, fonte_lidar = ?, "
+                        "periodo_volo = ? WHERE fid = ?",
+                        [(v["h"] if v["coperta"] else None, v["quota"], v["pixel"], meta.get("anno"), f["id"], meta.get("periodo"), fid)
                          for fid, (v, f, meta) in risultati.items()])
         con.commit()
     finally:
@@ -804,9 +851,12 @@ def proprieta_altezza(e: dict) -> dict:
     if e.get("h_lidar") is not None:
         h, anno = float(e["h_lidar"]), e.get("anno_volo")
         if fl == "pst":
+            # (07/12/2026) celle con più date di volo: si mostrano tutte, come intervallo («voli 2010–2016»)
+            per = e.get("periodo_volo") or (str(anno) if anno else None)
             p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), origine_altezza="pst_lidar",
-                     qualita=f"misurata (LiDAR PST{f', volo {anno}' if anno else ''})", anno_volo=anno,
-                     fonte_altezza=f"LiDAR PST del MASE{f' (volo {anno})' if anno else ''}: 90° percentile di DSM − DTM su "
+                     qualita=f"misurata (LiDAR PST{f', {testo_volo(per)}' if per else ''})", anno_volo=anno,
+                     **({"periodo_volo": per} if per else {}),
+                     fonte_altezza=f"LiDAR PST del MASE{f' ({testo_volo(per)})' if per else ''}: 90° percentile di DSM − DTM su "
                                    f"{e.get('pixel_lidar')} pixel ({h:g} m)")
         else:
             from .lidar_momento import testo_anno

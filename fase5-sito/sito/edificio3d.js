@@ -399,16 +399,21 @@
     ls.forEach((l) => (Array.isArray(l.fonti) ? l.fonti : []).forEach((f) => {
       if (!f || !f.nome) return;
       const k = f.id || f.nome, v = per.get(k);
-      if (!v) per.set(k, { ...f, anni: Array.isArray(f.anni) ? [...f.anni] : [] });
-      else (f.anni || []).forEach((a) => { if (!v.anni.includes(a)) v.anni.push(a); });
+      // (07/12/2026) `periodi`: anni dei voli come testo («2010–2016» per le celle PST con più date); server di prima: gli anni
+      const pr = Array.isArray(f.periodi) ? f.periodi.map(String) : (Array.isArray(f.anni) ? f.anni.map(String) : []);
+      if (!v) per.set(k, { ...f, anni: Array.isArray(f.anni) ? [...f.anni] : [], periodi: [...pr] });
+      else {
+        (f.anni || []).forEach((a) => { if (!v.anni.includes(a)) v.anni.push(a); });
+        pr.forEach((a) => { if (!v.periodi.includes(a)) v.periodi.push(a); });
+      }
     }));
-    return [...per.values()].map((f) => ({ ...f, anni: f.anni.sort() }));
+    return [...per.values()].map((f) => ({ ...f, anni: f.anni.sort(), periodi: f.periodi.sort() }));
   }
   function nomeLidar(soloRegionali = false, recs = risposteVista()) {
     const fonti = fontiLidar(recs).filter((f) => !(soloRegionali && f.id === "pst"));
     // (30/11/2026) Bolzano: l'anno del registro è la data della scheda RNDT (anno_da_scheda), non quella del volo
-    if (fonti.length) return fonti.map((f) => String(f.nome) + (Array.isArray(f.anni) && f.anni.length
-      ? ` (${f.anni.join(", ")}${f.anno_da_scheda ? ", data della scheda" : ""})` : "")).join(" e ");
+    if (fonti.length) return fonti.map((f) => String(f.nome) + (f.periodi.length
+      ? ` (${f.periodi.join(", ")}${f.anno_da_scheda ? ", data della scheda" : ""})` : "")).join(" e ");
     return soloRegionali ? "LiDAR regionale" : "LiDAR del MASE";
   }
   // (01/12/2026) province DBSN: le altezze di riserva da OpenStreetMap arrivano in sottofondo; la cella si richiede dopo
@@ -687,7 +692,7 @@
   const NOMI_MISURA = { pst_lidar: "LiDAR PST", lidar_regionale: "LiDAR regionale", pnrr_lidar: "LiDAR PNRR", regionale: "DB topografico regionale" };
   function testoAltraMisura(a) {
     if (!a || !Number.isFinite(+a.altezza) || a.altezza === null) return "";
-    return `; altra misura: ${NOMI_MISURA[a.origine] || a.origine} ${EUGENIO_NUMERI.formato(+a.altezza, 1, 0)} m${a.anno ? ` (${a.anno})` : ""} `
+    return `; altra misura: ${NOMI_MISURA[a.origine] || a.origine} ${EUGENIO_NUMERI.formato(+a.altezza, 1, 0)} m${a.periodo || a.anno ? ` (${a.periodo || a.anno})` : ""} `
       + (a.origine === "regionale" ? "(altezza del DB regionale non valida: vale il LiDAR)" : "(vale l'altezza di gronda del DB regionale)");
   }
   // fonte dell'altezza da mostrare (07/11/2026): l'altezza del DBTR non plausibile portata alla stima si dichiara

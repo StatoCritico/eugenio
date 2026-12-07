@@ -47,6 +47,51 @@ def test_celle_e_anni():
     assert DB.regione_di("CZ") == "calabria" and DB.regione_di("RN") == "emilia_romagna" and DB.regione_di("SM") is None
 
 
+def test_anni_del_volo_con_piu_date():
+    """07/12/2026 (decisione di Paolo): cella PST con più date di volo → `anno_volo` = la più recente (per i confronti),
+    `periodo_volo` = tutte, come intervallo; una sola data o più date dello stesso anno → l'anno solo."""
+    assert DB.anno_volo("100327 - 100328 - 160620") == 2016 and DB.periodo_volo("100327 - 100328 - 160620") == "2010–2016"
+    assert DB.anno_volo("120705") == 2012 and DB.periodo_volo("120705") == "2012"
+    assert DB.periodo_volo("080213 - 080610") == "2008" and DB.periodo_volo(None) is None and DB.periodo_volo(" ") is None
+    assert DB.testo_volo("2010–2016") == "voli 2010–2016" and DB.testo_volo("2012") == "volo 2012"
+
+
+def _riga_pst(**k):
+    return {"fid": 1, "h_lidar": 11.0, "anno_volo": 2016, "pixel_lidar": 200, "quota_lidar": 80.0, "quota_dbsn": None,
+            "fonte_lidar": "pst", **k}
+
+
+def test_proprieta_con_piu_date_di_volo():
+    p = DB.proprieta_altezza(_riga_pst(periodo_volo="2010–2016"))
+    assert p["anno_volo"] == 2016 and p["periodo_volo"] == "2010–2016"
+    assert p["qualita"] == "misurata (LiDAR PST, voli 2010–2016)" and "(voli 2010–2016)" in p["fonte_altezza"]
+    p = DB.proprieta_altezza(_riga_pst(anno_volo=2012, periodo_volo=None))          # una data (o riga di prima)
+    assert p["periodo_volo"] == "2012" and p["qualita"] == "misurata (LiDAR PST, volo 2012)"
+
+
+def test_periodo_dalle_celle_per_i_geopackage_di_prima(tmp_path):
+    """GeoPackage misurati prima del 07/12/2026 (senza la colonna `periodo_volo`, anno = prima data): gli anni si
+    rileggono da `celle_lidar.data_volo` quando la cella è del solo PST; il file non cambia."""
+    f, _ = _gpkg(tmp_path)
+    cella = DB.nome_cella(LON, LAT)
+    con = sqlite3.connect(f)
+    con.execute("UPDATE edifici SET h_lidar = 11, quota_lidar = 250, pixel_lidar = 300, anno_volo = 2010")
+    con.execute("INSERT INTO celle_lidar (cella, stato, data_volo, anno, quando) VALUES (?, 'fatto', ?, 2010, 'x')",
+                (cella, "100327 - 100328 - 160620"))
+    con.commit(); con.close()
+    eds = DB.sagome(f, [cella])
+    assert all(e["periodo_volo"] == "2010–2016" and e["anno_volo"] == 2016 for e in eds)
+    assert DB.proprieta_altezza(eds[0])["qualita"] == "misurata (LiDAR PST, voli 2010–2016)"
+    con = sqlite3.connect(f)
+    assert "periodo_volo" not in [r[1] for r in con.execute("PRAGMA table_info(edifici)")]
+    con.close()
+    DB.aggiorna_schema(f)                                   # cella di una fonte regionale: data_volo non è del PST
+    con = sqlite3.connect(f)
+    con.execute("UPDATE celle_lidar SET fonte = 'tn_2014,pst'")
+    con.commit(); con.close()
+    assert all(e["periodo_volo"] is None and e["anno_volo"] == 2010 for e in DB.sagome(f, [cella]))
+
+
 def test_gpkg_scritto_e_riletto(tmp_path):
     f, info = _gpkg(tmp_path)
     assert info["edifici"] == 4 and info["riquadro"][0] == pytest.approx(LON, abs=1e-6)
@@ -108,7 +153,11 @@ def _zip_tif(tmp_path, nome, valori):
     return b.getvalue()
 
 
-def test_calcola_cella_dal_servizio_simulato(tmp_path):
+@pytest.mark.parametrize("data, anno, periodo, testo", [
+    ("120705", 2012, "2012", "volo 2012"),
+    ("100327 - 100328 - 160620", 2016, "2010–2016", "voli 2010–2016"),          # 07/12/2026: più date di volo
+])
+def test_calcola_cella_dal_servizio_simulato(tmp_path, data, anno, periodo, testo):
     pytest.importorskip("rasterio")
     httpx = pytest.importorskip("httpx")
     f, _ = _gpkg(tmp_path)
@@ -129,7 +178,7 @@ def test_calcola_cella_dal_servizio_simulato(tmp_path):
         visti.append(f"{req.method} {req.url.path}")
         if req.url.path.endswith("/FeatureServer/2/query"):
             return httpx.Response(200, json={"features": [{"attributes": {"fid": 9, "tavola": "D38901659_0101", "regione": "Calabria",
-                                                                            "contratto": "204", "data": "120705"}}]})
+                                                                            "contratto": "204", "data": data}}]})
         if req.method == "POST" and req.url.path.endswith("/downloads"):
             layer = json.loads(req.content)["layer"]
             return httpx.Response(202, json={"idSessione": layer, "reason": "OK", "numberOfUrl": 1})
@@ -148,12 +197,15 @@ def test_calcola_cella_dal_servizio_simulato(tmp_path):
     tmp = tmp_path / "lavoro"
     tmp.mkdir()
     r = DB.calcola_cella(f, DB.nome_cella(LON, LAT), tmp, cl)
-    assert r["stato"] == "fatto" and r["anno"] == 2012 and r["con_altezza"] == 4 and r["tavola"] == "D38901659_0101"
+    assert r["stato"] == "fatto" and r["anno"] == anno and r["con_altezza"] == 4 and r["tavola"] == "D38901659_0101"
+    assert r["data_volo"] == data
     assert not list(tmp.iterdir())                           # raster cancellati
     eds = DB.sagome(f, [DB.nome_cella(LON, LAT)])
-    assert all(e["h_lidar"] == 15.0 and e["quota_lidar"] == 250.0 and e["anno_volo"] == 2012 for e in eds)
+    assert all(e["h_lidar"] == 15.0 and e["quota_lidar"] == 250.0 and e["anno_volo"] == anno for e in eds)
+    assert all(e["periodo_volo"] == periodo for e in eds)                      # colonna scritta nel GeoPackage
     p = DB.proprieta_altezza(eds[0])
-    assert p["origine_altezza"] == "pst_lidar" and "volo 2012" in p["fonte_altezza"] and p["quota_terreno"] == 250.0
+    assert p["origine_altezza"] == "pst_lidar" and f"({testo})" in p["fonte_altezza"] and p["quota_terreno"] == 250.0
+    assert p["periodo_volo"] == periodo and p["anno_volo"] == anno
     assert DB.stato_celle(f, [DB.nome_cella(LON, LAT)])[DB.nome_cella(LON, LAT)]["stato"] == "fatto"
     assert sum(1 for v in visti if v.endswith("/ack")) == 2
 

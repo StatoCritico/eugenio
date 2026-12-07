@@ -604,6 +604,14 @@ def con_sagome_dbsn(d: dict) -> dict:
     fonte = dict(FONTE_DBSN, licenza=DB.LICENZA_DBSN, attribuzione=DB.ATTRIBUZIONE_DBSN, scheda=DB.SCHEDA_DBSN)
     u = SR.unisci({"features": righe}, fonte, d, lo, la)
     misurate, regionali, attr_reg, lic_reg, usate, altre_lidar = 0, 0, {}, {}, {}, 0
+    periodi: dict[str, set] = {}       # (07/12/2026) anni dei voli come testo per fonte: «2010–2016» per le celle con più date
+
+    def usata(e, extra):
+        fl = extra.get("fonte_lidar") or "pst"
+        usate.setdefault(fl, set()).add(e.get("anno_volo"))
+        per = extra.get("periodo_volo") or (extra.get("altra_misura") or {}).get("periodo") or e.get("anno_volo")
+        if per:
+            periodi.setdefault(fl, set()).add(str(per))
     for f in u["features"]:
         p = f["properties"]
         e = per_id.get(p.get("id"))
@@ -614,14 +622,14 @@ def con_sagome_dbsn(d: dict) -> dict:
             misurate += 1
             p["licenza"] = f"{DB.LICENZA_DBSN}; altezza {extra.get('licenza_altezza') or DB.LICENZA_PST}"
             p.pop("osm_id", None)
-            usate.setdefault(extra.get("fonte_lidar") or "pst", set()).add(e.get("anno_volo"))
+            usata(e, extra)
         elif extra.get("origine_altezza") == "regionale":             # D2 (30/11/2026): DB topografico regionale
             regionali += 1
             p["licenza"] = f"{DB.LICENZA_DBSN}; altezza {extra.get('licenza_altezza') or 'CC BY 4.0'}"
             p.pop("osm_id", None)
             if (extra.get("altra_misura") or {}).get("origine") in ("pst_lidar", "lidar_regionale"):
                 altre_lidar += 1                     # D2 (pomeriggio): LiDAR misurato ma mostrato come altra misura
-                usate.setdefault(extra.get("fonte_lidar") or "pst", set()).add(e.get("anno_volo"))
+                usata(e, extra)
         if e.get("h_regionale") is not None:                          # misura regionale scelta o mostrata come altra
             reg = extra if extra.get("origine_altezza") == "regionale" else {
                 "attribuzione_altezza": (extra.get("altra_misura") or {}).get("attribuzione")}
@@ -656,7 +664,7 @@ def con_sagome_dbsn(d: dict) -> dict:
                                                     "attribuzione": DB.ATTRIBUZIONE_PST, "scheda": DB.SCHEDA_PST}
         fonti_lidar.append({"id": v["id"], "nome": v.get("nome_breve") or v.get("nome"), "licenza": v["licenza"],
                             "attribuzione": v["attribuzione"], "scheda": v["scheda"], "risoluzione": v.get("risoluzione"),
-                            "anni": sorted(a for a in usate.get(fid, ()) if a),
+                            "anni": sorted(a for a in usate.get(fid, ()) if a), "periodi": sorted(periodi.get(fid, ())),
                             **({"anno_da_scheda": True} if v.get("anno_da_scheda") else {})})   # Bolzano: anno = scheda RNDT
     attr_lidar = "; ".join(x["attribuzione"] for x in fonti_lidar)
     lic_lidar = "; ".join(dict.fromkeys(x["licenza"] for x in fonti_lidar))
