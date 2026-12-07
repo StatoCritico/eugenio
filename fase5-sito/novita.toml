@@ -22,6 +22,18 @@
 
 [[voce]]
 data = "2026-12-07"
+versione = "20261207d"
+titolo = "Particelle ed edifici visibili sul terreno trovato"
+migliorato = [
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: dopo «Trova sulla mappa» la mappa si avvicina al terreno quanto basta per vedere i confini delle particelle catastali e i contorni degli edifici (si vedono dallo zoom 16). Prima il terreno era inquadrato con molto margine e i due strati restavano nascosti.",
+]
+collegamenti = [
+  { testo = "Valutazione vincoli per fotovoltaico a terra", indirizzo = "fv-vincoli.html" },
+  { testo = "Release v2026.12.07j su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.07j" },
+]
+
+[[voce]]
+data = "2026-12-07"
 versione = "20261207c"
 titolo = "Il consumo di suolo per causa, provincia per provincia"
 migliorato = [
