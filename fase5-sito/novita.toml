@@ -22,6 +22,19 @@
 
 [[voce]]
 data = "2026-12-07"
+versione = "20261207b"
+titolo = "Gli altri impianti rinnovabili intorno al terreno"
+migliorato = [
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: in «Cosa c'è intorno?» compaiono anche i parchi eolici e le centrali idroelettriche, a bioenergia e geotermiche vicine al terreno, per fascia di distanza, con i più vicini in elenco e uno strato da accendere sulla mappa. I dati sono di Global Energy Monitor.",
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: la concorrenza sulla rete conta anche i grandi progetti fotovoltaici (da 20 MW in su) annunciati o in costruzione censiti da Global Energy Monitor. Le stesse tabelle sono nella relazione PDF e nel file dei numeri.",
+]
+collegamenti = [
+  { testo = "Valutazione vincoli per fotovoltaico a terra", indirizzo = "fv-vincoli.html" },
+  { testo = "Release v2026.12.07h su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.07h" },
+]
+
+[[voce]]
+data = "2026-12-07"
 versione = "20261207a"
 titolo = "Mappa del suolo consumato, comune per comune"
 migliorato = [
