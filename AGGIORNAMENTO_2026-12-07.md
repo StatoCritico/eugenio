@@ -1,0 +1,68 @@
+# Aggiornamento del 07/12/2026 – Umbria nei vincoli FV e seguito della parte B
+
+Release **`v2026.12.07`**, ramo `claude/2026-12-07-umbria-siat`, pull request **#34**. Sito invariato (`?v=20261204a`),
+nessuna voce di Novità.
+
+## 1. Dove siamo (07/12, 09:30)
+
+| Cosa | Stato |
+|---|---|
+| #30, #31, #32, #33 | ✅ unite e pubblicate (`v2026.12.04`, `05`, `06`, `06b`) |
+| ENTSO-E (E5) | ✅ nessuna email il 06 e il 07/12: la correzione del 599 funziona |
+| Parte B, **B1** | ✅ (Natura 2000 e aree protette dai ripieghi: l'EEA dà 503) |
+| Parte B, **B2** | ✅ D5–D6 (16 strati, nessun errore), W11 (alluvioni, IFFI), W13–W14 |
+| Parte B, **B3** Emilia-Romagna | R1–R3 ✅ (52 strati, prova di Rimini senza errori); **R4 avviato il 07/12 alle 08:57** |
+| Parte B, **B4** | S2: la RSDI della **Basilicata va in timeout** anche dal server → S3 rimandato (B4-bis); S4 Umbria: servizio trovato, **#34**; S1 Puglia dopo R4 |
+| B5, B6, B7, B-fine | da fare |
+
+Archivi: `fv_vincoli` ~6 GB dopo B2 (IFFI 944 MB, boschi 1,2 GB, acque 0,8 GB, art. 136 0,6 GB). Il `chown 1000:1000`
+si fa solo a B-fine (il sito legge gli archivi lo stesso).
+
+## 2. Che cosa corregge la #34
+
+Il WebGIS umbro «Impianti a Fonti Rinnovabili – Aree di Accelerazione e Aree Idonee»
+(https://siat.regione.umbria.it/webgisimpfer) usa il servizio ArcGIS https://siat.regione.umbria.it/arcgis/rest/services/public/WEBGIS_IMPFER_ETRS89_UTM33N/MapServer
+(`Map,Query,Data`, EPSG:25833, al più 1.000 elementi per richiesta; copyright «Regione Umbria Servizio Transizione
+energetica e sviluppo sostenibile – Elaborazioni SIAT», **nessuna licenza dichiarata**: resta «da verificare», solo per
+le elaborazioni). Le parole «idone» e «accelera» stanno solo nei gruppi: l'adattatore ora guarda anche i gruppi, prende
+solo «IMPIANTI FOTOVOLTAICI», salta i gruppi vuoti e i punti. Strati: aree idonee 10, 12, 13, 16, 17; zone di
+accelerazione 2, 3, 6.
+
+## 3. Pubblicazione e installazione
+
+- **U1** – [Browser] Merge della pull request #34: https://github.com/StatoCritico/eugenio/pull/34
+- **U2** – [Browser] Release `v2026.12.07` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.07&target=main&title=v2026.12.07%20%E2%80%93%20Vincoli%20FV%3A%20aree%20idonee%20e%20di%20accelerazione%20dell%27Umbria&body=%2A%2AVincoli%20FV%3A%20aree%20idonee%20e%20di%20accelerazione%20dell%27Umbria%2A%2A%20%2807%2F12%2F2026%2C%20correzione%2C%20sito%20invariato%29%0A%0A-%20Fotovoltaico%20%E2%80%BA%20Valutazione%20vincoli%20per%20fotovoltaico%20a%20terra%3A%20per%20i%20terreni%20in%20Umbria%20si%20leggono%20le%20aree%20idonee%20%28art.%2011-bis%20D.Lgs.%20190%2F2024%29%20e%20le%20zone%20di%20accelerazione%20%28PRIZAT%20preadottato%29%20del%20WebGIS%20regionale%2C%20come%20cartografia%20ricognitiva%20%28%C2%ABidonea%20da%20confermare%C2%BB%29.%0A%0ADopo%20l%27installazione%3A%20passi%20U1%E2%80%93U6%20di%20AGGIORNAMENTO_2026-12-07.md.
+- **U3** – [Server, finestra normale, **dopo la fine di R4**]:
+
+  ```bash
+  ~/energia/fase4-server/aggiorna_da_github.sh --forza && cat ~/.eugenio_versione
+  ```
+
+  Ultima riga: `v2026.12.07`.
+- **U4** – [Server, in tmux] il server raggiunge il SIAT? E quali strati sceglie:
+
+  ```bash
+  cd ~/energia/fase18-fv-vincoli && export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati && sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp
+  curl -s -o /dev/null -m 30 -w "%{http_code}\n" "https://siat.regione.umbria.it/arcgis/rest/services/public/WEBGIS_IMPFER_ETRS89_UTM33N/MapServer?f=json"
+  ```
+
+  Deve comparire `200`. Se va in timeout, il SIAT non risponde al server (come dal workspace a dicembre): fermarsi e
+  dirlo a Claude.
+- **U5** – [Server, in tmux] scarico (pochi minuti):
+
+  ```bash
+  FV_UMBRIA_URL=https://siat.regione.umbria.it/arcgis/rest/services/public/WEBGIS_IMPFER_ETRS89_UTM33N/MapServer .venv/bin/python -m fv_vincoli.regioni.umbria scarica --dest /srv/energia/dati/fv_vincoli > ~/u5.txt 2>&1; tail -20 ~/u5.txt
+  ```
+
+  Devono comparire `umb_aree_idonee` (circa 2.900 elementi) e `umb_zone_accelerazione` (circa 2.300).
+- **U6** – [Browser] https://eugenio.statocritico.it/fv-vincoli.html, un terreno in un'area industriale umbra (per esempio
+  vicino a Terni), «Analizza»: fra le aree idonee «Aree idonee Umbria» con la classe al più «idonea da confermare».
+
+## 4. Poi
+
+- **R4** (Emilia-Romagna): quando finisce, R5 (`grep -c errore /srv/lavoro/fv_vincoli_tmp/er.json` = `0`,
+  `er_natura2000.sqlite` presente), R7 nel browser (Verucchio foglio 9 particella 348). R6 (`chown`) a B-fine.
+- **S1** (Puglia, 20–60 minuti) e gli incendi della Basilicata (S3 punto 3), dopo R4.
+- **B4-bis**: S2 e S3 della Basilicata fra qualche giorno.
+- Poi B5, B6, B7 e B-fine (`AGGIORNAMENTO_2026-12-04.md`).
