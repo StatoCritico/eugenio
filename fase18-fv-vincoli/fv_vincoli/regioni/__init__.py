@@ -190,18 +190,33 @@ def arcgis_features(layer_url: str, c=None, where: str = "1=1", bbox: tuple | No
     r = _get_json(c, f"{layer_url}/query", p)
     ids = sorted(r.get("objectIds") or [])
     campo_id = r.get("objectIdFieldName") or "OBJECTID"
-    per_where = False          # alcuni strati (viste con join, es. ImpiantiFERDGR2122) rifiutano «objectIds»
+    stato = {"per_where": False}   # alcuni strati (viste con join, es. ImpiantiFERDGR2122) rifiutano «objectIds»
+    q = {"outFields": "*", "outSR": 4326, "returnGeometry": "true", "f": "json"}
+
+    def _blocco(lista: list) -> list[dict]:
+        """(07/12/2026) Un blocco rifiutato si divide a metà e si riprova: il SIT della Puglia risponde 400 «Unable to
+        complete operation» con 200 poligoni dei siti contaminati e risponde con 20. Solo su un blocco piccolo che non
+        passa nemmeno così si prova `where IN (…)` (le viste che rifiutano «objectIds»)."""
+        testo = ",".join(map(str, lista))
+        if not stato["per_where"]:
+            try:
+                return _get_json(c, f"{layer_url}/query", {**q, "objectIds": testo}, tentativi=2).get("features") or []
+            except RuntimeError:
+                if len(lista) > 10:
+                    m = len(lista) // 2
+                    return _blocco(lista[:m]) + _blocco(lista[m:])
+                stato["per_where"] = True
+        try:
+            return _get_json(c, f"{layer_url}/query", {**q, "where": f"{campo_id} IN ({testo})"}, tentativi=2).get("features") or []
+        except RuntimeError:
+            if len(lista) > 1:
+                m = len(lista) // 2
+                return _blocco(lista[:m]) + _blocco(lista[m:])
+            raise
+
     out = []
     for k in range(0, len(ids), blocco):
-        blocco_ids = ",".join(map(str, ids[k:k + blocco]))
-        q = {"outFields": "*", "outSR": 4326, "returnGeometry": "true", "f": "json"}
-        if not per_where:
-            try:
-                d = _get_json(c, f"{layer_url}/query", {**q, "objectIds": blocco_ids}, tentativi=2)
-            except RuntimeError:
-                per_where = True
-        if per_where:
-            d = _get_json(c, f"{layer_url}/query", {**q, "where": f"{campo_id} IN ({blocco_ids})"})
+        d = {"features": _blocco(ids[k:k + blocco])}
         for f in d.get("features") or []:
             g = f.get("geometry") or {}
             if "rings" in g:

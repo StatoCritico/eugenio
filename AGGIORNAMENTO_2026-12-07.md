@@ -124,3 +124,32 @@ due; nuova prova con la risposta vera del SIAT (`tests/campioni/umbria_siat_laye
   ```
 
   Devono comparire `umb_aree_idonee` (circa 2.900 elementi) e `umb_zone_accelerazione` (circa 2.300). Poi C4 (B2-bis).
+
+## 7. Esiti di C6, U6 e C4; blocchi ArcGIS (pull request #37, `v2026.12.07d`)
+
+- **C6 (Umbria)**: `umb_aree_idonee` 2.886, `umb_zone_accelerazione` 2.294. **U6**: Terni fg. 105 part. 876 (area
+  industriale): la riga «Area idonea nella cartografia regionale dell'Umbria» compare, esito «no» perché entro 500 m da
+  beni tutelati (art. 11-bis c. 4): la legge nazionale prevale. In Umbria il vincolo idrogeologico resta «non
+  disponibile» (la Regione non lo pubblica).
+- **C4 (B2-bis)**: vincolo idrogeologico 4.802, incendi EFFIS 13.074, incendi regionali 5.646 (anche Basilicata). **SIN**:
+  SDI dell'ISPRA 503 (come il groupware): da riprovare. **Siti in bonifica**: il SIT della Puglia rifiuta i blocchi di
+  200 elementi (400) e accetta quelli di 20 → la #37 divide i blocchi rifiutati. Lo stesso server serve il PPTR (S1):
+  meglio installare la #37 prima di S1.
+
+- **C7** – [Browser] Merge della pull request #37: https://github.com/StatoCritico/eugenio/pull/37 e release
+  `v2026.12.07d` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.07d&target=main&title=v2026.12.07d%20%E2%80%93%20Vincoli%20FV%3A%20scarico%20ArcGIS%20a%20blocchi%20pi%C3%B9%20piccoli&body=%2A%2AVincoli%20FV%3A%20scarico%20ArcGIS%20a%20blocchi%20pi%C3%B9%20piccoli%2A%2A%20%2807%2F12%2F2026%2C%20correzione%20interna%2C%20sito%20invariato%29%0A%0A-%20Gli%20strati%20ArcGIS%20che%20rifiutano%20richieste%20troppo%20grandi%20%28siti%20contaminati%20della%20Puglia%29%20si%20scaricano%20a%20blocchi%20pi%C3%B9%20piccoli.%0A%0ADopo%20l%27installazione%3A%20passi%20C7%E2%80%93C8%20di%20AGGIORNAMENTO_2026-12-07.md.
+- **C8** – [Server] installazione (finestra normale), poi in tmux i siti in bonifica e la Puglia (S1, 20–60 minuti):
+
+  ```bash
+  ~/energia/fase4-server/aggiorna_da_github.sh --forza && cat ~/.eugenio_versione
+  ```
+
+  ```bash
+  cd ~/energia/fase18-fv-vincoli && export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati
+  .venv/bin/python -m fv_vincoli.strati_rischi scarica --solo bonifiche --dest /srv/energia/dati/fv_vincoli > ~/bonifiche.txt 2>&1; tail -5 ~/bonifiche.txt
+  .venv/bin/python -m fv_vincoli.regioni.puglia scarica --dest /srv/energia/dati/fv_vincoli > ~/s1.txt 2>&1; grep -c errore ~/s1.txt; tail -25 ~/s1.txt; ls /srv/energia/dati/fv_vincoli/pug_*.sqlite | wc -l
+  ```
+
+  Bonifiche: un numero di elementi per `siti_bonifica`. S1: 0 errori, 14 archivi `pug_*`. Il SIN si riprova con
+  `--solo sin` quando `https://sdi.isprambiente.it/geoserver/wfs?service=WFS&request=GetCapabilities` risponde 200.

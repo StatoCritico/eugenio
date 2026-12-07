@@ -997,6 +997,13 @@ Tempi dell'analisi 2–7 s (DBTR compreso). Esiti in `/home/claude/dati_tappe/T3
 
 ## Tappa 3b – Basilicata, Puglia, Umbria (strati regionali)
 
+**Scarico ArcGIS a blocchi, 07/12/2026**: `regioni.arcgis_features` chiede gli elementi a blocchi di 200 identificativi;
+il SIT della Puglia (siti contaminati) risponde 400 «Unable to complete operation» con 200 poligoni e risponde con 20.
+Ora un blocco rifiutato si divide a metà finché passa; `where IN (…)` solo se un blocco di al più 10 non passa con
+`objectIds`. Prova: `test_regioni_t3b.py::test_arcgis_blocchi_rifiutati_si_dividono`. **C4 del 07/12** (strati di
+rischio): vincolo idrogeologico 4.802, incendi EFFIS 13.074, incendi regionali 5.646; SIN non scaricato (SDI dell'ISPRA
+503, come il groupware); siti in bonifica non scaricati (blocchi rifiutati dalla Puglia, corretto qui).
+
 **Certificati, 07/12/2026**: il SIAT dell'Umbria non manda il certificato intermedio («DigiCert Global G2 TLS RSA SHA256
 2020 CA1»): dal browser funziona, da `httpx` e `curl` sul server no («unable to get local issuer certificate», `000`).
 Il client della fase 18 (`scaricatori.client`) usa `contesto_ssl()`: radici di `certifi` più gli intermedi pubblici di
