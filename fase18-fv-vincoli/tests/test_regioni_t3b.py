@@ -331,3 +331,29 @@ def test_arcgis_blocchi_rifiutati_si_dividono(monkeypatch):
     out = RG.arcgis_features("https://esempio/MapServer/0", Finto(), pausa=0)
     assert sorted(f["properties"]["OBJECTID"] for f in out) == list(range(1, 394))
     assert max(n for n in chieste if n <= 30) <= 30
+
+
+def test_geojson_arcgis_blocchi_rifiutati_si_dividono(monkeypatch):
+    """(07/12/2026) Stesso caso di `arcgis_features` nel secondo scaricatore (siti in bonifica, `strati_rischi`)."""
+    from fv_vincoli import scaricatori as S
+    monkeypatch.setattr(S.time, "sleep", lambda s: None)
+
+    class Risp:
+        def __init__(self, d):
+            self.d = d
+        def raise_for_status(self):
+            pass
+        def json(self):
+            return self.d
+
+    class Finto:
+        def get(self, url, params=None):
+            if params.get("returnIdsOnly"):
+                return Risp({"objectIds": list(range(1, 394))})
+            ids = params["objectIds"].split(",")
+            if len(ids) > 30:
+                return Risp({"error": {"code": 400, "message": "Unable to complete operation."}})
+            return Risp({"features": [{"attributes": {"OBJECTID": int(i)}, "geometry": {"x": 16.0, "y": 41.0}} for i in ids]})
+
+    out = S.geojson_arcgis("https://esempio/MapServer/0", Finto(), pausa=0)
+    assert sorted(f["properties"]["OBJECTID"] for f in out) == list(range(1, 394))

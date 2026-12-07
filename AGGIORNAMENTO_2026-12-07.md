@@ -153,3 +153,22 @@ due; nuova prova con la risposta vera del SIAT (`tests/campioni/umbria_siat_laye
 
   Bonifiche: un numero di elementi per `siti_bonifica`. S1: 0 errori, 14 archivi `pug_*`. Il SIN si riprova con
   `--solo sin` quando `https://sdi.isprambiente.it/geoserver/wfs?service=WFS&request=GetCapabilities` risponde 200.
+
+## 8. Siti in bonifica, secondo scaricatore (pull request #38, `v2026.12.07e`)
+
+**C8 del 07/12, 13:07**: con la #37 installata i siti in bonifica hanno dato lo stesso errore: passano da
+`scaricatori.geojson_arcgis`, un secondo scaricatore ArcGIS con lo stesso blocco fisso di 200, che la #37 non toccava.
+Corretto allo stesso modo. S1 (Puglia) usa `regioni.arcgis_features`, già corretto dalla #37.
+
+- **C9** – [Browser] Merge della pull request #38: https://github.com/StatoCritico/eugenio/pull/38 e release
+  `v2026.12.07e` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.07e&target=main&title=v2026.12.07e%20%E2%80%93%20Vincoli%20FV%3A%20scarico%20ArcGIS%20a%20blocchi%20pi%C3%B9%20piccoli%20anche%20per%20i%20siti%20in%20bonifica&body=%2A%2AVincoli%20FV%3A%20scarico%20ArcGIS%20a%20blocchi%20pi%C3%B9%20piccoli%20anche%20per%20i%20siti%20in%20bonifica%2A%2A%20%2807%2F12%2F2026%2C%20correzione%20interna%2C%20sito%20invariato%29%0A%0A-%20Anche%20il%20secondo%20scaricatore%20degli%20strati%20ArcGIS%20%28siti%20in%20bonifica%20e%20altri%20strati%20di%20rischio%29%20divide%20le%20richieste%20che%20il%20server%20rifiuta.%0A%0ADopo%20l%27installazione%3A%20passo%20C9%20di%20AGGIORNAMENTO_2026-12-07.md.
+  Poi [Server] installazione (finestra normale; **dopo la fine di S1**, che sta lavorando) e in tmux:
+
+  ```bash
+  ~/energia/fase4-server/aggiorna_da_github.sh --forza && cat ~/.eugenio_versione
+  ```
+
+  ```bash
+  cd ~/energia/fase18-fv-vincoli && export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati && .venv/bin/python -m fv_vincoli.strati_rischi scarica --solo bonifiche --dest /srv/energia/dati/fv_vincoli > ~/bonifiche.txt 2>&1; tail -5 ~/bonifiche.txt
+  ```
