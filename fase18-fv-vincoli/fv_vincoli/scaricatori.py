@@ -29,9 +29,25 @@ ITALIA = (6.0, 35.0, 19.0, 47.5)
 
 
 # ---------------------------------------------------------------------------------------------- rete
+def contesto_ssl():
+    """Radici di certifi più gli intermedi di `certificati/*.pem` (07/12/2026: il SIAT dell'Umbria non manda l'intermedio
+    DigiCert; i browser lo scaricano da soli, httpx no). Il controllo dei certificati resta acceso. Se c'è
+    `SSL_CERT_FILE` (proxy aziendale o del workspace) si aggiunge anche quello."""
+    import os
+    import ssl
+    import certifi
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    extra = os.environ.get("SSL_CERT_FILE")
+    if extra and Path(extra).is_file():
+        ctx.load_verify_locations(cafile=extra)
+    for pem in sorted((Path(__file__).parent / "certificati").glob("*.pem")):
+        ctx.load_verify_locations(cafile=str(pem))
+    return ctx
+
+
 def client(timeout: float = 120):
     import httpx
-    return httpx.Client(timeout=httpx.Timeout(60, read=timeout), follow_redirects=True, headers=AGENTE)
+    return httpx.Client(timeout=httpx.Timeout(60, read=timeout), follow_redirects=True, headers=AGENTE, verify=contesto_ssl())
 
 
 def scarica_file(url: str, dest: Path, c=None, tentativi: int = 3) -> int:
