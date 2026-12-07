@@ -997,6 +997,12 @@ Tempi dell'analisi 2–7 s (DBTR compreso). Esiti in `/home/claude/dati_tappe/T3
 
 ## Tappa 3b – Basilicata, Puglia, Umbria (strati regionali)
 
+**Certificati, 07/12/2026**: il SIAT dell'Umbria non manda il certificato intermedio («DigiCert Global G2 TLS RSA SHA256
+2020 CA1»): dal browser funziona, da `httpx` e `curl` sul server no («unable to get local issuer certificate», `000`).
+Il client della fase 18 (`scaricatori.client`) usa `contesto_ssl()`: radici di `certifi` più gli intermedi pubblici di
+`fv_vincoli/certificati/` (elenco, provenienza e impronta in `LEGGIMI.md`); il controllo resta acceso. Prova:
+`test_regioni_t3b.py::test_certificato_intermedio_del_siat_umbro`.
+
 **Umbria, 07/12/2026**: il servizio del WebGIS è il MapServer `public/WEBGIS_IMPFER_ETRS89_UTM33N` del SIAT (EPSG:25833,
 `Map,Query,Data`, al più 1.000 elementi per richiesta). Le parole «idone» e «accelera» stanno solo nei **gruppi**
 («Aree idonee di cui all'art.11 bis…», «Aree di accelerazione di cui all'art.12…»): `_scelti_arcgis` ora guarda il nome

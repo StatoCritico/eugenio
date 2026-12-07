@@ -277,3 +277,19 @@ def test_regole_puglia_aggiornate():
     assert r["pug_stazioni_300"]["affidabilita"] == "media"
     assert {"pug_lr26_agricolo", "pug_rr24_informa", "umb_cartografia_idonee", "umb_lr7_informa"} <= set(r)
     assert "pug_sin" in d["ruoli"]["sin"] and "bas_ppr_142_*" in d["ruoli"]["beni_tutelati"]
+
+
+def test_certificato_intermedio_del_siat_umbro():
+    """(07/12/2026) Il SIAT non manda l'intermedio DigiCert: httpx falliva con «unable to get local issuer certificate».
+    Il client della fase 18 aggiunge gli intermedi di fv_vincoli/certificati alle radici di certifi (controllo acceso)."""
+    import ssl
+    from fv_vincoli import scaricatori as S
+    ctx = S.contesto_ssl()
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
+    nomi = [dict(x[0] for x in c["subject"]).get("commonName") for c in ctx.get_ca_certs()]
+    assert "DigiCert Global G2 TLS RSA SHA256 2020 CA1" in nomi and "DigiCert Global Root G2" in nomi
+    c = S.client(10)
+    try:
+        assert c is not None
+    finally:
+        c.close()
