@@ -204,10 +204,88 @@ def leggi_file(dati: bytes, nome: str, convenzione: str, centrale: str = "Interc
     return pd.concat(parti, ignore_index=True) if parti else pd.DataFrame()
 
 
-def scarica(url: str) -> bytes:
+def _client(**kw) -> httpx.Client:
     # il client tiene i cookie tra un rinvio e l'altro: acquistinretepa.it (Consip) passa per un accesso SSO anonimo
-    with httpx.Client(timeout=90, follow_redirects=True, max_redirects=40,
-                      headers={"User-Agent": "Mozilla/5.0 (compatible; EuGEnio; eugenio.statocritico.it)"}) as c:
+    return httpx.Client(timeout=90, follow_redirects=True, max_redirects=40,
+                        headers={"User-Agent": "Mozilla/5.0 (compatible; EuGEnio; eugenio.statocritico.it)"}, **kw)
+
+
+# --- Consip: indirizzo del file del mese trovato dalla scheda dell'iniziativa (07/12/2026, «Consip da solo») ---------
+# La scheda (https://www.acquistinretepa.it/opencms/acquista/scheda_iniziativa.html?idIniziativa=<id>) è una pagina
+# Angular che chiede i dati a tre servizi JSON pubblici (accesso anonimo con cookie), gli stessi che usa il browser:
+#   1. GET  /vetrineservices/geDettagliotIniziativaDummy/<idIniziativa>  → payload.idIniziativaDummy
+#   2. POST /vetrineservices/getLottiFiltered {idIniziativaDummy, itemsPerPage, pageNum} → payload.listaLotti[]
+#   3. GET  /vetrineservices/getDocumentiLotto/<idLottoIniziativaDummy>   → payload.lotti[].documenti[]
+#      con fileName «EE22 - Corrispettivi - MMAA.xlsx» e fileLink «/vetrineservices/getDocument?id=…»
+# Il file dei corrispettivi è lo stesso per tutti i lotti (stesso contenuto, id diverso): basta il primo lotto che lo
+# ha. Campioni veri delle tre risposte (07/12/2026) in tests/campioni/consip_ee22/.
+CONSIP_HOST = "www.acquistinretepa.it"
+
+
+def _id_iniziativa(pagina: str) -> str:
+    from urllib.parse import parse_qs, urlparse
+    q = parse_qs(urlparse(pagina).query).get("idIniziativa", [""])[0].strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{8,64}", q):
+        raise ValueError(f"{pagina}: manca idIniziativa")
+    return q
+
+
+def scegli_corrispettivi(documenti_lotto: dict, cerca: str) -> dict | None:
+    """Dalla risposta di getDocumentiLotto, il documento «<cerca> - MMAA» più recente (mese e anno dal nome, poi la
+    data del file): {"nome", "link", "mese"} o None."""
+    rx = re.compile(rf"^\s*{re.escape(cerca)}\s*-\s*(\d{{2}})(\d{{2}})\b", re.I)
+    trovati = []
+    for lotto in ((documenti_lotto or {}).get("payload") or {}).get("lotti") or []:
+        for d in lotto.get("documenti") or []:
+            m = rx.match(str(d.get("fileName") or ""))
+            link = str(d.get("fileLink") or "")
+            if m and 1 <= int(m.group(1)) <= 12 and link:
+                mese = f"20{m.group(2)}-{m.group(1)}"
+                trovati.append((mese, d.get("fileDate") or 0, {"nome": d["fileName"], "link": link, "mese": mese}))
+    return max(trovati, key=lambda t: (t[0], t[1]))[2] if trovati else None
+
+
+def _json(r: httpx.Response) -> dict:
+    r.raise_for_status()
+    d = r.json()
+    if str((d.get("result") or {}).get("exitCode")) != "200":
+        raise ValueError(f"{r.request.url}: risposta {d.get('result')}")
+    return d
+
+
+def trova_consip(pagina: str, cerca: str, client: httpx.Client | None = None, max_lotti: int = 5) -> dict | None:
+    """Indirizzo dell'ultimo «<cerca> - MMAA» dalla scheda dell'iniziativa Consip `pagina`: {"nome", "url", "mese"},
+    None se nessun lotto lo ha. Errori di rete o di formato: eccezione (chi chiama ripiega sul TOML)."""
+    from urllib.parse import quote, urljoin, urlparse
+    base = f"https://{CONSIP_HOST}"
+    idi = _id_iniziativa(pagina)
+    c = client or _client()
+    try:
+        dummy = (_json(c.get(f"{base}/vetrineservices/geDettagliotIniziativaDummy/{quote(idi)}"))
+                 .get("payload") or {}).get("idIniziativaDummy")
+        if not dummy:
+            raise ValueError("idIniziativaDummy assente")
+        lotti = (_json(c.post(f"{base}/vetrineservices/getLottiFiltered",
+                              json={"idIniziativaDummy": dummy, "itemsPerPage": 9999, "pageNum": 1}))
+                 .get("payload") or {}).get("listaLotti") or []
+        for lotto in lotti[:max_lotti]:
+            idl = str(lotto.get("idLottoIniziativaDummy") or "")
+            if not re.fullmatch(r"[0-9a-fA-F]{8,64}", idl):
+                continue
+            doc = scegli_corrispettivi(_json(c.get(f"{base}/vetrineservices/getDocumentiLotto/{idl}")), cerca)
+            if doc:
+                url = urljoin(base + "/", doc["link"])
+                if urlparse(url).scheme != "https" or urlparse(url).hostname != CONSIP_HOST:
+                    raise ValueError(f"indirizzo fuori da {CONSIP_HOST}: {url}")
+                return {"nome": doc["nome"], "url": url, "mese": doc["mese"]}
+        return None
+    finally:
+        if client is None:
+            c.close()
+
+
+def scarica(url: str) -> bytes:
+    with _client() as c:
         r = c.get(url)
         r.raise_for_status()
         if len(r.content) > MAX_BYTE:
@@ -240,11 +318,32 @@ def fonti(cartella_convenzioni: Path | None) -> list[dict]:
                 base = {"serie": li.get("serie", li["id"]), "centrale": li.get("centrale", ""), "lotti": li.get("lotti", {}),
                         "formato": li.get("formato", "intercenter"),
                         "lotto_predefinito": str(li.get("lotto_predefinito", "")), "nome": li.get("nome", "")}
-                out.append({**base, "id": li["id"], "titolo": li.get("titolo", li["id"]), "url": li["url"]})
+                # Consip (07/12/2026): `pagina` (scheda dell'iniziativa) e `cerca` (inizio del nome del file) per
+                # trovare da soli il file del mese; `url` resta come ripiego
+                scoperta = {k: li[k] for k in ("pagina", "cerca") if li.get(k)}
+                out.append({**base, **scoperta, "id": li["id"], "titolo": li.get("titolo", li["id"]), "url": li["url"]})
                 for pr in li.get("precedenti", []):        # convenzioni precedenti con gli stessi lotti (11/11/2026)
                     if pr.get("url") and pr.get("id"):
                         out.append({**base, "id": pr["id"], "titolo": pr.get("titolo", pr["id"]), "url": pr["url"]})
     return out
+
+
+def indirizzo(f: dict) -> tuple[str, str]:
+    """Indirizzo e nome del file da scaricare per la fonte `f`. Con `pagina` e `cerca` (Consip) si cerca prima il
+    file del mese nella scheda dell'iniziativa; se non riesce si usa `url` del TOML, con un avviso nel registro."""
+    nome_toml = f["url"].split("?")[0].rstrip("/").split("/")[-1] or "listini.zip"
+    if f.get("pagina") and f.get("cerca"):
+        try:
+            doc = trova_consip(f["pagina"], f["cerca"])
+            if doc:
+                if doc["url"] != f["url"]:
+                    log.info("Listino %s: trovato «%s» (%s) nella scheda Consip", f["id"], doc["nome"], doc["mese"])
+                return doc["url"], doc["nome"]
+            log.warning("Listino %s: nessun «%s - MMAA» nella scheda Consip, uso l'indirizzo del TOML", f["id"],
+                        f["cerca"])
+        except Exception as e:  # noqa: BLE001 - si ripiega sull'indirizzo scritto nel TOML
+            log.warning("Listino %s: scheda Consip non letta (%s), uso l'indirizzo del TOML", f["id"], e)
+    return f["url"], nome_toml
 
 
 def aggiorna(cartella: Path, cartella_convenzioni: Path | None) -> dict:
@@ -252,8 +351,8 @@ def aggiorna(cartella: Path, cartella_convenzioni: Path | None) -> dict:
     esito = {}
     for f in fonti(cartella_convenzioni):
         try:
-            df = leggi_file(scarica(f["url"]), f["url"].split("?")[0].rstrip("/").split("/")[-1] or "listini.zip",
-                            f["id"], f["centrale"], f.get("formato", "intercenter"))
+            url, nome = indirizzo(f)
+            df = leggi_file(scarica(url), nome, f["id"], f["centrale"], f.get("formato", "intercenter"))
             if not df.empty:
                 df["serie"], df["titolo"] = f["serie"], f["titolo"]
             esito[f["id"]] = archivio.aggiorna(cartella, DATASET, df, CHIAVI, "data")
