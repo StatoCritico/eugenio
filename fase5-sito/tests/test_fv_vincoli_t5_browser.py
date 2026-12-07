@@ -48,9 +48,12 @@ def test_personalizza_e_collegamento(browser, base):  # noqa: F811
     assert pg.locator("[data-titolo=\"Scelte dell'analista\"] tbody tr").count() == 2
     assert "meno severa" in t and "Minimo di legge" in t and "scelta dell'analista; lettura «prudente»: esclude" in t
     # collegamento in forma compatta e ripristino
-    pg.wait_for_function("/eu=/.test(document.getElementById('collegamento-indirizzo').value)", timeout=10000)
+    # (07/12/2026, prova instabile) «eu=» c'è già dalle scelte fatte prima della seconda analisi; «calcolato=1» arriva solo
+    # con la riscrittura dell'indirizzo dopo l'analisi (in coda, RITARDO di collegamento.js): senza aspettarlo, sotto carico
+    # il collegamento preso era quello vecchio e la pagina riaperta cercava solo le particelle (st.esito mai pronto)
+    pg.wait_for_function("(v => /eu=/.test(v) && /calcolato=1/.test(v))(document.getElementById('collegamento-indirizzo').value)", timeout=10000)
     link = pg.input_value("#collegamento-indirizzo")
-    assert "eu=prova_natura2000.c~paesaggio.e" in link.replace("%7E", "~")
+    assert "eu=prova_natura2000.c~paesaggio.e" in link.replace("%7E", "~") and "calcolato=1" in link
     ctx.close()
     ctx, pg = _apri(browser, base, query="?" + link.split("?", 1)[1])
     pg.wait_for_function(f"{S}.st.esito", timeout=30000)

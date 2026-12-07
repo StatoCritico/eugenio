@@ -272,17 +272,23 @@ def test_cabine_confini_automatici_con_gse_simulato(browser, base):
 
 # ---------------------------------------------------------------------------------------------- Modelli 3D
 def _fuoco(pg, s, corpo, maiuscolo=False):
-    """Clic (o Maiuscolo + clic) al centro di un corpo, vista dall'alto, nella vista 3D."""
+    """Clic (o Maiuscolo + clic) al centro di un corpo, vista dall'alto, nella vista 3D.
+
+    (07/12/2026, prova instabile) controllo e clic nello stesso passo del browser, a mappa ferma: prima il controllo «volume
+    disegnato sotto il punto» e il clic erano due chiamate separate e in mezzo poteva partire lo spostamento della vista
+    (easeTo di 600 ms dopo una scelta); il clic cadeva allora dove queryRenderedFeatures non trovava il corpo e la pagina lo
+    ignorava in silenzio. Ora si clicca solo quando il corpo voluto è proprio sotto il punto."""
     attendi(pg, f"!{s}.mappa.isMoving()", 10000)
-    pg.evaluate(f"{s}.mappa.jumpTo({{ pitch: 0, bearing: 0 }})")
-    # volume disegnato sotto il punto (tessere arrivate)
-    attendi(pg, f"""(() => {{ const st = {s}, c = [...st.corpi, ...st.vicini].find((x) => x.id === '{corpo}');
-        const ll = st.proj.indietro(window.EUGENIO_EDIFICI.centroide(c.ring));
-        const ids = ['scelto', ...st.sorgentiCorpi].filter((id) => st.mappa.getLayer(id));
-        return st.mappa.queryRenderedFeatures(st.mappa.project(ll), {{ layers: ids }}).length > 0; }})()""", 15000)
-    pg.evaluate(f"""(() => {{ const c = [...{s}.corpi, ...{s}.vicini].find((x) => x.id === '{corpo}');
-        const ll = {s}.proj.indietro(window.EUGENIO_EDIFICI.centroide(c.ring));
-        {s}.mappa.fire('click', {{ lngLat: {{ lng: ll[0], lat: ll[1] }}, point: {s}.mappa.project(ll), originalEvent: {{ shiftKey: {str(maiuscolo).lower()} }} }}); }})()""")
+    # vista dall'alto centrata sul corpo: il punto del clic è sempre dentro la tela, qualunque inquadratura abbia scelto la pagina
+    pg.evaluate(f"""(() => {{ const st = {s}, c = [...st.corpi, ...st.vicini].find((x) => x.id === '{corpo}');
+        st.mappa.jumpTo({{ center: st.proj.indietro(window.EUGENIO_EDIFICI.centroide(c.ring)), pitch: 0, bearing: 0 }}); }})()""")
+    attendi(pg, f"""(() => {{ const st = {s}, m = st.mappa; if (m.isMoving()) return false;
+        const c = [...st.corpi, ...st.vicini].find((x) => x.id === '{corpo}'); if (!c) return false;
+        const ll = st.proj.indietro(window.EUGENIO_EDIFICI.centroide(c.ring)), pt = m.project(ll);
+        const ids = ['scelto', 'tetti-vicini', 'falde', ...(st.sorgentiCorpi || [])].filter((id) => m.getLayer(id));
+        if (!m.queryRenderedFeatures(pt, {{ layers: ids }}).some((f) => String(f.properties.corpo || f.properties.id || '') === '{corpo}')) return false;
+        m.fire('click', {{ lngLat: {{ lng: ll[0], lat: ll[1] }}, point: pt, originalEvent: {{ shiftKey: {str(maiuscolo).lower()} }} }});
+        return true; }})()""", 30000)
 
 
 def test_modelli3d_vista_senza_edificio_e_piu_edifici(browser, base, tmp_path):
@@ -335,7 +341,7 @@ def test_modelli3d_vista_senza_edificio_e_piu_edifici(browser, base, tmp_path):
     assert pg.evaluate(f"{s}.daGenerare.edificio") == "E-K"      # la scelta resta (19/11)
     pg.evaluate(f"{E}.scegli2d('E-K', {lon}, {lat})")
     pg.evaluate(f"{s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }})")
-    attendi(pg, f"{s}.mappa.loaded() && {s}.mappa.queryRenderedFeatures({{ layers: {s}.strati2d.filter((id) => {s}.mappa.getLayer(id)) }}).length >= 4", 20000)
+    attendi(pg, f"{s}.mappa.loaded() && !{s}.mappa.isMoving() && {s}.mappa.queryRenderedFeatures({{ layers: {s}.strati2d.filter((id) => {s}.mappa.getLayer(id)) }}).length >= 4", 20000)
     clic2d = f"""(id, maiuscolo) => {{ const st = {s}, f = st.mappa.queryRenderedFeatures({{ layers: st.strati2d.filter((x) => st.mappa.getLayer(x)) }})
         .find((x) => String(x.properties.id) === id); const g = f.geometry.coordinates[0], ll = [g.reduce((a, q) => a + q[0], 0) / g.length, g.reduce((a, q) => a + q[1], 0) / g.length];
         st.mappa.fire('click', {{ lngLat: {{ lng: ll[0], lat: ll[1] }}, point: st.mappa.project(ll), originalEvent: {{ shiftKey: maiuscolo }} }}); }}"""

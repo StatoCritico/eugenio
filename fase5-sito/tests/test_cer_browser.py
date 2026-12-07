@@ -290,13 +290,18 @@ def test_strato_aree_convenzionali(base, browser):
 
 def test_elenco_di_sedi_quattro_richieste_alla_volta(base, browser, tmp_path):
     ctx = browser.new_context(viewport={"width": 1366, "height": 900})
-    # servizio del GSE simulato nel browser, con risposte lente, per misurare le richieste contemporanee
+    # servizio del GSE simulato nel browser, con risposte lente, per misurare le richieste contemporanee.
+    # (07/12/2026, prova instabile) si contano solo le richieste della coda delle sedi (punti e confini): la lettura dello
+    # strato «Aree convenzionali» della zona visibile (esriGeometryEnvelope, una sola richiesta ~400 ms dopo lo spostamento
+    # della mappa, fuori dalla coda per scelta) partiva a volte mentre la coda era piena e dava max = 5.
     ctx.add_init_script("""(() => {
-      const vero = window.fetch; window._gse = { ora: 0, max: 0, n: 0 };
+      const vero = window.fetch; window._gse = { ora: 0, max: 0, n: 0, strato: 0 };
       window.fetch = async (u, o) => {
         if (!String(u).includes('arcgis.com')) return vero(u, o);
-        const g = window._gse; if (String(u).includes('esriGeometryPoint')) g.n++; g.ora++; g.max = Math.max(g.max, g.ora);
-        await new Promise((ok) => setTimeout(ok, 150)); g.ora--;
+        const g = window._gse, strato = String(u).includes('esriGeometryEnvelope');
+        if (String(u).includes('esriGeometryPoint')) g.n++;
+        if (strato) g.strato++; else { g.ora++; g.max = Math.max(g.max, g.ora); }
+        await new Promise((ok) => setTimeout(ok, 150)); if (!strato) g.ora--;
         const f = { type: 'Feature', geometry: null, properties: { COD_AC: 'AC001E00693', RAG_SOC: 'e-distribuzione S.p.A.', COD_CONSEG: '30092025' } };
         return new Response(JSON.stringify({ type: 'FeatureCollection', features: [f] }), { status: 200, headers: { 'Content-Type': 'application/geo+json' } });
       };

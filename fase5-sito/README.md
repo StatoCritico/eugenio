@@ -1528,6 +1528,14 @@ python costruisci_pagine.py --versione 20261029a   # aaaammgg + lettera: nuova v
 python costruisci_pagine.py --controlla            # 0 = tutto aggiornato (lo usano anche i test)
 python -m pytest tests                             # idempotenza, voce attiva, versione
 ```
+**Prove nel browser senza instabilità (07/12/2026).** Le prove Playwright girano anche con tutta la serie (17 minuti,
+macchina carica): si aspetta una **condizione** (`wait_for_function`) e mai un tempo fisso; il clic simulato su una mappa
+si fa nello stesso passo del controllo che il bersaglio è disegnato sotto il punto, a mappa ferma (`!isMoving()`: dopo una
+scelta la pagina sposta la vista con `easeTo`); un collegamento salvabile si legge solo quando contiene **tutte** le chiavi
+attese (`collegamento.js` riscrive l'indirizzo in coda, ogni 350 ms al più); le misure sulle richieste contano solo quelle
+che la prova vuole misurare (es. la coda delle sedi della CER, non la lettura dello strato della zona visibile). Le prove
+del 3D chiedono `mapbox-vector-tile` e `pmtiles` (requirements della fase 10).
+
 La regione mostrata da `index.html` e `legge10.html` si sceglie con `?regione=RR` nell'indirizzo (predefinita 08,
 Emilia-Romagna). `legge10.html?comune=037006` apre direttamente un comune (il link si aggiorna a ogni scelta).
 
@@ -1754,7 +1762,9 @@ Decisione di Paolo del 07/11/2026. Due pagine nuove nel gruppo **Patrimonio** (m
   convenzione, cortili, foglio e numero, destinazione, comuni catastali, avvisi: regione sbagliata, corpi oltre 60 m, corpi
   piccoli e altissimi, possibili dati personali), mappa con l'ortofoto e i corpi colorati per gronda. **Apri in Modelli
   3D** salva i corpi con `dbtr_locale.js` (IndexedDB del sito, segnale nella memoria della scheda) e apre
-  `modelli3d.html?dbtr=locale`. **Proponi** (casella del consenso non spuntata, pulsante spento finché non c'è): impronta
+  `modelli3d.html?dbtr=locale&lon=&lat=` (centro del file): la pagina inquadra la zona del file con il suo messaggio
+  («Edifici del tuo file…»); dal 07/12/2026 `lon`/`lat` con `dbtr=locale` non attivano più il ramo «Punto aperto da
+  un'altra pagina» di Edifici pubblici (17/11/2026), che copriva messaggio e inquadratura. **Proponi** (casella del consenso non spuntata, pulsante spento finché non c'è): impronta
   SHA-256, `POST /api/dbtr/inizia` (Turnstile: `protezione.js` la conosce), pezzi `PUT …/pezzo/{n}` con tre tentativi,
   `POST …/fine`; le proposte fatte da quel browser restano in `localStorage` (`eugenio-dbtr-proposte`) per vederne lo stato
   e ritirarle. Le parti di uno Shapefile si impacchettano in uno zip nel worker prima dell'invio.

@@ -82,7 +82,11 @@ def test_sede_dal_patrimonio_alla_pagina_3d(pg, sito):
     assert st["e"] == "E-VIC1" and st["csv"] == {"superficie_lorda": 1234} and st["input"] == "1234"
     assert st["sup"]["superficie_lorda"] == [1234, "csv"] and st["sup"]["piani_fuori_terra"] == [5, "visura"]
     assert st["sup"]["superficie_catastale"] == [980, "visura"] and st["vis"]["uso"] == "uffici"
-    assert not st["nascosta"] and "Poliambulatorio" in st["nota"] and "5 piani fuori terra" in st["nota"] and st["url"] == ""
+    # «?sede=locale» tolto dall'indirizzo; dal collegamento salvabile (collegamento.js) l'indirizzo può riavere le scelte della
+    # pagina (inclinazione, giorno…), mai il nome della sede: prima si chiedeva l'indirizzo vuoto e dipendeva dal momento della
+    # riscrittura (07/12/2026, prova instabile)
+    assert not st["nascosta"] and "Poliambulatorio" in st["nota"] and "5 piani fuori terra" in st["nota"]
+    assert "sede=" not in st["url"] and "Poliambulatorio" not in st["url"], st["url"]
     # obblighi: Tabella 11 con la quota stimata, poi con quella inserita
     pg.wait_for_function("() => /Tab. 11/.test(document.getElementById('obblighi').textContent)", timeout=30000)
     t = pg.inner_text("#obblighi")
