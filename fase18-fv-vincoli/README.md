@@ -242,6 +242,7 @@ python -m fv_vincoli costruisci [--gruppo X] [--dest DIR]              # costrui
 python -m fv_vincoli analizza --particella H294:_:73:140 --wfs --centro 12.5657,44.0594 --potenza 900 --cer
 python -m fv_vincoli analizza --geojson terreno.geojson --potenza 5000 --agrivoltaico --fasce 1,5,20 --lettura norma
 python -m fv_vincoli scarica --gruppo infrastrutture                   # strati OSM dell'agente C (modulo strati_infrastrutture)
+python -m fv_vincoli.gem costruisci --sorgente gem-data.zip --dati DIR  # impianti FER di Global Energy Monitor (06/12/2026)
 ```
 
 I moduli si agganciano **per nome** dal campo `modulo` del registro: `scarica` e `costruisci` li chiamano solo se il modulo
@@ -830,6 +831,73 @@ Senza il rilascio recente, `scarica --tzsam-zenodo` prende quello di Zenodo (Q1 
 già scaricata dalla fase 16 si aggiunge a `costruisci` `--ispra-cambi <raw>/carte/consumo_suolo_2024-2025.tif
 --periodo-ispra 2024-2025` (serve rasterio). Aggiornamento consigliato: OSM ed Econnextion una volta al mese, TZ-SAM a ogni
 rilascio trimestrale, ISPRA a ogni edizione.
+
+## Altri impianti da fonti rinnovabili – Global Energy Monitor (06/12/2026)
+
+File dei tracker ricevuti da GEM il 06/12/2026 (richiesta del 04/12 col modulo del sito; piano nella valutazione di Rebase
+Grid, `documenti/REBASE_GRID_VALUTAZIONE_2026-12-02.md`, passo 3). Paolo, 06/12: «preparazione completa, anche idro bio e
+geo energie»; pronto sul ramo `claude/2026-12-06-gem`, **non pubblicato**.
+
+| File | Che cosa fa |
+|---|---|
+| `fv_vincoli/gem.py` | legge i tracker (zip o cartella di `.xlsx`), tiene le righe dell'Italia, segna le posizioni segnaposto, aggiunge il comune ISTAT e scrive `gem_impianti.sqlite` e `gem_fv_tz.sqlite`; `intorno(...)` (numeri per fascia e i più vicini), `progetti_fv(...)` (per la concorrenza), `valuta(...)` (esito § 4), `strato_mappa(...)` (punti per la mappa) |
+| `fv_vincoli/concorrenza.py` | GEM è la quarta fonte dei progetti FV in iter (colonna `gem` di ogni fascia, candidato nel massimo per comune) |
+| `fv_vincoli/registro.toml` | strato `gem_impianti` (gruppo «cumulo», effetto «informa», CC BY 4.0, mostrabile) |
+| `tests/test_gem.py` | 6 prove su tracker sintetici scritti al volo (zip, segnaposto, TZ ID, binazionale, fasce, concorrenza, mappa) |
+
+**Tracker usati** (cinque; il nucleare dello zip non serve: in Italia solo centrali dismesse o annullate): Global Wind Power
+Tracker (febbraio 2026; fogli «Data» e «Below Threshold»), Global Solar Power Tracker (febbraio 2026; «Utility-Scale
+(1 MW+)»), Global Hydropower Tracker (marzo 2026; «Data» e «Below Threshold», per gli impianti binazionali la potenza della
+parte italiana), Global Bioenergy Power Tracker (settembre 2026), Geothermal Power Tracker (marzo 2026). I file si trovano
+per nome (`*wind*power*tracker*.xlsx` …), quindi le edizioni nuove si leggono senza cambiare il codice; l'edizione viene dal
+foglio «About».
+
+**Licenze**: tutto **CC BY 4.0** («Global Energy Monitor, <tracker>, <edizione>»), tranne le righe del solare con «TZ ID»
+nella colonna «Other IDs (unit/phase)» (dati del Solar Asset Mapper di TransitionZero, **CC BY-NC 4.0**): stanno in
+`gem_fv_tz.sqlite`, archivio separato come TZ-SAM (decisione del 30/11). Oggi sono 34 impianti FV in esercizio, già contati
+da OSM e TZ-SAM: **fuori dai numeri** e fuori dal registro.
+
+**Posizioni**: GEM dichiara «exact» o «approximate»; EuGEnio segna **«segnaposto»** le posizioni approssimate su cui
+cadono progetti diversi dello stesso tracker (centro del comune o della provincia; le fasi dello stesso progetto non
+contano). Si scartano da distanze, conteggi e mappa (piano del 02/12) e la risposta dice quante erano nel cerchio. Con i
+file del 06/12: 1.094 segnaposto, quasi tutti FV in esercizio (1.048); eolico 43, geotermia 3.
+
+**Cosa entra nell'analisi** (distanza dal **bordo del terreno**, fasce dell'utente):
+- `esito["impianti_fer"]` = `gem.intorno`: per fascia eolico in esercizio, in progetto (annunciato, pre-costruzione,
+  costruzione; di cui in mare) e «altri» (sospeso, fermo); idroelettrico, bioenergia, geotermia in esercizio e in
+  progetto; FV in progetto da 20 MW in su per stato. Numero = **progetti** (le fasi o unità dello stesso progetto si
+  contano una volta, per `GEM location ID`), MW = somma delle righe. Più i 15 più vicini (fasi unite), `segnaposto_esclusi`,
+  `fonti`, `metodo`. Annullati e dismessi: nell'archivio, fuori dai numeri.
+- **FV di GEM**: quello in esercizio **non** si usa (lo misurano meglio OSM e TZ-SAM, con i poligoni); i progetti da
+  20 MW in su (soglia di GEM per i progetti) entrano nella **concorrenza sulla rete**: colonna `gem` di ogni fascia
+  (numero e MW per stato, per distanza) e candidato «gem» nel **massimo per comune** (comune ISTAT del punto, quota del
+  comune nella fascia, come le altre fonti). Senza i confini dei comuni (niente Econnextion né VIA sul server) la stima
+  della fascia è la somma dei progetti GEM per distanza.
+- Esito dello strato `gem_impianti` (gruppo «cumulo», «informa»): «interferenza» se un impianto è sul terreno, «vicino»
+  entro 3 km, con i 10 più vicini e la riga riassuntiva; una riga anche nella risposta «Cosa c'è intorno?».
+- Rotta `POST /api/fv-vincoli/impianti-gem` (`{"terreno", "fasce_km"}`): i punti usati nei numeri nel cerchio della fascia
+  più lontana, con fonte, stato, MW, distanza, licenza e attribuzione; nella pagina uno strato a cerchi colorati per fonte
+  (bordo scuro se in progetto). La rotta generica `/strati` non lo disegna (la pagina disegna aree e linee).
+- Relazione PDF: tabella per fascia e i 10 più vicini sotto il cumulo FV, colonna «GEM» nella concorrenza; CSV dei numeri
+  con la sezione «Altri impianti da fonti rinnovabili per fascia».
+
+Numeri dei file del 06/12 (Italia): `gem_impianti` 1.895 righe (eolico 434, FV 1.252, idroelettrico 150, bioenergia 27,
+geotermia 32), `gem_fv_tz` 34. Eolico in esercizio 10,4 GW; idroelettrico 17,4 GW; geotermia 0,83 GW; bioenergia 0,78 GW.
+Prove sui dati veri: Troia (FG) 26 parchi eolici entro 20 km (590 MW) e 2 in progetto; Larderello 24 centrali geotermiche
+(715 MW); Brindisi un progetto FV da 90 MW in pre-costruzione a 8,6 km (comune 074016).
+
+### Comandi sul server (host, venv della fase 18 con `openpyxl`)
+
+```sh
+mkdir -p /srv/lavoro/fv_vincoli_tmp/gem                       # lo zip di GEM si copia qui a mano (nessuno scaricamento automatico)
+cd ~/energia/fase18-fv-vincoli && .venv/bin/pip install "openpyxl>=3.1"
+.venv/bin/python -m fv_vincoli.gem costruisci --sorgente /srv/lavoro/fv_vincoli_tmp/gem/gem-data.zip \
+        --dati /srv/energia/dati/fv_vincoli                    # ~20 s
+# oppure: python -m fv_vincoli costruisci --modulo gem --dest /srv/energia/dati/fv_vincoli  (zip o xlsx in $FV_VINCOLI_TMP/gem/)
+```
+
+Aggiornamento: a ogni nuova edizione dei tracker (GEM le annuncia; il file si richiede di nuovo col modulo), rilanciare il
+comando; i nomi dei file nuovi si riconoscono da soli.
 
 ## Tappa 2 – paesaggio e beni culturali ad uso interno, alluvioni e IFFI in CC BY-SA
 

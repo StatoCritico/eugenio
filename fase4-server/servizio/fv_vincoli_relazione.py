@@ -630,6 +630,7 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
             f"(soglia {numero(ipc.get('soglia'))}; raggio dell'area di valutazione {numero(float(ipc.get('r_ava_m') or 0) / 1000, 2)} km)"
             + (": oltre la soglia, possibile criticità" if ipc.get("supera") or ipc.get("supera_con_progetto") else "")
             + f". {ipc.get('nota') or ''}.")))
+    b += blocchi_gem(esito.get("impianti_fer"))
     b += blocchi_concorrenza(esito.get("concorrenza"))
     re_ = esito.get("rete") or {}
     cp = re_.get("piu_vicina") or ((re_.get("cabine") or [None])[0])
@@ -865,6 +866,44 @@ def blocchi_misure(esito: dict) -> list:
     return out
 
 
+def _nmw(x: dict | None) -> str:
+    x = x or {}
+    return f"{x['n']} · {numero(x.get('mw') or 0, 1)}" if x.get("n") else "—"
+
+
+def blocchi_gem(g: dict | None) -> list:
+    """Altri impianti da fonti rinnovabili di Global Energy Monitor (06/12/2026): eolico in esercizio e in progetto,
+    idroelettrico, bioenergia e geotermia in esercizio, per fascia; i più vicini. Solo numeri e nomi (CC BY 4.0)."""
+    if not g:
+        return []
+    b = [R.Paragrafo(testo="Altri impianti da fonti rinnovabili nei dintorni (Global Energy Monitor): parchi eolici, "
+                           "centrali idroelettriche, a bioenergia e geotermiche, per gli impatti cumulativi tra fonti diverse.")]
+    if not g.get("disponibile") or not g.get("fasce"):
+        b.append(R.Paragrafo(testo=(g.get("nota") or "Archivio non ancora preparato sul server") + "."))
+        return b
+    righe = [[f.get("km"), _nmw(f["eolico"]["esercizio"]), _nmw(f["eolico"]["in_progetto"]),
+              _nmw(f["idro"]["esercizio"]), _nmw(f["bio"]["esercizio"]), _nmw(f["geo"]["esercizio"])] for f in g["fasce"]]
+    b.append(R.Tabella(titolo="Altri impianti da fonti rinnovabili per fascia di distanza dal terreno (numero · MW)",
+                       intestazioni=["Entro (km)", "Eolico in esercizio", "Eolico in progetto", "Idroelettrico",
+                                     "Bioenergia", "Geotermia"],
+                       righe=righe, decimali=[1, None, None, None, None, None]))
+    v = g.get("vicini") or []
+    if v:
+        b.append(R.Tabella(titolo="Impianti più vicini (Global Energy Monitor)",
+                           intestazioni=["Impianto", "Fonte", "Stato", "MW", "Distanza (km)"],
+                           righe=[[x.get("nome") or "—", x.get("fonte_nome") + (" in mare" if x.get("offshore") else ""),
+                                   x.get("stato_nome") or "", x.get("mw"), float(x.get("distanza_m") or 0) / 1000]
+                                  for x in v[:10]], decimali=[None, None, None, 1, 2]))
+    testo = ("Metodo: " + (g.get("metodo") or "") + ". Potenze e stati come li pubblica GEM; «in progetto» = annunciato, "
+             "in pre-costruzione o in costruzione.")
+    if g.get("nota"):
+        testo += f" {g['nota'][:1].upper() + g['nota'][1:]}."
+    b.append(R.Paragrafo(testo=testo))
+    b.append(R.Elenco(voci=[f"{f.get('testo')}" + (f" – licenza: {f['licenza']}" if f.get("licenza") and f["licenza"] not in
+                                                    str(f.get("testo")) else "") for f in g.get("fonti") or []]))
+    return b
+
+
 def blocchi_concorrenza(c: dict | None) -> list:
     """«Concorrenza sulla rete» (tappa 4): progetti FV in iter nei comuni dentro le fasce, solo numeri aggregati. Totali
     lordi per stato, senza pesi (decisione di Paolo, 02/12/2026, D1); VIA favorevoli scadute ed esito non noto in colonne a
@@ -876,16 +915,19 @@ def blocchi_concorrenza(c: dict | None) -> list:
         return b
     pu = any(f.get("puglia") for f in c["fasce"])
     via = any(f.get("via") for f in c["fasce"])
+    gm = any(f.get("gem") for f in c["fasce"])
     righe = []
     for f in c["fasce"]:
-        v, e, p = f.get("via"), f.get("econnextion"), f.get("puglia")
+        v, e, p, g = f.get("via"), f.get("econnextion"), f.get("puglia"), f.get("gem")
         righe.append([f.get("km"), f.get("n_comuni"), f.get("stima_mw"), e["mw"] if e else None,
                       f"{v['n']} · {numero(v['mw'], 1)}" if v else "—"]
-                     + ([f"{p['n']} · {numero(p['mw'], 1)}" if p else "—"] if pu else []))
+                     + ([f"{p['n']} · {numero(p['mw'], 1)}" if p else "—"] if pu else [])
+                     + ([_nmw(g)] if gm else []))
     b.append(R.Tabella(titolo="Progetti FV in iter nei comuni dentro le fasce (MW, totali lordi)",
                        intestazioni=["Entro (km)", "Comuni", "MW in iter (massimo tra le fonti)", "Richieste a Terna (MW)",
-                                     "Progetti in VIA (n · MW)"] + (["Puglia: autorizzati e in valutazione (n · MW)"] if pu else []),
-                       righe=righe, decimali=[1, 0, 1, 1, None] + ([None] if pu else [])))
+                                     "Progetti in VIA (n · MW)"] + (["Puglia: autorizzati e in valutazione (n · MW)"] if pu else [])
+                       + (["GEM: progetti da 20 MW in su (n · MW)"] if gm else []),
+                       righe=righe, decimali=[1, 0, 1, 1, None] + ([None] if pu else []) + ([None] if gm else [])))
     if via:
         rv = []
         for f in c["fasce"]:
@@ -912,6 +954,9 @@ def blocchi_concorrenza(c: dict | None) -> list:
     if u.get("puglia"):
         dett.append("anagrafe FER della Puglia: " + "; ".join(f"{x['nome']} {x['n']}, {numero(x['mw'], 1)} MW"
                                                              for x in u["puglia"]["per_categoria"]))
+    if u.get("gem") and u["gem"].get("n"):
+        dett.append("Global Energy Monitor (progetti da 20 MW in su, per distanza dal terreno): "
+                    + "; ".join(f"{x['nome']} {x['n']}, {numero(x['mw'], 1)} MW" for x in u["gem"]["per_stato"] if x.get("n")))
     if dett:
         b.append(R.Paragrafo(testo=f"Entro {numero(u['km'], 1 if float(u['km']) % 1 else 0)} km, per stato dell'iter: "
                                    + " · ".join(dett) + "."))

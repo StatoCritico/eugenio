@@ -37,6 +37,10 @@ nell'ora (vedi `Valutazioni`). Le risposte dicono quante ne restano (X-EuGEnio-V
                                                   rifanno sul server: nel PDF solo numeri calcolati qui)
   GET  /api/fv-vincoli/strati?id=&bbox=           GeoJSON degli elementi di uno strato «mostrabile» nel riquadro (anche
                                                   gli impianti FV esistenti, OSM e TZ-SAM come strati distinti)
+  POST /api/fv-vincoli/impianti-gem               {"terreno": GeoJSON, "fasce_km"} → punti degli altri impianti da fonti
+                                                  rinnovabili di Global Energy Monitor (CC BY 4.0) nel cerchio della
+                                                  fascia più lontana: eolico, idroelettrico, bioenergia, geotermia, FV in
+                                                  progetto da 20 MW in su (06/12/2026)
 """
 from __future__ import annotations
 
@@ -768,6 +772,38 @@ async def impianti(request: Request):
         raise HTTPException(403, "La licenza di questo strato non permette di mostrarne le geometrie.")
     fc = await run_in_threadpool(FI.impianti_mappa, t, ctx, fasce, r.fonte, reg, STRATI_MAX)
     return FA.senza_private(fc)
+
+
+class ImpiantiGemIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    terreno: dict
+    fasce_km: list[float] | None = Field(None, max_length=8)
+
+
+@router.post("/impianti-gem")
+async def impianti_gem(request: Request):
+    """Altri impianti da fonti rinnovabili di Global Energy Monitor (punti, CC BY 4.0) nel cerchio della fascia più lontana
+    attorno al terreno: gli stessi che entrano nei numeri dell'analisi (posizioni «segnaposto», annullati, dismessi e FV in
+    esercizio esclusi). Strato a cerchi della pagina (06/12/2026)."""
+    P.limita(request, "fv_vincoli", PESI["strati"])
+    _pronto()
+    corpo = await request.body()
+    if len(corpo) > 2_000_000:
+        raise HTTPException(413, "Richiesta troppo grande.")
+    try:
+        r = ImpiantiGemIn.model_validate_json(corpo)
+    except ValidationError as e:
+        raise HTTPException(422, _errori(e)) from None
+    t = terreno_da(Richiesta(geometria=r.terreno, potenza_kwp=1))[0]
+    try:
+        fasce = FI.fasce_valide(r.fasce_km)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    from fv_vincoli import gem as FG
+    f = cartella() / f"{FG.ID}.sqlite"
+    if f.exists() and not FR.archivio_mostrabile(f):
+        raise HTTPException(403, "La licenza di questo strato non permette di mostrarne le geometrie.")
+    return await run_in_threadpool(FG.strato_mappa, t, {"dati": cartella()}, fasce, STRATI_MAX)
 
 
 @router.get("/strati")

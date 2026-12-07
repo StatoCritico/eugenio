@@ -681,7 +681,10 @@ sperimentale; contratto in `fase18-fv-vincoli/CONTRATTO.md`). Struttura delle pa
 ortofoto, «Confini delle particelle catastali» e «Contorni degli edifici» (`strati_gl.js`), strati dei vincoli
 **mostrabili** (caselle da `/api/fv-vincoli/info`, geometrie da `/api/fv-vincoli/strati` dallo zoom 12), impianti FV
 esistenti OSM e TZ-SAM come **strati accendibili distinti** (`POST /api/fv-vincoli/impianti`, cerchio della fascia più
-lontana; TZ-SAM con «CC BY-NC 4.0, uso non commerciale» e le modifiche ai dati in legenda), cerchi tratteggiati delle fasce,
+lontana; TZ-SAM con «CC BY-NC 4.0, uso non commerciale» e le modifiche ai dati in legenda), **altri impianti da fonti
+rinnovabili di Global Energy Monitor** (06/12/2026, casella `#strato-gem`, `POST /api/fv-vincoli/impianti-gem`: cerchi
+colorati per fonte – eolico, idroelettrico, bioenergia, geotermia, FV in progetto da 20 MW in su – con il bordo scuro se in
+progetto; non passa dalle caselle generiche dei vincoli, che disegnano aree e linee), cerchi tratteggiati delle fasce,
 cabina primaria più vicina, area utile (verde, solo se nessuno strato a licenza chiusa la taglia), parte esclusa con un
 **unico retino cumulativo** rosso (V2: non si risale ai singoli strati), terreno (bordo giallo), righello e immagine
 scaricabile; a destra tre passi:
@@ -709,7 +712,9 @@ idonee» mostra «Punto di consumo: stessa area convenzionale (stessa cabina pri
    verde-azzurro con l'avviso sugli effetti al condizionale, da verificare ambra, non idonea rossa, ordinaria grigia; area
    utile nei due scenari; tabella **per particella**), «Dove sono i vincoli?» (gruppi con i semafori), «Cosa c'è intorno?»
    (impianti per fascia OSM + TZ-SAM senza doppioni, «MWp stimati dalla superficie» e la nota TZ-SAM sotto la tabella,
-   D16/D18; concorrenza sulla rete con totali lordi per stato e le VIA scadute ed esito non noto a parte, D1/D2; cabina
+   D16/D18; «Altri impianti da fonti rinnovabili» di Global Energy Monitor per fascia e i più vicini, 06/12/2026;
+   concorrenza sulla rete con totali lordi per stato e le VIA scadute ed esito non noto a parte, D1/D2, e la colonna «GEM»
+   dei progetti FV da 20 MW in su; cabina
    primaria più vicina con distanza, saturazione e codice GSE, producibilità); poi le **verifiche non fatte** (CDU, usi civici, MT/BT, gasdotti, acquedotti), fonti e avvertenza.
    Cambiare la lettura aggiorna gli esiti senza rifare l'analisi, tranne con soglie di pendenza diverse dalle predefinite.
    File: «Scarica la relazione (PDF)», «Scarica i numeri (CSV)» (licenza nel file, D16: CC BY 4.0, CC BY-SA 4.0 solo se

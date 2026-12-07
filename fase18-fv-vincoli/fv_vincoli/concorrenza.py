@@ -7,7 +7,9 @@ Fonti (archivi solo sul server, tutti `mostrabile = false`: qui escono **solo nu
   * `econnextion.sqlite`         richieste di connessione FER per comune e stato (Terna; decisione del 20/11: solo numeri
                                  elaborati), con i confini di tutti i comuni;
   * `progetti_via_<fonte>.sqlite` progetti in VIA/verifica/PAUR per comune (MASE e portali regionali: `progetti_via.py`);
-  * `impianti_fer_puglia.sqlite` anagrafe FER della Puglia (D.G.R. 2122/2012): poligoni autorizzati e in valutazione.
+  * `impianti_fer_puglia.sqlite` anagrafe FER della Puglia (D.G.R. 2122/2012): poligoni autorizzati e in valutazione;
+  * `gem_impianti.sqlite`        progetti FV da 20 MW in su non ancora in esercizio di Global Energy Monitor (CC BY 4.0,
+                                 dal 06/12/2026, `gem.py`): punti con lo stato del progetto, posizioni «segnaposto» scartate.
 
 Metodo (dichiarato nella risposta e nella relazione):
   1. **Comuni nelle fasce**: per ogni fascia (distanza dal bordo del terreno) i comuni che la toccano e la quota della loro
@@ -16,13 +18,15 @@ Metodo (dichiarato nella risposta e nella relazione):
      favorevoli da meno di 5 anni o in fase preliminare (un
      progetto in più comuni si divide in parti uguali; un progetto presente sia nel MASE sia in un portale regionale — stesso
      comune e potenza entro il 2 % — conta una volta); Puglia = MW stimati dei poligoni autorizzati o in valutazione non
-     ancora realizzati (superficie × 0,65 MWp/ha, assegnati al comune che contiene il loro centro).
+     ancora realizzati (superficie × 0,65 MWp/ha, assegnati al comune che contiene il loro centro); GEM = MW dei progetti
+     FV annunciati, in pre-costruzione o in costruzione (da 20 MW in su), assegnati al comune che contiene il punto.
   3. **Senza doppi conteggi**: per ogni comune si prende il **massimo** tra le fonti, non la somma: le fonti vedono in
      buona parte gli stessi progetti (quasi tutti i progetti in VIA hanno già una richiesta di connessione a Terna; gli
      autorizzati pugliesi sono in Econnextion come STMD o nulla osta). È una stima per difetto della pressione in arrivo.
   4. **Niente stima pesata** (decisione di Paolo, 02/12/2026, D1): si danno solo i **totali lordi divisi per stato** del
      progetto (VIA: preliminare, in corso, favorevole; Puglia: in valutazione, autorizzato; Econnextion: stati dell'iter
-     di connessione), oltre al massimo tra le fonti per comune.
+     di connessione; GEM: annunciato, pre-costruzione, costruzione, contati per distanza dal terreno), oltre al massimo
+     tra le fonti per comune.
   5. **Righe a parte, fuori dal totale** (D2): «VIA favorevoli scadute (più di 5 anni)» e «esito non noto» (procedure
      concluse senza esito o stato non riconosciuto), con numero di progetti e MW per fascia (`via.a_parte`).
 
@@ -43,6 +47,7 @@ from .intorno import fasce_valide
 
 ECONNEXTION = "econnextion.sqlite"
 PUGLIA = "impianti_fer_puglia.sqlite"
+GEM = "gem_impianti.sqlite"
 # province pugliesi (prime tre cifre del codice ISTAT del comune): Foggia, Bari, Taranto, Brindisi, Lecce, BAT
 PROVINCE_PUGLIA = ("071", "072", "073", "074", "075", "110")
 PREFISSO_VIA = "progetti_via_"
@@ -60,7 +65,7 @@ NOMI_PUGLIA = {"in_valutazione": "in valutazione (anagrafe FER Puglia)", "autori
                "ancora realizzati (anagrafe FER Puglia)"}
 METODO = ("per ogni fascia, i comuni che la toccano contano per la quota della loro superficie dentro la fascia; per ogni "
           "comune si prende il massimo tra le fonti (richieste di connessione a Terna, procedure di VIA del MASE e delle "
-          "regioni, anagrafe FER della Puglia), non la somma, perché le fonti vedono in buona parte gli stessi progetti; un "
+          "regioni, anagrafe FER della Puglia, progetti FV da 20 MW in su di Global Energy Monitor), non la somma, perché le fonti vedono in buona parte gli stessi progetti; un "
           "progetto in VIA su più comuni si divide in parti uguali; un progetto presente nel MASE e in un portale regionale "
           "(stesso comune, potenza entro il 2 %) conta una volta; i progetti con esito negativo, archiviati o ritirati non si "
           "contano; le VIA favorevoli da più di 5 anni e i progetti con esito non noto sono in righe a parte, fuori dal "
@@ -207,7 +212,8 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
     p_e = cart / ECONNEXTION
     p_via = sorted(cart.glob(f"{PREFISSO_VIA}*.sqlite"))
     p_pu = cart / PUGLIA
-    presenti = [p for p in [p_e, *p_via, p_pu] if p.exists()]
+    p_gem = cart / GEM
+    presenti = [p for p in [p_e, *p_via, p_pu, p_gem] if p.exists()]
     if not presenti:
         out["nota"] = NOTA_MANCA
         return out
@@ -230,6 +236,11 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
     econ, info_e = (_econnextion(p_e, toccati) if p_e.exists() else ({}, {}))
     via, info_v, tenuti = _via(p_via, toccati, oggi)
     pug, info_p = (_puglia(p_pu, bbox, t3035, comuni, r_max) if p_pu.exists() else ([], {}))
+    gem_l, info_g = _gem(terreno, cart, r_max) if p_gem.exists() else ([], {})
+    gem_per_comune: dict[str, float] = {}
+    for x in gem_l:
+        if x.get("istat"):
+            gem_per_comune[x["istat"]] = gem_per_comune.get(x["istat"], 0.0) + float(x.get("mw") or 0)
     # l'anagrafe FER della Puglia conta solo per un terreno in Puglia o vicino (03/12/2026): un comune pugliese nella
     # fascia più ampia o un poligono dell'anagrafe entro la fascia; altrove niente colonna a 0 MW nella pagina e nel PDF
     puglia_vicina = p_pu.exists() and (bool(pug) or any(str(k).zfill(6)[:3] in PROVINCE_PUGLIA for k in toccati))
@@ -247,7 +258,7 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
         v_visti: set = set()
         a_parte_visti: set = set()
         stima = 0.0
-        prevale = {"econnextion": 0, "via": 0, "puglia": 0}
+        prevale = {"econnextion": 0, "via": 0, "puglia": 0, "gem": 0}
         for k, qk in q.items():
             e = econ.get(k) or {}
             for s, mw in (e.get("stati") or {}).items():
@@ -263,11 +274,16 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
                     visti.add(pid)
                     v_stati[s]["n"] += 1
             pu = pug_per_comune.get(k) or {}
-            cand = {"econnextion": e.get("mw") or 0, "via": v_mw, "puglia": pu.get("mw") or 0}
+            cand = {"econnextion": e.get("mw") or 0, "via": v_mw, "puglia": pu.get("mw") or 0,
+                    "gem": gem_per_comune.get(k, 0.0)}
             migliore = max(cand, key=lambda n: cand[n])
             if cand[migliore] > 0:
                 prevale[migliore] += 1
             stima += cand[migliore] * qk
+        if not comuni and gem_l:                    # senza i confini dei comuni (niente Econnextion né VIA): solo GEM
+            g_f = [x for x in gem_l if x["distanza_m"] <= f * 1000]
+            stima = sum(float(x.get("mw") or 0) for x in g_f)
+            prevale["gem"] = len({x.get("istat") or x["nome"] for x in g_f})
         dentro = [x for x in pug if x["distanza_m"] <= f * 1000]
         pu_cat = {c: {"n": sum(1 for x in dentro if x["cat"] == c), "ettari": round(sum(x["area_m2"] for x in dentro if x["cat"] == c) / 1e4, 1),
                       "mw": round(sum(x["mw"] for x in dentro if x["cat"] == c), 1)} for c in CATEGORIE_PUGLIA}
@@ -286,6 +302,7 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
             "puglia": {"n": sum(v["n"] for v in pu_cat.values()), "mw": round(sum(v["mw"] for v in pu_cat.values()), 1),
                        "per_categoria": [{"categoria": c, "nome": NOMI_PUGLIA[c], **pu_cat[c]} for c in CATEGORIE_PUGLIA]}
             if puglia_vicina else None,
+            "gem": _gem_fascia(gem_l, f) if p_gem.exists() else None,
             "stima_mw": round(stima, 1), "fonte_prevalente": prevale})
     nomi = {k: comuni[k]["nome"] for k in quote[fasce[-1]]}
     out["comuni"] = [{"istat": k, "nome": nomi[k], "quota": round(v, 3)}
@@ -298,6 +315,9 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
         out["archivi"].append(_voce(i.get("archivio") or i.get("id", ""), i.get("nome", ""), i))
     if puglia_vicina:
         out["archivi"].append(_voce("impianti_fer_puglia", info_p.get("nome", "Anagrafe FER della Puglia"), info_p))
+    if p_gem.exists():
+        out["archivi"].append({**_voce("gem_impianti", "Progetti FV da 20 MW in su (Global Energy Monitor)", info_g),
+                               "nome": "Progetti FV da 20 MW in su (Global Energy Monitor)", "mostrabile": True})
     mancano = [n for n, p in (("Econnextion", p_e), ("VIA", p_via[0] if p_via else None)) if p is None or not p.exists()]
     if mancano:
         out["nota"] = f"non ancora sul server: {', '.join(mancano)}; i numeri contano solo le altre fonti"
@@ -305,6 +325,23 @@ def concorrenza(terreno, ctx: dict, fasce_km=None, rete: dict | None = None, ogg
     out["fonti"] = [{"testo": a["attribuzione"] + (f" ({a['edizione']})" if a.get("edizione") else ""), "licenza": a["licenza"]}
                     for a in out["archivi"] if a.get("attribuzione")]
     return out
+
+
+def _gem(terreno, cart: Path, r_max: float) -> tuple[list[dict], dict]:
+    from .gem import progetti_fv
+    try:
+        return progetti_fv(terreno, {"dati": cart}, r_max)
+    except Exception:   # noqa: BLE001 - archivio illeggibile: la concorrenza va avanti con le altre fonti
+        return [], {}
+
+
+def _gem_fascia(gem_l: list[dict], km: float) -> dict:
+    """Progetti FV di GEM entro la fascia (distanza dal bordo del terreno), per stato; i progetti si contano una volta
+    anche con più fasi."""
+    from .gem import IN_PROGETTO, NOMI_STATI, _nmw
+    d = [x for x in gem_l if x["distanza_m"] <= km * 1000]
+    return {**_nmw(d), "per_stato": [{"stato": s, "nome": NOMI_STATI[s], **_nmw([x for x in d if x.get("stato") == s])}
+                                     for s in IN_PROGETTO]}
 
 
 def _voce(aid: str, nome: str, info: dict) -> dict:
@@ -372,8 +409,8 @@ def riassunto(c: dict) -> str:
     if not c or not c.get("disponibile") or not c.get("fasce"):
         return (c or {}).get("nota") or NOTA_MANCA
     f = c["fasce"][-1]
-    pezzi = [f"{f['stima_mw']:.0f} MW di progetti FV in iter (massimo tra le fonti per comune) nei {f['n_comuni']} comuni entro {f['km']:g} km"
-             .replace(".", ",")]
+    dove = f"nei {f['n_comuni']} comuni entro {f['km']:g} km" if f.get("n_comuni") else f"entro {f['km']:g} km"
+    pezzi = [f"{f['stima_mw']:.0f} MW di progetti FV in iter (massimo tra le fonti per comune) {dove}".replace(".", ",")]
     if f.get("via"):
         pezzi.append(f"{f['via']['n']} progetti in VIA")
     return "; ".join(pezzi)

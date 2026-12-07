@@ -209,7 +209,7 @@ def test_concorrenza_massimo_per_comune(dati):
     assert a_parte["sconosciuto"]["n"] == 1 and a_parte["sconosciuto"]["mw"] == pytest.approx(25, abs=0.1)
     assert f20["via"]["mw"] == pytest.approx(80 + 40 + 12, abs=0.2)
     assert [s["stato"] for s in f1["via"]["a_parte"]] == ["scaduto", "sconosciuto"] and f1["via"]["a_parte"][1]["n"] == 0
-    assert f20["fonte_prevalente"] == {"econnextion": 0, "via": 2, "puglia": 0}
+    assert f20["fonte_prevalente"] == {"econnextion": 0, "via": 2, "puglia": 0, "gem": 0}
     testo = json.dumps(r, ensure_ascii=False)
     assert "mase:1" not in testo and "impianto fotovoltaico 80" not in testo     # solo numeri aggregati
     assert {a["id"] for a in r["archivi"]} == {"econnextion", "progetti_via_mase", "progetti_via_er"}
