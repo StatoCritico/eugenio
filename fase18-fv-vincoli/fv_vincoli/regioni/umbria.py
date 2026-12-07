@@ -47,13 +47,21 @@ def _gruppo(s: dict) -> bool:
     return s.get("subLayerIds") is not None
 
 
+def _padre(s: dict):
+    """Id del gruppo che contiene lo strato: `parentLayerId` nell'elenco del servizio (`?f=json`), `parentLayer: {id}`
+    in `/layers` (07/12/2026: il primo scarico sul server non trovava niente perché cercava solo `parentLayerId`)."""
+    if "parentLayerId" in s:
+        return s.get("parentLayerId")
+    return (s.get("parentLayer") or {}).get("id", -1)
+
+
 def _percorso(s: dict, per_id: dict) -> list[str]:
     """Nome dello strato e dei gruppi che lo contengono, dal più vicino al più lontano."""
     nomi, visti = [], set()
     while s is not None and s.get("id") not in visti:
         visti.add(s.get("id"))
         nomi.append(str(s.get("name") or ""))
-        s = per_id.get(s.get("parentLayerId"))
+        s = per_id.get(_padre(s))
     return nomi
 
 
@@ -65,7 +73,7 @@ def _scelti_arcgis(strati: list[dict], parole: list[str]) -> list[dict]:
     biometano e altri impianti hanno gruppi propri); i doppioni a punti («Centroidi», «Rappresentazione puntuale»)
     restano fuori quando c'è la versione areale."""
     per_id = {s.get("id"): s for s in strati}
-    fv = [s for s in strati if _gruppo(s) and s.get("parentLayerId") in (None, -1) and "fotovolta" in norm(s.get("name"))]
+    fv = [s for s in strati if _gruppo(s) and _padre(s) in (None, -1) and "fotovolta" in norm(s.get("name"))]
     out = []
     for s in strati:
         if _gruppo(s):
