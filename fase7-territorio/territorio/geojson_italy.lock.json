@@ -1,0 +1,31 @@
+{
+ "repository": "guglielmo/geojson-italy",
+ "commit": "ba3347df3a53352891109f8198c597a0273684c0",
+ "data_commit": "2026-08-17",
+ "attribuzione": "ISTAT via geojson-italy, CC BY 4.0",
+ "licenza": "CC BY 4.0 (limiti amministrativi © ISTAT)",
+ "nota": "solo raccordo dei codici; geometrie da Gramscii (fase 3)",
+ "file": {
+  "temporal/INDEX.csv": "4407792bd905925a85451472fb22df0aca4ecd31e30dd514cb2f3306d29313b7",
+  "temporal/comuni/reg=01.geojson": "a807359e9e217f2130c74e823ce2f7651deb3d1ab4604738283c6786e3f2a8b2",
+  "temporal/comuni/reg=02.geojson": "0f964556049b8f6ed5a73e1e842422c410be029ade6c53bcd09fc501ecbe52ff",
+  "temporal/comuni/reg=03.geojson": "29f181883f071c2d43171bc5fd428cdcc926ad14c9473d3e883db473e6e55d9a",
+  "temporal/comuni/reg=04.geojson": "c30022a9519abad20bb51f61c0eb09a56be8de628eed81dbc9022d2690c7dabe",
+  "temporal/comuni/reg=05.geojson": "23c193085fe002e8b190bf6680e078bd39c71683fba9b1d797895eee650fa264",
+  "temporal/comuni/reg=06.geojson": "88a834754ddde2146faac15fc2a1fdd6e51b5360404143dd9c14f3c045b177c2",
+  "temporal/comuni/reg=07.geojson": "6419908256ec1c50fe566c1e2f293f33494d5df080f2f5c6acc2dbe2c139e504",
+  "temporal/comuni/reg=08.geojson": "a2a9f69eb06b4f3b1a7ce1a2a97d3c507c161a9610a65fba20b205335685ac37",
+  "temporal/comuni/reg=09.geojson": "e3e978fb4b722f01745bfa028eb153ee0d868eba7d4194130492004d0a79827a",
+  "temporal/comuni/reg=10.geojson": "aec7e8ad3fac88dd19537fbd2429d3d265202d2d3d4d6aa5d09c9a35fc7a1842",
+  "temporal/comuni/reg=11.geojson": "3372591304c94184c67cb45d8788267467d11992d1f0249f098d29502f68100c",
+  "temporal/comuni/reg=12.geojson": "0819d89c3d2c41513e20604ea5d6db5e26949ad91c12eaf8b3a52d18d8889dde",
+  "temporal/comuni/reg=13.geojson": "ed893b30b268481d1aa41a0fa2f1c32017180c2b9960e13046673f956e0aff52",
+  "temporal/comuni/reg=14.geojson": "9f2a0a677a5d6baf2e6f7a7f53a3ad4ea19a091638735f3f4271838b5e507c7e",
+  "temporal/comuni/reg=15.geojson": "804619e4c4964438a4d81ad87c379899f10bff3048aa7c132c30ce455b0032d3",
+  "temporal/comuni/reg=16.geojson": "951d1cbebfd34bb0128526613a5e626825a1c408236977ddeaaf59f1f4c0e49f",
+  "temporal/comuni/reg=17.geojson": "215405a2cd442a5322100748903d74d966e17bdade41937dde12ad68ac17f85d",
+  "temporal/comuni/reg=18.geojson": "309014a07cb9d0ee077a4cb4f1a2d2e35c4a1731256dade87142009e075d8a29",
+  "temporal/comuni/reg=19.geojson": "7481a4b382eb79f31db3cacb2a4bf6200a4e275518e338af2f4d6052e66d123d",
+  "temporal/comuni/reg=20.geojson": "2fcc04a7b921858d14b2e470ce341bd790260b286dc16b328c587672ab9e96fb"
+ }
+}

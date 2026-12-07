@@ -27,8 +27,8 @@ Serie ISPRA come le pubblica ISPRA (decisione di Paolo): superfici dei fogli «C
 precedente rivisto nell'edizione successiva) vanno in «rev» e la pagina li segnala, senza sostituire il valore pubblicato.
 
 Controlli prima di scrivere (ValueError): somme comuni = province = regioni = Italia per ogni anno (suolo consumato e
-consumo lordo, tolleranza 1 ha o 1 milionesimo); tutti i comuni abbinati alla mappa (i sardi per nome); tutte le province
-e le regioni nella mappa; ultimo anno = anno dell'edizione − 1; scarto con l'edizione pubblicata (vedi `precedente`).
+consumo lordo, tolleranza 1 ha o 1 milionesimo); tutti i comuni abbinati alla mappa (i sardi con il codice catastale,
+tabella della fase 7); tutte le province e le regioni nella mappa; ultimo anno = anno dell'edizione − 1; scarto con l'edizione pubblicata (vedi `precedente`).
 
   python -m suolo.costruisci <raw> <uscita> <cartella dati/mappa> [--precedente italia.json] [--forza]
 """
