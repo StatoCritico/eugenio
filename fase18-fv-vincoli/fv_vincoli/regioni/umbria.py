@@ -39,15 +39,60 @@ TIPO = {"umb_aree_idonee": "area idonea (cartografia ricognitiva L.R. 7/2025 art
         "umb_zone_accelerazione": "zona di accelerazione terrestre (PRIZAT preadottato, DGR 473/2026)"}
 
 
+def _gruppo(s: dict) -> bool:
+    """Gruppo di strati: «Group Layer» in `/layers`, o `subLayerIds` presente (anche vuoto: i gruppi ancora senza dati
+    del WebGIS umbro, es. «Art. 3 c.1 lett. h)», hanno `[]`)."""
+    if s.get("type"):
+        return s["type"] == "Group Layer"
+    return s.get("subLayerIds") is not None
+
+
+def _percorso(s: dict, per_id: dict) -> list[str]:
+    """Nome dello strato e dei gruppi che lo contengono, dal più vicino al più lontano."""
+    nomi, visti = [], set()
+    while s is not None and s.get("id") not in visti:
+        visti.add(s.get("id"))
+        nomi.append(str(s.get("name") or ""))
+        s = per_id.get(s.get("parentLayerId"))
+    return nomi
+
+
 def _scelti_arcgis(strati: list[dict], parole: list[str]) -> list[dict]:
+    """Strati con i dati (non i gruppi) il cui nome **o quello di un gruppo che li contiene** ha le parole chiave.
+    (07/12/2026) Nel WebGIS umbro (public/WEBGIS_IMPFER_ETRS89_UTM33N) «idone» e «accelera» stanno solo nei gruppi
+    («Aree idonee di cui all'art.11 bis…», «Aree di accelerazione…»); gli strati si chiamano «Aree industriali – ZAT»,
+    «Aree Siti Contaminati»… Se c'è un gruppo principale del fotovoltaico si prendono solo i suoi strati (eolico,
+    biometano e altri impianti hanno gruppi propri); i doppioni a punti («Centroidi», «Rappresentazione puntuale»)
+    restano fuori quando c'è la versione areale."""
+    per_id = {s.get("id"): s for s in strati}
+    fv = [s for s in strati if _gruppo(s) and s.get("parentLayerId") in (None, -1) and "fotovolta" in norm(s.get("name"))]
     out = []
     for s in strati:
-        if s.get("subLayerIds"):
+        if _gruppo(s):
             continue
-        n = norm(s.get("name"))
-        if all(norm(p) in n for p in parole) and not any(x in n for x in ESCLUDI):
-            out.append(s)
+        percorso = _percorso(s, per_id)
+        if fv and norm(percorso[-1]) != norm(fv[0].get("name")):
+            continue
+        testo = norm(" ".join(percorso))
+        if not all(norm(p) in testo for p in parole) or any(x in testo for x in ESCLUDI):
+            continue
+        if s.get("geometryType") == "esriGeometryPoint" or any(x in norm(s.get("name")) for x in ("centroid", "puntual")):
+            continue
+        out.append(s)
     return out
+
+
+def _strati_servizio(url: str, c) -> list[dict]:
+    """`/layers` (con geometryType e type), altrimenti l'elenco del servizio."""
+    try:
+        r = c.get(f"{url.rstrip('/')}/layers", params={"f": "json"})
+        r.raise_for_status()
+        ll = r.json().get("layers")
+        if ll:
+            return ll
+    except Exception:   # noqa: BLE001
+        pass
+    return arcgis_strati(url, c)
 
 
 def _nome(p: dict, tipo: str) -> str:
@@ -68,7 +113,7 @@ def righe(sid: str, url: str, tipo_servizio: str = "arcgis", c=None, bbox=None) 
                                     lambda p: {str(k).lower(): v for k, v in p.items() if isinstance(v, (str, int, float))})
             usati.append(n)
     else:
-        for s in _scelti_arcgis(arcgis_strati(url, c), PAROLE[sid]):
+        for s in _scelti_arcgis(_strati_servizio(url, c), PAROLE[sid]):
             f = arcgis_features(f"{url}/{s['id']}", c, bbox=bbox)
             out += righe_da_feature(f, lambda p: _nome(p, TIPO[sid]), s["name"],
                                     lambda p: {str(k).lower(): v for k, v in p.items() if isinstance(v, (str, int, float))})
