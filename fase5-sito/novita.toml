@@ -22,6 +22,21 @@
 
 [[voce]]
 data = "2026-12-07"
+versione = "20261207c"
+titolo = "Il consumo di suolo per causa, provincia per provincia"
+migliorato = [
+  "Statistiche › Suolo e aree agricole: nella «Mappa colorata» un clic su un comune evidenzia i confini della sua provincia e mostra un grafico ad anello con il nuovo consumo di suolo per causa (edifici, fotovoltaico, strade e le altre), con la parte su suolo agricolo. Un secondo clic o Esc lo chiudono.",
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: «Trova sulla mappa» funziona anche scrivendo solo il comune, senza foglio e particella, e ingrandisce la mappa sui suoi confini.",
+  "Territorio › Modelli 3D: quando l'altezza di un edificio viene dal LiDAR del MASE rilevato in più voli, la scheda e il report mostrano tutti gli anni come intervallo (per esempio «voli 2010–2016»).",
+  "Novità: il feed delle novità si legge anche aprendolo nel browser.",
+]
+collegamenti = [
+  { testo = "Suolo e aree agricole", indirizzo = "suolo.html?scheda=colorata" },
+  { testo = "Release v2026.12.07i su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.07i" },
+]
+
+[[voce]]
+data = "2026-12-07"
 versione = "20261207b"
 titolo = "Gli altri impianti rinnovabili intorno al terreno"
 migliorato = [

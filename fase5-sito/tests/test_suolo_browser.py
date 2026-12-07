@@ -127,6 +127,7 @@ def test_pagina(browser, base, dati):
     assert "> 30" in pg.locator("#legenda-comuni").inner_text() and pg.locator("#legenda-comuni span").count() == 7
     # secondo clic sulla regione → Italia
     p = pg.evaluate("""() => { const S = window.EUGENIO_SUOLO.stato, m = S.mappa, r = S.it.regioni.find((x) => x.cod === '08');
+      m.getCanvas().scrollIntoView({ block: 'center' });
       const q = m.project([r.lon + 0.3, r.lat - 0.15]), b = m.getCanvas().getBoundingClientRect(); return [q.x + b.x, q.y + b.y]; }""")
     pg.mouse.click(*p)
     pg.wait_for_function("() => document.getElementById('titolo-vista').textContent === 'Italia'", timeout=10000)
