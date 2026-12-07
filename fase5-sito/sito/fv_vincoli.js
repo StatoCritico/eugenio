@@ -408,9 +408,36 @@
     r.esito.textContent = `${p.riferimento} – ${num(p.area_m2)} m² – ${p.origine === "parquet" ? "particelle sul server" : p.origine === "prova" ? "DATI DI PROVA" : "cartografia catastale AdE"}`;
   }
   const righeValide = () => st.righe.filter((r) => r.foglio.value.trim() && r.particella.value.trim() && r.comune.value.trim());
+  // (07/12/2026, Paolo) «Trova sulla mappa» con il solo comune (senza foglio e particella): la mappa si ingrandisce sui suoi
+  // confini, disegnati con un bordo; poi si sceglie la particella con un clic o si scrivono foglio e particella
+  function istatDi(testo) {
+    const t = String(testo || "").trim(), k = t.toLowerCase();
+    if (/^\d{6}$/.test(t)) return t;
+    if (st.comuni.has(k)) return st.comuni.get(k);
+    const simili = [...st.comuni.keys()].filter((x) => x === k || x.startsWith(`${k} (`));
+    return simili.length === 1 ? st.comuni.get(simili[0]) : null;
+  }
+  async function trovaComune() {
+    const r = st.righe.find((x) => x.comune.value.trim());
+    if (!r) return false;
+    const istat = istatDi(r.comune.value);
+    if (!istat) { messaggio("messaggio-terreno", `Comune «${r.comune.value.trim()}» non riconosciuto: sceglilo dall'elenco che compare scrivendo.`, true); return true; }
+    messaggio("messaggio-terreno", "Cerco il comune…");
+    let c = null;
+    try { c = C && C.comuneIntero ? await C.comuneIntero(istat) : null; } catch { c = null; }
+    if (!c) { messaggio("messaggio-terreno", "Confini del comune non trovati.", true); return true; }
+    const m = st.det;
+    if (m && m.getSource("fv-comune")) {
+      m.getSource("fv-comune").setData({ type: "Feature", properties: {}, geometry: c.geometry });
+      m.fitBounds([[c.bbox[0], c.bbox[1]], [c.bbox[2], c.bbox[3]]], { padding: 30, duration: 600 });
+    }
+    messaggio("messaggio-terreno", `Comune di ${c.nome}: scegli la particella sulla mappa («Scegli sulla mappa») o scrivi foglio e particella.`);
+    return true;
+  }
   async function trova(inquadra = true) {
     const valide = righeValide();
-    if (!valide.length) { messaggio("messaggio-terreno", "Scrivi comune, foglio e particella di almeno un terreno, o sceglilo sulla mappa.", true); return false; }
+    if (!valide.length && inquadra && st.righe.some((r) => r.comune.value.trim() && !r.foglio.value.trim() && !r.particella.value.trim())) { await trovaComune(); return false; }
+    if (!valide.length) { messaggio("messaggio-terreno", "Scrivi comune, foglio e particella di almeno un terreno (o solo il comune, per vederlo sulla mappa), o sceglilo sulla mappa.", true); return false; }
     let errori = 0;
     $("trova-particelle").disabled = true;
     try {
@@ -1233,6 +1260,10 @@
     m.addSource("fv-esclusa", { type: "geojson", data: vuota() });
     m.addLayer({ id: "fv-esclusa", type: "fill", source: "fv-esclusa", paint: { "fill-pattern": "retino-escluso", "fill-opacity": 0.9 } }, prima);
     m.addLayer({ id: "fv-esclusa-linea", type: "line", source: "fv-esclusa", paint: { "line-color": COLORE_ESCLUSA, "line-width": 1.5 } }, prima);
+    // confine del comune cercato col solo nome (07/12/2026)
+    m.addSource("fv-comune", { type: "geojson", data: vuota() });
+    m.addLayer({ id: "fv-comune-alone", type: "line", source: "fv-comune", paint: { "line-color": "#ffffff", "line-width": 5, "line-opacity": 0.85 } });
+    m.addLayer({ id: "fv-comune", type: "line", source: "fv-comune", paint: { "line-color": "#111111", "line-width": 2.2, "line-dasharray": [3, 2] } });
     m.addSource("fv-terreno", { type: "geojson", data: vuota(), attribution: "Particelle: Agenzia delle Entrate (CC BY 4.0)" });
     m.addLayer({ id: "fv-terreno-fondo", type: "fill", source: "fv-terreno", paint: { "fill-color": COLORE_TERRENO, "fill-opacity": 0.12 } }, prima);
     m.addLayer({ id: "fv-terreno-alone", type: "line", source: "fv-terreno", paint: { "line-color": "#1a1a1a", "line-width": 5 } }, prima);
