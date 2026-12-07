@@ -279,6 +279,13 @@ def test_regole_puglia_aggiornate():
     assert "pug_sin" in d["ruoli"]["sin"] and "bas_ppr_142_*" in d["ruoli"]["beni_tutelati"]
 
 
+def test_umbria_strati_dal_campione_vero_di_layers():
+    """(07/12/2026) Risposta vera di /layers del SIAT (gruppo in `parentLayer: {id}`): sul server la scelta tornava vuota."""
+    strati = json.loads((CAMPIONI / "umbria_siat_layers.json").read_text(encoding="utf-8"))["layers"]
+    assert [s["id"] for s in UMB._scelti_arcgis(strati, ["idone"])] == [10, 12, 13, 16, 17]
+    assert [s["id"] for s in UMB._scelti_arcgis(strati, ["accelera"])] == [2, 3, 6]
+
+
 def test_certificato_intermedio_del_siat_umbro():
     """(07/12/2026) Il SIAT non manda l'intermedio DigiCert: httpx falliva con «unable to get local issuer certificate».
     Il client della fase 18 aggiunge gli intermedi di fv_vincoli/certificati alle radici di certifi (controllo acceso)."""
