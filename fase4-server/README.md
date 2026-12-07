@@ -311,6 +311,12 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   scaricati per cella (prove del 30/11): PST ~8 MB, Bolzano ~14 MB (WCS con compressione Deflate, ~20 s), **Trento ~110 MB**
   (15 tessere ASCII da 7,4 MB per prodotto, ~15–20 s): tutti in `CARTELLA_DBSN/_tmp`, cancellati subito. Test
   `test_altezze_lidar_regionale`, `test_fonte_nuova_rimette_in_coda`.
+- **Più date di volo nella stessa cella PST** (07/12/2026, decisione di Paolo; README della fase 10): le sagome PST
+  hanno `periodo_volo` («2010–2016» per «100327 - 100328 - 160620», «2012» per una data) accanto ad `anno_volo` (ora
+  l'anno più recente, per i confronti); `qualita` e `fonte_altezza` dicono «voli 2010–2016»; `altra_misura.periodo`
+  quando il LiDAR è l'altra misura; `lidar.fonti[]` ha in più `periodi` (testi, ordinati) accanto ad `anni`. Funziona
+  anche con i GeoPackage già sul server (colonna `periodo_volo` aggiunta al primo calcolo; per le celle misurate prima
+  gli anni si rileggono da `celle_lidar.data_volo`). Test `test_sagome_dbsn_con_piu_date_di_volo`.
 
 ## Province DBSN: risposta subito, OpenStreetMap in sottofondo (01/12/2026, prove di Paolo; versione dal coordinatore)
 

@@ -287,3 +287,23 @@ def test_scegli_sulla_mappa_e_telefono(browser, base):
     assert not pg.evaluate("document.documentElement.scrollWidth > window.innerWidth")
     assert not pg.errori, pg.errori
     ctx.close()
+
+
+def test_trova_solo_comune(browser, base):
+    """«Trova sulla mappa» con il solo comune (07/12/2026, Paolo): la mappa si ingrandisce sui confini del comune."""
+    ctx, pg = _apri(browser, base)
+    r = pg.locator("#righe-particelle .riga-particella").nth(0).locator("input")
+    r.nth(0).fill("Cesena")
+    r.nth(2).fill("")
+    r.nth(3).fill("")
+    pg.click("#trova-particelle")
+    pg.wait_for_function("() => /Comune di Cesena/.test(document.getElementById('messaggio-terreno').textContent)", timeout=15000)
+    pg.wait_for_timeout(1500)                                          # fine dell'animazione della mappa
+    c = pg.evaluate(f"() => {{ const m = {S}.st.det, b = m.getBounds(); return [m.getCenter().lng, m.getCenter().lat, b.getEast() - b.getWest()]; }}")
+    assert abs(c[0] - 12.25) < 0.2 and abs(c[1] - 44.12) < 0.2 and c[2] < 1.0, c
+    assert pg.evaluate(f"() => {S}.st.det.querySourceFeatures('fv-comune').length") >= 1
+    r.nth(0).fill("Comune che non esiste")
+    pg.click("#trova-particelle")
+    pg.wait_for_function("() => /non riconosciuto/.test(document.getElementById('messaggio-terreno').textContent)", timeout=5000)
+    assert not pg.errori, pg.errori
+    ctx.close()

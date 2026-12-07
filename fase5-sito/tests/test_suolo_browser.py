@@ -127,6 +127,7 @@ def test_pagina(browser, base, dati):
     assert "> 30" in pg.locator("#legenda-comuni").inner_text() and pg.locator("#legenda-comuni span").count() == 7
     # secondo clic sulla regione → Italia
     p = pg.evaluate("""() => { const S = window.EUGENIO_SUOLO.stato, m = S.mappa, r = S.it.regioni.find((x) => x.cod === '08');
+      m.getCanvas().scrollIntoView({ block: 'center' });
       const q = m.project([r.lon + 0.3, r.lat - 0.15]), b = m.getCanvas().getBoundingClientRect(); return [q.x + b.x, q.y + b.y]; }""")
     pg.mouse.click(*p)
     pg.wait_for_function("() => document.getElementById('titolo-vista').textContent === 'Italia'", timeout=10000)
@@ -232,6 +233,18 @@ def test_mappa_colorata(browser, base, dati):
       return out; }""")
     classi = [(3, "#1a9641"), (5, "#a6d96a"), (7, "#ffffc0"), (9, "#fdae61"), (15, "#fc1c26"), (30, "#a61a1b"), (1e9, "#3e0805")]
     assert len(righe) == 3 and all(c == next(k for lim, k in classi if p <= lim) for p, c in righe)
+    # (07/12 sera) clic su un comune: bordo della provincia e anello del consumo per causa; secondo clic: chiuso
+    pg.evaluate("() => { const m = window.EUGENIO_SUOLO.stato.mappa; m.jumpTo({ center: [11.05, 44.40], zoom: 9 }); }")
+    pg.wait_for_timeout(1200)
+    xy = pg.evaluate("() => { const m = window.EUGENIO_SUOLO.stato.mappa, p = m.project([11.34, 44.49]), r = m.getContainer().getBoundingClientRect(); return [r.left + p.x, r.top + p.y]; }")
+    pg.mouse.click(*xy)
+    pg.wait_for_function("() => { const b = document.getElementById('anello-suolo'); return b && !b.hidden && b.querySelector('svg'); }", timeout=10000)
+    testo = pg.inner_text("#anello-suolo")
+    assert "Provincia di Bologna" in testo and "Nuovo consumo di suolo per causa" in testo and "ha ·" in testo, testo
+    assert pg.evaluate("() => window.EUGENIO_SUOLO.stato.anelloBordo") >= 1
+    assert _stato(pg)["regione"] is None                       # il clic non sceglie più la regione
+    pg.mouse.click(*xy)
+    pg.wait_for_function("() => document.getElementById('anello-suolo').hidden", timeout=5000)
     pg.evaluate("() => window.EUGENIO_SUOLO.scegliRegione('08')")
     pg.wait_for_function("() => document.getElementById('titolo-vista').textContent === 'Emilia-Romagna'", timeout=10000)
     pg.wait_for_timeout(1500)

@@ -146,6 +146,10 @@ collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre
   misurati «dal LiDAR o dal DB regionale»; Bolzano con «(2013, data della scheda)» nel nome della fonte (`anno_da_scheda`
   di `lidar.fonti`); testo unico delle fonti del ripiego (`#fonti-osm`: DBSN, LiDAR delle Province, sagome regionali dove
   il DBSN manca, OSM, GHSL, DBGT della Lombardia).
+- (07/12/2026, decisione di Paolo) celle PST con più date di volo: l'altra misura mostra il periodo
+  (`altra_misura.periodo`, «altra misura: LiDAR PST 12 m (2010–2016)»; senza, l'anno come prima) e la nota delle altezze
+  del report i periodi delle fonti (`lidar.fonti[].periodi`, «LiDAR PST del MASE (2010–2016)»; server di prima: gli
+  `anni`). Test `tests/test_mappe_browser.py::test_sagome_dbsn_pst_con_piu_date_di_volo`.
 - `privacy.html`: i servizi LiDAR (MASE, Bolzano, Trento) ricevono dal server solo il riquadro della cella; IGM, Regione
   Lombardia e JRC si scaricano in anticipo senza legame con le ricerche. `sitografia.html`: voce «DBGT, Unità
   volumetrica – Regione Lombardia» e nota sull'anno di Bolzano.
@@ -373,6 +377,13 @@ totale, «Come leggere i dati», collegamento salvabile, solo «Scarica l'immagi
   `RR.json` del suolo e delle mappe si caricano solo aprendo la scheda (prima la regione scelta); geometria una volta sola,
   colori con `feature-state`. L'immagine scaricata ha la legenda (`legenda` di `esporta_mappa.js`, facoltativa per le altre
   pagine).
+- **Anello della provincia nella mappa colorata** (07/12/2026 sera, Paolo): un clic su un comune prende sempre la sua
+  **provincia** (non sceglie più la regione: la regione si sceglie dal menu e dalla mappa piccola): bordo nero con l'alone
+  bianco (sorgente `su-anello`) e, in alto a sinistra sopra la mappa, il riquadro `#anello-suolo` con un grafico ad anello
+  (SVG) del **nuovo consumo di suolo per causa** nel periodo scelto (con un anno solo, il periodo che finisce lì), le voci in
+  ettari e in percentuale, «di cui su suolo agricolo» se c'è, la fonte. Si chiude con la crocetta, con Esc o con un secondo
+  clic sulla stessa provincia; si aggiorna cambiando il periodo e si chiude tornando agli istogrammi. Dati: i `consumi`
+  della provincia in `RR.json`, già usati dagli istogrammi. Non è nell'immagine scaricata.
 - **Dati**: `dati/suolo/italia.json` e `dati/suolo/RR.json`, costruiti dal worker con `fase16-suolo` (formato nel README della
   fase 16), in `.gitignore` come quelli dell'elettricità; senza i file la pagina lo dice sotto la mappa.
 - Fonti nel piè, metodo in `metodo.html#suolo`, caso d'uso in `esempi.html`, righe in `EUGENIO_PER_AGENTI.md` (due copie) e
@@ -695,7 +706,9 @@ punto di consumo** (`#consumo-indirizzo`, `#consumo-comune`): `cerca_luogo.js` (
 idonee» mostra «Punto di consumo: stessa area convenzionale (stessa cabina primaria) sì/no».
 
 1. **Terreno**: «Dati catastali» (righe comune con ricerca sull'elenco `/api/comuni`, sezione, foglio, particella;
-   «+ aggiungi particella», «Trova sulla mappa», «Svuota») o «Scegli sulla mappa» (clic = particella del punto,
+   «+ aggiungi particella», «Trova sulla mappa», «Svuota») (dal 07/12/2026, Paolo: con il **solo comune** «Trova sulla mappa» ingrandisce la mappa sui confini del comune,
+   disegnati tratteggiati – sorgente `fv-comune`, `EUGENIO_CONFINI.comuneIntero(istat)` che carica anche le regioni non
+   ancora aperte; nome, «Nome (PR)» o codice ISTAT) o «Scegli sulla mappa» (clic = particella del punto,
    **Maiuscolo + clic** la aggiunge; per questo la mappa ha `boxZoom: false`).
 2. **Impianto**: potenza di riferimento in kWp o MWp; casella **CER** attiva solo sotto 1 MWp (sopra disabilitata, spenta e
    con la spiegazione in `#nota-cer`); agrivoltaico; **lettura dei vincoli** «prudente» (predefinita, V1) o «norma»; fasce
@@ -1515,6 +1528,14 @@ python costruisci_pagine.py --versione 20261029a   # aaaammgg + lettera: nuova v
 python costruisci_pagine.py --controlla            # 0 = tutto aggiornato (lo usano anche i test)
 python -m pytest tests                             # idempotenza, voce attiva, versione
 ```
+**Prove nel browser senza instabilità (07/12/2026).** Le prove Playwright girano anche con tutta la serie (17 minuti,
+macchina carica): si aspetta una **condizione** (`wait_for_function`) e mai un tempo fisso; il clic simulato su una mappa
+si fa nello stesso passo del controllo che il bersaglio è disegnato sotto il punto, a mappa ferma (`!isMoving()`: dopo una
+scelta la pagina sposta la vista con `easeTo`); un collegamento salvabile si legge solo quando contiene **tutte** le chiavi
+attese (`collegamento.js` riscrive l'indirizzo in coda, ogni 350 ms al più); le misure sulle richieste contano solo quelle
+che la prova vuole misurare (es. la coda delle sedi della CER, non la lettura dello strato della zona visibile). Le prove
+del 3D chiedono `mapbox-vector-tile` e `pmtiles` (requirements della fase 10).
+
 La regione mostrata da `index.html` e `legge10.html` si sceglie con `?regione=RR` nell'indirizzo (predefinita 08,
 Emilia-Romagna). `legge10.html?comune=037006` apre direttamente un comune (il link si aggiorna a ogni scelta).
 
@@ -1697,7 +1718,7 @@ in ODT. Sul server i due formati sono spenti (rispondono 410, variabile `REPORT_
   stesso giorno). Mai dati GME/EEX, fase 2 o `uni_privato`.
 - `python costruisci_pagine.py` genera `sito/novita.html` (pagina di testo con l'indice laterale per versione; dal
   21/11/2026 sotto ogni titolo, in piccolo, «gg/mm/aaaa · versione …») e
-  `sito/novita.xml` (feed Atom con indirizzi assoluti); `--controlla` li confronta come le altre pagine. La testata ha
+  `sito/novita.xml` (feed Atom con indirizzi assoluti; dal 07/12/2026 con `<?xml-stylesheet type="text/css" href="novita_feed.css"?>`: aperto nel browser mostra l'avviso e i titoli delle voci; si è scelto il CSS e non l'XSLT, che i Chromium recenti non leggono più); `--controlla` li confronta come le altre pagine. La testata ha
   «Novità» tra Mirror e Contattaci (computer e telefono) con `data-ultima` = versione dell'ultima voce; la testa comune ha
   il `<link rel="alternate" type="application/atom+xml">`; `aspetto.js` mette un pallino sul collegamento se l'ultima
   versione vista (`localStorage` «novita-vista», con try/catch, nessun cookie) è più vecchia; la prima visita non lo
@@ -1741,7 +1762,9 @@ Decisione di Paolo del 07/11/2026. Due pagine nuove nel gruppo **Patrimonio** (m
   convenzione, cortili, foglio e numero, destinazione, comuni catastali, avvisi: regione sbagliata, corpi oltre 60 m, corpi
   piccoli e altissimi, possibili dati personali), mappa con l'ortofoto e i corpi colorati per gronda. **Apri in Modelli
   3D** salva i corpi con `dbtr_locale.js` (IndexedDB del sito, segnale nella memoria della scheda) e apre
-  `modelli3d.html?dbtr=locale`. **Proponi** (casella del consenso non spuntata, pulsante spento finché non c'è): impronta
+  `modelli3d.html?dbtr=locale&lon=&lat=` (centro del file): la pagina inquadra la zona del file con il suo messaggio
+  («Edifici del tuo file…»); dal 07/12/2026 `lon`/`lat` con `dbtr=locale` non attivano più il ramo «Punto aperto da
+  un'altra pagina» di Edifici pubblici (17/11/2026), che copriva messaggio e inquadratura. **Proponi** (casella del consenso non spuntata, pulsante spento finché non c'è): impronta
   SHA-256, `POST /api/dbtr/inizia` (Turnstile: `protezione.js` la conosce), pezzi `PUT …/pezzo/{n}` con tre tentativi,
   `POST …/fine`; le proposte fatte da quel browser restano in `localStorage` (`eugenio-dbtr-proposte`) per vederne lo stato
   e ritirarle. Le parti di uno Shapefile si impacchettano in uno zip nel worker prima dell'invio.

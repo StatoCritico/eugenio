@@ -12,6 +12,11 @@
                   [--mappa ../fase5-sito/sito/dati/mappa] [--scarica-gse] [--comuni-ed comuni_gestiti.json]
       raccordo cabine primarie e-distribuzione ↔ aree GSE (COD_AC) ↔ sottostazioni OSM, criticità dei comuni,
       comuni non concessionari (le aree GSE si scaricano solo nella cartella di lavoro, mai nel repository)
+  comuni-raccordo --dest CARTELLA [--cache CARTELLA] [--aggiorna-repository]
+      raccordo dei codici dei comuni dal 21/10/2001 (ISTAT via geojson-italy, CC BY 4.0, versione bloccata in
+      territorio/geojson_italy.lock.json): codice vecchio ↔ nuovo, Belfiore, nome, intervallo di validità, motivo
+  comuni-raccordo-blocca [--commit SHA] [--cache CARTELLA]
+      adotta un'altra versione di geojson-italy (predefinito: ultimo commit di main), con le impronte dei file
 
 La chiave Zornade si legge da ZORNADE_API_KEY (variabile d'ambiente) o da --chiave-file.
 """
@@ -37,7 +42,8 @@ def _comuni(percorso: str) -> pd.DataFrame:
 def main(argv=None):
     p = argparse.ArgumentParser(prog="territorio", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("comando", choices=["patrimonio", "anncsu-scarica", "immobili-pa", "immobili-pa-sito", "cabine-raccordo"])
+    p.add_argument("comando", choices=["patrimonio", "anncsu-scarica", "immobili-pa", "immobili-pa-sito", "cabine-raccordo",
+                                       "comuni-raccordo", "comuni-raccordo-blocca"])
     p.add_argument("file", nargs="?", help="patrimonio: CSV degli edifici")
     p.add_argument("--comuni", help="comuni.parquet o comuni.json della fase 3")
     p.add_argument("--anncsu", help="patrimonio: anncsu_civici.parquet (prima fonte per gli indirizzi)")
@@ -68,9 +74,32 @@ def main(argv=None):
     p.add_argument("--verifica", action="store_true", help="cabine-raccordo: secondo passaggio di verifica")
     p.add_argument("--comuni-ed", help="cabine-raccordo: JSON degli attributi di View_ComuniGestitiED2021Is "
                                        "(se manca si scarica)")
+    p.add_argument("--cache-raccordo", help="comuni-raccordo: cartella dei file scaricati da geojson-italy "
+                                           "(predefinito DEST/sorgenti; ~360 MB, fuori dal repository)")
+    p.add_argument("--aggiorna-repository", action="store_true",
+                   help="comuni-raccordo: riscrive anche territorio/cambi_codice_comuni.json (il file nel repository)")
+    p.add_argument("--commit", help="comuni-raccordo-blocca: commit di geojson-italy da adottare")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+
+    if a.comando in ("comuni-raccordo", "comuni-raccordo-blocca"):
+        from . import raccordo_comuni as RC
+        if a.comando == "comuni-raccordo-blocca":
+            cache = Path(a.cache_raccordo or ".cache_geojson_italy")
+            b = RC.blocca(cache, a.commit)
+            print(f"Bloccato {b['repository']} al commit {b['commit']} ({b['data_commit']}); "
+                  "rieseguire comuni-raccordo --aggiorna-repository e le prove")
+            return 0
+        if not a.dest:
+            p.error("comuni-raccordo richiede --dest")
+        base = RC.scarica(Path(a.cache_raccordo or Path(a.dest) / "sorgenti"))
+        n = RC.costruisci(base, Path(a.dest), a.aggiorna_repository)
+        print(f"{n['comuni']} comuni in {n['versioni']} versioni, {n['intervalli']} intervalli "
+              f"({n['correnti']} comuni oggi), {n['cambi']} cambi di codice. Fonte: {RC.ATTRIBUZIONE}")
+        print(f"Creati in {a.dest}: comuni_versioni.csv, comuni_intervalli.csv, cambi_codice_comuni.json, INDEX.csv, "
+              "fonte.json" + (" (e territorio/cambi_codice_comuni.json)" if a.aggiorna_repository else ""))
+        return 0
 
     if a.comando == "immobili-pa-sito":
         if not (a.dest and a.tessere and a.indice):

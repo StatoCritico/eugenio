@@ -80,9 +80,15 @@ def test_controlli_somme_e_anni(tmp_path):
 
 
 def test_comune_non_abbinato(tmp_path, monkeypatch):
-    monkeypatch.setitem(K.COMUNI, 113001, ("Comune che non esiste", 113, 20, 8624.0))
+    """Senza la tabella dei codici catastali Aggius (113001 in ISPRA, 090001 nella mappa) non si abbina: il nome uguale
+    non basta più (07/12/2026). Con la tabella si abbina anche se ISPRA scrive il nome in un altro modo."""
+    monkeypatch.setattr(M, "carica_raccordo", lambda percorso=None: {})
     with pytest.raises(ValueError, match="non abbinati"):
-        _costruisci(tmp_path)
+        _costruisci(tmp_path / "a")
+    monkeypatch.undo()
+    monkeypatch.setitem(K.COMUNI, 113001, ("Nome scritto in un altro modo", 113, 20, 8624.0))
+    esito, _ = _costruisci(tmp_path / "b")
+    assert esito["comuni"] == 3
 
 
 def test_confronto_con_i_file_pubblicati(tmp_path):
@@ -117,6 +123,26 @@ def test_classi_e_nomi():
     m = M.carica(MAPPA)
     abb, non = M.abbina_comuni({"113001": ("Aggius", "20"), "037006": ("Bologna", "08"), "999999": ("Nessuno", "08")}, m["comuni"])
     assert abb == {"113001": "090001", "037006": "037006"} and non == ["999999"]
+
+
+def test_sardi_con_il_codice_catastale_non_per_nome():
+    """Abbinamento dei comuni sardi con il Belfiore (tabella vera della fase 7, ISTAT via geojson-italy, CC BY 4.0):
+    il nome non conta più, e un nome uguale senza codice catastale in comune non basta."""
+    m = M.carica(MAPPA)
+    r = M.carica_raccordo()
+    assert r["113001"] == r["090001"] == r["104001"] == "A069"          # Aggius: 090001 → 104001 (2006) → 090001 → 113001
+    abb, non = M.abbina_comuni({"113001": ("Nome scritto male", "20")}, m["comuni"], r)
+    assert abb == {"113001": "090001"} and non == []
+    abb, non = M.abbina_comuni({"999001": ("Aggius", "20")}, m["comuni"], r)   # solo il nome: non si abbina più
+    assert abb == {} and non == ["999001"]
+    # tutti i 377 comuni sardi della mappa hanno un codice 2026 (province 112–119) e uno solo
+    sardi = [c for c in m["comuni"].values() if c["regione"] == "20"]
+    nuovi = {}
+    for c in r:
+        if c[:3] in {"112", "113", "114", "115", "116", "117", "118", "119"}:
+            nuovi[c] = (c, "20")
+    abb, non = M.abbina_comuni(nuovi, {c["istat"]: c for c in sardi}, r)
+    assert len(sardi) == 377 and non == [] and len(abb) == 377 and set(abb.values()) == {c["istat"] for c in sardi}
 
 
 def test_senza_calamine_con_openpyxl(tmp_path, monkeypatch):

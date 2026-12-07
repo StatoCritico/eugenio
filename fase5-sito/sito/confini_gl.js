@@ -161,9 +161,22 @@
     } catch { return null; }
   }
   // il codice ISTAT del comune comincia con quello della provincia, non della regione: si cerca nelle regioni già caricate
-  async function regioneDelComune(istat) {
+  async function regioneDelComune(istat, tutte = false) {
     for (const [cod, p] of regioni) { try { if ((await p).comuni.features.some((x) => x.properties.istat === istat)) return cod; } catch { /* prossima */ } }
-    return null;
+    if (!tutte) return null;
+    // (07/12/2026) con tutte = true si caricano anche le regioni non ancora aperte (circa 2 MB in tutto, poi in copia)
+    const codici = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0")).filter((c) => !regioni.has(c));
+    const esiti = await Promise.all(codici.map((c) => datiRegione(c).then((r) => (r.comuni.features.some((x) => x.properties.istat === istat) ? c : null), () => null)));
+    return esiti.find(Boolean) || null;
+  }
+  // (07/12/2026) confine e riquadro di un comune da qualunque regione, anche non ancora caricata: per «Trova sulla mappa»
+  // della Valutazione vincoli FV con il solo comune
+  async function comuneIntero(istat) {
+    const cod = await regioneDelComune(istat, true);
+    if (!cod) return null;
+    const r = await datiRegione(cod);
+    const f = r.comuni.features.find((x) => x.properties.istat === istat);
+    return f ? { ...f.properties, geometry: f.geometry, bbox: riquadro(f.geometry) } : null;
   }
 
   const css = (n, d) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
@@ -261,6 +274,6 @@
 
   const comuniRegione = (cod) => datiRegione(cod).then((r) => r.comuni);
   const provinceRegione = (cod) => datiRegione(cod).then((r) => r.province);
-  window.EUGENIO_CONFINI = { aggiungi, alza, riquadroRegione, comuniRegione, provinceRegione, riquadroComune, geometriaComune, regioneNelPunto, comuneNelPunto, fontiNelPunto, utmLonlat, svgLonlat,
+  window.EUGENIO_CONFINI = { aggiungi, alza, riquadroRegione, comuniRegione, provinceRegione, riquadroComune, geometriaComune, comuneIntero, regioneNelPunto, comuneNelPunto, fontiNelPunto, utmLonlat, svgLonlat,
     ITALIA, ATTRIBUZIONE };
 })();

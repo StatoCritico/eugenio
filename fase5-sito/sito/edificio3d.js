@@ -40,7 +40,7 @@
 // affidabilità) se c'è, altrimenti il DBTR dell'Emilia-Romagna; i corpi di un archivio meno affidabile che cadono dentro
 // quelli di uno più affidabile non si usano.
 //
-// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261207b):
+// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261207c):
 //  - il punto trovato con la ricerca (cerca_luogo.js, modulo comune con Ortofoto) si **trascina** per correggerlo (l'ANNCSU
 //    è a volte impreciso) e, da zoom 15, un clic sulla mappa lo sposta lì; la scelta dell'edificio usa sempre il punto
 //    corretto (l'edificio che lo contiene, o il più vicino entro 30 m) e «Genera il 3D» parte da lì;
@@ -177,7 +177,7 @@
     let elenco = null;
     const valida = (b) => typeof b === "string" && /^\/edifici3d\/[\w-]+(\/[\w-]+)*\/$/.test(b) && !b.includes("..");
     try {
-      const r = await fetch("/edifici3d/archivi.json?v=20261207b", { cache: "no-cache" });   // mai l'elenco vecchio
+      const r = await fetch("/edifici3d/archivi.json?v=20261207c", { cache: "no-cache" });   // mai l'elenco vecchio
       if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) {
         const d = await r.json();
         elenco = d.archivi;
@@ -399,16 +399,21 @@
     ls.forEach((l) => (Array.isArray(l.fonti) ? l.fonti : []).forEach((f) => {
       if (!f || !f.nome) return;
       const k = f.id || f.nome, v = per.get(k);
-      if (!v) per.set(k, { ...f, anni: Array.isArray(f.anni) ? [...f.anni] : [] });
-      else (f.anni || []).forEach((a) => { if (!v.anni.includes(a)) v.anni.push(a); });
+      // (07/12/2026) `periodi`: anni dei voli come testo («2010–2016» per le celle PST con più date); server di prima: gli anni
+      const pr = Array.isArray(f.periodi) ? f.periodi.map(String) : (Array.isArray(f.anni) ? f.anni.map(String) : []);
+      if (!v) per.set(k, { ...f, anni: Array.isArray(f.anni) ? [...f.anni] : [], periodi: [...pr] });
+      else {
+        (f.anni || []).forEach((a) => { if (!v.anni.includes(a)) v.anni.push(a); });
+        pr.forEach((a) => { if (!v.periodi.includes(a)) v.periodi.push(a); });
+      }
     }));
-    return [...per.values()].map((f) => ({ ...f, anni: f.anni.sort() }));
+    return [...per.values()].map((f) => ({ ...f, anni: f.anni.sort(), periodi: f.periodi.sort() }));
   }
   function nomeLidar(soloRegionali = false, recs = risposteVista()) {
     const fonti = fontiLidar(recs).filter((f) => !(soloRegionali && f.id === "pst"));
     // (30/11/2026) Bolzano: l'anno del registro è la data della scheda RNDT (anno_da_scheda), non quella del volo
-    if (fonti.length) return fonti.map((f) => String(f.nome) + (Array.isArray(f.anni) && f.anni.length
-      ? ` (${f.anni.join(", ")}${f.anno_da_scheda ? ", data della scheda" : ""})` : "")).join(" e ");
+    if (fonti.length) return fonti.map((f) => String(f.nome) + (f.periodi.length
+      ? ` (${f.periodi.join(", ")}${f.anno_da_scheda ? ", data della scheda" : ""})` : "")).join(" e ");
     return soloRegionali ? "LiDAR regionale" : "LiDAR del MASE";
   }
   // (01/12/2026) province DBSN: le altezze di riserva da OpenStreetMap arrivano in sottofondo; la cella si richiede dopo
@@ -687,7 +692,7 @@
   const NOMI_MISURA = { pst_lidar: "LiDAR PST", lidar_regionale: "LiDAR regionale", pnrr_lidar: "LiDAR PNRR", regionale: "DB topografico regionale" };
   function testoAltraMisura(a) {
     if (!a || !Number.isFinite(+a.altezza) || a.altezza === null) return "";
-    return `; altra misura: ${NOMI_MISURA[a.origine] || a.origine} ${EUGENIO_NUMERI.formato(+a.altezza, 1, 0)} m${a.anno ? ` (${a.anno})` : ""} `
+    return `; altra misura: ${NOMI_MISURA[a.origine] || a.origine} ${EUGENIO_NUMERI.formato(+a.altezza, 1, 0)} m${a.periodo || a.anno ? ` (${a.periodo || a.anno})` : ""} `
       + (a.origine === "regionale" ? "(altezza del DB regionale non valida: vale il LiDAR)" : "(vale l'altezza di gronda del DB regionale)");
   }
   // fonte dell'altezza da mostrare (07/11/2026): l'altezza del DBTR non plausibile portata alla stima si dichiara
@@ -2059,7 +2064,7 @@
   // comune che contiene il punto (confini ISTAT del sito, dati/mappa/08.json, stesse coordinate di patrimonio.js)
   async function comuneDi(lon, lat) {
     try {
-      const m = await json("dati/mappa/08.json?v=20261207b");
+      const m = await json("dati/mappa/08.json?v=20261207c");
       const p = lonlatSvg(lon, lat);
       for (const c of m.comuni) {
         for (const parte of c.d.split("M").filter(Boolean)) {
@@ -2388,7 +2393,7 @@
   let lavoratore = null;
   function orizzonti(punti, ostacoli, lontano = null) {
     return new Promise((ok, ko) => {
-      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261207b"); } catch (e) { ko(e); return; }
+      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261207c"); } catch (e) { ko(e); return; }
       const id = Math.random();
       const f = (e) => { if (e.data.id === id) { lavoratore.removeEventListener("message", f); ok(e.data.orizzonti); } };
       lavoratore.addEventListener("message", f);
@@ -3006,7 +3011,7 @@
   async function datiDpr() {
     if (stato.dpr === null) {
       stato.dpr = false;
-      try { stato.dpr = await json("dati/dpr412.json?v=20261207b"); } catch { /* senza file: niente zona */ }
+      try { stato.dpr = await json("dati/dpr412.json?v=20261207c"); } catch { /* senza file: niente zona */ }
     }
     return stato.dpr || null;
   }
@@ -3484,8 +3489,9 @@
         }
       }
       // (17/11/2026) ?lat=&lon= senza edificio (collegamento «Apri in Modelli 3D» di Edifici pubblici): mappa 2D sul punto,
-      // con il segnaposto; l'edificio si sceglie con un clic
-      if (DUE_TEMPI && !q.get("edificio") && !q.get("sede") && q.get("lat") && q.get("lon")
+      // con il segnaposto; l'edificio si sceglie con un clic. Non con ?dbtr=locale (Aggiungi DBTR manda il centro del file
+      // con lat e lon): lì vale la zona del file inquadrata sopra con il suo messaggio (07/12/2026, prova che falliva)
+      if (DUE_TEMPI && !q.get("edificio") && !q.get("sede") && q.get("dbtr") !== "locale" && q.get("lat") && q.get("lon")
           && Number.isFinite(+q.get("lat")) && Number.isFinite(+q.get("lon"))) {
         const lo = +q.get("lon"), la = +q.get("lat");
         impostaPunto(lo, la, "indirizzo");
