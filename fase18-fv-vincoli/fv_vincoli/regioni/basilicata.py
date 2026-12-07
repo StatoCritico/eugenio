@@ -1,5 +1,5 @@
 """Basilicata (tappa 3b, 01/12/2026): Piano paesaggistico regionale (PPR) e altri strati della RSDI
-(geoserver http://rsdi.regione.basilicata.it/rbgeoserver2016, WFS). Metadati letti nel catalogo RNDT (geodati.gov.it):
+(geoserver https://rsdi.regione.basilicata.it/rbgeoserver2016, WFS). Metadati letti nel catalogo RNDT (geodati.gov.it):
 licenza **IODL 2.0** per tutti gli strati del PPR. Ricerca: ../../ricerche/T3b_basilicata_puglia_umbria.md.
 
 La RSDI non risponde dal workspace (503/timeout del 30/11 e del 01/12/2026): gli adattatori leggono prima il
@@ -38,7 +38,7 @@ from . import client, costruisci_tutti, righe_da_feature, scegli, valuta as valu
 log = logging.getLogger(__name__)
 MODULO = "regioni.basilicata"
 REGIONE = "Basilicata"
-RSDI = "http://rsdi.regione.basilicata.it/rbgeoserver2016"
+RSDI = "https://rsdi.regione.basilicata.it/rbgeoserver2016"
 PPR_WFS = f"{RSDI}/ppr/ows"
 
 # id → (url del WFS, [typeName del catalogo], [parole chiave di ripiego], tipo leggibile)
