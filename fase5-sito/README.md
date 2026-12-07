@@ -229,7 +229,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `faq.html`, `metodo.html`, `licenza.html`, `privacy.html`, `sitografia.html`, `mirror.html`, `novita.html`, `esempi.html`, `contributi.html`, `dbtr-istruzioni.html`, `fv-leed.html`, `link.html` | – | c (testo) | niente |
 | `cog-car.html`, `cog-confronto.html`, `cog-rischio.html`, `cog-simulazione.html`, `cog-spark-spread.html`, `edificio-conto-termico.html`, `edificio-ecobonus.html`, `edificio-fabbisogno.html`, `edificio-impianti.html`, `edificio-involucro.html`, `fv-mercato.html`, `lidar.html`, `visure.html` | – | c (segnaposto) | niente (da aggiungere quando diventano pagine con scelte) |
 | `carichi.html` | carichi.js | a | zona, da, a, passo (già della pagina, 20/11/2026; dal 21/11/2026 `passo` solo con le ore, `passo=60`); dal 22/11/2026 finestra (`finestra=AAAA-MM-GG_AAAA-MM-GG`, solo se non è tutto il periodo) e spente (`spente=fv,eol`, solo con fonti spente); dal 22/11/2026 b gli stessi sei con «2» per la metà destra (`zona2`, `da2`, `a2`, `passo2`, `finestra2`, `spente2`) |
-| `suolo.html` | suolo.js | a | regione o vista=italia, provincia, modo (scritti dalla pagina), inizio, fine, unita (solo se non ha), barre, fondo, ortofoto (22/11/2026) |
+| `suolo.html` | suolo.js | a | regione o vista=italia, provincia, modo, scheda=colorata (scritti dalla pagina), inizio, fine, unita (solo se non ha), barre, fondo, ortofoto (22/11/2026) |
 
 - Moduli comuni toccati: `strati_gl.js` (caselle particelle e contorni con `data-collegamento`), `scelta_aria.js` (anni e
   livello dall'indirizzo, più forti della memoria del browser), `gruppi_ore.js` (gruppi dall'indirizzo), `diagramma_aria.js`
@@ -346,8 +346,8 @@ totale, «Come leggere i dati», collegamento salvabile, solo «Scarica l'immagi
   ≥ 4,5:1 sui riquadri `--foglio`), nel tema chiaro più scuri (≥ 3:1 sul bianco); fra le voci dello stesso gruppo ΔE2000 ≥ 7,8
   anche con deuteranopia, protanopia e tritanopia simulate (Machado 2009). Valgono per mappa, grafici, legende e immagine
   scaricata; il colore nei dati della fase 16 resta solo per voci nuove senza tavolozza. «Di cui su suolo agricolo»
-  `#77f69e` (scuro) / `#2a9a50` (chiaro), al posto di `#1b5e20`. Comuni per % consumato: nel tema scuro la scala va dal
-  giallo chiaro al viola chiaro (`#fff3b8 → #a35ee6`, tutte ≥ 4,5:1 sul fondo), nel tema chiaro resta `#fff5d6 → #6b0f1a`.
+  `#77f69e` (scuro) / `#2a9a50` (chiaro), al posto di `#1b5e20`. Comuni per % consumato: dal 07/12/2026 classi e
+  colori di ISPRA, uguali nei due temi (sotto).
   Al cambio di tema (`eugenio:aspetto`) si ridisegnano anche gli istogrammi della mappa. Il trattino del valore iniziale
   resta nero (in legenda con il bordo).
 - **Periodo a due indicatori** (Paolo, 22/11/2026 01:00): due `input type=range` sovrapposti in `.cursore-doppio` (guida
@@ -360,10 +360,19 @@ totale, «Come leggere i dati», collegamento salvabile, solo «Scarica l'immagi
 - **Scala** degli istogrammi: valore più alto fra tutte le unità (regioni o province della regione) e tutti gli anni; per i
   consumi i periodi di un anno e il periodo scelto (i periodi lunghi schiaccerebbero le barre annuali).
 - **Provincia e comuni**: con una regione scelta il menu «Provincia» (o un clic sulla barra della provincia nel grafico delle
-  province) apre la provincia: con «Suolo» i comuni si colorano per % di suolo consumato all'anno finale (6 classi, da
-  `#fff5d6` a `#6b0f1a`, riquadretto con ha, %, variazione o incremento netto), l'istogramma della provincia sparisce per non
+  province) apre la provincia: con «Suolo» i comuni si colorano per % di suolo consumato all'anno finale (stesse classi della
+  «Mappa colorata», riquadretto con ha, %, variazione o incremento netto), l'istogramma della provincia sparisce per non
   coprirli e la tabella passa ai comuni. Il clic sulla mappa resta quello dell'elettricità (secondo clic sulla regione =
   Italia). In Sardegna le colture sono solo regionali (nota sotto il grafico).
+- **Due schede sopra la mappa** (07/12/2026, richiesta di Paolo; ramo `claude/2026-12-07-suolo-comuni`, non ancora pubblicato):
+  **Istogrammi** (predefinita, tutto come prima) e **Mappa colorata** (`?scheda=colorata`), come la mappa del Rapporto
+  ISPRA/SNPA: tutti i comuni d'Italia per % di suolo consumato all'anno finale, sette classi col limite superiore compreso (≤ 3,
+  3–5, 5–7, 7–9, 9–15, 15–30, > 30: `#1a9641 #a6d96a #ffffc0 #fdae61 #fc1c26 #a61a1b #3e0805`), legenda dentro la mappa,
+  nomi delle province della regione scelta, resto sbiadito. Entrando nella scheda i grafici passano a «Suolo» in % e i comandi
+  della grandezza e dell'unità si nascondono; tornando agli istogrammi si ritrovano quelli di prima. Nessun dato nuovo: i 20
+  `RR.json` del suolo e delle mappe si caricano solo aprendo la scheda (prima la regione scelta); geometria una volta sola,
+  colori con `feature-state`. L'immagine scaricata ha la legenda (`legenda` di `esporta_mappa.js`, facoltativa per le altre
+  pagine).
 - **Dati**: `dati/suolo/italia.json` e `dati/suolo/RR.json`, costruiti dal worker con `fase16-suolo` (formato nel README della
   fase 16), in `.gitignore` come quelli dell'elettricità; senza i file la pagina lo dice sotto la mappa.
 - Fonti nel piè, metodo in `metodo.html#suolo`, caso d'uso in `esempi.html`, righe in `EUGENIO_PER_AGENTI.md` (due copie) e
