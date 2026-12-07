@@ -3484,8 +3484,9 @@
         }
       }
       // (17/11/2026) ?lat=&lon= senza edificio (collegamento «Apri in Modelli 3D» di Edifici pubblici): mappa 2D sul punto,
-      // con il segnaposto; l'edificio si sceglie con un clic
-      if (DUE_TEMPI && !q.get("edificio") && !q.get("sede") && q.get("lat") && q.get("lon")
+      // con il segnaposto; l'edificio si sceglie con un clic. Non con ?dbtr=locale (Aggiungi DBTR manda il centro del file
+      // con lat e lon): lì vale la zona del file inquadrata sopra con il suo messaggio (07/12/2026, prova che falliva)
+      if (DUE_TEMPI && !q.get("edificio") && !q.get("sede") && q.get("dbtr") !== "locale" && q.get("lat") && q.get("lon")
           && Number.isFinite(+q.get("lat")) && Number.isFinite(+q.get("lon"))) {
         const lo = +q.get("lon"), la = +q.get("lat");
         impostaPunto(lo, la, "indirizzo");
