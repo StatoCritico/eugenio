@@ -997,6 +997,18 @@ Tempi dell'analisi 2–7 s (DBTR compreso). Esiti in `/home/claude/dati_tappe/T3
 
 ## Tappa 3b – Basilicata, Puglia, Umbria (strati regionali)
 
+**Umbria, 07/12/2026**: il servizio del WebGIS è il MapServer `public/WEBGIS_IMPFER_ETRS89_UTM33N` del SIAT (EPSG:25833,
+`Map,Query,Data`, al più 1.000 elementi per richiesta). Le parole «idone» e «accelera» stanno solo nei **gruppi**
+(«Aree idonee di cui all'art.11 bis…», «Aree di accelerazione di cui all'art.12…»): `_scelti_arcgis` ora guarda il nome
+dello strato e quello dei gruppi che lo contengono, prende solo il gruppo principale «IMPIANTI FOTOVOLTAICI» (eolico,
+biometano, altri impianti e tutele hanno gruppi propri), salta i gruppi ancora vuoti (art. 3 L.R. 7/2025, `subLayerIds`
+`[]`) e i doppioni a punti («Centroidi», «Rappresentazione puntuale»). Strati presi: aree idonee 10 (impianti AU
+installati, 100), 12 (SIN Papigno), 13 (siti contaminati, 59), 16 (cave dismesse, 71), 17 (aree industriali, 2.654);
+zone di accelerazione 2 (aree industriali ZAT, 2.281), 3 (SIN Papigno ZAT), 6 (cave ZAT, 11). Prova:
+`test_regioni_t3b.py::test_umbria_strati_dai_gruppi_del_siat`. **Basilicata, 07/12/2026**: la RSDI
+(`rsdi.regione.basilicata.it/rbgeoserver2016/…`) va in timeout anche dal server: S3 rimandato, si usano gli strati
+nazionali.
+
 Agente della tappa 3b, 01/12/2026, ramo `claude/fv18-tappa-t3b`. Ricerca completa (servizi, URL, licenze lette,
 raggiungibilità, leggi): [`ricerche/T3b_basilicata_puglia_umbria.md`](ricerche/T3b_basilicata_puglia_umbria.md).
 Procedura per il server (passi S1–S6): [`../AGGIORNAMENTO_2026-12-04.md`](../AGGIORNAMENTO_2026-12-04.md) (parte B, gruppo B4).
@@ -1030,7 +1042,7 @@ Procedura per il server (passi S1–S6): [`../AGGIORNAMENTO_2026-12-04.md`](../A
 | `bas_ppr_136`, `bas_ppr_142_*` | RSDI Basilicata, PPR (WFS `ppr:*`) | IODL 2.0, mostrabili | condiziona / esclude | i rispettivi `paesaggio_*` |
 | `bas_ppr_beni_culturali`, `bas_ppr_143` | idem (art. 10 con i tratturi; geositi, alberi monumentali) | IODL 2.0 | condiziona / esclude; condiziona | – |
 | `bas_sin`, `bas_capacita_uso_suoli` | RSDI (workspace `sin`, `carte_suolo`) | da verificare | idonea; informa | `sin`; – |
-| `umb_aree_idonee`, `umb_zone_accelerazione` | WebGIS Umbria «Aree di accelerazione e aree idonee» (indirizzo da indicare sul server) | da verificare | idonea; informa | – |
+| `umb_aree_idonee`, `umb_zone_accelerazione` | WebGIS Umbria «Aree di accelerazione e aree idonee»: `https://siat.regione.umbria.it/arcgis/rest/services/public/WEBGIS_IMPFER_ETRS89_UTM33N/MapServer` (trovato il 07/12/2026) | da verificare (copyright «Regione Umbria Servizio Transizione energetica e sviluppo sostenibile – Elaborazioni SIAT», nessuna licenza) | idonea; informa | – |
 
 `puglia.impianti_autorizzati(terreno, ctx, fasce_km)`: per la tappa 4, impianti FV, eolici e a biomasse del censimento
 regionale per fascia e per stato (realizzato, autorizzato, in iter, non noto, decaduto), solo numeri ed ettari.

@@ -226,6 +226,33 @@ def test_umbria_scelta_strati_e_senza_url(tmp_path, monkeypatch):
     assert "servizio non indicato" in UMB.scarica(tmp_path)["regioni.umbria"]
 
 
+def test_umbria_strati_dai_gruppi_del_siat():
+    """(07/12/2026) Struttura vera di public/WEBGIS_IMPFER_ETRS89_UTM33N: le parole chiave stanno nei gruppi; si prendono
+    solo gli strati areali del gruppo del fotovoltaico, non i gruppi vuoti, i punti, l'eolico o le tutele."""
+    P, A = "esriGeometryPoint", "esriGeometryPolygon"
+    def g(i, n, p, sub):
+        return {"id": i, "name": n, "parentLayerId": p, "subLayerIds": sub, "type": "Group Layer"}
+    def f(i, n, p, geo=A):
+        return {"id": i, "name": n, "parentLayerId": p, "subLayerIds": None, "type": "Feature Layer", "geometryType": geo}
+    strati = [g(0, "IMPIANTI FOTOVOLTAICI", -1, [1, 7, 18]),
+              g(1, "Aree di accelerazione di cui all'art.12 del Dlgs 190/2024", 0, [2, 4]), f(2, "Aree industriali - ZAT", 1),
+              g(4, "Cave dismesse DGR 1243/2025 - ZAT", 1, [5, 6]), f(5, "Rappresentazione puntuale", 4, P),
+              f(6, "Rappresentazione areale ", 4),
+              g(7, "Aree idonee di cui all'art.11 bis del Dlgs 190/2024 (in implementazione - dato parziale) ", 0, [8, 13]),
+              g(8, "Art. 11 bis c.1 lett. a) Impianti installati ", 7, [9, 10]),
+              f(9, "Impianti AU installati - Centroidi", 8, P), f(10, "Impianti AU intallati", 8),
+              f(13, "Aree Siti Contaminati", 7),
+              g(18, "Ulteriori aree idonee regionali di cui all'art.3 della L.r. 7/2025", 0, [19]),
+              {"id": 19, "name": "Art. 3 c.1 lett. h) - Aree adiacenti tracciati viari", "parentLayerId": 18, "subLayerIds": []},
+              g(31, "IMPIANTI EOLICI", -1, [33]), g(33, "Aree idonee di cui all'art.11 bis", 31, [37]),
+              f(37, "Aree Siti Contaminati", 33),
+              g(62, "TUTELE", -1, [63]), f(63, "BENI PAESAGGISTICI art. 136", 62)]
+    assert [s["id"] for s in UMB._scelti_arcgis(strati, ["idone"])] == [10, 13]
+    assert [s["id"] for s in UMB._scelti_arcgis(strati, ["accelera"])] == [2, 6]
+    senza_tipo = [{k: v for k, v in s.items() if k not in ("type", "geometryType")} for s in strati]   # solo ?f=json
+    assert [s["id"] for s in UMB._scelti_arcgis(senza_tipo, ["idone"])] == [10, 13]
+
+
 def test_umbria_idoneita_da_confermare():
     d = json.loads((CAMPIONI / "esiti_er_bonifica_100.json").read_text(encoding="utf-8"))
     esiti, ctx = d["esiti"], {**d["ctx"], "comune_istat": "054039", "regione": ""}   # Perugia
