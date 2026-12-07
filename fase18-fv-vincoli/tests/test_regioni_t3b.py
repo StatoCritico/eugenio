@@ -300,3 +300,34 @@ def test_certificato_intermedio_del_siat_umbro():
         assert c is not None
     finally:
         c.close()
+
+
+def test_arcgis_blocchi_rifiutati_si_dividono(monkeypatch):
+    """(07/12/2026) SIT Puglia, siti contaminati: 400 «Unable to complete operation» con 200 identificativi, risposta
+    giusta con 20. Lo scarico divide il blocco a metà finché passa, senza passare a `where IN`."""
+    from fv_vincoli import regioni as RG
+    monkeypatch.setattr(RG.time, "sleep", lambda s: None)
+    chieste = []
+
+    class Risp:
+        def __init__(self, d):
+            self.d = d
+        def raise_for_status(self):
+            pass
+        def json(self):
+            return self.d
+
+    class Finto:
+        def get(self, url, params=None):
+            if params.get("returnIdsOnly"):
+                return Risp({"objectIdFieldName": "OBJECTID", "objectIds": list(range(1, 394))})
+            assert "where" not in params
+            ids = params["objectIds"].split(",")
+            chieste.append(len(ids))
+            if len(ids) > 30:
+                return Risp({"error": {"code": 400, "message": "Unable to complete operation."}})
+            return Risp({"features": [{"attributes": {"OBJECTID": int(i)}, "geometry": {"x": 16.0, "y": 41.0}} for i in ids]})
+
+    out = RG.arcgis_features("https://esempio/MapServer/0", Finto(), pausa=0)
+    assert sorted(f["properties"]["OBJECTID"] for f in out) == list(range(1, 394))
+    assert max(n for n in chieste if n <= 30) <= 30
