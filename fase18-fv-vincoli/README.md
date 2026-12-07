@@ -514,6 +514,12 @@ I **seminativi** e gli altri soprassuoli non sono vincolati. Fonte ufficiale: il
 | Sardegna | geoserver del Geoportale, `dbu:areeincendiatetipol<anno>` (CFVA, 2005–2025, tipologia BOSCO/PASCOLO/ALTRO) | **fatto**, provato dal workspace |
 | Friuli-Venezia Giulia | WFS `ZONE_RISC:SUPERFICIE_BOSCATA_BRUCIATA` e `SUPERFICIE_BRUCIATA_PASCOLO` (2010–2026) | **fatto**, provato |
 | Basilicata | RSDI, WFS `aree_percorse_dal_fuoco:incendi_<anno>` (boschi e pascoli 2004–2025, IODL 2.0) | **fatto**, da provare dal server (503 dal workspace) |
+
+> **Basilicata, scarico a pagine (07/12/2026)**: il WFS dei boschi del PPR (`ppr:beni_paesaggistici_art142_g`, 759
+> feature, fino a 2,5 MB l'una, 68 milioni di vertici) in una sola risposta faceva uccidere il processo sul server («Killed»,
+> server lento per qualche minuto). Ora `regioni.wfs_features_a_pagine` chiede 10 feature alla volta (`maxFeatures` +
+> `startIndex`, accettati da GeoServer anche in WFS 1.0.0, pagina ripetuta fino a 4 volte se la RSDI chiude la connessione)
+> e ogni geometria si semplifica di 0,000005° (~0,5 m: −3/4 dei vertici, area −0,004 % sui boschi veri).
 | Liguria | WFS annuali del geoportale (es. `M2563:L9976`, 2020) | raggiungibile, adattatore da fare |
 | Puglia | nessun servizio aperto (dati dei Carabinieri forestali dalla Protezione civile su richiesta) | non disponibile |
 | Sicilia | SIF del Corpo forestale, mappe previa convenzione | non disponibile |

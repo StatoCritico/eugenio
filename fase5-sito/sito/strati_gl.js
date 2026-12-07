@@ -75,8 +75,8 @@
     });
     if (osm) {
       m.addSource("strato-osm", { type: "geojson", data: vuota(), attribution: osm.citazione });
-      m.addLayer({ id: "strato-osm", type: "line", source: "strato-osm", minzoom: 15.5, layout: { visibility: "none" },
-        paint: { "line-color": osm.colore, "line-width": ["interpolate", ["linear"], ["zoom"], 16, 1, 20, 2.2] } }, sotto());
+      m.addLayer({ id: "strato-osm", type: "line", source: "strato-osm", minzoom: osm.zoom[0] - 0.5, layout: { visibility: "none" },
+        paint: { "line-color": osm.colore, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 16, 1, 20, 2.2] } }, sotto());
     }
 
     function vedi(id, si) { if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", si ? "visible" : "none"); }
@@ -92,15 +92,19 @@
       legenda();
     }
     async function caricaOsm() {
-      if (m.getZoom() < 15.5) return;
-      const b = m.getBounds(), [x0, y0] = tessera(b.getWest(), b.getNorth(), 16), [x1, y1] = tessera(b.getEast(), b.getSouth(), 16);
+      // (07/12/2026, Paolo: «devono vedersi almeno in uno zoom così», ~14) da lontano tessere dello zoom 14 (una
+      // interrogazione a Overpass per 16 tessere del 16), da vicino quelle del 16 come prima
+      const zv = m.getZoom(), lontano = Math.min(...osm.zoom), vicino = Math.max(...osm.zoom);
+      if (zv < lontano - 0.5) return;
+      const zt = zv < 15.5 ? lontano : vicino;
+      const b = m.getBounds(), [x0, y0] = tessera(b.getWest(), b.getNorth(), zt), [x1, y1] = tessera(b.getEast(), b.getSouth(), zt);
       const chiavi = [];
-      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) chiavi.push(`${x}/${y}`);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) chiavi.push(`${zt}/${x}/${y}`);
       if (chiavi.length > 16) return;                       // vista troppo larga: si aspetta di avvicinarsi
       const nuove = chiavi.filter((k) => !st.osm.has(k));
       await Promise.all(nuove.map(async (k) => {
         try {
-          const r = await fetch(location.origin + osm.tessere.replace("{z}/{x}/{y}", `16/${k}`));
+          const r = await fetch(location.origin + osm.tessere.replace("{z}/{x}/{y}", k));
           // (09/11/2026) solo le risposte buone si ricordano: dopo un 429 o un errore la tessera si richiede più tardi (prima
           // restava vuota fino al ricaricamento della pagina)
           if (r.ok) st.osm.set(k, (await r.json()).features || []); else st.errori++;
@@ -108,7 +112,8 @@
       }));
       if (st.osm.size > 200) [...st.osm.keys()].slice(0, st.osm.size - 200).forEach((k) => st.osm.delete(k));
       const src = m.getSource("strato-osm");
-      if (src) src.setData({ type: "FeatureCollection", features: [...st.osm.values()].flat() });
+      // si disegnano solo le tessere dello zoom in uso (quelle del 14 e del 16 si sovrappongono)
+      if (src) src.setData({ type: "FeatureCollection", features: [...st.osm].filter(([k]) => k.startsWith(`${zt}/`)).flatMap(([, f]) => f) });
     }
 
     // ---------------------------------------------------------------- legenda e attribuzioni (sempre visibili se acceso)

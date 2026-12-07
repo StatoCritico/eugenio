@@ -49,6 +49,7 @@ router = APIRouter(prefix="/api/ortofoto/strati")
 
 TEMI = ("particelle", "edifici")
 ZOOM_OSM = 16
+ZOOM_OSM_LONTANO = 14       # 07/12/2026 (Paolo): contorni OSM anche da lontano, una interrogazione per tessera del 14
 
 
 @dataclass
@@ -250,8 +251,17 @@ def query_overpass(z: int, x: int, y: int) -> str:
     return f'[out:json][timeout:25];(way["building"]({bb});relation["building"]["type"="multipolygon"]({bb}););out geom;'
 
 
+class OverpassIncompleta(ValueError):
+    """Overpass ha risposto 200 ma con «runtime error» (tempo o memoria esauriti): la tessera non è vuota, è incompleta."""
+
+
 def geojson_da_overpass(d: dict) -> dict:
-    """Ways chiuse → Polygon; relazioni multipoligono → un Polygon per ogni anello esterno. Solo geometria e id OSM."""
+    """Ways chiuse → Polygon; relazioni multipoligono → un Polygon per ogni anello esterno. Solo geometria e id OSM.
+    (07/12/2026) Una risposta con `remark` «runtime error» (per esempio «Query timed out») è un errore della fonte, non una
+    tessera vuota: prima finiva nella copia per 30 giorni senza edifici."""
+    nota = str(d.get("remark") or "")
+    if "runtime error" in nota.lower() or "timed out" in nota.lower():
+        raise OverpassIncompleta(nota[:200])
     feats = []
     for el in d.get("elements", []):
         anelli = []
@@ -409,7 +419,7 @@ async def tessera(request: Request, sid: str, z: int, x: int, y: int, ext: str):
     s = strati().get(sid)
     if s is None or not s.accesa():
         raise HTTPException(404, "Strato non disponibile")
-    if ext != s.estensione or (s.tipo == "overpass" and z != ZOOM_OSM) or not _dentro(s, z, x, y):
+    if ext != s.estensione or (s.tipo == "overpass" and z not in (ZOOM_OSM, ZOOM_OSM_LONTANO)) or not _dentro(s, z, x, y):
         raise HTTPException(404, "Tessera fuori dalla zona o dagli zoom dello strato")
     p = _copia(s, z, x, y)
     tipo = "application/json" if s.tipo == "overpass" else "image/png"

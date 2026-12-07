@@ -706,7 +706,7 @@ punto di consumo** (`#consumo-indirizzo`, `#consumo-comune`): `cerca_luogo.js` (
 idonee» mostra «Punto di consumo: stessa area convenzionale (stessa cabina primaria) sì/no».
 
 1. **Terreno**: «Dati catastali» (righe comune con ricerca sull'elenco `/api/comuni`, sezione, foglio, particella;
-   «+ aggiungi particella», «Trova sulla mappa», «Svuota») (dal 07/12/2026 notte il terreno trovato si inquadra fino a zoom 16, o fin dove ci sta, perché particelle e contorni degli edifici si vedono da lì; dal 07/12/2026, Paolo: con il **solo comune** «Trova sulla mappa» ingrandisce la mappa sui confini del comune,
+   «+ aggiungi particella», «Trova sulla mappa», «Svuota») (dal 07/12/2026, Paolo: con il **solo comune** «Trova sulla mappa» ingrandisce la mappa sui confini del comune,
    disegnati tratteggiati – sorgente `fv-comune`, `EUGENIO_CONFINI.comuneIntero(istat)` che carica anche le regioni non
    ancora aperte; nome, «Nome (PR)» o codice ISTAT) o «Scegli sulla mappa» (clic = particella del punto,
    **Maiuscolo + clic** la aggiunge; per questo la mappa ha `boxZoom: false`).

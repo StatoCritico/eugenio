@@ -1056,7 +1056,9 @@ metodo: si dividono a mano nella pagina 3D); C10, demolito, non compare; nessun 
     Rimini (zoom 17 e 18): confini allineati all'ortofoto RER e al DBTR. Non copre Trento, Bolzano e il catasto tavolare;
   - `edifici.toml`: **contorni degli edifici**, per regione: Emilia-Romagna dal WMS DBTR (strato `EDI_Edificio`, che si
     vede da 1:14.174 = zoom 16; l'UVL solo da zoom 19), fuori ER **OpenStreetMap** via Overpass (ODbL, tessere z16 in
-    GeoJSON). Un test controlla che ogni strato regionale corrisponda a una fonte «edifici» **attiva** in
+    GeoJSON; dal 07/12/2026, richiesta di Paolo, anche tessere z14 da lontano, sotto lo zoom 15,5, e particelle catastali
+    dallo zoom 14: il WMS dell'Agenzia disegna i confini fino a 1:40.000. Una risposta di Overpass con «runtime error» è
+    un errore della fonte e non entra più nella copia come tessera vuota). Un test controlla che ogni strato regionale corrisponda a una fonte «edifici» **attiva** in
     `fonti/regioni.toml`. Overpass **non risponde dal container** (connessione chiusa): codice provato con risposte
     simulate, da provare dal server. Lombardia (ArcGIS `export` del DBGT) provata: immagine vuota alle scale utili, non
     accesa.

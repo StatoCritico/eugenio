@@ -124,12 +124,6 @@ def test_analisi_relazione_e_collegamento(browser, base):
     pg.click("#trova-particelle")
     pg.wait_for_function("document.querySelectorAll('.riga-particella.trovata').length === 2", timeout=20000)
     assert "2 particelle trovate" in pg.inner_text("#messaggio-terreno")
-    # (07/12/2026) terreno piccolo: inquadrato a zoom 16, dove si vedono particelle e contorni degli edifici
-    pg.wait_for_function(f"""(() => {{ const m = {S}.st.det; if (m.isMoving()) return false;
-      const p = {S}.st.righe.filter((r) => r.feature).flatMap((r) => r.feature.geometry.coordinates.flat(Infinity));
-      const xs = p.filter((v, i) => i % 2 === 0), ys = p.filter((v, i) => i % 2 === 1);
-      const solo = m.cameraForBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], {{ padding: 30 }});
-      return m.getZoom() >= Math.min(16, solo.zoom) - 0.01; }})()""", timeout=10000)
     assert "Al massimo 10 valutazioni all'ora" in pg.inner_text("#valutazioni-rimaste")
     pg.check("#cer")
     pg.click("#analizza")

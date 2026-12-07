@@ -135,6 +135,9 @@ def test_geojson_da_overpass():
     g = T.geojson_da_overpass(d)
     assert [f["properties"]["osm"] for f in g["features"]] == ["w1", "r3"] and "OpenStreetMap" in g["attribution"]
     assert "building" in T.query_overpass(16, 34894, 23807) and "out geom" in T.query_overpass(16, 34894, 23807)
+    # (07/12/2026) Overpass in tempo scaduto risponde 200 con «remark»: è un errore, non una tessera vuota da copiare
+    with pytest.raises(T.OverpassIncompleta):
+        T.geojson_da_overpass({"elements": [], "remark": "runtime error: Query timed out in \"query\" at line 1 after 26 seconds."})
 
 
 @pytest.fixture()
@@ -187,6 +190,9 @@ def test_rotte_copia_e_spegnimento(client, tmp_path, monkeypatch):
     r = c.get("/api/ortofoto/strati/osm_edifici/16/34894/23807.json")
     assert r.status_code == 200 and r.json()["type"] == "FeatureCollection" and chiamate[-1][1]
     assert c.get("/api/ortofoto/strati/osm_edifici/17/1/1.json").status_code == 404
+    assert c.get("/api/ortofoto/strati/osm_edifici/15/17447/11903.json").status_code == 404    # solo 14 e 16
+    assert c.get("/api/ortofoto/strati/osm_edifici/14/8723/5951.json").status_code == 200      # (07/12/2026) anche da lontano
+    assert c.get("/api/ortofoto/strati/catasto/14/8764/5954.png").status_code == 200          # (07/12/2026) particelle dal 14
     monkeypatch.setattr(C, "STRATI_SPENTI", {"catasto"})
     assert c.get("/api/ortofoto/strati/catasto/18/140223/95261.png").status_code == 404
     assert "catasto" not in [x["id"] for x in c.get("/api/ortofoto/strati").json()["strati"]]

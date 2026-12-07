@@ -1167,20 +1167,10 @@
     const t = () => m.getContainer().querySelectorAll(".maplibregl-compact-show").forEach((x) => x.classList.remove("maplibregl-compact-show"));
     t(); m.once("idle", t);
   }
-  const ZOOM_STRATI = 16;   // particelle catastali e contorni degli edifici (strati_gl.js) si vedono da qui
   function inquadra(soloTerreno = false) {
     const m = st.det, fs = fcTerreno().features; if (!m || !fs.length) return;
     const c = centro(fs.map((f) => f.geometry)), [o, s, e, n] = c.bbox;
     const dx = Math.max((e - o) * (soloTerreno ? 0.6 : 0.9), 0.002), dy = Math.max((n - s) * (soloTerreno ? 0.6 : 0.9), 0.0015);
-    // (07/12/2026, Paolo: «non si vedono né i confini degli edifici né le particelle») particelle e contorni si vedono
-    // dallo zoom 16 (15,5 con la dissolvenza): il margine attorno al terreno si riduce finché serve, fino a zoom 16 o fino a
-    // quando il terreno da solo riempie la mappa
-    const cam = m.cameraForBounds([[o - dx, s - dy], [e + dx, n + dy]], { padding: 30, maxZoom: 17 });
-    const solo = m.cameraForBounds([[o, s], [e, n]], { padding: 30 });
-    if (cam && solo && cam.zoom < ZOOM_STRATI && solo.zoom > cam.zoom) {
-      m.easeTo({ center: [(o + e) / 2, (s + n) / 2], zoom: Math.min(ZOOM_STRATI, solo.zoom), duration: 600 });
-      return;
-    }
     m.fitBounds([[o - dx, s - dy], [e + dx, n + dy]], { padding: 30, maxZoom: 17, duration: 600 });
   }
   function vediLivelli() {

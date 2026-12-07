@@ -23,9 +23,10 @@
 [[voce]]
 data = "2026-12-07"
 versione = "20261207d"
-titolo = "Particelle ed edifici visibili sul terreno trovato"
+titolo = "Particelle ed edifici visibili anche da lontano"
 migliorato = [
-  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: dopo «Trova sulla mappa» la mappa si avvicina al terreno quanto basta per vedere i confini delle particelle catastali e i contorni degli edifici (si vedono dallo zoom 16). Prima il terreno era inquadrato con molto margine e i due strati restavano nascosti.",
+  "Mappe con l'ortofoto (Valutazione vincoli per fotovoltaico a terra, Ortofoto, Modelli 3D e le altre): i confini delle particelle catastali si vedono dallo zoom 14, a scala di quartiere, e non più solo da vicino; fuori dall'Emilia-Romagna anche i contorni degli edifici di OpenStreetMap. In Emilia-Romagna i contorni del DBTR restano da vicino, perché la Regione li disegna solo da lì.",
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: in Basilicata si leggono anche i boschi e gli altri strati grandi del Piano paesaggistico.",
 ]
 collegamenti = [
   { testo = "Valutazione vincoli per fotovoltaico a terra", indirizzo = "fv-vincoli.html" },

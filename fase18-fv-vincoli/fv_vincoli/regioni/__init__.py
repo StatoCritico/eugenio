@@ -32,6 +32,8 @@ import time
 import unicodedata
 from pathlib import Path
 
+import httpx
+
 from .. import DATI, registro
 from ..archivio import esito_vuoto, leggi_info, scrivi_archivio, valuta_strato
 
@@ -272,6 +274,32 @@ def scegli(typenames: list[tuple[str, str]], nomi: list[str], parole: list[str] 
 def wfs_features(url: str, typename: str, c=None, bbox: tuple | None = None) -> list[dict]:
     from ..scaricatori import geojson_wfs
     return geojson_wfs(url, typename, c or client(600), bbox=bbox).get("features") or []
+
+
+def wfs_features_a_pagine(url: str, typename: str, c=None, bbox: tuple | None = None, pagina: int = 50):
+    """Le feature di un WFS GeoServer a pagine (`maxFeatures` + `startIndex`, accettati da GeoServer anche in WFS 1.0.0):
+    una pagina alla volta, così la risposta intera (centinaia di MB per i boschi della Basilicata) non sta mai in memoria
+    (07/12/2026: il processo veniva ucciso, «Killed», e il server smetteva di rispondere)."""
+    from ..scaricatori import geojson_wfs
+    c = c or client(600)
+    inizio = 0
+    while True:
+        for tentativo in range(4):          # la RSDI a volte chiude la connessione a metà (07/12/2026): si riprova la pagina
+            try:
+                d = geojson_wfs(url, typename, c, bbox=bbox, extra={"maxFeatures": str(pagina), "startIndex": str(inizio)})
+                break
+            except httpx.TransportError:
+                if tentativo == 3:
+                    raise
+                time.sleep(5 * (tentativo + 1))
+        fs = d.get("features") or []
+        if not fs:
+            return
+        yield fs
+        inizio += len(fs)
+        tot = d.get("totalFeatures")
+        if len(fs) < pagina or (isinstance(tot, int) and inizio >= tot):
+            return
 
 
 def righe_da_feature(features: list[dict], nome, tipo, attributi=None, punti: bool = False) -> list[tuple]:
