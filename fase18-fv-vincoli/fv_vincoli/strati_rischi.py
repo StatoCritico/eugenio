@@ -122,7 +122,7 @@ VINCOLO_SENZA = {
 # Si tengono solo boschi e pascoli degli ultimi ANNI_INCENDI anni. Censimento delle fonti regionali al 30/11/2026.
 SARDEGNA_WFS = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
 FVG_WFS = "https://serviziogc.regione.fvg.it/geoserver/ZONE_RISC/wfs"
-BASILICATA_WFS = "http://rsdi.regione.basilicata.it/rbgeoserver2016/aree_percorse_dal_fuoco/ows"
+BASILICATA_WFS = "https://rsdi.regione.basilicata.it/rbgeoserver2016/aree_percorse_dal_fuoco/ows"
 INCENDI_REGIONI = {
     "Sardegna": {"licenza": "IODL 2.0 (condizioni d'uso del Geoportale Sardegna, da confermare)",
                  "attribuzione": "Regione Autonoma della Sardegna – CFVA, Tipologie dei soprassuoli percorsi dal fuoco",

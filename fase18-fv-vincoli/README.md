@@ -1021,8 +1021,9 @@ biometano, altri impianti e tutele hanno gruppi propri), salta i gruppi ancora v
 installati, 100), 12 (SIN Papigno), 13 (siti contaminati, 59), 16 (cave dismesse, 71), 17 (aree industriali, 2.654);
 zone di accelerazione 2 (aree industriali ZAT, 2.281), 3 (SIN Papigno ZAT), 6 (cave ZAT, 11). Prova:
 `test_regioni_t3b.py::test_umbria_strati_dai_gruppi_del_siat`. **Basilicata, 07/12/2026**: la RSDI
-(`rsdi.regione.basilicata.it/rbgeoserver2016/…`) va in timeout anche dal server: S3 rimandato, si usano gli strati
-nazionali.
+(`rsdi.regione.basilicata.it/rbgeoserver2016/…`) in **http** non risponde al server (nessuna risposta in 60 s),
+in **https** sì (200 in 0,2 s, anche i dati): dal 07/12 tutti gli indirizzi della RSDI nella fase 18 sono in https (lo
+dicono anche le capabilities della Regione). Prova: `test_regioni_t3b.py::test_basilicata_rsdi_in_https`.
 
 Agente della tappa 3b, 01/12/2026, ramo `claude/fv18-tappa-t3b`. Ricerca completa (servizi, URL, licenze lette,
 raggiungibilità, leggi): [`ricerche/T3b_basilicata_puglia_umbria.md`](ricerche/T3b_basilicata_puglia_umbria.md).

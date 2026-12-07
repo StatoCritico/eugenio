@@ -357,3 +357,13 @@ def test_geojson_arcgis_blocchi_rifiutati_si_dividono(monkeypatch):
 
     out = S.geojson_arcgis("https://esempio/MapServer/0", Finto(), pausa=0)
     assert sorted(f["properties"]["OBJECTID"] for f in out) == list(range(1, 394))
+
+
+def test_basilicata_rsdi_in_https():
+    """La RSDI della Basilicata risponde al server solo in https (07/12/2026): nessun indirizzo http nella fase 18."""
+    from pathlib import Path
+    radice = Path(__file__).resolve().parents[1] / "fv_vincoli"
+    for f in [radice / "registro.toml", radice / "strati_rischi.py", radice / "regioni" / "basilicata.py"]:
+        assert "http://rsdi.regione.basilicata.it" not in f.read_text(encoding="utf-8"), f.name
+    from fv_vincoli.regioni import basilicata
+    assert basilicata.RSDI.startswith("https://")

@@ -172,3 +172,57 @@ Corretto allo stesso modo. S1 (Puglia) usa `regioni.arcgis_features`, già corre
   ```bash
   cd ~/energia/fase18-fv-vincoli && export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati && .venv/bin/python -m fv_vincoli.strati_rischi scarica --solo bonifiche --dest /srv/energia/dati/fv_vincoli > ~/bonifiche.txt 2>&1; tail -5 ~/bonifiche.txt
   ```
+
+## 9. Siti che non rispondevano: prova del 07/12 e come riprovare
+
+Prova dal server il 07/12 alle 16:50 (si riprova fra qualche giorno o settimana: Paolo). Blocco da rilanciare uguale
+(finestra normale, fuori da tmux, al massimo qualche minuto):
+
+```bash
+cd /tmp
+prova() { printf '%-14s ' "$1"; curl -s -o /dev/null -m 60 -w '%{http_code}  %{time_total}s  %{size_download} byte\n' "$2" || echo "nessuna risposta"; }
+prova EEA_N2K    "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_3035_100_k_natura2000_p_2024_v01_r00/"
+prova EEA_NatDA  "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_3035_100_k_natda-poly_p_2025-2026_v24_r00/"
+prova ISPRA_SIN  "https://sdi.isprambiente.it/geoserver/wfs?service=WFS&request=GetCapabilities&version=2.0.0"
+prova ISPRA_suolo "https://groupware.sinanet.isprambiente.it/uso-copertura-e-consumo-di-suolo/library/consumo-di-suolo"
+prova BAS_ppr    "http://rsdi.regione.basilicata.it/rbgeoserver2016/ppr/ows?service=WFS&request=GetCapabilities&version=2.0.0"
+prova BAS_sin    "http://rsdi.regione.basilicata.it/rbgeoserver2016/sin/ows?service=WFS&request=GetCapabilities&version=2.0.0"
+prova BAS_suolo  "http://rsdi.regione.basilicata.it/rbgeoserver2016/carte_suolo/ows?service=WFS&request=GetCapabilities&version=2.0.0"
+prova BAS_fuoco  "http://rsdi.regione.basilicata.it/rbgeoserver2016/aree_percorse_dal_fuoco/ows?service=WFS&request=GetCapabilities&version=2.0.0"
+```
+
+| Sito | 07/12, 16:50 | Quando risponde 200 |
+|---|---|---|
+| EEA WebDAV | 503 (pagina di manutenzione, 187 KB) | V12 di `AGGIORNAMENTO_2026-12-04.md` (Natura 2000 e aree protette al posto dei ripieghi) |
+| ISPRA SDI | 503 | `strati_rischi scarica --solo sin` (chown ubuntu prima, 1000:1000 dopo) |
+| ISPRA groupware | 404 (area tolta) | V13 `suolo_consumato` e scarico della fase 16; in alternativa gli zip di `sdi.isprambiente.it/download_ogc/cs/` indicati nei metadati INSPIRE, quando quel server torna |
+| RSDI Basilicata | http: nessuna risposta in 60 s; **https: 200** | sezione 10 (#39), poi S2/S3 (11 strati `bas_*`) |
+
+**Basilicata**: risolto alle 16:58 (era solo http contro https): sezione 10.
+
+## 10. Basilicata in https (pull request #39, `v2026.12.07f`)
+
+**07/12, 16:58**: dal PC la RSDI risponde; le sue capabilities indicano gli indirizzi in **https**. Dal server: http
+nessuna risposta in 60 s, **https 200 in 0,2 s** (capabilities 124 KB, 5 elementi delle zone umide 236 KB). La #39 porta
+in https tutti gli indirizzi della RSDI nella fase 18 (`regioni/basilicata.py`, `registro.toml`, `strati_rischi.py`).
+
+- **BA1** – [Browser] Merge della pull request #39: https://github.com/StatoCritico/eugenio/pull/39 e release
+  `v2026.12.07f` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.07f&target=main&title=v2026.12.07f%20%E2%80%93%20Vincoli%20FV%3A%20RSDI%20della%20Basilicata%20in%20https&body=%2A%2AVincoli%20FV%3A%20RSDI%20della%20Basilicata%20in%20https%2A%2A%20%2807%2F12%2F2026%2C%20correzione%20interna%2C%20sito%20invariato%29%0A%0A-%20Gli%20strati%20della%20Regione%20Basilicata%20%28Piano%20paesaggistico%2C%20SIN%2C%20capacit%C3%A0%20d%27uso%20dei%20suoli%2C%20aree%20percorse%20dal%20fuoco%29%20si%20leggono%20in%20https%3A%20in%20http%20il%20servizio%20regionale%20non%20risponde%20al%20server.%0A%0ADopo%20l%27installazione%3A%20passi%20BA1%E2%80%93BA3%20di%20AGGIORNAMENTO_2026-12-07.md.
+- **BA2** – [Server, finestra normale] installazione:
+
+  ```bash
+  ~/energia/fase4-server/aggiorna_da_github.sh --forza && cat ~/.eugenio_versione
+  ```
+
+  Ultima riga: `v2026.12.07f`.
+- **BA3** – [Server, in tmux] S2/S3, gli strati della Basilicata (da qualche minuto a mezz'ora: i boschi sono grandi):
+
+  ```bash
+  cd ~/energia/fase18-fv-vincoli && export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati && sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp
+  .venv/bin/python -m fv_vincoli.regioni.basilicata scarica --dest /srv/energia/dati/fv_vincoli > ~/bas.txt 2>&1; grep -c errore ~/bas.txt; tail -25 ~/bas.txt; ls /srv/energia/dati/fv_vincoli/bas_*.sqlite | wc -l
+  sudo chown -R 1000:1000 /srv/energia/dati/fv_vincoli /srv/lavoro/fv_vincoli_tmp
+  ```
+
+  Atteso: 0 errori e 11 archivi `bas_*` (mandare a Claude l'uscita). Poi nel browser un terreno in Basilicata (per
+  esempio nella piana di Metaponto) con «Analizza»: le righe regionali della Basilicata non sono più «non disponibile».
