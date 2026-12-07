@@ -102,3 +102,25 @@ idrogeologico, incendi EFFIS e SIN non erano in nessun passo della parte B** →
   ```
 
 Poi S1 (Puglia), B5, B6, B7 e B-fine.
+
+## 6. Strati umbri non trovati (pull request #36, `v2026.12.07c`)
+
+**C3 del 07/12, 11:02**: con la #35 il server raggiunge il SIAT (`/layers?f=json` → 200), ma lo scarico ha risposto
+«nessuno strato con ['idone']». In `/layers` il gruppo di ogni strato sta in `parentLayer: {id}`, non in
+`parentLayerId` come nell'elenco del servizio: la prova della #34 usava solo il secondo formato. Ora si leggono tutti e
+due; nuova prova con la risposta vera del SIAT (`tests/campioni/umbria_siat_layers.json`).
+
+- **C5** – [Browser] Merge della pull request #36: https://github.com/StatoCritico/eugenio/pull/36 e release
+  `v2026.12.07c` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.07c&target=main&title=v2026.12.07c%20%E2%80%93%20Vincoli%20FV%3A%20strati%20umbri%20riconosciuti&body=%2A%2AVincoli%20FV%3A%20strati%20umbri%20riconosciuti%2A%2A%20%2807%2F12%2F2026%2C%20correzione%20interna%2C%20sito%20invariato%29%0A%0A-%20Lo%20scarico%20delle%20aree%20idonee%20e%20delle%20zone%20di%20accelerazione%20dell%27Umbria%20riconosce%20gli%20strati%20del%20servizio%20regionale%20%28prima%20non%20ne%20trovava%20nessuno%29.%0A%0ADopo%20l%27installazione%3A%20passi%20C5%E2%80%93C6%20di%20AGGIORNAMENTO_2026-12-07.md.
+- **C6** – [Server] installazione (finestra normale), poi in tmux lo scarico:
+
+  ```bash
+  ~/energia/fase4-server/aggiorna_da_github.sh --forza && cat ~/.eugenio_versione
+  ```
+
+  ```bash
+  cd ~/energia/fase18-fv-vincoli && export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati && FV_UMBRIA_URL=https://siat.regione.umbria.it/arcgis/rest/services/public/WEBGIS_IMPFER_ETRS89_UTM33N/MapServer .venv/bin/python -m fv_vincoli.regioni.umbria scarica --dest /srv/energia/dati/fv_vincoli > ~/u5.txt 2>&1; tail -20 ~/u5.txt
+  ```
+
+  Devono comparire `umb_aree_idonee` (circa 2.900 elementi) e `umb_zone_accelerazione` (circa 2.300). Poi C4 (B2-bis).
