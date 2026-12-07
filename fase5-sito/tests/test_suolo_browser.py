@@ -124,7 +124,7 @@ def test_pagina(browser, base, dati):
     pg.wait_for_function("() => window.EUGENIO_SUOLO.stato.comuniColorati === 2", timeout=10000)
     assert "comuni della provincia di Bologna" in pg.locator("#titolo-tabella").inner_text()
     assert "Imola" in pg.locator("#tabella-suolo tbody").inner_text() and "provincia=037" in pg.url
-    assert "% consumato" in pg.locator("#legenda-suolo").inner_text()
+    assert "> 30" in pg.locator("#legenda-comuni").inner_text() and pg.locator("#legenda-comuni span").count() == 7
     # secondo clic sulla regione → Italia
     p = pg.evaluate("""() => { const S = window.EUGENIO_SUOLO.stato, m = S.mappa, r = S.it.regioni.find((x) => x.cod === '08');
       const q = m.project([r.lon + 0.3, r.lat - 0.15]), b = m.getCanvas().getBoundingClientRect(); return [q.x + b.x, q.y + b.y]; }""")
@@ -213,10 +213,53 @@ def test_collegamento(browser, base, dati):
     assert errori == [] and errori2 == [] and errori3 == []
 
 
+def test_mappa_colorata(browser, base, dati):
+    """Scheda «Mappa colorata» (07/12/2026): tutti i comuni con le sette classi ISPRA, regione scelta, ritorno, collegamento."""
+    pg, errori = _pagina(browser, base, dati, query="vista=italia&modo=consumi")
+    assert pg.get_attribute("#scheda-istogrammi", "aria-selected") == "true" and pg.locator("#legenda-comuni:visible").count() == 0
+    pg.click("#scheda-colorata")
+    pg.wait_for_function("() => window.EUGENIO_SUOLO.stato.comuniColorati === 3", timeout=10000)     # Bologna, Imola, Aggius
+    st = _stato(pg)
+    assert (st["modo"], st["unita"]) == ("suolo", "pct")
+    assert pg.locator("#modo-suolo").is_hidden() and pg.locator("#unita-suolo").is_hidden() and pg.locator("#casella-barre").is_hidden()
+    assert pg.evaluate("() => window.EUGENIO_SUOLO.stato.mappa.getLayoutProperty('su-barre', 'visibility')") == "none"
+    voci = pg.locator("#legenda-comuni span").all_inner_texts()
+    assert [v.strip() for v in voci] == ["≤ 3", "3–5", "5–7", "7–9", "9–15", "15–30", "> 30"]
+    # il colore di ogni comune è quello della sua classe (limite superiore compreso)
+    righe = pg.evaluate("""async () => { const S = window.EUGENIO_SUOLO.stato, out = [];
+      for (const cod of ['08', '20']) { const p = await S.prov.get(cod), i = p.comuni.anni.indexOf(S.fine);
+        for (const r of p.comuni.dati) out.push([100 * r[4][i] / r[3], S.mappa.getFeatureState({ source: 'su-comuni', id: r[0] }).colore]); }
+      return out; }""")
+    classi = [(3, "#1a9641"), (5, "#a6d96a"), (7, "#ffffc0"), (9, "#fdae61"), (15, "#fc1c26"), (30, "#a61a1b"), (1e9, "#3e0805")]
+    assert len(righe) == 3 and all(c == next(k for lim, k in classi if p <= lim) for p, c in righe)
+    pg.evaluate("() => window.EUGENIO_SUOLO.scegliRegione('08')")
+    pg.wait_for_function("() => document.getElementById('titolo-vista').textContent === 'Emilia-Romagna'", timeout=10000)
+    pg.wait_for_timeout(1500)
+    assert "case" in str(pg.evaluate("() => window.EUGENIO_SUOLO.stato.mappa.getPaintProperty('su-comuni', 'fill-opacity')"))
+    link = pg.input_value("#collegamento-indirizzo")
+    assert "scheda=colorata" in link and "regione=08" in link
+    ctx = browser.new_context(viewport={"width": 1400, "height": 950})
+    pg2, errori2 = _pagina(browser, base, dati, query=link.split("?", 1)[1], contesto=ctx)
+    pg2.wait_for_function("() => window.EUGENIO_SUOLO.stato.comuniColorati === 3", timeout=10000)
+    assert pg2.get_attribute("#scheda-colorata", "aria-selected") == "true" and _stato(pg2)["regione"] == "08"
+    ctx.close()
+    # freccia: torna agli istogrammi con la grandezza e l'unità di prima
+    pg.focus("#scheda-colorata")
+    pg.keyboard.press("ArrowLeft")
+    pg.wait_for_timeout(1000)
+    st = _stato(pg)
+    assert (st["modo"], st["unita"], st["comuni"]) == ("consumi", "ha", 0) and pg.locator("#modo-suolo").is_visible()
+    assert "scheda=" not in pg.input_value("#collegamento-indirizzo")
+    assert errori == [] and errori2 == []
+
+
 def test_telefono(browser, base, dati):
     pg, errori = _pagina(browser, base, dati, 375, 800)
     assert pg.evaluate("document.documentElement.scrollWidth") <= 376
     pg.click('[data-modo="consumi"]')
+    pg.wait_for_timeout(800)
+    assert pg.evaluate("document.documentElement.scrollWidth") <= 376
+    pg.click("#scheda-colorata")
     pg.wait_for_timeout(800)
     assert pg.evaluate("document.documentElement.scrollWidth") <= 376
     assert errori == []

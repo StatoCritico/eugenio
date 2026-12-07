@@ -21,6 +21,21 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-07"
+versione = "20261207a"
+titolo = "Mappa del suolo consumato, comune per comune"
+migliorato = [
+  "Statistiche › Suolo e aree agricole: sopra la mappa ci sono due schede. «Istogrammi» è la mappa di prima; «Mappa colorata» mostra tutti i comuni d'Italia con il colore della loro percentuale di suolo consumato, nelle sette classi del Rapporto ISPRA/SNPA, dal 2006 al 2025. Scegliendo una regione o una provincia il resto d'Italia si sbiadisce; l'immagine scaricata contiene la legenda.",
+  "Ricerca degli indirizzi e Modelli 3D: quando un servizio di OpenStreetMap non risponde in tempo, le richieste successive passano subito all'altro, senza aspettarlo ogni volta.",
+  "Contributi: grazie a marvin, utente del forum di Edilclima, per il suo prezioso contributo.",
+]
+collegamenti = [
+  { testo = "Suolo e aree agricole, mappa colorata", indirizzo = "suolo.html?vista=italia&scheda=colorata" },
+  { testo = "Contributi", indirizzo = "contributi.html#ringraziamenti" },
+  { testo = "Release v2026.12.07g su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.07g" },
+]
+
+[[voce]]
 data = "2026-12-04"
 versione = "20261204a"
 titolo = "Valutazione vincoli per il fotovoltaico a terra, fonti per zona nei carichi elettrici"

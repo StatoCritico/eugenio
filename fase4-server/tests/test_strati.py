@@ -322,3 +322,26 @@ def test_limiti_degli_strati(client, monkeypatch):
     n = len(chiamate)
     r = c.get("/api/ortofoto/strati/osm_edifici/16/34896/23807.json", headers={"X-Forwarded-For": "198.51.100.21"})
     assert r.status_code == 200 and r.headers["x-ortofoto-errore"] == "ferma" and r.json()["features"] == [] and len(chiamate) == n
+
+
+def test_overpass_in_timeout_si_prova_per_ultima(monkeypatch):
+    """(07/12/2026) dopo un timeout l'istanza va in fondo all'ordine, non si salta; una risposta buona la rimette al suo posto."""
+    monkeypatch.setattr(T, "_sospese", {})
+    monkeypatch.setattr(T, "_lente", {})
+    urls, chiamate, lenti = ["https://a.example/api", "https://b.example/api"], [], {"https://a.example/api"}
+
+    def scarica(url, dati=None, timeout=None):
+        chiamate.append(url)
+        if url in lenti:
+            raise T.httpx.ReadTimeout("The read operation timed out")
+        return T.httpx.Response(200, headers={"content-type": "application/json"}, text="{}")
+
+    monkeypatch.setattr(T, "_scarica", scarica)
+    assert T.chiedi_overpass(urls, "q").status_code == 200 and chiamate == urls
+    chiamate.clear()
+    assert T.chiedi_overpass(urls, "q").status_code == 200 and chiamate == urls[1:]      # la lenta non si aspetta più
+    chiamate.clear()
+    lenti.clear(); lenti.add(urls[1])
+    assert T.chiedi_overpass(urls, "q").status_code == 200 and chiamate == urls[::-1]    # ma resta come riserva
+    chiamate.clear()
+    assert T.chiedi_overpass(urls, "q").status_code == 200 and chiamate == urls[:1]

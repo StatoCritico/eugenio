@@ -11,21 +11,21 @@ try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage
 if(t==="light")d.dataset.theme="light";if(/^(ambra|indaco|lime|verde)$/.test(v))d.dataset.vestito=v;
 var f=localStorage.getItem("menu-fissato");if(/^(clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|statistiche)$/.test(f))d.dataset.menuFissato=f}catch(e){}
 function eugenioLoghi(){var d=document.documentElement,v=d.dataset.vestito||"corallo",t=d.dataset.theme==="light"?"chiaro":"scuro";
-document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261204a";if(i.getAttribute("src")!==s)i.src=s})}</script>
-<script src="protezione.js?v=20261204a"></script>
-<script src="numeri.js?v=20261204a"></script>
-<link rel="stylesheet" href="stile.css?v=20261204a">
-<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261204a">
-<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261204a">
+document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261207a";if(i.getAttribute("src")!==s)i.src=s})}</script>
+<script src="protezione.js?v=20261207a"></script>
+<script src="numeri.js?v=20261207a"></script>
+<link rel="stylesheet" href="stile.css?v=20261207a">
+<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261207a">
+<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261207a">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
-<link rel="stylesheet" href="lib/maplibre-gl/maplibre-gl.css?v=20261204a">
+<link rel="stylesheet" href="lib/maplibre-gl/maplibre-gl.css?v=20261207a">
 </head>
 <body>
 <!-- testata -->
 <header class="testata">
   <div class="testata-alta">
-    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261204a" alt="EuGEnio" width="153" height="28"></a>
+    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261207a" alt="EuGEnio" width="153" height="28"></a>
     <script>eugenioLoghi()</script>
     <span class="sezione">un servizio per uno <a href="https://statocritico.it">Stato Critico</a></span>
     <nav class="menu-info" aria-label="Altre pagine">
@@ -33,7 +33,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <a href="faq.html">F.A.Q.</a>
       <a href="sitografia.html">Sitografia</a>
       <a href="mirror.html">Mirror</a>
-      <a href="novita.html" class="voce-novita" data-ultima="20261204a">Novità</a>
+      <a href="novita.html" class="voce-novita" data-ultima="20261207a">Novità</a>
       <a href="esempi.html">Esempi</a>
       <a href="contributi.html">Contributi</a>
       <a href="contatti.html">Contattaci</a>
@@ -64,7 +64,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <ul><li><a href="indici-prezzi.html">Indici dei prezzi</a></li><li><a href="indicatori.html">Costi energetici Sanità</a></li><li><a href="rete-elettrica.html">Stato della rete elettrica</a></li><li><a href="elettricita.html">Produzione e consumi di elettricità</a></li><li><a href="carichi.html">Carichi elettrici nazionali</a></li><li><a href="suolo.html" aria-current="page">Suolo e aree agricole <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <h2>Altre pagine</h2>
-        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261204a">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
+        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261207a">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
         <h2 id="aspetto-telefono">Aspetto</h2>
         <div class="vestito">
           <ul class="vestito-elenco" id="vestiti-telefono" role="listbox" aria-labelledby="aspetto-telefono" aria-orientation="horizontal" tabindex="0">
@@ -179,10 +179,14 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     <p class="gruppo-servizio">Statistiche</p>
     <h1>Suolo e aree agricole</h1>
     <p class="sotto">Quanto suolo è già coperto da edifici, strade, piazzali, cantieri e impianti, quanto se ne consuma ogni
-      anno e per che cosa, quanto di questo era agricolo, e come cambiano le superfici coltivate: in ogni regione un
-      istogramma. Scegli che cosa vedere e il periodo sotto la mappa (con i due indicatori dello stesso anno vedi un anno
+      anno e per che cosa, quanto di questo era agricolo, e come cambiano le superfici coltivate. Due schede: «Istogrammi»,
+      uno per ogni regione, e «Mappa colorata», con ogni comune del colore della sua percentuale di suolo consumato. Scegli che cosa vedere e il periodo sotto la mappa (con i due indicatori dello stesso anno vedi un anno
       solo); un clic su una regione (anche nella piccola mappa) mostra le sue province, un secondo clic torna all'Italia.</p>
-    <div class="mappa mappa-gl" id="mappa-suolo" role="region" aria-label="Mappa con gli istogrammi per regione o provincia"></div>
+    <div class="schede schede-suolo" id="schede-suolo" role="tablist" aria-label="Che mappa mostrare">
+      <button type="button" role="tab" id="scheda-istogrammi" data-scheda="istogrammi" aria-controls="mappa-suolo" aria-selected="true">Istogrammi</button>
+      <button type="button" role="tab" id="scheda-colorata" data-scheda="colorata" aria-controls="mappa-suolo" aria-selected="false" tabindex="-1">Mappa colorata</button>
+    </div>
+    <div class="mappa mappa-gl" id="mappa-suolo" role="region" aria-label="Mappa dei comuni colorati per percentuale di suolo consumato, con gli istogrammi per regione o provincia"></div>
     <div class="comandi-elettricita comandi-suolo">
       <div class="modo-mappa modo-elettricita" id="modo-suolo" role="group" aria-label="Che cosa mostrare">
         <button class="bottone secondario" type="button" data-modo="suolo" aria-pressed="true">Suolo</button>
@@ -205,14 +209,14 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       </div>
     </div>
     <div class="caselle-strati strati-rete" id="strati-suolo" role="group" aria-label="Strati della mappa">
-      <label class="casella-strato"><input id="strato-barre" type="checkbox" checked data-collegamento="barre"> Istogrammi</label>
+      <label class="casella-strato" id="casella-barre"><input id="strato-barre" type="checkbox" checked data-collegamento="barre"> Istogrammi</label>
       <label class="casella-strato"><input id="strato-fondo" type="checkbox" checked data-collegamento="fondo"> Regioni bianche</label>
       <label class="casella-strato"><input id="strato-ortofoto" type="checkbox" data-collegamento="ortofoto"> Ortofoto</label>
     </div>
     <div class="legenda legenda-rete" id="legenda-suolo" aria-live="polite"></div>
     <p class="aiuto attribuzione-ortofoto" id="attribuzione-ortofoto" aria-live="polite" hidden></p>
-    <p class="aiuto">Trascina per spostare, rotella o due dita per ingrandire. Passando sopra un istogramma o una regione
-      compaiono i valori del periodo scelto. Le barre hanno la stessa scala in tutte le regioni (o in tutte le province della
+    <p class="aiuto">Trascina per spostare, rotella o due dita per ingrandire. Passando sopra un comune, un istogramma o
+      una regione compaiono i valori del periodo scelto. Le barre degli istogrammi hanno la stessa scala in tutte le regioni (o in tutte le province della
       regione), così si confrontano anche cambiando il periodo. Il righello accanto alle caselle misura distanze e aree.</p>
     <p class="aiuto" id="messaggio-mappa" aria-live="polite"></p>
     <div id="scarica-mappa"></div>
@@ -231,7 +235,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         Mappa: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3), ospitata su questo sito.</p>
       </div>
   <!-- piede -->
-  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261204a" alt="" width="44" height="44">
+  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261207a" alt="" width="44" height="44">
   <p class="piede-testi">EuGEnio è un servizio di <a href="https://statocritico.it">Stato Critico</a>. Codice open source su <a href="https://github.com/statocritico/eugenio">GitHub</a>. <a href="privacy.html">Privacy</a> · <a href="contatti.html">Contattaci</a> · <a href="licenza.html">Licenza</a> (codice AGPL con <a href="licenza.html#attribuzione">termini aggiuntivi</a>, dati <a href="licenza.html#dati">CC BY 4.0</a>). <span class="piede-attribuzione">EuGEnio © 2026 Paolo Bianco – Stato Critico – <a href="https://eugenio.statocritico.it">https://eugenio.statocritico.it</a></span></p>
   <!-- /piede -->
     </footer>
@@ -253,7 +257,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <h2><span class="n">1</span><span id="titolo-vista">Italia</span></h2>
       <p class="aiuto">Scegli una regione dalla mappa per vedere le sue province; un secondo clic sulla regione (o il
         pulsante) torna all'Italia. Con una regione scelta puoi aprire una provincia (menu qui sotto o clic sulla sua barra
-        nel grafico delle province): con «Suolo» la mappa colora i comuni per percentuale di suolo consumato.</p>
+        nel grafico delle province): con «Suolo» la mappa colora i suoi comuni e la tabella li elenca.</p>
       <button class="bottone secondario" id="torna-italia" type="button" style="display:none">Torna all'Italia</button>
       <div class="scelta-provincia" id="blocco-scelta-provincia" hidden>
         <label for="provincia-suolo">Provincia</label>
@@ -278,6 +282,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     <div class="passo" id="passo-regole">
       <h2><span class="n">3</span>Come leggere i dati</h2>
       <ul>
+        <li><b>Mappa colorata</b>: suolo consumato del comune diviso per la sua superficie, all'anno finale del
+          periodo, nelle sette classi e con i colori della mappa del Rapporto ISPRA/SNPA (fino al 3 %, 3–5, 5–7, 7–9, 9–15,
+          15–30, oltre il 30 %). Le classi sono uguali in tutti gli anni: spostando il periodo si confrontano. Con una regione o una provincia
+          scelta gli altri comuni restano sbiaditi.</li>
         <li><b>Suolo</b>: superfici in ettari (o in percentuale del territorio, o in m² per abitante con la popolazione ISTAT
           dell'anno usata da ISPRA). Suolo consumato: copertura artificiale del suolo (edifici, strade, piazzali, cantieri,
           cave, fotovoltaico a terra…) secondo ISPRA. Le voci «in aree a pericolosità idraulica media (P2)», «da frana
@@ -311,17 +319,17 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 </main>
 
 
-<script src="aspetto.js?v=20261204a"></script>
-<script src="collegamento.js?v=20261204a"></script>
-<script src="grafici.js?v=20261204a"></script>
-<script src="divisore.js?v=20261204a"></script>
-<script src="lib/maplibre-gl/maplibre-gl.js?v=20261204a"></script>
-<script src="minimappa.js?v=20261204a"></script>
-<script src="confini_gl.js?v=20261204a"></script>
-<script src="esporta_mappa.js?v=20261204a"></script>
-<script src="righello.js?v=20261204a"></script>
-<script src="rete.js?v=20261204a"></script>
-<script src="cursore_periodo.js?v=20261204a"></script>
-<script src="suolo.js?v=20261204a"></script>
+<script src="aspetto.js?v=20261207a"></script>
+<script src="collegamento.js?v=20261207a"></script>
+<script src="grafici.js?v=20261207a"></script>
+<script src="divisore.js?v=20261207a"></script>
+<script src="lib/maplibre-gl/maplibre-gl.js?v=20261207a"></script>
+<script src="minimappa.js?v=20261207a"></script>
+<script src="confini_gl.js?v=20261207a"></script>
+<script src="esporta_mappa.js?v=20261207a"></script>
+<script src="righello.js?v=20261207a"></script>
+<script src="rete.js?v=20261207a"></script>
+<script src="cursore_periodo.js?v=20261207a"></script>
+<script src="suolo.js?v=20261207a"></script>
 </body>
 </html>

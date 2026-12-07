@@ -19,7 +19,9 @@
 //  - prima di creare il file si controlla che la copia della mappa non sia vuota (tutta trasparente) e che il browser la
 //    lasci leggere (tessere di un altro sito senza CORS «sporcano» il canvas): in caso contrario un messaggio chiaro.
 //
-//  EUGENIO_ESPORTA.scarica(mappa, { formato: "jpg"|"png"|"pdf", nome, titolo, righe: [testo, …], avviso }, maniglia)
+//  EUGENIO_ESPORTA.scarica(mappa, { formato: "jpg"|"png"|"pdf", nome, titolo, righe: [testo, …], avviso,
+//    legenda: { titolo, voci: [[colore, testo], …] } }, maniglia)   legenda (07/12/2026, facoltativa): riquadro in basso a
+//    sinistra sopra la mappa, per le mappe a classi di colore
 //  La mappa deve essere creata con canvasContextAttributes: { preserveDrawingBuffer: true } (altrimenti si ridisegna
 //  prima di copiarla).
 (function () {
@@ -34,8 +36,26 @@
     return righe;
   }
 
+  function riquadroLegenda(g, { titolo = "", voci }, H, { corpo, riga, margine, k }) {
+    const f = `${corpo}px Helvetica, Arial, sans-serif`, q = Math.round(corpo * 1.9), sp = Math.round(8 * k);
+    g.font = f; let w = Math.max(...voci.map(([, t]) => g.measureText(t).width)) + q + sp;
+    g.font = `bold ${f}`; w = Math.max(w, g.measureText(titolo).width) + 2 * sp;
+    const alto = 2 * sp + (voci.length + (titolo ? 1 : 0)) * riga, x = margine, y = H - margine - alto;
+    g.fillStyle = "rgba(255,255,255,0.92)"; g.fillRect(x, y, w, alto);
+    g.strokeStyle = "#777"; g.lineWidth = Math.max(1, k); g.strokeRect(x, y, w, alto);
+    g.textBaseline = "middle"; g.fillStyle = "#000";
+    let yy = y + sp + riga / 2;
+    if (titolo) { g.fillText(titolo, x + sp, yy); yy += riga; }
+    g.font = f;
+    for (const [colore, t] of voci) {
+      g.fillStyle = colore; g.fillRect(x + sp, yy - riga * 0.36, q, riga * 0.72);
+      g.strokeRect(x + sp, yy - riga * 0.36, q, riga * 0.72);
+      g.fillStyle = "#000"; g.fillText(t, x + 2 * sp + q, yy); yy += riga;
+    }
+  }
+
   // canvas della mappa + fascia delle attribuzioni (testo nero su bianco, come i report)
-  function componi(mappa, { titolo = "", righe = [], avviso = "" } = {}) {
+  function componi(mappa, { titolo = "", righe = [], avviso = "", legenda = null } = {}) {
     const src = mappa.getCanvas();
     const W = src.width, H = src.height, k = Math.max(1, W / 1200);
     const corpo = Math.round(13 * k), riga = Math.round(18 * k), margine = Math.round(14 * k);
@@ -56,6 +76,7 @@
     const g = c.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, W, H + fascia);
     g.drawImage(src, 0, 0);
+    if (legenda && legenda.voci && legenda.voci.length) riquadroLegenda(g, legenda, H, { corpo, riga, margine, k });
     g.fillStyle = "#000"; g.fillRect(0, H, W, Math.max(1, Math.round(k)));
     g.textBaseline = "top";
     linee.forEach((l, i) => {

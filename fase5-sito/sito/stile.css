@@ -2186,3 +2186,14 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .confronto-vincoli { margin-top: var(--s4); padding-top: var(--s2); border-top: 2px solid var(--linea); }
 .confronto-vincoli h3 { font: 700 var(--c-m)/1.25 var(--titoli); margin: 0 0 var(--s2); }
 .confronto-vincoli .questa td:first-child { font-weight: 700; }
+
+/* Suolo e aree agricole: legenda delle classi dentro la mappa (07/12/2026), sopra la scala in basso a sinistra */
+.legenda-comuni { position: absolute; left: 10px; bottom: 38px; z-index: 2; display: flex; flex-direction: column; gap: 2px;
+  padding: 6px 8px; font-size: 12px; line-height: 1.3; color: #111; background: rgba(255, 255, 255, 0.92); border: 1px solid #777;
+  border-radius: 4px; pointer-events: none; }
+.legenda-comuni[hidden] { display: none; }
+.legenda-comuni span { display: flex; align-items: center; gap: 6px; }
+.legenda-comuni i { width: 22px; height: 12px; flex: none; }
+@media (max-width: 600px) { .legenda-comuni b { max-width: 5.6em; line-height: 1.15; } .legenda-comuni { font-size: 10.5px; padding: 4px 6px; gap: 0; } .legenda-comuni i { width: 16px; height: 9px; } }
+.pagina-suolo .schede-suolo { margin: 0 0 var(--s3); }
+.pagina-suolo .modo-mappa[hidden], .pagina-suolo #casella-barre[hidden] { display: none; }

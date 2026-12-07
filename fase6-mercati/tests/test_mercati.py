@@ -230,6 +230,8 @@ def test_tabella_arera_2022_23_e_storico():
     assert d.loc["2023-12", "valore"] == 36.3085 and d.loc["2022-10", "valore"] == 78.0544
     solo_gj = pagina.replace("<th>Euro/MWh</th>", "").replace("<td>36,3085</td>", "").replace("<td>78,0544</td>", "")
     assert arera.leggi_tabella(solo_gj).set_index("mese").loc["2023-12", "valore"] == 36.3085   # 10,085694 × 3,6
+    if not (Path(arera.__file__).parent / "dati" / "psv_da_arera_2022_2023.csv").exists():
+        pytest.skip("storico ARERA 2022–2023 non presente: la cartella dati/ è fuori dal repository")
     s = arera.storico().set_index("mese")
     assert list(s.index) == [str(p) for p in pd.period_range("2022-10", "2023-12", freq="M")]
     assert s.loc["2022-10", "valore"] == 78.0544 and s.loc["2023-12", "valore"] == 36.3085

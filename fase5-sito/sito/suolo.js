@@ -4,7 +4,12 @@
 // anche nell'immagine scaricata), scalato sul valore più alto fra tutte le regioni (o le province della regione scelta).
 // Un clic su una regione (mappa grande o piccola) la sceglie e gli istogrammi passano alle province; un secondo clic torna
 // all'Italia. Con una regione scelta si può aprire una provincia (menu nel pannello o clic sulla sua barra nel grafico delle
-// province): con «Suolo» la mappa colora i suoi comuni per percentuale di suolo consumato.
+// province).
+// (07/12/2026, richieste di Paolo) due schede sopra la mappa: «Istogrammi» (quello che c'era già; con «Suolo» e una provincia
+// scelta si colorano i suoi comuni) e «Mappa colorata», come quella del Rapporto ISPRA/SNPA: tutti i comuni d'Italia per
+// percentuale di suolo consumato all'anno finale, nelle sette classi e con i colori di ISPRA; con una regione o una
+// provincia scelta il resto resta sbiadito. La mappa colorata vale per «Suolo» in % del territorio: entrando nella scheda
+// anche i grafici passano lì, tornando agli istogrammi si ritrovano la grandezza e l'unità di prima.
 // Tre scelte (decisione di Paolo): Suolo (grandezze di stato, barre affiancate, unità ha / % / m² per abitante), Consumi
 // (nuovo consumo per causa, barre impilate, più la barra «di cui su suolo agricolo» dove c'è l'incrocio di EuGEnio),
 // Colture (superfici per famiglia, barre impilate).
@@ -48,7 +53,8 @@
   };
   const UNITA = { ha: "ha", pct: "% del territorio", m2ab: "m²/ab" };
   const st = { mappa: null, it: null, prov: new Map(), modo: "suolo", unita: "ha", inizio: null, fine: null, regione: null,
-    provincia: null, giro: 0, img: new Set(), sugg: null };
+    provincia: null, giro: 0, img: new Set(), sugg: null,
+    scheda: "istogrammi", prima: null };        // prima: grandezza e unità della scheda «Istogrammi»
   const D = () => st.it;
   // (22/11/2026, Paolo) colori chiari nel tema scuro, come la pagina dell'elettricità, e più scuri nel tema chiaro: [scuro, chiaro]
   // per id; scelti col contrasto sul fondo (scuro ≥ 4,5:1 sui riquadri, chiaro ≥ 3:1 sul bianco) e la distanza fra le voci
@@ -184,7 +190,7 @@
     for (const x of unitaMappa) {
       const id = `su-${x.cod}`.replace(/[^\w-]/g, "_"), r = valori(x);
       if (!r) continue;
-      if (st.provincia === x.cod && st.modo === "suolo") continue;       // i suoi comuni colorati restano scoperti
+      if (st.provincia === x.cod && conComuni()) continue;       // i suoi comuni colorati restano scoperti
       let dis;
       if (st.modo === "suolo") dis = barreAffiancate(r.v.map((y) => y || 0), r.prima, colori, max, alto);
       else {
@@ -197,11 +203,12 @@
     let msg = "";
     if (st.modo === "consumi" && !flussiDelPeriodo(st.inizio, st.fine).length) msg = `Nessun consumo da mostrare: il ${st.fine} è la prima carta di ISPRA. Sposta l'indicatore finale.`;
     else if (st.regione === "20" && st.modo === "colture") msg = "In Sardegna le province delle stime ISTAT non sono confrontabili: c'è solo il dato regionale.";
-    else if (st.provincia && st.modo !== "suolo") msg = "La mappa dei comuni c'è con «Suolo».";
+    else if (st.provincia && st.modo !== "suolo") msg = "I comuni della provincia si colorano con «Suolo».";
     messaggio("messaggio-mappa", msg);
     m.getSource("su-barre").setData({ type: "FeatureCollection", features });
     st.barre = features.length;
-    await disegnaComuni();
+    disegnaNomi();
+    disegnaComuni();                // senza aspettare: le altre regioni arrivano in sottofondo
     legenda();
     chiudiAttribuzione();
   }
@@ -210,39 +217,120 @@
     t(); st.mappa.once("idle", t);
   }
 
-  // ------------------------------------------------------------------ comuni della provincia scelta (Suolo, % consumato)
-  // limiti in %; colori [scuro, chiaro]: nel tema scuro la scala finisce in viola chiaro invece che nel bordeaux quasi nero,
-  // così anche le classi alte si leggono sul fondo scuro (contrasto ≥ 4,5:1) e restano distinte dalle vicine
-  const CLASSI = [[2, "#fff3b8", "#fff5d6"], [5, "#fcd36a", "#fdd99b"], [10, "#f99a52", "#f9a65a"], [20, "#f0605e", "#e6603c"], [40, "#d94a9a", "#b3261e"], [Infinity, "#a35ee6", "#6b0f1a"]];
-  const coloreDi = (c) => c[chiaro() ? 2 : 1];
-  const coloreClasse = (p) => coloreDi(CLASSI.find(([lim]) => p < lim) || CLASSI[CLASSI.length - 1]);
-  let comuniGeo = null;
-  function datiComune(p, ist) {
-    const c = p.comuni, i = c.anni.indexOf(st.fine), j = c.anni.indexOf(st.inizio), riga = (st.comuniIndice || {})[ist];
-    if (!riga || i < 0) return null;
+  // ------------------------------------------------------------------ comuni colorati (Suolo, % consumato)
+  // classi (limite superiore compreso, %) e colori della mappa del Rapporto ISPRA/SNPA, uguali nei due temi (07/12/2026, Paolo)
+  const CLASSI = [[3, "#1a9641"], [5, "#a6d96a"], [7, "#ffffc0"], [9, "#fdae61"], [15, "#fc1c26"], [30, "#a61a1b"], [Infinity, "#3e0805"]];
+  const coloreClasse = (p) => (CLASSI.find(([lim]) => p <= lim) || CLASSI[CLASSI.length - 1])[1];
+  const testoClasse = (i) => (i === 0 ? `≤ ${CLASSI[0][0]}` : i === CLASSI.length - 1 ? `> ${CLASSI[i - 1][0]}` : `${CLASSI[i - 1][0]}–${CLASSI[i][0]}`);
+  const SENZA_DATO = "#cfcfcf", SBIADITO = 0.22;
+  const colorata = () => st.scheda === "colorata";
+  const conComuni = () => colorata() || (st.modo === "suolo" && !!st.provincia);
+  const conBarre = () => !colorata() && $("strato-barre").checked;
+  // comuni già caricati: istat → { riga, anni, reg }; poligoni della sorgente; promesse per regione
+  const com = { indice: new Map(), feats: [], regioni: new Map(), disegnate: 0, giro: 0 };
+  function datiComune(ist) {
+    const c = com.indice.get(ist);
+    if (!c) return null;
+    const { riga, anni } = c, i = anni.indexOf(st.fine), j = anni.indexOf(st.inizio);
+    if (i < 0 || riga[4][i] === null || riga[4][i] === undefined) return null;
     const cons = riga[4][i], prima = st.inizio < st.fine && j >= 0 ? riga[4][j] : null;
     return { nome: riga[1], sup: riga[3], cons, pct: riga[3] ? 100 * cons / riga[3] : null, prima, netto: riga[5][i] };
   }
-  async function disegnaComuni() {
-    const m = st.mappa, src = m.getSource("su-comuni");
-    if (!src) return;
-    if (!st.provincia || st.modo !== "suolo") { src.setData(vuota()); st.comuniColorati = 0; return; }
-    const p = await province(st.regione);
-    if (!comuniGeo || comuniGeo.cod !== st.regione) comuniGeo = { cod: st.regione, fc: await C.comuniRegione(st.regione) };
-    st.comuniIndice = Object.fromEntries(p.comuni.dati.filter((r) => r[2] === st.provincia).map((r) => [r[0], r]));
-    const feats = [];
-    for (const f of comuniGeo.fc.features) {
-      const d = datiComune(p, f.properties.istat);
-      if (!d || d.pct === null) continue;
-      feats.push({ type: "Feature", geometry: f.geometry, properties: { istat: f.properties.istat, nome: d.nome, colore: coloreClasse(d.pct) } });
+  // confini_gl.js dà ogni anello come poligono a sé: qui un anello dentro un altro dello stesso comune è un buco, altrimenti
+  // il comune più grande coprirebbe quello che ha dentro
+  function conBuchi(g) {
+    const an = g.coordinates.map((p) => p[0]);
+    if (an.length < 2) return g;
+    const dentro = ([x, y], a) => { let d = false;
+      for (let i = 0, j = a.length - 1; i < a.length; j = i++) if ((a[i][1] > y) !== (a[j][1] > y) && x < (a[j][0] - a[i][0]) * (y - a[i][1]) / (a[j][1] - a[i][1]) + a[i][0]) d = !d;
+      return d; };
+    const area = (a) => { let q = 0; for (let i = 1; i < a.length; i++) q += a[i - 1][0] * a[i][1] - a[i][0] * a[i - 1][1]; return Math.abs(q); };
+    const ord = an.map((a) => [a, area(a)]).sort((x, y) => y[1] - x[1]), fuori = [];
+    for (const [a] of ord) {
+      // a maggioranza dei vertici: quelli in comune con il bordo possono cadere da una parte o dall'altra
+      const p = fuori.find((q) => a.filter((v) => dentro(v, q[0])).length > a.length / 2);
+      if (p) p.push(a); else fuori.push([a]);
     }
-    src.setData({ type: "FeatureCollection", features: feats });
-    st.comuniColorati = feats.length;
+    return { type: "MultiPolygon", coordinates: fuori };
+  }
+  function caricaComuni(reg) {
+    if (!com.regioni.has(reg)) {
+      const q = Promise.all([province(reg), C.comuniRegione(reg)]).then(([p, fc]) => {
+        for (const r of p.comuni.dati) com.indice.set(r[0], { riga: r, anni: p.comuni.anni, reg });
+        for (const f of fc.features) {
+          const c = com.indice.get(f.properties.istat);
+          if (c) com.feats.push({ type: "Feature", geometry: conBuchi(f.geometry), properties: { istat: f.properties.istat, reg, prov: c.riga[2] } });
+        }
+      });
+      // una regione che non si carica non ferma le altre e si riprova alla prossima scelta
+      com.regioni.set(reg, q.then(() => true, () => { com.regioni.delete(reg); st.prov.delete(reg); return false; }));
+    }
+    return com.regioni.get(reg);
+  }
+  function coloraComuni() {
+    const m = st.mappa;
+    if (com.disegnate !== com.feats.length) {
+      m.getSource("su-comuni").setData({ type: "FeatureCollection", features: com.feats });
+      com.disegnate = com.feats.length;
+    }
+    let n = 0;
+    for (const [ist, c] of com.indice) {
+      const d = datiComune(ist), ok = d && d.pct !== null;
+      m.setFeatureState({ source: "su-comuni", id: ist }, { colore: ok ? coloreClasse(d.pct) : SENZA_DATO });
+      if (ok && (colorata() || c.riga[2] === st.provincia)) n++;
+    }
+    st.comuniColorati = n;
+  }
+  async function disegnaComuni() {
+    const m = st.mappa, mio = ++com.giro, acceso = conComuni();
+    if (!m.getSource("su-comuni")) return;
+    for (const id of ["su-comuni-bordo", "su-comuni", "su-comuni-linee"]) m.setLayoutProperty(id, "visibility", acceso ? "visible" : "none");
+    if (!acceso) { st.comuniColorati = 0; return; }
+    // scheda «Istogrammi»: solo i comuni della provincia scelta
+    const filtro = colorata() ? null : ["==", ["get", "prov"], st.provincia];
+    for (const id of ["su-comuni-bordo", "su-comuni", "su-comuni-linee"]) m.setFilter(id, filtro);
+    const scelto = st.provincia ? ["==", ["get", "prov"], st.provincia] : st.regione ? ["==", ["get", "reg"], st.regione] : true;
+    m.setPaintProperty("su-comuni", "fill-opacity", scelto === true ? 1 : ["case", scelto, 1, SBIADITO]);
+    m.setPaintProperty("su-comuni-bordo", "line-opacity", scelto === true ? 1 : ["case", scelto, 1, 0]);
+    m.setPaintProperty("su-comuni-linee", "line-opacity", scelto === true ? 0.5 : ["case", scelto, 0.5, 0.12]);
+    const tutte = D().regioni.map((r) => r.cod);
+    // prima la regione scelta, poi tutte le altre insieme
+    if (st.regione) { await caricaComuni(st.regione); if (mio !== com.giro) return; coloraComuni(); }
+    if (!colorata()) return;
+    const attesa = tutte.some((c) => !com.regioni.has(c));
+    if (attesa && !st.regione) messaggio("messaggio-mappa", "Carico i comuni…");
+    const esiti = await Promise.all(tutte.map(caricaComuni));
+    if (mio !== com.giro) return;
+    coloraComuni();
+    const no = tutte.filter((_, i) => !esiti[i]).map((c) => D().regioni.find((r) => r.cod === c).nome);
+    messaggio("messaggio-mappa", no.length ? `Comuni non caricati: ${no.join(", ")}. Ricarica la pagina per riprovare.` : "", no.length > 0);
+  }
+  // nomi delle province della regione scelta: solo testo con l'alone, senza riquadro (lo stile della mappa non ha caratteri
+  // propri: sono immagini, come gli istogrammi, così restano anche nell'immagine scaricata)
+  async function disegnaNomi() {
+    const m = st.mappa, reg = st.regione, src = m.getSource("su-nomi");
+    if (!src) return;
+    if (!reg || !colorata()) { src.setData(vuota()); return; }
+    const p = await province(reg);
+    if (st.regione !== reg || !colorata()) return;
+    src.setData({ type: "FeatureCollection", features: p.province.map((x) => {
+      const id = `su-nome-${x.cod}`;
+      if (!m.hasImage(id)) {
+        const f = "600 12px Helvetica, Arial, sans-serif", mis = document.createElement("canvas").getContext("2d"); mis.font = f;
+        const w = Math.ceil(mis.measureText(x.nome).width) + 8, c = document.createElement("canvas");
+        c.width = Math.round(w * PR); c.height = Math.round(18 * PR);
+        const k = c.getContext("2d"); k.scale(PR, PR); k.font = f; k.textBaseline = "middle"; k.lineJoin = "round";
+        k.strokeStyle = "rgba(255,255,255,0.92)"; k.lineWidth = 3.5; k.strokeText(x.nome, 4, 9.5);
+        k.fillStyle = "#111"; k.fillText(x.nome, 4, 9.5);
+        m.addImage(id, { width: c.width, height: c.height, data: k.getImageData(0, 0, c.width, c.height).data }, { pixelRatio: PR });
+      }
+      return { type: "Feature", geometry: { type: "Point", coordinates: [x.lon, x.lat] }, properties: { img: id } };
+    }) });
   }
 
   // ------------------------------------------------------------------ mappa
   async function avvio() {
-    window.EUGENIO_SUOLO = { stato: st, scegliRegione, togliRegione, scegliProvincia, cambiaModo, periodo, valori };   // per le prove
+    window.EUGENIO_SUOLO = { stato: st, scegliRegione, togliRegione, scegliProvincia, scegliScheda, cambiaModo, periodo, valori };   // per le prove
     try { st.it = await carica("dati/suolo/italia.json"); } catch (e) {
       messaggio("messaggio-mappa", "I dati del suolo non sono ancora disponibili su questo server (li prepara il worker, controllo una volta al mese).", true);
       st.pronto = true;
@@ -261,17 +349,23 @@
     try { await C.aggiungi(m, { clic: false }); } catch { messaggio("messaggio-mappa", "Confini non disponibili.", true); }
     const prima = m.getLayer("confini-comuni-clic") ? "confini-comuni-clic" : undefined;
     m.addLayer({ id: "su-fondo", type: "fill", source: "confini-regioni", paint: { "fill-color": "#ffffff", "fill-opacity": 1 } }, prima);
-    m.addSource("su-comuni", { type: "geojson", data: vuota() });
-    m.addLayer({ id: "su-comuni", type: "fill", source: "su-comuni", paint: { "fill-color": ["get", "colore"], "fill-opacity": 0.9 } }, prima);
-    m.addLayer({ id: "su-comuni-linee", type: "line", source: "su-comuni", paint: { "line-color": "#6b5a4a", "line-width": 0.5 } }, prima);
+    m.addSource("su-comuni", { type: "geojson", data: vuota(), promoteId: "istat", tolerance: 0.15 });
+    // bordo dello stesso colore sotto il riempimento: chiude le fessure fra i confini generalizzati
+    m.addLayer({ id: "su-comuni-bordo", type: "line", source: "su-comuni", layout: { "line-join": "round" }, paint: {
+      "line-color": ["to-color", ["feature-state", "colore"], SENZA_DATO], "line-width": ["interpolate", ["exponential", 2], ["zoom"], 5, 0.6, 7, 2, 9, 6, 11, 16] } }, prima);
+    m.addLayer({ id: "su-comuni", type: "fill", source: "su-comuni", paint: { "fill-color": ["to-color", ["feature-state", "colore"], SENZA_DATO], "fill-opacity": 1 } }, prima);
+    m.addLayer({ id: "su-comuni-linee", type: "line", source: "su-comuni", paint: { "line-color": "#4a4038", "line-opacity": 0.5,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0, 6.5, 0.3, 9, 0.8] } }, prima);
     m.addSource("su-province", { type: "geojson", data: vuota() });
-    m.addLayer({ id: "su-province-clic", type: "fill", source: "su-province", paint: { "fill-color": "#000", "fill-opacity": 0 } });
+    m.addLayer({ id: "su-province-clic", type: "fill", source: "su-province", paint: { "fill-color": "#000", "fill-opacity": 0 } }, "su-comuni");      // sotto i comuni: il riquadretto è il loro
     m.addLayer({ id: "su-province-linee", type: "line", source: "su-province", paint: { "line-color": "#555", "line-width": 0.8 } });
     m.addLayer({ id: "su-provincia-scelta", type: "line", source: "su-province", filter: ["==", ["get", "cod"], "-"],
       paint: { "line-color": css("--primario", "#c4572e"), "line-width": 2.4 } });
     m.addSource("su-barre", { type: "geojson", data: vuota(), attribution: "ISPRA/SNPA, ISTAT, Copernicus (CC BY 4.0); elaborazione EuGEnio" });
     m.addLayer({ id: "su-barre", type: "symbol", source: "su-barre", layout: { "icon-image": ["get", "img"], "icon-allow-overlap": true,
       "icon-ignore-placement": true, "icon-anchor": "bottom" } });
+    m.addSource("su-nomi", { type: "geojson", data: vuota() });
+    m.addLayer({ id: "su-nomi", type: "symbol", source: "su-nomi", layout: { "icon-image": ["get", "img"], "icon-anchor": "top", "icon-padding": 1 } });
     if (m.getLayer("confini-regioni-clic")) m.setLayerZoomRange("confini-regioni-clic", 0, 24);
     if (R && R.suggerimento) st.sugg = R.suggerimento(m, () => ["su-barre", "su-comuni", "su-province-clic", "confini-regioni-clic"], suggerimento);
     m.on("click", clic);
@@ -289,6 +383,7 @@
     const q = new URLSearchParams(location.search);
     if (q.get("modo") && MODI[q.get("modo")]) cambiaModo(q.get("modo"), false);
     if (q.get("unita") && UNITA[q.get("unita")]) scegliUnita(q.get("unita"), false);
+    if (q.get("scheda") === "colorata") { scegliScheda("colorata", false); strati(); }
     applicaPeriodo(+q.get("inizio"), +q.get("fine"));
     const reg = q.get("regione");
     if (/^\d\d$/.test(reg || "") && q.get("vista") !== "italia" && D().regioni.some((r) => r.cod === reg)) {
@@ -299,12 +394,13 @@
     document.addEventListener("eugenio:aspetto", () => { m.setPaintProperty("sfondo", "background-color", css("--carta", "#f4f4f4")); disegnaBarre().then(pannello); });
   }
   function margini(p) {
+    if (colorata()) return p;
     const alto = Math.round((st.regione ? 90 : 70) * DOPPIO * 0.85), H = box.clientHeight || 600;
     return { top: Math.max(p, Math.min(alto, Math.round(H * 0.4))), bottom: p, left: p, right: p };
   }
   function strati() {
     const m = st.mappa, vis = (id, on) => { if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", on ? "visible" : "none"); };
-    vis("su-barre", $("strato-barre").checked);
+    vis("su-barre", conBarre());
     vis("su-fondo", $("strato-fondo").checked);
     ["contesto", "ortofoto"].forEach((id) => vis(id, $("strato-ortofoto").checked));
     if ($("strato-ortofoto").checked && orto.fonti.length) sceltaOrto();
@@ -332,6 +428,7 @@
     m.getSource("su-province").setData(fc);
     st.provinceGeo = fc;
     const p = await province(cod);
+    cacheProv = p;
     preparaProvince(p);
     if (provincia && p.province.some((x) => x.cod === provincia)) return scegliProvincia(provincia);
     const b = await C.riquadroRegione(cod);
@@ -382,6 +479,7 @@
     if (st.regione) { u.searchParams.set("regione", st.regione); u.searchParams.delete("vista"); } else { u.searchParams.delete("regione"); u.searchParams.set("vista", "italia"); }
     if (st.provincia) u.searchParams.set("provincia", st.provincia); else u.searchParams.delete("provincia");
     u.searchParams.set("modo", st.modo);
+    if (colorata()) u.searchParams.set("scheda", "colorata"); else u.searchParams.delete("scheda");
     history.replaceState(null, "", u);
   }
 
@@ -389,13 +487,15 @@
   let cacheProv = null;
   function suggerimento(f) {
     const p = f.properties || {}, id = f.layer.id;
-    if (id === "su-comuni" && cacheProv) {
-      const d = datiComune(cacheProv, p.istat);
+    if (id === "su-comuni") {
+      const d = datiComune(p.istat);
       if (!d) return null;
       const r = [[coloreClasse(d.pct), `Suolo consumato: ${num(d.cons, dec(d.cons))} ha (${num(d.pct, 1)} % del territorio)`]];
       if (d.prima !== null) r.push([null, `Variazione dal ${st.inizio}: ${segno(d.cons - d.prima, 2)} ha`]);
       else if (d.netto !== null && d.netto !== undefined) r.push([null, `Incremento netto ${testoFlussi(flussiDelPeriodo(st.fine, st.fine))}: ${segno(d.netto, 2)} ha`]);
       r.push([null, `Superficie del comune: ${num(d.sup)} ha`]);
+      const rg = D().regioni.find((q) => q.cod === p.reg);
+      r.push([null, p.reg === st.regione ? "clic per tornare all'Italia" : `clic per scegliere ${rg ? rg.nome : "la regione"}`]);
       return { titolo: `${d.nome} – ${testoPeriodo()}`, righe: r, cursore: true };
     }
     let x = null;
@@ -439,6 +539,14 @@
   // ------------------------------------------------------------------ comandi: grandezza, unità, periodo
   function preparaComandi() {
     document.querySelectorAll("#modo-suolo [data-modo]").forEach((b) => b.addEventListener("click", () => cambiaModo(b.dataset.modo, true)));
+    document.querySelectorAll("#schede-suolo [data-scheda]").forEach((b) => b.addEventListener("click", () => scegliScheda(b.dataset.scheda, true)));
+    $("schede-suolo").addEventListener("keydown", (e) => {      // frecce fra le due schede
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const sc = colorata() ? "istogrammi" : "colorata";
+      scegliScheda(sc, true); $(`scheda-${sc}`).focus();
+      if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
+    });
     document.querySelectorAll("#unita-suolo [data-unita]").forEach((b) => b.addEventListener("click", () => scegliUnita(b.dataset.unita, true)));
     // cursore del periodo: componente comune cursore_periodo.js (anche in Produzione e consumi di elettricità)
     st.cursore = window.EUGENIO_PERIODO.crea({ inizio: $("anno-inizio"), fine: $("anno-fine"), doppio: $("cursore-doppio"),
@@ -455,9 +563,22 @@
   function cambiaModo(modo, ridisegna) {
     st.modo = modo;
     document.querySelectorAll("#modo-suolo [data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === modo)));
-    $("unita-suolo").hidden = modo !== "suolo";
+    $("unita-suolo").hidden = modo !== "suolo" || colorata();
     applicaPeriodo(st.inizio, st.fine);
     if (ridisegna && st.mappa) { aggiornaIndirizzo(); disegnaBarre().then(pannello); }
+  }
+  // scheda della mappa: «istogrammi» o «colorata» (sempre Suolo, % del territorio)
+  function scegliScheda(sc, ridisegna) {
+    if (sc !== st.scheda) {
+      if (sc === "colorata") st.prima = { modo: st.modo, unita: st.unita };
+      const p = sc === "colorata" ? { modo: "suolo", unita: "pct" } : st.prima || { modo: "suolo", unita: "ha" };
+      st.scheda = sc;
+      cambiaModo(p.modo, false); scegliUnita(p.unita, false);
+    }
+    document.querySelectorAll("#schede-suolo [data-scheda]").forEach((b) => { const si = b.dataset.scheda === sc; b.setAttribute("aria-selected", String(si)); b.tabIndex = si ? 0 : -1; });
+    $("modo-suolo").hidden = colorata();
+    $("casella-barre").hidden = colorata();
+    if (ridisegna && st.mappa) { strati(); aggiornaIndirizzo(); disegnaBarre().then(pannello); }
   }
   function scegliUnita(u, ridisegna) {
     st.unita = u;
@@ -470,11 +591,11 @@
     chiavi: ["inizio", "fine", "unita"],
     principali: ["inizio", "fine"],
     pronto: () => st.pronto,
-    leggi: () => (st.pronto && D() ? { inizio: st.inizio, fine: st.fine, unita: st.unita !== "ha" ? st.unita : null } : null),
+    leggi: () => (st.pronto && D() ? { inizio: st.inizio, fine: st.fine, unita: st.unita !== "ha" && !colorata() ? st.unita : null } : null),
     async applica(p) {
       if (!D()) return;
       const u = p.get("unita");
-      if (u && UNITA[u] && u !== st.unita) scegliUnita(u, false);
+      if (u && UNITA[u] && u !== st.unita && !colorata()) scegliUnita(u, false);
       const a = +p.get("inizio"), b = +p.get("fine");
       if ((a && a !== st.inizio) || (b && b !== st.fine) || u) { applicaPeriodo(a, b); await disegnaBarre(); pannello(); }
     },
@@ -489,6 +610,11 @@
   function legenda() {
     const L = $("legenda-suolo"); if (!L || !D()) return;
     L.innerHTML = "";
+    legendaComuni();
+    if (colorata()) {
+      L.appendChild(h("span", "legenda-nota", `Ogni comune ha il colore della percentuale della sua superficie che nel ${st.fine} era suolo consumato (classi e colori del Rapporto ISPRA/SNPA).`));
+      return;
+    }
     voci(st.modo).forEach((v) => voceLegenda(L, v.colore, v.nome));
     if (st.modo === "consumi" && D().anni.agricolo.length) voceLegenda(L, agricolo(), "di cui su suolo agricolo (stima EuGEnio, barra accanto)");
     if (st.inizio < st.fine && st.modo !== "consumi") voceLegenda(L, "#111", `trattino: valore del ${st.inizio}`, true);   // nero come sulla mappa, bordato per il tema scuro
@@ -497,10 +623,16 @@
       : st.modo === "consumi" ? `Colonna impilata: nuovo consumo nel periodo per causa (ha), in scala con il valore più alto fra ${dove} (periodi di un anno e periodo scelto).`
         : `Colonna impilata: superfici coltivate per famiglia (ha), in scala con il valore più alto fra ${dove} in tutti gli anni.`;
     L.appendChild(h("span", "legenda-nota", nota));
-    if (st.provincia && st.modo === "suolo") {
-      const lim = [0, ...CLASSI.map(([l]) => l)];
-      CLASSI.forEach((cl, i) => { const l = cl[0]; voceLegenda(L, coloreDi(cl), `comuni: ${l === Infinity ? `oltre ${lim[i]}` : `${lim[i]}–${l}`} % consumato`, true); });
-    }
+  }
+  // legenda delle classi dentro la mappa, in basso a sinistra; la stessa finisce nell'immagine scaricata
+  function legendaComuni() {
+    let q = box.querySelector(":scope > .legenda-comuni");
+    if (!q) { q = h("div", "legenda-comuni"); q.id = "legenda-comuni"; box.appendChild(q); }
+    q.hidden = !conComuni();
+    if (q.hidden) return;
+    q.innerHTML = "";
+    q.appendChild(h("b", null, `Suolo consumato ${st.fine} (%)`));
+    CLASSI.forEach((cl, i) => voceLegenda(q, cl[1], testoClasse(i)));
   }
   function opzioniImmagine() {
     if (!D()) return "Dati non ancora caricati.";
@@ -510,12 +642,15 @@
     const pr = st.provincia && cacheProv ? cacheProv.province.find((p) => p.cod === st.provincia) : null;
     const nome = pr ? pr.nome : reg ? reg.nome : "Italia";
     const dove = st.regione ? "tutte le province della regione" : "tutte le regioni";
-    const leg = st.modo === "suolo" ? `Barre affiancate (${unitaTesto()}), da sinistra: ${voci("suolo").map((v) => v.nome.toLowerCase()).join(", ")}; scala comune a ${dove} e a tutti gli anni.${st.inizio < st.fine ? ` Trattino nero: valore del ${st.inizio}.` : ""}${pr ? " Comuni colorati per percentuale di suolo consumato." : ""}`
+    const comuni = conComuni(), barre = conBarre();
+    const legComuni = comuni ? `Comuni colorati per percentuale di suolo consumato sulla superficie del comune, ${st.fine} (classi e colori del Rapporto ISPRA/SNPA).` : "";
+    const leg = !barre ? "" : st.modo === "suolo" ? `Barre affiancate (${unitaTesto()}), da sinistra: ${voci("suolo").map((v) => v.nome.toLowerCase()).join(", ")}; scala comune a ${dove} e a tutti gli anni.${st.inizio < st.fine ? ` Trattino nero: valore del ${st.inizio}.` : ""}`
       : st.modo === "consumi" ? `Colonna impilata: nuovo consumo di suolo ${testoFlussi(flussiDelPeriodo(st.inizio, st.fine))} per causa (${voci("consumi").map((v) => v.nome.toLowerCase()).join(", ")}), ha.${valori(D().italia) && valori(D().italia).agr ? " Barra verde: di cui su suolo agricolo (stima EuGEnio: carta dei cambiamenti ISPRA × Carta di uso del suolo ISPRA 2023)." : ""}`
         : `Colonna impilata: superfici coltivate per famiglia (${voci("colture").map((v) => v.nome.toLowerCase()).join(", ")}), ha.${st.inizio < st.fine ? ` Trattino nero: totale del ${st.inizio}.` : ""}`;
-    const righe = [leg, `Dati: ${D().fonte}.`, ...ro, C.ATTRIBUZIONE];
-    const file = `suolo_${st.modo}_${testoPeriodo().replace("–", "-")}_${nome.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
-    return { titolo: `${MODI[st.modo].lungo} – ${nome} – ${st.modo === "consumi" ? testoFlussi(flussiDelPeriodo(st.inizio, st.fine)) : testoPeriodo()}`, righe, nome: file };
+    const righe = [legComuni, leg, `Dati: ${D().fonte}.`, ...ro, C.ATTRIBUZIONE];
+    const file = `suolo_${colorata() ? "comuni" : st.modo}_${testoPeriodo().replace("–", "-")}_${nome.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+    return { titolo: `${colorata() ? "Suolo consumato per comune" : MODI[st.modo].lungo} – ${nome} – ${st.modo === "consumi" ? testoFlussi(flussiDelPeriodo(st.inizio, st.fine)) : testoPeriodo()}`, righe, nome: file,
+      legenda: comuni ? { titolo: `Suolo consumato ${st.fine} (%)`, voci: CLASSI.map((cl, i) => [cl[1], testoClasse(i)]) } : null };
   }
 
   // ------------------------------------------------------------------ pannello di destra
@@ -727,7 +862,9 @@
     note.forEach((n) => dove.appendChild(h("p", "aiuto", n)));
   }
   // con una provincia scelta e «Suolo»: comuni della provincia
-  function tabellaComuni(p, pr) {
+  async function tabellaComuni(p, pr) {
+    await caricaComuni(st.regione);
+    if (st.provincia !== pr.cod || st.modo !== "suolo") return;
     const dove = $("tabella-suolo"); dove.innerHTML = "";
     $("titolo-tabella").textContent = `Suolo consumato – ${testoPeriodo()} – comuni della provincia di ${pr.nome}`;
     const t = h("table", "tabella-valori tabella-elettricita tabella-suolo"), th = h("thead"), tb = h("tbody"), tf = h("tfoot");
@@ -735,7 +872,7 @@
     ["Comune", "Suolo consumato (ha)", "% del territorio", varia ? `Variazione dal ${st.inizio} (ha)` : `Incremento netto ${testoFlussi(flussiDelPeriodo(st.fine, st.fine))} (ha)`, "Superficie (ha)"]
       .forEach((c) => trh.appendChild(h("th", null, c)));
     th.appendChild(trh);
-    const righe = p.comuni.dati.filter((r) => r[2] === pr.cod).map((r) => [r[0], datiComune(p, r[0])]).filter(([, d]) => d);
+    const righe = p.comuni.dati.filter((r) => r[2] === pr.cod).map((r) => [r[0], datiComune(r[0])]).filter(([, d]) => d);
     righe.sort((a, b) => a[1].nome.localeCompare(b[1].nome, "it")).forEach(([, d]) => {
       const tr = h("tr"); tr.appendChild(h("th", null, d.nome));
       [num(d.cons, dec(d.cons)), num(d.pct, 1), varia ? (d.prima !== null ? segno(d.cons - d.prima, 2) : "–") : segno(d.netto, 2), num(d.sup)].forEach((c) => tr.appendChild(h("td", null, c)));
@@ -800,7 +937,8 @@
     if (orto.contesto) parti.push([`${f ? "Da lontano, contesto" : "Contesto"}: ${orto.contesto.citazione} – licenza `, orto.contesto.licenza, orto.contesto.scheda, ""]);
     parti.forEach(([t, lic, url, dopo], i) => { if (i) a.append(" "); a.append(t); const l = h("a", null, lic); if (url) l.href = url; a.append(l, `${dopo}.`); });
     if (!parti.length) a.textContent = "Nessuna ortofoto disponibile qui.";
-    if ($("strato-fondo").checked) a.append(" Le regioni bianche coprono l'ortofoto: spegni «Regioni bianche» per vederla.");
+    if (colorata()) a.append(" I comuni colorati coprono l'ortofoto: per vederla passa a «Istogrammi» e spegni «Regioni bianche».");
+    else if ($("strato-fondo").checked) a.append(" Le regioni bianche coprono l'ortofoto: spegni «Regioni bianche» per vederla.");
   }
   function righeOrto() {
     if (!$("strato-ortofoto").checked || !orto.fonti.length) return [];

@@ -14,5 +14,6 @@ pytest>=8
 # Tappa 1 (01/12/2026): `python -m fv_vincoli analizza` usa i moduli del server della fase 4 se li può importare (quote dal
 # DTM, PVGIS con la copia su disco, relazione PDF con --pdf); senza questi tre resta PVGIS diretto e niente PDF.
 fastapi>=0.110
-fpdf2>=2.7
+fpdf2==2.8.9         # la stessa versione dell'api (fase4-server/api/requirements.txt), così la relazione è uguale
+omfiles==1.2.0       # come l'api: senza, dalla riga di comando l'orizzonte non si calcola
 pillow>=10
