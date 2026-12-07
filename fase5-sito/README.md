@@ -364,7 +364,7 @@ totale, «Come leggere i dati», collegamento salvabile, solo «Scarica l'immagi
   «Mappa colorata», riquadretto con ha, %, variazione o incremento netto), l'istogramma della provincia sparisce per non
   coprirli e la tabella passa ai comuni. Il clic sulla mappa resta quello dell'elettricità (secondo clic sulla regione =
   Italia). In Sardegna le colture sono solo regionali (nota sotto il grafico).
-- **Due schede sopra la mappa** (07/12/2026, richiesta di Paolo; ramo `claude/2026-12-07-suolo-comuni`, non ancora pubblicato):
+- **Due schede sopra la mappa** (07/12/2026, richiesta di Paolo; release `v2026.12.07g`, versione 20261207a):
   **Istogrammi** (predefinita, tutto come prima) e **Mappa colorata** (`?scheda=colorata`), come la mappa del Rapporto
   ISPRA/SNPA: tutti i comuni d'Italia per % di suolo consumato all'anno finale, sette classi col limite superiore compreso (≤ 3,
   3–5, 5–7, 7–9, 9–15, 15–30, > 30: `#1a9641 #a6d96a #ffffc0 #fdae61 #fc1c26 #a61a1b #3e0805`), legenda dentro la mappa,

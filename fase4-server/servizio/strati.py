@@ -286,6 +286,9 @@ def _scarica(url: str, dati: str | None = None, timeout: float | None = None) ->
 RIFIUTO_OVERPASS = (403, 406)
 OVERPASS_PAUSA_RIFIUTO_S = 3 * 3600
 _sospese: dict[str, float] = {}
+# (07/12/2026) un'istanza andata in timeout non si salta (potrebbe essere stata solo una richiesta pesante) ma per
+# OVERPASS_PAUSA_RIFIUTO_S secondi si prova dopo le altre: prima ogni ricerca la aspettava fino al timeout.
+_lente: dict[str, float] = {}
 
 
 def chiedi_overpass(urls, query: str, formato: str = "json", timeout: float | None = None, nome: str = "Overpass") -> httpx.Response:
@@ -296,14 +299,18 @@ def chiedi_overpass(urls, query: str, formato: str = "json", timeout: float | No
     ultima, errore = None, None
     ora = time.monotonic()
     attive = [u for u in urls if _sospese.get(u, 0) <= ora] or list(urls)   # (01/12/2026) 406/403: istanza saltata per ore
+    attive.sort(key=lambda u: _lente.get(u, 0) > ora)                       # ordine stabile: in fondo quelle in timeout
     for url in attive:
         try:
             r = _scarica(url, query, timeout) if timeout else _scarica(url, query)
         except httpx.HTTPError as e:
             log.info("%s: %s non risponde (%s)", nome, url, e)
+            if isinstance(e, httpx.TimeoutException):
+                _lente[url] = time.monotonic() + OVERPASS_PAUSA_RIFIUTO_S
             errore = e
             continue
         if r.status_code == 200 and formato in r.headers.get("content-type", ""):
+            _lente.pop(url, None)
             return r
         log.info("%s: %s risponde %s", nome, url, r.status_code)
         if r.status_code in RIFIUTO_OVERPASS:

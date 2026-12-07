@@ -91,6 +91,7 @@ def test_contributi_forum_contattaci_ringraziamenti():
     # (17/11/2026) primi utenti del forum ringraziati, con il collegamento al loro profilo
     assert "ringraziamo per il loro prezioso contributo i seguenti utenti del forum" in re.sub(r"\s+", " ", m)
     assert '<a href="https://forum.edilclima.it/memberlist.php?mode=viewprofile&amp;u=10826">Esa</a>' in m
+    assert '<a href="https://forum.edilclima.it/memberlist.php?mode=viewprofile&amp;u=5026">marvin</a>' in m      # (07/12/2026)
 
 
 def test_esempi_gruppi_indice_e_collegamenti():

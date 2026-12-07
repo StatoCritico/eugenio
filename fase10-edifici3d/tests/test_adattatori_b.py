@@ -73,6 +73,8 @@ def test_toscana_uv_campione(tmp_path):
 
 # ---------------------------------------------------------------------------------------------------- Puglia
 def test_puglia_ctr_divide_gli_isolati(tmp_path):
+    if not (DATI / "puglia_ctr_438074_campione.zip").exists():
+        pytest.skip("campione della CTR pugliese non presente nel repository")
     out = tmp_path / "bari.geojson"
     e = B.puglia_ctr([DATI / "puglia_ctr_438074_campione.zip"], out)
     assert e["edifici"] == 3 and e["corpi"] == 10 and e["edifici_divisi"] == 2

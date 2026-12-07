@@ -326,6 +326,8 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   alla richiesta dopo). Dopo un errore di Overpass la cella non si richiede in sottofondo per 5 minuti
   (`osm.stato = "non_disponibile"`, risposta DBSN senza altezze OSM). Dove nessuna provincia DBSN preparata copre la cella
   (o il GeoPackage non dà sagome) tutto come prima: la rotta aspetta Overpass.
+- Overpass che va in **timeout** (dal 07/12/2026) per 3 ore si prova dopo le altre istanze (`_lente` in `servizio/strati.py`):
+  non si salta, perché può essere stata solo una richiesta pesante; una risposta buona la rimette al suo posto.
 - Overpass che **rifiuta** (406 o 403: oggi overpass-api.de verso il server) si salta per 3 ore
   (`strati.chiedi_overpass`, `_sospese`), così ogni cella va subito alla riserva (ovp.dresel.systems); se le istanze sono
   tutte sospese si provano comunque.
