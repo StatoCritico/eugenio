@@ -3,8 +3,10 @@
 I percorsi SVG sono in UTM 32N scalato (come fase 3, meteo_storico/comuni.py e confini_gl.js): x = S·E + AX, y = −S·N + AY.
 Qui servono:
   - le posizioni (baricentro dell'anello più grande, in lon/lat) per gli istogrammi della pagina;
-  - i codici e i nomi per abbinare i dati ISPRA e ISTAT (i comuni sardi delle mappe hanno ancora i codici vecchi
-    090/091/092/095/111, ISPRA e ISTAT quelli delle province 112–119: si abbinano per nome normalizzato);
+  - i codici per abbinare i dati ISPRA e ISTAT (i comuni sardi delle mappe hanno ancora i codici vecchi
+    090/091/092/095/111, ISPRA e ISTAT quelli delle province 112–119): dal 07/12/2026 si abbinano con il codice
+    catastale (Belfiore) della tabella dei cambi di codice della fase 7 (territorio/cambi_codice_comuni.json, ISTAT via
+    geojson-italy, CC BY 4.0), non più per nome;
   - i poligoni dei comuni (shapely, facoltativo) per l'incrocio con le carte raster (agricolo.py).
 """
 from __future__ import annotations
@@ -112,12 +114,43 @@ def carica(mappa: Path, comuni: bool = False) -> dict:
     return {"regioni": regioni, "province": province, "comuni": com}
 
 
-def abbina_comuni(codici_nomi: dict[str, tuple[str, str]], mappa_comuni: dict) -> tuple[dict, list]:
+RACCORDO_NOME = "cambi_codice_comuni.json"
+
+
+def file_raccordo() -> Path:
+    """territorio/cambi_codice_comuni.json della fase 7: nel repository accanto a fase16-suolo, nell'immagine del
+    server in /app/territorio accanto a /app/suolo."""
+    qui = Path(__file__).resolve()
+    for p in (qui.parents[2] / "fase7-territorio" / "territorio" / RACCORDO_NOME,
+              qui.parents[1] / "territorio" / RACCORDO_NOME):
+        if p.exists():
+            return p
+    raise FileNotFoundError(f"{RACCORDO_NOME} (fase 7) non trovato accanto a {qui.parents[1]}")
+
+
+def carica_raccordo(percorso: Path | None = None) -> dict[str, str]:
+    """{codice ISTAT: terr_key} dei comuni che hanno cambiato codice dal 2001 (terr_key = primo codice catastale,
+    stesso comune = stesso terr_key). Un codice con più terr_key (mai successo finora) resta fuori."""
+    d = json.loads(Path(percorso or file_raccordo()).read_text(encoding="utf-8"))
+    i_k, i_v, i_n = (d["campi"].index(c) for c in ("terr_key", "vecchio", "nuovo"))
+    chiavi: dict[str, set] = {}
+    for r in d["righe"]:
+        for c in (r[i_v], r[i_n]):
+            chiavi.setdefault(c, set()).add(r[i_k])
+    return {c: next(iter(k)) for c, k in chiavi.items() if len(k) == 1}
+
+
+def abbina_comuni(codici_nomi: dict[str, tuple[str, str]], mappa_comuni: dict,
+                  raccordo: dict[str, str] | None = None) -> tuple[dict, list]:
     """codici_nomi: {pro_com della fonte: (nome, cod_regione a 2 cifre)} → ({pro_com: istat della mappa}, non abbinati).
-    Prima per codice; poi, solo nella stessa regione, per nome normalizzato (i 377 comuni sardi)."""
-    per_nome: dict = {}
-    for istat, c in mappa_comuni.items():
-        per_nome.setdefault((c["regione"], norm_comune(c["nome"])), []).append(istat)
+    Prima per codice e nome; poi con il codice catastale (raccordo = carica_raccordo(): stesso terr_key, codice diverso,
+    es. i 377 comuni sardi riclassificati il 01/01/2026); infine stesso codice con il nome scritto diversamente.
+    Niente abbinamenti per solo nome (decisione del 07/12/2026)."""
+    raccordo = carica_raccordo() if raccordo is None else raccordo
+    per_chiave: dict = {}
+    for istat in mappa_comuni:
+        if istat in raccordo:
+            per_chiave.setdefault(raccordo[istat], []).append(istat)
     usati = set()
     out, mancano = {}, []
     for pc, (nome, reg) in codici_nomi.items():
@@ -126,7 +159,7 @@ def abbina_comuni(codici_nomi: dict[str, tuple[str, str]], mappa_comuni: dict) -
     for pc, (nome, reg) in codici_nomi.items():
         if pc in out:
             continue
-        cand = [i for i in per_nome.get((reg, norm_comune(nome)), []) if i not in usati]
+        cand = [i for i in per_chiave.get(raccordo.get(pc), []) if i not in usati and i != pc]
         if len(cand) == 1:
             out[pc] = cand[0]; usati.add(cand[0])
         elif pc in mappa_comuni and pc not in usati:          # stesso codice, nome scritto diversamente

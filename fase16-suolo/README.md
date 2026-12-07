@@ -97,7 +97,12 @@ Dimensioni con i dati veri: `italia.json` 83 kB, `RR.json` da 17 kB (Valle d'Aos
   è la voce «non attribuito a una classe», così la colonna impilata è sempre il consumo lordo. Negli altri periodi la somma
   delle classi coincide con il lordo.
 - **Comuni sardi**: ISPRA usa i codici nuovi (province 112–119), le mappe del sito quelli vecchi (090, 091, 092, 095, 111) e
-  le sigle delle province vecchie: i 377 comuni si abbinano per nome nella regione; la tabella comune della mappa →
+  le sigle delle province vecchie: dal 07/12/2026 i 377 comuni si abbinano con il **codice catastale (Belfiore)**, non più
+  per nome: `mappa.abbina_comuni` legge la tabella dei cambi di codice della fase 7
+  (`fase7-territorio/territorio/cambi_codice_comuni.json`, ISTAT via geojson-italy, CC BY 4.0; nell'immagine del server
+  `/app/territorio/`, accanto a `/app/suolo`) e abbina due codici dello stesso comune (stesso `terr_key`). Restano
+  l'abbinamento per codice e nome e quello per stesso codice con il nome scritto diversamente; un nome uguale da solo non
+  basta più. La tabella comune della mappa →
   provincia 2026 viene dall'elenco ISPRA e serve anche al censimento e all'incrocio agricolo.
 - **Colture senza doppi conteggi**: ogni famiglia è fatta di concetti con alternative in ordine di preferenza (per esempio
   PGRAPM dal 2024, prima PERMGRASSE + POORINGS + OTHEZINGS + PGPNP; OLIVTAB_OIL e non anche OLIVO/OHROIE; WINEES e non le
@@ -157,7 +162,8 @@ abitante; consumo 2024–2025 lordo 10.242,55 ha, ripristini 745,6, netto 9.496,
   `2012_rev`), CSV SDMX delle colture e del censimento, un incrocio agricolo inventato.
 - `test_costruisci.py`: valori, periodi, rev, non attribuito, SAU dei comuni sardi nelle province nuove, comuni, colture con
   le alternative, controlli (somme, edizione, comune non abbinato, scarto con i file pubblicati e `forza`), serie agricola
-  su più anni, stesso risultato con openpyxl e con calamine.
+  su più anni, stesso risultato con openpyxl e con calamine; dal 07/12/2026 abbinamento dei sardi con il codice catastale
+  (tabella vera della fase 7: tutti i 377 comuni della mappa trovano il loro codice 2026, il solo nome non basta).
 - `test_scarica.py`: file con anno e versione più alti, scarico e «cambiati» con `httpx.MockTransport`, risposte sbagliate,
   carte più recenti.
 - `test_agricolo.py`: due raster minuscoli costruiti nella prova (EPSG:7794 e EPSG:3035) a Bologna: nuovo consumo, parte

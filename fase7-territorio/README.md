@@ -8,6 +8,7 @@
 | **Gramscii** – confini comunali (ISTAT 1/1/2026, CC BY 4.0) e sezioni di censimento 2021 | mappa SVG dei comuni, baricentro degli edifici | **versione bloccata** e verificata (vedi sotto) |
 | **ANNCSU** – Archivio Nazionale dei Numeri Civici delle Strade Urbane (Agenzia delle Entrate e ISTAT, CC BY 4.0, mensile) | civici ufficiali con coordinate dell'accesso | **prima fonte per gli indirizzi**: file nazionale scaricato una volta al mese e interrogato in locale (nessuna chiave, nessuna quota) |
 | **MEF** – censimento «Patrimonio della PA» (dati al 31/12/2023, CC BY 4.0) e **Agenzia delle Entrate** – download massivo della cartografia catastale (CC BY 4.0) | immobili delle Pubbliche Amministrazioni con la particella catastale disegnata | `immobili-pa`: file nazionali in cache, una volta l'anno (vedi «Immobili delle PA») |
+| **geojson-italy** – archivio storico dei comuni ISTAT dal 21/10/2001 (`temporal/`, ISTAT via geojson-italy, CC BY 4.0) | codici ISTAT e catastali di ogni comune con l'intervallo di validità e il motivo di ogni versione | **solo tabella di raccordo dei codici**, versione bloccata (dal 07/12/2026, § «Raccordo dei codici dei comuni»); le geometrie restano di Gramscii |
 | **Zornade** – API catastale gratuita (10.000 richieste/ora, confermato sull'account il 25/10/2026) | particella, foglio, mappale, superficie, comune catastale, edifici, terreno; geocodifica di riserva | chiamata dal server con la chiave tenuta lì; cache locale |
 
 Dal 17/11/2026 la ricerca di un luogo delle pagine di mappa usa anche la **cartografia catastale dell'Agenzia delle
@@ -31,6 +32,9 @@ Tre posti diversi, da non confondere:
 | **Civici ANNCSU georeferenziati**, tutta Italia | ~0,3 GB (20,6 milioni di civici, settembre 2026) | cache (`anncsu/anncsu_civici.parquet`), riscaricato ogni mese | geolocalizzazione degli indirizzi |
 | File di mappa per il sito: `italia.json` + uno per regione | 1,9 MB in tutto | **repository e sito** | derivati piccoli, rigenerabili con un comando |
 | Revisione del dataset Gramscii in uso | 200 byte | repository (`territorio.lock.json`) | dice quale versione scaricare e verificare |
+| Archivio `temporal/` di geojson-italy (20 file regionali con geometrie) | ~360 MB | cache (`comuni-raccordo --dest`), mai nel repository | se ne leggono solo i codici |
+| Tabelle di raccordo complete: `comuni_versioni.csv` (78.331 versioni), `comuni_intervalli.csv` (9.043 intervalli) | 7,8 MB + 0,7 MB | cartella `--dest` sul server | consultazione e controlli |
+| Cambi di codice ISTAT dello stesso comune (`territorio/cambi_codice_comuni.json`, 771 righe) e blocco di geojson-italy (`territorio/geojson_italy.lock.json`) | 90 kB + 2 kB | **repository** (e immagine del server, dentro il pacchetto `territorio`) | abbinamenti per codice catastale (fase 16) |
 
 Quindi sì: in cache teniamo **tutti i confini nazionali** (e solo quelli: niente Europa né Francia,
 che il dataset Gramscii contiene). Il servizio funziona così su tutto il territorio; il meteo invece
@@ -58,6 +62,51 @@ python -m meteo_storico comuni --archivio <archivio>                 # ricostrui
 python ../fase5-sito/costruisci_mappa.py --comuni <archivio>/comuni.parquet   # rigenera i file di mappa
 ```
 Un comune nuovo (fusione) richiede poi di scaricarne il meteo (fase 3 `scarica --comuni <codice>`).
+
+## Raccordo dei codici dei comuni (geojson-italy, 07/12/2026)
+
+Decisione di Paolo del 29/11/2026, via del 07/12/2026 dopo aver visto pubblicato `temporal/INDEX.csv`: l'archivio storico
+di [geojson-italy](https://github.com/guglielmo/geojson-italy) (ISTAT via geojson-italy, CC BY 4.0) si usa **solo come
+tabella di raccordo dei codici**, accanto a Gramscii che resta la fonte delle geometrie (versione in
+`fase3-storico/meteo_storico/territorio.lock.json`). Nessuna geometria di geojson-italy entra nel progetto.
+
+Cosa contiene l'archivio (`temporal/comuni/reg=NN.geojson`, una riga per comune e intervallo di validità): 8.231 comuni in
+78.331 versioni dal 21/10/2001 (il README di geojson-italy dice 78.325: il conteggio vero sui file del commit bloccato è
+78.331), 98 date di pubblicazione in `INDEX.csv`. La chiave è `terr_key`, il **primo codice catastale (Belfiore)** del
+comune, che non cambia mai; `com_istat_code` invece cambia quando cambia la provincia (la riforma sarda del 01/01/2026 ha
+cambiato tutti i 377 codici sardi, province 112–119). Nessun codice ISTAT è mai stato usato da due comuni diversi (verificato
+sui file). `version_reason` = `admin_*` per le variazioni amministrative vere (fusione, scissione, cambio di codice, di
+nome, di provincia, variazione territoriale), `source_*` quando ISTAT ha solo ridisegnato o ripubblicato; le geometrie
+delle fusioni non ancora disegnate da ISTAT hanno `(union of predecessors)` in `source_edition`.
+
+**Versione bloccata** in `territorio/geojson_italy.lock.json`: commit `ba3347df3a53352891109f8198c597a0273684c0` del
+17/08/2026 (ultimo del ramo `main` al 07/12/2026), con le impronte SHA-256 di `INDEX.csv` e dei 20 file regionali. I file
+si scaricano da quel commit (`raw.githubusercontent.com`), si verificano e restano in cache.
+
+File prodotti da `comuni-raccordo` nella cartella `--dest` (fuori dal repository):
+
+| File | Contenuto |
+|---|---|
+| `comuni_versioni.csv` | tutte le versioni (`;`): terr_key, valid_from, valid_to, version_reason, source_edition, name, codici ISTAT e catastale, provincia, sigla, regione |
+| `comuni_intervalli.csv` | versioni consecutive con stessi codici, nome, provincia e regione unite: terr_key, belfiore, istat, nome, provincia, sigla, regione, dal, al (escluso; vuoto = oggi), motivo, variazioni (altri `admin_*` dentro l'intervallo), edizione |
+| `cambi_codice_comuni.json` | codice vecchio ↔ nuovo dello stesso comune: terr_key, belfiore, nome, vecchio, nuovo, prov_vecchia, prov_nuova, vecchio_dal, dal, nuovo_al, motivo (771 righe: 377 sarde del 01/01/2026, 155 sarde del 28/04/2016, 123 del 01/01/2006, Monza, Fermo, BAT nel 2009, Montecopiolo e Sassofeltrio nel 2021…) |
+| `INDEX.csv`, `fonte.json` | indice delle date di geojson-italy; commit e attribuzione |
+
+Solo `cambi_codice_comuni.json` va anche nel repository (`territorio/`, con `--aggiorna-repository`), con l'attribuzione
+«ISTAT via geojson-italy, CC BY 4.0» nel file stesso. In Python: `territorio.raccordo_comuni.Raccordo()` →
+`chiave("113001")` = `"A069"` (Aggius), `codici("A069")` = `["090001", "104001", "113001"]`,
+`codice_al("090001", "2026-01-01")` = `"113001"`.
+
+Primo uso: la fase 16 abbina i comuni sardi di ISPRA (codici 2026) a quelli delle mappe del sito (codici fino al 2025,
+come in Gramscii) con il codice catastale invece che per nome (`fase16-suolo/suolo/mappa.py`, `abbina_comuni`).
+
+```bash
+# sul server, nel contenitore o con il PYTHONPATH della fase 7; ~360 MB da scaricare la prima volta
+python -m territorio comuni-raccordo --dest /srv/energia/dati/territorio/raccordo_comuni
+# nuova versione di geojson-italy: blocca, ricostruisci la tabella del repository, rilancia le prove (fasi 7 e 16)
+python -m territorio comuni-raccordo-blocca --cache-raccordo /srv/energia/dati/territorio/raccordo_comuni/sorgenti
+python -m territorio comuni-raccordo --dest /srv/energia/dati/territorio/raccordo_comuni --aggiorna-repository
+```
 
 ## Patrimonio edilizio diffuso
 
@@ -577,3 +626,7 @@ Centro → `AC001E00906`, Bassanello → `AC001E00886`, Camin → `AC001E00887`)
 python -m pytest tests -q      # nessuna chiamata di rete (Zornade, WFS catastale e Overpass simulati, ZIP ANNCSU
                                # costruito nel test, cabine primarie su una «Padova» finta, immobili delle PA su dati finti)
 ```
+`test_raccordo_comuni.py` (07/12/2026) usa un **campione vero** dell'archivio di geojson-italy al commit bloccato
+(`tests/dati/geojson_italy_campione.json`: le feature di Aggius, Alghero, Lonato, Baranzate, Montecopiolo, Lu, Cuccaro
+Monferrato e Lu e Cuccaro Monferrato con le proprietà come pubblicate, geometrie tolte) e la tabella vera del repository
+(377 cambi sardi del 01/01/2026, province 112–119).
