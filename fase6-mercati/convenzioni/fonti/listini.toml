@@ -4,12 +4,17 @@
 #
 #   id, serie, centrale, titolo, url
 #   formato            «consip» (un foglio per lotto) o «intercenter» (un Excel per lotto)
+#   pagina, cerca      (solo Consip, facoltativi) scheda dell'iniziativa e inizio del nome del file da cercare
 #   nome               nome della serie nella pagina
 #   lotto_predefinito  lotto mostrato all'apertura della pagina e nella newsletter
 
 # Consip, Energia Elettrica 22 (prezzo variabile, 17 lotti), corrispettivi mensili su acquistinretepa.it.
-# ATTENZIONE: l'id del documento cambia a ogni mese (questo è «EE22 - Corrispettivi - 1026», ottobre 2026): il file
-# contiene tutti i mesi dal novembre 2024, quindi basta aggiornare l'indirizzo con quello del mese nuovo.
+# Dal 07/12/2026 il worker trova da solo il file del mese («Consip da solo»): legge la scheda dell'iniziativa (`pagina`,
+# indirizzo stabile) con gli stessi servizi JSON del browser e prende l'ultimo documento che comincia con `cerca`
+# («EE22 - Corrispettivi - MMAA.xlsx», l'id di getDocument cambia a ogni mese). Se la scheda non risponde o non ha il
+# file, usa `url` (ripiego, scritto a mano) e lascia un avviso nel registro: aggiornarlo serve solo in quel caso.
+# `url` del 07/12/2026: «EE22 - Corrispettivi - 1126» (novembre 2026); il vecchio indirizzo /downloadservices/ non
+# funziona più (404). Il file contiene tutti i mesi dal novembre 2024 ed è lo stesso per tutti i lotti.
 [[listino]]
 id = "consip-ee22"
 centrale = "Consip"
@@ -17,7 +22,9 @@ titolo = "Energia Elettrica 22"
 nome = "Consip – Energia Elettrica 22, prezzo variabile"
 formato = "consip"
 lotto_predefinito = "6"
-url = "https://www.acquistinretepa.it/downloadservices/getDocument?id=8fdd33af320a1e0e"
+pagina = "https://www.acquistinretepa.it/opencms/acquista/scheda_iniziativa.html?idIniziativa=007a516c9f88978f"
+cerca = "EE22 - Corrispettivi"
+url = "https://www.acquistinretepa.it/vetrineservices/getDocument?id=bfaeb8e72d571ba1"
 
 # Intercent-ER, Gas naturale 22 (fornitura 1/10/2025 – 30/9/2026 per il lotto 1, anno 2026 per il lotto 2): listini con
 # il PSV e il prezzo (PSV + spread) per mese, in €/Smc. Si legge solo il prezzo.

@@ -364,11 +364,30 @@ convertiti in €/MWh con il PCS 0,03852 GJ/Smc; cartella fuori da git), poi dal
 |---|---|---|
 | Intercent-ER, Energia elettrica 19 (2026) e 18 (2025, `precedenti`) | sezione `[listino]` di `convenzioni/intercenter_ee19_2026.toml` | `listini.zip`, un Excel per lotto, fasce F1–F3, €/kWh → €/MWh |
 | Intercent-ER, Gas naturale 22 e 21 (`precedenti`, anno termico 2024/25) | `convenzioni/fonti/listini.toml` | come sopra, in €/Smc (4 decimali), usi (termici, non termici, cogenerazione) al posto delle fasce |
-| Consip, Energia Elettrica 22 (17 lotti) | `convenzioni/fonti/listini.toml` | «EE22 - Corrispettivi - MMAA.xlsx» da acquistinretepa.it (accesso con cookie, il client li tiene): un foglio per lotto, prezzo variabile per fascia F0–F3 |
+| Consip, Energia Elettrica 22 (17 lotti) | `convenzioni/fonti/listini.toml` (`pagina`, `cerca`, `url` di ripiego) | «EE22 - Corrispettivi - MMAA.xlsx» da acquistinretepa.it, trovato da solo ogni notte (accesso con cookie, il client li tiene): un foglio per lotto, prezzo variabile per fascia F0–F3 |
 | File copiati a mano | `<archivio>/listini_manuali/<id>/` con `listino.toml` facoltativo (`centrale`, `titolo`, `serie`, `formato`) | come sopra |
 
-**Attenzione (Consip)**: l'`id` di `getDocument` cambia ogni mese. Il file contiene tutti i mesi dal novembre 2024,
-quindi basta mettere in `listini.toml` l'indirizzo del file del mese nuovo (DA_FARE).
+**Consip da solo (07/12/2026)**: l'`id` di `getDocument` cambia ogni mese, quindi il worker non usa più un indirizzo
+fisso. `listini.indirizzo` parte dalla scheda dell'iniziativa (`pagina` in `listini.toml`, indirizzo stabile:
+`https://www.acquistinretepa.it/opencms/acquista/scheda_iniziativa.html?idIniziativa=007a516c9f88978f`, EE22, codice
+Sigef 2773) e chiama gli stessi servizi JSON pubblici della pagina (`listini.trova_consip`):
+
+1. `GET /vetrineservices/geDettagliotIniziativaDummy/<idIniziativa>` → `payload.idIniziativaDummy`;
+2. `POST /vetrineservices/getLottiFiltered` `{idIniziativaDummy, itemsPerPage, pageNum}` → `payload.listaLotti[]`;
+3. `GET /vetrineservices/getDocumentiLotto/<idLottoIniziativaDummy>` → `payload.lotti[].documenti[]` (`fileName`,
+   `fileLink` = `/vetrineservices/getDocument?id=…`, `fileDate`).
+
+Si prende il documento che comincia con `cerca` («EE22 - Corrispettivi») con il mese `MMAA` più recente; il file è lo
+stesso per tutti i lotti (cambia solo l'id), quindi basta il primo lotto che lo ha. Si accettano solo indirizzi https di
+`www.acquistinretepa.it`. Se la scheda non risponde, cambia forma o non ha il file, si usa `url` del TOML (ripiego,
+nessun errore fatale) con un avviso `Listino consip-ee22: … uso l'indirizzo del TOML` nel registro: solo allora va
+aggiornato a mano. Il vecchio indirizzo `/downloadservices/getDocument` non funziona più (404 al 07/12/2026). Il file
+contiene tutti i mesi dal novembre 2024. Prove: `tests/test_consip_scoperta.py`, con campioni **veri** delle tre risposte
+presi il 07/12/2026 in `tests/campioni/consip_ee22/` (le prove si saltano se mancano; nessuna va in rete). Se Consip
+cambia i servizi, rifare i campioni dal browser (strumenti di sviluppo › Rete, sulla scheda dell'iniziativa).
+L'iniziativa EE22 risulta «Chiusa» dal 27/01/2026 (nessuna nuova adesione) ma i corrispettivi mensili continuano per i
+contratti in corso; per una nuova edizione (per esempio «Energia Elettrica (ID 2880)», `idIniziativa=50d4448b4e91fa2c`)
+basta un'altra sezione `[[listino]]` con la sua `pagina` e il suo `cerca`, dopo aver visto il nome dei suoi file.
 
 `mercati_energia/prezzi_pubblici.py` (`costruisci`, `scrivi`) prepara il file del sito `/sito/dati/prezzi/indici.json`
 (scritto dal worker dopo i mercati di ogni notte, e con `python -m servizio.worker prezzi`): sezioni `elettricita`
