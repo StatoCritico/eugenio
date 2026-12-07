@@ -477,7 +477,10 @@ async def tessera(request: Request, sid: str, z: int, x: int, y: int, ext: str):
                 O.pulisci()
             except OSError as e:
                 log.warning("Strato %s: copia non scritta (%s)", s.id, e)
-    h = {"Cache-Control": f"public, max-age={C.ORTOFOTO_CACHE_S}",
+    eta = C.ORTOFOTO_CACHE_S
+    if s.tipo == "overpass" and b'"features":[]' in dati:
+        eta = min(eta, 86400)      # (07/12/2026) tessera OSM senza edifici: il browser la ricontrolla dopo un giorno
+    h = {"Cache-Control": f"public, max-age={eta}",
          "ETag": '"' + hashlib.sha1(dati).hexdigest()[:20] + '"',
          "X-Strato": s.id, "X-Strato-Licenza": s.licenza.encode("ascii", "replace").decode()}
     if request.headers.get("if-none-match") == h["ETag"]:
