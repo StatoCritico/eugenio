@@ -1000,7 +1000,9 @@ Tempi dell'analisi 2–7 s (DBTR compreso). Esiti in `/home/claude/dati_tappe/T3
 **Scarico ArcGIS a blocchi, 07/12/2026**: `regioni.arcgis_features` chiede gli elementi a blocchi di 200 identificativi;
 il SIT della Puglia (siti contaminati) risponde 400 «Unable to complete operation» con 200 poligoni e risponde con 20.
 Ora un blocco rifiutato si divide a metà finché passa; `where IN (…)` solo se un blocco di al più 10 non passa con
-`objectIds`. Prova: `test_regioni_t3b.py::test_arcgis_blocchi_rifiutati_si_dividono`. **C4 del 07/12** (strati di
+`objectIds`. Lo stesso vale per il secondo scaricatore, `scaricatori.geojson_arcgis` (siti in bonifica, stabilimenti RIR e
+altri strati di `strati_rischi`), che la #37 non toccava. Prove: `test_regioni_t3b.py::test_arcgis_blocchi_rifiutati_si_dividono`,
+`test_geojson_arcgis_blocchi_rifiutati_si_dividono`. **C4 del 07/12** (strati di
 rischio): vincolo idrogeologico 4.802, incendi EFFIS 13.074, incendi regionali 5.646; SIN non scaricato (SDI dell'ISPRA
 503, come il groupware); siti in bonifica non scaricati (blocchi rifiutati dalla Puglia, corretto qui).
 

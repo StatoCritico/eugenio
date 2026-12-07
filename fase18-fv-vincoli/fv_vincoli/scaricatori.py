@@ -144,14 +144,27 @@ def geojson_arcgis(layer_url: str, c=None, where: str = "1=1", blocco: int = 200
     if "error" in d:
         raise RuntimeError(f"{layer_url}: {d['error']}")
     ids = sorted(d.get("objectIds") or [])
+
+    def _blocco(lista: list) -> list[dict]:
+        """(07/12/2026) Un blocco rifiutato si divide a metà e si riprova: il SIT della Puglia (siti contaminati) risponde
+        400 «Unable to complete operation» con 200 poligoni e risponde con 20."""
+        r = c.get(f"{layer_url}/query", params={"objectIds": ",".join(map(str, lista)), "outFields": "*",
+                                                "outSR": 4326, "returnGeometry": "true", "f": "json"})
+        try:
+            r.raise_for_status()
+            d = r.json()
+            if "error" in d:
+                raise RuntimeError(f"{layer_url}: {d['error']}")
+        except Exception:   # noqa: BLE001
+            if len(lista) > 1:
+                m = len(lista) // 2
+                return _blocco(lista[:m]) + _blocco(lista[m:])
+            raise
+        return d.get("features") or []
+
     out = []
     for k in range(0, len(ids), blocco):
-        r = c.get(f"{layer_url}/query", params={"objectIds": ",".join(map(str, ids[k:k + blocco])), "outFields": "*",
-                                                "outSR": 4326, "returnGeometry": "true", "f": "json"})
-        r.raise_for_status()
-        d = r.json()
-        if "error" in d:
-            raise RuntimeError(f"{layer_url}: {d['error']}")
+        d = {"features": _blocco(ids[k:k + blocco])}
         for f in d.get("features") or []:
             g = f.get("geometry") or {}
             geo = anelli_esri(g["rings"]) if "rings" in g else None
