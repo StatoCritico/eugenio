@@ -373,6 +373,13 @@ totale, «Come leggere i dati», collegamento salvabile, solo «Scarica l'immagi
   `RR.json` del suolo e delle mappe si caricano solo aprendo la scheda (prima la regione scelta); geometria una volta sola,
   colori con `feature-state`. L'immagine scaricata ha la legenda (`legenda` di `esporta_mappa.js`, facoltativa per le altre
   pagine).
+- **Anello della provincia nella mappa colorata** (07/12/2026 sera, Paolo): un clic su un comune prende sempre la sua
+  **provincia** (non sceglie più la regione: la regione si sceglie dal menu e dalla mappa piccola): bordo nero con l'alone
+  bianco (sorgente `su-anello`) e, in alto a sinistra sopra la mappa, il riquadro `#anello-suolo` con un grafico ad anello
+  (SVG) del **nuovo consumo di suolo per causa** nel periodo scelto (con un anno solo, il periodo che finisce lì), le voci in
+  ettari e in percentuale, «di cui su suolo agricolo» se c'è, la fonte. Si chiude con la crocetta, con Esc o con un secondo
+  clic sulla stessa provincia; si aggiorna cambiando il periodo e si chiude tornando agli istogrammi. Dati: i `consumi`
+  della provincia in `RR.json`, già usati dagli istogrammi. Non è nell'immagine scaricata.
 - **Dati**: `dati/suolo/italia.json` e `dati/suolo/RR.json`, costruiti dal worker con `fase16-suolo` (formato nel README della
   fase 16), in `.gitignore` come quelli dell'elettricità; senza i file la pagina lo dice sotto la mappa.
 - Fonti nel piè, metodo in `metodo.html#suolo`, caso d'uso in `esempi.html`, righe in `EUGENIO_PER_AGENTI.md` (due copie) e

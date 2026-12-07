@@ -10,6 +10,10 @@
 // percentuale di suolo consumato all'anno finale, nelle sette classi e con i colori di ISPRA; con una regione o una
 // provincia scelta il resto resta sbiadito. La mappa colorata vale per «Suolo» in % del territorio: entrando nella scheda
 // anche i grafici passano lì, tornando agli istogrammi si ritrovano la grandezza e l'unità di prima.
+// (07/12/2026 sera, Paolo) nella mappa colorata un clic prende sempre la **provincia** del punto: bordo evidenziato e, in
+// sovraimpressione, un grafico ad anello del nuovo consumo di suolo per causa (edifici, strade, fotovoltaico…) nel periodo
+// scelto (con un anno solo, il periodo che finisce in quell'anno). Un secondo clic sulla stessa provincia, la crocetta o
+// Esc lo chiudono; la regione si sceglie dal menu e dalla mappa piccola.
 // Tre scelte (decisione di Paolo): Suolo (grandezze di stato, barre affiancate, unità ha / % / m² per abitante), Consumi
 // (nuovo consumo per causa, barre impilate, più la barra «di cui su suolo agricolo» dove c'è l'incrocio di EuGEnio),
 // Colture (superfici per famiglia, barre impilate).
@@ -53,7 +57,7 @@
   };
   const UNITA = { ha: "ha", pct: "% del territorio", m2ab: "m²/ab" };
   const st = { mappa: null, it: null, prov: new Map(), modo: "suolo", unita: "ha", inizio: null, fine: null, regione: null,
-    provincia: null, giro: 0, img: new Set(), sugg: null,
+    provincia: null, giro: 0, img: new Set(), sugg: null, anello: null,      // anello: { reg, prov } della mappa colorata
     scheda: "istogrammi", prima: null };        // prima: grandezza e unità della scheda «Istogrammi»
   const D = () => st.it;
   // (22/11/2026, Paolo) colori chiari nel tema scuro, come la pagina dell'elettricità, e più scuri nel tema chiaro: [scuro, chiaro]
@@ -330,7 +334,7 @@
 
   // ------------------------------------------------------------------ mappa
   async function avvio() {
-    window.EUGENIO_SUOLO = { stato: st, scegliRegione, togliRegione, scegliProvincia, scegliScheda, cambiaModo, periodo, valori };   // per le prove
+    window.EUGENIO_SUOLO = { stato: st, mostraAnello, chiudiAnello, scegliRegione, togliRegione, scegliProvincia, scegliScheda, cambiaModo, periodo, valori };   // per le prove
     try { st.it = await carica("dati/suolo/italia.json"); } catch (e) {
       messaggio("messaggio-mappa", "I dati del suolo non sono ancora disponibili su questo server (li prepara il worker, controllo una volta al mese).", true);
       st.pronto = true;
@@ -361,6 +365,10 @@
     m.addLayer({ id: "su-province-linee", type: "line", source: "su-province", paint: { "line-color": "#555", "line-width": 0.8 } });
     m.addLayer({ id: "su-provincia-scelta", type: "line", source: "su-province", filter: ["==", ["get", "cod"], "-"],
       paint: { "line-color": css("--primario", "#c4572e"), "line-width": 2.4 } });
+    // provincia dell'anello (mappa colorata): bordo spesso con l'alone bianco, sopra i comuni
+    m.addSource("su-anello", { type: "geojson", data: vuota() });
+    m.addLayer({ id: "su-anello-alone", type: "line", source: "su-anello", paint: { "line-color": "#ffffff", "line-width": 6, "line-opacity": 0.9 } });
+    m.addLayer({ id: "su-anello-bordo", type: "line", source: "su-anello", paint: { "line-color": "#111111", "line-width": 2.6 } });
     m.addSource("su-barre", { type: "geojson", data: vuota(), attribution: "ISPRA/SNPA, ISTAT, Copernicus (CC BY 4.0); elaborazione EuGEnio" });
     m.addLayer({ id: "su-barre", type: "symbol", source: "su-barre", layout: { "icon-image": ["get", "img"], "icon-allow-overlap": true,
       "icon-ignore-placement": true, "icon-anchor": "bottom" } });
@@ -409,10 +417,100 @@
   }
   function clic(e) {
     const m = st.mappa;
+    if (colorata()) {           // mappa colorata: sempre la provincia del punto, con l'anello dei consumi per causa
+      const c = m.queryRenderedFeatures(e.point, { layers: ["su-comuni"] })[0];
+      const p = c && c.properties;
+      if (!p || !p.prov) { chiudiAnello(); return; }
+      if (st.anello && st.anello.prov === p.prov) { chiudiAnello(); return; }
+      mostraAnello(p.reg, p.prov);
+      return;
+    }
     const r = m.queryRenderedFeatures(e.point, { layers: ["confini-regioni-clic"].filter((id) => m.getLayer(id)) })[0];
     const cod = r ? r.properties.cod : null;
     if (!cod) return;
     if (st.regione === cod) togliRegione(); else scegliRegione(cod);
+  }
+  // ------------------------------------------------------------------ anello della provincia (mappa colorata)
+  function scatolaAnello() {
+    let b = $("anello-suolo");
+    if (!b) {
+      b = h("div", "anello-suolo"); b.id = "anello-suolo"; b.hidden = true; b.setAttribute("role", "dialog"); b.setAttribute("aria-live", "polite");
+      box.appendChild(b);
+    }
+    return b;
+  }
+  function chiudiAnello() {
+    st.anello = null;
+    const b = $("anello-suolo"); if (b) { b.hidden = true; b.innerHTML = ""; }
+    const src = st.mappa && st.mappa.getSource("su-anello"); if (src) src.setData(vuota());
+  }
+  async function mostraAnello(reg, prov) {
+    st.anello = { reg, prov };
+    const mio = st.anello;
+    let p = null, fc = vuota();
+    try { [p, fc] = await Promise.all([province(reg), C.provinceRegione(reg).catch(() => vuota())]); } catch { p = null; }
+    if (st.anello !== mio) return;
+    const src = st.mappa.getSource("su-anello");
+    const bordo = (fc.features || []).filter((f) => f.properties.cod === prov);
+    st.anelloBordo = bordo.length;                       // pezzi del confine evidenziato (per le prove)
+    if (src) src.setData({ type: "FeatureCollection", features: bordo });
+    disegnaAnello(p && p.province.find((x) => x.cod === prov), reg);
+  }
+  function aggiornaAnello() {
+    if (!st.anello) return;
+    if (!colorata()) { chiudiAnello(); return; }
+    province(st.anello.reg).then((p) => { if (st.anello) disegnaAnello(p.province.find((x) => x.cod === st.anello.prov), st.anello.reg); }).catch(() => {});
+  }
+  // grafico ad anello (SVG) del nuovo consumo per causa, con la legenda in ettari e percentuali
+  function disegnaAnello(x, reg) {
+    const b = scatolaAnello();
+    b.innerHTML = "";
+    const rg = D().regioni.find((r) => r.cod === reg);
+    const testa = h("div", "anello-testa");
+    testa.append(h("strong", null, x ? `Provincia di ${x.nome}` : "Provincia"));
+    const chiudi = h("button", "anello-chiudi", "×"); chiudi.type = "button"; chiudi.title = "Chiudi"; chiudi.setAttribute("aria-label", "Chiudi il grafico");
+    chiudi.addEventListener("click", chiudiAnello);
+    testa.append(chiudi);
+    b.append(testa);
+    const r = x ? valori(x, st.inizio, st.fine, "consumi") : null;
+    const vv = voci("consumi");
+    const tot = r ? somma(r.v) : 0;
+    b.append(h("p", "anello-sotto", `Nuovo consumo di suolo per causa, ${testoFlussi(r ? r.anni : flussiDelPeriodo(st.inizio, st.fine))}${rg ? ` · ${rg.nome}` : ""}`));
+    b.hidden = false;
+    if (!r || !(tot > 0)) { b.append(h("p", "anello-vuoto", r ? "Nessun nuovo consumo in questo periodo." : "Nessun dato dei consumi per questo periodo.")); return; }
+    const R0 = 62, R1 = 38, W = 150, c = W / 2;
+    const svg = s("svg", { viewBox: `0 0 ${W} ${W}`, width: W, height: W, role: "img", "aria-label": `Anello: ${num(tot, dec(tot))} ettari in tutto` });
+    let a0 = -Math.PI / 2;
+    const parti = vv.map((q, i) => ({ q, v: r.v[i] || 0 })).filter((z) => z.v > 0);
+    const punto = (rr, a) => `${(c + rr * Math.cos(a)).toFixed(2)} ${(c + rr * Math.sin(a)).toFixed(2)}`;
+    for (const z of parti) {
+      const f = z.v / tot;
+      if (f >= 0.9999) {                    // una sola causa: anello intero
+        s("circle", { cx: c, cy: c, r: (R0 + R1) / 2, fill: "none", stroke: z.q.colore, "stroke-width": R0 - R1 }, svg);
+        break;
+      }
+      const a1 = a0 + f * 2 * Math.PI, lungo = f > 0.5 ? 1 : 0;
+      const d = `M ${punto(R0, a0)} A ${R0} ${R0} 0 ${lungo} 1 ${punto(R0, a1)} L ${punto(R1, a1)} A ${R1} ${R1} 0 ${lungo} 0 ${punto(R1, a0)} Z`;
+      const sp = s("path", { d, fill: z.q.colore, stroke: "#ffffff", "stroke-width": 0.8 }, svg);
+      s("title", {}, sp).textContent = `${z.q.nome}: ${num(z.v, dec(z.v))} ha (${num(100 * f, 1)} %)`;
+      a0 = a1;
+    }
+    const t1 = s("text", { x: c, y: c - 2, "text-anchor": "middle", "font-size": 17, "font-weight": 700, fill: "currentColor" }, svg);
+    t1.textContent = num(tot, dec(tot));
+    const t2 = s("text", { x: c, y: c + 15, "text-anchor": "middle", "font-size": 11, fill: "currentColor" }, svg);
+    t2.textContent = "ettari";
+    const corpo = h("div", "anello-corpo");
+    corpo.append(svg);
+    const ul = h("ul", "anello-voci");
+    for (const z of parti) {
+      const li = h("li"); const i = h("i"); i.style.background = z.q.colore;
+      li.append(i, h("span", null, z.q.nome), h("b", null, `${num(z.v, dec(z.v))} ha · ${num(100 * z.v / tot, 1)} %`));
+      ul.append(li);
+    }
+    corpo.append(ul);
+    b.append(corpo);
+    if (r.agr) { const g = somma(r.agr); b.append(h("p", "anello-sotto", `di cui su suolo agricolo (stima EuGEnio): ${num(g, dec(g))} ha (${num(100 * g / tot)} %)`)); }
+    b.append(h("p", "anello-fonte", "Fonte: ISPRA/SNPA (CC BY 4.0); elaborazione EuGEnio"));
   }
   const riquadroFC = (fc) => { let w = 180, so = 90, ea = -180, n = -90;
     for (const f of fc.features) for (const p of f.geometry.coordinates) for (const [x, y] of p[0]) { w = Math.min(w, x); ea = Math.max(ea, x); so = Math.min(so, y); n = Math.max(n, y); }
@@ -494,8 +592,7 @@
       if (d.prima !== null) r.push([null, `Variazione dal ${st.inizio}: ${segno(d.cons - d.prima, 2)} ha`]);
       else if (d.netto !== null && d.netto !== undefined) r.push([null, `Incremento netto ${testoFlussi(flussiDelPeriodo(st.fine, st.fine))}: ${segno(d.netto, 2)} ha`]);
       r.push([null, `Superficie del comune: ${num(d.sup)} ha`]);
-      const rg = D().regioni.find((q) => q.cod === p.reg);
-      r.push([null, p.reg === st.regione ? "clic per tornare all'Italia" : `clic per scegliere ${rg ? rg.nome : "la regione"}`]);
+      r.push([null, st.anello && st.anello.prov === p.prov ? "clic per chiudere il grafico della provincia" : "clic per il consumo di suolo per causa della provincia"]);
       return { titolo: `${d.nome} – ${testoPeriodo()}`, righe: r, cursore: true };
     }
     let x = null;
@@ -540,6 +637,7 @@
   function preparaComandi() {
     document.querySelectorAll("#modo-suolo [data-modo]").forEach((b) => b.addEventListener("click", () => cambiaModo(b.dataset.modo, true)));
     document.querySelectorAll("#schede-suolo [data-scheda]").forEach((b) => b.addEventListener("click", () => scegliScheda(b.dataset.scheda, true)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && st.anello) chiudiAnello(); });
     $("schede-suolo").addEventListener("keydown", (e) => {      // frecce fra le due schede
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault();
@@ -656,6 +754,7 @@
   // ------------------------------------------------------------------ pannello di destra
   async function pannello() {
     if (!D()) return;
+    aggiornaAnello();
     const reg = st.regione ? D().regioni.find((r) => r.cod === st.regione) : null;
     let p = null;
     if (reg) { p = await province(reg.cod); cacheProv = p; }
