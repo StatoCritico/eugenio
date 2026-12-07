@@ -1,8 +1,8 @@
 # Aggiornamento del 06/12/2026 (c) – Impianti da fonti rinnovabili di Global Energy Monitor (vincoli FV)
 
-> **Stato: pronto sul ramo, NON pubblicato.** Paolo, 06/12 pomeriggio: «preparazione completa, anche idro bio e geo
-> energie. ora sto finendo un'altra fase». Ramo **`claude/2026-12-06-gem`** su GitHub, partito da `main` = `1b47c2d`
-> (dopo la #33). **Niente pull request, niente release, niente voce di Novità** finché Paolo non dà il via.
+> **Stato (07/12, 18:55): via di Paolo («pubblichiamo questa release»), pull request #41 aperta.** Ramo
+> **`claude/2026-12-06-gem`** riportato su `main` = `8b8d2fc` (dopo la #40). Release **`v2026.12.07h`**, versione del sito
+> **`20261207b`**, voce di Novità, GEM in Sitografia, file per gli agenti. Solo GEM: l'Atlante meteo resta sul suo ramo.
 
 ## 1. Che cosa c'è
 
@@ -25,15 +25,15 @@ Prove: fase 18 `test_gem.py` (6) e tutte le altre (240 passate; le 3 di `test_er
 libreria mancante); fase 4 `test_fv_vincoli*.py` (37, con le 2 nuove di `test_fv_vincoli_gem.py`); fase 5
 `test_fv_vincoli_browser.py` e `test_fv_vincoli_t5_browser.py` (9), `test_costruisci_pagine.py`.
 
-## 2. Alla pubblicazione (quando Paolo dà il via)
+## 2. Pubblicazione
 
-**Claude**: `git fetch`, ripartire dall'ultimo `main` (rebase del ramo), nuova versione del sito (`?v=`), voce di Novità
-(«Migliorato: Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: altri impianti da fonti rinnovabili di Global
-Energy Monitor»), riga in `EUGENIO_PER_AGENTI.md` (due copie) e `llms.txt` (rotta `impianti-gem`, `impianti_fer`), GEM in
-Sitografia, pull request e qui sotto i collegamenti della pull request e della release già compilata.
+Fatto da Claude il 07/12: rebase sull'ultimo `main`, versione `20261207b`, Novità, Sitografia, `EUGENIO_PER_AGENTI.md` (due
+copie) e `llms.txt`. Prove: fase 18 246 passate (le 3 note di `test_er.py` fuori), fase 4 `test_fv_vincoli*` 35, fase 5
+pagine, agenti e vincoli nel browser (una prova del browser a volte fallisce con tutta la serie, da sola passa).
 
-- **K1** – [Browser] Merge della pull request: *(collegamento da scrivere alla pubblicazione)*
-- **K2** – [Browser] Release dal collegamento già compilato: *(da scrivere alla pubblicazione)*
+- **K1** – [Browser] Merge della pull request #41: https://github.com/StatoCritico/eugenio/pull/41
+- **K2** – [Browser] Release `v2026.12.07h` da questo collegamento già compilato, con **Publish release**:
+  https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.07h&target=main&title=v2026.12.07h%20%E2%80%93%20Gli%20altri%20impianti%20rinnovabili%20intorno%20al%20terreno&body=%2A%2AGli%20altri%20impianti%20rinnovabili%20intorno%20al%20terreno%2A%2A%20%2807%2F12%2F2026%2C%20sito%2020261207b%29%0A%0AMigliorato%0A-%20Fotovoltaico%20%E2%80%BA%20Valutazione%20vincoli%20per%20fotovoltaico%20a%20terra%3A%20in%20%C2%ABCosa%20c%27%C3%A8%20intorno%3F%C2%BB%20compaiono%20anche%20i%20parchi%20eolici%20e%20le%20centrali%20idroelettriche%2C%20a%20bioenergia%20e%20geotermiche%20vicine%20al%20terreno%2C%20per%20fascia%20di%20distanza%2C%20con%20i%20pi%C3%B9%20vicini%20in%20elenco%20e%20uno%20strato%20da%20accendere%20sulla%20mappa.%20I%20dati%20sono%20di%20Global%20Energy%20Monitor%20%28CC%20BY%204.0%29.%0A-%20Fotovoltaico%20%E2%80%BA%20Valutazione%20vincoli%20per%20fotovoltaico%20a%20terra%3A%20la%20concorrenza%20sulla%20rete%20conta%20anche%20i%20grandi%20progetti%20fotovoltaici%20%28da%2020%20MW%20in%20su%29%20annunciati%20o%20in%20costruzione%20censiti%20da%20Global%20Energy%20Monitor.%20Le%20stesse%20tabelle%20sono%20nella%20relazione%20PDF%20e%20nel%20file%20dei%20numeri.%0A%0ADopo%20l%27installazione%3A%20passi%20K4%E2%80%93K8%20di%20AGGIORNAMENTO_2026-12-06c.md%20%28archivi%20di%20Global%20Energy%20Monitor%20sul%20server%29.
 - **K3** – [Server] Installazione subito (oppure alle 4:40):
 
   ```bash
