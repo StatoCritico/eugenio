@@ -269,11 +269,11 @@ def _terreno_testo(esito: dict) -> str:
                      f"particella {p['particella']}" for p in ps)
 
 
-def nome_file(esito: dict) -> str:
+def nome_file(esito: dict, formato: str = "pdf") -> str:
     ps = esito.get("particelle") or []
     base = f"vincoli_fv_{ps[0]['riferimento']}" if ps else "vincoli_fv_terreno"
     d = R.Documento(titolo="x", nome_file=base[:100])
-    return R.nome_file(d, "pdf")
+    return R.nome_file(d, formato)
 
 
 def _kw(x) -> str:
@@ -1008,3 +1008,12 @@ AVVERTENZA_TESTO = ("Primo controllo indicativo, non sostituisce il certificato 
 
 def pdf(esito: dict, mappa_: dict | None, confronto: list[dict] | None = None) -> bytes:
     return R.genera(documento(esito, mappa_, confronto), "pdf")
+
+
+# (08/12/2026, Paolo: «permetti anche di scaricare la relazione in docx») solo per questa relazione, che il professionista
+# completa e firma: stesso documento del PDF, renderer Word di report.py (spento per gli altri report dal 28/10/2026)
+FORMATI = {f: R.FORMATI[f] for f in ("pdf", "docx")}
+
+
+def file(esito: dict, mappa_: dict | None, confronto: list[dict] | None = None, formato: str = "pdf") -> bytes:
+    return R.genera(documento(esito, mappa_, confronto), formato)

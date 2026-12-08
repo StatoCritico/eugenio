@@ -380,6 +380,7 @@
     for (const id of ["strato-barre", "strato-fondo", "strato-ortofoto"]) $(id).addEventListener("change", strati);
     if (window.EUGENIO_RIGHELLO) window.EUGENIO_RIGHELLO.aggiungi(m, { dove: $("strati-suolo") });
     ortofoto(m);
+    stratiSopra(m);
     if (window.EUGENIO_ESPORTA) window.EUGENIO_ESPORTA.pulsanti($("scarica-mappa"), m, opzioniImmagine, $("messaggio-immagine"));
     if (E) {
       E.suRegione = (cod) => scegliRegione(cod);
@@ -1039,13 +1040,24 @@
     if (colorata()) a.append(" I comuni colorati coprono l'ortofoto: per vederla passa a «Istogrammi» e spegni «Regioni bianche».");
     else if ($("strato-fondo").checked) a.append(" Le regioni bianche coprono l'ortofoto: spegni «Regioni bianche» per vederla.");
   }
+  // (08/12/2026, Paolo: «devono comportarsi tutte nella stessa maniera») confini delle particelle e contorni degli edifici
+  // come nelle altre mappe con l'ortofoto (strati_gl.js): stesse caselle, stessi zoom, legenda sotto la mappa, righe
+  // nell'immagine scaricata; sopra l'ortofoto e sotto gli strati della pagina
+  function stratiSopra(m) {
+    if (!window.EUGENIO_STRATI || !$("strati-suolo")) return;
+    let leg = document.getElementById("legenda-strati");
+    if (!leg) { leg = h("div", "legenda-strati"); leg.id = "legenda-strati"; leg.hidden = true; ($("attribuzione-ortofoto") || $("strati-suolo")).after(leg); }
+    window.EUGENIO_STRATI.aggiungi(m, { caselle: $("strati-suolo"), legenda: leg, sotto: () => primoSopra(m) })
+      .then((x) => { st.strati = x; }).catch(() => { /* senza strati sul server: niente caselle */ });
+  }
+  const righeStrati = () => (st.strati ? st.strati.righe() : []);
   function righeOrto() {
-    if (!$("strato-ortofoto").checked || !orto.fonti.length) return [];
+    if (!$("strato-ortofoto").checked || !orto.fonti.length) return righeStrati();
     const f = orto.fonte, r = [];
     if (f && !f.copia) return null;
     if (f) r.push(`Ortofoto: ${citOrto(f)} – licenza ${f.licenza} (${f.scheda}).`);
     if (orto.contesto) r.push(`Contesto: ${orto.contesto.citazione} – licenza ${orto.contesto.licenza} (${orto.contesto.scheda}).`);
-    return r;
+    return r.concat(righeStrati());
   }
 
   avvio().catch((e) => { st.pronto = true; messaggio("messaggio-mappa", `Errore nella mappa: ${e.message}`, true); });

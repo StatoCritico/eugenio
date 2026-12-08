@@ -31,7 +31,7 @@ nell'ora (vedi `Valutazioni`). Le risposte dicono quante ne restano (X-EuGEnio-V
                                                   riquadro «Personalizza», tappa 5: mai sotto il minimo di legge, D17,
                                                   scelte ignorate o ridotte con l'avviso in «avvisi_scelte»),
                                                   "fascia_strade_senza_classifica_m" (20 m, D13)
-  POST /api/fv-vincoli/relazione?formato=pdf      stesso corpo → relazione di fattibilità (PDF, report.py); con
+  POST /api/fv-vincoli/relazione?formato=pdf|docx stesso corpo → relazione di fattibilità (PDF o Word dal 08/12/2026, report.py); con
                                                   "confronto" (al più 4 corpi di altre analisi della sessione) e
                                                   "confronto_fascia_km" anche l'appendice «Confronto» (le analisi si
                                                   rifanno sul server: nel PDF solo numeri calcolati qui)
@@ -712,8 +712,8 @@ async def analisi(request: Request, response: Response):
 
 @router.post("/relazione")
 async def relazione(request: Request, formato: str = "pdf"):
-    if formato != "pdf":
-        raise HTTPException(400, "La relazione si scarica in PDF.")
+    if formato not in ("pdf", "docx"):
+        raise HTTPException(400, "La relazione si scarica in PDF o in Word (.docx).")
     P.limita(request, "fv_vincoli", PESI["relazione"])
     r = await _richiesta(request)
     if r.confronto:                       # ogni analisi in più pesa come un'analisi
@@ -733,9 +733,9 @@ async def relazione(request: Request, formato: str = "pdf"):
                                   or "terreno disegnato", "errore": str(ex.detail)[:200]})
     from . import fv_vincoli_relazione as RZ
     mappa = await RZ.mappa(esito)
-    contenuto = await run_in_threadpool(RZ.pdf, esito, mappa, confronto)
-    nome = RZ.nome_file(esito)
-    return Response(contenuto, media_type="application/pdf", headers={
+    contenuto = await run_in_threadpool(RZ.file, esito, mappa, confronto, formato)
+    nome = RZ.nome_file(esito, formato)
+    return Response(contenuto, media_type=RZ.FORMATI[formato], headers={
         "Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
         **intestazione_valutazioni(request)})
 

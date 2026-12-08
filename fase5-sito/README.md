@@ -706,7 +706,7 @@ punto di consumo** (`#consumo-indirizzo`, `#consumo-comune`): `cerca_luogo.js` (
 idonee» mostra «Punto di consumo: stessa area convenzionale (stessa cabina primaria) sì/no».
 
 1. **Terreno**: «Dati catastali» (righe comune con ricerca sull'elenco `/api/comuni`, sezione, foglio, particella;
-   «+ aggiungi particella», «Trova sulla mappa», «Svuota») (dal 07/12/2026, Paolo: con il **solo comune** «Trova sulla mappa» ingrandisce la mappa sui confini del comune,
+   «+ aggiungi particella», «Trova sulla mappa», «Svuota») (dall'08/12/2026, Paolo: campo **Indirizzo** sotto le righe; senza foglio e particella «Trova sulla mappa» cerca l'indirizzo con `cerca_luogo.js` come nelle pagine degli edifici, mappa sul punto con il segnaposto e «Scegli sulla mappa» acceso, altrimenti sul comune; potenza predefinita 999 kWp; pulsante «Scarica la relazione (Word)»; dal 07/12/2026, Paolo: con il **solo comune** «Trova sulla mappa» ingrandisce la mappa sui confini del comune,
    disegnati tratteggiati – sorgente `fv-comune`, `EUGENIO_CONFINI.comuneIntero(istat)` che carica anche le regioni non
    ancora aperte; nome, «Nome (PR)» o codice ISTAT) o «Scegli sulla mappa» (clic = particella del punto,
    **Maiuscolo + clic** la aggiunge; per questo la mappa ha `boxZoom: false`).
@@ -855,6 +855,17 @@ sticky): la mappa di dettaglio con l'ortofoto restava schiacciata in fondo e i c
   sotto la mappa, «Sposta» senza punti, «Scegli punti» a zoom 20,5, aree sommate, evidenza sotto il mouse, «Cancella
   tutti»), `tests/test_rete_browser.py` (confini anche per i punti dell'elenco). Provata anche con l'API e il GSE veri: la
   domanda `POST` delle confinanti al GSE funziona (8 aree a Cesena).
+
+## Strati sopra l'ortofoto uguali in tutte le mappe (08/12/2026, `?v=20261208a`, richiesta di Paolo)
+
+«devono comportarsi tutte nella stessa maniera»: le caselle «Confini delle particelle catastali» e «Contorni degli edifici»
+vengono sempre da `strati_gl.js` (stessi zoom, stessa legenda `#legenda-strati` sotto la mappa, stesse righe nell'immagine).
+Prima mancavano in Suolo e aree agricole, Produzione e consumi di elettricità, Stato della rete elettrica, Dati
+pluviometrici e Aggiungi edifici: lì `stratiSopra(m)` le aggiunge nel gruppo delle caselle della pagina, sopra l'ortofoto
+(`primoSopra`) e sotto gli strati della pagina; `righeOrto()` aggiunge le loro righe. In Aggiungi edifici stanno sotto gli
+edifici letti dal file (`alza()` dopo ogni cambio di ortofoto). Prova comune `test_strati_uguali_in_tutte_le_mappe_con_ortofoto`
+(`test_mappe_browser.py`) e una per Suolo ed Elettricità nelle loro prove. Zoom: particelle dallo 14 (il server chiede
+all'Agenzia l'immagine più grande sotto lo 17), contorni OSM dallo 14, DBTR dell'ER dallo 16.
 
 ## Righello, 3D della vista e più edifici, ortofoto nella rete, confini automatici delle cabine (19/11/2026, `?v=20261119a`, richiesta di Paolo)
 

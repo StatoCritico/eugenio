@@ -151,6 +151,7 @@
     strati();
     if (window.EUGENIO_RIGHELLO) window.EUGENIO_RIGHELLO.aggiungi(m, { dove: $("strati-rete") });     // righello (19/11/2026)
     ortofoto(m);
+    stratiSopra(m);
     if (window.EUGENIO_ESPORTA) window.EUGENIO_ESPORTA.pulsanti($("scarica-mappa"), m, opzioniImmagine, $("messaggio-immagine"));
     R.pulsantiDati($("scarica-dati"), datiFile, $("messaggio-dati"));
     if (E) {
@@ -253,13 +254,24 @@
     orto.citazione = f ? citOrto(f) : "";
   }
   // righe dell'immagine scaricata; null se la fonte visibile è solo in consultazione dal vivo
+  // (08/12/2026, Paolo: «devono comportarsi tutte nella stessa maniera») confini delle particelle e contorni degli edifici
+  // come nelle altre mappe con l'ortofoto (strati_gl.js): stesse caselle, stessi zoom, legenda sotto la mappa, righe
+  // nell'immagine scaricata; sopra l'ortofoto e sotto gli strati della pagina
+  function stratiSopra(m) {
+    if (!window.EUGENIO_STRATI || !$("strati-rete")) return;
+    let leg = document.getElementById("legenda-strati");
+    if (!leg) { leg = h("div", "legenda-strati"); leg.id = "legenda-strati"; leg.hidden = true; ($("attribuzione-ortofoto") || $("strati-rete")).after(leg); }
+    window.EUGENIO_STRATI.aggiungi(m, { caselle: $("strati-rete"), legenda: leg, sotto: () => primoSopra(m) })
+      .then((x) => { st.strati = x; }).catch(() => { /* senza strati sul server: niente caselle */ });
+  }
+  const righeStrati = () => (st.strati ? st.strati.righe() : []);
   function righeOrto() {
-    if (!acceso("ortofoto") || !orto.fonti.length) return [];
+    if (!acceso("ortofoto") || !orto.fonti.length) return righeStrati();
     const f = orto.fonte, r = [];
     if (f && !f.copia) return null;
     if (f) r.push(`Ortofoto: ${citOrto(f)} – licenza ${f.licenza} (${f.scheda}).`);
     if (orto.contesto) r.push(`Contesto: ${orto.contesto.citazione} – licenza ${orto.contesto.licenza} (${orto.contesto.scheda}).`);
-    return r;
+    return r.concat(righeStrati());
   }
   function legenda() {
     const L = $("legenda-rete"); L.innerHTML = "";

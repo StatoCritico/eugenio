@@ -131,6 +131,7 @@
       if (f && f.tessere) {
         m.addSource("ortofoto", { type: "raster", tiles: [location.origin + f.tessere], tileSize: 256, minzoom: f.zoom[0], maxzoom: f.zoom[1], attribution: f.citazione });
         m.addLayer({ id: "ortofoto", type: "raster", source: "ortofoto" }, "edifici-area");
+        if (stato.strati) stato.strati.alza();          // particelle e contorni restano sopra la foto
       }
     }
     attribuzione(f);
@@ -157,6 +158,11 @@
       m.addControl(new window.maplibregl.AttributionControl({ compact: true }), "bottom-right");
       await new Promise((ok) => m.on("load", ok));
       if (window.EUGENIO_RIGHELLO) window.EUGENIO_RIGHELLO.aggiungi(m);      // righello per distanze e aree (19/11/2026)
+      // (08/12/2026, Paolo: tutte le mappe con l'ortofoto uguali) confini delle particelle e contorni degli edifici, sopra
+      // l'ortofoto e sotto gli edifici letti dal file
+      if (window.EUGENIO_STRATI && document.getElementById("caselle-strati"))
+        window.EUGENIO_STRATI.aggiungi(m, { caselle: document.getElementById("caselle-strati"), legenda: document.getElementById("legenda-strati"),
+          sotto: () => (m.getLayer("edifici-area") ? "edifici-area" : undefined) }).then((x) => { stato.strati = x; }).catch(() => {});
       // (17/11/2026) a tessere arrivate la citazione delle ortofoto AGEA 2022-2024 dice gli anni di volo della vista
       if (window.EUGENIO_ORTOFOTO_ANNI) window.EUGENIO_ORTOFOTO_ANNI.segui(m, "ortofoto", () => { const f = stato.fonte; if (f && f.anni && window.EUGENIO_ORTOFOTO_ANNI.citazione(f, m) !== stato.citazioneOrto) attribuzione(f); });
       m.addSource("edifici", { type: "geojson", data: { type: "FeatureCollection", features: [] } });

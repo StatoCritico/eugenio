@@ -35,7 +35,7 @@ def test_menu_e_pagina():
     s = (SITO / "elettricita.html").read_text(encoding="utf-8")
     assert '<p class="gruppo-servizio">Statistiche</p>' in s and "Servizio sperimentale non ancora verificato" not in s
     assert s.count('aria-current="page"') == 2 and "dati.terna.it" in s and "21 giugno 2024" in s
-    assert re.search(r'<script src="rete\.js\?v=\d{8}[a-z]"></script>\s*<script src="cursore_periodo\.js\?v=\d{8}[a-z]"></script>\s*<script src="elettricita\.js\?v=', s)
+    assert re.search(r'<script src="rete\.js\?v=\d{8}[a-z]"></script>\s*<script src="cursore_periodo\.js\?v=\d{8}[a-z]"></script>\s*(<script src="strati_gl\.js\?v=\d{8}[a-z]"></script>\s*)?<script src="elettricita\.js\?v=', s)
     assert 'id="anno-inizio"' in s and 'id="anno-fine"' in s and 'aria-label="Anno finale del periodo"' in s
     js = (SITO / "elettricita.js").read_text(encoding="utf-8")
     for vietato in ("PUN", "TTF", "€/MWh", "pulsantiDati", ".csv", "xlsx"):
@@ -77,11 +77,28 @@ def browser():
         b.close()
 
 
+STRATI_PROVA = {"strati": [
+    {"id": "catasto", "tema": "particelle", "nome": "Confini delle particelle catastali", "licenza": "CC BY 4.0",
+     "citazione": "Agenzia delle Entrate – Cartografia catastale, CC BY 4.0", "scheda": "https://www.agenziaentrate.gov.it/",
+     "stato": "confermata", "regioni": [], "zoom": [14, 19], "riquadro": [6.6, 35.4, 18.6, 47.1], "colore": "#ffd400",
+     "legenda": "linee gialle", "tipo": "immagine", "nota": "", "tessere": "/api/ortofoto/strati/catasto/{z}/{x}/{y}.png?r=2"},
+    {"id": "osm_edifici", "tema": "edifici", "nome": "Contorni OSM", "licenza": "ODbL 1.0", "citazione": "© OpenStreetMap",
+     "scheda": "https://www.openstreetmap.org/copyright", "stato": "confermata", "regioni": [], "zoom": [14, 16],
+     "riquadro": [6.6, 35.4, 18.6, 47.1], "colore": "#00e5ff", "legenda": "linee azzurre", "tipo": "vettori", "nota": "",
+     "tessere": "/api/ortofoto/strati/osm_edifici/{z}/{x}/{y}.json"}]}
+
+
+def _strati_prova(pg):
+    """(08/12/2026) elenco degli strati sopra l'ortofoto, uguale in tutte le mappe con l'ortofoto"""
+    import json as _j
+    pg.route("**/api/ortofoto/strati", lambda r: r.fulfill(status=200, content_type="application/json", body=_j.dumps(STRATI_PROVA)))
+
 def _pagina(browser, base, dati, larghezza=1400, altezza=950, query="vista=italia"):
     pg = browser.new_page(viewport={"width": larghezza, "height": altezza})
     errori = []
     pg.on("pageerror", lambda e: errori.append(str(e)))
     pg.route("**/api/**", lambda r: r.fulfill(status=404, body="no"))
+    _strati_prova(pg)
     pg.route("**/dati/elettricita/**", lambda r: r.fulfill(path=str(dati / r.request.url.split("/dati/elettricita/")[1].split("?")[0])))
     pg.goto(f"{base}/elettricita.html?{query}")
     pg.wait_for_function("() => window.EUGENIO_ELETTRICITA && window.EUGENIO_ELETTRICITA.stato.mappa && window.EUGENIO_ELETTRICITA.stato.mappa.getSource('el-barre')", timeout=20000)
@@ -372,3 +389,14 @@ def _prove_costruisci_elettricita():
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m
+
+
+def test_strati_sopra_ortofoto(browser, base, dati):
+    """08/12/2026 (Paolo: «devono comportarsi tutte nella stessa maniera»): caselle delle particelle e dei contorni degli
+    edifici come nelle altre mappe con l'ortofoto (strati_gl.js), con la legenda sotto la mappa."""
+    pg, errori = _pagina(browser, base, dati)
+    pg.wait_for_function("() => document.getElementById('strato-particelle') && !document.getElementById('strato-particelle').disabled && !document.getElementById('strato-edifici').disabled", timeout=15000)
+    pg.check("#strato-particelle")
+    pg.wait_for_function("() => /Particelle catastali/.test(document.getElementById('legenda-strati').textContent)", timeout=10000)
+    assert not errori, errori
+    pg.close()

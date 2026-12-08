@@ -383,6 +383,21 @@ def _testo_pdf(b: bytes) -> str:
     return "\n".join(p.extract_text() for p in PdfReader(io.BytesIO(b)).pages)
 
 
+def test_relazione_in_word(ambiente):
+    """08/12/2026 (Paolo): la relazione si scarica anche in Word (.docx), stesso documento del PDF; altri formati no."""
+    import docx
+    c, _, _ = ambiente
+    r = c.post("/api/fv-vincoli/relazione?formato=docx", json=CORPO)
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"].startswith("application/vnd.openxmlformats-officedocument.wordprocessingml")
+    assert "vincoli_fv_h294_007300_140.docx" in r.headers["content-disposition"]
+    d = docx.Document(io.BytesIO(r.content))
+    t = " ".join(p.text for p in d.paragraphs) + " " + " ".join(c.text for tb in d.tables for row in tb.rows for c in row.cells)
+    for x in ("Valutazione vincoli per fotovoltaico a terra", "foglio 73 particella 140", "1. Si può fare?", "Verifiche non fatte"):
+        assert x in t, x
+    assert c.post("/api/fv-vincoli/relazione?formato=odt", json=CORPO).status_code == 400
+
+
 def test_relazione_pdf_con_schema(ambiente):
     c, _, _ = ambiente
     r = c.post("/api/fv-vincoli/relazione?formato=pdf", json=CORPO)
@@ -438,7 +453,7 @@ def test_relazione_con_ortofoto(ambiente, monkeypatch):
     assert "su ortofoto AGEA – ortofoto RGB 2023 (CC BY 4.0)" in t and "Ortofoto della mappa" in t
     from pypdf import PdfReader
     assert sum(len(p.images) for p in PdfReader(io.BytesIO(r.content)).pages) >= 2      # logo e mappa
-    assert c.post("/api/fv-vincoli/relazione?formato=docx", json=CORPO).status_code == 400
+    assert c.post("/api/fv-vincoli/relazione?formato=xlsx", json=CORPO).status_code == 400   # (08/12/2026) il Word sì
 
 
 def test_concorrenza_nella_risposta_e_nella_relazione(ambiente):

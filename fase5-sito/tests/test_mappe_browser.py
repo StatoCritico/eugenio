@@ -1954,3 +1954,25 @@ def test_contorni_osm_anche_da_lontano(browser, base):
     attendi(pg, f"!{st}.mappa.isMoving() && {st}.mappa.querySourceFeatures('strato-osm').length > 0 && {st}.mappa.querySourceFeatures('strato-osm').every(f => f.properties.osm === 'w16')")
     assert 16 in chieste
     ctx.close()
+
+
+@pytest.mark.parametrize("indirizzo", ["pluviometria.html", "rete-elettrica.html",
+                                       "aggiungi-dbtr.html", "ortofoto.html", "fv-vincoli.html?prova=1", "edifici-pubblici.html"])
+def test_strati_uguali_in_tutte_le_mappe_con_ortofoto(browser, base, indirizzo):
+    """08/12/2026 (Paolo: «devono comportarsi tutte nella stessa maniera»): in ogni mappa con l'ortofoto le caselle
+    «Confini delle particelle catastali» e «Contorni degli edifici» dello stesso modulo (strati_gl.js), con la legenda."""
+    import copy
+    strati = copy.deepcopy(STRATI)
+    for s in strati["strati"]:
+        s["zoom"] = {"catasto": [14, 19], "osm_edifici": [14, 16]}.get(s["id"], s["zoom"])
+    ctx, pg = pagina(browser)
+    pg.route("**/api/ortofoto/strati", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(strati)))
+    pg.route("**/api/ortofoto/strati/*/*/*/*.png", lambda r: r.fulfill(status=200, content_type="image/png", body=_png_linea()))
+    pg.goto(base + indirizzo)
+    webgl(pg)
+    attendi(pg, "document.getElementById('strato-particelle') && !document.getElementById('strato-particelle').disabled"
+                " && document.getElementById('strato-edifici') && !document.getElementById('strato-edifici').disabled", 30000)
+    assert pg.locator("#strato-particelle").count() == 1 and pg.locator("#strato-edifici").count() == 1
+    pg.check("#strato-particelle")
+    attendi(pg, "/Particelle catastali/.test((document.getElementById('legenda-strati') || {}).textContent || '')")
+    ctx.close()

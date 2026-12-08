@@ -176,7 +176,7 @@ def test_rotte_copia_e_spegnimento(client, tmp_path, monkeypatch):
     r = c.get("/api/ortofoto/strati")
     assert r.status_code == 200
     l = {x["id"]: x for x in r.json()["strati"]}
-    assert l["catasto"]["tessere"] == "/api/ortofoto/strati/catasto/{z}/{x}/{y}.png" and l["osm_edifici"]["tipo"] == "vettori"
+    assert l["catasto"]["tessere"] == "/api/ortofoto/strati/catasto/{z}/{x}/{y}.png?r=2" and l["osm_edifici"]["tipo"] == "vettori"
     assert l["dbtr_edifici"]["regioni"] == ["08"]
     r = c.get("/api/ortofoto/strati/catasto/18/140223/95260.png")
     assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.headers["x-strato"] == "catasto"
@@ -351,3 +351,28 @@ def test_overpass_in_timeout_si_prova_per_ultima(monkeypatch):
     assert T.chiedi_overpass(urls, "q").status_code == 200 and chiamate == urls[::-1]    # ma resta come riserva
     chiamate.clear()
     assert T.chiedi_overpass(urls, "q").status_code == 200 and chiamate == urls[:1]
+
+
+def test_particelle_da_lontano_chieste_grandi_e_ridotte():
+    """08/12/2026 (Paolo: «appare la scritta agenzia entrate ma non i confini»): l'Agenzia disegna le particelle solo a
+    scala di dettaglio; sotto lo zoom 17 si chiede l'immagine più grande (al più 2048 px, senza i numeri) e la si riduce
+    tenendo le linee; allo zoom 14 la sola tessera, con la scritta in basso a sinistra tolta."""
+    import io
+    import numpy as np
+    from PIL import Image
+    T._strati = None
+    s = T.strati()["catasto"]
+    assert s.zoom_pieno == 17 and s.revisione
+    for z, lato, m in ((17, 512, 2), (16, 1024, 2), (15, 2048, 2), (14, 2048, 1)):
+        u, l = T.url_wms(s, z, 8764 * 2 ** (z - 14), 5954 * 2 ** (z - 14))
+        assert l == lato and f"WIDTH={lato}" in u and T.blocco(s, z, 0, 0)[2] == m
+        assert ("codice_plla" in u) == (z == 17)
+    # una linea di 1 px su 2048 resta visibile dopo la riduzione di 8 volte; la scritta in basso a sinistra sparisce
+    a = np.zeros((2048, 2048, 4), np.uint8)
+    a[1000, :, :] = (0, 0, 0, 255)
+    a[-20:, 10:200, :] = (200, 0, 0, 255)
+    b = io.BytesIO(); Image.fromarray(a, "RGBA").save(b, "PNG")
+    t = np.asarray(Image.open(io.BytesIO(T.elabora(s, b.getvalue(), 14, 8764, 5954))))
+    assert t.shape == (256, 256, 4)
+    righe = np.where(t[..., 3].max(axis=1) > 0)[0]
+    assert len(righe) and righe.max() < 200          # la linea c'è, la scritta in fondo no

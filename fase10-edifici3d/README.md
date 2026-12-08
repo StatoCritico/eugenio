@@ -1057,7 +1057,11 @@ metodo: si dividono a mano nella pagina 3D); C10, demolito, non compare; nessun 
   - `edifici.toml`: **contorni degli edifici**, per regione: Emilia-Romagna dal WMS DBTR (strato `EDI_Edificio`, che si
     vede da 1:14.174 = zoom 16; l'UVL solo da zoom 19), fuori ER **OpenStreetMap** via Overpass (ODbL, tessere z16 in
     GeoJSON; dal 07/12/2026, richiesta di Paolo, anche tessere z14 da lontano, sotto lo zoom 15,5, e particelle catastali
-    dallo zoom 14: il WMS dell'Agenzia disegna i confini fino a 1:40.000. Una risposta di Overpass con «runtime error» è
+    dallo zoom 14. Correzione dell'08/12/2026: l'Agenzia disegna i confini solo a scala di dettaglio (blocco 2×2 dello zoom 16
+    a 512 px vuoto, a 1024 px pieno), quindi sotto `zoom_pieno = 17` il server chiede l'immagine 2^(17−z) volte più grande
+    (al più 2048 px; allo zoom 14 la sola tessera con la scritta tolta a mano), senza i numeri, e la riduce tenendo le linee
+    (`ingrandimento`, `riduci_massimo`, `togli_scritta` in `servizio/strati.py`); `revisione = "2"` cambia l'indirizzo delle
+    tessere perché i browser non tengano quelle vuote. Una risposta di Overpass con «runtime error» è
     un errore della fonte e non entra più nella copia come tessera vuota). Un test controlla che ogni strato regionale corrisponda a una fonte «edifici» **attiva** in
     `fonti/regioni.toml`. Overpass **non risponde dal container** (connessione chiusa): codice provato con risposte
     simulate, da provare dal server. Lombardia (ArcGIS `export` del DBGT) provata: immagine vuota alle scale utili, non

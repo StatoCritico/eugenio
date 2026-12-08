@@ -17,7 +17,7 @@ per parole chiave; da provare sul server (procedura in AGGIORNAMENTO_2026-12-04.
 | bas_ppr_142_archeo         | beni_paesaggistici_art142m_ope_legis                                            | paesaggio_142_archeo |
 | bas_ppr_beni_culturali     | beni_monumentali_art_10, beni_interesse_archeologico_art_10, beni_archeologici_tratturi_art10, beni_parchi_rimembranza_art10 | (si somma a Vincoli in Rete) |
 | bas_ppr_143                | beni_paesaggistici_art_143_geositi, beni_paesaggistici_art143_alberi_monumentali | – |
-| bas_sin                    | workspace «sin»: SIN Val Basento (Ferrandina, Pisticci, Salandra) e Tito          | sin |
+| bas_sin                    | workspace «sin_tito»: perimetro del SIN di Tito (08/12/2026; Val Basento dall'ISPRA) | sin |
 | bas_capacita_uso_suoli     | workspace «carte_suolo»: carta della capacità d'uso dei suoli (se c'è)           | – |
 
 Aree percorse dal fuoco: adattatore dell'agente B (`strati_rischi.righe_incendi_basilicata`, strato
@@ -61,8 +61,11 @@ FONTI = {
                                ["art", "10"], "art. 10 – beni culturali (monumentali, archeologici, tratturi)"),
     "bas_ppr_143": (PPR_WFS, ["ppr:beni_paesaggistici_art_143_geositi", "ppr:beni_paesaggistici_art143_alberi_monumentali"],
                     ["143"], "art. 143 – ulteriori contesti (geositi, alberi monumentali)"),
-    "bas_sin": (f"{RSDI}/sin/ows", ["sin:ferrandina_pisticci", "sin:salandra_ferrandina", "sin:planimetrie_aree_svincolate_tito"],
-                ["sin"], "SIN"),
+    # (08/12/2026) il workspace «sin» della RSDI è vuoto: il SIN di Tito è ora in «sin_tito» (perimetro del SIN; le aree
+    # «svincolate», già restituite agli usi, non si prendono più); quello della Val Basento non è più nel WFS regionale e
+    # resta coperto dallo strato nazionale dell'ISPRA (`sin`)
+    "bas_sin": (f"{RSDI}/sin_tito/ows", ["sin_tito:sito_di_interesse_nazionale"], ["sito_di_interesse_nazionale"],
+                "SIN di Tito"),
     "bas_capacita_uso_suoli": (f"{RSDI}/carte_suolo/ows", [], ["capacit"], "capacità d'uso dei suoli"),
 }
 CAMPI_NOME = ("denominazi", "denominaz", "denominazione", "nome", "oggetto", "descrizion", "descr", "tipo", "classe",

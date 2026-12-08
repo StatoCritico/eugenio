@@ -85,12 +85,29 @@ def _rotte(pg, dati):
     pg.route("**/dati/suolo/**", lambda r: r.fulfill(path=str(dati / r.request.url.split("/dati/suolo/")[1].split("?")[0])))
 
 
+STRATI_PROVA = {"strati": [
+    {"id": "catasto", "tema": "particelle", "nome": "Confini delle particelle catastali", "licenza": "CC BY 4.0",
+     "citazione": "Agenzia delle Entrate – Cartografia catastale, CC BY 4.0", "scheda": "https://www.agenziaentrate.gov.it/",
+     "stato": "confermata", "regioni": [], "zoom": [14, 19], "riquadro": [6.6, 35.4, 18.6, 47.1], "colore": "#ffd400",
+     "legenda": "linee gialle", "tipo": "immagine", "nota": "", "tessere": "/api/ortofoto/strati/catasto/{z}/{x}/{y}.png?r=2"},
+    {"id": "osm_edifici", "tema": "edifici", "nome": "Contorni OSM", "licenza": "ODbL 1.0", "citazione": "© OpenStreetMap",
+     "scheda": "https://www.openstreetmap.org/copyright", "stato": "confermata", "regioni": [], "zoom": [14, 16],
+     "riquadro": [6.6, 35.4, 18.6, 47.1], "colore": "#00e5ff", "legenda": "linee azzurre", "tipo": "vettori", "nota": "",
+     "tessere": "/api/ortofoto/strati/osm_edifici/{z}/{x}/{y}.json"}]}
+
+
+def _strati_prova(pg):
+    """(08/12/2026) elenco degli strati sopra l'ortofoto, uguale in tutte le mappe con l'ortofoto"""
+    import json as _j
+    pg.route("**/api/ortofoto/strati", lambda r: r.fulfill(status=200, content_type="application/json", body=_j.dumps(STRATI_PROVA)))
+
 def _pagina(browser, base, dati, larghezza=1400, altezza=950, query="vista=italia", contesto=None):
     vista = {"width": larghezza, "height": altezza}
     pg = contesto.new_page() if contesto else browser.new_page(viewport=vista)
     errori = []
     pg.on("pageerror", lambda e: errori.append(str(e)))
     _rotte(pg, dati)
+    _strati_prova(pg)
     pg.goto(f"{base}/suolo.html?{query}")
     pg.wait_for_function(PRONTA, timeout=20000)
     pg.wait_for_timeout(1200)
@@ -287,3 +304,14 @@ def test_senza_dati(browser, base, tmp_path):
     pg.goto(f"{base}/suolo.html")
     pg.wait_for_function(PRONTA, timeout=20000)
     assert "non sono ancora disponibili" in pg.locator("#messaggio-mappa").inner_text() and errori == []
+
+
+def test_strati_sopra_ortofoto(browser, base, dati):
+    """08/12/2026 (Paolo: «devono comportarsi tutte nella stessa maniera»): caselle delle particelle e dei contorni degli
+    edifici come nelle altre mappe con l'ortofoto (strati_gl.js), con la legenda sotto la mappa."""
+    pg, errori = _pagina(browser, base, dati)
+    pg.wait_for_function("() => document.getElementById('strato-particelle') && !document.getElementById('strato-particelle').disabled && !document.getElementById('strato-edifici').disabled", timeout=15000)
+    pg.check("#strato-particelle")
+    pg.wait_for_function("() => /Particelle catastali/.test(document.getElementById('legenda-strati').textContent)", timeout=10000)
+    assert not errori, errori
+    pg.close()
