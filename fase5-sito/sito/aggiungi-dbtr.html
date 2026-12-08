@@ -184,6 +184,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     <div class="mappa mappa-gl" id="mappa-dbtr" role="region" aria-label="Mappa degli edifici letti dal file"></div>
     <p class="aiuto" id="legenda-dbtr">Dopo la lettura, gli edifici compaiono qui colorati per altezza di gronda.</p>
     <p class="attribuzione-ortofoto" id="attribuzione" aria-live="polite"></p>
+    <div class="caselle-strati" id="caselle-strati"></div>
+    <div class="legenda-strati" id="legenda-strati" hidden></div>
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
       <div class="piede-fonti">
       <p>Lettura dei file nel browser: <a href="https://github.com/sql-js/sql.js">sql.js</a> (MIT, SQLite in WebAssembly) per
@@ -300,6 +302,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="dbtr_locale.js?v=20261208a"></script>
 <script src="confini_gl.js?v=20261208a"></script>
 <script src="righello.js?v=20261208a"></script>
+<script src="strati_gl.js?v=20261208a"></script>
 <script src="aggiungi_dbtr.js?v=20261208a"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@ versione = "20261208a"
 titolo = "Confini delle particelle da lontano, ricerca per indirizzo e relazione in Word"
 migliorato = [
   "Mappe con l'ortofoto (Valutazione vincoli per fotovoltaico a terra, Ortofoto, Modelli 3D e le altre): i confini delle particelle catastali si vedono davvero dallo zoom 14. Ieri da lontano compariva solo la scritta dell'Agenzia delle Entrate: il suo servizio disegna i confini solo da vicino, ora EuGEnio li chiede più in dettaglio e li riduce.",
+  "Tutte le mappe con l'ortofoto si comportano allo stesso modo: anche in Statistiche › Suolo e aree agricole, Statistiche › Produzione e consumi di elettricità, Statistiche › Stato della rete elettrica, Clima e meteo › Dati pluviometrici e Territorio › Aggiungi edifici ci sono le caselle «Confini delle particelle catastali» e «Contorni degli edifici», con la legenda sotto la mappa.",
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: nuovo campo «Indirizzo». Senza foglio e particella, «Trova sulla mappa» cerca l'indirizzo e porta la mappa lì (se non lo trova, sul comune); poi si sceglie la particella con un clic.",
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: la relazione si scarica anche in Word (.docx), per completarla; la potenza di riferimento parte da 999 kWp.",
 ]

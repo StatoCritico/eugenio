@@ -165,6 +165,7 @@
     $("avvia").addEventListener("click", avvia);
     if (window.EUGENIO_RIGHELLO) st.righello = window.EUGENIO_RIGHELLO.aggiungi(m, { dove: $("strati-pioggia") });
     ortofoto(m);
+    stratiSopra(m);
     if (window.EUGENIO_ESPORTA) window.EUGENIO_ESPORTA.pulsanti($("scarica-mappa"), m, opzioniImmagine, $("messaggio-immagine"));
     R.pulsantiDati($("scarica-dati"), datiFile, $("messaggio-dati"));
     if (window.EUGENIO_CERCA) window.EUGENIO_CERCA.crea($("cerca-luogo"), { suTrovato: (lon, lat) => scegliPunto(lon, lat, true) });
@@ -379,13 +380,24 @@
     if (orto.contesto) parti.push([`${f ? "Da lontano, contesto" : "Contesto"}: ${orto.contesto.citazione} – licenza `, orto.contesto.licenza, orto.contesto.scheda, ""]);
     parti.forEach(([t, lic, url, dopo], i) => { if (i) a.append(" "); a.append(t); const l = h("a", null, lic); if (url) l.href = url; a.append(l, `${dopo}.`); });
   }
+  // (08/12/2026, Paolo: «devono comportarsi tutte nella stessa maniera») confini delle particelle e contorni degli edifici
+  // come nelle altre mappe con l'ortofoto (strati_gl.js): stesse caselle, stessi zoom, legenda sotto la mappa, righe
+  // nell'immagine scaricata; sopra l'ortofoto e sotto gli strati della pagina
+  function stratiSopra(m) {
+    if (!window.EUGENIO_STRATI || !$("strati-pioggia")) return;
+    let leg = document.getElementById("legenda-strati");
+    if (!leg) { leg = h("div", "legenda-strati"); leg.id = "legenda-strati"; leg.hidden = true; ($("attribuzione-ortofoto") || $("strati-pioggia")).after(leg); }
+    window.EUGENIO_STRATI.aggiungi(m, { caselle: $("strati-pioggia"), legenda: leg, sotto: () => primoSopra(m) })
+      .then((x) => { st.strati = x; }).catch(() => { /* senza strati sul server: niente caselle */ });
+  }
+  const righeStrati = () => (st.strati ? st.strati.righe() : []);
   function righeOrto() {
-    if (!acceso("strato-ortofoto") || !orto.fonti.length) return [];
+    if (!acceso("strato-ortofoto") || !orto.fonti.length) return righeStrati();
     const f = orto.fonte, r = [];
     if (f && !f.copia) return null;
     if (f) r.push(`Ortofoto: ${citOrto(f)} – licenza ${f.licenza} (${f.scheda}).`);
     if (orto.contesto) r.push(`Contesto: ${orto.contesto.citazione} – licenza ${orto.contesto.licenza} (${orto.contesto.scheda}).`);
-    return r;
+    return r.concat(righeStrati());
   }
 
   // ------------------------------------------------------------------ immagine e file

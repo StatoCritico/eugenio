@@ -856,6 +856,17 @@ sticky): la mappa di dettaglio con l'ortofoto restava schiacciata in fondo e i c
   tutti»), `tests/test_rete_browser.py` (confini anche per i punti dell'elenco). Provata anche con l'API e il GSE veri: la
   domanda `POST` delle confinanti al GSE funziona (8 aree a Cesena).
 
+## Strati sopra l'ortofoto uguali in tutte le mappe (08/12/2026, `?v=20261208a`, richiesta di Paolo)
+
+«devono comportarsi tutte nella stessa maniera»: le caselle «Confini delle particelle catastali» e «Contorni degli edifici»
+vengono sempre da `strati_gl.js` (stessi zoom, stessa legenda `#legenda-strati` sotto la mappa, stesse righe nell'immagine).
+Prima mancavano in Suolo e aree agricole, Produzione e consumi di elettricità, Stato della rete elettrica, Dati
+pluviometrici e Aggiungi edifici: lì `stratiSopra(m)` le aggiunge nel gruppo delle caselle della pagina, sopra l'ortofoto
+(`primoSopra`) e sotto gli strati della pagina; `righeOrto()` aggiunge le loro righe. In Aggiungi edifici stanno sotto gli
+edifici letti dal file (`alza()` dopo ogni cambio di ortofoto). Prova comune `test_strati_uguali_in_tutte_le_mappe_con_ortofoto`
+(`test_mappe_browser.py`) e una per Suolo ed Elettricità nelle loro prove. Zoom: particelle dallo 14 (il server chiede
+all'Agenzia l'immagine più grande sotto lo 17), contorni OSM dallo 14, DBTR dell'ER dallo 16.
+
 ## Righello, 3D della vista e più edifici, ortofoto nella rete, confini automatici delle cabine (19/11/2026, `?v=20261119a`, richiesta di Paolo)
 
 - **Righello** (`sito/righello.js`, nuovo, in tutte le pagine con l'ortofoto: Modelli 3D e le pagine 3D, Ortofoto, Edifici
