@@ -10,6 +10,16 @@
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
   <entry>
+    <title>8 dicembre 2026 – Atlante meteo dettagliato: tutta Italia anche nei periodi recenti</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261208-3</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261208-3"/>
+    <updated>2026-12-08T12:00:00Z</updated>
+    <summary>Atlante meteo dettagliato: tutta Italia anche nei periodi recenti</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Clima e meteo › Atlante meteo dettagliato: anche nei periodi recenti la mappa copre tutta Italia. Prima, fuori dall&amp;#x27;Emilia-Romagna, le ultime settimane avevano i dati solo attorno ai capoluoghi; ora lo storico di tutti i comuni si aggiorna ogni giorno da ERA5 (circa 5 giorni di ritardo).&lt;/li&gt;&lt;li&gt;Clima e meteo › Atlante meteo dettagliato: all&amp;#x27;apertura le viste finiscono sull&amp;#x27;ultimo periodo con i dati di tutti i punti meteo, e la pagina dice fino a che giorno i dati sono completi.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-collegamenti&quot;&gt;&lt;a href=&quot;https://eugenio.statocritico.it/atlante-meteo.html&quot;&gt;Atlante meteo dettagliato&lt;/a&gt; · &lt;a href=&quot;https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.08d&quot;&gt;Release v2026.12.08d su GitHub&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>8 dicembre 2026 – Atlante meteo dettagliato, righello con spezzate e gomma, particelle scelte più visibili</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261208-2</id>
     <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261208-2"/>

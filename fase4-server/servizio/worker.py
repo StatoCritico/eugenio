@@ -2,6 +2,8 @@
 
   previsioni meteo       ogni ORE_PREVISIONI ore      } solo i comuni delle REGIONI_AGGIORNATE (vuoto = tutte le
   storico meteo          ogni giorno dopo ORA_STORICO_UTC } REGIONI servite); giornaliero aggiornato a blocchi di comuni
+  storico da S3          ogni giorno dopo lo storico (08/12/2026): giornaliero ERA5 dei comuni serviti fuori da
+                         REGIONI_AGGIORNATE e dai capoluoghi, dai file .om su S3 (STORICO_S3=false lo spegne)
   archivio psicrometrico ogni giorno subito dopo lo storico: ore nuove di temperatura e umidità in CARTELLA_PSICRO
                          (ICON del server, poi ERA5 da S3 per gli altri comuni); niente se la cartella non c'è
   mercati (GME, TTF)     ogni notte alle ORA_MERCATI (ora italiana), con la sorveglianza delle fonti delle
@@ -646,6 +648,10 @@ def ciclo() -> None:
         if utc.hour >= C.ORA_STORICO_UTC and fatti.get("psicro") != utc.date():
             _sicuro(psicro, "archivio psicrometrico")
             fatti["psicro"] = utc.date()
+        # (08/12/2026) poi lo storico degli altri comuni da S3 (Atlante meteo dettagliato); una volta al giorno
+        if C.STORICO_S3 and utc.hour >= C.ORA_STORICO_UTC and fatti.get("storico_s3") != utc.date():
+            _sicuro(meteo.aggiorna_storico_s3, "storico da S3")
+            fatti["storico_s3"] = utc.date()
         if (loc.hour, loc.minute) >= (hm, mm) and fatti.get("mercati") != oggi:
             _sicuro(mercati, "mercati")
             fatti["mercati"] = oggi
@@ -728,7 +734,8 @@ def ciclo() -> None:
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "ciclo"
-    {"ciclo": ciclo, "previsioni": meteo.aggiorna_previsioni, "storico": meteo.aggiorna_storico, "psicro": psicro,
+    {"ciclo": ciclo, "previsioni": meteo.aggiorna_previsioni, "storico": meteo.aggiorna_storico,
+     "storico-s3": meteo.aggiorna_storico_s3, "psicro": psicro,
      "mercati": mercati, "mercato-mgp": mercato_mgp, "prezzi": prezzi, "mensile": mensile, "settimanale": settimanale, "avvisi": avvisi_meteo, "territorio": territorio, "anncsu": anncsu,
      "indicatori": indicatori, "clima": clima, "rete-interruzioni": rete_interruzioni,
      "rete-saturazione": rete_saturazione, "gse-aree": gse_aree, "terna-api": terna_api, "elettricita": elettricita,

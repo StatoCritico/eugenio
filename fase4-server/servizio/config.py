@@ -125,6 +125,11 @@ EMAIL_LINK_GIORNI = int(os.environ.get("EMAIL_LINK_GIORNI", "7"))       # validi
 # il worker aggiorna ogni giorno lo storico anche dei capoluoghi di tutte le regioni (circa 110 punti), per gli
 # indicatori regionali del mensile, anche se REGIONI_AGGIORNATE ne contiene solo alcune
 STORICO_CAPOLUOGHI_ITALIA = os.environ.get("STORICO_CAPOLUOGHI_ITALIA", "true").lower() not in ("false", "0", "no")
+# (08/12/2026, Atlante meteo dettagliato) gli altri comuni serviti (fuori da REGIONI_AGGIORNATE e dai capoluoghi) hanno lo
+# storico giornaliero da ERA5 letto dai file .om di Open-Meteo su S3 (~5 giorni di ritardo, nessuna quota d'API), ogni
+# giorno dopo lo storico: STORICO_S3=false lo spegne; al più STORICO_S3_GIORNI_MAX giorni indietro per volta.
+STORICO_S3 = os.environ.get("STORICO_S3", "true").lower() not in ("false", "0", "no", "spento")
+STORICO_S3_GIORNI_MAX = int(os.environ.get("STORICO_S3_GIORNI_MAX", "90"))
 SMTP_SERVER = os.environ.get("SMTP_SERVER", "")
 SMTP_PORTA = int(os.environ.get("SMTP_PORTA", "587"))
 SMTP_UTENTE = os.environ.get("SMTP_UTENTE", "")
