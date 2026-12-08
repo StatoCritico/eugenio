@@ -1429,6 +1429,9 @@ a.voce-novita.con-novita::after { content: ""; display: inline-block; width: .45
    frecce prendono solo il loro spazio (la scritta si accorcia con i puntini se serve) e il gruppo del colore va a capo
    intero con la colonna stretta */
 .comandi-edificio > #sposta-ortofoto { flex: 0 1 auto; }
+/* (8/12/2026) con righello e gomma dopo «Genera il 3D» la riga a 1366 px resta una sola: le frecce partono da 13rem e la
+   scritta dello stato dell'ortofoto si accorcia (testo intero nel title) */
+.comandi-edificio > #sposta-ortofoto { flex: 0 1 13rem; }
 .comandi-edificio > .aspetto-3d { display: inline-flex; flex: 0 1 auto; flex-wrap: wrap; gap: var(--s2); margin: 0; min-width: 0; }
 .comandi-edificio > .aspetto-3d > * { margin: 0; }
 .comandi-edificio .sposta-ortofoto .sposta-stato { max-width: 10rem; }
@@ -1834,13 +1837,22 @@ table.sedi-cer .origine-cabina { font-style: italic; }
    (si leggono sull'ortofoto e sullo sfondo chiaro), riquadretto con lunghezza e area */
 .righello-riga { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s2) 0 0; }
 .righello-gruppo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
-.bottone.righello { min-height: 2.25rem; min-width: 2.5rem; padding: .3rem .55rem; display: inline-flex; align-items: center; justify-content: center; }
-.bottone.righello .icona-righello { flex: 0 0 auto; }
+.bottone.righello, .bottone.righello-gomma { min-height: 2.25rem; min-width: 2.5rem; padding: .3rem .55rem; display: inline-flex; align-items: center; justify-content: center; }
+.bottone.righello .icona-righello, .bottone.righello-gomma .icona-righello { flex: 0 0 auto; }
 .bottone.righello[aria-pressed="true"], .bottone.righello[aria-pressed="true"]:hover { background: #ffd23f; border-color: #1a1a1a; color: #1a1a1a; }
+/* gomma (8/12/2026): accesa in rosso chiaro; spenta e grigia finché non ci sono misure */
+.bottone.righello-gomma[aria-pressed="true"], .bottone.righello-gomma[aria-pressed="true"]:hover { background: #ffb4a8; border-color: #1a1a1a; color: #1a1a1a; }
+.bottone.righello-gomma:disabled { opacity: .45; cursor: not-allowed; }
+.righello-gruppo .righello-gomma { margin-left: calc(-1 * var(--s1)); }
 .righello-aiuto { font-size: var(--c-xs); max-width: 40rem; }
+.righello-aiuto.righello-aiuto-riga { display: block; max-width: none; margin: var(--s1) 0 0; }
 .righello-aiuto[hidden] { display: none; }
 .mappa.righello-attivo .maplibregl-canvas { cursor: crosshair !important; }
 .mappa.righello-attivo.righello-su-punto .maplibregl-canvas, .mappa.righello-preso .maplibregl-canvas { cursor: move !important; }
+.mappa.righello-attivo.righello-trascina .maplibregl-canvas { cursor: grabbing !important; }
+.mappa.righello-attivo.righello-su-linea .maplibregl-canvas { cursor: pointer !important; }      /* mano sopra i tratti */
+.etichetta-mappa.righello-etichetta .righello-totale { border-top: 1px solid rgba(0, 0, 0, .25); margin-top: .2rem; padding-top: .15rem; font-weight: 600; }
+.etichetta-mappa.righello-etichetta .righello-nota { font-size: .85em; opacity: .75; }
 .etichetta-mappa.righello-etichetta { z-index: 3; }
 .mappa.righello-attivo .etichetta-mappa:not(.righello-etichetta) { display: none !important; }   /* riquadretti della pagina: non sopra la misura */
 .etichetta-mappa.righello-etichetta div { color: var(--inchiostro); }

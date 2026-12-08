@@ -77,6 +77,10 @@
     m.addLayer({ id: "pa-linea", type: "line", source: "pa", "source-layer": "particelle",
       paint: { "line-color": ["match", ["get", "t"], "T", COLORI.T, "M", COLORI.M, COLORI.E],
         "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.6, 18, 2] } }, sotto);
+    // (08/12/2026, Paolo) particella scelta col retino pieno quando i confini delle particelle sono accesi (strati_gl.js)
+    m.addLayer({ id: "pa-scelta-fondo", type: "fill", source: "pa", "source-layer": "particelle", filter: ["==", ["get", "r"], ""],
+      paint: { "fill-color": colore("--primario"), "fill-opacity": 0 } }, sotto);
+    if (window.EUGENIO_STRATI && window.EUGENIO_STRATI.riempi) window.EUGENIO_STRATI.riempi(m, "pa-scelta-fondo", 0, 0.5);
     m.addLayer({ id: "pa-scelta", type: "line", source: "pa", "source-layer": "particelle", filter: ["==", ["get", "r"], ""],
       paint: { "line-color": colore("--primario"), "line-width": 4 } }, sotto);
     m.addLayer({ id: "pa-punti", type: "circle", source: "pa", "source-layer": "punti",
@@ -103,7 +107,9 @@
   function evidenzia(ref) {
     stato.selezione = ref;
     const m = stato.mappa;
-    if (m && m.getLayer("pa-scelta")) m.setFilter("pa-scelta", ["==", ["get", "r"], ref && !ref.startsWith("b") ? ref : ""]);
+    const filtro = ["==", ["get", "r"], ref && !ref.startsWith("b") ? ref : ""];
+    if (m && m.getLayer("pa-scelta")) m.setFilter("pa-scelta", filtro);
+    if (m && m.getLayer("pa-scelta-fondo")) m.setFilter("pa-scelta-fondo", filtro);
   }
   function riferimentoLeggibile(ref) {
     const t = ref.split(".")[0], sez = t[4] === "_" ? "" : t[4];
@@ -470,6 +476,7 @@
     document.addEventListener("eugenio:aspetto", () => {
       m.setPaintProperty("sfondo", "background-color", colore("--carta"));
       if (m.getLayer("pa-scelta")) m.setPaintProperty("pa-scelta", "line-color", colore("--primario"));
+      if (m.getLayer("pa-scelta-fondo")) m.setPaintProperty("pa-scelta-fondo", "fill-color", colore("--primario"));
     });
     if (C) {
       try {

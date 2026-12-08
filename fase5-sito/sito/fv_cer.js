@@ -811,6 +811,8 @@
       m.addSource("cer-pa", { type: "vector", url: `pmtiles://${location.origin}${st.infoPa.pmtiles}`, attribution: "MEF – Patrimonio della PA; Agenzia delle Entrate (CC BY 4.0)" });
       m.addLayer({ id: "cer-terreni-fondo", type: "fill", source: "cer-pa", "source-layer": "particelle", minzoom: ZOOM_CONFINI, filter: ["==", ["get", "r"], "-"],
         paint: { "fill-color": COLORI_TERRENI.X, "fill-opacity": 0.22 } }, prima);
+      // (08/12/2026, Paolo) con i confini delle particelle accesi i terreni trovati hanno il retino pieno (strati_gl.js)
+      if (window.EUGENIO_STRATI && window.EUGENIO_STRATI.riempi) window.EUGENIO_STRATI.riempi(m, "cer-terreni-fondo", 0.22, 0.55);
       m.addLayer({ id: "cer-terreni-bordo", type: "line", source: "cer-pa", "source-layer": "particelle", minzoom: ZOOM_CONFINI, filter: ["==", ["get", "r"], "-"],
         paint: { "line-color": COLORI_TERRENI.X, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.5, 18, 3.5] } }, prima);
     }

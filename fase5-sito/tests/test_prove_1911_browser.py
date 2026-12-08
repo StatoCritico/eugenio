@@ -92,55 +92,90 @@ def test_rete_righello_ortofoto_e_cabine_piccole(browser, base):
     assert "Ortofoto" not in " ".join(pg.evaluate("window.EUGENIO_RETE_PAGINA.opzioniImmagine().righe"))
     pg.check("#strato-ortofoto")
     assert pg.evaluate(f"{m}.getLayoutProperty('ortofoto', 'visibility')") == "visible"
-    # righello accanto alle caselle dei livelli
+    # righello in testa alle caselle dei livelli (prima riga sotto la mappa, a sinistra delle scelte: 8/12/2026), con la gomma
     b = pg.locator("#strati-rete button.righello")
     assert b.count() == 1 and b.get_attribute("aria-pressed") == "false"
+    assert pg.evaluate("document.getElementById('strati-rete').firstElementChild.classList.contains('righello-gruppo')")
+    gomma = pg.locator("#strati-rete button.righello-gomma")
+    assert gomma.count() == 1 and gomma.is_disabled()
     b.click()
-    assert b.get_attribute("aria-pressed") == "true" and pg.locator("#strati-rete .righello-aiuto").is_visible()
+    assert b.get_attribute("aria-pressed") == "true" and pg.locator(".righello-aiuto").is_visible()
     pg.evaluate(f"{m}.jumpTo({{ center: [12.25, 44.14], zoom: 14 }})")
     pg.wait_for_timeout(300)
     x, y, w, h = _tela(pg, "#mappa-rete")
     cx, cy = x + w / 2, y + h / 2
+    R = f"{m}._eugenioRighello"
     for dx, dy in ((-120, -60), (120, -60), (120, 60)):
         pg.mouse.click(cx + dx, cy + dy)
-    st = pg.evaluate("window.EUGENIO_RETE_PAGINA.st.mappa._eugenioRighello.misura()")
+    st = pg.evaluate(f"{R}.misura()")
     assert len(st["punti"]) == 3 and not st["chiuso"] and 900 < st["lunghezza"] < 3000, st
     assert pg.evaluate(f"{P}.scelto") is None                   # i clic non hanno aperto il comune
-    # clic sul primo punto: area chiusa, con il riquadretto passando sopra
+    assert not gomma.is_disabled()
+    # clic sul primo vertice: area chiusa, con il riquadretto passando sopra
     pg.mouse.click(cx - 120, cy - 60)
-    st = pg.evaluate(f"{m}._eugenioRighello.misura()")
+    st = pg.evaluate(f"{R}.misura()")
     assert st["chiuso"] and len(st["punti"]) == 3 and st["area"] > 50000, st
     pg.mouse.move(cx + 60, cy)                                  # dentro il triangolo
     attendi(pg, "getComputedStyle(document.querySelector('#mappa-rete .righello-etichetta')).display === 'block'")
     t = pg.text_content("#mappa-rete .righello-etichetta")
     assert "Area:" in t and "Perimetro:" in t and ("m²" in t or "ha" in t), t
-    # un clic sul punto lo prende, il punto segue il puntatore, il clic successivo lo posa (19/11, anche col dito)
-    prima = pg.evaluate(f"{m}._eugenioRighello.misura().punti[1]")
-    pg.mouse.click(cx + 120, cy - 60)
-    assert "Punto preso" in pg.text_content("#mappa-rete .righello-etichetta")
-    pg.mouse.move(cx + 160, cy - 90, steps=5)
-    seguito = pg.evaluate(f"{m}._eugenioRighello.misura().punti[1]")
+    # un vertice si trascina col mouse: la mappa non si sposta, nessun vertice in più
+    prima = pg.evaluate(f"{R}.misura().punti[1]")
+    pg.mouse.move(cx + 120, cy - 60); pg.mouse.down()
+    pg.mouse.move(cx + 140, cy - 75, steps=3); pg.mouse.move(cx + 160, cy - 90, steps=3)
+    seguito = pg.evaluate(f"{R}.misura().punti[1]")
     assert seguito != prima
-    pg.mouse.click(cx + 160, cy - 90)
-    dopo = pg.evaluate(f"{m}._eugenioRighello.misura()")
-    assert abs(dopo["punti"][1][0] - seguito[0]) < 1e-9 and dopo["chiuso"] and len(dopo["punti"]) == 3
+    pg.mouse.up()
+    dopo = pg.evaluate(f"{R}.misura()")
+    assert dopo["chiuso"] and len(dopo["punti"]) == 3 and len(dopo["linee"]) == 1, dopo
     assert abs(pg.evaluate(f"{m}.getCenter().lng") - 12.25) < 1e-6        # la mappa non si è spostata
-    # preso e poi clic destro: lo spostamento si annulla, i punti restano
-    pg.mouse.click(cx + 160, cy - 90); pg.mouse.move(cx, cy + 120, steps=3)
-    pg.mouse.click(cx, cy + 120, button="right")
-    assert pg.evaluate(f"{m}._eugenioRighello.misura()")["punti"][1] == dopo["punti"][1]
-    # col dito: tocco sul punto lo prende, tocco altrove lo posa (Touch simulati sul canvas)
+    # una seconda spezzata altrove: clic destro la interrompe, la misura resta; i totali sommano le due
+    for dx, dy in ((-200, 100), (-100, 110), (0, 130)):
+        pg.mouse.click(cx + dx, cy + dy)
+    pg.mouse.click(cx, cy + 130, button="right")
+    tutte = pg.evaluate(f"{R}.misura()")
+    assert len(tutte["linee"]) == 2 and len(tutte["linee"][1]["punti"]) == 3 and not tutte["linee"][1]["chiuso"], tutte
+    somma = tutte["linee"][0]["lunghezza"] + tutte["linee"][1]["lunghezza"]
+    assert abs(tutte["totale"]["lunghezza"] - somma) < 1e-6 and abs(tutte["totale"]["area"] - tutte["linee"][0]["area"]) < 1e-6
+    # sopra un tratto: mano e riquadretto con la misura corrente e i totali
+    pg.mouse.move(cx - 150, cy + 105)
+    attendi(pg, "document.getElementById('mappa-rete').classList.contains('righello-su-linea')")
+    t = pg.text_content("#mappa-rete .righello-etichetta")
+    assert "Lunghezza:" in t and "(2 di 2)" in t and "Totale di 2 misure" in t and "Totale dell'area" in t, t
+    # clic sul tratto: il riquadretto resta fisso anche spostando il mouse
+    pg.mouse.click(cx - 150, cy + 105)
+    pg.mouse.move(cx + 250, cy - 150)
+    assert pg.evaluate("getComputedStyle(document.querySelector('#mappa-rete .righello-etichetta')).display") == "block"
+    assert "misura fissa" in pg.text_content("#mappa-rete .righello-etichetta")
+    assert len(pg.evaluate(f"{R}.misura().linee")) == 2              # il clic sul tratto non ha aggiunto vertici
+    pg.keyboard.press("Escape")                                      # Esc toglie il riquadretto fisso, il righello resta acceso
+    assert b.get_attribute("aria-pressed") == "true"
+    # col dito: tocco sul vertice lo prende, tocco altrove lo posa (Touch simulati sul canvas)
     tocca = f"""([x, y]) => {{ const c = {m}.getCanvas(), t = new Touch({{ identifier: 1, target: c, clientX: x, clientY: y }});
         c.dispatchEvent(new TouchEvent('touchstart', {{ touches: [t], targetTouches: [t], changedTouches: [t], bubbles: true, cancelable: true }}));
         c.dispatchEvent(new TouchEvent('touchend', {{ touches: [], targetTouches: [], changedTouches: [t], bubbles: true, cancelable: true }})); }}"""
     pg.evaluate(f"({tocca})([{cx + 160}, {cy - 90}])")
     pg.evaluate(f"({tocca})([{cx + 100}, {cy - 120}])")
-    col_dito = pg.evaluate(f"{m}._eugenioRighello.misura()")
+    col_dito = pg.evaluate(f"{R}.misura().linee[0]")
     assert col_dito["punti"][1] != dopo["punti"][1] and len(col_dito["punti"]) == 3 and col_dito["chiuso"], col_dito
     assert pg.evaluate(f"{m}.doubleClickZoom.isEnabled()") is False     # doppio tocco: niente zoom mentre è acceso
-    # clic destro: punti azzerati, righello acceso
-    pg.mouse.click(cx, cy + 100, button="right")
-    assert pg.evaluate(f"{m}._eugenioRighello.misura().punti.length") == 0 and b.get_attribute("aria-pressed") == "true"
+    # gomma: un clic su una misura la cancella; doppio clic sulla gomma le cancella tutte
+    pg.mouse.move(cx + 200, cy - 200)
+    gomma.click()
+    assert gomma.get_attribute("aria-pressed") == "true"
+    pg.mouse.move(cx - 150, cy + 105)
+    pg.mouse.click(cx - 150, cy + 105)
+    assert len(pg.evaluate(f"{R}.misura().linee")) == 1 and pg.evaluate(f"{R}.misura().chiuso")
+    for dx, dy in ((-200, 100), (-100, 110)):                        # la gomma accesa non aggiunge vertici
+        pg.mouse.click(cx + dx, cy + dy)
+    assert len(pg.evaluate(f"{R}.misura().linee")) == 1
+    gomma.click()                                                     # gomma spenta: si torna a misurare
+    for dx, dy in ((-200, 100), (-100, 110)):
+        pg.mouse.click(cx + dx, cy + dy)
+    assert len(pg.evaluate(f"{R}.misura().linee")) == 2
+    gomma.dblclick()
+    assert pg.evaluate(f"{R}.misura().linee") == [] and gomma.is_disabled() and gomma.get_attribute("aria-pressed") == "false"
+    assert b.get_attribute("aria-pressed") == "true"
     # Esc: spento; i clic tornano alla pagina
     pg.keyboard.press("Escape")
     assert b.get_attribute("aria-pressed") == "false" and pg.evaluate(f"{m}.doubleClickZoom.isEnabled()") is True

@@ -103,7 +103,7 @@ sito/
                     dal vivo, cabine del comune, mappa) e analisi_pubbliche.js (energia condivisa)
   collegamento.js   «Collegamento a questa simulazione» (20/11/2026): scelte della pagina nella query string, riquadro con
                     l'indirizzo e «Copia» in fondo al pannello; inventario delle pagine qui sotto, regole in README_stile.md
-  atlante-meteo.html Clima e meteo › Atlante meteo dettagliato (06/12/2026, non ancora pubblicata): atlante_meteo.js
+  atlante-meteo.html Clima e meteo › Atlante meteo dettagliato (06/12/2026, pubblicata con la versione 20261208b): atlante_meteo.js
                     (superficie a colori dai punti meteo, nomi a un livello, scala, opacità, periodo), rotte /api/atlante/…
 costruisci_dpr412.py  rigenera dati/dpr412.* (Normattiva + elenchi ISTAT di comuni, soppressi e variazioni)
 abbinamento_dpr412.md scelte e casi dell'abbinamento al codice ISTAT attuale (refusi, fusioni, cambi di nome)
@@ -314,7 +314,53 @@ sulla voce si apre la pagina, aprendo anche il relativo menu in alto in orizzont
   `test_home_browser.py` (23/11: scena nella finestra e solo bersagli attivi, titoli a turno, descrizione, scheda
   flottante e menu fissato, pagina di un altro gruppo, tema chiaro e vecchi indirizzi, telefono a 375 px senza sbordare).
 
-## Clima e meteo › Atlante meteo dettagliato (06/12/2026, richiesta di Paolo; non ancora pubblicata)
+## Righello con spezzate, aree, più misure e gomma (08/12/2026, `?v=20261208b`, release `v2026.12.08c`, richiesta di Paolo delle 12:45)
+
+`sito/righello.js` riscritto nel cuore (stessa API `EUGENIO_RIGHELLO.aggiungi(mappa, { dove, prima, dopo })`, stesse
+misure), in tutte le pagine che lo usano (Ortofoto, Edifici pubblici, Aggiungi edifici, Modelli 3D e le pagine 3D, Cabine
+primarie, Comunità energetiche, CER – Sviluppo impianti FV, Valutazione vincoli, Stato della rete elettrica, Produzione e
+consumi di elettricità, Suolo e aree agricole, Dati pluviometrici, Atlante meteo dettagliato).
+- **Più misure**: lo stato è un elenco di linee `{ punti, chiuso }` e l'indice della spezzata in corso. Clic sinistro =
+  vertice (dal terzo la linea è una spezzata, lunghezza lungo tutta la linea); clic sul primo vertice con almeno tre =
+  chiusa, con l'area; **clic destro = interrompe** la spezzata (resta misurata; una di un solo vertice si toglie) e il clic
+  successivo ne comincia un'altra (prima il clic destro azzerava tutto). Spegnendo il righello le misure si cancellano.
+- **Vertici trascinabili col mouse**: il `mousedown` su un pallino (9 px) si ferma sul contenitore in fase di cattura, così
+  MapLibre non sposta la mappa; `mousemove`/`mouseup` sul documento; il clic che segue il rilascio non aggiunge vertici
+  (`saltaClic`, azzerato al `mousedown` successivo). Col dito resta «tocco = prendi, tocco = posa» (19/11). Clic destro
+  o Esc durante lo spostamento lo annullano.
+- **Riquadretto**: passando sopra una misura (tratti entro 8 px, interno delle aree) quella misura si evidenzia (arancio,
+  più spessa) e il riquadretto ne dà lunghezza o perimetro e area; con più misure anche «(2 di 3)» e i totali
+  «Totale di N misure» (lunghezze, perimetri compresi) e «Totale dell'area / di N aree». Sopra i tratti, quando non si sta
+  disegnando, il puntatore è una **mano** (`righello-su-linea`) e un **clic sul tratto fissa** il riquadretto (resta fermo
+  muovendo il mouse; un clic altrove o Esc lo tolgono). Mentre si disegna i clic aggiungono sempre vertici.
+- **Gomma** (`button.righello-gomma`, icona disegnata, accanto al righello): spenta e grigia senza misure o col righello
+  spento; accesa (rosso chiaro), la misura sotto il mouse diventa rossa e un clic la cancella; **doppio clic sulla gomma** =
+  tutte le misure cancellate (i due clic la accendono e la spengono, il `dblclick` cancella). Clic destro o Esc la spengono.
+- **Esc** in ordine: annulla lo spostamento di un vertice, spegne la gomma, toglie il riquadretto fisso, spegne il righello.
+- **Posto**: righello e gomma nella **prima riga sotto la mappa**, dopo i pulsanti d'azione e prima di caselle, tendine e
+  cursori: nelle pagine 3D dopo «Genera il 3D» / demo (`dopo: #esci-demo`), prima delle frecce dell'ortofoto e di «Colore» /
+  «Alberi» (le frecce partono da 13rem, così a 1366 px la riga resta una); in Cabine primarie e Comunità energetiche dopo
+  «Cancella tutti» / «Togli tutte le sedi»; in CER e Vincoli in testa alla riga dell'ortofoto; nell'Atlante dopo il
+  contagocce; in rete elettrica e Dati pluviometrici in testa alle caselle (`prima: true`); in Elettricità e Suolo in testa
+  alla riga dei modi (`.comandi-elettricita`); in Ortofoto, Edifici pubblici e Aggiungi edifici nella riga propria sotto la
+  maniglia. La riga d'aiuto va **sotto** la riga dei comandi (non in mezzo alle caselle).
+- API: `misura()` dà la misura in corso (o l'ultima) con `linee` e `totale` `{ lunghezza, area, misure }`; `linee([...])` e
+  `punti(pts, chiuso)` (una sola misura) per le prove; `gomma` (pulsante), `accendiGomma(si)`, `gommaAttiva()`.
+- Prove: `test_prove_1911_browser.py::test_rete_righello_ortofoto_e_cabine_piccole` (spezzate, trascinamento, interruzione,
+  totali, mano, misura fissa, tocchi, gomma e doppio clic), `test_righello_0812_browser.py` (posto in 12 pagine; spezzata,
+  trascinamento e gomma in Modelli 3D), `test_prove_0911b_browser.py` (ordine della riga di «Genera il 3D»).
+
+## Particelle scelte col retino pieno (08/12/2026, `?v=20261208b`, richiesta di Paolo delle 13:29)
+
+Con la casella «Confini delle particelle catastali» accesa le particelle scelte hanno il riempimento pieno (altrimenti,
+sotto le linee gialle dei confini, risaltano poco). `strati_gl.js` esporta `EUGENIO_STRATI.riempi(mappa, idStrato, base,
+pieno)`: la pagina registra il suo strato `fill` delle particelle scelte con l'opacità normale e quella piena, e il modulo
+la cambia a ogni casella accesa o spenta (`m._eugenioParticelleAccese`). Usato per il terreno della Valutazione vincoli
+(`fv-terreno-fondo`, 0,12 → 0,5), i terreni trovati della CER (`cer-terreni-fondo`, 0,22 → 0,55) e la particella scelta
+degli Edifici pubblici (nuovo strato `pa-scelta-fondo`, 0 → 0,5, stesso filtro di `pa-scelta`). Prova:
+`test_righello_0812_browser.py::test_particelle_scelte_col_retino_pieno_se_i_confini_sono_accesi`.
+
+## Clima e meteo › Atlante meteo dettagliato (06/12/2026, richiesta di Paolo; `?v=20261208b`, release `v2026.12.08c`)
 
 Pagina `atlante-meteo.html` con `atlante_meteo.js`, nel menu dopo Previsioni, **non sperimentale** (niente «S» né avviso: Paolo, 06/12 alle 09:52); rotte `/api/atlante/catalogo`,
 `/punti`, `/valori` (README della fase 4, «Atlante meteo dettagliato»). Struttura delle altre pagine: mappa e comandi a sinistra,
@@ -358,7 +404,7 @@ scelte a destra.
   delle soglie; nel riepilogo quanti punti meteo restano colorati; sotto il mouse «entro le soglie, non colorato»; nella
   didascalia dell'immagine scaricata. Avviso se una soglia non è un numero o se l'inferiore è sopra la superiore;
   cambiando grandezza le soglie si tolgono (unità diversa). «Togli le soglie».
-- **Contagocce** (Paolo, 06/12/2026 alle 15:03): pulsante sotto la mappa accanto al righello (Esc o un secondo clic lo
+- **Contagocce** (Paolo, 06/12/2026 alle 15:03): pulsante sotto la mappa, primo della riga, subito prima di righello e gomma (Esc o un secondo clic lo
   spengono; mentre è acceso i nomi lasciano passare il clic). Un clic sceglie il **punto meteo più vicino** (segnato con
   una goccia) e a destra compare la **sequenza** dei suoi valori in tutte le viste della selezione (non interpolati), con
   i giorni misurati/previsti/clima medio e ● per i valori oltre le soglie; un clic su una riga mostra quella vista. «Scarica

@@ -1307,6 +1307,8 @@
     m.addLayer({ id: "fv-comune", type: "line", source: "fv-comune", paint: { "line-color": "#111111", "line-width": 2.2, "line-dasharray": [3, 2] } });
     m.addSource("fv-terreno", { type: "geojson", data: vuota(), attribution: "Particelle: Agenzia delle Entrate (CC BY 4.0)" });
     m.addLayer({ id: "fv-terreno-fondo", type: "fill", source: "fv-terreno", paint: { "fill-color": COLORE_TERRENO, "fill-opacity": 0.12 } }, prima);
+    // (08/12/2026, Paolo) con i confini delle particelle accesi il terreno scelto ha il retino pieno (strati_gl.js)
+    if (window.EUGENIO_STRATI && window.EUGENIO_STRATI.riempi) window.EUGENIO_STRATI.riempi(m, "fv-terreno-fondo", 0.12, 0.5);
     m.addLayer({ id: "fv-terreno-alone", type: "line", source: "fv-terreno", paint: { "line-color": "#1a1a1a", "line-width": 5 } }, prima);
     m.addLayer({ id: "fv-terreno-linea", type: "line", source: "fv-terreno", paint: { "line-color": COLORE_TERRENO, "line-width": 2.6 } }, prima);
     for (const x of IMPIANTI) {
