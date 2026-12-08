@@ -145,3 +145,18 @@ def test_errori(cliente):
     assert _v(cliente, variabile="t_media", periodo="anno", da=40, a=50).status_code == 422
     r = _v(cliente, variabile="t_media", periodo="anno", da=12, a=5).json()        # invertiti e oltre il primo anno
     assert r["da"] == 5 and r["a"] == 11 and r["viste"][0]["etichetta"] == "2015"
+
+
+def test_catalogo_ultimo_aggiornamento_completo(cliente):
+    """(08/12/2026, Paolo) i valori predefiniti si fermano sull'ultimo periodo con i dati completi: qui lo storico di
+    tutti i punti arriva al 30/11, quindi dicembre (in corso) no e novembre sì."""
+    cat = cliente.get("/api/atlante/catalogo").json()
+    assert cat["completo_fino"] == ULTIMO.isoformat()
+    assert cat["periodi"]["mese"]["ultimo_completo"] == 1
+    assert cat["periodi"]["settimana"]["ultimo_completo"] == 1
+    assert cat["periodi"]["anno"]["ultimo_completo"] == 1
+    # con lo storico completo solo fino a metà ottobre: settembre è l'ultimo mese intero
+    assert A.ultimo_completo("mese", dt.date(2026, 10, 15), OGGI, 100) == 3
+    assert A.ultimo_completo("settimana", dt.date(2026, 11, 29), OGGI, 100) == 1
+    assert A.ultimo_completo("anno", dt.date(2026, 10, 15), OGGI, 100) == 1
+    assert A.ultimo_completo("mese", None, OGGI, 100) == 1

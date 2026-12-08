@@ -917,7 +917,7 @@ tutta Italia, una «vista» per settimana, mese o anno, con tutti i punti meteo 
 
 | rotta | risposta |
 |---|---|
-| `GET /api/atlante/catalogo` | grandezze (le 12 colonne di `giornaliero.parquet`, con unità e calcoli possibili), calcoli, per ogni tipo di periodo quanti se ne possono chiedere all'indietro, `max_viste` (60), `primo`, `ultimo_storico`, `oggi`, numero e `firma` dei punti |
+| `GET /api/atlante/catalogo` | grandezze (le 12 colonne di `giornaliero.parquet`, con unità e calcoli possibili), calcoli, per ogni tipo di periodo quanti se ne possono chiedere all'indietro (`massimo`) e l'ultimo periodo con i dati completi (`ultimo_completo`, dall'08/12), `completo_fino` (ultimo giorno che almeno il 95 % dei punti ha nello storico), `max_viste` (60), `primo`, `ultimo_storico`, `oggi`, numero e `firma` dei punti |
 | `GET /api/atlante/punti` | `[istat, nome, provincia, lat, lon]` dei comuni serviti (`REGIONI`), in ordine di codice, con la `firma` |
 | `GET /api/atlante/valori?variabile=…&calcolo=…&periodo=settimana\|mese\|anno&da=K1&a=K2` | le viste da K1 a K2 periodi indietro (0 = in corso), in ordine di tempo; per ognuna etichetta, date, giorni misurati, previsti e di clima medio, `min`, `max` e un valore per punto (stesso ordine di `/punti`); `min` e `max` di tutte le viste per una scala comune |
 
@@ -936,6 +936,23 @@ sintetico nazionale (7.896 comuni × 4.350 giorni, PC di prova): 12 mesi di medi
 settimane con quella in corso 6,3 s (clima medio calcolato la prima volta e poi tenuto in memoria), memoria massima
 ~0,5 GB; sul server ARM aspettarsi il doppio. Un calcolo alla volta (semaforo), ultimi 48 risultati in memoria finché i file
 non cambiano. Limite per IP `ATLANTE_ORA` (300 richieste all'ora, `.env` facoltativo). Prove: `tests/test_atlante.py`.
+
+**Storico di tutti i punti da S3** (08/12/2026, dopo la prima prova sul server di Paolo: a novembre 2026 7.464 punti su
+7.896 erano senza colore). Con `REGIONI_AGGIORNATE=08` l'API aggiorna ogni giorno solo l'Emilia-Romagna e i capoluoghi; gli
+altri comuni avevano lo storico fermo all'archivio nazionale. Il worker ora fa ogni giorno, dopo lo storico e l'archivio
+psicrometrico, il lavoro **`storico-s3`** (`meteo.aggiorna_storico_s3`): per i comuni serviti fuori da quelli dell'API legge
+ERA5-Seamless dai file .om di Open-Meteo su S3 (`meteo_storico.s3.era5`, stesse serie e regole dell'API, nessuna quota),
+applica la correzione «era5» del comune (`parametri_correzione.parquet`), fa i giorni come l'archivio
+(`aggrega.giornaliero`) e li aggiunge a `giornaliero.parquet`, dal giorno dopo l'ultimo di ogni comune fino all'ultimo giorno
+intero di ERA5 su S3 (~5 giorni fa), al più `STORICO_S3_GIORNI_MAX` giorni indietro (90). Celle dei comuni da
+`CARTELLA_PSICRO/celle.parquet` (quelle dell'archivio psicrometrico) o calcolate in `DATI/s3/celle_s3.parquet`.
+`STORICO_S3=false` lo spegne. A mano: `docker compose run --rm worker python -m servizio.worker storico-s3` (la prima volta
+recupera tutti i giorni dall'archivio nazionale: qualche decina di minuti). Prove: `tests/test_storico_s3.py` (bucket finto);
+provato anche sul bucket vero dal workspace (Firenze, Siena, Palermo, 27/11–02/12/2026).
+
+**Valori predefiniti della pagina** (Paolo, 08/12/2026): le viste partono dall'ultimo periodo con i dati di tutti i punti
+(`ultimo_completo`; «completo» = almeno il 95 % dei punti con lo storico fino all'ultimo giorno del periodo), non da quello
+appena chiuso; la pagina scrive fino a che giorno i dati sono completi.
 
 ## Dati pluviometrici (22/11/2026)
 

@@ -889,12 +889,21 @@
         } else { st.da = kDi(a); st.a = kDi(b); }
         if (finale) cambiata();
       } });
-    const PREDEFINITI = { settimana: [12, 1], mese: [12, 1], anno: [10, 1] };
+    // (08/12/2026, Paolo) in partenza le viste finiscono sull'ultimo periodo con i dati di tutti i punti
+    // (catalogo: periodi[tipo].ultimo_completo, dati completi fino a completo_fino); quanti periodi: 12 settimane,
+    // 12 mesi, 10 anni
+    const QUANTI = { settimana: 12, mese: 12, anno: 10 };
+    const predefiniti = (tipo) => {
+      const a = (st.cat.periodi[tipo] || {}).ultimo_completo ?? 1;
+      return [a + QUANTI[tipo] - 1, a];
+    };
+    if (st.cat.completo_fino) $("completo-fino").textContent = `Dati di tutti i punti meteo fino al ${dataIt(st.cat.completo_fino)}: i periodi dopo sono in parte da previsioni e clima medio o senza dati in alcune zone.`;
     const daQ = parseInt(qs.get("da"), 10), aQ = parseInt(qs.get("a"), 10);
-    impostaViste(Number.isFinite(daQ) ? daQ : PREDEFINITI[st.tipo][0], Number.isFinite(aQ) ? aQ : PREDEFINITI[st.tipo][1]);
+    const [da0, a0] = predefiniti(st.tipo);
+    impostaViste(Number.isFinite(daQ) ? daQ : da0, Number.isFinite(aQ) ? aQ : a0);
     for (const r of document.querySelectorAll("input[name=periodo]")) r.addEventListener("change", () => {
       if (!r.checked) return;
-      st.tipo = r.value; impostaViste(...PREDEFINITI[st.tipo]); cambiata();
+      st.tipo = r.value; impostaViste(...predefiniti(st.tipo)); cambiata();
     });
     for (const r of document.querySelectorAll("input[name=calcolo]")) r.addEventListener("change", () => { if (r.checked) cambiata(); });
     $("calcola").addEventListener("click", () => calcola());

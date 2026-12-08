@@ -35,6 +35,7 @@ import datetime as dt
 import hashlib
 import threading
 from collections import OrderedDict
+import logging
 from dataclasses import dataclass
 from functools import lru_cache
 from zoneinfo import ZoneInfo
@@ -48,6 +49,8 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from . import config as C, protezione as P, storici
+
+log = logging.getLogger(__name__)
 
 ROMA = ZoneInfo("Europe/Rome")
 COPERTURA_MIN = 0.8          # quota minima di giorni con dato perché un punto abbia un valore
@@ -185,15 +188,47 @@ def oggi() -> dt.date:
     return dt.datetime.now(ROMA).date()
 
 
+QUOTA_COMPLETA = 0.95        # (08/12/2026) «dati completi» = almeno il 95 % dei punti con lo storico fino a quel giorno
+
+
+def completo_fino(cm: pd.DataFrame) -> dt.date | None:
+    """(08/12/2026, Paolo: valori predefiniti fermi sull'ultimo aggiornamento completo) L'ultimo giorno che almeno il
+    95 % dei punti meteo ha nello storico (i comuni aggiornati da S3 arrivano a ~5 giorni fa, quelli dell'API a ieri)."""
+    from . import meteo
+    try:
+        ult = meteo.ultimi_giorni()
+    except Exception:
+        log.exception("Atlante: ultimi giorni dello storico non letti")
+        return None
+    if not ult or cm.empty:
+        return None
+    d = sorted((ult.get(str(k)) or dt.date(1900, 1, 1)) for k in cm.istat)
+    x = d[int(len(d) * (1 - QUOTA_COMPLETA))]
+    return None if x.year == 1900 else x
+
+
+def ultimo_completo(tipo: str, fino: dt.date | None, rif: dt.date, massimo: int) -> int:
+    """Il k più piccolo il cui periodo finisce entro `fino` (1 se non si sa: il periodo prima di quello in corso)."""
+    if fino is None:
+        return min(1, massimo)
+    k = 0
+    while k < massimo and periodo(tipo, k, rif)[1] > fino:
+        k += 1
+    return k
+
+
 def catalogo() -> dict:
     primo, ultimo = estremi_storico()
     cm, firma = punti()
     o = oggi()
+    fino = completo_fino(cm)
+    mx = {t: massimo_indietro(t, primo, o) if primo else 0 for t in TIPI}
     return {
         "grandezze": [{"id": g.id, "nome": g.nome, "unita": g.unita, "aggregazione": g.agg, "gruppo": g.gruppo,
                        "decimali": g.dec, "calcoli": calcoli_di(g)} for g in GRANDEZZE],
         "calcoli": [{"id": k, "nome": v} for k, v in CALCOLI.items()],
-        "periodi": {t: {"massimo": massimo_indietro(t, primo, o) if primo else 0} for t in TIPI},
+        "periodi": {t: {"massimo": mx[t], "ultimo_completo": ultimo_completo(t, fino, o, mx[t])} for t in TIPI},
+        "completo_fino": fino.isoformat() if fino else None,
         "max_viste": MAX_VISTE,
         "primo": primo.isoformat() if primo else None,
         "ultimo_storico": ultimo.isoformat() if ultimo else None,

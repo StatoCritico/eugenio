@@ -418,6 +418,12 @@ scelte a destra.
   (la vista della mappa solo lontano dall'Italia intera).
 - Prove: `tests/test_atlante_browser.py` (punti sintetici per tutti i comuni dai file `dati/mappa`, rotte intercettate).
 
+- **Partenza sull'ultimo aggiornamento completo** (Paolo, 08/12/2026 alle 16:32): le viste predefinite (12 settimane, 12 mesi,
+  10 anni) finiscono su `periodi[tipo].ultimo_completo` del catalogo, cioè sull'ultimo periodo che il server ha per almeno il
+  95 % dei punti; cambiando tipo di periodo si ripetono. Sotto il cursore «Dati di tutti i punti meteo fino al …»
+  (`completo_fino`). Lo storico dei comuni fuori dall'Emilia-Romagna arriva da S3 (README della fase 4, «Storico di tutti
+  i punti da S3»). Prova: `test_atlante_browser.py::test_predefiniti_fermi_sull_ultimo_aggiornamento_completo`.
+
 ## Clima e meteo › Dati pluviometrici (22/11/2026, richiesta di Paolo; sperimentale, release `v2026.11.22b`, versione 20261122b)
 
 Pagina `pluviometria.html` + `pluviometria.js` + `pioggia_gl.js`, voce «Dati pluviometrici» (sperimentale) nel gruppo

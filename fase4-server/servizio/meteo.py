@@ -195,6 +195,104 @@ def aggiorna_storico(giorni: int = 15) -> None:
     log.info("Storico aggiornato: %d comuni (%s)", len(cm), lim.riepilogo())
 
 
+def _a_data(x) -> dt.date | None:
+    if x is None:
+        return None
+    if isinstance(x, dt.datetime):
+        return x.date()
+    if isinstance(x, dt.date):
+        return x
+    try:
+        t = pd.Timestamp(x)
+        return None if pd.isna(t) else t.date()
+    except Exception:
+        return None
+
+
+@lru_cache(maxsize=2)
+def _ultimi_giorni(p: str, mtime: float) -> dict:
+    import pyarrow.parquet as pq
+    f = pq.ParquetFile(p)
+    out: dict[str, dt.date] = {}
+    for rg in range(f.metadata.num_row_groups):
+        t = f.read_row_group(rg, columns=["istat", "data"])
+        g = t.group_by("istat").aggregate([("data", "max")])
+        for k, d in zip(g.column("istat").to_pylist(), g.column("data_max").to_pylist()):
+            d = _a_data(d)
+            k = str(k)
+            if d is not None and (k not in out or d > out[k]):
+                out[k] = d
+    return out
+
+
+def ultimi_giorni() -> dict:
+    """(08/12/2026) Per ogni comune l'ultimo giorno del giornaliero (un row group alla volta; tenuto finché il file non
+    cambia). Vuoto se l'archivio non c'è."""
+    p = C.DATI / "giornaliero.parquet"
+    if not p.exists():
+        return {}
+    return _ultimi_giorni(str(p), p.stat().st_mtime)
+
+
+def aggiorna_storico_s3(giorni_max: int | None = None, fs=None, per_gruppo: int = 400) -> dict:
+    """(08/12/2026, Atlante meteo dettagliato) Storico giornaliero dei comuni serviti che l'API non aggiorna ogni giorno
+    (fuori da REGIONI_AGGIORNATE e dai capoluoghi): ERA5-Seamless letto dai file .om di Open-Meteo su S3 (stesse serie e
+    regole dell'API, meteo_storico.s3), stessa correzione per comune dell'archivio (parametri «era5»), stessi giorni
+    (aggrega.giornaliero), dal giorno dopo l'ultimo presente fino all'ultimo giorno intero di ERA5 su S3 (~5 giorni fa),
+    al più `giorni_max` giorni indietro. Celle dei comuni da CARTELLA_PSICRO/celle.parquet (le stesse dell'archivio
+    psicrometrico) o calcolate e tenute in DATI/s3/celle_s3.parquet."""
+    from meteo_storico import s3
+    giorni_max = giorni_max or C.STORICO_S3_GIORNI_MAX
+    tutti = comuni()
+    resto = tutti[~tutti.istat.isin(set(comuni_storico().istat))]
+    if resto.empty:
+        return {"saltato": "tutti i comuni sono aggiornati dall'API"}
+    fs = fs or s3.FSBlocchi()
+    fine = s3.fine_dati(fs, "era5")
+    fine_t = s3.EPOCA + dt.timedelta(hours=int(fine))
+    al = (fine_t - dt.timedelta(hours=22)).date()           # ultimo giorno italiano con le ore fino alle 23 locali
+    ultimi = ultimi_giorni()
+    resto = resto.assign(dopo=resto.istat.map(lambda k: ultimi.get(str(k))))
+    resto = resto[resto.dopo.isna() | (resto.dopo.map(lambda d: d is not None and d < al))]
+    if resto.empty:
+        return {"comuni": 0, "al": al.isoformat(), "nota": "già aggiornati"}
+    minimo = al - dt.timedelta(days=giorni_max - 1)
+    dal = max(minimo, min((d + dt.timedelta(days=1) for d in resto.dopo if d is not None), default=minimo))
+    # ore UTC che coprono i giorni italiani [dal, al]
+    h0 = s3._ora(dt.datetime.combine(dal, dt.time()) - dt.timedelta(hours=2))
+    h1 = min(int(fine) + 1, s3._ora(dt.datetime.combine(al, dt.time(23))) + 1)
+    pc = C.CARTELLA_PSICRO / "celle.parquet"
+    col = ["istat", "lat", "lon", "quota", "era5_land_i", "era5_land_j", "era5_land_h", "era5_i", "era5_j", "era5_h"]
+    c = pd.read_parquet(pc) if pc.exists() else None
+    if c is None or not set(col) <= set(c.columns) or not resto.istat.isin(c.istat).all():
+        c = s3.celle(fs, resto[["istat", "lat", "lon"]], C.DATI / "s3")
+    c = c[c.istat.isin(resto.istat)][col].sort_values(["lat", "lon"]).reset_index(drop=True)
+    dopo = dict(zip(resto.istat, resto.dopo))
+    pp = C.DATI / "parametri_correzione.parquet"
+    par = _parametri(pp.stat().st_mtime) if pp.exists() else pd.DataFrame()
+    par = {k: g for k, g in par[par.sorgente == "era5"].groupby("istat")} if len(par) else {}
+    tempi = pd.date_range(s3.EPOCA + dt.timedelta(hours=h0), periods=h1 - h0, freq="h", tz="UTC")
+    nuovi = []
+    for k in range(0, len(c), per_gruppo):
+        gr = c.iloc[k:k + per_gruppo].reset_index(drop=True)
+        dati = s3.era5(fs, gr, h0, h1)
+        for i, r in enumerate(gr.itertuples()):
+            df = pd.DataFrame({"time": tempi, **{v: dati[v][i].astype("float64") for v in VARIABILI}})
+            p = par.get(r.istat)
+            g = giornaliero(applica(df, p) if p is not None else df)
+            ultimo = dopo.get(r.istat)
+            g = g[(g.data >= dal) & (g.data <= al) & ((g.data > ultimo) if ultimo is not None and not pd.isna(ultimo) else True)]
+            if len(g):
+                g.insert(0, "istat", r.istat)
+                nuovi.append(g)
+        log.info("Storico da S3: %d/%d comuni", min(k + per_gruppo, len(c)), len(c))
+    righe = aggiorna_giornaliero(C.DATI / "giornaliero.parquet", pd.concat(nuovi, ignore_index=True)) if nuovi else 0
+    esito = {"comuni": int(len(c)), "dal": dal.isoformat(), "al": al.isoformat(), "righe": int(sum(len(x) for x in nuovi)),
+             "scritte": int(righe)}
+    log.info("Storico da S3: %s", esito)
+    return esito
+
+
 def aggiorna_giornaliero(p: Path, nuovi: pd.DataFrame) -> int:
     """Righe nuove (istat, data, variabili) nel giornaliero, un blocco di comuni alla volta (meteo_storico.aggrega):
     il file nazionale (~34 milioni di righe) non si carica mai tutto. Scrittura atomica: l'api legge il file vecchio

@@ -419,3 +419,26 @@ def test_contagocce(base, browser):
     assert pg.evaluate(croci) == "none"
     assert pg.errori == []
     ctx.close()
+
+
+def test_predefiniti_fermi_sull_ultimo_aggiornamento_completo(base, browser, monkeypatch):
+    """08/12/2026 (Paolo): in partenza le viste finiscono sull'ultimo periodo con i dati di tutti i punti meteo
+    (catalogo: ultimo_completo per tipo, completo_fino), non sul periodo appena chiuso."""
+    cat = json.loads(json.dumps(CATALOGO))
+    cat["periodi"]["mese"]["ultimo_completo"] = 2
+    cat["periodi"]["settimana"]["ultimo_completo"] = 1
+    cat["periodi"]["anno"]["ultimo_completo"] = 1
+    cat["completo_fino"] = "2026-10-31"
+    monkeypatch.setitem(globals(), "CATALOGO", cat)
+    chiesti = []
+    ctx, pg = _pagina(browser, chiesti)
+    pg.goto(base + "atlante-meteo.html")
+    _attendi_mappa(pg)
+    v = [u for u in chiesti if "/api/atlante/valori" in u]
+    q = parse_qs(urlparse(v[0]).query)
+    assert q["periodo"] == ["mese"] and q["da"] == ["2"] and q["a"] == ["13"]      # 12 mesi fino a ottobre
+    assert "31/10/2026" in pg.text_content("#completo-fino")
+    pg.check("input[name=periodo][value=anno]")
+    assert pg.evaluate("[EUGENIO_ATLANTE.stato.da, EUGENIO_ATLANTE.stato.a]") == [10, 1]
+    assert not pg.errori, pg.errori
+    ctx.close()

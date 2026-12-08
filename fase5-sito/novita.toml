@@ -22,6 +22,19 @@
 
 [[voce]]
 data = "2026-12-08"
+versione = "20261208c"
+titolo = "Atlante meteo dettagliato: tutta Italia anche nei periodi recenti"
+migliorato = [
+  "Clima e meteo › Atlante meteo dettagliato: anche nei periodi recenti la mappa copre tutta Italia. Prima, fuori dall'Emilia-Romagna, le ultime settimane avevano i dati solo attorno ai capoluoghi; ora lo storico di tutti i comuni si aggiorna ogni giorno da ERA5 (circa 5 giorni di ritardo).",
+  "Clima e meteo › Atlante meteo dettagliato: all'apertura le viste finiscono sull'ultimo periodo con i dati di tutti i punti meteo, e la pagina dice fino a che giorno i dati sono completi.",
+]
+collegamenti = [
+  { testo = "Atlante meteo dettagliato", indirizzo = "atlante-meteo.html" },
+  { testo = "Release v2026.12.08d su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.08d" },
+]
+
+[[voce]]
+data = "2026-12-08"
 versione = "20261208b"
 titolo = "Atlante meteo dettagliato, righello con spezzate e gomma, particelle scelte più visibili"
 nuovo = [
