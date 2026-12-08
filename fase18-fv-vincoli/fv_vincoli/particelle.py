@@ -106,25 +106,28 @@ def leggi_fogli(xml) -> list[tuple[str, tuple[float, float, float, float]]]:
     return out
 
 
-def parametri(tipo: str, s: float, o: float, n: float, e: float, inizio: int = 0) -> dict:
+def parametri(tipo: str, s: float, o: float, n: float, e: float, inizio: int = 0, quante: int = PAGINA) -> dict:
     p = {"SERVICE": "WFS", "VERSION": "2.0.0", "REQUEST": "GetFeature", "TYPENAMES": f"CP:{tipo}",
-         "BBOX": f"{s:.6f},{o:.6f},{n:.6f},{e:.6f}", "COUNT": str(PAGINA)}
+         "BBOX": f"{s:.6f},{o:.6f},{n:.6f},{e:.6f}", "COUNT": str(quante)}
     if inizio:
         p["STARTINDEX"] = str(inizio)
     return p
 
 
 def _tutte(wfs: Wfs, tipo: str, s, o, n, e) -> list[str]:
-    """Testi delle pagine di una richiesta (al più MAX_PAGINE). Una risposta non valida si ritenta una volta (il WFS a
-    volte risponde «Richiesta non valida» e poi va); se resta non valida: RuntimeError."""
-    testi, inizio = [], 0
-    for _ in range(MAX_PAGINE):
+    """Testi delle pagine di una richiesta (al più MAX_PAGINE). Una risposta non valida si ritenta (il WFS a volte risponde
+    «Richiesta non valida» e poi va); dall'08/12/2026 i tentativi chiedono pagine più piccole, perché per alcuni riquadri
+    l'Agenzia rifiuta sempre COUNT=1000 e accetta 100 (Forlì, foglio 137: «non risponde come dovrebbe» a ogni clic, segnalato
+    da Paolo); se resta non valida: RuntimeError."""
+    testi, inizio, quante = [], 0, PAGINA
+    for _ in range(MAX_PAGINE * 10):
         xml = None
-        for _prova in range(2):
-            xml = wfs(parametri(tipo, s, o, n, e, inizio))
+        for q in (quante, quante, 100, 50):
+            xml = wfs(parametri(tipo, s, o, n, e, inizio, q))
             if xml is None:
                 raise RuntimeError("cartografia catastale occupata o tetto orario raggiunto: riprova tra poco")
             if risposta_valida(xml):
+                quante = q
                 break
         if not risposta_valida(xml):
             raise RuntimeError("il servizio della cartografia catastale non risponde come dovrebbe: riprova tra poco")

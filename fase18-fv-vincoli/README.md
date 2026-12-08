@@ -520,6 +520,9 @@ I **seminativi** e gli altri soprassuoli non sono vincolati. Fonte ufficiale: il
 > server lento per qualche minuto). Ora `regioni.wfs_features_a_pagine` chiede 10 feature alla volta (`maxFeatures` +
 > `startIndex`, accettati da GeoServer anche in WFS 1.0.0, pagina ripetuta fino a 4 volte se la RSDI chiude la connessione)
 > e ogni geometria si semplifica di 0,000005° (~0,5 m: −3/4 dei vertici, area −0,004 % sui boschi veri).
+> **Particella dal clic (08/12/2026)**: per alcuni riquadri il WFS dell'Agenzia risponde sempre «Richiesta non valida» a
+> `COUNT=1000` (Forlì, foglio 137) e bene a `COUNT=100`: `_tutte` riprova con pagine da 100 e da 50 prima di dire «non risponde
+> come dovrebbe».
 > **SIN della Basilicata (08/12/2026)**: il workspace `sin` della RSDI è vuoto; `bas_sin` legge ora
 > `sin_tito:sito_di_interesse_nazionale` (perimetro del SIN di Tito, senza le aree «svincolate»). Il SIN della Val Basento non è
 > più nel WFS regionale: resta coperto dallo strato nazionale dell'ISPRA (`sin`), quando l'SDI dell'ISPRA torna a rispondere.
