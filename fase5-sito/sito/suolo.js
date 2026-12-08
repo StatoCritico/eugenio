@@ -378,7 +378,7 @@
     if (R && R.suggerimento) st.sugg = R.suggerimento(m, () => ["su-barre", "su-comuni", "su-province-clic", "confini-regioni-clic"], suggerimento);
     m.on("click", clic);
     for (const id of ["strato-barre", "strato-fondo", "strato-ortofoto"]) $(id).addEventListener("change", strati);
-    if (window.EUGENIO_RIGHELLO) window.EUGENIO_RIGHELLO.aggiungi(m, { dove: $("strati-suolo") });
+    if (window.EUGENIO_RIGHELLO) window.EUGENIO_RIGHELLO.aggiungi(m, { dove: document.querySelector(".comandi-elettricita"), prima: true });   // prima riga sotto la mappa (8/12/2026)
     ortofoto(m);
     stratiSopra(m);
     if (window.EUGENIO_ESPORTA) window.EUGENIO_ESPORTA.pulsanti($("scarica-mappa"), m, opzioniImmagine, $("messaggio-immagine"));

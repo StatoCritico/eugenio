@@ -10,6 +10,18 @@
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
   <entry>
+    <title>8 dicembre 2026 – Atlante meteo dettagliato, righello con spezzate e gomma, particelle scelte più visibili</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261208-2</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261208-2"/>
+    <updated>2026-12-08T12:00:00Z</updated>
+    <summary>Atlante meteo dettagliato, righello con spezzate e gomma, particelle scelte più visibili</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Nuovo&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Clima e meteo › Atlante meteo dettagliato: una grandezza meteo su tutta Italia a colori, settimana per settimana, mese per mese o anno per anno (media, massimo, minimo, confidenza al 95 % e al 99 %). Si scorrono i periodi con «Avanti» e «Indietro» o si animano in sequenza; le soglie mostrano solo le zone sopra o sotto un valore; il contagocce scarica la sequenza dei valori del punto meteo più vicino.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Righello di tutte le mappe: ogni clic aggiunge un vertice e dal terzo la linea diventa una spezzata, misurata per tutta la sua lunghezza; i vertici si trascinano col mouse; chiudendo la spezzata sul primo vertice si misura anche l&amp;#x27;area. Il clic destro interrompe la spezzata e il clic successivo ne comincia un&amp;#x27;altra: con più misure il riquadretto mostra quella sotto il mouse e i totali di lunghezze e aree. Un clic su un tratto tiene fisso il riquadretto.&lt;/li&gt;&lt;li&gt;Righello di tutte le mappe: nuovo pulsante gomma accanto al righello. Un clic su una misura la cancella; un doppio clic sulla gomma le cancella tutte. Righello e gomma stanno nella prima riga sotto la mappa, subito dopo i pulsanti come «Genera il 3D».&lt;/li&gt;&lt;li&gt;Mappe con le particelle catastali (Valutazione vincoli per fotovoltaico a terra, CER – Sviluppo impianti FV, Edifici pubblici): con la casella «Confini delle particelle catastali» accesa le particelle scelte si colorano piene, così risaltano tra le linee dei confini.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-collegamenti&quot;&gt;&lt;a href=&quot;https://eugenio.statocritico.it/atlante-meteo.html&quot;&gt;Atlante meteo dettagliato&lt;/a&gt; · &lt;a href=&quot;https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.08c&quot;&gt;Release v2026.12.08c su GitHub&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>8 dicembre 2026 – Confini delle particelle da lontano, ricerca per indirizzo e relazione in Word</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261208</id>
     <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261208"/>

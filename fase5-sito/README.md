@@ -103,6 +103,8 @@ sito/
                     dal vivo, cabine del comune, mappa) e analisi_pubbliche.js (energia condivisa)
   collegamento.js   «Collegamento a questa simulazione» (20/11/2026): scelte della pagina nella query string, riquadro con
                     l'indirizzo e «Copia» in fondo al pannello; inventario delle pagine qui sotto, regole in README_stile.md
+  atlante-meteo.html Clima e meteo › Atlante meteo dettagliato (06/12/2026, pubblicata con la versione 20261208b): atlante_meteo.js
+                    (superficie a colori dai punti meteo, nomi a un livello, scala, opacità, periodo), rotte /api/atlante/…
 costruisci_dpr412.py  rigenera dati/dpr412.* (Normattiva + elenchi ISTAT di comuni, soppressi e variazioni)
 abbinamento_dpr412.md scelte e casi dell'abbinamento al codice ISTAT attuale (refusi, fusioni, cambi di nome)
 costruisci_mappa.py  genera dati/mappa/ dai confini Gramscii (versione bloccata) e da comuni.parquet nazionale
@@ -214,6 +216,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `elettricita.html` | elettricita.js | a | regione o vista=italia, modo (già; dal 21/11/2026 anche `emissioni`), inizio e fine (dal 22/11/2026; `anno` dei collegamenti vecchi = un anno solo), barre, fondo, ortofoto |
 | `rete-elettrica.html` | rete_elettrica.js | a | regione, comune (già), criticita, altri, cabine, interruzioni, ortofoto; prova=1 resta |
 | `pluviometria.html` | pluviometria.js | a | durata, passo, secondi, fine (null = ultimo dato), lat, lon, pioggia, interruzioni, ortofoto (22/11/2026) |
+| `atlante-meteo.html` | atlante_meteo.js | a | grandezza, periodo, calcolo, da, a, vista, step, sotto, sopra, goccia (codice ISTAT del punto del contagocce), lat, lon, z (solo lontano dall'Italia intera), opacita, ortofoto, confini, nomi, particelle, contorni (06/12/2026, non pubblicata) |
 | `ortofoto.html` | ortofoto.js | a | lat, lon, z, fonte (già), archivio, particelle, contorni (lo spostamento manuale della foto resta nella scheda) |
 | `edifici-pubblici.html` | edifici_pubblici.js, pubblici_enti.js | a | lat, lon, z, ref o bene (già), tipi, enti, ortofoto, fonte, particelle, contorni; dal 22/11/2026 modo (`enti`), sel (chiavi degli enti nell'ordine dei colori), ruolo, natura, ordina (`colonna:asc|desc`), tipo_ente, regione_ente (secondari) |
 | `aria-trasformazioni.html` | aria_trasformazioni.js | a | comune (già), anni, inverno, estate, diagramma, uta (dati e sequenze diversi dai predefiniti, JSON compatto) |
@@ -310,6 +313,110 @@ sulla voce si apre la pagina, aprendo anche il relativo menu in alto in orizzont
 - Prove: `test_costruisci_pagine.py::test_pagina_iniziale` (parti, schede, righe, voci, redirect, novità) e
   `test_home_browser.py` (23/11: scena nella finestra e solo bersagli attivi, titoli a turno, descrizione, scheda
   flottante e menu fissato, pagina di un altro gruppo, tema chiaro e vecchi indirizzi, telefono a 375 px senza sbordare).
+
+## Righello con spezzate, aree, più misure e gomma (08/12/2026, `?v=20261208b`, release `v2026.12.08c`, richiesta di Paolo delle 12:45)
+
+`sito/righello.js` riscritto nel cuore (stessa API `EUGENIO_RIGHELLO.aggiungi(mappa, { dove, prima, dopo })`, stesse
+misure), in tutte le pagine che lo usano (Ortofoto, Edifici pubblici, Aggiungi edifici, Modelli 3D e le pagine 3D, Cabine
+primarie, Comunità energetiche, CER – Sviluppo impianti FV, Valutazione vincoli, Stato della rete elettrica, Produzione e
+consumi di elettricità, Suolo e aree agricole, Dati pluviometrici, Atlante meteo dettagliato).
+- **Più misure**: lo stato è un elenco di linee `{ punti, chiuso }` e l'indice della spezzata in corso. Clic sinistro =
+  vertice (dal terzo la linea è una spezzata, lunghezza lungo tutta la linea); clic sul primo vertice con almeno tre =
+  chiusa, con l'area; **clic destro = interrompe** la spezzata (resta misurata; una di un solo vertice si toglie) e il clic
+  successivo ne comincia un'altra (prima il clic destro azzerava tutto). Spegnendo il righello le misure si cancellano.
+- **Vertici trascinabili col mouse**: il `mousedown` su un pallino (9 px) si ferma sul contenitore in fase di cattura, così
+  MapLibre non sposta la mappa; `mousemove`/`mouseup` sul documento; il clic che segue il rilascio non aggiunge vertici
+  (`saltaClic`, azzerato al `mousedown` successivo). Col dito resta «tocco = prendi, tocco = posa» (19/11). Clic destro
+  o Esc durante lo spostamento lo annullano.
+- **Riquadretto**: passando sopra una misura (tratti entro 8 px, interno delle aree) quella misura si evidenzia (arancio,
+  più spessa) e il riquadretto ne dà lunghezza o perimetro e area; con più misure anche «(2 di 3)» e i totali
+  «Totale di N misure» (lunghezze, perimetri compresi) e «Totale dell'area / di N aree». Sopra i tratti, quando non si sta
+  disegnando, il puntatore è una **mano** (`righello-su-linea`) e un **clic sul tratto fissa** il riquadretto (resta fermo
+  muovendo il mouse; un clic altrove o Esc lo tolgono). Mentre si disegna i clic aggiungono sempre vertici.
+- **Gomma** (`button.righello-gomma`, icona disegnata, accanto al righello): spenta e grigia senza misure o col righello
+  spento; accesa (rosso chiaro), la misura sotto il mouse diventa rossa e un clic la cancella; **doppio clic sulla gomma** =
+  tutte le misure cancellate (i due clic la accendono e la spengono, il `dblclick` cancella). Clic destro o Esc la spengono.
+- **Esc** in ordine: annulla lo spostamento di un vertice, spegne la gomma, toglie il riquadretto fisso, spegne il righello.
+- **Posto**: righello e gomma nella **prima riga sotto la mappa**, dopo i pulsanti d'azione e prima di caselle, tendine e
+  cursori: nelle pagine 3D dopo «Genera il 3D» / demo (`dopo: #esci-demo`), prima delle frecce dell'ortofoto e di «Colore» /
+  «Alberi» (le frecce partono da 13rem, così a 1366 px la riga resta una); in Cabine primarie e Comunità energetiche dopo
+  «Cancella tutti» / «Togli tutte le sedi»; in CER e Vincoli in testa alla riga dell'ortofoto; nell'Atlante dopo il
+  contagocce; in rete elettrica e Dati pluviometrici in testa alle caselle (`prima: true`); in Elettricità e Suolo in testa
+  alla riga dei modi (`.comandi-elettricita`); in Ortofoto, Edifici pubblici e Aggiungi edifici nella riga propria sotto la
+  maniglia. La riga d'aiuto va **sotto** la riga dei comandi (non in mezzo alle caselle).
+- API: `misura()` dà la misura in corso (o l'ultima) con `linee` e `totale` `{ lunghezza, area, misure }`; `linee([...])` e
+  `punti(pts, chiuso)` (una sola misura) per le prove; `gomma` (pulsante), `accendiGomma(si)`, `gommaAttiva()`.
+- Prove: `test_prove_1911_browser.py::test_rete_righello_ortofoto_e_cabine_piccole` (spezzate, trascinamento, interruzione,
+  totali, mano, misura fissa, tocchi, gomma e doppio clic), `test_righello_0812_browser.py` (posto in 12 pagine; spezzata,
+  trascinamento e gomma in Modelli 3D), `test_prove_0911b_browser.py` (ordine della riga di «Genera il 3D»).
+
+## Particelle scelte col retino pieno (08/12/2026, `?v=20261208b`, richiesta di Paolo delle 13:29)
+
+Con la casella «Confini delle particelle catastali» accesa le particelle scelte hanno il riempimento pieno (altrimenti,
+sotto le linee gialle dei confini, risaltano poco). `strati_gl.js` esporta `EUGENIO_STRATI.riempi(mappa, idStrato, base,
+pieno)`: la pagina registra il suo strato `fill` delle particelle scelte con l'opacità normale e quella piena, e il modulo
+la cambia a ogni casella accesa o spenta (`m._eugenioParticelleAccese`). Usato per il terreno della Valutazione vincoli
+(`fv-terreno-fondo`, 0,12 → 0,5), i terreni trovati della CER (`cer-terreni-fondo`, 0,22 → 0,55) e la particella scelta
+degli Edifici pubblici (nuovo strato `pa-scelta-fondo`, 0 → 0,5, stesso filtro di `pa-scelta`). Prova:
+`test_righello_0812_browser.py::test_particelle_scelte_col_retino_pieno_se_i_confini_sono_accesi`.
+
+## Clima e meteo › Atlante meteo dettagliato (06/12/2026, richiesta di Paolo; `?v=20261208b`, release `v2026.12.08c`)
+
+Pagina `atlante-meteo.html` con `atlante_meteo.js`, nel menu dopo Previsioni, **non sperimentale** (niente «S» né avviso: Paolo, 06/12 alle 09:52); rotte `/api/atlante/catalogo`,
+`/punti`, `/valori` (README della fase 4, «Atlante meteo dettagliato»). Struttura delle altre pagine: mappa e comandi a sinistra,
+scelte a destra.
+- **Mappa**: si apre su tutta Italia (con `?lat=&lon=&z=` sul punto); piccola mappa accanto al titolo → regione; zoom con
+  la rotella, spostamento col mouse, rotazione spenta. Livelli dal basso: contesto Sentinel-2 e ortofoto (fonte migliore
+  nel punto, casella «Ortofoto», accesa), **colori** (sorgente MapLibre `image` id `atlante`, ridisegnata a ogni fine
+  movimento con un margine del 15 % per lato), particelle e contorni degli edifici (`strati_gl.js`, sopra i colori),
+  confini ISTAT (casella), nomi (casella). Righello, immagine scaricabile (senza i nomi, che sono marcatori HTML).
+- **Superficie**: tutti i punti meteo del server (`/api/atlante/punti`) in una griglia di celle da 25 km; da lontano ogni
+  pixel (passo 2 px) prende il valore del punto più vicino; **dallo zoom 8** (`ZOOM_INTERP`) media pesata 1/d² degli 8
+  punti più vicini (passo 3 px) e in basso a sinistra «Interpolazione attiva…». Niente colore oltre 25 km dal punto più
+  vicino e fuori dall'Italia (maschera con le regioni di `dati/mappa/italia.json`, `C.regioniItalia()` aggiunta a
+  `confini_gl.js`). **Opacità** 0–100 %, predefinita 40 %.
+- **Scala** sopra la mappa: barra a gradiente con le tacche (passo «bello»), titolo con grandezza, aggregazione, unità e
+  periodo. Scale sequenziali a una tinta, chiaro → scuro (pioggia e gradi giorno di riscaldamento blu, radiazione arancio,
+  vento acqua, neve viola, umidità verde, nuvolosità grigio-blu, gradi giorno di raffrescamento rosso); temperature
+  divergenti blu – grigio – rosso con il grigio a metà tra minimo e massimo (non a 0 °C).
+- **Valore sotto il mouse**: dopo 0,1 s di mouse fermo, sotto la mappa: coordinate, valore (con «stima interpolata» da
+  vicino) e punto meteo più vicino con la distanza. Fuori dall'Italia «nessun valore».
+- **Nomi a un livello** (marcatori HTML, pulsanti **senza riquadro**, solo testo con un alone del colore della carta per
+  leggerli senza coprire la mappa: Paolo, 06/12 alle 09:52): regioni sotto lo zoom 6,8, province fino al 9, comuni oltre (al centro
+  del comune il punto meteo); nomi sovrapposti saltati, prima i più grandi, provando sei posizioni intorno al centro. Un clic
+  su una regione la inquadra (zoom 7–8,7) e mostra **solo** le sue province; su una provincia (zoom 9,1–12) **solo** i suoi
+  comuni; su un comune lo inquadra e scrive il valore nel suo punto meteo. Tornando indietro con lo zoom o uscendo dalla
+  zona (30 % di margine) si torna ai nomi della vista.
+- **Scelte** (interfaccia rivista da Paolo il 06/12/2026 alle 09:25): grandezza (radio per gruppo, una sola); **periodo**
+  di ogni vista (Settimana, Mese, Anno); **calcolo** sui giorni del periodo (Media, Picco massimo, Picco minimo,
+  Confidenza 95 % e 99 % = percentile, Totale solo per pioggia, neve, radiazione e gradi giorno, spento per le altre);
+  **periodi da mostrare** col cursore a due indicatori (`cursore_periodo.js`; a sinistra il periodo più lontano, a destra
+  quello in corso; valori da 1 perché il modulo tratta lo 0 come «non dato»; al più 60: l'indicatore fermo segue quello che
+  si muove); predefiniti mese, media, da 12 mesi fa al mese scorso (anni: da 10 a 1). Pulsanti **Calcola** (una richiesta
+  con tutte le viste, mostra la più recente), **◀ Indietro** e **Avanti ▶** (una vista), **▶ Anima** (in ciclo dalla prima,
+  ogni **Step** secondi, predefinito 1; «❚❚ Ferma»); Indietro, Avanti e Anima calcolano da sé se le scelte sono cambiate.
+  Scala dei colori **comune a tutte le viste** (minimo e massimo della richiesta). Riepilogo della vista (giorni misurati,
+  previsti e di clima medio, minimo e massimo con il comune); CSV con una colonna per periodo (citazione in riga 1, `;` e
+  virgola decimale, licenza CC BY 4.0).
+- **Soglie** (Paolo, 06/12/2026 alle 15:01): «Soglia inferiore» e «Soglia superiore» (vuote = nessuna, virgola o punto
+  decimale); si colorano solo le zone **sotto** l'inferiore e/o **sopra** la superiore (con tutte e due: fuori dalla
+  fascia); subito, senza ricalcolare, per tutte le viste. Sulla scala la parte nascosta è grigia a strisce con il segno
+  delle soglie; nel riepilogo quanti punti meteo restano colorati; sotto il mouse «entro le soglie, non colorato»; nella
+  didascalia dell'immagine scaricata. Avviso se una soglia non è un numero o se l'inferiore è sopra la superiore;
+  cambiando grandezza le soglie si tolgono (unità diversa). «Togli le soglie».
+- **Contagocce** (Paolo, 06/12/2026 alle 15:03): pulsante sotto la mappa, primo della riga, subito prima di righello e gomma (Esc o un secondo clic lo
+  spengono; mentre è acceso i nomi lasciano passare il clic). Un clic sceglie il **punto meteo più vicino** (segnato con
+  una goccia) e a destra compare la **sequenza** dei suoi valori in tutte le viste della selezione (non interpolati), con
+  i giorni misurati/previsti/clima medio e ● per i valori oltre le soglie; un clic su una riga mostra quella vista. «Scarica
+  la sequenza del punto (CSV)»: citazione, grandezza, calcolo, punto scelto e punto meteo (ISTAT, coordinate, distanza),
+  soglie, una riga per periodo, licenza CC BY 4.0. Si aggiorna da solo a ogni «Calcola».
+  **Croci dei punti** (Paolo, 06/12 alle 15:45): col contagocce acceso uno strato `symbol` `punti-meteo` (icona
+  `croce-punto` disegnata in un canvas, niente font) segna i punti meteo con un valore nella vista;
+  `icon-allow-overlap: false`, così da lontano MapLibre ne mostra solo una parte e avvicinandosi compaiono tutte; i nomi
+  dei comuni scendono sotto il punto per non coprire la croce.
+- **Collegamento**: `?grandezza=…&periodo=…&calcolo=…&da=K1&a=K2&vista=N&step=…&sotto=…&sopra=…&goccia=ISTAT&lat=…&lon=…&z=…&opacita=…&ortofoto=0|1&confini=0|1&nomi=0|1`
+  (la vista della mappa solo lontano dall'Italia intera).
+- Prove: `tests/test_atlante_browser.py` (punti sintetici per tutti i comuni dai file `dati/mappa`, rotte intercettate).
 
 ## Clima e meteo › Dati pluviometrici (22/11/2026, richiesta di Paolo; sperimentale, release `v2026.11.22b`, versione 20261122b)
 

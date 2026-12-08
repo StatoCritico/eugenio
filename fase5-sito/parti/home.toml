@@ -35,6 +35,7 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "dati.html" = "meteo orario e giornaliero e gradi giorno da scaricare in CSV o Excel"
 "legge10.html" = "gradi giorno, zona climatica e temperature di progetto degli ultimi anni, accanto ai valori di legge"
 "pluviometria.html" = "la pioggia misurata in Italia su una mappa che si anima fino a 7 giorni indietro"
+"atlante-meteo.html" = "una grandezza meteo su tutta Italia a colori, per il periodo che scegli, dal 2015 al prossimo mese"
 "previsioni.html" = "dall'export del contatore ai consumi dei prossimi giorni o mesi, con il meteo previsto"
 "edificio-clima.html" = "come sono cambiati i gradi giorno dal 1940"
 "dati-per-email.html" = "il riepilogo mensile della regione, le previsioni della settimana e gli avvisi meteo"
@@ -79,7 +80,7 @@ pagine = ["previsioni.html", "legge10.html", "dati.html", "edificio-clima.html",
 gruppo = "clima"
 titolo = "Dati pluviometrici"
 descrizione = "La pioggia misurata dai radar e dai pluviometri della Protezione Civile e i dati orari delle rianalisi meteo."
-pagine = ["pluviometria.html", "dati.html", "legge10.html"]
+pagine = ["pluviometria.html", "atlante-meteo.html", "dati.html", "legge10.html"]
 
 [parti.territorio]
 gruppo = "patrimonio"

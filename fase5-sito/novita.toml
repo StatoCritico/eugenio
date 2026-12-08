@@ -22,6 +22,23 @@
 
 [[voce]]
 data = "2026-12-08"
+versione = "20261208b"
+titolo = "Atlante meteo dettagliato, righello con spezzate e gomma, particelle scelte più visibili"
+nuovo = [
+  "Clima e meteo › Atlante meteo dettagliato: una grandezza meteo su tutta Italia a colori, settimana per settimana, mese per mese o anno per anno (media, massimo, minimo, confidenza al 95 % e al 99 %). Si scorrono i periodi con «Avanti» e «Indietro» o si animano in sequenza; le soglie mostrano solo le zone sopra o sotto un valore; il contagocce scarica la sequenza dei valori del punto meteo più vicino.",
+]
+migliorato = [
+  "Righello di tutte le mappe: ogni clic aggiunge un vertice e dal terzo la linea diventa una spezzata, misurata per tutta la sua lunghezza; i vertici si trascinano col mouse; chiudendo la spezzata sul primo vertice si misura anche l'area. Il clic destro interrompe la spezzata e il clic successivo ne comincia un'altra: con più misure il riquadretto mostra quella sotto il mouse e i totali di lunghezze e aree. Un clic su un tratto tiene fisso il riquadretto.",
+  "Righello di tutte le mappe: nuovo pulsante gomma accanto al righello. Un clic su una misura la cancella; un doppio clic sulla gomma le cancella tutte. Righello e gomma stanno nella prima riga sotto la mappa, subito dopo i pulsanti come «Genera il 3D».",
+  "Mappe con le particelle catastali (Valutazione vincoli per fotovoltaico a terra, CER – Sviluppo impianti FV, Edifici pubblici): con la casella «Confini delle particelle catastali» accesa le particelle scelte si colorano piene, così risaltano tra le linee dei confini.",
+]
+collegamenti = [
+  { testo = "Atlante meteo dettagliato", indirizzo = "atlante-meteo.html" },
+  { testo = "Release v2026.12.08c su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.08c" },
+]
+
+[[voce]]
+data = "2026-12-08"
 versione = "20261208a"
 titolo = "Confini delle particelle da lontano, ricerca per indirizzo e relazione in Word"
 migliorato = [

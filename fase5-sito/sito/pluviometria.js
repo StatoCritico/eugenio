@@ -163,7 +163,7 @@
     $("fine").addEventListener("input", () => periodo());
     $("fine").addEventListener("change", () => { if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna(); });
     $("avvia").addEventListener("click", avvia);
-    if (window.EUGENIO_RIGHELLO) st.righello = window.EUGENIO_RIGHELLO.aggiungi(m, { dove: $("strati-pioggia") });
+    if (window.EUGENIO_RIGHELLO) st.righello = window.EUGENIO_RIGHELLO.aggiungi(m, { dove: $("strati-pioggia"), prima: true });
     ortofoto(m);
     stratiSopra(m);
     if (window.EUGENIO_ESPORTA) window.EUGENIO_ESPORTA.pulsanti($("scarica-mappa"), m, opzioniImmagine, $("messaggio-immagine"));

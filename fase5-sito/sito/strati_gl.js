@@ -13,6 +13,19 @@
   const C = () => window.EUGENIO_CONFINI;
   function h(tag, cls, t) { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined) e.textContent = t; return e; }
   const vuota = () => ({ type: "FeatureCollection", features: [] });
+  // (08/12/2026, richiesta di Paolo delle 13:29) particelle scelte con il «retino pieno» quando i confini delle particelle
+  // sono accesi (altrimenti, con le linee gialle sopra l'ortofoto, risaltano poco): le pagine registrano i loro strati
+  // di riempimento delle particelle scelte con EUGENIO_STRATI.riempi(mappa, id, base, pieno) e questo modulo ne cambia
+  // l'opacità a ogni casella accesa o spenta.
+  function applicaRiempimenti(m) {
+    const si = !!m._eugenioParticelleAccese;
+    for (const [id, [base, pieno]] of m._eugenioRiempi || []) if (m.getLayer(id)) m.setPaintProperty(id, "fill-opacity", si ? pieno : base);
+  }
+  function riempi(m, id, base, pieno = 0.5) {
+    if (!m) return;
+    (m._eugenioRiempi || (m._eugenioRiempi = new Map())).set(id, [base, pieno]);
+    applicaRiempimenti(m);
+  }
   const tessera = (lon, lat, z) => {
     const n = 2 ** z, x = Math.floor((lon + 180) / 360 * n);
     const y = Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n);
@@ -140,7 +153,10 @@
       avvisiZoom();
     }
 
-    cP.addEventListener("change", () => { st.particelle = cP.checked; vedi("strato-particelle", cP.checked); legenda(); });
+    cP.addEventListener("change", () => {
+      st.particelle = cP.checked; vedi("strato-particelle", cP.checked); legenda();
+      m._eugenioParticelleAccese = cP.checked; applicaRiempimenti(m);
+    });
     cE.addEventListener("change", () => { st.edifici = cE.checked; scegliEdifici(); });
     m.on("moveend", () => { if (st.edifici) scegliEdifici(); else legenda(); });
     // fine della pausa dopo un limite orario (protezione.js): si richiedono le tessere OSM mancanti
@@ -166,8 +182,9 @@
       return true;
     }
     legenda();
+    m._eugenioParticelleAccese = cP.checked; applicaRiempimenti(m);
     return { stato: st, righe, alza, accendi, legenda };
   }
 
-  window.EUGENIO_STRATI = { aggiungi };
+  window.EUGENIO_STRATI = { aggiungi, riempi };
 })();

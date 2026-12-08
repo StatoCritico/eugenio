@@ -1429,6 +1429,9 @@ a.voce-novita.con-novita::after { content: ""; display: inline-block; width: .45
    frecce prendono solo il loro spazio (la scritta si accorcia con i puntini se serve) e il gruppo del colore va a capo
    intero con la colonna stretta */
 .comandi-edificio > #sposta-ortofoto { flex: 0 1 auto; }
+/* (8/12/2026) con righello e gomma dopo «Genera il 3D» la riga a 1366 px resta una sola: le frecce partono da 13rem e la
+   scritta dello stato dell'ortofoto si accorcia (testo intero nel title) */
+.comandi-edificio > #sposta-ortofoto { flex: 0 1 13rem; }
 .comandi-edificio > .aspetto-3d { display: inline-flex; flex: 0 1 auto; flex-wrap: wrap; gap: var(--s2); margin: 0; min-width: 0; }
 .comandi-edificio > .aspetto-3d > * { margin: 0; }
 .comandi-edificio .sposta-ortofoto .sposta-stato { max-width: 10rem; }
@@ -1834,13 +1837,22 @@ table.sedi-cer .origine-cabina { font-style: italic; }
    (si leggono sull'ortofoto e sullo sfondo chiaro), riquadretto con lunghezza e area */
 .righello-riga { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s2) 0 0; }
 .righello-gruppo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
-.bottone.righello { min-height: 2.25rem; min-width: 2.5rem; padding: .3rem .55rem; display: inline-flex; align-items: center; justify-content: center; }
-.bottone.righello .icona-righello { flex: 0 0 auto; }
+.bottone.righello, .bottone.righello-gomma { min-height: 2.25rem; min-width: 2.5rem; padding: .3rem .55rem; display: inline-flex; align-items: center; justify-content: center; }
+.bottone.righello .icona-righello, .bottone.righello-gomma .icona-righello { flex: 0 0 auto; }
 .bottone.righello[aria-pressed="true"], .bottone.righello[aria-pressed="true"]:hover { background: #ffd23f; border-color: #1a1a1a; color: #1a1a1a; }
+/* gomma (8/12/2026): accesa in rosso chiaro; spenta e grigia finché non ci sono misure */
+.bottone.righello-gomma[aria-pressed="true"], .bottone.righello-gomma[aria-pressed="true"]:hover { background: #ffb4a8; border-color: #1a1a1a; color: #1a1a1a; }
+.bottone.righello-gomma:disabled { opacity: .45; cursor: not-allowed; }
+.righello-gruppo .righello-gomma { margin-left: calc(-1 * var(--s1)); }
 .righello-aiuto { font-size: var(--c-xs); max-width: 40rem; }
+.righello-aiuto.righello-aiuto-riga { display: block; max-width: none; margin: var(--s1) 0 0; }
 .righello-aiuto[hidden] { display: none; }
 .mappa.righello-attivo .maplibregl-canvas { cursor: crosshair !important; }
 .mappa.righello-attivo.righello-su-punto .maplibregl-canvas, .mappa.righello-preso .maplibregl-canvas { cursor: move !important; }
+.mappa.righello-attivo.righello-trascina .maplibregl-canvas { cursor: grabbing !important; }
+.mappa.righello-attivo.righello-su-linea .maplibregl-canvas { cursor: pointer !important; }      /* mano sopra i tratti */
+.etichetta-mappa.righello-etichetta .righello-totale { border-top: 1px solid rgba(0, 0, 0, .25); margin-top: .2rem; padding-top: .15rem; font-weight: 600; }
+.etichetta-mappa.righello-etichetta .righello-nota { font-size: .85em; opacity: .75; }
 .etichetta-mappa.righello-etichetta { z-index: 3; }
 .mappa.righello-attivo .etichetta-mappa:not(.righello-etichetta) { display: none !important; }   /* riquadretti della pagina: non sopra la misura */
 .etichetta-mappa.righello-etichetta div { color: var(--inchiostro); }
@@ -2217,3 +2229,65 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 /* (08/12/2026) Valutazione vincoli FV: indirizzo del terreno sotto le righe delle particelle */
 .campo-indirizzo-terreno { display: block; margin: .5rem 0; font-weight: 600; }
 .campo-indirizzo-terreno input { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; font-weight: 400; }
+/* Clima e meteo › Atlante meteo (06/12/2026): scala dei colori sopra la mappa, avviso d'interpolazione in basso a
+/* Clima e meteo › Atlante meteo dettagliato (06/12/2026): scala dei colori sopra la mappa, avviso d'interpolazione in basso a
+   sinistra dentro la mappa, valore sotto il mouse sotto la mappa, nomi a un livello (marcatori), opacità dei colori */
+@media (min-width: 861px) { .pagina-atlante .mappa-area > * { flex-shrink: 0; } }
+.pagina-atlante .mappa-area .mappa-dettaglio { flex: none; position: relative; }
+.scala-atlante { margin: var(--s2) 0 var(--s1); min-height: 3.4rem; }
+.scala-atlante .scala-titolo { margin: 0 0 .25rem; font-weight: 600; font-size: var(--c-s, .9rem); }
+.scala-barra { height: 14px; border-radius: 4px; border: 1px solid var(--linea); }
+.scala-tacche { position: relative; height: 1.2rem; margin: 2px .6rem 0; font-size: .78rem; color: var(--tenue); }
+.scala-tacca { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scala-tacca::before { content: ""; position: absolute; left: 50%; top: -4px; height: 4px; border-left: 1px solid var(--tenue); }
+.scala-nota { margin: .2rem 0 0; }
+.avviso-interpolazione { position: absolute; left: 8px; bottom: 34px; z-index: 3; margin: 0; padding: .25rem .55rem; max-width: 70%;
+  font-size: .8rem; border-radius: 4px; background: color-mix(in srgb, var(--foglio) 88%, transparent); color: var(--inchiostro);
+  border: 1px solid var(--linea); pointer-events: none; }
+.valore-atlante { margin: var(--s1) 0 0; min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.comandi-atlante { align-items: center; }
+.opacita-atlante { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.opacita-atlante input[type="range"] { width: 9rem; }
+.opacita-atlante output { min-width: 3.2rem; font-variant-numeric: tabular-nums; }
+/* nomi senza riquadro (Paolo, 06/12/2026 alle 09:52: «non devono coprire la mappa»): solo testo con un alone del colore
+   della carta, così si leggono su colori, ortofoto e confini senza nascondere quello che c'è sotto */
+.etichetta-atlante { font: 600 .74rem/1.15 var(--testo, inherit); padding: 0 .15rem; margin: 0; cursor: pointer; white-space: nowrap;
+  color: var(--inchiostro); background: none; border: 0; border-radius: 2px;
+  text-shadow: 0 0 2px var(--carta), 0 0 2px var(--carta), 0 0 3px var(--carta), 1px 1px 1px var(--carta), -1px -1px 1px var(--carta); }
+.etichetta-atlante:hover, .etichetta-atlante:focus-visible { color: var(--primario); text-decoration: underline; outline: none; }
+.etichetta-atlante.livello-regione { font-size: .82rem; font-weight: 700; letter-spacing: .02em; }
+.etichetta-atlante.livello-provincia { font-size: .78rem; }
+.etichetta-atlante.livello-comune { font-weight: 500; font-size: .7rem; }
+.scelta-grandezza .scelta-gruppo { margin: var(--s2) 0 .15rem; font-weight: 600; font-size: .85rem; color: var(--tenue); }
+.scelta-grandezza .scelta-voci { display: flex; flex-direction: column; gap: .15rem; }
+.periodi-pronti { flex-wrap: wrap; gap: var(--s1); margin-bottom: var(--s2); }
+.periodi-pronti .bottone[aria-pressed="true"] { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); }
+.pagina-atlante .cursore-periodo { width: 100%; }
+.pagina-atlante #tipo-periodo { margin-bottom: var(--s2); }
+.pagina-atlante #tipo-periodo label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+.pagina-atlante #tipo-periodo input, .scelta-calcolo input { accent-color: var(--primario); }
+.scelta-calcolo { display: flex; flex-direction: column; gap: .2rem; }
+.scelta-calcolo .spento { opacity: .5; }
+.comandi-viste { flex-wrap: wrap; gap: var(--s1); align-items: center; margin-top: var(--s2); }
+.comandi-viste input[type="number"] { width: 4.2rem; }
+.vista-corrente { font-weight: 600; margin: var(--s2) 0 0; min-height: 1.4em; }
+.comandi-viste label { display: inline-flex; align-items: center; gap: .35rem; flex-direction: row; white-space: nowrap; }
+/* Atlante meteo dettagliato: soglie (06/12/2026, 15:01) */
+.campi-soglie { flex-wrap: wrap; gap: var(--s1) var(--s2); align-items: center; }
+.campi-soglie label { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.campi-soglie input { width: 6rem; }
+.scala-nascosta { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--carta) 85%, #888) 0 4px, color-mix(in srgb, var(--carta) 60%, #888) 4px 8px); opacity: .92; }
+.scala-soglia { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px solid var(--inchiostro); transform: translateX(-1px); }
+/* Atlante meteo dettagliato: contagocce (06/12/2026, 15:03) */
+.bottone.contagocce { display: inline-flex; align-items: center; gap: .3rem; }
+.bottone.contagocce svg { width: 1em; height: 1em; }
+.bottone.contagocce[aria-pressed="true"] { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); color: var(--primario); }
+.segno-goccia { display: block; width: 14px; height: 20px; cursor: default;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 34'%3E%3Cpath d='M12 1C16 8 22 14 22 21a10 10 0 0 1-20 0C2 14 8 8 12 1z' fill='%23e8553d' stroke='white' stroke-width='2'/%3E%3C/svg%3E"); }
+.tabella-goccia { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: var(--s1); }
+.tabella-goccia th, .tabella-goccia td { padding: .2rem .4rem; border-bottom: 1px solid var(--linea); text-align: left; }
+.tabella-goccia td.numero { text-align: right; font-variant-numeric: tabular-nums; }
+.tabella-goccia tbody tr { cursor: pointer; }
+.tabella-goccia tr.vista-attuale td { font-weight: 700; background: color-mix(in srgb, var(--primario) 12%, transparent); }
+#goccia { max-height: 22rem; overflow-y: auto; }
+.con-contagocce .etichetta-atlante { pointer-events: none; }   /* col contagocce acceso il clic sui nomi va alla mappa */

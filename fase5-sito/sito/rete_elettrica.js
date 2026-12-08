@@ -149,7 +149,7 @@
     m.on("click", clic);
     for (const id of Object.values(CASELLE)) if ($(id)) $(id).addEventListener("change", strati);
     strati();
-    if (window.EUGENIO_RIGHELLO) window.EUGENIO_RIGHELLO.aggiungi(m, { dove: $("strati-rete") });     // righello (19/11/2026)
+    if (window.EUGENIO_RIGHELLO) window.EUGENIO_RIGHELLO.aggiungi(m, { dove: $("strati-rete"), prima: true });     // righello (19/11/2026)
     ortofoto(m);
     stratiSopra(m);
     if (window.EUGENIO_ESPORTA) window.EUGENIO_ESPORTA.pulsanti($("scarica-mappa"), m, opzioniImmagine, $("messaggio-immagine"));
