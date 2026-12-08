@@ -35,6 +35,9 @@ riquadro = [6.6, 35.4, 18.6, 47.1]
 contorni = true
 colore = "#ffd400"
 metatessera = 2
+zoom_pieno = 17                    # 08/12/2026: l'Agenzia disegna le particelle solo a scala di dettaglio; sotto lo 17
+                                   # il server chiede l'immagine più grande (fino a 2048 px) e la riduce tenendo le linee
+revisione = "2"                    # nuove tessere nei browser (prima a zoom 14–16 arrivavano vuote)
 legenda = "linee e numeri gialli: confini e numeri delle particelle catastali (mappa catastale: scarti di 1–5 m rispetto a DBTR e foto sono normali)"
 nota = "Non copre Trento, Bolzano e i comuni con il catasto tavolare. Non sostituisce visure ed estratti di mappa ufficiali."
 ritmo = { al_secondo = 2, all_ora = 2000 }

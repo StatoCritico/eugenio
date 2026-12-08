@@ -99,7 +99,7 @@ def _riga(pg, i, comune, foglio, particella):
 def test_casella_cer(browser, base):
     ctx, pg = _apri(browser, base)
     assert pg.locator(".rete-prova").is_visible()                       # dati sintetici dichiarati
-    assert not pg.locator("#cer").is_disabled()                          # 900 kWp: attiva
+    assert not pg.locator("#cer").is_disabled()                          # 999 kWp (predefinita dall'08/12/2026): attiva
     pg.check("#cer")
     pg.fill("#potenza", "1000")                                          # 1 MWp esatto: non vale più
     assert pg.locator("#cer").is_disabled() and not pg.locator("#cer").is_checked()
@@ -214,7 +214,7 @@ def test_analisi_relazione_e_collegamento(browser, base):
     assert "regione=" not in pg.evaluate("location.search")             # la regione della piccola mappa non va nel collegamento
     assert re.search(r"252\.008 m²", testo)                              # punto delle migliaia
     corpo = pg.evaluate(f"{S}.st.corpo")
-    assert corpo["cer"] is True and corpo["potenza_kwp"] == 900 and [p["particella"] for p in corpo["particelle"]] == ["140", "141"]
+    assert corpo["cer"] is True and corpo["potenza_kwp"] == 999 and [p["particella"] for p in corpo["particelle"]] == ["140", "141"]
     assert corpo["particelle"][0]["comune"] == "099014"
     # relazione PDF (in prova: PDF sintetico fatto nel browser)
     with pg.expect_download() as d:
@@ -225,7 +225,7 @@ def test_analisi_relazione_e_collegamento(browser, base):
     # collegamento: solo dati catastali e opzioni, poi pagina nuova che rifà l'analisi
     pg.wait_for_function("/calcolato=1/.test(document.getElementById('collegamento-indirizzo').value)", timeout=10000)
     link = pg.input_value("#collegamento-indirizzo")
-    assert "p=099014**73*140_099014**73*141" in link and "cer=1" in link and "kwp=900" in link
+    assert "p=099014**73*140_099014**73*141" in link and "cer=1" in link and "kwp=999" in link
     ctx.close()
     ctx, pg = _apri(browser, base, query="?" + link.split("?", 1)[1])
     pg.wait_for_function(f"{S}.st.esito", timeout=30000)
@@ -285,6 +285,42 @@ def test_scegli_sulla_mappa_e_telefono(browser, base):
     pg.click("#analizza")
     pg.wait_for_function(f"{S}.st.esito", timeout=30000)
     assert not pg.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_trova_indirizzo(browser, base):
+    """08/12/2026 (Paolo): senza dati catastali «Trova sulla mappa» cerca l'indirizzo (come nelle pagine degli edifici):
+    trovato → mappa sul punto con il segnaposto e «Scegli sulla mappa»; non trovato → comune."""
+    import json as J
+    risposte = {"Viale Ghirotti 286": {"righe": [{"lat": 44.1326, "lon": 12.2597, "esito": "ok", "indirizzo_trovato": "VIALE GIOVANNI GHIROTTI 286",
+                                               "comune_catasto": "CESENA", "fonte_punto": "ANNCSU", "mappale": "", "foglio_catasto": ""}]},
+                "via che non c'è": {"righe": [{"esito": "non_trovato", "lat": None, "lon": None, "nota": "via non trovata"}]}}
+    def patrimonio(route):
+        testo = route.request.post_data_buffer.decode("utf-8", "replace")
+        chiave = next(k for k in risposte if k in testo)
+        route.fulfill(status=200, content_type="application/json", body=J.dumps(risposte[chiave]))
+    ctx, pg = _apri(browser, base)
+    pg.route("**/api/patrimonio", patrimonio)
+    assert pg.input_value("#potenza") == "999"                         # (08/12/2026) potenza predefinita
+    r = pg.locator("#righe-particelle .riga-particella").nth(0).locator("input")
+    r.nth(0).fill("Cesena"); r.nth(2).fill(""); r.nth(3).fill("")
+    pg.fill("#terreno-indirizzo", "Viale Ghirotti 286")
+    pg.click("#trova-particelle")
+    pg.wait_for_function("() => /Trovato: VIALE GIOVANNI GHIROTTI 286, CESENA/.test(document.getElementById('messaggio-terreno').textContent)", timeout=15000)
+    pg.wait_for_function(f"() => !{S}.st.det.isMoving() && {S}.st.det.getZoom() > 15", timeout=10000)
+    c = pg.evaluate(f"() => [{S}.st.det.getCenter().lng, {S}.st.det.getCenter().lat]")
+    assert abs(c[0] - 12.2597) < 0.01 and abs(c[1] - 44.1326) < 0.01, c
+    assert pg.locator("#mappa-dettaglio .maplibregl-marker").count() == 1
+    assert pg.get_attribute("#modo-mappa", "aria-pressed") == "true"
+    # indirizzo non trovato: la mappa va sul comune
+    pg.fill("#terreno-indirizzo", "via che non c'è")
+    pg.click("#trova-particelle")
+    pg.wait_for_function("() => /non trovato \\(o senza coordinate\\): la mappa è sul comune/.test(document.getElementById('messaggio-terreno').textContent)", timeout=15000)
+    # con foglio e particella vale il catasto, l'indirizzo non si cerca
+    _riga(pg, 0, "Rimini", "73", "140")
+    pg.click("#trova-particelle")
+    pg.wait_for_function("() => /Particella trovata/.test(document.getElementById('messaggio-terreno').textContent)", timeout=15000)
     assert not pg.errori, pg.errori
     ctx.close()
 

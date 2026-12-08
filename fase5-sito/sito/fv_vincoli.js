@@ -16,7 +16,7 @@
 //     sulla mappa, al server e nei file solo il codice; area utile nei due scenari FV a terra / agrivoltaico; tabella per
 //     particella), «Dove sono i vincoli?» (gruppi con i semafori), «Cosa c'è intorno?» (impianti esistenti per fascia, OSM
 //     e TZ-SAM sommati senza doppioni; cabina primaria più vicina; producibilità); poi le verifiche NON fatte e le fonti.
-//     «Scarica la relazione (PDF)» → POST /api/fv-vincoli/relazione?formato=pdf con lo stesso corpo (e la lettura scelta);
+//     «Scarica la relazione (PDF)» e, dall'08/12/2026, «(Word)» → POST /api/fv-vincoli/relazione?formato=pdf|docx con lo stesso corpo (e la lettura scelta);
 //     «Scarica i numeri (CSV)» con la licenza scritta nel file (CC BY 4.0, CC BY-SA 4.0 solo se alluvioni ISPRA o IFFI
 //     trovano qualcosa, D16; con numeri TZ-SAM «CC BY 4.0*» e la nota CC BY-NC) e la concorrenza (D4: solo numeri aggregati);
 //     «Scarica l'area utile (GeoJSON)» solo se nessuno strato a licenza chiusa la taglia (V3). Classi delle aree idonee
@@ -434,10 +434,47 @@
     messaggio("messaggio-terreno", `Comune di ${c.nome}: scegli la particella sulla mappa («Scegli sulla mappa») o scrivi foglio e particella.`);
     return true;
   }
+  // (08/12/2026, Paolo) senza dati catastali «Trova sulla mappa» cerca l'indirizzo come nelle pagine degli edifici
+  // (cerca_luogo.js, /api/patrimonio): trovato → la mappa va lì con lo zoom della ricerca e un segnaposto; non trovato →
+  // centro del comune; più vie possibili → si sceglie. Poi la particella si prende con un clic («Scegli sulla mappa»).
+  async function trovaIndirizzo() {
+    const ind = $("terreno-indirizzo").value.trim();
+    const r = st.righe.find((x) => x.comune.value.trim());
+    const comune = r ? r.comune.value.trim().replace(/\s*\([A-Z]{2}\)\s*$/, "") : "";
+    const CE = window.EUGENIO_CERCA, m = st.det;
+    if (!ind || !CE || !m) return false;
+    messaggio("messaggio-terreno", "Cerco l'indirizzo…");
+    const vai = (lon, lat, riga, testo) => {
+      CE.inquadra(m, lon, lat, riga || {});
+      if (!st.segnaposto) st.segnaposto = new maplibregl.Marker({ color: "#e5533d" });
+      st.segnaposto.setLngLat([lon, lat]).addTo(m);
+      modo("mappa");
+      messaggio("messaggio-terreno", `${testo} Fai clic sul terreno per prendere la particella (Maiuscolo + clic per aggiungerne altre).`);
+    };
+    let x = null;
+    try { x = await CE.cerca({ indirizzo: ind, comune }, (lon, lat, riga) => vai(lon, lat, riga, `Scelta: ${riga.indirizzo_trovato || ind}.`)); } catch { x = null; }
+    if (x && x.scelta) {
+      const box = $("messaggio-terreno"); box.textContent = `«${ind}» non è una sola via${comune ? ` a ${comune}` : ""}: scegli quella giusta. `;
+      box.classList.remove("errore");
+      x.scelta.forEach((c) => { const b = h("button", "bottone secondario", c.testo); b.type = "button"; b.addEventListener("click", () => vai(c.lon, c.lat, c.riga, `Scelta: ${c.testo}.`)); box.appendChild(b); });
+      return true;
+    }
+    if (!x || !Number.isFinite(+x.lon) || !Number.isFinite(+x.lat)) {
+      if (comune) { await trovaComune(); messaggio("messaggio-terreno", `Indirizzo «${ind}» non trovato (o senza coordinate): la mappa è sul comune. Scegli il terreno sulla mappa.`, true); }
+      else messaggio("messaggio-terreno", `Indirizzo «${ind}» non trovato: scrivi anche il comune.`, true);
+      return true;
+    }
+    const riga = x.riga || {};
+    if (riga.centro_comune) { await trovaComune(); messaggio("messaggio-terreno", `Indirizzo «${ind}» non trovato (o senza coordinate): la mappa è sul comune. Scegli il terreno sulla mappa.`, true); return true; }
+    const dove = [riga.indirizzo_trovato, riga.comune_catasto].filter(Boolean).join(", ") || ind;
+    vai(+x.lon, +x.lat, riga, `Trovato: ${dove}${riga.fonte_testo ? ` (fonte: ${riga.fonte_testo})` : ""}.`);
+    return true;
+  }
   async function trova(inquadra = true) {
     const valide = righeValide();
+    if (!valide.length && inquadra && $("terreno-indirizzo").value.trim()) { await trovaIndirizzo(); return false; }
     if (!valide.length && inquadra && st.righe.some((r) => r.comune.value.trim() && !r.foglio.value.trim() && !r.particella.value.trim())) { await trovaComune(); return false; }
-    if (!valide.length) { messaggio("messaggio-terreno", "Scrivi comune, foglio e particella di almeno un terreno (o solo il comune, per vederlo sulla mappa), o sceglilo sulla mappa.", true); return false; }
+    if (!valide.length) { messaggio("messaggio-terreno", "Scrivi comune, foglio e particella di almeno un terreno (o l'indirizzo, o solo il comune, per vederli sulla mappa), o sceglilo sulla mappa.", true); return false; }
     let errori = 0;
     $("trova-particelle").disabled = true;
     try {
@@ -458,7 +495,8 @@
   const superficie = () => st.righe.filter((r) => r.feature).reduce((a, r) => a + (+r.feature.properties.area_m2 || 0), 0);
   $("aggiungi-particella").addEventListener("click", () => { const p = st.righe[st.righe.length - 1]; const r = aggiungiRiga({ comune: p ? p.comune.value : "" }); r.foglio.focus(); });
   $("trova-particelle").addEventListener("click", () => trova());
-  $("svuota-particelle").addEventListener("click", () => { svuota(); aggiungiRiga(); invalida(); aggiornaCollegamento(); });
+  $("svuota-particelle").addEventListener("click", () => { svuota(); $("terreno-indirizzo").value = ""; if (st.segnaposto) st.segnaposto.remove(); aggiungiRiga(); invalida(); aggiornaCollegamento(); });
+  $("terreno-indirizzo").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); trova(); } });
   function svuota() { st.righe.forEach((r) => r.el.remove()); st.righe = []; disegnaTerreno(); }
   function modo(m) {
     st.modo = m;
@@ -517,7 +555,7 @@
     return { valori: u };
   }
   const numeroCampo = (id, def, min, max) => { const v = Number($(id).value); return Number.isFinite(v) && $(id).value !== "" ? Math.min(max, Math.max(min, v)) : def; };
-  function invalida() { if (st.esito) { for (const id of ["scarica-relazione", "scarica-numeri", "scarica-utile"]) $(id).disabled = true; $("confronto-pdf").disabled = true; $("motivo-utile").textContent = ""; messaggio("messaggio-relazione", "Hai cambiato i dati: premi di nuovo «Analizza» per la relazione e i file."); } }
+  function invalida() { if (st.esito) { for (const id of ["scarica-relazione", "scarica-relazione-docx", "scarica-numeri", "scarica-utile"]) $(id).disabled = true; $("confronto-pdf").disabled = true; $("motivo-utile").textContent = ""; messaggio("messaggio-relazione", "Hai cambiato i dati: premi di nuovo «Analizza» per la relazione e i file."); } }
 
   // area convenzionale del GSE dal browser (solo con la CER): codice al server, poligono solo sulla mappa
   async function areaGse() {
@@ -642,7 +680,7 @@
       st.impianti.clear(); st.gem = null;
       $("barra-analisi").style.width = "100%";
       messaggio("messaggio-analisi", `Analisi fatta: ${st.esito.giudizio}.`);
-      $("scarica-relazione").disabled = false; $("scarica-numeri").disabled = false; messaggio("messaggio-relazione", "");
+      $("scarica-relazione").disabled = false; $("scarica-relazione-docx").disabled = false; $("scarica-numeri").disabled = false; messaggio("messaggio-relazione", "");
       nelConfronto(st.esito, st.corpo);
       esiti(); disegna(); inquadra();
     } catch (e) {
@@ -909,15 +947,16 @@
     box.appendChild(h("p", "aiuto avvertenza-vincoli", d.avvertenza || ""));
     confronto();
   }
-  $("scarica-relazione").addEventListener("click", async () => {
+  // (08/12/2026, Paolo: «permetti anche di scaricare la relazione in docx») stessa relazione anche in Word, da completare
+  async function scaricaRelazione(formato) {
     if (!st.esito || !st.corpo) return;
-    const b = $("scarica-relazione"); b.disabled = true;
-    messaggio("messaggio-relazione", "Preparo la relazione in PDF…");
+    const b = $(formato === "docx" ? "scarica-relazione-docx" : "scarica-relazione"); b.disabled = true;
+    messaggio("messaggio-relazione", `Preparo la relazione in ${formato === "docx" ? "Word" : "PDF"}…`);
     try {
-      let blob, nome = "vincoli_fv.pdf";
-      if (R.PROVA) { st.ultimaRelazione = corpoRelazione(); blob = pdfProva(); }
+      let blob, nome = `vincoli_fv.${formato}`;
+      if (R.PROVA) { st.ultimaRelazione = corpoRelazione(); st.ultimoFormato = formato; blob = formato === "docx" ? new Blob(["PK prova"], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }) : pdfProva(); }
       else {
-        const r = await fetch("/api/fv-vincoli/relazione?formato=pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpoRelazione()) });
+        const r = await fetch(`/api/fv-vincoli/relazione?formato=${formato}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpoRelazione()) });
         valutazioniRimaste(r.headers.get("X-EuGEnio-Valutazioni"));
         if (!r.ok) { const d = await r.json().catch(() => null); throw new Error(erroreRisposta(r, d)); }
         blob = await r.blob();
@@ -927,7 +966,9 @@
       messaggio("messaggio-relazione", `Download avviato: ${nome}.`);
     } catch (e) { messaggio("messaggio-relazione", `Relazione non preparata: ${e.message}.`, true); }
     finally { b.disabled = false; }
-  });
+  }
+  $("scarica-relazione").addEventListener("click", () => scaricaRelazione("pdf"));
+  $("scarica-relazione-docx").addEventListener("click", () => scaricaRelazione("docx"));
 
   // ================================================================== file scaricabili (V3 e V6)
   // numeri dell'analisi (area utile, per particella, cumulo per fascia, concorrenza, cabina): decisione di Paolo, 02/12/2026

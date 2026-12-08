@@ -2213,3 +2213,7 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 @media (max-width: 600px) { .anello-corpo { flex-direction: column; align-items: flex-start; } .anello-suolo .anello-corpo svg { width: 100px; height: 100px; } }
 .pagina-suolo .schede-suolo { margin: 0 0 var(--s3); }
 .pagina-suolo .modo-mappa[hidden], .pagina-suolo #casella-barre[hidden] { display: none; }
+
+/* (08/12/2026) Valutazione vincoli FV: indirizzo del terreno sotto le righe delle particelle */
+.campo-indirizzo-terreno { display: block; margin: .5rem 0; font-weight: 600; }
+.campo-indirizzo-terreno input { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; font-weight: 400; }

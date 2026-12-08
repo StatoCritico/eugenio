@@ -73,6 +73,8 @@ class Strato:
     contorni: bool = False
     colore: str = "#ffd400"
     metatessera: int = 1
+    zoom_pieno: int = 0                     # (08/12/2026) sotto questo zoom la fonte non disegna: si chiede più grande e si riduce
+    revisione: str = ""                     # cambia l'indirizzo delle tessere (nuova copia nei browser) quando cambia il disegno
     legenda: str = ""
     al_secondo: float = 2.0
     all_ora: int = 2000
@@ -92,7 +94,8 @@ class Strato:
                 "citazione": self.citazione, "scheda": self.scheda, "stato": self.stato, "regioni": list(self.regioni),
                 "zoom": list(self.zoom), "riquadro": list(self.riquadro), "colore": self.colore,
                 "legenda": self.legenda, "tipo": "vettori" if self.tipo == "overpass" else "immagine", "nota": self.nota,
-                "tessere": f"/api/ortofoto/strati/{self.id}/{{z}}/{{x}}/{{y}}.{self.estensione}"}
+                "tessere": f"/api/ortofoto/strati/{self.id}/{{z}}/{{x}}/{{y}}.{self.estensione}"
+                           + (f"?r={self.revisione}" if self.revisione else "")}
 
 
 def leggi_toml(file: Path) -> list[Strato]:
@@ -124,6 +127,7 @@ def leggi_toml(file: Path) -> list[Strato]:
                           zoom=tuple(s.get("zoom", (16, 20))), riquadro=tuple(s.get("riquadro", (6.6, 35.4, 18.6, 47.1))),
                           contorni=bool(s.get("contorni", False)), colore=str(s.get("colore", "#ffd400")),
                           metatessera=max(1, min(3, int(s.get("metatessera", 1)))), legenda=s.get("legenda", ""),
+                          zoom_pieno=int(s.get("zoom_pieno", 0)), revisione=str(s.get("revisione", "")),
                           url_riserva=tuple(str(u) for u in s.get("url_riserva", []) if not O.ESCLUSI.search(str(u))),
                           al_secondo=float(ritmo.get("al_secondo", 2)), all_ora=int(ritmo.get("all_ora", 2000)),
                           nota=s.get("nota", "")))
@@ -155,16 +159,32 @@ def _dentro(s: Strato, z: int, x: int, y: int) -> bool:
     return O.dentro(f, z, x, y)
 
 
+LATO_MASSIMO = 2048        # pixel per lato chiesti al massimo a una fonte WMS (l'Agenzia rifiuta 4096)
+
+
+def ingrandimento(s: Strato, z: int) -> int:
+    """(08/12/2026, Paolo: «appare la scritta agenzia entrate ma non i confini») l'Agenzia disegna le particelle solo a scala
+    di dettaglio (verificato: blocco 2×2 dello zoom 16 a 512 px vuoto, a 1024 px pieno): sotto `zoom_pieno` si chiede
+    l'immagine 2^(zoom_pieno − z) volte più grande e la si riduce tenendo le linee (massimo per blocchi di pixel)."""
+    return 2 ** (s.zoom_pieno - z) if s.zoom_pieno and z < s.zoom_pieno else 1
+
+
 def blocco(s: Strato, z: int, x: int, y: int) -> tuple[int, int, int]:
-    """(x0, y0, m) del blocco di m×m tessere chiesto alla fonte: la tessera voluta è quella in alto a destra."""
+    """(x0, y0, m) del blocco di m×m tessere chiesto alla fonte: la tessera voluta è quella in alto a destra. Con
+    l'ingrandimento, se il blocco supera LATO_MASSIMO si chiede la sola tessera (m = 1) e la scritta in basso a sinistra
+    si toglie a mano (vedi `togli_scritta`)."""
     m = s.metatessera
+    if 256 * m * ingrandimento(s, z) > LATO_MASSIMO:
+        m = 1
     return max(0, x - (m - 1)), y, m
 
 
 def url_wms(s: Strato, z: int, x: int, y: int) -> tuple[str, int]:
     """URL del GetMap per la tessera (o il blocco) e lato in pixel dell'immagine chiesta."""
     x0, y0, m = blocco(s, z, x, y)
-    lato = 256 * m
+    f = ingrandimento(s, z)
+    lato = 256 * m * f
+    livello = s.livello.split(",")[0] if f > 1 else s.livello      # i numeri delle particelle ridotti sarebbero macchie
     sep = "&" if "?" in s.url else "?"
     if s.crs == "EPSG:3857":
         w, _, _, n = O.limiti_tessera(z, x0, y0)
@@ -174,7 +194,7 @@ def url_wms(s: Strato, z: int, x: int, y: int) -> tuple[str, int]:
         lo0, _, _, la1 = O.lonlat_tessera(z, x0, y0)
         _, la0, lo1, _ = O.lonlat_tessera(z, x0 + m - 1, y0 + m - 1)
         bbox = f"{la0:.9f},{lo0:.9f},{la1:.9f},{lo1:.9f}"
-    return (f"{s.url}{sep}SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS={s.livello}&STYLES=&CRS={s.crs}"
+    return (f"{s.url}{sep}SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS={livello}&STYLES=&CRS={s.crs}"
             f"&BBOX={bbox}&WIDTH={lato}&HEIGHT={lato}&FORMAT={s.formato}&TRANSPARENT=TRUE"), lato
 
 
@@ -199,11 +219,20 @@ def elabora_blocco(s: Strato, dati: bytes, z: int, x: int, y: int) -> dict[tuple
     import numpy as np
     from PIL import Image
     x0, y0, m = blocco(s, z, x, y)
+    f = ingrandimento(s, z)
     im = Image.open(io.BytesIO(dati)).convert("RGBA")
     lato = 256 * m
-    if im.size != (lato, lato):
-        im = im.resize((lato, lato), Image.NEAREST)
+    if im.size != (lato * f, lato * f):
+        im = im.resize((lato * f, lato * f), Image.NEAREST)
     a = np.asarray(im).copy()
+    contorni = s.contorni
+    if f > 1:
+        if m == 1 and s.metatessera > 1:
+            a = togli_scritta(a)
+        if contorni:
+            a = solo_contorni(a, s.colore)
+            contorni = False
+        a = riduci_massimo(a, f)
     if s.crs != "EPSG:3857":
         a = a[righe_mercatore(z, y0, m)]
     out = {}
@@ -212,7 +241,7 @@ def elabora_blocco(s: Strato, dati: bytes, z: int, x: int, y: int) -> dict[tuple
             if not (0 <= x0 + i < 2 ** z and 0 <= y0 + j < 2 ** z):
                 continue
             t = a[j * 256:(j + 1) * 256, i * 256:(i + 1) * 256]
-            if s.contorni:
+            if contorni:
                 t = solo_contorni(t, s.colore)
             b = io.BytesIO()
             Image.fromarray(np.ascontiguousarray(t), "RGBA").save(b, "PNG", optimize=True)
@@ -223,6 +252,23 @@ def elabora_blocco(s: Strato, dati: bytes, z: int, x: int, y: int) -> dict[tuple
 def elabora(s: Strato, dati: bytes, z: int, x: int, y: int) -> bytes:
     """La tessera (x, y) del blocco elaborato (PNG RGBA)."""
     return elabora_blocco(s, dati, z, x, y)[(x, y)]
+
+
+def togli_scritta(a):
+    """Toglie la scritta «© Agenzia delle Entrate» in basso a sinistra (circa 210 × 30 px a qualunque grandezza
+    dell'immagine; misurata l'08/12/2026): serve quando non si può chiedere il blocco 2×2 e tenere la tessera in alto a destra."""
+    a = a.copy()
+    a[-34:, :220, 3] = 0
+    return a
+
+
+def riduci_massimo(a, f: int):
+    """Riduce l'immagine di f volte tenendo, per ogni blocco f×f, il pixel più coperto: le linee sottili restano."""
+    import numpy as np
+    h, w = a.shape[0] // f, a.shape[1] // f
+    b = a[:h * f, :w * f].reshape(h, f, w, f, 4).transpose(0, 2, 1, 3, 4).reshape(h, w, f * f, 4)
+    i = b[..., 3].argmax(axis=2)
+    return np.take_along_axis(b, i[..., None, None], axis=2)[:, :, 0, :].copy()
 
 
 def solo_contorni(a, colore: str):

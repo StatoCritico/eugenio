@@ -12,7 +12,7 @@ c'è intorno?»), **aree idonee** (in evidenza con la casella **CER**, che vale 
 del GSE letta dal browser), **area utile** in due letture e due scenari con la tabella **per particella**, potenza
 installabile, producibilità, impianti FV già realizzati **per le fasce in km scelte dall'utente**, cabina primaria più vicina
 e un **giudizio sintetico** («fattibile», «fattibile con condizioni», «da verificare», «critico», «non fattibile») con i
-motivi; poi la **relazione di fattibilità** in PDF e i file (numeri in CSV, area utile in GeoJSON). È un primo controllo
+motivi; poi la **relazione di fattibilità** in PDF (dall'08/12/2026 anche in Word) e i file (numeri in CSV, area utile in GeoJSON). È un primo controllo
 indicativo: non sostituisce il certificato di destinazione urbanistica, la consultazione degli strumenti di pianificazione e
 il parere degli enti; le verifiche che **non** fa (CDU, usi civici, linee MT/BT, gasdotti, acquedotti) sono sempre elencate.
 
