@@ -198,7 +198,7 @@ def test_basilicata_typenames_e_righe(monkeypatch):
     # nome cambiato sul server: si ritrova con le parole chiave
     assert RG.scegli(tn, ["ppr:beni_paesaggistici_art142m_ope_legis"], ["142m"]) == ["ppr:beni_paesaggistici_art142m_ope_legis_2024"]
     monkeypatch.setattr(BAS, "wfs_typenames", lambda url, c=None: tn)
-    monkeypatch.setattr(BAS, "wfs_features", lambda url, n, c=None, bbox=None: [_quadrato(16.40, 40.47, DENOMINAZI="Bosco di Ferrandina")])
+    monkeypatch.setattr(BAS, "wfs_features_a_pagine", lambda url, n, c=None, bbox=None, **kw: iter([[_quadrato(16.40, 40.47, DENOMINAZI="Bosco di Ferrandina")]]))
     righe, info = BAS.righe_fonte("bas_ppr_142_boschi", c=object())
     assert info["typenames"] == ["ppr:beni_paesaggistici_art142_g"] and righe[0][1].endswith("Bosco di Ferrandina")
     monkeypatch.setattr(BAS, "wfs_typenames", lambda url, c=None: [])
@@ -367,3 +367,23 @@ def test_basilicata_rsdi_in_https():
         assert "http://rsdi.regione.basilicata.it" not in f.read_text(encoding="utf-8"), f.name
     from fv_vincoli.regioni import basilicata
     assert basilicata.RSDI.startswith("https://")
+
+
+def test_wfs_a_pagine_maxfeatures_e_startindex():
+    """(07/12/2026) i boschi della Basilicata in una sola risposta facevano uccidere il processo: ora a pagine."""
+    tutte = [_quadrato(16.0 + i / 100, 40.5) for i in range(7)]
+    chieste = []
+
+    class Risposta:
+        def __init__(self, d): self.d = d
+        def raise_for_status(self): pass
+        def json(self): return self.d
+
+    class Client:
+        def get(self, url, params=None):
+            a, n = int(params["startIndex"]), int(params["maxFeatures"])
+            chieste.append((a, n))
+            return Risposta({"type": "FeatureCollection", "totalFeatures": len(tutte), "features": tutte[a:a + n]})
+
+    pagine = list(RG.wfs_features_a_pagine("https://x/ows", "ppr:boschi", Client(), pagina=3))
+    assert [len(p) for p in pagine] == [3, 3, 1] and chieste == [(0, 3), (3, 3), (6, 3)]

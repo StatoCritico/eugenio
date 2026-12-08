@@ -58,9 +58,9 @@ citazione = "© contributori OpenStreetMap (ODbL 1.0), tramite l'API Overpass"
 scheda = "https://www.openstreetmap.org/copyright"
 stato = "confermata"
 attiva = true
-zoom = [16, 16]
+zoom = [14, 16]                    # 07/12/2026 (Paolo): tessere dello zoom 14 (un'interrogazione per 16 tessere del 16) sotto lo zoom 15,5
 riquadro = [6.6, 35.4, 18.6, 47.1]
 colore = "#00e5ff"
 legenda = "linee azzurre: contorni degli edifici di OpenStreetMap"
-nota = "Da zoom 16: le sagome arrivano a tessere; completezza variabile secondo la zona."
+nota = "Da zoom 14: le sagome arrivano a tessere (zoom 14 da lontano, zoom 16 da vicino); completezza variabile secondo la zona."
 ritmo = { al_secondo = 1, all_ora = 300 }

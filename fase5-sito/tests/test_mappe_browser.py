@@ -1918,3 +1918,39 @@ def test_altezze_osm_in_arrivo_si_richiede_la_cella(browser, base, tmp_path):
     attendi(pg, "document.getElementById('nota-altezze-osm').textContent.includes(\"1 con l'altezza dal dato OSM\")", 10000)
     assert not pg.errori, pg.errori
     ctx.close()
+
+
+def test_contorni_osm_anche_da_lontano(browser, base):
+    """07/12/2026 (Paolo: «devono vedersi almeno in uno zoom così», ~14): fuori dall'Emilia-Romagna i contorni OSM arrivano
+    da lontano con le tessere dello zoom 14 e da vicino con quelle del 16; si disegnano solo quelle dello zoom in uso."""
+    import copy
+    strati = copy.deepcopy(STRATI)
+    for s in strati["strati"]:
+        s["zoom"] = {"catasto": [14, 19], "osm_edifici": [14, 16]}.get(s["id"], s["zoom"])
+    chieste = []
+
+    def osm(r):
+        z = int(r.request.url.split("/osm_edifici/")[1].split("/")[0])
+        chieste.append(z)
+        q = [[15.30, 41.36], [15.301, 41.36], [15.301, 41.361], [15.30, 41.36]]
+        r.fulfill(status=200, content_type="application/json", body=json.dumps({"type": "FeatureCollection", "features": [
+            {"type": "Feature", "properties": {"osm": f"w{z}"}, "geometry": {"type": "Polygon", "coordinates": [q]}}]}))
+    ctx, pg = pagina(browser)
+    pg.route("**/api/ortofoto/strati", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(strati)))
+    pg.route("**/api/ortofoto/strati/*/*/*/*.png", lambda r: r.fulfill(status=200, content_type="image/png", body=_png_linea()))
+    pg.route("**/api/ortofoto/strati/osm_edifici/*/*/*.json", osm)
+    pg.goto(base + "ortofoto.html?lat=41.3605&lon=15.3005&z=14.3")       # Troia (FG): fuori dall'Emilia-Romagna
+    webgl(pg)
+    st = "window.EUGENIO_ORTOFOTO.stato"
+    attendi(pg, f"window.EUGENIO_ORTOFOTO && {st}.strati && document.getElementById('strato-edifici')")
+    pg.check("#strato-particelle"); pg.check("#strato-edifici")
+    attendi(pg, f"{st}.strati.stato.osm.size > 0 && {st}.mappa.querySourceFeatures('strato-osm').length > 0")
+    assert set(chieste) == {14} and len(chieste) <= 9
+    assert pg.evaluate(f"{st}.mappa.getLayoutProperty('strato-osm', 'visibility')") == "visible"
+    assert pg.evaluate(f"{st}.mappa.getLayer('strato-osm').minzoom") == 13.5
+    assert pg.evaluate(f"{st}.mappa.getLayer('strato-particelle').minzoom") == 13.5
+    assert pg.locator(".avviso-zoom-strato").evaluate_all("l => l.filter(e => !e.hidden).length") == 0
+    pg.evaluate(f"{st}.mappa.jumpTo({{zoom: 17}})")
+    attendi(pg, f"!{st}.mappa.isMoving() && {st}.mappa.querySourceFeatures('strato-osm').length > 0 && {st}.mappa.querySourceFeatures('strato-osm').every(f => f.properties.osm === 'w16')")
+    assert 16 in chieste
+    ctx.close()

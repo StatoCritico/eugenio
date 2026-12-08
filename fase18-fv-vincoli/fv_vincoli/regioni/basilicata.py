@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 
 from .. import DATI
-from . import client, costruisci_tutti, righe_da_feature, scegli, valuta as valuta_regione, wfs_features, wfs_typenames
+from . import client, costruisci_tutti, righe_da_feature, scegli, valuta as valuta_regione, wfs_features, wfs_features_a_pagine, wfs_typenames
 
 log = logging.getLogger(__name__)
 MODULO = "regioni.basilicata"
@@ -90,11 +90,21 @@ def righe_fonte(sid: str, c=None, bbox=None, capabilities: dict | None = None) -
         raise RuntimeError(f"{sid}: nessun typeName trovato in {url} ({len(caps[url])} nel GetCapabilities)")
     out = []
     for tn in scelti:
-        f = wfs_features(url, tn, c, bbox)
-        out += righe_da_feature(f, lambda p, t=tipo: _nome(p, t), tn.split(":")[-1],
-                                lambda p: {str(k).lower(): v for k, v in p.items()
-                                           if str(k).lower() in CAMPI_NOME and isinstance(v, (str, int, float))})
+        for f in wfs_features_a_pagine(url, tn, c, bbox, pagina=10):   # a pagine: i boschi interi esaurivano la memoria (fino a 2,5 MB per feature)
+            out += _semplifica(righe_da_feature(f, lambda p, t=tipo: _nome(p, t), tn.split(":")[-1],
+                                    lambda p: {str(k).lower(): v for k, v in p.items()
+                                               if str(k).lower() in CAMPI_NOME and isinstance(v, (str, int, float))}))
     return out, {"typenames": scelti, "edizione": "RSDI Basilicata"}
+
+
+# (07/12/2026) i boschi del PPR della Basilicata hanno 68 milioni di vertici (3,6 GB in memoria, processo ucciso sul
+# server): ogni geometria si semplifica di 0,000005° (~0,5 m), che toglie ~3/4 dei vertici e cambia l'area dello 0,004 %
+# (prova su 10 boschi veri). Molto sotto gli scarti della cartografia regionale e del catasto (1–5 m).
+TOLLERANZA_GRADI = 5e-6
+
+
+def _semplifica(righe: list) -> list:
+    return [(g.simplify(TOLLERANZA_GRADI, preserve_topology=True), *resto) for g, *resto in righe]
 
 
 def raccogli(c=None, bbox=None) -> dict:
