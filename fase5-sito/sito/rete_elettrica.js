@@ -48,6 +48,8 @@
     clientiComune: (p) => (p.clienti_comune !== undefined ? p.clienti_comune : (p.clienti !== undefined ? p.clienti : p.num_cli_disalim)),
     causa: (p) => p.causa || p.causa_interruzione || p.causa_disalimentazione || "",
     durata: (p) => (p.durata_min !== undefined ? p.durata_min : p.durata_finora_min),
+    // (09/12/2026) chiusa dopo un buco nelle letture di EuGEnio: fine e durata non note (resta la durata minima)
+    incerta: (p) => !!p.durata_incerta,
     comune: (p) => String(p.comune || "").padStart(6, "0"),
   };
   // (17/11/2026 sera, decisione di Paolo) comuni segnati «non serviti» da e-distribuzione ma con suoi trasformatori: colore
@@ -476,11 +478,14 @@
     const tot = d.totale || {};
     S.appendChild(h("p", "aiuto", `Statistiche raccolte da EuGEnio dalla mappa pubblica di e-distribuzione dal ${R.dataIt(d.dal)}, ogni 15 minuti: `
       + "prima di quella data non ci sono dati. La durata è stimata: dall'inizio dichiarato all'ultima lettura in cui l'interruzione compare; "
-      + "medie e massimi contano solo le interruzioni chiuse. I clienti sono quelli del comune."));
+      + "medie e massimi contano solo le interruzioni chiuse. I clienti sono quelli del comune. "
+      + "Se la raccolta di EuGEnio si è fermata mentre un'interruzione era in corso, la sua fine non è nota: "
+      + "la durata è indicata come «non nota» (con quella minima) e non entra in medie e massimi."));
     const dl = h("dl", "scheda-rete");
     const riga = (k, v) => dl.append(h("dt", null, k), h("dd", null, v));
     riga("Interruzioni", R.num(tot.n)); riga("di cui guasti", R.num(tot.guasti)); riga("di cui programmate", R.num(tot.programmati));
     riga("Clienti coinvolti (somma)", R.num(tot.clienti)); riga("Durata media (stimata)", durata(tot.durata_media_min)); riga("Durata massima (stimata)", durata(tot.durata_max_min));
+    if (tot.durata_non_nota) riga("Durata non nota (raccolta ferma)", R.num(tot.durata_non_nota));
     S.appendChild(dl);
     const mesi = d.per_mese || [];
     if (mesi.length) {
@@ -495,7 +500,8 @@
     if ((d.ultime || []).length) {
       const det = h("details", "ultime-interruzioni"); det.appendChild(h("summary", null, `Ultime interruzioni (${d.ultime.length})`));
       det.appendChild(R.tabella(["Inizio", "Fine stimata", "Causa", "Clienti", "Durata (stimata)"],
-        d.ultime.map((x) => [R.oraIt(I.inizio(x)), I.fine(x) ? R.oraIt(I.fine(x)) : "in corso", I.causa(x) || "–", R.num(I.clientiComune(x)), durata(I.durata(x))]), { titolo: `Ultime interruzioni – ${p.nome}`, num: [3] }));
+        d.ultime.map((x) => [R.oraIt(I.inizio(x)), I.incerta(x) ? "non nota" : I.fine(x) ? R.oraIt(I.fine(x)) : "in corso", I.causa(x) || "–", R.num(I.clientiComune(x)),
+          I.incerta(x) ? `non nota (almeno ${durata(x.durata_almeno_min)})` : durata(I.durata(x))]), { titolo: `Ultime interruzioni – ${p.nome}`, num: [3] }));
       S.appendChild(det);
     }
   }
@@ -594,7 +600,7 @@
         { titolo: "Dati e regole", blocchi: [
           ...(R.PROVA ? [{ tipo: "avvertenza", testo: "DATI SINTETICI DI PROVA (?prova=1): non reali." }] : []),
           { tipo: "paragrafo", testo: st.stato ? `Saturazione aggiornata il ${R.oraIt(st.stato.saturazione_aggiornata)}; interruzioni lette il ${R.oraIt(st.stato.interruzioni_aggiornate)} (ogni 15 minuti).` : "Date di aggiornamento non disponibili." },
-          { tipo: "paragrafo", testo: "Criticità del comune (classificazione di EuGEnio): L = livello più alto tra i trasformatori delle cabine che servono il comune, q = quota dei trasformatori a quel livello. L verde: nessuna criticità; q > 0,5: pieno di L; altrimenti strisce tra il livello precedente e L. Comuni segnati da e-distribuzione come serviti da altri ma con suoi trasformatori: colore della criticità e nota «servito in parte da un altro distributore». Durata delle interruzioni stimata: dall'inizio dichiarato all'ultima lettura in cui compare." },
+          { tipo: "paragrafo", testo: "Criticità del comune (classificazione di EuGEnio): L = livello più alto tra i trasformatori delle cabine che servono il comune, q = quota dei trasformatori a quel livello. L verde: nessuna criticità; q > 0,5: pieno di L; altrimenti strisce tra il livello precedente e L. Comuni segnati da e-distribuzione come serviti da altri ma con suoi trasformatori: colore della criticità e nota «servito in parte da un altro distributore». Durata delle interruzioni stimata: dall'inizio dichiarato all'ultima lettura in cui compare; se la raccolta si è fermata mentre era in corso, durata non nota, esclusa da medie e massimi." },
           ...(provinceMancanti().length ? [{ tipo: "avvertenza", testo: `Dato non disponibile per la provincia ${provinceMancanti().map(nomeProvincia).join(", ")}.` }] : []),
         ] },
         ...sezioni.map((s) => ({ titolo: s.titolo, blocchi: [{ tipo: "tabella", intestazioni: s.intestazioni, righe: s.righe.length ? s.righe : [s.intestazioni.map(() => null)] }] })),

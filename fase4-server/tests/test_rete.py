@@ -390,9 +390,10 @@ def test_rotta_interruzioni_comune(api):
     assert j["dal"] == R.iso(T0) and j["nome"] == "Rimini"
     # 1 (chiusa: ultima lettura 18:02 − inizio 14:00 = 242 min, 10 clienti nel comune) e 5 (attiva, 7 clienti)
     assert j["totale"] == {"n": 2, "guasti": 2, "programmati": 0, "clienti": 17, "durata_media_min": 242,
-                           "durata_max_min": 242, "attive": 1}
+                           "durata_max_min": 242, "durata_non_nota": 0, "attive": 1}
     assert j["per_mese"] == [{"mese": "2026-11", "n": 2, "guasti": 2, "programmati": 0, "clienti": 17,
-                              "durata_media_min": 242, "durata_max_min": 242}]
+                              "durata_media_min": 242, "durata_max_min": 242, "durata_non_nota": 0}]
+    assert j["ultime"][1]["durata_incerta"] is False and "durata_almeno_min" not in j["ultime"][1]
     assert j["per_causa"] == {"Guasto": 2} and [a["id"] for a in j["attive"]] == [5]
     assert [u["id"] for u in j["ultime"]] == [5, 1] and j["ultime"][1]["durata_min"] == 242
     assert j["ultime"][1]["chiusa_il"] == R.iso(T0 + dt.timedelta(minutes=15))
@@ -488,3 +489,29 @@ def test_rotta_interruzioni_periodo(api):
     assert api.get("/api/rete/interruzioni/periodo", params={"da": "2026-11-01T00:00:00Z", "a": "2026-11-20T00:00:00Z"}
                    ).status_code == 422
     assert api.get("/api/rete/interruzioni/periodo", params={"da": "ieri", "a": "oggi"}).status_code == 422
+
+
+def test_durata_non_nota_dopo_un_buco(db_vuoto, monkeypatch):
+    """(09/12/2026, decisione di Paolo) Raccolta ferma per giorni (06–09/12): le interruzioni chiuse alla ripartenza hanno
+    la fine ignota. Durata «non nota» (con la durata minima) e fuori da medie e massimi; quelle chiuse normalmente no."""
+    fonte = {"righe": [riga(1, "CS1", 99014, 10), riga(2, "CS2", 99014, 3, inizio="17/11/2026 17:00")]}
+    cl = httpx.Client(transport=httpx.MockTransport(trasporto_interruzioni(fonte)))
+    R.raccogli_interruzioni(cl, T0)
+    fonte["righe"] = fonte["righe"][1:]                                     # la 1 si chiude dopo 15 minuti: nota
+    R.raccogli_interruzioni(cl, T0 + dt.timedelta(minutes=15))
+    fonte["righe"] = []                                                     # dopo tre giorni senza letture la 2 non c'è più
+    t_dopo = T0 + dt.timedelta(days=3)
+    assert R.raccogli_interruzioni(cl, t_dopo)["chiuse"] == 1
+    monkeypatch.setattr(R, "adesso", lambda: t_dopo)
+    j = R.interruzioni_comune("099014")
+    assert j["totale"]["n"] == 2 and j["totale"]["durata_non_nota"] == 1
+    # media e massimo solo sulla 1: 18:02 − 14:00 = 242 min (la 2, vista fino alle 18:17, non conta)
+    assert j["totale"]["durata_media_min"] == 242 and j["totale"]["durata_max_min"] == 242
+    u = {x["id"]: x for x in j["ultime"]}
+    assert u[2]["durata_incerta"] and u[2]["durata_min"] is None and u[2]["durata_almeno_min"] == 77   # 18:17 − 17:00
+    assert u[2]["nota"] == R.NOTA_BUCO and not u[1]["durata_incerta"] and u[1]["durata_min"] == 242
+    assert j["nota_buco"] == R.NOTA_BUCO
+    # una sola lettura saltata non basta: resta sotto la soglia di BUCO_MIN minuti
+    r = {"chiusa_il": R.iso(T0 + dt.timedelta(minutes=30)), "ultima_lettura": R.iso(T0)}
+    assert not R.durata_incerta(r) and R.durata_incerta({**r, "chiusa_il": R.iso(T0 + dt.timedelta(minutes=R.BUCO_MIN + 1))})
+    assert not R.durata_incerta({"chiusa_il": None, "ultima_lettura": R.iso(T0)})

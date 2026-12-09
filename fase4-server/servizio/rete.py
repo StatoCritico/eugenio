@@ -5,7 +5,8 @@ Database SQLite in C.RETE_DB (sul server /srv/energia/dati/rete/rete.sqlite), sc
     `ITA_power_cut_map_layer_View/FeatureServer/0` (`raccogli_interruzioni`): una riga per `id_interruzione` con
     prima e ultima lettura in cui compare e `chiusa_il` (prima lettura completa in cui non compare più), più una riga
     per cabina secondaria (`cod_cs`) coinvolta; clienti = massimo visto. Date «gg/mm/aaaa HH:MM» in ora italiana → ISO.
-    Durata stimata = ultima lettura in cui compare − `data_interruzione` (dichiarata nelle risposte).
+    Durata stimata = ultima lettura in cui compare − `data_interruzione` (dichiarata nelle risposte). Chiusa dopo un buco
+    nelle letture di più di BUCO_MIN minuti (09/12/2026): durata «non nota», fuori da medie e massimi (`durata_incerta`).
   * saturazione ogni notte (`aggiorna_saturazione`): `comuniServiti` di e-distribuzione per tutte le province
     (gettone nuovo per ogni chiamata, intestazioni Origin/Referer, pausa ≥ 4 s, chi fallisce si ritenta alla fine;
     **il gettone non viene mai registrato**), `ProvinceCritiche_View` (elenco province) e `View_ComuniGestitiED2021Is`
@@ -91,6 +92,13 @@ REGOLA = ("Classificazione di EuGEnio: L = livello più alto tra i trasformatori
           "pieno di L; altrimenti strisce tra il livello precedente e L (VERDE si disegna bianco).")
 NOTA_DURATA = ("Durata stimata = ultima lettura in cui l'interruzione compare sulla mappa di e-distribuzione (letta ogni "
                f"{C.RETE_INTERRUZIONI_MIN} minuti) − data di inizio dichiarata: errore fino a una lettura.")
+# (09/12/2026, decisione di Paolo) interruzione chiusa dopo un buco nelle letture (raccolta ferma, come dal 06 al 09/12/2026):
+# la fine è avvenuta in un momento ignoto tra l'ultima lettura in cui compare e la chiusura. Oltre BUCO_MIN minuti tra le due
+# la durata è «non nota»: resta nell'elenco con la durata minima, ma non entra in medie e massimi. Calcolato in lettura dalle
+# colonne che ci sono già (nessuna modifica allo schema): vale anche per le interruzioni raccolte prima di questa regola.
+BUCO_MIN = 4 * C.RETE_INTERRUZIONI_MIN
+NOTA_BUCO = ("Durata non nota: la raccolta di EuGEnio era ferma quando l'interruzione è finita; la durata indicata è "
+             "quella minima (fino all'ultima lettura in cui compariva). Non entra in medie e massimi.")
 
 # ---------------------------------------------------------------------------------------------- regola (contratto)
 LIVELLI = ("VERDE", "GIALLO", "ARANCIONE", "ROSSO")
@@ -992,9 +1000,28 @@ def _nomi(db, ana: dict) -> dict:
     return out
 
 
+def durata_incerta(r) -> bool:
+    """Chiusa dopo un buco nelle letture di più di BUCO_MIN minuti: fine (e durata) non nota."""
+    if r["chiusa_il"] is None:
+        return False
+    buco = _minuti(r["ultima_lettura"], r["chiusa_il"])
+    return buco is not None and buco > BUCO_MIN
+
+
 def _interruzione(r, ora: dt.datetime, nomi: dict) -> dict:
     attiva = r["chiusa_il"] is None
     fine = iso(ora) if attiva else r["ultima_lettura"]
+    incerta = durata_incerta(r)
+    durata = _minuti(r["data_interruzione"], fine)
+    extra = {"durata_incerta": incerta}
+    if incerta:
+        extra.update(durata_almeno_min=durata, nota=NOTA_BUCO)
+        durata = None
+    return {**_interruzione_campi(r, nomi), "attiva": attiva,
+            ("durata_finora_min" if attiva else "durata_min"): durata, **extra}
+
+
+def _interruzione_campi(r, nomi: dict) -> dict:
     return {"id": r["id_interruzione"], "comune": r["comune"],
             "nome_comune": nomi.get(r["comune"] or ""),
             "comuni": [c for c in (r["comuni"] or "").split(";") if c],
@@ -1002,8 +1029,7 @@ def _interruzione(r, ora: dt.datetime, nomi: dict) -> dict:
             "codice_causa": r["causa_interruzione"], "clienti": r["num_cli_disalim"], "cabine_secondarie": r["n_cs"],
             "inizio": r["data_interruzione"], "ripristino_previsto": r["data_prev_ripristino"],
             "ripristino_testo": r["prev_ripristino_testo"], "aggiornato_fonte": r["aggiornato_fonte"],
-            "prima_lettura": r["prima_lettura"], "ultima_lettura": r["ultima_lettura"], "chiusa_il": r["chiusa_il"],
-            "attiva": attiva, ("durata_finora_min" if attiva else "durata_min"): _minuti(r["data_interruzione"], fine)}
+            "prima_lettura": r["prima_lettura"], "ultima_lettura": r["ultima_lettura"], "chiusa_il": r["chiusa_il"]}
 
 
 def interruzioni_attive(regione: str | None = None, bbox: tuple | None = None) -> dict:
@@ -1096,14 +1122,18 @@ def interruzioni_comune(istat: str, da: str | None = None, a: str | None = None)
         sel.append((m, r))
 
     def _somma(gruppo):
-        chiuse = [_minuti(r["data_interruzione"], r["ultima_lettura"]) for _, r in gruppo if r["chiusa_il"]]
+        # (09/12/2026) le chiuse dopo un buco nelle letture non entrano in medie e massimi: si contano a parte
+        incerte = sum(1 for _, r in gruppo if durata_incerta(r))
+        chiuse = [_minuti(r["data_interruzione"], r["ultima_lettura"]) for _, r in gruppo
+                  if r["chiusa_il"] and not durata_incerta(r)]
         chiuse = [d for d in chiuse if d is not None]
         cause = [(r["causa_disalimentazione"] or "").lower() for _, r in gruppo]
         return {"n": len(gruppo), "guasti": sum("guasto" in c for c in cause),
                 "programmati": sum("programm" in c for c in cause),
                 "clienti": sum(int(r["clienti_comune"] or 0) for _, r in gruppo),
                 "durata_media_min": round(sum(chiuse) / len(chiuse)) if chiuse else None,
-                "durata_max_min": max(chiuse) if chiuse else None}
+                "durata_max_min": max(chiuse) if chiuse else None,
+                "durata_non_nota": incerte}
 
     mesi: dict[str, list] = {}
     for m, r in sel:
@@ -1127,7 +1157,8 @@ def interruzioni_comune(istat: str, da: str | None = None, a: str | None = None)
             "per_causa": per_causa, "per_codice_causa": per_codice,
             "attive": [_voce(r) for _, r in sel if r["chiusa_il"] is None],
             "ultime": [_voce(r) for _, r in sel[:50]],
-            "nota_durata": NOTA_DURATA + " Le medie e i massimi contano solo le interruzioni chiuse.",
+            "nota_durata": NOTA_DURATA + " Le medie e i massimi contano solo le interruzioni chiuse con la durata nota.",
+            "nota_buco": NOTA_BUCO,
             "nota_clienti": "clienti disalimentati nel comune: massimo visto per ogni cabina secondaria, sommato",
             "fonte": FONTE_ED, "licenze": {"e-distribuzione": LICENZE["e-distribuzione"]}}
 

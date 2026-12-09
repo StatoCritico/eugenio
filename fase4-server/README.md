@@ -709,6 +709,21 @@ cabina secondaria, anche in comuni diversi). Una lettura senza righe mentre ne e
 non chiude nulla. **Durata stimata** = ultima lettura in cui compare − `data_interruzione` (dichiarata nelle risposte,
 errore fino a una lettura).
 
+**Durata non nota dopo un buco nelle letture** (09/12/2026, decisione di Paolo, dopo la raccolta ferma dal 06 al 09/12 per
+i file `-wal`/`-shm` di `ubuntu`): se tra l'ultima lettura in cui un'interruzione compare e la sua chiusura passano più di
+`BUCO_MIN` minuti (4 letture, 60 minuti), la fine è avvenuta in un momento ignoto. Nelle risposte `durata_incerta: true`,
+`durata_min: null`, `durata_almeno_min` (la durata minima) e `nota`; in `/api/rete/interruzioni/comune/<istat>` queste
+interruzioni restano nell'elenco ma **non entrano in `durata_media_min` e `durata_max_min`** e si contano in
+`durata_non_nota` (totale e per mese), con `nota_buco`. Si calcola in lettura dalle colonne `ultima_lettura` e `chiusa_il`:
+nessuna modifica allo schema, vale anche per le interruzioni raccolte prima (le 118 chiuse il 09/12). Una o due letture
+saltate restano sotto la soglia. Prova: `test_durata_non_nota_dopo_un_buco`.
+
+**Database e utente** (09/12/2026): `rete.sqlite` è dell'utente 1000 e non va aperto dall'host come `ubuntu` (né
+`sqlite3` né un Python del venv): SQLite ricrea `rete.sqlite-wal` e `-shm` col proprietario di chi apre e il worker smette di
+scrivere («attempt to write a readonly database», email dopo 72 ore). Per guardarci dentro:
+`docker compose exec worker python -c "…"`. Se capita: `sudo chown 1000:1000 /srv/energia/dati/rete/*` e
+`docker compose restart worker api`.
+
 **Saturazione** (`rete-saturazione`, ogni notte alle `RETE_SATURAZIONE_ORA` = 01:15, prima dei mercati delle 2:30, del
 LiDAR delle 3:30 e dell'aggiornamento da GitHub delle 4:40; subito alla prima accensione se il database non ne ha):
 pagina delle Aree critiche (biscotti), elenco delle province, comuni gestiti, poi per ogni provincia gettone nuovo
