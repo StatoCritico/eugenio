@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 from shapely import affinity
-from shapely.geometry import LineString, MultiPolygon, Polygon, shape
+from shapely.geometry import LineString, MultiPolygon, Polygon, box, shape
 from shapely.geometry.polygon import orient
 from shapely.ops import transform, unary_union
 
@@ -40,8 +40,9 @@ log = logging.getLogger(__name__)
 VERSIONE = "1"            # celle_lidar.tetti: le celle misurate senza forma (o con una versione vecchia) tornano in coda
 FILE_REGOLE = Path(__file__).resolve().parent.parent / "fonti" / "tetti_dsm.toml"
 NOMI = {"piano": "piano", "monofalda": "una_falda", "capanna": "capanna", "padiglione": "padiglione",
-        "padiglione_generale": "padiglione_generale"}
-COMPLESSI = ("padiglione", "padiglione_generale")
+        "padiglione_generale": "padiglione_generale", "rettangoli": "rettangoli"}
+COMPLESSI = ("padiglione", "padiglione_generale", "rettangoli")
+MAX_RETTANGOLI = 6
 
 
 @lru_cache(maxsize=4)
@@ -260,6 +261,100 @@ def padiglione_generale(x, y, z, sagoma) -> L.Modello | None:
     return L.Modello("padiglione_generale", 4, falde, L._rmse(res), res)
 
 
+# ============================================================================================== pianta in rettangoli
+def rettangoli(sagoma, passo: float = 0.25, area_min: float = 12.0, verso: int = 0) -> list | None:
+    """Pianta quasi ortogonale (L, T, U, a corte) scomposta in rettangoli: si ruota sugli assi del rettangolo minimo, le
+    coordinate dei vertici formano una griglia, le celle dentro la pianta si raccolgono nel rettangolo più grande possibile,
+    poi nel più grande del resto, fino a `MAX_RETTANGOLI`. Le celle avanzate vanno al rettangolo vicino. None se la pianta
+    non è ortogonale (oltre il 6 % di differenza) o se viene un rettangolo solo. A parità di area `verso` 0 preferisce i
+    rettangoli lunghi sull'asse lungo della pianta, 1 quelli sull'asse corto (corte: ali nord-sud o est-ovest intere)."""
+    import shapely
+    if not isinstance(sagoma, Polygon):
+        return None
+    c = sagoma.centroid
+    (_cx, _cy), u, _sl, _sc = L._rettangolo(sagoma)
+    ang = math.degrees(math.atan2(u[1], u[0]))
+    r = affinity.rotate(sagoma, -ang, origin=c).simplify(0.5)
+    xs = sorted({round(x / passo) * passo for x, _y in r.exterior.coords} | {round(x / passo) * passo for a in r.interiors for x, _y in a.coords})
+    ys = sorted({round(y / passo) * passo for _x, y in r.exterior.coords} | {round(y / passo) * passo for a in r.interiors for _x, y in a.coords})
+    if len(xs) > 30 or len(ys) > 30 or len(xs) < 2 or len(ys) < 2:
+        return None
+    nx, ny = len(xs) - 1, len(ys) - 1
+    cx = np.array([(xs[i] + xs[i + 1]) / 2 for i in range(nx)]); cy = np.array([(ys[j] + ys[j + 1]) / 2 for j in range(ny)])
+    GX, GY = np.meshgrid(cx, cy)                                  # righe = y, colonne = x
+    dentro = shapely.contains_xy(r, GX, GY)
+    w = np.diff(xs); h = np.diff(ys)
+    aree = np.outer(h, w)
+    if abs(aree[dentro].sum() - r.area) > 0.06 * r.area:
+        return None
+    libero = dentro.copy()
+    scelti = []
+    while libero.any() and len(scelti) < MAX_RETTANGOLI:
+        best, ba, bp = None, 0.0, -1e9
+        for j0 in range(ny):
+            for i0 in range(nx):
+                if not libero[j0, i0]:
+                    continue
+                for j1 in range(j0, ny):
+                    if not libero[j1, i0]:
+                        break
+                    i1 = i0
+                    while i1 + 1 < nx and libero[j0:j1 + 1, i1 + 1].all():
+                        i1 += 1
+                    a = aree[j0:j1 + 1, i0:i1 + 1].sum()
+                    lx, ly = xs[i1 + 1] - xs[i0], ys[j1 + 1] - ys[j0]
+                    pref = (lx - ly) if verso == 0 else (ly - lx)
+                    if a > ba + 1e-6 or (best is not None and abs(a - ba) <= 1e-6 and pref > bp):
+                        best, ba, bp = (i0, i1, j0, j1), a, pref
+        if best is None or ba < area_min:
+            break
+        i0, i1, j0, j1 = best
+        libero[j0:j1 + 1, i0:i1 + 1] = False
+        scelti.append(best)
+    if len(scelti) < 2:
+        return None
+    poligoni = [box(xs[i0], ys[j0], xs[i1 + 1], ys[j1 + 1]) for i0, i1, j0, j1 in scelti]
+    # celle avanzate (pezzetti) al rettangolo che toccano
+    for j, i in zip(*np.nonzero(libero)):
+        cella = box(xs[i], ys[j], xs[i + 1], ys[j + 1])
+        k = min(range(len(poligoni)), key=lambda q: poligoni[q].distance(cella))
+        poligoni[k] = unary_union([poligoni[k], cella])
+    return [affinity.rotate(q.intersection(r).buffer(0), ang, origin=c) for q in poligoni]
+
+
+def tetto_a_rettangoli(x, y, z, sagoma) -> L.Modello | None:
+    """Case a L, T, U o a corte con i timpani: un tetto (capanna, padiglione o una falda) per ogni rettangolo della pianta,
+    il migliore di ognuno. Ogni punto va al rettangolo che lo contiene (o al più vicino)."""
+    migliore = None
+    for verso in (0, 1):
+        parti = rettangoli(sagoma, verso=verso)
+        if not parti:
+            continue
+        m = _tetto_su_parti(x, y, z, parti)
+        if m and (migliore is None or m.rmse < migliore.rmse):
+            migliore = m
+    return migliore
+
+
+def _tetto_su_parti(x, y, z, parti) -> L.Modello | None:
+    import shapely
+    D = np.stack([shapely.distance(q, shapely.points(x, y)) for q in parti], axis=1)
+    lab = D.argmin(axis=1)
+    falde, residui, par = [], np.zeros_like(z), 0
+    for k, q in enumerate(parti):
+        sel = lab == k
+        if sel.sum() < 3 * L.MIN_PUNTI_FALDA:
+            return None
+        ms = [m for m in L.modelli(x[sel], y[sel], z[sel], q) if m.nome != "piano"]
+        if not ms:
+            return None
+        m = min(ms, key=lambda m: m.rmse)
+        residui[sel] = m.residui
+        falde += m.falde
+        par += m.parametri
+    return L.Modello("rettangoli", par, falde, L._rmse(residui), residui)
+
+
 def _rettangolare(s) -> bool:
     if not isinstance(s, Polygon) or len(s.interiors):
         return False
@@ -302,9 +397,10 @@ def adatta(pz, dsm: L.Griglia, dtm: L.Griglia, quota_piede: float, R: dict, volu
     sag = affinity.translate(pz, -cx, -cy)
     ms = L.modelli(xl, yl, z, sag)
     if not _rettangolare(pz) and pz.area >= R["area_forme_complesse"]:
-        m = padiglione_generale(xl, yl, z, sag)
-        if m:
-            ms.append(m)
+        for f in (padiglione_generale, tetto_a_rettangoli):    # L, T, U, corte (decisioni di Paolo, 21:03 e 21:04)
+            m = f(xl, yl, z, sag)
+            if m:
+                ms.append(m)
     if pz.area < R["area_forme_complesse"]:
         ms = [m for m in ms if m.nome not in COMPLESSI]
     m = _scegli(ms, R)

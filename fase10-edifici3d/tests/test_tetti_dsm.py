@@ -190,3 +190,50 @@ def test_raster_in_gradi(tmp_path):
             f.write(v.astype("float32"), 1)
     r = T.forme(pt, pd, [{"fid": 1, "geom": a, "edi_uso": "0101"}], None, {}, fonte="pst", anno=2010)[1]
     assert r["forma"] == "capanna" and abs(r["pendenza"] - 30) < 4
+
+
+def _ali_a_capanna(X, Y, dsm, ali, gronda, pend):
+    """Ogni ala (x0, y0, x1, y1, asse del colmo) col suo tetto a capanna; dove le ali si toccano vale la più alta."""
+    t = math.tan(math.radians(pend))
+    for x0, y0, x1, y1, asse in ali:
+        m = _dentro(X, Y, box(X0 + x0, Y0 + y0, X0 + x1, Y0 + y1))
+        d = np.minimum(Y - (Y0 + y0), Y0 + y1 - Y) if asse == "x" else np.minimum(X - (X0 + x0), X0 + x1 - X)
+        dsm[m] = np.maximum(np.where(dsm[m] > TERRENO, dsm[m], 0), (TERRENO + gronda + t * d)[m])
+
+
+def test_casa_a_elle_con_i_timpani(tmp_path):
+    (X, Y), n = _griglia()
+    dsm = np.full((n, n), TERRENO)
+    _ali_a_capanna(X, Y, dsm, [(10, 10, 40, 20, "x"), (10, 20, 20, 40, "y")], 6, 30)
+    elle = box(X0 + 10, Y0 + 10, X0 + 40, Y0 + 20).union(box(X0 + 10, Y0 + 20, X0 + 20, Y0 + 40))
+    r = _forme(tmp_path, dsm, [_ed(1, elle)])[1]
+    assert r["forma"] == "rettangoli"
+    assert abs(r["pendenza"] - 30) < 4
+    assert len(r["falde"]) >= 4
+
+
+def test_casa_a_corte(tmp_path):
+    import shapely
+    (X, Y), n = _griglia()
+    corte = box(X0 + 10, Y0 + 10, X0 + 40, Y0 + 40).difference(box(X0 + 18, Y0 + 18, X0 + 32, Y0 + 32))
+    # a padiglione tutto attorno (falde verso la strada e verso il cortile)
+    dsm = np.full((n, n), TERRENO)
+    m = _dentro(X, Y, corte)
+    d = shapely.distance(shapely.points(X[m], Y[m]), corte.boundary)
+    dsm[m] = TERRENO + 7 + math.tan(math.radians(25)) * d
+    r = _forme(tmp_path, dsm, [_ed(1, corte)])[1]
+    assert r["forma"] == "padiglione_generale"
+    # quattro ali a capanna con i timpani verso l'esterno
+    dsm2 = np.full((n, n), TERRENO)
+    _ali_a_capanna(X, Y, dsm2, [(10, 10, 40, 18, "x"), (10, 32, 40, 40, "x"), (10, 18, 18, 32, "y"), (32, 18, 40, 32, "y")], 7, 30)
+    r2 = _forme(tmp_path / "..", dsm2, [_ed(2, corte)])[2]
+    assert r2["forma"] in ("rettangoli", "padiglione_generale")
+    assert abs(r2["pendenza"] - 30) < 6
+
+
+def test_rettangoli_della_pianta():
+    elle = box(0, 0, 30, 10).union(box(0, 10, 10, 30))
+    parti = T.rettangoli(elle)
+    assert len(parti) == 2 and abs(sum(p.area for p in parti) - elle.area) < 1
+    assert T.rettangoli(box(0, 0, 20, 10)) is None                        # rettangolo: niente da scomporre
+    assert len(T.rettangoli(box(0, 0, 30, 30).difference(box(8, 8, 22, 22)))) == 4

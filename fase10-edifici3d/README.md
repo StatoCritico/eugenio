@@ -1662,7 +1662,9 @@ sagoma, anche quelle con l'altezza del DB regionale (D2: l'altezza resta quella 
    tetto; ogni pixel va al pezzo più vicino, così i pezzi coprono la sagoma senza buchi;
 2. **falde** per pezzo: piano, una falda, capanna e padiglione (`lidar.modelli`, gli stessi della pipeline notturna) più il
    **padiglione generalizzato** sulle piante non rettangolari (L, T, U, cortili: z = c + k · distanza dal lato più vicino,
-   una falda per lato); vince il più semplice che riduce l'errore del 30 % e di `migliora_ass`; padiglione con colmo sotto
+   una falda per lato) e, per le **case a L, T, U o a corte con i timpani** (Paolo, 21:03 e 21:04), la **pianta in
+   rettangoli** (`rettangoli`: rotazione sugli assi del rettangolo minimo, griglia dei vertici, rettangoli più grandi
+   possibili fino a 6, provati nei due versi; capanna, padiglione o una falda su ognuno, forma `rettangoli`); vince il più semplice che riduce l'errore del 30 % e di `migliora_ass`; padiglione con colmo sotto
    il 15 % del semilato lungo → **piramide**; una falda col lato alto a contatto (per metà) con un pezzo o un edificio più
    alto → **una_falda_appoggiata** (verande, porticati); pendenza sotto `pendenza_min` → piano; RMSE oltre `rmse_max` →
    piano con «forma non riconosciuta» (niente forme inventate: errore del 09/11 all'Infermi);
@@ -1681,7 +1683,7 @@ pendenza, orientamento}]` con z sopra la quota al piede della sagoma; `volumi` =
 alto}]`; `pezzi` = `[{forma, gronda, colmo, …, anello, falde, volumi?}]` quando la sagoma è divisa. Con l'altezza del
 rilievo la gronda del corpo diventa la gronda misurata (il 90° percentile sta vicino al colmo); con quella del DB
 regionale resta la regionale. Prove: `tests/test_tetti_dsm.py` (capanna, piramide, piano con UTA e residenziale senza,
-albero sul tetto, veranda appoggiata separata e nella stessa sagoma, pianta a L, rumore IRIDE, raster in gradi del PST),
+albero sul tetto, veranda appoggiata separata e nella stessa sagoma, pianta a L a padiglione e con i timpani, corte a padiglione e a ali con i timpani, rumore IRIDE, raster in gradi del PST),
 `tests/test_iride.py` (cella senza forma rifatta tutta), fase 4 `test_edifici_dbsn.py`.
 
 ## Piano di lavoro (§ 15)
