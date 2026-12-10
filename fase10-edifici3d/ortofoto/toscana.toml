@@ -5,6 +5,21 @@
 # (strato rt_ofc.5k23.32bit, RGB 2023, AccessConstraints e Fees «none»), GetMap in EPSG:3857 provato su Firenze.
 # Non si usano gli strati 2024 e 2025: la scheda del servizio dice «realizzate a partire da fotogrammi di proprietà
 # AGEA» e la loro licenza non è stata verificata; né gli strati in falsi colori e NIR (infrarosso: escluso).
+#
+# (10/12/2026, richiesta di Paolo) Toscana fonte regionale come la RER: dentro la Toscana (regione 09 dai confini ISTAT,
+# EUGENIO_CONFINI.fontiNelPunto nel sito) la pagina la sceglie da sola; fuori, anche nel riquadro, le tessere segnaposto
+# diventano vuote (sotto). Solo la 2023, **niente confronto tra anni** (decisione di Paolo): la 2021 (rt_ofc.5k21.32bit)
+# resta fuori. **Licenza in conflitto → stato «da confermare»**, come la RER 2023-24: le schede RNDT/INSPIRE delle
+# ortofoto 2021 e 2023 dicono «liberamente accessibile e usabile con licenza CC BY 4.0», la vecchia pagina
+# https://www.regione.toscana.it/-/ortofoto_wms dice CC BY-NC-ND 3.0. Conferma chiesta a contatto.cartografia@regione.toscana.it
+# (lettera in documenti/LETTERA_TOSCANA_ORTOFOTO_2026-12-10.md); quando arriva: stato = "confermata" e citazione senza
+# «(da confermare)»; se la Regione risponde NC-ND: stato = "spenta" (o ORTOFOTO_SPENTE=toscana2023 nel .env, subito).
+# Prova dal container del 10/12/2026 (campioni veri in fase4-server/tests/campioni/ortofoto_toscana/): GetCapabilities
+# del servizio OFC_RT 200, strato rt_ofc.5k23.32bit «OFC 2023 (GSD 20cm) di proprietà di Regione Toscana. Esecuzione
+# volo CGR SpA», a colori naturali RGB (gli strati .4R2G3B, .1R4G2B e .nir sono falsi colori e infrarosso: esclusi),
+# EPSG:3857 tra i sistemi, AccessConstraints e Fees «none»; il servizio dichiara GSD 20 cm (non 15). GetMap 256×256 a
+# zoom 17: Firenze, piazza del Duomo → JPEG di 22 kB con la foto; Bologna e mare davanti a Livorno → JPEG bianco di
+# 1.700 byte con la scritta della fonte (segnaposto: il proxy lo rende vuoto). Nessuna scacchiera.
 
 regione = "09"
 nome = "Toscana"
@@ -17,9 +32,9 @@ url = "https://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc
 livello = "rt_ofc.5k23.32bit"
 formato = "image/jpeg"
 licenza = "CC BY 4.0"
-citazione = "Regione Toscana – Ortofoto 2023, 20 cm (CC BY 4.0)"
+citazione = "Ortofoto 2023 © Regione Toscana – CC BY 4.0 (da confermare)"
 scheda = "https://geodati.gov.it/resource/id/r_toscan:66ca3807-815a-4bd1-b626-98ca240d72a2"
-stato = "confermata"               # licenza nella scheda RNDT; il proxy con copia non richiede altro
+stato = "da confermare"            # (10/12/2026) scheda RNDT CC BY 4.0 contro la vecchia pagina CC BY-NC-ND 3.0: chiesta conferma
 attiva = true
 cache = true
 zoom = [12, 19]                    # 09/11/2026 c: 20 cm a terra = zoom 19 (0,21 m/pixel a 44° N); oltre la mappa ingrandisce le tessere del 19

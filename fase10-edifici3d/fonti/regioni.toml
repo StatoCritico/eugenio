@@ -567,7 +567,10 @@ licenza = "CC BY 4.0"
 stato = "attiva"
 verifica = "2026-11-04"
 scheda = "https://geodati.gov.it/resource/id/r_toscan:66ca3807-815a-4bd1-b626-98ca240d72a2"
-usata_in = "ortofoto/toscana.toml (toscana2023)"
+servizio = "https://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc_rt"
+prova = "10/12/2026: GetCapabilities (strato rt_ofc.5k23.32bit, GSD 20 cm, volo CGR, EPSG:3857) e GetMap a Firenze (foto) e Bagno di Romagna (segnaposto bianco) dal container"
+usata_in = "ortofoto/toscana.toml (toscana2023, stato «da confermare» dal 10/12/2026)"
+motivo = "10/12/2026: licenza in conflitto. Le schede RNDT/INSPIRE delle ortofoto 2021 e 2023 dicono CC BY 4.0, la vecchia pagina https://www.regione.toscana.it/-/ortofoto_wms dice CC BY-NC-ND 3.0: conferma chiesta a contatto.cartografia@regione.toscana.it (documenti/LETTERA_TOSCANA_ORTOFOTO_2026-12-10.md). Solo la 2023, niente confronto tra anni"
 
 [[regione]]
 codice = "10"
