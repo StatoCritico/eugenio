@@ -878,7 +878,15 @@ def _rispondi(risposta: dict) -> JSONResponse:
     # (10/12/2026 sera) con le sagome DBSN 5 minuti, non un'ora: una zona riaperta deve arrivare al server, che la rimette
     # in coda se nel registro c'è una fonte nuova (IRIDE: Padova restava sulla copia del browser)
     cache = "no-store" if in_arrivo else ("private, max-age=300" if s.get("licenza") else "private, max-age=3600")
-    return JSONResponse(risposta, headers={"Cache-Control": cache, "X-Licenza": lic})
+    return JSONResponse(risposta, headers={"Cache-Control": cache, "X-Licenza": intestazione_latin1(lic)})
+
+
+def intestazione_latin1(testo: str) -> str:
+    """(10/12/2026 sera) Le intestazioni HTTP accettano solo latin-1: la licenza IRIDE («Licenza d'uso IRIDE dell'ASI –
+    prodotto derivato») col trattino lungo faceva rispondere 500 a ogni zona con altezze IRIDE. Trattini e virgolette
+    tipografiche diventano ASCII, il resto fuori da latin-1 diventa «?». Il testo completo resta nel JSON."""
+    t = (testo or "").translate({0x2013: "-", 0x2014: "-", 0x2019: "'", 0x2018: "'", 0x201C: '"', 0x201D: '"', 0x2026: "..."})
+    return t.encode("latin-1", "replace").decode("latin-1")
 
 
 @router.get("/osm")
