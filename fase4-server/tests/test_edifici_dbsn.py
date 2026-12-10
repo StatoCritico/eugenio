@@ -111,7 +111,7 @@ def test_cella_senza_forma_dei_tetti_torna_in_coda(client, monkeypatch):
     """(10/12/2026) Una cella misurata prima della forma dei tetti torna in coda una volta; con la forma no."""
     c, f = client
     _misura(f, {1: 12.0}, tetti=False)
-    monkeypatch.setattr(C, "LIDAR_PST_RIPROVA_ORE", 0)
+    monkeypatch.setattr(C, "LIDAR_PST_RIPROVA_ORE", 10 ** 6)          # anche se calcolata da poco: subito (prova a Padova)
     d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
     assert d["lidar"]["stato"] == "in_arrivo" and EO._coda_lidar
     assert EO.fonti_nuove("1659_3890", {"stato": "fatto", "fonti_provate": "pst", "tetti": None}) == ["forma dei tetti"]
