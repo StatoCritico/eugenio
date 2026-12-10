@@ -120,6 +120,14 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Sitografia: DSM e DTM IRIDE dell'ASI (10/12/2026, `?v=20261210h`, release `v2026.12.10h`)
+
+- `sitografia.html`: voce «DSM e DTM ad alta risoluzione S3-HRDEM – sistema IRIDE dell'Agenzia Spaziale Italiana» con la
+  licenza d'uso IRIDE (prodotto derivato), l'avviso dell'art. 10 e la frase dell'art. 12 della licenza. Le pagine 3D non
+  cambiano: nome, anno e licenza della fonte arrivano da `/api/edifici/osm` (`lidar.fonti`, proprietà dei corpi).
+- Voce di Novità «Modelli 3D: altezze degli edifici anche dove manca un LiDAR aperto»; `EUGENIO_PER_AGENTI.md` (due copie)
+  e `llms.txt` aggiornati.
+
 ## Stato della rete elettrica: saturazione «non ancora pubblicata» (10/12/2026, scelta B di Paolo; versione da fissare)
 
 Dal 01/12/2026 e-distribuzione non ha pubblicato il trimestre dicembre–febbraio: `comuniServiti` risponde «OK» senza

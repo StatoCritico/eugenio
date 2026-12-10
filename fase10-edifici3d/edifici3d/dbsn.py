@@ -822,6 +822,27 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
     return riga
 
 
+def togli_fonte(file: Path, fonte_id: str) -> dict:
+    """(10/12/2026) Toglie dal GeoPackage le misure di una fonte del registro (es. `iride_hrdem` se la licenza viene
+    negata): altezza, quota, pixel e anno delle sagome con `fonte_lidar` = fonte tornano vuoti, e le celle in cui la
+    fonte è stata usata o provata si cancellano da `celle_lidar`, così l'api le ricalcola con le fonti rimaste (dopo aver
+    messo la fonte «in_attesa» nel registro). Restituisce {sagome, celle}."""
+    if not fonte_id or fonte_id == "pst":
+        raise ValueError("indicare una fonte del registro diversa dal PST")
+    aggiorna_schema(file)
+    con = sqlite3.connect(file, timeout=60)
+    try:
+        n = con.execute("UPDATE edifici SET h_lidar = NULL, quota_lidar = NULL, pixel_lidar = NULL, anno_volo = NULL, "
+                        "periodo_volo = NULL, fonte_lidar = NULL WHERE fonte_lidar = ?", (fonte_id,)).rowcount
+        celle = [r[0] for r in con.execute("SELECT cella, fonte, fonti_provate FROM celle_lidar").fetchall()
+                 if fonte_id in (r[1] or "").split(",") or fonte_id in (r[2] or "").split(",")]
+        con.executemany("DELETE FROM celle_lidar WHERE cella = ?", [(c,) for c in celle])
+        con.commit()
+    finally:
+        con.close()
+    return {"sagome": n, "celle": len(celle)}
+
+
 def _segna(file: Path, cella: str, riga: dict) -> None:
     aggiorna_schema(file)
     con = sqlite3.connect(file, timeout=60)

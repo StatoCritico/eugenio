@@ -10,6 +10,16 @@
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
   <entry>
+    <title>10 dicembre 2026 – Modelli 3D: altezze degli edifici anche dove manca un LiDAR aperto</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261210-8</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261210-8"/>
+    <updated>2026-12-10T12:00:00Z</updated>
+    <summary>Modelli 3D: altezze degli edifici anche dove manca un LiDAR aperto</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Territorio › Modelli 3D: dove non c&amp;#x27;è un rilievo LiDAR con licenza aperta, le altezze degli edifici si misurano dal modello delle superfici a 1 m del sistema IRIDE dell&amp;#x27;Agenzia Spaziale Italiana (dati 2020–2022). La scheda dell&amp;#x27;edificio dice la fonte e l&amp;#x27;anno; prima, in queste zone, l&amp;#x27;altezza veniva da OpenStreetMap o era stimata.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-collegamenti&quot;&gt;&lt;a href=&quot;https://eugenio.statocritico.it/modelli3d.html&quot;&gt;Modelli 3D&lt;/a&gt; · &lt;a href=&quot;https://eugenio.statocritico.it/sitografia.html&quot;&gt;Sitografia&lt;/a&gt; · &lt;a href=&quot;https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.10h&quot;&gt;Release su GitHub&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+  <entry>
     <title>10 dicembre 2026 – Flussi e carichi elettrici: fonti del profilo scelte a parte, fonti in percentuale da zero</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261210-7</id>
     <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261210-7"/>

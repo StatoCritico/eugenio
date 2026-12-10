@@ -28,6 +28,12 @@ MERANO = (11.1625, 46.6705)          # cella 1116_4667
 ROVERETO = (11.0425, 45.8905)        # cella 1104_4589
 
 
+@pytest.fixture(autouse=True)
+def _senza_chiavi(monkeypatch):
+    """(10/12/2026) Le fonti con chiave (IRIDE) restano fuori, come su un server senza IRIDE_API_KEY."""
+    monkeypatch.delenv("IRIDE_API_KEY", raising=False)
+
+
 def _quadrato(lon, lat, dx_m, dy_m, lato_m=20.0):
     kx, ky = 111320 * np.cos(np.radians(lat)), 110574
     x, y = lon + dx_m / kx, lat + dy_m / ky
@@ -55,15 +61,17 @@ def _registro(**cambi):
 def test_registro_vero():
     reg = LM.carica()
     attive = [v["id"] for v in reg if v["stato"] == "attiva"]
-    assert attive == ["tn_2014", "bz_05", "pst"]                          # ordine di priorità
+    assert attive == ["tn_2014", "bz_05", "pst", "iride_hrdem"]           # ordine di priorità (IRIDE dopo il PST, 10/12)
     attesa = {v["id"] for v in reg if v["stato"] == "in_attesa"}
     assert {"genova_2018", "sardegna_2008", "er_rer_2023", "pnrr_dsm"} <= attesa
     for v in reg:                                                       # campi per la pagina e la Sitografia
         assert v["licenza"] and v["attribuzione"] and v["scheda"].startswith("https://") and v["area"]
     # la più recente vince: fra le fonti con l'anno, priorità crescente = anno non crescente
-    con_anno = [v for v in reg if v.get("anno")]
+    con_anno = [v for v in reg if v.get("anno") and v.get("tecnica", "lidar") == "lidar"]   # i DSM fotogrammetrici dopo
     assert all(a["anno"] >= b["anno"] for a, b in zip(con_anno, con_anno[1:]))
-    assert reg[-1]["id"] == "pst" or [v for v in reg if v["stato"] == "attiva"][-1]["id"] == "pst"
+    assert [v for v in reg if v["stato"] == "attiva" and v.get("tecnica", "lidar") == "lidar"][-1]["id"] == "pst"
+    lidar = [v["priorita"] for v in reg if v.get("tecnica", "lidar") == "lidar"]
+    assert all(v["priorita"] > max(lidar) for v in reg if v.get("tecnica") == "fotogrammetria")
     bz = LM.fonte("bz_05")
     assert bz["licenza"] == "CC0 1.0" and bz["modo"] == "wcs" and bz["risoluzione"] == 0.5
     tn = LM.fonte("tn_2014")

@@ -22,6 +22,19 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210h"
+titolo = "Modelli 3D: altezze degli edifici anche dove manca un LiDAR aperto"
+migliorato = [
+  "Territorio › Modelli 3D: dove non c'è un rilievo LiDAR con licenza aperta, le altezze degli edifici si misurano dal modello delle superfici a 1 m del sistema IRIDE dell'Agenzia Spaziale Italiana (dati 2020–2022). La scheda dell'edificio dice la fonte e l'anno; prima, in queste zone, l'altezza veniva da OpenStreetMap o era stimata.",
+]
+collegamenti = [
+  { testo = "Modelli 3D", indirizzo = "modelli3d.html" },
+  { testo = "Sitografia", indirizzo = "sitografia.html" },
+  { testo = "Release su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.10h" },
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210g"
 titolo = "Flussi e carichi elettrici: fonti del profilo scelte a parte, fonti in percentuale da zero"
 migliorato = [
