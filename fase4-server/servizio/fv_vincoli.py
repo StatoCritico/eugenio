@@ -53,6 +53,8 @@ import sqlite3
 import threading
 import time
 import unicodedata
+
+import httpx
 from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
@@ -274,6 +276,12 @@ def _da_copia(c: OrderedDict, k):
     return None
 
 
+LENTO = ("il servizio della cartografia catastale dell'Agenzia delle Entrate non risponde in questo momento (oltre "
+         "{s:.0f} secondi di attesa): riprova tra qualche minuto, oppure indica il terreno con i dati catastali")
+PAUSA_LENTO_S = 60.0
+_lento_fino = 0.0
+
+
 def wfs(parametri: dict) -> str | None:
     """Testo XML del WFS con il tetto orario del sito e al più 4 chiamate insieme (gli stessi della ricerca di un luogo);
     None se il tetto è pieno o il turno non arriva; "" se la fonte risponde male (si ritenta una volta)."""
@@ -282,6 +290,12 @@ def wfs(parametri: dict) -> str | None:
     chiave = "&".join(f"{k}={v}" for k, v in sorted(parametri.items()))
     if fogli and (v := _da_copia(_copia_fogli, chiave)) is not None:
         return v
+    # (10/12/2026, 12:03: decine di «read operation timed out» di fila) dopo una chiamata scaduta non si ritenta e per
+    # PAUSA_LENTO_S non si chiama: prima ogni pagina si ritentava 4 volte da 20 s, i 4 turni restavano occupati e il clic
+    # dopo riceveva «occupata o tetto orario raggiunto», che non era vero
+    global _lento_fino
+    if time.time() < _lento_fino:
+        raise RuntimeError(LENTO.format(s=C.LUOGO_TIMEOUT_S))
     if not P.tetto_globale("catasto_wfs", C.CATASTO_WFS_TETTO_ORA):
         log.warning("fv_vincoli: tetto orario del WFS catastale raggiunto (%d chiamate nell'ultima ora)",
                     P.usate_globali("catasto_wfs"))
@@ -294,6 +308,11 @@ def wfs(parametri: dict) -> str | None:
     t0 = time.time()
     try:
         testo = scarica_wfs(parametri)
+    except httpx.TimeoutException as e:
+        _lento_fino = time.time() + PAUSA_LENTO_S
+        log.warning("fv_vincoli: WFS catastale scaduto (%s, %.1f s): niente chiamate per %.0f s", e,
+                    time.time() - t0, PAUSA_LENTO_S)
+        raise RuntimeError(LENTO.format(s=C.LUOGO_TIMEOUT_S)) from None
     except Exception as e:   # noqa: BLE001 - la fonte a volte risponde «Richiesta non valida»
         log.info("fv_vincoli: WFS catastale: %s (%.1f s)", e, time.time() - t0)
         return ""

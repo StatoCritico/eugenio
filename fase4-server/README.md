@@ -1555,7 +1555,10 @@ anni)*» ed «Esito non noto*» (D2); sezione «Scelte dell'analista» con «App
 Allegato 2 della relazione (02/12/2026, risposta B di Paolo): nel PDF una tabella sola, una riga per ufficio o ente da interpellare («A chi chiedere», «Che cosa e perché», «Cosa chiedere», larghezze 22/44/34; `allegati.righe_uffici` della fase 18), circa metà dello spazio; pagina e CSV restano per voce. Allegati composti da una versione precedente (senza `uffici`): le tabelle per categoria di prima. Prova: `tests/test_fv_vincoli_allegati.py::test_allegato_2_per_ufficio`.
 
 Limite per IP `fv_vincoli` (300 all'ora; particella, punto e strati pesano 1, l'analisi 5, la relazione 10). Il WFS catastale
-usa i tetti della ricerca di un luogo (`CATASTO_WFS_TETTO_ORA`, al più 4 chiamate insieme). Le 12 cabine primarie più vicine
+usa i tetti della ricerca di un luogo (`CATASTO_WFS_TETTO_ORA`, al più 4 chiamate insieme). Dal 10/12/2026 una chiamata scaduta
+(`LUOGO_TIMEOUT_S`, 20 s) non si ritenta: la risposta è 503 «il servizio della cartografia catastale dell'Agenzia delle
+Entrate non risponde in questo momento…» e per 60 s (`PAUSA_LENTO_S`) non si chiama più (prima 4 tentativi da 20 s per
+pagina occupavano i turni e il clic dopo riceveva «occupata o tetto orario»); il registro scrive anche il turno non arrivato. Le 12 cabine primarie più vicine
 (raccordo di `rete.py`) vanno al cumulo dell'agente D come `ctx["cabine"]`; la più vicina, con la saturazione di
 e-distribuzione, va in `rete.piu_vicina` e in `cumulo.cabina_primaria` (area del GSE solo come codice). Prove:
 `tests/test_fv_vincoli.py` (senza rete e senza i moduli degli altri agenti: le aree idonee sono finte).
