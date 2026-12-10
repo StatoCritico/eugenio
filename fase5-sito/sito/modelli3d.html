@@ -183,6 +183,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       il 3D»: lo ricostruiamo per corpi di altezza diversa, con gli edifici nel raggio di 250 m e il terreno, usando per ogni
       corpo la fonte più affidabile che c'è. Poi puoi correggere altezze e tetti, disegnare le aree per il fotovoltaico e
       scaricare l'immagine o il report.</p>
+    <!-- orologio (10/12/2026): giorno e ora del sole, sopra la mappa; orologio.js lo riempie -->
+    <div id="orologio-mappa" aria-label="Giorno e ora del sole">
+      <button class="bottone secondario piccolo" id="anima" type="button" aria-pressed="false" data-orologio-accanto>▶ Ciclo del giorno</button>
+    </div>
     <div class="mappa mappa-gl" id="mappa3d" role="region" aria-label="Mappa degli edifici"></div>
     <div class="comandi-edificio" id="comandi-edificio">
       <button class="bottone" id="genera-3d" type="button" disabled>Genera il 3D</button>
@@ -393,14 +397,12 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 
     <div class="passo" id="passo-ombre" hidden>
       <h2><span class="n">5</span>Ombre e sole</h2>
-      <p class="aiuto">Scegli il giorno e l'ora (ora legale o solare italiana) oppure fai partire l'animazione del giorno.
-        Dove c'è il rilievo LiDAR anche gli alberi (in verde, dal modello delle superfici) fanno ombra, sul terreno e nei
-        calcoli del fotovoltaico e delle facciate.</p>
-      <div class="riga-campi">
-        <label>Giorno <input id="giorno" type="date" data-collegamento></label>
-        <label>Ora <input id="ora" data-collegamento type="range" min="0" max="1439" step="15"></label>
-        <button class="bottone secondario" id="anima" type="button" aria-pressed="false">▶ Ciclo del giorno</button>
-      </div>
+      <p class="aiuto">Scegli il giorno e l'ora (ora legale o solare italiana) con l'orologio sopra la mappa: trascina le
+        lancette, scrivi l'ora o fai partire il «Ciclo del giorno». Dove c'è il rilievo LiDAR anche gli alberi (in verde, dal
+        modello delle superfici) fanno ombra, sul terreno e nei calcoli del fotovoltaico e delle facciate.</p>
+      <!-- giorno e ora per il collegamento e per dataScelta(): li scrive l'orologio sopra la mappa -->
+      <input id="giorno" type="hidden" data-collegamento>
+      <input id="ora" type="hidden" data-collegamento>
       <p class="sole" id="sole" aria-live="polite"></p>
     </div>
 
@@ -529,6 +531,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="retino.js?v=20261210h"></script>
 <script src="pubblici_mappa.js?v=20261210h"></script>
 <script src="righello.js?v=20261210h"></script>
+<script src="orologio.js?v=20261210h"></script>
 <script src="edificio3d.js?v=20261210h"></script>
 </body>
 </html>
