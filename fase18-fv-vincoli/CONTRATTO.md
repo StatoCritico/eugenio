@@ -145,6 +145,15 @@ Dal 02/12/2026 (D9) la risposta ha anche `allegati` = `fv_vincoli.allegati.alleg
 Testi e voci in `fv_vincoli/allegati.toml` (una voce `[[regione]]` per regione, voci `[[verifica]]` con le condizioni
 `quando`); nessuna geometria, nessun dato GME/EEX.
 
+Dal 10/12/2026 (richiesta di Paolo; solo presentazione e calcoli nuovi, regole dei vincoli invariate) la risposta ha anche:
+`scheda` = `{"norma": [...], "prudente": [...]}` (`analisi.scheda_riassuntiva`: otto temi `{id, tema, classe, classe_testo,
+frase}` con le classi delle aree idonee), `pendenza` (`sole.pendenza`: quota e pendenza media, superficie per fasce
+0–5/5–10/10–15/15–20/oltre 20 % più i confini delle soglie scelte, parte oltre la soglia di ciascuna lettura), `sole` con
+la producibilità dallo storico giornaliero del comune (ERA5, ultimi 10 anni, 30° sud, perdite 14 %: `sole.da_era5`) e la
+`nota` «stima indicativa», e in `allegati` la chiave `rischi` (Allegato 4 – Registro dei rischi: `{titolo, introduzione,
+nessuno, lettura, righe, letture}`, righe `{strato, rischio, fonte, licenza, norma, effetto, effetto_testo, condizione, chi,
+ufficio, ufficio_nome, in_allegato_2}`; condizioni in `[[condizione]]` di `allegati.toml`).
+
 ## 6. Aree idonee (agente C) – `idonee.classifica(esiti, ctx) -> dict`
 
 ```json
@@ -178,7 +187,9 @@ elaborazioni**, mai il file). Il raggio si può cambiare (1–50 km).
   fonti usate, avvertenza: «primo controllo indicativo, non sostituisce il certificato di destinazione urbanistica, la
   consultazione degli strumenti di pianificazione e il parere degli enti»). Dal 02/12/2026 (D9) la relazione termina con
   tre allegati, ognuno su una pagina nuova: «Allegato 1 – Nota sulla legislazione regionale», «Allegato 2 – Verifiche non
-  fatte automaticamente», «Allegato 3 – Nota sulle licenze» (`fv_vincoli_relazione.sezioni_allegati`).
+  fatte automaticamente», «Allegato 3 – Nota sulle licenze» (`fv_vincoli_relazione.sezioni_allegati`). Dal 10/12/2026
+  la scheda riassuntiva per tema è in prima pagina e dopo l'Allegato 3 c'è l'«Allegato 4 – Registro dei rischi» (stessi
+  numeri dei primi tre). Stessa relazione in Word (`formato=docx`, dall'08/12/2026).
 - `GET  /api/fv-vincoli/strati?id=&bbox=` → GeoJSON degli elementi di uno strato `mostrabile` nel riquadro (per la mappa).
 - `POST /api/fv-vincoli/impianti-gem` `{"terreno": GeoJSON, "fasce_km"}` → punti degli altri impianti da fonti rinnovabili
   di Global Energy Monitor (CC BY 4.0) nel cerchio della fascia più lontana (06/12/2026, `gem.strato_mappa`). La risposta

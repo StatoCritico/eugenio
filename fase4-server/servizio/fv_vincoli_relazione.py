@@ -10,6 +10,10 @@ Dalla risposta dell'analisi (`fv_vincoli.esegui`) si compone un `report.Document
     intorno?» (impianti esistenti per le fasce dell'utente, OSM e TZ-SAM sommati senza doppioni; cabina primaria più vicina
     con distanza, saturazione e area del GSE **solo come codice**; producibilità);
   * verifiche NON fatte (CDU, usi civici, linee MT/BT, gasdotti, acquedotti), fonti e licenze di tutto, avvertenza legale.
+10/12/2026 (richiesta di Paolo): **scheda riassuntiva** in prima pagina (una riga per tema con la classe colorata e una
+frase, `analisi.scheda_riassuntiva`: riassume il giudizio sintetico, non lo sostituisce), **pendenza per fasce** nella
+sezione 1 (quota e pendenza media, superficie per fasce, parte oltre la soglia della lettura in evidenza), **producibilità
+stimata** dallo storico meteo del comune nella sezione 3 e **Allegato 4 – Registro dei rischi** dopo i tre allegati D9.
 Tappa 5 (01/12/2026): dopo la copertina l'**indice** (con i numeri di pagina) e **«In breve: le tre domande»**, una pagina
 con la risposta a ciascuna domanda (`analisi.risposte_domande`); poi le **«Scelte dell'analista»** (effetti cambiati
 dall'utente rispetto alla lettura, con la regola prudente), i dettagli delle tre domande e, se l'utente lo chiede,
@@ -456,7 +460,8 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
         voci.append(R.Voce(chiave=f"Giudizio con la lettura «{altra}»", valore=gl["giudizio"]))
     cart = cartellini(esito)
     blocchi: list = ([R.Immagine(formato="png", dati=base64.b64encode(cart).decode(), larghezza_cm=16,
-                                 didascalia=f"Giudizio sintetico (lettura «{lettura}») e classe delle aree idonee.")] if cart else []) + [
+                                 didascalia=f"Giudizio sintetico (lettura «{lettura}») e classe delle aree idonee.")] if cart else []) + \
+        blocchi_scheda(esito, lettura) + [
                      R.ChiaveValore(voci=voci),
                      R.Avvertenza(testo=f"Giudizio sintetico: {esito['giudizio']}.",
                                   livello="attenzione" if esito["giudizio"] in ("critico", "non fattibile", "da verificare") else "info"),
@@ -466,8 +471,9 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
                                   didascalia=mappa_["didascalia"], larghezza_cm=16))
     blocchi.append(R.Paragrafo(testo="La relazione segue le tre domande dell'analisi vincolistica: 1. Si può fare? 2. Dove sono "
                                      "i vincoli? 3. Cosa c'è intorno? Dopo l'indice, una pagina riassume la risposta a "
-                                     "ciascuna domanda; seguono i dettagli e, in fondo, tre allegati: la nota sulla legislazione "
-                                     "regionale, le verifiche non fatte automaticamente e la nota sulle licenze."))
+                                     "ciascuna domanda; seguono i dettagli e, in fondo, quattro allegati: la nota sulla "
+                                     "legislazione regionale, le verifiche non fatte automaticamente, la nota sulle licenze e "
+                                     "il registro dei rischi."))
     sez.append(R.Sezione(titolo="Terreno e risultato", blocchi=blocchi))
     sez.append(R.Sezione(titolo="Indice", nuova_pagina=True, indice=True))
     sez.append(_riassunto(esito, lettura))
@@ -559,6 +565,7 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
             ["Fasce del cumulo", ", ".join(f"{numero(x, 1 if float(x) % 1 else 0)} km" for x in par.get("fasce_km") or [])],
             ["Scelte dell'analista", f"{len(esito.get('scelte_analista') or [])} strati con l'effetto cambiato (vedi «Scelte dell'analista»)"
              if esito.get("scelte_analista") else "nessuna: effetti della lettura scelta"]]))
+    b += blocchi_pendenza(esito, lettura)
     tab = esito.get("particelle_tabella") or []
     if tab:
         b.append(R.Tabella(titolo=f"Per particella (lettura «{lettura}»)",
@@ -657,13 +664,7 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
     else:
         b.append(R.Paragrafo(testo=re_.get("nota") or "Dati della rete elettrica non disponibili."))
     b += _tabella_gruppi(esito, [g for g in dom.get("intorno", {}).get("gruppi", ("cumulo", "rete", "sole"))], gruppi_sem, NOMI_GRUPPI)
-    so = esito.get("sole") or {}
-    voci = [R.Voce(chiave="Producibilità specifica", valore=f"{numero(so.get('kwh_kwp'))} kWh/kWp all'anno" if so.get("kwh_kwp") else "—")]
-    if so.get("energia_mwh_riferimento") is not None:
-        voci.append(R.Voce(chiave="Energia con la potenza di riferimento", valore=f"{numero(so['energia_mwh_riferimento'])} MWh all'anno"))
-        voci.append(R.Voce(chiave="Energia con la potenza installabile", valore=f"{numero(so['energia_mwh_installabile'])} MWh all'anno"))
-    voci.append(R.Voce(chiave="Metodo", valore=so.get("metodo") or so.get("nota") or "—"))
-    b.append(R.ChiaveValore(voci=voci))
+    b += blocchi_producibilita(esito)
     sez.append(R.Sezione(titolo="3. Cosa c'è intorno?", blocchi=b))
 
     # avvertenza (le verifiche non fatte sono nell'Allegato 2, D9)
@@ -709,10 +710,113 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
                        sezioni=sez, fonti=fonti[:100])
 
 
+# ---------------------------------------------------------------------------------------------- 10/12/2026: scheda, pendenza,
+# producibilità (richiesta di Paolo)
+def _esadecimale(rgb: tuple) -> str:
+    return "#%02x%02x%02x" % tuple(rgb)
+
+
+def scheda(esito: dict, lettura: str) -> list[dict]:
+    """Righe della scheda riassuntiva (dalla risposta dell'analisi o ricalcolate, per le risposte di versioni precedenti)."""
+    sc = (esito.get("scheda") or {}).get(lettura)
+    if sc:
+        return sc
+    try:
+        from fv_vincoli.analisi import scheda_riassuntiva
+        return scheda_riassuntiva(esito, lettura)
+    except Exception:   # noqa: BLE001 - pacchetto della fase 18 più vecchio
+        log.exception("fv_vincoli: scheda riassuntiva non composta")
+        return []
+
+
+def blocchi_scheda(esito: dict, lettura: str) -> list:
+    """Scheda riassuntiva in prima pagina: una riga per tema con l'esito (classi e colori delle aree idonee, V4) e una frase
+    breve. Riassume il giudizio sintetico, non lo sostituisce."""
+    righe = scheda(esito, lettura)
+    if not righe:
+        return []
+    return [R.Tabella(titolo=f"Scheda riassuntiva per tema (lettura «{lettura}»)", intestazioni=["Tema", "Esito", "In breve"],
+                      righe=[[r["tema"], r["classe_testo"], r["frase"]] for r in righe],
+                      colori=[_esadecimale(COLORI_CLASSI.get(r["classe"], (97, 97, 97))) for r in righe],
+                      colonna_colore=1, larghezze=[27, 16, 57],
+                      nota="Esiti: idonea (nessun elemento negli strati disponibili), idonea da confermare (dati in "
+                           "parte mancanti), da verificare (condizioni, autorizzazioni o verifiche), non idonea (esclude "
+                           "almeno metà del terreno o lo vieta), ordinaria (solo informazione). La scheda riassume gli "
+                           "esiti e il giudizio sintetico qui sotto, non li sostituisce; i dettagli sono nelle sezioni 1–3 "
+                           "e nell'Allegato 4 (registro dei rischi).")]
+
+
+def blocchi_pendenza(esito: dict, lettura: str) -> list:
+    """Quota, pendenza media e superficie per fasce di pendenza, con la parte oltre la soglia della lettura in evidenza."""
+    p = esito.get("pendenza") or {}
+    if not p:
+        return []
+    if not p.get("disponibile"):
+        return [R.Paragrafo(testo=f"Pendenza del terreno: {p.get('nota') or 'quote del DTM non disponibili'}.")]
+    sl = p.get("soglia_lettura_pct")
+    righe, colori = [], []
+    for f in p.get("fasce") or []:
+        oltre = bool(f.get("oltre_lettura"))
+        righe.append([f["etichetta"], round(100 * float(f.get("quota") or 0), 1), float(f.get("ettari") or 0),
+                      round(float(f.get("area_m2") or 0)), "oltre la soglia: tolta dall'area utile" if oltre else ""])
+        colori.append(_esadecimale(COLORI_CLASSI["non_idonea"]) if oltre else None)
+    b: list = [R.ChiaveValore(titolo="Pendenza del terreno", voci=[
+        R.Voce(chiave="Quota media", valore=f"{numero(p.get('quota_media_m'))} m (da {numero(p.get('quota_min_m'))} a "
+                                            f"{numero(p.get('quota_max_m'))} m)"),
+        R.Voce(chiave="Pendenza media", valore=f"{numero(p.get('pendenza_media_pct'), 1)} % (90° percentile "
+                                               f"{numero(p.get('pendenza_p90_pct'), 1)} %)"),
+        R.Voce(chiave=f"Oltre la soglia della lettura «{lettura}» ({numero(sl)} %)",
+               valore=f"{numero(100 * float(p.get('oltre_lettura_quota') or 0), 1)} % del terreno, "
+                      f"{numero(float(p.get('oltre_lettura_m2') or 0) / 10000, 2)} ha")]),
+        R.Tabella(titolo="Superficie per fasce di pendenza", intestazioni=["Pendenza", "Quota del terreno %", "Ettari", "m²",
+                                                                           f"Soglia «{lettura}» ({numero(sl)} %)"],
+                  righe=righe, decimali=[None, 1, 2, 0, None], colori=colori, colonna_colore=0,
+                  nota=f"In rosso le fasce oltre la soglia della lettura «{lettura}» (soglie modificabili nella pagina: "
+                       f"«norma» {numero(p.get('soglia_norma_pct'))} %, «prudente» {numero(p.get('soglia_prudente_pct'))} %). "
+                       f"{p.get('nota') or ''} Quote: {p.get('attribuzione') or ''}.")]
+    return b
+
+
+def blocchi_producibilita(esito: dict) -> list:
+    """Producibilità stimata alla potenza di riferimento (MWh/anno e kWh/kWp), con ipotesi, fonte e la nota «stima
+    indicativa». Solo energia: nessun prezzo né dato di mercato."""
+    so = esito.get("sole") or {}
+    voci = [R.Voce(chiave="Producibilità specifica", valore=f"{numero(so.get('kwh_kwp'))} kWh/kWp all'anno" if so.get("kwh_kwp") else "—")]
+    if so.get("energia_mwh_riferimento") is not None:
+        voci.append(R.Voce(chiave=f"Energia con la potenza di riferimento ({_kw(esito.get('potenza_kwp'))})",
+                           valore=f"{numero(so['energia_mwh_riferimento'], 1)} MWh all'anno"))
+        voci.append(R.Voce(chiave=f"Energia con la potenza installabile ({_kw(esito.get('potenza_installabile_kwp'))})",
+                           valore=f"{numero(so['energia_mwh_installabile'], 1)} MWh all'anno"))
+    if so.get("inclinazione") is not None:
+        voci.append(R.Voce(chiave="Moduli", valore=f"fissi, inclinati di {numero(so['inclinazione'])}° "
+                                                   + ("verso sud" if so.get("orientamento") in (None, 180, 180.0)
+                                                      else f"con orientamento {numero(so['orientamento'])}° da nord")))
+    if so.get("perdite_pct") is not None:
+        voci.append(R.Voce(chiave="Perdite di sistema", valore=f"{numero(so['perdite_pct'])} %"))
+    if so.get("anni") and all(so["anni"]):
+        voci.append(R.Voce(chiave="Anni del clima", valore=f"{so['anni'][0]}–{so['anni'][1]}"
+                                                           + (f" ({so['n_anni']} anni)" if so.get("n_anni") else "")))
+    if so.get("ghi_kwh_m2"):
+        voci.append(R.Voce(chiave="Radiazione globale orizzontale", valore=f"{numero(so['ghi_kwh_m2'])} kWh/m² all'anno"
+                           + (f"; sul piano dei moduli {numero(so['irradiazione_piano_kwh_m2'])} kWh/m²"
+                              if so.get("irradiazione_piano_kwh_m2") else "")))
+    voci.append(R.Voce(chiave="Metodo", valore=so.get("metodo") or "—"))
+    if so.get("fonte"):
+        voci.append(R.Voce(chiave="Fonte", valore=so["fonte"]))
+    return [R.ChiaveValore(titolo="Producibilità stimata", voci=voci),
+            R.Avvertenza(livello="info", testo=so.get("nota") or "Stima indicativa, non sostituisce un calcolo di producibilità.")]
+
+
 # ---------------------------------------------------------------------------------------------- allegati (D9)
 def _allegati_esito(esito: dict) -> dict | None:
     a = esito.get("allegati")
     if isinstance(a, dict) and a.get("legislazione"):
+        if not a.get("rischi"):                    # allegati di una versione precedente: registro dei rischi calcolato qui
+            try:
+                from fv_vincoli.allegati import registro_rischi
+                a = {**a, "rischi": registro_rischi({**esito, "allegati": a})}
+            except Exception:   # noqa: BLE001
+                log.exception("fv_vincoli: registro dei rischi non composto")
         return a
     try:
         from fv_vincoli.allegati import allegati
@@ -728,7 +832,8 @@ def _collegamenti(cs: list) -> list[str]:
 
 def sezioni_allegati(esito: dict) -> list[R.Sezione]:
     """Allegato 1 (legislazione regionale), 2 (verifiche non fatte automaticamente) e 3 (licenze), ognuno su una pagina
-    nuova (decisione di Paolo, 02/12/2026, D9). Testi da fv_vincoli/allegati.toml, voci dall'esito concreto."""
+    nuova (decisione di Paolo, 02/12/2026, D9), e dal 10/12/2026 Allegato 4 (registro dei rischi). Testi da
+    fv_vincoli/allegati.toml, voci dall'esito concreto."""
     a = _allegati_esito(esito)
     if not a:
         return []
@@ -832,7 +937,35 @@ def sezioni_allegati(esito: dict) -> list[R.Sezione]:
     if l_.get("note"):
         b.append(R.Elenco(voci=list(l_["note"])))
     out.append(R.Sezione(titolo=l_["titolo"], blocchi=b, nuova_pagina=True))
+    # Allegato 4 (10/12/2026, richiesta di Paolo): registro dei rischi, nella lettura della relazione
+    rr = a.get("rischi")
+    if rr:
+        out.append(sezione_registro(rr, esito.get("lettura") or rr.get("lettura")))
     return out
+
+
+def sezione_registro(rr: dict, lettura: str | None) -> R.Sezione:
+    """Allegato 4 – Registro dei rischi: una riga per elemento che esclude, condiziona o è da verificare, con la condizione
+    per procedere e l'ufficio da interpellare (gli stessi dell'Allegato 2)."""
+    from fv_vincoli.allegati import righe_registro
+    righe = righe_registro({"rischi": rr}, lettura)
+    rs = ((rr.get("letture") or {}).get(lettura) if lettura else None) or rr.get("righe") or []
+    b: list = [R.Paragrafo(testo=(rr.get("introduzione") or "") + (f" Lettura dei vincoli: «{lettura}»." if lettura else ""))]
+    if not righe:
+        b.append(R.Paragrafo(testo=rr.get("nessuno") or "Nessun elemento da registrare."))
+        return R.Sezione(titolo=rr.get("titolo") or "Allegato 4 – Registro dei rischi", blocchi=b, nuova_pagina=True)
+    conta = {}
+    for r in rs:
+        conta[r["effetto_testo"]] = conta.get(r["effetto_testo"], 0) + 1
+    b.append(R.Paragrafo(testo=f"{len(righe)} {'elemento' if len(righe) == 1 else 'elementi'}: "
+                               + ", ".join(f"{n} {k}" for k, n in conta.items()) + ". Righe ordinate per ufficio da "
+                               "interpellare e, per ciascuno, dalla più grave."))
+    colori = [_esadecimale(COLORI_CLASSI["non_idonea" if r["effetto"] == "esclude" else "da_verificare"]) for r in rs]
+    b.append(R.Tabella(intestazioni=["Rischio", "Fonte (strato e licenza)", "Norma di riferimento", "Effetto",
+                                     "Condizione per procedere", "Ufficio da interpellare"],
+                       righe=righe, colori=colori if len(colori) == len(righe) else None, colonna_colore=3,
+                       larghezze=[18, 15, 14, 12, 25, 16]))
+    return R.Sezione(titolo=rr.get("titolo") or "Allegato 4 – Registro dei rischi", blocchi=b, nuova_pagina=True)
 
 
 NOMI_VIA = {"in_corso": "in corso", "positivo": "favorevole (meno di 5 anni)", "preliminare": "solo fase preliminare",

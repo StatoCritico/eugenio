@@ -126,8 +126,9 @@ def producibilita_indicativa(lat: float) -> dict:
     """Producibilità specifica indicativa (kWh/kWp all'anno) di un impianto a terra fisso ben orientato, per latitudine:
     da ~1.150 a 46° N a ~1.650 a 37° N (ordine di grandezza dei valori PVGIS in Italia). Solo per il primo controllo."""
     kwh = 1150 + (46.0 - max(36.0, min(47.5, lat))) * 55
-    return {"kwh_kwp": round(kwh), "metodo": "stima indicativa per latitudine (non PVGIS): da verificare con PVGIS o "
-                                             "con la pagina Producibilità", "fonte": "elaborazione EuGEnio"}
+    return {"kwh_kwp": round(kwh), "metodo": "stima indicativa per latitudine (lo storico meteo del comune e PVGIS non "
+                                             "erano disponibili): da verificare con la pagina Producibilità",
+            "fonte": "elaborazione EuGEnio", "nota": "Stima indicativa, non sostituisce un calcolo di producibilità."}
 
 
 def _chiama(nome: str, funzione: str, *a, **k):
@@ -781,6 +782,10 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     sole, _ = _chiama("sole", "producibilita", terreno, ctx)
     if not isinstance(sole, dict):
         sole = producibilita_indicativa(c.y)
+    # quota, pendenza media e superficie per fasce di pendenza (10/12/2026, richiesta di Paolo): stessa lettura del DTM
+    pendenza, motivo_p = _chiama("sole", "pendenza", terreno, ctx)
+    if not isinstance(pendenza, dict):
+        pendenza = {"disponibile": False, "nota": motivo_p or NOTA_MODULO}
     tipo = "agrivoltaico" if agrivoltaico else "terra"
     scelta = aree[lettura][tipo]
     ha = scelta["ha_mwp"]
@@ -857,7 +862,8 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "giudizio": giudizi[lettura]["giudizio"], "motivi": giudizi[lettura]["motivi"], "giudizi": giudizi,
         "paesaggio_verificato": paesaggio_verificato(esiti),
         "esiti": esiti_out,
-        "idoneita": idoneita, "cumulo": cumulo, "concorrenza": conc, "impianti_fer": gem_r, "rete": r_rete, "sole": sole, "fonti": fonti,
+        "idoneita": idoneita, "cumulo": cumulo, "concorrenza": conc, "impianti_fer": gem_r, "rete": r_rete, "sole": sole,
+        "pendenza": pendenza, "fonti": fonti,
         "domande": [{**d, "gruppi": list(d["gruppi"])} for d in DOMANDE], "verifiche_non_fatte": [dict(v) for v in VERIFICHE_NON_FATTE],
         "centroide": [round(c.x, 6), round(c.y, 6)], "comune_istat": comune_istat or "", "regione": regione,
         "versione": VERSIONE,
@@ -868,6 +874,8 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
     })
     out["proprieta_area_utile"] = proprieta_area_utile(out)
     out["risposte"] = {l: risposte_domande(out, l) for l in LETTURE}
+    # scheda riassuntiva per tema (10/12/2026, richiesta di Paolo): in cima ai risultati e in prima pagina della relazione
+    out["scheda"] = {l: scheda_riassuntiva(out, l) for l in LETTURE}
     # allegati della relazione (decisione di Paolo, 02/12/2026, D9): legislazione regionale, verifiche non fatte, licenze
     out["allegati"] = calcola_allegati(out, strati)
     # «solo elaborazioni» (tappa 2): nessuna geometria fuori dal terreno né sotto chiavi non previste
@@ -1102,6 +1110,186 @@ def risposte_domande(esito: dict, lettura: str | None = None) -> list[dict]:
         punti.append(f"I numeri del cumulo {cu['nota_nc']}.")
     out.append({"id": "intorno", "titolo": "Cosa c'è intorno?", "semaforo": sem, "risposta": risp[:1].upper() + risp[1:] + ".",
                 "punti": punti})
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- scheda riassuntiva
+# (10/12/2026, richiesta di Paolo) una riga per tema con l'esito, nelle classi e coi colori delle aree idonee (V4), e una
+# frase breve; riassume gli esiti e il giudizio sintetico, non li sostituisce (nessuna regola nuova: solo presentazione)
+CLASSI_SCHEDA = {"idonea": "idonea", "idonea_da_confermare": "idonea da confermare", "da_verificare": "da verificare",
+                 "non_idonea": "non idonea", "ordinaria": "ordinaria"}
+ORDINE_SCHEDA = ("idonea", "ordinaria", "idonea_da_confermare", "da_verificare", "non_idonea")   # dal migliore
+TEMI_SCHEDA = (
+    {"id": "paesaggio", "tema": "Vincoli paesaggistici e culturali", "gruppi": ("paesaggio", "beni_culturali")},
+    {"id": "ambiente", "tema": "Aree protette e Natura 2000", "gruppi": ("ambiente",)},
+    {"id": "rischi", "tema": "Rischio idrogeologico, alluvioni e frane", "gruppi": ("rischi",)},
+    {"id": "pendenza", "tema": "Pendenza del terreno", "gruppi": ()},
+    {"id": "suolo", "tema": "Uso del suolo e zona agricola", "gruppi": ("suolo",)},
+    {"id": "idonee", "tema": "Aree idonee (regole nazionali e regionali)", "gruppi": ()},
+    {"id": "rete", "tema": "Rete elettrica e cabina primaria più vicina", "gruppi": ()},
+    {"id": "cumulo", "tema": "Impianti esistenti, concorrenza e cumulo", "gruppi": ()},
+)
+STRATI_PENDENZA = ("pendenza_forte", "pendenza_area_utile", "esposizione_nord")
+
+
+def _peggiore(*classi: str) -> str:
+    return max(classi, key=lambda c: ORDINE_SCHEDA.index(c) if c in ORDINE_SCHEDA else 0)
+
+
+def _q(x) -> str:
+    return f"{max(1, round(100 * float(x or 0)))} %"
+
+
+def _tema_strati(es: list[dict], lettura: str) -> tuple[str, str]:
+    """(classe, frase) di un tema dagli esiti dei suoi strati nella lettura scelta."""
+    if not es:
+        return "da_verificare", "nessuno strato di questo tema nel registro: da verificare presso gli enti"
+    nome = lambda e: e.get("nome") or e.get("strato")
+    tocca = [e for e in es if e.get("esito") in ("interferenza", "fascia")]
+    escl = sorted([e for e in tocca if effetto_letto(e, None, lettura) == "esclude"], key=lambda e: -float(e.get("quota") or 0))
+    cond = [e for e in tocca if effetto_letto(e, None, lettura) in ("condiziona", "segnala")]
+    vic = [e for e in es if e.get("esito") == "vicino" and effetto_letto(e, None, lettura) in ("esclude", "condiziona")]
+    manca = [e for e in es if e.get("esito") == "non_disponibile"]
+    parti = []
+    if escl:
+        parti.append(f"«{nome(escl[0])}» esclude il {_q(escl[0].get('quota'))} del terreno"
+                     + (f" (e altri {len(escl) - 1})" if len(escl) > 1 else ""))
+    if cond:
+        parti.append(("condiziona o è da verificare: " if len(cond) == 1 else "condizionano o sono da verificare: ")
+                     + ", ".join(f"«{nome(e)}»" for e in cond[:2]) + (f" e altri {len(cond) - 2}" if len(cond) > 2 else ""))
+    if vic and not escl and not cond:
+        parti.append("vicino al terreno: " + ", ".join(f"«{nome(e)}» a {_m(e.get('distanza_m'))}" for e in vic[:2]))
+    if escl and max(float(e.get("quota") or 0) for e in escl) >= 0.5:
+        classe = "non_idonea"
+    elif escl or cond or vic:
+        classe = "da_verificare"
+    elif len(manca) == len(es):
+        return "da_verificare", (f"dati non ancora disponibili su questo server ({len(es)} "
+                                 f"{'strato' if len(es) == 1 else 'strati'}): non vuol dire «nessun vincolo»")
+    elif manca:
+        return "idonea_da_confermare", (f"nessuna interferenza negli strati disponibili; {len(manca)} "
+                                        f"{'strato non disponibile' if len(manca) == 1 else 'strati non disponibili'}")
+    else:
+        return "idonea", "nessuna interferenza negli strati disponibili"
+    if manca:
+        parti.append(f"{len(manca)} {'strato non disponibile' if len(manca) == 1 else 'strati non disponibili'}")
+    return classe, "; ".join(parti)
+
+
+def _tema_pendenza(esito: dict, lettura: str) -> tuple[str, str]:
+    p = esito.get("pendenza") or {}
+    es = [e for e in esito.get("esiti") or [] if e.get("strato") in STRATI_PENDENZA]
+    if not p.get("disponibile"):
+        return _tema_strati(es, lettura) if es else ("da_verificare", "quote del terreno non disponibili: rilievo da fare")
+    sg = float(p.get(f"soglia_{lettura}_pct") or p.get("soglia_lettura_pct") or PENDENZA_PCT.get(lettura, 20.0))
+    fs = p.get("fasce") or []
+    q = (sum(float(f.get("quota") or 0) for f in fs if float(f.get("da") or 0) >= sg) if fs
+         else float(p.get("oltre_lettura_quota") or 0))
+    testo = f"pendenza media {_num(float(p.get('pendenza_media_pct') or 0), 1)} %, quota media {_num(float(p.get('quota_media_m') or 0), 0)} m"
+    if q > 0:
+        testo += f"; {_q(q)} del terreno oltre il {_num(float(sg), 0)} % (tolto dall'area utile)"
+    else:
+        testo += f"; nessuna parte oltre il {_num(float(sg), 0)} %"
+    nord = next((e for e in es if e.get("strato") == "esposizione_nord" and e.get("esito") == "interferenza"), None)
+    if nord:
+        testo += f"; versanti esposti a nord sul {_q(nord.get('quota'))}"
+    classe = "non_idonea" if q >= 0.5 else "da_verificare" if q > 0 or nord else "idonea"
+    return classe, testo
+
+
+def _tema_suolo(esito: dict, lettura: str) -> tuple[str, str]:
+    es = [e for e in esito.get("esiti") or [] if e.get("gruppo") == "suolo"]
+    agr = (esito.get("idoneita") or {}).get("agricolo") or {}
+    terra = (esito.get("tipo") or ("agrivoltaico" if esito.get("agrivoltaico") else "terra")) == "terra"
+    v = agr.get("fv_a_terra")
+    ca = {"vietato": "non_idonea" if terra else "idonea", "ammesso_eccezione_da_confermare": "idonea_da_confermare",
+          "da_verificare": "da_verificare"}.get(v, "idonea" if v else None)
+    # gli strati informativi (uso agricolo, suolo consumato) non sono vincoli: contano solo esclude, condiziona, segnala
+    vincoli = [e for e in es if effetto_letto(e, None, lettura) in ("esclude", "condiziona", "segnala")]
+    cs, fs = _tema_strati(vincoli, lettura) if vincoli else ("idonea", "")
+    parti = []
+    if agr.get("zona_agricola") in ("si", "in_parte"):
+        parti.append(("zona agricola" if agr["zona_agricola"] == "si" else "zona agricola in parte")
+                     + (f" ({_q(agr['quota'])} del terreno)" if agr.get("quota") else ""))
+    if agr.get("nota"):
+        parti.append(str(agr["nota"]).split(";")[0])
+    if fs and cs != "idonea":
+        parti.append(fs)
+    if ca is None and cs == "idonea" and not vincoli:
+        return "da_verificare", "uso del suolo e zona agricola non accertati: CDU da chiedere al Comune"
+    return _peggiore(ca or "idonea", cs), "; ".join(parti) or "nessuna zona agricola né bosco rilevati negli strati"
+
+
+def _tema_idonee(esito: dict) -> tuple[str, str]:
+    i = esito.get("idoneita") or {}
+    cl = i.get("classe") if i.get("classe") in CLASSI_SCHEDA else "da_verificare"
+    m = [str(x) for x in i.get("motivi") or []]
+    testo = (m[0] if m else i.get("nota") or "classificazione delle aree idonee")
+    if i.get("procedura"):
+        testo += f"; procedura indicativa {i['procedura']}"
+    return cl, testo
+
+
+def _tema_rete(esito: dict) -> tuple[str, str]:
+    cu = esito.get("cumulo") or {}
+    cp = cu.get("cabina_primaria") or (esito.get("rete") or {}).get("piu_vicina") or ((esito.get("rete") or {}).get("cabine") or [None])[0]
+    if not cp or cp.get("distanza_m") is None:
+        return "da_verificare", (esito.get("rete") or {}).get("nota") or "dati della rete non disponibili: chiedere al gestore"
+    liv = str(cp.get("livello") or "").lower()
+    testo = (f"cabina {cp.get('nome') or cp.get('codice_cp') or 'senza nome'} a {_m(cp['distanza_m'])} in linea d'aria, "
+             f"saturazione {liv or 'senza dato'}")
+    if liv in ("rosso", "arancione"):
+        return "da_verificare", testo + ": capacità da verificare con il preventivo del gestore"
+    return "ordinaria", testo + "; la connessione si verifica con il preventivo del gestore"
+
+
+def _tema_cumulo(esito: dict) -> tuple[str, str]:
+    cu = esito.get("cumulo") or {}
+    fs = [f for f in cu.get("fasce") or [] if f.get("km") is not None]
+    if not fs or cu.get("disponibile") is False:
+        return "da_verificare", cu.get("nota") or "censimento degli impianti non ancora disponibile"
+    km = lambda f: _num(float(f["km"]), 1 if float(f["km"]) % 1 else 0)
+    f0, fu = fs[0], fs[-1]
+    imp = lambda n: f"{_num(n, 0)} {'impianto' if n == 1 else 'impianti'}"
+    testo = (f"{imp(f0.get('n') or 0)} FV entro {km(f0)} km, {_num(fu.get('n') or 0, 0)} entro {km(fu)} km "
+             f"({_num(float(fu.get('mwp') or 0), 1)} MWp stimati dalla superficie)")
+    co = [f for f in (esito.get("concorrenza") or {}).get("fasce") or [] if f.get("stima_mw")]
+    if co:
+        testo += f"; {_num(float(co[-1]['stima_mw']), 1)} MW in iter entro {km(co[-1])} km"
+    ipc = (cu.get("indici") or {}).get("ipc_puglia") or {}
+    oltre = bool(ipc.get("applicabile") and (ipc.get("supera") or ipc.get("supera_con_progetto")))
+    if oltre:
+        testo += "; indice di pressione cumulativa (Puglia) oltre la soglia"
+    if cu.get("nota_nc"):
+        testo += " (include dati TZ-SAM, CC BY-NC 4.0)"
+    c0 = next((f for f in (esito.get("concorrenza") or {}).get("fasce") or [] if f.get("km") == f0.get("km")), {})
+    vicini = (f0.get("n") or 0) > 0 or float(c0.get("stima_mw") or 0) > 0       # nella fascia più vicina
+    return ("da_verificare" if oltre or vicini else "ordinaria"), testo + ("; valutare gli impatti cumulativi" if oltre or vicini else "")
+
+
+def scheda_riassuntiva(esito: dict, lettura: str | None = None) -> list[dict]:
+    """Scheda riassuntiva per tema (10/12/2026): [{id, tema, classe, classe_testo, frase}] per gli otto temi di
+    TEMI_SCHEDA, con le classi e i colori delle aree idonee (V4). Usa solo esiti e numeri già calcolati."""
+    l = lettura if lettura in LETTURE else esito.get("lettura") or LETTURA_PREDEFINITA
+    out = []
+    for t in TEMI_SCHEDA:
+        if t["id"] == "pendenza":
+            cl, fr = _tema_pendenza(esito, l)
+        elif t["id"] == "suolo":
+            cl, fr = _tema_suolo(esito, l)
+        elif t["id"] == "idonee":
+            cl, fr = _tema_idonee(esito)
+        elif t["id"] == "rete":
+            cl, fr = _tema_rete(esito)
+        elif t["id"] == "cumulo":
+            cl, fr = _tema_cumulo(esito)
+        else:
+            cl, fr = _tema_strati([e for e in esito.get("esiti") or [] if e.get("gruppo") in t["gruppi"]], l)
+            if t["id"] == "paesaggio" and not esito.get("paesaggio_verificato", True) and cl in ("idonea", "idonea_da_confermare"):
+                cl = "da_verificare"
+        fr = str(fr or "").strip().rstrip(".")
+        out.append({"id": t["id"], "tema": t["tema"], "classe": cl, "classe_testo": CLASSI_SCHEDA[cl],
+                    "frase": (fr[:1].upper() + fr[1:])[:300] + "."})
     return out
 
 

@@ -64,6 +64,9 @@
   const CLASSI = { idonea: "idonea", non_idonea: "non idonea", ordinaria: "ordinaria (né idonea né non idonea)", da_verificare: "da verificare (dati mancanti o norma incerta)",
     idonea_da_confermare: "idonea, da confermare (fonte non ufficiale o dipendente dal piano comunale: effetti al condizionale)" };
   const PENDENZA = { norma: 20, prudente: 15 };
+  // 10/12/2026 (richiesta di Paolo): esiti della scheda riassuntiva per tema, con le classi e i colori delle aree idonee
+  const COLORI_PENDENZA = ["#1b5e20", "#2e7d32", "#33691e", "#5d6400", "#7a5200", "#8a4b00"];   // fasce sotto la soglia: testo bianco leggibile
+  const CLASSI_SCHEDA = { idonea: "idonea", idonea_da_confermare: "idonea da confermare", da_verificare: "da verificare", non_idonea: "non idonea", ordinaria: "ordinaria" };
   const GIUDIZI = { "fattibile": "verde", "fattibile con condizioni": "giallo", "da verificare": "blu", "critico": "arancione", "non fattibile": "rosso" };
   // verifiche che il controllo NON fa (le stesse di fv_vincoli.analisi.VERIFICHE_NON_FATTE): sempre in pagina
   const VERIFICHE = [{ voce: "Destinazione urbanistica", come: "certificato di destinazione urbanistica (CDU) e norme del piano comunale", chi: "Comune" },
@@ -283,14 +286,28 @@
         fonti: [{ testo: "Global Energy Monitor (DATI SINTETICI DI PROVA)", licenza: "CC BY 4.0" }] },
       rete: { disponibile: true, cabine: [{ nome: "CP DI PROVA", codice_cp: "DP000", area_gse: "AC000PROVA", gestore: "prova", distanza_m: 3400, livello: "GIALLO", lon: c.lon + 0.03, lat: c.lat + 0.02 },
         { nome: "CP DI PROVA 2", codice_cp: "DP001", area_gse: "AC001PROVA", gestore: "prova", distanza_m: 7900, livello: null, lon: c.lon - 0.08, lat: c.lat + 0.05 }] },
-      sole: { kwh_kwp: 1259, energia_mwh_riferimento: Math.round(kwp * 1.259), energia_mwh_installabile: Math.round(scelta.potenza_kwp * 1.259), metodo: "stima indicativa per latitudine (prova)" },
+      sole: { kwh_kwp: 1259, energia_mwh_riferimento: Math.round(kwp * 1.259), energia_mwh_installabile: Math.round(scelta.potenza_kwp * 1.259), inclinazione: 30, orientamento: 180, perdite_pct: 14,
+        anni: [2016, 2025], n_anni: 10, ghi_kwh_m2: 1380, irradiazione_piano_kwh_m2: 1610, metodo: "storico meteo del comune (prova), media di 10 anni; moduli a 30° verso sud, perdite 14 %",
+        fonte: "DATI SINTETICI DI PROVA", nota: "Stima indicativa, non sostituisce un calcolo di producibilità." },
+      // 10/12/2026: quota, pendenza media e superficie per fasce di pendenza (prova)
+      pendenza: ((pn, pp) => { const lim = [...new Set([5, 10, 15, 20, pn, pp])].sort((a, x) => a - x), q = [0.42, 0.24, 0.16, 0.1, 0.08];
+        const fs = [0, ...lim].map((da, i) => ({ da, a: i < lim.length ? lim[i] : null, etichetta: i < lim.length ? `${num(da)}–${num(lim[i])} %` : `oltre ${num(da)} %`, quota: q[Math.min(i, q.length - 1)] / (lim.length > 4 ? 1.2 : 1) }));
+        fs.forEach((f) => { f.area_m2 = Math.round(sup * f.quota); f.ettari = sup * f.quota / 10000; f.oltre_norma = f.da >= pn; f.oltre_prudente = f.da >= pp; f.oltre_lettura = f.da >= (lettura === "norma" ? pn : pp); });
+        return { disponibile: true, quota_media_m: 214, quota_min_m: 196, quota_max_m: 238, pendenza_media_pct: 8.4, pendenza_p90_pct: 19.1, superficie_m2: sup, fasce: fs,
+          soglia_norma_pct: pn, soglia_prudente_pct: pp, lettura, attribuzione: "DATI SINTETICI DI PROVA (nella versione vera: HR-DTM-5m – CNR-IRPI, CC BY 4.0; DTM regionali)", nota: "Pendenze sintetiche di prova." }; })(+b.pendenza_norma_pct || 20, +b.pendenza_prudente_pct || 15),
       domande: [{ id: "si_puo_fare", titolo: "Si può fare?", gruppi: ["suolo", "idonee"] }, { id: "vincoli", titolo: "Dove sono i vincoli?", gruppi: ["ambiente", "paesaggio", "beni_culturali", "rischi"] }, { id: "intorno", titolo: "Cosa c'è intorno?", gruppi: ["cumulo", "rete", "sole"] }],
       verifiche_non_fatte: VERIFICHE,
       allegati: { versione: "prova", regione: "Emilia-Romagna",
         legislazione: { titolo: "Allegato 1 – Nota sulla legislazione regionale", regione: "Emilia-Romagna", verificata: "prova", affidabilita: "dati di prova",
           voci: [{ tema: "Legge regionale sulle aree idonee", testo: "L.R. di prova (prova)" }], cartografie: [{ classe: "ufficiale", strati: [{ nome: "Parco di prova", trovato: true }] }] },
         verifiche: { titolo: "Allegato 2 – Verifiche non fatte automaticamente", voci: VERIFICHE.map((x) => ({ categoria: "dati_non_aperti", categoria_nome: "Controlli senza dati aperti", voce: x.voce, motivo: x.come, chi: x.chi })) },
-        licenze: { titolo: "Allegato 3 – Nota sulle licenze", licenza: "CC BY-SA 4.0", asterisco: true, testo_licenza: "licenza di prova", aggregati: [{ nome: "Elaborazione su dati Terna (prova)", licenza: "dati Terna: solo elaborazioni", motivo: "decisione del 20/11/2026 (prova)" }], non_mostrati: [], note: [] } },
+        licenze: { titolo: "Allegato 3 – Nota sulle licenze", licenza: "CC BY-SA 4.0", asterisco: true, testo_licenza: "licenza di prova", aggregati: [{ nome: "Elaborazione su dati Terna (prova)", licenza: "dati Terna: solo elaborazioni", motivo: "decisione del 20/11/2026 (prova)" }], non_mostrati: [], note: [] },
+        // 10/12/2026: Allegato 4 – Registro dei rischi (prova)
+        rischi: ((rr) => ({ titolo: "Allegato 4 – Registro dei rischi", introduzione: "Registro dei rischi (prova).", lettura, righe: rr, letture: { norma: rr, prudente: rr } }))([
+          { strato: "prova_natura2000", rischio: "Rete Natura 2000 (prova): copre il 18 % del terreno – ZSC di prova", fonte: "Rete Natura 2000 (prova) – prova (CC BY 4.0)", norma: "Dir. 92/43/CEE", effetto: "esclude", effetto_testo: "esclude",
+            condizione: "Tenere la parte coperta fuori dall'impianto (è già tolta dall'area utile); in ogni caso: valutazione d'incidenza (VIncA) sul sito Natura 2000 (prova)", ufficio_nome: "Regione Emilia-Romagna", in_allegato_2: true },
+          { strato: "prova_fiumi", rischio: "Corsi d'acqua e fasce di 150 m (prova): a 320 m dal terreno", fonte: "Corsi d'acqua (prova) – prova (CC BY 4.0)", norma: "D.Lgs. 42/2004 art. 142 c. 1 lett. c", effetto: "condiziona", effetto_testo: "condiziona",
+            condizione: "Il terreno è vicino ma non dentro: verificare se serve comunque autorizzazione paesaggistica (prova)", ufficio_nome: "Soprintendenza archeologia, belle arti e paesaggio", in_allegato_2: false }]) },
       fonti: [{ testo: "DATI SINTETICI DI PROVA: nessuna fonte reale" }], area_gse: b.area_gse || null,
       note_gruppi: { paesaggio: { testo: "Cartografia ricognitiva, non certificativa (prova); per il vincolo vero: visualizzatore del MiC / geoportale regionale.", collegamenti: [{ testo: "SITAP – visualizzatore del Ministero della cultura", url: "https://sitap.cultura.gov.it/" }] },
         beni_culturali: { testo: "Cartografia ricognitiva, non certificativa (prova); per il vincolo vero: visualizzatore del MiC / geoportale regionale.", collegamenti: [{ testo: "Vincoli in Rete – Ministero della cultura", url: "https://cultura.gov.it/vincoli-in-rete-ricerca-sia-di-tipo-alfanumerico-che-cartografico" }] } },
@@ -314,6 +331,17 @@
         punti: ["Dati non ancora disponibili per 2 strati: non vuol dire «nessun vincolo»."] },
       { id: "intorno", titolo: "Cosa c'è intorno?", semaforo: "giallo", risposta: `${fasce[fasce.length - 1].n} impianti FV a terra entro ${fasce[fasce.length - 1].km} km; cabina primaria più vicina a 3,4 km.`, punti: ["Impianto più vicino a 1,5 km."] }];
     out.risposte = { norma: risp("norma"), prudente: risp("prudente") };
+    // 10/12/2026: scheda riassuntiva per tema (prova; nella versione vera la calcola il server, analisi.scheda_riassuntiva)
+    const sch = (l) => [["paesaggio", "Vincoli paesaggistici e culturali", "da_verificare", "Corsi d'acqua e fasce di 150 m (prova) a 320 m; beni culturali non disponibili."],
+      ["ambiente", "Aree protette e Natura 2000", liberaN ? "da_verificare" : "da_verificare", "«Rete Natura 2000 (prova)» esclude il 18 % del terreno."],
+      ["rischi", "Rischio idrogeologico, alluvioni e frane", "da_verificare", "Alluvioni P3 (prova) a 420 m; 1 strato non disponibile."],
+      ["pendenza", "Pendenza del terreno", "da_verificare", `Pendenza media 8,4 %, quota media 214 m; parte oltre il ${num(l === "norma" ? +b.pendenza_norma_pct || 20 : +b.pendenza_prudente_pct || 15)} % tolta dall'area utile.`],
+      ["suolo", "Uso del suolo e zona agricola", cer ? "idonea" : "da_verificare", out.idoneita.agricolo.nota + "."],
+      ["idonee", "Aree idonee (regole nazionali e regionali)", out.idoneita.classe, out.idoneita.motivi[0] + "."],
+      ["rete", "Rete elettrica e cabina primaria più vicina", "ordinaria", "Cabina CP DI PROVA a 3,4 km in linea d'aria, saturazione giallo."],
+      ["cumulo", "Impianti esistenti, concorrenza e cumulo", "da_verificare", `${fasce[0].n} impianto FV entro ${fasce[0].km} km; valutare gli impatti cumulativi.`]]
+      .map(([id, tema, classe, frase]) => ({ id, tema, classe, classe_testo: CLASSI_SCHEDA[classe], frase }));
+    out.scheda = { norma: sch("norma"), prudente: sch("prudente") };
     return out;
   }
   function pdfProva() {
@@ -796,7 +824,7 @@
   function allegatiPagina(box, d) {
     const a = d && d.allegati; if (!a || !a.legislazione) return;
     const det = h("details", "allegati-relazione"); det.id = "allegati-relazione";
-    det.appendChild(h("summary", null, "Allegati della relazione: legislazione regionale, verifiche non fatte, licenze"));
+    det.appendChild(h("summary", null, "Allegati della relazione: legislazione regionale, verifiche non fatte, licenze, registro dei rischi"));
     const g = a.legislazione, v = a.verifiche || {}, l = a.licenze || {};
     det.appendChild(h("h4", null, g.titolo));
     det.appendChild(h("p", "aiuto", `Regione del terreno: ${g.regione || "non riconosciuta"}. ${g.verificata ? `Testi verificati il ${g.verificata}` : "Testo generico"}${g.affidabilita ? `; fonti: ${g.affidabilita}` : ""}. Sintesi, non parere legale.`));
@@ -812,7 +840,64 @@
     if ((l.aggregati || []).length) det.appendChild(R.tabella(["Dato", "Licenza", "Perché solo numeri"], l.aggregati.map((x) => [x.nome, x.licenza, x.motivo]), { titolo: "Solo numeri aggregati" }));
     if ((l.non_mostrati || []).length) det.appendChild(R.tabella(["Strato", "Licenza", "Perché non si mostra"], l.non_mostrati.map((x) => [x.nome, x.licenza, x.motivo]), { titolo: "Usati nei calcoli, mai mostrati" }));
     (l.note || []).forEach((n) => det.appendChild(h("p", "aiuto", n)));
+    // 10/12/2026: Allegato 4 – Registro dei rischi, nella lettura scelta
+    const rr = a.rischi;
+    if (rr) {
+      const L = lettura(), righe = (rr.letture && rr.letture[L]) || rr.righe || [];
+      det.appendChild(h("h4", null, rr.titolo || "Allegato 4 – Registro dei rischi"));
+      det.appendChild(h("p", "aiuto", rr.introduzione || ""));
+      if (righe.length) { const t = R.tabella(["Rischio", "Fonte (strato e licenza)", "Norma", "Effetto", "Condizione per procedere", "Ufficio da interpellare"],
+        righe.map((x) => [x.rischio, x.fonte, x.norma || "–", h("span", `classe-idonee classe-idonee-${x.effetto === "esclude" ? "non_idonea" : "da_verificare"}`, x.effetto_testo || x.effetto), x.condizione,
+          `${x.ufficio_nome}${x.in_allegato_2 ? " (vedi anche Allegato 2)" : ""}`]), { titolo: `Registro dei rischi (lettura «${L}»)` });
+        t.classList.add("registro-rischi"); det.appendChild(t); }
+      else det.appendChild(h("p", "aiuto", rr.nessuno || "Nessun elemento da registrare."));
+    }
     box.appendChild(det);
+  }
+  // 10/12/2026 (richiesta di Paolo): scheda riassuntiva per tema in cima ai risultati (la stessa della prima pagina della
+  // relazione): riassume gli esiti e il giudizio sintetico, non li sostituisce
+  function schedaRiassuntiva(box, d, L) {
+    const sch = d.scheda && (d.scheda[L] || d.scheda[d.lettura]); if (!sch || !sch.length) return;
+    const sr = h("section", "scheda-riassuntiva"); sr.id = "scheda-riassuntiva"; sr.setAttribute("aria-label", "Scheda riassuntiva per tema");
+    sr.appendChild(h("h3", null, `Scheda riassuntiva per tema (lettura «${L}»)`));
+    sr.appendChild(R.tabella(["Tema", "Esito", "In breve"], sch.map((x) => [x.tema, h("span", `classe-idonee classe-idonee-${CLASSI_SCHEDA[x.classe] ? x.classe : "ordinaria"}`, x.classe_testo || CLASSI_SCHEDA[x.classe] || x.classe), x.frase]),
+      { titolo: "Scheda riassuntiva per tema" }));
+    sr.appendChild(h("p", "aiuto", "Riassume gli esiti e il giudizio sintetico, non li sostituisce: i dettagli sono più sotto e nell'allegato «Registro dei rischi»."));
+    box.appendChild(sr);
+  }
+  // 10/12/2026: quota, pendenza media e superficie per fasce di pendenza; in evidenza la parte oltre la soglia della lettura
+  function pendenzaPagina(b, d, L) {
+    const p = d.pendenza; if (!p) return;
+    b.appendChild(h("h4", null, "Pendenza del terreno"));
+    if (!p.disponibile) { b.appendChild(h("p", "aiuto", `Pendenza non calcolata: ${p.nota || "quote del DTM non disponibili"}.`)); return; }
+    const sg = L === "norma" ? +p.soglia_norma_pct : +p.soglia_prudente_pct, fs = (p.fasce || []).map((f) => ({ ...f, oltre: f.da >= sg }));
+    const oltre = fs.filter((f) => f.oltre), qo = oltre.reduce((a, f) => a + (+f.quota || 0), 0), ao = oltre.reduce((a, f) => a + (+f.area_m2 || 0), 0);
+    b.appendChild(chiaveValore([["Quota media", `${num(p.quota_media_m)} m (da ${num(p.quota_min_m)} a ${num(p.quota_max_m)} m)`],
+      ["Pendenza media", `${num(p.pendenza_media_pct, 1)} % (90° percentile ${num(p.pendenza_p90_pct, 1)} %)`],
+      [`Oltre la soglia «${L}» (${num(sg)} %)`, `${num(100 * qo, 1)} % del terreno, ${num(ao / 10000, 2)} ha: tolta dall'area utile`]]));
+    const barra = h("div", "barra-pendenza"); barra.setAttribute("role", "img");
+    barra.setAttribute("aria-label", `Superficie per fasce di pendenza: ${fs.map((f) => `${f.etichetta} ${num(100 * f.quota)} %`).join(", ")}`);
+    fs.forEach((f, i) => { if (!(f.quota > 0)) return; const x = h("span", `fascia-pendenza${f.oltre ? " oltre-soglia" : ""}`); x.style.width = `${100 * f.quota}%`;
+      if (!f.oltre) x.style.background = COLORI_PENDENZA[Math.min(i, COLORI_PENDENZA.length - 1)]; x.title = `${f.etichetta}: ${num(100 * f.quota, 1)} %`; if (f.quota >= 0.08) x.textContent = f.etichetta; barra.appendChild(x); });
+    b.appendChild(barra);
+    b.appendChild(R.tabella(["Pendenza", "Quota del terreno", "Ettari", "m²", `Soglia «${L}» (${num(sg)} %)`], fs.map((f) => [f.etichetta, `${num(100 * f.quota, 1)} %`, num(f.ettari, 2), num(f.area_m2), f.oltre ? "oltre la soglia: tolta dall'area utile" : ""]),
+      { titolo: "Superficie per fasce di pendenza", num: [1, 2, 3] }));
+    b.appendChild(h("p", "aiuto", `Soglie modificabili qui sopra («norma» ${num(p.soglia_norma_pct)} %, «prudente» ${num(p.soglia_prudente_pct)} %). ${p.nota || ""} Quote: ${p.attribuzione || ""}.`));
+  }
+  function producibilitaPagina(b, d) {
+    const so = d.sole || {};
+    b.appendChild(h("h4", null, "Producibilità stimata"));
+    if (!so.kwh_kwp) { b.appendChild(h("p", "aiuto", so.nota || "Producibilità non disponibile.")); return; }
+    const r = [["Producibilità specifica", `${num(so.kwh_kwp)} kWh/kWp all'anno`], [`Con la potenza di riferimento (${kw(d.potenza_kwp)})`, `${num(so.energia_mwh_riferimento, 1)} MWh all'anno`]];
+    if (so.energia_mwh_installabile !== undefined) r.push([`Con la potenza installabile (${kw(d.potenza_installabile_kwp)})`, `${num(so.energia_mwh_installabile, 1)} MWh all'anno`]);
+    if (so.inclinazione !== undefined && so.inclinazione !== null) r.push(["Moduli", `fissi, inclinati di ${num(so.inclinazione)}° ${so.orientamento === undefined || so.orientamento === null || +so.orientamento === 180 ? "verso sud" : `con orientamento ${num(so.orientamento)}° da nord`}`]);
+    if (so.perdite_pct !== undefined && so.perdite_pct !== null) r.push(["Perdite di sistema", `${num(so.perdite_pct)} %`]);
+    if (so.anni && so.anni[0]) r.push(["Anni del clima", `${so.anni[0]}–${so.anni[1]}${so.n_anni ? ` (${so.n_anni} anni)` : ""}`]);
+    if (so.ghi_kwh_m2) r.push(["Radiazione globale orizzontale", `${num(so.ghi_kwh_m2)} kWh/m² all'anno${so.irradiazione_piano_kwh_m2 ? `; sul piano dei moduli ${num(so.irradiazione_piano_kwh_m2)} kWh/m²` : ""}`]);
+    r.push(["Metodo", so.metodo || "–"]);
+    if (so.fonte) r.push(["Fonte", so.fonte]);
+    b.appendChild(chiaveValore(r));
+    b.appendChild(h("p", "aiuto avvertenza-vincoli nota-producibilita", so.nota || "Stima indicativa, non sostituisce un calcolo di producibilità."));
   }
   function esiti() {
     const d = st.esito, box = $("esiti"); box.innerHTML = "";
@@ -827,6 +912,7 @@
     if (d.giudizi && d.giudizi[altra]) g.append(h("p", "aiuto nota-lettura-esiti", `Lettura «${L}» dei vincoli; con la lettura «${altra}»: ${d.giudizi[altra].giudizio}.`));
     const ul = h("ul"); (G.motivi || []).forEach((m) => ul.appendChild(h("li", null, m[0].toUpperCase() + m.slice(1)))); g.appendChild(ul);
     box.appendChild(g);
+    schedaRiassuntiva(box, d, L);
     // tappa 5: «In breve», la risposta a ciascuna delle tre domande (come la pagina di riassunto della relazione)
     const rs = d.risposte && d.risposte[L];
     if (rs && rs.length) {
@@ -892,6 +978,7 @@
       ["Strade senza classifica", `fascia di ${num(par.fascia_strade_senza_classifica_m ?? 20)} m (DBTR dell'Emilia-Romagna; predefinita 20 m)`],
       ["Parametri", `margine dai confini ${num(d.margine_m)} m, pezzo minimo ${num(A ? A[tipo].pezzo_min_m2 || d.pezzo_min_m2 : d.pezzo_min_m2)} m²${d.pezzo_min_automatico ? ` (${d.pezzo_min_regola || "dalla potenza"})` : ""}${A && A[tipo].pezzi_scartati ? ` (${num(A[tipo].pezzi_scartati)} pezzi scartati, ${m2breve(A[tipo].scartata_m2)})` : ""}`]]));
     if (A && A[tipo].geometria_riservata) b.appendChild(h("p", "aiuto", "L'area utile non si disegna sulla mappa e non si scarica: la tagliano strati con licenza chiusa, di cui si danno solo le superfici."));
+    pendenzaPagina(b, d, L);
     statoUtile();
     const tab = d.particelle_tabella || [];
     if (tab.length) b.appendChild(h("h4", null, `Per particella (lettura «${L}»)`));
@@ -933,7 +1020,7 @@
       if ((re.cabine || []).length > 1) b.appendChild(R.tabella(["Altre cabine", "Area GSE (codice)", "Distanza", "Saturazione"], re.cabine.slice(1).map((x) => [x.nome || x.codice_cp || "–", x.area_gse || "–", dist(x.distanza_m), x.livello ? R.NOMI[x.livello] || x.livello : "senza dato"]), { titolo: "Altre cabine primarie vicine", num: [2] }));
     } else b.appendChild(h("p", "aiuto", re.nota || "Dati della rete non disponibili."));
     gruppiDomanda(b, d, L, "intorno");
-    b.appendChild(chiaveValore([["Producibilità", d.sole && d.sole.kwh_kwp ? `${num(d.sole.kwh_kwp)} kWh/kWp all'anno, ${num(d.sole.energia_mwh_riferimento)} MWh con la potenza di riferimento (${d.sole.metodo || ""})` : "–"]]));
+    producibilitaPagina(b, d);
 
     verificheNonFatte(box, d);
     allegatiPagina(box, d);

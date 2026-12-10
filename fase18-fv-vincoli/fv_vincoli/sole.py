@@ -4,16 +4,26 @@ Niente dati nuovi: si riusa quello che il server ha già (fase 4, `servizio/`):
   * **quote** dal DTM con `servizio.terreno.quote_punti(punti, ripiego=True)`, cioè lo stesso ordine delle tessere 3D:
     DTM regionali del server → HR-DTM-5m nazionale del CNR-IRPI letto a distanza da Zenodo → Copernicus DEM 90 m.
     Qui solo la griglia di punti sul terreno e il calcolo di pendenza ed esposizione (nessuna logica dei DTM ripetuta);
-  * **producibilità** con PVGIS (JRC) tramite `servizio.pvgis.pvcalc` (copia su disco, ritmo per tutto il sito):
-    impianto fisso a terra con inclinazione e orientamento ottimali, perdite 14 %, orizzonte del DEM di PVGIS e, se c'è,
-    l'orizzonte lontano di EuGEnio (`servizio.orizzonte.calcola`, Copernicus DEM 90 m, fino a 25 km);
-  * **ripiego** se PVGIS non risponde: radiazione globale orizzontale annua dell'archivio orario del comune (ERA5/ICON,
-    `servizio.meteo.storico_orario`) × 0,90 kWh/kWp per kWh/m² (rapporto tipico PVGIS in Italia per un impianto fisso
-    ottimale: guadagno del piano inclinato ~1,15 × rendimento complessivo ~0,78), dichiarato nel risultato.
+  * **producibilità** (10/12/2026, richiesta di Paolo) dai dati meteo **già sul server**: storico giornaliero del comune
+    (`servizio.meteo.storico_giornaliero`, ERA5 corretto verso ICON, dal 2015; lo aggiorna anche ERA5 su S3), media degli
+    **ultimi 10 anni completi**, impianto fisso a terra con moduli a **30° verso sud**, perdite di sistema 14 %,
+    coefficiente di temperatura −0,37 %/°C e NOCT 45 °C: gli stessi parametri della producibilità della fase 17 (CER –
+    Sviluppo impianti FV, `cer_fv_calcolo.produzionePerKwp`, che usa il clima del server e non PVGIS). Radiazione sul piano
+    dei moduli dai valori giornalieri di globale e diffusa con il modello isotropo di Liu e Jordan e il rapporto della
+    diretta di Klein (1977), albedo 0,2 (`da_era5`, `piano_giornaliero`). Stima indicativa: non sostituisce un calcolo
+    di producibilità;
+  * **ripieghi** se lo storico del comune non c'è: PVGIS (JRC) tramite `servizio.pvgis.pvcalc` (copia su disco, ritmo per
+    tutto il sito; impianto fisso con angoli ottimali, perdite 14 %, orizzonte del DEM di PVGIS e, se c'è, quello lontano di
+    EuGEnio, `servizio.orizzonte.calcola`), poi la radiazione globale orizzontale annua dell'archivio orario del comune
+    (`servizio.meteo.storico_orario`) × 0,90 kWh/kWp per kWh/m², dichiarati nel risultato;
+  * **fasce di pendenza** (10/12/2026): ripartizione della superficie in fasce 0–5, 5–10, 10–15, 15–20 e oltre 20 % (con
+    in più i confini delle soglie scelte dall'utente), quota e pendenza media (`fasce_pendenza`, `pendenza`).
 
 Funzioni per l'analisi (agente E):
   * `producibilita(terreno, ctx) -> dict` l'oggetto «sole» del § 5: kwh_kwp, mwh_anno alla potenza di riferimento,
-    mensili, angoli ottimali, metodo, fonte, e «terreno» (quota, pendenza, esposizione);
+    mensili, inclinazione e orientamento, perdite, anni, metodo, fonte, nota, e «terreno» (quota, pendenza, esposizione);
+  * `pendenza(terreno, ctx) -> dict` quota e pendenza media e superficie per fasce di pendenza (chiave «pendenza» della
+    risposta dell'analisi), con la parte oltre la soglia di ciascuna lettura;
   * `valuta(terreno, ctx) -> list[dict]` esiti degli strati «pendenza_forte» (informa: statistiche), «pendenza_area_utile»
     (esclude: la parte oltre la soglia, con la geometria `_geom` delle celle ripide, così l'analisi la toglie dall'area
     utile; soglia dal registro, `soglia_pct`, o da ctx["soglia_pendenza_pct"]) ed «esposizione_nord» (segnala).
@@ -46,6 +56,19 @@ PUNTI_MAX = 2500              # punti della griglia sul terreno (letture del DTM
 PASSO_MIN_M = 5.0             # passo del DTM nazionale
 PERDITE = 14.0
 KWH_KWP_PER_KWH_M2 = 0.90
+# producibilità dallo storico del server (10/12/2026): parametri dichiarati, gli stessi della fase 17 (cer_fv_calcolo.js)
+INCLINAZIONE = 30.0           # gradi sull'orizzontale
+ORIENTAMENTO = 180.0          # gradi da nord (180 = sud)
+GAMMA = -0.0037               # coefficiente di temperatura della potenza, 1/°C
+NOCT = 45.0                   # °C
+ALBEDO = 0.2
+ANNI_MEDIA = 10               # media degli ultimi 10 anni completi dello storico
+GIORNI_ANNO_PIENO = 360       # un anno vale se ha almeno 360 giorni con la radiazione
+NOTA_STIMA = "Stima indicativa, non sostituisce un calcolo di producibilità."
+FONTE_ERA5 = ("Elaborazione EuGEnio su dati Open-Meteo.com (ERA5/Copernicus corretto verso ICON), CC BY 4.0: storico "
+              "giornaliero del comune")
+# fasce di pendenza (10/12/2026, richiesta di Paolo): confini fissi; si aggiungono quelli delle soglie scelte
+FASCE_PENDENZA = (5.0, 10.0, 15.0, 20.0)
 PVGIS_URL = "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc"
 FONTE_PVGIS = ("PVGIS © Unione europea, Joint Research Centre (JRC) – Photovoltaic Geographical Information System; "
                "riuso con citazione (decisione 2011/833/UE)")
@@ -161,6 +184,39 @@ def analisi_terreno(terreno, quote=None, soglia: float = SOGLIA_PENDENZA, altre_
                                  "_geom": in_gradi(shapely.union_all(celle).intersection(t_m)) if celle else None}
     if out["per_soglia"][float(soglia)]["_geom"] is not None:
         out["_geom_ripida"] = out["per_soglia"][float(soglia)]["_geom"]
+    # fasce di pendenza (10/12/2026): pendenze dei punti della griglia, per ripartire la superficie con qualunque confine
+    # senza rileggere il DTM (chiavi private: non escono dall'analisi)
+    out["_pendenze"] = p.astype("float32")
+    out["_superficie_m2"] = sup
+    out["fasce_pendenza"] = fasce_pendenza(p, sup, (float(soglia), *map(float, altre_soglie)))
+    return out
+
+
+def confini_fasce(soglie=()) -> list[float]:
+    """Confini delle fasce di pendenza (%): 5, 10, 15, 20 e le soglie scelte (comprese tra 0 e 100, escluse)."""
+    return sorted({*FASCE_PENDENZA, *(round(float(x), 2) for x in soglie if x is not None and 0 < float(x) < 100)})
+
+
+def _pct(x: float) -> str:
+    return f"{x:g}".replace(".", ",")
+
+
+def fasce_pendenza(pendenze, superficie_m2: float, soglie=()) -> list[dict]:
+    """Superficie del terreno per fasce di pendenza: [{da, a, etichetta, quota, area_m2, ettari}], da 0 alla prima
+    soglia, …, oltre l'ultima (a = None). Una fascia (da, a] comprende le pendenze maggiori di `da` fino ad `a` compreso,
+    come la parte ripida (`pendenza > soglia`): la somma delle fasce oltre una soglia è la parte oltre quella soglia."""
+    p = np.asarray(pendenze, dtype="float64")
+    p = p[np.isfinite(p)]
+    n = p.size or 1
+    c = confini_fasce(soglie)
+    out = []
+    for lo, hi in zip([0.0, *c], [*c, None]):
+        sopra = (p >= lo) if lo == 0 else (p > lo)
+        m = sopra if hi is None else sopra & (p <= hi)
+        q = float(m.sum()) / n if p.size else 0.0
+        et = f"oltre {_pct(lo)} %" if hi is None else f"{_pct(lo)}–{_pct(hi)} %"
+        out.append({"da": lo, "a": hi, "etichetta": et, "quota": round(q, 4), "area_m2": round(superficie_m2 * q, 1),
+                    "ettari": round(superficie_m2 * q / 10000, 4)})
     return out
 
 
@@ -268,8 +324,97 @@ def da_clima(istat: str) -> dict | None:
                       "disponibile)", "fonte": "Elaborazione EuGEnio su dati Open-Meteo.com (ERA5/ICON), CC BY 4.0"}
 
 
-def producibilita(terreno, ctx: dict, pvcalc=None, orizzonte=None, clima=None, quote=None) -> dict | None:
-    """Oggetto «sole» del § 5. None se né PVGIS né il clima del comune rispondono (l'analisi usa allora la sua stima)."""
+# ---------------------------------------------------------------------------------------------- producibilità dallo storico
+def declinazione(giorno: np.ndarray) -> np.ndarray:
+    """Declinazione solare (radianti) del giorno dell'anno (Cooper, 1969)."""
+    return np.radians(23.45 * np.sin(np.radians(360.0 * (284 + giorno) / 365.0)))
+
+
+def piano_giornaliero(h: np.ndarray, hd: np.ndarray | None, giorno: np.ndarray, lat: float,
+                      inclinazione: float = INCLINAZIONE, albedo: float = ALBEDO) -> tuple[np.ndarray, np.ndarray]:
+    """Radiazione giornaliera sul piano dei moduli rivolti a sud (kWh/m²) dalla globale `h` e dalla diffusa `hd`
+    orizzontali del giorno: modello isotropo di Liu e Jordan con il rapporto giornaliero della diretta di Klein (1977)
+    (Duffie e Beckman, Solar Engineering of Thermal Processes, § 2.19). Senza la diffusa, la frazione diffusa giornaliera
+    di Erbs (1982) dall'indice di serenità. Restituisce (radiazione sul piano, ore di sole astronomiche)."""
+    phi, beta = math.radians(lat), math.radians(inclinazione)
+    d = declinazione(giorno)
+    ws = np.arccos(np.clip(-math.tan(phi) * np.tan(d), -1, 1))
+    ws2 = np.minimum(ws, np.arccos(np.clip(-math.tan(phi - beta) * np.tan(d), -1, 1)))
+    num = math.cos(phi - beta) * np.cos(d) * np.sin(ws2) + ws2 * math.sin(phi - beta) * np.sin(d)
+    den = math.cos(phi) * np.cos(d) * np.sin(ws) + ws * math.sin(phi) * np.sin(d)
+    rb = np.where(den > 1e-6, num / np.where(den > 1e-6, den, 1), 0.0).clip(0, None)
+    h = np.asarray(h, dtype="float64")
+    if hd is None or np.all(~np.isfinite(hd)):
+        h0 = 24 / math.pi * 1.367 * (1 + 0.033 * np.cos(np.radians(360 * giorno / 365))) * den     # kWh/m² fuori atmosfera
+        kt = np.where(h0 > 0, h / np.where(h0 > 0, h0, 1), 0).clip(0, 1)
+        fd = np.where(kt < 0.715, 1 - 0.2727 * kt + 2.4495 * kt ** 2 - 11.9514 * kt ** 3 + 9.3879 * kt ** 4, 0.143)
+        hd = h * fd
+    hd = np.minimum(np.nan_to_num(np.asarray(hd, dtype="float64"), nan=0.0), h).clip(0, None)
+    ht = (h - hd) * rb + hd * (1 + math.cos(beta)) / 2 + h * albedo * (1 - math.cos(beta)) / 2
+    return ht.clip(0, None), 2 * np.degrees(ws) / 15.0
+
+
+def da_era5(istat: str, lat: float, anni: int = ANNI_MEDIA, giornaliero=None) -> dict | None:
+    """Producibilità specifica (kWh/kWp all'anno) dallo storico giornaliero del comune sul server: media degli ultimi
+    `anni` anni completi, moduli fissi a 30° verso sud, perdite 14 %, correzione per la temperatura delle celle (NOCT) con
+    la temperatura media delle ore di luce stimata da media e massima del giorno. None se lo storico non c'è.
+    `giornaliero`: DataFrame (data, rad_globale_kwh_m2, rad_diffusa_kwh_m2, t_media, t_max) per le prove."""
+    import pandas as pd
+    g = giornaliero
+    if g is None:
+        M = _servizio("meteo")
+        if M is None or not istat:
+            return None
+        try:
+            g = M.storico_giornaliero(str(istat))
+        except (FileNotFoundError, KeyError, ValueError, OSError):
+            return None
+    if g is None or len(g) == 0 or "rad_globale_kwh_m2" not in g:
+        return None
+    g = g.dropna(subset=["rad_globale_kwh_m2"]).copy()
+    t = pd.to_datetime(g["data"])
+    g["_anno"], g["_giorno"], g["_mese"] = t.dt.year.values, t.dt.day_of_year.values, t.dt.month.values
+    conta = g.groupby("_anno").size()
+    pieni = sorted(int(a) for a, n in conta.items() if n >= GIORNI_ANNO_PIENO)[-anni:]
+    if not pieni:
+        return None
+    g = g[g["_anno"].isin(pieni)]
+    h = g["rad_globale_kwh_m2"].to_numpy("float64")
+    hd = g["rad_diffusa_kwh_m2"].to_numpy("float64") if "rad_diffusa_kwh_m2" in g else None
+    ht, ore = piano_giornaliero(h, hd, g["_giorno"].to_numpy("float64"), lat)
+    tm = g["t_media"].to_numpy("float64") if "t_media" in g else np.full(len(g), 15.0)
+    tx = g["t_max"].to_numpy("float64") if "t_max" in g else tm
+    ta = np.where(np.isfinite(tx), (np.nan_to_num(tm, nan=15.0) + tx) / 2, np.nan_to_num(tm, nan=15.0))
+    g_media = np.where(ore > 0, ht * 1000 / np.where(ore > 0, ore, 1), 0.0)          # W/m² medi sul piano, ore di luce
+    tc = ta + g_media * (NOCT - 20) / 800
+    e = ht * (1 + GAMMA * (tc - 25)) * (1 - PERDITE / 100)
+    g["_e"], g["_h"], g["_ht"] = e.clip(0, None), h, ht
+    per_anno = g.groupby("_anno").agg(e=("_e", "sum"), h=("_h", "sum"), ht=("_ht", "sum"), n=("_e", "size"))
+    # anni con qualche giorno mancante: riportati a 365 giorni (la media dei giorni con dato × 365)
+    fatt = 365.0 / per_anno["n"]
+    kwh = per_anno["e"] * fatt
+    mesi = g.groupby(["_anno", "_mese"])["_e"].sum().groupby("_mese").mean()
+    return {"kwh_kwp": round(float(kwh.mean()), 1),
+            "kwh_kwp_mensili": [round(float(mesi.get(m, 0.0)), 1) for m in range(1, 13)],
+            "kwh_kwp_annui": {str(a): round(float(v), 1) for a, v in kwh.items()},
+            "variabilita_annua_kwh_kwp": round(float(kwh.std(ddof=0)), 1) if len(kwh) > 1 else None,
+            "ghi_kwh_m2": round(float((per_anno["h"] * fatt).mean()), 1),
+            "irradiazione_piano_kwh_m2": round(float((per_anno["ht"] * fatt).mean()), 1),
+            "inclinazione": INCLINAZIONE, "orientamento": ORIENTAMENTO, "perdite_pct": PERDITE,
+            "anni": [min(pieni), max(pieni)], "n_anni": len(pieni),
+            "banca_dati": "ERA5 corretto verso ICON (storico giornaliero del comune sul server)",
+            "metodo": (f"storico meteo del comune sul server (ERA5), media di {len(pieni)} "
+                       f"{'anno' if len(pieni) == 1 else 'anni'} ({min(pieni)}–{max(pieni)}); impianto fisso a terra, moduli "
+                       f"a {INCLINAZIONE:g}° verso sud, perdite di sistema {PERDITE:g} %, temperatura delle celle con NOCT "
+                       f"{NOCT:g} °C e −{abs(GAMMA) * 100:.2f}".replace(".", ",") + " %/°C (parametri della fase 17); "
+                       "piano dei moduli con il modello isotropo di Liu e Jordan su valori giornalieri"),
+            "fonte": FONTE_ERA5, "fonti": [{"testo": FONTE_ERA5, "licenza": "CC BY 4.0"}]}
+
+
+def producibilita(terreno, ctx: dict, pvcalc=None, orizzonte=None, clima=None, quote=None, era5=None) -> dict | None:
+    """Oggetto «sole» del § 5. Prima lo storico giornaliero del comune sul server (ERA5, ultimi 10 anni: `da_era5`), poi
+    PVGIS, poi la radiazione oraria del comune; None se nessuno risponde (l'analisi usa allora la stima per latitudine).
+    Sempre con la nota «stima indicativa, non sostituisce un calcolo di producibilità»."""
     c = terreno.representative_point() if not ctx.get("centroide") else shapely.Point(*ctx["centroide"])
     lat, lon = c.y, c.x
     potenza = float(ctx.get("potenza_kwp") or 0)
@@ -277,22 +422,32 @@ def producibilita(terreno, ctx: dict, pvcalc=None, orizzonte=None, clima=None, q
     orizzonte = orizzonte if orizzonte is not None else _orizzonte
     out: dict | None = None
     try:
-        oz = orizzonte(lat, lon) if callable(orizzonte) else orizzonte
-        d = pvcalc(parametri_pvgis(lat, lon, oz))
-        out = {**da_pvgis(d), "metodo": "PVGIS, impianto fisso a terra con inclinazione e orientamento ottimali, "
-                                        f"perdite {PERDITE:g} %" + (", orizzonte lontano di EuGEnio" if oz else ""),
-               "fonte": FONTE_PVGIS, "fonti": [{"testo": FONTE_PVGIS, "licenza": "riuso con citazione"}]}
-    except Exception as e:          # noqa: BLE001 - PVGIS giù o troppo richiesto: ripiego sul clima del comune
-        log.warning("sole: PVGIS non disponibile (%s)", e)
+        out = (era5 or da_era5)(ctx.get("comune_istat") or "", lat)
+    except Exception as e:          # noqa: BLE001 - storico illeggibile: si passa a PVGIS
+        log.warning("sole: storico del comune non letto (%s)", e)
+        out = None
+    if not out or not out.get("kwh_kwp"):
+        out = None
         try:
-            out = (clima or da_clima)(ctx.get("comune_istat") or "")
-        except Exception as e2:     # noqa: BLE001
-            log.warning("sole: clima del comune non letto (%s)", e2)
-            out = None
+            oz = orizzonte(lat, lon) if callable(orizzonte) else orizzonte
+            d = pvcalc(parametri_pvgis(lat, lon, oz))
+            out = {**da_pvgis(d), "metodo": "PVGIS (lo storico meteo del comune non è sul server), impianto fisso a terra "
+                                            f"con inclinazione e orientamento ottimali, perdite {PERDITE:g} %"
+                                            + (", orizzonte lontano di EuGEnio" if oz else ""),
+                   "perdite_pct": PERDITE, "fonte": FONTE_PVGIS,
+                   "fonti": [{"testo": FONTE_PVGIS, "licenza": "riuso con citazione"}]}
+        except Exception as e:          # noqa: BLE001 - PVGIS giù o troppo richiesto: ripiego sul clima del comune
+            log.warning("sole: PVGIS non disponibile (%s)", e)
+            try:
+                out = (clima or da_clima)(ctx.get("comune_istat") or "")
+            except Exception as e2:     # noqa: BLE001
+                log.warning("sole: clima del comune non letto (%s)", e2)
+                out = None
     if not out or not out.get("kwh_kwp"):
         return None
     out["potenza_riferimento_kwp"] = potenza
     out["mwh_anno"] = round(potenza * out["kwh_kwp"] / 1000, 1)
+    out.setdefault("nota", NOTA_STIMA)
     sn, sp = soglie_pendenza(ctx)
     t = terreno_in_copia(terreno, quote, sn, (sp,))
     out["terreno"] = {k: v for k, v in t.items() if not k.startswith("_") and k != "per_soglia"}
@@ -327,6 +482,46 @@ def soglie_pendenza(ctx: dict | None = None, strati: list[dict] | None = None) -
 def soglia_pendenza(ctx: dict | None = None, strati: list[dict] | None = None) -> float:
     """Soglia della lettura «norma» (vedi soglie_pendenza)."""
     return soglie_pendenza(ctx, strati)[0]
+
+
+def pendenza(terreno, ctx: dict, quote=None, strati: list[dict] | None = None) -> dict:
+    """Quota e pendenza del terreno con la superficie per fasce di pendenza (10/12/2026, richiesta di Paolo): chiave
+    «pendenza» della risposta dell'analisi, per la pagina e la relazione. Stessa lettura del DTM degli esiti di pendenza
+    (copia in memoria). Le fasce hanno i confini 5, 10, 15, 20 % e quelli delle soglie scelte, così la parte oltre la soglia
+    di ciascuna lettura è una somma di fasce (`oltre_norma`, `oltre_prudente`, `oltre_lettura`)."""
+    sn, sp = soglie_pendenza(ctx, strati)
+    t = terreno_in_copia(terreno, quote, sn, (sp,))
+    s = next((x for x in miei_strati(strati) if x["id"] == "pendenza_area_utile"), {})
+    att = s.get("attribuzione") or "HR-DTM-5m – CNR-IRPI (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90"
+    base = {"fonte": s.get("fonte") or "DTM del server", "licenza": s.get("licenza") or "CC BY 4.0", "attribuzione": att}
+    if not t.get("disponibile"):
+        return {"disponibile": False, "nota": t.get("nota") or "quote del terreno non disponibili", **base}
+    lettura = ctx.get("lettura") or "prudente"
+    # soglie mostrate: quelle scelte dall'utente (ctx dell'analisi) se ci sono, altrimenti quelle applicate dal calcolo
+    un = float(ctx.get("soglia_pendenza_pct") or ctx.get("soglia_pendenza_norma_pct") or sn)
+    up = float(ctx.get("soglia_pendenza_pct") or ctx.get("soglia_pendenza_prudente_pct") or sp)
+    sl = un if lettura == "norma" else up
+    p = t.get("_pendenze")
+    sup = float(t.get("_superficie_m2") or 0)
+    fasce = fasce_pendenza(p, sup, (un, up)) if p is not None else list(t.get("fasce_pendenza") or [])
+    for f in fasce:
+        f["oltre_norma"] = f["da"] >= un
+        f["oltre_prudente"] = f["da"] >= up
+        f["oltre_lettura"] = f["da"] >= sl
+
+    def somma(chiave):
+        return round(sum(f["area_m2"] for f in fasce if f[chiave]), 1), round(sum(f["quota"] for f in fasce if f[chiave]), 4)
+    an, qn = somma("oltre_norma")
+    ap, qp = somma("oltre_prudente")
+    return {"disponibile": True, **base, "quota_media_m": t.get("quota_media_m"), "quota_min_m": t.get("quota_min_m"),
+            "quota_max_m": t.get("quota_max_m"), "pendenza_media_pct": t.get("pendenza_media_pct"),
+            "pendenza_p90_pct": t.get("pendenza_p90_pct"), "esposizione_prevalente": t.get("esposizione_prevalente"),
+            "superficie_m2": round(sup, 1), "fasce": fasce, "lettura": lettura,
+            "soglia_norma_pct": un, "soglia_prudente_pct": up, "soglia_lettura_pct": sl,
+            "oltre_norma_m2": an, "oltre_norma_quota": qn, "oltre_prudente_m2": ap, "oltre_prudente_quota": qp,
+            "oltre_lettura_m2": an if lettura == "norma" else ap, "oltre_lettura_quota": qn if lettura == "norma" else qp,
+            "passo_m": t.get("passo_m"), "punti": t.get("punti"), "fonte_quote": t.get("fonte_quote"),
+            "nota": (t.get("nota") or "") + " Superfici per fascia stimate dalla quota di punti della griglia."}
 
 
 def valuta(terreno, ctx: dict, quote=None) -> list[dict]:

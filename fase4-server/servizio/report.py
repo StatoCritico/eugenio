@@ -166,7 +166,10 @@ class Elenco(_Base):
 class Tabella(_Base):
     """`decimali`, se presente, ha un valore per colonna (None = automatico: 0 per gli interi, 2 per i decimali).
     `larghezze` (facoltativo, solo PDF, 02/12/2026): larghezze relative delle colonne, a tutta pagina; senza, le
-    larghezze si calcolano dal contenuto."""
+    larghezze si calcolano dal contenuto.
+    `colori` (facoltativo, solo PDF e Word, 10/12/2026): un colore di fondo per riga («#rrggbb» o None) della cella nella
+    colonna `colonna_colore`, scritta in bianco e grassetto (classi colorate della scheda riassuntiva dei vincoli FV);
+    gli altri formati mostrano il solo testo."""
     tipo: Literal["tabella"] = "tabella"
     titolo: Breve | None = None
     intestazioni: list[Breve] = Field(min_length=1, max_length=C.REPORT_MAX_COLONNE)
@@ -174,6 +177,8 @@ class Tabella(_Base):
     decimali: list[Annotated[int, Field(ge=0, le=8)] | None] | None = None
     nota: Testo | None = None
     larghezze: list[Annotated[float, Field(gt=0, le=100)]] | None = None
+    colori: list[Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")] | None] | None = None
+    colonna_colore: Annotated[int, Field(ge=0)] = 0
 
     @model_validator(mode="after")
     def _forma(self):
@@ -188,6 +193,10 @@ class Tabella(_Base):
             raise ValueError("decimali deve avere un valore per colonna")
         if self.larghezze is not None and len(self.larghezze) != n:
             raise ValueError("larghezze deve avere un valore per colonna")
+        if self.colori is not None and len(self.colori) != len(self.righe):
+            raise ValueError("colori deve avere un valore per riga")
+        if self.colonna_colore >= n:
+            raise ValueError("colonna_colore oltre le colonne della tabella")
         return self
 
 
@@ -509,6 +518,18 @@ def _docx(doc: Documento) -> bytes:
                 e.text = testo
             r._r.append(e)
 
+    def colora_docx(cella, esadecimale: str):
+        """Fondo colorato della cella (w:shd) e testo bianco in grassetto (scheda riassuntiva, 10/12/2026)."""
+        tcpr = cella._tc.get_or_add_tcPr()
+        shd = OxmlElement("w:shd")
+        shd.set(qn("w:val"), "clear")
+        shd.set(qn("w:color"), "auto")
+        shd.set(qn("w:fill"), esadecimale.lstrip("#").upper())
+        tcpr.append(shd)
+        for run in cella.paragraphs[0].runs:
+            run.bold = True
+            run.font.color.rgb = RGBColor(255, 255, 255)
+
     def tabella_docx(intest: list[str], righe: list[list[str]], destra: list[bool], ripeti: bool = True,
                      testata: bool = True):
         t = d.add_table(rows=0, cols=len(intest))
@@ -562,7 +583,10 @@ def _docx(doc: Documento) -> bytes:
                 num = _colonne_numeriche(b)
                 righe = [[testo_cella(r[j] if j < len(r) else None, _dec(b, j)) for j in range(len(b.intestazioni))]
                          for r in b.righe]
-                tabella_docx(b.intestazioni, righe, num)
+                tab_d = tabella_docx(b.intestazioni, righe, num)
+                for i_r, col in enumerate(b.colori or []):
+                    if col:
+                        colora_docx(tab_d.rows[i_r + 1].cells[b.colonna_colore], col)
                 if b.nota:
                     n = d.add_paragraph(b.nota)
                     n.runs[0].font.size = Pt(8)
@@ -794,7 +818,7 @@ def _pdf(doc: Documento) -> bytes:
         return spazio_prima + n * dim * 0.5 + 1.5
 
     def tabella_pdf(intest: list[str] | None, righe: list[list[str]], destra: list[bool], larghezze=None,
-                    titolo_tab: str | None = None):
+                    titolo_tab: str | None = None, colori: list | None = None, colonna_colore: int = 0):
         """Tabella; `titolo_tab` si scrive sopra e resta con l'intestazione e la prima riga (02/12/2026: il titolo non
         deve restare in fondo a una pagina con la tabella sulla successiva)."""
         n = len(righe[0]) if righe else len(intest or [])
@@ -835,10 +859,17 @@ def _pdf(doc: Documento) -> bytes:
                        first_row_as_headings=intest is not None, repeat_headings=1, width=larghezza,
                        headings_style=FontFace(emphasis="BOLD" if grassetto else None),
                        padding=1) as tab:
-            for r in ([intest] if intest else []) + righe:
+            for i_r, r in enumerate(([intest] if intest else []) + righe):
                 riga = tab.row()
-                for c in r:
-                    riga.cell(t(c))
+                k_r = i_r - (1 if intest else 0)
+                col = colori[k_r] if colori and 0 <= k_r < len(colori) else None
+                for j, c in enumerate(r):
+                    if col and j == colonna_colore:
+                        rgb = tuple(int(col[k:k + 2], 16) for k in (1, 3, 5))
+                        riga.cell(t(c), style=FontFace(emphasis="BOLD" if grassetto else None, color=(255, 255, 255),
+                                                       fill_color=rgb))
+                    else:
+                        riga.cell(t(c))
         pdf.set_font(famiglia, "", 10)
         pdf.ln(2)
 
@@ -916,7 +947,7 @@ def _pdf(doc: Documento) -> bytes:
                 righe = [[testo_cella(r[j] if j < len(r) else None, _dec(b, j)) for j in range(len(b.intestazioni))]
                          for r in b.righe]
                 tabella_pdf(list(b.intestazioni), righe, num, tuple(b.larghezze) if b.larghezze else None,
-                            titolo_tab=b.titolo)
+                            titolo_tab=b.titolo, colori=b.colori, colonna_colore=b.colonna_colore)
                 if b.nota:
                     pdf.set_font(famiglia, corsivo, 8)
                     pdf.multi_cell(0, 4, t(b.nota), align="L", new_x="LMARGIN", new_y="NEXT")

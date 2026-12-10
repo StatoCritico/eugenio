@@ -110,7 +110,7 @@ def test_testi_coprono_tutte_le_regioni():
 
 def test_emilia_romagna():
     a = AL.allegati(esito_er(), REG)
-    assert set(a) == {"versione", "regione", "legislazione", "verifiche", "licenze"} and a["regione"] == "Emilia-Romagna"
+    assert set(a) == {"versione", "regione", "legislazione", "verifiche", "licenze", "rischi"} and a["regione"] == "Emilia-Romagna"
     g = a["legislazione"]
     assert g["titolo"] == "Allegato 1 – Nota sulla legislazione regionale" and g["specifica"] and g["modulo"]
     testo = " ".join(v["testo"] for v in g["voci"])
