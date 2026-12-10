@@ -26,8 +26,12 @@ FOTO = Path("/tmp/orologio_prove")
 S = "window.EUGENIO_EDIFICIO3D.stato"
 O = "window.EUGENIO_EDIFICIO3D.orologio"
 
-# vista 3D finta (la scrive un altro ramo): registra le chiamate
-FINTA_VISTA = """window.EUGENIO_VISTA3D = { chiamate: [], impostaSole(o) { this.chiamate.push(o); } };"""
+# spia sulla vista 3D (vista3d.js): registra le chiamate a impostaSole anche quando la vista vera sostituisce l'oggetto
+FINTA_VISTA = """(() => { const chiamate = []; let v = null;
+  Object.defineProperty(window, 'EUGENIO_VISTA3D', { configurable: true, get() { return v; }, set(o) {
+    const f = o.impostaSole; o.impostaSole = function (x) { chiamate.push(x); return f ? f.call(this, x) : undefined; };
+    o.chiamate = chiamate; v = o; } });
+  window.EUGENIO_VISTA3D = {}; })();"""
 
 
 def _apri(browser, url, larghezza=1400, altezza=950, tocco=False):

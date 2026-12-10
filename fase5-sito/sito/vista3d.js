@@ -97,7 +97,8 @@
     if (oggetto(p) && p.n === null) return { n: 0, interpiano: g, piano_terra: g, fonte: p.fonte || "dato", nessuno: p.motivo || "monumento o luogo di culto" };
     for (const f of ["pianiCorpo", "pianiStimati"]) {
       if (valido(p) || !E || typeof E[f] !== "function") continue;
-      try { const q = E[f](c); if (oggetto(q) && q.n === null) return { n: 0, interpiano: g, piano_terra: g, fonte: q.fonte || f, nessuno: q.motivo || "monumento o luogo di culto" }; p = q; } catch { p = null; }
+      try { let q = E[f](c); if (oggetto(q) && q.n === undefined && "piani" in q) q = { ...q, n: q.piani };   // pianiCorpo: { piani, … }
+        if (oggetto(q) && q.n === null) return { n: 0, interpiano: g, piano_terra: g, fonte: q.fonte || f, nessuno: q.motivo || "monumento o luogo di culto" }; p = q; } catch { p = null; }
     }
     if (valido(p)) {
       const n = Math.round(+p.n), ip = +p.interpiano, pt = finito(p.piano_terra) && +p.piano_terra > 1.5 ? +p.piano_terra : ip;
