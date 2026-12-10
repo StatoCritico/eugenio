@@ -92,3 +92,44 @@ mandami le righe; errori in console del browser (F12 → Console) → screenshot
 - Prove solo su rilievi sintetici: da confrontare su edifici veri (Padova, Bolzano, una zona IRIDE).
 - Prestazioni della vista three.js misurate solo sulla demo (pochi corpi): da guardare in un quartiere denso e su un
   telefono.
+
+## 4. Correzione delle 22:40: tetti piani a Padova (#60, release `v2026.12.10m`)
+
+Prova di Paolo delle 22:31 (Padova, dopo Z1–Z5): ombre e finestre funzionano, **tetti a falde no**. Causa: le celle di
+Padova erano state rifatte il 10/12 per IRIDE (alle 19); una cella senza la forma dei tetti tornava in coda solo dopo
+`LIDAR_PST_RIPROVA_ORE` (24 ore) dall'ultimo calcolo, come per gli errori. Ora la forma dei tetti la rimette in coda
+**subito** (`fase4-server/servizio/edifici_osm.py`, `accoda_lidar`; prova in `test_edifici_dbsn.py`). Sito invariato.
+
+- **Pull request #60**: https://github.com/StatoCritico/eugenio/pull/60
+- **Release** (collegamento compilato): https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.10m&target=main&title=v2026.12.10m%20%E2%80%93%20Modelli%203D%3A%20tetti%20dal%20rilievo%20anche%20nelle%20zone%20misurate%20da%20poco&body=%23%23%20Correzione%3A%20tetti%20dal%20rilievo%20subito%20anche%20nelle%20celle%20misurate%20da%20poco%0A%0ALe%20celle%20LiDAR%20misurate%20prima%20della%20forma%20dei%20tetti%20tornano%20in%20coda%20subito%2C%20anche%20se%20calcolate%20da%20meno%20di%2024%20ore%20%28a%20Padova%2C%20celle%20rifatte%20per%20IRIDE%20il%2010%2F12%2C%20i%20tetti%20restavano%20piani%20fino%20al%20giorno%20dopo%29.%20Nessun%20cambiamento%20del%20sito%20%28resta%20%60%3Fv%3D20261210i%60%29.%20Procedura%3A%20%60AGGIORNAMENTO_2026-12-10c.md%60%2C%20%C2%A7%204.
+
+### W1. [browser] Merge della #60
+Apri https://github.com/StatoCritico/eugenio/pull/60 → **Merge pull request** → **Confirm merge**.
+
+### W2. [browser] Release
+Apri il collegamento compilato qui sopra → **Publish release** (`v2026.12.10m`).
+
+### W3. [server] Aggiornamento
+```bash
+~/energia/fase4-server/aggiorna_da_github.sh
+```
+Cosa aspettarsi: `api e worker aggiornati e funzionanti` e `Release v2026.12.10m installata`.
+
+### W4. [browser] Di nuovo Padova (finestra anonima nuova)
+Come Z6: Padova centro, zoom 17, **Genera il 3D**; aspetta uno o due minuti (le celle si rifanno: PST e IRIDE di nuovo)
+e premi ancora **Genera il 3D**. Devono comparire le falde.
+
+### W5. [server] Se i tetti restano piani
+```bash
+cd ~/energia/fase4-server && docker compose logs --since 20m api | grep -i -E "tetti|lidar|cella" | tail -30
+```
+```bash
+cd ~/energia/fase4-server && docker compose exec -T api python -c "
+import sqlite3, glob
+for f in glob.glob('/dati/dbsn/PD.gpkg'):
+    c = sqlite3.connect('file:' + f + '?mode=ro', uri=True)
+    print(c.execute(\"SELECT cella, stato, quando, fonti_provate, tetti FROM celle_lidar WHERE cella IN ('1186_4540','1187_4540')\").fetchall())
+    print(c.execute(\"SELECT count(*), sum(tetto IS NOT NULL) FROM edifici WHERE cella IN ('1186_4540','1187_4540')\").fetchall())
+"
+```
+Mandami le righe: la prima tabella deve avere `tetti` = `1`, la seconda un numero di edifici con il tetto vicino al totale.

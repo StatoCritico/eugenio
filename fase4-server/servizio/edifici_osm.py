@@ -563,7 +563,14 @@ def accoda_lidar(file: Path, celle: list[str]) -> int:
         s = stato.get(c)
         if s and s["stato"] in ("fatto", "non_disponibile") and not fonti_nuove(c, s):
             continue
-        if s and (s["stato"] == "errore" or fonti_nuove(c, s)):
+        nuove = fonti_nuove(c, s) if s else []
+        # (10/12/2026 sera, prova di Paolo a Padova) la forma dei tetti non è un errore da riprovare più tardi: una cella
+        # misurata senza la forma torna in coda subito, anche se calcolata da meno di LIDAR_PST_RIPROVA_ORE (le celle di
+        # Padova, rifatte per IRIDE il 10/12, sarebbero rimaste coi tetti piani fino al giorno dopo)
+        if s and s["stato"] != "errore" and nuove == ["forma dei tetti"]:
+            da_fare.append(c)
+            continue
+        if s and (s["stato"] == "errore" or nuove):
             try:
                 quando = dt.datetime.strptime(s["quando"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
             except (TypeError, ValueError):
