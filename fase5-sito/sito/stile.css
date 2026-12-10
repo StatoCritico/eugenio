@@ -2202,6 +2202,19 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .classe-idonee-da_verificare { background: #a35f00; }
 .classe-idonee-non_idonea { background: #c62828; }
 .classe-idonee-ordinaria { background: #616161; }
+/* (10/12/2026, fase 18, richiesta di Paolo) scheda riassuntiva per tema in cima ai risultati e barra delle fasce di pendenza */
+.scheda-riassuntiva { margin: var(--s2) 0 var(--s3); }
+.scheda-riassuntiva h3 { font: 700 var(--c-m)/1.25 var(--titoli); margin: 0 0 .35rem; }
+.scheda-riassuntiva table.mensili td, .registro-rischi table.mensili td { white-space: normal; vertical-align: top; }
+.scheda-riassuntiva table.mensili td:nth-child(1) { min-width: 9rem; }
+.scheda-riassuntiva table.mensili td:nth-child(2) { white-space: nowrap; }
+.scheda-riassuntiva table.mensili td:nth-child(3) { min-width: 14rem; }
+.registro-rischi table.mensili td { min-width: 8rem; } .registro-rischi table.mensili td:nth-child(5) { min-width: 14rem; }
+.barra-pendenza { display: flex; height: 1.6rem; margin: .4rem 0 .2rem; border: 1px solid var(--bordo); border-radius: 6px; overflow: hidden; }
+.barra-pendenza .fascia-pendenza { display: flex; align-items: center; justify-content: center; min-width: 2px; overflow: hidden;
+  background: #2e7d32; color: #fff; font-size: var(--c-xs); font-weight: 600; white-space: nowrap; }
+.barra-pendenza .fascia-pendenza + .fascia-pendenza { border-left: 1px solid #fff; }
+.barra-pendenza .fascia-pendenza.oltre-soglia { background: #c62828; }
 /* (01/12/2026, fase 18, tappa 5) strumenti dell'analista: «Personalizza», «In breve», scelte dell'analista, confronto */
 .personalizza { display: grid; gap: .35rem; margin: var(--s2) 0; }
 .personalizza .gruppo-effetto { border-top: 1px solid var(--linea); padding-top: .35rem; }

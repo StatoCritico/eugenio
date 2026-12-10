@@ -55,8 +55,12 @@ def test_relazione_dalla_rotta_termina_con_i_tre_allegati(ambiente):  # noqa: F8
     for x in ("L.R. 29/05/2026 n. 5", "Autorità di bacino distrettuale del fiume Po", "Valore legale delle cartografie",
               "Quadro nazionale", "art. 11-bis", "raggruppate per ufficio o ente da interpellare", "Che cosa e perché", "Cosa chiedere",
               "dati non aperti", "Destinazione urbanistica", "Certificato di destinazione urbanistica (CDU)", "Gasdotti", "Restano da verificare in ogni caso", "Licenza di questa relazione",
-              "Dati usati nei calcoli e mai mostrati", "TZ-SAM", "stimati dalla superficie", "tre allegati"):
+              "Dati usati nei calcoli e mai mostrati", "TZ-SAM", "stimati dalla superficie", "quattro allegati",
+              "Allegato 4 – Registro dei rischi", "Condizione per procedere", "Ufficio da interpellare"):
         assert x in t, x
+    # 10/12/2026: l'Allegato 4 (registro dei rischi) viene dopo il terzo, su una pagina nuova
+    i4 = next(i for i, p in enumerate(pagine) if "Allegato 4 – Registro dei rischi" in " ".join(p.split()[:40]))
+    assert i4 > i3
 
 
 def test_pdf_emilia_romagna():
