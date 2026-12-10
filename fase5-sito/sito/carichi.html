@@ -274,6 +274,38 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       posto, del colore dello sfondo.</p>
     <div class="grafico grafico-carichi" id="grafico-fonti"></div>
   </section>
+
+  <section class="carichi-sezione carichi-intensita" aria-labelledby="titolo-intensita" hidden>
+    <h2 id="titolo-intensita">Intensità di carbonio</h2>
+    <p class="aiuto" id="nota-intensita">Per ogni ora del periodo, i grammi di CO₂ emessi per ogni kWh: <b>della
+      produzione</b> (le centrali della zona) e <b>del consumo</b> (l'elettricità consumata nella zona, compresa quella
+      arrivata dalle altre zone e dall'estero). È l'intensità <b>diretta</b>: solo la CO₂ della combustione nelle
+      centrali, non quella del ciclo di vita (LCA); rinnovabili, idroelettrico, geotermico e nucleare contano zero. Stessa
+      finestra dei grafici delle fonti; passando sopra il grafico, la mappa dei flussi qui sotto segue l'ora (un clic la
+      fissa).</p>
+    <p class="messaggio attenzione nota-intensita-mancante" id="nota-intensita-mancante" role="note" hidden></p>
+    <div class="grafico grafico-carichi" id="grafico-intensita"></div>
+    <dl class="carichi-riepilogo riepilogo-intensita" id="riepilogo-intensita"></dl>
+  </section>
+
+  <section class="carichi-sezione carichi-flussi" aria-labelledby="titolo-flussi" hidden>
+    <h2 id="titolo-flussi">Flussi tra le zone</h2>
+    <p class="aiuto">Flussi fisici di elettricità tra le zone di mercato e alle frontiere nell'ora scelta: la freccia va
+      nel verso del flusso e il suo spessore è proporzionale ai MW (media dell'ora). Il colore delle zone è l'intensità di
+      carbonio del consumo della zona in quell'ora.</p>
+    <div class="carichi-ora-flussi">
+      <label for="carichi-ora">Ora</label>
+      <input type="range" id="carichi-ora" min="0" max="0" step="1" value="0" aria-describedby="carichi-ora-testo">
+      <output id="carichi-ora-testo" for="carichi-ora" aria-live="polite"></output>
+    </div>
+    <div class="schema-flussi" id="schema-flussi"></div>
+    <div class="legenda legenda-grafico legenda-flussi" id="legenda-flussi"></div>
+    <details class="fattori-intensita">
+      <summary>Fattori di emissione e metodo</summary>
+      <div id="fattori-intensita"></div>
+    </details>
+    <p class="aiuto fonte-intensita" id="fonte-intensita"></p>
+  </section>
   </section>
   <!-- la metà destra (data-lato="1", identificativi con «-2») la costruisce carichi.js copiando la sinistra -->
   <section class="carichi-lato" id="carichi-lato-2" data-lato="1" data-divisore-destra aria-label="Metà destra"></section>
@@ -321,6 +353,15 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         esce dal periodo Dal/al, il periodo si sposta con lei (stessa lunghezza). Quando una colonna del grafico copre più quarti d'ora, la sua altezza è la loro media. Spegnendo una
         fonte il grafico della potenza la toglie dalla pila; in quello in percentuale resta al suo posto, del colore dello
         sfondo.</li>
+      <li><b>Intensità di carbonio</b> (dal 10/12/2026). Grammi di CO₂ per kWh, ora per ora. <i>Della produzione</i>: le
+        emissioni delle centrali della zona divise per la loro produzione (produzione per tipo della ENTSO-E, fattori di
+        emissione per tipo di ISPRA). <i>Del consumo</i>: l'elettricità che arriva da un'altra zona o dall'estero porta con sé
+        l'intensità del luogo da cui viene; in ogni zona la produzione e l'energia arrivata si mescolano e tutto quello che
+        esce, consumo della zona compreso, ha la stessa intensità (metodo del «flow-tracing»). L'estero vale con
+        l'intensità media annua del paese. È l'intensità diretta (solo combustione), non quella del ciclo di vita. Le linee
+        tratteggiate sono le medie delle ore del periodo.</li>
+      <li><b>Flussi.</b> Le frecce sono i flussi fisici misurati tra le zone e alle frontiere (ENTSO-E, documento A11), nel
+        verso del flusso e larghe in proporzione ai MW; il cursore «Ora» sceglie l'ora, che resta nell'indirizzo.</li>
       <li><b>Dati.</b> Terna aggiorna i dati ogni giorno; il server li legge una volta al giorno. I dati di Terna si usano
         solo per i grafici di questa pagina e non si scaricano.</li>
     </ul>

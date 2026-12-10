@@ -750,6 +750,24 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       percentuale principale è sulla produzione nazionale (rinnovabili più termoelettrico); c'è anche quella sulla potenza
       richiesta dell'Italia. I valori sono sempre dell'Italia, anche con una zona scelta, e non dipendono dalle fonti
       spente nei grafici.</li>
+    <li><strong>Intensità di carbonio</strong> (dal 10/12/2026). Grammi di CO₂ per kWh, ora per ora, per la zona scelta e
+      per l'Italia. <em>Della produzione</em>: emissioni delle centrali della zona divise per la loro produzione, con la
+      produzione per tipo della ENTSO-E Transparency Platform (documento A75, dati di Terna) e i fattori di emissione per
+      tipo di ISPRA (Rapporto 430/2026, Tabelle 1.8–1.11, produzione netta; CC BY 4.0). <em>Del consumo</em>: si seguono i
+      flussi fisici misurati tra le zone e alle frontiere (documento A11): in ogni zona la produzione e l'energia arrivata
+      si mescolano e tutto quello che esce, consumo della zona compreso, ha la stessa intensità (metodo del
+      «flow-tracing», lo stesso principio della metodologia pubblica di Electricity Maps; il calcolo è di EuGEnio).
+      L'energia che arriva dall'estero ha l'intensità media annua del paese (EEA per Francia, Austria, Slovenia, Grecia e
+      Malta; Ember per Svizzera e Montenegro; CC BY 4.0). È l'intensità <em>diretta</em>: solo la CO₂ della combustione;
+      rinnovabili (anche le biomasse), idroelettrico, anche da pompaggio, geotermico e nucleare contano zero, come
+      nell'inventario nazionale; non è un valore del ciclo di vita (LCA). Dei rifiuti conta solo la parte non rinnovabile
+      (stima sui dati ISPRA del 2024). Un collegamento senza dati in un'ora conta zero e la pagina lo dice. Le medie del
+      periodo sono le medie delle ore.</li>
+    <li><strong>Flussi tra le zone</strong> (dal 10/12/2026). Lo schema mostra, per l'ora scelta col cursore «Ora» o col
+      puntatore sul grafico dell'intensità, i flussi fisici tra le sette zone e con Francia, Svizzera, Austria, Slovenia,
+      Grecia, Montenegro, Malta e Corsica: una freccia nel verso del flusso, larga in proporzione ai MW (la più larga è il
+      flusso più grande del periodo), con i MW medi dell'ora. Le zone hanno il colore dell'intensità del consumo. I dati
+      della ENTSO-E (trasmessi da Terna) si usano solo per queste elaborazioni e non si scaricano.</li>
     <li><strong>Due metà.</strong> La pagina è divisa in due metà, ognuna con la sua zona, il suo periodo, il suo passo, la
       sua finestra e le sue fonti accese, per confrontare due selezioni. La piccola mappa è comune: un clic sceglie la
       zona in tutte e due le metà; la casella «Zona» di ogni metà la sceglie solo lì. Il collegamento ricorda le due metà

@@ -744,11 +744,20 @@ def test_entsoe_con_token_scarica_e_non_mostra_il_token(tmp_path, monkeypatch, c
         chiamate.append((zona, a, m))
         return [(dt.datetime(a, m, 1, tzinfo=dt.timezone.utc), "B16", 100.0)]
     monkeypatch.setattr(E, "scarica_mese", finta)
+    flussi = []
+
+    def finto_flusso(token, dentro, fuori, a, m, cosa="", tentativi=3):     # (10/12/2026) flussi A11
+        flussi.append((dentro, fuori))
+        return [(dt.datetime(a, m, 1, tzinfo=dt.timezone.utc), dentro, fuori, 10.0)]
+    monkeypatch.setattr(E, "scarica_flusso", finto_flusso, raising=False)
     monkeypatch.setattr(E, "PAUSA_S", 0)
     monkeypatch.setattr(E.time, "sleep", lambda s: None)
     with caplog.at_level(logging.INFO):
         es = W.entsoe()
     assert es["richieste"] == len(chiamate) and es["richieste"] >= 7
+    if hasattr(E, "scarica_flussi"):
+        assert es["flussi"]["richieste"] == len(flussi) and es["flussi"]["scaricati"]
+        assert all("segreto" not in f.read_text() for f in (tmp_path / "entsoe").glob("A11_*.json"))
     assert "segreto-di-prova" not in caplog.text and "segreto-di-prova" not in json.dumps(es)
 
     def rotta(*a, **k):
@@ -758,3 +767,35 @@ def test_entsoe_con_token_scarica_e_non_mostra_il_token(tmp_path, monkeypatch, c
     monkeypatch.setattr(W.avvisi, "invia", lambda o, t: inviati.append((o, t)))
     monkeypatch.setattr(C, "ENTSOE_RIFAI", 1)
     assert "errore" in W.entsoe() and inviati and "segreto-di-prova" not in str(inviati)
+
+
+def test_entsoe_flussi_errore_manda_email_senza_token(tmp_path, monkeypatch):
+    """(10/12/2026) flussi A11: un errore (token rifiutato) manda un'email senza il token; la A75 resta scaricata."""
+    from servizio import worker as W
+    E = pytest.importorskip("elettricita.entsoe")
+    if not hasattr(E, "scarica_flussi"):
+        pytest.skip("fase 15 senza flussi A11")
+    monkeypatch.setattr(C, "ENTSOE_TOKEN", "segreto-di-prova")
+    monkeypatch.setattr(C, "ENTSOE_DATI", tmp_path / "entsoe")
+    monkeypatch.setattr(C, "ENTSOE_DA", "2026-11")
+    monkeypatch.setattr(E, "scarica_mese", lambda token, zona, a, m: [(dt.datetime(a, m, 1, tzinfo=dt.timezone.utc), "B16", 1.0)])
+
+    def rifiutato(*a, **k):
+        raise E.TokenRifiutato("token ENTSO-E rifiutato (401): controllare ENTSOE_TOKEN nel .env")
+    monkeypatch.setattr(E, "scarica_flusso", rifiutato)
+    monkeypatch.setattr(E.time, "sleep", lambda s: None)
+    inviati = []
+    monkeypatch.setattr(W.avvisi, "invia", lambda o, t: inviati.append((o, t)))
+    es = W.entsoe()
+    assert es["scaricati"] and "errore" in es["flussi"]
+    assert inviati and "flussi" in inviati[0][0] and "segreto-di-prova" not in str(inviati)
+
+
+def test_carichi_parte_anche_con_i_soli_flussi(monkeypatch):
+    """(10/12/2026) se arrivano solo flussi A11 nuovi, i file di «Carichi elettrici» si rifanno."""
+    from servizio import worker as W
+    monkeypatch.setattr(T, "aggiorna", lambda: {"righe": {}})
+    monkeypatch.setattr(W, "entsoe", lambda: {"scaricati": [], "flussi": {"scaricati": ["NORD-CNOR 2026-11"]}})
+    fatti = []
+    monkeypatch.setattr(W, "carichi", lambda: fatti.append(1) or {"ok": True})
+    assert W.terna_api()["carichi"] == {"ok": True} and fatti

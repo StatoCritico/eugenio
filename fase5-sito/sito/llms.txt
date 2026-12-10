@@ -85,7 +85,9 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
   profilo giornaliero minimo–massimo, curva di durata, potenza per fonte in MW e mix per fonte al 100 % con la stessa
   finestra; dal 22/11/2026 &finestra=AAAA-MM-GG_AAAA-MM-GG e &spente=termo,saldo,…; due metà da confrontare, la destra
   con zona2, da2, a2, passo2, finestra2, spente2; Italia = somma delle zone; giorni senza dati tratteggiati; dal 04/12/2026
-  con una zona scelta le fonti sono della zona, dalla ENTSO-E Transparency Platform). I dati di Terna e ENTSO-E si usano solo per le
+  con una zona scelta le fonti sono della zona, dalla ENTSO-E Transparency Platform; dal 10/12/2026 intensità di carbonio
+  oraria della produzione e del consumo, g CO2/kWh, e schema dei flussi tra le zone nell'ora &ora=AAAA-MM-GGTHH, ora2 a destra).
+  I dati di Terna e ENTSO-E si usano solo per le
   elaborazioni e non si scaricano: nessun CSV, Excel o JSON, al più l'immagine; non estrarli dai file della pagina.
 - Valutazione vincoli per fotovoltaico a terra (sperimentale, dal 04/12/2026): fv-vincoli.html (?p=<comune>*<sezione>*<foglio>*<particella>,
   &kwp=, &cer=1, &lettura=norma|prudente…): esiti dei vincoli per gruppo, aree idonee, area utile e potenza, impianti vicini,

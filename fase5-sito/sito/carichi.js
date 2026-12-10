@@ -22,6 +22,12 @@
 // grande di grafici.js (svg.__zoomProprio: grafici.js gli passa rotella, tasti e «Vista iniziale").
 // Dati: dati/carichi/indice.json, carico_AAAA-MM.json, fonti_AAAA-MM.json (fase 15, elettricita/carichi.py, costruiti
 // dal worker con i dati di Terna). Decisione di Paolo (20/11/2026): i dati non si scaricano.
+// (10/12/2026, richiesta di Paolo) Intensità di carbonio oraria (g CO2/kWh) della produzione e del consumo della zona
+// (grafico 5, stessa finestra dei grafici delle fonti, con le medie del periodo) e schema dei flussi fisici tra le zone e
+// alle frontiere nell'ora scelta (frecce SVG sulle zone di dati/mappa/zone.json, spessore proporzionale ai MW, zone
+// colorate con l'intensità del consumo): dati/carichi/intensita_AAAA-MM.json (fase 15, elettricita/intensita.py, A75 e
+// A11 della ENTSO-E e fattori ISPRA). L'ora segue il puntatore sul grafico 5 (un clic la fissa) o il cursore «Ora» e
+// sta nell'indirizzo (ora=AAAA-MM-GGTHH, ora italiana; ora2 per la metà destra) solo se scelta.
 // Le scelte stanno nell'indirizzo: ?zona=NORD&da=AAAA-MM-GG&a=AAAA-MM-GG&passo=60&finestra=AAAA-MM-GG_AAAA-MM-GG&spente=fv,eol
 // e per la metà destra gli stessi con «2» (zona2, da2, …) (history.replaceState; finestra e spente dal 22/11/2026, solo se
 // diverse dal predefinito); il riquadro
@@ -731,6 +737,273 @@
     };
   }
 
+  // ------------------------------------------------------------------ (10/12/2026) intensità di carbonio e flussi
+  // serie oraria del periodo: istanti (inizio dell'ora, UTC), intensità della produzione e del consumo della zona scelta,
+  // intensità del consumo di tutte le zone (colori dello schema) e flussi netti per collegamento (MW, positivi da «da» ad «a»)
+  const conIntensita = () => !!(D.ix && D.ix.intensita);
+  async function serieIntensita() {
+    const T0 = mezzanotte(st.da), T1 = mezzanotte(giornoDopo(st.a)), n = Math.max(0, Math.round((T1 - T0) / ORA));
+    const mesi = st.mesi.filter((m) => m.intensita && m.t0 < T1 && m.t0 + m.intensita * ORA > T0);
+    const dati = await Promise.all(mesi.map((m) => file(`intensita_${m.mese}.json`).catch(() => null)));
+    const T = new Float64Array(n), vuota = () => new Float32Array(n).fill(NaN);
+    for (let i = 0; i < n; i++) T[i] = T0 + i * ORA;
+    const out = { T, prod: vuota(), cons: vuota(), consZ: {}, flussi: {}, incompleti: 0, ore: 0 };
+    for (const z of D.ix.zone) out.consZ[z.id] = vuota();
+    for (const c of D.ix.intensita.collegamenti) out.flussi[c.id] = vuota();
+    const metti = (arr, dst, j0, k0, k1) => { if (!arr) return; for (let k = k0; k < k1; k++) { const v = arr[k]; if (v !== null && v !== undefined) dst[j0 + k] = v; } };
+    dati.forEach((d, j) => {
+      if (!d) return;
+      const t0 = Date.parse(d.inizio), j0 = Math.round((t0 - T0) / ORA), k0 = Math.max(0, -j0), k1 = Math.min(d.n, n - j0);
+      if (k1 <= k0) return;
+      const z = d.zone[st.zona] || {};
+      metti(z.prod, out.prod, j0, k0, k1); metti(z.cons, out.cons, j0, k0, k1);
+      for (const id of Object.keys(out.consZ)) metti((d.zone[id] || {}).cons, out.consZ[id], j0, k0, k1);
+      for (const id of Object.keys(out.flussi)) metti(d.flussi[id], out.flussi[id], j0, k0, k1);
+      out.incompleti += mesi[j].ore_flussi_incompleti || 0;
+    });
+    const media = (a) => { let t = 0, c = 0; for (const v of a) if (!Number.isNaN(v)) { t += v; c++; } return c ? t / c : NaN; };
+    out.mediaProd = media(out.prod); out.mediaCons = media(out.cons);
+    out.ore = out.cons.reduce((c, v) => c + !Number.isNaN(v), 0);
+    out.oreProd = out.prod.reduce((c, v) => c + !Number.isNaN(v), 0);
+    // massimo dei flussi del periodo (per lo spessore delle frecce, uguale in tutte le ore)
+    let mx = 0;
+    for (const a of Object.values(out.flussi)) for (const v of a) if (Math.abs(v) > mx) mx = Math.abs(v);
+    out.maxFlusso = mx;
+    return out;
+  }
+  const gkwh = (v) => (Number.isNaN(v) || v === null || v === undefined ? "–" : `${num(v)} g/kWh`);
+  const COLORE_PROD = "#8a8f99", COLORE_CONS = "var(--primario)";
+  // una linea con un punto per pixel (media dei valori della colonna) o per ora; i buchi interrompono la linea
+  function lineaOraria(v, T, A, Y) {
+    const i0 = Math.max(0, cerca(T, v.x0 - ORA)), i1 = Math.min(T.length, cerca(T, v.x1) + 1);
+    const largo = v.area[2] - v.area[0], perPixel = (i1 - i0) / largo > 1;
+    let d = "", su = false;
+    const punto = (x, y) => { d += `${su ? "L" : "M"}${x.toFixed(1)},${Y(y).toFixed(1)}`; su = true; };
+    if (!perPixel) {
+      for (let i = i0; i < i1; i++) { if (Number.isNaN(A[i])) { su = false; continue; } punto(v.X(T[i] + ORA / 2), A[i]); }
+      return d;
+    }
+    for (let c = 0; c < Math.ceil(largo); c++) {
+      const a = Math.max(i0, cerca(T, v.Xi(v.area[0] + c))), b = Math.min(i1, cerca(T, v.Xi(v.area[0] + c + 1)));
+      let t = 0, k = 0;
+      for (let i = a; i < b; i++) if (!Number.isNaN(A[i])) { t += A[i]; k++; }
+      if (!k) { if (b > a) su = false; continue; }
+      punto(v.area[0] + c + 0.5, t / k);
+    }
+    return d;
+  }
+  function cfgIntensita() {
+    return {
+      gruppo: st.finestra,
+      titolo: () => `Intensità di carbonio, g CO₂/kWh per ora – ${nomeZona()} – ${periodoTesto()}`,
+      dominio: dominioFonti,
+      minimo: () => ORA * 6,
+      passoTasti: () => ORA,
+      disegna(v) {
+        const C = st.ci; if (!C || !C.T.length) return;
+        const i0 = Math.max(0, cerca(C.T, v.x0 - ORA)), i1 = Math.min(C.T.length, cerca(C.T, v.x1) + 1);
+        let mx = 0;
+        for (let i = i0; i < i1; i++) for (const a of [C.prod, C.cons]) if (a[i] > mx) mx = a[i];
+        for (const m of [C.mediaProd, C.mediaCons]) if (m > mx) mx = m;
+        const Y = asseY(v, scala(mx * 1.06 || 100).top, "g/kWh");
+        asseX(v, tackeTempo(v.x0, v.x1, v.area[2] - v.area[0]));
+        v.Y = Y;
+        for (const [m, col] of [[C.mediaProd, COLORE_PROD], [C.mediaCons, COLORE_CONS]]) {
+          if (Number.isFinite(m)) s("line", { x1: v.area[0], x2: v.area[2], y1: Y(m), y2: Y(m), stroke: col, "stroke-width": 1.2, "stroke-dasharray": "6 4", class: "media-intensita" }, v.corpo);
+        }
+        s("path", { d: lineaOraria(v, C.T, C.prod, Y), fill: "none", stroke: COLORE_PROD, "stroke-width": 1.4, "data-serie": "prod" }, v.corpo);
+        s("path", { d: lineaOraria(v, C.T, C.cons, Y), fill: "none", stroke: COLORE_CONS, "stroke-width": 2, "data-serie": "cons" }, v.corpo);
+      },
+      punto(x, v) {
+        const C = st.ci; if (!C || !C.T.length || !v.Y) return null;
+        const i = limita(cerca(C.T, x + 1) - 1, 0, C.T.length - 1), t = C.T[i];
+        mostraOra(t, false);
+        const segni = [];
+        if (!Number.isNaN(C.prod[i])) segni.push([t + ORA / 2, v.Y(C.prod[i]), COLORE_PROD]);
+        if (!Number.isNaN(C.cons[i])) segni.push([t + ORA / 2, v.Y(C.cons[i]), COLORE_CONS]);
+        return { x: t + ORA / 2, titolo: `${dataBreve(t)}, ${oraBreve(t)}–${oraBreve(t + ORA)}`, segni,
+          righe: [[COLORE_CONS, `consumo: ${gkwh(C.cons[i])}`], [COLORE_PROD, `produzione: ${gkwh(C.prod[i])}`],
+            [null, `medie del periodo: consumo ${gkwh(C.mediaCons)}, produzione ${gkwh(C.mediaProd)}`]] };
+      },
+      legenda(dest) {
+        const L = h("div", "legenda legenda-grafico");
+        L.append(voce(COLORE_CONS, `intensità del consumo (${nomeZona()})`, "linea"), voce(COLORE_PROD, `intensità della produzione (${nomeZona()})`, "linea"),
+          voce(COLORE_CONS, "media del periodo, consumo", "linea tratto"), voce(COLORE_PROD, "media del periodo, produzione", "linea tratto"));
+        dest.appendChild(L);
+      },
+    };
+  }
+  function scriviIntensita() {
+    const C = st.ci, dl = $("riepilogo-intensita"), nota = $("nota-intensita-mancante");
+    dl.replaceChildren();
+    const riga = (t, v, n) => { const d = h("div"); d.append(h("dt", null, t)); const dd = h("dd", null, v); if (n) dd.appendChild(h("small", null, n)); d.appendChild(dd); dl.appendChild(d); };
+    const vuoto = !C || (!C.ore && !C.oreProd);
+    nota.hidden = !vuoto && !(C && C.incompleti);
+    nota.textContent = vuoto ? "Per questo periodo non ci sono ancora i dati della ENTSO-E per l'intensità di carbonio (il server li scarica un po' al giorno, partendo dai mesi più vecchi)."
+      : C.incompleti ? `In ${num(C.incompleti)} ore dei mesi del periodo mancava il flusso di almeno un collegamento: in quelle ore conta zero.` : "";
+    if (vuoto) return;
+    riga(`Intensità media del consumo (${nomeZona()})`, gkwh(C.mediaCons), "media delle ore del periodo");
+    riga(`Intensità media della produzione (${nomeZona()})`, gkwh(C.mediaProd), "media delle ore del periodo");
+    riga("Ore con l'intensità del consumo", num(C.ore), C.ore < C.T.length ? `${num(C.T.length - C.ore)} ore senza tutti i dati` : "tutte");
+  }
+
+  // ---- schema dei flussi: zone di dati/mappa/zone.json (viewBox 0 0 1000 1288), nodi esteri fuori dall'Italia
+  const NODI = { NORD: [260, 190], CNOR: [400, 420], CSUD: [545, 590], SUD: [815, 640], CALA: [845, 885], SICI: [630, 1060],
+    SARD: [195, 790], FR: [-95, 250], CH: [225, -60], AT: [520, -60], SI: [690, 120], COR: [170, 545], GR: [1110, 830],
+    ME: [905, 400], MT: [700, 1335] };
+  const SIGLE = { NORD: "Nord", CNOR: "C.-Nord", CSUD: "C.-Sud", SUD: "Sud", CALA: "Calabria", SICI: "Sicilia", SARD: "Sardegna" };
+  // scala dei colori dell'intensità (g CO2/kWh): verde → giallo → rosso scuro
+  const SCALA_CI = [[0, [46, 139, 87]], [150, [156, 195, 90]], [300, [232, 197, 71]], [450, [217, 130, 43]], [600, [163, 58, 43]]];
+  function coloreIntensita(g) {
+    if (g === null || g === undefined || Number.isNaN(g)) return null;
+    const x = limita(g, 0, 600);
+    let k = 0; while (k < SCALA_CI.length - 2 && x > SCALA_CI[k + 1][0]) k++;
+    const [a, ca] = SCALA_CI[k], [b, cb] = SCALA_CI[k + 1], f = (x - a) / (b - a);
+    return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * f)).join(",")})`;
+  }
+  const nomeNodo = (id) => (SIGLE[id] ? (D.ix.zone.find((z) => z.id === id) || { nome: id }).nome : ((D.ix.intensita.esteri.find((e) => e.id === id) || {}).nome || id));
+  // collegamenti raggruppati per coppia di nodi (Sardegna–Corsica ha due cavi): [[a, b, [[id, segno]]]]
+  function coppie() {
+    const m = new Map();
+    for (const c of D.ix.intensita.collegamenti) {
+      const [a, b] = [c.da, c.a].sort(), k = `${a}|${b}`;
+      if (!m.has(k)) m.set(k, [a, b, []]);
+      m.get(k)[2].push([c.id, c.da === a ? 1 : -1]);
+    }
+    return [...m.values()];
+  }
+  async function schemaFlussi() {
+    const box = $("schema-flussi");
+    if (st.schema && st.schema.svg.isConnected) return st.schema;
+    const m = await zoneMappa();
+    box.replaceChildren();
+    const svg = s("svg", { viewBox: "-200 -140 1420 1540", role: "img", "aria-label": "Flussi tra le zone", class: "flussi-svg" }, box);
+    const gz = s("g", { class: "flussi-zone" }, svg), gl = s("g", { class: "flussi-linee" }, svg), gf = s("g", { class: "flussi-frecce" }, svg), gn = s("g", { class: "flussi-nodi" }, svg);
+    const zone = new Map();
+    if (m) for (const z of m.zone) { const p = s("path", { d: z.d, class: "flussi-zona" }, gz); p.dataset.zona = z.id; zone.set(z.id, p); }
+    const etichette = new Map();
+    for (const [id, [x, y]] of Object.entries(NODI)) {
+      const estero = !SIGLE[id];
+      if (estero) {
+        const e = D.ix.intensita.esteri.find((q) => q.id === id) || {};
+        const c = s("circle", { cx: x, cy: y, r: 46, class: "flussi-estero", fill: coloreIntensita(e.g_kwh) || "var(--linea)" }, gn);
+        s("title", {}, c).textContent = `${e.nome || id}: ${gkwh(e.g_kwh)} (media annua ${e.anno || ""}${e.come ? ", come la Francia" : ""})`;
+        s("text", { x, y: y + 12, "text-anchor": "middle", class: "flussi-sigla" }, gn).textContent = id === "COR" ? "Cors." : id;
+      } else {
+        const t = s("text", { x, y: y - 8, "text-anchor": "middle", class: "flussi-nome" }, gn);
+        t.textContent = SIGLE[id];
+        const v = s("text", { x, y: y + 30, "text-anchor": "middle", class: "flussi-valore" }, gn);
+        etichette.set(id, v);
+      }
+    }
+    st.schema = { svg, zone, gl, gf, etichette };
+    return st.schema;
+  }
+  // freccia piena (asta + punta) da p a q, larga w (unità del viewBox)
+  function freccia(p, q, w, g, titolo) {
+    const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, u = [dx / L, dy / L], n = [-u[1], u[0]];
+    const hl = Math.min(L * 0.45, Math.max(26, w * 2.2)), hw = Math.max(26, w * 2.4), b = [q[0] - u[0] * hl, q[1] - u[1] * hl];
+    const P = (o, k) => `${(o[0] + n[0] * k).toFixed(1)},${(o[1] + n[1] * k).toFixed(1)}`;
+    const poly = s("polygon", { points: [P(p, w / 2), P(b, w / 2), P(b, hw / 2), `${q[0].toFixed(1)},${q[1].toFixed(1)}`, P(b, -hw / 2), P(b, -w / 2), P(p, -w / 2)].join(" "), class: "flussi-freccia" }, g);
+    s("title", {}, poly).textContent = titolo;
+    return poly;
+  }
+  const raggio = (id) => (SIGLE[id] ? 70 : 58);
+  async function disegnaFlussi(t) {
+    const C = st.ci; if (!C || !C.T.length || !conIntensita()) return;
+    const S = await schemaFlussi();
+    if (st.ci !== C) return;
+    const i = limita(Math.round((t - C.T[0]) / ORA), 0, C.T.length - 1);
+    for (const [id, p] of S.zone) {
+      const g = C.consZ[id] ? C.consZ[id][i] : NaN, col = coloreIntensita(g);
+      p.style.fill = col || ""; p.classList.toggle("senza-dati", !col);
+      p.classList.toggle("scelta", id === st.zona);
+      const e = S.etichette.get(id); if (e) e.textContent = Number.isNaN(g) ? "–" : `${num(g)} g`;
+    }
+    S.gl.replaceChildren(); S.gf.replaceChildren();
+    const righe = [];
+    for (const [a, b, ids] of coppie()) {
+      const pa = NODI[a], pb = NODI[b]; if (!pa || !pb) continue;
+      let v = 0, c = 0;
+      for (const [id, segno] of ids) { const x = C.flussi[id] ? C.flussi[id][i] : NaN; if (!Number.isNaN(x)) { v += segno * x; c++; } }
+      s("line", { x1: pa[0], y1: pa[1], x2: pb[0], y2: pb[1], class: c ? "flussi-collegamento" : "flussi-collegamento senza-dati" }, S.gl);
+      if (!c || Math.abs(v) < 1) continue;
+      const [da, verso, mw] = v > 0 ? [a, b, v] : [b, a, -v];
+      const P = NODI[da], Q = NODI[verso], L = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+      const u = [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L];
+      const p0 = [P[0] + u[0] * raggio(da), P[1] + u[1] * raggio(da)], q0 = [Q[0] - u[0] * raggio(verso), Q[1] - u[1] * raggio(verso)];
+      const w = 4 + 34 * mw / (C.maxFlusso || mw);
+      const testo = `${nomeNodo(da)} → ${nomeNodo(verso)}: ${MW(mw)}`;
+      const f = freccia(p0, q0, w, S.gf, testo);
+      f.dataset.da = da; f.dataset.a = verso; f.dataset.mw = String(Math.round(mw));
+      const mid = [(p0[0] + q0[0]) / 2 - u[1] * (w / 2 + 26), (p0[1] + q0[1]) / 2 + u[0] * (w / 2 + 26)];
+      s("text", { x: mid[0], y: mid[1] + 10, "text-anchor": "middle", class: "flussi-mw" }, S.gf).textContent = num(mw);
+      righe.push(testo);
+    }
+    const quando = `${dataBreve(C.T[i])}, ${oraBreve(C.T[i])}–${oraBreve(C.T[i] + ORA)}`;
+    S.svg.setAttribute("aria-label", `Flussi tra le zone, ${quando}: ${righe.join("; ") || "nessun flusso con i dati"}`);
+    $("carichi-ora-testo").textContent = `${quando}${Number.isNaN(C.cons[i]) ? "" : ` · consumo ${nomeZona()}: ${gkwh(C.cons[i])}`}`;
+  }
+  // ora mostrata: quella sotto il puntatore del grafico 5 (temporanea) o quella scelta (cursore, clic, indirizzo)
+  function oraPredefinita() {
+    const C = st.ci; if (!C || !C.T.length) return null;
+    for (let i = C.T.length - 1; i >= 0; i--) if (!Number.isNaN(C.cons[i])) return C.T[i];
+    for (let i = C.T.length - 1; i >= 0; i--) if (!Number.isNaN(C.prod[i])) return C.T[i];
+    return C.T[C.T.length - 1];
+  }
+  let timerOra = 0;
+  function mostraOra(t, fissa) {
+    if (!st.ci || t === null) return;
+    if (fissa) { st.oraScelta = t; scriviPresto(); }
+    st.oraVista = t;
+    const cur = $("carichi-ora"); cur.value = String(Math.round((t - st.ci.T[0]) / ORA));
+    clearTimeout(timerOra);
+    timerOra = setTimeout(() => disegnaFlussi(t), fissa ? 0 : 30);
+  }
+  const oraTesto = () => { if (st.oraScelta === null || st.oraScelta === undefined) return null; const d = locale(st.oraScelta); return `${dataIso(st.oraScelta)}T${due(d.getUTCHours())}`; };
+  function leggiOra(x) {
+    const m = /^(\d{4}-\d\d-\d\d)T(\d\d)$/.exec(x || ""); if (!m) return null;
+    const t0 = mezzanotte(m[1]); let t = t0 + +m[2] * ORA;
+    t -= (fuso(t) - fuso(t0)) * 60000;
+    return Number.isFinite(t) ? t : null;
+  }
+  async function calcolaIntensita() {
+    const sez = [radice.querySelector(".carichi-intensita"), radice.querySelector(".carichi-flussi")];
+    sez.forEach((x) => { if (x) x.hidden = !conIntensita(); });
+    if (!conIntensita()) { st.ci = null; return; }
+    st.ci = await serieIntensita();
+    const C = st.ci, cur = $("carichi-ora");
+    cur.max = String(Math.max(0, C.T.length - 1));
+    if (st.oraScelta !== null && st.oraScelta !== undefined && (st.oraScelta < C.T[0] || st.oraScelta > C.T[C.T.length - 1])) st.oraScelta = null;
+    $("titolo-intensita").textContent = `Intensità di carbonio – ${nomeZona()}`;
+    scriviIntensita();
+    mostraOra(st.oraScelta !== null && st.oraScelta !== undefined ? st.oraScelta : oraPredefinita(), false);
+  }
+  function fattoriTesto() {
+    const I = D.ix.intensita, box = $("fattori-intensita"); if (!box || box.childElementCount) return;
+    const tab = (testa, righe) => {
+      const t = h("table", "tabella tabella-fattori"), tr = h("tr");
+      testa.forEach((x) => tr.appendChild(h("th", null, x)));
+      t.appendChild(h("thead")).appendChild(tr);
+      const tb = t.appendChild(h("tbody"));
+      righe.forEach((r) => { const x = h("tr"); r.forEach((c) => x.appendChild(h("td", null, c))); tb.appendChild(x); });
+      return t;
+    };
+    box.append(h("p", null, `Fattori diretti (solo combustione) per tipo di produzione, produzione ${I.base === "lorda" ? "lorda" : "netta"}, ultimo anno della serie (per ogni ora vale l'anno più vicino):`),
+      tab(["Tipo", "g CO₂/kWh", "Anno", "Fonte"], I.fattori.map((f) => [f.nome, num(f.g_kwh), String(f.anno), f.tabella])),
+      h("p", null, "Estero: intensità media annua della produzione del paese (prima versione; la Corsica fa da passaggio tra la Sardegna e il Centro-Nord e vale come la Francia solo per quello che manda in più):"),
+      tab(["Paese", "g CO₂/kWh", "Anno", "Fonte"], I.esteri.map((e) => [e.nome, num(e.g_kwh), String(e.anno), e.come ? "come la Francia" : e.fonte])),
+      h("p", null, "Metodo del consumo: in ogni zona la produzione e l'energia arrivata dalle altre zone e dall'estero si mescolano; tutto quello che esce, consumo della zona compreso, ha la stessa intensità («flow-tracing», come la metodologia pubblica di Electricity Maps). Idroelettrico da pompaggio a zero (l'energia per pompare è già contata nel consumo della zona quando viene assorbita); accumuli esclusi; rifiuti con la sola parte non rinnovabile, stimata sui dati ISPRA 2024. Un collegamento senza dati in un'ora conta zero."));
+    $("fonte-intensita").textContent = "Fonte: elaborazione EuGEnio su dati ENTSO-E/Terna e fattori ISPRA (Rapporto 430/2026, CC BY 4.0); estero: EEA ed Ember (CC BY 4.0). Produzione per tipo (A75) e flussi fisici (A11) della ENTSO-E Transparency Platform, trasmessi da Terna: solo per questa elaborazione, non si scaricano.";
+    const L = $("legenda-flussi"); L.replaceChildren();
+    const sc = h("span", "scala-intensita"), barra = h("i", "barra-intensita");
+    barra.style.background = `linear-gradient(to right, ${SCALA_CI.map(([g]) => `${coloreIntensita(g)} ${100 * g / 600}%`).join(", ")})`;
+    sc.append("intensità del consumo: ", h("small", null, "0"), barra, h("small", null, "600+ g CO₂/kWh"));
+    const fr = h("span"), fi = h("i", "freccia-legenda"); fr.append(fi, "flusso nel verso della freccia, largo in proporzione ai MW (numero: MW medi dell'ora)");
+    const gr = h("span"), gi = h("i", "linea tratto"); gi.style.color = "var(--tenue)"; gr.append(gi, "collegamento senza dati nell'ora");
+    L.append(sc, fr, gr);
+  }
+
   // ---- tratti senza dati (22/11/2026, Paolo: il buco del 14–15 gennaio 2026): rettangoli tratteggiati con la scritta
   // «dati mancanti» al posto di un vuoto che non si capisce; elenco dei tratti nella nota sotto lo stato della metà
   const mancaFonti = (i) => st.ix.voci.some((q) => Number.isNaN(st.serieIt.F[q.id][i]));
@@ -921,6 +1194,8 @@
       const S = await serie();
       if (mio !== st.giro) return;
       st.serie = S; st.serieIt = { ...S, L: S.LI };
+      await calcolaIntensita();
+      if (mio !== st.giro) return;
       st.prof = profilo(S); st.dur = durata(S);
       scriviRiepilogo(riepilogo(S));
       $("titolo-profilo").textContent = `Profilo giornaliero – ${nomeZona()}`;
@@ -934,6 +1209,15 @@
         g.durata = grafico($("grafico-durata"), cfgDurata());
         g.assoluti = grafico($("grafico-assoluti"), cfgAssoluti());
         g.fonti = grafico($("grafico-fonti"), cfgFonti());
+        if (conIntensita()) {
+          g.intensita = grafico($("grafico-intensita"), cfgIntensita());
+          fattoriTesto();
+          const box = $("grafico-intensita");
+          box.addEventListener("pointerleave", () => { if (st.ci) mostraOra(st.oraScelta ?? oraPredefinita(), false); });
+          let xGiu = 0;                     // un clic fissa l'ora; un trascinamento (spostamento del grafico) no
+          box.addEventListener("pointerdown", (e) => { xGiu = e.clientX; }, true);
+          box.addEventListener("click", (e) => { if (Math.abs(e.clientX - xGiu) <= 4 && st.ci && st.oraVista !== null && st.oraVista !== undefined) mostraOra(st.oraVista, true); });
+        }
       } else {
         g.profilo.vista = g.profilo.vista && st.passoPrima === st.passo ? g.profilo.vista : null;
         g.durata.vista = null;
@@ -960,7 +1244,8 @@
   function parametri() {
     return { [`zona${P}`]: st.zona === "ITA" ? null : st.zona, [`da${P}`]: st.da, [`a${P}`]: st.a,
       [`passo${P}`]: st.passo === 15 ? null : String(st.passo),
-      [`finestra${P}`]: st.grafici.assoluti ? finestraTesto() : undefined, [`spente${P}`]: spenteTesto() };
+      [`finestra${P}`]: st.grafici.assoluti ? finestraTesto() : undefined, [`spente${P}`]: spenteTesto(),
+      [`ora${P}`]: st.ci ? oraTesto() : (st.oraIniziale || null) };
   }
   function scegliZona(id, perMappa = false) {
     if (!st.ix.zone.some((z) => z.id === id)) id = "ITA";
@@ -1017,6 +1302,8 @@
     [st.da, st.a] = periodoValido(q.get(`da${P}`), q.get(`a${P}`));
     (q.get(`spente${P}`) || "").split(",").forEach((id) => { if (st.ix.voci.some((v) => v.id === id)) st.spente.add(id); });
     st.finestraIniziale = leggiFinestra(q.get(`finestra${P}`));
+    st.oraScelta = leggiOra(q.get(`ora${P}`)); st.oraIniziale = st.oraScelta === null ? null : q.get(`ora${P}`);
+    $("carichi-ora").addEventListener("input", (e) => { if (st.ci) mostraOra(st.ci.T[+e.target.value], true); });
     const sel = $("carichi-zona");
     sel.replaceChildren(...st.ix.zone.map((x) => new Option(x.id === "ITA" ? "Italia (tutte le zone)" : x.nome, x.id)));
     sel.value = st.zona;
@@ -1035,7 +1322,7 @@
     $("carichi-scorri").addEventListener("input", (e) => { const p = st.posizioni && st.posizioni[+e.target.value]; if (p) vaiA(p[0], p[1]); });
   }
   Object.assign(st, { calcola, avvia, parametri, scegliZona, finestraDi, finestraTesto, spenteTesto, nomeZona, stato,
-    posizioniCursore: () => st.posizioni, radice });
+    posizioniCursore: () => st.posizioni, radice, mostraOra, oraTesto });
   return st;
   }   // fine di creaLato
 
@@ -1069,10 +1356,15 @@
   // (22/11/2026 b, Paolo) il clic su una zona la sceglie in tutte e due le metà (un secondo clic, con la zona già in tutte
   // e due, torna all'Italia); le zone delle due metà sono evidenziate con due stili (sinistra: bordo pieno scuro, destra:
   // bordo tratteggiato colorato; la stessa zona in tutte e due: bordo pieno colorato e spesso) e spiegate sotto la mappa
+  // zone.json letto una volta sola (piccola mappa e schemi dei flussi delle due metà); null se non c'è
+  function zoneMappa() {
+    if (!D.zoneMappa) D.zoneMappa = fetch(conV("dati/mappa/zone.json")).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch(() => null);
+    return D.zoneMappa;
+  }
   async function minimappa() {
     const box = $("minimappa-zone");
-    let m;
-    try { const r = await fetch(conV("dati/mappa/zone.json")); if (!r.ok) throw new Error(String(r.status)); m = await r.json(); } catch { box.remove(); return; }
+    const m = await zoneMappa();
+    if (!m) { box.remove(); return; }
     box.innerHTML = '<div class="minimappa-etichetta" role="status"></div>' +
       '<div class="minimappa-comandi"><button type="button" data-z="1.6" title="Ingrandisci" aria-label="Ingrandisci la piccola mappa">+</button>' +
       '<button type="button" data-z="0.625" title="Rimpicciolisci" aria-label="Rimpicciolisci la piccola mappa">−</button>' +
@@ -1195,7 +1487,7 @@
   // collegamento a questa simulazione (20/11/2026, collegamento.js): l'avvio legge già i parametri delle due metà (dal
   // 22/11/2026 b: zona, da, a, passo, finestra, spente e gli stessi con «2» per la metà destra), quindi basta dire al
   // modulo quali sono e quando la pagina è pronta.
-  const CHIAVI = ["zona", "da", "a", "passo", "finestra", "spente"];
+  const CHIAVI = ["zona", "da", "a", "passo", "finestra", "spente", "ora"];      // ora: 10/12/2026 (schema dei flussi)
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
     regione: false,
     chiavi: [...CHIAVI, ...CHIAVI.map((c) => `${c}2`)],

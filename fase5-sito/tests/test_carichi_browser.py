@@ -592,3 +592,105 @@ def test_fonti_della_zona_da_entsoe(browser, base, dati_zone):
     pg.wait_for_function("() => document.getElementById('titolo-profilo').textContent.includes('Nord')")
     assert "Italia" in pg.locator("#titolo-fonti").inner_text() and pg.locator("#nota-zona-fonti").is_visible()
     assert not errori, errori
+
+
+@pytest.fixture(scope="module")
+def dati_intensita(tmp_path_factory):
+    """(10/12/2026) Come `dati`, più l'archivio ENTSO-E di tutte le zone (A75: 1000 MW di gas per zona, eolico in
+    Sardegna) e dei flussi (A11: Francia → Nord 2.000 MW; Nord ↔ Centro-Nord 1.500 MW verso il Centro-Nord nelle ore pari
+    dall'inizio del mese, 800 MW verso il Nord in quelle dispari; gli altri collegamenti a zero) per settembre e ottobre."""
+    from elettricita import carichi as K
+    from elettricita import entsoe as E
+    import test_carichi as T
+    tmp = tmp_path_factory.mktemp("car_intensita")
+    ent = tmp / "entsoe"
+    ent.mkdir()
+    for a, m in ((2026, 9), (2026, 10)):
+        t0, n = K._griglia(a, m)
+        quarti = [(t0 + i * K.QUARTO).strftime("%Y-%m-%dT%H:%MZ") for i in range(n)]
+        for z in E.EIC:
+            mix = (("B19", 1000),) if z == "SARD" else (("B04", 1000),)
+            righe = [[t, p, v] for t in quarti for p, v in mix]
+            (ent / f"A75_{z}_{a}-{m:02d}.json").write_text(json.dumps({"zona": z, "mese": f"{a}-{m:02d}", "righe": righe}))
+        for cid, (da, aa, _) in E.COLLEGAMENTI.items():
+            val = {"FR-NORD": lambda i: 2000.0, "NORD-CNOR": lambda i: 1500.0 if (i // 4) % 2 == 0 else -800.0}.get(cid, lambda i: 0.0)
+            righe = [[t, val(i)] for i, t in enumerate(quarti)]
+            (ent / f"A11_{cid}_{a}-{m:02d}.json").write_text(json.dumps({"collegamento": cid, "da": da, "a": aa, "righe": righe}))
+    K.costruisci_carichi(T._archivio(tmp), tmp / "out", ent)
+    return tmp / "out"
+
+
+INTENSITA = "() => document.querySelector('#schema-flussi svg .flussi-freccia') !== null"
+
+
+def test_intensita_e_flussi(browser, base, dati_intensita):
+    pg, errori = _pagina(browser, base, dati_intensita, "?da=2026-10-01&a=2026-10-10")
+    pg.wait_for_function(INTENSITA, timeout=10000)
+    assert pg.locator(".carichi-intensita").first.is_visible() and pg.locator(".carichi-flussi").first.is_visible()
+    svg = pg.locator("#grafico-intensita svg.zoom-proprio")
+    assert svg.count() == 1 and pg.locator("#grafico-intensita .grafico-apri").count() == 1
+    assert svg.locator("path[data-serie='cons']").count() == 1 and svg.locator("path[data-serie='prod']").count() == 1
+    assert svg.locator("line.media-intensita").count() == 2
+    riep = pg.locator("#riepilogo-intensita").inner_text()
+    # Italia: produzione 6 zone a 380 + Sardegna a 0 → 325,7; consumo con 2.000 MW dalla Francia a 50 → (6·380.000 + 100.000) / 9.000
+    assert "326 g/kWh" in riep and "264 g/kWh" in riep and "240" in riep, riep
+    # Fonte e fattori; nessun collegamento per scaricare
+    fonte = pg.locator("#fonte-intensita").inner_text()
+    assert fonte.startswith("Fonte: elaborazione EuGEnio su dati ENTSO-E/Terna e fattori ISPRA") and "non si scaricano" in fonte
+    pg.locator(".fattori-intensita summary").first.click()
+    fatt = pg.locator("#fattori-intensita").inner_text()
+    assert "Gas naturale" in fatt and "380" in fatt and "Francia" in fatt and "EEA" in fatt and "Ember" in fatt
+    assert "diretta" in pg.locator("#nota-intensita").inner_text() and "LCA" in pg.locator("#nota-intensita").inner_text()
+    # ora predefinita: l'ultima con i dati (10/10, 23:00–24:00, ora dispari dall'inizio del mese → Centro-Nord → Nord)
+    frecce = lambda: pg.evaluate("() => [...document.querySelectorAll('#schema-flussi .flussi-freccia')].map((f) => [f.dataset.da, f.dataset.a, +f.dataset.mw])")  # noqa: E731
+    assert sorted(frecce()) == [["CNOR", "NORD", 800], ["FR", "NORD", 2000]]
+    assert "ora=" not in pg.url                                         # ora predefinita: non nell'indirizzo
+    mw = pg.evaluate("() => [...document.querySelectorAll('#schema-flussi .flussi-mw')].map((t) => t.textContent)")
+    assert "2.000" in mw and "2000" not in mw                           # punto delle migliaia
+    zona = pg.evaluate("() => getComputedStyle(document.querySelector('#schema-flussi path[data-zona=\"SARD\"]')).fill")
+    assert zona.startswith("rgb(") and zona != pg.evaluate("() => getComputedStyle(document.querySelector('#schema-flussi path[data-zona=\"SICI\"]')).fill")
+    # cursore «Ora»: un'ora prima → verso il Centro-Nord, e l'ora nell'indirizzo
+    cur = pg.locator("#carichi-ora")
+    cur.evaluate("(c) => { c.value = String(+c.max - 1); c.dispatchEvent(new Event('input')); }")
+    pg.wait_for_function("() => location.search.includes('ora=2026-10-10T22')")
+    pg.wait_for_timeout(100)
+    assert sorted(frecce()) == [["FR", "NORD", 2000], ["NORD", "CNOR", 1500]]
+    assert "10 ott 2026, 22:00–23:00" in pg.locator("#carichi-ora-testo").inner_text()
+    # il puntatore sul grafico cambia l'ora mostrata; un clic la fissa
+    svg.scroll_into_view_if_needed()
+    b = svg.bounding_box()
+    pg.mouse.move(b["x"] + b["width"] * 0.3, b["y"] + b["height"] / 2)
+    pg.mouse.move(b["x"] + b["width"] * 0.3 + 3, b["y"] + b["height"] / 2)
+    pg.wait_for_timeout(150)
+    sopra = pg.locator("#carichi-ora-testo").inner_text()
+    assert "10 ott 2026, 22:00–23:00" not in sopra and pg.locator(".grafico-suggerimento").first.is_visible()
+    assert "consumo:" in pg.locator(".grafico-suggerimento").first.inner_text()
+    pg.mouse.click(b["x"] + b["width"] * 0.3, b["y"] + b["height"] / 2)
+    pg.wait_for_function("() => !location.search.includes('ora=2026-10-10T22') && location.search.includes('ora=2026-10-0')")
+    # collegamento con l'ora e la zona: 5/10 alle 14 (ora pari) → Nord → Centro-Nord; titoli della zona
+    pg, errori2 = _pagina(browser, base, dati_intensita, "?zona=SICI&da=2026-10-01&a=2026-10-10&ora=2026-10-05T14")
+    pg.wait_for_function(INTENSITA, timeout=10000)
+    assert sorted(frecce()) == [["FR", "NORD", 2000], ["NORD", "CNOR", 1500]]
+    assert "5 ott 2026, 14:00–15:00" in pg.locator("#carichi-ora-testo").inner_text()
+    assert pg.locator("#titolo-intensita").inner_text() == "Intensità di carbonio – Sicilia"
+    assert "380 g/kWh" in pg.locator("#riepilogo-intensita").inner_text()
+    assert "ora=2026-10-05T14" in pg.url
+    assert pg.locator("#schema-flussi path.flussi-zona.scelta").get_attribute("data-zona") == "SICI"
+    # metà destra: stesso schema, con le sue scelte
+    assert pg.locator("#schema-flussi-2 svg .flussi-freccia").count() >= 1 and pg.locator("#grafico-intensita-2 svg.zoom-proprio").count() == 1
+    # finestra comune con i grafici delle fonti: «Ultima settimana» sposta anche l'intensità
+    pg.locator('#carichi-finestre [data-finestra="settimana"]').click()
+    pg.wait_for_timeout(200)
+    assert pg.evaluate("() => window.EUGENIO_CARICHI.stato.grafici.intensita.vista !== null")
+    assert errori == [] and errori2 == []
+
+
+def test_intensita_telefono_e_senza_dati(browser, base, dati_intensita, dati):
+    pg, errori = _pagina(browser, base, dati_intensita, "?da=2026-10-01&a=2026-10-03", larghezza=375, altezza=800)
+    pg.wait_for_function(INTENSITA, timeout=10000)
+    assert pg.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
+    assert errori == []
+    # archivio senza intensità: le due sezioni restano nascoste
+    pg, errori = _pagina(browser, base, dati)
+    assert pg.locator(".carichi-intensita").first.is_hidden() and pg.locator(".carichi-flussi").first.is_hidden()
+    assert "ora=" not in pg.url and errori == []
