@@ -1498,6 +1498,13 @@ niente dati GME/EEX.
 
 ## Scheda riassuntiva, pendenza per fasce, producibilità e registro dei rischi (10/12/2026)
 
+**Norme delle condizioni controllate** (10/12/2026, Claude su richiesta di Paolo, sulle fonti): art. 11-bis c. 2 D.Lgs.
+190/2024 nel testo della L. 4/2026 (eccezioni agrivoltaico art. 4 c. 1 lett. f-bis con l'80 % della produzione lorda
+vendibile asseverato, CER art. 31 D.Lgs. 199/2021 con collegamento concreto, PNRR/PNC), art. 5 D.P.R. 357/1997 come
+sostituito dal D.P.R. 120/2003, art. 13 L. 394/1991 (aree protette nazionali), art. 10 L. 353/2000 (15 e 10 anni),
+artt. 49 e 60 D.P.R. 753/1980 (30 m), art. 338 R.D. 1265/1934 (200 m, modificato dalla L. 199/2025), art. 8 D.Lgs.
+34/2018, artt. 21, 45, 142 e 146 D.Lgs. 42/2004. Da ricontrollare a ogni modifica del Testo unico FER.
+
 Richiesta di Paolo del 10/12/2026, ramo `lavoro/vincoli`. **Solo presentazione e calcoli nuovi**: regole, effetti e classi
 dei vincoli (decisioni del 30/11 e del 02/12, `CONTRATTO.md`) non cambiano; il giudizio sintetico resta quello di
 `analisi.giudizio`. Nessun dato di prezzo o di mercato: la producibilità è solo energia.

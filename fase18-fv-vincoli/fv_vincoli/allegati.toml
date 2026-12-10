@@ -1135,12 +1135,12 @@ predefinita = "verifica in loco e presso l'ente che pubblica il dato"
 
 [[condizione]]
 strati = ["natura2000", "er_natura2000"]
-testo = "valutazione d'incidenza (VIncA) sul sito Natura 2000 (art. 5 D.P.R. 357/1997), con le misure di conservazione del sito"
+testo = "valutazione d'incidenza (VIncA) sul sito Natura 2000 (art. 5 D.P.R. 357/1997, come sostituito dall'art. 6 D.P.R. 120/2003), con le misure di conservazione del sito"
 chi = "Regione (ufficio della valutazione d'incidenza) ed ente gestore del sito"
 
 [[condizione]]
 strati = ["aree_protette", "er_paesaggio_142_parchi"]
-testo = "nulla osta dell'ente gestore dell'area protetta (art. 13 L. 394/1991), verifica della zonizzazione del piano del parco e autorizzazione paesaggistica"
+testo = "nulla osta dell'ente gestore dell'area protetta (art. 13 L. 394/1991 per le aree protette nazionali; per quelle regionali la legge regionale), verifica della zonizzazione del piano del parco e autorizzazione paesaggistica"
 chi = "Ente parco o ente gestore dell'area protetta"
 
 [[condizione]]
@@ -1200,7 +1200,7 @@ chi = "Comune o Unione dei Comuni; ufficio forestale della Regione"
 
 [[condizione]]
 strati = ["incendi_*", "er_incendi", "pug_incendi_eventi"]
-testo = "verifica nel catasto comunale delle aree percorse dal fuoco: su boschi e pascoli percorsi valgono i divieti dell'art. 10 L. 353/2000 (10 e 15 anni)"
+testo = "verifica nel catasto comunale delle aree percorse dal fuoco: su boschi e pascoli percorsi dal fuoco l'art. 10 L. 353/2000 vieta per 15 anni una destinazione diversa da quella precedente all'incendio e per 10 anni strutture e infrastrutture per attività produttive"
 chi = "Comune (catasto delle aree percorse dal fuoco)"
 
 [[condizione]]
@@ -1240,12 +1240,12 @@ chi = "ente proprietario della strada"
 
 [[condizione]]
 strati = ["er_dbtr_ferrovie", "ferrovie"]
-testo = "rispetto della distanza dalla ferrovia (art. 49 D.P.R. 753/1980) o autorizzazione del gestore della rete ferroviaria"
+testo = "rispetto della distanza di 30 m dalla rotaia più vicina (art. 49 D.P.R. 753/1980) o deroga autorizzata (art. 60), con il gestore della rete ferroviaria"
 chi = "gestore della rete ferroviaria"
 
 [[condizione]]
 strati = ["er_dbtr_cimiteri"]
-testo = "verifica con il Comune della fascia di rispetto cimiteriale (art. 338 R.D. 1265/1934) e di cosa vi è ammesso"
+testo = "verifica con il Comune della fascia di rispetto cimiteriale (200 m salvo riduzioni deliberate, art. 338 R.D. 1265/1934, modificato dalla L. 199/2025) e di cosa vi è ammesso"
 chi = "Comune"
 
 [[condizione]]
@@ -1319,8 +1319,8 @@ chi = "Comune"
 
 [[condizione_agricolo]]
 fv_a_terra = "vietato"
-rischio = "Zona agricola: FV con moduli a terra non ammesso (art. 11-bis c. 2 D.Lgs. 190/2024)"
-testo = "progetto come agrivoltaico con moduli elevati e asseverazione di almeno l'80 % della produzione lorda vendibile, oppure finalizzato a una CER"
+rischio = "Zona agricola: FV con moduli a terra non ammesso (art. 11-bis c. 2 D.Lgs. 190/2024, nel testo della L. 4/2026)"
+testo = "progetto come impianto agrivoltaico (art. 4 c. 1 lett. f-bis D.Lgs. 190/2024) con moduli in posizione adeguatamente elevata da terra e dichiarazione asseverata di un professionista abilitato che conservi almeno l'80 % della produzione lorda vendibile; oppure progetto finalizzato alla costituzione di una CER (art. 31 D.Lgs. 199/2021), con un collegamento concreto e documentato con la comunità (non basta l'adesione futura a una CER da individuare); oppure progetto attuativo del PNRR o del PNC"
 chi = "agronomo e progettista"
 effetto = "esclude"
 
