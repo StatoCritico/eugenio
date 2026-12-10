@@ -2444,3 +2444,17 @@ non cambia.
   e sagome regionali la fa il server (README della fase 4, § Sagome DBSN).
 - Prova `tests/test_mappe_browser.py::test_dbsn_chiesto_a_imola_non_a_rimini`: a Rimini (archivio DBTR) nessuna richiesta
   alla rotta, a Imola sì, con le sagome DBSN mostrate.
+
+## Piani stimati per corpo (10/12/2026; versione del sito la decide il coordinatore)
+
+- **`edifici_calcoli.js`**, in fondo al file (blocco a parte che si aggiunge a `EUGENIO_EDIFICI`): `REGOLE_PIANI` (copia di
+  `fase10-edifici3d/fonti/piani.toml`), `pianiStimati(gronda, uso, tipoEdificio, monumentale, area, opz)` →
+  `{piani, interpiano, piano_terra, motivo, fonte}`, `pianiCorpo(proprietà, {pianiUtente, interpianoSezione})` con la
+  precedenza utente (Patrimonio) → OSM `building:levels` → stima, `grondaPerPiani` (gronda misurata sul tetto → altezza
+  del DB regionale → LiDAR p90 − 1,5 m), `calibraInterpiano` (interpiano adattato alla distribuzione ISTAT 2011 E17–E20 di
+  una sezione). Gemella di `fase10-edifici3d/edifici3d/piani.py`: `fase10-edifici3d/tests/test_piani.py` controlla in
+  node che la costante sia uguale al TOML e che i numeri coincidano. La rotta `/api/edifici/osm` manda già
+  `piani: {n, interpiano, piano_terra, fonte, motivo}` per ogni corpo (README della fase 4); per gli archivi dei comuni la
+  pagina usa `pianiCorpo`. Il disegno di finestre e marcapiani (in `edificio3d.js`) legge questi numeri.
+- **Sitografia**: voce «ISTAT – Censimento 2011 per sezione» (CC BY 4.0) in «Territorio e dati aperti».
+- Le pagine includono `edifici_calcoli.js?v=20261210h`: il numero va cambiato alla pubblicazione.

@@ -425,6 +425,23 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
 - `GHSL=false` nel `.env` lo spegne. Immagine dell'api: copia `fase10-edifici3d/edifici3d/ghsl.py` (rasterio e pyproj
   già installati). Test `tests/test_edifici_ghsl.py`.
 
+## Piani di ogni corpo nella rotta delle sagome (10/12/2026)
+
+- `GET /api/edifici/osm`: dopo tutte le altezze (GHSL compreso) ogni corpo ha **`piani` = `{n, interpiano, piano_terra,
+  fonte, motivo}`** (`con_piani`, regole di `fase10-edifici3d/fonti/piani.toml`, funzione `edifici3d/piani.py`
+  `piani_corpo`): OSM `building:levels` (origine `osm_piani`) prima della stima dalla gronda; gronda LiDAR al 90°
+  percentile − 1,5 m; un piano per capannoni e tettoie; `n: null` con il `motivo` per monumenti e luoghi di culto. Prima
+  `piani` era un intero (altezza ÷ 3): **la pagina deve leggere `piani.n`** (in `edificio3d.js` `+p.piani` di un oggetto
+  è NaN e ricade sulla stima della pagina, che resta corretta ma ignora il dato del server).
+- Sagome DBSN con `edifici3d dbsn-piani` già fatto: `sez_istat` (sezione di censimento 2011) nelle proprietà e, nei
+  residenziali, l'interpiano adattato alla sezione ISTAT (colonna `interpiano_stima`); il numero si ricalcola a ogni
+  risposta con l'altezza del momento. Con almeno un corpo adattato: `piani_istat` nella risposta (corpi, attribuzione
+  «Fonte: ISTAT, Censimento 2011, dati per sezione di censimento (CC BY 4.0)», nota) e ISTAT nell'`attribuzione`.
+- Archivi dei comuni (file statici) e pagine senza questo oggetto: la pagina calcola gli stessi numeri con `pianiCorpo` di
+  `fase5-sito/sito/edifici_calcoli.js` (parità provata in `fase10-edifici3d/tests/test_piani.py`).
+- Immagine dell'api: copia `edifici3d/piani.py` (solo libreria standard) e `fonti/piani.toml`. Senza il modulo la
+  risposta resta com'era. Test: `tests/test_edifici_dbsn.py` (`test_piani_di_ogni_corpo`, `test_piani_senza_modulo`).
+
 ## Aggiunte dell'08/11/2026 (stessa versione `?v=20261107b`)
 
 - **Sagome regionali al volo** (`servizio/edifici_osm.py`, `edifici3d/sagome_regionali.py` e `fonti/sagome_regionali.toml`

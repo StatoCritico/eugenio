@@ -102,7 +102,8 @@ SIGLA = re.compile(r"^[A-Z]{2}$")
 # sono. Tappa 3: fonte_lidar (aggiorna_schema, lidar_momento.py); tappa 4: h_ghsl (ghsl.py); tappa 2: altezze del DB
 # regionale (altezze_regionali.py). Una sola tupla per tutte.
 COLONNE_FACOLTATIVE = ("fonte_lidar", "h_ghsl", "h_regionale", "colmo_regionale", "quota_regionale", "fonte_regionale", "anno_regionale",
-                       "licenza_regionale", "corpi_regionali", "periodo_volo", "tetto")
+                       "licenza_regionale", "corpi_regionali", "periodo_volo", "tetto",   # tetto: tetti_dsm.py
+                       "sez_istat", "piani_stima", "interpiano_stima")   # (10/12/2026) piani.py, comando dbsn-piani
 
 
 def nome_cella(lon: float, lat: float) -> str:
