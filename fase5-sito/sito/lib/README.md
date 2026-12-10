@@ -12,6 +12,13 @@ Scaricate con npm il 04/11/2026 e copiate così come sono (file `dist`), con la 
 | `proj4/` | `proj4` | 2.22.0 | MIT (`LICENSE.md`) | sistemi di riferimento (RDN2008, ETRS89, WGS84 UTM, Gauss-Boaga) nella posa dei modelli; anche nella pagina Aggiungi edifici |
 | `sql.js/` | `sql.js` | 1.14.2 (14/08/2026) | MIT (`LICENSE`) | GeoPackage (SQLite) nella pagina Aggiungi edifici (DB topografico): `sql-wasm.js` e `sql-wasm.wasm`, caricati dal suo Web Worker solo quando arriva un GeoPackage o uno zip |
 | `fflate/` | `fflate` | 0.8.2 | MIT (`LICENSE`) | zip dei portali regionali nella pagina Aggiungi edifici (lettura nel Web Worker, e zip degli Shapefile da proporre all'archivio comune): `umd/index.js` copiato come `fflate.js` |
+| `three/` | `three` | 0.186.1 (24/09/2026) | MIT (`LICENSE`) | vista 3D di Modelli 3D con tetti veri, finestre ipotetiche, luce e ombre (`vista3d.js`, livello «custom» dentro MapLibre): `build/three.module.js` e `build/three.core.js` (moduli ES, caricati con `import()` solo da `modelli3d.html`, alla prima vista 3D) |
+
+three.js (10/12/2026) si copia così com'è dal pacchetto npm (la serie 0.186, non la 0.187 di fine ottobre, troppo recente;
+dalla r160 il pacchetto non ha più la versione UMD né quella ridotta: si usano i due moduli ES, che `vista3d.js` carica con
+`import()` solo quando serve). Impronte SHA-256: `three.module.js` 9052042d…, `three.core.js` 9edde002…, pacchetto
+`three-0.186.1.tgz` 8cd06870…. Aggiornamento: `npm pack three@<versione>`, poi `cp package/build/{three.module.js,three.core.js}
+package/LICENSE three/`; dopo, rilanciare `tests/test_vista3d_browser.py`.
 
 Le ultime quattro (04/11/2026) servono **solo** alla pagina `importa-dxf-ifc.html`: le carica il suo Web Worker
 (`modelli_worker.js`), nessun'altra pagina le scarica (lo controllano un test della fase 5 e la prova nel browser della

@@ -40,7 +40,7 @@
 // affidabilità) se c'è, altrimenti il DBTR dell'Emilia-Romagna; i corpi di un archivio meno affidabile che cadono dentro
 // quelli di uno più affidabile non si usano.
 //
-// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261210h):
+// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261210i):
 //  - il punto trovato con la ricerca (cerca_luogo.js, modulo comune con Ortofoto) si **trascina** per correggerlo (l'ANNCSU
 //    è a volte impreciso) e, da zoom 15, un clic sulla mappa lo sposta lì; la scelta dell'edificio usa sempre il punto
 //    corretto (l'edificio che lo contiene, o il più vicino entro 30 m) e «Genera il 3D» parte da lì;
@@ -88,9 +88,16 @@
   // pagine 3D (Edificio, Fotovoltaico) hanno la stessa mappa di Modelli 3D (stessi elementi nell'HTML): stessi archivi per
   // comune, ripiego OSM, DB topografico del browser, terreno dal server; data-vista sceglie solo il passo in evidenza
   const DUE_TEMPI = !!$("genera-3d");
+  // (10/12/2026, decisione di Paolo) vista three.js con tetti veri e finestre ipotetiche (vista3d.js): solo dove la pagina la
+  // chiede (<main data-vista3d="three">, cioè Modelli 3D); in Modelli 3D i tetti sono solo stimati (DSM, colmo DBTR, piani)
+  const V3 = main.dataset.vista3d === "three" && window.EUGENIO_VISTA3D ? window.EUGENIO_VISTA3D : null;
+  const TETTI_STIMATI = VISTA === "modelli";
   const TITOLO = VISTA === "modelli" ? "Modelli 3D" : (($("mappa3d") && document.querySelector("main h1")) || {}).textContent || "Modelli 3D";
   const C = window.EUGENIO_CONFINI;
   const fmt = (v, d = 0) => (v === null || v === undefined || !Number.isFinite(+v) ? "—" : EUGENIO_NUMERI.formato(v, d));
+  // (10/12/2026) piani dalla rotta OSM: intero (prima) o oggetto { n, interpiano, piano_terra, fonte, motivo } (dopo);
+  // n null o mancante = nessun numero (le stime restano a stimaPiani/pianiCorpo dove servono)
+  const numeroPiani = (v) => { const n = v && typeof v === "object" ? v.n : v; return n === null || n === undefined || n === "" || !Number.isFinite(+n) || +n <= 0 ? null : +n; };
   const NOMI_FONTE = { csv: "dato inserito", visura: "visura", stima: "stima", mancante: "—", "dato del corpo": "dato del corpo" };
   const stato = { base: null, indice: null, mappa: null, celle: new Map(), corpi: [], originali: [], edificio: null, vicini: [],
     proj: null, istat: null, comune: null, csv: {}, uso: "", aree: [], modo: null, punti: [], anima: null, firma: null, fv: null,
@@ -177,7 +184,7 @@
     let elenco = null;
     const valida = (b) => typeof b === "string" && /^\/edifici3d\/[\w-]+(\/[\w-]+)*\/$/.test(b) && !b.includes("..");
     try {
-      const r = await fetch("/edifici3d/archivi.json?v=20261210h", { cache: "no-cache" });   // mai l'elenco vecchio
+      const r = await fetch("/edifici3d/archivi.json?v=20261210i", { cache: "no-cache" });   // mai l'elenco vecchio
       if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) {
         const d = await r.json();
         elenco = d.archivi;
@@ -674,11 +681,21 @@
     const g = geom && (geom.type === "MultiPolygon" ? geom.coordinates[0] : geom.coordinates);
     return Array.isArray(g) ? g.filter((r) => Array.isArray(r) && r.length >= 4) : [];
   }
+  // (10/12/2026) tetto dato dal server: { forma, gronda, colmo, falde: [{ anello: [[lon, lat, z], …] }], fonte, anno, qualita }
+  // (z sopra la quota al piede), come oggetto o come testo JSON (tessere vettoriali); null se manca o non è un oggetto
+  function tettoDato(p) {
+    let t = p && p.tetto;
+    if (typeof t === "string" && t.trim().startsWith("{")) { try { t = JSON.parse(t); } catch { t = null; } }
+    return t && typeof t === "object" && !Array.isArray(t) ? t : null;
+  }
   function aCorpo(f, pr = stato.proj) {
     const p = f.properties, [esterno, ...fori] = anelli(f.geometry), ring = esterno.map(pr.avanti);
     const buchi = fori.slice(0, 200).map((r) => r.map(pr.avanti));
+    const td = tettoDato(p);
     return { id: String(p.id), edificio: String(p.edificio), ring, buchi, lonlat: f.geometry, gronda: +p.gronda, colmo: p.colmo ? +p.colmo : null,
-      tetto: p.tetto || "piano", falde: +p.falde || 0, piani: p.piani ? +p.piani : null, quota: p.quota_terreno !== undefined ? +p.quota_terreno : 0,
+      tetto: td ? "piano" : p.tetto || "piano", tettoDato: td,
+      pianiDato: p.piani && typeof p.piani === "object" ? p.piani : null,       // (10/12/2026) piani come oggetto { n, interpiano, … }
+      edifc_mon: p.edifc_mon ?? null, edi_uso: p.edi_uso || null, edi_ty: p.edi_ty || null, building: p.building || null, falde: +p.falde || 0, piani: numeroPiani(p.piani), pianiInfo: p.piani && typeof p.piani === "object" ? p.piani : null, quota: p.quota_terreno !== undefined ? +p.quota_terreno : 0,
       fonte_sagoma: p.fonte_sagoma || "", fonte_altezza: (p.fonte_altezza || "") + testoAltraMisura(p.altra_misura), licenza: p.licenza || "", qualita: p.qualita || "",
       uso: p.uso || null, sintetico: !!p.sintetico, modificato: false, falde: null, lidar: null, archivio: +p.archivio || 0,
       foglio: p.foglio || null, numero: p.numero || null, nome: p.nome || null, destinazione: p.destinazione || null,
@@ -699,6 +716,8 @@
   function testoAltezza(c) {
     if (c.h_scartata !== null && c.h_scartata !== undefined && !c.modificato && !(c.lidar && c.lidar.stato === "ok"))
       return `altezza stimata (dato DBTR non plausibile: ${EUGENIO_NUMERI.formato(c.h_scartata, 1, 0)} m)`;
+    if (TETTI_STIMATI && c.testoTetto && !c.modificato) return `${c.fonte_altezza}; tetto ${c.formaRilievo && NOMI_FORMA_RILIEVO[c.formaRilievo] && c.fonteTetto === "dsm" ? `${NOMI_FORMA_RILIEVO[c.formaRilievo]}, ` : ""}${c.testoTetto}`
+      + (c.fonteTetto === "colmo" ? ` (${c.tetto === "padiglione" ? "a padiglione" : c.tetto === "monofalda" ? "a una falda" : "a capanna"})` : "");
     if (c.tettoStimato) return `${c.fonte_altezza}; ${c.falde && c.falde[0] ? c.falde[0].fonte : FONTE_STIMA_TETTO} (${c.tetto === "padiglione" ? "a padiglione" : c.tetto === "monofalda" ? "a una falda" : "a capanna"})`;
     if (c.fonteTetto === "piano" && !c.modificato && c.motivoPiano) return `${c.fonte_altezza}; tetto piano (${c.motivoPiano})`;
     if (c.fonteTetto === "piano" && !c.modificato) return `${c.fonte_altezza}; tetto piano`;
@@ -796,6 +815,7 @@
   // «Tutti piani»)
   function applicaTetto(c, scelta = stato.formaTetti || "utente") {
     if (c.tettoFisso || c.modificato) return c;                      // modello dell'utente e correzioni a mano: precedenza
+    if (TETTI_STIMATI) return applicaTettoStimato(c);                // (10/12/2026) Modelli 3D: solo le stime
     const b = c.base || {};
     Object.assign(c, { gronda: b.gronda, colmo: null, tetto: "piano", fonte_altezza: b.fonte_altezza, qualita: b.qualita,
       falde: null, lidar: null, tettoStimato: false, ipotesi: null, motivoPiano: null, fonteTetto: "piano", inclinazione: null });
@@ -808,6 +828,117 @@
       fonteTetto: "falde", inclinazione: i });
     return c;
   }
+  // ---- Modelli 3D (10/12/2026, decisione di Paolo: supera «tutti piani» del 09/11 c in questa pagina): niente tetti scelti
+  // dall'utente (tegola e «Coperture» restano nelle pagine Edificio e Fotovoltaico); per ogni corpo la stima migliore:
+  // 1) falde dal DSM (c.tettoDato.falde, rotta del server), 2) falde dal colmo del DB topografico (faldeStimate, con la
+  // forma data se c'è), 3) piano
+  const FONTE_COLMO = "stimato dal colmo DBTR";
+  function testoFonteDsm(t) {
+    const f = [t.fonte, t.anno].filter((x) => x !== null && x !== undefined && x !== "").join(", ");
+    return `falde stimate dal DSM${f ? ` ${f}` : ""}${t.qualita ? `, qualità ${t.qualita}` : ""}`;
+  }
+  // falde del DSM: anelli [[lon, lat, z]] → metri locali; piano ai minimi quadrati per pendenza e orientamento
+  function faldeDaDsm(c, t, dz = 0) {
+    const pr = stato.proj, fonte = testoFonteDsm(t), falde = [], falde3d = [];
+    if (!pr) return null;
+    (Array.isArray(t.falde) ? t.falde : []).slice(0, 80).forEach((f, k) => {
+      const an = Array.isArray(f) ? f : f && Array.isArray(f.anello) ? f.anello : null;
+      if (!an) return;
+      const pts = an.filter((q) => Array.isArray(q) && q.length >= 3 && [0, 1, 2].every((i) => Number.isFinite(+q[i])))
+        .map((q) => { const [x, y] = pr.avanti([+q[0], +q[1]]); return [x, y, +q[2] + dz]; });
+      while (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop();
+      if (pts.length < 3) return;
+      const n = pts.length, mx = pts.reduce((s, q) => s + q[0], 0) / n, my = pts.reduce((s, q) => s + q[1], 0) / n, mz = pts.reduce((s, q) => s + q[2], 0) / n;
+      let xx = 0, xy = 0, yy = 0, xz = 0, yz = 0;
+      pts.forEach((q) => { const x = q[0] - mx, y = q[1] - my, z = q[2] - mz; xx += x * x; xy += x * y; yy += y * y; xz += x * z; yz += y * z; });
+      const det = xx * yy - xy * xy, a = Math.abs(det) < 1e-9 ? 0 : (xz * yy - yz * xy) / det, b = Math.abs(det) < 1e-9 ? 0 : (yz * xx - xz * xy) / det;
+      const ring = E.chiudi(pts.map((q) => [q[0], q[1]])), ap = E.area(ring);
+      if (ap < 0.2) return;
+      const pend = Math.atan(Math.hypot(a, b)) * 180 / Math.PI, zs = pts.map((q) => q[2]);
+      falde.push({ id: `D${k + 1}`, ring, pendenza: Math.round(pend * 10) / 10, orientamento: Math.round((Math.atan2(-a, -b) * 180 / Math.PI + 360) % 360),
+        superficie: Math.round(ap / Math.cos(pend * Math.PI / 180) * 10) / 10, area_pianta: Math.round(ap * 10) / 10,
+        alto: Math.round(Math.max(...zs) * 100) / 100, basso: Math.round(Math.min(...zs) * 100) / 100, fonte });
+      falde3d.push(pts);
+    });
+    return falde.length ? { falde, falde3d } : null;
+  }
+  // forme del server (fase10 tetti_dsm.py) → forme della tabella dei corpi; il nome intero resta in c.formaRilievo
+  const FORME_RILIEVO = { piano: "piano", una_falda: "monofalda", una_falda_appoggiata: "monofalda", monofalda: "monofalda", capanna: "capanna",
+    padiglione: "padiglione", piramide: "padiglione", padiglione_generale: "padiglione", rettangoli: "padiglione", composto: "padiglione",
+    shed: "capanna", capanne_ripetute: "capanna", botte: "capanna", botti_ripetute: "capanna" };     // capannoni (21:36)
+  const NOMI_FORMA_RILIEVO = { piano: "piano", una_falda: "a una falda", una_falda_appoggiata: "una falda appoggiata",
+    monofalda: "a una falda", capanna: "a capanna", padiglione: "a padiglione", piramide: "a piramide", padiglione_generale: "padiglione su pianta qualsiasi",
+    rettangoli: "a L/T/U o a corte (rettangoli)", composto: "composto (sagoma divisa in pezzi)", shed: "shed", capanne_ripetute: "capanne ripetute",
+    botte: "volta a botte", botti_ripetute: "volte a botte ripetute" };
+  const anelloLocale = (an) => (Array.isArray(an) ? an.filter((v) => Array.isArray(v) && Number.isFinite(+v[0]) && Number.isFinite(+v[1])) : [])
+    .map((v) => stato.proj.avanti([+v[0], +v[1]]));
+  // volumi tecnici sopra i tetti piani (UTA, vani scala, torrini): parallelepipedi da base ad alto, quote sopra il piede
+  function volumiDa(l, dz) {
+    return (Array.isArray(l) ? l : []).slice(0, 60).map((v) => {
+      const ring = anelloLocale(v && v.anello);
+      return ring.length >= 3 && Number.isFinite(+v.base) && Number.isFinite(+v.alto) && +v.alto > +v.base ? { ring, base: +v.base + dz, alto: +v.alto + dz } : null;
+    }).filter(Boolean);
+  }
+  // pezzi della sagoma (dove il rilievo cambia quota): anelli in metri locali, ciascuno con gronda, colmo, forma, falde 3D,
+  // volumi e piani propri; la vista three.js li disegna come volumi separati (muri dal piede alla gronda del pezzo)
+  function pezziDa(t, dz) {
+    if (!stato.proj || !t || !Array.isArray(t.pezzi) || t.pezzi.length < 2) return null;
+    const out = t.pezzi.slice(0, 40).map((q) => {
+      const ring = anelloLocale(q && q.anello);
+      if (ring.length < 3 || !(+q.gronda > 0)) return null;
+      const piano = (FORME_RILIEVO[q.forma] || "piano") === "piano";
+      const r = piano ? null : faldeDaDsm(null, { falde: Array.isArray(q.falde) ? q.falde : [], fonte: t.fonte, anno: t.anno, qualita: q.qualita || t.qualita }, dz);
+      return { ring, gronda: +q.gronda + dz, colmo: Number.isFinite(+q.colmo) && q.colmo !== null ? +q.colmo + dz : null,
+        forma: FORME_RILIEVO[q.forma] || null, falde3d: r ? r.falde3d : null, volumi: volumiDa(q.volumi, dz),
+        piani: q.piani && typeof q.piani === "object" ? q.piani : null, appoggio: q.appoggio || null };
+    }).filter(Boolean);
+    return out.length >= 2 ? out : null;
+  }
+  // Contratto del server (10/12/2026, decisioni di Paolo delle 20:41–21:04): corpo.tetto = { forma, gronda, colmo, pendenza,
+  // azimut, qualita, rmse, fonte, anno, motivo?, appoggio?, falde, volumi?, pezzi? }, quote sopra il piede della sagoma
+  // intera. Se la gronda del corpo (DB regionale) è diversa da tetto.gronda, le falde si traslano della differenza.
+  function applicaTettoStimato(c) {
+    const b = c.base || {}, t = c.tettoDato || null;
+    Object.assign(c, { gronda: b.gronda, colmo: null, tetto: "piano", fonte_altezza: b.fonte_altezza, qualita: b.qualita,
+      falde: null, falde3d: null, lidar: null, tettoStimato: false, ipotesi: null, motivoPiano: null, fonteTetto: "piano", inclinazione: null,
+      pezzi: null, volumi: null, appoggio: null, formaRilievo: null });
+    if (t) {
+      const tg = Number.isFinite(+t.gronda) && +t.gronda > 0 ? +t.gronda : null;
+      const gr = Number.isFinite(+b.gronda) && +b.gronda > 0 ? +b.gronda : tg;
+      const dz = tg !== null && gr !== null ? gr - tg : 0;
+      Object.assign(c, { gronda: gr, pezzi: pezziDa(t, dz), volumi: volumiDa(t.volumi, dz), appoggio: t.appoggio || null, formaRilievo: t.forma || null });
+      const forma = FORME_RILIEVO[t.forma] || (c.pezzi ? "padiglione" : "piano");
+      const r = forma !== "piano" && Array.isArray(t.falde) && t.falde.length ? faldeDaDsm(c, t, dz) : null;
+      if (r && r.falde.some((f) => f.pendenza >= 2)) {
+        const colmo = Math.max(...r.falde.map((f) => f.alto));
+        Object.assign(c, { colmo: colmo > gr + 0.2 ? colmo : null, tetto: forma, falde: r.falde, falde3d: r.falde3d, tettoStimato: true,
+          fonteTetto: "dsm", testoTetto: testoFonteDsm(t) });
+        return c;
+      }
+      // tetto piano dal rilievo (con gli eventuali volumi tecnici), o forma non riconosciuta: si dice perché
+      if (c.pezzi && c.pezzi.some((q) => q.falde3d && q.falde3d.length)) {
+        Object.assign(c, { tetto: "padiglione", tettoStimato: true, fonteTetto: "dsm", testoTetto: testoFonteDsm(t), falde: null });
+        return c;
+      }
+      c.fonteTetto = "dsm-piano"; c.motivoPiano = t.motivo ? String(t.motivo).slice(0, 120) : null;
+      c.testoTetto = `piano dal rilievo${[t.fonte, t.anno].filter(Boolean).length ? ` (${[t.fonte, t.anno].filter(Boolean).join(", ")})` : ""}`
+        + (c.motivoPiano ? `: ${c.motivoPiano}` : "") + (c.volumi.length ? `, ${c.volumi.length} ${c.volumi.length === 1 ? "volume tecnico" : "volumi tecnici"}` : "");
+      return c;
+    }
+    // senza tetto dal server: falde dal colmo del DB topografico (H_COLMO), altrimenti piano
+    const gr = b.gronda, colmo = b.colmo;
+    if (Number.isFinite(+colmo) && +colmo > gr + 0.3) {
+      const r = E.faldeStimate ? E.faldeStimate({ ring: c.ring, buchi: c.buchi, gronda: +gr, colmo: +colmo }) : null;
+      if (r) {
+        Object.assign(c, { colmo: +colmo, tetto: r.tipo, falde: r.falde.map((f) => ({ ...f, fonte: FONTE_COLMO })), tettoStimato: true,
+          fonteTetto: "colmo", testoTetto: FONTE_COLMO });
+        return c;
+      }
+      c.motivoPiano = "colmo DBTR, ma forma non adatta a una stima";
+    }
+    c.testoTetto = "piano (senza rilievo)";
+    return c;
+  }
   function testoSceltaTetti() {
     return VISTA !== "modelli" && SELETTORE_TETTI() ? `Forma dei tetti: «${NOMI_SCELTA_TETTO[stato.formaTetti] || NOMI_SCELTA_TETTO.utente}».` : "";
   }
@@ -815,7 +946,7 @@
   // fonte del tetto di ogni corpo: falde (scelto dall'utente), piano, modello, utente (corretto a mano nella tabella)
   function fonteTettoDi(c) { return c.modificato ? "utente" : c.fonteTetto || "piano"; }
   function contaTetti(corpi = stato.corpi) {
-    const n = { falde: 0, piano: 0, modello: 0, utente: 0 };
+    const n = TETTI_STIMATI ? { dsm: 0, "dsm-piano": 0, colmo: 0, piano: 0, modello: 0, utente: 0 } : { falde: 0, piano: 0, modello: 0, utente: 0 };
     corpi.forEach((c) => { const f = fonteTettoDi(c); n[f] = (n[f] || 0) + 1; });
     return n;
   }
@@ -823,6 +954,13 @@
   function testoTetti(corpi = stato.corpi) {
     if (!corpi.length) return "";
     const n = contaTetti(corpi), pl = (k, s, p) => `${k} ${k === 1 ? s : p}`;
+    if (TETTI_STIMATI) {        // «Tetti: N con falde stimate dal rilievo, M piani (con volumi tecnici), K stimati dal colmo DBTR, P senza rilievo»
+      const parti = [`${n.dsm} con falde stimate dal rilievo`, `${n["dsm-piano"]} ${n["dsm-piano"] === 1 ? "piano" : "piani"} (con volumi tecnici)`,
+        `${n.colmo} ${n.colmo === 1 ? "stimato" : "stimati"} dal colmo DBTR`, `${n.piano} senza rilievo`];
+      if (n.modello) parti.push(`${n.modello} dal modello dell'utente`);
+      if (n.utente) parti.push(`${pl(n.utente, "corretto", "corretti")} a mano`);
+      return `Tetti: ${parti.join(", ")}.`;
+    }
     const incl = [...new Set(corpi.filter((c) => fonteTettoDi(c) === "falde").map((c) => `${gradi(c.inclinazione)}°`))];
     const parti = [];
     if (n.falde) parti.push(`${pl(n.falde, "a falde scelto", "a falde scelti")} dall'utente (${incl.join(", ")})`);
@@ -935,7 +1073,7 @@
   // mappa 2D: i corpi con il tetto a falde scelto hanno il bordo color mattone (un filtro per archivio)
   function evidenziaTetti2d() {
     const m = stato.mappa;
-    if (!m || !DUE_TEMPI) return;
+    if (!m || !DUE_TEMPI || TETTI_STIMATI) return;                  // Modelli 3D: niente tetti scelti dall'utente (10/12/2026)
     (stato.sorgentiCorpi || []).forEach((id, k) => {
       const l = `${id}-2d-tetto`;
       if (!m.getLayer(l)) return;
@@ -1203,7 +1341,7 @@
       if (DUE_TEMPI && !stato.in3d && m.getLayer("cercato") && m.queryRenderedFeatures(e.point, { layers: ["cercato"] }).length) {
         m.getCanvas().style.cursor = "move"; return;
       }
-      const ids = (stato.in3d ? [...stato.sorgentiCorpi, "scelto"] : stato.strati2d).filter((id) => m.getLayer(id));
+      const ids = (stato.in3d ? [...stato.sorgentiCorpi, "scelto", "pick3d"] : stato.strati2d).filter((id) => m.getLayer(id));
       const f = ids.length ? m.queryRenderedFeatures(e.point, { layers: ids }) : [];
       m.getCanvas().style.cursor = stato.tegola ? CURSORE_TEGOLA : stato.modo ? "crosshair" : f.length ? "pointer" : "";
     });
@@ -1460,7 +1598,8 @@
   // edifici pubblici vicini (disegnati retinati da «pubblici-3d», pubblici_mappa.js); i due elenchi si compongono qui
   function filtriCorpi(m = stato.mappa) {
     if (!m) return;
-    const n = stato.nascostiTessere || [], p = stato.pubbliciNascosti || [], parti = [];
+    // (10/12/2026) anche i corpi disegnati dalla vista three.js (vista3d.js), quando è attiva
+    const n = [...(stato.nascostiTessere || []), ...(V3 ? V3.nascosti() : [])], p = stato.pubbliciNascosti || [], parti = [];
     if (n.length) parti.push(["!", ["in", ["get", "id"], ["literal", n]]]);
     if (p.length) parti.push(["!", ["in", ["to-string", ["coalesce", ["get", "edificio"], ["get", "id"]]], ["literal", p]]]);
     (stato.sorgentiCorpi || ["corpi"]).forEach((id) => { if (m.getLayer(id)) m.setFilter(id, parti.length > 1 ? ["all", ...parti] : parti[0] || null); });
@@ -1548,6 +1687,7 @@
     vistaNominata("3d");
     fontiCorpi();
     if (stato.pubblici) stato.pubblici.aggiorna();      // retino del 3D con le sagome intere dei vicini (17/11/2026)
+    if (V3) V3.aggiorna();                              // (10/12/2026) vista three.js
   }
   // azzera (07/11/2026 sera, prove di Paolo): nuova ricerca o mappa portata lontano dall'edificio durante il 3D; si torna
   // alla mappa 2D dritta (subito, senza animazione: un volo partito subito dopo la interromperebbe e la mappa restava
@@ -1579,6 +1719,7 @@
         : "Mappa 2D: scegli un edificio con un clic (o cercalo), poi «Genera il 3D»; senza sceglierne, «Genera il 3D» fa il 3D della vista.");
     fontiCorpi();
     if (stato.pubblici) stato.pubblici.aggiorna();
+    if (V3) V3.aggiorna();                              // (10/12/2026) vista three.js: spenta in 2D
     stato.alberi2d = null; if (stato.alberiVisibili) applicaAlberi();
   }
   // nella vista 3D la mappa portata a più di 2 km dall'edificio: si torna al 2D (stesso comportamento della ricerca)
@@ -1714,6 +1855,12 @@
   }
   // tetti a falde scelti dall'utente (09/11/2026 c): forma, per la nota, l'immagine e il report
   function testoTettiStimati(corpi = stato.corpi) {
+    if (TETTI_STIMATI) {
+      const n = contaTetti(corpi);
+      if (!n.dsm && !n.colmo) return "";
+      const fonti = [...new Set(corpi.filter((c) => fonteTettoDi(c) === "dsm").map((c) => c.testoTetto))];
+      return `Tetti stimati (non rilevati): ${[n.dsm ? `${n.dsm} con le ${fonti.join("; ")}` : "", n.colmo ? `${n.colmo} dal colmo del DB topografico (a capanna sul lato lungo o a padiglione)` : ""].filter(Boolean).join(", ")}; gli altri piani.`;
+    }
     const n = corpi.filter((c) => fonteTettoDi(c) === "falde").length;
     if (!n) return "";
     return `Tetto a falde scelto dall'utente per ${n} ${n === 1 ? "corpo" : "corpi"} (sezione «Coperture»): forma a capanna sul lato lungo o a padiglione, `
@@ -1724,12 +1871,15 @@
     if (!p) return;
     const t = testoFontiCorpi();
     p.textContent = t; p.hidden = !t || !stato.in3d;
-    const nt = $("nota-tetti"), tt = stato.in3d ? testoTetti() : "";
+    const nt = $("nota-tetti"), tt = stato.in3d ? (TETTI_STIMATI ? testoTetti([...stato.corpi, ...stato.vicini]) : testoTetti()) : "";
     if (nt) { nt.textContent = tt; nt.hidden = !tt; }
     const lf = $("legenda-falde");
     if (lf) {
       const n = contaTetti([...stato.corpi, ...stato.vicini]);
-      lf.lastChild.textContent = stato.in3d && stato.corpi.length
+      if (TETTI_STIMATI) lf.lastChild.textContent = stato.in3d && (stato.corpi.length || stato.vicini.length)
+        ? `tetti: ${n.dsm} con falde stimate dal rilievo, ${n["dsm-piano"]} piani dal rilievo, ${n.colmo} stimati dal colmo DBTR, ${n.piano} senza rilievo (falde dell'edificio scelto dall'arancio, a sud, al blu, a nord)`
+        : "tetti stimati dal rilievo (DSM) o dal colmo DBTR, gli altri piani (falde dell'edificio scelto dall'arancio, a sud, al blu, a nord)";
+      else lf.lastChild.textContent = stato.in3d && stato.corpi.length
         ? `tetti a falde scelti dall'utente: ${n.falde}, gli altri piani (falde dall'arancio, a sud, al blu, a nord)`
         : "tetti a falde scelti dall'utente (dall'arancio, a sud, al blu, a nord); gli altri piani";
     }
@@ -1738,6 +1888,7 @@
     notaAltezzeOsm();
   }
 
+  const TESTO_FINESTRE = "Finestre ipotetiche: 1/8 della superficie in pianta per piano, piani stimati dall'altezza di gronda; non rilevate";
   // immagine della vista (2D o 3D) con le attribuzioni di tutto quello che si vede
   function opzioniImmagine() {
     const m = stato.mappa, righe = [];
@@ -1777,7 +1928,9 @@
         + `${[...stato.corpi, ...stato.vicini].some((c) => c.falde && c.falde.length) ? "; falde dei tetti dall'arancio (a sud) al blu (a nord)" : ""}`
         + `${alberiVisti ? `; alberi in verde (${alberiVicini().some((a) => a.stima) ? "chiome dal LiDAR e, più chiare, indicative da OpenStreetMap" : "chiome dal LiDAR, DSM meno DTM"})` : ""}.`
         + (ts ? ` ${ts}` : ""));
-      if (stato.corpi.length) righe.push(testoTetti());
+      if (TETTI_STIMATI) { const tt = testoTetti([...stato.corpi, ...stato.vicini]); if (tt) righe.push(tt); }
+      else if (stato.corpi.length) righe.push(testoTetti());
+      if (V3 && V3.info().attiva && V3.info().finestre) righe.push(`${TESTO_FINESTRE}.`);
       const t = $("legenda-terreno");
       if (t && t.textContent) righe.push(`${t.textContent}.`);
     }
@@ -1789,6 +1942,7 @@
       const p = stato.punto;
       righe.push(`Punto: ${p.lat.toFixed(6)} N, ${p.lon.toFixed(6)} E${p.testo ? ` (${p.testo})` : ""}${p.fonte ? `, da ${p.fonte}` : ""}${p.origine === "spostato" || p.origine === "clic" ? ", posizione corretta a mano" : ""}.`);
     }
+    { const t = testoOmbre(); if (t) righe.push(t); }      // (10/12/2026) giorno e ora dell'orologio
     righe.push(`${C ? C.ATTRIBUZIONE : "Confini: ISTAT (CC BY 4.0)"}. Mappa: MapLibre GL JS (BSD-3).`);
     const titolo = stato.in3d && stato.edificio
       ? `${TITOLO} – ${stato.modello ? `modello «${stato.modello}»` : stato.edifici.length > 1 ? `edifici ${nomeScelta(stato.edifici)}` : `edificio ${stato.edificio}`}${stato.comune ? `, ${stato.comune.nome}` : ""}`
@@ -1893,6 +2047,7 @@
     stato.alberi2d = null;
     // corpi modificati o divisi: si nasconde la loro versione nelle tessere
     stato.nascostiTessere = [...new Set(stato.originali.map((c) => c.id).concat(stato.nascostiExtra, viciniFalde.map((c) => c.id)))];
+    if (V3) V3.aggiorna();                              // (10/12/2026) vista three.js: si ricostruisce al prossimo fotogramma
     filtriCorpi(m);
     m.getSource("fv").setData({ type: "FeatureCollection", features: stato.aree.map((a) => ({ type: "Feature",
       properties: { quota: a.quota }, geometry: { type: "Polygon", coordinates: [E.chiudi(a.ring).map(stato.proj.indietro)] } })) });
@@ -1936,7 +2091,8 @@
     const p = stato.proj ? stato.proj.avanti([e.lngLat.lng, e.lngLat.lat]) : null;
     if (stato.modo === "dividi") return puntoDivisione(p);
     if (stato.modo === "fv") return aggiungiArea(p);
-    const ids = ["scelto", "tetti-vicini", "falde", ...(stato.sorgentiCorpi || [])].filter((id) => stato.mappa.getLayer(id));
+    // «pick3d» (10/12/2026): sagome invisibili dei corpi disegnati dalla vista three.js (vista3d.js)
+    const ids = ["pick3d", "scelto", "tetti-vicini", "falde", ...(stato.sorgentiCorpi || [])].filter((id) => stato.mappa.getLayer(id));
     const fs = stato.mappa.queryRenderedFeatures(e.point, { layers: ids });
     if (!fs.length) return;
     const f = piuVicinoAllaCamera(fs);
@@ -2064,7 +2220,7 @@
   // comune che contiene il punto (confini ISTAT del sito, dati/mappa/08.json, stesse coordinate di patrimonio.js)
   async function comuneDi(lon, lat) {
     try {
-      const m = await json("dati/mappa/08.json?v=20261210h");
+      const m = await json("dati/mappa/08.json?v=20261210i");
       const p = lonlatSvg(lon, lat);
       for (const c of m.comuni) {
         for (const parte of c.d.split("M").filter(Boolean)) {
@@ -2141,7 +2297,8 @@
       (c.lidar && c.lidar.note || []).forEach((n) => note.push(`corpo ${c.id}: ${n}`));
     });
     if (!con.length) {
-      messaggio("messaggio-falde", `Tetti piani: per un tetto a falde accendi la tegola in «Coperture» e fai clic sull'edificio. ${testoTetti()}`
+      messaggio("messaggio-falde", (TETTI_STIMATI ? "Tetti piani: nessuna falda stimata (né dal rilievo né dal colmo del DB topografico). "
+        : "Tetti piani: per un tetto a falde accendi la tegola in «Coperture» e fai clic sull'edificio. ") + testoTetti()
         + (note.length ? ` ${note.join("; ")}.` : ""));
       return;
     }
@@ -2270,22 +2427,55 @@
     const legale = (me > 3 && me < 10) || (me === 3 && gi >= ultimaDom(a, 2)) || (me === 10 && gi < ultimaDom(a, 9));
     return new Date(Date.UTC(a, me - 1, gi, 0, m) - (legale ? 2 : 1) * 3600000);
   }
+  // (10/12/2026) punto del sole: l'edificio in 3D o, se manca, il centro della mappa (orologio sopra la mappa, vista 3D)
+  function puntoSole() {
+    if (stato.proj && stato.edificio) { const [lon, lat] = stato.proj.indietro([0, 0]); return { lat, lon }; }
+    if (!stato.mappa) return null;
+    const c = stato.mappa.getCenter();
+    return { lat: c.lat, lon: c.lng };
+  }
   function ombre() {
-    if (!stato.mappa || !stato.proj || !stato.edificio) return;
-    const [lon, lat] = stato.proj.indietro([0, 0]);
-    const s = E.sole(dataScelta(), lat, lon);
-    const tutti = [...stato.corpi, ...stato.vicini, ...alberiVicini().map((a) => ({ ring: a.ring, gronda: a.h }))];
-    const feats = s.altezza > 0.5 ? tutti.map((c) => E.ombra(c.ring, c.colmo || c.gronda, s)).filter(Boolean).map((r) => ({ type: "Feature", properties: {},
-      geometry: { type: "Polygon", coordinates: [r.map(stato.proj.indietro)] } })) : [];
-    stato.mappa.getSource("ombre").setData({ type: "FeatureCollection", features: feats });
-    const m = +$("ora").value;
-    $("sole").textContent = s.altezza > 0
-      ? `Ore ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} – sole a ${fmt(s.azimut)}° da nord, ${fmt(s.altezza, 1)}° sull'orizzonte.`
-      : `Ore ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} – il sole è sotto l'orizzonte.`;
+    // l'orologio (solo dove c'è, oggi Modelli 3D) segue i campi #giorno e #ora: ripristino dal collegamento, ciclo del giorno
+    if (OROLOGIO) OROLOGIO.imposta({ giorno: $("giorno").value, minuti: +$("ora").value }, { silenzioso: true });
+    if (!stato.mappa || (!OROLOGIO && (!stato.proj || !stato.edificio))) return;
+    const p = puntoSole();
+    if (!p) return;
+    const d = dataScelta(), s = E.sole(d, p.lat, p.lon);
+    if (stato.proj && stato.edificio) {
+      const tutti = [...stato.corpi, ...stato.vicini, ...alberiVicini().map((a) => ({ ring: a.ring, gronda: a.h }))];
+      const feats = s.altezza > 0.5 ? tutti.map((c) => E.ombra(c.ring, c.colmo || c.gronda, s)).filter(Boolean).map((r) => ({ type: "Feature", properties: {},
+        geometry: { type: "Polygon", coordinates: [r.map(stato.proj.indietro)] } })) : [];
+      stato.mappa.getSource("ombre").setData({ type: "FeatureCollection", features: feats });
+      const m = +$("ora").value;
+      $("sole").textContent = s.altezza > 0
+        ? `Ore ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} – sole a ${fmt(s.azimut)}° da nord, ${fmt(s.altezza, 1)}° sull'orizzonte.`
+        : `Ore ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} – il sole è sotto l'orizzonte.`;
+    }
     try { stato.mappa.setLight({ anchor: "map", position: [1.5, (s.azimut + 180) % 360, Math.max(10, 90 - Math.max(0, s.altezza))], intensity: 0.5 }); } catch { /* luce non supportata */ }
+    // vista 3D three.js (scritta a parte): stesso sole
+    const V = window.EUGENIO_VISTA3D;
+    if (V && typeof V.impostaSole === "function") try { V.impostaSole({ azimut: s.azimut, altezza: s.altezza, data: d }); } catch (e) { console.warn("impostaSole", e); }
+  }
+  // giorno e ora delle ombre in parole (PNG e report, solo con l'orologio)
+  function testoOmbre() {
+    if (!OROLOGIO) return "";
+    const p = puntoSole(), m = +$("ora").value, [a, me, gi] = ($("giorno").value || "").split("-");
+    if (!p || !a) return "";
+    const s = E.sole(dataScelta(), p.lat, p.lon);
+    return `Ombre e sole: ${gi}/${me}/${a} alle ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} (ora italiana), `
+      + (s.altezza > 0 ? `sole a ${fmt(s.azimut)}° da nord e ${fmt(s.altezza, 1)}° sull'orizzonte.` : "sole sotto l'orizzonte.");
   }
   $("giorno").value = new Date().toISOString().slice(0, 10);
   $("ora").value = 12 * 60;
+  // (10/12/2026) orologio sopra la mappa (orologio.js) dove c'è #orologio-mappa: è la fonte del tempo e scrive i campi
+  // #giorno e #ora (nascosti, per il collegamento); l'evento input sul campo fa il resto (ombre, luce, vista 3D)
+  const OROLOGIO = $("orologio-mappa") && window.EUGENIO_OROLOGIO
+    ? window.EUGENIO_OROLOGIO.crea($("orologio-mappa"), { giorno: $("giorno").value, minuti: +$("ora").value, posizione: puntoSole, sole: E.sole })
+    : null;
+  if (OROLOGIO) OROLOGIO.box.addEventListener("eugenio:ora", (ev) => {
+    $("giorno").value = ev.detail.giorno; $("ora").value = String(ev.detail.minuti);
+    $("ora").dispatchEvent(new Event("input", { bubbles: true }));
+  });
   $("giorno").addEventListener("input", ombre); $("ora").addEventListener("input", ombre);
   $("anima").addEventListener("click", () => {
     const b = $("anima");
@@ -2393,7 +2583,7 @@
   let lavoratore = null;
   function orizzonti(punti, ostacoli, lontano = null) {
     return new Promise((ok, ko) => {
-      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261210h"); } catch (e) { ko(e); return; }
+      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261210i"); } catch (e) { ko(e); return; }
       const id = Math.random();
       const f = (e) => { if (e.data.id === id) { lavoratore.removeEventListener("message", f); ok(e.data.orizzonti); } };
       lavoratore.addEventListener("message", f);
@@ -2583,6 +2773,7 @@
   // menu a discesa con lo stesso aspetto e la stessa tastiera di quello dell'asterisco della testata (aspetto.js: frecce,
   // Home/Fine, Invio, Esc, clic fuori) e casella «Alberi»; tutto ricordato nel browser, entra nel PNG e nella legenda
   function applicaColoreEdifici() {
+    if (V3) V3.aggiorna();                              // (10/12/2026) colori della vista three.js
     const m = stato.mappa, col = coloreEdifici();
     if (m) (stato.sorgentiCorpi || []).forEach((id, k) => {
       if ((stato.archivi[k] || {}).osm) return;
@@ -2874,7 +3065,8 @@
       if (dati.length > 1.3e6 * 4 / 3) { o.width = Math.round(w * 0.7); o.height = Math.round(hh * 0.7); o.getContext("2d").drawImage(c, 0, 0, o.width, o.height); dati = o.toDataURL("image/png"); }
       const sp = stato.sposta ? { de: stato.sposta.de, dn: stato.sposta.dn } : {};     // dichiarato nella didascalia del report
       const cit = citOrto(f);          // (17/11/2026) con l'anno di volo vero (AGEA 2022-2024)
-      return { titolo: `Vista 3D dell'edificio con l'ortofoto. ${cit}`, png: dati.split(",")[1], ortofoto: { id: f.id, licenza: f.licenza, citazione: cit, scheda: f.scheda, ...sp } };
+      const t = testoOmbre();          // (10/12/2026) giorno e ora dell'orologio
+      return { titolo: `Vista 3D dell'edificio con l'ortofoto. ${cit}${t ? ` ${t}` : ""}`, png: dati.split(",")[1], ortofoto: { id: f.id, licenza: f.licenza, citazione: cit, scheda: f.scheda, ...sp } };
     } catch { return null; }
   }
 
@@ -3011,7 +3203,7 @@
   async function datiDpr() {
     if (stato.dpr === null) {
       stato.dpr = false;
-      try { stato.dpr = await json("dati/dpr412.json?v=20261210h"); } catch { /* senza file: niente zona */ }
+      try { stato.dpr = await json("dati/dpr412.json?v=20261210i"); } catch { /* senza file: niente zona */ }
     }
     return stato.dpr || null;
   }
@@ -3215,13 +3407,19 @@
     if (stato.sede) note.push(`Edificio aperto dalla sede «${stato.sede.nome}» del Patrimonio` + (stato.sede.visura ? "; piani e superficie catastale dalle visure lette da EuGEnio Visure (non sostituiscono le visure ufficiali)." : "."));
     if (stato.obblighi && stato.obblighi.quota_vetrata_fonte === "stima") note.push("Quota di superfici vetrate stimata dall'uso dell'edificio: il limite della Tabella 11 va ricontrollato con il rilievo.");
     { const t = testoFontiCorpi(); if (t) note.push(t.replace(/ Il dettaglio.*$/, "")); }
+    { const t = testoOmbre(); if (t) note.push(t); }      // (10/12/2026) giorno e ora dell'orologio
     { const t = testoTettiStimati(); if (t) note.push(`${t} Falde, pendenze e superfici dei tetti di questi corpi sono stime.`); }
+    if (V3 && V3.info().finestre) note.push(`${TESTO_FINESTRE} (vista 3D: finestre di 1,20 × 1,50 m sui lati esposti, solo indicative).`);
     if (stato.obblighi) fonti.push("D.Lgs. 8 novembre 2021, n. 199, art. 26 e Allegato III (testo vigente, Normattiva); DPR 412/93, Allegato A; DM 26/6/2015 come modificato dal DM 28/10/2025 (GU n. 283 del 5/12/2025)");
     return {
-      tetti: stato.corpi.length ? { scelta: VISTA !== "modelli" && SELETTORE_TETTI() ? NOMI_SCELTA_TETTO[stato.formaTetti] : NOMI_SCELTA_TETTO.utente,
-        testo: testoTetti(), conteggi: contaTetti(),
-        scelti: stato.corpi.filter((c) => fonteTettoDi(c) === "falde").map((c) => ({ corpo: c.id, inclinazione: c.inclinazione, forma: c.tetto,
-          fonte: FONTE_TETTO_UTENTE })) } : null,
+      tetti: !stato.corpi.length ? null : TETTI_STIMATI
+        ? { scelta: "Stime: falde dal rilievo (DSM), poi dal colmo DBTR, altrimenti piano", testo: testoTetti(), conteggi: contaTetti(),
+          stimati: stato.corpi.filter((c) => ["dsm", "colmo"].includes(fonteTettoDi(c))).map((c) => ({ corpo: c.id, forma: c.tetto, fonte: c.testoTetto })),
+          finestre: V3 && V3.info().finestre ? TESTO_FINESTRE : null }
+        : { scelta: VISTA !== "modelli" && SELETTORE_TETTI() ? NOMI_SCELTA_TETTO[stato.formaTetti] : NOMI_SCELTA_TETTO.utente,
+          testo: testoTetti(), conteggi: contaTetti(),
+          scelti: stato.corpi.filter((c) => fonteTettoDi(c) === "falde").map((c) => ({ corpo: c.id, inclinazione: c.inclinazione, forma: c.tetto,
+            fonte: FONTE_TETTO_UTENTE })) },
       titolo: "Edificio in 3D", sintetico: stato.sintetico || !!(stato.firma && stato.firma.sintetici),
       edificio: { id: stato.edificio, nome: stato.modello ? `Modello dell'utente «${stato.modello}»` : `Edificio ${stato.edificio}`, comune: stato.comune ? stato.comune.nome : null },
       superfici: sup, geometria: stato.geometria,
@@ -3395,6 +3593,10 @@
         o.id = "fonti-osm"; o.hidden = true; $("fonti-3d").append(" ", o);
       }
       stato.mappa = await creaMappa();
+      if (OROLOGIO) { stato.mappa.on("moveend", () => OROLOGIO.aggiornaSole()); ombre(); }   // (10/12/2026) sole nel punto della vista
+      // (10/12/2026) vista three.js con tetti veri e finestre ipotetiche (solo Modelli 3D, vista3d.js)
+      if (V3) V3.collega(stato.mappa, { stato, filtri: () => filtriCorpi(stato.mappa), osm: (c) => !!(archivioDi(c) || {}).osm,
+        colori: () => ({ primario: colore("--primario"), edifici: coloreEdifici() }) });
       if (DUE_TEMPI) { stato.mappa.boxZoom.disable(); abilitaGenera(); }   // Maiuscolo + clic sceglie più edifici (19/11/2026)
       controlliCoperture(); evidenziaTetti2d();             // sezione «Coperture» (09/11/2026 c)
       // livelli sopra la foto (particelle, contorni degli edifici): non nella demo, i cui edifici sono inventati
@@ -3419,7 +3621,11 @@
             // sagome intere dei vicini caricate per il 3D (l'edificio scelto lo disegna «scelto»)
             interi: () => (stato.vicini || []).map((c) => ({ id: c.id, edificio: c.edificio, geometry: c.lonlat, altezza: c.colmo || c.gronda })),
             scelto: () => stato.edificio,
-            filtra: (ids) => { stato.pubbliciNascosti = ids; filtriCorpi(m); } });
+            filtra: (ids) => {
+              const cambiati = JSON.stringify(ids) !== JSON.stringify(stato.pubbliciNascosti || []);
+              stato.pubbliciNascosti = ids; filtriCorpi(m);
+              if (V3 && cambiati) V3.aggiorna();          // (10/12/2026) retino anche nella vista three.js
+            } });
           if (DUE_TEMPI) vedi(m, stato.pubblici.strati3d, false);
         } catch (e) { console.warn("edifici pubblici", e); }
       }
@@ -3536,7 +3742,7 @@
     },
   });
   window.EUGENIO_EDIFICIO3D = { stato, corpoReport, scegli, apriModello, edificioNelPunto, alberiVicini, ostacoliRelativi, genera, entra3d, esci3d,
-    vistaNominata, opzioniImmagine, livelloFonte, scegli2d, impostaPunto, puntoCambiato, trovato, coperto, nessunEdificio, geojson, edificiOsm,
+    vistaNominata, opzioniImmagine, livelloFonte, orologio: OROLOGIO, testoOmbre, scegli2d, impostaPunto, puntoCambiato, trovato, coperto, nessunEdificio, geojson, edificiOsm,
     fonteTerreno, testoAltezza, lontanoDal3d, testoTetti, contaTetti, cambiaFormaTetti, accendiTegola, cliccaTegola, chiaveTetto, statoTetti,
     esportaTetti, importaTetti, resetPiani, piuVicinoAllaCamera, vista3d, scegliLista2d, clic2d, abilitaGenera };
 })();

@@ -17,6 +17,9 @@
       territorio/geojson_italy.lock.json): codice vecchio ↔ nuovo, Belfiore, nome, intervallo di validità, motivo
   comuni-raccordo-blocca [--commit SHA] [--cache CARTELLA]
       adotta un'altra versione di geojson-italy (predefinito: ultimo commit di main), con le impronte dei file
+  istat-sezioni-2011 --dest CARTELLA [--zip dati-cpa_2011.zip] [--confini] [--regioni 08,11]
+      (10/12/2026) tabella leggera sezioni_istat_2011 (E3, E5–E20: edifici residenziali per materiale, epoca e piani) dal
+      Censimento ISTAT 2011 per sezione (CC BY 4.0) e, con --confini, gli zip dei confini delle sezioni per regione
 
 La chiave Zornade si legge da ZORNADE_API_KEY (variabile d'ambiente) o da --chiave-file.
 """
@@ -43,7 +46,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="territorio", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("comando", choices=["patrimonio", "anncsu-scarica", "immobili-pa", "immobili-pa-sito", "cabine-raccordo",
-                                       "comuni-raccordo", "comuni-raccordo-blocca"])
+                                       "comuni-raccordo", "comuni-raccordo-blocca", "istat-sezioni-2011"])
     p.add_argument("file", nargs="?", help="patrimonio: CSV degli edifici")
     p.add_argument("--comuni", help="comuni.parquet o comuni.json della fase 3")
     p.add_argument("--anncsu", help="patrimonio: anncsu_civici.parquet (prima fonte per gli indirizzi)")
@@ -52,8 +55,9 @@ def main(argv=None):
     p.add_argument("--cache", default=".cache_zornade.sqlite")
     p.add_argument("--dettagli", action="store_true", help="aggiunge i blocchi edifici/terreno della particella")
     p.add_argument("--dest", help="anncsu-scarica: cartella di destinazione (fuori dal repository)")
-    p.add_argument("--regioni", help='anncsu-scarica: solo queste regioni ISTAT (es. "08"), serve --comuni')
-    p.add_argument("--zip", help="anncsu-scarica: usa uno ZIP già scaricato invece di scaricarlo")
+    p.add_argument("--regioni", help='anncsu-scarica (serve --comuni), istat-sezioni-2011: solo queste regioni ISTAT (es. "08")')
+    p.add_argument("--zip", help="anncsu-scarica, istat-sezioni-2011: usa uno ZIP già scaricato invece di scaricarlo")
+    p.add_argument("--confini", action="store_true", help="istat-sezioni-2011: scarica anche i confini delle sezioni 2011")
     p.add_argument("--anno", type=int, default=2023, help="immobili-pa: anno dei dati MEF (ultimo pubblicato: 2023)")
     p.add_argument("--regioni-ade", help="immobili-pa: solo questi ZIP regionali AdE (es. UMBRIA,VALLE-AOSTA)")
     p.add_argument("--tessere", help="immobili-pa-sito: cartella del PMTiles (sul server CARTELLA_EDIFICI/immobili_pa)")
@@ -82,6 +86,14 @@ def main(argv=None):
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+
+    if a.comando == "istat-sezioni-2011":
+        from . import istat_sezioni as IS
+        if not a.dest:
+            p.error("istat-sezioni-2011 richiede --dest")
+        reg = [int(x) for x in a.regioni.split(",") if x.strip()] if a.regioni else None
+        print(json.dumps(IS.prepara(Path(a.dest), Path(a.zip) if a.zip else None, a.confini, reg), ensure_ascii=False))
+        return 0
 
     if a.comando in ("comuni-raccordo", "comuni-raccordo-blocca"):
         from . import raccordo_comuni as RC

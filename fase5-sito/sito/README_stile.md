@@ -492,6 +492,11 @@ I report (PDF, Excel e ODS) non cambiano con il vestito. Usano:
   `crosshair`) e nel 2D i corpi con il tetto a falde hanno il bordo `#c4572e`. Inclinazione: campo numerico 5,5em con «°».
   «Reset piani» apre accanto `.conferma-reset` («Sì, riporta tutti piani» pieno, «Annulla» secondario): mai `confirm()`.
   «Importa tetti» è un'etichetta-pulsante con il campo file trasparente sopra (focus visibile con `:focus-within`).
+- **Modelli 3D senza Coperture** (10/12/2026): la sezione resta solo nelle pagine Edificio e Fotovoltaico; in Modelli 3D
+  i tetti sono stimati e la vista three.js (`vista3d.js`) disegna falde vere e finestre ipotetiche: vetro scuro
+  (circa `#0b0f14` mescolato al colore del corpo), di notte luce calda (`#ffc27a` circa), marcapiani più scuri del 10 %,
+  volumi tecnici più scuri del 28 %, retino degli edifici pubblici (`#c2185b` su `rgb(214,210,218)`) anche lì; campione
+  `.pallino.finestre` in legenda; casella «Finestre (stima)» (`label.casella-strato`) nei Livelli della mappa.
 - **Rilievo** (09/11/2026 c): niente più gruppo «Rilievo ×1 ×1,5 ×2» nella barra della vista 3D.
 - **Maniglia della mappa** (09/11/2026 d): `.maniglia-mappa` sotto la mappa, alta 16 px, con una barretta di 56 × 5 px
   (`--bordo`, `--inchiostro` al passaggio e durante il trascinamento), cursore `ns-resize`, `touch-action: none`, focus
@@ -638,3 +643,27 @@ lo usa: Territorio › Edifici pubblici, scheda «Per ente» (`pubblici_enti.js`
   grafici); le colonne con la classe `solo-largo` si nascondono sotto i 600 px.
 - Niente pulsanti di download nelle tabelle di dati non scaricabili (Edifici pubblici per ente, dati Terna, GME): resta la
   stampa del browser.
+
+## Orologio (10/12/2026)
+
+Componente comune `orologio.js` (`window.EUGENIO_OROLOGIO`), CSS `.orologio-…` in `stile.css`. Oggi solo sopra la mappa di
+Modelli 3D; da riusare così nelle pagine di Edificio:
+
+```js
+const o = EUGENIO_OROLOGIO.crea(document.getElementById("orologio-mappa"), {
+  giorno: "2026-06-21", minuti: 600,             // ora italiana, minuti dalla mezzanotte
+  posizione: () => ({ lat, lon }),               // punto di alba, tramonto e sole (null = non ancora)
+  sole: EUGENIO_EDIFICI.sole });                 // facoltativo
+o.box.addEventListener("eugenio:ora", (ev) => { /* ev.detail = { data (Date UTC), giorno, minuti, sole } */ });
+o.imposta({ giorno, minuti }, { silenzioso: true });   // valori dall'esterno; anche { data: Date }
+o.aggiornaSole();                                // dopo uno spostamento del punto
+```
+
+- Il contenitore può avere figli con `data-orologio-accanto` (per esempio «Ciclo del giorno»): vanno nella riga dell'ora.
+- L'evento parte al più una volta per fotogramma; chi ascolta può ricalcolare subito (ombre, luce, vista 3D).
+- Quadrante a 12 ore con interruttore «0–12 / 12–24», numeri della metà scelta e arco delle ore di sole sul bordo; ora in
+  cifre sempre a 24 ore (campo di testo, non `type="time"`). Colori solo `var(--…)` (foglio, rialzo, bordo, inchiostro,
+  tenue, primario, attenzione): temi e vestiti cambiano senza ridisegnare.
+- Accessibilità: il quadrante è un `role="slider"` (0–1439 minuti, `aria-valuetext` con ora e giorno); frecce ±15 minuti,
+  Maiuscolo+frecce o Pagina su/giù ±1 ora, Inizio e Fine; date e metà del giorno con pulsanti veri.
+- Sotto gli 861 px griglia: quadrante accanto a ora e sole, data e solstizi sotto; niente scorrimento di lato a 375 px.

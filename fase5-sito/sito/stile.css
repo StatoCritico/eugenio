@@ -1270,6 +1270,8 @@ label.casella { display: flex; gap: var(--s2); align-items: center; font-weight:
 .pagina-ortofoto .gruppo-servizio { margin: 0; color: var(--tenue); font: 600 var(--c-xs)/1.2 var(--titoli); letter-spacing: .08em; text-transform: uppercase; }
 /* Fase C (04/11/2026): falde dei tetti dal LiDAR e modello dell'utente nella pagina 3D */
 .pallino.falde { background: linear-gradient(90deg, #f4a261, #9c89b8, #457b9d); }
+/* finestre ipotetiche della vista 3D di Modelli 3D (10/12/2026): vetro scuro e, a destra, una finestra accesa */
+.pallino.finestre { background: linear-gradient(90deg, #26313d 0 42%, var(--serie-6) 42% 58%, #f0b04c 58%); }
 .falde-tetti { margin-top: var(--s4, 1rem); }
 .falde-tetti h3 { margin: 0 0 .3rem; font-size: var(--c-m, 1rem); }
 .modello-utente { margin-top: var(--s3, .75rem); }
@@ -2343,3 +2345,45 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .tabella-goccia tr.vista-attuale td { font-weight: 700; background: color-mix(in srgb, var(--primario) 12%, transparent); }
 #goccia { max-height: 22rem; overflow-y: auto; }
 .con-contagocce .etichetta-atlante { pointer-events: none; }   /* col contagocce acceso il clic sui nomi va alla mappa */
+/* Orologio impostabile (orologio.js, 10/12/2026): per ora sopra la mappa di Modelli 3D, poi nelle pagine di Edificio */
+.orologio { display: flex; align-items: center; gap: var(--s3); margin: var(--s3) 0 var(--s2); padding: var(--s2) var(--s3);
+  background: var(--foglio); border: 1px solid var(--linea); border-radius: var(--r-l); min-width: 0; max-width: 100%; box-sizing: border-box; }
+.orologio-quadrante { flex: none; width: 8.5rem; height: 8.5rem; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  border-radius: 50%; }
+.orologio-quadrante.trascina { cursor: grabbing; }
+.orologio-quadrante:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; border-radius: 50%; }
+.orologio-quadrante .orologio-numero { font-family: var(--titoli); pointer-events: none; }
+.orologio-quadrante line, .orologio-quadrante path, .orologio-quadrante circle { pointer-events: none; }
+.orologio-quadrante > circle:first-child { pointer-events: all; }
+.orologio-colonna { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; flex: 1 1 auto; }
+.orologio-riga { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); min-width: 0; }
+.orologio .bottone.piccolo, .orologio .orologio-giorno, .orologio .orologio-ora { min-height: 2.25rem; }
+.orologio .bottone.piccolo { padding: .25rem .6rem; }
+.orologio-freccia { font-size: 1.15rem !important; line-height: 1; min-width: 2rem; }
+.orologio .orologio-giorno { width: auto; max-width: 10.5rem; min-width: 0; padding: .3rem .45rem; }
+.orologio-notevoli { gap: var(--s1); }
+.orologio-notevole { font: 600 var(--c-xs)/1 var(--testo); padding: .3rem .5rem; border: 1px solid var(--linea); border-radius: var(--r-tondo);
+  background: transparent; color: var(--tenue); cursor: pointer; }
+.orologio-notevole:hover { border-color: var(--bordo); color: var(--inchiostro); }
+.orologio-notevole[aria-pressed="true"] { border-color: var(--primario); color: var(--primario); }
+.orologio .orologio-ora { font: 700 1.15rem/1.1 var(--testo); font-variant-numeric: tabular-nums; padding: .3rem .45rem; color: var(--inchiostro);
+  background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--r); }
+.orologio-ora:focus-visible { outline: 3px solid var(--primario); outline-offset: 1px; border-color: var(--primario); }
+.orologio-meta { display: inline-flex; border: 1px solid var(--bordo); border-radius: var(--r-tondo); overflow: hidden; }
+.orologio-meta button { font: 600 var(--c-xs)/1 var(--testo); padding: .4rem .6rem; border: 0; background: transparent; color: var(--tenue); cursor: pointer; }
+.orologio-meta button[aria-checked="true"] { background: var(--primario); color: var(--su-primario); }
+.orologio-meta button:focus-visible { outline-offset: -3px; }
+.orologio-sole { margin: 0; font-size: var(--c-s); color: var(--tenue); line-height: 1.35; }
+.orologio-sole .orologio-alba { color: var(--inchiostro); font-weight: 600; }
+.orologio .orologio-ora { width: 4.6rem; text-align: center; flex: none; }
+/* telefono: quadrante accanto all'ora e al sole, data e solstizi sotto a tutta larghezza (niente scorrimento di lato) */
+@media (max-width: 860px) {
+  .orologio { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "q t" "q s" "d d" "n n";
+    gap: var(--s2); padding: var(--s2); align-items: center; }
+  .orologio-colonna { display: contents; }
+  .orologio-quadrante { grid-area: q; width: 6.5rem; height: 6.5rem; }
+  .orologio-tempo { grid-area: t; } .orologio-sole { grid-area: s; align-self: start; }
+  .orologio-data { grid-area: d; } .orologio-notevoli { grid-area: n; }
+  .orologio .orologio-giorno { max-width: 10rem; }
+}
+#legenda-finestre[hidden] { display: none; }

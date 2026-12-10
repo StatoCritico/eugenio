@@ -1,0 +1,74 @@
+# Forma dei tetti dal DSM nella misura «sul momento» delle celle (edifici3d/tetti_dsm.py, 10/12/2026).
+#
+# Due gruppi di soglie: `lidar` (PST del MASE, Bolzano, Trento, Genova, Sardegna…) e `fotogrammetria` (IRIDE S3-HRDEM
+# dell'ASI, 1 m, 0,8 m LE90: più rumore, quindi più punti e meno pretese). La tecnica viene dal campo `tecnica` del
+# registro `fonti/lidar_momento.toml` (senza il campo: LiDAR).
+#
+# Regole (decisioni di Paolo del 10/12/2026):
+# - una sagoma si divide in pezzi dove il rilievo ha un salto di quota (`salto_pezzi`): ogni pezzo ha il suo tetto;
+# - per ogni pezzo si provano piano, una falda, capanna, padiglione e, sulle piante non rettangolari, il «padiglione
+#   generalizzato» (falde tutte con la stessa pendenza su qualsiasi pianta); vince il più semplice che riduce davvero
+#   l'errore (`migliora_rel` e `migliora_ass`);
+# - un padiglione su pianta quasi quadrata (colmo più corto di `piramide_colmo` del lato lungo) è una piramide;
+# - una falda il cui lato alto tocca per almeno `appoggio_contatto` della sua lunghezza un edificio (o un pezzo dello
+#   stesso edificio) più alto è «appoggiata» (verande, porticati, annessi);
+# - forme sotto `pendenza_min` → piano; errore oltre `rmse_max` → piano alla gronda con «forma non riconosciuta» (niente
+#   forme inventate: è l'errore del 09/11 sull'Ospedale Infermi di Rimini);
+# - se nessuna forma a falde spiega bene il rilievo (decisione di Paolo del 10/12/2026, 20:50): tetto piano alla gronda
+#   con i **volumi tecnici a scatola** (UTA, vani scala, torrini): zone che sporgono di almeno `volumi_altezza_min` sul
+#   piano, su almeno `volumi_area_min` m², «lisce» (deviazione standard sotto `volumi_ruvidezza_max`: le chiome degli
+#   alberi sono ruvide e restano fuori), disegnate come parallelepipedi alti quanto la loro mediana. Gli edifici
+#   **residenziali** (DBSN `edifc_uso` 01…) tengono solo tetti a falde o piani, senza volumi tecnici (Paolo, 20:51);
+# - capannoni (Paolo, 21:36): sui pezzi rettangolari pieni di edifici industriali (`usi_industriali`, prime cifre di
+#   `edifc_uso`) di almeno `industriali_area_min` m² si provano anche le coperture tipiche: **shed** (falde a dente di sega
+#   ripetute), **capanne ripetute** (falde a V rovesciate in serie) e **volte a botte** (una o più, profilo parabolico),
+#   con passo fra `periodo_min` e `periodo_max` m lungo uno dei due assi;
+# - piramide, padiglione, padiglione generalizzato e falda appoggiata solo su pezzi di almeno `area_forme_complesse` m².
+
+[lidar]
+bordo = 1.0                    # m tolti dal bordo della sagoma prima di campionare
+min_punti = 12                 # punti minimi per pezzo (sotto: piano alla mediana, qualità bassa)
+rmse_max = 0.5                 # m
+pendenza_min = 5.0             # °
+migliora_rel = 0.30
+migliora_ass = 0.05            # m
+salto_pezzi = 1.8              # m di salto tra pixel vicini che separa due pezzi
+area_pezzo_min = 25.0          # m²: pezzi più piccoli si uniscono ai vicini
+area_forme_complesse = 25.0    # m²
+piramide_colmo = 0.15          # frazione del semilato lungo
+appoggio_contatto = 0.5        # frazione del lato alto a contatto
+appoggio_distanza = 0.6        # m
+appoggio_tolleranza = 0.5      # m: il vicino deve arrivare almeno al colmo meno questo
+qualita_buona = [0.2, 0.8]     # [RMSE massimo in m, copertura minima]
+qualita_media = [0.35, 0.6]
+volumi_altezza_min = 1.5       # m sopra il piano del tetto
+volumi_area_min = 4.0          # m²
+volumi_ruvidezza_max = 0.6     # m (deviazione standard delle altezze dentro il volume)
+usi_industriali = ["08", "09"] # DBSN: produttivo e industriale (capannoni)
+industriali_area_min = 1000.0  # m²
+periodo_min = 4.0              # m
+periodo_max = 25.0             # m (una botte sola: tutta la larghezza)
+
+[fotogrammetria]
+bordo = 1.0
+min_punti = 30
+rmse_max = 0.9
+pendenza_min = 8.0
+migliora_rel = 0.30
+migliora_ass = 0.15
+salto_pezzi = 2.5
+area_pezzo_min = 40.0
+area_forme_complesse = 60.0
+piramide_colmo = 0.15
+appoggio_contatto = 0.5
+appoggio_distanza = 0.8
+appoggio_tolleranza = 0.8
+qualita_buona = [0.4, 0.8]
+qualita_media = [0.7, 0.6]
+volumi_altezza_min = 3.0
+volumi_area_min = 10.0
+volumi_ruvidezza_max = 1.0
+usi_industriali = ["08", "09"]
+industriali_area_min = 1000.0
+periodo_min = 6.0
+periodo_max = 25.0

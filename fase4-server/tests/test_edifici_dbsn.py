@@ -93,14 +93,45 @@ def client(tmp_path, monkeypatch):
     EO._coda_lidar.clear(); EO._in_coda.clear(); EO._lavoratore[0] = None
 
 
-def _misura(f, altezze: dict[int, float | None]):
-    """Come calcola_cella: altezze e quote nel GeoPackage, cella «fatto»."""
+def _misura(f, altezze: dict[int, float | None], tetti: bool = True):
+    """Come calcola_cella: altezze e quote nel GeoPackage, cella «fatto» (con la versione delle regole dei tetti, salvo
+    `tetti` falso: cella misurata prima della forma dei tetti del 10/12/2026)."""
+    from edifici3d import tetti_dsm as TD
+    DB.aggiorna_schema(f)
     con = sqlite3.connect(f)
     for fid, h in altezze.items():
         con.execute("UPDATE edifici SET h_lidar = ?, quota_lidar = 300, pixel_lidar = 250, anno_volo = 2012 WHERE fid = ?", (h, fid))
     for (c,) in con.execute("SELECT DISTINCT cella FROM edifici").fetchall():
-        con.execute("INSERT INTO celle_lidar (cella, stato, anno, quando) VALUES (?, 'fatto', 2012, '2026-11-30T08:00:00Z')", (c,))
+        con.execute("INSERT INTO celle_lidar (cella, stato, anno, quando, tetti) VALUES (?, 'fatto', 2012, '2026-11-30T08:00:00Z', ?)",
+                    (c, TD.VERSIONE if tetti else None))
     con.commit(); con.close()
+
+
+def test_cella_senza_forma_dei_tetti_torna_in_coda(client, monkeypatch):
+    """(10/12/2026) Una cella misurata prima della forma dei tetti torna in coda una volta; con la forma no."""
+    c, f = client
+    _misura(f, {1: 12.0}, tetti=False)
+    monkeypatch.setattr(C, "LIDAR_PST_RIPROVA_ORE", 0)
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert d["lidar"]["stato"] == "in_arrivo" and EO._coda_lidar
+    assert EO.fonti_nuove("1659_3890", {"stato": "fatto", "fonti_provate": "pst", "tetti": None}) == ["forma dei tetti"]
+
+
+def test_tetto_nelle_proprieta(client):
+    """La forma del tetto (colonna `tetto`) arriva alla pagina come proprietà `tetto`; con l'altezza del rilievo la gronda
+    diventa quella misurata."""
+    import json
+    c, f = client
+    _misura(f, {1: 12.0})
+    t = {"forma": "capanna", "gronda": 9.0, "colmo": 12.5, "pendenza": 30.0, "azimut": 180.0, "qualita": "buona",
+         "falde": [{"anello": [[LON, LAT, 9.0], [LON + 1e-4, LAT, 9.0], [LON, LAT + 1e-4, 12.5], [LON, LAT, 9.0]],
+                    "pendenza": 30.0, "orientamento": 180.0}], "fonte": "pst", "anno": 2012}
+    con = sqlite3.connect(f)
+    con.execute("UPDATE edifici SET tetto = ? WHERE fid = 1", (json.dumps(t),))
+    con.commit(); con.close()
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    p = next(x["properties"] for x in d["features"] if x["properties"].get("tetto"))
+    assert p["tetto"]["forma"] == "capanna" and p["gronda"] == 9.0 and p["colmo"] == 12.5
 
 
 def test_sagome_dbsn_con_altezze_lidar(client):
@@ -490,3 +521,41 @@ def test_intestazione_licenza_iride_latin1():
     r = E._rispondi({"type": "FeatureCollection", "features": [], "quote_dtm": True,
                      "sagome": {"licenza": "ODbL 1.0", "altezze_lidar": 1, "licenze_altezze": [lic.split("altezza ")[1].split(";")[0]]}})
     assert r.status_code == 200 and "IRIDE" in r.headers["x-licenza"]
+
+
+def test_piani_di_ogni_corpo(client):
+    """(10/12/2026) Ogni corpo ha `piani` = {n, interpiano, piano_terra, fonte, motivo} (edifici3d/piani.py): LiDAR p90 −
+    1,5 m, OSM building:levels prima della stima, capannone un piano; con `dbsn-piani` l'interpiano adattato alla sezione
+    ISTAT 2011, la sezione e l'attribuzione ISTAT."""
+    c, f = client
+    _misura(f, {1: 12.0, 2: 14.0, 3: 10.0})
+    from edifici3d import piani as PI
+    PI.aggiungi_colonne(f)
+    con = sqlite3.connect(f)
+    con.execute("UPDATE edifici SET sez_istat = '0790230000004', interpiano_stima = 3.6, piani_stima = 3 WHERE fid = 2")
+    con.commit(); con.close()
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    fs = {x["properties"]["id"]: x["properties"] for x in d["features"]}
+    assert all(set(p["piani"]) == {"n", "interpiano", "piano_terra", "fonte", "motivo"} for p in fs.values())
+    assert all("_interpiano_istat" not in p for p in fs.values())
+    a = fs["dbsn_CZ-1"]["piani"]                    # LiDAR 12 m → gronda 10,5 m → 3 piani
+    assert a["n"] == 3 and a["interpiano"] == 3.0 and "90° percentile − 1,5 m" in a["fonte"] and a["motivo"] is None
+    b = fs["dbsn_CZ-2"]                              # 14 − 1,5 = 12,5 m; interpiano della sezione 3,6 m → 3 piani (4 con 3 m)
+    assert b["sez_istat"] == "0790230000004"
+    assert b["piani"]["n"] == 3 and b["piani"]["interpiano"] == 3.6 and "sezione ISTAT 2011" in b["piani"]["fonte"]
+    assert fs["dbsn_CZ-3"]["piani"]["n"] == 1 and fs["dbsn_CZ-3"]["piani"]["motivo"].startswith("uso produttivo")
+    o = fs["dbsn_CZ-4"]["piani"]                     # building:levels = 3 da OSM
+    assert o["n"] == 3 and o["fonte"].startswith("OpenStreetMap building:levels") and o["interpiano"] == 2.9
+    assert d["piani_istat"]["corpi"] == 1 and "ISTAT, Censimento 2011" in d["piani_istat"]["attribuzione"]
+    assert "ISTAT, Censimento 2011" in d["attribuzione"]
+    # uguale alla funzione del sito per gli stessi corpi (la pagina la usa dove il server non manda i piani)
+    assert PI.piani_corpo({k: v for k, v in fs["dbsn_CZ-5"].items() if k != "piani"})["piani"] == fs["dbsn_CZ-5"]["piani"]["n"]
+
+
+def test_piani_senza_modulo(client, monkeypatch):
+    """Senza edifici3d.piani nell'immagine la risposta resta com'era (la pagina stima da sé) e la chiave interna sparisce."""
+    c, f = client
+    _misura(f, {1: 12.0})
+    monkeypatch.setattr(EO, "PI", None)
+    d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
+    assert all(not isinstance(x["properties"].get("piani"), dict) for x in d["features"]) and "piani_istat" not in d

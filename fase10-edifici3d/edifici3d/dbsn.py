@@ -102,7 +102,8 @@ SIGLA = re.compile(r"^[A-Z]{2}$")
 # sono. Tappa 3: fonte_lidar (aggiorna_schema, lidar_momento.py); tappa 4: h_ghsl (ghsl.py); tappa 2: altezze del DB
 # regionale (altezze_regionali.py). Una sola tupla per tutte.
 COLONNE_FACOLTATIVE = ("fonte_lidar", "h_ghsl", "h_regionale", "colmo_regionale", "quota_regionale", "fonte_regionale", "anno_regionale",
-                       "licenza_regionale", "corpi_regionali", "periodo_volo")
+                       "licenza_regionale", "corpi_regionali", "periodo_volo", "tetto",   # tetto: tetti_dsm.py
+                       "sez_istat", "piani_stima", "interpiano_stima")   # (10/12/2026) piani.py, comando dbsn-piani
 
 
 def nome_cella(lon: float, lat: float) -> str:
@@ -291,11 +292,13 @@ def stato_celle(file: Path, celle: list[str]) -> dict[str, dict]:
         return {}
     con = sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=30)
     try:
-        nuove = {"fonte", "fonti_provate"} <= set(_colonne(con, "celle_lidar"))   # tappa 3
-        q = (f"SELECT cella, stato, anno, quando, {'fonte, fonti_provate' if nuove else 'NULL, NULL'} FROM celle_lidar "
-             f"WHERE cella IN ({','.join('?' * len(celle))})")
-        return {c: {"stato": s, "anno": a, "quando": w, "fonte": f, "fonti_provate": p}
-                for c, s, a, w, f, p in con.execute(q, celle)}
+        col = set(_colonne(con, "celle_lidar"))
+        nuove = {"fonte", "fonti_provate"} <= col   # tappa 3
+        tetti = "tetti" in col                       # forma dei tetti (10/12/2026)
+        q = (f"SELECT cella, stato, anno, quando, {'fonte, fonti_provate' if nuove else 'NULL, NULL'}, "
+             f"{'tetti' if tetti else 'NULL'} FROM celle_lidar WHERE cella IN ({','.join('?' * len(celle))})")
+        return {c: {"stato": s, "anno": a, "quando": w, "fonte": f, "fonti_provate": p, "tetti": t}
+                for c, s, a, w, f, p, t in con.execute(q, celle)}
     finally:
         con.close()
 
@@ -711,7 +714,7 @@ def aggiorna_schema(file: Path) -> None:
     con = sqlite3.connect(file, timeout=60)
     try:
         for tab, col in (("edifici", "fonte_lidar"), ("celle_lidar", "fonte"), ("celle_lidar", "fonti_provate"),
-                         ("edifici", "periodo_volo")):
+                         ("edifici", "periodo_volo"), ("edifici", "tetto"), ("celle_lidar", "tetti")):
             if col not in _colonne(con, tab):
                 try:
                     con.execute(f"ALTER TABLE {tab} ADD COLUMN {col} TEXT")
@@ -750,6 +753,7 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
     `mb` e `secondi`)."""
     import shutil
     from . import lidar_momento as LM
+    from . import tetti_dsm as TD
     quando = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     aggiorna_schema(file)
     eds = sagome(file, [cella])
@@ -760,7 +764,9 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
         # (10/12/2026 sera) cella già fatta che torna in coda solo per fonti nuove di priorità più bassa (es. IRIDE dopo il
         # PST): si provano solo quelle, sulle sagome ancora senza altezza; le misure già fatte restano. Una fonte nuova
         # più prioritaria invece rifà tutto (la più recente vince).
-        if prec and prec.get("stato") == "fatto" and prec.get("fonti_provate"):
+        # (10/12/2026, forma dei tetti) una cella misurata senza la forma dei tetti, o con una versione vecchia delle regole,
+        # si rifà tutta una volta
+        if prec and prec.get("stato") == "fatto" and prec.get("fonti_provate") and prec.get("tetti") == TD.VERSIONE:
             gia = set(filter(None, prec["fonti_provate"].split(",")))
             nuove = [f for f in fonti if f["id"] not in gia]
             vecchie = [f["priorita"] for f in fonti if f["id"] in gia]
@@ -770,6 +776,7 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
                 gia = set()
     restano = list(eds) if not gia else [e for e in eds if e.get("h_lidar") is None]
     risultati: dict[int, tuple[dict, dict, dict]] = {}       # fid → (misura, fonte, meta)
+    tetti: dict[int, dict] = {}                              # fid → forma del tetto (tetti_dsm), dalla fonte che la copre
     provate, usate, errori, mb, t0 = [], [], [], 0.0, time.time()
     meta_principale: dict = {}
     for f in fonti:
@@ -787,6 +794,12 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
                 continue
             mb += meta.get("mb") or 0
             m = misura(meta["dtm"], meta["dsm"], restano, meta.get("crs"))
+            try:                                             # forma dei tetti sugli stessi raster (nessun download in più)
+                fm = TD.forme(meta["dtm"], meta["dsm"], restano, meta.get("crs"), m, tecnica=f.get("tecnica"),
+                              fonte=f["id"], anno=meta.get("anno") or f.get("anno"))
+            except Exception as e:   # noqa: BLE001 - la forma è un di più: l'altezza resta
+                log.warning("tetti %s cella %s: %s", f["id"], cella, e)
+                fm = {}
         except Exception as e:   # noqa: BLE001 - rete o servizio giù: si passa alla fonte successiva
             errori.append(f"{f['id']}: {e}")
             log.warning("LiDAR %s cella %s: %s", f["id"], cella, e)
@@ -802,11 +815,20 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
             vecchio = risultati.get(e["fid"])
             if v["coperta"] or vecchio is None:
                 risultati[e["fid"]] = (v, f, dict(meta, anno=anno))
+            if e["fid"] in fm and (v["coperta"] or e["fid"] not in tetti):
+                tetti[e["fid"]] = fm[e["fid"]]
             coperte += bool(v["coperta"])
         if coperte:
             usate.append(f["id"])
             meta_principale = meta_principale or dict(meta, anno=anno)
         restano = [e for e in restano if not (risultati.get(e["fid"]) and risultati[e["fid"]][0]["coperta"])]
+    if tetti:
+        con = sqlite3.connect(file, timeout=60)
+        try:
+            con.executemany("UPDATE edifici SET tetto = ? WHERE fid = ?", [(TD.in_json(t), fid) for fid, t in tetti.items()])
+            con.commit()
+        finally:
+            con.close()
     if gia:                                               # calcolo solo delle fonti nuove: la cella resta «fatto»
         con = sqlite3.connect(file, timeout=60)
         try:
@@ -825,7 +847,7 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
                 "anno": anni[-1] if anni else None, "edifici": len(eds), "con_altezza": len(prima_h | nuove_h),
                 "fonte": ",".join(dict.fromkeys(list(filter(None, (prec.get("fonte") or "").split(","))) + usate)),
                 "fonti_provate": ",".join(dict.fromkeys(list(filter(None, prec["fonti_provate"].split(","))) + ok)),
-                "mb": round(mb, 1), "secondi": round(time.time() - t0, 1), "solo_fonti_nuove": True}
+                "mb": round(mb, 1), "secondi": round(time.time() - t0, 1), "solo_fonti_nuove": True, "tetti": TD.VERSIONE}
         if errori:
             riga["errori"] = errori
         _segna(file, cella, riga)
@@ -835,7 +857,7 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
         raise RuntimeError(f"LiDAR della cella {cella} non calcolato: {'; '.join(errori)}")
     if not usate and not risultati:
         riga = {"stato": "non_disponibile", "quando": quando, "edifici": len(eds), "con_altezza": 0,
-                "fonti_provate": ",".join(provate)}
+                "fonti_provate": ",".join(provate), "tetti": TD.VERSIONE}
         _segna(file, cella, riga)
         return riga
     con = sqlite3.connect(file, timeout=60)
@@ -852,7 +874,7 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
             "data_volo": meta_principale.get("data_volo"), "anno": anni[-1] if anni else None,
             "edifici": len(eds), "con_altezza": sum(1 for v, _f, _m in risultati.values() if v["h"] is not None and v["coperta"]),
             "fonte": ",".join(usate), "fonti_provate": ",".join(provate), "mb": round(mb, 1),
-            "secondi": round(time.time() - t0, 1)}
+            "secondi": round(time.time() - t0, 1), "tetti": TD.VERSIONE, "con_tetto": len(tetti)}
     if errori:
         riga["errori"] = errori
     _segna(file, cella, riga)
@@ -896,9 +918,9 @@ def _segna(file: Path, cella: str, riga: dict) -> None:
     con = sqlite3.connect(file, timeout=60)
     try:
         con.execute("INSERT OR REPLACE INTO celle_lidar (cella, stato, tavola, data_volo, anno, edifici, con_altezza, quando, "
-                    "fonte, fonti_provate) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    "fonte, fonti_provate, tetti) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     (cella, riga["stato"], riga.get("tavola"), riga.get("data_volo"), riga.get("anno"), riga.get("edifici"),
-                     riga.get("con_altezza"), riga["quando"], riga.get("fonte"), riga.get("fonti_provate")))
+                     riga.get("con_altezza"), riga["quando"], riga.get("fonte"), riga.get("fonti_provate"), riga.get("tetti")))
         con.commit()
     finally:
         con.close()
@@ -946,6 +968,20 @@ def proprieta_altezza(e: dict) -> dict:
     if e.get("h_regionale") is not None:          # D2 (30/11/2026 pomeriggio): vale l'altezza regionale valida, poi il LiDAR
         from .altezze_regionali import con_misura_regionale
         p = con_misura_regionale(e, p)
+    if e.get("tetto"):                            # (10/12/2026) forma del tetto dal DSM (tetti_dsm.py)
+        import json
+        try:
+            t = json.loads(e["tetto"])
+        except (TypeError, ValueError):
+            t = None
+        if t:
+            p["tetto"] = t
+            # muri fino alla gronda misurata quando l'altezza è quella del rilievo (il 90° percentile sta vicino al colmo);
+            # con l'altezza del DB regionale (D2) la gronda resta quella regionale e la pagina sposta le falde
+            if p.get("origine_altezza") in ("pst_lidar", "lidar_regionale") and t.get("gronda") is not None:
+                p["gronda"] = t["gronda"]
+                if t.get("colmo") is not None and t["colmo"] > t["gronda"]:
+                    p["colmo"] = t["colmo"]
     return p
 
 

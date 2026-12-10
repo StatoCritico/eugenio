@@ -101,6 +101,8 @@ sito/
                     (unico indirizzo del servizio nel sito), CSV/PDF/Excel/ODS (sezione «Rete elettrica» qui sotto)
   edificio-cer.html Fotovoltaico › Comunità energetiche (in lavorazione): cer_sedi.js (sedi, aree convenzionali del GSE
                     dal vivo, cabine del comune, mappa) e analisi_pubbliche.js (energia condivisa)
+  orologio.js       orologio impostabile (10/12/2026): data, quadrante con lancette trascinabili, alba, tramonto e sole;
+                    per ora solo sopra la mappa di Modelli 3D (sezione qui sotto, regole in README_stile.md)
   collegamento.js   «Collegamento a questa simulazione» (20/11/2026): scelte della pagina nella query string, riquadro con
                     l'indirizzo e «Copia» in fondo al pannello; inventario delle pagine qui sotto, regole in README_stile.md
   atlante-meteo.html Clima e meteo › Atlante meteo dettagliato (06/12/2026, pubblicata con la versione 20261208b): atlante_meteo.js
@@ -119,6 +121,97 @@ Menu di tutte le pagine (il gruppo Patrimonio si chiama Territorio dal 17/11/202
 di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occupano tutta la larghezza dello schermo
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
+
+## Modelli 3D: orologio impostabile sopra la mappa (10/12/2026, richiesta di Paolo; versione dal coordinatore)
+
+- **Componente nuovo `orologio.js`** (`window.EUGENIO_OROLOGIO.crea(box, { giorno, minuti, posizione, sole })`), CSS in
+  `stile.css` (classi `.orologio-…`), regole in `README_stile.md` § «Orologio». Per ora **solo in Territorio › Modelli 3D**,
+  nel contenitore `#orologio-mappa` sopra la mappa; le pagine di Edificio e Fotovoltaico restano coi loro campi
+  (`#giorno` data, `#ora` cursore) e non hanno l'orologio.
+- **Data:** campo data, frecce giorno −/+, «Oggi», solstizi ed equinozi dell'anno scelto (istanti medi di Meeus, giusti
+  al giorno; nel 2026: 20/3, 21/6, 23/9, 21/12).
+- **Quadrante a 12 ore** con lancette delle ore e dei minuti trascinabili col mouse e col dito (`touch-action: none`
+  solo sul quadrante): la lancetta più vicina al puntatore (vicino al centro vince quella delle ore); i minuti oltre le 12
+  cambiano l'ora, l'ora oltre le 12 cambia metà del giorno, oltre la mezzanotte cambia il giorno. Minuti a passi di 1,
+  ore a passi di 5 minuti. **Scelta 12 ore + indicatore** invece del quadrante a 24 ore: la lettura è quella di un
+  orologio vero e la lancetta delle ore si muove di 30° all'ora (a 24 ore sarebbero 15°, meno precisi col dito);
+  mattina e pomeriggio si vedono in tre modi: interruttore «0–12 / 12–24» (`role="radiogroup"`), numeri del quadrante
+  (0 3 6 9 oppure 12 15 18 21) e arco giallo del giorno sul bordo (le ore di sole della metà mostrata); il fondo si
+  scurisce e compare la luna quando il sole è sotto l'orizzonte.
+- **Accanto:** ora in cifre sempre a 24 ore (campo di testo, non `type="time"` che segue la lingua del browser: «10:30»,
+  «10.30», «1030»; frecce su e giù ±15 minuti), «Ciclo del giorno» (`#anima`, spostato qui dal passo «Ombre e sole»),
+  alba e tramonto nel punto (zeri dell'altezza di `EUGENIO_EDIFICI.sole`: centro del disco sull'orizzonte con la
+  rifrazione, uno o due minuti dalle effemeridi che usano il bordo superiore), azimut (con il punto cardinale) e altezza
+  del sole. Punto: l'edificio in 3D o, senza edificio, il centro della mappa (ricalcolato a ogni `moveend`).
+- **Tastiera** sul quadrante (`role="slider"`, `aria-valuenow` in minuti, `aria-valuetext` «hh:mm del gg/mm/aaaa»,
+  etichetta e aiuto per i lettori di schermo): frecce ±15 minuti (sulla griglia dei quarti d'ora), Maiuscolo+frecce e
+  Pagina su/giù ±1 ora, Inizio 00:00, Fine 23:45.
+- **Collegamento col resto:** l'orologio emette `eugenio:ora` (`{ data: Date UTC, giorno, minuti, sole }`) al più una
+  volta per fotogramma (`requestAnimationFrame`); `edificio3d.js` scrive i campi **nascosti** `#giorno` e `#ora`
+  (restano `data-collegamento`: giorno e ora nel collegamento salvabile come prima) e manda `input` su `#ora`, che fa
+  `ombre()`: ombre a terra, luce della mappa e `window.EUGENIO_VISTA3D.impostaSole({ azimut, altezza, data })` se esiste
+  (vista three.js, altro ramo). Nel verso opposto `ombre()` rimette l'orologio sui campi (`imposta(…, { silenzioso: true })`):
+  così funzionano il ripristino dal collegamento e il «Ciclo del giorno». In Modelli 3D luce e `impostaSole` ci sono
+  anche senza edificio scelto (sole al centro della mappa); le ombre solo con l'edificio, come prima. `dataScelta()`
+  non è cambiata. Nuove: `puntoSole()`, `testoOmbre()`, `EUGENIO_EDIFICIO3D.orologio`.
+- **PNG e report:** con l'orologio, riga «Ombre e sole: gg/mm/aaaa alle hh:mm (ora italiana), sole a …° da nord e …°
+  sull'orizzonte.» nelle righe dell'immagine scaricata (`opzioniImmagine()` → `esporta_mappa.js`), nelle note del report
+  e nella didascalia della vista con l'ortofoto. Nelle pagine di Edificio niente riga (come prima).
+- **Telefono (≤ 860 px):** griglia con il quadrante (6,5 rem) accanto a ora e sole, data e solstizi sotto a tutta
+  larghezza; a 375 px niente scorrimento di lato.
+- **Piani dalla rotta OSM** (nota del coordinatore, stesso giorno): `numeroPiani()` legge `piani` sia intero sia oggetto
+  `{ n, interpiano, piano_terra, fonte, motivo }` (prima `+p.piani` dava NaN); l'oggetto resta in `pianiInfo` del corpo.
+- Prove: `tests/test_orologio_browser.py` (trascinamento col mouse e col dito, tastiera, ora scritta, data, solstizi,
+  alba e tramonto, collegamento riaperto, ombre, luce, `impostaSole` finta una volta per fotogramma, ciclo del giorno,
+  PNG e report, pagine di Edificio invariate, 375 px nei due temi); `test_collegamento_browser.py::test_pagine_3d`
+  sceglie giorno e ora con l'orologio in Modelli 3D.
+
+## Modelli 3D: vista three.js con tetti veri e finestre ipotetiche (10/12/2026, decisioni di Paolo; versione da fissare)
+
+Supera «Modelli 3D resta com'è» del 30/11 e, **solo in Modelli 3D**, «tetti tutti piani» del 09/11 c. Le pagine di Edificio
+e Fotovoltaico non cambiano (estrusioni di MapLibre, «Coperture» con la tegola, tetti scelti dall'utente).
+
+- **Livello three.js dentro MapLibre** (`sito/vista3d.js`, livello «custom» `vista3d`; three.js 0.186.1 MIT in
+  `sito/lib/three/`, scaricato con `import()` solo alla prima vista 3D). Lo carica solo `modelli3d.html`, che lo accende con
+  `<main data-vista3d="three">`; `edificio3d.js` ha solo pochi agganci (`V3.collega`, `V3.aggiorna` in `ridisegna`,
+  `entra3d`, `esci3d`, colori e pubblici, `V3.nascosti()` nei filtri delle estrusioni, `V3.impostaSole` in `ombre()`).
+  Attivo **da zoom 15** sui corpi caricati per il 3D (edificio scelto e vicini, o la zona di «Genera il 3D», entro 320 m):
+  le loro estrusioni (`corpi*`, `scelto`, `tetti-vicini`, `falde`, `pubblici-3d`) si nascondono con un filtro; più lontano
+  restano le estrusioni. Una sola geometria e un solo materiale (Lambert con lo shader modificato in `onBeforeCompile`).
+  Clic e Maiuscolo + clic: livello invisibile `pick3d` (fill-extrusion con opacità 0) con le sagome dei corpi disegnati,
+  letto con `queryRenderedFeatures` come prima. L'immagine scaricata la copia dal canvas (stesso contesto WebGL).
+- **Tetti in Modelli 3D: solo stime** (`applicaTettoStimato`), dal contratto `corpo.tetto` della rotta del server (fase 10
+  `tetti_dsm.py`): falde `[{anello: [[lon, lat, z]]}]` (z sopra il piede della sagoma intera, traslate di
+  `corpo.gronda − tetto.gronda` se le due gronde differiscono) → falde inclinate vere (pendenza e orientamento dal piano ai
+  minimi quadrati, per tabelle, FV e report); forma `piano` o `motivo` → piano dal rilievo (motivo nella scheda); `pezzi`
+  → un volume per pezzo con la sua gronda, il suo tetto, i suoi volumi e i suoi piani; `volumi` → parallelepipedi senza
+  finestre; `una_falda_appoggiata` → niente finestre sul lato alto (`appoggio.lato`). Forme dei capannoni (21:36): `shed`, `capanne_ripetute`, `botte`, `botti_ripetute` (strisce piane come le altre falde; nello shed il salto verticale tra due strisce è chiuso da una parete color vetro tenue; mai finestre); nomi leggibili nella scheda («shed», «capanne ripetute», «volta a botte», «volte a botte ripetute», «a L/T/U o a corte (rettangoli)», «padiglione su pianta qualsiasi», «una falda appoggiata»). Senza `tetto`: colmo DBTR > gronda →
+  capanna o padiglione con `faldeStimate`, altrimenti piano. Muri chiusi fino alle falde (timpani) e chiusure verticali
+  sotto i lati di falda interni alla pianta (falde che non combaciano, ali con un timpano contro un'altra falda); sotto le
+  falde un piano di servizio 0,3 m sotto la gronda. Sotto la mappa e nell'immagine: «Tetti: N con falde stimate dal
+  rilievo, M piani (con volumi tecnici), K stimati dal colmo DBTR, P senza rilievo»; nella tabella dei corpi la fonte
+  («tetto a una falda, falde stimate dal DSM <fonte, anno>, qualità …», «stimato dal colmo DBTR», «piano (senza rilievo)»).
+- **Finestre ipotetiche** (shader scritto da zero, niente texture): per piano superficie finestrata = superficie in pianta
+  ÷ 8 (DM 5/7/1975), finestre 1,20 × 1,50 m con davanzale a 0,90 m, campate regolari centrate sui soli tratti dei lati non
+  in aderenza ad altre sagome (stesso edificio o vicini, 30 cm e 5°), campata almeno 2 m, quota vetrata al più del 35 %
+  dell'interpiano; piano terra: 40 % porte-finestre/vetrine fino a terra (scelta fissa dal numero della campata); marcapiani
+  leggeri; sotto il pixel il disegno diventa la sua media. Niente finestre su capannoni, tettoie, produttivi, monumentali
+  (DBSN `edifc_mon` = 01, `piani.n` null), chiese e luoghi di culto, corpi sotto 2,5 m. Piani: `corpo.piani` come oggetto
+  `{n, interpiano, piano_terra, fonte, motivo}` (in `c.pianiDato`; `c.piani` resta il numero della tabella), poi
+  `EUGENIO_EDIFICI.pianiCorpo`/`pianiStimati` se ci sono, altrimenti il **segnaposto** gronda ÷ 3 m (marcato in
+  `vista3d.js`). Casella «Finestre (stima)» nei Livelli della mappa, accesa in partenza, nel collegamento (`finestre=0/1`);
+  legenda «Finestre ipotetiche: 1/8 della superficie in pianta per piano, piani stimati dall'altezza di gronda; non rilevate».
+- **Luce e notte**: `window.EUGENIO_VISTA3D.impostaSole({azimut, altezza, data})` (gradi, azimut da nord); la chiama
+  `ombre()` dai campi Giorno e Ora (e l'orologio sopra la mappa). Luce direzionale dal sole, ombre portate sui volumi
+  (shadow map 2048, 1024 sui telefoni, ricalcolata solo quando cambiano sole o edifici); con la mappa piatta anche a terra
+  (e lo strato `ombre` si nasconde), con il terreno 3D a terra restano le ombre di `ombre()`. Sotto −2° le finestre
+  cominciano ad accendersi (luce gialla calda), sotto −6° sono accese, circa il 30 % resta spento (scelta fissa).
+- **Coperture tolta da Modelli 3D** (tegola, Inclinazione, Reset piani, Esporta/Importa tetti, tetti scelti dall'utente):
+  resta nelle pagine Edificio e Fotovoltaico. Passi rinumerati (Corpi è il 4); aiuti, report (`tetti.stimati`,
+  `tetti.finestre`), immagine e nota sotto la mappa aggiornati.
+- Prove: `tests/test_vista3d_browser.py` (vista solo in Modelli 3D, tetti stimati, pezzi, volumi, Coperture solo in
+  Edificio, finestre assenti su capannoni e monumentali, finestre accese di notte, casella e collegamento, clic e
+  Maiuscolo + clic, PNG con il livello; schermate giorno/notte, tema scuro e chiaro, in `/tmp/vista3d_*.png`).
 
 ## Sitografia: DSM e DTM IRIDE dell'ASI (10/12/2026, `?v=20261210h`, release `v2026.12.10h`)
 
@@ -2444,3 +2537,17 @@ non cambia.
   e sagome regionali la fa il server (README della fase 4, § Sagome DBSN).
 - Prova `tests/test_mappe_browser.py::test_dbsn_chiesto_a_imola_non_a_rimini`: a Rimini (archivio DBTR) nessuna richiesta
   alla rotta, a Imola sì, con le sagome DBSN mostrate.
+
+## Piani stimati per corpo (10/12/2026; versione del sito la decide il coordinatore)
+
+- **`edifici_calcoli.js`**, in fondo al file (blocco a parte che si aggiunge a `EUGENIO_EDIFICI`): `REGOLE_PIANI` (copia di
+  `fase10-edifici3d/fonti/piani.toml`), `pianiStimati(gronda, uso, tipoEdificio, monumentale, area, opz)` →
+  `{piani, interpiano, piano_terra, motivo, fonte}`, `pianiCorpo(proprietà, {pianiUtente, interpianoSezione})` con la
+  precedenza utente (Patrimonio) → OSM `building:levels` → stima, `grondaPerPiani` (gronda misurata sul tetto → altezza
+  del DB regionale → LiDAR p90 − 1,5 m), `calibraInterpiano` (interpiano adattato alla distribuzione ISTAT 2011 E17–E20 di
+  una sezione). Gemella di `fase10-edifici3d/edifici3d/piani.py`: `fase10-edifici3d/tests/test_piani.py` controlla in
+  node che la costante sia uguale al TOML e che i numeri coincidano. La rotta `/api/edifici/osm` manda già
+  `piani: {n, interpiano, piano_terra, fonte, motivo}` per ogni corpo (README della fase 4); per gli archivi dei comuni la
+  pagina usa `pianiCorpo`. Il disegno di finestre e marcapiani (in `edificio3d.js`) legge questi numeri.
+- **Sitografia**: voce «ISTAT – Censimento 2011 per sezione» (CC BY 4.0) in «Territorio e dati aperti».
+- Le pagine includono `edifici_calcoli.js?v=20261210h`: il numero va cambiato alla pubblicazione.

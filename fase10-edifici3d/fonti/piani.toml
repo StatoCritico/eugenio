@@ -1,0 +1,92 @@
+# Regole della stima dei piani fuori terra di ogni corpo (10/12/2026, decisione di Paolo).
+#
+# Nessuna fonte dà i piani su larga scala (DBSN senza il campo, OSM `building:levels` sullo 0,6–3 % degli edifici): i piani
+# si stimano dalla GRONDA e dall'interpiano, e nei residenziali l'interpiano si controlla con la distribuzione dei piani
+# del Censimento ISTAT 2011 della sezione (variabili E17–E20). Stesse regole in Python (`edifici3d/piani.py`) e nel sito
+# (`fase5-sito/sito/edifici_calcoli.js`, `pianiStimati`, costante REGOLE_PIANI): `tests/test_piani.py` controlla che la
+# costante del sito sia uguale a questo file e che le due funzioni diano gli stessi numeri.
+#
+#   piani = 1 + arrotonda((gronda − sovralzo − piano_terra) ÷ interpiano), almeno 1
+#   arrotonda(x) = parte intera di (x + 1 − frazione_minima + tolleranza): l'ultimo piano conta se c'è almeno
+#   `frazione_minima` della sua altezza (0,5 = arrotondamento normale, metà verso l'alto in tutti e due i linguaggi)
+
+versione = "2026-12-10"
+sovralzo = 0.3              # m: piano terra sopra il terreno (stesso valore di modello.SOVRALZO)
+frazione_minima = 0.5       # quota dell'interpiano che fa contare l'ultimo piano
+tolleranza = 1e-6           # contro gli errori di virgola mobile (stesso risultato in Python e JavaScript)
+gronda_minima = 1.5         # m: sotto, nessuna stima (corpo senza altezza utile)
+area_minima = 4.0           # m²: sotto, nessuna stima (pezzo di sagoma)
+
+# Gronda per la stima, in ordine:
+#   1. gronda misurata sul tetto dal DSM (`tetto.gronda`, quando c'è);
+#   2. altezza di un DB topografico regionale (DBTR, DBGT: è già la gronda) o di un'altra fonte non LiDAR p90;
+#   3. altezza LiDAR al 90° percentile − correzione: il p90 di DSM − DTM sui tetti a falde sta vicino al colmo. Confronti
+#      sulle stesse sagome: Rimini (07/11/2026) H_UVL del DBTR = mediana del tetto LiDAR − 1,2 m (~gronda); Lodi
+#      (30/11/2026) h_regionale (DBGT, gronda) − h_lidar (PST, p90) mediana −1,7 m. Correzione dichiarata: −1,5 m.
+[gronda]
+correzione_p90 = 1.5
+origini_p90 = ["pst_lidar", "lidar_regionale", "pnrr_lidar"]
+testo_p90 = "90° percentile di DSM"     # anche le fonti dell'altezza che lo dicono nel testo
+
+# Categorie: interpiano (m) e altezza del piano terra (m; vuota = uguale all'interpiano). `calibrabile`: l'interpiano
+# si può adattare alla sezione ISTAT (solo le abitazioni: E17–E20 contano gli edifici residenziali).
+[categoria.residenziale]
+interpiano = 3.0
+calibrabile = true
+
+[categoria.commerciale]
+interpiano = 3.2
+piano_terra = 4.0
+
+[categoria.servizi]          # servizi pubblici generici: piano terra alto
+interpiano = 3.5
+piano_terra = 4.0
+
+[categoria.uffici]
+interpiano = 3.5
+
+[categoria.scuola]
+interpiano = 3.5
+
+[categoria.ospedale]
+interpiano = 3.5
+piano_terra = 4.0
+
+[categoria.altro]            # uso sconosciuto: come le abitazioni (la maggior parte degli edifici), adattabile
+interpiano = 3.0
+calibrabile = true
+
+# Uso del corpo → categoria. Gli usi non elencati vanno in «altro».
+[usi]
+residenziale = "residenziale"
+commerciale = "commerciale"
+uffici = "uffici"
+scuola = "scuola"
+ospedale = "ospedale"
+servizi = "servizi"
+
+# Un solo piano, qualunque sia la gronda: usi produttivi e sportivi, tettoie e simili (anche dal tipo di edificio)
+[un_piano]
+usi = ["capannone", "industriale", "palestra"]
+tipi = ["industrial", "capannone", "tettoia", "hangar", "serra", "cabina", "tribuna", "palazzo dello sport",
+        "baracca", "box", "autorimessa"]
+
+# Nessuna stima: monumenti, chiese e luoghi di culto (navate, volte e campanili non hanno piani regolari)
+[nessuna_stima]
+usi = ["culto", "religioso", "monumentale"]
+tipi = ["chiesa", "cattedrale", "basilica", "duomo", "campanile", "cappella", "santuario", "oratorio", "moschea",
+        "sinagoga", "tempio", "monument", "castello", "rocca", "mausoleo", "teatro", "culto"]
+# codici d'uso del catalogo nazionale dei DB topografici (edi_uso del DBSN, prime due cifre): 05 = luogo di culto
+codici_uso = ["05"]
+
+# Calibrazione per sezione di censimento (ISTAT 2011, E17–E20: edifici residenziali con 1, 2, 3, 4 o più piani)
+[calibrazione]
+interpiano_min = 2.8
+interpiano_max = 3.6
+passo = 0.05
+minimo_corpi = 5            # corpi residenziali con la gronda nella sezione
+minimo_edifici = 5          # edifici residenziali ISTAT nella sezione (E17 + E18 + E19 + E20)
+soglia = 0.30               # scarto (somma dei |differenze| delle quote delle 4 classi, 0–2) oltre il quale si adatta
+miglioramento_minimo = 0.05 # l'interpiano nuovo vale solo se lo scarto scende almeno di tanto
+fonte = "interpiano adattato alla sezione ISTAT"
+attribuzione = "Fonte: ISTAT, Censimento 2011, dati per sezione di censimento (CC BY 4.0)"

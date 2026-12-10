@@ -71,6 +71,11 @@ misura dell'edificio» nella fonte dell'altezza e in `ghsl` della risposta. Sago
 GeoPackage (colonna `h_ghsl`, `edifici3d dbsn-ghsl`); sagome regionali, edifici OSM e GeoPackage senza la colonna: dal
 raster del server (GHSL_FILE, /dati/ghsl, ~7 MB), se c'è. Valori fuori 2–80 m o nulli → 9 m. GHSL=false lo spegne.
 
+**Piani di ogni corpo** (10/12/2026, decisione di Paolo; `edifici3d/piani.py`, `fonti/piani.toml`): dopo tutte le altezze
+`con_piani` mette in ogni corpo `piani` = {n, interpiano, piano_terra, fonte, motivo} (OSM building:levels → stima dalla
+gronda, LiDAR p90 − 1,5 m; nelle sagome DBSN con `dbsn-piani` l'interpiano adattato alla sezione ISTAT 2011, con
+`sez_istat` e `piani_istat` nella risposta).
+
 **OSM in sottofondo nelle province DBSN** (01/12/2026, prove di Paolo): senza la copia OSM della cella la rotta risponde
 subito con le sagome DBSN (senza prendere il turno di Overpass) e mette la cella in una coda in sottofondo (un filo, al più
 OSM_CODA_MAX celle, stesso turno, pausa, tetto e copia); la risposta lo dice in `osm` (`in_arrivo`, `riprova_s`) con
@@ -119,6 +124,12 @@ try:                                    # registro delle fonti LiDAR sul momento
 except ImportError as e:                # pragma: no cover
     LM = None
     log.warning("edifici3d.lidar_momento non disponibile: %s", e)
+
+try:                                    # (10/12/2026) piani stimati per corpo (regole in /app/fonti/piani.toml)
+    from edifici3d import piani as PI
+except ImportError as e:                # pragma: no cover
+    PI = None
+    log.warning("edifici3d.piani non disponibile: %s", e)
 
 CELLA = 0.002
 ITALIA = (6.6, 35.4, 18.6, 47.1)
@@ -523,10 +534,22 @@ def fonti_nuove(cella: str, s: dict) -> list[str]:
         return []
     provate = set(filter(None, str(s.get("fonti_provate") or "pst").split(",")))
     try:
-        return [v["id"] for v in LM.fonti_per_cella(cella) if v["id"] not in provate]
+        nuove = [v["id"] for v in LM.fonti_per_cella(cella) if v["id"] not in provate]
+        # (10/12/2026) cella misurata senza la forma dei tetti (o con regole vecchie): torna in coda una volta
+        if s.get("stato") == "fatto" and "tetti" in s and s.get("tetti") != _versione_tetti():
+            nuove.append("forma dei tetti")
+        return nuove
     except Exception as e:   # noqa: BLE001 - registro illeggibile: si resta su quello che c'è
         log.warning("registro LiDAR: %s", e)
         return []
+
+
+def _versione_tetti() -> str | None:
+    try:
+        from edifici3d.tetti_dsm import VERSIONE
+        return VERSIONE
+    except Exception:   # noqa: BLE001 - fase 10 vecchia: nessuna forma dei tetti
+        return None
 
 
 def accoda_lidar(file: Path, celle: list[str]) -> int:
@@ -640,6 +663,10 @@ def con_sagome_dbsn(d: dict) -> dict:
                 lic_reg[e["licenza_regionale"]] = True
         p.update(extra)
         p["fonte_sagoma_dbsn"] = e.get("fonte_dbsn")
+        if e.get("sez_istat"):                           # (10/12/2026) dbsn-piani: sezione ISTAT 2011 e interpiano adattato
+            p["sez_istat"] = e["sez_istat"]
+            if e.get("interpiano_stima") is not None:
+                p["_interpiano_istat"] = e["interpiano_stima"]
         if "h_ghsl" in e:                                # tappa 4: valore GHSL già campionato (si usa in con_altezze_ghsl)
             p["_h_ghsl"] = e["h_ghsl"]
     DB.altezze_da_vicini_lidar(u["features"])
@@ -861,8 +888,41 @@ def avvia_osm(lo: float, la: float, nome: str) -> str:
     return "in_arrivo"
 
 
+def con_piani(d: dict) -> dict:
+    """(10/12/2026) Piani di ogni corpo, dopo tutte le altezze: `piani` diventa {n, interpiano, piano_terra, fonte, motivo}
+    (edifici3d/piani.py: utente → OSM building:levels → stima dalla gronda; nelle sagome DBSN con `dbsn-piani` l'interpiano
+    adattato alla sezione ISTAT 2011). Toglie sempre la chiave interna `_interpiano_istat`. La pagina, senza questo
+    oggetto (archivi dei comuni), calcola lo stesso con `pianiCorpo` di edifici_calcoli.js."""
+    fs = d.get("features") or []
+    istat = 0
+    for f in fs:
+        p = f.get("properties")
+        if p is None:
+            continue
+        ips = p.pop("_interpiano_istat", None)
+        if PI is None or isinstance(p.get("piani"), dict):
+            continue
+        try:
+            e = PI.piani_corpo(p, interpiano_sezione=ips)
+        except Exception as x:   # noqa: BLE001 - un corpo strano non ferma la risposta: la pagina stima da sé
+            log.warning("piani del corpo %s: %s", p.get("id"), x)
+            continue
+        p["piani"] = {"n": e["piani"], "interpiano": e["interpiano"], "piano_terra": e["piano_terra"], "fonte": e["fonte"],
+                      "motivo": e["motivo"]}
+        if e["fonte"] and "ISTAT" in e["fonte"]:
+            istat += 1
+    if istat and PI is not None:
+        k = PI.regole()["calibrazione"]
+        d["piani_istat"] = {"corpi": istat, "attribuzione": k["attribuzione"], "licenza": "CC BY 4.0",
+                            "nota": f"{k['fonte']} 2011 (distribuzione dei piani degli edifici residenziali, E17–E20)"}
+        if d.get("attribuzione") and "ISTAT" not in d["attribuzione"]:
+            d["attribuzione"] = f"{d['attribuzione']}; piani: {k['attribuzione']}"
+    return d
+
+
 def _rispondi(risposta: dict) -> JSONResponse:
     risposta = con_altezze_ghsl(risposta)                # tappa 4: GHSL dopo i vicini, prima dei 9 m
+    risposta = con_piani(risposta)                       # (10/12/2026) piani dopo tutte le altezze
     if "quote_dtm" not in risposta:
         risposta = con_quote(risposta)                  # 09/11/2026 b: anche gli edifici OSM alla quota del terreno
     s = risposta.get("sagome") or {}

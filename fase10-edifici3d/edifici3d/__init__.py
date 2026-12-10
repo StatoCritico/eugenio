@@ -16,6 +16,7 @@ Moduli:
   regioni   fonti per regione (fonti/regioni.toml): controllo delle regole, riepilogo, prova dal vivo (Fase E)
   zornade   altezze di Zornade da un estratto consegnato → archivio ODbL separato, confronto con le altezze CC BY (Fase E)
   analisi   aggancio facoltativo al modulo privato delle analisi 5 e 7–13 (Fase E)
+  piani     piani stimati dalla gronda, interpiano adattato alla sezione ISTAT 2011 (10/12/2026, fonti/piani.toml)
 
 Le fonti delle ortofoto servite dal proxy del server stanno in `ortofoto/*.toml` (una per regione), lette da
 fase4-server/servizio/ortofoto.py.
