@@ -478,3 +478,15 @@ def test_fuori_dal_dbsn_si_aspetta_overpass(lento):
     th.join(10)
     d = risultato["r"].json()
     assert risultato["r"].status_code == 200 and "osm" not in d and "sagome" not in d and len(chiamate) == 1
+
+
+def test_intestazione_licenza_iride_latin1():
+    """(10/12/2026 sera) Licenza IRIDE col trattino lungo nell'intestazione X-Licenza: prima 500 (UnicodeEncodeError)."""
+    from servizio import edifici_osm as E
+    lic = "ODbL 1.0; altezza Licenza d'uso IRIDE dell'ASI – prodotto derivato (art. 10); CC BY 4.0"
+    h = E.intestazione_latin1(lic)
+    h.encode("latin-1")
+    assert h == "ODbL 1.0; altezza Licenza d'uso IRIDE dell'ASI - prodotto derivato (art. 10); CC BY 4.0"
+    r = E._rispondi({"type": "FeatureCollection", "features": [], "quote_dtm": True,
+                     "sagome": {"licenza": "ODbL 1.0", "altezze_lidar": 1, "licenze_altezze": [lic.split("altezza ")[1].split(";")[0]]}})
+    assert r.status_code == 200 and "IRIDE" in r.headers["x-licenza"]
