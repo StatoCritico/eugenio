@@ -832,6 +832,12 @@ table.confronto-cti thead th:last-child small { font-weight: 400; }
 .grafico-apri { position: absolute; top: 0; right: 0; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0;
   border: 1px solid var(--linea); border-radius: var(--r); background: var(--foglio); color: var(--tenue); cursor: pointer; z-index: 1; }
 .grafico-apri svg { width: 16px; height: 16px; }
+/* (10/12/2026) Flussi e carichi: «stessa vista nell'altra metà», accanto alla freccina del riquadro; col telefono no */
+.grafico-propaga { position: absolute; top: 0; right: 38px; display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 1px solid var(--linea); border-radius: var(--r); background: var(--foglio); color: var(--tenue); cursor: pointer; z-index: 1; font: 600 1rem/1 var(--testo, inherit); }
+.grafico-propaga:hover { color: var(--primario); border-color: var(--primario); background: var(--rialzo); }
+.grafico-propaga:focus-visible { outline: 3px solid var(--inchiostro); outline-offset: 2px; }
+@media (max-width: 860px) { .grafico-propaga { display: none; } }
 .grafico-apri:hover { color: var(--primario); border-color: var(--primario); background: var(--rialzo); }
 .grafico-apri:focus-visible { outline: 3px solid var(--inchiostro); outline-offset: 2px; }
 .grafico svg.osservabile { cursor: crosshair; }
@@ -1943,7 +1949,7 @@ svg.zoom-proprio.trascina { cursor: grabbing; }
 .riquadro-corpo svg.zoom-proprio * { vector-effect: none; }
 .pagina-carichi .nota-zona-fonti { margin: var(--s2) 0; max-width: 90ch; }
 .pagina-carichi .legenda i.linea { background: none; }
-.pagina-carichi .carichi-regole li { max-width: 90ch; }
+.pagina-carichi .carichi-regole li, .pagina-carichi .carichi-regole > .aiuto { max-width: none; }   /* 10/12/2026: tutta la larghezza */
 /* (22/11/2026) finestra dei due grafici delle fonti, caselle per fonte, fonti spente col colore dello sfondo */
 .carichi-finestra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: var(--s3) 0 0; }
 .carichi-finestra .filtri { margin: 0; gap: var(--s1) var(--s2); }
@@ -2008,7 +2014,7 @@ svg .carichi-vuoto { fill: var(--tenue); font-size: 14px; }
 }
 @media (max-width: 860px) { .strumento.carichi-meta { display: block; } .carichi-lato { padding: 0; } .carichi-lato[data-lato="1"] { border-left: 0; border-top: 2px solid var(--linea); margin-top: var(--s5); } }
 .pagina-carichi .carichi-meta[hidden], .pagina-carichi .carichi-due-meta-nota[hidden], .pagina-carichi .minimappa-con-legenda[hidden] { display: none; }
-.carichi-due-meta-nota { margin: 0; max-width: 60ch; flex: 1 1 28rem; }
+.pagina-carichi .carichi-due-meta-nota { margin: 0; max-width: none; flex: 1 1 100%; }   /* 10/12/2026: tutta la larghezza, le zone sotto */
 /* (10/12/2026) una riga sola prima delle due metà: nota e zone delle metà */
 .carichi-riga-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: var(--s3) 0 var(--s2); }
 .pagina-carichi .carichi-riga-meta[hidden] { display: none; }

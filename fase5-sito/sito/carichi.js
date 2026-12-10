@@ -128,8 +128,25 @@
 
   // cfg.gruppo = { vista, grafici: [], suCambio() }: grafici con la stessa vista (i due delle fonti, 22/11/2026): zoom,
   // trascinamento, tasti e doppio clic in uno spostano anche gli altri; suCambio() dopo ogni cambio della vista.
+  // (10/12/2026, 12:57, Paolo) «stessa vista nell'altra metà»: zoom e posizione del grafico `chiave` della metà `da` nel
+  // grafico corrispondente dell'altra metà, senza cambiarne il periodo. Profilo (ore del giorno): stessa vista. Curva di
+  // durata: stessa parte del dominio (le due metà possono avere periodi lunghi in modo diverso). Grafici nel tempo: stesso
+  // scostamento dall'inizio del periodo e stessa durata (gli stessi giorni di un altro anno o mese, se i periodi partono
+  // dallo stesso giorno). Vista intera → vista intera.
+  function propagaVista(da, chiave) {
+    const verso = D.lati.find((L) => L !== da);
+    const a = da.grafici[chiave], b = verso && verso.grafici[chiave];
+    if (!a || !b) return;
+    const v = a.vista;
+    if (!v) { b.reset(); return; }
+    const [d0, d1] = a.dominio(), [e0, e1] = b.dominio();
+    if (chiave === "profilo") b.imposta(v[0], v[1]);
+    else if (chiave === "durata") { const f = (e1 - e0) / (d1 - d0); b.imposta(e0 + (v[0] - d0) * f, e0 + (v[1] - d0) * f); }
+    else b.imposta(e0 + (v[0] - d0), e0 + (v[1] - d0));
+  }
+
   function grafico(box, cfg) {
-    const gr = { cfg, copie: new Set() };
+    const gr = { cfg, copie: new Set(), lato: cfg.lato, propaga: cfg.propaga };
     const gruppo = cfg.gruppo || null;
     let propria = null;
     Object.defineProperty(gr, "vista", { get: () => (gruppo ? gruppo.vista : propria), set: (x) => { if (gruppo) gruppo.vista = x; else propria = x; } });
@@ -152,6 +169,18 @@
     gr.imposta = imposta;
     gr.zoom = (f, xData) => { const [a, b] = vista(); const x = xData === undefined ? (a + b) / 2 : xData; imposta(x - (x - a) / f, x + (b - x) / f); };
     gr.monta = (dest, mis) => {
+      // (10/12/2026, 12:57, Paolo) pulsante che porta zoom e posizione nel grafico affiancato dell'altra metà (solo nella
+      // pagina e solo con due metà affiancate: col telefono è nascosto dal CSS)
+      if (gr.propaga && !(mis && mis.riquadro)) {
+        const sx = !gr.lato;
+        const b = h("button", "grafico-propaga");
+        b.type = "button";
+        b.textContent = sx ? "→" : "←";
+        const t = `Stessa vista nel grafico ${sx ? "a destra" : "a sinistra"}: zoom e posizione, senza cambiare il periodo dell'altra metà`;
+        b.title = t; b.setAttribute("aria-label", t);
+        b.addEventListener("click", gr.propaga);
+        dest.prepend(b);
+      }
       const W = Math.max(280, (mis && mis.larghezza) || box.clientWidth || 720);
       const H = mis && mis.riquadro ? mis.altezza : Math.round(limita(W * 0.4, 230, 340));
       const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": cfg.titolo(), class: "zoom-proprio", tabindex: "0" }, dest);
@@ -1205,12 +1234,13 @@
       $("nota-zona-fonti").hidden = st.zona === "ITA" || S.zonaFonti;
       const g = st.grafici, periodo = `${st.da}|${st.a}`;
       if (!g.profilo) {
-        g.profilo = grafico($("grafico-profilo"), cfgProfilo());
-        g.durata = grafico($("grafico-durata"), cfgDurata());
-        g.assoluti = grafico($("grafico-assoluti"), cfgAssoluti());
-        g.fonti = grafico($("grafico-fonti"), cfgFonti());
+        const conVista = (cfg, chiave) => Object.assign(cfg, { lato: st.k, propaga: () => propagaVista(st, chiave) });
+        g.profilo = grafico($("grafico-profilo"), conVista(cfgProfilo(), "profilo"));
+        g.durata = grafico($("grafico-durata"), conVista(cfgDurata(), "durata"));
+        g.assoluti = grafico($("grafico-assoluti"), conVista(cfgAssoluti(), "assoluti"));
+        g.fonti = grafico($("grafico-fonti"), conVista(cfgFonti(), "fonti"));
         if (conIntensita()) {
-          g.intensita = grafico($("grafico-intensita"), cfgIntensita());
+          g.intensita = grafico($("grafico-intensita"), conVista(cfgIntensita(), "intensita"));
           fattoriTesto();
           const box = $("grafico-intensita");
           box.addEventListener("pointerleave", () => { if (st.ci) mostraOra(st.oraScelta ?? oraPredefinita(), false); });

@@ -564,6 +564,38 @@ def test_meta_allineate_dopo_lo_zoom(browser, base, dati):
     assert errori == []
 
 
+def test_stessa_vista_nell_altra_meta(browser, base, dati):
+    """(10/12/2026, 12:57, Paolo) in ogni grafico un pulsante porta zoom e posizione nel grafico affiancato, senza cambiare
+    il periodo dell'altra metà: nei grafici nel tempo stesso scostamento dall'inizio del periodo; vista intera → intera.
+    Nota «La pagina è divisa…» e «Come leggere i grafici» a tutta larghezza."""
+    pg, errori = _due(browser, base, dati, "?da2=2026-01-01")
+    vista = lambda k, c: pg.evaluate(f"(() => {{ const g = window.EUGENIO_CARICHI.lati[{k}].grafici.{c}; return [g.vista, g.dominio()]; }})()")
+    assert pg.locator("#grafico-fonti .grafico-propaga").inner_text() == "→"
+    assert pg.locator("#grafico-fonti-2 .grafico-propaga").inner_text() == "←"
+    assert pg.locator("#grafico-profilo .grafico-propaga").count() == 1 and pg.locator("#grafico-durata-2 .grafico-propaga").count() == 1
+    periodo_dx = pg.evaluate("[window.EUGENIO_CARICHI.lati[1].da, window.EUGENIO_CARICHI.lati[1].a]")
+    # grafico nel tempo: zoom a sinistra, poi il pulsante
+    pg.evaluate("(() => { const g = window.EUGENIO_CARICHI.lati[0].grafici.fonti, [a, b] = g.dominio(); g.imposta(a + 2 * 86400000, a + 5 * 86400000); })()")
+    pg.locator("#grafico-fonti .grafico-propaga").click()
+    (v0, d0), (v1, d1) = vista(0, "fonti"), vista(1, "fonti")
+    assert v1 and abs((v1[0] - d1[0]) - (v0[0] - d0[0])) < 1000 and abs((v1[1] - v1[0]) - (v0[1] - v0[0])) < 1000
+    assert pg.evaluate("[window.EUGENIO_CARICHI.lati[1].da, window.EUGENIO_CARICHI.lati[1].a]") == periodo_dx
+    assert "finestra2=" in pg.url
+    # profilo: stessa vista, da destra a sinistra
+    pg.evaluate("window.EUGENIO_CARICHI.lati[1].grafici.profilo.imposta(6, 12)")
+    pg.locator("#grafico-profilo-2 .grafico-propaga").click()
+    assert vista(0, "profilo")[0] == [6, 12]
+    # vista intera → intera
+    pg.evaluate("window.EUGENIO_CARICHI.lati[0].grafici.fonti.reset()")
+    pg.locator("#grafico-fonti .grafico-propaga").click()
+    assert vista(1, "fonti")[0] is None
+    # a tutta larghezza
+    larga = lambda sel: pg.eval_on_selector(sel, "(e) => e.getBoundingClientRect().width")
+    assert larga(".carichi-regole li") > 0.85 * larga(".carichi-regole")
+    assert larga(".carichi-due-meta-nota") > 0.95 * larga(".carichi-riga-meta")
+    assert errori == []
+
+
 def test_energia_rinnovabile(browser, base, dati):
     """(22/11/2026 c, Paolo) sesto riquadro di «Valori del periodo»: energia da fonti rinnovabili e quota sulla
     produzione nazionale (e sulla richiesta dell'Italia); sempre dell'Italia e per tutte le fonti, anche spente."""

@@ -142,6 +142,13 @@ pezzi corrispondenti (figli diretti di `#carichi-lato` e `#carichi-lato-2`) hann
 (`allineaMeta()`, rifatto con ResizeObserver e MutationObserver); `.stato-carichi` per classe e non più per id (a destra
 4 px di margine in meno). Prova: `test_meta_allineate_dopo_lo_zoom`.
 
+**Stessa vista nell'altra metà** (10/12/2026, 12:57, Paolo; `?v=20261210e`, release `v2026.12.10e`): in ogni grafico
+della pagina (non nel riquadro grande, non col telefono) il pulsante `.grafico-propaga` (→ a sinistra, ← a destra,
+accanto alla freccina del riquadro) chiama `propagaVista()`: profilo con la stessa vista, curva di durata con la stessa
+parte del dominio, grafici nel tempo con lo stesso scostamento dall'inizio del periodo e la stessa durata; il periodo
+dell'altra metà non cambia; vista intera → vista intera. Nota delle due metà e «Come leggere i grafici» a tutta
+larghezza (le zone delle metà vanno sotto la nota). Prova: `test_stessa_vista_nell_altra_meta`.
+
 ## Flussi e carichi elettrici e «Scorri insieme le due metà» (10/12/2026, `?v=20261210a`, release `v2026.12.10`)
 
 - **Nome** (Paolo, 10/12 alle 08:34): Statistiche › «Carichi elettrici nazionali» diventa **«Flussi e carichi elettrici»**

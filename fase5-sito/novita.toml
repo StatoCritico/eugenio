@@ -22,6 +22,21 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210e"
+titolo = "Flussi e carichi elettrici: la stessa vista nei due grafici affiancati"
+nuovo = [
+  "Statistiche › Flussi e carichi elettrici: in ogni grafico un pulsante con la freccia porta zoom e posizione nel grafico affiancato dell'altra metà, senza cambiarne il periodo. Con due anni o due mesi diversi si confrontano così gli stessi giorni.",
+]
+migliorato = [
+  "Statistiche › Flussi e carichi elettrici: la spiegazione delle due metà e «Come leggere i grafici» occupano tutta la larghezza della pagina.",
+]
+collegamenti = [
+  { testo = "Flussi e carichi elettrici", indirizzo = "carichi.html" },
+  { testo = "Release su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.10e" },
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210d"
 titolo = "Flussi e carichi elettrici: le due metà restano allineate"
 migliorato = [
