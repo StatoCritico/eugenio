@@ -1,7 +1,7 @@
 "use strict";
 // Statistiche › «Carichi elettrici» (carichi.html, 20/11/2026, richiesta di Paolo; sperimentale).
 // Pagina a tutta larghezza, senza mappa grande. (22/11/2026 b, Paolo) Sotto il titolo la pagina è divisa in due metà
-// (divisore.js, ognuna con la sua barra di scorrimento) con le stesse scelte e gli stessi grafici, per confrontare due zone
+// (divisore.js; dal 10/12/2026 senza barre proprie, la pagina scorre tutta insieme) con le stesse scelte e gli stessi grafici, per confrontare due zone
 // o due periodi: creaLato(0) e creaLato(1); la metà destra la copia copiaMeta() dalla sinistra (identificativi «-2»).
 // Zona: casella a discesa di ogni metà (Italia e le sette zone) o piccola mappa accanto al titolo, una sola (zone al posto
 // delle regioni; dati/mappa/zone.json, costruito da costruisci_zone.py): il clic su una zona la sceglie in tutte e due le
@@ -124,9 +124,7 @@
     sugg.style.left = `${Math.max(4, x)}px`; sugg.style.top = `${Math.max(4, y)}px`;
   }
   const nascondiSugg = () => { sugg.style.display = "none"; document.querySelectorAll(".carichi-cursore").forEach((g) => g.replaceChildren()); };
-  // (10/12/2026) lo scorrimento automatico della metà che segue l'altra («Scorri insieme») non chiude il riquadro
-  const seguiti = new Set();
-  addEventListener("scroll", (e) => { if (seguiti.delete(e.target)) return; nascondiSugg(); }, { passive: true, capture: true });
+  addEventListener("scroll", nascondiSugg, { passive: true, capture: true });
 
   // cfg.gruppo = { vista, grafici: [], suCambio() }: grafici con la stessa vista (i due delle fonti, 22/11/2026): zoom,
   // trascinamento, tasti e doppio clic in uno spostano anche gli altri; suCambio() dopo ogni cambio della vista.
@@ -1427,68 +1425,8 @@
     if (box) { box.classList.toggle("tutta-italia", s0 === "ITA" && s1 === "ITA"); box.classList.toggle("con-scelta", s0 !== "ITA" || s1 !== "ITA"); }
   }
 
-  // (22/11/2026 c, Paolo) «Riallinea le due metà»: la metà destra scorre fino allo stesso pezzo (scelte o sezione) che è in
-  // alto nella metà sinistra, alla stessa distanza dal bordo, anche se sopra i grafici le due metà sono alte in modo
-  // diverso. Col telefono (una metà sotto l'altra) la pagina salta dal pezzo in alto allo stesso pezzo dell'altra metà.
-  const una = window.matchMedia("(max-width: 860px)");
-  function riallinea() {
-    const sx = $("carichi-lato"), dx = $("carichi-lato-2");
-    if (!sx || !dx || !dx.childElementCount) return null;
-    const pezzi = (L) => [...L.querySelectorAll(":scope > .comandi-carichi, :scope > .carichi-sezione")].filter((e) => !e.hidden);
-    const a = pezzi(sx), b = pezzi(dx);
-    const nome = (e) => (e.querySelector("h2") ? e.querySelector("h2").textContent : "Scelte");
-    let i;
-    if (!una.matches) {
-      const cima = sx.getBoundingClientRect().top;
-      i = a.findIndex((e) => e.getBoundingClientRect().bottom > cima + 1);
-      if (i < 0 || !b[i]) return null;
-      const distanza = a[i].getBoundingClientRect().top - cima;
-      dx.scrollBy({ top: b[i].getBoundingClientRect().top - dx.getBoundingClientRect().top - distanza, behavior: "instant" });
-      annuncio.textContent = `Metà destra allineata a «${nome(a[i])}»`;
-      return nome(a[i]);
-    }
-    // una colonna: dalla metà in cui si è all'altra
-    const cima = document.querySelector(".testata") ? document.querySelector(".testata").getBoundingClientRect().bottom : 0;
-    const inDestra = dx.getBoundingClientRect().top <= cima + 1;
-    const [da, verso] = inDestra ? [b, a] : [a, b];
-    i = da.findIndex((e) => e.getBoundingClientRect().bottom > cima + 1);
-    if (i < 0 || !verso[i]) return null;
-    window.scrollBy({ top: verso[i].getBoundingClientRect().top - da[i].getBoundingClientRect().top, behavior: "instant" });
-    annuncio.textContent = `${inDestra ? "Metà sinistra" : "Metà destra"}: «${nome(verso[i])}»`;
-    return nome(verso[i]);
-  }
-
-  // (10/12/2026, Paolo) «Scorri insieme le due metà», accesa all'avvio: scorrendo una metà l'altra scorre della stessa
-  // quantità; quando si accende, la metà destra prima si riallinea alla sinistra. Con una sola colonna (schermi stretti) la
-  // pagina scorre già tutta insieme e la casella non fa niente. Spenta: «insieme=0» nell'indirizzo e nel collegamento.
-  let guidaScorrimento = null;
-  function insieme() { const c = $("carichi-insieme"); return !!(c && c.checked); }
-  function scorriInsieme() {
-    const sx = $("carichi-lato"), dx = $("carichi-lato-2");
-    if (!sx || !dx) return;
-    const ultimo = new Map([[sx, sx.scrollTop], [dx, dx.scrollTop]]);
-    const segui = (da, verso) => () => {
-      const delta = da.scrollTop - ultimo.get(da);
-      ultimo.set(da, da.scrollTop);
-      if (guidaScorrimento && guidaScorrimento !== da) return;      // è l'altra metà che sta trascinando questa
-      if (!insieme() || una.matches || !delta) return;
-      guidaScorrimento = da;
-      seguiti.add(verso);
-      verso.scrollTop += delta;
-      if (verso.scrollTop === ultimo.get(verso)) seguiti.delete(verso);   // già in fondo o in cima: nessun evento
-      ultimo.set(verso, verso.scrollTop);
-      requestAnimationFrame(() => { guidaScorrimento = null; });
-    };
-    sx.addEventListener("scroll", segui(sx, dx), { passive: true });
-    dx.addEventListener("scroll", segui(dx, sx), { passive: true });
-    $("carichi-insieme").addEventListener("change", (e) => {
-      if (e.target.checked && !una.matches) { riallinea(); ultimo.set(dx, dx.scrollTop); }
-      const u = new URL(location.href);
-      if (e.target.checked) u.searchParams.delete("insieme"); else u.searchParams.set("insieme", "0");
-      if (u.href !== location.href) history.replaceState(null, "", u);
-      if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
-    });
-  }
+  // (10/12/2026, 12:26, Paolo) una pagina sola che scorre tutta insieme: le due metà restano affiancate ma non hanno più
+  // barre proprie; tolti «Riallinea le due metà» (22/11 c) e «Scorri insieme le due metà» (10/12, 08:34).
 
   async function avvio() {
     try { D.ix = await json("indice.json"); } catch {
@@ -1503,20 +1441,16 @@
     D.ultimoGiornoFonti = ultF ? dataIso(ultF.t0 + (ultF.n - 1) * Q) : D.ultimoGiorno;
     D.passoFonti60 = (t) => { const m = D.mesi.find((x) => t >= x.t0 && t < x.t0 + x.n * Q); return m && m.passo_fonti === 60; };
     copiaMeta();
-    $("carichi-riallinea").addEventListener("click", riallinea);
     const q = new URLSearchParams(location.search);
-    if (q.get("insieme") === "0") $("carichi-insieme").checked = false;
-    scorriInsieme();
     D.lati = [creaLato(0), creaLato(1)];
     D.lati.forEach((L) => L.avvia(q));
     window.EUGENIO_CARICHI = { stato: D.lati[0], destra: D.lati[1], lati: D.lati, dati: D, scegliZona: (id) => D.lati[0].scegliZona(id),
-      calcola: () => D.lati[0].calcola(), finestraDi: (t) => D.lati[0].finestraDi(t), posizioni: () => D.lati[0].posizioniCursore(), riallinea };   // per le prove
+      calcola: () => D.lati[0].calcola(), finestraDi: (t) => D.lati[0].finestraDi(t), posizioni: () => D.lati[0].posizioniCursore() };   // per le prove
     indirizzo();
     minimappa();
     evidenzia();
     await Promise.all(D.lati.map((L) => L.calcola()));
     indirizzo();                     // con la finestra dell'indirizzo, rimessa dopo il primo calcolo
-    if (insieme() && !una.matches) riallinea();      // casella accesa all'avvio: si parte allineati
   }
   avvio().catch((e) => { const m = $("stato-carichi"); m.textContent = `Errore: ${e.message}`; m.classList.add("errore"); })
     .finally(() => { D.pronto = true; });
@@ -1527,14 +1461,13 @@
   const CHIAVI = ["zona", "da", "a", "passo", "finestra", "spente", "ora"];      // ora: 10/12/2026 (schema dei flussi)
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
     regione: false,
-    chiavi: [...CHIAVI, ...CHIAVI.map((c) => `${c}2`), "insieme"],
+    chiavi: [...CHIAVI, ...CHIAVI.map((c) => `${c}2`)],
     principali: [...CHIAVI, ...CHIAVI.map((c) => `${c}2`)],
     pronto: () => D.pronto,
     leggi: () => {
       if (!D.pronto || !D.ix || D.lati.length !== 2 || !D.lati[0].da) return null;
       const out = {};
       for (const L of D.lati) for (const [k, v] of Object.entries(L.parametri())) out[k] = v === undefined ? null : v;
-      out.insieme = insieme() ? null : "0";                 // 10/12/2026: solo se spenta (accesa è il predefinito)
       return out;
     },
   });

@@ -190,15 +190,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   </div>
 
 
-  <!-- (10/12/2026, Paolo) nota, zone delle metà, «Scorri insieme» e «Riallinea» su una riga sola, prima delle due metà -->
+  <!-- (10/12/2026, Paolo) nota e zone delle metà su una riga sola, prima delle due metà; la pagina scorre tutta insieme -->
   <div class="carichi-riga-meta">
     <p class="aiuto carichi-due-meta-nota">La pagina è divisa in due metà, ognuna con le sue scelte e i suoi grafici, per
       confrontare due zone o due periodi: trascina il divisore tra le due per cambiarne la larghezza.</p>
     <p class="minimappa-legenda" id="minimappa-legenda" aria-live="polite"></p>
-    <label class="carichi-insieme" title="Quando è accesa, scorrendo una metà scorre anche l'altra; accendendola, la metà destra si riallinea alla sinistra">
-      <input type="checkbox" id="carichi-insieme" checked> Scorri insieme le due metà</label>
-    <button class="bottone secondario carichi-riallinea" id="carichi-riallinea" type="button"
-      title="Porta la metà destra allo stesso grafico che si vede in alto nella metà sinistra">Riallinea le due metà</button>
   </div>
 
   <div class="strumento carichi-meta" id="carichi-meta" data-divisore>
@@ -343,8 +339,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         due periodi; il divisore tra le due si trascina (o si sposta con le frecce). La piccola mappa è una sola: un clic su
         una zona la sceglie in tutte e due le metà, un secondo clic torna all'Italia; con la casella «Zona» ogni metà può
         avere la sua. Sulla mappa la zona della metà sinistra ha il bordo pieno scuro, quella della destra il bordo
-        tratteggiato colorato, la stessa zona in tutte e due il bordo pieno colorato. «Riallinea le due metà», sotto la mappa,
-        porta la metà destra allo stesso grafico che si vede in alto a sinistra (col telefono salta all'altra metà).</li>
+        tratteggiato colorato, la stessa zona in tutte e due il bordo pieno colorato. La pagina scorre tutta insieme: i grafici
+        delle due metà restano affiancati (col telefono una metà sotto l'altra).</li>
       <li><b>Energia da fonti rinnovabili.</b> Bioenergie, idroelettrico (pompaggi compresi, che Terna non separa),
         geotermico, eolico e fotovoltaico; la percentuale è sulla produzione nazionale. Sempre dell'Italia e per tutte le
         fonti, anche quelle spente nei grafici.</li>
