@@ -136,6 +136,8 @@ Mandami le righe: la prima tabella deve avere `tetti` = `1`, la seconda un numer
 
 ## 5. Tetti leggibili dall'alto, aree idonee della Toscana e clone del PC (#61, release `v2026.12.10n`, sito `?v=20261210j`)
 
+> **Passi da seguire: solo `AGGIORNAMENTO_2026-12-10e.md`** (file unico, 10/12 alle 23:31). Qui sotto resta la spiegazione.
+
 Prova di Paolo delle 22:48 dopo W1–W4: le falde ci sono ma «non si leggono», soprattutto dall'alto. Correzione in
 `fase5-sito/sito/vista3d.js`: **contorni** di ogni falda (colmi, displuvi, gronde) come linee scure sopra il tetto e
 **chiaroscuro fisso per orientamento** (luce da nord-ovest, come le carte del rilievo), anche sull'edificio scelto. Voce di
