@@ -9,6 +9,7 @@
 | **ANNCSU** – Archivio Nazionale dei Numeri Civici delle Strade Urbane (Agenzia delle Entrate e ISTAT, CC BY 4.0, mensile) | civici ufficiali con coordinate dell'accesso | **prima fonte per gli indirizzi**: file nazionale scaricato una volta al mese e interrogato in locale (nessuna chiave, nessuna quota) |
 | **MEF** – censimento «Patrimonio della PA» (dati al 31/12/2023, CC BY 4.0) e **Agenzia delle Entrate** – download massivo della cartografia catastale (CC BY 4.0) | immobili delle Pubbliche Amministrazioni con la particella catastale disegnata | `immobili-pa`: file nazionali in cache, una volta l'anno (vedi «Immobili delle PA») |
 | **geojson-italy** – archivio storico dei comuni ISTAT dal 21/10/2001 (`temporal/`, ISTAT via geojson-italy, CC BY 4.0) | codici ISTAT e catastali di ogni comune con l'intervallo di validità e il motivo di ogni versione | **solo tabella di raccordo dei codici**, versione bloccata (dal 07/12/2026, § «Raccordo dei codici dei comuni»); le geometrie restano di Gramscii |
+| **ISTAT** – Censimento 2011, variabili censuarie e confini delle sezioni (CC BY 4.0) | edifici residenziali per sezione: materiale (E5–E7), epoca (E8–E16), **numero di piani (E17–E20)**; confini delle sezioni 2011 | `istat-sezioni-2011` (dal 10/12/2026): tabella leggera per la stima dei piani della fase 10 (§ «Sezioni di censimento ISTAT 2011») |
 | **Zornade** – API catastale gratuita (10.000 richieste/ora, confermato sull'account il 25/10/2026) | particella, foglio, mappale, superficie, comune catastale, edifici, terreno; geocodifica di riserva | chiamata dal server con la chiave tenuta lì; cache locale |
 
 Dal 17/11/2026 la ricerca di un luogo delle pagine di mappa usa anche la **cartografia catastale dell'Agenzia delle
@@ -107,6 +108,37 @@ python -m territorio comuni-raccordo --dest /srv/energia/dati/territorio/raccord
 python -m territorio comuni-raccordo-blocca --cache-raccordo /srv/energia/dati/territorio/raccordo_comuni/sorgenti
 python -m territorio comuni-raccordo --dest /srv/energia/dati/territorio/raccordo_comuni --aggiorna-repository
 ```
+
+## Sezioni di censimento ISTAT 2011 per la stima dei piani (10/12/2026)
+
+Decisione di Paolo del 10/12/2026: i piani dei corpi delle pagine 3D si stimano dalla gronda (fase 10, `edifici3d/piani.py`)
+e nei residenziali si controllano con la distribuzione dei piani degli edifici residenziali della sezione di censimento
+2011. **Fonte: ISTAT, Censimento 2011, dati per sezione di censimento** (CC BY 4.0,
+https://www.istat.it/notizia/basi-territoriali-e-variabili-censuarie/).
+
+```bash
+python -m territorio istat-sezioni-2011 --dest /dati/istat2011 --confini          # tutta Italia, ~52 MB + 20 zip dei confini
+python -m territorio istat-sezioni-2011 --dest /dati/istat2011 --zip dati-cpa_2011.zip --regioni 08,11   # zip già scaricato
+```
+
+- **Variabili** (`dati-cpa_2011.zip`, https://www.istat.it/storage/cartografia/variabili-censuarie/dati-cpa_2011.zip):
+  dentro, `Sezioni di Censimento/R<nn>_indicatori_2011_sezioni.csv`, uno per regione, separatore «;», intestazione in
+  prima riga, testo ASCII/latin-1 con righe CRLF; colonne `CODREG`, `PROCOM`, `SEZ2011` (= PROCOM × 10⁷ + `NSEZ`, es.
+  330010000001), `NSEZ` e ~150 variabili (tracciato in `tracciato_2011_sezioni.csv`). Si tengono solo **E3** (edifici
+  residenziali), **E5–E7** (muratura portante, calcestruzzo armato, altro), **E8–E16** (epoca: prima del 1919 … dopo il
+  2005) ed **E17–E20** (1, 2, 3, 4 o più piani). Formato verificato sul file vero il 10/12/2026.
+- **Uscita**: `DEST/sezioni_istat_2011.sqlite`, tabella `sezioni_istat_2011(sez INTEGER PRIMARY KEY, procom, regione,
+  E3, E5 … E20)` e tabella `fonte` (attribuzione, licenza, URL, SHA-256 dello zip, conteggi). Prova del 10/12/2026 sullo
+  zip vero: **366.863 sezioni** (le sezioni senza dati non sono nei CSV), 12.187.698 edifici residenziali,
+  E17+E18+E19+E20 = E3 in tutte, **15,3 MB**, 8 secondi.
+- **Confini** (`--confini`): `R<nn>_11_WGS84.zip` per regione da
+  https://www.istat.it/storage/cartografia/basi_territoriali/WGS_84_UTM/2011/ (Emilia-Romagna 33 MB, 38.603 sezioni),
+  con lo shapefile `R<nn>_11_WGS84/R<nn>_11_WGS84.shp` in EPSG:32632 e i campi `SEZ2011` (stesso codice), `PRO_COM`, `SEZ`.
+  Restano zippati in `DEST/confini`: li legge la fase 10 (`python -m edifici3d dbsn-piani --confini DEST/confini`), che
+  scrive la sezione di ogni sagoma DBSN (`sez_istat`) e i piani stimati nel GeoPackage. Né i dati né i confini vanno nel
+  repository. Già scaricati: non si riscaricano.
+- Test: `tests/test_istat_sezioni.py` (zip sintetico nello stesso formato: due regioni, SEZ2011 vuoto ricostruito da
+  PROCOM e NSEZ, zip annidato, CSV senza colonne, comando, confini con un client simulato).
 
 ## Patrimonio edilizio diffuso
 

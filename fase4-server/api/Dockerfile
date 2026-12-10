@@ -38,6 +38,9 @@ COPY fase10-edifici3d/edifici3d/modello.py fase10-edifici3d/edifici3d/osm.py fas
      fase10-edifici3d/edifici3d/dbsn.py fase10-edifici3d/edifici3d/altezze_regionali.py /app/edifici3d/
 # (30/11/2026, tappa 4) altezze GHSL al posto dei 9 m: campionatore del raster in /dati/ghsl (rasterio e pyproj già installati)
 COPY fase10-edifici3d/edifici3d/ghsl.py /app/edifici3d/
+# (10/12/2026) piani stimati per corpo (rotta /api/edifici/osm, `piani` di ogni corpo): solo libreria standard e le regole
+COPY fase10-edifici3d/edifici3d/piani.py /app/edifici3d/
+COPY fase10-edifici3d/fonti/piani.toml /app/fonti/piani.toml
 # (tappa 3, 30/11/2026) registro delle fonti LiDAR sul momento e lettori regionali (WCS di Bolzano, tessere ASCII di
 # Trento) usati da dbsn.calcola_cella nella coda LiDAR dell'api (rasterio, pyproj, shapely e httpx già installati)
 COPY fase10-edifici3d/edifici3d/lidar_momento.py /app/edifici3d/

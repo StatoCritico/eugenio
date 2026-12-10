@@ -1,5 +1,11 @@
 # Fase 10 – Edifici 3D, ortofoto, LiDAR e analisi energetiche
 
+Stato al 10/12/2026 (piani stimati per corpo, decisione di Paolo): **numero dei piani di ogni corpo** stimato dalla
+gronda e dall'interpiano per uso, con le regole pubbliche di `fonti/piani.toml` (`edifici3d/piani.py`, gemello JS
+`pianiStimati`/`pianiCorpo` in `fase5-sito/sito/edifici_calcoli.js`), controllato con la distribuzione dei piani del
+**Censimento ISTAT 2011 per sezione** (E17–E20); comando `dbsn-piani` per provincia. Dettagli nella sezione «Piani stimati
+e sezioni ISTAT 2011 (10/12/2026)».
+
 Stato al 10/12/2026 (ortofoto della Regione Toscana, richiesta di Paolo):
 - **`ortofoto/toscana.toml`**, fonte `toscana2023`: fonte regionale come la RER 2023-24 (dentro la Toscana, regione
   `09` dai confini ISTAT, la pagina la sceglie da sola; fuori, nel riquadro, le tessere segnaposto bianche diventano vuote).
@@ -499,6 +505,55 @@ altezze; DBTR UVL con altezze ±3 m (da verificare se gronda o colmo, e se c'è 
 (dicembre 2025); LiDAR RER2023/24 e RER2025/26 (DSM e LAS solo su richiesta); PST MASE (dal 30/11/2026 automatizzato con il servizio di download del sito, vedi sopra), portale
 offline fino al 7/11/2026 (dal 16/11/2026 di nuovo online su https://sim.mase.gov.it/pst/); LiDAR PNRR a 25 cm in arrivo; strato edifici Zornade = OSM (ODbL); GlobalBuildingAtlas
 CC BY-NC (escluso); PVGIS 30 chiamate/s, niente CORS, `userhorizon`.
+
+## Piani stimati e sezioni ISTAT 2011 (10/12/2026)
+
+Decisione di Paolo del 10/12/2026: nessuna fonte dà i piani su larga scala (DBSN senza il campo, OSM `building:levels`
+sullo 0,6–3 % degli edifici), quindi **piani = stima dalla gronda e dall'interpiano**, controllata con la distribuzione dei
+piani ISTAT 2011 della sezione di censimento. I numeri servono alle facciate (finestre e marcapiani) e alle superfici.
+
+- **Regole** (`fonti/piani.toml`, pubblico; la costante `REGOLE_PIANI` del sito è uguale, lo controlla la prova):
+  piani = 1 + arrotonda((gronda − 0,3 m − piano terra) ÷ interpiano), almeno 1; l'ultimo piano conta da metà altezza
+  (`frazione_minima` 0,5, tolleranza 10⁻⁶ per avere lo stesso risultato in Python e JavaScript). Interpiano: residenziale e
+  uso sconosciuto 3,0 m; commerciale 3,2 m con piano terra 4,0 m; uffici e scuole 3,5 m; ospedali e servizi 3,5 m con
+  piano terra 4,0 m. **Un piano** per capannoni, industriali, palestre, tettoie, hangar, serre, cabine, box (anche senza
+  gronda). **Nessuna stima** (`piani: null` con il motivo) per monumenti, chiese, campanili e luoghi di culto (anche
+  `edi_uso` «05» del catalogo dei DB topografici) e per corpi sotto 4 m² o con la gronda sotto 1,5 m.
+- **Precedenza** (`piani_corpo`): piani dichiarati dall'utente (Patrimonio, `piani_fuori_terra`) → OSM `building:levels`
+  (origine `osm_piani`) → stima. Con i piani dati, l'interpiano è (gronda − 0,3) ÷ piani.
+- **Gronda**: gronda misurata sul tetto dal DSM (`tetto.gronda`, dove c'è) → altezza del DB topografico regionale (DBTR,
+  DBGT: è già la gronda) o di altre fonti non p90 → **altezza LiDAR al 90° percentile − 1,5 m** (origini `pst_lidar`,
+  `lidar_regionale`, `pnrr_lidar` o fonte che dice «90° percentile di DSM»): il p90 sui tetti a falde sta vicino al colmo;
+  confronti sulle stesse sagome: Rimini H_UVL = mediana del tetto LiDAR − 1,2 m, Lodi `h_regionale − h_lidar` mediana
+  −1,7 m (sopra). La correzione è dichiarata nella fonte di ogni stima.
+- **Calibrazione per sezione** (`calibra_interpiano`): con almeno 5 corpi residenziali con la gronda e 5 edifici
+  residenziali ISTAT nella sezione, si confrontano le quote delle classi 1, 2, 3, 4+ piani (stimate contro E17–E20);
+  se lo scarto (somma dei |differenze|, 0–2) supera 0,30 si prova l'interpiano fra 2,8 e 3,6 m a passi di 0,05 e si tiene
+  quello con lo scarto minimo (a parità il più vicino a 3 m, poi il più basso), se lo abbassa di almeno 0,05.
+  Deterministico. Vale per le categorie `calibrabile` (residenziale e uso sconosciuto); la fonte lo dice: «interpiano
+  adattato alla sezione ISTAT 2011». Fonte: ISTAT, Censimento 2011, dati per sezione di censimento (CC BY 4.0).
+- **GeoPackage DBSN**: colonne `sez_istat` (13 cifre: PRO_COM a 6 + sezione a 7, come `SEZ2011`), `piani_stima`,
+  `interpiano_stima` aggiunte con `ALTER TABLE` (i GeoPackage già fatti restano validi, `dbsn.sagome` le legge se ci
+  sono); voce `piani_istat` nella tabella `info` (versione delle regole, conteggi, attribuzione). Sezione = quella che
+  contiene il punto interno della sagoma (`point_on_surface`); si leggono solo gli zip dei confini la cui estensione tocca
+  la provincia (anche le regioni vicine: comuni passati di regione dopo il 2011). Gronda nel GeoPackage: `h_regionale`
+  valida, altrimenti `h_lidar` − 1,5 m; senza altezza `piani_stima` resta vuoto (la rotta stima al volo con l'altezza che
+  trova, OSM o GHSL, e l'interpiano della sezione).
+- **Comandi** (sul server, dopo `python -m territorio istat-sezioni-2011 --dest /dati/istat2011 --confini`, fase 7):
+  ```bash
+  python -m edifici3d dbsn-piani --province RN,FC --istat /dati/istat2011/sezioni_istat_2011.sqlite \
+      --confini /dati/istat2011/confini --uscita /dati/dbsn [--salta-presenti]
+  python -m edifici3d dbsn-piani tutte --salta-presenti      # tutte le province presenti; --regioni emilia_romagna
+  ```
+  `--salta-presenti` salta le province già fatte con la stessa `versione` di `fonti/piani.toml` (cambiando le regole si
+  cambia la versione e si rifà tutto).
+- **Prova del 10/12/2026** (container): tabella ISTAT nazionale dallo zip vero (366.863 sezioni con dati, E17+E18+E19+E20
+  = E3 in tutte, 12.187.698 edifici residenziali, 15,3 MB, 8 s); confini veri dell'Emilia-Romagna (`R08_11_WGS84.zip`,
+  38.603 sezioni, EPSG:32632, campi `SEZ2011`, `PRO_COM`, `SEZ`) con 400 sagome sintetiche nel centro di Rimini: tutte
+  nella sezione giusta del comune 099014, 56 sezioni, 12 con l'interpiano adattato, 0,6 s.
+- Test: `tests/test_piani.py` (parità Python/JS in node con la costante uguale al TOML, regole, precedenza e gronda,
+  calibrazione, comando `dbsn-piani` con confini sintetici nel formato ISTAT e `--salta-presenti`),
+  `fase7-territorio/tests/test_istat_sezioni.py`, `fase4-server/tests/test_edifici_dbsn.py` (`test_piani_di_ogni_corpo`).
 
 ## Ortofoto (§ 6)
 

@@ -944,3 +944,135 @@
   radice.EUGENIO_EDIFICI = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof self !== "undefined" ? self : globalThis);
+
+// (10/12/2026) Piani stimati per ogni corpo: gemello di fase10-edifici3d/edifici3d/piani.py (regole pubbliche in
+// fase10-edifici3d/fonti/piani.toml, copiate qui in REGOLE_PIANI; tests/test_piani.py controlla che coincidano e che le
+// funzioni diano gli stessi numeri in node). Precedenza: piani dell'utente (Patrimonio) → OSM building:levels → stima dalla
+// gronda (gronda misurata sul tetto → altezza del DB regionale → LiDAR 90° percentile − 1,5 m). Nei residenziali
+// l'interpiano può essere adattato alla sezione ISTAT 2011 (E17–E20) dal server: opz.interpianoSezione.
+(function (radice) {
+  const E = radice.EUGENIO_EDIFICI || {};
+  const REGOLE_PIANI = {
+    versione: "2026-12-10", sovralzo: 0.3, frazione_minima: 0.5, tolleranza: 1e-6, gronda_minima: 1.5, area_minima: 4.0,
+    gronda: { correzione_p90: 1.5, origini_p90: ["pst_lidar", "lidar_regionale", "pnrr_lidar"], testo_p90: "90° percentile di DSM" },
+    categoria: {
+      residenziale: { interpiano: 3.0, calibrabile: true }, commerciale: { interpiano: 3.2, piano_terra: 4.0 },
+      servizi: { interpiano: 3.5, piano_terra: 4.0 }, uffici: { interpiano: 3.5 }, scuola: { interpiano: 3.5 },
+      ospedale: { interpiano: 3.5, piano_terra: 4.0 }, altro: { interpiano: 3.0, calibrabile: true },
+    },
+    usi: { residenziale: "residenziale", commerciale: "commerciale", uffici: "uffici", scuola: "scuola", ospedale: "ospedale", servizi: "servizi" },
+    un_piano: {
+      usi: ["capannone", "industriale", "palestra"],
+      tipi: ["industrial", "capannone", "tettoia", "hangar", "serra", "cabina", "tribuna", "palazzo dello sport", "baracca", "box", "autorimessa"],
+    },
+    nessuna_stima: {
+      usi: ["culto", "religioso", "monumentale"],
+      tipi: ["chiesa", "cattedrale", "basilica", "duomo", "campanile", "cappella", "santuario", "oratorio", "moschea", "sinagoga",
+        "tempio", "monument", "castello", "rocca", "mausoleo", "teatro", "culto"],
+      codici_uso: ["05"],
+    },
+    calibrazione: {
+      interpiano_min: 2.8, interpiano_max: 3.6, passo: 0.05, minimo_corpi: 5, minimo_edifici: 5, soglia: 0.30,
+      miglioramento_minimo: 0.05, fonte: "interpiano adattato alla sezione ISTAT",
+      attribuzione: "Fonte: ISTAT, Censimento 2011, dati per sezione di censimento (CC BY 4.0)",
+    },
+  };
+  const arr = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
+  function testoMetriPiani(x) { return arr(x, 2).toFixed(2).replace(/0+$/, "").replace(/\.$/, "").replace(".", ","); }
+  function numeroPiani(v) {
+    if (v === null || v === undefined || typeof v === "boolean" || v === "") return null;
+    const x = typeof v === "string" ? Number(v.replace(",", ".")) : Number(v);
+    return Number.isFinite(x) ? x : null;
+  }
+  const testo = (...v) => v.filter((x) => x !== null && x !== undefined && x !== "").map(String).join(" ").toLowerCase();
+  function categoriaPiani(uso, tipoEdificio, monumentale = false, codiceUso = null, R = REGOLE_PIANI) {
+    const u = String(uso || "").trim().toLowerCase(), t = testo(tipoEdificio), ns = R.nessuna_stima, up = R.un_piano;
+    const cod = String(codiceUso || "").trim();
+    if (monumentale || ns.usi.includes(u) || ns.tipi.some((k) => t.includes(k)) || (cod && (ns.codici_uso || []).some((c) => cod.startsWith(c)))) return "nessuna";
+    if (up.usi.includes(u) || up.tipi.some((k) => t.includes(k))) return "un_piano";
+    return Object.prototype.hasOwnProperty.call(R.usi, u) ? R.usi[u] : "altro";
+  }
+  function nPiani(g, pt, ip, R) { return Math.max(1, 1 + Math.floor((g - R.sovralzo - pt) / ip + 1 - R.frazione_minima + R.tolleranza)); }
+  // → { piani, interpiano, piano_terra, motivo, fonte } (piani null con il motivo per monumenti e luoghi di culto)
+  function pianiStimati(gronda, uso = null, tipoEdificio = null, monumentale = false, area = null, opz = {}) {
+    const R = opz.regole || REGOLE_PIANI, cat = categoriaPiani(uso, tipoEdificio, monumentale, opz.codiceUso, R);
+    const vuoto = { piani: null, interpiano: null, piano_terra: null, fonte: null };
+    if (cat === "nessuna") return { ...vuoto, motivo: "monumento o luogo di culto: piani non stimati" };
+    const a = numeroPiani(area);
+    if (a !== null && a < R.area_minima) return { ...vuoto, motivo: `corpo sotto ${testoMetriPiani(R.area_minima)} m²` };
+    const g = numeroPiani(gronda), coda = opz.notaGronda ? `; ${opz.notaGronda}` : "";
+    if (cat === "un_piano") {   // un piano anche senza gronda (l'altezza del piano solo se c'è)
+      const h = g !== null ? arr(Math.max(g - R.sovralzo, 0)) : null;
+      return { piani: 1, interpiano: h, piano_terra: h, motivo: "uso produttivo, sportivo o tettoia: un piano",
+        fonte: `stima: un piano${g !== null ? ` (gronda ${testoMetriPiani(g)} m)` : ""}${coda}` };
+    }
+    if (g === null || g < R.gronda_minima) return { ...vuoto, motivo: g === null ? "gronda non disponibile" : `gronda sotto ${testoMetriPiani(R.gronda_minima)} m` };
+    const c = R.categoria[cat];
+    let ip = +c.interpiano, adattato = false;
+    const s = numeroPiani(opz.interpianoSezione);
+    if (c.calibrabile && s !== null && s > 0) { adattato = Math.abs(s - ip) > 1e-9; ip = s; }
+    const pt = c.piano_terra !== undefined ? +c.piano_terra : ip;
+    const n = nPiani(g, pt, ip, R);
+    const fonte = `stima dalla gronda ${testoMetriPiani(g)} m: interpiano ${testoMetriPiani(ip)} m`
+      + (Math.abs(pt - ip) > 1e-9 ? `, piano terra ${testoMetriPiani(pt)} m` : "") + ` (${cat})`
+      + (adattato ? `; ${R.calibrazione.fonte} 2011` : "") + coda;
+    return { piani: n, interpiano: arr(ip), piano_terra: arr(pt), motivo: null, fonte };
+  }
+  // proprietà del corpo (feature delle pagine 3D) → [gronda, nota]
+  function grondaPerPiani(p, R = REGOLE_PIANI) {
+    const t = p && p.tetto, gm = t && typeof t === "object" ? numeroPiani(t.gronda) : null;
+    if (gm !== null && gm > 0) return [gm, "gronda misurata sul tetto (DSM)"];
+    let h = numeroPiani(p.gronda);
+    if (h === null) h = numeroPiani(p.altezza);
+    if (h === null) return [null, null];
+    const gr = R.gronda;
+    if (gr.origini_p90.includes(p.origine_altezza) || String(p.fonte_altezza || "").includes(gr.testo_p90))
+      return [arr(h - gr.correzione_p90), `gronda = altezza LiDAR al 90° percentile − ${testoMetriPiani(gr.correzione_p90)} m`];
+    return [h, null];
+  }
+  // precedenza: utente (Patrimonio) → OSM building:levels → stima. opz: { pianiUtente, interpianoSezione, regole }
+  function pianiCorpo(p, opz = {}) {
+    const R = opz.regole || REGOLE_PIANI, [g, nota] = grondaPerPiani(p, R);
+    const dato = (n, fonte) => {
+      const ip = g !== null && g > R.sovralzo ? arr(Math.max(g - R.sovralzo, 0) / n) : null;
+      return { piani: n, interpiano: ip, piano_terra: ip, motivo: null, fonte };
+    };
+    const u = numeroPiani(opz.pianiUtente);
+    if (u !== null && u >= 1) return dato(Math.floor(u + 0.5), "piani dichiarati dall'utente (Patrimonio)");
+    if (p.origine_altezza === "osm_piani") {
+      const o = numeroPiani(p.piani_osm !== null && p.piani_osm !== undefined ? p.piani_osm : p.piani);
+      if (o !== null && o >= 1) return dato(Math.floor(o + 0.5), "OpenStreetMap building:levels (ODbL 1.0)");
+    }
+    return pianiStimati(g, p.uso, testo(p.tipo_edificio, p.destinazione) || null, !!p.monumentale, p.area,
+      { interpianoSezione: opz.interpianoSezione, codiceUso: p.codice_uso, notaGronda: nota, regole: R });
+  }
+  function classiPiani(piani) { const c = [0, 0, 0, 0]; for (const n of piani) c[Math.min(Math.max(Math.trunc(n), 1), 4) - 1] += 1; return c; }
+  function scartoPiani(a, b) {
+    const ta = a.reduce((s, x) => s + x, 0), tb = b.reduce((s, x) => s + x, 0);
+    if (!ta || !tb) return 0;
+    return a.reduce((s, x, i) => s + Math.abs(x / ta - b[i] / tb), 0);
+  }
+  // gronde dei residenziali della sezione e conteggi ISTAT [E17, E18, E19, E20] → { interpiano, adattato, scarto_prima, scarto_dopo, motivo }
+  function calibraInterpiano(gronde, istat, R = REGOLE_PIANI) {
+    const k = R.calibrazione, base = +R.categoria.residenziale.interpiano;
+    const gs = gronde.map(numeroPiani).filter((g) => g !== null && g >= R.gronda_minima), ist = istat.map((x) => Math.trunc(+x || 0));
+    const esito = (ip, adattato, s0, s1, motivo) => ({ interpiano: arr(ip), adattato, scarto_prima: s0 === null ? null : arr(s0, 3), scarto_dopo: s1 === null ? null : arr(s1, 3), motivo });
+    if (gs.length < k.minimo_corpi) return esito(base, false, null, null, `meno di ${k.minimo_corpi} corpi residenziali con la gronda`);
+    if (ist.reduce((s, x) => s + x, 0) < k.minimo_edifici) return esito(base, false, null, null, `meno di ${k.minimo_edifici} edifici residenziali ISTAT`);
+    const sc = (ip) => scartoPiani(classiPiani(gs.map((g) => nPiani(g, ip, ip, R))), ist);
+    const s0 = sc(base);
+    if (s0 <= k.soglia + 1e-9) return esito(base, false, s0, s0, "distribuzione vicina a quella ISTAT");
+    const passi = Math.round((k.interpiano_max - k.interpiano_min) / k.passo);
+    let migliore = null, chiave = null;
+    for (let i = 0; i <= passi; i++) {
+      const ip = arr(k.interpiano_min + i * k.passo, 4), ch = [arr(sc(ip), 9), Math.abs(ip - base), ip];
+      if (chiave === null || ch[0] < chiave[0] || (ch[0] === chiave[0] && (ch[1] < chiave[1] || (ch[1] === chiave[1] && ch[2] < chiave[2])))) { migliore = ip; chiave = ch; }
+    }
+    const s1 = sc(migliore);
+    if (s1 <= s0 - k.miglioramento_minimo + 1e-9) return esito(migliore, Math.abs(migliore - base) > 1e-9, s0, s1, k.fonte);
+    return esito(base, false, s0, s0, "nessun interpiano fra i limiti avvicina la distribuzione ISTAT");
+  }
+  Object.assign(E, { REGOLE_PIANI, testoMetriPiani, categoriaPiani, pianiStimati, grondaPerPiani, pianiCorpo, classiPiani, scartoPiani, calibraInterpiano });
+  radice.EUGENIO_EDIFICI = E;
+  if (typeof module !== "undefined" && module.exports && module.exports !== E) Object.assign(module.exports, E);
+})(typeof self !== "undefined" ? self : globalThis);

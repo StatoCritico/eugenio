@@ -435,6 +435,19 @@ def main(argv=None) -> int:
     da.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"), help="cartella dei GeoPackage DBSN")
     da.add_argument("--pezzi", default="", help="solo questi pezzi di 0,05° (es. 189_906), per le prove")
     da.add_argument("--rifai", action="store_true", help="rifà anche i pezzi già fatti")
+    # (10/12/2026) piani stimati con la sezione ISTAT 2011 (edifici3d/piani.py, fonti/piani.toml)
+    dpi = sub.add_parser("dbsn-piani", help="sezione ISTAT 2011, piani stimati e interpiano adattato alla sezione nelle "
+                         "sagome DBSN (colonne sez_istat, piani_stima, interpiano_stima; 10/12/2026)")
+    dpi.add_argument("tutte", nargs="?", choices=["tutte"], help="tutte le province presenti in --uscita")
+    dpi.add_argument("--province", default="", help="sigle separate da virgola (es. RN,FC)")
+    dpi.add_argument("--regioni", default="", help="regioni separate da virgola (province presenti), o «tutte»")
+    dpi.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"), help="cartella dei GeoPackage DBSN")
+    dpi.add_argument("--istat", type=Path, default=Path("/dati/istat2011/sezioni_istat_2011.sqlite"),
+                     help="tabella della fase 7 (python -m territorio istat-sezioni-2011)")
+    dpi.add_argument("--confini", type=Path, default=Path("/dati/istat2011/confini"),
+                     help="cartella degli zip R<nn>_11_WGS84.zip dei confini delle sezioni 2011 (istat-sezioni-2011 --confini)")
+    dpi.add_argument("--salta-presenti", action="store_true",
+                     help="salta le province già fatte con la stessa versione delle regole (fonti/piani.toml)")
     dt = sub.add_parser("dbsn-togli-fonte", help="(10/12/2026) toglie dai GeoPackage DBSN le altezze di una fonte del "
                         "registro (es. iride_hrdem) e rimette in coda le sue celle")
     dt.add_argument("--fonte", required=True, help="id del registro fonti/lidar_momento.toml (non il PST)")
@@ -443,6 +456,37 @@ def main(argv=None) -> int:
     cr.add_argument("--archivio", type=Path, default=Path("/dati/edifici")); cr.add_argument("--zona", required=True)
     cr.add_argument("--comune", required=True)
     a = p.parse_args(argv)
+    if a.cmd == "dbsn-piani":
+        from . import dbsn as DB, piani as PI
+        presenti = sorted(f.stem for f in a.uscita.glob("*.gpkg") if DB.SIGLA.match(f.stem))
+        sigle = [x.strip().upper() for x in a.province.split(",") if x.strip()]
+        for r in (x.strip().lower() for x in a.regioni.split(",") if x.strip()):
+            if r == "tutte":
+                sigle += presenti
+                continue
+            if r not in DB.PROVINCE:
+                p.error(f"regione non prevista: {r} ({', '.join(DB.PROVINCE)})")
+            sigle += [s for s in DB.PROVINCE[r] if s in presenti]
+        if a.tutte:
+            sigle += presenti
+        if not sigle:
+            p.error("dbsn-piani: servono tutte, --province o --regioni (e GeoPackage presenti in --uscita)")
+        if not a.istat.exists():
+            p.error(f"{a.istat} non c'è: prima `python -m territorio istat-sezioni-2011 --dest {a.istat.parent} --confini`")
+        esiti = []
+        for s in dict.fromkeys(sigle):
+            f = a.uscita / f"{s}.gpkg"
+            try:
+                if not f.exists():
+                    esiti.append({"sigla": s, "errore": f"{f} non c'è: prima `dbsn --province {s}`"})
+                elif a.salta_presenti and PI.gia_fatta(f):
+                    esiti.append({"sigla": s, "saltata": "già fatta con questa versione delle regole"})
+                else:
+                    esiti.append(PI.elabora_provincia(f, a.confini, a.istat))
+            except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
+                esiti.append({"sigla": s, "errore": f"{type(e).__name__}: {e}".rstrip(": ")})
+            print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
+        return 0 if all("errore" not in e for e in esiti) else 1
     if a.cmd == "dbsn-togli-fonte":
         from . import dbsn as DB
         tot = {"sagome": 0, "celle": 0, "province": 0}
