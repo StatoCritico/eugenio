@@ -22,6 +22,19 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210g"
+titolo = "Flussi e carichi elettrici: fonti del profilo scelte a parte, fonti in percentuale da zero"
+migliorato = [
+  "Statistiche › Flussi e carichi elettrici: il profilo giornaliero e la curva di durata hanno le loro caselle delle fonti, sotto il profilo; quelle della potenza per fonte valgono solo per i grafici delle fonti. Con alcune fonti spente si vedono la fascia, la media e la curva di durata della somma delle fonti accese, insieme al massimo, al minimo e alla curva della potenza richiesta come linee grigie.",
+  "Statistiche › Flussi e carichi elettrici: nel grafico delle fonti in percentuale, spegnendo qualche fonte quelle accese partono da zero, una sopra l'altra, e sopra resta lo sfondo; prima restavano al loro posto e sembravano lineette sparse.",
+]
+collegamenti = [
+  { testo = "Flussi e carichi elettrici", indirizzo = "carichi.html" },
+  { testo = "Release su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.10g" },
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210f"
 titolo = "Flussi e carichi elettrici: profilo giornaliero e curva di durata per fonte"
 nuovo = [

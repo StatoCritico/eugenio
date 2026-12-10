@@ -281,7 +281,7 @@ def test_potenza_per_fonte_e_finestra(browser, base, dati):
 
 def test_fonti_spente(browser, base, dati):
     """(22/11/2026, Paolo) caselle per fonte sotto il grafico in MW, «Accendi tutte» e «Spegni tutte»; nel grafico al
-    100 % le fonti spente restano al loro posto col colore dello sfondo (tema scuro e chiaro, anche nel riquadro)."""
+    100 % (dal 10/12/2026, 13:26) le fonti spente non ci sono e le accese partono da zero (anche nel riquadro)."""
     pg, errori = _pagina(browser, base, dati)
     caselle = pg.locator("#grafico-assoluti input[data-fonte]")
     assert caselle.count() == 7
@@ -290,22 +290,14 @@ def test_fonti_spente(browser, base, dati):
     pg.locator('#grafico-assoluti input[data-fonte="fv"]').uncheck()
     pg.wait_for_function("() => location.search.includes('spente=fv')")
     assert pg.locator("#grafico-assoluti svg path[data-fonte='fv']").count() == 0
-    spenta = pg.locator("#grafico-fonti svg path[data-fonte='fv']")
-    assert spenta.count() == 1 and spenta.get_attribute("class") == "fonte-spenta"
+    assert pg.locator("#grafico-fonti svg path[data-fonte='fv']").count() == 0
     assert pg.locator("#grafico-fonti [data-fonte-legenda='fv']").get_attribute("class").endswith("spenta")
-    # colore dello sfondo della pagina (tema scuro)
-    def sfondo_ok(sel, dove="document.body"):
-        return pg.evaluate(f"""() => {{ const p = document.querySelector("{sel}"), d = document.createElement('div');
-            d.style.background = 'var(--carta)'; {dove}.appendChild(d);
-            const c = getComputedStyle(d).backgroundColor; d.remove(); return [getComputedStyle(p).fill, c]; }}""")
-    f, c = sfondo_ok("#grafico-fonti svg path.fonte-spenta")
-    assert f == c, (f, c)
     # Spegni tutte, Accendi tutte (dalla tastiera)
     pg.focus("#grafico-assoluti [data-tutte='0']"); pg.keyboard.press("Enter")
     pg.wait_for_function("() => location.search.includes('spente=termo%2Cbio')")
     assert pg.locator("#grafico-assoluti input[data-fonte]:checked").count() == 0
     assert "Nessuna fonte accesa" in pg.locator("#grafico-assoluti svg.zoom-proprio").text_content()
-    assert pg.locator("#grafico-fonti svg path.fonte-spenta").count() == pg.locator("#grafico-fonti svg path[data-fonte]").count()
+    assert pg.locator("#grafico-fonti svg path[data-fonte]").count() == 0
     pg.click("#grafico-assoluti [data-tutte='1']")
     pg.wait_for_function("() => !location.search.includes('spente=')")
     assert pg.locator("#grafico-assoluti input[data-fonte]:checked").count() == 7
@@ -317,11 +309,8 @@ def test_fonti_spente(browser, base, dati):
     assert pg.locator("dialog svg path[data-fonte='eol']").count() == 0
     pg.keyboard.press("Escape")
     pg.locator("#grafico-fonti .grafico-apri").click()
-    pg.wait_for_selector("dialog.riquadro-grafico[open] svg path.fonte-spenta")
-    f, c = pg.evaluate("""() => { const p = document.querySelector('dialog svg path.fonte-spenta'), d = document.createElement('div');
-        d.style.background = 'var(--foglio)'; document.querySelector('dialog .riquadro-finestra').appendChild(d);
-        const c = getComputedStyle(d).backgroundColor; d.remove(); return [getComputedStyle(p).fill, c]; }""")
-    assert f == c, (f, c)
+    pg.wait_for_selector("dialog.riquadro-grafico[open] svg path[data-fonte='fv']")
+    assert pg.locator("dialog svg path[data-fonte='eol']").count() == 0
     pg.keyboard.press("Escape")
     assert errori == []
     # tema chiaro, aperto da un indirizzo con finestra e fonti spente
@@ -340,8 +329,7 @@ def test_fonti_spente(browser, base, dati):
     assert pg.locator('#grafico-assoluti input[data-fonte="fv"]').is_checked()
     assert pg.locator("#carichi-scorri-testo").inner_text() == "dal 10 ott 2026 al 20 ott 2026"
     assert "finestra=2026-10-10_2026-10-20" in pg.url and "spente=termo%2Csaldo" in pg.url
-    f, c = sfondo_ok("#grafico-fonti svg path.fonte-spenta")
-    assert f == c and c != "rgba(0, 0, 0, 0)", (f, c)
+    assert pg.locator("#grafico-fonti svg path[data-fonte='termo']").count() == 0
     ctx.close()
     assert err2 == []
 
@@ -597,8 +585,9 @@ def test_stessa_vista_nell_altra_meta(browser, base, dati):
 
 
 def test_profilo_e_durata_per_fonte(browser, base, dati):
-    """(10/12/2026, 13:04, Paolo) con qualche fonte spenta profilo giornaliero e curva di durata sono della somma delle sole
-    fonti accese (saldo solo se positivo); con tutte accese tornano della potenza richiesta; anche dall'indirizzo."""
+    """(10/12/2026, 13:04 e 13:26, Paolo) caselle proprie sotto il profilo giornaliero (valgono anche per la curva di
+    durata; quelle della potenza per fonte no): con qualche fonte spenta profilo e curva sono della somma delle fonti
+    accese, con massimo e minimo (e curva) della potenza richiesta come linee grigie; media solo della selezione."""
     pg, errori = _due(browser, base, dati)
     stato = lambda: pg.evaluate("""(() => { const L = window.EUGENIO_CARICHI.lati[0], S = L.serie;
         return { mx: L.prof.mx.slice(), d0: L.dur[0], n: L.dur.length, F: Object.fromEntries(Object.entries(S.F).map(([k, a]) => [k, Array.from(a)])),
@@ -606,10 +595,19 @@ def test_profilo_e_durata_per_fonte(browser, base, dati):
     tutte = stato()
     assert abs(tutte["d0"] - max(x for x in tutte["Lr"] if x == x)) < 1
     voci = pg.evaluate("window.EUGENIO_CARICHI.dati.ix.voci.map((q) => q.id)")
+    assert pg.locator("#grafico-profilo input[data-fonte-profilo]").count() == len(voci)
+    assert pg.locator("#grafico-durata input[data-fonte-profilo]").count() == 0
+    # le caselle della potenza per fonte non toccano il profilo
+    pg.uncheck('#grafico-assoluti input[data-fonte="fv"]')
+    pg.wait_for_timeout(150)
+    assert abs(stato()["d0"] - tutte["d0"]) < 1 and pg.locator("#titolo-profilo").inner_text() == "Profilo giornaliero – Italia"
+    pg.check('#grafico-assoluti input[data-fonte="fv"]')
+    linee = lambda sel: pg.locator(f"{sel} svg.zoom-proprio polyline").count()
+    assert linee("#grafico-profilo") == 3 and linee("#grafico-durata") == 1            # massimo, minimo, media; curva
     tenere = [v for v in ("fv", "eol", "idro") if v in voci]
     for v in voci:
         if v not in tenere:
-            pg.uncheck(f'#carichi-lato input[data-fonte="{v}"]')
+            pg.uncheck(f'#grafico-profilo input[data-fonte-profilo="{v}"]')
     pg.wait_for_timeout(200)
     solo = stato()
     somme = [sum(solo["F"][v][i] for v in tenere) for i in range(len(solo["Lr"]))]
@@ -619,18 +617,37 @@ def test_profilo_e_durata_per_fonte(browser, base, dati):
     assert t.startswith("Profilo giornaliero di ") and "+" in t
     assert pg.locator("#titolo-durata").inner_text().startswith("Curva di durata di ")
     assert pg.locator("#titolo-profilo-2").inner_text() == "Profilo giornaliero – Italia"        # l'altra metà non cambia
-    assert "spente=" in pg.url
+    assert linee("#grafico-profilo") == 5 and linee("#grafico-durata") == 2           # più massimo e minimo / curva del totale
+    assert "spenteprof=" in pg.url and "spente=" not in pg.url.replace("spenteprof=", "")
+    assert pg.locator("#grafico-assoluti input[data-fonte]:checked").count() == len(voci)
     # riaccese: di nuovo la potenza richiesta
-    for v in voci:
-        if v not in tenere:
-            pg.check(f'#carichi-lato input[data-fonte="{v}"]')
+    pg.click("#grafico-profilo [data-tutte-profilo='1']")
     pg.wait_for_timeout(200)
     assert abs(stato()["d0"] - tutte["d0"]) < 1 and pg.locator("#titolo-profilo").inner_text() == "Profilo giornaliero – Italia"
     # dall'indirizzo
     spente = ",".join(v for v in voci if v not in tenere)
-    pg, errori2 = _due(browser, base, dati, f"?spente={spente}")
+    pg, errori2 = _due(browser, base, dati, f"?spenteprof={spente}")
     assert abs(stato()["d0"] - solo["d0"]) < 1
     assert errori == [] and errori2 == []
+
+
+def test_fonti_in_percentuale_da_zero(browser, base, dati):
+    """(10/12/2026, 13:26, Paolo) nel grafico al 100 % le fonti accese partono da zero, una sopra l'altra: col solo
+    geotermico le barre stanno tutte sull'asse, non sparse come una nuvola."""
+    pg, errori = _pagina(browser, base, dati)
+    voci = pg.evaluate("window.EUGENIO_CARICHI.dati.ix.voci.map((q) => q.id)")
+    pg.locator("#grafico-assoluti [data-tutte='0']").click()
+    pg.check('#grafico-assoluti input[data-fonte="geo"]')
+    pg.wait_for_timeout(200)
+    assert pg.locator("#grafico-fonti svg path[data-fonte]").count() == 1
+    # ogni barra è «M x,y1 h… V y0 h… z»: con una sola fonte accesa tutte le basi y0 sono lo zero dell'asse
+    basi = pg.evaluate("""(() => { const d = document.querySelector('#grafico-fonti svg.zoom-proprio path[data-fonte="geo"]').getAttribute('d');
+        return [...d.matchAll(/V(-?[\\d.]+)/g)].map((m) => +m[1]); })()""")
+    assert len(basi) > 10 and max(basi) - min(basi) < 0.01
+    zero = pg.evaluate("""(() => { const t = [...document.querySelectorAll('#grafico-fonti svg.zoom-proprio text')].find((e) => e.textContent.trim() === '0');
+        return t ? +t.getAttribute('y') : null; })()""")
+    assert zero is None or abs(basi[0] - zero) < 8
+    assert errori == []
 
 
 def test_energia_rinnovabile(browser, base, dati):
@@ -658,10 +675,7 @@ def test_energia_rinnovabile(browser, base, dati):
     # fonti spente e zona: lo stesso valore
     pg.locator('#grafico-assoluti input[data-fonte="fv"]').uncheck()
     pg.select_option("#carichi-zona", "SICI")
-    # (10/12/2026) con una fonte spenta il profilo è della somma delle fonti accese, nel luogo delle fonti (qui l'Italia)
-    pg.wait_for_function("() => document.getElementById('titolo-profilo').textContent.startsWith('Profilo giornaliero di ')"
-                         " && document.getElementById('carichi-zona').value === 'SICI'")
-    pg.wait_for_function("() => document.getElementById('stato-carichi').textContent.startsWith('Dati')")
+    pg.wait_for_function("() => document.getElementById('titolo-profilo').textContent.includes('Sicilia')")
     pg.wait_for_function(PRONTO)
     assert pg.locator("#riepilogo-carichi > div").count() == 6
     assert f"{twh} TWh" in pg.locator("#riepilogo-carichi > div").nth(4).inner_text()

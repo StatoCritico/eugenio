@@ -157,6 +157,15 @@ riquadretti lo dicono (`grandezzaScelta()`). Con tutte accese restano della pote
 rifà i due grafici (`rifaiScelta()`). «Valori del periodo» resta sulla potenza richiesta. Prova:
 `test_profilo_e_durata_per_fonte`.
 
+**Fonti del profilo scelte a parte, fonti in percentuale da zero** (10/12/2026, 13:26, Paolo; `?v=20261210g`, release
+`v2026.12.10g`): profilo e curva di durata hanno le loro caselle (`st.spenteProf`, `caselleProfilo()` nella legenda del
+profilo, anche nel riquadro; `spenteprof=` nell'indirizzo); `st.spente` vale di nuovo solo per i grafici delle fonti.
+Con un filtro: nel profilo fascia, minimo, massimo e media della selezione più massimo e minimo della potenza richiesta
+come linee grigie (`st.profTot`); nella curva di durata la selezione con l'area piena e la curva della potenza
+richiesta in grigio (`st.durTot`). Nel grafico al 100 % le fonti spente non si disegnano e le accese si impilano da
+zero con la loro quota del totale. Prove: `test_profilo_e_durata_per_fonte`, `test_fonti_in_percentuale_da_zero`,
+`test_fonti_spente` adattata.
+
 ## Flussi e carichi elettrici e «Scorri insieme le due metà» (10/12/2026, `?v=20261210a`, release `v2026.12.10`)
 
 - **Nome** (Paolo, 10/12 alle 08:34): Statistiche › «Carichi elettrici nazionali» diventa **«Flussi e carichi elettrici»**
