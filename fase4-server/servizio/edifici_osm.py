@@ -454,7 +454,8 @@ FONTE_DBSN = {"id": "dbsn", "regione": "DBSN", "ente": "DBSN dell'Istituto Geogr
               "nome": "DBSN – Istituto Geografico Militare", "crs": "EPSG:4326", "crs_risposta": "EPSG:4326",
               "osm_extra": False}
 NOTA_DBSN = ("Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0); altezze misurate dal LiDAR più recente che copre "
-             "la zona (Provincia autonoma di Trento 2014/2018 e di Bolzano 0,5 m, poi il PST del MASE, CC BY 4.0, voli 2008–2014) "
+             "la zona (Provincia autonoma di Trento 2014/2018 e di Bolzano 0,5 m, poi il PST del MASE, CC BY 4.0, voli 2008–2014; "
+             "dove manca, il DSM IRIDE dell'Agenzia Spaziale Italiana, 2020–2022, prodotto derivato su licenza ASI) "
              "dove c'è, altrimenti dall'edificio OpenStreetMap sovrapposto (height o piani × 3 m) "
              "o stimate (mediana dei vicini, altrimenti 9 m), sempre dichiarate per corpo con la fonte e l'anno.")
 NOTA_DBSN_REGIONALI = ("Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0); altezze dal DB topografico della "

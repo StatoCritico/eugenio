@@ -404,7 +404,7 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
 
 - **Tappa 3 – LiDAR sul momento oltre al PST** (30/11/2026, `edifici3d/lidar_momento.py`, `fonti/lidar_momento.toml`):
   registro delle fonti con nome, area (riquadro WGS84), licenza, attribuzione, scheda, risoluzione, anno del volo, modo di
-  scaricare (`pst_api`, `wcs`, `tessere_ascii` con quadro d'unione WFS, `url_tavola` con l'URL nel quadro), priorità (numero
+  scaricare (`pst_api`, `wcs`, `tessere_ascii` con quadro d'unione WFS, `url_tavola` con l'URL nel quadro, dal 10/12 `stac_cog`), priorità (numero
   più basso prima: la più recente vince) e stato (`attiva` / `in_attesa`). Attive: **Trento** `tn_2014` (LiDAR PAT
   2014/2018, DSM First − DTM 0,5 m, CC BY 4.0, quadro `stem:inqlid2014_new`, tessere ASCII di 500 m), **Bolzano** `bz_05`
   (DSM/DTM 0,5 m, CC0 1.0, WCS di geoservices9 con `geotiff:compression=Deflate`, anno 2013 dalla scheda RNDT), `pst`. In
@@ -424,6 +424,27 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   fuori dal DTM 0,5 m), 113 s; **Rovereto** cella 1104_4589, 354 sagome, 349 altezze (mediana 11,5 m), 13–20 s, **112 MB**
   (15 tessere per prodotto). Test `tests/test_lidar_momento.py` (registro, scelta per priorità e copertura, WCS simulato,
   ripiego sul PST per le sagome non coperte, tessere ASCII sintetiche con quadro WFS simulato, schema idempotente, errori).
+
+- **Fonte IRIDE dell'ASI** (10/12/2026, Paolo: «implementa la funzione, finché non è vietata è permessa»; release
+  `v2026.12.10h`): voce `iride_hrdem` del registro, modo nuovo **`stac_cog`** (`lidar_momento.scarica_stac`). DSM e DTM
+  S3-HRDEM del sistema IRIDE (1 m, 0,8 m LE90, dati 2020–2022 da rilievi regionali, per foglio CTR, RDN2008 UTM 32/33):
+  ricerca delle tessere che toccano le sagome con `GET {discover}/search?collections=…&bbox=…` (servizio Discover
+  `discover-iss.iride.earth`, intestazione **`x-api-key`**), poi lettura del **solo riquadro delle sagome** dai GeoTIFF
+  remoti (asset `data`, `alternate.https.href` sul servizio Sign `sign-iss.iride.earth`) con `/vsicurl/` e richieste Range,
+  opzioni GDAL della documentazione IRIDE (`ambiente_gdal`); mosaico di DSM e DTM sulla stessa griglia (un raster
+  nell'altro fuso si riproietta con `WarpedVRT`); anno dal `datetime` della tessera. Sul disco solo i due ritagli, cancellati
+  dopo la misura. **Chiave** solo nell'ambiente (`chiave_env = "IRIDE_API_KEY"`, sul server nel `.env` della fase 4): senza
+  chiave `fonti_per_cella` salta la fonte (le celle non la contano come provata), con la chiave rifiutata errore «il
+  servizio Discover rifiuta la chiave» senza la chiave nel testo. **Priorità 95, dopo il PST**: è fotogrammetria
+  (`tecnica = "fotogrammetria"`), meno precisa dei LiDAR; la regola «la più recente vince» vale tra le fonti LiDAR. Tetto
+  orario separato `celle_ora = 30`. Licenza dell'altezza «Licenza d'uso IRIDE dell'ASI – prodotto derivato (art. 10)»,
+  attribuzione con l'avviso dell'art. 10; si pubblica solo l'altezza per edificio. **Se l'ASI nega la licenza**: nel
+  registro `stato = "in_attesa"`, poi `python -m edifici3d dbsn-togli-fonte --fonte iride_hrdem` (`dbsn.togli_fonte`:
+  altezze, quota, pixel e anno delle sagome della fonte azzerati, celle tolte da `celle_lidar` così l'api le ricalcola con
+  le altre fonti). Test `tests/test_iride.py` (registro, href e anno, cella misurata con Discover simulato e raster locali,
+  fuso 33, ripiego dopo il PST, chiave rifiutata, senza chiave, `togli_fonte` e comando); le risposte simulate seguono la
+  struttura documentata da IRIDE (https://docs.iride.earth/data/data-access-api/) e i campi visti nel catalogo il 10/12.
+  Prima prova dal vivo: passo della procedura `AGGIORNAMENTO_2026-12-10b.md`.
 
 **Altezze GHSL al posto dei 9 m fissi** (30/11/2026, tappa 4, decisione D3 di Paolo; `edifici3d/ghsl.py`): ultimo
 gradino prima dei 9 m per le sagome DBSN, le sagome regionali al volo e gli edifici OSM al volo, con l'origine `ghsl` e la

@@ -16,10 +16,16 @@
 #                    costruito dai campi della tessera (`url_dsm`/`url_dtm` con {n_tavola} …); si scaricano solo le
 #                    tessere che toccano le sagome della cella, si uniscono sul riquadro delle sagome e si cancellano
 #   url_tavola     – come tessere_ascii, ma l'URL del file sta già in un campo della tessera (es. {dsm_buildi}, {LINK_DSM})
+#   stac_cog       – (10/12/2026, IRIDE) ricerca STAC delle tessere DSM e DTM (`discover`, `collezione_dsm`,
+#                    `collezione_dtm`) e lettura del solo riquadro delle sagome dai GeoTIFF remoti con richieste Range
+#                    (`asset` della tessera, servizio `sign`); chiave nell'intestazione x-api-key, letta dall'ambiente
+#                    (`chiave_env`): senza chiave la fonte non si usa. Il sistema è quello dei file (RDN2008 UTM 32/33).
 # Stato: «attiva» (usata) o «in_attesa» (scritta qui per non perderla; non usata finché non si verifica dal vivo).
 # Campi facoltativi (30/11/2026, decisioni di Paolo): `celle_ora` = tetto orario separato di celle per la fonte (la coda
 # dell'api lo conta oltre a LIDAR_PST_TETTO_ORA, per le celle che la fonte copre); `anno_da_scheda = true` = l'anno è la
 # data della scheda RNDT, non quella del volo (nei testi «2013 (data della scheda)»).
+# `tecnica` (facoltativo, 10/12/2026): «fotogrammetria» per i DSM da immagini (IRIDE); senza il campo è LiDAR. La regola
+# «la più recente vince» vale tra le fonti LiDAR; le fonti fotogrammetriche vengono dopo tutte quelle LiDAR (meno precise).
 # Gli URL stanno solo qui, mai nel codice. Licenze: le altezze si dichiarano «ODbL 1.0; altezza <licenza>» sulle sagome
 # DBSN (CONTESTO_ALTEZZE, regole delle licenze).
 
@@ -90,6 +96,33 @@ risoluzione = 1.0
 anni = "2008–2014 (anno del volo letto per riquadro)"
 modo = "pst_api"
 verifica = "30/11/2026: Rimini, riquadro D44051256_0101 (volo 2008), 1.812 sagome, 435 altezze, 35 s"
+
+[[fonte]]
+id = "iride_hrdem"
+stato = "attiva"
+priorita = 95                       # (10/12/2026) dopo il PST: riempie i buchi dove non c'è un LiDAR aperto
+tecnica = "fotogrammetria"          # DSM da dati regionali (lineage «S3-NEO-I20, OWNER: Regional Administration»)
+nome = "DSM e DTM ad alta risoluzione S3-HRDEM del sistema IRIDE dell'Agenzia Spaziale Italiana"
+nome_breve = "DSM IRIDE dell'ASI"
+area = "Italia (tessere per foglio CTR 1:10.000; copertura nazionale dichiarata)"
+riquadro = [6.6, 35.4, 18.6, 47.1]
+licenza = "Licenza d'uso IRIDE dell'ASI – prodotto derivato (art. 10)"
+attribuzione = "Prodotto elaborato da EuGEnio – Stato Critico su licenza dell'Agenzia Spaziale Italiana (ASI); Prodotto IRIDE Originale - ©ASI - 2020–2022 (DSM − DTM S3-HRDEM, 1 m)"
+scheda = "https://marketplace.iride.earth/it/iride-service-segment/ground-motion/se-s3-hrdem"
+risoluzione = 1.0
+anno = 2022                         # ultimo anno della collezione; l'anno vero si legge per tessera (datetime dell'item)
+anni = "2020–2022 (anno letto per tessera)"
+modo = "stac_cog"
+discover = "https://discover-iss.iride.earth"
+sign = "https://sign-iss.iride.earth"
+collezione_dsm = "ou-s3-hrdem-dsm"
+collezione_dtm = "ou-s3-hrdem-dtm"
+asset = "data"
+chiave_env = "IRIDE_API_KEY"        # solo nel .env del server, mai qui né nel codice
+max_tessere = 12                    # per prodotto e per cella (tessere per foglio CTR: di solito 1–4)
+max_mb = 40                         # ritaglio float32 per prodotto (una cella di 0,01° a 1 m pesa ~4,4 MB)
+celle_ora = 30                      # tetto orario separato, per non pesare sul servizio dell'ASI
+verifica = "10/12/2026: catalogo dal Marketplace (9.551 tessere DSM, 1 m, 0,8 m LE90, EPSG:7791/7792, Bologna 220080 2020); asset «data» GeoTIFF via sign-iss; servizio Sign con richieste Range (documentazione IRIDE, esempio «range requests»). Licenza: prodotti derivati liberi con l'avviso dell'art. 10; lettera all'ASI pronta (documenti/LETTERA_ASI_IRIDE_2026-12-10.md). Se l'ASI nega: stato = \"in_attesa\" e altezze iride_hrdem azzerate (procedura)."
 
 # ------------------------------------------------------------------------------------------------------ in attesa
 [[fonte]]

@@ -9,6 +9,11 @@ fonti attive che toccano la cella (`fonti_per_cella`) e, per quelle regionali, i
 - `scarica_tessere` (Trento; anche `url_tavola`): quadro d'unione WFS → solo le tessere che toccano le sagome della
   cella → ASCII Grid scaricati uno alla volta → mosaico di DSM e DTM sul riquadro delle sagome (stessa griglia per i
   due) → tessere cancellate subito.
+- `scarica_stac` (IRIDE dell'ASI, 10/12/2026): ricerca STAC delle tessere DSM e DTM che toccano le sagome (servizio
+  Discover, chiave nell'intestazione `x-api-key`) → lettura del **solo riquadro delle sagome** dai GeoTIFF remoti con
+  richieste parziali HTTP (`/vsicurl/` sul servizio Sign, niente tessere intere sul disco) → mosaico di DSM e DTM sulla
+  stessa griglia. La chiave sta solo nell'ambiente (`chiave_env`, sul server nel `.env`): senza chiave la fonte non si
+  usa (`fonti_per_cella` la salta, le celle non la contano come provata).
 
 Il chiamante cancella la cartella temporanea con i due GeoTIFF dopo la misura (nessun raster resta sul server).
 Solo libreria standard in testa (tomllib, math): rasterio, pyproj, shapely e httpx si importano dentro le funzioni,
@@ -18,6 +23,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import time
 import tomllib
 from pathlib import Path
@@ -25,7 +31,7 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 REGISTRO = Path(__file__).resolve().parents[1] / "fonti" / "lidar_momento.toml"
-MODI = ("pst_api", "wcs", "tessere_ascii", "url_tavola")
+MODI = ("pst_api", "wcs", "tessere_ascii", "url_tavola", "stac_cog")
 MODI_ATTESA = MODI + ("da_definire",)
 STATI = ("attiva", "in_attesa")
 CAMPI = ("id", "stato", "priorita", "nome", "area", "riquadro", "licenza", "attribuzione", "scheda", "risoluzione", "modo")
@@ -60,7 +66,11 @@ def carica(file: Path | None = None) -> list[dict]:
             raise ValueError(f"{f.name}: fonte {v['id']}: stato «{v['stato']}» (attiva o in_attesa)")
         if v["modo"] not in (MODI if v["stato"] == "attiva" else MODI_ATTESA):
             raise ValueError(f"{f.name}: fonte {v['id']}: modo «{v['modo']}» non previsto")
-        if v["stato"] == "attiva" and v["modo"] != "pst_api":
+        if v["stato"] == "attiva" and v["modo"] == "stac_cog":
+            for c in ("discover", "collezione_dsm", "collezione_dtm", "chiave_env"):
+                if not v.get(c):
+                    raise ValueError(f"{f.name}: fonte attiva {v['id']} senza {c}")
+        elif v["stato"] == "attiva" and v["modo"] != "pst_api":
             for c in ("crs", "url_dsm", "url_dtm"):
                 if not v.get(c):
                     raise ValueError(f"{f.name}: fonte attiva {v['id']} senza {c}")
@@ -105,12 +115,23 @@ def riquadro_cella(cella: str, passo: float = 0.01) -> tuple[float, float, float
     return i * passo, j * passo, (i + 1) * passo, (j + 1) * passo
 
 
+def chiave(v: dict) -> str:
+    """Chiave d'accesso della fonte letta dall'ambiente (`chiave_env`, IRIDE: IRIDE_API_KEY nel `.env`); "" se manca.
+    Mai scritta nel registro, nei registri dell'api o nei messaggi."""
+    return os.environ.get(v.get("chiave_env") or "", "").strip() if v.get("chiave_env") else ""
+
+
+def utilizzabile(v: dict) -> bool:
+    """Fonte attiva e, se chiede una chiave, con la chiave presente nell'ambiente."""
+    return v["stato"] == "attiva" and (not v.get("chiave_env") or bool(chiave(v)))
+
+
 def fonti_per_cella(cella: str, registro: list[dict] | None = None) -> list[dict]:
-    """Fonti attive il cui riquadro tocca la cella, in ordine di priorità."""
+    """Fonti attive (e con la chiave, se serve) il cui riquadro tocca la cella, in ordine di priorità."""
     x0, y0, x1, y1 = riquadro_cella(cella)
     out = []
     for v in registro if registro is not None else carica():
-        if v["stato"] != "attiva":
+        if not utilizzabile(v):
             continue
         a0, b0, a1, b1 = v["riquadro"]
         if a1 < x0 or a0 > x1 or b1 < y0 or b0 > y1:
@@ -309,4 +330,145 @@ def scarica_tessere(f: dict, edifici: list[dict], cartella: Path, client=None, b
                 tavola=",".join(t["nome"] for t in ts[:6]) + ("…" if len(ts) > 6 else ""))
 
 
-LETTORI = {"wcs": scarica_wcs, "tessere_ascii": scarica_tessere, "url_tavola": scarica_tessere}
+# ---------------------------------------------------------------------------------------- STAC con COG (IRIDE)
+def _riquadro_wgs(edifici: list[dict], bbox_cella, margine_gradi: float = 0.0001):
+    """Riquadro WGS84 delle sagome (o la cella) con ~10 m di margine: è quello chiesto al servizio Discover."""
+    if edifici:
+        import shapely
+        xy = shapely.get_coordinates([e["geom"] for e in edifici])
+        return (float(xy[:, 0].min()) - margine_gradi, float(xy[:, 1].min()) - margine_gradi,
+                float(xy[:, 0].max()) + margine_gradi, float(xy[:, 1].max()) + margine_gradi)
+    return tuple(bbox_cella)
+
+
+def cerca_stac(f: dict, collezione: str, bbox_wgs, client=None) -> list[dict]:
+    """Tessere (item STAC) della collezione che toccano il riquadro WGS84: GET {discover}/search con `x-api-key`.
+    Segue i collegamenti `next` fino a `max_tessere` (oltre: errore, come per le tessere ASCII)."""
+    from urllib.parse import urlencode
+    limite = int(f.get("max_tessere", 12))
+    url = f"{f['discover'].rstrip('/')}/search?" + urlencode(
+        {"collections": collezione, "bbox": ",".join(f"{v:.6f}" for v in bbox_wgs), "limit": min(100, limite + 1)})
+    c = _client(client)
+    out = []
+    try:
+        for _ in range(10):
+            r = c.get(url, headers={"x-api-key": chiave(f), "Accept": "application/geo+json, application/json"})
+            if r.status_code in (401, 403):
+                raise RuntimeError(f"{f['id']}: il servizio Discover rifiuta la chiave ({r.status_code})")
+            r.raise_for_status()
+            d = r.json()
+            out += [x for x in d.get("features") or [] if x.get("collection", collezione) == collezione]
+            if len(out) > limite:
+                raise RuntimeError(f"{f['id']}: {len(out)} tessere {collezione} per una cella (limite {limite})")
+            succ = next((l for l in d.get("links") or [] if l.get("rel") == "next" and l.get("href")), None)
+            if not succ or str(succ.get("method", "GET")).upper() != "GET":   # paginazione via POST: non serve qui
+                break
+            url = succ["href"]
+    finally:
+        if client is None:
+            c.close()
+    return out
+
+
+def href_asset(f: dict, item: dict) -> str:
+    """URL https del raster di una tessera: alternate https dell'asset (servizio Sign), altrimenti l'href se è https,
+    altrimenti costruito come {sign}/datalake/collections/{collezione}/items/{id}/assets/{asset} (documentazione IRIDE)."""
+    nome = f.get("asset", "data")
+    a = (item.get("assets") or {}).get(nome) or {}
+    alt = ((a.get("alternate") or {}).get("https") or {}).get("href")
+    if alt:
+        return alt
+    if str(a.get("href", "")).startswith("https://"):
+        return a["href"]
+    if not f.get("sign"):
+        raise RuntimeError(f"{f['id']}: tessera {item.get('id')} senza l'asset {nome} in https")
+    return f"{f['sign'].rstrip('/')}/datalake/collections/{item.get('collection')}/items/{item.get('id')}/assets/{nome}"
+
+
+def anno_item(item: dict) -> int | None:
+    """Anno del dato della tessera: `datetime`, altrimenti `start_datetime` (IRIDE S3-HRDEM: 2020–2022)."""
+    p = item.get("properties") or {}
+    for k in ("datetime", "start_datetime", "end_datetime"):
+        v = p.get(k)
+        if isinstance(v, str) and len(v) >= 4 and v[:4].isdigit():
+            return int(v[:4])
+    return None
+
+
+def percorso_remoto(href: str) -> str:
+    """Percorso GDAL del raster remoto (letto a pezzi con richieste Range). Le prove lo sostituiscono con file locali."""
+    return f"/vsicurl/{href}"
+
+
+def ambiente_gdal(f: dict) -> dict:
+    """Opzioni GDAL della documentazione IRIDE per il servizio Sign (esempio «range requests»): chiave in ogni richiesta,
+    niente HEAD né ricerca di file accanto, un pezzo per richiesta. L'URL non ha estensione: nessun filtro sulle estensioni."""
+    return {"GDAL_HTTP_HEADERS": f"x-api-key: {chiave(f)}", "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+            "CPL_VSIL_CURL_USE_HEAD": "NO", "GDAL_HTTP_MULTIRANGE": "SINGLE_GET", "GDAL_HTTP_TIMEOUT": "120",
+            "GDAL_HTTP_MAX_RETRY": "2", "GDAL_HTTP_RETRY_DELAY": "3", "GDAL_HTTP_USERAGENT": USER_AGENT}
+
+
+def _mosaico_remoto(hrefs: list[str], dest: Path, crs: str | None, riquadro, passo: float):
+    """Raster remoti → un GeoTIFF float32 sul riquadro (nel sistema `crs`, griglia agganciata al passo), leggendo solo i
+    pezzi utili. Il sistema è quello del primo raster se `crs` è None; un raster in un altro fuso (RDN2008 UTM 32/33 al
+    confine dei 12° E) si riproietta al volo. Restituisce (percorso, crs)."""
+    import rasterio
+    from rasterio.merge import merge
+    from rasterio.vrt import WarpedVRT
+    srcs, vrts = [rasterio.open(percorso_remoto(h)) for h in hrefs], []
+    try:
+        crs = crs or srcs[0].crs.to_string()
+        usa = []
+        for s in srcs:
+            if s.crs and s.crs.to_string() != crs:
+                v = WarpedVRT(s, crs=crs, resampling=rasterio.enums.Resampling.bilinear,
+                              nodata=s.nodata if s.nodata is not None else NODATA)
+                vrts.append(v)
+                usa.append(v)
+            else:
+                usa.append(s)
+        a, tr = merge(usa, bounds=riquadro, res=passo, nodata=NODATA, dtype="float32")
+    finally:
+        for v in vrts:
+            v.close()
+        for s in srcs:
+            s.close()
+    prof = {"driver": "GTiff", "width": a.shape[2], "height": a.shape[1], "count": 1, "dtype": "float32", "crs": crs,
+            "transform": tr, "nodata": NODATA}
+    with rasterio.open(dest, "w", **prof) as d:
+        d.write(a[:1].astype("float32"))
+    return dest, crs
+
+
+def scarica_stac(f: dict, edifici: list[dict], cartella: Path, client=None, bbox_cella=None) -> dict:
+    """DSM e DTM di una fonte STAC con GeoTIFF remoti (IRIDE S3-HRDEM) sul riquadro delle sagome → {dsm, dtm, crs, mb,
+    secondi, file, tavola, anno}, o {} se la fonte non ha tessere qui o manca la chiave. Sul disco solo i due ritagli."""
+    import rasterio
+    if not chiave(f):
+        return {}
+    t0 = time.time()
+    bw = _riquadro_wgs(edifici, bbox_cella)
+    ts = {p: cerca_stac(f, f[f"collezione_{p}"], bw, client) for p in ("dtm", "dsm")}
+    if not ts["dtm"] or not ts["dsm"]:
+        return {}
+    passo = float(f["risoluzione"])
+    out, crs = {}, f.get("crs") or None
+    with rasterio.Env(**ambiente_gdal(f)):
+        for prod in ("dtm", "dsm"):               # il DTM fissa il sistema (primo raster), il DSM lo segue
+            if crs is None:
+                with rasterio.open(percorso_remoto(href_asset(f, ts[prod][0]))) as s0:
+                    crs = s0.crs.to_string()
+            r = riquadro_sagome(edifici, crs) if edifici else _riquadro_crs(bbox_cella, crs)
+            r = _aggancia(r, passo)
+            celle = (r[2] - r[0]) * (r[3] - r[1]) / passo ** 2
+            if celle * 4 / 1e6 > float(f.get("max_mb", 40)):
+                raise RuntimeError(f"{f['id']}: ritaglio di {celle * 4 / 1e6:.0f} MB oltre il limite di {f.get('max_mb', 40)} MB")
+            out[prod], crs = _mosaico_remoto([href_asset(f, x) for x in ts[prod]], Path(cartella) / f"{prod}.tif", crs, r, passo)
+    anni = sorted({a for a in (anno_item(x) for x in ts["dsm"]) if a})
+    mb = sum(Path(out[p]).stat().st_size for p in ("dtm", "dsm")) / 1e6
+    return dict(out, crs=crs, mb=round(mb, 1), secondi=round(time.time() - t0, 1), riquadro=r,
+                file=len(ts["dtm"]) + len(ts["dsm"]), anno=anni[-1] if anni else f.get("anno"),
+                tavola=",".join(str(x.get("id")) for x in ts["dsm"][:6]) + ("…" if len(ts["dsm"]) > 6 else ""))
+
+
+LETTORI = {"wcs": scarica_wcs, "tessere_ascii": scarica_tessere, "url_tavola": scarica_tessere, "stac_cog": scarica_stac}
