@@ -492,6 +492,11 @@ I report (PDF, Excel e ODS) non cambiano con il vestito. Usano:
   `crosshair`) e nel 2D i corpi con il tetto a falde hanno il bordo `#c4572e`. Inclinazione: campo numerico 5,5em con «°».
   «Reset piani» apre accanto `.conferma-reset` («Sì, riporta tutti piani» pieno, «Annulla» secondario): mai `confirm()`.
   «Importa tetti» è un'etichetta-pulsante con il campo file trasparente sopra (focus visibile con `:focus-within`).
+- **Modelli 3D senza Coperture** (10/12/2026): la sezione resta solo nelle pagine Edificio e Fotovoltaico; in Modelli 3D
+  i tetti sono stimati e la vista three.js (`vista3d.js`) disegna falde vere e finestre ipotetiche: vetro scuro
+  (circa `#0b0f14` mescolato al colore del corpo), di notte luce calda (`#ffc27a` circa), marcapiani più scuri del 10 %,
+  volumi tecnici più scuri del 28 %, retino degli edifici pubblici (`#c2185b` su `rgb(214,210,218)`) anche lì; campione
+  `.pallino.finestre` in legenda; casella «Finestre (stima)» (`label.casella-strato`) nei Livelli della mappa.
 - **Rilievo** (09/11/2026 c): niente più gruppo «Rilievo ×1 ×1,5 ×2» nella barra della vista 3D.
 - **Maniglia della mappa** (09/11/2026 d): `.maniglia-mappa` sotto la mappa, alta 16 px, con una barretta di 56 × 5 px
   (`--bordo`, `--inchiostro` al passaggio e durante il trascinamento), cursore `ns-resize`, `touch-action: none`, focus

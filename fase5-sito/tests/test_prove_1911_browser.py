@@ -320,7 +320,7 @@ def _fuoco(pg, s, corpo, maiuscolo=False):
     attendi(pg, f"""(() => {{ const st = {s}, m = st.mappa; if (m.isMoving()) return false;
         const c = [...st.corpi, ...st.vicini].find((x) => x.id === '{corpo}'); if (!c) return false;
         const ll = st.proj.indietro(window.EUGENIO_EDIFICI.centroide(c.ring)), pt = m.project(ll);
-        const ids = ['scelto', 'tetti-vicini', 'falde', ...(st.sorgentiCorpi || [])].filter((id) => m.getLayer(id));
+        const ids = ['pick3d', 'scelto', 'tetti-vicini', 'falde', ...(st.sorgentiCorpi || [])].filter((id) => m.getLayer(id));   // pick3d: vista three.js (10/12/2026)
         if (!m.queryRenderedFeatures(pt, {{ layers: ids }}).some((f) => String(f.properties.corpo || f.properties.id || '') === '{corpo}')) return false;
         m.fire('click', {{ lngLat: {{ lng: ll[0], lat: ll[1] }}, point: pt, originalEvent: {{ shiftKey: {str(maiuscolo).lower()} }} }});
         return true; }})()""", 30000)

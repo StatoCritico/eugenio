@@ -166,6 +166,53 @@ collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre
   PNG e report, pagine di Edificio invariate, 375 px nei due temi); `test_collegamento_browser.py::test_pagine_3d`
   sceglie giorno e ora con l'orologio in Modelli 3D.
 
+## Modelli 3D: vista three.js con tetti veri e finestre ipotetiche (10/12/2026, decisioni di Paolo; versione da fissare)
+
+Supera «Modelli 3D resta com'è» del 30/11 e, **solo in Modelli 3D**, «tetti tutti piani» del 09/11 c. Le pagine di Edificio
+e Fotovoltaico non cambiano (estrusioni di MapLibre, «Coperture» con la tegola, tetti scelti dall'utente).
+
+- **Livello three.js dentro MapLibre** (`sito/vista3d.js`, livello «custom» `vista3d`; three.js 0.186.1 MIT in
+  `sito/lib/three/`, scaricato con `import()` solo alla prima vista 3D). Lo carica solo `modelli3d.html`, che lo accende con
+  `<main data-vista3d="three">`; `edificio3d.js` ha solo pochi agganci (`V3.collega`, `V3.aggiorna` in `ridisegna`,
+  `entra3d`, `esci3d`, colori e pubblici, `V3.nascosti()` nei filtri delle estrusioni, `V3.impostaSole` in `ombre()`).
+  Attivo **da zoom 15** sui corpi caricati per il 3D (edificio scelto e vicini, o la zona di «Genera il 3D», entro 320 m):
+  le loro estrusioni (`corpi*`, `scelto`, `tetti-vicini`, `falde`, `pubblici-3d`) si nascondono con un filtro; più lontano
+  restano le estrusioni. Una sola geometria e un solo materiale (Lambert con lo shader modificato in `onBeforeCompile`).
+  Clic e Maiuscolo + clic: livello invisibile `pick3d` (fill-extrusion con opacità 0) con le sagome dei corpi disegnati,
+  letto con `queryRenderedFeatures` come prima. L'immagine scaricata la copia dal canvas (stesso contesto WebGL).
+- **Tetti in Modelli 3D: solo stime** (`applicaTettoStimato`), dal contratto `corpo.tetto` della rotta del server (fase 10
+  `tetti_dsm.py`): falde `[{anello: [[lon, lat, z]]}]` (z sopra il piede della sagoma intera, traslate di
+  `corpo.gronda − tetto.gronda` se le due gronde differiscono) → falde inclinate vere (pendenza e orientamento dal piano ai
+  minimi quadrati, per tabelle, FV e report); forma `piano` o `motivo` → piano dal rilievo (motivo nella scheda); `pezzi`
+  → un volume per pezzo con la sua gronda, il suo tetto, i suoi volumi e i suoi piani; `volumi` → parallelepipedi senza
+  finestre; `una_falda_appoggiata` → niente finestre sul lato alto (`appoggio.lato`). Forme dei capannoni (21:36): `shed`, `capanne_ripetute`, `botte`, `botti_ripetute` (strisce piane come le altre falde; nello shed il salto verticale tra due strisce è chiuso da una parete color vetro tenue; mai finestre); nomi leggibili nella scheda («shed», «capanne ripetute», «volta a botte», «volte a botte ripetute», «a L/T/U o a corte (rettangoli)», «padiglione su pianta qualsiasi», «una falda appoggiata»). Senza `tetto`: colmo DBTR > gronda →
+  capanna o padiglione con `faldeStimate`, altrimenti piano. Muri chiusi fino alle falde (timpani) e chiusure verticali
+  sotto i lati di falda interni alla pianta (falde che non combaciano, ali con un timpano contro un'altra falda); sotto le
+  falde un piano di servizio 0,3 m sotto la gronda. Sotto la mappa e nell'immagine: «Tetti: N con falde stimate dal
+  rilievo, M piani (con volumi tecnici), K stimati dal colmo DBTR, P senza rilievo»; nella tabella dei corpi la fonte
+  («tetto a una falda, falde stimate dal DSM <fonte, anno>, qualità …», «stimato dal colmo DBTR», «piano (senza rilievo)»).
+- **Finestre ipotetiche** (shader scritto da zero, niente texture): per piano superficie finestrata = superficie in pianta
+  ÷ 8 (DM 5/7/1975), finestre 1,20 × 1,50 m con davanzale a 0,90 m, campate regolari centrate sui soli tratti dei lati non
+  in aderenza ad altre sagome (stesso edificio o vicini, 30 cm e 5°), campata almeno 2 m, quota vetrata al più del 35 %
+  dell'interpiano; piano terra: 40 % porte-finestre/vetrine fino a terra (scelta fissa dal numero della campata); marcapiani
+  leggeri; sotto il pixel il disegno diventa la sua media. Niente finestre su capannoni, tettoie, produttivi, monumentali
+  (DBSN `edifc_mon` = 01, `piani.n` null), chiese e luoghi di culto, corpi sotto 2,5 m. Piani: `corpo.piani` come oggetto
+  `{n, interpiano, piano_terra, fonte, motivo}` (in `c.pianiDato`; `c.piani` resta il numero della tabella), poi
+  `EUGENIO_EDIFICI.pianiCorpo`/`pianiStimati` se ci sono, altrimenti il **segnaposto** gronda ÷ 3 m (marcato in
+  `vista3d.js`). Casella «Finestre (stima)» nei Livelli della mappa, accesa in partenza, nel collegamento (`finestre=0/1`);
+  legenda «Finestre ipotetiche: 1/8 della superficie in pianta per piano, piani stimati dall'altezza di gronda; non rilevate».
+- **Luce e notte**: `window.EUGENIO_VISTA3D.impostaSole({azimut, altezza, data})` (gradi, azimut da nord); la chiama
+  `ombre()` dai campi Giorno e Ora (e l'orologio sopra la mappa). Luce direzionale dal sole, ombre portate sui volumi
+  (shadow map 2048, 1024 sui telefoni, ricalcolata solo quando cambiano sole o edifici); con la mappa piatta anche a terra
+  (e lo strato `ombre` si nasconde), con il terreno 3D a terra restano le ombre di `ombre()`. Sotto −2° le finestre
+  cominciano ad accendersi (luce gialla calda), sotto −6° sono accese, circa il 30 % resta spento (scelta fissa).
+- **Coperture tolta da Modelli 3D** (tegola, Inclinazione, Reset piani, Esporta/Importa tetti, tetti scelti dall'utente):
+  resta nelle pagine Edificio e Fotovoltaico. Passi rinumerati (Corpi è il 4); aiuti, report (`tetti.stimati`,
+  `tetti.finestre`), immagine e nota sotto la mappa aggiornati.
+- Prove: `tests/test_vista3d_browser.py` (vista solo in Modelli 3D, tetti stimati, pezzi, volumi, Coperture solo in
+  Edificio, finestre assenti su capannoni e monumentali, finestre accese di notte, casella e collegamento, clic e
+  Maiuscolo + clic, PNG con il livello; schermate giorno/notte, tema scuro e chiaro, in `/tmp/vista3d_*.png`).
+
 ## Sitografia: DSM e DTM IRIDE dell'ASI (10/12/2026, `?v=20261210h`, release `v2026.12.10h`)
 
 - `sitografia.html`: voce «DSM e DTM ad alta risoluzione S3-HRDEM – sistema IRIDE dell'Agenzia Spaziale Italiana» con la
