@@ -5,6 +5,7 @@
 > ombre e fotovoltaico, psicrometria e trattamento dell'aria con il clima orario del comune, indici dei prezzi
 > dell'energia, costi energetici della sanità. Sito in italiano; servizio
 > sperimentale. Ultimo aggiornamento:
+> 10/12/2026 k (release v2026.12.10o, sito ?v=20261210k: in Modelli 3D spigoli di edifici e tetti segnati). Prima,
 > 10/12/2026 j (release v2026.12.10n, sito ?v=20261210j: in Modelli 3D contorni delle falde e chiaroscuro per orientamento; Valutazione vincoli FV con le aree idonee della Toscana, L.R. 35/2026). Prima,
 > 10/12/2026 i (release v2026.12.10l, sito ?v=20261210i: in Modelli 3D tetti stimati dal rilievo (proprietà tetto dei corpi di
 > /api/edifici/osm), piani stimati (oggetto piani), finestre ipotetiche e orologio del sole sopra la mappa). Prima,
