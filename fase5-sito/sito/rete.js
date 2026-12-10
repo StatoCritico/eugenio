@@ -27,6 +27,9 @@
 //  (20/11/2026, Comunità energetiche) R.gse.areeAccanto(lon, lat) → { dentro, vicine } (confine a 50 m), R.gse.areeNelRiquadro(
 //  [o, s, e, n], zoom) per lo strato della mappa (da zoom 10), R.gse.dataConsegna(s), R.statoComune(rispostaCabineComune),
 //  R.pulsantiDati(dove, dati, messaggio[, formati]); cache in memoria per la durata della pagina, mai localStorage
+//  (10/12/2026, inversione di flusso) R.testoInversione(p) → «assente» | «in almeno l'1 % delle ore» | «in almeno il 5 % delle
+//  ore» con l'anno, o null se la cabina non è stata letta; R.stratoInversione(mappa, sorgente, { modo: "anello" | "segno" })
+//  segna le cabine con almeno una sezione AT/MT in inversione (id "<sorgente>-inversione"); R.COLORE_INV; R.campione("inversione", "5%")
 (function () {
   const parametri = new URLSearchParams(location.search);
   const PROVA = parametri.get("prova") === "1" || window.EUGENIO_RETE_PROVA === true;
@@ -36,6 +39,8 @@
   // VERDE (nessuna criticità) disegnato bianco, come chiesto da Paolo; grigio per altri gestori o senza dato
   const COLORI = { VERDE: "#ffffff", GIALLO: "#f5c400", ARANCIONE: "#f08a00", ROSSO: "#d32f2f", GRIGIO: "#9a9a9a" };
   const BORDO = "#1a1a1a";
+  // (10/12/2026) inversione di flusso: viola scuro (5 % delle ore) e chiaro (1 %), distinti dai colori della saturazione
+  const COLORE_INV = { "5%": "#6a1b9a", "1%": "#ba68c8" };
   const FONTE = "Fonte: EuGEnio – eugenio.statocritico.it";
   const ATTR = {
     ed: "Saturazione delle cabine primarie (dato mensile per trasformatore, «aree critiche») e interruzioni: e-distribuzione S.p.A., dati pubblici citati come fonte",
@@ -44,6 +49,8 @@
     gse: "Aree convenzionali: © GSE S.p.A. – CC BY-NC-SA 3.0 IT, letti dal servizio del GSE",
     gse_codici: "Codici delle aree convenzionali (COD_AC): GSE S.p.A., mappa interattiva delle cabine primarie",
     criticita: "Criticità dei comuni: classificazione di EuGEnio dai dati mensili per trasformatore di e-distribuzione",
+    // (10/12/2026) stessa fonte e stesse condizioni delle altre letture di e-distribuzione
+    inv: "Inversione di flusso: e-distribuzione S.p.A., mappa delle Aree critiche (sezioni AT/MT con inversione del flusso), dati pubblici citati come fonte",
     confini: "Confini: ISTAT, unità amministrative a fini statistici (generalizzati), CC BY 4.0",
   };
   const URL_ED = "https://www.e-distribuzione.it/a-chi-ci-rivolgiamo/produttori/aree-critiche.html";
@@ -111,6 +118,17 @@
     if (c.strisce) return `strisce ${NOMI[c.strisce[0]]}/${NOMI[c.strisce[1]]} (${num(100 * c.quota)} % dei trasformatori ${PLURALI[c.livello]})`;
     return "nessuna criticità (tutti i trasformatori verdi)";
   }
+  // (10/12/2026) inversione di flusso della cabina (peggiore tra le sue sezioni AT/MT): null se e-distribuzione non l'ha data
+  function testoInversione(p, conSezioni = true) {
+    if (!p || p.inversione_letta === undefined) return null;          // servizio senza il dato (prima del 10/12/2026)
+    if (!p.inversione_letta) return "dato non disponibile";
+    const t = p.inversione === "5%" ? "in almeno il 5 % delle ore" : p.inversione === "1%" ? "in almeno l'1 % delle ore" : "assente";
+    const parti = [];
+    if (p.anno_inversione) parti.push(`anno ${p.anno_inversione}`);
+    if (conSezioni && p.inversione && Number.isFinite(+p.sezioni_inversione_lette))
+      parti.push(`${num(p.sezioni_inversione)} ${+p.sezioni_inversione === 1 ? "sezione" : "sezioni"} AT/MT su ${num(p.sezioni_inversione_lette)}`);
+    return parti.length ? `${t} (${parti.join("; ")})` : t;
+  }
   // righe del riquadretto e della scheda di una cabina
   function righeCabina(p) {
     const r = [];
@@ -119,6 +137,8 @@
     r.push(`Gestore: ${p.gestore || "e-distribuzione"}`);
     r.push(`Trasformatori: ${testoTrasf(p.trasf)}`);
     if (p.data_saturazione) r.push(`Dato del ${dataIt(p.data_saturazione)}`);
+    const inv = eDistribuzione(p.gestore) && p.cod_cp_ed ? testoInversione(p) : null;
+    if (inv) r.push(`Inversione di flusso: ${inv}`);
     if (p.esito && p.esito !== "sicuro") r.push(`Raccordo: ${{ da_verificare: "da verificare", solo_gse: "solo area GSE (cabina senza dati di e-distribuzione)", senza_posizione: "senza posizione" }[p.esito] || p.esito}`);
     return r;
   }
@@ -173,6 +193,8 @@
     else if (tipo === "punto") { i.className = "campione-rete punto"; i.style.background = livello; }
     else if (tipo === "area") { i.className = "campione-rete area"; }
     else if (tipo === "in-parte") { i.className = "campione-rete in-parte"; }
+    else if (tipo === "inversione") { i.className = "campione-rete inversione"; i.style.borderColor = COLORE_INV[livello] || COLORE_INV["5%"]; i.style.background = livello === "5%" ? COLORE_INV["5%"] : "#ffffff"; }
+    else if (tipo === "anello-inversione") { i.className = "campione-rete anello"; i.style.borderColor = COLORE_INV[livello] || COLORE_INV["5%"]; i.style.borderWidth = "3px"; }
     return i;
   }
 
@@ -187,10 +209,28 @@
     } }, opz.prima && m.getLayer(opz.prima) ? opz.prima : undefined);
     return id;
   }
+  // (10/12/2026) cabine con almeno una sezione AT/MT in inversione di flusso (proprietà _inv: "1%", "5%" o "")
+  //   modo "anello": cerchio viola attorno alla cabina (Stato della rete elettrica, casella spenta in partenza)
+  //   modo "segno":  pallino viola in alto a destra della cabina (Cabine primarie, dove l'anello segna già le cabine dei punti)
+  function stratoInversione(m, sorgente, opz = {}) {
+    const id = `${sorgente}-inversione`, colore = ["match", ["get", "_inv"], "5%", COLORE_INV["5%"], COLORE_INV["1%"]];
+    const paint = opz.modo === "segno" ? {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 3, 10, 4, 14, 5],
+      "circle-translate": ["interpolate", ["linear"], ["zoom"], 5, ["literal", [4, -4]], 10, ["literal", [6, -6]], 14, ["literal", [8, -8]]],
+      "circle-color": ["match", ["get", "_inv"], "5%", COLORE_INV["5%"], "#ffffff"], "circle-stroke-color": colore, "circle-stroke-width": 1.6,
+    } : {
+      "circle-radius": opz.raggio || ["interpolate", ["linear"], ["zoom"], 5, 7.5, 10, 9.5, 14, 12],
+      "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": colore, "circle-stroke-width": ["match", ["get", "_inv"], "5%", 3.2, 2.4],
+    };
+    m.addLayer({ id, type: "circle", source: sorgente, filter: ["!=", ["get", "_inv"], ""], paint,
+      ...(opz.visibile === false ? { layout: { visibility: "none" } } : {}) }, opz.prima && m.getLayer(opz.prima) ? opz.prima : undefined);
+    return id;
+  }
   // proprietà di disegno aggiunte alle cabine (colore calcolato una volta sola)
   function preparaCabine(gj) {
     const fs = (gj && gj.features) || [];
-    fs.forEach((f) => { f.properties = f.properties || {}; if (typeof f.properties.trasf === "string") { try { f.properties.trasf = JSON.parse(f.properties.trasf); } catch { /* resta */ } } f.properties._colore = coloreCabina(f.properties); });
+    fs.forEach((f) => { f.properties = f.properties || {}; if (typeof f.properties.trasf === "string") { try { f.properties.trasf = JSON.parse(f.properties.trasf); } catch { /* resta */ } } f.properties._colore = coloreCabina(f.properties);
+      f.properties._inv = f.properties.inversione === "5%" || f.properties.inversione === "1%" ? f.properties.inversione : ""; });
     return { type: "FeatureCollection", features: fs.filter((f) => f.geometry && f.geometry.type === "Point") };
   }
 
@@ -254,6 +294,14 @@
     return migliore;
   }
   const finti = new Map();
+  // (10/12/2026) inversione di flusso sintetica: una cabina su sette al 5 %, due su sette all'1 %
+  function invFinta(istat, senza) {
+    if (senza) return { inversione: null, inversione_letta: false, sezioni_inversione: null, sezioni_inversione_5: null, sezioni_inversione_lette: null, anno_inversione: null };
+    const k = casuale(istat + "inv", 7), lette = 2 + casuale(istat + "sez", 3), inv = k === 0 ? "5%" : k <= 2 ? "1%" : null;
+    const n = inv ? 1 + casuale(istat + "nsez", lette) : 0;
+    return { inversione: inv, inversione_letta: true, sezioni_inversione: n, sezioni_inversione_5: inv === "5%" ? 1 : 0, sezioni_inversione_lette: lette,
+      anno_inversione: 2025, data_inversione: "2026-11-17T01:20:00+01:00" };
+  }
   async function regioneFinta(cod) {
     if (finti.has(cod)) return finti.get(cod);
     const p = (async () => {
@@ -272,7 +320,7 @@
           gestore: altro ? "Altro distributore S.p.A. (sintetico)" : "e-distribuzione",
           cod_cp_ed: altro ? "" : `DV${String(100000000 + casuale(c.istat + "cp", 899999999))}`,
           nome_cp_ed: altro ? "" : `CP ${c.nome.toUpperCase()} (sintetica)`, osm_nome: altro ? `Sottostazione ${c.nome} (sintetica)` : "",
-          esito: altro ? "solo_gse" : "sicuro", livello: cl.livello, trasf, data_saturazione: "2026-11-01", comuni_serviti: "" } };
+          esito: altro ? "solo_gse" : "sicuro", livello: cl.livello, trasf, data_saturazione: "2026-11-01", comuni_serviti: "", ...invFinta(c.istat, altro || !trasf) } };
       });
       // ogni comune servito dalla cabina più vicina (e, uno su cinque, anche dalla seconda)
       const serviti = new Map(cabine.map((x) => [x, []]));
@@ -320,6 +368,7 @@
     await new Promise((ok) => setTimeout(ok, 30));
     if (p.endsWith("/api/rete/stato")) return { saturazione_aggiornata: "2026-11-17T03:10:00+01:00", interruzioni_aggiornate: new Date(Date.now() - 6 * 60000).toISOString(),
       attive: 7, province_mancanti: ["001"], raccolta_dal: "2026-11-17T18:00:00+01:00", sintetico: true, nota_servito_in_parte: "servito in parte da un altro distributore",
+      inversione_flusso: { aggiornata: "2026-11-17T01:30:00+01:00", periodo: "06/2026", anno_riferimento: 2025, province_mancanti: ["001"] },
       fonti: { saturazione: URL_ED, interruzioni: URL_ED_INT }, licenze: { posizioni: "ODbL 1.0", codici: "con citazione della fonte" } };
     if (p.endsWith("/api/rete/cabine")) return (await regioneFinta(reg)).cabine;
     if (p.endsWith("/api/rete/comuni")) return (await regioneFinta(reg)).righe;
@@ -345,7 +394,8 @@
       return { istat: m[1], nome: riga ? riga.nome : null, sintetico: true, concessionario: riga ? riga.concessionario : true,
         servito_in_parte: !!(riga && riga.servito_in_parte), nota: riga && riga.servito_in_parte ? "servito in parte da un altro distributore" : null,
         cabine: (riga && !riga.concessionario ? [] : cab).map((f) => ({ ...f.properties, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
-          trasformatori_del_comune: f.properties.trasf ? [{ cod_trasf: "01", livello: f.properties.livello, montanti: [] }] : [] })) };
+          trasformatori_del_comune: f.properties.trasf ? [{ cod_trasf: "01", livello: f.properties.livello, montanti: [], inversione: f.properties.inversione,
+            inversione_abbinata: f.properties.inversione_letta ? "trasformatore" : null }] : [] })) };
     }
     throw new Error(`percorso di prova sconosciuto: ${p}`);
   }
@@ -616,7 +666,7 @@
     dove.prepend(p);
   }
 
-  window.EUGENIO_RETE = { PROVA, LIVELLI, NOMI, COLORI, BORDO, ATTR, FONTE, URL_ED, URL_ED_INT, URL_OSM, GSE, api, classeComune, coloreCabina,
+  window.EUGENIO_RETE = { PROVA, LIVELLI, NOMI, COLORI, BORDO, COLORE_INV, ATTR, testoInversione, stratoInversione, FONTE, URL_ED, URL_ED_INT, URL_OSM, GSE, api, classeComune, coloreCabina,
     testoTrasf, testoClasse, righeCabina, nomeCabina, eDistribuzione, immagini, campione, stratoCabine, preparaCabine, suggerimento, num, dataIt, oraIt, oggi,
     csv, documento, pulsantiDati, tabella, avvisoProva, scaricaBlob, statoComune,
     gse: { areaNelPunto, aree, areeVicine, geojson, areeAccanto, areeNelRiquadro, dataConsegna } };

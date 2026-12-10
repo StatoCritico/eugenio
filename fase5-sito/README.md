@@ -226,7 +226,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `dati.html` | dati.js | a | regione, dataset (già), var, tip, tass, freq, dal, al, stagioni, fino, cop, area, prov, comuni (codici ISTAT, anche di altre regioni), capoluoghi, formato |
 | `indicatori.html` | indicatori.js | a | regione, ente (già), comp, componenti, anno |
 | `elettricita.html` | elettricita.js | a | regione o vista=italia, modo (già; dal 21/11/2026 anche `emissioni`), inizio e fine (dal 22/11/2026; `anno` dei collegamenti vecchi = un anno solo), barre, fondo, ortofoto |
-| `rete-elettrica.html` | rete_elettrica.js | a | regione, comune (già), criticita, altri, cabine, interruzioni, ortofoto; prova=1 resta |
+| `rete-elettrica.html` | rete_elettrica.js | a | regione, comune (già), criticita, altri, cabine, inversione (10/12/2026), interruzioni, pioggia, ortofoto; prova=1 resta |
 | `pluviometria.html` | pluviometria.js | a | durata, passo, secondi, fine (null = ultimo dato), lat, lon, pioggia, interruzioni, ortofoto (22/11/2026) |
 | `atlante-meteo.html` | atlante_meteo.js | a | grandezza, periodo, calcolo, da, a, vista, step, sotto, sopra, goccia (codice ISTAT del punto del contagocce), lat, lon, z (solo lontano dall'Italia intera), opacita, ortofoto, confini, nomi, particelle, contorni (06/12/2026, non pubblicata) |
 | `ortofoto.html` | ortofoto.js | a | lat, lon, z, fonte (già), archivio, particelle, contorni (lo spostamento manuale della foto resta nella scheda) |
@@ -1128,6 +1128,28 @@ all'Agenzia l'immagine più grande sotto lo 17), contorni OSM dallo 14, DBTR del
   pagine, clic su una riga, collegamento riaperto, 375 px, indice vecchio; rotte simulate).
 
 ## Rete elettrica (17/11/2026, richiesta di Paolo; contratto in CONTRATTO_RETE, sintesi qui)
+
+**Inversione di flusso delle cabine primarie** (10/12/2026, richiesta di Paolo; non ancora in una release). Dato di
+e-distribuzione letto ogni notte dal worker (README della fase 4, «Inversione di flusso»): per ogni cabina la peggiore
+tra le sue sezioni AT/MT con inversione verso la rete nazionale in almeno l'1 % o il 5 % delle ore dell'anno di
+riferimento (anno precedente al periodo pubblicato, dichiarato in pagina).
+- `rete.js`: `R.testoInversione(p)` («assente», «in almeno l'1 % delle ore», «in almeno il 5 % delle ore», con «(anno
+  AAAA; n sezioni AT/MT su m)»; «dato non disponibile» se la provincia non è stata letta; niente riga se il servizio non ha
+  ancora il campo), riga «Inversione di flusso: …» in `R.righeCabina` (riquadretto e schede delle due pagine),
+  `R.stratoInversione(mappa, sorgente, { modo })` (filtro sulla proprietà `_inv` scritta da `R.preparaCabine`),
+  `R.COLORE_INV` (viola scuro 5 %, chiaro 1 %), campioni `inversione` e `anello-inversione`, `R.ATTR.inv` (fonte
+  «e-distribuzione S.p.A., mappa delle Aree critiche (sezioni AT/MT con inversione del flusso)»); dati sintetici con
+  `?prova=1` (una cabina su sette al 5 %, due all'1 %).
+- **Stato della rete elettrica**: casella `#strato-inversione` «Cabine con inversione di flusso», spenta in partenza
+  (`data-collegamento="inversione"`): anello viola attorno alle cabine, legenda, riga nell'immagine scaricata; in «Dati e
+  aggiornamenti» la data della lettura e l'anno di riferimento; nella scheda del comune la colonna «Inversione di flusso»
+  della tabella delle cabine e il riepilogo «n cabine su m con almeno una sezione AT/MT in inversione; s sezioni su t»;
+  quattro colonne nel CSV/Excel/PDF delle cabine (testo, sezioni con inversione, sezioni lette, anno).
+- **Cabine primarie**: pallino viola in alto a destra delle cabine con inversione (pieno = 5 %, bianco con bordo viola =
+  1 %; l'anello resta per le cabine dei punti), legenda, riga nella scheda e nell'elenco delle cabine interessate, le
+  stesse quattro colonne nei file, fonte nel piede, nei file e nell'immagine.
+- Stile: `.campione-rete.inversione` in `stile.css`. Prove: `test_rete_browser.py::test_stato_della_rete_inversione_di_flusso`
+  e `::test_cabine_primarie_inversione_di_flusso`.
 
 - **Statistiche › Stato della rete elettrica** (`rete-elettrica.html`, `rete_elettrica.js`): mappa MapLibre della regione
   scelta (piccola mappa, `?regione=RR`; clic su un'altra regione = la sceglie senza spostare la vista), con quattro strati

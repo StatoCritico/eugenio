@@ -26,7 +26,8 @@
   rete: interruzioni     ogni RETE_INTERRUZIONI_MIN minuti (15), in un thread a parte, così i lavori lunghi non le
                          fermano (17/11/2026, servizio/rete.py, database RETE_DB)
   rete: saturazione      ogni notte alle RETE_SATURAZIONE_ORA (01:15, ora italiana): comuniServiti per tutte le province,
-                         comuni gestiti da e-distribuzione, elenco delle province; subito se il database non ne ha ancora
+                         comuni gestiti da e-distribuzione, elenco delle province; subito se il database non ne ha ancora;
+                         poi (10/12/2026) l'inversione di flusso (livelloCP) per le stesse province, registro a parte
                          (email solo se interruzioni non lette, o più di 5 province ferme, da più di 72 ore)
   aree GSE               una volta al mese, il giorno GSE_CONTROLLO_GIORNO (3) dalle GSE_CONTROLLO_ORA (7, ora italiana):
                          il servizio del GSE delle aree convenzionali risponde? Una richiesta ?f=json, nessun dato salvato,
@@ -55,7 +56,7 @@ Gli errori vengono segnalati per email all'amministratore (EMAIL_AMMINISTRATORE)
 
   python -m servizio.worker                 ciclo continuo
   python -m servizio.worker previsioni|storico|psicro|mercati|mercato-mgp|prezzi|mensile|settimanale|avvisi|territorio|anncsu|indicatori|clima
-                            |rete-interruzioni|rete-saturazione|gse-aree|terna-api|elettricita|carichi|suolo|suolo-forza
+                            |rete-interruzioni|rete-saturazione|rete-inversioni|gse-aree|terna-api|elettricita|carichi|suolo|suolo-forza
                             |radar
                                             una sola esecuzione (anche con docker compose run --rm worker …)
 """
@@ -284,6 +285,13 @@ def rete_saturazione() -> dict:
     except Exception:
         log.exception("Saturazione: controllo delle province ferme non riuscito")
     return esito
+
+
+def rete_inversioni() -> dict:
+    """(10/12/2026) Solo l'inversione di flusso delle cabine primarie (livelloCP di e-distribuzione), a mano: di notte gira
+    dentro rete_saturazione. Nessuna email: gli errori vanno nel registro e in tentativi_inversioni."""
+    from . import rete
+    return rete.aggiorna_inversioni()
 
 
 def gse_aree() -> dict:
@@ -738,5 +746,5 @@ if __name__ == "__main__":
      "storico-s3": meteo.aggiorna_storico_s3, "psicro": psicro,
      "mercati": mercati, "mercato-mgp": mercato_mgp, "prezzi": prezzi, "mensile": mensile, "settimanale": settimanale, "avvisi": avvisi_meteo, "territorio": territorio, "anncsu": anncsu,
      "indicatori": indicatori, "clima": clima, "rete-interruzioni": rete_interruzioni,
-     "rete-saturazione": rete_saturazione, "gse-aree": gse_aree, "terna-api": terna_api, "elettricita": elettricita,
+     "rete-saturazione": rete_saturazione, "rete-inversioni": rete_inversioni, "gse-aree": gse_aree, "terna-api": terna_api, "elettricita": elettricita,
      "carichi": carichi, "suolo": suolo, "suolo-forza": lambda: suolo(forza=True), "radar": radar}[cmd]()

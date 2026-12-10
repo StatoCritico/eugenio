@@ -211,7 +211,9 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="piede-fonti">
       <p id="fonti-cabine">Saturazione delle cabine primarie (dato mensile per trasformatore): <a
         href="https://www.e-distribuzione.it/a-chi-ci-rivolgiamo/produttori/aree-critiche.html">e-distribuzione S.p.A. –
-        Aree critiche</a> (dati pubblici, citati come fonte). Posizioni delle cabine primarie: © <a
+        Aree critiche</a> (dati pubblici, citati come fonte). Inversione di flusso: e-distribuzione S.p.A., mappa delle Aree
+        critiche (sezioni AT/MT con inversione del flusso; uso non commerciale, li togliamo su richiesta). Posizioni delle
+        cabine primarie: © <a
         href="https://www.openstreetmap.org/copyright">contributori OpenStreetMap</a> (ODbL 1.0). Aree convenzionali e
         codici COD_AC: <a href="https://www.gse.it/servizi-per-te/autoconsumo/mappa-interattiva-delle-cabine-primarie">GSE –
         Mappa interattiva delle cabine primarie</a> (© GSE S.p.A., CC BY-NC-SA 3.0 IT), lette dal tuo browser dal servizio
@@ -271,7 +273,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <h2><span class="n">4</span>Cabine primarie interessate</h2>
       <p class="aiuto">Per ogni punto: la cabina dell'<b>area convenzionale del GSE</b> che lo contiene (codice COD_AC letto
         dal GSE) e le cabine di e-distribuzione che servono il suo <b>comune</b>. «Aggiorna confini» chiede al GSE, dal tuo
-        browser, i perimetri delle aree delle cabine spuntate (al massimo 100) e li evidenzia sulle mappe.</p>
+        browser, i perimetri delle aree delle cabine spuntate (al massimo 100) e li evidenzia sulle mappe. Accanto alla
+        saturazione c'è l'<b>inversione di flusso</b>: se in almeno una sezione AT/MT della cabina l'energia è risalita verso
+        la rete nazionale per almeno l'1 % o il 5 % delle ore dell'anno di riferimento (l'anno precedente al periodo
+        pubblicato da e-distribuzione); sulla mappa la segna un pallino viola in alto a destra della cabina.</p>
       <div class="riga-campi comandi-cabine">
         <button class="bottone" id="aggiorna-confini" type="button" disabled>Aggiorna confini</button>
         <button class="bottone secondario" id="tutte-cabine" type="button" disabled>Spunta tutte</button>
