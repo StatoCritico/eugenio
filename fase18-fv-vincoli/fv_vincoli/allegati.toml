@@ -16,7 +16,7 @@
 # resta qualcosa non confermato il campo `ancora_da_verificare` lo dice e la relazione lo stampa («da verificare presso
 # la Regione»); `affidabilita` dice da dove vengono i testi.
 
-versione = "2026-12-02"
+versione = "2026-12-10"
 data_verifica = "02/12/2026"  # anche la verifica delle 17 regioni (REGIONI_ALLEGATO1.md)
 
 # Allegato 2: restano da verificare in ogni caso (fine dell'allegato; chiave in cima perché TOML la metterebbe
@@ -273,17 +273,20 @@ collegamenti = [
 
 [[regione]]
 nome = "Toscana"
-verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge, notizia di stampa)"
-affidabilita = "piano paesaggistico e piani di bacino letti sulle fonti ufficiali (delibere regionali, atti dell'Autorità dell'Appennino settentrionale); legge da notizia di stampa"
-legge_aree_idonee = "Proposta di legge n. 35 approvata dal Consiglio regionale il 25/11/2026 (notizia di stampa), non ancora pubblicata sul BURT al 02/12/2026: il testo definitivo va letto sul bollettino. Valgono intanto le aree idonee statali."
-stato_legge = "approvata, non pubblicata"
-ricorsi = "nessuno (legge non ancora pubblicata)"
+modulo = "regioni.toscana"
+verificata = "10/12/2026 (legge sul BURT), 02/12/2026 (piano paesaggistico e bacino)"
+affidabilita = "legge letta sul BURT n. 69 del 09/12/2026; piano paesaggistico e piani di bacino letti sulle fonti ufficiali (delibere regionali, atti dell'Autorità dell'Appennino settentrionale)"
+legge_aree_idonee = "L.R. 3/12/2026 n. 35 «Disposizioni in materia di promozione e produzione di energia rinnovabile» (BURT n. 69 del 09/12/2026), in vigore dal 10/12/2026; abroga la L.R. 11/2011. Aree idonee ulteriori (art. 3), fuori dai beni tutelati, dalla fascia di 500 m attorno (3 km per l'eolico), dalle aree protette e dai siti Natura 2000: fra le altre, le aree entro 300 m dalla rete stradale regionale a doppia carreggiata e dalla rete ferroviaria (non per impianti oltre 5 MW a meno di 150 m da un edificio residenziale), entro 200 m dai siti oggetto di bonifica, le aree per impianti delle CER, gli interporti, le APEA, i suoli impermeabilizzati per l'autoconsumo fino a 10 MW. Agrivoltaico fino a 20 MW con piano colturale agrivoltaico in tutte le aree agricole fuori dai beni tutelati e da 500 m dai beni, dalle aree protette e dai siti Natura 2000, finché gli impianti non occupano lo 0,8–1,2 % della SAU regionale, il 2 % della provinciale o il 3 % della comunale (art. 5; i Comuni possono chiedere fino al 10 %). Sulla SAU l'idoneità non vale entro 200–400 m dagli impianti esistenti, secondo la loro potenza; nessuna idoneità regionale entro 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8). Il divieto statale del FV a terra in zona agricola resta (art. 3 c. 1). EuGEnio applica in automatico le fasce di 300 m (grafo stradale e ferroviario della Regione, dati 2019), quella di 200 m dai siti del SISBON (procedimenti attivi, come punti), le CER e l'agrivoltaico, e stima le soglie della SAU con il censimento ISTAT 2020; le altre lettere sono elencate nella relazione. Sei delibere della Giunta con scadenza: entro 60 giorni (08/02/2027) il calcolo della SAU occupata e della decadenza, i criteri per parcheggi ed edifici dell'art. 8 e la trasmissione dei dati delle PAS; entro 90 giorni (10/03/2027) il Tavolo permanente; entro 120 giorni (09/04/2027) il piano colturale agrivoltaico e la documentazione dei PPA."
+stato_legge = "in vigore dal 10/12/2026; non ancora esaminata dal Consiglio dei ministri (termine di 60 giorni dalla pubblicazione)"
+ricorsi = "nessun ricorso noto al 10/12/2026 (legge appena pubblicata)"
 paesaggio = "Piano di indirizzo territoriale con valenza di piano paesaggistico (PIT-PPR) approvato con D.C.R. n. 37 del 27/03/2015, d'intesa con il Ministero (art. 143); attuato anche con progetti di paesaggio (per esempio «Territori della Lunigiana», D.C.R. 63/2025). Prescrizioni e schede d'ambito vincolanti che EuGEnio non legge."
 bacino = "Autorità di bacino distrettuale dell'Appennino settentrionale per gran parte della regione (Arno, Serchio, Magra, bacini regionali toscani); piccole parti nei distretti del Po e dell'Appennino centrale. Vigenti: PGRA del distretto (la parte idraulica dei PAI è stata sostituita dal PGRA) e PAI dissesti geomorfologici del distretto, adottato con Delibera CIP n. 39 del 28/03/2024 e approvato con D.P.C.M. 29/01/2026 (G.U. n. 75 del 31/03/2026, in vigore dal 01/04/2026). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
 salvaguardia = "Nessun piano distrettuale adottato in salvaguardia trovato per l'Appennino settentrionale (il PGRA 2027–2033 è alla verifica di VAS, 2026)."
 autorita_bacino = "Autorità di bacino distrettuale dell'Appennino settentrionale"
-ancora_da_verificare = "testo e data di pubblicazione della legge sulle aree idonee (BURT); quali PAI frana dei vecchi bacini cessano con il PAI dissesti (disciplina transitoria)"
+ancora_da_verificare = "atti attuativi della Giunta (calcolo della SAU occupata e decadenza dell'idoneità, criteri dell'art. 8 c. 6, piano colturale agrivoltaico); impugnazione del Governo; quali PAI frana dei vecchi bacini cessano con il PAI dissesti (disciplina transitoria)"
 collegamenti = [
+  { testo = "L.R. Toscana 35/2026 (BURT n. 69 del 09/12/2026, parte prima)", url = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026" },
+  { testo = "Geoscopio – grafo stradale e ferroviario (iternet)", url = "https://www502.regione.toscana.it/geoscopio/download/grafo_stradale/iternet.zip" },
   { testo = "Autorità di bacino distrettuale dell'Appennino settentrionale", url = "https://www.appenninosettentrionale.it" },
 ]
 
@@ -492,6 +495,7 @@ letture = "Letture e stime di EuGEnio da confermare"
 "pug_pai_*" = "Autorità di bacino distrettuale dell'Appennino meridionale"
 "bas_*" = "Regione Basilicata (RSDI) e Soprintendenza"
 "umb_*" = "Regione Umbria (WebGIS delle aree idonee)"
+"tos_*" = "Regione Toscana (Geoscopio) e Comune"
 "sin" = "Ministero dell'ambiente (MASE) e Regione"
 "siti_bonifica" = "Comune, ARPA e Regione (anagrafe dei siti)"
 "natura2000" = "Regione (ufficio Natura 2000) e MASE"
@@ -691,6 +695,47 @@ voce = "Aree idonee della legge regionale"
 motivo = "La legge regionale di {regione} sulle aree idonee (Allegato 1) aggiunge criteri che EuGEnio non applica ancora automaticamente."
 chi = "Regione (mappatura delle aree idonee) e {comune}"
 chiedere = "aree idonee della legge regionale sul terreno"
+
+# --- Toscana (10/12/2026, L.R. 35/2026)
+[[verifica]]
+id = "tos_cammini"
+regioni = ["Toscana"]
+quando = ["idonea"]
+categoria = "dati_non_aperti"
+voce = "Atlante dei Cammini Toscani (fascia di 500 m)"
+motivo = "Entro 500 m dai tracciati dell'Atlante dei Cammini Toscani nessuna area idonea regionale vale (L.R. 35/2026 art. 8 c. 2); i tracciati non sono un dato aperto che EuGEnio possa leggere."
+chi = "Regione Toscana (Toscana Promozione Turistica, Atlante dei Cammini) e {comune}"
+chiedere = "distanza del terreno dai tracciati dell'Atlante dei Cammini Toscani"
+
+[[verifica]]
+id = "tos_edifici_residenziali"
+regioni = ["Toscana"]
+quando = ["trovato:tos_strade_regionali_doppie", "trovato:tos_ferrovie"]
+categoria = "progetto"
+voce = "Edifici residenziali entro 150 m (impianti oltre 5 MW)"
+motivo = "Le fasce di 300 m da strade regionali a doppia carreggiata e ferrovie non valgono per un impianto oltre 5 MW a meno di 150 m da un edificio residenziale (L.R. 35/2026 art. 3 c. 1 lett. g); EuGEnio non conosce l'uso degli edifici."
+chi = "{comune} (destinazione d'uso degli edifici vicini)"
+chiedere = "uso degli edifici entro 150 m dall'impianto"
+
+[[verifica]]
+id = "tos_sisbon_perimetro"
+regioni = ["Toscana"]
+quando = ["trovato:tos_siti_bonifica"]
+categoria = "copertura"
+voce = "Perimetro dei siti in bonifica (fascia di 200 m)"
+motivo = "Il SISBON pubblicato dalla Regione dà un punto per procedimento, non il perimetro del sito: la fascia di 200 m (L.R. 35/2026 art. 3 c. 1 lett. j) va misurata dal perimetro."
+chi = "{comune} o Regione Toscana (SISBON)"
+chiedere = "perimetro del sito oggetto di bonifica e stato del procedimento"
+
+[[verifica]]
+id = "tos_soglie_sau"
+regioni = ["Toscana"]
+quando = ["agrivoltaico", "idonea"]
+categoria = "letture"
+voce = "Soglie della SAU occupata (art. 5)"
+motivo = "L'idoneità delle aree agricole decade quando gli impianti occupano la quota di SAU fissata per la regione, la provincia o il comune; le soglie in ettari della relazione sono stime di EuGEnio con il censimento ISTAT 2020, il calcolo ufficiale e il monitoraggio sono della Regione (delibera entro 60 giorni dal 10/12/2026)."
+chi = "Regione Toscana (monitoraggio della SAU occupata) e {comune}"
+chiedere = "SAU già occupata nel comune e nella provincia e soglie applicabili"
 
 # --- Emilia-Romagna
 [[verifica]]

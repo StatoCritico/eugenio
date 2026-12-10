@@ -2733,6 +2733,64 @@ mostrabile = false
 modulo = "regioni.umbria"
 note = "Piano non ancora adottato in via definitiva: solo informazione."
 
+# ---------------------------------------------------------------- Toscana (10/12/2026, L.R. 3/12/2026 n. 35)
+[[strato]]
+id = "tos_strade_regionali_doppie"
+nome = "Strade regionali a doppia carreggiata (Toscana)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "L.R. Toscana 3/12/2026 n. 35 art. 3 c. 1 lett. g) (300 m dalla rete stradale regionale a doppia carreggiata)"
+fascia_m = 0
+vicino_m = 1000
+fonte = "Regione Toscana – Grafo stradale regionale (Geoscopio, iternet), tratti a carreggiate separate delle strade regionali"
+url = "https://www502.regione.toscana.it/geoscopio/download/grafo_stradale/iternet.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Toscana – Grafo stradale e ferroviario (iternet), CC BY 4.0"
+copertura = "Toscana"
+regione = "Toscana"
+mostrabile = true
+modulo = "regioni.toscana"
+note = "Dati del grafo del 2019. In pratica la S.G.C. FI-PI-LI e pochi tratti di altre strade regionali; i tratti segnati a carreggiata unica restano fuori (scelta prudente). Esiti con `fasce` (300 m)."
+
+[[strato]]
+id = "tos_ferrovie"
+nome = "Rete ferroviaria in esercizio (Toscana)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "L.R. Toscana 3/12/2026 n. 35 art. 3 c. 1 lett. g) (300 m dalla rete ferroviaria)"
+fascia_m = 0
+vicino_m = 1000
+fonte = "Regione Toscana – Grafo ferroviario regionale (Geoscopio, iternet), linee in esercizio fuori dalle gallerie"
+url = "https://www502.regione.toscana.it/geoscopio/download/grafo_stradale/iternet.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Toscana – Grafo stradale e ferroviario (iternet), CC BY 4.0"
+copertura = "Toscana"
+regione = "Toscana"
+mostrabile = true
+modulo = "regioni.toscana"
+note = "Dati del grafo del 2019; distanza dall'asse dei binari. Esiti con `fasce` (300 m)."
+
+[[strato]]
+id = "tos_siti_bonifica"
+nome = "Siti con procedimento di bonifica attivo (Toscana, SISBON)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "L.R. Toscana 3/12/2026 n. 35 art. 3 c. 1 lett. j) (200 m dai siti oggetto di bonifica, parte IV titolo V D.Lgs. 152/2006)"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Toscana – Siti interessati da procedimenti di bonifica (SISBON, estrazione al 31/12/2024), procedimenti attivi"
+url = "https://www502.regione.toscana.it/geoscopio/download/tematici/bonifiche/siti_bonifiche.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Toscana – Siti interessati da procedimenti di bonifica (SISBON), CC BY 4.0"
+copertura = "Toscana"
+regione = "Toscana"
+mostrabile = true
+modulo = "regioni.toscana"
+note = "Punti, non perimetri: la regola ha affidabilità «media» (idonea da confermare). Solo procedimenti attivi (come la D14). Esiti con `fasce` (200 m)."
+
 # ---------------------------------------------------------------- tappa 4 (iter e concorrenza, 01/12/2026)
 [[strato]]
 id = "progetti_via_mase"

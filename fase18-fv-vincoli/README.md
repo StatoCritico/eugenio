@@ -1165,6 +1165,65 @@ censimento FER, GetCapabilities della RSDI e nome cambiato, servizio che non ris
 in `test_idonee.py` (ruolo `sin` con i SIN regionali; strati citati dalle regole cercati in tutto il registro).
 Prove dal vivo (workspace): vedi la ricerca, § 5.
 
+## Toscana – L.R. 35/2026 sulle aree idonee (10/12/2026)
+
+Richiesta di Paolo del 10/12/2026 (22:35: «anche le regole sulla mappa»). La **L.R. Toscana 3/12/2026 n. 35**
+(«Disposizioni in materia di promozione e produzione di energia rinnovabile», [BURT n. 69 del 09/12/2026, parte
+prima](https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026)) è in vigore dal **10/12/2026** e
+abroga la L.R. 11/2011. Testo letto sul bollettino. Prima la regola `tos_legge_nuova` diceva «approvata, non pubblicata».
+
+**Strati** (`fv_vincoli/regioni/toscana.py`, tutti Regione Toscana, **CC BY 4.0**, mostrabili):
+
+| Strato | Fonte | Cosa |
+|---|---|---|
+| `tos_strade_regionali_doppie` | grafo stradale regionale (Geoscopio, `iternet.zip`, `elem_strad`, dati 2019) | proprietà Regione, `comp_ele` = «carreggiate separate», in esercizio, fuori dalle gallerie: 233 pezzi, in pratica la **S.G.C. FI-PI-LI** (~196 km) e pochi tratti di Cassia, raccordo di Drove, variante di Ponsacco. I ~49 km della FI-PI-LI segnati a carreggiata unica (rotatorie, svincoli) restano fuori (scelta prudente) |
+| `tos_ferrovie` | grafo ferroviario regionale (stesso archivio, `elem_ferr`, dati 2019) | `cod_sta` 0200 (in esercizio), fuori dalle gallerie (`cod_sed` 0700): 3.374 pezzi |
+| `tos_siti_bonifica` | SISBON (Geoscopio, `siti_bonifiche.zip`, estrazione al 31/12/2024) | solo procedimenti **attivi** (2.228 su 5.460, come la D14): **punti**, non perimetri |
+
+Gli esiti hanno `fasce` alle distanze delle regole (300 m, 200 m), come gli strati delle infrastrutture. Nota: con pyogrio
+un `where` su colonne non lette non trova niente (le colonne del filtro si leggono sempre).
+
+**Regole** (`regole_idonee.toml`, prefisso `tos_`, affidabilità «media» come tutte le aree idonee regionali, quindi al più
+«idonea da confermare»; mai eccezioni al divieto agricolo, art. 3 c. 1):
+
+| Regola | Articolo | Condizione |
+|---|---|---|
+| `tos_3g_strade`, `tos_3g_ferrovie` | art. 3 c. 1 lett. g | terreno tutto entro 300 m; fino a 5 MW |
+| `tos_3g_strade_oltre5`, `tos_3g_ferrovie_oltre5` | idem | oltre 5 MW: `controllo_manuale` (nessun edificio residenziale entro 150 m: non controllato) → «da verificare» |
+| `tos_3j_bonifiche` | art. 3 c. 1 lett. j | tutto entro 200 m da un punto SISBON attivo |
+| `tos_3b_cer` | art. 3 c. 1 lett. b | casella CER |
+| `tos_5_agrivoltaico` | art. 5 | agrivoltaico fino a 20 MW in area agricola, fuori da 500 m da Natura 2000 e aree protette |
+| `tos_5_soglie_sau` | art. 5 cc. 3–9, art. 7 | informazione con le **soglie in ettari** del comune, della provincia e della regione |
+| `tos_6_quadro_sau`, `tos_8_fasce`, `tos_3_altre`, `tos_19_23_procedure` | artt. 6, 8, 3–4, 19, 23–24 | informazioni |
+
+Su ogni regola idonea toscana: `vincolo_beni_m = 500` (art. 3 c. 3) e i **`vincoli`** nuovi del motore:
+- Cammini Toscani 500 m (art. 8 c. 2): non c'è un dato aperto dei tracciati → al più «da confermare», con la voce nella
+  dichiarazione e la verifica `tos_cammini` nell'allegato 2;
+- impianti FV esistenti entro 400 m, solo in area agricola (art. 8 c. 1: 200/300/400 m secondo la loro potenza) →
+  «da verificare».
+
+**Motore** (`idonee.py`, campi nuovi descritti in testa a `regole_idonee.toml`): `controllo_manuale`, `vincoli` (con
+`effetto`, `se_manca`, `solo_agricolo`) e `soglie_sau` (misura delle regole «informa» calcolata con
+`sau_istat_2020.csv`: SAU per comune del 7° Censimento ISTAT 2020, flusso `DF_DCAT_CENSAGRIC2020_SURF_ALL`, CC BY 4.0,
+attribuita al comune del centro aziendale; province e regione come somme). Anche `er_4_sau` (Emilia-Romagna) ora dà le
+soglie in ettari (2,5 % comunale, 0,8–1,5 % regionale). Cascina (050008): SAU 4.386 ha → 3 % = 132 ha; Grosseto 29.747 ha →
+892 ha; Toscana 651.434 ha → 5.211–7.817 ha. La guida divulgativa del 10/12 dava 814 ha per Grosseto: base diversa (SAU per
+localizzazione dei terreni?), da capire quando la Regione pubblica il metodo (delibera entro 60 giorni).
+
+**Allegati**: Allegato 1 della Toscana riscritto dal BURT (`modulo = "regioni.toscana"`); allegato 2 con `tos_cammini`,
+`tos_edifici_residenziali`, `tos_sisbon_perimetro`, `tos_soglie_sau`.
+
+**Sul server** (procedura `../AGGIORNAMENTO_2026-12-10d.md`): `python -m fv_vincoli scarica --modulo regioni.toscana`
+(scarica 460 MB di `iternet.zip` e 0,8 MB del SISBON in `FV_VINCOLI_TMP/toscana`, scrive tre archivi per ~2 MB).
+
+**Prove**: `tests/test_toscana.py` (11, su **campioni veri** vicino a Cascina in `tests/campioni/toscana_*`: filtri del
+grafo e del SISBON, fascia di 300 m piena e parziale, oltre 5 MW, beni entro 500 m, impianti vicini, agrivoltaico e soglie
+SAU, fuori regione); adattate `test_allegati.py` e `test_regioni_t3b.py` (Toscana fra le regioni con modulo).
+
+**Limiti noti**: grafo del 2019; SISBON come punti; Cammini Toscani ed edifici residenziali non controllati; aree
+agricole abbandonate o incolte (art. 5 c. 9) non note; interporti (il dataset regionale ha solo due punti del 2013), APEA e
+le altre lettere solo elencate (`tos_3_altre`).
+
 ## UCP del PPTR Puglia per tipo (02/12/2026)
 
 Decisione di Paolo del 02/12/2026, ramo `claude/fv18-pptr-ucp`. Gli ulteriori contesti paesaggistici del PPTR (art. 143
