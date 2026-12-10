@@ -416,7 +416,7 @@
   function creaLato(k) {
     const suf = k ? "-2" : "", P = k ? "2" : "";
     const $ = (id) => document.getElementById(id + suf);
-    const st = { k, P, zona: "ITA", da: null, a: null, passo: 15, giro: 0, serie: null, grafici: {}, spente: new Set(),
+    const st = { k, P, zona: "ITA", da: null, a: null, passo: 15, giro: 0, serie: null, grafici: {}, spente: new Set(), spenteProf: new Set(),
       get ix() { return D.ix; }, get mesi() { return D.mesi; }, get primoGiorno() { return D.primoGiorno; },
       get ultimoGiorno() { return D.ultimoGiorno; }, get passoFonti60() { return D.passoFonti60; }, get pronto() { return D.pronto; } };
     const radice = $("carichi-lato");
@@ -476,14 +476,16 @@
   }
 
   // ------------------------------------------------------------------ elaborazioni
-  // (10/12/2026, 13:04, Paolo) profilo giornaliero e curva di durata seguono le caselle delle fonti: con tutte accese sono
-  // della potenza richiesta della zona (come prima); con qualche fonte spenta, della somma delle sole fonti accese, del
-  // luogo delle fonti (la zona con i dati ENTSO-E, altrimenti l'Italia). Il saldo conta solo quando è positivo, come nella
-  // pila dei grafici delle fonti; un quarto d'ora con una fonte accesa senza dato resta fuori.
-  const filtrate = () => st.ix && st.spente.size > 0;
+  // (10/12/2026, 13:04 e 13:26, Paolo) profilo giornaliero e curva di durata hanno le loro caselle delle fonti (sotto il
+  // profilo; quelle della potenza per fonte valgono solo per i due grafici delle fonti): con tutte accese sono della
+  // potenza richiesta della zona (come prima); con qualche fonte spenta mostrano la somma delle sole fonti accese, del
+  // luogo delle fonti (la zona con i dati ENTSO-E, altrimenti l'Italia), insieme a minimo e massimo (o curva) del totale.
+  // Il saldo conta solo quando è positivo, come nella pila dei grafici delle fonti; un quarto d'ora con una fonte accesa
+  // senza dato resta fuori.
+  const filtrate = () => st.ix && st.spenteProf.size > 0;
   function serieScelta(S) {
     if (!filtrate()) return S;
-    const voci = st.ix.voci.filter((q) => !st.spente.has(q.id)), n = S.T.length, L = new Float32Array(n);
+    const voci = st.ix.voci.filter((q) => !st.spenteProf.has(q.id)), n = S.T.length, L = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       let t = voci.length ? 0 : NaN;
       for (const q of voci) {
@@ -498,7 +500,7 @@
   // «della potenza richiesta – Nord» oppure «di fotovoltaico + eolico – Italia»
   function grandezzaScelta() {
     if (!filtrate()) return { nome: "potenza richiesta", di: "della potenza richiesta", luogo: nomeZona() };
-    const voci = st.ix.voci.filter((q) => !st.spente.has(q.id)).map((q) => (q.id === "saldo" ? "saldo positivo" : q.nome.replace(/ \(.*\)$/, "")).toLowerCase());
+    const voci = st.ix.voci.filter((q) => !st.spenteProf.has(q.id)).map((q) => (q.id === "saldo" ? "saldo positivo" : q.nome.replace(/ \(.*\)$/, "")).toLowerCase());
     const elenco = !voci.length ? "nessuna fonte" : voci.length <= 4 ? voci.join(" + ") : `${num(voci.length)} fonti accese`;
     return { nome: `potenza di ${elenco}`, di: `di ${elenco}`, luogo: luogoFonti() };
   }
@@ -510,11 +512,42 @@
   function rifaiScelta() {
     if (!st.serie) return;
     const S = serieScelta(st.serie);
+    st.profTot = profilo(st.serie); st.durTot = durata(st.serie);
     st.prof = profilo(S); st.dur = durata(S);
     titoliScelta();
     const g = st.grafici;
     if (g.durata && g.durata.vista && g.durata.vista[1] > g.durata.dominio()[1]) g.durata.vista = null;
     for (const x of [g.profilo, g.durata]) if (x) x.ridisegna();
+  }
+  function accendiProfilo(ids, si) {
+    for (const id of ids) { if (si) st.spenteProf.delete(id); else st.spenteProf.add(id); }
+    rifaiScelta();
+    document.querySelectorAll(`input[data-fonte-profilo][data-lato="${k}"]`).forEach((c) => { c.checked = !st.spenteProf.has(c.dataset.fonteProfilo); });
+    const n = st.spenteProf.size, tutte = st.ix.voci.length;
+    annuncio.textContent = n === 0 ? "Profilo e curva di durata della potenza richiesta" : `Profilo e curva di durata ${grandezzaScelta().di}`;
+    scriviPresto();
+  }
+  // caselle del profilo e della curva di durata, sotto il profilo giornaliero (anche nel riquadro grande)
+  function caselleProfilo(dest) {
+    const L = h("div", "legenda legenda-grafico legenda-caselle legenda-caselle-profilo");
+    L.setAttribute("role", "group"); L.setAttribute("aria-label", "Fonti del profilo giornaliero e della curva di durata");
+    L.appendChild(h("span", "legenda-titolo", "Fonti del profilo e della curva di durata:"));
+    st.ix.voci.slice().reverse().forEach((q) => {
+      const lab = h("label", "casella-fonte"), c = h("input"), i = h("i");
+      c.type = "checkbox"; c.dataset.fonteProfilo = q.id; c.dataset.lato = k; c.checked = !st.spenteProf.has(q.id);
+      i.style.background = q.colore;
+      lab.append(c, i, nomeLegenda(q));
+      c.addEventListener("change", () => accendiProfilo([q.id], c.checked));
+      L.appendChild(lab);
+    });
+    const b = h("div", "legenda-tutte");
+    for (const [t, si] of [["Accendi tutte", true], ["Spegni tutte", false]]) {
+      const x = h("button", "filtro", t); x.type = "button"; x.dataset.tutteProfilo = si ? "1" : "0";
+      x.addEventListener("click", () => accendiProfilo(st.ix.voci.map((q) => q.id), si));
+      b.appendChild(x);
+    }
+    L.appendChild(b);
+    dest.appendChild(L);
   }
   function profilo(S) {
     const K = 1440 / S.passo, mn = new Array(K).fill(Infinity), mx = new Array(K).fill(-Infinity), tot = new Array(K).fill(0), c = new Array(K).fill(0);
@@ -566,9 +599,12 @@
       passoTasti: () => st.passo / 60,
       disegna(v) {
         const P = st.prof; if (!P) return;
+        const T = filtrate() && st.profTot ? st.profTot : null;       // totale (potenza richiesta) accanto alla selezione
         const w = st.passo / 60, xc = (k) => k * w + w / 2;
         let top = 0, bot = Infinity;
         for (let k = 0; k < P.K; k++) if (xc(k) >= v.x0 - w && xc(k) <= v.x1 + w && P.c[k]) { top = Math.max(top, P.mx[k]); bot = Math.min(bot, P.mn[k]); }
+        if (T) for (let k = 0; k < T.K; k++) if (xc(k) >= v.x0 - w && xc(k) <= v.x1 + w && T.c[k]) { top = Math.max(top, T.mx[k]); bot = Math.min(bot, T.mn[k]); }
+        if (bot === Infinity) bot = 0;
         const [y0, y1] = intervallo(v, bot, top);
         const Y = asseY(v, y1, "MW", num, y0);
         const quante = Math.max(3, (v.area[2] - v.area[0]) / 55);
@@ -576,8 +612,13 @@
         const tk = [];
         for (let o = Math.ceil(v.x0 / passoOre - 1e-9) * passoOre; o <= v.x1 + 1e-9; o += passoOre) tk.push([o, oraDelGiorno(o), Math.abs(o % 6) < 1e-9]);
         asseX(v, tk);
+        if (T) {                                  // massimo e minimo del totale: solo linee, senza riempimento
+          const okT = [...Array(T.K).keys()].filter((k) => T.c[k]);
+          const lineaT = (arr, attrs) => s("polyline", { points: okT.map((k) => `${v.X(xc(k)).toFixed(1)},${Y(arr[k]).toFixed(1)}`).join(" "), fill: "none", stroke: "var(--tenue)", "stroke-width": 1.2, ...attrs }, v.corpo);
+          if (okT.length) { lineaT(T.mx, {}); lineaT(T.mn, { "stroke-dasharray": "4 3" }); }
+        }
         const ok = [...Array(P.K).keys()].filter((k) => P.c[k]);
-        if (!ok.length) return;
+        if (!ok.length) { v.Y = Y; return; }
         const banda = ok.map((k) => `${v.X(xc(k)).toFixed(1)},${Y(P.mx[k]).toFixed(1)}`).concat(ok.slice().reverse().map((k) => `${v.X(xc(k)).toFixed(1)},${Y(P.mn[k]).toFixed(1)}`));
         s("polygon", { points: banda.join(" "), fill: "var(--primario)", "fill-opacity": 0.22 }, v.corpo);
         const linea = (arr, attrs) => s("polyline", { points: ok.map((k) => `${v.X(xc(k)).toFixed(1)},${Y(arr[k]).toFixed(1)}`).join(" "), fill: "none", ...attrs }, v.corpo);
@@ -591,15 +632,26 @@
         const w = st.passo / 60, k = limita(Math.floor(x / w), 0, P.K - 1);
         if (!P.c[k]) return null;
         const xc = k * w + w / 2;
-        return { x: xc, titolo: `${oraDelGiorno(k * w)}–${oraDelGiorno((k + 1) * w)}`, segni: [[xc, v.Y(P.mx[k]), "var(--primario)"], [xc, v.Y(P.media[k]), "var(--inchiostro)"], [xc, v.Y(P.mn[k]), "var(--primario)"]],
-          righe: [["var(--primario)", `massimo: ${MW(P.mx[k])} (${dataBreve(P.tmax[k])})`], [css("--inchiostro"), `media: ${MW(P.media[k])}`],
-            ["var(--primario)", `minimo: ${MW(P.mn[k])} (${dataBreve(P.tmin[k])})`], [null, `${num(P.c[k])} ${st.passo === 15 ? "quarti d'ora" : "ore"} nel periodo`]] };
+        const T = filtrate() && st.profTot ? st.profTot : null;
+        const righe = [["var(--primario)", `massimo: ${MW(P.mx[k])} (${dataBreve(P.tmax[k])})`], [css("--inchiostro"), `media: ${MW(P.media[k])}`],
+          ["var(--primario)", `minimo: ${MW(P.mn[k])} (${dataBreve(P.tmin[k])})`]];
+        const segni = [[xc, v.Y(P.mx[k]), "var(--primario)"], [xc, v.Y(P.media[k]), "var(--inchiostro)"], [xc, v.Y(P.mn[k]), "var(--primario)"]];
+        if (T && T.c[k]) {
+          righe.unshift([null, `${grandezzaScelta().nome}:`]);
+          righe.push([css("--tenue"), `potenza richiesta, massimo: ${MW(T.mx[k])}`], [css("--tenue"), `potenza richiesta, minimo: ${MW(T.mn[k])}`]);
+          segni.push([xc, v.Y(T.mx[k]), "var(--tenue)"], [xc, v.Y(T.mn[k]), "var(--tenue)"]);
+        }
+        righe.push([null, `${num(P.c[k])} ${st.passo === 15 ? "quarti d'ora" : "ore"} nel periodo`]);
+        return { x: xc, titolo: `${oraDelGiorno(k * w)}–${oraDelGiorno((k + 1) * w)}`, segni, righe };
       },
       legenda(dest) {
         const L = h("div", "legenda legenda-grafico");
-        L.append(voce("var(--primario)", "fascia tra minimo e massimo", "fascia"), voce("var(--inchiostro)", "media", "linea"),
+        const sel = filtrate() ? ` (${grandezzaScelta().nome})` : "";
+        L.append(voce("var(--primario)", `fascia tra minimo e massimo${sel}`, "fascia"), voce("var(--inchiostro)", `media${sel}`, "linea"),
           voce("var(--primario)", "massimo", "linea"), voce("var(--primario)", "minimo", "linea tratto"));
+        if (filtrate()) L.append(voce("var(--tenue)", "massimo della potenza richiesta", "linea"), voce("var(--tenue)", "minimo della potenza richiesta", "linea tratto"));
         dest.appendChild(L);
+        if (st.ix) caselleProfilo(dest);
       },
     };
   }
@@ -607,13 +659,15 @@
   function cfgDurata() {
     return {
       titolo: () => `Curva di durata ${grandezzaScelta().di} – ${grandezzaScelta().luogo} – ${periodoTesto()}`,
-      dominio: () => [0, Math.max(1, (st.dur ? st.dur.length : 1) * st.passo / 60)],
+      dominio: () => [0, Math.max(1, Math.max(st.dur ? st.dur.length : 1, filtrate() && st.durTot ? st.durTot.length : 0) * st.passo / 60)],
       minimo: () => Math.max(1, st.passo / 60 * 8),
       passoTasti: () => st.passo / 60,
       disegna(v) {
         const D = st.dur; if (!D || !D.length) return;
+        const Dt = filtrate() && st.durTot && st.durTot.length ? st.durTot : null;     // totale: solo la linea
         const w = st.passo / 60, idx = (x) => limita(Math.floor(x / w), 0, D.length - 1);
-        const [y0, y1] = intervallo(v, D[idx(v.x1)], D[idx(v.x0)]);
+        const idxT = (x) => limita(Math.floor(x / w), 0, Dt.length - 1);
+        const [y0, y1] = intervallo(v, Math.min(D[idx(v.x1)], Dt ? Dt[idxT(v.x1)] : Infinity), Math.max(D[idx(v.x0)], Dt ? Dt[idxT(v.x0)] : -Infinity));
         const Y = asseY(v, y1, "MW", num, y0);
         v.Y = Y;
         const span = v.x1 - v.x0, largo = v.area[2] - v.area[0];
@@ -629,18 +683,32 @@
           pts.push(`${(v.area[0] + c * largo / colonne).toFixed(1)},${Y(D[idx(x)]).toFixed(1)}`);
         }
         const xFine = Math.min(v.area[2], v.X(D.length * w));
-        s("polygon", { points: `${v.area[0]},${Y(y0)} ${pts.join(" ")} ${xFine.toFixed(1)},${Y(y0)}`, fill: "var(--primario)", "fill-opacity": 0.18 }, v.corpo);
+        s("polygon", { points: `${v.area[0]},${Y(y0)} ${pts.join(" ")} ${xFine.toFixed(1)},${Y(y0)}`, fill: "var(--primario)", "fill-opacity": Dt ? 0.45 : 0.18 }, v.corpo);
         s("polyline", { points: pts.join(" "), fill: "none", stroke: "var(--primario)", "stroke-width": 2 }, v.corpo);
+        if (Dt) {
+          const ptsT = [];
+          for (let c = 0; c <= colonne; c++) {
+            const x = v.x0 + span * c / colonne;
+            if (x > Dt.length * w) break;
+            ptsT.push(`${(v.area[0] + c * largo / colonne).toFixed(1)},${Y(Dt[idxT(x)]).toFixed(1)}`);
+          }
+          s("polyline", { points: ptsT.join(" "), fill: "none", stroke: "var(--tenue)", "stroke-width": 1.5 }, v.corpo);
+        }
       },
       punto(x, v) {
         const D = st.dur; if (!D || !D.length || !v.Y) return null;
         const w = st.passo / 60, i = limita(Math.floor(x / w), 0, D.length - 1), ore = (i + 1) * w;
-        return { x: ore, titolo: `${num(ore, w < 1 ? 2 : 0)} ore (${pc(100 * (i + 1) / D.length)} del periodo)`, segni: [[ore, v.Y(D[i]), "var(--primario)"]],
-          righe: [["var(--primario)", `potenza almeno ${MW(D[i])}`], [null, `${num(i + 1)} ${st.passo === 15 ? "quarti d'ora" : "ore"} su ${num(D.length)}`]] };
+        const Dt = filtrate() && st.durTot && st.durTot.length ? st.durTot : null;
+        const righe = [["var(--primario)", `${Dt ? `${grandezzaScelta().nome}: ` : "potenza "}almeno ${MW(D[i])}`]];
+        const segni = [[ore, v.Y(D[i]), "var(--primario)"]];
+        if (Dt) { const j = limita(i, 0, Dt.length - 1); righe.push([css("--tenue"), `potenza richiesta: almeno ${MW(Dt[j])}`]); segni.push([ore, v.Y(Dt[j]), "var(--tenue)"]); }
+        righe.push([null, `${num(i + 1)} ${st.passo === 15 ? "quarti d'ora" : "ore"} su ${num(D.length)}`]);
+        return { x: ore, titolo: `${num(ore, w < 1 ? 2 : 0)} ore (${pc(100 * (i + 1) / D.length)} del periodo)`, segni, righe };
       },
       legenda(dest) {
         const L = h("div", "legenda legenda-grafico");
-        L.append(voce("var(--primario)", `${grandezzaScelta().nome}, dalla più alta alla più bassa`, "linea"));
+        L.append(voce("var(--primario)", `${grandezzaScelta().nome}, dalla più alta alla più bassa`, filtrate() ? "fascia" : "linea"));
+        if (filtrate()) L.append(voce("var(--tenue)", "potenza richiesta, dalla più alta alla più bassa", "linea"));
         dest.appendChild(L);
       },
     };
@@ -766,17 +834,18 @@
         colonneFonti(S, v, (x, larg, m) => {
           const somma = m.reduce((t, y) => t + y, 0);
           if (!somma) return;
+          // (10/12/2026, 13:26, Paolo) le fonti accese si impilano da zero, ognuna con la sua quota del totale; sopra resta
+          // lo sfondo (prima le spente restavano al loro posto e le accese sembravano lineette sparse)
           let acc = 0;
           voci.forEach((q, j) => {
-            if (!m[j]) return;
+            if (!m[j] || st.spente.has(q.id)) return;
             const y0 = Y(100 * acc / somma); acc += m[j];
             d[j].push(rettangolo(x, larg, y0, Y(100 * acc / somma)));
           });
         });
         voci.forEach((q, j) => {
           if (!d[j].length) return;
-          const spenta = st.spente.has(q.id);
-          s("path", { d: d[j].join(""), fill: spenta ? SFONDO : q.colore, "shape-rendering": "crispEdges", "data-fonte": q.id, class: spenta ? "fonte-spenta" : "" }, v.corpo);
+          s("path", { d: d[j].join(""), fill: q.colore, "shape-rendering": "crispEdges", "data-fonte": q.id }, v.corpo);
         });
         tratteggia(v, S, mancaFonti);
         v.Y = Y;
@@ -1118,7 +1187,6 @@
     document.querySelectorAll(`input[data-fonte][data-lato="${k}"]`).forEach((c) => { c.checked = !st.spente.has(c.dataset.fonte); });
     document.querySelectorAll(`[data-fonte-legenda][data-lato="${k}"]`).forEach((e) => e.classList.toggle("spenta", st.spente.has(e.dataset.fonteLegenda)));
     st.finestra.grafici.forEach((g) => g.aggiornaCopie());
-    rifaiScelta();                       // profilo e curva di durata delle sole fonti accese (10/12/2026)
     const n = st.spente.size, tutte = st.ix.voci.length;
     annuncio.textContent = n === 0 ? "Tutte le fonti accese" : n === tutte ? "Tutte le fonti spente" : `${num(tutte - n)} fonti accese su ${num(tutte)}`;
     scriviPresto();
@@ -1266,6 +1334,7 @@
       st.serie = S; st.serieIt = { ...S, L: S.LI };
       await calcolaIntensita();
       if (mio !== st.giro) return;
+      st.profTot = profilo(S); st.durTot = durata(S);           // totale: potenza richiesta della zona
       st.prof = profilo(serieScelta(S)); st.dur = durata(serieScelta(S));
       scriviRiepilogo(riepilogo(S));
       titoliScelta();
@@ -1315,6 +1384,7 @@
     return { [`zona${P}`]: st.zona === "ITA" ? null : st.zona, [`da${P}`]: st.da, [`a${P}`]: st.a,
       [`passo${P}`]: st.passo === 15 ? null : String(st.passo),
       [`finestra${P}`]: st.grafici.assoluti ? finestraTesto() : undefined, [`spente${P}`]: spenteTesto(),
+      [`spenteprof${P}`]: (st.ix ? st.ix.voci.filter((q) => st.spenteProf.has(q.id)).map((q) => q.id).join(",") : "") || null,
       [`ora${P}`]: st.ci ? oraTesto() : (st.oraIniziale || null) };
   }
   function scegliZona(id, perMappa = false) {
@@ -1371,6 +1441,7 @@
     st.passo = q.get(`passo${P}`) === "60" ? 60 : 15;
     [st.da, st.a] = periodoValido(q.get(`da${P}`), q.get(`a${P}`));
     (q.get(`spente${P}`) || "").split(",").forEach((id) => { if (st.ix.voci.some((v) => v.id === id)) st.spente.add(id); });
+    (q.get(`spenteprof${P}`) || "").split(",").forEach((id) => { if (st.ix.voci.some((v) => v.id === id)) st.spenteProf.add(id); });
     st.finestraIniziale = leggiFinestra(q.get(`finestra${P}`));
     st.oraScelta = leggiOra(q.get(`ora${P}`)); st.oraIniziale = st.oraScelta === null ? null : q.get(`ora${P}`);
     $("carichi-ora").addEventListener("input", (e) => { if (st.ci) mostraOra(st.ci.T[+e.target.value], true); });
@@ -1560,7 +1631,7 @@
   // collegamento a questa simulazione (20/11/2026, collegamento.js): l'avvio legge già i parametri delle due metà (dal
   // 22/11/2026 b: zona, da, a, passo, finestra, spente e gli stessi con «2» per la metà destra), quindi basta dire al
   // modulo quali sono e quando la pagina è pronta.
-  const CHIAVI = ["zona", "da", "a", "passo", "finestra", "spente", "ora"];      // ora: 10/12/2026 (schema dei flussi)
+  const CHIAVI = ["zona", "da", "a", "passo", "finestra", "spente", "spenteprof", "ora"];      // spenteprof: 10/12/2026      // ora: 10/12/2026 (schema dei flussi)
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
     regione: false,
     chiavi: [...CHIAVI, ...CHIAVI.map((c) => `${c}2`)],

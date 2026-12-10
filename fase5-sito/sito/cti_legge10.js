@@ -11,7 +11,7 @@
 // 04/12/2026) con paternità e fonte sempre indicate (CTI e https://try.cti2000.it/): attribuzione obbligatoria.
 // Uso: EUGENIO_CTI.mostra(contenitore, { istat, regione, dpr }) -> Promise<boolean> (false se il comune non c'è)
 (function () {
-  const V = "20261210f";
+  const V = "20261210g";
   const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const FAQ = "faq.html#cti-elaborazioni";
   const CTI = "https://try.cti2000.it/";
