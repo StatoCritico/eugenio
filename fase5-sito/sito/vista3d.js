@@ -278,6 +278,9 @@
     const terreno = S.terreno, sotto = terreno ? SOTTO : 0;
     // buffer (senza indici): posizione, colore, facciata (u, v), campata (u0, larghezza, numero, segni), piani
     const P = [], C = [], F = [], K = [], N = [], Q = [];
+    // (10/12/2026 sera, Paolo: «ci sono, ma non si leggono… anche se l'inquadratura è dall'alto») contorni delle falde:
+    // colmi, displuvi, compluvi e gronde come linee scure sopra il tetto (posizione, colore, corpo)
+    const LP = [], LC = [], LQ = [];
     let finestre = 0, raggio = 50;
     const senza = [], con = [];
     corpi.forEach((x, ib) => {
@@ -365,8 +368,16 @@
         if (passo > 0) l.esp.forEach(([lo, hi]) => { const nb = Math.floor((hi - lo) / passo); finestre += nb * pianiConFinestre(pp, gronda); });
       }
       // tetto: falde inclinate (colore per orientamento sull'edificio scelto, come nella legenda) o piano alla gronda
-      const tetto = (pts3, colore) => {
+      const tetto = (pts3, colore, contorno = false) => {
         const g2 = pts3.map((q) => xy([q[0], q[1]]));
+        if (contorno) {
+          const cl = scala(colore, 0.3);
+          for (let i = 0; i < g2.length; i++) {
+            const j = (i + 1) % g2.length;
+            LP.push(g2[i][0], g2[i][1], pts3[i][2] + 0.08, g2[j][0], g2[j][1], pts3[j][2] + 0.08);
+            LC.push(...cl, ...cl); LQ.push(ib, ib);
+          }
+        }
         let tri;
         try { tri = T.ShapeUtils.triangulateShape(g2.map((q) => new T.Vector2(q[0], q[1])), []); } catch { tri = []; }
         for (const t of tri) {
@@ -392,13 +403,17 @@
         // sotto le falde un piano appena sotto la gronda: chiude i buchi se le falde non coprono tutta la pianta
         tettoPiano(Math.max(0.1, gronda - 0.3));
         for (const f of falde) {
-          let colore = scala(base, 0.86);
+          const pts = f.pts, n = normale(pts), az = Math.atan2(n[0], n[1]);
+          // chiaroscuro fisso per orientamento, come le carte del rilievo (luce da nord-ovest): dall'alto le falde si
+          // distinguono anche col sole alto; più marcato sulle falde ripide, niente sui tetti quasi piani
+          const pend = Math.atan2(Math.hypot(n[0], n[1]), Math.abs(n[2]) || 1e-9), k = Math.min(1, pend / (20 * Math.PI / 180));
+          const luce = 1 + k * (0.22 * Math.cos(az - 1.75 * Math.PI) - 0.08);
+          let colore = scala(base, 0.86 * luce);
           if (scelto) {
-            const pts = f.pts, n = normale(pts), az = Math.atan2(n[0], n[1]);
             const t = (1 - Math.cos(az - Math.PI)) / 2;
-            colore = t < 0.5 ? mescola(cSud, cMezzo, t * 2) : mescola(cMezzo, cNord, (t - 0.5) * 2);
+            colore = scala(t < 0.5 ? mescola(cSud, cMezzo, t * 2) : mescola(cMezzo, cNord, (t - 0.5) * 2), luce);
           }
-          tetto(f.pts, colore);
+          tetto(pts, colore, true);
         }
       } else tettoPiano(gronda);
       // quadrilatero verticale (anche a due facce): muri dei volumi tecnici e chiusure sotto le falde
@@ -440,7 +455,7 @@
     S.raggio = Math.min(RAGGIO_MAX + 60, raggio);
     S.conteggi = { corpi: corpi.length, finestre, senza, con };
     S.corpi = corpi;
-    return { P, C, F, K, N, Q, corpi };
+    return { P, C, F, K, N, Q, corpi, LP, LC, LQ };
   }
   function pianiConFinestre(pp, gronda) {
     let n = 0;
@@ -625,6 +640,7 @@ float retino(vec2 fw) {
     const st = S.api.stato;
     if (S.mesh) { S.scena.remove(S.mesh); S.mesh.geometry.dispose(); S.mesh = null; }
     if (S.suolo) { S.scena.remove(S.suolo); S.suolo.geometry.dispose(); S.suolo = null; }
+    if (S.linee) { S.scena.remove(S.linee); S.linee.geometry.dispose(); S.linee = null; }
     S.disegnati = []; S.edifici = [];
     if (!st.in3d || !st.proj || !(st.corpi.length || st.vicini.length)) { verifica(); return; }
     S.terreno = !!(S.mappa.getTerrain && S.mappa.getTerrain());
@@ -647,6 +663,18 @@ float retino(vec2 fw) {
     const mesh = new T.Mesh(geo, S.materiale);
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
     S.mesh = mesh; S.scena.add(mesh);
+    // contorni delle falde (sopra il tetto, alla stessa quota del piede del corpo)
+    if (g.LP.length) {
+      const lp = new Float32Array(g.LP);
+      S.lzRel = new Float32Array(lp.length / 3); S.lCorpo = Uint32Array.from(g.LQ);
+      for (let i = 0; i < S.lzRel.length; i++) { S.lzRel[i] = lp[3 * i + 2]; lp[3 * i + 2] += qz[g.LQ[i]]; }
+      const lg = new T.BufferGeometry();
+      lg.setAttribute("position", new T.BufferAttribute(lp, 3));
+      lg.setAttribute("color", new T.Float32BufferAttribute(g.LC, 3));
+      S.linee = new T.LineSegments(lg, S.materialeLinee || (S.materialeLinee = new T.LineBasicMaterial({ vertexColors: true })));
+      S.linee.frustumCulled = false;
+      S.scena.add(S.linee);
+    }
     // mappa piatta: ombre anche a terra (sul terreno 3D restano quelle di ombre(), disegnate da MapLibre)
     if (!S.terreno) {
       const R = S.raggio + 80, piano = new T.Mesh(new T.PlaneGeometry(2 * R, 2 * R), new T.ShadowMaterial({ opacity: 0.32, side: T.DoubleSide }));
@@ -674,6 +702,11 @@ float retino(vec2 fw) {
     const pos = S.mesh.geometry.attributes.position;
     for (let i = 0; i < S.zRel.length; i++) pos.array[3 * i + 2] = S.zRel[i] + qz[S.corpoDi[i]];
     pos.needsUpdate = true;
+    if (S.linee) {
+      const lp = S.linee.geometry.attributes.position;
+      for (let i = 0; i < S.lzRel.length; i++) lp.array[3 * i + 2] = S.lzRel[i] + qz[S.lCorpo[i]];
+      lp.needsUpdate = true;
+    }
     S.renderer.shadowMap.needsUpdate = true;
     S.mappa.triggerRepaint();
   }
@@ -741,6 +774,7 @@ float retino(vec2 fw) {
   function nascosti() { return S.attiva ? S.disegnati : []; }
   function info() {
     return { pronto: !!S.renderer, attiva: S.attiva, errore: S.errore, corpi: S.conteggi.corpi, finestre: S.finestre,
+      contorni: S.linee ? S.linee.geometry.attributes.position.count / 2 : 0,
       nFinestre: S.conteggi.finestre, conFinestre: S.conteggi.con.slice(), senzaFinestre: S.conteggi.senza.slice(),
       sole: { ...S.sole }, notte: notte(S.sole.altezza), terreno: S.terreno, disegnati: S.disegnati.length };
   }

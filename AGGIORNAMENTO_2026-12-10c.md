@@ -133,3 +133,39 @@ for f in glob.glob('/dati/dbsn/PD.gpkg'):
 "
 ```
 Mandami le righe: la prima tabella deve avere `tetti` = `1`, la seconda un numero di edifici con il tetto vicino al totale.
+
+## 5. Tetti leggibili dall'alto e clone del PC (#61, release `v2026.12.10n`, sito `?v=20261210j`)
+
+Prova di Paolo delle 22:48 dopo W1–W4: le falde ci sono ma «non si leggono», soprattutto dall'alto. Correzione in
+`fase5-sito/sito/vista3d.js`: **contorni** di ogni falda (colmi, displuvi, gronde) come linee scure sopra il tetto e
+**chiaroscuro fisso per orientamento** (luce da nord-ovest, come le carte del rilievo), anche sull'edificio scelto. Voce di
+Novità, file per gli agenti, README della fase 5. **Regola nuova** (Paolo, 22:48): a ogni release si allinea anche il clone
+del PC (README generale, «Clone sul PC allineato a ogni release»); fatto da Claude alle 22:55 per la `v2026.12.10m`
+(clone su `99545c1`).
+
+- **Pull request #61**: https://github.com/StatoCritico/eugenio/pull/61
+- **Release** (collegamento compilato): https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.10n&target=main&title=v2026.12.10n%20%E2%80%93%20Modelli%203D%3A%20tetti%20a%20falde%20pi%C3%B9%20leggibili&body=%23%23%20Modelli%203D%3A%20tetti%20a%20falde%20pi%C3%B9%20leggibili%0A%0A%23%23%23%20Migliorato%0A-%20Territorio%20%E2%80%BA%20Modelli%203D%3A%20le%20falde%20dei%20tetti%20hanno%20i%20contorni%20segnati%20%28colmi%2C%20displuvi%20e%20gronde%29%20e%20un%20chiaroscuro%20fisso%20secondo%20l%27orientamento%2C%20cos%C3%AC%20si%20leggono%20anche%20guardando%20dall%27alto%20e%20col%20sole%20a%20mezzogiorno.%0A-%20Territorio%20%E2%80%BA%20Modelli%203D%3A%20i%20tetti%20stimati%20dal%20rilievo%20compaiono%20subito%20anche%20nelle%20zone%20misurate%20da%20poco%20%28prima%2C%20in%20qualche%20zona%2C%20si%20vedevano%20piani%20fino%20al%20giorno%20dopo%29.%0A%0ASito%3A%20versione%20%60%3Fv%3D20261210j%60.%20Procedura%3A%20%60AGGIORNAMENTO_2026-12-10c.md%60%2C%20%C2%A7%205.
+
+### X1. [browser] Merge della #61
+Apri https://github.com/StatoCritico/eugenio/pull/61 → **Merge pull request** → **Confirm merge**.
+
+### X2. [browser] Release
+Apri il collegamento compilato qui sopra → **Publish release** (`v2026.12.10n`).
+
+### X3. [server] Aggiornamento
+```bash
+~/energia/fase4-server/aggiorna_da_github.sh
+```
+Cosa aspettarsi: `Sito aggiornato a ?v=20261210j` e `Release v2026.12.10n installata`.
+
+### X4. [browser] Padova dall'alto (finestra anonima nuova)
+Padova centro, zoom 17, **Genera il 3D**, poi guarda dall'alto (tasto destro e trascina finché la vista è verticale): ogni
+falda ha i bordi segnati e le falde rivolte a nord-ovest sono più chiare di quelle rivolte a sud-est.
+
+### X5. [PC] Clone allineato
+Lo faccio io dall'app desktop se la cartella `C:\Users\ingpa\Documents\claude\pj\statocritico\eugenio` è collegata;
+altrimenti in PowerShell:
+```powershell
+cd C:\Users\ingpa\Documents\claude\pj\statocritico\eugenio; git switch main; git pull --ff-only
+```
+Cosa aspettarsi: `Fast-forward` (o `Already up to date.`) e, con `git log --oneline -1`, il merge della #61.

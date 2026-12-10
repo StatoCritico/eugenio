@@ -22,6 +22,15 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210j"
+titolo = "Modelli 3D: tetti a falde più leggibili"
+migliorato = [
+  "Territorio › Modelli 3D: le falde dei tetti hanno i contorni segnati (colmi, displuvi e gronde) e un chiaroscuro fisso secondo l'orientamento, così si leggono anche guardando dall'alto e col sole a mezzogiorno.",
+  "Territorio › Modelli 3D: i tetti stimati dal rilievo compaiono subito anche nelle zone misurate da poco (prima, in qualche zona, si vedevano piani fino al giorno dopo).",
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210i"
 titolo = "Modelli 3D: tetti veri, finestre ipotetiche e orologio del sole"
 nuovo = [
