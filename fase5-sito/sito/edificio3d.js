@@ -861,10 +861,12 @@
   }
   // forme del server (fase10 tetti_dsm.py) → forme della tabella dei corpi; il nome intero resta in c.formaRilievo
   const FORME_RILIEVO = { piano: "piano", una_falda: "monofalda", una_falda_appoggiata: "monofalda", monofalda: "monofalda", capanna: "capanna",
-    padiglione: "padiglione", piramide: "padiglione", padiglione_generale: "padiglione", rettangoli: "padiglione", composto: "padiglione" };
-  const NOMI_FORMA_RILIEVO = { piano: "piano", una_falda: "a una falda", una_falda_appoggiata: "a una falda appoggiata a un vicino",
-    monofalda: "a una falda", capanna: "a capanna", padiglione: "a padiglione", piramide: "a piramide", padiglione_generale: "a padiglione",
-    rettangoli: "a falde per ali (pianta a L, T, U o a corte)", composto: "composto (sagoma divisa in pezzi)" };
+    padiglione: "padiglione", piramide: "padiglione", padiglione_generale: "padiglione", rettangoli: "padiglione", composto: "padiglione",
+    shed: "capanna", capanne_ripetute: "capanna", botte: "capanna", botti_ripetute: "capanna" };     // capannoni (21:36)
+  const NOMI_FORMA_RILIEVO = { piano: "piano", una_falda: "a una falda", una_falda_appoggiata: "una falda appoggiata",
+    monofalda: "a una falda", capanna: "a capanna", padiglione: "a padiglione", piramide: "a piramide", padiglione_generale: "padiglione su pianta qualsiasi",
+    rettangoli: "a L/T/U o a corte (rettangoli)", composto: "composto (sagoma divisa in pezzi)", shed: "shed", capanne_ripetute: "capanne ripetute",
+    botte: "volta a botte", botti_ripetute: "volte a botte ripetute" };
   const anelloLocale = (an) => (Array.isArray(an) ? an.filter((v) => Array.isArray(v) && Number.isFinite(+v[0]) && Number.isFinite(+v[1])) : [])
     .map((v) => stato.proj.avanti([+v[0], +v[1]]));
   // volumi tecnici sopra i tetti piani (UTA, vani scala, torrini): parallelepipedi da base ad alto, quote sopra il piede

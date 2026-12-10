@@ -139,7 +139,7 @@ e Fotovoltaico non cambiano (estrusioni di MapLibre, «Coperture» con la tegola
   `corpo.gronda − tetto.gronda` se le due gronde differiscono) → falde inclinate vere (pendenza e orientamento dal piano ai
   minimi quadrati, per tabelle, FV e report); forma `piano` o `motivo` → piano dal rilievo (motivo nella scheda); `pezzi`
   → un volume per pezzo con la sua gronda, il suo tetto, i suoi volumi e i suoi piani; `volumi` → parallelepipedi senza
-  finestre; `una_falda_appoggiata` → niente finestre sul lato alto (`appoggio.lato`). Senza `tetto`: colmo DBTR > gronda →
+  finestre; `una_falda_appoggiata` → niente finestre sul lato alto (`appoggio.lato`). Forme dei capannoni (21:36): `shed`, `capanne_ripetute`, `botte`, `botti_ripetute` (strisce piane come le altre falde; nello shed il salto verticale tra due strisce è chiuso da una parete color vetro tenue; mai finestre); nomi leggibili nella scheda («shed», «capanne ripetute», «volta a botte», «volte a botte ripetute», «a L/T/U o a corte (rettangoli)», «padiglione su pianta qualsiasi», «una falda appoggiata»). Senza `tetto`: colmo DBTR > gronda →
   capanna o padiglione con `faldeStimate`, altrimenti piano. Muri chiusi fino alle falde (timpani) e chiusure verticali
   sotto i lati di falda interni alla pianta (falde che non combaciano, ali con un timpano contro un'altra falda); sotto le
   falde un piano di servizio 0,3 m sotto la gronda. Sotto la mappa e nell'immagine: «Tetti: N con falde stimate dal

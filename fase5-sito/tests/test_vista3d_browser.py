@@ -38,6 +38,12 @@ def _archivio_vista3d(radice):
                 pr["tetto"] = {"forma": "una_falda", "gronda": 8.5, "colmo": 10.5, "fonte": "LiDAR RER", "anno": 2023, "qualita": "buona",
                                "falde": [{"anello": [[q[0], q[1], round(8.5 + 2 * (q[1] - y0) / (y1 - y0), 3)] for q in ring]}]}
                 pr["piani"] = {"n": 3, "interpiano": 3.0, "piano_terra": 3.0, "fonte": "prova"}
+            if pr["id"] == "K3":            # capannone a shed: due strisce che salgono verso nord, con il salto in mezzo
+                xs = [q[0] for q in ring]
+                x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+                ym = (y0 + y1) / 2
+                pr["tetto"] = {"forma": "shed", "gronda": 8.0, "colmo": 10.0, "fonte": "LiDAR RER", "anno": 2023, "qualita": "buona",
+                               "falde": [{"anello": [[x0, a, 8.0], [x1, a, 8.0], [x1, b, 10.0], [x0, b, 10.0], [x0, a, 8.0]]} for a, b in ((y0, ym), (ym, y1))]}
             if pr["id"] == "V1":
                 xs = [q[0] for q in ring]
                 x0, x1, xm, ya, yb = min(xs), max(xs), (min(xs) + max(xs)) / 2, min(ys), max(ys)
@@ -89,14 +95,14 @@ def test_vista_three_solo_in_modelli3d_e_tetti_stimati(browser, base, tmp_path):
     t = pg.evaluate(f"Object.fromEntries([...{S}.corpi, ...{S}.vicini].map((c) => [c.id, [c.fonteTetto, c.tetto, (c.falde || []).length, c.gronda]]))")
     assert t["K1"][:3] == ["colmo", "capanna", 2], t
     assert t["K2"][:3] == ["dsm", "monofalda", 1] and t["K2"][3] == 9, t
-    assert t["K3"][0] == "piano" and t["V1"][0] == "dsm-piano" and t["V1"][3] == 9, t
+    assert t["K3"][:3] == ["dsm", "capanna", 2] and t["V1"][0] == "dsm-piano" and t["V1"][3] == 9, t
     assert pg.evaluate(f"{S}.vicini.find((c) => c.id === 'V1').pezzi.map((q) => [q.gronda, q.volumi.length])") == [[6, 0], [12, 1]]
     assert abs(pg.evaluate(f"{S}.corpi.find((c) => c.id === 'K2').falde[0].basso") - 9.0) < 0.05     # traslata di +0,5 m
     falda = pg.evaluate(f"{S}.corpi.find((c) => c.id === 'K2').falde[0]")
     assert 9 < falda["pendenza"] < 12.5 and abs(falda["orientamento"] - 180) < 3, falda   # circa 2 m su 10–11 m, scende a sud
     assert "tetto a una falda, falde stimate dal DSM LiDAR RER, 2023, qualità buona" in pg.text_content("#tabella-corpi")
-    assert "stimato dal colmo DBTR" in pg.text_content("#tabella-corpi")
-    assert pg.text_content("#nota-tetti") == "Tetti: 1 con falde stimate dal rilievo, 1 piano (con volumi tecnici), 1 stimato dal colmo DBTR, 2 senza rilievo.", pg.text_content("#nota-tetti")
+    assert "stimato dal colmo DBTR" in pg.text_content("#tabella-corpi") and "tetto shed, falde stimate dal DSM" in pg.text_content("#tabella-corpi")
+    assert pg.text_content("#nota-tetti") == "Tetti: 2 con falde stimate dal rilievo, 1 piano (con volumi tecnici), 1 stimato dal colmo DBTR, 1 senza rilievo.", pg.text_content("#nota-tetti")
     # i corpi disegnati da three.js spariscono dalle estrusioni (filtro) e il livello per il clic è acceso
     filtro = json.dumps(pg.evaluate(f"{S}.mappa.getFilter('corpi')"))
     assert all(x in filtro for x in ("K1", "K2", "K3", "V1", "M1")), filtro
@@ -111,9 +117,9 @@ def test_vista_three_solo_in_modelli3d_e_tetti_stimati(browser, base, tmp_path):
     attendi(pg, f"{V}.info().attiva")
     # immagine e report dicono tetti e finestre
     righe = " ".join(pg.evaluate(f"{EE}.opzioniImmagine().righe"))
-    assert "Tetti: 1 con falde stimate dal rilievo, 1 piano (con volumi tecnici), 1 stimato dal colmo DBTR, 2 senza rilievo." in righe and "Finestre ipotetiche: 1/8 della superficie in pianta" in righe, righe
+    assert "Tetti: 2 con falde stimate dal rilievo, 1 piano (con volumi tecnici), 1 stimato dal colmo DBTR, 1 senza rilievo." in righe and "Finestre ipotetiche: 1/8 della superficie in pianta" in righe, righe
     rep = pg.evaluate(f"{EE}.corpoReport()")
-    assert rep["tetti"]["conteggi"]["colmo"] == 1 and rep["tetti"]["conteggi"]["dsm"] == 1 and rep["tetti"]["finestre"]
+    assert rep["tetti"]["conteggi"]["colmo"] == 1 and rep["tetti"]["conteggi"]["dsm"] == 2 and rep["tetti"]["finestre"]
     # piani per pezzo e volumi tecnici nella geometria; K2 con i piani dati (3)
     assert pg.evaluate(f"{V}._calcoli.pianiDi({S}.corpi.find((c) => c.id === 'K2')).n") == 3
     assert not pg.errori, pg.errori

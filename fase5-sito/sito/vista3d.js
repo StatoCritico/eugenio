@@ -239,6 +239,7 @@
     const pubblici = new Set((st.pubbliciNascosti || []).map(String));
     const col = S.api.colori();
     const cPrim = lineare(col.primario), cEd = lineare(col.edifici), cOsm = lineare(COLORE_OSM), cRet = lineare(FONDO_RETINO);
+    const cVetroShed = lineare("#7f9db3");
     const cSud = lineare("#f4a261"), cMezzo = lineare("#9c89b8"), cNord = lineare("#457b9d");
     const tutti = [...(st.corpi || []), ...(st.vicini || [])].filter((c) => c && Array.isArray(c.ring) && c.ring.length >= 3 && +c.gronda > 0
       && Math.hypot(...E.centroide(c.ring)) <= RAGGIO_MAX);
@@ -284,7 +285,8 @@
       const osm = S.api.osm(c);
       const base = scelto ? cPrim : ret ? cRet : osm ? cOsm : cEd;
       const falde = x.falde;
-      const pp = x.piani, motivo = pp.n < 1 ? pp.nessuno : senzaFinestre({ ...c, gronda });
+      const pp = x.piani, motivo = pp.n < 1 ? pp.nessuno
+        : /^(shed|capanne_ripetute|botte|botti_ripetute)$/.test(c.formaRilievo || "") ? "capannone (tetto a shed, a capanne o a botte)" : senzaFinestre({ ...c, gronda });
       if (motivo) { if (!senza.includes(c.id)) senza.push(c.id); } else if (!con.includes(c.id)) con.push(c.id);
       const piani = [pp.n, pp.interpiano, pp.piano_terra, gronda];
       // finestre del corpo: passo dalle aree (1/8 della pianta per piano) e dalla lunghezza dei lati esposti
@@ -417,7 +419,8 @@
           const ex = b[0] - a[0], ey = b[1] - a[1], l2 = ex * ex + ey * ey || 1e-12, t = Math.max(0, Math.min(1, ((m[0] - a[0]) * ex + (m[1] - a[1]) * ey) / l2));
           if (Math.hypot(a[0] + t * ex - m[0], a[1] + t * ey - m[1]) < 0.3) return true; } return false; })) continue;   // lato sul bordo: c'è il muro
         const zb = Math.max(0.1, gronda - 0.3), z0 = f.z(p), z1 = f.z(q);
-        if (Math.max(z0, z1) > zb + 0.05) quad(p, q, zb, zb, Math.max(z0, zb), Math.max(z1, zb), scala(base, 0.8), true);
+        // nello shed il salto tra una striscia e l'altra è la vetrata: colore vetro tenue
+        if (Math.max(z0, z1) > zb + 0.05) quad(p, q, zb, zb, Math.max(z0, zb), Math.max(z1, zb), c.formaRilievo === "shed" ? mescola(base, cVetroShed, 0.6) : scala(base, 0.8), true);
       }
       // volumi tecnici sopra i tetti piani (UTA, vani scala, torrini): parallelepipedi, colore un po' più scuro, mai finestre
       for (const vt of x.volumi || []) {
