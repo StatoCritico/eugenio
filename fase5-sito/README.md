@@ -129,11 +129,13 @@ nuovo periodo» nello stato della pagina e l'avviso sopra la mappa «Saturazione
 dell'ultimo aggiornamento. Aosta, Bolzano e Trento (non servite da e-distribuzione) non compaiono più fra le province
 senza dato. Prova: `tests/test_rete_browser.py`.
 
-## Flussi e carichi elettrici: comandi delle due metà su una riga (10/12/2026, 12:08, richiesta di Paolo)
+## Flussi e carichi elettrici: una pagina sola che scorre tutta insieme (10/12/2026, 12:08 e 12:26, richieste di Paolo; `?v=20261210c`, release `v2026.12.10c`)
 
-La nota «La pagina è divisa in due metà…», la legenda delle zone delle metà («Tutte e due le metà: …»), la casella «Scorri
-insieme le due metà» e il pulsante «Riallinea le due metà» stanno in una sola riga (`.carichi-riga-meta`) prima delle due
-metà; sotto la piccola mappa restano solo i suoi pulsanti. Meno spazio in verticale; su schermi stretti la riga va a capo.
+Prima ogni metà aveva la sua barra (alta quanto la finestra) e la rotella poteva muovere la pagina senza muovere i grafici.
+Ora le due metà restano affiancate con il divisore, ma senza barre proprie: la pagina scorre tutta insieme. Tolti «Scorri
+insieme le due metà» e «Riallinea le due metà» (e il parametro `insieme`, che non vale più). «Come leggere i grafici» resta
+dopo le due metà, prima del collegamento. La nota «La pagina è divisa…» e la legenda delle zone delle metà stanno su una
+riga sola (`.carichi-riga-meta`) prima delle due metà. Prova: `test_pagina_unica_che_scorre`.
 
 ## Flussi e carichi elettrici e «Scorri insieme le due metà» (10/12/2026, `?v=20261210a`, release `v2026.12.10`)
 

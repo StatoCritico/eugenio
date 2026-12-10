@@ -22,6 +22,18 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210c"
+titolo = "Flussi e carichi elettrici in una pagina che scorre tutta insieme"
+migliorato = [
+  "Statistiche › Flussi e carichi elettrici: la pagina scorre tutta insieme con la rotella, con i grafici delle due metà affiancati; prima ogni metà aveva la sua barra di scorrimento e la rotella poteva muovere la pagina senza muovere i grafici. Non servono più la casella «Scorri insieme le due metà» e il pulsante «Riallinea le due metà», che sono stati tolti.",
+]
+collegamenti = [
+  { testo = "Flussi e carichi elettrici", indirizzo = "carichi.html" },
+  { testo = "Release su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.10c" },
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210b"
 titolo = "Stato della rete elettrica con i dati di saturazione non ancora pubblicati, comandi di Flussi e carichi su una riga"
 migliorato = [

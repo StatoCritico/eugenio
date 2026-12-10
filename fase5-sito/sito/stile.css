@@ -1996,23 +1996,20 @@ svg .carichi-vuoto { fill: var(--tenue); font-size: 14px; }
 .tabella-fattori td:nth-child(2), .tabella-fattori td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pagina-carichi .fonte-intensita { font-size: var(--c-xs); }
 /* (22/11/2026 b, Paolo) pagina divisa in due metà con le loro scelte e i loro grafici (divisore.js su
-   .strumento[data-divisore]); ognuna scorre da sola, alta quanto la finestra sotto la testata (la barra di sinistra a
-   sinistra, per non confondersi con il divisore); col telefono una sotto l'altra */
-.strumento.carichi-meta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: var(--s3); border-top: 1px solid var(--linea); }
+   .strumento[data-divisore]); dal 10/12/2026 (Paolo) senza barre proprie: la pagina scorre tutta insieme, le due metà
+   restano affiancate; col telefono una sotto l'altra */
+.strumento.carichi-meta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: var(--s3); border-top: 1px solid var(--linea); align-items: start; }
 .carichi-lato { min-width: 0; padding: 0 var(--s4) var(--s5); }
+.carichi-lato[data-lato="0"] { padding-left: 0; }
 .carichi-lato[data-lato="1"] { border-left: 1px solid var(--linea); }
 .carichi-lato .comandi-carichi { margin-top: var(--s3); }
 @media (min-width: 861px) {
-  .strumento.carichi-meta { height: calc(100vh - var(--alto-testata)); overflow: hidden; }
   .strumento.carichi-meta.ridimensionato { grid-template-columns: minmax(0, 1fr) var(--larghezza-pannello, 50%); }
-  .carichi-lato { height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
-  .carichi-lato[data-lato="0"] { direction: rtl; padding-left: var(--s3); }
-  .carichi-lato[data-lato="0"] > * { direction: ltr; margin-right: auto; }   /* a sinistra anche se più stretti */
 }
 @media (max-width: 860px) { .strumento.carichi-meta { display: block; } .carichi-lato { padding: 0; } .carichi-lato[data-lato="1"] { border-left: 0; border-top: 2px solid var(--linea); margin-top: var(--s5); } }
 .pagina-carichi .carichi-meta[hidden], .pagina-carichi .carichi-due-meta-nota[hidden], .pagina-carichi .minimappa-con-legenda[hidden] { display: none; }
 .carichi-due-meta-nota { margin: 0; max-width: 60ch; flex: 1 1 28rem; }
-/* (10/12/2026) una riga sola prima delle due metà: nota, zone delle metà, «Scorri insieme», «Riallinea» */
+/* (10/12/2026) una riga sola prima delle due metà: nota e zone delle metà */
 .carichi-riga-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: var(--s3) 0 var(--s2); }
 .pagina-carichi .carichi-riga-meta[hidden] { display: none; }
 .carichi-riga-meta .minimappa-legenda { flex-direction: row; flex-wrap: wrap; gap: .2rem var(--s3); max-width: none; text-align: left; }
@@ -2039,9 +2036,6 @@ svg .carichi-mancanti-testo { fill: var(--inchiostro); font-size: 12px; font-wei
 .minimappa-legenda i.meta-sx { border: 3px solid var(--inchiostro); }
 .minimappa-legenda i.meta-dx { border: 3px dashed var(--primario); }
 .minimappa-legenda i.meta-tutte { border: 3px solid var(--primario); }
-.carichi-riallinea { min-height: 2.25rem; padding: .3rem .8rem; }
-.carichi-insieme { display: flex; align-items: center; gap: .4rem; font-size: var(--testo-piccolo, .9rem); cursor: pointer; }
-@media (max-width: 860px) { .carichi-insieme { display: none; } }
 .pagina-carichi .nota-rinnovabili { margin: var(--s2) 0 0; max-width: 90ch; font-size: var(--c-xs); }
 .minimappa-legenda i.meta-italia { border: 1px solid var(--bordo); background: var(--rialzo); }
 svg.zoom-proprio:focus { outline: none; }
