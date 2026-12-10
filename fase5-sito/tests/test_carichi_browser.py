@@ -596,6 +596,43 @@ def test_stessa_vista_nell_altra_meta(browser, base, dati):
     assert errori == []
 
 
+def test_profilo_e_durata_per_fonte(browser, base, dati):
+    """(10/12/2026, 13:04, Paolo) con qualche fonte spenta profilo giornaliero e curva di durata sono della somma delle sole
+    fonti accese (saldo solo se positivo); con tutte accese tornano della potenza richiesta; anche dall'indirizzo."""
+    pg, errori = _due(browser, base, dati)
+    stato = lambda: pg.evaluate("""(() => { const L = window.EUGENIO_CARICHI.lati[0], S = L.serie;
+        return { mx: L.prof.mx.slice(), d0: L.dur[0], n: L.dur.length, F: Object.fromEntries(Object.entries(S.F).map(([k, a]) => [k, Array.from(a)])),
+                 Lr: Array.from(S.L) }; })()""")
+    tutte = stato()
+    assert abs(tutte["d0"] - max(x for x in tutte["Lr"] if x == x)) < 1
+    voci = pg.evaluate("window.EUGENIO_CARICHI.dati.ix.voci.map((q) => q.id)")
+    tenere = [v for v in ("fv", "eol", "idro") if v in voci]
+    for v in voci:
+        if v not in tenere:
+            pg.uncheck(f'#carichi-lato input[data-fonte="{v}"]')
+    pg.wait_for_timeout(200)
+    solo = stato()
+    somme = [sum(solo["F"][v][i] for v in tenere) for i in range(len(solo["Lr"]))]
+    somme = [x for x in somme if x == x]
+    assert abs(solo["d0"] - max(somme)) < 1 and solo["n"] == len(somme)
+    t = pg.locator("#titolo-profilo").inner_text()
+    assert t.startswith("Profilo giornaliero di ") and "+" in t
+    assert pg.locator("#titolo-durata").inner_text().startswith("Curva di durata di ")
+    assert pg.locator("#titolo-profilo-2").inner_text() == "Profilo giornaliero – Italia"        # l'altra metà non cambia
+    assert "spente=" in pg.url
+    # riaccese: di nuovo la potenza richiesta
+    for v in voci:
+        if v not in tenere:
+            pg.check(f'#carichi-lato input[data-fonte="{v}"]')
+    pg.wait_for_timeout(200)
+    assert abs(stato()["d0"] - tutte["d0"]) < 1 and pg.locator("#titolo-profilo").inner_text() == "Profilo giornaliero – Italia"
+    # dall'indirizzo
+    spente = ",".join(v for v in voci if v not in tenere)
+    pg, errori2 = _due(browser, base, dati, f"?spente={spente}")
+    assert abs(stato()["d0"] - solo["d0"]) < 1
+    assert errori == [] and errori2 == []
+
+
 def test_energia_rinnovabile(browser, base, dati):
     """(22/11/2026 c, Paolo) sesto riquadro di «Valori del periodo»: energia da fonti rinnovabili e quota sulla
     produzione nazionale (e sulla richiesta dell'Italia); sempre dell'Italia e per tutte le fonti, anche spente."""
@@ -621,7 +658,10 @@ def test_energia_rinnovabile(browser, base, dati):
     # fonti spente e zona: lo stesso valore
     pg.locator('#grafico-assoluti input[data-fonte="fv"]').uncheck()
     pg.select_option("#carichi-zona", "SICI")
-    pg.wait_for_function("() => document.getElementById('titolo-profilo').textContent.includes('Sicilia')")
+    # (10/12/2026) con una fonte spenta il profilo è della somma delle fonti accese, nel luogo delle fonti (qui l'Italia)
+    pg.wait_for_function("() => document.getElementById('titolo-profilo').textContent.startsWith('Profilo giornaliero di ')"
+                         " && document.getElementById('carichi-zona').value === 'SICI'")
+    pg.wait_for_function("() => document.getElementById('stato-carichi').textContent.startsWith('Dati')")
     pg.wait_for_function(PRONTO)
     assert pg.locator("#riepilogo-carichi > div").count() == 6
     assert f"{twh} TWh" in pg.locator("#riepilogo-carichi > div").nth(4).inner_text()

@@ -149,6 +149,14 @@ parte del dominio, grafici nel tempo con lo stesso scostamento dall'inizio del p
 dell'altra metà non cambia; vista intera → vista intera. Nota delle due metà e «Come leggere i grafici» a tutta
 larghezza (le zone delle metà vanno sotto la nota). Prova: `test_stessa_vista_nell_altra_meta`.
 
+**Profilo e curva di durata per fonte** (10/12/2026, 13:04, Paolo; `?v=20261210f`, release `v2026.12.10f`): con
+qualche fonte spenta (`st.spente`, caselle dei grafici delle fonti, `spente=` nell'indirizzo) `serieScelta()` somma le
+sole fonti accese (saldo solo se positivo, quarti d'ora con una fonte accesa senza dato fuori) nel luogo delle fonti
+(zona con ENTSO-E, altrimenti Italia) e profilo e curva di durata si fanno su quella somma; titoli, legenda e
+riquadretti lo dicono (`grandezzaScelta()`). Con tutte accese restano della potenza richiesta della zona. Ogni casella
+rifà i due grafici (`rifaiScelta()`). «Valori del periodo» resta sulla potenza richiesta. Prova:
+`test_profilo_e_durata_per_fonte`.
+
 ## Flussi e carichi elettrici e «Scorri insieme le due metà» (10/12/2026, `?v=20261210a`, release `v2026.12.10`)
 
 - **Nome** (Paolo, 10/12 alle 08:34): Statistiche › «Carichi elettrici nazionali» diventa **«Flussi e carichi elettrici»**

@@ -22,6 +22,18 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210f"
+titolo = "Flussi e carichi elettrici: profilo giornaliero e curva di durata per fonte"
+nuovo = [
+  "Statistiche › Flussi e carichi elettrici: il profilo giornaliero e la curva di durata seguono le caselle delle fonti. Con tutte le fonti accese sono della potenza richiesta, come prima; lasciando accese solo alcune fonti (per esempio fotovoltaico, eolico e idroelettrico) mostrano minimi, medie e massimi per ora del giorno e la curva di durata della loro somma.",
+]
+collegamenti = [
+  { testo = "Flussi e carichi elettrici", indirizzo = "carichi.html" },
+  { testo = "Release su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.10f" },
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210e"
 titolo = "Flussi e carichi elettrici: la stessa vista nei due grafici affiancati"
 nuovo = [

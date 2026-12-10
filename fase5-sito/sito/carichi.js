@@ -476,6 +476,46 @@
   }
 
   // ------------------------------------------------------------------ elaborazioni
+  // (10/12/2026, 13:04, Paolo) profilo giornaliero e curva di durata seguono le caselle delle fonti: con tutte accese sono
+  // della potenza richiesta della zona (come prima); con qualche fonte spenta, della somma delle sole fonti accese, del
+  // luogo delle fonti (la zona con i dati ENTSO-E, altrimenti l'Italia). Il saldo conta solo quando è positivo, come nella
+  // pila dei grafici delle fonti; un quarto d'ora con una fonte accesa senza dato resta fuori.
+  const filtrate = () => st.ix && st.spente.size > 0;
+  function serieScelta(S) {
+    if (!filtrate()) return S;
+    const voci = st.ix.voci.filter((q) => !st.spente.has(q.id)), n = S.T.length, L = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let t = voci.length ? 0 : NaN;
+      for (const q of voci) {
+        const v = S.F[q.id] ? S.F[q.id][i] : NaN;
+        if (Number.isNaN(v)) { t = NaN; break; }
+        t += q.id === "saldo" ? Math.max(0, v) : v;
+      }
+      L[i] = t;
+    }
+    return { T: S.T, L, passo: S.passo };
+  }
+  // «della potenza richiesta – Nord» oppure «di fotovoltaico + eolico – Italia»
+  function grandezzaScelta() {
+    if (!filtrate()) return { nome: "potenza richiesta", di: "della potenza richiesta", luogo: nomeZona() };
+    const voci = st.ix.voci.filter((q) => !st.spente.has(q.id)).map((q) => (q.id === "saldo" ? "saldo positivo" : q.nome.replace(/ \(.*\)$/, "")).toLowerCase());
+    const elenco = !voci.length ? "nessuna fonte" : voci.length <= 4 ? voci.join(" + ") : `${num(voci.length)} fonti accese`;
+    return { nome: `potenza di ${elenco}`, di: `di ${elenco}`, luogo: luogoFonti() };
+  }
+  function titoliScelta() {
+    const g = grandezzaScelta(), filtro = filtrate();
+    $("titolo-profilo").textContent = filtro ? `Profilo giornaliero ${g.di} – ${g.luogo}` : `Profilo giornaliero – ${g.luogo}`;
+    $("titolo-durata").textContent = filtro ? `Curva di durata ${g.di} – ${g.luogo}` : `Curva di durata – ${g.luogo}`;
+  }
+  function rifaiScelta() {
+    if (!st.serie) return;
+    const S = serieScelta(st.serie);
+    st.prof = profilo(S); st.dur = durata(S);
+    titoliScelta();
+    const g = st.grafici;
+    if (g.durata && g.durata.vista && g.durata.vista[1] > g.durata.dominio()[1]) g.durata.vista = null;
+    for (const x of [g.profilo, g.durata]) if (x) x.ridisegna();
+  }
   function profilo(S) {
     const K = 1440 / S.passo, mn = new Array(K).fill(Infinity), mx = new Array(K).fill(-Infinity), tot = new Array(K).fill(0), c = new Array(K).fill(0);
     const tmin = new Array(K).fill(null), tmax = new Array(K).fill(null);
@@ -520,7 +560,7 @@
   // ------------------------------------------------------------------ grafico 1: profilo giornaliero
   function cfgProfilo() {
     return {
-      titolo: () => `Profilo giornaliero della potenza richiesta – ${nomeZona()} – ${periodoTesto()}`,
+      titolo: () => `Profilo giornaliero ${grandezzaScelta().di} – ${grandezzaScelta().luogo} – ${periodoTesto()}`,
       dominio: () => [0, 24],
       minimo: () => 1,
       passoTasti: () => st.passo / 60,
@@ -566,7 +606,7 @@
   // ------------------------------------------------------------------ grafico 2: curva di durata
   function cfgDurata() {
     return {
-      titolo: () => `Curva di durata della potenza richiesta – ${nomeZona()} – ${periodoTesto()}`,
+      titolo: () => `Curva di durata ${grandezzaScelta().di} – ${grandezzaScelta().luogo} – ${periodoTesto()}`,
       dominio: () => [0, Math.max(1, (st.dur ? st.dur.length : 1) * st.passo / 60)],
       minimo: () => Math.max(1, st.passo / 60 * 8),
       passoTasti: () => st.passo / 60,
@@ -600,7 +640,7 @@
       },
       legenda(dest) {
         const L = h("div", "legenda legenda-grafico");
-        L.append(voce("var(--primario)", "potenza richiesta, dalla più alta alla più bassa", "linea"));
+        L.append(voce("var(--primario)", `${grandezzaScelta().nome}, dalla più alta alla più bassa`, "linea"));
         dest.appendChild(L);
       },
     };
@@ -1078,6 +1118,7 @@
     document.querySelectorAll(`input[data-fonte][data-lato="${k}"]`).forEach((c) => { c.checked = !st.spente.has(c.dataset.fonte); });
     document.querySelectorAll(`[data-fonte-legenda][data-lato="${k}"]`).forEach((e) => e.classList.toggle("spenta", st.spente.has(e.dataset.fonteLegenda)));
     st.finestra.grafici.forEach((g) => g.aggiornaCopie());
+    rifaiScelta();                       // profilo e curva di durata delle sole fonti accese (10/12/2026)
     const n = st.spente.size, tutte = st.ix.voci.length;
     annuncio.textContent = n === 0 ? "Tutte le fonti accese" : n === tutte ? "Tutte le fonti spente" : `${num(tutte - n)} fonti accese su ${num(tutte)}`;
     scriviPresto();
@@ -1225,10 +1266,9 @@
       st.serie = S; st.serieIt = { ...S, L: S.LI };
       await calcolaIntensita();
       if (mio !== st.giro) return;
-      st.prof = profilo(S); st.dur = durata(S);
+      st.prof = profilo(serieScelta(S)); st.dur = durata(serieScelta(S));
       scriviRiepilogo(riepilogo(S));
-      $("titolo-profilo").textContent = `Profilo giornaliero – ${nomeZona()}`;
-      $("titolo-durata").textContent = `Curva di durata – ${nomeZona()}`;
+      titoliScelta();
       $("titolo-assoluti").textContent = `Potenza per fonte – ${luogoFonti()}`;
       $("titolo-fonti").textContent = `Fonti di produzione – ${luogoFonti()}`;
       $("nota-zona-fonti").hidden = st.zona === "ITA" || S.zonaFonti;
