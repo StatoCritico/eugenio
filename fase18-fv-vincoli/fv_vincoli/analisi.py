@@ -1140,7 +1140,20 @@ def _q(x) -> str:
     return f"{max(1, round(100 * float(x or 0)))} %"
 
 
-def _tema_strati(es: list[dict], lettura: str) -> tuple[str, str]:
+def _sotto_pezzo(esito: dict | None, quota_esclusa: float) -> bool:
+    """(10/12/2026, decisione di Paolo, scelta B) un tema è «non idonea» solo se la parte del terreno che resta libera da
+    quel tema è più piccola del pezzo minimo (V7: 20 % della superficie necessaria, almeno 2.000 m²), la stessa regola del
+    giudizio sintetico, così scheda e giudizio non si contraddicono. Senza superficie o pezzo nell'esito vale ancora la
+    metà del terreno. La quota esclusa del tema è la più grande fra i suoi strati (gli strati di un tema si sovrappongono
+    spesso: sommarli conterebbe due volte la stessa area)."""
+    sup = float((esito or {}).get("superficie_m2") or 0)
+    pezzo = float((esito or {}).get("pezzo_min_m2") or 0)
+    if sup <= 0 or pezzo <= 0:
+        return quota_esclusa >= 0.5
+    return quota_esclusa > 0 and sup * (1 - min(1.0, quota_esclusa)) < pezzo
+
+
+def _tema_strati(es: list[dict], lettura: str, esito: dict | None = None) -> tuple[str, str]:
     """(classe, frase) di un tema dagli esiti dei suoi strati nella lettura scelta."""
     if not es:
         return "da_verificare", "nessuno strato di questo tema nel registro: da verificare presso gli enti"
@@ -1159,7 +1172,7 @@ def _tema_strati(es: list[dict], lettura: str) -> tuple[str, str]:
                      + ", ".join(f"«{nome(e)}»" for e in cond[:2]) + (f" e altri {len(cond) - 2}" if len(cond) > 2 else ""))
     if vic and not escl and not cond:
         parti.append("vicino al terreno: " + ", ".join(f"«{nome(e)}» a {_m(e.get('distanza_m'))}" for e in vic[:2]))
-    if escl and max(float(e.get("quota") or 0) for e in escl) >= 0.5:
+    if escl and _sotto_pezzo(esito, max(float(e.get("quota") or 0) for e in escl)):
         classe = "non_idonea"
     elif escl or cond or vic:
         classe = "da_verificare"
@@ -1180,7 +1193,7 @@ def _tema_pendenza(esito: dict, lettura: str) -> tuple[str, str]:
     p = esito.get("pendenza") or {}
     es = [e for e in esito.get("esiti") or [] if e.get("strato") in STRATI_PENDENZA]
     if not p.get("disponibile"):
-        return _tema_strati(es, lettura) if es else ("da_verificare", "quote del terreno non disponibili: rilievo da fare")
+        return _tema_strati(es, lettura, esito) if es else ("da_verificare", "quote del terreno non disponibili: rilievo da fare")
     sg = float(p.get(f"soglia_{lettura}_pct") or p.get("soglia_lettura_pct") or PENDENZA_PCT.get(lettura, 20.0))
     fs = p.get("fasce") or []
     q = (sum(float(f.get("quota") or 0) for f in fs if float(f.get("da") or 0) >= sg) if fs
@@ -1193,7 +1206,7 @@ def _tema_pendenza(esito: dict, lettura: str) -> tuple[str, str]:
     nord = next((e for e in es if e.get("strato") == "esposizione_nord" and e.get("esito") == "interferenza"), None)
     if nord:
         testo += f"; versanti esposti a nord sul {_q(nord.get('quota'))}"
-    classe = "non_idonea" if q >= 0.5 else "da_verificare" if q > 0 or nord else "idonea"
+    classe = "non_idonea" if _sotto_pezzo(esito, q) else "da_verificare" if q > 0 or nord else "idonea"
     return classe, testo
 
 
@@ -1206,7 +1219,7 @@ def _tema_suolo(esito: dict, lettura: str) -> tuple[str, str]:
           "da_verificare": "da_verificare"}.get(v, "idonea" if v else None)
     # gli strati informativi (uso agricolo, suolo consumato) non sono vincoli: contano solo esclude, condiziona, segnala
     vincoli = [e for e in es if effetto_letto(e, None, lettura) in ("esclude", "condiziona", "segnala")]
-    cs, fs = _tema_strati(vincoli, lettura) if vincoli else ("idonea", "")
+    cs, fs = _tema_strati(vincoli, lettura, esito) if vincoli else ("idonea", "")
     parti = []
     if agr.get("zona_agricola") in ("si", "in_parte"):
         parti.append(("zona agricola" if agr["zona_agricola"] == "si" else "zona agricola in parte")
@@ -1284,7 +1297,7 @@ def scheda_riassuntiva(esito: dict, lettura: str | None = None) -> list[dict]:
         elif t["id"] == "cumulo":
             cl, fr = _tema_cumulo(esito)
         else:
-            cl, fr = _tema_strati([e for e in esito.get("esiti") or [] if e.get("gruppo") in t["gruppi"]], l)
+            cl, fr = _tema_strati([e for e in esito.get("esiti") or [] if e.get("gruppo") in t["gruppi"]], l, esito)
             if t["id"] == "paesaggio" and not esito.get("paesaggio_verificato", True) and cl in ("idonea", "idonea_da_confermare"):
                 cl = "da_verificare"
         fr = str(fr or "").strip().rstrip(".")

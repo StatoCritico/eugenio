@@ -572,7 +572,8 @@ motivo, e resta EFFIS (ripiego, «segnala»: incendi ≥ ~30 ha dal 2016, senza 
   mesi, inclinazione e orientamento, perdite, anni, metodo, fonte, nota, terreno); `sole.valuta` dà gli esiti di pendenza
   ed esposizione; `sole.pendenza` (10/12/2026) quota, pendenza media e superficie per fasce. Riusa il server: quote con
   `servizio.terreno.quote_punti` (DTM regionali → HR-DTM-5m → Copernicus); producibilità **dal 10/12/2026 prima dallo
-  storico giornaliero del comune** (`servizio.meteo.storico_giornaliero`, ERA5, ultimi 10 anni: `sole.da_era5`), poi, se
+  storico giornaliero del comune** (`servizio.meteo.storico_giornaliero`, ERA5, ultimi 10 anni: `sole.da_era5`; ordine
+  confermato da Paolo il 10/12 alle 08:13, scelta A, coerente con la decisione T5 della CER), poi, se
   manca, PVGIS con `servizio.pvgis.pvcalc` (copia su disco e ritmo; orizzonte lontano con `servizio.orizzonte.calcola`),
   poi la radiazione globale oraria del comune (`servizio.meteo.storico_orario`) × 0,90. Griglia di al più 2.500 punti (passo ≥ 5 m) in EPSG:3035;
   esposizione nord da NO a NE con pendenza > 5 %.
@@ -1527,7 +1528,7 @@ confermare, da verificare, non idonea, ordinaria, e una frase breve. Regole di p
 
 | Esito | Quando |
 |---|---|
-| non idonea | uno strato del tema esclude almeno metà del terreno (o pendenza oltre la soglia su metà del terreno); zona agricola con FV a terra vietato (scenario a terra); classe «non_idonea» delle aree idonee |
+| non idonea | la parte del terreno che resta libera dal tema (o dalla pendenza oltre la soglia) è più piccola del pezzo minimo del giudizio (20 % della superficie necessaria, almeno 2.000 m²): decisione di Paolo del 10/12/2026 (scelta B), così scheda e giudizio non si contraddicono; per tema si prende la quota esclusa più grande fra i suoi strati; zona agricola con FV a terra vietato (scenario a terra); classe «non_idonea» delle aree idonee |
 | da verificare | esclusione parziale, condiziona o «da verificare» sul terreno, esclude/condiziona vicino, tutti gli strati del tema non disponibili, saturazione rossa/arancione della cabina, impianti o MW in iter nella fascia più vicina |
 | idonea da confermare | nessuna interferenza ma qualche strato non disponibile; eccezione agricola da confermare; classe delle aree idonee |
 | idonea | nessuna interferenza con tutti gli strati del tema disponibili |

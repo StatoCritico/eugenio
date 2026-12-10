@@ -127,6 +127,23 @@ def test_scheda_classi_dagli_esiti():
     assert sc["pendenza"]["classe"] == "idonea"
 
 
+def test_scheda_non_idonea_solo_sotto_il_pezzo_minimo():
+    """(10/12/2026, decisione di Paolo, scelta B) «non idonea» solo se la parte libera dal tema è sotto il pezzo minimo,
+    come il giudizio: 70 % escluso su 10 ha lascia 3 ha (pezzo 2.000 m²) → da verificare; su 6.000 m² ne lascia 1.800 → non
+    idonea. Senza superficie nell'esito resta la vecchia regola della metà."""
+    es = [{"strato": "a", "nome": "Parco", "gruppo": "ambiente", "effetto": "esclude", "esito": "interferenza", "quota": 0.7}]
+    pend = {"disponibile": True, "pendenza_media_pct": 12.0, "quota_media_m": 300, "soglia_lettura_pct": 20,
+            "fasce": [{"da": 0, "a": 20, "quota": 0.4}, {"da": 20, "a": None, "quota": 0.6}]}
+    base = {"lettura": "norma", "paesaggio_verificato": True, "tipo": "terra", "esiti": es, "pendenza": pend}
+    def temi(**k):
+        return {x["id"]: x["classe"] for x in analisi.scheda_riassuntiva({**base, **k}, "norma")}
+    grande = temi(superficie_m2=100000.0, pezzo_min_m2=2000.0)
+    assert grande["ambiente"] == "da_verificare" and grande["pendenza"] == "da_verificare"
+    piccolo = temi(superficie_m2=6000.0, pezzo_min_m2=2000.0)
+    assert piccolo["ambiente"] == "non_idonea" and piccolo["pendenza"] == "da_verificare"   # 40 % libero = 2.400 m²
+    assert temi()["ambiente"] == "non_idonea"                                                # senza superficie: metà
+
+
 # ---------------------------------------------------------------------------------------------- registro dei rischi
 def test_registro_dei_rischi_una_riga_per_elemento():
     e = {**esito_er(), "lettura": "norma"}
