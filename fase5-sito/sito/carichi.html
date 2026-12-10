@@ -186,17 +186,20 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     </div>
     <div class="minimappa-con-legenda">
       <div class="minimappa minimappa-zone" id="minimappa-zone" aria-label="Zone di mercato"></div>
-      <p class="minimappa-legenda" id="minimappa-legenda" aria-live="polite"></p>
-      <button class="bottone secondario carichi-riallinea" id="carichi-riallinea" type="button"
-        title="Porta la metà destra allo stesso grafico che si vede in alto nella metà sinistra">Riallinea le due metà</button>
-      <label class="carichi-insieme" title="Quando è accesa, scorrendo una metà scorre anche l'altra; accendendola, la metà destra si riallinea alla sinistra">
-        <input type="checkbox" id="carichi-insieme" checked> Scorri insieme le due metà</label>
     </div>
   </div>
 
 
-  <p class="aiuto carichi-due-meta-nota">La pagina è divisa in due metà, ognuna con le sue scelte e i suoi grafici, per
-    confrontare due zone o due periodi: trascina il divisore tra le due per cambiarne la larghezza.</p>
+  <!-- (10/12/2026, Paolo) nota, zone delle metà, «Scorri insieme» e «Riallinea» su una riga sola, prima delle due metà -->
+  <div class="carichi-riga-meta">
+    <p class="aiuto carichi-due-meta-nota">La pagina è divisa in due metà, ognuna con le sue scelte e i suoi grafici, per
+      confrontare due zone o due periodi: trascina il divisore tra le due per cambiarne la larghezza.</p>
+    <p class="minimappa-legenda" id="minimappa-legenda" aria-live="polite"></p>
+    <label class="carichi-insieme" title="Quando è accesa, scorrendo una metà scorre anche l'altra; accendendola, la metà destra si riallinea alla sinistra">
+      <input type="checkbox" id="carichi-insieme" checked> Scorri insieme le due metà</label>
+    <button class="bottone secondario carichi-riallinea" id="carichi-riallinea" type="button"
+      title="Porta la metà destra allo stesso grafico che si vede in alto nella metà sinistra">Riallinea le due metà</button>
+  </div>
 
   <div class="strumento carichi-meta" id="carichi-meta" data-divisore>
   <section class="carichi-lato" id="carichi-lato" data-lato="0" data-divisore-sinistra aria-label="Metà sinistra">

@@ -129,6 +129,12 @@ nuovo periodo» nello stato della pagina e l'avviso sopra la mappa «Saturazione
 dell'ultimo aggiornamento. Aosta, Bolzano e Trento (non servite da e-distribuzione) non compaiono più fra le province
 senza dato. Prova: `tests/test_rete_browser.py`.
 
+## Flussi e carichi elettrici: comandi delle due metà su una riga (10/12/2026, 12:08, richiesta di Paolo)
+
+La nota «La pagina è divisa in due metà…», la legenda delle zone delle metà («Tutte e due le metà: …»), la casella «Scorri
+insieme le due metà» e il pulsante «Riallinea le due metà» stanno in una sola riga (`.carichi-riga-meta`) prima delle due
+metà; sotto la piccola mappa restano solo i suoi pulsanti. Meno spazio in verticale; su schermi stretti la riga va a capo.
+
 ## Flussi e carichi elettrici e «Scorri insieme le due metà» (10/12/2026, `?v=20261210a`, release `v2026.12.10`)
 
 - **Nome** (Paolo, 10/12 alle 08:34): Statistiche › «Carichi elettrici nazionali» diventa **«Flussi e carichi elettrici»**

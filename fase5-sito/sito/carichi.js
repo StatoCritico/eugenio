@@ -66,7 +66,7 @@
     const m = $("stato-carichi"); m.textContent = t; m.classList.add("errore");
     const meta = $("carichi-meta");
     if (meta) meta.after(m);
-    document.querySelectorAll(".comandi-carichi, .carichi-sezione, #minimappa-zone, .minimappa-con-legenda, #carichi-meta, .carichi-due-meta-nota").forEach((e) => { e.hidden = true; });
+    document.querySelectorAll(".comandi-carichi, .carichi-sezione, #minimappa-zone, .minimappa-con-legenda, #carichi-meta, .carichi-riga-meta").forEach((e) => { e.hidden = true; });
   }
 
   // ------------------------------------------------------------------ tempo (ora italiana)

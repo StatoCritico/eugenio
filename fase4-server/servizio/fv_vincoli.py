@@ -283,14 +283,19 @@ def wfs(parametri: dict) -> str | None:
     if fogli and (v := _da_copia(_copia_fogli, chiave)) is not None:
         return v
     if not P.tetto_globale("catasto_wfs", C.CATASTO_WFS_TETTO_ORA):
-        log.warning("fv_vincoli: tetto orario del WFS catastale raggiunto")
+        log.warning("fv_vincoli: tetto orario del WFS catastale raggiunto (%d chiamate nell'ultima ora)",
+                    P.usate_globali("catasto_wfs"))
         return None
     if not luogo._turni["wfs"].acquire(timeout=C.LUOGO_ATTESA_S):
+        # (10/12/2026) prima nessuna riga: «occupata» al primo clic del giorno non si distingueva dal tetto pieno
+        log.warning("fv_vincoli: WFS catastale occupato: nessun turno libero in %.0f s (4 chiamate in corso; usate "
+                    "nell'ora: %d)", C.LUOGO_ATTESA_S, P.usate_globali("catasto_wfs"))
         return None
+    t0 = time.time()
     try:
         testo = scarica_wfs(parametri)
     except Exception as e:   # noqa: BLE001 - la fonte a volte risponde «Richiesta non valida»
-        log.info("fv_vincoli: WFS catastale: %s", e)
+        log.info("fv_vincoli: WFS catastale: %s (%.1f s)", e, time.time() - t0)
         return ""
     finally:
         luogo._turni["wfs"].release()
