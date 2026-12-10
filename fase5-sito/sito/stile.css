@@ -1270,6 +1270,8 @@ label.casella { display: flex; gap: var(--s2); align-items: center; font-weight:
 .pagina-ortofoto .gruppo-servizio { margin: 0; color: var(--tenue); font: 600 var(--c-xs)/1.2 var(--titoli); letter-spacing: .08em; text-transform: uppercase; }
 /* Fase C (04/11/2026): falde dei tetti dal LiDAR e modello dell'utente nella pagina 3D */
 .pallino.falde { background: linear-gradient(90deg, #f4a261, #9c89b8, #457b9d); }
+/* finestre ipotetiche della vista 3D di Modelli 3D (10/12/2026): vetro scuro e, a destra, una finestra accesa */
+.pallino.finestre { background: linear-gradient(90deg, #26313d 0 42%, var(--serie-6) 42% 58%, #f0b04c 58%); }
 .falde-tetti { margin-top: var(--s4, 1rem); }
 .falde-tetti h3 { margin: 0 0 .3rem; font-size: var(--c-m, 1rem); }
 .modello-utente { margin-top: var(--s3, .75rem); }
@@ -2343,3 +2345,4 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .tabella-goccia tr.vista-attuale td { font-weight: 700; background: color-mix(in srgb, var(--primario) 12%, transparent); }
 #goccia { max-height: 22rem; overflow-y: auto; }
 .con-contagocce .etichetta-atlante { pointer-events: none; }   /* col contagocce acceso il clic sui nomi va alla mappa */
+#legenda-finestre[hidden] { display: none; }

@@ -998,13 +998,13 @@ def test_modelli3d_prove_di_paolo(browser, base, tmp_path):
         pg.wait_for_timeout(500)
         cam = pg.evaluate(f"(() => {{ const m = {s}.mappa; return [m.getZoom(), m.getPitch(), m.getCenter().lng, m.getCenter().lat]; }})()")
         assert all(abs(x - y) < 1e-3 for x, y in zip(cam, cam0)), (fonte, cam, cam0)    # 09/11/2026 e: 1e-6 → 1e-3 (fine di un'animazione)
-    # 6: dal 09/11/2026 c tutti i tetti partono piani (anche T1, che ha il colmo nel DBTR); falde solo scelte con la tegola
-    t = pg.evaluate(f"{s}.corpi.map((c) => [c.id, c.tettoStimato, c.tetto, (c.falde || []).length])")
-    assert sorted(t) == [["T1", False, "piano", 0], ["T2", False, "piano", 0]], t
-    assert pg.evaluate(f"{s}.mappa.getSource('falde').serialize().data.features.length") == 0
-    assert "Tetti piani" in pg.text_content("#messaggio-falde") and "tetto piano" in pg.text_content("#tabella-corpi")
+    # 6: dal 10/12/2026 in Modelli 3D i tetti sono solo stimati (decisione di Paolo, supera «tutti piani» del 09/11 c):
+    # T1, con il colmo nel DBTR, ha le falde stimate dal colmo; T2 resta piano (senza rilievo)
+    t = pg.evaluate(f"{s}.corpi.map((c) => [c.id, c.tettoStimato, c.tetto, (c.falde || []).length, c.fonteTetto])")
+    assert sorted(t) == [["T1", True, "capanna", 2, "colmo"], ["T2", False, "piano", 0, "piano"]], t
+    assert "stimato dal colmo DBTR" in pg.text_content("#tabella-corpi") and "piano (senza rilievo)" in pg.text_content("#tabella-corpi")
     rep = pg.evaluate(f"{E}.corpoReport()")
-    assert rep["falde"] == [] and rep["tetti"]["conteggi"]["piano"] == 2
+    assert len(rep["falde"]) == 2 and rep["tetti"]["conteggi"]["piano"] == 1 and rep["tetti"]["conteggi"]["colmo"] == 1
     # terreno in pendenza: le basi dei due corpi sono a quote diverse; ombreggiatura del rilievo visibile
     try:
         attendi(pg, f"""(() => {{ const m = {s}.mappa, a = m.queryTerrainElevation([{lon1}, {lat1}]), b = m.queryTerrainElevation([{lon2}, {lat2}]);
@@ -1016,7 +1016,7 @@ def test_modelli3d_prove_di_paolo(browser, base, tmp_path):
     attendi(pg, "/Terreno: DTM 5 m Regione Emilia-Romagna/.test(document.getElementById('legenda-terreno').textContent)")
     assert pg.evaluate(f"{s}.mappa.getTerrain().exaggeration") == 1        # 09/11/2026 c: niente più esagerazione
     righe = " ".join(pg.evaluate(f"{E}.opzioniImmagine().righe"))
-    assert "esagerato" not in righe and "Tetti: 2 piani." in righe and "Colori:" in righe, righe
+    assert "esagerato" not in righe and "Tetti: 0 con falde stimate dal rilievo, 0 piani (con volumi tecnici), 1 stimato dal colmo DBTR, 2 senza rilievo." in righe and "Colori:" in righe, righe
     # 3: isometrica, inquadratura circa il doppio dell'edificio
     pg.evaluate(f"{E}.vistaNominata('iso')")
     pg.wait_for_timeout(900)
@@ -1261,20 +1261,21 @@ def _clic_su_corpo(pg, s, corpo):
         {s}.mappa.fire('click', {{ lngLat: {{ lng: ll[0], lat: ll[1] }}, point: {s}.mappa.project(ll) }}); }})()""")
 
 
-def test_tetti_piani_e_tegola_in_modelli3d(browser, base, tmp_path):
+def test_tetti_piani_e_tegola_in_edificio(browser, base, tmp_path):
     """09/11/2026 c (decisione di Paolo, sostituisce la cascata dell'08/11): tutti i tetti partono piani, anche K1 che ha il
     colmo del DBTR; con la tegola di «Coperture» un clic dà a K2 un tetto a falde di 22° (capanna sul lato lungo), anche al
-    capannone K3 (nessuna regola automatica); nota, legenda, tabella dei corpi, immagine e report lo dicono."""
+    capannone K3 (nessuna regola automatica); nota, legenda, tabella dei corpi, immagine e report lo dicono. Dal 10/12/2026
+    la tegola è solo nelle pagine Edificio e Fotovoltaico (qui Geometria; in Modelli 3D i tetti sono stimati)."""
     lon, lat = _archivio_tetti(tmp_path)
     ctx, pg = pagina(browser)
     _con_strati(pg)
     pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
     pg.route("**/api/terreno/**", _terreno_in_pendenza(lat))
-    pg.goto(base + "modelli3d.html")
+    pg.goto(base + "edificio-geometria.html")
     webgl(pg)
     s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
     _genera(pg, lon, lat, s, E)
-    assert pg.locator("#forma-tetti").count() == 0
+    assert pg.locator("#forma-tetti").count() == 1
     t = pg.evaluate(f"Object.fromEntries({s}.corpi.map((c) => [c.id, [c.fonteTetto, c.tetto, (c.falde || []).length, c.colmo, c.gronda]]))")
     assert all(v[:4] == ["piano", "piano", 0, None] for v in t.values()) and t["K1"][4] == 7, t
     assert pg.text_content("#nota-tetti").startswith("Tetti: 3 piani."), pg.text_content("#nota-tetti")

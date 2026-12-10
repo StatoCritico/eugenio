@@ -127,7 +127,7 @@ def _apri_tetti(browser, base, tmp_path, ctx=None):
     pg.route("**/api/terreno/**", _terreno_in_pendenza(lat))
     # confirm() del browser vietato (in passato ha bloccato Chrome): la conferma è nella pagina
     pg.add_init_script("window.confirm = () => { throw new Error('confirm() non si usa'); };")
-    pg.goto(base + "modelli3d.html")
+    pg.goto(base + "edificio-geometria.html")      # dal 10/12/2026 la sezione «Coperture» non è più in Modelli 3D
     webgl(pg)
     return ctx, pg, lon, lat
 
@@ -137,7 +137,7 @@ def test_coperture_tra_edificio_e_corpi_senza_rilievo(browser, base):
     Inclinazione 22°, «Reset piani», «Esporta tetti», «Importa tetti», riga di stato), in tutte le pagine 3D; sotto la
     mappa restano frecce, stato, Azzera, Colore e Alberi; niente più riga «Rilievo ×1 ×1,5 ×2»."""
     ctx, pg = pagina(browser)
-    for nome in ("modelli3d.html", "fv-producibilita.html", "edificio-geometria.html"):
+    for nome in ("edificio-consumi.html", "fv-producibilita.html", "edificio-geometria.html"):   # 10/12/2026: non più in Modelli 3D
         pg.goto(base + nome)
         attendi(pg, "window.EUGENIO_EDIFICIO3D && !!window.EUGENIO_EDIFICIO3D.stato.mappa && !!document.getElementById('tegola').dataset.pronto", 30000)
         passi = pg.evaluate("[...document.querySelectorAll('.pannello .passo')].map((p) => [p.id, p.querySelector('h2').textContent.trim()])")

@@ -65,8 +65,8 @@ def _clic_corpo(pg, corpo, alto=True):
 def test_tetto_a_falde_con_il_cortile(browser, base, tmp_path):
     """Punto 3 (via Ovidio a Rimini, Bufalini): il corpo a corte prende le falde (8: quattro verso la strada, quattro verso
     il cortile), anche il corpo a L; tabella, falde a gradini, immagine e report; un'area FV su una falda verso il cortile
-    ne prende orientamento e inclinazione."""
-    ctx, pg, lon, lat = _apri(browser, base, tmp_path)
+    ne prende orientamento e inclinazione. Dal 10/12/2026 la tegola c'è solo nelle pagine Edificio e Fotovoltaico."""
+    ctx, pg, lon, lat = _apri(browser, base, tmp_path, nome="edificio-geometria.html")
     _genera(pg, lon, lat, S, EE, edificio="E-C", n=2)
     pg.click("#tegola")
     _clic_corpo(pg, "C1")
@@ -100,8 +100,9 @@ def test_tetto_a_falde_con_il_cortile(browser, base, tmp_path):
 
 
 def test_tegola_spenta_dalla_ricerca(browser, base, tmp_path):
-    """Punto 2: la tegola si spegne con «Cerca l'indirizzo», «Cerca la particella», «Reset» e Invio nei campi."""
-    ctx, pg, lon, lat = _apri(browser, base, tmp_path)
+    """Punto 2: la tegola si spegne con «Cerca l'indirizzo», «Cerca la particella», «Reset» e Invio nei campi (dal 10/12/2026
+    la tegola c'è solo nelle pagine Edificio e Fotovoltaico)."""
+    ctx, pg, lon, lat = _apri(browser, base, tmp_path, nome="edificio-geometria.html")
     attendi(pg, f"window.EUGENIO_EDIFICIO3D && {S}.mappa && !!document.getElementById('cerca-reset') && !!document.getElementById('tegola').dataset.pronto", 30000)
     for azione in ("#cerca-indirizzo", "#cerca-particella", "#cerca-reset", "invio"):
         pg.click("#tegola")
@@ -172,7 +173,7 @@ def test_clic_in_3d_sul_volume_piu_vicino(browser, base, tmp_path):
     # (senza terreno: con il terreno in pendenza la quota delle tessere che arrivano sposta il punto sullo schermo)
     pg.evaluate(f"{S}.mappa.setTerrain(null); {S}.mappa.jumpTo({{ center: {S}.proj.indietro([0, 0]), zoom: 18.5, pitch: 70, bearing: 0 }})")
     conta = f"""(() => {{ const m = {S}.mappa, v = {S}.corpi[0], p = m.project({S}.proj.indietro(window.EUGENIO_EDIFICI.centroide(v.ring)));
-        const ids = ['scelto', ...{S}.sorgentiCorpi].filter((i) => m.getLayer(i));
+        const ids = ['pick3d', 'scelto', ...{S}.sorgentiCorpi].filter((i) => m.getLayer(i));     // pick3d: vista three.js (10/12/2026)
         return [m.queryRenderedFeatures([p.x, p.y], {{ layers: ids }}).length, m.queryRenderedFeatures([p.x, p.y - 60], {{ layers: ids }}).length]; }})()"""
     # si aspetta che la mappa abbia disegnato il prisma (con il container carico può servire più di un secondo)
     attendi(pg, f"(() => {{ const t = {conta}; return t[0] >= 1 && t[1] >= 1; }})()", 15000)   # 60 px sopra la pianta: la parete del prisma alto 20 m
