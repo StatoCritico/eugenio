@@ -403,9 +403,15 @@ def percorso_remoto(href: str) -> str:
 def ambiente_gdal(f: dict) -> dict:
     """Opzioni GDAL della documentazione IRIDE per il servizio Sign (esempio «range requests»): chiave in ogni richiesta,
     niente HEAD né ricerca di file accanto, un pezzo per richiesta. L'URL non ha estensione: nessun filtro sulle estensioni."""
+    # (10/12/2026 sera) i GeoTIFF S3-HRDEM sono NON compressi e a strisce di una riga (6.870 × 5.941 float32, ~163 MB):
+    # con i pezzi da 16 KB di GDAL un riquadro di ~1.100 righe costava migliaia di richieste (Padova: 6,5 minuti). Pezzi
+    # da 8 MB, richieste consecutive unite e copia in memoria: il riquadro arriva in pochi pezzi.
     return {"GDAL_HTTP_HEADERS": f"x-api-key: {chiave(f)}", "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
             "CPL_VSIL_CURL_USE_HEAD": "NO", "GDAL_HTTP_MULTIRANGE": "SINGLE_GET", "GDAL_HTTP_TIMEOUT": "120",
-            "GDAL_HTTP_MAX_RETRY": "2", "GDAL_HTTP_RETRY_DELAY": "3", "GDAL_HTTP_USERAGENT": USER_AGENT}
+            "GDAL_HTTP_MAX_RETRY": "2", "GDAL_HTTP_RETRY_DELAY": "3", "GDAL_HTTP_USERAGENT": USER_AGENT,
+            "CPL_VSIL_CURL_CHUNK_SIZE": str(8 << 20), "GDAL_HTTP_MERGE_CONSECUTIVE_RANGES": "YES",
+            "CPL_VSIL_CURL_CACHE_SIZE": str(256 << 20), "VSI_CACHE": "TRUE", "VSI_CACHE_SIZE": str(64 << 20),
+            "GDAL_CACHEMAX": 256}
 
 
 def _mosaico_remoto(hrefs: list[str], dest: Path, crs: str | None, riquadro, passo: float):
@@ -453,17 +459,23 @@ def scarica_stac(f: dict, edifici: list[dict], cartella: Path, client=None, bbox
         return {}
     passo = float(f["risoluzione"])
     out, crs = {}, f.get("crs") or None
-    with rasterio.Env(**ambiente_gdal(f)):
-        for prod in ("dtm", "dsm"):               # il DTM fissa il sistema (primo raster), il DSM lo segue
-            if crs is None:
-                with rasterio.open(percorso_remoto(href_asset(f, ts[prod][0]))) as s0:
-                    crs = s0.crs.to_string()
-            r = riquadro_sagome(edifici, crs) if edifici else _riquadro_crs(bbox_cella, crs)
-            r = _aggancia(r, passo)
-            celle = (r[2] - r[0]) * (r[3] - r[1]) / passo ** 2
-            if celle * 4 / 1e6 > float(f.get("max_mb", 40)):
-                raise RuntimeError(f"{f['id']}: ritaglio di {celle * 4 / 1e6:.0f} MB oltre il limite di {f.get('max_mb', 40)} MB")
-            out[prod], crs = _mosaico_remoto([href_asset(f, x) for x in ts[prod]], Path(cartella) / f"{prod}.tif", crs, r, passo)
+    env = ambiente_gdal(f)
+    if crs is None:                               # il primo DTM fissa il sistema; DSM e DTM escono sulla stessa griglia
+        with rasterio.Env(**env), rasterio.open(percorso_remoto(href_asset(f, ts["dtm"][0]))) as s0:
+            crs = s0.crs.to_string()
+    r = riquadro_sagome(edifici, crs) if edifici else _riquadro_crs(bbox_cella, crs)
+    r = _aggancia(r, passo)
+    celle = (r[2] - r[0]) * (r[3] - r[1]) / passo ** 2
+    if celle * 4 / 1e6 > float(f.get("max_mb", 40)):
+        raise RuntimeError(f"{f['id']}: ritaglio di {celle * 4 / 1e6:.0f} MB oltre il limite di {f.get('max_mb', 40)} MB")
+
+    def leggi(prod):                              # rasterio.Env vale per il filo: ognuno apre il suo
+        with rasterio.Env(**env):
+            return _mosaico_remoto([href_asset(f, x) for x in ts[prod]], Path(cartella) / f"{prod}.tif", crs, r, passo)[0]
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as ex:     # (10/12/2026 sera) DSM e DTM insieme
+        fut = {prod: ex.submit(leggi, prod) for prod in ("dtm", "dsm")}
+        out = {prod: x.result() for prod, x in fut.items()}
     anni = sorted({a for a in (anno_item(x) for x in ts["dsm"]) if a})
     mb = sum(Path(out[p]).stat().st_size for p in ("dtm", "dsm")) / 1e6
     return dict(out, crs=crs, mb=round(mb, 1), secondi=round(time.time() - t0, 1), riquadro=r,
