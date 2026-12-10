@@ -9,6 +9,9 @@
         fonti_AAAA-MM.json     potenza per fonte [MW, interi] per quarto d'ora, solo Italia (Terna non la divide per zona)
         fonti_zone_AAAA-MM.json  (04/12/2026) potenza per fonte di ogni zona di mercato dalla ENTSO-E Transparency
                                Platform (A75, dati di Terna), se c'è l'archivio ENTSO-E (elettricita/entsoe.py)
+        intensita_AAAA-MM.json (10/12/2026) intensità di carbonio oraria (g CO2/kWh) della produzione e del consumo di
+                               zone e Italia e flussi fisici netti per collegamento (MW), dall'archivio ENTSO-E (A75 e
+                               A11) e dai fattori ISPRA (elettricita/intensita.py)
       La pagina scarica solo i mesi del periodo scelto. Il worker del server lo chiama in una cartella nuova e la
       pubblica in sito/dati/carichi/ (vedi README della fase 15).
 
@@ -422,6 +425,8 @@ def costruisci_carichi(archivio: Path, uscita: Path, entsoe: Path | None = None)
     if not mesi:
         raise FileNotFoundError(f"nessun file {ds_c}_AAAA-MM.json (né {PARQUET.get(ds_c, ('?',))[0]}/AAAA-MM.parquet) in {archivio}")
     elenco, dimensioni = [], {}
+    from . import intensita as I
+    fattori_ci, con_intensita = (I.fattori() if entsoe and Path(entsoe).is_dir() else None), False
     for am in mesi:
         a, m = map(int, am.split("-"))
         t0, n = _griglia(a, m)
@@ -491,6 +496,14 @@ def costruisci_carichi(archivio: Path, uscita: Path, entsoe: Path | None = None)
                                         separators=(",", ":")), encoding="utf-8")
                 dimensioni[f.name] = f.stat().st_size
                 voce.update(fonti_zone=sorted(fz), passo_fonti_zone=passo_z)
+            # (10/12/2026) intensità di carbonio oraria e flussi tra le zone (A75 + A11 + fattori ISPRA)
+            it = I.intensita_mese(Path(entsoe), am, t0, n // 4, fattori_ci)
+            if it:
+                f = uscita / f"intensita_{am}.json"
+                f.write_text(json.dumps(it, separators=(",", ":")), encoding="utf-8")
+                dimensioni[f.name] = f.stat().st_size
+                voce.update(intensita=it["n"], flussi=sorted(it["flussi"]), ore_flussi_incompleti=it["ore_flussi_incompleti"])
+                con_intensita = True
         elenco.append(voce)
     if not elenco:
         raise ValueError("archivio senza valori di potenza richiesta")
@@ -502,6 +515,8 @@ def costruisci_carichi(archivio: Path, uscita: Path, entsoe: Path | None = None)
         "voci": [{"id": k, "nome": n, "colore": c} for k, n, c in VOCI],
         "mesi": elenco,
     }
+    if con_intensita:
+        indice["intensita"] = I.indice(fattori_ci)
     (uscita / "indice.json").write_text(json.dumps(indice, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     dimensioni["indice.json"] = (uscita / "indice.json").stat().st_size
     return {"mesi": [v["mese"] for v in elenco], "dimensioni": dimensioni}

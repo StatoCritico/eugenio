@@ -315,7 +315,7 @@ def terna_api() -> dict:
     from . import terna
     esito = terna.aggiorna()
     esito["entsoe"] = entsoe()
-    if any(esito["righe"].values()) or esito["entsoe"].get("scaricati"):
+    if any(esito["righe"].values()) or esito["entsoe"].get("scaricati") or (esito["entsoe"].get("flussi") or {}).get("scaricati"):
         try:
             esito["carichi"] = carichi()
         except Exception as e:
@@ -355,7 +355,32 @@ def entsoe() -> dict:
              es["richieste"], " (il resto domani)" if es.get("interrotto") else "")
     for f in es.get("falliti", []):                  # (05/12/2026) solo nel registro: si riprovano domani, nessuna email
         log.warning("ENTSO-E: mese non scaricato, si riprova domani: %s", f)
-    return {k: (len(v) if isinstance(v, list) else v) for k, v in es.items()} | {"scaricati": es["scaricati"][:50]}
+    esito = {k: (len(v) if isinstance(v, list) else v) for k, v in es.items()} | {"scaricati": es["scaricati"][:50]}
+    esito["flussi"] = entsoe_flussi(E, mesi, rifai)
+    return esito
+
+
+def entsoe_flussi(E, mesi: list, rifai: set) -> dict:
+    """(10/12/2026) Flussi fisici A11 tra le zone di mercato e alle frontiere (fase 15, entsoe.scarica_flussi) in
+    ENTSOE_DATI, per l'intensità di carbonio del consumo e le frecce di «Carichi elettrici nazionali»: gli stessi mesi
+    della A75, al più ENTSOE_RICHIESTE_FLUSSI richieste al giorno (il resto domani). Un collegamento-mese che non
+    risponde resta senza file e si riprova domani (solo nel registro); token rifiutato o servizio fermo: email senza il
+    token."""
+    if not hasattr(E, "scarica_flussi"):
+        return {"saltato": "fase 15 senza scarica_flussi"}
+    try:
+        fl = E.scarica_flussi(C.ENTSOE_DATI, mesi, C.ENTSOE_TOKEN, rifai, massimo=C.ENTSOE_RICHIESTE_FLUSSI)
+    except Exception as e:
+        log.warning("ENTSO-E (flussi A11): %s", e)
+        avvisi.invia("ENTSO-E: flussi tra le zone non scaricati", f"{type(e).__name__}: {e}\n\n"
+                     "L'intensità di carbonio del consumo e le frecce dei flussi di «Carichi elettrici nazionali» restano "
+                     "con i dati di prima.")
+        return {"errore": f"{type(e).__name__}: {e}"}
+    log.info("ENTSO-E (flussi A11): %d file scaricati, %d senza dati, %d richieste%s", len(fl["scaricati"]),
+             len(fl["vuoti"]), fl["richieste"], " (il resto domani)" if fl.get("interrotto") else "")
+    for f in fl.get("falliti", []):
+        log.warning("ENTSO-E (flussi A11): collegamento non scaricato, si riprova domani: %s", f)
+    return {k: (len(v) if isinstance(v, list) else v) for k, v in fl.items()} | {"scaricati": fl["scaricati"][:50]}
 
 
 def _costruisci_carichi():

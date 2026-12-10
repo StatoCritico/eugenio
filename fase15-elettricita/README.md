@@ -6,12 +6,14 @@ Modulo `elettricita` per due pagine della sezione Statistiche del sito (sperimen
 |---|---|---|
 | `terna_dc.py`, `costruisci.py` | «Produzione e consumi di elettricità» (`elettricita.html`) | statistiche annuali per regione e provincia |
 | `carichi.py` | «Carichi elettrici» (`carichi.html`, 20/11/2026) | fabbisogno ogni 15 minuti per zona di mercato, produzione per fonte (Italia) |
+| `entsoe.py`, `intensita.py`, `fattori_emissione.toml` | «Carichi elettrici nazionali»: fonti per zona (04/12/2026), intensità di carbonio oraria e flussi tra le zone (10/12/2026) | ENTSO-E Transparency Platform (A75, A11; dati di Terna), fattori ISPRA |
 
 **Decisione di Paolo (20/11/2026):** i dati di Terna si caricano sul sito per le elaborazioni ma **non si scaricano**
 (nessun CSV, Excel o JSON da scaricare; al più immagini delle elaborazioni). I file costruiti stanno solo sul server:
 `fase5-sito/sito/dati/elettricita/` e `fase5-sito/sito/dati/carichi/` sono in `.gitignore`.
 
-Prove: `cd fase15-elettricita && python -m pytest -q` (solo dati inventati, niente rete).
+Prove: `cd fase15-elettricita && python -m pytest -q` (dati inventati e, per i lettori ENTSO-E A11, un campione vero di
+un'altra frontiera in `tests/campioni/`; niente rete).
 
 ## Produzione e consumi di elettricità (`terna_dc.py`, `costruisci.py`)
 
@@ -355,8 +357,108 @@ python -m elettricita.carichi costruisci <archivio> <uscita> --entsoe <archivio_
   non risponde ancora resta senza file, finisce in `falliti` e si riprova al giro dopo, senza fermare gli altri mesi. Il
   giro si ferma solo con il token rifiutato (401, `TokenRifiutato`) o dopo 10 richieste fallite di fila (`MAX_FALLITI`):
   in quei casi il worker manda l'email; i mesi falliti da soli vanno solo nel registro.
-- Worker (fase 4): `entsoe()` gira dentro il lavoro `terna-api`, ogni giorno; poi `carichi` passa l'archivio a
-  `costruisci_carichi`. Prove: `tests/test_entsoe.py` (XML finti, niente rete).
+- Worker (fase 4): `entsoe()` gira dentro il lavoro `terna-api`, ogni giorno (dal 10/12/2026 anche i flussi A11, vedi
+  sotto); poi `carichi` passa l'archivio a `costruisci_carichi`. Prove: `tests/test_entsoe.py` (XML finti, niente rete).
+
+### Intensità di carbonio e flussi tra le zone (10/12/2026, `elettricita/intensita.py`)
+
+Richiesta di Paolo del 10/12/2026: nella pagina, per la zona scelta e per l'Italia, l'intensità di carbonio ora per ora
+(g CO₂/kWh) della **produzione** e del **consumo**, e le frecce dei **flussi fisici** tra le zone e alle frontiere.
+
+**Flussi (A11, `entsoe.scarica_flussi`).** Documento A11 «Cross-Border Physical Flows»
+(`documentType=A11&in_Domain=<EIC dove entra>&out_Domain=<EIC da dove esce>&periodStart&periodEnd`), una richiesta per
+verso, collegamento e mese, pausa di 0,5 s. Collegamenti (`entsoe.COLLEGAMENTI`, flusso netto positivo da «da» ad «a»):
+
+| collegamento | coppie di EIC provate (la prima con dati vale) |
+|---|---|
+| `NORD-CNOR`, `CNOR-CSUD`, `CSUD-SUD`, `SUD-CALA`, `CALA-SICI`, `SARD-CSUD` | le due zone (EIC di `entsoe.EIC`) |
+| `FR-NORD`, `CH-NORD`, `AT-NORD`, `SI-NORD` | paese–Nord, poi paese–Italia intera (`10YIT-GRTN-----B`) |
+| `GR-SUD`, `ME-CSUD`, `MT-SICI` | paese–zona, poi paese–Italia intera |
+| `COR-SARD-AC`, `COR-SARD-DC`, `COR-CNOR-DC` | zone virtuali della Corsica IT-SACOAC `10Y1001A1001A885` e IT-SACODC `10Y1001A1001A893` con la zona |
+
+EIC dei paesi: FR `10YFR-RTE------C`, CH `10YCH-SWISSGRIDZ`, AT `10YAT-APG------L`, SI `10YSI-ELES-----O`, GR
+`10YGR-HTSO-----Y`, ME `10YCS-CG-TSO---S`, MT `10Y1001A1001A93C`. **Da verificare dal vivo** quale coppia risponde per ogni
+frontiera (campo `coppia` dei file): da altri progetti risulta che Austria e Montenegro sono pubblicati con l'Italia
+intera, le altre con la zona; il codice le prova tutte e due. Se una frontiera dovesse rispondere con tutte e due le coppie
+con valori diversi, tenere quella di zona.
+
+Archivio (stessa cartella della A75, `ENTSOE_DATI`): `A11_<COLLEGAMENTO>_<AAAA-MM>.json` = `{"collegamento", "da", "a",
+"mese", "scaricato", "coppia": [EIC da, EIC a] o null, "righe": [[istante UTC, MW netti], …]}`. Un istante con un solo
+verso pubblicato vale come se l'altro fosse zero. Un mese passato senza dati con nessuna coppia si scrive vuoto (`coppia`
+null) e non si richiede più; un mese recente (`rifai`) senza dati non si scrive e si riprova. Errori come per la A75: un
+collegamento-mese che non risponde resta senza file (`falliti`) e si riprova al giro dopo senza fermare gli altri; il giro
+si ferma col token rifiutato o dopo 10 richieste fallite di fila. Token solo in `ENTSOE_TOKEN`, mai nei file né nei
+messaggi.
+
+```
+ENTSOE_TOKEN=… python -m elettricita.entsoe flussi <archivio_entsoe> --da 2025-11 [--a 2026-12] [--rifai-ultimi 2]
+python -m elettricita.carichi costruisci <archivio> <uscita> --entsoe <archivio_entsoe>     # scrive anche intensita_*.json
+```
+
+**Fattori (`fattori_emissione.toml`, letto con `intensita.fattori()`).** Intensità **diretta** (solo combustione, niente
+LCA), come l'inventario nazionale: rinnovabili (anche biomasse B01: CO₂ biogenica), geotermico, idroelettrico (anche da
+pompaggio), nucleare = 0. Fossili: ISPRA, Rapporto 430/2026 (CC BY 4.0, lo stesso della grandezza «Emissioni»), Tabella
+1.9 (produzione **netta**, perché la A75 è la produzione netta per il regolamento UE 543/2013) e 1.11, per anno
+2020–2025 (fuori, l'anno più vicino): gas naturale (B04) 380,0 g/kWh nel 2024, solidi (B05, B08) 989,5, lignite (B02)
+1460,2, gas derivati (B03) 1410,0, prodotti petroliferi (B06, B07) 513,2, «Altre fonti (no RES)» (B20) 721,4. Rifiuti
+(B17, tutta l'elettricità dei termovalorizzatori): solo la parte non rinnovabile, stima di EuGEnio dai dati ISPRA 2024
+(CO₂ dei rifiuti non rinnovabili 3,7 Mt, Tabella 1.6, / 4.432.432 MWh degli inceneritori, Tabella 3.1 = 835 g/kWh lordi,
+980 netti). Accumuli (B25) esclusi, come nei grafici delle fonti. `base = "lorda"` nel file passa alle Tabelle 1.8/1.10 se
+si scopre che Terna trasmette la produzione lorda (**da verificare**: confronto della somma A75 di un anno con la
+produzione netta e lorda di Terna). Ogni numero ha la sua tabella nel file; ogni anno nuova edizione ISPRA → nuovo anno.
+
+**Estero (prima versione, dichiarata).** Intensità media annua della produzione del paese, `[esteri]` del file: EEA,
+«Greenhouse gas emission intensity of electricity generation, country level» (ENER 038, CSV del grafico, CC BY 4.0), 2023:
+Francia 50, Austria 85, Slovenia 176, Grecia 258, Malta 342 g CO₂e/kWh; Svizzera e Montenegro non sono nell'indicatore
+(solo UE): Ember, «Yearly electricity data» (CC BY 4.0), 2023, emissioni delle sole fonti fossili / produzione totale:
+Svizzera 13, Montenegro 397 (Ember usa fattori del ciclo di vita anche per i fossili: un po' più della sola combustione).
+La Corsica è un nodo di passaggio (SACOI tra Sardegna e Centro-Nord); quello che manda in più di quanto riceve vale come la
+Francia. **Seguito annotato (non fatto ora)**: l'intensità oraria dei paesi vicini si potrebbe calcolare dalla loro A75
+(stesse richieste, `in_Domain` = EIC del paese) con gli stessi fattori; non serve altro che una tabella di fattori per i
+paesi e una zona in più per paese nel flow-tracing.
+
+**Calcolo (`intensita.intensita_mese`).** Ore UTC dalla mezzanotte italiana del primo del mese (A75 e A11 a 15 minuti
+diventano medie orarie). Produzione della zona = somma dei tipi A75 (senza B25); vale se nell'ora ci sono tutti i tipi che
+la zona ha nel mese. Intensità della produzione = Σ (MW × fattore) / Σ MW. Consumo («flow-tracing» a mescolamento
+proporzionale, il principio della metodologia pubblica di Electricity Maps, https://www.electricitymaps.com/data/methodology;
+il codice è nostro): per ogni nodo (sette zone, paesi, Corsica) `(P_i + Σ_j f_ji)·c_i = P_i·e_i + Σ_j f_ji·c_j`, un sistema
+lineare per ora risolto con l'eliminazione di Gauss (`traccia`). I paesi hanno come produzione la loro esportazione netta
+verso l'Italia, con la loro intensità. Italia: produzione = somma delle zone; consumo = (emissioni prodotte + importate −
+esportate) / (produzione + importazioni − esportazioni). Il consumo vale solo con la produzione di tutte e sette le zone;
+un collegamento senza dati nell'ora conta zero e l'ora va in `ore_flussi_incompleti` (indice e nota della pagina).
+Conservazione: Σ consumo·c = Σ produzione·e (prove). L'idroelettrico da pompaggio conta zero e l'energia assorbita dai
+pompaggi è dentro il consumo della zona (semplificazione dichiarata: Electricity Maps dà allo scarico l'intensità della
+carica).
+
+**Uscita.** `intensita_AAAA-MM.json` = `{"mese", "inizio" (UTC), "n" (ore, il mese in corso tagliato all'ultima con un
+valore), "zone": {NORD…SARD, ITA: {"prod": [g/kWh interi o null] × n, "cons": […]}}, "flussi": {collegamento: [MW netti
+interi o null] × n}, "ore_flussi_incompleti"}` (~60–90 kB al mese); nell'indice per mese `intensita` (ore), `flussi`
+(collegamenti presenti), `ore_flussi_incompleti` e, se c'è almeno un mese, `intensita` = fonte, base, fattori usati,
+paesi con fonte e anno, collegamenti (`intensita.indice()`). La pagina li legge come gli altri file (nessun download).
+Costo: ~0,6 s di calcolo per mese (prova con 7 zone × 12 tipi a 15 minuti e 16 collegamenti), ~1 minuto in più per
+l'archivio dal 2021; la pagina carica solo i mesi del periodo (~100 kB al mese prima della compressione).
+
+**Pagina** (`carichi.html`, `carichi.js`, in tutte e due le metà): grafico «Intensità di carbonio» (consumo e produzione
+della zona, linee tratteggiate delle medie del periodo, stessa finestra dei grafici delle fonti), riquadri con le medie,
+schema «Flussi tra le zone» (zone di `dati/mappa/zone.json` colorate con l'intensità del consumo, nodi esteri, frecce SVG
+larghe in proporzione ai MW e nel verso del flusso) con il cursore «Ora» e l'ora che segue il puntatore sul grafico (un
+clic la fissa); `ora=AAAA-MM-GGTHH` (ora italiana) e `ora2` nel collegamento solo se scelta. Fattori e fonti in «Fattori
+di emissione e metodo»; sotto: «Fonte: elaborazione EuGEnio su dati ENTSO-E/Terna e fattori ISPRA …». Le due sezioni
+restano nascoste finché l'indice non ha `intensita`.
+
+**Prove** (`tests/test_intensita.py`, nessuna rete): lettore A11 su un **campione vero** della ENTSO-E
+(`tests/campioni/A11_DK1_GB_vero.xml`, provenienza in `tests/campioni/LEGGIMI.md`: frontiera danese, per non mettere dati
+di Terna nel repository), flussi netti dai due versi, «nessun dato», scaricamento con le coppie di riserva, mesi vuoti e
+falliti, token assente dai file e dai messaggi, fattori ISPRA, flow-tracing calcolato a mano (due nodi, catena con estero
+e transito, anello casuale) con la conservazione dell'energia e delle emissioni, mese intero con valori a mano, flussi
+mancanti, file e indice di `costruisci_carichi`. Pagina: `fase5-sito/tests/test_carichi_browser.py::test_intensita_e_flussi`
+e `::test_intensita_telefono_e_senza_dati`.
+
+**Da verificare dal vivo** (con il token, sul server): (1) quale coppia di EIC risponde per ogni frontiera (`coppia` nei
+file; se una frontiera resta vuota in tutti i mesi, controllare il codice EIC sulla Transparency Platform); (2) che i
+flussi tra zone italiane siano pubblicati dalla ENTSO-E per tutto l'archivio (dal 2021); (3) il passo (15 o 60 minuti)
+della A11 italiana; (4) produzione A75 netta o lorda (sopra); (5) un campione vero di risposta A11 per una frontiera
+italiana, da confrontare con il campione danese della prova.
 
 ### Aggancio al worker (fase 4, unito il 20/11/2026)
 

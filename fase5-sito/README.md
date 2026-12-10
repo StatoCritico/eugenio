@@ -247,7 +247,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `dati-per-email.html`, `contatti.html` | dati_per_email.js, contatti.js | c (moduli) | niente: moduli con email e dati personali, non simulazioni |
 | `faq.html`, `metodo.html`, `licenza.html`, `privacy.html`, `sitografia.html`, `mirror.html`, `novita.html`, `esempi.html`, `contributi.html`, `dbtr-istruzioni.html`, `fv-leed.html`, `link.html` | – | c (testo) | niente |
 | `cog-car.html`, `cog-confronto.html`, `cog-rischio.html`, `cog-simulazione.html`, `cog-spark-spread.html`, `edificio-conto-termico.html`, `edificio-ecobonus.html`, `edificio-fabbisogno.html`, `edificio-impianti.html`, `edificio-involucro.html`, `fv-mercato.html`, `lidar.html`, `visure.html` | – | c (segnaposto) | niente (da aggiungere quando diventano pagine con scelte) |
-| `carichi.html` | carichi.js | a | zona, da, a, passo (già della pagina, 20/11/2026; dal 21/11/2026 `passo` solo con le ore, `passo=60`); dal 22/11/2026 finestra (`finestra=AAAA-MM-GG_AAAA-MM-GG`, solo se non è tutto il periodo) e spente (`spente=fv,eol`, solo con fonti spente); dal 22/11/2026 b gli stessi sei con «2» per la metà destra (`zona2`, `da2`, `a2`, `passo2`, `finestra2`, `spente2`) |
+| `carichi.html` | carichi.js | a | zona, da, a, passo (già della pagina, 20/11/2026; dal 21/11/2026 `passo` solo con le ore, `passo=60`); dal 22/11/2026 finestra (`finestra=AAAA-MM-GG_AAAA-MM-GG`, solo se non è tutto il periodo) e spente (`spente=fv,eol`, solo con fonti spente); dal 22/11/2026 b gli stessi sei con «2» per la metà destra (`zona2`, `da2`, `a2`, `passo2`, `finestra2`, `spente2`); dal 10/12/2026 ora (`ora=AAAA-MM-GGTHH`, ora dello schema dei flussi, solo se scelta) e `ora2` |
 | `suolo.html` | suolo.js | a | regione o vista=italia, provincia, modo, scheda=colorata (scritti dalla pagina), inizio, fine, unita (solo se non ha), barre, fondo, ortofoto (22/11/2026) |
 
 - Moduli comuni toccati: `strati_gl.js` (caselle particelle e contorni con `data-collegamento`), `scelta_aria.js` (anni e
@@ -646,6 +646,30 @@ divisione in due metà.
   riquadri.
 - Prove: `test_carichi_browser.py::test_riallinea` (due colonne, tastiera, telefono), `::test_energia_rinnovabile`
   (valore e quota ricalcolati dai file, uguali con una fonte spenta e con una zona).
+
+### Intensità di carbonio e flussi tra le zone (10/12/2026, richiesta di Paolo; non ancora in una versione del sito)
+
+- Due sezioni nuove in ogni metà, dopo «Fonti di produzione», nascoste finché `dati/carichi/indice.json` non ha
+  `intensita` (cioè finché il server non ha i dati ENTSO-E A75 e A11; fase 15, `elettricita/intensita.py`):
+  **«Intensità di carbonio – <zona>»** (`#grafico-intensita`, grafico con lo zoom proprio nel gruppo della finestra delle
+  fonti: pulsanti, cursore e zoom valgono anche qui; linee del consumo, color primario, e della produzione, grigia, un
+  punto per ora o per pixel; tratteggiate le medie delle ore del periodo; riquadri `#riepilogo-intensita` con le due medie
+  e le ore con i dati; `#nota-intensita-mancante` quando il periodo non ha ancora dati o ha ore con flussi incompleti) e
+  **«Flussi tra le zone»** (`#schema-flussi`: SVG con le zone di `dati/mappa/zone.json`, letto una volta per la piccola
+  mappa e per i due schemi, colorate con l'intensità del consumo dell'ora su una scala verde → giallo → rosso 0–600
+  g/kWh; nodi esteri FR, CH, AT, SI, GR, ME, MT e Corsica colorati con la loro intensità media annua; frecce piene
+  `polygon.flussi-freccia` con `data-da`, `data-a`, `data-mw`, larghe 4 + 34 × MW / massimo del periodo, con i MW medi
+  dell'ora col punto delle migliaia; collegamento senza dati tratteggiato). Cursore **«Ora»** (`#carichi-ora`) sulle ore
+  del periodo; l'ora segue il puntatore sul grafico dell'intensità e un clic (non un trascinamento) la fissa. Ora scelta
+  nell'indirizzo come `ora=AAAA-MM-GGTHH` (ora italiana; `ora2` a destra) solo se scelta: senza, l'ultima ora con
+  l'intensità del consumo. «Fattori di emissione e metodo» (`details`, tabelle dei fattori e dei paesi dall'indice) e
+  sotto «Fonte: elaborazione EuGEnio su dati ENTSO-E/Terna e fattori ISPRA …». Testo nella pagina: intensità **diretta**,
+  non LCA. Due voci nuove in «Come leggere i grafici» e in `metodo.html#carichi`.
+- Collegamento a questa simulazione: chiave `ora` (e `ora2`) aggiunta a `CHIAVI` di `carichi.js`.
+- Stile: `.carichi-ora-flussi`, `.schema-flussi`, `.flussi-*`, `.legenda-flussi`, `.tabella-fattori` in `stile.css`.
+- Prove: `test_carichi_browser.py::test_intensita_e_flussi` (grafico e medie, fonte, fattori, frecce dell'ora
+  predefinita, cursore e indirizzo, puntatore e clic, collegamento con `zona` e `ora`, metà destra, finestra comune) e
+  `::test_intensita_telefono_e_senza_dati` (375 px senza scorrimento orizzontale; sezioni nascoste senza intensità).
 
 ## Segnalazioni di Paolo sulla v2026.11.21 (21–22/11/2026, nella versione 20261121b, pull request #17)
 

@@ -57,6 +57,32 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
   valori predefiniti). Nessuna modifica al Caddyfile né ai volumi: le pagine leggono `dati/elettricita/` e `dati/carichi/`
   nella cartella del sito, già montata nel worker come `/sito/dati`. Messa in servizio: `../AGGIORNAMENTO_2026-11-20e.md`.
 
+## Aggiunte del 10/12/2026 (ENTSO-E: flussi tra le zone e intensità di carbonio in «Carichi elettrici nazionali»; non ancora in una release)
+
+- `worker.entsoe()` scarica, dopo la produzione A75, anche i **flussi fisici A11** tra le zone di mercato e alle frontiere
+  (`worker.entsoe_flussi()` → `elettricita.entsoe.scarica_flussi`, fase 15): 16 collegamenti (Nord–Centro-Nord,
+  Centro-Nord–Centro-Sud, Centro-Sud–Sud, Sud–Calabria, Calabria–Sicilia, Sardegna–Centro-Sud, Francia, Svizzera,
+  Austria, Slovenia → Nord, Grecia → Sud, Montenegro → Centro-Sud, Malta → Sicilia, Corsica ↔ Sardegna in alternata e in
+  continua, Corsica ↔ Centro-Nord), due richieste per collegamento e mese (un verso e l'altro), stessi mesi della A75 e
+  stesso `ENTSOE_RIFAI`. Archivio nella stessa cartella `ENTSOE_DATI`: `A11_<COLLEGAMENTO>_<AAAA-MM>.json` (formato nel
+  README della fase 15). Poi `carichi()` (che parte anche quando arrivano solo flussi nuovi) scrive in più
+  `intensita_AAAA-MM.json` (intensità di carbonio oraria e flussi) se l'archivio ENTSO-E ha i dati.
+- Variabile nuova, facoltativa: **`ENTSOE_RICHIESTE_FLUSSI`** (350, minimo 40): richieste A11 al giorno. Il primo recupero
+  dal primo mese dell'archivio di Terna (gennaio 2021, ~72 mesi × 32–46 richieste ≈ 2.600 richieste) dura **circa 7–8
+  giorni** con il valore predefinito, ~15–20 minuti di richieste al giorno (pausa di 0,5 s, limite ENTSO-E 400 al
+  minuto); con `ENTSOE_RICHIESTE_FLUSSI=1500` si chiude in 2 giorni. Si parte dal mese più vecchio, come per la A75;
+  intanto la pagina mostra l'intensità dei mesi già pronti e, per gli altri, dice che i dati non ci sono ancora.
+- Errori come per la A75: un collegamento-mese che non risponde resta senza file e si riprova il giorno dopo (solo nel
+  registro, «collegamento non scaricato, si riprova domani»); token rifiutato o 10 richieste fallite di fila → email
+  «ENTSO-E: flussi tra le zone non scaricati» (senza il token); la produzione A75 resta scaricata.
+- Nessuna rotta nuova, nessun volume nuovo, nessuna modifica al Caddyfile (i file stanno in `/sito/dati/carichi/` come gli
+  altri della pagina). Per attivare: ricreare il worker con il codice nuovo (`docker compose up -d --force-recreate
+  worker`). A mano: `docker compose run --rm worker python -m servizio.worker terna-api` (A75, A11 e file della pagina),
+  oppure solo i flussi `docker compose run --rm worker sh -c 'cd /app && python -m elettricita.entsoe flussi /dati/entsoe --da
+  2026-11 --rifai-ultimi 1'` (token preso dal `.env` del container) e poi `python -m servizio.worker carichi`.
+- Prove: `tests/test_terna.py` (flussi con il token che non compare nei file e nei registri, email senza il token,
+  `carichi` anche con i soli flussi nuovi, nessun catalogo di prezzo o di mercato di Terna).
+
 ## Aggiunte del 04/12/2026 (ENTSO-E: fonti per zona in «Carichi elettrici»)
 
 - `worker.entsoe()` (dentro il lavoro `terna-api`, ogni giorno): scarica con `elettricita.entsoe` (fase 15) la produzione
@@ -810,7 +836,7 @@ corrispettivi, MSD): restano esclusi come GME ed EEX; una prova controlla che il
 | lavoro | quando | cosa fa | richieste |
 |---|---|---|---|
 | `terna-api` | ogni giorno dalle **06:30** (`TERNA_API_ORA`, ora italiana) | 1) **API ufficiale** (se ci sono le chiavi): il giorno prima (e quelli rimasti indietro, al più `TERNA_API_GIORNI_MAX` = 7) per `load/v2.0/total-load`, `load/v2.0/market-load`, `load/v2.0/peak-valley-load`, `generation/v2.0/actual-generation`, `generation/v2.0/renewable-generation`, `generation/v2.0/energy-balance` (`dateFrom`=`dateTo`=gg/mm/aaaa, carico di tutte le zone senza filtro); l'**IMCEI** (`load/v2.0/monthly-index-industrial-electrical-consumption`, `year`, `month`) dal 2021 fino al primo mese recente non ancora pubblicato (i mesi vecchi senza dati si saltano), poi una prova al giorno dal 20 del mese (`TERNA_IMCEI_GIORNO`). 2) **Storico dal Download Center** (senza chiave, non consuma la quota): `TERNA_STORICO_MESI` (6) mesi per serie al giorno dal `TERNA_STORICO_INIZIO` (2021-01), ripreso da dove era rimasto, solo mesi finiti (un mese entra appena finisce). 3) **Riserva**: se un mese dello storico non arriva dal Download Center lo si chiede all'API (una richiesta per serie e mese, se c'è quota); se l'API non è configurata o non ha risposto, il mese in corso si legge dal Download Center. 4) Se l'archivio è cambiato, il lavoro `carichi` | API: 6 al giorno + 1 token (~7; il primo giorno ~55 con gli ultimi 7 giorni e 12 mesi di IMCEI; recupero dell'IMCEI ≤ 12 al giorno per ~6 giorni); Download Center: ~36 nei giorni dello storico (~12 giorni per 2021→oggi), poi 6 il primo giorno del mese |
-| `carichi` | subito dopo `terna-api`, se l'archivio è cambiato | se la fase 15 ha `costruisci_carichi(archivio, uscita)` (import protetto: `elettricita.carichi`, poi `elettricita.costruisci`; dal 20/11/2026 c'è e legge direttamente l'archivio Parquet `carico_totale`, `produzione`, `rinnovabili`), la chiama con `/dati/terna/serie` e `/sito/dati/.carichi_nuova` e pubblica in `/sito/dati/carichi` con `_pubblica` se il controllo passa (almeno un JSON, non meno del 90 % di prima); se non c'è o solleva `NotImplementedError`, riga nel registro e niente pubblicato | nessuna |
+| `carichi` | subito dopo `terna-api`, se l'archivio è cambiato (anche solo l'archivio ENTSO-E: A75 o, dal 10/12/2026, flussi A11) | se la fase 15 ha `costruisci_carichi(archivio, uscita)` (import protetto: `elettricita.carichi`, poi `elettricita.costruisci`; dal 20/11/2026 c'è e legge direttamente l'archivio Parquet `carico_totale`, `produzione`, `rinnovabili`), la chiama con `/dati/terna/serie` e `/sito/dati/.carichi_nuova` e pubblica in `/sito/dati/carichi` con `_pubblica` se il controllo passa (almeno un JSON, non meno del 90 % di prima); se non c'è o solleva `NotImplementedError`, riga nel registro e niente pubblicato | nessuna |
 | `elettricita` | il **5 del mese dalle 05:00** (`ELETTRICITA_GIORNO`, `ELETTRICITA_ORA`); **subito** se `/dati/terna/statistiche` è vuota | `terna_dc.scarica(/dati/terna/statistiche, ultimi=2)` (fase 15: anni mancanti più gli ultimi due, provvisori → consolidati) e `costruisci(raw, /sito/dati/.elettricita_nuova)`; pubblica in `/sito/dati/elettricita` con `_pubblica` solo se c'è `italia.json` e i JSON non sono meno del 90 % di prima. `NotImplementedError` (costruttore non ancora pronto): avviso nel registro, niente pubblicato, nessuna email | Download Center, ~10–20 richieste al mese |
 
 Tutti e tre si lanciano anche a mano: `docker compose run --rm worker python -m servizio.worker terna-api` (o
