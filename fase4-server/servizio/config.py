@@ -356,6 +356,10 @@ ENTSOE_DATI = Path(os.environ.get("ENTSOE_DATI") or str(DATI / "entsoe"))
 ENTSOE_DA = os.environ.get("ENTSOE_DA", "")
 ENTSOE_RICHIESTE = max(7, int(os.environ.get("ENTSOE_RICHIESTE", "350")))
 ENTSOE_RIFAI = max(1, int(os.environ.get("ENTSOE_RIFAI", "2")))
+# (10/12/2026) flussi fisici A11 tra le zone e alle frontiere (intensità di carbonio del consumo e frecce dei flussi):
+# 16 collegamenti, 2 richieste per collegamento e mese (fino a 4 alle frontiere dove si prova anche l'Italia intera), al
+# più ENTSOE_RICHIESTE_FLUSSI richieste al giorno; stessi mesi e stesso ENTSOE_RIFAI della A75.
+ENTSOE_RICHIESTE_FLUSSI = max(40, int(os.environ.get("ENTSOE_RICHIESTE_FLUSSI", "350")))
 TERNA_CLIENT_SECRET = os.environ.get("TERNA_CLIENT_SECRET", "")
 TERNA_API_TETTO = max(0, min(300, int(os.environ.get("TERNA_API_TETTO", "250"))))
 TERNA_PAUSA_S = max(1.0, float(os.environ.get("TERNA_PAUSA_S", "1.1")))     # mai sotto 1 s (vale anche per il Download Center)

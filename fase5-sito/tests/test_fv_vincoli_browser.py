@@ -178,8 +178,22 @@ def test_analisi_relazione_e_collegamento(browser, base):
     assert pg.evaluate(f"{S}.st.det.getSource('fv-raggio').serialize().data.features.length") == 5
     assert "Aree idonee e area del GSE (CER)" in testo and pg.locator(".riquadro-idonee.in-evidenza").count() == 1
     # V4: classe con testo e colore propri («idonea, da confermare» nella prova con la CER)
-    cl = pg.locator(".classe-idonee-idonea_da_confermare")
+    cl = pg.locator(".riquadro-idonee .classe-idonee-idonea_da_confermare")
     assert cl.count() == 1 and "da confermare" in cl.inner_text() and "valgono solo se confermati" in testo
+    # 10/12/2026 (richiesta di Paolo): scheda riassuntiva per tema in cima ai risultati (otto temi, classi colorate), pendenza
+    # per fasce con la parte oltre la soglia in evidenza, producibilità con la nota, registro dei rischi negli allegati
+    sr = pg.locator("#scheda-riassuntiva")
+    assert sr.count() == 1 and sr.locator("tbody tr").count() == 8 and sr.locator("tbody .classe-idonee").count() == 8
+    assert pg.evaluate("document.querySelector('#esiti .giudizio').compareDocumentPosition(document.querySelector('#scheda-riassuntiva')) & 4")
+    assert pg.evaluate("document.querySelector('#scheda-riassuntiva').compareDocumentPosition(document.querySelector('#esiti .domanda-vincoli')) & 4")
+    for x in ("Pendenza del terreno", "Rete elettrica e cabina primaria più vicina", "Impianti esistenti, concorrenza e cumulo"):
+        assert x in sr.inner_text(), x
+    assert pg.locator("[data-titolo='Superficie per fasce di pendenza'] tbody tr").count() == 5
+    assert "Pendenza del terreno" in testo and pg.locator(".barra-pendenza .fascia-pendenza").count() >= 5
+    assert pg.locator(".barra-pendenza .oltre-soglia").count() >= 1 and "oltre la soglia: tolta dall'area utile" in testo
+    assert "Producibilità stimata" in testo and "non sostituisce un calcolo di producibilità" in testo and "30° verso sud" in testo
+    allegati = pg.locator("#allegati-relazione").text_content()
+    assert "Allegato 4 – Registro dei rischi" in allegati and "Condizione per procedere" in allegati and "registro dei rischi" in allegati
     assert cl.evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(0, 121, 107)"
     # file: numeri in CSV con la licenza (CC BY-NC per i numeri TZ-SAM); area utile in GeoJSON solo se disegnabile
     assert pg.locator("#scarica-utile").is_disabled()                    # lettura prudente: tagliata da strati chiusi

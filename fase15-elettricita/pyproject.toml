@@ -9,4 +9,4 @@ dependencies = []
 packages = ["elettricita"]
 
 [tool.setuptools.package-data]
-elettricita = ["*.json"]
+elettricita = ["*.json", "*.toml"]

@@ -17,6 +17,8 @@
 //    sottili. Passando col mouse dentro un'area la si vede retinata di un colore chiaro e trasparente. Solo a video, mai dal
 //    server né salvati, spenti nelle immagini; «Aggiorna confini» aggiunge le aree delle cabine spuntate.
 //  - Download: immagine della mappa (esporta_mappa.js) e dati CSV, Excel, PDF con i soli codici (rete.js).
+//  - (10/12/2026, richiesta di Paolo) inversione di flusso: pallino viola in alto a destra delle cabine con almeno una
+//    sezione AT/MT in inversione (pieno = 5 % delle ore, bianco = 1 %), riga nella scheda e nell'elenco, colonne nei file.
 //  Indirizzo: ?lat=…&lon=… aggiunge un punto all'apertura; ?prova=1 dati sintetici (rete.js).
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -239,6 +241,7 @@
     // tutte le cabine d'Italia, colorate con la saturazione e grandi come nella pagina della rete
     m.addSource("fv-tutte", { type: "geojson", data: vuota(), attribution: "Cabine: © contributori OpenStreetMap (ODbL); e-distribuzione" });
     R.stratoCabine(m, "fv-tutte", { prima, raggio: RAGGIO_CABINE, bordo: BORDO_CABINE });
+    R.stratoInversione(m, "fv-tutte", { prima, modo: "segno" });          // (10/12/2026) inversione di flusso
     // cabine interessate dai punti: anello attorno (spesso se spuntata per «Aggiorna confini»)
     m.addSource("fv-cabine", { type: "geojson", data: vuota() });
     m.addLayer({ id: "fv-cabine-punti", type: "circle", source: "fv-cabine", paint: {
@@ -303,6 +306,8 @@
     voce(R.campione("cabina", "VERDE"), "cabina primaria: verde (bianco)");
     for (const k of ["GIALLO", "ARANCIONE", "ROSSO"]) voce(R.campione("cabina", k), R.NOMI[k]);
     voce(R.campione("cabina", "GRIGIO"), "altro distributore o senza dato");
+    voce(R.campione("inversione", "5%"), "inversione di flusso in almeno il 5 % delle ore");
+    voce(R.campione("inversione", "1%"), "inversione di flusso in almeno l'1 % delle ore");
     if (st.cabine.some((v) => v.coord)) { const i = h("i", "campione-rete anello"); i.setAttribute("aria-hidden", "true"); voce(i, "cabina dei punti"); }
     voce(R.campione("punto", st.colore.colore), "punti (bordo bianco: quello scelto)");
     if (st.aree) voce(R.campione("area"), "aree del GSE (dal vivo): bordo spesso le aree dei punti, sottile le confinanti");
@@ -482,7 +487,8 @@
     }
     {
       righe.push("Cabine primarie: livello peggiore dei trasformatori (bianco = verde, giallo, arancione, rosso); grigio = altro distributore o senza dato; anello = cabina dei punti.");
-      righe.push(`${R.ATTR.osm}. ${R.ATTR.ed_breve}.`);
+      righe.push("Pallino viola in alto a destra: inversione di flusso in almeno una sezione AT/MT della cabina (pieno = in almeno il 5 % delle ore, bianco = in almeno l'1 %; anno precedente al periodo pubblicato da e-distribuzione).");
+      righe.push(`${R.ATTR.osm}. ${R.ATTR.ed_breve}. ${R.ATTR.inv}.`);
     }
     if (st.punti.length) righe.push(`Punti dell'utente: ${st.punti.length} (bordo bianco: quello scelto).`);
     righe.push(`${R.ATTR.confini}. Mappa: MapLibre GL JS (BSD-3).`);
@@ -754,6 +760,12 @@
   }
 
   // ================================================================== dati scaricati (solo i codici)
+  // (10/12/2026) inversione di flusso della cabina nei file: testo, sezioni con inversione, sezioni lette, anno
+  const TESTO_INV = { "5%": "in almeno il 5 % delle ore", "1%": "in almeno l'1 % delle ore" };
+  function colonneInversione(p) {
+    if (!p || !p.inversione_letta) return [p && p.inversione_letta === false ? "dato non disponibile" : "", null, null, null];
+    return [TESTO_INV[p.inversione] || "assente", p.sezioni_inversione ?? null, p.sezioni_inversione_lette ?? null, p.anno_inversione ?? null];
+  }
   function datiFile() {
     if (!st.punti.length) return "Nessun punto: cerca un luogo o carica un elenco.";
     const cabArea = (p) => p.area && st.cabine.find((v) => v.chiave === `ac:${p.area.COD_AC}`);
@@ -770,14 +782,17 @@
       return [p.cod_ac || "", ok ? p.cod_cp_ed || "" : "", ok ? R.nomeCabina(p) : "", ok ? p.gestore || "" : "", ok && p.livello ? R.NOMI[p.livello] : "",
         ok ? t.VERDE ?? null : null, ok ? t.GIALLO ?? null : null, ok ? t.ARANCIONE ?? null : null, ok ? t.ROSSO ?? null : null, ok ? p.data_saturazione || "" : "",
         v.coord ? Math.round(v.coord[1] * 1e5) / 1e5 : null, v.coord ? Math.round(v.coord[0] * 1e5) / 1e5 : null, ok ? p.esito || "" : "solo codice GSE",
-        v.area.map(nomePunto).join(", "), [...new Set(v.comune.map(nomePunto))].join(", "), st.selezione.has(v.chiave) ? "sì" : "no"];
+        v.area.map(nomePunto).join(", "), [...new Set(v.comune.map(nomePunto))].join(", "), st.selezione.has(v.chiave) ? "sì" : "no",
+        ...colonneInversione(ok ? p : null)];
     });
     const intK = ["COD_AC (GSE)", "Codice e-distribuzione", "Nome", "Gestore", "Livello peggiore", "Trasf. verdi", "Trasf. gialli", "Trasf. arancioni", "Trasf. rossi", "Dato del",
-      "Latitudine", "Longitudine", "Raccordo", "Punti nell'area", "Punti nei comuni serviti", "Spuntata"];
+      "Latitudine", "Longitudine", "Raccordo", "Punti nell'area", "Punti nei comuni serviti", "Spuntata",
+      "Inversione di flusso", "Sezioni AT/MT con inversione", "Sezioni AT/MT lette", "Anno dell'inversione"];
     const sezioni = [{ titolo: "Punti", intestazioni: intP, righe: punti }, { titolo: "Cabine primarie interessate", intestazioni: intK, righe: cab }];
     const piede = [
       ...(R.PROVA ? ["ATTENZIONE: DATI SINTETICI DI PROVA (?prova=1), non reali."] : []),
-      `${R.ATTR.ed}.`, `${R.ATTR.osm}.`, `${R.ATTR.gse_codici} (${R.GSE.SCHEDA}); nel file solo i codici, i confini delle aree sono nel file separato del GSE (CC BY-NC-SA 3.0 IT).`,
+      `${R.ATTR.ed}.`, `${R.ATTR.inv}; anno di riferimento: l'anno precedente al periodo pubblicato (TICA, art. 4.2 lett. c).`,
+      `${R.ATTR.osm}.`, `${R.ATTR.gse_codici} (${R.GSE.SCHEDA}); nel file solo i codici, i confini delle aree sono nel file separato del GSE (CC BY-NC-SA 3.0 IT).`,
       "La cabina che conta per gli incentivi è quella dell'area che contiene il punto di connessione (POD): verifica ufficiale con la ricerca per POD del GSE.",
       "Ricerca degli indirizzi: ANNCSU – Agenzia delle Entrate e ISTAT (CC BY 4.0) e dati elaborati da Zornade (zornade.com).",
       "Licenza: dati elaborati da EuGEnio CC BY 4.0; posizioni delle cabine ODbL 1.0 (© contributori OpenStreetMap).",
@@ -789,12 +804,14 @@
         { titolo: "Come leggere", blocchi: [
           ...(R.PROVA ? [{ tipo: "avvertenza", testo: "DATI SINTETICI DI PROVA (?prova=1): non reali." }] : []),
           { tipo: "paragrafo", testo: "Per ogni punto: l'area convenzionale del GSE che lo contiene (COD_AC, letto dal servizio del GSE) con la sua cabina e le cabine di e-distribuzione che servono il comune. Colore della cabina: livello peggiore dei suoi trasformatori (dato mensile di e-distribuzione)." },
+          { tipo: "paragrafo", testo: "Inversione di flusso: la peggiore tra le sezioni AT/MT della cabina in cui l'energia è risalita verso la rete di trasmissione nazionale per almeno l'1 % o il 5 % delle ore dell'anno di riferimento (anno precedente al periodo pubblicato da e-distribuzione; TICA, art. 4.2 lett. c)." },
           { tipo: "avvertenza", livello: "info", testo: "La cabina che conta per gli incentivi è quella dell'area che contiene il punto di connessione (POD): la verifica ufficiale è la ricerca per POD del GSE." },
         ] },
         ...sezioni.map((s) => ({ titolo: s.titolo, blocchi: [{ tipo: "tabella", intestazioni: s.intestazioni, righe: s.righe.length ? s.righe : [s.intestazioni.map(() => null)] }] })),
       ],
       fonti: [
         { testo: "e-distribuzione S.p.A. – Aree critiche (dato mensile per trasformatore)", url: R.URL_ED },
+        { testo: "e-distribuzione S.p.A. – Aree critiche (sezioni AT/MT con inversione del flusso)", url: R.URL_ED },
         { testo: "© contributori OpenStreetMap – posizioni delle cabine primarie, ODbL 1.0", url: R.URL_OSM },
         { testo: "GSE S.p.A. – codici delle aree convenzionali (COD_AC)", url: R.GSE.SCHEDA },
         { testo: "ANNCSU – Agenzia delle Entrate e ISTAT (CC BY 4.0)", url: "https://anncsu.open.agenziaentrate.gov.it/" },

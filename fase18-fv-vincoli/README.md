@@ -15,6 +15,9 @@ e un **giudizio sintetico** («fattibile», «fattibile con condizioni», «da v
 motivi; poi la **relazione di fattibilità** in PDF (dall'08/12/2026 anche in Word) e i file (numeri in CSV, area utile in GeoJSON). È un primo controllo
 indicativo: non sostituisce il certificato di destinazione urbanistica, la consultazione degli strumenti di pianificazione e
 il parere degli enti; le verifiche che **non** fa (CDU, usi civici, linee MT/BT, gasdotti, acquedotti) sono sempre elencate.
+Dal 10/12/2026 (richiesta di Paolo) anche **scheda riassuntiva per tema** in cima ai risultati e in prima pagina della
+relazione, **pendenza per fasce**, **producibilità stimata dallo storico meteo del comune** e **Allegato 4 – Registro dei
+rischi**: vedi § «[Scheda riassuntiva, pendenza per fasce, producibilità e registro dei rischi (10/12/2026)](#scheda-riassuntiva-pendenza-per-fasce-producibilità-e-registro-dei-rischi-10122026)».
 
 ## Decisioni di Paolo applicate (30/11/2026, 20:00–21:38)
 
@@ -262,7 +265,7 @@ pacchetto una fixture spegne i moduli degli altri agenti (`sole.py` chiamerebbe 
 | `fv_vincoli/registro.toml` | registro degli strati: una tabella `[[strato]]` per strato, ognuno aggiunge i suoi **in fondo** sotto un commento col suo gruppo |
 | `fv_vincoli/archivio.py` | `scrivi_archivio(percorso, info, elementi)` (WKB EPSG:4326, `make_valid`, pezzi su griglia di 0,05°, R*Tree, scrittura sicura), `cerca(percorso, bbox)`, `valuta_strato(strato, terreno, ctx)` (esito generico del § 4 con fascia e «vicino», aree e distanze in EPSG:3035), `geojson_elementi` per la mappa |
 | `fv_vincoli/analisi.py` | `analizza(terreno, potenza_kwp, cer, agrivoltaico, dati, …)` (§ 5): esiti dei moduli (`valuta`) e generici per gli strati senza esito, `idonee.classifica` (con `comune_istat`, `regione`, `sin_idonei` nel ctx), cumulo per fasce, `sole.producibilita` (o stima per latitudine), area utile in due letture × due scenari (margine, parti «esclude» con le fasce, zona agricola nello scenario a terra se vietata, pezzi minimi), tabella per particella, potenza installabile, giudizi nelle due letture, fonti; `riassunto_gruppi` (semafori); `senza_private` |
-| `fv_vincoli/allegati.py`, `allegati.toml` | i tre allegati della relazione (D9): legislazione regionale (testi per le 20 regioni), verifiche non fatte automaticamente, licenze; vedi § «Allegati della relazione (D9)» |
+| `fv_vincoli/allegati.py`, `allegati.toml` | gli allegati della relazione (D9): legislazione regionale (testi per le 20 regioni), verifiche non fatte automaticamente, licenze; dal 10/12/2026 il quarto, registro dei rischi (`registro_rischi`, `[[condizione]]`); vedi § «Allegati della relazione (D9)» |
 | `fv_vincoli/intorno.py` | «Cosa c'è intorno?»: `cumulo_fasce` (usa `cumulo.cumulo` dell'agente D con l'adattatore `da_cumulo_d`; ripiego interno sugli archivi `impianti_fv_osm` e `impianti_fv_tzsam`), `impianti_mappa` (strato accendibile: `cumulo.strato_mappa` di D o lettura diretta), `fasce_valide` |
 | `fv_vincoli/particelle.py` | particelle dal WFS INSPIRE dell'Agenzia delle Entrate (CC BY 4.0): dai dati catastali (fogli a spirale attorno al punto del comune, poi celle del foglio) e dal punto; senza rete propria (riceve la funzione che chiama il WFS) |
 | `fv_vincoli/__main__.py` | riga di comando |
@@ -566,10 +569,13 @@ motivo, e resta EFFIS (ripiego, «segnala»: incendi ≥ ~30 ha dal 2016, senza 
   poligono, pixel col centro dentro; terreni più piccoli di un pixel: pixel toccati); `strati_suolo.quota_agricola(terreno,
   ctx)` dà all'agente C la quota agricola con le classi. È l'uso **rilevato**, non la zona urbanistica.
 - **sole**: `sole.producibilita(terreno, ctx)` è l'oggetto `sole` del § 5 (kWh/kWp, MWh/anno alla potenza di riferimento,
-  mesi, angoli ottimali, metodo, fonte, terreno); `sole.valuta` dà gli esiti di pendenza ed esposizione. Riusa il server:
-  quote con `servizio.terreno.quote_punti` (DTM regionali → HR-DTM-5m → Copernicus), PVGIS con `servizio.pvgis.pvcalc`
-  (copia su disco e ritmo), orizzonte lontano con `servizio.orizzonte.calcola`; se PVGIS non risponde, radiazione globale
-  del comune (`servizio.meteo.storico_orario`) × 0,90. Griglia di al più 2.500 punti (passo ≥ 5 m) in EPSG:3035;
+  mesi, inclinazione e orientamento, perdite, anni, metodo, fonte, nota, terreno); `sole.valuta` dà gli esiti di pendenza
+  ed esposizione; `sole.pendenza` (10/12/2026) quota, pendenza media e superficie per fasce. Riusa il server: quote con
+  `servizio.terreno.quote_punti` (DTM regionali → HR-DTM-5m → Copernicus); producibilità **dal 10/12/2026 prima dallo
+  storico giornaliero del comune** (`servizio.meteo.storico_giornaliero`, ERA5, ultimi 10 anni: `sole.da_era5`; ordine
+  confermato da Paolo il 10/12 alle 08:13, scelta A, coerente con la decisione T5 della CER), poi, se
+  manca, PVGIS con `servizio.pvgis.pvcalc` (copia su disco e ritmo; orizzonte lontano con `servizio.orizzonte.calcola`),
+  poi la radiazione globale oraria del comune (`servizio.meteo.storico_orario`) × 0,90. Griglia di al più 2.500 punti (passo ≥ 5 m) in EPSG:3035;
   esposizione nord da NO a NE con pendenza > 5 %.
 
 ### Preparazione sul server (host, venv della fase 18 con pyogrio e rasterio)
@@ -1408,7 +1414,7 @@ una pagina nuova, dopo l'avvertenza e l'eventuale appendice «Confronto» (poi i
 **`fv_vincoli/allegati.py`** (solo libreria standard: lo usa anche l'api). Niente citazioni lunghe di norme (parafrasi),
 niente dati GME/EEX.
 
-- `allegati.allegati(esito, strati) -> {"versione", "regione", "legislazione", "verifiche", "licenze"}`; `analizza` lo
+- `allegati.allegati(esito, strati) -> {"versione", "regione", "legislazione", "verifiche", "licenze", "rischi"}` (`rischi`, Allegato 4, dal 10/12/2026); `analizza` lo
   mette nella risposta come `allegati` (`analisi.calcola_allegati`, protetto: se non riesce l'analisi va avanti) e la rotta
   lo ricompone dopo aver aggiunto comune e particelle (per «Comune di X» in «A chi chiedere»).
 - **Allegato 1 – Nota sulla legislazione regionale** (`legislazione`): per la regione del terreno legge sulle aree
@@ -1488,6 +1494,114 @@ niente dati GME/EEX.
   legge di Marche e Veneto, campo `ancora_da_verificare`).
 - Il riquadro della pagina (`allegatiPagina` in `fase5-sito/sito/fv_vincoli.js`) non mostra ancora
   `ancora_da_verificare`: proposta per il coordinatore (una riga), non fatta qui.
+
+
+## Scheda riassuntiva, pendenza per fasce, producibilità e registro dei rischi (10/12/2026)
+
+**Norme delle condizioni controllate** (10/12/2026, Claude su richiesta di Paolo, sulle fonti): art. 11-bis c. 2 D.Lgs.
+190/2024 nel testo della L. 4/2026 (eccezioni agrivoltaico art. 4 c. 1 lett. f-bis con l'80 % della produzione lorda
+vendibile asseverato, CER art. 31 D.Lgs. 199/2021 con collegamento concreto, PNRR/PNC), art. 5 D.P.R. 357/1997 come
+sostituito dal D.P.R. 120/2003, art. 13 L. 394/1991 (aree protette nazionali), art. 10 L. 353/2000 (15 e 10 anni),
+artt. 49 e 60 D.P.R. 753/1980 (30 m), art. 338 R.D. 1265/1934 (200 m, modificato dalla L. 199/2025), art. 8 D.Lgs.
+34/2018, artt. 21, 45, 142 e 146 D.Lgs. 42/2004. Da ricontrollare a ogni modifica del Testo unico FER.
+
+Richiesta di Paolo del 10/12/2026, ramo `lavoro/vincoli`. **Solo presentazione e calcoli nuovi**: regole, effetti e classi
+dei vincoli (decisioni del 30/11 e del 02/12, `CONTRATTO.md`) non cambiano; il giudizio sintetico resta quello di
+`analisi.giudizio`. Nessun dato di prezzo o di mercato: la producibilità è solo energia.
+
+### 1. Pendenza per fasce (`sole.fasce_pendenza`, `sole.pendenza`)
+
+- Stessa lettura del DTM degli esiti di pendenza (copia in memoria: nessuna lettura in più). `analisi_terreno` tiene le
+  pendenze dei punti della griglia (chiave privata `_pendenze`) e ripartisce la superficie in fasce **0–5, 5–10, 10–15,
+  15–20 e oltre 20 %**; i confini delle **soglie scelte** dall'utente (`pendenza_norma_pct`, `pendenza_prudente_pct`,
+  predefinite 20 e 15 %) si aggiungono ai confini (es. soglia 12 % → 10–12 e 12–15 %), così la parte oltre la soglia è
+  esattamente una somma di fasce. Fascia (da, a]: pendenza maggiore di `da` fino ad `a` compreso, come la parte ripida
+  degli esiti (`pendenza > soglia`).
+- Nella risposta dell'analisi: chiave `pendenza` = `{disponibile, quota_media_m, quota_min_m, quota_max_m,
+  pendenza_media_pct, pendenza_p90_pct, esposizione_prevalente, fasce: [{da, a, etichetta, quota, area_m2, ettari,
+  oltre_norma, oltre_prudente, oltre_lettura}], soglia_norma_pct, soglia_prudente_pct, soglia_lettura_pct,
+  oltre_lettura_m2, oltre_lettura_quota, …, fonte, licenza, attribuzione, nota}`; attribuzione del DTM dal registro
+  (strato `pendenza_area_utile`: «HR-DTM-5m – CNR-IRPI, v1.3 (CC BY 4.0); DTM regionali; Copernicus DEM GLO-90»).
+- Pagina: sezione «Si può fare?», «Pendenza del terreno» con barra orizzontale (fasce oltre la soglia della lettura in
+  rosso; la pagina ricalcola l'evidenza se l'utente cambia lettura) e tabella. Relazione: sezione 1, tabella «Superficie per
+  fasce di pendenza» con le celle in rosso oltre la soglia.
+
+### 2. Scheda riassuntiva per tema (`analisi.scheda_riassuntiva`)
+
+Una riga per ciascuno degli otto temi (`TEMI_SCHEDA`): vincoli paesaggistici e culturali, aree protette e Natura 2000,
+rischio idrogeologico/alluvioni/frane, pendenza, uso del suolo e zona agricola, aree idonee, rete e cabina primaria più
+vicina, impianti esistenti/concorrenza/cumulo. Esito nelle **classi e coi colori già esistenti** (V4): idonea, idonea da
+confermare, da verificare, non idonea, ordinaria, e una frase breve. Regole di presentazione (dagli esiti nella lettura):
+
+| Esito | Quando |
+|---|---|
+| non idonea | la parte del terreno che resta libera dal tema (o dalla pendenza oltre la soglia) è più piccola del pezzo minimo del giudizio (20 % della superficie necessaria, almeno 2.000 m²): decisione di Paolo del 10/12/2026 (scelta B), così scheda e giudizio non si contraddicono; per tema si prende la quota esclusa più grande fra i suoi strati; zona agricola con FV a terra vietato (scenario a terra); classe «non_idonea» delle aree idonee |
+| da verificare | esclusione parziale, condiziona o «da verificare» sul terreno, esclude/condiziona vicino, tutti gli strati del tema non disponibili, saturazione rossa/arancione della cabina, impianti o MW in iter nella fascia più vicina |
+| idonea da confermare | nessuna interferenza ma qualche strato non disponibile; eccezione agricola da confermare; classe delle aree idonee |
+| idonea | nessuna interferenza con tutti gli strati del tema disponibili |
+| ordinaria | solo informazione (rete senza criticità, cumulo senza impianti vicini; classe «ordinaria» delle aree idonee) |
+
+Paesaggio e beni culturali non verificati: al più «da verificare» (come `MOTIVO_PAESAGGIO`). Nella risposta: `scheda` =
+`{"norma": [...], "prudente": [...]}` con `{id, tema, classe, classe_testo, frase}`. Pagina: subito sotto il giudizio
+sintetico (`#scheda-riassuntiva`); relazione: prima pagina, sotto i cartellini, tabella con la cella dell'esito colorata
+(`report.Tabella.colori`, PDF e Word) e la nota «riassume gli esiti e il giudizio sintetico, non li sostituisce».
+
+### 3. Producibilità stimata (`sole.da_era5`, `sole.piano_giornaliero`)
+
+- **Fonte**: storico giornaliero del comune già sul server (`giornaliero.parquet`, `servizio.meteo.storico_giornaliero`:
+  ERA5 corretto verso ICON, dal 2015, aggiornato anche da ERA5 su S3 dall'08/12/2026), radiazione globale e diffusa
+  giornaliere (`rad_globale_kwh_m2`, `rad_diffusa_kwh_m2`), temperatura media e massima. Media degli **ultimi 10 anni
+  completi** (almeno 360 giorni; gli anni con qualche giorno mancante riportati a 365). Licenza: elaborazione EuGEnio su
+  dati Open-Meteo.com, CC BY 4.0.
+- **Ipotesi dichiarate** (le stesse della fase 17, `cer_fv_calcolo.produzionePerKwp`, che usa il clima del server e non
+  PVGIS): impianto fisso a terra, moduli a **30° verso sud**, perdite di sistema **14 %**, coefficiente di temperatura
+  −0,37 %/°C, NOCT 45 °C, albedo 0,2. Il calcolo della fase 17 è nel browser e orario (Perez); qui, sul server e su 10
+  anni giornalieri, il piano dei moduli si ottiene con il modello isotropo di **Liu e Jordan** e il rapporto giornaliero
+  della diretta di **Klein (1977)** (Duffie e Beckman, § 2.19); senza la diffusa, frazione diffusa di Erbs (1982); la
+  temperatura delle celle dalla media delle ore di luce (media tra temperatura media e massima del giorno). Ordine di
+  grandezza su storici sintetici: 1.260 kWh/kWp a 46° N, 1.650 a 38° N.
+- **Ripieghi**: senza lo storico del comune (comune fuori dall'archivio, riga di comando sull'host) PVGIS come prima, poi la
+  radiazione oraria × 0,90, poi la stima per latitudine dell'analisi; il metodo lo dice sempre.
+- Nella risposta `sole`: `kwh_kwp`, `mwh_anno` e `energia_mwh_riferimento` (potenza di riferimento, predefinita 999 kWp),
+  `energia_mwh_installabile`, `kwh_kwp_mensili`, `kwh_kwp_annui`, `variabilita_annua_kwh_kwp`, `ghi_kwh_m2`,
+  `irradiazione_piano_kwh_m2`, `inclinazione`, `orientamento`, `perdite_pct`, `anni`, `n_anni`, `metodo`, `fonte`,
+  `nota` = «Stima indicativa, non sostituisce un calcolo di producibilità.» (sempre, anche nei ripieghi). Pagina e
+  relazione (sezione 3, «Producibilità stimata») mostrano tutto con la nota. Niente prezzi, niente ricavi.
+
+### 4. Allegato 4 – Registro dei rischi (`allegati.registro_rischi`, `allegati.righe_registro`)
+
+- Sul modello dei documenti di due diligence: una riga per ogni strato che **esclude, condiziona o è da verificare** sul
+  terreno (o vicino, se esclude o condiziona: stessa regola del giudizio), più le aree idonee (classi «non_idonea»,
+  «da_verificare», «idonea_da_confermare») e la zona agricola (FV a terra vietato, eccezione da confermare, da verificare)
+  quando sono condizioni. Colonne: **rischio** in parole semplici (nome dello strato, quota coperta o distanza, elementi),
+  **fonte** (strato, fonte e licenza), **norma** (campo `norma`/`norma_legge` dell'esito o del registro), **effetto**
+  (esclude, condiziona, da verificare), **condizione per procedere** e **ufficio da interpellare**.
+- Condizioni in `allegati.toml`, `[[condizione]]` per id di strato (prefissi con «*») o per gruppo (es. autorizzazione
+  paesaggistica art. 146, valutazione d'incidenza, nulla osta dell'ente parco, parere dell'Autorità di bacino, vincolo
+  idrogeologico, catasto incendi, verifica in loco); per «esclude» la condizione comincia con «Tenere la parte coperta fuori
+  dall'impianto (è già tolta dall'area utile)». `[[condizione_idoneita]]` e `[[condizione_agricolo]]` per le righe delle
+  aree idonee e della zona agricola. Ufficio con le stesse regole `[[ufficio]]` dell'Allegato 2 («vedi anche Allegato 2»
+  quando lo stesso ufficio vi compare); righe ordinate per ufficio e gravità.
+- Numerazione: dopo i tre allegati D9, che non cambiano numero; nella risposta `allegati.rischi` = `{titolo, introduzione,
+  nessuno, lettura, righe, letture: {norma, prudente}}`. Relazione: pagina nuova dopo l'Allegato 3
+  (`fv_vincoli_relazione.sezione_registro`, cella «Effetto» in rosso per «esclude», ambra per gli altri); allegati di una
+  versione precedente senza `rischi`: il registro si calcola nella relazione. Pagina: nel riquadro «Allegati della
+  relazione», nella lettura scelta.
+
+### Prove
+
+`tests/test_scheda_pendenza_rischi.py` (12: fasce su un DTM sintetico a strisce, confini delle soglie, scheda con tutti i
+temi nelle due letture e classi dagli esiti, registro con una riga per elemento e condizione non vuota, righe di aree
+idonee e zona agricola, testi del TOML senza dati di mercato, producibilità 1.100–1.700 kWh/kWp a quattro latitudini, storico
+prima di PVGIS, anni incompleti e diffusa mancante); `test_allegati.py` (chiave `rischi`); fase 4
+`tests/test_fv_vincoli_scheda.py` (scheda in prima pagina del PDF, Allegato 4 dopo il 3, Word con le celle colorate,
+`report.Tabella.colori`, blocchi di pendenza e producibilità) e `test_fv_vincoli_allegati.py` (quattro allegati); fase 5
+`test_fv_vincoli_browser.py` (scheda sotto il giudizio con otto temi colorati, barra e tabella delle fasce, producibilità con
+la nota, registro negli allegati).
+
+**Sul server** non serve nulla di nuovo: lo storico giornaliero (`giornaliero.parquet`) e il DTM ci sono già; nessuna rotta
+nuova, limiti invariati (la relazione e il confronto non contano come valutazioni). Il collegamento della pagina non ha
+scelte nuove.
 
 ## Tappa 1 – nucleo con dati aperti, prove su dati veri (01/12/2026)
 

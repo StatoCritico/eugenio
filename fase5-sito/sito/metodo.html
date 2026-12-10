@@ -11,12 +11,12 @@ try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage
 if(t==="light")d.dataset.theme="light";if(/^(ambra|indaco|lime|verde)$/.test(v))d.dataset.vestito=v;
 var f=localStorage.getItem("menu-fissato");if(/^(clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|statistiche)$/.test(f))d.dataset.menuFissato=f}catch(e){}
 function eugenioLoghi(){var d=document.documentElement,v=d.dataset.vestito||"corallo",t=d.dataset.theme==="light"?"chiaro":"scuro";
-document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261208c";if(i.getAttribute("src")!==s)i.src=s})}</script>
-<script src="protezione.js?v=20261208c"></script>
-<script src="numeri.js?v=20261208c"></script>
-<link rel="stylesheet" href="stile.css?v=20261208c">
-<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261208c">
-<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261208c">
+document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261210a";if(i.getAttribute("src")!==s)i.src=s})}</script>
+<script src="protezione.js?v=20261210a"></script>
+<script src="numeri.js?v=20261210a"></script>
+<link rel="stylesheet" href="stile.css?v=20261210a">
+<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261210a">
+<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261210a">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
 </head>
@@ -24,7 +24,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <!-- testata -->
 <header class="testata">
   <div class="testata-alta">
-    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261208c" alt="EuGEnio" width="153" height="28"></a>
+    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261210a" alt="EuGEnio" width="153" height="28"></a>
     <script>eugenioLoghi()</script>
     <span class="sezione">un servizio per uno <a href="https://statocritico.it">Stato Critico</a></span>
     <nav class="menu-info" aria-label="Altre pagine">
@@ -32,7 +32,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <a href="faq.html">F.A.Q.</a>
       <a href="sitografia.html">Sitografia</a>
       <a href="mirror.html">Mirror</a>
-      <a href="novita.html" class="voce-novita" data-ultima="20261208c">Novità</a>
+      <a href="novita.html" class="voce-novita" data-ultima="20261210a">Novità</a>
       <a href="esempi.html">Esempi</a>
       <a href="contributi.html">Contributi</a>
       <a href="contatti.html">Contattaci</a>
@@ -60,10 +60,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <ul><li><span class="voce-gme voce-corso" data-pagina="fv-curve.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Curve di carico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><a href="fv-cabine.html">Cabine primarie</a></li><li><a href="fv-cer.html">CER – Sviluppo impianti FV <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme voce-corso" data-pagina="fv-ombre.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ombre e percorso del sole</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-irradiazione.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Sole e irradiazione su tetti e facciate</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-producibilita.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Producibilità con le ombre</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-pvgis.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Confronto con PVGIS</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-dlgs199.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">D.Lgs. 199/2021, Allegato III</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-leed.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Prefattibilità LEED</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-cer.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Comunità energetiche</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme" data-pagina="fv-mercato.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Prezzo catturato, accumuli e mercato</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="statistiche"><summary>Statistiche</summary>
-          <ul><li><a href="indici-prezzi.html">Indici dei prezzi</a></li><li><a href="indicatori.html">Costi energetici Sanità</a></li><li><a href="rete-elettrica.html">Stato della rete elettrica</a></li><li><a href="elettricita.html">Produzione e consumi di elettricità</a></li><li><a href="carichi.html">Carichi elettrici nazionali</a></li><li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova">sperimentale</span></a></li></ul>
+          <ul><li><a href="indici-prezzi.html">Indici dei prezzi</a></li><li><a href="indicatori.html">Costi energetici Sanità</a></li><li><a href="rete-elettrica.html">Stato della rete elettrica</a></li><li><a href="elettricita.html">Produzione e consumi di elettricità</a></li><li><a href="carichi.html">Flussi e carichi elettrici</a></li><li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <h2>Altre pagine</h2>
-        <ul><li><a href="metodo.html" aria-current="page">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261208c">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
+        <ul><li><a href="metodo.html" aria-current="page">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261210a">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
         <h2 id="aspetto-telefono">Aspetto</h2>
         <div class="vestito">
           <ul class="vestito-elenco" id="vestiti-telefono" role="listbox" aria-labelledby="aspetto-telefono" aria-orientation="horizontal" tabindex="0">
@@ -152,7 +152,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
             <li><a href="indicatori.html">Costi energetici Sanità</a></li>
             <li><a href="rete-elettrica.html">Stato della rete elettrica</a></li>
             <li><a href="elettricita.html">Produzione e consumi di elettricità</a></li>
-            <li><a href="carichi.html">Carichi elettrici nazionali</a></li>
+            <li><a href="carichi.html">Flussi e carichi elettrici</a></li>
             <li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
           </ul></details></li>
       </ul>
@@ -692,8 +692,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       fattori restano regionali.</li>
   </ul>
 
-  <h2 id="carichi">Carichi elettrici nazionali</h2>
-  <p>La pagina <a href="carichi.html">Carichi elettrici nazionali</a> (Statistiche, sperimentale) mostra la potenza elettrica richiesta
+  <h2 id="carichi">Flussi e carichi elettrici</h2>
+  <p>La pagina <a href="carichi.html">Flussi e carichi elettrici</a> (fino al 10/12/2026 «Carichi elettrici nazionali») (Statistiche, sperimentale) mostra la potenza elettrica richiesta
     in Italia e nelle sette zone di mercato, quarto d'ora per quarto d'ora. I dati sono di Terna S.p.A. (Download Center di
     dati.terna.it), letti ogni giorno dal server; servono solo alle elaborazioni della pagina e non si scaricano.</p>
   <ul>
@@ -750,6 +750,24 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       percentuale principale è sulla produzione nazionale (rinnovabili più termoelettrico); c'è anche quella sulla potenza
       richiesta dell'Italia. I valori sono sempre dell'Italia, anche con una zona scelta, e non dipendono dalle fonti
       spente nei grafici.</li>
+    <li><strong>Intensità di carbonio</strong> (dal 10/12/2026). Grammi di CO₂ per kWh, ora per ora, per la zona scelta e
+      per l'Italia. <em>Della produzione</em>: emissioni delle centrali della zona divise per la loro produzione, con la
+      produzione per tipo della ENTSO-E Transparency Platform (documento A75, dati di Terna) e i fattori di emissione per
+      tipo di ISPRA (Rapporto 430/2026, Tabelle 1.8–1.11, produzione netta; CC BY 4.0). <em>Del consumo</em>: si seguono i
+      flussi fisici misurati tra le zone e alle frontiere (documento A11): in ogni zona la produzione e l'energia arrivata
+      si mescolano e tutto quello che esce, consumo della zona compreso, ha la stessa intensità (metodo del
+      «flow-tracing», lo stesso principio della metodologia pubblica di Electricity Maps; il calcolo è di EuGEnio).
+      L'energia che arriva dall'estero ha l'intensità media annua del paese (EEA per Francia, Austria, Slovenia, Grecia e
+      Malta; Ember per Svizzera e Montenegro; CC BY 4.0). È l'intensità <em>diretta</em>: solo la CO₂ della combustione;
+      rinnovabili (anche le biomasse), idroelettrico, anche da pompaggio, geotermico e nucleare contano zero, come
+      nell'inventario nazionale; non è un valore del ciclo di vita (LCA). Dei rifiuti conta solo la parte non rinnovabile
+      (stima sui dati ISPRA del 2024). Un collegamento senza dati in un'ora conta zero e la pagina lo dice. Le medie del
+      periodo sono le medie delle ore.</li>
+    <li><strong>Flussi tra le zone</strong> (dal 10/12/2026). Lo schema mostra, per l'ora scelta col cursore «Ora» o col
+      puntatore sul grafico dell'intensità, i flussi fisici tra le sette zone e con Francia, Svizzera, Austria, Slovenia,
+      Grecia, Montenegro, Malta e Corsica: una freccia nel verso del flusso, larga in proporzione ai MW (la più larga è il
+      flusso più grande del periodo), con i MW medi dell'ora. Le zone hanno il colore dell'intensità del consumo. I dati
+      della ENTSO-E (trasmessi da Terna) si usano solo per queste elaborazioni e non si scaricano.</li>
     <li><strong>Due metà.</strong> La pagina è divisa in due metà, ognuna con la sua zona, il suo periodo, il suo passo, la
       sua finestra e le sue fonti accese, per confrontare due selezioni. La piccola mappa è comune: un clic sceglie la
       zona in tutte e due le metà; la casella «Zona» di ogni metà la sceglie solo lì. Il collegamento ricorda le due metà
@@ -878,7 +896,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       citati come fonte; si usano solo per le elaborazioni della pagina <a href="elettricita.html">Produzione e consumi di
       elettricità</a> e non si scaricano. Dalla stessa fonte, ogni 15 minuti, il fabbisogno per zona di mercato («Total
       Load») e la produzione effettiva e rinnovabile per fonte, solo per i grafici della pagina <a
-      href="carichi.html">Carichi elettrici nazionali</a>, anch'essi non scaricabili.</li>
+      href="carichi.html">Flussi e carichi elettrici</a>, anch'essi non scaricabili.</li>
     <li><a href="https://www.gazzettaufficiale.it/eli/id/2024/07/02/24A03360/sg">DM 21 giugno 2024</a> (aree idonee), Tabella
       A: obiettivi regionali di potenza rinnovabile al 2030.</li>
   </ul>
@@ -933,11 +951,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 
 <footer class="piede">
   <!-- piede -->
-  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261208c" alt="" width="44" height="44">
+  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261210a" alt="" width="44" height="44">
   <p class="piede-testi">EuGEnio è un servizio di <a href="https://statocritico.it">Stato Critico</a>. Codice open source su <a href="https://github.com/statocritico/eugenio">GitHub</a>. <a href="privacy.html">Privacy</a> · <a href="contatti.html">Contattaci</a> · <a href="licenza.html">Licenza</a> (codice AGPL con <a href="licenza.html#attribuzione">termini aggiuntivi</a>, dati <a href="licenza.html#dati">CC BY 4.0</a>). <span class="piede-attribuzione">EuGEnio © 2026 Paolo Bianco – Stato Critico – <a href="https://eugenio.statocritico.it">https://eugenio.statocritico.it</a></span></p>
   <!-- /piede -->
 </footer>
-<script src="aspetto.js?v=20261208c"></script>
+<script src="aspetto.js?v=20261210a"></script>
 <script>
 "use strict";
 const NOMI = {
@@ -967,6 +985,6 @@ fetch("/api/metodologia").then((r) => r.json()).then((d) => {
   document.getElementById("metriche").innerHTML = "<p class='aiuto'>Risultati non disponibili in questo momento.</p>";
 });
 </script>
-<script src="indice.js?v=20261208c"></script>
+<script src="indice.js?v=20261210a"></script>
 </body>
 </html>

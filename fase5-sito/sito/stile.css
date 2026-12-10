@@ -1794,6 +1794,8 @@ table.tabella-ordinabile tfoot th, table.tabella-ordinabile tfoot td { font-weig
 .modo-mappa .bottone[aria-pressed="true"] { background: var(--primario); border-color: var(--primario); color: var(--su-primario, #fff); }
 .mappa.modo-scegli .maplibregl-canvas { cursor: crosshair; }
 .campione-rete.anello { width: 13px; height: 13px; border-radius: 50%; background: transparent; border: 2px solid var(--primario); }
+/* (10/12/2026) inversione di flusso delle cabine primarie: pallino viola (Cabine primarie) */
+.campione-rete.inversione { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #6a1b9a; }
 .comandi-dettaglio { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-top: var(--s2); }
 .comandi-dettaglio select { width: auto; max-width: 22rem; }
 .comandi-dettaglio > .caselle-strati { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }
@@ -1963,6 +1965,36 @@ svg.zoom-proprio.trascina { cursor: grabbing; }
 .riquadro-finestra .legenda .spenta { color: var(--tenue); text-decoration: line-through; }
 .riquadro-finestra { --sfondo-grafico: var(--foglio); }
 svg .carichi-vuoto { fill: var(--tenue); font-size: 14px; }
+/* (10/12/2026) intensità di carbonio e schema dei flussi tra le zone (carichi.js) */
+.carichi-ora-flussi { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin: var(--s3) 0 var(--s2); }
+.carichi-ora-flussi label { margin: 0; font-weight: 400; color: var(--tenue); font-size: var(--c-s); }
+.carichi-ora-flussi input[type="range"] { flex: 1 1 14rem; min-width: 8rem; width: auto; accent-color: var(--primario); }
+.carichi-ora-flussi output { font-size: var(--c-s); font-variant-numeric: tabular-nums; flex: 1 1 100%; }
+.schema-flussi { max-width: 34rem; margin: 0 auto; }
+.schema-flussi svg { width: 100%; height: auto; display: block; }
+.flussi-zona { fill: var(--linea); fill-opacity: .9; stroke: var(--carta); stroke-width: 3; }
+.flussi-zona.senza-dati { fill: var(--linea); fill-opacity: .45; }
+.flussi-zona.scelta { stroke: var(--inchiostro); stroke-width: 7; }
+.flussi-collegamento { stroke: var(--tenue); stroke-width: 3; stroke-opacity: .55; }
+.flussi-collegamento.senza-dati { stroke-dasharray: 14 10; stroke-opacity: .4; }
+.flussi-freccia { fill: var(--inchiostro); fill-opacity: .82; stroke: var(--carta); stroke-width: 2; }
+.flussi-estero { stroke: var(--carta); stroke-width: 4; }
+.flussi-sigla { fill: #1a1a1a; font: 700 34px/1 var(--titoli); pointer-events: none; }
+.flussi-nome { fill: var(--inchiostro); font: 700 36px/1 var(--titoli); paint-order: stroke; stroke: var(--carta); stroke-width: 7px; pointer-events: none; }
+.flussi-valore { fill: var(--inchiostro); font: 400 32px/1 var(--testo); paint-order: stroke; stroke: var(--carta); stroke-width: 7px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.flussi-mw { fill: var(--inchiostro); font: 600 30px/1 var(--testo); paint-order: stroke; stroke: var(--carta); stroke-width: 7px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.legenda-flussi { margin-top: var(--s2); }
+.legenda-flussi .scala-intensita { display: inline-flex; align-items: center; gap: .35rem; }
+.legenda-flussi i.barra-intensita { width: 9rem; height: .7rem; border-radius: 2px; }
+.legenda-flussi i.freccia-legenda { width: 22px; height: 0; border-top: 5px solid var(--inchiostro); border-radius: 0; position: relative; margin-right: 8px; }
+.legenda-flussi i.freccia-legenda::after { content: ""; position: absolute; right: -9px; top: -8px; border: 5.5px solid transparent; border-left: 9px solid var(--inchiostro); }
+.fattori-intensita { margin: var(--s3) 0; max-width: 90ch; }
+.fattori-intensita summary { cursor: pointer; color: var(--tenue); font-size: var(--c-s); }
+.fattori-intensita p { font-size: var(--c-s); color: var(--tenue); }
+.tabella-fattori { font-size: var(--c-xs); width: 100%; border-collapse: collapse; }
+.tabella-fattori th, .tabella-fattori td { text-align: left; padding: .25rem .4rem; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.tabella-fattori td:nth-child(2), .tabella-fattori td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pagina-carichi .fonte-intensita { font-size: var(--c-xs); }
 /* (22/11/2026 b, Paolo) pagina divisa in due metà con le loro scelte e i loro grafici (divisore.js su
    .strumento[data-divisore]); ognuna scorre da sola, alta quanto la finestra sotto la testata (la barra di sinistra a
    sinistra, per non confondersi con il divisore); col telefono una sotto l'altra */
@@ -2003,6 +2035,8 @@ svg .carichi-mancanti-testo { fill: var(--inchiostro); font-size: 12px; font-wei
 .minimappa-legenda i.meta-dx { border: 3px dashed var(--primario); }
 .minimappa-legenda i.meta-tutte { border: 3px solid var(--primario); }
 .carichi-riallinea { min-height: 2.25rem; padding: .3rem .8rem; margin-top: var(--s1); }
+.carichi-insieme { display: flex; align-items: center; gap: .4rem; font-size: var(--testo-piccolo, .9rem); cursor: pointer; }
+@media (max-width: 860px) { .carichi-insieme { display: none; } }
 .pagina-carichi .nota-rinnovabili { margin: var(--s2) 0 0; max-width: 90ch; font-size: var(--c-xs); }
 .minimappa-legenda i.meta-italia { border: 1px solid var(--bordo); background: var(--rialzo); }
 svg.zoom-proprio:focus { outline: none; }
@@ -2172,6 +2206,19 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .classe-idonee-da_verificare { background: #a35f00; }
 .classe-idonee-non_idonea { background: #c62828; }
 .classe-idonee-ordinaria { background: #616161; }
+/* (10/12/2026, fase 18, richiesta di Paolo) scheda riassuntiva per tema in cima ai risultati e barra delle fasce di pendenza */
+.scheda-riassuntiva { margin: var(--s2) 0 var(--s3); }
+.scheda-riassuntiva h3 { font: 700 var(--c-m)/1.25 var(--titoli); margin: 0 0 .35rem; }
+.scheda-riassuntiva table.mensili td, .registro-rischi table.mensili td { white-space: normal; vertical-align: top; }
+.scheda-riassuntiva table.mensili td:nth-child(1) { min-width: 9rem; }
+.scheda-riassuntiva table.mensili td:nth-child(2) { white-space: nowrap; }
+.scheda-riassuntiva table.mensili td:nth-child(3) { min-width: 14rem; }
+.registro-rischi table.mensili td { min-width: 8rem; } .registro-rischi table.mensili td:nth-child(5) { min-width: 14rem; }
+.barra-pendenza { display: flex; height: 1.6rem; margin: .4rem 0 .2rem; border: 1px solid var(--bordo); border-radius: 6px; overflow: hidden; }
+.barra-pendenza .fascia-pendenza { display: flex; align-items: center; justify-content: center; min-width: 2px; overflow: hidden;
+  background: #2e7d32; color: #fff; font-size: var(--c-xs); font-weight: 600; white-space: nowrap; }
+.barra-pendenza .fascia-pendenza + .fascia-pendenza { border-left: 1px solid #fff; }
+.barra-pendenza .fascia-pendenza.oltre-soglia { background: #c62828; }
 /* (01/12/2026, fase 18, tappa 5) strumenti dell'analista: «Personalizza», «In breve», scelte dell'analista, confronto */
 .personalizza { display: grid; gap: .35rem; margin: var(--s2) 0; }
 .personalizza .gruppo-effetto { border-top: 1px solid var(--linea); padding-top: .35rem; }

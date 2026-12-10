@@ -120,6 +120,31 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Flussi e carichi elettrici e «Scorri insieme le due metà» (10/12/2026, `?v=20261210a`, release `v2026.12.10`)
+
+- **Nome** (Paolo, 10/12 alle 08:34): Statistiche › «Carichi elettrici nazionali» diventa **«Flussi e carichi elettrici»**
+  (`parti/testata.html`, titolo e intestazione di `carichi.html`, `metodo.html#carichi`, file per gli agenti; indirizzo
+  `carichi.html` invariato; le voci vecchie di Novità restano col nome di allora).
+- **Casella «Scorri insieme le due metà»** (`#carichi-insieme`, sotto «Riallinea le due metà», **accesa all'apertura**):
+  scorrendo una metà l'altra scorre della stessa quantità (in tutte e due le direzioni); accendendola, o all'apertura, la
+  metà destra prima si riallinea alla sinistra (`riallinea()`); con una colonna sola (≤ 860 px) non serve ed è nascosta.
+  Spenta: `insieme=0` nell'indirizzo e nel collegamento salvabile. Lo scorrimento automatico della metà che segue non chiude
+  il riquadro del valore sotto il mouse (`seguiti`). Prove: `test_carichi_browser.py::test_scorri_insieme`;
+  `test_riallinea` ora apre la pagina con `insieme=0`.
+- Versione del sito `?v=20261210a` in tutte le pagine e voce in cima a `novita.toml`.
+
+## Ortofoto della Regione Toscana «da confermare» (10/12/2026, richiesta di Paolo; versione da fissare alla riunione dei rami)
+
+- La fonte `toscana2023` (Ortofoto 2023, 20 cm, WMS Geoscopio con copia sul server) ora è «da confermare» come la RER
+  2023-24: le schede RNDT dicono CC BY 4.0, una vecchia pagina della Regione CC BY-NC-ND 3.0 (dettagli e lettera nel
+  README della fase 10). Le pagine con la casella della fonte la mostrano già da sole come «(licenza da confermare)» e
+  aggiungono «uso tramite il server di EuGEnio in attesa di conferma della fonte» sotto la mappa, nelle immagini e nei
+  report (dallo `stato` in `/api/ortofoto/fonti`); la citazione è «Ortofoto 2023 © Regione Toscana – CC BY 4.0 (da
+  confermare)».
+- Testi fissi aggiornati: `ortofoto.html` (piede: «Ortofoto 2023 © Regione Toscana (CC BY 4.0, da confermare)»; passo 4
+  «Licenze e regole» con la voce **Toscana** accanto all'Emilia-Romagna) e `sitografia.html` (voce «Ortofoto regionali»).
+  Nessuna voce di Novità e nessuna versione nuova del sito in questo ramo.
+
 ## Modelli 3D: nota che segue la vista, parole per il DBSN, OSM in arrivo (01/12/2026; versione dal coordinatore)
 
 - `edificio3d.js`: le risposte di `/api/edifici/osm` si tengono **per cella** (`stato.osm.risposte`: sagome, LiDAR,
@@ -214,7 +239,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `dati.html` | dati.js | a | regione, dataset (già), var, tip, tass, freq, dal, al, stagioni, fino, cop, area, prov, comuni (codici ISTAT, anche di altre regioni), capoluoghi, formato |
 | `indicatori.html` | indicatori.js | a | regione, ente (già), comp, componenti, anno |
 | `elettricita.html` | elettricita.js | a | regione o vista=italia, modo (già; dal 21/11/2026 anche `emissioni`), inizio e fine (dal 22/11/2026; `anno` dei collegamenti vecchi = un anno solo), barre, fondo, ortofoto |
-| `rete-elettrica.html` | rete_elettrica.js | a | regione, comune (già), criticita, altri, cabine, interruzioni, ortofoto; prova=1 resta |
+| `rete-elettrica.html` | rete_elettrica.js | a | regione, comune (già), criticita, altri, cabine, inversione (10/12/2026), interruzioni, pioggia, ortofoto; prova=1 resta |
 | `pluviometria.html` | pluviometria.js | a | durata, passo, secondi, fine (null = ultimo dato), lat, lon, pioggia, interruzioni, ortofoto (22/11/2026) |
 | `atlante-meteo.html` | atlante_meteo.js | a | grandezza, periodo, calcolo, da, a, vista, step, sotto, sopra, goccia (codice ISTAT del punto del contagocce), lat, lon, z (solo lontano dall'Italia intera), opacita, ortofoto, confini, nomi, particelle, contorni (06/12/2026, non pubblicata) |
 | `ortofoto.html` | ortofoto.js | a | lat, lon, z, fonte (già), archivio, particelle, contorni (lo spostamento manuale della foto resta nella scheda) |
@@ -235,7 +260,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `dati-per-email.html`, `contatti.html` | dati_per_email.js, contatti.js | c (moduli) | niente: moduli con email e dati personali, non simulazioni |
 | `faq.html`, `metodo.html`, `licenza.html`, `privacy.html`, `sitografia.html`, `mirror.html`, `novita.html`, `esempi.html`, `contributi.html`, `dbtr-istruzioni.html`, `fv-leed.html`, `link.html` | – | c (testo) | niente |
 | `cog-car.html`, `cog-confronto.html`, `cog-rischio.html`, `cog-simulazione.html`, `cog-spark-spread.html`, `edificio-conto-termico.html`, `edificio-ecobonus.html`, `edificio-fabbisogno.html`, `edificio-impianti.html`, `edificio-involucro.html`, `fv-mercato.html`, `lidar.html`, `visure.html` | – | c (segnaposto) | niente (da aggiungere quando diventano pagine con scelte) |
-| `carichi.html` | carichi.js | a | zona, da, a, passo (già della pagina, 20/11/2026; dal 21/11/2026 `passo` solo con le ore, `passo=60`); dal 22/11/2026 finestra (`finestra=AAAA-MM-GG_AAAA-MM-GG`, solo se non è tutto il periodo) e spente (`spente=fv,eol`, solo con fonti spente); dal 22/11/2026 b gli stessi sei con «2» per la metà destra (`zona2`, `da2`, `a2`, `passo2`, `finestra2`, `spente2`) |
+| `carichi.html` | carichi.js | a | zona, da, a, passo (già della pagina, 20/11/2026; dal 21/11/2026 `passo` solo con le ore, `passo=60`); dal 22/11/2026 finestra (`finestra=AAAA-MM-GG_AAAA-MM-GG`, solo se non è tutto il periodo) e spente (`spente=fv,eol`, solo con fonti spente); dal 22/11/2026 b gli stessi sei con «2» per la metà destra (`zona2`, `da2`, `a2`, `passo2`, `finestra2`, `spente2`); dal 10/12/2026 ora (`ora=AAAA-MM-GGTHH`, ora dello schema dei flussi, solo se scelta) e `ora2` |
 | `suolo.html` | suolo.js | a | regione o vista=italia, provincia, modo, scheda=colorata (scritti dalla pagina), inizio, fine, unita (solo se non ha), barre, fondo, ortofoto (22/11/2026) |
 
 - Moduli comuni toccati: `strati_gl.js` (caselle particelle e contorni con `data-collegamento`), `scelta_aria.js` (anni e
@@ -634,6 +659,30 @@ divisione in due metà.
   riquadri.
 - Prove: `test_carichi_browser.py::test_riallinea` (due colonne, tastiera, telefono), `::test_energia_rinnovabile`
   (valore e quota ricalcolati dai file, uguali con una fonte spenta e con una zona).
+
+### Intensità di carbonio e flussi tra le zone (10/12/2026, richiesta di Paolo; non ancora in una versione del sito)
+
+- Due sezioni nuove in ogni metà, dopo «Fonti di produzione», nascoste finché `dati/carichi/indice.json` non ha
+  `intensita` (cioè finché il server non ha i dati ENTSO-E A75 e A11; fase 15, `elettricita/intensita.py`):
+  **«Intensità di carbonio – <zona>»** (`#grafico-intensita`, grafico con lo zoom proprio nel gruppo della finestra delle
+  fonti: pulsanti, cursore e zoom valgono anche qui; linee del consumo, color primario, e della produzione, grigia, un
+  punto per ora o per pixel; tratteggiate le medie delle ore del periodo; riquadri `#riepilogo-intensita` con le due medie
+  e le ore con i dati; `#nota-intensita-mancante` quando il periodo non ha ancora dati o ha ore con flussi incompleti) e
+  **«Flussi tra le zone»** (`#schema-flussi`: SVG con le zone di `dati/mappa/zone.json`, letto una volta per la piccola
+  mappa e per i due schemi, colorate con l'intensità del consumo dell'ora su una scala verde → giallo → rosso 0–600
+  g/kWh; nodi esteri FR, CH, AT, SI, GR, ME, MT e Corsica colorati con la loro intensità media annua; frecce piene
+  `polygon.flussi-freccia` con `data-da`, `data-a`, `data-mw`, larghe 4 + 34 × MW / massimo del periodo, con i MW medi
+  dell'ora col punto delle migliaia; collegamento senza dati tratteggiato). Cursore **«Ora»** (`#carichi-ora`) sulle ore
+  del periodo; l'ora segue il puntatore sul grafico dell'intensità e un clic (non un trascinamento) la fissa. Ora scelta
+  nell'indirizzo come `ora=AAAA-MM-GGTHH` (ora italiana; `ora2` a destra) solo se scelta: senza, l'ultima ora con
+  l'intensità del consumo. «Fattori di emissione e metodo» (`details`, tabelle dei fattori e dei paesi dall'indice) e
+  sotto «Fonte: elaborazione EuGEnio su dati ENTSO-E/Terna e fattori ISPRA …». Testo nella pagina: intensità **diretta**,
+  non LCA. Due voci nuove in «Come leggere i grafici» e in `metodo.html#carichi`.
+- Collegamento a questa simulazione: chiave `ora` (e `ora2`) aggiunta a `CHIAVI` di `carichi.js`.
+- Stile: `.carichi-ora-flussi`, `.schema-flussi`, `.flussi-*`, `.legenda-flussi`, `.tabella-fattori` in `stile.css`.
+- Prove: `test_carichi_browser.py::test_intensita_e_flussi` (grafico e medie, fonte, fattori, frecce dell'ora
+  predefinita, cursore e indirizzo, puntatore e clic, collegamento con `zona` e `ora`, metà destra, finestra comune) e
+  `::test_intensita_telefono_e_senza_dati` (375 px senza scorrimento orizzontale; sezioni nascoste senza intensità).
 
 ## Segnalazioni di Paolo sulla v2026.11.21 (21–22/11/2026, nella versione 20261121b, pull request #17)
 
@@ -1116,6 +1165,28 @@ all'Agenzia l'immagine più grande sotto lo 17), contorni OSM dallo 14, DBTR del
   pagine, clic su una riga, collegamento riaperto, 375 px, indice vecchio; rotte simulate).
 
 ## Rete elettrica (17/11/2026, richiesta di Paolo; contratto in CONTRATTO_RETE, sintesi qui)
+
+**Inversione di flusso delle cabine primarie** (10/12/2026, richiesta di Paolo; non ancora in una release). Dato di
+e-distribuzione letto ogni notte dal worker (README della fase 4, «Inversione di flusso»): per ogni cabina la peggiore
+tra le sue sezioni AT/MT con inversione verso la rete nazionale in almeno l'1 % o il 5 % delle ore dell'anno di
+riferimento (anno precedente al periodo pubblicato, dichiarato in pagina).
+- `rete.js`: `R.testoInversione(p)` («assente», «in almeno l'1 % delle ore», «in almeno il 5 % delle ore», con «(anno
+  AAAA; n sezioni AT/MT su m)»; «dato non disponibile» se la provincia non è stata letta; niente riga se il servizio non ha
+  ancora il campo), riga «Inversione di flusso: …» in `R.righeCabina` (riquadretto e schede delle due pagine),
+  `R.stratoInversione(mappa, sorgente, { modo })` (filtro sulla proprietà `_inv` scritta da `R.preparaCabine`),
+  `R.COLORE_INV` (viola scuro 5 %, chiaro 1 %), campioni `inversione` e `anello-inversione`, `R.ATTR.inv` (fonte
+  «e-distribuzione S.p.A., mappa delle Aree critiche (sezioni AT/MT con inversione del flusso)»); dati sintetici con
+  `?prova=1` (una cabina su sette al 5 %, due all'1 %).
+- **Stato della rete elettrica**: casella `#strato-inversione` «Cabine con inversione di flusso», spenta in partenza
+  (`data-collegamento="inversione"`): anello viola attorno alle cabine, legenda, riga nell'immagine scaricata; in «Dati e
+  aggiornamenti» la data della lettura e l'anno di riferimento; nella scheda del comune la colonna «Inversione di flusso»
+  della tabella delle cabine e il riepilogo «n cabine su m con almeno una sezione AT/MT in inversione; s sezioni su t»;
+  quattro colonne nel CSV/Excel/PDF delle cabine (testo, sezioni con inversione, sezioni lette, anno).
+- **Cabine primarie**: pallino viola in alto a destra delle cabine con inversione (pieno = 5 %, bianco con bordo viola =
+  1 %; l'anello resta per le cabine dei punti), legenda, riga nella scheda e nell'elenco delle cabine interessate, le
+  stesse quattro colonne nei file, fonte nel piede, nei file e nell'immagine.
+- Stile: `.campione-rete.inversione` in `stile.css`. Prove: `test_rete_browser.py::test_stato_della_rete_inversione_di_flusso`
+  e `::test_cabine_primarie_inversione_di_flusso`.
 
 - **Statistiche › Stato della rete elettrica** (`rete-elettrica.html`, `rete_elettrica.js`): mappa MapLibre della regione
   scelta (piccola mappa, `?regione=RR`; clic su un'altra regione = la sceglie senza spostare la vista), con quattro strati

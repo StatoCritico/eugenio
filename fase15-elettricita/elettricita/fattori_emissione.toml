@@ -1,0 +1,175 @@
+# Fattori di emissione per l'intensità di carbonio oraria delle zone di mercato (pagina «Flussi e carichi elettrici»,
+# 10/12/2026, richiesta di Paolo). Li legge elettricita/intensita.py; la pagina li mostra nella nota (indice.json).
+#
+# Intensità DIRETTA: solo la CO2 della combustione nella centrale (niente ciclo di vita, LCA). Come nell'inventario
+# nazionale e nei rapporti ISPRA: rinnovabili (anche biomasse, biogas e bioliquidi: CO2 biogenica), geotermico,
+# idroelettrico (anche da pompaggio), nucleare = 0.
+#
+# Valori copiati a mano il 10/12/2026 dal rapporto ISPRA 430/2026 (PDF, pagine 29 e 30):
+#   ISPRA (2026), Settore elettrico: emissioni di CO2 e altri impatti. Edizione 2026. Rapporti n. 430/2026, Roma.
+#   https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf
+#   Licenza CC BY 4.0 con citazione della fonte (https://www.isprambiente.gov.it/it/copyright).
+# Sono gli stessi rapporto e licenza dei fattori già usati nella grandezza «Emissioni» della pagina «Produzione e consumi
+# di elettricità» (riferimenti_emissioni.json, decisione del 21/11/2026).
+# Da aggiornare ogni anno con l'edizione nuova (ISPRA pubblica entro il 30 giugno): nuovo anno in ogni serie.
+
+letto = "2026-12-10"
+unita = "g CO2/kWh"
+
+# Quale produzione: la A75 della ENTSO-E è la produzione effettiva per tipo; per il regolamento UE 543/2013 e il manuale
+# della ENTSO-E è la produzione NETTA (al netto dei servizi ausiliari) → Tabella 1.9 (netta) e 1.11. Se si verificasse
+# che Terna trasmette la produzione lorda, basta scrivere qui "lorda" (Tabelle 1.8 e 1.10; valori più bassi del 2–15 %).
+base = "netta"
+
+# Anni: per un anno fuori dalle serie si usa l'anno più vicino (il 2025 è preliminare in ISPRA, uguale al 2024 per quasi
+# tutte le voci).
+
+[fonti.solidi]
+nome = "Combustibili solidi (carbone)"
+tabella_lorda = "ISPRA 430/2026, Tabella 1.8 «Fattori di emissione di CO2 per fonte per la produzione di energia elettrica lorda», riga Solidi"
+tabella_netta = "ISPRA 430/2026, Tabella 1.9 «… per la produzione di energia elettrica netta», riga Solidi"
+lorda = { 2020 = 927.2, 2021 = 934.8, 2022 = 932.3, 2023 = 917.1, 2024 = 862.4, 2025 = 862.4 }
+netta = { 2020 = 1073.8, 2021 = 1046.7, 2022 = 1035.7, 2023 = 1023.2, 2024 = 989.5, 2025 = 989.5 }
+
+[fonti.lignite]
+nome = "Lignite"
+tabella_lorda = "ISPRA 430/2026, Tabella 1.10, riga Lignite (media degli ultimi 5 anni d'uso in Italia, fino al 2001)"
+tabella_netta = "ISPRA 430/2026, Tabella 1.11, riga Lignite"
+lorda = { 2020 = 1012.5, 2025 = 1012.5 }
+netta = { 2020 = 1460.2, 2025 = 1460.2 }
+
+[fonti.gas_naturale]
+nome = "Gas naturale"
+tabella_lorda = "ISPRA 430/2026, Tabella 1.8, riga Gas naturale"
+tabella_netta = "ISPRA 430/2026, Tabella 1.9, riga Gas naturale"
+lorda = { 2020 = 371.7, 2021 = 372.6, 2022 = 369.6, 2023 = 371.9, 2024 = 370.6, 2025 = 370.6 }
+netta = { 2020 = 380.9, 2021 = 382.1, 2022 = 378.1, 2023 = 380.8, 2024 = 380.0, 2025 = 380.0 }
+
+[fonti.gas_derivati]
+nome = "Gas derivati (siderurgici: cokeria, altoforno, acciaieria)"
+tabella_lorda = "ISPRA 430/2026, Tabella 1.8, riga Gas derivati"
+tabella_netta = "ISPRA 430/2026, Tabella 1.9, riga Gas derivati"
+lorda = { 2020 = 1382.4, 2021 = 1745.8, 2022 = 1603.1, 2023 = 1382.7, 2024 = 1326.8, 2025 = 1326.8 }
+netta = { 2020 = 1454.5, 2021 = 1839.8, 2022 = 1693.3, 2023 = 1452.7, 2024 = 1410.0, 2025 = 1410.0 }
+
+[fonti.petroliferi]
+nome = "Prodotti petroliferi"
+tabella_lorda = "ISPRA 430/2026, Tabella 1.8, riga Prodotti petroliferi (classificazione Eurostat)"
+tabella_netta = "ISPRA 430/2026, Tabella 1.9, riga Prodotti petroliferi"
+lorda = { 2020 = 517.0, 2021 = 521.2, 2022 = 536.6, 2023 = 538.0, 2024 = 497.2, 2025 = 497.2 }
+netta = { 2020 = 533.7, 2021 = 546.3, 2022 = 558.2, 2023 = 557.9, 2024 = 513.2, 2025 = 513.2 }
+
+[fonti.altre_non_rinnovabili]
+nome = "Altre fonti non rinnovabili"
+tabella_lorda = "ISPRA 430/2026, Tabella 1.10, riga «Altre fonti (no RES)» (DM 224/2023: altri combustibili non rinnovabili, gas derivati, altre fonti di energia, pompaggi)"
+tabella_netta = "ISPRA 430/2026, Tabella 1.11, riga «Altre fonti (no RES)»"
+lorda = { 2020 = 729.2, 2021 = 820.0, 2022 = 721.7, 2023 = 738.5, 2024 = 684.8, 2025 = 683.8 }
+netta = { 2020 = 762.6, 2021 = 863.2, 2022 = 753.0, 2023 = 776.5, 2024 = 721.4, 2025 = 723.2 }
+
+[fonti.rifiuti]
+nome = "Rifiuti (parte non rinnovabile)"
+# La A75 «Waste» (B17) è tutta l'elettricità dei termovalorizzatori, parte rinnovabile (biodegradabile) compresa, mentre
+# ISPRA dà il fattore della sola parte non rinnovabile (Tabella 1.8, «Rifiuti non rinnovabili»: 1592,5 g/kWh lordi nel
+# 2024). Stima di EuGEnio con i dati ISPRA del 2024: CO2 dei rifiuti non rinnovabili per l'elettricità, 3,7 Mt (Tabella
+# 1.6) / elettricità prodotta dagli inceneritori di rifiuti urbani, 4.432.432 MWh (Tabella 3.1) = 835 g/kWh lordi; netta
+# = 835 × 1868,4 / 1592,5 (rapporto netta/lorda dei rifiuti non rinnovabili, Tabelle 1.9 e 1.8) = 980 g/kWh. Un solo
+# valore per tutti gli anni (approssimazione dichiarata nella pagina).
+tabella_lorda = "stima EuGEnio da ISPRA 430/2026, Tabelle 1.6 e 3.1 (2024)"
+tabella_netta = "stima EuGEnio da ISPRA 430/2026, Tabelle 1.6, 3.1, 1.8 e 1.9 (2024)"
+lorda = { 2024 = 835.0 }
+netta = { 2024 = 980.0 }
+
+[fonti.zero]
+nome = "Rinnovabili, nucleare, idroelettrico (anche da pompaggio): emissioni dirette nulle"
+tabella_lorda = "ISPRA 430/2026, Tabella 1.10 (nucleare e fonti rinnovabili = 0, metodologia UNFCCC); bioenergie: CO2 biogenica contata zero come nell'inventario"
+tabella_netta = "come la lorda"
+lorda = { 2020 = 0.0 }
+netta = { 2020 = 0.0 }
+
+# Tipi di produzione della ENTSO-E (psrType, documento A75) → voce sopra. B25 (accumuli) non è produzione: resta fuori
+# come nei grafici delle fonti (il suo apporto è nel saldo della zona).
+[psr]
+B01 = "zero"                    # Biomass: CO2 biogenica
+B02 = "lignite"                 # Fossil Brown coal/Lignite (in Italia non più usata)
+B03 = "gas_derivati"            # Fossil Coal-derived gas
+B04 = "gas_naturale"            # Fossil Gas
+B05 = "solidi"                  # Fossil Hard coal
+B06 = "petroliferi"             # Fossil Oil
+B07 = "petroliferi"             # Fossil Oil shale
+B08 = "solidi"                  # Fossil Peat
+B09 = "zero"                    # Geothermal (ISPRA: fattore della produzione termica «escluso geotermico»)
+B10 = "zero"                    # Hydro Pumped Storage (vedi README: semplificazione)
+B11 = "zero"                    # Hydro Run-of-river and poundage
+B12 = "zero"                    # Hydro Water Reservoir
+B13 = "zero"                    # Marine
+B14 = "zero"                    # Nuclear
+B15 = "zero"                    # Other renewable
+B16 = "zero"                    # Solar
+B17 = "rifiuti"                 # Waste
+B18 = "zero"                    # Wind Offshore
+B19 = "zero"                    # Wind Onshore
+B20 = "altre_non_rinnovabili"   # Other
+
+# Paesi esteri: intensità media annua della produzione elettrica del paese (prima versione semplice, 10/12/2026). Usata
+# per l'energia che arriva in Italia da quel paese. Seguito annotato nel README: calcolarla ora per ora dalla A75 del
+# paese.
+[esteri.FR]
+nome = "Francia"
+g_kwh = 50.0
+anno = 2023
+fonte = "EEA, «Greenhouse gas emission intensity of electricity generation, country level» (indicatore ENER 038, CSV dei dati del grafico; g CO2e/kWh della produzione elettrica lorda), licenza CC BY 4.0"
+url = "https://www.eea.europa.eu/en/analysis/indicators/greenhouse-gas-emission-intensity-of-1-1751032678/greenhouse-gas-emission-intensity-of-electricity-generation-country-level"
+
+[esteri.AT]
+nome = "Austria"
+g_kwh = 85.0
+anno = 2023
+fonte = "EEA, «Greenhouse gas emission intensity of electricity generation, country level» (ENER 038), CC BY 4.0"
+url = "https://www.eea.europa.eu/en/analysis/indicators/greenhouse-gas-emission-intensity-of-1-1751032678/greenhouse-gas-emission-intensity-of-electricity-generation-country-level"
+
+[esteri.SI]
+nome = "Slovenia"
+g_kwh = 176.0
+anno = 2023
+fonte = "EEA, «Greenhouse gas emission intensity of electricity generation, country level» (ENER 038), CC BY 4.0"
+url = "https://www.eea.europa.eu/en/analysis/indicators/greenhouse-gas-emission-intensity-of-1-1751032678/greenhouse-gas-emission-intensity-of-electricity-generation-country-level"
+
+[esteri.GR]
+nome = "Grecia"
+g_kwh = 258.0
+anno = 2023
+fonte = "EEA, «Greenhouse gas emission intensity of electricity generation, country level» (ENER 038), CC BY 4.0"
+url = "https://www.eea.europa.eu/en/analysis/indicators/greenhouse-gas-emission-intensity-of-1-1751032678/greenhouse-gas-emission-intensity-of-electricity-generation-country-level"
+
+[esteri.MT]
+nome = "Malta"
+g_kwh = 342.0
+anno = 2023
+fonte = "EEA, «Greenhouse gas emission intensity of electricity generation, country level» (ENER 038), CC BY 4.0"
+url = "https://www.eea.europa.eu/en/analysis/indicators/greenhouse-gas-emission-intensity-of-1-1751032678/greenhouse-gas-emission-intensity-of-electricity-generation-country-level"
+
+# Svizzera e Montenegro non sono nell'indicatore EEA (solo UE). Ember, «Yearly electricity data» (CC BY 4.0), 2023: si
+# prendono le sole emissioni delle fonti fossili divise per tutta la produzione (le altre fonti hanno emissioni dirette
+# nulle). Ember usa fattori del ciclo di vita anche per i fossili: il valore è quindi un po' più alto della sola
+# combustione (approssimazione dichiarata).
+[esteri.CH]
+nome = "Svizzera"
+g_kwh = 13.0
+anno = 2023
+fonte = "Ember, Yearly electricity data (release_generation_yearly_global.csv), 2023, Svizzera: emissioni dei fossili 0,921 Mt CO2e / produzione totale 70,07 TWh; licenza CC BY 4.0"
+url = "https://ember-energy.org/data/yearly-electricity-data/"
+
+[esteri.ME]
+nome = "Montenegro"
+g_kwh = 397.0
+anno = 2023
+fonte = "Ember, Yearly electricity data (release_generation_yearly_global.csv), 2023, Montenegro: emissioni dei fossili 1,665 Mt CO2e / produzione totale 4,19 TWh; licenza CC BY 4.0"
+url = "https://ember-energy.org/data/yearly-electricity-data/"
+
+# Corsica: collegata alla Sardegna (SARCO, SACOI) e al Centro-Nord (SACOI). Si tratta come un nodo di passaggio: quello
+# che arriva dalla Sardegna e riparte verso il Centro-Nord porta la sua intensità (flow-tracing); solo se la Corsica
+# manda verso l'Italia più di quanto riceve, la differenza ha l'intensità della Francia (approssimazione: la Corsica ha
+# una produzione propria più carbonica, ma questi flussi netti sono rari e piccoli).
+[esteri.COR]
+nome = "Corsica (Francia)"
+come = "FR"

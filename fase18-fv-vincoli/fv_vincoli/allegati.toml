@@ -5,6 +5,7 @@
 #   Allegato 1 – Nota sulla legislazione regionale   ([nazionale], [[regione]], [generica], [[valore_legale]], [classi])
 #   Allegato 2 – Verifiche non fatte automaticamente  ([[verifica]], [categorie], [chi_strato], in_ogni_caso)
 #   Allegato 3 – Nota sulle licenze                   ([licenze], [[aggregati]], [[non_mostrati]])
+#   Allegato 4 – Registro dei rischi                  ([[condizione]], [registro_rischi]; 10/12/2026, richiesta di Paolo)
 #
 # Regole di scrittura: parafrasi, mai citazioni lunghe di norme; niente dati GME/EEX; date di verifica sempre scritte.
 # Fonti dei testi: ricerche/C_aree_idonee_normativa.md (30/11/2026), ER_1..3, T3b_basilicata_puglia_umbria.md,
@@ -1115,3 +1116,224 @@ copertura = "dati con copertura parziale"
 dati_non_aperti = "dati non aperti"
 progetto = "dipende dal progetto o dalla proprietà"
 letture = "lettura o stima di EuGEnio da confermare"
+
+
+# ------------------------------------------------------------------------------------------------ Allegato 4
+# Registro dei rischi (10/12/2026, richiesta di Paolo, sul modello dei documenti di due diligence): una riga per ogni strato
+# che esclude, condiziona o è da verificare sul terreno (o vicino, per «esclude» e «condiziona»), con la condizione per
+# procedere e l'ufficio da interpellare (stessi uffici dell'Allegato 2: regole [[ufficio]] sul testo di `chi`).
+# Le [[condizione]] si leggono in ordine: vale la prima che corrisponde all'id dello strato (`strati`, «*» finale = prefisso)
+# o, se nessuna, al suo gruppo (`gruppi`). Solo presentazione: non cambiano effetti né classi dei vincoli. Riferimenti
+# normativi brevi, in parafrasi; la norma dello strato (campo `norma` del registro) va nella sua colonna.
+[registro_rischi]
+titolo = "Allegato 4 – Registro dei rischi"
+introduzione = "Elenco, sul modello dei documenti di due diligence, di ogni elemento trovato dall'analisi che esclude parte del terreno, lo condiziona o è da verificare: rischio in parole semplici, fonte (strato e licenza), norma di riferimento, effetto, condizione per procedere e ufficio da interpellare. Gli uffici sono gli stessi dell'Allegato 2 («Verifiche non fatte automaticamente»), dove compaiono anche i controlli che EuGEnio non ha potuto fare. Il registro segue la lettura dei vincoli scelta per la relazione."
+esclude = "Tenere la parte coperta fuori dall'impianto (è già tolta dall'area utile); in ogni caso: "
+vicino = "Il terreno è vicino ma non dentro: verificare se serve comunque "
+nessuno = "Nessun elemento che esclude, condiziona o è da verificare negli strati disponibili. Restano le verifiche dell'Allegato 2."
+predefinita = "verifica in loco e presso l'ente che pubblica il dato"
+
+[[condizione]]
+strati = ["natura2000", "er_natura2000"]
+testo = "valutazione d'incidenza (VIncA) sul sito Natura 2000 (art. 5 D.P.R. 357/1997, come sostituito dall'art. 6 D.P.R. 120/2003), con le misure di conservazione del sito"
+chi = "Regione (ufficio della valutazione d'incidenza) ed ente gestore del sito"
+
+[[condizione]]
+strati = ["aree_protette", "er_paesaggio_142_parchi"]
+testo = "nulla osta dell'ente gestore dell'area protetta (art. 13 L. 394/1991 per le aree protette nazionali; per quelle regionali la legge regionale), verifica della zonizzazione del piano del parco e autorizzazione paesaggistica"
+chi = "Ente parco o ente gestore dell'area protetta"
+
+[[condizione]]
+strati = ["iba", "ramsar"]
+testo = "verifica con l'ente gestore e nello studio ambientale degli effetti su avifauna e zone umide"
+chi = "Regione e Ministero dell'ambiente (MASE)"
+
+[[condizione]]
+strati = ["paesaggio_142_usi_civici", "er_paesaggio_142_usi_civici"]
+testo = "accertamento degli usi civici e, se ci sono, mutamento di destinazione o liquidazione prima del progetto; autorizzazione paesaggistica (art. 146 D.Lgs. 42/2004)"
+chi = "Comune e Regione (ufficio usi civici)"
+
+[[condizione]]
+strati = ["pug_pptr_ucp_*"]
+testo = "accertamento di compatibilità paesaggistica secondo le norme tecniche del PPTR (misure di salvaguardia e utilizzazione degli ulteriori contesti)"
+chi = "Regione Puglia (sezione paesaggio) e Comune"
+
+[[condizione]]
+strati = ["paesaggio_*", "er_paesaggio_*", "pug_pptr_bp_*", "bas_ppr_1*", "bas_ppr_143"]
+testo = "autorizzazione paesaggistica (art. 146 D.Lgs. 42/2004) dopo la verifica del vincolo sul terreno e delle prescrizioni del piano paesaggistico"
+chi = "Soprintendenza archeologia, belle arti e paesaggio; Regione o Comune delegato"
+
+[[condizione]]
+strati = ["er_tutele_ptpr*"]
+testo = "verifica delle prescrizioni del piano paesaggistico regionale (PTPR) e di quelle recepite dal PTCP/PTAV e dal piano comunale"
+chi = "Regione Emilia-Romagna, Provincia e Comune"
+
+[[condizione]]
+strati = ["er_alberi_monumentali", "er_geositi"]
+testo = "verifica in loco e rispetto delle tutele regionali dell'elemento (distanze, divieti di danneggiamento)"
+chi = "Regione Emilia-Romagna e Comune"
+
+[[condizione]]
+strati = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali"]
+testo = "autorizzazione della Soprintendenza per gli interventi su beni culturali o nelle loro vicinanze (artt. 21 e 45 D.Lgs. 42/2004) e, se richiesta, indagine archeologica preventiva"
+chi = "Soprintendenza archeologia, belle arti e paesaggio"
+
+[[condizione]]
+strati = ["beni_culturali_schedati", "unesco"]
+testo = "verifica dell'effettivo vincolo e delle prescrizioni (la schedatura non è un vincolo), anche per la vista del sito"
+chi = "Soprintendenza archeologia, belle arti e paesaggio"
+
+[[condizione]]
+strati = ["frane_pai_*", "er_frane_p*", "iffi_frane", "er_frane_inventario", "er_frane_2023", "er_ps267_*"]
+testo = "parere dell'Autorità di bacino e studio di compatibilità geologica e geotecnica secondo le norme del PAI; verifica in loco del dissesto"
+chi = "{autorita_bacino}; geologo incaricato dal proponente"
+
+[[condizione]]
+strati = ["alluvioni_*", "er_alluvioni*", "er_rischio_alluvioni", "er_fasce_pai_*", "pug_pai_*"]
+testo = "parere dell'Autorità di bacino e studio di compatibilità idraulica secondo le norme del PAI/PGRA (comprese le misure di salvaguardia dei piani adottati)"
+chi = "{autorita_bacino}"
+
+[[condizione]]
+strati = ["vincolo_idrogeologico", "pug_pptr_vincolo_idrogeologico"]
+testo = "autorizzazione per il vincolo idrogeologico (R.D.L. 3267/1923) per i movimenti di terra e le trasformazioni del suolo"
+chi = "Comune o Unione dei Comuni; ufficio forestale della Regione"
+
+[[condizione]]
+strati = ["incendi_*", "er_incendi", "pug_incendi_eventi"]
+testo = "verifica nel catasto comunale delle aree percorse dal fuoco: su boschi e pascoli percorsi dal fuoco l'art. 10 L. 353/2000 vieta per 15 anni una destinazione diversa da quella precedente all'incendio e per 10 anni strutture e infrastrutture per attività produttive"
+chi = "Comune (catasto delle aree percorse dal fuoco)"
+
+[[condizione]]
+strati = ["siti_bonifica", "er_siti_contaminati"]
+testo = "verifica dello stato del procedimento di bonifica e dei vincoli d'uso nell'anagrafe regionale dei siti contaminati"
+chi = "Regione e Agenzia regionale per l'ambiente (ARPA)"
+
+[[condizione]]
+strati = ["er_microzonazione"]
+testo = "lettura dello studio di microzonazione sismica e indagini geotecniche per le fondazioni delle strutture"
+chi = "Comune (studio di microzonazione sismica) e Regione, servizio geologico"
+
+[[condizione]]
+strati = ["er_rir"]
+testo = "verifica della compatibilità con gli stabilimenti a rischio di incidente rilevante (D.Lgs. 105/2015) nell'elaborato RIR del piano comunale"
+chi = "Comune"
+
+[[condizione]]
+strati = ["uso_suolo_bosco", "er_uso_suolo_bosco"]
+testo = "verifica in loco della copertura forestale; se è bosco, autorizzazione alla trasformazione (art. 8 D.Lgs. 34/2018) e autorizzazione paesaggistica (art. 142 c. 1 lett. g D.Lgs. 42/2004)"
+chi = "Regione (servizio forestale) e Soprintendenza"
+
+[[condizione]]
+strati = ["pendenza_area_utile", "pendenza_forte"]
+testo = "rilievo topografico e verifica in loco; strutture e movimenti di terra progettati per la parte ripida (criterio tecnico di EuGEnio, non un vincolo di legge)"
+chi = "progettista"
+
+[[condizione]]
+strati = ["esposizione_nord"]
+testo = "verifica della producibilità con il layout e l'ombreggiamento reciproco delle file sui versanti esposti a nord"
+chi = "progettista"
+
+[[condizione]]
+strati = ["er_dbtr_strade", "strade_*", "autostrade"]
+testo = "rispetto della fascia di rispetto stradale (Codice della strada e regolamento) e nulla osta dell'ente proprietario della strada per accessi e opere vicine"
+chi = "ente proprietario della strada"
+
+[[condizione]]
+strati = ["er_dbtr_ferrovie", "ferrovie"]
+testo = "rispetto della distanza di 30 m dalla rotaia più vicina (art. 49 D.P.R. 753/1980) o deroga autorizzata (art. 60), con il gestore della rete ferroviaria"
+chi = "gestore della rete ferroviaria"
+
+[[condizione]]
+strati = ["er_dbtr_cimiteri"]
+testo = "verifica con il Comune della fascia di rispetto cimiteriale (200 m salvo riduzioni deliberate, art. 338 R.D. 1265/1934, modificato dalla L. 199/2025) e di cosa vi è ammesso"
+chi = "Comune"
+
+[[condizione]]
+strati = ["er_dbtr_aeroporti", "aeroporti"]
+testo = "valutazione di compatibilità con la navigazione aerea (ostacoli e abbagliamento)"
+chi = "ENAC"
+
+[[condizione]]
+strati = ["linee_elettriche_*", "er_dbtr_elettrodotti"]
+testo = "distanze di sicurezza, fascia di rispetto e servitù della linea da verificare con il gestore"
+chi = "gestore della rete elettrica"
+
+[[condizione]]
+strati = ["pug_rr24_non_idonee"]
+testo = "verifica delle aree non idonee del regolamento regionale 24/2010 e delle prescrizioni che ne seguono"
+chi = "Regione Puglia"
+
+[[condizione]]
+gruppi = ["paesaggio"]
+testo = "autorizzazione paesaggistica (art. 146 D.Lgs. 42/2004) dopo la verifica del vincolo sul terreno"
+chi = "Soprintendenza archeologia, belle arti e paesaggio; Regione o Comune delegato"
+
+[[condizione]]
+gruppi = ["beni_culturali"]
+testo = "verifica del vincolo e autorizzazione della Soprintendenza"
+chi = "Soprintendenza archeologia, belle arti e paesaggio"
+
+[[condizione]]
+gruppi = ["ambiente"]
+testo = "verifica con l'ente gestore e valutazione d'incidenza o ambientale, se richiesta"
+chi = "Regione ed ente gestore dell'area"
+
+[[condizione]]
+gruppi = ["rischi"]
+testo = "parere dell'Autorità di bacino o dell'ente competente e studio di compatibilità; verifica in loco"
+chi = "{autorita_bacino}"
+
+[[condizione]]
+gruppi = ["suolo"]
+testo = "verifica in loco dell'uso del suolo e certificato di destinazione urbanistica (CDU)"
+chi = "Comune"
+
+[[condizione]]
+gruppi = ["idonee", "rete"]
+testo = "verifica delle fasce di rispetto e delle autorizzazioni con l'ente proprietario o il gestore dell'infrastruttura"
+chi = "gestore dell'infrastruttura"
+
+[[condizione]]
+gruppi = ["sole"]
+testo = "verifica in loco e nel progetto"
+chi = "progettista"
+
+# Righe del registro che non vengono dagli strati: aree idonee e zona agricola (classe e testo da idonee.classifica)
+[[condizione_idoneita]]
+classe = "non_idonea"
+rischio = "Area non idonea secondo le regole delle aree idonee"
+testo = "procedura ordinaria, senza le semplificazioni delle aree idonee: la non idoneità non è un divieto ma rende più probabile un esito negativo; verificare la legge regionale sulle aree idonee"
+chi = "Regione {regione}"
+
+[[condizione_idoneita]]
+classe = "da_verificare"
+rischio = "Idoneità dell'area da verificare (dati mancanti o norma incerta)"
+testo = "verifica dei criteri delle aree idonee con il certificato di destinazione urbanistica e la cartografia ufficiale"
+chi = "Comune e Regione"
+
+[[condizione_idoneita]]
+classe = "idonea_da_confermare"
+rischio = "Area idonea da confermare (fonte non ufficiale o dipendente dal piano comunale)"
+testo = "conferma dell'area idonea con il certificato di destinazione urbanistica o con la cartografia ufficiale prima di usarne gli effetti"
+chi = "Comune"
+
+[[condizione_agricolo]]
+fv_a_terra = "vietato"
+rischio = "Zona agricola: FV con moduli a terra non ammesso (art. 11-bis c. 2 D.Lgs. 190/2024, nel testo della L. 4/2026)"
+testo = "progetto come impianto agrivoltaico (art. 4 c. 1 lett. f-bis D.Lgs. 190/2024) con moduli in posizione adeguatamente elevata da terra e dichiarazione asseverata di un professionista abilitato che conservi almeno l'80 % della produzione lorda vendibile; oppure progetto finalizzato alla costituzione di una CER (art. 31 D.Lgs. 199/2021), con un collegamento concreto e documentato con la comunità (non basta l'adesione futura a una CER da individuare); oppure progetto attuativo del PNRR o del PNC"
+chi = "agronomo e progettista"
+effetto = "esclude"
+
+[[condizione_agricolo]]
+fv_a_terra = "ammesso_eccezione_da_confermare"
+rischio = "Zona agricola: FV a terra ammesso solo se l'eccezione è confermata"
+testo = "conferma dell'eccezione (area idonea del comma 1) con il certificato di destinazione urbanistica o la cartografia ufficiale"
+chi = "Comune"
+effetto = "condiziona"
+
+[[condizione_agricolo]]
+fv_a_terra = "da_verificare"
+rischio = "Zona agricola o eccezioni non accertate"
+testo = "certificato di destinazione urbanistica (CDU) e verifica della titolarità prima del FV a terra"
+chi = "Comune"
+effetto = "segnala"

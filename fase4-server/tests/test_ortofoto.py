@@ -1,6 +1,8 @@
 """Prove del proxy delle ortofoto (servizio/ortofoto.py, fase 10, Fase B) con risposte simulate: nessuna rete.
 
-La prova dal vivo del WMS RER 2023-24 è stata fatta a mano il 04/11/2026 (vedi fase10-edifici3d/ortofoto/*.toml)."""
+La prova dal vivo del WMS RER 2023-24 è stata fatta a mano il 04/11/2026 (vedi fase10-edifici3d/ortofoto/*.toml).
+Dal 10/12/2026 la Toscana 2023 si prova anche con risposte vere salvate in campioni/ortofoto_toscana/ (GetCapabilities e
+tessere scaricate dal container), sempre senza rete durante la prova."""
 from __future__ import annotations
 
 import io
@@ -640,3 +642,79 @@ def test_agea_tessera_a_scacchiera_scartata_e_non_copiata(agea, monkeypatch):
     r = c.get("/api/ortofoto/agea/16/34810/23910.jpg")
     assert r.status_code == 200 and r.headers.get("x-ortofoto-errore") == "fonte" and r.headers["cache-control"] == "no-store"
     assert not O.file_copia(O.fonti()["agea"], 16, 34810, 23910).exists()
+
+
+# ---------------------------------------------------------------------------------------------- Toscana 2023 (10/12/2026)
+CAMPIONI_TOSCANA = Path(__file__).resolve().parent / "campioni" / "ortofoto_toscana"
+
+
+def test_toscana_toml_da_confermare_e_citazione():
+    """10/12/2026 (richiesta di Paolo): licenza in conflitto (schede RNDT CC BY 4.0, vecchia pagina CC BY-NC-ND 3.0) →
+    stato «da confermare» come la RER 2023-24; solo la 2023 (niente confronto tra anni); regione 09 per la scelta da sola
+    nel punto; segnaposto fuori dalla regione."""
+    (t,) = O.leggi_toml(FONTI_REPO / "toscana.toml")
+    assert t.id == "toscana2023" and t.stato == "da confermare" and t.regione == "09" and t.tipo == "wms"
+    assert t.citazione == "Ortofoto 2023 © Regione Toscana – CC BY 4.0 (da confermare)" and t.licenza == "CC BY 4.0"
+    assert t.livello == "rt_ofc.5k23.32bit" and not t.anni and t.cache and t.nei_report and t.segnaposto
+    assert t.priorita < O.leggi_toml(FONTI_REPO / "italia.toml")[1].priorita       # prima di AGEA dentro la Toscana
+
+
+def test_toscana_getcapabilities_vera():
+    """Campione vero (GetCapabilities del servizio OFC_RT, scaricato dal container il 10/12/2026): lo strato del TOML
+    esiste, è il 2023 RGB a colori naturali (non falsi colori né NIR), offre EPSG:3857 e non ha vincoli di accesso."""
+    import xml.etree.ElementTree as ET
+    (t,) = O.leggi_toml(FONTI_REPO / "toscana.toml")
+    ns = {"w": "http://www.opengis.net/wms"}
+    radice = ET.parse(CAMPIONI_TOSCANA / "getcapabilities_owsofc_rt.xml").getroot()
+    assert "map=owsofc_rt" in radice.find(".//w:Service/w:OnlineResource", ns).get("{http://www.w3.org/1999/xlink}href")
+    assert t.url.endswith("map=owsofc_rt")
+    assert (radice.findtext(".//w:Service/w:AccessConstraints", "", ns).strip().lower() == "none"
+            and radice.findtext(".//w:Service/w:Fees", "", ns).strip().lower() == "none")
+    strati = {s.findtext("w:Name", "", ns): s for s in radice.iter("{http://www.opengis.net/wms}Layer")}
+    s = strati[t.livello]
+    titolo = s.findtext("w:Title", "", ns)
+    assert "OFC 2023" in titolo and "20cm" in titolo and "Regione Toscana" in titolo
+    assert not re.search(r"(?i)false color|nir", titolo)
+    crs = {c.text for c in radice.iter("{http://www.opengis.net/wms}CRS")}
+    assert "EPSG:3857" in crs
+    assert {"rt_ofc.5k23.32bit.nir", "rt_ofc.5k23.32bit.4R2G3B", "rt_ofc.5k21.32bit"} <= set(strati)   # esclusi, ma ci sono
+    assert O.url_tessera(t, 17, 69634, 47774).count("LAYERS=rt_ofc.5k23.32bit&") == 1
+
+
+def test_toscana_tessere_vere_foto_e_segnaposto(client, tmp_path, monkeypatch):
+    """Tessere vere della WMS (GetMap 256×256 a zoom 17, 10/12/2026): a Firenze la foto passa com'è e va in copia; a
+    Bagno di Romagna (fuori dalla Toscana ma nel riquadro; uguale, byte per byte, a quelle di Bologna e del mare davanti a
+    Livorno) il JPEG bianco con la scritta della fonte diventa una tessera vuota. Nessuna delle due è una scacchiera."""
+    c, _ = client
+    foto = (CAMPIONI_TOSCANA / "firenze_duomo_17_69634_47774.jpg").read_bytes()
+    seg = (CAMPIONI_TOSCANA / "bagno_di_romagna_17_69889_47741_segnaposto.jpg").read_bytes()
+    assert foto[:3] == seg[:3] == b"\xff\xd8\xff" and len(seg) == 1700
+    assert not O.scacchiera(foto) and not O.scacchiera(seg)
+    assert not O.segnaposto_bianco(foto) and O.segnaposto_bianco(seg) and not O.vuota(foto)
+    risposte = {(69634, 47774): foto, (69889, 47741): seg}
+
+    def finto(url):
+        # la tessera si riconosce dal BBOX: si confronta con quello delle due tessere vere
+        for (x, y), d in risposte.items():
+            w, s, e, n = O.limiti_tessera(17, x, y)
+            if f"BBOX={w:.3f},{s:.3f},{e:.3f},{n:.3f}" in url:
+                return httpx.Response(200, content=d, headers={"content-type": "image/jpeg"})
+        raise AssertionError(url)
+    monkeypatch.setattr(O, "_scarica", finto)
+    t = next(x for x in c.get("/api/ortofoto/fonti").json()["fonti"] if x["id"] == "toscana2023")
+    assert t["stato"] == "da confermare" and t["regione"] == "09" and "(da confermare)" in t["citazione"]
+    r = c.get("/api/ortofoto/toscana2023/17/69634/47774.jpg?s=1")
+    assert r.status_code == 200 and r.content == foto and r.headers["content-type"] == "image/jpeg"
+    assert "x-ortofoto-vuota" not in r.headers and r.headers["x-ortofoto-copia"] == "nuova"
+    assert O.file_copia(O.fonti()["toscana2023"], 17, 69634, 47774).read_bytes() == foto
+    r = c.get("/api/ortofoto/toscana2023/17/69889/47741.jpg?s=1")
+    assert r.status_code == 200 and r.headers.get("x-ortofoto-vuota") == "1" and r.content == O.vuota_png()
+
+
+def test_toscana_spenta_con_solo_confermate(client, monkeypatch):
+    """Con ORTOFOTO_SOLO_CONFERMATE=true la Toscana, ora «da confermare», si spegne insieme alla RER."""
+    c, _ = client
+    monkeypatch.setattr(C, "ORTOFOTO_SOLO_CONFERMATE", True)
+    ids = [x["id"] for x in c.get("/api/ortofoto/fonti").json()["fonti"]]
+    assert "toscana2023" not in ids and "rer2023" not in ids and "agea" in ids
+    assert c.get("/api/ortofoto/toscana2023/17/69634/47774.jpg").status_code == 404

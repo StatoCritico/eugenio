@@ -6,9 +6,21 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-12-08T12:00:00Z</updated>
+  <updated>2026-12-10T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
+  <entry>
+    <title>10 dicembre 2026 – Flussi e carichi elettrici, inversione di flusso delle cabine, relazione dei vincoli FV più completa</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261210</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261210"/>
+    <updated>2026-12-10T12:00:00Z</updated>
+    <summary>Flussi e carichi elettrici, inversione di flusso delle cabine, relazione dei vincoli FV più completa</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Nuovo&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Statistiche › Flussi e carichi elettrici (prima «Carichi elettrici nazionali»): l&amp;#x27;intensità di carbonio dell&amp;#x27;elettricità ora per ora, per l&amp;#x27;Italia e per ogni zona di mercato, sia di quella prodotta nella zona sia di quella consumata, che tiene conto degli scambi con le altre zone e con l&amp;#x27;estero. Uno schema delle zone mostra le frecce dei flussi di energia nell&amp;#x27;ora scelta, larghe in proporzione alla potenza. Le due sezioni compaiono quando il server ha raccolto i flussi.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Cabine primarie e Statistiche › Stato della rete elettrica: l&amp;#x27;inversione di flusso di ogni cabina primaria, cioè se le sue sezioni hanno mandato energia verso la rete nazionale in almeno l&amp;#x27;1 % o il 5 % delle ore dell&amp;#x27;anno precedente (dati e-distribuzione). Un pallino viola segna le cabine con inversione.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Statistiche › Flussi e carichi elettrici: la nuova casella «Scorri insieme le due metà», accesa all&amp;#x27;apertura, fa scorrere insieme le due metà della pagina; quando la si accende, la metà destra si riallinea alla sinistra.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: in prima pagina della relazione una scheda riassuntiva con l&amp;#x27;esito di ogni tema (paesaggio, aree protette, rischi, pendenza, suolo, aree idonee, rete, impianti vicini); la pendenza del terreno divisa per fasce, con quota e pendenza medie; la producibilità stimata in MWh all&amp;#x27;anno dallo storico meteo del comune; un nuovo Allegato 4 con il registro dei rischi e, per ognuno, cosa serve per procedere e a quale ufficio chiederlo.&lt;/li&gt;&lt;li&gt;Territorio › Ortofoto: per la Toscana l&amp;#x27;ortofoto 2023 della Regione è indicata con la licenza da confermare, finché la Regione non risponde.&lt;/li&gt;&lt;li&gt;Statistiche › Stato della rete elettrica: se la raccolta delle interruzioni si ferma, le interruzioni finite in quel periodo hanno la durata «non nota» e non falsano più medie e massimi del comune.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-collegamenti&quot;&gt;&lt;a href=&quot;https://eugenio.statocritico.it/carichi.html&quot;&gt;Flussi e carichi elettrici&lt;/a&gt; · &lt;a href=&quot;https://eugenio.statocritico.it/fv-vincoli.html&quot;&gt;Valutazione vincoli per fotovoltaico a terra&lt;/a&gt; · &lt;a href=&quot;https://eugenio.statocritico.it/fv-cabine.html&quot;&gt;Cabine primarie&lt;/a&gt; · &lt;a href=&quot;https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.10&quot;&gt;Release v2026.12.10 su GitHub&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
   <entry>
     <title>8 dicembre 2026 – Atlante meteo dettagliato: tutta Italia anche nei periodi recenti</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261208-3</id>

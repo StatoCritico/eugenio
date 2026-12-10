@@ -26,7 +26,8 @@
   rete: interruzioni     ogni RETE_INTERRUZIONI_MIN minuti (15), in un thread a parte, così i lavori lunghi non le
                          fermano (17/11/2026, servizio/rete.py, database RETE_DB)
   rete: saturazione      ogni notte alle RETE_SATURAZIONE_ORA (01:15, ora italiana): comuniServiti per tutte le province,
-                         comuni gestiti da e-distribuzione, elenco delle province; subito se il database non ne ha ancora
+                         comuni gestiti da e-distribuzione, elenco delle province; subito se il database non ne ha ancora;
+                         poi (10/12/2026) l'inversione di flusso (livelloCP) per le stesse province, registro a parte
                          (email solo se interruzioni non lette, o più di 5 province ferme, da più di 72 ore)
   aree GSE               una volta al mese, il giorno GSE_CONTROLLO_GIORNO (3) dalle GSE_CONTROLLO_ORA (7, ora italiana):
                          il servizio del GSE delle aree convenzionali risponde? Una richiesta ?f=json, nessun dato salvato,
@@ -55,7 +56,7 @@ Gli errori vengono segnalati per email all'amministratore (EMAIL_AMMINISTRATORE)
 
   python -m servizio.worker                 ciclo continuo
   python -m servizio.worker previsioni|storico|psicro|mercati|mercato-mgp|prezzi|mensile|settimanale|avvisi|territorio|anncsu|indicatori|clima
-                            |rete-interruzioni|rete-saturazione|gse-aree|terna-api|elettricita|carichi|suolo|suolo-forza
+                            |rete-interruzioni|rete-saturazione|rete-inversioni|gse-aree|terna-api|elettricita|carichi|suolo|suolo-forza
                             |radar
                                             una sola esecuzione (anche con docker compose run --rm worker …)
 """
@@ -286,6 +287,13 @@ def rete_saturazione() -> dict:
     return esito
 
 
+def rete_inversioni() -> dict:
+    """(10/12/2026) Solo l'inversione di flusso delle cabine primarie (livelloCP di e-distribuzione), a mano: di notte gira
+    dentro rete_saturazione. Nessuna email: gli errori vanno nel registro e in tentativi_inversioni."""
+    from . import rete
+    return rete.aggiorna_inversioni()
+
+
 def gse_aree() -> dict:
     """(20/11/2026) Controllo mensile del servizio del GSE delle aree convenzionali (rete.controlla_servizio_gse): una sola
     richiesta ?f=json, nessun dato salvato; email all'amministratore SOLO se non risponde (il nome del servizio cambierà
@@ -315,7 +323,7 @@ def terna_api() -> dict:
     from . import terna
     esito = terna.aggiorna()
     esito["entsoe"] = entsoe()
-    if any(esito["righe"].values()) or esito["entsoe"].get("scaricati"):
+    if any(esito["righe"].values()) or esito["entsoe"].get("scaricati") or (esito["entsoe"].get("flussi") or {}).get("scaricati"):
         try:
             esito["carichi"] = carichi()
         except Exception as e:
@@ -355,7 +363,32 @@ def entsoe() -> dict:
              es["richieste"], " (il resto domani)" if es.get("interrotto") else "")
     for f in es.get("falliti", []):                  # (05/12/2026) solo nel registro: si riprovano domani, nessuna email
         log.warning("ENTSO-E: mese non scaricato, si riprova domani: %s", f)
-    return {k: (len(v) if isinstance(v, list) else v) for k, v in es.items()} | {"scaricati": es["scaricati"][:50]}
+    esito = {k: (len(v) if isinstance(v, list) else v) for k, v in es.items()} | {"scaricati": es["scaricati"][:50]}
+    esito["flussi"] = entsoe_flussi(E, mesi, rifai)
+    return esito
+
+
+def entsoe_flussi(E, mesi: list, rifai: set) -> dict:
+    """(10/12/2026) Flussi fisici A11 tra le zone di mercato e alle frontiere (fase 15, entsoe.scarica_flussi) in
+    ENTSOE_DATI, per l'intensità di carbonio del consumo e le frecce di «Flussi e carichi elettrici»: gli stessi mesi
+    della A75, al più ENTSOE_RICHIESTE_FLUSSI richieste al giorno (il resto domani). Un collegamento-mese che non
+    risponde resta senza file e si riprova domani (solo nel registro); token rifiutato o servizio fermo: email senza il
+    token."""
+    if not hasattr(E, "scarica_flussi"):
+        return {"saltato": "fase 15 senza scarica_flussi"}
+    try:
+        fl = E.scarica_flussi(C.ENTSOE_DATI, mesi, C.ENTSOE_TOKEN, rifai, massimo=C.ENTSOE_RICHIESTE_FLUSSI)
+    except Exception as e:
+        log.warning("ENTSO-E (flussi A11): %s", e)
+        avvisi.invia("ENTSO-E: flussi tra le zone non scaricati", f"{type(e).__name__}: {e}\n\n"
+                     "L'intensità di carbonio del consumo e le frecce dei flussi di «Flussi e carichi elettrici» restano "
+                     "con i dati di prima.")
+        return {"errore": f"{type(e).__name__}: {e}"}
+    log.info("ENTSO-E (flussi A11): %d file scaricati, %d senza dati, %d richieste%s", len(fl["scaricati"]),
+             len(fl["vuoti"]), fl["richieste"], " (il resto domani)" if fl.get("interrotto") else "")
+    for f in fl.get("falliti", []):
+        log.warning("ENTSO-E (flussi A11): collegamento non scaricato, si riprova domani: %s", f)
+    return {k: (len(v) if isinstance(v, list) else v) for k, v in fl.items()} | {"scaricati": fl["scaricati"][:50]}
 
 
 def _costruisci_carichi():
@@ -738,5 +771,5 @@ if __name__ == "__main__":
      "storico-s3": meteo.aggiorna_storico_s3, "psicro": psicro,
      "mercati": mercati, "mercato-mgp": mercato_mgp, "prezzi": prezzi, "mensile": mensile, "settimanale": settimanale, "avvisi": avvisi_meteo, "territorio": territorio, "anncsu": anncsu,
      "indicatori": indicatori, "clima": clima, "rete-interruzioni": rete_interruzioni,
-     "rete-saturazione": rete_saturazione, "gse-aree": gse_aree, "terna-api": terna_api, "elettricita": elettricita,
+     "rete-saturazione": rete_saturazione, "rete-inversioni": rete_inversioni, "gse-aree": gse_aree, "terna-api": terna_api, "elettricita": elettricita,
      "carichi": carichi, "suolo": suolo, "suolo-forza": lambda: suolo(forza=True), "radar": radar}[cmd]()

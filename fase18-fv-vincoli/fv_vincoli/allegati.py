@@ -14,13 +14,19 @@ regione del terreno; i testi e le voci stanno in `allegati.toml` (dati separati 
   con le condizioni `quando`). È anche l'elenco del CSV della pagina. Nel PDF le voci si raggruppano per ufficio o ente
   da interpellare (`uffici`, `per_ufficio`, `righe_uffici`; decisione di Paolo, 02/12/2026, risposta B); fuori dalle
   regioni coperte gli strati con fonti solo regionali citano `fonte_altrove` (`fuori_copertura`).
+- **Allegato 4 – Registro dei rischi** (`rischi`, 10/12/2026, richiesta di Paolo, sul modello dei documenti di due
+  diligence): una riga per ogni strato che esclude, condiziona o è da verificare sul terreno (o vicino, se esclude o
+  condiziona), più aree idonee e zona agricola quando sono condizioni: rischio in parole semplici, fonte (strato e licenza),
+  norma di riferimento (campo `norma` del registro), effetto, **condizione per procedere** ([[condizione]] di
+  `allegati.toml`) e ufficio da interpellare (stesse regole [[ufficio]] dell'Allegato 2). Nelle due letture («norma» e
+  «prudente»); solo presentazione, nessuna regola nuova.
 - **Allegato 3 – Nota sulle licenze** (`licenze`): licenza della relazione (CC BY 4.0, CC BY-SA 4.0 solo se uno strato
   CC BY-SA trova qualcosa, D16) e obblighi di chi la riusa; dati mostrati con la loro licenza; dati solo come numeri
   aggregati (Terna/Econnextion, portali VIA, SIT Puglia) e perché; dati TZ-SAM CC BY-NC (l'asterisco del piè di
   pagina); dati usati nei calcoli e mai mostrati (`mostrabile = false`); MWp degli impianti esistenti stimati dalla
   superficie (D18).
 
-`allegati(esito, strati)` restituisce `{"versione", "regione", "legislazione", "verifiche", "licenze"}`, senza
+`allegati(esito, strati)` restituisce `{"versione", "regione", "legislazione", "verifiche", "licenze", "rischi"}`, senza
 geometrie e senza dati GME/EEX. Solo libreria standard: lo usa anche l'api.
 """
 from __future__ import annotations
@@ -33,7 +39,8 @@ QUI = Path(__file__).resolve().parent
 TESTI = QUI / "allegati.toml"
 TITOLI = {"legislazione": "Allegato 1 – Nota sulla legislazione regionale",
           "verifiche": "Allegato 2 – Verifiche non fatte automaticamente",
-          "licenze": "Allegato 3 – Nota sulle licenze"}
+          "licenze": "Allegato 3 – Nota sulle licenze",
+          "rischi": "Allegato 4 – Registro dei rischi"}
 TROVATO = ("interferenza", "fascia", "vicino")
 ORDINE_CLASSI = ("ufficiale", "salvaguardia", "ricognitivo", "tecnico", "indizio", "amministrativo")
 ORDINE_CATEGORIE = ("non_disponibile", "copertura", "dati_non_aperti", "progetto", "letture")
@@ -514,15 +521,185 @@ def _fonti_concorrenza(c: dict | None) -> set[str]:
     return out
 
 
+# ---------------------------------------------------------------------------------------------- Allegato 4
+EFFETTI_REGISTRO = {"esclude": "esclude", "condiziona": "condiziona", "segnala": "da verificare"}
+GRAVITA_REGISTRO = {"esclude": 0, "condiziona": 1, "segnala": 2}
+LETTURE = ("norma", "prudente")
+
+
+def _effetto_letto(e: dict, lettura: str) -> str:
+    """Effetto nella lettura (come analisi.effetto_letto, senza importarla: qui solo libreria standard)."""
+    let = (e.get("letture") or {}).get(lettura) if isinstance(e.get("letture"), dict) else None
+    if isinstance(let, dict) and let.get("effetto"):
+        return let["effetto"]
+    if lettura == "prudente":
+        return e.get("effetto_prudente") or e.get("effetto") or ""
+    return e.get("effetto") or ""
+
+
+def _quota_letta(e: dict, lettura: str) -> float:
+    let = (e.get("letture") or {}).get(lettura) if isinstance(e.get("letture"), dict) else None
+    if isinstance(let, dict) and let.get("quota_esclusa") not in (None, "") and _effetto_letto(e, lettura) == "esclude":
+        return float(let["quota_esclusa"])
+    return float(e.get("quota") or 0)
+
+
+def _metri(x) -> str:
+    x = float(x or 0)
+    if x >= 1000:
+        return f"{x / 1000:.1f}".replace(".", ",") + " km"
+    return f"{round(x):,}".replace(",", ".") + " m"
+
+
+def _per_cento(q: float) -> str:
+    return f"{max(1, round(100 * q))} %"
+
+
+def condizione_per(sid: str, gruppo: str, d: dict) -> dict | None:
+    """Prima [[condizione]] di allegati.toml che corrisponde allo strato (id) o, se nessuna, al suo gruppo."""
+    c = _primo(sid, d.get("condizione"))
+    if c:
+        return c
+    return next((x for x in d.get("condizione") or [] if gruppo and gruppo in (x.get("gruppi") or [])), None)
+
+
+def _ufficio(chi: str, d: dict, ctx: dict, reg: str) -> tuple[str, str]:
+    """(id, nome) dell'ufficio da interpellare, con le regole [[ufficio]] dell'Allegato 2."""
+    uid, _ = ufficio_di(chi, d)
+    if not uid:
+        return f"altro:{chi}", chi or "Ente competente"
+    u = next(x for x in d.get("ufficio") or [] if x["id"] == uid)
+    nome = _riempi(u.get("nome", uid), ctx) if not (uid == "regione" and not reg) else "Regione"
+    return uid, nome
+
+
+def _rischio_testo(e: dict, lettura: str) -> str:
+    nome = e.get("nome") or e.get("strato") or ""
+    es = e.get("esito")
+    el = [str(x.get("nome") or "") for x in (e.get("elementi") or []) if x.get("nome")]
+    el = [x for x in dict.fromkeys(el) if x and x != nome][:2]
+    q = _quota_letta(e, lettura)
+    if es == "vicino":
+        t = f"{nome}: " + (f"a {_metri(e['distanza_m'])} dal terreno" if e.get("distanza_m") else "vicino al terreno")
+    elif es == "fascia":
+        t = f"{nome}: il terreno è nella fascia di rispetto" + (f" ({_per_cento(q)} del terreno)" if q > 0 else "")
+    else:
+        t = f"{nome}: copre il {_per_cento(q)} del terreno" if q > 0 else f"{nome}: sul terreno"
+    return t + (f" – {'; '.join(el)}" if el else "")
+
+
+def righe_rischi(esito: dict, lettura: str, strati=None, d: dict | None = None) -> list[dict]:
+    """Righe del registro dei rischi nella lettura data: strati che escludono, condizionano o sono da verificare sul terreno
+    (o vicini, se escludono o condizionano), poi aree idonee e zona agricola quando sono condizioni. Ordine: ufficio
+    (come l'Allegato 2), poi gravità."""
+    d = d or testi()
+    per_id = _registro(strati)
+    reg = nome_regione(esito.get("regione") or "")
+    rt, _ = testo_regione(reg, d)
+    ctx = {"comune": _comune(esito), "regione": reg or "questa regione",
+           "autorita_bacino": rt.get("autorita_bacino") or "Autorità di bacino distrettuale competente"}
+    rr = d.get("registro_rischi") or {}
+    ordine_uffici = {u["id"]: i for i, u in enumerate(d.get("ufficio") or [])}
+    righe: list[dict] = []
+    for e in esito.get("esiti") or []:
+        es, eff = e.get("esito"), _effetto_letto(e, lettura)
+        if eff not in EFFETTI_REGISTRO:
+            continue
+        if es in ("interferenza", "fascia"):
+            if eff == "esclude" and isinstance(e.get("letture"), dict) and _quota_letta(e, lettura) <= 0:
+                continue                                 # parte ripida solo nell'altra lettura (pendenza)
+        elif not (es == "vicino" and eff in ("esclude", "condiziona")):
+            continue
+        sid = e.get("strato") or ""
+        s = per_id.get(sid) or {}
+        c = condizione_per(sid, e.get("gruppo") or s.get("gruppo") or "", d) or {}
+        base = _riempi(c.get("testo") or rr.get("predefinita") or "verifica presso l'ente competente", ctx)
+        base = base[:1].lower() + base[1:]
+        if es == "vicino":
+            cond = (rr.get("vicino") or "") + base
+        elif eff == "esclude":
+            cond = (rr.get("esclude") or "") + base
+        else:
+            cond = base
+        chi = _riempi(c.get("chi") or _chi_strato(sid, s, d), ctx)
+        uid, unome = _ufficio(chi, d, ctx, reg)
+        lic = e.get("licenza") or s.get("licenza") or "licenza non dichiarata"
+        fonte = e.get("fonte") or s.get("fonte") or ""
+        righe.append({"strato": sid, "gruppo": e.get("gruppo") or s.get("gruppo") or "", "esito": es,
+                      "rischio": _rischio_testo(e, lettura),
+                      "fonte": f"{e.get('nome') or s.get('nome') or sid}" + (f" – {fonte}" if fonte else "") + f" ({lic})",
+                      "licenza": lic, "norma": e.get("norma_legge") or e.get("norma") or s.get("norma") or "",
+                      "effetto": eff, "effetto_testo": EFFETTI_REGISTRO[eff],
+                      "condizione": cond[:1].upper() + cond[1:], "chi": chi, "ufficio": uid, "ufficio_nome": unome})
+    # aree idonee e zona agricola (classe da idonee.classifica: nessuna regola nuova)
+    i = esito.get("idoneita") or {}
+    ci = next((x for x in d.get("condizione_idoneita") or [] if x.get("classe") == i.get("classe")), None)
+    if ci:
+        m = [str(x) for x in i.get("motivi") or []]
+        chi = _riempi(ci.get("chi", ""), ctx)
+        uid, unome = _ufficio(chi, d, ctx, reg)
+        eff = "esclude" if i.get("classe") == "non_idonea" else "segnala"
+        righe.append({"strato": "aree_idonee", "gruppo": "idonee", "esito": i.get("classe"),
+                      "rischio": ci["rischio"] + (f": {m[0]}" if m else ""),
+                      "fonte": "Regole delle aree idonee di EuGEnio (regole_idonee.toml, dagli strati dell'analisi)",
+                      "licenza": "CC BY 4.0", "norma": "D.Lgs. 190/2024 art. 11-bis e legge regionale sulle aree idonee",
+                      "effetto": eff, "effetto_testo": "non idonea" if eff == "esclude" else
+                      ("idonea da confermare" if i.get("classe") == "idonea_da_confermare" else "da verificare"),
+                      "condizione": _riempi(ci["testo"], ctx), "chi": chi, "ufficio": uid, "ufficio_nome": unome})
+    agr = i.get("agricolo") or {}
+    terra = (esito.get("tipo") or ("agrivoltaico" if esito.get("agrivoltaico") else "terra")) == "terra"
+    ca = next((x for x in d.get("condizione_agricolo") or [] if x.get("fv_a_terra") == agr.get("fv_a_terra")), None)
+    if ca and terra:
+        chi = _riempi(ca.get("chi", ""), ctx)
+        uid, unome = _ufficio(chi, d, ctx, reg)
+        eff = ca.get("effetto") or "segnala"
+        righe.append({"strato": "zona_agricola", "gruppo": "suolo", "esito": agr.get("fv_a_terra"), "rischio": ca["rischio"],
+                      "fonte": "Uso del suolo (ISPRA o regionale) e regole delle aree idonee di EuGEnio", "licenza": "CC BY 4.0",
+                      "norma": agr.get("norma") or "D.Lgs. 190/2024 art. 11-bis c. 2", "effetto": eff,
+                      "effetto_testo": EFFETTI_REGISTRO.get(eff, eff), "condizione": _riempi(ca["testo"], ctx),
+                      "chi": chi, "ufficio": uid, "ufficio_nome": unome})
+    righe.sort(key=lambda r: (ordine_uffici.get(r["ufficio"], 99), r["ufficio"], GRAVITA_REGISTRO.get(r["effetto"], 9)))
+    return righe
+
+
+def registro_rischi(esito: dict, strati=None, d: dict | None = None) -> dict:
+    """Allegato 4 – Registro dei rischi (10/12/2026): righe nelle due letture, con quelle della lettura dell'analisi in
+    `righe`; per ufficio, il rimando all'Allegato 2 quando lo stesso ufficio vi compare."""
+    d = d or testi()
+    rr = d.get("registro_rischi") or {}
+    lettura = esito.get("lettura") if esito.get("lettura") in LETTURE else "prudente"
+    per = {l: righe_rischi(esito, l, strati, d) for l in LETTURE}
+    v = (esito.get("allegati") or {}).get("verifiche") or {}
+    in_all2 = {u.get("id") for u in v.get("uffici") or []}
+    for rs in per.values():
+        for r in rs:
+            r["in_allegato_2"] = r["ufficio"] in in_all2
+    return {"titolo": rr.get("titolo") or TITOLI["rischi"], "introduzione": rr.get("introduzione", ""),
+            "nessuno": rr.get("nessuno", ""), "lettura": lettura, "righe": per[lettura], "letture": per}
+
+
+def righe_registro(alleg: dict, lettura: str | None = None) -> list[list[str]]:
+    """Allegato 4 come righe di tabella: [rischio, fonte, norma, effetto, condizione per procedere, ufficio]."""
+    r = (alleg or {}).get("rischi") or {}
+    rs = (r.get("letture") or {}).get(lettura) if lettura else None
+    return [[x["rischio"], x["fonte"], x.get("norma") or "—", x["effetto_testo"], x["condizione"],
+             x["ufficio_nome"] + (" (vedi anche Allegato 2)" if x.get("in_allegato_2") else "")]
+            for x in (rs if rs is not None else r.get("righe") or [])]
+
+
 # ---------------------------------------------------------------------------------------------- insieme
 def allegati(esito: dict, strati=None) -> dict:
-    """I tre allegati della relazione dall'esito dell'analisi (D9). `strati`: registro (predefinito quello del pacchetto)."""
+    """Gli allegati della relazione dall'esito dell'analisi (D9; il quarto, registro dei rischi, dal 10/12/2026). `strati`:
+    registro (predefinito quello del pacchetto)."""
     d = testi()
     if strati is None:
         strati = list(_registro(None).values())
-    return {"versione": d.get("versione", ""), "regione": nome_regione(esito.get("regione") or ""),
-            "legislazione": legislazione(esito, strati, d), "verifiche": verifiche(esito, strati, d),
-            "licenze": licenze(esito, strati, d)}
+    out = {"versione": d.get("versione", ""), "regione": nome_regione(esito.get("regione") or ""),
+           "legislazione": legislazione(esito, strati, d), "verifiche": verifiche(esito, strati, d),
+           "licenze": licenze(esito, strati, d)}
+    # Allegato 4 (10/12/2026): dopo l'Allegato 2, per il rimando agli stessi uffici
+    out["rischi"] = registro_rischi({**esito, "allegati": out}, strati, d)
+    return out
 
 
 def righe_uffici(alleg: dict) -> list[list[str]]:

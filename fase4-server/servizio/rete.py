@@ -5,11 +5,19 @@ Database SQLite in C.RETE_DB (sul server /srv/energia/dati/rete/rete.sqlite), sc
     `ITA_power_cut_map_layer_View/FeatureServer/0` (`raccogli_interruzioni`): una riga per `id_interruzione` con
     prima e ultima lettura in cui compare e `chiusa_il` (prima lettura completa in cui non compare più), più una riga
     per cabina secondaria (`cod_cs`) coinvolta; clienti = massimo visto. Date «gg/mm/aaaa HH:MM» in ora italiana → ISO.
-    Durata stimata = ultima lettura in cui compare − `data_interruzione` (dichiarata nelle risposte).
+    Durata stimata = ultima lettura in cui compare − `data_interruzione` (dichiarata nelle risposte). Chiusa dopo un buco
+    nelle letture di più di BUCO_MIN minuti (09/12/2026): durata «non nota», fuori da medie e massimi (`durata_incerta`).
   * saturazione ogni notte (`aggiorna_saturazione`): `comuniServiti` di e-distribuzione per tutte le province
     (gettone nuovo per ogni chiamata, intestazioni Origin/Referer, pausa ≥ 4 s, chi fallisce si ritenta alla fine;
     **il gettone non viene mai registrato**), `ProvinceCritiche_View` (elenco province) e `View_ComuniGestitiED2021Is`
     (`servitoed`: comuni dove il distributore è un altro). Una fotografia per mese e provincia (l'ultima del mese).
+    Una risposta «OK» senza comuni (vista dal vivo per 099 e 040 il 10/12/2026) è un errore della provincia: si ritenta e
+    la fotografia di prima resta.
+  * inversione di flusso (10/12/2026, richiesta di Paolo; `aggiorna_inversioni`, nello stesso giro notturno dopo la
+    saturazione): `livelloCP.NTH` di e-distribuzione per provincia (sezioni AT/MT con inversione del flusso verso la rete
+    nazionale per almeno l'1 % e il 5 % delle ore dell'anno precedente, TICA art. 4.2 lett. c). Stesso gettone, stesse
+    intestazioni e pause, registro a parte (`tentativi_inversioni`: nessuna email). Una fotografia per mese e provincia.
+    Abbinamento con la saturazione su cabina, trasformatore e montante (`_abbina_inversioni`).
 Letture: rotte /api/rete/… (in fondo al file) e la tabella di raccordo C.RETE_RACCORDO (`raccordo_cp.csv` dell'agente
 DATI: posizioni OSM → ODbL, `COD_AC` del GSE, gestore). Nessuna geometria del GSE passa dal server.
 Servizio delle aree convenzionali del GSE (`URL_GSE_AREE`, 20/11/2026): letto solo dal browser; qui il controllo mensile
@@ -18,7 +26,7 @@ del worker (`controlla_servizio_gse`, una richiesta ?f=json, nessun dato salvato
 Criticità del comune: `classe_comune` (regola del contratto; copia identica di `fase7-territorio/territorio/cabine.py`,
 da unificare al merge).
 
-  python -m servizio.worker rete-interruzioni | rete-saturazione      una sola esecuzione
+  python -m servizio.worker rete-interruzioni | rete-saturazione | rete-inversioni      una sola esecuzione
 """
 from __future__ import annotations
 
@@ -53,6 +61,8 @@ URL_COMUNI_ED = f"{ARCGIS}/View_ComuniGestitiED2021Is/FeatureServer/0/query"
 PAGINA_AREE = "https://www.e-distribuzione.it/a-chi-ci-rivolgiamo/produttori/aree-critiche.html"
 URL_GETTONE = "https://www.e-distribuzione.it/content/e-distribuzione/it/homepage/_jcr_content.tokenservice.html"
 URL_COMUNI_SERVITI = "https://xs-portale-pubblico-api-mngmt.de-c1.eu1.cloudhub.io/v1/precar/determina40/comuniServiti"
+# (10/12/2026) scheda «Sezioni AT/MT con inversione del flusso di energia» della stessa pagina (aree-critiche.js, selLivelloCP)
+URL_LIVELLO_CP = "https://xs-portale-pubblico-api-mngmt.de-c1.eu1.cloudhub.io/aui/v1/AreeCritiche/livelloCP.NTH"
 INTESTAZIONI = {"User-Agent": "EuGEnio/1.0 (+https://eugenio.statocritico.it) - stato della rete elettrica",
                 "Origin": "https://www.e-distribuzione.it", "Referer": PAGINA_AREE}
 # (20/11/2026) servizio pubblico del GSE con le aree convenzionali delle cabine primarie (strato 0 = AC_2025): i perimetri
@@ -68,6 +78,14 @@ CAMPI_INTERRUZIONI = ("id_interruzione", "cod_cs", "latitudine", "longitudine", 
                       "data_interruzione", "data_prev_ripristino", "dataultimoaggiornamento", "cft", "note")
 
 FONTE_ED = "Fonte: e-distribuzione S.p.A., mappa delle Aree critiche e mappa delle interruzioni"
+FONTE_INV = "Fonte: e-distribuzione S.p.A., mappa delle Aree critiche (sezioni AT/MT con inversione del flusso)"
+NOTA_INV = ("Inversione di flusso: sezioni AT/MT delle cabine primarie in cui l'energia è risalita verso la rete di "
+            "trasmissione nazionale per almeno l'1 % o il 5 % delle ore dell'anno di riferimento (TICA, art. 4.2 lett. c). "
+            "Anno di riferimento: l'anno precedente al periodo pubblicato da e-distribuzione.")
+NOTA_ABBINAMENTO_INV = ("Abbinamento con la saturazione: stessa cabina (Codice = CodCabinaPrimaria), stesso trasformatore "
+                        "(IdTrasf = CodTrasformatore, zeri iniziali ignorati) e stesso montante (Montante = IdSezioneATMT o "
+                        "CodiceMontante). Se il montante non si ritrova vale il dato peggiore del trasformatore; se nemmeno il "
+                        "trasformatore si ritrova, quello peggiore della cabina (campo `inversione_abbinata`).")
 LICENZE = {
     "e-distribuzione": {
         "attribuzione": FONTE_ED,
@@ -81,6 +99,12 @@ LICENZE = {
     "codici_gse": {
         "attribuzione": "Codici delle aree convenzionali (COD_AC): GSE S.p.A., mappa interattiva delle cabine primarie",
         "nota": "solo i codici: i perimetri delle aree non passano dal server di EuGEnio"},
+    # (10/12/2026) sezioni AT/MT con inversione del flusso: stessa fonte e stesse condizioni
+    "inversione_flusso": {
+        "attribuzione": FONTE_INV,
+        "condizioni": "dati pubblici di e-distribuzione S.p.A. riproposti per uso non commerciale, con la fonte "
+                      "citata; rimossi su richiesta del titolare",
+        "url": [PAGINA_AREE], "nota": NOTA_INV},
     "classificazione": {
         "attribuzione": "Criticità dei comuni: classificazione di EuGEnio sui livelli dei trasformatori di "
                         "e-distribuzione"},
@@ -91,6 +115,13 @@ REGOLA = ("Classificazione di EuGEnio: L = livello più alto tra i trasformatori
           "pieno di L; altrimenti strisce tra il livello precedente e L (VERDE si disegna bianco).")
 NOTA_DURATA = ("Durata stimata = ultima lettura in cui l'interruzione compare sulla mappa di e-distribuzione (letta ogni "
                f"{C.RETE_INTERRUZIONI_MIN} minuti) − data di inizio dichiarata: errore fino a una lettura.")
+# (09/12/2026, decisione di Paolo) interruzione chiusa dopo un buco nelle letture (raccolta ferma, come dal 06 al 09/12/2026):
+# la fine è avvenuta in un momento ignoto tra l'ultima lettura in cui compare e la chiusura. Oltre BUCO_MIN minuti tra le due
+# la durata è «non nota»: resta nell'elenco con la durata minima, ma non entra in medie e massimi. Calcolato in lettura dalle
+# colonne che ci sono già (nessuna modifica allo schema): vale anche per le interruzioni raccolte prima di questa regola.
+BUCO_MIN = 4 * C.RETE_INTERRUZIONI_MIN
+NOTA_BUCO = ("Durata non nota: la raccolta di EuGEnio era ferma quando l'interruzione è finita; la durata indicata è "
+             "quella minima (fino all'ultima lettura in cui compariva). Non entra in medie e massimi.")
 
 # ---------------------------------------------------------------------------------------------- regola (contratto)
 LIVELLI = ("VERDE", "GIALLO", "ARANCIONE", "ROSSO")
@@ -131,7 +162,7 @@ def _livello(x) -> str | None:
 
 
 # ---------------------------------------------------------------------------------------------- database
-SCHEMA_VERSIONE = 1
+SCHEMA_VERSIONE = 2
 _SCHEMA = {1: """
 CREATE TABLE IF NOT EXISTS meta (chiave TEXT PRIMARY KEY, valore TEXT);
 CREATE TABLE IF NOT EXISTS province (
@@ -165,6 +196,16 @@ CREATE INDEX IF NOT EXISTS interruzioni_cs_comune ON interruzioni_cs (comune);
 CREATE TABLE IF NOT EXISTS letture (
     quando TEXT PRIMARY KEY, esito TEXT, righe INTEGER, interruzioni INTEGER, nuove INTEGER, chiuse INTEGER,
     durata_s REAL, errore TEXT);
+""", 2: """
+CREATE TABLE IF NOT EXISTS inversioni (
+    mese TEXT, provincia TEXT, periodo TEXT, cod_cp TEXT, nome_cp TEXT, id_trasf TEXT, montante TEXT, inv1 INTEGER,
+    inv5 INTEGER, letto_il TEXT, PRIMARY KEY (mese, provincia, cod_cp, id_trasf, montante));
+CREATE INDEX IF NOT EXISTS inversioni_prov ON inversioni (provincia, mese);
+CREATE INDEX IF NOT EXISTS inversioni_cp ON inversioni (cod_cp);
+CREATE TABLE IF NOT EXISTS inversioni_province (
+    mese TEXT, provincia TEXT, periodo TEXT, letto_il TEXT, n_cabine INTEGER, n_righe INTEGER, PRIMARY KEY (mese, provincia));
+CREATE TABLE IF NOT EXISTS tentativi_inversioni (
+    provincia TEXT PRIMARY KEY, ultimo_tentativo TEXT, esito TEXT, errore TEXT, ultimo_ok TEXT, in_errore_dal TEXT);
 """}
 _blocco_schema = threading.Lock()
 
@@ -473,12 +514,10 @@ def data_richiesta() -> str:
     return dt.datetime.now(ROMA).isoformat(timespec="seconds")
 
 
-def chiama_provincia(cl: httpx.Client, prov: str) -> dict:
-    """comuniServiti di una provincia (ISTAT a 3 cifre). Gettone nuovo a ogni chiamata, mai scritto nei log:
-    gli errori riportano solo codici e stati HTTP."""
-    dr = data_richiesta()
-    r = cl.post(URL_GETTONE, json={"data": f"DataRichiesta:{dr}Provincia:{prov}", "service": "areecritiche"},
-                timeout=30)
+def _chiama_con_gettone(cl: httpx.Client, url: str, messaggio: str, corpo: dict, nome: str) -> dict:
+    """Gettone nuovo dal `tokenservice` (messaggio «DataRichiesta:…Provincia:…» come la pagina), poi POST del corpo con il
+    gettone. **Il gettone non viene mai scritto**: gli errori riportano solo il nome del servizio, codici ed esiti HTTP."""
+    r = cl.post(URL_GETTONE, json={"data": messaggio, "service": "areecritiche"}, timeout=30)
     if r.status_code != 200:
         raise RuntimeError(f"servizio del gettone: HTTP {r.status_code}")
     try:
@@ -488,14 +527,32 @@ def chiama_provincia(cl: httpx.Client, prov: str) -> dict:
         raise RuntimeError("servizio del gettone: risposta non valida") from None
     if str(tk.get("responseCode")) != "0" or not gettone:
         raise RuntimeError(f"gettone rifiutato (codice {tk.get('responseCode')})")
-    r = cl.post(URL_COMUNI_SERVITI, content=json.dumps({"Token": gettone, "DataRichiesta": dr, "Provincia": prov}),
-                headers={"Content-Type": "application/json"}, timeout=60)
+    r = cl.post(url, content=json.dumps({"Token": gettone, **corpo}), headers={"Content-Type": "application/json"},
+                timeout=60)
     del gettone
     if r.status_code != 200:
-        raise RuntimeError(f"comuniServiti: HTTP {r.status_code}")
-    j = r.json()
+        raise RuntimeError(f"{nome}: HTTP {r.status_code}")
+    try:
+        j = r.json()
+    except ValueError:
+        raise RuntimeError(f"{nome}: risposta non JSON") from None
+    if not isinstance(j, dict):
+        raise RuntimeError(f"{nome}: risposta non valida")
     if str(j.get("CodiceEsito", "0")) != "0":
-        raise RuntimeError(f"comuniServiti: esito {j.get('CodiceEsito')} {j.get('DescrizioneEsito') or ''}".strip())
+        raise RuntimeError(f"{nome}: esito {j.get('CodiceEsito')} {j.get('DescrizioneEsito') or ''}".strip())
+    return j
+
+
+def chiama_provincia(cl: httpx.Client, prov: str) -> dict:
+    """comuniServiti di una provincia (ISTAT a 3 cifre). Gettone nuovo a ogni chiamata, mai scritto nei log:
+    gli errori riportano solo codici e stati HTTP. (10/12/2026) Una risposta «OK» senza comuni (`ElencoComuni` nullo o
+    vuoto, vista dal vivo per 099 e 040) è un **errore** della provincia: si ritenta come le altre e la fotografia già
+    salvata resta (prima `_salva_provincia` la cancellava e non scriveva nulla)."""
+    dr = data_richiesta()
+    j = _chiama_con_gettone(cl, URL_COMUNI_SERVITI, f"DataRichiesta:{dr}Provincia:{prov}",
+                            {"DataRichiesta": dr, "Provincia": prov}, "comuniServiti")
+    if not j.get("ElencoComuni"):
+        raise RuntimeError("comuniServiti: risposta senza comuni (esito OK ma ElencoComuni vuoto)")
     return j
 
 
@@ -585,29 +642,13 @@ def aggiorna_saturazione(cl: httpx.Client | None = None, percorso: Path | None =
         except Exception as e:
             log.warning("Comuni gestiti da e-distribuzione non aggiornati: %s", e)
             esito_comuni = f"errore: {type(e).__name__}"
-        ok, falliti = [], {}
-        da_fare = [p["cod"] for p in province]
-        for passo in range(1 + max(0, ripassi)):
-            if not da_fare:
-                break
-            if passo:
-                log.info("Saturazione: nuovo tentativo per %s", ",".join(da_fare))
-                time.sleep(max(pausa, 15 if pausa else 0))
-            rimasti = []
-            for k, prov in enumerate(da_fare):
-                if k:
-                    time.sleep(pausa)
-                try:
-                    j = chiama_provincia(cl, prov)
-                    _salva_provincia(db, prov, j, mese, quando)
-                    ok.append(prov)
-                    falliti.pop(prov, None)
-                except Exception as e:
-                    falliti[prov] = f"{type(e).__name__}: {e}"[:300]
-                    rimasti.append(prov)
-                    with transazione(db):
-                        _segna_errore(db, prov, quando, falliti[prov])
-            da_fare = rimasti
+        def una(prov):
+            _salva_provincia(db, prov, chiama_provincia(cl, prov), mese, quando)
+
+        def errore(prov, testo):
+            with transazione(db):
+                _segna_errore(db, prov, quando, testo)
+        ok, falliti = _giro_province([p["cod"] for p in province], una, errore, pausa, ripassi, "Saturazione")
         with transazione(db):
             if ok:
                 _meta(db, "saturazione_aggiornata", quando)
@@ -615,11 +656,45 @@ def aggiorna_saturazione(cl: httpx.Client | None = None, percorso: Path | None =
                                                              "comuni_ed": esito_comuni}))
         esito = {"province": len(province), "ok": len(ok), "falliti": falliti, "comuni_ed": esito_comuni}
         log.info("Saturazione: %d province su %d, fallite %s", len(ok), len(province), ",".join(falliti) or "nessuna")
+        # (10/12/2026) inversione di flusso nello stesso giro, con le stesse province: un errore qui non tocca la
+        # saturazione né le email (registro a parte, tentativi_inversioni)
+        try:
+            time.sleep(pausa)
+            esito["inversioni"] = _giro_inversioni(cl, db, [p["cod"] for p in province], ora, pausa, ripassi)
+        except Exception as e:
+            log.warning("Inversione di flusso non aggiornata: %s", type(e).__name__)
+            esito["inversioni"] = {"errore": type(e).__name__}
         return esito
     finally:
         db.close()
         if proprio:
             cl.close()
+
+
+def _giro_province(da_fare: list[str], una, errore, pausa: float, ripassi: int, nome: str) -> tuple[list, dict]:
+    """Una chiamata per provincia con la pausa in mezzo; chi fallisce si ritenta alla fine `ripassi` volte (pausa ≥ 15 s).
+    Una provincia che fallisce non ferma le altre. → (riuscite, {provincia: errore})"""
+    ok, falliti = [], {}
+    for passo in range(1 + max(0, ripassi)):
+        if not da_fare:
+            break
+        if passo:
+            log.info("%s: nuovo tentativo per %s", nome, ",".join(da_fare))
+            time.sleep(max(pausa, 15 if pausa else 0))
+        rimasti = []
+        for k, prov in enumerate(da_fare):
+            if k:
+                time.sleep(pausa)
+            try:
+                una(prov)
+                ok.append(prov)
+                falliti.pop(prov, None)
+            except Exception as e:
+                falliti[prov] = f"{type(e).__name__}: {e}"[:300]
+                rimasti.append(prov)
+                errore(prov, falliti[prov])
+        da_fare = rimasti
+    return ok, falliti
 
 
 def _salva_provincia(db, prov: str, j: dict, mese: str, quando: str) -> None:
@@ -635,6 +710,8 @@ def _salva_provincia(db, prov: str, j: dict, mese: str, quando: str) -> None:
                           str(t.get("CodiceMontante") or ""), str(t.get("IdSezioneATMT") or ""),
                           _livello(t.get("LivSaturTraformatore")) or str(t.get("LivSaturTraformatore") or ""),
                           quando))
+    if not comuni:              # (10/12/2026) mai cancellare la fotografia per una risposta vuota: è un errore
+        raise RuntimeError("comuniServiti: risposta senza comuni")
     with transazione(db):
         # una fotografia per mese: l'ultima lettura riuscita del mese sostituisce quella di prima
         db.execute("DELETE FROM saturazione WHERE mese=? AND provincia=?", (mese, prov))
@@ -667,6 +744,115 @@ def segna_giro_fallito(errore: str, ora: dt.datetime | None = None, percorso: Pa
         return len(prov)
     finally:
         db.close()
+
+
+# ---------------------------------------------------------------------------------------------- inversione di flusso
+def periodo_trimestre(ora: dt.datetime) -> str:
+    """Periodo «MM/AAAA» che la pagina delle Aree critiche chiede per il trimestre in corso (aree-critiche.js,
+    setDataTrimestri(getMonth())): gen–mar → 09 dell'anno prima, apr–giu → 12 dell'anno prima, lug–set → 03, ott–dic → 06."""
+    y, m = ora.year, ora.month - 1
+    return {0: f"09/{y - 1}", 1: f"12/{y - 1}", 2: f"03/{y}", 3: f"06/{y}"}[m // 3]
+
+
+def anno_riferimento(periodo: str | None) -> int | None:
+    """Anno a cui si riferisce l'inversione: l'anno precedente al periodo («06/2026» → 2025; decisione del 10/12/2026)."""
+    m = re.fullmatch(r"\d{2}/(\d{4})", str(periodo or ""))
+    return int(m.group(1)) - 1 if m else None
+
+
+def _norm_codice(x) -> str:
+    """Codice di trasformatore o montante confrontabile: maiuscolo, senza spazi, senza zeri iniziali se è un numero."""
+    t = str(x if x is not None else "").strip().upper()
+    return str(int(t)) if t.isdigit() else t
+
+
+def _si(x) -> int:
+    return 1 if str(x or "").strip().upper() == "S" else 0
+
+
+def chiama_inversioni(cl: httpx.Client, prov: str, periodo: str) -> list[dict]:
+    """livelloCP.NTH di una provincia: una riga per sezione AT/MT (Codice, Descrizione, IdTrasf, Montante, InvFlusso1,
+    InvFlusso5). Gettone nuovo con il messaggio «DataRichiesta:…Periodo:…Provincia:…», mai scritto. Senza righe → errore."""
+    dr = data_richiesta()
+    j = _chiama_con_gettone(cl, URL_LIVELLO_CP, f"DataRichiesta:{dr}Periodo:{periodo}Provincia:{prov}",
+                            {"DataRichiesta": dr, "Periodo": periodo, "Provincia": prov}, "livelloCP")
+    cp = (j.get("CabinePrimarie") or {}).get("CabinaPrimaria") if isinstance(j.get("CabinePrimarie"), dict) else None
+    if isinstance(cp, dict):          # un solo elemento: oggetto invece di elenco
+        cp = [cp]
+    righe = [r for r in (cp or []) if isinstance(r, dict) and str(r.get("Codice") or "").strip()]
+    if not righe:
+        raise RuntimeError("livelloCP: risposta senza cabine (esito OK ma CabinaPrimaria vuoto)")
+    return righe
+
+
+def _salva_inversioni(db, prov: str, righe: list[dict], mese: str, periodo: str, quando: str) -> None:
+    valori = {}
+    for r in righe:
+        k = (str(r.get("Codice")).strip().upper(), str(r.get("IdTrasf") or "").strip(), str(r.get("Montante") or "").strip())
+        valori[k] = (mese, prov, periodo, k[0], (r.get("Descrizione") or "").strip() or None, k[1], k[2],
+                     _si(r.get("InvFlusso1")) or _si(r.get("InvFlusso5")), _si(r.get("InvFlusso5")), quando)
+    with transazione(db):
+        # una fotografia per mese e provincia, come la saturazione
+        db.execute("DELETE FROM inversioni WHERE mese=? AND provincia=?", (mese, prov))
+        db.executemany("INSERT OR REPLACE INTO inversioni VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", list(valori.values()))
+        db.execute("INSERT OR REPLACE INTO inversioni_province VALUES (?, ?, ?, ?, ?, ?)",
+                   (mese, prov, periodo, quando, len({k[0] for k in valori}), len(valori)))
+        db.execute("""INSERT INTO tentativi_inversioni VALUES (?, ?, 'ok', NULL, ?, NULL)
+            ON CONFLICT (provincia) DO UPDATE SET ultimo_tentativo=excluded.ultimo_tentativo, esito='ok',
+              errore=NULL, ultimo_ok=excluded.ultimo_ok, in_errore_dal=NULL""", (prov, quando, quando))
+
+
+def _segna_errore_inversioni(db, prov: str, quando: str, errore: str) -> None:
+    db.execute("""INSERT INTO tentativi_inversioni VALUES (?, ?, 'errore', ?, NULL, ?)
+        ON CONFLICT (provincia) DO UPDATE SET ultimo_tentativo=excluded.ultimo_tentativo, esito='errore',
+          errore=excluded.errore, in_errore_dal=COALESCE(in_errore_dal, excluded.in_errore_dal)""",
+               (prov, quando, errore, quando))
+
+
+def _giro_inversioni(cl: httpx.Client, db, province: list[str], ora: dt.datetime, pausa: float, ripassi: int) -> dict:
+    quando, mese, periodo = iso(ora), ora.strftime("%Y-%m"), periodo_trimestre(ora)
+
+    def una(prov):
+        _salva_inversioni(db, prov, chiama_inversioni(cl, prov, periodo), mese, periodo, quando)
+
+    def errore(prov, testo):
+        with transazione(db):
+            _segna_errore_inversioni(db, prov, quando, testo)
+    ok, falliti = _giro_province(list(province), una, errore, pausa, ripassi, "Inversione di flusso")
+    with transazione(db):
+        if ok:
+            _meta(db, "inversioni_aggiornate", quando)
+        _meta(db, "inversioni_ultimo_giro", json.dumps({"quando": quando, "periodo": periodo, "ok": len(ok),
+                                                         "falliti": falliti}))
+    log.info("Inversione di flusso (periodo %s): %d province su %d, fallite %s", periodo, len(ok), len(province),
+             ",".join(falliti) or "nessuna")
+    return {"periodo": periodo, "anno_riferimento": anno_riferimento(periodo), "ok": len(ok), "falliti": falliti}
+
+
+def aggiorna_inversioni(cl: httpx.Client | None = None, percorso: Path | None = None, pausa: float | None = None,
+                        ora: dt.datetime | None = None, ripassi: int = 2) -> dict:
+    """Solo l'inversione di flusso (comando a mano `rete-inversioni`): province già nel database, altrimenti l'elenco
+    di e-distribuzione. Di notte gira dentro `aggiorna_saturazione`."""
+    pausa = C.RETE_PAUSA_S if pausa is None else pausa
+    ora = ora or adesso()
+    proprio = cl is None
+    cl = cl or client()
+    db = connetti(percorso)
+    try:
+        province = [r[0] for r in db.execute("SELECT cod FROM province ORDER BY cod")]
+        if not province:
+            try:
+                cl.get(PAGINA_AREE, timeout=30)
+            except Exception as e:
+                log.warning("Pagina delle Aree critiche non raggiungibile: %s", type(e).__name__)
+            province = [p["cod"] for p in leggi_province(cl)]
+        if not province:
+            raise RuntimeError("elenco delle province vuoto")
+        return _giro_inversioni(cl, db, province, ora, pausa, ripassi)
+    finally:
+        db.close()
+        if proprio:
+            cl.close()
 
 
 def province_ferme(ore: float | None = None, ora: dt.datetime | None = None, percorso: Path | None = None) -> list[str]:
@@ -782,7 +968,8 @@ def _chiave_saturazione(db) -> tuple:
         ma = ap.stat().st_mtime
     except OSError:
         ma = 0
-    return (str(C.RETE_DB), _meta(db, "saturazione_aggiornata"), _meta(db, "comuni_ed_aggiornati"), mr, ma)
+    return (str(C.RETE_DB), _meta(db, "saturazione_aggiornata"), _meta(db, "comuni_ed_aggiornati"),
+            _meta(db, "inversioni_aggiornate"), mr, ma)
 
 
 def stato_saturazione(db) -> dict:
@@ -848,7 +1035,79 @@ def _calcola_saturazione(db) -> dict:
         "SELECT istat, nome, regione_cod FROM comuni_ed WHERE istat IS NOT NULL")}
     return {"cabine": cabine, "comuni": per_comune, "nomi": nomi_comuni, "non_concessionari": non_conc, "in_parte": in_parte,
             "ed": ed_nomi, "ana": ana, "prov_reg": prov_reg, "data_prov": data_prov,
-            "data": max(data_prov.values()) if data_prov else None}
+            "data": max(data_prov.values()) if data_prov else None, "inversioni": _inversioni_attuali(db)}
+
+
+# ---------------------------------------------------------------------------------------------- inversione: letture
+ORDINE_INV = {None: 0, "1%": 1, "5%": 2}
+
+
+def _livello_inv(inv1, inv5) -> str | None:
+    return "5%" if inv5 else ("1%" if inv1 else None)
+
+
+def _peggiore(valori) -> str | None:
+    return max(valori, key=lambda v: ORDINE_INV[v], default=None)
+
+
+def _inversioni_attuali(db) -> dict:
+    """Fotografia attuale dell'inversione (ultimo mese riuscito di ogni provincia): {cod_cp: {nome, periodo, anno, data,
+    sezioni: {(trasf, montante) normalizzati: {id_trasf, montante, inversione}}}}; {} se le tabelle non ci sono ancora
+    (database della versione 1, prima del primo giro del worker aggiornato)."""
+    try:
+        righe = db.execute("""WITH u AS (SELECT provincia, MAX(mese) AS mese FROM inversioni_province GROUP BY provincia)
+            SELECT i.*, p.letto_il AS data FROM inversioni i JOIN u ON i.provincia=u.provincia AND i.mese=u.mese
+            JOIN inversioni_province p ON p.provincia=i.provincia AND p.mese=i.mese""").fetchall()
+    except sqlite3.OperationalError:
+        return {}
+    out: dict[str, dict] = {}
+    for r in righe:
+        c = out.setdefault(r["cod_cp"], {"nome": r["nome_cp"], "periodo": r["periodo"], "data": r["data"], "sezioni": {}})
+        if (r["data"] or "") > (c["data"] or ""):
+            c.update(data=r["data"], periodo=r["periodo"])
+        k = (_norm_codice(r["id_trasf"]), _norm_codice(r["montante"]))
+        v = _livello_inv(r["inv1"], r["inv5"])
+        prima = c["sezioni"].get(k)
+        if not prima or ORDINE_INV[v] > ORDINE_INV[prima["inversione"]]:
+            c["sezioni"][k] = {"id_trasf": r["id_trasf"], "montante": r["montante"], "inversione": v}
+    for c in out.values():
+        c["anno"] = anno_riferimento(c["periodo"])
+    return out
+
+
+def _campi_inversione(inv: dict | None) -> dict:
+    """Proprietà della cabina: inversione peggiore tra le sue sezioni AT/MT e quante sezioni ce l'hanno."""
+    if not inv:
+        return {"inversione": None, "inversione_letta": False, "sezioni_inversione": None, "sezioni_inversione_5": None,
+                "sezioni_inversione_lette": None, "anno_inversione": None, "data_inversione": None}
+    sez = [x["inversione"] for x in inv["sezioni"].values()]
+    return {"inversione": _peggiore(sez), "inversione_letta": True,
+            "sezioni_inversione": sum(1 for x in sez if x), "sezioni_inversione_5": sum(1 for x in sez if x == "5%"),
+            "sezioni_inversione_lette": len(sez), "anno_inversione": inv["anno"], "data_inversione": inv["data"]}
+
+
+def _abbina_inversioni(inv: dict | None, cod_trasf, montanti: list[dict]) -> tuple[str | None, str | None]:
+    """Abbinamento di un trasformatore della saturazione con le sezioni dell'inversione della stessa cabina
+    (NOTA_ABBINAMENTO_INV). Scrive `inversione` e `inversione_abbinata` in ogni montante; → (inversione del
+    trasformatore, livello dell'abbinamento: "trasformatore" | "cabina" | None se la cabina non è stata letta)."""
+    if not inv:
+        for m in montanti:
+            m.update(inversione=None, inversione_abbinata=None)
+        return None, None
+    t = _norm_codice(cod_trasf)
+    sue = {k[1]: v["inversione"] for k, v in inv["sezioni"].items() if k[0] == t}
+    if sue:
+        val, liv = _peggiore(sue.values()), "trasformatore"
+    else:           # trasformatore non ritrovato: dato peggiore della cabina, dichiarato
+        val, liv = _peggiore(v["inversione"] for v in inv["sezioni"].values()), "cabina"
+    for m in montanti:
+        chiavi = [_norm_codice(m.get("id_sezione")), _norm_codice(m.get("cod_montante"))]
+        trovato = next((c for c in chiavi if c and c in sue), None)
+        if trovato is not None:
+            m.update(inversione=sue[trovato], inversione_abbinata="montante")
+        else:
+            m.update(inversione=val, inversione_abbinata=liv)
+    return val, liv
 
 
 def _regioni_comuni(comuni, s) -> set:
@@ -873,7 +1132,7 @@ def _risposta(dati, max_age: int) -> JSONResponse:
     return JSONResponse(dati, headers={"Cache-Control": f"public, max-age={max_age}"})
 
 
-def _proprieta_cabina(cab: dict | None, rac: dict | None) -> dict:
+def _proprieta_cabina(cab: dict | None, rac: dict | None, inv: dict | None = None) -> dict:
     rac = rac or {}
     p = {k: rac.get(k) for k in CAMPI_RACCORDO if k not in ("lat", "lon")}
     if cab:
@@ -884,6 +1143,7 @@ def _proprieta_cabina(cab: dict | None, rac: dict | None) -> dict:
     p["livello"] = cab["livello"] if cab else None
     p["trasf"] = cab["trasf"] if cab else {l: 0 for l in LIVELLI}
     p["data_saturazione"] = cab["data"] if cab else None
+    p.update(_campi_inversione(inv))         # (10/12/2026) inversione di flusso
     return p
 
 
@@ -905,11 +1165,12 @@ def cabine_geojson(regione: str | None = None) -> dict:
         if not rac or rac.get("lat") is None or rac.get("lon") is None:
             senza += 1
             continue
+        inv = s["inversioni"].get(cp) if cp else None
         feat.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [rac["lon"], rac["lat"]]},
-                     "properties": _proprieta_cabina(cab, rac)})
+                     "properties": _proprieta_cabina(cab, rac, inv)})
     return {"type": "FeatureCollection", "features": feat, "senza_posizione": senza,
-            "data_saturazione": s["data"], "regione": regione,
-            "attribuzione": f"{LICENZE['posizioni_cabine']['attribuzione']}; {FONTE_ED}; "
+            "data_saturazione": s["data"], "regione": regione, **_testata_inversione(s),
+            "attribuzione": f"{LICENZE['posizioni_cabine']['attribuzione']}; {FONTE_ED}; {FONTE_INV}; "
                             f"{LICENZE['codici_gse']['attribuzione']}",
             "licenza": LICENZE["posizioni_cabine"]["licenza"], "licenze": LICENZE}
 
@@ -963,7 +1224,10 @@ def cabine_comune(istat: str) -> dict:
     for cp, c in cab.items():
         info = s["cabine"].get(cp)
         rac = per_cp.get(cp)
-        p = _proprieta_cabina(info, rac)
+        inv = s["inversioni"].get(cp)
+        p = _proprieta_cabina(info, rac, inv)
+        for t in c["trasformatori"].values():          # (10/12/2026) inversione per trasformatore e montante
+            t["inversione"], t["inversione_abbinata"] = _abbina_inversioni(inv, t["cod_trasf"], t["montanti"])
         p.update(lat=(rac or {}).get("lat"), lon=(rac or {}).get("lon"),
                  trasformatori_del_comune=list(c["trasformatori"].values()))
         out.append(p)
@@ -981,8 +1245,25 @@ def cabine_comune(istat: str) -> dict:
                           else {"trasf": {l: 0 for l in LIVELLI}, **classe_comune({})}),
             "data_saturazione": (crit or {}).get("data") or s["data_prov"].get(istat[:3]),
             "cabine": out, "regola": REGOLA, "fonte": FONTE_ED,
+            # (10/12/2026) cabine che servono il comune con almeno una sezione AT/MT in inversione di flusso
+            "inversione_flusso": {
+                "cabine": sum(1 for x in out if x.get("inversione")),
+                "cabine_5": sum(1 for x in out if x.get("inversione") == "5%"),
+                "cabine_lette": sum(1 for x in out if x.get("inversione_letta")),
+                "sezioni": sum(x.get("sezioni_inversione") or 0 for x in out),
+                "sezioni_5": sum(x.get("sezioni_inversione_5") or 0 for x in out),
+                "sezioni_lette": sum(x.get("sezioni_inversione_lette") or 0 for x in out),
+                **_testata_inversione(s), "nota": NOTA_INV, "abbinamento": NOTA_ABBINAMENTO_INV, "fonte": FONTE_INV},
             "attribuzione_posizioni": LICENZE["posizioni_cabine"]["attribuzione"],
             "licenza_posizioni": LICENZE["posizioni_cabine"]["licenza"], "licenze": LICENZE}
+
+
+def _testata_inversione(s: dict) -> dict:
+    """Data della lettura e anno di riferimento dell'inversione nella fotografia attuale (il più recente)."""
+    inv = s.get("inversioni") or {}
+    ultima = max(inv.values(), key=lambda c: c["data"] or "", default=None)
+    return {"data_inversione": ultima["data"] if ultima else None,
+            "anno_inversione": ultima["anno"] if ultima else None}
 
 
 def _nomi(db, ana: dict) -> dict:
@@ -992,9 +1273,28 @@ def _nomi(db, ana: dict) -> dict:
     return out
 
 
+def durata_incerta(r) -> bool:
+    """Chiusa dopo un buco nelle letture di più di BUCO_MIN minuti: fine (e durata) non nota."""
+    if r["chiusa_il"] is None:
+        return False
+    buco = _minuti(r["ultima_lettura"], r["chiusa_il"])
+    return buco is not None and buco > BUCO_MIN
+
+
 def _interruzione(r, ora: dt.datetime, nomi: dict) -> dict:
     attiva = r["chiusa_il"] is None
     fine = iso(ora) if attiva else r["ultima_lettura"]
+    incerta = durata_incerta(r)
+    durata = _minuti(r["data_interruzione"], fine)
+    extra = {"durata_incerta": incerta}
+    if incerta:
+        extra.update(durata_almeno_min=durata, nota=NOTA_BUCO)
+        durata = None
+    return {**_interruzione_campi(r, nomi), "attiva": attiva,
+            ("durata_finora_min" if attiva else "durata_min"): durata, **extra}
+
+
+def _interruzione_campi(r, nomi: dict) -> dict:
     return {"id": r["id_interruzione"], "comune": r["comune"],
             "nome_comune": nomi.get(r["comune"] or ""),
             "comuni": [c for c in (r["comuni"] or "").split(";") if c],
@@ -1002,8 +1302,7 @@ def _interruzione(r, ora: dt.datetime, nomi: dict) -> dict:
             "codice_causa": r["causa_interruzione"], "clienti": r["num_cli_disalim"], "cabine_secondarie": r["n_cs"],
             "inizio": r["data_interruzione"], "ripristino_previsto": r["data_prev_ripristino"],
             "ripristino_testo": r["prev_ripristino_testo"], "aggiornato_fonte": r["aggiornato_fonte"],
-            "prima_lettura": r["prima_lettura"], "ultima_lettura": r["ultima_lettura"], "chiusa_il": r["chiusa_il"],
-            "attiva": attiva, ("durata_finora_min" if attiva else "durata_min"): _minuti(r["data_interruzione"], fine)}
+            "prima_lettura": r["prima_lettura"], "ultima_lettura": r["ultima_lettura"], "chiusa_il": r["chiusa_il"]}
 
 
 def interruzioni_attive(regione: str | None = None, bbox: tuple | None = None) -> dict:
@@ -1096,14 +1395,18 @@ def interruzioni_comune(istat: str, da: str | None = None, a: str | None = None)
         sel.append((m, r))
 
     def _somma(gruppo):
-        chiuse = [_minuti(r["data_interruzione"], r["ultima_lettura"]) for _, r in gruppo if r["chiusa_il"]]
+        # (09/12/2026) le chiuse dopo un buco nelle letture non entrano in medie e massimi: si contano a parte
+        incerte = sum(1 for _, r in gruppo if durata_incerta(r))
+        chiuse = [_minuti(r["data_interruzione"], r["ultima_lettura"]) for _, r in gruppo
+                  if r["chiusa_il"] and not durata_incerta(r)]
         chiuse = [d for d in chiuse if d is not None]
         cause = [(r["causa_disalimentazione"] or "").lower() for _, r in gruppo]
         return {"n": len(gruppo), "guasti": sum("guasto" in c for c in cause),
                 "programmati": sum("programm" in c for c in cause),
                 "clienti": sum(int(r["clienti_comune"] or 0) for _, r in gruppo),
                 "durata_media_min": round(sum(chiuse) / len(chiuse)) if chiuse else None,
-                "durata_max_min": max(chiuse) if chiuse else None}
+                "durata_max_min": max(chiuse) if chiuse else None,
+                "durata_non_nota": incerte}
 
     mesi: dict[str, list] = {}
     for m, r in sel:
@@ -1127,7 +1430,8 @@ def interruzioni_comune(istat: str, da: str | None = None, a: str | None = None)
             "per_causa": per_causa, "per_codice_causa": per_codice,
             "attive": [_voce(r) for _, r in sel if r["chiusa_il"] is None],
             "ultime": [_voce(r) for _, r in sel[:50]],
-            "nota_durata": NOTA_DURATA + " Le medie e i massimi contano solo le interruzioni chiuse.",
+            "nota_durata": NOTA_DURATA + " Le medie e i massimi contano solo le interruzioni chiuse con la durata nota.",
+            "nota_buco": NOTA_BUCO,
             "nota_clienti": "clienti disalimentati nel comune: massimo visto per ogni cabina secondaria, sommato",
             "fonte": FONTE_ED, "licenze": {"e-distribuzione": LICENZE["e-distribuzione"]}}
 
@@ -1135,7 +1439,10 @@ def interruzioni_comune(istat: str, da: str | None = None, a: str | None = None)
 def stato() -> dict:
     p = C.RETE_DB
     out = {"saturazione_aggiornata": None, "interruzioni_aggiornate": None, "attive": 0, "province_mancanti": [],
-             "province_non_aggiornate": {}, "raccolta_dal": None}
+             "province_non_aggiornate": {}, "raccolta_dal": None,
+             "inversione_flusso": {"aggiornata": None, "periodo": None, "anno_riferimento": None, "province_mancanti": [],
+                                   "province_non_aggiornate": {}, "fonte": FONTE_INV, "nota": NOTA_INV,
+                                   "abbinamento": NOTA_ABBINAMENTO_INV}}
     if p.exists():
         db = _db()
         try:
@@ -1143,6 +1450,22 @@ def stato() -> dict:
             con_dato = {r[0] for r in db.execute("SELECT DISTINCT provincia FROM saturazione_province")}
             tent = {r["provincia"]: r for r in db.execute("SELECT * FROM tentativi_province")}
             non_agg = {c: tent[c]["ultimo_ok"] for c in prov if c in tent and tent[c]["esito"] != "ok" and c in con_dato}
+            try:        # (10/12/2026) tabelle dello schema 2: mancano finché il worker aggiornato non gira
+                inv_prov = {r["provincia"]: r for r in db.execute(
+                    """WITH u AS (SELECT provincia, MAX(mese) AS mese FROM inversioni_province GROUP BY provincia)
+                       SELECT p.* FROM inversioni_province p JOIN u ON p.provincia=u.provincia AND p.mese=u.mese""")}
+                tent_inv = {r["provincia"]: r for r in db.execute("SELECT * FROM tentativi_inversioni")}
+            except sqlite3.OperationalError:
+                inv_prov, tent_inv = {}, {}
+            periodo = max((r["periodo"] for r in inv_prov.values() if r["periodo"]),
+                          key=lambda x: (x[3:], x[:2]), default=None)
+            out["inversione_flusso"] = {
+                "aggiornata": _meta(db, "inversioni_aggiornate"), "periodo": periodo,
+                "anno_riferimento": anno_riferimento(periodo),
+                "province_mancanti": [c for c in prov if c not in inv_prov],
+                "province_non_aggiornate": {c: tent_inv[c]["ultimo_ok"] for c in prov if c in tent_inv
+                                            and tent_inv[c]["esito"] != "ok" and c in inv_prov},
+                "fonte": FONTE_INV, "nota": NOTA_INV, "abbinamento": NOTA_ABBINAMENTO_INV}
             out.update(saturazione_aggiornata=_meta(db, "saturazione_aggiornata"),
                          interruzioni_aggiornate=_meta(db, "interruzioni_aggiornate"),
                          attive=db.execute("SELECT COUNT(*) FROM interruzioni WHERE chiusa_il IS NULL").fetchone()[0],
@@ -1158,6 +1481,8 @@ def stato() -> dict:
     out.update(intervallo_interruzioni_min=C.RETE_INTERRUZIONI_MIN, regola=REGOLA, nota_servito_in_parte=NOTA_IN_PARTE, nota_durata=NOTA_DURATA,
                  fonti={"interruzioni": URL_INTERRUZIONI.rsplit("/query", 1)[0],
                         "saturazione": "e-distribuzione, mappa delle Aree critiche (servizio comuniServiti)",
+                        "inversione_flusso": "e-distribuzione, mappa delle Aree critiche (servizio livelloCP, sezioni "
+                                             "AT/MT con inversione del flusso)",
                         "comuni_gestiti": URL_COMUNI_ED.rsplit("/query", 1)[0],
                         "province": URL_PROVINCE.rsplit("/query", 1)[0],
                         "pagina_aree_critiche": PAGINA_AREE,
