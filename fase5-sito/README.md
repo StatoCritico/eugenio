@@ -137,6 +137,11 @@ insieme le due metà» e «Riallinea le due metà» (e il parametro `insieme`, c
 dopo le due metà, prima del collegamento. La nota «La pagina è divisa…» e la legenda delle zone delle metà stanno su una
 riga sola (`.carichi-riga-meta`) prima delle due metà. Prova: `test_pagina_unica_che_scorre`.
 
+**Due metà allineate** (10/12/2026, 12:39, Paolo: lo zoom le disallineava; `?v=20261210d`, release `v2026.12.10d`): i
+pezzi corrispondenti (figli diretti di `#carichi-lato` e `#carichi-lato-2`) hanno il `min-height` del più alto dei due
+(`allineaMeta()`, rifatto con ResizeObserver e MutationObserver); `.stato-carichi` per classe e non più per id (a destra
+4 px di margine in meno). Prova: `test_meta_allineate_dopo_lo_zoom`.
+
 ## Flussi e carichi elettrici e «Scorri insieme le due metà» (10/12/2026, `?v=20261210a`, release `v2026.12.10`)
 
 - **Nome** (Paolo, 10/12 alle 08:34): Statistiche › «Carichi elettrici nazionali» diventa **«Flussi e carichi elettrici»**

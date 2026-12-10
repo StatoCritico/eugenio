@@ -536,6 +536,34 @@ def test_pagina_unica_che_scorre(browser, base, dati):
     assert pg.evaluate("document.documentElement.scrollWidth") <= 376 and errori == []
 
 
+def test_meta_allineate_dopo_lo_zoom(browser, base, dati):
+    """(10/12/2026, 12:39, Paolo) zoom in un grafico di una metà: legende e note cambiano altezza da una parte sola, ma i
+    titoli delle sezioni corrispondenti restano alla stessa altezza nelle due metà."""
+    pg, errori = _due(browser, base, dati, "?zona2=SICI&da2=2026-01-01")
+    cima = lambda sel: pg.eval_on_selector(sel, "(e) => e.getBoundingClientRect().top")
+    titoli = ["titolo-riepilogo", "titolo-profilo", "titolo-durata", "titolo-assoluti", "titolo-fonti"]
+    def scarti():
+        pg.wait_for_timeout(250)
+        return [abs(cima(f"#{t}") - cima(f"#{t}-2")) for t in titoli]
+    assert max(scarti()) < 1.5
+    g = pg.locator("#grafico-assoluti svg.zoom-proprio")
+    g.scroll_into_view_if_needed()
+    b = g.bounding_box()
+    pg.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+    for _ in range(6):
+        pg.mouse.wheel(0, -300)
+        pg.wait_for_timeout(60)
+    assert max(scarti()) < 1.5
+    # una sezione che si accorcia: le due tornano più basse insieme
+    pg.evaluate("document.getElementById('titolo-fonti').closest('section').querySelector('.aiuto').textContent += ' ' + 'parola '.repeat(80)")
+    alta = pg.eval_on_selector("#titolo-fonti-2", "(e) => e.closest('section').offsetHeight")
+    assert max(scarti()) < 1.5
+    pg.evaluate("(() => { const p = document.getElementById('titolo-fonti').closest('section').querySelector('.aiuto'); p.textContent = p.textContent.replace(/( parola)+ $/, ''); })()")
+    pg.wait_for_timeout(250)
+    assert pg.eval_on_selector("#titolo-fonti-2", "(e) => e.closest('section').offsetHeight") <= alta and max(scarti()) < 1.5
+    assert errori == []
+
+
 def test_energia_rinnovabile(browser, base, dati):
     """(22/11/2026 c, Paolo) sesto riquadro di «Valori del periodo»: energia da fonti rinnovabili e quota sulla
     produzione nazionale (e sulla richiesta dell'Italia); sempre dell'Italia e per tutte le fonti, anche spente."""
