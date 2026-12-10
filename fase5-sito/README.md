@@ -120,6 +120,18 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Ortofoto della Regione Toscana «da confermare» (10/12/2026, richiesta di Paolo; versione da fissare alla riunione dei rami)
+
+- La fonte `toscana2023` (Ortofoto 2023, 20 cm, WMS Geoscopio con copia sul server) ora è «da confermare» come la RER
+  2023-24: le schede RNDT dicono CC BY 4.0, una vecchia pagina della Regione CC BY-NC-ND 3.0 (dettagli e lettera nel
+  README della fase 10). Le pagine con la casella della fonte la mostrano già da sole come «(licenza da confermare)» e
+  aggiungono «uso tramite il server di EuGEnio in attesa di conferma della fonte» sotto la mappa, nelle immagini e nei
+  report (dallo `stato` in `/api/ortofoto/fonti`); la citazione è «Ortofoto 2023 © Regione Toscana – CC BY 4.0 (da
+  confermare)».
+- Testi fissi aggiornati: `ortofoto.html` (piede: «Ortofoto 2023 © Regione Toscana (CC BY 4.0, da confermare)»; passo 4
+  «Licenze e regole» con la voce **Toscana** accanto all'Emilia-Romagna) e `sitografia.html` (voce «Ortofoto regionali»).
+  Nessuna voce di Novità e nessuna versione nuova del sito in questo ramo.
+
 ## Modelli 3D: nota che segue la vista, parole per il DBSN, OSM in arrivo (01/12/2026; versione dal coordinatore)
 
 - `edificio3d.js`: le risposte di `/api/edifici/osm` si tengono **per cella** (`stato.osm.risposte`: sagome, LiDAR,

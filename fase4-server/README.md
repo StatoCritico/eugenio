@@ -253,6 +253,13 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   trasparente con `X-Ortofoto-Vuota: 1`**, anche se era già nella copia su disco (la copia si corregge da sola); la pagina
   passa alla fonte successiva come per la RER senza immagini. L'indirizzo pubblicato delle tessere di queste fonti ha
   `?s=1` (browser e Cloudflare non riusano le tessere bianche di prima). Test `test_segnaposto_della_toscana_diventa_vuoto`.
+- **Toscana 2023 con campioni veri** (10/12/2026): `tests/campioni/ortofoto_toscana/` ha il GetCapabilities del servizio
+  OFC_RT (`getcapabilities_owsofc_rt.xml`), una tessera vera di Firenze, piazza del Duomo (zoom 17, JPEG di 22 kB) e il
+  segnaposto vero di Bagno di Romagna (JPEG bianco di 1.700 byte con la scritta della fonte; uguale byte per byte a quelli
+  di Bologna e del mare davanti a Livorno), scaricati dal container il 10/12/2026. Prove `test_toscana_toml_da_confermare_e_citazione`,
+  `test_toscana_getcapabilities_vera` (strato `rt_ofc.5k23.32bit` RGB, EPSG:3857, AccessConstraints e Fees «none»),
+  `test_toscana_tessere_vere_foto_e_segnaposto` (la foto va in copia com'è, il segnaposto diventa vuoto, nessuna delle
+  due è una scacchiera) e `test_toscana_spenta_con_solo_confermate`.
 - **Quote dei corpi fuori dai DTM regionali** (`servizio/terreno.py`, `servizio/edifici_osm.py`): `quote_punti(...,
   ripiego=True)` dà ai punti fuori dai DTM regionali la quota del **Copernicus DEM 90 m** (`quote_copernicus`: una finestra
   sola attorno ai punti, bilineare, le stesse quote delle tessere `/api/terreno`); `con_quote` la usa per le sagome
@@ -732,6 +739,18 @@ pagina delle Aree critiche (biscotti), elenco delle province, comuni gestiti, po
 oggi risponde 500: `province_mancanti`, la pagina dice «dato non disponibile»). **Il gettone non viene mai scritto**:
 né nei log (httpx registra solo l'indirizzo), né negli errori (solo codici e stati HTTP), né nel database. ~110 province
 in ~10 minuti. Se il giro si ferma prima delle province (elenco non letto), tutte le province note contano come fallite.
+
+**Inversione di flusso** (ricerca del 10/12/2026, **non ancora letta dal worker**): `comuniServiti` non ha campi
+sull'inversione. Il dato sta in un altro servizio della stessa pagina, quello della scheda «Sezioni AT/MT con inversione
+del flusso di energia» (`aree-critiche.js`, `selLivelloCP`): POST
+`https://xs-portale-pubblico-api-mngmt.de-c1.eu1.cloudhub.io/aui/v1/AreeCritiche/livelloCP.NTH` con
+`{Token, DataRichiesta, Periodo: "MM/AAAA", Provincia}` (gettone dallo stesso `tokenservice`, messaggio
+`DataRichiesta:…Periodo:…Provincia:…`). Risposta `CabinePrimarie.CabinaPrimaria[]` con `Codice` (codice della cabina,
+stesso formato di `CodCabinaPrimaria`), `Descrizione`, `IdTrasf`, `Montante`, `InvFlusso1` e `InvFlusso5` («S»/«N»:
+inversione verso la RTN per almeno l'1 % e il 5 % delle ore dell'anno solare precedente, TICA art. 4.2 lett. c). Campione
+vero (Rimini, provato dal container il 10/12/2026, senza gettone):
+`tests/campioni/rete/livelloCP_NTH_099_periodo_06-2026.json`. Lo stesso elenco per tutta Italia è nel PDF annuale
+`/content/dam/e-distribuzione/documenti/aree_critiche/Inversioni_di_flusso_2025.pdf` della pagina.
 
 **Criticità** (`rete.classe_comune`, copia identica di `fase7-territorio/territorio/cabine.py` del ramo dei dati, **da
 unificare**): trasformatori distinti (cabina, trasformatore) che servono il comune, L = livello più alto, q = quota con L;
@@ -1506,7 +1525,7 @@ dichiarazioni).
 
 - **`servizio/ortofoto.py`** – proxy delle ortofoto. Le fonti stanno nei TOML di `fase10-edifici3d/ortofoto/` (uno per
   regione; nell'immagine in `/app/ortofoto_fonti`): RER 2023-24 (WMS `rer2023_24_rgb`, strato `RER2023_24_RGB`, stato
-  «da confermare» finché la Regione non risponde), Toscana 2023 (CC BY 4.0, confermata), Sentinel-2 cloudless 2016 (EOX,
+  «da confermare» finché la Regione non risponde), Toscana 2023 (CC BY 4.0; dal 10/12/2026 «da confermare»: schede RNDT CC BY 4.0, vecchia pagina della Regione CC BY-NC-ND 3.0, conferma da chiedere a contatto.cartografia@regione.toscana.it, lettera in `documenti/LETTERA_TOSCANA_ORTOFOTO_2026-12-10.md`), Sentinel-2 cloudless 2016 (EOX,
   CC BY 4.0) e WMS del Geoportale Nazionale (AGEA 2012, **solo dal vivo**, `cache = false`, mai nei report). Il proxy
   rifiuta all'avvio le fonti con indirizzi esclusi (Google, Esri, Bing, EOX 2018+, WMS AGEA). Copia su disco in
   `/dati/ortofoto/<fonte>/<z>/<x>/<y>.jpg` (`ORTOFOTO_GIORNI`, `ORTOFOTO_MAX_GB`, pulizia delle più vecchie), ritmo verso

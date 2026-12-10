@@ -1,0 +1,165 @@
+{
+ "DataRichiesta": "2026-12-10T07:37:05+01:00",
+ "DataRisposta": "2026-12-10 07:37:06",
+ "CodiceEsito": "0",
+ "DescrizioneEsito": "OK",
+ "Periodo": "06/2026",
+ "Provincia": "099",
+ "CabinePrimarie": {
+  "NumeroCabine": "19",
+  "CabinaPrimaria": [
+   {
+    "Codice": "DE001382598",
+    "Descrizione": "BELLARIA",
+    "Montante": "271",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "01"
+   },
+   {
+    "Codice": "DE001382598",
+    "Descrizione": "BELLARIA",
+    "Montante": "272",
+    "InvFlusso1": "S",
+    "InvFlusso5": "N",
+    "IdTrasf": "02"
+   },
+   {
+    "Codice": "DE001382282",
+    "Descrizione": "RICCIONE",
+    "Montante": "271",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "01"
+   },
+   {
+    "Codice": "DE001382282",
+    "Descrizione": "RICCIONE",
+    "Montante": "272",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "02"
+   },
+   {
+    "Codice": "DE001382282",
+    "Descrizione": "RICCIONE",
+    "Montante": "273",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "03"
+   },
+   {
+    "Codice": "DE001380280",
+    "Descrizione": "RICCIONE MARE",
+    "Montante": "271",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "01"
+   },
+   {
+    "Codice": "DE001380280",
+    "Descrizione": "RICCIONE MARE",
+    "Montante": "272",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "02"
+   },
+   {
+    "Codice": "DE001381449",
+    "Descrizione": "RIMINI CONDOTTI",
+    "Montante": "271",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "01"
+   },
+   {
+    "Codice": "DE001381449",
+    "Descrizione": "RIMINI CONDOTTI",
+    "Montante": "272",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "02"
+   },
+   {
+    "Codice": "DE001380317",
+    "Descrizione": "RIMINI NORD",
+    "Montante": "271",
+    "InvFlusso1": "S",
+    "InvFlusso5": "N",
+    "IdTrasf": "01"
+   },
+   {
+    "Codice": "DE001380317",
+    "Descrizione": "RIMINI NORD",
+    "Montante": "272",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "02"
+   },
+   {
+    "Codice": "DE001381926",
+    "Descrizione": "RIMINI SUD",
+    "Montante": "271",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "01"
+   },
+   {
+    "Codice": "DE001381926",
+    "Descrizione": "RIMINI SUD",
+    "Montante": "272",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "02"
+   },
+   {
+    "Codice": "DE001384887",
+    "Descrizione": "S.MARTINO XX",
+    "Montante": "371",
+    "InvFlusso1": "S",
+    "InvFlusso5": "N",
+    "IdTrasf": "01"
+   },
+   {
+    "Codice": "DE001384887",
+    "Descrizione": "S.MARTINO XX",
+    "Montante": "372",
+    "InvFlusso1": "S",
+    "InvFlusso5": "N",
+    "IdTrasf": "02"
+   },
+   {
+    "Codice": "DE001380592",
+    "Descrizione": "SANTARCANGELO",
+    "Montante": "271",
+    "InvFlusso1": "S",
+    "InvFlusso5": "S",
+    "IdTrasf": "01"
+   },
+   {
+    "Codice": "DE001380592",
+    "Descrizione": "SANTARCANGELO",
+    "Montante": "272",
+    "InvFlusso1": "N",
+    "InvFlusso5": "N",
+    "IdTrasf": "02"
+   },
+   {
+    "Codice": "DE001381064",
+    "Descrizione": "TALAMELLO",
+    "Montante": "260",
+    "InvFlusso1": "S",
+    "InvFlusso5": "S",
+    "IdTrasf": "1R"
+   },
+   {
+    "Codice": "DE001381064",
+    "Descrizione": "TALAMELLO",
+    "Montante": "261",
+    "InvFlusso1": "S",
+    "InvFlusso5": "S",
+    "IdTrasf": "2V"
+   }
+  ]
+ }
+}

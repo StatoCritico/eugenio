@@ -201,8 +201,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
       <div class="piede-fonti">
       <p>Ortofoto: <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-14">Regione
-        Emilia-Romagna – Ortofoto RER 2023-24</a> (CC BY 4.0); <a href="https://geodati.gov.it/resource/id/r_toscan:66ca3807-815a-4bd1-b626-98ca240d72a2">Regione
-        Toscana – Ortofoto 2023</a> (CC BY 4.0); <a href="https://geodati.gov.it/resource/id/p_bz:Orthoimagery:Aerial-2023-RGB">Provincia
+        Emilia-Romagna – Ortofoto RER 2023-24</a> (CC BY 4.0); <a href="https://geodati.gov.it/resource/id/r_toscan:66ca3807-815a-4bd1-b626-98ca240d72a2">Ortofoto
+        2023 © Regione Toscana</a> (CC BY 4.0, da confermare); <a href="https://geodati.gov.it/resource/id/p_bz:Orthoimagery:Aerial-2023-RGB">Provincia
         autonoma di Bolzano – Ortofoto 2023</a> (CC BY 4.0); <a href="https://geodati.gov.it/resource/id/p_TN:f2e88f1b-05d9-4942-93ee-857a0a9e1f0b">Provincia
         autonoma di Trento – Ortofoto PAT 2015</a> (CC BY 4.0); <a href="https://cloudless.eox.at/pricing">Sentinel-2 cloudless – s2maps.eu by EOX IT
         Services GmbH</a> (Contains modified Copernicus Sentinel data 2016, CC BY 4.0); <a href="https://geoportale.agea.gov.it/legal-notes">AGEA –
@@ -252,7 +252,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <ul>
         <li><b>Emilia-Romagna</b>: ortofoto RER 2023-24, 20 cm, CC BY 4.0, dal servizio WMS della Regione con una copia sul
           nostro server; l'uso tramite copia è <b>in attesa di conferma</b> dalla Regione e si spegne in un attimo se serve.</li>
-        <li><b>Altre regioni</b>: ortofoto regionali in CC BY verificate una per una (oggi la Toscana 2023 e, dal 04/11/2026, le Province autonome di Bolzano 2023 e Trento 2015; l'elenco delle verifiche per regione è nel file <code>fase10-edifici3d/fonti/regioni.toml</code> del codice).</li>
+        <li><b>Toscana</b>, come l'Emilia-Romagna: ortofoto 2023 della Regione Toscana, 20 cm, dal servizio
+          WMS Geoscopio con una copia sul nostro server, scelta da sola dentro la Toscana. Le schede dei metadati dicono
+          CC BY 4.0, una vecchia pagina della Regione CC BY-NC-ND 3.0: chiediamo conferma alla Regione e intanto la licenza è
+          <b>da confermare</b>; se servisse, la fonte si spegne in un attimo.</li>
+        <li><b>Altre regioni</b>: ortofoto regionali in CC BY verificate una per una (dal 04/11/2026 le Province autonome di Bolzano 2023 e Trento 2015; l'elenco delle verifiche per regione è nel file <code>fase10-edifici3d/fonti/regioni.toml</code> del codice).</li>
         <li><b>Contesto di zona</b>: Sentinel-2 cloudless 2016, 10 m (l'unico anno in CC BY: dal 2018 la licenza è non commerciale).</li>
         <li><b>Tutta Italia</b> (dal 17/11/2026): ortofoto AGEA a colori del Geoportale AGEA (volo a 20 cm; il servizio dà le tessere fino allo zoom 18,
           ~45 cm a terra: più vicino la mappa le ingrandisce), CC BY 4.0 (dati di

@@ -1,5 +1,23 @@
 # Fase 10 – Edifici 3D, ortofoto, LiDAR e analisi energetiche
 
+Stato al 10/12/2026 (ortofoto della Regione Toscana, richiesta di Paolo):
+- **`ortofoto/toscana.toml`**, fonte `toscana2023`: fonte regionale come la RER 2023-24 (dentro la Toscana, regione
+  `09` dai confini ISTAT, la pagina la sceglie da sola; fuori, nel riquadro, le tessere segnaposto bianche diventano vuote).
+  Servizio WMS Geoscopio OFC_RT `https://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc_rt`, strato
+  **`rt_ofc.5k23.32bit`** (OFC 2023 RGB a colori naturali, GSD 20 cm secondo il servizio, volo CGR; verificato nel
+  GetCapabilities del 10/12/2026; falsi colori, NIR, 2021 e 2024/2025 esclusi). **Niente confronto tra anni**
+  (decisione di Paolo): solo la 2023.
+- **Licenza «da confermare»**: le schede RNDT/INSPIRE delle ortofoto 2021 e 2023 dicono «liberamente accessibile e
+  usabile con licenza CC BY 4.0», la vecchia pagina https://www.regione.toscana.it/-/ortofoto_wms dice CC BY-NC-ND 3.0.
+  `stato = "da confermare"` (era «confermata»), citazione «Ortofoto 2023 © Regione Toscana – CC BY 4.0 (da confermare)».
+  **Va chiesta conferma a contatto.cartografia@regione.toscana.it**: lettera pronta in
+  `documenti/LETTERA_TOSCANA_ORTOFOTO_2026-12-10.md`. Con risposta CC BY 4.0: `stato = "confermata"` e citazione senza
+  «(da confermare)»; con NC-ND: `ORTOFOTO_SPENTE=toscana2023` nel `.env` e poi `stato = "spenta"`. Con
+  `ORTOFOTO_SOLO_CONFERMATE=true` ora si spegne anche la Toscana. `fonti/regioni.toml`: voce aggiornata (servizio, prova,
+  motivo).
+- Campioni veri della WMS (GetCapabilities, tessera di Firenze, segnaposto di Bagno di Romagna) in
+  `fase4-server/tests/campioni/ortofoto_toscana/`, usati da `fase4-server/tests/test_ortofoto.py`.
+
 Stato al 20/11/2026 (LiDAR PNRR, verifica del 16/11/2026):
 - **`zone/rimini.toml`**, fonte `pnrr_dsm`: `verifica`, `motivo` e `scheda` aggiornati alla verifica del 16/11/2026
   (`documenti/LIDAR_MASE_VERIFICA_2026-11-16.md`): l'app PST è di nuovo online su https://sim.mase.gov.it/pst/ (il vecchio
@@ -868,7 +886,7 @@ pubblico» senza licenza.
 | Friuli Venezia Giulia | **attiva** | in attesa | in attesa | in attesa |
 | Liguria | **attiva** | **attiva** | — | — |
 | Emilia-Romagna | **attiva** | **attiva** | in attesa | **attiva** |
-| Toscana | in attesa | in attesa | in attesa | **attiva** |
+| Toscana | in attesa | in attesa | in attesa | **attiva** (licenza da confermare dal 10/12/2026) |
 | Umbria | in attesa | in attesa | — | — |
 | Marche | in attesa | in attesa | — | in attesa |
 | Lazio | in attesa | in attesa | — | — |
