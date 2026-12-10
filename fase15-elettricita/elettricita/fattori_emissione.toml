@@ -1,4 +1,4 @@
-# Fattori di emissione per l'intensità di carbonio oraria delle zone di mercato (pagina «Carichi elettrici nazionali»,
+# Fattori di emissione per l'intensità di carbonio oraria delle zone di mercato (pagina «Flussi e carichi elettrici»,
 # 10/12/2026, richiesta di Paolo). Li legge elettricita/intensita.py; la pagina li mostra nella nota (indice.json).
 #
 # Intensità DIRETTA: solo la CO2 della combustione nella centrale (niente ciclo di vita, LCA). Come nell'inventario

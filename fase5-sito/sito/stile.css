@@ -2035,6 +2035,8 @@ svg .carichi-mancanti-testo { fill: var(--inchiostro); font-size: 12px; font-wei
 .minimappa-legenda i.meta-dx { border: 3px dashed var(--primario); }
 .minimappa-legenda i.meta-tutte { border: 3px solid var(--primario); }
 .carichi-riallinea { min-height: 2.25rem; padding: .3rem .8rem; margin-top: var(--s1); }
+.carichi-insieme { display: flex; align-items: center; gap: .4rem; font-size: var(--testo-piccolo, .9rem); cursor: pointer; }
+@media (max-width: 860px) { .carichi-insieme { display: none; } }
 .pagina-carichi .nota-rinnovabili { margin: var(--s2) 0 0; max-width: 90ch; font-size: var(--c-xs); }
 .minimappa-legenda i.meta-italia { border: 1px solid var(--bordo); background: var(--rialzo); }
 svg.zoom-proprio:focus { outline: none; }

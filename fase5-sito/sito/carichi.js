@@ -124,7 +124,9 @@
     sugg.style.left = `${Math.max(4, x)}px`; sugg.style.top = `${Math.max(4, y)}px`;
   }
   const nascondiSugg = () => { sugg.style.display = "none"; document.querySelectorAll(".carichi-cursore").forEach((g) => g.replaceChildren()); };
-  addEventListener("scroll", nascondiSugg, { passive: true, capture: true });
+  // (10/12/2026) lo scorrimento automatico della metà che segue l'altra («Scorri insieme») non chiude il riquadro
+  const seguiti = new Set();
+  addEventListener("scroll", (e) => { if (seguiti.delete(e.target)) return; nascondiSugg(); }, { passive: true, capture: true });
 
   // cfg.gruppo = { vista, grafici: [], suCambio() }: grafici con la stessa vista (i due delle fonti, 22/11/2026): zoom,
   // trascinamento, tasti e doppio clic in uno spostano anche gli altri; suCambio() dopo ogni cambio della vista.
@@ -1456,6 +1458,38 @@
     return nome(verso[i]);
   }
 
+  // (10/12/2026, Paolo) «Scorri insieme le due metà», accesa all'avvio: scorrendo una metà l'altra scorre della stessa
+  // quantità; quando si accende, la metà destra prima si riallinea alla sinistra. Con una sola colonna (schermi stretti) la
+  // pagina scorre già tutta insieme e la casella non fa niente. Spenta: «insieme=0» nell'indirizzo e nel collegamento.
+  let guidaScorrimento = null;
+  function insieme() { const c = $("carichi-insieme"); return !!(c && c.checked); }
+  function scorriInsieme() {
+    const sx = $("carichi-lato"), dx = $("carichi-lato-2");
+    if (!sx || !dx) return;
+    const ultimo = new Map([[sx, sx.scrollTop], [dx, dx.scrollTop]]);
+    const segui = (da, verso) => () => {
+      const delta = da.scrollTop - ultimo.get(da);
+      ultimo.set(da, da.scrollTop);
+      if (guidaScorrimento && guidaScorrimento !== da) return;      // è l'altra metà che sta trascinando questa
+      if (!insieme() || una.matches || !delta) return;
+      guidaScorrimento = da;
+      seguiti.add(verso);
+      verso.scrollTop += delta;
+      if (verso.scrollTop === ultimo.get(verso)) seguiti.delete(verso);   // già in fondo o in cima: nessun evento
+      ultimo.set(verso, verso.scrollTop);
+      requestAnimationFrame(() => { guidaScorrimento = null; });
+    };
+    sx.addEventListener("scroll", segui(sx, dx), { passive: true });
+    dx.addEventListener("scroll", segui(dx, sx), { passive: true });
+    $("carichi-insieme").addEventListener("change", (e) => {
+      if (e.target.checked && !una.matches) { riallinea(); ultimo.set(dx, dx.scrollTop); }
+      const u = new URL(location.href);
+      if (e.target.checked) u.searchParams.delete("insieme"); else u.searchParams.set("insieme", "0");
+      if (u.href !== location.href) history.replaceState(null, "", u);
+      if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
+    });
+  }
+
   async function avvio() {
     try { D.ix = await json("indice.json"); } catch {
       senzaDati("I dati di Terna non sono ancora disponibili su questo server (li prepara il worker una volta al giorno).");
@@ -1471,6 +1505,8 @@
     copiaMeta();
     $("carichi-riallinea").addEventListener("click", riallinea);
     const q = new URLSearchParams(location.search);
+    if (q.get("insieme") === "0") $("carichi-insieme").checked = false;
+    scorriInsieme();
     D.lati = [creaLato(0), creaLato(1)];
     D.lati.forEach((L) => L.avvia(q));
     window.EUGENIO_CARICHI = { stato: D.lati[0], destra: D.lati[1], lati: D.lati, dati: D, scegliZona: (id) => D.lati[0].scegliZona(id),
@@ -1480,6 +1516,7 @@
     evidenzia();
     await Promise.all(D.lati.map((L) => L.calcola()));
     indirizzo();                     // con la finestra dell'indirizzo, rimessa dopo il primo calcolo
+    if (insieme() && !una.matches) riallinea();      // casella accesa all'avvio: si parte allineati
   }
   avvio().catch((e) => { const m = $("stato-carichi"); m.textContent = `Errore: ${e.message}`; m.classList.add("errore"); })
     .finally(() => { D.pronto = true; });
@@ -1490,13 +1527,14 @@
   const CHIAVI = ["zona", "da", "a", "passo", "finestra", "spente", "ora"];      // ora: 10/12/2026 (schema dei flussi)
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
     regione: false,
-    chiavi: [...CHIAVI, ...CHIAVI.map((c) => `${c}2`)],
+    chiavi: [...CHIAVI, ...CHIAVI.map((c) => `${c}2`), "insieme"],
     principali: [...CHIAVI, ...CHIAVI.map((c) => `${c}2`)],
     pronto: () => D.pronto,
     leggi: () => {
       if (!D.pronto || !D.ix || D.lati.length !== 2 || !D.lati[0].da) return null;
       const out = {};
       for (const L of D.lati) for (const [k, v] of Object.entries(L.parametri())) out[k] = v === undefined ? null : v;
+      out.insieme = insieme() ? null : "0";                 // 10/12/2026: solo se spenta (accesa è il predefinito)
       return out;
     },
   });

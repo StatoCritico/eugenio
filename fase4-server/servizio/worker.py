@@ -370,7 +370,7 @@ def entsoe() -> dict:
 
 def entsoe_flussi(E, mesi: list, rifai: set) -> dict:
     """(10/12/2026) Flussi fisici A11 tra le zone di mercato e alle frontiere (fase 15, entsoe.scarica_flussi) in
-    ENTSOE_DATI, per l'intensità di carbonio del consumo e le frecce di «Carichi elettrici nazionali»: gli stessi mesi
+    ENTSOE_DATI, per l'intensità di carbonio del consumo e le frecce di «Flussi e carichi elettrici»: gli stessi mesi
     della A75, al più ENTSOE_RICHIESTE_FLUSSI richieste al giorno (il resto domani). Un collegamento-mese che non
     risponde resta senza file e si riprova domani (solo nel registro); token rifiutato o servizio fermo: email senza il
     token."""
@@ -381,7 +381,7 @@ def entsoe_flussi(E, mesi: list, rifai: set) -> dict:
     except Exception as e:
         log.warning("ENTSO-E (flussi A11): %s", e)
         avvisi.invia("ENTSO-E: flussi tra le zone non scaricati", f"{type(e).__name__}: {e}\n\n"
-                     "L'intensità di carbonio del consumo e le frecce dei flussi di «Carichi elettrici nazionali» restano "
+                     "L'intensità di carbonio del consumo e le frecce dei flussi di «Flussi e carichi elettrici» restano "
                      "con i dati di prima.")
         return {"errore": f"{type(e).__name__}: {e}"}
     log.info("ENTSO-E (flussi A11): %d file scaricati, %d senza dati, %d richieste%s", len(fl["scaricati"]),

@@ -32,7 +32,7 @@ import costruisci_pagine as C  # noqa: E402
 def test_menu_e_pagina():
     t = (C.PARTI / "testata.html").read_text(encoding="utf-8")
     assert t.count('href="carichi.html"') == 2
-    assert re.search(r'href="carichi.html">Carichi elettrici nazionali</a>', t)      # 23/11/2026: non più sperimentale; 30/11: «nazionali»
+    assert re.search(r'href="carichi.html">Flussi e carichi elettrici</a>', t)      # 23/11/2026: non più sperimentale; 30/11: «nazionali»
     assert t.index('href="carichi.html"') > t.index('href="elettricita.html"')        # dopo «Produzione e consumi»
     s = (SITO / "carichi.html").read_text(encoding="utf-8")
     assert '<p class="gruppo-servizio">Statistiche</p>' in s and "Servizio sperimentale non ancora verificato" not in s
@@ -507,7 +507,8 @@ def test_dati_mancanti(browser, base, dati_anni):
 def test_riallinea(browser, base, dati):
     """(22/11/2026 c, Paolo) «Riallinea le due metà»: la metà destra va allo stesso grafico che è in alto a sinistra, alla
     stessa altezza, anche se sopra i grafici le due metà sono alte in modo diverso; dalla tastiera e col telefono."""
-    pg, errori = _due(browser, base, dati, "?zona2=SICI")              # a destra la nota sulle fonti per zona: più alta
+    # (10/12/2026) con «Scorri insieme» spenta: le due metà scorrono da sole, come prima della casella
+    pg, errori = _due(browser, base, dati, "?zona2=SICI&insieme=0")    # a destra la nota sulle fonti per zona: più alta
     cima = lambda sel: pg.eval_on_selector(sel, "(e) => e.getBoundingClientRect().top")
     pg.evaluate("document.getElementById('carichi-meta').scrollIntoView()")
     pg.evaluate("(() => { const L = document.getElementById('carichi-lato'), t = document.getElementById('titolo-assoluti');"
@@ -530,6 +531,41 @@ def test_riallinea(browser, base, dati):
     assert pg.evaluate("window.EUGENIO_CARICHI.riallinea()") == "Curva di durata – Sicilia"
     assert abs(cima("#titolo-durata-2") - prima) < 2
     assert pg.evaluate("document.documentElement.scrollWidth") <= 376 and errori == []
+
+
+def test_scorri_insieme(browser, base, dati):
+    """(10/12/2026, Paolo) «Scorri insieme le due metà», accesa all'apertura: scorrendo la sinistra scorre anche la destra
+    (e viceversa); accendendola la destra si riallinea alla sinistra; spenta va nell'indirizzo come insieme=0."""
+    pg, errori = _due(browser, base, dati, "?zona2=SICI")
+    assert pg.is_checked("#carichi-insieme")
+    top = lambda i: pg.evaluate(f"document.getElementById('{i}').scrollTop")
+    pg.evaluate("document.getElementById('carichi-meta').scrollIntoView()")
+    d0 = top("carichi-lato-2")
+    pg.evaluate("document.getElementById('carichi-lato').scrollTop += 400")
+    pg.wait_for_timeout(150)
+    assert abs(top("carichi-lato-2") - d0 - 400) <= 2
+    s0 = top("carichi-lato")
+    pg.evaluate("document.getElementById('carichi-lato-2').scrollTop -= 150")
+    pg.wait_for_timeout(150)
+    assert abs(top("carichi-lato") - (s0 - 150)) <= 2
+    # spenta: le metà scorrono da sole, e l'indirizzo lo ricorda
+    pg.uncheck("#carichi-insieme")
+    assert "insieme=0" in pg.url
+    s1, d1 = top("carichi-lato"), top("carichi-lato-2")
+    pg.evaluate("document.getElementById('carichi-lato').scrollTop += 300")
+    pg.wait_for_timeout(150)
+    assert top("carichi-lato") > s1 and top("carichi-lato-2") == d1
+    # riaccesa: la destra si riallinea al pezzo in alto a sinistra
+    pg.evaluate("(() => { const L = document.getElementById('carichi-lato'), t = document.getElementById('titolo-assoluti');"
+                " L.scrollTop += t.getBoundingClientRect().top - L.getBoundingClientRect().top - 30; })()")
+    pg.check("#carichi-insieme")
+    pg.wait_for_timeout(200)
+    cima = lambda sel: pg.eval_on_selector(sel, "(e) => e.getBoundingClientRect().top")
+    assert abs(cima("#titolo-assoluti") - cima("#titolo-assoluti-2")) < 2 and "insieme=" not in pg.url
+    assert errori == []
+    # aperta con insieme=0 resta spenta
+    pg, errori = _due(browser, base, dati, "?zona2=SICI&insieme=0")
+    assert not pg.is_checked("#carichi-insieme") and errori == []
 
 
 def test_energia_rinnovabile(browser, base, dati):

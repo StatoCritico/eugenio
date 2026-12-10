@@ -21,6 +21,27 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-10"
+versione = "20261210a"
+titolo = "Flussi e carichi elettrici, inversione di flusso delle cabine, relazione dei vincoli FV più completa"
+nuovo = [
+  "Statistiche › Flussi e carichi elettrici (prima «Carichi elettrici nazionali»): l'intensità di carbonio dell'elettricità ora per ora, per l'Italia e per ogni zona di mercato, sia di quella prodotta nella zona sia di quella consumata, che tiene conto degli scambi con le altre zone e con l'estero. Uno schema delle zone mostra le frecce dei flussi di energia nell'ora scelta, larghe in proporzione alla potenza. Le due sezioni compaiono quando il server ha raccolto i flussi.",
+  "Fotovoltaico › Cabine primarie e Statistiche › Stato della rete elettrica: l'inversione di flusso di ogni cabina primaria, cioè se le sue sezioni hanno mandato energia verso la rete nazionale in almeno l'1 % o il 5 % delle ore dell'anno precedente (dati e-distribuzione). Un pallino viola segna le cabine con inversione.",
+]
+migliorato = [
+  "Statistiche › Flussi e carichi elettrici: la nuova casella «Scorri insieme le due metà», accesa all'apertura, fa scorrere insieme le due metà della pagina; quando la si accende, la metà destra si riallinea alla sinistra.",
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: in prima pagina della relazione una scheda riassuntiva con l'esito di ogni tema (paesaggio, aree protette, rischi, pendenza, suolo, aree idonee, rete, impianti vicini); la pendenza del terreno divisa per fasce, con quota e pendenza medie; la producibilità stimata in MWh all'anno dallo storico meteo del comune; un nuovo Allegato 4 con il registro dei rischi e, per ognuno, cosa serve per procedere e a quale ufficio chiederlo.",
+  "Territorio › Ortofoto: per la Toscana l'ortofoto 2023 della Regione è indicata con la licenza da confermare, finché la Regione non risponde.",
+  "Statistiche › Stato della rete elettrica: se la raccolta delle interruzioni si ferma, le interruzioni finite in quel periodo hanno la durata «non nota» e non falsano più medie e massimi del comune.",
+]
+collegamenti = [
+  { testo = "Flussi e carichi elettrici", indirizzo = "carichi.html" },
+  { testo = "Valutazione vincoli per fotovoltaico a terra", indirizzo = "fv-vincoli.html" },
+  { testo = "Cabine primarie", indirizzo = "fv-cabine.html" },
+  { testo = "Release v2026.12.10 su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.10" },
+]
+
+[[voce]]
 data = "2026-12-08"
 versione = "20261208c"
 titolo = "Atlante meteo dettagliato: tutta Italia anche nei periodi recenti"

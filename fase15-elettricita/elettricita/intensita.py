@@ -1,6 +1,6 @@
 """Intensità di carbonio oraria delle zone di mercato e flussi tra le zone (10/12/2026, richiesta di Paolo).
 
-Per la pagina «Carichi elettrici nazionali»: per ogni ora, per le sette zone di mercato e per l'Italia,
+Per la pagina «Flussi e carichi elettrici»: per ogni ora, per le sette zone di mercato e per l'Italia,
   - intensità della PRODUZIONE della zona [g CO2/kWh] = Σ (produzione per tipo × fattore del tipo) / Σ produzione, con la
     produzione per tipo della ENTSO-E (A75, archivio di entsoe.py) e i fattori di emissione diretti di ISPRA
     (fattori_emissione.toml);

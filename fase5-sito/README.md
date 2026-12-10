@@ -120,6 +120,19 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Flussi e carichi elettrici e «Scorri insieme le due metà» (10/12/2026, `?v=20261210a`, release `v2026.12.10`)
+
+- **Nome** (Paolo, 10/12 alle 08:34): Statistiche › «Carichi elettrici nazionali» diventa **«Flussi e carichi elettrici»**
+  (`parti/testata.html`, titolo e intestazione di `carichi.html`, `metodo.html#carichi`, file per gli agenti; indirizzo
+  `carichi.html` invariato; le voci vecchie di Novità restano col nome di allora).
+- **Casella «Scorri insieme le due metà»** (`#carichi-insieme`, sotto «Riallinea le due metà», **accesa all'apertura**):
+  scorrendo una metà l'altra scorre della stessa quantità (in tutte e due le direzioni); accendendola, o all'apertura, la
+  metà destra prima si riallinea alla sinistra (`riallinea()`); con una colonna sola (≤ 860 px) non serve ed è nascosta.
+  Spenta: `insieme=0` nell'indirizzo e nel collegamento salvabile. Lo scorrimento automatico della metà che segue non chiude
+  il riquadro del valore sotto il mouse (`seguiti`). Prove: `test_carichi_browser.py::test_scorri_insieme`;
+  `test_riallinea` ora apre la pagina con `insieme=0`.
+- Versione del sito `?v=20261210a` in tutte le pagine e voce in cima a `novita.toml`.
+
 ## Ortofoto della Regione Toscana «da confermare» (10/12/2026, richiesta di Paolo; versione da fissare alla riunione dei rami)
 
 - La fonte `toscana2023` (Ortofoto 2023, 20 cm, WMS Geoscopio con copia sul server) ora è «da confermare» come la RER

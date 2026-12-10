@@ -252,7 +252,7 @@ def test_menu_08_11_sei_gruppi_tendine_e_tastiera(base, browser):
         # (30/11/2026, Paolo) «Carichi elettrici» diventa «Carichi elettrici nazionali»
         assert [x.strip() for x in pg.locator(G.format("statistiche") + " .tendina a").all_text_contents()] == \
             ["Indici dei prezzi", "Costi energetici Sanità", "Stato della rete elettrica",   # 23/11/2026: validate
-             "Produzione e consumi di elettricità", "Carichi elettrici nazionali",
+             "Produzione e consumi di elettricità", "Flussi e carichi elettrici",
              "Suolo e aree agricole S (sperimentale)"]
         ctx.close()
     ctx, pg = pagina(browser, 1366)
