@@ -101,6 +101,8 @@ sito/
                     (unico indirizzo del servizio nel sito), CSV/PDF/Excel/ODS (sezione «Rete elettrica» qui sotto)
   edificio-cer.html Fotovoltaico › Comunità energetiche (in lavorazione): cer_sedi.js (sedi, aree convenzionali del GSE
                     dal vivo, cabine del comune, mappa) e analisi_pubbliche.js (energia condivisa)
+  orologio.js       orologio impostabile (10/12/2026): data, quadrante con lancette trascinabili, alba, tramonto e sole;
+                    per ora solo sopra la mappa di Modelli 3D (sezione qui sotto, regole in README_stile.md)
   collegamento.js   «Collegamento a questa simulazione» (20/11/2026): scelte della pagina nella query string, riquadro con
                     l'indirizzo e «Copia» in fondo al pannello; inventario delle pagine qui sotto, regole in README_stile.md
   atlante-meteo.html Clima e meteo › Atlante meteo dettagliato (06/12/2026, pubblicata con la versione 20261208b): atlante_meteo.js
@@ -119,6 +121,50 @@ Menu di tutte le pagine (il gruppo Patrimonio si chiama Territorio dal 17/11/202
 di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occupano tutta la larghezza dello schermo
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
+
+## Modelli 3D: orologio impostabile sopra la mappa (10/12/2026, richiesta di Paolo; versione dal coordinatore)
+
+- **Componente nuovo `orologio.js`** (`window.EUGENIO_OROLOGIO.crea(box, { giorno, minuti, posizione, sole })`), CSS in
+  `stile.css` (classi `.orologio-…`), regole in `README_stile.md` § «Orologio». Per ora **solo in Territorio › Modelli 3D**,
+  nel contenitore `#orologio-mappa` sopra la mappa; le pagine di Edificio e Fotovoltaico restano coi loro campi
+  (`#giorno` data, `#ora` cursore) e non hanno l'orologio.
+- **Data:** campo data, frecce giorno −/+, «Oggi», solstizi ed equinozi dell'anno scelto (istanti medi di Meeus, giusti
+  al giorno; nel 2026: 20/3, 21/6, 23/9, 21/12).
+- **Quadrante a 12 ore** con lancette delle ore e dei minuti trascinabili col mouse e col dito (`touch-action: none`
+  solo sul quadrante): la lancetta più vicina al puntatore (vicino al centro vince quella delle ore); i minuti oltre le 12
+  cambiano l'ora, l'ora oltre le 12 cambia metà del giorno, oltre la mezzanotte cambia il giorno. Minuti a passi di 1,
+  ore a passi di 5 minuti. **Scelta 12 ore + indicatore** invece del quadrante a 24 ore: la lettura è quella di un
+  orologio vero e la lancetta delle ore si muove di 30° all'ora (a 24 ore sarebbero 15°, meno precisi col dito);
+  mattina e pomeriggio si vedono in tre modi: interruttore «0–12 / 12–24» (`role="radiogroup"`), numeri del quadrante
+  (0 3 6 9 oppure 12 15 18 21) e arco giallo del giorno sul bordo (le ore di sole della metà mostrata); il fondo si
+  scurisce e compare la luna quando il sole è sotto l'orizzonte.
+- **Accanto:** ora in cifre sempre a 24 ore (campo di testo, non `type="time"` che segue la lingua del browser: «10:30»,
+  «10.30», «1030»; frecce su e giù ±15 minuti), «Ciclo del giorno» (`#anima`, spostato qui dal passo «Ombre e sole»),
+  alba e tramonto nel punto (zeri dell'altezza di `EUGENIO_EDIFICI.sole`: centro del disco sull'orizzonte con la
+  rifrazione, uno o due minuti dalle effemeridi che usano il bordo superiore), azimut (con il punto cardinale) e altezza
+  del sole. Punto: l'edificio in 3D o, senza edificio, il centro della mappa (ricalcolato a ogni `moveend`).
+- **Tastiera** sul quadrante (`role="slider"`, `aria-valuenow` in minuti, `aria-valuetext` «hh:mm del gg/mm/aaaa»,
+  etichetta e aiuto per i lettori di schermo): frecce ±15 minuti (sulla griglia dei quarti d'ora), Maiuscolo+frecce e
+  Pagina su/giù ±1 ora, Inizio 00:00, Fine 23:45.
+- **Collegamento col resto:** l'orologio emette `eugenio:ora` (`{ data: Date UTC, giorno, minuti, sole }`) al più una
+  volta per fotogramma (`requestAnimationFrame`); `edificio3d.js` scrive i campi **nascosti** `#giorno` e `#ora`
+  (restano `data-collegamento`: giorno e ora nel collegamento salvabile come prima) e manda `input` su `#ora`, che fa
+  `ombre()`: ombre a terra, luce della mappa e `window.EUGENIO_VISTA3D.impostaSole({ azimut, altezza, data })` se esiste
+  (vista three.js, altro ramo). Nel verso opposto `ombre()` rimette l'orologio sui campi (`imposta(…, { silenzioso: true })`):
+  così funzionano il ripristino dal collegamento e il «Ciclo del giorno». In Modelli 3D luce e `impostaSole` ci sono
+  anche senza edificio scelto (sole al centro della mappa); le ombre solo con l'edificio, come prima. `dataScelta()`
+  non è cambiata. Nuove: `puntoSole()`, `testoOmbre()`, `EUGENIO_EDIFICIO3D.orologio`.
+- **PNG e report:** con l'orologio, riga «Ombre e sole: gg/mm/aaaa alle hh:mm (ora italiana), sole a …° da nord e …°
+  sull'orizzonte.» nelle righe dell'immagine scaricata (`opzioniImmagine()` → `esporta_mappa.js`), nelle note del report
+  e nella didascalia della vista con l'ortofoto. Nelle pagine di Edificio niente riga (come prima).
+- **Telefono (≤ 860 px):** griglia con il quadrante (6,5 rem) accanto a ora e sole, data e solstizi sotto a tutta
+  larghezza; a 375 px niente scorrimento di lato.
+- **Piani dalla rotta OSM** (nota del coordinatore, stesso giorno): `numeroPiani()` legge `piani` sia intero sia oggetto
+  `{ n, interpiano, piano_terra, fonte, motivo }` (prima `+p.piani` dava NaN); l'oggetto resta in `pianiInfo` del corpo.
+- Prove: `tests/test_orologio_browser.py` (trascinamento col mouse e col dito, tastiera, ora scritta, data, solstizi,
+  alba e tramonto, collegamento riaperto, ombre, luce, `impostaSole` finta una volta per fotogramma, ciclo del giorno,
+  PNG e report, pagine di Edificio invariate, 375 px nei due temi); `test_collegamento_browser.py::test_pagine_3d`
+  sceglie giorno e ora con l'orologio in Modelli 3D.
 
 ## Sitografia: DSM e DTM IRIDE dell'ASI (10/12/2026, `?v=20261210h`, release `v2026.12.10h`)
 

@@ -91,6 +91,9 @@
   const TITOLO = VISTA === "modelli" ? "Modelli 3D" : (($("mappa3d") && document.querySelector("main h1")) || {}).textContent || "Modelli 3D";
   const C = window.EUGENIO_CONFINI;
   const fmt = (v, d = 0) => (v === null || v === undefined || !Number.isFinite(+v) ? "—" : EUGENIO_NUMERI.formato(v, d));
+  // (10/12/2026) piani dalla rotta OSM: intero (prima) o oggetto { n, interpiano, piano_terra, fonte, motivo } (dopo);
+  // n null o mancante = nessun numero (le stime restano a stimaPiani/pianiCorpo dove servono)
+  const numeroPiani = (v) => { const n = v && typeof v === "object" ? v.n : v; return n === null || n === undefined || n === "" || !Number.isFinite(+n) || +n <= 0 ? null : +n; };
   const NOMI_FONTE = { csv: "dato inserito", visura: "visura", stima: "stima", mancante: "—", "dato del corpo": "dato del corpo" };
   const stato = { base: null, indice: null, mappa: null, celle: new Map(), corpi: [], originali: [], edificio: null, vicini: [],
     proj: null, istat: null, comune: null, csv: {}, uso: "", aree: [], modo: null, punti: [], anima: null, firma: null, fv: null,
@@ -678,7 +681,7 @@
     const p = f.properties, [esterno, ...fori] = anelli(f.geometry), ring = esterno.map(pr.avanti);
     const buchi = fori.slice(0, 200).map((r) => r.map(pr.avanti));
     return { id: String(p.id), edificio: String(p.edificio), ring, buchi, lonlat: f.geometry, gronda: +p.gronda, colmo: p.colmo ? +p.colmo : null,
-      tetto: p.tetto || "piano", falde: +p.falde || 0, piani: p.piani ? +p.piani : null, quota: p.quota_terreno !== undefined ? +p.quota_terreno : 0,
+      tetto: p.tetto || "piano", falde: +p.falde || 0, piani: numeroPiani(p.piani), pianiInfo: p.piani && typeof p.piani === "object" ? p.piani : null, quota: p.quota_terreno !== undefined ? +p.quota_terreno : 0,
       fonte_sagoma: p.fonte_sagoma || "", fonte_altezza: (p.fonte_altezza || "") + testoAltraMisura(p.altra_misura), licenza: p.licenza || "", qualita: p.qualita || "",
       uso: p.uso || null, sintetico: !!p.sintetico, modificato: false, falde: null, lidar: null, archivio: +p.archivio || 0,
       foglio: p.foglio || null, numero: p.numero || null, nome: p.nome || null, destinazione: p.destinazione || null,
@@ -1789,6 +1792,7 @@
       const p = stato.punto;
       righe.push(`Punto: ${p.lat.toFixed(6)} N, ${p.lon.toFixed(6)} E${p.testo ? ` (${p.testo})` : ""}${p.fonte ? `, da ${p.fonte}` : ""}${p.origine === "spostato" || p.origine === "clic" ? ", posizione corretta a mano" : ""}.`);
     }
+    { const t = testoOmbre(); if (t) righe.push(t); }      // (10/12/2026) giorno e ora dell'orologio
     righe.push(`${C ? C.ATTRIBUZIONE : "Confini: ISTAT (CC BY 4.0)"}. Mappa: MapLibre GL JS (BSD-3).`);
     const titolo = stato.in3d && stato.edificio
       ? `${TITOLO} – ${stato.modello ? `modello «${stato.modello}»` : stato.edifici.length > 1 ? `edifici ${nomeScelta(stato.edifici)}` : `edificio ${stato.edificio}`}${stato.comune ? `, ${stato.comune.nome}` : ""}`
@@ -2270,22 +2274,55 @@
     const legale = (me > 3 && me < 10) || (me === 3 && gi >= ultimaDom(a, 2)) || (me === 10 && gi < ultimaDom(a, 9));
     return new Date(Date.UTC(a, me - 1, gi, 0, m) - (legale ? 2 : 1) * 3600000);
   }
+  // (10/12/2026) punto del sole: l'edificio in 3D o, se manca, il centro della mappa (orologio sopra la mappa, vista 3D)
+  function puntoSole() {
+    if (stato.proj && stato.edificio) { const [lon, lat] = stato.proj.indietro([0, 0]); return { lat, lon }; }
+    if (!stato.mappa) return null;
+    const c = stato.mappa.getCenter();
+    return { lat: c.lat, lon: c.lng };
+  }
   function ombre() {
-    if (!stato.mappa || !stato.proj || !stato.edificio) return;
-    const [lon, lat] = stato.proj.indietro([0, 0]);
-    const s = E.sole(dataScelta(), lat, lon);
-    const tutti = [...stato.corpi, ...stato.vicini, ...alberiVicini().map((a) => ({ ring: a.ring, gronda: a.h }))];
-    const feats = s.altezza > 0.5 ? tutti.map((c) => E.ombra(c.ring, c.colmo || c.gronda, s)).filter(Boolean).map((r) => ({ type: "Feature", properties: {},
-      geometry: { type: "Polygon", coordinates: [r.map(stato.proj.indietro)] } })) : [];
-    stato.mappa.getSource("ombre").setData({ type: "FeatureCollection", features: feats });
-    const m = +$("ora").value;
-    $("sole").textContent = s.altezza > 0
-      ? `Ore ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} – sole a ${fmt(s.azimut)}° da nord, ${fmt(s.altezza, 1)}° sull'orizzonte.`
-      : `Ore ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} – il sole è sotto l'orizzonte.`;
+    // l'orologio (solo dove c'è, oggi Modelli 3D) segue i campi #giorno e #ora: ripristino dal collegamento, ciclo del giorno
+    if (OROLOGIO) OROLOGIO.imposta({ giorno: $("giorno").value, minuti: +$("ora").value }, { silenzioso: true });
+    if (!stato.mappa || (!OROLOGIO && (!stato.proj || !stato.edificio))) return;
+    const p = puntoSole();
+    if (!p) return;
+    const d = dataScelta(), s = E.sole(d, p.lat, p.lon);
+    if (stato.proj && stato.edificio) {
+      const tutti = [...stato.corpi, ...stato.vicini, ...alberiVicini().map((a) => ({ ring: a.ring, gronda: a.h }))];
+      const feats = s.altezza > 0.5 ? tutti.map((c) => E.ombra(c.ring, c.colmo || c.gronda, s)).filter(Boolean).map((r) => ({ type: "Feature", properties: {},
+        geometry: { type: "Polygon", coordinates: [r.map(stato.proj.indietro)] } })) : [];
+      stato.mappa.getSource("ombre").setData({ type: "FeatureCollection", features: feats });
+      const m = +$("ora").value;
+      $("sole").textContent = s.altezza > 0
+        ? `Ore ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} – sole a ${fmt(s.azimut)}° da nord, ${fmt(s.altezza, 1)}° sull'orizzonte.`
+        : `Ore ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} – il sole è sotto l'orizzonte.`;
+    }
     try { stato.mappa.setLight({ anchor: "map", position: [1.5, (s.azimut + 180) % 360, Math.max(10, 90 - Math.max(0, s.altezza))], intensity: 0.5 }); } catch { /* luce non supportata */ }
+    // vista 3D three.js (scritta a parte): stesso sole
+    const V = window.EUGENIO_VISTA3D;
+    if (V && typeof V.impostaSole === "function") try { V.impostaSole({ azimut: s.azimut, altezza: s.altezza, data: d }); } catch (e) { console.warn("impostaSole", e); }
+  }
+  // giorno e ora delle ombre in parole (PNG e report, solo con l'orologio)
+  function testoOmbre() {
+    if (!OROLOGIO) return "";
+    const p = puntoSole(), m = +$("ora").value, [a, me, gi] = ($("giorno").value || "").split("-");
+    if (!p || !a) return "";
+    const s = E.sole(dataScelta(), p.lat, p.lon);
+    return `Ombre e sole: ${gi}/${me}/${a} alle ${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} (ora italiana), `
+      + (s.altezza > 0 ? `sole a ${fmt(s.azimut)}° da nord e ${fmt(s.altezza, 1)}° sull'orizzonte.` : "sole sotto l'orizzonte.");
   }
   $("giorno").value = new Date().toISOString().slice(0, 10);
   $("ora").value = 12 * 60;
+  // (10/12/2026) orologio sopra la mappa (orologio.js) dove c'è #orologio-mappa: è la fonte del tempo e scrive i campi
+  // #giorno e #ora (nascosti, per il collegamento); l'evento input sul campo fa il resto (ombre, luce, vista 3D)
+  const OROLOGIO = $("orologio-mappa") && window.EUGENIO_OROLOGIO
+    ? window.EUGENIO_OROLOGIO.crea($("orologio-mappa"), { giorno: $("giorno").value, minuti: +$("ora").value, posizione: puntoSole, sole: E.sole })
+    : null;
+  if (OROLOGIO) OROLOGIO.box.addEventListener("eugenio:ora", (ev) => {
+    $("giorno").value = ev.detail.giorno; $("ora").value = String(ev.detail.minuti);
+    $("ora").dispatchEvent(new Event("input", { bubbles: true }));
+  });
   $("giorno").addEventListener("input", ombre); $("ora").addEventListener("input", ombre);
   $("anima").addEventListener("click", () => {
     const b = $("anima");
@@ -2874,7 +2911,8 @@
       if (dati.length > 1.3e6 * 4 / 3) { o.width = Math.round(w * 0.7); o.height = Math.round(hh * 0.7); o.getContext("2d").drawImage(c, 0, 0, o.width, o.height); dati = o.toDataURL("image/png"); }
       const sp = stato.sposta ? { de: stato.sposta.de, dn: stato.sposta.dn } : {};     // dichiarato nella didascalia del report
       const cit = citOrto(f);          // (17/11/2026) con l'anno di volo vero (AGEA 2022-2024)
-      return { titolo: `Vista 3D dell'edificio con l'ortofoto. ${cit}`, png: dati.split(",")[1], ortofoto: { id: f.id, licenza: f.licenza, citazione: cit, scheda: f.scheda, ...sp } };
+      const t = testoOmbre();          // (10/12/2026) giorno e ora dell'orologio
+      return { titolo: `Vista 3D dell'edificio con l'ortofoto. ${cit}${t ? ` ${t}` : ""}`, png: dati.split(",")[1], ortofoto: { id: f.id, licenza: f.licenza, citazione: cit, scheda: f.scheda, ...sp } };
     } catch { return null; }
   }
 
@@ -3215,6 +3253,7 @@
     if (stato.sede) note.push(`Edificio aperto dalla sede «${stato.sede.nome}» del Patrimonio` + (stato.sede.visura ? "; piani e superficie catastale dalle visure lette da EuGEnio Visure (non sostituiscono le visure ufficiali)." : "."));
     if (stato.obblighi && stato.obblighi.quota_vetrata_fonte === "stima") note.push("Quota di superfici vetrate stimata dall'uso dell'edificio: il limite della Tabella 11 va ricontrollato con il rilievo.");
     { const t = testoFontiCorpi(); if (t) note.push(t.replace(/ Il dettaglio.*$/, "")); }
+    { const t = testoOmbre(); if (t) note.push(t); }      // (10/12/2026) giorno e ora dell'orologio
     { const t = testoTettiStimati(); if (t) note.push(`${t} Falde, pendenze e superfici dei tetti di questi corpi sono stime.`); }
     if (stato.obblighi) fonti.push("D.Lgs. 8 novembre 2021, n. 199, art. 26 e Allegato III (testo vigente, Normattiva); DPR 412/93, Allegato A; DM 26/6/2015 come modificato dal DM 28/10/2025 (GU n. 283 del 5/12/2025)");
     return {
@@ -3395,6 +3434,7 @@
         o.id = "fonti-osm"; o.hidden = true; $("fonti-3d").append(" ", o);
       }
       stato.mappa = await creaMappa();
+      if (OROLOGIO) { stato.mappa.on("moveend", () => OROLOGIO.aggiornaSole()); ombre(); }   // (10/12/2026) sole nel punto della vista
       if (DUE_TEMPI) { stato.mappa.boxZoom.disable(); abilitaGenera(); }   // Maiuscolo + clic sceglie più edifici (19/11/2026)
       controlliCoperture(); evidenziaTetti2d();             // sezione «Coperture» (09/11/2026 c)
       // livelli sopra la foto (particelle, contorni degli edifici): non nella demo, i cui edifici sono inventati
@@ -3536,7 +3576,7 @@
     },
   });
   window.EUGENIO_EDIFICIO3D = { stato, corpoReport, scegli, apriModello, edificioNelPunto, alberiVicini, ostacoliRelativi, genera, entra3d, esci3d,
-    vistaNominata, opzioniImmagine, livelloFonte, scegli2d, impostaPunto, puntoCambiato, trovato, coperto, nessunEdificio, geojson, edificiOsm,
+    vistaNominata, opzioniImmagine, livelloFonte, orologio: OROLOGIO, testoOmbre, scegli2d, impostaPunto, puntoCambiato, trovato, coperto, nessunEdificio, geojson, edificiOsm,
     fonteTerreno, testoAltezza, lontanoDal3d, testoTetti, contaTetti, cambiaFormaTetti, accendiTegola, cliccaTegola, chiaveTetto, statoTetti,
     esportaTetti, importaTetti, resetPiani, piuVicinoAllaCamera, vista3d, scegliLista2d, clic2d, abilitaGenera };
 })();
