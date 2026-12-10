@@ -861,11 +861,21 @@ giro notturno, stato dell'avviso in `meta.avviso_province`). Nessun'altra email:
 quando riparte, né per Torino da sola, né per un giro notturno fallito (solo nel registro; la saturazione non passa da
 `_sicuro`). Soglie: `RETE_AVVISO_ORE` (72) e `RETE_AVVISO_PROVINCE` (5).
 
+**Dato non ancora pubblicato** (10/12/2026, scelta B di Paolo): se in un giro notturno nessuna provincia riesce e almeno
+metà delle fallite risponde «OK» senza comuni (`DatoNonPubblicato`), è e-distribuzione che non ha ancora pubblicato il
+nuovo periodo (visto dal 01/12/2026 col trimestre dicembre–febbraio), non un guasto. Si segna
+`meta.saturazione_non_pubblicata_dal` (la data del primo giro vuoto); per `RETE_NON_PUBBLICATO_GIORNI` (30) giorni
+`province_ferme` non dà province e quindi niente email, poi l'avviso torna normale. Alla prima provincia riuscita lo stato
+si toglie. `/api/rete/stato` espone `saturazione_non_pubblicata_dal` e `nota_non_pubblicata`; le rotte usano sempre l'ultimo
+mese **con righe** (`n_righe > 0`, anche per l'inversione), così un mese registrato vuoto non nasconde quello prima.
+Le province senza comuni serviti da e-distribuzione in `comuni_ed` (Aosta, Bolzano, Trento) non si chiedono né per la
+saturazione né per l'inversione: esito `non_servita`, mai «ferme» né «mancanti», elencate in `province_non_servite`.
+
 **Protezione**: letture leggere, senza Turnstile; limite proprio `rete` (`RETE_ORA`, 1.200 richieste per IP all'ora);
 `Cache-Control: public` da 1 minuto (stato) a 30 minuti (cabine, comuni).
 
 **Variabili** (tutte facoltative): `RETE_DB`, `RETE_RACCORDO`, `RETE_ATTIVA` (false spegne i due lavori), `RETE_INTERRUZIONI_MIN`
-(15, minimo 5), `RETE_SATURAZIONE_ORA` (01:15), `RETE_PAUSA_S` (4, minimo 4), `RETE_ORA` (1200), `RETE_AVVISO_ORE` (72), `RETE_AVVISO_PROVINCE` (5);
+(15, minimo 5), `RETE_SATURAZIONE_ORA` (01:15), `RETE_PAUSA_S` (4, minimo 4), `RETE_ORA` (1200), `RETE_AVVISO_ORE` (72), `RETE_AVVISO_PROVINCE` (5), `RETE_NON_PUBBLICATO_GIORNI` (30);
 (20/11/2026) `GSE_CONTROLLO_GIORNO` (3) e `GSE_CONTROLLO_ORA` (7) per il controllo mensile del servizio del GSE.
 
 **A mano**: `docker compose run --rm worker python -m servizio.worker rete-interruzioni` (o `rete-saturazione`, ~10

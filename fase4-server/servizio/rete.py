@@ -543,6 +543,16 @@ def _chiama_con_gettone(cl: httpx.Client, url: str, messaggio: str, corpo: dict,
     return j
 
 
+class DatoNonPubblicato(RuntimeError):
+    """(10/12/2026) comuniServiti risponde «OK» senza comuni: e-distribuzione non ha (ancora) il dato della provincia.
+    Se capita a quasi tutte le province nella stessa notte è un trimestre non ancora pubblicato (vedi
+    `aggiorna_saturazione`), non un guasto di EuGEnio."""
+
+
+NOTA_NON_PUBBLICATA = ("e-distribuzione non ha ancora pubblicato i dati di saturazione del nuovo periodo (la sua mappa delle "
+                       "Aree critiche è vuota): restano quelli dell'ultima lettura riuscita, con la loro data.")
+
+
 def chiama_provincia(cl: httpx.Client, prov: str) -> dict:
     """comuniServiti di una provincia (ISTAT a 3 cifre). Gettone nuovo a ogni chiamata, mai scritto nei log:
     gli errori riportano solo codici e stati HTTP. (10/12/2026) Una risposta «OK» senza comuni (`ElencoComuni` nullo o
@@ -552,7 +562,7 @@ def chiama_provincia(cl: httpx.Client, prov: str) -> dict:
     j = _chiama_con_gettone(cl, URL_COMUNI_SERVITI, f"DataRichiesta:{dr}Provincia:{prov}",
                             {"DataRichiesta": dr, "Provincia": prov}, "comuniServiti")
     if not j.get("ElencoComuni"):
-        raise RuntimeError("comuniServiti: risposta senza comuni (esito OK ma ElencoComuni vuoto)")
+        raise DatoNonPubblicato("comuniServiti: risposta senza comuni (esito OK ma ElencoComuni vuoto)")
     return j
 
 
@@ -648,19 +658,41 @@ def aggiorna_saturazione(cl: httpx.Client | None = None, percorso: Path | None =
         def errore(prov, testo):
             with transazione(db):
                 _segna_errore(db, prov, quando, testo)
-        ok, falliti = _giro_province([p["cod"] for p in province], una, errore, pausa, ripassi, "Saturazione")
+        non_servite = province_non_servite(db)
+        da_fare = [p["cod"] for p in province if p["cod"] not in non_servite]
+        if non_servite:
+            log.info("Saturazione: province senza comuni serviti da e-distribuzione, saltate: %s", ",".join(sorted(non_servite)))
+            with transazione(db):
+                _segna_non_servite(db, non_servite, quando, "tentativi_province")
+        ok, falliti = _giro_province(da_fare, una, errore, pausa, ripassi, "Saturazione")
+        # (10/12/2026, decisione di Paolo, scelta B) quasi tutte le province «OK» ma senza comuni e nessuna riuscita: è
+        # e-distribuzione che non ha ancora pubblicato il periodo (visto dal 01/12/2026 col trimestre dic–feb), non un
+        # guasto. Si segna il giorno d'inizio; le email delle province ferme partono solo dopo RETE_NON_PUBBLICATO_GIORNI.
+        vuote = [c for c, e in falliti.items() if e.startswith("DatoNonPubblicato")]
+        # nessuna provincia riuscita e almeno metà delle fallite «OK ma vuota» (le altre di solito HTTP 500, come Torino);
+        # se il servizio è proprio giù (tutte HTTP 500) restano gli errori di sempre, con l'email dopo 72 ore
+        non_pubblicata = bool(not ok and vuote and len(vuote) >= 0.5 * len(falliti))
         with transazione(db):
             if ok:
                 _meta(db, "saturazione_aggiornata", quando)
+                db.execute("DELETE FROM meta WHERE chiave='saturazione_non_pubblicata_dal'")
+            elif non_pubblicata and not _meta(db, "saturazione_non_pubblicata_dal"):
+                _meta(db, "saturazione_non_pubblicata_dal", quando)
             _meta(db, "saturazione_ultimo_giro", json.dumps({"quando": quando, "ok": len(ok), "falliti": falliti,
-                                                             "comuni_ed": esito_comuni}))
-        esito = {"province": len(province), "ok": len(ok), "falliti": falliti, "comuni_ed": esito_comuni}
+                                                             "comuni_ed": esito_comuni,
+                                                             "non_pubblicata": non_pubblicata,
+                                                             "non_servite": sorted(non_servite)}))
+        esito = {"province": len(province), "ok": len(ok), "falliti": falliti, "comuni_ed": esito_comuni,
+                 "non_pubblicata": non_pubblicata, "non_servite": sorted(non_servite)}
+        if non_pubblicata:
+            log.warning("Saturazione: dato non ancora pubblicato da e-distribuzione (%d province senza comuni)", len(vuote))
         log.info("Saturazione: %d province su %d, fallite %s", len(ok), len(province), ",".join(falliti) or "nessuna")
         # (10/12/2026) inversione di flusso nello stesso giro, con le stesse province: un errore qui non tocca la
         # saturazione né le email (registro a parte, tentativi_inversioni)
         try:
             time.sleep(pausa)
-            esito["inversioni"] = _giro_inversioni(cl, db, [p["cod"] for p in province], ora, pausa, ripassi)
+            esito["inversioni"] = _giro_inversioni(cl, db, [p["cod"] for p in province if p["cod"] not in non_servite],
+                                                   ora, pausa, ripassi)
         except Exception as e:
             log.warning("Inversione di flusso non aggiornata: %s", type(e).__name__)
             esito["inversioni"] = {"errore": type(e).__name__}
@@ -729,6 +761,33 @@ def _segna_errore(db, prov: str, quando: str, errore: str) -> None:
         ON CONFLICT (provincia) DO UPDATE SET ultimo_tentativo=excluded.ultimo_tentativo, esito='errore',
           errore=excluded.errore, in_errore_dal=COALESCE(in_errore_dal, excluded.in_errore_dal)""",
                (prov, quando, errore, quando))
+
+
+def province_non_servite(db) -> set[str]:
+    """(10/12/2026) Province in cui nessun comune è servito da e-distribuzione secondo View_ComuniGestitiED (in pratica
+    Aosta, Bolzano e Trento, con Deval, Edyna e SET): non si chiedono né saturazione né inversione e non contano come
+    ferme. Vale solo se l'elenco dei comuni è completo (almeno MIN_COMUNI_ED righe), altrimenti nessuna."""
+    try:
+        n = db.execute("SELECT COUNT(*) FROM comuni_ed").fetchone()[0]
+        if n < MIN_COMUNI_ED:
+            return set()
+        tutte = {r[0] for r in db.execute("SELECT DISTINCT cod_prov FROM comuni_ed WHERE cod_prov IS NOT NULL")}
+        servite = {r[0] for r in db.execute("SELECT DISTINCT cod_prov FROM comuni_ed WHERE servitoed > 0")}
+    except sqlite3.OperationalError:
+        return set()
+    return {str(c).zfill(3) for c in tutte - servite}
+
+
+def _segna_non_servite(db, province: set[str], quando: str, tabella: str) -> None:
+    for c in province:
+        db.execute(f"""INSERT INTO {tabella} VALUES (?, ?, 'non_servita', NULL, NULL, NULL)
+            ON CONFLICT (provincia) DO UPDATE SET ultimo_tentativo=excluded.ultimo_tentativo, esito='non_servita',
+              errore=NULL, in_errore_dal=NULL""", (c, quando))
+
+
+def saturazione_non_pubblicata(db) -> str | None:
+    """Data d'inizio del «dato non ancora pubblicato» da e-distribuzione, o None."""
+    return _meta(db, "saturazione_non_pubblicata_dal")
 
 
 def segna_giro_fallito(errore: str, ora: dt.datetime | None = None, percorso: Path | None = None) -> int:
@@ -811,6 +870,10 @@ def _segna_errore_inversioni(db, prov: str, quando: str, errore: str) -> None:
 
 def _giro_inversioni(cl: httpx.Client, db, province: list[str], ora: dt.datetime, pausa: float, ripassi: int) -> dict:
     quando, mese, periodo = iso(ora), ora.strftime("%Y-%m"), periodo_trimestre(ora)
+    non_servite = province_non_servite(db)
+    if non_servite:
+        with transazione(db):
+            _segna_non_servite(db, non_servite, quando, "tentativi_inversioni")
 
     def una(prov):
         _salva_inversioni(db, prov, chiama_inversioni(cl, prov, periodo), mese, periodo, quando)
@@ -848,7 +911,8 @@ def aggiorna_inversioni(cl: httpx.Client | None = None, percorso: Path | None = 
             province = [p["cod"] for p in leggi_province(cl)]
         if not province:
             raise RuntimeError("elenco delle province vuoto")
-        return _giro_inversioni(cl, db, province, ora, pausa, ripassi)
+        non_servite = province_non_servite(db)         # (10/12/2026) Aosta, Bolzano, Trento: non si chiedono
+        return _giro_inversioni(cl, db, [c for c in province if c not in non_servite], ora, pausa, ripassi)
     finally:
         db.close()
         if proprio:
@@ -862,8 +926,13 @@ def province_ferme(ore: float | None = None, ora: dt.datetime | None = None, per
     db = connetti(percorso)
     try:
         righe = db.execute("SELECT provincia, in_errore_dal FROM tentativi_province WHERE esito='errore'").fetchall()
+        dal = saturazione_non_pubblicata(db)
     finally:
         db.close()
+    # (10/12/2026, scelta B) dato non ancora pubblicato da e-distribuzione: niente province «ferme» (e quindi niente
+    # email) finché non passano RETE_NON_PUBBLICATO_GIORNI dal primo giro vuoto
+    if dal and (ora or adesso()) - dt.datetime.fromisoformat(dal) < dt.timedelta(days=C.RETE_NON_PUBBLICATO_GIORNI):
+        return []
     return sorted(r[0] for r in righe if r[1] and dt.datetime.fromisoformat(r[1]) < limite)
 
 
@@ -988,7 +1057,8 @@ def stato_saturazione(db) -> dict:
 def _calcola_saturazione(db) -> dict:
     ana = anagrafica()
     prov_reg = _regioni_province(db)
-    righe = db.execute("""WITH u AS (SELECT provincia, MAX(mese) AS mese FROM saturazione_province GROUP BY provincia)
+    righe = db.execute("""WITH u AS (SELECT provincia, MAX(mese) AS mese FROM saturazione_province WHERE n_righe > 0
+                   GROUP BY provincia)
         SELECT s.*, p.letto_il AS data FROM saturazione s JOIN u ON s.provincia=u.provincia AND s.mese=u.mese
         JOIN saturazione_province p ON p.provincia=s.provincia AND p.mese=s.mese""").fetchall()
     trasf_cp: dict[str, dict] = {}         # cod_cp → {cod_trasf: livello}
@@ -1055,7 +1125,7 @@ def _inversioni_attuali(db) -> dict:
     sezioni: {(trasf, montante) normalizzati: {id_trasf, montante, inversione}}}}; {} se le tabelle non ci sono ancora
     (database della versione 1, prima del primo giro del worker aggiornato)."""
     try:
-        righe = db.execute("""WITH u AS (SELECT provincia, MAX(mese) AS mese FROM inversioni_province GROUP BY provincia)
+        righe = db.execute("""WITH u AS (SELECT provincia, MAX(mese) AS mese FROM inversioni_province WHERE n_righe > 0 GROUP BY provincia)
             SELECT i.*, p.letto_il AS data FROM inversioni i JOIN u ON i.provincia=u.provincia AND i.mese=u.mese
             JOIN inversioni_province p ON p.provincia=i.provincia AND p.mese=i.mese""").fetchall()
     except sqlite3.OperationalError:
@@ -1207,7 +1277,7 @@ def cabine_comune(istat: str) -> dict:
     try:
         s = stato_saturazione(db)
         righe = db.execute("""WITH u AS (SELECT provincia, MAX(mese) AS mese FROM saturazione_province
-                                         GROUP BY provincia)
+                                         WHERE n_righe > 0 GROUP BY provincia)
             SELECT s.* FROM saturazione s JOIN u ON s.provincia=u.provincia AND s.mese=u.mese WHERE s.comune=?
             ORDER BY s.cod_cp, s.cod_trasf""", (istat,)).fetchall()
     finally:
@@ -1447,12 +1517,13 @@ def stato() -> dict:
         db = _db()
         try:
             prov = [r["cod"] for r in db.execute("SELECT cod FROM province ORDER BY cod")]
-            con_dato = {r[0] for r in db.execute("SELECT DISTINCT provincia FROM saturazione_province")}
+            con_dato = {r[0] for r in db.execute("SELECT DISTINCT provincia FROM saturazione_province WHERE n_righe > 0")}
+            non_servite = province_non_servite(db)
             tent = {r["provincia"]: r for r in db.execute("SELECT * FROM tentativi_province")}
-            non_agg = {c: tent[c]["ultimo_ok"] for c in prov if c in tent and tent[c]["esito"] != "ok" and c in con_dato}
+            non_agg = {c: tent[c]["ultimo_ok"] for c in prov if c in tent and tent[c]["esito"] == "errore" and c in con_dato}
             try:        # (10/12/2026) tabelle dello schema 2: mancano finché il worker aggiornato non gira
                 inv_prov = {r["provincia"]: r for r in db.execute(
-                    """WITH u AS (SELECT provincia, MAX(mese) AS mese FROM inversioni_province GROUP BY provincia)
+                    """WITH u AS (SELECT provincia, MAX(mese) AS mese FROM inversioni_province WHERE n_righe > 0 GROUP BY provincia)
                        SELECT p.* FROM inversioni_province p JOIN u ON p.provincia=u.provincia AND p.mese=u.mese""")}
                 tent_inv = {r["provincia"]: r for r in db.execute("SELECT * FROM tentativi_inversioni")}
             except sqlite3.OperationalError:
@@ -1462,14 +1533,17 @@ def stato() -> dict:
             out["inversione_flusso"] = {
                 "aggiornata": _meta(db, "inversioni_aggiornate"), "periodo": periodo,
                 "anno_riferimento": anno_riferimento(periodo),
-                "province_mancanti": [c for c in prov if c not in inv_prov],
+                "province_mancanti": [c for c in prov if c not in inv_prov and c not in non_servite],
                 "province_non_aggiornate": {c: tent_inv[c]["ultimo_ok"] for c in prov if c in tent_inv
-                                            and tent_inv[c]["esito"] != "ok" and c in inv_prov},
+                                            and tent_inv[c]["esito"] == "errore" and c in inv_prov},
                 "fonte": FONTE_INV, "nota": NOTA_INV, "abbinamento": NOTA_ABBINAMENTO_INV}
             out.update(saturazione_aggiornata=_meta(db, "saturazione_aggiornata"),
                          interruzioni_aggiornate=_meta(db, "interruzioni_aggiornate"),
                          attive=db.execute("SELECT COUNT(*) FROM interruzioni WHERE chiusa_il IS NULL").fetchone()[0],
-                         province_mancanti=[c for c in prov if c not in con_dato], province_non_aggiornate=non_agg,
+                         province_mancanti=[c for c in prov if c not in con_dato and c not in non_servite],
+                         province_non_servite=sorted(non_servite), province_non_aggiornate=non_agg,
+                         saturazione_non_pubblicata_dal=saturazione_non_pubblicata(db),
+                         nota_non_pubblicata=NOTA_NON_PUBBLICATA if saturazione_non_pubblicata(db) else None,
                          raccolta_dal=_meta(db, "raccolta_dal"), comuni_ed_aggiornati=_meta(db, "comuni_ed_aggiornati"))
         finally:
             db.close()

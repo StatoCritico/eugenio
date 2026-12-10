@@ -80,6 +80,8 @@
     const s = st.stato, dl = $("stato-rete"); dl.innerHTML = "";
     const riga = (k, v) => dl.append(h("dt", null, k), h("dd", null, v));
     riga("Saturazione delle cabine", `aggiornata il ${R.oraIt(s.saturazione_aggiornata)} (dato mensile di e-distribuzione, letto ogni notte)`);
+    // (10/12/2026) e-distribuzione non ha ancora pubblicato il nuovo periodo: si dice, con la data dell'ultimo dato
+    if (s.saturazione_non_pubblicata_dal) riga("Dato del nuovo periodo", `${s.nota_non_pubblicata || "non ancora pubblicato da e-distribuzione"} Lo controlliamo ogni notte dal ${R.dataIt(s.saturazione_non_pubblicata_dal)}.`);
     riga("Interruzioni", `lette il ${R.oraIt(s.interruzioni_aggiornate)} (ogni 15 minuti)`);
     riga("Interruzioni in corso", R.num(s.attive));
     const inv = s.inversione_flusso;
@@ -97,7 +99,14 @@
   const nomeProvincia = (p) => { const n = p.nome || st.nomiProvince.get(p.cod); return n ? `di ${n} (${p.cod})` : `con codice ISTAT ${p.cod}`; };
   function avvisoProvince() {
     const a = $("avviso-province"), l = provinceMancanti();
-    if (!l.length) { a.hidden = true; return; }
+    if (!l.length && !(st.stato && st.stato.saturazione_non_pubblicata_dal)) { a.hidden = true; return; }
+    if (!l.length) {          // (10/12/2026) solo il periodo nuovo non ancora pubblicato da e-distribuzione
+      a.innerHTML = "";
+      const d = h("div");
+      d.append(h("b", null, "Saturazione: dati del periodo precedente"),
+        `${st.stato.nota_non_pubblicata || "e-distribuzione non ha ancora pubblicato i dati del nuovo periodo."} Ultimo aggiornamento: ${R.dataIt(st.stato.saturazione_aggiornata)}.`);
+      a.appendChild(d); a.hidden = false; return;
+    }
     const nomi = l.map(nomeProvincia);
     a.innerHTML = "";
     const d = h("div");

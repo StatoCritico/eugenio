@@ -120,6 +120,15 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Stato della rete elettrica: saturazione «non ancora pubblicata» (10/12/2026, scelta B di Paolo; versione da fissare)
+
+Dal 01/12/2026 e-distribuzione non ha pubblicato il trimestre dicembre–febbraio: `comuniServiti` risponde «OK» senza
+comuni per tutte le province. Il servizio (fase 4) lo riconosce e lo espone in `/api/rete/stato`
+(`saturazione_non_pubblicata_dal`, `nota_non_pubblicata`); `rete_elettrica.js` lo scrive in due punti: la riga «Dato del
+nuovo periodo» nello stato della pagina e l'avviso sopra la mappa «Saturazione: dati del periodo precedente», con la data
+dell'ultimo aggiornamento. Aosta, Bolzano e Trento (non servite da e-distribuzione) non compaiono più fra le province
+senza dato. Prova: `tests/test_rete_browser.py`.
+
 ## Flussi e carichi elettrici e «Scorri insieme le due metà» (10/12/2026, `?v=20261210a`, release `v2026.12.10`)
 
 - **Nome** (Paolo, 10/12 alle 08:34): Statistiche › «Carichi elettrici nazionali» diventa **«Flussi e carichi elettrici»**
