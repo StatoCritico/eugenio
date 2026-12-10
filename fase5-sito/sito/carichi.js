@@ -1427,6 +1427,37 @@
 
   // (10/12/2026, 12:26, Paolo) una pagina sola che scorre tutta insieme: le due metà restano affiancate ma non hanno più
   // barre proprie; tolti «Riallinea le due metà» (22/11 c) e «Scorri insieme le due metà» (10/12, 08:34).
+  // (10/12/2026, 12:39, Paolo: «se muovo lo zoom in un grafico le due metà si disallineano») i pezzi corrispondenti delle
+  // due metà (scelte e sezioni, figli diretti nello stesso ordine) hanno la stessa altezza, la più alta delle due: una
+  // legenda o una nota che va a capo da una parte sola non sposta più tutto quello che c'è sotto. Si rifà a ogni cambio
+  // d'altezza (ResizeObserver); col telefono, una metà sotto l'altra, niente.
+  const unaColonna = window.matchMedia("(max-width: 860px)");
+  let allineaInAttesa = false;
+  function allineaMeta() {
+    allineaInAttesa = false;
+    const sx = $("carichi-lato"), dx = $("carichi-lato-2");
+    if (!sx || !dx) return;
+    const a = [...sx.children], b = [...dx.children];
+    for (const e of [...a, ...b]) e.style.minHeight = "";
+    if (unaColonna.matches) return;
+    const n = Math.min(a.length, b.length), alte = [];
+    for (let i = 0; i < n; i++) alte.push(a[i].hidden || b[i].hidden ? 0 : Math.max(a[i].offsetHeight, b[i].offsetHeight));
+    for (let i = 0; i < n; i++) if (alte[i]) { a[i].style.minHeight = `${alte[i]}px`; b[i].style.minHeight = `${alte[i]}px`; }
+  }
+  function allineaPresto() { if (!allineaInAttesa) { allineaInAttesa = true; requestAnimationFrame(allineaMeta); } }
+  function osservaMeta() {
+    const sx = $("carichi-lato"), dx = $("carichi-lato-2");
+    if (!sx || !dx || !window.ResizeObserver) return;
+    const ro = new ResizeObserver(allineaPresto);       // un pezzo che cresce (immagini, grafici, larghezza della finestra)
+    for (const e of [...sx.children, ...dx.children]) ro.observe(e);
+    // un pezzo che si accorcia non cambia altezza (la tiene il min-height): lo dice il cambio di contenuto
+    if (window.MutationObserver) {
+      const mo = new MutationObserver(allineaPresto);
+      for (const L of [sx, dx]) mo.observe(L, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+    }
+    unaColonna.addEventListener("change", allineaPresto);
+    allineaPresto();
+  }
 
   async function avvio() {
     try { D.ix = await json("indice.json"); } catch {
@@ -1443,6 +1474,7 @@
     copiaMeta();
     const q = new URLSearchParams(location.search);
     D.lati = [creaLato(0), creaLato(1)];
+    osservaMeta();
     D.lati.forEach((L) => L.avvia(q));
     window.EUGENIO_CARICHI = { stato: D.lati[0], destra: D.lati[1], lati: D.lati, dati: D, scegliZona: (id) => D.lati[0].scegliZona(id),
       calcola: () => D.lati[0].calcola(), finestraDi: (t) => D.lati[0].finestraDi(t), posizioni: () => D.lati[0].posizioniCursore() };   // per le prove

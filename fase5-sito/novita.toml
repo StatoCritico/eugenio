@@ -22,6 +22,18 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210d"
+titolo = "Flussi e carichi elettrici: le due metà restano allineate"
+migliorato = [
+  "Statistiche › Flussi e carichi elettrici: i grafici corrispondenti delle due metà restano sempre alla stessa altezza, anche quando lo zoom in un grafico fa andare a capo una legenda o una nota da una parte sola.",
+]
+collegamenti = [
+  { testo = "Flussi e carichi elettrici", indirizzo = "carichi.html" },
+  { testo = "Release su GitHub", indirizzo = "https://github.com/StatoCritico/eugenio/releases/tag/v2026.12.10d" },
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210c"
 titolo = "Flussi e carichi elettrici in una pagina che scorre tutta insieme"
 migliorato = [

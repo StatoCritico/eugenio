@@ -1929,7 +1929,7 @@ table.sedi-cer .origine-cabina { font-style: italic; }
 .carichi-passo .aiuto { margin: 0; }
 /* (21/11/2026) senza dati: solo il titolo e il messaggio */
 .pagina-carichi .comandi-carichi[hidden], .pagina-carichi .carichi-sezione[hidden], .pagina-carichi .minimappa[hidden] { display: none; }
-.pagina-carichi #stato-carichi { margin-top: var(--s2); }
+.pagina-carichi .stato-carichi { margin-top: var(--s2); }   /* classe: vale anche per #stato-carichi-2 (10/12/2026) */
 .pagina-carichi .carichi-sezione h2 { margin: var(--s6) 0 var(--s2); font-size: var(--c-xl); }
 .pagina-carichi .carichi-sezione > .aiuto { max-width: 90ch; }
 .carichi-riepilogo { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--s3); margin: 0; }
