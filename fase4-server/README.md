@@ -14,7 +14,7 @@ Container:
 | Container | Cosa fa |
 |---|---|
 | `api` | FastAPI: riceve il CSV dei consumi, costruisce le covariate meteo e di calendario, chiama **TiRex-2** e restituisce la previsione probabilistica (quantili 10–90 %). Fa anche da proxy verso **Zornade** (la chiave resta sul server) e geolocalizza i patrimoni edilizi (ANNCSU + Zornade) |
-| `worker` | (22/11/2026) **suolo e aree agricole** il 6 del mese dalle 05:30 (`suolo`: indicatori ISPRA, colture e censimento ISTAT, incrocio del suolo agricolo una volta per carta; ricostruisce solo se qualcosa è cambiato), vedi § «Suolo e aree agricole»; (20/11/2026) **dati di Terna**: ogni giorno alle 06:30 il giorno prima dall'API ufficiale e qualche mese di storico dal Download Center (`terna-api`, archivio `/dati/terna/serie`), poi i file di «Carichi elettrici» (`carichi`); il 5 del mese alle 05:00 le statistiche annuali per «Produzione e consumi di elettricità» (`elettricita`), vedi § «Dati di Terna»; (20/11/2026) **controllo mensile del servizio del GSE delle aree convenzionali** il 3 del mese dalle 7 (`gse-aree`, una richiesta `?f=json`, email solo se non risponde); (17/11/2026) **interruzioni della rete elettrica ogni 15 minuti** (thread a parte) e **saturazione dei trasformatori ogni notte alle 01:15** (`rete-interruzioni`, `rete-saturazione`, database `/dati/rete/rete.sqlite`); (14/11/2026) ogni giorno dopo lo storico le ore nuove dell'**archivio psicrometrico** (`psicro`, se `CARTELLA_PSICRO` c'è); (11/11/2026) dopo i mercati di ogni notte anche gli **indici dei prezzi** per il sito (`prezzi`, `/sito/dati/prezzi/indici.json`); previsioni meteo ogni 6 ore e storico meteo ogni giorno per i comuni delle `REGIONI_AGGIORNATE` (vuoto = tutte le `REGIONI` servite; giornaliero aggiornato a blocchi di comuni, vedi «Meteo nazionale a blocchi»); **dati di mercato ogni notte alle 02:30** (fase 6), seguiti dalla **sorveglianza delle fonti delle convenzioni** (pagine di Intercent-ER, Consip, CET; email solo quando cambia qualcosa); **newsletter mensile** il 12 del mese (dopo l'aggiornamento del 10 dei dati di e-distribuzione); verifica comuni/confini il 2 del mese (dal 04/12/2026 i vuoti al posto di «None»/«NA» si correggono da soli, senza email: vedi README della fase 3); **indirizzario ANNCSU** il 12 del mese (fase 7); avvisi per email |
+| `worker` | (22/11/2026) **suolo e aree agricole** il 6 del mese dalle 05:30 (`suolo`: indicatori ISPRA, colture e censimento ISTAT, incrocio del suolo agricolo una volta per carta; ricostruisce solo se qualcosa è cambiato), vedi § «Suolo e aree agricole»; (20/11/2026) **dati di Terna**: ogni giorno alle 06:30 il giorno prima dall'API ufficiale e qualche mese di storico dal Download Center (`terna-api`, archivio `/dati/terna/serie`), poi i file di «Carichi elettrici» (`carichi`); il 5 del mese alle 05:00 le statistiche annuali per «Produzione e consumi di elettricità» (`elettricita`), vedi § «Dati di Terna»; (20/11/2026) **controllo mensile del servizio del GSE delle aree convenzionali** il 3 del mese dalle 7 (`gse-aree`, una richiesta `?f=json`, email solo se non risponde); (17/11/2026) **interruzioni della rete elettrica ogni 15 minuti** (thread a parte) e **saturazione dei trasformatori ogni notte alle 01:15** (`rete-interruzioni`, `rete-saturazione`, database `/dati/rete/rete.sqlite`; dal 10/12/2026 nello stesso giro l'**inversione di flusso** delle cabine primarie, a mano `rete-inversioni`); (14/11/2026) ogni giorno dopo lo storico le ore nuove dell'**archivio psicrometrico** (`psicro`, se `CARTELLA_PSICRO` c'è); (11/11/2026) dopo i mercati di ogni notte anche gli **indici dei prezzi** per il sito (`prezzi`, `/sito/dati/prezzi/indici.json`); previsioni meteo ogni 6 ore e storico meteo ogni giorno per i comuni delle `REGIONI_AGGIORNATE` (vuoto = tutte le `REGIONI` servite; giornaliero aggiornato a blocchi di comuni, vedi «Meteo nazionale a blocchi»); **dati di mercato ogni notte alle 02:30** (fase 6), seguiti dalla **sorveglianza delle fonti delle convenzioni** (pagine di Intercent-ER, Consip, CET; email solo quando cambia qualcosa); **newsletter mensile** il 12 del mese (dopo l'aggiornamento del 10 dei dati di e-distribuzione); verifica comuni/confini il 2 del mese (dal 04/12/2026 i vuoti al posto di «None»/«NA» si correggono da soli, senza email: vedi README della fase 3); **indirizzario ANNCSU** il 12 del mese (fase 7); avvisi per email |
 | `caddy` | sito statico della fase 5 e instradamento verso l'API, solo dentro la rete Docker |
 | `cloudflared` | **Cloudflare Tunnel**: collega il server a Cloudflare senza aprire porte; l'HTTPS lo fa Cloudflare |
 | `listmonk` + `postgres` | newsletter automatica dei dati: liste, doppia conferma, cancellazione, invii |
@@ -29,6 +29,22 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
   § «Stato della rete elettrica». Messa in servizio: `../AGGIORNAMENTO_2026-11-18_rete.md`.
 - Nessuna variabile obbligatoria nel `.env` (valori predefiniti in `.env.example`), nessuna modifica al Caddyfile né al
   compose: il database sta nella cartella dei dati già montata.
+
+## Aggiunte del 10/12/2026 (inversione di flusso delle cabine primarie; non ancora in una release)
+
+- `servizio/rete.py`: ogni notte, dopo la saturazione e con le stesse province, il servizio `livelloCP.NTH` di
+  e-distribuzione (sezioni AT/MT con **inversione di flusso** in almeno l'1 % e il 5 % delle ore dell'anno precedente).
+  Schema del database alla **versione 2** (tabelle `inversioni`, `inversioni_province`, `tentativi_inversioni`, create dal
+  worker al primo lavoro dopo l'aggiornamento; le rotte rispondono anche col database della versione 1). Dettagli:
+  § «Stato della rete elettrica», «Inversione di flusso».
+- Rotte (nessuna nuova): `inversione` e campi vicini nel GeoJSON delle cabine e in `/api/rete/cabine/comune/<istat>` (per
+  cabina, trasformatore e montante, più `inversione_flusso` del comune), `inversione_flusso` in `/api/rete/stato`.
+- Correzione: una risposta di `comuniServiti` «OK» ma senza comuni (vista dal vivo per 099 e 040) ora è un **errore** della
+  provincia (ritentata, fotografia del mese conservata); prima cancellava la fotografia del mese senza scrivere nulla.
+- Worker: lavoro a mano `rete-inversioni` (di notte gira dentro `rete-saturazione`). Nessuna email nuova.
+- **Sul server**: solo l'aggiornamento del codice e il riavvio di `worker` e `api` (nessuna variabile nuova). La prima
+  lettura arriva al giro notturno successivo (01:15, ~10 minuti in più) o subito a mano con
+  `docker compose run --rm worker python -m servizio.worker rete-inversioni` (~110 province, ~8 minuti).
 
 ## Aggiunte del 20/11/2026 (aree convenzionali del GSE per Comunità energetiche)
 
@@ -681,10 +697,10 @@ Il Caddyfile serve dal 06/11/2026 i file `.md` del sito come `text/markdown; cha
 | GET | `/api/clima-legge10/{istat}?anni=10` | dati climatici aggiornati per la Legge 10 dal clima reale del comune. `anni` = ultime stagioni complete, da 1 a 30 (predefinito 10), **0 = tutte** quelle dell'archivio giornaliero (14/11/2026; prima 3–30). La risposta dice `stagioni_richieste`, `stagioni_disponibili`, `prima_stagione_disponibile` e in `note` se le stagioni usate sono meno di quelle chieste o meno di 5 (valori indicativi, tendenza vuota) |
 | GET | `/api/psicro/disponibilita/{istat}` | (14/11/2026, menu «Trattamento aria») periodo coperto (`dal`, `al` in UTC), `anni_completi`, `anni_scelte`, quota del punto meteo e `pressione_pa` (atmosfera standard), `archivio` (`psicro` o `orario_icon`), fonte, licenza, note; limite «dati» |
 | GET | `/api/psicro/serie/{istat}?anni=1\|2\|5\|10\|20\|0` | (14/11/2026) serie oraria **continua in UTC** degli ultimi anni×12 mesi fino all'ultima ora (0 = tutta la serie dal 1940): `inizio`, `passo_h`: 1, `n`, `t` (decimi di °C interi o `null`), `ur` (% interi o `null`), `dal`, `al`, `anni_richiesti`, `anni_dati`, `fonte`, `licenza`, `note`. Archivio `CARTELLA_PSICRO/<istat>.parquet` (fase 3, `scarica-psicro`); finché manca, la serie oraria ICON del server (`/dati/orario`, dal 14/11/2022) con la nota; senza nessuna delle due 503; 422 per altri `anni`. Limiti «dati» e `psicro` (`PSICRO_ORA`, 120 serie per IP all'ora); copia in memoria delle ultime 16 risposte (rinnovata quando il file cambia). Una serie dal 1940 è ~5,5 MB di JSON, ~1,2–1,5 MB compressa da Caddy (`encode zstd gzip`, già attivo su `/api/*`) |
-| GET | `/api/rete/stato` | (17/11/2026) ultimi aggiornamenti di saturazione e interruzioni, interruzioni attive, province senza dato (`province_mancanti`, es. Torino) o non aggiornate, inizio della raccolta, tabella di raccordo, regola della criticità, fonti e licenze; `Cache-Control` 60 s |
-| GET | `/api/rete/cabine?regione=RR` | (17/11/2026) GeoJSON di punti delle cabine primarie con posizione (tabella di raccordo, ODbL): campi del raccordo più `livello` (peggiore tra i trasformatori, `null` = altro gestore o senza dato), `trasf`, `data_saturazione`; `senza_posizione`, `attribuzione`, `licenza`, `licenze`; 30 minuti |
+| GET | `/api/rete/stato` | (17/11/2026) ultimi aggiornamenti di saturazione e interruzioni, interruzioni attive, province senza dato (`province_mancanti`, es. Torino) o non aggiornate, inizio della raccolta, tabella di raccordo, regola della criticità, fonti e licenze; (10/12/2026) `inversione_flusso` (data della lettura, periodo, anno di riferimento, province, fonte); `Cache-Control` 60 s |
+| GET | `/api/rete/cabine?regione=RR` | (17/11/2026) GeoJSON di punti delle cabine primarie con posizione (tabella di raccordo, ODbL): campi del raccordo più `livello` (peggiore tra i trasformatori, `null` = altro gestore o senza dato), `trasf`, `data_saturazione`; (10/12/2026) `inversione` (`null`/`"1%"`/`"5%"`, peggiore tra le sezioni), `inversione_letta`, `sezioni_inversione`, `sezioni_inversione_5`, `sezioni_inversione_lette`, `anno_inversione`; `senza_posizione`, `attribuzione`, `licenza`, `licenze`; 30 minuti |
 | GET | `/api/rete/comuni?regione=RR` | (17/11/2026) elenco dei comuni (tutta Italia senza `regione`) con `concessionario`, `servito_in_parte`, `pieno`, `strisce`, `livello`, `quota`, `trasf`, `cabine`, `data`, `dato_disponibile` (regola del contratto, `rete.classe_comune`); 30 minuti |
-| GET | `/api/rete/cabine/comune/{istat}` | (17/11/2026) cabine che servono il comune (anche quelle di altri gestori dal raccordo), trasformatori del comune con livello, montanti e sezioni, criticità; 30 minuti |
+| GET | `/api/rete/cabine/comune/{istat}` | (17/11/2026) cabine che servono il comune (anche quelle di altri gestori dal raccordo), trasformatori del comune con livello, montanti e sezioni, criticità; (10/12/2026) inversione di flusso per cabina, trasformatore e montante (`inversione`, `inversione_abbinata`) e `inversione_flusso` del comune; 30 minuti |
 | GET | `/api/rete/interruzioni/attive?regione=RR\|bbox=…` | (17/11/2026) GeoJSON di punti delle interruzioni in corso (punto della cabina secondaria con più clienti), `durata_finora_min`; 2 minuti |
 | GET | `/api/rete/interruzioni/comune/{istat}?da=aaaa-mm&a=aaaa-mm` | (17/11/2026) statistiche del comune: `dal`, `totale`, `per_mese`, `per_causa`, `per_codice_causa`, `attive`, `ultime` (50); 5 minuti |
 | POST | `/api/patrimonio` | CSV di edifici → particella catastale, comune, punto (max 500 righe per richiesta, 2.000 edifici l'ora per IP; il sito manda blocchi di 40); indirizzi prima con ANNCSU, poi con Zornade; CSV in UTF-8 o nella codifica di Windows; la risposta porta `fonti` da citare |
@@ -719,13 +735,14 @@ Modulo `servizio/rete.py` (contratto comune dei tre agenti, decisioni di Paolo d
 **rotte** leggono; le pagine sono «Statistiche › Stato della rete elettrica» e «Fotovoltaico › Cabine primarie».
 
 **Database** `RETE_DB` (predefinito `/dati/rete/rete.sqlite` = `/srv/energia/dati/rete/rete.sqlite` sul server; cartella
-dell'utente 1000). Schema versionato con `PRAGMA user_version` (oggi 1), creato dal worker al primo lavoro; giornale WAL
+dell'utente 1000). Schema versionato con `PRAGMA user_version` (oggi 2: dal 10/12/2026 le tre tabelle dell'inversione di
+flusso, aggiunte dal worker senza toccare le altre), creato dal worker al primo lavoro; giornale WAL
 (il worker scrive mentre l'api legge); le rotte aprono in sola lettura (`query_only`) e rispondono 503 finché il file non
 c'è (non lo creano mai).
 
 | tabella | contenuto |
 |---|---|
-| `meta` | `saturazione_aggiornata`, `interruzioni_aggiornate`, `raccolta_dal`, `comuni_ed_aggiornati`, `saturazione_ultimo_giro` (esito della notte), `avviso_province` |
+| `meta` | `saturazione_aggiornata`, `interruzioni_aggiornate`, `raccolta_dal`, `comuni_ed_aggiornati`, `saturazione_ultimo_giro` (esito della notte), `avviso_province`; (10/12/2026) `inversioni_aggiornate`, `inversioni_ultimo_giro` |
 | `province` | `ProvinceCritiche_View`: codice ISTAT a 3 cifre, nome, regione (codice ISTAT a 2 cifre da `f1`), livelli di criticità della provincia |
 | `comuni_ed` | `View_ComuniGestitiED2021Is`: ISTAT 2021, ISTAT attuale (uguale se esiste ancora, altrimenti per nome nella stessa regione, `NULL` se non si trova), nome, `servitoed` (0 = il distributore è un altro) |
 | `saturazione` | `comuniServiti`: una riga per mese, comune, cabina primaria, trasformatore, montante e sezione, con il livello. **Una fotografia per mese e provincia**: l'ultima lettura riuscita del mese sostituisce quella di prima, i mesi passati restano (storico mensile) |
@@ -734,6 +751,9 @@ c'è (non lo creano mai).
 | `interruzioni` | una riga per `id_interruzione`: cause (`causa_disalimentazione`, codice `causa_interruzione`), inizio e ripristino previsto in ISO (ora italiana) o il testo («In corso di definizione»), comune principale (cabina secondaria con più clienti) e tutti i comuni, punto, **clienti = massimo visto** della somma sulle cabine secondarie, `prima_lettura`, `ultima_lettura`, `chiusa_il` (prima lettura completa in cui non compare più; si riapre se ricompare) |
 | `interruzioni_cs` | una riga per interruzione e cabina secondaria (`cod_cs`): comune, punto, clienti massimi |
 | `letture` | una riga per lettura delle interruzioni: esito (`ok`, `sospetta`, `errore`), righe, nuove, chiuse, durata (tenute 400 giorni) |
+| `inversioni` | (10/12/2026) `livelloCP.NTH`: una riga per mese, provincia, cabina (`cod_cp` = `Codice`), trasformatore (`id_trasf` = `IdTrasf`) e montante (`Montante`), con `periodo` («MM/AAAA» chiesto), `nome_cp`, `inv1` e `inv5` (0/1 da «N»/«S»; il 5 % implica l'1 %), `letto_il`. **Una fotografia per mese e provincia**, come la saturazione |
+| `inversioni_province` | mese, provincia, periodo, ora della lettura, cabine e righe lette |
+| `tentativi_inversioni` | come `tentativi_province`, ma solo per l'inversione (mai il gettone): **registro a parte, non entra nelle email** |
 
 **Interruzioni** (`rete-interruzioni`, thread a parte nel worker, così i lavori lunghi della notte non le fermano): ai
 minuti 3, 18, 33, 48 di ogni ora (la mappa di e-distribuzione si aggiorna al minuto 1) tutte le righe dello strato
@@ -762,21 +782,50 @@ LiDAR delle 3:30 e dell'aggiornamento da GitHub delle 4:40; subito alla prima ac
 pagina delle Aree critiche (biscotti), elenco delle province, comuni gestiti, poi per ogni provincia gettone nuovo
 (`tokenservice`) e `comuniServiti`, con le intestazioni `Origin` e `Referer` della pagina e una pausa di `RETE_PAUSA_S`
 (mai meno di 4 s); le province fallite si ritentano alla fine due volte (pausa 15 s) e di nuovo la notte dopo (Torino
-oggi risponde 500: `province_mancanti`, la pagina dice «dato non disponibile»). **Il gettone non viene mai scritto**:
+oggi risponde 500: `province_mancanti`, la pagina dice «dato non disponibile»). (10/12/2026) Una risposta «OK» con
+`ElencoComuni` nullo o vuoto (vista dal vivo per 099 e 040) è un **errore** della provincia come un HTTP 500: si ritenta,
+la fotografia del mese (o quella del mese prima) resta e la provincia entra nel conto delle 72 ore; prima la fotografia del
+mese veniva cancellata senza scrivere nulla. **Il gettone non viene mai scritto**:
 né nei log (httpx registra solo l'indirizzo), né negli errori (solo codici e stati HTTP), né nel database. ~110 province
 in ~10 minuti. Se il giro si ferma prima delle province (elenco non letto), tutte le province note contano come fallite.
 
-**Inversione di flusso** (ricerca del 10/12/2026, **non ancora letta dal worker**): `comuniServiti` non ha campi
-sull'inversione. Il dato sta in un altro servizio della stessa pagina, quello della scheda «Sezioni AT/MT con inversione
-del flusso di energia» (`aree-critiche.js`, `selLivelloCP`): POST
+**Inversione di flusso** (10/12/2026, richiesta di Paolo). `comuniServiti` non ha campi sull'inversione: il dato sta nella
+scheda «Sezioni AT/MT con inversione del flusso di energia» della stessa pagina (`aree-critiche.js`, `selLivelloCP`). Il giro
+notturno, finita la saturazione, chiede per ogni provincia (stesse province, stessa pausa `RETE_PAUSA_S`, stessi due
+ritentativi alla fine) un gettone nuovo al `tokenservice` con il messaggio `DataRichiesta:…Periodo:…Provincia:…`, poi POST
 `https://xs-portale-pubblico-api-mngmt.de-c1.eu1.cloudhub.io/aui/v1/AreeCritiche/livelloCP.NTH` con
-`{Token, DataRichiesta, Periodo: "MM/AAAA", Provincia}` (gettone dallo stesso `tokenservice`, messaggio
-`DataRichiesta:…Periodo:…Provincia:…`). Risposta `CabinePrimarie.CabinaPrimaria[]` con `Codice` (codice della cabina,
-stesso formato di `CodCabinaPrimaria`), `Descrizione`, `IdTrasf`, `Montante`, `InvFlusso1` e `InvFlusso5` («S»/«N»:
-inversione verso la RTN per almeno l'1 % e il 5 % delle ore dell'anno solare precedente, TICA art. 4.2 lett. c). Campione
-vero (Rimini, provato dal container il 10/12/2026, senza gettone):
-`tests/campioni/rete/livelloCP_NTH_099_periodo_06-2026.json`. Lo stesso elenco per tutta Italia è nel PDF annuale
-`/content/dam/e-distribuzione/documenti/aree_critiche/Inversioni_di_flusso_2025.pdf` della pagina.
+`{Token, DataRichiesta, Periodo: "MM/AAAA", Provincia}` e le stesse intestazioni `Origin`/`Referer`. **Il gettone non viene
+mai scritto** (né log, né errori, né database: le prove controllano anche il file `-wal`).
+- **Periodo**: quello che la pagina chiede per il trimestre in corso (`setDataTrimestri`): gen–mar → `09/` dell'anno prima,
+  apr–giu → `12/` dell'anno prima, lug–set → `03/`, ott–dic → `06/` (a dicembre 2026: `06/2026`, come il campione).
+  **Anno di riferimento** dichiarato = anno precedente al periodo (`06/2026` → 2025, come il PDF annuale
+  `Inversioni_di_flusso_2025.pdf`).
+- **Risposta**: `CabinePrimarie.CabinaPrimaria[]`, una riga per sezione AT/MT: `Codice` (es. `DE001382598`), `Descrizione`,
+  `IdTrasf`, `Montante`, `InvFlusso1`, `InvFlusso5` («S»/«N»: inversione verso la RTN per almeno l'1 % e il 5 % delle ore,
+  TICA art. 4.2 lett. c). Una risposta senza righe è un errore della provincia (fotografia conservata). Campione vero (Rimini,
+  10/12/2026, senza gettone): `tests/campioni/rete/livelloCP_NTH_099_periodo_06-2026.json`.
+- **Errori**: una provincia che fallisce non ferma le altre; registro `tentativi_inversioni` separato da
+  `tentativi_province`, quindi **nessuna email nuova** (le email restano solo le due regole qui sotto). Un errore del giro
+  dell'inversione non tocca la saturazione già salvata.
+- **Abbinamento con la saturazione** (`_abbina_inversioni`): stessa cabina (`Codice` = `CodCabinaPrimaria`, esatto),
+  stesso trasformatore (`IdTrasf` = `CodTrasformatore`, maiuscolo, zeri iniziali ignorati: `01` = `1`; codici come `1R`,
+  `2V` o `RO` restano testo) e stesso montante (`Montante` = `IdSezioneATMT` o `CodiceMontante`, stessa normalizzazione,
+  cercato solo tra le sezioni di quel trasformatore). Nelle prove i valori di `IdSezioneATMT` (271, 272, 536) hanno lo stesso
+  formato di `Montante` (271, 272, 260): l'abbinamento per montante è il più probabile ma **non è verificato su dati veri
+  delle due fonti insieme**. Per questo ogni valore dichiara il livello dell'abbinamento in `inversione_abbinata`:
+  `montante` (ritrovato), `trasformatore` (montante non ritrovato: vale la sezione peggiore del trasformatore), `cabina`
+  (trasformatore non ritrovato: vale la sezione peggiore della cabina), `null` (provincia della cabina non letta).
+- **Rotte**: nel GeoJSON delle cabine e in ogni cabina di `/cabine/comune/…`: `inversione` (peggiore tra le sezioni:
+  `null` | `"1%"` | `"5%"`), `inversione_letta` (false = dato non disponibile, diverso da «assente»), `sezioni_inversione`,
+  `sezioni_inversione_5`, `sezioni_inversione_lette`, `anno_inversione`, `data_inversione`; in `/cabine/comune/…` anche
+  `inversione` e `inversione_abbinata` per trasformatore e per montante e `inversione_flusso` del comune (`cabine`,
+  `cabine_5`, `cabine_lette`, `sezioni`, `sezioni_5`, `sezioni_lette`, anno, data, nota, fonte); in `/stato`
+  `inversione_flusso` (`aggiornata`, `periodo`, `anno_riferimento`, `province_mancanti`, `province_non_aggiornate`, `fonte`,
+  `nota`, `abbinamento`), `fonti.inversione_flusso` e `licenze.inversione_flusso`. Database ancora alla versione 1: le
+  rotte rispondono senza dato (`inversione_letta: false`).
+- **Fonte**: «Fonte: e-distribuzione S.p.A., mappa delle Aree critiche (sezioni AT/MT con inversione del flusso)», stesse
+  condizioni delle altre letture di e-distribuzione (uso non commerciale, rimozione su richiesta). Lo stesso elenco per tutta
+  Italia è nel PDF annuale `/content/dam/e-distribuzione/documenti/aree_critiche/Inversioni_di_flusso_2025.pdf` della pagina.
 
 **Criticità** (`rete.classe_comune`, copia identica di `fase7-territorio/territorio/cabine.py` del ramo dei dati, **da
 unificare**): trasformatori distinti (cabina, trasformatore) che servono il comune, L = livello più alto, q = quota con L;
@@ -799,7 +848,8 @@ colora con la loro criticità (niente retino) e scrive «servito in parte da un 
 `/cabine/comune/…`, `nota_servito_in_parte` in `/stato`). Non concessionari (retino) = `servitoed = 0` senza trasformatori.
 
 **Licenze nelle risposte**: «Fonte: e-distribuzione S.p.A., mappa delle Aree critiche e mappa delle interruzioni» (uso non
-commerciale, rimozione su richiesta); posizioni «© contributori OpenStreetMap», ODbL 1.0; codici `COD_AC` del GSE senza
+commerciale, rimozione su richiesta); (10/12/2026) «Fonte: e-distribuzione S.p.A., mappa delle Aree critiche (sezioni AT/MT
+con inversione del flusso)», stesse condizioni; posizioni «© contributori OpenStreetMap», ODbL 1.0; codici `COD_AC` del GSE senza
 geometrie (i perimetri si leggono solo dal browser); criticità «classificazione di EuGEnio». `/api/rete/comuni` è un
 elenco (forma del contratto): fonti e licenze stanno in `/api/rete/stato`.
 
@@ -819,8 +869,12 @@ quando riparte, né per Torino da sola, né per un giro notturno fallito (solo n
 (20/11/2026) `GSE_CONTROLLO_GIORNO` (3) e `GSE_CONTROLLO_ORA` (7) per il controllo mensile del servizio del GSE.
 
 **A mano**: `docker compose run --rm worker python -m servizio.worker rete-interruzioni` (o `rete-saturazione`, ~10
-minuti). **Prove**: `tests/test_rete.py` (regola, interruzioni a pagine con chiusura, riapertura e lettura sospetta,
-saturazione con Torino in errore, ritentativi, pause, gettone mai registrato, fotografia mensile, rotte e 503/422/429) e
+minuti più ~8 per l'inversione; o `rete-inversioni`, solo l'inversione di flusso, ~8 minuti). **Prove**: `tests/test_rete.py`
+(regola, interruzioni a pagine con chiusura, riapertura e lettura sospetta,
+saturazione con Torino in errore, ritentativi, pause, gettone mai registrato, fotografia mensile, rotte e 503/422/429;
+dal 10/12/2026 anche comuniServiti «OK» ma vuota, periodo del trimestre, campione vero di livelloCP, abbinamento per
+montante, trasformatore e cabina, provincia che fallisce con la fotografia conservata, rotte con l'inversione, database
+della versione 1) e
 `tests/test_worker.py` (orari delle letture, email solo oltre le 72 ore, più di 5 province ferme, una per episodio).
 
 ## Dati di Terna (20/11/2026)

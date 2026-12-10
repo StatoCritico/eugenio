@@ -12,6 +12,9 @@
 // 22/11/2026 (richiesta di Paolo): casella «Pioggia misurata (ultime 3 ore)», spenta in partenza: l'ultima immagine CUM3 del
 // «Merging» della Protezione Civile (pioggia_gl.js, CC BY-SA 4.0) sopra i comuni e sotto cabine e interruzioni; l'animazione
 // con le interruzioni passo per passo è in «Dati pluviometrici».
+// 10/12/2026 (richiesta di Paolo): casella «Cabine con inversione di flusso», spenta in partenza: anello viola attorno alle
+// cabine con almeno una sezione AT/MT in inversione (scuro = 5 % delle ore, chiaro = 1 %; dato di e-distribuzione,
+// livelloCP); nella scheda del comune le cabine e le sezioni con inversione e una colonna nella tabella e nei file.
 (function () {
   const $ = (id) => document.getElementById(id);
   const box = $("mappa-rete");
@@ -28,11 +31,12 @@
     criticita: ["rete-pieno", "rete-strisce", "rete-senza-dato", "rete-in-parte"],
     nonConc: ["rete-non-conc"],
     cabine: ["rete-cabine-punti"],
+    inversione: ["rete-cabine-inversione"],
     interruzioni: ["rete-interruzioni"],
     ortofoto: ["contesto", "ortofoto"],
     pioggia: ["pioggia"],
   };
-  const CASELLE = { criticita: "strato-criticita", nonConc: "strato-non-concessionari", cabine: "strato-cabine", interruzioni: "strato-interruzioni", ortofoto: "strato-ortofoto", pioggia: "strato-pioggia" };
+  const CASELLE = { criticita: "strato-criticita", nonConc: "strato-non-concessionari", cabine: "strato-cabine", inversione: "strato-inversione", interruzioni: "strato-interruzioni", ortofoto: "strato-ortofoto", pioggia: "strato-pioggia" };
   const G = window.EUGENIO_PIOGGIA;
   const pioggia = { strato: null, ind: null, nome: "" };     // (22/11/2026) ultima pioggia di 3 ore
   const acceso = (k) => { const i = CASELLE[k]; return !$(i) || $(i).checked; };
@@ -78,6 +82,8 @@
     riga("Saturazione delle cabine", `aggiornata il ${R.oraIt(s.saturazione_aggiornata)} (dato mensile di e-distribuzione, letto ogni notte)`);
     riga("Interruzioni", `lette il ${R.oraIt(s.interruzioni_aggiornate)} (ogni 15 minuti)`);
     riga("Interruzioni in corso", R.num(s.attive));
+    const inv = s.inversione_flusso;
+    if (inv && inv.aggiornata) riga("Inversione di flusso", `letta il ${R.oraIt(inv.aggiornata)}${inv.anno_riferimento ? `, anno di riferimento ${inv.anno_riferimento}` : ""} (sezioni AT/MT di e-distribuzione, dato pubblicato ogni trimestre)`);
     const dal = s.raccolta_dal || s.raccolta_interruzioni_dal;
     if (dal) riga("Raccolta delle interruzioni", `dal ${R.dataIt(dal)}`);
     const ferme = Object.keys(s.province_non_aggiornate || {});
@@ -133,6 +139,8 @@
       paint: { "line-color": colore("--primario"), "line-width": 3.5 } });
     m.addSource("rete-cabine", { type: "geojson", data: vuota(), attribution: "© contributori OpenStreetMap (ODbL); e-distribuzione" });
     R.stratoCabine(m, "rete-cabine", { raggio: RAGGIO_PUNTI, bordo: ["interpolate", ["linear"], ["zoom"], 5, 1.2, 12, 1.6] });
+    // (10/12/2026) anello viola attorno alle cabine con inversione di flusso (casella spenta in partenza)
+    R.stratoInversione(m, "rete-cabine", { modo: "anello", visibile: false });
     m.addSource("rete-int", { type: "geojson", data: vuota(), attribution: "Interruzioni: e-distribuzione" });
     m.addLayer({ id: "rete-interruzioni", type: "circle", source: "rete-int", paint: {
       "circle-radius": RAGGIO_PUNTI, "circle-color": "#2f6fdb",
@@ -179,7 +187,7 @@
   }
 
   // collegamento a questa simulazione (20/11/2026): regione e comune li scrive già la pagina; le caselle dei livelli sono
-  // controlli data-collegamento (criticita, altri, cabine, interruzioni, ortofoto), rimessi quando la mappa è pronta
+  // controlli data-collegamento (criticita, altri, cabine, inversione, interruzioni, pioggia, ortofoto), rimessi quando la mappa è pronta
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ pronto: () => st.pronto });
 
   function strati() {
@@ -291,6 +299,12 @@
       voce(R.campione("cabina", "VERDE"), "cabina primaria: verde (bianco)");
       for (const k of ["GIALLO", "ARANCIONE", "ROSSO"]) voce(R.campione("cabina", k), R.NOMI[k]);
       voce(R.campione("cabina", "GRIGIO"), "altro distributore o senza dato");
+    }
+    if (acceso("inversione")) {
+      voce(R.campione("anello-inversione", "5%"), "cabina con inversione di flusso in almeno il 5 % delle ore");
+      voce(R.campione("anello-inversione", "1%"), "in almeno l'1 % delle ore");
+      const a = (st.stato && st.stato.inversione_flusso && st.stato.inversione_flusso.anno_riferimento) || null;
+      L.appendChild(h("span", "legenda-nota", `Inversione di flusso: almeno una sezione AT/MT della cabina ha rimandato energia verso la rete nazionale${a ? ` nel ${a}` : " nell'anno di riferimento"} (e-distribuzione).`));
     }
     if (acceso("interruzioni")) voce(R.campione("punto", "#2f6fdb"), "interruzione in corso");
     if (acceso("pioggia") && G) {
@@ -461,9 +475,12 @@
     if (!mancante) {
       S.appendChild(h("h4", null, "Cabine primarie che servono il comune"));
       if (!cabine.length) S.appendChild(h("p", "aiuto", "Nessuna cabina primaria abbinata."));
-      else S.appendChild(R.tabella(["Cabina", "Codice e-distribuzione", "COD_AC (GSE)", "Livello", "Trasformatori", "Dato del"],
-        cabine.map((x) => [R.nomeCabina(x), x.cod_cp_ed || "–", x.cod_ac || "–", x.livello ? R.NOMI[x.livello] || x.livello : "–", R.testoTrasf(x.trasf), R.dataIt(x.data_saturazione)]),
+      else S.appendChild(R.tabella(["Cabina", "Codice e-distribuzione", "COD_AC (GSE)", "Livello", "Trasformatori", "Dato del", "Inversione di flusso"],
+        cabine.map((x) => [R.nomeCabina(x), x.cod_cp_ed || "–", x.cod_ac || "–", x.livello ? R.NOMI[x.livello] || x.livello : "–", R.testoTrasf(x.trasf), R.dataIt(x.data_saturazione),
+          (R.eDistribuzione(x.gestore) && x.cod_cp_ed && R.testoInversione(x)) || "–"]),
         { titolo: `Cabine primarie – ${p.nome}` }));
+      const ti = testoInversioneComune(cabine);
+      if (ti) S.appendChild(h("p", "aiuto inversione-comune", ti));
     }
     S.appendChild(h("h4", null, "Interruzioni"));
     if (inter.status !== "fulfilled" || !inter.value) {
@@ -504,6 +521,18 @@
           I.incerta(x) ? `non nota (almeno ${durata(x.durata_almeno_min)})` : durata(I.durata(x))]), { titolo: `Ultime interruzioni – ${p.nome}`, num: [3] }));
       S.appendChild(det);
     }
+  }
+  // (10/12/2026) «Inversione di flusso (anno 2025): 2 cabine su 3 …, 3 sezioni AT/MT su 8 (1 al 5 %)»; null senza dato
+  function testoInversioneComune(cabine) {
+    const lette = cabine.filter((x) => x.inversione_letta);
+    if (!lette.length) return cabine.some((x) => x.inversione_letta === false) ? "Inversione di flusso: dato non disponibile per le cabine di questo comune." : null;
+    const conInv = lette.filter((x) => x.inversione), somma = (k) => lette.reduce((a, x) => a + (+x[k] || 0), 0);
+    const anni = [...new Set(lette.map((x) => x.anno_inversione).filter(Boolean))];
+    const testa = `Inversione di flusso${anni.length ? ` (anno ${anni.join(", ")})` : ""}: `;
+    if (!conInv.length) return `${testa}nessuna delle ${R.num(lette.length)} cabine lette ha sezioni AT/MT con inversione.`;
+    const s5 = somma("sezioni_inversione_5");
+    return `${testa}${R.num(conInv.length)} ${conInv.length === 1 ? "cabina" : "cabine"} su ${R.num(lette.length)} con almeno una sezione AT/MT in inversione; `
+      + `${R.num(somma("sezioni_inversione"))} sezioni su ${R.num(somma("sezioni_inversione_lette"))}${s5 ? ` (${R.num(s5)} in almeno il 5 % delle ore)` : ""}.`;
   }
   function avviso(classe, titolo, testo) {
     const d = h("div", `messaggio ${classe}`.trim()); d.setAttribute("role", "note");
@@ -546,7 +575,7 @@
 
   // ------------------------------------------------------------------ download
   const righeAttribuzione = () => {
-    const r = [R.ATTR.ed, R.ATTR.criticita, R.ATTR.osm, R.ATTR.gse_codici, R.ATTR.confini, "Mappa: MapLibre GL JS (BSD-3)."];
+    const r = [R.ATTR.ed, R.ATTR.inv, R.ATTR.criticita, R.ATTR.osm, R.ATTR.gse_codici, R.ATTR.confini, "Mappa: MapLibre GL JS (BSD-3)."];
     if (st.stato) r.unshift(`Saturazione aggiornata il ${R.oraIt(st.stato.saturazione_aggiornata)}; interruzioni lette il ${R.oraIt(st.stato.interruzioni_aggiornate)}.`);
     if (R.PROVA) r.unshift("ATTENZIONE: DATI SINTETICI DI PROVA (?prova=1), non reali.");
     return r;
@@ -560,6 +589,7 @@
     if (acceso("criticita")) righe.push("Comuni: pieni = più di metà dei trasformatori al livello più alto presente (giallo, arancione, rosso); a strisce = fino a metà (strisce tra il livello precedente e quello più alto; bianco = verde); grigio a righe = dato non disponibile. " + R.ATTR.criticita + ".");
     if (acceso("nonConc")) righe.push("Retino: comuni serviti da un distributore diverso da e-distribuzione.");
     if (acceso("cabine")) righe.push("Cabine primarie (punti bordati di nero): livello peggiore dei trasformatori (bianco = verde, giallo, arancione, rosso); grigio = altro distributore o senza dato. " + R.ATTR.osm + ".");
+    if (acceso("inversione")) righe.push("Anello viola attorno alle cabine: inversione di flusso in almeno una sezione AT/MT (scuro = in almeno il 5 % delle ore, chiaro = in almeno l'1 %; anno precedente al periodo pubblicato da e-distribuzione).");
     if (acceso("interruzioni")) righe.push("Punti blu: interruzioni in corso (e-distribuzione).");
     if (acceso("pioggia") && G && pioggia.nome) righe.push(`${G.testoFrame("CUM3", pioggia.nome)[0].toUpperCase()}${G.testoFrame("CUM3", pioggia.nome).slice(1)}: ${G.ATTRIBUZIONE}; questa immagine ha la stessa licenza (CC BY-SA 4.0).`);
     righe.push(...righeAttribuzione().filter((x) => x !== R.ATTR.osm || !acceso("cabine")));
@@ -579,8 +609,11 @@
     const intC = ["ISTAT", "Comune", "Prov.", "Distributore", "Livello più alto", "Quota al livello (%)", "Colore sulla mappa", "Trasf. verdi", "Trasf. gialli", "Trasf. arancioni", "Trasf. rossi", "Servito in parte da un altro distributore", "Cabine (codici e-distribuzione)"];
     const cab = (st.cabine ? st.cabine.features : []).map((f) => { const p = f.properties, t = p.trasf || {}, [lon, lat] = f.geometry.coordinates;
       return [p.cod_cp_ed || "", R.nomeCabina(p), p.cod_ac || "", p.gestore || "", p.livello ? R.NOMI[p.livello] : "", t.VERDE ?? null, t.GIALLO ?? null, t.ARANCIONE ?? null, t.ROSSO ?? null,
-        p.data_saturazione || "", Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, p.esito || ""]; });
-    const intK = ["Codice e-distribuzione", "Nome", "COD_AC (GSE)", "Gestore", "Livello peggiore", "Trasf. verdi", "Trasf. gialli", "Trasf. arancioni", "Trasf. rossi", "Dato del", "Latitudine", "Longitudine", "Raccordo"];
+        p.data_saturazione || "", Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, p.esito || "",
+        ...(p.inversione_letta ? [{ "5%": "in almeno il 5 % delle ore", "1%": "in almeno l'1 % delle ore" }[p.inversione] || "assente", p.sezioni_inversione ?? null, p.sezioni_inversione_lette ?? null, p.anno_inversione ?? null]
+          : [p.inversione_letta === false && R.eDistribuzione(p.gestore) && p.cod_cp_ed ? "dato non disponibile" : "", null, null, null])]; });
+    const intK = ["Codice e-distribuzione", "Nome", "COD_AC (GSE)", "Gestore", "Livello peggiore", "Trasf. verdi", "Trasf. gialli", "Trasf. arancioni", "Trasf. rossi", "Dato del", "Latitudine", "Longitudine", "Raccordo",
+      "Inversione di flusso", "Sezioni AT/MT con inversione", "Sezioni AT/MT lette", "Anno dell'inversione"];
     const sezioni = [{ titolo: `Comuni – ${st.nomeRegione}`, intestazioni: intC, righe: comuni }, { titolo: `Cabine primarie – ${st.nomeRegione}`, intestazioni: intK, righe: cab }];
     const d = st.dettaglio;
     if (d && d.inter) {
@@ -607,6 +640,7 @@
       ],
       fonti: [
         { testo: "e-distribuzione S.p.A. – Aree critiche (dato mensile per trasformatore) e mappa delle interruzioni", url: R.URL_ED },
+        { testo: "e-distribuzione S.p.A. – Aree critiche (sezioni AT/MT con inversione del flusso)", url: R.URL_ED },
         { testo: "© contributori OpenStreetMap – posizioni delle cabine primarie, ODbL 1.0", url: R.URL_OSM },
         { testo: "GSE S.p.A. – codici delle aree convenzionali (COD_AC)", url: R.GSE.SCHEDA },
         { testo: "ISTAT – confini delle unità amministrative (CC BY 4.0)", url: "https://www.istat.it/" },

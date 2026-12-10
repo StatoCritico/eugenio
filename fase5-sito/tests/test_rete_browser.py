@@ -373,3 +373,107 @@ def test_comune_servito_in_parte(base, browser, tmp_path):
     assert riga[k] == "sì" and riga[3] == "e-distribuzione"
     assert not pg.errori, pg.errori
     ctx.close()
+
+
+# ---------------------------------------------------------------------------------------------- inversione di flusso (10/12/2026)
+def test_stato_della_rete_inversione_di_flusso(base, browser, tmp_path):
+    """Casella «Cabine con inversione di flusso» spenta in partenza: accesa mostra l'anello viola sulle cabine con almeno
+    una sezione in inversione, con la legenda e il parametro del collegamento; scheda del comune con cabine e sezioni;
+    colonne nel CSV; fonte e-distribuzione nelle righe dell'immagine."""
+    ctx, pg = _pagina(browser)
+    pg.goto(base + "rete-elettrica.html?prova=1&regione=08")
+    _aspetta(pg, "() => { const s = window.EUGENIO_RETE_PAGINA && window.EUGENIO_RETE_PAGINA.st; return s && s.pronto && s.cabine; }")
+    vis = "window.EUGENIO_RETE_PAGINA.st.mappa.getLayoutProperty('rete-cabine-inversione', 'visibility')"
+    assert not pg.is_checked("#strato-inversione") and pg.evaluate(vis) == "none"
+    assert "inversione di flusso" not in pg.locator("#legenda-rete").inner_text()
+    assert "anno di riferimento 2025" in pg.locator("#stato-rete").inner_text()
+    con = pg.evaluate("window.EUGENIO_RETE_PAGINA.st.cabine.features.filter((f) => f.properties._inv).length")
+    assert con > 0
+    pg.check("#strato-inversione")
+    assert pg.evaluate(vis) == "visible"
+    assert "cabina con inversione di flusso in almeno il 5 % delle ore" in pg.locator("#legenda-rete").inner_text()
+    _aspetta(pg, "() => /inversione=1/.test(document.getElementById('collegamento-indirizzo').value)")
+    o = pg.evaluate("JSON.stringify(window.EUGENIO_RETE_PAGINA.opzioniImmagine())")
+    assert "Anello viola" in o and "sezioni AT/MT con inversione del flusso" in o
+    # comune servito da una cabina con inversione: riga nella scheda e colonna nella tabella
+    istat = pg.evaluate("""(() => { const s = window.EUGENIO_RETE_PAGINA.st;
+        const buono = (i) => { const r = s.perIstat.get(i); return r && r.concessionario !== false && !r.mancante; };
+        for (const f of s.cabine.features) {
+          if (!f.properties._inv) continue;
+          const i = String(f.properties.comuni_serviti || "").split(';').find(buono);
+          if (i) return i;
+        } })()""")
+    pg.evaluate(f"window.EUGENIO_RETE_PAGINA.apriComune('{istat}')")
+    _aspetta(pg, "() => document.querySelector('#scheda-comune .inversione-comune')")
+    s = pg.locator("#scheda-comune").inner_text()
+    assert re.search(r"Inversione di flusso \(anno 2025\): \d+ cabin[ae] su \d+ con almeno una sezione AT/MT in inversione", s)
+    assert re.search(r"in almeno (l'1|il 5) % delle ore \(anno 2025; \d+ sezion[ei] AT/MT su \d+\)", s)
+    # il collegamento riapre la casella accesa
+    pg.goto(base + f"rete-elettrica.html?prova=1&regione=08&inversione=1")
+    _aspetta(pg, "() => { const s = window.EUGENIO_RETE_PAGINA && window.EUGENIO_RETE_PAGINA.st; return s && s.pronto; }")
+    _aspetta(pg, "() => document.getElementById('strato-inversione').checked")
+    _aspetta(pg, f"() => {vis} === 'visible'")
+    with pg.expect_download() as d:
+        pg.click("#scarica-dati button[data-formato=csv]")
+    f = tmp_path / "rete.csv"
+    d.value.save_as(f)
+    testo = f.read_text(encoding="utf-8-sig")
+    testa = next(r.split(";") for r in testo.splitlines() if r.startswith("Codice e-distribuzione;"))
+    assert testa[-4:] == ["Inversione di flusso", "Sezioni AT/MT con inversione", "Sezioni AT/MT lette", "Anno dell'inversione"]
+    assert "in almeno il 5 % delle ore" in testo and "sezioni AT/MT con inversione del flusso" in testo
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+CABINE_INV = {"type": "FeatureCollection", "features": [
+    {**CABINE["features"][0], "properties": {**CABINE["features"][0]["properties"], "inversione": "5%", "inversione_letta": True,
+                                              "sezioni_inversione": 1, "sezioni_inversione_5": 1, "sezioni_inversione_lette": 3,
+                                              "anno_inversione": 2025}},
+    {**CABINE["features"][1], "properties": {**CABINE["features"][1]["properties"], "inversione": None, "inversione_letta": True,
+                                              "sezioni_inversione": 0, "sezioni_inversione_5": 0, "sezioni_inversione_lette": 2,
+                                              "anno_inversione": 2025}},
+]}
+
+
+def test_cabine_primarie_inversione_di_flusso(base, browser, tmp_path):
+    """Cabine primarie: riga «Inversione di flusso» nella scheda e nell'elenco, pallino viola sulle cabine con inversione,
+    legenda, colonne nel CSV e fonte."""
+    ctx, pg = _pagina(browser)
+
+    def api(r):
+        if urlparse(r.request.url).path == "/api/rete/cabine":
+            return r.fulfill(status=200, content_type="application/json", body=json.dumps(CABINE_INV))
+        return r.fulfill(status=404, content_type="application/json", body="{}")
+    pg.route("**/api/**", api)
+
+    def gse(r):
+        corpo = {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": None,
+                 "properties": {"COD_AC": "AC001E00776", "RAG_SOC": "e-distribuzione S.p.A.", "COD_CONSEG": "30092025"}}]}
+        r.fulfill(status=200, content_type="application/geo+json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps(corpo))
+    pg.route(GSE + "/query**", gse)
+    pg.goto(base + "fv-cabine.html?lat=44.1326&lon=12.2597")
+    _aspetta(pg, "() => window.EUGENIO_CABINE && window.EUGENIO_CABINE.st.cabine.length === 2")
+    testo = pg.locator("#elenco-cabine").inner_text()
+    assert "Inversione di flusso: in almeno il 5 % delle ore (anno 2025; 1 sezione AT/MT su 3)" in testo
+    assert "Inversione di flusso: assente (anno 2025)" in testo
+    leg = pg.locator("#legenda-cabine").inner_text()
+    assert "inversione di flusso in almeno il 5 % delle ore" in leg and "inversione di flusso in almeno l'1 % delle ore" in leg
+    m = "window.EUGENIO_CABINE.st.det"
+    assert pg.evaluate(f"!!{m}.getLayer('fv-tutte-inversione')")
+    assert pg.evaluate("window.EUGENIO_CABINE.st.tutte.then((g) => g.features.map((f) => f.properties._inv).join(','))") == "5%,"
+    assert pg.evaluate(f"JSON.stringify({m}.getFilter('fv-tutte-inversione'))") == '["!=",["get","_inv"],""]'
+    o = pg.evaluate("window.EUGENIO_CABINE.opzioniImmagine(window.EUGENIO_CABINE.st.det, 'dettaglio').righe.join(' ')")
+    assert "Pallino viola" in o and "sezioni AT/MT con inversione del flusso" in o
+    with pg.expect_download() as d:
+        pg.click("#scarica-dati button[data-formato=csv]")
+    f = tmp_path / "dati.csv"
+    d.value.save_as(f)
+    righe = f.read_text(encoding="utf-8-sig").splitlines()
+    testa = next(r.split(";") for r in righe if r.startswith("COD_AC (GSE);"))
+    k = testa.index("Inversione di flusso")
+    ovest = next(r.split(";") for r in righe if r.startswith("AC001E00776;"))
+    sud = next(r.split(";") for r in righe if r.startswith("AC001E00777;"))
+    assert ovest[k:k + 4] == ["in almeno il 5 % delle ore", "1", "3", "2025"] and sud[k] == "assente"
+    assert any("sezioni AT/MT con inversione del flusso" in r for r in righe)
+    assert not pg.errori, pg.errori
+    ctx.close()

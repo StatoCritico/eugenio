@@ -187,6 +187,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <label class="casella-strato"><input id="strato-criticita" type="checkbox" checked data-collegamento="criticita"> Criticità dei comuni</label>
       <label class="casella-strato"><input id="strato-non-concessionari" type="checkbox" checked data-collegamento="altri"> Comuni con un altro distributore</label>
       <label class="casella-strato"><input id="strato-cabine" type="checkbox" checked data-collegamento="cabine"> Cabine primarie</label>
+      <label class="casella-strato"><input id="strato-inversione" type="checkbox" data-collegamento="inversione"> Cabine con inversione di flusso</label>
       <label class="casella-strato"><input id="strato-interruzioni" type="checkbox" checked data-collegamento="interruzioni"> Interruzioni in corso</label>
       <label class="casella-strato"><input id="strato-pioggia" type="checkbox" data-collegamento="pioggia"> Pioggia misurata (ultime 3 ore)</label>
       <label class="casella-strato"><input id="strato-ortofoto" type="checkbox" checked data-collegamento="ortofoto"> Ortofoto</label>
@@ -206,7 +207,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <p id="fonti-rete">Saturazione delle cabine primarie (dato mensile per trasformatore) e interruzioni: <a
         href="https://www.e-distribuzione.it/a-chi-ci-rivolgiamo/produttori/aree-critiche.html">e-distribuzione S.p.A. –
         Aree critiche</a> e mappa delle interruzioni (dati pubblici, citati come fonte; uso non commerciale, li togliamo su
-        richiesta). Comuni serviti da altri distributori: e-distribuzione, comuni gestiti (ISTAT 2021, ricondotti ai codici
+        richiesta). Inversione di flusso (casella spenta in partenza): e-distribuzione S.p.A., mappa delle Aree critiche
+        (sezioni AT/MT con inversione del flusso; stesse condizioni). Comuni serviti da altri distributori: e-distribuzione, comuni gestiti (ISTAT 2021, ricondotti ai codici
         attuali). Posizioni delle cabine primarie: © <a href="https://www.openstreetmap.org/copyright">contributori
         OpenStreetMap</a> (ODbL 1.0). Codici delle aree convenzionali (COD_AC): <a
         href="https://www.gse.it/servizi-per-te/autoconsumo/mappa-interattiva-delle-cabine-primarie">GSE – Mappa interattiva
@@ -266,6 +268,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <li><b>Cabine primarie</b>: il colore è il livello peggiore tra i suoi trasformatori (verde disegnato in bianco);
           grigie le cabine di altri distributori o senza dato. Le posizioni vengono da OpenStreetMap, abbinate ai codici
           di e-distribuzione e alle aree convenzionali del GSE: un abbinamento «da verificare» è indicato nei dettagli.</li>
+        <li><b>Cabine con inversione di flusso</b> (casella spenta in partenza): anello viola attorno alle cabine in cui almeno
+          una sezione AT/MT ha rimandato energia verso la rete di trasmissione nazionale per almeno il 5 % (viola scuro) o
+          l'1 % (viola chiaro) delle ore dell'anno di riferimento, cioè l'anno precedente al periodo pubblicato da
+          e-distribuzione (TICA, art. 4.2 lett. c). Nella scheda del comune: quante cabine e sezioni ce l'hanno.</li>
         <li><b>Comuni con un altro distributore</b> (retino): la rete non è di e-distribuzione; per quei comuni EuGEnio
           non ha dati di saturazione né di interruzioni.</li>
         <li><b>Interruzioni</b>: lette ogni 15 minuti dalla mappa pubblica di e-distribuzione. La durata è stimata: dall'inizio

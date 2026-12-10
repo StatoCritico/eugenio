@@ -1794,6 +1794,8 @@ table.tabella-ordinabile tfoot th, table.tabella-ordinabile tfoot td { font-weig
 .modo-mappa .bottone[aria-pressed="true"] { background: var(--primario); border-color: var(--primario); color: var(--su-primario, #fff); }
 .mappa.modo-scegli .maplibregl-canvas { cursor: crosshair; }
 .campione-rete.anello { width: 13px; height: 13px; border-radius: 50%; background: transparent; border: 2px solid var(--primario); }
+/* (10/12/2026) inversione di flusso delle cabine primarie: pallino viola (Cabine primarie) */
+.campione-rete.inversione { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #6a1b9a; }
 .comandi-dettaglio { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin-top: var(--s2); }
 .comandi-dettaglio select { width: auto; max-width: 22rem; }
 .comandi-dettaglio > .caselle-strati { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); }

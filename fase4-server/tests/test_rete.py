@@ -165,6 +165,17 @@ SERVITI = {
     "037": [{"CodiceIstat": "037006", "Descrizione": "BOLOGNA", "ElencoTrasformatori": [
                 trasf("DE003", "BOLOGNA EST", "01", "ARANCIONE"), trasf("DE003", "BOLOGNA EST", "02", "ARANCIONE")]}],
 }
+# (10/12/2026) campione VERO di livelloCP.NTH (Rimini, periodo 06/2026, salvato senza gettone) e righe SINTETICHE per
+# l'abbinamento con le cabine finte DV001/DV002 delle prove: DV001/«1» montante 272 al 5 % e 271 senza (abbinati per
+# montante a IdSezioneATMT), DV001/«02» montante 999 all'1 % (montante non ritrovato: vale il trasformatore), DV002/«07»
+# (trasformatore non ritrovato: vale la cabina)
+CAMPIONE_INV = Path(__file__).resolve().parent / "campioni" / "rete" / "livelloCP_NTH_099_periodo_06-2026.json"
+INV_SINTETICHE = [
+    {"Codice": "DV001", "Descrizione": "RIMINI NORD", "IdTrasf": "1", "Montante": "272", "InvFlusso1": "S", "InvFlusso5": "S"},
+    {"Codice": "DV001", "Descrizione": "RIMINI NORD", "IdTrasf": "1", "Montante": "271", "InvFlusso1": "N", "InvFlusso5": "N"},
+    {"Codice": "DV001", "Descrizione": "RIMINI NORD", "IdTrasf": "02", "Montante": "999", "InvFlusso1": "S", "InvFlusso5": "N"},
+    {"Codice": "DV002", "Descrizione": "RIMINI SUD", "IdTrasf": "07", "Montante": "271", "InvFlusso1": "N", "InvFlusso5": "N"},
+]
 PROVINCE = [{"cod_pro": 1, "f1": 1, "f2": "Piemonte", "f4": "Torino"},
             {"cod_pro": 37, "f1": 8, "f2": "Emilia-Romagna", "f4": "Bologna"},
             {"cod_pro": 99, "f1": 8, "f2": "Emilia-Romagna", "f4": "Rimini"}]
@@ -197,6 +208,7 @@ def trasporto_saturazione(stato: dict):
                 return httpx.Response(500)
             corpo = json.loads(req.content)
             assert corpo["service"] == "areecritiche" and corpo["data"].startswith("DataRichiesta:")
+            stato["messaggio"] = corpo["data"]
             stato["gettoni"] += 1
             return httpx.Response(200, json={"responseCode": "0",
                                              "responseData": {"token": f"GETTONE-SEGRETO-{stato['gettoni']}"}})
@@ -206,9 +218,26 @@ def trasporto_saturazione(stato: dict):
             stato["chiamate"].append(corpo["Provincia"])
             if corpo["Provincia"] == "001":
                 return httpx.Response(500, text=f"errore interno {corpo['Token']}")
+            if corpo["Provincia"] in stato.get("vuote", ()):           # (10/12/2026) «OK» ma senza comuni
+                return httpx.Response(200, json={"CodiceEsito": "0", "DescrizioneEsito": "OK",
+                                                 "Provincia": corpo["Provincia"], "ElencoComuni": None})
             return httpx.Response(200, json={"CodiceEsito": "0", "DescrizioneEsito": "OK",
                                              "Provincia": corpo["Provincia"],
                                              "ElencoComuni": SERVITI.get(corpo["Provincia"], [])})
+        if "livelloCP.NTH" in u:                                        # (10/12/2026) inversione di flusso
+            corpo = json.loads(req.content)
+            assert corpo["Token"] == f"GETTONE-SEGRETO-{stato['gettoni']}"
+            assert stato["messaggio"] == (f"DataRichiesta:{corpo['DataRichiesta']}Periodo:{corpo['Periodo']}"
+                                          f"Provincia:{corpo['Provincia']}")
+            stato.setdefault("inversioni", []).append((corpo["Provincia"], corpo["Periodo"]))
+            if corpo["Provincia"] == "001" or corpo["Provincia"] in stato.get("inv_guasto", ()):
+                return httpx.Response(500, text=f"errore interno {corpo['Token']}")
+            if corpo["Provincia"] == "037":                             # «OK» senza cabine: errore della provincia
+                return httpx.Response(200, json={"CodiceEsito": "0", "DescrizioneEsito": "OK", "CabinePrimarie": None})
+            j = json.loads(CAMPIONE_INV.read_text(encoding="utf-8"))
+            j["Periodo"] = corpo["Periodo"]
+            j["CabinePrimarie"]["CabinaPrimaria"] += INV_SINTETICHE
+            return httpx.Response(200, json=j)
         return httpx.Response(404)
     return h
 
@@ -242,7 +271,8 @@ def test_saturazione_notturna(saturato, db_vuoto):
     assert min(saturato["pause"]) >= 4 and 15 in saturato["pause"]
     testo_log = saturato["log"].text
     assert "GETTONE-SEGRETO" not in testo_log and "GETTONE-SEGRETO" not in json.dumps(e)
-    assert b"GETTONE-SEGRETO" not in db_vuoto.read_bytes()
+    for f in db_vuoto.parent.glob("rete.sqlite*"):            # anche il giornale WAL
+        assert b"GETTONE-SEGRETO" not in f.read_bytes(), f.name
     db = R.connetti(db_vuoto, scrittura=False)
     assert db.execute("SELECT COUNT(*) FROM saturazione WHERE mese='2026-11'").fetchone()[0] == 8
     t = db.execute("SELECT esito, errore, ultimo_ok FROM tentativi_province WHERE provincia='001'").fetchone()
@@ -515,3 +545,179 @@ def test_durata_non_nota_dopo_un_buco(db_vuoto, monkeypatch):
     r = {"chiusa_il": R.iso(T0 + dt.timedelta(minutes=30)), "ultima_lettura": R.iso(T0)}
     assert not R.durata_incerta(r) and R.durata_incerta({**r, "chiusa_il": R.iso(T0 + dt.timedelta(minutes=R.BUCO_MIN + 1))})
     assert not R.durata_incerta({"chiusa_il": None, "ultima_lettura": R.iso(T0)})
+
+
+# ---------------------------------------------------------------------------------------------- inversione di flusso (10/12/2026)
+def test_periodo_e_anno_di_riferimento():
+    """Periodo del trimestre come la pagina (aree-critiche.js, setDataTrimestri) e anno = anno precedente al periodo."""
+    casi = {1: "09/2025", 3: "09/2025", 4: "12/2025", 6: "12/2025", 7: "03/2026", 9: "03/2026", 10: "06/2026", 12: "06/2026"}
+    for mese, atteso in casi.items():
+        assert R.periodo_trimestre(dt.datetime(2026, mese, 10, tzinfo=ROMA)) == atteso, mese
+    assert R.anno_riferimento("06/2026") == 2025 and R.anno_riferimento("09/2025") == 2024
+    assert R.anno_riferimento(None) is None and R.anno_riferimento("2026-06") is None
+    assert R._norm_codice("01") == "1" and R._norm_codice(" 1r ") == "1R" and R._norm_codice(None) == ""
+
+
+def test_lettura_del_campione_vero_di_livellocp():
+    """Il campione vero (Rimini, 06/2026) letto da chiama_inversioni: gettone chiesto con «…Periodo:…Provincia:…», corpo con
+    Periodo e Provincia, 19 sezioni AT/MT; il gettone non finisce negli errori."""
+    viste = []
+
+    def h(req):
+        viste.append(req)
+        if "tokenservice" in str(req.url):
+            return httpx.Response(200, json={"responseCode": "0", "responseData": {"token": "GETTONE-SEGRETO-X"}})
+        return httpx.Response(200, content=CAMPIONE_INV.read_bytes(), headers={"Content-Type": "application/json"})
+    cl = httpx.Client(headers=R.INTESTAZIONI, transport=httpx.MockTransport(h))
+    righe = R.chiama_inversioni(cl, "099", "06/2026")
+    assert len(righe) == 19 and {r["Codice"] for r in righe} >= {"DE001382598", "DE001381064"}
+    gettone, chiamata = json.loads(viste[0].content), json.loads(viste[1].content)
+    assert gettone["service"] == "areecritiche" and gettone["data"].endswith("Periodo:06/2026Provincia:099")
+    assert str(viste[1].url) == R.URL_LIVELLO_CP and viste[1].headers["origin"] == "https://www.e-distribuzione.it"
+    assert chiamata["Token"] == "GETTONE-SEGRETO-X" and chiamata["Periodo"] == "06/2026" and chiamata["Provincia"] == "099"
+    assert chiamata["DataRichiesta"] in gettone["data"]
+    conta = {(r["InvFlusso1"], r["InvFlusso5"]) for r in righe}
+    assert conta == {("N", "N"), ("S", "N"), ("S", "S")}
+
+    def errore(req):
+        if "tokenservice" in str(req.url):
+            return httpx.Response(200, json={"responseCode": "0", "responseData": {"token": "GETTONE-SEGRETO-X"}})
+        return httpx.Response(200, json={"CodiceEsito": "0", "DescrizioneEsito": "OK", "CabinePrimarie": {"NumeroCabine": 0}})
+    with pytest.raises(RuntimeError, match="senza cabine") as e:
+        R.chiama_inversioni(httpx.Client(transport=httpx.MockTransport(errore)), "099", "06/2026")
+    assert "GETTONE" not in str(e.value)
+
+
+def test_inversioni_nel_giro_notturno(saturato, db_vuoto):
+    e, st = saturato["esito"], saturato["stato"]
+    inv = e["inversioni"]
+    assert inv["periodo"] == "06/2026" and inv["anno_riferimento"] == 2025 and inv["ok"] == 1
+    assert set(inv["falliti"]) == {"001", "037"} and "senza cabine" in inv["falliti"]["037"]
+    assert st["inversioni"].count(("001", "06/2026")) == 3          # stessi ritentativi della saturazione
+    assert min(saturato["pause"]) >= 4
+    # il gettone non è mai scritto: né nel registro, né nell'esito, né nel database (anche il WAL)
+    assert "GETTONE-SEGRETO" not in saturato["log"].text and "GETTONE-SEGRETO" not in json.dumps(e)
+    for f in db_vuoto.parent.glob("rete.sqlite*"):
+        assert b"GETTONE-SEGRETO" not in f.read_bytes(), f.name
+    db = R.connetti(db_vuoto, scrittura=False)
+    assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert db.execute("SELECT COUNT(*) FROM inversioni WHERE provincia='099' AND mese='2026-11'").fetchone()[0] == 23
+    r = db.execute("SELECT * FROM inversioni WHERE cod_cp='DE001381064' AND id_trasf='1R'").fetchone()
+    assert (r["inv1"], r["inv5"], r["montante"], r["periodo"], r["nome_cp"]) == (1, 1, "260", "06/2026", "TALAMELLO")
+    assert db.execute("SELECT inv1 + inv5 FROM inversioni WHERE cod_cp='DE001382598' AND id_trasf='02'").fetchone()[0] == 1
+    p = db.execute("SELECT * FROM inversioni_province WHERE provincia='099'").fetchone()
+    assert (p["n_cabine"], p["n_righe"], p["periodo"]) == (11, 23, "06/2026")
+    t = {x["provincia"]: x for x in db.execute("SELECT * FROM tentativi_inversioni")}
+    assert t["099"]["esito"] == "ok" and t["037"]["esito"] == "errore" and "GETTONE" not in t["001"]["errore"]
+    # registro a parte: la saturazione di Bologna (037) resta «ok», quindi nessun effetto sulle email
+    assert db.execute("SELECT esito FROM tentativi_province WHERE provincia='037'").fetchone()[0] == "ok"
+    db.close()
+    assert R.province_ferme(ora=T0 + dt.timedelta(days=10)) == ["001"]
+
+
+def test_inversione_provincia_che_fallisce_conserva_la_fotografia(saturato, db_vuoto):
+    saturato["stato"]["inv_guasto"] = {"099"}
+    e = R.aggiorna_saturazione(saturato["cl"], pausa=4, ora=T0 + dt.timedelta(days=1), ripassi=0)
+    assert e["ok"] == 2 and "099" in e["inversioni"]["falliti"] and e["inversioni"]["ok"] == 0
+    db = R.connetti(db_vuoto, scrittura=False)
+    assert db.execute("SELECT COUNT(*) FROM inversioni WHERE provincia='099'").fetchone()[0] == 23
+    t = db.execute("SELECT * FROM tentativi_inversioni WHERE provincia='099'").fetchone()
+    assert t["esito"] == "errore" and t["ultimo_ok"] == R.iso(T0) and t["in_errore_dal"] == R.iso(T0 + dt.timedelta(days=1))
+    assert db.execute("SELECT valore FROM meta WHERE chiave='inversioni_aggiornate'").fetchone()[0] == R.iso(T0)
+    db.close()
+    # anche un giro solo dell'inversione (comando a mano rete-inversioni) usa le province del database
+    saturato["stato"]["inv_guasto"] = set()
+    e = R.aggiorna_inversioni(saturato["cl"], pausa=4, ora=T0 + dt.timedelta(days=2), ripassi=0)
+    assert e["ok"] == 1 and set(e["falliti"]) == {"001", "037"}
+
+
+def test_comuniserviti_ok_ma_vuota_e_un_errore(saturato, db_vuoto):
+    """(10/12/2026) comuniServiti «OK» con ElencoComuni nullo (visto dal vivo per 099 e 040): errore della provincia,
+    ritentata, fotografia conservata (prima veniva cancellata senza scrivere nulla)."""
+    st = saturato["stato"]
+    st["vuote"] = {"099"}
+    prima = len(st["chiamate"])
+    e = R.aggiorna_saturazione(saturato["cl"], pausa=4, ora=T0 + dt.timedelta(days=1), ripassi=1)
+    assert "099" in e["falliti"] and "senza comuni" in e["falliti"]["099"] and e["ok"] == 1
+    assert st["chiamate"][prima:].count("099") == 2                 # ritentata come le altre
+    db = R.connetti(db_vuoto, scrittura=False)
+    assert db.execute("SELECT COUNT(*) FROM saturazione WHERE provincia='099' AND mese='2026-11'").fetchone()[0] == 6
+    t = db.execute("SELECT * FROM tentativi_province WHERE provincia='099'").fetchone()
+    assert t["esito"] == "errore" and t["ultimo_ok"] == R.iso(T0) and "senza comuni" in t["errore"]
+    db.close()
+    # il mese dopo, ancora vuota: la fotografia di novembre resta quella attuale per le rotte
+    R.aggiorna_saturazione(saturato["cl"], pausa=4, ora=dt.datetime(2026, 12, 1, 1, 15, tzinfo=ROMA), ripassi=0)
+    R._cache.clear()
+    assert {c["cod_cp_ed"] for c in R.cabine_comune("099014")["cabine"]} == {"DV001", "DV002"}
+    # _salva_provincia rifiuta comunque una risposta senza comuni
+    db = R.connetti(db_vuoto)
+    with pytest.raises(RuntimeError, match="senza comuni"):
+        R._salva_provincia(db, "099", {"ElencoComuni": None}, "2026-11", R.iso(T0))
+    assert db.execute("SELECT COUNT(*) FROM saturazione WHERE provincia='099' AND mese='2026-11'").fetchone()[0] == 6
+    db.close()
+
+
+def test_rotte_con_l_inversione(api):
+    j = api.get("/api/rete/cabine/comune/099014").json()
+    cab = {c["cod_cp_ed"]: c for c in j["cabine"]}
+    d1 = cab["DV001"]
+    assert (d1["inversione"], d1["inversione_letta"], d1["sezioni_inversione"], d1["sezioni_inversione_5"],
+            d1["sezioni_inversione_lette"], d1["anno_inversione"]) == ("5%", True, 2, 1, 3, 2025)
+    t = {x["cod_trasf"]: x for x in d1["trasformatori_del_comune"]}
+    # trasformatore «01» = IdTrasf «1»: montanti abbinati su IdSezioneATMT (271 senza, 272 al 5 %)
+    assert (t["01"]["inversione"], t["01"]["inversione_abbinata"]) == ("5%", "trasformatore")
+    m = {x["id_sezione"]: x for x in t["01"]["montanti"]}
+    assert (m["271"]["inversione"], m["271"]["inversione_abbinata"]) == (None, "montante")
+    assert (m["272"]["inversione"], m["272"]["inversione_abbinata"]) == ("5%", "montante")
+    # «02»: montante 999 non ritrovato → vale il trasformatore
+    assert (t["02"]["inversione"], t["02"]["inversione_abbinata"]) == ("1%", "trasformatore")
+    assert [(x["inversione"], x["inversione_abbinata"]) for x in t["02"]["montanti"]] == [("1%", "trasformatore")]
+    # DV002: trasformatore «07» non tra quelli della saturazione → dato della cabina (nessuna inversione), dichiarato
+    d2 = cab["DV002"]
+    assert d2["inversione"] is None and d2["inversione_letta"] and d2["sezioni_inversione"] == 0
+    t2 = d2["trasformatori_del_comune"][0]
+    assert (t2["inversione"], t2["inversione_abbinata"]) == (None, "cabina")
+    inv = j["inversione_flusso"]
+    assert (inv["cabine"], inv["cabine_5"], inv["cabine_lette"], inv["sezioni"], inv["sezioni_5"], inv["sezioni_lette"]) \
+        == (1, 1, 2, 2, 1, 4)
+    assert inv["anno_inversione"] == 2025 and inv["data_inversione"] == R.iso(T0) and inv["fonte"] == R.FONTE_INV
+    # Bologna: provincia non letta (risposta vuota) → nessun dato, non «assente»
+    bo = api.get("/api/rete/cabine/comune/037006").json()
+    assert bo["cabine"][0]["inversione"] is None and bo["cabine"][0]["inversione_letta"] is False
+    assert bo["cabine"][0]["trasformatori_del_comune"][0]["inversione_abbinata"] is None
+    # GeoJSON: inversione peggiore e numero di sezioni per cabina
+    g = api.get("/api/rete/cabine").json()
+    f = {x["properties"]["cod_ac"]: x["properties"] for x in g["features"]}
+    assert (f["AC001E00001"]["inversione"], f["AC001E00001"]["sezioni_inversione"]) == ("5%", 2)
+    assert f["AC001E00002"]["inversione_letta"] is False and f["AC002A00001"]["inversione"] is None
+    assert g["anno_inversione"] == 2025 and R.FONTE_INV in g["attribuzione"]
+    # stato: data della lettura, anno di riferimento, fonte
+    s = api.get("/api/rete/stato").json()
+    i = s["inversione_flusso"]
+    assert i["aggiornata"] == R.iso(T0) and i["periodo"] == "06/2026" and i["anno_riferimento"] == 2025
+    assert i["province_mancanti"] == ["001", "037"] and i["fonte"] == R.FONTE_INV and "TICA" in i["nota"]
+    assert "inversione_flusso" in s["licenze"] and "inversione_flusso" in s["fonti"]
+    assert "GETTONE" not in json.dumps(s)
+
+
+def test_database_della_versione_1(db_vuoto):
+    """Database scritto prima del 10/12/2026 (schema 1): le rotte rispondono senza l'inversione finché il worker non
+    aggiorna lo schema, che poi crea le tabelle nuove senza toccare le vecchie."""
+    import sqlite3
+    db_vuoto.parent.mkdir(parents=True)
+    db = sqlite3.connect(db_vuoto)
+    db.executescript(R._SCHEMA[1])
+    db.execute("PRAGMA user_version=1")
+    db.execute("INSERT INTO meta VALUES ('saturazione_aggiornata', '2026-12-09T01:20:00+01:00')")
+    db.commit()
+    db.close()
+    s = R.stato()
+    assert s["saturazione_aggiornata"] == "2026-12-09T01:20:00+01:00" and s["inversione_flusso"]["aggiornata"] is None
+    ro = R.connetti(db_vuoto, scrittura=False)
+    assert R._inversioni_attuali(ro) == {}
+    ro.close()
+    rw = R.connetti(db_vuoto)
+    assert rw.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert rw.execute("SELECT COUNT(*) FROM inversioni").fetchone()[0] == 0
+    assert R._meta(rw, "saturazione_aggiornata") == "2026-12-09T01:20:00+01:00"
+    rw.close()
