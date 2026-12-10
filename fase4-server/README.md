@@ -861,11 +861,21 @@ giro notturno, stato dell'avviso in `meta.avviso_province`). Nessun'altra email:
 quando riparte, né per Torino da sola, né per un giro notturno fallito (solo nel registro; la saturazione non passa da
 `_sicuro`). Soglie: `RETE_AVVISO_ORE` (72) e `RETE_AVVISO_PROVINCE` (5).
 
+**Dato non ancora pubblicato** (10/12/2026, scelta B di Paolo): se in un giro notturno nessuna provincia riesce e almeno
+metà delle fallite risponde «OK» senza comuni (`DatoNonPubblicato`), è e-distribuzione che non ha ancora pubblicato il
+nuovo periodo (visto dal 01/12/2026 col trimestre dicembre–febbraio), non un guasto. Si segna
+`meta.saturazione_non_pubblicata_dal` (la data del primo giro vuoto); per `RETE_NON_PUBBLICATO_GIORNI` (30) giorni
+`province_ferme` non dà province e quindi niente email, poi l'avviso torna normale. Alla prima provincia riuscita lo stato
+si toglie. `/api/rete/stato` espone `saturazione_non_pubblicata_dal` e `nota_non_pubblicata`; le rotte usano sempre l'ultimo
+mese **con righe** (`n_righe > 0`, anche per l'inversione), così un mese registrato vuoto non nasconde quello prima.
+Le province senza comuni serviti da e-distribuzione in `comuni_ed` (Aosta, Bolzano, Trento) non si chiedono né per la
+saturazione né per l'inversione: esito `non_servita`, mai «ferme» né «mancanti», elencate in `province_non_servite`.
+
 **Protezione**: letture leggere, senza Turnstile; limite proprio `rete` (`RETE_ORA`, 1.200 richieste per IP all'ora);
 `Cache-Control: public` da 1 minuto (stato) a 30 minuti (cabine, comuni).
 
 **Variabili** (tutte facoltative): `RETE_DB`, `RETE_RACCORDO`, `RETE_ATTIVA` (false spegne i due lavori), `RETE_INTERRUZIONI_MIN`
-(15, minimo 5), `RETE_SATURAZIONE_ORA` (01:15), `RETE_PAUSA_S` (4, minimo 4), `RETE_ORA` (1200), `RETE_AVVISO_ORE` (72), `RETE_AVVISO_PROVINCE` (5);
+(15, minimo 5), `RETE_SATURAZIONE_ORA` (01:15), `RETE_PAUSA_S` (4, minimo 4), `RETE_ORA` (1200), `RETE_AVVISO_ORE` (72), `RETE_AVVISO_PROVINCE` (5), `RETE_NON_PUBBLICATO_GIORNI` (30);
 (20/11/2026) `GSE_CONTROLLO_GIORNO` (3) e `GSE_CONTROLLO_ORA` (7) per il controllo mensile del servizio del GSE.
 
 **A mano**: `docker compose run --rm worker python -m servizio.worker rete-interruzioni` (o `rete-saturazione`, ~10
@@ -1545,7 +1555,10 @@ anni)*» ed «Esito non noto*» (D2); sezione «Scelte dell'analista» con «App
 Allegato 2 della relazione (02/12/2026, risposta B di Paolo): nel PDF una tabella sola, una riga per ufficio o ente da interpellare («A chi chiedere», «Che cosa e perché», «Cosa chiedere», larghezze 22/44/34; `allegati.righe_uffici` della fase 18), circa metà dello spazio; pagina e CSV restano per voce. Allegati composti da una versione precedente (senza `uffici`): le tabelle per categoria di prima. Prova: `tests/test_fv_vincoli_allegati.py::test_allegato_2_per_ufficio`.
 
 Limite per IP `fv_vincoli` (300 all'ora; particella, punto e strati pesano 1, l'analisi 5, la relazione 10). Il WFS catastale
-usa i tetti della ricerca di un luogo (`CATASTO_WFS_TETTO_ORA`, al più 4 chiamate insieme). Le 12 cabine primarie più vicine
+usa i tetti della ricerca di un luogo (`CATASTO_WFS_TETTO_ORA`, al più 4 chiamate insieme). Dal 10/12/2026 una chiamata scaduta
+(`LUOGO_TIMEOUT_S`, 20 s) non si ritenta: la risposta è 503 «il servizio della cartografia catastale dell'Agenzia delle
+Entrate non risponde in questo momento…» e per 60 s (`PAUSA_LENTO_S`) non si chiama più (prima 4 tentativi da 20 s per
+pagina occupavano i turni e il clic dopo riceveva «occupata o tetto orario»); il registro scrive anche il turno non arrivato. Le 12 cabine primarie più vicine
 (raccordo di `rete.py`) vanno al cumulo dell'agente D come `ctx["cabine"]`; la più vicina, con la saturazione di
 e-distribuzione, va in `rete.piu_vicina` e in `cumulo.cabina_primaria` (area del GSE solo come codice). Prove:
 `tests/test_fv_vincoli.py` (senza rete e senza i moduli degli altri agenti: le aree idonee sono finte).

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -141,7 +142,7 @@ def ambiente(tmp_path, monkeypatch):
     FR.scrivi_archivio(dati / "fv_vincoli" / "prova_fiumi.sqlite", {"id": "prova_fiumi"}, [(FIUME, "Fiume Uso (prova)", "fiume", {})])
     finto = WfsFinto()
     monkeypatch.setattr(F, "scarica_wfs", finto)
-    F._copia_fogli.clear(); F._copia_particelle.clear(); F._comuni_file.cache_clear()
+    F._copia_fogli.clear(); F._copia_particelle.clear(); F._comuni_file.cache_clear(); F._lento_fino = 0.0
     P.limiti.clear(); F.valutazioni.azzera()
 
     async def nessuna_tessera(z, x, y):          # nessuna rete: la mappa della relazione è lo schema
@@ -525,6 +526,26 @@ def test_valutazioni_finestra_e_ip():
     assert v.nuove("1.1.1.1", ["a", "b", "b"], ora=10) == ["b"]
     assert v.nuove("2.2.2.2", ["a"], ora=10) == ["a"]                 # altro IP
     assert v.nuove("1.1.1.1", ["a"], ora=3700) == ["a"]               # dopo un'ora si conta di nuovo
+
+
+def test_wfs_catastale_lento(ambiente, monkeypatch):
+    """(10/12/2026) WFS dell'Agenzia scaduto: niente 4 tentativi da 20 s, messaggio giusto (non «occupata o tetto orario»)
+    e per un minuto nessuna chiamata, così i turni restano liberi."""
+    c, _, _ = ambiente
+    chiamate = []
+
+    def scade(par):
+        chiamate.append(par)
+        raise httpx.ReadTimeout("The read operation timed out")
+    monkeypatch.setattr(F, "scarica_wfs", scade)
+    r = c.get("/api/fv-vincoli/particella/punto", params={"lon": 12.508, "lat": 44.022})
+    assert r.status_code == 503 and "non risponde in questo momento" in r.json()["detail"]
+    assert "tetto orario" not in r.json()["detail"] and len(chiamate) == 1
+    r = c.get("/api/fv-vincoli/particella/punto", params={"lon": 12.508, "lat": 44.022})
+    assert r.status_code == 503 and len(chiamate) == 1                 # in pausa: nessuna chiamata
+    monkeypatch.setattr(F, "_lento_fino", 0.0)
+    r = c.get("/api/fv-vincoli/particella/punto", params={"lon": 12.508, "lat": 44.022})
+    assert len(chiamate) == 2                                          # passata la pausa si richiama
 
 
 def test_confronto_del_punto_di_consumo():

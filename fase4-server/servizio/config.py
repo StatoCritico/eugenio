@@ -327,6 +327,9 @@ RETE_ORA = int(os.environ.get("RETE_ORA", "1200"))                      # richie
 # ore consecutive; una sola email per episodio, nessun'altra
 RETE_AVVISO_ORE = float(os.environ.get("RETE_AVVISO_ORE", "72"))
 RETE_AVVISO_PROVINCE = int(os.environ.get("RETE_AVVISO_PROVINCE", "5"))
+# (10/12/2026, scelta B di Paolo) e-distribuzione non ha ancora pubblicato il periodo (quasi tutte le province «OK» ma
+# senza comuni): niente email delle province ferme per questi giorni dal primo giro vuoto
+RETE_NON_PUBBLICATO_GIORNI = float(os.environ.get("RETE_NON_PUBBLICATO_GIORNI", "30"))
 # (20/11/2026) aree convenzionali del GSE: le legge solo il browser (pagine Cabine primarie e Comunità energetiche); il
 # worker controlla una volta al mese, il giorno GSE_CONTROLLO_GIORNO dalle GSE_CONTROLLO_ORA (ora italiana), che il
 # servizio risponda (una sola richiesta ?f=json, nessun dato salvato) e manda un'email solo se non risponde

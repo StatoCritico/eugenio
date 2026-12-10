@@ -657,6 +657,74 @@ def test_comuniserviti_ok_ma_vuota_e_un_errore(saturato, db_vuoto):
     db.close()
 
 
+def test_trimestre_non_pubblicato(saturato, db_vuoto):
+    """(10/12/2026, scelta B di Paolo) dal 01/12/2026 comuniServiti risponde «OK» senza comuni per tutte le province: il
+    trimestre nuovo non è pubblicato. Niente email delle province ferme per RETE_NON_PUBBLICATO_GIORNI (30) giorni, le
+    rotte restano sul mese con le righe e /api/rete/stato lo dichiara; alla prima provincia riuscita tutto torna normale."""
+    st = saturato["stato"]
+    st["vuote"] = {"037", "099"}                                   # Torino resta HTTP 500
+    t1 = dt.datetime(2026, 12, 1, 1, 15, tzinfo=ROMA)
+    e = R.aggiorna_saturazione(saturato["cl"], pausa=4, ora=t1, ripassi=0)
+    assert e["ok"] == 0 and e["non_pubblicata"] is True
+    db = R.connetti(db_vuoto, scrittura=False)
+    assert R.saturazione_non_pubblicata(db) == R.iso(t1)
+    assert db.execute("SELECT COUNT(*) FROM saturazione_province WHERE mese='2026-12'").fetchone()[0] == 0
+    db.close()
+    # 4 giorni dopo (oltre le 72 ore): ferme ma nessuna email; dopo 30 giorni l'avviso torna
+    R.aggiorna_saturazione(saturato["cl"], pausa=4, ora=t1 + dt.timedelta(days=4), ripassi=0)
+    db = R.connetti(db_vuoto, scrittura=False)
+    assert R.saturazione_non_pubblicata(db) == R.iso(t1)          # resta la data del primo giro vuoto
+    db.close()
+    assert R.province_ferme(ora=t1 + dt.timedelta(days=5), percorso=db_vuoto) == []
+    assert R.province_ferme(ora=t1 + dt.timedelta(days=31), percorso=db_vuoto) == ["001", "037", "099"]
+    R._cache.clear()
+    s = R.stato()
+    assert s["saturazione_non_pubblicata_dal"] == R.iso(t1) and "non ha ancora pubblicato" in s["nota_non_pubblicata"]
+    assert {c["cod_cp_ed"] for c in R.cabine_comune("099014")["cabine"]} == {"DV001", "DV002"}   # ancora novembre
+    # pubblicato: la prima provincia riuscita toglie lo stato
+    st["vuote"] = set()
+    R.aggiorna_saturazione(saturato["cl"], pausa=4, ora=t1 + dt.timedelta(days=9), ripassi=0)
+    db = R.connetti(db_vuoto, scrittura=False)
+    assert R.saturazione_non_pubblicata(db) is None
+    db.close()
+    assert R.stato()["nota_non_pubblicata"] is None
+
+
+def test_una_provincia_vuota_non_e_un_trimestre_non_pubblicato(saturato, db_vuoto):
+    """Una sola provincia «OK ma vuota» mentre le altre riescono: errore normale di quella provincia, non «non
+    pubblicato» (le email restano quelle di sempre)."""
+    st = saturato["stato"]
+    st["vuote"] = {"099"}
+    e = R.aggiorna_saturazione(saturato["cl"], pausa=4, ora=T0 + dt.timedelta(days=1), ripassi=0)
+    assert e["ok"] == 1 and e["non_pubblicata"] is False             # Bologna riuscita: errore della sola Rimini
+
+
+def test_province_non_servite_e_mese_senza_righe(saturato, db_vuoto):
+    """(10/12/2026) Province senza comuni serviti da e-distribuzione (Bolzano nei dati di prova): non si chiedono, esito
+    «non_servita», non ferme e non «mancanti». Un mese registrato con zero righe non nasconde quello di prima."""
+    db = R.connetti(db_vuoto)
+    assert R.province_non_servite(db) == {"021"}
+    with R.transazione(db):
+        db.execute("INSERT INTO province VALUES ('021', 'Bolzano', '04', 'Trentino-Alto Adige', NULL, NULL, ?)", (R.iso(T0),))
+        db.execute("INSERT INTO saturazione_province VALUES ('2026-12', '099', ?, 0, 0)", (R.iso(T0),))
+    db.close()
+    st = saturato["stato"]
+    prima = len(st["chiamate"])
+    e = R.aggiorna_saturazione(saturato["cl"], pausa=4, ora=T0 + dt.timedelta(days=1), ripassi=0)
+    assert "021" not in st["chiamate"][prima:] and e["non_servite"] == ["021"]
+    assert "021" not in [p for p, _ in st.get("inversioni", [])]
+    db = R.connetti(db_vuoto, scrittura=False)
+    assert db.execute("SELECT esito FROM tentativi_province WHERE provincia='021'").fetchone()[0] == "non_servita"
+    assert db.execute("SELECT esito FROM tentativi_inversioni WHERE provincia='021'").fetchone()[0] == "non_servita"
+    db.close()
+    R._cache.clear()
+    s = R.stato()
+    assert "021" not in s["province_mancanti"] and s["province_non_servite"] == ["021"]
+    assert "021" not in s["inversione_flusso"]["province_mancanti"]
+    assert {c["cod_cp_ed"] for c in R.cabine_comune("099014")["cabine"]} == {"DV001", "DV002"}
+    assert R.province_ferme(ora=T0 + dt.timedelta(days=10), percorso=db_vuoto) == ["001"]
+
+
 def test_rotte_con_l_inversione(api):
     j = api.get("/api/rete/cabine/comune/099014").json()
     cab = {c["cod_cp_ed"]: c for c in j["cabine"]}
