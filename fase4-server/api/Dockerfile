@@ -41,6 +41,10 @@ COPY fase10-edifici3d/edifici3d/ghsl.py /app/edifici3d/
 # (10/12/2026) piani stimati per corpo (rotta /api/edifici/osm, `piani` di ogni corpo): solo libreria standard e le regole
 COPY fase10-edifici3d/edifici3d/piani.py /app/edifici3d/
 COPY fase10-edifici3d/fonti/piani.toml /app/fonti/piani.toml
+# (10/12/2026) forma dei tetti dal DSM nella misura sul momento delle celle: tetti_dsm.py con i modelli di falda di lidar.py
+# e la divisione in pezzi di lidar_corpi.py (scipy in requirements.txt)
+COPY fase10-edifici3d/edifici3d/tetti_dsm.py fase10-edifici3d/edifici3d/lidar.py fase10-edifici3d/edifici3d/lidar_corpi.py /app/edifici3d/
+COPY fase10-edifici3d/fonti/tetti_dsm.toml /app/fonti/tetti_dsm.toml
 # (tappa 3, 30/11/2026) registro delle fonti LiDAR sul momento e lettori regionali (WCS di Bolzano, tessere ASCII di
 # Trento) usati da dbsn.calcola_cella nella coda LiDAR dell'api (rasterio, pyproj, shapely e httpx già installati)
 COPY fase10-edifici3d/edifici3d/lidar_momento.py /app/edifici3d/

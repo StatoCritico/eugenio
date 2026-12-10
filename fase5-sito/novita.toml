@@ -22,6 +22,20 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210i"
+titolo = "Modelli 3D: tetti veri, finestre ipotetiche e orologio del sole"
+nuovo = [
+  "Territorio › Modelli 3D: orologio sopra la mappa. Scegli il giorno (con solstizi ed equinozi a un clic) e trascina le lancette: ombre e luce seguono il sole; dopo il tramonto le finestre si accendono.",
+  "Territorio › Modelli 3D: da vicino gli edifici hanno finestre ipotetiche, disegnate dal numero dei piani e dal minimo di legge di 1/8 della superficie in pianta (al piano terra alcune arrivano fino a terra). Non sono rilevate: si spengono con la casella «Finestre (stima)». Niente finestre su capannoni, chiese e monumenti.",
+]
+migliorato = [
+  "Territorio › Modelli 3D: i tetti non partono più tutti piani. Dove c'è un rilievo (LiDAR o modello delle superfici IRIDE) la forma si ricava dal rilievo: una falda (anche appoggiata a un edificio più alto, come le verande), capanna, padiglione, piramide, case a L, T, U o a corte, e nei capannoni shed, capanne ripetute e volte a botte. Gli edifici con altezze diverse sono divisi in pezzi, ognuno col suo tetto. Se la forma non si riconosce il tetto resta piano, e negli edifici non residenziali si vedono i volumi tecnici sul tetto (impianti, vani scala).",
+  "Territorio › Modelli 3D: il numero dei piani è stimato dall'altezza di gronda, secondo l'uso dell'edificio, e controllato con i dati del Censimento ISTAT 2011 della sezione di censimento.",
+  "Territorio › Modelli 3D: gli strumenti per scegliere a mano i tetti a falde restano nelle pagine del gruppo Edifici.",
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210h"
 titolo = "Modelli 3D: altezze degli edifici anche dove manca un LiDAR aperto"
 migliorato = [

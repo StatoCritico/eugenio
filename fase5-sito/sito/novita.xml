@@ -10,6 +10,17 @@
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
   <entry>
+    <title>10 dicembre 2026 – Modelli 3D: tetti veri, finestre ipotetiche e orologio del sole</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261210-9</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261210-9"/>
+    <updated>2026-12-10T12:00:00Z</updated>
+    <summary>Modelli 3D: tetti veri, finestre ipotetiche e orologio del sole</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Nuovo&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Territorio › Modelli 3D: orologio sopra la mappa. Scegli il giorno (con solstizi ed equinozi a un clic) e trascina le lancette: ombre e luce seguono il sole; dopo il tramonto le finestre si accendono.&lt;/li&gt;&lt;li&gt;Territorio › Modelli 3D: da vicino gli edifici hanno finestre ipotetiche, disegnate dal numero dei piani e dal minimo di legge di 1/8 della superficie in pianta (al piano terra alcune arrivano fino a terra). Non sono rilevate: si spengono con la casella «Finestre (stima)». Niente finestre su capannoni, chiese e monumenti.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Territorio › Modelli 3D: i tetti non partono più tutti piani. Dove c&amp;#x27;è un rilievo (LiDAR o modello delle superfici IRIDE) la forma si ricava dal rilievo: una falda (anche appoggiata a un edificio più alto, come le verande), capanna, padiglione, piramide, case a L, T, U o a corte, e nei capannoni shed, capanne ripetute e volte a botte. Gli edifici con altezze diverse sono divisi in pezzi, ognuno col suo tetto. Se la forma non si riconosce il tetto resta piano, e negli edifici non residenziali si vedono i volumi tecnici sul tetto (impianti, vani scala).&lt;/li&gt;&lt;li&gt;Territorio › Modelli 3D: il numero dei piani è stimato dall&amp;#x27;altezza di gronda, secondo l&amp;#x27;uso dell&amp;#x27;edificio, e controllato con i dati del Censimento ISTAT 2011 della sezione di censimento.&lt;/li&gt;&lt;li&gt;Territorio › Modelli 3D: gli strumenti per scegliere a mano i tetti a falde restano nelle pagine del gruppo Edifici.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>10 dicembre 2026 – Modelli 3D: altezze degli edifici anche dove manca un LiDAR aperto</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261210-8</id>
     <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261210-8"/>
