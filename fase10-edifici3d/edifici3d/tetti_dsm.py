@@ -40,8 +40,10 @@ log = logging.getLogger(__name__)
 VERSIONE = "1"            # celle_lidar.tetti: le celle misurate senza forma (o con una versione vecchia) tornano in coda
 FILE_REGOLE = Path(__file__).resolve().parent.parent / "fonti" / "tetti_dsm.toml"
 NOMI = {"piano": "piano", "monofalda": "una_falda", "capanna": "capanna", "padiglione": "padiglione",
-        "padiglione_generale": "padiglione_generale", "rettangoli": "rettangoli"}
-COMPLESSI = ("padiglione", "padiglione_generale", "rettangoli")
+        "padiglione_generale": "padiglione_generale", "rettangoli": "rettangoli", "shed": "shed",
+        "capanne_ripetute": "capanne_ripetute", "botte": "botte", "botti_ripetute": "botti_ripetute"}
+COMPLESSI = ("padiglione", "padiglione_generale", "rettangoli", "shed", "capanne_ripetute", "botte", "botti_ripetute")
+FACCE_BOTTE = 6           # falde piane con cui si disegna ogni volta a botte
 MAX_RETTANGOLI = 6
 
 
@@ -355,6 +357,92 @@ def _tetto_su_parti(x, y, z, parti) -> L.Modello | None:
     return L.Modello("rettangoli", par, falde, L._rmse(residui), residui)
 
 
+# ============================================================================================== capannoni
+def coperture_industriali(x, y, z, sagoma, R: dict) -> list[L.Modello]:
+    """Coperture tipiche dei capannoni su una pianta rettangolare (decisione di Paolo delle 21:36): shed (dente di sega),
+    capanne ripetute e volte a botte (una o più), ripetute con passo P lungo uno dei due assi del rettangolo minimo.
+    Per ogni forma si cercano asse, passo (a mezzo metro) e fase (a mezzo metro) col minimo errore; l'altezza è lineare
+    nella «forma d'onda» (z = c + k · onda). Le falde sono strisce piane (le botti divise in `FACCE_BOTTE` facce)."""
+    centro, u, sl, sc = L._rettangolo(sagoma)
+    out = []
+    pmin, pmax = R["periodo_min"], R["periodo_max"]
+    for nome, onda in (("shed", _dente), ("capanne_ripetute", _triangolo), ("botte", _parabola)):
+        migliore = None
+        for asse, semi in ((u, sl), ((-u[1], u[0]), sc)):
+            s = (x - centro[0]) * asse[0] + (y - centro[1]) * asse[1] + semi          # 0 … lato
+            lato = 2 * semi
+            passi = np.arange(pmin, min(pmax, lato) + 0.25, 0.5)
+            if nome == "botte":
+                passi = np.unique(np.append(passi, lato))                             # anche una botte sola
+            for P in passi:
+                n = lato / P
+                if nome != "botte" and n < 1.8:                                       # almeno due denti
+                    continue
+                if nome == "botte" and abs(n - round(n)) > 0.15:                       # botti intere
+                    continue
+                for fase in np.arange(0, P, 0.5):
+                    w = onda((s - fase) % P, P)
+                    A = np.column_stack([w, np.ones_like(w)])
+                    coef, *_ = np.linalg.lstsq(A, z, rcond=None)
+                    if coef[0] <= 0:
+                        continue
+                    res = z - A @ coef
+                    r = L._rmse(res)
+                    if migliore is None or r < migliore[0]:
+                        migliore = (r, asse, semi, P, fase, coef, res)
+        if migliore is None:
+            continue
+        r, asse, semi, P, fase, (k, c), res = migliore
+        falde = _strisce(nome, onda, sagoma, centro, asse, semi, P, fase, k, c)
+        if falde:
+            n_botti = round(2 * semi / P)
+            nm = "botti_ripetute" if nome == "botte" and n_botti > 1 else nome
+            out.append(L.Modello(nm, 5, falde, r, res))
+    return out
+
+
+def _dente(t, P):
+    return t / P                                   # sale per tutto il passo, poi cade (shed)
+
+
+def _triangolo(t, P):
+    return 1 - np.abs(2 * t / P - 1)               # sale a metà passo e riscende (capanne ripetute)
+
+
+def _parabola(t, P):
+    return 1 - (2 * t / P - 1) ** 2                # volta a botte (parabola: freccia a metà passo)
+
+
+def _strisce(nome, onda, sagoma, centro, asse, semi, P, fase, k, c) -> list[L.Falda]:
+    """Falde piane della copertura ripetuta: tra due punti di rottura dell'onda la falda è la corda."""
+    n = (-asse[1], asse[0])
+    lato = 2 * semi
+    rotture = {"shed": [0.0, 1.0], "capanne_ripetute": [0.0, 0.5, 1.0]}.get(nome) or list(np.linspace(0, 1, FACCE_BOTTE + 1))
+    tagli = sorted({min(max(fase + (j + f) * P, 0.0), lato) for j in range(-1, int(lato / P) + 2) for f in rotture})
+    falde = []
+    grande = 4 * lato + 50
+    for a, b in zip(tagli[:-1], tagli[1:]):
+        if b - a < 0.2:
+            continue
+        ta, tb = (a - fase) % P, (b - fase) % P or P
+        if tb <= ta:                                # la striscia passa una rottura dello shed: si prende la parte finale
+            tb = P
+        za = c + k * float(onda(np.array([ta]), P)[0]); zb = c + k * float(onda(np.array([tb - 1e-6]), P)[0])
+        pend = (zb - za) / (b - a)                  # z = za + pend · (s − a)
+        # s = (p − centro)·asse + semi  →  z = a_x x + a_y y + c'
+        ax, ay = pend * asse[0], pend * asse[1]
+        cc = za + pend * (semi - a - (centro[0] * asse[0] + centro[1] * asse[1]))
+        p0 = (centro[0] + asse[0] * (a - semi), centro[1] + asse[1] * (a - semi))
+        p1 = (centro[0] + asse[0] * (b - semi), centro[1] + asse[1] * (b - semi))
+        striscia = Polygon([(p0[0] - n[0] * grande, p0[1] - n[1] * grande), (p1[0] - n[0] * grande, p1[1] - n[1] * grande),
+                            (p1[0] + n[0] * grande, p1[1] + n[1] * grande), (p0[0] + n[0] * grande, p0[1] + n[1] * grande)])
+        reg = sagoma.intersection(striscia)
+        if reg.is_empty or reg.area < 0.5:
+            continue
+        falde.append(L.Falda(ax, ay, cc, reg, 0, 0.0))
+    return falde
+
+
 def _rettangolare(s) -> bool:
     if not isinstance(s, Polygon) or len(s.interiors):
         return False
@@ -369,7 +457,8 @@ def residenziale(e: dict) -> bool:
     return u.startswith("01") or u.lower().startswith("residenz")
 
 
-def adatta(pz, dsm: L.Griglia, dtm: L.Griglia, quota_piede: float, R: dict, volumi_ok: bool = True) -> dict:
+def adatta(pz, dsm: L.Griglia, dtm: L.Griglia, quota_piede: float, R: dict, volumi_ok: bool = True,
+           industriale: bool = False) -> dict:
     """Forma del tetto di un pezzo (coordinate metriche). z delle falde sopra `quota_piede`. Con `volumi_ok` falso (edifici
     residenziali, decisione di Paolo delle 20:51: «tengono i tetti a falda o piani») niente volumi tecnici."""
     x, y, rr, cc = _campiona(pz, dsm, R["bordo"])
@@ -401,6 +490,8 @@ def adatta(pz, dsm: L.Griglia, dtm: L.Griglia, quota_piede: float, R: dict, volu
             m = f(xl, yl, z, sag)
             if m:
                 ms.append(m)
+    if industriale and _rettangolare(pz) and pz.area >= R["industriali_area_min"]:
+        ms += coperture_industriali(xl, yl, z, sag, R)
     if pz.area < R["area_forme_complesse"]:
         ms = [m for m in ms if m.nome not in COMPLESSI]
     m = _scegli(ms, R)
@@ -595,7 +686,14 @@ def _forma_edificio(e, g, dsm, dtm, R, misure, edifici, validi, albero, indietro
         quota = float(np.median(t))
     ps = pezzi(g, dsm, dtm, R)
     res = residenziale(e)
-    risultati = [(pz, adatta(pz, dsm, dtm, quota, R, volumi_ok=not res)) for pz in ps]
+    ind = str(e.get("edi_uso") or "")[:2] in R["usi_industriali"]
+    intero = None
+    if ind and _rettangolare(g) and g.area >= R["industriali_area_min"]:
+        # capannone: i salti degli shed non devono dividere la sagoma; prima si prova la copertura intera
+        r0 = adatta(g, dsm, dtm, quota, R, volumi_ok=True, industriale=True)
+        if r0.get("forma") in ("shed", "capanne_ripetute", "botte", "botti_ripetute"):
+            intero = [(g, r0)]
+    risultati = intero or [(pz, adatta(pz, dsm, dtm, quota, R, volumi_ok=not res, industriale=ind)) for pz in ps]
     if all(r.get("gronda") is None for _pz, r in risultati):
         return None
     # vicini per la falda appoggiata: gli altri pezzi della stessa sagoma e le sagome della cella che la toccano

@@ -237,3 +237,40 @@ def test_rettangoli_della_pianta():
     assert len(parti) == 2 and abs(sum(p.area for p in parti) - elle.area) < 1
     assert T.rettangoli(box(0, 0, 20, 10)) is None                        # rettangolo: niente da scomporre
     assert len(T.rettangoli(box(0, 0, 30, 30).difference(box(8, 8, 22, 22)))) == 4
+
+
+@pytest.mark.parametrize("onda,attesa", [
+    (lambda t, P: t / P, "shed"),
+    (lambda t, P: 1 - np.abs(2 * t / P - 1), "capanne_ripetute"),
+    (lambda t, P: 1 - (2 * t / P - 1) ** 2, "botti_ripetute"),
+])
+def test_capannoni(tmp_path, onda, attesa):
+    """(Paolo, 21:36) Capannone industriale rettangolare oltre 1.000 m²: shed, capanne ripetute, volte a botte."""
+    (X, Y), n = _griglia()
+    dsm = np.full((n, n), TERRENO)
+    a = box(X0 + 10, Y0 + 20, X0 + 70, Y0 + 60)                        # 60 × 40 = 2.400 m²
+    m = _dentro(X, Y, a)
+    P = 12.0 if attesa != "botti_ripetute" else 20.0
+    t = (X - (X0 + 10)) % P
+    dsm[m] = (TERRENO + 7 + 2.5 * onda(t, P))[m]
+    r = _forme(tmp_path, dsm, [_ed(1, a, uso="0801")])[1]
+    assert r["forma"] == attesa, r.get("forma")
+    assert len(r["falde"]) >= 4
+    zs = [p[2] for f in r["falde"] for p in f["anello"]]
+    assert 6.3 < min(zs) < 7.7 and 8.8 < max(zs) < 10.2
+
+
+def test_botte_sola_e_capannone_piano(tmp_path):
+    (X, Y), n = _griglia()
+    dsm = np.full((n, n), TERRENO)
+    a = box(X0 + 10, Y0 + 10, X0 + 70, Y0 + 40)                        # 60 × 30, una volta sul lato corto
+    m = _dentro(X, Y, a)
+    dsm[m] = (TERRENO + 6 + 4 * (1 - (2 * (Y - (Y0 + 10)) / 30 - 1) ** 2))[m]
+    b = box(X0 + 10, Y0 + 60, X0 + 70, Y0 + 100)
+    dsm[_dentro(X, Y, b)] = TERRENO + 8
+    r = _forme(tmp_path, dsm, [_ed(1, a, uso="0801"), _ed(2, b, uso="0801")])
+    assert r[1]["forma"] == "botte"
+    assert r[2]["forma"] == "piano"
+    # la stessa volta su un edificio non industriale non si cerca
+    r3 = _forme(tmp_path / "..", dsm, [_ed(3, a, uso="0201")])[3]
+    assert r3["forma"] not in ("botte", "botti_ripetute")

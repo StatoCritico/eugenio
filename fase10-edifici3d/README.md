@@ -1668,7 +1668,12 @@ sagoma, anche quelle con l'altezza del DB regionale (D2: l'altezza resta quella 
    il 15 % del semilato lungo → **piramide**; una falda col lato alto a contatto (per metà) con un pezzo o un edificio più
    alto → **una_falda_appoggiata** (verande, porticati); pendenza sotto `pendenza_min` → piano; RMSE oltre `rmse_max` →
    piano con «forma non riconosciuta» (niente forme inventate: errore del 09/11 all'Infermi);
-3. **piano con volumi tecnici a scatola** (20:50): se non si trovano falde con un buon adattamento, piano alla gronda (mediana
+3. **capannoni** (21:36): sulle sagome e sui pezzi rettangolari pieni di edifici industriali (DBSN `edifc_uso` 08, 09) di
+   almeno 1.000 m² si provano anche **shed** (dente di sega), **capanne ripetute** e **volte a botte** (`botte`, una sola
+   sul lato, o `botti_ripetute`), ripetute con passo di 4–25 m lungo uno dei due assi (ricerca di asse, passo e fase a
+   mezzo metro; falde come strisce piane, le botti in 6 facce per volta); sui capannoni la copertura intera si prova prima
+   della divisione in pezzi, perché i salti degli shed non devono dividere la sagoma;
+4. **piano con volumi tecnici a scatola** (20:50): se non si trovano falde con un buon adattamento, piano alla gronda (mediana
    iterata dei punti «di tetto») più i gruppi di pixel sopra il piano di almeno 1,5 m (3 m IRIDE) su almeno 4 m² (10 m²),
    lisci (le chiome degli alberi sono ruvide e restano fuori), come parallelepipedi; **solo per gli edifici non
    residenziali** (20:51: i residenziali, DBSN `edifc_uso` 01…, tengono tetti a falde o piani).
@@ -1683,7 +1688,7 @@ pendenza, orientamento}]` con z sopra la quota al piede della sagoma; `volumi` =
 alto}]`; `pezzi` = `[{forma, gronda, colmo, …, anello, falde, volumi?}]` quando la sagoma è divisa. Con l'altezza del
 rilievo la gronda del corpo diventa la gronda misurata (il 90° percentile sta vicino al colmo); con quella del DB
 regionale resta la regionale. Prove: `tests/test_tetti_dsm.py` (capanna, piramide, piano con UTA e residenziale senza,
-albero sul tetto, veranda appoggiata separata e nella stessa sagoma, pianta a L a padiglione e con i timpani, corte a padiglione e a ali con i timpani, rumore IRIDE, raster in gradi del PST),
+albero sul tetto, veranda appoggiata separata e nella stessa sagoma, pianta a L a padiglione e con i timpani, corte a padiglione e a ali con i timpani, capannoni a shed, a capanne ripetute, a botti ripetute e a botte sola, capannone piano, rumore IRIDE, raster in gradi del PST),
 `tests/test_iride.py` (cella senza forma rifatta tutta), fase 4 `test_edifici_dbsn.py`.
 
 ## Piano di lavoro (§ 15)
