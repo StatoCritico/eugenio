@@ -121,7 +121,8 @@ asset = "data"
 chiave_env = "IRIDE_API_KEY"        # solo nel .env del server, mai qui né nel codice
 max_tessere = 12                    # per prodotto e per cella (tessere per foglio CTR: di solito 1–4)
 max_mb = 40                         # ritaglio float32 per prodotto (una cella di 0,01° a 1 m pesa ~4,4 MB)
-celle_ora = 30                      # tetto orario separato, per non pesare sul servizio dell'ASI
+# niente `celle_ora` (10/12/2026 sera): la fonte copre tutta Italia, un tetto suo varrebbe per ogni cella anche dove
+# IRIDE non serve (dimezzava il LiDAR a 30 celle all'ora); resta il tetto di tutte le misure (LIDAR_PST_TETTO_ORA, 60)
 verifica = "10/12/2026: catalogo dal Marketplace (9.551 tessere DSM, 1 m, 0,8 m LE90, EPSG:7791/7792, Bologna 220080 2020); asset «data» GeoTIFF via sign-iss; servizio Sign con richieste Range (documentazione IRIDE, esempio «range requests»). Licenza: prodotti derivati liberi con l'avviso dell'art. 10; lettera all'ASI pronta (documenti/LETTERA_ASI_IRIDE_2026-12-10.md). Se l'ASI nega: stato = \"in_attesa\" e altezze iride_hrdem azzerate (procedura)."
 
 # ------------------------------------------------------------------------------------------------------ in attesa

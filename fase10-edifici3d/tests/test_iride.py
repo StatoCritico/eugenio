@@ -127,7 +127,7 @@ def test_registro_iride(monkeypatch):
     assert [x["id"] for x in LM.fonti_per_cella(cella)] == ["pst"]               # senza chiave: IRIDE non c'è
     monkeypatch.setenv("IRIDE_API_KEY", CHIAVE)
     assert [x["id"] for x in LM.fonti_per_cella(cella)] == ["pst", "iride_hrdem"]  # con la chiave: dopo il PST
-    assert ("iride_hrdem", 30) in LM.tetti_orari(cella)
+    assert LM.tetti_orari(cella) == []                                       # nessun tetto suo: varrebbe per ogni cella
 
 
 def test_registro_stac_controllato(tmp_path):

@@ -436,8 +436,8 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   dopo la misura. **Chiave** solo nell'ambiente (`chiave_env = "IRIDE_API_KEY"`, sul server nel `.env` della fase 4): senza
   chiave `fonti_per_cella` salta la fonte (le celle non la contano come provata), con la chiave rifiutata errore «il
   servizio Discover rifiuta la chiave» senza la chiave nel testo. **Priorità 95, dopo il PST**: è fotogrammetria
-  (`tecnica = "fotogrammetria"`), meno precisa dei LiDAR; la regola «la più recente vince» vale tra le fonti LiDAR. Tetto
-  orario separato `celle_ora = 30`. Licenza dell'altezza «Licenza d'uso IRIDE dell'ASI – prodotto derivato (art. 10)»,
+  (`tecnica = "fotogrammetria"`), meno precisa dei LiDAR; la regola «la più recente vince» vale tra le fonti LiDAR. Nessun tetto
+  orario separato (10/12 sera: con la copertura nazionale valeva per ogni cella e dimezzava il LiDAR; resta il tetto di 60). Licenza dell'altezza «Licenza d'uso IRIDE dell'ASI – prodotto derivato (art. 10)»,
   attribuzione con l'avviso dell'art. 10; si pubblica solo l'altezza per edificio. **Se l'ASI nega la licenza**: nel
   registro `stato = "in_attesa"`, poi `python -m edifici3d dbsn-togli-fonte --fonte iride_hrdem` (`dbsn.togli_fonte`:
   altezze, quota, pixel e anno delle sagome della fonte azzerati, celle tolte da `celle_lidar` così l'api le ricalcola con

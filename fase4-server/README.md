@@ -35,7 +35,8 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
 - `.env`: **`IRIDE_API_KEY`** (chiave del Marketplace IRIDE, Il mio workspace › API Keys; solo nel `.env`, permessi 600,
   mai nel codice, nei documenti o nei registri). L'api la passa al registro LiDAR della fase 10 (fonte `iride_hrdem`,
   modo `stac_cog`): le celle DBSN che nessun LiDAR aperto copre si misurano dal DSM/DTM S3-HRDEM (1 m, 2020–2022), dopo
-  il PST, con il tetto separato di 30 celle all'ora. Vuota: fonte spenta. Dopo averla messa o cambiata:
+  il PST, nel tetto di tutte le misure (`LIDAR_PST_TETTO_ORA`); nessun tetto separato (tolto la sera del 10/12, con la
+  #56: copriva tutta Italia e valeva per ogni cella). Vuota: fonte spenta. Dopo averla messa o cambiata:
   `cd ~/energia/fase4-server && docker compose up -d --force-recreate api worker`.
 - `NOTA_DBSN` cita il DSM IRIDE (prodotto derivato su licenza ASI). Origine dell'altezza invariata (`lidar_regionale` con
   `fonte_lidar = "iride_hrdem"`, licenza e attribuzione della fonte): il sito non cambia.
