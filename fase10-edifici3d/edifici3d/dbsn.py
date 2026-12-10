@@ -753,8 +753,22 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
     quando = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     aggiorna_schema(file)
     eds = sagome(file, [cella])
-    fonti = LM.fonti_per_cella(cella) if fonti is None else fonti
-    restano = list(eds)
+    prec = _riga_cella(file, cella)
+    gia: set[str] = set()
+    if fonti is None:
+        fonti = LM.fonti_per_cella(cella)
+        # (10/12/2026 sera) cella già fatta che torna in coda solo per fonti nuove di priorità più bassa (es. IRIDE dopo il
+        # PST): si provano solo quelle, sulle sagome ancora senza altezza; le misure già fatte restano. Una fonte nuova
+        # più prioritaria invece rifà tutto (la più recente vince).
+        if prec and prec.get("stato") == "fatto" and prec.get("fonti_provate"):
+            gia = set(filter(None, prec["fonti_provate"].split(",")))
+            nuove = [f for f in fonti if f["id"] not in gia]
+            vecchie = [f["priorita"] for f in fonti if f["id"] in gia]
+            if nuove and vecchie and min(f["priorita"] for f in nuove) > max(vecchie):
+                fonti = nuove
+            else:
+                gia = set()
+    restano = list(eds) if not gia else [e for e in eds if e.get("h_lidar") is None]
     risultati: dict[int, tuple[dict, dict, dict]] = {}       # fid → (misura, fonte, meta)
     provate, usate, errori, mb, t0 = [], [], [], 0.0, time.time()
     meta_principale: dict = {}
@@ -793,6 +807,29 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
             usate.append(f["id"])
             meta_principale = meta_principale or dict(meta, anno=anno)
         restano = [e for e in restano if not (risultati.get(e["fid"]) and risultati[e["fid"]][0]["coperta"])]
+    if gia:                                               # calcolo solo delle fonti nuove: la cella resta «fatto»
+        con = sqlite3.connect(file, timeout=60)
+        try:
+            con.executemany("UPDATE edifici SET h_lidar = ?, quota_lidar = ?, pixel_lidar = ?, anno_volo = ?, fonte_lidar = ?, "
+                            "periodo_volo = ? WHERE fid = ?",
+                            [(v["h"], v["quota"], v["pixel"], meta.get("anno"), f["id"], meta.get("periodo"), fid)
+                             for fid, (v, f, meta) in risultati.items() if v["coperta"] and v["h"] is not None])
+            con.commit()
+        finally:
+            con.close()
+        nuove_h = {fid for fid, (v, _f, _m) in risultati.items() if v["coperta"] and v["h"] is not None}
+        prima_h = {e["fid"] for e in eds if e.get("h_lidar") is not None}
+        ok = [x for x in provate if not any(err.startswith(f"{x}:") for err in errori)]   # una fonte in errore si riprova
+        anni = sorted({a for a in [prec.get("anno")] + [m.get("anno") for v, _f, m in risultati.values() if v["coperta"]] if a})
+        riga = {"stato": "fatto", "quando": quando, "tavola": prec.get("tavola"), "data_volo": prec.get("data_volo"),
+                "anno": anni[-1] if anni else None, "edifici": len(eds), "con_altezza": len(prima_h | nuove_h),
+                "fonte": ",".join(dict.fromkeys(list(filter(None, (prec.get("fonte") or "").split(","))) + usate)),
+                "fonti_provate": ",".join(dict.fromkeys(list(filter(None, prec["fonti_provate"].split(","))) + ok)),
+                "mb": round(mb, 1), "secondi": round(time.time() - t0, 1), "solo_fonti_nuove": True}
+        if errori:
+            riga["errori"] = errori
+        _segna(file, cella, riga)
+        return riga
     if errori and not usate:
         _segna(file, cella, {"stato": "errore", "quando": quando, "edifici": len(eds), "fonti_provate": ",".join(provate)})
         raise RuntimeError(f"LiDAR della cella {cella} non calcolato: {'; '.join(errori)}")
@@ -841,6 +878,17 @@ def togli_fonte(file: Path, fonte_id: str) -> dict:
     finally:
         con.close()
     return {"sagome": n, "celle": len(celle)}
+
+
+def _riga_cella(file: Path, cella: str) -> dict:
+    """Riga di celle_lidar della cella (tutte le colonne), {} se non c'è."""
+    con = sqlite3.connect(file, timeout=60)
+    con.row_factory = sqlite3.Row
+    try:
+        r = con.execute("SELECT * FROM celle_lidar WHERE cella = ?", (cella,)).fetchone()
+        return dict(r) if r else {}
+    finally:
+        con.close()
 
 
 def _segna(file: Path, cella: str, riga: dict) -> None:

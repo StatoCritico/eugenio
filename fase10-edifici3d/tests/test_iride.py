@@ -238,3 +238,63 @@ def test_togli_fonte(tmp_path, monkeypatch, con_chiave):
     assert cella not in DB.stato_celle(f, [cella])
     from edifici3d.__main__ import main
     assert main(["dbsn-togli-fonte", "--fonte", "iride_hrdem", "--uscita", str(tmp_path)]) == 0
+
+
+def _gia_misurata_dal_pst(f, cella, fid_misurati, h=10.0):
+    """Stato di una cella misurata dal PST prima della #55: alcune sagome con altezza, celle_lidar «fatto», provate pst."""
+    import sqlite3
+    DB.aggiorna_schema(f)
+    con = sqlite3.connect(f)
+    con.executemany("UPDATE edifici SET h_lidar = ?, quota_lidar = 40, pixel_lidar = 300, anno_volo = 2009, fonte_lidar = 'pst' "
+                    "WHERE fid = ?", [(h, k) for k in fid_misurati])
+    con.commit()
+    con.close()
+    DB._segna(f, cella, {"stato": "fatto", "quando": "2026-12-01T06:40:21Z", "tavola": "D45401186_0101", "data_volo": "090109",
+                         "anno": 2009, "edifici": 4, "con_altezza": len(fid_misurati), "fonte": "pst", "fonti_provate": "pst"})
+
+
+def test_solo_fonti_nuove_sulle_sagome_senza_altezza(tmp_path, monkeypatch, con_chiave):
+    """(10/12/2026 sera, Padova) Cella già fatta dal PST: torna in coda per IRIDE, che misura solo le sagome senza altezza;
+    il PST non si riscarica e le sue misure restano."""
+    f = _gpkg(tmp_path)
+    cella = DB.nome_cella(*BOLOGNA)
+    eds = DB.sagome(f, [cella])
+    _gia_misurata_dal_pst(f, cella, [eds[0]["fid"], eds[1]["fid"]])
+    cl, locali = _servizio(tmp_path, eds, [12.0, 7.5, 25.0, 9.0], anno=2021)
+    monkeypatch.setattr(LM, "percorso_remoto", lambda h: locali[h])
+    monkeypatch.setattr(DB, "_leggi_pst", lambda *a, **k: pytest.fail("il PST non va riscaricato"))
+    tmp = tmp_path / "lavoro"
+    tmp.mkdir()
+    r = DB.calcola_cella(f, cella, tmp, cl)                       # fonti dal registro: pst (già provata) e iride_hrdem
+    assert r["solo_fonti_nuove"] and r["stato"] == "fatto" and r["fonte"] == "pst,iride_hrdem"
+    assert r["fonti_provate"] == "pst,iride_hrdem" and r["con_altezza"] == 4 and r["anno"] == 2021
+    assert r["tavola"] == "D45401186_0101" and r["data_volo"] == "090109"          # quelle del PST restano
+    dopo = {e["fid"]: e for e in DB.sagome(f, [cella])}
+    k = sorted(dopo)
+    assert [dopo[x]["h_lidar"] for x in k] == [10.0, 10.0, 25.0, 9.0]
+    assert [dopo[x]["fonte_lidar"] for x in k] == ["pst", "pst", "iride_hrdem", "iride_hrdem"]
+    assert [dopo[x]["anno_volo"] for x in k] == [2009, 2009, 2021, 2021]
+    s = DB.stato_celle(f, [cella])[cella]
+    assert s["stato"] == "fatto" and s["fonti_provate"] == "pst,iride_hrdem"
+    assert not list(tmp.iterdir())
+
+
+def test_fonte_nuova_in_errore_lascia_la_cella_fatta(tmp_path, monkeypatch, con_chiave):
+    """IRIDE rifiuta la chiave: la cella resta «fatto» con le misure del PST e IRIDE non è tra le provate (si riprova)."""
+    f = _gpkg(tmp_path)
+    cella = DB.nome_cella(*BOLOGNA)
+    eds = DB.sagome(f, [cella])
+    _gia_misurata_dal_pst(f, cella, [eds[0]["fid"]])
+    cl, _ = _servizio(tmp_path, eds, [10.0] * 4, stato=401)
+    tmp = tmp_path / "lavoro"
+    tmp.mkdir()
+    r = DB.calcola_cella(f, cella, tmp, cl)
+    assert r["stato"] == "fatto" and r["fonti_provate"] == "pst" and r["con_altezza"] == 1 and r["errori"]
+    assert CHIAVE not in str(r["errori"])
+    s = DB.stato_celle(f, [cella])[cella]
+    assert s["stato"] == "fatto" and s["fonti_provate"] == "pst" and s["quando"] > "2026-12-01T06:40:21Z"
+
+
+def test_ambiente_gdal_a_pezzi_grandi():
+    amb = LM.ambiente_gdal(LM.fonte("iride_hrdem"))
+    assert int(amb["CPL_VSIL_CURL_CHUNK_SIZE"]) >= 4 << 20 and amb["GDAL_HTTP_MERGE_CONSECUTIVE_RANGES"] == "YES"

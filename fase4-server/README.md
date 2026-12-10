@@ -32,6 +32,11 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
 
 ## Aggiunte del 10/12/2026 b (altezze dal DSM IRIDE dell'ASI; release `v2026.12.10h`)
 
+- (10/12 sera, release `v2026.12.10j`) Le risposte di `/edifici/osm` con sagome restano nel browser **5 minuti**
+  (`private, max-age=300`) invece di un'ora: una zona riaperta arriva al server e torna in coda se nel registro c'è una
+  fonte nuova (a Padova la pagina usava la copia del browser e la coda non partiva). Le celle rimesse in coda per IRIDE
+  misurano solo le sagome senza altezza (fase 10, `calcola_cella`).
+
 - `.env`: **`IRIDE_API_KEY`** (chiave del Marketplace IRIDE, Il mio workspace › API Keys; solo nel `.env`, permessi 600,
   mai nel codice, nei documenti o nei registri). L'api la passa al registro LiDAR della fase 10 (fonte `iride_hrdem`,
   modo `stac_cog`): le celle DBSN che nessun LiDAR aperto copre si misurano dal DSM/DTM S3-HRDEM (1 m, 2020–2022), dopo

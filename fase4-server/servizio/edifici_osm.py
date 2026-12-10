@@ -875,7 +875,9 @@ def _rispondi(risposta: dict) -> JSONResponse:
         lic = f"{lic}; {GH.LICENZA}"
     in_arrivo = ((risposta.get("lidar") or {}).get("stato") == "in_arrivo"
                  or (risposta.get("osm") or {}).get("stato") == "in_arrivo")
-    cache = "no-store" if in_arrivo else "private, max-age=3600"
+    # (10/12/2026 sera) con le sagome DBSN 5 minuti, non un'ora: una zona riaperta deve arrivare al server, che la rimette
+    # in coda se nel registro c'è una fonte nuova (IRIDE: Padova restava sulla copia del browser)
+    cache = "no-store" if in_arrivo else ("private, max-age=300" if s.get("licenza") else "private, max-age=3600")
     return JSONResponse(risposta, headers={"Cache-Control": cache, "X-Licenza": lic})
 
 

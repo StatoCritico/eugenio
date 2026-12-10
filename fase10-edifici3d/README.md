@@ -445,6 +445,15 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   fuso 33, ripiego dopo il PST, chiave rifiutata, senza chiave, `togli_fonte` e comando); le risposte simulate seguono la
   struttura documentata da IRIDE (https://docs.iride.earth/data/data-access-api/) e i campi visti nel catalogo il 10/12.
   Prima prova dal vivo: passo della procedura `AGGIORNAMENTO_2026-12-10b.md`.
+  **Dal vivo (10/12 sera)**: Bologna 1133_4449, 4 tessere 2020, `EPSG:7791`, 7,6 MB, 58 s; Padova 1186_4540 1.045
+  altezze su 1.194 (`pst,iride_hrdem`), ma **428 s**: i GeoTIFF S3-HRDEM sono non compressi e a strisce di una riga (6.870 ×
+  5.941 float32, ~163 MB), quindi `ambiente_gdal` usa pezzi da 8 MB (`CPL_VSIL_CURL_CHUNK_SIZE`) e richieste consecutive
+  unite (`GDAL_HTTP_MERGE_CONSECUTIVE_RANGES`), e DSM e DTM si leggono in parallelo. **Calcolo solo delle fonti nuove**:
+  una cella «fatto» che torna in coda per fonti nuove tutte di priorità più bassa di quelle già provate (IRIDE dopo il
+  PST) prova solo quelle, sulle sagome senza `h_lidar`; le misure, la tavola e la data di volo già scritte restano; se la
+  fonte nuova fallisce la cella resta «fatto» senza di lei tra le provate (si riprova dopo `LIDAR_PST_RIPROVA_ORE`). Una
+  fonte nuova più prioritaria rifà invece tutta la cella. Test `test_solo_fonti_nuove_sulle_sagome_senza_altezza`,
+  `test_fonte_nuova_in_errore_lascia_la_cella_fatta`.
 
 **Altezze GHSL al posto dei 9 m fissi** (30/11/2026, tappa 4, decisione D3 di Paolo; `edifici3d/ghsl.py`): ultimo
 gradino prima dei 9 m per le sagome DBSN, le sagome regionali al volo e gli edifici OSM al volo, con l'origine `ghsl` e la
