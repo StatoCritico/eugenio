@@ -27,6 +27,10 @@ Nessuna modifica alla pagina: gli strati nuovi compaiono da soli (mostrabili).
 
 ## 2. Passi (dopo il via di Paolo)
 
+**Via dato il 10/12 alle 23:18: il ramo è unito nella pull request #61** (https://github.com/StatoCritico/eugenio/pull/61),
+release `v2026.12.10n`, sito `?v=20261210j`. T1–T3 sono X1–X3 di `AGGIORNAMENTO_2026-12-10c.md`, § 5 (collegamento
+compilato della release lì); qui restano T4–T6.
+
 - **T1** – [Browser] Merge della pull request (collegamento qui al via).
 - **T2** – [Browser] Release dal collegamento compilato (qui al via).
 - **T3** – [Server] Installazione subito (oppure alle 4:40):
