@@ -345,8 +345,92 @@ def dichiarazione(c: dict, agrivoltaico: bool = False) -> str:
         eff = effetti_area_idonea(c.get("eccezione_agricola"), agrivoltaico, False)
         return (f"Il terreno è in area idonea ({cod}) secondo {c['fonte_dati']}. Effetti: " + "; ".join(eff) + ".")
     eff = effetti_area_idonea(c.get("eccezione_agricola"), agrivoltaico, True)
+    limiti = c.get("limiti") or []
+    controlli = (" Da controllare anche: " + "; ".join(limiti) + ".") if limiti else ""
     return (f"Il terreno risulta in area idonea ({cod}) secondo {c['fonte_dati']}: da confermare con il certificato di "
-            "destinazione urbanistica o con la cartografia ufficiale. Se confermata: " + "; ".join(eff) + ".")
+            "destinazione urbanistica o con la cartografia ufficiale." + controlli + " Se confermata: "
+            + "; ".join(eff) + ".")
+
+
+# ------------------------------------------------------------------------------------- soglie della SAU (10/12/2026)
+SAU = QUI / "sau_istat_2020.csv"
+
+
+def _sau_comuni(percorso: Path | None = None) -> dict[str, float]:
+    """{codice ISTAT del comune (2020): SAU in ettari} dal 7° Censimento dell'agricoltura (ISTAT, CC BY 4.0)."""
+    p = Path(percorso or SAU)
+    if not p.exists():
+        return {}
+    chiave = (str(p), p.stat().st_mtime_ns)
+    if chiave not in _cache:
+        d = {}
+        for riga in p.read_text(encoding="utf-8").splitlines():
+            if riga.startswith("#") or riga.startswith("comune_istat"):
+                continue
+            k, _, v = riga.partition(",")
+            try:
+                d[k.strip()] = float(v)
+            except ValueError:
+                continue
+        _cache[chiave] = d
+    return _cache[chiave]
+
+
+def soglie_sau(comune_istat: str, soglie: dict, regione_nome: str | None = None, percorso: Path | None = None) -> str:
+    """Testo con le soglie della SAU in ettari per il comune, la provincia e la regione del terreno (regola con
+    `soglie_sau = {comune = %, provincia = %, regione_min = %, regione_max = %}`). SAU del censimento 2020 per comune
+    (attribuita al comune del centro aziendale), province e regione come somme dei comuni: stime di EuGEnio, il calcolo
+    ufficiale lo stabilisce la Regione."""
+    sau = _sau_comuni(percorso)
+    istat = re.sub(r"\D", "", str(comune_istat or ""))
+    if not sau or len(istat) != 6:
+        return "SAU del comune non calcolata (codice ISTAT del comune non disponibile)"
+    reg = regione_nome or PROVINCIA_REGIONE.get(istat[:3])
+    prov = sum(v for k, v in sau.items() if k[:3] == istat[:3])
+    tot_reg = sum(v for k, v in sau.items() if PROVINCIA_REGIONE.get(k[:3]) == reg) if reg else 0.0
+    parti = []
+    if istat in sau and soglie.get("comune"):
+        s = sau[istat]
+        parti.append(f"comune: SAU {_num(s)} ha, {_num(soglie['comune'], 1)} % = {_num(s * soglie['comune'] / 100)} ha")
+    elif soglie.get("comune"):
+        parti.append("comune: SAU 2020 non trovata (codice cambiato dopo il censimento?)")
+    if prov and soglie.get("provincia"):
+        parti.append(f"provincia: SAU {_num(prov)} ha, {_num(soglie['provincia'], 1)} % = "
+                     f"{_num(prov * soglie['provincia'] / 100)} ha")
+    if tot_reg and soglie.get("regione_max"):
+        lo, hi = soglie.get("regione_min"), soglie["regione_max"]
+        pct = f"{_num(lo, 1)}–{_num(hi, 1)} %" if lo else f"{_num(hi, 1)} %"
+        ha = (f"{_num(tot_reg * lo / 100)}–{_num(tot_reg * hi / 100)} ha" if lo else f"{_num(tot_reg * hi / 100)} ha")
+        parti.append(f"regione: SAU {_num(tot_reg)} ha, {pct} = {ha}")
+    return ("Soglie stimate con la SAU del censimento ISTAT 2020 (superficie attribuita al comune del centro aziendale; "
+            "il calcolo ufficiale lo fissa la Regione): " + "; ".join(parti))
+
+
+def _limiti(r: dict, esiti: list[dict], ruoli: dict, vicini: dict, zona_agr: str) -> tuple[str, str | None, list[str]]:
+    """Controlli aggiuntivi di una regola idonea soddisfatta (`vincoli = [{…}]`, 10/12/2026, L.R. Toscana 35/2026):
+    ogni voce ha `ruolo` o `strato`, `entro_m` (o `dentro`), `effetto` («esclude» o «verifica»), `se_manca`
+    («verifica», «da_confermare», «nulla»), `solo_agricolo` e `testo`. Restituisce (esclusa, livello massimo, testi):
+    esclusa = testo se un elemento che esclude è trovato; livello massimo «dubbia» (verifica aperta) o «da_confermare»."""
+    esclusa, massimo, testi = "", None, []
+    for v in r.get("vincoli") or []:
+        if v.get("solo_agricolo") and zona_agr == "no":
+            continue
+        cond = {k: v[k] for k in ("ruolo", "strato", "entro_m", "dentro", "tipi") if k in v}
+        x = valuta_condizione(esiti, cond, ruoli, vicini)
+        trovato = x["copertura"] in ("intera", "parziale")
+        manca = x["copertura"] in ("ignota", "non_valutata")
+        if trovato and v.get("effetto", "verifica") == "esclude":
+            esclusa = esclusa or v["testo"]
+        elif trovato:
+            massimo = "dubbia"
+            testi.append(v["testo"])
+        elif manca and v.get("se_manca", "verifica") != "nulla":
+            if v.get("se_manca", "verifica") == "verifica":
+                massimo = "dubbia"
+            elif massimo is None:
+                massimo = "da_confermare"
+            testi.append(v.get("testo_manca") or f"non controllato: {v['testo']}")
+    return esclusa, massimo, testi
 
 
 # --------------------------------------------------------------------------------------------- classificazione
@@ -399,7 +483,10 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
             continue
         if r["tipo"] == "informa":
             if cop in ("intera", "parziale"):
-                informazioni.append({"id": r["id"], "codice": r["codice"], "testo": r["testo"], "misura": _misura(r, v),
+                misura = _misura(r, v)
+                if r.get("soglie_sau"):
+                    misura = soglie_sau(ctx.get("comune_istat"), r["soglie_sau"], reg)
+                informazioni.append({"id": r["id"], "codice": r["codice"], "testo": r["testo"], "misura": misura,
                                      "stato": r["stato"], "fonte": r["fonte"], "verificata": r["verificata"]})
                 fonti.append({"testo": r["codice"], "url": r["fonte"]})
             continue
@@ -411,6 +498,11 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
                             "qualificarla idonea (art. 11-bis c. 4 lett. m)")
             elif b["copertura"] in ("ignota", "non_valutata"):
                 bloccata = "?"
+        massimo, limiti = None, []
+        if r["tipo"] == "idonea" and cop == "intera" and not (bloccata and bloccata != "?") and r.get("vincoli"):
+            escl, massimo, limiti = _limiti(r, esiti, ruoli, vicini, zona_agr)
+            if escl:
+                bloccata = escl
         sodd = {"intera": True, "nessuna": False}.get(cop)   # parziale, ignota, non_valutata → None
         if bloccata and bloccata != "?":
             sodd, cop = False, "esclusa"
@@ -427,11 +519,11 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
              "fonte": r["fonte"], "verificata": r["verificata"], "nota": r.get("nota", ""),
              "beni_da_verificare": bloccata == "?",
              "fonte_dati": ", ".join(nomi) or "i dati disponibili", "fonte_ufficiale": bool(ff) and all(u for _n, u in ff),
-             "livello": None}
+             "livello": None, "controllo_manuale": r.get("controllo_manuale", ""), "limiti": limiti}
         if r["tipo"] == "idonea" and cop == "intera":
-            if c["stato"] != "vigente" or c["beni_da_verificare"]:
+            if c["stato"] != "vigente" or c["beni_da_verificare"] or c["controllo_manuale"] or massimo == "dubbia":
                 c["livello"] = "dubbia"
-            elif c["affidabilita"] == "alta" and c["fonte_ufficiale"]:
+            elif c["affidabilita"] == "alta" and c["fonte_ufficiale"] and massimo is None:
                 c["livello"] = "certa"
             else:
                 c["livello"] = "da_confermare"
@@ -486,6 +578,7 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
         classe = "idonea_da_confermare"
         c = da_confermare[0]
         perche = (f"secondo una fonte non ufficiale ({c['fonte_dati']})" if not c["fonte_ufficiale"] else
+                  f"da controllare: {c['limiti'][0]}" if c.get("limiti") else
                   "criterio che dipende da destinazione urbanistica o titolarità")
         motivi.append(f"{c['testo']} ({c['codice']}), {perche}")
         dich = c["dichiarazione"]
@@ -494,7 +587,10 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
         for c in dubbi[:3]:
             perche = {"parziale": "solo in parte", "ignota": "dato non disponibile"}.get(c["copertura"])
             if not perche:
-                perche = "norma incerta" if c["stato"] != "vigente" else "beni tutelati non controllati"
+                perche = ("norma incerta" if c["stato"] != "vigente" else
+                          "beni tutelati non controllati" if c["beni_da_verificare"] else
+                          "; ".join([x for x in [c.get("controllo_manuale")] + list(c.get("limiti") or []) if x])
+                          or "da verificare")
             motivi.append(f"{c['testo']}: {perche}")
     else:
         classe = "ordinaria"

@@ -22,6 +22,16 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210j"
+titolo = "Modelli 3D: tetti a falde più leggibili; aree idonee della Toscana"
+migliorato = [
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: in Toscana le aree idonee della nuova L.R. 35/2026 (in vigore dal 10/12/2026): fasce di 300 m da strade regionali a doppia carreggiata e ferrovie, 200 m dai siti in bonifica, soglie della superficie agricola mostrate in ettari per comune, verifiche da fare nell'allegato della relazione.",
+  "Territorio › Modelli 3D: le falde dei tetti hanno i contorni segnati (colmi, displuvi e gronde) e un chiaroscuro fisso secondo l'orientamento, così si leggono anche guardando dall'alto e col sole a mezzogiorno.",
+  "Territorio › Modelli 3D: i tetti stimati dal rilievo compaiono subito anche nelle zone misurate da poco (prima, in qualche zona, si vedevano piani fino al giorno dopo).",
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210i"
 titolo = "Modelli 3D: tetti veri, finestre ipotetiche e orologio del sole"
 nuovo = [

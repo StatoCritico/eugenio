@@ -55,6 +55,13 @@ dell'utente `ubuntu` verso le cartelle dati scritte dai container (`/srv/energia
 utente 1000) si scrive `sudo cp FILE… CARTELLA/ && sudo chown 1000:1000 CARTELLA/FILE…` (cartelle: `sudo cp -r` o
 `sudo mv`, poi `sudo chown -R 1000:1000`); esempio nel README della fase 4, «Come si aggiunge un DTM sul server».
 
+**Clone sul PC allineato a ogni release** (10/12/2026, Paolo: «ad ogni release va allineato anche il clone nella cartella,
+sennò resta sempre indietro»): ogni procedura `AGGIORNAMENTO_<data>.md`, dopo la release e l'aggiornamento del server, ha
+il passo **[PC] Clone allineato** per `C:\Users\ingpa\Documents\claude\pj\statocritico\eugenio`: `git pull --ff-only`
+su `main` (lo fa Claude dall'app desktop quando la cartella è collegata, con il permesso di cancellare che git chiede per i
+suoi file di blocco; altrimenti Paolo in PowerShell, `cd C:\Users\ingpa\Documents\claude\pj\statocritico\eugenio; git
+switch main; git pull --ff-only`). Insieme si copiano nel clone `RIEPILOGO.md` e `DA_FARE.md` del Project.
+
 ## Novità e release
 
 Il registro delle versioni del sito è `fase5-sito/novita.toml` (dal 07/11/2026): `fase5-sito/costruisci_pagine.py` ne fa

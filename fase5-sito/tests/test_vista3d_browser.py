@@ -122,6 +122,8 @@ def test_vista_three_solo_in_modelli3d_e_tetti_stimati(browser, base, tmp_path):
     assert rep["tetti"]["conteggi"]["colmo"] == 1 and rep["tetti"]["conteggi"]["dsm"] == 2 and rep["tetti"]["finestre"]
     # piani per pezzo e volumi tecnici nella geometria; K2 con i piani dati (3)
     assert pg.evaluate(f"{V}._calcoli.pianiDi({S}.corpi.find((c) => c.id === 'K2')).n") == 3
+    # (10/12/2026 sera) contorni delle falde: colmi, displuvi e gronde come linee, leggibili anche dall'alto
+    assert pg.evaluate(f"{V}.info().contorni") >= 8
     assert not pg.errori, pg.errori
     ctx.close()
 
@@ -254,7 +256,10 @@ def test_schermate_giorno_e_notte(browser, base, tmp_path, tema):
     _genera(pg, lon, lat, S, EE)
     _pronta(pg)
     pg.evaluate(f"{S}.mappa.jumpTo({{ zoom: 18.4, pitch: 60, bearing: -25, elevation: {S}.q0 }})")
-    for nome, sole in (("giorno", "{ azimut: 200, altezza: 25 }"), ("notte", "{ azimut: 300, altezza: -12 }")):
+    for nome, sole in (("giorno", "{ azimut: 200, altezza: 25 }"), ("notte", "{ azimut: 300, altezza: -12 }"),
+                       ("dallalto", "{ azimut: 180, altezza: 60 }")):
+        if nome == "dallalto":
+            pg.evaluate(f"{S}.mappa.jumpTo({{ zoom: 17.6, pitch: 15, bearing: 0 }})")
         pg.evaluate(f"{V}.impostaSole({sole})")
         pg.wait_for_timeout(1200)
         pg.locator("#mappa3d").screenshot(path=str(Path("/tmp") / f"vista3d_{nome}_{tema}.png"))

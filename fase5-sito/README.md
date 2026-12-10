@@ -2551,3 +2551,12 @@ non cambia.
   pagina usa `pianiCorpo`. Il disegno di finestre e marcapiani (in `edificio3d.js`) legge questi numeri.
 - **Sitografia**: voce «ISTAT – Censimento 2011 per sezione» (CC BY 4.0) in «Territorio e dati aperti».
 - Le pagine includono `edifici_calcoli.js?v=20261210h`: il numero va cambiato alla pubblicazione.
+
+## Modelli 3D: tetti leggibili dall'alto (10/12/2026 sera, `?v=20261210j`)
+
+Prova di Paolo a Padova (22:48: «ci sono, ma non si leggono… anche se l'inquadratura è dall'alto»). In `vista3d.js`:
+**contorni delle falde** (ogni lato di falda – colmi, displuvi, compluvi, gronde – come `LineSegments` scure, 8 cm sopra il
+tetto, quota del piede aggiornata col terreno come la mesh; `info().contorni` = numero di segmenti) e **chiaroscuro fisso
+per orientamento** (come le carte del rilievo, luce da nord-ovest: fattore 1 + k·(0,22·cos(azimut − 315°) − 0,08), con k
+che cresce con la pendenza fino a 20°), anche sull'edificio scelto (sopra la tavolozza sud/nord). Prove: 
+`test_vista3d_browser.py` (contorni presenti, schermata «dall'alto» in `/tmp/vista3d_dallalto_<tema>.png`).

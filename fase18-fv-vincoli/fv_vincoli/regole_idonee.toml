@@ -31,11 +31,21 @@
 #   parametro     nome di un'opzione booleana dell'utente in ctx (predefinita true): se false la regola non conta e
 #                 compare solo tra le informazioni con la nota «esclusa per scelta dell'utente» (es. "sin_idonei")
 #   motivo        (solo «verifica») testo breve aggiunto al motivo della classe
+#   controllo_manuale  (solo «idonea», 10/12/2026) condizione della norma che i dati non permettono di controllare: con
+#                 il terreno nell'area il criterio resta «da verificare» con questo testo (es. edifici residenziali entro
+#                 150 m per gli impianti oltre 5 MW, L.R. Toscana 35/2026 art. 3 c. 1 lett. g)
+#   vincoli       (solo «idonea», 10/12/2026) controlli aggiuntivi quando il terreno è nell'area: elenco di
+#                 { ruolo | strato, entro_m | dentro, effetto = "esclude" | "verifica", se_manca = "verifica" |
+#                   "da_confermare" | "nulla", solo_agricolo = true, testo, testo_manca }
+#                 esclude → criterio escluso (come vincolo_beni_m); verifica → «da verificare» con il testo; dato mancante
+#                 → secondo `se_manca` (da_confermare: al più «idonea da confermare», con il testo nella dichiarazione)
+#   soglie_sau    (solo «informa», 10/12/2026) { comune = %, provincia = %, regione_min = %, regione_max = % }: la misura
+#                 della regola diventa il calcolo delle soglie in ettari con la SAU ISTAT 2020 (sau_istat_2020.csv)
 #   stato         vigente | incerta (norma annullata/impugnata/non pubblicata o letta solo su fonte secondaria) |
 #                 non_applicata (tenuta per memoria)
 #   fonte         link intero; verificata = data della verifica; nota = testo per la relazione
 
-versione = "2026-11-30"
+versione = "2026-12-10"
 
 # Ruoli: quali strati degli altri agenti fanno da «sito di bonifica», «cava», «zona agricola», ecc. Elenco di id esatti,
 # prefissi con l'asterisco («paesaggio_142_*») e gruppi («gruppo:paesaggio»); valgono tutti gli strati trovati. Id allineati
@@ -406,6 +416,7 @@ tipo = "informa"
 testo = "Aree agricole idonee tra lo 0,8 % e l'1,5 % della SAU regionale 2020 e 2,5 % della SAU comunale (derogabile dal Comune): raggiunte le soglie, le aree agricole perdono lo status di idonee e il parere del Comune diventa vincolante. Controllare il monitoraggio pubblicato dalla Regione."
 condizione = {}
 quando = { agricolo = true }
+soglie_sau = { comune = 2.5, regione_min = 0.8, regione_max = 1.5 }
 stato = "vigente"
 fonte = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
 verificata = "2026-11-30"
@@ -638,16 +649,209 @@ stato = "incerta"
 fonte = "https://www.cortecostituzionale.it/stampa-pdf-pronuncia/2026/144"
 verificata = "2026-11-30"
 
+# ======================================================================================= TOSCANA (10/12/2026)
+# L.R. 3/12/2026 n. 35 (BURT n. 69 del 09/12/2026, in vigore dal 10/12/2026; abroga la L.R. 11/2011), letta sul
+# bollettino. Strati dal modulo regioni.toscana (grafo stradale e ferroviario e SISBON della Regione, CC BY 4.0).
+# Affidabilità «media» come tutte le aree idonee regionali (regola del progetto: al più «idonea da confermare»), anche
+# con dati ufficiali, perché restano da controllare i Cammini Toscani e le fasce dagli impianti esistenti.
+# Fuori dalle aree idonee regionali: perimetro dei beni tutelati e 500 m (art. 3 c. 3 → vincolo_beni_m), aree protette
+# e Natura 2000 (art. 3 c. 4: già «non idonea» per il progetto), fasce dell'art. 8 (impianti esistenti sulla SAU,
+# Cammini Toscani). Le aree idonee regionali NON tolgono il divieto del FV a terra in zona agricola (art. 3 c. 1:
+# «fermo restando … le limitazioni di cui al comma 2» dell'art. 11-bis): eccezione_agricola resta falsa.
 [[regola]]
-id = "tos_legge_nuova"
-codice = "PdL Toscana n. 35 (XII leg.), approvata il 25/11/2026"
+id = "tos_3g_strade"
+codice = "L.R. Toscana 35/2026 art. 3 c. 1 lett. g)"
+ambito = "Toscana"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Aree entro 300 m dalla rete stradale regionale a doppia carreggiata"
+condizione = { strato = "tos_strade_regionali_doppie", entro_m = 300 }
+quando = { potenza_max_kw = 5000 }
+vincolo_beni_m = 500
+vincoli = [
+  { strato = "tos_cammini", entro_m = 500, effetto = "esclude", se_manca = "da_confermare", testo = "entro 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2)", testo_manca = "fascia di 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2), non cartografati come dato aperto" },
+  { ruolo = "impianti_fv", entro_m = 400, effetto = "verifica", se_manca = "nulla", solo_agricolo = true, testo = "impianti FV esistenti entro 400 m: sulla SAU l'idoneità non vale entro 200, 300 o 400 m dagli impianti realizzati o abilitati, secondo la loro potenza (art. 8 c. 1); controllare potenza e titolo degli impianti vicini" },
+]
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+nota = "Tratti a carreggiate separate delle strade regionali nel grafo della Regione (dati 2019): in pratica la S.G.C. FI-PI-LI. Il terreno deve stare tutto entro 300 m."
+
+[[regola]]
+id = "tos_3g_strade_oltre5"
+codice = "L.R. Toscana 35/2026 art. 3 c. 1 lett. g)"
+ambito = "Toscana"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Aree entro 300 m dalla rete stradale regionale a doppia carreggiata (impianto oltre 5 MW)"
+condizione = { strato = "tos_strade_regionali_doppie", entro_m = 300 }
+quando = { potenza_min_kw = 5000.001 }
+vincolo_beni_m = 500
+vincoli = [
+  { strato = "tos_cammini", entro_m = 500, effetto = "esclude", se_manca = "da_confermare", testo = "entro 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2)", testo_manca = "fascia di 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2), non cartografati come dato aperto" },
+  { ruolo = "impianti_fv", entro_m = 400, effetto = "verifica", se_manca = "nulla", solo_agricolo = true, testo = "impianti FV esistenti entro 400 m: sulla SAU l'idoneità non vale entro 200, 300 o 400 m dagli impianti realizzati o abilitati, secondo la loro potenza (art. 8 c. 1); controllare potenza e titolo degli impianti vicini" },
+]
+controllo_manuale = "impianto oltre 5 MW: nessun edificio residenziale entro 150 m (art. 3 c. 1 lett. g), non controllato"
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+nota = "Oltre 5 MW la lettera g) non vale se l'impianto sta a meno di 150 m da un edificio residenziale: EuGEnio non ha l'uso degli edifici, va controllato."
+
+[[regola]]
+id = "tos_3g_ferrovie"
+codice = "L.R. Toscana 35/2026 art. 3 c. 1 lett. g)"
+ambito = "Toscana"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Aree entro 300 m dalla rete ferroviaria"
+condizione = { strato = "tos_ferrovie", entro_m = 300 }
+quando = { potenza_max_kw = 5000 }
+vincolo_beni_m = 500
+vincoli = [
+  { strato = "tos_cammini", entro_m = 500, effetto = "esclude", se_manca = "da_confermare", testo = "entro 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2)", testo_manca = "fascia di 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2), non cartografati come dato aperto" },
+  { ruolo = "impianti_fv", entro_m = 400, effetto = "verifica", se_manca = "nulla", solo_agricolo = true, testo = "impianti FV esistenti entro 400 m: sulla SAU l'idoneità non vale entro 200, 300 o 400 m dagli impianti realizzati o abilitati, secondo la loro potenza (art. 8 c. 1); controllare potenza e titolo degli impianti vicini" },
+]
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+nota = "Linee in esercizio del grafo ferroviario della Regione (dati 2019), fuori dalle gallerie, distanza dall'asse. Il terreno deve stare tutto entro 300 m."
+
+[[regola]]
+id = "tos_3g_ferrovie_oltre5"
+codice = "L.R. Toscana 35/2026 art. 3 c. 1 lett. g)"
+ambito = "Toscana"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Aree entro 300 m dalla rete ferroviaria (impianto oltre 5 MW)"
+condizione = { strato = "tos_ferrovie", entro_m = 300 }
+quando = { potenza_min_kw = 5000.001 }
+vincolo_beni_m = 500
+vincoli = [
+  { strato = "tos_cammini", entro_m = 500, effetto = "esclude", se_manca = "da_confermare", testo = "entro 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2)", testo_manca = "fascia di 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2), non cartografati come dato aperto" },
+  { ruolo = "impianti_fv", entro_m = 400, effetto = "verifica", se_manca = "nulla", solo_agricolo = true, testo = "impianti FV esistenti entro 400 m: sulla SAU l'idoneità non vale entro 200, 300 o 400 m dagli impianti realizzati o abilitati, secondo la loro potenza (art. 8 c. 1); controllare potenza e titolo degli impianti vicini" },
+]
+controllo_manuale = "impianto oltre 5 MW: nessun edificio residenziale entro 150 m (art. 3 c. 1 lett. g), non controllato"
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+nota = "Oltre 5 MW la lettera g) non vale se l'impianto sta a meno di 150 m da un edificio residenziale: EuGEnio non ha l'uso degli edifici, va controllato."
+
+[[regola]]
+id = "tos_3j_bonifiche"
+codice = "L.R. Toscana 35/2026 art. 3 c. 1 lett. j)"
+ambito = "Toscana"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Aree entro 200 m dai siti oggetto di bonifica"
+condizione = { strato = "tos_siti_bonifica", entro_m = 200 }
+vincolo_beni_m = 500
+vincoli = [
+  { strato = "tos_cammini", entro_m = 500, effetto = "esclude", se_manca = "da_confermare", testo = "entro 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2)", testo_manca = "fascia di 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2), non cartografati come dato aperto" },
+  { ruolo = "impianti_fv", entro_m = 400, effetto = "verifica", se_manca = "nulla", solo_agricolo = true, testo = "impianti FV esistenti entro 400 m: sulla SAU l'idoneità non vale entro 200, 300 o 400 m dagli impianti realizzati o abilitati, secondo la loro potenza (art. 8 c. 1); controllare potenza e titolo degli impianti vicini" },
+]
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+nota = "Procedimenti attivi del SISBON (estrazione al 31/12/2024) come punti: la distanza va misurata dal perimetro del sito, da chiedere al Comune o alla Regione; per questo al più «idonea da confermare»."
+
+[[regola]]
+id = "tos_3b_cer"
+codice = "L.R. Toscana 35/2026 art. 3 c. 1 lett. b)"
+ambito = "Toscana"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Aree destinate a impianti a servizio di comunità energetiche rinnovabili (CER)"
+condizione = {}
+quando = { cer = true }
+vincolo_beni_m = 500
+vincoli = [
+  { strato = "tos_cammini", entro_m = 500, effetto = "esclude", se_manca = "da_confermare", testo = "entro 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2)", testo_manca = "fascia di 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2), non cartografati come dato aperto" },
+  { ruolo = "impianti_fv", entro_m = 400, effetto = "verifica", se_manca = "nulla", solo_agricolo = true, testo = "impianti FV esistenti entro 400 m: sulla SAU l'idoneità non vale entro 200, 300 o 400 m dagli impianti realizzati o abilitati, secondo la loro potenza (art. 8 c. 1); controllare potenza e titolo degli impianti vicini" },
+]
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+nota = "Vale con la destinazione dell'impianto alla CER (da dimostrare nel procedimento), fuori dai beni tutelati e dalla fascia di 500 m."
+
+[[regola]]
+id = "tos_5_agrivoltaico"
+codice = "L.R. Toscana 35/2026 art. 5"
+ambito = "Toscana"
+tipo = "idonea"
+tecnologie = ["agrivoltaico"]
+affidabilita = "media"
+testo = "Aree agricole per l'agrivoltaico fino a 20 MW, con il piano colturale agrivoltaico (PCA), fino alle soglie della SAU"
+condizione = { ruolo = "agricolo", dentro = true }
+quando = { potenza_max_kw = 20000 }
+vincolo_beni_m = 500
+vincoli = [
+  { strato = "tos_cammini", entro_m = 500, effetto = "esclude", se_manca = "da_confermare", testo = "entro 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2)", testo_manca = "fascia di 500 m dai tracciati dell'Atlante dei Cammini Toscani (art. 8 c. 2), non cartografati come dato aperto" },
+  { ruolo = "impianti_fv", entro_m = 400, effetto = "verifica", se_manca = "nulla", solo_agricolo = true, testo = "impianti FV esistenti entro 400 m: sulla SAU l'idoneità non vale entro 200, 300 o 400 m dagli impianti realizzati o abilitati, secondo la loro potenza (art. 8 c. 1); controllare potenza e titolo degli impianti vicini" },
+  { ruolo = "natura2000", entro_m = 500, effetto = "esclude", se_manca = "verifica", testo = "entro 500 m da un sito Natura 2000 (art. 5 c. 1)" },
+  { ruolo = "aree_protette", entro_m = 500, effetto = "esclude", se_manca = "verifica", testo = "entro 500 m da un'area naturale protetta (art. 5 c. 1)" },
+]
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+nota = "Idoneità legata al PCA asseverato (art. 12) e alle soglie della SAU (art. 5 c. 5), che decadono quando la Regione attesta che sono raggiunte: per questo al più «idonea da confermare»."
+
+[[regola]]
+id = "tos_5_soglie_sau"
+codice = "L.R. Toscana 35/2026 art. 5 cc. 3–9; art. 7"
 ambito = "Toscana"
 tipo = "informa"
-testo = "Legge regionale sulle aree idonee approvata dal Consiglio il 25/11/2026, non ancora pubblicata: per ora valgono solo le aree idonee statali."
+testo = "Aree agricole idonee fino a una quota della SAU (con quelle statali in zona agricola): 0,8–1,2 % della regionale, 2 % della provinciale, 3 % della comunale. Si contano gli impianti entrati in esercizio, autorizzati o abilitati dal 01/01/2021 con accumuli e connessioni. Raggiunta una soglia l'idoneità agricola decade a quella scala (non per le aree abbandonate o incolte da almeno 5 anni) e serve l'intesa con il Comune. Comuni e Province possono chiedere fino al 10 % e al 5 %. Modalità di calcolo con delibera della Giunta entro 60 giorni (entro l'08/02/2027): controllare il monitoraggio della Regione."
 condizione = {}
-stato = "incerta"
-fonte = "https://www.altheon.it/it/resources/suitable-areas-map"
-verificata = "2026-11-30"
+quando = { agricolo = true }
+soglie_sau = { comune = 3.0, provincia = 2.0, regione_min = 0.8, regione_max = 1.2 }
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+
+[[regola]]
+id = "tos_6_quadro_sau"
+codice = "L.R. Toscana 35/2026 art. 6; art. 22 c. 1"
+ambito = "Toscana"
+tipo = "informa"
+testo = "Il progetto (anche di soli accumuli) deve contenere un quadro riepilogativo, firmato da un tecnico abilitato, con l'indicazione cartografica e quantitativa della superficie interessata e della SAU (non serve se non tocca la SAU); invarianza idraulica dell'area. In zona agricola strutture ancorate o infisse senza fondazioni, con pieno ripristino agricolo."
+condizione = {}
+quando = { agricolo = true }
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+
+[[regola]]
+id = "tos_8_fasce"
+codice = "L.R. Toscana 35/2026 art. 8"
+ambito = "Toscana"
+tipo = "informa"
+testo = "Sulla SAU l'idoneità regionale non vale entro 200 m da impianti realizzati o abilitati da 500 kW a 1 MW, 300 m da 1 a 5 MW, 400 m da 5 MW; entro 500 m dai tracciati dell'Atlante dei Cammini Toscani non vale nessuna idoneità regionale; gli accumuli elettrochimici stanno ad almeno 150 m dai boschi. Esclusi gli impianti su parcheggi, edifici e strutture (criteri con delibera entro 60 giorni)."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+
+[[regola]]
+id = "tos_3_altre"
+codice = "L.R. Toscana 35/2026 art. 3 cc. 1–2; art. 4"
+ambito = "Toscana"
+tipo = "informa"
+testo = "Altre aree idonee regionali non controllate automaticamente: demanio e patrimonio pubblico col consenso del titolare (lett. a); suoli impermeabilizzati per autoconsumo fino a 10 MW (c); impianti fino a 20 MW per i servizi idrici e dei rifiuti entro 10 km (d, e); edilizia residenziale pubblica (f); stabilimenti e impianti sportivi (h); verde pubblico attrezzato con l'assenso del Comune (i); interporti (k); APEA (l); pertinenze turistico-ricettive (n); aree interne ai binari della rete regionale (o); recinzioni e barriere antirumore con moduli verticali (p, q); coperture dei manufatti agricoli (r); 350 m dai data center e dagli impianti di idrogeno rinnovabile, solo per loro (s); FV flottante fino al 60 % del bacino (art. 4)."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
+
+[[regola]]
+id = "tos_19_23_procedure"
+codice = "L.R. Toscana 35/2026 artt. 19, 23, 24"
+ambito = "Toscana"
+tipo = "informa"
+testo = "Frazionamento artificioso: due interventi FV a terra o agrivoltaici dello stesso centro di interessi sono un solo impianto se distano meno di 800 m (oltre 10 MW in tutto), 400 m (5–10 MW) o 200 m (0,5–5 MW). I procedimenti con la verifica di completezza già fatta al 10/12/2026 proseguono con le regole di prima, salvo opzione del proponente entro 60 giorni (08/02/2027). Abrogata la L.R. 11/2011."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificata = "2026-12-10"
 
 [[regola]]
 id = "ven_lr17"

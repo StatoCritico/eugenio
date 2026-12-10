@@ -133,3 +133,54 @@ for f in glob.glob('/dati/dbsn/PD.gpkg'):
 "
 ```
 Mandami le righe: la prima tabella deve avere `tetti` = `1`, la seconda un numero di edifici con il tetto vicino al totale.
+
+## 5. Tetti leggibili dall'alto, aree idonee della Toscana e clone del PC (#61, release `v2026.12.10n`, sito `?v=20261210j`)
+
+> **Passi da seguire: solo `AGGIORNAMENTO_2026-12-10e.md`** (file unico, 10/12 alle 23:31). Qui sotto resta la spiegazione.
+
+Prova di Paolo delle 22:48 dopo W1–W4: le falde ci sono ma «non si leggono», soprattutto dall'alto. Correzione in
+`fase5-sito/sito/vista3d.js`: **contorni** di ogni falda (colmi, displuvi, gronde) come linee scure sopra il tetto e
+**chiaroscuro fisso per orientamento** (luce da nord-ovest, come le carte del rilievo), anche sull'edificio scelto. Voce di
+Novità, file per gli agenti, README della fase 5. **Regola nuova** (Paolo, 22:48): a ogni release si allinea anche il clone
+del PC (README generale, «Clone sul PC allineato a ogni release»); fatto da Claude alle 22:55 per la `v2026.12.10m`
+(clone su `99545c1`).
+
+**Pull request unica** (Paolo, 23:18: «fondi… prepara un'unica pull, la unisco domattina»): nella #61 è unito anche il ramo
+`claude/2026-12-10-toscana-aree-idonee` (`556a815`, aree idonee della L.R. Toscana 35/2026, solo fase 18; procedura
+`AGGIORNAMENTO_2026-12-10d.md`). Una sola voce di Novità con la riga «Migliorato» della Toscana, file per gli agenti
+aggiornati. Dopo l'installazione servono gli archivi toscani (X3b), altrimenti gli strati toscani risultano «non
+disponibili».
+
+- **Pull request #61**: https://github.com/StatoCritico/eugenio/pull/61
+- **Release** (collegamento compilato): https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.10n&target=main&title=v2026.12.10n%20%E2%80%93%20Modelli%203D%3A%20tetti%20a%20falde%20pi%C3%B9%20leggibili%3B%20aree%20idonee%20della%20Toscana&body=%23%23%20Modelli%203D%3A%20tetti%20a%20falde%20pi%C3%B9%20leggibili%3B%20aree%20idonee%20della%20Toscana%0A%0A%23%23%23%20Migliorato%0A-%20Fotovoltaico%20%E2%80%BA%20Valutazione%20vincoli%20per%20fotovoltaico%20a%20terra%3A%20in%20Toscana%20le%20aree%20idonee%20della%20nuova%20L.R.%2035%2F2026%20%28in%20vigore%20dal%2010%2F12%2F2026%29%3A%20fasce%20di%20300%20m%20da%20strade%20regionali%20a%20doppia%20carreggiata%20e%20ferrovie%2C%20200%20m%20dai%20siti%20in%20bonifica%2C%20soglie%20della%20superficie%20agricola%20mostrate%20in%20ettari%20per%20comune%2C%20verifiche%20da%20fare%20nell%27allegato%20della%20relazione.%0A-%20Territorio%20%E2%80%BA%20Modelli%203D%3A%20le%20falde%20dei%20tetti%20hanno%20i%20contorni%20segnati%20%28colmi%2C%20displuvi%20e%20gronde%29%20e%20un%20chiaroscuro%20fisso%20secondo%20l%27orientamento%2C%20cos%C3%AC%20si%20leggono%20anche%20guardando%20dall%27alto%20e%20col%20sole%20a%20mezzogiorno.%0A-%20Territorio%20%E2%80%BA%20Modelli%203D%3A%20i%20tetti%20stimati%20dal%20rilievo%20compaiono%20subito%20anche%20nelle%20zone%20misurate%20da%20poco%20%28prima%2C%20in%20qualche%20zona%2C%20si%20vedevano%20piani%20fino%20al%20giorno%20dopo%29.%0A%0ASito%3A%20versione%20%60%3Fv%3D20261210j%60.%20Procedure%3A%20%60AGGIORNAMENTO_2026-12-10c.md%60%2C%20%C2%A7%205%2C%20e%20%60AGGIORNAMENTO_2026-12-10d.md%60%20%28archivi%20della%20Toscana%29.
+
+### X1. [browser] Merge della #61
+Apri https://github.com/StatoCritico/eugenio/pull/61 → **Merge pull request** → **Confirm merge**.
+
+### X2. [browser] Release
+Apri il collegamento compilato qui sopra → **Publish release** (`v2026.12.10n`).
+
+### X3. [server] Aggiornamento
+```bash
+~/energia/fase4-server/aggiorna_da_github.sh
+```
+Cosa aspettarsi: `Sito aggiornato a ?v=20261210j` e `Release v2026.12.10n installata`.
+
+### X3b. [server] Archivi della Toscana
+Passi **T4** e **T5** di `AGGIORNAMENTO_2026-12-10d.md`, § 2 (scarico di 460 MB dal Geoscopio dentro `tmux`, poi `chown` e
+pulizia dei temporanei). T1–T3 di quella procedura sono X1–X3 qui sopra.
+
+### X4. [browser] Padova dall'alto (finestra anonima nuova)
+Padova centro, zoom 17, **Genera il 3D**, poi guarda dall'alto (tasto destro e trascina finché la vista è verticale): ogni
+falda ha i bordi segnati e le falde rivolte a nord-ovest sono più chiare di quelle rivolte a sud-est.
+
+### X4b. [browser] Toscana
+Passo **T6** di `AGGIORNAMENTO_2026-12-10d.md`: Valutazione vincoli a Cascina vicino alla FI-PI-LI.
+
+### X5. [PC] Clone allineato
+Lo faccio io dall'app desktop se la cartella `C:\Users\ingpa\Documents\claude\pj\statocritico\eugenio` è collegata;
+altrimenti in PowerShell:
+```powershell
+cd C:\Users\ingpa\Documents\claude\pj\statocritico\eugenio; git switch main; git pull --ff-only
+```
+Cosa aspettarsi: `Fast-forward` (o `Already up to date.`) e, con `git log --oneline -1`, il merge della #61.
