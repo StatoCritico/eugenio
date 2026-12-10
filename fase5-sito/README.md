@@ -129,7 +129,7 @@ nuovo periodo» nello stato della pagina e l'avviso sopra la mappa «Saturazione
 dell'ultimo aggiornamento. Aosta, Bolzano e Trento (non servite da e-distribuzione) non compaiono più fra le province
 senza dato. Prova: `tests/test_rete_browser.py`.
 
-## Flussi e carichi elettrici: una pagina sola che scorre tutta insieme (10/12/2026, 12:08 e 12:26, richieste di Paolo)
+## Flussi e carichi elettrici: una pagina sola che scorre tutta insieme (10/12/2026, 12:08 e 12:26, richieste di Paolo; `?v=20261210c`, release `v2026.12.10c`)
 
 Prima ogni metà aveva la sua barra (alta quanto la finestra) e la rotella poteva muovere la pagina senza muovere i grafici.
 Ora le due metà restano affiancate con il divisore, ma senza barre proprie: la pagina scorre tutta insieme. Tolti «Scorri
