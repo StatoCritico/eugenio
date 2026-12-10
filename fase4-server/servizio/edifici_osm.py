@@ -523,10 +523,22 @@ def fonti_nuove(cella: str, s: dict) -> list[str]:
         return []
     provate = set(filter(None, str(s.get("fonti_provate") or "pst").split(",")))
     try:
-        return [v["id"] for v in LM.fonti_per_cella(cella) if v["id"] not in provate]
+        nuove = [v["id"] for v in LM.fonti_per_cella(cella) if v["id"] not in provate]
+        # (10/12/2026) cella misurata senza la forma dei tetti (o con regole vecchie): torna in coda una volta
+        if s.get("stato") == "fatto" and "tetti" in s and s.get("tetti") != _versione_tetti():
+            nuove.append("forma dei tetti")
+        return nuove
     except Exception as e:   # noqa: BLE001 - registro illeggibile: si resta su quello che c'è
         log.warning("registro LiDAR: %s", e)
         return []
+
+
+def _versione_tetti() -> str | None:
+    try:
+        from edifici3d.tetti_dsm import VERSIONE
+        return VERSIONE
+    except Exception:   # noqa: BLE001 - fase 10 vecchia: nessuna forma dei tetti
+        return None
 
 
 def accoda_lidar(file: Path, celle: list[str]) -> int:

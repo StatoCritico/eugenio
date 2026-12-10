@@ -22,7 +22,8 @@ httpx = pytest.importorskip("httpx")
 from shapely.geometry import box  # noqa: E402
 
 from edifici3d import dbsn as DB  # noqa: E402
-from edifici3d import lidar_momento as LM  # noqa: E402
+from edifici3d import lidar_momento as LM
+from edifici3d import tetti_dsm as TD  # noqa: E402
 
 BOLOGNA = (11.3305, 44.4905)                      # cella 1133_4449, dentro il foglio CTR 220080
 CHIAVE = "chiave-di-prova-non-vera"
@@ -240,7 +241,7 @@ def test_togli_fonte(tmp_path, monkeypatch, con_chiave):
     assert main(["dbsn-togli-fonte", "--fonte", "iride_hrdem", "--uscita", str(tmp_path)]) == 0
 
 
-def _gia_misurata_dal_pst(f, cella, fid_misurati, h=10.0):
+def _gia_misurata_dal_pst(f, cella, fid_misurati, h=10.0, tetti=TD.VERSIONE):
     """Stato di una cella misurata dal PST prima della #55: alcune sagome con altezza, celle_lidar «fatto», provate pst."""
     import sqlite3
     DB.aggiorna_schema(f)
@@ -250,7 +251,8 @@ def _gia_misurata_dal_pst(f, cella, fid_misurati, h=10.0):
     con.commit()
     con.close()
     DB._segna(f, cella, {"stato": "fatto", "quando": "2026-12-01T06:40:21Z", "tavola": "D45401186_0101", "data_volo": "090109",
-                         "anno": 2009, "edifici": 4, "con_altezza": len(fid_misurati), "fonte": "pst", "fonti_provate": "pst"})
+                         "anno": 2009, "edifici": 4, "con_altezza": len(fid_misurati), "fonte": "pst", "fonti_provate": "pst",
+                         "tetti": tetti})
 
 
 def test_solo_fonti_nuove_sulle_sagome_senza_altezza(tmp_path, monkeypatch, con_chiave):
@@ -293,6 +295,23 @@ def test_fonte_nuova_in_errore_lascia_la_cella_fatta(tmp_path, monkeypatch, con_
     assert CHIAVE not in str(r["errori"])
     s = DB.stato_celle(f, [cella])[cella]
     assert s["stato"] == "fatto" and s["fonti_provate"] == "pst" and s["quando"] > "2026-12-01T06:40:21Z"
+
+
+def test_cella_senza_forma_dei_tetti_si_rifa_tutta(tmp_path, monkeypatch, con_chiave):
+    """(10/12/2026, forma dei tetti) Cella fatta prima delle regole dei tetti: si rifà tutta (anche il PST) una volta."""
+    f = _gpkg(tmp_path)
+    cella = DB.nome_cella(*BOLOGNA)
+    eds = DB.sagome(f, [cella])
+    _gia_misurata_dal_pst(f, cella, [eds[0]["fid"]], tetti=None)
+    chiamato = []
+    monkeypatch.setattr(DB, "_leggi_pst", lambda *a, **k: chiamato.append(1) or {})
+    cl, locali = _servizio(tmp_path, eds, [12.0, 7.5, 25.0, 9.0], anno=2021)
+    monkeypatch.setattr(LM, "percorso_remoto", lambda h: locali[h])
+    tmp = tmp_path / "lavoro"
+    tmp.mkdir()
+    r = DB.calcola_cella(f, cella, tmp, cl)
+    assert chiamato and not r.get("solo_fonti_nuove") and r["tetti"] == TD.VERSIONE
+    assert DB.stato_celle(f, [cella])[cella]["tetti"] == TD.VERSIONE
 
 
 def test_ambiente_gdal_a_pezzi_grandi():

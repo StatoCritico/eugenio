@@ -1649,6 +1649,41 @@ Immagini: `energia-edifici` copia tutta la fase 10 (adattatori, fonti, `altezze_
 `sagome_regionali.py` (importa `osm_campione`, `pyproj`, `shapely`) e `fonti/sagome_regionali.d/` per le sagome al volo di
 Sardegna e Campania; `servizio/edifici_osm.py` tiene anche il campo dell'uso della fonte (`SR.campi_tenuti`).
 
+## Forma dei tetti dal DSM (10/12/2026, `edifici3d/tetti_dsm.py`, `fonti/tetti_dsm.toml`)
+
+Decisioni di Paolo del 10/12/2026 (cambiano «tetti tutti piani» del 09/11 c per Territorio › Modelli 3D; gli strumenti per
+modellare i tetti a mano restano nelle pagine di Edificio). Nella misura «sul momento» di una cella (`dbsn.calcola_cella`),
+sugli stessi raster DSM/DTM già scaricati per l'altezza (PST, Bolzano, Trento, IRIDE…; nessun download in più), per ogni
+sagoma, anche quelle con l'altezza del DB regionale (D2: l'altezza resta quella regionale, la forma viene dal rilievo):
+
+1. **pezzi** (20:41, «dividerla in pezzi»): la sagoma si divide dove pixel vicini hanno un salto di quota di almeno
+   `salto_pezzi` (1,8 m LiDAR, 2,5 m fotogrammetria); i pezzi sotto `area_pezzo_min` si uniscono ai vicini; un gruppo
+   chiuso dentro il tetto (meno di un quarto del contorno sul perimetro della sagoma) non è un pezzo ma un volume sopra il
+   tetto; ogni pixel va al pezzo più vicino, così i pezzi coprono la sagoma senza buchi;
+2. **falde** per pezzo: piano, una falda, capanna e padiglione (`lidar.modelli`, gli stessi della pipeline notturna) più il
+   **padiglione generalizzato** sulle piante non rettangolari (L, T, U, cortili: z = c + k · distanza dal lato più vicino,
+   una falda per lato); vince il più semplice che riduce l'errore del 30 % e di `migliora_ass`; padiglione con colmo sotto
+   il 15 % del semilato lungo → **piramide**; una falda col lato alto a contatto (per metà) con un pezzo o un edificio più
+   alto → **una_falda_appoggiata** (verande, porticati); pendenza sotto `pendenza_min` → piano; RMSE oltre `rmse_max` →
+   piano con «forma non riconosciuta» (niente forme inventate: errore del 09/11 all'Infermi);
+3. **piano con volumi tecnici a scatola** (20:50): se non si trovano falde con un buon adattamento, piano alla gronda (mediana
+   iterata dei punti «di tetto») più i gruppi di pixel sopra il piano di almeno 1,5 m (3 m IRIDE) su almeno 4 m² (10 m²),
+   lisci (le chiome degli alberi sono ruvide e restano fuori), come parallelepipedi; **solo per gli edifici non
+   residenziali** (20:51: i residenziali, DBSN `edifc_uso` 01…, tengono tetti a falde o piani).
+
+Soglie per tecnica (`[lidar]`, `[fotogrammetria]` del TOML, dal campo `tecnica` del registro LiDAR). Colonna nuova
+`edifici.tetto` (JSON) e `celle_lidar.tetti` (versione delle regole, `tetti_dsm.VERSIONE`): le celle misurate prima (o con
+regole vecchie) **tornano in coda una volta** e si rifanno tutte (fase 4 `fonti_nuove` → «forma dei tetti»).
+
+Proprietà `tetto` dei corpi (rotta della fase 4, `dbsn.proprieta_altezza`): `{forma, gronda, colmo, pendenza, azimut,
+qualita, rmse, fonte, anno, motivo?, appoggio?, falde, volumi?, pezzi?}`; `falde` = `[{anello: [[lon, lat, z], …],
+pendenza, orientamento}]` con z sopra la quota al piede della sagoma; `volumi` = `[{anello: [[lon, lat], …], base,
+alto}]`; `pezzi` = `[{forma, gronda, colmo, …, anello, falde, volumi?}]` quando la sagoma è divisa. Con l'altezza del
+rilievo la gronda del corpo diventa la gronda misurata (il 90° percentile sta vicino al colmo); con quella del DB
+regionale resta la regionale. Prove: `tests/test_tetti_dsm.py` (capanna, piramide, piano con UTA e residenziale senza,
+albero sul tetto, veranda appoggiata separata e nella stessa sagoma, pianta a L, rumore IRIDE, raster in gradi del PST),
+`tests/test_iride.py` (cella senza forma rifatta tutta), fase 4 `test_edifici_dbsn.py`.
+
 ## Piano di lavoro (§ 15)
 
 ### Fase A – Edificio e contesto in ER (dati già disponibili)
