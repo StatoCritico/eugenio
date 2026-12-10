@@ -22,6 +22,14 @@
 
 [[voce]]
 data = "2026-12-10"
+versione = "20261210k"
+titolo = "Modelli 3D: spigoli degli edifici e dei tetti segnati"
+migliorato = [
+  "Territorio › Modelli 3D: da vicino tutti gli spigoli degli edifici e dei tetti (orizzontali, verticali e inclinati) sono segnati con linee sottili scure, così i volumi si leggono da ogni inquadratura, anche dall'alto.",
+]
+
+[[voce]]
+data = "2026-12-10"
 versione = "20261210j"
 titolo = "Modelli 3D: tetti a falde più leggibili; aree idonee della Toscana"
 migliorato = [

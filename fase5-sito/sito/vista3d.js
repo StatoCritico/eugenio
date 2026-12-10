@@ -281,6 +281,14 @@
     // (10/12/2026 sera, Paolo: «ci sono, ma non si leggono… anche se l'inquadratura è dall'alto») contorni delle falde:
     // colmi, displuvi, compluvi e gronde come linee scure sopra il tetto (posizione, colore, corpo)
     const LP = [], LC = [], LQ = [];
+    // (10/12/2026, 23:47, Paolo: «bisogna che siano segnati con linee sottili gli spigoli sia orizzontali sia verticali sia
+    // inclinati, sia degli edifici che dei tetti») spigolo da (x, y, z) a (x, y, z) in coordinate locali, colore scuro del corpo
+    const NERO = [0, 0, 0];
+    const spigolo = (p, q, colore, ib) => {
+      const a = xy([p[0], p[1]]), b = xy([q[0], q[1]]);
+      LP.push(a[0], a[1], p[2], b[0], b[1], q[2]);
+      LC.push(...colore, ...colore); LQ.push(ib, ib);
+    };
     let finestre = 0, raggio = 50;
     const senza = [], con = [];
     corpi.forEach((x, ib) => {
@@ -289,6 +297,7 @@
       const osm = S.api.osm(c);
       const base = scelto ? cPrim : ret ? cRet : osm ? cOsm : cEd;
       const falde = x.falde;
+      const cLinea = mescola(base, NERO, 0.94);   // colori lineari: 0,94 verso il nero = linea quasi nera ma col tono del corpo
       const pp = x.piani, motivo = pp.n < 1 ? pp.nessuno
         : /^(shed|capanne_ripetute|botte|botti_ripetute)$/.test(c.formaRilievo || "") ? "capannone (tetto a shed, a capanne o a botte)" : senzaFinestre({ ...c, gronda });
       if (motivo) { if (!senza.includes(c.id)) senza.push(c.id); } else if (!con.includes(c.id)) con.push(c.id);
@@ -357,6 +366,10 @@
           }
           const segni = camp[3] + (ret ? 2 : 0) + 4 * seme;
           const g0 = xy(p0), g1 = xy(p1);
+          // spigoli del muro: in alto (gronda o falda del timpano) e al piede; verticale all'inizio del lato
+          spigolo([p0[0], p0[1], z0], [p1[0], p1[1], z1], cLinea, ib);
+          spigolo([p0[0], p0[1], 0], [p1[0], p1[1], 0], cLinea, ib);
+          if (i === 0) spigolo([p0[0], p0[1], -sotto], [p0[0], p0[1], z0], cLinea, ib);
           // quadrilatero del muro (esterno a destra di a→b: antiorario visto da fuori)
           const v = [[g0, -sotto, t0], [g1, -sotto, t1], [g1, z1, t1], [g0, z0, t0]];
           for (const j of [0, 1, 2, 0, 2, 3]) {
@@ -371,7 +384,7 @@
       const tetto = (pts3, colore, contorno = false) => {
         const g2 = pts3.map((q) => xy([q[0], q[1]]));
         if (contorno) {
-          const cl = scala(colore, 0.3);
+          const cl = cLinea;
           for (let i = 0; i < g2.length; i++) {
             const j = (i + 1) % g2.length;
             LP.push(g2[i][0], g2[i][1], pts3[i][2] + 0.08, g2[j][0], g2[j][1], pts3[j][2] + 0.08);
@@ -447,13 +460,15 @@
           let a = r[i], b = r[(i + 1) % r.length];
           if (!cc) [a, b] = [b, a];
           quad(a, b, vt.base, vt.base, vt.alto, vt.alto, col);
+          spigolo([a[0], a[1], vt.base], [a[0], a[1], vt.alto], cLinea, ib);
+          spigolo([a[0], a[1], vt.base], [b[0], b[1], vt.base], cLinea, ib);
         }
-        tetto(r.map((q) => [q[0], q[1], vt.alto]), scala(base, 0.8));
+        tetto(r.map((q) => [q[0], q[1], vt.alto]), scala(base, 0.8), true);
       }
       raggio = Math.max(raggio, ...x.ring.map((q) => Math.hypot(q[0], q[1])));
     });
     S.raggio = Math.min(RAGGIO_MAX + 60, raggio);
-    S.conteggi = { corpi: corpi.length, finestre, senza, con };
+    S.conteggi = { corpi: corpi.length, finestre, senza, con, conFalde: corpi.filter((x) => x.falde.length).length };
     S.corpi = corpi;
     return { P, C, F, K, N, Q, corpi, LP, LC, LQ };
   }
@@ -565,7 +580,8 @@ float retino(vec2 fw) {
 
   function materiale() {
     const T = S.T;
-    const m = new T.MeshLambertMaterial({ vertexColors: true });
+    // facce spinte un poco indietro nel depth buffer: gli spigoli disegnati sopra i muri e i tetti restano visibili
+    const m = new T.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     S.uniformi = { uFinestre: { value: S.finestre ? 1 : 0 }, uNotte: { value: notte(S.sole.altezza) } };
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, S.uniformi);
@@ -774,7 +790,7 @@ float retino(vec2 fw) {
   function nascosti() { return S.attiva ? S.disegnati : []; }
   function info() {
     return { pronto: !!S.renderer, attiva: S.attiva, errore: S.errore, corpi: S.conteggi.corpi, finestre: S.finestre,
-      contorni: S.linee ? S.linee.geometry.attributes.position.count / 2 : 0,
+      contorni: S.linee ? S.linee.geometry.attributes.position.count / 2 : 0, conFalde: S.conteggi.conFalde || 0,
       nFinestre: S.conteggi.finestre, conFinestre: S.conteggi.con.slice(), senzaFinestre: S.conteggi.senza.slice(),
       sole: { ...S.sole }, notte: notte(S.sole.altezza), terreno: S.terreno, disegnati: S.disegnati.length };
   }

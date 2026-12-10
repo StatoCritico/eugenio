@@ -2560,3 +2560,12 @@ tetto, quota del piede aggiornata col terreno come la mesh; `info().contorni` = 
 per orientamento** (come le carte del rilievo, luce da nord-ovest: fattore 1 + k·(0,22·cos(azimut − 315°) − 0,08), con k
 che cresce con la pendenza fino a 20°), anche sull'edificio scelto (sopra la tavolozza sud/nord). Prove: 
 `test_vista3d_browser.py` (contorni presenti, schermata «dall'alto» in `/tmp/vista3d_dallalto_<tema>.png`).
+
+## Modelli 3D: spigoli segnati (10/12/2026 notte, `?v=20261210k`)
+
+Prova di Paolo delle 23:47 dopo la #61: i volumi non si leggevano («bisogna che siano segnati con linee sottili gli spigoli
+sia orizzontali sia verticali sia inclinati, sia degli edifici che dei tetti»). In `vista3d.js` ogni corpo ha ora come
+`LineSegments` sottili, quasi neri col tono del corpo (colore lineare mescolato al 94 % verso il nero): spigolo in alto di
+ogni tratto di muro (gronda o falda del timpano), spigolo al piede, spigolo verticale a ogni vertice della pianta, contorni
+di ogni falda e dei volumi tecnici. Il materiale dei corpi ha `polygonOffset` (le facce vanno un poco indietro nel depth
+buffer) perché le linee sopra muri e tetti non si perdano. `EUGENIO_VISTA3D.info().conFalde` conta i corpi con tetto a falde.
