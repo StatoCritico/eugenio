@@ -37,11 +37,12 @@ from . import lidar as L
 
 log = logging.getLogger(__name__)
 
-VERSIONE = "1"            # celle_lidar.tetti: le celle misurate senza forma (o con una versione vecchia) tornano in coda
+VERSIONE = "2"   # 2: falde lette dal rilievo (11/12/2026)            # celle_lidar.tetti: le celle misurate senza forma (o con una versione vecchia) tornano in coda
 FILE_REGOLE = Path(__file__).resolve().parent.parent / "fonti" / "tetti_dsm.toml"
 NOMI = {"piano": "piano", "monofalda": "una_falda", "capanna": "capanna", "padiglione": "padiglione",
         "padiglione_generale": "padiglione_generale", "rettangoli": "rettangoli", "shed": "shed",
-        "capanne_ripetute": "capanne_ripetute", "botte": "botte", "botti_ripetute": "botti_ripetute"}
+        "capanne_ripetute": "capanne_ripetute", "botte": "botte", "botti_ripetute": "botti_ripetute",
+        "falde_rilevate": "falde_rilevate"}
 COMPLESSI = ("padiglione", "padiglione_generale", "rettangoli", "shed", "capanne_ripetute", "botte", "botti_ripetute")
 FACCE_BOTTE = 6           # falde piane con cui si disegna ogni volta a botte
 MAX_RETTANGOLI = 6
@@ -443,6 +444,167 @@ def _strisce(nome, onda, sagoma, centro, asse, semi, P, fase, k, c) -> list[L.Fa
     return falde
 
 
+def falde_rilevate(x, y, z, sagoma, passo: float, R: dict) -> L.Modello | None:
+    """(11/12/2026, 00:40, decisione di Paolo: «falde lette dal rilievo») Falde trovate nel rilievo, quante servono, senza
+    una forma prefissata: nel centro storico una sagoma DBSN è spesso un isolato intero con molte case e molte falde, che
+    nessuna forma semplice spiega (a Padova 1.192 tetti «piani» con errore mediano 0,68 m).
+
+    1. piano locale di ogni pixel (vicini 3×3): pendenza e scarto;
+    2. regioni che crescono dai pixel più regolari, unendo i vicini con la stessa pendenza e orientamento
+       (`segmenta_gradiente`) e vicini al piano della regione (`segmenta_scarto`);
+    3. regioni sotto `segmenta_area_min` m² sciolte; pixel rimasti alla regione vicina col piano più vicino;
+    4. regioni in poligoni (celle del rilievo), unite alla sagoma: i buchi vanno alla falda confinante.
+    Vale solo se copre almeno `segmenta_copertura` dei punti."""
+    import shapely
+    from rasterio.features import shapes
+    from rasterio.transform import Affine
+    if len(z) < R["min_punti"]:
+        return None
+    gs, ga, tol = R["segmenta_gradiente"], R["segmenta_area_min"], R["segmenta_scarto"]
+    xm, ym = float(np.min(x)), float(np.max(y))
+    ci = np.rint((x - xm) / passo).astype(int); ri = np.rint((ym - y) / passo).astype(int)
+    nr, nc = int(ri.max()) + 1, int(ci.max()) + 1
+    Z = np.full((nr, nc), np.nan); Z[ri, ci] = z
+    X = xm + np.arange(nc) * passo; Y = ym - np.arange(nr) * passo
+    # 1. piano locale (minimi quadrati su 3×3)
+    G = np.full((nr, nc, 2), np.nan); S = np.full((nr, nc), np.inf)
+    for r, c in zip(ri, ci):
+        r0, r1, c0, c1 = max(0, r - 1), min(nr, r + 2), max(0, c - 1), min(nc, c + 2)
+        zz = Z[r0:r1, c0:c1]; ok = np.isfinite(zz)
+        if ok.sum() < 6:
+            continue
+        xx, yy = np.meshgrid(X[c0:c1] - X[c], Y[r0:r1] - Y[r])
+        A = np.column_stack([xx[ok], yy[ok], np.ones(ok.sum())])
+        sol, *_ = np.linalg.lstsq(A, zz[ok], rcond=None)
+        G[r, c] = sol[:2]
+        S[r, c] = float(np.sqrt(np.mean((A @ sol - zz[ok]) ** 2)))
+    # 2. crescita delle regioni
+    et = np.zeros((nr, nc), dtype="int32")
+    ordine = sorted(((S[r, c], r, c) for r, c in zip(ri, ci) if np.isfinite(S[r, c]) and S[r, c] < tol), key=lambda t: t[0])
+    n_reg, piani = 0, {}
+    vicini4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    for _s, r0, c0 in ordine:
+        if et[r0, c0]:
+            continue
+        n_reg += 1
+        k = n_reg
+        et[r0, c0] = k
+        membri = [(r0, c0)]
+        gr = G[r0, c0].copy()
+        pa = np.array([gr[0], gr[1], Z[r0, c0] - gr[0] * X[c0] - gr[1] * Y[r0]])
+        coda, aggiunti = [(r0, c0)], 0
+        while coda:
+            r, c = coda.pop()
+            for dr, dc in vicini4:
+                rn, cn = r + dr, c + dc
+                if not (0 <= rn < nr and 0 <= cn < nc) or et[rn, cn] or not np.isfinite(Z[rn, cn]) or not np.isfinite(G[rn, cn, 0]):
+                    continue
+                if np.hypot(*(G[rn, cn] - gr)) > gs:
+                    continue
+                if abs(pa[0] * X[cn] + pa[1] * Y[rn] + pa[2] - Z[rn, cn]) > tol:
+                    continue
+                et[rn, cn] = k
+                membri.append((rn, cn)); coda.append((rn, cn)); aggiunti += 1
+                if aggiunti % 25 == 0 and len(membri) >= 6:      # piano della regione rifatto ogni tanto
+                    mr, mc = np.array(membri).T
+                    A = np.column_stack([X[mc], Y[mr], np.ones(len(mr))])
+                    pa, *_ = np.linalg.lstsq(A, Z[mr, mc], rcond=None)
+                    gr = pa[:2].copy()
+        piani[k] = membri
+    # 3. regioni piccole sciolte; piani finali
+    min_px = max(4, int(math.ceil(ga / passo ** 2)))
+    finali = {}
+    for k, membri in piani.items():
+        if len(membri) < min_px:
+            for r, c in membri:
+                et[r, c] = 0
+            continue
+        mr, mc = np.array(membri).T
+        # regione «a striscia» (una riga di pixel lungo un colmo o un salto): il piano non è determinato, si scioglie
+        xy = np.column_stack([X[mc], Y[mr]]); xy = xy - xy.mean(axis=0)
+        if np.linalg.svd(xy, compute_uv=False)[-1] / math.sqrt(len(mr)) < 0.6 * passo:
+            for r, c in membri:
+                et[r, c] = 0
+            continue
+        A = np.column_stack([X[mc], Y[mr], np.ones(len(mr))])
+        pa, *_ = np.linalg.lstsq(A, Z[mr, mc], rcond=None)
+        if math.degrees(math.atan(math.hypot(pa[0], pa[1]))) > 65:       # muri o salti, non falde
+            for r, c in membri:
+                et[r, c] = 0
+            continue
+        finali[k] = pa
+    if not finali:
+        return None
+    # regioni confinanti sullo stesso piano (il rumore del rilievo spezza una falda in più regioni): unite se il piano
+    # comune le spiega entro metà dello scarto ammesso
+    def _piano(k):
+        mr, mc = np.nonzero(et == k)
+        A = np.column_stack([X[mc], Y[mr], np.ones(len(mr))])
+        pa, *_ = np.linalg.lstsq(A, Z[mr, mc], rcond=None)
+        return pa, L._rmse(A @ pa - Z[mr, mc])
+    unito = True
+    while unito and len(finali) > 1:
+        unito = False
+        coppie = set()
+        for a1, b1 in ((et[:, :-1], et[:, 1:]), (et[:-1, :], et[1:, :])):
+            m = (a1 != b1) & (a1 > 0) & (b1 > 0)
+            coppie |= {(min(p, q), max(p, q)) for p, q in zip(a1[m], b1[m]) if p in finali and q in finali}
+        for p, q in sorted(coppie, key=lambda t: float(np.hypot(*(finali[t[0]][:2] - finali[t[1]][:2])))):
+            if p not in finali or q not in finali or np.hypot(*(finali[p][:2] - finali[q][:2])) > 2 * gs:
+                continue
+            mq = et == q
+            et[mq] = p
+            pa, e = _piano(p)
+            if e <= tol * 0.6:
+                finali[p] = pa; del finali[q]; unito = True
+            else:
+                et[mq] = q
+    for _giro in range(6):                                      # pixel rimasti: alla regione confinante più vicina
+        liberi = [(r, c) for r, c in zip(ri, ci) if not et[r, c]]
+        cambi = 0
+        for r, c in liberi:
+            best, dmin = 0, 2 * tol
+            for dr, dc in vicini4 + ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+                rn, cn = r + dr, c + dc
+                if 0 <= rn < nr and 0 <= cn < nc and et[rn, cn] in finali:
+                    pa = finali[et[rn, cn]]
+                    d = abs(pa[0] * X[c] + pa[1] * Y[r] + pa[2] - Z[r, c])
+                    if d < dmin:
+                        best, dmin = et[rn, cn], d
+            if best:
+                et[r, c] = best; cambi += 1
+        if not cambi:
+            break
+    assegnati = et[ri, ci] > 0
+    if assegnati.mean() < R["segmenta_copertura"]:
+        return None
+    res = np.array([finali[et[r, c]][0] * X[c] + finali[et[r, c]][1] * Y[r] + finali[et[r, c]][2] - Z[r, c]
+                    for r, c in zip(ri[assegnati], ci[assegnati])])
+    rmse = L._rmse(res)
+    # 4. poligoni: celle del rilievo per regione, unite alla sagoma; i buchi alla falda col confine più lungo
+    tr = Affine(passo, 0, xm - passo / 2, 0, -passo, ym + passo / 2)
+    regioni: dict[int, list] = {}
+    for geo, v in shapes(et, mask=et > 0, transform=tr):
+        regioni.setdefault(int(v), []).append(shape(geo))
+    poli = {k: sagoma.intersection(unary_union(ps).buffer(0)) for k, ps in regioni.items() if k in finali}
+    resto = sagoma.difference(unary_union(list(poli.values())))
+    for pezzo in (getattr(resto, "geoms", None) or ([resto] if not resto.is_empty else [])):
+        if pezzo.area < 0.05:
+            continue
+        k = max(poli, key=lambda q: pezzo.buffer(passo * 0.6).intersection(poli[q]).area)
+        poli[k] = unary_union([poli[k], pezzo])
+    falde = []
+    for k, g in poli.items():
+        g = _poligoni(g.buffer(0).simplify(passo * 0.6))
+        if g is None or g.area < 0.5:
+            continue
+        a, b, c = finali[k]
+        falde.append(L.Falda(float(a), float(b), float(c), g, int((et == k).sum()), 0.0))
+    if not falde:
+        return None
+    return L.Modello("falde_rilevate", 3 * len(falde), falde, rmse)
+
+
 def _rettangolare(s) -> bool:
     if not isinstance(s, Polygon) or len(s.interiors):
         return False
@@ -495,6 +657,11 @@ def adatta(pz, dsm: L.Griglia, dtm: L.Griglia, quota_piede: float, R: dict, volu
     if pz.area < R["area_forme_complesse"]:
         ms = [m for m in ms if m.nome not in COMPLESSI]
     m = _scegli(ms, R)
+    if m.rmse > R["rmse_max"]:
+        # nessuna forma semplice spiega il rilievo: falde lette dal rilievo, quante servono (11/12/2026)
+        fr = falde_rilevate(xl, yl, z, sag, dsm.passo, R)
+        if fr is not None and fr.rmse <= R["rmse_max"]:
+            m = fr
     forma, motivo = NOMI.get(m.nome, m.nome), None
     if forma != "piano" and max(f.pendenza for f in m.falde) < R["pendenza_min"]:
         forma, motivo = "piano", f"pendenza sotto {R['pendenza_min']:g}°"

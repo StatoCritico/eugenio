@@ -1825,3 +1825,21 @@ albero sul tetto, veranda appoggiata separata e nella stessa sagoma, pianta a L 
 - OSM, completezza in Italia: https://iris.uniroma1.it/retrieve/32c1587a-0b38-4b80-bb32-3b3490acdff8/Salvati_Official-Statistics_2022.pdf
 
 Elenco completo nel § 16 della proposta.
+
+## Falde lette dal rilievo (11/12/2026, regole dei tetti versione 2)
+
+Prova di Paolo a Padova (10/12 notte): 1.192 tetti «piani, forma non riconosciuta» su quattro celle, errore mediano 0,68 m
+contro il limite di 0,5: nel centro storico una sagoma DBSN è spesso un isolato intero con molte case. Decisione di Paolo
+(11/12, 00:40): **falde lette dal rilievo**. In `tetti_dsm.falde_rilevate`, usata solo quando nessuna forma (piano, una
+falda, capanna, padiglione, padiglione generale, rettangoli, capannoni) spiega il pezzo entro `rmse_max`:
+
+1. piano locale di ogni pixel sui vicini 3×3;
+2. regioni che crescono dai pixel più regolari con vicini di pendenza simile (`segmenta_gradiente`) e vicini al piano
+   della regione (`segmenta_scarto`);
+3. regioni troppo piccole (`segmenta_area_min`), «a striscia» (una riga di pixel su un colmo) o più ripide di 65° sciolte;
+   regioni confinanti sullo stesso piano unite (il rumore spezza le falde); pixel rimasti alla regione vicina;
+4. regioni in poligoni dentro la sagoma, i buchi alla falda confinante.
+
+Vale se spiega almeno `segmenta_copertura` dei punti e l'errore resta entro `rmse_max`; altrimenti piano come prima. Forma
+`falde_rilevate` («falde lette dal rilievo» nella tabella dei corpi). `VERSIONE` = "2": le celle misurate con la versione 1
+tornano in coda una volta. Prove: `test_isolato_con_molte_falde`, `test_falde_lette_dal_rilievo` (anche col rumore).
