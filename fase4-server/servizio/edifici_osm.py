@@ -478,14 +478,23 @@ _coda_lidar: list[tuple[Path, str]] = []
 _in_coda: set[tuple[str, str]] = set()
 _coda_cv = threading.Condition()
 _lavoratore = [None]
+# (11/12/2026) protezione della coda: cella in lavoro e da quando, generazione del filo (un filo bloccato e poi sostituito,
+# se un giorno si sblocca, esce senza toccare la coda), celle bloccate da non riprovare subito
+_in_lavoro: dict = {}
+_generazione = [0]
+_bloccate: dict[tuple[str, str], float] = {}
+_guardiano = [None]
 
 
-def _lavora_lidar() -> None:                            # pragma: no cover - filo in sottofondo (provato con calcola_cella)
+def _lavora_lidar(gen: int = 0) -> None:                # pragma: no cover - filo in sottofondo (provato con calcola_cella)
     while True:
         with _coda_cv:
-            while not _coda_lidar:
-                _coda_cv.wait()
+            while not _coda_lidar and gen == _generazione[0]:
+                _coda_cv.wait(60)
+            if gen != _generazione[0]:
+                return                                   # sostituito dal guardiano: esce senza prendere altre celle
             file, cella = _coda_lidar.pop(0)
+            _in_lavoro.update(file=file, cella=cella, dal=time.time(), gen=gen)
         try:
             pieno = tetto_lidar_pieno(cella)
             if not pieno:
@@ -499,8 +508,54 @@ def _lavora_lidar() -> None:                            # pragma: no cover - fil
             log.warning("LiDAR PST: %s", e)
         finally:
             with _coda_cv:
-                _in_coda.discard((str(file), cella))
+                if gen == _generazione[0]:
+                    _in_coda.discard((str(file), cella))
+                    _in_lavoro.clear()
             time.sleep(2)
+
+
+def controlla_coda_lidar(adesso: float | None = None) -> str:
+    """Protezione della coda (11/12/2026): se la cella in lavoro dura più di LIDAR_PST_LAVORO_MAX_S il filo è considerato
+    bloccato (un download che non risponde, un lucchetto mai rilasciato). Un filo Python non si può fermare: si lascia
+    dov'è, la sua generazione scade e un filo nuovo riprende la coda; la cella bloccata si riprova dopo
+    LIDAR_PST_RIPROVA_ORE. Restituisce la cella sbloccata ('' se tutto va). Chiamata dal guardiano ogni minuto e da
+    accoda_lidar."""
+    adesso = time.time() if adesso is None else adesso
+    with _coda_cv:
+        if not _in_lavoro or adesso - _in_lavoro["dal"] <= C.LIDAR_PST_LAVORO_MAX_S:
+            vivo = _lavoratore[0] is not None and _lavoratore[0].is_alive()
+            if _coda_lidar and not vivo:                 # filo morto con celle in attesa: si riparte
+                _avvia_lavoratore()
+            return ""
+        file, cella, dal = _in_lavoro["file"], _in_lavoro["cella"], _in_lavoro["dal"]
+        k = (str(file), cella)
+        _bloccate[k] = adesso
+        _in_coda.discard(k)
+        _in_lavoro.clear()
+        _generazione[0] += 1
+        _avvia_lavoratore()
+        _coda_cv.notify_all()
+    log.warning("LiDAR %s %s: bloccata da %d s, coda ripartita con un filo nuovo (cella riprovata dopo %g ore)",
+                Path(file).stem, cella, int(adesso - dal), C.LIDAR_PST_RIPROVA_ORE)
+    return cella
+
+
+def _avvia_lavoratore() -> None:
+    """Filo della coda della generazione corrente (da chiamare con _coda_cv preso) e guardiano che lo controlla."""
+    _lavoratore[0] = threading.Thread(target=_lavora_lidar, args=(_generazione[0],), name="lidar-pst", daemon=True)
+    _lavoratore[0].start()
+    if _guardiano[0] is None or not _guardiano[0].is_alive():
+        _guardiano[0] = threading.Thread(target=_guarda_coda, name="lidar-guardiano", daemon=True)
+        _guardiano[0].start()
+
+
+def _guarda_coda() -> None:                              # pragma: no cover - filo in sottofondo (provato con controlla_coda_lidar)
+    while True:
+        time.sleep(60)
+        try:
+            controlla_coda_lidar()
+        except Exception as e:   # noqa: BLE001
+            log.warning("guardiano della coda LiDAR: %s", e)
 
 
 def tetti_lidar(cella: str) -> list[tuple[str, int]]:
@@ -556,10 +611,14 @@ def accoda_lidar(file: Path, celle: list[str]) -> int:
     """Mette in coda le celle (con edifici) non ancora misurate o da riprovare; restituisce quante sono in attesa."""
     if not C.LIDAR_PST or DB is None or not celle:
         return 0
+    controlla_coda_lidar()
     stato = DB.stato_celle(file, celle)
     adesso = time.time()
     da_fare = []
     for c in DB.celle_con_edifici(file, celle):
+        kb = (str(file), c)
+        if kb in _bloccate and adesso - _bloccate[kb] < C.LIDAR_PST_RIPROVA_ORE * 3600:
+            continue                                     # bloccata di recente: si riprova più tardi
         s = stato.get(c)
         if s and s["stato"] in ("fatto", "non_disponibile") and not fonti_nuove(c, s):
             continue
@@ -588,9 +647,8 @@ def accoda_lidar(file: Path, celle: list[str]) -> int:
                 _coda_lidar.append((file, c))
         n = sum(1 for c in da_fare if (str(file), c) in _in_coda)
         if _lavoratore[0] is None or not _lavoratore[0].is_alive():
-            _lavoratore[0] = threading.Thread(target=_lavora_lidar, name="lidar-pst", daemon=True)
-            _lavoratore[0].start()
-        _coda_cv.notify()
+            _avvia_lavoratore()
+        _coda_cv.notify_all()
     return n
 
 

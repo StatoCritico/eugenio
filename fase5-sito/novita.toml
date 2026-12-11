@@ -21,6 +21,14 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-11"
+versione = "20261211a"
+titolo = "Modelli 3D: falde lette dal rilievo anche sugli isolati del centro storico"
+migliorato = [
+  "Territorio › Modelli 3D: dove nessuna forma semplice spiega il rilievo (isolati interi del centro storico, case a schiera, forme irregolari) le falde si leggono direttamente dal rilievo, quante servono, invece di disegnare il tetto piano.",
+]
+
+[[voce]]
 data = "2026-12-10"
 versione = "20261210k"
 titolo = "Modelli 3D: spigoli degli edifici e dei tetti segnati"

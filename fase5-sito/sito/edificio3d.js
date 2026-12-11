@@ -40,7 +40,7 @@
 // affidabilità) se c'è, altrimenti il DBTR dell'Emilia-Romagna; i corpi di un archivio meno affidabile che cadono dentro
 // quelli di uno più affidabile non si usano.
 //
-// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261210k):
+// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261211a):
 //  - il punto trovato con la ricerca (cerca_luogo.js, modulo comune con Ortofoto) si **trascina** per correggerlo (l'ANNCSU
 //    è a volte impreciso) e, da zoom 15, un clic sulla mappa lo sposta lì; la scelta dell'edificio usa sempre il punto
 //    corretto (l'edificio che lo contiene, o il più vicino entro 30 m) e «Genera il 3D» parte da lì;
@@ -184,7 +184,7 @@
     let elenco = null;
     const valida = (b) => typeof b === "string" && /^\/edifici3d\/[\w-]+(\/[\w-]+)*\/$/.test(b) && !b.includes("..");
     try {
-      const r = await fetch("/edifici3d/archivi.json?v=20261210k", { cache: "no-cache" });   // mai l'elenco vecchio
+      const r = await fetch("/edifici3d/archivi.json?v=20261211a", { cache: "no-cache" });   // mai l'elenco vecchio
       if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) {
         const d = await r.json();
         elenco = d.archivi;
@@ -865,11 +865,11 @@
   // forme del server (fase10 tetti_dsm.py) → forme della tabella dei corpi; il nome intero resta in c.formaRilievo
   const FORME_RILIEVO = { piano: "piano", una_falda: "monofalda", una_falda_appoggiata: "monofalda", monofalda: "monofalda", capanna: "capanna",
     padiglione: "padiglione", piramide: "padiglione", padiglione_generale: "padiglione", rettangoli: "padiglione", composto: "padiglione",
-    shed: "capanna", capanne_ripetute: "capanna", botte: "capanna", botti_ripetute: "capanna" };     // capannoni (21:36)
+    shed: "capanna", capanne_ripetute: "capanna", botte: "capanna", botti_ripetute: "capanna", falde_rilevate: "padiglione" };     // capannoni (21:36)
   const NOMI_FORMA_RILIEVO = { piano: "piano", una_falda: "a una falda", una_falda_appoggiata: "una falda appoggiata",
     monofalda: "a una falda", capanna: "a capanna", padiglione: "a padiglione", piramide: "a piramide", padiglione_generale: "padiglione su pianta qualsiasi",
     rettangoli: "a L/T/U o a corte (rettangoli)", composto: "composto (sagoma divisa in pezzi)", shed: "shed", capanne_ripetute: "capanne ripetute",
-    botte: "volta a botte", botti_ripetute: "volte a botte ripetute" };
+    botte: "volta a botte", botti_ripetute: "volte a botte ripetute", falde_rilevate: "falde lette dal rilievo" };
   const anelloLocale = (an) => (Array.isArray(an) ? an.filter((v) => Array.isArray(v) && Number.isFinite(+v[0]) && Number.isFinite(+v[1])) : [])
     .map((v) => stato.proj.avanti([+v[0], +v[1]]));
   // volumi tecnici sopra i tetti piani (UTA, vani scala, torrini): parallelepipedi da base ad alto, quote sopra il piede
@@ -2220,7 +2220,7 @@
   // comune che contiene il punto (confini ISTAT del sito, dati/mappa/08.json, stesse coordinate di patrimonio.js)
   async function comuneDi(lon, lat) {
     try {
-      const m = await json("dati/mappa/08.json?v=20261210k");
+      const m = await json("dati/mappa/08.json?v=20261211a");
       const p = lonlatSvg(lon, lat);
       for (const c of m.comuni) {
         for (const parte of c.d.split("M").filter(Boolean)) {
@@ -2583,7 +2583,7 @@
   let lavoratore = null;
   function orizzonti(punti, ostacoli, lontano = null) {
     return new Promise((ok, ko) => {
-      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261210k"); } catch (e) { ko(e); return; }
+      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261211a"); } catch (e) { ko(e); return; }
       const id = Math.random();
       const f = (e) => { if (e.data.id === id) { lavoratore.removeEventListener("message", f); ok(e.data.orizzonti); } };
       lavoratore.addEventListener("message", f);
@@ -3203,7 +3203,7 @@
   async function datiDpr() {
     if (stato.dpr === null) {
       stato.dpr = false;
-      try { stato.dpr = await json("dati/dpr412.json?v=20261210k"); } catch { /* senza file: niente zona */ }
+      try { stato.dpr = await json("dati/dpr412.json?v=20261211a"); } catch { /* senza file: niente zona */ }
     }
     return stato.dpr || null;
   }

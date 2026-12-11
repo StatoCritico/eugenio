@@ -23,6 +23,9 @@
 #   `edifc_uso`) di almeno `industriali_area_min` m² si provano anche le coperture tipiche: **shed** (falde a dente di sega
 #   ripetute), **capanne ripetute** (falde a V rovesciate in serie) e **volte a botte** (una o più, profilo parabolico),
 #   con passo fra `periodo_min` e `periodo_max` m lungo uno dei due assi;
+# - (11/12/2026, 00:40, Paolo: «falde lette dal rilievo») se nessuna forma spiega il rilievo entro `rmse_max`, le falde si
+#   cercano nel rilievo stesso, quante servono (`segmenta_*`): zone con la stessa pendenza e orientamento (isolati del
+#   centro storico, case a schiera, forme qualsiasi); resta piano solo ciò che è davvero piano o che nemmeno così torna;
 # - piramide, padiglione, padiglione generalizzato e falda appoggiata solo su pezzi di almeno `area_forme_complesse` m².
 
 [lidar]
@@ -48,6 +51,10 @@ usi_industriali = ["08", "09"] # DBSN: produttivo e industriale (capannoni)
 industriali_area_min = 1000.0  # m²
 periodo_min = 4.0              # m
 periodo_max = 25.0             # m (una botte sola: tutta la larghezza)
+segmenta_gradiente = 0.12      # falde lette dal rilievo: differenza massima di pendenza (tan, ~7°) tra vicini
+segmenta_scarto = 0.25         # m dal piano della regione
+segmenta_area_min = 6.0        # m²: regioni più piccole sciolte
+segmenta_copertura = 0.7       # frazione minima dei punti spiegata dalle falde
 
 [fotogrammetria]
 bordo = 1.0
@@ -72,3 +79,7 @@ usi_industriali = ["08", "09"]
 industriali_area_min = 1000.0
 periodo_min = 6.0
 periodo_max = 25.0
+segmenta_gradiente = 0.25      # più rumore: tolleranze più larghe e regioni più grandi
+segmenta_scarto = 0.6
+segmenta_area_min = 12.0
+segmenta_copertura = 0.6
