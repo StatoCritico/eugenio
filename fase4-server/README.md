@@ -30,6 +30,14 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
 - Nessuna variabile obbligatoria nel `.env` (valori predefiniti in `.env.example`), nessuna modifica al Caddyfile né al
   compose: il database sta nella cartella dei dati già montata.
 
+## Aggiunte del 16/12/2026 (IRIDE spenta; release `v2026.12.16`)
+
+- Fonte `iride_hrdem` spenta nel registro della fase 10 (Paolo, 16/12): la coda LiDAR non la usa più e `/api/edifici/osm`
+  non serve altezze né forme dei tetti IRIDE già nei GeoPackage (`lidar_momento.spenta`). `NOTA_DBSN` non cita più IRIDE.
+- Pulizia dei GeoPackage sul server con `dbsn.togli_fonte(…, 'iride_hrdem')` (altezze, tetti e celle; procedura
+  `AGGIORNAMENTO_2026-12-16.md`). `IRIDE_API_KEY` si può togliere dal `.env`: senza chiave la fonte resterebbe comunque
+  spenta.
+
 ## Aggiunte del 10/12/2026 b (altezze dal DSM IRIDE dell'ASI; release `v2026.12.10h`)
 
 - (10/12 sera, release `v2026.12.10j`) Le risposte di `/edifici/osm` con sagome restano nel browser **5 minuti**

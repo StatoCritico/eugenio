@@ -2569,3 +2569,10 @@ sia orizzontali sia verticali sia inclinati, sia degli edifici che dei tetti»).
 ogni tratto di muro (gronda o falda del timpano), spigolo al piede, spigolo verticale a ogni vertice della pianta, contorni
 di ogni falda e dei volumi tecnici. Il materiale dei corpi ha `polygonOffset` (le facce vanno un poco indietro nel depth
 buffer) perché le linee sopra muri e tetti non si perdano. `EUGENIO_VISTA3D.info().conFalde` conta i corpi con tetto a falde.
+
+## IRIDE spenta (16/12/2026, `?v=20261216a`)
+
+Richiesta di Paolo del 16/12: niente più dati IRIDE dell'ASI. Tolta la voce «DSM e DTM ad alta risoluzione S3-HRDEM –
+sistema IRIDE» dalla Sitografia; voce di Novità «Modelli 3D: niente più dati IRIDE»; file per gli agenti e `llms.txt`
+aggiornati. Le pagine non cambiano: le altezze e i tetti IRIDE spariscono perché il server non li serve più (fase 10,
+`lidar_momento.spenta`). Le vecchie voci di Novità del 10/12 restano com'erano (storia delle pubblicazioni).

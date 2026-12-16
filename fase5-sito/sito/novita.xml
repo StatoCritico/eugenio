@@ -6,17 +6,26 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-12-11T12:00:00Z</updated>
+  <updated>2026-12-16T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
   <entry>
-    <title>11 dicembre 2026 – Modelli 3D: falde lette dal rilievo anche sugli isolati del centro storico</title>
-    <id>tag:eugenio.statocritico.it,2026:novita/d20261211</id>
-    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261211"/>
-    <updated>2026-12-11T12:00:00Z</updated>
+    <title>16 dicembre 2026 – Modelli 3D: falde lette dal rilievo anche sugli isolati del centro storico</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261216-2</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261216-2"/>
+    <updated>2026-12-16T12:00:00Z</updated>
     <summary>Modelli 3D: falde lette dal rilievo anche sugli isolati del centro storico</summary>
     <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
 &lt;ul&gt;&lt;li&gt;Territorio › Modelli 3D: dove nessuna forma semplice spiega il rilievo (isolati interi del centro storico, case a schiera, forme irregolari) le falde si leggono direttamente dal rilievo, quante servono, invece di disegnare il tetto piano.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
+    <title>16 dicembre 2026 – Modelli 3D: niente più dati IRIDE</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261216</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261216"/>
+    <updated>2026-12-16T12:00:00Z</updated>
+    <summary>Modelli 3D: niente più dati IRIDE</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Territorio › Modelli 3D: le altezze degli edifici e le forme dei tetti non vengono più dal modello delle superfici IRIDE dell&amp;#x27;Agenzia Spaziale Italiana. Dove non c&amp;#x27;è un rilievo LiDAR con licenza aperta l&amp;#x27;altezza torna a venire dal DB topografico regionale, da OpenStreetMap o dalla stima (mediana degli edifici vicini, GHSL), sempre dichiarata nella scheda dell&amp;#x27;edificio; i tetti di quegli edifici tornano piani.&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
   <entry>
     <title>10 dicembre 2026 – Modelli 3D: spigoli degli edifici e dei tetti segnati</title>
