@@ -126,6 +126,18 @@ def utilizzabile(v: dict) -> bool:
     return v["stato"] == "attiva" and (not v.get("chiave_env") or bool(chiave(v)))
 
 
+def spenta(id_: str | None, registro: list[dict] | None = None) -> bool:
+    """(16/12/2026, IRIDE spenta da Paolo) Vero se la fonte è nel registro ma non «attiva»: le sue misure già scritte nei
+    GeoPackage (altezze e forme dei tetti) non si servono più, anche prima che `dbsn-togli-fonte` le cancelli. Il PST e le
+    righe senza fonte (scritte prima della tappa 3) non sono mai spente."""
+    if not id_ or id_ == "pst":
+        return False
+    for v in registro if registro is not None else carica():
+        if v["id"] == id_:
+            return v["stato"] != "attiva"
+    return False
+
+
 def fonti_per_cella(cella: str, registro: list[dict] | None = None) -> list[dict]:
     """Fonti attive (e con la chiave, se serve) il cui riquadro tocca la cella, in ordine di priorità."""
     x0, y0, x1, y1 = riquadro_cella(cella)

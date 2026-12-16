@@ -449,7 +449,7 @@ def main(argv=None) -> int:
     dpi.add_argument("--salta-presenti", action="store_true",
                      help="salta le province già fatte con la stessa versione delle regole (fonti/piani.toml)")
     dt = sub.add_parser("dbsn-togli-fonte", help="(10/12/2026) toglie dai GeoPackage DBSN le altezze di una fonte del "
-                        "registro (es. iride_hrdem) e rimette in coda le sue celle")
+                        "registro (es. iride_hrdem), anche le forme dei tetti, e rimette in coda le sue celle")
     dt.add_argument("--fonte", required=True, help="id del registro fonti/lidar_momento.toml (non il PST)")
     dt.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"))
     cr = sub.add_parser("coda-ripristina", help="torna all'archivio precedente di un comune (copie in _precedenti/)")
@@ -489,14 +489,14 @@ def main(argv=None) -> int:
         return 0 if all("errore" not in e for e in esiti) else 1
     if a.cmd == "dbsn-togli-fonte":
         from . import dbsn as DB
-        tot = {"sagome": 0, "celle": 0, "province": 0}
+        tot = {"sagome": 0, "tetti": 0, "celle": 0, "province": 0}
         for f in sorted(a.uscita.glob("*.gpkg")):
             if not DB.SIGLA.match(f.stem):
                 continue
             e = DB.togli_fonte(f, a.fonte)
-            if e["sagome"] or e["celle"]:
+            if e["sagome"] or e["tetti"] or e["celle"]:
                 print(json.dumps(dict(e, sigla=f.stem), ensure_ascii=False), flush=True)
-                tot["sagome"] += e["sagome"]; tot["celle"] += e["celle"]; tot["province"] += 1
+                tot["sagome"] += e["sagome"]; tot["tetti"] += e["tetti"]; tot["celle"] += e["celle"]; tot["province"] += 1
         print(json.dumps(dict(tot, fonte=a.fonte, totale=True), ensure_ascii=False))
         return 0
     if a.cmd in ("ghsl-scarica", "dbsn-ghsl"):

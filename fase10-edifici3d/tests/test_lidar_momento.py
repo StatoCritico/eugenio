@@ -61,9 +61,9 @@ def _registro(**cambi):
 def test_registro_vero():
     reg = LM.carica()
     attive = [v["id"] for v in reg if v["stato"] == "attiva"]
-    assert attive == ["tn_2014", "bz_05", "pst", "iride_hrdem"]           # ordine di priorità (IRIDE dopo il PST, 10/12)
+    assert attive == ["tn_2014", "bz_05", "pst"]           # ordine di priorità (IRIDE spenta dal 16/12/2026, Paolo)
     attesa = {v["id"] for v in reg if v["stato"] == "in_attesa"}
-    assert {"genova_2018", "sardegna_2008", "er_rer_2023", "pnrr_dsm"} <= attesa
+    assert {"genova_2018", "sardegna_2008", "er_rer_2023", "pnrr_dsm", "iride_hrdem"} <= attesa
     for v in reg:                                                       # campi per la pagina e la Sitografia
         assert v["licenza"] and v["attribuzione"] and v["scheda"].startswith("https://") and v["area"]
     # la più recente vince: fra le fonti con l'anno, priorità crescente = anno non crescente

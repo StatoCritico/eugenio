@@ -97,10 +97,11 @@ anni = "2008–2014 (anno del volo letto per riquadro)"
 modo = "pst_api"
 verifica = "30/11/2026: Rimini, riquadro D44051256_0101 (volo 2008), 1.812 sagome, 435 altezze, 35 s"
 
+# ------------------------------------------------------------------------------------------------------ in attesa
 [[fonte]]
 id = "iride_hrdem"
-stato = "attiva"
-priorita = 95                       # (10/12/2026) dopo il PST: riempie i buchi dove non c'è un LiDAR aperto
+stato = "in_attesa"                 # (16/12/2026, Paolo) spenta: altezze e forme dei tetti IRIDE non si usano più
+priorita = 95                       # (10/12/2026) era dopo il PST: riempiva i buchi dove non c'è un LiDAR aperto
 tecnica = "fotogrammetria"          # DSM da dati regionali (lineage «S3-NEO-I20, OWNER: Regional Administration»)
 nome = "DSM e DTM ad alta risoluzione S3-HRDEM del sistema IRIDE dell'Agenzia Spaziale Italiana"
 nome_breve = "DSM IRIDE dell'ASI"
@@ -125,7 +126,6 @@ max_mb = 40                         # ritaglio float32 per prodotto (una cella d
 # IRIDE non serve (dimezzava il LiDAR a 30 celle all'ora); resta il tetto di tutte le misure (LIDAR_PST_TETTO_ORA, 60)
 verifica = "10/12/2026: catalogo dal Marketplace (9.551 tessere DSM, 1 m, 0,8 m LE90, EPSG:7791/7792, Bologna 220080 2020); asset «data» GeoTIFF via sign-iss; servizio Sign con richieste Range (documentazione IRIDE, esempio «range requests»). Licenza: prodotti derivati liberi con l'avviso dell'art. 10; lettera all'ASI pronta (documenti/LETTERA_ASI_IRIDE_2026-12-10.md). Se l'ASI nega: stato = \"in_attesa\" e altezze iride_hrdem azzerate (procedura)."
 
-# ------------------------------------------------------------------------------------------------------ in attesa
 [[fonte]]
 id = "pnrr_dsm"
 stato = "in_attesa"
