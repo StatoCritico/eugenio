@@ -20,6 +20,8 @@
 #                 media o fonte non ufficiale (vedi [fonti]); «da_verificare» con norma incerta, terreno solo in parte
 #                 nell'area o dati mancanti.
 #   condizione    { strato = "<id>" | ruolo = "<ruolo>", tipi = [...], entro_m = X, oltre_m = Y, dentro = true }
+#                 oppure (16/12/2026) { comuni = "<elenco>" }: il comune del terreno (codice ISTAT attuale) è in un
+#                 elenco [comuni.<elenco>] qui sotto (es. aree di crisi industriale complessa, L.R. Marche)
 #                   entro_m: il terreno deve stare INTERAMENTE entro X m dagli elementi (dentro = entro_m 0)
 #                   oltre_m: e interamente oltre Y m (anello, es. Sicilia 50–500 m)
 #                 condizione vuota = vale sempre (per le regole «informa» e «verifica» di una regione)
@@ -45,7 +47,7 @@
 #                 non_applicata (tenuta per memoria)
 #   fonte         link intero; verificata = data della verifica; nota = testo per la relazione
 
-versione = "2026-12-10"
+versione = "2026-12-16"
 
 # Ruoli: quali strati degli altri agenti fanno da «sito di bonifica», «cava», «zona agricola», ecc. Elenco di id esatti,
 # prefissi con l'asterisco («paesaggio_142_*») e gruppi («gruppo:paesaggio»); valgono tutti gli strati trovati. Id allineati
@@ -648,6 +650,123 @@ condizione = {}
 stato = "incerta"
 fonte = "https://www.cortecostituzionale.it/stampa-pdf-pronuncia/2026/144"
 verificata = "2026-11-30"
+
+# ======================================================================================== MARCHE (16/12/2026)
+# Legge «Individuazione di ulteriori aree idonee all'installazione di impianti da fonti rinnovabili» (PdL n. 73 della
+# Giunta, testo della III Commissione del 26/11/2026), approvata dall'Assemblea legislativa il 15/12/2026 senza
+# emendamenti (deliberazione legislativa n. 41/2026). Entra in vigore il giorno dopo la pubblicazione nel BUR (art. 7):
+# al 16/12/2026 non ancora pubblicata, per questo stato «incerta» (→ al più «da verificare»). Quando esce sul BUR:
+# numero e data della legge nei `codice`, stato «vigente», fonte = il BUR. Abroga la L.R. 4/2024 e la L.R. 11/2024.
+# Le ulteriori aree idonee regionali (art. 2 c. 1) non valgono: nelle condizioni della lett. m del c. 4 dell'art. 11-bis
+# (500 m dai beni tutelati → vincolo_beni_m), nelle aree naturali protette, nei siti Natura 2000, nelle zone Ramsar
+# (beni tutelati), nelle zone di protezione dei siti UNESCO e nelle aree con prescrizioni di base permanenti del PPAR.
+# Per il FV a terra contano solo la lett. a (aree di crisi industriale complessa NON agricole) e la lett. f (cave
+# recuperate); le altre lettere sono coperture, aziende agricole, eolico e idroelettrico piccoli, porti, impianti
+# sportivi e patrimonio pubblico: solo informazioni. Le aree idonee regionali non tolgono il divieto del FV a terra in
+# zona agricola (art. 11-bis c. 2): eccezione_agricola resta falsa.
+[comuni.mar_acic]
+nome = "aree di crisi industriale complessa delle Marche (Gruppo A. Merloni, Val Vibrata - Valle del Tronto - Piceno, Fermo-Macerata)"
+fonte_nome = "elenchi dei comuni del MIMIT"
+fonte = "https://www.mimit.gov.it/it/impresa/imprese-in-difficolta/crisi-industriale-complessa"
+verificata = "2026-12-16"
+nota = "Comuni marchigiani degli elenchi del MIMIT: Gruppo A. Merloni (56 comuni, AdP del 19/03/2010; Acquacanina oggi in Fiastra, Fiordimonte e Pievebovigliana in Valfornace), Val Vibrata - Valle del Tronto - Piceno (40, DM 10/02/2016), Fermo-Macerata (42, DM 12/12/2018). Codici ISTAT attuali dalla tabella del DPR 412/93 di EuGEnio."
+codici = [
+  "041016", "041018", "041028", "041043", "041051", "041054", "041061", "042003", "042005", "042008",
+  "042011", "042012", "042013", "042016", "042017", "042020", "042021", "042023", "042024", "042025",
+  "042029", "042031", "042037", "042040", "042041", "042042", "042044", "042047", "043004", "043005",
+  "043006", "043007", "043008", "043009", "043010", "043011", "043013", "043015", "043016", "043017",
+  "043019", "043020", "043024", "043027", "043028", "043031", "043032", "043033", "043034", "043035",
+  "043038", "043039", "043040", "043043", "043050", "043051", "043052", "043053", "043056", "043057",
+  "043058", "044001", "044002", "044005", "044006", "044007", "044010", "044011", "044012", "044013",
+  "044014", "044015", "044016", "044017", "044020", "044021", "044023", "044027", "044029", "044031",
+  "044032", "044034", "044036", "044038", "044044", "044045", "044054", "044056", "044063", "044064",
+  "044065", "044066", "044071", "044073", "109001", "109002", "109003", "109004", "109005", "109006",
+  "109007", "109008", "109009", "109010", "109011", "109012", "109013", "109014", "109015", "109016",
+  "109017", "109018", "109019", "109020", "109021", "109022", "109023", "109024", "109025", "109026",
+  "109027", "109028", "109029", "109030", "109031", "109032", "109033", "109034", "109035", "109036",
+  "109037", "109038", "109039", "109040",
+]
+# Terre Roveresche (fusione del 2017): nell'area solo gli ex comuni di Barchi e Orciano di Pesaro, non Piagge e San
+# Giorgio di Pesaro
+parziali = ["041070"]
+nota_parziali = "Terre Roveresche: nell'area solo gli ex comuni di Barchi e Orciano di Pesaro (non Piagge e San Giorgio di Pesaro)"
+
+[[regola]]
+id = "mar_2a_crisi_complessa"
+codice = "L.R. Marche sulle ulteriori aree idonee (PdL 73/2026, approvata il 15/12/2026) art. 2 c. 1 lett. a)"
+ambito = "Marche"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Aree di crisi industriale complessa, escluse quelle classificate agricole dagli strumenti urbanistici"
+condizione = { comuni = "mar_acic" }
+vincolo_beni_m = 500
+vincoli = [
+  { ruolo = "natura2000", dentro = true, effetto = "esclude", se_manca = "verifica", testo = "dentro un sito Natura 2000 (art. 2 c. 1)" },
+  { ruolo = "aree_protette", dentro = true, effetto = "esclude", se_manca = "verifica", testo = "dentro un'area naturale protetta (art. 2 c. 1)" },
+  { ruolo = "unesco", dentro = true, effetto = "esclude", se_manca = "da_confermare", testo = "dentro un sito UNESCO o la sua zona tampone (art. 2 c. 1: zone di protezione dei siti UNESCO)", testo_manca = "zone di protezione dei siti UNESCO (art. 2 c. 1), non controllate" },
+  { strato = "mar_ppar_prescrizioni", dentro = true, effetto = "esclude", se_manca = "da_confermare", testo = "dentro un'area con prescrizioni di base permanenti del PPAR (art. 2 c. 1)", testo_manca = "aree con prescrizioni di base permanenti delle NTA del PPAR (art. 2 c. 1, fino al nuovo piano paesaggistico), non disponibili come dato aperto: controllarle nel PRG adeguato al PPAR" },
+  { ruolo = "agricolo", dentro = true, effetto = "verifica", se_manca = "da_confermare", testo = "il terreno risulta agricolo nella carta dell'uso del suolo: la lett. a) esclude le aree classificate agricole dal PRG (controllare il CDU)", testo_manca = "classificazione urbanistica del terreno (la lett. a esclude le aree agricole del PRG), da controllare nel CDU" },
+]
+stato = "incerta"
+fonte = "https://www.consiglio.marche.it/banche_dati_e_documentazione/iter_degli_atti/pdl/pdf/relpdl73_12.pdf"
+verificata = "2026-12-16"
+nota = "Il perimetro è il territorio dei comuni dell'area di crisi (elenchi del MIMIT); restano fuori le aree che il PRG classifica agricole, che EuGEnio non legge (la carta dell'uso del suolo è solo un indizio): al più «idonea da confermare», con il CDU. Nelle aree residenziali e turistiche della stessa area solo impianti fino a 50 kW."
+
+[[regola]]
+id = "mar_2f_cave"
+codice = "L.R. Marche sulle ulteriori aree idonee (PdL 73/2026, approvata il 15/12/2026) art. 2 c. 1 lett. f)"
+ambito = "Marche"
+tipo = "idonea"
+affidabilita = "media"
+testo = "Cave con l'accertamento positivo di fine attività (art. 18 L.R. 71/1997) o con il recupero ambientale accertato"
+condizione = { ruolo = "cave", dentro = true }
+vincolo_beni_m = 500
+vincoli = [
+  { ruolo = "natura2000", dentro = true, effetto = "esclude", se_manca = "verifica", testo = "dentro un sito Natura 2000 (art. 2 c. 1)" },
+  { ruolo = "aree_protette", dentro = true, effetto = "esclude", se_manca = "verifica", testo = "dentro un'area naturale protetta (art. 2 c. 1)" },
+  { ruolo = "unesco", dentro = true, effetto = "esclude", se_manca = "da_confermare", testo = "dentro un sito UNESCO o la sua zona tampone (art. 2 c. 1: zone di protezione dei siti UNESCO)", testo_manca = "zone di protezione dei siti UNESCO (art. 2 c. 1), non controllate" },
+  { strato = "mar_ppar_prescrizioni", dentro = true, effetto = "esclude", se_manca = "da_confermare", testo = "dentro un'area con prescrizioni di base permanenti del PPAR (art. 2 c. 1)", testo_manca = "aree con prescrizioni di base permanenti delle NTA del PPAR (art. 2 c. 1, fino al nuovo piano paesaggistico), non disponibili come dato aperto: controllarle nel PRG adeguato al PPAR" },
+]
+controllo_manuale = "accertamento di fine attività estrattiva (art. 18 L.R. Marche 71/1997) o del recupero ambientale della cava, da chiedere al Comune o alla Provincia"
+stato = "incerta"
+fonte = "https://www.consiglio.marche.it/banche_dati_e_documentazione/iter_degli_atti/pdl/pdf/relpdl73_12.pdf"
+verificata = "2026-12-16"
+nota = "Le cave della carta sono quelle dell'uso del suolo e degli strati nazionali: l'accertamento della lett. f) non è un dato aperto."
+
+[[regola]]
+id = "mar_1_2bis_sau"
+codice = "L.R. Marche sulle ulteriori aree idonee (PdL 73/2026, approvata il 15/12/2026) art. 1 c. 2 bis"
+ambito = "Marche"
+tipo = "informa"
+testo = "Le aree agricole idonee a livello regionale vanno dallo 0,8 al 3 % della SAU, comprese le superfici con impianti agrivoltaici; vi contribuiscono anche le aree idonee statali (art. 11-bis c. 1) in zona agricola."
+condizione = {}
+quando = { agricolo = true }
+soglie_sau = { regione_min = 0.8, regione_max = 3.0 }
+stato = "incerta"
+fonte = "https://www.consiglio.marche.it/banche_dati_e_documentazione/iter_degli_atti/pdl/pdf/relpdl73_12.pdf"
+verificata = "2026-12-16"
+
+[[regola]]
+id = "mar_2_altre"
+codice = "L.R. Marche sulle ulteriori aree idonee (PdL 73/2026, approvata il 15/12/2026) art. 2 cc. 1–2"
+ambito = "Marche"
+tipo = "informa"
+testo = "Altre ulteriori aree idonee regionali non controllate automaticamente: aree industriali, direzionali, artigianali, commerciali, logistiche e per data center, solo per eolico sotto 60 kW e idroelettrico sotto 100 kW (lett. b); coperture di immobili e strutture delle aziende agricole (c); aree interne agli stabilimenti delle aziende agricole attive, con potenza commisurata al maggior consumo annuo dell'ultimo quinquennio o a quello di una CER e attività agricola prevalente (d); aree interne agli impianti industriali per la produzione agricola in zona agricola, con lo stesso limite (d bis); aree non agricole e immobili del patrimonio di Regione, enti locali, università ed enti di ricerca (e); aree portuali e retroportuali, fuori dall'interazione porto-città, per FV e moto ondoso (g); impianti sportivi con costruzioni e pertinenze (h). Per biogas e biometano solo le aree della lett. d (c. 2). Valgono le stesse esclusioni (beni tutelati e 500 m, aree protette, Natura 2000, Ramsar, UNESCO, prescrizioni di base permanenti del PPAR)."
+condizione = {}
+stato = "incerta"
+fonte = "https://www.consiglio.marche.it/banche_dati_e_documentazione/iter_degli_atti/pdl/pdf/relpdl73_12.pdf"
+verificata = "2026-12-16"
+
+[[regola]]
+id = "mar_5_transitorie"
+codice = "L.R. Marche sulle ulteriori aree idonee (PdL 73/2026, approvata il 15/12/2026) artt. 5 e 7"
+ambito = "Marche"
+tipo = "informa"
+testo = "Legge approvata dall'Assemblea legislativa il 15/12/2026, in vigore il giorno dopo la pubblicazione nel BUR (non ancora pubblicata al 16/12/2026). Non si applica ai procedimenti con la verifica di completezza già fatta all'entrata in vigore, salvo opzione del proponente per l'art. 2. Nelle aree di elevato valore agricolo resta l'opposizione dell'art. 2 c. 1-bis del D.L. 175/2025 (criteri e parametri con un atto della Giunta). Abroga la L.R. 4/2024 e la L.R. 11/2024 sul FV; cessa la deliberazione dell'Assemblea n. 13/2010, tranne oneri istruttori e garanzie dell'Allegato II."
+condizione = {}
+stato = "incerta"
+fonte = "https://www.regione.marche.it/Regione-Utile/Energia/Comunicati/id/34019/p/1/ENERGIA-APPROVATA-LA-LEGGE-SULLE-AREE-IDONEE-PER-GLI-IMPIANTI-DA-FONTI-RINNOVABILI"
+verificata = "2026-12-16"
 
 # ======================================================================================= TOSCANA (10/12/2026)
 # L.R. 3/12/2026 n. 35 (BURT n. 69 del 09/12/2026, in vigore dal 10/12/2026; abroga la L.R. 11/2011), letta sul

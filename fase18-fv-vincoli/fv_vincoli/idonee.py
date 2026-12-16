@@ -97,8 +97,36 @@ def carica_regole(percorso: Path | None = None) -> dict:
             raise ValueError(f"regola {r['id']}: ambito «{r['ambito']}» sconosciuto")
         if r["id"] in visti:
             raise ValueError(f"regola {r['id']} ripetuta")
+        nome = (r.get("condizione") or {}).get("comuni")
+        if nome is not None and nome not in (d.get("comuni") or {}):
+            raise ValueError(f"regola {r['id']}: elenco di comuni «{nome}» non definito in [comuni]")
         visti.add(r["id"])
+    for nome, t in (d.get("comuni") or {}).items():
+        for k in ("nome", "fonte", "codici"):
+            if not t.get(k):
+                raise ValueError(f"elenco di comuni {nome}: manca «{k}»")
+        for c in list(t["codici"]) + list(t.get("parziali") or []):
+            if not re.fullmatch(r"\d{6}", str(c)):
+                raise ValueError(f"elenco di comuni {nome}: codice ISTAT «{c}» non valido")
     return d
+
+
+def valuta_comuni(cond: dict, ctx: dict, d_regole: dict) -> dict:
+    """(16/12/2026, L.R. Marche sulle ulteriori aree idonee) Condizione `{ comuni = "<elenco>" }`: il terreno è nell'area
+    se il suo comune (codice ISTAT attuale, `ctx["comune_istat"]`) è nell'elenco `[comuni.<elenco>]` delle regole.
+    `parziali` = comuni nati da fusioni di cui solo alcuni ex comuni sono nell'area: copertura «parziale»."""
+    t = (d_regole.get("comuni") or {}).get(cond["comuni"]) or {}
+    istat = re.sub(r"\D", "", str(ctx.get("comune_istat") or ""))
+    base = {"quota": None, "distanza_m": None, "strati": [], "elementi": [], "comuni": t.get("nome", cond["comuni"]),
+            "fonte_comuni": t.get("fonte_nome") or t.get("nome", "")}
+    if len(istat) != 6:
+        return {**base, "copertura": "ignota", "motivo": "comune del terreno non noto"}
+    if istat in {str(c) for c in t.get("codici", [])}:
+        return {**base, "copertura": "intera", "quota": 1.0, "motivo": ""}
+    if istat in {str(c) for c in t.get("parziali", [])}:
+        return {**base, "copertura": "parziale", "motivo": t.get("nota_parziali")
+                or "comune nato da una fusione: solo una parte degli ex comuni è nell'elenco"}
+    return {**base, "copertura": "nessuna", "quota": 0.0, "motivo": ""}
 
 
 _NON_UFFICIALE = re.compile(r"openstreetmap|\bosm\b|odbl|tz-sam", re.I)
@@ -291,6 +319,13 @@ def _misura(r: dict, v: dict) -> str:
         return v["motivo"]
     if cop == "ignota":
         return f"non valutabile: {v['motivo']}"
+    if cond.get("comuni"):
+        el = v.get("comuni") or "l'elenco"
+        if cop == "intera":
+            return f"comune del terreno compreso in: {el}"
+        if cop == "parziale":
+            return f"comune del terreno compreso solo in parte in: {el}" + (f"; {v['motivo']}" if v.get("motivo") else "")
+        return f"comune del terreno non compreso in: {el}"
     entro = 0 if cond.get("dentro") else float(cond.get("entro_m") or 0)
     cosa = ", ".join(e.get("nome") or "" for e in (v.get("elementi") or []) if e.get("nome"))[:120]
     cosa = f" ({cosa})" if cosa else ""
@@ -468,7 +503,8 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
             continue
         if r["stato"] == "non_applicata" or not _quando(r, ctx, zona_agr):
             continue
-        v = valuta_condizione(esiti, r.get("condizione") or {}, ruoli, vicini)
+        cond_r = r.get("condizione") or {}
+        v = valuta_comuni(cond_r, ctx, d) if cond_r.get("comuni") else valuta_condizione(esiti, cond_r, ruoli, vicini)
         cop = v["copertura"]
         # parametro dell'utente (richiesta di Paolo del 30/11, 21:38): con ctx["sin_idonei"] = False la regola non
         # rende il terreno idoneo e compare solo tra le informazioni
@@ -511,6 +547,8 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
         if cop == "intera":
             usati = [e for e in usati if e.get("esito") not in ("nessuna", "non_disponibile")] or usati
         ff = [fonte_strato(e, d, registro) for e in usati]
+        if cond_r.get("comuni"):                 # elenco ufficiale di comuni (es. decreti del MIMIT), non uno strato
+            ff = [(v.get("fonte_comuni") or "elenco ufficiale dei comuni", True)]
         nomi = list(dict.fromkeys(n for n, _u in ff))
         c = {"id": r["id"], "codice": r["codice"], "testo": r["testo"], "tipo": r["tipo"], "soddisfatto": sodd,
              "copertura": cop, "misura": _misura(r, v) if cop != "esclusa" else bloccata,
@@ -536,6 +574,9 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
         criteri.append(c)
         if cop in ("intera", "parziale", "esclusa"):
             fonti.append({"testo": r["codice"], "url": r["fonte"]})
+            t_com = (d.get("comuni") or {}).get(cond_r.get("comuni")) if cond_r.get("comuni") else None
+            if t_com:                            # elenco ufficiale dei comuni usato (es. MIMIT)
+                fonti.append({"testo": t_com.get("fonte_nome") or t_com["nome"], "url": t_com["fonte"]})
 
     # ---------------------------------------------------------------------------------------------- classe
     # Prevalenza (decisione V4 del 30/11/2026): non_idonea > da_verificare > idonea_da_confermare > idonea > ordinaria

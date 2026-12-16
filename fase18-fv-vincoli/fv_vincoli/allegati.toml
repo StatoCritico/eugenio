@@ -325,17 +325,20 @@ collegamenti = [
 
 [[regione]]
 nome = "Marche"
-verificata = "02/12/2026 (legge, bacino), 30/11/2026"
-affidabilita = "legge regionale vigente letta sul BUR; proposta della Giunta da copia; piani di bacino da avvisi ufficiali; piano paesaggistico da atti regionali, estremi da verificare"
-legge_aree_idonee = "Resta in vigore la L.R. 21/03/2024 n. 4 (BUR n. 28 del 28/03/2024), norme transitorie sul FV scritte sul vecchio art. 20, con indicatori di non idoneità (fra cui ambiti di tutela del PPAR); la Giunta ha approvato il 19/10/2026 una proposta di legge sulle ulteriori aree idonee (art. 11-bis; aree agricole idonee fra 0,8 e 3 % della SAU) che abroga la L.R. 4/2024, all'esame dell'Assemblea. Valgono le aree idonee statali."
-stato_legge = "progetto di legge (Giunta, 19/10/2026); la L.R. 4/2024 resta in vigore fino all'abrogazione e dopo la sentenza 156/2026 vale come indicazione"
+verificata = "16/12/2026 (legge), 02/12/2026 (bacino), 30/11/2026"
+affidabilita = "legge approvata letta sul testo della III Commissione (relpdl73_12, approvato senza emendamenti) e sul comunicato della Regione, in attesa del BUR; piani di bacino da avvisi ufficiali; piano paesaggistico da atti regionali, estremi da verificare"
+legge_aree_idonee = "Legge «Individuazione di ulteriori aree idonee all'installazione di impianti da fonti rinnovabili» (PdL n. 73 della Giunta), approvata dall'Assemblea legislativa il 15/12/2026 senza emendamenti; in vigore il giorno dopo la pubblicazione nel BUR (art. 7), non ancora pubblicata al 16/12/2026. Ulteriori aree idonee (art. 2): aree di crisi industriale complessa non agricole (fino a 50 kW in quelle residenziali e turistiche), aree produttive solo per piccolo eolico e idroelettrico, coperture e aree interne delle aziende agricole commisurate ai consumi, aree e immobili pubblici non agricoli, cave recuperate, aree portuali, impianti sportivi; mai nei beni tutelati e a 500 m, nelle aree protette, in Natura 2000, nelle zone Ramsar, nelle zone di protezione UNESCO e nelle prescrizioni di base permanenti del PPAR. Aree agricole idonee fra 0,8 e 3 % della SAU (art. 1 c. 2 bis). Abroga la L.R. 4/2024 e la L.R. 11/2024; cessa la deliberazione dell'Assemblea n. 13/2010."
+stato_legge = "approvata il 15/12/2026, da pubblicare sul BUR; fino ad allora resta la L.R. 4/2024 (dopo la sentenza 156/2026 vale come indicazione)"
 ricorsi = "nessuno noto"
 paesaggio = "Piano paesistico ambientale regionale (PPAR) del 1989, anteriore al Codice e non copianificato; la L.R. 19/2023 sul governo del territorio prevede un nuovo Piano paesaggistico regionale d'intesa con il Ministero, in elaborazione (documento preliminare). Nessun piano adottato in salvaguardia trovato."
 bacino = "Autorità di bacino distrettuale dell'Appennino centrale per gran parte della regione; del fiume Po per il Conca-Marecchia (Montefeltro). Appennino centrale: vigenti i PAI dei vecchi bacini (PAI regionale delle Marche, PAI del Tevere…) e il PGRA del II ciclo. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
 salvaguardia = "Appennino centrale: PAI distrettuale frane e PAI distrettuale idraulico adottati in via definitiva il 26/05/2026 (Delibere CIP n. 68 e 67), con misure di salvaguardia vincolanti dalla pubblicazione dell'avviso in Gazzetta Ufficiale, fino al D.P.C.M. e al massimo per tre anni; Po: progetto di variante PAI esteso al Conca-Marecchia (Delibera CIP n. 13 del 18/12/2025). EuGEnio non li legge: vale il più severo."
 autorita_bacino = "Autorità di bacino distrettuale dell'Appennino centrale (o del fiume Po, secondo il bacino)"
-ancora_da_verificare = "estremi di approvazione del PPAR e stato del nuovo piano paesaggistico; numero e iter della proposta di legge della Giunta"
+ancora_da_verificare = "numero, data e BUR della nuova legge; esame del Consiglio dei ministri; atto della Giunta sui criteri di elevato valore agricolo (art. 5 c. 2); estremi di approvazione del PPAR e stato del nuovo piano paesaggistico"
 collegamenti = [
+  { testo = "Testo approvato: proposta della III Commissione sulla PdL n. 73 (seduta del 26/11/2026)", url = "https://www.consiglio.marche.it/banche_dati_e_documentazione/iter_degli_atti/pdl/pdf/relpdl73_12.pdf" },
+  { testo = "Comunicato della Regione Marche del 15/12/2026", url = "https://www.regione.marche.it/Regione-Utile/Energia/Comunicati/id/34019/p/1/ENERGIA-APPROVATA-LA-LEGGE-SULLE-AREE-IDONEE-PER-GLI-IMPIANTI-DA-FONTI-RINNOVABILI" },
+  { testo = "Aree di crisi industriale complessa (MIMIT)", url = "https://www.mimit.gov.it/it/impresa/imprese-in-difficolta/crisi-industriale-complessa" },
   { testo = "L.R. Marche 4/2024 (BUR n. 28/2024, copia GSE)", url = "https://gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_LR_n4__21_03_2024.pdf" },
   { testo = "Autorità di bacino distrettuale dell'Appennino centrale", url = "https://www.aubac.it/" },
 ]
@@ -736,6 +739,57 @@ voce = "Soglie della SAU occupata (art. 5)"
 motivo = "L'idoneità delle aree agricole decade quando gli impianti occupano la quota di SAU fissata per la regione, la provincia o il comune; le soglie in ettari della relazione sono stime di EuGEnio con il censimento ISTAT 2020, il calcolo ufficiale e il monitoraggio sono della Regione (delibera entro 60 giorni dal 10/12/2026)."
 chi = "Regione Toscana (monitoraggio della SAU occupata) e {comune}"
 chiedere = "SAU già occupata nel comune e nella provincia e soglie applicabili"
+
+# --- Marche (16/12/2026, legge sulle ulteriori aree idonee approvata il 15/12/2026)
+[[verifica]]
+id = "mar_legge_bur"
+regioni = ["Marche"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Legge regionale sulle ulteriori aree idonee (in attesa del BUR)"
+motivo = "La legge sulle ulteriori aree idonee è stata approvata dall'Assemblea legislativa il 15/12/2026 ed entra in vigore il giorno dopo la pubblicazione nel BUR: finché non è pubblicata EuGEnio la applica come norma incerta (al più «da verificare»). Non vale per i procedimenti con la verifica di completezza già fatta all'entrata in vigore, salvo opzione del proponente."
+chi = "Regione Marche (Settore Fonti energetiche) e {comune}"
+chiedere = "estremi di pubblicazione della legge e regole applicabili al procedimento"
+
+[[verifica]]
+id = "mar_ppar"
+regioni = ["Marche"]
+quando = ["criterio:mar_2a_crisi_complessa", "criterio:mar_2f_cave"]
+categoria = "dati_non_aperti"
+voce = "Prescrizioni di base permanenti del PPAR"
+motivo = "Le ulteriori aree idonee regionali non valgono nelle aree con prescrizioni di base permanenti delle NTA del PPAR, fino al nuovo piano paesaggistico (art. 2 c. 1); le delimitazioni stanno nei PRG adeguati al PPAR e non sono un dato aperto che EuGEnio possa leggere."
+chi = "{comune} (PRG adeguato al PPAR) e Regione Marche (ufficio paesaggio)"
+chiedere = "ambiti di tutela del PPAR con prescrizioni di base permanenti sul terreno"
+
+[[verifica]]
+id = "mar_crisi_cdu"
+regioni = ["Marche"]
+quando = ["criterio:mar_2a_crisi_complessa"]
+categoria = "progetto"
+voce = "Classificazione urbanistica nell'area di crisi industriale complessa"
+motivo = "Nelle aree di crisi industriale complessa sono idonee solo le aree non classificate agricole dagli strumenti urbanistici; nelle aree residenziali e turistiche solo impianti fino a 50 kW (art. 2 c. 1 lett. a). EuGEnio non legge il PRG: la carta dell'uso del suolo è solo un indizio."
+chi = "{comune} (certificato di destinazione urbanistica)"
+chiedere = "certificato di destinazione urbanistica del terreno"
+
+[[verifica]]
+id = "mar_cave_accertamento"
+regioni = ["Marche"]
+quando = ["criterio:mar_2f_cave"]
+categoria = "progetto"
+voce = "Accertamento di fine attività o recupero della cava"
+motivo = "Le cave sono idonee solo con l'accertamento positivo di fine attività estrattiva (art. 18 L.R. 71/1997) o con il recupero ambientale accertato (art. 2 c. 1 lett. f); l'accertamento non è un dato aperto."
+chi = "{comune} o Provincia (autorità competente sulle attività estrattive)"
+chiedere = "accertamento di fine attività o del recupero ambientale della cava"
+
+[[verifica]]
+id = "mar_soglie_sau"
+regioni = ["Marche"]
+quando = ["agrivoltaico"]
+categoria = "letture"
+voce = "Aree agricole idonee fra 0,8 e 3 % della SAU"
+motivo = "Le aree agricole idonee a livello regionale vanno dallo 0,8 al 3 % della SAU, comprese le superfici con impianti agrivoltaici e le aree idonee statali in zona agricola (art. 1 c. 2 bis); le soglie in ettari della relazione sono stime di EuGEnio con il censimento ISTAT 2020."
+chi = "Regione Marche (monitoraggio, art. 3) e {comune}"
+chiedere = "SAU già occupata e soglie applicabili"
 
 # --- Emilia-Romagna
 [[verifica]]

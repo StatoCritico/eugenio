@@ -1165,6 +1165,47 @@ censimento FER, GetCapabilities della RSDI e nome cambiato, servizio che non ris
 in `test_idonee.py` (ruolo `sin` con i SIN regionali; strati citati dalle regole cercati in tutto il registro).
 Prove dal vivo (workspace): vedi la ricerca, § 5.
 
+## Marche – legge sulle ulteriori aree idonee (16/12/2026, ramo non pubblicato)
+
+Richiesta di Paolo del 16/12/2026 (14:55: «è uscita la legge aree idonee delle Marche. fai un ramo e aggiungila, aspetta
+a pubblicare»). Legge «Individuazione di ulteriori aree idonee all'installazione di impianti da fonti rinnovabili» (PdL
+n. 73 della Giunta), **approvata dall'Assemblea legislativa il 15/12/2026 senza emendamenti**: il testo è quello della
+[proposta della III Commissione del 26/11/2026](https://www.consiglio.marche.it/banche_dati_e_documentazione/iter_degli_atti/pdl/pdf/relpdl73_12.pdf).
+Entra in vigore il giorno dopo la pubblicazione nel BUR (art. 7): al 16/12 **non ancora pubblicata**, quindi le regole
+hanno `stato = "incerta"` (al più «da verificare»). Abroga la L.R. 4/2024 e la L.R. 11/2024.
+
+**Nessuno strato nuovo.** Per il FV a terra contano due lettere dell'art. 2 c. 1:
+
+| Regola | Articolo | Condizione |
+|---|---|---|
+| `mar_2a_crisi_complessa` | art. 2 c. 1 lett. a | comune del terreno in un'**area di crisi industriale complessa** (elenco `[comuni.mar_acic]`), escluse le aree agricole del PRG: carta dell'uso del suolo agricola → «da verificare» (CDU), altrimenti al più «da confermare» |
+| `mar_2f_cave` | art. 2 c. 1 lett. f | terreno in una cava (ruolo `cave`), con `controllo_manuale`: accertamento di fine attività (art. 18 L.R. 71/1997) o recupero accertato |
+| `mar_1_2bis_sau` | art. 1 c. 2 bis | informazione: aree agricole idonee fra 0,8 e 3 % della SAU regionale (455.099 ha → 3.641–13.653 ha) |
+| `mar_2_altre`, `mar_5_transitorie` | artt. 2, 5, 7 | informazioni: lettere b, c, d, d bis, e, g, h; biogas; procedimenti in corso, elevato valore agricolo, abrogazioni, stato della legge |
+
+Su `mar_2a` e `mar_2f`: `vincolo_beni_m = 500` (art. 11-bis c. 4 lett. m, comprese le zone Ramsar tra i beni tutelati) e
+`vincoli` che escludono dentro Natura 2000, aree protette e siti UNESCO con le zone tampone; le **prescrizioni di base
+permanenti del PPAR** non sono un dato aperto (strato `mar_ppar_prescrizioni` assente → al più «da confermare», voce
+nell'allegato 2).
+
+**Elenco dei comuni** `[comuni.mar_acic]` (134 codici ISTAT attuali + Terre Roveresche «in parte»): elenchi del
+[MIMIT](https://www.mimit.gov.it/it/impresa/imprese-in-difficolta/crisi-industriale-complessa) delle tre aree marchigiane,
+Gruppo A. Merloni (56 comuni, AdP del 19/03/2010), Val Vibrata - Valle del Tronto - Piceno (40, DM 10/02/2016) e
+Fermo-Macerata (42, DM 12/12/2018). Nomi abbinati ai codici con la tabella del DPR 412/93 della fase 5: Acquacanina è in
+Fiastra, Fiordimonte e Pievebovigliana in Valfornace; di Terre Roveresche solo gli ex Barchi e Orciano di Pesaro
+(`parziali`, copertura «parziale»).
+
+**Motore** (`idonee.py`): condizione nuova `{ comuni = "<elenco>" }` (`valuta_comuni`, con `ctx["comune_istat"]`), tabelle
+`[comuni.<elenco>]` con `nome`, `fonte_nome`, `fonte`, `codici`, `parziali` controllate da `carica_regole`; la fonte
+dell'elenco entra nelle fonti dell'esito. **Allegati**: Allegato 1 delle Marche riscritto; allegato 2 con
+`mar_legge_bur`, `mar_ppar`, `mar_crisi_cdu`, `mar_cave_accertamento`, `mar_soglie_sau` e la condizione nuova
+`criterio:<id>` (un criterio che tocca il terreno).
+
+**Prove**: `tests/test_marche.py` (11); adattate `test_allegati.py` (testo della legge marchigiana, condizione `criterio`).
+
+**Alla pubblicazione nel BUR**: numero e data della legge nei `codice` delle regole `mar_`, `stato = "vigente"`, fonte = il
+BUR, Allegato 1 (`stato_legge`, collegamenti), voce `mar_legge_bur` dell'allegato 2 da togliere o riscrivere.
+
 ## Toscana – L.R. 35/2026 sulle aree idonee (10/12/2026)
 
 Richiesta di Paolo del 10/12/2026 (22:35: «anche le regole sulla mappa»). La **L.R. Toscana 3/12/2026 n. 35**

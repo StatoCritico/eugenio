@@ -86,7 +86,7 @@ def test_testi_coprono_tutte_le_regioni():
     assert "NON è approvato" in per_nome["Basilicata"]["paesaggio"] and "D.G.R. 814" in per_nome["Basilicata"]["paesaggio"]
     assert "D.C.R. n. 951" in per_nome["Lombardia"]["paesaggio"] and "D.C.R. n. 5 del 21/04/2021" in per_nome["Lazio"]["paesaggio"]
     assert "D.P.C.M. 29/01/2026" in per_nome["Toscana"]["bacino"] and "Delibere CIP n. 68 e 67" in per_nome["Lazio"]["salvaguardia"]
-    assert "D.A. 25/GAB" in per_nome["Sicilia"]["paesaggio"] and "L.R. 21/03/2024 n. 4" in per_nome["Marche"]["legge_aree_idonee"]
+    assert "D.A. 25/GAB" in per_nome["Sicilia"]["paesaggio"] and "15/12/2026" in per_nome["Marche"]["legge_aree_idonee"]
     assert per_nome["Lazio"]["ancora_da_verificare"] == "" and per_nome["Piemonte"]["ancora_da_verificare"] == ""
     for r in d["regione"]:                                       # i moduli dichiarati esistono
         if r.get("modulo"):
@@ -98,7 +98,7 @@ def test_testi_coprono_tutte_le_regioni():
         assert v["categoria"] in AL.ORDINE_CATEGORIE and v["quando"] and v["voce"] and v["chi"], v["id"]
         for c in v["quando"]:
             assert c.split(":")[0] in ("sempre", "presente", "trovato", "non_disponibile", "letto", "testo", "agrivoltaico",
-                                       "cer", "idonea", "cumulo", "via_a_parte", "senza_modulo", "legge_regionale"), c
+                                       "cer", "idonea", "cumulo", "via_a_parte", "senza_modulo", "legge_regionale", "criterio"), c
         for r in v.get("regioni") or []:
             assert r in REGIONI
     # niente dati GME/EEX nei testi
@@ -173,7 +173,8 @@ def test_regione_senza_modulo_e_ignota():
     g = a["legislazione"]
     assert g["specifica"] and not g["modulo"] and "Appennino centrale" in g["autorita_bacino"]
     assert "da verificare" in g["affidabilita"] and "PPAR" in g["ancora_da_verificare"]
-    assert any("L.R. 21/03/2024 n. 4" in v["testo"] for v in g["voci"])
+    # (16/12/2026) legge sulle ulteriori aree idonee approvata il 15/12, in attesa del BUR; abroga la L.R. 4/2024
+    assert any("15/12/2026" in v["testo"] and "L.R. 4/2024" in v["testo"] for v in g["voci"])
     assert any(v["tema"] == "Piani adottati in salvaguardia" and "26/05/2026" in v["testo"] for v in g["voci"])
     v = _voci(a)
     assert {"piano_paesaggistico", "pai_distretto", "fasce_strade_naz", "art142_c2"} <= set(v)

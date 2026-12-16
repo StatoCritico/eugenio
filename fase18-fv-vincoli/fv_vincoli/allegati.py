@@ -236,6 +236,9 @@ def condizione(c: str, esito: dict, regione_testo: dict, specifica: bool) -> boo
         return bool(esito.get("cer"))
     if tipo == "idonea":
         return (esito.get("idoneita") or {}).get("classe") in ("idonea", "idonea_da_confermare")
+    if tipo == "criterio":       # (16/12/2026) un criterio delle aree idonee che tocca il terreno (intero o in parte)
+        return any(c.get("id") == resto and c.get("copertura") in ("intera", "parziale")
+                   for c in (esito.get("idoneita") or {}).get("criteri") or [])
     if tipo == "cumulo":
         cu = esito.get("cumulo") or {}
         return bool(cu.get("fasce")) and cu.get("disponibile") is not False
