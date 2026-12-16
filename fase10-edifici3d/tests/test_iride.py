@@ -1,6 +1,9 @@
 """Fonte IRIDE dell'ASI nel registro LiDAR (10/12/2026): DSM e DTM S3-HRDEM letti dal catalogo STAC (servizio Discover,
 intestazione x-api-key) e dai GeoTIFF remoti del servizio Sign, senza rete.
 
+Dal 16/12/2026 (Paolo) la fonte è **spenta** nel registro (`in_attesa`): altezze e forme dei tetti IRIDE non si misurano
+né si servono più. Il codice resta; le prove del calcolo la riaccendono solo in memoria (`_iride_accesa`).
+
 Le risposte simulate seguono la struttura documentata da IRIDE (https://docs.iride.earth/data/data-access-api/ e
 l'esempio «range requests»: item GeoJSON con `assets.<nome>.alternate.https.href` sul servizio Sign) e i campi visti
 nel catalogo il 10/12/2026 (collezioni `ou-s3-hrdem-dsm`/`-dtm`, item `220080_DSM10_2020_BNIR` di Bologna, 2020,
@@ -114,7 +117,59 @@ def con_chiave(monkeypatch):
     monkeypatch.setenv("IRIDE_API_KEY", CHIAVE)
 
 
+CARICA_VERO = LM.carica
+
+
+def _registro_con_iride(stato, file=None):
+    if file is not None:                                       # registri di prova scritti dalle prove: come sono
+        return CARICA_VERO(file)
+    return [dict(v, stato=stato) if v["id"] == "iride_hrdem" else v for v in CARICA_VERO()]
+
+
+@pytest.fixture(autouse=True)
+def _iride_accesa(monkeypatch, request):
+    """(16/12/2026) IRIDE è spenta nel registro vero: le prove del codice la riaccendono in memoria."""
+    if request.node.name != "test_iride_spenta_nel_registro":
+        monkeypatch.setattr(LM, "carica", lambda file=None: _registro_con_iride("attiva", file))
+
+
 # ------------------------------------------------------------------------------------------------------------ registro
+def test_iride_spenta_nel_registro(monkeypatch):
+    """(16/12/2026, Paolo) IRIDE spenta: nemmeno con la chiave entra fra le fonti della cella; il PST non è mai spento."""
+    monkeypatch.setenv("IRIDE_API_KEY", CHIAVE)
+    assert LM.fonte("iride_hrdem")["stato"] == "in_attesa"
+    assert [x["id"] for x in LM.fonti_per_cella(DB.nome_cella(*BOLOGNA))] == ["pst"]
+    assert LM.spenta("iride_hrdem") and not LM.spenta("pst") and not LM.spenta(None) and not LM.spenta("sconosciuta")
+
+
+def test_misure_di_una_fonte_spenta_non_servite(tmp_path, monkeypatch, con_chiave):
+    """(16/12/2026) Altezze e forme dei tetti IRIDE già nei GeoPackage: spenta la fonte non si servono più, anche prima di
+    `dbsn-togli-fonte`; le altezze del PST e i suoi tetti restano."""
+    import sqlite3
+    f = _gpkg(tmp_path)
+    cella = DB.nome_cella(*BOLOGNA)
+    cl, locali = _servizio(tmp_path, DB.sagome(f, [cella]), [10.0] * 4)
+    monkeypatch.setattr(LM, "percorso_remoto", lambda h: locali[h])
+    tmp = tmp_path / "lavoro"
+    tmp.mkdir()
+    DB.calcola_cella(f, cella, tmp, cl, fonti=[LM.fonte("iride_hrdem")])
+    eds = sorted(DB.sagome(f, [cella]), key=lambda e: e["fid"])
+    con = sqlite3.connect(f)
+    con.execute("UPDATE edifici SET tetto = ? WHERE fid = ?", (json.dumps({"forma": "piano", "fonte": "iride_hrdem",
+                                                                            "gronda": 10.0}), eds[0]["fid"]))
+    con.execute("UPDATE edifici SET h_lidar = 8, fonte_lidar = 'pst', anno_volo = 2009, tetto = ? WHERE fid = ?",
+                (json.dumps({"forma": "piano", "fonte": "pst", "gronda": 8.0}), eds[1]["fid"]))
+    con.commit()
+    con.close()
+    eds = {e["fid"]: e for e in DB.sagome(f, [cella])}
+    k = sorted(eds)
+    assert DB.proprieta_altezza(eds[k[0]]).get("fonte_lidar") == "iride_hrdem"          # accesa: servita
+    monkeypatch.setattr(LM, "carica", lambda file=None: _registro_con_iride("in_attesa", file))
+    p0, p1 = DB.proprieta_altezza(eds[k[0]]), DB.proprieta_altezza(eds[k[1]])
+    assert "altezza" not in p0 and "tetto" not in p0 and "fonte_lidar" not in p0 and "IRIDE" not in json.dumps(p0)
+    assert p1["fonte_lidar"] == "pst" and p1["altezza"] == 8.0 and p1["tetto"]["fonte"] == "pst"
+
+
 def test_registro_iride(monkeypatch):
     monkeypatch.delenv("IRIDE_API_KEY", raising=False)
     v = LM.fonte("iride_hrdem")
@@ -232,10 +287,19 @@ def test_togli_fonte(tmp_path, monkeypatch, con_chiave):
     tmp = tmp_path / "lavoro"
     tmp.mkdir()
     DB.calcola_cella(f, cella, tmp, cl, fonti=[LM.fonte("iride_hrdem")])
+    import sqlite3
+    con = sqlite3.connect(f)                                   # (16/12/2026) forme dei tetti: IRIDE su tutte, una del PST
+    con.execute("UPDATE edifici SET tetto = ?", (json.dumps({"forma": "piano", "fonte": "iride_hrdem"}),))
+    fid_pst = DB.sagome(f, [cella])[0]["fid"]
+    con.execute("UPDATE edifici SET tetto = ? WHERE fid = ?", (json.dumps({"forma": "piano", "fonte": "pst"}), fid_pst))
+    con.commit()
+    con.close()
     with pytest.raises(ValueError):
         DB.togli_fonte(f, "pst")
-    assert DB.togli_fonte(f, "iride_hrdem") == {"sagome": 4, "celle": 1}
+    assert DB.togli_fonte(f, "iride_hrdem") == {"sagome": 4, "tetti": 3, "celle": 1}
     assert all(e["h_lidar"] is None and e["fonte_lidar"] is None for e in DB.sagome(f, [cella]))
+    assert {e["fid"]: bool(e.get("tetto")) for e in DB.sagome(f, [cella])} == {e["fid"]: e["fid"] == fid_pst
+                                                                                for e in DB.sagome(f, [cella])}
     assert cella not in DB.stato_celle(f, [cella])
     from edifici3d.__main__ import main
     assert main(["dbsn-togli-fonte", "--fonte", "iride_hrdem", "--uscita", str(tmp_path)]) == 0

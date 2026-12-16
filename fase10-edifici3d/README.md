@@ -431,6 +431,15 @@ quota Z della sagoma DBSN (dove non è zero) → DTM del server → HR-DTM-5m �
   (15 tessere per prodotto). Test `tests/test_lidar_momento.py` (registro, scelta per priorità e copertura, WCS simulato,
   ripiego sul PST per le sagome non coperte, tessere ASCII sintetiche con quadro WFS simulato, schema idempotente, errori).
 
+- **Fonte IRIDE spenta** (16/12/2026, Paolo: «dobbiamo disattivare l'utilizzo delle altezze e di eventuali altri dati
+  provenienti da iride»; release `v2026.12.16`): `iride_hrdem` passa a `stato = "in_attesa"` nel registro (sezione «in
+  attesa»), quindi `fonti_per_cella` non la dà più nemmeno con `IRIDE_API_KEY` presente. Nuova `lidar_momento.spenta(id)`:
+  `dbsn.proprieta_altezza` ignora altezza, quota e forma del tetto delle fonti del registro non attive, così le misure IRIDE
+  già scritte nei GeoPackage non si servono più dal momento dell'installazione. `dbsn.togli_fonte` (comando
+  `dbsn-togli-fonte`) ora svuota anche le **forme dei tetti** (`edifici.tetto` con `"fonte": "iride_hrdem"`) e restituisce
+  `{sagome, tetti, celle}`; le celle toccate tornano in coda e si rifanno con le fonti rimaste (PST, Trento, Bolzano). Il
+  codice `stac_cog` resta (le prove lo riaccendono in memoria); per riaccendere IRIDE basta `stato = "attiva"`. Prove
+  `test_iride.py::test_iride_spenta_nel_registro`, `test_misure_di_una_fonte_spenta_non_servite`, `test_togli_fonte`.
 - **Fonte IRIDE dell'ASI** (10/12/2026, Paolo: «implementa la funzione, finché non è vietata è permessa»; release
   `v2026.12.10h`): voce `iride_hrdem` del registro, modo nuovo **`stac_cog`** (`lidar_momento.scarica_stac`). DSM e DTM
   S3-HRDEM del sistema IRIDE (1 m, 0,8 m LE90, dati 2020–2022 da rilievi regionali, per foglio CTR, RDN2008 UTM 32/33):
