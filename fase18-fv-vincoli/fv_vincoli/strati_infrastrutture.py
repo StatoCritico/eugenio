@@ -24,7 +24,8 @@ risponde). Strati (un archivio `<id>.sqlite` ciascuno, formato del § 2 del cont
                       waterway=river («fiume»), stream («torrente_rio»), canal («canale»), drain e ditch solo se hanno
                       un nome («canale_minore»), alvei (natural=water + water=river/canal, waterway=riverbank: «alveo»);
                       esclusi i tratti intubati (tunnel=culvert/yes/flooded, location=underground)
-                      (18/12/2026: segnala, fascia di 10 m, R.D. 523/1904 art. 96 lett. f; stesso giro del PBF)
+                      (18/12/2026: segnala, prudente condiziona per decisione di Paolo del 18/12; fascia di 10 m,
+                      R.D. 523/1904 art. 96 lett. f; stesso giro del PBF)
 
 OpenStreetMap dà la geometria, non la titolarità né la destinazione urbanistica: per questo le regole che usano questi
 strati (regole_idonee.toml) hanno quasi tutte affidabilità «media» e danno «da verificare».

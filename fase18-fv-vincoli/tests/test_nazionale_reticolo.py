@@ -31,11 +31,12 @@ def strato(sid):
 def test_registro_reticolo():
     s = strato("reticolo_polizia_idraulica")
     assert s["modulo"] == "strati_infrastrutture" and s["copertura"] == "nazionale" and s["mostrabile"] is True
-    assert s["effetto"] == s["effetto_prudente"] == "segnala" and s["origine_effetto"] == "legge"
+    # decisione di Paolo del 18/12/2026: «segnala», prudente «condiziona» (tracciato indicativo)
+    assert s["effetto"] == "segnala" and s["effetto_prudente"] == "condiziona" and s["origine_effetto"] == "legge"
     assert s["fascia_m"] == 10 and "523/1904" in s["norma"] and "art. 96" in s["norma"] and s["licenza"] == "ODbL 1.0"
     er = strato("er_dbtr_idrografia")
     assert er["sostituisce"] == ["reticolo_polizia_idraulica"] and er["licenza"] == "CC BY 4.0" and er["mostrabile"] is True
-    assert er["effetto"] == er["effetto_prudente"] == "segnala" and er["origine_effetto"] == "legge"
+    assert er["effetto"] == er["effetto_prudente"] == "esclude" and er["origine_effetto"] == "legge"   # 18/12/2026
     for sid, sost in (("bas_vincolo_idrogeologico", "vincolo_idrogeologico"), ("bas_siti_bonifica", "siti_bonifica")):
         b = strato(sid)
         assert b["regione"] == "Basilicata" and b["sostituisce"] == [sost] and b["mostrabile"] is False
@@ -142,8 +143,8 @@ def test_dbtr_idrografia_risposte_vere(monkeypatch):
     e = D.valuta(T_RIMINI, {}, [s])[0]
     assert e["esito"] == "interferenza" and e["elementi"][0]["nome"] == "Corso d'acqua: Fosso Oriale Sarzano"
     assert e["elementi"][0]["tipo"] == "canale" and e["elementi"][0]["fascia_m"] == 10.0
-    assert e["letture"]["norma"]["effetto"] == e["letture"]["prudente"]["effetto"] == "segnala"
-    assert e["letture"]["norma"]["quota_esclusa"] == 0.0 and "523/1904" in e["nota"] and "_geom" in e
+    assert e["letture"]["norma"]["effetto"] == e["letture"]["prudente"]["effetto"] == "esclude"   # 18/12/2026
+    assert e["letture"]["norma"]["quota_esclusa"] > 0 and "523/1904" in e["nota"] and "_geom" in e
     assert chiamate.count("GetMap") == 1 and chiamate.count("GetFeatureInfo") >= 3
     D._copia.clear()
 

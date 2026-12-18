@@ -670,7 +670,10 @@ def info(request: Request):
     d = cartella()
     out = []
     for s in strati:
-        f = d / f"{s['id']}.sqlite"
+        # 18/12/2026: uno strato senza archivio proprio (campo `archivi`, es. igm_fasce_stradali) è pronto se ci sono
+        # gli archivi che legge
+        arch = [d / f"{x}.sqlite" for x in (FV.archivi_strato(s) if hasattr(FV, "archivi_strato") else [s["id"]])]
+        f = next((x for x in arch if x.exists()), arch[0])
         i = FR.leggi_info(f) if f.exists() else {}
         out.append({k: s.get(k) for k in ("id", "nome", "gruppo", "effetto", "effetto_prudente", "norma", "fascia_m", "vicino_m",
                                            "fonte", "url", "licenza", "attribuzione", "copertura", "mostrabile")}

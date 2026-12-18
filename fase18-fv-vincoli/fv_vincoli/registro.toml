@@ -2141,9 +2141,9 @@ copertura = "Emilia-Romagna"
 mostrabile = true
 regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
-sostituisce = []
+sostituisce = ["igm_fasce_stradali"]
 valore_legale = "ricognitivo (centro abitato e fasce vigenti nel piano comunale)"
-note = "Fascia dall'asse più mezza carreggiata indicativa; classifica mancante sulle comunali → 20 m (F). Dentro il centro abitato le fasce sono minori: il perimetro è una delibera comunale."
+note = "Fascia dall'asse più mezza carreggiata indicativa; classifica mancante sulle comunali → 20 m (F). Dentro il centro abitato le fasce sono minori: il perimetro è una delibera comunale. Dentro la regione prende il posto dello strato nazionale «igm_fasce_stradali» (fasce del Codice della strada dal DBSN, «condiziona»), che così non conta due volte (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "er_dbtr_ferrovie"
@@ -3063,7 +3063,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.campania"
 valore_legale = "ricognitivo (tracciato regionale, fascia calcolata dall'asse)"
-note = "26.010 tratti con nome o codice (es. «FOSSO CERRETELLO», «A2617»); scala non dichiarata. La fascia di 10 m è misurata dall'asse: per il R.D. 523/1904 si misura dal ciglio di sponda o dal piede dell'argine (più larga per i fiumi). Le linee lunghe sono tagliate sulla griglia di 0,05°. Dentro la regione prende il posto dello strato nazionale «reticolo_polizia_idraulica» (agente nazionale-reticolo, da OpenStreetMap), se c'è."
+note = "26.010 tratti con nome o codice (es. «FOSSO CERRETELLO», «A2617»); scala non dichiarata. La fascia di 10 m è misurata dall'asse: per il R.D. 523/1904 si misura dal ciglio di sponda o dal piede dell'argine (più larga per i fiumi). Le linee lunghe sono tagliate sulla griglia di 0,05°. Dentro la regione prende il posto dello strato nazionale «reticolo_polizia_idraulica» (agente nazionale-reticolo, da OpenStreetMap), se c'è. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "cam_ctr_elettrodotti"
@@ -3400,7 +3400,7 @@ note = "Copre le province senza piano vigente o adottato; dentro la Sicilia gli 
 
 [[strato]]
 id = "sic_ppr_regimi_normativi"
-nome = "Piani paesaggistici Sicilia – livelli di tutela dei paesaggi locali (regimi normativi)"
+nome = "Piani paesaggistici Sicilia – livelli di tutela 1 e 2 e aree di recupero dei paesaggi locali (regimi normativi)"
 gruppo = "paesaggio"
 effetto = "condiziona"
 effetto_prudente = "esclude"
@@ -3408,6 +3408,7 @@ origine_effetto = "legge"
 norma = "Norme di attuazione dei piani paesaggistici d'ambito (livelli di tutela 1, 2, 3 e aree di recupero), modificate dal D.A. 25/GAB del 10/06/2026 (GURS n. 28 del 26/06/2026); D.Lgs. 42/2004 art. 143"
 fascia_m = 0
 vicino_m = 0
+senza_tipi = ["livello di tutela 3"]
 fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (regimi normativi)"
 url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
 licenza = "CC BY 4.0"
@@ -3418,7 +3419,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
-note = "Il nome dell'elemento dice paesaggio locale, contesto e livello; con il livello 3 la nota dell'esito avverte che i piani vi escludono di regola gli impianti a terra. Prudente «esclude»: scelta di EuGEnio. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Il nome dell'elemento dice paesaggio locale, contesto e livello. Dal 18/12/2026 il livello di tutela 3 è lo strato a sé «sic_ppr_livello_3» (esclude per legge, decisione di Paolo): qui restano i livelli 1, 2 e le aree di recupero (`senza_tipi`, stesso archivio, nessuno scarico nuovo). Prudente «esclude»: scelta di EuGEnio. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
 
 [[strato]]
 id = "sic_regie_trazzere"
@@ -3448,10 +3449,7 @@ nome = "Reticolo idrografico e fascia di polizia idraulica di 10 m (CTR Sicilia 
 gruppo = "rischi"
 effetto = "esclude"
 effetto_prudente = "esclude"
-origine_effetto = "decisione"
-effetto_legge = "condiziona"
-norma_effetto = "R.D. 523/1904 art. 96 lett. f: divieto di costruzioni entro 10 m dalle acque pubbliche; la demanialità del corso d'acqua la accerta il Genio civile"
-nota_scelta = "Fascia di polizia idraulica abbassata dall'analista: se il corso d'acqua è pubblico entro 10 m le costruzioni sono vietate (R.D. 523/1904 art. 96 lett. f); chiedere al Genio civile la demanialità e la fascia."
+origine_effetto = "legge"
 norma = "R.D. 25/07/1904 n. 523 art. 96 lett. f (polizia idraulica)"
 fascia_m = 10
 vicino_m = 50
@@ -3465,7 +3463,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "topografico ricognitivo (non distingue le acque pubbliche)"
-note = "Comprende anche i corsi d'acqua «non rappresentabili» (impluvi): l'esclusione è una decisione, il minimo di legge è «condiziona» finché la demanialità non è accertata. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Comprende anche i corsi d'acqua «non rappresentabili» (impluvi): la demanialità la accerta il Genio civile. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "sic_elettrodotti_ctr"
@@ -3693,10 +3691,7 @@ nome = "Reticolo idrografico del PAI e fascia di polizia idraulica di 10 m (Sard
 gruppo = "rischi"
 effetto = "esclude"
 effetto_prudente = "esclude"
-origine_effetto = "decisione"
-effetto_legge = "condiziona"
-norma_effetto = "R.D. 523/1904 art. 96 lett. f: divieto di costruzioni entro 10 m dalle acque pubbliche; la demanialità del corso d'acqua la accerta il Genio civile"
-nota_scelta = "Fascia di polizia idraulica abbassata dall'analista: se il corso d'acqua è pubblico entro 10 m le costruzioni sono vietate (R.D. 523/1904 art. 96 lett. f); chiedere al Genio civile la demanialità e la fascia."
+origine_effetto = "legge"
 norma = "R.D. 25/07/1904 n. 523 art. 96 lett. f (polizia idraulica)"
 fascia_m = 10
 vicino_m = 50
@@ -3710,18 +3705,17 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.sardegna"
 valore_legale = "reticolo di riferimento del PAI (la demanialità va accertata)"
-note = "229.290 tratti con l'ordine di Strahler. L'esclusione è una decisione: il minimo di legge è «condiziona» finché la demanialità non è accertata. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+note = "229.290 tratti con l'ordine di Strahler. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "sar_pai_fascia_30ter"
 nome = "Fasce di prima salvaguardia del PAI lungo il reticolo (Sardegna, NTA art. 30-ter)"
 gruppo = "rischi"
-effetto = "esclude"
-effetto_prudente = "esclude"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 e norme di attuazione del PAI della Sardegna (art. 30-ter: disciplina delle aree Hi4 nella fascia): opere ammesse solo con lo studio di compatibilità idraulica approvato"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nella fascia di prima salvaguardia valgono le norme delle aree a pericolosità idraulica molto elevata finché lo studio di compatibilità idraulica non la ridefinisce (decisione di Paolo, 02/12/2026, DA)."
 norma = "Norme di attuazione del PAI della Sardegna art. 30-ter (fasce di prima salvaguardia per ordine di Strahler); D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0
 vicino_m = 50
@@ -3735,7 +3729,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.sardegna"
 valore_legale = "ufficiale (PAI vigente; fascia ridefinibile con lo studio di compatibilità idraulica)"
-note = "Poligoni costruiti allargando ogni tratto del reticolo della larghezza «fascia_str» dichiarata dalla Regione (10–150 m per parte). Come le aree P4/Hi4: esclude per decisione (DA), minimo di legge «condiziona». Non è nella mosaicatura ISPRA: si somma alle alluvioni nazionali. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+note = "Poligoni costruiti allargando ogni tratto del reticolo della larghezza «fascia_str» dichiarata dalla Regione (10–150 m per parte). «Condiziona» nelle due letture, per decisione (decisione di Paolo del 18/12/2026; minimo di legge «condiziona»): la fascia si ridefinisce con lo studio di compatibilità idraulica, diversamente dalle aree P4/Hi4 che restano «esclude» per decisione (DA). Non è nella mosaicatura ISPRA: si somma alle alluvioni nazionali. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
 
 [[strato]]
 id = "sar_elettrodotti"
@@ -3768,7 +3762,7 @@ id = "reticolo_polizia_idraulica"
 nome = "Corsi d'acqua e fascia di polizia idraulica di 10 m (OpenStreetMap)"
 gruppo = "rischi"
 effetto = "segnala"
-effetto_prudente = "segnala"
+effetto_prudente = "condiziona"
 origine_effetto = "legge"
 norma = "R.D. 523/1904 art. 96 lett. f (divieto di costruzioni e scavi entro 10 m dal piede degli argini o dal ciglio delle sponde delle acque pubbliche, 4 m per piantagioni e movimenti di terra, salvo discipline locali); R.D. 368/1904 art. 133 (canali di bonifica)"
 fascia_m = 10
@@ -3781,14 +3775,14 @@ copertura = "nazionale"
 mostrabile = true
 modulo = "strati_infrastrutture"
 valore_legale = "tecnico (tracciato indicativo da fonte non ufficiale)"
-note = "Aggiunto il 18/12/2026. Tipi: fiume, torrente_rio, canale, canale_minore (drain/ditch con nome: di solito scoli dei Consorzi di bonifica; senza nome sono quasi sempre fossi privati e restano fuori), alveo. Esclusi i tratti intubati (tunnel=culvert/yes/flooded, location=underground). Il tracciato OSM è indicativo: la fascia vera si misura dal piede dell'argine o dal ciglio della sponda e dipende dal reticolo ufficiale (Regione, Consorzio di bonifica) e dal sedime demaniale catastale; i regolamenti locali possono dare distanze diverse. «Segnala» nelle due letture: il divieto riguarda le costruzioni, la superficie non si toglie (decidere caso per caso con l'autorità idraulica)."
+note = "Aggiunto il 18/12/2026. Tipi: fiume, torrente_rio, canale, canale_minore (drain/ditch con nome: di solito scoli dei Consorzi di bonifica; senza nome sono quasi sempre fossi privati e restano fuori), alveo. Esclusi i tratti intubati (tunnel=culvert/yes/flooded, location=underground). Il tracciato OSM è indicativo: la fascia vera si misura dal piede dell'argine o dal ciglio della sponda e dipende dal reticolo ufficiale (Regione, Consorzio di bonifica) e dal sedime demaniale catastale; i regolamenti locali possono dare distanze diverse. «Segnala» nella lettura «norma» e «condiziona» nella «prudente» (decisione di Paolo del 18/12/2026): il tracciato OSM è indicativo e non dice quali corsi d'acqua sono pubblici; dove c'è il reticolo ufficiale della Regione questo strato lascia il posto a quello (che esclude per legge)."
 
 [[strato]]
 id = "er_dbtr_idrografia"
 nome = "Reticolo idrografico (DBTR) e fascia di polizia idraulica di 10 m"
 gruppo = "rischi"
-effetto = "segnala"
-effetto_prudente = "segnala"
+effetto = "esclude"
+effetto_prudente = "esclude"
 origine_effetto = "legge"
 norma = "R.D. 523/1904 art. 96 lett. f (10 m per costruzioni e scavi, 4 m per piantagioni e movimenti di terra); R.D. 368/1904 art. 133 (canali di bonifica); L.R. Emilia-Romagna 7/2004 art. 15 (concessioni del demanio idrico)"
 fascia_m = 10
@@ -3803,7 +3797,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "topografico ricognitivo (CTR 1:5.000); la demanialità la dice il catasto e l'autorità idraulica"
-note = "Aggiunto il 18/12/2026. Licenza letta il 18/12/2026 nei metadati CSW «DBTR - versione attuale (WMS)» (r_emiro:2017-11-07T111237, useLimitation «CC BY 4.0»: https://servizimoka.regione.emilia-romagna.it/geoportalEsri/csw?service=CSW&version=2.0.2&request=GetRecordById&id=r_emiro:2017-11-07T111237). Geometria ricavata dall'immagine del WMS (passo ~1 m; i pezzi senza attributi sono le scritte dei nomi e si scartano). I tratti tombinati non sono nel disegno. Se il DBTR non risponde resta lo strato OSM (ripiego di regioni.applica)."
+note = "Aggiunto il 18/12/2026. Licenza letta il 18/12/2026 nei metadati CSW «DBTR - versione attuale (WMS)» (r_emiro:2017-11-07T111237, useLimitation «CC BY 4.0»: https://servizimoka.regione.emilia-romagna.it/geoportalEsri/csw?service=CSW&version=2.0.2&request=GetRecordById&id=r_emiro:2017-11-07T111237). Geometria ricavata dall'immagine del WMS (passo ~1 m; i pezzi senza attributi sono le scritte dei nomi e si scartano). I tratti tombinati non sono nel disegno. Se il DBTR non risponde resta lo strato OSM (ripiego di regioni.applica). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 # Lacune delle regioni con modulo (18/12/2026, agente nazionale-reticolo): Basilicata L5 (vincolo idrogeologico) e L8
 # (siti da bonificare oltre ai SIN). Il WFS della RSDI risponde dal workspace (18/12/2026) ma i due workspace non hanno
@@ -4051,7 +4045,6 @@ gruppo = "rischi"
 effetto = "esclude"
 effetto_prudente = "esclude"
 origine_effetto = "legge"
-effetto_legge = "esclude"
 norma = "R.D. 523/1904 art. 96 lett. f (divieto di fabbriche e scavi entro 10 m dalle acque pubbliche, salvo distanze diverse dei regolamenti locali)"
 fascia_m = 10
 vicino_m = 50
@@ -4065,7 +4058,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.piemonte"
 valore_legale = "topografico ricognitivo (scala 1:10.000); la fascia vera si misura dalla sponda"
-note = "Asse dei tratti naturali della BDTRE (esclusi i tratti fittizi nei laghi e i canali artificiali), scaricato a tessere di 10 km (il servizio dà al più 1.000 tratti per richiesta). Prende il posto dello strato nazionale da OpenStreetMap dentro la regione. Le fasce di rispetto urbanistiche dei corsi d'acqua (L.R. 56/1977 art. 29 e piani regolatori) sono più ampie e non si leggono qui."
+note = "Asse dei tratti naturali della BDTRE (esclusi i tratti fittizi nei laghi e i canali artificiali), scaricato a tessere di 10 km (il servizio dà al più 1.000 tratti per richiesta). Prende il posto dello strato nazionale da OpenStreetMap dentro la regione. Le fasce di rispetto urbanistiche dei corsi d'acqua (L.R. 56/1977 art. 29 e piani regolatori) sono più ampie e non si leggono qui. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "lig_ppr_136"
@@ -4188,7 +4181,7 @@ gruppo = "paesaggio"
 effetto = "condiziona"
 effetto_prudente = "esclude"
 origine_effetto = "legge"
-norma = "Piano territoriale di coordinamento paesistico (D.C.R. 6 del 26/02/1990 e varianti), Norme di attuazione, assetto insediativo: regimi di Conservazione"
+norma = "Piano territoriale di coordinamento paesistico (D.C.R. 6 del 26/02/1990 e varianti), Norme di attuazione, assetto insediativo, regime di Conservazione: art. 39 (nuclei isolati, NI-CE), art. 43 (insediamenti diffusi, ID-CE), art. 48 (insediamenti sparsi, IS-CE), art. 51 (aree non insediate, ANI-CE: non è consentito costruire nuovi edifici né alterare la morfologia dei luoghi); anche art. 36 (parchi urbani) e art. 57 (manufatti emergenti, CE); per l'assetto vegetazionale art. 70 (CE)"
 fascia_m = 0
 vicino_m = 300
 fonte = "Regione Liguria – P.T.C.P. Assetto insediativo ed aree carsiche sc. 1:25.000 (mappa 1461, zonizzazione), regimi «CE»"
@@ -4201,7 +4194,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
 valore_legale = "ufficiale (piano paesistico vigente, cartografia aggiornata con le varianti)"
-note = "Metadato r_liguri:D.1461 (revisione 2026): CC BY 4.0. Il PTCP è il piano paesistico vigente in Liguria (anteriore al Codice). Nel regime di Conservazione le norme non ammettono interventi che alterino l'assetto: «condiziona» nella lettura «norma» (verifica con il Comune), «esclude» nella «prudente»."
+note = "Metadato r_liguri:D.1461 (revisione 2026): CC BY 4.0. Il PTCP è il piano paesistico vigente in Liguria (anteriore al Codice). Nel regime di Conservazione le norme non ammettono interventi che alterino l'assetto: «condiziona» nella lettura «norma» (verifica con il Comune), «esclude» nella «prudente». Articoli letti il 18/12/2026 sul testo delle Norme di attuazione pubblicato dalla Regione Liguria (repertorio cartografico, documentazione della mappa 1461: https://srvcarto.regione.liguria.it/repertoriocartografico/documentazione/ptcp_ass_ins_norme.pdf); effetti confermati da Paolo il 18/12/2026."
 
 [[strato]]
 id = "lig_ptcp_mantenimento"
@@ -4210,7 +4203,7 @@ gruppo = "paesaggio"
 effetto = "segnala"
 effetto_prudente = "condiziona"
 origine_effetto = "decisione"
-norma = "Piano territoriale di coordinamento paesistico (D.C.R. 6 del 26/02/1990 e varianti), Norme di attuazione, assetto insediativo: regime di Mantenimento"
+norma = "Piano territoriale di coordinamento paesistico (D.C.R. 6 del 26/02/1990 e varianti), Norme di attuazione, assetto insediativo, regime di Mantenimento: art. 52 (aree non insediate, ANI-MA) e art. 49 ter (insediamenti sparsi, mantenimento per la salvaguardia dei corridoi paesistico-ambientali, IS-MA-CPA)"
 fascia_m = 0
 vicino_m = 0
 fonte = "Regione Liguria – P.T.C.P. Assetto insediativo ed aree carsiche sc. 1:25.000 (mappa 1461, zonizzazione), regimi «ANI MA» e «IS MA CPA»"
@@ -4223,7 +4216,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
 valore_legale = "ufficiale (piano paesistico vigente)"
-note = "Scelta di EuGEnio (decisione, modificabile): le aree non insediate da mantenere e i corridoi paesistico-ambientali «segnalano» (prudente: condizionano); gli altri regimi del PTCP non si leggono."
+note = "Scelta di EuGEnio (decisione, modificabile): le aree non insediate da mantenere e i corridoi paesistico-ambientali «segnalano» (prudente: condizionano); gli altri regimi del PTCP non si leggono. Articoli letti il 18/12/2026 sul testo delle Norme di attuazione pubblicato dalla Regione Liguria (https://srvcarto.regione.liguria.it/repertoriocartografico/documentazione/ptcp_ass_ins_norme.pdf); effetti confermati da Paolo il 18/12/2026."
 
 [[strato]]
 id = "lig_siti_contaminati"
@@ -4280,7 +4273,6 @@ gruppo = "rischi"
 effetto = "esclude"
 effetto_prudente = "esclude"
 origine_effetto = "legge"
-effetto_legge = "esclude"
 norma = "R.D. 523/1904 art. 96 lett. f; L.R. Liguria 18/1999 art. 91 e R.R. 3/2011 (fasce di inedificabilità dei corsi d'acqua); reticolo approvato con DGR 1280/2023"
 fascia_m = 10
 vicino_m = 50
@@ -4294,7 +4286,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.liguria"
 valore_legale = "ufficiale (reticolo di riferimento regionale, aggiornato ogni due mesi)"
-note = "Metadato r_liguri:D.2542 (anche nel RNDT, revisione 2026): CC BY 4.0. 168.655 tratti più 31.420 tombinati e 266 ibridi; esclusi rete di drenaggio urbano e scolmatori. Fascia di 10 m dall'asse: R.R. 3/2011 e piani di bacino possono chiedere distanze diverse."
+note = "Metadato r_liguri:D.2542 (anche nel RNDT, revisione 2026): CC BY 4.0. 168.655 tratti più 31.420 tombinati e 266 ibridi; esclusi rete di drenaggio urbano e scolmatori. Fascia di 10 m dall'asse: R.R. 3/2011 e piani di bacino possono chiedere distanze diverse. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "lig_ctr_elettrodotti"
@@ -4412,7 +4404,7 @@ regione = "Lombardia"
 modulo = "regioni.lombardia"
 sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "ricognitivo (classificazione ufficiale della D.g.r. XII/3668; per il reticolo minore fa fede il documento di polizia idraulica del Comune)"
-note = "Licenza: metadato r_lombar:279640CD-39AD-4437-8B6C-65E2A915096B del Geoportale («CC-BY 4.0», letto il 18/12/2026) e dati.lombardia.it (2398-zrim, CC BY 4.0). Archivio del 01/08/2024 (RIP 899, AIPO 76, RIB 20.979, RIM 44.837 tratti); il servizio di mappa (con la geometria del reticolo minore nascosta) lo riferisce alla D.g.r. XII/3668 del 16/12/2024 e conta 50.074 tratti RIM: i tratti minori più recenti mancano. Fascia dall'asse del tracciato (la legge la misura dal piede dell'argine o dal ciglio della sponda): per i fiumi larghi sottostima. La fascia del documento comunale, dove il RIRU la riporta (campo F_RISPETTO, ~3.000 tratti), è negli elementi. Per il reticolo minore il Comune può fissare fasce diverse nel documento di polizia idraulica; per il reticolo di bonifica valgono il R.D. 368/1904 e i regolamenti dei Consorzi. Laghi non compresi."
+note = "Licenza: metadato r_lombar:279640CD-39AD-4437-8B6C-65E2A915096B del Geoportale («CC-BY 4.0», letto il 18/12/2026) e dati.lombardia.it (2398-zrim, CC BY 4.0). Archivio del 01/08/2024 (RIP 899, AIPO 76, RIB 20.979, RIM 44.837 tratti); il servizio di mappa (con la geometria del reticolo minore nascosta) lo riferisce alla D.g.r. XII/3668 del 16/12/2024 e conta 50.074 tratti RIM: i tratti minori più recenti mancano. Fascia dall'asse del tracciato (la legge la misura dal piede dell'argine o dal ciglio della sponda): per i fiumi larghi sottostima. La fascia del documento comunale, dove il RIRU la riporta (campo F_RISPETTO, ~3.000 tratti), è negli elementi. Per il reticolo minore il Comune può fissare fasce diverse nel documento di polizia idraulica; per il reticolo di bonifica valgono il R.D. 368/1904 e i regolamenti dei Consorzi. Laghi non compresi. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "lom_boschi_carta_forestale"
@@ -4622,7 +4614,7 @@ provincia = "Bolzano"
 modulo = "regioni.trentino_alto_adige"
 sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "ricognitivo (la rete INSPIRE non distingue le acque pubbliche: fa fede il catasto del demanio idrico)"
-note = "Licenza su data.civis.bz.it, dataset «INSPIRE - Rete idrografica (Hydrographic Network)» (CC0, 18/12/2026). Fascia dall'asse dei tratti; i nodi della rete si scartano. Le distanze e le deroghe le decide l'Agenzia per la Protezione civile (bacini montani): da verificare."
+note = "Licenza su data.civis.bz.it, dataset «INSPIRE - Rete idrografica (Hydrographic Network)» (CC0, 18/12/2026). Fascia dall'asse dei tratti; i nodi della rete si scartano. Le distanze e le deroghe le decide l'Agenzia per la Protezione civile (bacini montani): da verificare. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "bz_linee_at"
@@ -4789,7 +4781,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "ricognitivo; demanialità e distanza da confermare con il Genio civile o il Consorzio di bonifica"
 mostrabile = true
 modulo = "regioni.veneto"
-note = "Linea di mezzeria: la fascia di 10 m si misura dall'asse, non dal ciglio della sponda o dal piede dell'argine (misura indicativa, per difetto). Il grafo comprende anche scoli e fossi consortili: non tutti sono acque pubbliche."
+note = "Linea di mezzeria: la fascia di 10 m si misura dall'asse, non dal ciglio della sponda o dal piede dell'argine (misura indicativa, per difetto). Il grafo comprende anche scoli e fossi consortili: non tutti sono acque pubbliche. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "fvg_ppr_136"
@@ -4804,16 +4796,16 @@ vicino_m = 500
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione autonoma Friuli Venezia Giulia – PPR, perimetri dei beni tutelati art. 136 e cavità naturali di notevole interesse pubblico (IRDAT)"
 url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
-licenza = "non dichiarata (metadati RNDT r_friuve:m10744-cc-i11031: «Dato pubblico»; cavità naturali CC BY 4.0)"
-attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+licenza = "IODL 2.0 (D.G.R. FVG 2626/2014: dati regionali in IODL 2.0 salvo giustificati motivi; metadati: «Dato pubblico»)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT, IODL 2.0)"
 anno = "2024"
 copertura = "Friuli-Venezia Giulia"
 regione = "Friuli-Venezia Giulia"
 sostituisce = ["paesaggio_136"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
-mostrabile = false
+mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "Solo elaborazioni finché la Regione non conferma la licenza (metadati: «Dato pubblico»). Cavità naturali come punti."
+note = "Cavità naturali come punti. Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10744-cc-i11031: «Dato pubblico»; cavità naturali CC BY 4.0)."
 
 [[strato]]
 id = "fvg_ppr_142_acque"
@@ -4828,16 +4820,16 @@ vicino_m = 100
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione autonoma Friuli Venezia Giulia – PPR: fasce di rispetto della battigia marittima e lagunare, dei laghi e dei corsi d'acqua (IRDAT)"
 url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
-licenza = "non dichiarata (metadati RNDT «Dato pubblico»; solo la battigia marittima CC BY 4.0)"
-attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+licenza = "IODL 2.0 (D.G.R. FVG 2626/2014: dati regionali in IODL 2.0 salvo giustificati motivi; metadati: «Dato pubblico»)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT, IODL 2.0)"
 anno = "2023"
 copertura = "Friuli-Venezia Giulia"
 regione = "Friuli-Venezia Giulia"
 sostituisce = ["paesaggio_142_acque"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
-mostrabile = false
+mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "Fasce già disegnate dal piano (non calcolate da EuGEnio). Solo elaborazioni finché la Regione non conferma la licenza."
+note = "Fasce già disegnate dal piano (non calcolate da EuGEnio). Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT «Dato pubblico»; solo la battigia marittima CC BY 4.0)."
 
 [[strato]]
 id = "fvg_ppr_142_montagne"
@@ -4852,15 +4844,15 @@ vicino_m = 0
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione autonoma Friuli Venezia Giulia – PPR: montagne oltre 1.600 m, ghiacciai, circhi glaciali (IRDAT)"
 url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
-licenza = "non dichiarata (metadati RNDT «Dato pubblico»; ghiacciai anche CC BY 4.0)"
-attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+licenza = "IODL 2.0 (D.G.R. FVG 2626/2014: dati regionali in IODL 2.0 salvo giustificati motivi; metadati: «Dato pubblico»)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT, IODL 2.0)"
 copertura = "Friuli-Venezia Giulia"
 regione = "Friuli-Venezia Giulia"
 sostituisce = ["paesaggio_142_montagne"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
-mostrabile = false
+mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "I circhi glaciali sono linee (perimetro del circo). Solo elaborazioni finché la Regione non conferma la licenza."
+note = "I circhi glaciali sono linee (perimetro del circo). Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT «Dato pubblico»; ghiacciai anche CC BY 4.0)."
 
 [[strato]]
 id = "fvg_ppr_142_boschi"
@@ -4875,15 +4867,15 @@ vicino_m = 100
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione autonoma Friuli Venezia Giulia – PPR, territori coperti da foreste e boschi (IRDAT)"
 url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
-licenza = "non dichiarata (metadati RNDT r_friuve:m10716-cc-i11033: «Dato pubblico»)"
-attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+licenza = "IODL 2.0 (D.G.R. FVG 2626/2014: dati regionali in IODL 2.0 salvo giustificati motivi; metadati: «Dato pubblico»)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT, IODL 2.0)"
 copertura = "Friuli-Venezia Giulia"
 regione = "Friuli-Venezia Giulia"
 sostituisce = ["paesaggio_142_boschi"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143); il bosco vale per lo stato dei luoghi"
-mostrabile = false
+mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto. Solo elaborazioni finché la Regione non conferma la licenza."
+note = "Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto. Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10716-cc-i11033: «Dato pubblico»)."
 
 [[strato]]
 id = "fvg_ppr_142_umide"
@@ -4898,15 +4890,15 @@ vicino_m = 300
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione autonoma Friuli Venezia Giulia – PPR, aree Ramsar (IRDAT)"
 url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
-licenza = "non dichiarata (metadati RNDT r_friuve:m10717-cc-i11036: «Dato pubblico»)"
-attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+licenza = "IODL 2.0 (D.G.R. FVG 2626/2014: dati regionali in IODL 2.0 salvo giustificati motivi; metadati: «Dato pubblico»)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT, IODL 2.0)"
 copertura = "Friuli-Venezia Giulia"
 regione = "Friuli-Venezia Giulia"
 sostituisce = ["paesaggio_142_umide"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
-mostrabile = false
+mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "Tre zone (Marano Lagunare – Foci dello Stella, Valle Cavanata, Foce dell'Isonzo). Solo elaborazioni finché la Regione non conferma la licenza."
+note = "Tre zone (Marano Lagunare – Foci dello Stella, Valle Cavanata, Foce dell'Isonzo). Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10717-cc-i11036: «Dato pubblico»)."
 
 [[strato]]
 id = "fvg_ppr_142_usi_civici"
@@ -4921,15 +4913,15 @@ vicino_m = 500
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione autonoma Friuli Venezia Giulia – PPR, usi civici (IRDAT)"
 url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
-licenza = "non dichiarata (metadati RNDT r_friuve:m10720-cc-i11034: «Dato pubblico»)"
-attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+licenza = "IODL 2.0 (D.G.R. FVG 2626/2014: dati regionali in IODL 2.0 salvo giustificati motivi; metadati: «Dato pubblico»)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT, IODL 2.0)"
 copertura = "Friuli-Venezia Giulia"
 regione = "Friuli-Venezia Giulia"
 sostituisce = ["paesaggio_142_usi_civici"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143); fa fede l'accertamento del commissario"
-mostrabile = false
+mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "13.477 poligoni. Solo elaborazioni finché la Regione non conferma la licenza; l'assenza non prova che il terreno sia libero da usi civici."
+note = "13.477 poligoni. L'assenza non prova che il terreno sia libero da usi civici. Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10720-cc-i11034: «Dato pubblico»)."
 
 [[strato]]
 id = "fvg_ppr_142_archeo"
@@ -4976,7 +4968,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "ricognitivo; demanialità e distanza da confermare con la Regione (Servizio difesa del suolo) o il Consorzio di bonifica"
 mostrabile = false
 modulo = "regioni.friuli_venezia_giulia"
-note = "Asse del corso d'acqua: la fascia di 10 m si misura dall'asse (misura indicativa, per difetto). Comprende canali di scolo consortili. Solo elaborazioni (licenza non dichiarata)."
+note = "Asse del corso d'acqua: la fascia di 10 m si misura dall'asse (misura indicativa, per difetto). Comprende canali di scolo consortili. Solo elaborazioni (licenza non dichiarata). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 # ---- 18/12/2026, agente centro ----
 # Toscana (PIT con valenza di piano paesaggistico, vincolo idrogeologico), Marche (reticolo idrografico), Lazio (PTPR,
@@ -5146,8 +5138,8 @@ id = "mrc_reticolo"
 sostituisce = ["reticolo_polizia_idraulica"]   # aggiunto all'unione del 18/12/2026
 nome = "Reticolo idrografico regionale delle Marche e fascia di polizia idraulica di 10 m"
 gruppo = "rischi"
-effetto = "segnala"
-effetto_prudente = "segnala"
+effetto = "esclude"
+effetto_prudente = "esclude"
 origine_effetto = "legge"
 norma = "R.D. 523/1904 art. 96 lett. f (divieto di costruzioni e scavi entro 10 m dal piede degli argini o dal ciglio delle sponde delle acque pubbliche, 4 m per piantagioni e movimenti di terra); R.D. 368/1904 art. 133 (canali di bonifica)"
 fascia_m = 10
@@ -5162,7 +5154,7 @@ regione = "Marche"
 mostrabile = true
 modulo = "regioni.marche"
 valore_legale = "tecnico (tracciato della carta tecnica regionale, non elenco delle acque pubbliche)"
-note = "Licenza CC BY 4.0 dichiarata nella pagina del repertorio (https://www.regione.marche.it/Regione-Utile/Ambiente/Cartografia-e-informazioni-territoriali/Repertorio). 99.533 tratti naturali e 2.201 canali (EPSG:7792). «Segnala» come lo strato nazionale: il divieto riguarda le costruzioni, la superficie non si toglie."
+note = "Licenza CC BY 4.0 dichiarata nella pagina del repertorio (https://www.regione.marche.it/Regione-Utile/Ambiente/Cartografia-e-informazioni-territoriali/Repertorio). 99.533 tratti naturali e 2.201 canali (EPSG:7792). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
 
 [[strato]]
 id = "lzo_ptpr_136"
@@ -5176,15 +5168,15 @@ vicino_m = 500
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: ex 1497 ab, ex 1497 cd, aree di tutela con D.M."
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
 copertura = "Lazio"
 regione = "Lazio"
 sostituisce = ["paesaggio_136"]
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ufficiale (vigente): Tavola B del piano paesaggistico approvato"
-note = "Licenza letta nell'API GeoNode (/api/v2/datasets?filter{alternate}=geonode:ex_1497_ab): non dichiarata, quindi solo elaborazioni finché Paolo non decide se basta il vincolo «nominare la fonte»."
+note = "Licenza letta nell'API GeoNode (/api/v2/datasets?filter{alternate}=geonode:ex_1497_ab): licenza non dichiarata, vincolo d'uso «nominare la fonte». Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_acque"
@@ -5198,15 +5190,15 @@ vicino_m = 100
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: costa mare, costa laghi, acque pubbliche rispetto"
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
 copertura = "Lazio"
 regione = "Lazio"
 sostituisce = ["paesaggio_142_acque"]
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (Tavola B del piano paesaggistico vigente; fanno fede l'art. 142 e gli elenchi delle acque pubbliche)"
-note = ""
+note = "Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_montagne"
@@ -5220,15 +5212,15 @@ vicino_m = 0
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: altimetria 1200"
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
 copertura = "Lazio"
 regione = "Lazio"
 sostituisce = ["paesaggio_142_montagne"]
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (Tavola B del piano paesaggistico vigente)"
-note = ""
+note = "Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_boschi"
@@ -5242,15 +5234,15 @@ vicino_m = 100
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: boschi (16.927 poligoni)"
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
 copertura = "Lazio"
 regione = "Lazio"
 sostituisce = ["paesaggio_142_boschi"]
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (il bosco vale per lo stato dei luoghi)"
-note = "Lettura prudente «esclude» come lo strato nazionale."
+note = "Lettura prudente «esclude» come lo strato nazionale. Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_usi_civici"
@@ -5264,15 +5256,15 @@ vicino_m = 500
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: usi civici (379 aree)"
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
 copertura = "Lazio"
 regione = "Lazio"
 sostituisce = ["paesaggio_142_usi_civici"]
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (solo gli usi civici accertati: l'assenza non prova che il terreno ne sia libero)"
-note = "Carta incompleta come quella nazionale: serve il certificato del Comune o del Commissario per gli usi civici."
+note = "Carta incompleta come quella nazionale: serve il certificato del Comune o del Commissario per gli usi civici. Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_umide"
@@ -5286,15 +5278,15 @@ vicino_m = 300
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: zone umide"
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
 copertura = "Lazio"
 regione = "Lazio"
 sostituisce = ["paesaggio_142_umide"]
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (Tavola B del piano paesaggistico vigente)"
-note = ""
+note = "Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_archeo"
@@ -5308,15 +5300,15 @@ vicino_m = 500
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: aree archeologiche, decreti archeologici, fasce dei punti e delle linee archeologiche"
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
 copertura = "Lazio"
 regione = "Lazio"
 sostituisce = ["paesaggio_142_archeo"]
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ufficiale (vigente): Tavola B del piano paesaggistico approvato"
-note = ""
+note = "Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_134c"
@@ -5330,36 +5322,36 @@ vicino_m = 300
 fasce_m = [0, 150, 300, 500, 1000, 3000]
 fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: beni del patrimonio identitario regionale e loro fasce"
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
 copertura = "Lazio"
 regione = "Lazio"
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ufficiale (vigente): Tavola B del piano paesaggistico approvato"
-note = "Nessuno strato nazionale corrispondente (non sostituisce): beni paesaggistici individuati dal solo PTPR."
+note = "Nessuno strato nazionale corrispondente (non sostituisce): beni paesaggistici individuati dal solo PTPR. Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_acque_pubbliche"
 sostituisce = ["reticolo_polizia_idraulica"]   # aggiunto all'unione del 18/12/2026
 nome = "Acque pubbliche del Lazio (Tavola B del PTPR) e fascia di polizia idraulica di 10 m"
 gruppo = "rischi"
-effetto = "segnala"
-effetto_prudente = "segnala"
+effetto = "esclude"
+effetto_prudente = "esclude"
 origine_effetto = "legge"
 norma = "R.D. 523/1904 art. 96 lett. f (divieto di costruzioni e scavi entro 10 m dal piede degli argini o dal ciglio delle sponde delle acque pubbliche, 4 m per piantagioni e movimenti di terra); R.D. 1775/1933 (elenchi delle acque pubbliche)"
 fascia_m = 10
 vicino_m = 50
 fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: acque pubbliche (linee, 2.912 tratti)"
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
 copertura = "Lazio"
 regione = "Lazio"
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (tracciati delle acque iscritte negli elenchi, Tavola B del piano paesaggistico)"
-note = "Solo le acque iscritte negli elenchi (i fossi minori non ci sono: il nazionale da OpenStreetMap ne ha di più). Coordinate chieste in EPSG:25833: in EPSG:4326 il GeoServer arrotonda a ~10 m."
+note = "Solo le acque iscritte negli elenchi (i fossi minori non ci sono: il nazionale da OpenStreetMap ne ha di più). Coordinate chieste in EPSG:25833: in EPSG:4326 il GeoServer arrotonda a ~10 m. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026). Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_dbgt_elettrodotti"
@@ -5373,12 +5365,67 @@ fascia_m = 0
 vicino_m = 50
 fonte = "Regione Lazio – Geoportale (GeoNode), DBGT v. 2014, classe «Tratto di linea della rete elettrica» (451.678 tratti)"
 url = "https://geoportale.regione.lazio.it/geoserver/ows"
-licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+licenza = "Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)"
 attribuzione = "Regione Lazio – Geoportale regionale, DBGT 2014"
 anno = "2014"
 copertura = "Lazio"
 regione = "Lazio"
-mostrabile = false
+mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "tecnico (carta tecnica, senza tensione né gestore)"
-note = "Si aggiunge agli strati nazionali delle linee AT/MT (OpenStreetMap), non li sostituisce: qui ci sono anche le linee di bassa tensione e manca la tensione."
+note = "Si aggiunge agli strati nazionali delle linee AT/MT (OpenStreetMap), non li sostituisce: qui ci sono anche le linee di bassa tensione e manca la tensione. Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+
+
+# ---- 18/12/2026, agente decisioni ----
+# Decisione di Paolo del 18/12/2026: fasce di rispetto del Codice della strada in tutta Italia «condiziona» per
+# decisione (minimo di legge «condiziona»). Nessun archivio nuovo: lo strato legge gli archivi IGM delle strade
+# (`archivi`) con una fascia per tipo (`fasce_per_tipo`, archivio.valuta_strato). In Emilia-Romagna lo sostituisce
+# er_dbtr_strade (esclude per decisione, DC). Sostituisce le due regole «informa» naz_fascia_extraurbana_* (tolte).
+[[strato]]
+id = "igm_fasce_stradali"
+nome = "Fasce di rispetto stradale fuori dai centri abitati (Codice della strada, strade dal DBSN dell'IGM)"
+gruppo = "idonee"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 285/1992 art. 16; D.P.R. 495/1992 artt. 26 e 28: nella fascia di rispetto le opere sono ammesse secondo il confine stradale e il perimetro del centro abitato, con il nulla osta dell'ente proprietario"
+norma = "D.Lgs. 285/1992 art. 16; D.P.R. 495/1992 art. 26 c. 2: fuori dai centri abitati 60 m dalle autostrade (tipo A), 40 m dalle extraurbane principali (tipo B), 30 m dalle extraurbane secondarie (tipo C)"
+fascia_m = 0
+vicino_m = 100
+archivi = ["igm_autostrade", "igm_strade_principali"]
+fasce_per_tipo = { autostrada = 60, raccordo = 60, altra_autostrada = 60, area_autostradale = 60, "igm_autostrade:svincolo" = 60, superstrada = 40, "igm_strade_principali:svincolo" = 40, extraurbana_secondaria = 30 }
+fonte = "Istituto Geografico Militare – DataBase di Sintesi Nazionale (DBSN), classifica funzionale delle strade"
+url = "https://igmi.esercito.difesa.it/servizi/database-di-sintesi-nazionale/"
+licenza = "ODbL 1.0"
+attribuzione = "© Istituto Geografico Militare – DBSN (ODbL 1.0), igmi.esercito.difesa.it"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture_igm"
+fonte_ufficiale = true
+valore_legale = "ricognitivo (classifica del DBSN; fascia dall'asse della strada, non dal confine stradale)"
+note = "Fasce del D.P.R. 495/1992 art. 26 c. 2 per tipo: 60 m autostrade (tipo A, con raccordi, svincoli e aree autostradali), 40 m extraurbane principali (tipo B), 30 m extraurbane secondarie (tipo C). Misurate dall'asse del tratto del DBSN: la legge le misura dal confine stradale, quindi qui sono per difetto. Il perimetro dei centri abitati (delibera comunale, art. 4 del Codice), dove le fasce sono minori o assenti, non è un dato aperto: dentro il centro abitato l'esito va ridimensionato con il Comune. «Condiziona» in tutta Italia per decisione (decisione di Paolo del 18/12/2026; minimo di legge «condiziona»): nella fascia i moduli e le recinzioni vanno concordati con l'ente proprietario. In Emilia-Romagna prevale er_dbtr_strade (DBTR, esclude per decisione). Nessun archivio proprio: legge igm_autostrade e igm_strade_principali."
+
+[[strato]]
+id = "sic_ppr_livello_3"
+nome = "Piani paesaggistici Sicilia – livello di tutela 3 dei paesaggi locali (regimi normativi)"
+gruppo = "paesaggio"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "Norme di attuazione dei piani paesaggistici d'ambito, livello di tutela 3 (le norme dei paesaggi locali vi escludono di regola le nuove costruzioni e gli impianti a terra; eccezioni nell'articolo del paesaggio locale), modificate dal D.A. 25/GAB del 10/06/2026 (GURS n. 28 del 26/06/2026); D.Lgs. 42/2004 art. 143"
+fascia_m = 0
+vicino_m = 0
+archivi = ["sic_ppr_regimi_normativi"]
+solo_tipi = ["livello di tutela 3"]
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (regimi normativi, livello di tutela 3)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Decisione di Paolo del 18/12/2026: nei piani paesaggistici d'ambito le aree con livello di tutela 3 escludono di regola gli impianti a terra, quindi «esclude» per legge in tutte e due le letture. Nessun archivio proprio: legge l'archivio sic_ppr_regimi_normativi (elementi di tipo «livello di tutela 3»), che si costruisce come prima. Le eccezioni del singolo paesaggio locale vanno lette nell'articolo delle norme del piano d'ambito. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."

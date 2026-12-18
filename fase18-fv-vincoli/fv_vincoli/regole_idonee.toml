@@ -95,9 +95,10 @@ beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_arc
 [fonti]
 non_ufficiali = ["autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti",
                  "discariche", "servizio_idrico", "stazioni_elettriche", "impianti_fv", "impianti_fv_osm",
-                 "impianti_fv_tzsam", "linee_elettriche_at", "linee_elettriche_mt",
-                 # 18/12/2026: DBSN dell'IGM tenuto «non ufficiale» per la V4 finché Paolo non decide (domanda aperta)
-                 "igm_autostrade", "igm_strade_principali", "igm_ferrovie", "igm_aeroporti"]
+                 "impianti_fv_tzsam", "linee_elettriche_at", "linee_elettriche_mt"]
+# 18/12/2026, decisione di Paolo: il DBSN dell'IGM è fonte UFFICIALE per la V4 (igm_autostrade, igm_strade_principali,
+# igm_ferrovie, igm_aeroporti tolti da qui). Gli elementi che il DBSN ha preso da OpenStreetMap (meta_ist 03, 21, 23)
+# restano non ufficiali: lo dice la fonte dell'esito (strati_infrastrutture_igm.valuta) e idonee.fonte_strato.
 
 # ======================================================================================== NAZIONALI: aree idonee
 [[regola]]
@@ -973,31 +974,13 @@ nota = "Testo letto sulla copia del BURM n. 75 del 24/11/2026 (documento firmato
 # l'esito che ha preso il posto dello strato citato (stessi tipi, `fasce` calcolate anche per le distanze delle regole
 # dello strato sostituito). Con la fonte ufficiale (registro `fonte_ufficiale = true`) il criterio dell'autostrada
 # (affidabilità alta) può dare «idonea»; ferrovie, aree autostradali e aeroporti restano «da confermare» (affidabilità
-# media: conta la disponibilità del sito). Nuove qui solo le fasce del Codice della strada per le strade di tipo B e C,
-# che OpenStreetMap non permetteva di classificare.
-[[regola]]
-id = "naz_fascia_extraurbana_principale"
-codice = "DPR 495/1992 art. 26 c. 2 lett. b)"
-ambito = "nazionale"
-tipo = "informa"
-testo = "Fascia di rispetto stradale di 40 m dalle strade extraurbane principali (tipo B) fuori dai centri abitati: verificare con l'ente proprietario se i moduli vi sono ammessi; in fascia di rispetto niente attività libera."
-condizione = { strato = "igm_strade_principali", tipi = ["superstrada", "svincolo"], entro_m = 40 }
-stato = "vigente"
-fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1992-12-16;495~art26!vig=2026-12-18"
-verificata = "2026-12-18"
-nota = "Classifica funzionale del DBSN dell'IGM (tipo B). La fascia vale fuori dai centri abitati (perimetro deliberato dal Comune, art. 4 del Codice della strada), che il DBSN non dà."
-
-[[regola]]
-id = "naz_fascia_extraurbana_secondaria"
-codice = "DPR 495/1992 art. 26 c. 2 lett. c)"
-ambito = "nazionale"
-tipo = "informa"
-testo = "Fascia di rispetto stradale di 30 m dalle strade extraurbane secondarie (tipo C) fuori dai centri abitati: verificare con l'ente proprietario (ANAS, Regione o Provincia) se i moduli vi sono ammessi."
-condizione = { strato = "igm_strade_principali", tipi = ["extraurbana_secondaria"], entro_m = 30 }
-stato = "vigente"
-fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1992-12-16;495~art26!vig=2026-12-18"
-verificata = "2026-12-18"
-nota = "Classifica funzionale del DBSN dell'IGM (tipo C), con la classifica amministrativa dalla sigla (SS, SR, SP) quando c'è. La fascia vale fuori dai centri abitati, il cui perimetro il DBSN non dà."
+# media: conta la disponibilità del sito). Le fasce del Codice della strada per le strade di tipo B e C (prima regole
+# «informa» qui) sono dal 18/12/2026 lo strato di vincolo igm_fasce_stradali (decisione di Paolo, vedi sotto).
+# 18/12/2026, decisione di Paolo: le due regole «informa» naz_fascia_extraurbana_principale (40 m, tipo B) e
+# naz_fascia_extraurbana_secondaria (30 m, tipo C) sono TOLTE. Le fasce del Codice della strada sono ora uno strato di
+# vincolo («igm_fasce_stradali» nel registro: «condiziona» per decisione in tutta Italia, 60/40/30 m per tipo dagli
+# archivi IGM; in Emilia-Romagna er_dbtr_strade): tenerle anche come «informa» le avrebbe dette due volte nella
+# relazione. Resta naz_fascia_autostrada (strato «autostrade»), che vale anche dove manca l'archivio IGM.
 
 # ---- 18/12/2026, agente isole-sud ----
 # Sicilia: la L.R. 21/2026 non ha una cartografia; la lett. d (cabine primarie e stazioni RTN) è già nella regola
@@ -1062,7 +1045,7 @@ condizione = { strato = "lig_aree_crisi_industriale", dentro = true }
 stato = "incerta"
 fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
 verificata = "2026-12-18"
-nota = "Testo promulgato letto su una copia pubblicata da una fonte secondaria (BURL n. 11 del 07/10/2026 da leggere). Perimetri della cartografia regionale (mappa 2727): l'area di crisi può coincidere con interi territori comunali; nelle zone agricole resta il divieto del FV a terra dell'art. 11-bis c. 2."
+nota = "Testo promulgato letto su una copia pubblicata da una fonte secondaria (BURL n. 11 del 07/10/2026 da leggere). Perimetri della cartografia regionale (mappa 2727): l'area di crisi può coincidere con interi territori comunali; nelle zone agricole resta il divieto del FV a terra dell'art. 11-bis c. 2. Perimetro per comune intero: verificare la delimitazione nel decreto MIMIT dell'area di crisi (decisione di Paolo del 18/12/2026: il comune intero resta al più «idonea da confermare», e solo fuori dalle zone agricole)."
 
 [[regola]]
 id = "lig_3a13_cave"

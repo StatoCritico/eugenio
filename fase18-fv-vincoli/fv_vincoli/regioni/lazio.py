@@ -4,8 +4,9 @@ polizia idraulica, elettrodotti della carta tecnica (DBGT).
 Fonte unica: GeoNode/GeoServer del Geoportale della Regione Lazio, https://geoportale.regione.lazio.it/geoserver/ows
 (WFS, 254 strati il 18/12/2026). Licenza: nei metadati GeoNode di ogni strato «license: not_specified» con il vincolo
 d'uso «Unico vincolo: nominare la fonte del dato» e l'attribuzione «Regione Lazio» (letti dall'API
-`/api/v2/datasets?filter{alternate}=geonode:<strato>`). Licenza non dichiarata → `mostrabile = false` (solo
-elaborazioni), finché Paolo non decide se il vincolo d'uso basta (resoconto del 18/12/2026).
+`/api/v2/datasets?filter{alternate}=geonode:<strato>`). Decisione di Paolo del 18/12/2026: il vincolo d'uso basta, gli
+strati sono `mostrabile = true` con l'attribuzione «Regione Lazio – Geoportale regionale, …» (licenza nel registro:
+«unico vincolo d'uso citare la fonte»).
 
 Coordinate: il GeoServer arrotonda le uscite a 4 decimali; in EPSG:4326 sono ~10 m, troppo per una fascia di 10 m. Si
 chiede EPSG:25833 (0,1 mm) e si trasforma qui.

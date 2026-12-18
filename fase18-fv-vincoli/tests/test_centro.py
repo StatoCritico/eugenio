@@ -50,7 +50,10 @@ def test_registro_strati_del_centro():
         assert x["copertura"] == x["regione"] in ("Toscana", "Marche", "Lazio"), sid
         assert FV.modulo(x["modulo"]) is not None, sid
         assert x.get("origine_effetto") == "legge" and x.get("valore_legale"), sid
-        if "non dichiarata" in x["licenza"]:
+        if sid.startswith("lzo_"):        # decisione di Paolo del 18/12/2026: mostrabili con l'attribuzione
+            assert x["licenza"].startswith("Regione Lazio – Geoportale: unico vincolo d'uso citare la fonte"), sid
+            assert x["mostrabile"] is True and x["attribuzione"].startswith("Regione Lazio – Geoportale regionale"), sid
+        elif "non dichiarata" in x["licenza"]:
             assert x["mostrabile"] is False, sid
         else:
             assert x["licenza"] in ("CC BY 4.0", "CC BY-SA 4.0") and x["mostrabile"] is True, sid
@@ -169,7 +172,7 @@ def test_marche_fascia_di_10_m(tmp_path):
     terreno = in_gradi(box(p.x + 6, p.y + 6, p.x + 60, p.y + 60))
     es = marche.valuta(terreno, {"regione": "Marche", "dati": str(tmp_path)})
     e = next(x for x in es if x["strato"] == "mrc_reticolo")
-    assert e["esito"] in ("fascia", "interferenza") and e["effetto"] == "segnala" and "Genio civile" in e["nota"]
+    assert e["esito"] in ("fascia", "interferenza") and e["effetto"] == "esclude" and "Genio civile" in e["nota"]
 
 
 # ------------------------------------------------------------------------------------------------ Lazio
@@ -238,7 +241,7 @@ def test_lazio_valuta_fuori_e_dentro(tmp_path):
     terreno = in_gradi(box(p.x - 30, p.y + 5, p.x + 30, p.y + 60))           # a 5 m dalla linea
     es = lazio.valuta(terreno, {"regione": "Lazio", "dati": str(tmp_path)})
     e = next(x for x in es if x["strato"] == "lzo_acque_pubbliche")
-    assert e["esito"] == "fascia" and e["mostrabile"] is False and "demanio idrico" in e["nota"]
+    assert e["esito"] == "fascia" and e["mostrabile"] is True and "demanio idrico" in e["nota"]     # 18/12/2026
     nd = next(x for x in es if x["strato"] == "lzo_ptpr_136")
     assert nd["esito"] == "non_disponibile"                                   # archivio non preparato: ripiego nazionale
     out = RG.applica([{"strato": "paesaggio_136", "esito": "nessuna"}] + es, list(_strati().values()), {"regione": "Lazio"})

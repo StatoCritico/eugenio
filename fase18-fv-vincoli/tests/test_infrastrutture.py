@@ -43,8 +43,8 @@ def es(strato, esito="vicino", **k):
 # ------------------------------------------------------------------------------------------------ classificazione
 
 def _igm_ufficiale() -> bool:
-    """18/12/2026: il DBSN dell'IGM vale come fonte ufficiale per la V4 solo se Paolo lo decide (domanda aperta);
-    finché gli id igm_* stanno in [fonti] non_ufficiali le prove si aspettano la lettura prudente."""
+    """Il DBSN dell'IGM vale come fonte ufficiale per la V4 se gli id igm_* non stanno in [fonti] non_ufficiali
+    (decisione di Paolo del 18/12/2026: fonte ufficiale; la prova test_dbsn_fonte_ufficiale_decisione_18_12 lo fissa)."""
     return "igm_autostrade" not in (idonee.carica_regole().get("fonti") or {}).get("non_ufficiali", [])
 
 def test_classifica_codici_dbsn():
@@ -97,7 +97,9 @@ def test_valuta_fasce_anche_per_le_regole_dello_strato_sostituito(dati):
     assert any(f["m"] == 60 for f in a["fasce"])   # fascia del Codice della strada (naz_fascia_autostrada)
     assert "OpenStreetMap" not in a["fonte"]
     s = e["igm_strade_principali"]
-    assert {(f["m"], tuple(f["tipi"])) for f in s["fasce"]} >= {(30.0, ("extraurbana_secondaria",)), (150.0, ("superstrada",))}
+    assert {(f["m"], tuple(f["tipi"])) for f in s["fasce"]} >= {(150.0, ("superstrada",))}
+    # 18/12/2026: le fasce di 40 e 30 m non sono più regole «informa» ma lo strato igm_fasce_stradali
+    assert not any(f["m"] in (30.0, 40.0) for f in s["fasce"])
 
 
 def test_elementi_da_openstreetmap_restano_non_ufficiali(dati):
@@ -111,7 +113,7 @@ def test_elementi_da_openstreetmap_restano_non_ufficiali(dati):
 
 def test_archivio_mancante_non_disponibile(tmp_path):
     e = I.valuta(T_A14, {"dati": tmp_path})
-    assert {x["esito"] for x in e} == {"non_disponibile"} and len(e) == 4
+    assert {x["esito"] for x in e} == {"non_disponibile"} and len(e) == 5     # 4 archivi + igm_fasce_stradali
 
 
 # ------------------------------------------------------------------------------------------------ sostituzioni
@@ -145,8 +147,8 @@ def test_regole_esistenti_leggono_lo_strato_che_sostituisce(dati):
            if x["strato"] == "igm_autostrade" else x for x in esiti]
     c2 = idonee.classifica(osm, ctx)
     assert c2["classe"] == "idonea_da_confermare"
-    # fasce del Codice della strada per le strade di tipo C (regola nuova, solo informazione)
-    assert not any(i["id"] == "naz_fascia_extraurbana_secondaria" for i in c["informazioni"])   # SP31 a 119 m
+    # fasce del Codice della strada per le strade di tipo B e C: dal 18/12/2026 strato igm_fasce_stradali, non più regole
+    assert not any(i["id"].startswith("naz_fascia_extraurbana") for i in c["informazioni"])
 
 
 # ------------------------------------------------------------------------------------------------ registro e testi
@@ -159,9 +161,9 @@ def test_registro_e_regole():
         assert s["licenza"] == "ODbL 1.0" and s["mostrabile"] is True and s["fonte_ufficiale"] is True
         assert s["modulo"] == "strati_infrastrutture_igm" and FV.modulo(s["modulo"]) is not None
         assert s["effetto"] == reg[osm]["effetto"] and s["gruppo"] == reg[osm]["gruppo"]
-    # 18/12/2026: «non ufficiale» finché Paolo non decide; la prova controlla solo che i quattro id vadano insieme
+    # decisione di Paolo del 18/12/2026: il DBSN è fonte ufficiale per la V4 (nessun id igm_* tra i non ufficiali)
     nu = (idonee.carica_regole().get("fonti") or {}).get("non_ufficiali", [])
-    assert len({i in nu for i in ("igm_autostrade", "igm_strade_principali", "igm_ferrovie", "igm_aeroporti")}) == 1
+    assert not {"igm_autostrade", "igm_strade_principali", "igm_ferrovie", "igm_aeroporti"} & set(nu)
     from fv_vincoli import allegati
     t = allegati.testi()
     assert {"enac_igm", "fasce_strade_igm"} <= {v["id"] for v in t["verifica"]}
@@ -179,3 +181,14 @@ def test_elenco_province_dalla_pagina_vera():
 def test_costruisci_senza_zip(tmp_path, monkeypatch):
     monkeypatch.delenv("FV_VINCOLI_DBSN_ZIP", raising=False)
     assert "errore" in I.costruisci(tmp_path)
+
+
+def test_dbsn_fonte_ufficiale_decisione_18_12(dati):
+    """Decisione di Paolo del 18/12/2026: con il DBSN il terreno a ~37 m dall'A14 è «idonea» (criterio certo, fonte
+    ufficiale); gli elementi del DBSN presi da OpenStreetMap restano non ufficiali (prova sopra)."""
+    assert _igm_ufficiale()
+    ctx = {"regione": "Marche", "potenza_kwp": 900, "cer": True, "dati": dati}
+    osm = es("autostrade", fonte="OpenStreetMap", licenza="ODbL 1.0")      # lo strato che il DBSN sostituisce
+    c = idonee.classifica(RG.applica(I.valuta(T_A14, ctx) + [osm], FV.registro(), ctx), ctx)
+    k = next(x for x in c["criteri"] if x["id"] == "naz_l2_autostrade")
+    assert k["fonte_ufficiale"] is True and k["livello"] == "certa" and c["classe"] == "idonea"

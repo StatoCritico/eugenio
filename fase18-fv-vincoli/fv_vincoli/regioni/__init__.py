@@ -452,6 +452,9 @@ def costruisci_tutti(nome_modulo: str, raccogli: dict, dest: Path, solo: list[st
     for s in strati_modulo(nome_modulo):
         if solo and s["id"] not in solo:
             continue
+        if s.get("archivi"):         # 18/12/2026: strato senza archivio proprio (legge quelli di altri strati)
+            esito[s["id"]] = "nessun archivio proprio: legge " + ", ".join(s["archivi"])
+            continue
         f = raccogli.get(s["id"])
         if f is None:
             esito[s["id"]] = "nessun adattatore"
