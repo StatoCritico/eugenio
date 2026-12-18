@@ -355,10 +355,8 @@ for nome, col, righe, crs, g in impianti._tabelle(sys.argv[1]): print(nome, crs,
 
 e, se i nomi non sono fra i candidati, aggiungerli in `idro/regole.toml` (`[impianti.iarhp.colonne]` ecc.).
 
-**Numeri di Terna**: scaricare il PDF https://download.terna.it/terna/03_IMPIANTI%20DI%20GENERAZIONE_new_8def475d1d0fd18.pdf
-(il 18/12/2026 il workspace di Claude non ha potuto leggerlo), cercare la tabella del numero di impianti idroelettrici per
-regione del 2025 e scrivere una riga per regione in `idro/terna_impianti_idro_2025.csv` (`regione,impianti_idro`; nomi
-come Terna, Bolzano e Trento anche separati). Solo numeri letti dal PDF, mai stime. Poi commit nel repository.
+**Numeri di Terna**: già in `idro/terna_impianti_idro_2025.csv` (Tabella 22 dei Dati statistici 2025, colonna IDRICA,
+letta il 18/12/2026: 4.946 impianti; Emilia-Romagna 225). Solo per l'elaborazione della copertura.
 
 **Atlaimpianti** (GSE): quando il servizio torna, guardare che cosa si può scaricare (formato, campi, condizioni d'uso),
 salvare un campione vero in `tests/campioni/`, scrivere `leggi_atlaimpianti` su quel formato e mettere `attivo = true` in
@@ -520,7 +518,7 @@ energia(durata, de, salto_m, *, mensili=None, q_progetto=None, r=None, rendiment
    ogni richiesta viene rifiutata.
 4. Sempre nella scheda **Download** scegli: *System version* 5.0, *Variable* «River discharge in the last 6 hours» e
    l'area statica «Upstream area», un anno, un mese e un giorno qualunque, *Format* NetCDF, poi **Show API request
-   code**: controlla che i nomi coincidano con quelli di `idro/regole_portate.toml` (`variabile`,
+   code**: controlla che i nomi coincidano con quelli di `idro/regole.toml` (`variabile`,
    `variabile_area_monte`, `system_version`, `data_format`, `download_format`, sezione `[portate]` di
    `idro/regole.toml`). Se uno è diverso, scrivimelo (o correggilo nel TOML): quello dell'area a monte (`upstream_area_v5_0`) è ricavato dagli esempi ECMWF ed è il più
    incerto.
