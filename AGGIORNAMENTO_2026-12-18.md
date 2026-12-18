@@ -107,7 +107,8 @@ mese, giorno e ora, e lo scarico EFAS (passo 9) sarebbe fallito subito. Prima de
    FINE
    ```
    Atteso: le cartelle `hybas`, `Reg01012026_g`, `reticolo_er`, `ci_er`; in `iarhp` e `polimi` i file di Zenodo.
-   Mandami l'elenco dei file di `iarhp` e `polimi` (i lettori vanno controllati sulle colonne vere).
+   *(Fatto da Paolo alle 22:27; strutture controllate alle 22:32: lettori corretti nella #68, da installare prima
+   del passo degli impianti.)*
 9. **[Server] Rete dei fiumi, prima una prova sul Savio (~3 minuti)**:
 
    ```bash

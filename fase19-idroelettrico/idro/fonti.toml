@@ -36,7 +36,7 @@ url = "https://doi.org/10.5281/zenodo.14040971"
 licenza = "CC BY 4.0"
 attribuzione = "Galletti, A., Zarghami Dastjerdi, S., Majone, B. (2025): Comprehensive inventory of large hydropower systems in the Italian Alpine Region, Earth Syst. Sci. Data 17, 3353–3373, https://doi.org/10.5194/essd-17-3353-2025 (CC BY 4.0)"
 mostrabile = true
-note = "338 grandi impianti alpini con serbatoi, prese e centrali collegati monte–valle (QMAX, deflusso minimo). Zenodo non raggiungibile dal workspace di Claude: nomi delle colonne da controllare sul file vero (regole.toml [impianti.iarhp])."
+note = "338 centrali alpine con 156 serbatoi e 690 prese collegati monte–valle (Q_MAX, deflusso minimo mensile, curve quota–volume). Si legge IAR-HP.xlsx (record 15056372, struttura controllata sul file vero il 18/12/2026); dd.csv (raster delle direzioni di drenaggio), shapefile e TIFF del record non si usano."
 
 [[fonte]]
 id = "polimi_idro"
@@ -45,7 +45,7 @@ url = "https://doi.org/10.5281/zenodo.14006948"
 licenza = "CC BY 4.0"
 attribuzione = "Italian Hydropower Programmable Plants Database v2, Politecnico di Milano, https://doi.org/10.5281/zenodo.14006948 (CC BY 4.0)"
 mostrabile = true
-note = "Un file XLSX; completa salto e volume dei serbatoi. Autori e nomi delle colonne da controllare sulla pagina Zenodo e sul file vero (regole.toml [impianti.polimi])."
+note = "Un file XLSX, foglio «List of Plants» (196 impianti programmabili: HDAM, HPHS); completa potenza, salto e volume dei serbatoi. Struttura controllata sul file vero il 18/12/2026."
 
 [[fonte]]
 id = "gse_atlaimpianti"

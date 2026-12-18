@@ -350,3 +350,90 @@ def test_comandi_registrati():
     a = ap.parse_args(["impianti", "--jrc", "scarica", "--osm", "x.json"])
     assert a.jrc == "scarica" and callable(a.funzione)
     assert ap.parse_args(["impianti-osm", "--uscita", "o.json"]).tasselli == 0.0
+
+
+# ------------------------------------------------------------------------------- IAR-HP e PoliMi: struttura vera
+# Intestazioni e prime righe copiate dai file veri scaricati da Paolo il 18/12/2026 (IAR-HP Zenodo record 15056372,
+# PoliMi record 14006948); i valori delle righe sono quelli del file, ridotti alle colonne che servono.
+def _xlsx(percorso, fogli):
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.remove(wb.active)
+    for nome, righe in fogli.items():
+        ws = wb.create_sheet(nome)
+        for r in righe:
+            ws.append(r)
+    wb.save(percorso)
+
+
+def _iarhp_vero(cartella):
+    cartella.mkdir(parents=True, exist_ok=True)
+    nodi = [["ID_NODE", "X_Coord", "Y_Coord", "Z_Coord", "Name", "Type", "Basin", "Province", "Region", "#link_down",
+             "ID_DOWN1", "#link_up", "ID_UP1", "ID_UP2", "#plt_ref", "ID_ref1", "ID_ref2"],
+            [1, 624142, 5132727, 1804.1, "Pian Palù", "R", "NOCE", "TRENTO", "TAA", 1, 2, None, None, None, None, None, None],
+            [2, 624742, 5133557, 1797.78, "Presa_palu - OP1", "I", "NOCE", "TRENTO", "TAA", 1, 3, 1, 1, None, None, None, None],
+            [3, 626282, 5135347, 1893.27, "Presa_palu - OP2", "I", "NOCE", "TRENTO", "TAA", 1, 4, 1, 2, None, None, None, None],
+            [4, 626636.83, 5136076.39, 1846.2, "Presa_palu - OP3", "I", "NOCE", "TRENTO", "TAA", 1, 13, 1, 3, None, None, None, None],
+            [13, 629997, 5136097, None, "Cogolo 1&2", "P", "NOCE", "TRENTO", "TAA", None, None, 2, 4, None, 2, 1, 9],
+            [14, 650000, 5131000, 700.0, "Nodo strano", "X", "NOCE", "TRENTO", "TAA", None, None, None, None, None, None, None, None]]
+    plt = [["ID_NODE", "X_Coord", "Y_Coord", "Name", "Type", "Basin", "Province", "Region", "#link_up", "ID_UP1", "ID_UP2",
+            "#plt_ref", "ID_ref1", "ID_ref2", "Subtype", "Subtype_2", "H", "H2", "PSH", "W_inst (MW)"],
+           [13, 629997, 5136097, "Cogolo 1&2", "P", "NOCE", "TRENTO", "TAA", 2, 4, 12, 2, 1, 9, "R", "R", 1200, 1200, "NO", 59.8]]
+    itk = [["ID_NODE", "X_Coord", "Y_Coord", "Z_Coord", "Name", "Type", "Basin", "Province", "Region", "#link_down",
+            "ID_DOWN1", "#link_up", "ID_UP1", "ID_UP2", "Q_MAX [m^3s^-1]"],
+           [2, 624742, 5133557, 1797.78, "Presa_palu - OP1", "I", "NOCE", "TRENTO", "TAA", 1, 3, 1, 1, None, 3]]
+    res = [["ID_NODE", "X_Coord", "Y_Coord", "Name", "Type", "Basin", "Province", "Region", "#link_down", "ID_DOWN1",
+            "H_maxinv", "H_maxreg", "H_minreg", "H_work", "Q_work", "Q_spill", "H_zero", "H_AVG", "E_AVG", "Q_AVG", "ndisc",
+            "h1", "v1", "h2", "v2", "h3", "v3"],
+           [1, 624142, 5132727, "Pian Palù", "R", "NOCE", "TRENTO", "TAA", 1, 2, 1801, 1800, 1752, 1795.2, 6, 80.7, 1776,
+            567.6, 71.6, 1.8349, 3, 1740, 0, 1745, 0.049587, 1750, 0.22314]]
+    mef = [["ID_NODE", "Name", "Type"] + ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
+           [2, "Presa_palu - OP1", "I", 0.00611808, 0.00505205, 0.00460792, 0.00440519, 0.01434879, 0.06326301, 0.03696629,
+            0.02212946, 0.01706919, 0.01671662, 0.01197333, 0.00732101]]
+    _xlsx(cartella / "IAR-HP.xlsx", {"Nomenclature": [[None] * 5], "IAR-HP": nodi, "RES_data": res, "PLT_data": plt,
+                                     "ITK_data": itk, "Q_MEF": mef})
+    # gli altri file del record non vanno letti: dd.csv è un raster ASCII di direzioni di drenaggio (545 MB nel vero)
+    (cartella / "dd.csv").write_text("north: 5248019.77\nsouth: 4833248.55\nrows: 2\ncols: 3\n2 3 2\n1 8 8\n")
+    return cartella
+
+
+def test_iarhp_file_vero(tmp_path):
+    el = I.leggi_iarhp(_iarhp_vero(tmp_path / "iarhp"))
+    d = _per_id(el)
+    assert len(el) == 6 and {d[k]["tipo"] for k in "1234"} == {"serbatoio", "presa"}
+    assert d["13"]["tipo"] == "centrale" and d["14"]["tipo"] == "opera_idraulica"
+    c = d["13"]["attributi"]
+    assert c["potenza_mw"] == 59.8 and c["salto_m"] == 1200 and {"verso": "monte", "id": "4"} in c["collegato_a"]
+    assert d["13"]["lon"] == pytest.approx(10.69, abs=0.01) and d["13"]["lat"] == pytest.approx(46.36, abs=0.01)   # Cogolo di Peio
+    p = d["2"]["attributi"]
+    assert p["qmax_m3s"] == 3 and p["dmv_m3s"] == pytest.approx(0.00440519) and len(p["dmv_mensile_m3s"]) == 12
+    assert p["collegato_a"][0] == {"verso": "valle", "id": "3"}
+    r = d["1"]["attributi"]
+    assert r["volume_mm3"] == pytest.approx(0.22314) and r["q_media_m3s"] == pytest.approx(1.8349) and r["quota_m"] == 1804.1
+
+
+def test_prese_in_catena_fino_alla_centrale(tmp_path):
+    el = I.leggi_iarhp(_iarhp_vero(tmp_path / "iarhp"))
+    tutti = [{**e["attributi"], **{k: e[k] for k in ("fonte", "id_fonte", "chiave", "tipo", "lon", "lat")}} for e in el]
+    per_id = {(x["fonte"], x["id_fonte"]): x for x in tutti}
+    centrale = per_id[("iarhp", "13")]
+    prese = I._prese_a_monte(centrale, tutti, per_id)
+    assert sorted(x["id_fonte"] for x in prese) == ["1", "2", "3", "4"]    # OP3, OP2, OP1 e il serbatoio Pian Palù
+
+
+def test_polimi_file_vero(tmp_path):
+    f = tmp_path / "Italian Hydropower Programmable Plants Database v2.xlsx"
+    _xlsx(f, {"List of Plants": [
+        ["type", "id", "region", "name", "installed_capacity_[MW]", "pumping_[MW]", "Latitude", "Longitude", "Head_[m]",
+         "volume_[Mm3]", "storage_capacity_[GWh]", "pypsa_id", "Capacity_source", "Head_source", "Volume_source",
+         "Change_hydro_category", None],
+        ["HPHS", "H10", 1, "Chiotas entracque", 1064, 1184, 44.1775758, 7.4165053, 1022, 30.18, 16.86, 831, None,
+         "wikipedia", "MIT", None, None],
+        ["HDAM", "H1001", 4, "Pracomune", 42, 35.6, 46.5478079, 11.0070771, 357.6, 12.8, 10.85, 3234, None, "alperia",
+         "MIT", None, None]],
+        "Region codes": [["Code", "Region"], [1, "Piemonte"], [2, "Valle d'Aosta"]]})
+    d = _per_id(I.leggi_polimi(f))
+    assert set(d) == {"H10", "H1001"}
+    a = d["H10"]["attributi"]
+    assert d["H10"]["tipo"] == "centrale" and a["potenza_mw"] == 1064 and a["salto_m"] == 1022
+    assert a["volume_mm3"] == 30.18 and a["tipo_impianto"] == "HPHS" and d["H10"]["lat"] == pytest.approx(44.1775758)

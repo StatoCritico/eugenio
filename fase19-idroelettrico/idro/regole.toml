@@ -85,6 +85,10 @@ raggio_aggancio_m = 500.0
 # Claude (Zenodo non raggiungibile): le liste qui sotto sono NOMI CANDIDATI, DA CONTROLLARE SUL FILE VERO. Il comando si
 # ferma e stampa tabelle e colonne trovate se non riconosce id e coordinate: allora si aggiungono qui i nomi giusti.
 [impianti.iarhp]
+# File vero controllato il 18/12/2026 (Zenodo record 15056372): si legge solo IAR-HP.xlsx con il lettore dedicato
+# (impianti._leggi_iarhp_xlsx: foglio «IAR-HP» + PLT_data, ITK_data, RES_data, Q_MEF, Q_RULE; X/Y in EPSG:32632).
+# Le colonne qui sotto servono solo al lettore generico (tabelle CSV, prove).
+file = "IAR-HP.xlsx"
 crs = "EPSG:4326"            # sistema delle colonne lon/lat; se i valori sono in metri si usa crs_metri
 crs_metri = "EPSG:32632"     # da verificare (WGS84 / UTM 32N è il più comune nei dati alpini)
 tipo_predefinito = "centrale"
@@ -119,6 +123,8 @@ restituzione = ["*release*", "*restitu*", "*outlet*"]
 # Italian Hydropower Programmable Plants Database v2 (Politecnico di Milano, Zenodo 10.5281/zenodo.14006948, un XLSX).
 # Come per IAR-HP: nomi candidati DA CONTROLLARE SUL FILE VERO.
 [impianti.polimi]
+# File vero controllato il 18/12/2026: foglio «List of Plants» (type, id, region, name, installed_capacity_[MW],
+# pumping_[MW], Latitude, Longitude, Head_[m], volume_[Mm3]…); i nomi normalizzati coincidono con le liste sotto.
 crs = "EPSG:4326"
 crs_metri = "EPSG:32632"
 tipo_predefinito = "centrale"
