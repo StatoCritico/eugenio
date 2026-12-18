@@ -1,0 +1,139 @@
+# Fase 19 – regole e parametri delle opportunità idroelettriche (contratto § 1).
+# Ogni agente aggiunge le sue sezioni. Valori della proposta del 14/12/2026: quelli non ancora decisi da Paolo hanno la nota
+# «da confermare».
+
+# --------------------------------------------------------------------------------------------- rete di drenaggio (agente B)
+[rete]
+# area drenata minima di un tratto (km²): sotto questa soglia non si traccia il corso d'acqua (proposta; da confermare)
+area_min_km2 = 2.0
+# distanza fra due nodi lungo i tratti (m): quota del profilo reso monotono e area drenata in ogni nodo
+passo_nodi_m = 100.0
+# passo del DTM letto (m): 5 = piena risoluzione dell'HR-DTM-5m; 10 = panoramica del COG (4 volte meno dati e memoria).
+# I bacini troppo grandi per la memoria passano da soli al passo doppio (vedi celle_max).
+risoluzione_m = 5.0
+# celle massime di una finestra (righe × colonne): oltre, il passo raddoppia (≈ 60 milioni ≈ 1,5 GB di memoria in tutto)
+celle_max = 60_000_000
+# margine attorno al bacino letto insieme al bacino (m): serve a trovare dove entrano i bacini a monte
+margine_m = 1000.0
+# distanza massima (m) per trovare il punto d'ingresso di un bacino a monte quando nessuna cella vi scorre direttamente
+raggio_ingresso_m = 300.0
+# aggancio al reticolo regionale: un tratto prende il nome della linea regionale se almeno `quota_snap` dei suoi punti
+# stanno entro `raggio_snap_m`; con --correggi-tracciato la geometria diventa quella regionale (fonte_tracciato)
+raggio_snap_m = 150.0
+quota_snap = 0.6
+# collegamento fra bacini: l'ultimo punto di un tratto si aggancia al tratto del bacino a valle entro questa distanza (m)
+raggio_collegamento_m = 150.0
+# semplificazione della linea dei tratti (m, nel sistema del DTM): metà del passo basta a togliere le scalette dei pixel
+semplifica_m = 2.5
+
+# -------------------------------------------------------------------------------------------- ricerca dei salti (agente B)
+[salti]
+# lunghezza massima della derivazione presa–restituzione (m), lungo il corso d'acqua (proposta; da confermare)
+L_max_m = 2000.0
+# salto lordo minimo di una derivazione (tipo B, m) (proposta; da confermare)
+H_min_m = 3.0
+# salto minimo di un salto esistente (tipo A: gradino o sbarramento, m); le coclee lavorano già da 1 m (da confermare)
+H_min_A_m = 1.0
+# gradino netto: almeno `gradino_min_m` di caduta oltre la pendenza di fondo in non più di `gradino_max_lunghezza_m`
+gradino_min_m = 1.0
+gradino_max_lunghezza_m = 50.0
+# tratto attorno al gradino su cui si misura la pendenza di fondo (mediana delle pendenze dei pixel, m)
+gradino_finestra_fondo_m = 500.0
+# sbarramenti passati come punti: aggancio al nodo più vicino entro questa distanza (m) e salto fra i nodi a monte e a valle
+raggio_sbarramento_m = 200.0
+# rendimento usato solo per ordinare le coppie nella scelta golosa (la potenza vera la calcola energia.py)
+rendimento_ordine = 0.8
+# passo del profilo con un DTM migliore (approfondimento, m)
+passo_profilo_fine_m = 2.0
+
+# ------------------------------------------------------------------------ impianti e derivazioni esistenti (agente D)
+# Decisione di Paolo del 18/12/2026: unione di tutte le fonti (anche dismessi e mulini di OSM), doppioni fusi per distanza e
+# potenza, copertura per regione contro i numeri di Terna.
+[impianti]
+# fusione dei doppioni (solo centrali): distanza massima (m) e differenza di potenza ammessa (frazione della maggiore)
+raggio_fusione_m = 1000.0
+tolleranza_potenza = 0.20
+# se una delle due non ha la potenza: nomi simili (0–1, parole generiche come «centrale» escluse) …
+somiglianza_nomi = 0.6
+# … oppure distanza entro questo raggio (m): stesso punto, stessa centrale
+raggio_senza_potenza_m = 150.0
+# oltre raggio_fusione_m e fino a questa distanza (m) si fondono solo nomi quasi uguali (≥ somiglianza_nomi_lontani) con
+# potenze compatibili: le coordinate del JRC sono a volte a chilometri dalla centrale vera (prova del 18/12/2026: Suviana
+# 5,4 km e Le Piane 7,1 km da OpenStreetMap). Aggiunta dell'agente D alla regola «distanza e potenza»: da confermare.
+raggio_fusione_nomi_m = 10000.0
+somiglianza_nomi_lontani = 0.9
+# generatori OSM (power=generator) entro questa distanza (m) da una centrale OSM (power=plant): parti della stessa centrale
+raggio_generatore_m = 500.0
+# righe JRC di CH, AT, FR, SI tenute se entro questa distanza (km) dal confine italiano (bacini condivisi)
+distanza_confine_km = 20.0
+# coordinate con al più questi decimali: posizione «approssimata»
+decimali_approssimata = 2
+# ordine di priorità dei campi nella fusione (la prima fonte che ha un campo lo dà)
+priorita = ["iarhp", "polimi", "jrc", "gem", "osm"]
+# parole in più da ignorare nel confronto dei nomi (oltre a centrale, idroelettrica, impianto, …)
+parole_vuote = []
+# copertura minima della regione (impianti localizzati / impianti di Terna): sotto, un tratto senza impianti noti è
+# «da verificare» e non «libero» (decisione del 18/12/2026)
+copertura_min = 0.70
+# presa stimata: risalita lungo l'asta principale dalla centrale fino alla quota centrale + salto, al più questa distanza
+risalita_max_m = 15000.0
+# aggancio di centrali e prese alla rete di drenaggio (m)
+raggio_aggancio_m = 500.0
+
+# IAR-HP (Galletti et al., ESSD 2025; Zenodo 10.5281/zenodo.14040971). I file non si sono potuti aprire dal workspace di
+# Claude (Zenodo non raggiungibile): le liste qui sotto sono NOMI CANDIDATI, DA CONTROLLARE SUL FILE VERO. Il comando si
+# ferma e stampa tabelle e colonne trovate se non riconosce id e coordinate: allora si aggiungono qui i nomi giusti.
+[impianti.iarhp]
+crs = "EPSG:4326"            # sistema delle colonne lon/lat; se i valori sono in metri si usa crs_metri
+crs_metri = "EPSG:32632"     # da verificare (WGS84 / UTM 32N è il più comune nei dati alpini)
+tipo_predefinito = "centrale"
+[impianti.iarhp.colonne]
+id = ["ID", "id", "node_id", "NODE_ID", "code", "CODE", "ID_node"]
+nome = ["name", "NAME", "Name", "nome", "NOME"]
+tipo = ["type", "TYPE", "node_type", "Type", "tipo", "category"]
+lon = ["lon", "LON", "Lon", "longitude", "Longitude", "X", "x", "long"]
+lat = ["lat", "LAT", "Lat", "latitude", "Latitude", "Y", "y"]
+potenza_mw = ["P_MW", "power_MW", "Pmax_MW", "capacity_MW", "installed_capacity_MW", "P"]
+potenza_kw = ["P_kW", "power_kW", "Pmax_kW"]
+salto_m = ["H", "head", "head_m", "Hnom", "H_m", "salto"]
+qmax = ["QMAX", "Qmax", "qmax", "Q_max", "Qdes"]
+dmv = ["DMV", "dmv", "MFR", "mfr", "Qmin", "QMIN", "min_flow", "Qeco", "e_flow"]
+volume_mm3 = ["V_Mm3", "volume_Mm3", "Vmax", "VMAX", "volume"]
+quota_m = ["z", "elevation", "quota", "Z", "elev"]
+valle = ["downstream", "DOWNSTREAM", "down", "ID_down", "next", "NEXT", "to", "TO", "downstream_id"]
+monte = ["upstream", "UPSTREAM", "up", "ID_up", "from", "FROM", "upstream_id"]
+sistema = ["system", "SYSTEM", "LHS", "system_id", "sistema"]
+tipo_impianto = ["plant_type", "kind"]
+[impianti.iarhp.tipi]
+serbatoio = ["reservoir", "res", "R", "serbatoio", "lake", "dam"]
+presa = ["intake", "I", "presa", "derivation", "diversion", "withdrawal"]
+centrale = ["power plant", "powerplant", "plant", "HP", "HPP", "PP", "centrale"]
+restituzione = ["release", "outlet", "restituzione", "return", "discharge"]
+[impianti.iarhp.file_tipo]
+serbatoio = ["*reservoir*", "*serbato*", "*dam*"]
+presa = ["*intake*", "*pres*", "*diversion*"]
+centrale = ["*plant*", "*hpp*", "*centrali*", "*centrale*"]
+restituzione = ["*release*", "*restitu*", "*outlet*"]
+
+# Italian Hydropower Programmable Plants Database v2 (Politecnico di Milano, Zenodo 10.5281/zenodo.14006948, un XLSX).
+# Come per IAR-HP: nomi candidati DA CONTROLLARE SUL FILE VERO.
+[impianti.polimi]
+crs = "EPSG:4326"
+crs_metri = "EPSG:32632"
+tipo_predefinito = "centrale"
+[impianti.polimi.colonne]
+id = ["ID", "id", "Plant ID", "plant_id", "Code"]
+nome = ["Name", "name", "Plant name", "Plant", "Nome", "Impianto"]
+lon = ["lon", "Lon", "Longitude", "longitude", "LON", "X"]
+lat = ["lat", "Lat", "Latitude", "latitude", "LAT", "Y"]
+potenza_mw = ["Capacity (MW)", "Power (MW)", "P (MW)", "installed_capacity_MW", "Pmax (MW)", "Capacity_MW"]
+salto_m = ["Head (m)", "head_m", "Head", "H (m)", "Gross head (m)"]
+volume_mm3 = ["Volume (Mm3)", "Storage (Mm3)", "volume_Mm3", "Reservoir volume (Mm3)", "Vmax (Mm3)"]
+qmax = ["Qmax (m3/s)", "Q max (m3/s)", "Design flow (m3/s)"]
+tipo_impianto = ["Type", "type", "Plant type"]
+[impianti.polimi.tipi]
+[impianti.polimi.file_tipo]
+
+# GSE Atlaimpianti: lettore spento finché il servizio non torna (nessun formato inventato; vedi README)
+[impianti.atlaimpianti]
+attivo = false

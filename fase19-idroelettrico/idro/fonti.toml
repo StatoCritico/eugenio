@@ -1,0 +1,66 @@
+# Fase 19 – fonti dei dati (contratto § 1): una tabella [[fonte]] per fonte. Ogni agente aggiunge le sue.
+# mostrabile = true: i dati (o le loro elaborazioni) si possono mostrare in pagina e nella relazione con l'attribuzione.
+
+# ------------------------------------------------------------------- impianti e derivazioni esistenti (agente D)
+[[fonte]]
+id = "jrc_idro"
+nome = "JRC Hydro-power plants database"
+url = "https://github.com/energy-modelling-toolkit/hydro-power-database"
+licenza = "CC BY 4.0"
+attribuzione = "JRC Hydro-power plants database, European Commission – Joint Research Centre (CC BY 4.0)"
+mostrabile = true
+note = "File data/jrc-hydro-power-plant-database.csv al commit 3e8a8378289679073208b39825a99de5ab8b05f5 (18/12/2026): 375 righe italiane (189 HROR, 163 HDAM, 23 HPHS), nessuna sotto 1,5 MW; le 42 righe italiane a 0 MW («Contributo …») sono opere idrauliche; dam_height_m usato come salto nominale. Righe di CH, AT, FR, SI entro 20 km dall'Italia."
+
+[[fonte]]
+id = "gem_idro"
+nome = "Global Energy Monitor – Global Hydropower Tracker"
+url = "https://globalenergymonitor.org/projects/global-hydropower-tracker/"
+licenza = "CC BY 4.0"
+attribuzione = "Global Energy Monitor, Global Hydropower Tracker (CC BY 4.0)"
+mostrabile = true
+note = "Dall'archivio della fase 18 gem_impianti.sqlite (tipo «idro»), o dai file Excel di GEM. Soglia del tracker 75 MW (più il foglio «Below Threshold»). Annunciati, in pre-costruzione, sospesi e annullati esclusi; dismessi come tipo «dismesso»."
+
+[[fonte]]
+id = "osm_idro"
+nome = "OpenStreetMap – centrali idroelettriche, dighe, traverse, mulini"
+url = "https://www.openstreetmap.org/copyright"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0)"
+mostrabile = true
+note = "Da Overpass (ovp.dresel.systems, overpass-api.de): power=plant/generator idroelettrici, waterway=dam|weir, man_made=watermill (anche disused/abandoned/ruins), disused/abandoned:power idroelettrici. Archivio separato impianti_osm.sqlite (ODbL), come la fase 18."
+
+[[fonte]]
+id = "iarhp"
+nome = "IAR-HP – Italian Alpine Region HydroPower"
+url = "https://doi.org/10.5281/zenodo.14040971"
+licenza = "CC BY 4.0"
+attribuzione = "Galletti, A., Zarghami Dastjerdi, S., Majone, B. (2025): Comprehensive inventory of large hydropower systems in the Italian Alpine Region, Earth Syst. Sci. Data 17, 3353–3373, https://doi.org/10.5194/essd-17-3353-2025 (CC BY 4.0)"
+mostrabile = true
+note = "338 grandi impianti alpini con serbatoi, prese e centrali collegati monte–valle (QMAX, deflusso minimo). Zenodo non raggiungibile dal workspace di Claude: nomi delle colonne da controllare sul file vero (regole.toml [impianti.iarhp])."
+
+[[fonte]]
+id = "polimi_idro"
+nome = "Italian Hydropower Programmable Plants Database v2 (Politecnico di Milano)"
+url = "https://doi.org/10.5281/zenodo.14006948"
+licenza = "CC BY 4.0"
+attribuzione = "Italian Hydropower Programmable Plants Database v2, Politecnico di Milano, https://doi.org/10.5281/zenodo.14006948 (CC BY 4.0)"
+mostrabile = true
+note = "Un file XLSX; completa salto e volume dei serbatoi. Autori e nomi delle colonne da controllare sulla pagina Zenodo e sul file vero (regole.toml [impianti.polimi])."
+
+[[fonte]]
+id = "gse_atlaimpianti"
+nome = "GSE – Atlaimpianti"
+url = "https://atla.gse.it/atlaimpianti/project/Atlaimpianti_Internet.html"
+licenza = "riproduzione ammessa citando la fonte (GSE)"
+attribuzione = "Fonte: GSE S.p.A., Atlaimpianti"
+mostrabile = true
+note = "In attesa: il servizio oggi non risponde. Lettore predisposto e spento (regole.toml [impianti.atlaimpianti] attivo = false); nessun formato inventato."
+
+[[fonte]]
+id = "terna_impianti_2025"
+nome = "Terna – Dati statistici 2025, Impianti di generazione"
+url = "https://download.terna.it/terna/03_IMPIANTI%20DI%20GENERAZIONE_new_8def475d1d0fd18.pdf"
+licenza = "uso per elaborazioni con citazione («Fonte: Terna S.p.A.»)"
+attribuzione = "Fonte: Terna S.p.A., Dati statistici 2025 – Impianti di generazione"
+mostrabile = false
+note = "Solo il numero di impianti idroelettrici per regione, in idro/terna_impianti_idro_2025.csv, per calcolare la copertura (elaborazione). I numeri grezzi non si mostrano."

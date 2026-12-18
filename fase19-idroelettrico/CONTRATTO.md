@@ -50,6 +50,11 @@ CREATE VIRTUAL TABLE nodi_rt USING rtree(id, minx, maxx, miny, maxy);
 - Profilo **monotono** (mai in salita verso valle) prima di cercare i salti; i gradini netti (≥ 1 m in ≤ 50 m) restano
   segnati come possibili salti esistenti (tipo A).
 - Soglia dei tratti: area drenata ≥ `area_min_km2` (predefinito 2 km²).
+- Aggiunte dell'agente B (18/12/2026): tabella `gradini (id, tratto, lon, lat, progressiva_m, salto_m, eccesso_m,
+  lunghezza_m, quota_monte_m, quota_valle_m)` con i gradini netti (tipo A) e tabella `bacini (hybas_id, next_down,
+  area_km2, apporto_km2, n_tratti, risoluzione_m, secondi, data)` con i bacini fatti (ripresa) e il passo del DTM usato.
+  Il nodo alla confluenza è il primo del tratto a valle (`progressiva_m` = 0). Lettura e salti: `idro.salti`
+  (`leggi_rete`, `cerca_salti`, `profilo`; firme nel README, § «Rete di drenaggio e salti»).
 
 ### 2.2 `portate_efas.sqlite` – portate e curve di durata (agente C)
 
@@ -74,6 +79,12 @@ Formato degli archivi della fase 18 (`elementi` + `elementi_rt`, vedi `fase18-fv
 `fonte`, `id_fonte`, `potenza_mw`, `salto_m`, `tipo_impianto` (HROR/HDAM/HPHS), `posizione` (esatta | approssimata),
 `collegato_a` (id del nodo a monte/valle quando la fonte lo dà, es. IAR-HP), `licenza`.
 Più la tabella `copertura (regione TEXT PRIMARY KEY, localizzati INTEGER, terna INTEGER, quota REAL)`.
+
+Aggiunta dell'agente D (18/12/2026): come la fase 18, OpenStreetMap (ODbL) sta in un archivio a parte,
+`impianti_osm.sqlite` (stesso formato, senza righe in `copertura`); i suoi doppioni hanno `doppione_di` = `chiave`
+(`<fonte>:<id_fonte>`) dell'impianto di `impianti.sqlite`. L'unione senza doppioni la fa `idro.impianti.vicini`; la
+copertura conta le centrali dell'unione. Altri attributi: `chiave`, `fonti`, `regione`, `campi_da`, `osm`. Firme nel
+README, § «Impianti esistenti».
 
 ## 3. Motore dello scouting (`idro.scouting.analizza`)
 
