@@ -5,6 +5,7 @@
 > ombre e fotovoltaico, psicrometria e trattamento dell'aria con il clima orario del comune, indici dei prezzi
 > dell'energia, costi energetici della sanità. Sito in italiano; servizio
 > sperimentale. Ultimo aggiornamento:
+> 18/12/2026 (release v2026.12.18, sito ?v=20261218a: Valutazione vincoli FV con oltre cento strati regionali nuovi, fascia di polizia idraulica, infrastrutture dal DBSN dell'IGM, linea AT e stazione RTN più vicine, registro normativo /api/fv-vincoli/norme; indicatore FTTH per comune /api/banda-larga/{codici}, solo a video). Prima,
 > 16/12/2026 b (release v2026.12.16b, sito ?v=20261216b: in Modelli 3D falde lette dal rilievo sugli isolati). Prima,
 > 16/12/2026 a (release v2026.12.16, sito ?v=20261216a: in Modelli 3D altezze e forme dei tetti dal DSM IRIDE dell'ASI spente; fonte_lidar iride_hrdem non più usata). Prima,
 > 10/12/2026 k (release v2026.12.10o, sito ?v=20261210k: in Modelli 3D spigoli di edifici e tetti segnati). Prima,
