@@ -342,16 +342,16 @@ collegamenti = [
 
 [[regione]]
 nome = "Molise"
-verificata = "02/12/2026 (piano paesaggistico e bacino, fonti in parte secondarie), 30/11/2026 (legge)"
-affidabilita = "piano paesaggistico da relazioni ufficiali di procedimenti VIA e da una sentenza costituzionale; Autorità di bacino da atti dell'Autorità; stato della legge da fonte secondaria"
-legge_aree_idonee = "Nessuna legge: la Giunta ha approvato nel 2026 una proposta di legge sulle aree idonee scritta sull'art. 11-bis (fonte secondaria). Valgono le aree idonee statali."
-stato_legge = "progetto di legge"
+verificata = "18/12/2026 (legge, BURM n. 75), 02/12/2026 (piano paesaggistico e bacino, fonti in parte secondarie)"
+affidabilita = "piano paesaggistico da relazioni ufficiali di procedimenti VIA e da una sentenza costituzionale; Autorità di bacino da atti dell'Autorità; legge letta sul bollettino (copia del BURM n. 75 del 24/11/2026)"
+legge_aree_idonee = "L.R. 24/11/2026 n. 14 «Disposizioni per l'individuazione delle ulteriori aree idonee, lo sviluppo sostenibile delle energie rinnovabili e la tutela del territorio» (BURM n. 75 del 24/11/2026; abroga la L.R. 22/2009): ulteriori aree idonee le aree di crisi industriale complessa, i poli industriali e i distretti produttivi, i beni pubblici inutilizzati, le aree agricole dichiarate disponibili o non coltivabili e, per il FV, le aree agricole entro 350 m dai loro confini (art. 3); non sono ulteriori aree idonee i beni tutelati e 500 m attorno (art. 5); restano le fasce di rispetto della L.R. 23/2014 «riformate» dall'art. 6 c. 2: 2 km dai SIC, 3 km dalle ZPS, aree tratturali con 1 km per lato (portata da chiarire: il testo non dice a quali impianti e procedure si applichino); con pericolosità idrogeologica elevata o molto elevata la domanda va respinta (art. 25). La cartografia delle aree idonee è prevista entro un anno (art. 33 c. 5): non ancora pubblicata. EuGEnio non applica ancora questi criteri regionali."
+stato_legge = "in vigore dal 25/11/2026 (art. 39); testo letto sulla copia del BURM n. 75 del 24/11/2026"
 ricorsi = "nessuno"
 paesaggio = "Piano territoriale paesistico-ambientale regionale formato dagli otto Piani territoriali paesistico-ambientali di area vasta (PTPAAV, L.R. 01/12/1989 n. 24), approvati nei primi anni '90, anteriori al Codice; nessun piano paesaggistico copianificato ai sensi dell'art. 143 trovato."
 bacino = "Autorità di bacino distrettuale dell'Appennino meridionale (Biferno, Fortore, Trigno, Saccione, Volturno). Vigenti: PAI delle ex Autorità di bacino interregionali e regionali e PGRA del distretto; il 18/12/2025 presa d'atto delle mappe aggiornate del PGRA ai soli fini comunitari. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
 salvaguardia = "Nessun piano distrettuale adottato in salvaguardia trovato."
 autorita_bacino = "Autorità di bacino distrettuale dell'Appennino meridionale"
-ancora_da_verificare = "elenco ed estremi dei PTPAAV su una fonte regionale; stato della copianificazione con il Ministero; data e numero della proposta di legge"
+ancora_da_verificare = "elenco ed estremi dei PTPAAV su una fonte regionale; stato della copianificazione con il Ministero; eventuale impugnazione della L.R. 14/2026 (termine di 60 giorni dalla pubblicazione); pubblicazione della cartografia delle aree idonee (art. 33 c. 5)"
 collegamenti = [
   { testo = "Distretto dell'Appennino meridionale", url = "https://www.distrettoappenninomeridionale.it" },
 ]
@@ -1382,3 +1382,121 @@ rischio = "Zona agricola o eccezioni non accertate"
 testo = "certificato di destinazione urbanistica (CDU) e verifica della titolarità prima del FV a terra"
 chi = "Comune"
 effetto = "segnala"
+
+# ---- 18/12/2026, agente sud-adriatico ----
+# Abruzzo, Molise, Campania: dati regionali che EuGEnio non legge (licenza chiusa, servizio non raggiungibile, dato non
+# pubblicato). Ricerca e indirizzi nella sezione «Abruzzo, Molise, Campania» del README della fase 18.
+[[verifica]]
+id = "abr_geoportale_nc"
+regioni = ["Abruzzo"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Piano regionale paesistico, vincoli paesaggistici, tratturi e linee elettriche del Geoportale dell'Abruzzo"
+motivo = "Il Geoportale della Regione Abruzzo pubblica il PRP (ed. 2004), i vincoli ex L. 1497/1939 e ex L. 431/1985 (fasce fluviali e lacuali, boschi, fasce altimetriche), i tratturi, l'idrografia e le linee elettriche con la «Licenza regionale», che è la CC BY-NC 3.0 (uso non commerciale): EuGEnio non li usa e resta sulla cartografia nazionale dei beni del Codice."
+chi = "Regione Abruzzo, Servizio Pianificazione territoriale e Paesaggio; Soprintendenza ABAP competente"
+chiedere = "zone del PRP, vincoli paesaggistici e tratturi sul terreno (o licenza d'uso aperta dei dati del Geoportale)"
+
+[[verifica]]
+id = "abr_tratturi"
+regioni = ["Abruzzo"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Tratturi (rete tratturale e Piano speciale territoriale dei tratturi)"
+motivo = "I tratturi sono beni culturali vincolati (D.M. 15/06/1976 e D.M. 22/12/1983) e il PRP li classifica come zone di interesse archeologico; la Regione ha avviato il Piano speciale territoriale dei tratturi (avviso sul BURA del 16/06/2026). La carta regionale è in CC BY-NC 3.0 e Vincoli in Rete non è completa: in Puglia il PPTR esclude gli impianti sui tratturi e nell'area di rispetto (100 m dai reintegrati, 30 m dagli altri), in Basilicata il PPR li tratta come beni culturali (condiziona, «prudente» esclude)."
+chi = "Soprintendenza ABAP competente; Regione Abruzzo, Servizio Pianificazione territoriale e Paesaggio"
+chiedere = "sedime tratturale reintegrato e non reintegrato e fasce di rispetto vicino al terreno"
+
+[[verifica]]
+id = "abr_vincolo_idrogeologico"
+regioni = ["Abruzzo"]
+strati = ["vincolo_idrogeologico"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico"
+motivo = "Nessun perimetro regionale con licenza aperta trovato (il Geoportale usa la CC BY-NC 3.0)."
+chi = "{comune}; Regione Abruzzo, Servizio foreste e parchi"
+chiedere = "se il terreno è nel vincolo idrogeologico"
+
+[[verifica]]
+id = "abr_siti_contaminati"
+regioni = ["Abruzzo"]
+strati = ["siti_bonifica"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati e potenzialmente contaminati"
+motivo = "L'anagrafe regionale (D.G.R. 59/2022 e aggiornamenti, L.R. 45/2007) è pubblicata come elenco nelle delibere, senza perimetri aperti."
+chi = "Regione Abruzzo, Servizio Gestione rifiuti e bonifiche; ARTA Abruzzo"
+chiedere = "procedimenti di bonifica aperti sul terreno o vicino"
+
+[[verifica]]
+id = "mol_tratturi"
+regioni = ["Molise"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Tratturi del Molise (demanio tratturale e fascia di 1 km)"
+motivo = "I tratturi sono beni culturali vincolati e demanio regionale (L.R. 9/1997, R.R. 1/2003); la L.R. 14/2026 (art. 6 c. 2 lett. c) richiama le aree tratturali con una fascia di 1 km per lato. Il servizio cartografico regionale (servizi.geo.regione.molise.it, WMS «Attività turistico-ricreative e beni culturali») non rispondeva il 18/12/2026 e non dichiara una licenza: EuGEnio non legge i tratturi del Molise. In Puglia il PPTR esclude gli impianti sui tratturi e nell'area di rispetto, in Basilicata il PPR li tratta come beni culturali."
+chi = "Regione Molise, Servizio Demanio tratturi; Soprintendenza ABAP del Molise"
+chiedere = "sedime tratturale e distanza del terreno dal tratturo (fascia di 1 km della L.R. 14/2026)"
+
+[[verifica]]
+id = "mol_ptpaav"
+regioni = ["Molise"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Piani territoriali paesistico-ambientali di area vasta (PTPAAV)"
+motivo = "Gli otto PTPAAV (L.R. 24/1989) e i «vincoli sovraordinati» sono solo nel WMS regionale del 2012 (servizi.geo.regione.molise.it), che non rispondeva il 18/12/2026 e non dichiara una licenza per i dati."
+chi = "Regione Molise, Servizio Tutela e valorizzazione del paesaggio; Soprintendenza ABAP del Molise"
+chiedere = "ambito del PTPAAV, classe di tutela e norme sul terreno"
+
+[[verifica]]
+id = "mol_vincolo_idrogeologico"
+regioni = ["Molise"]
+strati = ["vincolo_idrogeologico"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico (e art. 25 della L.R. 14/2026)"
+motivo = "Nessun perimetro aperto trovato. Con la L.R. 14/2026 (art. 25), nelle aree con vincoli idrogeologici e pericolosità elevata o molto elevata la domanda va respinta."
+chi = "{comune}; Regione Molise, Servizio fitosanitario, tutela della montagna e delle foreste"
+chiedere = "se il terreno è nel vincolo idrogeologico e con quale pericolosità"
+
+[[verifica]]
+id = "mol_cartografia_idonee"
+regioni = ["Molise"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Cartografia delle ulteriori aree idonee della L.R. 14/2026"
+motivo = "La Giunta deve censire le aree idonee e pubblicarne la cartografia entro un anno (art. 33 c. 5): al 18/12/2026 non è pubblicata. Aree di crisi industriale complessa, poli industriali, beni pubblici inutilizzati e aree agricole dichiarate disponibili non sono dati aperti."
+chi = "Regione Molise (struttura competente per l'energia)"
+chiedere = "se il terreno è in un'ulteriore area idonea della L.R. 14/2026"
+
+[[verifica]]
+id = "mol_siti_contaminati"
+regioni = ["Molise"]
+strati = ["siti_bonifica"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati e potenzialmente contaminati"
+motivo = "Nessuna anagrafe regionale con perimetri o coordinate aperte trovata."
+chi = "Regione Molise (bonifiche); ARPA Molise"
+chiedere = "procedimenti di bonifica aperti sul terreno o vicino"
+
+[[verifica]]
+id = "cam_ppr"
+regioni = ["Campania"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Piano paesaggistico regionale in formazione e Piano territoriale regionale (PTR 2008)"
+motivo = "I servizi del PPR sul server della Regione (cartella «PPR») chiedono un accesso riservato e il vecchio portale del PTR (sit2.regione.campania.it) non risponde: EuGEnio legge solo i beni del Codice dalla cartografia nazionale. Gli strati «Campania vincoli» pubblicati su ArcGIS Online da un account di Terna non sono una fonte regionale e non si usano."
+chi = "Regione Campania, Direzione generale Governo del territorio (pianificazione paesaggistica); Soprintendenza ABAP competente"
+chiedere = "beni paesaggistici, piani paesistici d'ambito o PUT vigenti e prescrizioni sul terreno"
+
+[[verifica]]
+id = "cam_siti_contaminati"
+regioni = ["Campania"]
+strati = ["siti_bonifica"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati e potenzialmente contaminati (Piano regionale di bonifica)"
+motivo = "L'anagrafe e il censimento dei siti potenzialmente contaminati del Piano regionale di bonifica sono pubblicati come tabelle PDF (D.G.R. 831/2017 e aggiornamenti) e i servizi dell'ARPAC chiedono un accesso riservato: EuGEnio non li legge."
+chi = "Regione Campania, UOD Bonifiche; ARPAC"
+chiedere = "procedimenti di bonifica aperti sul terreno o vicino"

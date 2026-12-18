@@ -933,3 +933,19 @@ condizione = {}
 stato = "incerta"
 fonte = "https://www.cortecostituzionale.it/scheda-ricorso/2025/48"
 verificata = "2026-12-01"
+
+# ---- 18/12/2026, agente sud-adriatico ----
+# Molise: L.R. 24/11/2026 n. 14 (BURM n. 75 del 24/11/2026), letta sulla copia del bollettino firmato (il sito della
+# Regione non rispondeva dal workspace). Cartografia delle aree idonee non ancora pubblicata (art. 33 c. 5): solo
+# informazione, nessuna regola «idonea» regionale (al più «idonea da confermare» quando ci sarà la cartografia).
+[[regola]]
+id = "mol_lr14_informa"
+codice = "L.R. Molise 24/11/2026 n. 14, artt. 3, 5, 6, 25, 33"
+ambito = "Molise"
+tipo = "informa"
+testo = "Legge regionale sulle ulteriori aree idonee in vigore dal 25/11/2026: aree di crisi industriale complessa, poli industriali e distretti produttivi, beni pubblici inutilizzati, aree agricole dichiarate disponibili o non coltivabili e, per il FV, aree agricole entro 350 m dai confini delle aree industriali e di crisi (art. 3). Restano le fasce della L.R. 23/2014 riformate dall'art. 6 c. 2 (2 km dai SIC, 3 km dalle ZPS, aree tratturali con 1 km per lato) e, con vincoli idrogeologici e pericolosità elevata o molto elevata, la domanda va respinta (art. 25). La cartografia delle aree idonee è attesa entro un anno (art. 33 c. 5): EuGEnio non applica ancora questi criteri."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/11/BURM_75_20261124_ES.pdf"
+verificata = "2026-12-18"
+nota = "Testo letto sulla copia del BURM n. 75 del 24/11/2026 (documento firmato digitalmente). Termine per l'eventuale impugnazione del Governo: 60 giorni dalla pubblicazione."
