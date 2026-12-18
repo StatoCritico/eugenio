@@ -1794,3 +1794,31 @@ nella stessa area convenzionale del rispettivo ospedale (AC001E00771 Ceccarini, 
 Ravenna la linea MT di OSM attraversa il terreno («segnala»); a Coriano la cabina più vicina è Riccione
 (e-distribuzione, 1,6 km) e la linea DBTR non ha corrispondenza in OSM (nota del caso peggiore). Prove nuove in
 `tests/test_prova_ausl_2026_12_04.py` (13 in tutto) e `fase4-server/tests/test_fv_vincoli.py`.
+
+## Registro normativo FER (18/12/2026)
+
+Decisione di Paolo del 18/12/2026 (opzione A). `fv_vincoli/norme.toml` elenca, un `[[atto]]` per atto, **solo estremi e
+link** (nessuna interpretazione: le sintesi restano in `allegati.toml`): ente, tipo, numero, data, pubblicazione
+(BUR/G.U. con numero), entrata in vigore, titolo ufficiale, link ufficiale (`url_copia` se si ha solo una copia non
+ufficiale), `verificato` (data o «da confermare»), stato (in vigore / impugnata / in attesa del BUR / progetto di legge
+/ abrogata), prossima scadenza con la fonte, regole collegate (`tos_*`, `pug_*`, `umb_*`…) e voce dell'Allegato 1.
+Le regioni senza legge né progetto (Lazio, Campania, Basilicata) stanno in `[[senza_atto]]`.
+
+- Atti nazionali: D.Lgs. 190/2024 (artt. 11-bis e 12), D.L. 175/2025, L. 4/2026, D.Lgs. 178/2025, DM 21/06/2024, DM MASE
+  n. 291 dell'08/09/2026 (saturazione delle reti: estremi solo da fonti secondarie, «da confermare»).
+- Verificati il 18/12/2026 sulle pagine ufficiali: G.U./Normattiva per gli atti nazionali (tranne il DM 291), BURP per
+  la Puglia, Demetra/BURERT per l'Emilia-Romagna (L.R. 15/2026: BURERT n. 281 del 27/10/2026), schede dei ricorsi della
+  Corte costituzionale per l'Umbria. Umbria: udienza del 17/11/2026 sui ricorsi 48/2025 e 11/2026, **nessuna sentenza
+  depositata al 18/12/2026** (l'ord. 189/2026 riguarda solo l'intervento di un terzo). Marche: PdL 73 approvata il
+  15/12/2026, «in attesa del BUR» (sito del Consiglio non raggiungibile da qui: «da confermare»). Liguria: termine per
+  l'impugnazione scaduto il 06/12/2026, esito del Consiglio dei ministri da confermare. Il resto mantiene la data delle
+  ricerche precedenti o «da confermare».
+- Scadenze (art. 127 Cost., 60 giorni dalla pubblicazione): `norme.scadenze()`.
+- `norme.py` (solo libreria standard): `atti()`, `per_regione()`, `per_regola()`, `scadenze()`, `per_allegato()`.
+- Allegato 1: `allegati.legislazione()` aggiunge la chiave `norme`; i testi verificati non cambiano (prova:
+  `legislazione(..., con_norme=False)` dà lo stesso risultato senza la chiave). Nel PDF due tabelle «Atti regionali» e
+  «Atti nazionali» dopo «leggi e piani» (`fv_vincoli_relazione.blocchi_norme`; prova sui blocchi in
+  `fase4-server/tests/test_fv_vincoli_norme.py`).
+- Rotta `GET /api/fv-vincoli/norme?regione=&scadenze=true`; nella pagina la sezione «Norme regionali e scadenze»
+  (`fv_vincoli.js`, `normeRegionali`), prima delle verifiche non fatte.
+- Prove: `tests/test_registro_normativo.py` (forma dei dati, tutte le 20 regioni, collegamenti alle regole, Allegato 1).

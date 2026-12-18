@@ -179,6 +179,10 @@ elaborazioni**, mai il file). Il raggio si può cambiare (1–50 km).
 ## 8. Rotte (agente E)
 
 - `GET  /api/fv-vincoli/info` → strati disponibili (dal registro + presenza degli archivi), versione.
+- `GET  /api/fv-vincoli/norme?regione=<nome>&scadenze=true` → registro normativo FER (18/12/2026, `fv_vincoli/norme.toml`):
+  `{disponibile, regione, atti[], nazionali[], senza_atto, verificato[, scadenze[]]}`; ogni atto con `estremi`, `oggetto`,
+  `stato`, `entrata_in_vigore`, `url`, `verificato`, `scadenza {data, cosa, fonte}`, `regole`. Solo estremi, nessuna
+  interpretazione. L'analisi lo riporta anche in `allegati.legislazione.norme`.
 - `GET  /api/fv-vincoli/particella?comune=<nome o istat o belfiore>&sezione=&foglio=&particella=` → GeoJSON della particella.
 - `GET  /api/fv-vincoli/particella/punto?lon=&lat=` → particella che contiene il punto.
 - `POST /api/fv-vincoli/analisi` `{"particelle": [{comune, sezione, foglio, particella}…] | "geometria": GeoJSON,

@@ -8,6 +8,9 @@ regione del terreno; i testi e le voci stanno in `allegati.toml` (dati separati 
   e stato, ricorsi, piano paesaggistico, piani di bacino vigenti e adottati in salvaguardia, Autorità di bacino, data di
   verifica e affidabilità del testo); valore legale delle cartografie usate nell'analisi (ufficiale, in salvaguardia,
   ricognitivo, tecnico, indizio, amministrativo) dal campo `valore_legale` del registro o dalle regole di `allegati.toml`.
+  Dal 18/12/2026 (registro normativo, opzione A) la chiave `norme` aggiunge gli estremi degli atti della regione e
+  nazionali letti da `norme.toml` (numero, data, bollettino, stato, prossima scadenza, link ufficiale): i testi
+  verificati di `allegati.toml` restano com'erano.
 - **Allegato 2 – Verifiche non fatte automaticamente** (`verifiche`): strati «non disponibili» con il motivo e a chi
   chiedere, controlli senza dati aperti, dati con copertura parziale, criteri che dipendono dal progetto o dalla
   proprietà, letture e stime di EuGEnio da confermare; ogni voce secondo la regione e secondo l'esito (`[[verifica]]`
@@ -160,7 +163,17 @@ def valore_legale(sid: str, strato: dict | None, esito: dict | None = None, d: d
     return {"classe": "tecnico", "testo": ""}
 
 
-def legislazione(esito: dict, strati=None, d: dict | None = None) -> dict:
+def norme_allegato(regione: str) -> dict | None:
+    """Estremi degli atti dal registro normativo (`norme.toml`, 18/12/2026) per la regione e nazionali; None se il
+    registro non c'è o non si legge (l'Allegato 1 resta com'era)."""
+    try:
+        from .norme import per_allegato
+        return per_allegato(regione)
+    except Exception:   # noqa: BLE001
+        return None
+
+
+def legislazione(esito: dict, strati=None, d: dict | None = None, con_norme: bool = True) -> dict:
     d = d or testi()
     per_id = _registro(strati)
     reg = nome_regione(esito.get("regione") or ((esito.get("comune") or {}).get("regione") if isinstance(esito.get("comune"), dict) else ""))
@@ -198,7 +211,8 @@ def legislazione(esito: dict, strati=None, d: dict | None = None) -> dict:
             "collegamenti": [dict(c) for c in t.get("collegamenti") or []], "cartografie": cart,
             "nazionale": {"titolo": naz.get("titolo", ""), "paragrafi": list(naz.get("paragrafi") or []),
                           "collegamenti": [dict(c) for c in naz.get("collegamenti") or []], "verificata": naz.get("verificata", "")},
-            "data_verifica": d.get("data_verifica", "")}
+            "data_verifica": d.get("data_verifica", ""),
+            **({"norme": n} if con_norme and (n := norme_allegato(reg)) else {})}
 
 
 # ---------------------------------------------------------------------------------------------- Allegato 2

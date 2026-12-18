@@ -192,6 +192,11 @@ def test_analisi_relazione_e_collegamento(browser, base):
     assert "Pendenza del terreno" in testo and pg.locator(".barra-pendenza .fascia-pendenza").count() >= 5
     assert pg.locator(".barra-pendenza .oltre-soglia").count() >= 1 and "oltre la soglia: tolta dall'area utile" in testo
     assert "Producibilità stimata" in testo and "non sostituisce un calcolo di producibilità" in testo and "30° verso sud" in testo
+    # 18/12/2026: «Norme regionali e scadenze» (registro normativo, dati di prova), prima delle verifiche non fatte
+    nr = pg.locator("#norme-regionali")
+    assert "Norme regionali e scadenze" in nr.text_content() and "L.R. di prova" in nr.text_content()
+    assert nr.locator("a[href='https://www.example.org/']").count() >= 1 and "Atti nazionali" in nr.text_content()
+    assert pg.evaluate("() => { const a = document.getElementById('norme-regionali'), b = document.getElementById('verifiche-non-fatte'); return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }")
     allegati = pg.locator("#allegati-relazione").text_content()
     assert "Allegato 4 – Registro dei rischi" in allegati and "Condizione per procedere" in allegati and "registro dei rischi" in allegati
     assert cl.evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(0, 121, 107)"

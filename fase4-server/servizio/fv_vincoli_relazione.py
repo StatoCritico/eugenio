@@ -826,6 +826,36 @@ def _allegati_esito(esito: dict) -> dict | None:
         return None
 
 
+def _riga_norma(a: dict) -> list[str]:
+    sc = a.get("scadenza") or {}
+    scad = " – ".join(x for x in (sc.get("data"), sc.get("cosa")) if x) or "–"
+    if sc.get("fonte") and scad != "–":
+        scad += f" (fonte: {sc['fonte']})"
+    ver = a.get("verificato") or "da confermare"
+    link = a.get("url") or a.get("url_copia") or ""
+    return [a.get("estremi", ""), a.get("stato", ""), scad, f"{link} (verificato: {ver})" if link else f"verificato: {ver}"]
+
+
+def blocchi_norme(n: dict | None) -> list:
+    """Allegato 1, dal 18/12/2026: estremi degli atti della regione e nazionali dal registro normativo (norme.toml),
+    senza interpretazioni; nulla se il registro non c'è (allegati di una versione precedente)."""
+    if not n:
+        return []
+    out = []
+    righe = [_riga_norma(a) for a in n.get("atti") or []]
+    if righe:
+        out.append(R.Tabella(titolo=f"Atti regionali: estremi, stato e prossima scadenza (registro al {n.get('verificato') or '–'})",
+                             intestazioni=["Atto", "Stato", "Prossima scadenza", "Testo ufficiale"], righe=righe))
+    elif n.get("senza_atto"):
+        s = n["senza_atto"]
+        out.append(R.Paragrafo(testo=f"Registro degli atti: {s.get('nota', '')} (verificato il {s.get('verificato', '')})."))
+    naz = [_riga_norma(a) for a in n.get("nazionali") or []]
+    if naz:
+        out.append(R.Tabella(titolo="Atti nazionali: estremi e stato", intestazioni=["Atto", "Stato", "Prossima scadenza", "Testo ufficiale"],
+                             righe=naz))
+    return out
+
+
 def _collegamenti(cs: list) -> list[str]:
     return [f"{c.get('testo')}: {c.get('url')}" for c in cs or [] if str(c.get("url") or "").startswith("http")]
 
@@ -862,6 +892,7 @@ def sezioni_allegati(esito: dict) -> list[R.Sezione]:
     b.append(R.ChiaveValore(titolo=f"{reg}: leggi e piani", voci=[R.Voce(chiave=v["tema"], valore=v["testo"]) for v in g["voci"]]))
     if g.get("note"):
         b.append(R.Elenco(voci=list(g["note"])))
+    b.extend(blocchi_norme(g.get("norme")))
     if g.get("cartografie"):
         righe = []
         for c in g["cartografie"]:

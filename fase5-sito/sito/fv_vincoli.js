@@ -299,7 +299,11 @@
       verifiche_non_fatte: VERIFICHE,
       allegati: { versione: "prova", regione: "Emilia-Romagna",
         legislazione: { titolo: "Allegato 1 – Nota sulla legislazione regionale", regione: "Emilia-Romagna", verificata: "prova", affidabilita: "dati di prova",
-          voci: [{ tema: "Legge regionale sulle aree idonee", testo: "L.R. di prova (prova)" }], cartografie: [{ classe: "ufficiale", strati: [{ nome: "Parco di prova", trovato: true }] }] },
+          voci: [{ tema: "Legge regionale sulle aree idonee", testo: "L.R. di prova (prova)" }], cartografie: [{ classe: "ufficiale", strati: [{ nome: "Parco di prova", trovato: true }] }],
+          // 18/12/2026: registro normativo (prova)
+          norme: { regione: "Emilia-Romagna", verificato: "prova", senza_atto: null,
+            atti: [{ id: "prova_lr", estremi: "L.R. di prova 01/01/2026 n. 1 (BUR di prova)", oggetto: "Legge di prova", stato: "in vigore", entrata_in_vigore: "02/01/2026", url: "https://www.example.org/", verificato: "prova", scadenza: { data: "01/03/2026", cosa: "scadenza di prova", fonte: "prova" }, altre_scadenze: [] }],
+            nazionali: [{ id: "prova_naz", estremi: "D.Lgs. di prova", oggetto: "", stato: "in vigore", url: "", verificato: "da confermare", scadenza: { data: "", cosa: "", fonte: "" }, altre_scadenze: [] }] } },
         verifiche: { titolo: "Allegato 2 – Verifiche non fatte automaticamente", voci: VERIFICHE.map((x) => ({ categoria: "dati_non_aperti", categoria_nome: "Controlli senza dati aperti", voce: x.voce, motivo: x.come, chi: x.chi })) },
         licenze: { titolo: "Allegato 3 – Nota sulle licenze", licenza: "CC BY-SA 4.0", asterisco: true, testo_licenza: "licenza di prova", aggregati: [{ nome: "Elaborazione su dati Terna (prova)", licenza: "dati Terna: solo elaborazioni", motivo: "decisione del 20/11/2026 (prova)" }], non_mostrati: [], note: [] },
         // 10/12/2026: Allegato 4 – Registro dei rischi (prova)
@@ -819,6 +823,27 @@
     const ul = h("ul"); ((d && d.verifiche_non_fatte) || VERIFICHE).forEach((x) => { const li = h("li"); li.append(h("b", null, x.voce), `: ${x.come} – ${x.chi}.`); ul.appendChild(li); });
     v.appendChild(ul); box.appendChild(v);
   }
+  // 18/12/2026 (decisione di Paolo, opzione A): «Norme regionali e scadenze» – atti della regione del terreno e nazionali dal
+  // registro normativo (fv_vincoli/norme.toml, nell'analisi in allegati.legislazione.norme): solo estremi, stato, prossima
+  // scadenza e link ufficiali, nessuna interpretazione
+  function normeRegionali(box, d) {
+    const n = d && d.allegati && d.allegati.legislazione && d.allegati.legislazione.norme; if (!n) return;
+    const s = h("section", "norme-regionali"); s.id = "norme-regionali"; s.setAttribute("aria-label", "Norme regionali e scadenze");
+    s.appendChild(h("h3", null, "Norme regionali e scadenze"));
+    s.appendChild(h("p", "aiuto", `Regione del terreno: ${n.regione || "non riconosciuta"}. Estremi degli atti, stato e prossima scadenza nota, dal registro di EuGEnio${n.verificato ? ` (aggiornato al ${n.verificato})` : ""}: fa fede il testo ufficiale.`));
+    const link = (a) => { const u = a.url || a.url_copia; if (!u) return `verificato: ${a.verificato || "da confermare"}`;
+      const x = h("a", null, a.url ? "testo ufficiale" : "copia non ufficiale"); x.href = u; x.rel = "noopener"; x.target = "_blank";
+      const sp = h("span"); sp.append(x, ` (verificato: ${a.verificato || "da confermare"})`); return sp; };
+    const scad = (a) => { const sc = a.scadenza || {}, t = [sc.data, sc.cosa].filter(Boolean).join(" – ");
+      const altre = (a.altre_scadenze || []).map((x) => `${x.data} – ${x.cosa}`); return [t, ...altre].filter(Boolean).join("; ") || "–"; };
+    const righe = (xs) => xs.map((a) => [a.estremi + (a.oggetto ? ` – «${a.oggetto}»` : ""), h("span", `stato-norma stato-norma-${String(a.stato || "").replace(/\W+/g, "-")}`, a.stato || "–"), scad(a), link(a)]);
+    s.appendChild(h("h4", null, `Atti della regione${n.regione ? ` ${n.regione}` : ""}`));
+    if ((n.atti || []).length) s.appendChild(R.tabella(["Atto", "Stato", "Prossima scadenza", "Testo"], righe(n.atti), { titolo: `Atti della regione ${n.regione || ""}` }));
+    else s.appendChild(h("p", "aiuto", n.senza_atto ? `Nessun atto regionale sulle aree idonee: ${n.senza_atto.nota} (verificato il ${n.senza_atto.verificato}).` : "Nessun atto regionale nel registro per questa regione."));
+    if ((n.nazionali || []).length) s.appendChild(h("h4", null, "Atti nazionali"));
+    if ((n.nazionali || []).length) s.appendChild(R.tabella(["Atto", "Stato", "Prossima scadenza", "Testo"], righe(n.nazionali), { titolo: "Atti nazionali" }));
+    box.appendChild(s);
+  }
   // D9 (decisione di Paolo, 02/12/2026): i tre allegati della relazione anche nella pagina, in un riquadro a scomparsa
   // (legislazione regionale, verifiche non fatte automaticamente, licenze); testi da fv_vincoli/allegati.toml
   function allegatiPagina(box, d) {
@@ -1022,6 +1047,7 @@
     gruppiDomanda(b, d, L, "intorno");
     producibilitaPagina(b, d);
 
+    normeRegionali(box, d);
     verificheNonFatte(box, d);
     allegatiPagina(box, d);
     // fonti e avvertenza
