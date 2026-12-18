@@ -1794,3 +1794,41 @@ nella stessa area convenzionale del rispettivo ospedale (AC001E00771 Ceccarini, 
 Ravenna la linea MT di OSM attraversa il terreno («segnala»); a Coriano la cabina più vicina è Riccione
 (e-distribuzione, 1,6 km) e la linea DBTR non ha corrispondenza in OSM (nota del caso peggiore). Prove nuove in
 `tests/test_prova_ausl_2026_12_04.py` (13 in tutto) e `fase4-server/tests/test_fv_vincoli.py`.
+
+## Toscana, Marche e Lazio: lacune dei vincoli FV (18/12/2026)
+
+Agente `centro`, ramo `claude/2026-12-18-lac-centro`. Solo strati (nessuna regola delle aree idonee: quelle delle Marche
+stanno nel ramo `claude/2026-12-16-marche-aree-idonee`). Ricerca fatta il 18/12/2026 dai servizi delle Regioni.
+
+| id | fonte | licenza (dove è dichiarata) | effetto norma / prudente | sostituisce |
+|---|---|---|---|---|
+| `tos_pit_136`, `tos_pit_142_acque` (a, b, c), `tos_pit_142_montagne` (d, e), `tos_pit_142_boschi` (g), `tos_pit_142_umide` (i), `tos_pit_142_archeo` (m) | Geoscopio, archivio unico del PIT con valenza di piano paesaggistico: https://www502.regione.toscana.it/geoscopio/download/piano_paesaggistico/progetto_qgis/INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z (236 MB; solo gli shapefile vigenti) | **CC BY-SA 4.0** (`licenza_ccbysa.pdf` nell'archivio; la scheda RNDT r_toscan:80e3b644-… dice «CC BY»: vale la più restrittiva), mostrabili | condiziona / esclude (legge) | i rispettivi `paesaggio_*` |
+| `tos_vincolo_idrogeologico` | Geoscopio, https://www502.regione.toscana.it/geoscopio/download/tematici/rd3267_1923/rd3267_1923.zip (mosaico provinciale 2007, EPSG:3003 senza .prj: lo scrive l'adattatore) | **CC BY 4.0** (`licenza_ccby_40.pdf` nell'archivio; RNDT r_toscan:ad806fa8-…), mostrabile | condiziona / condiziona | `vincolo_idrogeologico` |
+| `mrc_reticolo` | Regione Marche, repertorio: https://static.regione.marche.it/Portals/0/Paesaggio_Territorio_Urbanistica/Cartografia/Banche_dati/Idrografia-2019-Reticolo.zip (99.533 corsi d'acqua, 2.201 canali, EPSG:7792) | **CC BY 4.0** (pagina del repertorio), mostrabile | segnala, fascia 10 m (R.D. 523/1904 art. 96 f) | `reticolo_polizia_idraulica` (da aggiungere all'unione) |
+| `lzo_ptpr_136`, `lzo_ptpr_142_acque`, `_montagne`, `_boschi`, `_usi_civici`, `_umide`, `_archeo` | GeoServer del geoportale del Lazio (https://geoportale.regione.lazio.it/geoserver/ows), PTPR Tavola B | **non dichiarata** (GeoNode «not_specified», vincolo d'uso «Unico vincolo: nominare la fonte del dato»): solo elaborazioni | condiziona / esclude | i rispettivi `paesaggio_*` |
+| `lzo_ptpr_134c` | idem, beni identitari tipizzati (art. 134 c. 1 lett. c) | idem | condiziona / esclude | – |
+| `lzo_acque_pubbliche` | idem, acque pubbliche (linee della Tavola B) | idem | segnala, fascia 10 m | `reticolo_polizia_idraulica` (da aggiungere all'unione) |
+| `lzo_dbgt_elettrodotti` | idem, DBGT 2014 «Tratto di linea della rete elettrica» (451.678 tratti, senza tensione) | idem | segnala (vicino 50 m) | – |
+
+Note tecniche: il GeoServer del Lazio arrotonda le coordinate a 4 decimali (in EPSG:4326 ~10 m): si chiede EPSG:25833 e si
+trasforma. `static.regione.marche.it` non manda l'intermedio GlobalSign: aggiunto in `fv_vincoli/certificati/`. L'archivio
+7z del PIT si apre con `py7zr` (in `requirements.txt`) o, se manca, con il comando `7z`.
+
+**Non fatto, voci nell'Allegato 2** (`allegati.toml`, in fondo): Toscana – reticolo di gestione L.R. 79/2012
+(`tos_reticolo_lr79`: pubblicato solo come allegato delle delibere su regione.toscana.it, che risponde 403 ai programmi;
+resta lo strato nazionale da OpenStreetMap); Marche – PPAR e beni paesaggistici (`mrc_ppar`), vincolo idrogeologico,
+siti contaminati (nessun dato aperto); Lazio – aree idonee (nessuna legge né cartografia regionale il 18/12/2026),
+vincolo idrogeologico, siti contaminati; `lzo_licenza_geoportale` spiega perché gli strati del Lazio non si mostrano.
+Elettrodotti: Toscana (solo nei DBT provinciali in 7z, non fatto) e Marche (la CTR 2019 ha solo i tralicci) restano
+agli strati nazionali.
+
+**Sul server**:
+
+    cd /srv/energia/eugenio/fase18-fv-vincoli && . .venv/bin/activate && pip install 'py7zr>=0.20'
+    python -m fv_vincoli scarica --modulo regioni.toscana     # tutti gli strati toscani (anche i tre del 10/12)
+    python -m fv_vincoli scarica --modulo regioni.marche
+    python -m fv_vincoli scarica --modulo regioni.lazio       # 451.678 tratti di elettrodotti: ~1 ora
+
+Prove: `tests/test_centro.py` (11 + 1 saltata finché lo strato nazionale del reticolo non è unito), su campioni veri
+(Toscana, Marche) e su risposte del Lazio con struttura vera e valori sintetici. `test_regioni_t3b.py`: Marche e Lazio
+fra le regioni ammesse.

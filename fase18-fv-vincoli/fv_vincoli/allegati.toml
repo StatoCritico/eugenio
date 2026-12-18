@@ -1382,3 +1382,88 @@ rischio = "Zona agricola o eccezioni non accertate"
 testo = "certificato di destinazione urbanistica (CDU) e verifica della titolarità prima del FV a terra"
 chi = "Comune"
 effetto = "segnala"
+
+# ---- 18/12/2026, agente centro ----
+# Lacune dei vincoli FV in Toscana, Marche e Lazio: dati che non sono aperti o non si trovano (ricerca del 18/12/2026,
+# README della fase 18, sezione «Toscana, Marche e Lazio: lacune dei vincoli FV (18/12/2026)»). Senza `strati`: la
+# voce generica dello strato nazionale «non disponibile» resta (la prova test_allegati.py::test_fonti_regionali_fuori_regione
+# la vuole per le Marche); queste dicono a chi chiedere nella regione.
+[[verifica]]
+id = "tos_reticolo_lr79"
+regioni = ["Toscana"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Reticolo idrografico e di gestione della L.R. 79/2012 (fascia di 10 m)"
+motivo = "Il reticolo ufficiale della Toscana (L.R. 79/2012, aggiornato ogni anno dal Consiglio regionale) è pubblicato solo come allegato delle delibere sul sito della Regione, che non si può leggere in modo automatico (verifica del 18/12/2026): EuGEnio usa i corsi d'acqua di OpenStreetMap, indicativi. Entro 10 m dai corsi d'acqua del reticolo valgono i divieti del R.D. 523/1904 e della L.R. 41/2018."
+chi = "Genio civile della Regione Toscana competente per territorio e Consorzio di bonifica"
+chiedere = "presenza di corsi d'acqua del reticolo L.R. 79/2012 entro 10 m dal terreno e distanza dal ciglio di sponda o dal piede dell'argine"
+
+[[verifica]]
+id = "mrc_ppar"
+regioni = ["Marche"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "PPAR e beni paesaggistici regionali delle Marche"
+motivo = "Il Piano paesistico ambientale regionale (1989) e i suoi sottosistemi non sono pubblicati come dato aperto (verifica del 18/12/2026 sul repertorio cartografico e sui servizi WMS/WFS della Regione): per i beni paesaggistici EuGEnio usa la cartografia nazionale del Ministero, ricognitiva."
+chi = "Regione Marche (settore paesaggio) e {comune} (piano regolatore adeguato al PPAR)"
+chiedere = "ambiti di tutela del PPAR e beni paesaggistici (artt. 136 e 142 del Codice) sul terreno"
+
+[[verifica]]
+id = "mrc_vincolo_idrogeologico"
+regioni = ["Marche"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico (Marche)"
+motivo = "Le aree con vincolo idrogeologico (R.D.L. 3267/1923) non sono pubblicate come dato regionale aperto (verifica del 18/12/2026)."
+chi = "{comune} o Unione montana competente"
+chiedere = "attestazione del vincolo idrogeologico sul terreno"
+
+[[verifica]]
+id = "mrc_siti_contaminati"
+regioni = ["Marche"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Anagrafe dei siti contaminati (Marche)"
+motivo = "L'anagrafe regionale dei siti da bonificare non ha perimetri aperti (verifica del 18/12/2026): non si sa se il terreno è in un sito oggetto di bonifica, che per legge è area idonea (D.Lgs. 190/2024 art. 11-bis)."
+chi = "Regione Marche (bonifiche) e ARPAM"
+chiedere = "presenza del terreno nell'anagrafe dei siti contaminati o potenzialmente contaminati"
+
+[[verifica]]
+id = "lzo_aree_idonee"
+regioni = ["Lazio"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Aree idonee regionali del Lazio"
+motivo = "Il 18/12/2026 il Lazio non ha una legge regionale sulle aree idonee né una cartografia pubblicata: valgono solo le aree idonee della legge nazionale (D.Lgs. 190/2024 art. 11-bis)."
+chi = "Regione Lazio (Direzione Ambiente, transizione energetica) e {comune}"
+chiedere = "eventuali aree idonee o non idonee individuate dopo il 18/12/2026"
+
+[[verifica]]
+id = "lzo_vincolo_idrogeologico"
+regioni = ["Lazio"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico (Lazio)"
+motivo = "Le aree con vincolo idrogeologico (R.D.L. 3267/1923) non sono nel geoportale regionale come dato aperto (verifica del 18/12/2026)."
+chi = "{comune} (ufficio del vincolo idrogeologico, delegato dalla Regione)"
+chiedere = "attestazione del vincolo idrogeologico sul terreno"
+
+[[verifica]]
+id = "lzo_siti_contaminati"
+regioni = ["Lazio"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Anagrafe dei siti contaminati (Lazio)"
+motivo = "L'anagrafe regionale dei siti da bonificare non è nel geoportale come dato aperto (verifica del 18/12/2026)."
+chi = "Regione Lazio (bonifiche) e ARPA Lazio"
+chiedere = "presenza del terreno nell'anagrafe dei siti contaminati o potenzialmente contaminati"
+
+[[verifica]]
+id = "lzo_licenza_geoportale"
+regioni = ["Lazio"]
+quando = ["trovato:lzo_*"]
+categoria = "letture"
+voce = "Strati del geoportale del Lazio usati solo per le elaborazioni"
+motivo = "Il geoportale della Regione Lazio non dichiara una licenza (solo «nominare la fonte del dato»): PTPR, acque pubbliche ed elettrodotti si usano per i calcoli, ma la geometria non si mostra; fa fede la Tavola B del PTPR consultata sul geoportale."
+chi = "Regione Lazio (geoportale e pianificazione paesaggistica)"
+chiedere = "conferma dei beni paesaggistici della Tavola B del PTPR sul terreno"
