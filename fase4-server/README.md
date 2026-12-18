@@ -2139,3 +2139,20 @@ Decisione di Paolo del 18/12/2026 (opzione A). Modulo `servizio/banda_larga.py`,
   di colonna più probabili (`ALIAS`); la prova del file per comune usa un CSV **sintetico**. Vero è solo il campione del
   catalogo (`tests/campioni/agcom_catalogo_grid20_2026.json`). Nota: il catalogo ha già rilevazioni fino al 05/10/2026
   (3Q26), più nuove del rapporto 4Q25.
+
+### Protezione della coda LiDAR (11/12/2026)
+
+Il 10/12 sera la coda delle celle LiDAR di Padova è rimasta ferma (nessuna cella rifatta finché non si è riavviata l'api):
+il filo in sottofondo era bloccato su una cella. Paolo, 11/12: «aggiungi anche la protezione alla coda». In
+`servizio/edifici_osm.py`:
+
+- il filo della coda segna la cella in lavoro e da quando (`_in_lavoro`);
+- un **guardiano** (filo `lidar-guardiano`, ogni minuto) e ogni `accoda_lidar` chiamano `controlla_coda_lidar()`: se la
+  cella dura più di `LIDAR_PST_LAVORO_MAX_S` (900 s, nel `.env` se serve) la coda riparte con un filo nuovo. Un filo
+  Python non si può fermare: quello bloccato resta dov'è, ma la sua **generazione** scade e, se un giorno si sblocca, esce
+  senza prendere altre celle;
+- la cella bloccata esce dalla coda e non si riprova prima di `LIDAR_PST_RIPROVA_ORE`; nel registro dell'api la riga
+  `LiDAR <provincia> <cella>: bloccata da N s, coda ripartita con un filo nuovo`;
+- se il filo della coda è morto con celle in attesa, il guardiano lo riavvia.
+
+Prove: `test_coda_bloccata_riparte`, `test_cella_bloccata_non_torna_subito_in_coda` in `tests/test_edifici_dbsn.py`.

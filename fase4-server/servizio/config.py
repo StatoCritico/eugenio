@@ -249,6 +249,10 @@ LIDAR_PST = os.environ.get("LIDAR_PST", "true").lower() not in ("false", "0", "n
 LIDAR_PST_TETTO_ORA = int(os.environ.get("LIDAR_PST_TETTO_ORA", "60"))      # celle misurate all'ora per tutto il sito
 LIDAR_PST_CODA_MAX = int(os.environ.get("LIDAR_PST_CODA_MAX", "40"))        # celle in attesa al massimo
 LIDAR_PST_RIPROVA_ORE = float(os.environ.get("LIDAR_PST_RIPROVA_ORE", "24"))  # dopo un errore si riprova la cella dopo
+# (11/12/2026, Paolo: «aggiungi anche la protezione alla coda») una cella che dura più di tanti secondi è considerata
+# bloccata (il 10/12 sera la coda di Padova è rimasta ferma finché non si è riavviata l'api): la coda riparte con un filo
+# nuovo e la cella bloccata si riprova dopo LIDAR_PST_RIPROVA_ORE
+LIDAR_PST_LAVORO_MAX_S = float(os.environ.get("LIDAR_PST_LAVORO_MAX_S", "900"))
 # (30/11/2026, tappa 4) altezze GHSL GHS-BUILT-H del JRC (edifici3d/ghsl.py): ultimo gradino prima dei 9 m per le sagome
 # DBSN (colonna h_ghsl), regionali al volo e OSM al volo, se il raster è sul server. GHSL=false le spegne.
 GHSL = os.environ.get("GHSL", "true").lower() not in ("false", "0", "no", "spento")
