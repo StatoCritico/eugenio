@@ -1853,10 +1853,8 @@ scarico di SCT-Outil chiede una registrazione con codice fiscale; le linee elett
 
 **Comandi sul server** (host, venv della fase 18):
 
-    cd /srv/energia/eugenio/fase18-fv-vincoli      # o la cartella del repository sull'host
-    python -m fv_vincoli.regioni.liguria scarica --dest /srv/energia/dati/fv_vincoli
-    python -m fv_vincoli.regioni.piemonte scarica --dest /srv/energia/dati/fv_vincoli --tmp /srv/lavoro/fv_vincoli_tmp
-    # in alternativa: python -m fv_vincoli scarica --modulo regioni.piemonte (e regioni.liguria)
+    cd ~/energia/fase18-fv-vincoli && FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp .venv/bin/python -m fv_vincoli.regioni.liguria scarica --dest /srv/energia/dati/fv_vincoli > ~/liguria.txt 2>&1; tail -20 ~/liguria.txt
+    cd ~/energia/fase18-fv-vincoli && FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp .venv/bin/python -m fv_vincoli.regioni.piemonte scarica --dest /srv/energia/dati/fv_vincoli --tmp /srv/lavoro/fv_vincoli_tmp > ~/piemonte.txt 2>&1; tail -20 ~/piemonte.txt
 
 Tempi e pesi stimati: Liguria 15–30 min (reticolo ~200.000 tratti, ZLS ~5.300 particelle), archivi ~150 MB in tutto;
 Piemonte 30–60 min (BDTRE a ~600 tessere, boschi 158 MB da scaricare), archivi ~400–600 MB (boschi e reticolo i più
