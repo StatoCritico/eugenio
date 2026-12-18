@@ -50,6 +50,11 @@ CREATE VIRTUAL TABLE nodi_rt USING rtree(id, minx, maxx, miny, maxy);
 - Profilo **monotono** (mai in salita verso valle) prima di cercare i salti; i gradini netti (≥ 1 m in ≤ 50 m) restano
   segnati come possibili salti esistenti (tipo A).
 - Soglia dei tratti: area drenata ≥ `area_min_km2` (predefinito 2 km²).
+- Aggiunte dell'agente B (18/12/2026): tabella `gradini (id, tratto, lon, lat, progressiva_m, salto_m, eccesso_m,
+  lunghezza_m, quota_monte_m, quota_valle_m)` con i gradini netti (tipo A) e tabella `bacini (hybas_id, next_down,
+  area_km2, apporto_km2, n_tratti, risoluzione_m, secondi, data)` con i bacini fatti (ripresa) e il passo del DTM usato.
+  Il nodo alla confluenza è il primo del tratto a valle (`progressiva_m` = 0). Lettura e salti: `idro.salti`
+  (`leggi_rete`, `cerca_salti`, `profilo`; firme nel README, § «Rete di drenaggio e salti»).
 
 ### 2.2 `portate_efas.sqlite` – portate e curve di durata (agente C)
 
