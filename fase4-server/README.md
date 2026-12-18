@@ -2068,6 +2068,32 @@ parte dell'archivio comune dopo l'approvazione nella pagina interna.
 - Prove: `tests/test_analisi.py` (2: senza modulo tutto «non disponibile», con un modulo finto scritto nel test la sola
   analisi pronta risponde e le chiavi interne non escono).
 
+## Opportunità idroelettriche: rotte `/api/idro` (fase 19, 18/12/2026, agente F)
+
+File: `servizio/idro.py` (rotte, area, limiti, rete elettrica per H10, economia, strati), `servizio/idro_relazione.py`
+(relazione PDF e Word sul modello di `fv_vincoli_relazione.py`), `servizio/idro_fer_x.toml` (ricavo predefinito: tariffe di
+riferimento FER X dell'idroelettrico con fonte e data). Il motore è il pacchetto della fase 19 (`idro.scouting.analizza`,
+`idro.approfondisci.approfondisci`), copiato nell'immagine in `/app/idro` (`api/Dockerfile`); se manca, 503 «motore non
+installato». Archivi in `CARTELLA_IDRO` (predefinita `/srv/energia/dati/idro`).
+
+- Rotte: `GET /api/idro/info`, `POST /api/idro/scouting`, `POST /api/idro/approfondisci`,
+  `POST /api/idro/relazione?formato=pdf|docx`, `GET /api/idro/strati?id=rete|impianti|impianti_osm|canali_osm|sottesi&bbox=`.
+- Limiti: `idro` (300 all'ora per IP: strati 1, approfondimento 2, scouting 5, relazione 10) e **`idro_valutazioni`
+  = `IDRO_ORA` (10 scouting all'ora per IP)**; la stessa analisi (stessa area e parametri, a parte lettura ed economia) non
+  si conta di nuovo per approfondimento e relazione. Turnstile (gettone di sessione) su scouting, approfondimento e relazione
+  (`"idro"` in `TIPI_PROTETTI`, rotte in `protezione.js`).
+- Area: comune (sempre, confine ISTAT dal browser controllato col punto del comune), cabina (COD_AC + poligono GSE dal
+  browser, solo per il calcolo: mai salvato, mai in copia, mai rimandato; `_togli_geometrie_area` toglie ogni copia
+  dell'area dalla risposta), tratto di fiume (linea allargata di `fascia_m`), poligono; oltre `area_max_km2` (300 km²) 400;
+  `AreaNonAmmessa` del motore → 400.
+- H10: `rete_elettrica(lon, lat)` passata al motore nella forma di `fv_vincoli.rete_vicina` (`{disponibile, piu_vicina,
+  fonti}`): cabina primaria più vicina dalla tabella di raccordo (posizioni OSM, area GSE solo come codice) con saturazione
+  e inversione di flusso di e-distribuzione; se il motore non dà H10, lo aggiunge `completa_rete`.
+- Economia: solo se l'utente apre «Valori economici (tuoi)»; ricavo vuoto = tariffa FER X della classe di potenza
+  (`idro_fer_x.toml`: oltre 1 MW 90 €/MWh; fino a 1 MW nessun valore, ARERA non l'ha ancora fissato al 18/12/2026). Mai GME.
+- Strati: mai AMBER (`amber.sqlite`, solo elaborazioni) né Terna; OpenStreetMap a parte (ODbL); doppioni tolti.
+- Prove: `tests/test_idro.py` (motore finto nella forma vera del contratto, più una prova col motore vero senza archivi).
+
 ## Licenze e attribuzioni (da mostrare sul sito)
 
 - Codice di EuGEnio: AGPL-3.0. Dati elaborati e report prodotti da EuGEnio: CC BY 4.0, riuso citando

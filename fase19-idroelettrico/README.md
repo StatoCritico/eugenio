@@ -770,3 +770,18 @@ rischi), profilo con un DTM migliore, scelta della turbina, comandi.
 - Paolo: confermare `area_max_km2` = 300, la lettura della L.R. 5/2026 al posto della DAL 51/2011, le soglie di H10
   (10 km) e H11 (500 m); M, Z, A, T dalla DGR 2067/2015; soglie della verifica di VIA per l'idroelettrico.
 - Archivio completo delle strade (OSM `highway`) per H11 fuori dal DBTR: oggi H11 è «non disponibile».
+
+## Rotte, pagina e relazione (agente F, 18/12/2026)
+
+- Rotte in `fase4-server/servizio/idro.py` (README della fase 4, § «Opportunità idroelettriche»), relazione in
+  `fase4-server/servizio/idro_relazione.py`, ricavo FER X in `fase4-server/servizio/idro_fer_x.toml`; pagina
+  `fase5-sito/sito/idro.html` + `idro.js`. Il pacchetto `idro` si copia nell'immagine dell'api (`COPY
+  fase19-idroelettrico/idro /app/idro`).
+- L'api passa al motore `parametri` con `tipo_area`, `nome_area`, `cod_ac`, `regione` (comune) e, solo se l'utente li
+  inserisce, `costo_eur_kw`/`ricavo_eur_mwh`; `dati_fv` = cartella della fase 18; `rete_elettrica` nella forma di
+  `rete_vicina`. L'economia della risposta la ricalcola l'api per alternativa (ricavo FER X per classe di potenza dove c'è un
+  valore verificabile), con anche i nomi del motore (`ricavo_annuo_eur`, `ritorno_anni`, `nota`).
+- Tariffe FER X trovate il 18/12/2026: idroelettrico oltre 1 MW prezzo di esercizio 90 €/MWh (superiore 105, inferiore 80;
+  DM 18/06/2026, Allegato 1); fino a 1 MW prezzi di ARERA non ancora pubblicati → nessun predefinito.
+- Sul server: nessun passo in più oltre alla ricostruzione dell'immagine dell'api (`IDRO_ORA`, `CARTELLA_IDRO` facoltativi
+  nel `.env`).

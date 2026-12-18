@@ -415,3 +415,8 @@ RADAR_SPAZIO_MIN_GB = float(os.environ.get("RADAR_SPAZIO_MIN_GB", "5"))
 ATLANTE_ORA = int(os.environ.get("ATLANTE_ORA", "300"))                   # (06/12/2026) richieste /api/atlante/… per IP all'ora
 RADAR_ORA = int(os.environ.get("RADAR_ORA", "1200"))                     # richieste /api/radar/… per IP all'ora
 RADAR_AVVISO_ORE = float(os.environ.get("RADAR_AVVISO_ORE", "12"))      # email se nessun giro riesce da tante ore
+# (18/12/2026, fase 19, decisione di Paolo) Rinnovabili › «Opportunità idroelettriche» (servizio/idro.py): al massimo
+# IDRO_ORA scouting all'ora per IP (limite «idro_valutazioni»; approfondimenti e relazioni della stessa analisi non contano
+# di nuovo). Archivi in CARTELLA_IDRO (rete, portate, impianti; vedi fase19-idroelettrico/CONTRATTO.md).
+IDRO_ORA = int(os.environ.get("IDRO_ORA", "10"))
+CARTELLA_IDRO = Path(os.environ.get("CARTELLA_IDRO") or (DATI / "idro"))

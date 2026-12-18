@@ -63,6 +63,10 @@ COPY fase10-edifici3d/edifici3d/coda.py /app/edifici3d/
 # SQLite letti con sqlite3 + shapely + pyproj, analisi, particelle dal WFS catastale), usato da servizio/fv_vincoli.py; i
 # moduli che scaricano e costruiscono gli archivi girano sull'host, ma stanno nello stesso pacchetto (import solo se servono)
 COPY fase18-fv-vincoli/fv_vincoli /app/fv_vincoli
+# (18/12/2026) fase 19 «Opportunità idroelettriche»: pacchetto idro (regole, motore dello scouting e approfondimento, letture
+# degli archivi SQLite con sqlite3 + numpy + shapely + pyproj), usato da servizio/idro.py; i moduli che costruiscono gli
+# archivi (rete dal DTM, EFAS, impianti) girano sull'host con il venv della fase e qui si importano solo se servono
+COPY fase19-idroelettrico/idro /app/idro
 # registro delle versioni (07/11/2026): la newsletter mensile mette le voci del mese nella sezione «Novità di EuGEnio»
 COPY fase5-sito/novita.toml /app/novita.toml
 COPY fase4-server/servizio /app/servizio

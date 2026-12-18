@@ -101,6 +101,12 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
   cabina primaria più vicina, giudizio sintetico e relazione PDF; rotte /api/fv-vincoli/info, /particella, /particella/punto,
   /analisi, /relazione, /strati, /impianti; al massimo 10 valutazioni all'ora per IP. Primo controllo indicativo: non
   sostituisce il CDU né il parere degli enti; gli strati senza licenza aperta non sono mai serviti né disegnati.
+- Opportunità idroelettriche (Rinnovabili, sperimentale, dal 18/12/2026): idro.html (?tipo=comune&comune=<ISTAT>, o
+  tipo=cabina&cod=<COD_AC>, tipo=fiume&lin=…, tipo=poligono&pol=…; &lettura=prudente|norma, &hmin=, &pmin=, &alt=…):
+  scouting in un'area grande al più un comune (salti esistenti, derivazioni, canali, mulini, rifacimenti) con salto, portata
+  EFAS, deflusso ecologico, potenza, energia, controlli e classe; approfondimento e relazione PDF o Word; rotte
+  /api/idro/info, /api/idro/scouting, /api/idro/approfondisci, /api/idro/relazione, /api/idro/strati; al massimo 10 scouting
+  all'ora per IP. Aree del GSE solo come codice; AMBER e Terna solo elaborazioni; nessun prezzo di mercato.
 - Suolo e aree agricole (sperimentale, dal 22/11/2026): suolo.html (?regione=RR o ?vista=italia,
   &provincia=NNN, &modo=suolo|consumi|colture, &inizio=AAAA&fine=AAAA, &unita=pct|m2ab): istogrammi per regione e provincia
   di suolo consumato (anche in aree a pericolosità, sulle coste, in aree protette), SAU e superficie non utilizzata

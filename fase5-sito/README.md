@@ -2593,3 +2593,14 @@ Richiesta di Paolo del 16/12: niente più dati IRIDE dell'ASI. Tolta la voce «D
 sistema IRIDE» dalla Sitografia; voce di Novità «Modelli 3D: niente più dati IRIDE»; file per gli agenti e `llms.txt`
 aggiornati. Le pagine non cambiano: le altezze e i tetti IRIDE spariscono perché il server non li serve più (fase 10,
 `lidar_momento.spenta`). Le vecchie voci di Novità del 10/12 restano com'erano (storia delle pubblicazioni).
+
+## Rinnovabili › Opportunità idroelettriche (`idro.html`, `idro.js`; fase 19, 18/12/2026)
+
+Voce attiva e **sperimentale** del gruppo Rinnovabili (prima «in lavorazione»). Struttura come la Valutazione vincoli FV:
+a sinistra mappa con ortofoto, particelle, edifici, righello e livelli (area, alternative colorate per classe e spesse per
+potenza, rete dei fiumi, impianti CC BY, impianti e canali OpenStreetMap, tratti sottesi, cabina dell'alternativa); a
+destra area (comune, cabina primaria, tratto di fiume, disegno), parametri (lettura, parametri tecnici, «Valori economici
+(tuoi)» con la nota FER X), esiti (riassunto, indice di sfruttamento con la copertura, tabella ordinabile e filtrabile per
+tipo A–F e classe, scheda, «Approfondisci» con profilo, curva di durata e mese per mese in grafici con il pulsante ↗,
+turbina, iter, registro dei rischi), relazione PDF/Word, CSV, collegamento (mai poligoni del GSE: solo `cod`). `?prova=1`
+risposte sintetiche. Stili in fondo a `stile.css` (`.pagina-idro`). Prove: `tests/test_idro_browser.py`.
