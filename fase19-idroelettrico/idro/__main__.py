@@ -12,6 +12,10 @@ importare (così ogni agente aggiunge i suoi comandi senza toccare gli altri). C
   python -m idro profilo --archivio rete_emilia-romagna.sqlite --da NODO --a NODO [--dtm-fine FILE|URL|pst]
       profilo fra due nodi, anche con un DTM migliore
 
+Comandi dell'agente C (portate): `python -m idro efas costruisci|stato …`, `python -m idro riveratlas costruisci …`
+(stessi argomenti di `python -m idro.efas` e `python -m idro.riveratlas`). Comandi degli agenti D ed E: vedi il README
+(`impianti`, `impianti-osm`, `corpi-idrici`, `amber`, `canali-osm`, `scouting`, `approfondisci`).
+
 Il risultato di ogni comando esce in JSON sull'uscita standard; l'avanzamento nel registro (stderr).
 """
 from __future__ import annotations
@@ -22,7 +26,8 @@ import json
 import logging
 import sys
 
-MODULI = ("rete", "salti", "efas", "portate", "deflusso", "energia", "impianti", "scouting", "approfondisci")
+MODULI = ("rete", "salti", "efas", "riveratlas", "portate", "deflusso", "energia", "impianti", "corpi_idrici", "amber",
+          "canali", "scouting", "approfondisci")
 
 
 def main(argv=None) -> int:

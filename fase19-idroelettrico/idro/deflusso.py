@@ -12,15 +12,16 @@ https://ambiente.regione.emilia-romagna.it/it/acque/consultazione/documenti/pian
   (spento: la rete non sa dove sia Bastia); Po nei tratti perimetrali 10 % della portata media storica;
 - comma 5: DMV = DMVci · M · Z · A · T (Z = massimo di N, F, Q). La norma non dà valori numerici per M, Z, A, T (si
   fissano con le indagini dell'art. 55; il DMV di riferimento dei corpi idrici è nell'Allegato D della DGR 2067/2015):
-  qui valgono 1 (parametri in `regole_portate.toml`), con un avviso.
+  qui valgono 1 (parametri in `regole.toml`), con l'avviso «da completare dalla DGR 2067/2015».
 
 La Direttiva Deflussi Ecologici dell'Autorità di bacino distrettuale del fiume Po (deliberazione della Conferenza
 istituzionale permanente n. 4 del 14/12/2017) chiede alle Regioni di adeguare i propri metodi: per l'Emilia-Romagna non
 abbiamo trovato un atto regionale di recepimento con una formula diversa da quella del PTA 2005, che resta quella citata
 negli atti di Arpae del 2025. Se Paolo ne trova uno, si cambiano i parametri nel TOML.
 
-Fuori dall'Emilia-Romagna, e dove la formula regionale non si applica, il **ripiego**: 10 % della portata media
-naturale tutti i mesi, «da confermare» (decisione ID5 aperta), con l'avviso «regola regionale non disponibile».
+Fuori dall'Emilia-Romagna, e dove la formula regionale non si applica, il **ripiego**: 20 % della portata media
+naturale tutti i mesi (decisione di Paolo del 18/12/2026, «più prudente altrove»; la proposta diceva 10 %), con l'avviso
+«regola regionale non disponibile».
 """
 from __future__ import annotations
 
@@ -39,9 +40,10 @@ def _risposta(metodo: str, mensile: list[float], da_confermare: bool, avvisi: li
 def ripiego(q_media: float, r: dict | None = None, motivo: str = "regola regionale non disponibile") -> dict:
     d = (r or regole())["deflusso_ecologico"]
     f = float(d["ripiego_frazione"])
-    return _risposta(f"ripiego {f:.0%} della portata media naturale", [f * q_media] * 12, True,
-                     [f"{motivo}: deflusso ecologico al {f:.0%} della portata media, {d['ripiego_nota']}"],
-                     "decisione ID5 della proposta del 14/12/2026 (da confermare)", frazione=f)
+    return _risposta(f"ripiego {f:.0%} della portata media naturale", [f * q_media] * 12, False,
+                     [f"{motivo}: deflusso ecologico al {f:.0%} della portata media ({d['ripiego_nota']})"],
+                     "decisione di Paolo del 18/12/2026 (ID5): 20 % della portata media fuori dall'Emilia-Romagna",
+                     frazione=f)
 
 
 def emilia_romagna(q_media: float, area_km2: float, r: dict | None = None, *, quota_media_m: float | None = None,
@@ -85,7 +87,7 @@ def emilia_romagna(q_media: float, area_km2: float, r: dict | None = None, *, qu
     mensile = [ci * e["M"] * e["Z"] * e["A"] * t for t in e["T"]]
     if all(float(e[x]) == 1.0 for x in ("M", "Z", "A")) and all(float(t) == 1.0 for t in e["T"]):
         avvisi.append("parametri M, Z, A, T posti a 1 (la norma li fa fissare con indagini sul corpo idrico): "
-                      "verificare il DMV di riferimento dell'Allegato D della DGR 2067/2015 e il disciplinare")
+                      "da completare dalla DGR 2067/2015 (Allegato D, DMV di riferimento) e dal disciplinare")
     if minimo and ci == minimo:
         avvisi.append("vale il limite minimo di deflusso di 50 l/s")
     return _risposta(f"PTA ER art. 54 {comma}: DMV = k·Qm·M·Z·A·T, k = {k:.4f}", mensile, False, avvisi, FONTE_ER,

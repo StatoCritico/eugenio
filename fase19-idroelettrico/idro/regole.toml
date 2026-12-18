@@ -137,3 +137,115 @@ tipo_impianto = ["Type", "type", "Plant type"]
 # GSE Atlaimpianti: lettore spento finché il servizio non torna (nessun formato inventato; vedi README)
 [impianti.atlaimpianti]
 attivo = false
+
+# ------------------------------------------------------------------ portate, deflusso ecologico ed energia (agente C)
+# Unite qui dal file separato `regole_portate.toml` il 18/12/2026 (agente E). Le voci con «da confermare» aspettano una
+# decisione di Paolo (ID2–ID13 della proposta del 14/12/2026): finché non arriva resta il valore della proposta.
+[portate]
+# --- scarico EFAS v5 historical (Copernicus EWDS) ---
+# Nomi verificati il 18/12/2026 sulla pagina del dataset e negli esempi ECMWF; prima del primo scarico Paolo controlla
+# con «Show API request code» nella scheda «Download» della pagina del dataset e, se un nome è diverso, lo cambia QUI.
+ewds_url = "https://ewds.climate.copernicus.eu/api"
+dataset = "efas-historical"
+system_version = "version_5_0"
+# v5 è a passo di 6 ore: la media giornaliera si calcola qui (4 valori al giorno)
+variabile = "river_discharge_in_the_last_6_hours"
+ore = ["00:00", "06:00", "12:00", "18:00"]
+# area a monte della v5 (dato statico, in m²): nome sul modello di «elevation_v5_0» degli esempi ECMWF, da confermare
+variabile_area_monte = "upstream_area_v5_0"
+model_levels = "surface_level"
+data_format = "netcdf"
+download_format = "unarchived"
+# riquadro dell'Italia per la richiesta: nord, ovest, sud, est (gradi)
+area = [47.1, 6.6, 35.5, 18.6]
+anno_inizio = 1992
+anno_fine = 2025
+# una richiesta per anno; se EWDS rifiuta richieste così grandi mettere true (una richiesta per mese)
+richiesta_per_mese = false
+
+# --- celle di fiume e curva di durata ---
+soglia_area_efas_km2 = 10.0        # celle con area a monte minore non entrano nell'archivio (una cella 1′ è ~2,4 km²)
+giorni_durata = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220,
+                 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 365]
+# curva di durata: «media_annua» = per ogni giorno di durata la media sugli anni della portata superata in quell'anno
+# (curva media annua, come negli studi di derivazione); si calcola un anno alla volta senza tenere in memoria la serie
+curva = "media_annua"
+
+# --- portata in un nodo della rete (portate.q_nodo) ---
+raggio_aggancio_km = 3.0           # celle EFAS cercate entro questa distanza dal nodo
+rapporto_area_max = 2.0            # area cella / area nodo (o il contrario) oltre la quale l'aggancio non vale
+raggio_riveratlas_km = 5.0         # tratti RiverATLAS cercati entro questa distanza (ripiego)
+soglia_affidabile_km2 = 50.0       # sotto: avviso «bacino piccolo, portata del modello poco affidabile»
+
+# --- correzione con le stazioni (stazioni_correzione.csv) ---
+raggio_stazione_km = 25.0
+rapporto_area_stazione_max = 3.0
+fattore_min = 0.5                  # fattori fuori da [min, max] si usano lo stesso ma con un avviso
+fattore_max = 2.0
+
+[deflusso_ecologico]
+# Fuori dall'Emilia-Romagna (e dove la formula regionale non si applica): frazione della portata media naturale, uguale
+# tutti i mesi. Decisione di Paolo del 18/12/2026 (domanda 2 di 10, «più prudente altrove»): 20 % (non più il 10 % della
+# proposta), con l'avviso «regola regionale non disponibile».
+ripiego_frazione = 0.20
+ripiego_nota = "decisione di Paolo del 18/12/2026 (ID5): 20 % fuori dall'Emilia-Romagna"
+
+[deflusso_ecologico.emilia_romagna]
+# Piano di Tutela delle Acque della Regione Emilia-Romagna (approvato con deliberazione dell'Assemblea legislativa
+# n. 40 del 21/12/2005), Norme, Titolo IV, art. 54 (DMV), letto il 18/12/2026 su
+# https://ambiente.regione.emilia-romagna.it/it/acque/consultazione/documenti/piano-di-tutela-delle-acque-2005/norme/titolo-iv/@@download/file
+# DMV = DMVci · M · Z · A · T, con DMVci = k · Qm (Qm = portata media annua naturale, m³/s).
+# comma 3: k = ko − 2,24·10⁻⁵ · S (S = superficie del bacino sotteso, km²)
+ko_affluenti_po = 0.086            # affluenti emiliani del Po
+ko_altri = 0.075                   # resto del territorio regionale
+coeff_area = 2.24e-5
+# comma 2: bacini con S < 50 km²
+soglia_piccoli_km2 = 50.0
+quota_montana_m = 600.0            # quota media del bacino oltre la quale il sottobacino è «montano»
+k_montani = 0.5                    # sottobacini montani: DMV = 50 % di Qm
+minimo_collinari_m3s = 0.050       # bacini collinari: limite minimo di deflusso 50 l/s
+# quando la quota media del bacino non è nota: «collinare» (k = ko e minimo 50 l/s) o «montano» (k = 0,5)
+quota_ignota = "collinare"
+# quando non si sa se il corso d'acqua è un affluente emiliano del Po: si usa ko = 0,086 (il più prudente)
+affluente_po_ignoto = true
+# parametri della componente morfologica-ambientale: la norma non dà valori (si fissano con indagini, art. 55);
+# qui 1, con l'avviso «da completare dalla DGR 2067/2015» (decisione di Paolo del 18/12/2026: formula del PTA in
+# Emilia-Romagna, M, Z, A, T = 1 finché non si legge l'Allegato D). T (modulazione nel tempo) mese per mese.
+M = 1.0
+Z = 1.0
+A = 1.0
+T = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+
+# comma 4: valori fissi (m³/s) o frazioni per corsi d'acqua nominati
+[[deflusso_ecologico.emilia_romagna.eccezioni]]
+corso = "taro"
+area_min_km2 = 1830.0
+valore_m3s = 1.33
+attiva = true
+
+[[deflusso_ecologico.emilia_romagna.eccezioni]]
+corso = "secchia"
+area_min_km2 = 1830.0
+valore_m3s = 1.04
+attiva = true
+
+[[deflusso_ecologico.emilia_romagna.eccezioni]]
+# vale solo da Bastia alla foce: la rete non sa dov'è Bastia, quindi spenta (il motore usa la formula generale)
+corso = "reno"
+area_min_km2 = 0.0
+valore_m3s = 1.03
+attiva = false
+nota = "solo da Bastia alla foce: da applicare a mano"
+
+[[deflusso_ecologico.emilia_romagna.eccezioni]]
+# Po nei tratti perimetrali della regione: 10 % della portata media storica
+corso = "po"
+area_min_km2 = 0.0
+frazione_qm = 0.10
+attiva = true
+
+[energia]
+rendimento = 0.80                  # η complessivo (turbina, generatore, trasformatore), da confermare
+g = 9.81
+giorni_progetto = 120              # Q_progetto = portata disponibile superata per 120 giorni, da confermare
+minimo_tecnico = 0.15              # sotto il 15 % di Q_progetto la turbina si ferma

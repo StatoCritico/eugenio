@@ -6,8 +6,11 @@ shapely>=2.0
 pyproj>=3.6
 scipy>=1.11          # punto d'ingresso dei bacini a monte (dilatazione) e collegamento dei tratti fra bacini
 rasterio>=1.3        # lettura a finestre del DTM HR-DTM-5m (COG remoto con /vsicurl/) e rasterizzazione dei bacini
-pyogrio>=0.9         # HydroBASINS (Shapefile), reticolo regionale (Shapefile) e corpi idrici (FileGDB)
+pyogrio>=0.9         # HydroBASINS, reticolo regionale, corpi idrici (FileGDB), RiverATLAS, AMBER (file scaricati a mano)
+geopandas>=1.0       # richiesto da pyogrio.read_dataframe (RiverATLAS, corpi idrici)
 httpx>=0.27          # LiDAR PST sul momento (profilo con dtm_fine="pst", funzioni della fase 10)
+cdsapi>=0.7.7        # scarico da EWDS (EFAS v5 historical), chiave EWDS_KEY solo nel .env dell'host
+netCDF4>=1.7         # lettura dei NetCDF EFAS
 pytest>=8
 # Il riempimento delle depressioni, le direzioni D8 e l'accumulo sono in C (idro/_d8.c), compilati da soli al primo uso:
 # serve gcc sull'host (sudo apt install gcc). Senza gcc si usa la versione in Python, giusta ma molto più lenta.

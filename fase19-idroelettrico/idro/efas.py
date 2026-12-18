@@ -382,7 +382,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m idro.efas", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("costruisci", help="scarica un anno alla volta (con ripresa) e scrive portate_efas.sqlite")
-    c.add_argument("--anni", help="es. 1992-2025 (predefiniti in regole_portate.toml)")
+    c.add_argument("--anni", help="es. 1992-2025 (predefiniti in regole.toml, sezione [portate])")
     c.add_argument("--tmp", type=Path, default=TEMPORANEI / "efas")
     c.add_argument("--dati", type=Path, default=DATI)
     c.add_argument("--conserva", action="store_true", help="non cancellare NetCDF e riassunti (solo per controlli)")
@@ -398,6 +398,15 @@ def main(argv=None) -> int:
         return 0
     costruisci(_anni(a.anni, p), a.tmp, a.dati, conserva=a.conserva)
     return 0
+
+
+def aggiungi_comandi(sub) -> None:
+    """`python -m idro efas costruisci [--anni 1992-2025] [--tmp …] [--dati …] | efas stato [--tmp …]`: stessi argomenti di `python -m idro.efas`."""
+    import argparse
+    p = sub.add_parser("efas", help="portate EFAS v5 (scarico con ripresa, curve di durata)",
+                       add_help=False)
+    p.add_argument("argomenti", nargs=argparse.REMAINDER)
+    p.set_defaults(funzione=lambda a: (main(a.argomenti), None)[1])
 
 
 if __name__ == "__main__":

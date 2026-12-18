@@ -32,7 +32,7 @@ from pathlib import Path
 from pyproj import Transformer
 
 QUI = Path(__file__).resolve().parent
-REGOLE = QUI / "regole_portate.toml"
+REGOLE = QUI / "regole.toml"        # sezioni [portate], [deflusso_ecologico], [energia]
 STAZIONI = QUI / "stazioni_correzione.csv"
 # cartella degli archivi: sul server /srv/energia/dati/idro (nel container /dati/idro); temporanei cancellati alla fine
 DATI = Path(os.environ.get("IDRO_DATI") or (Path(os.environ.get("DATI", "/srv/energia/dati")) / "idro"))
@@ -48,7 +48,7 @@ _cache: dict = {}
 
 
 def regole(percorso: Path | None = None) -> dict:
-    """Contenuto di `regole_portate.toml` (letto una volta sola)."""
+    """Contenuto di `regole.toml` (letto una volta sola; sezioni [portate], [deflusso_ecologico], [energia])."""
     p = Path(percorso or REGOLE)
     if p not in _cache:
         _cache[p] = tomllib.loads(p.read_text(encoding="utf-8"))

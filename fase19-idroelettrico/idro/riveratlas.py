@@ -98,5 +98,14 @@ def main(argv=None) -> int:
     return 0
 
 
+def aggiungi_comandi(sub) -> None:
+    """`python -m idro riveratlas costruisci --sorgente RiverATLAS.gdb [--layer …] [--dati …]`: stessi argomenti di `python -m idro.riveratlas`."""
+    import argparse
+    p = sub.add_parser("riveratlas", help="ripiego delle portate da RiverATLAS",
+                       add_help=False)
+    p.add_argument("argomenti", nargs=argparse.REMAINDER)
+    p.set_defaults(funzione=lambda a: (main(a.argomenti), None)[1])
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

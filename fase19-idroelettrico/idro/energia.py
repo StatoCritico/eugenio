@@ -50,7 +50,7 @@ def _de_medio(de) -> tuple[float, list[float]]:
 def energia(durata: list[float], de, salto_m: float, *, mensili: list[float] | None = None,
             q_progetto: float | None = None, r: dict | None = None, **parametri) -> dict:
     """Potenza, energia e producibilità di una derivazione (vedi il commento del modulo).
-    `parametri` sostituisce i valori di [energia] in regole_portate.toml (rendimento, giorni_progetto, minimo_tecnico)."""
+    `parametri` sostituisce i valori di [energia] in regole.toml (rendimento, giorni_progetto, minimo_tecnico)."""
     p = {**(r or regole())["energia"], **{k: v for k, v in parametri.items() if v is not None}}
     eta, g = float(p["rendimento"]), float(p["g"])
     q_nat = curva_giornaliera(durata)

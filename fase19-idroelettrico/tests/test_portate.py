@@ -103,9 +103,11 @@ def test_stazioni_correzione(archivi, tmp_path):
 # ----------------------------------------------------------------------------------------------- deflusso ecologico
 
 def test_de_ripiego_fuori_er():
+    # decisione di Paolo del 18/12/2026: fuori dall'Emilia-Romagna il 20 % della portata media (non più il 10 %)
     d = deflusso.deflusso_ecologico(5.0, 200.0, "Toscana")
-    assert d["mensile"] == [0.5] * 12 and d["da_confermare"]
+    assert d["mensile"] == [1.0] * 12 and d["frazione"] == 0.20 and not d["da_confermare"]
     assert any("regola regionale non disponibile" in a for a in d["avvisi"])
+    assert deflusso.deflusso_ecologico(5.0, 200.0, None)["mensile"] == [1.0] * 12
 
 
 def test_de_emilia_romagna_formula():
