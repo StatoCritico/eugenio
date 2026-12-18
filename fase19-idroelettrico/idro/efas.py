@@ -61,9 +61,10 @@ def _base(p: dict) -> dict:
 
 
 def richiesta_statica(p: dict) -> dict:
-    """Richiesta del dato statico dell'area a monte (un solo istante: il dato non cambia nel tempo)."""
-    return {**_base(p), "variable": [p["variabile_area_monte"]], "hyear": [str(p["anno_inizio"])], "hmonth": ["01"],
-            "hday": ["01"], "time": [p["ore"][0]]}
+    """Richiesta del dato statico dell'area a monte. Nei vincoli del modulo EWDS (constraints.json, verificato il
+    18/12/2026) i dati ausiliari `upstream_area` ed `elevation` non hanno anno, mese, giorno né ora: se si mandano
+    la richiesta non corrisponde a nessuna combinazione ammessa."""
+    return {**_base(p), "variable": [p["variabile_area_monte"]]}
 
 
 def richieste_anno(p: dict, anno: int) -> list[tuple[str, dict]]:
@@ -90,6 +91,37 @@ def client_ewds(p: dict):
     if "ewds.climate.copernicus.eu" not in rc.read_text(encoding="utf-8"):
         raise SystemExit(f"{rc} non punta a EWDS: la riga url deve essere {p['ewds_url']}")
     return cdsapi.Client(quiet=True)
+
+
+def _estrai_zip(dest: Path) -> list[Path]:
+    """Se `dest` è uno zip (EWDS consegna in zip quando la richiesta produce più file, o con download_format «zip»)
+    ne estrae i NetCDF accanto, come `<nome>_z00.nc`, `<nome>_z01.nc`…, e cancella lo zip. Altrimenti [dest]."""
+    import zipfile
+    if not zipfile.is_zipfile(dest):
+        return [dest]
+    out = []
+    with zipfile.ZipFile(dest) as z:
+        nomi = sorted(n for n in z.namelist() if n.lower().endswith((".nc", ".nc4", ".netcdf")))
+        if not nomi:
+            raise ValueError(f"{dest.name}: zip senza NetCDF ({z.namelist()[:5]})")
+        for i, n in enumerate(nomi):
+            f = dest.with_name(f"{dest.stem}_z{i:02d}.nc")
+            tmp = f.with_suffix(".nc.part")
+            with z.open(n) as sorgente, open(tmp, "wb") as uscita:
+                while blocco := sorgente.read(1 << 20):
+                    uscita.write(blocco)
+            os.replace(tmp, f)
+            out.append(f)
+    dest.unlink()
+    return out
+
+
+def _scarica_nc(client, p: dict, richiesta: dict, dest: Path) -> list[Path]:
+    """Scarica e restituisce i NetCDF (uno, o quelli dello zip). Ripresa: file già estratti o già scaricati."""
+    estratti = sorted(dest.parent.glob(f"{dest.stem}_z[0-9][0-9].nc"))
+    if estratti and not dest.exists():
+        return estratti
+    return _estrai_zip(_scarica(client, p, richiesta, dest))
 
 
 def _scarica(client, p: dict, richiesta: dict, dest: Path, tentativi: int = 3) -> Path:
@@ -288,7 +320,7 @@ def prepara_celle(client, p: dict, tmp: Path) -> dict:
     if f.exists():
         z = np.load(f)
         return {k: z[k] for k in ("lat", "lon", "area")}
-    statico = _scarica(client, p, richiesta_statica(p), tmp / "efas_area_monte.nc")
+    statico = _scarica_nc(client, p, richiesta_statica(p), tmp / "efas_area_monte.nc")[0]
     lat, lon, area = leggi_area_monte(statico)
     celle = celle_fiume(lat, lon, area, float(p["soglia_area_efas_km2"]))
     if len(celle["area"]) == 0:
@@ -306,7 +338,7 @@ def elabora_anno(client, p: dict, tmp: Path, anno: int, celle: dict, conserva: b
         log.info("%d già fatto", anno)
         return f
     t0 = time.time()
-    nc = [_scarica(client, p, ric, tmp / nome) for nome, ric in richieste_anno(p, anno)]
+    nc = [f for nome, ric in richieste_anno(p, anno) for f in _scarica_nc(client, p, ric, tmp / nome)]
     giorni, q = medie_giornaliere(nc, celle)
     r = riassunto_anno(giorni, q)
     _salva_npz(f, **r)

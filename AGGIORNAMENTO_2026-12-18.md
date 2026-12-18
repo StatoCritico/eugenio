@@ -41,16 +41,27 @@ controllo dei COPY del Dockerfile, perché lo script non copiava `fase19-idroele
    https://eugenio.statocritico.it/idro.html: la pagina si apre con la mappa; https://eugenio.statocritico.it/api/idro/info
    risponde un JSON con `archivi` quasi tutti assenti (normale fino alla parte B).
 
+**Prima della parte B (22:40 del 18/12): pull request #67 e release `v2026.12.18c`.** Nel modulo ufficiale del dataset
+EWDS l'area a monte si chiama `upstream_area` e non ha campi di tempo: il codice usava `upstream_area_v5_0` con anno,
+mese, giorno e ora, e lo scarico EFAS (passo 9) sarebbe fallito subito. Prima della parte B:
+
+1. **[Browser]** https://github.com/StatoCritico/eugenio/pull/67 → **Merge pull request** → **Confirm merge**.
+2. **[Browser]** Release già compilata → **Publish release**:
+   https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.18c&target=main&title=v2026.12.18c+%E2%80%93+EFAS%3A+richiesta+dell%27area+a+monte+corretta&body=EFAS%3A+richiesta+dell%27area+a+monte+corretta%0A%0ACorrezione+interna%3A+lo+scarico+delle+portate+EFAS+chiede+l%27area+a+monte+con+il+nome+giusto+%28upstream_area%2C+senza+anno%2C+mese%2C+giorno+e+ora%29+e+apre+da+solo+le+consegne+in+zip.+Nessun+cambiamento+per+gli+utenti.%0A%0ASito+%3Fv%3D20261218a+%28invariato%29+%E2%80%93+pull+request+%2367.
+3. **[Server]**
+   ```bash
+   ~/energia/fase4-server/aggiorna_da_github.sh
+   ```
+   Atteso: `Release v2026.12.18c installata` (sito invariato `?v=20261218a`).
+
 ## Parte B – Dati sul server (una volta; i passi lunghi in tmux)
 
 5. **[Browser] Account Copernicus EWDS (portate EFAS)**:
    1. https://ewds.climate.copernicus.eu → **Login / Register** → crea l'account e confermalo dall'email.
    2. Apri https://ewds.climate.copernicus.eu/datasets/efas-historical?tab=download e in fondo, in **Terms of use**,
       accetta la licenza («CEMS-FLOODS datasets licence»).
-   3. Nella stessa scheda scegli *System version* 5.0, la variabile «River discharge in the last 6 hours», un giorno
-      qualunque, formato NetCDF, poi **Show API request code**: confronta i nomi con la sezione `[portate]` di
-      `~/energia/fase19-idroelettrico/idro/regole.toml` (soprattutto `variabile_area_monte = "upstream_area_v5_0"`). Se
-      un nome è diverso, scrivimelo.
+   3. *(Fatto da Paolo alle 22:21: la richiesta del sito coincide per la portata; l'area a monte è corretta nella
+      #67.)*
    4. Apri https://ewds.climate.copernicus.eu/profile e copia l'**API Token**.
 6. **[Server]** Metti il token nel `.env` (mai altrove):
 
@@ -68,19 +79,32 @@ controllo dei COPY del Dockerfile, perché lo script non copiava `fase19-idroele
    cd ~/energia/fase19-idroelettrico && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt > ~/idro_pip.txt 2>&1; tail -2 ~/idro_pip.txt
    ```
    ```bash
-   which gcc || sudo apt-get install -y gcc
+   which gcc unzip || sudo apt-get install -y gcc unzip
    ```
    ```bash
    sudo mkdir -p /srv/lavoro/idro_tmp/fonti /srv/energia/dati/idro && sudo chown -R ubuntu:ubuntu /srv/lavoro/idro_tmp /srv/energia/dati/idro && df -h /srv | tail -1
    ```
-   Atteso: `Successfully installed …`, un percorso di gcc, spazio libero ≥ 10 GB.
+   Atteso: `Successfully installed …`, i percorsi di gcc e unzip, spazio libero ≥ 10 GB.
 8. **[Server]** File da scaricare (pochi minuti):
 
    ```bash
    cd /srv/lavoro/idro_tmp/fonti && curl -LO https://data.hydrosheds.org/file/HydroBASINS/standard/hybas_eu_lev08_v1c.zip && unzip -o hybas_eu_lev08_v1c.zip -d hybas && curl -LO https://www.istat.it/storage/cartografia/confini_amministrativi/generalizzati/2026/Limiti01012026_g.zip && unzip -o Limiti01012026_g.zip 'Reg01012026_g/*' && curl -L -o idrografia_er.zip "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/a5cf356f-0f3c-43f4-974a-5dd1c164c190/resource/1f511c17-bcfc-47bd-a118-12971257094b/download/idrografia.zip" && unzip -o idrografia_er.zip -d reticolo_er && curl -L -o ci_er.zip "https://mappegis.regione.emilia-romagna.it/moka/ckan/PdG_Acque/PdG_2021/CI_fluviali_sintesi.gdb.zip" && unzip -o ci_er.zip -d ci_er && ls
    ```
    ```bash
-   mkdir -p /srv/lavoro/idro_tmp/fonti/iarhp /srv/lavoro/idro_tmp/fonti/polimi && cd /srv/lavoro/idro_tmp/fonti/iarhp && curl -s https://zenodo.org/api/records/14040971 | python3 -c "import json,sys; [print(f['key'], f['links']['self']) for f in json.load(sys.stdin)['files']]" > elenco.txt && while read n u; do curl -L -o "$n" "$u"; done < elenco.txt; ls -la; cd /srv/lavoro/idro_tmp/fonti/polimi && curl -s https://zenodo.org/api/records/14006948 | python3 -c "import json,sys; [print(f['key'], f['links']['self']) for f in json.load(sys.stdin)['files']]" > elenco.txt && while read n u; do curl -L -o "$n" "$u"; done < elenco.txt; ls -la
+   cd /srv/lavoro/idro_tmp/fonti && python3 - <<'FINE' 2>&1 | tee ~/idro_zenodo.txt
+   import json, pathlib, shutil, urllib.request
+   def apri(url):   # segue i rimandi (il numero di IAR-HP è quello di tutte le versioni) e manda un User-Agent
+       return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "EuGEnio", "Accept": "application/json"}), timeout=120)
+   for rec, cartella in (("14040971", "iarhp"), ("14006948", "polimi")):
+       d = pathlib.Path("/srv/lavoro/idro_tmp/fonti") / cartella
+       d.mkdir(parents=True, exist_ok=True)
+       r = json.load(apri(f"https://zenodo.org/api/records/{rec}"))
+       print(cartella, r["id"], r["metadata"]["title"], r["metadata"].get("version", ""))
+       for f in r["files"]:
+           with apri(f["links"]["self"]) as sorgente, open(d / f["key"], "wb") as uscita:
+               shutil.copyfileobj(sorgente, uscita)
+           print("  ", f["key"], f["size"])
+   FINE
    ```
    Atteso: le cartelle `hybas`, `Reg01012026_g`, `reticolo_er`, `ci_er`; in `iarhp` e `polimi` i file di Zenodo.
    Mandami l'elenco dei file di `iarhp` e `polimi` (i lettori vanno controllati sulle colonne vere).
