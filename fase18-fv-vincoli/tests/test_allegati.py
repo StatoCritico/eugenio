@@ -73,7 +73,7 @@ def test_testi_coprono_tutte_le_regioni():
         for k in ("legge_aree_idonee", "stato_legge", "paesaggio", "bacino", "autorita_bacino", "verificata", "affidabilita"):
             assert r.get(k), (r["nome"], k)
     moduli = {r["nome"] for r in d["regione"] if r.get("modulo")}
-    assert moduli == {"Emilia-Romagna", "Puglia", "Basilicata", "Umbria", "Toscana"}
+    assert moduli == {"Emilia-Romagna", "Puglia", "Basilicata", "Umbria", "Toscana", "Piemonte", "Liguria"}   # 18/12/2026
     # verifica del 02/12/2026 (REGIONI_ALLEGATO1.md): le 16 regioni senza modulo e la Basilicata hanno piano paesaggistico
     # e bacino letti sulle fonti ufficiali, con quello che resta da confermare scritto a parte
     for r in d["regione"]:
@@ -181,9 +181,12 @@ def test_regione_senza_modulo_e_ignota():
     assert "legge_regionale" not in v                                          # nelle Marche solo progetti di legge
     assert {x["strato"] for x in a["licenze"]["non_mostrati"]} == {"paesaggio_142_acque"}
     assert a["licenze"]["licenza"] == "CC BY 4.0"                              # alluvioni CC BY-SA lette senza trovare nulla
-    # Piemonte: legge regionale in vigore non applicata da EuGEnio
+    # Piemonte (modulo regionale dal 18/12/2026): la voce generica sulla legge lascia il posto a quella del Piemonte
     p = AL.allegati({**esito_marche(), "regione": "Piemonte"}, REG)
-    assert "legge_regionale" in _voci(p) and "L.R. 28/07/2026 n. 15" in p["legislazione"]["voci"][0]["testo"]
+    vp = _voci(p)
+    assert "legge_regionale" not in vp and "piano_paesaggistico" not in vp
+    assert {"pie_legge_regionale", "pie_ppr_p4", "pie_pai", "pie_elettrodotti"} <= set(vp)
+    assert "L.R. 28/07/2026 n. 15" in p["legislazione"]["voci"][0]["testo"]
     # regione con un nome diverso e regione ignota: testo generico onesto
     assert AL.allegati({**esito_marche(), "regione": "Friuli Venezia Giulia"}, REG)["legislazione"]["specifica"]
     x = AL.allegati({**esito_marche(), "regione": "", "comune": None}, REG)

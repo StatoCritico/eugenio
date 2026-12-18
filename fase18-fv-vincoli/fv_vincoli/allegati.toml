@@ -139,12 +139,13 @@ collegamenti = [
 # lo stampa nell'avvertenza «da verificare presso la Regione».
 [[regione]]
 nome = "Piemonte"
-verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge)"
+modulo = "regioni.piemonte"
+verificata = "02/12/2026 (piano paesaggistico e bacino), 30/11/2026 (legge), 18/12/2026 (cartografie regionali)"
 affidabilita = "legge, piano paesaggistico e piani di bacino letti sulle fonti ufficiali (BU Piemonte, sito della Regione, atti dell'Autorità di bacino del Po)"
-legge_aree_idonee = "L.R. 28/07/2026 n. 15: fra le aree idonee ulteriori, 100 m dai siti di bonifica, 350 m dalle aree industriali, commerciali e logistiche, 150 m dalle strade a due corsie per senso; aree agricole idonee entro lo 0,8 % della SAU regionale e il 2 % di quella comunale (3 % per autoconsumo o CER). EuGEnio non applica ancora questi criteri regionali."
+legge_aree_idonee = "L.R. 28/07/2026 n. 15: fra le aree idonee ulteriori, 100 m dai siti di bonifica, 350 m dalle aree industriali, commerciali e logistiche, 150 m dalle strade a due corsie per senso; aree agricole idonee entro lo 0,8 % della SAU regionale e il 2 % di quella comunale (3 % per autoconsumo o CER). EuGEnio applica le distanze dai siti di bonifica (anche dai procedimenti attivi dell'anagrafe ASCO), dalle aree produttive e dalle superstrade, sempre al più come «idonea da confermare»; non applica le soglie della SAU, i canali irrigui, le rotatorie e i siti con impianti esistenti (art. 4 c. 1 lett. a, f, g)."
 stato_legge = "in vigore dal 28/07/2026; non impugnata dal Consiglio dei ministri (24/09/2026)"
 ricorsi = "nessun ricorso noto al 02/12/2026"
-paesaggio = "Piano paesaggistico regionale (Ppr) approvato con D.C.R. n. 233-35836 del 03/10/2017 sulla base dell'Accordo con il Ministero del 14/03/2017 (art. 143 del Codice), in vigore dal giorno dopo la pubblicazione sul BU n. 42 del 19/10/2017 (s.o. n. 1); regolamento attuativo D.P.G.R. 4/R del 22/03/2019; aggiornamenti puntuali con delibere di Giunta (l'ultima letta: D.G.R. 8-2423 del 13/04/2026). Le prescrizioni del Ppr, anche sugli ulteriori contesti, sono vincolanti; EuGEnio non ne legge la cartografia."
+paesaggio = "Piano paesaggistico regionale (Ppr) approvato con D.C.R. n. 233-35836 del 03/10/2017 sulla base dell'Accordo con il Ministero del 14/03/2017 (art. 143 del Codice), in vigore dal giorno dopo la pubblicazione sul BU n. 42 del 19/10/2017 (s.o. n. 1); regolamento attuativo D.P.G.R. 4/R del 22/03/2019; aggiornamenti puntuali con delibere di Giunta (l'ultima letta: D.G.R. 8-2423 del 13/04/2026). Le prescrizioni del Ppr, anche sugli ulteriori contesti, sono vincolanti. EuGEnio legge i beni paesaggistici della tav. P2 (artt. 136 e 142, aggiornamenti fino al 2026) al posto della cartografia nazionale; non legge le componenti paesaggistiche della tav. P4 né le prescrizioni del Catalogo dei beni."
 bacino = "Autorità di bacino distrettuale del fiume Po. Vigenti: PAI del Po (D.P.C.M. 24/05/2001) con le fasce fluviali A, B, C e le varianti, variante di coordinamento PAI–PGRA (D.P.C.M. 22/02/2018), PGRA del II ciclo (D.P.C.M. 01/12/2022). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico): fa fede il piano dell'Autorità."
 salvaguardia = "Misure temporanee di salvaguardia sulle nuove aree allagabili del riesame delle mappe del PGRA (Delibere CIP dell'AdBPo n. 10 e 11 del 18/12/2025; mappe pubblicate con decreto del Segretario generale), valide fino al progetto di PGRA 2027–2033: EuGEnio non le legge."
 autorita_bacino = "Autorità di bacino distrettuale del fiume Po (AdBPo)"
@@ -173,12 +174,13 @@ collegamenti = [
 
 [[regione]]
 nome = "Liguria"
-verificata = "02/12/2026 (piano paesaggistico e bacino; legge riletta su copia del testo promulgato)"
+modulo = "regioni.liguria"
+verificata = "02/12/2026 (piano paesaggistico e bacino; legge riletta su copia del testo promulgato), 18/12/2026 (cartografie regionali)"
 affidabilita = "piano paesaggistico da fonti ufficiali (accordo MiC–Regione); Autorità di bacino da atti ufficiali; legge letta su una copia del testo promulgato, da confermare sul BURL"
-legge_aree_idonee = "L.R. 05/10/2026 n. 12 (BURL n. 11 del 07/10/2026): fra le aree idonee ulteriori, aree agricole con imprese agricole entro lo 0,8 % della SAU e 300 m da cabine primarie e stazioni elettriche senza vincoli ambientali; definisce come non idonee anche aree vincolate, Natura 2000 e parchi. EuGEnio non applica ancora questi criteri regionali."
+legge_aree_idonee = "L.R. 05/10/2026 n. 12 (BURL n. 11 del 07/10/2026): fra le aree idonee ulteriori, aree agricole con imprese agricole entro lo 0,8 % della SAU e 300 m da cabine primarie e stazioni elettriche senza vincoli ambientali; definisce come non idonee anche aree vincolate, Natura 2000 e parchi. EuGEnio applica, al più come «idonea da confermare» e con la legge «da confermare» sul BURL, la fascia di 300 m dalle cabine e le cartografie regionali delle aree di crisi industriale complessa, delle cave in esercizio e delle zone logistiche semplificate; non applica la soglia della SAU, le strade extraurbane principali, i suoli consumati e le aree portuali."
 stato_legge = "in vigore dal 22/10/2026; il Consiglio dei ministri non l'aveva ancora esaminata nelle sedute lette (ultima: 18/11/2026); il termine di 60 giorni per l'impugnazione scade all'inizio di dicembre 2026"
 ricorsi = "nessun ricorso noto al 02/12/2026"
-paesaggio = "Piano territoriale di coordinamento paesistico (PTCP) approvato nel 1990, anteriore al Codice e non copianificato. Il nuovo piano paesaggistico è in elaborazione con il Ministero della cultura (protocollo d'intesa del 17/07/2017; lavori ancora in corso secondo l'accordo MiC–Regione del 2025). Nessun piano adottato in salvaguardia trovato."
+paesaggio = "Piano territoriale di coordinamento paesistico (PTCP) approvato nel 1990, anteriore al Codice e non copianificato. Il nuovo piano paesaggistico è in elaborazione con il Ministero della cultura (protocollo d'intesa del 17/07/2017; lavori ancora in corso secondo l'accordo MiC–Regione del 2025). Nessun piano adottato in salvaguardia trovato. EuGEnio legge il PTCP (assetto insediativo: regimi di Conservazione e aree non insediate a Mantenimento) e la ricognizione dei beni degli artt. 136 e 142 preparata per il nuovo piano (cartografia regionale, valore ricognitivo)."
 bacino = "Due Autorità: dell'Appennino settentrionale per i bacini tirrenici liguri e per il Magra, del fiume Po per il versante padano. Appennino settentrionale: PGRA del distretto (la parte idraulica dei PAI è stata sostituita dal PGRA) e PAI dissesti geomorfologici del distretto (D.P.C.M. 29/01/2026, G.U. n. 75 del 31/03/2026, in vigore dal 01/04/2026); per il versante padano PAI del Po (D.P.C.M. 24/05/2001) e PGRA del Po (D.P.C.M. 01/12/2022). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
 salvaguardia = "Versante padano: misure temporanee di salvaguardia sulle nuove aree allagabili del PGRA del Po (Delibere CIP AdBPo n. 10 e 11 del 18/12/2025). EuGEnio non le legge."
 autorita_bacino = "Autorità di bacino distrettuale dell'Appennino settentrionale (o del fiume Po sul versante padano)"
@@ -1382,3 +1384,150 @@ rischio = "Zona agricola o eccezioni non accertate"
 testo = "certificato di destinazione urbanistica (CDU) e verifica della titolarità prima del FV a terra"
 chi = "Comune"
 effetto = "segnala"
+
+# ---- 18/12/2026, agente nord-ovest ----
+# Piemonte e Liguria hanno ora un modulo regionale (`modulo` nelle loro voci [[regione]]): le voci generiche delle regioni
+# senza modulo (piano paesaggistico, PAI, legge regionale) non escono più e le sostituiscono quelle qui sotto. Valle
+# d'Aosta: nessun archivio (dati CC BY 4.0 ma scaricabili solo con registrazione, WFS fermo), voci da interpellare.
+
+[[verifica]]
+id = "pie_ppr_p4"
+regioni = ["Piemonte"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Componenti paesaggistiche e prescrizioni del Ppr (tav. P4 e Catalogo dei beni)"
+motivo = "EuGEnio legge i beni della tav. P2 del Ppr; le componenti della tav. P4 (artt. 13–40 delle NdA, con prescrizioni vincolanti per esempio su aree di montagna, zona fluviale, aree rurali di specifico interesse paesaggistico, belvedere, siti UNESCO) e le prescrizioni d'uso del Catalogo per ogni bene non sono lette."
+chi = "Regione Piemonte (ufficio paesaggio) e {comune}"
+chiedere = "componenti della tav. P4 e prescrizioni del Catalogo dei beni paesaggistici sul terreno"
+
+[[verifica]]
+id = "pie_pai"
+regioni = ["Piemonte"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "PAI e PGRA dell'Autorità di bacino del Po"
+motivo = "Per il Piemonte EuGEnio usa la mosaicatura nazionale ISPRA, che può non comprendere le fasce fluviali, i dissesti dei piani regolatori adeguati al PAI e gli aggiornamenti recenti."
+chi = "Autorità di bacino distrettuale del fiume Po e {comune} (carta di sintesi del piano regolatore)"
+chiedere = "fasce fluviali, dissesti e classi di idoneità all'utilizzazione urbanistica sul terreno"
+
+[[verifica]]
+id = "pie_legge_regionale"
+regioni = ["Piemonte"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Criteri della L.R. Piemonte 15/2026 non applicati"
+motivo = "EuGEnio non applica le soglie della SAU (0,8 % regionale, 2–3 % comunale), i siti con impianti esistenti da rifare, i canali irrigui, le grandi rotatorie e il rispetto della disciplina dei siti UNESCO (core e buffer zone) richiamato dall'art. 4."
+chi = "Regione Piemonte (ufficio energia) e {comune}"
+chiedere = "applicazione dei criteri della L.R. 15/2026 al terreno e soglie della SAU raggiunte"
+
+[[verifica]]
+id = "pie_elettrodotti"
+regioni = ["Piemonte"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Elettrodotti della BDTRE"
+motivo = "La BDTRE ha i tratti delle linee elettriche, ma il metadato dice «Condizioni sconosciute» e le linee ad alta tensione sono fornite da Terna: EuGEnio non le usa e legge solo le linee di OpenStreetMap."
+chi = "Terna e distributore locale (gestore della linea)"
+chiedere = "tracciati delle linee vicine e distanza di prima approssimazione (DPA)"
+
+[[verifica]]
+id = "pie_siti_aperti"
+regioni = ["Piemonte"]
+quando = ["presente:pie_siti_contaminati"]
+categoria = "copertura"
+voce = "Siti contaminati: procedimenti attivi e perimetro"
+motivo = "Contano solo i procedimenti attivi dell'anagrafe ASCO (decisione di Paolo, 02/12/2026, D14); c'è un punto per sito, non il perimetro, e la fascia di 100 m della L.R. 15/2026 va misurata dal perimetro."
+chi = "{comune}, ARPA Piemonte e Regione Piemonte (anagrafe ASCO)"
+chiedere = "perimetro dei siti contaminati vicini e stato del procedimento"
+rif = "D14"
+
+[[verifica]]
+id = "pie_polizia_idraulica"
+regioni = ["Piemonte"]
+quando = ["trovato:pie_reticolo_polizia_idraulica"]
+categoria = "letture"
+voce = "Fascia di polizia idraulica e fasce di rispetto dei corsi d'acqua"
+motivo = "La fascia di 10 m è misurata dall'asse del corso d'acqua della BDTRE (1:10.000), non dalla sponda; i piani regolatori e la L.R. 56/1977 (art. 29) fissano fasce di rispetto più ampie."
+chi = "Regione Piemonte (Settore tecnico regionale competente per la polizia idraulica), AIPo sui corsi d'acqua di sua competenza e {comune}"
+chiedere = "demanialità del corso d'acqua, distanza dalla sponda e fasce di rispetto del piano regolatore"
+
+[[verifica]]
+id = "lig_vincolo_idrogeologico"
+regioni = ["Liguria"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico (R.D.L. 3267/1923)"
+motivo = "Il Repertorio cartografico della Regione Liguria non pubblica i perimetri del vincolo idrogeologico (18/12/2026): EuGEnio non lo controlla."
+chi = "{comune} (L.R. Liguria 4/1999) e Regione Liguria"
+chiedere = "se il terreno è soggetto a vincolo idrogeologico e quale autorizzazione serve"
+
+[[verifica]]
+id = "lig_paesaggio"
+regioni = ["Liguria"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "PTCP e nuovo piano paesaggistico"
+motivo = "EuGEnio legge del PTCP solo l'assetto insediativo (regimi di Conservazione e aree non insediate a Mantenimento), non gli assetti geomorfologico e vegetazionale né gli altri regimi; la ricognizione dei beni per il nuovo piano paesaggistico è ricognitiva."
+chi = "Regione Liguria (ufficio paesaggio e pianificazione territoriale) e {comune}"
+chiedere = "regimi del PTCP sul terreno (tutti e tre gli assetti) e vincoli paesaggistici vigenti"
+
+[[verifica]]
+id = "lig_pai"
+regioni = ["Liguria"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Piani di bacino (PAI e PGRA)"
+motivo = "Per la Liguria EuGEnio usa la mosaicatura nazionale ISPRA: le fasce di inondabilità e le carte di suscettività al dissesto dei piani di bacino vanno viste sui piani."
+chi = "Autorità di bacino distrettuale dell'Appennino settentrionale (o del fiume Po sul versante padano) e Regione Liguria"
+chiedere = "fasce di inondabilità, suscettività al dissesto e norme del piano di bacino sul terreno"
+
+[[verifica]]
+id = "lig_legge_regionale"
+regioni = ["Liguria"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Criteri della L.R. Liguria 12/2026 non applicati"
+motivo = "EuGEnio non applica la soglia dello 0,8 % della SAU per le aree agricole delle imprese agricole, le strade extraurbane principali (300 m), i suoli consumati dell'atlante ISPRA e le aree portuali; il testo della legge è letto su una copia del testo promulgato, da confermare sul BURL."
+chi = "Regione Liguria (ufficio energia) e {comune}"
+chiedere = "applicazione della L.R. 12/2026 al terreno"
+
+[[verifica]]
+id = "lig_polizia_idraulica"
+regioni = ["Liguria"]
+quando = ["trovato:lig_reticolo_polizia_idraulica"]
+categoria = "letture"
+voce = "Fasce di inedificabilità dei corsi d'acqua"
+motivo = "La fascia di 10 m è misurata dall'asse del reticolo della DGR 1280/2023; il R.R. 3/2011 e i piani di bacino fissano le fasce dal limite dell'alveo, anche diverse."
+chi = "Regione Liguria (polizia idraulica) e {comune}"
+chiedere = "fascia di inedificabilità e autorizzazione idraulica"
+
+[[verifica]]
+id = "lig_siti_aperti"
+regioni = ["Liguria"]
+quando = ["presente:lig_siti_contaminati"]
+categoria = "copertura"
+voce = "Siti da bonificare: procedimenti aperti"
+motivo = "Contano solo i siti con superamento delle CSR o con progetto di bonifica non ancora certificati (decisione di Paolo, 02/12/2026, D14); il perimetro amministrativo c'è solo per una parte dei siti."
+chi = "{comune}, ARPAL e Regione Liguria (anagrafe dei siti da bonificare)"
+chiedere = "stato del procedimento e perimetro dei siti vicini"
+rif = "D14"
+
+[[verifica]]
+id = "vda_cartografie"
+regioni = ["Valle d'Aosta"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincoli regionali della Valle d'Aosta"
+motivo = "Le cartografie regionali (vincolo idrogeologico, vincoli paesaggistici dell'art. 136 e limite dei 1.600 m, ambiti inedificabili della L.R. 11/1998 artt. 33–37 e fasce di rispetto dei corsi d'acqua dell'art. 41, PTP) sono pubblicate dal Sistema delle conoscenze territoriali con licenza CC BY 4.0, ma al 18/12/2026 si scaricano solo con una registrazione personale e il servizio WFS non risponde: EuGEnio non le legge."
+chi = "Regione Valle d'Aosta (Sistema delle conoscenze territoriali, Ufficio cartografico) e {comune}"
+chiedere = "vincoli regionali e ambiti inedificabili sul terreno (cartografia degli ambiti approvata dal Comune)"
+
+[[verifica]]
+id = "vda_elettrodotti_siti"
+regioni = ["Valle d'Aosta"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Elettrodotti e siti contaminati"
+motivo = "Le linee elettriche del Sistema delle conoscenze territoriali sono riservate alla pubblica amministrazione (i dati vanno chiesti a Terna) e non c'è un'anagrafe aperta dei siti contaminati."
+chi = "Terna e distributore locale; Regione Valle d'Aosta e ARPA Valle d'Aosta (siti contaminati)"
+chiedere = "tracciati e DPA delle linee vicine; siti contaminati vicini"
