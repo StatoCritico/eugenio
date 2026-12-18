@@ -471,6 +471,9 @@
     if (!rr.length) return;
     d.appendChild(R.tabella(INT_BANDO, rr.map((x) => x.riga), { titolo: "Cabine per la manifestazione di interesse", num: [4, 6, 7, 8, 9, 10, 11, 13] }));
     if (!st.terreniCercati) d.appendChild(h("p", "aiuto", "I terreni pubblici non sono ancora stati cercati: «Terreni da cercare» vale per ora tutti gli impianti."));
+    // (18/12/2026, opzione A di Paolo) famiglie raggiunte da FTTH nei comuni delle cabine: SOLO A VIDEO (licenza AGCOM da
+    // confermare), fuori dall'avviso PDF, dal modulo CSV e dai file scaricati
+    if (window.EUGENIO_BANDA_LARGA) EUGENIO_BANDA_LARGA.riquadro(d, rr.map((x) => x.c.istat), { prova: R.PROVA });
   }
   const CRITERI = [["Distanza dalla cabina primaria", F.PESI.distanza, "da 0 al limite indicato per la cabina"],
     ["Superficie vicina a quella necessaria", F.PESI.superficie, "piena nella fascia indicata, poi decrescente"],

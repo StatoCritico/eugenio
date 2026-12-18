@@ -233,10 +233,21 @@ function mostra() {
   const a = h("a", null, "Dati elaborati da Zornade");
   a.href = "https://zornade.com";
   p.append("Fonti: ", a, ". ", [...stato.fonti].join("; "), ".");
+  bandaLarga();
   disegnaPunti();
   // il passo «Visure catastali» abbina le unità alle righe nuove (visure_patrimonio.js)
   document.dispatchEvent(new CustomEvent("eugenio:patrimonio-risultato", { detail: { righe: stato.righe } }));
   elenco();
+}
+
+// (18/12/2026, opzione A di Paolo) famiglie raggiunte da FTTH nei comuni degli edifici trovati: un numero per comune, nessun
+// legame con i singoli edifici; SOLO A VIDEO (licenza AGCOM da confermare), fuori dai file scaricati e dal report
+async function bandaLarga() {
+  const box = $("banda-larga-patrimonio");
+  if (!box || !window.EUGENIO_BANDA_LARGA) return;
+  box.innerHTML = "";
+  const nomi = stato.righe.filter((r) => r.esito === "ok" || r.esito === "verificare").map((r) => r.comune);
+  try { await EUGENIO_BANDA_LARGA.riquadro(box, await EUGENIO_BANDA_LARGA.istatDaNomi(nomi)); } catch { /* riquadro facoltativo */ }
 }
 
 function elenco() {

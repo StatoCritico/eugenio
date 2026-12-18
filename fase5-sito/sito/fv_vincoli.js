@@ -1056,6 +1056,9 @@
     } else b.appendChild(h("p", "aiuto", re.nota || "Dati della rete non disponibili."));
     reteRtn(b, d.rete_rtn);
     gruppiDomanda(b, d, L, "intorno");
+    // (18/12/2026, opzione A di Paolo) famiglie raggiunte da FTTH nel comune del terreno: SOLO A VIDEO (licenza AGCOM da
+    // confermare), mai nella relazione, nel CSV o nel confronto; un numero per comune, niente legame con le particelle
+    if (window.EUGENIO_BANDA_LARGA) EUGENIO_BANDA_LARGA.riquadro(b, ((st.corpo && st.corpo.particelle) || []).map((p) => p.comune), { prova: R.PROVA });
     producibilitaPagina(b, d);
 
     normeRegionali(box, d);

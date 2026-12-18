@@ -50,6 +50,10 @@
                          libreria dpc-radar, immagini della mappa (radar: /sito/dati/radar/), archivio delle mappe CUM3 e
                          CUM24 (10 anni) e valori per comune (per sempre) in /dati/radar, recupero all'indietro fino a ~5
                          mesi; email solo se nessun giro riesce da più di RADAR_AVVISO_ORE ore
+  banda larga AGCOM      (18/12/2026, servizio/banda_larga.py) nei mesi AGCOM_MESI (1, 4, 7, 10), il giorno AGCOM_GIORNO
+                         (20) dalle AGCOM_ORA (7): ultima rilevazione nel catalogo della Broadband Map, file per comune
+                         (AGCOM_FTTH_URL o /dati/agcom/ingresso) → /dati/agcom/ftth_comuni.json (mai nel repository); email
+                         una volta per rilevazione nuova senza file. Licenza da confermare: valore solo a video
 I file del sito (indicatori, clima) si scrivono in una cartella nuova e si scambiano con quella pubblicata solo a
 lavoro finito e controllato: se qualcosa va storto restano quelli di prima.
 Gli errori vengono segnalati per email all'amministratore (EMAIL_AMMINISTRATORE).
@@ -57,7 +61,7 @@ Gli errori vengono segnalati per email all'amministratore (EMAIL_AMMINISTRATORE)
   python -m servizio.worker                 ciclo continuo
   python -m servizio.worker previsioni|storico|psicro|mercati|mercato-mgp|prezzi|mensile|settimanale|avvisi|territorio|anncsu|indicatori|clima
                             |rete-interruzioni|rete-saturazione|rete-inversioni|gse-aree|terna-api|elettricita|carichi|suolo|suolo-forza
-                            |radar
+                            |radar|agcom
                                             una sola esecuzione (anche con docker compose run --rm worker …)
 """
 from __future__ import annotations
@@ -311,6 +315,14 @@ def gse_aree() -> dict:
                      f"Mappa del GSE: {rete.PAGINA_GSE_AREE}")
         return {"ok": False, "errore": f"{type(e).__name__}: {e}"}
     log.info("Servizio del GSE delle aree convenzionali: risponde (%s)", esito.get("strato_0"))
+    return esito
+
+
+def agcom() -> dict:
+    """(18/12/2026) «Famiglie raggiunte da FTTH (stima)» per comune dalla AGCOM Broadband Map (servizio/banda_larga.py)."""
+    from . import banda_larga
+    esito = banda_larga.aggiorna()
+    log.info("AGCOM Broadband Map: %s", esito)
     return esito
 
 
@@ -761,6 +773,11 @@ def ciclo() -> None:
                 log.exception("Errore nel suolo e aree agricole")
                 avvisi.invia("errore nel suolo e aree agricole", f"{type(e).__name__}: {e}")
             fatti["suolo"] = oggi
+        # (18/12/2026) banda larga AGCOM: trimestrale, una volta al giorno anche se fallisce
+        if C.AGCOM_ATTIVO and loc.month in C.AGCOM_MESI and loc.day == C.AGCOM_GIORNO and loc.hour >= C.AGCOM_ORA \
+                and fatti.get("agcom") != oggi:
+            _sicuro(agcom, "banda larga AGCOM")
+            fatti["agcom"] = oggi
         _stato_scrivi(fatti)
         time.sleep(300)
 
@@ -772,4 +789,4 @@ if __name__ == "__main__":
      "mercati": mercati, "mercato-mgp": mercato_mgp, "prezzi": prezzi, "mensile": mensile, "settimanale": settimanale, "avvisi": avvisi_meteo, "territorio": territorio, "anncsu": anncsu,
      "indicatori": indicatori, "clima": clima, "rete-interruzioni": rete_interruzioni,
      "rete-saturazione": rete_saturazione, "rete-inversioni": rete_inversioni, "gse-aree": gse_aree, "terna-api": terna_api, "elettricita": elettricita,
-     "carichi": carichi, "suolo": suolo, "suolo-forza": lambda: suolo(forza=True), "radar": radar}[cmd]()
+     "carichi": carichi, "suolo": suolo, "suolo-forza": lambda: suolo(forza=True), "radar": radar, "agcom": agcom}[cmd]()
