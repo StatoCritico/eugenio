@@ -15,7 +15,7 @@
 #   1. copia del .env in ~/.eugenio_env_backup/env_<data> (permessi 600, si tengono gli ultimi 10), copia di sicurezza di
 #      ~/energia (controllata: deve avere fase4-server/docker-compose.yml e il .env; si tengono le ultime 3, ordinate con il
 #      file .eugenio_copia scritto dentro ogni copia, mai la data della cartella) e delle convenzioni del server;
-#   2. codice delle fasi 3, 4, 6, 7, 8, 9, 10, 15 e fase5-sito/novita.toml in ~/energia (rsync senza cancellare: restano
+#   2. codice delle fasi 3, 4, 6, 7, 8, 9, 10, 15–19 e fase5-sito/novita.toml in ~/energia (rsync senza cancellare: restano
 #      .env, fase 2, uni_privato, mercati_energia/dati e tutto ciò che non è nel repository);
 #   3. convenzioni (*.toml e fonti/) in /srv/energia/dati/mercati/convenzioni, con l'elenco di quelle cambiate;
 #   4. controllo dei COPY di api/Dockerfile (ogni percorso deve esistere in ~/energia: se manca qualcosa si rimette il codice
@@ -73,7 +73,7 @@ ENV_BACKUP="${EUGENIO_ENV_BACKUP:-$HOME/.eugenio_env_backup}"
 ATTESA="${EUGENIO_ATTESA:-5}"
 ADESSO=$(date '+%Y%m%d-%H%M%S')
 CARTELLE=(fase3-storico fase4-server fase6-mercati fase7-territorio fase8-indicatori fase9-clima-storico fase10-edifici3d
-          fase15-elettricita fase16-suolo fase17-cer-fv fase18-fv-vincoli)
+          fase15-elettricita fase16-suolo fase17-cer-fv fase18-fv-vincoli fase19-idroelettrico)
 ESCLUSI=(--exclude=.env --exclude=.venv --exclude=__pycache__ --exclude=.pytest_cache --exclude=uni_privato
          --exclude=fase2-gradi-giorno --exclude=mercati_energia/dati/ --exclude=node_modules)
 

@@ -85,6 +85,10 @@ raggio_aggancio_m = 500.0
 # Claude (Zenodo non raggiungibile): le liste qui sotto sono NOMI CANDIDATI, DA CONTROLLARE SUL FILE VERO. Il comando si
 # ferma e stampa tabelle e colonne trovate se non riconosce id e coordinate: allora si aggiungono qui i nomi giusti.
 [impianti.iarhp]
+# File vero controllato il 18/12/2026 (Zenodo record 15056372): si legge solo IAR-HP.xlsx con il lettore dedicato
+# (impianti._leggi_iarhp_xlsx: foglio «IAR-HP» + PLT_data, ITK_data, RES_data, Q_MEF, Q_RULE; X/Y in EPSG:32632).
+# Le colonne qui sotto servono solo al lettore generico (tabelle CSV, prove).
+file = "IAR-HP.xlsx"
 crs = "EPSG:4326"            # sistema delle colonne lon/lat; se i valori sono in metri si usa crs_metri
 crs_metri = "EPSG:32632"     # da verificare (WGS84 / UTM 32N è il più comune nei dati alpini)
 tipo_predefinito = "centrale"
@@ -119,6 +123,8 @@ restituzione = ["*release*", "*restitu*", "*outlet*"]
 # Italian Hydropower Programmable Plants Database v2 (Politecnico di Milano, Zenodo 10.5281/zenodo.14006948, un XLSX).
 # Come per IAR-HP: nomi candidati DA CONTROLLARE SUL FILE VERO.
 [impianti.polimi]
+# File vero controllato il 18/12/2026: foglio «List of Plants» (type, id, region, name, installed_capacity_[MW],
+# pumping_[MW], Latitude, Longitude, Head_[m], volume_[Mm3]…); i nomi normalizzati coincidono con le liste sotto.
 crs = "EPSG:4326"
 crs_metri = "EPSG:32632"
 tipo_predefinito = "centrale"
@@ -144,19 +150,20 @@ attivo = false
 # decisione di Paolo (ID2–ID13 della proposta del 14/12/2026): finché non arriva resta il valore della proposta.
 [portate]
 # --- scarico EFAS v5 historical (Copernicus EWDS) ---
-# Nomi verificati il 18/12/2026 sulla pagina del dataset e negli esempi ECMWF; prima del primo scarico Paolo controlla
-# con «Show API request code» nella scheda «Download» della pagina del dataset e, se un nome è diverso, lo cambia QUI.
+# Nomi e valori verificati il 18/12/2026 sul modulo del dataset (form.json e constraints.json del catalogo EWDS) e con
+# la richiesta «Show API request code» di Paolo; se EWDS li cambia, si cambiano QUI.
 ewds_url = "https://ewds.climate.copernicus.eu/api"
 dataset = "efas-historical"
 system_version = "version_5_0"
 # v5 è a passo di 6 ore: la media giornaliera si calcola qui (4 valori al giorno)
 variabile = "river_discharge_in_the_last_6_hours"
 ore = ["00:00", "06:00", "12:00", "18:00"]
-# area a monte della v5 (dato statico, in m²): nome sul modello di «elevation_v5_0» degli esempi ECMWF, da confermare
-variabile_area_monte = "upstream_area_v5_0"
+# area a monte (dato statico, in m²): nome e campi verificati il 18/12/2026 nel form.json e nel constraints.json del
+# dataset (catalogo EWDS): «upstream_area», senza anno, mese, giorno e ora
+variabile_area_monte = "upstream_area"
 model_levels = "surface_level"
 data_format = "netcdf"
-download_format = "unarchived"
+download_format = "unarchived"      # se EWDS consegna comunque uno zip (più file), efas.py lo apre da solo
 # riquadro dell'Italia per la richiesta: nord, ovest, sud, est (gradi)
 area = [47.1, 6.6, 35.5, 18.6]
 anno_inizio = 1992

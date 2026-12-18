@@ -15,9 +15,10 @@ Fonti (voci in `fonti.toml`):
   * **Italian Hydropower Programmable Plants Database v2** (Politecnico di Milano, CC BY 4.0);
   * **GSE Atlaimpianti**: lettore predisposto e spento («in attesa»: il servizio oggi non risponde).
 
-IAR-HP e PoliMi stanno su Zenodo, che dal workspace di Claude non si raggiunge: i lettori cercano le colonne con le
-liste di nomi in `regole.toml` ([impianti.iarhp], [impianti.polimi]); **i nomi vanno controllati sul file vero** (il
-comando si ferma e stampa le colonne trovate se mancano id o coordinate).
+IAR-HP e PoliMi: struttura controllata sui file veri il 18/12/2026. IAR-HP ha un lettore dedicato per IAR-HP.xlsx
+(nodi del foglio «IAR-HP» uniti per ID_NODE ai fogli PLT_data, ITK_data, RES_data, Q_MEF, Q_RULE); PoliMi passa dal
+lettore configurabile (liste di nomi in `regole.toml`), che si ferma e stampa le colonne trovate se mancano id o
+coordinate. Nei tratti sottesi le prese si risalgono in catena (presa → presa → centrale) fino alla centrale precedente.
 
 Due archivi, come la fase 18 separa OpenStreetMap (ODbL) dalle fonti CC BY:
   * `impianti.sqlite`      JRC, GEM, IAR-HP, PoliMi fusi (CC BY 4.0, mostrabile), più la tabella `copertura`;
@@ -723,10 +724,109 @@ def leggi_tabellare(fonte: str, sorgente: Path, conf: dict, licenza: str = LICEN
     return out
 
 
+def _fogli_xlsx(percorso: Path) -> dict[str, tuple[list[str], list[list]]]:
+    """{nome del foglio: (intestazione, righe)}; intestazione = prima riga con almeno due valori."""
+    from openpyxl import load_workbook
+    out = {}
+    wb = load_workbook(percorso, read_only=True, data_only=True)
+    try:
+        for ws in wb.worksheets:
+            it = ws.iter_rows(values_only=True)
+            testa = None
+            for r in it:
+                if r and sum(1 for v in r if v not in (None, "")) >= 2:
+                    testa = [str(v or "").strip() for v in r]
+                    break
+            if testa:
+                out[ws.title] = (testa, [list(r) for r in it if r and any(v not in (None, "") for v in r)])
+    finally:
+        wb.close()
+    return out
+
+
+def _file_iarhp(sorgente: Path, conf: dict) -> Path | None:
+    """Il file Excel di IAR-HP (`conf["file"]`, predefinito «IAR-HP.xlsx») nella cartella o il file stesso."""
+    sorgente = Path(sorgente)
+    nome = norma(conf.get("file") or "IAR-HP.xlsx")
+    if sorgente.is_file():
+        return sorgente if sorgente.suffix.lower() == ".xlsx" and norma(sorgente.name) == nome else None
+    return next((f for f in sorted(sorgente.rglob("*.xlsx")) if norma(f.name) == nome), None)
+
+
+def _per_nodo(fogli: dict, foglio: str) -> dict[str, dict]:
+    """{ID_NODE: {colonna normalizzata: valore}} di un foglio (vuoto se manca)."""
+    testa, righe = fogli.get(foglio, ([], []))
+    chiavi = [norma(c) for c in testa]
+    if "id node" not in chiavi:
+        return {}
+    i = chiavi.index("id node")
+    out = {}
+    for r in righe:
+        if i < len(r) and _num(r[i]) is not None:
+            out[str(int(_num(r[i])))] = {k: (r[j] if j < len(r) else None) for j, k in enumerate(chiavi) if k}
+    return out
+
+
+def _leggi_iarhp_xlsx(f: Path, conf: dict, licenza: str = LICENZA_CC) -> list[dict]:
+    """IAR-HP.xlsx (struttura controllata sul file vero, Zenodo record 15056372, 18/12/2026): foglio «IAR-HP» con
+    tutti i nodi (ID_NODE, X_Coord/Y_Coord in EPSG:32632, Z_Coord, Name, Type R/I/P…, Basin, Province, Region,
+    ID_DOWN1 verso valle, ID_UP1/ID_UP2 verso monte); «PLT_data» (centrali: H, W_inst (MW), Subtype, PSH); «ITK_data»
+    (prese: Q_MAX [m^3s^-1]); «RES_data» (serbatoi: H_maxreg, H_minreg, Q_AVG, curva quota–volume h1/v1…); «Q_MEF»
+    (deflusso minimo mensile per nodo). I fogli per tipo ripetono i nodi del primo: qui si uniscono per ID_NODE."""
+    fogli = _fogli_xlsx(f)
+    nodi = _per_nodo(fogli, conf.get("foglio_nodi") or "IAR-HP")
+    if not nodi:
+        raise ValueError(f"iarhp: foglio «IAR-HP» con ID_NODE non trovato in {f.name}; fogli: {list(fogli)}")
+    plt, itk, res = _per_nodo(fogli, "PLT_data"), _per_nodo(fogli, "ITK_data"), _per_nodo(fogli, "RES_data")
+    mef, qrule = _per_nodo(fogli, "Q_MEF"), _per_nodo(fogli, "Q_RULE")
+    lettere = conf.get("lettere") or {"R": "serbatoio", "I": "presa", "P": "centrale"}
+    trasf = Transformer.from_crs(conf.get("crs_metri") or "EPSG:32632", "EPSG:4326", always_xy=True)
+    mesi = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+    out, ignoti = [], Counter()
+    for idn, n in nodi.items():
+        x, y = _num(n.get("x coord")), _num(n.get("y coord"))
+        if x is None or y is None:
+            continue
+        lon, lat = trasf.transform(x, y)
+        lettera = _testo(n.get("type")).upper()
+        tipo = lettere.get(lettera)
+        if tipo is None:
+            ignoti[lettera] += 1
+            tipo = "opera_idraulica"
+        legami = [{"verso": "valle", "id": str(int(_num(n[k])))} for k in ("id down1", "id down2")
+                  if _num(n.get(k)) is not None]
+        legami += [{"verso": "monte", "id": str(int(_num(n[k])))} for k in ("id up1", "id up2", "id up3")
+                   if _num(n.get(k)) is not None]
+        p, i, r = plt.get(idn, {}), itk.get(idn, {}), res.get(idn, {})
+        m = [_num(mef.get(idn, {}).get(k)) for k in mesi]
+        m = [v for v in m if v is not None]
+        volumi = [_num(v) for k, v in r.items() if re.fullmatch(r"v\d+", k) and _num(v) is not None]
+        psh = _testo(p.get("psh")).upper() == "YES"
+        out.append(_elemento(
+            "iarhp", idn, tipo, lon, lat, _testo(n.get("name")),
+            potenza_mw=_num(p.get("w inst mw")), salto_m=_num(p.get("h")), qmax_m3s=_num(i.get("q max m 3s 1")),
+            dmv_m3s=min(m) if m else None, dmv_mensile_m3s=[round(v, 5) for v in m] if len(m) == 12 else None,
+            volume_mm3=max(volumi) if volumi else None, quota_m=_num(n.get("z coord")) or _num(r.get("h maxreg")),
+            q_media_m3s=_num(qrule.get(idn, {}).get("q avg")) or _num(r.get("q avg")),
+            tipo_impianto="HPHS" if psh else ("HDAM" if tipo == "serbatoio" else None),
+            collegato_a=legami or None, sistema=_testo(n.get("basin")) or None, bacino=_testo(n.get("basin")) or None,
+            regione_iarhp=_testo(n.get("region")) or None, tabella=f"{f.name}:IAR-HP", posizione="esatta",
+            licenza=licenza))
+    if ignoti:
+        log.warning("iarhp: lettere di tipo non riconosciute %s, lette come «opera_idraulica»", dict(ignoti))
+    log.info("iarhp: %d nodi (%s)", len(out), dict(Counter(e["tipo"] for e in out)))
+    return out
+
+
 def leggi_iarhp(sorgente: Path, par: dict | None = None) -> list[dict]:
-    """IAR-HP (Zenodo 10.5281/zenodo.14040971): nodi serbatoio/presa/centrale/restituzione collegati monte–valle."""
+    """IAR-HP (Zenodo 10.5281/zenodo.14040971): nodi serbatoio/presa/centrale collegati monte–valle. Con il file vero
+    `IAR-HP.xlsx` (nella cartella o indicato) il lettore dedicato; altrimenti il lettore configurabile (tabelle CSV)."""
     par = par or parametri()
-    return leggi_tabellare("iarhp", sorgente, par.get("iarhp") or {})
+    conf = par.get("iarhp") or {}
+    f = _file_iarhp(sorgente, conf)
+    if f is not None:
+        return _leggi_iarhp_xlsx(f, conf)
+    return leggi_tabellare("iarhp", sorgente, conf)
 
 
 def leggi_polimi(sorgente: Path, par: dict | None = None) -> list[dict]:
@@ -1242,6 +1342,41 @@ def _scendi(rete, t, s, quota_fine: float, d_max: float):
     return iv, (t, s0)
 
 
+def _prese_a_monte(centrale: dict, tutti: list[dict], per_id: dict, passi_max: int = 30) -> list[dict]:
+    """Prese e serbatoi che alimentano la centrale, risalendo i collegamenti della stessa fonte (IAR-HP: catene presa →
+    presa → centrale, ID_UP/ID_DOWN) attraverso prese, serbatoi e opere idrauliche; la risalita si ferma alle altre
+    centrali (il loro schema è un altro impianto)."""
+    fonte = centrale.get("fonte")
+    a_monte: dict[str, set] = {}             # id → id dei nodi a monte, dai legami nei due versi
+    for y in tutti:
+        if y.get("fonte") != fonte:
+            continue
+        iy = str(y.get("id_originale") or y.get("id_fonte"))
+        for leg in y.get("collegato_a") or []:
+            altro = str(leg.get("id"))
+            if leg.get("verso") == "monte":
+                a_monte.setdefault(iy, set()).add(altro)
+            elif leg.get("verso") == "valle":
+                a_monte.setdefault(altro, set()).add(iy)
+    prese, visti = [], set()
+    coda = [(str(centrale.get("id_originale") or centrale.get("id_fonte")), 0)]
+    while coda:
+        nodo, passi = coda.pop(0)
+        if passi >= passi_max:
+            continue
+        for su in sorted(a_monte.get(nodo, ())):
+            if su in visti:
+                continue
+            visti.add(su)
+            y = per_id.get((fonte, su))
+            if y is None or y is centrale or y["tipo"] == "centrale":
+                continue
+            if y["tipo"] in ("presa", "serbatoio"):
+                prese.append(y)
+            coda.append((su, passi + 1))
+    return prese
+
+
 def sottesi(archivio: Path, rete, bbox, par: dict | None = None) -> list[dict]:
     """Tratti sottesi dalle centrali nel riquadro: con le prese collegate (IAR-HP, `collegato_a`) «sotteso», con il salto
     nominale (JRC, PoliMi) e senza presa «sotteso stimato». `rete`: `salti.Rete` o percorso dell'archivio della rete
@@ -1262,17 +1397,7 @@ def sottesi(archivio: Path, rete, bbox, par: dict | None = None) -> list[dict]:
     for x in tutti:
         if x["tipo"] != "centrale" or not (o <= x["lon"] <= e and s <= x["lat"] <= n):
             continue
-        prese = []
-        for leg in x.get("collegato_a") or []:
-            y = per_id.get((x.get("fonte"), str(leg.get("id"))))
-            if y is not None and y["tipo"] in ("presa", "serbatoio") and leg.get("verso") == "monte":
-                prese.append(y)
-        idc = {str(x.get("id_fonte")), str(x.get("id_originale") or "")}
-        for y in tutti:
-            if y["tipo"] in ("presa", "serbatoio") and y.get("fonte") == x.get("fonte"):
-                if any(leg.get("verso") == "valle" and str(leg.get("id")) in idc for leg in y.get("collegato_a") or []):
-                    if y not in prese:
-                        prese.append(y)
+        prese = _prese_a_monte(x, tutti, per_id)
         if prese:
             for y in prese:
                 r = tratto_sotteso(rete, x, presa=y, par=par)

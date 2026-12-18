@@ -93,7 +93,9 @@ def test_richieste_nomi_verificati():
     assert r["hyear"] == ["2001"] and len(r["hmonth"]) == 12 and r["time"] == ["00:00", "06:00", "12:00", "18:00"]
     assert r["area"] == [47.1, 6.6, 35.5, 18.6] and r["data_format"] == "netcdf"
     assert len(efas.richieste_anno({**p, "richiesta_per_mese": True}, 2001)) == 12
-    assert efas.richiesta_statica(p)["variable"] == ["upstream_area_v5_0"]
+    statica = efas.richiesta_statica(p)
+    assert statica["variable"] == ["upstream_area"]                 # nome del form.json di EWDS (18/12/2026)
+    assert not {"hyear", "hmonth", "hday", "time"} & set(statica)   # i dati ausiliari non hanno tempo (constraints.json)
 
 
 def test_riassunto_percentili_anno_normale_e_bisestile():
@@ -152,6 +154,44 @@ def test_costruisci_con_ripresa_e_pulizia(tmp_path):
     assert len(dur) == 37 and dur[0] == pytest.approx(3560) and dur[-1] == pytest.approx(10)
     assert men[0] == pytest.approx(160) and men[11] == pytest.approx((335 + 365) / 2 * 10)
     assert anni == "1993-1994"
+
+
+class ClientZip(ClientFinto):
+    """Come ClientFinto, ma consegna uno zip: l'anno in due NetCDF (gennaio–giugno e luglio–dicembre), lo statico
+    in un NetCDF solo; è quello che fa EWDS quando la richiesta produce più file."""
+
+    def retrieve(self, dataset, richiesta, destinazione):
+        import zipfile
+        self.richieste.append((dataset, richiesta))
+        d = Path(destinazione)
+        with zipfile.ZipFile(d, "w") as z:
+            if "upstream" in richiesta["variable"][0]:
+                f = d.with_name("statico_dentro.nc")
+                _scrivi_statico(f)
+                z.write(f, "data_stream-efas_upstream.nc")
+                f.unlink()
+            else:
+                anno = int(richiesta["hyear"][0])
+                for i, mesi in enumerate((range(1, 7), range(7, 13))):
+                    f = d.with_name(f"parte{i}.nc")
+                    _scrivi_anno(f, anno, list(mesi), FATTORE)
+                    z.write(f, f"data_{i}.nc")
+                    f.unlink()
+
+
+def test_consegna_in_zip_come_un_file_solo(tmp_path):
+    r = regole()
+    risultati = []
+    for client, nome in ((ClientFinto(), "uno"), (ClientZip(), "zip")):
+        tmp = tmp_path / nome
+        tmp.mkdir()
+        celle = efas.prepara_celle(client, r["portate"], tmp)
+        efas.elabora_anno(client, r["portate"], tmp, 1993, celle)
+        assert not list(tmp.glob("efas_1993*"))          # NetCDF dell'anno ed estratti cancellati dopo il riassunto
+        with np.load(tmp / "anno_1993.npz") as z:
+            risultati.append({k: z[k] for k in z.files})
+    for k in risultati[0]:
+        np.testing.assert_allclose(risultati[0][k], risultati[1][k])
 
 
 def test_celle_su_griglia_diversa_errore():
