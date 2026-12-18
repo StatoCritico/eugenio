@@ -1,0 +1,6 @@
+# Fonte: Terna S.p.A., Dati statistici 2025 – Impianti di generazione
+# https://download.terna.it/terna/03_IMPIANTI%20DI%20GENERAZIONE_new_8def475d1d0fd18.pdf
+# Numero di impianti idroelettrici per regione, solo per elaborazioni (copertura dello strato impianti).
+# DA COMPILARE: il 18/12/2026 il PDF non si è potuto leggere dal workspace di Claude. Una riga per regione
+# (nomi come Terna o ISTAT; Bolzano e Trento si sommano nel Trentino-Alto Adige). Mai numeri inventati.
+regione,impianti_idro

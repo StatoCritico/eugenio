@@ -239,3 +239,191 @@ nella relazione con le attribuzioni qui sopra (`info.attribuzione` dell'archivio
    collegamenti, nomi).
 4. Cancellare l'archivio di lavoro `/srv/lavoro/idro_tmp/rete_emilia-romagna.lavoro.sqlite` e i file scaricati quando
    l'archivio finale va bene.
+
+## Impianti esistenti (agente D, 18/12/2026)
+
+Modulo `idro/impianti.py`: lo strato che toglie dallo scouting i tratti di fiume già sfruttati (§ 2.3 del contratto).
+Decisione di Paolo del 18/12/2026: **unione di tutte le fonti** (anche impianti dismessi e mulini di OpenStreetMap),
+doppioni fusi per distanza e potenza, **copertura per regione** confrontata con il numero di impianti idroelettrici di
+Terna; sotto `copertura_min` (70 %) un tratto senza impianti noti risulta **«da verificare»**, non «libero».
+
+### Fonti
+
+| Fonte | Cosa dà | Licenza | Stato |
+|---|---|---|---|
+| **JRC Hydro-power plants database** (CSV su GitHub, commit fisso `3e8a837`) | 375 righe italiane (≥ 1,5 MW), tipo HROR/HDAM/HPHS, `dam_height_m` = salto nominale | CC BY 4.0 | si scarica da solo (`--jrc scarica`) |
+| **GEM** Global Hydropower Tracker | grandi impianti (≥ 75 MW e «Below Threshold»), stato | CC BY 4.0 | dall'archivio della fase 18 `gem_impianti.sqlite` (tipo «idro») |
+| **OpenStreetMap** (Overpass) | centrali e generatori, dighe e traverse, mulini, impianti dismessi | ODbL 1.0 | `python -m idro impianti-osm` |
+| **IAR-HP** (Galletti et al., ESSD 2025) | 338 grandi impianti alpini: serbatoi, prese, centrali collegati monte–valle, QMAX, deflusso minimo | CC BY 4.0 | a mano da Zenodo; **colonne da controllare** |
+| **PoliMi** Italian Hydropower Programmable Plants Database v2 | salto, volume dei serbatoi | CC BY 4.0 | a mano da Zenodo; **colonne da controllare** |
+| **GSE Atlaimpianti** | (tutti gli impianti incentivati) | riproduzione citando il GSE | **in attesa**: il servizio non risponde; lettore spento |
+| **Terna**, Dati statistici 2025 – Impianti di generazione | numero di impianti idroelettrici per regione | solo elaborazioni («Fonte: Terna S.p.A.») | `idro/terna_impianti_idro_2025.csv` **da compilare** |
+
+Regole di lettura:
+
+- **JRC**: righe IT; righe di CH, AT, FR, SI entro `distanza_confine_km` (20 km) dall'Italia (bacini condivisi; servono i
+  confini regionali). Le **42 righe italiane a 0 MW** («Contributo asta …») sono `opera_idraulica`, non centrali. Righe
+  con le stesse coordinate → `posizione = approssimata (coordinate condivise)`; coordinate con ≤ 2 decimali →
+  `approssimata`.
+- **GEM**: centrali in esercizio, in costruzione e ferme; dismesse → tipo `dismesso`; annunciate, in pre-costruzione,
+  sospese e annullate fuori (sul fiume non ci sono). Fasi e unità dello stesso progetto unite (MW sommati).
+- **OSM**: `power=plant` + `plant:source=hydro` e `power=generator` + `generator:source=hydro` → `centrale` (con
+  `disused=yes` → `dismesso`); `disused:`/`abandoned:power=plant|generator` idroelettrici → `dismesso`; `waterway=dam|weir`
+  → `sbarramento`; `man_made=watermill` → `mulino` (`disused:`/`abandoned:`/`ruins:man_made=watermill` → mulino con
+  `stato = dismesso`). I generatori entro 500 m da una centrale OSM sono parti della stessa centrale (`doppione_di`).
+- **IAR-HP e PoliMi**: lettore configurabile (CSV, XLSX, GeoJSON, SHP, GPKG, cartelle e zip). Zenodo non si è potuto
+  aprire dal workspace di Claude: le colonne si cercano con le **liste di nomi candidati** di `regole.toml`
+  (`[impianti.iarhp.colonne]`, `[impianti.polimi.colonne]`, tipi e nomi dei file). Se mancano id o coordinate il comando
+  si ferma e stampa tabelle e colonne trovate: si aggiungono i nomi giusti nel TOML e si rilancia. `collegato_a` =
+  `[{verso: monte|valle, id}]` dalle colonne monte/valle. Coordinate in metri → `crs_metri` (EPSG:32632, da verificare).
+
+### Fusione dei doppioni (`[impianti]` di `regole.toml`)
+
+Solo le **centrali** si fondono (anche righe doppie della stessa fonte: nel JRC completo 11 gruppi, es. Barcis, Penna,
+Fedio): distanza ≤ `raggio_fusione_m` (1 km) e potenza entro ±`tolleranza_potenza` (20 % della maggiore); se una delle due
+non ha la potenza, nomi simili (`somiglianza_nomi` 0,6, parole come «centrale», «idroelettrica», «impianto» ignorate) o
+distanza ≤ `raggio_senza_potenza_m` (150 m). **Aggiunta da confermare**: fino a `raggio_fusione_nomi_m` (10 km) si fondono
+anche nomi quasi uguali (≥ 0,9) con potenze compatibili, perché le coordinate del JRC sono a volte a chilometri dalla
+centrale vera (campione del 18/12/2026: Suviana a 5,4 km e Le Piane a 7,1 km dalla centrale di OpenStreetMap); in quel caso
+`posizione = approssimata (fonti distanti)` e `distanza_fonti_m`. Priorità dei campi: **IAR-HP > PoliMi > JRC > GEM >
+OSM** (ogni campo dalla prima fonte che lo ha, `campi_da` dice da dove; posizione dalla prima fonte con posizione esatta).
+
+### Archivi (`/srv/energia/dati/idro/`)
+
+Come la fase 18 separa OpenStreetMap (ODbL) dalle fonti CC BY, gli archivi sono due (formato `info` + `elementi` +
+`elementi_rt` della fase 18, punti WGS84):
+
+- `impianti.sqlite` – JRC, GEM, IAR-HP, PoliMi fusi (CC BY 4.0, mostrabile), più la tabella
+  `copertura (regione, localizzati, terna, quota)`. Gli impianti fusi con OSM hanno solo gli id OSM (`osm`), nessun
+  dato OSM.
+- `impianti_osm.sqlite` – OpenStreetMap (ODbL 1.0, mostrabile con «© contributori OpenStreetMap»); i doppioni hanno
+  `doppione_di` = `chiave` dell'impianto dell'altro archivio (o della centrale OSM di cui sono parte).
+
+Attributi: `chiave` (`<fonte>:<id_fonte>`), `fonte`, `id_fonte`, `fonti`, `potenza_mw`, `salto_m`, `tipo_impianto`,
+`posizione`, `collegato_a`, `licenza`, `regione`, e per fonte `volume_mm3`, `qmax_m3s`, `dmv_m3s`, `stato`, `paese`,
+`oggetto` (OSM), `nota`. `tipo` ∈ {centrale, presa, restituzione, serbatoio, opera_idraulica, sbarramento, mulino, dismesso}.
+
+**Copertura**: centrali dell'unione (senza doppioni, senza opere e dismessi) che cadono in ogni regione, divise per il
+numero di impianti idroelettrici di Terna della regione. Senza i numeri di Terna `quota` è vuota e ogni tratto senza
+impianti noti è «da verificare».
+
+### Funzioni per lo scouting (sqlite3, numpy, shapely, pyproj: anche nell'api)
+
+```python
+from idro import impianti
+impianti.vicini(archivio, bbox, tipi=None, osm=True) -> [dict]      # unione CC BY + OSM senza doppioni, con licenza
+impianti.copertura(archivio, regione=None) -> dict | [dict] | None   # + sufficiente, copertura_min
+impianti.esito_tratto(archivio, regione, impianti_noti) -> {stato: sfruttato|libero|da verificare, copertura, motivo}
+impianti.tratto_sotteso(rete, impianto, presa=None, par=None) -> dict | None
+impianti.sottesi(archivio, rete, bbox) -> [dict]                      # tutte le centrali del riquadro
+```
+
+`archivio` è `impianti.sqlite` o la cartella degli archivi; `rete` è una `salti.Rete` o il percorso di
+`rete_<regione>.sqlite`. Tratti sottesi: con la **presa vera** di IAR-HP (`collegato_a`) dalla presa alla centrale lungo
+la rete, `stato = sotteso` (se la centrale sta su un altro corso d'acqua: dalla presa verso valle fino alla quota della
+centrale, `sotteso (restituzione fuori asta)`); con il **salto nominale** (JRC, PoliMi) e senza presa, **presa stimata**
+risalendo l'asta principale (l'affluente con più area) dalla centrale fino alla quota centrale + salto entro
+`risalita_max_m` (15 km): `sotteso stimato` (o `sotteso stimato (presa non raggiunta)`, tratto risalito comunque segnato).
+Risultato: `impianto`, `stato`, `presa`, `restituzione`, `tracciato` (GeoJSON), `lunghezza_m`, `salto_m`. Gli
+sbarramenti, le opere idrauliche e i mulini si passano a `salti.cerca_salti(..., sbarramenti=…)` per il tipo A.
+
+### File da scaricare a mano (sull'host)
+
+```bash
+mkdir -p /srv/lavoro/idro_tmp/fonti/iarhp /srv/lavoro/idro_tmp/fonti/polimi
+# IAR-HP (CC BY 4.0): guardare i nomi dei file nella pagina https://zenodo.org/records/14040971 e scaricarli tutti
+cd /srv/lavoro/idro_tmp/fonti/iarhp && curl -s https://zenodo.org/api/records/14040971 \
+  | python3 -c "import json,sys; [print(f['key'], f['links']['self']) for f in json.load(sys.stdin)['files']]" > elenco.txt \
+  && while read n u; do curl -L -o "$n" "$u"; done < elenco.txt; ls -la
+# PoliMi (CC BY 4.0): un XLSX
+cd /srv/lavoro/idro_tmp/fonti/polimi && curl -s https://zenodo.org/api/records/14006948 \
+  | python3 -c "import json,sys; [print(f['key'], f['links']['self']) for f in json.load(sys.stdin)['files']]" > elenco.txt \
+  && while read n u; do curl -L -o "$n" "$u"; done < elenco.txt; ls -la
+```
+
+`elenco.txt` ha nome e indirizzo di ogni file (l'indirizzo dell'API finisce con `/content`, per questo `-o <nome>`).
+Prima della costruzione, controllare le colonne:
+
+```bash
+cd ~/energia/fase19-idroelettrico && .venv/bin/python -c "
+from idro import impianti; import sys
+for nome, col, righe, crs, g in impianti._tabelle(sys.argv[1]): print(nome, crs, len(righe), col)" /srv/lavoro/idro_tmp/fonti/iarhp
+```
+
+e, se i nomi non sono fra i candidati, aggiungerli in `idro/regole.toml` (`[impianti.iarhp.colonne]` ecc.).
+
+**Numeri di Terna**: scaricare il PDF https://download.terna.it/terna/03_IMPIANTI%20DI%20GENERAZIONE_new_8def475d1d0fd18.pdf
+(il 18/12/2026 il workspace di Claude non ha potuto leggerlo), cercare la tabella del numero di impianti idroelettrici per
+regione del 2025 e scrivere una riga per regione in `idro/terna_impianti_idro_2025.csv` (`regione,impianti_idro`; nomi
+come Terna, Bolzano e Trento anche separati). Solo numeri letti dal PDF, mai stime. Poi commit nel repository.
+
+**Atlaimpianti** (GSE): quando il servizio torna, guardare che cosa si può scaricare (formato, campi, condizioni d'uso),
+salvare un campione vero in `tests/campioni/`, scrivere `leggi_atlaimpianti` su quel formato e mettere `attivo = true` in
+`[impianti.atlaimpianti]`. Fino ad allora il lettore dà «in attesa».
+
+### Comandi (sull'host, in tmux, uscita in un file)
+
+```bash
+tmux new -s idro-impianti
+cd ~/energia/fase19-idroelettrico
+# 1. OpenStreetMap: tutta Italia in una query (se fallisce passa da solo a tasselli di 2°), ~5–20 minuti
+.venv/bin/python -m idro impianti-osm --uscita /srv/lavoro/idro_tmp/fonti/osm_idro.json \
+  > /srv/lavoro/idro_tmp/impianti_osm.json 2> /srv/lavoro/idro_tmp/impianti_osm.log
+# 2. archivi (JRC scaricato al commit fisso; le fonti che mancano si tolgono dal comando)
+.venv/bin/python -m idro impianti --jrc scarica \
+  --gem-archivio /srv/energia/dati/fv_vincoli/gem_impianti.sqlite \
+  --osm /srv/lavoro/idro_tmp/fonti/osm_idro.json \
+  --iarhp /srv/lavoro/idro_tmp/fonti/iarhp --polimi /srv/lavoro/idro_tmp/fonti/polimi \
+  --regioni /srv/lavoro/idro_tmp/fonti/Reg01012026_g/Reg01012026_g_WGS84.shp \
+  > /srv/lavoro/idro_tmp/impianti.json 2> /srv/lavoro/idro_tmp/impianti.log
+# 3. controlli
+.venv/bin/python -m idro impianti-copertura > /srv/lavoro/idro_tmp/copertura.json
+.venv/bin/python -m idro impianti-vicini --riquadro 10.95,44.05,11.25,44.25 \
+  --rete /srv/energia/dati/idro/rete_emilia-romagna.sqlite > /srv/lavoro/idro_tmp/vicini_suviana.json
+```
+
+Archivi in `/srv/energia/dati/idro/` (`--dest` o `IDRO_DATI` per cambiarla). I confini regionali sono quelli ISTAT già
+scaricati per la rete (README, § «Rete di drenaggio e salti»; colonna `DEN_REG`, `--campo-regione` per un'altra). Senza
+confini non ci sono regione, copertura e righe JRC dei paesi confinanti. Ripiego per GEM senza l'archivio della fase 18:
+`--gem-xlsx /srv/lavoro/fv_vincoli_tmp/gem` (zip o cartella dei file Excel). Tempi: secondi per JRC/GEM/IAR-HP; la
+query Overpass è la parte lunga.
+
+### Prove
+
+`tests/test_impianti.py`, 20 prove (in `tests/`, con quelle dell'agente B, 39 passate il 18/12/2026, anche con
+`IDRO_SENZA_C=1`). Campioni **veri** in `tests/campioni/`: `jrc_estratto.csv` (14 righe del CSV JRC: Suviana, Bargi,
+Le Piane, Bilancino, quattro «Contributo» a 0 MW, Chievo con 2 decimali, Chiotas con il salto, Solkan e Dravograd in
+Slovenia, Kellerberg in Austria doppio), `overpass_suviana.json` (risposta di ovp.dresel.systems del 17/12/2026 per
+10,95–11,25 E × 44,05–44,25 N: 8 centrali, 44 sbarramenti, 14 mulini) e `overpass_dismessi_it.json` (tutti i
+disused/abandoned:power d'Italia: 13 idroelettrici su 65). Sintetici e dichiarati: confini regionali a riquadri, numeri di
+Terna delle prove (solo nella cartella temporanea), tabelle «tipo IAR-HP», rete di drenaggio (DTM sintetico dell'agente B).
+Provati: opere a 0 MW, salto, posizioni approssimate, paesi confinanti; tipi OSM e dismessi solo idroelettrici;
+fusione (Bargi JRC+OSM a 7 m, Le Piane e Suviana per nome, Kellerberg doppio JRC) e le otto regole di potenza/nomi/
+distanza; priorità dei campi; archivi separati, `vicini` senza doppioni con le licenze; copertura (Bolzano + Trento),
+soglia del 70 % e `esito_tratto`; lettore configurabile ed errore con le colonne; coordinate UTM; Atlaimpianti spento;
+presa stimata (salto 10 m → 500 m a monte, 14 m → appena sopra il gradino di 4 m, salto impossibile, limite di
+risalita), sotteso con presa vera e `sottesi` dall'archivio.
+
+### Licenze e attribuzioni
+
+- **JRC Hydro-power plants database** – European Commission, Joint Research Centre, CC BY 4.0,
+  https://github.com/energy-modelling-toolkit/hydro-power-database (commit 3e8a837).
+- **Global Energy Monitor**, Global Hydropower Tracker (edizione nell'archivio della fase 18), CC BY 4.0.
+- **IAR-HP** – Galletti, A., Zarghami Dastjerdi, S., Majone, B. (2025): Comprehensive inventory of large hydropower systems
+  in the Italian Alpine Region, Earth Syst. Sci. Data 17, 3353–3373, https://doi.org/10.5194/essd-17-3353-2025; dati
+  https://doi.org/10.5281/zenodo.14040971, CC BY 4.0.
+- **Italian Hydropower Programmable Plants Database v2** – Politecnico di Milano, https://doi.org/10.5281/zenodo.14006948,
+  CC BY 4.0 (autori da riportare dalla pagina Zenodo).
+- **OpenStreetMap** – © contributori OpenStreetMap, ODbL 1.0 (archivio a parte).
+- **Terna** – «Fonte: Terna S.p.A., Dati statistici 2025»: solo per la copertura (elaborazione), numeri grezzi non mostrati.
+- **GSE Atlaimpianti** – «Fonte: GSE S.p.A.» quando sarà usato.
+
+Voci complete in `idro/fonti.toml`; `info.attribuzione` di ogni archivio le riporta con le modifiche di EuGEnio.
+
+### Cosa resta da fare sul server
+
+1. Scaricare IAR-HP e PoliMi da Zenodo (sopra) e controllare le colonne; correggere le liste in `regole.toml` se servono.
+2. Compilare `idro/terna_impianti_idro_2025.csv` dal PDF di Terna (senza, nessuna regione è «libera»).
+3. Lanciare `impianti-osm` e `impianti` in tmux; guardare in `impianti.json` conteggi, `fusi`, `osm_doppioni` e la
+   copertura per regione; controllare a campione alcune fusioni lontane (`posizione = approssimata (fonti distanti)`).
+4. Quando c'è la rete dell'Emilia-Romagna: `impianti-vicini --rete …` su qualche valle nota (Suviana, Brasimone, Savio).

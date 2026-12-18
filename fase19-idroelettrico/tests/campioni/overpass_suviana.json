@@ -1,0 +1,777 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-17T21:20:51Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 1294999589,
+  "lat": 44.2038752,
+  "lon": 11.1937460,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 1444931790,
+  "lat": 44.1080967,
+  "lon": 11.0451604,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 2447493560,
+  "lat": 44.2472666,
+  "lon": 11.2217102,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 2712736755,
+  "lat": 44.2246843,
+  "lon": 11.1823490,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 2992218006,
+  "lat": 44.2000249,
+  "lon": 11.0158085,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 4762846056,
+  "lat": 44.2074084,
+  "lon": 11.2297304,
+  "tags": {
+    "addr:city": "San Benedetto Val di Sambro",
+    "addr:housenumber": "6",
+    "addr:street": "Via Ca' di Vigilia",
+    "man_made": "watermill",
+    "name": "Mulino di Giovannino"
+  }
+},
+{
+  "type": "node",
+  "id": 4762846674,
+  "lat": 44.1957530,
+  "lon": 11.2248008,
+  "tags": {
+    "addr:city": "San Benedetto Val di Sambro",
+    "addr:housenumber": "5",
+    "addr:street": "Via Molino Di Federico",
+    "man_made": "watermill",
+    "name": "Mulino d Federico"
+  }
+},
+{
+  "type": "node",
+  "id": 4762855769,
+  "lat": 44.1703446,
+  "lon": 11.2239124,
+  "tags": {
+    "addr:city": "San Benedetto Val di Sambro",
+    "addr:housenumber": "1",
+    "addr:street": "Via provinciale di Piano Del Voglio",
+    "description": "Mulino di Clelio",
+    "ele": "590",
+    "man_made": "watermill",
+    "name": "Mulino di Clelio"
+  }
+},
+{
+  "type": "node",
+  "id": 5113812808,
+  "lat": 44.1149244,
+  "lon": 11.2254310,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6593486691,
+  "lat": 44.1718948,
+  "lon": 11.2205656,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6593501133,
+  "lat": 44.1639338,
+  "lon": 11.2138505,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6593501162,
+  "lat": 44.1703773,
+  "lon": 11.2057182,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6593501163,
+  "lat": 44.1705752,
+  "lon": 11.2054449,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6684361720,
+  "lat": 44.1693498,
+  "lon": 11.2090373,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6684361736,
+  "lat": 44.1705099,
+  "lon": 11.2055746,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6684361750,
+  "lat": 44.1693075,
+  "lon": 11.2080529,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6684361751,
+  "lat": 44.1692652,
+  "lon": 11.2086055,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6685197111,
+  "lat": 44.2279382,
+  "lon": 11.1822098,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6685198366,
+  "lat": 44.2059582,
+  "lon": 11.1954608,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6685198761,
+  "lat": 44.1721279,
+  "lon": 11.2176794,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6685198797,
+  "lat": 44.1801150,
+  "lon": 11.2046519,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6697563568,
+  "lat": 44.1138229,
+  "lon": 11.2253344,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6698933789,
+  "lat": 44.1350790,
+  "lon": 11.2497398,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 6738754164,
+  "lat": 44.2447667,
+  "lon": 11.2224859,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 11071196635,
+  "lat": 44.1069575,
+  "lon": 11.0453127,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 11071334352,
+  "lat": 44.1068655,
+  "lon": 11.0453218,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 11071334373,
+  "lat": 44.1055579,
+  "lon": 11.0454925,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 11071342456,
+  "lat": 44.1083375,
+  "lon": 11.0450701,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 11134754179,
+  "lat": 44.1225295,
+  "lon": 11.0051308,
+  "tags": {
+    "man_made": "watermill",
+    "name": "Mulino di Chicon"
+  }
+},
+{
+  "type": "node",
+  "id": 12151899378,
+  "lat": 44.0756622,
+  "lon": 11.0234120,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 12151899379,
+  "lat": 44.0583768,
+  "lon": 11.0061550,
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 114931509,
+  "center": {
+    "lat": 44.1356965,
+    "lon": 11.0404910
+  },
+  "tags": {
+    "building": "yes",
+    "generator:output:electricity": "yes",
+    "generator:source": "hydro",
+    "power": "generator"
+  }
+},
+{
+  "type": "way",
+  "id": 118439557,
+  "center": {
+    "lat": 44.1813276,
+    "lon": 11.0588895
+  },
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 118443526,
+  "center": {
+    "lat": 44.1706715,
+    "lon": 11.0521775
+  },
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 131852257,
+  "center": {
+    "lat": 44.0653842,
+    "lon": 11.1467027
+  },
+  "tags": {
+    "building": "yes",
+    "description": "Mulino per la macinazione di castagne e cerali",
+    "man_made": "watermill",
+    "name": "Mulin de' Fossi"
+  }
+},
+{
+  "type": "way",
+  "id": 155048724,
+  "center": {
+    "lat": 44.1322215,
+    "lon": 11.1824089
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "watermill",
+    "source": "Regione Emilia Romagna"
+  }
+},
+{
+  "type": "way",
+  "id": 156376610,
+  "center": {
+    "lat": 44.1703474,
+    "lon": 11.2238973
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "watermill",
+    "name": "Mulino di Clelio",
+    "source": "Regione Emilia Romagna"
+  }
+},
+{
+  "type": "way",
+  "id": 156992438,
+  "center": {
+    "lat": 44.2029656,
+    "lon": 11.0567911
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "watermill",
+    "name": "Mulino Cati",
+    "source": "Regione Emilia Romagna",
+    "wikidata": "Q135299265"
+  }
+},
+{
+  "type": "way",
+  "id": 203864674,
+  "center": {
+    "lat": 44.1519837,
+    "lon": 11.1518644
+  },
+  "tags": {
+    "waterway": "dam"
+  }
+},
+{
+  "type": "way",
+  "id": 203864683,
+  "center": {
+    "lat": 44.1506756,
+    "lon": 11.1425672
+  },
+  "tags": {
+    "generator:source": "hydro",
+    "power": "generator"
+  }
+},
+{
+  "type": "way",
+  "id": 259496201,
+  "center": {
+    "lat": 44.1181897,
+    "lon": 11.0039963
+  },
+  "tags": {
+    "waterway": "dam"
+  }
+},
+{
+  "type": "way",
+  "id": 259565911,
+  "center": {
+    "lat": 44.1165900,
+    "lon": 11.0476858
+  },
+  "tags": {
+    "generator:method": "water-storage",
+    "generator:source": "hydro",
+    "generator:type": "francis_turbine",
+    "name": "Centrale di Bargi",
+    "operator": "Enel Produzione",
+    "power": "generator",
+    "wikidata": "Q3725218"
+  }
+},
+{
+  "type": "way",
+  "id": 307430617,
+  "center": {
+    "lat": 44.1345345,
+    "lon": 11.0408644
+  },
+  "tags": {
+    "waterway": "dam"
+  }
+},
+{
+  "type": "way",
+  "id": 352620752,
+  "center": {
+    "lat": 44.1340164,
+    "lon": 11.0391579
+  },
+  "tags": {
+    "layer": "1",
+    "waterway": "dam"
+  }
+},
+{
+  "type": "way",
+  "id": 382919105,
+  "center": {
+    "lat": 44.1830660,
+    "lon": 10.9703122
+  },
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 485051268,
+  "center": {
+    "lat": 44.1293314,
+    "lon": 11.1169650
+  },
+  "tags": {
+    "area": "yes",
+    "layer": "1",
+    "name": "Diga delle Scalere",
+    "waterway": "dam",
+    "wikidata": "Q106083907"
+  }
+},
+{
+  "type": "way",
+  "id": 504750394,
+  "center": {
+    "lat": 44.1042951,
+    "lon": 11.1941143
+  },
+  "tags": {
+    "area": "yes",
+    "waterway": "dam"
+  }
+},
+{
+  "type": "way",
+  "id": 565696370,
+  "center": {
+    "lat": 44.0928182,
+    "lon": 11.1433273
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "watermill",
+    "name": "Mulino della Badia",
+    "tourism": "attraction"
+  }
+},
+{
+  "type": "way",
+  "id": 565696382,
+  "center": {
+    "lat": 44.0915957,
+    "lon": 11.1471688
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "watermill",
+    "name": "Mulino Saetti",
+    "watermill:disused": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 565716657,
+  "center": {
+    "lat": 44.1078912,
+    "lon": 11.1653078
+  },
+  "tags": {
+    "building": "yes",
+    "historic": "watermill",
+    "man_made": "watermill",
+    "name": "Mulino di Spirito",
+    "source": "Le Mappe dei Cittadini"
+  }
+},
+{
+  "type": "way",
+  "id": 565737703,
+  "center": {
+    "lat": 44.0710617,
+    "lon": 11.1482161
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "watermill"
+  }
+},
+{
+  "type": "way",
+  "id": 566665619,
+  "center": {
+    "lat": 44.0969944,
+    "lon": 11.1642477
+  },
+  "tags": {
+    "building": "yes",
+    "disused:man_made": "watermill",
+    "historic": "watermill",
+    "name": "Mulino dello Zurlo",
+    "source": "Le Mappe dei Cittadini"
+  }
+},
+{
+  "type": "way",
+  "id": 566665667,
+  "center": {
+    "lat": 44.1021740,
+    "lon": 11.1629558
+  },
+  "tags": {
+    "abandoned": "building",
+    "building": "ruins",
+    "disused:man_made": "watermill",
+    "historic": "watermill",
+    "name": "Mulino di Berto",
+    "source": "Antiche villeggiature - Val di Bisenzio e Montepiano tra Ottocento e Novecento - A. Marchi-A. Cecconi-L. Ciardi-C. Bartolozzi"
+  }
+},
+{
+  "type": "way",
+  "id": 617807280,
+  "center": {
+    "lat": 44.1073601,
+    "lon": 10.9696585
+  },
+  "tags": {
+    "name": "Diga Enel di Molino del Pallone",
+    "waterway": "dam"
+  }
+},
+{
+  "type": "way",
+  "id": 908522554,
+  "center": {
+    "lat": 44.0620344,
+    "lon": 11.2152402
+  },
+  "tags": {
+    "area": "yes",
+    "waterway": "dam"
+  }
+},
+{
+  "type": "way",
+  "id": 1050740464,
+  "center": {
+    "lat": 44.2242732,
+    "lon": 11.0342979
+  },
+  "tags": {
+    "waterway": "dam"
+  }
+},
+{
+  "type": "way",
+  "id": 1114502312,
+  "center": {
+    "lat": 44.2133247,
+    "lon": 11.0599778
+  },
+  "tags": {
+    "building": "service",
+    "name": "Molino Rizzoni",
+    "plant:output:electricity": "yes",
+    "plant:source": "hydro",
+    "power": "plant",
+    "website": "http://www.hduee.com/rizzoni.php"
+  }
+},
+{
+  "type": "way",
+  "id": 1114502313,
+  "center": {
+    "lat": 44.2130707,
+    "lon": 11.0601493
+  },
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 1114502314,
+  "center": {
+    "lat": 44.2154330,
+    "lon": 11.0599275
+  },
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 1167709571,
+  "center": {
+    "lat": 44.2270537,
+    "lon": 11.2231321
+  },
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 1194306519,
+  "center": {
+    "lat": 44.2062407,
+    "lon": 11.1629248
+  },
+  "tags": {
+    "name": "Centrale idroelettrica de Le Piane",
+    "operator": "Enel Green Power",
+    "plant:method": "water-pumped-storage",
+    "plant:output:electricity": "10 MW",
+    "plant:source": "hydro",
+    "power": "plant"
+  }
+},
+{
+  "type": "way",
+  "id": 1220030460,
+  "center": {
+    "lat": 44.1169816,
+    "lon": 11.0434201
+  },
+  "tags": {
+    "name": "Centrale idroelettrica di Bargi",
+    "operator": "Enel Green Power",
+    "operator:wikidata": "Q3725218",
+    "plant:method": "water-pumped-storage",
+    "plant:output:electricity": "330 MW",
+    "plant:source": "hydro",
+    "power": "plant",
+    "start_date": "1975"
+  }
+},
+{
+  "type": "way",
+  "id": 1357806199,
+  "center": {
+    "lat": 44.2413318,
+    "lon": 11.0816794
+  },
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 1558073351,
+  "center": {
+    "lat": 44.1172777,
+    "lon": 11.0051040
+  },
+  "tags": {
+    "building": "yes",
+    "name": "Centrale idroelettrica di Pavana",
+    "operator": "Enel Green Power",
+    "operator:wikidata": "Q3725218",
+    "plant:output:electricity": "yes",
+    "plant:source": "hydro",
+    "power": "plant",
+    "website": "https://www.enelgreenpower.com/it/impianti"
+  }
+},
+{
+  "type": "relation",
+  "id": 14593078,
+  "center": {
+    "lat": 44.1370248,
+    "lon": 11.0403550
+  },
+  "tags": {
+    "landuse": "industrial",
+    "name": "Centrale di Suviana",
+    "plant:method": "water-storage",
+    "plant:output:electricity": "yes",
+    "plant:source": "hydro",
+    "power": "plant",
+    "type": "multipolygon",
+    "wikidata": "Q125487221"
+  }
+},
+{
+  "type": "relation",
+  "id": 14593079,
+  "center": {
+    "lat": 44.1346772,
+    "lon": 11.0407946
+  },
+  "tags": {
+    "height": "97",
+    "name": "Diga di Suviana",
+    "operator": "Enel Green Power",
+    "type": "multipolygon",
+    "waterway": "dam",
+    "wikimedia_commons": "Category:Diga di Suviana"
+  }
+}
+
+  ]
+}
