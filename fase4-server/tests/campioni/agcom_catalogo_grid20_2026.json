@@ -1,0 +1,55 @@
+{
+ "specVersion": 2.0,
+ "currentVersion": 10.71,
+ "folders": [],
+ "services": [
+  {
+   "name": "Grid20_2026/grid20_speed_down_20260108",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_dyn_20260108",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_20260227",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_dyn_20260227",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_20260422",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_dyn_20260422",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_20260706",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_dyn_20260706",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_20260730",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_dyn_20260730",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_20261005",
+   "type": "MapServer"
+  },
+  {
+   "name": "Grid20_2026/grid20_speed_down_dyn_20261005",
+   "type": "MapServer"
+  }
+ ]
+}

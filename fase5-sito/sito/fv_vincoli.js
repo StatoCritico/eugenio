@@ -1020,6 +1020,9 @@
       if ((re.cabine || []).length > 1) b.appendChild(R.tabella(["Altre cabine", "Area GSE (codice)", "Distanza", "Saturazione"], re.cabine.slice(1).map((x) => [x.nome || x.codice_cp || "–", x.area_gse || "–", dist(x.distanza_m), x.livello ? R.NOMI[x.livello] || x.livello : "senza dato"]), { titolo: "Altre cabine primarie vicine", num: [2] }));
     } else b.appendChild(h("p", "aiuto", re.nota || "Dati della rete non disponibili."));
     gruppiDomanda(b, d, L, "intorno");
+    // (18/12/2026, opzione A di Paolo) famiglie raggiunte da FTTH nel comune del terreno: SOLO A VIDEO (licenza AGCOM da
+    // confermare), mai nella relazione, nel CSV o nel confronto; un numero per comune, niente legame con le particelle
+    if (window.EUGENIO_BANDA_LARGA) EUGENIO_BANDA_LARGA.riquadro(b, ((st.corpo && st.corpo.particelle) || []).map((p) => p.comune), { prova: R.PROVA });
     producibilitaPagina(b, d);
 
     verificheNonFatte(box, d);

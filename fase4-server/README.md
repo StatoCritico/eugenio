@@ -2094,3 +2094,33 @@ cd fase4-server && python -m pytest -q tests
 (24/11/2026 sera) `tests/conftest.py` mette nei percorsi di Python le altre fasi come il container (fase 10 prima,
 poi 3, 6, 7, 8, 15, 16, 17 in coda): non serve più il PYTHONPATH a mano. Servono le librerie di `api/requirements.txt`
 (anche `fpdf2`, `rasterio`, `dpc-radar`). Il 24/11/2026: 439 passate.
+
+## Banda larga: famiglie raggiunte da FTTH per comune, AGCOM (18/12/2026)
+
+Decisione di Paolo del 18/12/2026 (opzione A). Modulo `servizio/banda_larga.py`, prove in `tests/test_banda_larga.py`.
+
+- **Indicatore**: «Famiglie raggiunte da FTTH (stima)» per comune, dalla AGCOM Broadband Map (rapporto trimestrale sulla
+  connettività in fibra; ultimo noto 4Q25, rilevazione dell'08/01/2026), con data di rilevazione e nota «copertura tecnica,
+  non abbonamenti attivi». Nessun collegamento a edifici o particelle.
+- **Licenza «da confermare»**: la determina AGCOM 1/16/DSD e i «Termini e condizioni» del rapporto 4Q25 dicono CC BY 4.0,
+  ma il rapporto aggiunge divieti d'uso. Finché AGCOM non chiarisce (lettera del 18/12/2026) il valore è **solo a video**:
+  fuori da CSV, Excel, PDF, Word, relazioni e newsletter. Attribuzione: «Fonte: AGCOM, Broadband Map, <trimestre> – licenza
+  da confermare».
+- **Archivio** in `/srv/energia/dati/agcom/` (nel container `/dati/agcom`, `AGCOM_DATI`), **mai nel repository**:
+  `ftth_comuni.json` (un valore per comune), `grezzi/` (file d'origine), `ingresso/` (file messi a mano), `catalogo.json`.
+- **Lavoro del worker** `agcom` (trimestrale: mesi `AGCOM_MESI` = 1,4,7,10, giorno `AGCOM_GIORNO` = 20, dalle `AGCOM_ORA` = 7):
+  legge il catalogo ArcGIS pubblico della Broadband Map (`https://geo3.agcom.it/MapET-SFS/rest/services/Grid20_<anno>`,
+  servizi `grid20_speed_down_<AAAAMMGG>`) per sapere l'ultima rilevazione; se c'è un file per comune (`AGCOM_FTTH_URL`, CSV o
+  XLSX, oppure un file in `ingresso/` con la data AAAAMMGG nel nome) rifà l'archivio (solo se ha almeno il 90 % dei comuni di
+  prima). Rilevazione nuova senza file: **una** email all'amministratore per rilevazione. Portale giù: riga nel registro,
+  nessuna email. A mano: `docker compose run --rm worker python -m servizio.worker agcom`. `AGCOM_ATTIVO=false` lo spegne.
+- **Rotta** `GET /api/banda-larga/{codici}` (uno o più codici ISTAT a 6 cifre separati da virgole, al più 50; limite «dati»):
+  `{"disponibile", "trimestre", "rilevazione", "attribuzione", "nota", "licenza", "solo_a_video": true, "comuni": [...]}`.
+- **Pagine** (`fase5-sito/sito/banda_larga.js`): scheda «Cosa c'è intorno?» della Valutazione vincoli FV (comuni delle
+  particelle), «CER – Sviluppo impianti FV» (comuni delle cabine, sotto le cabine per la manifestazione di interesse),
+  Patrimonio (comuni degli edifici trovati).
+- **Da rifare con risposta vera**: il 18/12/2026 maps.agcom.it e geo.agcom.it non rispondevano (connessione chiusa); il
+  download per comune di geo3.agcom.it/opendata si chiede per email (opendata.bbmap@agcom.it). Il lettore riconosce i nomi
+  di colonna più probabili (`ALIAS`); la prova del file per comune usa un CSV **sintetico**. Vero è solo il campione del
+  catalogo (`tests/campioni/agcom_catalogo_grid20_2026.json`). Nota: il catalogo ha già rilevazioni fino al 05/10/2026
+  (3Q26), più nuove del rapporto 4Q25.

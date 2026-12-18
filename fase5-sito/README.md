@@ -2576,3 +2576,10 @@ Richiesta di Paolo del 16/12: niente più dati IRIDE dell'ASI. Tolta la voce «D
 sistema IRIDE» dalla Sitografia; voce di Novità «Modelli 3D: niente più dati IRIDE»; file per gli agenti e `llms.txt`
 aggiornati. Le pagine non cambiano: le altezze e i tetti IRIDE spariscono perché il server non li serve più (fase 10,
 `lidar_momento.spenta`). Le vecchie voci di Novità del 10/12 restano com'erano (storia delle pubblicazioni).
+
+## Banda larga AGCOM nelle schede (18/12/2026)
+
+`sito/banda_larga.js` (`EUGENIO_BANDA_LARGA.riquadro`, `istatDaNomi`): riquadro «Famiglie raggiunte da FTTH (stima)» per
+comune da `GET /api/banda-larga/{istat,…}` in fv-vincoli.html («Cosa c'è intorno?»), fv-cer.html (comuni delle cabine) e
+patrimonio.html (comuni degli edifici trovati). Licenza AGCOM «da confermare»: **solo a video** (classe `solo-a-video`, nessun
+pulsante di esportazione), mai nei file scaricati, nelle relazioni né nella newsletter. Dettagli nel README della fase 4.

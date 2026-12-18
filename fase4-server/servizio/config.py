@@ -415,3 +415,16 @@ RADAR_SPAZIO_MIN_GB = float(os.environ.get("RADAR_SPAZIO_MIN_GB", "5"))
 ATLANTE_ORA = int(os.environ.get("ATLANTE_ORA", "300"))                   # (06/12/2026) richieste /api/atlante/… per IP all'ora
 RADAR_ORA = int(os.environ.get("RADAR_ORA", "1200"))                     # richieste /api/radar/… per IP all'ora
 RADAR_AVVISO_ORE = float(os.environ.get("RADAR_AVVISO_ORE", "12"))      # email se nessun giro riesce da tante ore
+
+# (18/12/2026, decisione di Paolo, opzione A) «Famiglie raggiunte da FTTH (stima)» per comune dalla AGCOM Broadband Map
+# (servizio/banda_larga.py). Archivio in AGCOM_DATI (sul server /srv/energia/dati/agcom, mai nel repository). Lavoro
+# trimestrale del worker nei mesi AGCOM_MESI, il giorno AGCOM_GIORNO dalle AGCOM_ORA (ora italiana): controlla nel catalogo
+# ArcGIS della Broadband Map l'ultima rilevazione pubblicata; se c'è un file per comune (AGCOM_FTTH_URL, oppure un file
+# messo a mano in AGCOM_DATI/ingresso) lo legge e rifà l'archivio. Licenza «da confermare»: valore SOLO A VIDEO.
+AGCOM_DATI = Path(os.environ.get("AGCOM_DATI") or str(DATI / "agcom"))
+AGCOM_FTTH_URL = os.environ.get("AGCOM_FTTH_URL", "").strip()          # file per comune (CSV o XLSX) di «Reportistica & Open Maps»
+AGCOM_CATALOGO = os.environ.get("AGCOM_CATALOGO", "https://geo3.agcom.it/MapET-SFS/rest/services").rstrip("/")
+AGCOM_ATTIVO = os.environ.get("AGCOM_ATTIVO", "true").lower() not in ("false", "0", "no", "spento")
+AGCOM_MESI = [int(m) for m in os.environ.get("AGCOM_MESI", "1,4,7,10").split(",") if m.strip()]
+AGCOM_GIORNO = int(os.environ.get("AGCOM_GIORNO", "20"))
+AGCOM_ORA = int(os.environ.get("AGCOM_ORA", "7"))
