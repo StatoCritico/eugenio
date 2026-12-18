@@ -1382,3 +1382,82 @@ rischio = "Zona agricola o eccezioni non accertate"
 testo = "certificato di destinazione urbanistica (CDU) e verifica della titolarità prima del FV a terra"
 chi = "Comune"
 effetto = "segnala"
+
+# ---- 18/12/2026, agente veneto-fvg ----
+# Veneto e Friuli-Venezia Giulia: dati regionali non aperti o non pubblicati (moduli regioni.veneto e
+# regioni.friuli_venezia_giulia, README della fase 18, sezione «Veneto e Friuli-Venezia Giulia (18/12/2026)»).
+
+[[verifica]]
+id = "ven_paesaggio_136"
+regioni = ["Veneto"]
+strati = ["paesaggio_136"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Beni paesaggistici dichiarati (art. 136), boschi e zone umide (art. 142 c. 1 g, i)"
+motivo = "Il Veneto non ha un piano paesaggistico approvato (art. 143): l'IDT regionale pubblica solo la tavola 10 del PTRC 1992 per i vincoli dell'ex L. 1497/1939 e per i boschi. EuGEnio usa per questi temi il SITAP del Ministero (ricognitivo, non certificativo)."
+chi = "Soprintendenza Archeologia, belle arti e paesaggio competente o Regione del Veneto (Direzione pianificazione territoriale)"
+chiedere = "decreti di vincolo (art. 136) e stato dei luoghi (bosco, zone umide) sul terreno"
+
+[[verifica]]
+id = "ven_bonifiche"
+regioni = ["Veneto"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati e procedimenti di bonifica"
+motivo = "Gli strati regionali dei procedimenti di bonifica (IDT, codici c1105…) hanno licenza «CC BY NC ND» (non commerciale, senza modifiche) e i centroidi ARPAV dei siti potenzialmente contaminati (CC BY, 2019) non dicono se il procedimento è aperto (D14): EuGEnio non li usa."
+chi = "Regione del Veneto (anagrafe dei siti da bonificare) o ARPAV, Dipartimento provinciale"
+chiedere = "procedimenti di bonifica aperti sul terreno o entro 500 m (D.Lgs. 152/2006 artt. 242 e 251)"
+rif = "D14"
+
+[[verifica]]
+id = "ven_reticolo_demanio"
+regioni = ["Veneto"]
+strati = ["ven_reticolo"]
+quando = ["trovato:ven_reticolo"]
+categoria = "copertura"
+voce = "Demanialità del corso d'acqua e fascia di 10 m"
+motivo = "Il grafo idrografico dell'ARPAV dà l'asse del corso d'acqua e comprende scoli e fossi consortili: la fascia di 10 m (R.D. 523/1904 art. 96 lett. f; R.D. 368/1904 art. 133 per i canali di bonifica) va misurata dal ciglio della sponda o dal piede dell'argine e vale per le acque pubbliche."
+chi = "Regione del Veneto (Genio civile, Unità organizzativa competente) o Consorzio di bonifica"
+chiedere = "se il corso d'acqua è demaniale o consortile e la distanza minima delle opere"
+
+[[verifica]]
+id = "fvg_licenza_ppr"
+regioni = ["Friuli-Venezia Giulia"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Licenza dei dati del Piano paesaggistico regionale"
+motivo = "I metadati del PPR-FVG dicono solo «Dato pubblico» (licenza CC BY 4.0 dichiarata solo per zone di interesse archeologico, battigia marittima e cavità naturali): EuGEnio usa i beni del PPR per le elaborazioni ma non ne mostra né serve le geometrie finché la Regione non conferma la licenza (la sua pagina sui dati cartografici indica la IODL 2.0 per i dati pubblici, D.G.R. 2626/2014, ma il dataset non la dichiara)."
+chi = "Regione autonoma Friuli Venezia Giulia, Servizio pianificazione paesaggistica, territoriale e strategica (irdat@regione.fvg.it)"
+chiedere = "licenza d'uso degli strati del PPR-FVG pubblicati in IRDAT"
+
+[[verifica]]
+id = "fvg_bonifiche"
+regioni = ["Friuli-Venezia Giulia"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati e procedimenti di bonifica"
+motivo = "Nel geoserver della Regione (IRDAT) non c'è l'anagrafe dei siti contaminati: EuGEnio non controlla i procedimenti di bonifica aperti (D14) né la fascia delle aree idonee."
+chi = "Regione autonoma Friuli Venezia Giulia (Servizio disciplina gestione rifiuti e siti inquinati) o ARPA FVG"
+chiedere = "procedimenti di bonifica aperti sul terreno o entro 500 m (D.Lgs. 152/2006 artt. 242 e 251)"
+rif = "D14"
+
+[[verifica]]
+id = "fvg_elettrodotti"
+regioni = ["Friuli-Venezia Giulia"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Elettrodotti della Carta tecnica regionale"
+motivo = "Le linee elettriche della CTRN non sono pubblicate come strato aperto (nel geoserver c'è solo una copia di OpenInfraMap): restano le linee di OpenStreetMap."
+chi = "Terna (linee AT) o il distributore locale (linee MT)"
+chiedere = "tracciato delle linee e distanza di prima approssimazione (DPA) vicino al terreno"
+
+[[verifica]]
+id = "fvg_reticolo_demanio"
+regioni = ["Friuli-Venezia Giulia"]
+strati = ["fvg_reticolo"]
+quando = ["trovato:fvg_reticolo"]
+categoria = "copertura"
+voce = "Demanialità del corso d'acqua e fascia di 10 m"
+motivo = "Lo strato regionale dei corsi d'acqua dà l'asse (e comprende canali di scolo consortili): la fascia di 10 m (R.D. 523/1904 art. 96 lett. f) va misurata dal ciglio della sponda o dal piede dell'argine e vale per le acque pubbliche."
+chi = "Regione autonoma Friuli Venezia Giulia (Servizio difesa del suolo) o Consorzio di bonifica"
+chiedere = "se il corso d'acqua è demaniale e la distanza minima delle opere"

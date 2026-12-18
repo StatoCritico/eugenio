@@ -3013,3 +3013,311 @@ sostituisce = []
 valore_legale = "progetto di variante adottato, in salvaguardia"
 note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
 
+
+# ---- 18/12/2026, agente veneto-fvg ----
+# Veneto (regioni/veneto.py): geoserver dell'IDT regionale e dell'ARPAV; licenza letta nei metadati del catalogo IDT,
+# dataset per dataset. Friuli-Venezia Giulia (regioni/friuli_venezia_giulia.py): PPR-FVG e reticolo dal geoserver IRDAT;
+# licenza dai metadati RNDT (r_friuve:…): «Dato pubblico» senza licenza nominata → solo elaborazioni.
+
+[[strato]]
+id = "ven_paesaggio_142_acque"
+nome = "Veneto – coste, laghi e corsi d'acqua vincolati (art. 142 c. 1 a, b, c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 a (300 m dalla battigia), b (300 m dai laghi), c (150 m dai corsi d'acqua degli elenchi delle acque pubbliche, P.C.R. Veneto 940/1994) e art. 146; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione del Veneto – IDT: corsi d'acqua vincolati e parzialmente vincolati per provincia (2015), perimetro di vincolo dei laghi (PTRC 1992, tav. 10), linea di costa (2010)"
+url = "https://idt2.regione.veneto.it/geoportal/rest/document?id=r_veneto%3Ac11021240062_PdFiumiV"
+licenza = "IODL 2.0 (corsi d'acqua, laghi); CC BY (linea di costa) – metadati IDT"
+attribuzione = "Regione del Veneto – Infrastruttura dei dati territoriali (IODL 2.0; linea di costa CC BY); fasce di 150 e 300 m calcolate da EuGEnio"
+anno = "2015"
+copertura = "Veneto"
+regione = "Veneto"
+sostituisce = ["paesaggio_142_acque"]
+valore_legale = "ricognitivo (la Regione non ha un piano paesaggistico approvato ai sensi dell'art. 143)"
+mostrabile = true
+modulo = "regioni.veneto"
+note = "Fascia di 150 m calcolata dall'asse del corso d'acqua (non dalla sponda o dal piede dell'argine): misura indicativa. I corsi d'acqua «parzialmente vincolati» si prendono interi; il tratto escluso è descritto nell'elemento. Esclusioni del c. 2 (zone A e B) non considerate."
+
+[[strato]]
+id = "ven_paesaggio_142_montagne"
+nome = "Veneto – territori oltre 1.600 m (art. 142 c. 1 d)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 d e art. 146; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 0
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione del Veneto – IDT, Aree regionali al di sopra di 1.600 m"
+url = "https://idt2.regione.veneto.it/geoportal/rest/document?id=r_veneto%3Ac1102031_Ambiti1600m"
+licenza = "IODL 2.0 (metadati IDT)"
+attribuzione = "Regione del Veneto – Infrastruttura dei dati territoriali (IODL 2.0)"
+copertura = "Veneto"
+regione = "Veneto"
+sostituisce = ["paesaggio_142_montagne"]
+valore_legale = "ricognitivo"
+mostrabile = true
+modulo = "regioni.veneto"
+note = "Ghiacciai e circhi glaciali (lett. e) non sono in questo strato: restano nella voce del piano paesaggistico dell'Allegato 1."
+
+[[strato]]
+id = "ven_vincolo_idrogeologico"
+nome = "Veneto – aree soggette a vincolo idrogeologico (R.D.L. 3267/1923)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "R.D.L. 3267/1923 art. 1 e 7, R.D. 1126/1926; L.R. Veneto 52/1978 (autorizzazione ai movimenti di terreno)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione del Veneto – IDT, Aree soggette a vincolo idrogeologico (Direzione difesa del suolo e foreste)"
+url = "https://idt2.regione.veneto.it/geoportal/rest/document?id=r_veneto%3Ac1102011_VincoloIdrogeolog"
+licenza = "CC BY (metadati IDT)"
+attribuzione = "Regione del Veneto – Aree soggette a vincolo idrogeologico (CC BY)"
+anno = "2014"
+copertura = "Veneto"
+regione = "Veneto"
+sostituisce = ["vincolo_idrogeologico"]
+valore_legale = "ricognitivo (fanno fede le perimetrazioni approvate)"
+mostrabile = true
+modulo = "regioni.veneto"
+note = "Un poligono per comune (266 comuni). Fa fede la perimetrazione depositata presso la Regione o il Comune."
+
+[[strato]]
+id = "ven_elettrodotti_at"
+nome = "Veneto – linee elettriche ad alta tensione (Carta tecnica regionale)"
+gruppo = "rete"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "Servitù di elettrodotto (R.D. 1775/1933 artt. 119-123); DPCM 08/07/2003 e DM 29/05/2008 (fasce di rispetto, DPA)"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione del Veneto – IDT, Linee elettriche: tematismi derivati dalla Carta tecnica regionale (tipologia 010200, alta tensione)"
+url = "https://idt2.regione.veneto.it/geoportal/rest/document?id=r_veneto%3Alinee_elettriche"
+licenza = "IODL 2.0 (metadati IDT)"
+attribuzione = "Regione del Veneto – Carta tecnica regionale, linee elettriche (IODL 2.0)"
+anno = "2021"
+copertura = "Veneto"
+regione = "Veneto"
+sostituisce = []
+valore_legale = "topografico ricognitivo; la DPA la dà il gestore"
+mostrabile = true
+modulo = "regioni.veneto"
+note = "Si somma alle linee di OpenStreetMap (che hanno la tensione). La CTR distingue solo alta tensione e bassa-media tensione: le BT/MT non si prendono. Tracciato della CTR: le linee nuove o dismesse dopo il rilievo mancano."
+
+[[strato]]
+id = "ven_reticolo"
+nome = "Veneto – reticolo idrografico, fascia di polizia idraulica di 10 m"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "R.D. 523/1904 art. 96 lett. f (nessuna costruzione a meno di 10 m dalle acque pubbliche, salvo distanze diverse dei regolamenti locali); R.D. 368/1904 art. 133 per i canali di bonifica"
+fascia_m = 10
+vicino_m = 50
+fonte = "ARPAV – Grafo idrografia (elemento idrico), reticolo del Veneto a scala 1:10.000 (acque pubbliche, consorzi di bonifica, CTR)"
+url = "https://idt2.regione.veneto.it/geoportal/rest/document?id=arpa_ve%3Ac04010240012_ElementoIdrico"
+licenza = "CC BY 3.0 (metadati IDT)"
+attribuzione = "ARPAV – Grafo idrografia del Veneto (CC BY 3.0)"
+anno = "2022"
+copertura = "Veneto"
+regione = "Veneto"
+sostituisce = ["reticolo_polizia_idraulica"]
+valore_legale = "ricognitivo; demanialità e distanza da confermare con il Genio civile o il Consorzio di bonifica"
+mostrabile = true
+modulo = "regioni.veneto"
+note = "Linea di mezzeria: la fascia di 10 m si misura dall'asse, non dal ciglio della sponda o dal piede dell'argine (misura indicativa, per difetto). Il grafo comprende anche scoli e fossi consortili: non tutti sono acque pubbliche."
+
+[[strato]]
+id = "fvg_ppr_136"
+nome = "Friuli-Venezia Giulia – beni dichiarati di notevole interesse pubblico (PPR, art. 136)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136, 140-141 e 146; PPR-FVG (D.P.Reg. 0111/Pres del 24/04/2018), schede dei beni dichiarati; fuori dalle aree idonee con la fascia di 500 m (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione autonoma Friuli Venezia Giulia – PPR, perimetri dei beni tutelati art. 136 e cavità naturali di notevole interesse pubblico (IRDAT)"
+url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (metadati RNDT r_friuve:m10744-cc-i11031: «Dato pubblico»; cavità naturali CC BY 4.0)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+anno = "2024"
+copertura = "Friuli-Venezia Giulia"
+regione = "Friuli-Venezia Giulia"
+sostituisce = ["paesaggio_136"]
+valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
+mostrabile = false
+modulo = "regioni.friuli_venezia_giulia"
+note = "Solo elaborazioni finché la Regione non conferma la licenza (metadati: «Dato pubblico»). Cavità naturali come punti."
+
+[[strato]]
+id = "fvg_ppr_142_acque"
+nome = "Friuli-Venezia Giulia – coste, lagune, laghi e corsi d'acqua (PPR, art. 142 c. 1 a, b, c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 a, b, c e art. 146; PPR-FVG, Norme tecniche di attuazione (artt. 21–23); fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione autonoma Friuli Venezia Giulia – PPR: fasce di rispetto della battigia marittima e lagunare, dei laghi e dei corsi d'acqua (IRDAT)"
+url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (metadati RNDT «Dato pubblico»; solo la battigia marittima CC BY 4.0)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+anno = "2023"
+copertura = "Friuli-Venezia Giulia"
+regione = "Friuli-Venezia Giulia"
+sostituisce = ["paesaggio_142_acque"]
+valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
+mostrabile = false
+modulo = "regioni.friuli_venezia_giulia"
+note = "Fasce già disegnate dal piano (non calcolate da EuGEnio). Solo elaborazioni finché la Regione non conferma la licenza."
+
+[[strato]]
+id = "fvg_ppr_142_montagne"
+nome = "Friuli-Venezia Giulia – montagne oltre 1.600 m, ghiacciai e circhi glaciali (PPR, art. 142 c. 1 d, e)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 d ed e e art. 146; PPR-FVG; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 0
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione autonoma Friuli Venezia Giulia – PPR: montagne oltre 1.600 m, ghiacciai, circhi glaciali (IRDAT)"
+url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (metadati RNDT «Dato pubblico»; ghiacciai anche CC BY 4.0)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+copertura = "Friuli-Venezia Giulia"
+regione = "Friuli-Venezia Giulia"
+sostituisce = ["paesaggio_142_montagne"]
+valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
+mostrabile = false
+modulo = "regioni.friuli_venezia_giulia"
+note = "I circhi glaciali sono linee (perimetro del circo). Solo elaborazioni finché la Regione non conferma la licenza."
+
+[[strato]]
+id = "fvg_ppr_142_boschi"
+nome = "Friuli-Venezia Giulia – territori coperti da foreste e boschi (PPR, art. 142 c. 1 g)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 g e art. 146; D.Lgs. 34/2018 artt. 3 e 8; L.R. FVG 9/2007 (definizione di bosco)"
+fascia_m = 0
+vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione autonoma Friuli Venezia Giulia – PPR, territori coperti da foreste e boschi (IRDAT)"
+url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (metadati RNDT r_friuve:m10716-cc-i11033: «Dato pubblico»)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+copertura = "Friuli-Venezia Giulia"
+regione = "Friuli-Venezia Giulia"
+sostituisce = ["paesaggio_142_boschi"]
+valore_legale = "ufficiale (piano paesaggistico vigente, art. 143); il bosco vale per lo stato dei luoghi"
+mostrabile = false
+modulo = "regioni.friuli_venezia_giulia"
+note = "Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto. Solo elaborazioni finché la Regione non conferma la licenza."
+
+[[strato]]
+id = "fvg_ppr_142_umide"
+nome = "Friuli-Venezia Giulia – zone umide Ramsar (PPR, art. 142 c. 1 i)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 i (zone umide del D.P.R. 448/1976) e art. 146; PPR-FVG"
+fascia_m = 0
+vicino_m = 300
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione autonoma Friuli Venezia Giulia – PPR, aree Ramsar (IRDAT)"
+url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (metadati RNDT r_friuve:m10717-cc-i11036: «Dato pubblico»)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+copertura = "Friuli-Venezia Giulia"
+regione = "Friuli-Venezia Giulia"
+sostituisce = ["paesaggio_142_umide"]
+valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
+mostrabile = false
+modulo = "regioni.friuli_venezia_giulia"
+note = "Tre zone (Marano Lagunare – Foci dello Stella, Valle Cavanata, Foce dell'Isonzo). Solo elaborazioni finché la Regione non conferma la licenza."
+
+[[strato]]
+id = "fvg_ppr_142_usi_civici"
+nome = "Friuli-Venezia Giulia – usi civici (PPR, art. 142 c. 1 h)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 h e art. 146; L. 168/2017; L. 1766/1927; PPR-FVG"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione autonoma Friuli Venezia Giulia – PPR, usi civici (IRDAT)"
+url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (metadati RNDT r_friuve:m10720-cc-i11034: «Dato pubblico»)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT)"
+copertura = "Friuli-Venezia Giulia"
+regione = "Friuli-Venezia Giulia"
+sostituisce = ["paesaggio_142_usi_civici"]
+valore_legale = "ufficiale (piano paesaggistico vigente, art. 143); fa fede l'accertamento del commissario"
+mostrabile = false
+modulo = "regioni.friuli_venezia_giulia"
+note = "13.477 poligoni. Solo elaborazioni finché la Regione non conferma la licenza; l'assenza non prova che il terreno sia libero da usi civici."
+
+[[strato]]
+id = "fvg_ppr_142_archeo"
+nome = "Friuli-Venezia Giulia – zone di interesse archeologico (PPR, art. 142 c. 1 m)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 m e art. 146 (parere della Soprintendenza); PPR-FVG; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione autonoma Friuli Venezia Giulia – PPR, zone di interesse archeologico (IRDAT)"
+url = "http://serviziogc.regione.fvg.it/geoserver/PPR/wfs?service=WFS&request=GetCapabilities"
+licenza = "CC BY 4.0 (metadati RNDT r_friuve:m10718-cc-i11012)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Piano paesaggistico regionale, zone di interesse archeologico (CC BY 4.0)"
+anno = "2018"
+copertura = "Friuli-Venezia Giulia"
+regione = "Friuli-Venezia Giulia"
+sostituisce = ["paesaggio_142_archeo"]
+valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
+mostrabile = true
+modulo = "regioni.friuli_venezia_giulia"
+note = "1.534 zone, con comune, foglio e mappale."
+
+[[strato]]
+id = "fvg_reticolo"
+nome = "Friuli-Venezia Giulia – corsi d'acqua, fascia di polizia idraulica di 10 m"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "R.D. 523/1904 art. 96 lett. f (nessuna costruzione a meno di 10 m dalle acque pubbliche, salvo distanze diverse dei regolamenti locali); L.R. FVG 11/2015 (difesa del suolo e demanio idrico)"
+fascia_m = 10
+vicino_m = 50
+fonte = "Regione autonoma Friuli Venezia Giulia – Corsi d'acqua (IRDAT, IDROGRAF:COM_V_GIS_P_CORSI_ACQUA, 2019)"
+url = "http://serviziogc.regione.fvg.it/geoserver/IDROGRAF/wfs?service=WFS&request=GetCapabilities"
+licenza = "non dichiarata (metadati RNDT r_friuve:m1821-cc-i1299)"
+attribuzione = "Regione autonoma Friuli Venezia Giulia – Corsi d'acqua (IRDAT)"
+anno = "2019"
+copertura = "Friuli-Venezia Giulia"
+regione = "Friuli-Venezia Giulia"
+sostituisce = ["reticolo_polizia_idraulica"]
+valore_legale = "ricognitivo; demanialità e distanza da confermare con la Regione (Servizio difesa del suolo) o il Consorzio di bonifica"
+mostrabile = false
+modulo = "regioni.friuli_venezia_giulia"
+note = "Asse del corso d'acqua: la fascia di 10 m si misura dall'asse (misura indicativa, per difetto). Comprende canali di scolo consortili. Solo elaborazioni (licenza non dichiarata)."

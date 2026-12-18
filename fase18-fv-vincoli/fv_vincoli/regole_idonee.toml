@@ -71,7 +71,8 @@ impianti_fv = ["impianti_fv_osm", "impianti_fv_tzsam", "impianti_fv", "er_impian
 # per l'autorizzazione paesaggistica. Non i beni solo «schedati» né i siti UNESCO (hanno regole loro).
 beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche",
                  "er_paesaggio_136", "er_paesaggio_142_*", "er_beni_archeologici",
-                 "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali"]
+                 "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali",
+                 "ven_paesaggio_142_*", "fvg_ppr_136", "fvg_ppr_142_*"]   # 18/12/2026, agente veneto-fvg
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
 beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali"]
 

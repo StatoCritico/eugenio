@@ -1794,3 +1794,77 @@ nella stessa area convenzionale del rispettivo ospedale (AC001E00771 Ceccarini, 
 Ravenna la linea MT di OSM attraversa il terreno («segnala»); a Coriano la cabina più vicina è Riccione
 (e-distribuzione, 1,6 km) e la linea DBTR non ha corrispondenza in OSM (nota del caso peggiore). Prove nuove in
 `tests/test_prova_ausl_2026_12_04.py` (13 in tutto) e `fase4-server/tests/test_fv_vincoli.py`.
+
+## Veneto e Friuli-Venezia Giulia (18/12/2026)
+
+Agente `veneto-fvg`, ramo `claude/2026-12-18-lac-veneto-fvg`. Due moduli nuovi: `fv_vincoli/regioni/veneto.py` e
+`fv_vincoli/regioni/friuli_venezia_giulia.py` (convenzione `regione` / `sostituisce` della tappa 3b). Licenze lette il
+18/12/2026 **dataset per dataset**: Veneto nei metadati del catalogo IDT
+(`https://idt2.regione.veneto.it/geoportal/rest/document?id=<id>`), FVG nei metadati RNDT della Regione
+(`https://geodati.gov.it/RNDT/csw`, identificativi `r_friuve:…`).
+
+**Veneto** (geoserver `https://idt2-geoserver.regione.veneto.it/geoserver/ows`, workspace `rv`; ARPAV
+`https://gaia.arpa.veneto.it/geoserver/ows`). Il PTRC 2020 **non** è un piano paesaggistico (art. 143): gli strati
+paesaggistici sono ricognitivi.
+
+| Strato | Fonte | Licenza (metadati) | Effetto | Sostituisce |
+|---|---|---|---|---|
+| `ven_paesaggio_142_acque` | corsi d'acqua vincolati e parzialmente vincolati per provincia (fascia di 150 m calcolata dall'asse), perimetro di vincolo dei laghi (PTRC 1992), linea di costa (fascia di 300 m) | IODL 2.0; costa CC BY | condiziona / esclude (legge) | `paesaggio_142_acque` |
+| `ven_paesaggio_142_montagne` | `c1102031_ambiti1600m` | IODL 2.0 | condiziona / esclude (legge) | `paesaggio_142_montagne` |
+| `ven_vincolo_idrogeologico` | `c1102011_vincoloidrogeolog` (266 comuni) | CC BY | condiziona (legge) | `vincolo_idrogeologico` |
+| `ven_elettrodotti_at` | `linee_elettriche` della CTR, solo tipologia 010200 (alta tensione, ~30.000 tratti) | IODL 2.0 | segnala (legge) | – (si somma a OSM) |
+| `ven_reticolo` | ARPAV, grafo idrografico 1:10.000 (53.689 tratti), fascia di 10 m | CC BY 3.0 | esclude (legge, R.D. 523/1904 art. 96 f) | `reticolo_polizia_idraulica` |
+
+Non costruiti: art. 136, boschi e zone umide (solo PTRC 1992 o fuori dal WFS: resta il SITAP), siti contaminati e
+bonifiche (metadati «CCBY NC ND»; i centroidi ARPAV CC BY del 2019 non dicono se il procedimento è aperto, D14), aree
+idonee (nessuna legge regionale in vigore). Voci dell'Allegato 2: `ven_paesaggio_136`, `ven_bonifiche`,
+`ven_reticolo_demanio`.
+
+**Friuli-Venezia Giulia** (geoserver `serviziogc.regione.fvg.it/geoserver/ows`: in https non rispondeva dal workspace,
+in http sì; il modulo prova https e poi http). Strati del **PPR-FVG** (D.P.Reg. 0111/Pres del 24/04/2018, piano
+approvato ai sensi dell'art. 143) e reticolo:
+
+| Strato | typeName | Licenza (metadati RNDT) | mostrabile | Sostituisce |
+|---|---|---|---|---|
+| `fvg_ppr_136` | `PPR:v_paesaggi_delimitazione_art_136` (50), `v_cavita_naturali_art_136` (25 punti) | «Dato pubblico» (cavità CC BY 4.0) | no | `paesaggio_136` |
+| `fvg_ppr_142_acque` | fasce della battigia marittima e lagunare, `v_laghi_aree_tutelate`, `v_corsi_acqua_aree_tutelate` | «Dato pubblico» (battigia marittima CC BY 4.0) | no | `paesaggio_142_acque` |
+| `fvg_ppr_142_montagne` | `v_montagne_oltre_1600_m`, `v_ghiacciai`, `v_circhi_glaciali` | «Dato pubblico» | no | `paesaggio_142_montagne` |
+| `fvg_ppr_142_boschi` | `v_territori_coperti_da_foreste_e_boschi` (18.602) | «Dato pubblico» | no | `paesaggio_142_boschi` |
+| `fvg_ppr_142_umide` | `v_aree_umide` (3 zone Ramsar) | «Dato pubblico» | no | `paesaggio_142_umide` |
+| `fvg_ppr_142_usi_civici` | `v_usi_civici` (13.477) | «Dato pubblico» | no | `paesaggio_142_usi_civici` |
+| `fvg_ppr_142_archeo` | `v_zone_interesse_archeologico` (1.534) | **CC BY 4.0** | sì | `paesaggio_142_archeo` |
+| `fvg_reticolo` | `IDROGRAF:COM_V_GIS_P_CORSI_ACQUA` (7.800), fascia di 10 m | non dichiarata | no | `reticolo_polizia_idraulica` |
+
+«Dato pubblico» non è una licenza: il D.P.Reg. 0174/Pres/2008 art. 5 rimanda alla «licenza standard» senza nominarla e
+la pagina della Regione sui dati cartografici parla di IODL 2.0 «salvo giustificati motivi». Per la regola del progetto
+(licenza non dichiarata → solo elaborazioni) questi strati sono `mostrabile = false` finché la Regione non conferma
+(Allegato 2, `fvg_licenza_ppr`). Le viste del geoserver FVG e dell'ARPAV non hanno chiave primaria: le pagine si chiedono
+con `sortBy` (`id`, `CODICE_FVG`, `hydroid`), altrimenti la seconda pagina dà un'eccezione. Vincolo idrogeologico e
+incendi del FVG erano già negli strati nazionali. Non trovati come dati aperti: siti contaminati, elettrodotti della CTRN,
+cartografia delle aree idonee della L.R. 2/2025 (`CER:AUTOSTRADE_AREE_IDONEE` è la fascia statale delle autostrade).
+Voci dell'Allegato 2: `fvg_licenza_ppr`, `fvg_bonifiche`, `fvg_elettrodotti`, `fvg_reticolo_demanio`.
+
+**Ruoli** (`regole_idonee.toml`): `beni_tutelati` += `ven_paesaggio_142_*`, `fvg_ppr_136`, `fvg_ppr_142_*` (altrimenti,
+tolti i nazionali dalla sostituzione, la regola dei 500 m dai beni non li vedrebbe). Nessuna regola nuova: nessuna
+cartografia regionale delle aree idonee pubblicata.
+
+**Dopo l'unione col ramo `nazionale-reticolo`**: `reticolo_polizia_idraulica` entra nel registro; togliere l'eccezione
+in `tests/test_regioni_t3b.py::test_registro_regionale_coerente`.
+
+**Sul server** (venv della fase 18):
+
+```bash
+cd /srv/energia/eugenio/fase18-fv-vincoli
+/srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.veneto
+/srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.friuli_venezia_giulia
+```
+
+Stime: Veneto ~60–90 MB in tutto (reticolo 53.689 linee ~25 MB, elettrodotti AT ~30.000 tratti ~10 MB, fasce dei fiumi
+~15 MB, vincolo idrogeologico ~20 MB), 10–20 minuti; FVG ~80–120 MB (boschi 18.602 e usi civici 13.477 poligoni),
+10–20 minuti. Prova su un riquadro: `python -m fv_vincoli.regioni.veneto scarica --dest /tmp/prova --bbox 11.65 45.28
+11.80 45.38` (18/12/2026 dal workspace: fiumi 42, vincolo idrogeologico 34, elettrodotti 185, reticolo 425; montagne
+«nessun elemento», giusto in pianura) e `python -m fv_vincoli.regioni.friuli_venezia_giulia scarica --dest /tmp/prova
+--bbox 13.0 45.9 13.2 46.1` (136: 15, acque 63, boschi 259, usi civici 11, archeologia 71, reticolo 298).
+
+**Prove**: `tests/test_veneto_fvg.py` (10, campioni veri in `tests/campioni/veneto_*.json` e `fvg_archeo.json`; per gli
+strati FVG senza licenza solo la struttura vera con valori sintetici, `fvg_*_struttura.json`).
