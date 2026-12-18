@@ -859,7 +859,56 @@ def righe_solo_gse(aree: list[dict], usate: set, sottostazioni: list[dict]) -> l
 
 # colonne del contratto, più «nota» in fondo (motivo di «da_verificare», area stimata, …)
 COLONNE_RACCORDO = ["cod_ac", "gestore", "cod_cp_ed", "nome_cp_ed", "comuni_serviti", "osm_id", "osm_nome", "lat",
-                    "lon", "punteggio_nome", "distanza_m", "esito", "data_raccordo", "versione_ac", "nota"]
+                    "lon", "punteggio_nome", "distanza_m", "esito", "data_raccordo", "versione_ac", "nota",
+                    # (18/12/2026, decisione di Paolo, opzione B) stazione RTN più vicina (OSM, ODbL), in fondo
+                    "rtn_nome", "rtn_tensione", "rtn_gestore", "rtn_osm_id", "rtn_lat", "rtn_lon", "rtn_distanza_m"]
+TIPI_NON_RTN = {"traction", "minor_distribution", "industrial", "converter"}
+
+
+def stazione_rtn_osm(f: dict) -> bool:
+    """Stazione della rete di trasmissione nazionale: stessa regola dello strato `stazioni_elettriche` della fase 18
+    (tipo «stazione_rtn»): power=substation non di trazione, industriale, di distribuzione minore o di conversione, con
+    gestore o proprietario Terna oppure tensione di almeno 220 kV."""
+    if f.get("substation") in TIPI_NON_RTN:
+        return False
+    terna = "terna" in (str(f.get("operator") or "") + str(f.get("owner") or "")).lower()
+    kv = kv_massimo(f.get("voltage"))
+    return terna or (kv is not None and kv >= 220)
+
+
+def tensione_testo(voltage) -> str:
+    """«380000;132000» → «380/132 kV» (vuoto se manca)."""
+    vals = sorted({int(x) // 1000 for x in re.split(r"[;,\s]+", str(voltage or "")) if x.isdigit() and int(x) >= 1000},
+                  reverse=True)
+    return "/".join(str(v) for v in vals) + " kV" if vals else ""
+
+
+def _dist_m(lon1, lat1, lon2, lat2) -> float:
+    r = math.pi / 180
+    a = math.sin((lat2 - lat1) * r / 2) ** 2 + math.cos(lat1 * r) * math.cos(lat2 * r) * math.sin((lon2 - lon1) * r / 2) ** 2
+    return 2 * 6371000 * math.asin(min(1.0, math.sqrt(a)))
+
+
+def stazioni_rtn_vicine(righe: list[dict], sottostazioni: list[dict]) -> int:
+    """Aggiunge a ogni riga con posizione la stazione RTN più vicina (colonne rtn_*: nome, tensione, gestore, osm_id,
+    posizione, distanza in linea d'aria dal punto della cabina al centro della stazione), qualunque sia la distanza.
+    `sottostazioni`: tutte le power=substation estratte (non solo le candidate). Restituisce le righe completate."""
+    rtn = [f for f in sottostazioni if f.get("lon") is not None and f.get("lat") is not None and stazione_rtn_osm(f)]
+    n = 0
+    if not rtn:
+        return 0
+    for r in righe:
+        if r.get("lon") in (None, "") or r.get("lat") in (None, ""):
+            continue
+        lo, la = float(r["lon"]), float(r["lat"])
+        d, f = min(((_dist_m(lo, la, x["lon"], x["lat"]), x) for x in rtn), key=lambda t: t[0])
+        nome = next((str(f[k]) for k in NOMI_OSM if f.get(k)), "") or str(f.get("ref") or "")
+        r.update(rtn_nome=nome or "senza nome in OpenStreetMap", rtn_tensione=tensione_testo(f.get("voltage")),
+                 rtn_gestore=str(f.get("operator") or f.get("owner") or "") or "non indicato in OpenStreetMap",
+                 rtn_osm_id=f.get("osm_id") or "", rtn_lat=round(float(f["lat"]), 6), rtn_lon=round(float(f["lon"]), 6),
+                 rtn_distanza_m=round(d))
+        n += 1
+    return n
 
 
 def scrivi_raccordo(righe: list[dict], percorso: Path, data: str, versione_ac: str) -> None:
@@ -1122,6 +1171,7 @@ def costruisci(dati_cp: Path, osm: Path, aree_gse: Path, mappa: Path, istat: Pat
                                      documenti or [], data, senza_dati)
     avvisi = applica_eccezioni(righe, eccezioni, sott, aree) if eccezioni else []
     righe.sort(key=lambda r: (r["cod_ac"] or "~", r["cod_cp_ed"]))
+    n_rtn = stazioni_rtn_vicine(righe, sott)          # (18/12/2026) stazione RTN più vicina, da tutte le sottostazioni
     scrivi_raccordo(righe, dest / "raccordo_cp.csv", data, versione)
     cont = conteggi_cabina(tr)
     (dest / "cabine_primarie.geojson").write_text(
@@ -1148,7 +1198,7 @@ def costruisci(dati_cp: Path, osm: Path, aree_gse: Path, mappa: Path, istat: Pat
             "comuni_criticita": len(crit), "non_concessionari": len(nc) if nc is not None else None,
             "serviti_in_parte": len(in_parte) if in_parte is not None else None,
             "codici_istat": Counter(m for _, m in mappa_cod.values()), "osm_candidate": len(cand), "verifica": verifica,
-            "avvisi_eccezioni": avvisi,
+            "avvisi_eccezioni": avvisi, "stazioni_rtn": n_rtn,
             "osm_tutte": len(sott), "righe": righe, "aree": aree, "cabine_ed": cab, "trasf": tr,
             "mappa_codici": mappa_cod, "comuni": comuni, "attuali": attuali, "regioni": regioni}
 

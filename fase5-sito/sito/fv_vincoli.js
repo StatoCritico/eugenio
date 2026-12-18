@@ -80,6 +80,12 @@
   const kw = (x) => (+x >= 1000 ? `${num(x / 1000, 2)} MWp` : `${num(x)} kWp`);
   const m2 = (x) => `${num(x)} m² (${num(x / 10000, 2)} ha)`;
   const dist = (x) => (x === null || x === undefined ? "–" : +x >= 1000 ? `${num(x / 1000, 1)} km` : `${num(x)} m`);
+  // 18/12/2026 (decisione di Paolo, opzione B): diciture fisse della linea AT/AAT e della stazione RTN più vicine
+  const RTN_NOTA = "Distanza in linea d'aria; posizioni da OpenStreetMap (ODbL), indicative";
+  const RTN_CAPACITA = "Capacità di connessione: non ancora pubblicata da Terna";
+  const RTN_ATTR = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright";
+  const testoLinea = (l) => (l ? `${[l.tipo_testo || "linea AT", l.tensione].filter(Boolean).join(" ")}${l.nome ? ` «${l.nome}»` : ""}${l.gestore ? ` (${l.gestore})` : ""}` : "non trovata");
+  const testoStazione = (s) => (s ? `${s.nome || "senza nome"}${[s.tensione, s.gestore].filter(Boolean).length ? ` (${[s.tensione, s.gestore].filter(Boolean).join(", ")})` : ""}` : "non trovata");
   function h(tag, cls, t) { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined && t !== null) e.textContent = t; return e; }
   function messaggio(id, t, errore = false) { const m = $(id); if (!m) return; m.textContent = t; m.classList.toggle("errore", errore); }
   const st = {
@@ -286,6 +292,10 @@
         fonti: [{ testo: "Global Energy Monitor (DATI SINTETICI DI PROVA)", licenza: "CC BY 4.0" }] },
       rete: { disponibile: true, cabine: [{ nome: "CP DI PROVA", codice_cp: "DP000", area_gse: "AC000PROVA", gestore: "prova", distanza_m: 3400, livello: "GIALLO", lon: c.lon + 0.03, lat: c.lat + 0.02 },
         { nome: "CP DI PROVA 2", codice_cp: "DP001", area_gse: "AC001PROVA", gestore: "prova", distanza_m: 7900, livello: null, lon: c.lon - 0.08, lat: c.lat + 0.05 }] },
+      // 18/12/2026: linea AT/AAT e stazione RTN più vicine (prova)
+      rete_rtn: { disponibile: true, nota: "", nota_distanza: RTN_NOTA, nota_capacita: RTN_CAPACITA, attribuzione: RTN_ATTR,
+        linea: { tipo: "linea_at", tipo_testo: "linea AT", nome: "Linea di prova", tensione: "132 kV", gestore: "prova", distanza_m: 2350, lon: c.lon + 0.02, lat: c.lat },
+        stazione: { nome: "SE DI PROVA", tensione: "380/132 kV", gestore: "prova", distanza_m: 18400, lon: c.lon + 0.2, lat: c.lat + 0.1 } },
       sole: { kwh_kwp: 1259, energia_mwh_riferimento: Math.round(kwp * 1.259), energia_mwh_installabile: Math.round(scelta.potenza_kwp * 1.259), inclinazione: 30, orientamento: 180, perdite_pct: 14,
         anni: [2016, 2025], n_anni: 10, ghi_kwh_m2: 1380, irradiazione_piano_kwh_m2: 1610, metodo: "storico meteo del comune (prova), media di 10 anni; moduli a 30° verso sud, perdite 14 %",
         fonte: "DATI SINTETICI DI PROVA", nota: "Stima indicativa, non sostituisce un calcolo di producibilità." },
@@ -1019,6 +1029,7 @@
         ["Saturazione", cp.livello ? R.NOMI[cp.livello] || cp.livello : "senza dato"], ["Area GSE (solo codice)", cp.area_gse || "–"]]));
       if ((re.cabine || []).length > 1) b.appendChild(R.tabella(["Altre cabine", "Area GSE (codice)", "Distanza", "Saturazione"], re.cabine.slice(1).map((x) => [x.nome || x.codice_cp || "–", x.area_gse || "–", dist(x.distanza_m), x.livello ? R.NOMI[x.livello] || x.livello : "senza dato"]), { titolo: "Altre cabine primarie vicine", num: [2] }));
     } else b.appendChild(h("p", "aiuto", re.nota || "Dati della rete non disponibili."));
+    reteRtn(b, d.rete_rtn);
     gruppiDomanda(b, d, L, "intorno");
     producibilitaPagina(b, d);
 
@@ -1033,6 +1044,17 @@
     box.appendChild(fonti);
     box.appendChild(h("p", "aiuto avvertenza-vincoli", d.avvertenza || ""));
     confronto();
+  }
+  // 18/12/2026 (decisione di Paolo, opzione B): linea AT/AAT e stazione RTN più vicine a qualunque distanza; solo
+  // informazione (gli effetti degli strati non cambiano), niente cavidotto stimato; posizioni OpenStreetMap (ODbL)
+  function reteRtn(b, r) {
+    if (!r) return;
+    b.appendChild(h("h4", null, "Rete di trasmissione nazionale (RTN)"));
+    if (!r.disponibile) { b.appendChild(h("p", "aiuto rete-rtn", `Linea AT/AAT e stazione RTN più vicine: ${r.nota || "dati non disponibili"}.`)); return; }
+    const box = h("div", "rete-rtn"); b.appendChild(box);
+    box.appendChild(chiaveValore([["Linea AT/AAT più vicina", testoLinea(r.linea)], ["Distanza dalla linea", r.linea ? `${dist(r.linea.distanza_m)} in linea d'aria` : "–"],
+      ["Stazione RTN più vicina", testoStazione(r.stazione)], ["Distanza dalla stazione", r.stazione ? `${dist(r.stazione.distanza_m)} in linea d'aria` : "–"]]));
+    box.appendChild(h("p", "aiuto nota-rtn", `${r.nota_distanza || RTN_NOTA}. ${r.nota_capacita || RTN_CAPACITA}.${r.nota ? ` ${r.nota[0].toUpperCase()}${r.nota.slice(1)}.` : ""} Posizioni: ${r.attribuzione || RTN_ATTR}.`));
   }
   // (08/12/2026, Paolo: «permetti anche di scaricare la relazione in docx») stessa relazione anche in Word, da completare
   async function scaricaRelazione(formato) {
@@ -1078,6 +1100,7 @@
     { titolo: "Impianti FV esistenti per fascia (OSM e TZ-SAM sommati senza doppioni)", intestazioni: ["Entro km", "Impianti", "di cui OSM", "di cui TZ-SAM", "Ettari", "MWp stimati"],
       righe: (cu.fasce || []).map((f) => [f.km, f.n, f.n_osm, f.n_tzsam, f.ettari, f.mwp]) },
     { titolo: "Cabina primaria più vicina", intestazioni: ["Cabina", "Distanza m", "Saturazione", "Area GSE (solo codice)"], righe: cp ? [[cp.nome || cp.codice_cp || "", cp.distanza_m, cp.livello || "", cp.area_gse || ""]] : [] },
+    ...sezioniRtn(d.rete_rtn),
     ...sezioniGem(d.impianti_fer),
     ...sezioniConcorrenza(d.concorrenza),
     { titolo: "Giudizio e parametri", intestazioni: ["Voce", "Valore"], righe: [["Giudizio", (d.giudizi && d.giudizi[L] || d).giudizio], ["Classe delle aree idonee", (d.idoneita || {}).classe || ""],
@@ -1092,6 +1115,7 @@
         (r.applicato || {}).norma || r.scelto, (r.applicato || {}).prudente || r.scelto, (r.legge || {}).effetto || "", (r.legge || {}).norma || "", (r.differenza || {})[L] || r.differenza_lettura, [r.avviso || r.nota, r.nota_scelta].filter(Boolean).join(" ")]) }];
     R.csv(`${nomeBase()}_numeri.csv`, sez, [`Licenza di questo file: ${licenzaNumeri()}`,
       ...(d.concorrenza && d.concorrenza.disponibile ? ["Concorrenza sulla rete: solo numeri aggregati per fascia (fonti con licenza non dichiarata o riservata: Terna, MASE, portali regionali, SIT Puglia); nessun dato dei singoli progetti"] : []),
+      ...(d.rete_rtn && d.rete_rtn.disponibile ? [`Linea AT/AAT e stazione RTN: ${d.rete_rtn.nota_distanza || RTN_NOTA}; ${d.rete_rtn.nota_capacita || RTN_CAPACITA}; posizioni ${d.rete_rtn.attribuzione || RTN_ATTR}`] : []),
       ...(d.fonti || []).map((f) => `Fonte: ${f.testo}`), d.avvertenza || ""]);
   });
   // area utile in GeoJSON (V3, tappa 5): un elemento per scenario dove la geometria si può dare; gemella di
@@ -1102,6 +1126,15 @@
   // D4 (decisione di Paolo, 02/12/2026): concorrenza nel CSV, solo numeri aggregati per fascia (colonne per stato, righe a
   // parte D2, Econnextion, fonte prevalente) e una riga per la cabina primaria (distanza, saturazione)
   // altri impianti da fonti rinnovabili di Global Energy Monitor (CC BY 4.0, 06/12/2026): numeri per fascia nel CSV
+  // 18/12/2026: linea AT/AAT e stazione RTN più vicine nel CSV (distanze come numeri, in metri)
+  function sezioniRtn(r) {
+    if (!r || !r.disponibile) return [];
+    const l = r.linea, s = r.stazione;
+    return [{ titolo: `Rete di trasmissione nazionale: linea AT/AAT e stazione RTN più vicine (${r.nota_distanza || RTN_NOTA}; ${r.nota_capacita || RTN_CAPACITA})`,
+      intestazioni: ["Elemento", "Nome", "Tipo", "Tensione", "Gestore", "Distanza m"],
+      righe: [["Linea AT/AAT più vicina", l ? l.nome || "" : "non trovata", l ? l.tipo_testo || "" : "", l ? l.tensione || "" : "", l ? l.gestore || "" : "", l ? l.distanza_m : null],
+        ["Stazione RTN più vicina", s ? s.nome || "" : "non trovata", s ? "stazione RTN" : "", s ? s.tensione || "" : "", s ? s.gestore || "" : "", s ? s.distanza_m : null]] }];
+  }
   function sezioniGem(g) {
     if (!g || !g.disponibile || !(g.fasce || []).length) return [];
     const nm = (x) => [(x || {}).n, (x || {}).mw];
@@ -1177,7 +1210,9 @@
     const cu = d.cumulo || {}, cp = cu.cabina_primaria || (d.rete || {}).piu_vicina || {};
     const v = { chiave: chiaveTerreno(c), corpo: { ...c }, terreno: (d.particelle || []).map((p) => `${p.comune} fg. ${p.foglio} part. ${p.particella}`).join("; ") || "terreno della mappa",
       superficie_m2: d.superficie_m2, potenza_kwp: d.potenza_kwp, letture: L, classe: (d.idoneita || {}).classe || "", fasce: (cu.fasce || []).map((f) => ({ km: f.km, n: f.n, mwp: f.mwp })),
-      cabina_m: cp.distanza_m ?? null, scelte: (d.scelte_analista || []).length, nc: !!cu.nota_nc };
+      cabina_m: cp.distanza_m ?? null, scelte: (d.scelte_analista || []).length, nc: !!cu.nota_nc,
+      // 18/12/2026: linea AT/AAT e stazione RTN più vicine (gemella di riga_confronto)
+      linea_at_m: ((d.rete_rtn || {}).linea || {}).distanza_m ?? null, stazione_rtn_m: ((d.rete_rtn || {}).stazione || {}).distanza_m ?? null };
     delete v.corpo.lettura;
     st.confronto = st.confronto.filter((x) => x.chiave !== v.chiave).concat([v]).slice(-CONFRONTO_MAX);
     st.attuale = v.chiave; salvaConfronto();
@@ -1197,11 +1232,13 @@
       via.addEventListener("click", () => { st.confronto = st.confronto.filter((y) => y !== v); salvaConfronto(); confronto(); });
       return [`${v.terreno}${v.chiave === st.attuale ? " (questa analisi)" : ""} – ${kw(v.potenza_kwp)}${v.scelte ? `, ${v.scelte} scelte dell'analista` : ""}`, m2breve(v.superficie_m2),
         m2breve(x.terra), m2breve(x.agrivoltaico), (CLASSI[v.classe] || v.classe || "–").split(" (")[0], x.giudizio || "–",
-        f ? `${num(f.n)} (${num(f.mwp, 1)} MWp)` : "–", dist(v.cabina_m), via]; });
+        f ? `${num(f.n)} (${num(f.mwp, 1)} MWp)` : "–", dist(v.cabina_m), dist(v.linea_at_m), dist(v.stazione_rtn_m), via]; });
     const t = $("confronto-tabella"); t.innerHTML = "";
-    t.appendChild(R.tabella(["Terreno", "Superficie", "Utile a terra", "Utile agrivoltaico", "Aree idonee", "Giudizio", `Impianti entro ${k === null ? "–" : `${num(k, k % 1 ? 1 : 0)} km`}`, "Cabina primaria", ""], righe,
-      { titolo: "Confronto tra i terreni", num: [1, 2, 3, 7] }));
+    t.appendChild(R.tabella(["Terreno", "Superficie", "Utile a terra", "Utile agrivoltaico", "Aree idonee", "Giudizio", `Impianti entro ${k === null ? "–" : `${num(k, k % 1 ? 1 : 0)} km`}`, "Cabina primaria", "Linea AT/AAT", "Stazione RTN", ""], righe,
+      { titolo: "Confronto tra i terreni", num: [1, 2, 3, 7, 8, 9] }));
     t.querySelectorAll("tbody tr").forEach((tr, i) => tr.classList.toggle("questa", st.confronto[i].chiave === st.attuale));
+    if (st.confronto.some((v) => v.linea_at_m !== null && v.linea_at_m !== undefined || v.stazione_rtn_m !== null && v.stazione_rtn_m !== undefined))
+      t.appendChild(h("p", "aiuto nota-rtn", `Linea AT/AAT e stazione RTN: ${RTN_NOTA}; © contributori OpenStreetMap (ODbL 1.0). ${RTN_CAPACITA}.`));
     if (st.confronto.some((v) => v.nc)) t.appendChild(h("p", "aiuto", "I numeri degli impianti includono dati TZ-SAM (TransitionZero), CC BY-NC 4.0, uso non commerciale."));
     const altre = st.confronto.filter((v) => v.chiave !== st.attuale).length;
     $("confronto-pdf").disabled = !altre || !st.esito; if (!altre) $("confronto-pdf").checked = false;

@@ -129,6 +129,15 @@
       parti.push(`${num(p.sezioni_inversione)} ${+p.sezioni_inversione === 1 ? "sezione" : "sezioni"} AT/MT su ${num(p.sezioni_inversione_lette)}`);
     return parti.length ? `${t} (${parti.join("; ")})` : t;
   }
+  // 18/12/2026 (decisione di Paolo, opzione B): stazione RTN più vicina alla cabina (posizioni OSM, ODbL); diciture fisse
+  const RTN = { nota: "Distanza in linea d'aria; posizioni da OpenStreetMap (ODbL), indicative", capacita: "Capacità di connessione: non ancora pubblicata da Terna",
+    attr: "Stazioni RTN: © contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright" };
+  const haRtn = (p) => !!p && p.rtn_distanza_m !== null && p.rtn_distanza_m !== undefined && p.rtn_distanza_m !== "" && Number.isFinite(+p.rtn_distanza_m);
+  function testoRtn(p) {
+    if (!haRtn(p)) return null;
+    const det = [p.rtn_tensione, p.rtn_gestore].filter(Boolean).join(", ");
+    return `${p.rtn_nome || "senza nome"}${det ? ` (${det})` : ""} a ${+p.rtn_distanza_m >= 1000 ? `${num(+p.rtn_distanza_m / 1000, 1)} km` : `${num(+p.rtn_distanza_m)} m`}`;
+  }
   // righe del riquadretto e della scheda di una cabina
   function righeCabina(p) {
     const r = [];
@@ -139,6 +148,8 @@
     if (p.data_saturazione) r.push(`Dato del ${dataIt(p.data_saturazione)}`);
     const inv = eDistribuzione(p.gestore) && p.cod_cp_ed ? testoInversione(p) : null;
     if (inv) r.push(`Inversione di flusso: ${inv}`);
+    const rtn = testoRtn(p);
+    if (rtn) r.push(`Stazione RTN più vicina: ${rtn}`, `${RTN.nota}. ${RTN.capacita}.`);
     if (p.esito && p.esito !== "sicuro") r.push(`Raccordo: ${{ da_verificare: "da verificare", solo_gse: "solo area GSE (cabina senza dati di e-distribuzione)", senza_posizione: "senza posizione" }[p.esito] || p.esito}`);
     return r;
   }
@@ -320,7 +331,9 @@
           gestore: altro ? "Altro distributore S.p.A. (sintetico)" : "e-distribuzione",
           cod_cp_ed: altro ? "" : `DV${String(100000000 + casuale(c.istat + "cp", 899999999))}`,
           nome_cp_ed: altro ? "" : `CP ${c.nome.toUpperCase()} (sintetica)`, osm_nome: altro ? `Sottostazione ${c.nome} (sintetica)` : "",
-          esito: altro ? "solo_gse" : "sicuro", livello: cl.livello, trasf, data_saturazione: "2026-11-01", comuni_serviti: "", ...invFinta(c.istat, altro || !trasf) } };
+          esito: altro ? "solo_gse" : "sicuro", livello: cl.livello, trasf, data_saturazione: "2026-11-01", comuni_serviti: "", ...invFinta(c.istat, altro || !trasf),
+          // 18/12/2026: stazione RTN più vicina SINTETICA
+          rtn_nome: "SE DI PROVA (sintetica)", rtn_tensione: "380/132 kV", rtn_gestore: "prova", rtn_distanza_m: 2000 + casuale(c.istat + "rtn", 40000) } };
       });
       // ogni comune servito dalla cabina più vicina (e, uno su cinque, anche dalla seconda)
       const serviti = new Map(cabine.map((x) => [x, []]));
@@ -667,7 +680,7 @@
   }
 
   window.EUGENIO_RETE = { PROVA, LIVELLI, NOMI, COLORI, BORDO, COLORE_INV, ATTR, testoInversione, stratoInversione, FONTE, URL_ED, URL_ED_INT, URL_OSM, GSE, api, classeComune, coloreCabina,
-    testoTrasf, testoClasse, righeCabina, nomeCabina, eDistribuzione, immagini, campione, stratoCabine, preparaCabine, suggerimento, num, dataIt, oraIt, oggi,
+    testoTrasf, testoClasse, righeCabina, RTN, haRtn, testoRtn, nomeCabina, eDistribuzione, immagini, campione, stratoCabine, preparaCabine, suggerimento, num, dataIt, oraIt, oggi,
     csv, documento, pulsantiDati, tabella, avvisoProva, scaricaBlob, statoComune,
     gse: { areaNelPunto, aree, areeVicine, geojson, areeAccanto, areeNelRiquadro, dataConsegna } };
 })();

@@ -1606,6 +1606,21 @@ pagina occupavano i turni e il clic dopo riceveva «occupata o tetto orario»); 
 e-distribuzione, va in `rete.piu_vicina` e in `cumulo.cabina_primaria` (area del GSE solo come codice). Prove:
 `tests/test_fv_vincoli.py` (senza rete e senza i moduli degli altri agenti: le aree idonee sono finte).
 
+**Linea AT/AAT e stazione RTN più vicine (18/12/2026, decisione di Paolo, opzione B).** La risposta di
+`POST /api/fv-vincoli/analisi` ha `rete_rtn` (`fv_vincoli.rete_rtn` della fase 18: archivi OSM `linee_elettriche_at` e
+`stazioni_elettriche` in `DATI/fv_vincoli`, a qualunque distanza, per raggi crescenti 2, 10, 50, 150 km); la relazione
+(PDF e Word) ha nella sezione 3, dopo la cabina primaria, «Rete di trasmissione nazionale (RTN)» con linea e stazione, le
+due diciture fisse («Distanza in linea d'aria; posizioni da OpenStreetMap (ODbL), indicative», «Capacità di connessione:
+non ancora pubblicata da Terna») e l'attribuzione ODbL (`fv_vincoli_relazione.blocchi_rete_rtn`); l'appendice «Confronto»
+ha le colonne «Linea AT/AAT km» e «Stazione RTN km». Niente cavidotto stimato; effetti degli strati invariati.
+`GET /api/cer-fv/terreni` (`cer_fv.rete_rtn`) aggiunge a ogni terreno `linea_at_m`, `linea_at`, `stazione_rtn_m`,
+`stazione_rtn`, `stazione_rtn_tensione`, `stazione_rtn_gestore` e alla risposta `rtn` (diciture, attribuzione).
+`GET /api/rete/cabine` e `/api/rete/cabine/comune/{istat}` (`rete.stazione_rtn`) danno per ogni cabina `rtn_nome`,
+`rtn_tensione`, `rtn_gestore`, `rtn_distanza_m`, `rtn_lat`, `rtn_lon` dalle colonne nuove del raccordo della fase 7 o, se
+mancano, calcolati al volo dall'archivio `stazioni_elettriche` (una volta per versione del raccordo e dell'archivio,
+`_rtn_file` in memoria), più `rtn` con le diciture. Prove: `tests/test_fv_vincoli_rtn.py`,
+`tests/test_cer_fv.py::test_terreni_con_linea_at_e_stazione_rtn`.
+
 ## Immobili delle Pubbliche Amministrazioni (17/11/2026, `?v=20261117a`)
 
 Rotte di `servizio/immobili_pa.py` per **Territorio › Edifici pubblici** (fase 5) e per la nota degli edifici pubblici in
