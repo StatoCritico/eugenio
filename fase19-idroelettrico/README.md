@@ -257,8 +257,8 @@ Terna; sotto `copertura_min` (70 %) un tratto senza impianti noti risulta **«da
 | **JRC Hydro-power plants database** (CSV su GitHub, commit fisso `3e8a837`) | 375 righe italiane (≥ 1,5 MW), tipo HROR/HDAM/HPHS, `dam_height_m` = salto nominale | CC BY 4.0 | si scarica da solo (`--jrc scarica`) |
 | **GEM** Global Hydropower Tracker | grandi impianti (≥ 75 MW e «Below Threshold»), stato | CC BY 4.0 | dall'archivio della fase 18 `gem_impianti.sqlite` (tipo «idro») |
 | **OpenStreetMap** (Overpass) | centrali e generatori, dighe e traverse, mulini, impianti dismessi | ODbL 1.0 | `python -m idro impianti-osm` |
-| **IAR-HP** (Galletti et al., ESSD 2025) | 338 grandi impianti alpini: serbatoi, prese, centrali collegati monte–valle, QMAX, deflusso minimo | CC BY 4.0 | a mano da Zenodo; **colonne da controllare** |
-| **PoliMi** Italian Hydropower Programmable Plants Database v2 | salto, volume dei serbatoi | CC BY 4.0 | a mano da Zenodo; **colonne da controllare** |
+| **IAR-HP** (Galletti et al., ESSD 2025) | 338 grandi impianti alpini: serbatoi, prese, centrali collegati monte–valle, QMAX, deflusso minimo | CC BY 4.0 | a mano da Zenodo (si legge `IAR-HP.xlsx`, lettore dedicato; struttura controllata il 18/12) |
+| **PoliMi** Italian Hydropower Programmable Plants Database v2 | potenza, salto, volume dei serbatoi | CC BY 4.0 | a mano da Zenodo (foglio «List of Plants», controllato il 18/12) |
 | **GSE Atlaimpianti** | (tutti gli impianti incentivati) | riproduzione citando il GSE | **in attesa**: il servizio non risponde; lettore spento |
 | **Terna**, Dati statistici 2025 – Impianti di generazione | numero di impianti idroelettrici per regione | solo elaborazioni («Fonte: Terna S.p.A.») | `idro/terna_impianti_idro_2025.csv` **da compilare** |
 
