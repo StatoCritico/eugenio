@@ -1,0 +1,56 @@
+# Fonti delle portate, del deflusso ecologico e delle stazioni (agente C, 18/12/2026).
+# Stesso formato di `fonti.toml` (una tabella [[fonte]] per fonte): il coordinatore le unirà.
+# Licenze e nomi verificati il 18/12/2026 sulle pagine indicate.
+
+[[fonte]]
+id = "efas"
+nome = "EFAS v5.0 – River discharge and related historical data from the European Flood Awareness System"
+url = "https://ewds.climate.copernicus.eu/datasets/efas-historical"
+licenza = "CEMS-FLOODS datasets licence (https://ewds.climate.copernicus.eu/licences/cems-floods)"
+attribuzione = "Contains modified Copernicus Emergency Management Service information [anno]"
+mostrabile = true
+note = """Copernicus Emergency Management Service (JRC/ECMWF), DOI 10.24381/cds.e3458969. Rianalisi LISFLOOD dal 1992,
+griglia 1′, passo 6 ore. La licenza ammette uso, ridistribuzione e prodotti derivati con l'attribuzione: per i dati
+modificati (le nostre curve di durata) «Contains modified Copernicus Emergency Management Service information [anno]».
+I dati sono solo informativi (non allerte ufficiali). Sul server restano solo medie e percentili; i NetCDF si cancellano."""
+
+[[fonte]]
+id = "riveratlas"
+nome = "RiverATLAS v1.0 (HydroATLAS)"
+url = "https://www.hydrosheds.org/hydroatlas"
+licenza = "CC BY 4.0"
+attribuzione = "Linke, S., Lehner, B., Ouellet Dallaire, C. et al. (2019): Global hydro-environmental sub-basin and river reach characteristics at high spatial resolution. Scientific Data 6: 283. https://doi.org/10.1038/s41597-019-0300-6"
+mostrabile = true
+note = """Ripiego: portata naturale media annua (dis_m3_pyr) del modello WaterGAP, 1971–2000, e minima/massima mensile
+(dis_m3_pmn, dis_m3_pmx). Niente medie mensili e niente curva di durata."""
+
+[[fonte]]
+id = "pta_er_2005"
+nome = "Piano di Tutela delle Acque della Regione Emilia-Romagna (DAL n. 40/2005), Norme, Titolo IV, art. 54 (DMV)"
+url = "https://ambiente.regione.emilia-romagna.it/it/acque/consultazione/documenti/piano-di-tutela-delle-acque-2005/norme/titolo-iv/@@download/file"
+licenza = "atto normativo pubblico"
+attribuzione = "Regione Emilia-Romagna, Piano di Tutela delle Acque 2005"
+mostrabile = true
+note = "Formula del deflusso minimo vitale usata per la regione pilota (deflusso.py)."
+
+[[fonte]]
+id = "dde_po_2017"
+nome = "Direttiva Deflussi Ecologici – Autorità di bacino distrettuale del fiume Po, deliberazione CIP n. 4 del 14/12/2017"
+# avviso di adozione sul Bollettino della Regione Piemonte n. 11 del 15/03/2018 (sito dell'Autorità da aggiungere)
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2018/11/attach/aa_aa_autorita' di bacino distrettuale del fiume po - parma_2018-03-05_62374.pdf"
+licenza = "atto normativo pubblico"
+attribuzione = "Autorità di bacino distrettuale del fiume Po"
+mostrabile = true
+note = """Quadro distrettuale: le Regioni adeguano i propri metodi. Per l'Emilia-Romagna non è stato trovato un atto di
+recepimento con una formula diversa da quella del PTA 2005 (verifica del 18/12/2026)."""
+
+[[fonte]]
+id = "arpae_annali"
+nome = "Annali idrologici dell'Emilia-Romagna (Arpae, Struttura IdroMeteoClima)"
+url = "https://www.arpae.it"
+licenza = "CC BY 4.0 (determinazione Arpae DET-2020-412 per i dati osservativi IdroMeteoClima, da confermare per gli annali)"
+attribuzione = "Fonte: Arpae Emilia-Romagna – Struttura IdroMeteoClima, Annali idrologici"
+mostrabile = true
+note = """Portate medie misurate alle stazioni, per il fattore di correzione (stazioni_correzione.csv). Determinazione
+DET-2020-412: https://apps.arpae.it/documento/DET2020412. Le portate si copiano a mano dagli annali (PDF): il file
+resta vuoto finché Paolo non lo riempie."""
