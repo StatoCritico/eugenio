@@ -5,6 +5,7 @@
 > ombre e fotovoltaico, psicrometria e trattamento dell'aria con il clima orario del comune, indici dei prezzi
 > dell'energia, costi energetici della sanità. Sito in italiano; servizio
 > sperimentale. Ultimo aggiornamento:
+> 18/12/2026 (release v2026.12.18, sito ?v=20261218a: nuovo menu Rinnovabili e pagina sperimentale Rinnovabili › Opportunità idroelettriche, idro.html, rotte /api/idro/…). Prima,
 > 16/12/2026 b (release v2026.12.16b, sito ?v=20261216b: in Modelli 3D falde lette dal rilievo sugli isolati). Prima,
 > 16/12/2026 a (release v2026.12.16, sito ?v=20261216a: in Modelli 3D altezze e forme dei tetti dal DSM IRIDE dell'ASI spente; fonte_lidar iride_hrdem non più usata). Prima,
 > 10/12/2026 k (release v2026.12.10o, sito ?v=20261210k: in Modelli 3D spigoli di edifici e tetti segnati). Prima,
@@ -67,7 +68,9 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
   Vale anche per le particelle e i contorni (/api/ortofoto/strati/...).
 - Alberi indicativi: GET /api/alberi/osm/{nome}.json (nome = i_j, cella di 0,01°, OpenStreetMap ODbL 1.0, altezze stimate, "stima": true);
   dove c'è il LiDAR (lidar/alberi/ dell'archivio) vale il LiDAR. Non scaricare intere zone.
-- Pagine in lavorazione (dall'08/11/2026 tutte quelle dei gruppi Edifici, Cogenerazione e Fotovoltaico, tranne le voci GME):
+- Pagine in lavorazione (dall'08/11/2026 tutte quelle dei gruppi Edifici, Cogenerazione e Fotovoltaico, tranne le voci GME;
+  dal 18/12/2026 le voci delle comunità energetiche, Curve di carico, Cabine primarie, CER – Sviluppo impianti FV,
+  Comunità energetiche e Opportunità idroelettriche, sono nel gruppo Rinnovabili, con gli stessi indirizzi):
   voce del menu con il triangolo giallo e non cliccabile, nessun collegamento nel sito, avviso «Pagina in lavorazione, non
   ancora verificata»; non proporle come servizi disponibili. Accessibili: Clima e meteo (con Cambiamento climatico),
   Patrimonio, Trattamento aria (sperimentale), Statistiche e le prime tre pagine di Edifici (sperimentali).
@@ -81,7 +84,7 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
 - Rete elettrica (dal 17/11/2026): GET /api/rete/stato, /api/rete/cabine?regione=RR, /api/rete/comuni?regione=RR,
   /api/rete/interruzioni/attive, /api/rete/interruzioni/comune/{istat}, /api/rete/cabine/comune/{istat} (libere). Posizioni
   delle cabine da OpenStreetMap (ODbL, da citare); i perimetri delle aree convenzionali del GSE (CC BY-NC-SA 3.0 IT) non
-  sono sul server di EuGEnio: la pagina Cabine primarie li legge dal browser, al massimo 100 aree, mai l'intero strato.
+  sono sul server di EuGEnio: la pagina Rinnovabili › Cabine primarie li legge dal browser, al massimo 100 aree, mai l'intero strato.
 - Elettricità (dal 21/11/2026; non più sperimentali dal 23/11/2026): elettricita.html (istogrammi per regione e provincia di potenza installata,
   produzione, carichi e consumi per settore, obiettivi regionali 2030 di burden sharing; dati annuali di Terna dal 2000;
   ?modo=emissioni, dal 21/11/2026 b: anelli della produzione per fonte, fattore di emissione medio e del termoelettrico,
@@ -100,6 +103,12 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
   cabina primaria più vicina, giudizio sintetico e relazione PDF; rotte /api/fv-vincoli/info, /particella, /particella/punto,
   /analisi, /relazione, /strati, /impianti; al massimo 10 valutazioni all'ora per IP. Primo controllo indicativo: non
   sostituisce il CDU né il parere degli enti; gli strati senza licenza aperta non sono mai serviti né disegnati.
+- Opportunità idroelettriche (Rinnovabili, sperimentale, dal 18/12/2026): idro.html (?tipo=comune&comune=<ISTAT>, o
+  tipo=cabina&cod=<COD_AC>, tipo=fiume&lin=…, tipo=poligono&pol=…; &lettura=prudente|norma, &hmin=, &pmin=, &alt=…):
+  scouting in un'area grande al più un comune (salti esistenti, derivazioni, canali, mulini, rifacimenti) con salto, portata
+  EFAS, deflusso ecologico, potenza, energia, controlli e classe; approfondimento e relazione PDF o Word; rotte
+  /api/idro/info, /api/idro/scouting, /api/idro/approfondisci, /api/idro/relazione, /api/idro/strati; al massimo 10 scouting
+  all'ora per IP. Aree del GSE solo come codice; AMBER e Terna solo elaborazioni; nessun prezzo di mercato.
 - Suolo e aree agricole (sperimentale, dal 22/11/2026): suolo.html (?regione=RR o ?vista=italia,
   &provincia=NNN, &modo=suolo|consumi|colture, &inizio=AAAA&fine=AAAA, &unita=pct|m2ab): istogrammi per regione e provincia
   di suolo consumato (anche in aree a pericolosità, sulle coste, in aree protette), SAU e superficie non utilizzata

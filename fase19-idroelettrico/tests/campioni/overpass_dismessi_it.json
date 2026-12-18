@@ -1,0 +1,1002 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-17T21:20:51Z",
+    "timestamp_areas_base": "2026-12-17T21:20:51Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 1165343194,
+  "lat": 40.8516419,
+  "lon": 8.2990285,
+  "tags": {
+    "disused:power": "generator",
+    "generator:source": "oil"
+  }
+},
+{
+  "type": "node",
+  "id": 1218587085,
+  "lat": 46.5135157,
+  "lon": 11.3560430,
+  "tags": {
+    "disused:generator:source": "hydro",
+    "disused:power": "generator",
+    "name": "ex Centrale idroelettrica S. Antonio - ex Wasserkraftwerk St. Anton",
+    "name:de": "ex Wasserkraftwerk St. Anton",
+    "name:it": "ex Centrale idroelettrica S. Antonio"
+  }
+},
+{
+  "type": "node",
+  "id": 2393002712,
+  "lat": 39.7397657,
+  "lon": 15.9143117,
+  "tags": {
+    "abandoned:power": "generator",
+    "generator:source": "hydro"
+  }
+},
+{
+  "type": "node",
+  "id": 4719274381,
+  "lat": 45.6528217,
+  "lon": 10.3004507,
+  "tags": {
+    "disused:generator:method": "wind_turbine",
+    "disused:generator:source": "wind",
+    "disused:power": "generator",
+    "height": "4",
+    "support": "pole"
+  }
+},
+{
+  "type": "node",
+  "id": 6085982576,
+  "lat": 45.6822598,
+  "lon": 10.1902080,
+  "tags": {
+    "disused:power": "generator"
+  }
+},
+{
+  "type": "node",
+  "id": 8051962757,
+  "lat": 45.9409240,
+  "lon": 9.6748356,
+  "tags": {
+    "disused:power": "generator",
+    "generator:type": "pelton_turbine",
+    "historic": "industrial",
+    "name": "Turbina Pelton"
+  }
+},
+{
+  "type": "node",
+  "id": 8716257404,
+  "lat": 45.4324986,
+  "lon": 12.2520411,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:output:electricity": "160 MW",
+    "generator:source": "gas"
+  }
+},
+{
+  "type": "node",
+  "id": 8716257409,
+  "lat": 44.9561693,
+  "lon": 12.4870471,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:output:electricity": "660 MW",
+    "generator:source": "oil",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 8716257410,
+  "lat": 44.9567157,
+  "lon": 12.4872076,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:output:electricity": "660 MW",
+    "generator:source": "oil",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 8716257411,
+  "lat": 44.9573570,
+  "lon": 12.4873960,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:output:electricity": "660 MW",
+    "generator:source": "oil",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 8716257412,
+  "lat": 44.9578466,
+  "lon": 12.4875398,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:output:electricity": "660 MW",
+    "generator:source": "oil",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 8716257413,
+  "lat": 45.7982092,
+  "lon": 13.5456239,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:source": "coal",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 8716257414,
+  "lat": 45.7977889,
+  "lon": 13.5459847,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:source": "coal",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 8716393317,
+  "lat": 40.6429123,
+  "lon": 17.9794044,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:output:electricity": "320 MW",
+    "generator:source": "coal;oil",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 8716393318,
+  "lat": 40.6434010,
+  "lon": 17.9791685,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:output:electricity": "320 MW",
+    "generator:source": "coal;oil",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 8716393319,
+  "lat": 40.6438532,
+  "lon": 17.9789503,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:output:electricity": "320 MW",
+    "generator:source": "coal;oil",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 8716393320,
+  "lat": 40.6443357,
+  "lon": 17.9787174,
+  "tags": {
+    "disused:power": "generator",
+    "generator:method": "combustion",
+    "generator:output:electricity": "320 MW",
+    "generator:source": "coal;oil",
+    "generator:type": "steam_turbine"
+  }
+},
+{
+  "type": "node",
+  "id": 11895728607,
+  "lat": 43.0036546,
+  "lon": 12.1826454,
+  "tags": {
+    "disused:power": "generator"
+  }
+},
+{
+  "type": "node",
+  "id": 11895728608,
+  "lat": 43.0033469,
+  "lon": 12.1826634,
+  "tags": {
+    "disused:power": "generator"
+  }
+},
+{
+  "type": "node",
+  "id": 13898380428,
+  "lat": 41.5951899,
+  "lon": 14.3273866,
+  "tags": {
+    "abandoned:power": "generator",
+    "description": "Antica turbina con alternatore fuori uso",
+    "generator:source": "hydro"
+  }
+},
+{
+  "type": "way",
+  "id": 19614796,
+  "center": {
+    "lat": 44.4029888,
+    "lon": 8.9042457
+  },
+  "tags": {
+    "alt_name": "Ex centrale termoelettrica di San Benigno",
+    "building": "industrial",
+    "disused": "yes",
+    "disused:power": "plant",
+    "historic": "yes",
+    "name": "Ex centrale termoelettrica di Genova",
+    "operator": "Enel Energia",
+    "plant:method": "combustion",
+    "plant:output:electricity": "295 MW",
+    "plant:source": "coal",
+    "website": "https://corporate.enel.it/it/futur-e/impianti/genova"
+  }
+},
+{
+  "type": "way",
+  "id": 29401842,
+  "center": {
+    "lat": 41.1174663,
+    "lon": 16.8356529
+  },
+  "tags": {
+    "disused:power": "plant",
+    "name": "Centrale termoelettrica Bari",
+    "operator": "Enel Energia",
+    "plant:output:electricity": "206 MW",
+    "ref:EU:ENTSOE_EIC": "26WIMPI-S16BTRAJ",
+    "wikidata": "Q20010149",
+    "wikipedia": "it:Centrale termoelettrica Bari"
+  }
+},
+{
+  "type": "way",
+  "id": 41767585,
+  "center": {
+    "lat": 41.4269041,
+    "lon": 12.8070830
+  },
+  "tags": {
+    "barrier": "wall",
+    "disused:power": "plant",
+    "end_date": "1987",
+    "generator:output:electricity": "0",
+    "generator:source": "nuclear",
+    "name": "Centrale elettronucleare Latina",
+    "name:de": "Kernkraftwerk Latina",
+    "power": "disused",
+    "start_date": "1964",
+    "wikidata": "Q1739429",
+    "wikimedia_commons": "Category:Latina Nuclear Power Plant",
+    "wikipedia": "en:Latina Nuclear Power Plant"
+  }
+},
+{
+  "type": "way",
+  "id": 67824684,
+  "center": {
+    "lat": 45.9259896,
+    "lon": 10.7177965
+  },
+  "tags": {
+    "addr:city": "Ledro",
+    "building": "industrial",
+    "disused:power": "generator",
+    "name": "Ex Centrale elettrica di Concei"
+  }
+},
+{
+  "type": "way",
+  "id": 69348581,
+  "center": {
+    "lat": 41.9287044,
+    "lon": 15.0435353
+  },
+  "tags": {
+    "barrier": "wall",
+    "disused:power": "plant",
+    "landuse": "industrial",
+    "name": "Centrale termoelettrica Campomarino",
+    "operator": "Enel",
+    "operator:wikidata": "Q651222",
+    "plant:output:electricity": "87 MW",
+    "plant:source": "gas",
+    "power": "plant",
+    "ref:EU:ENTSOE_EIC": "26WIMZI-S14CMPM0"
+  }
+},
+{
+  "type": "way",
+  "id": 81091489,
+  "center": {
+    "lat": 45.1293302,
+    "lon": 8.5095439
+  },
+  "tags": {
+    "building": "yes",
+    "description": "Vecchia Centrale Idroelettrica",
+    "disused:power": "generator"
+  }
+},
+{
+  "type": "way",
+  "id": 81944353,
+  "center": {
+    "lat": 44.9517369,
+    "lon": 12.4877336
+  },
+  "tags": {
+    "disused:power": "plant",
+    "end_date": "2015-01-01",
+    "landuse": "industrial",
+    "name": "Centrale termoelettrica di Porto Tolle",
+    "operator": "Enel Energia",
+    "plant:method": "combustion",
+    "plant:output:electricity": "2640 MW",
+    "plant:source": "oil",
+    "ref:EU:ENTSOE_EIC": "26WIMPI-S05PTRTZ",
+    "source": "https://corporate.enel.it/it/futur-e/impianti/porto-tolle",
+    "wikidata": "Q3664648",
+    "wikipedia": "it:Centrale termoelettrica di Porto Tolle"
+  }
+},
+{
+  "type": "way",
+  "id": 83872219,
+  "center": {
+    "lat": 41.2585492,
+    "lon": 13.8347518
+  },
+  "tags": {
+    "disused": "yes",
+    "disused:power": "plant",
+    "end_date": "1982",
+    "generator:output:electricity": "0",
+    "generator:source": "nuclear",
+    "landuse": "industrial",
+    "name": "Centrale Elettronucleare Garigliano",
+    "start_date": "1964",
+    "wikidata": "Q1724901",
+    "wikipedia": "it:Centrale elettronucleare Garigliano"
+  }
+},
+{
+  "type": "way",
+  "id": 95093082,
+  "center": {
+    "lat": 45.1837865,
+    "lon": 8.2771493
+  },
+  "tags": {
+    "disused:power": "plant",
+    "end_date": "1990",
+    "landuse": "industrial",
+    "name": "Centrale Elettronucleare Enrico Fermi",
+    "plant:method": "fission",
+    "plant:output:electricity": "0",
+    "plant:source": "nuclear",
+    "start_date": "1965",
+    "wikidata": "Q1626301",
+    "wikipedia": "it:Centrale elettronucleare Enrico Fermi"
+  }
+},
+{
+  "type": "way",
+  "id": 98615252,
+  "center": {
+    "lat": 44.9405187,
+    "lon": 8.6061889
+  },
+  "tags": {
+    "disused:power": "plant",
+    "landuse": "industrial",
+    "name": "Alessandria Centrale",
+    "operator": "Enel Produzione",
+    "plant:method": "combustion",
+    "plant:output:electricity": "176 MW",
+    "plant:source": "gas",
+    "plant:type": "gas_turbine",
+    "ref:EU:ENTSOE_EIC": "26WIMPI-S01ACLS0",
+    "source": "www.terna.it",
+    "website": "https://corporate.enel.it/it/futur-e/impianti/alessandria"
+  }
+},
+{
+  "type": "way",
+  "id": 107843516,
+  "center": {
+    "lat": 43.5676213,
+    "lon": 10.3110135
+  },
+  "tags": {
+    "disused:generator:output:electricity": "310 MW",
+    "disused:generator:source": "oil",
+    "disused:power": "generator",
+    "name": "Centrale termoelettrica Marzocco",
+    "operator": "Enel",
+    "wikidata": "Q3664645",
+    "wikipedia": "it:Centrale termoelettrica Marzocco"
+  }
+},
+{
+  "type": "way",
+  "id": 109588435,
+  "center": {
+    "lat": 39.6222014,
+    "lon": 16.6061762
+  },
+  "tags": {
+    "disused:power": "plant",
+    "landuse": "industrial",
+    "name": "Centrale termoelettrica di Rossano",
+    "name:en": "Rossano Calabro Power Plant",
+    "operator": "Enel Energia",
+    "plant:method": "combustion",
+    "plant:output:electricity": "1738 MW",
+    "plant:source": "gas;oil",
+    "wikidata": "Q11998472"
+  }
+},
+{
+  "type": "way",
+  "id": 203202331,
+  "center": {
+    "lat": 44.3611272,
+    "lon": 8.5789660
+  },
+  "tags": {
+    "building": "industrial",
+    "disused:power": "plant",
+    "name": "Ex Sottostazione Elettrica",
+    "source": "Regione Liguria"
+  }
+},
+{
+  "type": "way",
+  "id": 236407108,
+  "center": {
+    "lat": 46.6949959,
+    "lon": 11.0493213
+  },
+  "tags": {
+    "building": "industrial",
+    "disused:power": "plant",
+    "name": "Kraftwerk Wasserfall",
+    "plant:source": "hydro",
+    "year_of_construction": "1908"
+  }
+},
+{
+  "type": "way",
+  "id": 243699590,
+  "center": {
+    "lat": 46.6372878,
+    "lon": 11.7197232
+  },
+  "tags": {
+    "abandoned:power": "generator",
+    "building": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 244931644,
+  "center": {
+    "lat": 42.3608055,
+    "lon": 11.5311604
+  },
+  "tags": {
+    "disused": "yes",
+    "disused:power": "plant",
+    "end_date": "1987",
+    "generator:output:electricity": "0",
+    "generator:source": "nuclear",
+    "landuse": "industrial",
+    "name": "Centrale elettronucleare Alto Lazio",
+    "start_date": "1982",
+    "wikidata": "Q615128",
+    "wikimedia_commons": "Category:Montalto di Castro Nuclear Power Station",
+    "wikipedia": "it:Centrale elettronucleare Alto Lazio"
+  }
+},
+{
+  "type": "way",
+  "id": 244931646,
+  "center": {
+    "lat": 43.5835276,
+    "lon": 13.3453801
+  },
+  "tags": {
+    "disused:power": "plant",
+    "generator:type": "gas_turbine",
+    "landuse": "industrial",
+    "name": "Centrale termoelettrica Camerata Picena",
+    "note": "Cessato esercizio dal 2013",
+    "operator": "Enel Energia",
+    "plant:method": "combustion",
+    "plant:output:electricity": "104 MW",
+    "plant:source": "gas",
+    "source": "https://www.enel.it/it/futur-e/impianto/camerata-picena.html",
+    "start_date": "1974"
+  }
+},
+{
+  "type": "way",
+  "id": 244931647,
+  "center": {
+    "lat": 45.4590176,
+    "lon": 12.2295547
+  },
+  "tags": {
+    "disused:power": "plant",
+    "landuse": "brownfield",
+    "name": "Centrale termoelettrica Giuseppe Volpi",
+    "operator": "Enel Energia",
+    "plant:method": "combustion",
+    "plant:source": "coal",
+    "wikidata": "Q16538860",
+    "wikipedia": "it:Centrale termoelettrica Giuseppe Volpi"
+  }
+},
+{
+  "type": "way",
+  "id": 244933801,
+  "center": {
+    "lat": 39.2032801,
+    "lon": 8.4009008
+  },
+  "tags": {
+    "disused:power": "plant",
+    "landuse": "industrial",
+    "name": "Centrale termoelettrica di Portoscuso",
+    "operator": "Enel Energia",
+    "plant:method": "combustion",
+    "plant:output:electricity": "320 MW",
+    "plant:source": "oil",
+    "ref:EU:ENTSOE_EIC": "26WIMPI-S20PSRTI"
+  }
+},
+{
+  "type": "way",
+  "id": 259332292,
+  "center": {
+    "lat": 46.9188328,
+    "lon": 11.9931745
+  },
+  "tags": {
+    "building": "yes",
+    "description": "Vecchia centrale idroelettrica Rio Riva (dismessa)",
+    "disused:power": "generator"
+  }
+},
+{
+  "type": "way",
+  "id": 316841194,
+  "center": {
+    "lat": 46.0474220,
+    "lon": 9.4225135
+  },
+  "tags": {
+    "abandoned:power": "generator",
+    "description": "Entrata in funzione nel 1941, di proprietà delle ditte Italicus, Sanelli e Gianola Mosè, sfruttava le acquedella Val Màrsce. Ancora visibile il tubo di alimentazione",
+    "historic": "yes",
+    "loc_name": "Centràal di Sanèj",
+    "source": "DbTR - Ingombro al suolo corpo edificato"
+  }
+},
+{
+  "type": "way",
+  "id": 383859760,
+  "center": {
+    "lat": 46.4863948,
+    "lon": 12.4380172
+  },
+  "tags": {
+    "building": "industrial",
+    "disused:power": "generator",
+    "name": "Centralina Baldovin Carulli"
+  }
+},
+{
+  "type": "way",
+  "id": 385972580,
+  "center": {
+    "lat": 46.0646907,
+    "lon": 10.4189513
+  },
+  "tags": {
+    "abandoned": "yes",
+    "abandoned:generator:source": "hydro",
+    "abandoned:power": "generator",
+    "building": "industrial",
+    "name": "Centrale Idrolettrica di Isola",
+    "start_date": "1907..1910"
+  }
+},
+{
+  "type": "way",
+  "id": 385972585,
+  "center": {
+    "lat": 46.0645052,
+    "lon": 10.4190142
+  },
+  "tags": {
+    "abandoned": "yes",
+    "abandoned:generator:source": "hydro",
+    "abandoned:power": "generator",
+    "building": "industrial",
+    "name": "Centrale Idrolettrica di Isola",
+    "start_date": "1907..1910"
+  }
+},
+{
+  "type": "way",
+  "id": 385972593,
+  "center": {
+    "lat": 46.0642246,
+    "lon": 10.4188201
+  },
+  "tags": {
+    "abandoned": "yes",
+    "abandoned:generator:source": "hydro",
+    "abandoned:power": "generator",
+    "building": "industrial",
+    "name": "Centrale Idrolettrica di Isola",
+    "start_date": "1907..1910"
+  }
+},
+{
+  "type": "way",
+  "id": 402304796,
+  "center": {
+    "lat": 40.6417576,
+    "lon": 17.9777962
+  },
+  "tags": {
+    "disused:power": "plant",
+    "landuse": "industrial",
+    "name": "Centrale termoelettrica di Brindisi Nord",
+    "name:en": "Brindisi Nord Power Plant",
+    "operator": "A2A",
+    "plant:method": "combustion",
+    "plant:output:electricity": "640 MW",
+    "plant:source": "coal;oil",
+    "ref:EU:ENTSOE_EIC": "26WIMZI-S16BNRNI;26WIMPI-S16BNRNH",
+    "wikidata": "Q3664640",
+    "wikipedia": "it:Centrale termoelettrica Edipower di Brindisi"
+  }
+},
+{
+  "type": "way",
+  "id": 448297579,
+  "center": {
+    "lat": 43.6643022,
+    "lon": 10.3299775
+  },
+  "tags": {
+    "building": "industrial",
+    "disused:power": "plant",
+    "end_date": "1980-03",
+    "name": "Reattore sperimentale RTS-1 \"Galileo Galilei\"",
+    "plant:method": "fission",
+    "plant:output:electricity": "5 MW",
+    "plant:source": "nuclear",
+    "start_date": "1963-04"
+  }
+},
+{
+  "type": "way",
+  "id": 481587971,
+  "center": {
+    "lat": 46.1469260,
+    "lon": 9.5771074
+  },
+  "tags": {
+    "disused:power": "plant",
+    "landuse": "industrial",
+    "name": "Ex centrale idroelettrica di Campovico",
+    "plant:source": "hydro"
+  }
+},
+{
+  "type": "way",
+  "id": 482030906,
+  "center": {
+    "lat": 45.4322611,
+    "lon": 8.0608935
+  },
+  "tags": {
+    "abandoned:power": "plant",
+    "building": "yes",
+    "description": "Vecchia presa idroelettrica di pompaggio"
+  }
+},
+{
+  "type": "way",
+  "id": 524740114,
+  "center": {
+    "lat": 44.3536196,
+    "lon": 11.6887437
+  },
+  "tags": {
+    "alt_name": "Centrale di Cogenerazione Pedagna",
+    "disused:power": "plant",
+    "industrial": "power",
+    "landuse": "industrial",
+    "name": "Centrale di Cogenerazione di Montericco",
+    "operator": "HERA"
+  }
+},
+{
+  "type": "way",
+  "id": 685440712,
+  "center": {
+    "lat": 43.5677663,
+    "lon": 10.3110006
+  },
+  "tags": {
+    "disused:power": "plant",
+    "landuse": "industrial",
+    "name": "Centrale termoelettrica Marzocco",
+    "name:en": "Marzocco Power Plant",
+    "ref:EU:ENTSOE_EIC": "26WIMPI-S09LMVRE",
+    "wikidata": "Q3664645"
+  }
+},
+{
+  "type": "way",
+  "id": 686164603,
+  "center": {
+    "lat": 41.6902721,
+    "lon": 14.4378831
+  },
+  "tags": {
+    "building": "yes",
+    "disused:power": "plant",
+    "generator:method": "run-of-the-river",
+    "generator:source": "hydro",
+    "operator": "Ex Centrale Elettrica di Bagnoli"
+  }
+},
+{
+  "type": "way",
+  "id": 939100054,
+  "center": {
+    "lat": 46.7730295,
+    "lon": 11.6800431
+  },
+  "tags": {
+    "abandoned:power": "plant",
+    "area": "yes",
+    "description": "Abandoned turbine house",
+    "heritage": "6",
+    "historic": "ruins",
+    "name": "Rundl - Rotondo",
+    "name:de": "Rundl",
+    "name:it": "Rotondo",
+    "operator": "Städtisches Elektricitätswerk Brixen",
+    "plant:output:electricity": "yes",
+    "plant:source": "hydro",
+    "ref:heritage": "16263",
+    "start_date": "1903"
+  }
+},
+{
+  "type": "way",
+  "id": 984671155,
+  "center": {
+    "lat": 42.0467935,
+    "lon": 13.5369694
+  },
+  "tags": {
+    "abandoned:power": "plant"
+  }
+},
+{
+  "type": "way",
+  "id": 1178577649,
+  "center": {
+    "lat": 42.6787975,
+    "lon": 11.7061211
+  },
+  "tags": {
+    "abandoned:plant:source": "hydro",
+    "abandoned:power": "plant",
+    "building": "ruins",
+    "name": "EX Centrale idroelettrica di Valle Pagliccia"
+  }
+},
+{
+  "type": "way",
+  "id": 1361549991,
+  "center": {
+    "lat": 39.9504440,
+    "lon": 9.4445970
+  },
+  "tags": {
+    "abandoned:power": "plant",
+    "landuse": "brownfield",
+    "name": "Flumendosa Primo Salto"
+  }
+},
+{
+  "type": "way",
+  "id": 1361550007,
+  "center": {
+    "lat": 39.9579401,
+    "lon": 9.5622596
+  },
+  "tags": {
+    "abandoned:power": "plant",
+    "landuse": "brownfield",
+    "name": "Flumendosa Terzo Salto"
+  }
+},
+{
+  "type": "way",
+  "id": 1446263317,
+  "center": {
+    "lat": 44.4848909,
+    "lon": 11.3502414
+  },
+  "tags": {
+    "alt_name": "Ex centrale elettrica dei Giardini Margherita",
+    "building": "industrial",
+    "disused:power": "plant",
+    "name": "Centrale di Re-Use With Love",
+    "website": "https://www.reusewithlove.org/re-cab/"
+  }
+},
+{
+  "type": "way",
+  "id": 1485934712,
+  "center": {
+    "lat": 45.1833711,
+    "lon": 8.2774963
+  },
+  "tags": {
+    "building": "yes",
+    "disused": "yes",
+    "disused:power": "generator",
+    "generator:method": "fission",
+    "generator:source": "nuclear"
+  }
+},
+{
+  "type": "way",
+  "id": 1523993134,
+  "center": {
+    "lat": 41.5951567,
+    "lon": 14.3273897
+  },
+  "tags": {
+    "abandoned:power": "plant",
+    "historic": "engineering",
+    "name": "Centrale elettrica Ciccone",
+    "ruins": "yes"
+  }
+},
+{
+  "type": "relation",
+  "id": 12046831,
+  "center": {
+    "lat": 45.0715469,
+    "lon": 9.8714231
+  },
+  "tags": {
+    "disused": "yes",
+    "disused:power": "plant",
+    "end_date": "1990",
+    "landuse": "industrial",
+    "name": "Centrale elettronucleare Caorso",
+    "operator": "SOGIN",
+    "plant:method": "fission",
+    "plant:output:electricity": "860 MW",
+    "plant:source": "nuclear",
+    "start_date": "1981",
+    "type": "multipolygon",
+    "wikidata": "Q1739370",
+    "wikipedia": "it:Centrale elettronucleare Caorso"
+  }
+},
+{
+  "type": "relation",
+  "id": 14654269,
+  "center": {
+    "lat": 46.1380216,
+    "lon": 12.6548558
+  },
+  "tags": {
+    "disused": "yes",
+    "name": "Asta idroelettrica Malnisio - Giais - Partidor",
+    "plant:source": "hydro",
+    "power": "plant",
+    "type": "site"
+  }
+},
+{
+  "type": "relation",
+  "id": 15948321,
+  "center": {
+    "lat": 42.9581961,
+    "lon": 10.6032651
+  },
+  "tags": {
+    "disused:power": "plant",
+    "generator:method": "combustion",
+    "generator:source": "oil",
+    "landuse": "industrial",
+    "name": "EX Centrale termoelettrica ENEL",
+    "operator": "Enel Energia",
+    "plant:output:electricity": "1280 MW",
+    "ref:EU:ENTSOE_EIC": "26WIMPI-S09PTMBP",
+    "type": "multipolygon",
+    "wikidata": "Q11995737"
+  }
+},
+{
+  "type": "relation",
+  "id": 16835297,
+  "center": {
+    "lat": 46.2438500,
+    "lon": 10.4578468
+  },
+  "tags": {
+    "disused:power": "plant",
+    "name": "Ex centrale idroelettrica di Temù",
+    "note": "In precedenza alimentata dal sistema dei laghi d'Avio",
+    "plant:output:electricity": "yes",
+    "plant:source": "hydro",
+    "source": "https://www.comune.temu.bs.it/luogo/centrale-idroelettrica",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 20292203,
+  "center": {
+    "lat": 45.1834583,
+    "lon": 8.2771111
+  },
+  "tags": {
+    "building": "yes",
+    "disused:power": "plant",
+    "type": "multipolygon"
+  }
+}
+
+  ]
+}

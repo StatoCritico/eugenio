@@ -29,9 +29,10 @@ S = "window.EUGENIO_FV_VINCOLI"
 # ---------------------------------------------------------------------------------------------- file
 def test_menu_pagina_e_script():
     t = (C.PARTI / "testata.html").read_text(encoding="utf-8")
-    assert ('<li><a href="fv-cer.html">CER – Sviluppo impianti FV <span class="cantiere prova">sperimentale</span></a></li>'
+    # (18/12/2026) prima voce di Fotovoltaico: CER – Sviluppo impianti FV, che stava prima, è passata a Rinnovabili
+    assert ('<details class="pannello-gruppo" data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>\n          <ul>'
             '<li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova">sperimentale</span></a></li>') in t
-    assert re.search(r'<li><a href="fv-cer.html">CER – Sviluppo impianti FV <span class="cantiere prova breve"[^\n]*\n\s*'
+    assert re.search(r'data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>\s*<ul class="tendina">\s*'
                      r'<li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova breve" title="sperimentale">', t)
     assert t.count('href="fv-vincoli.html"') == 2
     s = (SITO / "fv-vincoli.html").read_text(encoding="utf-8")

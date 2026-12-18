@@ -2387,3 +2387,13 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
   .orologio .orologio-giorno { max-width: 10rem; }
 }
 #legenda-finestre[hidden] { display: none; }
+
+/* (18/12/2026, fase 19) Rinnovabili › «Opportunità idroelettriche» (idro.html) */
+.pagina-idro .modo-mappa { display: flex; flex-wrap: wrap; }
+.pagina-idro .modo-mappa .bottone { flex: 1 1 auto; }
+.pagina-idro .classe-idro { display: inline-block; padding: 0.05em 0.5em; border-radius: 0.8em; color: #fff; font-weight: 600; font-size: 0.85em; vertical-align: middle; }
+.pagina-idro .filtri-idro { display: flex; flex-wrap: wrap; gap: 0.3em 1em; align-items: center; margin: 0.6em 0; }
+.pagina-idro .tabella-scorre { overflow-x: auto; max-width: 100%; }
+.pagina-idro .legenda-grafico .campione, .pagina-idro .voce-legenda .campione { display: inline-block; width: 1.2em; height: 0.6em; vertical-align: middle; border-radius: 2px; }
+.pagina-idro .voce-legenda { margin-right: 1em; white-space: nowrap; }
+.pagina-idro .grafico { position: relative; }

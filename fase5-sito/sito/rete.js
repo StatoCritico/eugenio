@@ -1,6 +1,6 @@
 "use strict";
 // Rete elettrica (17/11/2026, richiesta di Paolo): parte comune alle pagine Statistiche › «Stato della rete elettrica»
-// (rete-elettrica.html, rete_elettrica.js) e Fotovoltaico › «Cabine primarie» (fv-cabine.html, fv_cabine.js).
+// (rete-elettrica.html, rete_elettrica.js) e Rinnovabili › «Cabine primarie» (fv-cabine.html, fv_cabine.js).
 // Contratto dei dati e delle licenze: CONTRATTO_RETE (documenti/CABINE_PRIMARIE_DECISIONI_E_RACCORDO_2026-11-17.md e
 // README della fase 5, § «Rete elettrica»).
 //

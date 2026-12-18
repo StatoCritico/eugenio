@@ -1,0 +1,193 @@
+# Fase 19 – fonti dei dati (contratto § 1): una tabella [[fonte]] per fonte. Ogni agente aggiunge le sue.
+# mostrabile = true: i dati (o le loro elaborazioni) si possono mostrare in pagina e nella relazione con l'attribuzione.
+
+# ------------------------------------------------------------------- impianti e derivazioni esistenti (agente D)
+[[fonte]]
+id = "jrc_idro"
+nome = "JRC Hydro-power plants database"
+url = "https://github.com/energy-modelling-toolkit/hydro-power-database"
+licenza = "CC BY 4.0"
+attribuzione = "JRC Hydro-power plants database, European Commission – Joint Research Centre (CC BY 4.0)"
+mostrabile = true
+note = "File data/jrc-hydro-power-plant-database.csv al commit 3e8a8378289679073208b39825a99de5ab8b05f5 (18/12/2026): 375 righe italiane (189 HROR, 163 HDAM, 23 HPHS), nessuna sotto 1,5 MW; le 42 righe italiane a 0 MW («Contributo …») sono opere idrauliche; dam_height_m usato come salto nominale. Righe di CH, AT, FR, SI entro 20 km dall'Italia."
+
+[[fonte]]
+id = "gem_idro"
+nome = "Global Energy Monitor – Global Hydropower Tracker"
+url = "https://globalenergymonitor.org/projects/global-hydropower-tracker/"
+licenza = "CC BY 4.0"
+attribuzione = "Global Energy Monitor, Global Hydropower Tracker (CC BY 4.0)"
+mostrabile = true
+note = "Dall'archivio della fase 18 gem_impianti.sqlite (tipo «idro»), o dai file Excel di GEM. Soglia del tracker 75 MW (più il foglio «Below Threshold»). Annunciati, in pre-costruzione, sospesi e annullati esclusi; dismessi come tipo «dismesso»."
+
+[[fonte]]
+id = "osm_idro"
+nome = "OpenStreetMap – centrali idroelettriche, dighe, traverse, mulini"
+url = "https://www.openstreetmap.org/copyright"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0)"
+mostrabile = true
+note = "Da Overpass (ovp.dresel.systems, overpass-api.de): power=plant/generator idroelettrici, waterway=dam|weir, man_made=watermill (anche disused/abandoned/ruins), disused/abandoned:power idroelettrici. Archivio separato impianti_osm.sqlite (ODbL), come la fase 18."
+
+[[fonte]]
+id = "iarhp"
+nome = "IAR-HP – Italian Alpine Region HydroPower"
+url = "https://doi.org/10.5281/zenodo.14040971"
+licenza = "CC BY 4.0"
+attribuzione = "Galletti, A., Zarghami Dastjerdi, S., Majone, B. (2025): Comprehensive inventory of large hydropower systems in the Italian Alpine Region, Earth Syst. Sci. Data 17, 3353–3373, https://doi.org/10.5194/essd-17-3353-2025 (CC BY 4.0)"
+mostrabile = true
+note = "338 grandi impianti alpini con serbatoi, prese e centrali collegati monte–valle (QMAX, deflusso minimo). Zenodo non raggiungibile dal workspace di Claude: nomi delle colonne da controllare sul file vero (regole.toml [impianti.iarhp])."
+
+[[fonte]]
+id = "polimi_idro"
+nome = "Italian Hydropower Programmable Plants Database v2 (Politecnico di Milano)"
+url = "https://doi.org/10.5281/zenodo.14006948"
+licenza = "CC BY 4.0"
+attribuzione = "Italian Hydropower Programmable Plants Database v2, Politecnico di Milano, https://doi.org/10.5281/zenodo.14006948 (CC BY 4.0)"
+mostrabile = true
+note = "Un file XLSX; completa salto e volume dei serbatoi. Autori e nomi delle colonne da controllare sulla pagina Zenodo e sul file vero (regole.toml [impianti.polimi])."
+
+[[fonte]]
+id = "gse_atlaimpianti"
+nome = "GSE – Atlaimpianti"
+url = "https://atla.gse.it/atlaimpianti/project/Atlaimpianti_Internet.html"
+licenza = "riproduzione ammessa citando la fonte (GSE)"
+attribuzione = "Fonte: GSE S.p.A., Atlaimpianti"
+mostrabile = true
+note = "In attesa: il servizio oggi non risponde. Lettore predisposto e spento (regole.toml [impianti.atlaimpianti] attivo = false); nessun formato inventato."
+
+[[fonte]]
+id = "terna_impianti_2025"
+nome = "Terna – Dati statistici 2025, Impianti di generazione"
+url = "https://download.terna.it/terna/03_IMPIANTI%20DI%20GENERAZIONE_new_8def475d1d0fd18.pdf"
+licenza = "uso per elaborazioni con citazione («Fonte: Terna S.p.A.»)"
+attribuzione = "Fonte: Terna S.p.A., Dati statistici 2025 – Impianti di generazione"
+mostrabile = false
+note = "Solo il numero di impianti idroelettrici per regione, in idro/terna_impianti_idro_2025.csv, per calcolare la copertura (elaborazione). I numeri grezzi non si mostrano."
+
+# ------------------------------------------------- portate, deflusso ecologico e stazioni (agente C, unite il 18/12/2026)
+[[fonte]]
+id = "efas"
+nome = "EFAS v5.0 – River discharge and related historical data from the European Flood Awareness System"
+url = "https://ewds.climate.copernicus.eu/datasets/efas-historical"
+licenza = "CEMS-FLOODS datasets licence (https://ewds.climate.copernicus.eu/licences/cems-floods)"
+attribuzione = "Contains modified Copernicus Emergency Management Service information [anno]"
+mostrabile = true
+note = """Copernicus Emergency Management Service (JRC/ECMWF), DOI 10.24381/cds.e3458969. Rianalisi LISFLOOD dal 1992,
+griglia 1′, passo 6 ore. La licenza ammette uso, ridistribuzione e prodotti derivati con l'attribuzione: per i dati
+modificati (le nostre curve di durata) «Contains modified Copernicus Emergency Management Service information [anno]».
+I dati sono solo informativi (non allerte ufficiali). Sul server restano solo medie e percentili; i NetCDF si cancellano."""
+
+[[fonte]]
+id = "riveratlas"
+nome = "RiverATLAS v1.0 (HydroATLAS)"
+url = "https://www.hydrosheds.org/hydroatlas"
+licenza = "CC BY 4.0"
+attribuzione = "Linke, S., Lehner, B., Ouellet Dallaire, C. et al. (2019): Global hydro-environmental sub-basin and river reach characteristics at high spatial resolution. Scientific Data 6: 283. https://doi.org/10.1038/s41597-019-0300-6"
+mostrabile = true
+note = """Ripiego: portata naturale media annua (dis_m3_pyr) del modello WaterGAP, 1971–2000, e minima/massima mensile
+(dis_m3_pmn, dis_m3_pmx). Niente medie mensili e niente curva di durata."""
+
+[[fonte]]
+id = "pta_er_2005"
+nome = "Piano di Tutela delle Acque della Regione Emilia-Romagna (DAL n. 40/2005), Norme, Titolo IV, art. 54 (DMV)"
+url = "https://ambiente.regione.emilia-romagna.it/it/acque/consultazione/documenti/piano-di-tutela-delle-acque-2005/norme/titolo-iv/@@download/file"
+licenza = "atto normativo pubblico"
+attribuzione = "Regione Emilia-Romagna, Piano di Tutela delle Acque 2005"
+mostrabile = true
+note = "Formula del deflusso minimo vitale usata per la regione pilota (deflusso.py)."
+
+[[fonte]]
+id = "dde_po_2017"
+nome = "Direttiva Deflussi Ecologici – Autorità di bacino distrettuale del fiume Po, deliberazione CIP n. 4 del 14/12/2017"
+# avviso di adozione sul Bollettino della Regione Piemonte n. 11 del 15/03/2018 (sito dell'Autorità da aggiungere)
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2018/11/attach/aa_aa_autorita' di bacino distrettuale del fiume po - parma_2018-03-05_62374.pdf"
+licenza = "atto normativo pubblico"
+attribuzione = "Autorità di bacino distrettuale del fiume Po"
+mostrabile = true
+note = """Quadro distrettuale: le Regioni adeguano i propri metodi. Per l'Emilia-Romagna non è stato trovato un atto di
+recepimento con una formula diversa da quella del PTA 2005 (verifica del 18/12/2026)."""
+
+[[fonte]]
+id = "arpae_annali"
+nome = "Annali idrologici dell'Emilia-Romagna (Arpae, Struttura IdroMeteoClima)"
+url = "https://www.arpae.it"
+licenza = "CC BY 4.0 (determinazione Arpae DET-2020-412 per i dati osservativi IdroMeteoClima, da confermare per gli annali)"
+attribuzione = "Fonte: Arpae Emilia-Romagna – Struttura IdroMeteoClima, Annali idrologici"
+mostrabile = true
+note = """Portate medie misurate alle stazioni, per il fattore di correzione (stazioni_correzione.csv). Determinazione
+DET-2020-412: https://apps.arpae.it/documento/DET2020412. Le portate si copiano a mano dagli annali (PDF): il file
+resta vuoto finché Paolo non lo riempie."""
+
+# ------------------------------------------------------------------- scouting e approfondimento (agente E, 18/12/2026)
+[[fonte]]
+id = "hr_dtm_5m"
+nome = "HR-DTM-5m – modello digitale del terreno a 5 m dell'Italia (CNR-IRPI)"
+url = "https://doi.org/10.5281/zenodo.24009736"
+licenza = "CC BY 4.0"
+attribuzione = "M. Panza, M. Muto, I. Marchesini, M. Rossi, M. Alvioli, G. Iovine – CNR-IRPI (GEO-CNR), HR-DTM-5m v1.3 (CC BY 4.0)"
+mostrabile = true
+note = "Rete di drenaggio, profili e gradini (agente B)."
+
+[[fonte]]
+id = "hydrobasins"
+nome = "HydroBASINS livello 8 (HydroSHEDS)"
+url = "https://www.hydrosheds.org/products/hydrobasins"
+licenza = "HydroSHEDS License Agreement (uso libero con citazione)"
+attribuzione = "Lehner, B., Grill G. (2013): Global river hydrography and network routing. Hydrological Processes 27(15): 2171–2186. Dati: www.hydrosheds.org"
+mostrabile = true
+note = "Bacini e apporti da monte della rete di drenaggio (agente B)."
+
+[[fonte]]
+id = "ci_er_pdg2021"
+nome = "Corpi idrici fluviali – sintesi, Piano di gestione delle acque 2021 (Regione Emilia-Romagna)"
+url = "https://mappegis.regione.emilia-romagna.it/moka/ckan/PdG_Acque/PdG_2021/CI_fluviali_sintesi.gdb.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna, Corpi idrici fluviali PdG 2021 (CC BY 4.0)"
+mostrabile = true
+note = "Stato o potenziale ecologico (campo Stato_Potenziale_Ecologico_PdG_2021) e natura del corpo idrico per l'ERA (controllo H4). Verificato il 18/12/2026: 574 corpi idrici, 7 in stato elevato, 128 buono."
+
+[[fonte]]
+id = "amber"
+nome = "AMBER Barrier Atlas v1.0 (AMBER Consortium, 2020)"
+url = "https://amber.international/european-barrier-atlas/"
+licenza = "protetto da diritto d'autore, nessuna licenza aperta"
+attribuzione = "AMBER Consortium (2020). The AMBER Barrier Atlas. A Pan-European database of artificial instream barriers. Version 1.0 June 29th 2020."
+mostrabile = false
+note = "Solo elaborazioni (decisione di Paolo del 18/12/2026, come Econnextion nella fase 18): conferma dei gradini del DTM e altezza del salto esistente; nella risposta e nella relazione solo l'esito («traversa censita, 3,2 m, fonte AMBER»), mai coordinate o geometrie. L'EEA lo cita come «copyright-protected». File scaricato a mano sull'host, mai nel repository."
+
+[[fonte]]
+id = "dgr_er_1793_2008"
+nome = "DGR Emilia-Romagna n. 1793 del 3/11/2008 – Direttive in materia di derivazioni d'acqua pubblica ad uso idroelettrico"
+url = "https://gse.it/normativa_site/GSE%20Documenti%20normativa/EMILIA_ROMAGNA_DGR_n1793__03_11_2008_idroelettrico.PDF"
+licenza = "atto normativo pubblico"
+attribuzione = "Regione Emilia-Romagna, DGR 1793/2008"
+mostrabile = true
+note = "Punti 2–5 usati nel controllo H5 (distanza dalle concessioni esistenti, bacino intero per i corpi idrici dell'art. 84, eccezione per il salto di una traversa esistente, nuove traverse). Testo letto il 18/12/2026 nella copia del GSE."
+
+[[fonte]]
+id = "lr_er_5_2026"
+nome = "L.R. Emilia-Romagna 29/05/2026 n. 5 – Individuazione delle aree idonee e disciplina dell'installazione degli impianti alimentati a fonti rinnovabili (art. 15 Impianti idroelettrici)"
+url = "https://bur.regione.emilia-romagna.it/area-bollettini/n-135-del-29-05-2026-parte-prima/bollettino_view/++widget++form.widgets.pdf_firmato/@@download"
+licenza = "atto normativo pubblico"
+attribuzione = "Regione Emilia-Romagna, L.R. 5/2026 (BURERT n. 135 del 29/05/2026)"
+mostrabile = true
+note = "Art. 15: condizioni per gli impianti idroelettrici (PTPR artt. 17 e 18, derivazioni regionali). Art. 21: la DAL 51/2011 (aree non idonee per l'idroelettrico) non si applica più dall'entrata in vigore del D.L. 175/2025."
+
+[[fonte]]
+id = "de_ripiego"
+nome = "Deflusso ecologico fuori dall'Emilia-Romagna: 20 % della portata media naturale (decisione di Paolo del 18/12/2026)"
+url = ""
+licenza = "regola di EuGEnio"
+attribuzione = "EuGEnio, regola prudente in assenza della formula regionale"
+mostrabile = true
+note = "Da sostituire con le regole regionali quando saranno raccolte."
+
+[[fonte]]
+id = "esha_2004"
+nome = "ESHA – Guide on How to Develop a Small Hydropower Plant (2004), cap. 6, tabella 6.1"
+url = "https://canyonhydro.com/images/Part_2_ESHA_Guide_on_how_to_develop_a_small_hydropower_plant.pdf"
+licenza = "citazione"
+attribuzione = "European Small Hydropower Association (2004)"
+mostrabile = true
+note = "Campi di salto tipici delle turbine per la scelta nell'approfondimento ([[turbina]] di regole.toml)."

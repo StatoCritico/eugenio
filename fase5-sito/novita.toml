@@ -21,6 +21,17 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-18"
+versione = "20261218a"
+titolo = "Rinnovabili: opportunità idroelettriche"
+nuovo = [
+  "Rinnovabili › Opportunità idroelettriche (sperimentale): scegli un comune, l'area di una cabina primaria, un tratto di fiume o disegna un'area, e la pagina cerca dove si potrebbe fare un piccolo impianto idroelettrico: salti già esistenti (traverse, briglie, vecchi mulini), derivazioni lungo i torrenti, salti sui canali. Per ogni alternativa stima salto, portata, deflusso ecologico, potenza ed energia, controlla vincoli, stato del corpo idrico, impianti già esistenti e rete elettrica, e dà una classe con i motivi. L'approfondimento aggiunge profilo del fiume, curva di durata, turbina adatta, iter e rischi; la relazione si scarica in PDF o Word. Regole regionali per ora solo per l'Emilia-Romagna.",
+]
+migliorato = [
+  "Curve di carico, Cabine primarie, CER – Sviluppo impianti FV e Comunità energetiche si trovano ora nel nuovo gruppo Rinnovabili, con gli stessi indirizzi.",
+]
+
+[[voce]]
 data = "2026-12-16"
 versione = "20261216b"
 titolo = "Modelli 3D: falde lette dal rilievo anche sugli isolati del centro storico"

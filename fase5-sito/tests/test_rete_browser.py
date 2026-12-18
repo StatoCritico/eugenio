@@ -1,5 +1,5 @@
 """Pagine della rete elettrica (17/11/2026, richiesta di Paolo): Statistiche › «Stato della rete elettrica»
-(rete-elettrica.html, rete_elettrica.js) e Fotovoltaico › «Cabine primarie» (fv-cabine.html, fv_cabine.js), parte comune
+(rete-elettrica.html, rete_elettrica.js) e Rinnovabili › «Cabine primarie» (fv-cabine.html, fv_cabine.js), parte comune
 rete.js.
 
 Sui file: voci del menu (computer e telefono, sperimentali), script e fonti nelle pagine, indirizzo del servizio del GSE in un
@@ -47,11 +47,11 @@ def test_menu_e_pagine():
     assert [v["pagina"] for v in gruppi["statistiche"]["voci"]][-4:] == ["rete-elettrica.html", "elettricita.html", "carichi.html",
                                                                          "suolo.html"]       # (22/11/2026) Suolo e aree agricole
     # (24/11/2026) prima «Curve di carico», in lavorazione, poi Cabine primarie
-    assert gruppi["fotovoltaico"]["voci"][0] == {"pagina": "fv-curve.html", "nome": "Curve di carico", "tipo": "corso"}
-    assert gruppi["fotovoltaico"]["voci"][1] == {"pagina": "fv-cabine.html", "nome": "Cabine primarie", "tipo": ""}
+    assert gruppi["rinnovabili"]["voci"][0] == {"pagina": "fv-curve.html", "nome": "Curve di carico", "tipo": "corso"}
+    assert gruppi["rinnovabili"]["voci"][1] == {"pagina": "fv-cabine.html", "nome": "Cabine primarie", "tipo": ""}
     assert re.search(r'href="rete-elettrica.html">Stato della rete elettrica</a>', t)   # 23/11/2026: validata
     assert C.main(["--controlla"]) == 0
-    for nome, gruppo, js in (("rete-elettrica.html", "Statistiche", "rete_elettrica.js"), ("fv-cabine.html", "Fotovoltaico", "fv_cabine.js")):
+    for nome, gruppo, js in (("rete-elettrica.html", "Statistiche", "rete_elettrica.js"), ("fv-cabine.html", "Rinnovabili", "fv_cabine.js")):
         s = _t(nome)
         assert f'<p class="gruppo-servizio">{gruppo}</p>' in s and "Servizio sperimentale non ancora verificato" not in s
         assert s.count('aria-current="page"') == 2

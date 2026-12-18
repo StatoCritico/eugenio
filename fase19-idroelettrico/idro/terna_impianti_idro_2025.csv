@@ -1,0 +1,27 @@
+# Fonte: Terna S.p.A., Dati statistici 2025 – Impianti di generazione
+# https://download.terna.it/terna/03_IMPIANTI%20DI%20GENERAZIONE_new_8def475d1d0fd18.pdf
+# Numero di impianti idroelettrici per regione, solo per elaborazioni (copertura dello strato impianti).
+# Tabella 22 «Potenza efficiente lorda degli impianti da fonti rinnovabili in Italia al 31 dicembre 2025», secondo regione
+# e fonte, colonna IDRICA (numero di impianti), letta il 18/12/2026. Totali: Nord 4.007, Centro 585, Sud e Isole 354,
+# Italia 4.946 (controllati sommando le righe).
+regione,impianti_idro
+Piemonte,1105
+Valle d'Aosta,224
+Lombardia,765
+Trentino-Alto Adige,905
+Veneto,409
+Friuli-Venezia Giulia,272
+Liguria,102
+Emilia-Romagna,225
+Toscana,240
+Umbria,50
+Marche,189
+Lazio,106
+Abruzzo,78
+Molise,42
+Campania,65
+Puglia,10
+Basilicata,28
+Calabria,80
+Sicilia,33
+Sardegna,18
