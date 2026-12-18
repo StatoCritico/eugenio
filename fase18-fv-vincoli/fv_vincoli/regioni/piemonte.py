@@ -201,6 +201,7 @@ def righe_zip(percorso: str, tipo: str, tmp: Path, c=None, bbox=None, semplifica
     """Righe di uno zip della tav. P2 (shapefile in EPSG:32632 o 3044, riproiettato in EPSG:4326 da leggi_vettoriale)."""
     from ..scaricatori import leggi_vettoriale, scarica_file
     tmp = Path(tmp)
+    tmp.mkdir(parents=True, exist_ok=True)
     zipf = tmp / Path(percorso).name
     scarica_file(f"{DATIGEO}/{percorso}", zipf, c)
     out = []
@@ -272,6 +273,7 @@ def righe_asco_da_attributi(elementi) -> tuple[list, int]:
 def righe_asco(tmp: Path, c=None, bbox=None) -> tuple[list, dict]:
     from ..scaricatori import leggi_vettoriale, scarica_file
     tmp = Path(tmp)
+    tmp.mkdir(parents=True, exist_ok=True)
     zipf = tmp / "ASCO_Anagrafe_Siti_Contaminati.zip"
     scarica_file(ASCO_ZIP, zipf, c)
     shp = shp_da_zip(zipf, tmp / "x_asco")[0]
@@ -293,7 +295,7 @@ def elemento_idrico_ok(p: dict) -> bool:
 
 def nome_elemento_idrico(p: dict, _tipo: str = "") -> str:
     n = " ".join(str(p.get("nome") or "").split())
-    return n or "corso d'acqua senza nome (BDTRE)"
+    return n if n and n.upper() not in ("S.N.", "SN", "N.D.") else "corso d'acqua senza nome (BDTRE)"
 
 
 def attributi_elemento_idrico(p: dict) -> dict:
