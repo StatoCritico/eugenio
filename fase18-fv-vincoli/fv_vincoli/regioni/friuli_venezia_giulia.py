@@ -7,9 +7,10 @@ Licenza letta nei metadati RNDT della Regione (catalogo https://geodati.gov.it, 
 quasi tutti gli strati del PPR dicono solo «Dato pubblico» (nessuna licenza nominata); tre dichiarano
 https://creativecommons.org/licenses/by/4.0 (zone di interesse archeologico, fascia della battigia marittima, cavità
 naturali art. 136). Il D.P.Reg. 0174/Pres/2008 art. 5 rimanda alla «licenza standard» della Regione senza nominarla e la
-pagina della Regione sui dati cartografici parla di IODL 2.0 «salvo giustificati motivi»: per la regola del progetto
-(licenza non dichiarata nel dataset → solo elaborazioni) gli strati con «Dato pubblico» sono `mostrabile = false`, finché
-la Regione non conferma (voce dell'Allegato 2 `fvg_licenza_ppr`).
+pagina della Regione sui dati cartografici parla di IODL 2.0 «salvo giustificati motivi» (D.G.R. 2626/2014). Decisione
+di Paolo del 18/12/2026: gli strati del PPR con «Dato pubblico» sono mostrabili come IODL 2.0 (`mostrabile = true`,
+attribuzione «Regione autonoma Friuli Venezia Giulia – …»; nota nell'Allegato 2, voce `fvg_licenza_ppr`). Il reticolo
+(`fvg_reticolo`, metadato senza «Dato pubblico» né licenza) resta solo per le elaborazioni.
 
 | id                        | typeName (PPR salvo indicazione)                                               | sostituisce |
 |---------------------------|--------------------------------------------------------------------------------|-------------|

@@ -32,10 +32,13 @@ def test_registro_strati_veneto_fvg():
                                       "ven_elettrodotti_at", "ven_reticolo"}
     assert len(fv) == 8 and all(s["regione"] == "Friuli-Venezia Giulia" for s in fv)
     assert all(s["regione"] == "Veneto" and s["mostrabile"] for s in ven)         # IODL 2.0, CC BY, CC BY 3.0
-    # FVG: mostrabile solo lo strato con CC BY 4.0 dichiarata; gli altri «Dato pubblico» → solo elaborazioni
-    assert [s["id"] for s in fv if s["mostrabile"]] == ["fvg_ppr_142_archeo"]
+    # FVG (decisione di Paolo del 18/12/2026): «Dato pubblico» → IODL 2.0, mostrabile; il reticolo (licenza non
+    # dichiarata, senza «Dato pubblico») resta solo per le elaborazioni
+    assert [s["id"] for s in fv if not s["mostrabile"]] == ["fvg_reticolo"]
     for s in fv:
-        assert s["mostrabile"] == ("CC BY 4.0" in s["licenza"] and "non dichiarata" not in s["licenza"]), s["id"]
+        assert s["mostrabile"] == ("CC BY 4.0" in s["licenza"] or s["licenza"].startswith("IODL 2.0")), s["id"]
+        if s["licenza"].startswith("IODL 2.0"):
+            assert "2626/2014" in s["licenza"] and s["attribuzione"].startswith("Regione autonoma Friuli Venezia Giulia – ")
     assert strati["ven_reticolo"]["fascia_m"] == strati["fvg_reticolo"]["fascia_m"] == 10
     assert strati["ven_reticolo"]["sostituisce"] == strati["fvg_reticolo"]["sostituisce"] == ["reticolo_polizia_idraulica"]
     assert strati["ven_elettrodotti_at"]["effetto"] == "segnala"

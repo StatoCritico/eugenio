@@ -59,7 +59,7 @@ class ClientFinto:
 def test_registro_strati_isole():
     strati = {s["id"]: s for s in registro()}
     miei = [s for s in strati.values() if s["id"].startswith(("sic_", "sar_"))]
-    assert len(miei) == 26
+    assert len(miei) == 27                                  # + sic_ppr_livello_3 (18/12/2026)
     for s in miei:
         assert s["licenza"] == "CC BY 4.0" and s["mostrabile"] is True
         assert s["regione"] in ("Sicilia", "Sardegna") and s["copertura"] == s["regione"]
@@ -70,8 +70,13 @@ def test_registro_strati_isole():
             assert x in strati or x == "reticolo_polizia_idraulica"   # nazionale lo aggiunge un altro agente)
     assert strati["sic_regie_trazzere"]["fascia_m"] == pytest.approx(37.68 / 2)
     assert strati["sic_reticolo_ctr"]["fascia_m"] == strati["sar_reticolo"]["fascia_m"] == 10
-    for sid in ("sic_reticolo_ctr", "sar_reticolo", "sar_pai_fascia_30ter"):
-        assert strati[sid]["origine_effetto"] == "decisione" and strati[sid]["effetto_legge"] == "condiziona"
+    # decisioni di Paolo del 18/12/2026: reticoli ufficiali «esclude» per legge; fasce dell'art. 30-ter «condiziona»
+    for sid in ("sic_reticolo_ctr", "sar_reticolo"):
+        assert strati[sid]["origine_effetto"] == "legge" and not strati[sid].get("effetto_legge")
+        assert strati[sid]["effetto"] == strati[sid]["effetto_prudente"] == "esclude"
+    f = strati["sar_pai_fascia_30ter"]
+    assert f["origine_effetto"] == "decisione" and f["effetto_legge"] == "condiziona"
+    assert f["effetto"] == f["effetto_prudente"] == "condiziona" and not f.get("nota_scelta")
 
 
 # ------------------------------------------------------------------------------------------------ Sicilia

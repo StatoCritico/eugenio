@@ -2412,3 +2412,79 @@ agli strati nazionali.
 Prove: `tests/test_centro.py` (11 + 1 saltata finché lo strato nazionale del reticolo non è unito), su campioni veri
 (Toscana, Marche) e su risposte del Lazio con struttura vera e valori sintetici. `test_regioni_t3b.py`: Marche e Lazio
 fra le regioni ammesse.
+
+## Decisioni di Paolo del 18/12/2026
+
+Applicate dall'agente «decisioni» il 18/12/2026 (prove: `tests/test_decisioni_18_12.py`, più le prove esistenti
+aggiornate). Dove le sezioni sopra dicono il contrario, vale questa.
+
+- **18/12/2026 – Polizia idraulica (R.D. 523/1904 art. 96 lett. f).** Reticoli ufficiali regionali «esclude» per legge in
+  tutte e due le letture (tolti `effetto_legge`/`nota_scelta` dove era una decisione), con la nota «Fascia misurata
+  dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile,
+  Consorzio di bonifica)»: `cam_reticolo_polizia_idraulica`, `sic_reticolo_ctr`, `sar_reticolo`, `er_dbtr_idrografia`,
+  `pie_`, `lig_`, `lom_`, `bz_reticolo_polizia_idraulica`, `ven_reticolo`, `fvg_reticolo`, `mrc_reticolo`,
+  `lzo_acque_pubbliche` (sono tutti gli strati con `sostituisce = ["reticolo_polizia_idraulica"]`, Trento a parte).
+  Trento (`tn_reticolo_polizia_idraulica`, L.P. 18/1976) resta «condiziona» / prudente «esclude». Nazionale da
+  OpenStreetMap (`reticolo_polizia_idraulica`): «segnala», prudente «condiziona», origine legge, tracciato indicativo.
+- **18/12/2026 – DBSN dell'IGM fonte ufficiale per la V4.** `igm_autostrade`, `igm_strade_principali`, `igm_ferrovie`,
+  `igm_aeroporti` tolti da `[fonti] non_ufficiali` di `regole_idonee.toml`; gli elementi che il DBSN ha preso da
+  OpenStreetMap (metadato di istanza 03, 21, 23) restano non ufficiali (fonte dell'esito). Il terreno a ~37 m dall'A14
+  del campione di Rimini risulta «idonea» (`test_dbsn_fonte_ufficiale_decisione_18_12`).
+- **18/12/2026 – Fasce di rispetto del Codice della strada in tutta Italia «condiziona» per decisione** (minimo di
+  legge «condiziona»). Nuovo strato `igm_fasce_stradali` (gruppo «idonee» come `er_dbtr_strade`, modulo
+  `strati_infrastrutture_igm`) **senza archivio proprio**: legge `igm_autostrade` e `igm_strade_principali` (nuovo campo
+  di registro `archivi`) con la fascia per tipo (nuovo campo `fasce_per_tipo`, generale, in `archivio.valuta_strato`;
+  una chiave «archivio:tipo» vale solo per quell'archivio, es. gli svincoli): 60 m autostrade, raccordi, svincoli e aree
+  autostradali (tipo A), 40 m extraurbane principali e loro svincoli (B), 30 m extraurbane secondarie (C), fuori dai
+  centri abitati (D.P.R. 495/1992 art. 26 c. 2). Fasce dall'asse (la legge le misura dal confine stradale: per
+  difetto); il perimetro dei centri abitati non è un dato aperto (nota dello strato e voce `fasce_strade_igm`
+  dell'Allegato 2). In Emilia-Romagna `er_dbtr_strade` (esclude per decisione, DC) ha ora
+  `sostituisce = ["igm_fasce_stradali"]`: dentro la regione le fasce non contano due volte; se il DBTR non risponde
+  restano quelle del DBSN. Le due regole «informa» `naz_fascia_extraurbana_principale` e `_secondaria` sono **tolte**
+  (al loro posto un commento): lo strato di vincolo dice la stessa cosa con un effetto, tenerle avrebbe ripetuto la
+  fascia nella relazione; resta `naz_fascia_autostrada`, che vale anche dove l'archivio IGM manca. Nuovo anche
+  `FV.archivi_strato(s)` (lo usa `/info` della fase 4 per «pronto») e i controlli del registro su `fasce_per_tipo`,
+  `archivi`, `solo_tipi`, `senza_tipi`; `regioni.costruisci_tutti` salta gli strati con `archivi`.
+- **18/12/2026 – Lazio.** Tutti gli strati `lzo_*` `mostrabile = true`, licenza «Regione Lazio – Geoportale: unico
+  vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)», attribuzione invariata. La voce
+  `lzo_licenza_geoportale` dell'Allegato 2 resta come nota (categoria «letture»): licenza non nominata, geometrie
+  mostrate con l'attribuzione, fa fede la Tavola B del PTPR.
+- **18/12/2026 – Friuli Venezia Giulia.** I sei strati del PPR con «Dato pubblico» (`fvg_ppr_136`, `_142_acque`,
+  `_142_montagne`, `_142_boschi`, `_142_umide`, `_142_usi_civici`) `mostrabile = true`, licenza «IODL 2.0 (D.G.R. FVG
+  2626/2014: dati regionali in IODL 2.0 salvo giustificati motivi; metadati: «Dato pubblico»)», attribuzione «Regione
+  autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT, IODL 2.0)». `fvg_reticolo` resta solo per le
+  elaborazioni: il suo metadato (r_friuve:m1821-cc-i1299) è registrato come «non dichiarata», senza «Dato pubblico».
+  Voce `fvg_licenza_ppr` dell'Allegato 2 trasformata in nota (categoria «letture», solo se un bene del PPR è trovato).
+- **18/12/2026 – Sardegna.** `sar_pai_fascia_30ter` «condiziona» in tutte e due le letture, origine «decisione»,
+  minimo di legge «condiziona» (tolta la `nota_scelta`).
+- **18/12/2026 – Sicilia, livello di tutela 3** «esclude» per legge in tutte e due le letture: nuovo strato
+  `sic_ppr_livello_3` **senza archivio né scarico nuovo** (legge `sic_ppr_regimi_normativi`, solo gli elementi di tipo
+  «livello di tutela 3»: nuovo campo `solo_tipi`); `sic_ppr_regimi_normativi` con `senza_tipi = ["livello di tutela 3"]`
+  resta per i livelli 1, 2 e le aree di recupero (condiziona / prudente esclude). Prova sul campione vero di Ragusa.
+- **18/12/2026 – Liguria, PTCP del 1990.** Effetti confermati; articoli delle Norme di attuazione (D.C.R. 6/1990 e
+  varianti) letti sul testo pubblicato dalla Regione
+  (https://srvcarto.regione.liguria.it/repertoriocartografico/documentazione/ptcp_ass_ins_norme.pdf, citato dal
+  metadato della mappa 1461): Conservazione art. 39 (NI-CE), 43 (ID-CE), 48 (IS-CE), 51 (ANI-CE), anche 36 (parchi
+  urbani) e 57 (manufatti emergenti), art. 70 per l'assetto vegetazionale; Mantenimento art. 52 (ANI-MA) e 49 ter
+  (IS-MA-CPA). Nel campo `norma` di `lig_ptcp_conservazione` e `lig_ptcp_mantenimento`.
+- **18/12/2026 – Liguria, aree di crisi industriale complessa.** Regola `lig_3a12_crisi`: nota «Perimetro per comune
+  intero: verificare la delimitazione nel decreto MIMIT dell'area di crisi».
+- **18/12/2026 – Restano come sono:** zone di rispetto paesaggistico di Bolzano, regie trazzere, PIT toscano BY-SA,
+  fossi senza nome, scelte RTN e le altre scelte minori.
+
+**Sul server.** Nessuno scarico nuovo. Gli archivi `lzo_*` e `fvg_ppr_*` già costruiti con `mostrabile = false` nella
+tabella `info` restano nascosti (l'archivio prevale sul registro) finché non si ricostruiscono o non si aggiorna la
+tabella `info`:
+
+    cd /srv/energia/eugenio/fase18-fv-vincoli && /srv/energia/venv-fv18/bin/python - <<'FINE'
+    import sqlite3, fv_vincoli as F
+    for s in F.registro():
+        p = F.file_archivio(s["id"])
+        if s["id"].startswith(("lzo_", "fvg_ppr_")) and p.exists():
+            db = sqlite3.connect(p)
+            db.executemany("INSERT OR REPLACE INTO info VALUES (?, ?)", [("mostrabile", "true" if s["mostrabile"] else "false"),
+                           ("licenza", s["licenza"]), ("attribuzione", s["attribuzione"])])
+            db.commit(); db.close(); print("aggiornato", p.name)
+    FINE
+
+poi riavviare l'api (gli archivi si aprono con `immutable=1`).

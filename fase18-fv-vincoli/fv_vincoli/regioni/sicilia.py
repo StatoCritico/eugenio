@@ -19,6 +19,7 @@ https://www.sitr.regione.sicilia.it/licenza-duso/, nota 1752 del 02/02/2021 dell
 | sic_beni_paesaggistici_altri| beni_culturali/beni_paesaggistici: beni del Codice dove non c'è un piano     | – |
 |                             | vigente o adottato (Enna, Palermo, Messina ambito 8), senza la categoria     |   |
 | sic_ppr_regimi_normativi    | piani_paesaggistici/<ambito>_regimi_normativi: livelli di tutela 1–3 (4 = recupero) | – |
+| sic_ppr_livello_3           | nessun archivio: legge sic_ppr_regimi_normativi, solo il livello 3 (18/12/2026)    | – |
 | sic_regie_trazzere          | piani_paesaggistici/<ambito>_componenti_paesaggio: regie trazzere e viabilità storica (solo le trazzere) | – |
 | sic_reticolo_ctr            | ctr_10000/ctr_2013_dbtrs: «Acque – Corsi d'acqua» (C001, C002), CTR 2012-2013 | reticolo_polizia_idraulica |
 | sic_elettrodotti_ctr        | ctr_10000/ctr_2013_dbtrs: «Prod.-Trasp. energia – Reti distribuzione», solo D008 «Elettrodotto» | – |
@@ -462,10 +463,10 @@ def _nota_regimi(e: dict) -> str:
         m = re.search(r"livello di tutela (\d)", str(x.get("tipo") or ""))
         if m:
             livelli.add(int(m.group(1)))
-    if 3 in livelli:
+    if 3 in livelli:            # strato sic_ppr_livello_3 (esclude per legge, decisione di Paolo del 18/12/2026)
         return ("Livello di tutela 3: le norme dei piani paesaggistici siciliani vi escludono di regola le nuove "
-                "costruzioni e gli impianti a terra; leggere l'articolo del paesaggio locale (norme modificate dal D.A. "
-                "25/GAB del 10/06/2026).")
+                "costruzioni e gli impianti a terra (esclude per legge); leggere l'articolo del paesaggio locale per le "
+                "eccezioni (norme modificate dal D.A. 25/GAB del 10/06/2026).")
     if livelli:
         return ("Livelli di tutela 1–2: interventi ammessi con l'autorizzazione paesaggistica e le prescrizioni del "
                 "paesaggio locale (norme modificate dal D.A. 25/GAB del 10/06/2026).")
@@ -475,7 +476,7 @@ def _nota_regimi(e: dict) -> str:
 def _note(e: dict, s: dict) -> dict:
     if e.get("esito") not in ("interferenza", "fascia", "vicino"):
         return e
-    testo = _nota_regimi(e) if s["id"] == "sic_ppr_regimi_normativi" else NOTE.get(s["id"], "")
+    testo = _nota_regimi(e) if s["id"] in ("sic_ppr_regimi_normativi", "sic_ppr_livello_3") else NOTE.get(s["id"], "")
     if testo:
         e["nota"] = ((e.get("nota") or "") + " " + testo).strip()
     return e

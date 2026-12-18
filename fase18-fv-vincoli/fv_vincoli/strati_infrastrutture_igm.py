@@ -28,9 +28,12 @@ Fonte ufficiale (regola V4 invariata): l'IGM è l'organo cartografico dello Stat
 il DBSN integra anche elementi presi da OpenStreetMap (metadato di istanza `meta_ist` 03, 21, 23): se un elemento di
 origine OpenStreetMap sta entro le distanze delle regole, la fonte dell'esito lo dice e il criterio torna «da confermare».
 
-Fasce del Codice della strada (D.P.R. 495/1992 art. 26 c. 2, fuori dai centri abitati): 60 m autostrade (regola già
-esistente `naz_fascia_autostrada`), 40 m extraurbane principali, 30 m extraurbane secondarie (regole «informa» nuove):
-la classifica viene dal DBSN, il perimetro del centro abitato no (delibera comunale, art. 4 del Codice).
+Fasce del Codice della strada (D.P.R. 495/1992 art. 26 c. 2, fuori dai centri abitati): 60 m autostrade, 40 m
+extraurbane principali, 30 m extraurbane secondarie. Decisione di Paolo del 18/12/2026: strato di vincolo
+`igm_fasce_stradali` («condiziona» per decisione in tutta Italia, minimo di legge «condiziona»), senza archivio suo: legge
+`igm_autostrade` e `igm_strade_principali` (campo `archivi` del registro) con la fascia per tipo (`fasce_per_tipo`,
+`archivio.valuta_strato`). In Emilia-Romagna lo sostituisce `er_dbtr_strade` (esclude per decisione, DC). La classifica
+viene dal DBSN, il perimetro del centro abitato no (delibera comunale, art. 4 del Codice): fasce misurate dall'asse.
 
 Sull'host (venv della fase 18 con pyogrio/geopandas):
     python -m fv_vincoli scarica --modulo strati_infrastrutture_igm --dest /srv/energia/dati/fv_vincoli
@@ -414,11 +417,19 @@ def _vuoto(s: dict, nota: str) -> dict:
 def valuta(terreno, ctx: dict, strati: list[dict] | None = None) -> list[dict]:
     """Esiti (§ 4) con `fasce` come il modulo di OpenStreetMap. Se tra gli elementi entro la distanza più lunga delle
     regole ce n'è uno che il DBSN ha preso da OpenStreetMap, la fonte dell'esito lo dice (criterio «da confermare»)."""
-    from .archivio import cerca
+    from .archivio import cerca, valuta_strato
     dati = Path(ctx.get("dati") or DATI)
     comb = OSM.combinazioni()
     out = []
     for s in (strati if strati is not None else miei_strati()):
+        if s.get("archivi"):        # 18/12/2026: igm_fasce_stradali legge gli archivi delle strade (fasce per tipo)
+            e = valuta_strato(s, terreno, {**ctx, "dati": dati})
+            e["effetto_prudente"] = s.get("effetto_prudente") or s.get("effetto")
+            e["mostrabile"] = bool(s.get("mostrabile", True))
+            if e.get("esito") in ("interferenza", "fascia", "vicino") and s.get("valore_legale"):
+                e["nota"] = ((e.get("nota") or "").rstrip(" .") + ". " + s["valore_legale"]).lstrip(". ")
+            out.append(e)
+            continue
         p = dati / f"{s['id']}.sqlite"
         if not p.exists():
             out.append(_vuoto(s, "archivio non ancora preparato sul server"))

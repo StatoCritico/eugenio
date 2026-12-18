@@ -1528,7 +1528,7 @@ chiedere = "mappe di vincolo dell'aeroporto e valutazione di compatibilità osta
 
 [[verifica]]
 id = "fasce_strade_igm"
-quando = ["trovato:igm_strade_principali", "trovato:igm_autostrade", "trovato:igm_ferrovie"]
+quando = ["trovato:igm_strade_principali", "trovato:igm_autostrade", "trovato:igm_ferrovie", "trovato:igm_fasce_stradali"]
 escludi = ["Emilia-Romagna"]
 categoria = "dati_non_aperti"
 voce = "Fasce di rispetto di strade e ferrovie"
@@ -1537,7 +1537,7 @@ chi = "ente proprietario della strada (ANAS, Regione, Provincia); gestore ferrov
 chiedere = "fasce di rispetto delle strade e ferrovie vicine e perimetro del centro abitato"
 
 [[condizione]]
-strati = ["igm_autostrade", "igm_strade_principali"]
+strati = ["igm_autostrade", "igm_strade_principali", "igm_fasce_stradali"]
 testo = "rispetto della fascia di rispetto stradale (Codice della strada e regolamento: 60 m autostrade, 40 m tipo B, 30 m tipo C fuori dai centri abitati) e nulla osta dell'ente proprietario della strada per accessi e opere vicine"
 chi = "ente proprietario della strada"
 
@@ -1997,10 +1997,10 @@ chiedere = "se il corso d'acqua è demaniale o consortile e la distanza minima d
 [[verifica]]
 id = "fvg_licenza_ppr"
 regioni = ["Friuli-Venezia Giulia"]
-quando = ["sempre"]
-categoria = "dati_non_aperti"
-voce = "Licenza dei dati del Piano paesaggistico regionale"
-motivo = "I metadati del PPR-FVG dicono solo «Dato pubblico» (licenza CC BY 4.0 dichiarata solo per zone di interesse archeologico, battigia marittima e cavità naturali): EuGEnio usa i beni del PPR per le elaborazioni ma non ne mostra né serve le geometrie finché la Regione non conferma la licenza (la sua pagina sui dati cartografici indica la IODL 2.0 per i dati pubblici, D.G.R. 2626/2014, ma il dataset non la dichiara)."
+quando = ["trovato:fvg_ppr_*"]
+categoria = "letture"
+voce = "Licenza dei dati del Piano paesaggistico regionale (IODL 2.0 per «Dato pubblico»)"
+motivo = "I metadati del PPR-FVG dicono solo «Dato pubblico» (licenza CC BY 4.0 dichiarata solo per zone di interesse archeologico, battigia marittima e cavità naturali). Dal 18/12/2026 EuGEnio li mostra come IODL 2.0, con l'attribuzione alla Regione, perché la D.G.R. 2626/2014 rilascia i dati regionali in IODL 2.0 «salvo giustificati motivi»: una conferma scritta della Regione chiuderebbe il dubbio. Il reticolo idrografico (metadato senza licenza) resta solo per le elaborazioni."
 chi = "Regione autonoma Friuli Venezia Giulia, Servizio pianificazione paesaggistica, territoriale e strategica (irdat@regione.fvg.it)"
 chiedere = "licenza d'uso degli strati del PPR-FVG pubblicati in IRDAT"
 
@@ -2116,7 +2116,7 @@ id = "lzo_licenza_geoportale"
 regioni = ["Lazio"]
 quando = ["trovato:lzo_*"]
 categoria = "letture"
-voce = "Strati del geoportale del Lazio usati solo per le elaborazioni"
-motivo = "Il geoportale della Regione Lazio non dichiara una licenza (solo «nominare la fonte del dato»): PTPR, acque pubbliche ed elettrodotti si usano per i calcoli, ma la geometria non si mostra; fa fede la Tavola B del PTPR consultata sul geoportale."
+voce = "Strati del geoportale del Lazio: licenza non nominata, unico vincolo citare la fonte"
+motivo = "Il geoportale della Regione Lazio non nomina una licenza ma dichiara nei metadati come unico vincolo d'uso «nominare la fonte del dato»: dal 18/12/2026 EuGEnio mostra PTPR, acque pubbliche ed elettrodotti con l'attribuzione alla Regione Lazio. Le geometrie sono una copia ricognitiva: fa fede la Tavola B del PTPR consultata sul geoportale."
 chi = "Regione Lazio (geoportale e pianificazione paesaggistica)"
 chiedere = "conferma dei beni paesaggistici della Tavola B del PTPR sul terreno"

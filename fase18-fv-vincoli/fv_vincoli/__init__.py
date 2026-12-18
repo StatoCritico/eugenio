@@ -75,6 +75,15 @@ def registro(percorso: Path | None = None) -> list[dict]:
         if s.get("effetto_legge") and (s["effetto_legge"] not in GRAVITA or s["effetto"] in GRAVITA
                                        and GRAVITA[s["effetto_legge"]] > GRAVITA[s["effetto"]]):
             raise ValueError(f"{p.name}: effetto_legge «{s['effetto_legge']}» di {s['id']} non ammesso o più severo dell'effetto")
+        fpt = s.get("fasce_per_tipo")          # 18/12/2026: fascia per tipo di elemento (archivio.valuta_strato)
+        if fpt is not None and (not isinstance(fpt, dict) or not all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 for v in fpt.values())):
+            raise ValueError(f"{p.name}: fasce_per_tipo di {s['id']} deve essere una tabella tipo = metri (≥ 0)")
+        if s.get("archivi") is not None and (not isinstance(s["archivi"], list) or not s["archivi"]):
+            raise ValueError(f"{p.name}: archivi di {s['id']} deve essere un elenco di id di archivi")
+        for k in ("solo_tipi", "senza_tipi"):
+            if s.get(k) is not None and not (isinstance(s[k], list) and all(isinstance(x, str) for x in s[k])):
+                raise ValueError(f"{p.name}: {k} di {s['id']} deve essere un elenco di tipi")
         if s["id"] in visti:
             raise ValueError(f"{p.name}: strato {s['id']} ripetuto")
         visti.add(s["id"])
@@ -108,3 +117,9 @@ def moduli(strati: list[dict] | None = None) -> list[str]:
 
 def file_archivio(sid: str, dati: Path | None = None) -> Path:
     return Path(dati or DATI) / f"{sid}.sqlite"
+
+
+def archivi_strato(s: dict) -> list[str]:
+    """(18/12/2026) Archivi che uno strato legge: i suoi `archivi` (strati senza archivio proprio, es. le fasce del
+    Codice della strada dagli archivi IGM) oppure il suo `<id>.sqlite`."""
+    return [str(x) for x in (s.get("archivi") or [s["id"]])]
