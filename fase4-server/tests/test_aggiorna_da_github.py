@@ -15,7 +15,7 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[1] / "aggiorna_da_github.sh"
 CARTELLE = ["fase3-storico", "fase4-server", "fase6-mercati", "fase7-territorio", "fase8-indicatori",
             "fase9-clima-storico", "fase10-edifici3d", "fase15-elettricita", "fase16-suolo", "fase17-cer-fv",
-            "fase18-fv-vincoli"]
+            "fase18-fv-vincoli", "fase19-idroelettrico"]
 ENV_SEGRETO = "CHIAVE_FINTA=solo-per-le-prove\n"
 
 pytestmark = pytest.mark.skipif(any(shutil.which(c) is None for c in ("bash", "git", "rsync", "flock")),
@@ -274,3 +274,4 @@ def test_rilancio_conserva_la_prova(banco):
     assert "rilancio quello della release" in r.registro
     assert "Prova finita" in r.stdout
     assert _copie(banco.energia) == [] and r.docker == ""
+
