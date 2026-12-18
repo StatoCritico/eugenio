@@ -4,7 +4,7 @@
 
 # --------------------------------------------------------------------------------------------- rete di drenaggio (agente B)
 [rete]
-# area drenata minima di un tratto (km²): sotto questa soglia non si traccia il corso d'acqua (proposta; da confermare)
+# area drenata minima di un tratto (km²): sotto questa soglia non si traccia il corso d'acqua (confermata da Paolo il 18/12/2026)
 area_min_km2 = 2.0
 # distanza fra due nodi lungo i tratti (m): quota del profilo reso monotono e area drenata in ogni nodo
 passo_nodi_m = 100.0
@@ -28,10 +28,11 @@ semplifica_m = 2.5
 
 # -------------------------------------------------------------------------------------------- ricerca dei salti (agente B)
 [salti]
-# lunghezza massima della derivazione presa–restituzione (m), lungo il corso d'acqua (proposta; da confermare)
+# lunghezza massima della derivazione presa–restituzione (m), lungo il corso d'acqua (confermata da Paolo il 18/12/2026)
 L_max_m = 2000.0
-# salto lordo minimo di una derivazione (tipo B, m) (proposta; da confermare)
-H_min_m = 3.0
+# salto lordo minimo di una derivazione (tipo B, m). Decisione di Paolo del 18/12/2026 (domanda 10, «più stretti»): 5 m
+# (la proposta diceva 3 m); modificabile per ogni analisi
+H_min_m = 5.0
 # salto minimo di un salto esistente (tipo A: gradino o sbarramento, m); le coclee lavorano già da 1 m (da confermare)
 H_min_A_m = 1.0
 # gradino netto: almeno `gradino_min_m` di caduta oltre la pendenza di fondo in non più di `gradino_max_lunghezza_m`
@@ -245,7 +246,210 @@ frazione_qm = 0.10
 attiva = true
 
 [energia]
-rendimento = 0.80                  # η complessivo (turbina, generatore, trasformatore), da confermare
+rendimento = 0.80                  # η complessivo (turbina, generatore, trasformatore), confermato da Paolo il 18/12/2026
 g = 9.81
-giorni_progetto = 120              # Q_progetto = portata disponibile superata per 120 giorni, da confermare
-minimo_tecnico = 0.15              # sotto il 15 % di Q_progetto la turbina si ferma
+giorni_progetto = 120              # Q_progetto = portata disponibile superata per 120 giorni (confermato il 18/12/2026)
+minimo_tecnico = 0.15              # sotto il 15 % di Q_progetto la turbina si ferma (confermato il 18/12/2026)
+
+# =============================================================================== scouting e approfondimento (agente E)
+# Motore `idro.scouting.analizza` (§ 3 del contratto) e `idro.approfondisci.approfondisci` (§ 4). Decisioni di Paolo del
+# 18/12/2026 scritte con la data; i valori senza decisione hanno la nota «da confermare».
+[scouting]
+# potenza minima di un'alternativa (kW): sotto, H2 «esclude». Decisione del 18/12/2026 (domanda 10, «più stretti»): 50 kW
+# (la proposta diceva 20 kW); modificabile per ogni analisi
+P_min_kw = 50.0
+# lettura predefinita: «prudente» (come la pagina dei vincoli FV); l'altra è «norma»
+lettura = "prudente"
+# Area dello scouting (decisione del 18/12/2026, domanda 6: «solo un comune, massimo 10/ora»): un comune scelto per nome
+# passa sempre; le altre aree (cabina primaria, tratto di fiume, poligono) al più area_max_km2. Proposta dell'agente E:
+# 300 km² (il comune più grande dell'Emilia-Romagna, Ravenna, è 653 km², Bardi 190 km²), da confermare.
+area_max_km2 = 300.0
+# alternative al più (dopo l'ordinamento per classe e punteggio)
+massimo_alternative = 60
+# fascia attorno al tracciato e alle opere usata come «terreno» per i vincoli della fase 18 (m)
+fascia_opere_m = 15.0
+fascia_punti_m = 30.0
+# H3: centrale nota entro questa distanza dalla presa o dalla restituzione → «condiziona» (impianto vicino)
+raggio_impianto_vicino_m = 500.0
+# H3: tratto sotteso: sovrapposizione del tracciato con un tratto già sotteso, fascia di confronto (m)
+fascia_sotteso_m = 25.0
+# H8: presa di una derivazione entro questa distanza da uno sbarramento noto (OSM/AMBER) → «presa su traversa esistente»
+raggio_presa_sbarramento_m = 150.0
+# H10: cabina primaria oltre questa distanza (m, linea d'aria) → «segnala» (connessione lunga); da confermare
+distanza_cabina_segnala_m = 10000.0
+# H10: livello di saturazione della cabina (e-distribuzione): «condiziona» e «segnala» (livelli della fase 4)
+saturazione_condiziona = ["ROSSO"]
+saturazione_segnala = ["ARANCIONE"]
+# H11: strada oltre questa distanza (m) → «segnala» (pista di accesso da costruire); da confermare
+distanza_strada_segnala_m = 500.0
+# H11: archivi delle strade (prima quello completo che c'è): cartella «idro» o «fv» (archivi della fase 18).
+# `completo = false`: solo le strade principali, la distanza si dà come informazione ed H11 resta «non disponibile».
+strade = [
+  { archivio = "strade_osm", cartella = "idro", completo = true },
+  { archivio = "er_dbtr_strade", cartella = "fv", completo = true },
+  { archivio = "strade_principali", cartella = "fv", completo = false },
+]
+# punteggio 0–100 (solo per ordinare): base dalla potenza (log10 dei kW) e dalle ore equivalenti, meno le penalità
+penalita = { condiziona = 15, segnala = 4, non_disponibile = 5 }
+bonus_sbarramento = 10
+
+# H4 – ERA (Esclusione, Repulsione, Attrazione) dalla Direttiva Derivazioni delle Autorità di distretto (CIP del
+# 14/12/2017). Decisione di Paolo del 18/12/2026 (domanda 3): elevato → «non idonea» in tutte e due le letture; buono →
+# «da verificare»; sufficiente o peggiore, fortemente modificato o artificiale → nessun effetto; stato assente → «non
+# disponibile».
+[scouting.era]
+elevato = { norma = "esclude", prudente = "esclude" }
+buono = { norma = "condiziona", prudente = "condiziona" }
+sufficiente = { norma = "ok", prudente = "ok" }
+scarso = { norma = "ok", prudente = "ok" }
+cattivo = { norma = "ok", prudente = "ok" }
+modificato_o_artificiale = { norma = "ok", prudente = "ok" }
+
+# H5 – aree non idonee e condizioni regionali per l'idroelettrico. Emilia-Romagna (regione pilota):
+#  * L.R. Emilia-Romagna 29/05/2026 n. 5 (BURERT n. 135 del 29/05/2026), art. 15 «Impianti idroelettrici»: rispetto della
+#    disciplina regionale delle derivazioni (DGR 1793/2008); zone di tutela dei caratteri ambientali di laghi, bacini e
+#    corsi d'acqua (art. 17 PTPR): ammessi se il progetto verifica la compatibilità su un tratto significativo; invasi ed
+#    alvei (art. 18 PTPR): in alveo inciso integrati alla briglia, fuori alveo completamente interrati. L'art. 21 della
+#    stessa legge dice che la DAL 51/2011 (aree non idonee per eolico, biogas, biomasse e idroelettrico) non si applica più
+#    dall'entrata in vigore del D.L. 175/2025: le sue «aree non idonee» restano qui solo come avviso (attiva = false),
+#    da confermare con Paolo (la decisione del 18/12/2026 citava la DAL 51/2011).
+#  * DGR Emilia-Romagna 1793 del 3/11/2008 «Direttive in materia di derivazioni d'acqua pubblica ad uso idroelettrico»
+#    (testo letto il 18/12/2026 nella copia del GSE): p. 2 nuove derivazioni sullo stesso corso d'acqua di una concessione
+#    idroelettrica esistente tecnicamente incompatibili a distanza minore del doppio del tratto sotteso e comunque di 1 km;
+#    p. 3 nei corpi idrici dell'art. 84 del D.Lgs. 152/2006 la distanza vale su tutto il bacino; p. 4 non vale per chi
+#    sottende solo il salto di una traversa esistente; p. 5 nuove traverse solo se necessarie alla difesa idraulica e
+#    previste dalle autorità. Distanza misurata in linea d'aria dai tratti sottesi noti (approssimazione: da verificare).
+[scouting.er]
+regione = "Emilia-Romagna"
+dgr1793_fattore_sotteso = 2.0
+dgr1793_distanza_min_m = 1000.0
+dgr1793_effetto = "esclude"
+nuova_traversa_effetto = "condiziona"
+ptpr_17_effetto = "condiziona"
+ptpr_18_effetto = "condiziona"
+ptpr_archivio = "er_tutele_ptpr"
+[scouting.er.dal51]
+attiva = false
+articoli_ptpr = ["25", "20", "21a", "21b1"]
+nota = "non idonea per la DAL 51/2011, che però non si applica più (L.R. Emilia-Romagna 5/2026, art. 21): solo avviso"
+
+# H6 – ambiente (archivi della fase 18). Natura 2000: «da verificare» con la VINCA (D.P.R. 357/1997 art. 5).
+# Parchi e riserve (L. 394/1991 art. 12, L.R. Emilia-Romagna 6/2005 art. 25): zona A → «non idonea» in tutte e due le
+# letture; zona B → norma «condiziona», prudente «esclude» (vietate nuove opere di trasformazione); zona ignota →
+# «condiziona» (verificare la zonizzazione del piano del parco). Riserve naturali: norma «condiziona», prudente «esclude».
+[scouting.ambiente]
+natura2000 = ["natura2000", "er_natura2000"]
+natura2000_effetto = { norma = "condiziona", prudente = "condiziona" }
+natura2000_vicino = "segnala"
+parchi = ["aree_protette", "er_paesaggio_142_parchi"]
+zona_a = { norma = "esclude", prudente = "esclude" }
+zona_b = { norma = "condiziona", prudente = "esclude" }
+zona_ignota = { norma = "condiziona", prudente = "condiziona" }
+riserva = { norma = "condiziona", prudente = "esclude" }
+campi_zona = ["zona", "ZONA", "zonizzazione", "ZONIZZAZ", "zona_parco"]
+
+# H7 – paesaggio, beni culturali, PAI (archivi della fase 18). La fascia fluviale di 150 m (art. 142 c. 1 lett. c) è attesa
+# per un impianto idroelettrico: solo «segnala» con la nota sull'autorizzazione paesaggistica. Effetti per strato:
+# [norma, prudente]; gli strati non elencati non entrano nel controllo.
+[scouting.vincoli]
+fascia_fluviale = ["paesaggio_142_acque", "er_paesaggio_142_acque"]
+nota_fascia_fluviale = "fascia di 150 m dai corsi d'acqua (D.Lgs. 42/2004 art. 142 c. 1 lett. c): attesa per un impianto idroelettrico; serve l'autorizzazione paesaggistica (art. 146)"
+paesaggio = { strati = ["paesaggio_136", "er_paesaggio_136", "paesaggio_142_boschi", "er_paesaggio_142_boschi", "paesaggio_142_montagne", "er_paesaggio_142_montagne", "paesaggio_142_umide", "er_paesaggio_142_umide", "paesaggio_142_usi_civici", "er_paesaggio_142_usi_civici", "paesaggio_142_archeo", "er_paesaggio_142_archeo"], norma = "condiziona", prudente = "condiziona" }
+beni_culturali = { strati = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici"], norma = "condiziona", prudente = "condiziona" }
+frane_alte = { strati = ["frane_pai_p4", "frane_pai_p3", "er_frane_p4", "er_frane_p3", "er_ps267_z1", "er_ps267_z2"], norma = "condiziona", prudente = "esclude" }
+frane_altre = { strati = ["frane_pai_p2", "frane_pai_aa", "er_frane_p2", "iffi_frane", "er_frane_inventario"], norma = "segnala", prudente = "condiziona" }
+alluvioni = { strati = ["alluvioni_p3", "er_alluvioni_p3", "er_fasce_pai_a", "er_fasce_pai_var_a"], norma = "segnala", prudente = "segnala" }
+
+# H9 – regime amministrativo. Piccola/grande derivazione: R.D. 1775/1933 art. 6, grande sopra 3.000 kW di potenza
+# nominale media di concessione. Titolo abilitativo: D.Lgs. 190/2024 (come modificato dal D.Lgs. 178/2025), allegati A e B:
+# attività libera per le modifiche di impianti esistenti entro +15 % di potenza; PAS fino a 100 kW (all. B lett. i);
+# PAS da 500 kW a 1 MW su condotte esistenti (lett. i-bis); PAS fino a 250 kW su canali o condotte esistenti senza aumento
+# di portata (lett. i-ter); PAS fino a 250 kW per gli impianti dell'art. 166 del D.Lgs. 152/2006 (canali irrigui e di
+# bonifica, lett. i-quater); altrimenti autorizzazione unica. FER X: accesso diretto fino a 1 MW, asta sopra.
+# Le soglie si confrontano con la potenza installata dell'alternativa (kW), quella di concessione per la derivazione.
+[regime]
+grande_derivazione_kw = 3000.0
+attivita_libera_aumento = 0.15
+pas_i_kw = 100.0
+pas_i_bis_min_kw = 500.0
+pas_i_bis_max_kw = 1000.0
+pas_i_ter_kw = 250.0
+pas_i_quater_kw = 250.0
+fer_x_accesso_diretto_kw = 1000.0
+grande_derivazione_effetto = "condiziona"
+au_effetto = "segnala"
+# Valutazioni ambientali (D.Lgs. 152/2006): verifica di assoggettabilità a VIA (regionale) per gli impianti idroelettrici
+# con potenza nominale di concessione oltre 100 kW (allegato IV, punto 2 lett. m), da verificare per i casi speciali
+# (art. 166 e condotte esistenti) e con la legge regionale (L.R. Emilia-Romagna 4/2018).
+via_verifica_kw = 100.0
+
+# Turbine: campi d'impiego tipici per la scelta dal diagramma salto–portata (approfondimento). Salti: ESHA, «Guide on How
+# to Develop a Small Hydropower Plant» (2004), cap. 6, tabella 6.1 (Kaplan ed elica 2–40 m, Francis 25–350 m, Pelton
+# 50–1.300 m, Cross-flow 5–200 m); coclea idrodinamica 1–10 m. Portate: valori di catalogo indicativi per il piccolo
+# idroelettrico (ordine di grandezza; Renewables First, «Hydropower turbines», pagina letta il 18/12/2026, e cataloghi
+# dei costruttori), da usare solo come prima scelta.
+[[turbina]]
+id = "pelton"
+nome = "Pelton"
+h_min_m = 50.0
+h_max_m = 1300.0
+q_min_m3s = 0.005
+q_max_m3s = 10.0
+nota = "azione, salti alti e portate piccole; buon rendimento anche a carico parziale"
+[[turbina]]
+id = "francis"
+nome = "Francis"
+h_min_m = 25.0
+h_max_m = 350.0
+q_min_m3s = 0.3
+q_max_m3s = 50.0
+nota = "reazione, salti medi; rendimento che cala sotto il 40–50 % della portata nominale"
+[[turbina]]
+id = "kaplan"
+nome = "Kaplan (o elica)"
+h_min_m = 2.0
+h_max_m = 40.0
+q_min_m3s = 0.5
+q_max_m3s = 100.0
+nota = "reazione, salti bassi e portate grandi; a doppia regolazione lavora bene anche a portata variabile"
+[[turbina]]
+id = "banki"
+nome = "Banki (cross-flow)"
+h_min_m = 5.0
+h_max_m = 200.0
+q_min_m3s = 0.03
+q_max_m3s = 10.0
+nota = "semplice ed economica, piccole potenze; rendimento più basso ma piatto"
+[[turbina]]
+id = "coclea"
+nome = "Coclea idrodinamica (vite di Archimede)"
+h_min_m = 1.0
+h_max_m = 10.0
+q_min_m3s = 0.1
+q_max_m3s = 10.0
+nota = "salti molto bassi (traverse esistenti), passaggio dei pesci, poca manutenzione"
+
+[corpi_idrici]
+# corpo idrico più vicino alla presa entro questo raggio (m), se il tratto della rete non ha il codice
+raggio_m = 300.0
+
+[amber]
+# AMBER Barrier Atlas: solo elaborazioni (decisione del 18/12/2026). Uno sbarramento AMBER entro questo raggio (m) da un
+# gradino del DTM o da una traversa OSM lo conferma e ne dà l'altezza; tipi che contano come salto.
+raggio_conferma_m = 60.0
+tipi_salto = ["dam", "weir", "sluice", "ramp", "bed sill", "ramp/bed sill", "other"]
+[amber.colonne]
+# nomi candidati (servizio EEA «amber_data» e copia IGB): DA CONTROLLARE SUL FILE VERO
+id = ["guid", "GUID", "barrier_id", "id", "ID"]
+tipo = ["type", "Type", "TYPE", "barrier_type", "LabelAtlas", "label_atla"]
+altezza = ["height", "Height", "HEIGHT", "height_m"]
+classe_altezza = ["h_class", "height_cla", "height_class", "HeightClass"]
+lon = ["longitude", "Longitude", "lon", "LON", "Longitude_WGS84", "longitude_", "X", "x"]
+lat = ["latitude", "Latitude", "lat", "LAT", "Latitude_WGS84", "latitude_s", "Y", "y"]
+paese = ["cc", "country", "Country", "COUNTRY"]
+
+[canali]
+# tipo C: canali di OpenStreetMap (waterway) e raggio per agganciare i salti al canale (m); tasselli dello scarico (gradi)
+waterway = ["canal"]
+raggio_canale_m = 30.0
+tasselli_gradi = 0.5

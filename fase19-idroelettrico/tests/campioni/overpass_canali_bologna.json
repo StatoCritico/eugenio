@@ -1,0 +1,2068 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-17T21:20:51Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 316332211,
+  "lat": 44.4731037,
+  "lon": 11.2826381,
+  "tags": {
+    "seamark:type": "gate",
+    "waterway": "lock_gate"
+  }
+},
+{
+  "type": "node",
+  "id": 286300056,
+  "lat": 44.4798984,
+  "lon": 11.2851525,
+  "tags": {
+    "name": "Paraporto Scaletta",
+    "seamark:type": "gate",
+    "waterway": "lock_gate",
+    "website": "https://canalidibologna.it/esplora/mappa/paraporto-scaletta"
+  }
+},
+{
+  "type": "node",
+  "id": 14251464812,
+  "lat": 44.4810563,
+  "lon": 11.2854189,
+  "tags": {
+    "name": "Paraporto San Luca",
+    "seamark:type": "gate",
+    "waterway": "lock_gate",
+    "website": "https://canalidibologna.it/esplora/mappa/paraporto-san-luca"
+  }
+},
+{
+  "type": "node",
+  "id": 14251464813,
+  "lat": 44.4818683,
+  "lon": 11.2856614,
+  "tags": {
+    "name": "Paraporto Verrocchio",
+    "seamark:type": "gate",
+    "waterway": "lock_gate",
+    "website": "https://canalidibologna.it/esplora/mappa/paraporto-verocchio"
+  }
+},
+{
+  "type": "node",
+  "id": 1643058520,
+  "lat": 44.5064778,
+  "lon": 11.3328892,
+  "tags": {
+    "name": "Sostegno della Bova",
+    "seamark:type": "gate",
+    "waterway": "lock_gate"
+  }
+},
+{
+  "type": "node",
+  "id": 1653185790,
+  "lat": 44.5202639,
+  "lon": 11.3343930,
+  "tags": {
+    "layer": "-1",
+    "waterway": "weir"
+  }
+},
+{
+  "type": "node",
+  "id": 1653185793,
+  "lat": 44.5204139,
+  "lon": 11.3344602,
+  "tags": {
+    "layer": "-1",
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 265828970,
+  "bounds": {
+    "minlat": 44.4749101,
+    "minlon": 11.2806087,
+    "maxlat": 44.4766385,
+    "maxlon": 11.2820947
+  },
+  "geometry": [
+    { "lat": 44.4749101, "lon": 11.2806158 },
+    { "lat": 44.4750224, "lon": 11.2806213 },
+    { "lat": 44.4751246, "lon": 11.2806087 },
+    { "lat": 44.4751968, "lon": 11.2806917 },
+    { "lat": 44.4754604, "lon": 11.2809602 },
+    { "lat": 44.4757856, "lon": 11.2812373 },
+    { "lat": 44.4766385, "lon": 11.2820947 }
+  ],
+  "tags": {
+    "boat": "no",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 68140959,
+  "bounds": {
+    "minlat": 44.4723660,
+    "minlon": 11.2806673,
+    "maxlat": 44.4733592,
+    "maxlon": 11.2822184
+  },
+  "geometry": [
+    { "lat": 44.4725501, "lon": 11.2806673 },
+    { "lat": 44.4723660, "lon": 11.2810315 },
+    { "lat": 44.4732293, "lon": 11.2822184 },
+    { "lat": 44.4733592, "lon": 11.2818268 },
+    { "lat": 44.4725501, "lon": 11.2806673 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Chiusa di Casalecchio",
+    "waterway": "weir",
+    "wikidata": "Q28670986"
+  }
+},
+{
+  "type": "way",
+  "id": 134213544,
+  "bounds": {
+    "minlat": 44.4731037,
+    "minlon": 11.2826381,
+    "maxlat": 44.4731363,
+    "maxlon": 11.2826569
+  },
+  "geometry": [
+    { "lat": 44.4731037, "lon": 11.2826381 },
+    { "lat": 44.4731363, "lon": 11.2826569 }
+  ],
+  "tags": {
+    "boat": "no",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 136278993,
+  "bounds": {
+    "minlat": 44.4735722,
+    "minlon": 11.2791094,
+    "maxlat": 44.4743148,
+    "maxlon": 11.2806436
+  },
+  "geometry": [
+    { "lat": 44.4735722, "lon": 11.2791094 },
+    { "lat": 44.4743148, "lon": 11.2806436 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 265828965,
+  "bounds": {
+    "minlat": 44.4732167,
+    "minlon": 11.2805844,
+    "maxlat": 44.4748156,
+    "maxlon": 11.2825708
+  },
+  "geometry": [
+    { "lat": 44.4732167, "lon": 11.2825708 },
+    { "lat": 44.4734085, "lon": 11.2821331 },
+    { "lat": 44.4736346, "lon": 11.2818024 },
+    { "lat": 44.4738413, "lon": 11.2814805 },
+    { "lat": 44.4740385, "lon": 11.2812787 },
+    { "lat": 44.4742200, "lon": 11.2809905 },
+    { "lat": 44.4743234, "lon": 11.2808510 },
+    { "lat": 44.4745111, "lon": 11.2806812 },
+    { "lat": 44.4746653, "lon": 11.2805844 },
+    { "lat": 44.4747319, "lon": 11.2805886 },
+    { "lat": 44.4748156, "lon": 11.2806095 }
+  ],
+  "tags": {
+    "boat": "no",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 265828967,
+  "bounds": {
+    "minlat": 44.4748156,
+    "minlon": 11.2806095,
+    "maxlat": 44.4749101,
+    "maxlon": 11.2806158
+  },
+  "geometry": [
+    { "lat": 44.4748156, "lon": 11.2806095 },
+    { "lat": 44.4749101, "lon": 11.2806158 }
+  ],
+  "tags": {
+    "boat": "no",
+    "layer": "-1",
+    "tunnel": "culvert",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 265828968,
+  "bounds": {
+    "minlat": 44.4731363,
+    "minlon": 11.2825708,
+    "maxlat": 44.4732167,
+    "maxlon": 11.2826589
+  },
+  "geometry": [
+    { "lat": 44.4731363, "lon": 11.2826569 },
+    { "lat": 44.4731589, "lon": 11.2826589 },
+    { "lat": 44.4732167, "lon": 11.2825708 }
+  ],
+  "tags": {
+    "boat": "no",
+    "layer": "-1",
+    "tunnel": "culvert",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 912532344,
+  "bounds": {
+    "minlat": 44.4722081,
+    "minlon": 11.2817008,
+    "maxlat": 44.4731037,
+    "maxlon": 11.2826381
+  },
+  "geometry": [
+    { "lat": 44.4722081, "lon": 11.2817008 },
+    { "lat": 44.4729783, "lon": 11.2824246 },
+    { "lat": 44.4731037, "lon": 11.2826381 }
+  ],
+  "tags": {
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 134213684,
+  "bounds": {
+    "minlat": 44.4771136,
+    "minlon": 11.2826421,
+    "maxlat": 44.4776746,
+    "maxlon": 11.2833138
+  },
+  "geometry": [
+    { "lat": 44.4771136, "lon": 11.2826421 },
+    { "lat": 44.4776746, "lon": 11.2833138 }
+  ],
+  "tags": {
+    "boat": "no",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 134213875,
+  "bounds": {
+    "minlat": 44.4777514,
+    "minlon": 11.2834058,
+    "maxlat": 44.4786412,
+    "maxlon": 11.2842668
+  },
+  "geometry": [
+    { "lat": 44.4777514, "lon": 11.2834058 },
+    { "lat": 44.4786412, "lon": 11.2842668 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 134213876,
+  "bounds": {
+    "minlat": 44.4794728,
+    "minlon": 11.2851619,
+    "maxlat": 44.4796015,
+    "maxlon": 11.2852163
+  },
+  "geometry": [
+    { "lat": 44.4794728, "lon": 11.2851619 },
+    { "lat": 44.4795392, "lon": 11.2852047 },
+    { "lat": 44.4796015, "lon": 11.2852163 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709925,
+  "bounds": {
+    "minlat": 44.4787461,
+    "minlon": 11.2843798,
+    "maxlat": 44.4794728,
+    "maxlon": 11.2851619
+  },
+  "geometry": [
+    { "lat": 44.4787461, "lon": 11.2843798 },
+    { "lat": 44.4794728, "lon": 11.2851619 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709926,
+  "bounds": {
+    "minlat": 44.4786412,
+    "minlon": 11.2842668,
+    "maxlat": 44.4787461,
+    "maxlon": 11.2843798
+  },
+  "geometry": [
+    { "lat": 44.4786412, "lon": 11.2842668 },
+    { "lat": 44.4787461, "lon": 11.2843798 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709927,
+  "bounds": {
+    "minlat": 44.4766385,
+    "minlon": 11.2820947,
+    "maxlat": 44.4767953,
+    "maxlon": 11.2822638
+  },
+  "geometry": [
+    { "lat": 44.4766385, "lon": 11.2820947 },
+    { "lat": 44.4767953, "lon": 11.2822638 }
+  ],
+  "tags": {
+    "boat": "no",
+    "layer": "-1",
+    "tunnel": "yes",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 531709928,
+  "bounds": {
+    "minlat": 44.4767953,
+    "minlon": 11.2822638,
+    "maxlat": 44.4770335,
+    "maxlon": 11.2825462
+  },
+  "geometry": [
+    { "lat": 44.4767953, "lon": 11.2822638 },
+    { "lat": 44.4770335, "lon": 11.2825462 }
+  ],
+  "tags": {
+    "boat": "no",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 1228295692,
+  "bounds": {
+    "minlat": 44.4776746,
+    "minlon": 11.2833138,
+    "maxlat": 44.4777514,
+    "maxlon": 11.2834058
+  },
+  "geometry": [
+    { "lat": 44.4776746, "lon": 11.2833138 },
+    { "lat": 44.4777037, "lon": 11.2833487 },
+    { "lat": 44.4777514, "lon": 11.2834058 }
+  ],
+  "tags": {
+    "boat": "no",
+    "layer": "-1",
+    "tunnel": "culvert",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 1228295693,
+  "bounds": {
+    "minlat": 44.4770335,
+    "minlon": 11.2825462,
+    "maxlat": 44.4771136,
+    "maxlon": 11.2826421
+  },
+  "geometry": [
+    { "lat": 44.4770335, "lon": 11.2825462 },
+    { "lat": 44.4771136, "lon": 11.2826421 }
+  ],
+  "tags": {
+    "boat": "no",
+    "layer": "-1",
+    "tunnel": "culvert",
+    "waterway": "canal",
+    "width": "4"
+  }
+},
+{
+  "type": "way",
+  "id": 26143225,
+  "bounds": {
+    "minlat": 44.4796015,
+    "minlon": 11.2851268,
+    "maxlat": 44.4847331,
+    "maxlon": 11.2870129
+  },
+  "geometry": [
+    { "lat": 44.4796015, "lon": 11.2852163 },
+    { "lat": 44.4797119, "lon": 11.2851847 },
+    { "lat": 44.4798065, "lon": 11.2851697 },
+    { "lat": 44.4798984, "lon": 11.2851525 },
+    { "lat": 44.4800086, "lon": 11.2851268 },
+    { "lat": 44.4801249, "lon": 11.2851268 },
+    { "lat": 44.4802719, "lon": 11.2851268 },
+    { "lat": 44.4804434, "lon": 11.2851611 },
+    { "lat": 44.4806577, "lon": 11.2852298 },
+    { "lat": 44.4808659, "lon": 11.2853414 },
+    { "lat": 44.4810563, "lon": 11.2854189 },
+    { "lat": 44.4812456, "lon": 11.2854959 },
+    { "lat": 44.4815457, "lon": 11.2855817 },
+    { "lat": 44.4817233, "lon": 11.2856418 },
+    { "lat": 44.4818683, "lon": 11.2856614 },
+    { "lat": 44.4819131, "lon": 11.2856675 },
+    { "lat": 44.4823418, "lon": 11.2856675 },
+    { "lat": 44.4827704, "lon": 11.2856675 },
+    { "lat": 44.4831296, "lon": 11.2857487 },
+    { "lat": 44.4834297, "lon": 11.2858306 },
+    { "lat": 44.4836890, "lon": 11.2860194 },
+    { "lat": 44.4839645, "lon": 11.2863284 },
+    { "lat": 44.4841421, "lon": 11.2865001 },
+    { "lat": 44.4844850, "lon": 11.2868005 },
+    { "lat": 44.4847331, "lon": 11.2870129 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709916,
+  "bounds": {
+    "minlat": 44.4875075,
+    "minlon": 11.2838680,
+    "maxlat": 44.4883671,
+    "maxlon": 11.2879661
+  },
+  "geometry": [
+    { "lat": 44.4880899, "lon": 11.2879661 },
+    { "lat": 44.4881297, "lon": 11.2878970 },
+    { "lat": 44.4881553, "lon": 11.2878044 },
+    { "lat": 44.4883671, "lon": 11.2861836 },
+    { "lat": 44.4883635, "lon": 11.2860685 },
+    { "lat": 44.4883316, "lon": 11.2859671 },
+    { "lat": 44.4882150, "lon": 11.2858100 },
+    { "lat": 44.4879444, "lon": 11.2854796 },
+    { "lat": 44.4878896, "lon": 11.2854011 },
+    { "lat": 44.4878140, "lon": 11.2852537 },
+    { "lat": 44.4877038, "lon": 11.2847302 },
+    { "lat": 44.4875075, "lon": 11.2838680 }
+  ],
+  "tags": {
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 540984639,
+  "bounds": {
+    "minlat": 44.4889103,
+    "minlon": 11.2904625,
+    "maxlat": 44.4924479,
+    "maxlon": 11.3017080
+  },
+  "geometry": [
+    { "lat": 44.4889103, "lon": 11.2904625 },
+    { "lat": 44.4889175, "lon": 11.2905031 },
+    { "lat": 44.4890546, "lon": 11.2910923 },
+    { "lat": 44.4891630, "lon": 11.2915890 },
+    { "lat": 44.4893981, "lon": 11.2926384 },
+    { "lat": 44.4895732, "lon": 11.2934392 },
+    { "lat": 44.4897150, "lon": 11.2942153 },
+    { "lat": 44.4898102, "lon": 11.2946076 },
+    { "lat": 44.4899970, "lon": 11.2953835 },
+    { "lat": 44.4900331, "lon": 11.2954931 },
+    { "lat": 44.4905612, "lon": 11.2968327 },
+    { "lat": 44.4910814, "lon": 11.2981647 },
+    { "lat": 44.4924479, "lon": 11.3017080 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 23777151,
+  "bounds": {
+    "minlat": 44.4878327,
+    "minlon": 11.2880286,
+    "maxlat": 44.4879211,
+    "maxlon": 11.2880359
+  },
+  "geometry": [
+    { "lat": 44.4878327, "lon": 11.2880359 },
+    { "lat": 44.4879211, "lon": 11.2880286 }
+  ],
+  "tags": {
+    "intermittent": "no",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 28771615,
+  "bounds": {
+    "minlat": 44.4885078,
+    "minlon": 11.2886049,
+    "maxlat": 44.4886501,
+    "maxlon": 11.2890014
+  },
+  "geometry": [
+    { "lat": 44.4885078, "lon": 11.2886049 },
+    { "lat": 44.4886040, "lon": 11.2888620 },
+    { "lat": 44.4886501, "lon": 11.2890014 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 443828863,
+  "bounds": {
+    "minlat": 44.4882007,
+    "minlon": 11.2883309,
+    "maxlat": 44.4885078,
+    "maxlon": 11.2886049
+  },
+  "geometry": [
+    { "lat": 44.4882007, "lon": 11.2883309 },
+    { "lat": 44.4882453, "lon": 11.2884217 },
+    { "lat": 44.4884580, "lon": 11.2885479 },
+    { "lat": 44.4885078, "lon": 11.2886049 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709918,
+  "bounds": {
+    "minlat": 44.4879211,
+    "minlon": 11.2879661,
+    "maxlat": 44.4880899,
+    "maxlon": 11.2880286
+  },
+  "geometry": [
+    { "lat": 44.4879211, "lon": 11.2880286 },
+    { "lat": 44.4880212, "lon": 11.2880065 },
+    { "lat": 44.4880899, "lon": 11.2879661 }
+  ],
+  "tags": {
+    "intermittent": "no",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709920,
+  "bounds": {
+    "minlat": 44.4886501,
+    "minlon": 11.2890014,
+    "maxlat": 44.4888410,
+    "maxlon": 11.2900305
+  },
+  "geometry": [
+    { "lat": 44.4886501, "lon": 11.2890014 },
+    { "lat": 44.4887051, "lon": 11.2893818 },
+    { "lat": 44.4888124, "lon": 11.2898872 },
+    { "lat": 44.4888410, "lon": 11.2900305 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709921,
+  "bounds": {
+    "minlat": 44.4863996,
+    "minlon": 11.2873388,
+    "maxlat": 44.4878975,
+    "maxlon": 11.2881399
+  },
+  "geometry": [
+    { "lat": 44.4863996, "lon": 11.2873388 },
+    { "lat": 44.4866317, "lon": 11.2873922 },
+    { "lat": 44.4867939, "lon": 11.2874485 },
+    { "lat": 44.4871392, "lon": 11.2875452 },
+    { "lat": 44.4876083, "lon": 11.2877135 },
+    { "lat": 44.4878262, "lon": 11.2880256 },
+    { "lat": 44.4878292, "lon": 11.2880303 },
+    { "lat": 44.4878327, "lon": 11.2880359 },
+    { "lat": 44.4878975, "lon": 11.2881399 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709922,
+  "bounds": {
+    "minlat": 44.4862646,
+    "minlon": 11.2873388,
+    "maxlat": 44.4863996,
+    "maxlon": 11.2873410
+  },
+  "geometry": [
+    { "lat": 44.4862646, "lon": 11.2873410 },
+    { "lat": 44.4863996, "lon": 11.2873388 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709923,
+  "bounds": {
+    "minlat": 44.4848376,
+    "minlon": 11.2870891,
+    "maxlat": 44.4862646,
+    "maxlon": 11.2873410
+  },
+  "geometry": [
+    { "lat": 44.4848376, "lon": 11.2870891 },
+    { "lat": 44.4851525, "lon": 11.2871438 },
+    { "lat": 44.4854036, "lon": 11.2871781 },
+    { "lat": 44.4862646, "lon": 11.2873410 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 531709924,
+  "bounds": {
+    "minlat": 44.4847331,
+    "minlon": 11.2870129,
+    "maxlat": 44.4848376,
+    "maxlon": 11.2870891
+  },
+  "geometry": [
+    { "lat": 44.4847331, "lon": 11.2870129 },
+    { "lat": 44.4848376, "lon": 11.2870891 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 540984642,
+  "bounds": {
+    "minlat": 44.4888410,
+    "minlon": 11.2900305,
+    "maxlat": 44.4889103,
+    "maxlon": 11.2904625
+  },
+  "geometry": [
+    { "lat": 44.4888410, "lon": 11.2900305 },
+    { "lat": 44.4888439, "lon": 11.2900474 },
+    { "lat": 44.4888460, "lon": 11.2900602 },
+    { "lat": 44.4889079, "lon": 11.2904434 },
+    { "lat": 44.4889103, "lon": 11.2904625 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "yes",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1296351708,
+  "bounds": {
+    "minlat": 44.4878975,
+    "minlon": 11.2881399,
+    "maxlat": 44.4882007,
+    "maxlon": 11.2883309
+  },
+  "geometry": [
+    { "lat": 44.4878975, "lon": 11.2881399 },
+    { "lat": 44.4881613, "lon": 11.2882587 },
+    { "lat": 44.4881954, "lon": 11.2883235 },
+    { "lat": 44.4882007, "lon": 11.2883309 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 304157651,
+  "bounds": {
+    "minlat": 44.4924479,
+    "minlon": 11.3017080,
+    "maxlat": 44.4925665,
+    "maxlon": 11.3020157
+  },
+  "geometry": [
+    { "lat": 44.4924479, "lon": 11.3017080 },
+    { "lat": 44.4924949, "lon": 11.3018299 },
+    { "lat": 44.4925665, "lon": 11.3020157 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 717896492,
+  "bounds": {
+    "minlat": 44.4956133,
+    "minlon": 11.3104988,
+    "maxlat": 44.4956591,
+    "maxlon": 11.3106808
+  },
+  "geometry": [
+    { "lat": 44.4956133, "lon": 11.3104988 },
+    { "lat": 44.4956406, "lon": 11.3106072 },
+    { "lat": 44.4956591, "lon": 11.3106808 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 304157652,
+  "bounds": {
+    "minlat": 44.4925665,
+    "minlon": 11.3020157,
+    "maxlat": 44.4956133,
+    "maxlon": 11.3104988
+  },
+  "geometry": [
+    { "lat": 44.4925665, "lon": 11.3020157 },
+    { "lat": 44.4928330, "lon": 11.3026851 },
+    { "lat": 44.4930957, "lon": 11.3034991 },
+    { "lat": 44.4936387, "lon": 11.3049460 },
+    { "lat": 44.4944843, "lon": 11.3073031 },
+    { "lat": 44.4949318, "lon": 11.3082270 },
+    { "lat": 44.4951638, "lon": 11.3087014 },
+    { "lat": 44.4952973, "lon": 11.3089980 },
+    { "lat": 44.4953246, "lon": 11.3090981 },
+    { "lat": 44.4956133, "lon": 11.3104988 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 717896494,
+  "bounds": {
+    "minlat": 44.4956591,
+    "minlon": 11.3106808,
+    "maxlat": 44.4959783,
+    "maxlon": 11.3122902
+  },
+  "geometry": [
+    { "lat": 44.4956591, "lon": 11.3106808 },
+    { "lat": 44.4958270, "lon": 11.3114621 },
+    { "lat": 44.4959783, "lon": 11.3122902 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 429510050,
+  "bounds": {
+    "minlat": 44.4959783,
+    "minlon": 11.3122902,
+    "maxlat": 44.4972189,
+    "maxlon": 11.3230846
+  },
+  "geometry": [
+    { "lat": 44.4959783, "lon": 11.3122902 },
+    { "lat": 44.4960125, "lon": 11.3126367 },
+    { "lat": 44.4960868, "lon": 11.3134718 },
+    { "lat": 44.4961890, "lon": 11.3144853 },
+    { "lat": 44.4963742, "lon": 11.3159433 },
+    { "lat": 44.4964358, "lon": 11.3164686 },
+    { "lat": 44.4969610, "lon": 11.3189904 },
+    { "lat": 44.4971379, "lon": 11.3199009 },
+    { "lat": 44.4971636, "lon": 11.3200730 },
+    { "lat": 44.4972061, "lon": 11.3204180 },
+    { "lat": 44.4972150, "lon": 11.3205050 },
+    { "lat": 44.4972189, "lon": 11.3205865 },
+    { "lat": 44.4972166, "lon": 11.3206768 },
+    { "lat": 44.4972108, "lon": 11.3208074 },
+    { "lat": 44.4971642, "lon": 11.3218988 },
+    { "lat": 44.4971521, "lon": 11.3222265 },
+    { "lat": 44.4971150, "lon": 11.3230846 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1170053817,
+  "bounds": {
+    "minlat": 44.4969687,
+    "minlon": 11.3234048,
+    "maxlat": 44.4971273,
+    "maxlon": 11.3277670
+  },
+  "geometry": [
+    { "lat": 44.4971055, "lon": 11.3234048 },
+    { "lat": 44.4969827, "lon": 11.3261657 },
+    { "lat": 44.4969687, "lon": 11.3264740 },
+    { "lat": 44.4969698, "lon": 11.3265819 },
+    { "lat": 44.4969728, "lon": 11.3266619 },
+    { "lat": 44.4969799, "lon": 11.3267551 },
+    { "lat": 44.4969896, "lon": 11.3268718 },
+    { "lat": 44.4971016, "lon": 11.3276397 },
+    { "lat": 44.4971167, "lon": 11.3277188 },
+    { "lat": 44.4971273, "lon": 11.3277670 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1170053818,
+  "bounds": {
+    "minlat": 44.4971055,
+    "minlon": 11.3230846,
+    "maxlat": 44.4971150,
+    "maxlon": 11.3234048
+  },
+  "geometry": [
+    { "lat": 44.4971150, "lon": 11.3230846 },
+    { "lat": 44.4971055, "lon": 11.3234048 }
+  ],
+  "tags": {
+    "layer": "-2",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 260898976,
+  "bounds": {
+    "minlat": 44.4971854,
+    "minlon": 11.3280693,
+    "maxlat": 44.4986472,
+    "maxlon": 11.3330752
+  },
+  "geometry": [
+    { "lat": 44.4971854, "lon": 11.3280693 },
+    { "lat": 44.4971930, "lon": 11.3281046 },
+    { "lat": 44.4972019, "lon": 11.3281396 },
+    { "lat": 44.4973565, "lon": 11.3288104 },
+    { "lat": 44.4973853, "lon": 11.3289531 },
+    { "lat": 44.4974150, "lon": 11.3291422 },
+    { "lat": 44.4975198, "lon": 11.3298067 },
+    { "lat": 44.4976480, "lon": 11.3306069 },
+    { "lat": 44.4976661, "lon": 11.3306856 },
+    { "lat": 44.4976960, "lon": 11.3307854 },
+    { "lat": 44.4977186, "lon": 11.3308320 },
+    { "lat": 44.4977533, "lon": 11.3308905 },
+    { "lat": 44.4978431, "lon": 11.3309980 },
+    { "lat": 44.4978957, "lon": 11.3310691 },
+    { "lat": 44.4979274, "lon": 11.3311183 },
+    { "lat": 44.4979537, "lon": 11.3311649 },
+    { "lat": 44.4979783, "lon": 11.3312141 },
+    { "lat": 44.4984878, "lon": 11.3323056 },
+    { "lat": 44.4985979, "lon": 11.3325322 },
+    { "lat": 44.4986207, "lon": 11.3325839 },
+    { "lat": 44.4986336, "lon": 11.3326211 },
+    { "lat": 44.4986415, "lon": 11.3326534 },
+    { "lat": 44.4986458, "lon": 11.3326832 },
+    { "lat": 44.4986472, "lon": 11.3327103 },
+    { "lat": 44.4986465, "lon": 11.3327511 },
+    { "lat": 44.4986434, "lon": 11.3328074 },
+    { "lat": 44.4986272, "lon": 11.3329679 },
+    { "lat": 44.4986141, "lon": 11.3330752 }
+  ],
+  "tags": {
+    "intermittent": "no",
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "usage": "transmission",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 267416310,
+  "bounds": {
+    "minlat": 44.4989493,
+    "minlon": 11.3360796,
+    "maxlat": 44.5025213,
+    "maxlon": 11.3380591
+  },
+  "geometry": [
+    { "lat": 44.4989493, "lon": 11.3378539 },
+    { "lat": 44.4989648, "lon": 11.3378759 },
+    { "lat": 44.4989808, "lon": 11.3378887 },
+    { "lat": 44.4990167, "lon": 11.3379059 },
+    { "lat": 44.4990413, "lon": 11.3379134 },
+    { "lat": 44.4990609, "lon": 11.3379166 },
+    { "lat": 44.4990923, "lon": 11.3379172 },
+    { "lat": 44.4995841, "lon": 11.3378825 },
+    { "lat": 44.4996258, "lon": 11.3378831 },
+    { "lat": 44.4996643, "lon": 11.3378858 },
+    { "lat": 44.4997068, "lon": 11.3378907 },
+    { "lat": 44.4997478, "lon": 11.3378958 },
+    { "lat": 44.4998332, "lon": 11.3379179 },
+    { "lat": 44.4998773, "lon": 11.3379309 },
+    { "lat": 44.4999085, "lon": 11.3379422 },
+    { "lat": 44.4999628, "lon": 11.3379628 },
+    { "lat": 44.5000132, "lon": 11.3379806 },
+    { "lat": 44.5000418, "lon": 11.3379884 },
+    { "lat": 44.5002453, "lon": 11.3380395 },
+    { "lat": 44.5002638, "lon": 11.3380427 },
+    { "lat": 44.5008305, "lon": 11.3380591 },
+    { "lat": 44.5008626, "lon": 11.3380543 },
+    { "lat": 44.5008934, "lon": 11.3380329 },
+    { "lat": 44.5010171, "lon": 11.3378649 },
+    { "lat": 44.5012404, "lon": 11.3376024 },
+    { "lat": 44.5014327, "lon": 11.3373847 },
+    { "lat": 44.5014532, "lon": 11.3373601 },
+    { "lat": 44.5015494, "lon": 11.3372254 },
+    { "lat": 44.5018013, "lon": 11.3368524 },
+    { "lat": 44.5019805, "lon": 11.3366043 },
+    { "lat": 44.5020286, "lon": 11.3365530 },
+    { "lat": 44.5022064, "lon": 11.3364221 },
+    { "lat": 44.5023202, "lon": 11.3363285 },
+    { "lat": 44.5023756, "lon": 11.3362775 },
+    { "lat": 44.5024241, "lon": 11.3362297 },
+    { "lat": 44.5024763, "lon": 11.3361563 },
+    { "lat": 44.5025213, "lon": 11.3360796 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale Cavaticcio",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 612930407,
+  "bounds": {
+    "minlat": 44.4988776,
+    "minlon": 11.3374726,
+    "maxlat": 44.4989545,
+    "maxlon": 11.3378935
+  },
+  "geometry": [
+    { "lat": 44.4988776, "lon": 11.3374726 },
+    { "lat": 44.4989493, "lon": 11.3378539 },
+    { "lat": 44.4989545, "lon": 11.3378935 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 260898975,
+  "bounds": {
+    "minlat": 44.4971273,
+    "minlon": 11.3277670,
+    "maxlat": 44.4971427,
+    "maxlon": 11.3278413
+  },
+  "geometry": [
+    { "lat": 44.4971273, "lon": 11.3277670 },
+    { "lat": 44.4971427, "lon": 11.3278413 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 845523925,
+  "bounds": {
+    "minlat": 44.4971587,
+    "minlon": 11.3279247,
+    "maxlat": 44.4971854,
+    "maxlon": 11.3280693
+  },
+  "geometry": [
+    { "lat": 44.4971587, "lon": 11.3279247 },
+    { "lat": 44.4971785, "lon": 11.3280337 },
+    { "lat": 44.4971854, "lon": 11.3280693 }
+  ],
+  "tags": {
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 845523926,
+  "bounds": {
+    "minlat": 44.4971427,
+    "minlon": 11.3278413,
+    "maxlat": 44.4971587,
+    "maxlon": 11.3279247
+  },
+  "geometry": [
+    { "lat": 44.4971427, "lon": 11.3278413 },
+    { "lat": 44.4971587, "lon": 11.3279247 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 612930403,
+  "bounds": {
+    "minlat": 44.4988598,
+    "minlon": 11.3373660,
+    "maxlat": 44.4988776,
+    "maxlon": 11.3374726
+  },
+  "geometry": [
+    { "lat": 44.4988598, "lon": 11.3373660 },
+    { "lat": 44.4988776, "lon": 11.3374726 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 612930410,
+  "bounds": {
+    "minlat": 44.4988074,
+    "minlon": 11.3373557,
+    "maxlat": 44.4989078,
+    "maxlon": 11.3374911
+  },
+  "geometry": [
+    { "lat": 44.4988881, "lon": 11.3373557 },
+    { "lat": 44.4988598, "lon": 11.3373660 },
+    { "lat": 44.4988074, "lon": 11.3373852 },
+    { "lat": 44.4988271, "lon": 11.3374911 },
+    { "lat": 44.4988776, "lon": 11.3374726 },
+    { "lat": 44.4989078, "lon": 11.3374616 },
+    { "lat": 44.4988881, "lon": 11.3373557 }
+  ],
+  "tags": {
+    "description": "sgrigliatore per i rifiuti del Canale di Reno",
+    "lock": "yes",
+    "name": "Sgrigliatore",
+    "natural": "water",
+    "start_date": "1992",
+    "waterway": "weir",
+    "wikimedia_commons": "File:Canale_di_Reno_-_Alimentazioni_dei_filatoi.jpg"
+  }
+},
+{
+  "type": "way",
+  "id": 1274908391,
+  "bounds": {
+    "minlat": 44.4982816,
+    "minlon": 11.3348027,
+    "maxlat": 44.4988598,
+    "maxlon": 11.3373660
+  },
+  "geometry": [
+    { "lat": 44.4982816, "lon": 11.3348027 },
+    { "lat": 44.4982909, "lon": 11.3348700 },
+    { "lat": 44.4983022, "lon": 11.3349351 },
+    { "lat": 44.4983149, "lon": 11.3349955 },
+    { "lat": 44.4983309, "lon": 11.3350547 },
+    { "lat": 44.4983557, "lon": 11.3351459 },
+    { "lat": 44.4985164, "lon": 11.3356248 },
+    { "lat": 44.4985313, "lon": 11.3356746 },
+    { "lat": 44.4985435, "lon": 11.3357221 },
+    { "lat": 44.4988598, "lon": 11.3373660 }
+  ],
+  "tags": {
+    "intermittent": "no",
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "usage": "transmission",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1274908392,
+  "bounds": {
+    "minlat": 44.4982740,
+    "minlon": 11.3343362,
+    "maxlat": 44.4983519,
+    "maxlon": 11.3348027
+  },
+  "geometry": [
+    { "lat": 44.4983519, "lon": 11.3343362 },
+    { "lat": 44.4983002, "lon": 11.3345427 },
+    { "lat": 44.4982868, "lon": 11.3346050 },
+    { "lat": 44.4982797, "lon": 11.3346483 },
+    { "lat": 44.4982762, "lon": 11.3346730 },
+    { "lat": 44.4982742, "lon": 11.3346932 },
+    { "lat": 44.4982740, "lon": 11.3347165 },
+    { "lat": 44.4982747, "lon": 11.3347376 },
+    { "lat": 44.4982816, "lon": 11.3348027 }
+  ],
+  "tags": {
+    "intermittent": "no",
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "usage": "transmission",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1444966373,
+  "bounds": {
+    "minlat": 44.4983519,
+    "minlon": 11.3342816,
+    "maxlat": 44.4983659,
+    "maxlon": 11.3343362
+  },
+  "geometry": [
+    { "lat": 44.4983659, "lon": 11.3342816 },
+    { "lat": 44.4983519, "lon": 11.3343362 }
+  ],
+  "tags": {
+    "covered": "yes",
+    "intermittent": "no",
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "usage": "transmission",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1444966374,
+  "bounds": {
+    "minlat": 44.4983659,
+    "minlon": 11.3330752,
+    "maxlat": 44.4986141,
+    "maxlon": 11.3342816
+  },
+  "geometry": [
+    { "lat": 44.4986141, "lon": 11.3330752 },
+    { "lat": 44.4985215, "lon": 11.3336785 },
+    { "lat": 44.4985108, "lon": 11.3337457 },
+    { "lat": 44.4984974, "lon": 11.3338085 },
+    { "lat": 44.4984792, "lon": 11.3338777 },
+    { "lat": 44.4983659, "lon": 11.3342816 }
+  ],
+  "tags": {
+    "intermittent": "no",
+    "layer": "-1",
+    "name": "Canale di Reno",
+    "tunnel": "culvert",
+    "usage": "transmission",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 32243023,
+  "bounds": {
+    "minlat": 44.4985710,
+    "minlon": 11.3440723,
+    "maxlat": 44.4987649,
+    "maxlon": 11.3451523
+  },
+  "geometry": [
+    { "lat": 44.4987649, "lon": 11.3440723 },
+    { "lat": 44.4987177, "lon": 11.3444495 },
+    { "lat": 44.4986787, "lon": 11.3446641 },
+    { "lat": 44.4985990, "lon": 11.3450412 },
+    { "lat": 44.4985710, "lon": 11.3451523 }
+  ],
+  "tags": {
+    "name": "Canale delle Moline",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 268586075,
+  "bounds": {
+    "minlat": 44.5001402,
+    "minlon": 11.3456698,
+    "maxlat": 44.5040290,
+    "maxlon": 11.3487896
+  },
+  "geometry": [
+    { "lat": 44.5001402, "lon": 11.3474291 },
+    { "lat": 44.5007686, "lon": 11.3477305 },
+    { "lat": 44.5015072, "lon": 11.3480497 },
+    { "lat": 44.5021994, "lon": 11.3483688 },
+    { "lat": 44.5028312, "lon": 11.3487075 },
+    { "lat": 44.5033772, "lon": 11.3487896 },
+    { "lat": 44.5034143, "lon": 11.3487877 },
+    { "lat": 44.5034631, "lon": 11.3486819 },
+    { "lat": 44.5035550, "lon": 11.3479795 },
+    { "lat": 44.5036244, "lon": 11.3475719 },
+    { "lat": 44.5037988, "lon": 11.3466589 },
+    { "lat": 44.5040290, "lon": 11.3456698 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 30959770,
+  "bounds": {
+    "minlat": 44.4988218,
+    "minlon": 11.3424733,
+    "maxlat": 44.4988434,
+    "maxlon": 11.3433526
+  },
+  "geometry": [
+    { "lat": 44.4988372, "lon": 11.3424733 },
+    { "lat": 44.4988434, "lon": 11.3429185 },
+    { "lat": 44.4988218, "lon": 11.3433526 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 32243014,
+  "bounds": {
+    "minlat": 44.4987649,
+    "minlon": 11.3434608,
+    "maxlat": 44.4988135,
+    "maxlon": 11.3440723
+  },
+  "geometry": [
+    { "lat": 44.4988135, "lon": 11.3434608 },
+    { "lat": 44.4987689, "lon": 11.3440349 },
+    { "lat": 44.4987649, "lon": 11.3440723 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 396479851,
+  "bounds": {
+    "minlat": 44.4987047,
+    "minlon": 11.3378935,
+    "maxlat": 44.4989749,
+    "maxlon": 11.3424733
+  },
+  "geometry": [
+    { "lat": 44.4989545, "lon": 11.3378935 },
+    { "lat": 44.4989591, "lon": 11.3379502 },
+    { "lat": 44.4989606, "lon": 11.3379989 },
+    { "lat": 44.4989728, "lon": 11.3382411 },
+    { "lat": 44.4989749, "lon": 11.3383922 },
+    { "lat": 44.4989641, "lon": 11.3392822 },
+    { "lat": 44.4988159, "lon": 11.3404747 },
+    { "lat": 44.4987463, "lon": 11.3411993 },
+    { "lat": 44.4987047, "lon": 11.3416745 },
+    { "lat": 44.4987124, "lon": 11.3417129 },
+    { "lat": 44.4987949, "lon": 11.3421253 },
+    { "lat": 44.4988372, "lon": 11.3424733 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1107585199,
+  "bounds": {
+    "minlat": 44.4988135,
+    "minlon": 11.3433526,
+    "maxlat": 44.4988218,
+    "maxlon": 11.3434608
+  },
+  "geometry": [
+    { "lat": 44.4988218, "lon": 11.3433526 },
+    { "lat": 44.4988135, "lon": 11.3434608 }
+  ],
+  "tags": {
+    "name": "Canale delle Moline",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 32243037,
+  "bounds": {
+    "minlat": 44.4985202,
+    "minlon": 11.3451523,
+    "maxlat": 44.4985710,
+    "maxlon": 11.3453889
+  },
+  "geometry": [
+    { "lat": 44.4985710, "lon": 11.3451523 },
+    { "lat": 44.4985202, "lon": 11.3453889 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 32243043,
+  "bounds": {
+    "minlat": 44.4986003,
+    "minlon": 11.3467099,
+    "maxlat": 44.4990221,
+    "maxlon": 11.3469143
+  },
+  "geometry": [
+    { "lat": 44.4986003, "lon": 11.3467099 },
+    { "lat": 44.4990221, "lon": 11.3469143 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 32243047,
+  "bounds": {
+    "minlat": 44.4990221,
+    "minlon": 11.3469143,
+    "maxlat": 44.5001402,
+    "maxlon": 11.3474291
+  },
+  "geometry": [
+    { "lat": 44.4990221, "lon": 11.3469143 },
+    { "lat": 44.5001402, "lon": 11.3474291 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 39216792,
+  "bounds": {
+    "minlat": 44.4983918,
+    "minlon": 11.3453889,
+    "maxlat": 44.4985202,
+    "maxlon": 11.3462833
+  },
+  "geometry": [
+    { "lat": 44.4985202, "lon": 11.3453889 },
+    { "lat": 44.4984650, "lon": 11.3458503 },
+    { "lat": 44.4984207, "lon": 11.3461276 },
+    { "lat": 44.4983918, "lon": 11.3462833 }
+  ],
+  "tags": {
+    "name": "Canale delle Moline",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1107586236,
+  "bounds": {
+    "minlat": 44.4983638,
+    "minlon": 11.3462833,
+    "maxlat": 44.4983918,
+    "maxlon": 11.3465465
+  },
+  "geometry": [
+    { "lat": 44.4983918, "lon": 11.3462833 },
+    { "lat": 44.4983862, "lon": 11.3463581 },
+    { "lat": 44.4983638, "lon": 11.3465465 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1107586237,
+  "bounds": {
+    "minlat": 44.4983619,
+    "minlon": 11.3465465,
+    "maxlat": 44.4983874,
+    "maxlon": 11.3465891
+  },
+  "geometry": [
+    { "lat": 44.4983638, "lon": 11.3465465 },
+    { "lat": 44.4983619, "lon": 11.3465752 },
+    { "lat": 44.4983874, "lon": 11.3465891 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1107586238,
+  "bounds": {
+    "minlat": 44.4983874,
+    "minlon": 11.3465891,
+    "maxlat": 44.4986003,
+    "maxlon": 11.3467099
+  },
+  "geometry": [
+    { "lat": 44.4983874, "lon": 11.3465891 },
+    { "lat": 44.4984785, "lon": 11.3466412 },
+    { "lat": 44.4986003, "lon": 11.3467099 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 151492336,
+  "bounds": {
+    "minlat": 44.5058822,
+    "minlon": 11.3328362,
+    "maxlat": 44.5066749,
+    "maxlon": 11.3331465
+  },
+  "geometry": [
+    { "lat": 44.5058822, "lon": 11.3331465 },
+    { "lat": 44.5060029, "lon": 11.3330910 },
+    { "lat": 44.5062291, "lon": 11.3329867 },
+    { "lat": 44.5064778, "lon": 11.3328892 },
+    { "lat": 44.5065378, "lon": 11.3328675 },
+    { "lat": 44.5066034, "lon": 11.3328529 },
+    { "lat": 44.5066749, "lon": 11.3328362 }
+  ],
+  "tags": {
+    "name": "Navile",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 152499447,
+  "bounds": {
+    "minlat": 44.5066749,
+    "minlon": 11.3325319,
+    "maxlat": 44.5078622,
+    "maxlon": 11.3328362
+  },
+  "geometry": [
+    { "lat": 44.5066749, "lon": 11.3328362 },
+    { "lat": 44.5073253, "lon": 11.3326849 },
+    { "lat": 44.5076726, "lon": 11.3326000 },
+    { "lat": 44.5077759, "lon": 11.3325718 },
+    { "lat": 44.5078307, "lon": 11.3325493 },
+    { "lat": 44.5078622, "lon": 11.3325319 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Navile",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 155477716,
+  "bounds": {
+    "minlat": 44.5065071,
+    "minlon": 11.3328529,
+    "maxlat": 44.5066034,
+    "maxlon": 11.3330740
+  },
+  "geometry": [
+    { "lat": 44.5065071, "lon": 11.3330740 },
+    { "lat": 44.5065362, "lon": 11.3329821 },
+    { "lat": 44.5065611, "lon": 11.3329285 },
+    { "lat": 44.5065807, "lon": 11.3328857 },
+    { "lat": 44.5066034, "lon": 11.3328529 }
+  ],
+  "tags": {
+    "name": "Canale delle Moline",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 267404259,
+  "bounds": {
+    "minlat": 44.5029954,
+    "minlon": 11.3331465,
+    "maxlat": 44.5058822,
+    "maxlon": 11.3354883
+  },
+  "geometry": [
+    { "lat": 44.5029954, "lon": 11.3354883 },
+    { "lat": 44.5041579, "lon": 11.3343048 },
+    { "lat": 44.5044145, "lon": 11.3340295 },
+    { "lat": 44.5044771, "lon": 11.3339572 },
+    { "lat": 44.5045480, "lon": 11.3338875 },
+    { "lat": 44.5046377, "lon": 11.3338167 },
+    { "lat": 44.5047512, "lon": 11.3337405 },
+    { "lat": 44.5049641, "lon": 11.3336122 },
+    { "lat": 44.5050898, "lon": 11.3335417 },
+    { "lat": 44.5058822, "lon": 11.3331465 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale Navile",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 267416309,
+  "bounds": {
+    "minlat": 44.5025213,
+    "minlon": 11.3354883,
+    "maxlat": 44.5029954,
+    "maxlon": 11.3360796
+  },
+  "geometry": [
+    { "lat": 44.5025213, "lon": 11.3360796 },
+    { "lat": 44.5025488, "lon": 11.3360314 },
+    { "lat": 44.5025909, "lon": 11.3359552 },
+    { "lat": 44.5026108, "lon": 11.3359262 },
+    { "lat": 44.5026384, "lon": 11.3358911 },
+    { "lat": 44.5026497, "lon": 11.3358773 },
+    { "lat": 44.5027960, "lon": 11.3357015 },
+    { "lat": 44.5028802, "lon": 11.3356082 },
+    { "lat": 44.5029954, "lon": 11.3354883 }
+  ],
+  "tags": {
+    "name": "Canale Cavaticcio",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1460642032,
+  "bounds": {
+    "minlat": 44.5078622,
+    "minlon": 11.3321059,
+    "maxlat": 44.5087299,
+    "maxlon": 11.3325319
+  },
+  "geometry": [
+    { "lat": 44.5078622, "lon": 11.3325319 },
+    { "lat": 44.5079089, "lon": 11.3324800 },
+    { "lat": 44.5079633, "lon": 11.3324164 },
+    { "lat": 44.5080242, "lon": 11.3323619 },
+    { "lat": 44.5081291, "lon": 11.3322893 },
+    { "lat": 44.5083168, "lon": 11.3321531 },
+    { "lat": 44.5083829, "lon": 11.3321132 },
+    { "lat": 44.5084354, "lon": 11.3321065 },
+    { "lat": 44.5085435, "lon": 11.3321059 },
+    { "lat": 44.5086437, "lon": 11.3321166 },
+    { "lat": 44.5086989, "lon": 11.3321373 },
+    { "lat": 44.5087299, "lon": 11.3321455 }
+  ],
+  "tags": {
+    "boat": "no",
+    "name": "Canale Navile",
+    "name:eml": "Al Navíl",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 152499446,
+  "bounds": {
+    "minlat": 44.5088620,
+    "minlon": 11.3307972,
+    "maxlat": 44.5168490,
+    "maxlon": 11.3334867
+  },
+  "geometry": [
+    { "lat": 44.5088620, "lon": 11.3321804 },
+    { "lat": 44.5089912, "lon": 11.3322094 },
+    { "lat": 44.5091536, "lon": 11.3322551 },
+    { "lat": 44.5092820, "lon": 11.3322871 },
+    { "lat": 44.5093923, "lon": 11.3322860 },
+    { "lat": 44.5095019, "lon": 11.3322507 },
+    { "lat": 44.5095736, "lon": 11.3322170 },
+    { "lat": 44.5096410, "lon": 11.3321591 },
+    { "lat": 44.5097436, "lon": 11.3320028 },
+    { "lat": 44.5098872, "lon": 11.3317986 },
+    { "lat": 44.5100204, "lon": 11.3316319 },
+    { "lat": 44.5101243, "lon": 11.3315163 },
+    { "lat": 44.5102480, "lon": 11.3313936 },
+    { "lat": 44.5103328, "lon": 11.3313202 },
+    { "lat": 44.5104118, "lon": 11.3312603 },
+    { "lat": 44.5105235, "lon": 11.3311798 },
+    { "lat": 44.5107109, "lon": 11.3310406 },
+    { "lat": 44.5108736, "lon": 11.3309223 },
+    { "lat": 44.5109699, "lon": 11.3308662 },
+    { "lat": 44.5110590, "lon": 11.3308365 },
+    { "lat": 44.5111318, "lon": 11.3308190 },
+    { "lat": 44.5112107, "lon": 11.3308081 },
+    { "lat": 44.5112923, "lon": 11.3307972 },
+    { "lat": 44.5113690, "lon": 11.3308006 },
+    { "lat": 44.5114775, "lon": 11.3308263 },
+    { "lat": 44.5115702, "lon": 11.3308613 },
+    { "lat": 44.5116347, "lon": 11.3309140 },
+    { "lat": 44.5117267, "lon": 11.3310214 },
+    { "lat": 44.5118077, "lon": 11.3311403 },
+    { "lat": 44.5118678, "lon": 11.3312740 },
+    { "lat": 44.5119631, "lon": 11.3315092 },
+    { "lat": 44.5120249, "lon": 11.3316578 },
+    { "lat": 44.5121079, "lon": 11.3318039 },
+    { "lat": 44.5121626, "lon": 11.3319004 },
+    { "lat": 44.5122279, "lon": 11.3319871 },
+    { "lat": 44.5123374, "lon": 11.3320886 },
+    { "lat": 44.5124204, "lon": 11.3321406 },
+    { "lat": 44.5124619, "lon": 11.3321564 },
+    { "lat": 44.5125475, "lon": 11.3321827 },
+    { "lat": 44.5126623, "lon": 11.3322149 },
+    { "lat": 44.5127453, "lon": 11.3322471 },
+    { "lat": 44.5128336, "lon": 11.3322891 },
+    { "lat": 44.5129024, "lon": 11.3323139 },
+    { "lat": 44.5130490, "lon": 11.3323758 },
+    { "lat": 44.5132026, "lon": 11.3324649 },
+    { "lat": 44.5133350, "lon": 11.3325491 },
+    { "lat": 44.5134409, "lon": 11.3326036 },
+    { "lat": 44.5136192, "lon": 11.3326927 },
+    { "lat": 44.5137234, "lon": 11.3327546 },
+    { "lat": 44.5138329, "lon": 11.3328190 },
+    { "lat": 44.5139882, "lon": 11.3329032 },
+    { "lat": 44.5141315, "lon": 11.3329704 },
+    { "lat": 44.5143096, "lon": 11.3330691 },
+    { "lat": 44.5144914, "lon": 11.3331706 },
+    { "lat": 44.5147157, "lon": 11.3332969 },
+    { "lat": 44.5148451, "lon": 11.3333654 },
+    { "lat": 44.5150235, "lon": 11.3334348 },
+    { "lat": 44.5151012, "lon": 11.3334546 },
+    { "lat": 44.5152036, "lon": 11.3334669 },
+    { "lat": 44.5155593, "lon": 11.3334782 },
+    { "lat": 44.5157120, "lon": 11.3334867 },
+    { "lat": 44.5158674, "lon": 11.3334793 },
+    { "lat": 44.5161004, "lon": 11.3334546 },
+    { "lat": 44.5162153, "lon": 11.3334438 },
+    { "lat": 44.5163653, "lon": 11.3334298 },
+    { "lat": 44.5165559, "lon": 11.3334125 },
+    { "lat": 44.5168490, "lon": 11.3334100 }
+  ],
+  "tags": {
+    "boat": "no",
+    "name": "Canale Navile",
+    "name:eml": "Al Navíl",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 268587498,
+  "bounds": {
+    "minlat": 44.5042230,
+    "minlon": 11.3330740,
+    "maxlat": 44.5065071,
+    "maxlon": 11.3446284
+  },
+  "geometry": [
+    { "lat": 44.5042230, "lon": 11.3446284 },
+    { "lat": 44.5053735, "lon": 11.3372074 },
+    { "lat": 44.5054458, "lon": 11.3368620 },
+    { "lat": 44.5065071, "lon": 11.3330740 }
+  ],
+  "tags": {
+    "layer": "-2",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1460642031,
+  "bounds": {
+    "minlat": 44.5087299,
+    "minlon": 11.3321455,
+    "maxlat": 44.5088620,
+    "maxlon": 11.3321804
+  },
+  "geometry": [
+    { "lat": 44.5087299, "lon": 11.3321455 },
+    { "lat": 44.5088620, "lon": 11.3321804 }
+  ],
+  "tags": {
+    "boat": "no",
+    "layer": "-1",
+    "name": "Canale Navile",
+    "name:eml": "Al Navíl",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 253832991,
+  "bounds": {
+    "minlat": 44.5040290,
+    "minlon": 11.3455537,
+    "maxlat": 44.5040543,
+    "maxlon": 11.3456698
+  },
+  "geometry": [
+    { "lat": 44.5040290, "lon": 11.3456698 },
+    { "lat": 44.5040543, "lon": 11.3455537 }
+  ],
+  "tags": {
+    "name": "Canale delle Moline",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 253832992,
+  "bounds": {
+    "minlat": 44.5041496,
+    "minlon": 11.3448264,
+    "maxlat": 44.5041869,
+    "maxlon": 11.3450337
+  },
+  "geometry": [
+    { "lat": 44.5041496, "lon": 11.3450337 },
+    { "lat": 44.5041869, "lon": 11.3448264 }
+  ],
+  "tags": {
+    "name": "Canale delle Moline",
+    "waterway": "canal",
+    "wikipedia": "it:Canali di Bologna#Canale di Reno"
+  }
+},
+{
+  "type": "way",
+  "id": 267416308,
+  "bounds": {
+    "minlat": 44.5040543,
+    "minlon": 11.3450337,
+    "maxlat": 44.5041496,
+    "maxlon": 11.3455537
+  },
+  "geometry": [
+    { "lat": 44.5040543, "lon": 11.3455537 },
+    { "lat": 44.5041496, "lon": 11.3450337 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1173977325,
+  "bounds": {
+    "minlat": 44.5041936,
+    "minlon": 11.3446284,
+    "maxlat": 44.5042230,
+    "maxlon": 11.3447906
+  },
+  "geometry": [
+    { "lat": 44.5041936, "lon": 11.3447906 },
+    { "lat": 44.5042230, "lon": 11.3446284 }
+  ],
+  "tags": {
+    "name": "Canale delle Moline",
+    "waterway": "canal",
+    "wikipedia": "it:Canali di Bologna#Canale di Reno"
+  }
+},
+{
+  "type": "way",
+  "id": 1173977326,
+  "bounds": {
+    "minlat": 44.5041869,
+    "minlon": 11.3447906,
+    "maxlat": 44.5041936,
+    "maxlon": 11.3448264
+  },
+  "geometry": [
+    { "lat": 44.5041869, "lon": 11.3448264 },
+    { "lat": 44.5041936, "lon": 11.3447906 }
+  ],
+  "tags": {
+    "layer": "-1",
+    "name": "Canale delle Moline",
+    "tunnel": "culvert",
+    "waterway": "canal",
+    "wikipedia": "it:Canali di Bologna#Canale di Reno"
+  }
+},
+{
+  "type": "way",
+  "id": 152499439,
+  "bounds": {
+    "minlat": 44.5168490,
+    "minlon": 11.3334100,
+    "maxlat": 44.5172883,
+    "maxlon": 11.3334294
+  },
+  "geometry": [
+    { "lat": 44.5168490, "lon": 11.3334100 },
+    { "lat": 44.5172244, "lon": 11.3334208 },
+    { "lat": 44.5172666, "lon": 11.3334247 },
+    { "lat": 44.5172883, "lon": 11.3334294 }
+  ],
+  "tags": {
+    "boat": "no",
+    "layer": "-1",
+    "name": "Canale Navile",
+    "name:eml": "Al Navíl",
+    "tunnel": "culvert",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 152499443,
+  "bounds": {
+    "minlat": 44.5172883,
+    "minlon": 11.3334294,
+    "maxlat": 44.5205682,
+    "maxlon": 11.3345570
+  },
+  "geometry": [
+    { "lat": 44.5172883, "lon": 11.3334294 },
+    { "lat": 44.5173230, "lon": 11.3334388 },
+    { "lat": 44.5173561, "lon": 11.3334509 },
+    { "lat": 44.5174117, "lon": 11.3334774 },
+    { "lat": 44.5174650, "lon": 11.3335035 },
+    { "lat": 44.5174972, "lon": 11.3335244 },
+    { "lat": 44.5175260, "lon": 11.3335461 },
+    { "lat": 44.5175660, "lon": 11.3335816 },
+    { "lat": 44.5176525, "lon": 11.3336584 },
+    { "lat": 44.5177426, "lon": 11.3337450 },
+    { "lat": 44.5178025, "lon": 11.3338009 },
+    { "lat": 44.5178648, "lon": 11.3338552 },
+    { "lat": 44.5179036, "lon": 11.3338850 },
+    { "lat": 44.5179512, "lon": 11.3339136 },
+    { "lat": 44.5179914, "lon": 11.3339354 },
+    { "lat": 44.5180421, "lon": 11.3339538 },
+    { "lat": 44.5180903, "lon": 11.3339669 },
+    { "lat": 44.5181416, "lon": 11.3339755 },
+    { "lat": 44.5183556, "lon": 11.3340078 },
+    { "lat": 44.5184275, "lon": 11.3340213 },
+    { "lat": 44.5185284, "lon": 11.3340466 },
+    { "lat": 44.5186383, "lon": 11.3340812 },
+    { "lat": 44.5187062, "lon": 11.3341105 },
+    { "lat": 44.5188088, "lon": 11.3341573 },
+    { "lat": 44.5189376, "lon": 11.3342125 },
+    { "lat": 44.5190533, "lon": 11.3342450 },
+    { "lat": 44.5191539, "lon": 11.3342704 },
+    { "lat": 44.5192671, "lon": 11.3342903 },
+    { "lat": 44.5193857, "lon": 11.3343148 },
+    { "lat": 44.5194765, "lon": 11.3343284 },
+    { "lat": 44.5196036, "lon": 11.3343410 },
+    { "lat": 44.5197045, "lon": 11.3343529 },
+    { "lat": 44.5199754, "lon": 11.3343817 },
+    { "lat": 44.5200858, "lon": 11.3343969 },
+    { "lat": 44.5201587, "lon": 11.3343986 },
+    { "lat": 44.5202103, "lon": 11.3343964 },
+    { "lat": 44.5202639, "lon": 11.3343930 },
+    { "lat": 44.5202876, "lon": 11.3343930 },
+    { "lat": 44.5203169, "lon": 11.3344011 },
+    { "lat": 44.5204139, "lon": 11.3344602 },
+    { "lat": 44.5205529, "lon": 11.3345513 },
+    { "lat": 44.5205682, "lon": 11.3345570 }
+  ],
+  "tags": {
+    "boat": "no",
+    "name": "Canale Navile",
+    "name:eml": "Al Navíl",
+    "waterway": "canal"
+  }
+},
+{
+  "type": "way",
+  "id": 1233832828,
+  "bounds": {
+    "minlat": 44.5202632,
+    "minlon": 11.3343077,
+    "maxlat": 44.5202647,
+    "maxlon": 11.3344472
+  },
+  "geometry": [
+    { "lat": 44.5202632, "lon": 11.3344472 },
+    { "lat": 44.5202639, "lon": 11.3343930 },
+    { "lat": 44.5202641, "lon": 11.3343598 },
+    { "lat": 44.5202644, "lon": 11.3343397 },
+    { "lat": 44.5202647, "lon": 11.3343077 }
+  ],
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 1528626397,
+  "bounds": {
+    "minlat": 44.5204659,
+    "minlon": 11.3343889,
+    "maxlat": 44.5205526,
+    "maxlon": 11.3344708
+  },
+  "geometry": [
+    { "lat": 44.5205526, "lon": 11.3344708 },
+    { "lat": 44.5204659, "lon": 11.3343889 }
+  ],
+  "tags": {
+    "waterway": "weir"
+  }
+},
+{
+  "type": "way",
+  "id": 1528800616,
+  "bounds": {
+    "minlat": 44.5203917,
+    "minlon": 11.3343688,
+    "maxlat": 44.5204430,
+    "maxlon": 11.3345297
+  },
+  "geometry": [
+    { "lat": 44.5203917, "lon": 11.3345297 },
+    { "lat": 44.5204139, "lon": 11.3344602 },
+    { "lat": 44.5204285, "lon": 11.3344142 },
+    { "lat": 44.5204430, "lon": 11.3343688 }
+  ],
+  "tags": {
+    "waterway": "weir"
+  }
+}
+
+  ]
+}

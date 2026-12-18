@@ -41,7 +41,7 @@ SENZA_NOME = "corso d'acqua senza nome"
 
 def parametri(**sovrascritti) -> dict:
     """Parametri della sezione [salti] di regole.toml (con i valori predefiniti della proposta)."""
-    p = {"L_max_m": 2000.0, "H_min_m": 3.0, "H_min_A_m": 1.0, "gradino_min_m": 1.0, "gradino_max_lunghezza_m": 50.0,
+    p = {"L_max_m": 2000.0, "H_min_m": 5.0, "H_min_A_m": 1.0, "gradino_min_m": 1.0, "gradino_max_lunghezza_m": 50.0,
          "gradino_finestra_fondo_m": 500.0, "raggio_sbarramento_m": 200.0, "rendimento_ordine": 0.8,
          "passo_profilo_fine_m": 2.0}
     p.update(sezione("salti"))

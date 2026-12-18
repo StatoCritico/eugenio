@@ -5,7 +5,9 @@ poligono) e **approfondimento** dell'alternativa scelta. Regione pilota Emilia-R
 agenti: il contratto comune (dove sta cosa, formato degli archivi, risposta dello scouting, rotte) è
 [`CONTRATTO.md`](CONTRATTO.md). Ogni agente scrive qui la sua sezione.
 
-Pacchetto Python `idro/` (`python -m idro <comando>`), regole e parametri in `idro/regole.toml`, prove in `tests/`.
+Pacchetto Python `idro/` (`python -m idro <comando>`), regole e parametri in `idro/regole.toml`, fonti in `idro/fonti.toml`,
+prove in `tests/`. Sezioni: rete e salti (B), impianti esistenti (D), portate e deflusso ecologico (C), scouting e
+approfondimento (E).
 Venv della fase sull'host:
 
 ```bash
@@ -181,7 +183,8 @@ salti.profilo(archivio_o_rete, da_nodo, a_nodo, dtm_fine=None, passo_m=None)
 
 ### Parametri (`idro/regole.toml`, sezioni `[rete]` e `[salti]`)
 
-`area_min_km2` = 2, `passo_nodi_m` = 100, `L_max_m` = 2.000, `H_min_m` = 3 (valori della proposta, **da confermare**),
+`area_min_km2` = 2, `passo_nodi_m` = 100, `L_max_m` = 2.000 (confermati da Paolo il 18/12/2026), `H_min_m` = 5
+(decisione del 18/12/2026, «più stretti»: la proposta diceva 3),
 `H_min_A_m` = 1, `gradino_min_m` = 1, `gradino_max_lunghezza_m` = 50, `gradino_finestra_fondo_m` = 500,
 `raggio_snap_m` = 150, `risoluzione_m` = 5, `celle_max` = 60 milioni, `margine_m` = 1.000, `raggio_ingresso_m` = 300,
 `raggio_collegamento_m` = 150, `raggio_sbarramento_m` = 200, `rendimento_ordine` = 0,8, `passo_profilo_fine_m` = 2.
@@ -617,3 +620,153 @@ calcolate a mano, potenza di concessione.
 - Paolo: stazioni Arpae nel CSV (facoltativo, migliora le portate dove c'è una stazione sulla stessa asta).
 - Fatto il 18/12/2026 (agente E): file comuni uniti (`regole.toml`, `fonti.toml`, `requirements.txt`, questa sezione) e
   comandi `python -m idro efas …` / `python -m idro riveratlas …` in `__main__.py`.
+
+## Scouting e approfondimento (agente E, 18/12/2026)
+
+Moduli `idro/scouting.py` (motore, § 3 del contratto), `idro/approfondisci.py` (§ 4), `idro/corpi_idrici.py` (stato
+ecologico per l'ERA), `idro/amber.py` (AMBER Barrier Atlas, solo elaborazioni), `idro/canali.py` (canali di
+OpenStreetMap, tipo C) e `idro/archivi.py` (archivi nel formato della fase 18). Tutto si legge con sqlite3, numpy,
+shapely e pyproj (va bene nell'api); i vincoli H5–H7 e le strade H11 usano gli archivi e il codice della fase 18
+(`fv_vincoli.archivio`, `fv_vincoli.registro`).
+
+### Firme
+
+```python
+from idro import scouting, approfondisci
+scouting.analizza(area: dict GeoJSON 4326, parametri: dict | None = None, archivi: Path | None = None, *,
+                  dati_fv: Path | None = None, rete_elettrica: Callable[[lon, lat], dict] | None = None) -> dict
+approfondisci.approfondisci(alternativa: dict, parametri: dict | None = None, archivi: Path | None = None, *,
+                            dati_fv=None, rete_elettrica=None, dtm_fine=None) -> dict
+scouting.regime(potenza_kw, potenza_concessione_kw, tipo) -> {derivazione, titolo, fer_x, norme}
+approfondisci.scegli_turbina(salto_m, portata_m3s) -> {scelta, alternative, nota, fonte}
+```
+
+- `parametri` (tutti facoltativi): `tipo_area` (comune | cabina | fiume | bacino | poligono), `nome_area`, `cod_ac`
+  (cabina), `regione`, `lettura` (norma | prudente, predefinita prudente), `L_max_m`, `H_min_m`, `H_min_A_m`,
+  `P_min_kw`, `rendimento`, `giorni_progetto`, `minimo_tecnico`, `massimo_alternative`, `tipi` (lista fra A–F),
+  `costo_eur_kw`, `ricavo_eur_mwh`. Chiavi sconosciute ignorate; valori fuori campo → `ValueError`.
+- **Area** (decisione del 18/12/2026, «solo un comune»): un comune passa sempre; cabina, fiume, bacino e poligono al più
+  `area_max_km2` (300 km², proposta da confermare); provincia e regione mai: `scouting.AreaNonAmmessa` (sottoclasse di
+  `ValueError`) con il messaggio per l'utente. La **cabina primaria** usa il poligono dell'area GSE mandato dal browser
+  solo per il calcolo: la risposta non lo contiene (`"area": {"tipo": "cabina", "km2", "cod_ac"}`).
+- `rete_elettrica(lon, lat)` la fornisce l'api (fase 4, come `rete_vicina` di `servizio/fv_vincoli.py`):
+  `{"disponibile": bool, "piu_vicina": {"nome", "codice_cp", "area_gse", "gestore", "distanza_m", "livello",
+  "inversione"}, "fonti": [...]}`; senza la funzione H10 è «non disponibile».
+- `dati_fv`: cartella degli archivi della fase 18 (predefinita `fv_vincoli.DATI`, `/srv/energia/dati/fv_vincoli`).
+
+Risposta dello scouting: quella del § 3 più `area` (tipo, km², nome o `cod_ac`), `lettura`, `conteggi` per classe; ogni
+alternativa ha anche `tipo_nome`, `classi` (norma e prudente), `letture` di ogni controllo, `energia_mensile_mwh`,
+`presa_su_sbarramento` (tipo B), `conferma`/`confermato` (tipo A: esito di AMBER o OSM, mai coordinate AMBER),
+`informativa` (tipi C, E, F senza portata), `economia` solo se l'utente ha dato costo o ricavo
+(`{investimento_eur, ricavo_annuo_eur, ritorno_anni, nota: "valori inseriti dall'utente"}`: i predefiniti del ricavo li
+mette la pagina dalle tariffe FER X; il motore non usa prezzi, mai dati GME). Approfondimento: l'alternativa rivalutata
+più `profilo`, `curva_durata` (37 punti: naturale, disponibile, turbinata), `mesi` (12 righe: portata naturale, DE,
+disponibile, energia), `turbina`, `iter`, `registro_rischi` (`{titolo, introduzione, nessuno, lettura, righe, letture}`
+come l'Allegato 4 della fase 18; righe `{controllo, rischio, fonte, norma, effetto, effetto_testo, condizione, chi}`).
+
+### Tipi di alternativa
+
+| Tipo | Da dove | Note |
+|---|---|---|
+| A salto esistente | gradini del DTM (rete) e sbarramenti di `impianti.sqlite` (OSM: dighe, traverse; JRC: opere a 0 MW) | gradino **confermato** se entro 60 m c'è uno sbarramento AMBER (tipo diga, traversa, chiusa, rampa, altro) o una traversa OSM; con l'altezza AMBER il salto è quello censito (`salto_dtm_m` resta) |
+| B derivazione | coppie presa–restituzione della rete (`salti.coppie` + scelta golosa) | ordinate con la portata EFAS (senza archivi: portata proporzionale all'area, solo per l'ordine) |
+| C canale | salti e chiuse sui canali di OSM (`canali_osm.sqlite`) | portata ed energia «non disponibili» (dati del Consorzio di bonifica); PAS fino a 250 kW (lett. i-quater, i-ter) |
+| D acquedotto | nessun dato aperto | solo una voce negli avvisi |
+| E rifacimento | centrali e impianti dismessi dello strato impianti | informativi; attività libera entro +15 % di potenza |
+| F mulino | mulini di OSM (`man_made=watermill`, anche dismessi) | con un salto sulla rete diventano come un tipo A |
+
+### Controlli H1–H11 (sezioni `[scouting]`, `[regime]` di `regole.toml`)
+
+| | Regola | Esiti |
+|---|---|---|
+| H1 | salto ≥ `H_min_m` (B, 5 m) o `H_min_A_m` (A, 1 m), lunghezza ≤ `L_max_m` | esclude; gradino non confermato → segnala |
+| H2 | potenza ≥ `P_min_kw` (50 kW) | esclude; avvisi delle portate (bacino piccolo, aggancio incerto, RiverATLAS) → segnala; senza portata non disponibile |
+| H3 | tratto già sotteso (`impianti.sottesi`), centrale entro 500 m, `impianti.esito_tratto` | esclude / condiziona; copertura < 70 % → condiziona («da verificare», decisione del 18/12/2026) |
+| H4 | ERA dallo stato ecologico (`corpi_idrici.sqlite`) | elevato → esclude in tutte e due le letture; buono → condiziona; sufficiente o peggiore, HMWB, artificiale → ok; senza stato non disponibile |
+| H5 | Emilia-Romagna: DGR 1793/2008 (p. 2 distanza dalle derivazioni esistenti < doppio del sotteso e < 1 km → esclude; p. 4 non vale per il tipo A; p. 5 nuova traversa → condiziona) e L.R. 5/2026 art. 15 (PTPR artt. 17 e 18 → condiziona); fuori dall'ER non disponibile | |
+| H6 | Natura 2000 → condiziona (VINCA), vicino → segnala; parchi zona A → esclude sempre, zona B norma condiziona / prudente esclude, zona ignota condiziona; riserve norma condiziona / prudente esclude | |
+| H7 | fascia di 150 m (art. 142 c) → solo segnala con la nota sull'autorizzazione paesaggistica; altri beni paesaggistici e culturali → condiziona; frane P3–P4 norma condiziona / prudente esclude; altre frane segnala / condiziona; alluvioni e fascia A → segnala | |
+| H8 | salto esistente o presa su sbarramento noto → ok (favorisce, +10 punti); nuova opera di presa → segnala | |
+| H9 | piccola/grande derivazione (3.000 kW di concessione), titolo (attività libera, PAS lett. i, i-bis, i-ter, i-quater, AU), FER X (accesso diretto fino a 1 MW) | grande → condiziona; AU → segnala |
+| H10 | cabina primaria: oltre 10 km segnala; saturazione rossa condiziona, arancione segnala; inversione di flusso segnala | |
+| H11 | strada più vicina (archivio completo: `strade_osm.sqlite` in idro o `er_dbtr_strade` della fase 18): oltre 500 m segnala; con le sole strade principali non disponibile | |
+
+Classe (per lettura): un «esclude» → **non idonea**; un «condiziona», o un «non disponibile» in H2–H7 → **da
+verificare**; altrimenti **idonea speditiva**. Le alternative informative (C, E, F senza portata) non sono mai idonee
+speditive. Punteggio 0–100 solo per ordinare (potenza, ore equivalenti, penalità, bonus dello sbarramento).
+Sfruttamento: potenza nota delle centrali nell'area, potenziale residuo delle alternative A, B, F non escluse, massimo
+potenziale (somma), indice = nota / massimo, copertura della regione.
+
+### Fonti trovate il 18/12/2026
+
+- **Stato ecologico (ERA)**: lo strato dei corpi idrici fluviali PdG 2021 della Regione Emilia-Romagna già usato da
+  `rete.py` **ha lo stato**: `Stato_Potenziale_Ecologico_PdG_2021` (Elevato 7, Buono 128, Sufficiente 179, Scarso 135,
+  Cattivo 9, vuoto 116 su 574) e `Natura_C_I_` (Naturale, HMWB, Artificiale), CC BY 4.0,
+  https://mappegis.regione.emilia-romagna.it/moka/ckan/PdG_Acque/PdG_2021/CI_fluviali_sintesi.gdb.zip.
+  Campione vero in `tests/campioni/ci_er_estratto.geojson` (7 corpi idrici, geometrie semplificate).
+- **Aree non idonee ER**: la DAL 51/2011 (allegato I, punto 5) elencava le aree non idonee per l'idroelettrico (PTPR artt.
+  25, 10, 20, 9 c. 5, 21, beni dell'art. 136, aree percorse dal fuoco, zone A dei parchi, riserve) e le condizioni (DGR
+  1793/2008, PTPR artt. 17 e 18, VINCA) – testo: https://territorio.regione.emilia-romagna.it/paesaggio/risorse/studi-analisi-e-approfondimenti-tematici/fonte-rinnovabile/DEL_2011_51_v1.pdf/@@download/file.
+  **Però** la L.R. Emilia-Romagna 29/05/2026 n. 5 (BURERT n. 135 del 29/05/2026) all'art. 21 dice che la DAL 51/2011 non
+  si applica più dall'entrata in vigore del D.L. 175/2025, e all'art. 15 ripete solo le condizioni (derivazioni
+  regionali, PTPR artt. 17 e 18): https://bur.regione.emilia-romagna.it/area-bollettini/n-135-del-29-05-2026-parte-prima/bollettino_view/++widget++form.widgets.pdf_firmato/@@download.
+  Quindi H5 applica la L.R. 5/2026 e la DGR 1793/2008; le aree della DAL 51 restano in `regole.toml`
+  (`[scouting.er.dal51]`, `attiva = false`) come avviso; zone A dei parchi e riserve sono comunque in H6. Nessuno
+  strato cartografico regionale delle aree non idonee per l'idroelettrico: si usano gli archivi della fase 18
+  (`er_tutele_ptpr` con l'articolo del PTPR, parchi, Natura 2000). **DGR 1793/2008**: testo letto nella copia del GSE
+  (https://gse.it/normativa_site/GSE%20Documenti%20normativa/EMILIA_ROMAGNA_DGR_n1793__03_11_2008_idroelettrico.PDF).
+- **AMBER**: la pagina https://amber.international/european-barrier-atlas/ non si è potuta aprire dal workspace; l'EEA lo
+  cita come «copyright-protected» (https://www.eea.europa.eu/en/analysis/maps-and-charts/man-made-river-barriers-in).
+  Campi presi dal servizio EEA «amber_data» (`guid`, `db_name`, `label_atla`, `country`, `h_class`, `height`, `type`,
+  `cc`) e dalla copia dell'IGB (https://geo.igb-berlin.de/layers/geonode:amber_atlas_snapped); il lettore ha le liste di
+  nomi candidati in `[amber.colonne]`: **da controllare sul file vero**.
+- **Turbine**: ESHA 2004, tab. 6.1 per i salti; portate indicative (`[[turbina]]` di `regole.toml`).
+
+### File da scaricare a mano e comandi (sull'host)
+
+```bash
+cd ~/energia/fase19-idroelettrico
+# corpi idrici con lo stato (stesso file scaricato per la rete)
+.venv/bin/python -m idro corpi-idrici --sorgente /srv/lavoro/idro_tmp/fonti/ci_er/CI_fluviali_sintesi.gdb > /srv/lavoro/idro_tmp/corpi_idrici.json
+# AMBER: scaricare a mano il file dell'Atlas dalla pagina https://amber.international/european-barrier-atlas/ (o dal sito
+# della Blue Rivers Foundation che lo gestisce) in /srv/lavoro/idro_tmp/fonti/amber/ e poi (MAI nel repository):
+.venv/bin/python -m idro amber --sorgente /srv/lavoro/idro_tmp/fonti/amber/<file scaricato> > /srv/lavoro/idro_tmp/amber.json
+# se si ferma con «coordinate non trovate fra le colonne …»: aggiungere i nomi in [amber.colonne] di idro/regole.toml
+# canali (tipo C): Overpass per l'Emilia-Romagna a tasselli di 0,5°, poi l'archivio
+.venv/bin/python -m idro canali-osm --uscita /srv/lavoro/idro_tmp/fonti/canali_osm.json > /srv/lavoro/idro_tmp/canali_osm.log 2>&1
+.venv/bin/python -m idro canali --osm /srv/lavoro/idro_tmp/fonti/canali_osm.json > /srv/lavoro/idro_tmp/canali.json
+# prova dello scouting su un poligono (GeoJSON 4326) e dell'approfondimento della prima alternativa
+.venv/bin/python -m idro scouting --area /tmp/area.geojson --tipo-area comune --regione Emilia-Romagna > /tmp/scouting.json
+python3 -c "import json; json.dump(json.load(open('/tmp/scouting.json'))['alternative'][0], open('/tmp/alt.json','w'))"
+.venv/bin/python -m idro approfondisci --alternativa /tmp/alt.json --regione Emilia-Romagna --dtm-fine pst > /tmp/approfondisci.json
+```
+
+Archivi in `/srv/energia/dati/idro/`: `corpi_idrici.sqlite` (CC BY 4.0, mostrabile), `amber.sqlite` (`mostrabile =
+false`, solo elaborazioni), `canali_osm.sqlite` (ODbL). Tempi: secondi per corpi idrici e AMBER; Overpass ~2–10 minuti.
+
+### Prove
+
+`tests/test_scouting.py`, 21 prove (78 in tutta la fase, passate il 18/12/2026, anche con `IDRO_SENZA_C=1`): archivi
+sintetici costruiti nella prova (rete del DTM sintetico dell'agente B con due affluenti e il gradino di 4 m, cella EFAS,
+centrale nel formato JRC con il suo tratto sotteso, corpi idrici nel formato regionale con l'affluente nord «Elevato»,
+AMBER con una traversa di 3,2 m vicino al gradino, parco in zona A e in zona B, fascia fluviale, PTPR art. 18) e
+campioni veri (`ci_er_estratto.geojson`, `overpass_canali_bologna.json`: canali di Bologna del 18/12/2026). Provati:
+formato della risposta, gradino confermato da AMBER con l'esito «traversa censita, 3,2 m, fonte AMBER» e **nessuna
+coordinata né id AMBER** nella risposta, idonea speditiva nelle due letture, tratto sotteso escluso, ERA elevato non
+idonea nelle due letture, parco zona A escluso e zona B diverso fra norma e prudente, regole ER (DGR 1793, PTPR art. 18,
+DE del PTA), fuori ER DE al 20 % e H5 non disponibile, archivi assenti, area massima (poligono, provincia, comune,
+cabina con il solo COD_AC), parametri, regime nei casi soglia (100/100,1 kW, 250/251 kW su canale, i-bis 600 kW, i-ter,
+3.000 kW, FER X 1 MW), classe, economia solo con i valori dell'utente, tipi E e C (campione vero dei canali),
+lettori di corpi idrici, AMBER e canali, approfondimento (profilo, curva di durata, 12 mesi, turbina, iter, registro dei
+rischi), profilo con un DTM migliore, scelta della turbina, comandi.
+
+### Cosa resta da fare
+
+- Sul server: costruire `corpi_idrici.sqlite`, `amber.sqlite` (dopo aver scaricato l'Atlas a mano) e `canali_osm.sqlite`
+  con i comandi sopra; controllare le colonne vere di AMBER.
+- Api (fase 4, `servizio/idro.py`): rotte del § 5 con `rete_elettrica` dalla tabella di raccordo e dalla saturazione
+  (come `rete_vicina`), limite di 10 analisi all'ora per IP e Turnstile, `AreaNonAmmessa` → errore 400 con il
+  messaggio, poligono della cabina mai salvato.
+- Paolo: confermare `area_max_km2` = 300, la lettura della L.R. 5/2026 al posto della DAL 51/2011, le soglie di H10
+  (10 km) e H11 (500 m); M, Z, A, T dalla DGR 2067/2015; soglie della verifica di VIA per l'idroelettrico.
+- Archivio completo delle strade (OSM `highway`) per H11 fuori dal DBTR: oggi H11 è «non disponibile».

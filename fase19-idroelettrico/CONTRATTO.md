@@ -68,6 +68,8 @@ CREATE VIRTUAL TABLE celle_rt USING rtree(id, minx, maxx, miny, maxy);
 
 - Fonte: EFAS v5 historical (Copernicus EWDS, griglia 1′), scaricata con le credenziali di Paolo (variabile
   `EWDS_KEY` nel `.env` del **solo host**, mai nel repository) solo per l'Italia, poi **cancellata**: restano i percentili.
+- Deflusso ecologico: PTA Emilia-Romagna art. 54 nella regione pilota, **20 %** della portata media altrove
+  (decisione del 18/12/2026).
 - Ripiego: **RiverATLAS** (HydroATLAS, CC BY 4.0, WaterGAP 1971–2000) per la portata media e le medie mensili.
 - Portata in un nodo della rete: cella EFAS con area a monte più simile entro `raggio_aggancio_km`, poi **scalata per
   area** (Q_nodo = Q_cella × area_nodo / area_cella); fattore di correzione per stazione (annali Arpae) dove disponibile.
@@ -89,8 +91,18 @@ README, § «Impianti esistenti».
 ## 3. Motore dello scouting (`idro.scouting.analizza`)
 
 ```python
-analizza(area: dict GeoJSON 4326, parametri: dict, archivi: Path) -> dict
+analizza(area: dict GeoJSON 4326, parametri: dict | None = None, archivi: Path | None = None, *,
+         dati_fv: Path | None = None, rete_elettrica: Callable[[lon, lat], dict] | None = None) -> dict
 ```
+
+Aggiunte dell'agente E (18/12/2026): `dati_fv` (archivi della fase 18 per H5–H7 e H11) e `rete_elettrica` (funzione
+iniettata dall'api per H10, stessa forma di `rete_vicina` della fase 4: `{"disponibile", "piu_vicina": {"nome",
+"codice_cp", "distanza_m", "livello", "inversione"}, "fonti"}`). `parametri`: `tipo_area` (comune | cabina | fiume |
+bacino | poligono), `nome_area`, `cod_ac`, `regione`, `lettura`, i parametri tecnici (`L_max_m`, `H_min_m` = 5,
+`H_min_A_m`, `P_min_kw` = 50, `rendimento`, `giorni_progetto`, `minimo_tecnico`), `tipi`, `costo_eur_kw`,
+`ricavo_eur_mwh`. Area (decisione del 18/12/2026): un comune sempre, le altre aree al più `area_max_km2` (300 km²),
+province mai → `scouting.AreaNonAmmessa` (ValueError). La cabina primaria manda il poligono dell'area GSE solo per il
+calcolo: nella risposta solo `cod_ac`.
 
 Risposta (JSON):
 
@@ -117,9 +129,24 @@ Risposta (JSON):
   `regole.toml` (la fascia fluviale di 150 m è attesa e non penalizza).
 - Potenza: P = η·9,81·Q·H (kW con Q in m³/s, H in m); potenza nominale di concessione = 9,81·Q_media_derivata·H (senza η).
 - Energia: somma sulla curva di durata della portata disponibile (naturale − DE) limitata fra minimo tecnico e Q_progetto.
-- Nessun ricavo e nessun prezzo (dati GME solo uso interno, licenza non presa).
+- Nessun ricavo e nessun prezzo dal motore (dati GME solo uso interno, licenza non presa). Decisione del 18/12/2026:
+  se l'utente dà `costo_eur_kw` o `ricavo_eur_mwh`, ogni alternativa ha `economia` = `{investimento_eur,
+  ricavo_annuo_eur, ritorno_anni, nota: "valori inseriti dall'utente"}`; i predefiniti del ricavo li mette la pagina
+  dalle tariffe FER X.
+- Aggiunte alla risposta (agente E): `area` (`{tipo, km2, nome | cod_ac}`), `lettura`, `conteggi`; per alternativa
+  `tipo_nome`, `classi` (norma e prudente), `letture` di ogni controllo (l'`esito` è quello della lettura scelta),
+  `energia_mensile_mwh`, `presa_su_sbarramento`, `conferma`/`confermato` (solo l'esito, mai coordinate AMBER),
+  `informativa`, `economia`; `sfruttamento.massimo_potenziale_mw` e `nota`. Firme e regole nel README, § «Scouting e
+  approfondimento».
 
 ## 4. Approfondimento (`idro.approfondisci`)
+
+```python
+approfondisci(alternativa: dict, parametri: dict | None = None, archivi: Path | None = None, *, dati_fv=None,
+              rete_elettrica=None, dtm_fine=None)   # dtm_fine: None | "pst" | raster | funzione
+  -> {versione, regione, lettura, parametri, alternativa (rivalutata), profilo, curva_durata, mesi, turbina, iter,
+      registro_rischi, avvisi, fonti, licenze, nota}
+```
 
 Su una alternativa: profilo dal DTM migliore (LiDAR PST 1 m se c'è, come la fase 10), bacino delineato, curva di durata
 completa, DE mese per mese, turbina dal diagramma H–Q (Pelton, Francis, Kaplan, Banki, coclea), producibilità mensile,

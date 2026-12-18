@@ -118,3 +118,76 @@ mostrabile = true
 note = """Portate medie misurate alle stazioni, per il fattore di correzione (stazioni_correzione.csv). Determinazione
 DET-2020-412: https://apps.arpae.it/documento/DET2020412. Le portate si copiano a mano dagli annali (PDF): il file
 resta vuoto finché Paolo non lo riempie."""
+
+# ------------------------------------------------------------------- scouting e approfondimento (agente E, 18/12/2026)
+[[fonte]]
+id = "hr_dtm_5m"
+nome = "HR-DTM-5m – modello digitale del terreno a 5 m dell'Italia (CNR-IRPI)"
+url = "https://doi.org/10.5281/zenodo.24009736"
+licenza = "CC BY 4.0"
+attribuzione = "M. Panza, M. Muto, I. Marchesini, M. Rossi, M. Alvioli, G. Iovine – CNR-IRPI (GEO-CNR), HR-DTM-5m v1.3 (CC BY 4.0)"
+mostrabile = true
+note = "Rete di drenaggio, profili e gradini (agente B)."
+
+[[fonte]]
+id = "hydrobasins"
+nome = "HydroBASINS livello 8 (HydroSHEDS)"
+url = "https://www.hydrosheds.org/products/hydrobasins"
+licenza = "HydroSHEDS License Agreement (uso libero con citazione)"
+attribuzione = "Lehner, B., Grill G. (2013): Global river hydrography and network routing. Hydrological Processes 27(15): 2171–2186. Dati: www.hydrosheds.org"
+mostrabile = true
+note = "Bacini e apporti da monte della rete di drenaggio (agente B)."
+
+[[fonte]]
+id = "ci_er_pdg2021"
+nome = "Corpi idrici fluviali – sintesi, Piano di gestione delle acque 2021 (Regione Emilia-Romagna)"
+url = "https://mappegis.regione.emilia-romagna.it/moka/ckan/PdG_Acque/PdG_2021/CI_fluviali_sintesi.gdb.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna, Corpi idrici fluviali PdG 2021 (CC BY 4.0)"
+mostrabile = true
+note = "Stato o potenziale ecologico (campo Stato_Potenziale_Ecologico_PdG_2021) e natura del corpo idrico per l'ERA (controllo H4). Verificato il 18/12/2026: 574 corpi idrici, 7 in stato elevato, 128 buono."
+
+[[fonte]]
+id = "amber"
+nome = "AMBER Barrier Atlas v1.0 (AMBER Consortium, 2020)"
+url = "https://amber.international/european-barrier-atlas/"
+licenza = "protetto da diritto d'autore, nessuna licenza aperta"
+attribuzione = "AMBER Consortium (2020). The AMBER Barrier Atlas. A Pan-European database of artificial instream barriers. Version 1.0 June 29th 2020."
+mostrabile = false
+note = "Solo elaborazioni (decisione di Paolo del 18/12/2026, come Econnextion nella fase 18): conferma dei gradini del DTM e altezza del salto esistente; nella risposta e nella relazione solo l'esito («traversa censita, 3,2 m, fonte AMBER»), mai coordinate o geometrie. L'EEA lo cita come «copyright-protected». File scaricato a mano sull'host, mai nel repository."
+
+[[fonte]]
+id = "dgr_er_1793_2008"
+nome = "DGR Emilia-Romagna n. 1793 del 3/11/2008 – Direttive in materia di derivazioni d'acqua pubblica ad uso idroelettrico"
+url = "https://gse.it/normativa_site/GSE%20Documenti%20normativa/EMILIA_ROMAGNA_DGR_n1793__03_11_2008_idroelettrico.PDF"
+licenza = "atto normativo pubblico"
+attribuzione = "Regione Emilia-Romagna, DGR 1793/2008"
+mostrabile = true
+note = "Punti 2–5 usati nel controllo H5 (distanza dalle concessioni esistenti, bacino intero per i corpi idrici dell'art. 84, eccezione per il salto di una traversa esistente, nuove traverse). Testo letto il 18/12/2026 nella copia del GSE."
+
+[[fonte]]
+id = "lr_er_5_2026"
+nome = "L.R. Emilia-Romagna 29/05/2026 n. 5 – Individuazione delle aree idonee e disciplina dell'installazione degli impianti alimentati a fonti rinnovabili (art. 15 Impianti idroelettrici)"
+url = "https://bur.regione.emilia-romagna.it/area-bollettini/n-135-del-29-05-2026-parte-prima/bollettino_view/++widget++form.widgets.pdf_firmato/@@download"
+licenza = "atto normativo pubblico"
+attribuzione = "Regione Emilia-Romagna, L.R. 5/2026 (BURERT n. 135 del 29/05/2026)"
+mostrabile = true
+note = "Art. 15: condizioni per gli impianti idroelettrici (PTPR artt. 17 e 18, derivazioni regionali). Art. 21: la DAL 51/2011 (aree non idonee per l'idroelettrico) non si applica più dall'entrata in vigore del D.L. 175/2025."
+
+[[fonte]]
+id = "de_ripiego"
+nome = "Deflusso ecologico fuori dall'Emilia-Romagna: 20 % della portata media naturale (decisione di Paolo del 18/12/2026)"
+url = ""
+licenza = "regola di EuGEnio"
+attribuzione = "EuGEnio, regola prudente in assenza della formula regionale"
+mostrabile = true
+note = "Da sostituire con le regole regionali quando saranno raccolte."
+
+[[fonte]]
+id = "esha_2004"
+nome = "ESHA – Guide on How to Develop a Small Hydropower Plant (2004), cap. 6, tabella 6.1"
+url = "https://canyonhydro.com/images/Part_2_ESHA_Guide_on_how_to_develop_a_small_hydropower_plant.pdf"
+licenza = "citazione"
+attribuzione = "European Small Hydropower Association (2004)"
+mostrabile = true
+note = "Campi di salto tipici delle turbine per la scelta nell'approfondimento ([[turbina]] di regole.toml)."
