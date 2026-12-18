@@ -10,12 +10,21 @@ server ci sono gli archivi (passi 6–12): prima risponde «archivi non presenti
 
 Ramo riallineato a `main` dopo la #63 (`v2026.12.16b`, falde dal rilievo) il 18/12 sera: nessun conflitto rimasto.
 
+**Stato alle 22:15 del 18/12.** La #65 è unita e la release `v2026.12.18` è pubblicata. Il server però si è fermato al
+controllo dei COPY del Dockerfile, perché lo script non copiava `fase19-idroelettrico`, ed è tornato da solo alla
+`v2026.12.16b`: niente da sistemare a mano. La correzione è nella **#66**: https://github.com/StatoCritico/eugenio/pull/66
+(release **`v2026.12.18b`**, sito invariato `?v=20261218a`). Riprendi dal passo **2-bis**.
+
 ## Parte A – Pubblicazione (10 minuti)
 
 1. **[Browser]** Apri https://github.com/StatoCritico/eugenio/pull/65 → **Merge pull request** → **Confirm merge**.
    Deve comparire «Pull request successfully merged and closed».
 2. **[Browser]** Apri il collegamento già compilato della release e premi **Publish release**:
    https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.18&target=main&title=v2026.12.18+%E2%80%93+Rinnovabili%3A+opportunit%C3%A0+idroelettriche&body=Rinnovabili%3A+opportunit%C3%A0+idroelettriche%0A%0ANuovo%0A-+Rinnovabili+%E2%80%BA+Opportunit%C3%A0+idroelettriche+%28sperimentale%29%3A+scegli+un+comune%2C+l%27area+di+una+cabina+primaria%2C+un+tratto+di+fiume+o+disegna+un%27area%2C+e+la+pagina+cerca+dove+si+potrebbe+fare+un+piccolo+impianto+idroelettrico%3A+salti+gi%C3%A0+esistenti%2C+derivazioni+lungo+i+torrenti%2C+salti+sui+canali.+Per+ogni+alternativa+stima+salto%2C+portata%2C+deflusso+ecologico%2C+potenza+ed+energia%2C+controlla+vincoli%2C+stato+del+corpo+idrico%2C+impianti+gi%C3%A0+esistenti+e+rete+elettrica%2C+e+d%C3%A0+una+classe+con+i+motivi%3B+l%27approfondimento+aggiunge+profilo%2C+curva+di+durata%2C+turbina%2C+iter+e+rischi%3B+relazione+in+PDF+o+Word.+Regole+regionali+per+ora+solo+per+l%27Emilia-Romagna.%0A%0AMigliorato%0A-+Curve+di+carico%2C+Cabine+primarie%2C+CER+%E2%80%93+Sviluppo+impianti+FV+e+Comunit%C3%A0+energetiche+si+trovano+ora+nel+nuovo+gruppo+Rinnovabili%2C+con+gli+stessi+indirizzi.%0A%0ASito+%3Fv%3D20261218a+%E2%80%93+pull+request+%2365.
+   *(Fatti il 18/12 alle 22:10.)*
+2-bis. **[Browser]** Apri https://github.com/StatoCritico/eugenio/pull/66 → **Merge pull request** → **Confirm merge**,
+   poi apri il collegamento già compilato della release correttiva e premi **Publish release**:
+   https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.18b&target=main&title=v2026.12.18b+%E2%80%93+Aggiornamento+dal+server%3A+copia+anche+la+fase+19&body=Aggiornamento+dal+server%3A+copia+anche+la+fase+19%0A%0ACorrezione+interna+della+v2026.12.18%3A+lo+script+di+aggiornamento+del+server+non+copiava+la+cartella+fase19-idroelettrico+e+la+release+si+fermava+prima+della+build.+Nessun+cambiamento+per+gli+utenti.%0A%0ASito+%3Fv%3D20261218a+%28invariato%29+%E2%80%93+pull+request+%2366.
 3. **[Server]** Prova, poi aggiornamento vero (l'immagine dell'api si ricostruisce: ora contiene anche il pacchetto
    `idro`):
 
@@ -25,7 +34,8 @@ Ramo riallineato a `main` dopo la #63 (`v2026.12.16b`, falde dal rilievo) il 18/
    ```bash
    ~/energia/fase4-server/aggiorna_da_github.sh
    ```
-   Atteso: `Release v2026.12.18 installata`, `Sito aggiornato a ?v=20261218a`.
+   Atteso: `Aggiornamento da v2026.12.16b a v2026.12.18b`, `Dockerfile: tutti i percorsi dei COPY ci sono`,
+   `Release v2026.12.18b installata`, `Sito aggiornato a ?v=20261218a`.
 4. **[Browser, Ctrl+F5]** https://eugenio.statocritico.it → nella barra c'è **Rinnovabili** dopo Fotovoltaico, con le
    cinque voci; Fotovoltaico non ha più Cabine primarie e CER. Apri
    https://eugenio.statocritico.it/idro.html: la pagina si apre con la mappa; https://eugenio.statocritico.it/api/idro/info
