@@ -62,7 +62,7 @@ unesco = ["unesco"]
 # `siti_bonifica` dell'agente B, campo `idoneita` = "da_verificare") NON sono «siti oggetto di bonifica»: ruolo a parte
 # (decisione del 30/11/2026, 21:31).
 sin = ["sin", "pug_sin", "bas_sin"]
-siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati"]
+siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati", "bas_siti_bonifica"]
 cave = ["cave_miniere", "cave", "er_cave"]
 # (tappa 1, 01/12/2026) gli impianti esistenti stanno in due archivi (OSM e TZ-SAM, decisione del 30/11): con il solo
 # «impianti_fv» la regola della lett. a risultava sempre «strato non presente nell'analisi»

@@ -3013,3 +3013,99 @@ sostituisce = []
 valore_legale = "progetto di variante adottato, in salvaguardia"
 note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
 
+
+# ---- 18/12/2026, agente nazionale-reticolo ----
+# Reticolo idrografico e fascia di polizia idraulica (R.D. 523/1904 art. 96 lett. f). Nazionale da OpenStreetMap (stesso
+# giro del PBF di strati_infrastrutture, nessuno scarico in più); in Emilia-Romagna lo sostituisce il DBTR dal vivo.
+
+[[strato]]
+id = "reticolo_polizia_idraulica"
+nome = "Corsi d'acqua e fascia di polizia idraulica di 10 m (OpenStreetMap)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "R.D. 523/1904 art. 96 lett. f (divieto di costruzioni e scavi entro 10 m dal piede degli argini o dal ciglio delle sponde delle acque pubbliche, 4 m per piantagioni e movimenti di terra, salvo discipline locali); R.D. 368/1904 art. 133 (canali di bonifica)"
+fascia_m = 10
+vicino_m = 50
+fonte = "OpenStreetMap (estratto Italia di Geofabrik): waterway=river, stream, canal; drain e ditch con nome; alvei (natural=water + water=river/canal, waterway=riverbank)"
+url = "https://download.geofabrik.de/europe/italy.html"
+licenza = "ODbL 1.0"
+attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture"
+valore_legale = "tecnico (tracciato indicativo da fonte non ufficiale)"
+note = "Aggiunto il 18/12/2026. Tipi: fiume, torrente_rio, canale, canale_minore (drain/ditch con nome: di solito scoli dei Consorzi di bonifica; senza nome sono quasi sempre fossi privati e restano fuori), alveo. Esclusi i tratti intubati (tunnel=culvert/yes/flooded, location=underground). Il tracciato OSM è indicativo: la fascia vera si misura dal piede dell'argine o dal ciglio della sponda e dipende dal reticolo ufficiale (Regione, Consorzio di bonifica) e dal sedime demaniale catastale; i regolamenti locali possono dare distanze diverse. «Segnala» nelle due letture: il divieto riguarda le costruzioni, la superficie non si toglie (decidere caso per caso con l'autorità idraulica)."
+
+[[strato]]
+id = "er_dbtr_idrografia"
+nome = "Reticolo idrografico (DBTR) e fascia di polizia idraulica di 10 m"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "R.D. 523/1904 art. 96 lett. f (10 m per costruzioni e scavi, 4 m per piantagioni e movimenti di terra); R.D. 368/1904 art. 133 (canali di bonifica); L.R. Emilia-Romagna 7/2004 art. 15 (concessioni del demanio idrico)"
+fascia_m = 10
+vicino_m = 50
+fonte = "Regione Emilia-Romagna – DBTR, FIU «Corso d'acqua naturale», CAN «Canale», AAI «Alveo» (WMS, interrogato al momento dell'analisi)"
+url = "https://servizigis.regione.emilia-romagna.it/wms/dbtr"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Emilia-Romagna – Database topografico regionale DBTR (CC BY 4.0)"
+copertura = "Emilia-Romagna"
+mostrabile = true
+regione = "Emilia-Romagna"
+modulo = "regioni.emilia_romagna"
+sostituisce = ["reticolo_polizia_idraulica"]
+valore_legale = "topografico ricognitivo (CTR 1:5.000); la demanialità la dice il catasto e l'autorità idraulica"
+note = "Aggiunto il 18/12/2026. Licenza letta il 18/12/2026 nei metadati CSW «DBTR - versione attuale (WMS)» (r_emiro:2017-11-07T111237, useLimitation «CC BY 4.0»: https://servizimoka.regione.emilia-romagna.it/geoportalEsri/csw?service=CSW&version=2.0.2&request=GetRecordById&id=r_emiro:2017-11-07T111237). Geometria ricavata dall'immagine del WMS (passo ~1 m; i pezzi senza attributi sono le scritte dei nomi e si scartano). I tratti tombinati non sono nel disegno. Se il DBTR non risponde resta lo strato OSM (ripiego di regioni.applica)."
+
+# Lacune delle regioni con modulo (18/12/2026, agente nazionale-reticolo): Basilicata L5 (vincolo idrogeologico) e L8
+# (siti da bonificare oltre ai SIN). Il WFS della RSDI risponde dal workspace (18/12/2026) ma i due workspace non hanno
+# scheda di metadati né licenza dichiarata: solo elaborazioni (regola del progetto).
+
+[[strato]]
+id = "bas_vincolo_idrogeologico"
+nome = "Vincolo idrogeologico (RSDI Basilicata)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "R.D.L. 3267/1923 artt. 1 e 7, R.D. 1126/1926; L.R. Basilicata 42/1998 (autorizzazione ai movimenti di terreno nelle aree vincolate)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Basilicata – RSDI, workspace «vincolo_idrogeologico» (vincolo_idrogeologico meno aree_escluse_vincolo)"
+url = "https://rsdi.regione.basilicata.it/rbgeoserver2016/vincolo_idrogeologico/ows"
+licenza = "non dichiarata (nessuna scheda di metadati nel catalogo RSDI né in RNDT, controllato il 18/12/2026): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati della Regione Basilicata – RSDI (vincolo idrogeologico)"
+copertura = "Basilicata"
+mostrabile = false
+regione = "Basilicata"
+modulo = "regioni.basilicata"
+sostituisce = ["vincolo_idrogeologico"]
+valore_legale = "ricognitivo (digitalizzazione regionale dei perimetri: fa fede il decreto di vincolo)"
+note = "Aggiunto il 18/12/2026. 572 poligoni per Comune (zona I e II) meno 358 aree escluse dal vincolo dello stesso WFS. Stessi effetti dello strato nazionale vincolo_idrogeologico (condiziona: autorizzazione forestale). Solo elaborazioni: la geometria non si mostra né si serve."
+
+[[strato]]
+id = "bas_siti_bonifica"
+nome = "Sito di interesse regionale da bonificare (RSDI Basilicata)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+idoneita = "da_verificare"
+norma = "D.Lgs. 152/2006 art. 242 e 251; D.Lgs. 190/2024 art. 11-bis c. 1 lett. b (introdotto dal D.L. 175/2025, conv. L. 4/2026): idonee le aree dei siti oggetto di bonifica"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Basilicata – RSDI, workspace «sin_tito», «Sito di Interesse Regionale»"
+url = "https://rsdi.regione.basilicata.it/rbgeoserver2016/sin_tito/ows"
+licenza = "non dichiarata (nessuna scheda di metadati trovata il 18/12/2026): solo elaborazioni"
+attribuzione = "Elaborazione EuGEnio su dati della Regione Basilicata – RSDI (sito di interesse regionale)"
+copertura = "Basilicata"
+fonte_altrove = "anagrafe regionale dei siti da bonificare (art. 251 D.Lgs. 152/2006), presso la Regione o l'ARPA"
+mostrabile = false
+regione = "Basilicata"
+modulo = "regioni.basilicata"
+sostituisce = ["siti_bonifica"]
+valore_legale = "ricognitivo (perimetro del sito; stato del procedimento da verificare)"
+note = "Aggiunto il 18/12/2026. Un solo perimetro (area industriale di Tito, accanto al SIN). Come siti_bonifica: per le aree idonee «da verificare» (decisione del 30/11/2026), mai «idonea». L'anagrafe dei siti dell'ARPAB non è un dato aperto: Allegato 2."

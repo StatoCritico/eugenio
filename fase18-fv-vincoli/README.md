@@ -1794,3 +1794,74 @@ nella stessa area convenzionale del rispettivo ospedale (AC001E00771 Ceccarini, 
 Ravenna la linea MT di OSM attraversa il terreno («segnala»); a Coriano la cabina più vicina è Riccione
 (e-distribuzione, 1,6 km) e la linea DBTR non ha corrispondenza in OSM (nota del caso peggiore). Prove nuove in
 `tests/test_prova_ausl_2026_12_04.py` (13 in tutto) e `fase4-server/tests/test_fv_vincoli.py`.
+
+## Reticolo idrografico e polizia idraulica; lacune di Emilia-Romagna, Umbria, Basilicata e Puglia (18/12/2026)
+
+Agente `nazionale-reticolo`, ramo `claude/2026-12-18-lac-nazionale-reticolo`. Prove in `tests/test_nazionale_reticolo.py`.
+
+**Strato nazionale `reticolo_polizia_idraulica`** (gruppo rischi, «segnala» nelle due letture, `origine_effetto =
+"legge"`, `fascia_m = 10`, vicino 50 m, ODbL 1.0, mostrabile). Norma: R.D. 523/1904 art. 96 lett. f (costruzioni e scavi
+a meno di 10 m dal piede degli argini o dal ciglio delle sponde delle acque pubbliche; 4 m per piantagioni e movimenti di
+terra, salvo discipline locali), R.D. 368/1904 art. 133 per i canali di bonifica. Si costruisce dallo **stesso estratto
+Geofabrik** delle infrastrutture (`strati_infrastrutture.py`, pyosmium): il filtro del PBF ha in più i tag `waterway` e
+`water`, un solo giro di lettura, dodicesimo archivio. Scelte:
+
+| OSM | tipo | perché |
+|---|---|---|
+| `waterway=river`, `stream`, `canal` | `fiume`, `torrente_rio`, `canale` | «fiumi, torrenti, rivi … canali» dell'art. 96; le acque superficiali sono pubbliche (D.Lgs. 152/2006 art. 144) |
+| `waterway=drain`, `ditch` **con nome** | `canale_minore` | con nome sono gli scoli dei Consorzi di bonifica (Rimini: 283 drain su 313 hanno nome, es. «Mavone grande», che il DBTR porta come corso d'acqua); senza nome sono quasi sempre fossi interpoderali privati, che riempirebbero la pianura di falsi allarmi |
+| `natural=water` + `water=river/canal`, `waterway=riverbank` | `alveo` | la fascia si misura dal bordo dell'alveo, non dall'asse, nei fiumi larghi |
+| `tunnel=culvert/yes/flooded`, `location=underground` | esclusi | tratti intubati o sotterranei: niente sponde né argini (la tombinatura resta demaniale: lo dice la nota) |
+
+La nota dell'esito dice che il tracciato OSM è **indicativo** e che la fascia vera dipende dal reticolo ufficiale (Regione,
+Consorzio di bonifica) e dal sedime demaniale catastale. La valutazione usa `archivio.valuta_strato` (esito «fascia» e
+`_geom`) invece di `_esito_base` del modulo, che guarda solo la distanza (`strati_infrastrutture.CON_FASCIA`). Durante la
+costruzione il reticolo resta in memoria come WKB (`COMPATTI`). Comando nuovo: `costruisci --solo <strati>` rifà solo gli
+archivi scelti.
+
+Misure del 18/12/2026 (estratto Emilia-Romagna di openstreetmap.fr, 215 MB): 30.589 elementi, **19,3 MB**, 48 s per
+tutto il giro (dodici archivi), 2,2 GB di memoria al massimo. Conteggi Overpass di vie river/stream/canal + drain/ditch con
+nome: Emilia-Romagna 23.000, Lombardia 97.600, Sicilia 23.400, Basilicata 16.000 (1–4 vie per km²). **Stima Italia:
+250–450 MB** (la Lombardia è quattro volte più fitta dell'Emilia-Romagna), ~5–10 minuti in più rispetto al giro di
+oggi (il PBF filtrato cresce), +0,5–1 GB di memoria.
+
+**Emilia-Romagna: `er_dbtr_idrografia`** (DBTR dal vivo come gli altri `er_dbtr_*`): WMS
+`https://servizigis.regione.emilia-romagna.it/wms/dbtr`, strati `FIU_Corso_di_acqua_naturale`, `CAN_Canale`, `AAI_Alveo`;
+fascia di 10 m per pezzo, «segnala» nelle due letture, `sostituisce = ["reticolo_polizia_idraulica"]` (se il DBTR non
+risponde resta l'OSM). Licenza **CC BY 4.0** letta il 18/12/2026 nei metadati CSW «DBTR - versione attuale (WMS)»
+(r_emiro:2017-11-07T111237, useLimitation:
+https://servizimoka.regione.emilia-romagna.it/geoportalEsri/csw?service=CSW&version=2.0.2&request=GetRecordById&id=r_emiro:2017-11-07T111237).
+Il WMS disegna anche i **nomi** dei canali (riquadri delle scritte): i pezzi senza attributi nel GetFeatureInfo si
+scartano. Nome dall'apposizione e dal nome del DBTR («Fosso Oriale Sarzano»), tipo da `Ty_e`. Il dataset del catalogo
+«Reticolo idrografico regionale come da D.Lgs. 152/99» (cc-by) ha solo i corpi idrici significativi: non usato. Campioni
+veri: `tests/campioni/er_dbtr_idrografia_getmap.png`, `er_dbtr_idrografia_gfi.json`, `reticolo_overpass_rimini.json`.
+
+**Lacune delle regioni con modulo**
+
+| Regione | Lacuna | Esito |
+|---|---|---|
+| Emilia-Romagna | L5 vincolo idrogeologico | nessun dato aperto (catalogo CKAN e CSW regionale ricontrollati il 18/12/2026: solo PS267, PAI, PTCP): resta la voce `er_vincolo_idrogeologico` dell'Allegato 2 |
+| Umbria | L2 piano paesaggistico | PPR solo preadottato (2012), nessun servizio: voce nuova `umb_piano_paesaggistico` |
+| Umbria | L5 vincolo idrogeologico | solo consultazione nel WebGIS del SIAT (scheda RNDT r_umbria-00000-20180530-150000, cartografia storica 1:25.000, nessuna licenza); siat, umbriageo e dati.regione.umbria.it non rispondono: voce `umb_vincolo_idrogeologico` |
+| Umbria | L8 siti contaminati | anagrafe non pubblicata come dato aperto: voce `umb_siti_contaminati` |
+| Basilicata | L5 vincolo idrogeologico | **fatto** `bas_vincolo_idrogeologico`: WFS RSDI `vincolo_idrogeologico:vincolo_idrogeologico` (572 poligoni per Comune e zona) meno `aree_escluse_vincolo` (358); nessuna scheda di metadati → licenza non dichiarata, `mostrabile = false`; `sostituisce = ["vincolo_idrogeologico"]`, «condiziona» come il nazionale. 8,2 MB, 7 s. La tabella non ha chiave primaria: niente pagine, una richiesta (13 MB); il riquadro va con «,EPSG:4326» (sistema nativo 25833) |
+| Basilicata | L8 siti contaminati | **fatto** `bas_siti_bonifica`: WFS RSDI `sin_tito:sito_di_interesse_regionale` (un perimetro, Tito), licenza non dichiarata, `sostituisce = ["siti_bonifica"]`, idoneità «da verificare» (ruolo `siti_potenzialmente_inquinati`); l'anagrafe ARPAB resta nell'Allegato 2 (`bas_siti_contaminati`) |
+| Puglia | L5 vincolo idrogeologico | c'è già: `pug_pptr_vincolo_idrogeologico` (PPTR, IODL 2.0) |
+| Puglia | L8 siti contaminati | c'è già: lo strato nazionale `siti_bonifica` legge il SIT Puglia (393 siti potenzialmente inquinati, servizio vivo il 18/12/2026, licenza ancora non dichiarata, solo elaborazioni); su dati.puglia.it c'è solo il dataset dei SIN (CC BY 4.0) |
+
+Allegato 2: voce nazionale `reticolo_polizia_idraulica` (quando lo strato OSM o il DBTR trova un corso d'acqua) e le voci
+regionali sopra; la voce `bas_vincolo_idrogeologico` ora dice che la digitalizzazione RSDI non ha licenza né valore
+certificativo.
+
+Sul server (venv della fase 18, sessione `tmux`):
+
+```bash
+cd ~/energia/fase18-fv-vincoli
+export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati
+# se l'estratto Italia è ancora nei temporanei (V6 del 04/12/2026): solo il reticolo, ~10 minuti
+.venv/bin/python -m fv_vincoli.strati_infrastrutture costruisci --pbf $FV_VINCOLI_TMP/italy-latest.osm.pbf --dest $FV_VINCOLI_DATI --solo reticolo_polizia_idraulica
+# altrimenti: scarica l'estratto (~2,6 GB), rifà i dodici archivi e cancella l'estratto (~25 minuti)
+.venv/bin/python -m fv_vincoli.strati_infrastrutture scarica --dest $FV_VINCOLI_DATI
+# Basilicata: vincolo idrogeologico (~8 MB) e sito di interesse regionale
+.venv/bin/python -m fv_vincoli.regioni.basilicata scarica --solo bas_vincolo_idrogeologico bas_siti_bonifica --dest $FV_VINCOLI_DATI
+```

@@ -20,6 +20,11 @@ risponde). Strati (un archivio `<id>.sqlite` ciascuno, formato del § 2 del cont
                                                                                                Liguria, Puglia)
   linee_elettriche_at power=line e power=cable ≥ 40 kV («linea_at» 40–150 kV, «linea_aat» ≥ 220 kV, «cavo_at»)
                       (tappa 1, 01/12/2026: segnala, per servitù di elettrodotto, DPA e distanze CEI 11-4)
+  reticolo_polizia_idraulica
+                      waterway=river («fiume»), stream («torrente_rio»), canal («canale»), drain e ditch solo se hanno
+                      un nome («canale_minore»), alvei (natural=water + water=river/canal, waterway=riverbank: «alveo»);
+                      esclusi i tratti intubati (tunnel=culvert/yes/flooded, location=underground)
+                      (18/12/2026: segnala, fascia di 10 m, R.D. 523/1904 art. 96 lett. f; stesso giro del PBF)
 
 OpenStreetMap dà la geometria, non la titolarità né la destinazione urbanistica: per questo le regole che usano questi
 strati (regole_idonee.toml) hanno quasi tutte affidabilità «media» e danno «da verificare».
@@ -66,7 +71,8 @@ DATI = Path(os.environ.get("FV_VINCOLI_DATI") or (Path(os.environ.get("DATI", "/
 TEMPORANEI = Path(os.environ.get("FV_VINCOLI_TMP", "/srv/lavoro/fv_vincoli_tmp"))
 
 STRATI = ("autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti", "discariche",
-          "servizio_idrico", "stazioni_elettriche", "linee_elettriche_at", "linee_elettriche_mt")
+          "servizio_idrico", "stazioni_elettriche", "linee_elettriche_at", "linee_elettriche_mt",
+          "reticolo_polizia_idraulica")
 NOMI = {"autostrade": "Autostrade (OpenStreetMap)", "strade_principali": "Superstrade e strade extraurbane principali (OpenStreetMap)",
         "ferrovie": "Ferrovie e aree ferroviarie (OpenStreetMap)",
         "zone_industriali": "Zone industriali, artigianali e commerciali (OpenStreetMap)",
@@ -74,7 +80,8 @@ NOMI = {"autostrade": "Autostrade (OpenStreetMap)", "strade_principali": "Supers
         "discariche": "Discariche (OpenStreetMap)", "servizio_idrico": "Impianti del servizio idrico (OpenStreetMap)",
         "stazioni_elettriche": "Cabine primarie e stazioni elettriche (OpenStreetMap)",
         "linee_elettriche_at": "Linee elettriche ad alta tensione (OpenStreetMap)",
-        "linee_elettriche_mt": "Linee elettriche aeree di media tensione (OpenStreetMap)"}
+        "linee_elettriche_mt": "Linee elettriche aeree di media tensione (OpenStreetMap)",
+        "reticolo_polizia_idraulica": "Corsi d'acqua e fascia di polizia idraulica di 10 m (OpenStreetMap)"}
 
 # filtro dei tag per il PBF: (chiave, valore)
 FILTRO = [("highway", v) for v in ("motorway", "motorway_link", "trunk", "services", "rest_area")] + \
@@ -83,7 +90,38 @@ FILTRO = [("highway", v) for v in ("motorway", "motorway_link", "trunk", "servic
     [("man_made", v) for v in ("works", "wastewater_plant", "water_works")] + \
     [("power", "plant"), ("power", "substation"), ("power", "line"), ("power", "minor_line"), ("power", "cable"),
      ("aeroway", "aerodrome"),
-     ("amenity", "waste_disposal"), ("industrial", "waste_handling")]
+     ("amenity", "waste_disposal"), ("industrial", "waste_handling")] + \
+    [("waterway", v) for v in ("river", "stream", "canal", "drain", "ditch", "riverbank")] + \
+    [("water", v) for v in ("river", "canal")]       # reticolo_polizia_idraulica (18/12/2026), stesso giro del PBF
+
+# Reticolo per la polizia idraulica (18/12/2026, agente nazionale-reticolo). Scelte motivate:
+#  * river, stream e canal sì: sono i «fiumi, torrenti, rivi … e canali» dell'art. 96 del R.D. 523/1904 (le acque
+#    superficiali sono pubbliche: D.Lgs. 152/2006 art. 144);
+#  * drain e ditch solo se hanno un nome: senza nome sono quasi sempre fossi interpoderali privati (a Rimini 313 drain di
+#    cui 283 con nome, e quelli con nome sono gli scoli dei Consorzi di bonifica, es. «Mavone grande», che il DBTR
+#    regionale porta come corso d'acqua); per i canali di bonifica valgono le distanze del R.D. 368/1904 art. 133;
+#  * esclusi i tratti intubati o sotterranei (tunnel=culvert/yes/flooded, location=underground): l'art. 96 parla di
+#    sponde e argini, che un tratto tombinato non ha (la tombinatura resta demaniale: lo dice la nota).
+WATERWAY_RETICOLO = {"river": "fiume", "stream": "torrente_rio", "canal": "canale"}
+WATERWAY_CON_NOME = {"drain": "canale_minore", "ditch": "canale_minore"}
+TUNNEL_ESCLUSI = {"culvert", "yes", "flooded"}
+
+
+def tipo_reticolo(t: dict, forma: str) -> str | None:
+    """Tipo dello strato reticolo_polizia_idraulica per un oggetto OSM (None se non ne fa parte)."""
+    if str(t.get("tunnel") or "").lower() in TUNNEL_ESCLUSI or str(t.get("location") or "").lower() == "underground":
+        return None
+    w = t.get("waterway")
+    if forma == "linea":
+        if w in WATERWAY_RETICOLO:
+            return WATERWAY_RETICOLO[w]
+        if w in WATERWAY_CON_NOME and (t.get("name") or "").strip():
+            return WATERWAY_CON_NOME[w]
+        return None
+    if forma == "area" and (w == "riverbank" or (t.get("natural") == "water" and t.get("water") in ("river", "canal"))):
+        return "alveo"
+    return None
+
 
 RINNOVABILI = {"solar", "wind", "hydro", "biomass", "biogas", "geothermal", "tidal", "wave", "biofuel", "photovoltaic"}
 _RE_A = re.compile(r"(^|[;\s])A\s?\d", re.I)
@@ -147,6 +185,9 @@ def classifica_tag(tags: dict, forma: str) -> list[tuple[str, str]]:
             kv = _kv(t, "voltage")
             if kv is None or 1 <= kv < 40:
                 out.append(("linee_elettriche_mt", "linea_mt"))
+        tr = tipo_reticolo(t, "linea")
+        if tr:
+            out.append(("reticolo_polizia_idraulica", tr))
         return out
     if forma == "area":
         if hw in ("services", "rest_area"):
@@ -171,6 +212,8 @@ def classifica_tag(tags: dict, forma: str) -> list[tuple[str, str]]:
             out.append(("servizio_idrico", "depuratore"))
         elif mm == "water_works":
             out.append(("servizio_idrico", "potabilizzatore"))
+        if tipo_reticolo(t, "area"):
+            out.append(("reticolo_polizia_idraulica", "alveo"))
     if forma in ("area", "punto"):
         if t.get("aeroway") == "aerodrome":
             tipo_a = (t.get("aerodrome:type") or t.get("aerodrome") or "").lower()
@@ -203,7 +246,8 @@ def nome_osm(tags: dict) -> str:
 
 def attributi_osm(tags: dict, osm_id: str) -> dict:
     tenere = ("ref", "operator", "owner", "lanes", "oneway", "usage", "service", "voltage", "substation", "aerodrome:type",
-              "iata", "icao", "plant:source", "product", "landuse", "man_made", "start_date", "end_date")
+              "iata", "icao", "plant:source", "product", "landuse", "man_made", "start_date", "end_date",
+              "waterway", "water", "intermittent", "tunnel")
     return {"osm": osm_id, **{k: tags[k] for k in tenere if tags.get(k)}}
 
 
@@ -367,23 +411,28 @@ def costruisci_da_oggetti(oggetti: Iterable[tuple[dict, str, object, str]], dest
             for sid, tipo in classifica_tag(tags, f):
                 if sid in per_strato and (sid, tipo) not in visti:
                     visti.add((sid, tipo))
-                    per_strato[sid].append((g, nome_osm(tags), tipo, attributi_osm(tags, oid)))
+                    # il reticolo ha centinaia di migliaia di vie in Italia: in memoria come WKB (meno della metà)
+                    per_strato[sid].append((shapely.to_wkb(g) if sid in COMPATTI else g, nome_osm(tags), tipo,
+                                            attributi_osm(tags, oid)))
     if "autostrade" in per_strato:
         per_strato["autostrade"] = solo_aree_autostradali(per_strato["autostrade"])
     esito = {}
     for sid, els in per_strato.items():
         info = {"id": sid, "nome": NOMI[sid], "fonte": fonte, "url": url, "licenza": LICENZA,
                 "attribuzione": ATTRIBUZIONE, "anno": edizione[:4], "edizione": edizione, "copertura": "nazionale"}
+        if sid in COMPATTI:
+            els = ((shapely.from_wkb(g) if isinstance(g, bytes) else g, n, t, a) for g, n, t, a in els)
         esito[sid] = scrivi(Path(dest) / f"{sid}.sqlite", info, els)
     leggimi = Path(dest) / "LEGGIMI_ODbL_infrastrutture.txt"
     leggimi.write_text(
-        "Archivi " + ", ".join(f"{s}.sqlite" for s in per_strato) + "\n"
+        "Archivi " + ", ".join(f"{s}.sqlite" for s in STRATI) + "\n"
         f"Banca dati derivata da OpenStreetMap ({fonte}, edizione {edizione}).\n{ATTRIBUZIONE}\n"
         "Licenza: Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/): chi la riusa deve citare la "
         "fonte e ridistribuire le versioni modificate con la stessa licenza.\n", encoding="utf-8")
     return esito
 
 
+COMPATTI = {"reticolo_polizia_idraulica"}      # strati tenuti in memoria come WKB durante la costruzione
 AREA_AUTOSTRADALE_M = 100.0     # un'area di servizio è «autostradale» solo se tocca (quasi) un'autostrada o uno svincolo
 
 
@@ -439,9 +488,15 @@ def _senza_doppioni(flussi: Iterable[Iterator[tuple]]) -> Iterator[tuple]:
             yield tags, forma, g, oid
 
 
-def costruisci(dest: Path, pbf: Path | list | None = None, tmp: Path | None = None) -> dict:
+def costruisci(dest: Path, pbf: Path | list | None = None, tmp: Path | None = None,
+               strati: Iterable[str] | None = None) -> dict:
     """Archivi dall'estratto PBF (`pbf` o FV_VINCOLI_PBF; anche più estratti, es. regionali di openstreetmap.fr, letti
-    uno dopo l'altro senza doppioni: nella variabile separati da «:»). I temporanei vanno in `tmp` e si cancellano."""
+    uno dopo l'altro senza doppioni: nella variabile separati da «:»). I temporanei vanno in `tmp` e si cancellano.
+    `strati`: solo questi archivi (18/12/2026, es. il solo reticolo_polizia_idraulica senza rifare gli altri)."""
+    strati = tuple(strati or STRATI)
+    ignoti = [x for x in strati if x not in STRATI]
+    if ignoti:
+        return {"errore": f"strati sconosciuti: {', '.join(ignoti)}"}
     if isinstance(pbf, (list, tuple)):
         pbfs = [Path(x) for x in pbf]
     else:
@@ -458,7 +513,7 @@ def costruisci(dest: Path, pbf: Path | list | None = None, tmp: Path | None = No
         fonte = ("OpenStreetMap, estratto Italia di Geofabrik" if len(pbfs) == 1 and "italy" in pbfs[0].name
                  else "OpenStreetMap, estratti " + ", ".join(x.name.split("-latest")[0] for x in pbfs))
         esito = costruisci_da_oggetti(_senza_doppioni(oggetti_pbf(r) for r in ridotti), Path(dest), fonte,
-                                      URL_GEOFABRIK, edizione)
+                                      URL_GEOFABRIK, edizione, strati)
     finally:
         for r in ridotti:
             r.unlink(missing_ok=True)
@@ -612,10 +667,34 @@ def valuta(terreno, ctx: dict, strati: list[dict] | None = None) -> list[dict]:
                         "norma": s.get("norma", ""), "fonte": s.get("fonte", ""), "licenza": s.get("licenza", ""),
                         "anno": "", "nota": f"archivio non leggibile ({e.__class__.__name__})"})
             continue
+        if s["id"] in CON_FASCIA:
+            out.append(esito_reticolo(s, terreno, ctx))
+            continue
         e = _esito_base(s, terreno, ctx, elementi, info)
         e["fasce"] = fasce(terreno, elementi, cs)
         out.append(e)
     return out
+
+
+# Strati di questo modulo valutati con la fascia del registro (archivio.valuta_strato: «fascia» e `_geom`), non con
+# `_esito_base`, che guarda solo la distanza (18/12/2026: reticolo_polizia_idraulica).
+CON_FASCIA = {"reticolo_polizia_idraulica"}
+NOTA_RETICOLO = (
+    "Fascia di 10 m per lato (R.D. 523/1904 art. 96 lett. f: distanza minima delle costruzioni e degli scavi; 4 m per "
+    "piantagioni e movimenti di terra), misurata qui dal tracciato di OpenStreetMap, che è indicativo: la norma la misura "
+    "dal piede dell'argine o dal ciglio della sponda, e la fascia vera dipende dal reticolo ufficiale (Regione, Consorzio "
+    "di bonifica per i canali: R.D. 368/1904 art. 133) e dal sedime demaniale catastale; i regolamenti locali possono "
+    "darne una diversa. Non sono considerati i tratti tombinati, che restano demaniali.")
+
+
+def esito_reticolo(strato: dict, terreno, ctx: dict) -> dict:
+    """Esito del reticolo per la polizia idraulica: fascia del registro (10 m) e nota sul tracciato indicativo."""
+    from .archivio import valuta_strato
+    e = valuta_strato(strato, terreno, ctx)
+    if e.get("esito") in ("interferenza", "fascia", "vicino"):
+        e["nota"] = (e.get("nota", "") + ". " if e.get("nota") else "") + NOTA_RETICOLO
+    e.setdefault("fasce", [])
+    return e
 
 
 # ------------------------------------------------------------------------------------------------ riga di comando
@@ -628,6 +707,7 @@ def main(argv: list[str] | None = None) -> int:
     b = s.add_parser("costruisci", help="da un PBF già scaricato")
     b.add_argument("--pbf", type=Path, nargs="+", required=True, help="uno o più estratti (es. regionali)")
     b.add_argument("--dest", type=Path, default=DATI)
+    b.add_argument("--solo", nargs="+", default=None, help="solo questi archivi (es. reticolo_polizia_idraulica)")
     c = s.add_parser("overpass", help="riquadro di prova da Overpass")
     c.add_argument("--bbox", type=float, nargs=4, required=True, metavar=("OVEST", "SUD", "EST", "NORD"))
     c.add_argument("--dest", type=Path, required=True)
@@ -637,7 +717,7 @@ def main(argv: list[str] | None = None) -> int:
     if x.comando == "scarica":
         r = scarica(x.dest, x.tieni_pbf)
     elif x.comando == "costruisci":
-        r = costruisci(x.dest, x.pbf)
+        r = costruisci(x.dest, x.pbf, strati=x.solo)
     else:
         r = costruisci_overpass(tuple(x.bbox), x.dest, x.url)
     print(json.dumps(r, ensure_ascii=False, indent=1))

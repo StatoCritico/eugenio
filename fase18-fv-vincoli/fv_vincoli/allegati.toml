@@ -978,11 +978,11 @@ chiedere = "PAI vigente sul terreno (frane e alluvioni)"
 [[verifica]]
 id = "bas_vincolo_idrogeologico"
 regioni = ["Basilicata"]
-strati = ["vincolo_idrogeologico"]
+strati = ["vincolo_idrogeologico", "bas_vincolo_idrogeologico"]
 quando = ["sempre"]
 categoria = "dati_non_aperti"
 voce = "Vincolo idrogeologico"
-motivo = "La digitalizzazione regionale è solo nel WebGIS dell'Ufficio foreste, non aperta."
+motivo = "La digitalizzazione regionale del WFS della RSDI (usata dal 18/12/2026) non ha licenza dichiarata né valore certificativo: fa fede il decreto di vincolo."
 chi = "Regione Basilicata, Ufficio foreste e tutela del territorio"
 chiedere = "se il terreno è nel vincolo idrogeologico"
 
@@ -1382,3 +1382,59 @@ rischio = "Zona agricola o eccezioni non accertate"
 testo = "certificato di destinazione urbanistica (CDU) e verifica della titolarità prima del FV a terra"
 chi = "Comune"
 effetto = "segnala"
+
+# ---- 18/12/2026, agente nazionale-reticolo ----
+# Reticolo per la polizia idraulica (OSM nazionale, DBTR in Emilia-Romagna) e lacune delle regioni con modulo che non si
+# possono chiudere con dati aperti (Umbria: server regionali non raggiungibili; Basilicata: anagrafe dei siti).
+
+[[verifica]]
+id = "reticolo_polizia_idraulica"
+quando = ["trovato:reticolo_polizia_idraulica", "trovato:er_dbtr_idrografia"]
+categoria = "dati_non_aperti"
+voce = "Reticolo idrografico ufficiale e demanio idrico (fascia di 10 m)"
+motivo = "La fascia di 10 m del R.D. 523/1904 (art. 96 lett. f) si misura dal piede dell'argine o dal ciglio della sponda dei corsi d'acqua del reticolo pubblico; EuGEnio la misura da un tracciato indicativo (OpenStreetMap o DBTR) e non vede il sedime demaniale né i regolamenti dei Consorzi di bonifica (R.D. 368/1904 art. 133), che possono dare distanze diverse."
+chi = "autorità idraulica della Regione (polizia idraulica); Consorzio di bonifica per i canali"
+chiedere = "se il corso d'acqua è del reticolo pubblico, fascia di rispetto applicabile e confine del demanio idrico"
+
+[[verifica]]
+id = "umb_vincolo_idrogeologico"
+regioni = ["Umbria"]
+strati = ["vincolo_idrogeologico"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico"
+motivo = "La Regione pubblica il vincolo (R.D. 3267/1923, cartografia storica 1:25.000 per Comune) solo come consultazione nel WebGIS del SIAT (http://siat.regione.umbria.it/vincoloidrogeologico, scheda RNDT r_umbria-00000-20180530-150000), senza licenza dichiarata; il server non risponde al servizio di EuGEnio (18/12/2026)."
+chi = "{comune}; Regione Umbria, servizio foreste"
+chiedere = "se il terreno è nel vincolo idrogeologico"
+
+[[verifica]]
+id = "umb_siti_contaminati"
+regioni = ["Umbria"]
+strati = ["siti_bonifica"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati dell'anagrafe regionale"
+motivo = "L'anagrafe dei siti da bonificare dell'Umbria (art. 251 D.Lgs. 152/2006) non risulta pubblicata come dato aperto e i server regionali non rispondono al servizio di EuGEnio (18/12/2026); restano i SIN nazionali (Terni-Papigno)."
+chi = "ARPA Umbria e Regione Umbria (anagrafe dei siti da bonificare)"
+chiedere = "siti contaminati o in bonifica vicino al terreno e stato del procedimento"
+
+[[verifica]]
+id = "umb_piano_paesaggistico"
+regioni = ["Umbria"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Piano paesaggistico regionale e piani territoriali"
+motivo = "Il piano paesaggistico regionale dell'Umbria è solo preadottato (2012) e non ha un servizio cartografico aperto raggiungibile: EuGEnio usa i beni del Codice della cartografia nazionale (ricognitiva)."
+chi = "Regione Umbria (paesaggio); Provincia (PTCP); {comune}"
+chiedere = "tutele paesaggistiche e dei piani territoriali sul terreno"
+
+[[verifica]]
+id = "bas_siti_contaminati"
+regioni = ["Basilicata"]
+strati = ["siti_bonifica", "bas_siti_bonifica"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati dell'anagrafe regionale"
+motivo = "L'anagrafe dei siti da bonificare della Basilicata non è un dato aperto: EuGEnio vede solo i SIN (Val Basento, Tito) e il sito di interesse regionale di Tito della RSDI."
+chi = "ARPA Basilicata e Regione Basilicata (anagrafe dei siti da bonificare)"
+chiedere = "siti contaminati o in bonifica vicino al terreno e stato del procedimento"
