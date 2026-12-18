@@ -33,6 +33,14 @@ migliorato = [
 
 [[voce]]
 data = "2026-12-16"
+versione = "20261216b"
+titolo = "Modelli 3D: falde lette dal rilievo anche sugli isolati del centro storico"
+migliorato = [
+  "Territorio › Modelli 3D: dove nessuna forma semplice spiega il rilievo (isolati interi del centro storico, case a schiera, forme irregolari) le falde si leggono direttamente dal rilievo, quante servono, invece di disegnare il tetto piano.",
+]
+
+[[voce]]
+data = "2026-12-16"
 versione = "20261216a"
 titolo = "Modelli 3D: niente più dati IRIDE"
 migliorato = [

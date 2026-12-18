@@ -8,7 +8,7 @@ energetiche, Opportunità idroelettriche) e la pagina sperimentale **Rinnovabili
 (`idro.html`, rotte `/api/idro/*`, fase 19). La pagina va online subito, ma lo scouting dà risultati solo dopo che sul
 server ci sono gli archivi (passi 6–12): prima risponde «archivi non presenti».
 
-La #63 (Modelli 3D, falde dal rilievo) è ancora aperta: pubblica prima questa; la #63 la riallineo io dopo.
+Ramo riallineato a `main` dopo la #63 (`v2026.12.16b`, falde dal rilievo) il 18/12 sera: nessun conflitto rimasto.
 
 ## Parte A – Pubblicazione (10 minuti)
 
