@@ -67,7 +67,7 @@ def test_esempi_non_piu_nel_menu_dei_servizi():
     t = _testata()
     gruppi = re.search(r'<ul class="menu-gruppi">(.*?)</ul>\s*</nav>', t, re.S).group(1)
     voci = re.findall(r'^        <li>(.*?)(?=^        <li>|\Z)', gruppi, re.S | re.M)
-    assert len(voci) == 7 and 'data-gruppo="statistiche"' in voci[-1]
+    assert len(voci) == 8 and 'data-gruppo="statistiche"' in voci[-1]   # (18/12/2026) + Rinnovabili
     assert "esempi.html" not in gruppi
     # telefono: dopo l'ultimo gruppo viene subito «Altre pagine»
     pannello = re.search(r'<nav class="menu-pannello".*?<h2>Altre pagine</h2>', t, re.S).group(0)

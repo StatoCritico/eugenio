@@ -1,6 +1,6 @@
 # Fase 17 – CER – Sviluppo impianti FV (24/11/2026)
 
-Parte del server della pagina **Fotovoltaico › CER – Sviluppo impianti FV** (`fase5-sito/sito/fv-cer.html`, sperimentale).
+Parte del server della pagina **Rinnovabili › CER – Sviluppo impianti FV** (`fase5-sito/sito/fv-cer.html`, sperimentale).
 Richiesta di Paolo del 24/11/2026; proposta completa in `documenti/PROPOSTA_TERRENI_CER_2026-11-24.md` (Project).
 
 La pagina fa quasi tutto nel browser (curve di carico, aree del GSE, potenza FV + accumulo: `cer_fv_calcolo.js`); qui si

@@ -517,7 +517,7 @@ di norma, che risalgono a serie storiche molto più vecchie) è attesa.
 ## Cabine primarie: raccordo e-distribuzione ↔ GSE ↔ OpenStreetMap (17/11/2026)
 
 Modulo `territorio/cabine.py`, comando `python -m territorio cabine-raccordo`. Serve alle pagine «Stato della rete
-elettrica» (Statistiche) e «Cabine primarie» (Fotovoltaico) e al servizio notturno della fase 4, che ne riusa le
+elettrica» (Statistiche) e «Cabine primarie» (Rinnovabili) e al servizio notturno della fase 4, che ne riusa le
 regole (`classe_comune`, `livello_peggiore`, normalizzazione dei nomi, codici ISTAT).
 
 ### Fonti e licenze

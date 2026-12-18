@@ -88,10 +88,11 @@ Etichette di stato del menu: **S** = sperimentale (funziona, risultati da contro
 disponibile prossimamente»), **in lavorazione**: pagina non accessibile dal menu né da altri collegamenti del sito,
 raggiungibile solo con l'indirizzo diretto, con in cima l'avviso «Pagina in lavorazione, non ancora verificata»; **GME** =
 in attesa di autorizzazione dal GME (voce non cliccabile, pagina segnaposto). Dall'08/11/2026 sono **in lavorazione tutte
-le pagine dei gruppi Edifici, Cogenerazione e Fotovoltaico** (tranne le voci GME): un agente non le propone alla persona
+le pagine dei gruppi Edifici, Cogenerazione e Fotovoltaico** (tranne le voci GME; dal 18/12/2026 le voci delle comunità
+energetiche sono nel gruppo **Rinnovabili**, con le stesse regole): un agente non le propone alla persona
 come servizi disponibili. Accessibili: Clima e meteo, Patrimonio, Trattamento aria (dal 14/11/2026; sperimentale solo Free cooling e recupero dal 23/11),
-Statistiche, più le prime tre pagine di Edifici (sperimentali) e, dal 17/11/2026, Fotovoltaico › Cabine primarie
-(`fv-cabine.html`, non più sperimentale dal 23/11/2026).
+Statistiche, più le prime tre pagine di Edifici (sperimentali) e, dal 17/11/2026, Rinnovabili › Cabine primarie
+(`fv-cabine.html`, non più sperimentale dal 23/11/2026; nel gruppo Fotovoltaico fino al 17/12/2026).
 
 Parametri dell'indirizzo comuni: `?regione=RR` (codice regione ISTAT a 2 cifre, predefinito `08`) sceglie la regione della
 mappa in Previsioni, Patrimonio, Legge 10, Dati climatici, Ortofoto; `?vista=italia` apre la mappa grande su tutta Italia.
@@ -197,8 +198,16 @@ Gruppo **Fotovoltaico**:
 | `fv-pvgis.html` – Confronto con PVGIS | producibilità di EuGEnio accanto a PVGIS con lo stesso orizzonte | come sopra | in lavorazione, non accessibile |
 | `fv-dlgs199.html` – D.Lgs. 199/2021, Allegato III | potenza minima da rinnovabili per nuove costruzioni e ristrutturazioni, confrontata col FV possibile | edificio | in lavorazione, non accessibile |
 | `fv-leed.html` – Prefattibilità LEED | quali informazioni utili a LEED dà EuGEnio, tema per tema (descrittiva, nessun testo LEED) | — | in lavorazione, non accessibile |
-| `edificio-cer.html` – Comunità energetiche (indirizzo invariato; fino al 07/11/2026 nel gruppo Edificio) | energia condivisa ora per ora per cabina primaria (solo energia, niente prezzi né incentivi) | CSV lungo `ora;sede;cabina;prelievo;immissione` in kWh (esempio `esempi/cer_esempio_sintetico.csv`); il codice della cabina lo scrive la persona | in lavorazione, non accessibile |
 | `fv-mercato.html` | analisi di mercato su prezzi GME | — | **GME**: segnaposto |
+
+Gruppo **Rinnovabili** (dal 18/12/2026, subito dopo Fotovoltaico; ha preso da Fotovoltaico le voci delle comunità
+energetiche, con gli stessi indirizzi), in quest'ordine nel menu: Curve di carico (`fv-curve.html`, in lavorazione),
+Cabine primarie (`fv-cabine.html`) e CER – Sviluppo impianti FV (`fv-cer.html`, sperimentale), descritte più sotto, poi:
+
+| Pagina | A cosa serve | Ingressi | Stato |
+|---|---|---|---|
+| `edificio-cer.html` – Comunità energetiche (indirizzo invariato; fino al 07/11/2026 nel gruppo Edificio, poi in Fotovoltaico fino al 17/12/2026) | energia condivisa ora per ora per cabina primaria (solo energia, niente prezzi né incentivi) | CSV lungo `ora;sede;cabina;prelievo;immissione` in kWh (esempio `esempi/cer_esempio_sintetico.csv`); il codice della cabina lo scrive la persona | in lavorazione, non accessibile |
+| `idro.html` – Opportunità idroelettriche | (pagina in preparazione, fase 19) | — | in lavorazione, voce del menu non cliccabile |
 
 Le altezze dell'archivio sono approssimate (circa ±3 m): piani, superfici, ombre e producibilità sono stime.
 
@@ -239,7 +248,10 @@ scaricabile (legenda e fonti). Tutti i calcoli nel browser. `?prova=1` usa una s
 | **Suolo e aree agricole** (sperimentale, dal 22/11/2026) | `suolo.html`, `?regione=RR` o `?vista=italia`, `&provincia=<ISTAT a 3 cifre>`, `&modo=suolo|consumi|colture`, `&inizio=AAAA&fine=AAAA` (periodo; uguali = un anno), `&unita=pct|m2ab` (solo con `suolo`), `&barre=…`, `&fondo=…`, `&ortofoto=0|1` | istogrammi per regione e provincia: **Suolo** (SAU e superficie agricola non utilizzata del censimento ISTAT 2020, suolo consumato, consumato in aree a pericolosità idraulica P2 e da frana P3+P4, entro 300 m dalla costa, in aree protette EUAP; ha, % del territorio o m² per abitante; con una provincia i comuni colorati per % consumato; `&scheda=colorata`: mappa di tutti i comuni d'Italia per % di suolo consumato, nelle sette classi del Rapporto ISPRA/SNPA), **Consumi** (nuovo consumo di suolo per causa: edifici, strade e infrastrutture, piazzali, cantieri, cave e discariche, fotovoltaico a terra, altro; ripristini e netto; «di cui su suolo agricolo», stima EuGEnio per il 2024–2025), **Colture** (superfici coltivate ISTAT per famiglia, 2006–2025). Dati ISPRA/SNPA (edizione 2026: anni 2006, 2012, 2015–2025, serie come pubblicata, 2023 e 2024 segnati «rev»), ISTAT e Copernicus, CC BY 4.0, elaborati da EuGEnio | sperimentale; si scarica solo l'immagine della mappa; file sul server (`/dati/suolo/`), non nel repository |
 | **Dati pluviometrici** (dal 22/11/2026, verificata il 23/11) | `pluviometria.html`, `?durata=3|6|12|24|168` (ore), `&passo=3|6|12|24`, `&secondi=0.7`, `&fine=AAAAMMGGTHHMMZ` (fine del periodo, UTC; senza = ultimo dato), `&lat=…&lon=…` (punto), `&pioggia=0|1`, `&interruzioni=0|1`, `&ortofoto=0|1` | pioggia misurata in Italia dal **«Merging»** del Dipartimento della Protezione Civile (radar corretto con i pluviometri, CUM3/6/12/24, un dato ogni 30 minuti; niente radar puro): mappa animata fino a 7 giorni indietro (ogni immagine = pioggia caduta nel passo che finisce a quell'ora), interruzioni della rete elettrica del periodo, valori nel punto (`/api/radar/punto?lat=…&lon=…`) e pioggia di ogni giorno degli ultimi 30 nel comune con quella prevista dal sito (`/api/radar/comune/{istat}?giorni=30`); immagini e indice in `/dati/radar/`. Dati **CC BY-SA 4.0**: le elaborazioni hanno la stessa licenza. **Fini statistici, non di allerta.** «–» o tratteggio grigio = nessuna misura, mai zero | sperimentale |
 
-### Fotovoltaico › Cabine primarie (dal 17/11/2026, non più sperimentale dal 23/11/2026)
+### Rinnovabili › Cabine primarie, Curve di carico e CER; Fotovoltaico › Valutazione vincoli (Cabine primarie dal 17/11/2026, non più sperimentale dal 23/11/2026)
+
+Dal 18/12/2026 Cabine primarie, Curve di carico e CER – Sviluppo impianti FV stanno nel gruppo **Rinnovabili** (prima in
+Fotovoltaico; indirizzi invariati); Valutazione vincoli per fotovoltaico a terra resta in **Fotovoltaico**.
 
 | Pagina | URL e parametri | A cosa serve | Stato |
 |---|---|---|---|

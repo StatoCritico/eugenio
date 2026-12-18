@@ -37,7 +37,7 @@ def sito(tmp_path):
 def test_menu_gruppo_trattamento_aria():
     t = (C.PARTI / "testata.html").read_text(encoding="utf-8")
     gruppi = C.gruppi_menu(t)
-    assert [g["id"] for g in gruppi] == ["clima", "patrimonio", "edificio", "aria", "cogenerazione", "fotovoltaico", "statistiche"]
+    assert [g["id"] for g in gruppi] == ["clima", "patrimonio", "edificio", "aria", "cogenerazione", "fotovoltaico", "rinnovabili", "statistiche"]
     aria = next(g for g in gruppi if g["id"] == "aria")
     assert aria["titolo"] == "Trattamento aria"
     assert [(v["pagina"], v["nome"], v["tipo"]) for v in aria["voci"]] == [(p, n, "") for p, n in zip(PAGINE, NOMI)]
@@ -52,7 +52,7 @@ def test_menu_gruppo_trattamento_aria():
     for cls in ("voce-gruppo", "pannello-gruppo"):
         pos = [t.index(f'<details class="{cls}" data-gruppo="{g}"') for g in ("edificio", "aria", "cogenerazione")]
         assert pos == sorted(pos), cls
-    assert "clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|statistiche" in (C.PARTI / "testa.html").read_text(encoding="utf-8")
+    assert "clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|rinnovabili|statistiche" in (C.PARTI / "testa.html").read_text(encoding="utf-8")
     css = (QUI / "sito" / "stile.css").read_text(encoding="utf-8")
     assert ".tendina .voce-sottotitolo" in css and ".riga-voci > .voce-sottotitolo" in css
 

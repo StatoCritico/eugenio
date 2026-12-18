@@ -89,7 +89,9 @@ def test_menu_sei_gruppi_e_voci_raggiungibili(sito):
     titoli = re.findall(r'<details class="voce-gruppo"[^>]*><summary>([^<]+)</summary>', t)
     # dal 05/11/2026 (seconda pubblicazione) il sesto gruppo Statistiche, con «Costi energetici Sanità» (indicatori.html)
     # (08/11/2026) «Edificio» → «Edifici» (data-gruppo resta «edificio»: la scelta fissata nei browser non si perde)
-    assert titoli == ["Clima e meteo", "Territorio", "Edifici", "Trattamento aria", "Cogenerazione", "Fotovoltaico", "Statistiche"]
+    # (18/12/2026) Rinnovabili tra Fotovoltaico e Statistiche
+    assert titoli == ["Clima e meteo", "Territorio", "Edifici", "Trattamento aria", "Cogenerazione", "Fotovoltaico", "Rinnovabili",
+                      "Statistiche"]
     for gruppo, voci in GRUPPI.items():
         blocco = re.search(rf'data-gruppo="{gruppo}"><summary>.*?</details>', t, re.S).group(0)
         assert re.findall(r'href="([^"]+)"', blocco) == voci
@@ -98,6 +100,53 @@ def test_menu_sei_gruppi_e_voci_raggiungibili(sito):
         assert (sito / ("index.html" if href == "./" else href)).exists(), href
     for vecchia in ("indicatori.html", "metodo.html", "faq.html", "sitografia.html", "mirror.html", "contatti.html"):
         assert f'href="{vecchia}"' in t
+
+
+CER = ["fv-curve.html", "fv-cabine.html", "fv-cer.html", "edificio-cer.html"]
+
+
+def test_gruppo_rinnovabili(sito):
+    """(18/12/2026, decisione di Paolo) Gruppo Rinnovabili subito dopo Fotovoltaico: le quattro voci delle CER, nello
+    stesso ordine, più «Opportunità idroelettriche» (idro.html, in lavorazione, non cliccabile); Fotovoltaico non le ha
+    più. Barra, pannello del telefono, gruppo evidenziato ed etichetta delle pagine spostate, home.toml e disegno."""
+    C.main(["--sito", str(sito)])
+    t = (C.PARTI / "testata.html").read_text(encoding="utf-8")
+    gruppi = {g["id"]: g for g in C.gruppi_menu(t)}
+    ids = [g["id"] for g in C.gruppi_menu(t)]
+    assert ids.index("rinnovabili") == ids.index("fotovoltaico") + 1 and ids[-1] == "statistiche"
+    rin = gruppi["rinnovabili"]
+    assert rin["titolo"] == "Rinnovabili"
+    assert [v["pagina"] for v in rin["voci"]] == CER + ["idro.html"]
+    assert [v["nome"] for v in rin["voci"]] == ["Curve di carico", "Cabine primarie", "CER – Sviluppo impianti FV",
+                                                "Comunità energetiche", "Opportunità idroelettriche"]
+    assert [v["tipo"] for v in rin["voci"]] == ["corso", "", "", "corso", "corso"]
+    fv = [v["pagina"] for v in gruppi["fotovoltaico"]["voci"]]
+    assert not set(CER) & set(fv) and fv[0] == "fv-vincoli.html" and fv[-1] == "fv-mercato.html" and len(fv) == 8
+    # pannello del telefono: stesse voci, stesso ordine
+    for cls in ("pannello-gruppo", "voce-gruppo"):
+        blocchi = {g: re.search(rf'<details class="{cls}" data-gruppo="{g}">.*?</details>', t, re.S).group(0)
+                   for g in ("fotovoltaico", "rinnovabili")}
+        pagine = re.findall(r'(?:href|data-pagina)="([^"]+\.html)"', blocchi["rinnovabili"])
+        assert pagine == CER + ["idro.html"], (cls, pagine)
+        assert not any(f'"{p}"' in blocchi["fotovoltaico"] for p in CER), cls
+        assert 'href="idro.html"' not in blocchi["rinnovabili"]       # voce in lavorazione, non cliccabile
+    # le pagine spostate hanno il gruppo Rinnovabili evidenziato e l'etichetta sopra il titolo
+    for pg in CER:
+        s = (sito / pg).read_text(encoding="utf-8")
+        assert re.search(r'<details class="voce-gruppo" data-gruppo="rinnovabili" data-attivo>', s), pg
+        assert re.search(r'<details class="pannello-gruppo" data-gruppo="rinnovabili" data-attivo open>', s), pg
+        assert s.count("data-attivo") == 2 and '<p class="gruppo-servizio">Rinnovabili</p>' in s, pg
+    assert '<p class="gruppo-servizio">Fotovoltaico</p>' in (sito / "fv-vincoli.html").read_text(encoding="utf-8")
+    assert "rinnovabili" in (C.PARTI / "testa.html").read_text(encoding="utf-8")     # menu fissato ricordato
+    # pagina iniziale: scheda del gruppo e bersaglio del traliccio (cabina primaria) in Rinnovabili
+    conf = tomllib.loads((C.PARTI / "home.toml").read_text(encoding="utf-8"))
+    assert conf["gruppi"]["rinnovabili"]["parte"] and "cabin" not in conf["gruppi"]["fotovoltaico"]["descrizione"]
+    assert conf["parti"]["traliccio"]["gruppo"] == "rinnovabili"
+    assert not set(CER) & set(conf["parti"]["fotovoltaico"]["pagine"])
+    s = (sito / "index.html").read_text(encoding="utf-8")
+    assert re.search(r'data-parte="traliccio" data-gruppo="rinnovabili"', s)
+    scheda = re.search(r'<article class="home-scheda" id="scheda-rinnovabili".*?</article>', s, re.S).group(0)
+    assert re.findall(r'data-pagina="([^"]+)"', scheda) == CER + ["idro.html"]
 
 
 def test_gruppo_attivo(sito):
@@ -350,7 +399,7 @@ def test_riga_fissata_nella_testata_e_nel_head():
     assert t.index('class="testata-menu"') < t.index('class="riga-fissata"') < t.index("</header>")
     h = (C.PARTI / "testa.html").read_text(encoding="utf-8")
     assert 'localStorage.getItem("menu-fissato")' in h and "d.dataset.menuFissato" in h
-    assert "clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|statistiche" in h   # (14/11/2026) Trattamento aria
+    assert "clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|rinnovabili|statistiche" in h   # (14/11/2026) Trattamento aria
     js = (QUI / "sito" / "aspetto.js").read_text(encoding="utf-8")
     for testo in ("Clicca qui per fissare il menu ${nome} sotto la barra",
                   "Clicca qui per richiudere la barra di ${nome} e tornare al menu a tendina", "aria-pressed", '"menu-fissato"'):
@@ -609,8 +658,9 @@ def test_etichette_brevi_nelle_tendine():
     # Sviluppo impianti FV: 8; (30/11/2026) + Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: 9;
     # (06/12/2026) Clima e meteo › Atlante meteo dettagliato non sperimentale (Paolo, 09:52): restano 9
     assert len(s) == pannello.count(">sperimentale<") == 9 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 6
-    assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 14
-    assert tendine.count('fill="#f5c400"') == 16 and tendine.count('stroke="#1a1a1a"') >= 18      # giallo con il bordo scuro
+    # (18/12/2026) + Rinnovabili › Opportunità idroelettriche (idro.html) in lavorazione: 15 voci, 17 triangoli
+    assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 15
+    assert tendine.count('fill="#f5c400"') == 17 and tendine.count('stroke="#1a1a1a"') >= 18      # giallo con il bordo scuro
     css = (QUI / "sito" / "stile.css").read_text(encoding="utf-8")
     assert ".cantiere.breve" in css and ".cantiere .segnale" in css
     # «Costi energetici Sanità» senza etichetta (pagina validata)
@@ -755,6 +805,9 @@ PAGINE_IN_CORSO = ["edificio-fabbisogno.html",
                    "cog-emissioni.html", "fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-pvgis.html",
                    "fv-dlgs199.html", "fv-leed.html", "edificio-cer.html",
                    "fv-curve.html"]                                      # (24/11/2026) in attesa dell'accesso da persona giuridica
+# (18/12/2026) voci in lavorazione la cui pagina non c'è ancora nel sito (fase 19: idro.html); quando la pagina arriva
+# passa in PAGINE_IN_CORSO
+VOCI_SENZA_PAGINA = ["idro.html"]
 ACCESSIBILI = {"clima": ["dati.html", "legge10.html", "pluviometria.html", "previsioni.html", "atlante-meteo.html", "edificio-clima.html", "dati-per-email.html"],
                "patrimonio": ["patrimonio.html", "edifici-pubblici.html", "ortofoto.html", "lidar.html", "modelli3d.html", "importa-dxf-ifc.html",
                               "aggiungi-dbtr.html", "dbtr-istruzioni.html", "visure.html"],
@@ -767,7 +820,8 @@ ACCESSIBILI = {"clima": ["dati.html", "legge10.html", "pluviometria.html", "prev
 def test_menu_08_11_gruppi_e_voci_in_lavorazione(sito):
     t = (C.PARTI / "testata.html").read_text(encoding="utf-8")
     gruppi = {g["id"]: g for g in C.gruppi_menu(t)}
-    assert [g["titolo"] for g in gruppi.values()] == ["Clima e meteo", "Territorio", "Edifici", "Trattamento aria", "Cogenerazione", "Fotovoltaico", "Statistiche"]
+    assert [g["titolo"] for g in gruppi.values()] == ["Clima e meteo", "Territorio", "Edifici", "Trattamento aria", "Cogenerazione", "Fotovoltaico",
+                                                      "Rinnovabili", "Statistiche"]   # (18/12/2026) Rinnovabili
     for gid, voci in ACCESSIBILI.items():
         assert [v["pagina"] for v in gruppi[gid]["voci"]] == voci and all(v["tipo"] == "" for v in gruppi[gid]["voci"]), gid
     assert gruppi["clima"]["voci"][-2]["nome"] == "Cambiamento climatico"   # (15/11/2026) poi «Newsletter e avvisi»
@@ -780,11 +834,15 @@ def test_menu_08_11_gruppi_e_voci_in_lavorazione(sito):
     assert all(v["tipo"] == "corso" for v in ed[3:])
     for p in EDIFICI_SPERIMENTALI:
         assert len(re.findall(rf'href="{re.escape(p)}">[^<]*<span class="cantiere prova', t)) == 2, p
-    # Comunità energetiche nel Fotovoltaico, prima della voce GME
+    # (18/12/2026) Comunità energetiche in Rinnovabili, prima di Opportunità idroelettriche; in Fotovoltaico la voce GME in fondo
     fv = gruppi["fotovoltaico"]["voci"]
-    assert [v["pagina"] for v in fv[-2:]] == ["edificio-cer.html", "fv-mercato.html"] and fv[-1]["tipo"] == "gme"
+    assert [v["pagina"] for v in fv[-2:]] == ["fv-leed.html", "fv-mercato.html"] and fv[-1]["tipo"] == "gme"
+    rin = gruppi["rinnovabili"]["voci"]
+    assert [v["pagina"] for v in rin[-2:]] == ["edificio-cer.html", "idro.html"]
     assert [v["tipo"] for v in gruppi["cogenerazione"]["voci"]].count("corso") == 1
-    assert sorted(C.pagine_in_corso(t)) == sorted(PAGINE_IN_CORSO)
+    assert sorted(C.pagine_in_corso(t)) == sorted(PAGINE_IN_CORSO + VOCI_SENZA_PAGINA)
+    for p in VOCI_SENZA_PAGINA:
+        assert f'href="{p}"' not in t and len(re.findall(rf'<span class="voce-gme voce-corso" data-pagina="{re.escape(p)}"', t)) == 2, p
     for p in PAGINE_IN_CORSO:
         assert f'href="{p}"' not in t, p                                       # né tendina né menu del telefono
         voci = re.findall(rf'<span class="voce-gme voce-corso" data-pagina="{re.escape(p)}"[^>]*>', t)
@@ -832,11 +890,17 @@ def test_stesso_gruppo_ed_etichetta_dal_menu(sito):
     blocco = re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)
     assert re.findall(r'href="([^"]+)"', blocco) == ["dati.html", "legge10.html", "pluviometria.html", "previsioni.html", "atlante-meteo.html", "edificio-clima.html", "dati-per-email.html"]
     s = (sito / "edificio-cer.html").read_text(encoding="utf-8")
+    assert '<p class="gruppo-servizio">Rinnovabili</p>' in s      # (18/12/2026) prima Fotovoltaico
+    blocco = re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)
+    # Curve di carico e Opportunità idroelettriche in lavorazione; nessuna voce GME
+    assert blocco.count('class="voce-gme voce-corso"') == 2 and blocco.count('title="In attesa di autorizzazione dal GME"') == 0
+    # (17/11/2026) Cabine primarie; (24/11/2026) CER – Sviluppo impianti FV
+    assert re.findall(r'href="([^"]+)"', blocco) == ["fv-cabine.html", "fv-cer.html", "edificio-cer.html"]
+    s = (sito / "fv-leed.html").read_text(encoding="utf-8")
     assert '<p class="gruppo-servizio">Fotovoltaico</p>' in s
     blocco = re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)
-    assert blocco.count('class="voce-gme voce-corso"') == 7 and blocco.count('title="In attesa di autorizzazione dal GME"') == 1
-    # (17/11/2026) Cabine primarie; (24/11/2026) CER – Sviluppo impianti FV
-    assert re.findall(r'href="([^"]+)"', blocco) == ["fv-cabine.html", "fv-cer.html", "fv-vincoli.html", "edificio-cer.html"]
+    assert blocco.count('class="voce-gme voce-corso"') == 5 and blocco.count('title="In attesa di autorizzazione dal GME"') == 1
+    assert re.findall(r'href="([^"]+)"', blocco) == ["fv-vincoli.html", "fv-leed.html"]
     for p in ("edificio-geometria.html", "edificio-ecobonus.html", "edificio-conto-termico.html", "edificio-fabbisogno.html"):
         assert '<p class="gruppo-servizio">Edifici</p>' in (sito / p).read_text(encoding="utf-8"), p
     s = (sito / "lidar.html").read_text(encoding="utf-8")

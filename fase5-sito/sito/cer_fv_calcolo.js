@@ -1,5 +1,5 @@
 "use strict";
-// Fotovoltaico › «CER – Sviluppo impianti FV» (fv-cer.html, 24/11/2026, richiesta di Paolo; proposta in
+// Rinnovabili › «CER – Sviluppo impianti FV» (fv-cer.html, 24/11/2026, richiesta di Paolo; proposta in
 // documenti/PROPOSTA_TERRENI_CER_2026-11-24.md del Project). Calcoli senza DOM, usati da fv_cer.js e dalle prove con Node.
 //
 //  Anno tipo: 8.760 ore in ora locale italiana (CET/CEST), indice = giorno dell'anno non bisestile × 24 + ora; il 29

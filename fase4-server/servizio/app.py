@@ -45,7 +45,7 @@ app.include_router(rete.router)      # «Stato della rete elettrica» e «Cabine
 app.include_router(radar.router)     # «Dati pluviometrici» (22/11/2026): radar e Merging del DPC, /api/radar/...
 app.include_router(atlante.router)   # «Atlante meteo dettagliato» (06/12/2026): mappa a colori di una grandezza meteo, /api/atlante/...
 app.include_router(immobili_pa.router)   # Territorio › Edifici pubblici: ricerca e schede degli immobili delle PA (17/11/2026)
-app.include_router(cer_fv.router)   # Fotovoltaico › «CER – Sviluppo impianti FV»: terreni pubblici vicino alle cabine (24/11/2026)
+app.include_router(cer_fv.router)   # Rinnovabili › «CER – Sviluppo impianti FV»: terreni pubblici vicino alle cabine (24/11/2026)
 app.include_router(fv_vincoli.router)   # Fotovoltaico › «Valutazione vincoli per fotovoltaico a terra» (fase 18, 30/11/2026)
 app.include_router(analisi.router)   # analisi 5 e 7–13 (fase 10, Fase E): modulo privato facoltativo, altrimenti «non disponibile»
 # limiti per indirizzo (IPv6 per rete /64) in finestra mobile di un'ora: previsioni (pesanti), geocodifica (quota

@@ -1,4 +1,4 @@
-"""Fotovoltaico › «CER – Sviluppo impianti FV» (24/11/2026): terreni pubblici candidati vicino a una cabina primaria.
+"""Rinnovabili › «CER – Sviluppo impianti FV» (24/11/2026): terreni pubblici candidati vicino a una cabina primaria.
 
 Dati: `DATI/cer_fv/terreni_pubblici_<anno>.sqlite`, costruito sull'host dalla fase 17 (`python -m cer_fv terreni`) con
 l'indice degli immobili delle PA (MEF «Patrimonio della PA» + cartografia catastale AdE, CC BY 4.0): solo **terreni in

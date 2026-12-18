@@ -72,7 +72,7 @@ def test_scena_nella_finestra_e_solo_bersagli(browser, base):
     # solo i 16 bersagli più il collegamento verde al file per gli LLM (24/11/2026) sono attivi (nessuna sagoma .parte)
     assert pg.locator(".sh-punto").count() == 17 and pg.locator("a.sh-punto.sh-file[href='EUGENIO_PER_AGENTI.md']").count() == 1 and pg.locator("#scena-home .parte").count() == 0
     # all'inizio solo «Da dove cominciare», con un pulsante per gruppo
-    assert pg.locator(".home-scheda:visible").count() == 1 and pg.locator("#home-scelte button").count() == 7
+    assert pg.locator(".home-scheda:visible").count() == 1 and pg.locator("#home-scelte button").count() == 8
     assert not errori, errori
     ctx.close()
 
@@ -121,10 +121,13 @@ def test_descrizione_scheda_flottante_e_menu_fissato(browser, base):
 
 
 def test_pagina_di_altro_gruppo_fissa_il_suo_menu(browser, base):
-    """fv-cabine.html sta nel traliccio (Statistiche) ma il suo menu è Fotovoltaico."""
+    """(18/12/2026) Il traliccio è di Rinnovabili: fv-cabine.html si apre col menu Rinnovabili, rete-elettrica.html (pagina
+    di un altro gruppo nella stessa scheda) col menu Statistiche."""
     ctx, pg, errori = _apri(browser, base)
     pg.click('.sh-punto[data-parte="traliccio"]')
-    assert pg.locator('#sh-scheda a[href="fv-cabine.html"]').get_attribute("data-gruppo") == "fotovoltaico"
+    assert pg.locator('#sh-scheda a[href="fv-cabine.html"]').get_attribute("data-gruppo") == "rinnovabili"
+    assert pg.locator('#sh-scheda a[href="rete-elettrica.html"]').get_attribute("data-gruppo") == "statistiche"
+    assert pg.locator("#sh-scheda .sh-gruppo").text_content() == "Rinnovabili"
     assert not errori, errori
     ctx.close()
 

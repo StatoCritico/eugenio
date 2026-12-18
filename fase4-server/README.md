@@ -25,7 +25,7 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
 
 - Modulo `servizio/rete.py`: database SQLite `/srv/energia/dati/rete/rete.sqlite` (nel container `/dati/rete/`), raccolta
   delle **interruzioni ogni 15 minuti** e **saturazione dei trasformatori ogni notte alle 01:15** nel worker, sei rotte
-  `/api/rete/…` per le pagine «Statistiche › Stato della rete elettrica» e «Fotovoltaico › Cabine primarie». Dettagli:
+  `/api/rete/…` per le pagine «Statistiche › Stato della rete elettrica» e «Rinnovabili › Cabine primarie». Dettagli:
   § «Stato della rete elettrica». Messa in servizio: `../AGGIORNAMENTO_2026-11-18_rete.md`.
 - Nessuna variabile obbligatoria nel `.env` (valori predefiniti in `.env.example`), nessuna modifica al Caddyfile né al
   compose: il database sta nella cartella dei dati già montata.
@@ -174,7 +174,7 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
 
 - **Causa**: fuori da Emilia-Romagna, Toscana e Trentino-Alto Adige l'unica foto aerea era `pcn2012`, il WMS del
   Geoportale Nazionale (MASE) con il volo AGEA 2012 a 50 cm: solo dal vivo, lento e spesso in errore (502), da cui «non
-  risponde o è occupata» in Ortofoto, Modelli 3D e Fotovoltaico › Cabine primarie.
+  risponde o è occupata» in Ortofoto, Modelli 3D e Rinnovabili › Cabine primarie.
 - **Fonte nuova `agea`** (`fase10-edifici3d/ortofoto/italia.toml`, `tipo = "arcgis"`): servizi ImageServer del Geoportale
   AGEA `AgEA/Ortofoto_AgEA_2024`, `_2023`, `_2022` (RGB, 20 cm, CC BY 4.0 dalle note legali, Reg. UE 2023/138), tessere
   già pronte `/tile/{z}/{y}/{x}` fino allo zoom 18 (`zoom_tessere`) e `exportImage` sul riquadro della tessera allo zoom
@@ -775,7 +775,7 @@ Il Caddyfile serve dal 06/11/2026 i file `.md` del sito come `text/markdown; cha
 ## Stato della rete elettrica (17/11/2026)
 
 Modulo `servizio/rete.py` (contratto comune dei tre agenti, decisioni di Paolo del 17/11/2026). Il **worker** scrive, le
-**rotte** leggono; le pagine sono «Statistiche › Stato della rete elettrica» e «Fotovoltaico › Cabine primarie».
+**rotte** leggono; le pagine sono «Statistiche › Stato della rete elettrica» e «Rinnovabili › Cabine primarie».
 
 **Database** `RETE_DB` (predefinito `/dati/rete/rete.sqlite` = `/srv/energia/dati/rete/rete.sqlite` sul server; cartella
 dell'utente 1000). Schema versionato con `PRAGMA user_version` (oggi 2: dal 10/12/2026 le tre tabelle dell'inversione di
@@ -1557,7 +1557,7 @@ l'informativa privacy.
 
 ## CER – Sviluppo impianti FV (24/11/2026)
 
-Rotte di `servizio/cer_fv.py` per **Fotovoltaico › CER – Sviluppo impianti FV** (fase 5). Leggono in sola lettura
+Rotte di `servizio/cer_fv.py` per **Rinnovabili › CER – Sviluppo impianti FV** (fase 5). Leggono in sola lettura
 `DATI/cer_fv/terreni_pubblici_<anno>.sqlite` (il più recente; `CARTELLA_CER_FV` lo sposta), preparato sull'host dalla
 fase 17 (`python -m cer_fv terreni`): terreni in proprietà di enti pubblici con la probabilità di coltura DOP o certificata.
 

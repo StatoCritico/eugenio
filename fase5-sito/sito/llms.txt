@@ -66,7 +66,9 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
   Vale anche per le particelle e i contorni (/api/ortofoto/strati/...).
 - Alberi indicativi: GET /api/alberi/osm/{nome}.json (nome = i_j, cella di 0,01°, OpenStreetMap ODbL 1.0, altezze stimate, "stima": true);
   dove c'è il LiDAR (lidar/alberi/ dell'archivio) vale il LiDAR. Non scaricare intere zone.
-- Pagine in lavorazione (dall'08/11/2026 tutte quelle dei gruppi Edifici, Cogenerazione e Fotovoltaico, tranne le voci GME):
+- Pagine in lavorazione (dall'08/11/2026 tutte quelle dei gruppi Edifici, Cogenerazione e Fotovoltaico, tranne le voci GME;
+  dal 18/12/2026 le voci delle comunità energetiche, Curve di carico, Cabine primarie, CER – Sviluppo impianti FV,
+  Comunità energetiche e Opportunità idroelettriche, sono nel gruppo Rinnovabili, con gli stessi indirizzi):
   voce del menu con il triangolo giallo e non cliccabile, nessun collegamento nel sito, avviso «Pagina in lavorazione, non
   ancora verificata»; non proporle come servizi disponibili. Accessibili: Clima e meteo (con Cambiamento climatico),
   Patrimonio, Trattamento aria (sperimentale), Statistiche e le prime tre pagine di Edifici (sperimentali).
@@ -80,7 +82,7 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
 - Rete elettrica (dal 17/11/2026): GET /api/rete/stato, /api/rete/cabine?regione=RR, /api/rete/comuni?regione=RR,
   /api/rete/interruzioni/attive, /api/rete/interruzioni/comune/{istat}, /api/rete/cabine/comune/{istat} (libere). Posizioni
   delle cabine da OpenStreetMap (ODbL, da citare); i perimetri delle aree convenzionali del GSE (CC BY-NC-SA 3.0 IT) non
-  sono sul server di EuGEnio: la pagina Cabine primarie li legge dal browser, al massimo 100 aree, mai l'intero strato.
+  sono sul server di EuGEnio: la pagina Rinnovabili › Cabine primarie li legge dal browser, al massimo 100 aree, mai l'intero strato.
 - Elettricità (dal 21/11/2026; non più sperimentali dal 23/11/2026): elettricita.html (istogrammi per regione e provincia di potenza installata,
   produzione, carichi e consumi per settore, obiettivi regionali 2030 di burden sharing; dati annuali di Terna dal 2000;
   ?modo=emissioni, dal 21/11/2026 b: anelli della produzione per fonte, fattore di emissione medio e del termoelettrico,

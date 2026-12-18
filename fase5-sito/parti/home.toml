@@ -25,7 +25,11 @@ descrizione = "Produrre elettricità e calore sul posto: convenienza, emissioni 
 
 [gruppi.fotovoltaico]
 parte = "i pannelli fotovoltaici"
-descrizione = "Il sole sui tetti e la rete che riceve l'energia: cabine primarie e aree del GSE per le comunità energetiche, ombre e producibilità."
+descrizione = "Il fotovoltaico a terra e sui tetti: vincoli e aree idonee del terreno, sole, ombre e producibilità."
+
+[gruppi.rinnovabili]
+parte = "le fonti rinnovabili e le comunità energetiche"
+descrizione = "Le comunità energetiche e la rete che le accoglie: curve di carico, cabine primarie e aree del GSE, impianti per le CER e opportunità idroelettriche."
 
 [gruppi.statistiche]
 parte = "le reti e i mercati"
@@ -121,8 +125,8 @@ pagine = ["aria-freecooling.html"]
 [parti.fotovoltaico]
 gruppo = "fotovoltaico"
 titolo = "Fotovoltaico"
-descrizione = "La rete che riceve l'energia (cabina primaria e area del GSE) e, presto, sole, ombre e producibilità sui tetti."
-pagine = ["fv-curve.html", "fv-cabine.html", "fv-cer.html", "fv-vincoli.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-pvgis.html", "fv-dlgs199.html"]
+descrizione = "I vincoli e le aree idonee per un impianto a terra e, presto, sole, ombre e producibilità sui tetti."
+pagine = ["fv-vincoli.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-pvgis.html", "fv-dlgs199.html"]
 
 [parti.solare-termico]
 gruppo = "edificio"
@@ -154,11 +158,13 @@ titolo = "Cogeneratore"
 descrizione = "Elettricità e calore prodotti sul posto: convenienza, emissioni, rischio prezzo, confronto con le alternative."
 pagine = ["cog-simulazione.html", "cog-emissioni.html", "cog-confronto.html", "cog-spark-spread.html", "cog-car.html", "cog-rischio.html"]
 
+# (18/12/2026) Il traliccio, con la cabina primaria, passa al gruppo Rinnovabili (comunità energetiche e cabine primarie);
+# restano collegate anche le pagine della rete elettrica di Statistiche, che si aprono con il loro menu.
 [parti.traliccio]
-gruppo = "statistiche"
-titolo = "Elettricità e rete elettrica"
-descrizione = "Produzione per fonte, consumi, emissioni e carichi elettrici dai dati di Terna; cabine primarie, saturazione e interruzioni della rete, comune per comune."
-pagine = ["elettricita.html", "carichi.html", "rete-elettrica.html", "fv-cabine.html"]
+gruppo = "rinnovabili"
+titolo = "Cabine primarie, CER e rete elettrica"
+descrizione = "Cabine primarie e aree del GSE per le comunità energetiche, impianti per le CER; la rete elettrica dai dati di Terna: produzione, carichi, saturazione e interruzioni."
+pagine = ["fv-cabine.html", "fv-cer.html", "fv-curve.html", "edificio-cer.html", "idro.html", "rete-elettrica.html", "elettricita.html", "carichi.html"]
 
 [parti.cabina-gas]
 gruppo = "statistiche"

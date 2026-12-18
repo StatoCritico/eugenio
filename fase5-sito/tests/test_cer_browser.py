@@ -1,4 +1,4 @@
-"""Fotovoltaico › «Comunità energetiche» (edificio-cer.html, cer_sedi.js; 20/11/2026): aree convenzionali del GSE dal vivo.
+"""Rinnovabili › «Comunità energetiche» (edificio-cer.html, cer_sedi.js; 20/11/2026): aree convenzionali del GSE dal vivo.
 
 Sui file: pagina ancora «in lavorazione» nel menu, script nell'ordine giusto, indirizzo del servizio del GSE solo in rete.js,
 niente localStorage né dati di mercato in cer_sedi.js.
