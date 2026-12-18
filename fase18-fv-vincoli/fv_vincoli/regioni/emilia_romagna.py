@@ -14,7 +14,7 @@ regionale): gli strati hanno `copertura = "Emilia-Romagna"` e, dove c'è un dato
 | rischi        | er_alluvioni_p1..p3 (PGRA vigente), er_alluvioni_pgra3_p1..p3 (III ciclo, in salvaguardia), er_rischio_alluvioni (R1–R4), er_frane_p1..p4 (variante PAI 2025), er_ps267_z1 e _z2 (PS267 per zona), er_fasce_pai_a..c | Autorità di bacino del Po (GeoNode) |
 | rischi        | er_frane_inventario (1:10.000), er_frane_2023, er_incendi (2003–2025), er_microzonazione (WebMS), er_siti_contaminati, er_rir | Regione, DPC/CNR-IGAG, ARPAE |
 | suolo, idonee, cumulo | er_uso_suolo_agricolo, er_uso_suolo_bosco, er_cave, er_discariche, er_impianti_fv (uso del suolo 2023), er_capacita_uso, er_colture (iCOLT) | Regione, ARPAE |
-| idonee, rete  | er_dbtr_strade, _ferrovie, _cimiteri, _aeroporti, _elettrodotti (DBTR via WMS, **dal vivo**: `er_dbtr.py`) | DBTR regionale |
+| idonee, rete, rischi | er_dbtr_strade, _ferrovie, _cimiteri, _aeroporti, _elettrodotti, _idrografia (DBTR via WMS, **dal vivo**: `er_dbtr.py`) | DBTR regionale |
 
 Archivi ausiliari (non nel registro): `er_comuni.sqlite` (330 Comuni con la presenza di usi civici: serve anche a dire se
 un terreno è in Emilia-Romagna quando la regione non è nel contesto), `er_uom.sqlite` (Unità di gestione del distretto del
@@ -988,7 +988,8 @@ USO_SUOLO = ("er_uso_suolo_agricolo", "er_uso_suolo_bosco", "er_cave", "er_disca
 AUSILIARI = {"er_comuni": (c_comuni, "Comuni dell'Emilia-Romagna con la presenza di usi civici", URL_USI_CIVICI_COMUNI),
              "er_uom": (c_uom, "Unità di gestione del distretto del Po (AdBPo)", ADBPO_WFS),
              "er_ms_comuni": (c_ms_comuni, "Stato degli studi di microzonazione sismica per Comune (WebMS)", WEBMS_WFS)}
-DBTR = ("er_dbtr_elettrodotti", "er_dbtr_strade", "er_dbtr_ferrovie", "er_dbtr_cimiteri", "er_dbtr_aeroporti")
+DBTR = ("er_dbtr_elettrodotti", "er_dbtr_strade", "er_dbtr_ferrovie", "er_dbtr_cimiteri", "er_dbtr_aeroporti",
+        "er_dbtr_idrografia")
 
 
 def costruisci_strato(sid: str, dest: Path, tmp: Path, c=None, bbox=None, gml=None) -> int:

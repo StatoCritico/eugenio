@@ -1,0 +1,278 @@
+{
+ "fonte": "Regione Emilia-Romagna, DBTR (CC BY 4.0), WMS https://servizigis.regione.emilia-romagna.it/wms/dbtr, risposte vere del 18/12/2026",
+ "terreno_4326": [
+  12.4695,
+  44.0285,
+  12.4725,
+  44.031
+ ],
+ "getmap": {
+  "layers": "FIU_Corso_di_acqua_naturale,CAN_Canale,AAI_Alveo",
+  "crs": "EPSG:25832",
+  "bbox": "777945.16,4880812.52,778358.16,4881260.52",
+  "width": 413,
+  "height": 448
+ },
+ "getfeatureinfo": [
+  {
+   "i": 326,
+   "j": 0,
+   "risposta": {
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+       "Objectid": "32002",
+       "Codice": "97",
+       "Apposi": "FOSSO",
+       "Nome": "ORIALE SARZANO",
+       "Funzi": "97",
+       "D_funzi": "Non conosciuto",
+       "Senso": "97",
+       "D_senso": "Non conosciuto",
+       "Largh": "97",
+       "Shape": "Polyline",
+       "Ty_e": "CAN",
+       "Id_e": "0fdb9377-57ce-4a90-866a-1b4fc42df474",
+       "Dt_ini_val": "02/02/2018 18:49:36",
+       "Data_agg": "31/12/2010",
+       "D_TIPO_AGG": "Massivo",
+       "Dt_pres": "Null",
+       "St_valid": " ",
+       "St_certif": " ",
+       "Qualita": "00",
+       "Metodo": "1",
+       "D_metodo": "Primo caricamento",
+       "Comp_fonti": "00",
+       "Sez_id_e": "                                    ",
+       "Tipo_fonte": "CGU2003",
+       "Data_da": "01/01/2003",
+       "Data_a": "31/12/2003",
+       "SHAPE.LEN": "7069,48161",
+       "ID_AGG": "100002008",
+       "DT_FIN_VAL": "Null"
+      },
+      "layerName": "CAN_Canale"
+     }
+    ]
+   }
+  },
+  {
+   "i": 412,
+   "j": 330,
+   "risposta": {
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+       "Objectid": "36172",
+       "Codice": "97",
+       "Apposi": "FOSSO",
+       "Nome": "MAVONE GRANDE",
+       "Funzi": "97",
+       "D_funzi": "Non conosciuto",
+       "Senso": "97",
+       "D_senso": "Non conosciuto",
+       "Largh": "97",
+       "Shape": "Polyline",
+       "Ty_e": "CAN",
+       "Id_e": "c287522e-ed3c-4226-942e-76373f5fb4d4",
+       "Dt_ini_val": "02/02/2018 18:49:36",
+       "Data_agg": "31/12/2010",
+       "D_TIPO_AGG": "Massivo",
+       "Dt_pres": "Null",
+       "St_valid": " ",
+       "St_certif": " ",
+       "Qualita": "00",
+       "Metodo": "1",
+       "D_metodo": "Primo caricamento",
+       "Comp_fonti": "00",
+       "Sez_id_e": "                                    ",
+       "Tipo_fonte": "CGU2003",
+       "Data_da": "01/01/2003",
+       "Data_a": "31/12/2003",
+       "SHAPE.LEN": "27177,395057",
+       "ID_AGG": "100002008",
+       "DT_FIN_VAL": "Null"
+      },
+      "layerName": "CAN_Canale"
+     }
+    ]
+   }
+  },
+  {
+   "i": 330,
+   "j": 0,
+   "risposta": {
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+       "Objectid": "32002",
+       "Codice": "97",
+       "Apposi": "FOSSO",
+       "Nome": "ORIALE SARZANO",
+       "Funzi": "97",
+       "D_funzi": "Non conosciuto",
+       "Senso": "97",
+       "D_senso": "Non conosciuto",
+       "Largh": "97",
+       "Shape": "Polyline",
+       "Ty_e": "CAN",
+       "Id_e": "0fdb9377-57ce-4a90-866a-1b4fc42df474",
+       "Dt_ini_val": "02/02/2018 18:49:36",
+       "Data_agg": "31/12/2010",
+       "D_TIPO_AGG": "Massivo",
+       "Dt_pres": "Null",
+       "St_valid": " ",
+       "St_certif": " ",
+       "Qualita": "00",
+       "Metodo": "1",
+       "D_metodo": "Primo caricamento",
+       "Comp_fonti": "00",
+       "Sez_id_e": "                                    ",
+       "Tipo_fonte": "CGU2003",
+       "Data_da": "01/01/2003",
+       "Data_a": "31/12/2003",
+       "SHAPE.LEN": "7069,48161",
+       "ID_AGG": "100002008",
+       "DT_FIN_VAL": "Null"
+      },
+      "layerName": "CAN_Canale"
+     }
+    ]
+   }
+  },
+  {
+   "i": 1,
+   "j": 375,
+   "risposta": {
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+       "Objectid": "32002",
+       "Codice": "97",
+       "Apposi": "FOSSO",
+       "Nome": "ORIALE SARZANO",
+       "Funzi": "97",
+       "D_funzi": "Non conosciuto",
+       "Senso": "97",
+       "D_senso": "Non conosciuto",
+       "Largh": "97",
+       "Shape": "Polyline",
+       "Ty_e": "CAN",
+       "Id_e": "0fdb9377-57ce-4a90-866a-1b4fc42df474",
+       "Dt_ini_val": "02/02/2018 18:49:36",
+       "Data_agg": "31/12/2010",
+       "D_TIPO_AGG": "Massivo",
+       "Dt_pres": "Null",
+       "St_valid": " ",
+       "St_certif": " ",
+       "Qualita": "00",
+       "Metodo": "1",
+       "D_metodo": "Primo caricamento",
+       "Comp_fonti": "00",
+       "Sez_id_e": "                                    ",
+       "Tipo_fonte": "CGU2003",
+       "Data_da": "01/01/2003",
+       "Data_a": "31/12/2003",
+       "SHAPE.LEN": "7069,48161",
+       "ID_AGG": "100002008",
+       "DT_FIN_VAL": "Null"
+      },
+      "layerName": "CAN_Canale"
+     }
+    ]
+   }
+  },
+  {
+   "i": 408,
+   "j": 437,
+   "risposta": {
+    "type": "FeatureCollection",
+    "features": [
+     {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+       "Objectid": "55364",
+       "Codice": "190200000000",
+       "Apposi": "FOSSA",
+       "Nome": "MAVONE",
+       "Ordine": "2",
+       "Ty_cmp": "1",
+       "D_ty_cmp": "principale",
+       "Nome_s": "98",
+       "Shape": "Polyline",
+       "Ty_e": "FIU",
+       "Id_e": "a2bc9c6c-6bae-4d8d-a794-4ba1e2a3dcdf",
+       "Dt_ini_val": "02/02/2018 18:48:28",
+       "Data_agg": "31/12/2010",
+       "D_TIPO_AGG": "Massivo",
+       "Dt_pres": "Null",
+       "St_valid": " ",
+       "St_certif": " ",
+       "Qualita": "00",
+       "Metodo": "1",
+       "D_metodo": "Primo caricamento",
+       "Comp_fonti": "00",
+       "Sez_id_e": "                                    ",
+       "Tipo_fonte": "CGU2003",
+       "Data_da": "01/01/2003",
+       "Data_a": "31/12/2003",
+       "SHAPE.LEN": "14360,494834",
+       "ID_AGG": "100002008",
+       "DT_FIN_VAL": "Null"
+      },
+      "layerName": "FIU_Corso_di_acqua_naturale"
+     },
+     {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+       "Objectid": "36172",
+       "Codice": "97",
+       "Apposi": "FOSSO",
+       "Nome": "MAVONE GRANDE",
+       "Funzi": "97",
+       "D_funzi": "Non conosciuto",
+       "Senso": "97",
+       "D_senso": "Non conosciuto",
+       "Largh": "97",
+       "Shape": "Polyline",
+       "Ty_e": "CAN",
+       "Id_e": "c287522e-ed3c-4226-942e-76373f5fb4d4",
+       "Dt_ini_val": "02/02/2018 18:49:36",
+       "Data_agg": "31/12/2010",
+       "D_TIPO_AGG": "Massivo",
+       "Dt_pres": "Null",
+       "St_valid": " ",
+       "St_certif": " ",
+       "Qualita": "00",
+       "Metodo": "1",
+       "D_metodo": "Primo caricamento",
+       "Comp_fonti": "00",
+       "Sez_id_e": "                                    ",
+       "Tipo_fonte": "CGU2003",
+       "Data_da": "01/01/2003",
+       "Data_a": "31/12/2003",
+       "SHAPE.LEN": "27177,395057",
+       "ID_AGG": "100002008",
+       "DT_FIN_VAL": "Null"
+      },
+      "layerName": "CAN_Canale"
+     }
+    ]
+   }
+  }
+ ]
+}
