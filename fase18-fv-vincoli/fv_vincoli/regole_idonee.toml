@@ -80,7 +80,9 @@ beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_v
                  # 18/12/2026, agente nord-ovest: Piemonte e Liguria
                  "pie_ppr_136", "pie_ppr_142_*", "lig_ppr_136", "lig_ppr_142_*",
                  # 18/12/2026, agente nord-est-lombardia: Lombardia e province autonome
-                 "lom_boschi_carta_forestale", "tn_pup_tutele_paesistiche", "bz_pp_tutele"]
+                 "lom_boschi_carta_forestale", "tn_pup_tutele_paesistiche", "bz_pp_tutele",
+                 # 18/12/2026, agente veneto-fvg
+                 "ven_paesaggio_142_*", "fvg_ppr_136", "fvg_ppr_142_*"]
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
 beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali",
                   "sic_ppr_beni_archeologici"]   # 18/12/2026, agente isole-sud
