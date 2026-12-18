@@ -1500,3 +1500,46 @@ voce = "Siti contaminati e potenzialmente contaminati (Piano regionale di bonifi
 motivo = "L'anagrafe e il censimento dei siti potenzialmente contaminati del Piano regionale di bonifica sono pubblicati come tabelle PDF (D.G.R. 831/2017 e aggiornamenti) e i servizi dell'ARPAC chiedono un accesso riservato: EuGEnio non li legge."
 chi = "Regione Campania, UOD Bonifiche; ARPAC"
 chiedere = "procedimenti di bonifica aperti sul terreno o vicino"
+
+# ---- 18/12/2026, agente infrastrutture ----
+# L7: strati igm_* (IGM, DBSN, ODbL 1.0) al posto di quelli di OpenStreetMap quando l'archivio c'è (regioni.applica).
+# Le voci con `trovato:autostrade` ecc. non scattano più per gli esiti IGM (gli esiti OSM sono tolti): qui le voci
+# equivalenti per gli id nuovi.
+[[valore_legale]]
+strati = ["igm_*"]
+classe = "tecnico"
+testo = "DataBase di Sintesi Nazionale dell'IGM (cartografia ufficiale dello Stato, scala 1:5.000–1:25.000): non certifica la classifica della strada, la titolarità né i vincoli"
+
+[[verifica]]
+id = "enac_igm"
+quando = ["trovato:igm_aeroporti"]
+categoria = "dati_non_aperti"
+voce = "Mappe di vincolo dell'ENAC, ostacoli e abbagliamento vicino agli aeroporti"
+motivo = "Le mappe di vincolo dell'art. 707 del Codice della navigazione (superfici di limitazione degli ostacoli, piani di rischio) l'ENAC le pubblica per aeroporto come tavole PDF senza licenza (www.enac.gov.it, «Mappe di vincolo») e i Comuni le recepiscono nei piani: EuGEnio dà solo la distanza dal sedime (IGM, DBSN). La distanza di attenzione di 5 km è una scelta prudente, non una norma."
+chi = "ENAC (valutazione di compatibilità ostacoli e pericoli); {comune} (mappe di vincolo recepite nel piano)"
+chiedere = "mappe di vincolo dell'aeroporto e valutazione di compatibilità ostacoli e pericoli (anche abbagliamento)"
+
+[[verifica]]
+id = "fasce_strade_igm"
+quando = ["trovato:igm_strade_principali", "trovato:igm_autostrade", "trovato:igm_ferrovie"]
+escludi = ["Emilia-Romagna"]
+categoria = "dati_non_aperti"
+voce = "Fasce di rispetto di strade e ferrovie"
+motivo = "La classifica delle strade viene dal DBSN dell'IGM (tipi A, B, C del Codice della strada), ma le fasce valgono fuori dai centri abitati e il perimetro del centro abitato (delibera comunale) non è un dato aperto; la fascia ferroviaria di 30 m si misura dalla rotaia, il DBSN dà l'asse della linea."
+chi = "ente proprietario della strada (ANAS, Regione, Provincia); gestore ferroviario; {comune} (delibera di delimitazione del centro abitato)"
+chiedere = "fasce di rispetto delle strade e ferrovie vicine e perimetro del centro abitato"
+
+[[condizione]]
+strati = ["igm_autostrade", "igm_strade_principali"]
+testo = "rispetto della fascia di rispetto stradale (Codice della strada e regolamento: 60 m autostrade, 40 m tipo B, 30 m tipo C fuori dai centri abitati) e nulla osta dell'ente proprietario della strada per accessi e opere vicine"
+chi = "ente proprietario della strada"
+
+[[condizione]]
+strati = ["igm_ferrovie"]
+testo = "rispetto della distanza di 30 m dalla rotaia più vicina (art. 49 D.P.R. 753/1980) o deroga autorizzata (art. 60), con il gestore della rete ferroviaria"
+chi = "gestore della rete ferroviaria"
+
+[[condizione]]
+strati = ["igm_aeroporti"]
+testo = "valutazione di compatibilità con la navigazione aerea (ostacoli e abbagliamento) e rispetto delle mappe di vincolo dell'aeroporto (art. 707 Codice della navigazione)"
+chi = "ENAC"
