@@ -1,0 +1,43 @@
+# Rinnovabili › «Opportunità idroelettriche» (fase 19): ricavo predefinito del riquadro facoltativo «Valori economici
+# (tuoi)». Decisione di Paolo del 18/12/2026: il ricavo predefinito viene dalle tariffe di riferimento FER X per
+# l'idroelettrico (DM MASE 18/06/2026, «FER X definitivo», in vigore dal 07/08/2026). Mai prezzi GME o zonali.
+#
+# Ricerca del 18/12/2026 (agente F, WebSearch e WebFetch):
+#  - impianti OLTRE 1 MW (procedure competitive, contratto per differenza a due vie di 20 anni): Allegato 1 del decreto,
+#    idroelettrico prezzo di esercizio 90 €/MWh, prezzo di esercizio superiore 105 €/MWh (base d'asta: si offre una
+#    riduzione percentuale), prezzo di esercizio inferiore 80 €/MWh. I valori si aggiornano con l'inflazione nei bandi del
+#    GSE. Fonti: Watson Farley & Williams, «FER X Decree 2026: incentive procedures for RES plants until 31 December 2030»
+#    (07/08/2026, tabella degli strike price) e eDotto, «FER-X definitivo, al via le aste: prezzi e contingenti per le
+#    rinnovabili» (tabella delle Regole operative: Idroelettrico 90 / 105 / 80 €/MWh); stessi numeri in A&O Shearman,
+#    «Italy's final FER X decree enters into force».
+#  - impianti FINO A 1 MW (accesso diretto): i prezzi di aggiudicazione li fissa ARERA (entro 90 giorni dall'entrata in
+#    vigore). Al 18/12/2026 non è stata trovata una delibera ARERA con i prezzi per il FER X definitivo (le Regole
+#    operative della Parte C, decreto direttoriale MASE dell'11/11/2026, dicono che «il prezzo di aggiudicazione base verrà
+#    fissato da ARERA»). Quindi nessun valore: il campo resta vuoto con «inserisci il tuo valore».
+# Quando ARERA pubblica i prezzi per l'idroelettrico fino a 1 MW, aggiungere qui una [[classe]] con fonte e data.
+
+fonte = "DM MASE 18/06/2026 (FER X definitivo), Allegato 1"
+data_verifica = "2026-12-18"
+nota = "tariffa di riferimento FER X (DM 18/06/2026), da verificare con il GSE"
+
+[[classe]]
+id = "fino_1mw"
+da_kw = 0
+a_kw = 1000
+accesso = "accesso diretto"
+ricavo_eur_mwh = ""                     # nessun valore verificabile: prezzi di aggiudicazione di ARERA non ancora pubblicati
+nota = "prezzo di aggiudicazione dell'accesso diretto non ancora fissato da ARERA (verifica del 18/12/2026): inserisci il tuo valore"
+fonti = ["https://ediltecnico.it/fer-x-definitivo-regole-incentivi-impianti-fino-1-mw/",
+         "https://www.wfw.com/articles/fer-x-decree-2026-incentive-procedures-for-res-plants-until-31-december-2030/"]
+
+[[classe]]
+id = "oltre_1mw"
+da_kw = 1000
+a_kw = 1000000
+accesso = "procedura competitiva (asta)"
+ricavo_eur_mwh = 90                     # prezzo di esercizio dell'idroelettrico, Allegato 1
+superiore_eur_mwh = 105                 # base d'asta (prezzo di esercizio superiore)
+inferiore_eur_mwh = 80
+nota = "prezzo di esercizio di riferimento per l'idroelettrico oltre 1 MW (contratto per differenza): il prezzo vero è quello offerto all'asta, al più 105 €/MWh; da verificare con il GSE"
+fonti = ["https://www.wfw.com/articles/fer-x-decree-2026-incentive-procedures-for-res-plants-until-31-december-2030/",
+         "https://edotto.com/articolo/fer-x-definitivo-al-via-le-aste-prezzi-e-contingenti-per-le-rinnovabili"]

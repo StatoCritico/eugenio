@@ -89,9 +89,9 @@ sito/
   strumenti/psicro_UTA.xlsx  foglio psicrometrico UTA scaricabile (generato da fase14-trattamento-aria/foglio)
   esempi/           CSV di consumi SINTETICI e patrimonio_esempio.csv (tre edifici, uno per tipo di dato)
   rete-elettrica.html  Statistiche › Stato della rete elettrica (17/11/2026; verificata il 23/11): rete_elettrica.js
-  fv-cabine.html    Fotovoltaico › Cabine primarie (17/11/2026; verificata il 23/11): fv_cabine.js
-  fv-curve.html     Fotovoltaico › Curve di carico (24/11/2026, in lavorazione): strumenti/load-curve.zip; skill AU da fare
-  fv-cer.html       Fotovoltaico › CER – Sviluppo impianti FV (24/11/2026, sperimentale): fv_cer.js, cer_fv_calcolo.js
+  fv-cabine.html    Rinnovabili › Cabine primarie (17/11/2026; verificata il 23/11): fv_cabine.js
+  fv-curve.html     Rinnovabili › Curve di carico (24/11/2026, in lavorazione): strumenti/load-curve.zip; skill AU da fare
+  fv-cer.html       Rinnovabili › CER – Sviluppo impianti FV (24/11/2026, sperimentale): fv_cer.js, cer_fv_calcolo.js
   fv-vincoli.html   Fotovoltaico › Valutazione vincoli per fotovoltaico a terra (30/11/2026, fase 18, sperimentale): fv_vincoli.js
                     (calcoli senza DOM, provati con Node), esempi/cer_fv_sedi_esempio.csv e cer_fv_curve_esempio.csv (sintetici)
   pluviometria.html Clima e meteo › Dati pluviometrici (22/11/2026; verificata il 23/11): pluviometria.js e pioggia_gl.js
@@ -99,7 +99,7 @@ sito/
   rete.js           parte comune delle pagine della rete (e di Comunità energetiche): API /api/rete/…, dati sintetici
                     con ?prova=1, colori e regola della criticità, strisce e retino, cabine, riquadretti, GSE dal browser
                     (unico indirizzo del servizio nel sito), CSV/PDF/Excel/ODS (sezione «Rete elettrica» qui sotto)
-  edificio-cer.html Fotovoltaico › Comunità energetiche (in lavorazione): cer_sedi.js (sedi, aree convenzionali del GSE
+  edificio-cer.html Rinnovabili › Comunità energetiche (in lavorazione): cer_sedi.js (sedi, aree convenzionali del GSE
                     dal vivo, cabine del comune, mappa) e analisi_pubbliche.js (energia condivisa)
   orologio.js       orologio impostabile (10/12/2026): data, quadrante con lancette trascinabili, alba, tramonto e sole;
                     per ora solo sopra la mappa di Modelli 3D (sezione qui sotto, regole in README_stile.md)
@@ -463,7 +463,8 @@ sulla voce si apre la pagina, aprendo anche il relativo menu in alto in orizzont
   lavorazione). `costruisci_pagine.py` (`parti_home`, blocco `<!-- parti-home -->`, JSON) aggiunge nome e stato dal menu e
   segna «prossimamente» le parti senza pagine accessibili (oggi solare termico, pompa di calore, centrale termica, frigo,
   cogeneratore, cabina del gas). La parte «cabina primaria» non c'è nel disegno: le sue pagine (Stato della rete elettrica,
-  Cabine primarie) sono nel **traliccio**.
+  Cabine primarie) sono nel **traliccio**. Dal 18/12/2026 il traliccio è del gruppo **Rinnovabili** (titolo «Cabine
+  primarie, CER e rete elettrica»: pagine delle CER e, come collegamenti ad altro gruppo, quelle della rete di Statistiche).
 - **Comportamento** (`home.js`): i **titoli** dei bersagli (23/11 b: 30 % più grandi, `clamp(14px, 1,43cqw, 19,5px)`)
   compaiono a turno, uno alla volta (1 s acceso, **0,5 s** spento), e si fermano mentre si usa la scena; stanno a sinistra
   del bersaglio nella parte destra del disegno e, se non ci stanno da nessuna parte (telefoni), scorrono dentro il bordo
@@ -485,6 +486,22 @@ sulla voce si apre la pagina, aprendo anche il relativo menu in alto in orizzont
 - Prove: `test_costruisci_pagine.py::test_pagina_iniziale` (parti, schede, righe, voci, redirect, novità) e
   `test_home_browser.py` (23/11: scena nella finestra e solo bersagli attivi, titoli a turno, descrizione, scheda
   flottante e menu fissato, pagina di un altro gruppo, tema chiaro e vecchi indirizzi, telefono a 375 px senza sbordare).
+
+## Gruppo Rinnovabili nel menu (18/12/2026, decisione di Paolo delle 00:47)
+
+Nuovo gruppo **Rinnovabili** (`data-gruppo="rinnovabili"`) nella barra e nel pannello del telefono, subito dopo
+Fotovoltaico e prima di Statistiche. Ha preso da Fotovoltaico le quattro voci delle comunità energetiche, nello stesso
+ordine: Curve di carico (`fv-curve.html`, in lavorazione), Cabine primarie (`fv-cabine.html`), CER – Sviluppo impianti
+FV (`fv-cer.html`, sperimentale), Comunità energetiche (`edificio-cer.html`, in lavorazione); in fondo la voce nuova
+**Opportunità idroelettriche** (`idro.html`, fase 19), per ora in lavorazione e non cliccabile. Gli indirizzi delle pagine
+non cambiano (collegamenti salvati). In Fotovoltaico restano Valutazione vincoli, le pagine 3D in lavorazione, Prefattibilità
+LEED e la voce GME. Tutto il resto (gruppo evidenziato, riga fissata, elenco «stesso gruppo», etichetta sopra il titolo,
+schede della pagina iniziale) viene da solo dal menu di `parti/testata.html`. `parti/home.toml`: `[gruppi.rinnovabili]`
+e descrizione di Fotovoltaico senza cabine e CER. Pagina iniziale: il **traliccio** (che contiene la cabina primaria)
+passa a Rinnovabili, titolo «Cabine primarie, CER e rete elettrica», con le pagine delle CER e quelle della rete di
+Statistiche (che si aprono col menu di Statistiche); il bersaglio Fotovoltaico tiene solo le pagine del fotovoltaico.
+Statistiche resta raggiungibile dal contatore e dalla cabina del gas. Disegno invariato. Prova:
+`test_costruisci_pagine.py::test_gruppo_rinnovabili`.
 
 ## Righello con spezzate, aree, più misure e gomma (08/12/2026, `?v=20261208b`, release `v2026.12.08c`, richiesta di Paolo delle 12:45)
 
@@ -1006,13 +1023,13 @@ Riquadro `.riquadro-llm` (24/11/2026) in cima a Novità (`pagina_novita` in `cos
 (`metodo.html`) con `llms.txt` e `EUGENIO_PER_AGENTI.md`; nella pagina iniziale un 17° bersaglio verde (`a.sh-punto.sh-file`
 in `parti/scena_home.html`, in cima al fascio di luce dietro la torre) è un collegamento diretto a `EUGENIO_PER_AGENTI.md`:
 `home.js` gli dà la descrizione al passaggio (attributi `data-titolo`, `data-descrizione`) ma nessuna scheda.
-Voce **Curve di carico** (`fv-curve.html`, prima del gruppo Fotovoltaico, in lavorazione): skill `load-curve` per
+Voce **Curve di carico** (`fv-curve.html`, prima del gruppo Rinnovabili dal 18/12/2026, prima di Fotovoltaico; in lavorazione): skill `load-curve` per
 e-distribuzione (`sito/strumenti/load-curve.zip`, dallo zip di Paolo del 24/11 con POD e percorsi d'esempio al posto di quelli veri) e skill per il Portale Consumi dell'Acquirente Unico, quando ci sarà
 l'accesso da persona giuridica.
 
 ## Fotovoltaico › Valutazione vincoli per fotovoltaico a terra (30/11/2026, fase 18, sperimentale)
 
-Pagina `fv-vincoli.html` + `fv_vincoli.js` in Fotovoltaico, dopo «CER – Sviluppo impianti FV» («S» nel menu, avviso
+Pagina `fv-vincoli.html` + `fv_vincoli.js` in Fotovoltaico, prima voce del gruppo dal 18/12/2026 (prima dopo «CER – Sviluppo impianti FV», passata a Rinnovabili) («S» nel menu, avviso
 sperimentale; contratto in `fase18-fv-vincoli/CONTRATTO.md`). Struttura delle pagine con mappa: a sinistra mappa con
 ortofoto, «Confini delle particelle catastali» e «Contorni degli edifici» (`strati_gl.js`), strati dei vincoli
 **mostrabili** (caselle da `/api/fv-vincoli/info`, geometrie da `/api/fv-vincoli/strati` dallo zoom 12), impianti FV
@@ -1072,7 +1089,7 @@ piccola mappa esclusa (`regione: false`). Con `?prova=1` risposte sintetiche gen
 impianti, analisi con classe «idonea da confermare» sotto la CER, PDF minimo), dichiarate con l'avviso di `rete.js`.
 Prove: `tests/test_fv_vincoli_browser.py`, `tests/test_fv_vincoli_t5_browser.py`.
 
-Pagina `fv-cer.html` in Fotovoltaico, dopo Cabine primarie («S» nel menu, avviso sperimentale). Proposta e scelte aperte:
+Pagina `fv-cer.html` in Rinnovabili (in Fotovoltaico fino al 17/12/2026), dopo Cabine primarie («S» nel menu, avviso sperimentale). Proposta e scelte aperte:
 `documenti/PROPOSTA_TERRENI_CER_2026-11-24.md` (Project). Struttura di Cabine primarie: mappa con ortofoto, livelli e
 righello a sinistra; passi a destra.
 
@@ -1370,7 +1387,7 @@ riferimento (anno precedente al periodo pubblicato, dichiarato in pagina).
   della criticità, voce di legenda) e la nota «servito in parte da un altro distributore» (`nota_servito_in_parte` di
   `/api/rete/stato`) nel riquadretto, nella scheda del comune e nei file (colonna «Servito in parte da un altro
   distributore»). Nei dati di prova un comune ogni 41 circa.
-- **Fotovoltaico › Cabine primarie** (`fv-cabine.html`, `fv_cabine.js`): dal 19/11/2026 sera **una sola mappa** con
+- **Rinnovabili › Cabine primarie** (`fv-cabine.html`, `fv_cabine.js`; in Fotovoltaico fino al 17/12/2026): dal 19/11/2026 sera **una sola mappa** con
   ortofoto (fonte automatica nel punto o scelta dal menu, contesto Sentinel-2), particelle ed edifici (`strati_gl.js`),
   frecce dell'ortofoto (`sposta_ortofoto.js`), righello, cabine di tutta Italia colorate con la saturazione e i punti; sotto,
   a sinistra, «Sposta» / «Scegli punti», «Cancella tutti» e il colore (sezione sopra). Il punto scelto si trascina. A destra
@@ -2599,3 +2616,14 @@ aggiornati. Le pagine non cambiano: le altezze e i tetti IRIDE spariscono perch�
 comune da `GET /api/banda-larga/{istat,…}` in fv-vincoli.html («Cosa c'è intorno?»), fv-cer.html (comuni delle cabine) e
 patrimonio.html (comuni degli edifici trovati). Licenza AGCOM «da confermare»: **solo a video** (classe `solo-a-video`, nessun
 pulsante di esportazione), mai nei file scaricati, nelle relazioni né nella newsletter. Dettagli nel README della fase 4.
+
+## Rinnovabili › Opportunità idroelettriche (`idro.html`, `idro.js`; fase 19, 18/12/2026)
+
+Voce attiva e **sperimentale** del gruppo Rinnovabili (prima «in lavorazione»). Struttura come la Valutazione vincoli FV:
+a sinistra mappa con ortofoto, particelle, edifici, righello e livelli (area, alternative colorate per classe e spesse per
+potenza, rete dei fiumi, impianti CC BY, impianti e canali OpenStreetMap, tratti sottesi, cabina dell'alternativa); a
+destra area (comune, cabina primaria, tratto di fiume, disegno), parametri (lettura, parametri tecnici, «Valori economici
+(tuoi)» con la nota FER X), esiti (riassunto, indice di sfruttamento con la copertura, tabella ordinabile e filtrabile per
+tipo A–F e classe, scheda, «Approfondisci» con profilo, curva di durata e mese per mese in grafici con il pulsante ↗,
+turbina, iter, registro dei rischi), relazione PDF/Word, CSV, collegamento (mai poligoni del GSE: solo `cod`). `?prova=1`
+risposte sintetiche. Stili in fondo a `stile.css` (`.pagina-idro`). Prove: `tests/test_idro_browser.py`.

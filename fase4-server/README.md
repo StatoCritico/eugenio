@@ -25,7 +25,7 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
 
 - Modulo `servizio/rete.py`: database SQLite `/srv/energia/dati/rete/rete.sqlite` (nel container `/dati/rete/`), raccolta
   delle **interruzioni ogni 15 minuti** e **saturazione dei trasformatori ogni notte alle 01:15** nel worker, sei rotte
-  `/api/rete/…` per le pagine «Statistiche › Stato della rete elettrica» e «Fotovoltaico › Cabine primarie». Dettagli:
+  `/api/rete/…` per le pagine «Statistiche › Stato della rete elettrica» e «Rinnovabili › Cabine primarie». Dettagli:
   § «Stato della rete elettrica». Messa in servizio: `../AGGIORNAMENTO_2026-11-18_rete.md`.
 - Nessuna variabile obbligatoria nel `.env` (valori predefiniti in `.env.example`), nessuna modifica al Caddyfile né al
   compose: il database sta nella cartella dei dati già montata.
@@ -174,7 +174,7 @@ Un quarto container, `open-meteo`, è facoltativo (istanza Open-Meteo propria, v
 
 - **Causa**: fuori da Emilia-Romagna, Toscana e Trentino-Alto Adige l'unica foto aerea era `pcn2012`, il WMS del
   Geoportale Nazionale (MASE) con il volo AGEA 2012 a 50 cm: solo dal vivo, lento e spesso in errore (502), da cui «non
-  risponde o è occupata» in Ortofoto, Modelli 3D e Fotovoltaico › Cabine primarie.
+  risponde o è occupata» in Ortofoto, Modelli 3D e Rinnovabili › Cabine primarie.
 - **Fonte nuova `agea`** (`fase10-edifici3d/ortofoto/italia.toml`, `tipo = "arcgis"`): servizi ImageServer del Geoportale
   AGEA `AgEA/Ortofoto_AgEA_2024`, `_2023`, `_2022` (RGB, 20 cm, CC BY 4.0 dalle note legali, Reg. UE 2023/138), tessere
   già pronte `/tile/{z}/{y}/{x}` fino allo zoom 18 (`zoom_tessere`) e `exportImage` sul riquadro della tessera allo zoom
@@ -775,7 +775,7 @@ Il Caddyfile serve dal 06/11/2026 i file `.md` del sito come `text/markdown; cha
 ## Stato della rete elettrica (17/11/2026)
 
 Modulo `servizio/rete.py` (contratto comune dei tre agenti, decisioni di Paolo del 17/11/2026). Il **worker** scrive, le
-**rotte** leggono; le pagine sono «Statistiche › Stato della rete elettrica» e «Fotovoltaico › Cabine primarie».
+**rotte** leggono; le pagine sono «Statistiche › Stato della rete elettrica» e «Rinnovabili › Cabine primarie».
 
 **Database** `RETE_DB` (predefinito `/dati/rete/rete.sqlite` = `/srv/energia/dati/rete/rete.sqlite` sul server; cartella
 dell'utente 1000). Schema versionato con `PRAGMA user_version` (oggi 2: dal 10/12/2026 le tre tabelle dell'inversione di
@@ -1557,7 +1557,7 @@ l'informativa privacy.
 
 ## CER – Sviluppo impianti FV (24/11/2026)
 
-Rotte di `servizio/cer_fv.py` per **Fotovoltaico › CER – Sviluppo impianti FV** (fase 5). Leggono in sola lettura
+Rotte di `servizio/cer_fv.py` per **Rinnovabili › CER – Sviluppo impianti FV** (fase 5). Leggono in sola lettura
 `DATI/cer_fv/terreni_pubblici_<anno>.sqlite` (il più recente; `CARTELLA_CER_FV` lo sposta), preparato sull'host dalla
 fase 17 (`python -m cer_fv terreni`): terreni in proprietà di enti pubblici con la probabilità di coltura DOP o certificata.
 
@@ -2082,6 +2082,32 @@ parte dell'archivio comune dopo l'approvazione nella pagina interna.
 - Ortofoto: due TOML nuovi copiati nell'immagine con gli altri, `bolzano.toml` (Ortofoto 2023) e `trento.toml` (PAT 2015).
 - Prove: `tests/test_analisi.py` (2: senza modulo tutto «non disponibile», con un modulo finto scritto nel test la sola
   analisi pronta risponde e le chiavi interne non escono).
+
+## Opportunità idroelettriche: rotte `/api/idro` (fase 19, 18/12/2026, agente F)
+
+File: `servizio/idro.py` (rotte, area, limiti, rete elettrica per H10, economia, strati), `servizio/idro_relazione.py`
+(relazione PDF e Word sul modello di `fv_vincoli_relazione.py`), `servizio/idro_fer_x.toml` (ricavo predefinito: tariffe di
+riferimento FER X dell'idroelettrico con fonte e data). Il motore è il pacchetto della fase 19 (`idro.scouting.analizza`,
+`idro.approfondisci.approfondisci`), copiato nell'immagine in `/app/idro` (`api/Dockerfile`); se manca, 503 «motore non
+installato». Archivi in `CARTELLA_IDRO` (predefinita `/srv/energia/dati/idro`).
+
+- Rotte: `GET /api/idro/info`, `POST /api/idro/scouting`, `POST /api/idro/approfondisci`,
+  `POST /api/idro/relazione?formato=pdf|docx`, `GET /api/idro/strati?id=rete|impianti|impianti_osm|canali_osm|sottesi&bbox=`.
+- Limiti: `idro` (300 all'ora per IP: strati 1, approfondimento 2, scouting 5, relazione 10) e **`idro_valutazioni`
+  = `IDRO_ORA` (10 scouting all'ora per IP)**; la stessa analisi (stessa area e parametri, a parte lettura ed economia) non
+  si conta di nuovo per approfondimento e relazione. Turnstile (gettone di sessione) su scouting, approfondimento e relazione
+  (`"idro"` in `TIPI_PROTETTI`, rotte in `protezione.js`).
+- Area: comune (sempre, confine ISTAT dal browser controllato col punto del comune), cabina (COD_AC + poligono GSE dal
+  browser, solo per il calcolo: mai salvato, mai in copia, mai rimandato; `_togli_geometrie_area` toglie ogni copia
+  dell'area dalla risposta), tratto di fiume (linea allargata di `fascia_m`), poligono; oltre `area_max_km2` (300 km²) 400;
+  `AreaNonAmmessa` del motore → 400.
+- H10: `rete_elettrica(lon, lat)` passata al motore nella forma di `fv_vincoli.rete_vicina` (`{disponibile, piu_vicina,
+  fonti}`): cabina primaria più vicina dalla tabella di raccordo (posizioni OSM, area GSE solo come codice) con saturazione
+  e inversione di flusso di e-distribuzione; se il motore non dà H10, lo aggiunge `completa_rete`.
+- Economia: solo se l'utente apre «Valori economici (tuoi)»; ricavo vuoto = tariffa FER X della classe di potenza
+  (`idro_fer_x.toml`: oltre 1 MW 90 €/MWh; fino a 1 MW nessun valore, ARERA non l'ha ancora fissato al 18/12/2026). Mai GME.
+- Strati: mai AMBER (`amber.sqlite`, solo elaborazioni) né Terna; OpenStreetMap a parte (ODbL); doppioni tolti.
+- Prove: `tests/test_idro.py` (motore finto nella forma vera del contratto, più una prova col motore vero senza archivi).
 
 ## Licenze e attribuzioni (da mostrare sul sito)
 

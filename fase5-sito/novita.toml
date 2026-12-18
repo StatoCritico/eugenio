@@ -22,14 +22,25 @@
 
 [[voce]]
 data = "2026-12-18"
-versione = "20261218a"
+versione = "20261218b"
 titolo = "Vincoli per il fotovoltaico a terra: oltre cento strati regionali nuovi, rete AT, norme e scadenze"
 migliorato = [
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: piani paesaggistici e beni tutelati, vincolo idrogeologico, siti contaminati ed elettrodotti dai dati aperti delle Regioni in Piemonte, Liguria, Lombardia, province di Trento e Bolzano, Veneto, Friuli Venezia Giulia, Toscana (PIT), Marche, Lazio, Campania, Sicilia (con le regie trazzere) e Sardegna, oltre a nuovi strati in Emilia-Romagna e Basilicata. Dove una Regione non pubblica il dato con una licenza aperta, la relazione lo dice nelle verifiche da fare.",
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: fascia di 10 m di polizia idraulica dai corsi d'acqua in tutta Italia, dal reticolo ufficiale della Regione dove c'è, altrimenti da OpenStreetMap come avvertenza.",
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: autostrade, strade principali, ferrovie e aeroporti dalla cartografia nazionale dell'Istituto Geografico Militare (DBSN) al posto di OpenStreetMap, con le fasce di rispetto del Codice della strada.",
-  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra, CER – Sviluppo impianti FV e Cabine primarie: sempre la linea ad alta tensione e la stazione della rete di trasmissione nazionale più vicine, con nome, tensione e distanza in linea d'aria.",
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra, Rinnovabili › CER – Sviluppo impianti FV e Rinnovabili › Cabine primarie: sempre la linea ad alta tensione e la stazione della rete di trasmissione nazionale più vicine, con nome, tensione e distanza in linea d'aria.",
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: nuova sezione «Norme regionali e scadenze» con le leggi nazionali e regionali sulle aree idonee, il loro stato (in vigore, impugnata, in attesa di pubblicazione) e le prossime scadenze, con i collegamenti ai bollettini ufficiali; gli stessi estremi nell'Allegato 1 della relazione.",
+]
+
+[[voce]]
+data = "2026-12-18"
+versione = "20261218a"
+titolo = "Rinnovabili: opportunità idroelettriche"
+nuovo = [
+  "Rinnovabili › Opportunità idroelettriche (sperimentale): scegli un comune, l'area di una cabina primaria, un tratto di fiume o disegna un'area, e la pagina cerca dove si potrebbe fare un piccolo impianto idroelettrico: salti già esistenti (traverse, briglie, vecchi mulini), derivazioni lungo i torrenti, salti sui canali. Per ogni alternativa stima salto, portata, deflusso ecologico, potenza ed energia, controlla vincoli, stato del corpo idrico, impianti già esistenti e rete elettrica, e dà una classe con i motivi. L'approfondimento aggiunge profilo del fiume, curva di durata, turbina adatta, iter e rischi; la relazione si scarica in PDF o Word. Regole regionali per ora solo per l'Emilia-Romagna.",
+]
+migliorato = [
+  "Curve di carico, Cabine primarie, CER – Sviluppo impianti FV e Comunità energetiche si trovano ora nel nuovo gruppo Rinnovabili, con gli stessi indirizzi.",
 ]
 
 [[voce]]

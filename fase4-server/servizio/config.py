@@ -432,3 +432,9 @@ AGCOM_ATTIVO = os.environ.get("AGCOM_ATTIVO", "true").lower() not in ("false", "
 AGCOM_MESI = [int(m) for m in os.environ.get("AGCOM_MESI", "1,4,7,10").split(",") if m.strip()]
 AGCOM_GIORNO = int(os.environ.get("AGCOM_GIORNO", "20"))
 AGCOM_ORA = int(os.environ.get("AGCOM_ORA", "7"))
+
+# (18/12/2026, fase 19, decisione di Paolo) Rinnovabili › «Opportunità idroelettriche» (servizio/idro.py): al massimo
+# IDRO_ORA scouting all'ora per IP (limite «idro_valutazioni»; approfondimenti e relazioni della stessa analisi non contano
+# di nuovo). Archivi in CARTELLA_IDRO (rete, portate, impianti; vedi fase19-idroelettrico/CONTRATTO.md).
+IDRO_ORA = int(os.environ.get("IDRO_ORA", "10"))
+CARTELLA_IDRO = Path(os.environ.get("CARTELLA_IDRO") or (DATI / "idro"))

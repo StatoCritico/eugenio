@@ -46,7 +46,8 @@ from . import avvisi, config as C
 log = logging.getLogger(__name__)
 ROMA = ZoneInfo("Europe/Rome")
 INTESTAZIONE_SESSIONE = "X-EuGEnio-Sessione"
-TIPI_PROTETTI = ("previsione", "patrimonio", "geocodifica", "particella", "estrazione", "edifici_osm", "dbtr", "email_link")
+TIPI_PROTETTI = ("previsione", "patrimonio", "geocodifica", "particella", "estrazione", "edifici_osm", "dbtr", "email_link",
+                 "idro")   # (18/12/2026) scouting, approfondimento e relazione delle opportunità idroelettriche
 
 
 # ---------------------------------------------------------------------------------------------- indirizzo
@@ -166,7 +167,11 @@ LIMITI: dict[str, tuple[int, int]] = {"converti": (200, 3600), "previsione": (20
                                       "fv_vincoli": (300, 3600),
                                       # (01/12/2026, decisione di Paolo) al più 10 valutazioni all'ora per IP: ogni
                                       # analisi nuova conta 1; relazione e confronto non ricontano le analisi già fatte
-                                      "fv_vincoli_valutazioni": (10, 3600)}
+                                      "fv_vincoli_valutazioni": (10, 3600),
+                                      # (18/12/2026, fase 19) «Opportunità idroelettriche»: strati 1, approfondimento 2,
+                                      # scouting 5, relazione 10 (servizio/idro.py, PESI); gli scouting all'ora sono a parte
+                                      # («idro_valutazioni», IDRO_ORA)
+                                      "idro": (300, 3600)}
 _DINAMICI = {"dati": lambda: C.LIMITE_DATI_ORA, "sessione": lambda: C.SESSIONI_ORA,
              "stima": lambda: C.STORICI_STIME_ORA, "estrazione": lambda: C.STORICI_ESTRAZIONI_ORA,
              "ortofoto": lambda: C.ORTOFOTO_ORA, "pvgis": lambda: C.PVGIS_ORA, "orizzonte": lambda: C.ORIZZONTE_ORA, "terreno": lambda: C.TERRENO_ORA,
@@ -187,7 +192,9 @@ _DINAMICI = {"dati": lambda: C.LIMITE_DATI_ORA, "sessione": lambda: C.SESSIONI_O
              # (22/11/2026) «Dati pluviometrici»: letture leggere dei frame radar e dei valori per comune (servizio/radar.py)
              "radar": lambda: C.RADAR_ORA,
              # (06/12/2026) «Atlante meteo dettagliato»: valori di una grandezza su un periodo per tutti i punti (servizio/atlante.py)
-             "atlante": lambda: C.ATLANTE_ORA}
+             "atlante": lambda: C.ATLANTE_ORA,
+             # (18/12/2026, decisione di Paolo) al più 10 scouting idroelettrici all'ora per IP (servizio/idro.py)
+             "idro_valutazioni": lambda: C.IDRO_ORA}
 # limiti giornalieri (finestra mobile di 24 ore): file proposti all'archivio comune («Aggiungi DBTR», 07/11/2026)
 _GIORNALIERI = {"dbtr": lambda: C.DBTR_CARICAMENTI_GIORNO}
 _UNITA = {"patrimonio": "edifici", "estrazione": "download", "stima": "stime", "sessione": "verifiche",
@@ -195,7 +202,7 @@ _UNITA = {"patrimonio": "edifici", "estrazione": "download", "stima": "stime", "
           "edifici_osm": "richieste di edifici OpenStreetMap", "dbtr": "file proposti", "dbtr_pezzi": "pezzi di file",
           "strati": "tessere di particelle e contorni", "tessere_copia": "tessere dalla copia del server",
           "edifici_osm_copia": "richieste di edifici OpenStreetMap dalla copia",
-          "psicro": "serie orarie di temperatura e umidità", "rete": "richieste sullo stato della rete elettrica", "luogo": "ricerche di indirizzi sulla mappa", "radar": "richieste sui dati pluviometrici", "atlante": "richieste all'atlante meteo dettagliato", "immobili_pa": "ricerche e schede di immobili pubblici", "immobili_pa_ente": "richieste di enti ed elenchi di immobili pubblici", "cer_fv": "ricerche di terreni pubblici per le CER", "fv_vincoli": "richieste di valutazione dei vincoli (un'analisi vale 5, una relazione 10)", "fv_vincoli_valutazioni": "valutazioni dei vincoli per fotovoltaico"}
+          "psicro": "serie orarie di temperatura e umidità", "rete": "richieste sullo stato della rete elettrica", "luogo": "ricerche di indirizzi sulla mappa", "radar": "richieste sui dati pluviometrici", "atlante": "richieste all'atlante meteo dettagliato", "immobili_pa": "ricerche e schede di immobili pubblici", "immobili_pa_ente": "richieste di enti ed elenchi di immobili pubblici", "cer_fv": "ricerche di terreni pubblici per le CER", "fv_vincoli": "richieste di valutazione dei vincoli (un'analisi vale 5, una relazione 10)", "fv_vincoli_valutazioni": "valutazioni dei vincoli per fotovoltaico", "idro": "richieste sulle opportunità idroelettriche (uno scouting vale 5, una relazione 10)", "idro_valutazioni": "scouting delle opportunità idroelettriche"}
 # 429 con Retry-After (09/11/2026): la pagina ferma per quel tempo le richieste della fonte e lo dice sotto la mappa. Si
 # indica quando si libera almeno il 10 % del limite (con un solo posto libero la pagina ripartirebbe e riprenderebbe 429).
 QUOTA_RIPRESA = 0.10

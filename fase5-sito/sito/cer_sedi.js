@@ -1,5 +1,5 @@
 "use strict";
-// Fotovoltaico › «Comunità energetiche» (edificio-cer.html), sedi e cabine primarie (20/11/2026; riferimento tecnico:
+// Rinnovabili › «Comunità energetiche» (edificio-cer.html), sedi e cabine primarie (20/11/2026; riferimento tecnico:
 // documenti/CABINE_PRIMARIE_GSE_SERVIZIO_2026-11-17.md, punti A-D). Il calcolo dell'energia condivisa resta in
 // analisi_pubbliche.js, che per ogni sede usa la cabina scritta qui (cabinaDi) e si ricalcola all'evento «eugenio:cer-sedi».
 //

@@ -1,5 +1,5 @@
 "use strict";
-// Fotovoltaico › «Cabine primarie» (fv-cabine.html, 17/11/2026, richiesta di Paolo; una sola mappa dal 19/11/2026 sera).
+// Rinnovabili › «Cabine primarie» (fv-cabine.html, 17/11/2026, richiesta di Paolo; una sola mappa dal 19/11/2026 sera).
 //  - Una sola mappa, con l'ortofoto (fonte automatica come in Ortofoto, scelta a mano dal menu), particelle catastali ed
 //    edifici (strati_gl.js), frecce per spostare l'ortofoto (sposta_ortofoto.js), righello (righello.js) e confini ISTAT.
 //    La mappa grande senza ortofoto e le sue caselle sono state tolte il 19/11 sera (richiesta di Paolo).

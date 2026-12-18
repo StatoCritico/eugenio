@@ -1,4 +1,4 @@
-"""Fotovoltaico › «CER – Sviluppo impianti FV» (fv-cer.html, fv_cer.js, cer_fv_calcolo.js; 24/11/2026).
+"""Rinnovabili › «CER – Sviluppo impianti FV» (fv-cer.html, fv_cer.js, cer_fv_calcolo.js; 24/11/2026).
 
 Sui file: voce sperimentale del menu dopo «Cabine primarie» (tendina e telefono), avviso sperimentale, script nell'ordine
 giusto, niente localStorage né dati di mercato, indirizzo del GSE solo in rete.js, esempi sintetici dichiarati.

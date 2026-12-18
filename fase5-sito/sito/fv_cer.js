@@ -1,5 +1,5 @@
 "use strict";
-// Fotovoltaico › «CER – Sviluppo impianti FV» (fv-cer.html, 24/11/2026, richiesta di Paolo; proposta in
+// Rinnovabili › «CER – Sviluppo impianti FV» (fv-cer.html, 24/11/2026, richiesta di Paolo; proposta in
 // documenti/PROPOSTA_TERRENI_CER_2026-11-24.md del Project). Struttura e mappa come «Cabine primarie» (fv_cabine.js).
 //
 //  1. edifici (file di Patrimonio: coordinate dal file, le altre righe a POST /api/patrimonio) e curve di carico

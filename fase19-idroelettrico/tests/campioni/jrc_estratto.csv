@@ -1,0 +1,15 @@
+id,name,installed_capacity_MW,pumping_MW,type,country_code,lat,lon,dam_height_m,volume_Mm3,storage_capacity_MWh,avg_annual_generation_GWh,pypsa_id,GEO,WRI
+H10,Chiotas entracque,1064,1184,HPHS,IT,44.1775758,7.4165053,130,30.18,16860,,831,45432,WRI1002882
+H1111,Solkan HE Solkan 1 - Solkan Hydroelectric Poqwer Plant Slovenia,31.98,,HROR,SI,45.98441,13.65506,,,,,1786,44874,
+H1159,Chievo,29,,HROR,IT,45.45,10.9333333,,,,,3357,,
+H1202,Suviana,27,,HDAM,IT,44.170457,11.088812,,,,,3803,,
+H1212,Dravograd HE Dravograd 1 - Dravograd Hydroelectric Poqwer Plant Slovenia,26.19,,HROR,SI,46.58558,15.01881,,,,142,1744,44858,
+H1245,Kellerberg Kellerberg-KW - Kellersberg Hydroelectric Power Plant Austria,25,,HROR,AT,46.669879,13.725482,,,,,162,45185,
+H1262,Kellerberg-KW - Kellersberg Hydroelectric Power Plant Austria,25,,HDAM,AT,46.669998,13.725,,,,,,,
+H159,Bargi UP_BARGI_CEN_1,330,330,HPHS,IT,44.117039,11.04338,,,2640,,206,,
+H1756,Le piane,10,,HROR,IT,44.142257,11.163814,,,,,3681,,
+H3686,Contributo Aggiuntivo Marche 2,0,0,HDAM,IT,42.993656824102,13.5211892503504,101.2,14.3,3430.8545700000004,,,,
+H3688,Contributo asta Marche-1 (1),0,0,HDAM,IT,42.854826363641,13.5748958587646,57.9,21.89,3004.7620432500003,,,,
+H3689,Contributo asta Marche-1 (2),0,0,HDAM,IT,42.854826363641,13.5748958587646,15.5,26.94,989.9540775000003,,,,
+H3696,Contributo degli impianti Entracque chiotas e rovina nella centrale di Adonno,0,0,HDAM,IT,44.314628,7.482432,273.3,31.38,20331.917095500005,,,,
+H3743,Bilancino-PowerAcqua,2,0,HDAM,IT,43.9739820780542,11.2894072898362,30,69,4907.4525,,,,

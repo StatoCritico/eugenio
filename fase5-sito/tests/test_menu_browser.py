@@ -109,9 +109,10 @@ def test_menu_computer(base, browser):
     assert gme.count() == 1 and gme.get_attribute("aria-disabled") == "true"
     corso = pg.locator(G.format("fotovoltaico") + " .tendina .voce-corso")
     # (17/11/2026) «Cabine primarie» voce cliccabile del Fotovoltaico; (24/11/2026) + «CER – Sviluppo impianti FV»;
-    # (30/11/2026) + «Valutazione vincoli per fotovoltaico a terra»
-    assert corso.count() == 8 and pg.locator(G.format("fotovoltaico") + " .tendina a").count() == 3
-    assert [pg.locator(G.format("fotovoltaico") + " .tendina a").nth(i).get_attribute("href") for i in range(3)] == ["fv-cabine.html", "fv-cer.html", "fv-vincoli.html"]
+    # (30/11/2026) + «Valutazione vincoli per fotovoltaico a terra»; (18/12/2026) Cabine primarie, CER, Curve di carico e
+    # Comunità energetiche passano a Rinnovabili
+    assert corso.count() == 6 and pg.locator(G.format("fotovoltaico") + " .tendina a").count() == 1
+    assert pg.locator(G.format("fotovoltaico") + " .tendina a").first.get_attribute("href") == "fv-vincoli.html"
     assert corso.first.get_attribute("title") == "In lavorazione: disponibile prossimamente"
     assert corso.first.locator("svg.segnale path[fill='#f5c400']").count() == 1           # triangolo giallo
     assert float(corso.first.evaluate("e => getComputedStyle(e).opacity")) < 1 and corso.first.evaluate("e => getComputedStyle(e).cursor") == "not-allowed"
@@ -152,7 +153,7 @@ def test_menu_computer(base, browser):
 def test_menu_telefono(base, browser):
     ctx, pg = pagina(browser, 375, 740)
     pg.goto(base + "previsioni.html")
-    pg.evaluate("localStorage.setItem('menu-fissato', 'fotovoltaico')")      # (08/11/2026) Comunità energetiche nel Fotovoltaico
+    pg.evaluate("localStorage.setItem('menu-fissato', 'rinnovabili')")      # (18/12/2026) Comunità energetiche in Rinnovabili
     pg.goto(base + "edificio-cer.html")
     riga = pg.locator("nav.riga-fissata")
     assert riga.evaluate("r => getComputedStyle(r).display") == "block"
@@ -229,8 +230,10 @@ def test_menu_08_11_sei_gruppi_tendine_e_tastiera(base, browser):
         pg.goto(base + "faq.html")
         titoli = pg.locator("details.voce-gruppo > summary").all_inner_texts()
         # (14/11/2026) settimo gruppo «Trattamento aria» tra Edifici e Cogenerazione
-        assert [t.strip() for t in titoli] == ["Clima e meteo", "Territorio", "Edifici", "Trattamento aria", "Cogenerazione", "Fotovoltaico", "Statistiche"]
-        for g in ("clima", "patrimonio", "edificio", "aria", "cogenerazione", "fotovoltaico", "statistiche"):
+        # (18/12/2026) Rinnovabili tra Fotovoltaico e Statistiche
+        assert [t.strip() for t in titoli] == ["Clima e meteo", "Territorio", "Edifici", "Trattamento aria", "Cogenerazione", "Fotovoltaico",
+                                               "Rinnovabili", "Statistiche"]
+        for g in ("clima", "patrimonio", "edificio", "aria", "cogenerazione", "fotovoltaico", "rinnovabili", "statistiche"):
             pg.hover(G.format(g) + " > summary")
             assert aperto(pg, g)
             d = pg.evaluate(f"""() => {{ const t = document.querySelector('{G.format(g)} .tendina'), b = t.getBoundingClientRect();
