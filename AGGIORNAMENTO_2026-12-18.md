@@ -54,6 +54,21 @@ mese, giorno e ora, e lo scarico EFAS (passo 9) sarebbe fallito subito. Prima de
    ```
    Atteso: `Release v2026.12.18c installata` (sito invariato `?v=20261218a`).
 
+**#67 unita da Paolo alle 22:32.** Poi, prima del passo degli impianti (non serve per rete dei fiumi ed EFAS):
+**pull request #68 e release `v2026.12.18d`**: lettore di IAR-HP sul file vero, prese in catena, `openpyxl` nei requisiti.
+
+1. **[Browser]** https://github.com/StatoCritico/eugenio/pull/68 → **Merge pull request** → **Confirm merge**.
+2. **[Browser]** Release già compilata → **Publish release**:
+   https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.18d&target=main&title=v2026.12.18d+%E2%80%93+IAR-HP+e+PoliMi+letti+sui+file+veri&body=IAR-HP+e+PoliMi+letti+sui+file+veri%0A%0ACorrezione+interna%3A+il+catalogo+degli+impianti+idroelettrici+alpini+IAR-HP+si+legge+dal+suo+file+Excel+con+la+struttura+vera+%28centrali%2C+prese%2C+serbatoi+e+deflusso+minimo+collegati%29%2C+le+prese+in+catena+si+risalgono+fino+alla+centrale%2C+il+database+del+Politecnico+di+Milano+%C3%A8+provato+sul+suo+foglio+vero.+Nessun+cambiamento+visibile+finch%C3%A9+gli+archivi+non+sono+costruiti.%0A%0ASito+%3Fv%3D20261218a+%28invariato%29+%E2%80%93+pull+request+%2368.
+3. **[Server]**
+   ```bash
+   ~/energia/fase4-server/aggiorna_da_github.sh
+   ```
+   ```bash
+   cd ~/energia/fase19-idroelettrico && .venv/bin/pip install -q -r requirements.txt && .venv/bin/python -m pytest -q tests/test_impianti.py 2>&1 | tail -1
+   ```
+   Atteso: `Release v2026.12.18d installata`, poi `… passed`.
+
 ## Parte B – Dati sul server (una volta; i passi lunghi in tmux)
 
 5. **[Browser] Account Copernicus EWDS (portate EFAS)**:
