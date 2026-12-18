@@ -73,7 +73,7 @@ def client(tmp_path, monkeypatch):
                  "TURNSTILE_SITEKEY": "", "TURNSTILE_SECRET": ""}.items():
         monkeypatch.setattr(C, k, v)
     monkeypatch.setattr(EO.time, "sleep", lambda s: None)
-    monkeypatch.setattr(EO, "_lavora_lidar", lambda: None)          # niente filo vero: si guarda solo la coda
+    monkeypatch.setattr(EO, "_lavora_lidar", lambda *a: None); monkeypatch.setattr(EO, "_guarda_coda", lambda: None)          # niente filo vero: si guarda solo la coda
     EO._coda_lidar.clear(); EO._in_coda.clear(); EO._lavoratore[0] = None
     osm_subito(monkeypatch)
     P.limiti.clear()
@@ -228,7 +228,7 @@ def veneto(tmp_path, monkeypatch):
                  "TURNSTILE_SITEKEY": "", "TURNSTILE_SECRET": ""}.items():
         monkeypatch.setattr(C, k, v)
     monkeypatch.setattr(EO.time, "sleep", lambda s: None)
-    monkeypatch.setattr(EO, "_lavora_lidar", lambda: None)
+    monkeypatch.setattr(EO, "_lavora_lidar", lambda *a: None); monkeypatch.setattr(EO, "_guarda_coda", lambda: None)
     EO._coda_lidar.clear(); EO._in_coda.clear(); EO._lavoratore[0] = None
     osm_subito(monkeypatch)
     P.limiti.clear()
@@ -559,3 +559,39 @@ def test_piani_senza_modulo(client, monkeypatch):
     monkeypatch.setattr(EO, "PI", None)
     d = c.get(f"/api/edifici/osm?lon={LON}&lat={LAT}").json()
     assert all(not isinstance(x["properties"].get("piani"), dict) for x in d["features"]) and "piani_istat" not in d
+
+
+def test_coda_bloccata_riparte(monkeypatch):
+    """(11/12/2026) Protezione della coda: una cella in lavoro da più di LIDAR_PST_LAVORO_MAX_S fa ripartire la coda con
+    un filo nuovo (generazione nuova), la cella bloccata esce dalla coda e non si riprova subito."""
+    avviati = []
+    monkeypatch.setattr(EO, "_avvia_lavoratore", lambda: avviati.append(EO._generazione[0]))
+    monkeypatch.setattr(C, "LIDAR_PST_LAVORO_MAX_S", 900)
+    EO._in_lavoro.clear(); EO._bloccate.clear(); EO._in_coda.clear()
+    k = ("/dati/dbsn/PD.gpkg", "1186_4540")
+    EO._in_coda.add(k)
+    EO._in_lavoro.update(file=Path(k[0]), cella=k[1], dal=1000.0, gen=EO._generazione[0])
+    g0 = EO._generazione[0]
+    assert EO.controlla_coda_lidar(adesso=1000.0 + 600) == ""          # 10 minuti: ancora al lavoro
+    assert EO._generazione[0] == g0 and not avviati
+    assert EO.controlla_coda_lidar(adesso=1000.0 + 901) == "1186_4540"  # oltre 15 minuti: bloccata
+    assert EO._generazione[0] == g0 + 1 and avviati == [g0 + 1]
+    assert k not in EO._in_coda and k in EO._bloccate and not EO._in_lavoro
+    EO._bloccate.clear()
+
+
+def test_cella_bloccata_non_torna_subito_in_coda(client, monkeypatch):
+    c, f = client
+    import sqlite3 as sq
+    con = sq.connect(f)
+    cella = con.execute("SELECT DISTINCT cella FROM edifici WHERE cella IS NOT NULL").fetchone()[0]
+    con.close()
+    EO.accoda_lidar(f, [cella])
+    assert (str(f), cella) in EO._in_coda                               # senza blocco: in coda
+    EO._coda_lidar.clear(); EO._in_coda.clear()
+    EO._bloccate[(str(f), cella)] = EO.time.time()
+    try:
+        EO.accoda_lidar(f, [cella])
+        assert (str(f), cella) not in EO._in_coda
+    finally:
+        EO._bloccate.clear()

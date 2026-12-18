@@ -274,3 +274,58 @@ def test_botte_sola_e_capannone_piano(tmp_path):
     # la stessa volta su un edificio non industriale non si cerca
     r3 = _forme(tmp_path / "..", dsm, [_ed(3, a, uso="0201")])[3]
     assert r3["forma"] not in ("botte", "botti_ripetute")
+
+
+
+def test_isolato_con_molte_falde(tmp_path):
+    """(11/12/2026) Isolato del centro storico: una sola sagoma DBSN a corte con case a capanna di gronde, pendenze e
+    colmi diversi (salti piccoli, sotto `salto_pezzi`). Prima diventava «piano, forma non riconosciuta»; ora ogni pezzo
+    ha falde (da una forma o lette dal rilievo) e nessuno resta piano."""
+    (X, Y), n = _griglia()
+    x0, y0 = X0 + 20, Y0 + 20
+    isolato = box(x0, y0, x0 + 60, y0 + 40).difference(box(x0 + 12, y0 + 12, x0 + 48, y0 + 28))
+    dsm = np.full((n, n), TERRENO)
+    case = [  # (riquadro, gronda, pendenza, asse del colmo)
+        (box(x0, y0, x0 + 14, y0 + 12), 8.0, 30, "x"), (box(x0 + 14, y0, x0 + 26, y0 + 12), 8.8, 20, "x"),
+        (box(x0 + 26, y0, x0 + 44, y0 + 12), 7.6, 35, "x"), (box(x0 + 44, y0, x0 + 60, y0 + 12), 8.4, 25, "y"),
+        (box(x0, y0 + 28, x0 + 22, y0 + 40), 8.3, 25, "x"), (box(x0 + 22, y0 + 28, x0 + 60, y0 + 40), 7.8, 32, "x"),
+        (box(x0, y0 + 12, x0 + 12, y0 + 28), 8.1, 28, "y"), (box(x0 + 48, y0 + 12, x0 + 60, y0 + 28), 8.6, 22, "y")]
+    for r, gr, pend, asse in case:
+        m = _dentro(X, Y, r)
+        bx0, by0, bx1, by1 = r.bounds
+        dsm[m] = _capanna(X, Y, bx0, by0, bx1 - bx0, by1 - by0, gr, pend, asse)[m]
+    r = _forme(tmp_path, dsm, [_ed(1, isolato)])[1]
+    pezzi = r.get("pezzi", [r])
+    assert all(p["forma"] != "piano" for p in pezzi), [p["forma"] for p in pezzi]
+    falde = [f for p in pezzi for f in p.get("falde", [])]
+    assert sum(1 for f in falde if f["pendenza"] > 15) >= 8
+
+
+def test_falde_lette_dal_rilievo():
+    """Due case a capanna di gronde e pendenze diverse nello stesso rettangolo: quattro falde, errore piccolo."""
+    R = T.regole()
+    xs, ys = np.meshgrid(np.arange(0.5, 30), np.arange(0.5, 12))
+    x, y = xs.ravel(), ys.ravel()
+    d = np.minimum(y, 12 - y)
+    z = np.where(x < 14, 8 + math.tan(math.radians(35)) * d, 9 + math.tan(math.radians(20)) * d)
+    m = T.falde_rilevate(x - 15, y - 6, z, box(-15, -6, 15, 6), 1.0, R)
+    assert m is not None and m.nome == "falde_rilevate"
+    inclinate = [f for f in m.falde if f.pendenza > 15]
+    assert len(inclinate) == 4, [round(f.pendenza) for f in m.falde]
+    assert m.rmse < 0.25
+    # tetto piano: una sola regione quasi orizzontale
+    m2 = T.falde_rilevate(x - 15, y - 6, np.full_like(x, 10.0), box(-15, -6, 15, 6), 1.0, R)
+    assert m2 is not None and all(f.pendenza < 2 for f in m2.falde)
+
+
+def test_falde_lette_dal_rilievo_col_rumore():
+    """Con il rumore del LiDAR (0,12 m) le falde non si spezzano in tanti pezzetti: regioni sullo stesso piano unite."""
+    R = T.regole()
+    rng = np.random.default_rng(1)
+    xs, ys = np.meshgrid(np.arange(0.5, 60), np.arange(0.5, 40))
+    x, y = xs.ravel(), ys.ravel()
+    d = np.minimum(y % 13, 13 - (y % 13))
+    z = np.where(x < 25, 8 + math.tan(math.radians(35)) * d, 9 + math.tan(math.radians(20)) * d) + rng.normal(0, 0.12, x.shape)
+    m = T.falde_rilevate(x - 30, y - 20, z, box(-30, -20, 30, 20), 1.0, R)
+    assert m is not None and m.rmse < 0.2
+    assert 12 <= len(m.falde) <= 20
