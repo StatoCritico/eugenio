@@ -79,19 +79,32 @@ mese, giorno e ora, e lo scarico EFAS (passo 9) sarebbe fallito subito. Prima de
    cd ~/energia/fase19-idroelettrico && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt > ~/idro_pip.txt 2>&1; tail -2 ~/idro_pip.txt
    ```
    ```bash
-   which gcc || sudo apt-get install -y gcc
+   which gcc unzip || sudo apt-get install -y gcc unzip
    ```
    ```bash
    sudo mkdir -p /srv/lavoro/idro_tmp/fonti /srv/energia/dati/idro && sudo chown -R ubuntu:ubuntu /srv/lavoro/idro_tmp /srv/energia/dati/idro && df -h /srv | tail -1
    ```
-   Atteso: `Successfully installed …`, un percorso di gcc, spazio libero ≥ 10 GB.
+   Atteso: `Successfully installed …`, i percorsi di gcc e unzip, spazio libero ≥ 10 GB.
 8. **[Server]** File da scaricare (pochi minuti):
 
    ```bash
    cd /srv/lavoro/idro_tmp/fonti && curl -LO https://data.hydrosheds.org/file/HydroBASINS/standard/hybas_eu_lev08_v1c.zip && unzip -o hybas_eu_lev08_v1c.zip -d hybas && curl -LO https://www.istat.it/storage/cartografia/confini_amministrativi/generalizzati/2026/Limiti01012026_g.zip && unzip -o Limiti01012026_g.zip 'Reg01012026_g/*' && curl -L -o idrografia_er.zip "https://datacatalog.regione.emilia-romagna.it/catalogCTA/dataset/a5cf356f-0f3c-43f4-974a-5dd1c164c190/resource/1f511c17-bcfc-47bd-a118-12971257094b/download/idrografia.zip" && unzip -o idrografia_er.zip -d reticolo_er && curl -L -o ci_er.zip "https://mappegis.regione.emilia-romagna.it/moka/ckan/PdG_Acque/PdG_2021/CI_fluviali_sintesi.gdb.zip" && unzip -o ci_er.zip -d ci_er && ls
    ```
    ```bash
-   mkdir -p /srv/lavoro/idro_tmp/fonti/iarhp /srv/lavoro/idro_tmp/fonti/polimi && cd /srv/lavoro/idro_tmp/fonti/iarhp && curl -s https://zenodo.org/api/records/14040971 | python3 -c "import json,sys; [print(f['key'], f['links']['self']) for f in json.load(sys.stdin)['files']]" > elenco.txt && while read n u; do curl -L -o "$n" "$u"; done < elenco.txt; ls -la; cd /srv/lavoro/idro_tmp/fonti/polimi && curl -s https://zenodo.org/api/records/14006948 | python3 -c "import json,sys; [print(f['key'], f['links']['self']) for f in json.load(sys.stdin)['files']]" > elenco.txt && while read n u; do curl -L -o "$n" "$u"; done < elenco.txt; ls -la
+   cd /srv/lavoro/idro_tmp/fonti && python3 - <<'FINE' 2>&1 | tee ~/idro_zenodo.txt
+   import json, pathlib, shutil, urllib.request
+   def apri(url):   # segue i rimandi (il numero di IAR-HP è quello di tutte le versioni) e manda un User-Agent
+       return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "EuGEnio", "Accept": "application/json"}), timeout=120)
+   for rec, cartella in (("14040971", "iarhp"), ("14006948", "polimi")):
+       d = pathlib.Path("/srv/lavoro/idro_tmp/fonti") / cartella
+       d.mkdir(parents=True, exist_ok=True)
+       r = json.load(apri(f"https://zenodo.org/api/records/{rec}"))
+       print(cartella, r["id"], r["metadata"]["title"], r["metadata"].get("version", ""))
+       for f in r["files"]:
+           with apri(f["links"]["self"]) as sorgente, open(d / f["key"], "wb") as uscita:
+               shutil.copyfileobj(sorgente, uscita)
+           print("  ", f["key"], f["size"])
+   FINE
    ```
    Atteso: le cartelle `hybas`, `Reg01012026_g`, `reticolo_er`, `ci_er`; in `iarhp` e `polimi` i file di Zenodo.
    Mandami l'elenco dei file di `iarhp` e `polimi` (i lettori vanno controllati sulle colonne vere).
