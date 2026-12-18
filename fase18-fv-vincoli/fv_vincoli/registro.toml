@@ -3173,3 +3173,588 @@ modulo = "strati_infrastrutture_igm"
 sostituisce = ["aeroporti"]
 fonte_ufficiale = true
 note = "Aree a servizio aeroportuale SV_AER con codici ICAO e IATA: «aeroporto» (uso pubblico/civile, commerciale, turistico o con codice IATA), «militare», «aviosuperficie» (anche gli aeroporti privati senza IATA), «idroscalo», «eliporto». Le mappe di vincolo dell'ENAC (art. 707) non sono dati aperti: Allegato 2."
+
+# ---- 18/12/2026, agente isole-sud ----
+# Sicilia (regioni.sicilia, SITR, CC BY 4.0) e Sardegna (regioni.sardegna, Geoportale, CC BY 4.0). Calabria: nessun
+# servizio raggiungibile (vedi README, sezione «Calabria, Sicilia e Sardegna (18/12/2026)», e allegati.toml).
+
+[[strato]]
+id = "sic_ppr_136"
+nome = "Piani paesaggistici Sicilia – aree di notevole interesse pubblico (art. 136)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136, 140–141 e 146; norme di attuazione dei piani paesaggistici d'ambito (modificate dal D.A. 25/GAB del 10/06/2026)"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (beni paesaggistici)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = ["paesaggio_136"]
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Sottostrati «aree tutelate – art.136» dei servizi <ambito>_beni_paesaggistici. Dentro 500 m il terreno non è area idonea. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_ppr_142_acque"
+nome = "Piani paesaggistici Sicilia – costa, laghi e fiumi (art. 142 lett. a, b, c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. a, b, c e art. 146; norme di attuazione dei piani paesaggistici d'ambito"
+fascia_m = 0
+vicino_m = 150
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (beni paesaggistici)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = ["paesaggio_142_acque"]
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Sottostrati «art.142, lett. a, b, c» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_ppr_142_montagne"
+nome = "Piani paesaggistici Sicilia – montagne oltre 1.200 m (art. 142 lett. d)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. d e art. 146; norme di attuazione dei piani paesaggistici d'ambito"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (beni paesaggistici)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = ["paesaggio_142_montagne"]
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Sottostrati «art.142, lett. d» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_ppr_142_boschi"
+nome = "Piani paesaggistici Sicilia – boschi (art. 142 lett. g)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. g e art. 146; norme di attuazione dei piani paesaggistici d'ambito; D.Lgs. 34/2018 (trasformazione del bosco)"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (beni paesaggistici)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = ["paesaggio_142_boschi"]
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Sottostrati «art.142, lett. g» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_ppr_142_umide"
+nome = "Piani paesaggistici Sicilia – zone umide (art. 142 lett. i)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. i e art. 146; norme di attuazione dei piani paesaggistici d'ambito"
+fascia_m = 0
+vicino_m = 300
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (beni paesaggistici)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = ["paesaggio_142_umide"]
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Sottostrati «art.142, lett. i» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_ppr_142_vulcani"
+nome = "Piani paesaggistici Sicilia – vulcani (art. 142 lett. l)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. l e art. 146; norme di attuazione dei piani paesaggistici d'ambito"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (beni paesaggistici)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = ["paesaggio_142_vulcani"]
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Sottostrati «art.142, lett. l» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_ppr_142_archeo"
+nome = "Piani paesaggistici Sicilia – zone di interesse archeologico (art. 142 lett. m)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. m e art. 146; norme di attuazione dei piani paesaggistici d'ambito"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (beni paesaggistici)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = ["paesaggio_142_archeo"]
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Sottostrati «art.142, lett. m» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_ppr_aree_piano"
+nome = "Piani paesaggistici Sicilia – aree tutelate dal piano (art. 134 c. 1 lett. c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 134 c. 1 lett. c e 143 c. 1 lett. d; norme di attuazione dei piani paesaggistici d'ambito"
+fascia_m = 0
+vicino_m = 300
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (beni paesaggistici)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Ulteriori immobili e aree tutelati dal piano paesaggistico (sottostrati «aree tutelate – art.134, lett. c»). Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_ppr_beni_archeologici"
+nome = "Piani paesaggistici Sicilia – vincoli archeologici (art. 10)"
+gruppo = "beni_culturali"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 10, 13 e 21 (autorizzazione della Soprintendenza); D.Lgs. 190/2024 art. 11-bis c. 4 (500 m)"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (vincoli archeologici art. 10)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Si somma a Vincoli in Rete e alle aree archeologiche nazionali: nessuna sostituzione. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_beni_paesaggistici_altri"
+nome = "Beni paesaggistici del Codice dove manca il piano (Enna, Palermo, Messina ambito 8)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136, 142 e 146"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Siciliana – SITR, beni_culturali/beni_paesaggistici («da utilizzare per individuare aree tutelate negli ambiti non coperti da piano paesaggistico vigente»)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/beni_culturali/beni_paesaggistici/MapServer/0"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "ricognitivo (beni del Codice senza piano vigente; categoria non indicata)"
+note = "Copre le province senza piano vigente o adottato; dentro la Sicilia gli strati nazionali paesaggio_* sono sostituiti da quelli dei piani d'ambito, e qui li sostituisce questa ricognizione. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_ppr_regimi_normativi"
+nome = "Piani paesaggistici Sicilia – livelli di tutela dei paesaggi locali (regimi normativi)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "Norme di attuazione dei piani paesaggistici d'ambito (livelli di tutela 1, 2, 3 e aree di recupero), modificate dal D.A. 25/GAB del 10/06/2026 (GURS n. 28 del 26/06/2026); D.Lgs. 42/2004 art. 143"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (regimi normativi)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
+note = "Il nome dell'elemento dice paesaggio locale, contesto e livello; con il livello 3 la nota dell'esito avverte che i piani vi escludono di regola gli impianti a terra. Prudente «esclude»: scelta di EuGEnio. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_regie_trazzere"
+nome = "Regie trazzere (demanio trazzerale della Regione Siciliana)"
+gruppo = "beni_culturali"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "Statuto della Regione Siciliana art. 32 (demanio regionale); R.D. 30/12/1923 n. 3244; concessione o legittimazione del Servizio «Demanio trazzerale e usi civici» per occupare il suolo trazzerale; componenti del paesaggio dei piani paesaggistici d'ambito"
+fascia_m = 18.84
+vicino_m = 100
+fonte = "Regione Siciliana – SITR, piani paesaggistici d'ambito (componenti del paesaggio: regie trazzere, viabilità storica)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/piani_paesaggistici"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "ricognitivo (assi delle trazzere nelle carte dei piani; la consistenza demaniale la accerta il Servizio Demanio trazzerale)"
+note = "Come i tratturi di Puglia e Basilicata. Fascia di 18,84 m per parte dall'asse = larghezza legale minima di 37,68 m (18 canne e 2 palmi). Agrigento, Enna, Messina ambito 9: strati delle regie trazzere; negli altri ambiti le righe «trazzera» della viabilità storica. Palermo, Messina ambito 8 ed Egadi/Pelagie senza dato. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_reticolo_ctr"
+nome = "Reticolo idrografico e fascia di polizia idraulica di 10 m (CTR Sicilia 2012-2013)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "R.D. 523/1904 art. 96 lett. f: divieto di costruzioni entro 10 m dalle acque pubbliche; la demanialità del corso d'acqua la accerta il Genio civile"
+nota_scelta = "Fascia di polizia idraulica abbassata dall'analista: se il corso d'acqua è pubblico entro 10 m le costruzioni sono vietate (R.D. 523/1904 art. 96 lett. f); chiedere al Genio civile la demanialità e la fascia."
+norma = "R.D. 25/07/1904 n. 523 art. 96 lett. f (polizia idraulica)"
+fascia_m = 10
+vicino_m = 50
+fonte = "Regione Siciliana – SITR, Carta tecnica regionale 1:10.000 2012-2013 (Acque – Corsi d'acqua, codici C001 e C002)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/ctr_10000/ctr_2013_dbtrs/MapServer"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = ["reticolo_polizia_idraulica"]
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "topografico ricognitivo (non distingue le acque pubbliche)"
+note = "Comprende anche i corsi d'acqua «non rappresentabili» (impluvi): l'esclusione è una decisione, il minimo di legge è «condiziona» finché la demanialità non è accertata. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sic_elettrodotti_ctr"
+nome = "Elettrodotti della Carta tecnica regionale (Sicilia, 2012-2013)"
+gruppo = "rete"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "D.M. 29/5/2008 (distanza di prima approssimazione); servitù di elettrodotto (R.D. 1775/1933)"
+fascia_m = 0
+vicino_m = 150
+fonte = "Regione Siciliana – SITR, Carta tecnica regionale 1:10.000 2012-2013 (Reti di distribuzione, codice D008 «Elettrodotto»)"
+url = "https://map.sitr.regione.sicilia.it/gis/rest/services/ctr_10000/ctr_2013_dbtrs/MapServer"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Siciliana – SITR (CC BY 4.0)"
+copertura = "Sicilia"
+regione = "Sicilia"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sicilia"
+valore_legale = "topografico ricognitivo (senza tensione; la DPA la dà il gestore)"
+note = "La CTR non ha la tensione: nessuna fascia, solo la segnalazione entro 150 m. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+
+[[strato]]
+id = "sar_ppr_136"
+nome = "PPR Sardegna – aree di notevole interesse pubblico (art. 136)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136 e 146; Piano paesaggistico regionale 2006 (D.G.R. 36/7 del 05/09/2006)"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Autonoma della Sardegna – Geoportale, aree vincolate con provvedimento (ex art. 136)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = ["paesaggio_136"]
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ricognitivo (perimetri esaminati dal Comitato del PPR, «dati indicativi»)"
+note = "Perimetri dei decreti riesaminati dal Comitato del PPR (campo «stato» e data del verbale); il link al decreto è negli attributi. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_ppr_142_acque"
+nome = "PPR Sardegna – costa, laghi e fiumi (art. 142 lett. a, b, c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. a, b, c e art. 146; PPR 2006"
+fascia_m = 0
+vicino_m = 150
+fonte = "Regione Autonoma della Sardegna – Geoportale, beni dell'art. 142 (dati indicativi)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = ["paesaggio_142_acque"]
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ricognitivo (perimetri esaminati dal Comitato del PPR, «dati indicativi»)"
+note = "Stessa ricognizione che la Regione ha dato al SITAP, ma aggiornata e in CC BY 4.0. I boschi (lett. g) non sono nel WFS: resta lo strato nazionale. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_ppr_142_montagne"
+nome = "PPR Sardegna – montagne oltre 1.200 m (art. 142 lett. d)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. d e art. 146; PPR 2006"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Autonoma della Sardegna – Geoportale, beni dell'art. 142 (dati indicativi)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = ["paesaggio_142_montagne"]
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ricognitivo (perimetri esaminati dal Comitato del PPR, «dati indicativi»)"
+note = "Stessa ricognizione che la Regione ha dato al SITAP, ma aggiornata e in CC BY 4.0. I boschi (lett. g) non sono nel WFS: resta lo strato nazionale. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_ppr_142_umide"
+nome = "PPR Sardegna – zone umide (art. 142 lett. i)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. i e art. 146; PPR 2006"
+fascia_m = 0
+vicino_m = 300
+fonte = "Regione Autonoma della Sardegna – Geoportale, beni dell'art. 142 (dati indicativi)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = ["paesaggio_142_umide"]
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ricognitivo (perimetri esaminati dal Comitato del PPR, «dati indicativi»)"
+note = "Stessa ricognizione che la Regione ha dato al SITAP, ma aggiornata e in CC BY 4.0. I boschi (lett. g) non sono nel WFS: resta lo strato nazionale. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_ppr_142_vulcani"
+nome = "PPR Sardegna – vulcani (art. 142 lett. l)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. l e art. 146; PPR 2006"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Autonoma della Sardegna – Geoportale, beni dell'art. 142 (dati indicativi)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = ["paesaggio_142_vulcani"]
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ricognitivo (perimetri esaminati dal Comitato del PPR, «dati indicativi»)"
+note = "Stessa ricognizione che la Regione ha dato al SITAP, ma aggiornata e in CC BY 4.0. I boschi (lett. g) non sono nel WFS: resta lo strato nazionale. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_ppr_142_archeo"
+nome = "PPR Sardegna – zone di interesse archeologico (art. 142 lett. m)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. m e art. 146; PPR 2006"
+fascia_m = 0
+vicino_m = 500
+fonte = "Regione Autonoma della Sardegna – Geoportale, beni dell'art. 142 (dati indicativi)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = ["paesaggio_142_archeo"]
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ricognitivo (perimetri esaminati dal Comitato del PPR, «dati indicativi»)"
+note = "Stessa ricognizione che la Regione ha dato al SITAP, ma aggiornata e in CC BY 4.0. I boschi (lett. g) non sono nel WFS: resta lo strato nazionale. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_usi_civici"
+nome = "Zone gravate da usi civici (Sardegna, inventari ARGEA)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. h e art. 146; L. 1766/1927 e L.R. 12/1994 (mutamento di destinazione autorizzato)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Autonoma della Sardegna – Geoportale, zone gravate da usi civici (dati indicativi)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = ["paesaggio_142_usi_civici"]
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ricognitivo (particelle degli inventari, dati indicativi)"
+note = "Particelle catastali degli inventari degli usi civici (link all'inventario negli attributi). Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_ppr_143_beni"
+nome = "PPR Sardegna – beni paesaggistici storico-culturali (art. 143)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 143 c. 1 lett. d; Norme tecniche del PPR 2006 (beni paesaggistici storico-culturali, fascia di tutela fino all'adeguamento del PUC)"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione Autonoma della Sardegna – Geoportale, PPR06 beni paesaggistici storico-culturali (areali e puntuali)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ufficiale (PPR 2006 vigente negli ambiti costieri); ricognitivo altrove"
+note = "9.164 punti (nuraghi, tombe, chiese …) e 16 aree: i punti non hanno il perimetro, per questo «vicino» entro 100 m; la fascia di tutela va chiesta al Comune. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_vincolo_idrogeologico"
+nome = "Vincolo idrogeologico (Sardegna, R.D.L. 3267/1923)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "R.D.L. 3267/1923 artt. 1, 7, 17, 47, 91; R.D. 1126/1926: autorizzazione ai movimenti di terreno (Corpo forestale e di vigilanza ambientale)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Autonoma della Sardegna – Corpo forestale e di vigilanza ambientale (Geoportale)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = ["vincolo_idrogeologico"]
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ricognitivo (perimetri digitalizzati dagli atti di vincolo)"
+note = "Stesso dato dello strato nazionale per la Sardegna, qui mostrabile. Le aree boscate fuori dai perimetri restano vincolate (art. 182 R.D.L. 3267/1923, nota del metadato). Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_reticolo"
+nome = "Reticolo idrografico del PAI e fascia di polizia idraulica di 10 m (Sardegna)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "R.D. 523/1904 art. 96 lett. f: divieto di costruzioni entro 10 m dalle acque pubbliche; la demanialità del corso d'acqua la accerta il Genio civile"
+nota_scelta = "Fascia di polizia idraulica abbassata dall'analista: se il corso d'acqua è pubblico entro 10 m le costruzioni sono vietate (R.D. 523/1904 art. 96 lett. f); chiedere al Genio civile la demanialità e la fascia."
+norma = "R.D. 25/07/1904 n. 523 art. 96 lett. f (polizia idraulica)"
+fascia_m = 10
+vicino_m = 50
+fonte = "Regione Autonoma della Sardegna – Geoportale, elemento idrico Strahler (reticolo idrografico del PAI)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = ["reticolo_polizia_idraulica"]
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "reticolo di riferimento del PAI (la demanialità va accertata)"
+note = "229.290 tratti con l'ordine di Strahler. L'esclusione è una decisione: il minimo di legge è «condiziona» finché la demanialità non è accertata. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_pai_fascia_30ter"
+nome = "Fasce di prima salvaguardia del PAI lungo il reticolo (Sardegna, NTA art. 30-ter)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "decisione"
+effetto_legge = "condiziona"
+norma_effetto = "D.Lgs. 387/2003 art. 12 e norme di attuazione del PAI della Sardegna (art. 30-ter: disciplina delle aree Hi4 nella fascia): opere ammesse solo con lo studio di compatibilità idraulica approvato"
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nella fascia di prima salvaguardia valgono le norme delle aree a pericolosità idraulica molto elevata finché lo studio di compatibilità idraulica non la ridefinisce (decisione di Paolo, 02/12/2026, DA)."
+norma = "Norme di attuazione del PAI della Sardegna art. 30-ter (fasce di prima salvaguardia per ordine di Strahler); D.Lgs. 152/2006 art. 65 e 67"
+fascia_m = 0
+vicino_m = 50
+fonte = "Regione Autonoma della Sardegna – Geoportale, elemento idrico Strahler (campo fascia_str: larghezza per parte)"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "ufficiale (PAI vigente; fascia ridefinibile con lo studio di compatibilità idraulica)"
+note = "Poligoni costruiti allargando ogni tratto del reticolo della larghezza «fascia_str» dichiarata dalla Regione (10–150 m per parte). Come le aree P4/Hi4: esclude per decisione (DA), minimo di legge «condiziona». Non è nella mosaicatura ISPRA: si somma alle alluvioni nazionali. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+
+[[strato]]
+id = "sar_elettrodotti"
+nome = "Elettrodotti del DBGT 10k (Sardegna, con la tensione)"
+gruppo = "rete"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "D.M. 29/5/2008 (distanza di prima approssimazione); servitù di elettrodotto (R.D. 1775/1933)"
+fascia_m = 0
+vicino_m = 150
+fonte = "Regione Autonoma della Sardegna – Geoportale, DBGT10K 2022 «Tratto rete elettrica»"
+url = "https://webgis2.regione.sardegna.it/geoserver/dbu/ows"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Autonoma della Sardegna – Geoportale (CC BY 4.0)"
+copertura = "Sardegna"
+regione = "Sardegna"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.sardegna"
+valore_legale = "topografico ricognitivo (la DPA la dà il gestore)"
+note = "601 tratte con tipo e tensione (es. 150 kV): segnalazione entro 150 m, la DPA va chiesta al gestore. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."

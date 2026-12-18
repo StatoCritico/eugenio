@@ -38,14 +38,15 @@ IN_ARRIVO = {"reticolo_polizia_idraulica"}   # strati nazionali di altri rami de
 
 
 def test_registro_regionale_coerente():
+    from fv_vincoli.idonee import REGIONI as REGIONI_ITALIANE
     strati = FV.registro()
     ids = {s["id"] for s in strati}
     miei = [s for s in strati if s["modulo"].startswith("regioni.")]
     assert len(miei) >= 25
     for s in miei:
-        assert s.get("regione") in ("Puglia", "Basilicata", "Umbria", "Emilia-Romagna", "Toscana", "Campania") and s["copertura"] == s["regione"], s["id"]
-        # (18/12/2026) «reticolo_polizia_idraulica» è lo strato nazionale dell'agente nazionale-reticolo (altro ramo):
-        # finché non c'è, `regioni.applica` ignora la sostituzione
+        # 18/12/2026 (agenti isole-sud e sud-adriatico): ogni regione italiana, non solo quelle dei primi moduli
+        assert s.get("regione") in REGIONI_ITALIANE and s["copertura"] == s["regione"], s["id"]
+        # «reticolo_polizia_idraulica» (strato nazionale da OSM) lo aggiunge l'agente nazionale-reticolo il 18/12/2026
         assert all(x in ids or x in IN_ARRIVO for x in s.get("sostituisce") or []), s["id"]
         assert FV.modulo(s["modulo"]) is not None, s["modulo"]
         if "non dichiarata" in s["licenza"] or "da verificare" in s["licenza"]:
