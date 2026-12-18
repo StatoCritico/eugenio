@@ -4380,3 +4380,292 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
 note = "Regola lig_3a13_cave: al più «idonea da confermare» (piano di coltivazione e ripristino da verificare)."
+
+# ---- 18/12/2026, agente nord-est-lombardia ----
+# Lombardia (modulo regioni.lombardia: reticolo e boschi; le linee elettriche del DBT hanno la geometria nascosta nel
+# servizio di mappa e restano quelle di OpenStreetMap) e Province autonome di Trento e di Bolzano (modulo regioni.trentino_alto_adige).
+# Licenze lette nei metadati ufficiali il 18/12/2026: Geoportale della Lombardia (CSW
+# https://www.geoportale.regione.lombardia.it/geoportal/csw), GeoCatalogo PAT (CSW
+# https://siat.provincia.tn.it/geonetwork/srv/ita/csw), open data della Provincia di Bolzano (data.civis.bz.it, CKAN).
+# Campo nuovo `provincia` (Trentino-Alto Adige): lo strato vale solo nella sua provincia autonoma (regioni.pertinenza).
+# I dati della Lombardia con licenza CC-BY-NC-SA 3.0 (vincoli paesaggistici SIBA, PPR, vincolo idrogeologico, siti
+# contaminati) NON sono costruiti: Allegato 2, voce lom_dati_nc. `reticolo_polizia_idraulica` è lo strato nazionale da
+# OpenStreetMap dell'agente nazionale-reticolo (stesso giorno): finché manca, `sostituisce` lo ignora.
+
+[[strato]]
+id = "lom_reticolo_polizia_idraulica"
+nome = "Fascia di polizia idraulica di 10 m del reticolo classificato (Lombardia, RIRU)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "R.D. 523/1904 art. 96 lett. f (divieto di fabbriche e scavi entro 10 m dal piede degli argini o dalle sponde delle acque pubbliche, salvo distanze diverse delle discipline locali); D.g.r. Lombardia 16/12/2024 n. XII/3668 (reticolo principale, di bonifica e minore; documenti di polizia idraulica comunali)"
+fascia_m = 10
+vicino_m = 50
+fonte = "Regione Lombardia – Reticolo Idrografico Regionale Unificato (RIRU), archivio open data dei corsi d'acqua classificati (RIP, RIP AIPO, RIB, RIM; 01/08/2024)"
+url = "https://www.cartografia.servizirl.it/download/opendata/reticolo_idrografico_regionale_unificato.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Lombardia – Reticolo Idrografico Regionale Unificato (Geoportale della Lombardia, CC BY 4.0)"
+copertura = "Lombardia"
+mostrabile = true
+regione = "Lombardia"
+modulo = "regioni.lombardia"
+sostituisce = ["reticolo_polizia_idraulica"]
+valore_legale = "ricognitivo (classificazione ufficiale della D.g.r. XII/3668; per il reticolo minore fa fede il documento di polizia idraulica del Comune)"
+note = "Licenza: metadato r_lombar:279640CD-39AD-4437-8B6C-65E2A915096B del Geoportale («CC-BY 4.0», letto il 18/12/2026) e dati.lombardia.it (2398-zrim, CC BY 4.0). Archivio del 01/08/2024 (RIP 899, AIPO 76, RIB 20.979, RIM 44.837 tratti); il servizio di mappa (con la geometria del reticolo minore nascosta) lo riferisce alla D.g.r. XII/3668 del 16/12/2024 e conta 50.074 tratti RIM: i tratti minori più recenti mancano. Fascia dall'asse del tracciato (la legge la misura dal piede dell'argine o dal ciglio della sponda): per i fiumi larghi sottostima. La fascia del documento comunale, dove il RIRU la riporta (campo F_RISPETTO, ~3.000 tratti), è negli elementi. Per il reticolo minore il Comune può fissare fasce diverse nel documento di polizia idraulica; per il reticolo di bonifica valgono il R.D. 368/1904 e i regolamenti dei Consorzi. Laghi non compresi."
+
+[[strato]]
+id = "lom_boschi_carta_forestale"
+nome = "Territori coperti da foreste e boschi (art. 142 c. 1 g) – carta forestale della Lombardia"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 lett. g e art. 146 (autorizzazione paesaggistica); D.Lgs. 34/2018 artt. 3 e 8 (trasformazione del bosco); fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione Lombardia – Carta forestale (perimetro del bosco), MapServer agricoltura/carta_forestale"
+url = "https://www.cartografia.servizirl.it/arcgis2/rest/services/agricoltura/carta_forestale/MapServer"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Lombardia – Carta forestale (perimetro del bosco) (Geoportale della Lombardia, CC BY 4.0)"
+copertura = "Lombardia"
+mostrabile = true
+regione = "Lombardia"
+modulo = "regioni.lombardia"
+sostituisce = ["paesaggio_142_boschi"]
+valore_legale = "ricognitivo (fa fede il Piano di indirizzo forestale vigente o la definizione di bosco della legge forestale)"
+note = "Licenza: metadato r_lombar:B46B9DB9-FD53-41FB-AFCD-63D27802F314 («CC-BY 4.0», 18/12/2026). Un sottostrato per tipo forestale (47, ~316.000 poligoni; i tipi «DUSAF» vengono dall'uso del suolo). Il bosco vale per lo stato dei luoghi: da verificare sul posto."
+
+[[strato]]
+id = "tn_pup_tutele_paesistiche"
+nome = "Aree di tutela ambientale, beni ambientali e territori oltre 1.600 m (PUP della Provincia autonoma di Trento)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "PUP (L.P. Trento 27/05/2008 n. 5), norme di attuazione art. 11 (aree di tutela ambientale) e art. 12 (beni ambientali); L.P. 04/08/2015 n. 15 (autorizzazione paesaggistica; il PUP comprende le aree dell'art. 142 D.Lgs. 42/2004); D.Lgs. 42/2004 art. 142 c. 1 lett. d; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Provincia autonoma di Trento – PUP, carta delle tutele paesistiche: Tutela ambientale (Z201_P_PUP), Beni ambientali (Z322_N_PUP), Aree oltre 1.600 m (P030_P_PUP), GeoCatalogo PAT"
+url = "https://siatservices.provincia.tn.it/idt/vector/p_TN_6fef4e2f-5333-4f5f-8ceb-99a2361fc18d.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Provincia autonoma di Trento – Piano urbanistico provinciale, carta delle tutele paesistiche (GeoCatalogo PAT, CC BY 4.0)"
+copertura = "Provincia autonoma di Trento"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Trento"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = ["paesaggio_136", "paesaggio_142_acque", "paesaggio_142_montagne", "paesaggio_142_umide"]
+valore_legale = "ufficiale (PUP vigente; fa fede la cartografia approvata)"
+note = "Licenze nei metadati del GeoCatalogo PAT (18/12/2026): Z201, Z322 e P030 «CC BY 4.0». In Trentino il paesaggio è di competenza provinciale: le aree di tutela ambientale del PUP comprendono le aree tutelate dall'art. 142 del Codice (bosco escluso: resta lo strato nazionale dei boschi). Il riferimento all'articolo della L.P. 15/2015 è letto su fonte secondaria: da verificare. I beni ambientali sono punti."
+
+[[strato]]
+id = "tn_vincolo_idrogeologico"
+nome = "Vincolo idrogeologico (Provincia autonoma di Trento)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "R.D.L. 3267/1923 art. 1 e 7; L.P. Trento 23/05/2007 n. 11 (governo del territorio forestale e montano): autorizzazione ai movimenti di terreno"
+fascia_m = 0
+vicino_m = 0
+fonte = "Provincia autonoma di Trento – Vincolo idrogeologico (Servizio foreste, GeoCatalogo PAT)"
+url = "https://siatservices.provincia.tn.it/idt/vector/p_TN_531feb01-3aa0-4f87-8902-649df9d72f00.zip"
+licenza = "CC0 1.0"
+attribuzione = "Provincia autonoma di Trento – Vincolo idrogeologico (GeoCatalogo PAT, CC0 1.0)"
+copertura = "Provincia autonoma di Trento"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Trento"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = ["vincolo_idrogeologico"]
+valore_legale = "ufficiale (perimetri del 2011)"
+note = "Licenza: metadato p_TN:531feb01-3aa0-4f87-8902-649df9d72f00 («CC0 1.0», 18/12/2026). 37 poligoni, ~5.600 km² (quasi tutta la provincia)."
+
+[[strato]]
+id = "tn_siti_bonifica"
+nome = "Siti con procedimento di bonifica aperto (Provincia autonoma di Trento, APPA)"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+idoneita = "da_verificare"
+norma = "D.Lgs. 152/2006 art. 242 e 251 (anagrafe dei siti da bonificare); D.Lgs. 190/2024 art. 11-bis c. 1 lett. b (introdotto dal D.L. 175/2025, conv. L. 4/2026): idonee le aree dei siti oggetto di bonifica"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [100, 150, 300, 500]
+fonte = "Provincia autonoma di Trento – APPA, Siti oggetto di procedimento di bonifica (perimetri, aggiornamento 03/02/2026), solo procedimenti aperti"
+url = "https://siatservices.provincia.tn.it/idt/vector/p_TN_49ae19d8-17d6-4096-9461-e245005344b1.zip"
+licenza = "CC0 1.0"
+attribuzione = "Provincia autonoma di Trento – APPA, anagrafe dei siti oggetto di procedimento di bonifica (GeoCatalogo PAT, CC0 1.0)"
+copertura = "Provincia autonoma di Trento"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Trento"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = ["siti_bonifica"]
+valore_legale = "ufficiale (anagrafe con valenza indicativa: fa fede il procedimento presso Comune o APPA)"
+note = "Licenza: metadato «Siti oggetto di procedimento di bonifica» del GeoCatalogo PAT («CC0 1.0», 18/12/2026). Contano solo i procedimenti aperti (sito potenzialmente inquinato, sito inquinato: 122 su 307 il 18/12/2026); bonificati e non contaminati no (come la D14). Perimetri, non punti. Per le aree idonee «da verificare» (decisione del 30/11)."
+
+[[strato]]
+id = "tn_reticolo_polizia_idraulica"
+nome = "Fascia di rispetto idraulico di 10 m (Provincia autonoma di Trento)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "L.P. Trento 08/07/1976 n. 18 (acque pubbliche e polizia idraulica) e D.P.P. 20/09/2013 n. 22-124/Leg: fascia di rispetto idraulico di 10 m dal demanio idrico, interventi soggetti ad autorizzazione del Servizio Bacini montani"
+fascia_m = 10
+vicino_m = 50
+fonte = "Provincia autonoma di Trento – PUP, Idrografia principale (Z104_L_PUP), GeoCatalogo PAT"
+url = "https://siatservices.provincia.tn.it/idt/vector/p_TN_612a1e42-d4ed-477b-bf0f-3099262c2d57.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Provincia autonoma di Trento – Piano urbanistico provinciale, idrografia principale (GeoCatalogo PAT, CC BY 4.0)"
+copertura = "Provincia autonoma di Trento"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Trento"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = ["reticolo_polizia_idraulica"]
+valore_legale = "ricognitivo (la fascia si misura dal limite del demanio idrico intavolato; vale per le acque pubbliche)"
+note = "Licenza: metadato Z104_L_PUP del GeoCatalogo PAT («CC BY 4.0», 18/12/2026). La fascia si misura qui dall'asse delle linee del PUP; i corsi d'acqua non iscritti al demanio idrico non hanno la fascia: da verificare con il Servizio Bacini montani (sportello demanio idrico)."
+
+[[strato]]
+id = "tn_pup_linee_at"
+nome = "Linee elettriche ad alta tensione (PUP della Provincia autonoma di Trento) con DPA indicativa"
+gruppo = "rete"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "D.M. 29/5/2008 (DPA); DPCM 08/07/2003; servitù di elettrodotto (R.D. 1775/1933 artt. 119-123)"
+fascia_m = 32
+vicino_m = 150
+fonte = "Provincia autonoma di Trento – PUP, Linee elettriche ad alta tensione (F444_L_PUP, 60, 132 e 220 kV), GeoCatalogo PAT"
+url = "https://siatservices.provincia.tn.it/idt/vector/p_TN_98a44a97-d7ae-4cc1-ba64-ba5fc7a2165e.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Provincia autonoma di Trento – Piano urbanistico provinciale, linee elettriche ad alta tensione (GeoCatalogo PAT, CC BY 4.0)"
+copertura = "Provincia autonoma di Trento"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Trento"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = []
+valore_legale = "pianificatorio ricognitivo; DPA indicativa (la fascia vera la dà il gestore)"
+note = "Licenza: metadato F444_L_PUP («CC BY 4.0», 18/12/2026). Fascia di 32 m: DPA indicativa più ampia delle linee a 220 kV (27–32 m); per 132 e 60 kV la DPA è minore. La tensione di ogni tratto è negli elementi. Si somma alle linee AT di OpenStreetMap."
+
+[[strato]]
+id = "bz_pp_tutele"
+nome = "Zone di tutela e elementi protetti dei piani paesaggistici (Provincia autonoma di Bolzano)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "L.P. Bolzano 10/07/2018 n. 9 «Territorio e paesaggio» (beni paesaggistici dei piani paesaggistici comunali, autorizzazione paesaggistica); D.Lgs. 42/2004 artt. 136 e 146; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+fascia_m = 0
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Provincia autonoma di Bolzano – Piani paesaggistici: zone di tutela paesaggistica, di rispetto paesaggistico, degli insiemi; elementi paesaggistici protetti; monumenti naturali; giardini e parchi (WFS p_bz-TerritorialPlans)"
+url = "https://geoservices1.civis.bz.it/geoserver/p_bz-TerritorialPlans/ows"
+licenza = "CC0 1.0"
+attribuzione = "Provincia autonoma di Bolzano – Alto Adige, piani paesaggistici (open data, CC0 1.0)"
+copertura = "Provincia autonoma di Bolzano"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Bolzano"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = ["paesaggio_136"]
+valore_legale = "ufficiale (piani paesaggistici comunali vigenti)"
+note = "Licenze su data.civis.bz.it (18/12/2026): «Zone di tutela paesaggistica», «Elementi paesaggistici protetti (aree)», «Monumenti naturali», «Giardini e parchi»: CC0. Il tipo di zona è negli elementi: nelle zone di rispetto paesaggistico il piano vieta di regola le nuove costruzioni. La tutela degli insiemi della L.P. 9/2018 è davanti alla Corte costituzionale (reg. ord. 158/2026). Le aree dell'art. 142 restano dagli strati nazionali."
+
+[[strato]]
+id = "bz_vincolo_idrogeologico"
+nome = "Vincolo idrogeologico-forestale (Provincia autonoma di Bolzano)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "R.D.L. 3267/1923; L.P. Bolzano 21/10/1996 n. 21 «Ordinamento forestale» e D.P.P. 31/07/2000 n. 29: autorizzazione ai movimenti di terreno"
+fascia_m = 0
+vicino_m = 0
+fonte = "Provincia autonoma di Bolzano – Foreste: vincolo idrogeologico-forestale, zone soggette (WFS p_bz-Forestry)"
+url = "https://geoservices6.civis.bz.it/geoserver/p_bz-Forestry/ows"
+licenza = "CC0 1.0"
+attribuzione = "Provincia autonoma di Bolzano – Alto Adige, vincolo idrogeologico-forestale (open data, CC0 1.0)"
+copertura = "Provincia autonoma di Bolzano"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Bolzano"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = ["vincolo_idrogeologico"]
+valore_legale = "ufficiale"
+note = "Licenza su data.civis.bz.it, dataset «Foreste: Vincolo idrogeologico-forestale (Vincolo)» (CC0, 18/12/2026). Solo i codici 1 (zona soggetta) e 4 (biotopo soggetto); non le zone non soggette (2) né quelle a vincolo soppresso (3)."
+
+[[strato]]
+id = "bz_reticolo_polizia_idraulica"
+nome = "Fascia di polizia idraulica di 10 m (Provincia autonoma di Bolzano)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "R.D. 523/1904 art. 96 lett. f (divieto di fabbriche e scavi entro 10 m dalle acque pubbliche); L.P. Bolzano 12/07/1975 n. 35 (attribuzioni di polizia idraulica e demanio idrico alla Provincia)"
+fascia_m = 10
+vicino_m = 50
+fonte = "Provincia autonoma di Bolzano – INSPIRE Rete idrografica (HY.Network), tratti (WFS p_bz-Inspire)"
+url = "https://geoservices8.civis.bz.it/geoserver/p_bz-Inspire/ows"
+licenza = "CC0 1.0"
+attribuzione = "Provincia autonoma di Bolzano – Alto Adige, rete idrografica INSPIRE (open data, CC0 1.0)"
+copertura = "Provincia autonoma di Bolzano"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Bolzano"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = ["reticolo_polizia_idraulica"]
+valore_legale = "ricognitivo (la rete INSPIRE non distingue le acque pubbliche: fa fede il catasto del demanio idrico)"
+note = "Licenza su data.civis.bz.it, dataset «INSPIRE - Rete idrografica (Hydrographic Network)» (CC0, 18/12/2026). Fascia dall'asse dei tratti; i nodi della rete si scartano. Le distanze e le deroghe le decide l'Agenzia per la Protezione civile (bacini montani): da verificare."
+
+[[strato]]
+id = "bz_linee_at"
+nome = "Linee elettriche ad alta tensione (piani urbanistici della Provincia autonoma di Bolzano) con DPA indicativa"
+gruppo = "rete"
+effetto = "segnala"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "D.M. 29/5/2008 (DPA); DPCM 08/07/2003; servitù di elettrodotto (R.D. 1775/1933 artt. 119-123)"
+fascia_m = 32
+vicino_m = 150
+fonte = "Provincia autonoma di Bolzano – Piani urbanistici comunali, infrastrutture a rete: «Linea ad alta tensione» (WFS p_bz-TerritorialPlans)"
+url = "https://geoservices1.civis.bz.it/geoserver/p_bz-TerritorialPlans/ows"
+licenza = "CC0 1.0"
+attribuzione = "Provincia autonoma di Bolzano – Alto Adige, piani urbanistici comunali (open data, CC0 1.0)"
+copertura = "Provincia autonoma di Bolzano"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Bolzano"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = []
+valore_legale = "pianificatorio ricognitivo; DPA indicativa (la fascia vera la dà il gestore)"
+note = "Licenza su data.civis.bz.it, dataset «Infrastrutture a rete» (CC0, 18/12/2026). Senza tensione: fascia di 32 m (DPA indicativa delle linee a 220 kV). Si somma alle linee AT di OpenStreetMap."
+
+[[strato]]
+id = "bz_linee_mt"
+nome = "Linee elettriche di media tensione (piani urbanistici della Provincia autonoma di Bolzano)"
+gruppo = "rete"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "DPCM 08/07/2003 e DM 29/05/2008 (fasce di rispetto, DPA); servitù di elettrodotto (R.D. 1775/1933 artt. 119-123)"
+fascia_m = 7
+vicino_m = 50
+fonte = "Provincia autonoma di Bolzano – Piani urbanistici comunali, infrastrutture a rete: «Linea a media tensione» (WFS p_bz-TerritorialPlans)"
+url = "https://geoservices1.civis.bz.it/geoserver/p_bz-TerritorialPlans/ows"
+licenza = "CC0 1.0"
+attribuzione = "Provincia autonoma di Bolzano – Alto Adige, piani urbanistici comunali (open data, CC0 1.0)"
+copertura = "Provincia autonoma di Bolzano"
+mostrabile = true
+regione = "Trentino-Alto Adige"
+provincia = "Bolzano"
+modulo = "regioni.trentino_alto_adige"
+sostituisce = []
+valore_legale = "pianificatorio ricognitivo; DPA indicativa (la fascia vera la dà il gestore)"
+note = "Licenza come bz_linee_at. Fascia indicativa di 7 m come linee_elettriche_mt; le linee MT interrate dei piani (se segnate come linee) sono comprese: da verificare con il gestore."

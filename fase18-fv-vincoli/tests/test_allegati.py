@@ -74,7 +74,7 @@ def test_testi_coprono_tutte_le_regioni():
             assert r.get(k), (r["nome"], k)
     moduli = {r["nome"] for r in d["regione"] if r.get("modulo")}
     assert {"Emilia-Romagna", "Puglia", "Basilicata", "Umbria", "Toscana", "Sicilia", "Sardegna", "Piemonte",
-            "Liguria"} <= moduli   # 18/12/2026
+            "Liguria", "Trentino-Alto Adige"} <= moduli   # 18/12/2026
     # verifica del 02/12/2026 (REGIONI_ALLEGATO1.md): le 16 regioni senza modulo e la Basilicata hanno piano paesaggistico
     # e bacino letti sulle fonti ufficiali, con quello che resta da confermare scritto a parte
     for r in d["regione"]:

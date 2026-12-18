@@ -2210,3 +2210,65 @@ grandi). Prove dal vivo del 18/12/2026 su riquadri piccoli (Viverone, Torino, Ge
 **Prove**: `tests/test_nord_ovest.py` (13, senza rete, campioni veri in `tests/campioni/pie_*`, `lig_wfs.json`);
 adattate `test_allegati.py` (Piemonte e Liguria hanno un modulo) e `test_regioni_t3b.py` (regioni ammesse;
 `reticolo_polizia_idraulica` dell'altro ramo del 18/12 può mancare finché non si uniscono i rami).
+
+## Lombardia e Province autonome di Trento e di Bolzano (18/12/2026)
+
+Agente `nord-est-lombardia`, ramo `claude/2026-12-18-lac-nord-est-lombardia`. Moduli `fv_vincoli/regioni/lombardia.py` e
+`fv_vincoli/regioni/trentino_alto_adige.py`; registro, regole e allegati nei blocchi «18/12/2026, agente
+nord-est-lombardia». Licenze lette dataset per dataset nei metadati ufficiali (18/12/2026): Geoportale della Lombardia
+(CSW `https://www.geoportale.regione.lombardia.it/geoportal/csw`), GeoCatalogo PAT (CSW
+`https://siat.provincia.tn.it/geonetwork/srv/ita/csw`), open data della Provincia di Bolzano (`data.civis.bz.it`).
+
+**Province autonome** (campo nuovo `provincia` nel registro): il Trentino-Alto Adige è una regione con fonti diverse a
+Trento e a Bolzano. `regioni.pertinenza(s, regione, provincia)` dà «si/no/ignota»; la provincia viene dal codice ISTAT
+del comune (022 Trento, 021 Bolzano, `regioni.provincia_ctx`). Uno strato `tn_*` non vale (e non sostituisce i nazionali)
+a Bolzano e viceversa; con la provincia ignota vale come la regione ignota (resta solo se trova qualcosa, senza
+sostituzioni). `regioni.arcgis_features` ora legge anche le linee (`paths`); `regioni.righe_geometrie` tiene linee e punti.
+
+| id | fonte | licenza (metadato) | effetto norma / prudente | sostituisce |
+|---|---|---|---|---|
+| `lom_reticolo_polizia_idraulica` | RIRU, archivio open data del 01/08/2024 (RIP, AIPO, RIB, RIM; 70.063 tratti) | CC BY 4.0 (r_lombar:279640CD…) | esclude (10 m, R.D. 523/1904 art. 96 f) | `reticolo_polizia_idraulica` |
+| `lom_boschi_carta_forestale` | Carta forestale, MapServer `agricoltura/carta_forestale` (47 tipi, ~316.000 poligoni) | CC BY 4.0 (r_lombar:B46B9DB9…) | condiziona / esclude | `paesaggio_142_boschi` |
+| `tn_pup_tutele_paesistiche` | PUP: tutela ambientale Z201, beni ambientali Z322 (punti), oltre 1.600 m P030 | CC BY 4.0 | condiziona / esclude | `paesaggio_136`, `paesaggio_142_acque/_montagne/_umide` |
+| `tn_vincolo_idrogeologico` | Servizio foreste (2011) | CC0 | condiziona | `vincolo_idrogeologico` |
+| `tn_siti_bonifica` | APPA, perimetri; solo procedimenti aperti (122 su 307) | CC0 | segnala, idoneità da verificare | `siti_bonifica` |
+| `tn_reticolo_polizia_idraulica` | PUP, idrografia principale Z104 (113.040 tratti) | CC BY 4.0 | condiziona / esclude (10 m, L.P. 18/1976) | `reticolo_polizia_idraulica` |
+| `tn_pup_linee_at` | PUP, linee AT F444 (60/132/220 kV) | CC BY 4.0 | segnala / condiziona (32 m) | – |
+| `bz_pp_tutele` | piani paesaggistici comunali (zone di tutela, di rispetto, insiemi; elementi protetti; monumenti naturali; giardini) | CC0 | condiziona / esclude | `paesaggio_136` |
+| `bz_vincolo_idrogeologico` | vincolo idrogeologico-forestale, codici 1 e 4 | CC0 | condiziona | `vincolo_idrogeologico` |
+| `bz_reticolo_polizia_idraulica` | INSPIRE HY.Network (tratti) | CC0 | esclude (10 m) | `reticolo_polizia_idraulica` |
+| `bz_linee_at`, `bz_linee_mt` | piani urbanistici, infrastrutture a rete | CC0 | segnala (32 m / 7 m) | – |
+
+`reticolo_polizia_idraulica` è lo strato nazionale da OpenStreetMap dell'agente `nazionale-reticolo`: finché non c'è,
+`applica` ignora la sostituzione (e la prova del registro lo ammette).
+
+**Non costruiti** (Allegato 2): in Lombardia «Vincoli paesaggistici» (SIBA), «Piano paesaggistico regionale», «Carta
+delle aree soggette a vincolo idrogeologico» e «Siti bonificati e contaminati» hanno nel metadato la licenza
+**CC-BY-NC-SA 3.0** (voce `lom_dati_nc`); l'elenco CC0 dei siti contaminati di dati.lombardia.it non ha coordinate. La
+mappatura delle aree idonee della **L.R. Lombardia 21/05/2026 n. 10** (approvata dal Consiglio il 12/05/2026 come PdL 175;
+BURL n. 22, suppl. del 25/05/2026, letto su copia del file di NormeLombardia: il sito ufficiale respinge le richieste dal
+workspace) e della D.g.r. XII/6874 non è un servizio aperto (`lom_mappa_aree_idonee`). Le linee elettriche del DBT
+lombardo (CC BY 4.0) hanno la geometria nascosta nel servizio di mappa (`geometry: null`, come il reticolo minore nel
+MapServer del RIRU): restano quelle di OpenStreetMap. Trento: aree idonee della L.P. 4/2022 senza carta
+(`tn_aree_idonee`), carta di sintesi della pericolosità non letta (`tn_pericolosita`). Bolzano: siti contaminati non aperti
+(`bz_siti_contaminati`), piani delle zone di pericolo aperti ma non ancora letti (`bz_zone_pericolo`). Il Trentino-Alto
+Adige ha ora `modulo` nell'Allegato 1 (non stampa più le voci generiche «senza modulo»).
+
+**WFS di Bolzano**: chiesti in EPSG:4326 il GeoServer arrotonda le coordinate a 4 decimali (~10 m): si chiedono in
+EPSG:25832 (riquadro con il sistema in coda) e si trasformano qui.
+
+**Sul server** (host, venv della fase 18):
+
+```bash
+cd /srv/energia/eugenio/fase18-fv-vincoli
+python -m fv_vincoli scarica --modulo regioni.lombardia --dest /srv/energia/dati/fv_vincoli
+python -m fv_vincoli scarica --modulo regioni.trentino_alto_adige --dest /srv/energia/dati/fv_vincoli
+```
+
+Pesi misurati nel workspace (archivi interi): `lom_reticolo_polizia_idraulica` 44 MB (scarica 105 MB, 16 s),
+`tn_reticolo_polizia_idraulica` 42 MB, `tn_pup_tutele_paesistiche` 8,5 MB, `tn_vincolo_idrogeologico` 3,8 MB, gli altri di
+Trento < 1 MB. Stimati: `lom_boschi_carta_forestale` 150–300 MB (~1.600 richieste ArcGIS, 30–60 min), Bolzano 20–60 MB in
+tutto (WFS a pagine di 1.000).
+
+**Prove**: `tests/test_nord_est_lombardia.py` (9, campioni veri in `tests/campioni/lombardia_*`, `trento_*`, `bolzano_*`);
+adattate `test_regioni_t3b.py` (regioni nuove, chiave della sostituzione unica con la provincia) e `test_allegati.py`.

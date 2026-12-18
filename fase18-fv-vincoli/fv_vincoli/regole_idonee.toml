@@ -63,7 +63,8 @@ unesco = ["unesco"]
 # (decisione del 30/11/2026, 21:31).
 sin = ["sin", "pug_sin", "bas_sin", "lig_sin"]
 siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati", "bas_siti_bonifica",
-                                 "pie_siti_contaminati", "lig_siti_contaminati"]   # 18/12/2026, agente nord-ovest
+                                 "pie_siti_contaminati", "lig_siti_contaminati",
+                                 "tn_siti_bonifica"]   # 18/12/2026, agente nord-est-lombardia   # 18/12/2026, agente nord-ovest
 cave = ["cave_miniere", "cave", "er_cave"]
 # (tappa 1, 01/12/2026) gli impianti esistenti stanno in due archivi (OSM e TZ-SAM, decisione del 30/11): con il solo
 # «impianti_fv» la regola della lett. a risultava sempre «strato non presente nell'analisi»
@@ -77,7 +78,9 @@ beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_v
                  "sic_ppr_136", "sic_ppr_142_*", "sic_ppr_aree_piano", "sic_ppr_beni_archeologici",
                  "sic_beni_paesaggistici_altri", "sar_ppr_136", "sar_ppr_142_*", "sar_usi_civici", "sar_ppr_143_beni",
                  # 18/12/2026, agente nord-ovest: Piemonte e Liguria
-                 "pie_ppr_136", "pie_ppr_142_*", "lig_ppr_136", "lig_ppr_142_*"]
+                 "pie_ppr_136", "pie_ppr_142_*", "lig_ppr_136", "lig_ppr_142_*",
+                 # 18/12/2026, agente nord-est-lombardia: Lombardia e province autonome
+                 "lom_boschi_carta_forestale", "tn_pup_tutele_paesistiche", "bz_pp_tutele"]
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
 beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali",
                   "sic_ppr_beni_archeologici"]   # 18/12/2026, agente isole-sud
@@ -1086,3 +1089,10 @@ stato = "incerta"
 fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
 verificata = "2026-12-18"
 nota = "ZLS vigenti di Genova, Vado Ligure e La Spezia (mappe 2675 e 2749; esclusa la fase 2 di Savona, in istruttoria). Testo della legge da confermare sul BURL."
+
+# ---- 18/12/2026, agente nord-est-lombardia ----
+# Nessuna regola nuova: la cartografia delle aree idonee della Lombardia (L.R. 21/05/2026 n. 10, BURL n. 22, suppl. del
+# 25/05/2026; approvata dal Consiglio il 12/05/2026 come PdL 175; mappatura D.g.r. XII/6874 del 05/10/2026) non è un
+# servizio aperto del Geoportale; Trento (L.P. 4/2022 all. B) non ha una carta; Bolzano non ha una legge. Ruoli
+# aggiornati sopra: beni_tutelati += lom_boschi_carta_forestale, tn_pup_tutele_paesistiche, bz_pp_tutele;
+# siti_potenzialmente_inquinati += tn_siti_bonifica.

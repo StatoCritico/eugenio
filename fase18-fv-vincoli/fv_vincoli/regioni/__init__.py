@@ -62,6 +62,34 @@ def stessa(a: str | None, b: str | None) -> bool:
     return bool(a) and bool(b) and norm(a) == norm(b)
 
 
+# (18/12/2026) Province autonome: il Trentino-Alto Adige ha fonti diverse a Trento e a Bolzano. Uno strato con
+# `provincia` nel registro vale solo nella sua provincia (codice ISTAT della provincia del comune, prime tre cifre);
+# con la provincia ignota vale come con la regione ignota (resta solo se trova qualcosa, senza sostituzioni).
+PROVINCE_ISTAT = {"021": "Bolzano", "022": "Trento"}
+
+
+def provincia_ctx(ctx: dict) -> str | None:
+    p = (ctx.get("provincia") or "").strip()
+    if p:
+        return p
+    istat = re.sub(r"\D", "", str(ctx.get("comune_istat") or ""))
+    return PROVINCE_ISTAT.get(istat[:3]) if len(istat) == 6 else None
+
+
+def pertinenza(s: dict, reg: str | None, prov: str | None) -> str:
+    """«si», «no» o «ignota»: lo strato regionale `s` vale per il terreno (regione `reg`, provincia `prov`)?"""
+    if not reg:
+        return "ignota"
+    if not stessa(s.get("regione"), reg):
+        return "no"
+    p = s.get("provincia")
+    if not p:
+        return "si"
+    if not prov:
+        return "ignota"
+    return "si" if norm(prov).endswith(norm(p)) or norm(p).endswith(norm(prov)) else "no"
+
+
 # ---------------------------------------------------------------------------------------------- sostituzioni
 def sostituzioni_nazionali(esiti: list[dict], strati: list[dict]) -> list[dict]:
     """(18/12/2026, L7) `sostituisce` di uno strato SENZA `regione`: una fonte ufficiale nazionale che prende il posto di
@@ -117,22 +145,24 @@ def applica(esiti: list[dict], strati: list[dict], ctx: dict) -> list[dict]:
     if not regionali:
         return esiti
     reg = regione_ctx(ctx)
+    prov = provincia_ctx(ctx)
     out, via = [], set()
     if reg:
         for e in esiti:
             s = regionali.get(e.get("strato"))
-            if s and stessa(s["regione"], reg) and e.get("esito") != "non_disponibile":
+            if s and pertinenza(s, reg, prov) == "si" and e.get("esito") != "non_disponibile":
                 via.update(s.get("sostituisce") or [])
     for e in esiti:
         sid = e.get("strato")
         s = regionali.get(sid)
         if s is not None:
-            if reg and not stessa(s["regione"], reg):
+            pert = pertinenza(s, reg, prov)
+            if pert == "no":
                 continue
-            if not reg and e.get("esito") not in TROVATO:
+            if pert == "ignota" and e.get("esito") not in TROVATO:
                 continue
             sost = [x for x in (s.get("sostituisce") or []) if x in per_id]
-            if reg and sost:
+            if pert == "si" and sost:
                 e = dict(e)
                 base = (e.get("nota") or "").rstrip(" .")           # punto prima della frase aggiunta (02/12/2026)
                 base = base + "." if base else ""
@@ -177,9 +207,10 @@ def valuta(nome_modulo: str, terreno, ctx: dict, note=None) -> list[dict]:
     dati = Path(ctx.get("dati") or DATI)
     ctx = {**ctx, "dati": dati}
     reg = regione_ctx(ctx)
+    prov = provincia_ctx(ctx)
     out = []
     for s in strati_modulo(nome_modulo):
-        if reg and s.get("regione") and not stessa(s["regione"], reg):
+        if s.get("regione") and pertinenza(s, reg, prov) == "no":
             e = esito_vuoto(s, "nessuna", NOTA_FUORI)
             e["pertinente"] = False
             out.append(letture(e, s))
@@ -266,6 +297,10 @@ def arcgis_features(layer_url: str, c=None, where: str = "1=1", bbox: tuple | No
             g = f.get("geometry") or {}
             if "rings" in g:
                 geo = anelli_esri(g["rings"])
+            elif "paths" in g:              # (18/12/2026) linee: reticolo idrografico, elettrodotti
+                parti = [[tuple(x[:2]) for x in pp] for pp in g["paths"] if len(pp) >= 2]
+                geo = ({"type": "LineString", "coordinates": parti[0]} if len(parti) == 1 else
+                       {"type": "MultiLineString", "coordinates": parti} if parti else None)
             elif "x" in g and "y" in g:
                 geo = {"type": "Point", "coordinates": [g["x"], g["y"]]}
             else:
@@ -363,6 +398,32 @@ def righe_da_feature(features: list[dict], nome, tipo, attributi=None, punti: bo
     else:
         it = feature_in_geometrie(features)
     for g, p in it:
+        n = nome(p) if callable(nome) else nome
+        t = tipo(p) if callable(tipo) else tipo
+        a = attributi(p) if callable(attributi) else (attributi or {})
+        out.append((g, " ".join(str(n or "").split()), str(t or ""), {k: v for k, v in a.items() if v not in (None, "")}))
+    return out
+
+
+def righe_geometrie(features: list[dict], nome, tipo, attributi=None, tipi_geom: tuple = ("Polygon", "LineString", "Point")
+                    ) -> list[tuple]:
+    """(18/12/2026) Come `righe_da_feature`, ma tiene anche linee e punti (reticolo, elettrodotti, beni puntuali):
+    `tipi_geom` dice quali famiglie di geometrie tenere (le Multi* contano come le semplici)."""
+    import shapely
+    from shapely.geometry import shape
+    out = []
+    for ft in features:
+        try:
+            g = shapely.force_2d(shape(ft["geometry"]))
+        except Exception:   # noqa: BLE001 - geometria mancante o rotta: si salta
+            continue
+        if g.is_empty or g.geom_type.replace("Multi", "") not in tipi_geom:
+            continue
+        if not g.is_valid:
+            g = shapely.make_valid(g)
+            if g.is_empty:
+                continue
+        p = dict(ft.get("properties") or {})
         n = nome(p) if callable(nome) else nome
         t = tipo(p) if callable(tipo) else tipo
         a = attributi(p) if callable(attributi) else (attributi or {})
