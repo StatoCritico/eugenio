@@ -61,8 +61,9 @@ unesco = ["unesco"]
 # SIN: solo i perimetri ufficiali (MASE/ISPRA). I siti potenzialmente inquinati delle anagrafi regionali (strato
 # `siti_bonifica` dell'agente B, campo `idoneita` = "da_verificare") NON sono «siti oggetto di bonifica»: ruolo a parte
 # (decisione del 30/11/2026, 21:31).
-sin = ["sin", "pug_sin", "bas_sin"]
-siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati", "bas_siti_bonifica"]
+sin = ["sin", "pug_sin", "bas_sin", "lig_sin"]
+siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati", "bas_siti_bonifica",
+                                 "pie_siti_contaminati", "lig_siti_contaminati"]   # 18/12/2026, agente nord-ovest
 cave = ["cave_miniere", "cave", "er_cave"]
 # (tappa 1, 01/12/2026) gli impianti esistenti stanno in due archivi (OSM e TZ-SAM, decisione del 30/11): con il solo
 # «impianti_fv» la regola della lett. a risultava sempre «strato non presente nell'analisi»
@@ -74,7 +75,9 @@ beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_v
                  "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali",
                  # 18/12/2026, agente isole-sud: Sicilia e Sardegna
                  "sic_ppr_136", "sic_ppr_142_*", "sic_ppr_aree_piano", "sic_ppr_beni_archeologici",
-                 "sic_beni_paesaggistici_altri", "sar_ppr_136", "sar_ppr_142_*", "sar_usi_civici", "sar_ppr_143_beni"]
+                 "sic_beni_paesaggistici_altri", "sar_ppr_136", "sar_ppr_142_*", "sar_usi_civici", "sar_ppr_143_beni",
+                 # 18/12/2026, agente nord-ovest: Piemonte e Liguria
+                 "pie_ppr_136", "pie_ppr_142_*", "lig_ppr_136", "lig_ppr_142_*"]
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
 beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali",
                   "sic_ppr_beni_archeologici"]   # 18/12/2026, agente isole-sud
@@ -1016,3 +1019,70 @@ condizione = {}
 stato = "incerta"
 fonte = "https://webgis2.regione.sardegna.it/geonetwork/srv/ita/catalog.search#/metadata/R_SARDEG:c4b97de6-073e-4a21-9fcf-2e71a001b6d5"
 verificata = "2026-12-18"
+
+# ---- 18/12/2026, agente nord-ovest ----
+# Piemonte: la lett. b dell'art. 4 della L.R. 15/2026 (100 m dai siti oggetto di bonifica) letta anche sui procedimenti
+# attivi dell'anagrafe ASCO (punti: al più «idonea da confermare»). Liguria: le cartografie regionali dei numeri 1.2, 1.3
+# e 1.4 dell'art. 3 c. 1 lett. a della L.R. 12/2026 (aree di crisi industriale complessa, cave in esercizio, ZLS); legge
+# letta sul testo promulgato pubblicato da una fonte secondaria, come lig_cabine_300: stato «incerta» finché non si
+# legge il BURL. Ruoli aggiornati in [ruoli]: beni_tutelati (pie_ppr_*, lig_ppr_*), sin (lig_sin),
+# siti_potenzialmente_inquinati (pie_siti_contaminati, lig_siti_contaminati).
+
+[[regola]]
+id = "pie_4b_asco_100"
+codice = "L.R. Piemonte 15/2026 art. 4 c. 1 lett. b)"
+ambito = "Piemonte"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Aree entro 100 m dai siti oggetto di bonifica (procedimenti attivi dell'anagrafe regionale ASCO)"
+condizione = { strato = "pie_siti_contaminati", entro_m = 100 }
+stato = "vigente"
+fonte = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/29/attach/aa_aa_regione%20piemonte%20-%20legge%20regionale_2026-07-27_101737.pdf"
+verificata = "2026-12-18"
+nota = "Procedimenti ATTIVI dell'ASCO come punti (senza perimetro): la distanza di 100 m va misurata dal perimetro del sito, da chiedere al Comune o alla Regione; per questo al più «idonea da confermare». Un sito «oggetto di bonifica» è quello con il procedimento della parte IV, titolo V, del D.Lgs. 152/2006."
+
+[[regola]]
+id = "lig_3a12_crisi"
+codice = "L.R. Liguria 12/2026 art. 3 c. 1 lett. a) n. 1.2"
+ambito = "Liguria"
+tipo = "idonea"
+tecnologie = ["fv_terra", "agrivoltaico"]
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Perimetri delle aree di crisi industriale complessa (art. 27 D.L. 83/2012), esclusi i beni vincolati"
+condizione = { strato = "lig_aree_crisi_industriale", dentro = true }
+stato = "incerta"
+fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
+verificata = "2026-12-18"
+nota = "Testo promulgato letto su una copia pubblicata da una fonte secondaria (BURL n. 11 del 07/10/2026 da leggere). Perimetri della cartografia regionale (mappa 2727): l'area di crisi può coincidere con interi territori comunali; nelle zone agricole resta il divieto del FV a terra dell'art. 11-bis c. 2."
+
+[[regola]]
+id = "lig_3a13_cave"
+codice = "L.R. Liguria 12/2026 art. 3 c. 1 lett. a) n. 1.3"
+ambito = "Liguria"
+tipo = "idonea"
+tecnologie = ["fv_terra", "agrivoltaico"]
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Cave in esercizio, compatibilmente con i piani di coltivazione e di ripristino ambientale"
+condizione = { strato = "lig_cave_esercizio", dentro = true }
+stato = "incerta"
+fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
+verificata = "2026-12-18"
+nota = "Cave a cielo aperto del Piano territoriale delle attività estrattive (D.C.R. 7/2020, regime «Ca»): la compatibilità con il piano di coltivazione e di ripristino va verificata con la Regione e il Comune. Testo della legge da confermare sul BURL."
+
+[[regola]]
+id = "lig_3a14_zls"
+codice = "L.R. Liguria 12/2026 art. 3 c. 1 lett. a) n. 1.4"
+ambito = "Liguria"
+tipo = "idonea"
+tecnologie = ["fv_terra", "agrivoltaico"]
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Zone logistiche semplificate (L. 205/2017 art. 1 cc. 61–65)"
+condizione = { strato = "lig_zls", dentro = true }
+stato = "incerta"
+fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
+verificata = "2026-12-18"
+nota = "ZLS vigenti di Genova, Vado Ligure e La Spezia (mappe 2675 e 2749; esclusa la fase 2 di Savona, in istruttoria). Testo della legge da confermare sul BURL."

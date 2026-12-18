@@ -2141,3 +2141,72 @@ export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/f
 # Basilicata: vincolo idrogeologico (~8 MB) e sito di interesse regionale
 .venv/bin/python -m fv_vincoli.regioni.basilicata scarica --solo bas_vincolo_idrogeologico bas_siti_bonifica --dest $FV_VINCOLI_DATI
 ```
+
+## Piemonte, Liguria, Valle d'Aosta – strati regionali (18/12/2026)
+
+Agente `nord-ovest`, ramo `claude/2026-12-18-lac-nord-ovest`. Moduli **`fv_vincoli/regioni/piemonte.py`** e
+**`fv_vincoli/regioni/liguria.py`** (convenzione `regione` / `sostituisce` della tappa 3b), 23 strati in fondo a
+`registro.toml`, 4 regole in fondo a `regole_idonee.toml` (ruoli `beni_tutelati`, `sin`, `siti_potenzialmente_inquinati`
+aggiornati), voci `[[verifica]]` in fondo ad `allegati.toml`; nelle voci `[[regione]]` di Piemonte e Liguria ora c'è
+`modulo` (le voci generiche «senza modulo» lasciano il posto a quelle regionali) e i testi dicono che cosa si legge.
+Licenze lette il 18/12/2026 sui metadati ufficiali: **tutte CC BY 4.0, tutti gli strati mostrabili**.
+
+**Piemonte** (catalogo CSW/RNDT del geoportale, `https://www.geoportale.piemonte.it/geonetwork/srv/ita/csw`):
+
+| Strato | Fonte | Effetto norma / prudente | Sostituisce |
+|---|---|---|---|
+| `pie_ppr_136` | Ppr tav. P2: ex L. 1497/1939 (poligoni, linee, punti), DD.MM. 1/8/1985, artt. 138–141 (agg. 22/10/2026), alberi monumentali | condiziona / esclude (legge) | `paesaggio_136` |
+| `pie_ppr_142_acque` | lett. b laghi e fasce (agg. 04/2026), lett. c fasce fluviali (agg. 09/2026) | condiziona / esclude | `paesaggio_142_acque` |
+| `pie_ppr_142_montagne` | lett. d, lett. e ghiacciai (punti) e circhi | condiziona / esclude | `paesaggio_142_montagne` |
+| `pie_ppr_142_parchi` | lett. f (REST ARPA, strato 8) | condiziona / esclude | – |
+| `pie_ppr_142_boschi` | territori boscati (zip 158 MB, semplificato di 1 m) | condiziona / esclude | `paesaggio_142_boschi` |
+| `pie_ppr_142_usi_civici` | lett. h, punti indicativi (REST, strato 10) | condiziona / esclude | `paesaggio_142_usi_civici` |
+| `pie_ppr_142_archeo` | lett. m | condiziona / esclude | `paesaggio_142_archeo` |
+| `pie_siti_contaminati` | ASCO (zip del 09/12/2026): solo procedimenti ATTIVI (909 su 1.510), punti, con `fasce` | segnala, idoneità «da verificare» | `siti_bonifica` |
+| `pie_reticolo_polizia_idraulica` | BDTRE EL_IDR, tratti naturali (no artificiali, fittizi, virtuali), WFS a tessere di 10 km | esclude, fascia 10 m (R.D. 523/1904 art. 96 f) | `reticolo_polizia_idraulica` |
+
+Zip da `www.datigeo-piem-download.it` (quello degli artt. 138–141 ha i nomi dei file con maiuscole diverse e il
+dbf dei ghiacciai è in Latin-1 senza `.cpg`: gestiti); parchi, usi civici, alberi dal servizio ArcGIS REST dell'ARPA
+`PPR_Tavola_P2/MapServer` (gli zip non ci sono più). Ulteriori contesti cartografati come tali il Ppr non ne ha: la tav.
+P4 non si legge (voce `pie_ppr_p4`). **Vincolo idrogeologico**: resta lo strato nazionale (`strati_rischi`), controllato:
+l'edizione 2016 1:10.000 è ancora l'ultima, CC BY 4.0, URL dello zip valido. **Aree idonee L.R. 15/2026**: nessuna
+cartografia regionale pubblicata (il Piano delle zone di accelerazione è in VAS, D.G.R. 14-2685/2026); nuova regola
+`pie_4b_asco_100` (lett. b, 100 m dai siti ASCO attivi, affidabilità media → al più «idonea da confermare»).
+**Elettrodotti**: la BDTRE ha TR_ELE, ma con licenza «Condizioni sconosciute» e linee AT di Terna: non scaricati (voce
+`pie_elettrodotti`).
+
+**Liguria** (GeoServer `https://geoservizi.regione.liguria.it/geoserver/M<mappa>/wfs`; licenza nel metadato di ogni
+mappa `https://srvcarto.regione.liguria.it/geoservices/REST/metadata/scheda_xml/<mappa>`, anche nel RNDT per 1237, 2255,
+2542): `lig_ppr_136` (M2109, ricognizione per il PPR in elaborazione, valore ricognitivo, sostituisce `paesaggio_136`),
+`lig_ppr_142_acque/montagne/boschi` (M2303 «Analisi paesaggistiche», sostituiscono i nazionali; ci sono anche i laghi
+che il SITAP non ha), `lig_ppr_142_parchi`, `lig_ptcp_conservazione` (PTCP 1990, assetto insediativo, regimi CE:
+condiziona / esclude, legge), `lig_ptcp_mantenimento` (ANI-MA e IS-MA-CPA: segnala / condiziona, decisione),
+`lig_siti_contaminati` (M2255: superamento CSR o progetto di bonifica, non certificati; perimetri solo dei siti aperti,
+perché i certificati conservano il perimetro; sostituisce `siti_bonifica`), `lig_sin` (2 SIN e 2 SIR, idonea, sostituisce
+`sin`), `lig_reticolo_polizia_idraulica` (M2542, DGR 1280/2023, anche tombinati e ibridi, fascia 10 m),
+`lig_ctr_elettrodotti` (CTR 1:5000 2007–2013, linee AT, DPA indicativa 46 m come `er_dbtr_elettrodotti`),
+e per la **L.R. 12/2026** art. 3 c. 1 lett. a: `lig_aree_crisi_industriale` (n. 1.2, M2727 solo «complesse»),
+`lig_cave_esercizio` (n. 1.3, PTAE regime «Ca», non inattive), `lig_zls` (n. 1.4, Genova, Vado, La Spezia; esclusa la
+fase 2 di Savona in istruttoria), con le regole `lig_3a12_crisi`, `lig_3a13_cave`, `lig_3a14_zls` (affidabilità media,
+stato «incerta» come `lig_cabine_300`: legge letta su una copia del testo promulgato, BURL da leggere). Il GeoServer
+legge il riquadro nel sistema dei dati (EPSG:3003) se manca «,EPSG:4326» in coda: `liguria.pagine` lo aggiunge.
+**Vincolo idrogeologico**: nessuna mappa nel Repertorio → voce `lig_vincolo_idrogeologico`.
+
+**Valle d'Aosta**: nessun archivio. Le cartografie del SCT (vincolo idrogeologico, art. 136, 1.600 m, ambiti
+inedificabili L.R. 11/1998 artt. 33–37 e fasce dell'art. 41, PTP) sono CC BY 4.0 (`CC_BY_Repertorio_SCT_Outil_v3.pdf`),
+ma il 18/12/2026 il WFS `geoservizi.regione.vda.it` rispondeva 503, `servizisct.regione.vda.it` pubblica solo WMS e lo
+scarico di SCT-Outil chiede una registrazione con codice fiscale; le linee elettriche sono riservate alla PA. Voci
+`vda_cartografie` e `vda_elettrodotti_siti`.
+
+**Comandi sul server** (host, venv della fase 18):
+
+    cd ~/energia/fase18-fv-vincoli && FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp .venv/bin/python -m fv_vincoli.regioni.liguria scarica --dest /srv/energia/dati/fv_vincoli > ~/liguria.txt 2>&1; tail -20 ~/liguria.txt
+    cd ~/energia/fase18-fv-vincoli && FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp .venv/bin/python -m fv_vincoli.regioni.piemonte scarica --dest /srv/energia/dati/fv_vincoli --tmp /srv/lavoro/fv_vincoli_tmp > ~/piemonte.txt 2>&1; tail -20 ~/piemonte.txt
+
+Tempi e pesi stimati: Liguria 15–30 min (reticolo ~200.000 tratti, ZLS ~5.300 particelle), archivi ~150 MB in tutto;
+Piemonte 30–60 min (BDTRE a ~600 tessere, boschi 158 MB da scaricare), archivi ~400–600 MB (boschi e reticolo i più
+grandi). Prove dal vivo del 18/12/2026 su riquadri piccoli (Viverone, Torino, Genova): tutti gli strati costruiti.
+
+**Prove**: `tests/test_nord_ovest.py` (13, senza rete, campioni veri in `tests/campioni/pie_*`, `lig_wfs.json`);
+adattate `test_allegati.py` (Piemonte e Liguria hanno un modulo) e `test_regioni_t3b.py` (regioni ammesse;
+`reticolo_polizia_idraulica` dell'altro ramo del 18/12 può mancare finché non si uniscono i rami).
