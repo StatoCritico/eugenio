@@ -1824,10 +1824,10 @@ agli strati nazionali.
 
 **Sul server**:
 
-    cd /srv/energia/eugenio/fase18-fv-vincoli && . .venv/bin/activate && pip install 'py7zr>=0.20'
-    python -m fv_vincoli scarica --modulo regioni.toscana     # tutti gli strati toscani (anche i tre del 10/12)
-    python -m fv_vincoli scarica --modulo regioni.marche
-    python -m fv_vincoli scarica --modulo regioni.lazio       # 451.678 tratti di elettrodotti: ~1 ora
+    cd /srv/energia/eugenio/fase18-fv-vincoli && /srv/energia/venv-fv18/bin/pip install 'py7zr>=0.20'
+    /srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.toscana   # anche i tre strati del 10/12
+    /srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.marche
+    /srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.lazio     # elettrodotti: 451.678 tratti, ~1 ora
 
 Prove: `tests/test_centro.py` (11 + 1 saltata finché lo strato nazionale del reticolo non è unito), su campioni veri
 (Toscana, Marche) e su risposte del Lazio con struttura vera e valori sintetici. `test_regioni_t3b.py`: Marche e Lazio
