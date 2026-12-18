@@ -62,7 +62,7 @@ unesco = ["unesco"]
 # `siti_bonifica` dell'agente B, campo `idoneita` = "da_verificare") NON sono «siti oggetto di bonifica»: ruolo a parte
 # (decisione del 30/11/2026, 21:31).
 sin = ["sin", "pug_sin", "bas_sin"]
-siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati"]
+siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati", "tn_siti_bonifica"]
 cave = ["cave_miniere", "cave", "er_cave"]
 # (tappa 1, 01/12/2026) gli impianti esistenti stanno in due archivi (OSM e TZ-SAM, decisione del 30/11): con il solo
 # «impianti_fv» la regola della lett. a risultava sempre «strato non presente nell'analisi»
@@ -71,7 +71,8 @@ impianti_fv = ["impianti_fv_osm", "impianti_fv_tzsam", "impianti_fv", "er_impian
 # per l'autorizzazione paesaggistica. Non i beni solo «schedati» né i siti UNESCO (hanno regole loro).
 beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche",
                  "er_paesaggio_136", "er_paesaggio_142_*", "er_beni_archeologici",
-                 "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali"]
+                 "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali",
+                 "lom_boschi_carta_forestale", "tn_pup_tutele_paesistiche", "bz_pp_tutele"]
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
 beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali"]
 
@@ -933,3 +934,10 @@ condizione = {}
 stato = "incerta"
 fonte = "https://www.cortecostituzionale.it/scheda-ricorso/2025/48"
 verificata = "2026-12-01"
+
+# ---- 18/12/2026, agente nord-est-lombardia ----
+# Nessuna regola nuova: la cartografia delle aree idonee della Lombardia (L.R. 21/05/2026 n. 10, BURL n. 22, suppl. del
+# 25/05/2026; approvata dal Consiglio il 12/05/2026 come PdL 175; mappatura D.g.r. XII/6874 del 05/10/2026) non è un
+# servizio aperto del Geoportale; Trento (L.P. 4/2022 all. B) non ha una carta; Bolzano non ha una legge. Ruoli
+# aggiornati sopra: beni_tutelati += lom_boschi_carta_forestale, tn_pup_tutele_paesistiche, bz_pp_tutele;
+# siti_potenzialmente_inquinati += tn_siti_bonifica.

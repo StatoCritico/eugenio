@@ -40,8 +40,12 @@ def test_registro_regionale_coerente():
     miei = [s for s in strati if s["modulo"].startswith("regioni.")]
     assert len(miei) >= 25
     for s in miei:
-        assert s.get("regione") in ("Puglia", "Basilicata", "Umbria", "Emilia-Romagna", "Toscana") and s["copertura"] == s["regione"], s["id"]
-        assert all(x in ids for x in s.get("sostituisce") or []), s["id"]
+        assert s.get("regione") in ("Puglia", "Basilicata", "Umbria", "Emilia-Romagna", "Toscana", "Lombardia",
+                                    "Trentino-Alto Adige"), s["id"]
+        # (18/12/2026) strati delle province autonome: copertura = la provincia
+        assert s["copertura"] == s["regione"] or (s.get("provincia") and s["provincia"] in s["copertura"]), s["id"]
+        # reticolo_polizia_idraulica: strato nazionale da OSM di un altro agente dello stesso giorno (unione dei rami)
+        assert all(x in ids or x in ("reticolo_polizia_idraulica",) for x in s.get("sostituisce") or []), s["id"]
         assert FV.modulo(s["modulo"]) is not None, s["modulo"]
         if "non dichiarata" in s["licenza"] or "da verificare" in s["licenza"]:
             assert s["mostrabile"] is False, s["id"]
@@ -49,8 +53,9 @@ def test_registro_regionale_coerente():
     visti = {}
     for s in miei:
         for x in s.get("sostituisce") or []:
-            assert (s["regione"], x) not in visti, (s["id"], visti.get((s["regione"], x)))
-            visti[(s["regione"], x)] = s["id"]
+            k = (s["regione"], s.get("provincia"), x)
+            assert k not in visti, (s["id"], visti.get(k))
+            visti[k] = s["id"]
     assert FV.modulo("regioni.non_esiste") is None and FV.modulo("regioni..x") is None
 
 

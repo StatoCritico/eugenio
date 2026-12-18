@@ -165,7 +165,7 @@ paesaggio = "Piano paesaggistico regionale (PPR), sezione del Piano territoriale
 bacino = "Autorità di bacino distrettuale del fiume Po. Vigenti: PAI del Po (D.P.C.M. 24/05/2001) con le fasce fluviali e le varianti, variante di coordinamento PAI–PGRA (D.P.C.M. 22/02/2018), PGRA del II ciclo (D.P.C.M. 01/12/2022). EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico): fa fede il piano dell'Autorità."
 salvaguardia = "Misure temporanee di salvaguardia sulle nuove aree allagabili del riesame delle mappe del PGRA (Delibere CIP dell'AdBPo n. 10 e 11 del 18/12/2025), valide fino al progetto di PGRA 2027–2033: EuGEnio non le legge."
 autorita_bacino = "Autorità di bacino distrettuale del fiume Po (AdBPo)"
-ancora_da_verificare = "il testo della L.R. 10/2026 sul BURL ufficiale (letta su una copia)"
+ancora_da_verificare = "il testo della L.R. 10/2026 sul BURL ufficiale (letta su una copia del file di NormeLombardia: BURL n. 22, suppl. del 25/05/2026; approvata il 12/05/2026 come PdL 175; il sito ufficiale non risponde dal workspace, 18/12/2026)"
 collegamenti = [
   { testo = "Piano paesaggistico regionale (Regione Lombardia)", url = "https://www.regione.lombardia.it/ambiente-e-territorio/paesaggio/piano-paesaggistico-regionale-ppr" },
   { testo = "Nuovo PTR in vigore (Regione Lombardia)", url = "https://www.regione.lombardia.it/ambiente-e-territorio/pianificazione-territoriale/pianificazione-regionale/in-vigore-nuovo-piano-territoriale-regionale-ptr" },
@@ -401,6 +401,7 @@ bacino = "Autorità di bacino distrettuale delle Alpi orientali (Adige, Brenta) 
 salvaguardia = "Alpi orientali: mappe riesaminate del PGRA adottate in salvaguardia (Delibera CIP n. 12 del 18/12/2025); Po: misure temporanee sulle nuove aree allagabili (Delibere 10 e 11/2025), applicate a Trento secondo il proprio ordinamento. EuGEnio non le legge."
 autorita_bacino = "Autorità di bacino distrettuale delle Alpi orientali (o del fiume Po, secondo il bacino)"
 ancora_da_verificare = "strumenti di pericolosità della Provincia di Bolzano (piani delle zone di pericolo) e il loro rapporto con il PGRA"
+modulo = "regioni.trentino_alto_adige"   # 18/12/2026: tutele paesistiche del PUP (Trento) e piani paesaggistici comunali (Bolzano)
 collegamenti = [
   { testo = "L.P. Trento 4/2022 aggiornata (circolare del 12/08/2026)", url = "https://www.provincia.tn.it/Amministrazione/Documenti/Circolare-assessore-Gottardi-12-agosto-2026" },
   { testo = "Piano urbanistico provinciale (Provincia di Trento)", url = "https://www.provincia.tn.it/Amministrazione/Documenti/Piano-urbanistico-provinciale-aggiornamenti-e-varianti" },
@@ -1382,3 +1383,64 @@ rischio = "Zona agricola o eccezioni non accertate"
 testo = "certificato di destinazione urbanistica (CDU) e verifica della titolarità prima del FV a terra"
 chi = "Comune"
 effetto = "segnala"
+
+# ---- 18/12/2026, agente nord-est-lombardia ----
+[[verifica]]
+id = "lom_dati_nc"
+regioni = ["Lombardia"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincoli paesaggistici (SIBA), piano paesaggistico, vincolo idrogeologico e siti contaminati della Lombardia"
+motivo = "Nel Geoportale della Lombardia questi dati hanno la licenza CC BY-NC-SA 3.0 (uso non commerciale, metadati letti il 18/12/2026): EuGEnio non li legge. Per i beni paesaggistici restano gli strati nazionali; il vincolo idrogeologico e i siti contaminati non sono controllati (l'elenco dei siti contaminati di dati.lombardia.it è aperto ma senza coordinate)."
+chi = "Regione Lombardia (DG Territorio e Sistemi verdi; DG Ambiente e Clima), {comune} (carta dei vincoli del PGT) e ARPA Lombardia"
+chiedere = "beni paesaggistici e componenti del PPR, vincolo idrogeologico e siti in bonifica (AGISCO) sul terreno"
+
+[[verifica]]
+id = "lom_mappa_aree_idonee"
+regioni = ["Lombardia"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Mappatura delle aree idonee della Lombardia (D.g.r. XII/6874 del 05/10/2026)"
+motivo = "La L.R. 10/2026 prevede la mappatura ricognitiva delle aree idonee sul Geoportale; il 18/12/2026 non era fra i servizi aperti (catalogo e servizi di mappa cercati), quindi EuGEnio non la legge."
+chi = "Regione Lombardia (DG Enti locali, montagna, risorse energetiche) e {comune}"
+chiedere = "classificazione del terreno nella mappatura regionale delle aree idonee"
+
+[[verifica]]
+id = "tn_aree_idonee"
+regioni = ["Trentino-Alto Adige"]
+quando = ["presente:tn_*"]
+categoria = "copertura"
+voce = "Aree idonee della L.P. Trento 4/2022 (allegato B, modificato dalla L.P. 6/2026)"
+motivo = "La legge provinciale elenca aree idonee ulteriori (fra cui 100 m dalle aree industriali e 50 m dalle autostrade per le aree agricole) senza una carta aperta: EuGEnio non le applica."
+chi = "Provincia autonoma di Trento (Agenzia provinciale per le risorse idriche e l'energia) e {comune}"
+chiedere = "aree idonee provinciali sul terreno"
+
+[[verifica]]
+id = "tn_pericolosita"
+regioni = ["Trentino-Alto Adige"]
+quando = ["presente:tn_*"]
+categoria = "copertura"
+voce = "Carta di sintesi della pericolosità del PUP"
+motivo = "EuGEnio usa la mosaicatura nazionale ISPRA, non la carta di sintesi della pericolosità della Provincia di Trento, che regola gli interventi per penalità."
+chi = "Provincia autonoma di Trento (Servizio geologico, Servizio Bacini montani)"
+chiedere = "classe di penalità della carta di sintesi della pericolosità sul terreno"
+
+[[verifica]]
+id = "bz_siti_contaminati"
+regioni = ["Trentino-Alto Adige"]
+quando = ["presente:bz_*"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati della Provincia di Bolzano"
+motivo = "L'anagrafe dei siti contaminati della Provincia autonoma di Bolzano non è fra i dati aperti (data.civis.bz.it, 18/12/2026)."
+chi = "Agenzia provinciale per l'ambiente e la tutela del clima (Bolzano) e {comune}"
+chiedere = "procedimenti di bonifica aperti sul terreno o entro 500 m"
+
+[[verifica]]
+id = "bz_zone_pericolo"
+regioni = ["Trentino-Alto Adige"]
+quando = ["presente:bz_*"]
+categoria = "copertura"
+voce = "Piano delle zone di pericolo del Comune (Bolzano)"
+motivo = "I piani delle zone di pericolo (idraulico, frane, valanghe) sono dati aperti della Provincia ma EuGEnio non li legge ancora: usa la mosaicatura nazionale ISPRA."
+chi = "{comune} e Agenzia per la Protezione civile della Provincia di Bolzano"
+chiedere = "zone di pericolo del piano comunale sul terreno"
