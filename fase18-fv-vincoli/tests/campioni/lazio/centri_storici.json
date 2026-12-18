@@ -1,0 +1,122 @@
+{
+"type": "FeatureCollection",
+"totalFeatures": 2,
+"numberMatched": 2,
+"numberReturned": 2,
+"timeStamp": "2026-12-18T00:34:45.738Z",
+"crs": {
+"type": "name",
+"properties": {
+"name": "urn:ogc:def:crs:EPSG::25833"
+}
+},
+"features": [
+{
+"type": "Feature",
+"id": "centri_storici.1",
+"geometry": {
+"type": "MultiPolygon",
+"coordinates": [
+[
+[
+[
+291000.0,
+4641000.0
+],
+[
+291200.0,
+4641000.0
+],
+[
+291200.0,
+4641200.0
+],
+[
+291000.0,
+4641200.0
+],
+[
+291000.0,
+4641000.0
+]
+]
+]
+]
+},
+"geometry_name": "the_geom",
+"properties": {
+"fid": 1,
+"GID": 1,
+"__GID": 1,
+"OBJECTID": 1,
+"ID_RL": "id_rl_1",
+"COMUNE": "comune_1",
+"PTP": 1,
+"TOPONIMO_M": "toponimo_m_1",
+"TOPONIMO_A": "toponimo_a_1",
+"FONTE_CART": "fonte_cart_1",
+"DOCUMENTO": "documento_1",
+"DATA_RILEV": "data_rilev_1",
+"AGGIORNAME": "aggiorname_1",
+"DCR_502019": 1,
+"ALLEGATI": "allegati_1",
+"VERIFICA_P": "verifica_p_1",
+"TIPO": "tipo_1"
+}
+},
+{
+"type": "Feature",
+"id": "centri_storici.2",
+"geometry": {
+"type": "MultiPolygon",
+"coordinates": [
+[
+[
+[
+291300.0,
+4641000.0
+],
+[
+291500.0,
+4641000.0
+],
+[
+291500.0,
+4641200.0
+],
+[
+291300.0,
+4641200.0
+],
+[
+291300.0,
+4641000.0
+]
+]
+]
+]
+},
+"geometry_name": "the_geom",
+"properties": {
+"fid": 2,
+"GID": 2,
+"__GID": 2,
+"OBJECTID": 2,
+"ID_RL": "id_rl_2",
+"COMUNE": "comune_2",
+"PTP": 2,
+"TOPONIMO_M": "toponimo_m_2",
+"TOPONIMO_A": "toponimo_a_2",
+"FONTE_CART": "fonte_cart_2",
+"DOCUMENTO": "documento_2",
+"DATA_RILEV": "data_rilev_2",
+"AGGIORNAME": "aggiorname_2",
+"DCR_502019": 2,
+"ALLEGATI": "allegati_2",
+"VERIFICA_P": "verifica_p_2",
+"TIPO": "tipo_2"
+}
+}
+],
+"_nota": "Struttura vera della risposta del GeoServer della Regione Lazio (18/12/2026, srsName=EPSG:25833); valori e geometrie sintetici (licenza non dichiarata)."
+}

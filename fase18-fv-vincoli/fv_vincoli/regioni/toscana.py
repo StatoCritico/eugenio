@@ -18,6 +18,24 @@ n. 69 del 09/12/2026, in vigore dal 10/12/2026; abroga la L.R. 11/2011). Le rego
                                Sono PUNTI (il perimetro del sito non è pubblicato): la fascia di 200 m si misura dal
                                punto, per questo la regola ha affidabilità «media» (idonea da confermare).
 
+Dal 18/12/2026 (agente `centro`) anche i beni paesaggistici del PIT con valenza di piano paesaggistico (CC BY-SA 4.0) e il
+vincolo idrogeologico (CC BY 4.0), che dentro la Toscana prendono il posto degli strati nazionali (`sostituisce`):
+
+  tos_pit_136                  art. 136 – immobili e aree di notevole interesse pubblico (vt_pae1a_polygon, D.C.R. 82/2022)
+  tos_pit_142_acque            art. 142 c. 1 lett. a, b, c – costa, laghi (D.C.R. 9/2024), fiumi (fasce di 150 m del PIT)
+  tos_pit_142_montagne         lett. d, e – montagne oltre 1.200 m e circhi glaciali
+  tos_pit_142_boschi           lett. g – boschi (D.C.R. 93/2018)
+  tos_pit_142_umide            lett. i – zone umide
+  tos_pit_142_archeo           lett. m – zone di interesse archeologico
+  tos_vincolo_idrogeologico    R.D.L. 3267/1923 (mosaico delle Province, Regione Toscana, 2007, corretto nel 2018)
+
+Fonte del PIT: archivio unico `INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z` (236 MB, Geoscopio, licenza
+nel file `licenza_ccbysa.pdf`: «Il dataset è rilasciato con licenza CC BY-SA 4.0»); si estraggono solo gli shapefile
+vigenti (le cartelle dei dati storici restano fuori). Lettere f (parchi: strato nazionale `aree_protette`) e h (usi
+civici: il PIT ha solo l'elenco dei Comuni) non si prendono. Il reticolo di gestione della L.R. 79/2012 (fascia di
+polizia idraulica) è pubblicato solo come allegato delle delibere sul sito della Regione, che non risponde ai programmi
+(403): voce `tos_reticolo_lr79` nell'Allegato 2.
+
 Gli esiti hanno `fasce` (quota del terreno entro le distanze delle regole, come gli strati delle infrastrutture), così la
 regola sa se il terreno è INTERAMENTE entro 300 m (o 200 m). Il grafo stradale e ferroviario della Regione è del 2019
 (ultimo `iternet.zip`: 10/10/2025): strade nuove o dismesse dopo non ci sono.
@@ -44,6 +62,31 @@ MODULO = "regioni.toscana"
 REGIONE = "Toscana"
 URL_GRAFO = "https://www502.regione.toscana.it/geoscopio/download/grafo_stradale/iternet.zip"
 URL_BONIFICHE = "https://www502.regione.toscana.it/geoscopio/download/tematici/bonifiche/siti_bonifiche.zip"
+URL_PIT = ("https://www502.regione.toscana.it/geoscopio/download/piano_paesaggistico/progetto_qgis/"
+           "INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z")
+URL_VINCOLO_IDROGEOLOGICO = "https://www502.regione.toscana.it/geoscopio/download/tematici/rd3267_1923/rd3267_1923.zip"
+# (18/12/2026) shapefile vigenti del PIT per strato: (nome del file senza estensione, tipo leggibile). Le versioni storiche
+# hanno lo stesso nome in sottocartelle («validi fino al 2024», «vt_pae_lett_g_dal_…», «vt_pae1a_polygon_dal_…»): si
+# prendono solo i file nella cartella della lettera, non nelle sottocartelle.
+PIT = {
+    "tos_pit_136": [("vt_pae1a_polygon", "art. 136 – immobili e aree di notevole interesse pubblico")],
+    "tos_pit_142_acque": [("vt_pae_lett_a", "art. 142 c. 1 lett. a – territori costieri (300 m)"),
+                          ("vt_pae_lett_b", "art. 142 c. 1 lett. b – territori contermini ai laghi (300 m)"),
+                          ("vt_pae_lett_c", "art. 142 c. 1 lett. c – fiumi, torrenti, corsi d'acqua (150 m)")],
+    "tos_pit_142_montagne": [("vt_pae_lett_d", "art. 142 c. 1 lett. d – montagne oltre 1.200 m"),
+                             ("vt_pae_lett_e", "art. 142 c. 1 lett. e – circhi glaciali")],
+    "tos_pit_142_boschi": [("vt_pae_lett_g_2018", "art. 142 c. 1 lett. g – territori coperti da foreste e boschi")],
+    "tos_pit_142_umide": [("vt_pae_lett_i", "art. 142 c. 1 lett. i – zone umide")],
+    "tos_pit_142_archeo": [("vt_pae_lett_m", "art. 142 c. 1 lett. m – zone di interesse archeologico")],
+}
+# cartella della lettera di ogni file (per escludere le copie storiche nelle sottocartelle)
+CARTELLE_PIT = {"vt_pae1a_polygon": "immobili_ed_aree_di_notevole_interesse_pubblico",
+                "vt_pae_lett_a": "Lett_a_territori_costieri", "vt_pae_lett_b": "Lett_b_territori_contermini_ai_laghi",
+                "vt_pae_lett_c": "Lett_c_fiumi_torrenti_corsi_acqua_RD_1775_1933",
+                "vt_pae_lett_d": "Lett_d_montagne_oltre_1200_mslm", "vt_pae_lett_e": "Lett_e_circhi_glaciali",
+                "vt_pae_lett_g_2018": "Lett_g_territori_coperti_da_foreste_e_da_boschi",
+                "vt_pae_lett_i": "Lett_i_zone_umide", "vt_pae_lett_m": "Lett_m_zone_di_interesse_archeologico"}
+SEMPLIFICA_BOSCHI_M = 1.0     # i boschi sono 135 MB di vertici: 1 m nel sistema d'origine, sotto la scala 1:10.000
 # filtri sul grafo (codici dal documento ALL_1_ITN_ST_grafo_ferroviario v.1.5.6 contenuto nell'archivio). Le colonne
 # del filtro vanno lette anche se non servono dopo: con pyogrio un `where` su colonne non lette non trova niente.
 WHERE_STRADE = ("tipo_prop = 'Regione' AND comp_ele = 'carreggiate separate' "
@@ -143,6 +186,125 @@ def righe_bonifiche(tmp: Path) -> tuple[list, dict]:
                  "nota_geometria": "punti (coordinate Gauss-Boaga del procedimento), non perimetri"}
 
 
+# ---------------------------------------------------------------------------------------------- PIT e vincolo (18/12/2026)
+def file_pit_da_estrarre(nomi_archivio: list[str]) -> list[str]:
+    """Membri dell'archivio del PIT da estrarre: i file (shp, shx, dbf, prj, cpg) degli shapefile vigenti di `PIT`, solo
+    quelli nella cartella della lettera (le copie storiche con lo stesso nome stanno nelle sottocartelle)."""
+    out = []
+    for m in nomi_archivio:
+        p = m.replace("\\", "/").split("/")
+        if len(p) < 2 or ".." in p:
+            continue
+        base, _, est = p[-1].rpartition(".")
+        if est.lower() in ("shp", "shx", "dbf", "prj", "cpg") and base in CARTELLE_PIT and p[-2] == CARTELLE_PIT[base]:
+            out.append(m)
+    return out
+
+
+def _estrai_pit(tmp: Path) -> Path:
+    """Scarica l'archivio 7z del PIT ed estrae gli shapefile vigenti in `tmp/pit` (py7zr o, se manca, il comando 7z)."""
+    from ..scaricatori import scarica_file
+    tmp.mkdir(parents=True, exist_ok=True)
+    arch = tmp / "pit.7z"
+    scarica_file(URL_PIT, arch)
+    cartella = tmp / "pit"
+    if cartella.exists():
+        import shutil
+        shutil.rmtree(cartella)
+    cartella.mkdir(parents=True)
+    try:
+        import py7zr
+        with py7zr.SevenZipFile(arch) as z:
+            scelti = file_pit_da_estrarre(z.getnames())
+        with py7zr.SevenZipFile(arch) as z:
+            z.extract(path=cartella, targets=scelti)
+    except ImportError:
+        import subprocess
+        elenco = subprocess.run(["7z", "l", "-slt", str(arch)], check=True, capture_output=True, text=True).stdout
+        nomi = [r[7:] for r in elenco.splitlines() if r.startswith("Path = ")]
+        scelti = file_pit_da_estrarre(nomi)
+        subprocess.run(["7z", "x", "-y", f"-o{cartella}", str(arch), *scelti], check=True, capture_output=True)
+    if not scelti:
+        raise RuntimeError("archivio del PIT: nessuno shapefile atteso (struttura cambiata?)")
+    return cartella
+
+
+def trova_shp(cartella: Path, nome: str) -> Path:
+    """Lo shapefile vigente `nome` dentro la cartella estratta (nella cartella della sua lettera)."""
+    for p in Path(cartella).rglob(f"{nome}.shp"):
+        if p.parent.name == CARTELLE_PIT.get(nome, p.parent.name):
+            return p
+    raise RuntimeError(f"PIT: manca {nome}.shp")
+
+
+def _nome_pit(nome_file: str, tipo: str, a: dict) -> str:
+    al = {str(k).lower(): v for k, v in a.items()}
+    if nome_file == "vt_pae1a_polygon":
+        cod = al.get("vin_cod") or ""
+        return f"{tipo}: vincolo {cod}".strip() if cod else tipo
+    for k in ("nome", "nome_siste", "desc", "comune", "loc"):
+        v = al.get(k)
+        if v not in (None, "", " "):
+            return f"{tipo}: {str(v).strip()[:120]}"
+    return tipo
+
+
+ATTRIBUTI_PIT = ("vin_cod", "id_bene", "prov", "data_rev", "val_mibac", "codice", "nome", "comune", "nome_siste", "tipo")
+
+
+def righe_pit(sid: str, cartella: Path, bbox=None) -> tuple[list, dict]:
+    """Righe di uno strato del PIT dagli shapefile estratti (Gauss-Boaga fuso Ovest, EPSG:3003 nei .prj)."""
+    from ..scaricatori import leggi_vettoriale
+    out = []
+    for nome, tipo in PIT[sid]:
+        shp = trova_shp(cartella, nome)
+        semplifica = SEMPLIFICA_BOSCHI_M if sid == "tos_pit_142_boschi" else 0.0
+        for g, a in leggi_vettoriale(shp, semplifica_m=semplifica, bbox=bbox):
+            al = {str(k).lower(): v for k, v in a.items()}
+            out.append((g, _nome_pit(nome, tipo, a), nome,
+                        {k: al[k] for k in ATTRIBUTI_PIT if al.get(k) not in (None, "")}))
+    if not out:
+        raise RuntimeError(f"{sid}: nessun elemento")
+    return out, {"edizione": "PIT-PPR (D.C.R. 37/2015) con gli aggiornamenti D.C.R. 93/2018 (boschi), 82/2022 (art. 136), "
+                             "9/2024 (laghi)", "file": [n for n, _t in PIT[sid]]}
+
+
+def _prj_3003() -> str:
+    from pyproj import CRS
+    return CRS.from_epsg(3003).to_wkt("WKT1_ESRI")
+
+
+def righe_vincolo_idrogeologico(tmp: Path, bbox=None) -> tuple[list, dict]:
+    """Vincolo idrogeologico (R.D.L. 3267/1923) dal Geoscopio: zip con dentro un altro zip; lo shapefile non ha il .prj
+    (il «_leggimi.txt» dice Gauss-Boaga fuso Ovest, EPSG:3003): si scrive il .prj prima di leggerlo."""
+    from ..scaricatori import estrai_zip, scarica_file
+    tmp.mkdir(parents=True, exist_ok=True)
+    z = tmp / "rd3267_1923.zip"
+    scarica_file(URL_VINCOLO_IDROGEOLOGICO, z)
+    esterna = estrai_zip(z, tmp / "rd3267_1923")
+    interno = next(esterna.rglob("*.zip"), None)
+    cartella = estrai_zip(interno, tmp / "rd3267_1923_shp") if interno else esterna
+    return righe_vincolo_da_cartella(cartella, bbox)
+
+
+def righe_vincolo_da_cartella(cartella: Path, bbox=None) -> tuple[list, dict]:
+    from ..scaricatori import leggi_vettoriale
+    shp = next(Path(cartella).rglob("*.shp"), None)
+    if shp is None:
+        raise RuntimeError("rd3267_1923.zip: manca lo shapefile")
+    prj = shp.with_suffix(".prj")
+    if not prj.exists():
+        prj.write_text(_prj_3003())
+    out = []
+    for g, a in leggi_vettoriale(shp, bbox=bbox):
+        out.append((g, "vincolo idrogeologico (R.D.L. 3267/1923)", "vincolo_idrogeologico",
+                    {k.lower(): a[k] for k in ("ID_IDR", "ATTO") if a.get(k) not in (None, "")}))
+    if not out:
+        raise RuntimeError("vincolo idrogeologico: nessun elemento")
+    return out, {"edizione": "mosaico delle perimetrazioni provinciali (2007), correzione Giannutri 2018",
+                 "nota_geometria": "Gauss-Boaga fuso Ovest (EPSG:3003) dichiarato nel _leggimi.txt, .prj assente"}
+
+
 def scarica(dest: Path = DATI, solo: list[str] | None = None, tmp: Path | None = None) -> dict:
     tmp = Path(tmp or TEMPORANEI) / "toscana"
     shp: dict[str, Path] = {}
@@ -155,6 +317,16 @@ def scarica(dest: Path = DATI, solo: list[str] | None = None, tmp: Path | None =
     racc = {"tos_strade_regionali_doppie": lambda **_k: righe_strade(grafo("elem_strad")),
             "tos_ferrovie": lambda **_k: righe_ferrovie(grafo("elem_ferr")),
             "tos_siti_bonifica": lambda **_k: righe_bonifiche(tmp)}
+    pit: dict[str, Path] = {}
+
+    def cartella_pit():
+        if "c" not in pit:
+            pit["c"] = _estrai_pit(tmp)
+        return pit["c"]
+
+    for sid in PIT:
+        racc[sid] = (lambda sid=sid, **_k: righe_pit(sid, cartella_pit()))
+    racc["tos_vincolo_idrogeologico"] = lambda **_k: righe_vincolo_idrogeologico(tmp)
     return costruisci_tutti(MODULO, racc, Path(dest), solo)
 
 
@@ -200,6 +372,13 @@ NOTE = {
                                    "Toscana (dati 2019): la qualifica di «rete stradale regionale a doppia carreggiata» "
                                    "(L.R. 35/2026 art. 3 c. 1 lett. g) va confermata con l'ente gestore.",
     "tos_ferrovie": "Linee in esercizio del grafo ferroviario della Regione Toscana (dati 2019), distanza dall'asse.",
+    "tos_pit_142_boschi": "Perimetro ricognitivo del PIT (D.C.R. 93/2018): il bosco vale per lo stato dei luoghi "
+                          "(L.R. 39/2000 art. 3), da verificare sul posto.",
+    "tos_pit_142_acque": "Fasce del PIT (Elaborato 7B): fanno fede le esclusioni dell'art. 142 c. 2 e l'Allegato L "
+                         "(elenco dei corsi d'acqua riconosciuti).",
+    "tos_vincolo_idrogeologico": "Mosaico regionale delle perimetrazioni provinciali (2007): la Regione non ne garantisce "
+                                 "correttezza ed esaustività; fa fede l'ente competente (Unione di Comuni, Città "
+                                 "metropolitana, Comune).",
     "tos_siti_bonifica": "Procedimenti attivi del SISBON (estrazione al 31/12/2024) come PUNTI: la distanza di 200 m va "
                          "misurata dal perimetro del sito, da chiedere al Comune o alla Regione.",
 }

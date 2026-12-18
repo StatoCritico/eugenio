@@ -1,0 +1,108 @@
+{
+"type": "FeatureCollection",
+"totalFeatures": 2,
+"numberMatched": 2,
+"numberReturned": 2,
+"timeStamp": "2026-12-18T00:34:41.970Z",
+"crs": {
+"type": "name",
+"properties": {
+"name": "urn:ogc:def:crs:EPSG::25833"
+}
+},
+"features": [
+{
+"type": "Feature",
+"id": "boschi.1",
+"geometry": {
+"type": "MultiPolygon",
+"coordinates": [
+[
+[
+[
+291000.0,
+4641000.0
+],
+[
+291200.0,
+4641000.0
+],
+[
+291200.0,
+4641200.0
+],
+[
+291000.0,
+4641200.0
+],
+[
+291000.0,
+4641000.0
+]
+]
+]
+]
+},
+"geometry_name": "the_geom",
+"properties": {
+"id": 1,
+"fid": 1,
+"gid": 1,
+"codvincolo": 1,
+"annotazion": null,
+"allegati": "allegati_1",
+"shape_area": 100.0,
+"shape_len": 100.0,
+"layer": "layer_1",
+"path": "path_1"
+}
+},
+{
+"type": "Feature",
+"id": "boschi.2",
+"geometry": {
+"type": "MultiPolygon",
+"coordinates": [
+[
+[
+[
+291300.0,
+4641000.0
+],
+[
+291500.0,
+4641000.0
+],
+[
+291500.0,
+4641200.0
+],
+[
+291300.0,
+4641200.0
+],
+[
+291300.0,
+4641000.0
+]
+]
+]
+]
+},
+"geometry_name": "the_geom",
+"properties": {
+"id": 2,
+"fid": 2,
+"gid": 2,
+"codvincolo": 2,
+"annotazion": null,
+"allegati": "allegati_2",
+"shape_area": 200.0,
+"shape_len": 200.0,
+"layer": "layer_2",
+"path": "path_2"
+}
+}
+],
+"_nota": "Struttura vera della risposta del GeoServer della Regione Lazio (18/12/2026, srsName=EPSG:25833); valori e geometrie sintetici (licenza non dichiarata)."
+}

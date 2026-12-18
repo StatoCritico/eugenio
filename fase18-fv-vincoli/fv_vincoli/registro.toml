@@ -4977,3 +4977,408 @@ valore_legale = "ricognitivo; demanialità e distanza da confermare con la Regio
 mostrabile = false
 modulo = "regioni.friuli_venezia_giulia"
 note = "Asse del corso d'acqua: la fascia di 10 m si misura dall'asse (misura indicativa, per difetto). Comprende canali di scolo consortili. Solo elaborazioni (licenza non dichiarata)."
+
+# ---- 18/12/2026, agente centro ----
+# Toscana (PIT con valenza di piano paesaggistico, vincolo idrogeologico), Marche (reticolo idrografico), Lazio (PTPR,
+# acque pubbliche, elettrodotti della carta tecnica). Ricerca e licenze nel README («Toscana, Marche e Lazio: lacune dei
+# vincoli FV (18/12/2026)»). I reticoli regionali (mrc_reticolo, lzo_acque_pubbliche) prendono il posto dello strato
+# nazionale `reticolo_polizia_idraulica` di un altro ramo dello stesso giorno: `sostituisce` si aggiunge all'unione (la
+# prova tests/test_centro.py::test_reticoli_regionali_sostituiscono_il_nazionale lo controlla quando lo strato c'è).
+
+[[strato]]
+id = "tos_pit_136"
+nome = "PIT-PPR Toscana – immobili e aree di notevole interesse pubblico (art. 136)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136, 140-141 e 146 (autorizzazione paesaggistica); PIT con valenza di piano paesaggistico (D.C.R. Toscana 37/2015), Elaborato 3B (schede dei vincoli) e 8B (disciplina dei beni); fuori dalle aree idonee con la fascia di 500 m (D.Lgs. 190/2024 art. 11-bis)"
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Toscana – Geoscopio, PIT con valenza di piano paesaggistico (vt_pae1a_polygon, aggiornato con D.C.R. 82/2022)"
+url = "https://www502.regione.toscana.it/geoscopio/download/piano_paesaggistico/progetto_qgis/INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z"
+licenza = "CC BY-SA 4.0"
+attribuzione = "Regione Toscana – PIT con valenza di piano paesaggistico, Geoscopio (CC BY-SA 4.0)"
+anno = "2022"
+copertura = "Toscana"
+regione = "Toscana"
+sostituisce = ["paesaggio_136"]
+mostrabile = true
+modulo = "regioni.toscana"
+valore_legale = "ufficiale (vigente): cartografia del piano paesaggistico approvato"
+note = "Licenza nel file licenza_ccbysa.pdf dell'archivio («Il dataset è rilasciato con licenza CC BY-SA 4.0»; la scheda RNDT r_toscan:80e3b644-4cff-4715-97f6-e477a0d43f00 dice «CC BY»: vale la più restrittiva). Fa fede il decreto di vincolo (Elaborato 3B)."
+
+[[strato]]
+id = "tos_pit_142_acque"
+nome = "PIT-PPR Toscana – territori costieri, contermini ai laghi e fasce dei corsi d'acqua (art. 142 lett. a, b, c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 a, b, c e art. 146; PIT-PPR Elaborato 8B artt. 6-8; lett. b aggiornata con D.C.R. 9/2024; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Toscana – Geoscopio, PIT con valenza di piano paesaggistico (vt_pae_lett_a, vt_pae_lett_b, vt_pae_lett_c)"
+url = "https://www502.regione.toscana.it/geoscopio/download/piano_paesaggistico/progetto_qgis/INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z"
+licenza = "CC BY-SA 4.0"
+attribuzione = "Regione Toscana – PIT con valenza di piano paesaggistico, Geoscopio (CC BY-SA 4.0)"
+copertura = "Toscana"
+regione = "Toscana"
+sostituisce = ["paesaggio_142_acque"]
+mostrabile = true
+modulo = "regioni.toscana"
+valore_legale = "ricognitivo (cartografia del piano paesaggistico vigente; fanno fede l'art. 142 e l'Allegato L)"
+note = "Fasce già disegnate dal PIT (300 m costa e laghi, 150 m fiumi dell'Allegato L). Licenza come tos_pit_136."
+
+[[strato]]
+id = "tos_pit_142_montagne"
+nome = "PIT-PPR Toscana – montagne oltre 1.200 m e circhi glaciali (art. 142 lett. d, e)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 d, e e art. 146; PIT-PPR Elaborato 8B artt. 9-10"
+vicino_m = 0
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Toscana – Geoscopio, PIT con valenza di piano paesaggistico (vt_pae_lett_d, vt_pae_lett_e)"
+url = "https://www502.regione.toscana.it/geoscopio/download/piano_paesaggistico/progetto_qgis/INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z"
+licenza = "CC BY-SA 4.0"
+attribuzione = "Regione Toscana – PIT con valenza di piano paesaggistico, Geoscopio (CC BY-SA 4.0)"
+copertura = "Toscana"
+regione = "Toscana"
+sostituisce = ["paesaggio_142_montagne"]
+mostrabile = true
+modulo = "regioni.toscana"
+valore_legale = "ricognitivo (cartografia del piano paesaggistico vigente)"
+note = ""
+
+[[strato]]
+id = "tos_pit_142_boschi"
+nome = "PIT-PPR Toscana – territori coperti da foreste e boschi (art. 142 lett. g)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 g e art. 146; PIT-PPR Elaborato 8B art. 12; perimetro aggiornato con D.C.R. 93/2018; L.R. Toscana 39/2000 (legge forestale: definizione di bosco e trasformazione)"
+vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Toscana – Geoscopio, PIT con valenza di piano paesaggistico (vt_pae_lett_g_2018)"
+url = "https://www502.regione.toscana.it/geoscopio/download/piano_paesaggistico/progetto_qgis/INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z"
+licenza = "CC BY-SA 4.0"
+attribuzione = "Regione Toscana – PIT con valenza di piano paesaggistico, Geoscopio (CC BY-SA 4.0)"
+anno = "2018"
+copertura = "Toscana"
+regione = "Toscana"
+sostituisce = ["paesaggio_142_boschi"]
+mostrabile = true
+modulo = "regioni.toscana"
+valore_legale = "ricognitivo (il bosco vale per lo stato dei luoghi)"
+note = "36.907 poligoni, semplificati di 1 m nel sistema d'origine (sotto la scala 1:10.000). Lettura prudente «esclude» come lo strato nazionale."
+
+[[strato]]
+id = "tos_pit_142_umide"
+nome = "PIT-PPR Toscana – zone umide (art. 142 lett. i)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 i e art. 146; PIT-PPR Elaborato 8B art. 14"
+vicino_m = 300
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Toscana – Geoscopio, PIT con valenza di piano paesaggistico (vt_pae_lett_i)"
+url = "https://www502.regione.toscana.it/geoscopio/download/piano_paesaggistico/progetto_qgis/INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z"
+licenza = "CC BY-SA 4.0"
+attribuzione = "Regione Toscana – PIT con valenza di piano paesaggistico, Geoscopio (CC BY-SA 4.0)"
+copertura = "Toscana"
+regione = "Toscana"
+sostituisce = ["paesaggio_142_umide"]
+mostrabile = true
+modulo = "regioni.toscana"
+valore_legale = "ricognitivo (cartografia del piano paesaggistico vigente)"
+note = ""
+
+[[strato]]
+id = "tos_pit_142_archeo"
+nome = "PIT-PPR Toscana – zone di interesse archeologico (art. 142 lett. m)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 m e art. 146 (parere della Soprintendenza); PIT-PPR Elaborato 8B art. 15 e Allegato H (schede delle zone); fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Toscana – Geoscopio, PIT con valenza di piano paesaggistico (vt_pae_lett_m, 110 zone)"
+url = "https://www502.regione.toscana.it/geoscopio/download/piano_paesaggistico/progetto_qgis/INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z"
+licenza = "CC BY-SA 4.0"
+attribuzione = "Regione Toscana – PIT con valenza di piano paesaggistico, Geoscopio (CC BY-SA 4.0)"
+copertura = "Toscana"
+regione = "Toscana"
+sostituisce = ["paesaggio_142_archeo"]
+mostrabile = true
+modulo = "regioni.toscana"
+valore_legale = "ufficiale (vigente): zone individuate dal piano paesaggistico"
+note = ""
+
+[[strato]]
+id = "tos_vincolo_idrogeologico"
+nome = "Vincolo idrogeologico (Regione Toscana)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "R.D.L. 3267/1923 artt. 1 e 7; L.R. Toscana 39/2000 (legge forestale) e regolamento forestale D.P.G.R. 48/R/2003: autorizzazione o dichiarazione per i movimenti di terra e le opere nelle aree vincolate"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Toscana – Geoscopio, «Regio decreto 3267/1923» (vt_idg_rd3267_1923_multipart, mosaico delle perimetrazioni provinciali, 2007; correzione 2018)"
+url = "https://www502.regione.toscana.it/geoscopio/download/tematici/rd3267_1923/rd3267_1923.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Toscana – Vincolo idrogeologico R.D. 3267/1923, Geoscopio (CC BY 4.0)"
+copertura = "Toscana"
+regione = "Toscana"
+sostituisce = ["vincolo_idrogeologico"]
+mostrabile = true
+modulo = "regioni.toscana"
+valore_legale = "ricognitivo (la Regione non ne garantisce correttezza ed esaustività: fa fede l'ente competente)"
+note = "Licenza nel file licenza_ccby_40.pdf dell'archivio; scheda RNDT r_toscan:ad806fa8-1c7f-436f-ac19-c16352bf7a33. Shapefile senza .prj: Gauss-Boaga fuso Ovest (EPSG:3003) dal _leggimi.txt."
+
+[[strato]]
+id = "mrc_reticolo"
+sostituisce = ["reticolo_polizia_idraulica"]   # aggiunto all'unione del 18/12/2026
+nome = "Reticolo idrografico regionale delle Marche e fascia di polizia idraulica di 10 m"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "R.D. 523/1904 art. 96 lett. f (divieto di costruzioni e scavi entro 10 m dal piede degli argini o dal ciglio delle sponde delle acque pubbliche, 4 m per piantagioni e movimenti di terra); R.D. 368/1904 art. 133 (canali di bonifica)"
+fascia_m = 10
+vicino_m = 50
+fonte = "Regione Marche – repertorio cartografico, Idrografia regionale 1:10.000 aggiornata con il DBGT 2019 (CorsoAcquaNaturale, Canale)"
+url = "https://static.regione.marche.it/Portals/0/Paesaggio_Territorio_Urbanistica/Cartografia/Banche_dati/Idrografia-2019-Reticolo.zip"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Marche – Idrografia regionale 1:10.000 (CC BY 4.0)"
+anno = "2024"
+copertura = "Marche"
+regione = "Marche"
+mostrabile = true
+modulo = "regioni.marche"
+valore_legale = "tecnico (tracciato della carta tecnica regionale, non elenco delle acque pubbliche)"
+note = "Licenza CC BY 4.0 dichiarata nella pagina del repertorio (https://www.regione.marche.it/Regione-Utile/Ambiente/Cartografia-e-informazioni-territoriali/Repertorio). 99.533 tratti naturali e 2.201 canali (EPSG:7792). «Segnala» come lo strato nazionale: il divieto riguarda le costruzioni, la superficie non si toglie."
+
+[[strato]]
+id = "lzo_ptpr_136"
+nome = "PTPR Lazio – immobili e aree di notevole interesse pubblico (art. 136, Tavola B)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 artt. 136 e 146; PTPR Lazio approvato con D.C.R. 5/2021, Tavola B; fuori dalle aree idonee con la fascia di 500 m (D.Lgs. 190/2024 art. 11-bis)"
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: ex 1497 ab, ex 1497 cd, aree di tutela con D.M."
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
+copertura = "Lazio"
+regione = "Lazio"
+sostituisce = ["paesaggio_136"]
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "ufficiale (vigente): Tavola B del piano paesaggistico approvato"
+note = "Licenza letta nell'API GeoNode (/api/v2/datasets?filter{alternate}=geonode:ex_1497_ab): non dichiarata, quindi solo elaborazioni finché Paolo non decide se basta il vincolo «nominare la fonte»."
+
+[[strato]]
+id = "lzo_ptpr_142_acque"
+nome = "PTPR Lazio – costa del mare, dei laghi e fasce delle acque pubbliche (art. 142 lett. a, b, c)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 a, b, c e art. 146; PTPR Lazio (D.C.R. 5/2021), Tavola B; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: costa mare, costa laghi, acque pubbliche rispetto"
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
+copertura = "Lazio"
+regione = "Lazio"
+sostituisce = ["paesaggio_142_acque"]
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "ricognitivo (Tavola B del piano paesaggistico vigente; fanno fede l'art. 142 e gli elenchi delle acque pubbliche)"
+note = ""
+
+[[strato]]
+id = "lzo_ptpr_142_montagne"
+nome = "PTPR Lazio – montagne oltre 1.200 m (art. 142 lett. d)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 d e art. 146; PTPR Lazio (D.C.R. 5/2021), Tavola B"
+vicino_m = 0
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: altimetria 1200"
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
+copertura = "Lazio"
+regione = "Lazio"
+sostituisce = ["paesaggio_142_montagne"]
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "ricognitivo (Tavola B del piano paesaggistico vigente)"
+note = ""
+
+[[strato]]
+id = "lzo_ptpr_142_boschi"
+nome = "PTPR Lazio – boschi (art. 142 lett. g)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 g e art. 146; D.Lgs. 34/2018 artt. 3 e 8; PTPR Lazio (D.C.R. 5/2021), Tavola B"
+vicino_m = 100
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: boschi (16.927 poligoni)"
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
+copertura = "Lazio"
+regione = "Lazio"
+sostituisce = ["paesaggio_142_boschi"]
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "ricognitivo (il bosco vale per lo stato dei luoghi)"
+note = "Lettura prudente «esclude» come lo strato nazionale."
+
+[[strato]]
+id = "lzo_ptpr_142_usi_civici"
+nome = "PTPR Lazio – usi civici accertati (art. 142 lett. h)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 h e art. 146; L. 168/2017; L. 1766/1927; PTPR Lazio (D.C.R. 5/2021), Tavola B"
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: usi civici (379 aree)"
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
+copertura = "Lazio"
+regione = "Lazio"
+sostituisce = ["paesaggio_142_usi_civici"]
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "ricognitivo (solo gli usi civici accertati: l'assenza non prova che il terreno ne sia libero)"
+note = "Carta incompleta come quella nazionale: serve il certificato del Comune o del Commissario per gli usi civici."
+
+[[strato]]
+id = "lzo_ptpr_142_umide"
+nome = "PTPR Lazio – zone umide (art. 142 lett. i)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 i e art. 146; PTPR Lazio (D.C.R. 5/2021), Tavola B"
+vicino_m = 300
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: zone umide"
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
+copertura = "Lazio"
+regione = "Lazio"
+sostituisce = ["paesaggio_142_umide"]
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "ricognitivo (Tavola B del piano paesaggistico vigente)"
+note = ""
+
+[[strato]]
+id = "lzo_ptpr_142_archeo"
+nome = "PTPR Lazio – zone di interesse archeologico e loro fasce (art. 142 lett. m)"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 142 c. 1 m e art. 146 (parere della Soprintendenza); PTPR Lazio (D.C.R. 5/2021), Tavola B; fuori dalle aree idonee (D.Lgs. 190/2024 art. 11-bis)"
+vicino_m = 500
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: aree archeologiche, decreti archeologici, fasce dei punti e delle linee archeologiche"
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
+copertura = "Lazio"
+regione = "Lazio"
+sostituisce = ["paesaggio_142_archeo"]
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "ufficiale (vigente): Tavola B del piano paesaggistico approvato"
+note = ""
+
+[[strato]]
+id = "lzo_ptpr_134c"
+nome = "PTPR Lazio – beni identitari tipizzati (art. 134 c. 1 lett. c): centri storici, beni rurali, archeologici e geomorfologici tipizzati, canali delle bonifiche, agro identitario"
+gruppo = "paesaggio"
+effetto = "condiziona"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "D.Lgs. 42/2004 art. 134 c. 1 lett. c e art. 143 c. 1 lett. d (beni individuati dal piano paesaggistico, autorizzazione dell'art. 146); PTPR Lazio (D.C.R. 5/2021), Tavola B"
+vicino_m = 300
+fasce_m = [0, 150, 300, 500, 1000, 3000]
+fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: beni del patrimonio identitario regionale e loro fasce"
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
+copertura = "Lazio"
+regione = "Lazio"
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "ufficiale (vigente): Tavola B del piano paesaggistico approvato"
+note = "Nessuno strato nazionale corrispondente (non sostituisce): beni paesaggistici individuati dal solo PTPR."
+
+[[strato]]
+id = "lzo_acque_pubbliche"
+sostituisce = ["reticolo_polizia_idraulica"]   # aggiunto all'unione del 18/12/2026
+nome = "Acque pubbliche del Lazio (Tavola B del PTPR) e fascia di polizia idraulica di 10 m"
+gruppo = "rischi"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "R.D. 523/1904 art. 96 lett. f (divieto di costruzioni e scavi entro 10 m dal piede degli argini o dal ciglio delle sponde delle acque pubbliche, 4 m per piantagioni e movimenti di terra); R.D. 1775/1933 (elenchi delle acque pubbliche)"
+fascia_m = 10
+vicino_m = 50
+fonte = "Regione Lazio – Geoportale (GeoNode), PTPR Tavola B: acque pubbliche (linee, 2.912 tratti)"
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, PTPR Tavola B"
+copertura = "Lazio"
+regione = "Lazio"
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "ricognitivo (tracciati delle acque iscritte negli elenchi, Tavola B del piano paesaggistico)"
+note = "Solo le acque iscritte negli elenchi (i fossi minori non ci sono: il nazionale da OpenStreetMap ne ha di più). Coordinate chieste in EPSG:25833: in EPSG:4326 il GeoServer arrotonda a ~10 m."
+
+[[strato]]
+id = "lzo_dbgt_elettrodotti"
+nome = "Linee elettriche della carta tecnica regionale del Lazio (DBGT 2014)"
+gruppo = "rete"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "Servitù di elettrodotto (R.D. 1775/1933 artt. 119-123); DPCM 08/07/2003 e DM 29/05/2008 (fasce di rispetto, DPA); norma CEI 11-4"
+fascia_m = 0
+vicino_m = 50
+fonte = "Regione Lazio – Geoportale (GeoNode), DBGT v. 2014, classe «Tratto di linea della rete elettrica» (451.678 tratti)"
+url = "https://geoportale.regione.lazio.it/geoserver/ows"
+licenza = "non dichiarata (GeoNode: «not_specified»; vincolo d'uso «Unico vincolo: nominare la fonte del dato»)"
+attribuzione = "Regione Lazio – Geoportale regionale, DBGT 2014"
+anno = "2014"
+copertura = "Lazio"
+regione = "Lazio"
+mostrabile = false
+modulo = "regioni.lazio"
+valore_legale = "tecnico (carta tecnica, senza tensione né gestore)"
+note = "Si aggiunge agli strati nazionali delle linee AT/MT (OpenStreetMap), non li sostituisce: qui ci sono anche le linee di bassa tensione e manca la tensione."

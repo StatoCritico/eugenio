@@ -1,0 +1,64 @@
+{
+"type": "FeatureCollection",
+"totalFeatures": 2,
+"numberMatched": 2,
+"numberReturned": 2,
+"timeStamp": "2026-12-18T00:34:45.030Z",
+"crs": {
+"type": "name",
+"properties": {
+"name": "urn:ogc:def:crs:EPSG::25833"
+}
+},
+"features": [
+{
+"type": "Feature",
+"id": "web_070301_tr_ele_l.1",
+"geometry": {
+"type": "LineString",
+"coordinates": [
+[
+291000.0,
+4641250.0,
+120.5
+],
+[
+291200.0,
+4641250.0,
+121.0
+]
+]
+},
+"geometry_name": "geom",
+"properties": {
+"fk": "fk_1",
+"tr_ele_pos": "01"
+}
+},
+{
+"type": "Feature",
+"id": "web_070301_tr_ele_l.2",
+"geometry": {
+"type": "LineString",
+"coordinates": [
+[
+291300.0,
+4641250.0,
+120.5
+],
+[
+291500.0,
+4641250.0,
+121.0
+]
+]
+},
+"geometry_name": "geom",
+"properties": {
+"fk": "fk_2",
+"tr_ele_pos": "01"
+}
+}
+],
+"_nota": "Struttura vera della risposta del GeoServer della Regione Lazio (18/12/2026, srsName=EPSG:25833); valori e geometrie sintetici (licenza non dichiarata)."
+}
