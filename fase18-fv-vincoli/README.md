@@ -1794,3 +1794,57 @@ nella stessa area convenzionale del rispettivo ospedale (AC001E00771 Ceccarini, 
 Ravenna la linea MT di OSM attraversa il terreno («segnala»); a Coriano la cabina più vicina è Riccione
 (e-distribuzione, 1,6 km) e la linea DBTR non ha corrispondenza in OSM (nota del caso peggiore). Prove nuove in
 `tests/test_prova_ausl_2026_12_04.py` (13 in tutto) e `fase4-server/tests/test_fv_vincoli.py`.
+
+## Abruzzo, Molise, Campania – lacune dei vincoli (18/12/2026)
+
+Agente `sud-adriatico`, ramo `claude/2026-12-18-lac-sud-adriatico`. Le tre regioni non avevano un modulo regionale.
+Ricerca del 18/12/2026 dal workspace (servizi provati con curl, licenze lette sulle fonti ufficiali); risultato:
+
+| Regione | Strato (livello) | Fonte e licenza | Esito |
+|---|---|---|---|
+| Campania | `cam_vincolo_idrogeologico` (L5) | Geoportale Regione Campania, `server/rest/services/SIT/Cartografia_Tematica/MapServer/17` (139 poligoni, ~7.260 km²) | **CC BY 4.0**, mostrabile; condiziona (legge); `sostituisce = ["vincolo_idrogeologico"]` |
+| Campania | `cam_reticolo_polizia_idraulica` (L1) | stesso servizio, strato 13 «Reticolo Idrografico» (26.010 tratti, nome o codice) | **CC BY 4.0**; esclude con fascia di 10 m (R.D. 523/1904 art. 96 lett. f, legge); `sostituisce = ["reticolo_polizia_idraulica"]` (strato nazionale da OSM dell'agente `nazionale-reticolo`) |
+| Campania | `cam_ctr_elettrodotti` (elettrodotti) | CTR 2020 1:5.000, `federated/rest/services/Amministrativo/CTR2020/MapServer/3`, `tipo` 25130000 (9.651) e 25130200 (261) | **CC BY 4.0**; segnala, fascia 0, vicino 100 m; si somma alle linee OSM |
+| Campania | PPR / PTR (L2) | cartella `PPR` del server federato: «Token Required»; `sit2.regione.campania.it` (PTR 2008) non risponde | Allegato 2 `cam_ppr` |
+| Campania | siti contaminati (L8) | cartella `ARPAC`: «Token Required»; anagrafe e censimento del Piano regionale di bonifica solo in tabelle PDF (D.G.R. 831/2017 e agg.) | Allegato 2 `cam_siti_contaminati` |
+| Campania | aree idonee (L3) | nessuna legge regionale (regola `nessuna_legge_campania`, invariata) | – |
+| Abruzzo | PRP ed. 2004, vincoli ex L. 1497/1939 e 431/1985, tratturi, idrografia, linee elettriche (L1, L2, L4) | Geoportale (Cartanet): servizi WMS `catasto.regione.abruzzo.it:6080`, nessun download, «Licenza regionale» = **CC BY-NC 3.0** (PDF `Cartanet/get_license_pdf?tipo_licenza=Licenza regionale`); anche il portale opendata regionale pubblica in CC BY-NC | **NC: nessun archivio**; Allegato 2 `abr_geoportale_nc`, `abr_tratturi` |
+| Abruzzo | vincolo idrogeologico (L5), siti contaminati (L8) | nessun perimetro aperto; anagrafe solo come elenchi nelle delibere (D.G.R. 59/2022) | Allegato 2 `abr_vincolo_idrogeologico`, `abr_siti_contaminati` |
+| Abruzzo | aree idonee (L3) | L.R. 9/2026 mod. L.R. 34/2026 (già nell'Allegato 1): nessuna cartografia trovata | – |
+| Molise | PTPAAV, «vincoli sovraordinati», tratturi (L2, L4) | WMS del 2012 `servizi.geo.regione.molise.it` (RNDT `r_molise:00037:…`): **non raggiungibile** il 18/12/2026, metadati del servizio «nessuna limitazione d'uso» ma nessuna licenza dei dati | Allegato 2 `mol_ptpaav`, `mol_tratturi` |
+| Molise | aree idonee (L3) | **L.R. 24/11/2026 n. 14** (BURM n. 75 del 24/11/2026, in vigore dal 25/11/2026): cartografia attesa entro un anno (art. 33 c. 5), non pubblicata | Allegato 1 del Molise aggiornato; regola `mol_lr14_informa`; Allegato 2 `mol_cartografia_idonee` |
+| Molise | vincolo idrogeologico (L5), siti contaminati (L8) | nessun dato aperto trovato | Allegato 2 `mol_vincolo_idrogeologico` (con l'art. 25 della L.R. 14/2026), `mol_siti_contaminati` |
+
+**Non usati di proposito**: gli strati «Campania vincoli» su ArcGIS Online
+(`services-eu1.arcgis.com/KoT89XiRUIDBzvUB/…/ERPA`, art. 136, fasce fluviali, boschi, PTP, PUT…) sono pubblicati da un
+account di Terna, non dalla Regione (V4; e i dati di Terna sono solo per elaborazioni); i servizi `Hosted/*Vincoli*`,
+`USI_CIVICI_Confini`, `CAVE_COMUNI`, `Aree_Archeologiche` del Geoportale campano sono confini comunali con collegamenti ai
+documenti, non geometrie dei vincoli.
+
+**Tratturi**: in Puglia il PPTR esclude (UCP «rete tratturi», NTA artt. 81–82, area di rispetto 100/30 m), in Basilicata
+il PPR li tratta come beni culturali art. 10 (condiziona, «prudente» esclude). In Abruzzo e Molise EuGEnio non ha un
+dato utilizzabile (CC BY-NC; servizio giù e senza licenza): le voci dell'Allegato 2 lo dicono con questi effetti come
+riferimento. Proposta (da decidere): uno strato `abr_tratturi`/`mol_tratturi` condiziona/esclude, come la Basilicata,
+appena c'è un dato aperto (Soprintendenze, PSTT dell'Abruzzo) o la licenza cambia.
+
+**Modulo** `fv_vincoli/regioni/campania.py`: `feature_arcgis` (identificativi, poi blocchi che si dividono a metà se
+rifiutati; legge anelli, **percorsi** e punti, che `regioni.arcgis_features` non legge), `spezza_linea` (linee tagliate
+sulla griglia di 0,05°), note sugli esiti trovati (fascia misurata dall'asse; «uso studio non probatorio»; DPA dal
+gestore). Prova dal vivo sul workspace (18/12/2026): riquadro 14,70–14,72 E, 41,00–41,015 N → 23 pezzi di reticolo e 3 linee
+elettriche; riquadro 14,243–14,259 E, 40,538–40,548 N → 7 pezzi di vincolo idrogeologico; un terreno sintetico sul
+corso d'acqua «A2617» dà «interferenza» col 28 % nella fascia di 10 m.
+
+**Sul server** (venv della fase 18):
+
+    sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli && cd ~/energia/fase18-fv-vincoli && FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli .venv/bin/python -m fv_vincoli.regioni.campania scarica --dest /srv/energia/dati/fv_vincoli > ~/campania.txt 2>&1; tail -20 ~/campania.txt
+
+oppure uno strato alla volta, con `--solo cam_vincolo_idrogeologico` (idem `cam_reticolo_polizia_idraulica`, `cam_ctr_elettrodotti`). Stima (dalle
+statistiche dei servizi): vincolo idrogeologico ~20 MB scaricati (un poligono ha 255.000 vertici, 10 MB di risposta:
+blocchi di 2), archivio ~10 MB; reticolo 25.900 km, ~2,6 milioni di vertici, ~100 MB scaricati a blocchi di 200,
+archivio ~45 MB; elettrodotti 6.200 km, ~15 MB scaricati, archivio ~6 MB. In tutto ~60 MB di archivi; tempo 15–30 minuti.
+
+**Prove**: `tests/test_sud_adriatico.py` (12, senza rete, su **campioni veri** del Geoportale campano in
+`tests/campioni/campania_*.json`: geometrie Esri, nomi e tagli del reticolo, filtro dei codici CTR, blocchi rifiutati,
+archivi costruiti con lo scarico del modulo, fascia di 10 m, sostituzione dentro la regione e fuori regione, archivi
+mancanti, voci dell'Allegato 2, legge del Molise). Adattata `test_regioni_t3b.py::test_registro_regionale_coerente`
+(Campania fra le regioni; `reticolo_polizia_idraulica` ammesso finché lo strato nazionale non è unito).

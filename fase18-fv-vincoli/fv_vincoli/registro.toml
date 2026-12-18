@@ -3013,3 +3013,76 @@ sostituisce = []
 valore_legale = "progetto di variante adottato, in salvaguardia"
 note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
 
+
+# ---- 18/12/2026, agente sud-adriatico ----
+# Campania (fv_vincoli/regioni/campania.py): strati aperti del Geoportale della Regione Campania. Licenza dalle note
+# legali del Geoportale (https://sit.regione.campania.it/note-legali, lette il 18/12/2026): «Tutti i contenuti del
+# Portale (testi, immagini, dati), ove non diversamente specificato, … con licenza Creative Commons Attribuzione 4.0».
+# Abruzzo (geoportale: «Licenza regionale» = CC BY-NC 3.0) e Molise (servizi non raggiungibili, licenza non dichiarata):
+# nessuno strato, voci nell'Allegato 2 (allegati.toml, stesso blocco).
+
+[[strato]]
+id = "cam_vincolo_idrogeologico"
+nome = "Vincolo idrogeologico (Geoportale Regione Campania)"
+gruppo = "rischi"
+effetto = "condiziona"
+effetto_prudente = "condiziona"
+origine_effetto = "legge"
+norma = "R.D.L. 3267/1923 artt. 1 e 7, R.D. 1126/1926; L.R. Campania 11/1996 (autorizzazione ai movimenti di terreno)"
+fascia_m = 0
+vicino_m = 0
+fonte = "Regione Campania – Geoportale (SIT), Cartografia tematica, strato «Vincolo Idrogeologico»"
+url = "https://geomaps.regione.campania.it/server/rest/services/SIT/Cartografia_Tematica/MapServer/17"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Campania – Sistema Informativo Territoriale, Geoportale (CC BY 4.0)"
+copertura = "Campania"
+regione = "Campania"
+sostituisce = ["vincolo_idrogeologico"]
+mostrabile = true
+modulo = "regioni.campania"
+valore_legale = "ricognitivo (il Geoportale lo dichiara «ad uso studio non probatorio»)"
+note = "139 poligoni (circa 7.260 km², metà della regione). Licenza dalle note legali del Geoportale (CC BY 4.0 «ove non diversamente specificato»); la pagina dei servizi avverte che le carte tematiche possono non essere aggiornate: fa fede la cartografia del vincolo del Comune o dell'ufficio forestale. Lo strato nazionale non copre la Campania: qui prende il suo posto."
+
+[[strato]]
+id = "cam_reticolo_polizia_idraulica"
+nome = "Reticolo idrografico regionale e fascia di polizia idraulica di 10 m (Campania)"
+gruppo = "rischi"
+effetto = "esclude"
+effetto_prudente = "esclude"
+origine_effetto = "legge"
+norma = "R.D. 523/1904 art. 96 lett. f (divieto di fabbriche e scavi a meno di 10 m dai corsi d'acqua pubblici); D.Lgs. 152/2006 art. 115"
+fascia_m = 10
+vicino_m = 50
+fonte = "Regione Campania – Geoportale (SIT), Cartografia tematica, strato «Reticolo Idrografico»"
+url = "https://geomaps.regione.campania.it/server/rest/services/SIT/Cartografia_Tematica/MapServer/13"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Campania – Sistema Informativo Territoriale, Geoportale (CC BY 4.0)"
+copertura = "Campania"
+regione = "Campania"
+sostituisce = ["reticolo_polizia_idraulica"]
+mostrabile = true
+modulo = "regioni.campania"
+valore_legale = "ricognitivo (tracciato regionale, fascia calcolata dall'asse)"
+note = "26.010 tratti con nome o codice (es. «FOSSO CERRETELLO», «A2617»); scala non dichiarata. La fascia di 10 m è misurata dall'asse: per il R.D. 523/1904 si misura dal ciglio di sponda o dal piede dell'argine (più larga per i fiumi). Le linee lunghe sono tagliate sulla griglia di 0,05°. Dentro la regione prende il posto dello strato nazionale «reticolo_polizia_idraulica» (agente nazionale-reticolo, da OpenStreetMap), se c'è."
+
+[[strato]]
+id = "cam_ctr_elettrodotti"
+nome = "Linee elettriche aeree dalla carta tecnica regionale (CTR 2020 Campania)"
+gruppo = "rete"
+effetto = "segnala"
+effetto_prudente = "segnala"
+origine_effetto = "legge"
+norma = "Servitù di elettrodotto (R.D. 1775/1933 artt. 119-123); DPCM 08/07/2003 e DM 29/05/2008 (fasce di rispetto, DPA)"
+fascia_m = 0
+vicino_m = 100
+fonte = "Regione Campania – Carta tecnica regionale CTR 2020 1:5.000 (database geotopografico), linee «linea elettrica aerea nuda» e «elettrodotti con pali»"
+url = "https://geomaps.regione.campania.it/federated/rest/services/Amministrativo/CTR2020/MapServer/3"
+licenza = "CC BY 4.0"
+attribuzione = "Regione Campania – Sistema Informativo Territoriale, CTR 2020 (CC BY 4.0)"
+copertura = "Campania"
+regione = "Campania"
+sostituisce = []
+mostrabile = true
+modulo = "regioni.campania"
+valore_legale = "topografico ricognitivo (senza tensione; la DPA la dà il gestore)"
+note = "Codici CTR 25130000 (9.651 tratti) e 25130200 (261). Nessuna tensione né gestore: si somma alle linee AT e MT di OpenStreetMap (nessuna sostituzione). Fascia 0: la distanza di prima approssimazione dipende dalla tensione e dalla configurazione della linea."

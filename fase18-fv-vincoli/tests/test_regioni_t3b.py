@@ -34,14 +34,19 @@ def es(sid, esito="nessuna", **k):
 
 
 # ------------------------------------------------------------------------------------------------ registro
+IN_ARRIVO = {"reticolo_polizia_idraulica"}   # strati nazionali di altri rami del 18/12/2026
+
+
 def test_registro_regionale_coerente():
     strati = FV.registro()
     ids = {s["id"] for s in strati}
     miei = [s for s in strati if s["modulo"].startswith("regioni.")]
     assert len(miei) >= 25
     for s in miei:
-        assert s.get("regione") in ("Puglia", "Basilicata", "Umbria", "Emilia-Romagna", "Toscana") and s["copertura"] == s["regione"], s["id"]
-        assert all(x in ids for x in s.get("sostituisce") or []), s["id"]
+        assert s.get("regione") in ("Puglia", "Basilicata", "Umbria", "Emilia-Romagna", "Toscana", "Campania") and s["copertura"] == s["regione"], s["id"]
+        # (18/12/2026) «reticolo_polizia_idraulica» è lo strato nazionale dell'agente nazionale-reticolo (altro ramo):
+        # finché non c'è, `regioni.applica` ignora la sostituzione
+        assert all(x in ids or x in IN_ARRIVO for x in s.get("sostituisce") or []), s["id"]
         assert FV.modulo(s["modulo"]) is not None, s["modulo"]
         if "non dichiarata" in s["licenza"] or "da verificare" in s["licenza"]:
             assert s["mostrabile"] is False, s["id"]
