@@ -9,7 +9,11 @@ Nessun codice fiscale, nessun soggetto cedente.
 Rotte (limite per IP «cer_fv»):
   GET /api/cer-fv/info
   GET /api/cer-fv/terreni?lon=…&lat=…&raggio_km=5&min_m2=0&limite=100
-      terreni entro il raggio (al massimo 15 km), dal più vicino; `distanza_m` dal punto; al massimo 300
+      terreni entro il raggio (al massimo 15 km), dal più vicino; `distanza_m` dal punto; al massimo 300.
+      (18/12/2026, decisione di Paolo, opzione B) per ogni terreno anche la linea AT/AAT e la stazione RTN più vicine,
+      a qualunque distanza (`linea_at_m`, `linea_at`, `stazione_rtn_m`, `stazione_rtn`, `stazione_rtn_tensione`,
+      `stazione_rtn_gestore`; archivi OpenStreetMap della fase 18, `fv_vincoli.rete_rtn`) e, nella risposta, `rtn` con
+      le diciture fisse e l'attribuzione ODbL. Senza gli archivi i campi sono vuoti.
   GET /api/cer-fv/vincoli?bbox=ovest,sud,est,nord
       (24/11/2026 sera) perimetri semplificati dei vincoli paesaggistici della Regione Emilia-Romagna nel riquadro
       (`DATI/vincoli/vincoli_er.sqlite`, costruito dalla fase 17 con `python -m cer_fv scarica-vincoli`), GeoJSON;
@@ -100,7 +104,48 @@ def terreni(req: Request, lon: float, lat: float, raggio_km: float = 5, min_m2: 
         if d <= raggio_km * 1000:
             out.append({**{c: r[c] if c in campi else None for c in CAMPI}, "distanza_m": round(d)})
     out.sort(key=lambda x: x["distanza_m"])
-    return {"terreni": out[:limite], "altri": len(out) > limite, "raggio_km": raggio_km, "attribuzione": ATTRIBUZIONE}
+    scelti = out[:limite]
+    rtn = rete_rtn(scelti)
+    return {"terreni": scelti, "altri": len(out) > limite, "raggio_km": raggio_km, "attribuzione": ATTRIBUZIONE, "rtn": rtn}
+
+
+def cartella_rete() -> Path:
+    return Path(getattr(C, "CARTELLA_FV_VINCOLI", None) or (C.DATI / "fv_vincoli"))
+
+
+def rete_rtn(terreni: list[dict]) -> dict:
+    """(18/12/2026) Linea AT/AAT e stazione RTN più vicine al centro di ogni terreno (campi aggiunti sul posto); la stazione
+    con l'albero di tutte le stazioni RTN, la linea per raggi crescenti. Restituisce le diciture e l'attribuzione."""
+    for t in terreni:
+        t.update(linea_at_m=None, linea_at="", stazione_rtn_m=None, stazione_rtn="", stazione_rtn_tensione="",
+                 stazione_rtn_gestore="")
+    try:
+        from fv_vincoli import rete_rtn as RT
+        from shapely.geometry import Point
+    except ImportError:   # pragma: no cover - immagine senza la fase 18
+        return {"disponibile": False}
+    testata = {"nota_distanza": RT.NOTA_DISTANZA, "nota_capacita": RT.NOTA_CAPACITA, "attribuzione": RT.ATTRIBUZIONE,
+               "licenza": RT.LICENZA}
+    d = cartella_rete()
+    try:
+        stazioni = RT.stazioni_rtn_punti(d, [(t["lon"], t["lat"]) for t in terreni])
+        with RT.Cercatore(d) as c:
+            if not c.disponibile:
+                return {"disponibile": False, **testata}
+            for t, st in zip(terreni, stazioni):
+                if st:
+                    t.update(stazione_rtn_m=st["distanza_m"], stazione_rtn=st["nome"], stazione_rtn_tensione=st["tensione"],
+                             stazione_rtn_gestore=st["gestore"])
+                if c.db_linee is not None and t.get("lon") is not None and t.get("lat") is not None:
+                    x = RT.piu_vicino(c.db_linee, Point(t["lon"], t["lat"]), RT.TIPI_LINEA)
+                    if x:
+                        li = RT._linea(x)
+                        t.update(linea_at_m=li["distanza_m"],
+                                 linea_at=" ".join(v for v in (li["tipo_testo"], li["tensione"]) if v)
+                                 + (f" «{li['nome']}»" if li["nome"] else ""))
+    except sqlite3.Error:
+        return {"disponibile": False, **testata}
+    return {"disponibile": True, **testata}
 
 
 def file_vincoli() -> Path:

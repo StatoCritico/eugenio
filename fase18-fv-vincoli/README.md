@@ -1848,3 +1848,39 @@ archivio ~45 MB; elettrodotti 6.200 km, ~15 MB scaricati, archivio ~6 MB. In tut
 archivi costruiti con lo scarico del modulo, fascia di 10 m, sostituzione dentro la regione e fuori regione, archivi
 mancanti, voci dell'Allegato 2, legge del Molise). Adattata `test_regioni_t3b.py::test_registro_regionale_coerente`
 (Campania fra le regioni; `reticolo_polizia_idraulica` ammesso finché lo strato nazionale non è unito).
+
+## Linea AT/AAT e stazione RTN più vicine (18/12/2026)
+
+Decisione di Paolo del 18/12/2026 (opzione B). Nuovo modulo `fv_vincoli/rete_rtn.py`: per il terreno (o un punto)
+dà **sempre**, a qualunque distanza, la **linea AT/AAT più vicina** (archivio `linee_elettriche_at`: `linea_at`,
+`linea_aat`, `cavo_at`, con tensione dal tag `voltage`, nome se c'è, gestore) e la **stazione RTN più vicina** (archivio
+`stazioni_elettriche`, tipo `stazione_rtn`: nome, tensione, gestore), con la distanza in linea d'aria dal bordo del
+terreno (EPSG:3035). Prima si vedevano solo entro `vicino_m` (100 m per le linee, 1.000 m per le stazioni).
+
+- **Ricerca per raggi crescenti** (`RAGGI_KM` = 2, 10, 50, 150 km): ci si ferma al primo raggio che ha un elemento entro
+  il raggio stesso (con il 2 % di margine per il riquadro calcolato alla latitudine del centro); un elemento trovato nel
+  riquadro ma oltre il raggio non basta (prova `test_raggio_esatto_non_sceglie_un_elemento_piu_lontano`). Per molti
+  punti insieme (cabine primarie, terreni della CER) `stazioni_rtn_punti` legge e proietta le stazioni RTN una volta
+  sola e usa un albero STR; `Cercatore` tiene aperti gli archivi tra una ricerca e l'altra.
+- **Solo informazione**: gli effetti degli strati `linee_elettriche_at` («segnala», vicino 100 m) e `stazioni_elettriche`
+  («informa», vicino 1.000 m) **non cambiano**; nessun giudizio, nessuna classe nuova. **Niente cavidotto stimato.**
+- **Diciture fisse** sempre accanto ai numeri: «Distanza in linea d'aria; posizioni da OpenStreetMap (ODbL), indicative» e
+  «Capacità di connessione: non ancora pubblicata da Terna»; attribuzione «© contributori OpenStreetMap (ODbL 1.0),
+  www.openstreetmap.org/copyright» in pagina, relazione, CSV e tra le fonti.
+- Nell'analisi (`analisi.analizza`): chiave nuova **`rete_rtn`** = `{disponibile, linea, stazione, nota, nota_distanza,
+  nota_capacita, attribuzione, licenza, url, raggio_max_km, fonti}` (linea: `tipo`, `tipo_testo`, `nome`, `tensione`,
+  `tensioni_kv`, `gestore`, `distanza_m`, `lon`/`lat` del punto della linea più vicino al terreno, `osm`; stazione: `nome`,
+  `tensione`, `tensioni_kv`, `gestore`, `distanza_m`, `lon`, `lat`, `osm`); la fonte ODbL entra in `fonti`; una riga nel
+  punto «Cosa c'è intorno?» delle risposte brevi; nella scheda riassuntiva (tema «rete») la frase aggiunge la stazione RTN
+  più vicina (la classe resta quella di prima); `riga_confronto` ha `linea_at_m`, `stazione_rtn_m` (numeri, metri) e
+  `stazione_rtn`. Senza archivi: `disponibile = false` con «archivio non ancora preparato sul server».
+- Nessun archivio nuovo da costruire: servono gli archivi già previsti `linee_elettriche_at.sqlite` e
+  `stazioni_elettriche.sqlite` (`strati_infrastrutture`, estratto OSM d'Italia).
+
+Nota (non corretta qui): `archivio.spezza` perde una linea che giace **esattamente** su una riga della griglia di 0,05°
+(es. un tratto lungo la longitudine 12,55): `clip_by_rect` restituisce pezzi vuoti. Con i dati veri è raro (serve un
+tratto esattamente su un meridiano o parallelo multiplo di 0,05°).
+
+Prove: `tests/test_rete_rtn.py` (8; archivi sintetici). In fase 4 `tests/test_fv_vincoli_rtn.py` e
+`tests/test_cer_fv.py::test_terreni_con_linea_at_e_stazione_rtn`, in fase 5 `tests/test_rete_rtn_browser.py`, in fase 7
+`tests/test_cabine.py::test_stazione_rtn_piu_vicina_nel_raccordo`.

@@ -359,3 +359,29 @@ def test_serviti_in_parte():
     assert nc == [{"istat": "090064", "nome": "San Teodoro"}]
     assert parte == [{"istat": "015009", "nome": "Arese", "servito_in_parte": True}]
     assert crit["015009"]["servito_in_parte"] is True
+
+
+# ------------------------------------------------------------------ stazione RTN più vicina (18/12/2026, opzione B)
+
+def test_stazione_rtn_piu_vicina_nel_raccordo(tmp_path):
+    sott = [
+        {"osm_id": "way/1", "name": "CP Vicina", "voltage": "132000;15000", "operator": "e-distribuzione", "lon": 11.88, "lat": 45.41},
+        {"osm_id": "way/2", "name": "SE Camin", "voltage": "380000;220000;132000", "operator": "Terna", "lon": 11.95, "lat": 45.38},
+        {"osm_id": "way/3", "name": "", "ref": "Dolo", "voltage": "220000", "lon": 12.08, "lat": 45.43},
+        {"osm_id": "way/4", "name": "SSE RFI", "voltage": "380000", "substation": "traction", "lon": 11.881, "lat": 45.411},
+        {"osm_id": "way/5", "name": "Terna senza tensione", "owner": "Terna S.p.A.", "lon": 13.0, "lat": 46.0},
+    ]
+    assert [cb.stazione_rtn_osm(f) for f in sott] == [False, True, True, False, True]
+    assert cb.tensione_testo("380000;220000;132000") == "380/220/132 kV" and cb.tensione_testo(None) == ""
+    righe = [{"cod_cp_ed": "DP1", "lon": 11.88, "lat": 45.41}, {"cod_cp_ed": "DP2", "lon": None, "lat": None},
+             {"cod_cp_ed": "DP3", "lon": 12.07, "lat": 45.43}]
+    assert cb.stazioni_rtn_vicine(righe, sott) == 2
+    assert righe[0]["rtn_nome"] == "SE Camin" and righe[0]["rtn_gestore"] == "Terna"
+    assert righe[0]["rtn_tensione"] == "380/220/132 kV" and 5000 < righe[0]["rtn_distanza_m"] < 7000
+    assert "rtn_nome" not in righe[1]
+    assert righe[2]["rtn_nome"] == "Dolo" and righe[2]["rtn_gestore"] == "non indicato in OpenStreetMap"
+    assert righe[2]["rtn_distanza_m"] < 1000
+    cb.scrivi_raccordo(righe, tmp_path / "r.csv", "2026-12-18", "2025")
+    testa = (tmp_path / "r.csv").read_text(encoding="utf-8").splitlines()[0].split(",")
+    assert testa[:15] == cb.COLONNE_RACCORDO[:15] and testa[-1] == "rtn_distanza_m"
+    assert cb.stazioni_rtn_vicine(righe, sott[:1]) == 0

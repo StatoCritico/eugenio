@@ -783,11 +783,14 @@
         ok ? t.VERDE ?? null : null, ok ? t.GIALLO ?? null : null, ok ? t.ARANCIONE ?? null : null, ok ? t.ROSSO ?? null : null, ok ? p.data_saturazione || "" : "",
         v.coord ? Math.round(v.coord[1] * 1e5) / 1e5 : null, v.coord ? Math.round(v.coord[0] * 1e5) / 1e5 : null, ok ? p.esito || "" : "solo codice GSE",
         v.area.map(nomePunto).join(", "), [...new Set(v.comune.map(nomePunto))].join(", "), st.selezione.has(v.chiave) ? "sì" : "no",
-        ...colonneInversione(ok ? p : null)];
+        ...colonneInversione(ok ? p : null),
+        // 18/12/2026: stazione RTN più vicina (posizioni OSM, ODbL), distanza come numero
+        ...(R.haRtn && R.haRtn(p) ? [p.rtn_nome || "", p.rtn_tensione || "", p.rtn_gestore || "", Math.round(+p.rtn_distanza_m)] : ["", "", "", null])];
     });
     const intK = ["COD_AC (GSE)", "Codice e-distribuzione", "Nome", "Gestore", "Livello peggiore", "Trasf. verdi", "Trasf. gialli", "Trasf. arancioni", "Trasf. rossi", "Dato del",
       "Latitudine", "Longitudine", "Raccordo", "Punti nell'area", "Punti nei comuni serviti", "Spuntata",
-      "Inversione di flusso", "Sezioni AT/MT con inversione", "Sezioni AT/MT lette", "Anno dell'inversione"];
+      "Inversione di flusso", "Sezioni AT/MT con inversione", "Sezioni AT/MT lette", "Anno dell'inversione",
+      "Stazione RTN più vicina", "Tensione della stazione RTN", "Gestore della stazione RTN", "Distanza dalla stazione RTN (m)"];
     const sezioni = [{ titolo: "Punti", intestazioni: intP, righe: punti }, { titolo: "Cabine primarie interessate", intestazioni: intK, righe: cab }];
     const piede = [
       ...(R.PROVA ? ["ATTENZIONE: DATI SINTETICI DI PROVA (?prova=1), non reali."] : []),
@@ -795,6 +798,7 @@
       `${R.ATTR.osm}.`, `${R.ATTR.gse_codici} (${R.GSE.SCHEDA}); nel file solo i codici, i confini delle aree sono nel file separato del GSE (CC BY-NC-SA 3.0 IT).`,
       "La cabina che conta per gli incentivi è quella dell'area che contiene il punto di connessione (POD): verifica ufficiale con la ricerca per POD del GSE.",
       "Ricerca degli indirizzi: ANNCSU – Agenzia delle Entrate e ISTAT (CC BY 4.0) e dati elaborati da Zornade (zornade.com).",
+      ...(st.cabine.some((v) => R.haRtn && R.haRtn(v.props)) ? [`Stazione RTN più vicina: ${R.RTN.nota}. ${R.RTN.capacita}. ${R.RTN.attr}.`] : []),
       "Licenza: dati elaborati da EuGEnio CC BY 4.0; posizioni delle cabine ODbL 1.0 (© contributori OpenStreetMap).",
     ];
     const nome = `cabine_primarie_${new Date().toISOString().slice(0, 10)}`;

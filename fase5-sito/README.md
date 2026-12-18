@@ -984,6 +984,22 @@ solo su azione dell'utente (sede aggiunta o strato acceso).
 - Prove: `tests/test_cer_browser.py` (GSE e `/api/rete/…` simulati: richieste, confine, mare, menu, regola del comune,
   4 alla volta, strato, riquadro al clic, immagine, file, telefono, `?prova=1`).
 
+## Linea AT/AAT e stazione RTN più vicine (18/12/2026, decisione di Paolo, opzione B)
+
+Tre pagine, a qualunque distanza, sempre con le due diciture fisse «Distanza in linea d'aria; posizioni da OpenStreetMap
+(ODbL), indicative» e «Capacità di connessione: non ancora pubblicata da Terna» e l'attribuzione ODbL; numeri col punto
+delle migliaia (`numeri.js`); niente cavidotto stimato.
+- **Valutazione vincoli** (`fv_vincoli.js`, `reteRtn`): nel terzo riquadro, dopo la cabina primaria, «Rete di trasmissione
+  nazionale (RTN)» con linea AT/AAT (tipo, tensione, nome, gestore) e stazione RTN (nome, tensione, gestore) e le distanze;
+  sezione del CSV con le distanze in metri come numeri (`sezioniRtn`) e riga nel piè; colonne «Linea AT/AAT» e «Stazione
+  RTN» nel confronto. Con `?prova=1` valori sintetici.
+- **CER – Sviluppo impianti FV** (`fv_cer.js`): colonne «Linea AT/AAT (km)» e «Stazione RTN (km)» nell'elenco dei terreni
+  con la nota sotto, righe nella scheda del terreno, quattro colonne nel file dei terreni (distanze in metri) e riga nel piè.
+- **Cabine primarie** (`rete.js`, `righeCabina`; `fv_cabine.js`): riga «Stazione RTN più vicina: … a … km» con le diciture
+  nella scheda di ogni cabina (anche nello Stato della rete e nelle sedi della CER, che usano la stessa scheda) quando il
+  server dà `rtn_distanza_m`; quattro colonne nel file delle cabine e riga nel piè.
+Prove: `tests/test_rete_rtn_browser.py`.
+
 ## CER – Sviluppo impianti FV (24/11/2026, sperimentale, richiesta di Paolo)
 
 Riquadro `.riquadro-llm` (24/11/2026) in cima a Novità (`pagina_novita` in `costruisci_pagine.py`) e Come funziona
