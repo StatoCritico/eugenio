@@ -1794,3 +1794,109 @@ nella stessa area convenzionale del rispettivo ospedale (AC001E00771 Ceccarini, 
 Ravenna la linea MT di OSM attraversa il terreno («segnala»); a Coriano la cabina più vicina è Riccione
 (e-distribuzione, 1,6 km) e la linea DBTR non ha corrispondenza in OSM (nota del caso peggiore). Prove nuove in
 `tests/test_prova_ausl_2026_12_04.py` (13 in tutto) e `fase4-server/tests/test_fv_vincoli.py`.
+
+## Calabria, Sicilia e Sardegna (18/12/2026)
+
+Agente `isole-sud`, ramo `claude/2026-12-18-lac-isole-sud`. Lacune dei vincoli nelle tre regioni senza modulo regionale.
+Due moduli nuovi, `regioni/sicilia.py` e `regioni/sardegna.py`; la Calabria resta senza modulo (servizi irraggiungibili).
+Licenze lette sulle fonti ufficiali il 18/12/2026 (indirizzi anche nel campo `note` del registro):
+
+- **Sicilia**: pagina «Licenza d'uso» del SITR, https://www.sitr.regione.sicilia.it/licenza-duso/ — i dati «presenti,
+  pubblicati e scaricabili» dal portale sono rilasciati con **CC BY 4.0** (nota 1752 del 02/02/2021). Servizi ArcGIS
+  https://map.sitr.regione.sicilia.it/gis/rest/services.
+- **Sardegna**: note legali del Geoportale, https://www.sardegnageoportale.it/documentazione/notelegali/ (CC BY 4.0 per i
+  dati con «Nessuna limitazione d'uso») e, strato per strato, il campo `legalConstraints` dei metadati del catalogo
+  https://webgis2.regione.sardegna.it/geonetwork = https://creativecommons.org/licenses/by/4.0. WFS
+  https://webgis2.regione.sardegna.it/geoserver/dbu/ows.
+
+Tutti gli strati nuovi sono `mostrabile = true`, `licenza = "CC BY 4.0"`, con `regione` e (dove c'è un tema nazionale)
+`sostituisce`.
+
+### Strati
+
+| id | fonte | effetto norma / prudente | origine (minimo) | sostituisce |
+|---|---|---|---|---|
+| `sic_ppr_136` | piani d'ambito, «aree tutelate – art.136» | condiziona / esclude | legge | `paesaggio_136` |
+| `sic_ppr_142_acque`, `_montagne`, `_boschi`, `_umide`, `_vulcani`, `_archeo` | piani d'ambito, art. 142 lett. a–c, d, g, i, l, m | condiziona / esclude | legge | `paesaggio_142_*` dello stesso tema |
+| `sic_ppr_aree_piano` | piani d'ambito, art. 134 c. 1 lett. c | condiziona / esclude | legge | – |
+| `sic_ppr_beni_archeologici` | piani d'ambito, vincoli archeologici art. 10 | condiziona / esclude | legge | – |
+| `sic_beni_paesaggistici_altri` | `beni_culturali/beni_paesaggistici` (Enna, Palermo, Messina ambito 8: senza piano) | condiziona / esclude | legge | – |
+| `sic_ppr_regimi_normativi` | regimi normativi dei piani (livelli di tutela 1–3, 4 = recupero) | condiziona / esclude | legge | – |
+| `sic_regie_trazzere` | componenti del paesaggio (regie trazzere e viabilità storica, solo le trazzere), fascia 18,84 m | condiziona / esclude | legge | – |
+| `sic_reticolo_ctr` | CTR 2012-2013, corsi d'acqua C001–C002, fascia 10 m | esclude / esclude | decisione (condiziona) | `reticolo_polizia_idraulica` |
+| `sic_elettrodotti_ctr` | CTR 2012-2013, D008 «Elettrodotto» (senza tensione), vicino 150 m | segnala / condiziona | legge | – |
+| `sar_ppr_136` | `aree_vincolate_ex_art136` | condiziona / esclude | legge | `paesaggio_136` |
+| `sar_ppr_142_acque`, `_montagne`, `_umide`, `_vulcani`, `_archeo` | `art142_*_indic` (dati indicativi) | condiziona / esclude | legge | `paesaggio_142_*` dello stesso tema |
+| `sar_usi_civici` | `usi_civici_regionali` (inventari ARGEA) | condiziona / esclude | legge | `paesaggio_142_usi_civici` |
+| `sar_ppr_143_beni` | PPR 2006, beni storico-culturali art. 143 (16 aree, 9.164 punti), vicino 100 m | condiziona / esclude | legge | – |
+| `sar_vincolo_idrogeologico` | CFVA, R.D.L. 3267/1923 | condiziona / condiziona | legge | `vincolo_idrogeologico` |
+| `sar_reticolo` | `elemento_idrico_strahler` (reticolo del PAI), fascia 10 m | esclude / esclude | decisione (condiziona) | `reticolo_polizia_idraulica` |
+| `sar_pai_fascia_30ter` | stesso reticolo allargato di `fascia_str` (10–150 m per parte, NTA PAI art. 30-ter) | esclude / esclude | decisione (condiziona, come DA) | – |
+| `sar_elettrodotti` | DBGT10K 2022 «Tratto rete elettrica» (con la tensione), vicino 150 m | segnala / condiziona | legge | – |
+
+Scelte da notare:
+
+- **Regie trazzere** (L4) con l'effetto dei tratturi della Basilicata (condiziona / esclude, legge): demanio regionale
+  (art. 32 dello Statuto), larghezza legale minima 37,68 m (pagina «Cos'è» del Demanio trazzerale della Regione); le carte
+  dei piani hanno l'asse, la fascia di 18,84 m per parte ricostruisce la larghezza. Agrigento, Enna e Messina ambito 9 hanno
+  strati delle regie trazzere; negli altri ambiti si prendono le righe «trazzera»/«R.T. n.» della viabilità storica.
+  Mancano Palermo, Messina ambito 8 ed Egadi/Pelagie (Allegato 2). Tratturi: né in Calabria né nelle isole.
+- **Polizia idraulica** (L1): fascia di 10 m del R.D. 523/1904 dai reticoli regionali, `sostituisce` lo strato nazionale
+  `reticolo_polizia_idraulica` (lo fa da OSM l'agente `nazionale-reticolo`). Esclusione per **decisione** con minimo di
+  legge «condiziona»: le carte regionali non distinguono le acque pubbliche (CTR siciliana: anche gli impluvi «non
+  rappresentabili»). Da allineare con l'effetto dello strato nazionale quando si uniscono i rami.
+- **Fasce di prima salvaguardia del PAI sardo** (art. 30-ter): non sono nella mosaicatura ISPRA; trattate come le aree
+  Hi4/P4 (DA: esclude per decisione, minimo «condiziona»). Poligoni costruiti allargando ogni tratto della larghezza
+  `fascia_str` dichiarata dalla Regione.
+- **Livelli di tutela dei piani siciliani**: un solo strato; con il livello 3 la nota dell'esito avverte che i piani
+  escludono di regola gli impianti a terra (norme modificate dal D.A. 25/GAB/2026, da leggere caso per caso).
+- **Sostituzioni in Sicilia**: gli strati `sic_ppr_142_*` sostituiscono i nazionali in tutta la regione; dove il piano manca
+  (Enna, Palermo, Messina ambito 8) li copre `sic_beni_paesaggistici_altri` (beni del Codice senza la categoria).
+- Ruoli delle aree idonee: gli strati paesaggistici nuovi sono in `beni_tutelati` (500 m dell'art. 11-bis c. 4) e
+  `sic_ppr_beni_archeologici` in `beni_culturali` (`regole_idonee.toml`, [ruoli]).
+
+### Aree idonee (L3) e altro non fatto
+
+- **Sicilia**: la L.R. 21/2026 non ha cartografia; resta la regola `sic_cabine_500` (lett. d) e si aggiunge
+  `sic_lr21_esclusioni` (informa: esclusioni del c. 2, fonte secondaria, stato «incerta»).
+- **Sardegna**: la cartografia della L.R. 20/2024 è nel catalogo («FER_TOTALE_AREE_IDONEE», «FER_TOTALE_AREE_NON_IDONEE»,
+  CC BY 4.0) ma il pacchetto `scaricocartografiaETL/areeTutela/FER/LR_20_del_051224.zip` rispondeva **404** il
+  18/12/2026 e il WFS non la espone: regola `sar_lr20_cartografia` (informa) e voce nell'Allegato 2. Quando il pacchetto
+  torna, basta un adattatore come `umb_aree_idonee` (al più «idonea da confermare»; non idonee «segnala/condiziona» come
+  il R.R. 24/2010 pugliese, D6).
+- **Calabria**: il Geoportale cartografico (cartografico.regione.calabria.it, Navigatore SIRV, pr5sit) non rispondeva il
+  18/12/2026 (timeout) e la Regione non dichiara una licenza dei dati: nessun archivio. Voci nell'Allegato 2 (QTRP e beni,
+  vincolo idrogeologico, siti contaminati, reticolo e demanio idrico, elettrodotti). Restano gli strati nazionali (SITAP
+  ha la ricognizione calabrese dei beni, solo elaborazioni).
+- **Siti contaminati (L8, D14)**: nessuna anagrafe aperta con lo stato del procedimento in Sicilia, Sardegna (il PPR 2006
+  ha solo 10 perimetri senza stato) e Calabria → Allegato 2.
+- **Vincolo idrogeologico Sicilia**: il Sistema informativo forestale non risponde (timeout) → Allegato 2.
+- In `allegati.toml` le voci Sicilia e Sardegna hanno ora `modulo` (le voci «senza modulo» non compaiono più) e 14 voci
+  `[[verifica]]` nuove per le tre regioni. Prossimi passi possibili (dati CC BY 4.0 già pubblicati): PAI regionale della
+  Sicilia (servizi `pai/…` del SITR) e della Sardegna (`pai_pericolo_*_rev_72`, revisione di dicembre 2025).
+
+### Comandi sul server (host, venv della fase 18)
+
+```bash
+cd ~/energia/fase18-fv-vincoli
+.venv/bin/python -m fv_vincoli.regioni.sicilia scarica  --dest /srv/energia/dati/fv_vincoli
+.venv/bin/python -m fv_vincoli.regioni.sardegna scarica --dest /srv/energia/dati/fv_vincoli
+# oppure: .venv/bin/python -m fv_vincoli scarica --modulo regioni.sicilia --dest /srv/energia/dati/fv_vincoli (idem sardegna)
+# controllo dei nomi degli strati dei piani siciliani: .venv/bin/python -m fv_vincoli.regioni.sicilia strati
+# prova su un riquadro: ... scarica --dest /tmp/prova --bbox 13.55 37.25 13.65 37.35
+```
+
+Pesi stimati dalle prove su un riquadro di 0,1° (Agrigento, Oristano): Sicilia ~400 MB (reticolo CTR ~150 MB, regimi
+normativi ~120 MB, beni dei piani ~80 MB), Sardegna ~550 MB (fasce art. 30-ter ~270 MB, reticolo ~125 MB, costa/laghi/fiumi
+~40 MB, usi civici ~40 MB); tempi: Sicilia ~20–40 min (circa 1.500 richieste a pagine), Sardegna ~15–30 min. Gli strati
+grandi si scrivono a flusso (generatori), senza tenerli in memoria.
+
+### Prove
+
+`tests/test_isole_sud.py` (13 prove, nessuna rete) su campioni veri presi il 18/12/2026: `tests/campioni/sicilia_*.json`
+(Esri JSON del SITR: sottostrati dei beni di Agrigento, art. 136, viabilità storica di Caltanissetta e Catania, corsi
+d'acqua ed elettrodotti della CTR, regimi normativi di Ragusa, beni senza piano di Enna) e `tests/campioni/sardegna_*.json`
+(GeoJSON del WFS: reticolo Strahler, rete elettrica, beni art. 143, vincolo idrogeologico, art. 136 di Guspini). Prova
+dal vivo su riquadri piccoli: tutti gli strati costruiti dove il riquadro li contiene. Adattate `test_regioni_t3b.py`
+(regioni ammesse: tutte quelle italiane; `reticolo_polizia_idraulica` ammesso in `sostituisce`) e `test_allegati.py`
+(moduli regionali: almeno quelli elencati).

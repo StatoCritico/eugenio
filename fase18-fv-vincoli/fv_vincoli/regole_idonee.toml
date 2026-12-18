@@ -71,9 +71,13 @@ impianti_fv = ["impianti_fv_osm", "impianti_fv_tzsam", "impianti_fv", "er_impian
 # per l'autorizzazione paesaggistica. Non i beni solo «schedati» né i siti UNESCO (hanno regole loro).
 beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche",
                  "er_paesaggio_136", "er_paesaggio_142_*", "er_beni_archeologici",
-                 "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali"]
+                 "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali",
+                 # 18/12/2026, agente isole-sud: Sicilia e Sardegna
+                 "sic_ppr_136", "sic_ppr_142_*", "sic_ppr_aree_piano", "sic_ppr_beni_archeologici",
+                 "sic_beni_paesaggistici_altri", "sar_ppr_136", "sar_ppr_142_*", "sar_usi_civici", "sar_ppr_143_beni"]
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
-beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali"]
+beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali",
+                  "sic_ppr_beni_archeologici"]   # 18/12/2026, agente isole-sud
 
 # Fonti NON ufficiali (decisione V4 del 30/11/2026): un criterio soddisfatto su questi strati dà al più
 # «idonea_da_confermare». Oltre a questo elenco è non ufficiale ogni strato la cui fonte o licenza (nell'esito o nel
@@ -933,3 +937,32 @@ condizione = {}
 stato = "incerta"
 fonte = "https://www.cortecostituzionale.it/scheda-ricorso/2025/48"
 verificata = "2026-12-01"
+
+# ---- 18/12/2026, agente isole-sud ----
+# Sicilia: la L.R. 21/2026 non ha una cartografia; la lett. d (cabine primarie e stazioni RTN) è già nella regola
+# sic_cabine_500. Qui le esclusioni del c. 2 dell'art. 1-bis, lette su una fonte secondaria (testo della GURS da leggere).
+[[regola]]
+id = "sic_lr21_esclusioni"
+codice = "L.R. Sicilia 4/8/2026 n. 21, art. 1 (art. 1-bis c. 1–3 L.R. 29/2015)"
+ambito = "Sicilia"
+tipo = "informa"
+testo = "Aree idonee regionali ulteriori: SIN; aree industriali, commerciali e artigianali, cave dismesse e siti in bonifica (non per l'eolico); edifici del demanio regionale individuati da un piano della Presidenza; 500 m da cabine primarie e stazioni RTN esclusa la fascia di 50 m. Non sono idonee le aree dei beni tutelati con 500 m per il fotovoltaico, quelle in contrasto con i piani paesaggistici e quelle con vincoli idrogeologici, fluviali, sismici e forestali e le loro fasce; aree agricole idonee entro lo 0,8 % della SAU regionale. La Regione non ha pubblicato una cartografia delle aree idonee."
+condizione = {}
+stato = "incerta"
+fonte = "https://www.edizionieuropee.it/law/html/225/si4_05_132.html"
+verificata = "2026-12-18"
+nota = "Testo letto su una raccolta privata della normativa (GURS s.o. n. 36 del 07/08/2026 da leggere sulla fonte ufficiale): il vincolo idrogeologico della Sicilia non è un dato aperto (Allegato 2), le fasce del reticolo vengono dalla CTR (strato sic_reticolo_ctr)."
+
+# Sardegna: la cartografia della L.R. 20/2024 (FER_TOTALE_AREE_IDONEE / _NON_IDONEE, CC BY 4.0 nel catalogo regionale)
+# non è nel WFS e il pacchetto del catalogo rispondeva 404 il 18/12/2026: nessuno strato, solo l'informazione.
+[[regola]]
+id = "sar_lr20_cartografia"
+codice = "L.R. Sardegna 5/12/2024 n. 20 (allegati A–F), mod. L.R. 31/2025"
+ambito = "Sardegna"
+tipo = "informa"
+testo = "La Regione ha pubblicato nel catalogo del Geoportale la cartografia delle aree non idonee e idonee della L.R. 20/2024 (tematismi «FER_…», CC BY 4.0), ma il 18/12/2026 il pacchetto non era scaricabile e il servizio WFS non la espone: EuGEnio non la legge ancora. Consultarla sul Geoportale (Sardegna Mappe) per il terreno."
+condizione = {}
+stato = "incerta"
+fonte = "https://webgis2.regione.sardegna.it/geonetwork/srv/ita/catalog.search#/metadata/R_SARDEG:c4b97de6-073e-4a21-9fcf-2e71a001b6d5"
+verificata = "2026-12-18"
+

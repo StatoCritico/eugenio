@@ -206,6 +206,8 @@ collegamenti = [
 
 [[regione]]
 nome = "Sicilia"
+modulo = "regioni.sicilia"   # 18/12/2026, agente isole-sud
+note = ["Dal 18/12/2026 EuGEnio legge dal SITR (CC BY 4.0) i beni paesaggistici e i livelli di tutela dei piani d'ambito, le regie trazzere, il reticolo e gli elettrodotti della Carta tecnica regionale 2012-2013; non legge le norme dei paesaggi locali, il vincolo idrogeologico e l'anagrafe dei siti contaminati (Allegato 2)."]
 verificata = "02/12/2026 (piani paesaggistici e bacino), 30/11/2026 (legge, fonte secondaria)"
 affidabilita = "piani paesaggistici e piani di bacino letti sui siti dell'Assessorato dei beni culturali e dell'Autorità di bacino; ritiro del piano di Palermo da fonti di stampa; legge da fonte secondaria"
 legge_aree_idonee = "L.R. 04/08/2026 n. 21 (art. 1-bis della L.R. 29/2015): fra le aree idonee ulteriori, 500 m da cabine primarie e stazioni della rete di trasmissione (esclusi i primi 50 m); aree agricole idonee entro lo 0,8 % della SAU. EuGEnio non applica ancora questi criteri regionali."
@@ -224,6 +226,8 @@ collegamenti = [
 
 [[regione]]
 nome = "Sardegna"
+modulo = "regioni.sardegna"   # 18/12/2026, agente isole-sud
+note = ["Dal 18/12/2026 EuGEnio legge dal Geoportale della Regione (CC BY 4.0) i beni paesaggistici del PPR (artt. 136, 142 e 143), gli usi civici, il vincolo idrogeologico, il reticolo del PAI con le fasce di prima salvaguardia (art. 30-ter) e gli elettrodotti del DBGT; non legge la cartografia della L.R. 20/2024 né l'anagrafe dei siti contaminati (Allegato 2)."]
 verificata = "02/12/2026 (bacino e piano paesaggistico), 30/11/2026 (legge e sentenze)"
 affidabilita = "legge e sentenze lette sulle fonti primarie; piani di bacino letti sulle delibere dell'Autorità di bacino regionale; piano paesaggistico da fonti ufficiali e di categoria"
 legge_aree_idonee = "L.R. 05/12/2024 n. 20 (scritta sul vecchio art. 20 del D.Lgs. 199/2021), modificata dalla L.R. 31/2025: allegati con aree non idonee e idonee; un impianto anche solo in parte in area non idonea perde la procedura semplificata. Nessuna legge scritta sull'art. 11-bis; la Regione ha impugnato l'art. 11-bis (Corte cost. 197/2026). EuGEnio dà solo un avviso «da verificare»."
@@ -1382,3 +1386,145 @@ rischio = "Zona agricola o eccezioni non accertate"
 testo = "certificato di destinazione urbanistica (CDU) e verifica della titolarità prima del FV a terra"
 chi = "Comune"
 effetto = "segnala"
+
+# ---- 18/12/2026, agente isole-sud ----
+# Allegato 2 per Sicilia, Sardegna e Calabria: dati mancanti, licenze non dichiarate, servizi non raggiungibili.
+[[verifica]]
+id = "sic_piano_norme"
+regioni = ["Sicilia"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Norme del paesaggio locale (piani paesaggistici d'ambito)"
+motivo = "EuGEnio legge dal SITR i beni paesaggistici e i livelli di tutela dei piani d'ambito, non il testo delle norme del paesaggio locale (modificate dal D.A. 25/GAB del 10/06/2026) né lo stato aggiornato dei piani di Palermo, Enna, Messina ambito 8 e isole minori."
+chi = "Soprintendenza per i beni culturali e ambientali della provincia"
+chiedere = "norme del paesaggio locale e del livello di tutela sul terreno; parere sull'impianto"
+
+[[verifica]]
+id = "sic_vincolo_idrogeologico"
+regioni = ["Sicilia"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico (Sicilia)"
+motivo = "I perimetri del vincolo idrogeologico (R.D.L. 3267/1923) sono nel Sistema informativo forestale della Regione, che il 18/12/2026 non rispondeva e non dichiara una licenza: EuGEnio non li legge. La L.R. 21/2026 esclude dalle aree idonee regionali le aree con vincoli idrogeologici e forestali."
+chi = "Ispettorato ripartimentale delle foreste (Comando del Corpo forestale della Regione Siciliana) o {comune}"
+chiedere = "se il terreno è nel vincolo idrogeologico e quale autorizzazione serve"
+
+[[verifica]]
+id = "sic_siti_contaminati"
+regioni = ["Sicilia"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati con procedimento aperto (Sicilia)"
+motivo = "L'anagrafe regionale dei siti contaminati (art. 251 D.Lgs. 152/2006) non è un dato geografico aperto: EuGEnio conosce solo i SIN."
+chi = "Regione Siciliana, Dipartimento dell'acqua e dei rifiuti; ARPA Sicilia"
+chiedere = "siti contaminati o in bonifica con procedimento aperto sul terreno e nei dintorni"
+
+[[verifica]]
+id = "sic_trazzere_copertura"
+regioni = ["Sicilia"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Regie trazzere (demanio trazzerale)"
+motivo = "Le regie trazzere vengono dalle carte dei piani paesaggistici (assi, solo per alcuni ambiti: mancano Palermo, Messina ambito 8 e le isole minori); la consistenza del demanio trazzerale, le alienazioni e le legittimazioni le conosce solo la Regione."
+chi = "Regione Siciliana, Dipartimento dello sviluppo rurale e territoriale, Servizio 5 «Demanio trazzerale e usi civici»"
+chiedere = "se il terreno o l'accesso e il cavidotto interessano suolo trazzerale e quale concessione serve"
+
+[[verifica]]
+id = "sic_pai_regionale"
+regioni = ["Sicilia"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "PAI dell'Autorità di bacino del distretto della Sicilia"
+motivo = "EuGEnio usa la mosaicatura nazionale ISPRA; il SITR pubblica il PAI regionale aggiornato (pericolosità idraulica e geomorfologica, siti di attenzione, fasce di rispetto P3–P4) che EuGEnio non legge ancora, e i progetti di aggiornamento in salvaguardia vanno cercati per comune."
+chi = "Autorità di bacino del distretto idrografico della Sicilia"
+chiedere = "pericolosità e rischio del PAI vigente e degli aggiornamenti adottati sul terreno"
+
+[[verifica]]
+id = "sar_lr20_cartografia"
+regioni = ["Sardegna"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Aree idonee e non idonee della L.R. 20/2024 (cartografia regionale)"
+motivo = "La cartografia degli allegati della L.R. 20/2024 è nel catalogo del Geoportale con licenza CC BY 4.0, ma il 18/12/2026 il pacchetto da scaricare rispondeva «non trovato» e il servizio WFS non la espone: EuGEnio non la legge."
+chi = "Regione Autonoma della Sardegna, Assessorato degli enti locali e urbanistica (Geoportale)"
+chiedere = "aree non idonee e idonee della L.R. 20/2024 sul terreno, per tecnologia e taglia dell'impianto"
+
+[[verifica]]
+id = "sar_siti_contaminati"
+regioni = ["Sardegna"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati con procedimento aperto (Sardegna)"
+motivo = "Il Geoportale pubblica solo i 10 siti inquinati del PPR 2006, senza lo stato del procedimento; l'anagrafe regionale dei siti da bonificare non è un dato aperto (EuGEnio considera solo i procedimenti aperti, D14)."
+chi = "Regione Autonoma della Sardegna, Assessorato della difesa dell'ambiente; ARPAS"
+chiedere = "siti contaminati o in bonifica con procedimento aperto sul terreno e nei dintorni"
+
+[[verifica]]
+id = "sar_ppr_componenti"
+regioni = ["Sardegna"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "Componenti di paesaggio e boschi del PPR (Sardegna)"
+motivo = "EuGEnio legge i beni paesaggistici del PPR (artt. 136, 142, 143), non le componenti di paesaggio dell'assetto ambientale, storico-culturale e insediativo né le loro norme; i boschi (art. 142 lett. g) vengono dalla carta nazionale. Il PPR 2006 copre solo gli ambiti costieri."
+chi = "Regione Autonoma della Sardegna, Servizio tutela del paesaggio; {comune} (adeguamento del PUC al PPR)"
+chiedere = "componenti di paesaggio, beni identitari e fasce di tutela sul terreno"
+
+[[verifica]]
+id = "sar_pai_regionale"
+regioni = ["Sardegna"]
+quando = ["sempre"]
+categoria = "copertura"
+voce = "PAI e Piano stralcio delle fasce fluviali (Sardegna)"
+motivo = "EuGEnio usa la mosaicatura nazionale ISPRA per la pericolosità e le fasce di prima salvaguardia dell'art. 30-ter dal reticolo regionale; il PAI aggiornato del Geoportale (revisione di dicembre 2025), il PSFF e la variante frane in salvaguardia non sono ancora letti."
+chi = "Autorità di bacino regionale della Sardegna"
+chiedere = "pericolosità idraulica e da frana vigente, fasce del PSFF e studi di compatibilità sul terreno"
+
+[[verifica]]
+id = "cal_piano_paesaggistico"
+regioni = ["Calabria"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Beni paesaggistici e QTRP (Calabria)"
+motivo = "Il Geoportale cartografico della Regione Calabria (cartografico.regione.calabria.it, Navigatore SIRV) non era raggiungibile il 18/12/2026 e non dichiara una licenza: EuGEnio usa la ricognizione che la Regione ha dato al SITAP del Ministero (solo elaborazioni) e non legge il QTRP né i piani paesaggistici d'ambito in elaborazione."
+chi = "Regione Calabria, Dipartimento Territorio e tutela dell'ambiente (Settore QTRP e paesaggio); Soprintendenza"
+chiedere = "beni paesaggistici, disposizioni del QTRP e del piano d'ambito sul terreno"
+
+[[verifica]]
+id = "cal_vincolo_idrogeologico"
+regioni = ["Calabria"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Vincolo idrogeologico (Calabria)"
+motivo = "Nessun perimetro aperto del vincolo idrogeologico trovato per la Calabria."
+chi = "Regione Calabria, settore forestazione (Azienda Calabria Verde) o {comune}"
+chiedere = "se il terreno è nel vincolo idrogeologico e quale autorizzazione serve"
+
+[[verifica]]
+id = "cal_siti_contaminati"
+regioni = ["Calabria"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Siti contaminati con procedimento aperto (Calabria)"
+motivo = "L'anagrafe regionale dei siti contaminati non è un dato geografico aperto: EuGEnio conosce solo i SIN."
+chi = "Regione Calabria, Dipartimento Territorio e tutela dell'ambiente; ARPACAL"
+chiedere = "siti contaminati o in bonifica con procedimento aperto sul terreno e nei dintorni"
+
+[[verifica]]
+id = "cal_reticolo_demanio"
+regioni = ["Calabria"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Reticolo idrografico, demanio idrico e fascia di 10 m (Calabria)"
+motivo = "Il reticolo regionale e il demanio idrico non sono dati aperti raggiungibili: la fascia di polizia idraulica viene solo dallo strato nazionale ricostruito."
+chi = "Regione Calabria, settore difesa del suolo (ufficio del demanio idrico); Autorità di bacino distrettuale dell'Appennino meridionale"
+chiedere = "corsi d'acqua pubblici vicino al terreno e fasce di rispetto"
+
+[[verifica]]
+id = "cal_elettrodotti"
+regioni = ["Calabria"]
+quando = ["sempre"]
+categoria = "dati_non_aperti"
+voce = "Elettrodotti della carta tecnica regionale (Calabria)"
+motivo = "La carta tecnica regionale della Calabria non era raggiungibile: gli elettrodotti vengono solo da OpenStreetMap."
+chi = "gestore della rete"
+chiedere = "tracciati delle linee vicino al terreno e distanze di prima approssimazione"
