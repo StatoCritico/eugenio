@@ -3013,3 +3013,90 @@ sostituisce = []
 valore_legale = "progetto di variante adottato, in salvaguardia"
 note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
 
+
+# ---- 18/12/2026, agente infrastrutture ----
+# L7: autostrade, strade principali, ferrovie e aeroporti da fonte UFFICIALE (IGM, DataBase di Sintesi Nazionale, ODbL
+# 1.0, condizioni di servizio lette il 18/12/2026 su https://igmi.esercito.difesa.it/servizi/database-di-sintesi-nazionale/).
+# `sostituisce` SENZA `regione` (nuovo, 18/12/2026): in tutta Italia, se l'archivio IGM c'è, l'esito IGM prende il posto
+# di quello di OpenStreetMap; se manca restano gli strati di OpenStreetMap (regioni.sostituzioni_nazionali).
+# `fonte_ufficiale = true` (nuovo): la licenza ODbL da sola non rende lo strato «non ufficiale» per la regola V4
+# (idonee.fonte_strato); gli elementi che il DBSN ha preso da OpenStreetMap lo restano (nota e fonte dell'esito).
+[[strato]]
+id = "igm_autostrade"
+nome = "Autostrade (IGM, DBSN)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. e) e l) n. 2 (300 m); DPR 495/1992 art. 26 (fascia 60 m)"
+fascia_m = 0
+vicino_m = 1000
+fonte = "Istituto Geografico Militare – DataBase di Sintesi Nazionale (DBSN)"
+url = "https://igmi.esercito.difesa.it/servizi/database-di-sintesi-nazionale/"
+licenza = "ODbL 1.0"
+attribuzione = "© Istituto Geografico Militare – DBSN (ODbL 1.0), igmi.esercito.difesa.it"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture_igm"
+sostituisce = ["autostrade"]
+fonte_ufficiale = true
+note = "Tratti stradali TR_STR con classifica funzionale 01 (autostrada, tipo A del Codice della strada): «autostrada» con sigla A…, «raccordo» RA…, «altra_autostrada», «svincolo» (rampe); aree SV_STR di tipo 01 lungo l'autostrada («area_autostradale»). Stessi tipi dello strato di OpenStreetMap, che sostituisce. Edizione del 27/06/2025 (zip provinciali del 28/07/2025)."
+
+[[strato]]
+id = "igm_strade_principali"
+nome = "Strade extraurbane principali e secondarie (IGM, DBSN)"
+gruppo = "idonee"
+effetto = "informa"
+origine_effetto = "decisione"
+norma = "L.R. Piemonte 15/2026 art. 4 c. 1 lett. d) (150 m); DPR 495/1992 art. 26 c. 2 (fuori dai centri abitati: 40 m tipo B, 30 m tipo C)"
+fascia_m = 0
+vicino_m = 500
+fonte = "Istituto Geografico Militare – DataBase di Sintesi Nazionale (DBSN)"
+url = "https://igmi.esercito.difesa.it/servizi/database-di-sintesi-nazionale/"
+licenza = "ODbL 1.0"
+attribuzione = "© Istituto Geografico Militare – DBSN (ODbL 1.0), igmi.esercito.difesa.it"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture_igm"
+sostituisce = ["strade_principali"]
+fonte_ufficiale = true
+note = "TR_STR con classifica funzionale 02 (extraurbana principale, tipo B: carreggiate separate con almeno due corsie per senso, quindi «superstrada» come nello strato di OpenStreetMap; rampe «svincolo») e 03 («extraurbana_secondaria», tipo C). Attributi: classifica del Codice della strada e classifica amministrativa dalla sigla (statale SS, regionale SR, provinciale SP). Il perimetro del centro abitato, da cui dipende la fascia, non c'è."
+
+[[strato]]
+id = "igm_ferrovie"
+nome = "Ferrovie e aree ferroviarie (IGM, DBSN)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. e); DPR 753/1980 art. 49 (30 m)"
+fascia_m = 0
+vicino_m = 500
+fonte = "Istituto Geografico Militare – DataBase di Sintesi Nazionale (DBSN)"
+url = "https://igmi.esercito.difesa.it/servizi/database-di-sintesi-nazionale/"
+licenza = "ODbL 1.0"
+attribuzione = "© Istituto Geografico Militare – DBSN (ODbL 1.0), igmi.esercito.difesa.it"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture_igm"
+sostituisce = ["ferrovie"]
+fonte_ufficiale = true
+note = "Elementi ferroviari EL_FER: «linea» (in esercizio), «linea_dismessa» (in disuso), «linea_in_costruzione»; aree SV_FER («area_ferroviaria»: stazioni e impianti). L'idoneità della lett. e) dipende dalla disponibilità del sito (FS, RFI o altro gestore), che il DBSN non dà: resta «da confermare» (affidabilità media)."
+
+[[strato]]
+id = "igm_aeroporti"
+nome = "Aeroporti e aviosuperfici (IGM, DBSN)"
+gruppo = "idonee"
+effetto = "idonea"
+origine_effetto = "legge"
+norma = "D.Lgs. 190/2024 art. 11-bis c. 1 lett. f) (sedimi aeroportuali, verifiche ENAC); Codice della navigazione art. 707 (mappe di vincolo)"
+fascia_m = 0
+vicino_m = 5000
+fonte = "Istituto Geografico Militare – DataBase di Sintesi Nazionale (DBSN)"
+url = "https://igmi.esercito.difesa.it/servizi/database-di-sintesi-nazionale/"
+licenza = "ODbL 1.0"
+attribuzione = "© Istituto Geografico Militare – DBSN (ODbL 1.0), igmi.esercito.difesa.it"
+copertura = "nazionale"
+mostrabile = true
+modulo = "strati_infrastrutture_igm"
+sostituisce = ["aeroporti"]
+fonte_ufficiale = true
+note = "Aree a servizio aeroportuale SV_AER con codici ICAO e IATA: «aeroporto» (uso pubblico/civile, commerciale, turistico o con codice IATA), «militare», «aviosuperficie» (anche gli aeroporti privati senza IATA), «idroscalo», «eliporto». Le mappe di vincolo dell'ENAC (art. 707) non sono dati aperti: Allegato 2."

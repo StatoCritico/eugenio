@@ -1794,3 +1794,83 @@ nella stessa area convenzionale del rispettivo ospedale (AC001E00771 Ceccarini, 
 Ravenna la linea MT di OSM attraversa il terreno («segnala»); a Coriano la cabina più vicina è Riccione
 (e-distribuzione, 1,6 km) e la linea DBTR non ha corrispondenza in OSM (nota del caso peggiore). Prove nuove in
 `tests/test_prova_ausl_2026_12_04.py` (13 in tutto) e `fase4-server/tests/test_fv_vincoli.py`.
+
+## Infrastrutture da fonte ufficiale: DBSN dell'IGM (18/12/2026)
+
+Richiesta L7: autostrade, strade principali, ferrovie e aeroporti venivano solo da OpenStreetMap (`strati_infrastrutture`),
+quindi «da confermare» per la regola V4 (che non cambia). Ricerca delle fonti ufficiali aperte nazionali, verificata il
+18/12/2026 sulle pagine degli enti:
+
+| Fonte | Cosa dà | Licenza (dove è scritta) | Esito |
+|---|---|---|---|
+| **IGM – DataBase di Sintesi Nazionale (DBSN)**, aggiornamento 27/06/2025, zip provinciali del 28/07/2025 | tratti stradali con **classifica funzionale del Codice della strada** (A–F) e sigla (A14, SS16, SP31…), rampe, aree di servizio autostradali; elementi ferroviari (in esercizio, in disuso, in costruzione) e aree ferroviarie; aree aeroportuali con tipo, uso (civile, militare, privato…), ICAO e IATA; metadato di origine di ogni elemento | «resa disponibile con Licenza Open Data Commons Open Database License (ODbL) ver. 1.0», condizioni di servizio di https://igmi.esercito.difesa.it/servizi/database-di-sintesi-nazionale/ (anche per il WFS) | **usata**: strati `igm_*` |
+| ENAC – mappe di vincolo (art. 707 Codice della navigazione) | tavole per aeroporto (PDF su Google Drive, decreti di approvazione) | nessuna licenza dichiarata (https://www.enac.gov.it/aeroporti/infrastrutture-aeroportuali/mappe-di-vincolo/; la pagina «Open Data» dell'ENAC ha solo dati di traffico) | **non costruita**: voce `enac_igm` dell'Allegato 2 |
+| MIT – «Grafo stradale ANAS» (dati.gov.it, CC BY 4.0) | strade statali | CC BY 4.0, ma consistenza a **dicembre 2015**; `dati.mit.gov.it` risponde 503 il 18/12/2026 | non usata (superata dal DBSN, sigle SS) |
+| MIT – «Aeroporti certificati» (CC BY 4.0) | elenco degli aeroporti certificati ENAC, 2019, senza geometrie | CC BY 4.0, `dati.mit.gov.it` 503 | non usata (il DBSN ha ICAO/IATA e uso) |
+| ANSFISA – «Rete autostradale ANAS» e «per concedente» (CC BY 4.0) | tabelle delle tratte, senza geometrie | CC BY 4.0 su dati.gov.it; `ansfisa.gov.it` bloccato dal proxy di lavoro | non usata: utile domani per dire se un raccordo è «rete autostradale» |
+| MASE – Geoportale nazionale, WFS `Rete_ferroviaria` (CC BY 4.0 nei metadati INSPIRE) | tratte con l'ente gestore | CC BY 4.0, data dei dati non indicata | non usata ora: candidata per la lett. e) (gestore della linea) |
+| RFI | nessun dato geografico aperto (la pagina «Open Data» rimanda alla home) | – | – |
+
+Il DBSN è la cartografia ufficiale dello Stato (IGM) e copre tutta Italia: lo si preferisce. È in parte **integrato da
+OpenStreetMap** (metadato `meta_ist` 03, 21, 23: a Rimini 37 tratti stradali su 2.048, 0 ferroviari; sì in un tratto della
+Firenze–Roma linea lenta a 11,99° E 43,01° N): questi elementi restano non ufficiali.
+
+### Strati (`fv_vincoli/strati_infrastrutture_igm.py`, registro in fondo)
+
+| id | dal DBSN | tipi (gli stessi di OpenStreetMap) | effetto | sostituisce |
+|---|---|---|---|---|
+| `igm_autostrade` | TR_STR classifica 01; SV_STR tipo 01 | autostrada (A…), raccordo (RA…), altra_autostrada, svincolo, area_autostradale (entro 100 m da un'autostrada) | idonea (legge) | `autostrade` |
+| `igm_strade_principali` | TR_STR classifica 02 e 03 | superstrada (tipo B: carreggiate separate, ≥ 2 corsie), svincolo, extraurbana_secondaria (tipo C) | informa | `strade_principali` |
+| `igm_ferrovie` | EL_FER, SV_FER | linea, linea_dismessa, linea_in_costruzione, area_ferroviaria | idonea (legge) | `ferrovie` |
+| `igm_aeroporti` | SV_AER | aeroporto, militare, aviosuperficie, idroscalo, eliporto | idonea (legge) | `aeroporti` |
+
+Tutti ODbL 1.0, `mostrabile = true`, attribuzione «© Istituto Geografico Militare – DBSN (ODbL 1.0)»; valore legale
+«tecnico» (`allegati.toml`). Linee semplificate a ~1 m (scala del DBSN 1:5.000), attributi `dbsn` (globalid),
+`origine`, `classifica_cds`, `classifica_amministrativa`, `icao`, `iata`, `uso`.
+
+Meccanismi nuovi (piccoli, generali):
+- **`sostituisce` senza `regione`** (`regioni.sostituzioni_nazionali`, chiamata all'inizio di `regioni.applica`): se
+  l'esito IGM è disponibile gli esiti di OpenStreetMap si tolgono e l'esito IGM porta `sostituisce` e la nota «Fonte
+  ufficiale: prevale…»; se l'archivio IGM non c'è ancora si toglie l'esito IGM e resta OpenStreetMap con la nota «Fonte
+  ufficiale … non ancora disponibile» (il controllo non diventa «incompleto» per un archivio nuovo).
+- **Regole invariate**: `idonee._esiti_ruolo`, per una condizione `strato = "autostrade"` senza quell'esito, legge
+  l'esito che lo sostituisce; `valuta` del modulo IGM calcola le `fasce` anche per le distanze delle regole dello strato
+  sostituito (300 m, 60 m, 150 m, 30 m, 5 km, «dentro»).
+- **`fonte_ufficiale = true`** nel registro: per `idonee.fonte_strato` la licenza ODbL da sola non vuol più dire
+  «OpenStreetMap»; conta la fonte, e l'esito IGM la cambia in «…; elementi integrati da OpenStreetMap» (con la nota)
+  quando un elemento di origine OpenStreetMap sta entro la distanza più lunga delle regole. Per tornare indietro basta
+  mettere gli id `igm_*` in `[fonti] non_ufficiali`.
+- Conseguenza (V4 applicata, non cambiata): un terreno tutto entro 300 m da un'autostrada A… del DBSN di origine non OSM
+  è **«idonea»** (criterio certo, affidabilità alta, fonte ufficiale) invece di «idonea da confermare»; ferrovie, aree
+  autostradali, raccordi e aeroporti restano «da confermare» (affidabilità media: conta la disponibilità del sito).
+
+Regole nuove (`regole_idonee.toml`, solo «informa»): `naz_fascia_extraurbana_principale` (40 m, tipo B) e
+`naz_fascia_extraurbana_secondaria` (30 m, tipo C), D.P.R. 495/1992 art. 26 c. 2 lett. b) e c); la fascia di 60 m delle
+autostrade era già `naz_fascia_autostrada`. Valgono fuori dai centri abitati, il cui perimetro non è un dato aperto.
+Allegati: `enac_igm` (mappe di vincolo ENAC non aperte), `fasce_strade_igm` (centro abitato e rotaia), tre
+`[[condizione]]` del registro dei rischi per gli id `igm_*`.
+
+### Sull'host
+
+```bash
+cd ~/energia/fase18-fv-vincoli
+# tutta Italia: 107 zip provinciali (~18,6 GB in tutto) scaricati UNO ALLA VOLTA in /srv/lavoro/fv_vincoli_tmp,
+# letti con pyogrio (classi tr_str, sv_str, el_fer, sv_fer, sv_aer) e cancellati subito; archivi stimati 250–400 MB
+.venv/bin/python -m fv_vincoli scarica --modulo strati_infrastrutture_igm --dest /srv/energia/dati/fv_vincoli
+# prova su poche province (o FV_VINCOLI_DBSN_PROVINCE=RN,FC)
+.venv/bin/python -m fv_vincoli.strati_infrastrutture_igm scarica --province RN --dest /tmp/prova_igm
+# riquadro dal WFS dbsn-simplex (i filtri per attributo del WFS non funzionano: si scarica tutto il riquadro)
+.venv/bin/python -m fv_vincoli.strati_infrastrutture_igm wfs --bbox 12.50 44.00 12.65 44.08 --dest /tmp/prova_igm
+```
+
+Prova del 18/12/2026 (in locale): zip di Rimini (60 MB) → 246 elementi autostradali, 2.048 stradali, 338 ferroviari,
+3 aeroportuali in 3 s, 230 MB di memoria, archivi 1,2 MB; WFS sul riquadro di Rimini → 84 / 187 / 143 / 1. Un terreno a
+37 m dall'A14 risulta tutto entro 300 m: «idonea» con l'IGM, «idonea da confermare» con lo stesso esito da OSM.
+
+### Prove
+
+`tests/test_infrastrutture.py` (10): codici del DBSN, campione vero del WFS (`tests/campioni/igm_dbsn_wfs_rimini.json`:
+A14, SP31, Bologna–Ancona, aeroporto Fellini LIPR/RMI, stazione di Rimini, due tratti della Firenze–Roma di origine
+OpenStreetMap), estratto vero della pagina di download (`igm_dbsn_download_estratto.html`), fasce per le regole dello
+strato sostituito, elementi di origine OSM non ufficiali, sostituzione e ripiego, classe «idonea» contro «idonea da
+confermare», registro e allegati.

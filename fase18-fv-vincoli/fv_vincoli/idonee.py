@@ -110,7 +110,11 @@ def fonte_strato(e: dict, d_regole: dict, registro: dict) -> tuple[str, bool]:
     non ufficiale (prudenza)."""
     sid = e.get("strato")
     reg = registro.get(sid) or {}
-    testo = " ".join(str(x or "") for x in (e.get("fonte"), e.get("licenza"), reg.get("fonte"), reg.get("licenza")))
+    # (18/12/2026, L7) `fonte_ufficiale = true` nel registro (IGM, DBSN): la licenza ODbL da sola non basta a dire
+    # «OpenStreetMap»; conta la fonte, che l'esito cambia quando gli elementi vicini vengono da OpenStreetMap
+    campi = (e.get("fonte"), reg.get("fonte")) if reg.get("fonte_ufficiale") is True else \
+        (e.get("fonte"), e.get("licenza"), reg.get("fonte"), reg.get("licenza"))
+    testo = " ".join(str(x or "") for x in campi)
     lista = set((d_regole.get("fonti") or {}).get("non_ufficiali") or [])
     if sid in lista or _NON_UFFICIALE.search(testo):
         osm = re.search(r"openstreetmap|\bosm\b|odbl", testo, re.I)
@@ -152,7 +156,10 @@ def _esiti_ruolo(esiti: list[dict], cond: dict, ruoli: dict) -> list[dict]:
     """Esiti a cui si riferisce la condizione: per id (`strato`) o per `ruolo`. Un ruolo è un elenco di id esatti,
     prefissi con l'asterisco («paesaggio_142_*») e gruppi («gruppo:paesaggio»): valgono tutti gli strati trovati."""
     if cond.get("strato"):
-        return [e for e in esiti if e.get("strato") == cond["strato"]][:1]
+        # (18/12/2026, L7) se lo strato è stato sostituito da una fonte ufficiale nazionale (esito con `sostituisce`,
+        # es. «igm_autostrade» al posto di «autostrade»), la condizione legge l'esito che ne ha preso il posto
+        return ([e for e in esiti if e.get("strato") == cond["strato"]]
+                or [e for e in esiti if cond["strato"] in (e.get("sostituisce") or [])])[:1]
     nomi = ruoli.get(cond.get("ruolo"), [cond.get("ruolo")])
     out = []
     for e in esiti:

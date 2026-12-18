@@ -933,3 +933,36 @@ condizione = {}
 stato = "incerta"
 fonte = "https://www.cortecostituzionale.it/scheda-ricorso/2025/48"
 verificata = "2026-12-01"
+
+# ---- 18/12/2026, agente infrastrutture ----
+# L7: autostrade, strade, ferrovie e aeroporti dal DBSN dell'IGM (strati igm_*, registro). Le regole che citano
+# `strato = "autostrade" | "strade_principali" | "ferrovie" | "aeroporti"` NON cambiano: quando l'archivio IGM c'è,
+# l'esito IGM prende il posto di quello di OpenStreetMap e porta `sostituisce = [...]`; `_esiti_ruolo` legge allora
+# l'esito che ha preso il posto dello strato citato (stessi tipi, `fasce` calcolate anche per le distanze delle regole
+# dello strato sostituito). Con la fonte ufficiale (registro `fonte_ufficiale = true`) il criterio dell'autostrada
+# (affidabilità alta) può dare «idonea»; ferrovie, aree autostradali e aeroporti restano «da confermare» (affidabilità
+# media: conta la disponibilità del sito). Nuove qui solo le fasce del Codice della strada per le strade di tipo B e C,
+# che OpenStreetMap non permetteva di classificare.
+[[regola]]
+id = "naz_fascia_extraurbana_principale"
+codice = "DPR 495/1992 art. 26 c. 2 lett. b)"
+ambito = "nazionale"
+tipo = "informa"
+testo = "Fascia di rispetto stradale di 40 m dalle strade extraurbane principali (tipo B) fuori dai centri abitati: verificare con l'ente proprietario se i moduli vi sono ammessi; in fascia di rispetto niente attività libera."
+condizione = { strato = "igm_strade_principali", tipi = ["superstrada", "svincolo"], entro_m = 40 }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1992-12-16;495~art26!vig=2026-12-18"
+verificata = "2026-12-18"
+nota = "Classifica funzionale del DBSN dell'IGM (tipo B). La fascia vale fuori dai centri abitati (perimetro deliberato dal Comune, art. 4 del Codice della strada), che il DBSN non dà."
+
+[[regola]]
+id = "naz_fascia_extraurbana_secondaria"
+codice = "DPR 495/1992 art. 26 c. 2 lett. c)"
+ambito = "nazionale"
+tipo = "informa"
+testo = "Fascia di rispetto stradale di 30 m dalle strade extraurbane secondarie (tipo C) fuori dai centri abitati: verificare con l'ente proprietario (ANAS, Regione o Provincia) se i moduli vi sono ammessi."
+condizione = { strato = "igm_strade_principali", tipi = ["extraurbana_secondaria"], entro_m = 30 }
+stato = "vigente"
+fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1992-12-16;495~art26!vig=2026-12-18"
+verificata = "2026-12-18"
+nota = "Classifica funzionale del DBSN dell'IGM (tipo C), con la classifica amministrativa dalla sigla (SS, SR, SP) quando c'è. La fascia vale fuori dai centri abitati, il cui perimetro il DBSN non dà."

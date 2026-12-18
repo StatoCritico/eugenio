@@ -63,8 +63,51 @@ def stessa(a: str | None, b: str | None) -> bool:
 
 
 # ---------------------------------------------------------------------------------------------- sostituzioni
+def sostituzioni_nazionali(esiti: list[dict], strati: list[dict]) -> list[dict]:
+    """(18/12/2026, L7) `sostituisce` di uno strato SENZA `regione`: una fonte ufficiale nazionale che prende il posto di
+    una non ufficiale dello stesso tema in tutta Italia (IGM al posto di OpenStreetMap). Esito della fonte ufficiale
+    disponibile → gli esiti sostituiti si tolgono e l'esito lo dice (`sostituisce`, nota); non disponibile (archivio
+    non ancora costruito) → si toglie lui e restano gli strati di prima, con la nota del ripiego: un archivio nuovo che
+    manca non deve far diventare «incompleto» un controllo che prima era completo."""
+    naz = {s["id"]: s for s in strati if s.get("sostituisce") and not s.get("regione")}
+    if not naz:
+        return esiti
+    per_id = {s["id"]: s for s in strati}
+    presenti = {e.get("strato"): e for e in esiti}
+    via, note = set(), {}
+    for sid, s in naz.items():
+        e = presenti.get(sid)
+        sost = [x for x in s["sostituisce"] if x in presenti]
+        if e is None or not sost:
+            continue
+        if e.get("esito") == "non_disponibile":
+            via.add(sid)
+            for x in sost:
+                note[x] = f"Fonte ufficiale «{s.get('nome', sid)}» non ancora disponibile: si usa questo strato."
+        else:
+            via.update(sost)
+            note[sid] = ("Fonte ufficiale: prevale sugli strati " + ", ".join(f"«{per_id.get(x, {}).get('nome', x)}»"
+                                                                              for x in sost) + ".")
+            note[f"_{sid}"] = sost
+    out = []
+    for e in esiti:
+        sid = e.get("strato")
+        if sid in via:
+            continue
+        if sid in note:
+            e = dict(e)
+            base = (e.get("nota") or "").rstrip(" .")
+            e["nota"] = ((base + ". ") if base else "") + note[sid]
+            if f"_{sid}" in note:
+                e["sostituisce"] = note[f"_{sid}"]
+        out.append(e)
+    return out
+
+
 def applica(esiti: list[dict], strati: list[dict], ctx: dict) -> list[dict]:
-    """Filtra gli esiti secondo `regione` e `sostituisce` del registro (vedi il docstring del modulo)."""
+    """Filtra gli esiti secondo `regione` e `sostituisce` del registro (vedi il docstring del modulo); prima le
+    sostituzioni nazionali (`sostituisce` senza `regione`, 18/12/2026)."""
+    esiti = sostituzioni_nazionali(esiti, strati)
     per_id = {s["id"]: s for s in strati}
     try:                                   # i moduli regionali danno gli esiti di tutti i loro strati del registro
         tutti = {s["id"]: s for s in registro() if s.get("regione")}
