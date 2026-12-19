@@ -485,6 +485,9 @@ energia(durata, de, salto_m, *, mensili=None, q_progetto=None, r=None, rendiment
   quella del nodo (a parità la più vicina); vale se il rapporto delle aree è entro `rapporto_area_max` (2). Poi
   **scala per area**: Q_nodo = Q_cella × area_nodo / area_cella (media, mensili e curva). Se nessuna cella va bene si
   prova RiverATLAS (entro 5 km); se neanche quello va bene si usa la cella meno diversa con l'avviso «aggancio incerto».
+  Se entro 3 km non c'è nessuna cella EFAS e nessun tratto RiverATLAS (rii di testata: l'archivio ha solo celle con
+  almeno 10 km² a monte), si cerca la cella EFAS più simile fino a `raggio_esteso_km` (10 km) e si scala per area, con
+  l'avviso «aggancio incerto, da verificare» (19/12/2026, dopo le alternative senza portata sul Rio Rosta a Bardi).
   Sotto i 50 km² (`soglia_affidabile_km2`) c'è sempre l'avviso «portata del modello poco affidabile».
 - **Energia**: P = η·9,81·Q_progetto·H; Q_progetto = portata disponibile (naturale − DE) superata per 120 giorni;
   minimo tecnico 15 % di Q_progetto; energia = somma giorno per giorno sulla curva (interpolata fra i 37 punti);
@@ -689,7 +692,11 @@ come l'Allegato 4 della fase 18; righe `{controllo, rischio, fonte, norma, effet
 
 Classe (per lettura): un «esclude» → **non idonea**; un «condiziona», o un «non disponibile» in H2–H7 → **da
 verificare**; altrimenti **idonea speditiva**. Le alternative informative (C, E, F senza portata) non sono mai idonee
-speditive. Punteggio 0–100 solo per ordinare (potenza, ore equivalenti, penalità, bonus dello sbarramento).
+speditive. Punteggio 0–100 solo per ordinare, rifatto il 19/12/2026 (prima toglieva 15 punti per ogni «condiziona» e a
+Bardi dava 0 a quasi tutte): **potenza** fino a 50 punti in scala logaritmica fra P_min (0) e 5 MW, **ore equivalenti**
+fino a 20 (5.000 ore = pieno), **facilità autorizzativa** fino a 30 = 30 × (1 − ostacoli / 33), con ostacoli = 3 per ogni
+«condiziona», 1 per «da verificare», 0,5 per «dato non disponibile» (meno 3 se la presa è su uno sbarramento esistente);
+0 se un controllo esclude. Pesi in `regole.toml` [scouting.punteggio].
 Sfruttamento: potenza nota delle centrali nell'area, potenziale residuo delle alternative A, B, F non escluse, massimo
 potenziale (somma), indice = nota / massimo, copertura della regione.
 

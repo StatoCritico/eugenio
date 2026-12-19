@@ -54,7 +54,7 @@
   const st = {
     m: null, fonti: [], fonte: null, contesto: null, manuale: false, sposta: null, strati: null, righello: null, pronto: false,
     modo: "comune", area: null, gse: null, disegno: [], chiuso: false, comuni: new Map(), info: null,
-    esito: null, corpo: null, sel: null, appro: null, tabella: null, tipi: new Set(Object.keys(TIPI)), classe: "",
+    esito: null, corpo: null, sel: null, appro: null, tabella: null, tipi: new Set(Object.keys(TIPI)), classe: "", pot: "sopra",
     caricati: new Map(), letturaScelta: false, selDaCollegamento: null,
   };
   R.avvisoProva(document.querySelector(".pannello"));
@@ -333,7 +333,28 @@
     } catch (e) { messaggio("messaggio-analisi", `Scouting non riuscito: ${e.message}.`, true); }
     finally { bt.disabled = false; $("avanzamento").hidden = true; aggiornaCollegamento(); }
   }
-  const filtrate = () => (st.esito ? st.esito.alternative.filter((a) => st.tipi.has(String(a.tipo)) && (!st.classe || a.classe === st.classe)) : []);
+  // (19/12/2026, Paolo) schede per potenza sopra la tabella: «≥ P_min» (predefinita), «< P_min» e, se ce ne sono,
+  // «senza stima» (alternative senza portata o salto); la soglia è la potenza minima usata nell'analisi
+  const pMin = () => { const v = st.esito && st.esito.parametri ? +st.esito.parametri.P_min_kw : NaN; return Number.isFinite(v) ? v : PREDEFINITI.P_min_kw; };
+  const fasciaPot = (a) => (vuoto(a.potenza_kw) ? "ns" : +a.potenza_kw >= pMin() ? "sopra" : "sotto");
+  const filtrate = () => (st.esito ? st.esito.alternative.filter((a) => st.tipi.has(String(a.tipo)) && (!st.classe || a.classe === st.classe) && fasciaPot(a) === st.pot) : []);
+  // numeri accanto ai tipi: alternative di quel tipo nella scheda della potenza scelta
+  function contaTipi() {
+    document.querySelectorAll("#esiti .conta-tipo").forEach((e) => {
+      e.textContent = num(st.esito.alternative.filter((x) => x.tipo === e.dataset.tipo && fasciaPot(x) === st.pot).length);
+    });
+  }
+  function schedePotenza() {
+    const box = $("schede-potenza"); if (!box || !st.esito) return; box.innerHTML = "";
+    const tutte = st.esito.alternative, n = (k) => tutte.filter((a) => fasciaPot(a) === k).length, kw = num(pMin());
+    const voci = [["sopra", `≥ ${kw} kW`], ["sotto", `< ${kw} kW`]].concat(n("ns") ? [["ns", "potenza non stimata"]] : []);
+    for (const [k, t] of voci) {
+      const b = h("button", null, `${t} (${num(n(k))})`); b.type = "button"; b.setAttribute("role", "tab"); b.id = `scheda-pot-${k}`;
+      b.setAttribute("aria-selected", String(st.pot === k)); b.tabIndex = st.pot === k ? 0 : -1;
+      b.addEventListener("click", () => { st.pot = k; schedePotenza(); contaTipi(); tabella(); disegna(); aggiornaCollegamento(); });
+      box.appendChild(b);
+    }
+  }
   const motivi = (a) => (a.controlli || []).filter((c) => c.esito && c.esito !== "ok").map((c) => `${c.id} ${ESITI[c.esito] || c.esito}`).join(", ");
   function classeSpan(c) { const s = h("span", "classe-idro", c || "–"); s.style.background = COLORI_CLASSI[c] || "#757575"; return s; }
   function esiti() {
@@ -355,17 +376,22 @@
       s.appendChild(h("p", "aiuto", sf.nota || "Copertura: impianti localizzati dalle fonti aperte rispetto al numero di impianti idroelettrici della regione (Fonte: Terna S.p.A., solo elaborazione). Sotto il 70 % un tratto senza impianti noti è «da verificare», non «libero»."));
       box.appendChild(s);
     }
+    const sp = h("div", "schede schede-potenza"); sp.id = "schede-potenza"; sp.setAttribute("role", "tablist"); sp.setAttribute("aria-label", "Alternative per potenza");
+    box.appendChild(sp);
+    if (!["sopra", "sotto", "ns"].includes(st.pot) || (st.pot === "ns" && !d.alternative.some((a) => fasciaPot(a) === "ns"))) st.pot = "sopra";
+    schedePotenza();
     const f = h("div", "filtri-idro"); f.setAttribute("role", "group"); f.setAttribute("aria-label", "Filtra le alternative");
     for (const [k, n] of Object.entries(TIPI)) {
       const l = h("label", "casella"), c = h("input"); c.type = "checkbox"; c.checked = st.tipi.has(k); c.dataset.tipo = k;
       c.addEventListener("change", () => { if (c.checked) st.tipi.add(k); else st.tipi.delete(k); tabella(); disegna(); aggiornaCollegamento(); });
-      l.append(c, ` ${k} ${n} (${num(d.alternative.filter((x) => x.tipo === k).length)})`); f.appendChild(l);
+      const conta = h("span", "conta-tipo"); conta.dataset.tipo = k;
+      l.append(c, ` ${k} ${n} (`, conta, ")"); f.appendChild(l);
     }
     const sl = h("label", null, "Classe "), sc = h("select"); sc.id = "filtro-classe";
     for (const [v, t] of [["", "tutte"], ["idonea speditiva", "idonea speditiva"], ["da verificare", "da verificare"], ["non idonea", "non idonea"]]) { const o = h("option", null, t); o.value = v; sc.appendChild(o); }
     sc.value = st.classe; sc.addEventListener("change", () => { st.classe = sc.value; tabella(); disegna(); aggiornaCollegamento(); });
     sl.appendChild(sc); f.appendChild(sl);
-    box.appendChild(f);
+    box.appendChild(f); contaTipi();
     box.appendChild(h("p", "aiuto", "")).id = "conta-alternative";
     const leg = h("p", "aiuto legenda-codici");
     leg.append("Clic su una riga: motivi per esteso. Doppio clic (o Invio): sceglie l'alternativa. Codici: ");
@@ -431,7 +457,7 @@
       box.innerHTML = ""; box.appendChild(st.tabella.elemento);
     } else st.tabella.imposta(righe);
     st.tabella.evidenzia((r) => r.id === st.sel);
-    if ($("conta-alternative")) $("conta-alternative").textContent = `${num(righe.length)} di ${num(st.esito.alternative.length)} alternative mostrate (filtri per tipo e classe).`;
+    if ($("conta-alternative")) $("conta-alternative").textContent = `${num(righe.length)} di ${num(st.esito.alternative.length)} alternative mostrate (scheda della potenza e filtri per tipo e classe).`;
   }
   const altSel = () => (st.esito && st.sel ? st.esito.alternative.find((a) => a.id === st.sel) : null);
   // (19/12/2026, Paolo) scelta un'alternativa, un riquadro flottante offre di scendere alla scheda (con Approfondisci)
@@ -451,6 +477,8 @@
   }
   function scegli(id, silenzioso = false) {
     st.sel = id; st.appro = null;
+    const x = st.esito && st.esito.alternative.find((a) => a.id === id);
+    if (x && fasciaPot(x) !== st.pot) { st.pot = fasciaPot(x); schedePotenza(); contaTipi(); tabella(); }
     if (st.tabella) st.tabella.evidenzia((r) => r.id === id);
     scheda(); disegna(); aggiornaCollegamento();
     const a = altSel();
@@ -825,20 +853,21 @@
 
   // ================================================================== collegamento a questa simulazione
   // tipo=comune|cabina|fiume|poligono, comune=<ISTAT>, cod=<COD_AC> (solo il codice: il poligono si rilegge dal GSE),
-  // lin= / pol= vertici «lon,lat;lon,lat» (5 decimali, disegnati dall'utente), alt=<id>, tipi=ABF, classe=, calcolato=1;
+  // lin= / pol= vertici «lon,lat;lon,lat» (5 decimali, disegnati dall'utente), alt=<id>, tipi=ABF, classe=, pot=sotto|ns
+  // (scheda della potenza; senza = «≥ P_min»), calcolato=1;
   // i parametri con data-collegamento nei campi (lettura, hmin, pmin, eta, giorni, minimo, lmax, eco, costo, ricavo, fascia)
   function aggiornaCollegamento() { if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna(); }
   const vertici = (cs) => cs.map((c) => `${c[0]},${c[1]}`).join(";");
   const daVertici = (t) => String(t || "").split(";").map((x) => x.split(",").map(Number)).filter((c) => c.length === 2 && c.every(Number.isFinite));
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
-    chiavi: ["tipo", "comune", "cod", "lin", "pol", "alt", "tipi", "classe", "calcolato"], principali: ["tipo", "comune", "cod"], regione: false,
+    chiavi: ["tipo", "comune", "cod", "lin", "pol", "alt", "tipi", "classe", "pot", "calcolato"], principali: ["tipo", "comune", "cod"], regione: false,
     pronto: () => st.pronto,
     leggi: () => {
       if (!st.pronto) return null;
       const a = st.area;
       return { tipo: st.modo, comune: a && a.tipo === "comune" ? a.comune : null, cod: a && a.tipo === "cabina" ? a.cod_ac : null,
         lin: a && a.tipo === "fiume" ? vertici(a.linea.coordinates) : null, pol: a && a.tipo === "poligono" ? vertici(a.geometria.coordinates[0].slice(0, -1)) : null,
-        alt: st.sel, tipi: st.tipi.size === 6 ? null : [...st.tipi].sort().join("") || "-", classe: st.classe || null,
+        alt: st.sel, tipi: st.tipi.size === 6 ? null : [...st.tipi].sort().join("") || "-", classe: st.classe || null, pot: st.pot === "sopra" ? null : st.pot,
         calcolato: st.esito && !$("scarica-relazione").disabled ? "1" : null };
     },
     applica: async (q) => {
@@ -846,6 +875,7 @@
       if (tipo && ["comune", "cabina", "fiume", "poligono"].includes(tipo)) scegliModo(tipo);
       if (q.get("tipi")) st.tipi = new Set(q.get("tipi").split("").filter((x) => TIPI[x]));
       if (q.get("classe")) st.classe = q.get("classe");
+      if (["sotto", "ns"].includes(q.get("pot"))) st.pot = q.get("pot");
       st.selDaCollegamento = q.get("alt") || null;
       if (tipo === "comune" && q.get("comune")) { $("comune").value = q.get("comune"); await trovaComune(); }
       else if (tipo === "cabina" && q.get("cod")) { $("cod-ac").value = q.get("cod"); await trovaCabina(q.get("cod")); }

@@ -5,7 +5,7 @@
 > ombre e fotovoltaico, psicrometria e trattamento dell'aria con il clima orario del comune, indici dei prezzi
 > dell'energia, costi energetici della sanità. Sito in italiano; servizio
 > sperimentale. Ultimo aggiornamento:
-> 19/12/2026 (release v2026.12.19, sito ?v=20261219a: in Opportunità idroelettriche tabella delle alternative con i codici H1–H11, dettaglio con un clic, scelta con doppio clic). Prima,
+> 19/12/2026 (release v2026.12.19, sito ?v=20261219a: in Opportunità idroelettriche schede per potenza, punteggio rifatto, tabella delle alternative con i codici H1–H11, dettaglio con un clic, scelta con doppio clic). Prima,
 > 18/12/2026 (release v2026.12.18, sito ?v=20261218a: nuovo menu Rinnovabili e pagina sperimentale Rinnovabili › Opportunità idroelettriche, idro.html, rotte /api/idro/…). Prima,
 > 16/12/2026 b (release v2026.12.16b, sito ?v=20261216b: in Modelli 3D falde lette dal rilievo sugli isolati). Prima,
 > 16/12/2026 a (release v2026.12.16, sito ?v=20261216a: in Modelli 3D altezze e forme dei tetti dal DSM IRIDE dell'ASI spente; fonte_lidar iride_hrdem non più usata). Prima,

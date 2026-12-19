@@ -109,22 +109,38 @@ def test_scouting_alternative_e_approfondimento(browser, base):
     testo = pg.inner_text("#esiti")
     assert "Indice di sfruttamento" in testo and "Copertura dei dati sugli impianti" in testo and "Licenze e fonti" in testo
     righe = pg.locator("#tabella-alternative tbody tr:not(.riga-dettaglio)")
-    assert righe.count() == 12
-    # filtro per tipo: senza B restano le altre
+    # (19/12/2026) schede per potenza: «≥ 50 kW» (predefinita) e «< 50 kW»; insieme fanno tutte le alternative
+    sopra = pg.evaluate(f"{S}.st.esito.alternative.filter((a) => a.potenza_kw >= 50).length")
+    assert 0 < sopra < 12 and righe.count() == sopra
+    assert "≥ 50 kW" in pg.inner_text("#scheda-pot-sopra") and pg.get_attribute("#scheda-pot-sopra", "aria-selected") == "true"
+    pg.click("#scheda-pot-sotto")
+    assert righe.count() == 12 - sopra and "pot=sotto" in pg.evaluate("location.search")
+    nb = pg.evaluate(f"{S}.st.esito.alternative.filter((a) => a.tipo === 'B' && a.potenza_kw < 50).length")
+    assert pg.inner_text(".conta-tipo[data-tipo='B']") == str(nb)            # conteggi dei tipi nella scheda scelta
+    pg.click("#scheda-pot-sopra")
+    assert righe.count() == sopra
+    # filtro per tipo: senza B restano le altre (nella scheda scelta)
     pg.locator(".filtri-idro input[data-tipo='B']").uncheck()
-    assert righe.count() == 12 - pg.evaluate(f"{S}.st.esito.alternative.filter((a) => a.tipo === 'B').length")
+    assert righe.count() == sopra - pg.evaluate(f"{S}.st.esito.alternative.filter((a) => a.tipo === 'B' && a.potenza_kw >= 50).length")
     pg.locator(".filtri-idro input[data-tipo='B']").check()
     pg.select_option("#filtro-classe", "non idonea")
-    assert righe.count() == 3
+    assert righe.count() == pg.evaluate(f"{S}.st.esito.alternative.filter((a) => a.classe === 'non idonea' && a.potenza_kw >= 50).length")
     pg.select_option("#filtro-classe", "")
+    # la scelta di un'alternativa dell'altra scheda (es. dalla mappa) porta su quella scheda
+    piccola = pg.evaluate(f"{S}.st.esito.alternative.find((a) => a.potenza_kw < 50).id")
+    pg.evaluate(f"{S}.scegli('{piccola}')")
+    assert pg.get_attribute("#scheda-pot-sotto", "aria-selected") == "true"
+    pg.click("#avviso-scelta .chiudi")
+    pg.click("#scheda-pot-sopra")
     # numeri col punto delle migliaia
     assert re.search(r"\d\.\d{3}", pg.inner_text("#tabella-alternative"))
     # (19/12/2026) colonna dei motivi compatta: solo i codici; un clic apre e chiude il dettaglio, il doppio clic sceglie
     assert pg.locator("#tabella-alternative td.colonna-codici .codice-h").count() >= 12
     dett = pg.locator("#tabella-alternative tr.riga-dettaglio")
+    prima = pg.evaluate(f"{S}.st.sel")
     righe.first.click()
     assert dett.count() == 1 and " – " in dett.first.inner_text()
-    assert "Scegli un'alternativa" in pg.inner_text("#scheda-alternativa")       # il clic semplice non sceglie
+    assert pg.evaluate(f"{S}.st.sel") == prima                                # il clic semplice non sceglie
     righe.first.click()
     assert dett.count() == 0
     righe.first.dblclick()
@@ -146,7 +162,7 @@ def test_scouting_alternative_e_approfondimento(browser, base):
     assert pg.locator("#approfondimento .grafico-apri").count() >= 3            # pulsante ↗ dei grafici
     # alternative sulla mappa
     n = pg.evaluate(f"{S}.st.m.getSource('idro-alt').serialize().data.features.length")
-    assert n == 24
+    assert n == 2 * sopra                                                   # solo la scheda scelta, presa e tracciato
     url = pg.evaluate("location.search")
     assert "tipo=comune" in url and "comune=034002" in url and "alt=" in url
     pg.evaluate(f"() => {{ const s = {S}.st; s.m.fitBounds([[9.62, 44.55], [9.82, 44.70]], {{ duration: 0 }}); }}")
