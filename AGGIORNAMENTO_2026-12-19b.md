@@ -48,7 +48,7 @@ fase 5 69 + 9 nel browser.
    ~/energia/fase4-server/aggiorna_da_github.sh
    ```
    Atteso: `Release v2026.12.19b installata`, `Sito aggiornato a ?v=20261219b`.
-4. **[Server] Impianti con Arpae** (2–5 minuti; stesse fonti di ieri più Arpae):
+4. **[Server] Impianti con Arpae e RSE** (2–5 minuti; stesse fonti di ieri più Arpae e RSE):
    ```bash
    sudo chown -R ubuntu:ubuntu /srv/energia/dati/idro && cd ~/energia/fase19-idroelettrico && .venv/bin/python -m idro impianti --arpae-er scarica --rse scarica --jrc scarica --gem-archivio /srv/energia/dati/fv_vincoli/gem_impianti.sqlite --osm /srv/lavoro/idro_tmp/fonti/osm_idro.json --iarhp /srv/lavoro/idro_tmp/fonti/iarhp --polimi /srv/lavoro/idro_tmp/fonti/polimi --regioni /srv/lavoro/idro_tmp/fonti/Reg01012026_g/Reg01012026_g_WGS84.shp > /srv/lavoro/idro_tmp/impianti.json 2> /srv/lavoro/idro_tmp/impianti.log; grep -E "arpae_er|rse:|ERROR|Traceback" /srv/lavoro/idro_tmp/impianti.log; .venv/bin/python -m idro impianti-copertura 2>/dev/null | python3 -c "import json,sys; [print(r['regione'], r['localizzati'], '/', r['terna'], r['sufficiente']) for r in json.load(sys.stdin)]"
    ```
