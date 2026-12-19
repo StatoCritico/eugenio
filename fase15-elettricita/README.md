@@ -357,6 +357,11 @@ python -m elettricita.carichi costruisci <archivio> <uscita> --entsoe <archivio_
   non risponde ancora resta senza file, finisce in `falliti` e si riprova al giro dopo, senza fermare gli altri mesi. Il
   giro si ferma solo con il token rifiutato (401, `TokenRifiutato`) o dopo 10 richieste fallite di fila (`MAX_FALLITI`):
   in quei casi il worker manda l'email; i mesi falliti da soli vanno solo nel registro.
+- **Tempo scaduto nella lettura (19/12/2026)**: `TimeoutError`, connessioni interrotte e risposte troncate
+  (`http.client.HTTPException`) non sono `URLError`: prima uscivano dal giro e mandavano l'email «ENTSO-E: produzione
+  per zona non scaricata» (06:37 del 19/12). Ora si riprovano come gli altri errori di rete e, se non passano, il mese
+  va fra i `falliti` e si riprova il giorno dopo, senza email; l'email resta solo per il token rifiutato o per troppe
+  richieste fallite di fila.
 - Worker (fase 4): `entsoe()` gira dentro il lavoro `terna-api`, ogni giorno (dal 10/12/2026 anche i flussi A11, vedi
   sotto); poi `carichi` passa l'archivio a `costruisci_carichi`. Prove: `tests/test_entsoe.py` (XML finti, niente rete).
 

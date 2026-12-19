@@ -127,3 +127,41 @@ def test_599_si_riprova(monkeypatch):
     monkeypatch.setattr(E.urllib.request, "urlopen", apri)
     monkeypatch.setattr(E.time, "sleep", lambda s: None)
     assert len(E.scarica_mese("t", "SICI", 2022, 1)) == 2 and len(chiamate) == 2
+
+
+def test_tempo_scaduto_nella_lettura_si_riprova_e_poi_mese_fallito(tmp_path, monkeypatch):
+    """(19/12/2026) Email delle 06:37 del 19/12 «TimeoutError: The read operation timed out»: il tempo scaduto durante
+    la lettura (e connessioni interrotte, risposte troncate) si riprova; se non passa il mese va fra i «falliti» e il giro
+    continua con gli altri mesi, senza eccezioni verso il worker (quindi senza email)."""
+    import http.client
+    import io
+    chiamate = []
+
+    class Lento:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): raise TimeoutError("The read operation timed out")
+
+    def apri(req, timeout):
+        chiamate.append(1)
+        if len(chiamate) == 1:
+            return Lento()
+        return io.BytesIO(_doc(_ts("B16", [1, 2])))
+    monkeypatch.setattr(E.urllib.request, "urlopen", apri)
+    monkeypatch.setattr(E.time, "sleep", lambda s: None)
+    assert len(E.scarica_mese("t", "SICI", 2022, 1)) == 2 and len(chiamate) == 2
+
+    for errore in (TimeoutError("lento"), ConnectionResetError("reset"), http.client.IncompleteRead(b"")):
+        def sempre(req, timeout, errore=errore):
+            raise errore
+        monkeypatch.setattr(E.urllib.request, "urlopen", sempre)
+        with pytest.raises(E.ErroreEntsoe):
+            E.scarica_mese("t", "SICI", 2022, 1)
+
+    def finto(token, zona, a, m):
+        if (zona, a, m) == ("SICI", 2022, 1):
+            raise E.ErroreEntsoe("ENTSO-E non ha risposto in tempo per produzione 2022-01 (TimeoutError)")
+        return []
+    monkeypatch.setattr(E, "scarica_mese", finto)
+    es = E.scarica(tmp_path, [(2022, 1), (2022, 2)], "t")
+    assert any("SICI 2022-01" in f for f in es["falliti"]) and es["interrotto"] is False
