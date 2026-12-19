@@ -6,9 +6,18 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-12-18T12:00:00Z</updated>
+  <updated>2026-12-19T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
+  <entry>
+    <title>19 dicembre 2026 – Opportunità idroelettriche: tabella delle alternative più compatta</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261219</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261219"/>
+    <updated>2026-12-19T12:00:00Z</updated>
+    <summary>Opportunità idroelettriche: tabella delle alternative più compatta</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Rinnovabili › Opportunità idroelettriche: nella tabella delle alternative i motivi sono codici H1–H11 colorati per esito; un clic su una riga mostra i motivi per esteso, un doppio clic (o Invio) sceglie l&amp;#x27;alternativa.&lt;/li&gt;&lt;li&gt;Scelta un&amp;#x27;alternativa, un riquadro in basso offre di scendere alla sua scheda, dove ci sono i dettagli e il pulsante «Approfondisci».&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <title>18 dicembre 2026 – Rinnovabili: opportunità idroelettriche</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261218</id>

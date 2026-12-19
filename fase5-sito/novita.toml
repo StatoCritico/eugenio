@@ -21,6 +21,15 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-19"
+versione = "20261219a"
+titolo = "Opportunità idroelettriche: tabella delle alternative più compatta"
+migliorato = [
+  "Rinnovabili › Opportunità idroelettriche: nella tabella delle alternative i motivi sono codici H1–H11 colorati per esito; un clic su una riga mostra i motivi per esteso, un doppio clic (o Invio) sceglie l'alternativa.",
+  "Scelta un'alternativa, un riquadro in basso offre di scendere alla sua scheda, dove ci sono i dettagli e il pulsante «Approfondisci».",
+]
+
+[[voce]]
 data = "2026-12-18"
 versione = "20261218a"
 titolo = "Rinnovabili: opportunità idroelettriche"

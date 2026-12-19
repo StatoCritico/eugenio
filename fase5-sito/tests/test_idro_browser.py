@@ -108,7 +108,7 @@ def test_scouting_alternative_e_approfondimento(browser, base):
     assert "Scouting rimasti in quest'ora: 9 di 10" in pg.inner_text("#valutazioni-rimaste")
     testo = pg.inner_text("#esiti")
     assert "Indice di sfruttamento" in testo and "Copertura dei dati sugli impianti" in testo and "Licenze e fonti" in testo
-    righe = pg.locator("#tabella-alternative tbody tr")
+    righe = pg.locator("#tabella-alternative tbody tr:not(.riga-dettaglio)")
     assert righe.count() == 12
     # filtro per tipo: senza B restano le altre
     pg.locator(".filtri-idro input[data-tipo='B']").uncheck()
@@ -119,8 +119,25 @@ def test_scouting_alternative_e_approfondimento(browser, base):
     pg.select_option("#filtro-classe", "")
     # numeri col punto delle migliaia
     assert re.search(r"\d\.\d{3}", pg.inner_text("#tabella-alternative"))
+    # (19/12/2026) colonna dei motivi compatta: solo i codici; un clic apre e chiude il dettaglio, il doppio clic sceglie
+    assert pg.locator("#tabella-alternative td.colonna-codici .codice-h").count() >= 12
+    dett = pg.locator("#tabella-alternative tr.riga-dettaglio")
     righe.first.click()
+    assert dett.count() == 1 and " – " in dett.first.inner_text()
+    assert "Scegli un'alternativa" in pg.inner_text("#scheda-alternativa")       # il clic semplice non sceglie
+    righe.first.click()
+    assert dett.count() == 0
+    righe.first.dblclick()
     assert "Controlli H1–H11" in pg.inner_text("#scheda-alternativa")
+    assert pg.locator("#avviso-scelta").is_visible() and "Vai alla scheda" in pg.inner_text("#avviso-scelta")
+    pg.click("#avviso-scelta .bottone")
+    assert pg.locator("#avviso-scelta").count() == 0
+    # dal dettaglio, il pulsante «Scegli e apri la scheda» (per il telefono, senza doppio clic)
+    id2 = righe.nth(1).locator("td").first.inner_text().strip()
+    righe.nth(1).click()
+    righe.nth(1).locator("xpath=following-sibling::tr[1]").locator("button").click()
+    assert pg.evaluate(f"{S}.st.sel") == id2
+    righe.first.dblclick()
     pg.click("#approfondisci")
     pg.wait_for_function("document.querySelector('#grafico-profilo svg') && document.querySelector('#grafico-durata svg')", timeout=20000)
     ap = pg.inner_text("#approfondimento")

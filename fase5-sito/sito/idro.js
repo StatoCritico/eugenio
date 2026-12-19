@@ -35,6 +35,11 @@
   const COLORI_IMPIANTI = { impianti: "#00897b", impianti_osm: "#8e24aa", canali_osm: "#0097a7" };
   const TIPI = { A: "salto esistente", B: "derivazione", C: "canale", D: "acquedotto", E: "rifacimento", F: "mulino" };
   const ESITI = { ok: "ok", segnala: "da verificare", condiziona: "condiziona", esclude: "esclude", non_disponibile: "dato non disponibile" };
+  // nomi dei controlli (gli stessi di fase19 idro/scouting.py NOMI_CONTROLLI): titolo dei codici compatti nella tabella
+  const NOMI_H = { H1: "Salto e lunghezza", H2: "Portata e potenza minima", H3: "Tratto già sotteso o impianto vicino", H4: "Stato del corpo idrico (ERA)",
+    H5: "Aree non idonee e condizioni regionali", H6: "Natura 2000, parchi e riserve", H7: "Paesaggio, beni culturali e PAI", H8: "Sbarramento esistente",
+    H9: "Regime amministrativo", H10: "Rete elettrica", H11: "Accesso" };
+  const ORDINE_ESITI = ["esclude", "condiziona", "segnala", "non_disponibile"];
   const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const PREDEFINITI = { H_min_m: 5, P_min_kw: 50, rendimento: 0.8, giorni_progetto: 120, minimo_tecnico: 0.15, L_max_m: 2000, lettura: "prudente" };
   const CAMPI_PAR = { H_min_m: "par-hmin", P_min_kw: "par-pmin", rendimento: "par-eta", giorni_progetto: "par-giorni", minimo_tecnico: "par-minimo", L_max_m: "par-lmax" };
@@ -362,6 +367,12 @@
     sl.appendChild(sc); f.appendChild(sl);
     box.appendChild(f);
     box.appendChild(h("p", "aiuto", "")).id = "conta-alternative";
+    const leg = h("p", "aiuto legenda-codici");
+    leg.append("Clic su una riga: motivi per esteso. Doppio clic (o Invio): sceglie l'alternativa. Codici: ");
+    [["esclude", "esclude"], ["condiziona", "condiziona"], ["segnala", "da verificare"], ["non_disponibile", "dato non disponibile"]]
+      .forEach(([k, t]) => { leg.appendChild(h("span", `codice-h esito-${k}`, t)); leg.append(" "); });
+    leg.append(`– ${Object.entries(NOMI_H).map(([k, v]) => `${k} ${v.toLowerCase()}`).join("; ")}.`);
+    box.appendChild(leg);
     const tb = h("div", "tabella-scorre"); tb.id = "tabella-alternative"; box.appendChild(tb);
     st.tabella = null; tabella();
     const sch = h("div"); sch.id = "scheda-alternativa"; box.appendChild(sch);
@@ -377,19 +388,45 @@
     box.appendChild(h("p", "aiuto", d.avvertenza || ""));
     scheda();
   }
+  // (19/12/2026, Paolo) colonna «Motivi» compatta: solo i codici dei controlli non «ok», colorati per esito; il testo per
+  // esteso si apre con un clic sulla riga, il doppio clic (o Invio) sceglie l'alternativa
+  const nonOk = (a) => (a.controlli || []).filter((c) => c.esito && c.esito !== "ok")
+    .sort((x, y) => ORDINE_ESITI.indexOf(x.esito) - ORDINE_ESITI.indexOf(y.esito) || (+x.id.slice(1)) - (+y.id.slice(1)));
+  function codici(a) {
+    const box = h("span", "codici-h");
+    nonOk(a).forEach((c) => { const s = h("span", `codice-h esito-${c.esito}`, c.id); s.title = `${c.id} ${NOMI_H[c.id] || ""}: ${ESITI[c.esito] || c.esito}`; box.appendChild(s); });
+    if (!box.childNodes.length) box.appendChild(h("span", "codice-h esito-ok", "tutti ok"));
+    return box;
+  }
+  function dettaglioRiga(r) {
+    const a = st.esito && st.esito.alternative.find((x) => x.id === r.id); const d = h("div", "dettaglio-alternativa");
+    if (!a) return d;
+    const ul = h("ul");
+    nonOk(a).forEach((c) => {
+      const li = h("li"); li.appendChild(h("span", `codice-h esito-${c.esito}`, c.id));
+      li.append(` ${NOMI_H[c.id] || ""} – ${ESITI[c.esito] || c.esito}: ${c.motivo || ""}${c.fonte ? ` (${c.fonte})` : ""}`); ul.appendChild(li);
+    });
+    if (!ul.childNodes.length) ul.appendChild(h("li", null, "Tutti i controlli H1–H11 sono «ok»."));
+    d.appendChild(ul);
+    const b = h("button", "bottone piccolo", "Scegli e apri la scheda"); b.type = "button";
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); scegli(a.id); vaiAllaScheda(); });
+    d.appendChild(b);
+    return d;
+  }
   function tabella() {
     const box = $("tabella-alternative"); if (!box) return;
     const righe = filtrate().map((a) => ({ id: a.id, tipo: `${a.tipo} ${TIPI[a.tipo] || ""}`, fiume: a.fiume || "–", salto_m: a.salto_m, q_media: a.q_media, potenza_kw: a.potenza_kw,
-      energia_mwh: a.energia_mwh, classe: a.classe || "–", motivi: motivi(a), punteggio: a.punteggio }));
+      energia_mwh: a.energia_mwh, classe: a.classe || "–", motivi: motivi(a), punteggio: a.punteggio, _a: a }));
     if (!T) { box.innerHTML = ""; box.appendChild(R.tabella(["Id", "Tipo", "Corso d'acqua", "Salto m", "kW", "MWh/anno", "Classe"], righe.map((r) => [r.id, r.tipo, r.fiume, num(r.salto_m, 1), num(r.potenza_kw), num(r.energia_mwh), r.classe]))); return; }
     if (!st.tabella) {
       st.tabella = T.crea({
         colonne: [{ chiave: "id", titolo: "Id" }, { chiave: "tipo", titolo: "Tipo" }, { chiave: "fiume", titolo: "Corso d'acqua", classe: "solo-largo" },
           { chiave: "salto_m", titolo: "Salto (m)", tipo: "numero", formato: (v) => num(v, 1) }, { chiave: "q_media", titolo: "Q media (m³/s)", tipo: "numero", formato: (v) => num(v, 3), classe: "solo-largo" },
           { chiave: "potenza_kw", titolo: "Potenza (kW)", tipo: "numero", formato: (v) => num(v) }, { chiave: "energia_mwh", titolo: "Energia (MWh/anno)", tipo: "numero", formato: (v) => num(v) },
-          { chiave: "classe", titolo: "Classe" }, { chiave: "motivi", titolo: "Motivi", classe: "solo-largo" }, { chiave: "punteggio", titolo: "Punteggio", tipo: "numero", formato: (v) => num(v) }],
-        righe, didascalia: "Alternative dello scouting: clic su una riga per la scheda", ordine: { chiave: "punteggio", verso: "desc" },
-        suRiga: (r) => scegli(r.id),
+          { chiave: "classe", titolo: "Classe" }, { chiave: "motivi", titolo: "Motivi", classe: "solo-largo colonna-codici", formato: (v, r) => codici(r._a) },
+          { chiave: "punteggio", titolo: "Punteggio", tipo: "numero", formato: (v) => num(v) }],
+        righe, didascalia: "Alternative dello scouting: clic su una riga per i motivi, doppio clic per sceglierla", ordine: { chiave: "punteggio", verso: "desc" },
+        chiave: (r) => r.id, dettaglio: dettaglioRiga, suDoppioClic: (r) => scegli(r.id),
       });
       box.innerHTML = ""; box.appendChild(st.tabella.elemento);
     } else st.tabella.imposta(righe);
@@ -397,11 +434,27 @@
     if ($("conta-alternative")) $("conta-alternative").textContent = `${num(righe.length)} di ${num(st.esito.alternative.length)} alternative mostrate (filtri per tipo e classe).`;
   }
   const altSel = () => (st.esito && st.sel ? st.esito.alternative.find((a) => a.id === st.sel) : null);
+  // (19/12/2026, Paolo) scelta un'alternativa, un riquadro flottante offre di scendere alla scheda (con Approfondisci)
+  function vaiAllaScheda() {
+    const box = $("scheda-alternativa"); if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
+    chiudiAvvisoScelta();
+  }
+  function chiudiAvvisoScelta() { const t = $("avviso-scelta"); if (t) t.remove(); clearTimeout(st.timerAvviso); }
+  function avvisoScelta(a) {
+    chiudiAvvisoScelta();
+    const t = h("div", "avviso-scelta"); t.id = "avviso-scelta"; t.setAttribute("role", "status");
+    const testo = h("span", null, `Alternativa ${a.id} scelta (${TIPI[a.tipo] || a.tipo}, ${a.classe || "–"}).`);
+    const vai = h("button", "bottone piccolo", "Vai alla scheda ↓"); vai.type = "button"; vai.addEventListener("click", vaiAllaScheda);
+    const x = h("button", "chiudi", "×"); x.type = "button"; x.setAttribute("aria-label", "Chiudi"); x.addEventListener("click", chiudiAvvisoScelta);
+    t.append(testo, vai, x); document.body.appendChild(t);
+    st.timerAvviso = setTimeout(chiudiAvvisoScelta, 10000);
+  }
   function scegli(id, silenzioso = false) {
     st.sel = id; st.appro = null;
     if (st.tabella) st.tabella.evidenzia((r) => r.id === id);
     scheda(); disegna(); aggiornaCollegamento();
     const a = altSel();
+    if (a && !silenzioso) avvisoScelta(a);
     if (a && st.m && !silenzioso) { const c = a.tracciato ? riquadro(a.tracciato) : [...a.presa, ...a.presa]; st.m.fitBounds([[c[0], c[1]], [c[2], c[3]]], { padding: 80, maxZoom: 15, duration: 300 }); }
   }
   function scheda() {
@@ -829,5 +882,5 @@
     if (st.info && st.info.area_max_km2) $("nota-area-max").textContent = `${num(st.info.area_max_km2)} km²`;
   })();
   mappa().catch((e) => messaggio("messaggio-dettaglio", `Mappa non disponibile: ${e.message}`, true)).finally(() => { st.pronto = true; });
-  window.EUGENIO_IDRO = { st, analizza, corpo, scegli, approfondisci, trovaComune, trovaCabina };
+  window.EUGENIO_IDRO = { st, analizza, corpo, scegli, approfondisci, trovaComune, trovaCabina, vaiAllaScheda };
 })();
