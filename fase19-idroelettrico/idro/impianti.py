@@ -96,7 +96,7 @@ ATTRIBUZIONI = {
     "atlaimpianti": "GSE S.p.A., Atlaimpianti (riproduzione ammessa citando la fonte)",
     "rse": "Elaborazione di Ricerca sul Sistema Energetico – RSE S.p.A., Atlante Integrato, «Localizzazione degli "
            "impianti idroelettrici» (dati al 31/12/2024), CC BY 4.0 (https://atlanteintegrato.rse-web.it)",
-    "arpae_er": "Arpae Emilia-Romagna – Osservatorio energia, «ENERGIA: Impianti idroelettrici» (impianti e derivazioni, "
+    "arpae_er": "Arpae Emilia-Romagna – Osservatorio energia, «ENERGIA: Impianti idroelettrici» (impianti, derivazioni e condotte, "
                 "servizio ENERGIAImpianti di servizi-gis.arpae.it), CC BY 4.0",
 }
 MODIFICHE = ("dati modificati da EuGEnio: tipi tradotti, posizioni approssimate segnate, doppioni fra le fonti fusi "
@@ -310,7 +310,11 @@ class Regioni:
 # 162,9 MW di potenza nominale di concessione) e 281 derivazioni. Non si tengono TITOLARE degli impianti né NOME delle
 # derivazioni (spesso il nome del titolare, anche ditte individuali): il nome dell'elemento è l'impianto o la località.
 ARPAE_ER_URL = "https://servizi-gis.arpae.it/server/rest/services/Geoportal/ENERGIAImpianti/MapServer"
-ARPAE_ER_STRATI = {"impianti": 6, "derivazioni": 8}
+ARPAE_ER_STRATI = {"impianti": 6, "derivazioni": 8, "condotte": 7}
+# (19/12) Strato 7 «Condotte» (254 linee, 253 con il codice pratica): il percorso dell'acqua dalla presa alla centrale.
+# Si tiene sulla presa della stessa pratica (`condotta`: coordinate semplificate a ~5 m, `condotta_m`); il campo NOME
+# (titolare) non si tiene.
+CONDOTTA_TOLLERANZA_GRADI = 0.00005
 
 
 def scarica_arpae_er(dest: Path, url: str = ARPAE_ER_URL) -> Path:
@@ -389,8 +393,47 @@ def leggi_arpae_er(file: Path) -> list[dict]:
             stato_concessione=_testo(a.get("STATO")).lower() or None,
             scadenza=dt.datetime.fromtimestamp(scad / 1000, dt.timezone.utc).date().isoformat() if scad else None,
             posizione="esatta", licenza=LICENZA_CC, tabella="Arpae ENERGIAImpianti:8"))
+    _condotte_arpae(out, (d.get("condotte") or {}).get("features") or [])
     log.info("arpae_er: %s", dict(Counter(e["tipo"] for e in out)))
     return out
+
+
+def _lunghezza_m(coords) -> float:
+    """Lunghezza in metri di una linea [lon, lat] (approssimazione locale, errore trascurabile su qualche km)."""
+    tot = 0.0
+    for (x1, y1), (x2, y2) in zip(coords, coords[1:]):
+        k = math.cos(math.radians((y1 + y2) / 2))
+        tot += math.hypot((x2 - x1) * k, y2 - y1) * 111_195.0
+    return tot
+
+
+def _condotte_arpae(elementi: list[dict], condotte: list[dict]) -> int:
+    """Mette ogni condotta (strato 7) sulla presa con lo stesso codice pratica: se la pratica ha più prese, su quella più
+    vicina all'inizio della condotta. Le condotte di una pratica si sommano in `condotta_m`; `condotta` è una
+    MultiLineString semplificata. Restituisce quante condotte sono state agganciate."""
+    prese = defaultdict(list)
+    for e in elementi:
+        if e["tipo"] == "presa" and e["attributi"].get("pratica"):
+            prese[e["attributi"]["pratica"]].append(e)
+    n = 0
+    for f in condotte:
+        a, g = f.get("attributes") or {}, f.get("geometry") or {}
+        cand = prese.get(_pratica(a.get("PROC")))
+        parti = [[(float(x), float(y)) for x, y, *_ in path] for path in g.get("paths") or [] if len(path) >= 2]
+        if not cand or not parti:
+            continue
+        x0, y0 = parti[0][0]
+        p = min(cand, key=lambda e: (e["lon"] - x0) ** 2 + (e["lat"] - y0) ** 2)
+        at = p["attributi"]
+        for parte in parti:
+            ls = shapely.LineString(parte).simplify(CONDOTTA_TOLLERANZA_GRADI)
+            at.setdefault("condotta", []).append([[round(x, 6), round(y, 6)] for x, y in ls.coords])
+            at["condotta_m"] = round(at.get("condotta_m", 0.0) + _lunghezza_m(parte), 1)
+        if _testo(a.get("STATO")):
+            at.setdefault("stato_condotta", _testo(a.get("STATO")).lower())
+        n += 1
+    log.info("arpae_er: %d condotte agganciate su %d", n, len(condotte))
+    return n
 
 
 # ------------------------------------------------------------------------------------------------- RSE
@@ -1558,6 +1601,10 @@ def sottesi(archivio: Path, rete, bbox, par: dict | None = None) -> list[dict]:
                 if r:
                     r["presa_da"] = y.get("chiave")
                     out.append(r)
+                if y.get("condotta"):
+                    out.append({"impianto": x.get("chiave"), "nome": x.get("nome", ""), "fonte": y.get("fonte"),
+                                "stato": "condotta", "presa_da": y.get("chiave"), "lunghezza_m": y.get("condotta_m"),
+                                "tracciato": {"type": "MultiLineString", "coordinates": y["condotta"]}})
         else:
             r = tratto_sotteso(rete, x, par=par)
             if r:

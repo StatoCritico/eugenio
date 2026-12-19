@@ -673,7 +673,9 @@
     m.addLayer({ id: "idro-s-rete", type: "line", source: "idro-s-rete", layout: { visibility: "none" }, paint: { "line-color": COLORE_RETE,
       "line-width": ["interpolate", ["linear"], ["ln", ["+", 1, ["coalesce", ["get", "area_km2"], 2]]], 1, 0.8, 7, 5] } });
     m.addLayer({ id: "idro-s-canali_osm", type: "line", source: "idro-s-canali_osm", layout: { visibility: "none" }, paint: { "line-color": COLORI_IMPIANTI.canali_osm, "line-width": 2, "line-dasharray": [2, 1] } });
-    m.addLayer({ id: "idro-s-sottesi", type: "line", source: "idro-s-sottesi", layout: { visibility: "none" }, paint: { "line-color": COLORE_SOTTESI, "line-width": 4, "line-opacity": 0.75 } });
+    m.addLayer({ id: "idro-s-sottesi", type: "line", source: "idro-s-sottesi", filter: ["!=", ["get", "condotta"], true], layout: { visibility: "none" }, paint: { "line-color": COLORE_SOTTESI, "line-width": 4, "line-opacity": 0.75 } });
+    // condotte forzate delle centrali (dove la fonte le pubblica): stesso colore, tratteggio sottile
+    m.addLayer({ id: "idro-s-condotte", type: "line", source: "idro-s-sottesi", filter: ["==", ["get", "condotta"], true], layout: { visibility: "none" }, paint: { "line-color": COLORE_SOTTESI, "line-width": 2, "line-dasharray": [1.5, 1.5] } });
     for (const id of ["impianti", "impianti_osm"]) m.addLayer({ id: `idro-s-${id}`, type: "circle", source: `idro-s-${id}`, layout: { visibility: "none" }, paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3.5, 14, 7], "circle-color": COLORI_IMPIANTI[id], "circle-stroke-color": "#fff", "circle-stroke-width": 1.2 } });
     m.addSource("idro-alt", { type: "geojson", data: vuota() });
@@ -688,14 +690,15 @@
     m.addSource("idro-disegno", { type: "geojson", data: vuota() });
     m.addLayer({ id: "idro-disegno-linea", type: "line", source: "idro-disegno", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": COLORE_DISEGNO, "line-width": 2.5, "line-dasharray": [2, 1] } });
     m.addLayer({ id: "idro-disegno-punti", type: "circle", source: "idro-disegno", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 5, "circle-color": COLORE_DISEGNO, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
-    R.suggerimento(m, () => ["idro-alt-presa", "idro-alt-linea", "idro-s-impianti", "idro-s-impianti_osm", "idro-s-rete", "idro-s-canali_osm", "idro-s-sottesi", "idro-cabina"], (f) => {
+    R.suggerimento(m, () => ["idro-alt-presa", "idro-alt-linea", "idro-s-impianti", "idro-s-impianti_osm", "idro-s-rete", "idro-s-canali_osm", "idro-s-sottesi", "idro-s-condotte", "idro-cabina"], (f) => {
       const p = f.properties || {};
       if (f.layer.id.startsWith("idro-alt")) return { titolo: `Alternativa ${p.id}`, righe: [`${TIPI[p.tipo] || p.tipo}, classe ${p.classe}`, `salto ${num(+p.salto_m, 1)} m, ${kw(+p.potenza_kw)}`] };
       if (f.layer.id === "idro-s-rete") return { titolo: p.nome || "corso d'acqua senza nome", righe: [`area drenata ${num(+p.area_km2, 1)} km²`, "Rete EuGEnio da HR-DTM-5m (CC BY 4.0)"], cursore: false };
+      if (f.layer.id === "idro-s-condotte") return { titolo: "Condotta", righe: [p.impianto || "", p.lunghezza_m ? `${num(+p.lunghezza_m, 0)} m` : ""].filter(Boolean), cursore: false };
       if (f.layer.id === "idro-s-sottesi") return { titolo: "Tratto sotteso", righe: [p.impianto || "", p.stato || ""], cursore: false };
       if (f.layer.id === "idro-s-canali_osm") return { titolo: p.nome || "Canale", righe: ["© contributori OpenStreetMap (ODbL 1.0)"], cursore: false };
       if (f.layer.id === "idro-cabina") return { titolo: `Cabina primaria ${p.nome || ""}`, righe: [`area GSE (solo codice) ${p.area_gse || "–"}`, "© contributori OpenStreetMap (ODbL 1.0)"], cursore: false };
-      return { titolo: p.nome || "Impianto", righe: [[p.tipo, p.potenza_mw ? `${num(+p.potenza_mw, 2)} MW` : ""].filter(Boolean).join(", "), f.layer.id.endsWith("osm") ? "© contributori OpenStreetMap (ODbL 1.0)" : "JRC, GEM, IAR-HP, PoliMi (CC BY 4.0)"], cursore: false };
+      return { titolo: p.nome || "Impianto", righe: [[p.tipo, p.potenza_mw ? `${num(+p.potenza_mw, 2)} MW` : ""].filter(Boolean).join(", "), f.layer.id.endsWith("osm") ? "© contributori OpenStreetMap (ODbL 1.0)" : "JRC, GEM, IAR-HP, PoliMi, RSE, Arpae Emilia-Romagna (CC BY 4.0)"], cursore: false };
     });
     document.addEventListener("eugenio:aspetto", () => m.setPaintProperty("idro-gse-linea", "line-color", colore("--primario")));
   }
@@ -725,10 +728,10 @@
     if (st.area) voce(COLORE_AREA, "area dello scouting");
     if (st.esito && $("strato-alternative").checked) { for (const [k, c] of Object.entries(COLORI_CLASSI)) voce(c, `alternativa ${k}`); l.appendChild(h("span", "voce-legenda", "spessore = potenza")); }
     if ($("strato-rete").checked) voce(COLORE_RETE, "rete dei fiumi (spessore = area drenata)");
-    if ($("strato-impianti").checked) voce(COLORI_IMPIANTI.impianti, "impianti esistenti (JRC, GEM, IAR-HP, PoliMi)");
+    if ($("strato-impianti").checked) voce(COLORI_IMPIANTI.impianti, "impianti esistenti (JRC, GEM, IAR-HP, PoliMi, RSE, Arpae ER)");
     if ($("strato-osm").checked) voce(COLORI_IMPIANTI.impianti_osm, "impianti, sbarramenti e mulini (OpenStreetMap)");
     if ($("strato-canali").checked) voce(COLORI_IMPIANTI.canali_osm, "canali (OpenStreetMap)");
-    if ($("strato-sottesi").checked) voce(COLORE_SOTTESI, "tratti sottesi");
+    if ($("strato-sottesi").checked) voce(COLORE_SOTTESI, "tratti sottesi (tratteggio: condotte)");
     if (altSel() && $("strato-cabina").checked) voce(COLORE_CABINA, "cabina primaria dell'alternativa");
   }
   const CASELLE = { rete: "strato-rete", impianti: "strato-impianti", impianti_osm: "strato-osm", canali_osm: "strato-canali", sottesi: "strato-sottesi" };
@@ -741,6 +744,7 @@
     for (const [id, casella] of Object.entries(CASELLE)) {
       const acceso = $(casella).checked;
       m.setLayoutProperty(`idro-s-${id}`, "visibility", acceso && z >= ZOOM_STRATI ? "visible" : "none");
+      if (id === "sottesi") m.setLayoutProperty("idro-s-condotte", "visibility", acceso && z >= ZOOM_STRATI ? "visible" : "none");
       if (!acceso) continue;
       if (z < ZOOM_STRATI) { nota.push("avvicinati (zoom 11) per vedere rete, impianti, canali e tratti sottesi"); continue; }
       const k = `${id}|${bb.join(",")}`;
@@ -837,7 +841,8 @@
     if (st.strati) righe.push(...st.strati.righe());
     if (st.esito) righe.push("Alternative (colore = classe, spessore = potenza): elaborazione EuGEnio, CC BY 4.0; portate: Contains modified Copernicus Emergency Management Service information.");
     if ($("strato-rete").checked) righe.push("Rete dei fiumi: elaborazione EuGEnio da HR-DTM-5m (CNR-IRPI, CC BY 4.0) e HydroBASINS.");
-    if ($("strato-impianti").checked) righe.push("Impianti esistenti: JRC, Global Energy Monitor, IAR-HP, PoliMi (CC BY 4.0).");
+    if ($("strato-impianti").checked) righe.push("Impianti esistenti: JRC, Global Energy Monitor, IAR-HP, PoliMi, RSE, Arpae Emilia-Romagna (CC BY 4.0).");
+    if ($("strato-sottesi").checked) righe.push("Tratti sottesi: elaborazione EuGEnio; condotte: Arpae Emilia-Romagna (CC BY 4.0).");
     if ($("strato-osm").checked || $("strato-canali").checked) righe.push("Impianti, sbarramenti, mulini e canali: © contributori OpenStreetMap (ODbL 1.0).");
     if (altSel() && $("strato-cabina").checked) righe.push("Cabina primaria: posizione © contributori OpenStreetMap (ODbL 1.0).");
     righe.push(`${R.ATTR.confini}. Mappa: MapLibre GL JS (BSD-3).`);

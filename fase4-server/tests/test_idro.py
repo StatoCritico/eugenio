@@ -372,6 +372,27 @@ def test_strati_impianti_senza_amber(ambiente):
     assert nomi == ["Centrale di prova"]
 
 
+def test_strati_sottesi_e_condotte(ambiente, monkeypatch):
+    """Il motore dà `impianto` come chiave (testo): prima del 19/12 ogni tratto finiva nell'eccezione e lo strato era
+    vuoto. Le condotte (Arpae) escono con `condotta: true`."""
+    c, _, dati = ambiente
+    (dati / "idro" / "rete_emilia-romagna.sqlite").write_bytes(b"")
+    (dati / "idro" / "impianti.sqlite").write_bytes(b"")
+    finti = [{"impianto": "arpae_er:imp-6", "nome": "Capoponte", "fonte": "arpae_er", "stato": "sotteso",
+              "tracciato": {"type": "LineString", "coordinates": [[9.70, 44.60], [9.71, 44.61]]}, "salto_m": 12.0,
+              "lunghezza_m": 900.0},
+             {"impianto": "arpae_er:imp-6", "nome": "Capoponte", "fonte": "arpae_er", "stato": "condotta",
+              "tracciato": {"type": "MultiLineString", "coordinates": [[[9.70, 44.60], [9.705, 44.605]]]},
+              "lunghezza_m": 700.0},
+             {"impianto": "amber:1", "nome": "x", "fonte": "amber", "stato": "sotteso",
+              "tracciato": {"type": "LineString", "coordinates": [[9.70, 44.60], [9.71, 44.61]]}}]
+    from idro import impianti as II
+    monkeypatch.setattr(II, "sottesi", lambda *a, **k: finti)
+    d = c.get("/api/idro/strati?id=sottesi&bbox=9.6,44.5,9.8,44.7").json()
+    pr = [f["properties"] for f in d["features"]]
+    assert [(x["impianto"], x["condotta"]) for x in pr] == [("Capoponte", False), ("Capoponte", True)]
+
+
 def test_rotte_nell_app():
     from servizio.app import app
     percorsi = set(app.openapi()["paths"])

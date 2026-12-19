@@ -227,7 +227,9 @@ class Contesto:
                 self.sottesi = impianti.sottesi(self.archivi, self.rete, self.bbox_largo)
             except Exception:   # noqa: BLE001
                 log.exception("tratti sottesi non calcolati")
-        self.sottesi_m = [(s, in_metri(shape(s["tracciato"]))) for s in self.sottesi if s.get("tracciato")]
+        # le condotte (Arpae) non sono tratti di fiume: restano fuori dai controlli H3
+        self.sottesi_m = [(s, in_metri(shape(s["tracciato"]))) for s in self.sottesi
+                          if s.get("tracciato") and s.get("stato") != "condotta"]
         self.copertura = impianti.copertura(self.archivi, regione) if (self.impianti_ok and regione) else None
         # AMBER (solo elaborazioni)
         self.amber = AMB.vicini(self.archivi, self.bbox_largo) if AMB.disponibile(self.archivi) else []

@@ -464,6 +464,21 @@ def test_arpae_er_campione_vero():
     assert "TITOLARE" not in testo and "Prova senza impianto" not in testo
 
 
+def test_arpae_er_condotte_sulla_presa():
+    """Strato 7: la condotta va sulla presa della stessa pratica, parte dalla presa e arriva vicino alla centrale."""
+    el = I.leggi_arpae_er(CAMPIONE_ARPAE)
+    per = {e["id_fonte"]: e for e in el}
+    p = per["der-170"]["attributi"]                       # pratica PR15A0015, centrale imp-6 (Capoponte)
+    assert p["condotta"] and 5 < p["condotta_m"] < 2000 and p["stato_condotta"] == "assentita"
+    x0, y0 = p["condotta"][0][0]
+    xc, yc = p["condotta"][-1][-1]
+    c = per["imp-6"]
+    assert abs(x0 - per["der-170"]["lon"]) < 1e-4 and abs(y0 - per["der-170"]["lat"]) < 1e-4
+    assert abs(xc - c["lon"]) < 5e-3 and abs(yc - c["lat"]) < 5e-3
+    assert "condotta" in per["der-103"]["attributi"] and "condotta" not in per["der-999"]["attributi"]
+    assert not any("Busana" in json.dumps(e, ensure_ascii=False) for e in el)      # mai il nome del titolare
+
+
 def test_arpae_er_nell_archivio(tmp_path):
     r = I.costruisci(dest=tmp_path, arpae_er=CAMPIONE_ARPAE)
     db = sqlite3.connect(tmp_path / "impianti.sqlite")
