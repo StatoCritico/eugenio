@@ -21,8 +21,8 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
-data = "2026-12-18"
-versione = "20261218b"
+data = "2026-12-19"
+versione = "20261219c"
 titolo = "Vincoli per il fotovoltaico a terra: oltre cento strati regionali nuovi, rete AT, norme e scadenze"
 migliorato = [
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: piani paesaggistici e beni tutelati, vincolo idrogeologico, siti contaminati ed elettrodotti dai dati aperti delle Regioni in Piemonte, Liguria, Lombardia, province di Trento e Bolzano, Veneto, Friuli Venezia Giulia, Toscana (PIT), Marche, Lazio, Campania, Sicilia (con le regie trazzere) e Sardegna, oltre a nuovi strati in Emilia-Romagna e Basilicata. Dove una Regione non pubblica il dato con una licenza aperta, la relazione lo dice nelle verifiche da fare.",
@@ -30,6 +30,30 @@ migliorato = [
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: autostrade, strade principali, ferrovie e aeroporti dalla cartografia nazionale dell'Istituto Geografico Militare (DBSN) al posto di OpenStreetMap, con le fasce di rispetto del Codice della strada.",
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra, Rinnovabili › CER – Sviluppo impianti FV e Rinnovabili › Cabine primarie: sempre la linea ad alta tensione e la stazione della rete di trasmissione nazionale più vicine, con nome, tensione e distanza in linea d'aria.",
   "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: nuova sezione «Norme regionali e scadenze» con le leggi nazionali e regionali sulle aree idonee, il loro stato (in vigore, impugnata, in attesa di pubblicazione) e le prossime scadenze, con i collegamenti ai bollettini ufficiali; gli stessi estremi nell'Allegato 1 della relazione.",
+]
+
+[[voce]]
+data = "2026-12-19"
+versione = "20261219b"
+titolo = "Opportunità idroelettriche: impianti esistenti dell'Emilia-Romagna dall'Osservatorio energia regionale"
+migliorato = [
+  "Rinnovabili › Opportunità idroelettriche: in Emilia-Romagna gli impianti già esistenti vengono dall'Osservatorio energia dell'Emilia-Romagna (240 impianti con potenza, salto e portate, e le loro derivazioni): i tratti già sfruttati si riconoscono molto meglio.",
+  "In tutta Italia si aggiungono gli impianti idroelettrici dell'Atlante Integrato di RSE (1.263 impianti, metà sotto 1 MW).",
+  "Con «Tratti sottesi» la mappa mostra anche le condotte forzate delle centrali emiliano-romagnole, tratteggiate.",
+  "Lo strato dei tratti sottesi restava vuoto: ora si vede.",
+  "La rete dei fiumi dei bacini più grandi dell'Emilia-Romagna è ricalcolata alla piena risoluzione del rilievo (5 m).",
+]
+
+[[voce]]
+data = "2026-12-19"
+versione = "20261219a"
+titolo = "Opportunità idroelettriche: tabella più compatta, schede per potenza, punteggio rifatto"
+migliorato = [
+  "Rinnovabili › Opportunità idroelettriche: le alternative stanno in due schede, sopra e sotto la potenza minima dell'analisi (50 kW per difetto), più una per quelle senza stima della potenza.",
+  "Il punteggio che ordina le alternative distingue davvero: potenza, ore equivalenti e facilità autorizzativa; prima quasi tutte valevano 0.",
+  "Nei rii di testata lontani dalle celle del modello EFAS la portata è stimata dalla cella più vicina entro 10 km, segnata come incerta.",
+  "Rinnovabili › Opportunità idroelettriche: nella tabella delle alternative i motivi sono codici H1–H11 colorati per esito; un clic su una riga mostra i motivi per esteso, un doppio clic (o Invio) sceglie l'alternativa.",
+  "Scelta un'alternativa, un riquadro in basso offre di scendere alla sua scheda, dove ci sono i dettagli e il pulsante «Approfondisci».",
 ]
 
 [[voce]]

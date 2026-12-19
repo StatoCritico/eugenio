@@ -227,7 +227,9 @@ class Contesto:
                 self.sottesi = impianti.sottesi(self.archivi, self.rete, self.bbox_largo)
             except Exception:   # noqa: BLE001
                 log.exception("tratti sottesi non calcolati")
-        self.sottesi_m = [(s, in_metri(shape(s["tracciato"]))) for s in self.sottesi if s.get("tracciato")]
+        # le condotte (Arpae) non sono tratti di fiume: restano fuori dai controlli H3
+        self.sottesi_m = [(s, in_metri(shape(s["tracciato"]))) for s in self.sottesi
+                          if s.get("tracciato") and s.get("stato") != "condotta"]
         self.copertura = impianti.copertura(self.archivi, regione) if (self.impianti_ok and regione) else None
         # AMBER (solo elaborazioni)
         self.amber = AMB.vicini(self.archivi, self.bbox_largo) if AMB.disponibile(self.archivi) else []
@@ -701,19 +703,28 @@ def classe(ctrl: list[dict], lettura: str) -> str:
     return "idonea speditiva"
 
 
-def punteggio(alt: dict, ctrl: list[dict], lettura: str, sc: dict) -> int:
-    pk = float(alt.get("potenza_kw") or 0)
-    base = 0.0 if pk <= 0 else min(60.0, 20.0 * math.log10(max(1.0, pk)))
-    ore = float(alt.get("ore_equivalenti") or 0)
-    base += min(30.0, ore / 200.0)
-    pen = sc.get("penalita", {})
-    for c in ctrl:
-        base -= float(pen.get(c["letture"][lettura], 0))
-        if c.get("favorisce"):
-            base += float(sc.get("bonus_sbarramento", 10))
+def punteggio(alt: dict, ctrl: list[dict], lettura: str, sc: dict, p_min_kw: float = 50.0) -> int:
+    """Punteggio 0–100 per ordinare (regole.toml [scouting.punteggio], rifatto il 19/12/2026): potenza in scala
+    logaritmica da `p_min_kw` a `potenza_piena_kw`, ore equivalenti, facilità autorizzativa dai pesi degli esiti dei
+    controlli; 0 con un controllo che esclude."""
     if any(c["letture"][lettura] == "esclude" for c in ctrl):
-        base = min(base, 0.0)
-    return int(round(max(0.0, min(100.0, base))))
+        return 0
+    r = {"peso_potenza": 50.0, "potenza_piena_kw": 5000.0, "peso_ore": 20.0, "ore_piene": 5000.0, "peso_ostacoli": 30.0,
+         "pesi": {"condiziona": 3.0, "segnala": 1.0, "non_disponibile": 0.5}, "bonus_sbarramento": 3.0,
+         **(sc.get("punteggio") or {})}
+    pesi = r["pesi"]
+    pk = float(alt.get("potenza_kw") or 0)
+    lo, hi = max(1.0, float(p_min_kw or 1.0)), max(float(r["potenza_piena_kw"]), float(p_min_kw or 1.0) + 1.0)
+    quota_p = 0.0 if pk <= lo else min(1.0, math.log(pk / lo) / math.log(hi / lo))
+    ore = float(alt.get("ore_equivalenti") or 0)
+    quota_o = max(0.0, min(1.0, ore / float(r["ore_piene"])))
+    ostacoli = sum(float(pesi.get(c["letture"][lettura], 0)) for c in ctrl)
+    if any(c.get("favorisce") for c in ctrl):
+        ostacoli = max(0.0, ostacoli - float(r["bonus_sbarramento"]))
+    massimo = len(NOMI_CONTROLLI) * float(pesi.get("condiziona", 3.0))
+    facile = max(0.0, 1.0 - ostacoli / massimo) if massimo > 0 else 1.0
+    tot = float(r["peso_potenza"]) * quota_p + float(r["peso_ore"]) * quota_o + float(r["peso_ostacoli"]) * facile
+    return int(round(max(0.0, min(100.0, tot))))
 
 
 # --------------------------------------------------------------------------------------------- portata ed energia
@@ -897,7 +908,7 @@ def valuta(alt: dict, ctx: Contesto) -> dict:
     if alt.get("informativa") and alt["classi"]["norma"] == "idonea speditiva":
         alt["classi"] = {l: "da verificare" for l in LETTURE}
     alt["classe"] = alt["classi"][ctx.par["lettura"]]
-    alt["punteggio"] = punteggio(alt, ctrl, ctx.par["lettura"], ctx.sc)
+    alt["punteggio"] = punteggio(alt, ctrl, ctx.par["lettura"], ctx.sc, ctx.par.get("P_min_kw", 50.0))
     alt["tipo_nome"] = TIPI[t]
     if not alt.get("avvisi_portata"):
         alt.pop("avvisi_portata", None)

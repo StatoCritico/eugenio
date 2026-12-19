@@ -234,6 +234,13 @@ def q_nodo(lon: float, lat: float, area_km2: float, archivi=None, r: dict | None
             scelta = _scala(m, area_km2, fonte, fe if m is c else fr)
             scelta["avvisi"].append(f"aggancio incerto: area della cella {m['area_ups_km2']:.0f} km² lontana da "
                                     f"quella del nodo ({area_km2:.0f} km²), portata da verificare")
+    if scelta is None and fe is not None and fe.exists() and float(p.get("raggio_esteso_km", 0)) > p["raggio_aggancio_km"]:
+        e = _migliore(fe, lon, lat, area_km2, float(p["raggio_esteso_km"]))
+        if e is not None:
+            scelta = _scala(e, area_km2, "efas", fe)
+            scelta["avvisi"].append(f"nessuna cella EFAS entro {p['raggio_aggancio_km']:g} km e nessun tratto RiverATLAS: "
+                                    f"portata scalata per area dalla cella a {e['distanza_m'] / 1000:.1f} km "
+                                    f"({e['area_ups_km2']:.0f} km² a monte), aggancio incerto, da verificare")
     if scelta is None:
         return None
     scelta["avvisi"] = avvisi + scelta["avvisi"]

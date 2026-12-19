@@ -471,6 +471,18 @@ def _apri_lavoro(f: Path) -> sqlite3.Connection:
     return db
 
 
+def togli_bacini(db: sqlite3.Connection, ids) -> int:
+    """Toglie dall'archivio di lavoro i bacini `ids` con i loro tratti, nodi e gradini (si rifanno alla corsa dopo)."""
+    ids = [str(i) for i in ids]
+    with db:
+        for hid in ids:
+            db.execute("DELETE FROM gradini WHERE tratto IN (SELECT id FROM tratti WHERE bacino = ?)", (hid,))
+            db.execute("DELETE FROM nodi WHERE tratto IN (SELECT id FROM tratti WHERE bacino = ?)", (hid,))
+            db.execute("DELETE FROM tratti WHERE bacino = ?", (hid,))
+            db.execute("DELETE FROM bacini WHERE hybas_id = ?", (hid,))
+    return len(ids)
+
+
 def scrivi_bacino(db: sqlite3.Connection, bacino: dict, r: dict, secondi: float) -> int:
     """Tratti, nodi e gradini di un bacino in una sola transazione con la riga in `bacini`."""
     with db:
@@ -709,7 +721,7 @@ def concludi(lavoro: Path, dest: Path, info: dict, par: dict, reticolo=None, cor
 def costruisci(regione: str, hydrobasins: Path, dtm=None, dest: Path | None = None, lavoro: Path | None = None,
                confine=None, confine_dove: str | None = None, riquadro=None, reticolo=None, corpi_idrici=None, correggi: bool = False,
                limite: int | None = None, solo: list[str] | None = None, par: dict | None = None,
-               lettore: LettoreDTM | None = None) -> dict:
+               lettore: LettoreDTM | None = None, rifai_oltre: float | None = None) -> dict:
     """Costruisce (o riprende) l'archivio `rete_<regione>.sqlite`. `confine`: file vettoriale (con il filtro
     `confine_dove`, es. «COD_REG = 8» per i confini ISTAT) o geometria shapely 4326;
     senza confine il riquadro della regione (RIQUADRI) o `riquadro`. `limite`: al più tanti bacini in questa corsa
@@ -728,6 +740,15 @@ def costruisci(regione: str, hydrobasins: Path, dtm=None, dest: Path | None = No
     aree = aree_a_monte(tutti)
     geom_di = {b["id"]: b["geom"] for b in scelti}
     db = _apri_lavoro(f_lav)
+    rifatti = []
+    if rifai_oltre is not None:
+        # (19/12/2026) bacini fatti a un passo più largo (finestra oltre celle_max): si tolgono e si rifanno, di solito
+        # con un celle_max più alto; gli altri restano come sono
+        sel = {b["id"] for b in scelti}
+        rifatti = [r[0] for r in db.execute("SELECT hybas_id FROM bacini WHERE risoluzione_m > ?", (float(rifai_oltre),))
+                   if r[0] in sel]
+        togli_bacini(db, rifatti)
+        log.info("rete %s: %d bacini fatti a passo > %g m tolti per rifarli", regione, len(rifatti), float(rifai_oltre))
     fatti = {r[0] for r in db.execute("SELECT hybas_id FROM bacini")}
     da_fare = [b for b in scelti if b["id"] not in fatti]
     log.info("rete %s: %d bacini, %d già fatti, %d da fare", regione, len(scelti), len(scelti) - len(da_fare), len(da_fare))
@@ -761,6 +782,8 @@ def costruisci(regione: str, hydrobasins: Path, dtm=None, dest: Path | None = No
     resto = [b["id"] for b in scelti if b["id"] not in fatti]
     out = {"regione": regione, "bacini": len(scelti), "fatti_ora": corsa, "saltati_gia_fatti": len(scelti) - len(da_fare),
            "mancano": len(resto), "lavoro": str(f_lav)}
+    if rifai_oltre is not None:
+        out["tolti_per_rifarli"] = len(rifatti)
     if resto:
         out["nota"] = "archivio non concluso: rilanciare lo stesso comando per continuare"
         return out
@@ -827,12 +850,16 @@ def aggiungi_comandi(sub) -> None:
     p.add_argument("--area-min", type=float, default=None, help="area minima dei tratti in km²")
     p.add_argument("--limite", type=int, default=None, help="al più tanti bacini in questa corsa")
     p.add_argument("--solo", action="append", default=None, help="solo questo HYBAS_ID (ripetibile)")
+    p.add_argument("--celle-max", type=int, default=None, help="celle massime di una finestra (predefinito in regole.toml)")
+    p.add_argument("--rifai-oltre", type=float, default=None,
+                   help="toglie e rifà i bacini dell'archivio di lavoro fatti a passo più largo di tanti metri (es. 5)")
     p.set_defaults(funzione=_comando_rete)
 
 
 def _comando_rete(a) -> dict:
-    par = parametri(risoluzione_m=a.risoluzione, area_min_km2=a.area_min)
+    par = parametri(risoluzione_m=a.risoluzione, area_min_km2=a.area_min, celle_max=a.celle_max)
     rq = tuple(float(v) for v in a.riquadro.split(",")) if a.riquadro else None
     return costruisci(a.regione, Path(a.hydrobasins), dtm=a.dtm, dest=Path(a.dest) if a.dest else None,
                       lavoro=Path(a.lavoro) if a.lavoro else None, confine=a.confine, confine_dove=a.confine_dove, riquadro=rq, reticolo=a.reticolo,
-                      corpi_idrici=a.corpi_idrici, correggi=a.correggi_tracciato, limite=a.limite, solo=a.solo, par=par)
+                      corpi_idrici=a.corpi_idrici, correggi=a.correggi_tracciato, limite=a.limite, solo=a.solo, par=par,
+                      rifai_oltre=a.rifai_oltre)

@@ -165,3 +165,13 @@ def test_energia_q_progetto_e_mensile():
     assert e["q_minimo_tecnico"] == pytest.approx(0.15 * q120)
     assert sum(e["mensile_mwh"]) == pytest.approx(e["energia_mwh"])
     assert e["mensile_mwh"][0] < e["mensile_mwh"][11]          # gennaio più povero di dicembre con queste medie
+
+
+def test_rio_di_testata_cella_oltre_il_raggio(archivi):
+    """(19/12/2026, Rio Rosta a Bardi) nessuna cella EFAS entro 3 km e nessun RiverATLAS: si cerca fino a 10 km e si
+    scala per area, con l'avviso dell'aggancio incerto."""
+    q = q_nodo(10.20, 45.0, 20.0, archivi)                   # la cella da 100 km² sta a ~5,5 km
+    assert q["fonte"] == "efas" and q["cella"]["area_ups_km2"] == 100.0
+    assert q["q_media"] == pytest.approx(9.0 * 20 / 100)
+    assert any("aggancio incerto" in a and "5,5 km" in a.replace(".", ",") for a in q["avvisi"])
+    assert q_nodo(10.40, 45.0, 20.0, archivi) is None        # oltre 10 km: ancora niente

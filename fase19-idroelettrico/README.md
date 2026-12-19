@@ -116,6 +116,10 @@ cd ~/energia/fase19-idroelettrico && .venv/bin/python -m idro rete --regione emi
 Prima, per provare su un bacino solo (il Savio, 694 km², ~3 minuti): aggiungere `--solo 2080013180 --dest /tmp/idro_prova
 --lavoro /tmp/idro_prova`. Altre opzioni: `--risoluzione 10` (tutto a 10 m: 4 volte meno dati), `--area-min 1`,
 `--limite N` (al più N bacini in questa corsa), `--dtm /percorso/dtm.tif` (DTM locale), `--correggi-tracciato`.
+**Bacini a passo più largo** (19/12/2026: 29 bacini su 50 dell'Emilia-Romagna fatti a 10 m o più perché la finestra
+superava `celle_max` = 60 milioni di celle, ≈ 1,5 GB): `--celle-max 160000000` (≈ 4 GB) alza il limite per questa corsa e
+`--rifai-oltre 5` toglie dall'archivio di lavoro i bacini fatti a passo > 5 m (tratti, nodi e gradini) e li rifà; gli
+altri restano. Alla fine l'archivio si ricostruisce da tutto l'archivio di lavoro.
 Archivio finale: `/srv/energia/dati/idro/rete_emilia-romagna.sqlite` (cambiano con `--dest`, `--lavoro` o le variabili
 `IDRO_DATI`, `IDRO_LAVORO`). La libreria C si compila al primo uso in `~/.cache/eugenio_idro` (serve `gcc`;
 `IDRO_CACHE` per cambiarla).
@@ -259,6 +263,8 @@ Terna; sotto `copertura_min` (70 %) un tratto senza impianti noti risulta **«da
 | **OpenStreetMap** (Overpass) | centrali e generatori, dighe e traverse, mulini, impianti dismessi | ODbL 1.0 | `python -m idro impianti-osm` |
 | **IAR-HP** (Galletti et al., ESSD 2025) | 338 grandi impianti alpini: serbatoi, prese, centrali collegati monte–valle, QMAX, deflusso minimo | CC BY 4.0 | a mano da Zenodo (si legge `IAR-HP.xlsx`, lettore dedicato; struttura controllata il 18/12) |
 | **PoliMi** Italian Hydropower Programmable Plants Database v2 | potenza, salto, volume dei serbatoi | CC BY 4.0 | a mano da Zenodo (foglio «List of Plants», controllato il 18/12) |
+| **Arpae ER** (`arpae_er`) | impianti (240), derivazioni (281) e condotte (254) idroelettriche dell'Emilia-Romagna: potenza di concessione e installata, salto, portate, producibilità, pratica, stato; la condotta va sulla presa della stessa pratica (`condotta`, `condotta_m`) e `sottesi` la restituisce con stato «condotta» (fuori dai controlli H3) | CC BY 4.0 | `impianti --arpae-er scarica` (servizio ArcGIS REST ENERGIAImpianti, strati 6, 7 e 8); niente titolari; prima nella priorità della fusione |
+| **RSE** (`rse`) | 1.263 impianti in tutta Italia (dati al 31/12/2024; 505 sotto 1 MW; Piemonte 328, Lombardia 327, Emilia-Romagna 33): potenza, salto, portata, tipo, turbina, asta | CC BY 4.0 (metadati var_id=306) | `impianti --rse scarica` (WFS di gis3.rse-web.it, EPSG:32632); niente concessionari |
 | **GSE Atlaimpianti** | (tutti gli impianti incentivati) | riproduzione citando il GSE | **in attesa**: il servizio non risponde; lettore spento |
 | **Terna**, Dati statistici 2025 – Impianti di generazione | numero di impianti idroelettrici per regione | solo elaborazioni («Fonte: Terna S.p.A.») | `idro/terna_impianti_idro_2025.csv` **da compilare** |
 
@@ -485,6 +491,9 @@ energia(durata, de, salto_m, *, mensili=None, q_progetto=None, r=None, rendiment
   quella del nodo (a parità la più vicina); vale se il rapporto delle aree è entro `rapporto_area_max` (2). Poi
   **scala per area**: Q_nodo = Q_cella × area_nodo / area_cella (media, mensili e curva). Se nessuna cella va bene si
   prova RiverATLAS (entro 5 km); se neanche quello va bene si usa la cella meno diversa con l'avviso «aggancio incerto».
+  Se entro 3 km non c'è nessuna cella EFAS e nessun tratto RiverATLAS (rii di testata: l'archivio ha solo celle con
+  almeno 10 km² a monte), si cerca la cella EFAS più simile fino a `raggio_esteso_km` (10 km) e si scala per area, con
+  l'avviso «aggancio incerto, da verificare» (19/12/2026, dopo le alternative senza portata sul Rio Rosta a Bardi).
   Sotto i 50 km² (`soglia_affidabile_km2`) c'è sempre l'avviso «portata del modello poco affidabile».
 - **Energia**: P = η·9,81·Q_progetto·H; Q_progetto = portata disponibile (naturale − DE) superata per 120 giorni;
   minimo tecnico 15 % di Q_progetto; energia = somma giorno per giorno sulla curva (interpolata fra i 37 punti);
@@ -689,7 +698,11 @@ come l'Allegato 4 della fase 18; righe `{controllo, rischio, fonte, norma, effet
 
 Classe (per lettura): un «esclude» → **non idonea**; un «condiziona», o un «non disponibile» in H2–H7 → **da
 verificare**; altrimenti **idonea speditiva**. Le alternative informative (C, E, F senza portata) non sono mai idonee
-speditive. Punteggio 0–100 solo per ordinare (potenza, ore equivalenti, penalità, bonus dello sbarramento).
+speditive. Punteggio 0–100 solo per ordinare, rifatto il 19/12/2026 (prima toglieva 15 punti per ogni «condiziona» e a
+Bardi dava 0 a quasi tutte): **potenza** fino a 50 punti in scala logaritmica fra P_min (0) e 5 MW, **ore equivalenti**
+fino a 20 (5.000 ore = pieno), **facilità autorizzativa** fino a 30 = 30 × (1 − ostacoli / 33), con ostacoli = 3 per ogni
+«condiziona», 1 per «da verificare», 0,5 per «dato non disponibile» (meno 3 se la presa è su uno sbarramento esistente);
+0 se un controllo esclude. Pesi in `regole.toml` [scouting.punteggio].
 Sfruttamento: potenza nota delle centrali nell'area, potenziale residuo delle alternative A, B, F non escluse, massimo
 potenziale (somma), indice = nota / massimo, copertura della regione.
 

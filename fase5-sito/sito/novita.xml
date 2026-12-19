@@ -6,17 +6,35 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-12-18T12:00:00Z</updated>
+  <updated>2026-12-19T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
   <entry>
-    <title>18 dicembre 2026 – Vincoli per il fotovoltaico a terra: oltre cento strati regionali nuovi, rete AT, norme e scadenze</title>
-    <id>tag:eugenio.statocritico.it,2026:novita/d20261218-2</id>
-    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261218-2"/>
-    <updated>2026-12-18T12:00:00Z</updated>
+    <title>19 dicembre 2026 – Vincoli per il fotovoltaico a terra: oltre cento strati regionali nuovi, rete AT, norme e scadenze</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261219-3</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261219-3"/>
+    <updated>2026-12-19T12:00:00Z</updated>
     <summary>Vincoli per il fotovoltaico a terra: oltre cento strati regionali nuovi, rete AT, norme e scadenze</summary>
     <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
 &lt;ul&gt;&lt;li&gt;Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: piani paesaggistici e beni tutelati, vincolo idrogeologico, siti contaminati ed elettrodotti dai dati aperti delle Regioni in Piemonte, Liguria, Lombardia, province di Trento e Bolzano, Veneto, Friuli Venezia Giulia, Toscana (PIT), Marche, Lazio, Campania, Sicilia (con le regie trazzere) e Sardegna, oltre a nuovi strati in Emilia-Romagna e Basilicata. Dove una Regione non pubblica il dato con una licenza aperta, la relazione lo dice nelle verifiche da fare.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: fascia di 10 m di polizia idraulica dai corsi d&amp;#x27;acqua in tutta Italia, dal reticolo ufficiale della Regione dove c&amp;#x27;è, altrimenti da OpenStreetMap come avvertenza.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: autostrade, strade principali, ferrovie e aeroporti dalla cartografia nazionale dell&amp;#x27;Istituto Geografico Militare (DBSN) al posto di OpenStreetMap, con le fasce di rispetto del Codice della strada.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Valutazione vincoli per fotovoltaico a terra, Rinnovabili › CER – Sviluppo impianti FV e Rinnovabili › Cabine primarie: sempre la linea ad alta tensione e la stazione della rete di trasmissione nazionale più vicine, con nome, tensione e distanza in linea d&amp;#x27;aria.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: nuova sezione «Norme regionali e scadenze» con le leggi nazionali e regionali sulle aree idonee, il loro stato (in vigore, impugnata, in attesa di pubblicazione) e le prossime scadenze, con i collegamenti ai bollettini ufficiali; gli stessi estremi nell&amp;#x27;Allegato 1 della relazione.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
+    <title>19 dicembre 2026 – Opportunità idroelettriche: impianti esistenti dell&#x27;Emilia-Romagna dall&#x27;Osservatorio energia regionale</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261219-2</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261219-2"/>
+    <updated>2026-12-19T12:00:00Z</updated>
+    <summary>Opportunità idroelettriche: impianti esistenti dell&#x27;Emilia-Romagna dall&#x27;Osservatorio energia regionale</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Rinnovabili › Opportunità idroelettriche: in Emilia-Romagna gli impianti già esistenti vengono dall&amp;#x27;Osservatorio energia dell&amp;#x27;Emilia-Romagna (240 impianti con potenza, salto e portate, e le loro derivazioni): i tratti già sfruttati si riconoscono molto meglio.&lt;/li&gt;&lt;li&gt;In tutta Italia si aggiungono gli impianti idroelettrici dell&amp;#x27;Atlante Integrato di RSE (1.263 impianti, metà sotto 1 MW).&lt;/li&gt;&lt;li&gt;Con «Tratti sottesi» la mappa mostra anche le condotte forzate delle centrali emiliano-romagnole, tratteggiate.&lt;/li&gt;&lt;li&gt;Lo strato dei tratti sottesi restava vuoto: ora si vede.&lt;/li&gt;&lt;li&gt;La rete dei fiumi dei bacini più grandi dell&amp;#x27;Emilia-Romagna è ricalcolata alla piena risoluzione del rilievo (5 m).&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
+    <title>19 dicembre 2026 – Opportunità idroelettriche: tabella più compatta, schede per potenza, punteggio rifatto</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261219</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261219"/>
+    <updated>2026-12-19T12:00:00Z</updated>
+    <summary>Opportunità idroelettriche: tabella più compatta, schede per potenza, punteggio rifatto</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Rinnovabili › Opportunità idroelettriche: le alternative stanno in due schede, sopra e sotto la potenza minima dell&amp;#x27;analisi (50 kW per difetto), più una per quelle senza stima della potenza.&lt;/li&gt;&lt;li&gt;Il punteggio che ordina le alternative distingue davvero: potenza, ore equivalenti e facilità autorizzativa; prima quasi tutte valevano 0.&lt;/li&gt;&lt;li&gt;Nei rii di testata lontani dalle celle del modello EFAS la portata è stimata dalla cella più vicina entro 10 km, segnata come incerta.&lt;/li&gt;&lt;li&gt;Rinnovabili › Opportunità idroelettriche: nella tabella delle alternative i motivi sono codici H1–H11 colorati per esito; un clic su una riga mostra i motivi per esteso, un doppio clic (o Invio) sceglie l&amp;#x27;alternativa.&lt;/li&gt;&lt;li&gt;Scelta un&amp;#x27;alternativa, un riquadro in basso offre di scendere alla sua scheda, dove ci sono i dettagli e il pulsante «Approfondisci».&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
   <entry>
     <title>18 dicembre 2026 – Rinnovabili: opportunità idroelettriche</title>

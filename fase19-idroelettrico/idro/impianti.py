@@ -94,6 +94,10 @@ ATTRIBUZIONI = {
     "polimi": "Italian Hydropower Programmable Plants Database v2, Politecnico di Milano, doi:10.5281/zenodo.14006948, "
               "CC BY 4.0",
     "atlaimpianti": "GSE S.p.A., Atlaimpianti (riproduzione ammessa citando la fonte)",
+    "rse": "Elaborazione di Ricerca sul Sistema Energetico – RSE S.p.A., Atlante Integrato, «Localizzazione degli "
+           "impianti idroelettrici» (dati al 31/12/2024), CC BY 4.0 (https://atlanteintegrato.rse-web.it)",
+    "arpae_er": "Arpae Emilia-Romagna – Osservatorio energia, «ENERGIA: Impianti idroelettrici» (impianti, derivazioni e condotte, "
+                "servizio ENERGIAImpianti di servizi-gis.arpae.it), CC BY 4.0",
 }
 MODIFICHE = ("dati modificati da EuGEnio: tipi tradotti, posizioni approssimate segnate, doppioni fra le fonti fusi "
              "(distanza ≤ raggio_fusione_m e potenza entro la tolleranza, o nomi simili), regione aggiunta dalla posizione")
@@ -110,7 +114,7 @@ def parametri(**sovrascritti) -> dict:
          "raggio_senza_potenza_m": 150.0, "raggio_fusione_nomi_m": 10000.0, "somiglianza_nomi_lontani": 0.9,
          "raggio_generatore_m": 500.0, "distanza_confine_km": 20.0,
          "copertura_min": 0.70, "risalita_max_m": 15000.0, "raggio_aggancio_m": 500.0, "decimali_approssimata": 2,
-         "priorita": ["iarhp", "polimi", "jrc", "gem", "osm"], "parole_vuote": [],
+         "priorita": ["arpae_er", "iarhp", "polimi", "rse", "jrc", "gem", "osm"], "parole_vuote": [],
          "iarhp": {}, "polimi": {}, "atlaimpianti": {"attivo": False}}
     p.update(sezione("impianti"))
     p.update({k: v for k, v in sovrascritti.items() if v is not None})
@@ -297,6 +301,188 @@ class Regioni:
             shapely.prepare(self._italia_m)
         x, y = _xy(lon, lat)
         return float(self._italia_m.distance(Point(x, y)))
+
+
+# ------------------------------------------------------------------------------------------------- Arpae ER
+# (19/12/2026) Osservatorio energia di Arpae Emilia-Romagna: strato «Impianti idroelettrici» del servizio ArcGIS REST
+# ENERGIAImpianti (6 = impianti, 7 = condotte, 8 = derivazioni), stesso contenuto del dataset «ENERGIA: Impianti
+# idroelettrici» del catalogo regionale (CC BY 4.0). Il 19/12/2026: 240 impianti (235 attivi, anni fino al 2025,
+# 162,9 MW di potenza nominale di concessione) e 281 derivazioni. Non si tengono TITOLARE degli impianti né NOME delle
+# derivazioni (spesso il nome del titolare, anche ditte individuali): il nome dell'elemento è l'impianto o la località.
+ARPAE_ER_URL = "https://servizi-gis.arpae.it/server/rest/services/Geoportal/ENERGIAImpianti/MapServer"
+ARPAE_ER_STRATI = {"impianti": 6, "derivazioni": 8, "condotte": 7}
+# (19/12) Strato 7 «Condotte» (254 linee, 253 con il codice pratica): il percorso dell'acqua dalla presa alla centrale.
+# Si tiene sulla presa della stessa pratica (`condotta`: coordinate semplificate a ~5 m, `condotta_m`); il campo NOME
+# (titolare) non si tiene.
+CONDOTTA_TOLLERANZA_GRADI = 0.00005
+
+
+def scarica_arpae_er(dest: Path, url: str = ARPAE_ER_URL) -> Path:
+    """Scarica gli strati impianti e derivazioni (risposte JSON di ArcGIS in EPSG:4326) in un file solo."""
+    out = {"url": url, "scaricato": dt.datetime.now().isoformat(timespec="seconds")}
+    for nome, sid in ARPAE_ER_STRATI.items():
+        feat, offset = [], 0
+        while True:
+            q = urllib.parse.urlencode({"where": "1=1", "outFields": "*", "outSR": 4326, "returnGeometry": "true",
+                                        "orderByFields": "OBJECTID", "resultOffset": offset, "resultRecordCount": 1000,
+                                        "f": "json"})
+            req = urllib.request.Request(f"{url}/{sid}/query?{q}", headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            if "error" in d:
+                raise RuntimeError(f"Arpae {nome}: {d['error']}")
+            feat += d.get("features") or []
+            if not d.get("exceededTransferLimit"):
+                break
+            offset += len(d.get("features") or [])
+        out[nome] = {"geometryType": d.get("geometryType"), "features": feat}
+        log.info("arpae_er: %s %d elementi", nome, len(feat))
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    return dest
+
+
+def _pratica(v) -> str:
+    return re.sub(r"\s+", "", _testo(v)).upper()
+
+
+def leggi_arpae_er(file: Path) -> list[dict]:
+    """Centrali (strato impianti) e prese (strato derivazioni) di Arpae; la presa si collega alla centrale con lo
+    stesso codice pratica (SISTEB = PROC)."""
+    d = json.loads(Path(file).read_text(encoding="utf-8"))
+    out, per_pratica = [], {}
+    for f in (d.get("impianti") or {}).get("features") or []:
+        a, g = f.get("attributes") or {}, f.get("geometry") or {}
+        lon, lat = _num(g.get("x")) or _num(a.get("LONG_WGS84")), _num(g.get("y")) or _num(a.get("LAT_WGS84"))
+        if lon is None or lat is None:
+            continue
+        idf = f"imp-{a.get('OBJECTID')}"
+        pratica = _pratica(a.get("SISTEB"))
+        if pratica:
+            per_pratica.setdefault(pratica, idf)
+        p_inst, p_nom = _num(a.get("P_INST")), _num(a.get("P_NOM"))
+        prod = _num(a.get("PRODUCIB"))
+        stato = _testo(a.get("STATO")).lower() or None
+        out.append(_elemento(
+            "arpae_er", idf, "centrale", lon, lat, _testo(a.get("IMPIANTO")) or _testo(a.get("LOCALITA")),
+            potenza_mw=(p_inst / 1000.0) if p_inst else None, potenza_concessione_kw=p_nom,
+            salto_m=_num(a.get("H_NOM")), q_media_m3s=_num(a.get("Q_MED")), qmax_m3s=_num(a.get("Q_MAX")),
+            producibilita_gwh=round(prod / 1e6, 4) if prod else None, quota_m=_num(a.get("QUOTA")),
+            fiume=_testo(a.get("CORSI_ACQU")) or None, bacino=_testo(a.get("BACINO")) or None,
+            comune=_testo(a.get("COMUNE")).title() or None, stato=stato,
+            anno=int(_num(a.get("ANNO"))) if _num(a.get("ANNO")) else None,
+            pratica=pratica or None, id_gse=_testo(a.get("ID_GSE")) or None, codice_oe=_testo(a.get("COD_OE")) or None,
+            tipologia_arpae=_testo(a.get("TIPOL")) or None, posizione="esatta", licenza=LICENZA_CC,
+            tabella="Arpae ENERGIAImpianti:6"))
+    for f in (d.get("derivazioni") or {}).get("features") or []:
+        a, g = f.get("attributes") or {}, f.get("geometry") or {}
+        lon, lat = _num(g.get("x")), _num(g.get("y"))
+        if lon is None or lat is None:
+            continue
+        pratica = _pratica(a.get("PROC"))
+        centrale = per_pratica.get(pratica)
+        scad = _num(a.get("SCADENZA"))
+        corpo = _testo(a.get("CIS"))
+        out.append(_elemento(
+            "arpae_er", f"der-{a.get('OBJECTID')}", "presa", lon, lat,
+            " – ".join(x for x in (_testo(a.get("LOCALITA")), corpo) if x) or "derivazione idroelettrica",
+            collegato_a=[{"verso": "valle", "id": centrale}] if centrale else None, pratica=pratica or None,
+            corpo_idrico=corpo if corpo.startswith("IT") else None, fiume=None if corpo.startswith("IT") else (corpo or None),
+            bacino=_testo(a.get("BACINO")) or None, comune=_testo(a.get("COMUNE")).title() or None,
+            stato_concessione=_testo(a.get("STATO")).lower() or None,
+            scadenza=dt.datetime.fromtimestamp(scad / 1000, dt.timezone.utc).date().isoformat() if scad else None,
+            posizione="esatta", licenza=LICENZA_CC, tabella="Arpae ENERGIAImpianti:8"))
+    _condotte_arpae(out, (d.get("condotte") or {}).get("features") or [])
+    log.info("arpae_er: %s", dict(Counter(e["tipo"] for e in out)))
+    return out
+
+
+def _lunghezza_m(coords) -> float:
+    """Lunghezza in metri di una linea [lon, lat] (approssimazione locale, errore trascurabile su qualche km)."""
+    tot = 0.0
+    for (x1, y1), (x2, y2) in zip(coords, coords[1:]):
+        k = math.cos(math.radians((y1 + y2) / 2))
+        tot += math.hypot((x2 - x1) * k, y2 - y1) * 111_195.0
+    return tot
+
+
+def _condotte_arpae(elementi: list[dict], condotte: list[dict]) -> int:
+    """Mette ogni condotta (strato 7) sulla presa con lo stesso codice pratica: se la pratica ha più prese, su quella più
+    vicina all'inizio della condotta. Le condotte di una pratica si sommano in `condotta_m`; `condotta` è una
+    MultiLineString semplificata. Restituisce quante condotte sono state agganciate."""
+    prese = defaultdict(list)
+    for e in elementi:
+        if e["tipo"] == "presa" and e["attributi"].get("pratica"):
+            prese[e["attributi"]["pratica"]].append(e)
+    n = 0
+    for f in condotte:
+        a, g = f.get("attributes") or {}, f.get("geometry") or {}
+        cand = prese.get(_pratica(a.get("PROC")))
+        parti = [[(float(x), float(y)) for x, y, *_ in path] for path in g.get("paths") or [] if len(path) >= 2]
+        if not cand or not parti:
+            continue
+        x0, y0 = parti[0][0]
+        p = min(cand, key=lambda e: (e["lon"] - x0) ** 2 + (e["lat"] - y0) ** 2)
+        at = p["attributi"]
+        for parte in parti:
+            ls = shapely.LineString(parte).simplify(CONDOTTA_TOLLERANZA_GRADI)
+            at.setdefault("condotta", []).append([[round(x, 6), round(y, 6)] for x, y in ls.coords])
+            at["condotta_m"] = round(at.get("condotta_m", 0.0) + _lunghezza_m(parte), 1)
+        if _testo(a.get("STATO")):
+            at.setdefault("stato_condotta", _testo(a.get("STATO")).lower())
+        n += 1
+    log.info("arpae_er: %d condotte agganciate su %d", n, len(condotte))
+    return n
+
+
+# ------------------------------------------------------------------------------------------------- RSE
+# (19/12/2026) Atlante Integrato di RSE: strato WFS «impianti_idroelettrici_2024» (1.263 impianti in tutta Italia, 505
+# sotto 1 MW, soprattutto Piemonte e Lombardia; CC BY 4.0 dalla scheda dei metadati var_id=306). Coordinate in EPSG:32632.
+# Non si tiene il concessionario.
+RSE_WFS = ("https://gis3.rse-web.it/geoserver/new_atlante_integrato/wfs?service=WFS&version=2.0.0&request=GetFeature"
+           "&typeNames=new_atlante_integrato:impianti_idroelettrici_2024&outputFormat=application/json")
+
+
+def scarica_rse(dest: Path, url: str = RSE_WFS) -> Path:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        dati = r.read()
+    d = json.loads(dati.decode("utf-8"))
+    if not d.get("features"):
+        raise RuntimeError("RSE: nessun impianto nella risposta del WFS")
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(dati)
+    log.info("rse: %d impianti scaricati", len(d["features"]))
+    return dest
+
+
+def leggi_rse(file: Path) -> list[dict]:
+    d = json.loads(Path(file).read_text(encoding="utf-8"))
+    crs = ((d.get("crs") or {}).get("properties") or {}).get("name") or "EPSG:32632"
+    epsg = re.search(r"(\d{4,5})$", crs)
+    trasf = Transformer.from_crs(f"EPSG:{epsg.group(1) if epsg else 32632}", "EPSG:4326", always_xy=True)
+    out = []
+    for f in d.get("features") or []:
+        p, g = f.get("properties") or {}, f.get("geometry") or {}
+        co = g.get("coordinates") or []
+        if len(co) < 2:
+            continue
+        lon, lat = trasf.transform(float(co[0]), float(co[1]))
+        mw, q, h = _num(p.get("pot_eff_mw")), _num(p.get("port_m3_s")), _num(p.get("salto_m"))
+        prod, anno = _num(p.get("pmanat_gwh")), _num(p.get("anno_costr"))
+        tipo_imp = _testo(p.get("tipo_impia")).lower()
+        out.append(_elemento(
+            "rse", _testo(p.get("pkuid")) or _testo(f.get("id")), "centrale", lon, lat, _testo(p.get("denom_imp")),
+            potenza_mw=mw if mw else None, salto_m=h if h else None, qmax_m3s=q if q else None,
+            producibilita_gwh=prod if prod else None, anno=int(anno) if anno else None,
+            tipo_impianto={"serbatoio": "HDAM", "bacino": "HDAM", "fluente": "HROR", "pompaggio": "HPHS"}.get(tipo_imp),
+            tipologia_rse=tipo_imp or None, turbina=_testo(p.get("tipo_macch")) or None, fiume=_testo(p.get("asta")) or None,
+            comune=_testo(p.get("comune")) or None, posizione="esatta", licenza=LICENZA_CC,
+            tabella="RSE impianti_idroelettrici_2024"))
+    log.info("rse: %d impianti", len(out))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------- JRC
@@ -1004,7 +1190,8 @@ def calcola_copertura(centrali_per_regione: dict[str, int], terna: dict[str, int
 def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_archivio: Path | None = None,
                gem_xlsx: Path | None = None, osm: Path | dict | None = None, iarhp: Path | None = None,
                polimi: Path | None = None, regioni: Path | list | None = None, campo_regione: str | None = None,
-               terna: Path | None = None, par: dict | None = None) -> dict:
+               terna: Path | None = None, par: dict | None = None, arpae_er: Path | str | None = None,
+               rse: Path | str | None = None) -> dict:
     """Costruisce `impianti.sqlite` (CC BY) e `impianti_osm.sqlite` (ODbL) in `dest` dalle fonti date (ognuna
     facoltativa). `jrc`: file CSV o "scarica" (commit fisso JRC_COMMIT). `osm`: risposta Overpass salvata (file JSON
     o dizionario). `regioni`: file dei confini (o lista già letta) per la regione, la copertura e i paesi confinanti."""
@@ -1016,6 +1203,16 @@ def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_arch
     if not reg.geom:
         log.warning("senza confini regionali: niente regione, niente copertura e niente righe JRC dei paesi confinanti")
     elementi: list[dict] = []
+    if arpae_er:
+        f = Path(arpae_er) if str(arpae_er) != "scarica" else scarica_arpae_er(LAVORO / "arpae_er_idroelettrico.json")
+        e = leggi_arpae_er(f)
+        elementi += e
+        fonti_usate["arpae_er"] = {"righe": len(e), "file": str(f), "url": ARPAE_ER_URL}
+    if rse:
+        f = Path(rse) if str(rse) != "scarica" else scarica_rse(LAVORO / "rse_impianti_idroelettrici_2024.json")
+        e = leggi_rse(f)
+        elementi += e
+        fonti_usate["rse"] = {"righe": len(e), "file": str(f), "url": RSE_WFS}
     if jrc:
         f = Path(jrc) if str(jrc) != "scarica" else scarica_jrc(LAVORO / "jrc-hydro-power-plant-database.csv")
         e = leggi_jrc(f, reg, par)
@@ -1088,7 +1285,7 @@ def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_arch
     terna_n = leggi_terna(terna)
     cop = calcola_copertura(centrali_regione, terna_n) if reg.geom else []
     oggi = dt.date.today().isoformat()
-    attrib_cc = "; ".join(attribuzioni[f] for f in ("jrc", "gem", "iarhp", "polimi") if f in fonti_usate)
+    attrib_cc = "; ".join(attribuzioni[f] for f in ("arpae_er", "rse", "jrc", "gem", "iarhp", "polimi") if f in fonti_usate)
     info = {"id": ID, "nome": "Impianti e derivazioni idroelettriche esistenti (fonti CC BY 4.0)",
             "fonte": ", ".join(f for f in fonti_usate if f != "osm"), "licenza": LICENZA_CC,
             "attribuzione": attrib_cc + "; " + MODIFICHE, "mostrabile": "true", "edizione": oggi,
@@ -1404,6 +1601,10 @@ def sottesi(archivio: Path, rete, bbox, par: dict | None = None) -> list[dict]:
                 if r:
                     r["presa_da"] = y.get("chiave")
                     out.append(r)
+                if y.get("condotta"):
+                    out.append({"impianto": x.get("chiave"), "nome": x.get("nome", ""), "fonte": y.get("fonte"),
+                                "stato": "condotta", "presa_da": y.get("chiave"), "lunghezza_m": y.get("condotta_m"),
+                                "tracciato": {"type": "MultiLineString", "coordinates": y["condotta"]}})
         else:
             r = tratto_sotteso(rete, x, par=par)
             if r:
@@ -1418,6 +1619,10 @@ def aggiungi_comandi(sub) -> None:
     p = sub.add_parser("impianti", help="costruisce impianti.sqlite (CC BY) e impianti_osm.sqlite (ODbL)")
     p.add_argument("--dest", default=None, help=f"cartella degli archivi (predefinita {DATI})")
     p.add_argument("--jrc", default=None, help="CSV del JRC, oppure «scarica» (commit fisso)")
+    p.add_argument("--arpae-er", default=None, help="impianti e derivazioni idroelettriche di Arpae: JSON di "
+                   "«scarica_arpae_er», oppure «scarica» (servizio ENERGIAImpianti)")
+    p.add_argument("--rse", default=None, help="impianti idroelettrici dell'Atlante Integrato RSE: JSON del WFS, oppure "
+                   "«scarica»")
     p.add_argument("--gem-archivio", default=None, help="gem_impianti.sqlite della fase 18")
     p.add_argument("--gem-xlsx", default=None, help="ripiego: zip o cartella dei tracker GEM")
     p.add_argument("--osm", default=None, help="risposta Overpass salvata da «impianti-osm»")
@@ -1447,7 +1652,7 @@ def _comando_costruisci(a) -> dict:
     return costruisci(dest=Path(a.dest) if a.dest else None, jrc=a.jrc, gem_archivio=a.gem_archivio,
                       gem_xlsx=a.gem_xlsx, osm=Path(a.osm) if a.osm else None, iarhp=a.iarhp, polimi=a.polimi,
                       regioni=Path(a.regioni) if a.regioni else None, campo_regione=a.campo_regione,
-                      terna=Path(a.terna) if a.terna else None)
+                      terna=Path(a.terna) if a.terna else None, arpae_er=a.arpae_er, rse=a.rse)
 
 
 def _comando_osm(a) -> dict:

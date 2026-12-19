@@ -106,6 +106,11 @@ LICENZE = [
      "url": "https://doi.org/10.5281/zenodo.14040971"},
     {"id": "polimi", "testo": "Impianti programmabili: Italian Hydropower Programmable Plants Database v2, Politecnico di "
                               "Milano, CC BY 4.0", "url": "https://doi.org/10.5281/zenodo.14006948"},
+    {"id": "rse", "testo": "Impianti in Italia: RSE S.p.A., Atlante Integrato, impianti idroelettrici (dati al 31/12/2024), "
+                           "CC BY 4.0", "url": "https://atlanteintegrato.rse-web.it/"},
+    {"id": "arpae_er", "testo": "Impianti, derivazioni e condotte dell'Emilia-Romagna: Arpae Emilia-Romagna – "
+                                "Osservatorio energia, CC BY 4.0 (titolari non riportati)",
+     "url": "https://servizi-gis.arpae.it/server/rest/services/Geoportal/ENERGIAImpianti/MapServer"},
     {"id": "osm", "testo": "Centrali, sbarramenti e mulini: © contributori OpenStreetMap, ODbL 1.0 (archivio a parte)",
      "url": "https://www.openstreetmap.org/copyright"},
     {"id": "terna", "testo": "Copertura degli impianti per regione: Fonte: Terna S.p.A., Dati statistici 2025 (solo "
@@ -786,8 +791,10 @@ async def relazione(request: Request, formato: str = "pdf"):
 STRATI = {
     "rete": {"nome": "Rete dei fiumi (EuGEnio dal DTM)", "licenza": "CC BY 4.0",
              "attribuzione": "Rete di drenaggio: elaborazione EuGEnio da HR-DTM-5m (CNR-IRPI, CC BY 4.0) e HydroBASINS"},
-    "impianti": {"nome": "Impianti esistenti (JRC, GEM, IAR-HP, PoliMi)", "licenza": "CC BY 4.0", "file": "impianti.sqlite",
-                 "attribuzione": "JRC Hydro-power plants database, Global Energy Monitor, IAR-HP, PoliMi (CC BY 4.0)"},
+    "impianti": {"nome": "Impianti esistenti (JRC, GEM, IAR-HP, PoliMi, RSE, Arpae ER)", "licenza": "CC BY 4.0",
+                 "file": "impianti.sqlite",
+                 "attribuzione": "JRC Hydro-power plants database, Global Energy Monitor, IAR-HP, PoliMi, RSE, Arpae "
+                                 "Emilia-Romagna (CC BY 4.0)"},
     "impianti_osm": {"nome": "Impianti, sbarramenti e mulini (OpenStreetMap)", "licenza": "ODbL 1.0",
                      "file": "impianti_osm.sqlite", "attribuzione": "© contributori OpenStreetMap (ODbL 1.0)"},
     "canali_osm": {"nome": "Canali (OpenStreetMap)", "licenza": "ODbL 1.0", "file": "canali_osm.sqlite",
@@ -883,11 +890,12 @@ def strato_sottesi(bb) -> dict:
         try:
             for s in II.sottesi(archivi(), rf, bb):
                 if s.get("tracciato"):
-                    imp = s.get("impianto") or {}
-                    if _vietato(imp):
+                    # (19/12) `impianto` è la chiave (testo), non un dizionario: prima ogni tratto finiva nell'eccezione
+                    if _vietato(s):
                         continue
                     feats.append({"type": "Feature", "geometry": s["tracciato"], "properties": {
-                        "stato": s.get("stato"), "impianto": imp.get("nome") or imp.get("chiave") or "",
+                        "stato": s.get("stato"), "condotta": s.get("stato") == "condotta",
+                        "impianto": s.get("nome") or str(s.get("impianto") or ""),
                         "salto_m": s.get("salto_m"), "lunghezza_m": s.get("lunghezza_m")}})
         except Exception:   # noqa: BLE001
             log.exception("idro: tratti sottesi non calcolati")

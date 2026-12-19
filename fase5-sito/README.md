@@ -2627,3 +2627,8 @@ destra area (comune, cabina primaria, tratto di fiume, disegno), parametri (lett
 tipo A–F e classe, scheda, «Approfondisci» con profilo, curva di durata e mese per mese in grafici con il pulsante ↗,
 turbina, iter, registro dei rischi), relazione PDF/Word, CSV, collegamento (mai poligoni del GSE: solo `cod`). `?prova=1`
 risposte sintetiche. Stili in fondo a `stile.css` (`.pagina-idro`). Prove: `tests/test_idro_browser.py`.
+Dal 19/12/2026 (Paolo, dopo la prova su Bardi): sopra la tabella le **schede per potenza** «≥ P_min» (predefinita), «<
+P_min» e, se ce ne sono, «potenza non stimata» (soglia = `parametri.P_min_kw` dell'analisi; parametro `pot=sotto|ns` del
+collegamento; i conteggi dei tipi e la mappa seguono la scheda; scegliere dalla mappa un'alternativa di un'altra scheda
+cambia scheda); colonna **Motivi** con i soli codici H1–H11 non «ok» colorati per esito, **clic** = riga di dettaglio con i
+motivi per esteso, **doppio clic** o Invio = scelta, riquadro flottante **«Vai alla scheda ↓»** (`vaiAllaScheda()`).
