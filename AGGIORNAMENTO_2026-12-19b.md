@@ -30,7 +30,7 @@ Pull request: **#70** – https://github.com/StatoCritico/eugenio/pull/70 · rel
 
 1. **[Browser]** https://github.com/StatoCritico/eugenio/pull/70 → **Merge pull request** → **Confirm merge**.
 2. **[Browser]** Release già compilata → **Publish release**:
-   LINK_RELEASE
+   https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.19b&target=main&title=v2026.12.19b+%E2%80%93+Opportunit%C3%A0+idroelettriche%3A+impianti+esistenti+dell%27Emilia-Romagna+dall%27Osservatorio+energia+regionale&body=Opportunit%C3%A0+idroelettriche%3A+impianti+esistenti+dell%27Emilia-Romagna+dall%27Osservatorio+energia+regionale%0A%0AMigliorato%0A-+Rinnovabili+%E2%80%BA+Opportunit%C3%A0+idroelettriche%3A+in+Emilia-Romagna+gli+impianti+gi%C3%A0+esistenti+vengono+dall%27Osservatorio+energia+dell%27Emilia-Romagna+%28240+impianti+con+potenza%2C+salto+e+portate%2C+e+le+loro+derivazioni%29%3A+i+tratti+gi%C3%A0+sfruttati+si+riconoscono+molto+meglio.%0A-+La+rete+dei+fiumi+dei+bacini+pi%C3%B9+grandi+dell%27Emilia-Romagna+%C3%A8+ricalcolata+alla+piena+risoluzione+del+rilievo+%285+m%29.%0A%0ASito+%3Fv%3D20261219b+%E2%80%93+pull+request+%2370.
 3. **[Server]** Aggiornamento:
    ```bash
    ~/energia/fase4-server/aggiorna_da_github.sh
