@@ -21,6 +21,18 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-19"
+versione = "20261219a"
+titolo = "Opportunità idroelettriche: tabella più compatta, schede per potenza, punteggio rifatto"
+migliorato = [
+  "Rinnovabili › Opportunità idroelettriche: le alternative stanno in due schede, sopra e sotto la potenza minima dell'analisi (50 kW per difetto), più una per quelle senza stima della potenza.",
+  "Il punteggio che ordina le alternative distingue davvero: potenza, ore equivalenti e facilità autorizzativa; prima quasi tutte valevano 0.",
+  "Nei rii di testata lontani dalle celle del modello EFAS la portata è stimata dalla cella più vicina entro 10 km, segnata come incerta.",
+  "Rinnovabili › Opportunità idroelettriche: nella tabella delle alternative i motivi sono codici H1–H11 colorati per esito; un clic su una riga mostra i motivi per esteso, un doppio clic (o Invio) sceglie l'alternativa.",
+  "Scelta un'alternativa, un riquadro in basso offre di scendere alla sua scheda, dove ci sono i dettagli e il pulsante «Approfondisci».",
+]
+
+[[voce]]
 data = "2026-12-18"
 versione = "20261218a"
 titolo = "Rinnovabili: opportunità idroelettriche"

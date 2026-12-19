@@ -13,6 +13,10 @@
 //     suOrdina: async (chiave, verso) => {…},   // facoltativo: ordina il server (verso «asc», «desc» o null) e poi la
 //                                       // pagina chiama t.imposta(righe nuove); senza, ordina il browser
 //     suRiga: (riga, tr, ev) => {…},    // facoltativo: clic, Invio o Spazio su una riga (le righe diventano focalizzabili)
+//     dettaglio: (riga) => Node,        // facoltativo: il clic (o Spazio) apre e chiude sotto la riga una riga di dettaglio
+//                                       // a tutta larghezza; con `dettaglio` la scelta passa al doppio clic (o Invio):
+//     suDoppioClic: (riga, tr, ev) => {…},
+//     chiave: (riga) => "…",            // con `dettaglio`: tiene aperte le stesse righe dopo un riordino o un aggiornamento
 //     ordine: { chiave, verso },        // facoltativo: ordinamento di partenza (es. dal collegamento)
 //   });
 //   contenitore.appendChild(t.elemento);    // <table class="tabella-ordinabile">
@@ -44,6 +48,8 @@
     let originali = (opz.righe || []).slice();
     let ordine = { chiave: null, verso: null };
     let evidenza = null;
+    const aperte = new Set();                         // chiavi delle righe con il dettaglio aperto
+    const chiaveDi = (r) => (opz.chiave ? opz.chiave(r) : r);
     const tab = document.createElement("table");
     tab.className = "tabella-ordinabile" + (opz.classe ? ` ${opz.classe}` : "");
     if (opz.didascalia) {
@@ -101,7 +107,22 @@
           if (c.tipo === "numero") td.classList.add("num");
           tr.appendChild(td);
         });
-        if (opz.suRiga) {
+        if (opz.dettaglio) {
+          tr.tabIndex = 0; tr.classList.add("cliccabile", "espandibile");
+          const apriChiudi = () => {
+            const k = chiaveDi(r), aperta = aperte.has(k);
+            if (aperta) { aperte.delete(k); if (tr._dett) { tr._dett.remove(); tr._dett = null; } }
+            else { aperte.add(k); tr.after(rigaDettaglio(r, tr)); }
+            tr.setAttribute("aria-expanded", String(!aperta));
+          };
+          tr.setAttribute("aria-expanded", "false");
+          tr.addEventListener("click", (ev) => { if (ev.detail > 1) return; apriChiudi(); });
+          tr.addEventListener("dblclick", (ev) => { if (opz.suDoppioClic) opz.suDoppioClic(r, tr, ev); });
+          tr.addEventListener("keydown", (ev) => {
+            if (ev.key === " ") { ev.preventDefault(); apriChiudi(); }
+            else if (ev.key === "Enter" && opz.suDoppioClic) { ev.preventDefault(); opz.suDoppioClic(r, tr, ev); }
+          });
+        } else if (opz.suRiga) {
           tr.tabIndex = 0; tr.classList.add("cliccabile");
           tr.addEventListener("click", (ev) => opz.suRiga(r, tr, ev));
           tr.addEventListener("keydown", (ev) => {
@@ -111,8 +132,18 @@
         if (evidenza && evidenza(r)) tr.classList.add("evidenziata");
         tr._riga = r;
         frammento.appendChild(tr);
+        if (opz.dettaglio && aperte.has(chiaveDi(r))) { frammento.appendChild(rigaDettaglio(r, tr)); tr.setAttribute("aria-expanded", "true"); }
       });
       tbody.appendChild(frammento);
+    }
+
+    function rigaDettaglio(r, tr) {
+      const d = document.createElement("tr"), td = document.createElement("td");
+      d.className = "riga-dettaglio"; td.colSpan = colonne.length;
+      const contenuto = opz.dettaglio(r);
+      if (contenuto instanceof Node) td.appendChild(contenuto); else td.textContent = String(contenuto ?? "");
+      d.appendChild(td); d._riga = r; tr._dett = d;
+      return d;
     }
 
     function righeOrdinate() {
@@ -152,7 +183,7 @@
 
     function evidenzia(pred) {
       evidenza = pred;
-      tbody.querySelectorAll("tr").forEach((tr) => tr.classList.toggle("evidenziata", !!(pred && pred(tr._riga))));
+      tbody.querySelectorAll("tr:not(.riga-dettaglio)").forEach((tr) => tr.classList.toggle("evidenziata", !!(pred && pred(tr._riga))));
     }
 
     if (opz.ordine && opz.ordine.chiave && colonne.some((c) => c.chiave === opz.ordine.chiave)) {

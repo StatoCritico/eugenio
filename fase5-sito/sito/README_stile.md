@@ -631,6 +631,14 @@ lo usa: Territorio › Edifici pubblici, scheda «Per ente» (`pubblici_enti.js`
 - **Confronto**: testi in italiano con `localeCompare(…, "it", { numeric: true, sensitivity: "base" })` (maiuscole e
   accenti non contano, «Via 2» prima di «Via 10»), numeri come numeri (colonne `tipo: "numero"`, allineate a destra),
   **celle vuote sempre in fondo** in tutti e due i versi.
+- **Righe con il dettaglio** (19/12/2026, Paolo, prima pagina Opportunità idroelettriche): quando una colonna avrebbe testi
+  lunghi (motivi, note) la tabella mostra solo codici brevi (colorati, con il significato nel `title` e in una legenda
+  sotto la tabella) e l'opzione `dettaglio(riga)` apre con un **clic** (o Spazio) una riga a tutta larghezza con il testo
+  per esteso; la scelta della riga passa al **doppio clic** (o Invio, `suDoppioClic`) e il dettaglio ha anche un pulsante
+  «Scegli…» per i telefoni. `chiave(riga)` tiene aperte le stesse righe dopo un riordino. Il contenuto del dettaglio resta
+  largo quanto la parte visibile della tabella (`position: sticky` e unità `cqw` sul contenitore che scorre).
+- **Scelta con la scheda più in basso**: se la scheda della riga scelta sta sotto una tabella lunga, un riquadro flottante
+  in basso a destra (10 s, chiudibile) offre «Vai alla scheda ↓» invece di spostare la pagina da solo.
 - **Ordinamento nel browser o sul server**: senza `suOrdina` ordina il componente; con `suOrdina(chiave, verso)` la pagina
   chiede al server la prima pagina con quell'ordine e poi chiama `imposta(righe)` (elenchi paginati, come gli enti con più
   di 200 righe).

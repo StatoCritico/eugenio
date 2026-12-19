@@ -181,6 +181,10 @@ curva = "media_annua"
 
 # --- portata in un nodo della rete (portate.q_nodo) ---
 raggio_aggancio_km = 3.0           # celle EFAS cercate entro questa distanza dal nodo
+# (19/12/2026, dopo Bardi: alternative sul Rio Rosta senza portata) l'archivio EFAS ha solo celle con area a monte
+# ≥ 10 km², che nei rii di testata possono stare oltre raggio_aggancio_km; se né EFAS entro quel raggio né RiverATLAS
+# danno una cella, si cerca una cella EFAS fino a questa distanza e la portata si scala per area, dichiarata incerta
+raggio_esteso_km = 10.0
 rapporto_area_max = 2.0            # area cella / area nodo (o il contrario) oltre la quale l'aggancio non vale
 raggio_riveratlas_km = 5.0         # tratti RiverATLAS cercati entro questa distanza (ripiego)
 soglia_affidabile_km2 = 50.0       # sotto: avviso «bacino piccolo, portata del modello poco affidabile»
@@ -296,9 +300,23 @@ strade = [
   { archivio = "er_dbtr_strade", cartella = "fv", completo = true },
   { archivio = "strade_principali", cartella = "fv", completo = false },
 ]
-# punteggio 0–100 (solo per ordinare): base dalla potenza (log10 dei kW) e dalle ore equivalenti, meno le penalità
-penalita = { condiziona = 15, segnala = 4, non_disponibile = 5 }
-bonus_sbarramento = 10
+# Punteggio 0–100 (solo per ordinare le alternative; rifatto il 19/12/2026 dopo la prova su Bardi, dove la formula vecchia
+# togliendo 15 punti per ogni «condiziona» dava 0 a quasi tutte: H3 con la copertura sotto il 70 %, H5 e H7 condizionano
+# quasi ogni derivazione). Tre parti che si sommano:
+#  * potenza (0–peso_potenza): scala logaritmica fra la potenza minima dell'analisi (P_min_kw → 0) e potenza_piena_kw;
+#  * ore equivalenti (0–peso_ore): proporzionale fino a ore_piene;
+#  * facilità autorizzativa (0–peso_ostacoli): peso_ostacoli × (1 − ostacoli / ostacoli_massimi), con gli ostacoli sommati
+#    dai pesi degli esiti dei controlli H1–H11 (ostacoli_massimi = 11 × peso di «condiziona»); una presa su uno
+#    sbarramento esistente toglie bonus_sbarramento agli ostacoli.
+# Con un controllo che «esclude» il punteggio è 0.
+[scouting.punteggio]
+peso_potenza = 50
+potenza_piena_kw = 5000
+peso_ore = 20
+ore_piene = 5000
+peso_ostacoli = 30
+pesi = { condiziona = 3, segnala = 1, non_disponibile = 0.5 }
+bonus_sbarramento = 3
 
 # H4 – ERA (Esclusione, Repulsione, Attrazione) dalla Direttiva Derivazioni delle Autorità di distretto (CIP del
 # 14/12/2017). Decisione di Paolo del 18/12/2026 (domanda 3): elevato → «non idonea» in tutte e due le letture; buono →

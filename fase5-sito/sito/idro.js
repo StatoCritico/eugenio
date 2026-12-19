@@ -35,6 +35,11 @@
   const COLORI_IMPIANTI = { impianti: "#00897b", impianti_osm: "#8e24aa", canali_osm: "#0097a7" };
   const TIPI = { A: "salto esistente", B: "derivazione", C: "canale", D: "acquedotto", E: "rifacimento", F: "mulino" };
   const ESITI = { ok: "ok", segnala: "da verificare", condiziona: "condiziona", esclude: "esclude", non_disponibile: "dato non disponibile" };
+  // nomi dei controlli (gli stessi di fase19 idro/scouting.py NOMI_CONTROLLI): titolo dei codici compatti nella tabella
+  const NOMI_H = { H1: "Salto e lunghezza", H2: "Portata e potenza minima", H3: "Tratto già sotteso o impianto vicino", H4: "Stato del corpo idrico (ERA)",
+    H5: "Aree non idonee e condizioni regionali", H6: "Natura 2000, parchi e riserve", H7: "Paesaggio, beni culturali e PAI", H8: "Sbarramento esistente",
+    H9: "Regime amministrativo", H10: "Rete elettrica", H11: "Accesso" };
+  const ORDINE_ESITI = ["esclude", "condiziona", "segnala", "non_disponibile"];
   const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const PREDEFINITI = { H_min_m: 5, P_min_kw: 50, rendimento: 0.8, giorni_progetto: 120, minimo_tecnico: 0.15, L_max_m: 2000, lettura: "prudente" };
   const CAMPI_PAR = { H_min_m: "par-hmin", P_min_kw: "par-pmin", rendimento: "par-eta", giorni_progetto: "par-giorni", minimo_tecnico: "par-minimo", L_max_m: "par-lmax" };
@@ -49,7 +54,7 @@
   const st = {
     m: null, fonti: [], fonte: null, contesto: null, manuale: false, sposta: null, strati: null, righello: null, pronto: false,
     modo: "comune", area: null, gse: null, disegno: [], chiuso: false, comuni: new Map(), info: null,
-    esito: null, corpo: null, sel: null, appro: null, tabella: null, tipi: new Set(Object.keys(TIPI)), classe: "",
+    esito: null, corpo: null, sel: null, appro: null, tabella: null, tipi: new Set(Object.keys(TIPI)), classe: "", pot: "sopra",
     caricati: new Map(), letturaScelta: false, selDaCollegamento: null,
   };
   R.avvisoProva(document.querySelector(".pannello"));
@@ -328,7 +333,28 @@
     } catch (e) { messaggio("messaggio-analisi", `Scouting non riuscito: ${e.message}.`, true); }
     finally { bt.disabled = false; $("avanzamento").hidden = true; aggiornaCollegamento(); }
   }
-  const filtrate = () => (st.esito ? st.esito.alternative.filter((a) => st.tipi.has(String(a.tipo)) && (!st.classe || a.classe === st.classe)) : []);
+  // (19/12/2026, Paolo) schede per potenza sopra la tabella: «≥ P_min» (predefinita), «< P_min» e, se ce ne sono,
+  // «senza stima» (alternative senza portata o salto); la soglia è la potenza minima usata nell'analisi
+  const pMin = () => { const v = st.esito && st.esito.parametri ? +st.esito.parametri.P_min_kw : NaN; return Number.isFinite(v) ? v : PREDEFINITI.P_min_kw; };
+  const fasciaPot = (a) => (vuoto(a.potenza_kw) ? "ns" : +a.potenza_kw >= pMin() ? "sopra" : "sotto");
+  const filtrate = () => (st.esito ? st.esito.alternative.filter((a) => st.tipi.has(String(a.tipo)) && (!st.classe || a.classe === st.classe) && fasciaPot(a) === st.pot) : []);
+  // numeri accanto ai tipi: alternative di quel tipo nella scheda della potenza scelta
+  function contaTipi() {
+    document.querySelectorAll("#esiti .conta-tipo").forEach((e) => {
+      e.textContent = num(st.esito.alternative.filter((x) => x.tipo === e.dataset.tipo && fasciaPot(x) === st.pot).length);
+    });
+  }
+  function schedePotenza() {
+    const box = $("schede-potenza"); if (!box || !st.esito) return; box.innerHTML = "";
+    const tutte = st.esito.alternative, n = (k) => tutte.filter((a) => fasciaPot(a) === k).length, kw = num(pMin());
+    const voci = [["sopra", `≥ ${kw} kW`], ["sotto", `< ${kw} kW`]].concat(n("ns") ? [["ns", "potenza non stimata"]] : []);
+    for (const [k, t] of voci) {
+      const b = h("button", null, `${t} (${num(n(k))})`); b.type = "button"; b.setAttribute("role", "tab"); b.id = `scheda-pot-${k}`;
+      b.setAttribute("aria-selected", String(st.pot === k)); b.tabIndex = st.pot === k ? 0 : -1;
+      b.addEventListener("click", () => { st.pot = k; schedePotenza(); contaTipi(); tabella(); disegna(); aggiornaCollegamento(); });
+      box.appendChild(b);
+    }
+  }
   const motivi = (a) => (a.controlli || []).filter((c) => c.esito && c.esito !== "ok").map((c) => `${c.id} ${ESITI[c.esito] || c.esito}`).join(", ");
   function classeSpan(c) { const s = h("span", "classe-idro", c || "–"); s.style.background = COLORI_CLASSI[c] || "#757575"; return s; }
   function esiti() {
@@ -350,18 +376,29 @@
       s.appendChild(h("p", "aiuto", sf.nota || "Copertura: impianti localizzati dalle fonti aperte rispetto al numero di impianti idroelettrici della regione (Fonte: Terna S.p.A., solo elaborazione). Sotto il 70 % un tratto senza impianti noti è «da verificare», non «libero»."));
       box.appendChild(s);
     }
+    const sp = h("div", "schede schede-potenza"); sp.id = "schede-potenza"; sp.setAttribute("role", "tablist"); sp.setAttribute("aria-label", "Alternative per potenza");
+    box.appendChild(sp);
+    if (!["sopra", "sotto", "ns"].includes(st.pot) || (st.pot === "ns" && !d.alternative.some((a) => fasciaPot(a) === "ns"))) st.pot = "sopra";
+    schedePotenza();
     const f = h("div", "filtri-idro"); f.setAttribute("role", "group"); f.setAttribute("aria-label", "Filtra le alternative");
     for (const [k, n] of Object.entries(TIPI)) {
       const l = h("label", "casella"), c = h("input"); c.type = "checkbox"; c.checked = st.tipi.has(k); c.dataset.tipo = k;
       c.addEventListener("change", () => { if (c.checked) st.tipi.add(k); else st.tipi.delete(k); tabella(); disegna(); aggiornaCollegamento(); });
-      l.append(c, ` ${k} ${n} (${num(d.alternative.filter((x) => x.tipo === k).length)})`); f.appendChild(l);
+      const conta = h("span", "conta-tipo"); conta.dataset.tipo = k;
+      l.append(c, ` ${k} ${n} (`, conta, ")"); f.appendChild(l);
     }
     const sl = h("label", null, "Classe "), sc = h("select"); sc.id = "filtro-classe";
     for (const [v, t] of [["", "tutte"], ["idonea speditiva", "idonea speditiva"], ["da verificare", "da verificare"], ["non idonea", "non idonea"]]) { const o = h("option", null, t); o.value = v; sc.appendChild(o); }
     sc.value = st.classe; sc.addEventListener("change", () => { st.classe = sc.value; tabella(); disegna(); aggiornaCollegamento(); });
     sl.appendChild(sc); f.appendChild(sl);
-    box.appendChild(f);
+    box.appendChild(f); contaTipi();
     box.appendChild(h("p", "aiuto", "")).id = "conta-alternative";
+    const leg = h("p", "aiuto legenda-codici");
+    leg.append("Clic su una riga: motivi per esteso. Doppio clic (o Invio): sceglie l'alternativa. Codici: ");
+    [["esclude", "esclude"], ["condiziona", "condiziona"], ["segnala", "da verificare"], ["non_disponibile", "dato non disponibile"]]
+      .forEach(([k, t]) => { leg.appendChild(h("span", `codice-h esito-${k}`, t)); leg.append(" "); });
+    leg.append(`– ${Object.entries(NOMI_H).map(([k, v]) => `${k} ${v.toLowerCase()}`).join("; ")}.`);
+    box.appendChild(leg);
     const tb = h("div", "tabella-scorre"); tb.id = "tabella-alternative"; box.appendChild(tb);
     st.tabella = null; tabella();
     const sch = h("div"); sch.id = "scheda-alternativa"; box.appendChild(sch);
@@ -377,31 +414,75 @@
     box.appendChild(h("p", "aiuto", d.avvertenza || ""));
     scheda();
   }
+  // (19/12/2026, Paolo) colonna «Motivi» compatta: solo i codici dei controlli non «ok», colorati per esito; il testo per
+  // esteso si apre con un clic sulla riga, il doppio clic (o Invio) sceglie l'alternativa
+  const nonOk = (a) => (a.controlli || []).filter((c) => c.esito && c.esito !== "ok")
+    .sort((x, y) => ORDINE_ESITI.indexOf(x.esito) - ORDINE_ESITI.indexOf(y.esito) || (+x.id.slice(1)) - (+y.id.slice(1)));
+  function codici(a) {
+    const box = h("span", "codici-h");
+    nonOk(a).forEach((c) => { const s = h("span", `codice-h esito-${c.esito}`, c.id); s.title = `${c.id} ${NOMI_H[c.id] || ""}: ${ESITI[c.esito] || c.esito}`; box.appendChild(s); });
+    if (!box.childNodes.length) box.appendChild(h("span", "codice-h esito-ok", "tutti ok"));
+    return box;
+  }
+  function dettaglioRiga(r) {
+    const a = st.esito && st.esito.alternative.find((x) => x.id === r.id); const d = h("div", "dettaglio-alternativa");
+    if (!a) return d;
+    const ul = h("ul");
+    nonOk(a).forEach((c) => {
+      const li = h("li"); li.appendChild(h("span", `codice-h esito-${c.esito}`, c.id));
+      li.append(` ${NOMI_H[c.id] || ""} – ${ESITI[c.esito] || c.esito}: ${c.motivo || ""}${c.fonte ? ` (${c.fonte})` : ""}`); ul.appendChild(li);
+    });
+    if (!ul.childNodes.length) ul.appendChild(h("li", null, "Tutti i controlli H1–H11 sono «ok»."));
+    d.appendChild(ul);
+    const b = h("button", "bottone piccolo", "Scegli e apri la scheda"); b.type = "button";
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); scegli(a.id); vaiAllaScheda(); });
+    d.appendChild(b);
+    return d;
+  }
   function tabella() {
     const box = $("tabella-alternative"); if (!box) return;
     const righe = filtrate().map((a) => ({ id: a.id, tipo: `${a.tipo} ${TIPI[a.tipo] || ""}`, fiume: a.fiume || "–", salto_m: a.salto_m, q_media: a.q_media, potenza_kw: a.potenza_kw,
-      energia_mwh: a.energia_mwh, classe: a.classe || "–", motivi: motivi(a), punteggio: a.punteggio }));
+      energia_mwh: a.energia_mwh, classe: a.classe || "–", motivi: motivi(a), punteggio: a.punteggio, _a: a }));
     if (!T) { box.innerHTML = ""; box.appendChild(R.tabella(["Id", "Tipo", "Corso d'acqua", "Salto m", "kW", "MWh/anno", "Classe"], righe.map((r) => [r.id, r.tipo, r.fiume, num(r.salto_m, 1), num(r.potenza_kw), num(r.energia_mwh), r.classe]))); return; }
     if (!st.tabella) {
       st.tabella = T.crea({
         colonne: [{ chiave: "id", titolo: "Id" }, { chiave: "tipo", titolo: "Tipo" }, { chiave: "fiume", titolo: "Corso d'acqua", classe: "solo-largo" },
           { chiave: "salto_m", titolo: "Salto (m)", tipo: "numero", formato: (v) => num(v, 1) }, { chiave: "q_media", titolo: "Q media (m³/s)", tipo: "numero", formato: (v) => num(v, 3), classe: "solo-largo" },
           { chiave: "potenza_kw", titolo: "Potenza (kW)", tipo: "numero", formato: (v) => num(v) }, { chiave: "energia_mwh", titolo: "Energia (MWh/anno)", tipo: "numero", formato: (v) => num(v) },
-          { chiave: "classe", titolo: "Classe" }, { chiave: "motivi", titolo: "Motivi", classe: "solo-largo" }, { chiave: "punteggio", titolo: "Punteggio", tipo: "numero", formato: (v) => num(v) }],
-        righe, didascalia: "Alternative dello scouting: clic su una riga per la scheda", ordine: { chiave: "punteggio", verso: "desc" },
-        suRiga: (r) => scegli(r.id),
+          { chiave: "classe", titolo: "Classe" }, { chiave: "motivi", titolo: "Motivi", classe: "solo-largo colonna-codici", formato: (v, r) => codici(r._a) },
+          { chiave: "punteggio", titolo: "Punteggio", tipo: "numero", formato: (v) => num(v) }],
+        righe, didascalia: "Alternative dello scouting: clic su una riga per i motivi, doppio clic per sceglierla", ordine: { chiave: "punteggio", verso: "desc" },
+        chiave: (r) => r.id, dettaglio: dettaglioRiga, suDoppioClic: (r) => scegli(r.id),
       });
       box.innerHTML = ""; box.appendChild(st.tabella.elemento);
     } else st.tabella.imposta(righe);
     st.tabella.evidenzia((r) => r.id === st.sel);
-    if ($("conta-alternative")) $("conta-alternative").textContent = `${num(righe.length)} di ${num(st.esito.alternative.length)} alternative mostrate (filtri per tipo e classe).`;
+    if ($("conta-alternative")) $("conta-alternative").textContent = `${num(righe.length)} di ${num(st.esito.alternative.length)} alternative mostrate (scheda della potenza e filtri per tipo e classe).`;
   }
   const altSel = () => (st.esito && st.sel ? st.esito.alternative.find((a) => a.id === st.sel) : null);
+  // (19/12/2026, Paolo) scelta un'alternativa, un riquadro flottante offre di scendere alla scheda (con Approfondisci)
+  function vaiAllaScheda() {
+    const box = $("scheda-alternativa"); if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
+    chiudiAvvisoScelta();
+  }
+  function chiudiAvvisoScelta() { const t = $("avviso-scelta"); if (t) t.remove(); clearTimeout(st.timerAvviso); }
+  function avvisoScelta(a) {
+    chiudiAvvisoScelta();
+    const t = h("div", "avviso-scelta"); t.id = "avviso-scelta"; t.setAttribute("role", "status");
+    const testo = h("span", null, `Alternativa ${a.id} scelta (${TIPI[a.tipo] || a.tipo}, ${a.classe || "–"}).`);
+    const vai = h("button", "bottone piccolo", "Vai alla scheda ↓"); vai.type = "button"; vai.addEventListener("click", vaiAllaScheda);
+    const x = h("button", "chiudi", "×"); x.type = "button"; x.setAttribute("aria-label", "Chiudi"); x.addEventListener("click", chiudiAvvisoScelta);
+    t.append(testo, vai, x); document.body.appendChild(t);
+    st.timerAvviso = setTimeout(chiudiAvvisoScelta, 10000);
+  }
   function scegli(id, silenzioso = false) {
     st.sel = id; st.appro = null;
+    const x = st.esito && st.esito.alternative.find((a) => a.id === id);
+    if (x && fasciaPot(x) !== st.pot) { st.pot = fasciaPot(x); schedePotenza(); contaTipi(); tabella(); }
     if (st.tabella) st.tabella.evidenzia((r) => r.id === id);
     scheda(); disegna(); aggiornaCollegamento();
     const a = altSel();
+    if (a && !silenzioso) avvisoScelta(a);
     if (a && st.m && !silenzioso) { const c = a.tracciato ? riquadro(a.tracciato) : [...a.presa, ...a.presa]; st.m.fitBounds([[c[0], c[1]], [c[2], c[3]]], { padding: 80, maxZoom: 15, duration: 300 }); }
   }
   function scheda() {
@@ -772,20 +853,21 @@
 
   // ================================================================== collegamento a questa simulazione
   // tipo=comune|cabina|fiume|poligono, comune=<ISTAT>, cod=<COD_AC> (solo il codice: il poligono si rilegge dal GSE),
-  // lin= / pol= vertici «lon,lat;lon,lat» (5 decimali, disegnati dall'utente), alt=<id>, tipi=ABF, classe=, calcolato=1;
+  // lin= / pol= vertici «lon,lat;lon,lat» (5 decimali, disegnati dall'utente), alt=<id>, tipi=ABF, classe=, pot=sotto|ns
+  // (scheda della potenza; senza = «≥ P_min»), calcolato=1;
   // i parametri con data-collegamento nei campi (lettura, hmin, pmin, eta, giorni, minimo, lmax, eco, costo, ricavo, fascia)
   function aggiornaCollegamento() { if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna(); }
   const vertici = (cs) => cs.map((c) => `${c[0]},${c[1]}`).join(";");
   const daVertici = (t) => String(t || "").split(";").map((x) => x.split(",").map(Number)).filter((c) => c.length === 2 && c.every(Number.isFinite));
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
-    chiavi: ["tipo", "comune", "cod", "lin", "pol", "alt", "tipi", "classe", "calcolato"], principali: ["tipo", "comune", "cod"], regione: false,
+    chiavi: ["tipo", "comune", "cod", "lin", "pol", "alt", "tipi", "classe", "pot", "calcolato"], principali: ["tipo", "comune", "cod"], regione: false,
     pronto: () => st.pronto,
     leggi: () => {
       if (!st.pronto) return null;
       const a = st.area;
       return { tipo: st.modo, comune: a && a.tipo === "comune" ? a.comune : null, cod: a && a.tipo === "cabina" ? a.cod_ac : null,
         lin: a && a.tipo === "fiume" ? vertici(a.linea.coordinates) : null, pol: a && a.tipo === "poligono" ? vertici(a.geometria.coordinates[0].slice(0, -1)) : null,
-        alt: st.sel, tipi: st.tipi.size === 6 ? null : [...st.tipi].sort().join("") || "-", classe: st.classe || null,
+        alt: st.sel, tipi: st.tipi.size === 6 ? null : [...st.tipi].sort().join("") || "-", classe: st.classe || null, pot: st.pot === "sopra" ? null : st.pot,
         calcolato: st.esito && !$("scarica-relazione").disabled ? "1" : null };
     },
     applica: async (q) => {
@@ -793,6 +875,7 @@
       if (tipo && ["comune", "cabina", "fiume", "poligono"].includes(tipo)) scegliModo(tipo);
       if (q.get("tipi")) st.tipi = new Set(q.get("tipi").split("").filter((x) => TIPI[x]));
       if (q.get("classe")) st.classe = q.get("classe");
+      if (["sotto", "ns"].includes(q.get("pot"))) st.pot = q.get("pot");
       st.selDaCollegamento = q.get("alt") || null;
       if (tipo === "comune" && q.get("comune")) { $("comune").value = q.get("comune"); await trovaComune(); }
       else if (tipo === "cabina" && q.get("cod")) { $("cod-ac").value = q.get("cod"); await trovaCabina(q.get("cod")); }
@@ -829,5 +912,5 @@
     if (st.info && st.info.area_max_km2) $("nota-area-max").textContent = `${num(st.info.area_max_km2)} km²`;
   })();
   mappa().catch((e) => messaggio("messaggio-dettaglio", `Mappa non disponibile: ${e.message}`, true)).finally(() => { st.pronto = true; });
-  window.EUGENIO_IDRO = { st, analizza, corpo, scegli, approfondisci, trovaComune, trovaCabina };
+  window.EUGENIO_IDRO = { st, analizza, corpo, scegli, approfondisci, trovaComune, trovaCabina, vaiAllaScheda };
 })();

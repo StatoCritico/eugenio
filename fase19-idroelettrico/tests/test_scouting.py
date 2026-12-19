@@ -429,3 +429,35 @@ def test_comandi_registrati():
     assert callable(ap.parse_args(["scouting", "--area", "a.geojson"]).funzione)
     assert callable(ap.parse_args(["approfondisci", "--alternativa", "a.json", "--dtm-fine", "pst"]).funzione)
     assert ap.parse_args(["amber", "--sorgente", "x.csv"]).sorgente == "x.csv"
+
+
+# ------------------------------------------------------------------------- punteggio (rifatto il 19/12/2026)
+def _controlli_finti(**esiti):
+    return [{"id": f"H{i}", "letture": {"prudente": esiti.get(f"H{i}", "ok"), "norma": esiti.get(f"H{i}", "ok")}}
+            for i in range(1, 12)]
+
+
+def test_punteggio_non_si_azzera_con_i_condiziona_comuni():
+    """A Bardi la formula vecchia dava 0 a quasi tutte: H3 (copertura < 70 %), H5 e H7 condizionano ogni derivazione."""
+    sc = S.sezione("scouting")
+    comuni = dict(H3="condiziona", H5="condiziona", H7="condiziona", H8="segnala", H9="segnala", H11="non_disponibile")
+    grande = S.punteggio({"potenza_kw": 951, "ore_equivalenti": 4179}, _controlli_finti(**comuni), "prudente", sc, 50)
+    medio = S.punteggio({"potenza_kw": 485, "ore_equivalenti": 4175}, _controlli_finti(**comuni, H6="condiziona"), "prudente", sc, 50)
+    piccolo = S.punteggio({"potenza_kw": 87, "ore_equivalenti": 4138}, _controlli_finti(**comuni, H4="condiziona"), "prudente", sc, 50)
+    assert 55 <= grande <= 80 and grande > medio > piccolo > 20
+
+
+def test_punteggio_regole():
+    sc = S.sezione("scouting")
+    a = {"potenza_kw": 500, "ore_equivalenti": 4000}
+    pulito = S.punteggio(a, _controlli_finti(), "prudente", sc, 50)
+    assert pulito > S.punteggio(a, _controlli_finti(H5="condiziona"), "prudente", sc, 50) > S.punteggio(a, _controlli_finti(H5="condiziona", H7="condiziona"), "prudente", sc, 50)
+    assert S.punteggio(a, _controlli_finti(H6="esclude"), "prudente", sc, 50) == 0
+    # sotto la potenza minima la parte della potenza vale 0; oltre la potenza piena non cresce più
+    assert S.punteggio({"potenza_kw": 30, "ore_equivalenti": 0}, _controlli_finti(), "prudente", sc, 50) == 30
+    assert S.punteggio({"potenza_kw": 5000, "ore_equivalenti": 5000}, _controlli_finti(), "prudente", sc, 50) == 100
+    assert S.punteggio({"potenza_kw": 9000, "ore_equivalenti": 9000}, _controlli_finti(), "prudente", sc, 50) == 100
+    # presa su uno sbarramento esistente: meno ostacoli
+    c = _controlli_finti(H5="condiziona", H8="segnala")
+    c[7]["favorisce"] = True
+    assert S.punteggio(a, c, "prudente", sc, 50) > S.punteggio(a, _controlli_finti(H5="condiziona", H8="segnala"), "prudente", sc, 50)
