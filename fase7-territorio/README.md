@@ -645,7 +645,13 @@ Le tabelle ISTAT si scaricano da https://www.istat.it/classificazione/codici-dei
 (`Elenco-comuni-italiani.csv`, `Elenco-comuni-soppressi.zip`, `Variazioni-amministrative-e-territoriali-dal-1991.zip`,
 scompattati). Servono `shapely`, `scipy` e, per leggere il PBF, `osmium` (pyosmium).
 
-Escono in `<uscite>`: `raccordo_cp.csv` (colonne del contratto più `nota` in fondo), `cabine_primarie.geojson` (punti
+Escono in `<uscite>`: `raccordo_cp.csv` (colonne del contratto più `nota` in fondo e, dal 18/12/2026, le colonne
+`rtn_nome`, `rtn_tensione`, `rtn_gestore`, `rtn_osm_id`, `rtn_lat`, `rtn_lon`, `rtn_distanza_m`: stazione della rete di
+trasmissione nazionale più vicina alla cabina, a qualunque distanza, scelta tra **tutte** le sottostazioni OSM con la regola
+dello strato `stazioni_elettriche` della fase 18 – gestore o proprietario Terna oppure almeno 220 kV, escluse trazione,
+industriali, distribuzione minore e conversione –, distanza in linea d'aria dal punto della cabina al centro della
+stazione; `cabine.stazioni_rtn_vicine`, decisione di Paolo del 18/12/2026, opzione B; ODbL. Il server le usa per la scheda
+della cabina; se mancano le calcola dall'archivio della fase 18), `cabine_primarie.geojson` (punti
 con livello peggiore e trasformatori per livello), `comuni_criticita.json`, `comuni_non_concessionari.json`,
 `osm_sottostazioni.geojson` (le candidate, ODbL). Risultati del 17/11/2026: 1.717 cabine e-distribuzione (manca
 Torino, il servizio risponde 500), 1.574 `sicuro`, 114 `da_verificare`, 29 `senza_posizione`, 450 aree `solo_gse` (dopo il secondo passaggio e la scelta A 1.654 / 4 `corretto` / 34 / 25, 446 `solo_gse`);

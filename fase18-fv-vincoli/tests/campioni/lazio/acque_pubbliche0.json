@@ -1,0 +1,70 @@
+{
+"type": "FeatureCollection",
+"totalFeatures": 2,
+"numberMatched": 2,
+"numberReturned": 2,
+"timeStamp": "2026-12-18T00:34:43.924Z",
+"crs": {
+"type": "name",
+"properties": {
+"name": "urn:ogc:def:crs:EPSG::25833"
+}
+},
+"features": [
+{
+"type": "Feature",
+"id": "acque_pubbliche0.1",
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+291000.0,
+4640950.0
+],
+[
+291200.0,
+4640950.0
+]
+]
+]
+},
+"geometry_name": "the_geom",
+"properties": {
+"fid_1": 1,
+"fid": 1,
+"OBJECTID": 1,
+"SHAPE_LENG": 100.0,
+"VERIFICA": "verifica_1"
+}
+},
+{
+"type": "Feature",
+"id": "acque_pubbliche0.2",
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+291300.0,
+4640950.0
+],
+[
+291500.0,
+4640950.0
+]
+]
+]
+},
+"geometry_name": "the_geom",
+"properties": {
+"fid_1": 2,
+"fid": 2,
+"OBJECTID": 2,
+"SHAPE_LENG": 200.0,
+"VERIFICA": "verifica_2"
+}
+}
+],
+"_nota": "Struttura vera della risposta del GeoServer della Regione Lazio (18/12/2026, srsName=EPSG:25833); valori e geometrie sintetici (licenza non dichiarata)."
+}

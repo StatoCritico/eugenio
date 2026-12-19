@@ -408,7 +408,7 @@ def _confronto(esito: dict, righe: list[dict], lettura: str) -> R.Sezione:
     tab = []
     for r in righe:
         if r.get("errore"):
-            tab.append([r.get("terreno") or "—", None, None, None, "—", f"analisi non riuscita: {r['errore']}", "—", None])
+            tab.append([r.get("terreno") or "—", None, None, None, "—", f"analisi non riuscita: {r['errore']}", "—", None, None, None])
             continue
         imp = ("—" if r.get("impianti") is None else
                f"{numero(r['impianti'])} entro {numero(r['fascia_km'], 1 if float(r['fascia_km']) % 1 else 0)} km "
@@ -417,17 +417,24 @@ def _confronto(esito: dict, righe: list[dict], lettura: str) -> R.Sezione:
                     None if r.get("utile_terra_m2") is None else round(float(r["utile_terra_m2"])),
                     None if r.get("utile_agrivoltaico_m2") is None else round(float(r["utile_agrivoltaico_m2"])),
                     CLASSI.get(r.get("classe"), r.get("classe") or "—").split(" (")[0], r.get("giudizio") or "—", imp,
-                    None if r.get("cabina_m") is None else round(float(r["cabina_m"]) / 1000, 2)])
+                    None if r.get("cabina_m") is None else round(float(r["cabina_m"]) / 1000, 2),
+                    None if r.get("linea_at_m") is None else round(float(r["linea_at_m"]) / 1000, 2),
+                    None if r.get("stazione_rtn_m") is None else round(float(r["stazione_rtn_m"]) / 1000, 2)])
     b: list = [R.Paragrafo(testo=f"Terreni analizzati nella stessa sessione (al più cinque, il primo è quello di questa "
                                  f"relazione), ognuno con la sua analisi e i suoi parametri, nella lettura «{lettura}». Le "
                                  "analisi sono state rifatte dal server per questa relazione; più particelle della stessa "
                                  "analisi restano un terreno solo."),
                R.Tabella(titolo="Confronto tra i terreni", intestazioni=["Terreno (potenza)", "Superficie m²", "Utile FV a terra m²",
                                                                         "Utile agrivoltaico m²", "Aree idonee", "Giudizio",
-                                                                        "Impianti FV nella fascia", "Cabina primaria km"],
-                         righe=tab, decimali=[None, 0, 0, 0, None, None, None, 2])]
+                                                                        "Impianti FV nella fascia", "Cabina primaria km",
+                                                                        "Linea AT/AAT km", "Stazione RTN km"],
+                         righe=tab, decimali=[None, 0, 0, 0, None, None, None, 2, 2, 2])]
     if any(r.get("scelte_analista") for r in righe):
         b.append(R.Paragrafo(testo="Alcune analisi hanno effetti scelti dall'analista: i numeri ne tengono conto."))
+    if any(r.get("linea_at_m") is not None or r.get("stazione_rtn_m") is not None for r in righe):
+        b.append(R.Paragrafo(testo="Linea AT/AAT e stazione RTN: distanza in linea d'aria; posizioni da OpenStreetMap "
+                                   "(ODbL), indicative; © contributori OpenStreetMap (ODbL 1.0). Capacità di connessione: "
+                                   "non ancora pubblicata da Terna."))
     if any(r.get("nc") for r in righe):
         b.append(R.Paragrafo(testo="I numeri degli impianti includono dati TZ-SAM (TransitionZero), CC BY-NC 4.0, uso non commerciale."))
     return R.Sezione(titolo="Appendice – Confronto", blocchi=b, nuova_pagina=True)
@@ -663,6 +670,7 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
                                    "del gestore di rete."))
     else:
         b.append(R.Paragrafo(testo=re_.get("nota") or "Dati della rete elettrica non disponibili."))
+    b += blocchi_rete_rtn(esito.get("rete_rtn"))
     b += _tabella_gruppi(esito, [g for g in dom.get("intorno", {}).get("gruppi", ("cumulo", "rete", "sole"))], gruppi_sem, NOMI_GRUPPI)
     b += blocchi_producibilita(esito)
     sez.append(R.Sezione(titolo="3. Cosa c'è intorno?", blocchi=b))
@@ -826,6 +834,36 @@ def _allegati_esito(esito: dict) -> dict | None:
         return None
 
 
+def _riga_norma(a: dict) -> list[str]:
+    sc = a.get("scadenza") or {}
+    scad = " – ".join(x for x in (sc.get("data"), sc.get("cosa")) if x) or "–"
+    if sc.get("fonte") and scad != "–":
+        scad += f" (fonte: {sc['fonte']})"
+    ver = a.get("verificato") or "da confermare"
+    link = a.get("url") or a.get("url_copia") or ""
+    return [a.get("estremi", ""), a.get("stato", ""), scad, f"{link} (verificato: {ver})" if link else f"verificato: {ver}"]
+
+
+def blocchi_norme(n: dict | None) -> list:
+    """Allegato 1, dal 18/12/2026: estremi degli atti della regione e nazionali dal registro normativo (norme.toml),
+    senza interpretazioni; nulla se il registro non c'è (allegati di una versione precedente)."""
+    if not n:
+        return []
+    out = []
+    righe = [_riga_norma(a) for a in n.get("atti") or []]
+    if righe:
+        out.append(R.Tabella(titolo=f"Atti regionali: estremi, stato e prossima scadenza (registro al {n.get('verificato') or '–'})",
+                             intestazioni=["Atto", "Stato", "Prossima scadenza", "Testo ufficiale"], righe=righe))
+    elif n.get("senza_atto"):
+        s = n["senza_atto"]
+        out.append(R.Paragrafo(testo=f"Registro degli atti: {s.get('nota', '')} (verificato il {s.get('verificato', '')})."))
+    naz = [_riga_norma(a) for a in n.get("nazionali") or []]
+    if naz:
+        out.append(R.Tabella(titolo="Atti nazionali: estremi e stato", intestazioni=["Atto", "Stato", "Prossima scadenza", "Testo ufficiale"],
+                             righe=naz))
+    return out
+
+
 def _collegamenti(cs: list) -> list[str]:
     return [f"{c.get('testo')}: {c.get('url')}" for c in cs or [] if str(c.get("url") or "").startswith("http")]
 
@@ -862,6 +900,7 @@ def sezioni_allegati(esito: dict) -> list[R.Sezione]:
     b.append(R.ChiaveValore(titolo=f"{reg}: leggi e piani", voci=[R.Voce(chiave=v["tema"], valore=v["testo"]) for v in g["voci"]]))
     if g.get("note"):
         b.append(R.Elenco(voci=list(g["note"])))
+    b.extend(blocchi_norme(g.get("norme")))
     if g.get("cartografie"):
         righe = []
         for c in g["cartografie"]:
@@ -1109,6 +1148,37 @@ def blocchi_concorrenza(c: dict | None) -> list:
         b.append(R.Elenco(voci=[f"{a.get('attribuzione') or a.get('nome')}"
                                 + (f" ({a['edizione']})" if a.get("edizione") else "") + f" – licenza: {a.get('licenza') or 'non dichiarata'}"
                                 for a in c["archivi"]]))
+    return b
+
+
+def _km(m) -> str:
+    return "—" if m is None else f"{numero(float(m) / 1000, 2)} km"
+
+
+def blocchi_rete_rtn(r: dict | None) -> list:
+    """(18/12/2026, decisione di Paolo, opzione B) linea AT/AAT e stazione RTN più vicine, a qualunque distanza, con le
+    due diciture fisse e l'attribuzione ODbL; niente cavidotto stimato. Solo informazione: gli effetti non cambiano."""
+    r = r or {}
+    if not r:
+        return []
+    if not r.get("disponibile"):
+        return [R.Paragrafo(testo=f"Linea AT/AAT e stazione RTN più vicine: {r.get('nota') or 'dati non disponibili'}.")]
+    b: list = [R.Paragrafo(testo="Rete di trasmissione nazionale (RTN): linea AT/AAT e stazione RTN più vicine al terreno.")]
+    li, st = r.get("linea"), r.get("stazione")
+    voci = [R.Voce(chiave="Linea AT/AAT più vicina",
+                   valore=("non trovata" if not li else " ".join(x for x in (li.get("tipo_testo"), li.get("tensione")) if x)
+                           + (f" «{li['nome']}»" if li.get("nome") else "") + f", gestore {li.get('gestore') or '—'}")),
+            R.Voce(chiave="Distanza dalla linea", valore=f"{_km(li.get('distanza_m'))} in linea d'aria" if li else "—"),
+            R.Voce(chiave="Stazione RTN più vicina",
+                   valore=("non trovata" if not st else f"{st.get('nome') or '—'}"
+                           + (f", {st['tensione']}" if st.get("tensione") else "") + f", gestore {st.get('gestore') or '—'}")),
+            R.Voce(chiave="Distanza dalla stazione", valore=f"{_km(st.get('distanza_m'))} in linea d'aria" if st else "—")]
+    b.append(R.ChiaveValore(voci=voci))
+    testo = f"{r.get('nota_distanza')}. {r.get('nota_capacita')}."
+    if r.get("nota"):
+        testo += f" {r['nota'][:1].upper() + r['nota'][1:]}."
+    testo += f" Posizioni: {r.get('attribuzione')}."
+    b.append(R.Paragrafo(testo=testo))
     return b
 
 

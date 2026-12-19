@@ -74,7 +74,21 @@ STRATI = {
                          "filtro": ("Ty_sub", "8"), "nome": "Area cimiteriale"},
     "er_dbtr_aeroporti": {"layers": ["ITS_AER_Area_a_servizio_aeroportuale"], "raggio": 5000, "m_px": 10.0,
                           "fascia": 0.0, "nome": "Area aeroportuale"},
+    # 18/12/2026 (agente nazionale-reticolo): reticolo idrografico del DBTR, fascia di polizia idraulica di 10 m
+    # (R.D. 523/1904 art. 96 lett. f). Dentro la regione sostituisce lo strato OSM reticolo_polizia_idraulica.
+    "er_dbtr_idrografia": {"layers": ["FIU_Corso_di_acqua_naturale", "CAN_Canale", "AAI_Alveo"], "raggio": 80,
+                           "m_px": 1.0, "fascia": 10.0, "nome": "Corso d'acqua", "idrografia": True},
 }
+# classi del DBTR (Ty_e) del reticolo idrografico
+TIPI_IDROGRAFIA = {"FIU": "corso d'acqua naturale", "CAN": "canale", "AAI": "alveo"}
+VUOTI_DBTR = {"", "NULL", "NON ASSEGNATO", "97", "98", "99"}
+
+
+def nome_corso(a: dict) -> str:
+    """«Fiume Montone», «Fossa Mavone», «Scolo Riolo» da Apposi + Nome del DBTR (vuoto se mancano)."""
+    parti = [str(a.get(k) or "").strip() for k in ("Apposi", "Nome")]
+    parti = [x for x in parti if x.upper() not in VUOTI_DBTR]
+    return " ".join(parti).title()
 
 
 def richiedi_http(params: dict) -> tuple[bytes, str]:
@@ -201,6 +215,16 @@ def leggi_strato(sid: str, terreno) -> list[dict]:
             if not any(str(x.get(k, "")).strip() == v for x in att):
                 continue
             a = next(x for x in att if str(x.get(k, "")).strip() == v)
+        if cfg.get("idrografia"):
+            # le scritte del WMS (nomi dei canali) sono pixel disegnati come le linee: un pezzo senza attributi è una
+            # scritta, non un corso d'acqua (prova del 18/12/2026 a Rimini, «FOSSO ORIALE SARZANO»)
+            if not att:
+                continue
+            tipo = TIPI_IDROGRAFIA.get(str(a.get("Ty_e") or "").strip(), cfg["nome"].lower())
+            nm = nome_corso(a)
+            out.append({"geom": _da25832(p), "nome": f"{cfg['nome']}: {nm}" if nm else f"{cfg['nome']} ({tipo})",
+                        "tipo": tipo, "fascia": cfg["fascia"], "fascia_prudente": cfg["fascia"]})
+            continue
         if cfg.get("strade"):
             nome, f, mezza = fascia_strada(a)
             out.append({"geom": _da25832(p.buffer(mezza)), "nome": nome, "tipo": nome.split("(")[-1].rstrip(")"),
@@ -271,6 +295,12 @@ NOTE = {
     "er_dbtr_elettrodotti": ("Linea aerea oltre 20 kV senza tensione nel DBTR: DPA indicativa di 46 m (lettura «prudente» "
                              "68 m). La fascia vera la dà il gestore; resta la servitù di elettrodotto."),
     "er_dbtr_aeroporti": "Entro 5 km da un'area aeroportuale: verificare le mappe di vincolo e i piani di rischio ENAC.",
+    "er_dbtr_idrografia": ("Fascia di 10 m per lato (R.D. 523/1904 art. 96 lett. f: costruzioni e scavi; 4 m per piantagioni "
+                           "e movimenti di terra) dal disegno del corso d'acqua o dell'alveo nel DBTR (CTR 1:5.000, "
+                           "geometria dall'immagine del WMS, indicativa): la norma la misura dal piede dell'argine o dal "
+                           "ciglio della sponda. La fascia vera dipende dal reticolo dell'Agenzia per la sicurezza "
+                           "territoriale e la protezione civile o del Consorzio di bonifica (canali: R.D. 368/1904 art. "
+                           "133) e dal sedime demaniale catastale. I tratti tombinati non sono nel disegno."),
 }
 
 

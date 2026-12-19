@@ -88,6 +88,17 @@ Ovest EPSG:3003, UTM 32N, gradi). Campi cercati: `DESC_COLT`, `DESC_USO`, `DESC_
 L'indicatore **non è una certificazione**: per la L.R. Emilia-Romagna 5/2026 (art. 10) serve l'attestazione di un
 agronomo; la pagina lo scrive accanto al valore.
 
+## Linea AT/AAT e stazione RTN più vicine (18/12/2026)
+
+Decisione di Paolo del 18/12/2026 (opzione B). Per ogni terreno proposto la pagina mostra anche la **linea AT/AAT** e la
+**stazione RTN** più vicine, a qualunque distanza, con le diciture «Distanza in linea d'aria; posizioni da OpenStreetMap
+(ODbL), indicative» e «Capacità di connessione: non ancora pubblicata da Terna». Non serve ricostruire
+`terreni_pubblici_<anno>.sqlite`: le calcola la rotta `GET /api/cer-fv/terreni` della fase 4 al momento della richiesta
+(`cer_fv.rete_rtn`, con `fv_vincoli.rete_rtn` della fase 18 e gli archivi OSM `linee_elettriche_at` e
+`stazioni_elettriche` in `/srv/energia/dati/fv_vincoli`), dal centro della particella. Nella pagina: colonne «Linea AT/AAT
+(km)» e «Stazione RTN (km)» dell'elenco, righe nella scheda del terreno, colonne (in metri) e piè di pagina nei file.
+Niente cavidotto stimato; i terreni non cambiano punteggio.
+
 ## Installazione sul server
 
 Con il venv della fase 7 (stesse librerie più `pyshp`, che serve solo per i file AGREA vecchi), tutto dentro

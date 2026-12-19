@@ -18,3 +18,4 @@ fastapi>=0.110
 fpdf2==2.8.9         # la stessa versione dell'api (fase4-server/api/requirements.txt), così la relazione è uguale
 omfiles==1.2.0       # come l'api: senza, dalla riga di comando l'orizzonte non si calcola
 pillow>=10
+py7zr>=0.20         # archivio 7z del PIT della Toscana (18/12/2026; senza, si usa il comando 7z)

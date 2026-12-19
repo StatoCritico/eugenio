@@ -207,33 +207,66 @@ def esito_vuoto(strato: dict, esito: str, nota: str = "", info: dict | None = No
             "licenza": strato.get("licenza", ""), "anno": info.get("anno") or info.get("edizione") or "", "nota": nota}
 
 
+def fasce_per_tipo(strato: dict) -> dict[str, float]:
+    """(18/12/2026) Fasce di rispetto per tipo di elemento dal registro: `fasce_per_tipo = {autostrada = 60, …}`; una
+    chiave «<archivio>:<tipo>» vale solo per gli elementi di quell'archivio (stesso tipo in due archivi, es. «svincolo»
+    delle autostrade e delle strade di tipo B). Gli elementi di un tipo non elencato hanno la `fascia_m` dello strato."""
+    d = strato.get("fasce_per_tipo") or {}
+    if not isinstance(d, dict):
+        raise ValueError(f"{strato.get('id')}: fasce_per_tipo deve essere una tabella tipo = metri")
+    return {str(k): float(v) for k, v in d.items()}
+
+
+def fascia_elemento(per_tipo: dict[str, float], archivio: str, tipo: str | None, predefinita: float) -> float:
+    """Fascia di un elemento: «<archivio>:<tipo>», poi «<tipo>», poi la fascia dello strato."""
+    t = tipo or ""
+    if f"{archivio}:{t}" in per_tipo:
+        return per_tipo[f"{archivio}:{t}"]
+    return per_tipo.get(t, predefinita)
+
+
 def valuta_strato(strato: dict, terreno, ctx: dict, geometria: bool = True, filtro=None) -> dict:
     """Esito (§ 4) di uno strato del registro sul terreno, dall'archivio `<dati>/<id>.sqlite`:
       * «interferenza» se un elemento si sovrappone al terreno; «fascia» se la sola fascia di rispetto (fascia_m) lo tocca;
         «vicino» se è entro vicino_m; altrimenti «nessuna»; «non_disponibile» se l'archivio manca o non si legge;
+      * (18/12/2026) `fasce_per_tipo` nel registro: fascia diversa per tipo di elemento (vedi `fasce_per_tipo`), con
+        la fascia di ogni elemento negli `elementi`; `archivi`: legge gli archivi di altri strati al posto di `<id>.sqlite`;
+        `solo_tipi` / `senza_tipi`: tiene solo (o toglie) gli elementi di questi tipi (es. un livello di tutela in uno
+        strato a sé, con un effetto diverso, senza un archivio nuovo);
       * area_m2 e quota: parte del terreno coperta (con la fascia); distanza_m: minima dal terreno (0 se si sovrappone);
       * elementi: al più MAX_ELEMENTI_ESITO, dal più vicino.
     Con `geometria=True` l'esito ha anche `_geom` (parte coperta, shapely EPSG:4326, mai nelle risposte: la usa
     l'analisi per la superficie utilizzabile). `filtro(nome, tipo, attributi) -> bool`, se c'è, tiene solo gli elementi che
     lo soddisfano (es. siti contaminati con il procedimento aperto, D14)."""
     dati = Path(ctx.get("dati") or "")
-    p = dati / f"{strato['id']}.sqlite"
-    if not p.exists():
+    # (18/12/2026) `archivi`: lo strato legge gli archivi di altri strati (es. le fasce del Codice della strada dagli
+    # archivi IGM delle strade) invece del suo `<id>.sqlite`; basta che ce ne sia uno, i mancanti li dice la nota
+    sorgenti = [str(x) for x in (strato.get("archivi") or [strato["id"]])]
+    presenti = [x for x in sorgenti if (dati / f"{x}.sqlite").exists()]
+    if not presenti:
         return esito_vuoto(strato, "non_disponibile", NOTA_MANCA)
+    p = dati / f"{presenti[0]}.sqlite"
     info = leggi_info(p)
     fascia = float(strato.get("fascia_m") or 0)
-    vicino = max(float(strato.get("vicino_m") or 0), fascia)
+    per_tipo = fasce_per_tipo(strato)
+    vicino = max([float(strato.get("vicino_m") or 0), fascia] + list(per_tipo.values()))
+    elementi = []
     try:
-        elementi = cerca(p, bbox_allargato(terreno, vicino + 10))
+        for x in presenti:
+            elementi += [(x, *el) for el in cerca(dati / f"{x}.sqlite", bbox_allargato(terreno, vicino + 10))]
     except sqlite3.Error as e:
         return esito_vuoto(strato, "non_disponibile", f"archivio non leggibile ({e.__class__.__name__})", info)
     t_m = in_metri(terreno)
     sup = t_m.area or 1.0
     per_nome: dict[tuple, dict] = {}
     coperti = []
+    fasce_usate: dict[float, set] = {}
     dmin = None
-    for g, nome, tipo, attr in elementi:
+    solo, senza = strato.get("solo_tipi"), strato.get("senza_tipi")
+    for sorgente, g, nome, tipo, attr in elementi:
         if g is None or g.is_empty or (filtro is not None and not filtro(nome, tipo, attr)):
+            continue
+        if (solo and (tipo or "") not in solo) or (senza and (tipo or "") in senza):
             continue
         g_m = in_metri(g)
         d = float(t_m.distance(g_m))
@@ -241,13 +274,18 @@ def valuta_strato(strato: dict, terreno, ctx: dict, geometria: bool = True, filt
             continue
         if not vicino and d > 0:
             continue
-        zona = g_m.buffer(fascia) if fascia > 0 else g_m
+        f_el = fascia_elemento(per_tipo, sorgente, tipo, fascia)
+        zona = g_m.buffer(f_el) if f_el > 0 else g_m
         parte = t_m.intersection(zona) if zona.intersects(t_m) else None
         a = float(parte.area) if parte is not None and not parte.is_empty else 0.0
         if parte is not None and not parte.is_empty and a > 0:
             coperti.append(parte)
+            if per_tipo and f_el > 0:
+                fasce_usate.setdefault(f_el, set()).add(tipo or "")
         k = (nome or "", tipo or "")
         x = per_nome.setdefault(k, {"nome": nome or "", "tipo": tipo or "", "distanza_m": d, "area_m2": 0.0})
+        if per_tipo:
+            x["fascia_m"] = f_el
         x["distanza_m"] = min(x["distanza_m"], d)
         x["area_m2"] += a
         dmin = d if dmin is None else min(dmin, d)
@@ -267,8 +305,14 @@ def valuta_strato(strato: dict, terreno, ctx: dict, geometria: bool = True, filt
     out["distanza_m"] = round(dmin, 1)
     out["elementi"] = [{**x, "distanza_m": round(x["distanza_m"], 1), "area_m2": round(x["area_m2"], 1)}
                        for x in sorted(per_nome.values(), key=lambda v: (v["distanza_m"], -v["area_m2"]))][:MAX_ELEMENTI_ESITO]
-    if fascia and out["esito"] == "fascia":
+    if fasce_usate and out["esito"] in ("fascia", "interferenza"):
+        out["nota"] = "fascia di rispetto di " + ", ".join(
+            f"{int(m)} m ({', '.join(sorted(t for t in tt if t)) or 'elementi'})" for m, tt in sorted(fasce_usate.items(), reverse=True))
+    elif fascia and out["esito"] == "fascia":
         out["nota"] = f"fascia di rispetto di {int(fascia)} m"
+    mancano = [x for x in sorgenti if x not in presenti]
+    if mancano:
+        out["nota"] = ((out.get("nota") or "") + f" Archivi non ancora pronti: {', '.join(mancano)}.").strip()
     if geometria and unione is not None and not unione.is_empty:
         out["_geom"] = in_gradi(unione)
     return out

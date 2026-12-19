@@ -86,6 +86,11 @@ def _classe(tmp_path, terreno, **ctx):
     dati = _archivi(tmp_path)
     c = {"regione": "Toscana", "dati": str(dati), "potenza_kwp": 900, "comune_istat": "050008", **ctx}
     es = toscana.valuta(terreno, c)
+    # 18/12/2026: PIT e vincolo idrogeologico (agente centro) non hanno archivio in queste prove: li si tratta come
+    # «nessun bene vicino», come paesaggio_136 nella BASE, invece di «non disponibile» (che porta a «da verificare»)
+    for e in es:
+        if e["esito"] == "non_disponibile" and (e["strato"].startswith("tos_pit_") or e["strato"] == "tos_vincolo_idrogeologico"):
+            e.update(esito="nessuna", distanza_m=3000.0, fasce=[{"m": 500, "tipi": None, "quota": 0.0}])
     return idonee.classifica(BASE + es, c), es
 
 

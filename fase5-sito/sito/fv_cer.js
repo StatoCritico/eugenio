@@ -360,8 +360,12 @@
         distanza_m: Math.round(F.distanzaM(c.centro[0], c.centro[1], lon, lat)),
         // in prova il quinto terreno ha un vincolo paesaggistico SINTETICO, il settimo un uso civico SINTETICO
         ...(i === 4 ? { quota_vincolata: 0.7, vincoli: "foreste e boschi (SINTETICO) 70 %" } : {}),
-        ...(i === 6 ? { quota_vincolata: 0, vincoli_segnalati: "usi civici (SINTETICO) 40 %" } : {}) });
+        ...(i === 6 ? { quota_vincolata: 0, vincoli_segnalati: "usi civici (SINTETICO) 40 %" } : {}),
+        // 18/12/2026: linea AT/AAT e stazione RTN più vicine SINTETICHE
+        linea_at_m: Math.round(800 + rnd() * 6000), linea_at: "linea AT 132 kV (SINTETICA)", stazione_rtn_m: Math.round(8000 + rnd() * 40000),
+        stazione_rtn: "SE DI PROVA", stazione_rtn_tensione: "380/132 kV", stazione_rtn_gestore: "prova" });
     }
+    st.rtn = { disponibile: true, nota_distanza: RTN_NOTA, nota_capacita: RTN_CAPACITA, attribuzione: RTN_ATTR };
     return out;
   }
   async function cercaTerreni() {
@@ -398,6 +402,7 @@
           if (!r.ok) throw new Error((d && d.detail) || `errore ${r.status}`);
           lista = d.terreni || [];
           c.attribuzioneTerreni = d.attribuzione;
+          if (d.rtn) st.rtn = d.rtn;                      // 18/12/2026: diciture e attribuzione di linee AT e stazioni RTN
         }
         f.limite10 = o.limite10;
         lista.forEach((t) => { t.vincolo = vincoloNelPunto(t.lon, t.lat); });
@@ -421,6 +426,13 @@
       elencoTerreni(); elencoBando(); disegna(); inquadra();
     }
   }
+  // 18/12/2026 (decisione di Paolo, opzione B): linea AT/AAT e stazione RTN più vicine ai terreni (server, OSM ODbL)
+  const RTN_NOTA = "Distanza in linea d'aria; posizioni da OpenStreetMap (ODbL), indicative";
+  const RTN_CAPACITA = "Capacità di connessione: non ancora pubblicata da Terna";
+  const RTN_ATTR = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright";
+  const kmRtn = (m) => (m === null || m === undefined ? "–" : num(m / 1000, 2));
+  const testoStazioneRtn = (t) => (t.stazione_rtn ? `${t.stazione_rtn}${[t.stazione_rtn_tensione, t.stazione_rtn_gestore].filter(Boolean).length ? ` (${[t.stazione_rtn_tensione, t.stazione_rtn_gestore].filter(Boolean).join(", ")})` : ""}` : "");
+  const notaRtn = () => { const r = st.rtn || {}; return `${r.nota_distanza || RTN_NOTA}. ${r.nota_capacita || RTN_CAPACITA}. Posizioni: ${r.attribuzione || RTN_ATTR}.`; };
   const testoColtura = (t) => (t.prob_coltura === null || t.prob_coltura === undefined ? (t.classe_coltura === "non dichiarata" ? "non dichiarata" : "nessun dato") : `${t.prob_coltura} % (${t.classe_coltura})`);
   const testoGse = (t, c) => (t.areaGse === undefined ? (t.ammesso ? "non verificata" : "–") : t.areaGse === c.cod_ac ? "stessa area" : t.areaGse || "fuori area");
   function elencoTerreni() {
@@ -428,13 +440,14 @@
     if (!st.terreniCercati) return;
     for (const c of st.cabine.filter((x) => x.terreni)) {
       const lista = c.terreni.slice(0, Math.max(st.parametri.nTerreni * 2, 10));
-      d.appendChild(R.tabella(["#", "Comune", "Foglio", "Particella", "Superficie (ha)", "Distanza (km)", "Ente proprietario", "Settore", "Coltura DOP o certificata", "Classe", "Area GSE", "Punti", "Note"],
+      d.appendChild(R.tabella(["#", "Comune", "Foglio", "Particella", "Superficie (ha)", "Distanza (km)", "Ente proprietario", "Settore", "Coltura DOP o certificata", "Classe", "Area GSE", "Linea AT/AAT (km)", "Stazione RTN (km)", "Punti", "Note"],
         lista.map((t, i) => [i + 1, t.comune || "–", t.foglio || "–", t.particella || "–", num(t.ha, 2), num(t.distanza_m / 1000, 2), `${t.proprio ? "★ " : ""}${t.n_enti > 1 ? `${t.ente} (+${t.n_enti - 1})` : t.ente}`,
-          t.settore || "–", testoColtura(t), t.classe, testoGse(t, c), t.ammesso ? t.punti : "escluso", t.motivi.join("; ") || "–"]),
-        { titolo: `${c.cod_ac} – ${nomeCabina(c)}: ${c.fabbisogno.n} terreni da ${num(c.fabbisogno.haMin, 2)}–${num(c.fabbisogno.haMax, 2)} ha`, num: [0, 4, 5, 11] }));
+          t.settore || "–", testoColtura(t), t.classe, testoGse(t, c), kmRtn(t.linea_at_m), kmRtn(t.stazione_rtn_m), t.ammesso ? t.punti : "escluso", t.motivi.join("; ") || "–"]),
+        { titolo: `${c.cod_ac} – ${nomeCabina(c)}: ${c.fabbisogno.n} terreni da ${num(c.fabbisogno.haMin, 2)}–${num(c.fabbisogno.haMax, 2)} ha`, num: [0, 4, 5, 11, 12, 13] }));
       if (!c.terreni.length) d.appendChild(h("p", "aiuto", `${c.cod_ac}: nessun terreno pubblico di almeno ${num(c.fabbisogno.haMin, 2)} ha entro ${num(st.parametri.distanzaKm, 1)} km.`));
     }
     d.appendChild(h("p", "aiuto", `Classe C: ${F.NOMI_CLASSI.C}. Classe A: ${F.NOMI_CLASSI.A}. Esclusi i terreni nelle aree non idonee (zone A, B e C dei parchi, riserve, Rete Natura 2000, verificate sul centro della particella); le aree idonee (classe I) si aggiungeranno con gli strati regionali.${st.ente ? ` ★ = terreno dell'ente promotore (${st.ente.nome}): va prima degli altri ammessi.` : ""}`));
+    if (st.rtn && st.rtn.disponibile) d.appendChild(h("p", "aiuto nota-rtn", `Linea AT/AAT e stazione RTN più vicine al centro del terreno: ${notaRtn()}`));
   }
 
   // ================================================================== 5. B – cabine per la manifestazione di interesse
@@ -458,6 +471,9 @@
     if (!rr.length) return;
     d.appendChild(R.tabella(INT_BANDO, rr.map((x) => x.riga), { titolo: "Cabine per la manifestazione di interesse", num: [4, 6, 7, 8, 9, 10, 11, 13] }));
     if (!st.terreniCercati) d.appendChild(h("p", "aiuto", "I terreni pubblici non sono ancora stati cercati: «Terreni da cercare» vale per ora tutti gli impianti."));
+    // (18/12/2026, opzione A di Paolo) famiglie raggiunte da FTTH nei comuni delle cabine: SOLO A VIDEO (licenza AGCOM da
+    // confermare), fuori dall'avviso PDF, dal modulo CSV e dai file scaricati
+    if (window.EUGENIO_BANDA_LARGA) EUGENIO_BANDA_LARGA.riquadro(d, rr.map((x) => x.c.istat), { prova: R.PROVA });
   }
   const CRITERI = [["Distanza dalla cabina primaria", F.PESI.distanza, "da 0 al limite indicato per la cabina"],
     ["Superficie vicina a quella necessaria", F.PESI.superficie, "piena nella fascia indicata, poi decrescente"],
@@ -621,6 +637,9 @@
       t.vincolo ? `${t.vincolo.classe === "non_idonea" ? "Area non idonea" : "Area con limitazioni"}: ${t.vincolo.nome}` : null,
       t.vincoli ? `Vincoli paesaggistici: ${t.vincoli}` : null,
       t.vincoli_segnalati ? `Da verificare: ${t.vincoli_segnalati}` : null,
+      t.linea_at_m !== null && t.linea_at_m !== undefined ? `Linea AT/AAT più vicina: ${t.linea_at || "linea AT"} a ${kmRtn(t.linea_at_m)} km` : null,
+      t.stazione_rtn_m !== null && t.stazione_rtn_m !== undefined ? `Stazione RTN più vicina: ${testoStazioneRtn(t)} a ${kmRtn(t.stazione_rtn_m)} km` : null,
+      t.linea_at_m !== null && t.linea_at_m !== undefined || t.stazione_rtn_m !== null && t.stazione_rtn_m !== undefined ? `${RTN_NOTA}. ${RTN_CAPACITA}.` : null,
       t.ammesso ? `Classe ${t.classe}, ${t.punti} punti` : `Escluso: ${t.motivi.join("; ")}`].filter(Boolean) };
   }
 
@@ -990,7 +1009,8 @@
         t.ente_sede || "", t.tipologie || "", t.prob_coltura ?? null, t.classe_coltura || "", t.classe, testoGse(t, c),
         t.vincolo ? `${t.vincolo.classe === "non_idonea" ? "non idonea" : "con limitazioni"}: ${t.vincolo.nome}` : "", fvTerreno(t, c) === null ? null : Math.round(fvTerreno(t, c)), t.proprio ? "sì" : "", t.quota_vincolata === null || t.quota_vincolata === undefined ? null : Math.round(t.quota_vincolata * 100),
         t.vincoli || "", t.vincoli_segnalati || "",
-        t.ammesso ? t.punti : null, t.motivi.join("; "), Math.round(t.lat * 1e5) / 1e5, Math.round(t.lon * 1e5) / 1e5]);
+        t.ammesso ? t.punti : null, t.motivi.join("; "), Math.round(t.lat * 1e5) / 1e5, Math.round(t.lon * 1e5) / 1e5,
+        t.linea_at || "", t.linea_at_m ?? null, testoStazioneRtn(t), t.stazione_rtn_m ?? null]);
     const bando = st.calcolato ? righeBando().map((x) => x.riga) : [];
     const sezioni = [
       { titolo: "Parametri", intestazioni: ["Parametro", "Valore"], righe: par },
@@ -998,7 +1018,8 @@
       { titolo: "Potenza per cabina primaria", intestazioni: ["COD_AC (GSE)", "Cabina", "Codice e-distribuzione", "Saturazione", "Edifici", "Consumi (kWh)", "FV (kW)", "Accumulo (kWh)", "Produzione (kWh)",
         "Condivisa (kWh)", "Quota condivisa (%)", "Autosufficienza (%)", "Impianti", "kW per impianto", "ha per impianto (min)", "ha per impianto (max)", "Suolo agricolo occupato (ha)", "Clima", "Note"], righe: cab },
       { titolo: "A – Terreni pubblici", intestazioni: ["COD_AC (GSE)", "N.", "Comune", "Foglio", "Particella", "Superficie (ha)", "Distanza (m)", "Ente proprietario", "Enti", "Settore", "Sede dell'ente",
-        "Tipologie", "Probabilità di coltura DOP o certificata (%)", "Classe di probabilità", "Classe del terreno", "Area GSE", "Area non idonea o con limitazioni", "FV possibile (kWp)", "Dell'ente promotore", "Vincolata (%)", "Vincoli paesaggistici", "Vincoli da verificare", "Punti", "Note", "Latitudine", "Longitudine"], righe: ter },
+        "Tipologie", "Probabilità di coltura DOP o certificata (%)", "Classe di probabilità", "Classe del terreno", "Area GSE", "Area non idonea o con limitazioni", "FV possibile (kWp)", "Dell'ente promotore", "Vincolata (%)", "Vincoli paesaggistici", "Vincoli da verificare", "Punti", "Note", "Latitudine", "Longitudine",
+        "Linea AT/AAT più vicina", "Distanza dalla linea AT/AAT (m)", "Stazione RTN più vicina", "Distanza dalla stazione RTN (m)"], righe: ter },
       { titolo: "B – Cabine per la manifestazione di interesse", intestazioni: INT_BANDO, righe: bando },
     ];
     const piede = [
@@ -1009,6 +1030,7 @@
       "Aree non idonee: zone A, B e C dei parchi, riserve e siti della Rete Natura 2000 della Regione Emilia-Romagna (CC BY 4.0), lette dal vivo e verificate sul centro della particella.",
       "Vincoli paesaggistici (Regione Emilia-Romagna e Patrimonio culturale, CC BY 4.0): boschi, corsi d'acqua con le fasce di 150 m, coste, laghi, zone umide, zone e beni archeologici, beni dell'art. 136 escludono la parte della particella che coprono (esclusa se vincolata per metà o più); usi civici solo segnalati.",
       "Regole: L.R. Emilia-Romagna 29/05/2026 n. 5 e art. 11-bis del D.Lgs. 190/2024; superfici, perdite e accumulo indicativi.",
+      ...(st.rtn && st.rtn.disponibile ? [`Linea AT/AAT e stazione RTN più vicine ai terreni: ${notaRtn()}`] : []),
       "Licenza: dati elaborati da EuGEnio CC BY 4.0; posizioni delle cabine ODbL 1.0 (© contributori OpenStreetMap).",
     ];
     const nome = `cer_impianti_fv_${new Date().toISOString().slice(0, 10)}`;

@@ -105,3 +105,27 @@ def test_vincoli_nel_riquadro(client, tmp_path, monkeypatch):
     assert [f["properties"]["nome"] for f in r["features"]] == ["foreste e boschi"] and "CC BY" in r["attribuzione"]
     assert c.get("/api/cer-fv/vincoli?bbox=10,43,12,45").status_code == 400            # riquadro troppo grande
     assert c.get("/api/cer-fv/vincoli?bbox=a,b").status_code == 400
+
+
+# ---------------------------------------------------------------- (18/12/2026) linea AT/AAT e stazione RTN più vicine
+def test_terreni_con_linea_at_e_stazione_rtn(client, tmp_path, monkeypatch):
+    from shapely.geometry import LineString, box
+    from fv_vincoli import archivio as FR
+    c, d = client
+    _file(d)
+    rete = tmp_path / "fv_vincoli"
+    monkeypatch.setattr(C, "CARTELLA_FV_VINCOLI", rete, raising=False)
+    r = c.get("/api/cer-fv/terreni?lon=12.5&lat=44.05&raggio_km=3").json()
+    assert r["rtn"]["disponibile"] is False and r["terreni"][0]["stazione_rtn_m"] is None    # archivi non ancora pronti
+    FR.scrivi_archivio(rete / "linee_elettriche_at.sqlite", {}, [
+        (LineString([(12.553, 43.9), (12.553, 44.2)]), "", "linea_aat", {"voltage": "380000", "operator": "Terna"})])
+    FR.scrivi_archivio(rete / "stazioni_elettriche.sqlite", {}, [
+        (box(12.9, 44.3, 12.901, 44.301), "SE Lontana", "stazione_rtn", {"voltage": "220000"}),
+        (box(12.5, 44.05, 12.501, 44.051), "CP", "cabina_primaria", {"voltage": "132000"})])
+    r = c.get("/api/cer-fv/terreni?lon=12.5&lat=44.05&raggio_km=3").json()
+    assert r["rtn"]["disponibile"] and r["rtn"]["nota_capacita"] == "Capacità di connessione: non ancora pubblicata da Terna"
+    assert "ODbL" in r["rtn"]["attribuzione"] and "OpenStreetMap" in r["rtn"]["nota_distanza"]
+    t = r["terreni"][0]
+    assert t["linea_at"] == "linea AAT 380 kV" and 3500 < t["linea_at_m"] < 4500
+    assert t["stazione_rtn"] == "SE Lontana" and t["stazione_rtn_gestore"] == "non indicato in OpenStreetMap"
+    assert t["stazione_rtn_tensione"] == "220 kV" and t["stazione_rtn_m"] > 40_000           # a qualunque distanza

@@ -19,6 +19,7 @@ Rotte (limite per IP «fv_vincoli»; le rotte pesanti contano di più). In più,
 analizzato da /analisi; la relazione PDF e il confronto non la contano di nuovo se la stessa analisi è già stata fatta
 nell'ora (vedi `Valutazioni`). Le risposte dicono quante ne restano (X-EuGEnio-Valutazioni: «rimaste/limite»).
   GET  /api/fv-vincoli/info                       strati del registro, archivi presenti sul server, versione
+  GET  /api/fv-vincoli/norme?regione=&scadenze=   registro normativo FER (18/12/2026): estremi, stato, scadenze, link
   GET  /api/fv-vincoli/particella?comune=&sezione=&foglio=&particella=    GeoJSON (Feature) della particella
   GET  /api/fv-vincoli/particella/punto?lon=&lat=  particella che contiene il punto
   POST /api/fv-vincoli/analisi                    {"particelle": [{comune, sezione, foglio, particella}…] | "geometria":
@@ -669,7 +670,10 @@ def info(request: Request):
     d = cartella()
     out = []
     for s in strati:
-        f = d / f"{s['id']}.sqlite"
+        # 18/12/2026: uno strato senza archivio proprio (campo `archivi`, es. igm_fasce_stradali) è pronto se ci sono
+        # gli archivi che legge
+        arch = [d / f"{x}.sqlite" for x in (FV.archivi_strato(s) if hasattr(FV, "archivi_strato") else [s["id"]])]
+        f = next((x for x in arch if x.exists()), arch[0])
         i = FR.leggi_info(f) if f.exists() else {}
         out.append({k: s.get(k) for k in ("id", "nome", "gruppo", "effetto", "effetto_prudente", "norma", "fascia_m", "vicino_m",
                                            "fonte", "url", "licenza", "attribuzione", "copertura", "mostrabile")}
@@ -693,6 +697,21 @@ def info(request: Request):
             # tappa 5: «Personalizza» (effetti ammessi; D17: mai sotto il minimo di legge) e confronto tra analisi
             "effetti_utente": list(FA.EFFETTI_UTENTE), "alias_strati": {k: list(v) for k, v in FA.ALIAS_STRATI.items()},
             "confronto_max": FA.CONFRONTO_MAX, "licenza_area_utile": FA.LICENZA_AREA_UTILE}
+
+
+@router.get("/norme")
+def norme(regione: str = "", scadenze: bool = False):
+    """Registro normativo FER (18/12/2026, opzione A): estremi, stato, prossima scadenza e link ufficiali degli atti della
+    regione e nazionali (fv_vincoli/norme.toml), senza interpretazioni; con `scadenze=true` anche l'elenco di tutte le
+    scadenze note. Dati statici e brevi: nessun limite di frequenza oltre a quello generale."""
+    try:
+        from fv_vincoli import norme as FN
+    except ImportError:               # pragma: no cover - fase 18 senza registro normativo
+        return {"disponibile": False}
+    out = {"disponibile": True, **FN.per_allegato(regione[:60])}
+    if scadenze:
+        out["scadenze"] = FN.scadenze()
+    return out
 
 
 @router.get("/particella")

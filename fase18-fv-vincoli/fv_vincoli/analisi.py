@@ -699,6 +699,21 @@ def _regione(comune_istat: str, regione: str) -> str:
         return ""
 
 
+def rete_rtn(terreno, dati) -> dict:
+    """Linea AT/AAT e stazione RTN più vicine al terreno (`rete_rtn.vicine`) con la fonte ODbL per «Fonti e licenze»;
+    mai un errore che fermi l'analisi."""
+    from . import rete_rtn as RT
+    try:
+        r = RT.vicine(terreno, dati)
+    except Exception as e:   # noqa: BLE001
+        log.exception("fv_vincoli: linee AT e stazioni RTN non lette")
+        r = RT._vuota(f"linee AT e stazioni RTN non lette ({e.__class__.__name__})")
+    if r.get("disponibile"):
+        r["fonti"] = [{"testo": f"Linee AT/AAT e stazioni della RTN (posizioni indicative): {RT.ATTRIBUZIONE}",
+                       "url": RT.URL_LICENZA, "licenza": RT.LICENZA}]
+    return r
+
+
 def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool = False, dati: Path | None = None, *,
              strati: list[dict] | None = None, raggio_cumulo_km: float | None = None, fasce_km=None,
              lettura: str = LETTURA_PREDEFINITA, margine_m: float = MARGINE_M, pezzo_min_m2: float | None = None,
@@ -802,6 +817,9 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         except Exception as e:   # noqa: BLE001
             log.exception("fv_vincoli: rete non letta")
             r_rete = {"disponibile": False, "nota": f"rete elettrica non letta ({e.__class__.__name__})"}
+    # linea AT/AAT e stazione RTN più vicine, a qualunque distanza (18/12/2026, decisione di Paolo, opzione B): solo
+    # informazione, gli effetti degli strati non cambiano; posizioni OpenStreetMap (ODbL)
+    r_rtn = rete_rtn(terreno, ctx.get("dati"))
     # «Concorrenza sulla rete» (tappa 4): progetti in iter nei comuni delle fasce, con la cabina primaria della rete
     try:
         from .concorrenza import _cabina, concorrenza as _conc
@@ -829,7 +847,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         g, m = giudizio(sup, a["utile_m2"], potenza_kwp, a["potenza_kwp"], esiti_letti(esiti, per_id, l), idoneita, cer,
                         bool(agrivoltaico))
         giudizi[l] = {"giudizio": g, "motivi": m}
-    fonti = _fonti(esiti, strati, idoneita, cumulo, conc, sole, r_rete, regione=ctx.get("regione") or "")
+    fonti = _fonti(esiti, strati, idoneita, cumulo, conc, sole, r_rete, r_rtn, regione=ctx.get("regione") or "")
     nota_sup = ("per alcuni vincoli la parte esclusa è tolta come superficie (stima: le parti potrebbero sovrapporsi)"
                 if scelta["stima"] else "parti escluse tolte con la loro geometria")
     if scelta["geometria_riservata"]:
@@ -862,7 +880,7 @@ def analizza(terreno, potenza_kwp: float, cer: bool = False, agrivoltaico: bool 
         "giudizio": giudizi[lettura]["giudizio"], "motivi": giudizi[lettura]["motivi"], "giudizi": giudizi,
         "paesaggio_verificato": paesaggio_verificato(esiti),
         "esiti": esiti_out,
-        "idoneita": idoneita, "cumulo": cumulo, "concorrenza": conc, "impianti_fer": gem_r, "rete": r_rete, "sole": sole,
+        "idoneita": idoneita, "cumulo": cumulo, "concorrenza": conc, "impianti_fer": gem_r, "rete": r_rete, "rete_rtn": r_rtn, "sole": sole,
         "pendenza": pendenza, "fonti": fonti,
         "domande": [{**d, "gruppi": list(d["gruppi"])} for d in DOMANDE], "verifiche_non_fatte": [dict(v) for v in VERIFICHE_NON_FATTE],
         "centroide": [round(c.x, 6), round(c.y, 6)], "comune_istat": comune_istat or "", "regione": regione,
@@ -1003,6 +1021,10 @@ def riga_confronto(esito: dict, lettura: str | None = None, fascia_km: float | N
             "fascia_km": f.get("km") if f else fascia_km, "impianti": f.get("n") if f else None,
             "impianti_ettari": f.get("ettari") if f else None, "impianti_mwp": f.get("mwp") if f else None,
             "cabina_m": cp.get("distanza_m"), "cabina": cp.get("nome") or cp.get("codice_cp") or "",
+            # 18/12/2026: linea AT/AAT e stazione RTN più vicine (numeri in metri, in linea d'aria)
+            "linea_at_m": ((esito.get("rete_rtn") or {}).get("linea") or {}).get("distanza_m"),
+            "stazione_rtn_m": ((esito.get("rete_rtn") or {}).get("stazione") or {}).get("distanza_m"),
+            "stazione_rtn": ((esito.get("rete_rtn") or {}).get("stazione") or {}).get("nome") or "",
             "scelte_analista": len(esito.get("scelte_analista") or []), "nc": bool(cu.get("nota_nc"))}
 
 
@@ -1099,6 +1121,11 @@ def risposte_domande(esito: dict, lettura: str | None = None) -> list[dict]:
         risp += f"; cabina primaria più vicina a {_m(cp['distanza_m'])}"
         punti.append(f"Cabina primaria più vicina: {cp.get('nome') or cp.get('codice_cp') or 'senza nome'}, a {_m(cp['distanza_m'])} "
                      f"in linea d'aria" + (f", saturazione {cp['livello']}" if cp.get("livello") else "") + ".")
+    rt = esito.get("rete_rtn") or {}
+    if rt.get("disponibile"):                              # 18/12/2026: linea AT/AAT e stazione RTN più vicine
+        from .rete_rtn import testo_linea, testo_stazione
+        punti.append(f"Linea AT/AAT più vicina: {testo_linea(rt.get('linea'))}; stazione RTN più vicina: "
+                     f"{testo_stazione(rt.get('stazione'))}. {rt.get('nota_distanza')}. {rt.get('nota_capacita')}.")
     gm = esito.get("impianti_fer") or {}
     if gm.get("disponibile") and gm.get("fasce"):          # altri impianti FER di Global Energy Monitor (06/12/2026)
         from .gem import riassunto as _gem_riassunto
@@ -1251,6 +1278,9 @@ def _tema_rete(esito: dict) -> tuple[str, str]:
     liv = str(cp.get("livello") or "").lower()
     testo = (f"cabina {cp.get('nome') or cp.get('codice_cp') or 'senza nome'} a {_m(cp['distanza_m'])} in linea d'aria, "
              f"saturazione {liv or 'senza dato'}")
+    st_rtn = (esito.get("rete_rtn") or {}).get("stazione")
+    if st_rtn and st_rtn.get("distanza_m") is not None:   # 18/12/2026: solo informazione, la classe non cambia
+        testo += f"; stazione RTN più vicina a {_m(st_rtn['distanza_m'])}"
     if liv in ("rosso", "arancione"):
         return "da_verificare", testo + ": capacità da verificare con il preventivo del gestore"
     return "ordinaria", testo + "; la connessione si verifica con il preventivo del gestore"

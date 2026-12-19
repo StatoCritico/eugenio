@@ -1,0 +1,70 @@
+{
+"type": "FeatureCollection",
+"totalFeatures": 1,
+"numberMatched": 1,
+"numberReturned": 1,
+"timeStamp": "2026-12-18T00:34:40.544Z",
+"crs": {
+"type": "name",
+"properties": {
+"name": "urn:ogc:def:crs:EPSG::25833"
+}
+},
+"features": [
+{
+"type": "Feature",
+"id": "ex_1497_ab.1",
+"geometry": {
+"type": "MultiPolygon",
+"coordinates": [
+[
+[
+[
+291000.0,
+4641000.0
+],
+[
+291200.0,
+4641000.0
+],
+[
+291200.0,
+4641200.0
+],
+[
+291000.0,
+4641200.0
+],
+[
+291000.0,
+4641000.0
+]
+]
+]
+]
+},
+"geometry_name": "the_geom",
+"properties": {
+"fid": 1,
+"GID": 1,
+"OBJECTID": 1,
+"ID_RL": "id_rl_1",
+"ID_MBAC": "id_mbac_1",
+"NOME": "nome_1",
+"DISP_TIPO": "disp_tipo_1",
+"DISP_DATA": "disp_data_1",
+"GU_BU_NUM": 1,
+"GU_BU_DATA": "gu_bu_data_1",
+"NOTE_": "note__1",
+"ESE_DATA": "ese_data_1",
+"ATTI_CART": "atti_cart_1",
+"RIF_INT": "rif_int_1",
+"VIGENTI": "vigenti_1",
+"SHAPE_LENG": 1,
+"ALLEGATI": "allegati_1",
+"SHAPE_AREA": 100.0
+}
+}
+],
+"_nota": "Struttura vera della risposta del GeoServer della Regione Lazio (18/12/2026, srsName=EPSG:25833); valori e geometrie sintetici (licenza non dichiarata)."
+}

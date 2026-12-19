@@ -1,0 +1,675 @@
+# Registro normativo FER della fase 18 (decisione di Paolo del 18/12/2026, opzione A).
+#
+# Un elemento [[atto]] per atto: SOLO estremi e link ufficiali, nessuna interpretazione (le sintesi in parole semplici
+# restano in allegati.toml, le regole applicate in regole_idonee.toml). Lo leggono `fv_vincoli/norme.py`, l'Allegato 1
+# della relazione (`allegati.legislazione` → chiave `norme`), la rotta GET /api/fv-vincoli/norme e la sezione «Norme
+# regionali e scadenze» della pagina Valutazione vincoli FV.
+#
+# Campi di [[atto]]
+#   id               identificativo breve (unico), es. "pug_lr26_2026"
+#   ambito           "nazionale" oppure il nome della regione come in allegati.toml ([[regione]] nome)
+#   ente             chi ha emanato l'atto
+#   tipo             legge regionale | legge provinciale | regolamento regionale | decreto legislativo | decreto-legge |
+#                    legge | decreto ministeriale | delibera della Giunta | proposta di legge | disegno di legge
+#   numero, data     numero e data dell'atto (gg/mm/aaaa); data vuota se l'atto non ha ancora una data certa
+#   pubblicazione    bollettino o Gazzetta con numero e data ("" se non ancora pubblicato o non verificato)
+#   entrata_in_vigore  data (gg/mm/aaaa) o "" se non nota
+#   oggetto          titolo ufficiale (come pubblicato; "" se non letto sulla fonte ufficiale)
+#   url              link alla fonte ufficiale (bollettino, Gazzetta, Normattiva, banca dati del Consiglio regionale);
+#                    se si ha solo una copia non ufficiale, `url_copia` e verificato = "da confermare"
+#   verificato       data della verifica sulla fonte ufficiale (gg/mm/aaaa) oppure "da confermare"
+#   stato            in vigore | impugnata | in attesa del BUR | progetto di legge | abrogata
+#   scadenza         { data = "gg/mm/aaaa" o "", cosa = "...", fonte = "..." } prossima scadenza nota (vuota se nessuna)
+#   regole           id (o prefissi con «*») delle regole di regole_idonee.toml che citano l'atto
+#   allegato         voce dell'Allegato 1: "nazionale" o il nome della regione
+#   modifica         id dell'atto modificato (se l'atto ne modifica un altro del registro)
+#   abroga           id dell'atto abrogato
+#   nota             solo fatti procedurali (ricorsi, sentenze, termini), mai interpretazioni
+#
+# [[senza_atto]]: regioni senza legge né progetto sulle aree idonee (fatto verificato, con la data), perché la pagina e
+# l'Allegato 1 possano dirlo.
+#
+# Termini usati per le scadenze (fatti di legge, non interpretazioni): art. 127 della Costituzione – il Governo può
+# promuovere la questione di legittimità di una legge regionale entro 60 giorni dalla sua pubblicazione.
+# Fonti delle verifiche: ricerche/C_aree_idonee_normativa.md (30/11/2026), allegati.toml (02–10/12/2026), verifiche del
+# 18/12/2026 sulle pagine ufficiali (Gazzetta Ufficiale, Normattiva, BURP, Demetra/BURERT, Corte costituzionale).
+
+versione = "2026-12-18"
+data_verifica = "18/12/2026"
+
+# ------------------------------------------------------------------------------------------------ atti nazionali
+[[atto]]
+id = "dlgs_190_2024"
+ambito = "nazionale"
+ente = "Stato"
+tipo = "decreto legislativo"
+numero = "190"
+data = "25/11/2024"
+pubblicazione = "G.U. Serie generale n. 291 del 12/12/2024"
+entrata_in_vigore = "30/12/2024"
+oggetto = "Disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili, in attuazione dell'articolo 26, commi 4 e 5, lettera b) e d), della legge 5 agosto 2022, n. 118"
+articoli = "artt. 11-bis (aree idonee, inserito dal D.L. 175/2025) e 12"
+url = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190"
+url_articolo = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis"
+verificato = "18/12/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["naz_*", "prog_natura2000", "prog_aree_protette", "nessuna_legge_*"]
+allegato = "nazionale"
+nota = "Testo modificato dal D.L. 175/2025 (conv. L. 4/2026), dal D.Lgs. 178/2025 e dalla L. 202/2026 (art. 11-quinquies); Corte cost. 197/2026 (depositata il 12/11/2026) sull'art. 2 c. 1 lett. h) del D.L. 175/2025."
+
+[[atto]]
+id = "dl_175_2025"
+ambito = "nazionale"
+ente = "Stato"
+tipo = "decreto-legge"
+numero = "175"
+data = "21/11/2025"
+pubblicazione = "G.U. Serie generale n. 271 del 21/11/2025"
+entrata_in_vigore = "22/11/2025"
+oggetto = "Misure urgenti in materia di Piano Transizione 5.0 e di produzione di energia da fonti rinnovabili"
+url = "https://www.gazzettaufficiale.it/eli/id/2025/11/21/25G00185/sg"
+verificato = "18/12/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["naz_*"]
+allegato = "nazionale"
+modifica = "dlgs_190_2024"
+nota = "Convertito con modificazioni dalla L. 15/01/2026 n. 4 (G.U. n. 15 del 20/01/2026)."
+
+[[atto]]
+id = "l_4_2026"
+ambito = "nazionale"
+ente = "Stato"
+tipo = "legge"
+numero = "4"
+data = "15/01/2026"
+pubblicazione = "G.U. Serie generale n. 15 del 20/01/2026"
+entrata_in_vigore = "21/01/2026"
+oggetto = "Conversione in legge, con modificazioni, del decreto-legge 21 novembre 2025, n. 175, recante misure urgenti in materia di Piano Transizione 5.0 e di produzione di energia da fonti rinnovabili"
+url = "https://www.gazzettaufficiale.it/eli/id/2026/01/20/26G00016/sg"
+verificato = "18/12/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["naz_*"]
+allegato = "nazionale"
+modifica = "dl_175_2025"
+
+[[atto]]
+id = "dlgs_178_2025"
+ambito = "nazionale"
+ente = "Stato"
+tipo = "decreto legislativo"
+numero = "178"
+data = "26/11/2025"
+pubblicazione = "G.U. Serie generale n. 275 del 26/11/2025 (ripubblicato con note nella G.U. n. 287 dell'11/12/2025)"
+entrata_in_vigore = "11/12/2025"
+oggetto = "Disposizioni integrative e correttive al decreto legislativo 25 novembre 2024, n. 190, recante disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili"
+url = "https://www.gazzettaufficiale.it/eli/id/2025/11/26/25G00186/sg"
+verificato = "18/12/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["naz_attivita_libera_beni"]
+allegato = "nazionale"
+modifica = "dlgs_190_2024"
+
+[[atto]]
+id = "dm_21_06_2024"
+ambito = "nazionale"
+ente = "Ministero dell'ambiente e della sicurezza energetica, di concerto con i Ministri della cultura e dell'agricoltura"
+tipo = "decreto ministeriale"
+numero = ""
+data = "21/06/2024"
+pubblicazione = "G.U. Serie generale n. 153 del 02/07/2024"
+entrata_in_vigore = ""
+oggetto = "Disciplina per l'individuazione di superfici e aree idonee per l'installazione di impianti a fonti rinnovabili"
+url = "https://www.gazzettaufficiale.it/eli/id/2024/07/02/24A03360/sg"
+verificato = "18/12/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["naz_dm_2024"]
+allegato = "nazionale"
+nota = "TAR Lazio n. 9155/2025 (annullamento in parte), riformata dal Consiglio di Stato con sent. 6151/2026 del 30/07/2026 (estremi delle sentenze da confermare sui siti della giustizia amministrativa)."
+
+[[atto]]
+id = "dm_mase_291_2026"
+ambito = "nazionale"
+ente = "Ministero dell'ambiente e della sicurezza energetica"
+tipo = "decreto ministeriale"
+numero = "291"
+data = "08/09/2026"
+pubblicazione = "sito del MASE, 08/09/2026; comunicato nella G.U. n. 217 del 18/09/2026 (da confermare)"
+entrata_in_vigore = "09/09/2026"
+oggetto = "Attuazione dell'articolo 7, comma 2, del decreto-legge 20 febbraio 2026, n. 21, convertito dalla legge 10 aprile 2026, n. 49 (saturazione virtuale delle reti elettriche)"
+url = "https://www.mase.gov.it/"
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "provvedimenti attuativi dell'ARERA (open season, attestazioni, coordinamento con il TICA)", fonte = "decreto, articoli finali (letto solo su fonti secondarie)" }
+regole = []
+allegato = "nazionale"
+nota = "Parere ARERA 300/2026/I/eel del 06/08/2026. Estremi letti su fonti secondarie (riviste di settore): testo da leggere sul sito del MASE."
+
+# ------------------------------------------------------------------------------------------------ Emilia-Romagna
+[[atto]]
+id = "er_lr5_2026"
+ambito = "Emilia-Romagna"
+ente = "Regione Emilia-Romagna"
+tipo = "legge regionale"
+numero = "5"
+data = "29/05/2026"
+pubblicazione = "BURERT n. 135 del 29/05/2026 (parte prima)"
+entrata_in_vigore = "30/05/2026"
+oggetto = "Individuazione delle aree idonee e disciplina dell'installazione degli impianti alimentati a fonti rinnovabili nel territorio regionale"
+url = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5"
+verificato = "18/12/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["er_*"]
+allegato = "Emilia-Romagna"
+nota = "Non impugnata dal Consiglio dei ministri (23/07/2026). Testo coordinato con la L.R. 15/2026."
+
+[[atto]]
+id = "er_lr15_2026"
+ambito = "Emilia-Romagna"
+ente = "Regione Emilia-Romagna"
+tipo = "legge regionale"
+numero = "15"
+data = "27/10/2026"
+pubblicazione = "BURERT n. 281 del 27/10/2026"
+entrata_in_vigore = "28/10/2026"
+oggetto = "Modifiche alla legge regionale 29 maggio 2026, n. 5 \"Individuazione delle aree idonee e disciplina dell'installazione degli impianti alimentati a fonti rinnovabili nel territorio regionale\""
+url = "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;15"
+verificato = "18/12/2026"
+stato = "in vigore"
+scadenza = { data = "26/12/2026", cosa = "termine per l'eventuale impugnazione da parte del Governo", fonte = "art. 127 Cost.: 60 giorni dalla pubblicazione nel BURERT del 27/10/2026" }
+regole = ["er_4_sau", "er_10c7_cer", "er_7_cumulo"]
+allegato = "Emilia-Romagna"
+modifica = "er_lr5_2026"
+
+# ------------------------------------------------------------------------------------------------ Piemonte
+[[atto]]
+id = "pie_lr15_2026"
+ambito = "Piemonte"
+ente = "Regione Piemonte"
+tipo = "legge regionale"
+numero = "15"
+data = "28/07/2026"
+pubblicazione = "B.U. n. 29, supplemento ordinario n. 8 (data da confermare)"
+entrata_in_vigore = "28/07/2026"
+oggetto = ""
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/29/attach/aa_aa_regione%20piemonte%20-%20legge%20regionale_2026-07-27_101737.pdf"
+verificato = "30/11/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["pie_*"]
+allegato = "Piemonte"
+nota = "Non impugnata dal Consiglio dei ministri (24/09/2026)."
+
+# ------------------------------------------------------------------------------------------------ Lombardia
+[[atto]]
+id = "lom_lr10_2026"
+ambito = "Lombardia"
+ente = "Regione Lombardia"
+tipo = "legge regionale"
+numero = "10"
+data = "21/05/2026"
+pubblicazione = "BURL supplemento n. 22 del 25/05/2026"
+entrata_in_vigore = ""
+oggetto = ""
+url = "https://www.consiglio.regione.lombardia.it/"
+url_copia = "https://www.tedioli.com/wp-content/uploads/2026/06/LOMBARDIA_LR_n10__21_05_2026.pdf"
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["lom_*"]
+allegato = "Lombardia"
+nota = "Non impugnata dal Consiglio dei ministri (23/07/2026). Estremi letti su una copia del BURL non ufficiale."
+
+[[atto]]
+id = "lom_dgr_6874_2026"
+ambito = "Lombardia"
+ente = "Giunta regionale della Lombardia"
+tipo = "delibera della Giunta"
+numero = "XII/6874"
+data = "05/10/2026"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = ""
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["lom_sau"]
+allegato = "Lombardia"
+nota = "Mappatura delle aree idonee prevista dalla L.R. 10/2026."
+
+# ------------------------------------------------------------------------------------------------ Liguria
+[[atto]]
+id = "lig_lr12_2026"
+ambito = "Liguria"
+ente = "Regione Liguria"
+tipo = "legge regionale"
+numero = "12"
+data = "05/10/2026"
+pubblicazione = "BURL (Liguria) parte I n. 11 del 07/10/2026"
+entrata_in_vigore = "22/10/2026"
+oggetto = "Disciplina per l'individuazione delle superfici e delle aree idonee all'installazione di impianti di produzione di energia a fonte rinnovabile"
+url = "https://www.burl.it/"
+url_copia = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "06/12/2026", cosa = "termine per l'eventuale impugnazione da parte del Governo (scaduto): esito della delibera del Consiglio dei ministri da confermare", fonte = "art. 127 Cost.: 60 giorni dalla pubblicazione nel BURL del 07/10/2026" }
+regole = ["lig_*"]
+allegato = "Liguria"
+nota = "Nessun ricorso del Governo contro questa legge nel registro della Corte costituzionale (ricorsi 2026 fino al n. 27) al 18/12/2026."
+
+# ------------------------------------------------------------------------------------------------ Abruzzo
+[[atto]]
+id = "abr_lr9_2026"
+ambito = "Abruzzo"
+ente = "Regione Abruzzo"
+tipo = "legge regionale"
+numero = "9"
+data = "07/05/2026"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = ""
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["abr_*"]
+allegato = "Abruzzo"
+
+[[atto]]
+id = "abr_lr34_2026"
+ambito = "Abruzzo"
+ente = "Regione Abruzzo"
+tipo = "legge regionale"
+numero = "34"
+data = "28/10/2026"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = ""
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "termine per l'eventuale impugnazione da parte del Governo (60 giorni dalla pubblicazione nel BURA, data da confermare)", fonte = "art. 127 Cost." }
+regole = ["abr_*"]
+allegato = "Abruzzo"
+modifica = "abr_lr9_2026"
+nota = "Sostituisce l'art. 2 della L.R. 9/2026."
+
+# ------------------------------------------------------------------------------------------------ Puglia
+[[atto]]
+id = "pug_lr26_2026"
+ambito = "Puglia"
+ente = "Regione Puglia"
+tipo = "legge regionale"
+numero = "26"
+data = "24/11/2026"
+pubblicazione = "BURP n. 94 del 26/11/2026"
+entrata_in_vigore = "26/11/2026"
+oggetto = "Individuazione delle superfici e delle aree per l'installazione degli impianti a fonti rinnovabili in attuazione dell'articolo 11 bis del decreto legislativo 25 novembre 2024, n. 190"
+url = "https://burp.regione.puglia.it/documents/20135/2860041/LR_26_2026.pdf/89dcebb7-d137-7582-0bcc-0d834d741df8"
+verificato = "18/12/2026"
+stato = "in vigore"
+scadenza = { data = "25/01/2027", cosa = "termine per l'eventuale impugnazione da parte del Governo", fonte = "art. 127 Cost.: 60 giorni dalla pubblicazione nel BURP del 26/11/2026" }
+regole = ["pug_stazioni_300", "pug_lr26_*"]
+allegato = "Puglia"
+nota = "Legge dichiarata urgente: in vigore il giorno della pubblicazione (art. finale)."
+
+[[atto]]
+id = "pug_rr24_2010"
+ambito = "Puglia"
+ente = "Regione Puglia"
+tipo = "regolamento regionale"
+numero = "24"
+data = "30/12/2010"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = ""
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["pug_rr24_informa"]
+allegato = "Puglia"
+nota = "Non richiamato né abrogato dalla L.R. 26/2026 (lettura del 01/12/2026)."
+
+# ------------------------------------------------------------------------------------------------ Toscana
+[[atto]]
+id = "tos_lr35_2026"
+ambito = "Toscana"
+ente = "Regione Toscana"
+tipo = "legge regionale"
+numero = "35"
+data = "03/12/2026"
+pubblicazione = "BURT n. 69 del 09/12/2026, parte prima"
+entrata_in_vigore = "10/12/2026"
+oggetto = "Disposizioni in materia di promozione e produzione di energia rinnovabile"
+url = "https://www.regione.toscana.it/documents/d/guest/parte-i-n-69-del-09-12-2026"
+verificato = "10/12/2026"
+stato = "in vigore"
+scadenza = { data = "07/02/2027", cosa = "termine per l'eventuale impugnazione da parte del Governo", fonte = "art. 127 Cost.: 60 giorni dalla pubblicazione nel BURT del 09/12/2026" }
+regole = ["tos_*"]
+allegato = "Toscana"
+abroga = "tos_lr11_2011"
+altre_scadenze = [
+  { data = "08/02/2027", cosa = "delibere della Giunta entro 60 giorni: calcolo della SAU occupata e della decadenza, criteri per parcheggi ed edifici (art. 8), trasmissione dei dati delle PAS", fonte = "L.R. 35/2026 (allegati.toml, Toscana, verificato il 10/12/2026)" },
+  { data = "10/03/2027", cosa = "delibera della Giunta entro 90 giorni: Tavolo permanente", fonte = "L.R. 35/2026 (allegati.toml, Toscana, verificato il 10/12/2026)" },
+  { data = "09/04/2027", cosa = "delibere della Giunta entro 120 giorni: piano colturale agrivoltaico e documentazione dei PPA", fonte = "L.R. 35/2026 (allegati.toml, Toscana, verificato il 10/12/2026)" },
+]
+
+[[atto]]
+id = "tos_lr11_2011"
+ambito = "Toscana"
+ente = "Regione Toscana"
+tipo = "legge regionale"
+numero = "11"
+data = ""
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = ""
+verificato = "da confermare"
+stato = "abrogata"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = []
+allegato = "Toscana"
+nota = "Abrogata dalla L.R. 35/2026 dal 10/12/2026."
+
+# ------------------------------------------------------------------------------------------------ Sicilia
+[[atto]]
+id = "sic_lr21_2026"
+ambito = "Sicilia"
+ente = "Regione Siciliana"
+tipo = "legge regionale"
+numero = "21"
+data = "04/08/2026"
+pubblicazione = "GURS supplemento ordinario n. 36 del 07/08/2026"
+entrata_in_vigore = ""
+oggetto = ""
+url = ""
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["sic_*"]
+allegato = "Sicilia"
+nota = "Inserisce l'art. 1-bis nella L.R. 29/2015. Non impugnata dal Consiglio dei ministri (02/10/2026)."
+
+# ------------------------------------------------------------------------------------------------ Sardegna
+[[atto]]
+id = "sar_lr20_2024"
+ambito = "Sardegna"
+ente = "Regione autonoma della Sardegna"
+tipo = "legge regionale"
+numero = "20"
+data = "05/12/2024"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = "Misure urgenti per l'individuazione di aree e superfici idonee e non idonee all'installazione e promozione di impianti a fonti di energia rinnovabile (FER) e per la semplificazione dei procedimenti autorizzativi"
+url = "https://www.cortecostituzionale.it/stampa-pdf-pronuncia/2026/144"
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["sar_*"]
+allegato = "Sardegna"
+nota = "Corte cost. 184/2025 e 144/2026 (illegittimità parziali), 156/2026. Modificata dalla L.R. 06/11/2025 n. 31. Titolo letto nella sentenza 144/2026."
+
+[[atto]]
+id = "sar_lr31_2025"
+ambito = "Sardegna"
+ente = "Regione autonoma della Sardegna"
+tipo = "legge regionale"
+numero = "31"
+data = "06/11/2025"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = "Modifiche all'articolo 1 e all'allegato G della legge regionale 5 dicembre 2024, n. 20"
+url = "https://www.cortecostituzionale.it/stampa-pdf-pronuncia/2026/144"
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["sar_lr20"]
+allegato = "Sardegna"
+modifica = "sar_lr20_2024"
+nota = "Art. 1 c. 1 lett. b) oggetto della sentenza 144/2026 (depositata il 23/07/2026)."
+
+# ------------------------------------------------------------------------------------------------ Valle d'Aosta, Friuli-Venezia Giulia, Trentino-Alto Adige
+[[atto]]
+id = "vda_lr24_2025"
+ambito = "Valle d'Aosta"
+ente = "Regione autonoma Valle d'Aosta"
+tipo = "legge regionale"
+numero = "24"
+data = "28/07/2025"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = ""
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = []
+allegato = "Valle d'Aosta"
+
+[[atto]]
+id = "fvg_lr2_2025"
+ambito = "Friuli-Venezia Giulia"
+ente = "Regione autonoma Friuli Venezia Giulia"
+tipo = "legge regionale"
+numero = "2"
+data = "04/03/2025"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = ""
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = []
+allegato = "Friuli-Venezia Giulia"
+
+[[atto]]
+id = "tn_lp4_2022"
+ambito = "Trentino-Alto Adige"
+ente = "Provincia autonoma di Trento"
+tipo = "legge provinciale"
+numero = "4"
+data = "02/05/2022"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = "https://www.provincia.tn.it/Amministrazione/Documenti/Circolare-assessore-Gottardi-12-agosto-2026"
+verificato = "02/12/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = []
+allegato = "Trentino-Alto Adige"
+nota = "Allegato B «aree idonee» integrato dall'art. 56 della L.P. 07/08/2026 n. 6."
+
+[[atto]]
+id = "tn_lp6_2026"
+ambito = "Trentino-Alto Adige"
+ente = "Provincia autonoma di Trento"
+tipo = "legge provinciale"
+numero = "6"
+data = "07/08/2026"
+pubblicazione = ""
+entrata_in_vigore = "08/08/2026"
+oggetto = ""
+url = "https://www.provincia.tn.it/Amministrazione/Documenti/Circolare-assessore-Gottardi-12-agosto-2026"
+verificato = "02/12/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = []
+allegato = "Trentino-Alto Adige"
+modifica = "tn_lp4_2022"
+nota = "Assestamento; art. 56 sull'allegato B della L.P. 4/2022."
+
+# ------------------------------------------------------------------------------------------------ Umbria
+[[atto]]
+id = "umb_lr7_2025"
+ambito = "Umbria"
+ente = "Regione Umbria"
+tipo = "legge regionale"
+numero = "7"
+data = "16/10/2025"
+pubblicazione = "B.U. Umbria n. 51 del 17/10/2025"
+entrata_in_vigore = ""
+oggetto = "Misure urgenti per la transizione energetica e la tutela del paesaggio umbro"
+url = "https://www.cortecostituzionale.it/scheda-ricorso/2025/48"
+url_copia = "https://consiglio.regione.umbria.it/sites/default/files/2026-02/legge-regionale-16-10-2025-n-7-umbria_0.pdf"
+verificato = "18/12/2026"
+stato = "impugnata"
+scadenza = { data = "", cosa = "deposito della sentenza della Corte costituzionale sui ricorsi 48/2025 e 11/2026 (udienza pubblica del 17/11/2026; nessuna sentenza pubblicata al 18/12/2026)", fonte = "Corte costituzionale, schede dei ricorsi 48/2025 e 11/2026" }
+regole = ["umb_*"]
+allegato = "Umbria"
+nota = "Ricorso del Governo n. 48/2025 (G.U. 1a s.s. n. 3 del 21/01/2026); ord. 189/2026 (depositata il 05/11/2026) ha dichiarato inammissibile l'intervento di un terzo, non decide il ricorso."
+
+[[atto]]
+id = "umb_lr4_2026"
+ambito = "Umbria"
+ente = "Regione Umbria"
+tipo = "legge regionale"
+numero = "4"
+data = "07/04/2026"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = "Modificazioni e integrazioni di leggi regionali"
+url = "https://www.cortecostituzionale.it/scheda-ricorso/2026/11"
+verificato = "18/12/2026"
+stato = "impugnata"
+scadenza = { data = "", cosa = "deposito della sentenza della Corte costituzionale sul ricorso 11/2026 (udienza pubblica del 17/11/2026)", fonte = "Corte costituzionale, scheda del ricorso 11/2026" }
+regole = ["umb_lr7_informa"]
+allegato = "Umbria"
+modifica = "umb_lr7_2025"
+nota = "Impugnato l'art. 88 cc. 1 e 2 (ricorso 11/2026, G.U. 1a s.s. n. 26 del 01/07/2026)."
+
+# ------------------------------------------------------------------------------------------------ Marche
+[[atto]]
+id = "mar_lr4_2024"
+ambito = "Marche"
+ente = "Regione Marche"
+tipo = "legge regionale"
+numero = "4"
+data = "21/03/2024"
+pubblicazione = "BUR Marche n. 28 del 28/03/2024"
+entrata_in_vigore = ""
+oggetto = "Norme transitorie in materia di realizzazione di impianti fotovoltaici"
+url = ""
+url_copia = "https://gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_LR_n4__21_03_2024.pdf"
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "abrogazione prevista dalla nuova legge sulle aree idonee (PdL n. 73), all'entrata in vigore di questa", fonte = "proposta della Giunta del 19/10/2026 (allegati.toml, Marche)" }
+regole = []
+allegato = "Marche"
+
+[[atto]]
+id = "mar_pdl73_2026"
+ambito = "Marche"
+ente = "Assemblea legislativa delle Marche"
+tipo = "proposta di legge"
+numero = "73 (XII legislatura)"
+data = ""
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = "Individuazione di ulteriori aree idonee all'installazione di impianti da fonti rinnovabili"
+url = "https://www.consiglio.marche.it/banche_dati_e_documentazione/iter_degli_atti/pdl/pdf/d_leg73_12.pdf"
+verificato = "da confermare"
+stato = "in attesa del BUR"
+scadenza = { data = "", cosa = "pubblicazione nel BUR Marche; dalla pubblicazione decorrono i 60 giorni per l'eventuale impugnazione del Governo", fonte = "art. 127 Cost." }
+regole = []
+allegato = "Marche"
+abroga = "mar_lr4_2024"
+nota = "Approvata dall'Assemblea legislativa il 15/12/2026 (decisione di Paolo del 18/12/2026; sito del Consiglio non raggiungibile da qui il 18/12/2026). Proposta della Giunta del 19/10/2026; titolo della proposta della Giunta (ALLEGATO A alla DGR)."
+
+# ------------------------------------------------------------------------------------------------ Veneto, Calabria, Molise
+[[atto]]
+id = "ven_lr17_2022"
+ambito = "Veneto"
+ente = "Regione del Veneto"
+tipo = "legge regionale"
+numero = "17"
+data = "19/07/2022"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = "https://www.regione.veneto.it/web/energia/aree-idonee"
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["ven_*"]
+allegato = "Veneto"
+
+[[atto]]
+id = "ven_ddl_2026"
+ambito = "Veneto"
+ente = "Giunta regionale del Veneto"
+tipo = "disegno di legge"
+numero = ""
+data = "28/07/2026"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = "https://www.regione.veneto.it/web/energia/aree-idonee"
+verificato = "02/12/2026"
+stato = "progetto di legge"
+scadenza = { data = "", cosa = "esame e voto del Consiglio regionale", fonte = "allegati.toml, Veneto (02/12/2026)" }
+regole = ["ven_lr17"]
+allegato = "Veneto"
+nota = "Nella stessa data la D.G.R. 798 del 28/07/2026 ha adottato il Piano delle zone di accelerazione (PIZAT)."
+
+[[atto]]
+id = "cal_pdl116_2026"
+ambito = "Calabria"
+ente = "Consiglio regionale della Calabria"
+tipo = "proposta di legge"
+numero = "116 (XIII legislatura)"
+data = "17/09/2026"
+pubblicazione = ""
+entrata_in_vigore = ""
+oggetto = ""
+url = ""
+verificato = "da confermare"
+stato = "progetto di legge"
+scadenza = { data = "", cosa = "esame e voto del Consiglio regionale", fonte = "" }
+regole = ["nessuna_legge_calabria"]
+allegato = "Calabria"
+nota = "Data di deposito."
+
+[[atto]]
+id = "mol_lr14_2026"
+ambito = "Molise"
+ente = "Regione Molise"
+tipo = "legge regionale"
+numero = "14"
+data = "24/11/2026"
+pubblicazione = "BURM n. 75 del 24/11/2026"
+entrata_in_vigore = "25/11/2026"
+oggetto = "Disposizioni per l'individuazione delle ulteriori aree idonee, lo sviluppo sostenibile delle energie rinnovabili e la tutela del territorio"
+url = ""
+url_copia = "https://www.rinnovabili.it/wp-content/uploads/2026/11/BURM_75_20261124_ES.pdf"
+verificato = "da confermare"
+stato = "in vigore"
+scadenza = { data = "23/01/2027", cosa = "termine del Governo per l'impugnazione (60 giorni dalla pubblicazione)", fonte = "art. 127 Cost." }
+regole = ["mol_lr14_informa"]
+allegato = "Molise"
+nota = "Letta il 18/12/2026 sulla copia del BURM n. 75 pubblicata da rinnovabili.it (agente sud-adriatico); abroga la L.R. 22/2009. Link del bollettino ufficiale da trovare. Sostituisce la voce «proposta di legge» del registro."
+
+# ------------------------------------------------------------------------------------------------ regioni senza atto
+[[senza_atto]]
+regione = "Lazio"
+verificato = "02/12/2026"
+nota = "nessuna legge regionale sulle aree idonee"
+
+[[senza_atto]]
+regione = "Campania"
+verificato = "02/12/2026"
+nota = "nessuna legge regionale sulle aree idonee né proposta"
+
+[[senza_atto]]
+regione = "Basilicata"
+verificato = "02/12/2026"
+nota = "nessuna legge regionale sulle aree idonee (disegno di legge annunciato a metà novembre 2026, non trovato fra gli atti della Giunta)"

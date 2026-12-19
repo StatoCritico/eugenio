@@ -19,10 +19,14 @@ per parole chiave; da provare sul server (procedura in AGGIORNAMENTO_2026-12-04.
 | bas_ppr_143                | beni_paesaggistici_art_143_geositi, beni_paesaggistici_art143_alberi_monumentali | – |
 | bas_sin                    | workspace «sin_tito»: perimetro del SIN di Tito (08/12/2026; Val Basento dall'ISPRA) | sin |
 | bas_capacita_uso_suoli     | workspace «carte_suolo»: carta della capacità d'uso dei suoli (se c'è)           | – |
+| bas_vincolo_idrogeologico  | workspace «vincolo_idrogeologico»: vincolo_idrogeologico meno aree_escluse_vincolo (18/12/2026) | vincolo_idrogeologico |
+| bas_siti_bonifica          | workspace «sin_tito»: sito_di_interesse_regionale (SIR di Tito, 18/12/2026)      | siti_bonifica |
 
 Aree percorse dal fuoco: adattatore dell'agente B (`strati_rischi.righe_incendi_basilicata`, strato
-`incendi_regionali`). PAI dell'AdB Basilicata (ora Distretto dell'Appennino meridionale) e vincolo idrogeologico: nessun
-servizio WFS trovato nel catalogo (vedi la ricerca): restano la mosaicatura ISPRA e «non disponibile».
+`incendi_regionali`). PAI dell'AdB Basilicata (ora Distretto dell'Appennino meridionale): nessun servizio WFS trovato
+nel catalogo (vedi la ricerca): resta la mosaicatura ISPRA. Vincolo idrogeologico (18/12/2026): il WFS della RSDI ha ora il
+workspace «vincolo_idrogeologico» (572 poligoni per Comune, zona I/II, e 358 «aree escluse»), senza scheda di metadati né
+licenza dichiarata: solo elaborazioni (`mostrabile = false`). Il vincolo si costruisce togliendo le aree escluse.
 """
 from __future__ import annotations
 
@@ -33,6 +37,7 @@ import sys
 from pathlib import Path
 
 from .. import DATI
+from ..scaricatori import geojson_wfs
 from . import client, costruisci_tutti, righe_da_feature, scegli, valuta as valuta_regione, wfs_features, wfs_features_a_pagine, wfs_typenames
 
 log = logging.getLogger(__name__)
@@ -67,7 +72,13 @@ FONTI = {
     "bas_sin": (f"{RSDI}/sin_tito/ows", ["sin_tito:sito_di_interesse_nazionale"], ["sito_di_interesse_nazionale"],
                 "SIN di Tito"),
     "bas_capacita_uso_suoli": (f"{RSDI}/carte_suolo/ows", [], ["capacit"], "capacità d'uso dei suoli"),
+    # 18/12/2026 (agente nazionale-reticolo): lacune L5 e L8 della Basilicata
+    "bas_vincolo_idrogeologico": (f"{RSDI}/vincolo_idrogeologico/ows", ["vincolo_idrogeologico:vincolo_idrogeologico"],
+                                  ["vincolo", "idrogeologico"], "vincolo idrogeologico (R.D.L. 3267/1923)"),
+    "bas_siti_bonifica": (f"{RSDI}/sin_tito/ows", ["sin_tito:sito_di_interesse_regionale"], ["interesse_regionale"],
+                          "sito di interesse regionale da bonificare (Tito)"),
 }
+ESCLUSE_VINCOLO = "vincolo_idrogeologico:aree_escluse_vincolo"
 CAMPI_NOME = ("denominazi", "denominaz", "denominazione", "nome", "oggetto", "descrizion", "descr", "tipo", "classe",
               "lcc", "comune")
 
@@ -110,9 +121,62 @@ def _semplifica(righe: list) -> list:
     return [(g.simplify(TOLLERANZA_GRADI, preserve_topology=True), *resto) for g, *resto in righe]
 
 
+def _nome_vincolo(p: dict) -> str:
+    pl = {str(k).lower(): v for k, v in p.items()}
+    comune = str(pl.get("comune") or "").strip()
+    zona = str(pl.get("zona") or "").strip()
+    return "vincolo idrogeologico" + (f": {comune}" if comune else "") + (f" (zona {zona})" if zona else "")
+
+
+def togli_escluse(righe: list, escluse: list) -> list:
+    """Righe del vincolo senza le aree escluse (stesso WFS): differenza poligono per poligono, con l'indice spaziale."""
+    import shapely
+    if not escluse:
+        return righe
+    geo = [g for g, *_ in escluse]
+    albero = shapely.STRtree(geo)
+    out = []
+    for g, *resto in righe:
+        vicine = [geo[int(i)] for i in albero.query(g)]
+        if vicine:
+            g = shapely.make_valid(g.difference(shapely.union_all(vicine)))
+            g = shapely.MultiPolygon([x for x in getattr(g, "geoms", [g]) if x.geom_type == "Polygon"]) \
+                if g.geom_type == "GeometryCollection" else g
+        if not g.is_empty and g.area > 0:
+            out.append((g, *resto))
+    return out
+
+
+def righe_vincolo(c=None, bbox=None, capabilities: dict | None = None) -> tuple[list, dict]:
+    """Vincolo idrogeologico della RSDI (per Comune, zona I/II) meno le «aree escluse dal vincolo» dello stesso WFS."""
+    url, nomi, parole, _tipo = FONTI["bas_vincolo_idrogeologico"]
+    c = c or client(600)
+    caps = capabilities if capabilities is not None else {}
+    if url not in caps:
+        caps[url] = wfs_typenames(url, c)
+    scelti = scegli(caps[url], nomi, parole)
+    if not scelti:
+        raise RuntimeError(f"bas_vincolo_idrogeologico: nessun typeName in {url}")
+    attr = lambda p: {str(k).lower(): v for k, v in p.items() if str(k).lower() in ("comune", "provincia", "zona", "sottozona")
+                      and isinstance(v, (str, int, float))}
+    # una richiesta per strato (18/12/2026: tutto il vincolo sono 13 MB di GeoJSON): le pagine con startIndex non vanno
+    # perché la tabella non ha chiave primaria («Cannot do natural order without a primary key»); il riquadro delle prove
+    # va con la sigla del sistema, altrimenti GeoServer lo legge nel sistema nativo (EPSG:25833) e non trova niente
+    extra = {"bbox": ",".join(f"{v:.6f}" for v in bbox) + ",EPSG:4326"} if bbox else None
+    righe = _semplifica(righe_da_feature(geojson_wfs(url, scelti[0], c, extra=extra).get("features") or [],
+                                         _nome_vincolo, lambda p: f"zona {p.get('zona') or '?'}", attr))
+    esc = scegli(caps[url], [ESCLUSE_VINCOLO], ["escluse"])
+    escluse = _semplifica(righe_da_feature(geojson_wfs(url, esc[0], c, extra=extra).get("features") or [],
+                                           "area esclusa", "esclusa", attr)) if esc else []
+    return togli_escluse(righe, escluse), {"typenames": scelti + esc[:1], "edizione": "RSDI Basilicata",
+                                           "aree_escluse": len(escluse)}
+
+
 def raccogli(c=None, bbox=None) -> dict:
     caps: dict = {}
-    return {sid: (lambda sid=sid, **_k: righe_fonte(sid, c, bbox, caps)) for sid in FONTI}
+    out = {sid: (lambda sid=sid, **_k: righe_fonte(sid, c, bbox, caps)) for sid in FONTI}
+    out["bas_vincolo_idrogeologico"] = lambda **_k: righe_vincolo(c, bbox, caps)
+    return out
 
 
 def scarica(dest: Path = DATI, solo: list[str] | None = None, bbox=None) -> dict:
@@ -122,8 +186,24 @@ def scarica(dest: Path = DATI, solo: list[str] | None = None, bbox=None) -> dict
 costruisci = scarica
 
 
+NOTE = {
+    "bas_vincolo_idrogeologico": ("Perimetro del vincolo idrogeologico della RSDI (digitalizzazione regionale, senza licenza "
+                                  "dichiarata: solo elaborazioni). Per i lavori che muovono terreno serve l'autorizzazione "
+                                  "o il nulla osta dell'Ufficio foreste e tutela del territorio della Regione."),
+    "bas_siti_bonifica": ("Sito di interesse regionale da bonificare (RSDI, Tito): per le aree idonee «da verificare», come "
+                          "i siti delle anagrafi regionali; perimetro e stato del procedimento vanno chiesti alla Regione "
+                          "e all'ARPAB."),
+}
+
+
+def _note(e: dict, s: dict) -> dict:
+    if e.get("esito") in ("interferenza", "fascia", "vicino") and s["id"] in NOTE:
+        e["nota"] = ((e.get("nota") or "") + " " + NOTE[s["id"]]).strip()
+    return e
+
+
 def valuta(terreno, ctx: dict) -> list[dict]:
-    return valuta_regione(MODULO, terreno, ctx)
+    return valuta_regione(MODULO, terreno, ctx, _note)
 
 
 def main(argv=None) -> int:

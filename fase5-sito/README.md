@@ -1001,6 +1001,22 @@ solo su azione dell'utente (sede aggiunta o strato acceso).
 - Prove: `tests/test_cer_browser.py` (GSE e `/api/rete/…` simulati: richieste, confine, mare, menu, regola del comune,
   4 alla volta, strato, riquadro al clic, immagine, file, telefono, `?prova=1`).
 
+## Linea AT/AAT e stazione RTN più vicine (18/12/2026, decisione di Paolo, opzione B)
+
+Tre pagine, a qualunque distanza, sempre con le due diciture fisse «Distanza in linea d'aria; posizioni da OpenStreetMap
+(ODbL), indicative» e «Capacità di connessione: non ancora pubblicata da Terna» e l'attribuzione ODbL; numeri col punto
+delle migliaia (`numeri.js`); niente cavidotto stimato.
+- **Valutazione vincoli** (`fv_vincoli.js`, `reteRtn`): nel terzo riquadro, dopo la cabina primaria, «Rete di trasmissione
+  nazionale (RTN)» con linea AT/AAT (tipo, tensione, nome, gestore) e stazione RTN (nome, tensione, gestore) e le distanze;
+  sezione del CSV con le distanze in metri come numeri (`sezioniRtn`) e riga nel piè; colonne «Linea AT/AAT» e «Stazione
+  RTN» nel confronto. Con `?prova=1` valori sintetici.
+- **CER – Sviluppo impianti FV** (`fv_cer.js`): colonne «Linea AT/AAT (km)» e «Stazione RTN (km)» nell'elenco dei terreni
+  con la nota sotto, righe nella scheda del terreno, quattro colonne nel file dei terreni (distanze in metri) e riga nel piè.
+- **Cabine primarie** (`rete.js`, `righeCabina`; `fv_cabine.js`): riga «Stazione RTN più vicina: … a … km» con le diciture
+  nella scheda di ogni cabina (anche nello Stato della rete e nelle sedi della CER, che usano la stessa scheda) quando il
+  server dà `rtn_distanza_m`; quattro colonne nel file delle cabine e riga nel piè.
+Prove: `tests/test_rete_rtn_browser.py`.
+
 ## CER – Sviluppo impianti FV (24/11/2026, sperimentale, richiesta di Paolo)
 
 Riquadro `.riquadro-llm` (24/11/2026) in cima a Novità (`pagina_novita` in `costruisci_pagine.py`) e Come funziona
@@ -2593,6 +2609,13 @@ Richiesta di Paolo del 16/12: niente più dati IRIDE dell'ASI. Tolta la voce «D
 sistema IRIDE» dalla Sitografia; voce di Novità «Modelli 3D: niente più dati IRIDE»; file per gli agenti e `llms.txt`
 aggiornati. Le pagine non cambiano: le altezze e i tetti IRIDE spariscono perché il server non li serve più (fase 10,
 `lidar_momento.spenta`). Le vecchie voci di Novità del 10/12 restano com'erano (storia delle pubblicazioni).
+
+## Banda larga AGCOM nelle schede (18/12/2026)
+
+`sito/banda_larga.js` (`EUGENIO_BANDA_LARGA.riquadro`, `istatDaNomi`): riquadro «Famiglie raggiunte da FTTH (stima)» per
+comune da `GET /api/banda-larga/{istat,…}` in fv-vincoli.html («Cosa c'è intorno?»), fv-cer.html (comuni delle cabine) e
+patrimonio.html (comuni degli edifici trovati). Licenza AGCOM «da confermare»: **solo a video** (classe `solo-a-video`, nessun
+pulsante di esportazione), mai nei file scaricati, nelle relazioni né nella newsletter. Dettagli nel README della fase 4.
 
 ## Rinnovabili › Opportunità idroelettriche (`idro.html`, `idro.js`; fase 19, 18/12/2026)
 

@@ -1,0 +1,91 @@
+{
+"displayFieldName": "CODICE",
+"fieldAliases": {
+"objectid": "OBJECTID",
+"codice": "CODICE",
+"rubrica": "RUBRICA",
+"provvedime": "PROVVEDIMENTO",
+"nda": "ARTICOLO NdA",
+"scheda": "SCHEDA"
+},
+"geometryType": "esriGeometryMultipoint",
+"spatialReference": {
+"wkid": 4326,
+"latestWkid": 4326
+},
+"fields": [
+{
+"name": "objectid",
+"type": "esriFieldTypeOID",
+"alias": "OBJECTID"
+},
+{
+"name": "codice",
+"type": "esriFieldTypeString",
+"alias": "CODICE",
+"length": 20
+},
+{
+"name": "rubrica",
+"type": "esriFieldTypeString",
+"alias": "RUBRICA",
+"length": 254
+},
+{
+"name": "provvedime",
+"type": "esriFieldTypeString",
+"alias": "PROVVEDIMENTO",
+"length": 254
+},
+{
+"name": "nda",
+"type": "esriFieldTypeString",
+"alias": "ARTICOLO NdA",
+"length": 200
+},
+{
+"name": "scheda",
+"type": "esriFieldTypeString",
+"alias": "SCHEDA",
+"length": 200
+}
+],
+"features": [
+{
+"attributes": {
+"objectid": 1,
+"codice": "C023",
+"rubrica": "Dichiarazione di notevole interesse pubblico dell'albero monumentale denominato Abete Bianco \"della Val Casotto\"",
+"provvedime": "D.G.R. n. 11-8958 del 16/06/2008",
+"nda": "http://webgis.arpa.piemonte.it/w-metadoc/pianificazione/PPR/NdA.pdf#nameddest=art17",
+"scheda": "http://webgis.arpa.piemonte.it/w-metadoc/pianificazione/PPR/C023.pdf"
+},
+"geometry": {
+"points": [
+[
+7.906761418218631,
+44.2362071218806
+]
+]
+}
+},
+{
+"attributes": {
+"objectid": 2,
+"codice": "C024",
+"rubrica": "Dichiarazione di notevole interesse pubblico dell'albero monumentale denominato Ginkgo Biloba di Casalbeltrame",
+"provvedime": "D.G.R. n. 72-13581 del 04/10/2004",
+"nda": "http://webgis.arpa.piemonte.it/w-metadoc/pianificazione/PPR/NdA.pdf#nameddest=art17",
+"scheda": "http://webgis.arpa.piemonte.it/w-metadoc/pianificazione/PPR/C024.pdf"
+},
+"geometry": {
+"points": [
+[
+8.467040839688732,
+45.437419609144136
+]
+]
+}
+}
+]
+}

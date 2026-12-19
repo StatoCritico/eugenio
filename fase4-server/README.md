@@ -1606,6 +1606,21 @@ pagina occupavano i turni e il clic dopo riceveva «occupata o tetto orario»); 
 e-distribuzione, va in `rete.piu_vicina` e in `cumulo.cabina_primaria` (area del GSE solo come codice). Prove:
 `tests/test_fv_vincoli.py` (senza rete e senza i moduli degli altri agenti: le aree idonee sono finte).
 
+**Linea AT/AAT e stazione RTN più vicine (18/12/2026, decisione di Paolo, opzione B).** La risposta di
+`POST /api/fv-vincoli/analisi` ha `rete_rtn` (`fv_vincoli.rete_rtn` della fase 18: archivi OSM `linee_elettriche_at` e
+`stazioni_elettriche` in `DATI/fv_vincoli`, a qualunque distanza, per raggi crescenti 2, 10, 50, 150 km); la relazione
+(PDF e Word) ha nella sezione 3, dopo la cabina primaria, «Rete di trasmissione nazionale (RTN)» con linea e stazione, le
+due diciture fisse («Distanza in linea d'aria; posizioni da OpenStreetMap (ODbL), indicative», «Capacità di connessione:
+non ancora pubblicata da Terna») e l'attribuzione ODbL (`fv_vincoli_relazione.blocchi_rete_rtn`); l'appendice «Confronto»
+ha le colonne «Linea AT/AAT km» e «Stazione RTN km». Niente cavidotto stimato; effetti degli strati invariati.
+`GET /api/cer-fv/terreni` (`cer_fv.rete_rtn`) aggiunge a ogni terreno `linea_at_m`, `linea_at`, `stazione_rtn_m`,
+`stazione_rtn`, `stazione_rtn_tensione`, `stazione_rtn_gestore` e alla risposta `rtn` (diciture, attribuzione).
+`GET /api/rete/cabine` e `/api/rete/cabine/comune/{istat}` (`rete.stazione_rtn`) danno per ogni cabina `rtn_nome`,
+`rtn_tensione`, `rtn_gestore`, `rtn_distanza_m`, `rtn_lat`, `rtn_lon` dalle colonne nuove del raccordo della fase 7 o, se
+mancano, calcolati al volo dall'archivio `stazioni_elettriche` (una volta per versione del raccordo e dell'archivio,
+`_rtn_file` in memoria), più `rtn` con le diciture. Prove: `tests/test_fv_vincoli_rtn.py`,
+`tests/test_cer_fv.py::test_terreni_con_linea_at_e_stazione_rtn`.
+
 ## Immobili delle Pubbliche Amministrazioni (17/11/2026, `?v=20261117a`)
 
 Rotte di `servizio/immobili_pa.py` per **Territorio › Edifici pubblici** (fase 5) e per la nota degli edifici pubblici in
@@ -2120,6 +2135,36 @@ cd fase4-server && python -m pytest -q tests
 (24/11/2026 sera) `tests/conftest.py` mette nei percorsi di Python le altre fasi come il container (fase 10 prima,
 poi 3, 6, 7, 8, 15, 16, 17 in coda): non serve più il PYTHONPATH a mano. Servono le librerie di `api/requirements.txt`
 (anche `fpdf2`, `rasterio`, `dpc-radar`). Il 24/11/2026: 439 passate.
+
+## Banda larga: famiglie raggiunte da FTTH per comune, AGCOM (18/12/2026)
+
+Decisione di Paolo del 18/12/2026 (opzione A). Modulo `servizio/banda_larga.py`, prove in `tests/test_banda_larga.py`.
+
+- **Indicatore**: «Famiglie raggiunte da FTTH (stima)» per comune, dalla AGCOM Broadband Map (rapporto trimestrale sulla
+  connettività in fibra; ultimo noto 4Q25, rilevazione dell'08/01/2026), con data di rilevazione e nota «copertura tecnica,
+  non abbonamenti attivi». Nessun collegamento a edifici o particelle.
+- **Licenza «da confermare»**: la determina AGCOM 1/16/DSD e i «Termini e condizioni» del rapporto 4Q25 dicono CC BY 4.0,
+  ma il rapporto aggiunge divieti d'uso. Finché AGCOM non chiarisce (lettera del 18/12/2026) il valore è **solo a video**:
+  fuori da CSV, Excel, PDF, Word, relazioni e newsletter. Attribuzione: «Fonte: AGCOM, Broadband Map, <trimestre> – licenza
+  da confermare».
+- **Archivio** in `/srv/energia/dati/agcom/` (nel container `/dati/agcom`, `AGCOM_DATI`), **mai nel repository**:
+  `ftth_comuni.json` (un valore per comune), `grezzi/` (file d'origine), `ingresso/` (file messi a mano), `catalogo.json`.
+- **Lavoro del worker** `agcom` (trimestrale: mesi `AGCOM_MESI` = 1,4,7,10, giorno `AGCOM_GIORNO` = 20, dalle `AGCOM_ORA` = 7):
+  legge il catalogo ArcGIS pubblico della Broadband Map (`https://geo3.agcom.it/MapET-SFS/rest/services/Grid20_<anno>`,
+  servizi `grid20_speed_down_<AAAAMMGG>`) per sapere l'ultima rilevazione; se c'è un file per comune (`AGCOM_FTTH_URL`, CSV o
+  XLSX, oppure un file in `ingresso/` con la data AAAAMMGG nel nome) rifà l'archivio (solo se ha almeno il 90 % dei comuni di
+  prima). Rilevazione nuova senza file: **una** email all'amministratore per rilevazione. Portale giù: riga nel registro,
+  nessuna email. A mano: `docker compose run --rm worker python -m servizio.worker agcom`. `AGCOM_ATTIVO=false` lo spegne.
+- **Rotta** `GET /api/banda-larga/{codici}` (uno o più codici ISTAT a 6 cifre separati da virgole, al più 50; limite «dati»):
+  `{"disponibile", "trimestre", "rilevazione", "attribuzione", "nota", "licenza", "solo_a_video": true, "comuni": [...]}`.
+- **Pagine** (`fase5-sito/sito/banda_larga.js`): scheda «Cosa c'è intorno?» della Valutazione vincoli FV (comuni delle
+  particelle), «CER – Sviluppo impianti FV» (comuni delle cabine, sotto le cabine per la manifestazione di interesse),
+  Patrimonio (comuni degli edifici trovati).
+- **Da rifare con risposta vera**: il 18/12/2026 maps.agcom.it e geo.agcom.it non rispondevano (connessione chiusa); il
+  download per comune di geo3.agcom.it/opendata si chiede per email (opendata.bbmap@agcom.it). Il lettore riconosce i nomi
+  di colonna più probabili (`ALIAS`); la prova del file per comune usa un CSV **sintetico**. Vero è solo il campione del
+  catalogo (`tests/campioni/agcom_catalogo_grid20_2026.json`). Nota: il catalogo ha già rilevazioni fino al 05/10/2026
+  (3Q26), più nuove del rapporto 4Q25.
 
 ### Protezione della coda LiDAR (11/12/2026)
 

@@ -34,14 +34,20 @@ def es(sid, esito="nessuna", **k):
 
 
 # ------------------------------------------------------------------------------------------------ registro
+IN_ARRIVO = {"reticolo_polizia_idraulica"}   # strati nazionali di altri rami del 18/12/2026
+
+
 def test_registro_regionale_coerente():
+    from fv_vincoli.idonee import REGIONI as REGIONI_ITALIANE
     strati = FV.registro()
     ids = {s["id"] for s in strati}
     miei = [s for s in strati if s["modulo"].startswith("regioni.")]
     assert len(miei) >= 25
     for s in miei:
-        assert s.get("regione") in ("Puglia", "Basilicata", "Umbria", "Emilia-Romagna", "Toscana") and s["copertura"] == s["regione"], s["id"]
-        assert all(x in ids for x in s.get("sostituisce") or []), s["id"]
+        # 18/12/2026 (agenti regionali): ogni regione italiana; per le province autonome copertura = la provincia
+        assert s.get("regione") in REGIONI_ITALIANE, s["id"]
+        assert s["copertura"] == s["regione"] or (s.get("provincia") and s["provincia"] in s["copertura"]), s["id"]
+        assert all(x in ids or x in IN_ARRIVO for x in s.get("sostituisce") or []), s["id"]
         assert FV.modulo(s["modulo"]) is not None, s["modulo"]
         if "non dichiarata" in s["licenza"] or "da verificare" in s["licenza"]:
             assert s["mostrabile"] is False, s["id"]
@@ -49,8 +55,9 @@ def test_registro_regionale_coerente():
     visti = {}
     for s in miei:
         for x in s.get("sostituisce") or []:
-            assert (s["regione"], x) not in visti, (s["id"], visti.get((s["regione"], x)))
-            visti[(s["regione"], x)] = s["id"]
+            k = (s["regione"], s.get("provincia"), x)
+            assert k not in visti, (s["id"], visti.get(k))
+            visti[k] = s["id"]
     assert FV.modulo("regioni.non_esiste") is None and FV.modulo("regioni..x") is None
 
 

@@ -1794,3 +1794,697 @@ nella stessa area convenzionale del rispettivo ospedale (AC001E00771 Ceccarini, 
 Ravenna la linea MT di OSM attraversa il terreno («segnala»); a Coriano la cabina più vicina è Riccione
 (e-distribuzione, 1,6 km) e la linea DBTR non ha corrispondenza in OSM (nota del caso peggiore). Prove nuove in
 `tests/test_prova_ausl_2026_12_04.py` (13 in tutto) e `fase4-server/tests/test_fv_vincoli.py`.
+
+## Abruzzo, Molise, Campania – lacune dei vincoli (18/12/2026)
+
+Agente `sud-adriatico`, ramo `claude/2026-12-18-lac-sud-adriatico`. Le tre regioni non avevano un modulo regionale.
+Ricerca del 18/12/2026 dal workspace (servizi provati con curl, licenze lette sulle fonti ufficiali); risultato:
+
+| Regione | Strato (livello) | Fonte e licenza | Esito |
+|---|---|---|---|
+| Campania | `cam_vincolo_idrogeologico` (L5) | Geoportale Regione Campania, `server/rest/services/SIT/Cartografia_Tematica/MapServer/17` (139 poligoni, ~7.260 km²) | **CC BY 4.0**, mostrabile; condiziona (legge); `sostituisce = ["vincolo_idrogeologico"]` |
+| Campania | `cam_reticolo_polizia_idraulica` (L1) | stesso servizio, strato 13 «Reticolo Idrografico» (26.010 tratti, nome o codice) | **CC BY 4.0**; esclude con fascia di 10 m (R.D. 523/1904 art. 96 lett. f, legge); `sostituisce = ["reticolo_polizia_idraulica"]` (strato nazionale da OSM dell'agente `nazionale-reticolo`) |
+| Campania | `cam_ctr_elettrodotti` (elettrodotti) | CTR 2020 1:5.000, `federated/rest/services/Amministrativo/CTR2020/MapServer/3`, `tipo` 25130000 (9.651) e 25130200 (261) | **CC BY 4.0**; segnala, fascia 0, vicino 100 m; si somma alle linee OSM |
+| Campania | PPR / PTR (L2) | cartella `PPR` del server federato: «Token Required»; `sit2.regione.campania.it` (PTR 2008) non risponde | Allegato 2 `cam_ppr` |
+| Campania | siti contaminati (L8) | cartella `ARPAC`: «Token Required»; anagrafe e censimento del Piano regionale di bonifica solo in tabelle PDF (D.G.R. 831/2017 e agg.) | Allegato 2 `cam_siti_contaminati` |
+| Campania | aree idonee (L3) | nessuna legge regionale (regola `nessuna_legge_campania`, invariata) | – |
+| Abruzzo | PRP ed. 2004, vincoli ex L. 1497/1939 e 431/1985, tratturi, idrografia, linee elettriche (L1, L2, L4) | Geoportale (Cartanet): servizi WMS `catasto.regione.abruzzo.it:6080`, nessun download, «Licenza regionale» = **CC BY-NC 3.0** (PDF `Cartanet/get_license_pdf?tipo_licenza=Licenza regionale`); anche il portale opendata regionale pubblica in CC BY-NC | **NC: nessun archivio**; Allegato 2 `abr_geoportale_nc`, `abr_tratturi` |
+| Abruzzo | vincolo idrogeologico (L5), siti contaminati (L8) | nessun perimetro aperto; anagrafe solo come elenchi nelle delibere (D.G.R. 59/2022) | Allegato 2 `abr_vincolo_idrogeologico`, `abr_siti_contaminati` |
+| Abruzzo | aree idonee (L3) | L.R. 9/2026 mod. L.R. 34/2026 (già nell'Allegato 1): nessuna cartografia trovata | – |
+| Molise | PTPAAV, «vincoli sovraordinati», tratturi (L2, L4) | WMS del 2012 `servizi.geo.regione.molise.it` (RNDT `r_molise:00037:…`): **non raggiungibile** il 18/12/2026, metadati del servizio «nessuna limitazione d'uso» ma nessuna licenza dei dati | Allegato 2 `mol_ptpaav`, `mol_tratturi` |
+| Molise | aree idonee (L3) | **L.R. 24/11/2026 n. 14** (BURM n. 75 del 24/11/2026, in vigore dal 25/11/2026): cartografia attesa entro un anno (art. 33 c. 5), non pubblicata | Allegato 1 del Molise aggiornato; regola `mol_lr14_informa`; Allegato 2 `mol_cartografia_idonee` |
+| Molise | vincolo idrogeologico (L5), siti contaminati (L8) | nessun dato aperto trovato | Allegato 2 `mol_vincolo_idrogeologico` (con l'art. 25 della L.R. 14/2026), `mol_siti_contaminati` |
+
+**Non usati di proposito**: gli strati «Campania vincoli» su ArcGIS Online
+(`services-eu1.arcgis.com/KoT89XiRUIDBzvUB/…/ERPA`, art. 136, fasce fluviali, boschi, PTP, PUT…) sono pubblicati da un
+account di Terna, non dalla Regione (V4; e i dati di Terna sono solo per elaborazioni); i servizi `Hosted/*Vincoli*`,
+`USI_CIVICI_Confini`, `CAVE_COMUNI`, `Aree_Archeologiche` del Geoportale campano sono confini comunali con collegamenti ai
+documenti, non geometrie dei vincoli.
+
+**Tratturi**: in Puglia il PPTR esclude (UCP «rete tratturi», NTA artt. 81–82, area di rispetto 100/30 m), in Basilicata
+il PPR li tratta come beni culturali art. 10 (condiziona, «prudente» esclude). In Abruzzo e Molise EuGEnio non ha un
+dato utilizzabile (CC BY-NC; servizio giù e senza licenza): le voci dell'Allegato 2 lo dicono con questi effetti come
+riferimento. Proposta (da decidere): uno strato `abr_tratturi`/`mol_tratturi` condiziona/esclude, come la Basilicata,
+appena c'è un dato aperto (Soprintendenze, PSTT dell'Abruzzo) o la licenza cambia.
+
+**Modulo** `fv_vincoli/regioni/campania.py`: `feature_arcgis` (identificativi, poi blocchi che si dividono a metà se
+rifiutati; legge anelli, **percorsi** e punti, che `regioni.arcgis_features` non legge), `spezza_linea` (linee tagliate
+sulla griglia di 0,05°), note sugli esiti trovati (fascia misurata dall'asse; «uso studio non probatorio»; DPA dal
+gestore). Prova dal vivo sul workspace (18/12/2026): riquadro 14,70–14,72 E, 41,00–41,015 N → 23 pezzi di reticolo e 3 linee
+elettriche; riquadro 14,243–14,259 E, 40,538–40,548 N → 7 pezzi di vincolo idrogeologico; un terreno sintetico sul
+corso d'acqua «A2617» dà «interferenza» col 28 % nella fascia di 10 m.
+
+**Sul server** (venv della fase 18):
+
+    sudo chown -R ubuntu:ubuntu /srv/energia/dati/fv_vincoli && cd ~/energia/fase18-fv-vincoli && FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli .venv/bin/python -m fv_vincoli.regioni.campania scarica --dest /srv/energia/dati/fv_vincoli > ~/campania.txt 2>&1; tail -20 ~/campania.txt
+
+oppure uno strato alla volta, con `--solo cam_vincolo_idrogeologico` (idem `cam_reticolo_polizia_idraulica`, `cam_ctr_elettrodotti`). Stima (dalle
+statistiche dei servizi): vincolo idrogeologico ~20 MB scaricati (un poligono ha 255.000 vertici, 10 MB di risposta:
+blocchi di 2), archivio ~10 MB; reticolo 25.900 km, ~2,6 milioni di vertici, ~100 MB scaricati a blocchi di 200,
+archivio ~45 MB; elettrodotti 6.200 km, ~15 MB scaricati, archivio ~6 MB. In tutto ~60 MB di archivi; tempo 15–30 minuti.
+
+**Prove**: `tests/test_sud_adriatico.py` (12, senza rete, su **campioni veri** del Geoportale campano in
+`tests/campioni/campania_*.json`: geometrie Esri, nomi e tagli del reticolo, filtro dei codici CTR, blocchi rifiutati,
+archivi costruiti con lo scarico del modulo, fascia di 10 m, sostituzione dentro la regione e fuori regione, archivi
+mancanti, voci dell'Allegato 2, legge del Molise). Adattata `test_regioni_t3b.py::test_registro_regionale_coerente`
+(Campania fra le regioni; `reticolo_polizia_idraulica` ammesso finché lo strato nazionale non è unito).
+
+## Linea AT/AAT e stazione RTN più vicine (18/12/2026)
+
+Decisione di Paolo del 18/12/2026 (opzione B). Nuovo modulo `fv_vincoli/rete_rtn.py`: per il terreno (o un punto)
+dà **sempre**, a qualunque distanza, la **linea AT/AAT più vicina** (archivio `linee_elettriche_at`: `linea_at`,
+`linea_aat`, `cavo_at`, con tensione dal tag `voltage`, nome se c'è, gestore) e la **stazione RTN più vicina** (archivio
+`stazioni_elettriche`, tipo `stazione_rtn`: nome, tensione, gestore), con la distanza in linea d'aria dal bordo del
+terreno (EPSG:3035). Prima si vedevano solo entro `vicino_m` (100 m per le linee, 1.000 m per le stazioni).
+
+- **Ricerca per raggi crescenti** (`RAGGI_KM` = 2, 10, 50, 150 km): ci si ferma al primo raggio che ha un elemento entro
+  il raggio stesso (con il 2 % di margine per il riquadro calcolato alla latitudine del centro); un elemento trovato nel
+  riquadro ma oltre il raggio non basta (prova `test_raggio_esatto_non_sceglie_un_elemento_piu_lontano`). Per molti
+  punti insieme (cabine primarie, terreni della CER) `stazioni_rtn_punti` legge e proietta le stazioni RTN una volta
+  sola e usa un albero STR; `Cercatore` tiene aperti gli archivi tra una ricerca e l'altra.
+- **Solo informazione**: gli effetti degli strati `linee_elettriche_at` («segnala», vicino 100 m) e `stazioni_elettriche`
+  («informa», vicino 1.000 m) **non cambiano**; nessun giudizio, nessuna classe nuova. **Niente cavidotto stimato.**
+- **Diciture fisse** sempre accanto ai numeri: «Distanza in linea d'aria; posizioni da OpenStreetMap (ODbL), indicative» e
+  «Capacità di connessione: non ancora pubblicata da Terna»; attribuzione «© contributori OpenStreetMap (ODbL 1.0),
+  www.openstreetmap.org/copyright» in pagina, relazione, CSV e tra le fonti.
+- Nell'analisi (`analisi.analizza`): chiave nuova **`rete_rtn`** = `{disponibile, linea, stazione, nota, nota_distanza,
+  nota_capacita, attribuzione, licenza, url, raggio_max_km, fonti}` (linea: `tipo`, `tipo_testo`, `nome`, `tensione`,
+  `tensioni_kv`, `gestore`, `distanza_m`, `lon`/`lat` del punto della linea più vicino al terreno, `osm`; stazione: `nome`,
+  `tensione`, `tensioni_kv`, `gestore`, `distanza_m`, `lon`, `lat`, `osm`); la fonte ODbL entra in `fonti`; una riga nel
+  punto «Cosa c'è intorno?» delle risposte brevi; nella scheda riassuntiva (tema «rete») la frase aggiunge la stazione RTN
+  più vicina (la classe resta quella di prima); `riga_confronto` ha `linea_at_m`, `stazione_rtn_m` (numeri, metri) e
+  `stazione_rtn`. Senza archivi: `disponibile = false` con «archivio non ancora preparato sul server».
+- Nessun archivio nuovo da costruire: servono gli archivi già previsti `linee_elettriche_at.sqlite` e
+  `stazioni_elettriche.sqlite` (`strati_infrastrutture`, estratto OSM d'Italia).
+
+Nota (non corretta qui): `archivio.spezza` perde una linea che giace **esattamente** su una riga della griglia di 0,05°
+(es. un tratto lungo la longitudine 12,55): `clip_by_rect` restituisce pezzi vuoti. Con i dati veri è raro (serve un
+tratto esattamente su un meridiano o parallelo multiplo di 0,05°).
+
+Prove: `tests/test_rete_rtn.py` (8; archivi sintetici). In fase 4 `tests/test_fv_vincoli_rtn.py` e
+`tests/test_cer_fv.py::test_terreni_con_linea_at_e_stazione_rtn`, in fase 5 `tests/test_rete_rtn_browser.py`, in fase 7
+`tests/test_cabine.py::test_stazione_rtn_piu_vicina_nel_raccordo`.
+
+## Infrastrutture da fonte ufficiale: DBSN dell'IGM (18/12/2026)
+
+Richiesta L7: autostrade, strade principali, ferrovie e aeroporti venivano solo da OpenStreetMap (`strati_infrastrutture`),
+quindi «da confermare» per la regola V4 (che non cambia). Ricerca delle fonti ufficiali aperte nazionali, verificata il
+18/12/2026 sulle pagine degli enti:
+
+| Fonte | Cosa dà | Licenza (dove è scritta) | Esito |
+|---|---|---|---|
+| **IGM – DataBase di Sintesi Nazionale (DBSN)**, aggiornamento 27/06/2025, zip provinciali del 28/07/2025 | tratti stradali con **classifica funzionale del Codice della strada** (A–F) e sigla (A14, SS16, SP31…), rampe, aree di servizio autostradali; elementi ferroviari (in esercizio, in disuso, in costruzione) e aree ferroviarie; aree aeroportuali con tipo, uso (civile, militare, privato…), ICAO e IATA; metadato di origine di ogni elemento | «resa disponibile con Licenza Open Data Commons Open Database License (ODbL) ver. 1.0», condizioni di servizio di https://igmi.esercito.difesa.it/servizi/database-di-sintesi-nazionale/ (anche per il WFS) | **usata**: strati `igm_*` |
+| ENAC – mappe di vincolo (art. 707 Codice della navigazione) | tavole per aeroporto (PDF su Google Drive, decreti di approvazione) | nessuna licenza dichiarata (https://www.enac.gov.it/aeroporti/infrastrutture-aeroportuali/mappe-di-vincolo/; la pagina «Open Data» dell'ENAC ha solo dati di traffico) | **non costruita**: voce `enac_igm` dell'Allegato 2 |
+| MIT – «Grafo stradale ANAS» (dati.gov.it, CC BY 4.0) | strade statali | CC BY 4.0, ma consistenza a **dicembre 2015**; `dati.mit.gov.it` risponde 503 il 18/12/2026 | non usata (superata dal DBSN, sigle SS) |
+| MIT – «Aeroporti certificati» (CC BY 4.0) | elenco degli aeroporti certificati ENAC, 2019, senza geometrie | CC BY 4.0, `dati.mit.gov.it` 503 | non usata (il DBSN ha ICAO/IATA e uso) |
+| ANSFISA – «Rete autostradale ANAS» e «per concedente» (CC BY 4.0) | tabelle delle tratte, senza geometrie | CC BY 4.0 su dati.gov.it; `ansfisa.gov.it` bloccato dal proxy di lavoro | non usata: utile domani per dire se un raccordo è «rete autostradale» |
+| MASE – Geoportale nazionale, WFS `Rete_ferroviaria` (CC BY 4.0 nei metadati INSPIRE) | tratte con l'ente gestore | CC BY 4.0, data dei dati non indicata | non usata ora: candidata per la lett. e) (gestore della linea) |
+| RFI | nessun dato geografico aperto (la pagina «Open Data» rimanda alla home) | – | – |
+
+Il DBSN è la cartografia ufficiale dello Stato (IGM) e copre tutta Italia: lo si preferisce. È in parte **integrato da
+OpenStreetMap** (metadato `meta_ist` 03, 21, 23: a Rimini 37 tratti stradali su 2.048, 0 ferroviari; sì in un tratto della
+Firenze–Roma linea lenta a 11,99° E 43,01° N): questi elementi restano non ufficiali.
+
+### Strati (`fv_vincoli/strati_infrastrutture_igm.py`, registro in fondo)
+
+| id | dal DBSN | tipi (gli stessi di OpenStreetMap) | effetto | sostituisce |
+|---|---|---|---|---|
+| `igm_autostrade` | TR_STR classifica 01; SV_STR tipo 01 | autostrada (A…), raccordo (RA…), altra_autostrada, svincolo, area_autostradale (entro 100 m da un'autostrada) | idonea (legge) | `autostrade` |
+| `igm_strade_principali` | TR_STR classifica 02 e 03 | superstrada (tipo B: carreggiate separate, ≥ 2 corsie), svincolo, extraurbana_secondaria (tipo C) | informa | `strade_principali` |
+| `igm_ferrovie` | EL_FER, SV_FER | linea, linea_dismessa, linea_in_costruzione, area_ferroviaria | idonea (legge) | `ferrovie` |
+| `igm_aeroporti` | SV_AER | aeroporto, militare, aviosuperficie, idroscalo, eliporto | idonea (legge) | `aeroporti` |
+
+Tutti ODbL 1.0, `mostrabile = true`, attribuzione «© Istituto Geografico Militare – DBSN (ODbL 1.0)»; valore legale
+«tecnico» (`allegati.toml`). Linee semplificate a ~1 m (scala del DBSN 1:5.000), attributi `dbsn` (globalid),
+`origine`, `classifica_cds`, `classifica_amministrativa`, `icao`, `iata`, `uso`.
+
+Meccanismi nuovi (piccoli, generali):
+- **`sostituisce` senza `regione`** (`regioni.sostituzioni_nazionali`, chiamata all'inizio di `regioni.applica`): se
+  l'esito IGM è disponibile gli esiti di OpenStreetMap si tolgono e l'esito IGM porta `sostituisce` e la nota «Fonte
+  ufficiale: prevale…»; se l'archivio IGM non c'è ancora si toglie l'esito IGM e resta OpenStreetMap con la nota «Fonte
+  ufficiale … non ancora disponibile» (il controllo non diventa «incompleto» per un archivio nuovo).
+- **Regole invariate**: `idonee._esiti_ruolo`, per una condizione `strato = "autostrade"` senza quell'esito, legge
+  l'esito che lo sostituisce; `valuta` del modulo IGM calcola le `fasce` anche per le distanze delle regole dello strato
+  sostituito (300 m, 60 m, 150 m, 30 m, 5 km, «dentro»).
+- **`fonte_ufficiale = true`** nel registro: per `idonee.fonte_strato` la licenza ODbL da sola non vuol più dire
+  «OpenStreetMap»; conta la fonte, e l'esito IGM la cambia in «…; elementi integrati da OpenStreetMap» (con la nota)
+  quando un elemento di origine OpenStreetMap sta entro la distanza più lunga delle regole. Per tornare indietro basta
+  mettere gli id `igm_*` in `[fonti] non_ufficiali`.
+- Conseguenza (V4 applicata, non cambiata): un terreno tutto entro 300 m da un'autostrada A… del DBSN di origine non OSM
+  è **«idonea»** (criterio certo, affidabilità alta, fonte ufficiale) invece di «idonea da confermare»; ferrovie, aree
+  autostradali, raccordi e aeroporti restano «da confermare» (affidabilità media: conta la disponibilità del sito).
+
+Regole nuove (`regole_idonee.toml`, solo «informa»): `naz_fascia_extraurbana_principale` (40 m, tipo B) e
+`naz_fascia_extraurbana_secondaria` (30 m, tipo C), D.P.R. 495/1992 art. 26 c. 2 lett. b) e c); la fascia di 60 m delle
+autostrade era già `naz_fascia_autostrada`. Valgono fuori dai centri abitati, il cui perimetro non è un dato aperto.
+Allegati: `enac_igm` (mappe di vincolo ENAC non aperte), `fasce_strade_igm` (centro abitato e rotaia), tre
+`[[condizione]]` del registro dei rischi per gli id `igm_*`.
+
+### Sull'host
+
+```bash
+cd ~/energia/fase18-fv-vincoli
+# tutta Italia: 107 zip provinciali (~18,6 GB in tutto) scaricati UNO ALLA VOLTA in /srv/lavoro/fv_vincoli_tmp,
+# letti con pyogrio (classi tr_str, sv_str, el_fer, sv_fer, sv_aer) e cancellati subito; archivi stimati 250–400 MB
+.venv/bin/python -m fv_vincoli scarica --modulo strati_infrastrutture_igm --dest /srv/energia/dati/fv_vincoli
+# prova su poche province (o FV_VINCOLI_DBSN_PROVINCE=RN,FC)
+.venv/bin/python -m fv_vincoli.strati_infrastrutture_igm scarica --province RN --dest /tmp/prova_igm
+# riquadro dal WFS dbsn-simplex (i filtri per attributo del WFS non funzionano: si scarica tutto il riquadro)
+.venv/bin/python -m fv_vincoli.strati_infrastrutture_igm wfs --bbox 12.50 44.00 12.65 44.08 --dest /tmp/prova_igm
+```
+
+Prova del 18/12/2026 (in locale): zip di Rimini (60 MB) → 246 elementi autostradali, 2.048 stradali, 338 ferroviari,
+3 aeroportuali in 3 s, 230 MB di memoria, archivi 1,2 MB; WFS sul riquadro di Rimini → 84 / 187 / 143 / 1. Un terreno a
+37 m dall'A14 risulta tutto entro 300 m: «idonea» con l'IGM, «idonea da confermare» con lo stesso esito da OSM.
+
+### Prove
+
+`tests/test_infrastrutture.py` (10): codici del DBSN, campione vero del WFS (`tests/campioni/igm_dbsn_wfs_rimini.json`:
+A14, SP31, Bologna–Ancona, aeroporto Fellini LIPR/RMI, stazione di Rimini, due tratti della Firenze–Roma di origine
+OpenStreetMap), estratto vero della pagina di download (`igm_dbsn_download_estratto.html`), fasce per le regole dello
+strato sostituito, elementi di origine OSM non ufficiali, sostituzione e ripiego, classe «idonea» contro «idonea da
+confermare», registro e allegati.
+
+## Calabria, Sicilia e Sardegna (18/12/2026)
+
+Agente `isole-sud`, ramo `claude/2026-12-18-lac-isole-sud`. Lacune dei vincoli nelle tre regioni senza modulo regionale.
+Due moduli nuovi, `regioni/sicilia.py` e `regioni/sardegna.py`; la Calabria resta senza modulo (servizi irraggiungibili).
+Licenze lette sulle fonti ufficiali il 18/12/2026 (indirizzi anche nel campo `note` del registro):
+
+- **Sicilia**: pagina «Licenza d'uso» del SITR, https://www.sitr.regione.sicilia.it/licenza-duso/ — i dati «presenti,
+  pubblicati e scaricabili» dal portale sono rilasciati con **CC BY 4.0** (nota 1752 del 02/02/2021). Servizi ArcGIS
+  https://map.sitr.regione.sicilia.it/gis/rest/services.
+- **Sardegna**: note legali del Geoportale, https://www.sardegnageoportale.it/documentazione/notelegali/ (CC BY 4.0 per i
+  dati con «Nessuna limitazione d'uso») e, strato per strato, il campo `legalConstraints` dei metadati del catalogo
+  https://webgis2.regione.sardegna.it/geonetwork = https://creativecommons.org/licenses/by/4.0. WFS
+  https://webgis2.regione.sardegna.it/geoserver/dbu/ows.
+
+Tutti gli strati nuovi sono `mostrabile = true`, `licenza = "CC BY 4.0"`, con `regione` e (dove c'è un tema nazionale)
+`sostituisce`.
+
+### Strati
+
+| id | fonte | effetto norma / prudente | origine (minimo) | sostituisce |
+|---|---|---|---|---|
+| `sic_ppr_136` | piani d'ambito, «aree tutelate – art.136» | condiziona / esclude | legge | `paesaggio_136` |
+| `sic_ppr_142_acque`, `_montagne`, `_boschi`, `_umide`, `_vulcani`, `_archeo` | piani d'ambito, art. 142 lett. a–c, d, g, i, l, m | condiziona / esclude | legge | `paesaggio_142_*` dello stesso tema |
+| `sic_ppr_aree_piano` | piani d'ambito, art. 134 c. 1 lett. c | condiziona / esclude | legge | – |
+| `sic_ppr_beni_archeologici` | piani d'ambito, vincoli archeologici art. 10 | condiziona / esclude | legge | – |
+| `sic_beni_paesaggistici_altri` | `beni_culturali/beni_paesaggistici` (Enna, Palermo, Messina ambito 8: senza piano) | condiziona / esclude | legge | – |
+| `sic_ppr_regimi_normativi` | regimi normativi dei piani (livelli di tutela 1–3, 4 = recupero) | condiziona / esclude | legge | – |
+| `sic_regie_trazzere` | componenti del paesaggio (regie trazzere e viabilità storica, solo le trazzere), fascia 18,84 m | condiziona / esclude | legge | – |
+| `sic_reticolo_ctr` | CTR 2012-2013, corsi d'acqua C001–C002, fascia 10 m | esclude / esclude | decisione (condiziona) | `reticolo_polizia_idraulica` |
+| `sic_elettrodotti_ctr` | CTR 2012-2013, D008 «Elettrodotto» (senza tensione), vicino 150 m | segnala / condiziona | legge | – |
+| `sar_ppr_136` | `aree_vincolate_ex_art136` | condiziona / esclude | legge | `paesaggio_136` |
+| `sar_ppr_142_acque`, `_montagne`, `_umide`, `_vulcani`, `_archeo` | `art142_*_indic` (dati indicativi) | condiziona / esclude | legge | `paesaggio_142_*` dello stesso tema |
+| `sar_usi_civici` | `usi_civici_regionali` (inventari ARGEA) | condiziona / esclude | legge | `paesaggio_142_usi_civici` |
+| `sar_ppr_143_beni` | PPR 2006, beni storico-culturali art. 143 (16 aree, 9.164 punti), vicino 100 m | condiziona / esclude | legge | – |
+| `sar_vincolo_idrogeologico` | CFVA, R.D.L. 3267/1923 | condiziona / condiziona | legge | `vincolo_idrogeologico` |
+| `sar_reticolo` | `elemento_idrico_strahler` (reticolo del PAI), fascia 10 m | esclude / esclude | decisione (condiziona) | `reticolo_polizia_idraulica` |
+| `sar_pai_fascia_30ter` | stesso reticolo allargato di `fascia_str` (10–150 m per parte, NTA PAI art. 30-ter) | esclude / esclude | decisione (condiziona, come DA) | – |
+| `sar_elettrodotti` | DBGT10K 2022 «Tratto rete elettrica» (con la tensione), vicino 150 m | segnala / condiziona | legge | – |
+
+Scelte da notare:
+
+- **Regie trazzere** (L4) con l'effetto dei tratturi della Basilicata (condiziona / esclude, legge): demanio regionale
+  (art. 32 dello Statuto), larghezza legale minima 37,68 m (pagina «Cos'è» del Demanio trazzerale della Regione); le carte
+  dei piani hanno l'asse, la fascia di 18,84 m per parte ricostruisce la larghezza. Agrigento, Enna e Messina ambito 9 hanno
+  strati delle regie trazzere; negli altri ambiti si prendono le righe «trazzera»/«R.T. n.» della viabilità storica.
+  Mancano Palermo, Messina ambito 8 ed Egadi/Pelagie (Allegato 2). Tratturi: né in Calabria né nelle isole.
+- **Polizia idraulica** (L1): fascia di 10 m del R.D. 523/1904 dai reticoli regionali, `sostituisce` lo strato nazionale
+  `reticolo_polizia_idraulica` (lo fa da OSM l'agente `nazionale-reticolo`). Esclusione per **decisione** con minimo di
+  legge «condiziona»: le carte regionali non distinguono le acque pubbliche (CTR siciliana: anche gli impluvi «non
+  rappresentabili»). Da allineare con l'effetto dello strato nazionale quando si uniscono i rami.
+- **Fasce di prima salvaguardia del PAI sardo** (art. 30-ter): non sono nella mosaicatura ISPRA; trattate come le aree
+  Hi4/P4 (DA: esclude per decisione, minimo «condiziona»). Poligoni costruiti allargando ogni tratto della larghezza
+  `fascia_str` dichiarata dalla Regione.
+- **Livelli di tutela dei piani siciliani**: un solo strato; con il livello 3 la nota dell'esito avverte che i piani
+  escludono di regola gli impianti a terra (norme modificate dal D.A. 25/GAB/2026, da leggere caso per caso).
+- **Sostituzioni in Sicilia**: gli strati `sic_ppr_142_*` sostituiscono i nazionali in tutta la regione; dove il piano manca
+  (Enna, Palermo, Messina ambito 8) li copre `sic_beni_paesaggistici_altri` (beni del Codice senza la categoria).
+- Ruoli delle aree idonee: gli strati paesaggistici nuovi sono in `beni_tutelati` (500 m dell'art. 11-bis c. 4) e
+  `sic_ppr_beni_archeologici` in `beni_culturali` (`regole_idonee.toml`, [ruoli]).
+
+### Aree idonee (L3) e altro non fatto
+
+- **Sicilia**: la L.R. 21/2026 non ha cartografia; resta la regola `sic_cabine_500` (lett. d) e si aggiunge
+  `sic_lr21_esclusioni` (informa: esclusioni del c. 2, fonte secondaria, stato «incerta»).
+- **Sardegna**: la cartografia della L.R. 20/2024 è nel catalogo («FER_TOTALE_AREE_IDONEE», «FER_TOTALE_AREE_NON_IDONEE»,
+  CC BY 4.0) ma il pacchetto `scaricocartografiaETL/areeTutela/FER/LR_20_del_051224.zip` rispondeva **404** il
+  18/12/2026 e il WFS non la espone: regola `sar_lr20_cartografia` (informa) e voce nell'Allegato 2. Quando il pacchetto
+  torna, basta un adattatore come `umb_aree_idonee` (al più «idonea da confermare»; non idonee «segnala/condiziona» come
+  il R.R. 24/2010 pugliese, D6).
+- **Calabria**: il Geoportale cartografico (cartografico.regione.calabria.it, Navigatore SIRV, pr5sit) non rispondeva il
+  18/12/2026 (timeout) e la Regione non dichiara una licenza dei dati: nessun archivio. Voci nell'Allegato 2 (QTRP e beni,
+  vincolo idrogeologico, siti contaminati, reticolo e demanio idrico, elettrodotti). Restano gli strati nazionali (SITAP
+  ha la ricognizione calabrese dei beni, solo elaborazioni).
+- **Siti contaminati (L8, D14)**: nessuna anagrafe aperta con lo stato del procedimento in Sicilia, Sardegna (il PPR 2006
+  ha solo 10 perimetri senza stato) e Calabria → Allegato 2.
+- **Vincolo idrogeologico Sicilia**: il Sistema informativo forestale non risponde (timeout) → Allegato 2.
+- In `allegati.toml` le voci Sicilia e Sardegna hanno ora `modulo` (le voci «senza modulo» non compaiono più) e 14 voci
+  `[[verifica]]` nuove per le tre regioni. Prossimi passi possibili (dati CC BY 4.0 già pubblicati): PAI regionale della
+  Sicilia (servizi `pai/…` del SITR) e della Sardegna (`pai_pericolo_*_rev_72`, revisione di dicembre 2025).
+
+### Comandi sul server (host, venv della fase 18)
+
+```bash
+cd ~/energia/fase18-fv-vincoli
+.venv/bin/python -m fv_vincoli.regioni.sicilia scarica  --dest /srv/energia/dati/fv_vincoli
+.venv/bin/python -m fv_vincoli.regioni.sardegna scarica --dest /srv/energia/dati/fv_vincoli
+# oppure: .venv/bin/python -m fv_vincoli scarica --modulo regioni.sicilia --dest /srv/energia/dati/fv_vincoli (idem sardegna)
+# controllo dei nomi degli strati dei piani siciliani: .venv/bin/python -m fv_vincoli.regioni.sicilia strati
+# prova su un riquadro: ... scarica --dest /tmp/prova --bbox 13.55 37.25 13.65 37.35
+```
+
+Pesi stimati dalle prove su un riquadro di 0,1° (Agrigento, Oristano): Sicilia ~400 MB (reticolo CTR ~150 MB, regimi
+normativi ~120 MB, beni dei piani ~80 MB), Sardegna ~550 MB (fasce art. 30-ter ~270 MB, reticolo ~125 MB, costa/laghi/fiumi
+~40 MB, usi civici ~40 MB); tempi: Sicilia ~20–40 min (circa 1.500 richieste a pagine), Sardegna ~15–30 min. Gli strati
+grandi si scrivono a flusso (generatori), senza tenerli in memoria.
+
+### Prove
+
+`tests/test_isole_sud.py` (13 prove, nessuna rete) su campioni veri presi il 18/12/2026: `tests/campioni/sicilia_*.json`
+(Esri JSON del SITR: sottostrati dei beni di Agrigento, art. 136, viabilità storica di Caltanissetta e Catania, corsi
+d'acqua ed elettrodotti della CTR, regimi normativi di Ragusa, beni senza piano di Enna) e `tests/campioni/sardegna_*.json`
+(GeoJSON del WFS: reticolo Strahler, rete elettrica, beni art. 143, vincolo idrogeologico, art. 136 di Guspini). Prova
+dal vivo su riquadri piccoli: tutti gli strati costruiti dove il riquadro li contiene. Adattate `test_regioni_t3b.py`
+(regioni ammesse: tutte quelle italiane; `reticolo_polizia_idraulica` ammesso in `sostituisce`) e `test_allegati.py`
+(moduli regionali: almeno quelli elencati).
+
+## Reticolo idrografico e polizia idraulica; lacune di Emilia-Romagna, Umbria, Basilicata e Puglia (18/12/2026)
+
+Agente `nazionale-reticolo`, ramo `claude/2026-12-18-lac-nazionale-reticolo`. Prove in `tests/test_nazionale_reticolo.py`.
+
+**Strato nazionale `reticolo_polizia_idraulica`** (gruppo rischi, «segnala» nelle due letture, `origine_effetto =
+"legge"`, `fascia_m = 10`, vicino 50 m, ODbL 1.0, mostrabile). Norma: R.D. 523/1904 art. 96 lett. f (costruzioni e scavi
+a meno di 10 m dal piede degli argini o dal ciglio delle sponde delle acque pubbliche; 4 m per piantagioni e movimenti di
+terra, salvo discipline locali), R.D. 368/1904 art. 133 per i canali di bonifica. Si costruisce dallo **stesso estratto
+Geofabrik** delle infrastrutture (`strati_infrastrutture.py`, pyosmium): il filtro del PBF ha in più i tag `waterway` e
+`water`, un solo giro di lettura, dodicesimo archivio. Scelte:
+
+| OSM | tipo | perché |
+|---|---|---|
+| `waterway=river`, `stream`, `canal` | `fiume`, `torrente_rio`, `canale` | «fiumi, torrenti, rivi … canali» dell'art. 96; le acque superficiali sono pubbliche (D.Lgs. 152/2006 art. 144) |
+| `waterway=drain`, `ditch` **con nome** | `canale_minore` | con nome sono gli scoli dei Consorzi di bonifica (Rimini: 283 drain su 313 hanno nome, es. «Mavone grande», che il DBTR porta come corso d'acqua); senza nome sono quasi sempre fossi interpoderali privati, che riempirebbero la pianura di falsi allarmi |
+| `natural=water` + `water=river/canal`, `waterway=riverbank` | `alveo` | la fascia si misura dal bordo dell'alveo, non dall'asse, nei fiumi larghi |
+| `tunnel=culvert/yes/flooded`, `location=underground` | esclusi | tratti intubati o sotterranei: niente sponde né argini (la tombinatura resta demaniale: lo dice la nota) |
+
+La nota dell'esito dice che il tracciato OSM è **indicativo** e che la fascia vera dipende dal reticolo ufficiale (Regione,
+Consorzio di bonifica) e dal sedime demaniale catastale. La valutazione usa `archivio.valuta_strato` (esito «fascia» e
+`_geom`) invece di `_esito_base` del modulo, che guarda solo la distanza (`strati_infrastrutture.CON_FASCIA`). Durante la
+costruzione il reticolo resta in memoria come WKB (`COMPATTI`). Comando nuovo: `costruisci --solo <strati>` rifà solo gli
+archivi scelti.
+
+Misure del 18/12/2026 (estratto Emilia-Romagna di openstreetmap.fr, 215 MB): 30.589 elementi, **19,3 MB**, 48 s per
+tutto il giro (dodici archivi), 2,2 GB di memoria al massimo. Conteggi Overpass di vie river/stream/canal + drain/ditch con
+nome: Emilia-Romagna 23.000, Lombardia 97.600, Sicilia 23.400, Basilicata 16.000 (1–4 vie per km²). **Stima Italia:
+250–450 MB** (la Lombardia è quattro volte più fitta dell'Emilia-Romagna), ~5–10 minuti in più rispetto al giro di
+oggi (il PBF filtrato cresce), +0,5–1 GB di memoria.
+
+**Emilia-Romagna: `er_dbtr_idrografia`** (DBTR dal vivo come gli altri `er_dbtr_*`): WMS
+`https://servizigis.regione.emilia-romagna.it/wms/dbtr`, strati `FIU_Corso_di_acqua_naturale`, `CAN_Canale`, `AAI_Alveo`;
+fascia di 10 m per pezzo, «segnala» nelle due letture, `sostituisce = ["reticolo_polizia_idraulica"]` (se il DBTR non
+risponde resta l'OSM). Licenza **CC BY 4.0** letta il 18/12/2026 nei metadati CSW «DBTR - versione attuale (WMS)»
+(r_emiro:2017-11-07T111237, useLimitation:
+https://servizimoka.regione.emilia-romagna.it/geoportalEsri/csw?service=CSW&version=2.0.2&request=GetRecordById&id=r_emiro:2017-11-07T111237).
+Il WMS disegna anche i **nomi** dei canali (riquadri delle scritte): i pezzi senza attributi nel GetFeatureInfo si
+scartano. Nome dall'apposizione e dal nome del DBTR («Fosso Oriale Sarzano»), tipo da `Ty_e`. Il dataset del catalogo
+«Reticolo idrografico regionale come da D.Lgs. 152/99» (cc-by) ha solo i corpi idrici significativi: non usato. Campioni
+veri: `tests/campioni/er_dbtr_idrografia_getmap.png`, `er_dbtr_idrografia_gfi.json`, `reticolo_overpass_rimini.json`.
+
+**Lacune delle regioni con modulo**
+
+| Regione | Lacuna | Esito |
+|---|---|---|
+| Emilia-Romagna | L5 vincolo idrogeologico | nessun dato aperto (catalogo CKAN e CSW regionale ricontrollati il 18/12/2026: solo PS267, PAI, PTCP): resta la voce `er_vincolo_idrogeologico` dell'Allegato 2 |
+| Umbria | L2 piano paesaggistico | PPR solo preadottato (2012), nessun servizio: voce nuova `umb_piano_paesaggistico` |
+| Umbria | L5 vincolo idrogeologico | solo consultazione nel WebGIS del SIAT (scheda RNDT r_umbria-00000-20180530-150000, cartografia storica 1:25.000, nessuna licenza); siat, umbriageo e dati.regione.umbria.it non rispondono: voce `umb_vincolo_idrogeologico` |
+| Umbria | L8 siti contaminati | anagrafe non pubblicata come dato aperto: voce `umb_siti_contaminati` |
+| Basilicata | L5 vincolo idrogeologico | **fatto** `bas_vincolo_idrogeologico`: WFS RSDI `vincolo_idrogeologico:vincolo_idrogeologico` (572 poligoni per Comune e zona) meno `aree_escluse_vincolo` (358); nessuna scheda di metadati → licenza non dichiarata, `mostrabile = false`; `sostituisce = ["vincolo_idrogeologico"]`, «condiziona» come il nazionale. 8,2 MB, 7 s. La tabella non ha chiave primaria: niente pagine, una richiesta (13 MB); il riquadro va con «,EPSG:4326» (sistema nativo 25833) |
+| Basilicata | L8 siti contaminati | **fatto** `bas_siti_bonifica`: WFS RSDI `sin_tito:sito_di_interesse_regionale` (un perimetro, Tito), licenza non dichiarata, `sostituisce = ["siti_bonifica"]`, idoneità «da verificare» (ruolo `siti_potenzialmente_inquinati`); l'anagrafe ARPAB resta nell'Allegato 2 (`bas_siti_contaminati`) |
+| Puglia | L5 vincolo idrogeologico | c'è già: `pug_pptr_vincolo_idrogeologico` (PPTR, IODL 2.0) |
+| Puglia | L8 siti contaminati | c'è già: lo strato nazionale `siti_bonifica` legge il SIT Puglia (393 siti potenzialmente inquinati, servizio vivo il 18/12/2026, licenza ancora non dichiarata, solo elaborazioni); su dati.puglia.it c'è solo il dataset dei SIN (CC BY 4.0) |
+
+Allegato 2: voce nazionale `reticolo_polizia_idraulica` (quando lo strato OSM o il DBTR trova un corso d'acqua) e le voci
+regionali sopra; la voce `bas_vincolo_idrogeologico` ora dice che la digitalizzazione RSDI non ha licenza né valore
+certificativo.
+
+Sul server (venv della fase 18, sessione `tmux`):
+
+```bash
+cd ~/energia/fase18-fv-vincoli
+export FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp DATI=/srv/energia/dati
+# se l'estratto Italia è ancora nei temporanei (V6 del 04/12/2026): solo il reticolo, ~10 minuti
+.venv/bin/python -m fv_vincoli.strati_infrastrutture costruisci --pbf $FV_VINCOLI_TMP/italy-latest.osm.pbf --dest $FV_VINCOLI_DATI --solo reticolo_polizia_idraulica
+# altrimenti: scarica l'estratto (~2,6 GB), rifà i dodici archivi e cancella l'estratto (~25 minuti)
+.venv/bin/python -m fv_vincoli.strati_infrastrutture scarica --dest $FV_VINCOLI_DATI
+# Basilicata: vincolo idrogeologico (~8 MB) e sito di interesse regionale
+.venv/bin/python -m fv_vincoli.regioni.basilicata scarica --solo bas_vincolo_idrogeologico bas_siti_bonifica --dest $FV_VINCOLI_DATI
+```
+
+## Piemonte, Liguria, Valle d'Aosta – strati regionali (18/12/2026)
+
+Agente `nord-ovest`, ramo `claude/2026-12-18-lac-nord-ovest`. Moduli **`fv_vincoli/regioni/piemonte.py`** e
+**`fv_vincoli/regioni/liguria.py`** (convenzione `regione` / `sostituisce` della tappa 3b), 23 strati in fondo a
+`registro.toml`, 4 regole in fondo a `regole_idonee.toml` (ruoli `beni_tutelati`, `sin`, `siti_potenzialmente_inquinati`
+aggiornati), voci `[[verifica]]` in fondo ad `allegati.toml`; nelle voci `[[regione]]` di Piemonte e Liguria ora c'è
+`modulo` (le voci generiche «senza modulo» lasciano il posto a quelle regionali) e i testi dicono che cosa si legge.
+Licenze lette il 18/12/2026 sui metadati ufficiali: **tutte CC BY 4.0, tutti gli strati mostrabili**.
+
+**Piemonte** (catalogo CSW/RNDT del geoportale, `https://www.geoportale.piemonte.it/geonetwork/srv/ita/csw`):
+
+| Strato | Fonte | Effetto norma / prudente | Sostituisce |
+|---|---|---|---|
+| `pie_ppr_136` | Ppr tav. P2: ex L. 1497/1939 (poligoni, linee, punti), DD.MM. 1/8/1985, artt. 138–141 (agg. 22/10/2026), alberi monumentali | condiziona / esclude (legge) | `paesaggio_136` |
+| `pie_ppr_142_acque` | lett. b laghi e fasce (agg. 04/2026), lett. c fasce fluviali (agg. 09/2026) | condiziona / esclude | `paesaggio_142_acque` |
+| `pie_ppr_142_montagne` | lett. d, lett. e ghiacciai (punti) e circhi | condiziona / esclude | `paesaggio_142_montagne` |
+| `pie_ppr_142_parchi` | lett. f (REST ARPA, strato 8) | condiziona / esclude | – |
+| `pie_ppr_142_boschi` | territori boscati (zip 158 MB, semplificato di 1 m) | condiziona / esclude | `paesaggio_142_boschi` |
+| `pie_ppr_142_usi_civici` | lett. h, punti indicativi (REST, strato 10) | condiziona / esclude | `paesaggio_142_usi_civici` |
+| `pie_ppr_142_archeo` | lett. m | condiziona / esclude | `paesaggio_142_archeo` |
+| `pie_siti_contaminati` | ASCO (zip del 09/12/2026): solo procedimenti ATTIVI (909 su 1.510), punti, con `fasce` | segnala, idoneità «da verificare» | `siti_bonifica` |
+| `pie_reticolo_polizia_idraulica` | BDTRE EL_IDR, tratti naturali (no artificiali, fittizi, virtuali), WFS a tessere di 10 km | esclude, fascia 10 m (R.D. 523/1904 art. 96 f) | `reticolo_polizia_idraulica` |
+
+Zip da `www.datigeo-piem-download.it` (quello degli artt. 138–141 ha i nomi dei file con maiuscole diverse e il
+dbf dei ghiacciai è in Latin-1 senza `.cpg`: gestiti); parchi, usi civici, alberi dal servizio ArcGIS REST dell'ARPA
+`PPR_Tavola_P2/MapServer` (gli zip non ci sono più). Ulteriori contesti cartografati come tali il Ppr non ne ha: la tav.
+P4 non si legge (voce `pie_ppr_p4`). **Vincolo idrogeologico**: resta lo strato nazionale (`strati_rischi`), controllato:
+l'edizione 2016 1:10.000 è ancora l'ultima, CC BY 4.0, URL dello zip valido. **Aree idonee L.R. 15/2026**: nessuna
+cartografia regionale pubblicata (il Piano delle zone di accelerazione è in VAS, D.G.R. 14-2685/2026); nuova regola
+`pie_4b_asco_100` (lett. b, 100 m dai siti ASCO attivi, affidabilità media → al più «idonea da confermare»).
+**Elettrodotti**: la BDTRE ha TR_ELE, ma con licenza «Condizioni sconosciute» e linee AT di Terna: non scaricati (voce
+`pie_elettrodotti`).
+
+**Liguria** (GeoServer `https://geoservizi.regione.liguria.it/geoserver/M<mappa>/wfs`; licenza nel metadato di ogni
+mappa `https://srvcarto.regione.liguria.it/geoservices/REST/metadata/scheda_xml/<mappa>`, anche nel RNDT per 1237, 2255,
+2542): `lig_ppr_136` (M2109, ricognizione per il PPR in elaborazione, valore ricognitivo, sostituisce `paesaggio_136`),
+`lig_ppr_142_acque/montagne/boschi` (M2303 «Analisi paesaggistiche», sostituiscono i nazionali; ci sono anche i laghi
+che il SITAP non ha), `lig_ppr_142_parchi`, `lig_ptcp_conservazione` (PTCP 1990, assetto insediativo, regimi CE:
+condiziona / esclude, legge), `lig_ptcp_mantenimento` (ANI-MA e IS-MA-CPA: segnala / condiziona, decisione),
+`lig_siti_contaminati` (M2255: superamento CSR o progetto di bonifica, non certificati; perimetri solo dei siti aperti,
+perché i certificati conservano il perimetro; sostituisce `siti_bonifica`), `lig_sin` (2 SIN e 2 SIR, idonea, sostituisce
+`sin`), `lig_reticolo_polizia_idraulica` (M2542, DGR 1280/2023, anche tombinati e ibridi, fascia 10 m),
+`lig_ctr_elettrodotti` (CTR 1:5000 2007–2013, linee AT, DPA indicativa 46 m come `er_dbtr_elettrodotti`),
+e per la **L.R. 12/2026** art. 3 c. 1 lett. a: `lig_aree_crisi_industriale` (n. 1.2, M2727 solo «complesse»),
+`lig_cave_esercizio` (n. 1.3, PTAE regime «Ca», non inattive), `lig_zls` (n. 1.4, Genova, Vado, La Spezia; esclusa la
+fase 2 di Savona in istruttoria), con le regole `lig_3a12_crisi`, `lig_3a13_cave`, `lig_3a14_zls` (affidabilità media,
+stato «incerta» come `lig_cabine_300`: legge letta su una copia del testo promulgato, BURL da leggere). Il GeoServer
+legge il riquadro nel sistema dei dati (EPSG:3003) se manca «,EPSG:4326» in coda: `liguria.pagine` lo aggiunge.
+**Vincolo idrogeologico**: nessuna mappa nel Repertorio → voce `lig_vincolo_idrogeologico`.
+
+**Valle d'Aosta**: nessun archivio. Le cartografie del SCT (vincolo idrogeologico, art. 136, 1.600 m, ambiti
+inedificabili L.R. 11/1998 artt. 33–37 e fasce dell'art. 41, PTP) sono CC BY 4.0 (`CC_BY_Repertorio_SCT_Outil_v3.pdf`),
+ma il 18/12/2026 il WFS `geoservizi.regione.vda.it` rispondeva 503, `servizisct.regione.vda.it` pubblica solo WMS e lo
+scarico di SCT-Outil chiede una registrazione con codice fiscale; le linee elettriche sono riservate alla PA. Voci
+`vda_cartografie` e `vda_elettrodotti_siti`.
+
+**Comandi sul server** (host, venv della fase 18):
+
+    cd ~/energia/fase18-fv-vincoli && FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp .venv/bin/python -m fv_vincoli.regioni.liguria scarica --dest /srv/energia/dati/fv_vincoli > ~/liguria.txt 2>&1; tail -20 ~/liguria.txt
+    cd ~/energia/fase18-fv-vincoli && FV_VINCOLI_DATI=/srv/energia/dati/fv_vincoli FV_VINCOLI_TMP=/srv/lavoro/fv_vincoli_tmp .venv/bin/python -m fv_vincoli.regioni.piemonte scarica --dest /srv/energia/dati/fv_vincoli --tmp /srv/lavoro/fv_vincoli_tmp > ~/piemonte.txt 2>&1; tail -20 ~/piemonte.txt
+
+Tempi e pesi stimati: Liguria 15–30 min (reticolo ~200.000 tratti, ZLS ~5.300 particelle), archivi ~150 MB in tutto;
+Piemonte 30–60 min (BDTRE a ~600 tessere, boschi 158 MB da scaricare), archivi ~400–600 MB (boschi e reticolo i più
+grandi). Prove dal vivo del 18/12/2026 su riquadri piccoli (Viverone, Torino, Genova): tutti gli strati costruiti.
+
+**Prove**: `tests/test_nord_ovest.py` (13, senza rete, campioni veri in `tests/campioni/pie_*`, `lig_wfs.json`);
+adattate `test_allegati.py` (Piemonte e Liguria hanno un modulo) e `test_regioni_t3b.py` (regioni ammesse;
+`reticolo_polizia_idraulica` dell'altro ramo del 18/12 può mancare finché non si uniscono i rami).
+
+## Lombardia e Province autonome di Trento e di Bolzano (18/12/2026)
+
+Agente `nord-est-lombardia`, ramo `claude/2026-12-18-lac-nord-est-lombardia`. Moduli `fv_vincoli/regioni/lombardia.py` e
+`fv_vincoli/regioni/trentino_alto_adige.py`; registro, regole e allegati nei blocchi «18/12/2026, agente
+nord-est-lombardia». Licenze lette dataset per dataset nei metadati ufficiali (18/12/2026): Geoportale della Lombardia
+(CSW `https://www.geoportale.regione.lombardia.it/geoportal/csw`), GeoCatalogo PAT (CSW
+`https://siat.provincia.tn.it/geonetwork/srv/ita/csw`), open data della Provincia di Bolzano (`data.civis.bz.it`).
+
+**Province autonome** (campo nuovo `provincia` nel registro): il Trentino-Alto Adige è una regione con fonti diverse a
+Trento e a Bolzano. `regioni.pertinenza(s, regione, provincia)` dà «si/no/ignota»; la provincia viene dal codice ISTAT
+del comune (022 Trento, 021 Bolzano, `regioni.provincia_ctx`). Uno strato `tn_*` non vale (e non sostituisce i nazionali)
+a Bolzano e viceversa; con la provincia ignota vale come la regione ignota (resta solo se trova qualcosa, senza
+sostituzioni). `regioni.arcgis_features` ora legge anche le linee (`paths`); `regioni.righe_geometrie` tiene linee e punti.
+
+| id | fonte | licenza (metadato) | effetto norma / prudente | sostituisce |
+|---|---|---|---|---|
+| `lom_reticolo_polizia_idraulica` | RIRU, archivio open data del 01/08/2024 (RIP, AIPO, RIB, RIM; 70.063 tratti) | CC BY 4.0 (r_lombar:279640CD…) | esclude (10 m, R.D. 523/1904 art. 96 f) | `reticolo_polizia_idraulica` |
+| `lom_boschi_carta_forestale` | Carta forestale, MapServer `agricoltura/carta_forestale` (47 tipi, ~316.000 poligoni) | CC BY 4.0 (r_lombar:B46B9DB9…) | condiziona / esclude | `paesaggio_142_boschi` |
+| `tn_pup_tutele_paesistiche` | PUP: tutela ambientale Z201, beni ambientali Z322 (punti), oltre 1.600 m P030 | CC BY 4.0 | condiziona / esclude | `paesaggio_136`, `paesaggio_142_acque/_montagne/_umide` |
+| `tn_vincolo_idrogeologico` | Servizio foreste (2011) | CC0 | condiziona | `vincolo_idrogeologico` |
+| `tn_siti_bonifica` | APPA, perimetri; solo procedimenti aperti (122 su 307) | CC0 | segnala, idoneità da verificare | `siti_bonifica` |
+| `tn_reticolo_polizia_idraulica` | PUP, idrografia principale Z104 (113.040 tratti) | CC BY 4.0 | condiziona / esclude (10 m, L.P. 18/1976) | `reticolo_polizia_idraulica` |
+| `tn_pup_linee_at` | PUP, linee AT F444 (60/132/220 kV) | CC BY 4.0 | segnala / condiziona (32 m) | – |
+| `bz_pp_tutele` | piani paesaggistici comunali (zone di tutela, di rispetto, insiemi; elementi protetti; monumenti naturali; giardini) | CC0 | condiziona / esclude | `paesaggio_136` |
+| `bz_vincolo_idrogeologico` | vincolo idrogeologico-forestale, codici 1 e 4 | CC0 | condiziona | `vincolo_idrogeologico` |
+| `bz_reticolo_polizia_idraulica` | INSPIRE HY.Network (tratti) | CC0 | esclude (10 m) | `reticolo_polizia_idraulica` |
+| `bz_linee_at`, `bz_linee_mt` | piani urbanistici, infrastrutture a rete | CC0 | segnala (32 m / 7 m) | – |
+
+`reticolo_polizia_idraulica` è lo strato nazionale da OpenStreetMap dell'agente `nazionale-reticolo`: finché non c'è,
+`applica` ignora la sostituzione (e la prova del registro lo ammette).
+
+**Non costruiti** (Allegato 2): in Lombardia «Vincoli paesaggistici» (SIBA), «Piano paesaggistico regionale», «Carta
+delle aree soggette a vincolo idrogeologico» e «Siti bonificati e contaminati» hanno nel metadato la licenza
+**CC-BY-NC-SA 3.0** (voce `lom_dati_nc`); l'elenco CC0 dei siti contaminati di dati.lombardia.it non ha coordinate. La
+mappatura delle aree idonee della **L.R. Lombardia 21/05/2026 n. 10** (approvata dal Consiglio il 12/05/2026 come PdL 175;
+BURL n. 22, suppl. del 25/05/2026, letto su copia del file di NormeLombardia: il sito ufficiale respinge le richieste dal
+workspace) e della D.g.r. XII/6874 non è un servizio aperto (`lom_mappa_aree_idonee`). Le linee elettriche del DBT
+lombardo (CC BY 4.0) hanno la geometria nascosta nel servizio di mappa (`geometry: null`, come il reticolo minore nel
+MapServer del RIRU): restano quelle di OpenStreetMap. Trento: aree idonee della L.P. 4/2022 senza carta
+(`tn_aree_idonee`), carta di sintesi della pericolosità non letta (`tn_pericolosita`). Bolzano: siti contaminati non aperti
+(`bz_siti_contaminati`), piani delle zone di pericolo aperti ma non ancora letti (`bz_zone_pericolo`). Il Trentino-Alto
+Adige ha ora `modulo` nell'Allegato 1 (non stampa più le voci generiche «senza modulo»).
+
+**WFS di Bolzano**: chiesti in EPSG:4326 il GeoServer arrotonda le coordinate a 4 decimali (~10 m): si chiedono in
+EPSG:25832 (riquadro con il sistema in coda) e si trasformano qui.
+
+**Sul server** (host, venv della fase 18):
+
+```bash
+cd /srv/energia/eugenio/fase18-fv-vincoli
+python -m fv_vincoli scarica --modulo regioni.lombardia --dest /srv/energia/dati/fv_vincoli
+python -m fv_vincoli scarica --modulo regioni.trentino_alto_adige --dest /srv/energia/dati/fv_vincoli
+```
+
+Pesi misurati nel workspace (archivi interi): `lom_reticolo_polizia_idraulica` 44 MB (scarica 105 MB, 16 s),
+`tn_reticolo_polizia_idraulica` 42 MB, `tn_pup_tutele_paesistiche` 8,5 MB, `tn_vincolo_idrogeologico` 3,8 MB, gli altri di
+Trento < 1 MB. Stimati: `lom_boschi_carta_forestale` 150–300 MB (~1.600 richieste ArcGIS, 30–60 min), Bolzano 20–60 MB in
+tutto (WFS a pagine di 1.000).
+
+**Prove**: `tests/test_nord_est_lombardia.py` (9, campioni veri in `tests/campioni/lombardia_*`, `trento_*`, `bolzano_*`);
+adattate `test_regioni_t3b.py` (regioni nuove, chiave della sostituzione unica con la provincia) e `test_allegati.py`.
+
+## Registro normativo FER (18/12/2026)
+
+Decisione di Paolo del 18/12/2026 (opzione A). `fv_vincoli/norme.toml` elenca, un `[[atto]]` per atto, **solo estremi e
+link** (nessuna interpretazione: le sintesi restano in `allegati.toml`): ente, tipo, numero, data, pubblicazione
+(BUR/G.U. con numero), entrata in vigore, titolo ufficiale, link ufficiale (`url_copia` se si ha solo una copia non
+ufficiale), `verificato` (data o «da confermare»), stato (in vigore / impugnata / in attesa del BUR / progetto di legge
+/ abrogata), prossima scadenza con la fonte, regole collegate (`tos_*`, `pug_*`, `umb_*`…) e voce dell'Allegato 1.
+Le regioni senza legge né progetto (Lazio, Campania, Basilicata) stanno in `[[senza_atto]]`.
+
+- Atti nazionali: D.Lgs. 190/2024 (artt. 11-bis e 12), D.L. 175/2025, L. 4/2026, D.Lgs. 178/2025, DM 21/06/2024, DM MASE
+  n. 291 dell'08/09/2026 (saturazione delle reti: estremi solo da fonti secondarie, «da confermare»).
+- Verificati il 18/12/2026 sulle pagine ufficiali: G.U./Normattiva per gli atti nazionali (tranne il DM 291), BURP per
+  la Puglia, Demetra/BURERT per l'Emilia-Romagna (L.R. 15/2026: BURERT n. 281 del 27/10/2026), schede dei ricorsi della
+  Corte costituzionale per l'Umbria. Umbria: udienza del 17/11/2026 sui ricorsi 48/2025 e 11/2026, **nessuna sentenza
+  depositata al 18/12/2026** (l'ord. 189/2026 riguarda solo l'intervento di un terzo). Marche: PdL 73 approvata il
+  15/12/2026, «in attesa del BUR» (sito del Consiglio non raggiungibile da qui: «da confermare»). Liguria: termine per
+  l'impugnazione scaduto il 06/12/2026, esito del Consiglio dei ministri da confermare. Il resto mantiene la data delle
+  ricerche precedenti o «da confermare».
+- Scadenze (art. 127 Cost., 60 giorni dalla pubblicazione): `norme.scadenze()`.
+- `norme.py` (solo libreria standard): `atti()`, `per_regione()`, `per_regola()`, `scadenze()`, `per_allegato()`.
+- Allegato 1: `allegati.legislazione()` aggiunge la chiave `norme`; i testi verificati non cambiano (prova:
+  `legislazione(..., con_norme=False)` dà lo stesso risultato senza la chiave). Nel PDF due tabelle «Atti regionali» e
+  «Atti nazionali» dopo «leggi e piani» (`fv_vincoli_relazione.blocchi_norme`; prova sui blocchi in
+  `fase4-server/tests/test_fv_vincoli_norme.py`).
+- Rotta `GET /api/fv-vincoli/norme?regione=&scadenze=true`; nella pagina la sezione «Norme regionali e scadenze»
+  (`fv_vincoli.js`, `normeRegionali`), prima delle verifiche non fatte.
+- Prove: `tests/test_registro_normativo.py` (forma dei dati, tutte le 20 regioni, collegamenti alle regole, Allegato 1).
+
+## Veneto e Friuli-Venezia Giulia (18/12/2026)
+
+Agente `veneto-fvg`, ramo `claude/2026-12-18-lac-veneto-fvg`. Due moduli nuovi: `fv_vincoli/regioni/veneto.py` e
+`fv_vincoli/regioni/friuli_venezia_giulia.py` (convenzione `regione` / `sostituisce` della tappa 3b). Licenze lette il
+18/12/2026 **dataset per dataset**: Veneto nei metadati del catalogo IDT
+(`https://idt2.regione.veneto.it/geoportal/rest/document?id=<id>`), FVG nei metadati RNDT della Regione
+(`https://geodati.gov.it/RNDT/csw`, identificativi `r_friuve:…`).
+
+**Veneto** (geoserver `https://idt2-geoserver.regione.veneto.it/geoserver/ows`, workspace `rv`; ARPAV
+`https://gaia.arpa.veneto.it/geoserver/ows`). Il PTRC 2020 **non** è un piano paesaggistico (art. 143): gli strati
+paesaggistici sono ricognitivi.
+
+| Strato | Fonte | Licenza (metadati) | Effetto | Sostituisce |
+|---|---|---|---|---|
+| `ven_paesaggio_142_acque` | corsi d'acqua vincolati e parzialmente vincolati per provincia (fascia di 150 m calcolata dall'asse), perimetro di vincolo dei laghi (PTRC 1992), linea di costa (fascia di 300 m) | IODL 2.0; costa CC BY | condiziona / esclude (legge) | `paesaggio_142_acque` |
+| `ven_paesaggio_142_montagne` | `c1102031_ambiti1600m` | IODL 2.0 | condiziona / esclude (legge) | `paesaggio_142_montagne` |
+| `ven_vincolo_idrogeologico` | `c1102011_vincoloidrogeolog` (266 comuni) | CC BY | condiziona (legge) | `vincolo_idrogeologico` |
+| `ven_elettrodotti_at` | `linee_elettriche` della CTR, solo tipologia 010200 (alta tensione, ~30.000 tratti) | IODL 2.0 | segnala (legge) | – (si somma a OSM) |
+| `ven_reticolo` | ARPAV, grafo idrografico 1:10.000 (53.689 tratti), fascia di 10 m | CC BY 3.0 | esclude (legge, R.D. 523/1904 art. 96 f) | `reticolo_polizia_idraulica` |
+
+Non costruiti: art. 136, boschi e zone umide (solo PTRC 1992 o fuori dal WFS: resta il SITAP), siti contaminati e
+bonifiche (metadati «CCBY NC ND»; i centroidi ARPAV CC BY del 2019 non dicono se il procedimento è aperto, D14), aree
+idonee (nessuna legge regionale in vigore). Voci dell'Allegato 2: `ven_paesaggio_136`, `ven_bonifiche`,
+`ven_reticolo_demanio`.
+
+**Friuli-Venezia Giulia** (geoserver `serviziogc.regione.fvg.it/geoserver/ows`: in https non rispondeva dal workspace,
+in http sì; il modulo prova https e poi http). Strati del **PPR-FVG** (D.P.Reg. 0111/Pres del 24/04/2018, piano
+approvato ai sensi dell'art. 143) e reticolo:
+
+| Strato | typeName | Licenza (metadati RNDT) | mostrabile | Sostituisce |
+|---|---|---|---|---|
+| `fvg_ppr_136` | `PPR:v_paesaggi_delimitazione_art_136` (50), `v_cavita_naturali_art_136` (25 punti) | «Dato pubblico» (cavità CC BY 4.0) | no | `paesaggio_136` |
+| `fvg_ppr_142_acque` | fasce della battigia marittima e lagunare, `v_laghi_aree_tutelate`, `v_corsi_acqua_aree_tutelate` | «Dato pubblico» (battigia marittima CC BY 4.0) | no | `paesaggio_142_acque` |
+| `fvg_ppr_142_montagne` | `v_montagne_oltre_1600_m`, `v_ghiacciai`, `v_circhi_glaciali` | «Dato pubblico» | no | `paesaggio_142_montagne` |
+| `fvg_ppr_142_boschi` | `v_territori_coperti_da_foreste_e_boschi` (18.602) | «Dato pubblico» | no | `paesaggio_142_boschi` |
+| `fvg_ppr_142_umide` | `v_aree_umide` (3 zone Ramsar) | «Dato pubblico» | no | `paesaggio_142_umide` |
+| `fvg_ppr_142_usi_civici` | `v_usi_civici` (13.477) | «Dato pubblico» | no | `paesaggio_142_usi_civici` |
+| `fvg_ppr_142_archeo` | `v_zone_interesse_archeologico` (1.534) | **CC BY 4.0** | sì | `paesaggio_142_archeo` |
+| `fvg_reticolo` | `IDROGRAF:COM_V_GIS_P_CORSI_ACQUA` (7.800), fascia di 10 m | non dichiarata | no | `reticolo_polizia_idraulica` |
+
+«Dato pubblico» non è una licenza: il D.P.Reg. 0174/Pres/2008 art. 5 rimanda alla «licenza standard» senza nominarla e
+la pagina della Regione sui dati cartografici parla di IODL 2.0 «salvo giustificati motivi». Per la regola del progetto
+(licenza non dichiarata → solo elaborazioni) questi strati sono `mostrabile = false` finché la Regione non conferma
+(Allegato 2, `fvg_licenza_ppr`). Le viste del geoserver FVG e dell'ARPAV non hanno chiave primaria: le pagine si chiedono
+con `sortBy` (`id`, `CODICE_FVG`, `hydroid`), altrimenti la seconda pagina dà un'eccezione. Vincolo idrogeologico e
+incendi del FVG erano già negli strati nazionali. Non trovati come dati aperti: siti contaminati, elettrodotti della CTRN,
+cartografia delle aree idonee della L.R. 2/2025 (`CER:AUTOSTRADE_AREE_IDONEE` è la fascia statale delle autostrade).
+Voci dell'Allegato 2: `fvg_licenza_ppr`, `fvg_bonifiche`, `fvg_elettrodotti`, `fvg_reticolo_demanio`.
+
+**Ruoli** (`regole_idonee.toml`): `beni_tutelati` += `ven_paesaggio_142_*`, `fvg_ppr_136`, `fvg_ppr_142_*` (altrimenti,
+tolti i nazionali dalla sostituzione, la regola dei 500 m dai beni non li vedrebbe). Nessuna regola nuova: nessuna
+cartografia regionale delle aree idonee pubblicata.
+
+**Dopo l'unione col ramo `nazionale-reticolo`**: `reticolo_polizia_idraulica` entra nel registro; togliere l'eccezione
+in `tests/test_regioni_t3b.py::test_registro_regionale_coerente`.
+
+**Sul server** (venv della fase 18):
+
+```bash
+cd /srv/energia/eugenio/fase18-fv-vincoli
+/srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.veneto
+/srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.friuli_venezia_giulia
+```
+
+Stime: Veneto ~60–90 MB in tutto (reticolo 53.689 linee ~25 MB, elettrodotti AT ~30.000 tratti ~10 MB, fasce dei fiumi
+~15 MB, vincolo idrogeologico ~20 MB), 10–20 minuti; FVG ~80–120 MB (boschi 18.602 e usi civici 13.477 poligoni),
+10–20 minuti. Prova su un riquadro: `python -m fv_vincoli.regioni.veneto scarica --dest /tmp/prova --bbox 11.65 45.28
+11.80 45.38` (18/12/2026 dal workspace: fiumi 42, vincolo idrogeologico 34, elettrodotti 185, reticolo 425; montagne
+«nessun elemento», giusto in pianura) e `python -m fv_vincoli.regioni.friuli_venezia_giulia scarica --dest /tmp/prova
+--bbox 13.0 45.9 13.2 46.1` (136: 15, acque 63, boschi 259, usi civici 11, archeologia 71, reticolo 298).
+
+**Prove**: `tests/test_veneto_fvg.py` (10, campioni veri in `tests/campioni/veneto_*.json` e `fvg_archeo.json`; per gli
+strati FVG senza licenza solo la struttura vera con valori sintetici, `fvg_*_struttura.json`).
+
+## Toscana, Marche e Lazio: lacune dei vincoli FV (18/12/2026)
+
+Agente `centro`, ramo `claude/2026-12-18-lac-centro`. Solo strati (nessuna regola delle aree idonee: quelle delle Marche
+stanno nel ramo `claude/2026-12-16-marche-aree-idonee`). Ricerca fatta il 18/12/2026 dai servizi delle Regioni.
+
+| id | fonte | licenza (dove è dichiarata) | effetto norma / prudente | sostituisce |
+|---|---|---|---|---|
+| `tos_pit_136`, `tos_pit_142_acque` (a, b, c), `tos_pit_142_montagne` (d, e), `tos_pit_142_boschi` (g), `tos_pit_142_umide` (i), `tos_pit_142_archeo` (m) | Geoscopio, archivio unico del PIT con valenza di piano paesaggistico: https://www502.regione.toscana.it/geoscopio/download/piano_paesaggistico/progetto_qgis/INTEGRAZIONE_DEL_PIT_CON_VALENZA_DI_PIANO_PAESAGGISTICO.7z (236 MB; solo gli shapefile vigenti) | **CC BY-SA 4.0** (`licenza_ccbysa.pdf` nell'archivio; la scheda RNDT r_toscan:80e3b644-… dice «CC BY»: vale la più restrittiva), mostrabili | condiziona / esclude (legge) | i rispettivi `paesaggio_*` |
+| `tos_vincolo_idrogeologico` | Geoscopio, https://www502.regione.toscana.it/geoscopio/download/tematici/rd3267_1923/rd3267_1923.zip (mosaico provinciale 2007, EPSG:3003 senza .prj: lo scrive l'adattatore) | **CC BY 4.0** (`licenza_ccby_40.pdf` nell'archivio; RNDT r_toscan:ad806fa8-…), mostrabile | condiziona / condiziona | `vincolo_idrogeologico` |
+| `mrc_reticolo` | Regione Marche, repertorio: https://static.regione.marche.it/Portals/0/Paesaggio_Territorio_Urbanistica/Cartografia/Banche_dati/Idrografia-2019-Reticolo.zip (99.533 corsi d'acqua, 2.201 canali, EPSG:7792) | **CC BY 4.0** (pagina del repertorio), mostrabile | segnala, fascia 10 m (R.D. 523/1904 art. 96 f) | `reticolo_polizia_idraulica` (da aggiungere all'unione) |
+| `lzo_ptpr_136`, `lzo_ptpr_142_acque`, `_montagne`, `_boschi`, `_usi_civici`, `_umide`, `_archeo` | GeoServer del geoportale del Lazio (https://geoportale.regione.lazio.it/geoserver/ows), PTPR Tavola B | **non dichiarata** (GeoNode «not_specified», vincolo d'uso «Unico vincolo: nominare la fonte del dato»): solo elaborazioni | condiziona / esclude | i rispettivi `paesaggio_*` |
+| `lzo_ptpr_134c` | idem, beni identitari tipizzati (art. 134 c. 1 lett. c) | idem | condiziona / esclude | – |
+| `lzo_acque_pubbliche` | idem, acque pubbliche (linee della Tavola B) | idem | segnala, fascia 10 m | `reticolo_polizia_idraulica` (da aggiungere all'unione) |
+| `lzo_dbgt_elettrodotti` | idem, DBGT 2014 «Tratto di linea della rete elettrica» (451.678 tratti, senza tensione) | idem | segnala (vicino 50 m) | – |
+
+Note tecniche: il GeoServer del Lazio arrotonda le coordinate a 4 decimali (in EPSG:4326 ~10 m): si chiede EPSG:25833 e si
+trasforma. `static.regione.marche.it` non manda l'intermedio GlobalSign: aggiunto in `fv_vincoli/certificati/`. L'archivio
+7z del PIT si apre con `py7zr` (in `requirements.txt`) o, se manca, con il comando `7z`.
+
+**Non fatto, voci nell'Allegato 2** (`allegati.toml`, in fondo): Toscana – reticolo di gestione L.R. 79/2012
+(`tos_reticolo_lr79`: pubblicato solo come allegato delle delibere su regione.toscana.it, che risponde 403 ai programmi;
+resta lo strato nazionale da OpenStreetMap); Marche – PPAR e beni paesaggistici (`mrc_ppar`), vincolo idrogeologico,
+siti contaminati (nessun dato aperto); Lazio – aree idonee (nessuna legge né cartografia regionale il 18/12/2026),
+vincolo idrogeologico, siti contaminati; `lzo_licenza_geoportale` spiega perché gli strati del Lazio non si mostrano.
+Elettrodotti: Toscana (solo nei DBT provinciali in 7z, non fatto) e Marche (la CTR 2019 ha solo i tralicci) restano
+agli strati nazionali.
+
+**Sul server**:
+
+    cd /srv/energia/eugenio/fase18-fv-vincoli && /srv/energia/venv-fv18/bin/pip install 'py7zr>=0.20'
+    /srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.toscana   # anche i tre strati del 10/12
+    /srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.marche
+    /srv/energia/venv-fv18/bin/python -m fv_vincoli scarica --modulo regioni.lazio     # elettrodotti: 451.678 tratti, ~1 ora
+
+Prove: `tests/test_centro.py` (11 + 1 saltata finché lo strato nazionale del reticolo non è unito), su campioni veri
+(Toscana, Marche) e su risposte del Lazio con struttura vera e valori sintetici. `test_regioni_t3b.py`: Marche e Lazio
+fra le regioni ammesse.
+
+## Decisioni di Paolo del 18/12/2026
+
+Applicate dall'agente «decisioni» il 18/12/2026 (prove: `tests/test_decisioni_18_12.py`, più le prove esistenti
+aggiornate). Dove le sezioni sopra dicono il contrario, vale questa.
+
+- **18/12/2026 – Polizia idraulica (R.D. 523/1904 art. 96 lett. f).** Reticoli ufficiali regionali «esclude» per legge in
+  tutte e due le letture (tolti `effetto_legge`/`nota_scelta` dove era una decisione), con la nota «Fascia misurata
+  dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile,
+  Consorzio di bonifica)»: `cam_reticolo_polizia_idraulica`, `sic_reticolo_ctr`, `sar_reticolo`, `er_dbtr_idrografia`,
+  `pie_`, `lig_`, `lom_`, `bz_reticolo_polizia_idraulica`, `ven_reticolo`, `fvg_reticolo`, `mrc_reticolo`,
+  `lzo_acque_pubbliche` (sono tutti gli strati con `sostituisce = ["reticolo_polizia_idraulica"]`, Trento a parte).
+  Trento (`tn_reticolo_polizia_idraulica`, L.P. 18/1976) resta «condiziona» / prudente «esclude». Nazionale da
+  OpenStreetMap (`reticolo_polizia_idraulica`): «segnala», prudente «condiziona», origine legge, tracciato indicativo.
+- **18/12/2026 – DBSN dell'IGM fonte ufficiale per la V4.** `igm_autostrade`, `igm_strade_principali`, `igm_ferrovie`,
+  `igm_aeroporti` tolti da `[fonti] non_ufficiali` di `regole_idonee.toml`; gli elementi che il DBSN ha preso da
+  OpenStreetMap (metadato di istanza 03, 21, 23) restano non ufficiali (fonte dell'esito). Il terreno a ~37 m dall'A14
+  del campione di Rimini risulta «idonea» (`test_dbsn_fonte_ufficiale_decisione_18_12`).
+- **18/12/2026 – Fasce di rispetto del Codice della strada in tutta Italia «condiziona» per decisione** (minimo di
+  legge «condiziona»). Nuovo strato `igm_fasce_stradali` (gruppo «idonee» come `er_dbtr_strade`, modulo
+  `strati_infrastrutture_igm`) **senza archivio proprio**: legge `igm_autostrade` e `igm_strade_principali` (nuovo campo
+  di registro `archivi`) con la fascia per tipo (nuovo campo `fasce_per_tipo`, generale, in `archivio.valuta_strato`;
+  una chiave «archivio:tipo» vale solo per quell'archivio, es. gli svincoli): 60 m autostrade, raccordi, svincoli e aree
+  autostradali (tipo A), 40 m extraurbane principali e loro svincoli (B), 30 m extraurbane secondarie (C), fuori dai
+  centri abitati (D.P.R. 495/1992 art. 26 c. 2). Fasce dall'asse (la legge le misura dal confine stradale: per
+  difetto); il perimetro dei centri abitati non è un dato aperto (nota dello strato e voce `fasce_strade_igm`
+  dell'Allegato 2). In Emilia-Romagna `er_dbtr_strade` (esclude per decisione, DC) ha ora
+  `sostituisce = ["igm_fasce_stradali"]`: dentro la regione le fasce non contano due volte; se il DBTR non risponde
+  restano quelle del DBSN. Le due regole «informa» `naz_fascia_extraurbana_principale` e `_secondaria` sono **tolte**
+  (al loro posto un commento): lo strato di vincolo dice la stessa cosa con un effetto, tenerle avrebbe ripetuto la
+  fascia nella relazione; resta `naz_fascia_autostrada`, che vale anche dove l'archivio IGM manca. Nuovo anche
+  `FV.archivi_strato(s)` (lo usa `/info` della fase 4 per «pronto») e i controlli del registro su `fasce_per_tipo`,
+  `archivi`, `solo_tipi`, `senza_tipi`; `regioni.costruisci_tutti` salta gli strati con `archivi`.
+- **18/12/2026 – Lazio.** Tutti gli strati `lzo_*` `mostrabile = true`, licenza «Regione Lazio – Geoportale: unico
+  vincolo d'uso citare la fonte (vincolo dichiarato nei metadati GeoNode)», attribuzione invariata. La voce
+  `lzo_licenza_geoportale` dell'Allegato 2 resta come nota (categoria «letture»): licenza non nominata, geometrie
+  mostrate con l'attribuzione, fa fede la Tavola B del PTPR.
+- **18/12/2026 – Friuli Venezia Giulia.** I sei strati del PPR con «Dato pubblico» (`fvg_ppr_136`, `_142_acque`,
+  `_142_montagne`, `_142_boschi`, `_142_umide`, `_142_usi_civici`) `mostrabile = true`, licenza «IODL 2.0 (D.G.R. FVG
+  2626/2014: dati regionali in IODL 2.0 salvo giustificati motivi; metadati: «Dato pubblico»)», attribuzione «Regione
+  autonoma Friuli Venezia Giulia – Piano paesaggistico regionale (IRDAT, IODL 2.0)». `fvg_reticolo` resta solo per le
+  elaborazioni: il suo metadato (r_friuve:m1821-cc-i1299) è registrato come «non dichiarata», senza «Dato pubblico».
+  Voce `fvg_licenza_ppr` dell'Allegato 2 trasformata in nota (categoria «letture», solo se un bene del PPR è trovato).
+- **18/12/2026 – Sardegna.** `sar_pai_fascia_30ter` «condiziona» in tutte e due le letture, origine «decisione»,
+  minimo di legge «condiziona» (tolta la `nota_scelta`).
+- **18/12/2026 – Sicilia, livello di tutela 3** «esclude» per legge in tutte e due le letture: nuovo strato
+  `sic_ppr_livello_3` **senza archivio né scarico nuovo** (legge `sic_ppr_regimi_normativi`, solo gli elementi di tipo
+  «livello di tutela 3»: nuovo campo `solo_tipi`); `sic_ppr_regimi_normativi` con `senza_tipi = ["livello di tutela 3"]`
+  resta per i livelli 1, 2 e le aree di recupero (condiziona / prudente esclude). Prova sul campione vero di Ragusa.
+- **18/12/2026 – Liguria, PTCP del 1990.** Effetti confermati; articoli delle Norme di attuazione (D.C.R. 6/1990 e
+  varianti) letti sul testo pubblicato dalla Regione
+  (https://srvcarto.regione.liguria.it/repertoriocartografico/documentazione/ptcp_ass_ins_norme.pdf, citato dal
+  metadato della mappa 1461): Conservazione art. 39 (NI-CE), 43 (ID-CE), 48 (IS-CE), 51 (ANI-CE), anche 36 (parchi
+  urbani) e 57 (manufatti emergenti), art. 70 per l'assetto vegetazionale; Mantenimento art. 52 (ANI-MA) e 49 ter
+  (IS-MA-CPA). Nel campo `norma` di `lig_ptcp_conservazione` e `lig_ptcp_mantenimento`.
+- **18/12/2026 – Liguria, aree di crisi industriale complessa.** Regola `lig_3a12_crisi`: nota «Perimetro per comune
+  intero: verificare la delimitazione nel decreto MIMIT dell'area di crisi».
+- **18/12/2026 – Restano come sono:** zone di rispetto paesaggistico di Bolzano, regie trazzere, PIT toscano BY-SA,
+  fossi senza nome, scelte RTN e le altre scelte minori.
+
+**Sul server.** Nessuno scarico nuovo. Gli archivi `lzo_*` e `fvg_ppr_*` già costruiti con `mostrabile = false` nella
+tabella `info` restano nascosti (l'archivio prevale sul registro) finché non si ricostruiscono o non si aggiorna la
+tabella `info`:
+
+    cd /srv/energia/eugenio/fase18-fv-vincoli && /srv/energia/venv-fv18/bin/python - <<'FINE'
+    import sqlite3, fv_vincoli as F
+    for s in F.registro():
+        p = F.file_archivio(s["id"])
+        if s["id"].startswith(("lzo_", "fvg_ppr_")) and p.exists():
+            db = sqlite3.connect(p)
+            db.executemany("INSERT OR REPLACE INTO info VALUES (?, ?)", [("mostrabile", "true" if s["mostrabile"] else "false"),
+                           ("licenza", s["licenza"]), ("attribuzione", s["attribuzione"])])
+            db.commit(); db.close(); print("aggiornato", p.name)
+    FINE
+
+poi riavviare l'api (gli archivi si aprono con `immutable=1`).

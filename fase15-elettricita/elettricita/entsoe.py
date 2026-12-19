@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import http.client
 import json
 import logging
 import os
@@ -261,6 +262,14 @@ def _richiesta(token: str, q: dict, anno: int, mese: int, cosa: str, lettore, te
                 time.sleep(15)
                 continue
             raise ErroreEntsoe(f"ENTSO-E non raggiungibile ({e.reason})") from None
+        except (TimeoutError, ConnectionError, http.client.HTTPException) as e:
+            # (19/12/2026) tempo scaduto durante la lettura, connessione interrotta, risposta troncata: non sono URLError
+            # e prima uscivano dal giro con l'email «produzione per zona non scaricata» (06:37 del 19/12). Ora si
+            # riprova come per gli altri errori di rete e, se non passa, il mese va fra i «falliti» (si riprova domani).
+            if k + 1 < tentativi:
+                time.sleep(15)
+                continue
+            raise ErroreEntsoe(f"ENTSO-E non ha risposto in tempo per {cosa} {anno}-{mese:02d} ({type(e).__name__})") from None
     return []
 
 

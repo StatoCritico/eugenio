@@ -1,0 +1,154 @@
+{
+ "nota": "Struttura vera del WFS RSDI Basilicata (workspace vincolo_idrogeologico, 18/12/2026: proprietà gid, comune, provincia, zona; aree escluse con sottozona); valori e geometrie SINTETICI (licenza non dichiarata).",
+ "vincolo": {
+  "type": "FeatureCollection",
+  "totalFeatures": 2,
+  "numberMatched": 2,
+  "numberReturned": 2,
+  "crs": {
+   "type": "name",
+   "properties": {
+    "name": "urn:ogc:def:crs:EPSG::4326"
+   }
+  },
+  "features": [
+   {
+    "type": "Feature",
+    "id": "vincolo_idrogeologico.1",
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         15.7,
+         40.5
+        ],
+        [
+         15.719999999999999,
+         40.5
+        ],
+        [
+         15.719999999999999,
+         40.52
+        ],
+        [
+         15.7,
+         40.52
+        ],
+        [
+         15.7,
+         40.5
+        ]
+       ]
+      ]
+     ]
+    },
+    "geometry_name": "geom",
+    "properties": {
+     "gid": 1,
+     "comune": "Comune SINTETICO",
+     "provincia": "Potenza",
+     "zona": "I"
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "vincolo_idrogeologico.2",
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         15.75,
+         40.5
+        ],
+        [
+         15.76,
+         40.5
+        ],
+        [
+         15.76,
+         40.51
+        ],
+        [
+         15.75,
+         40.51
+        ],
+        [
+         15.75,
+         40.5
+        ]
+       ]
+      ]
+     ]
+    },
+    "geometry_name": "geom",
+    "properties": {
+     "gid": 2,
+     "comune": "Comune SINTETICO",
+     "provincia": "Potenza",
+     "zona": "II"
+    }
+   }
+  ],
+  "_typeName": "vincolo_idrogeologico:vincolo_idrogeologico"
+ },
+ "escluse": {
+  "type": "FeatureCollection",
+  "totalFeatures": 1,
+  "numberMatched": 1,
+  "numberReturned": 1,
+  "crs": {
+   "type": "name",
+   "properties": {
+    "name": "urn:ogc:def:crs:EPSG::4326"
+   }
+  },
+  "features": [
+   {
+    "type": "Feature",
+    "id": "aree_escluse_vincolo.1",
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         15.7,
+         40.5
+        ],
+        [
+         15.709999999999999,
+         40.5
+        ],
+        [
+         15.709999999999999,
+         40.51
+        ],
+        [
+         15.7,
+         40.51
+        ],
+        [
+         15.7,
+         40.5
+        ]
+       ]
+      ]
+     ]
+    },
+    "geometry_name": "geom",
+    "properties": {
+     "gid": 1,
+     "comune": "Comune SINTETICO",
+     "provincia": "Potenza",
+     "sottozona": "1",
+     "zona": "Vincolo I"
+    }
+   }
+  ],
+  "_typeName": "vincolo_idrogeologico:aree_escluse_vincolo"
+ }
+}

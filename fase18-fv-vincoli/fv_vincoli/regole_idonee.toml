@@ -61,8 +61,10 @@ unesco = ["unesco"]
 # SIN: solo i perimetri ufficiali (MASE/ISPRA). I siti potenzialmente inquinati delle anagrafi regionali (strato
 # `siti_bonifica` dell'agente B, campo `idoneita` = "da_verificare") NON sono «siti oggetto di bonifica»: ruolo a parte
 # (decisione del 30/11/2026, 21:31).
-sin = ["sin", "pug_sin", "bas_sin"]
-siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati"]
+sin = ["sin", "pug_sin", "bas_sin", "lig_sin"]
+siti_potenzialmente_inquinati = ["siti_bonifica", "siti_contaminati", "er_siti_contaminati", "bas_siti_bonifica",
+                                 "pie_siti_contaminati", "lig_siti_contaminati",
+                                 "tn_siti_bonifica"]   # 18/12/2026, agente nord-est-lombardia   # 18/12/2026, agente nord-ovest
 cave = ["cave_miniere", "cave", "er_cave"]
 # (tappa 1, 01/12/2026) gli impianti esistenti stanno in due archivi (OSM e TZ-SAM, decisione del 30/11): con il solo
 # «impianti_fv» la regola della lett. a risultava sempre «strato non presente nell'analisi»
@@ -71,9 +73,21 @@ impianti_fv = ["impianti_fv_osm", "impianti_fv_tzsam", "impianti_fv", "er_impian
 # per l'autorizzazione paesaggistica. Non i beni solo «schedati» né i siti UNESCO (hanno regole loro).
 beni_tutelati = ["paesaggio_136", "paesaggio_142_*", "ramsar", "beni_culturali_vincolati", "aree_archeologiche",
                  "er_paesaggio_136", "er_paesaggio_142_*", "er_beni_archeologici",
-                 "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali"]
+                 "pug_pptr_bp_136", "pug_pptr_bp_142", "bas_ppr_136", "bas_ppr_142_*", "bas_ppr_beni_culturali",
+                 # 18/12/2026, agente isole-sud: Sicilia e Sardegna
+                 "sic_ppr_136", "sic_ppr_142_*", "sic_ppr_aree_piano", "sic_ppr_beni_archeologici",
+                 "sic_beni_paesaggistici_altri", "sar_ppr_136", "sar_ppr_142_*", "sar_usi_civici", "sar_ppr_143_beni",
+                 # 18/12/2026, agente nord-ovest: Piemonte e Liguria
+                 "pie_ppr_136", "pie_ppr_142_*", "lig_ppr_136", "lig_ppr_142_*",
+                 # 18/12/2026, agente nord-est-lombardia: Lombardia e province autonome
+                 "lom_boschi_carta_forestale", "tn_pup_tutele_paesistiche", "bz_pp_tutele",
+                 # 18/12/2026, agente veneto-fvg
+                 "ven_paesaggio_142_*", "fvg_ppr_136", "fvg_ppr_142_*",
+                 # 18/12/2026, agente centro (aggiunti all'unione): Toscana e Lazio
+                 "tos_pit_136", "tos_pit_142_*", "lzo_ptpr_136", "lzo_ptpr_142_*", "lzo_ptpr_134c"]
 # beni culturali (parte II del Codice): esclusi dall'attività libera (art. 7 c. 2)
-beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali"]
+beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_archeologici", "bas_ppr_beni_culturali",
+                  "sic_ppr_beni_archeologici"]   # 18/12/2026, agente isole-sud
 
 # Fonti NON ufficiali (decisione V4 del 30/11/2026): un criterio soddisfatto su questi strati dà al più
 # «idonea_da_confermare». Oltre a questo elenco è non ufficiale ogni strato la cui fonte o licenza (nell'esito o nel
@@ -82,6 +96,9 @@ beni_culturali = ["beni_culturali_vincolati", "aree_archeologiche", "er_beni_arc
 non_ufficiali = ["autostrade", "strade_principali", "ferrovie", "zone_industriali", "stabilimenti", "aeroporti",
                  "discariche", "servizio_idrico", "stazioni_elettriche", "impianti_fv", "impianti_fv_osm",
                  "impianti_fv_tzsam", "linee_elettriche_at", "linee_elettriche_mt"]
+# 18/12/2026, decisione di Paolo: il DBSN dell'IGM è fonte UFFICIALE per la V4 (igm_autostrade, igm_strade_principali,
+# igm_ferrovie, igm_aeroporti tolti da qui). Gli elementi che il DBSN ha preso da OpenStreetMap (meta_ist 03, 21, 23)
+# restano non ufficiali: lo dice la fonte dell'esito (strati_infrastrutture_igm.valuta) e idonee.fonte_strato.
 
 # ======================================================================================== NAZIONALI: aree idonee
 [[regola]]
@@ -933,3 +950,136 @@ condizione = {}
 stato = "incerta"
 fonte = "https://www.cortecostituzionale.it/scheda-ricorso/2025/48"
 verificata = "2026-12-01"
+
+# ---- 18/12/2026, agente sud-adriatico ----
+# Molise: L.R. 24/11/2026 n. 14 (BURM n. 75 del 24/11/2026), letta sulla copia del bollettino firmato (il sito della
+# Regione non rispondeva dal workspace). Cartografia delle aree idonee non ancora pubblicata (art. 33 c. 5): solo
+# informazione, nessuna regola «idonea» regionale (al più «idonea da confermare» quando ci sarà la cartografia).
+[[regola]]
+id = "mol_lr14_informa"
+codice = "L.R. Molise 24/11/2026 n. 14, artt. 3, 5, 6, 25, 33"
+ambito = "Molise"
+tipo = "informa"
+testo = "Legge regionale sulle ulteriori aree idonee in vigore dal 25/11/2026: aree di crisi industriale complessa, poli industriali e distretti produttivi, beni pubblici inutilizzati, aree agricole dichiarate disponibili o non coltivabili e, per il FV, aree agricole entro 350 m dai confini delle aree industriali e di crisi (art. 3). Restano le fasce della L.R. 23/2014 riformate dall'art. 6 c. 2 (2 km dai SIC, 3 km dalle ZPS, aree tratturali con 1 km per lato) e, con vincoli idrogeologici e pericolosità elevata o molto elevata, la domanda va respinta (art. 25). La cartografia delle aree idonee è attesa entro un anno (art. 33 c. 5): EuGEnio non applica ancora questi criteri."
+condizione = {}
+stato = "vigente"
+fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/11/BURM_75_20261124_ES.pdf"
+verificata = "2026-12-18"
+nota = "Testo letto sulla copia del BURM n. 75 del 24/11/2026 (documento firmato digitalmente). Termine per l'eventuale impugnazione del Governo: 60 giorni dalla pubblicazione."
+
+# ---- 18/12/2026, agente infrastrutture ----
+# L7: autostrade, strade, ferrovie e aeroporti dal DBSN dell'IGM (strati igm_*, registro). Le regole che citano
+# `strato = "autostrade" | "strade_principali" | "ferrovie" | "aeroporti"` NON cambiano: quando l'archivio IGM c'è,
+# l'esito IGM prende il posto di quello di OpenStreetMap e porta `sostituisce = [...]`; `_esiti_ruolo` legge allora
+# l'esito che ha preso il posto dello strato citato (stessi tipi, `fasce` calcolate anche per le distanze delle regole
+# dello strato sostituito). Con la fonte ufficiale (registro `fonte_ufficiale = true`) il criterio dell'autostrada
+# (affidabilità alta) può dare «idonea»; ferrovie, aree autostradali e aeroporti restano «da confermare» (affidabilità
+# media: conta la disponibilità del sito). Le fasce del Codice della strada per le strade di tipo B e C (prima regole
+# «informa» qui) sono dal 18/12/2026 lo strato di vincolo igm_fasce_stradali (decisione di Paolo, vedi sotto).
+# 18/12/2026, decisione di Paolo: le due regole «informa» naz_fascia_extraurbana_principale (40 m, tipo B) e
+# naz_fascia_extraurbana_secondaria (30 m, tipo C) sono TOLTE. Le fasce del Codice della strada sono ora uno strato di
+# vincolo («igm_fasce_stradali» nel registro: «condiziona» per decisione in tutta Italia, 60/40/30 m per tipo dagli
+# archivi IGM; in Emilia-Romagna er_dbtr_strade): tenerle anche come «informa» le avrebbe dette due volte nella
+# relazione. Resta naz_fascia_autostrada (strato «autostrade»), che vale anche dove manca l'archivio IGM.
+
+# ---- 18/12/2026, agente isole-sud ----
+# Sicilia: la L.R. 21/2026 non ha una cartografia; la lett. d (cabine primarie e stazioni RTN) è già nella regola
+# sic_cabine_500. Qui le esclusioni del c. 2 dell'art. 1-bis, lette su una fonte secondaria (testo della GURS da leggere).
+[[regola]]
+id = "sic_lr21_esclusioni"
+codice = "L.R. Sicilia 4/8/2026 n. 21, art. 1 (art. 1-bis c. 1–3 L.R. 29/2015)"
+ambito = "Sicilia"
+tipo = "informa"
+testo = "Aree idonee regionali ulteriori: SIN; aree industriali, commerciali e artigianali, cave dismesse e siti in bonifica (non per l'eolico); edifici del demanio regionale individuati da un piano della Presidenza; 500 m da cabine primarie e stazioni RTN esclusa la fascia di 50 m. Non sono idonee le aree dei beni tutelati con 500 m per il fotovoltaico, quelle in contrasto con i piani paesaggistici e quelle con vincoli idrogeologici, fluviali, sismici e forestali e le loro fasce; aree agricole idonee entro lo 0,8 % della SAU regionale. La Regione non ha pubblicato una cartografia delle aree idonee."
+condizione = {}
+stato = "incerta"
+fonte = "https://www.edizionieuropee.it/law/html/225/si4_05_132.html"
+verificata = "2026-12-18"
+nota = "Testo letto su una raccolta privata della normativa (GURS s.o. n. 36 del 07/08/2026 da leggere sulla fonte ufficiale): il vincolo idrogeologico della Sicilia non è un dato aperto (Allegato 2), le fasce del reticolo vengono dalla CTR (strato sic_reticolo_ctr)."
+
+# Sardegna: la cartografia della L.R. 20/2024 (FER_TOTALE_AREE_IDONEE / _NON_IDONEE, CC BY 4.0 nel catalogo regionale)
+# non è nel WFS e il pacchetto del catalogo rispondeva 404 il 18/12/2026: nessuno strato, solo l'informazione.
+[[regola]]
+id = "sar_lr20_cartografia"
+codice = "L.R. Sardegna 5/12/2024 n. 20 (allegati A–F), mod. L.R. 31/2025"
+ambito = "Sardegna"
+tipo = "informa"
+testo = "La Regione ha pubblicato nel catalogo del Geoportale la cartografia delle aree non idonee e idonee della L.R. 20/2024 (tematismi «FER_…», CC BY 4.0), ma il 18/12/2026 il pacchetto non era scaricabile e il servizio WFS non la espone: EuGEnio non la legge ancora. Consultarla sul Geoportale (Sardegna Mappe) per il terreno."
+condizione = {}
+stato = "incerta"
+fonte = "https://webgis2.regione.sardegna.it/geonetwork/srv/ita/catalog.search#/metadata/R_SARDEG:c4b97de6-073e-4a21-9fcf-2e71a001b6d5"
+verificata = "2026-12-18"
+
+# ---- 18/12/2026, agente nord-ovest ----
+# Piemonte: la lett. b dell'art. 4 della L.R. 15/2026 (100 m dai siti oggetto di bonifica) letta anche sui procedimenti
+# attivi dell'anagrafe ASCO (punti: al più «idonea da confermare»). Liguria: le cartografie regionali dei numeri 1.2, 1.3
+# e 1.4 dell'art. 3 c. 1 lett. a della L.R. 12/2026 (aree di crisi industriale complessa, cave in esercizio, ZLS); legge
+# letta sul testo promulgato pubblicato da una fonte secondaria, come lig_cabine_300: stato «incerta» finché non si
+# legge il BURL. Ruoli aggiornati in [ruoli]: beni_tutelati (pie_ppr_*, lig_ppr_*), sin (lig_sin),
+# siti_potenzialmente_inquinati (pie_siti_contaminati, lig_siti_contaminati).
+
+[[regola]]
+id = "pie_4b_asco_100"
+codice = "L.R. Piemonte 15/2026 art. 4 c. 1 lett. b)"
+ambito = "Piemonte"
+tipo = "idonea"
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Aree entro 100 m dai siti oggetto di bonifica (procedimenti attivi dell'anagrafe regionale ASCO)"
+condizione = { strato = "pie_siti_contaminati", entro_m = 100 }
+stato = "vigente"
+fonte = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/29/attach/aa_aa_regione%20piemonte%20-%20legge%20regionale_2026-07-27_101737.pdf"
+verificata = "2026-12-18"
+nota = "Procedimenti ATTIVI dell'ASCO come punti (senza perimetro): la distanza di 100 m va misurata dal perimetro del sito, da chiedere al Comune o alla Regione; per questo al più «idonea da confermare». Un sito «oggetto di bonifica» è quello con il procedimento della parte IV, titolo V, del D.Lgs. 152/2006."
+
+[[regola]]
+id = "lig_3a12_crisi"
+codice = "L.R. Liguria 12/2026 art. 3 c. 1 lett. a) n. 1.2"
+ambito = "Liguria"
+tipo = "idonea"
+tecnologie = ["fv_terra", "agrivoltaico"]
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Perimetri delle aree di crisi industriale complessa (art. 27 D.L. 83/2012), esclusi i beni vincolati"
+condizione = { strato = "lig_aree_crisi_industriale", dentro = true }
+stato = "incerta"
+fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
+verificata = "2026-12-18"
+nota = "Testo promulgato letto su una copia pubblicata da una fonte secondaria (BURL n. 11 del 07/10/2026 da leggere). Perimetri della cartografia regionale (mappa 2727): l'area di crisi può coincidere con interi territori comunali; nelle zone agricole resta il divieto del FV a terra dell'art. 11-bis c. 2. Perimetro per comune intero: verificare la delimitazione nel decreto MIMIT dell'area di crisi (decisione di Paolo del 18/12/2026: il comune intero resta al più «idonea da confermare», e solo fuori dalle zone agricole)."
+
+[[regola]]
+id = "lig_3a13_cave"
+codice = "L.R. Liguria 12/2026 art. 3 c. 1 lett. a) n. 1.3"
+ambito = "Liguria"
+tipo = "idonea"
+tecnologie = ["fv_terra", "agrivoltaico"]
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Cave in esercizio, compatibilmente con i piani di coltivazione e di ripristino ambientale"
+condizione = { strato = "lig_cave_esercizio", dentro = true }
+stato = "incerta"
+fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
+verificata = "2026-12-18"
+nota = "Cave a cielo aperto del Piano territoriale delle attività estrattive (D.C.R. 7/2020, regime «Ca»): la compatibilità con il piano di coltivazione e di ripristino va verificata con la Regione e il Comune. Testo della legge da confermare sul BURL."
+
+[[regola]]
+id = "lig_3a14_zls"
+codice = "L.R. Liguria 12/2026 art. 3 c. 1 lett. a) n. 1.4"
+ambito = "Liguria"
+tipo = "idonea"
+tecnologie = ["fv_terra", "agrivoltaico"]
+affidabilita = "media"
+vincolo_beni_m = 500
+testo = "Zone logistiche semplificate (L. 205/2017 art. 1 cc. 61–65)"
+condizione = { strato = "lig_zls", dentro = true }
+stato = "incerta"
+fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
+verificata = "2026-12-18"
+nota = "ZLS vigenti di Genova, Vado Ligure e La Spezia (mappe 2675 e 2749; esclusa la fase 2 di Savona, in istruttoria). Testo della legge da confermare sul BURL."
+
+# ---- 18/12/2026, agente nord-est-lombardia ----
+# Nessuna regola nuova: la cartografia delle aree idonee della Lombardia (L.R. 21/05/2026 n. 10, BURL n. 22, suppl. del
+# 25/05/2026; approvata dal Consiglio il 12/05/2026 come PdL 175; mappatura D.g.r. XII/6874 del 05/10/2026) non è un
+# servizio aperto del Geoportale; Trento (L.P. 4/2022 all. B) non ha una carta; Bolzano non ha una legge. Ruoli
+# aggiornati sopra: beni_tutelati += lom_boschi_carta_forestale, tn_pup_tutele_paesistiche, bz_pp_tutele;
+# siti_potenzialmente_inquinati += tn_siti_bonifica.

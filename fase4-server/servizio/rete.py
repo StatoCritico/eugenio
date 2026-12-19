@@ -978,8 +978,13 @@ def ha_saturazione(percorso: Path | None = None) -> bool:
 
 
 # ---------------------------------------------------------------------------------------------- tabella di raccordo
+# (18/12/2026, decisione di Paolo, opzione B) stazione RTN più vicina a ogni cabina: colonne del raccordo della fase 7
+# (`cabine.stazioni_rtn_vicine`) o, se mancano, calcolata al volo dall'archivio `stazioni_elettriche` della fase 18
+CAMPI_RTN = ("rtn_nome", "rtn_tensione", "rtn_gestore", "rtn_distanza_m", "rtn_lat", "rtn_lon")
 CAMPI_RACCORDO = ("cod_ac", "gestore", "cod_cp_ed", "nome_cp_ed", "comuni_serviti", "osm_id", "osm_nome", "lat", "lon",
-                  "punteggio_nome", "distanza_m", "esito", "data_raccordo", "versione_ac")
+                  "punteggio_nome", "distanza_m", "esito", "data_raccordo", "versione_ac") + CAMPI_RTN
+NOTA_RTN = "Distanza in linea d'aria; posizioni da OpenStreetMap (ODbL), indicative"
+CAPACITA_RTN = "Capacità di connessione: non ancora pubblicata da Terna"
 
 
 @lru_cache(maxsize=2)
@@ -988,7 +993,7 @@ def _raccordo_file(percorso: str, mtime: float) -> tuple[dict, list]:
     with open(percorso, newline="", encoding="utf-8-sig") as fh:
         for r in csv.DictReader(fh):
             r = {k: (r.get(k) or "").strip() for k in CAMPI_RACCORDO}
-            for k in ("lat", "lon", "punteggio_nome", "distanza_m"):
+            for k in ("lat", "lon", "punteggio_nome", "distanza_m", "rtn_distanza_m", "rtn_lat", "rtn_lon"):
                 try:
                     r[k] = float(r[k]) if r[k] != "" else None
                 except ValueError:
@@ -1012,6 +1017,51 @@ def raccordo() -> tuple[dict, list]:
     except Exception:
         log.exception("Tabella di raccordo %s non leggibile", p)
         return {}, []
+
+
+def _archivio_stazioni() -> Path:
+    return Path(getattr(C, "CARTELLA_FV_VINCOLI", None) or (C.DATI / "fv_vincoli")) / "stazioni_elettriche.sqlite"
+
+
+@lru_cache(maxsize=2)
+def _rtn_file(rac: str, rac_mtime: float, arch: str, arch_mtime: float) -> dict:
+    """{(lon, lat) arrotondati: stazione RTN più vicina} per le cabine del raccordo senza le colonne rtn_* (al volo, una
+    volta per versione del raccordo e dell'archivio; ~2.500 punti in meno di un secondo con l'albero STR)."""
+    try:
+        from fv_vincoli import rete_rtn as RT
+    except ImportError:   # pragma: no cover - immagine senza la fase 18
+        return {}
+    per_cp, altre = raccordo()
+    punti = sorted({(r["lon"], r["lat"]) for r in list(per_cp.values()) + list(altre)
+                    if r.get("lon") is not None and r.get("lat") is not None and r.get("rtn_distanza_m") is None})
+    if not punti:
+        return {}
+    try:
+        trovate = RT.stazioni_rtn_punti(Path(arch).parent, punti)
+    except Exception:   # noqa: BLE001 - senza stazioni RTN le cabine restano come prima
+        log.exception("Stazioni RTN non lette da %s", arch)
+        return {}
+    return {(round(lo, 6), round(la, 6)): x for (lo, la), x in zip(punti, trovate) if x}
+
+
+def stazione_rtn(rac: dict | None) -> dict:
+    """Campi rtn_* di una riga del raccordo: dalle colonne se ci sono, altrimenti al volo dall'archivio della fase 18
+    ({} se nessuno dei due c'è)."""
+    rac = rac or {}
+    if rac.get("rtn_distanza_m") is not None:
+        return {k: rac.get(k) for k in CAMPI_RTN}
+    if rac.get("lon") is None or rac.get("lat") is None:
+        return {}
+    a = _archivio_stazioni()
+    try:
+        am, rm = a.stat().st_mtime, C.RETE_RACCORDO.stat().st_mtime
+    except OSError:
+        return {}
+    x = _rtn_file(str(C.RETE_RACCORDO), rm, str(a), am).get((round(rac["lon"], 6), round(rac["lat"], 6)))
+    if not x:
+        return {}
+    return {"rtn_nome": x["nome"], "rtn_tensione": x["tensione"], "rtn_gestore": x["gestore"],
+            "rtn_distanza_m": x["distanza_m"], "rtn_lat": x["lat"], "rtn_lon": x["lon"]}
 
 
 # ---------------------------------------------------------------------------------------------- letture per le rotte
@@ -1205,6 +1255,10 @@ def _risposta(dati, max_age: int) -> JSONResponse:
 def _proprieta_cabina(cab: dict | None, rac: dict | None, inv: dict | None = None) -> dict:
     rac = rac or {}
     p = {k: rac.get(k) for k in CAMPI_RACCORDO if k not in ("lat", "lon")}
+    p.update(stazione_rtn(rac))              # (18/12/2026) stazione RTN più vicina, se si sa
+    for k in CAMPI_RTN:
+        if p.get(k) == "":
+            p[k] = None
     if cab:
         p["cod_cp_ed"] = cab["cod_cp_ed"]
         p["nome_cp_ed"] = p.get("nome_cp_ed") or cab["nome_cp_ed"]
@@ -1242,7 +1296,13 @@ def cabine_geojson(regione: str | None = None) -> dict:
             "data_saturazione": s["data"], "regione": regione, **_testata_inversione(s),
             "attribuzione": f"{LICENZE['posizioni_cabine']['attribuzione']}; {FONTE_ED}; {FONTE_INV}; "
                             f"{LICENZE['codici_gse']['attribuzione']}",
-            "licenza": LICENZE["posizioni_cabine"]["licenza"], "licenze": LICENZE}
+            "licenza": LICENZE["posizioni_cabine"]["licenza"], "licenze": LICENZE, **_testata_rtn()}
+
+
+def _testata_rtn() -> dict:
+    """(18/12/2026) diciture fisse della stazione RTN più vicina (posizioni OSM, ODbL)."""
+    return {"rtn": {"nota_distanza": NOTA_RTN, "nota_capacita": CAPACITA_RTN,
+                    "attribuzione": "Stazioni RTN: © contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"}}
 
 
 def comuni_regione(regione: str | None) -> list[dict]:
@@ -1325,7 +1385,7 @@ def cabine_comune(istat: str) -> dict:
                 "sezioni_lette": sum(x.get("sezioni_inversione_lette") or 0 for x in out),
                 **_testata_inversione(s), "nota": NOTA_INV, "abbinamento": NOTA_ABBINAMENTO_INV, "fonte": FONTE_INV},
             "attribuzione_posizioni": LICENZE["posizioni_cabine"]["attribuzione"],
-            "licenza_posizioni": LICENZE["posizioni_cabine"]["licenza"], "licenze": LICENZE}
+            "licenza_posizioni": LICENZE["posizioni_cabine"]["licenza"], "licenze": LICENZE, **_testata_rtn()}
 
 
 def _testata_inversione(s: dict) -> dict:
