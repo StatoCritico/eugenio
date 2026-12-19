@@ -437,3 +437,37 @@ def test_polimi_file_vero(tmp_path):
     a = d["H10"]["attributi"]
     assert d["H10"]["tipo"] == "centrale" and a["potenza_mw"] == 1064 and a["salto_m"] == 1022
     assert a["volume_mm3"] == 30.18 and a["tipo_impianto"] == "HPHS" and d["H10"]["lat"] == pytest.approx(44.1775758)
+
+
+# ------------------------------------------------------------------------------------------------- Arpae ER
+CAMPIONE_ARPAE = Path(__file__).parent / "dati" / "arpae_er_campione.json"
+
+
+def test_arpae_er_campione_vero():
+    """Campione vero del servizio Arpae ENERGIAImpianti (19/12/2026): centrali con potenza, salto e portate; prese
+    collegate alla centrale con il codice pratica; niente titolari."""
+    el = I.leggi_arpae_er(CAMPIONE_ARPAE)
+    d = {e["id_fonte"]: e for e in el}
+    assert {e["tipo"] for e in el} == {"centrale", "presa"} and len(el) == 5
+    c = d["imp-6"]
+    assert c["nome"] == "Capoponte" and c["lon"] == pytest.approx(10.2318, abs=1e-4)
+    a = c["attributi"]
+    assert a["potenza_mw"] == pytest.approx(0.09) and a["potenza_concessione_kw"] == 37.23 and a["salto_m"] == 5.5
+    assert a["q_media_m3s"] == 0.69 and a["producibilita_gwh"] == pytest.approx(0.326, abs=1e-3) and a["anno"] == 2016 and a["pratica"] == "PR15A0015"
+    assert d["imp-7"]["attributi"].get("potenza_mw") is None and d["imp-7"]["attributi"]["potenza_concessione_kw"] == 79
+    assert d["der-170"]["attributi"]["collegato_a"] == [{"verso": "valle", "id": "imp-6"}]
+    assert d["der-170"]["attributi"]["corpo_idrico"] == "IT080117040000001ER"
+    assert d["der-103"]["attributi"]["fiume"] == "Can. d'Enza" and d["der-103"]["attributi"]["scadenza"].startswith("2035")
+    assert "collegato_a" not in d["der-999"]["attributi"]                       # presa senza centrale nel servizio
+    testo = json.dumps(el, ensure_ascii=False)
+    assert "Parmossa S.r.l." not in testo.replace("Parmossa S.r.l. -", "")      # né TITOLARE né NOME delle derivazioni
+    assert "TITOLARE" not in testo and "Prova senza impianto" not in testo
+
+
+def test_arpae_er_nell_archivio(tmp_path):
+    r = I.costruisci(dest=tmp_path, arpae_er=CAMPIONE_ARPAE)
+    db = sqlite3.connect(tmp_path / "impianti.sqlite")
+    info = dict(db.execute("SELECT chiave, valore FROM info"))
+    assert "Arpae Emilia-Romagna" in info["attribuzione"] and "arpae_er" in info["fonte"]
+    assert json.loads(info["fonti"])["arpae_er"]["righe"] == 5
+    assert r is not None

@@ -116,6 +116,10 @@ cd ~/energia/fase19-idroelettrico && .venv/bin/python -m idro rete --regione emi
 Prima, per provare su un bacino solo (il Savio, 694 km², ~3 minuti): aggiungere `--solo 2080013180 --dest /tmp/idro_prova
 --lavoro /tmp/idro_prova`. Altre opzioni: `--risoluzione 10` (tutto a 10 m: 4 volte meno dati), `--area-min 1`,
 `--limite N` (al più N bacini in questa corsa), `--dtm /percorso/dtm.tif` (DTM locale), `--correggi-tracciato`.
+**Bacini a passo più largo** (19/12/2026: 29 bacini su 50 dell'Emilia-Romagna fatti a 10 m o più perché la finestra
+superava `celle_max` = 60 milioni di celle, ≈ 1,5 GB): `--celle-max 160000000` (≈ 4 GB) alza il limite per questa corsa e
+`--rifai-oltre 5` toglie dall'archivio di lavoro i bacini fatti a passo > 5 m (tratti, nodi e gradini) e li rifà; gli
+altri restano. Alla fine l'archivio si ricostruisce da tutto l'archivio di lavoro.
 Archivio finale: `/srv/energia/dati/idro/rete_emilia-romagna.sqlite` (cambiano con `--dest`, `--lavoro` o le variabili
 `IDRO_DATI`, `IDRO_LAVORO`). La libreria C si compila al primo uso in `~/.cache/eugenio_idro` (serve `gcc`;
 `IDRO_CACHE` per cambiarla).
@@ -259,6 +263,7 @@ Terna; sotto `copertura_min` (70 %) un tratto senza impianti noti risulta **«da
 | **OpenStreetMap** (Overpass) | centrali e generatori, dighe e traverse, mulini, impianti dismessi | ODbL 1.0 | `python -m idro impianti-osm` |
 | **IAR-HP** (Galletti et al., ESSD 2025) | 338 grandi impianti alpini: serbatoi, prese, centrali collegati monte–valle, QMAX, deflusso minimo | CC BY 4.0 | a mano da Zenodo (si legge `IAR-HP.xlsx`, lettore dedicato; struttura controllata il 18/12) |
 | **PoliMi** Italian Hydropower Programmable Plants Database v2 | potenza, salto, volume dei serbatoi | CC BY 4.0 | a mano da Zenodo (foglio «List of Plants», controllato il 18/12) |
+| **Arpae ER** (`arpae_er`) | impianti (240) e derivazioni (281) idroelettriche dell'Emilia-Romagna: potenza di concessione e installata, salto, portate, producibilità, pratica, stato | CC BY 4.0 | `impianti --arpae-er scarica` (servizio ArcGIS REST ENERGIAImpianti, strati 6 e 8); niente titolari; prima nella priorità della fusione |
 | **GSE Atlaimpianti** | (tutti gli impianti incentivati) | riproduzione citando il GSE | **in attesa**: il servizio non risponde; lettore spento |
 | **Terna**, Dati statistici 2025 – Impianti di generazione | numero di impianti idroelettrici per regione | solo elaborazioni («Fonte: Terna S.p.A.») | `idro/terna_impianti_idro_2025.csv` **da compilare** |
 

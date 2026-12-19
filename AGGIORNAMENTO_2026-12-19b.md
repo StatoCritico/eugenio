@@ -1,0 +1,76 @@
+# Aggiornamento del 19/12/2026 b – impianti esistenti dell'Emilia-Romagna da Arpae, rete a 5 m
+
+Richiesta di Paolo del 19/12 alle 12:34: verificare Atlaimpianti, rifare i bacini a 5 m, cercare fonti dei piccoli
+impianti. Risultati:
+
+- **Atlaimpianti del GSE**: ancora «attualmente non disponibile poiché in fase di aggiornamento» (pagina
+  https://www.gse.it/dati-e-scenari/atlaimpianti, letta il 19/12 alle 12:35).
+- **Arpae Emilia-Romagna, Osservatorio energia**: servizio ArcGIS REST
+  https://servizi-gis.arpae.it/server/rest/services/Geoportal/ENERGIAImpianti/MapServer, gruppo «Impianti idroelettrici»:
+  **240 impianti** (235 attivi, anni fino al 2025, 162,9 MW di potenza nominale di concessione; potenza installata, salto,
+  portata media e massima, producibilità, corso d'acqua, codice pratica, codice GSE) e **281 derivazioni** (279
+  assentite; corpo idrico e scadenza), 254 condotte. Stesso contenuto del dataset «ENERGIA: Impianti idroelettrici –
+  aggiornamento 2020» del catalogo regionale minERva, **CC BY 4.0** (il dataset non è più nel nuovo dati.arpae.it).
+  Con 240 impianti contro i 225 di Terna la copertura dell'Emilia-Romagna passa dal 24 % a circa il 100 %.
+  EuGEnio **non tiene i titolari** (TITOLARE degli impianti, NOME delle derivazioni: anche ditte individuali).
+
+Cosa cambia nel codice (fase 19, sito):
+
+- nuova fonte `arpae_er` degli impianti esistenti (`impianti --arpae-er scarica`), prima nella priorità della fusione; le
+  prese sono collegate alla centrale con il codice pratica (risalita dei tratti sottesi);
+- comando `rete`: `--celle-max N` (limite della finestra per questa corsa) e `--rifai-oltre 5` (toglie dall'archivio di
+  lavoro i bacini fatti a passo > 5 m e li rifà; gli altri 21 restano);
+- Sitografia con la voce Arpae (CC BY 4.0), Novità, file per gli agenti; sito `?v=20261219b`.
+
+Pull request: **#70** – https://github.com/StatoCritico/eugenio/pull/70 · release **`v2026.12.19b`** · sito
+**`?v=20261219b`**. Prove: fase 19 88 (campione vero del servizio Arpae, rifacimento dei bacini), fase 4 557, fase 5 69 +
+9 nel browser.
+
+## Passi
+
+1. **[Browser]** https://github.com/StatoCritico/eugenio/pull/70 → **Merge pull request** → **Confirm merge**.
+2. **[Browser]** Release già compilata → **Publish release**:
+   LINK_RELEASE
+3. **[Server]** Aggiornamento:
+   ```bash
+   ~/energia/fase4-server/aggiorna_da_github.sh
+   ```
+   Atteso: `Release v2026.12.19b installata`, `Sito aggiornato a ?v=20261219b`.
+4. **[Server] Impianti con Arpae** (2–5 minuti; stesse fonti di ieri più Arpae):
+   ```bash
+   sudo chown -R ubuntu:ubuntu /srv/energia/dati/idro && cd ~/energia/fase19-idroelettrico && .venv/bin/python -m idro impianti --arpae-er scarica --jrc scarica --gem-archivio /srv/energia/dati/fv_vincoli/gem_impianti.sqlite --osm /srv/lavoro/idro_tmp/fonti/osm_idro.json --iarhp /srv/lavoro/idro_tmp/fonti/iarhp --polimi /srv/lavoro/idro_tmp/fonti/polimi --regioni /srv/lavoro/idro_tmp/fonti/Reg01012026_g/Reg01012026_g_WGS84.shp > /srv/lavoro/idro_tmp/impianti.json 2> /srv/lavoro/idro_tmp/impianti.log; grep -E "arpae_er|ERROR|Traceback" /srv/lavoro/idro_tmp/impianti.log; .venv/bin/python -m idro impianti-copertura 2>/dev/null | python3 -c "import json,sys; [print(r) for r in json.load(sys.stdin) if r['regione']=='Emilia-Romagna']"
+   ```
+   Atteso: `arpae_er: impianti 240 elementi`, `derivazioni 281`, `{'centrale': 240, 'presa': 281}` e per
+   l'Emilia-Romagna una copertura vicina o sopra il 100 % (`sufficiente: True`).
+5. **[Server] Memoria libera** prima della rete a 5 m:
+   ```bash
+   free -g | head -2
+   ```
+   Con `available` ≥ 6 GB va bene `--celle-max 160000000` (≈ 4 GB per il bacino più grande). Con meno, scrivi
+   `--celle-max 100000000` nel comando sotto (≈ 2,5 GB: qualche bacino resterà a 10 m).
+6. **[Server] Rete a 5 m** dei bacini fatti a passo più largo, in tmux (alcune ore: 29 bacini, 4 volte più celle):
+   ```bash
+   tmux new -s idro-rete5
+   ```
+   ```bash
+   cd ~/energia/fase19-idroelettrico && .venv/bin/python -m idro rete --regione emilia-romagna --hydrobasins /srv/lavoro/idro_tmp/fonti/hybas/hybas_eu_lev08_v1c.shp --confine /srv/lavoro/idro_tmp/fonti/Reg01012026_g/Reg01012026_g_WGS84.shp --confine-dove "COD_REG = 8" --reticolo /srv/lavoro/idro_tmp/fonti/reticolo_er/idrografia.shp --corpi-idrici /srv/lavoro/idro_tmp/fonti/ci_er/CI_fluviali_sintesi.gdb --celle-max 160000000 --rifai-oltre 5 > /srv/lavoro/idro_tmp/rete_er_5m.json 2> /srv/lavoro/idro_tmp/rete_er_5m.log; tail -3 /srv/lavoro/idro_tmp/rete_er_5m.log; cat /srv/lavoro/idro_tmp/rete_er_5m.json
+   ```
+   Staccati con **Ctrl+b d**. Avanzamento da fuori: `grep -c "INFO idro.rete: bacino" /srv/lavoro/idro_tmp/rete_er_5m.log`
+   (arriva a 29) e `grep -E "passo (10|20|40) m" /srv/lavoro/idro_tmp/rete_er_5m.log | wc -l` (dovrebbe restare 0).
+   Se compare `Killed` (memoria finita): rilancia lo stesso comando con `--celle-max 100000000`, riparte dai bacini
+   mancanti.
+   Atteso alla fine: `"tolti_per_rifarli": 29`, `"mancano": 0` e l'archivio riscritto.
+7. **[Server]** Archivi ai container e riavvio (dopo il passo 6; il passo 4 da solo si vede anche subito con lo stesso
+   comando):
+   ```bash
+   sudo chown -R 1000:1000 /srv/energia/dati/idro && cd ~/energia/fase4-server && docker compose restart api worker
+   ```
+8. **[Browser, Ctrl+F5]** https://eugenio.statocritico.it/idro.html → **Bardi** → **Analizza**: nella tabella
+   «Copertura dei dati sugli impianti» sopra il 70 %; le alternative sul Ceno vicino a impianti Arpae (es. Bardi/Pione
+   sul Ceno, codice pratica PRPPA2437) diventano «tratto già sotteso» o «impianto vicino»; H3 non più «condiziona» per la
+   sola copertura. In **Sitografia** la voce «Arpae Emilia-Romagna – Impianti idroelettrici».
+9. **[PC] Clone allineato**: in `C:\Users\ingpa\Documents\claude\pj\statocritico\eugenio`
+   ```powershell
+   git checkout main; git pull --ff-only
+   ```
+   e copia nel clone `RIEPILOGO.md` e `DA_FARE.md` del Project.

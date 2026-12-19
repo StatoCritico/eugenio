@@ -94,6 +94,8 @@ ATTRIBUZIONI = {
     "polimi": "Italian Hydropower Programmable Plants Database v2, Politecnico di Milano, doi:10.5281/zenodo.14006948, "
               "CC BY 4.0",
     "atlaimpianti": "GSE S.p.A., Atlaimpianti (riproduzione ammessa citando la fonte)",
+    "arpae_er": "Arpae Emilia-Romagna – Osservatorio energia, «ENERGIA: Impianti idroelettrici» (impianti e derivazioni, "
+                "servizio ENERGIAImpianti di servizi-gis.arpae.it), CC BY 4.0",
 }
 MODIFICHE = ("dati modificati da EuGEnio: tipi tradotti, posizioni approssimate segnate, doppioni fra le fonti fusi "
              "(distanza ≤ raggio_fusione_m e potenza entro la tolleranza, o nomi simili), regione aggiunta dalla posizione")
@@ -110,7 +112,7 @@ def parametri(**sovrascritti) -> dict:
          "raggio_senza_potenza_m": 150.0, "raggio_fusione_nomi_m": 10000.0, "somiglianza_nomi_lontani": 0.9,
          "raggio_generatore_m": 500.0, "distanza_confine_km": 20.0,
          "copertura_min": 0.70, "risalita_max_m": 15000.0, "raggio_aggancio_m": 500.0, "decimali_approssimata": 2,
-         "priorita": ["iarhp", "polimi", "jrc", "gem", "osm"], "parole_vuote": [],
+         "priorita": ["arpae_er", "iarhp", "polimi", "jrc", "gem", "osm"], "parole_vuote": [],
          "iarhp": {}, "polimi": {}, "atlaimpianti": {"attivo": False}}
     p.update(sezione("impianti"))
     p.update({k: v for k, v in sovrascritti.items() if v is not None})
@@ -297,6 +299,96 @@ class Regioni:
             shapely.prepare(self._italia_m)
         x, y = _xy(lon, lat)
         return float(self._italia_m.distance(Point(x, y)))
+
+
+# ------------------------------------------------------------------------------------------------- Arpae ER
+# (19/12/2026) Osservatorio energia di Arpae Emilia-Romagna: strato «Impianti idroelettrici» del servizio ArcGIS REST
+# ENERGIAImpianti (6 = impianti, 7 = condotte, 8 = derivazioni), stesso contenuto del dataset «ENERGIA: Impianti
+# idroelettrici» del catalogo regionale (CC BY 4.0). Il 19/12/2026: 240 impianti (235 attivi, anni fino al 2025,
+# 162,9 MW di potenza nominale di concessione) e 281 derivazioni. Non si tengono TITOLARE degli impianti né NOME delle
+# derivazioni (spesso il nome del titolare, anche ditte individuali): il nome dell'elemento è l'impianto o la località.
+ARPAE_ER_URL = "https://servizi-gis.arpae.it/server/rest/services/Geoportal/ENERGIAImpianti/MapServer"
+ARPAE_ER_STRATI = {"impianti": 6, "derivazioni": 8}
+
+
+def scarica_arpae_er(dest: Path, url: str = ARPAE_ER_URL) -> Path:
+    """Scarica gli strati impianti e derivazioni (risposte JSON di ArcGIS in EPSG:4326) in un file solo."""
+    out = {"url": url, "scaricato": dt.datetime.now().isoformat(timespec="seconds")}
+    for nome, sid in ARPAE_ER_STRATI.items():
+        feat, offset = [], 0
+        while True:
+            q = urllib.parse.urlencode({"where": "1=1", "outFields": "*", "outSR": 4326, "returnGeometry": "true",
+                                        "orderByFields": "OBJECTID", "resultOffset": offset, "resultRecordCount": 1000,
+                                        "f": "json"})
+            req = urllib.request.Request(f"{url}/{sid}/query?{q}", headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            if "error" in d:
+                raise RuntimeError(f"Arpae {nome}: {d['error']}")
+            feat += d.get("features") or []
+            if not d.get("exceededTransferLimit"):
+                break
+            offset += len(d.get("features") or [])
+        out[nome] = {"geometryType": d.get("geometryType"), "features": feat}
+        log.info("arpae_er: %s %d elementi", nome, len(feat))
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    return dest
+
+
+def _pratica(v) -> str:
+    return re.sub(r"\s+", "", _testo(v)).upper()
+
+
+def leggi_arpae_er(file: Path) -> list[dict]:
+    """Centrali (strato impianti) e prese (strato derivazioni) di Arpae; la presa si collega alla centrale con lo
+    stesso codice pratica (SISTEB = PROC)."""
+    d = json.loads(Path(file).read_text(encoding="utf-8"))
+    out, per_pratica = [], {}
+    for f in (d.get("impianti") or {}).get("features") or []:
+        a, g = f.get("attributes") or {}, f.get("geometry") or {}
+        lon, lat = _num(g.get("x")) or _num(a.get("LONG_WGS84")), _num(g.get("y")) or _num(a.get("LAT_WGS84"))
+        if lon is None or lat is None:
+            continue
+        idf = f"imp-{a.get('OBJECTID')}"
+        pratica = _pratica(a.get("SISTEB"))
+        if pratica:
+            per_pratica.setdefault(pratica, idf)
+        p_inst, p_nom = _num(a.get("P_INST")), _num(a.get("P_NOM"))
+        prod = _num(a.get("PRODUCIB"))
+        stato = _testo(a.get("STATO")).lower() or None
+        out.append(_elemento(
+            "arpae_er", idf, "centrale", lon, lat, _testo(a.get("IMPIANTO")) or _testo(a.get("LOCALITA")),
+            potenza_mw=(p_inst / 1000.0) if p_inst else None, potenza_concessione_kw=p_nom,
+            salto_m=_num(a.get("H_NOM")), q_media_m3s=_num(a.get("Q_MED")), qmax_m3s=_num(a.get("Q_MAX")),
+            producibilita_gwh=round(prod / 1e6, 4) if prod else None, quota_m=_num(a.get("QUOTA")),
+            fiume=_testo(a.get("CORSI_ACQU")) or None, bacino=_testo(a.get("BACINO")) or None,
+            comune=_testo(a.get("COMUNE")).title() or None, stato=stato,
+            anno=int(_num(a.get("ANNO"))) if _num(a.get("ANNO")) else None,
+            pratica=pratica or None, id_gse=_testo(a.get("ID_GSE")) or None, codice_oe=_testo(a.get("COD_OE")) or None,
+            tipologia_arpae=_testo(a.get("TIPOL")) or None, posizione="esatta", licenza=LICENZA_CC,
+            tabella="Arpae ENERGIAImpianti:6"))
+    for f in (d.get("derivazioni") or {}).get("features") or []:
+        a, g = f.get("attributes") or {}, f.get("geometry") or {}
+        lon, lat = _num(g.get("x")), _num(g.get("y"))
+        if lon is None or lat is None:
+            continue
+        pratica = _pratica(a.get("PROC"))
+        centrale = per_pratica.get(pratica)
+        scad = _num(a.get("SCADENZA"))
+        corpo = _testo(a.get("CIS"))
+        out.append(_elemento(
+            "arpae_er", f"der-{a.get('OBJECTID')}", "presa", lon, lat,
+            " – ".join(x for x in (_testo(a.get("LOCALITA")), corpo) if x) or "derivazione idroelettrica",
+            collegato_a=[{"verso": "valle", "id": centrale}] if centrale else None, pratica=pratica or None,
+            corpo_idrico=corpo if corpo.startswith("IT") else None, fiume=None if corpo.startswith("IT") else (corpo or None),
+            bacino=_testo(a.get("BACINO")) or None, comune=_testo(a.get("COMUNE")).title() or None,
+            stato_concessione=_testo(a.get("STATO")).lower() or None,
+            scadenza=dt.datetime.fromtimestamp(scad / 1000, dt.timezone.utc).date().isoformat() if scad else None,
+            posizione="esatta", licenza=LICENZA_CC, tabella="Arpae ENERGIAImpianti:8"))
+    log.info("arpae_er: %s", dict(Counter(e["tipo"] for e in out)))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------- JRC
@@ -1004,7 +1096,7 @@ def calcola_copertura(centrali_per_regione: dict[str, int], terna: dict[str, int
 def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_archivio: Path | None = None,
                gem_xlsx: Path | None = None, osm: Path | dict | None = None, iarhp: Path | None = None,
                polimi: Path | None = None, regioni: Path | list | None = None, campo_regione: str | None = None,
-               terna: Path | None = None, par: dict | None = None) -> dict:
+               terna: Path | None = None, par: dict | None = None, arpae_er: Path | str | None = None) -> dict:
     """Costruisce `impianti.sqlite` (CC BY) e `impianti_osm.sqlite` (ODbL) in `dest` dalle fonti date (ognuna
     facoltativa). `jrc`: file CSV o "scarica" (commit fisso JRC_COMMIT). `osm`: risposta Overpass salvata (file JSON
     o dizionario). `regioni`: file dei confini (o lista già letta) per la regione, la copertura e i paesi confinanti."""
@@ -1016,6 +1108,11 @@ def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_arch
     if not reg.geom:
         log.warning("senza confini regionali: niente regione, niente copertura e niente righe JRC dei paesi confinanti")
     elementi: list[dict] = []
+    if arpae_er:
+        f = Path(arpae_er) if str(arpae_er) != "scarica" else scarica_arpae_er(LAVORO / "arpae_er_idroelettrico.json")
+        e = leggi_arpae_er(f)
+        elementi += e
+        fonti_usate["arpae_er"] = {"righe": len(e), "file": str(f), "url": ARPAE_ER_URL}
     if jrc:
         f = Path(jrc) if str(jrc) != "scarica" else scarica_jrc(LAVORO / "jrc-hydro-power-plant-database.csv")
         e = leggi_jrc(f, reg, par)
@@ -1088,7 +1185,7 @@ def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_arch
     terna_n = leggi_terna(terna)
     cop = calcola_copertura(centrali_regione, terna_n) if reg.geom else []
     oggi = dt.date.today().isoformat()
-    attrib_cc = "; ".join(attribuzioni[f] for f in ("jrc", "gem", "iarhp", "polimi") if f in fonti_usate)
+    attrib_cc = "; ".join(attribuzioni[f] for f in ("arpae_er", "jrc", "gem", "iarhp", "polimi") if f in fonti_usate)
     info = {"id": ID, "nome": "Impianti e derivazioni idroelettriche esistenti (fonti CC BY 4.0)",
             "fonte": ", ".join(f for f in fonti_usate if f != "osm"), "licenza": LICENZA_CC,
             "attribuzione": attrib_cc + "; " + MODIFICHE, "mostrabile": "true", "edizione": oggi,
@@ -1418,6 +1515,8 @@ def aggiungi_comandi(sub) -> None:
     p = sub.add_parser("impianti", help="costruisce impianti.sqlite (CC BY) e impianti_osm.sqlite (ODbL)")
     p.add_argument("--dest", default=None, help=f"cartella degli archivi (predefinita {DATI})")
     p.add_argument("--jrc", default=None, help="CSV del JRC, oppure «scarica» (commit fisso)")
+    p.add_argument("--arpae-er", default=None, help="impianti e derivazioni idroelettriche di Arpae: JSON di "
+                   "«scarica_arpae_er», oppure «scarica» (servizio ENERGIAImpianti)")
     p.add_argument("--gem-archivio", default=None, help="gem_impianti.sqlite della fase 18")
     p.add_argument("--gem-xlsx", default=None, help="ripiego: zip o cartella dei tracker GEM")
     p.add_argument("--osm", default=None, help="risposta Overpass salvata da «impianti-osm»")
@@ -1447,7 +1546,7 @@ def _comando_costruisci(a) -> dict:
     return costruisci(dest=Path(a.dest) if a.dest else None, jrc=a.jrc, gem_archivio=a.gem_archivio,
                       gem_xlsx=a.gem_xlsx, osm=Path(a.osm) if a.osm else None, iarhp=a.iarhp, polimi=a.polimi,
                       regioni=Path(a.regioni) if a.regioni else None, campo_regione=a.campo_regione,
-                      terna=Path(a.terna) if a.terna else None)
+                      terna=Path(a.terna) if a.terna else None, arpae_er=a.arpae_er)
 
 
 def _comando_osm(a) -> dict:

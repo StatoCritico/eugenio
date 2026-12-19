@@ -181,3 +181,27 @@ def test_archivio_e_ripresa(tmp_path, dtm_tif, bacini_geojson):
     # una terza corsa non rifà niente
     r3 = rete.costruisci("prova", bacini_geojson, **kw)
     assert r3["fatti_ora"] == 0 and r3["saltati_gia_fatti"] == 2
+
+
+def test_rifai_i_bacini_a_passo_largo(tmp_path, dtm_tif, bacini_geojson):
+    """(19/12/2026) --rifai-oltre: i bacini fatti a passo più largo (finestra oltre celle_max) si tolgono e si rifanno,
+    gli altri restano; l'archivio finale torna uguale."""
+    par = _par()
+    kw = dict(dtm=dtm_tif, dest=tmp_path / "dati", lavoro=tmp_path / "lavoro", riquadro=(10, 44, 13, 45), par=par)
+    r1 = rete.costruisci("prova", bacini_geojson, **kw)
+    lav = sqlite3.connect(tmp_path / "lavoro" / "rete_prova.lavoro.sqlite")
+    passo = lav.execute("SELECT MIN(risoluzione_m) FROM bacini").fetchone()[0]
+    lav.execute("UPDATE bacini SET risoluzione_m = ? WHERE hybas_id = '2080000001'", (passo * 4,))
+    lav.commit()
+    n_prima = lav.execute("SELECT COUNT(*) FROM tratti WHERE bacino = '2080000002'").fetchone()[0]
+    lav.close()
+    r2 = rete.costruisci("prova", bacini_geojson, rifai_oltre=passo, **kw)
+    assert r2["tolti_per_rifarli"] == 1 and r2["fatti_ora"] == 1 and r2["saltati_gia_fatti"] == 1
+    assert r2["tratti"] == r1["tratti"] and r2["gradini"] == r1["gradini"]
+    lav = sqlite3.connect(tmp_path / "lavoro" / "rete_prova.lavoro.sqlite")
+    assert lav.execute("SELECT MAX(risoluzione_m) FROM bacini").fetchone()[0] == passo
+    assert lav.execute("SELECT COUNT(*) FROM tratti WHERE bacino = '2080000002'").fetchone()[0] == n_prima
+    assert lav.execute("SELECT COUNT(*) FROM nodi WHERE tratto NOT IN (SELECT id FROM tratti)").fetchone()[0] == 0
+    # senza bacini a passo largo non toglie niente
+    r3 = rete.costruisci("prova", bacini_geojson, rifai_oltre=passo, **kw)
+    assert r3["tolti_per_rifarli"] == 0 and r3["fatti_ora"] == 0

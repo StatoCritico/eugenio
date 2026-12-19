@@ -22,6 +22,15 @@
 
 [[voce]]
 data = "2026-12-19"
+versione = "20261219b"
+titolo = "Opportunità idroelettriche: impianti esistenti dell'Emilia-Romagna dall'Osservatorio energia regionale"
+migliorato = [
+  "Rinnovabili › Opportunità idroelettriche: in Emilia-Romagna gli impianti già esistenti vengono dall'Osservatorio energia dell'Emilia-Romagna (240 impianti con potenza, salto e portate, e le loro derivazioni): i tratti già sfruttati si riconoscono molto meglio.",
+  "La rete dei fiumi dei bacini più grandi dell'Emilia-Romagna è ricalcolata alla piena risoluzione del rilievo (5 m).",
+]
+
+[[voce]]
+data = "2026-12-19"
 versione = "20261219a"
 titolo = "Opportunità idroelettriche: tabella più compatta, schede per potenza, punteggio rifatto"
 migliorato = [
