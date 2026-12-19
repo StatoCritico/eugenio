@@ -437,3 +437,67 @@ def test_polimi_file_vero(tmp_path):
     a = d["H10"]["attributi"]
     assert d["H10"]["tipo"] == "centrale" and a["potenza_mw"] == 1064 and a["salto_m"] == 1022
     assert a["volume_mm3"] == 30.18 and a["tipo_impianto"] == "HPHS" and d["H10"]["lat"] == pytest.approx(44.1775758)
+
+
+# ------------------------------------------------------------------------------------------------- Arpae ER
+CAMPIONE_ARPAE = Path(__file__).parent / "dati" / "arpae_er_campione.json"
+
+
+def test_arpae_er_campione_vero():
+    """Campione vero del servizio Arpae ENERGIAImpianti (19/12/2026): centrali con potenza, salto e portate; prese
+    collegate alla centrale con il codice pratica; niente titolari."""
+    el = I.leggi_arpae_er(CAMPIONE_ARPAE)
+    d = {e["id_fonte"]: e for e in el}
+    assert {e["tipo"] for e in el} == {"centrale", "presa"} and len(el) == 5
+    c = d["imp-6"]
+    assert c["nome"] == "Capoponte" and c["lon"] == pytest.approx(10.2318, abs=1e-4)
+    a = c["attributi"]
+    assert a["potenza_mw"] == pytest.approx(0.09) and a["potenza_concessione_kw"] == 37.23 and a["salto_m"] == 5.5
+    assert a["q_media_m3s"] == 0.69 and a["producibilita_gwh"] == pytest.approx(0.326, abs=1e-3) and a["anno"] == 2016 and a["pratica"] == "PR15A0015"
+    assert d["imp-7"]["attributi"].get("potenza_mw") is None and d["imp-7"]["attributi"]["potenza_concessione_kw"] == 79
+    assert d["der-170"]["attributi"]["collegato_a"] == [{"verso": "valle", "id": "imp-6"}]
+    assert d["der-170"]["attributi"]["corpo_idrico"] == "IT080117040000001ER"
+    assert d["der-103"]["attributi"]["fiume"] == "Can. d'Enza" and d["der-103"]["attributi"]["scadenza"].startswith("2035")
+    assert "collegato_a" not in d["der-999"]["attributi"]                       # presa senza centrale nel servizio
+    testo = json.dumps(el, ensure_ascii=False)
+    assert "Parmossa S.r.l." not in testo.replace("Parmossa S.r.l. -", "")      # né TITOLARE né NOME delle derivazioni
+    assert "TITOLARE" not in testo and "Prova senza impianto" not in testo
+
+
+def test_arpae_er_condotte_sulla_presa():
+    """Strato 7: la condotta va sulla presa della stessa pratica, parte dalla presa e arriva vicino alla centrale."""
+    el = I.leggi_arpae_er(CAMPIONE_ARPAE)
+    per = {e["id_fonte"]: e for e in el}
+    p = per["der-170"]["attributi"]                       # pratica PR15A0015, centrale imp-6 (Capoponte)
+    assert p["condotta"] and 5 < p["condotta_m"] < 2000 and p["stato_condotta"] == "assentita"
+    x0, y0 = p["condotta"][0][0]
+    xc, yc = p["condotta"][-1][-1]
+    c = per["imp-6"]
+    assert abs(x0 - per["der-170"]["lon"]) < 1e-4 and abs(y0 - per["der-170"]["lat"]) < 1e-4
+    assert abs(xc - c["lon"]) < 5e-3 and abs(yc - c["lat"]) < 5e-3
+    assert "condotta" in per["der-103"]["attributi"] and "condotta" not in per["der-999"]["attributi"]
+    assert not any("Busana" in json.dumps(e, ensure_ascii=False) for e in el)      # mai il nome del titolare
+
+
+def test_arpae_er_nell_archivio(tmp_path):
+    r = I.costruisci(dest=tmp_path, arpae_er=CAMPIONE_ARPAE)
+    db = sqlite3.connect(tmp_path / "impianti.sqlite")
+    info = dict(db.execute("SELECT chiave, valore FROM info"))
+    assert "Arpae Emilia-Romagna" in info["attribuzione"] and "arpae_er" in info["fonte"]
+    assert json.loads(info["fonti"])["arpae_er"]["righe"] == 5
+    assert r is not None
+
+
+def test_rse_campione_vero():
+    """Campione vero del WFS dell'Atlante Integrato RSE (19/12/2026): coordinate EPSG:32632, valori in testo."""
+    el = I.leggi_rse(Path(__file__).parent / "dati" / "rse_campione.json")
+    d = {e["id_fonte"]: e for e in el}
+    n = d["1925"]
+    assert n["nome"] == "Naturno" and n["tipo"] == "centrale"
+    assert n["lon"] == pytest.approx(10.99, abs=0.03) and n["lat"] == pytest.approx(46.65, abs=0.03)    # Naturno (BZ)
+    a = n["attributi"]
+    assert a["potenza_mw"] == 230 and a["salto_m"] == 1130 and a["qmax_m3s"] == 18.15 and a["turbina"] == "Pelton"
+    assert a["tipo_impianto"] == "HDAM" and "anno" not in a                     # anno_costr 0 = non noto
+    s = d["1044"]["attributi"]
+    assert "qmax_m3s" not in s and s["tipo_impianto"] == "HROR" and "producibilita_gwh" not in s
+    assert "Alperia" not in json.dumps(el) and "A2A" not in json.dumps(el)     # niente concessionari

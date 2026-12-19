@@ -22,6 +22,18 @@
 
 [[voce]]
 data = "2026-12-19"
+versione = "20261219b"
+titolo = "Opportunità idroelettriche: impianti esistenti dell'Emilia-Romagna dall'Osservatorio energia regionale"
+migliorato = [
+  "Rinnovabili › Opportunità idroelettriche: in Emilia-Romagna gli impianti già esistenti vengono dall'Osservatorio energia dell'Emilia-Romagna (240 impianti con potenza, salto e portate, e le loro derivazioni): i tratti già sfruttati si riconoscono molto meglio.",
+  "In tutta Italia si aggiungono gli impianti idroelettrici dell'Atlante Integrato di RSE (1.263 impianti, metà sotto 1 MW).",
+  "Con «Tratti sottesi» la mappa mostra anche le condotte forzate delle centrali emiliano-romagnole, tratteggiate.",
+  "Lo strato dei tratti sottesi restava vuoto: ora si vede.",
+  "La rete dei fiumi dei bacini più grandi dell'Emilia-Romagna è ricalcolata alla piena risoluzione del rilievo (5 m).",
+]
+
+[[voce]]
+data = "2026-12-19"
 versione = "20261219a"
 titolo = "Opportunità idroelettriche: tabella più compatta, schede per potenza, punteggio rifatto"
 migliorato = [
