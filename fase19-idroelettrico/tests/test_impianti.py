@@ -471,3 +471,18 @@ def test_arpae_er_nell_archivio(tmp_path):
     assert "Arpae Emilia-Romagna" in info["attribuzione"] and "arpae_er" in info["fonte"]
     assert json.loads(info["fonti"])["arpae_er"]["righe"] == 5
     assert r is not None
+
+
+def test_rse_campione_vero():
+    """Campione vero del WFS dell'Atlante Integrato RSE (19/12/2026): coordinate EPSG:32632, valori in testo."""
+    el = I.leggi_rse(Path(__file__).parent / "dati" / "rse_campione.json")
+    d = {e["id_fonte"]: e for e in el}
+    n = d["1925"]
+    assert n["nome"] == "Naturno" and n["tipo"] == "centrale"
+    assert n["lon"] == pytest.approx(10.99, abs=0.03) and n["lat"] == pytest.approx(46.65, abs=0.03)    # Naturno (BZ)
+    a = n["attributi"]
+    assert a["potenza_mw"] == 230 and a["salto_m"] == 1130 and a["qmax_m3s"] == 18.15 and a["turbina"] == "Pelton"
+    assert a["tipo_impianto"] == "HDAM" and "anno" not in a                     # anno_costr 0 = non noto
+    s = d["1044"]["attributi"]
+    assert "qmax_m3s" not in s and s["tipo_impianto"] == "HROR" and "producibilita_gwh" not in s
+    assert "Alperia" not in json.dumps(el) and "A2A" not in json.dumps(el)     # niente concessionari

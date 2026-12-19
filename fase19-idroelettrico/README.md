@@ -264,6 +264,7 @@ Terna; sotto `copertura_min` (70 %) un tratto senza impianti noti risulta **«da
 | **IAR-HP** (Galletti et al., ESSD 2025) | 338 grandi impianti alpini: serbatoi, prese, centrali collegati monte–valle, QMAX, deflusso minimo | CC BY 4.0 | a mano da Zenodo (si legge `IAR-HP.xlsx`, lettore dedicato; struttura controllata il 18/12) |
 | **PoliMi** Italian Hydropower Programmable Plants Database v2 | potenza, salto, volume dei serbatoi | CC BY 4.0 | a mano da Zenodo (foglio «List of Plants», controllato il 18/12) |
 | **Arpae ER** (`arpae_er`) | impianti (240) e derivazioni (281) idroelettriche dell'Emilia-Romagna: potenza di concessione e installata, salto, portate, producibilità, pratica, stato | CC BY 4.0 | `impianti --arpae-er scarica` (servizio ArcGIS REST ENERGIAImpianti, strati 6 e 8); niente titolari; prima nella priorità della fusione |
+| **RSE** (`rse`) | 1.263 impianti in tutta Italia (dati al 31/12/2024; 505 sotto 1 MW; Piemonte 328, Lombardia 327, Emilia-Romagna 33): potenza, salto, portata, tipo, turbina, asta | CC BY 4.0 (metadati var_id=306) | `impianti --rse scarica` (WFS di gis3.rse-web.it, EPSG:32632); niente concessionari |
 | **GSE Atlaimpianti** | (tutti gli impianti incentivati) | riproduzione citando il GSE | **in attesa**: il servizio non risponde; lettore spento |
 | **Terna**, Dati statistici 2025 – Impianti di generazione | numero di impianti idroelettrici per regione | solo elaborazioni («Fonte: Terna S.p.A.») | `idro/terna_impianti_idro_2025.csv` **da compilare** |
 
