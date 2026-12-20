@@ -47,6 +47,7 @@ import sys
 import tempfile
 import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -444,10 +445,54 @@ RSE_WFS = ("https://gis3.rse-web.it/geoserver/new_atlante_integrato/wfs?service=
            "&typeNames=new_atlante_integrato:impianti_idroelettrici_2024&outputFormat=application/json")
 
 
-def scarica_rse(dest: Path, url: str = RSE_WFS) -> Path:
+def _intermedio_aia(host: str, porta: int = 443) -> str | None:
+    """Certificato intermedio (PEM) indicato dal campo «Authority Information Access» del certificato del sito. Serve per
+    i server che non mandano la catena completa: i browser la completano da soli, Python no (20/12/2026: gis3.rse-web.it
+    dal server di EuGEnio dà «unable to get local issuer certificate»)."""
+    import ssl
+    pem = ssl.get_server_certificate((host, porta), timeout=30)
+    with tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False) as f:
+        f.write(pem)
+    try:
+        info = ssl._ssl._test_decode_cert(f.name)          # noqa: SLF001 (CPython: legge il PEM senza verificarlo)
+    finally:
+        os.unlink(f.name)
+    for u in info.get("caIssuers") or ():
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=60) as r:
+                der = r.read()
+        except OSError:
+            continue
+        if der.startswith(b"-----BEGIN"):
+            return der.decode("ascii")
+        return ssl.DER_cert_to_PEM_cert(der)
+    return None
+
+
+def _apri(url: str, timeout: int = 180) -> bytes:
+    """GET con la verifica dei certificati sempre accesa; se la catena del server è incompleta, la si completa con
+    l'intermedio del campo AIA (mai senza verifica)."""
+    import ssl
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        dati = r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read()
+    except urllib.error.URLError as e:
+        if not isinstance(getattr(e, "reason", None), ssl.SSLCertVerificationError):
+            raise
+        u = urllib.parse.urlsplit(url)
+        inter = _intermedio_aia(u.hostname, u.port or 443)
+        if not inter:
+            raise
+        log.info("%s: catena dei certificati incompleta, completata con l'intermedio indicato dal sito", u.hostname)
+        ctx = ssl.create_default_context()
+        ctx.load_verify_locations(cadata=inter)
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
+            return r.read()
+
+
+def scarica_rse(dest: Path, url: str = RSE_WFS) -> Path:
+    dati = _apri(url)
     d = json.loads(dati.decode("utf-8"))
     if not d.get("features"):
         raise RuntimeError("RSE: nessun impianto nella risposta del WFS")
