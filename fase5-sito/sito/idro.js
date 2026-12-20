@@ -817,9 +817,28 @@
     qui.forEach((f) => { const o = h("option", null, `${f.nome}${f.copia ? "" : " (solo consultazione)"}`); o.value = f.id; sel.appendChild(o); });
     const n = h("option", null, "nessuna ortofoto"); n.value = ""; sel.appendChild(n);
     if (st.manuale && st.fonte && !qui.some((f) => f.id === st.fonte.id)) st.manuale = false;
-    const migliore = qui.find((f) => f.id !== CONTESTO) || qui[0] || null;
+    // (20/12/2026, Bardi) le fonti che il server dichiara vuote qui (X-Ortofoto-Vuota: la RER 2023-24 non ha immagini
+    // nella val Ceno) non si scelgono da sole: prima si vedeva solo il contesto Sentinel-2, sfocato. Come ortofoto.js.
+    const migliore = qui.find((f) => f.id !== CONTESTO && !st.vuote.has(zonaVuota(f, c))) || qui[0] || null;
     if (!st.manuale && (migliore ? migliore.id : "") !== (st.fonte ? st.fonte.id : "")) scegliFonte(migliore ? migliore.id : "");
     sel.value = st.fonte ? st.fonte.id : "";
+    if (!st.manuale && st.fonte) provaVuota(st.fonte);
+  }
+  const zonaVuota = (f, c) => { const n = 2 ** 12; return `${f.id}@${Math.floor((c.lng + 180) / 360 * n)}_${Math.floor((1 - Math.asinh(Math.tan(c.lat * Math.PI / 180)) / Math.PI) / 2 * n)}`; };
+  st.vuote = new Set(); st.provate = new Set();
+  async function provaVuota(f) {
+    const m = st.m, c = m.getCenter(), k = zonaVuota(f, c);
+    if (!f.tessere || f.pmtiles || f.id === CONTESTO || st.provate.has(k)) return;
+    st.provate.add(k);
+    const z = Math.max(f.zoom[0], Math.min(f.zoom[1], Math.floor(Math.max(m.getZoom(), 14)))), n = 2 ** z;
+    const x = Math.floor((c.lng + 180) / 360 * n), y = Math.floor((1 - Math.asinh(Math.tan(c.lat * Math.PI / 180)) / Math.PI) / 2 * n);
+    try {
+      const r = await fetch(location.origin + f.tessere.replace("{z}", z).replace("{x}", x).replace("{y}", y));
+      if (r.ok && r.headers.get("X-Ortofoto-Vuota") === "1") {
+        st.vuote.add(k);
+        if (!st.manuale && st.fonte && st.fonte.id === f.id) await elencoFonti();
+      }
+    } catch { /* resta la fonte scelta */ }
   }
   function scegliFonte(id) {
     const m = st.m, f = st.fonti.find((x) => x.id === id) || null;
