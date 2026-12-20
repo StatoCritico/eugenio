@@ -22,6 +22,16 @@
 
 [[voce]]
 data = "2026-12-20"
+versione = "20261220c"
+titolo = "Siti idroelettrici: le centrali d'Italia su una mappa, per potenza e tipologia"
+nuovo = [
+  "Rinnovabili › Siti idroelettrici: la mappa nazionale delle centrali idroelettriche esistenti, ognuna con un punto e un cerchio grande quanto la potenza, colorati per tipologia (acqua fluente, a bacino, pompaggio, non indicata). Un clic su una regione la porta in primo piano.",
+  "Uno slider a due indicatori sceglie i siti da una potenza in su e fino a una potenza; la scala va dalla centrale più piccola alla più grande dell'archivio.",
+  "Sotto lo slider la ricerca per regione, comune, potenza, nome e tipologia, con l'elenco dei siti ordinabile cliccando sulle intestazioni e da scaricare in CSV o Excel.",
+]
+
+[[voce]]
+data = "2026-12-20"
 versione = "20261220b"
 titolo = "Opportunità idroelettriche: impianti e derivazioni dai catasti regionali"
 migliorato = [

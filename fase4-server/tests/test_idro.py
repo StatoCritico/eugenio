@@ -396,7 +396,7 @@ def test_strati_sottesi_e_condotte(ambiente, monkeypatch):
 def test_rotte_nell_app():
     from servizio.app import app
     percorsi = set(app.openapi()["paths"])
-    for p in ("/api/idro/info", "/api/idro/scouting", "/api/idro/approfondisci", "/api/idro/relazione", "/api/idro/strati"):
+    for p in ("/api/idro/info", "/api/idro/scouting", "/api/idro/approfondisci", "/api/idro/relazione", "/api/idro/strati", "/api/idro/siti"):
         assert p in percorsi, p
     assert P.soglia("idro_valutazioni") == (C.IDRO_ORA, 3600) and C.IDRO_ORA == 10
     df = (Path(__file__).resolve().parents[1] / "api" / "Dockerfile").read_text(encoding="utf-8")
@@ -426,3 +426,45 @@ def test_motore_vero_senza_archivi(ambiente, monkeypatch):
     assert d["alternative"] == [] and any("non ancora" in x for x in d["avvisi"])
     r = c.post("/api/idro/relazione?formato=pdf", json=corpo("cabina"))
     assert r.status_code == 200 and r.content[:4] == b"%PDF"
+
+
+def test_siti_idroelettrici(ambiente):
+    """(20/12/2026) GET /api/idro/siti: solo le centrali in Italia, OSM senza doppioni, mai AMBER, potenza installata o di
+    concessione, tipologia dai codici JRC o dal testo della fonte, intervallo delle potenze per lo slider."""
+    pytest.importorskip("fv_vincoli")
+    from fv_vincoli import archivio as FR
+    from shapely.geometry import Point
+    c, _, dati = ambiente
+    I._siti.cache_clear()
+    assert c.get("/api/idro/siti").json()["disponibile"] is False          # archivi mancanti: elenco vuoto, non un errore
+    I._siti.cache_clear()
+    FR.scrivi_archivio(dati / "idro" / "impianti.sqlite", {"id": "impianti", "licenza": "CC BY 4.0", "edizione": "2026-12-20"}, [
+        (Point(9.71, 44.61), "Suviana", "centrale", {"fonte": "jrc", "potenza_mw": 44.0, "tipo_impianto": "HDAM",
+                                                     "regione": "Emilia-Romagna", "fonti": ["jrc:1", "gem:2"], "salto_m": 120}),
+        (Point(9.72, 44.62), "Capoponte", "centrale", {"fonte": "arpae_er", "potenza_concessione_kw": 180.5, "comune": "Bardi",
+                                                       "tipologia_arpae": "Ad acqua fluente", "regione": "Emilia-Romagna"}),
+        (Point(9.73, 44.63), "Presa del Ceno", "presa", {"fonte": "arpae_er"}),
+        (Point(9.74, 44.64), "Traversa AMBER", "centrale", {"fonte": "amber", "potenza_mw": 1}),
+        (Point(8.90, 46.30), "Verzasca", "centrale", {"fonte": "jrc", "potenza_mw": 105, "paese": "CH"}),
+        (Point(9.75, 44.65), "Senza potenza", "centrale", {"fonte": "cat_piemonte", "regione": "Piemonte"}),
+        (Point(9.76, 44.66), "Bargi", "centrale", {"fonte": "jrc", "potenza_mw": 330, "tipo_impianto": "HPHS",
+                                                   "regione": "Emilia-Romagna"})])
+    FR.scrivi_archivio(dati / "idro" / "impianti_osm.sqlite", {"id": "impianti_osm", "licenza": "ODbL 1.0"}, [
+        (Point(9.71, 44.61), "Suviana", "centrale", {"fonte": "osm", "doppione_di": "jrc:1"}),
+        (Point(9.80, 44.70), "Mulino", "mulino", {"fonte": "osm"}),
+        (Point(9.81, 44.71), "Centralina", "centrale", {"fonte": "osm", "potenza_mw": 0.05, "regione": "Emilia-Romagna"})])
+    r = c.get("/api/idro/siti")
+    assert r.status_code == 200 and "max-age" in r.headers["cache-control"]
+    d = r.json()
+    righe = [dict(zip(d["colonne"], x)) for x in d["righe"]]
+    per = {x["nome"]: x for x in righe}
+    assert set(per) == {"Suviana", "Capoponte", "Senza potenza", "Bargi", "Centralina"}
+    assert per["Suviana"]["potenza_kw"] == 44000 and per["Suviana"]["tipologia"] == "bacino" and per["Suviana"]["n_fonti"] == 2
+    assert per["Capoponte"]["potenza_kw"] == 180.5 and per["Capoponte"]["potenza_da"] == "concessione"
+    assert per["Capoponte"]["tipologia"] == "fluente" and per["Capoponte"]["comune"] == "Bardi"
+    assert per["Bargi"]["tipologia"] == "pompaggio" and per["Senza potenza"]["tipologia"] == "nd"
+    assert per["Senza potenza"]["potenza_kw"] is None
+    assert per["Centralina"]["licenza"] == "ODbL 1.0" and per["Centralina"]["id"].startswith("o")
+    assert d["potenza_kw"] == {"min": 50.0, "max": 330000.0} and d["n"] == 5
+    assert set(d["tipologie"]) == {"fluente", "bacino", "pompaggio", "nd"}
+    assert "amber" not in json.dumps(d).lower().replace("amber barrier", "")

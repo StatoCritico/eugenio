@@ -29,7 +29,7 @@ descrizione = "Il fotovoltaico a terra e sui tetti: vincoli e aree idonee del te
 
 [gruppi.rinnovabili]
 parte = "le fonti rinnovabili e le comunità energetiche"
-descrizione = "Le comunità energetiche e la rete che le accoglie: curve di carico, cabine primarie e aree del GSE, impianti per le CER e opportunità idroelettriche."
+descrizione = "Le comunità energetiche e la rete che le accoglie: curve di carico, cabine primarie e aree del GSE, impianti per le CER, opportunità e siti idroelettrici."
 
 [gruppi.statistiche]
 parte = "le reti e i mercati"
@@ -63,6 +63,7 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "fv-cabine.html" = "la cabina primaria e l'area del GSE dei tuoi edifici"
 "fv-cer.html" = "potenza FV e accumulo per cabina, terreni pubblici e manifestazioni di interesse per le CER"
 "idro.html" = "salti, portate e potenza dei corsi d'acqua di un comune, con le alternative e la relazione preliminare"
+"idro-siti.html" = "le centrali idroelettriche d'Italia su una mappa, per potenza e tipologia, con la ricerca e l'elenco"
 "fv-vincoli.html" = "dai dati catastali di un terreno ai vincoli, alle aree idonee e alla relazione di fattibilità per un impianto a terra"
 "indici-prezzi.html" = "i prezzi dell'energia delle convenzioni pubbliche, mese per mese"
 "indicatori.html" = "quanto spende per l'energia un'azienda sanitaria, rispetto alla regione e all'Italia"
@@ -165,7 +166,7 @@ pagine = ["cog-simulazione.html", "cog-emissioni.html", "cog-confronto.html", "c
 gruppo = "rinnovabili"
 titolo = "Cabine primarie, CER e rete elettrica"
 descrizione = "Cabine primarie e aree del GSE per le comunità energetiche, impianti per le CER; la rete elettrica dai dati di Terna: produzione, carichi, saturazione e interruzioni."
-pagine = ["fv-cabine.html", "fv-cer.html", "fv-curve.html", "edificio-cer.html", "idro.html", "rete-elettrica.html", "elettricita.html", "carichi.html"]
+pagine = ["fv-cabine.html", "fv-cer.html", "fv-curve.html", "edificio-cer.html", "idro.html", "idro-siti.html", "rete-elettrica.html", "elettricita.html", "carichi.html"]
 
 [parti.cabina-gas]
 gruppo = "statistiche"

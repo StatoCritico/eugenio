@@ -33,7 +33,8 @@ def test_menu_pagina_e_script():
     assert re.search(r'<li><a href="idro.html">Opportunità idroelettriche <span class="cantiere prova breve" title="sperimentale">', t)
     gruppi = {g["id"]: g for g in C.gruppi_menu(t)}
     rin = gruppi["rinnovabili"]["voci"]
-    assert rin[-1]["pagina"] == "idro.html" and rin[-1]["tipo"] == ""
+    # (20/12/2026) dopo «Opportunità idroelettriche» viene «Siti idroelettrici» (idro-siti.html)
+    assert [v["pagina"] for v in rin[-2:]] == ["idro.html", "idro-siti.html"] and rin[-2]["tipo"] == ""
     assert "idro.html" not in C.pagine_in_corso(t)
     s = (SITO / "idro.html").read_text(encoding="utf-8")
     assert "<h1>Opportunità idroelettriche</h1>" in s and '<p class="gruppo-servizio">Rinnovabili</p>' in s

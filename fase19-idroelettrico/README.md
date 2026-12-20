@@ -337,6 +337,13 @@ risalendo l'asta principale (l'affluente con più area) dalla centrale fino alla
 Risultato: `impianto`, `stato`, `presa`, `restituzione`, `tracciato` (GeoJSON), `lunghezza_m`, `salto_m`. Gli
 sbarramenti, le opere idrauliche e i mulini si passano a `salti.cerca_salti(..., sbarramenti=…)` per il tipo A.
 
+**Mappa dei siti** (20/12/2026): la pagina Rinnovabili › Siti idroelettrici (`idro-siti.html`) legge gli stessi due archivi
+dalla rotta `GET /api/idro/siti` della fase 4 (`servizio/idro.py`, funzioni `tipologia`, `potenza_sito`,
+`siti_idroelettrici`): solo le centrali (`tipo = centrale`), solo in Italia, OSM senza `doppione_di`; potenza installata
+(`potenza_mw`) o nominale di concessione (`potenza_concessione_kw`); tipologia da `tipo_impianto` (HROR, HDAM, HPHS) o dal
+testo della fonte (`tipologia_arpae`, `tecnologia`). Gli archivi non cambiano formato: un archivio nuovo vale dalla prima
+richiesta dopo la sostituzione (la rotta guarda la data di modifica dei file).
+
 ### File da scaricare a mano (sull'host)
 
 ```bash

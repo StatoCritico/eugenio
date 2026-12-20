@@ -27,6 +27,8 @@ Rotte (limite per IP «idro»; le rotte pesanti contano di più):
   POST /api/idro/relazione?formato=pdf|docx   corpo dello scouting più "alternativa_id" → relazione (idro_relazione.py)
   GET  /api/idro/strati?id=&bbox=         GeoJSON degli strati mostrabili: rete, impianti (CC BY), impianti_osm (ODbL, a
                                           parte), sottesi
+  GET  /api/idro/siti                     (20/12/2026) tutte le centrali in Italia per la pagina «Siti idroelettrici»:
+                                          potenza (installata o di concessione), tipologia, regione, comune della fonte
 """
 from __future__ import annotations
 
@@ -927,6 +929,130 @@ def strati(request: Request, id: str, bbox: str):
     s = STRATI[id]
     return {**gj, "disponibile": gj.get("disponibile", True), "strato": id, "nome": s["nome"], "licenza": s["licenza"],
             "attribuzione": s["attribuzione"]}
+
+
+# ---------------------------------------------------------------------------------------------- mappa dei siti
+# Rinnovabili › «Siti idroelettrici» (idro-siti.html, 20/12/2026, richiesta di Paolo): tutte le centrali dell'unione degli
+# archivi degli impianti esistenti (CC BY e OpenStreetMap senza doppioni), in una risposta sola e compatta, per la mappa
+# nazionale con lo slider della potenza e la ricerca con la tabella. Solo `tipo = centrale` (non prese, restituzioni,
+# sbarramenti, mulini né dismessi), solo in Italia (le righe JRC dei paesi confinanti restano fuori), mai AMBER né Terna,
+# mai titolari (gli archivi non li hanno). Il comune è quello della fonte: la pagina lo ricalcola dai confini ISTAT.
+TIPOLOGIE = {"fluente": "Acqua fluente", "bacino": "A bacino (serbatoio)", "pompaggio": "Pompaggio", "nd": "Non indicata"}
+_TIPOLOGIA_CODICI = {"HROR": "fluente", "HDAM": "bacino", "HPHS": "pompaggio"}
+_TIPOLOGIA_PAROLE = (("pompag", "pompaggio"), ("pump", "pompaggio"), ("fluent", "fluente"), ("run", "fluente"),
+                     ("serbato", "bacino"), ("bacino", "bacino"), ("invaso", "bacino"), ("storage", "bacino"),
+                     ("reservoir", "bacino"))
+NOMI_FONTI = {"arpae_er": "Arpae Emilia-Romagna", "rse": "RSE", "jrc": "JRC", "gem": "Global Energy Monitor",
+              "iarhp": "IAR-HP", "polimi": "PoliMi", "atlaimpianti": "GSE Atlaimpianti", "osm": "OpenStreetMap",
+              "cat_bolzano": "Catasto Bolzano", "cat_trento": "Catasto Trento", "cat_liguria": "Catasto Liguria",
+              "cat_piemonte": "Catasto Piemonte", "cat_fvg": "Catasto FVG", "cat_vda": "Catasto Valle d'Aosta",
+              "cat_milano": "Catasto Città metropolitana di Milano", "cat_calabria": "Catasto Calabria",
+              "cat_basilicata": "Catasto Basilicata", "cat_toscana": "Catasto Toscana", "cat_veneto": "Catasto Veneto"}
+COLONNE_SITI = ("id", "nome", "lon", "lat", "regione", "comune", "potenza_kw", "potenza_da", "tipologia", "salto_m",
+                "fonte", "n_fonti", "stato", "posizione", "licenza")
+
+
+def tipologia(a: dict) -> str:
+    """fluente / bacino / pompaggio / nd dal tipo dell'impianto (HROR, HDAM, HPHS) o dalla tipologia scritta dalla fonte."""
+    t = str(a.get("tipo_impianto") or "").strip().upper()
+    if t in _TIPOLOGIA_CODICI:
+        return _TIPOLOGIA_CODICI[t]
+    testo = " ".join(str(a.get(k) or "") for k in ("tipologia_arpae", "tecnologia", "tipologia")).lower()
+    for parola, cod in _TIPOLOGIA_PAROLE:
+        if parola in testo:
+            return cod
+    return "nd"
+
+
+def _num(v) -> float | None:
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) else None
+
+
+def potenza_sito(a: dict) -> tuple[float | None, str]:
+    """(kW, origine): la potenza installata (potenza_mw) se c'è, altrimenti la potenza nominale di concessione."""
+    mw = _num(a.get("potenza_mw"))
+    if mw is not None and mw > 0:
+        return round(mw * 1000.0, 1), "installata"
+    kw = _num(a.get("potenza_concessione_kw"))
+    if kw is not None and kw > 0:
+        return round(kw, 1), "concessione"
+    return None, ""
+
+
+def _righe_siti(f: Path, prefisso: str, licenza_archivio: str) -> list[list]:
+    if not f.exists():
+        return []
+    from shapely import wkb
+    con = sqlite3.connect(f"file:{f}?mode=ro", uri=True)
+    try:
+        info = dict(con.execute("SELECT chiave, valore FROM info").fetchall())
+        if str(info.get("mostrabile", "true")).lower() in ("false", "0", "no"):
+            return []
+        righe = con.execute("SELECT id, wkb, nome, attributi FROM elementi WHERE tipo = 'centrale'").fetchall()
+    finally:
+        con.close()
+    out = []
+    for i, b, nome, attr in righe:
+        try:
+            a = json.loads(attr or "{}")
+            g = wkb.loads(b)
+        except Exception:   # noqa: BLE001 - riga rovinata: si salta
+            continue
+        if not isinstance(a, dict) or _vietato(a) or a.get("doppione_di"):
+            continue
+        if str(a.get("paese") or "IT").upper() not in ("IT", "ITA", "ITALIA"):
+            continue
+        if g.geom_type != "Point":
+            g = g.representative_point()
+        kw, da = potenza_sito(a)
+        fonti = a.get("fonti") if isinstance(a.get("fonti"), list) else [a.get("chiave") or a.get("fonte")]
+        out.append([f"{prefisso}{i}", nome or "", round(g.x, 5), round(g.y, 5), a.get("regione") or "",
+                    str(a.get("comune") or "").strip(), kw, da, tipologia(a), _num(a.get("salto_m")),
+                    str(a.get("fonte") or ""), len([x for x in fonti if x]) or 1, str(a.get("stato") or ""),
+                    str(a.get("posizione") or ""), a.get("licenza") or licenza_archivio])
+    return out
+
+
+@lru_cache(maxsize=2)
+def _siti(firma: tuple) -> dict:
+    d = archivi()
+    righe = _righe_siti(d / "impianti.sqlite", "c", "CC BY 4.0") + _righe_siti(d / "impianti_osm.sqlite", "o", "ODbL 1.0")
+    potenze = [r[6] for r in righe if r[6]]
+    edizioni = {}
+    for nome in ("impianti.sqlite", "impianti_osm.sqlite"):
+        i = _info_sqlite(d / nome) if (d / nome).exists() else {}
+        if i:
+            edizioni[nome] = i.get("edizione") or i.get("data_costruzione") or ""
+    return {"colonne": list(COLONNE_SITI), "righe": righe, "n": len(righe),
+            "potenza_kw": {"min": min(potenze) if potenze else None, "max": max(potenze) if potenze else None},
+            "tipologie": TIPOLOGIE, "fonti": NOMI_FONTI, "edizioni": edizioni,
+            "attribuzione": {"impianti": STRATI["impianti"]["attribuzione"], "osm": STRATI["impianti_osm"]["attribuzione"]},
+            "nota": ("Centrali idroelettriche dall'unione degli archivi di EuGEnio (doppioni fra le fonti fusi). Potenza: "
+                     "installata dove la fonte la dà, altrimenti potenza nominale di concessione (catasti, Arpae). La "
+                     "copertura cambia da regione a regione: mancano soprattutto i piccoli impianti dove i catasti delle "
+                     "derivazioni non sono pubblicati.")}
+
+
+def siti_idroelettrici() -> dict:
+    d = archivi()
+    firma = tuple((n, (d / n).stat().st_mtime if (d / n).exists() else 0) for n in ("impianti.sqlite", "impianti_osm.sqlite"))
+    return _siti(firma)
+
+
+@router.get("/siti")
+def siti(request: Request, response: Response):
+    """Tutte le centrali idroelettriche (colonne in `colonne`, una lista per sito in `righe`)."""
+    P.limita(request, LIMITE, PESI["strati"])
+    try:
+        out = siti_idroelettrici()
+    except sqlite3.Error:
+        raise HTTPException(503, "Archivio degli impianti non leggibile.") from None
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return {**out, "disponibile": bool(out["n"])}
 
 
 def ora_locale() -> float:   # per le prove
