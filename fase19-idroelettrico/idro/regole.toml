@@ -70,7 +70,8 @@ distanza_confine_km = 20.0
 # coordinate con al più questi decimali: posizione «approssimata»
 decimali_approssimata = 2
 # ordine di priorità dei campi nella fusione (la prima fonte che ha un campo lo dà)
-priorita = ["iarhp", "polimi", "jrc", "gem", "osm"]
+# (20/12/2026) Arpae e i catasti regionali prima: dati ufficiali delle concessioni; prima mancavano e finivano in fondo
+priorita = ["arpae_er", "cat_bolzano", "cat_trento", "cat_liguria", "cat_piemonte", "cat_fvg", "cat_vda", "cat_milano", "cat_calabria", "cat_basilicata", "cat_toscana", "cat_veneto", "iarhp", "polimi", "rse", "jrc", "gem", "osm"]
 # parole in più da ignorare nel confronto dei nomi (oltre a centrale, idroelettrica, impianto, …)
 parole_vuote = []
 # copertura minima della regione (impianti localizzati / impianti di Terna): sotto, un tratto senza impianti noti è
