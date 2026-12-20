@@ -69,8 +69,8 @@ Pull request: **#75** – https://github.com/StatoCritico/eugenio/pull/75 · rel
    ```
 7. **[Browser, Ctrl+F5]** https://eugenio.statocritico.it/idro.html:
    - **Bardi** → **Analizza**: «Copertura dei dati sugli impianti» **100 %** (non più 105 %);
-   - **Premia** (VB, Piemonte) → **Analizza**: impianti esistenti dal catasto
-     del Piemonte sulla mappa e, con **Tratti sottesi** acceso, tratti sottesi dove ci sono prese collegate;
+   - sposta la mappa sulla Val d'Ossola (Premia, VB) a zoom 12 o più con **Impianti esistenti** acceso: i punti del
+     catasto piemontese (l'analisi resta solo in Emilia-Romagna, dove c'è la rete dei fiumi);
    - **Sitografia**: le voci dei nove catasti.
 8. **[PC] Clone allineato**: in `C:\Users\ingpa\Documents\claude\pj\statocritico\eugenio`
    ```powershell
