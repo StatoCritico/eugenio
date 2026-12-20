@@ -22,6 +22,16 @@
 
 [[voce]]
 data = "2026-12-20"
+versione = "20261220b"
+titolo = "Opportunità idroelettriche: impianti e derivazioni dai catasti regionali"
+migliorato = [
+  "Rinnovabili › Opportunità idroelettriche: impianti e derivazioni esistenti anche dai catasti regionali delle concessioni di Bolzano, Trento, Veneto, Friuli Venezia Giulia, Liguria, Piemonte, Toscana, Calabria e della Città metropolitana di Milano (titolari non riportati).",
+  "Con le centrali piccole censite i tratti già sfruttati si riconoscono meglio, e la copertura dei dati sugli impianti sale in più regioni.",
+  "La copertura dei dati sugli impianti si ferma al 100 %, anche quando gli impianti localizzati sono più di quelli contati da Terna.",
+]
+
+[[voce]]
+data = "2026-12-20"
 versione = "20261220a"
 titolo = "Opportunità idroelettriche: ortofoto nitida anche dove manca quella regionale"
 migliorato = [

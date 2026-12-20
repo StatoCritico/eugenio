@@ -1,0 +1,2556 @@
+{
+ "url": "https://gisserver.territorio.csi.it/geoserver/decsiraogc_derivazioni/wfs",
+ "nota": "campione vero dei WFS SIRI (20/12/2026): risposte GeoJSON complete (EPSG:32632) per le derivazioni energetiche 7, 18, 288, 468, 964, 2861, 323983 con le loro prese e restituzioni; titolari, codici fiscali, nomi di impianti, usi e prese svuotati",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::32632"
+  }
+ },
+ "derivazioni": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "id_derivazione.7",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      485416.83096264,
+      5029579.19837849
+     ]
+    },
+    "properties": {
+     "@featureType": "Derivazione",
+     "idDerivazione": 7,
+     "codiceRilievoDeriv": "NO00003",
+     "fkIstanza": 10000,
+     "fkAttivita": 102,
+     "codiceUtenza": null,
+     "dataDecorrenzaConcessione": null,
+     "dataScadenzaEffettiva": "2029-03-30Z",
+     "portataMaxDeriv": 41700,
+     "flgSovracanone": null,
+     "flgRivieraschi": null,
+     "flgBIM": "N.D.",
+     "flgUsoPromiscuo": null,
+     "noteDerivazione": null,
+     "fkTipoDeriv": 1,
+     "desTipoDeriv": "GRANDE",
+     "fkStatoPraticaDeriv": 1,
+     "desStatoPraticaDeriv": null,
+     "fkStato": 9,
+     "desStatoDeriv": "AUTORIZZATA",
+     "desStatoAutorizzazione": null,
+     "fkAutoritaCompetente": 9,
+     "desAutoritaCompetente": "Provincia di Novara",
+     "classificazionePraticaDeriv": null,
+     "numProvv": null,
+     "dataAutorizProvv": null,
+     "dataScadenzaProvv": null,
+     "portataMedDeriv": 30000,
+     "numPrese": 1,
+     "numPozzi": 0,
+     "numSorgenti": 0,
+     "numFontanili": 0,
+     "numTrinceeDrenanti": 0,
+     "flgUsoEnergetico": "SI",
+     "flgUsoRiqualifEnerg": "NO",
+     "flgUsoProduzione": "NO",
+     "flgUsoLavagInerti": "NO",
+     "flgUsoZootecnico": "NO",
+     "flgUsoPiscicolo": "NO",
+     "flgUsoPotabile": "NO",
+     "flgUsoDomestico": "NO",
+     "flgUsoCivile": "NO",
+     "flgUsoAgricolo": "NO",
+     "elencoUsiLegge": "energetico",
+     "flgMisuratore": null,
+     "elencoUsiEffettivi": null,
+     "idoggtipoDeriv": "7_28",
+     "titolareDerivazione": {
+      "@dataType": "TitolareDerivazione",
+      "idTitolareDerivazione": "7_5_15544",
+      "idDerivazione": 7,
+      "idTipoTitolare": 5,
+      "idTitolare": 15544,
+      "desTipoSoggetto": null,
+      "denomTitDeriv": "",
+      "cfTitDeriv": null,
+      "pivaTitDeriv": null,
+      "provinciaTitDeriv": null,
+      "comuneTitDeriv": null,
+      "indirizzoTitDeriv": null
+     },
+     "usiDerivazione": [
+      {
+       "idUsoTipousoDerivazione": "2834_1_7",
+       "idUsoTipouso": "2834_1",
+       "idDerivazioneUso": 7,
+       "idUso": 2834,
+       "idTipoUso": 1,
+       "desTipoUso": "energetico",
+       "codiceRilievoUso": "NO00003UID001",
+       "denominazioneUso": "",
+       "codiceSiraUso": null,
+       "elencoUsiUsiEffettivi": null,
+       "periodiUtilizzoUsi": [
+        {
+         "idPeriodoUso": "2834_1_18039",
+         "idPeriodoUtilizzo": 18039,
+         "idUsoTipouso": "2834_1",
+         "idUso": 2834,
+         "idTipoUso": 1,
+         "inizioPeriodoUso": "1/1",
+         "finePeriodoUso": "31/12",
+         "qMaxPeriodoUso": 41700,
+         "qMedPeriodoUso": 30000
+        }
+       ],
+       "datiSpecificiUsoDerivazione": {
+        "@dataType": "DatiSpecificiUsoDerivazione",
+        "idDatiSpecifUso": "2834_1",
+        "idUso": 2834,
+        "idTipoUso": 1,
+        "idCollocEnerg": 0,
+        "desCollocEnerg": null,
+        "potenzaNmaEner": 5506
+       }
+      }
+     ],
+     "derivazioniCaptazioni": [
+      {
+       "idDerivCapt": "7_2",
+       "idDerivazione": 7,
+       "idOperaCapt": 2,
+       "denomCidrsupPresa": "TICINO"
+      }
+     ],
+     "oggettoAssociatoDerivazione": [
+      {
+       "identificativo": "2_23_7_28",
+       "idOggetto": 2,
+       "idTipoOggetto": 23,
+       "desTipoOggetto": "Presa",
+       "nomeWFS": "presa#decsiraogc_operecaptazione:idPresa",
+       "idStatoOggetto": 102,
+       "codiceRocCaptColl": "NOA00011",
+       "denomCaptColl": "",
+       "codiceRilCaptColl": "NO00003PRN001",
+       "idDerivazione": 7,
+       "codiceRilDerColl": "NO00003",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "7_28"
+      },
+      {
+       "identificativo": "913059_94_7_28",
+       "idOggetto": 913059,
+       "idTipoOggetto": 94,
+       "desTipoOggetto": "Impianto autorizzato",
+       "nomeWFS": "impianto#decsiraogc_impianti:codiceSira",
+       "idStatoOggetto": 9,
+       "idDerivazione": 7,
+       "codSiraStabColl": 913059,
+       "nomeStabColl": "",
+       "comuneStabColl": "VIGEVANO",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "7_28"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_derivazione.18",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      474471.5970235,
+      5050461.64408624
+     ]
+    },
+    "properties": {
+     "@featureType": "Derivazione",
+     "idDerivazione": 18,
+     "codiceRilievoDeriv": "NO00018",
+     "fkIstanza": 10002,
+     "fkAttivita": 102,
+     "codiceUtenza": null,
+     "dataDecorrenzaConcessione": null,
+     "dataScadenzaEffettiva": "2014-03-07Z",
+     "portataMaxDeriv": 6000,
+     "flgSovracanone": null,
+     "flgRivieraschi": null,
+     "flgBIM": "N.D.",
+     "flgUsoPromiscuo": null,
+     "fkTipoDeriv": 1,
+     "desTipoDeriv": "GRANDE",
+     "fkStatoPraticaDeriv": 1,
+     "desStatoPraticaDeriv": null,
+     "fkStato": 9,
+     "desStatoDeriv": "AUTORIZZATA",
+     "desStatoAutorizzazione": null,
+     "fkAutoritaCompetente": 9,
+     "desAutoritaCompetente": "Provincia di Novara",
+     "classificazionePraticaDeriv": null,
+     "numProvv": null,
+     "dataAutorizProvv": null,
+     "dataScadenzaProvv": null,
+     "portataMedDeriv": 5000,
+     "numPrese": 1,
+     "numPozzi": 0,
+     "numSorgenti": 0,
+     "numFontanili": 0,
+     "numTrinceeDrenanti": 0,
+     "flgUsoEnergetico": "SI",
+     "flgUsoRiqualifEnerg": "NO",
+     "flgUsoProduzione": "NO",
+     "flgUsoLavagInerti": "NO",
+     "flgUsoZootecnico": "NO",
+     "flgUsoPiscicolo": "NO",
+     "flgUsoPotabile": "NO",
+     "flgUsoDomestico": "NO",
+     "flgUsoCivile": "NO",
+     "flgUsoAgricolo": "SI",
+     "elencoUsiLegge": "energetico, agricolo",
+     "flgMisuratore": null,
+     "elencoUsiEffettivi": null,
+     "idoggtipoDeriv": "18_28",
+     "titolareDerivazione": {
+      "@dataType": "TitolareDerivazione",
+      "idTitolareDerivazione": "18_5_139",
+      "idDerivazione": 18,
+      "idTipoTitolare": 5,
+      "idTitolare": 139,
+      "desTipoSoggetto": null,
+      "denomTitDeriv": "",
+      "cfTitDeriv": null,
+      "pivaTitDeriv": null,
+      "provinciaTitDeriv": null,
+      "comuneTitDeriv": null,
+      "telefonoTitDeriv": null,
+      "emailpecTitDeriv": null
+     },
+     "usiDerivazione": [
+      {
+       "idUsoTipousoDerivazione": "2835_1_18",
+       "idUsoTipouso": "2835_1",
+       "idDerivazioneUso": 18,
+       "idUso": 2835,
+       "idTipoUso": 1,
+       "desTipoUso": "energetico",
+       "codiceRilievoUso": "NO00018UID001",
+       "denominazioneUso": "",
+       "codiceSiraUso": null,
+       "elencoUsiUsiEffettivi": null,
+       "periodiUtilizzoUsi": [
+        {
+         "idPeriodoUso": "2835_1_18040",
+         "idPeriodoUtilizzo": 18040,
+         "idUsoTipouso": "2835_1",
+         "idUso": 2835,
+         "idTipoUso": 1,
+         "inizioPeriodoUso": "1/1",
+         "finePeriodoUso": "31/12",
+         "qMedPeriodoUso": 5000
+        }
+       ],
+       "datiSpecificiUsoDerivazione": {
+        "@dataType": "DatiSpecificiUsoDerivazione",
+        "idDatiSpecifUso": "2835_1",
+        "idUso": 2835,
+        "idTipoUso": 1,
+        "idCollocEnerg": 0,
+        "desCollocEnerg": null,
+        "potenzaNmaEner": 492
+       }
+      },
+      {
+       "idUsoTipousoDerivazione": "3_3_18",
+       "idUsoTipouso": "3_3",
+       "idDerivazioneUso": 18,
+       "idUso": 3,
+       "idTipoUso": 3,
+       "desTipoUso": "agricolo",
+       "codiceRilievoUso": "NO00018AUA001",
+       "elencoUsiUsiEffettivi": null,
+       "periodiUtilizzoUsi": [
+        {
+         "idPeriodoUso": "3_3_5",
+         "idPeriodoUtilizzo": 5,
+         "idUsoTipouso": "3_3",
+         "idUso": 3,
+         "idTipoUso": 3,
+         "inizioPeriodoUso": "21/3",
+         "finePeriodoUso": "21/9",
+         "qMedPeriodoUso": 6000
+        },
+        {
+         "idPeriodoUso": "3_3_6",
+         "idPeriodoUtilizzo": 6,
+         "idUsoTipouso": "3_3",
+         "idUso": 3,
+         "idTipoUso": 3,
+         "inizioPeriodoUso": "22/10",
+         "finePeriodoUso": "20/3",
+         "qMedPeriodoUso": 4000
+        }
+       ],
+       "datiSpecificiUsoDerivazione": {
+        "@dataType": "DatiSpecificiUsoDerivazione",
+        "idDatiSpecifUso": "3_3",
+        "idUso": 3,
+        "idTipoUso": 3,
+        "supIrrigabileAgric": 1670,
+        "flgBoccaNontassataAgric": null,
+        "flgIrrigScorrimAgric": null
+       }
+      }
+     ],
+     "derivazioniCaptazioni": [
+      {
+       "idDerivCapt": "18_5",
+       "idDerivazione": 18,
+       "idOperaCapt": 5,
+       "denomCidrsupPresa": "TICINO"
+      }
+     ],
+     "oggettoAssociatoDerivazione": [
+      {
+       "identificativo": "3_22_18_28",
+       "idOggetto": 3,
+       "idTipoOggetto": 22,
+       "desTipoOggetto": "Restituzione",
+       "nomeWFS": "restituzione#decsiraogc_derivazioni:idRestituzione",
+       "idStatoOggetto": 102,
+       "idDerivazione": 18,
+       "codiceRilRestColl": "NO00018PTF001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "18_28"
+      },
+      {
+       "identificativo": "4_22_18_28",
+       "idOggetto": 4,
+       "idTipoOggetto": 22,
+       "desTipoOggetto": "Restituzione",
+       "nomeWFS": "restituzione#decsiraogc_derivazioni:idRestituzione",
+       "idStatoOggetto": 102,
+       "idDerivazione": 18,
+       "codiceRilRestColl": "NO00018",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "18_28"
+      },
+      {
+       "identificativo": "5_23_18_28",
+       "idOggetto": 5,
+       "idTipoOggetto": 23,
+       "desTipoOggetto": "Presa",
+       "nomeWFS": "presa#decsiraogc_operecaptazione:idPresa",
+       "idStatoOggetto": 102,
+       "codiceRocCaptColl": "NOA00010",
+       "denomCaptColl": "",
+       "codiceRilCaptColl": "NO00018PRN001",
+       "idDerivazione": 18,
+       "codiceRilDerColl": "NO00018",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "18_28"
+      },
+      {
+       "identificativo": "913060_94_18_28",
+       "idOggetto": 913060,
+       "idTipoOggetto": 94,
+       "desTipoOggetto": "Impianto autorizzato",
+       "nomeWFS": "impianto#decsiraogc_impianti:codiceSira",
+       "idStatoOggetto": 9,
+       "idDerivazione": 18,
+       "codSiraStabColl": 913060,
+       "nomeStabColl": "",
+       "comuneStabColl": "OLEGGIO",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "18_28"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_derivazione.288",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      437180.53033182,
+      5107754.59875505
+     ]
+    },
+    "properties": {
+     "@featureType": "Derivazione",
+     "idDerivazione": 288,
+     "codiceRilievoDeriv": "VB00123",
+     "fkIstanza": 10115,
+     "fkAttivita": 102,
+     "codiceUtenza": null,
+     "dataDecorrenzaConcessione": null,
+     "portataMaxDeriv": 1200,
+     "flgSovracanone": null,
+     "flgRivieraschi": null,
+     "flgBIM": "N.D.",
+     "flgUsoPromiscuo": null,
+     "fkTipoDeriv": 2,
+     "desTipoDeriv": "PICCOLA",
+     "fkStatoPraticaDeriv": 1,
+     "desStatoPraticaDeriv": null,
+     "fkStato": 9,
+     "desStatoDeriv": "AUTORIZZATA",
+     "desStatoAutorizzazione": null,
+     "fkAutoritaCompetente": 5,
+     "desAutoritaCompetente": "Provincia del Verbano Cusio Ossola",
+     "classificazionePraticaDeriv": null,
+     "dataScadenzaProvv": null,
+     "portataMedDeriv": 278,
+     "numPrese": 2,
+     "numPozzi": 0,
+     "numSorgenti": 0,
+     "numFontanili": 0,
+     "numTrinceeDrenanti": 0,
+     "flgUsoEnergetico": "SI",
+     "flgUsoRiqualifEnerg": "NO",
+     "flgUsoProduzione": "NO",
+     "flgUsoLavagInerti": "NO",
+     "flgUsoZootecnico": "NO",
+     "flgUsoPiscicolo": "NO",
+     "flgUsoPotabile": "NO",
+     "flgUsoDomestico": "NO",
+     "flgUsoCivile": "NO",
+     "flgUsoAgricolo": "NO",
+     "elencoUsiLegge": "energetico",
+     "flgMisuratore": null,
+     "elencoUsiEffettivi": null,
+     "idoggtipoDeriv": "288_28",
+     "titolareDerivazione": {
+      "@dataType": "TitolareDerivazione",
+      "idTitolareDerivazione": "288_5_45799",
+      "idDerivazione": 288,
+      "idTipoTitolare": 5,
+      "idTitolare": 45799,
+      "desTipoSoggetto": null,
+      "denomTitDeriv": "",
+      "cfTitDeriv": null,
+      "pivaTitDeriv": null,
+      "provinciaTitDeriv": null,
+      "comuneTitDeriv": null,
+      "indirizzoTitDeriv": null
+     },
+     "usiDerivazione": [
+      {
+       "idUsoTipousoDerivazione": "2941_1_288",
+       "idUsoTipouso": "2941_1",
+       "idDerivazioneUso": 288,
+       "idUso": 2941,
+       "idTipoUso": 1,
+       "desTipoUso": "energetico",
+       "codiceRilievoUso": "VB00123UID001",
+       "denominazioneUso": "",
+       "codiceSiraUso": null,
+       "elencoUsiUsiEffettivi": null,
+       "periodiUtilizzoUsi": [
+        {
+         "idPeriodoUso": "2941_1_18144",
+         "idPeriodoUtilizzo": 18144,
+         "idUsoTipouso": "2941_1",
+         "idUso": 2941,
+         "idTipoUso": 1,
+         "inizioPeriodoUso": "1/1",
+         "finePeriodoUso": "31/12",
+         "qMaxPeriodoUso": 1200,
+         "qMedPeriodoUso": 278
+        }
+       ],
+       "datiSpecificiUsoDerivazione": {
+        "@dataType": "DatiSpecificiUsoDerivazione",
+        "idDatiSpecifUso": "2941_1",
+        "idUso": 2941,
+        "idTipoUso": 1,
+        "idCollocEnerg": 0,
+        "desCollocEnerg": null,
+        "potenzaNmaEner": 478.87
+       }
+      }
+     ],
+     "derivazioniCaptazioni": [
+      {
+       "idDerivCapt": "288_281",
+       "idDerivazione": 288,
+       "idOperaCapt": 281,
+       "denomCidrsupPresa": "Non definito"
+      },
+      {
+       "idDerivCapt": "288_282",
+       "idDerivazione": 288,
+       "idOperaCapt": 282,
+       "denomCidrsupPresa": "TORRENTE BOGNA"
+      }
+     ],
+     "oggettoAssociatoDerivazione": [
+      {
+       "identificativo": "122_22_288_28",
+       "idOggetto": 122,
+       "idTipoOggetto": 22,
+       "desTipoOggetto": "Restituzione",
+       "nomeWFS": "restituzione#decsiraogc_derivazioni:idRestituzione",
+       "idStatoOggetto": 102,
+       "idDerivazione": 288,
+       "codiceRilRestColl": "VB00123PTF001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "288_28"
+      },
+      {
+       "identificativo": "281_23_288_28",
+       "idOggetto": 281,
+       "idTipoOggetto": 23,
+       "desTipoOggetto": "Presa",
+       "nomeWFS": "presa#decsiraogc_operecaptazione:idPresa",
+       "idStatoOggetto": 102,
+       "denomCaptColl": "",
+       "codiceRilCaptColl": "VB00123PRC001",
+       "idDerivazione": 288,
+       "codiceRilDerColl": "VB00123",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "288_28"
+      },
+      {
+       "identificativo": "282_23_288_28",
+       "idOggetto": 282,
+       "idTipoOggetto": 23,
+       "desTipoOggetto": "Presa",
+       "nomeWFS": "presa#decsiraogc_operecaptazione:idPresa",
+       "idStatoOggetto": 102,
+       "codiceRocCaptColl": "VB-A-00220",
+       "denomCaptColl": "",
+       "codiceRilCaptColl": "VB00123PRN001",
+       "idDerivazione": 288,
+       "codiceRilDerColl": "VB00123",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "288_28"
+      },
+      {
+       "identificativo": "5194_16_288_28",
+       "idOggetto": 5194,
+       "idTipoOggetto": 16,
+       "desTipoOggetto": "Serbatoio di accumulo",
+       "nomeWFS": "serbatoio#decsiraogc_derivazioni:idSerbatoio",
+       "idStatoOggetto": 102,
+       "idDerivazione": 288,
+       "codiceRilSerbColl": "VB00123VSA001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "288_28"
+      },
+      {
+       "identificativo": "915547_94_288_28",
+       "idOggetto": 915547,
+       "idTipoOggetto": 94,
+       "desTipoOggetto": "Impianto autorizzato",
+       "nomeWFS": "impianto#decsiraogc_impianti:codiceSira",
+       "idStatoOggetto": 9,
+       "idDerivazione": 288,
+       "codSiraStabColl": 915547,
+       "nomeStabColl": "",
+       "comuneStabColl": "BOGNANCO",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "288_28"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_derivazione.468",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      406661.3033507,
+      5046919.36175374
+     ]
+    },
+    "properties": {
+     "@featureType": "Derivazione",
+     "idDerivazione": 468,
+     "codiceRilievoDeriv": "TO00029",
+     "fkIstanza": 10187,
+     "fkAttivita": 102,
+     "codiceUtenza": null,
+     "dataDecorrenzaConcessione": null,
+     "portataMaxDeriv": 110000,
+     "flgSovracanone": null,
+     "flgRivieraschi": null,
+     "flgBIM": "N.D.",
+     "flgUsoPromiscuo": null,
+     "noteDerivazione": null,
+     "fkTipoDeriv": 1,
+     "desTipoDeriv": "GRANDE",
+     "fkStatoPraticaDeriv": 1,
+     "desStatoPraticaDeriv": null,
+     "fkStato": 9,
+     "desStatoDeriv": "AUTORIZZATA",
+     "desStatoAutorizzazione": null,
+     "fkAutoritaCompetente": 10,
+     "desAutoritaCompetente": "Città Metropolitana di Torino",
+     "classificazionePraticaDeriv": null,
+     "numProvv": null,
+     "dataAutorizProvv": null,
+     "dataScadenzaProvv": null,
+     "portataMedDeriv": 70260,
+     "numPrese": 1,
+     "numPozzi": 0,
+     "numSorgenti": 0,
+     "numFontanili": 0,
+     "numTrinceeDrenanti": 0,
+     "flgUsoEnergetico": "SI",
+     "flgUsoRiqualifEnerg": "NO",
+     "flgUsoProduzione": "NO",
+     "flgUsoLavagInerti": "NO",
+     "flgUsoZootecnico": "NO",
+     "flgUsoPiscicolo": "NO",
+     "flgUsoPotabile": "NO",
+     "flgUsoDomestico": "NO",
+     "flgUsoCivile": "NO",
+     "flgUsoAgricolo": "NO",
+     "elencoUsiLegge": "energetico",
+     "flgMisuratore": null,
+     "elencoUsiEffettivi": null,
+     "idoggtipoDeriv": "468_28",
+     "titolareDerivazione": {
+      "@dataType": "TitolareDerivazione",
+      "idTitolareDerivazione": "468_5_12048",
+      "idDerivazione": 468,
+      "idTipoTitolare": 5,
+      "idTitolare": 12048,
+      "desTipoSoggetto": null,
+      "denomTitDeriv": "",
+      "cfTitDeriv": null,
+      "provinciaTitDeriv": null,
+      "comuneTitDeriv": null,
+      "indirizzoTitDeriv": null
+     },
+     "usiDerivazione": [
+      {
+       "idUsoTipousoDerivazione": "3007_1_468",
+       "idUsoTipouso": "3007_1",
+       "idDerivazioneUso": 468,
+       "idUso": 3007,
+       "idTipoUso": 1,
+       "desTipoUso": "energetico",
+       "codiceRilievoUso": "TO00029UID001",
+       "denominazioneUso": "",
+       "codiceSiraUso": null,
+       "elencoUsiUsiEffettivi": null,
+       "portataMediaUso": 70260,
+       "periodiUtilizzoUsi": [
+        {
+         "idPeriodoUso": "3007_1_18214",
+         "idPeriodoUtilizzo": 18214,
+         "idUsoTipouso": "3007_1",
+         "idUso": 3007,
+         "idTipoUso": 1,
+         "inizioPeriodoUso": "1/1",
+         "finePeriodoUso": "31/12",
+         "qMaxPeriodoUso": 110000,
+         "qMedPeriodoUso": 70260
+        }
+       ],
+       "datiSpecificiUsoDerivazione": {
+        "@dataType": "DatiSpecificiUsoDerivazione",
+        "idDatiSpecifUso": "3007_1",
+        "idUso": 3007,
+        "idTipoUso": 1,
+        "idCollocEnerg": 0,
+        "desCollocEnerg": null,
+        "potenzaNmaEner": 10580.32,
+        "energPaEner": null
+       }
+      }
+     ],
+     "derivazioniCaptazioni": [
+      {
+       "idDerivCapt": "468_455",
+       "idDerivazione": 468,
+       "idOperaCapt": 455
+      }
+     ],
+     "oggettoAssociatoDerivazione": [
+      {
+       "identificativo": "194_22_468_28",
+       "idOggetto": 194,
+       "idTipoOggetto": 22,
+       "desTipoOggetto": "Restituzione",
+       "nomeWFS": "restituzione#decsiraogc_derivazioni:idRestituzione",
+       "idStatoOggetto": 102,
+       "idDerivazione": 468,
+       "codiceRilRestColl": "TO00029PTF001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "468_28"
+      },
+      {
+       "identificativo": "455_23_468_28",
+       "idOggetto": 455,
+       "idTipoOggetto": 23,
+       "desTipoOggetto": "Presa",
+       "nomeWFS": "presa#decsiraogc_operecaptazione:idPresa",
+       "idStatoOggetto": 102,
+       "codiceRilCaptColl": "TO00029PRN001",
+       "idDerivazione": 468,
+       "codiceRilDerColl": "TO00029",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "468_28"
+      },
+      {
+       "identificativo": "5331_16_468_28",
+       "idOggetto": 5331,
+       "idTipoOggetto": 16,
+       "desTipoOggetto": "Serbatoio di accumulo",
+       "nomeWFS": "serbatoio#decsiraogc_derivazioni:idSerbatoio",
+       "idStatoOggetto": 102,
+       "idDerivazione": 468,
+       "codiceRilSerbColl": "TO00029VSA001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "468_28"
+      },
+      {
+       "identificativo": "913229_94_468_28",
+       "idOggetto": 913229,
+       "idTipoOggetto": 94,
+       "desTipoOggetto": "Impianto autorizzato",
+       "nomeWFS": "impianto#decsiraogc_impianti:codiceSira",
+       "idStatoOggetto": 9,
+       "idDerivazione": 468,
+       "codSiraStabColl": 913229,
+       "nomeStabColl": "",
+       "comuneStabColl": "CASTELLAMONTE",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "468_28"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_derivazione.964",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      366435.62517097,
+      5034066.25152668
+     ]
+    },
+    "properties": {
+     "@featureType": "Derivazione",
+     "idDerivazione": 964,
+     "codiceRilievoDeriv": "TO01009",
+     "fkIstanza": 10281,
+     "fkAttivita": 102,
+     "codiceUtenza": null,
+     "dataDecorrenzaConcessione": null,
+     "dataScadenzaEffettiva": "2044-06-24Z",
+     "portataMaxDeriv": 250,
+     "portataTotRestitDeriv": 140,
+     "flgSovracanone": null,
+     "flgRivieraschi": null,
+     "flgBIM": "N.D.",
+     "flgUsoPromiscuo": null,
+     "fkTipoDeriv": 2,
+     "desTipoDeriv": "PICCOLA",
+     "fkStatoPraticaDeriv": 1,
+     "desStatoPraticaDeriv": null,
+     "fkStato": 9,
+     "desStatoDeriv": "AUTORIZZATA",
+     "desStatoAutorizzazione": null,
+     "fkAutoritaCompetente": 10,
+     "desAutoritaCompetente": "Città Metropolitana di Torino",
+     "classificazionePraticaDeriv": null,
+     "numProvv": null,
+     "dataAutorizProvv": null,
+     "dataScadenzaProvv": null,
+     "portataMedDeriv": 140,
+     "volumeMaxDeriv": 4415040,
+     "volAnnuoTotRestitDeriv": 4415040,
+     "numPrese": 0,
+     "numPozzi": 0,
+     "numSorgenti": 1,
+     "numFontanili": 0,
+     "numTrinceeDrenanti": 0,
+     "flgUsoEnergetico": "SI",
+     "flgUsoRiqualifEnerg": "NO",
+     "flgUsoProduzione": "NO",
+     "flgUsoLavagInerti": "NO",
+     "flgUsoZootecnico": "NO",
+     "flgUsoPiscicolo": "NO",
+     "flgUsoPotabile": "NO",
+     "flgUsoDomestico": "NO",
+     "flgUsoCivile": "NO",
+     "flgUsoAgricolo": "NO",
+     "elencoUsiLegge": "energetico",
+     "flgMisuratore": null,
+     "elencoUsiEffettivi": null,
+     "idoggtipoDeriv": "964_28",
+     "titolareDerivazione": {
+      "@dataType": "TitolareDerivazione",
+      "idTitolareDerivazione": "964_5_32061",
+      "idDerivazione": 964,
+      "idTipoTitolare": 5,
+      "idTitolare": 32061,
+      "desTipoSoggetto": null,
+      "denomTitDeriv": "",
+      "cfTitDeriv": null,
+      "pivaTitDeriv": null,
+      "provinciaTitDeriv": null,
+      "comuneTitDeriv": null,
+      "indirizzoTitDeriv": null,
+      "telefonoTitDeriv": null
+     },
+     "usiDerivazione": [
+      {
+       "idUsoTipousoDerivazione": "3084_1_964",
+       "idUsoTipouso": "3084_1",
+       "idDerivazioneUso": 964,
+       "idUso": 3084,
+       "idTipoUso": 1,
+       "desTipoUso": "energetico",
+       "codiceRilievoUso": "TO01009UID001",
+       "denominazioneUso": "",
+       "codiceSiraUso": null,
+       "elencoUsiUsiEffettivi": null,
+       "portataMediaUso": 140,
+       "volumeMaxAnnuoUso": 4415040,
+       "periodiUtilizzoUsi": [
+        {
+         "idPeriodoUso": "3084_1_18289",
+         "idPeriodoUtilizzo": 18289,
+         "idUsoTipouso": "3084_1",
+         "idUso": 3084,
+         "idTipoUso": 1,
+         "inizioPeriodoUso": "1/1",
+         "finePeriodoUso": "31/12",
+         "qMaxPeriodoUso": 250,
+         "qMedPeriodoUso": 140
+        }
+       ],
+       "datiSpecificiUsoDerivazione": {
+        "@dataType": "DatiSpecificiUsoDerivazione",
+        "idDatiSpecifUso": "3084_1",
+        "idUso": 3084,
+        "idTipoUso": 1,
+        "idCollocEnerg": 0,
+        "desCollocEnerg": null,
+        "potenzaNmaEner": 491.2
+       }
+      }
+     ],
+     "derivazioniCaptazioni": [
+      {
+       "idDerivCapt": "964_5492",
+       "idDerivazione": 964,
+       "idOperaCapt": 5492
+      }
+     ],
+     "oggettoAssociatoDerivazione": [
+      {
+       "identificativo": "297_22_964_28",
+       "idOggetto": 297,
+       "idTipoOggetto": 22,
+       "desTipoOggetto": "Restituzione",
+       "nomeWFS": "restituzione#decsiraogc_derivazioni:idRestituzione",
+       "idStatoOggetto": 102,
+       "idDerivazione": 964,
+       "codiceRilRestColl": "TO01009PTF001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "964_28"
+      },
+      {
+       "identificativo": "5310_16_964_28",
+       "idOggetto": 5310,
+       "idTipoOggetto": 16,
+       "desTipoOggetto": "Serbatoio di accumulo",
+       "nomeWFS": "serbatoio#decsiraogc_derivazioni:idSerbatoio",
+       "idStatoOggetto": 102,
+       "idDerivazione": 964,
+       "codiceRilSerbColl": "TO01009VSA001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "964_28"
+      },
+      {
+       "identificativo": "5492_24_964_28",
+       "idOggetto": 5492,
+       "idTipoOggetto": 24,
+       "desTipoOggetto": "Sorgente",
+       "nomeWFS": "sorgente#decsiraogc_operecaptazione:idSorgente",
+       "idStatoOggetto": 102,
+       "codiceRocCaptColl": "TOS10142",
+       "denomCaptColl": "",
+       "codiceRilCaptColl": "TO01009SRG001",
+       "idDerivazione": 964,
+       "codiceRilDerColl": "TO01009",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "964_28"
+      },
+      {
+       "identificativo": "913307_94_964_28",
+       "idOggetto": 913307,
+       "idTipoOggetto": 94,
+       "desTipoOggetto": "Impianto autorizzato",
+       "nomeWFS": "impianto#decsiraogc_impianti:codiceSira",
+       "idStatoOggetto": 9,
+       "idDerivazione": 964,
+       "codSiraStabColl": 913307,
+       "nomeStabColl": "",
+       "comuneStabColl": "BALME",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "964_28"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_derivazione.2861",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      419278.15796405,
+      4948492.40184454
+     ]
+    },
+    "properties": {
+     "@featureType": "Derivazione",
+     "idDerivazione": 2861,
+     "codiceRilievoDeriv": "CN00406",
+     "fkIstanza": 10701,
+     "fkAttivita": 102,
+     "codiceUtenza": null,
+     "dataDecorrenzaConcessione": null,
+     "portataMaxDeriv": 1250,
+     "flgSovracanone": null,
+     "flgRivieraschi": null,
+     "flgBIM": "N.D.",
+     "flgUsoPromiscuo": null,
+     "fkTipoDeriv": 0,
+     "desTipoDeriv": "Non definito",
+     "fkStatoPraticaDeriv": 1,
+     "desStatoPraticaDeriv": null,
+     "fkStato": 9,
+     "desStatoDeriv": "AUTORIZZATA",
+     "desStatoAutorizzazione": null,
+     "fkAutoritaCompetente": 3,
+     "desAutoritaCompetente": "Provincia di Cuneo",
+     "classificazionePraticaDeriv": null,
+     "numProvv": null,
+     "dataAutorizProvv": null,
+     "dataScadenzaProvv": null,
+     "portataMedDeriv": 1200,
+     "numPrese": 1,
+     "numPozzi": 0,
+     "numSorgenti": 0,
+     "numFontanili": 0,
+     "numTrinceeDrenanti": 0,
+     "flgUsoEnergetico": "SI",
+     "flgUsoRiqualifEnerg": "NO",
+     "flgUsoProduzione": "NO",
+     "flgUsoLavagInerti": "NO",
+     "flgUsoZootecnico": "NO",
+     "flgUsoPiscicolo": "NO",
+     "flgUsoPotabile": "NO",
+     "flgUsoDomestico": "NO",
+     "flgUsoCivile": "NO",
+     "flgUsoAgricolo": "NO",
+     "elencoUsiLegge": "energetico",
+     "flgMisuratore": null,
+     "elencoUsiEffettivi": null,
+     "idoggtipoDeriv": "2861_28",
+     "titolareDerivazione": {
+      "@dataType": "TitolareDerivazione",
+      "idTitolareDerivazione": "2861_5_32208",
+      "idDerivazione": 2861,
+      "idTipoTitolare": 5,
+      "idTitolare": 32208,
+      "desTipoSoggetto": null,
+      "denomTitDeriv": "",
+      "cfTitDeriv": null,
+      "pivaTitDeriv": null,
+      "provinciaTitDeriv": null,
+      "comuneTitDeriv": null,
+      "indirizzoTitDeriv": null,
+      "telefonoTitDeriv": null
+     },
+     "usiDerivazione": [
+      {
+       "idUsoTipousoDerivazione": "3338_1_2861",
+       "idUsoTipouso": "3338_1",
+       "idDerivazioneUso": 2861,
+       "idUso": 3338,
+       "idTipoUso": 1,
+       "desTipoUso": "energetico",
+       "codiceRilievoUso": "CN00406UID001",
+       "denominazioneUso": "",
+       "codiceSiraUso": null,
+       "elencoUsiUsiEffettivi": null,
+       "portataMediaUso": 1200,
+       "periodiUtilizzoUsi": [
+        {
+         "idPeriodoUso": "3338_1_18539",
+         "idPeriodoUtilizzo": 18539,
+         "idUsoTipouso": "3338_1",
+         "idUso": 3338,
+         "idTipoUso": 1,
+         "inizioPeriodoUso": "1/1",
+         "finePeriodoUso": "31/12",
+         "qMaxPeriodoUso": 1250,
+         "qMedPeriodoUso": 1200
+        }
+       ],
+       "datiSpecificiUsoDerivazione": {
+        "@dataType": "DatiSpecificiUsoDerivazione",
+        "idDatiSpecifUso": "3338_1",
+        "idUso": 3338,
+        "idTipoUso": 1,
+        "idCollocEnerg": 0,
+        "desCollocEnerg": null,
+        "potenzaNmaEner": 49.02
+       }
+      }
+     ],
+     "derivazioniCaptazioni": [
+      {
+       "idDerivCapt": "2861_2538",
+       "idDerivazione": 2861,
+       "idOperaCapt": 2538,
+       "denomCidrsupPresa": "S.N."
+      }
+     ],
+     "oggettoAssociatoDerivazione": [
+      {
+       "identificativo": "2538_23_2861_28",
+       "idOggetto": 2538,
+       "idTipoOggetto": 23,
+       "desTipoOggetto": "Presa",
+       "nomeWFS": "presa#decsiraogc_operecaptazione:idPresa",
+       "idStatoOggetto": 102,
+       "codiceRocCaptColl": "CNA10515",
+       "codiceRilCaptColl": "CN00406PRC001",
+       "idDerivazione": 2861,
+       "codiceRilDerColl": "CN00406",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "2861_28"
+      },
+      {
+       "identificativo": "5028_16_2861_28",
+       "idOggetto": 5028,
+       "idTipoOggetto": 16,
+       "desTipoOggetto": "Serbatoio di accumulo",
+       "nomeWFS": "serbatoio#decsiraogc_derivazioni:idSerbatoio",
+       "idStatoOggetto": 102,
+       "idDerivazione": 2861,
+       "codiceRilSerbColl": "CN00406VSA001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "2861_28"
+      },
+      {
+       "identificativo": "759_22_2861_28",
+       "idOggetto": 759,
+       "idTipoOggetto": 22,
+       "desTipoOggetto": "Restituzione",
+       "nomeWFS": "restituzione#decsiraogc_derivazioni:idRestituzione",
+       "idStatoOggetto": 102,
+       "idDerivazione": 2861,
+       "codiceRilRestColl": "CN00406PTF001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "2861_28"
+      },
+      {
+       "identificativo": "913661_94_2861_28",
+       "idOggetto": 913661,
+       "idTipoOggetto": 94,
+       "desTipoOggetto": "Impianto autorizzato",
+       "nomeWFS": "impianto#decsiraogc_impianti:codiceSira",
+       "idStatoOggetto": 9,
+       "idDerivazione": 2861,
+       "codSiraStabColl": 913661,
+       "nomeStabColl": "",
+       "comuneStabColl": "RODDI",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "2861_28"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_derivazione.323983",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      426441.98182008,
+      5047027.18539214
+     ]
+    },
+    "properties": {
+     "@featureType": "Derivazione",
+     "idDerivazione": 323983,
+     "codiceRilievoDeriv": "BI01165",
+     "fkIstanza": 13540,
+     "fkAttivita": 102,
+     "codiceUtenza": null,
+     "dataDecorrenzaConcessione": null,
+     "portataMaxDeriv": 1600,
+     "portataTotRestitDeriv": 711.72,
+     "flgSovracanone": null,
+     "flgRivieraschi": null,
+     "flgBIM": "NO",
+     "flgUsoPromiscuo": null,
+     "noteDerivazione": null,
+     "fkTipoDeriv": 2,
+     "desTipoDeriv": "PICCOLA",
+     "fkStatoPraticaDeriv": 1,
+     "desStatoPraticaDeriv": null,
+     "fkStato": 9,
+     "desStatoDeriv": "AUTORIZZATA",
+     "desStatoAutorizzazione": null,
+     "fkAutoritaCompetente": 8,
+     "desAutoritaCompetente": "Provincia di Biella",
+     "classificazionePraticaDeriv": null,
+     "numProvv": null,
+     "dataAutorizProvv": null,
+     "dataScadenzaProvv": null,
+     "portataMedDeriv": 711.72,
+     "numPrese": 1,
+     "numPozzi": 0,
+     "numSorgenti": 0,
+     "numFontanili": 0,
+     "numTrinceeDrenanti": 0,
+     "flgUsoEnergetico": "SI",
+     "flgUsoRiqualifEnerg": "NO",
+     "flgUsoProduzione": "NO",
+     "flgUsoLavagInerti": "NO",
+     "flgUsoZootecnico": "NO",
+     "flgUsoPiscicolo": "NO",
+     "flgUsoPotabile": "NO",
+     "flgUsoDomestico": "NO",
+     "flgUsoCivile": "NO",
+     "flgUsoAgricolo": "NO",
+     "elencoUsiLegge": "energetico",
+     "flgMisuratore": null,
+     "idoggtipoDeriv": "323983_28",
+     "titolareDerivazione": {
+      "@dataType": "TitolareDerivazione",
+      "idTitolareDerivazione": "323983_5_33174",
+      "idDerivazione": 323983,
+      "idTipoTitolare": 5,
+      "idTitolare": 33174,
+      "desTipoSoggetto": null,
+      "denomTitDeriv": "",
+      "cfTitDeriv": null,
+      "pivaTitDeriv": null,
+      "provinciaTitDeriv": null,
+      "comuneTitDeriv": null,
+      "indirizzoTitDeriv": null,
+      "telefonoTitDeriv": null
+     },
+     "usiDerivazione": [
+      {
+       "idUsoTipousoDerivazione": "3817_1_323983",
+       "idUsoTipouso": "3817_1",
+       "idDerivazioneUso": 323983,
+       "idUso": 3817,
+       "idTipoUso": 1,
+       "desTipoUso": "energetico",
+       "codiceRilievoUso": "BI01165CNT001",
+       "denominazioneUso": "",
+       "codiceSiraUso": null,
+       "datiSpecificiUsoDerivazione": {
+        "@dataType": "DatiSpecificiUsoDerivazione",
+        "idDatiSpecifUso": "3817_1",
+        "idUso": 3817,
+        "idTipoUso": 1,
+        "idCollocEnerg": 0,
+        "desCollocEnerg": null
+       }
+      },
+      {
+       "idUsoTipousoDerivazione": "3818_1_323983",
+       "idUsoTipouso": "3818_1",
+       "idDerivazioneUso": 323983,
+       "idUso": 3818,
+       "idTipoUso": 1,
+       "desTipoUso": "energetico",
+       "codiceRilievoUso": "BI01165CNT002",
+       "denominazioneUso": "",
+       "codiceSiraUso": null,
+       "datiSpecificiUsoDerivazione": {
+        "@dataType": "DatiSpecificiUsoDerivazione",
+        "idDatiSpecifUso": "3818_1",
+        "idUso": 3818,
+        "idTipoUso": 1,
+        "idCollocEnerg": 0,
+        "desCollocEnerg": null
+       }
+      }
+     ],
+     "derivazioniCaptazioni": [
+      {
+       "idDerivCapt": "323983_4865",
+       "idDerivazione": 323983,
+       "idOperaCapt": 4865,
+       "denomCidrsupPresa": "CERVO"
+      }
+     ],
+     "oggettoAssociatoDerivazione": [
+      {
+       "identificativo": "1279_22_323983_28",
+       "idOggetto": 1279,
+       "idTipoOggetto": 22,
+       "desTipoOggetto": "Restituzione",
+       "nomeWFS": "restituzione#decsiraogc_derivazioni:idRestituzione",
+       "idStatoOggetto": 102,
+       "idDerivazione": 323983,
+       "codiceRilRestColl": "BI01165RST001",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "323983_28"
+      },
+      {
+       "identificativo": "28248_94_323983_28",
+       "idOggetto": 28248,
+       "idTipoOggetto": 94,
+       "desTipoOggetto": "Impianto autorizzato",
+       "nomeWFS": "impianto#decsiraogc_impianti:codiceSira",
+       "idStatoOggetto": 9,
+       "idDerivazione": 323983,
+       "codSiraStabColl": 28248,
+       "nomeStabColl": "",
+       "comuneStabColl": "BIELLA",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "323983_28"
+      },
+      {
+       "identificativo": "4865_23_323983_28",
+       "idOggetto": 4865,
+       "idTipoOggetto": 23,
+       "desTipoOggetto": "Presa",
+       "nomeWFS": "presa#decsiraogc_operecaptazione:idPresa",
+       "idStatoOggetto": 102,
+       "codiceRocCaptColl": "BIA2119",
+       "denomCaptColl": "",
+       "codiceRilCaptColl": "BI01165PRN001",
+       "idDerivazione": 323983,
+       "codiceRilDerColl": "BI01165",
+       "tipoAlberatura": "Derivazione",
+       "idoggtipoprinc": "323983_28"
+      }
+     ]
+    }
+   }
+  ],
+  "totalFeatures": 7,
+  "numberMatched": 7,
+  "numberReturned": 7,
+  "timeStamp": "2026-12-20T10:16:47.319Z",
+  "crs": {
+   "type": "name",
+   "properties": {
+    "name": "urn:ogc:def:crs:EPSG::32632"
+   }
+  }
+ },
+ "prese": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "id_presa.2",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      484670.60758453,
+      5032788.82084338
+     ]
+    },
+    "properties": {
+     "@featureType": "Presa",
+     "idPresa": 2,
+     "codAssolutoPresa": 100001,
+     "codiceRilievoPresa": "NO00003PRN001",
+     "codiceROCPresa": "NOA00011",
+     "denomCidrsupPresa": null,
+     "denominazionePresa": "",
+     "denomAcquedPresa": null,
+     "denomImpAcqPresa": null,
+     "desComunePresa": "Trecate",
+     "desModulazionePresa": "Non definito",
+     "desProvinciaPresa": "NOVARA",
+     "desSpondaPresa": "dx",
+     "desSpondaScalaPresa": null,
+     "desStatoPresa": "AUTORIZZATO",
+     "desStatoEserPresa": "IN USO",
+     "desTipoSbarrPresa": null,
+     "desTipoScalaPresa": null,
+     "elencoDerivCodrilPresa": null,
+     "elencoDerivCodutenzaPresa": null,
+     "elencoDerivNclasPratPresa": null,
+     "fkComunePresa": 633,
+     "fkModulazionePresa": 0,
+     "fkCidrsupPresa": 1204,
+     "fkSpondaPresa": 1,
+     "fkSpondaScalaPresa": 0,
+     "fkStatoPresa": 102,
+     "fkStatoEserPresa": 1,
+     "fkTipoSbarrPresa": 2,
+     "fkTipoScalaPresa": 0,
+     "flgCaptSubalveoPresa": null,
+     "flgDaCanalePresa": null,
+     "flgDerogaDMVPresa": null,
+     "flgDispositiviPresa": null,
+     "flgDMVPresa": "N.D.",
+     "flgGalleriaFiltrPresa": null,
+     "flgMisuratorePresa": null,
+     "flgObblighiIttPresa": null,
+     "flgScalaPresa": null,
+     "istatComunePresa": "003149",
+     "volMaxConcPresa": 946080000,
+     "ulterioriObblighiPresa": null,
+     "specieItticheIttichePresa": null,
+     "siglaProvinciaPresa": "NO",
+     "progAstaPresa": null,
+     "qMaxDerivPresa": 41700,
+     "qMedDerivPresa": 30000,
+     "idoggtipoPresa": "2_23",
+     "tipoPresa": 1,
+     "desTipoPresa": "da corpo idrico naturale",
+     "flgUsoPotabilePresa": "NO",
+     "prelievoPerUtenzaPresa": [
+      {
+       "idPrelievoUtenzaCaptazione": "2_7_2",
+       "idOperaCapt": 2,
+       "idDerivazione": 7,
+       "idPeriodoPrelievo": 2,
+       "codAssoluto": 100001,
+       "codiceRilievoDeriv": null,
+       "desStatoDeriv": null,
+       "desStatoOpera": "AUTORIZZATO",
+       "deTipoOggetto": "Presa",
+       "fkStatoDeriv": 9,
+       "fkStatoOpera": 102,
+       "fkTipoOggetto": 23,
+       "periodoPrelievoA": null,
+       "periodoPrelievoDa": null
+      }
+     ],
+     "presaDerivazione": [
+      {
+       "idDerivCapt": "7_2",
+       "idDerivazione": 7,
+       "idPresa": 2,
+       "classificazionePratica": null,
+       "codiceRilievoDeriv": "NO00003",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoPresa": [
+      {
+       "identificativo": "7_28_2_23",
+       "idPresa": 2,
+       "idOggetto": 7,
+       "idTipoOggetto": 28,
+       "desTipoOggetto": "Derivazione",
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "idStatoOggetto": 9,
+       "codiceRilDerColl": "NO00003",
+       "tipoAlberatura": "Presa",
+       "idoggtipoprinc": "2_23"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_presa.5",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      474504.0735805,
+      5056060.41367547
+     ]
+    },
+    "properties": {
+     "@featureType": "Presa",
+     "idPresa": 5,
+     "codAssolutoPresa": 100004,
+     "codiceRilievoPresa": "NO00018PRN001",
+     "codiceROCPresa": "NOA00010",
+     "denomCidrsupPresa": null,
+     "denominazionePresa": "",
+     "denomAcquedPresa": null,
+     "denomImpAcqPresa": null,
+     "desComunePresa": "Varallo Pombia",
+     "desModulazionePresa": "Non definito",
+     "desProvinciaPresa": "NOVARA",
+     "desSpondaPresa": "dx",
+     "desSpondaScalaPresa": null,
+     "desStatoPresa": "AUTORIZZATO",
+     "desStatoEserPresa": "IN USO",
+     "desTipoSbarrPresa": null,
+     "desTipoScalaPresa": null,
+     "elencoDerivCodrilPresa": null,
+     "elencoDerivCodutenzaPresa": null,
+     "elencoDerivNclasPratPresa": null,
+     "fkComunePresa": 638,
+     "fkModulazionePresa": 0,
+     "fkCidrsupPresa": 1204,
+     "fkSpondaPresa": 1,
+     "fkSpondaScalaPresa": 0,
+     "fkStatoPresa": 102,
+     "fkStatoEserPresa": 1,
+     "fkTipoSbarrPresa": 2,
+     "fkTipoScalaPresa": 0,
+     "flgCaptSubalveoPresa": null,
+     "flgDaCanalePresa": null,
+     "flgDerogaDMVPresa": null,
+     "flgDispositiviPresa": null,
+     "flgDMVPresa": "N.D.",
+     "flgGalleriaFiltrPresa": null,
+     "flgMisuratorePresa": null,
+     "flgObblighiIttPresa": null,
+     "flgScalaPresa": null,
+     "istatComunePresa": "003154",
+     "localitaPresa": "MAGLIO",
+     "volMaxConcPresa": 155520000,
+     "ulterioriObblighiPresa": null,
+     "specieItticheIttichePresa": null,
+     "siglaProvinciaPresa": "NO",
+     "progAstaPresa": null,
+     "qMedDerivPresa": 5000,
+     "idoggtipoPresa": "5_23",
+     "tipoPresa": 1,
+     "desTipoPresa": "da corpo idrico naturale",
+     "flgUsoPotabilePresa": "NO",
+     "prelievoPerUtenzaPresa": [
+      {
+       "idPrelievoUtenzaCaptazione": "5_18_5",
+       "idOperaCapt": 5,
+       "idDerivazione": 18,
+       "idPeriodoPrelievo": 5,
+       "codAssoluto": 100004,
+       "codiceRilievoDeriv": null,
+       "desStatoDeriv": null,
+       "desStatoOpera": "AUTORIZZATO",
+       "deTipoOggetto": "Presa",
+       "fkStatoDeriv": 9,
+       "fkStatoOpera": 102,
+       "fkTipoOggetto": 23,
+       "periodoPrelievoA": null,
+       "periodoPrelievoDa": null
+      }
+     ],
+     "presaDerivazione": [
+      {
+       "idDerivCapt": "18_5",
+       "idDerivazione": 18,
+       "idPresa": 5,
+       "classificazionePratica": null,
+       "codiceRilievoDeriv": "NO00018",
+       "flgUsoAgricolo": "SI",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoPresa": [
+      {
+       "identificativo": "1_29_5_23",
+       "idPresa": 5,
+       "idOggetto": 1,
+       "idTipoOggetto": 29,
+       "desTipoOggetto": "Misuratore",
+       "nomeWFS": "misuratore#decsiraogc_derivazioni:idMisuratore",
+       "idStatoOggetto": 102,
+       "codiceRilMisuColl": "NO00018MIS001",
+       "matricolaMisuColl": "OLEG255171",
+       "tipoAlberatura": "Presa",
+       "idoggtipoprinc": "5_23"
+      },
+      {
+       "identificativo": "18_28_5_23",
+       "idPresa": 5,
+       "idOggetto": 18,
+       "idTipoOggetto": 28,
+       "desTipoOggetto": "Derivazione",
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "idStatoOggetto": 9,
+       "codiceRilDerColl": "NO00018",
+       "tipoAlberatura": "Presa",
+       "idoggtipoprinc": "5_23"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_presa.281",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      436679.06257791,
+      5107637.08796488
+     ]
+    },
+    "properties": {
+     "@featureType": "Presa",
+     "idPresa": 281,
+     "codAssolutoPresa": 100276,
+     "codiceRilievoPresa": "VB00123PRC001",
+     "denomCidrsupPresa": null,
+     "denominazionePresa": "",
+     "denomAcquedPresa": null,
+     "denomImpAcqPresa": null,
+     "desComunePresa": "Bognanco",
+     "desModulazionePresa": "Non definito",
+     "desProvinciaPresa": "VERBANO-CUSIO-OSSOLA",
+     "desSpondaPresa": "Non definito",
+     "desSpondaScalaPresa": null,
+     "desStatoPresa": "AUTORIZZATO",
+     "desStatoEserPresa": "IN USO",
+     "desTipoSbarrPresa": null,
+     "desTipoScalaPresa": null,
+     "elencoDerivCodrilPresa": null,
+     "elencoDerivCodutenzaPresa": null,
+     "elencoDerivNclasPratPresa": null,
+     "fkComunePresa": 504,
+     "fkModulazionePresa": 0,
+     "fkCidrsupPresa": 0,
+     "fkSpondaPresa": 0,
+     "fkSpondaScalaPresa": 0,
+     "fkStatoPresa": 102,
+     "fkStatoEserPresa": 1,
+     "fkTipoSbarrPresa": 0,
+     "fkTipoScalaPresa": 0,
+     "flgCaptSubalveoPresa": null,
+     "flgDaCanalePresa": null,
+     "flgDerogaDMVPresa": null,
+     "flgDispositiviPresa": null,
+     "flgDMVPresa": "NO",
+     "flgGalleriaFiltrPresa": null,
+     "flgMisuratorePresa": null,
+     "flgObblighiIttPresa": null,
+     "flgScalaPresa": null,
+     "istatComunePresa": "103012",
+     "ulterioriObblighiPresa": null,
+     "specieItticheIttichePresa": null,
+     "siglaProvinciaPresa": "VB",
+     "idoggtipoPresa": "281_23",
+     "tipoPresa": 2,
+     "desTipoPresa": "da corpo idrico artificiale",
+     "flgUsoPotabilePresa": "NO",
+     "prelievoPerUtenzaPresa": [
+      {
+       "idPrelievoUtenzaCaptazione": "281_288_256",
+       "idOperaCapt": 281,
+       "idDerivazione": 288,
+       "idPeriodoPrelievo": 256,
+       "codAssoluto": 100276,
+       "codiceRilievoDeriv": null,
+       "desStatoDeriv": null,
+       "desStatoOpera": "AUTORIZZATO",
+       "deTipoOggetto": "Presa",
+       "fkStatoDeriv": 9,
+       "fkStatoOpera": 102,
+       "fkTipoOggetto": 23,
+       "periodoPrelievoA": null,
+       "periodoPrelievoDa": null
+      }
+     ],
+     "presaDerivazione": [
+      {
+       "idDerivCapt": "288_281",
+       "idDerivazione": 288,
+       "idPresa": 281,
+       "classificazionePratica": null,
+       "codiceRilievoDeriv": "VB00123",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoPresa": [
+      {
+       "identificativo": "288_28_281_23",
+       "idPresa": 281,
+       "idOggetto": 288,
+       "idTipoOggetto": 28,
+       "desTipoOggetto": "Derivazione",
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "idStatoOggetto": 9,
+       "codiceRilDerColl": "VB00123",
+       "tipoAlberatura": "Presa",
+       "idoggtipoprinc": "281_23"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_presa.282",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      436644.98734751,
+      5107605.59156668
+     ]
+    },
+    "properties": {
+     "@featureType": "Presa",
+     "idPresa": 282,
+     "codAssolutoPresa": 100277,
+     "codiceRilievoPresa": "VB00123PRN001",
+     "codiceROCPresa": "VB-A-00220",
+     "denomCidrsupPresa": null,
+     "denominazionePresa": "",
+     "denomAcquedPresa": null,
+     "denomImpAcqPresa": null,
+     "desComunePresa": "Bognanco",
+     "desModulazionePresa": "Non definito",
+     "desProvinciaPresa": "VERBANO-CUSIO-OSSOLA",
+     "desSpondaPresa": "Non definito",
+     "desSpondaScalaPresa": null,
+     "desStatoPresa": "AUTORIZZATO",
+     "desStatoEserPresa": "IN USO",
+     "desTipoSbarrPresa": null,
+     "desTipoScalaPresa": null,
+     "elencoDerivCodrilPresa": null,
+     "elencoDerivCodutenzaPresa": null,
+     "elencoDerivNclasPratPresa": null,
+     "fkComunePresa": 504,
+     "fkModulazionePresa": 0,
+     "fkCidrsupPresa": 1550,
+     "fkSpondaPresa": 0,
+     "fkSpondaScalaPresa": 0,
+     "fkStatoPresa": 102,
+     "fkStatoEserPresa": 1,
+     "fkTipoSbarrPresa": 3,
+     "fkTipoScalaPresa": 0,
+     "flgCaptSubalveoPresa": null,
+     "flgDaCanalePresa": null,
+     "flgDerogaDMVPresa": null,
+     "flgDispositiviPresa": null,
+     "flgDMVPresa": "SI",
+     "flgGalleriaFiltrPresa": null,
+     "flgMisuratorePresa": null,
+     "flgObblighiIttPresa": null,
+     "flgScalaPresa": null,
+     "istatComunePresa": "103012",
+     "localitaPresa": "PICCIOLA",
+     "ulterioriObblighiPresa": null,
+     "specieItticheIttichePresa": null,
+     "siglaProvinciaPresa": "VB",
+     "progAstaPresa": null,
+     "idoggtipoPresa": "282_23",
+     "tipoPresa": 1,
+     "desTipoPresa": "da corpo idrico naturale",
+     "flgUsoPotabilePresa": "NO",
+     "presaDMV": [
+      {
+       "idPresaPeriodoDMV": "282_89",
+       "idPresaDMVPresa": 282,
+       "idPeriodoDMVPresa": 89,
+       "inizioPeriodoDMVPresa": "1/1",
+       "finePeriodoDMVPresa": "31/12",
+       "portataPeriodoDMVPresa": 184
+      }
+     ],
+     "prelievoPerUtenzaPresa": [
+      {
+       "idPrelievoUtenzaCaptazione": "282_288_257",
+       "idOperaCapt": 282,
+       "idDerivazione": 288,
+       "idPeriodoPrelievo": 257,
+       "codAssoluto": 100277,
+       "codiceRilievoDeriv": null,
+       "desStatoDeriv": null,
+       "desStatoOpera": "AUTORIZZATO",
+       "deTipoOggetto": "Presa",
+       "fkStatoDeriv": 9,
+       "fkStatoOpera": 102,
+       "fkTipoOggetto": 23,
+       "periodoPrelievoA": null,
+       "periodoPrelievoDa": null
+      }
+     ],
+     "presaDerivazione": [
+      {
+       "idDerivCapt": "288_282",
+       "idDerivazione": 288,
+       "idPresa": 282,
+       "classificazionePratica": null,
+       "codiceRilievoDeriv": "VB00123",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoPresa": [
+      {
+       "identificativo": "288_28_282_23",
+       "idPresa": 282,
+       "idOggetto": 288,
+       "idTipoOggetto": 28,
+       "desTipoOggetto": "Derivazione",
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "idStatoOggetto": 9,
+       "codiceRilDerColl": "VB00123",
+       "tipoAlberatura": "Presa",
+       "idoggtipoprinc": "282_23"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_presa.2538",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      419270.83803239,
+      4948488.24797453
+     ]
+    },
+    "properties": {
+     "@featureType": "Presa",
+     "idPresa": 2538,
+     "codAssolutoPresa": 102520,
+     "codiceRilievoPresa": "CN00406PRC001",
+     "codiceROCPresa": "CNA10515",
+     "denomCidrsupPresa": null,
+     "denomAcquedPresa": null,
+     "denomImpAcqPresa": null,
+     "desComunePresa": "Roddi",
+     "desModulazionePresa": "Non definito",
+     "desProvinciaPresa": "CUNEO",
+     "desSpondaPresa": "Non definito",
+     "desSpondaScalaPresa": null,
+     "desStatoPresa": "AUTORIZZATO",
+     "desStatoEserPresa": "IN USO",
+     "desTipoSbarrPresa": null,
+     "desTipoScalaPresa": null,
+     "elencoDerivCodrilPresa": null,
+     "elencoDerivCodutenzaPresa": null,
+     "elencoDerivNclasPratPresa": null,
+     "fkComunePresa": 843,
+     "fkModulazionePresa": 0,
+     "fkCidrsupPresa": 27361,
+     "fkSpondaPresa": 0,
+     "fkSpondaScalaPresa": 0,
+     "fkStatoPresa": 102,
+     "fkStatoEserPresa": 1,
+     "fkTipoSbarrPresa": 0,
+     "fkTipoScalaPresa": 0,
+     "flgCaptSubalveoPresa": null,
+     "flgDaCanalePresa": null,
+     "flgDerogaDMVPresa": null,
+     "flgDispositiviPresa": null,
+     "flgDMVPresa": "NO",
+     "flgGalleriaFiltrPresa": null,
+     "flgMisuratorePresa": null,
+     "flgObblighiIttPresa": null,
+     "flgScalaPresa": null,
+     "istatComunePresa": "004194",
+     "localitaPresa": "MOLINO DI RODDI",
+     "ulterioriObblighiPresa": null,
+     "specieItticheIttichePresa": null,
+     "siglaProvinciaPresa": "CN",
+     "qMaxDerivPresa": 1250,
+     "qMedDerivPresa": 1200,
+     "idoggtipoPresa": "2538_23",
+     "tipoPresa": 2,
+     "desTipoPresa": "da corpo idrico artificiale",
+     "flgUsoPotabilePresa": "NO",
+     "prelievoPerUtenzaPresa": [
+      {
+       "idPrelievoUtenzaCaptazione": "2538_2861_2000",
+       "idOperaCapt": 2538,
+       "idDerivazione": 2861,
+       "idPeriodoPrelievo": 2000,
+       "codAssoluto": 102520,
+       "codiceRilievoDeriv": null,
+       "desStatoDeriv": null,
+       "desStatoOpera": "AUTORIZZATO",
+       "deTipoOggetto": "Presa",
+       "fkStatoDeriv": 9,
+       "fkStatoOpera": 102,
+       "fkTipoOggetto": 23,
+       "periodoPrelievoA": null,
+       "periodoPrelievoDa": null
+      }
+     ],
+     "presaDerivazione": [
+      {
+       "idDerivCapt": "2861_2538",
+       "idDerivazione": 2861,
+       "idPresa": 2538,
+       "classificazionePratica": null,
+       "codiceRilievoDeriv": "CN00406",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoPresa": [
+      {
+       "identificativo": "2861_28_2538_23",
+       "idPresa": 2538,
+       "idOggetto": 2861,
+       "idTipoOggetto": 28,
+       "desTipoOggetto": "Derivazione",
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "idStatoOggetto": 9,
+       "codiceRilDerColl": "CN00406",
+       "tipoAlberatura": "Presa",
+       "idoggtipoprinc": "2538_23"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_presa.4865",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      426070.27212075,
+      5047346.80156319
+     ]
+    },
+    "properties": {
+     "@featureType": "Presa",
+     "idPresa": 4865,
+     "codAssolutoPresa": 104800,
+     "codiceRilievoPresa": "BI01165PRN001",
+     "codiceROCPresa": "BIA2119",
+     "denomCidrsupPresa": null,
+     "denominazionePresa": "",
+     "denomAcquedPresa": null,
+     "denomImpAcqPresa": null,
+     "desComunePresa": "BIELLA",
+     "desModulazionePresa": "Non definito",
+     "desProvinciaPresa": "BIELLA",
+     "desSpondaPresa": "sx",
+     "desSpondaScalaPresa": null,
+     "desStatoPresa": "AUTORIZZATO",
+     "desStatoEserPresa": "Non definito",
+     "desTipoSbarrPresa": null,
+     "desTipoScalaPresa": null,
+     "elencoDerivCodrilPresa": null,
+     "elencoDerivCodutenzaPresa": null,
+     "elencoDerivNclasPratPresa": null,
+     "fkComunePresa": 327,
+     "fkModulazionePresa": 0,
+     "fkCidrsupPresa": 1105,
+     "fkSpondaPresa": 2,
+     "fkSpondaScalaPresa": 0,
+     "fkStatoPresa": 102,
+     "fkStatoEserPresa": 0,
+     "fkTipoSbarrPresa": 4,
+     "fkTipoScalaPresa": 0,
+     "flgCaptSubalveoPresa": null,
+     "flgDaCanalePresa": null,
+     "flgDerogaDMVPresa": null,
+     "flgDispositiviPresa": null,
+     "flgDMVPresa": "SI",
+     "flgGalleriaFiltrPresa": null,
+     "flgMisuratorePresa": null,
+     "flgObblighiIttPresa": null,
+     "flgScalaPresa": null,
+     "istatComunePresa": "096004",
+     "localitaPresa": "PONTE DELLA MADDALENA",
+     "ulterioriObblighiPresa": null,
+     "specieItticheIttichePresa": null,
+     "siglaProvinciaPresa": "BI",
+     "progAstaPresa": null,
+     "qMaxDerivPresa": 1600,
+     "qMedDerivPresa": 711,
+     "altezzaPresa": null,
+     "idoggtipoPresa": "4865_23",
+     "tipoPresa": 1,
+     "desTipoPresa": "da corpo idrico naturale",
+     "flgUsoPotabilePresa": "NO",
+     "presaDMV": [
+      {
+       "idPresaPeriodoDMV": "4865_1474",
+       "idPresaDMVPresa": 4865,
+       "idPeriodoDMVPresa": 1474,
+       "inizioPeriodoDMVPresa": "1/1",
+       "finePeriodoDMVPresa": "31/12",
+       "portataPeriodoDMVPresa": 720
+      }
+     ],
+     "presaDerivazione": [
+      {
+       "idDerivCapt": "323983_4865",
+       "idDerivazione": 323983,
+       "idPresa": 4865,
+       "classificazionePratica": null,
+       "codiceRilievoDeriv": "BI01165",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoPresa": [
+      {
+       "identificativo": "302204_29_4865_23",
+       "idPresa": 4865,
+       "idOggetto": 302204,
+       "idTipoOggetto": 29,
+       "desTipoOggetto": "Misuratore",
+       "nomeWFS": "misuratore#decsiraogc_derivazioni:idMisuratore",
+       "idStatoOggetto": 102,
+       "codiceRilMisuColl": "BI01165MSR001",
+       "tipoAlberatura": "Presa",
+       "idoggtipoprinc": "4865_23"
+      },
+      {
+       "identificativo": "323983_28_4865_23",
+       "idPresa": 4865,
+       "idOggetto": 323983,
+       "idTipoOggetto": 28,
+       "desTipoOggetto": "Derivazione",
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "idStatoOggetto": 9,
+       "codiceRilDerColl": "BI01165",
+       "tipoAlberatura": "Presa",
+       "idoggtipoprinc": "4865_23"
+      }
+     ]
+    }
+   }
+  ],
+  "totalFeatures": 6,
+  "numberMatched": 6,
+  "numberReturned": 6,
+  "timeStamp": "2026-12-20T10:16:47.950Z",
+  "crs": {
+   "type": "name",
+   "properties": {
+    "name": "urn:ogc:def:crs:EPSG::32632"
+   }
+  }
+ },
+ "restituzioni": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "id_restituzione.3",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      476707.87150512,
+      5042009.32086726
+     ]
+    },
+    "properties": {
+     "@featureType": "Restituzione",
+     "idRestituzione": 3,
+     "codiceRilievoRestituzione": "NO00018PTF001",
+     "denomCidrsupRestituzione": "NAVIGLIO LANGOSCO",
+     "desComuneRestituzione": "Cameri",
+     "desProvinciaRestituzione": "NOVARA",
+     "desSpondaRestituzione": "dx",
+     "desStatoRestituzione": "AUTORIZZATO",
+     "desStatoEserRestituzione": "Non definito",
+     "elencoDerivCodrilRestituzione": null,
+     "elencoDerivCodutenzaRestituzione": null,
+     "elencoDerivNclasPratRestituzione": null,
+     "fkComuneRestituzione": 516,
+     "fkCidrsupRestituzione": 2263,
+     "fkSpondaRestituzione": 1,
+     "fkStatoRestituzione": 102,
+     "fkStatoEserRestituzione": 0,
+     "flgMisuratoreRestituzione": null,
+     "istatComuneRestituzione": "003032",
+     "localitaRestituzione": "",
+     "siglaProvinciaRestituzione": "NO",
+     "idoggtipoRestituzione": "3_22",
+     "restituzioneDerivazione": [
+      {
+       "idRestituzione": 3,
+       "idDerivRest": "18_3",
+       "idDerivazione": 18,
+       "classificazionePratica": "328/12",
+       "codiceRilievoDeriv": "NO00018",
+       "codiceUtenzaGerica": "NO00001",
+       "denomCidrSupRestituzione": "NAVIGLIO LANGOSCO",
+       "flgUsoAgricolo": "SI",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoRestituzione": [
+      {
+       "identificativo": "18_28_3_22",
+       "idOggetto": 18,
+       "idRestituzione": 3,
+       "desTipoOggetto": "Derivazione",
+       "idStatoOggetto": 9,
+       "idTipoOggetto": 28,
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "codiceRilDerColl": "NO00018",
+       "tipoAlberatura": "Restituzione",
+       "idoggtipoprinc": "3_22"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_restituzione.4",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      473343.17510018,
+      5051884.06056522
+     ]
+    },
+    "properties": {
+     "@featureType": "Restituzione",
+     "idRestituzione": 4,
+     "codiceRilievoRestituzione": "NO00018",
+     "denomCidrsupRestituzione": "ROGGIA MOLINARA DI OLEGGIO",
+     "desComuneRestituzione": "Oleggio",
+     "desProvinciaRestituzione": "NOVARA",
+     "desSpondaRestituzione": "Non definito",
+     "desStatoRestituzione": "AUTORIZZATO",
+     "desStatoEserRestituzione": "IN USO",
+     "elencoDerivCodrilRestituzione": null,
+     "elencoDerivCodutenzaRestituzione": null,
+     "elencoDerivNclasPratRestituzione": null,
+     "fkComuneRestituzione": 592,
+     "fkCidrsupRestituzione": 2264,
+     "fkSpondaRestituzione": 0,
+     "fkStatoRestituzione": 102,
+     "fkStatoEserRestituzione": 1,
+     "flgMisuratoreRestituzione": null,
+     "istatComuneRestituzione": "003108",
+     "localitaRestituzione": "",
+     "siglaProvinciaRestituzione": "NO",
+     "qMedRestituzione": 5000,
+     "idoggtipoRestituzione": "4_22",
+     "restituzioneDerivazione": [
+      {
+       "idRestituzione": 4,
+       "idDerivRest": "18_4",
+       "idDerivazione": 18,
+       "classificazionePratica": "328/12",
+       "codiceRilievoDeriv": "NO00018",
+       "codiceUtenzaGerica": "NO00001",
+       "denomCidrSupRestituzione": "ROGGIA MOLINARA DI OLEGGIO",
+       "flgUsoAgricolo": "SI",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoRestituzione": [
+      {
+       "identificativo": "18_28_4_22",
+       "idOggetto": 18,
+       "idRestituzione": 4,
+       "desTipoOggetto": "Derivazione",
+       "idStatoOggetto": 9,
+       "idTipoOggetto": 28,
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "codiceRilDerColl": "NO00018",
+       "tipoAlberatura": "Restituzione",
+       "idoggtipoprinc": "4_22"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_restituzione.122",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      437946.41891208,
+      5107926.05337863
+     ]
+    },
+    "properties": {
+     "@featureType": "Restituzione",
+     "idRestituzione": 122,
+     "codiceRilievoRestituzione": "VB00123PTF001",
+     "denomCidrsupRestituzione": "TORRENTE BOGNA",
+     "desComuneRestituzione": "Bognanco",
+     "desProvinciaRestituzione": "VERBANO-CUSIO-OSSOLA",
+     "desSpondaRestituzione": "sx",
+     "desStatoRestituzione": "AUTORIZZATO",
+     "desStatoEserRestituzione": "IN USO",
+     "elencoDerivCodrilRestituzione": null,
+     "elencoDerivCodutenzaRestituzione": null,
+     "elencoDerivNclasPratRestituzione": null,
+     "fkComuneRestituzione": 504,
+     "fkCidrsupRestituzione": 1550,
+     "fkSpondaRestituzione": 2,
+     "fkStatoRestituzione": 102,
+     "fkStatoEserRestituzione": 1,
+     "flgMisuratoreRestituzione": null,
+     "istatComuneRestituzione": "103012",
+     "siglaProvinciaRestituzione": "VB",
+     "progAstaRestituzione": null,
+     "qMaxRestituzione": 1200,
+     "qMedRestituzione": -278,
+     "idoggtipoRestituzione": "122_22",
+     "periodoRestituzione": [
+      {
+       "idPeriodoUtenzaRestituzione": "122_288_107",
+       "idPeriodoRestituz": 107,
+       "idRestituzione": 122,
+       "idDerivazione": 288,
+       "fkStatoDeriv": 9,
+       "fkStatoOpera": 102,
+       "desStatoOpera": "AUTORIZZATO",
+       "desStatoDeriv": null,
+       "codiceRilievoDeriv": null,
+       "periodoRestituzioneA": null,
+       "periodoRestituzioneDa": null
+      }
+     ],
+     "restituzioneDerivazione": [
+      {
+       "idRestituzione": 122,
+       "idDerivRest": "288_122",
+       "idDerivazione": 288,
+       "classificazionePratica": "X 5",
+       "codiceRilievoDeriv": "VB00123",
+       "codiceUtenzaGerica": "VB00818",
+       "denomCidrSupRestituzione": "TORRENTE BOGNA",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoRestituzione": [
+      {
+       "identificativo": "288_28_122_22",
+       "idOggetto": 288,
+       "idRestituzione": 122,
+       "desTipoOggetto": "Derivazione",
+       "idStatoOggetto": 9,
+       "idTipoOggetto": 28,
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "codiceRilDerColl": "VB00123",
+       "tipoAlberatura": "Restituzione",
+       "idoggtipoprinc": "122_22"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_restituzione.194",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      406817.977885,
+      5047028.0748052
+     ]
+    },
+    "properties": {
+     "@featureType": "Restituzione",
+     "idRestituzione": 194,
+     "codiceRilievoRestituzione": "TO00029PTF001",
+     "denomCidrsupRestituzione": "DORA BALTEA",
+     "desComuneRestituzione": "Quincinetto",
+     "desProvinciaRestituzione": "TORINO",
+     "desSpondaRestituzione": "dx",
+     "desStatoRestituzione": "AUTORIZZATO",
+     "desStatoEserRestituzione": "Non definito",
+     "elencoDerivCodrilRestituzione": null,
+     "elencoDerivCodutenzaRestituzione": null,
+     "elencoDerivNclasPratRestituzione": null,
+     "fkComuneRestituzione": 210,
+     "fkCidrsupRestituzione": 1133,
+     "fkSpondaRestituzione": 1,
+     "fkStatoRestituzione": 102,
+     "fkStatoEserRestituzione": 0,
+     "flgMisuratoreRestituzione": null,
+     "istatComuneRestituzione": "001210",
+     "siglaProvinciaRestituzione": "TO",
+     "progAstaRestituzione": null,
+     "idoggtipoRestituzione": "194_22",
+     "periodoRestituzione": [
+      {
+       "idPeriodoUtenzaRestituzione": "194_468_172",
+       "idPeriodoRestituz": 172,
+       "idRestituzione": 194,
+       "idDerivazione": 468,
+       "fkStatoDeriv": 9,
+       "fkStatoOpera": 102,
+       "desStatoOpera": "AUTORIZZATO",
+       "desStatoDeriv": null,
+       "codiceRilievoDeriv": null,
+       "periodoRestituzioneA": null,
+       "periodoRestituzioneDa": null
+      }
+     ],
+     "restituzioneDerivazione": [
+      {
+       "idRestituzione": 194,
+       "idDerivRest": "468_194",
+       "idDerivazione": 468,
+       "classificazionePratica": "TO1400 - AO921",
+       "codiceRilievoDeriv": "TO00029",
+       "codiceUtenzaGerica": "TO01372",
+       "denomCidrSupRestituzione": "DORA BALTEA",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoRestituzione": [
+      {
+       "identificativo": "468_28_194_22",
+       "idOggetto": 468,
+       "idRestituzione": 194,
+       "desTipoOggetto": "Derivazione",
+       "idStatoOggetto": 9,
+       "idTipoOggetto": 28,
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "codiceRilDerColl": "TO00029",
+       "tipoAlberatura": "Restituzione",
+       "idoggtipoprinc": "194_22"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_restituzione.297",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      367883.95727223,
+      5034733.6906028
+     ]
+    },
+    "properties": {
+     "@featureType": "Restituzione",
+     "idRestituzione": 297,
+     "codiceRilievoRestituzione": "TO01009PTF001",
+     "denomCidrsupRestituzione": "ORCO",
+     "desComuneRestituzione": "Noasca",
+     "desProvinciaRestituzione": "TORINO",
+     "desSpondaRestituzione": "dx",
+     "desStatoRestituzione": "AUTORIZZATO",
+     "desStatoEserRestituzione": "IN USO",
+     "elencoDerivCodrilRestituzione": null,
+     "elencoDerivCodutenzaRestituzione": null,
+     "elencoDerivNclasPratRestituzione": null,
+     "fkComuneRestituzione": 165,
+     "fkCidrsupRestituzione": 558,
+     "fkSpondaRestituzione": 1,
+     "fkStatoRestituzione": 102,
+     "fkStatoEserRestituzione": 1,
+     "flgMisuratoreRestituzione": null,
+     "istatComuneRestituzione": "001165",
+     "volMaxRestituzione": 4415040,
+     "siglaProvinciaRestituzione": "TO",
+     "progAstaRestituzione": null,
+     "qMaxRestituzione": 250,
+     "qMedRestituzione": 140,
+     "idoggtipoRestituzione": "297_22",
+     "periodoRestituzione": [
+      {
+       "idPeriodoUtenzaRestituzione": "297_964_233",
+       "idPeriodoRestituz": 233,
+       "idRestituzione": 297,
+       "idDerivazione": 964,
+       "fkStatoDeriv": 9,
+       "fkStatoOpera": 102,
+       "desStatoOpera": "AUTORIZZATO",
+       "desStatoDeriv": null,
+       "codiceRilievoDeriv": null,
+       "periodoRestituzioneA": null,
+       "periodoRestituzioneDa": null
+      }
+     ],
+     "restituzioneDerivazione": [
+      {
+       "idRestituzione": 297,
+       "idDerivRest": "964_297",
+       "idDerivazione": 964,
+       "classificazionePratica": "BTO316/201",
+       "codiceRilievoDeriv": "TO01009",
+       "codiceUtenzaGerica": "TO02750",
+       "denomCidrSupRestituzione": "ORCO",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoRestituzione": [
+      {
+       "identificativo": "964_28_297_22",
+       "idOggetto": 964,
+       "idRestituzione": 297,
+       "desTipoOggetto": "Derivazione",
+       "idStatoOggetto": 9,
+       "idTipoOggetto": 28,
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "codiceRilDerColl": "TO01009",
+       "tipoAlberatura": "Restituzione",
+       "idoggtipoprinc": "297_22"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_restituzione.759",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      419284.38388643,
+      4948494.66641689
+     ]
+    },
+    "properties": {
+     "@featureType": "Restituzione",
+     "idRestituzione": 759,
+     "codiceRilievoRestituzione": "CN00406PTF001",
+     "denomCidrsupRestituzione": "S.N.",
+     "desComuneRestituzione": "Roddi",
+     "desProvinciaRestituzione": "CUNEO",
+     "desSpondaRestituzione": "Non definito",
+     "desStatoRestituzione": "AUTORIZZATO",
+     "desStatoEserRestituzione": "Non definito",
+     "elencoDerivCodrilRestituzione": null,
+     "elencoDerivCodutenzaRestituzione": null,
+     "elencoDerivNclasPratRestituzione": null,
+     "fkComuneRestituzione": 843,
+     "fkCidrsupRestituzione": 27361,
+     "fkSpondaRestituzione": 0,
+     "fkStatoRestituzione": 102,
+     "fkStatoEserRestituzione": 0,
+     "flgMisuratoreRestituzione": null,
+     "istatComuneRestituzione": "004194",
+     "localitaRestituzione": "",
+     "siglaProvinciaRestituzione": "CN",
+     "idoggtipoRestituzione": "759_22",
+     "periodoRestituzione": [
+      {
+       "idPeriodoUtenzaRestituzione": "759_2861_506",
+       "idPeriodoRestituz": 506,
+       "idRestituzione": 759,
+       "idDerivazione": 2861,
+       "fkStatoDeriv": 9,
+       "fkStatoOpera": 102,
+       "desStatoOpera": "AUTORIZZATO",
+       "desStatoDeriv": null,
+       "codiceRilievoDeriv": null,
+       "periodoRestituzioneA": null,
+       "periodoRestituzioneDa": null
+      }
+     ],
+     "restituzioneDerivazione": [
+      {
+       "idRestituzione": 759,
+       "idDerivRest": "2861_759",
+       "idDerivazione": 2861,
+       "classificazionePratica": "CN5264",
+       "codiceRilievoDeriv": "CN00406",
+       "codiceUtenzaGerica": "CN01147",
+       "denomCidrSupRestituzione": "S.N.",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoRestituzione": [
+      {
+       "identificativo": "2861_28_759_22",
+       "idOggetto": 2861,
+       "idRestituzione": 759,
+       "desTipoOggetto": "Derivazione",
+       "idStatoOggetto": 9,
+       "idTipoOggetto": 28,
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "codiceRilDerColl": "CN00406",
+       "tipoAlberatura": "Restituzione",
+       "idoggtipoprinc": "759_22"
+      }
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "id_restituzione.1279",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      426690.2479716,
+      5046849.30208165
+     ]
+    },
+    "properties": {
+     "@featureType": "Restituzione",
+     "idRestituzione": 1279,
+     "codiceRilievoRestituzione": "BI01165RST001",
+     "denomCidrsupRestituzione": "CERVO",
+     "desComuneRestituzione": "BIELLA",
+     "desProvinciaRestituzione": "BIELLA",
+     "desSpondaRestituzione": "sx",
+     "desStatoRestituzione": "AUTORIZZATO",
+     "desStatoEserRestituzione": "Non definito",
+     "elencoDerivCodrilRestituzione": null,
+     "elencoDerivCodutenzaRestituzione": null,
+     "elencoDerivNclasPratRestituzione": null,
+     "fkComuneRestituzione": 327,
+     "fkCidrsupRestituzione": 1105,
+     "fkSpondaRestituzione": 2,
+     "fkStatoRestituzione": 102,
+     "fkStatoEserRestituzione": 0,
+     "flgMisuratoreRestituzione": null,
+     "istatComuneRestituzione": "096004",
+     "localitaRestituzione": "",
+     "siglaProvinciaRestituzione": "BI",
+     "progAstaRestituzione": null,
+     "idoggtipoRestituzione": "1279_22",
+     "restituzioneDerivazione": [
+      {
+       "idRestituzione": 1279,
+       "idDerivRest": "323983_1279",
+       "idDerivazione": 323983,
+       "classificazionePratica": "BI00390BI",
+       "codiceRilievoDeriv": "BI01165",
+       "codiceUtenzaGerica": "BI00949",
+       "denomCidrSupRestituzione": "CERVO",
+       "flgUsoAgricolo": "NO",
+       "flgUsoCivile": "NO",
+       "flgUsoDomestico": "NO",
+       "flgUsoEnergetico": "SI",
+       "flgUsoLavagInerti": "NO",
+       "flgUsoPiscicolo": "NO",
+       "flgUsoPotabile": "NO",
+       "flgUsoProduzione": "NO",
+       "flgUsoRiqualifEnergia": "NO",
+       "flgUsoZootecnico": "NO"
+      }
+     ],
+     "oggettoAssociatoRestituzione": [
+      {
+       "identificativo": "323983_28_1279_22",
+       "idOggetto": 323983,
+       "idRestituzione": 1279,
+       "desTipoOggetto": "Derivazione",
+       "idStatoOggetto": 9,
+       "idTipoOggetto": 28,
+       "nomeWFS": "derivazione#decsiraogc_derivazioni:idDerivazione",
+       "codiceRilDerColl": "BI01165",
+       "tipoAlberatura": "Restituzione",
+       "idoggtipoprinc": "1279_22"
+      }
+     ]
+    }
+   }
+  ],
+  "totalFeatures": 7,
+  "numberMatched": 7,
+  "numberReturned": 7,
+  "timeStamp": "2026-12-20T10:17:24.311Z",
+  "crs": {
+   "type": "name",
+   "properties": {
+    "name": "urn:ogc:def:crs:EPSG::32632"
+   }
+  }
+ }
+}

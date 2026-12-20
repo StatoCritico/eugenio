@@ -38,6 +38,7 @@ from . import CARTELLA, DATI, FONTI, regole, sezione
 from . import amber as AMB
 from . import canali as CAN
 from . import corpi_idrici as CI
+from . import archivi as ARCHIVI
 from . import deflusso, energia, impianti, portate, salti
 from .archivi import allarga, in_gradi, in_metri
 
@@ -218,6 +219,7 @@ class Contesto:
         # impianti (unione CC BY + OSM)
         ip, _ = impianti._percorsi(self.archivi)
         self.impianti_ok = ip.exists()
+        self.impianti_info = ARCHIVI.leggi_info(ip) if self.impianti_ok else {}
         self.sbarramenti = impianti.vicini(self.archivi, self.bbox_largo, tipi=["sbarramento", "opera_idraulica", "mulino"]) \
             if self.impianti_ok else []
         self.centrali = impianti.vicini(self.archivi, self.bbox_largo, tipi=["centrale", "dismesso"]) if self.impianti_ok else []
@@ -935,6 +937,14 @@ def _fonti(ctx: Contesto) -> tuple[list[dict], list[dict]]:
     if ctx.impianti_ok:
         usate.update({"jrc_idro", "gem_idro", "osm_idro", "terna_impianti_2025"})
     fonti, licenze = [], []
+    # (20/12/2026) attribuzione dell'archivio degli impianti com'è stato costruito (Arpae, RSE, catasti regionali…):
+    # le fonti nuove non sono in fonti.toml e prima non comparivano in relazione
+    inf = getattr(ctx, "impianti_info", None) or {}
+    if inf.get("attribuzione"):
+        fonti.append({"id": "impianti_archivio", "nome": "Impianti e derivazioni idroelettriche esistenti", "url": "",
+                      "licenza": inf.get("licenza", ""), "attribuzione": inf["attribuzione"], "mostrabile": True})
+        licenze.append({"fonte": "Impianti e derivazioni idroelettriche esistenti", "licenza": inf.get("licenza", ""),
+                        "attribuzione": inf["attribuzione"], "solo_elaborazioni": False})
     for fid in sorted(usate):
         f = tutte.get(fid)
         if f is None:
@@ -1011,7 +1021,9 @@ def analizza(area, parametri_: dict | None = None, archivi: Path | None = None, 
     cop = (ctx.copertura or {}).get("quota") if isinstance(ctx.copertura, dict) else None
     sfr = {"potenza_nota_mw": round(nota_mw, 3), "potenziale_residuo_mw": round(residuo_mw, 3),
            "massimo_potenziale_mw": round(massimo, 3), "indice": round(nota_mw / massimo, 3) if massimo > 0 else None,
-           "copertura": None if cop is None else round(float(cop), 3),
+           # (20/12/2026, Paolo) al più 100 %: con più impianti localizzati che nel conteggio di Terna (Arpae in ER, 237 su
+           # 225, perché conta anche derivazioni e impianti fermi) la copertura è piena, non «105 %»
+           "copertura": None if cop is None else round(min(1.0, float(cop)), 3),
            "nota": "indice = potenza nota / (potenza nota + potenziale residuo delle alternative non escluse); con una "
                    "copertura sotto il 70 % la potenza nota è sottostimata"}
     fonti, licenze = _fonti(ctx)

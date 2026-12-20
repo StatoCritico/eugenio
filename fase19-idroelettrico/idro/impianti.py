@@ -115,7 +115,7 @@ def parametri(**sovrascritti) -> dict:
          "raggio_senza_potenza_m": 150.0, "raggio_fusione_nomi_m": 10000.0, "somiglianza_nomi_lontani": 0.9,
          "raggio_generatore_m": 500.0, "distanza_confine_km": 20.0,
          "copertura_min": 0.70, "risalita_max_m": 15000.0, "raggio_aggancio_m": 500.0, "decimali_approssimata": 2,
-         "priorita": ["arpae_er", "iarhp", "polimi", "rse", "jrc", "gem", "osm"], "parole_vuote": [],
+         "priorita": ["arpae_er", "cat_bolzano", "cat_trento", "cat_liguria", "cat_piemonte", "cat_fvg", "cat_vda", "cat_milano", "cat_calabria", "cat_basilicata", "cat_toscana", "cat_veneto", "iarhp", "polimi", "rse", "jrc", "gem", "osm"], "parole_vuote": [],
          "iarhp": {}, "polimi": {}, "atlaimpianti": {"attivo": False}}
     p.update(sezione("impianti"))
     p.update({k: v for k, v in sovrascritti.items() if v is not None})
@@ -408,7 +408,7 @@ def _lunghezza_m(coords) -> float:
     return tot
 
 
-def _condotte_arpae(elementi: list[dict], condotte: list[dict]) -> int:
+def _condotte_arpae(elementi: list[dict], condotte: list[dict], fonte: str = "arpae_er") -> int:
     """Mette ogni condotta (strato 7) sulla presa con lo stesso codice pratica: se la pratica ha più prese, su quella più
     vicina all'inizio della condotta. Le condotte di una pratica si sommano in `condotta_m`; `condotta` è una
     MultiLineString semplificata. Restituisce quante condotte sono state agganciate."""
@@ -433,7 +433,7 @@ def _condotte_arpae(elementi: list[dict], condotte: list[dict]) -> int:
         if _testo(a.get("STATO")):
             at.setdefault("stato_condotta", _testo(a.get("STATO")).lower())
         n += 1
-    log.info("arpae_er: %d condotte agganciate su %d", n, len(condotte))
+    log.info("%s: %d condotte agganciate su %d", fonte, n, len(condotte))
     return n
 
 
@@ -1077,6 +1077,11 @@ def leggi_atlaimpianti(sorgente: Path | None = None, par: dict | None = None) ->
 
 # ------------------------------------------------------------------------------------------------- fusione
 def _compatibili(e: dict, g: dict, d: float, par: dict) -> bool:
+    # (20/12/2026) due centrali della stessa fonte con pratiche diverse sono due concessioni, mai lo stesso impianto
+    # (catasti regionali: «Derivazione 04/CZ_2016 – Cerva» e «05/CZ_2016 – Cerva» si fondevano per il nome)
+    pr = e["attributi"].get("pratica")
+    if pr and any(m["fonte"] == e["fonte"] and m["attributi"].get("pratica") not in (None, pr) for m in g.get("membri", ())):
+        return False
     pe = e["attributi"].get("potenza_mw")
     pg = g["potenza_mw"]
     extra = par.get("parole_vuote") or ()
@@ -1236,7 +1241,7 @@ def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_arch
                gem_xlsx: Path | None = None, osm: Path | dict | None = None, iarhp: Path | None = None,
                polimi: Path | None = None, regioni: Path | list | None = None, campo_regione: str | None = None,
                terna: Path | None = None, par: dict | None = None, arpae_er: Path | str | None = None,
-               rse: Path | str | None = None) -> dict:
+               rse: Path | str | None = None, catasti: dict[str, str] | None = None) -> dict:
     """Costruisce `impianti.sqlite` (CC BY) e `impianti_osm.sqlite` (ODbL) in `dest` dalle fonti date (ognuna
     facoltativa). `jrc`: file CSV o "scarica" (commit fisso JRC_COMMIT). `osm`: risposta Overpass salvata (file JSON
     o dizionario). `regioni`: file dei confini (o lista già letta) per la regione, la copertura e i paesi confinanti."""
@@ -1258,6 +1263,12 @@ def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_arch
         e = leggi_rse(f)
         elementi += e
         fonti_usate["rse"] = {"righe": len(e), "file": str(f), "url": RSE_WFS}
+    if catasti:
+        from . import catasti as C
+        e, usate, attr = C.leggi_tutti(catasti, LAVORO)
+        elementi += e
+        fonti_usate.update(usate)
+        attribuzioni.update(attr)
     if jrc:
         f = Path(jrc) if str(jrc) != "scarica" else scarica_jrc(LAVORO / "jrc-hydro-power-plant-database.csv")
         e = leggi_jrc(f, reg, par)
@@ -1330,8 +1341,9 @@ def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_arch
     terna_n = leggi_terna(terna)
     cop = calcola_copertura(centrali_regione, terna_n) if reg.geom else []
     oggi = dt.date.today().isoformat()
-    attrib_cc = "; ".join(attribuzioni[f] for f in ("arpae_er", "rse", "jrc", "gem", "iarhp", "polimi") if f in fonti_usate)
-    info = {"id": ID, "nome": "Impianti e derivazioni idroelettriche esistenti (fonti CC BY 4.0)",
+    attrib_cc = "; ".join(attribuzioni[f] for f in ("arpae_er", *sorted(k for k in fonti_usate if k.startswith("cat_")),
+                                                     "rse", "jrc", "gem", "iarhp", "polimi") if f in fonti_usate)
+    info = {"id": ID, "nome": "Impianti e derivazioni idroelettriche esistenti (fonti CC BY 4.0, CC0 1.0, IODL 2.0)",
             "fonte": ", ".join(f for f in fonti_usate if f != "osm"), "licenza": LICENZA_CC,
             "attribuzione": attrib_cc + "; " + MODIFICHE, "mostrabile": "true", "edizione": oggi,
             "fonti": fonti_usate, "parametri": {k: v for k, v in par.items() if not isinstance(v, dict)},
@@ -1666,6 +1678,8 @@ def aggiungi_comandi(sub) -> None:
     p.add_argument("--jrc", default=None, help="CSV del JRC, oppure «scarica» (commit fisso)")
     p.add_argument("--arpae-er", default=None, help="impianti e derivazioni idroelettriche di Arpae: JSON di "
                    "«scarica_arpae_er», oppure «scarica» (servizio ENERGIAImpianti)")
+    p.add_argument("--catasti", default=None, help="catasti regionali delle derivazioni (idro/catasti): «tutti», "
+                   "un elenco «bolzano,liguria» o «nome=file.json»")
     p.add_argument("--rse", default=None, help="impianti idroelettrici dell'Atlante Integrato RSE: JSON del WFS, oppure "
                    "«scarica»")
     p.add_argument("--gem-archivio", default=None, help="gem_impianti.sqlite della fase 18")
@@ -1697,7 +1711,13 @@ def _comando_costruisci(a) -> dict:
     return costruisci(dest=Path(a.dest) if a.dest else None, jrc=a.jrc, gem_archivio=a.gem_archivio,
                       gem_xlsx=a.gem_xlsx, osm=Path(a.osm) if a.osm else None, iarhp=a.iarhp, polimi=a.polimi,
                       regioni=Path(a.regioni) if a.regioni else None, campo_regione=a.campo_regione,
-                      terna=Path(a.terna) if a.terna else None, arpae_er=a.arpae_er, rse=a.rse)
+                      terna=Path(a.terna) if a.terna else None, arpae_er=a.arpae_er, rse=a.rse,
+                      catasti=_catasti_scelti(a.catasti))
+
+
+def _catasti_scelti(testo):
+    from . import catasti as C
+    return C.scelta(testo)
 
 
 def _comando_osm(a) -> dict:

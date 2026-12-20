@@ -1,0 +1,437 @@
+{
+ "url": "https://www502.regione.toscana.it/geoscopio/download/geologia/bd_sri/bdsri.zip",
+ "scheda": "https://www.regione.toscana.it/-/banche-dati-sottosuolo",
+ "epsg": 3003,
+ "punti": [
+  {
+   "id_reg": 16011723,
+   "id_orig": "GD2",
+   "cox": 1565702.0,
+   "coy": 4912485.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "369",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "1528",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "185.8",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    },
+    "PME": {
+     "valore": "11140",
+     "unita": "KW"
+    }
+   }
+  },
+  {
+   "id_reg": 16011724,
+   "id_orig": "GD2",
+   "cox": 1566345.0,
+   "coy": 4907985.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "424",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "0",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "30",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    },
+    "PME": {
+     "valore": "545",
+     "unita": "KW"
+    }
+   }
+  },
+  {
+   "id_reg": 16011726,
+   "id_orig": "GD2",
+   "cox": 1567522.0,
+   "coy": 4908605.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "405",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "1250",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "30",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    },
+    "PME": {
+     "valore": "545",
+     "unita": "KW"
+    }
+   }
+  },
+  {
+   "id_reg": 16011729,
+   "id_orig": "GD2",
+   "cox": 1567629.0,
+   "coy": 4918139.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "373",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "3931",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "185.8",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    },
+    "PME": {
+     "valore": "11140",
+     "unita": "KW"
+    }
+   }
+  },
+  {
+   "id_reg": 16011734,
+   "id_orig": "GD2",
+   "cox": 1572865.0,
+   "coy": 4918828.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "380",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "0",
+     "unita": "l/s"
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    }
+   }
+  },
+  {
+   "id_reg": 16011745,
+   "id_orig": "PC0000016",
+   "cox": 1583077.0,
+   "coy": 4896525.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "108",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "0",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "2",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Mulino",
+     "unita": null
+    },
+    "PME": {
+     "valore": "2.235",
+     "unita": "KW"
+    }
+   }
+  },
+  {
+   "id_reg": 16011949,
+   "id_orig": "PC0000539",
+   "cox": 1566500.0,
+   "coy": 4910507.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "741",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "0",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "255",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    },
+    "PME": {
+     "valore": "79.43",
+     "unita": "KW"
+    },
+    "DMV": {
+     "valore": "2.68",
+     "unita": null
+    }
+   }
+  },
+  {
+   "id_reg": 16011950,
+   "id_orig": "PC0000539",
+   "cox": 1567201.0,
+   "coy": 4910775.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "601",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "0",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "105",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    },
+    "PME": {
+     "valore": "21.99",
+     "unita": "KW"
+    },
+    "DMV": {
+     "valore": "4.66",
+     "unita": null
+    }
+   }
+  },
+  {
+   "id_reg": 16012021,
+   "id_orig": "PC0000816",
+   "cox": 1575803.0,
+   "coy": 4900695.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "84",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "8140",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "9",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    },
+    "DMV": {
+     "valore": "3065",
+     "unita": null
+    }
+   }
+  },
+  {
+   "id_reg": 16012027,
+   "id_orig": "PC0000822",
+   "cox": 1566524.0,
+   "coy": 4919471.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "460",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "858",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "41.8",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    },
+    "PME": {
+     "valore": "727",
+     "unita": "KW"
+    }
+   }
+  },
+  {
+   "id_reg": 16012028,
+   "id_orig": "PC0000822",
+   "cox": 1567709.0,
+   "coy": 4920761.0,
+   "pro": "MS",
+   "cpt": 8,
+   "dat": "2007-10-31",
+   "valori": {
+    "USO": {
+     "valore": "Industriale",
+     "unita": null
+    },
+    "DTM": {
+     "valore": "528",
+     "unita": "m"
+    },
+    "STA": {
+     "valore": "Attivo",
+     "unita": null
+    },
+    "QCO": {
+     "valore": "350",
+     "unita": "l/s"
+    },
+    "SAL": {
+     "valore": "122.7",
+     "unita": null
+    },
+    "TID": {
+     "valore": "Centrale Idroelettrica",
+     "unita": null
+    },
+    "PME": {
+     "valore": "727",
+     "unita": "KW"
+    }
+   }
+  }
+ ],
+ "_nota": "Campione vero estratto da bdsri.sqlite (BDSRI Regione Toscana, versione 20/11/2020, scaricata il 20/12/2026) con estrai(): 11 dei 56 punti con tipologia idroelettrica. La BDSRI non ha campi di titolari."
+}

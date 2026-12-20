@@ -1,0 +1,2155 @@
+{
+ "url": "https://geoservizi.regione.liguria.it/geoserver/M1916/ows",
+ "nota": "campione vero del WFS M1916 (20/12/2026), risposta GeoJSON completa in EPSG:3003; concessionari, rif_catastali_punto e oggetto svuotati",
+ "strati": {
+  "L6303": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "id": "L6303.3003284",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1382038,
+       4860848
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 178,
+      "id": 3003284,
+      "codice_pratica": "IMD293/G",
+      "g_type": "POINT",
+      "id_punto": 13084,
+      "denominazione": "IM/INTERP-1",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "AIROLE",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. ROJA",
+      "desc_corso_acqua_punto": "F. ROJA",
+      "portata_max": 8500,
+      "portata_media": 5191,
+      "potenza_media": 5613.4,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "AIROLE",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. ROJA",
+      "desc_corso_acqua_conc": "F. ROJA",
+      "altri_corsi_acqua": null,
+      "altra_localita": null,
+      "inizio_concessione": null,
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1382038,
+      4860848,
+      1382038,
+      4860848
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.3003285",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1383051,
+       4858867
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 179,
+      "id": 3003285,
+      "codice_pratica": "IMD293/G",
+      "g_type": "POINT",
+      "id_punto": 13085,
+      "denominazione": "IM/INTERP-1-R",
+      "tipo_presa": "N.D.",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "AIROLE",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. ROJA",
+      "desc_corso_acqua_punto": "F. ROJA",
+      "portata_max": 0,
+      "portata_media": -5191,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "AIROLE",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. ROJA",
+      "desc_corso_acqua_conc": "F. ROJA",
+      "altri_corsi_acqua": null,
+      "altra_localita": null,
+      "inizio_concessione": null,
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1383051,
+      4858867,
+      1383051,
+      4858867
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.7002329",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1436047,
+       4906745
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 96,
+      "id": 7002329,
+      "codice_pratica": "SVD1600026/G",
+      "g_type": "POINT",
+      "id_punto": 11941,
+      "denominazione": "PSVD1600026-1",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IDROELETTRICO",
+      "nome_comune_punto": "Osiglia",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_punto": "R. OSIGLIETTA",
+      "portata_max": 400,
+      "portata_media": 400,
+      "potenza_media": 240,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Millesimo",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_conc": "F. BORMIDA DI MILLESIMO",
+      "altri_corsi_acqua": "R. OSIGLIETTA, R. VALLASSE, BORMIDA DI SPIGNO",
+      "altra_localita": null,
+      "inizio_concessione": "1928-08-20",
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1436047,
+      4906745,
+      1436047,
+      4906745
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.7002330",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1436958,
+       4912173
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 133,
+      "id": 7002330,
+      "codice_pratica": "SVD1600026/G",
+      "g_type": "POINT",
+      "id_punto": 11938,
+      "denominazione": "PSVD1600026-2",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IDROELETTRICO",
+      "nome_comune_punto": "Millesimo",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_punto": "F. BORMIDA DI MILLESIMO",
+      "portata_max": 10500,
+      "portata_media": 3850,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Millesimo",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_conc": "F. BORMIDA DI MILLESIMO",
+      "altri_corsi_acqua": "R. OSIGLIETTA, R. VALLASSE, BORMIDA DI SPIGNO",
+      "altra_localita": null,
+      "inizio_concessione": "1928-08-20",
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1436958,
+      4912173,
+      1436958,
+      4912173
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.7002331",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1445335,
+       4924220
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 94,
+      "id": 7002331,
+      "codice_pratica": "SVD1600026/G",
+      "g_type": "POINT",
+      "id_punto": 11940,
+      "denominazione": "PSVD1600026-3",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IDROELETTRICO",
+      "nome_comune_punto": "Piana Crixia",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "BORMIDA DI SPIGNO",
+      "desc_corso_acqua_punto": "BORMIDA DI SPIGNO",
+      "portata_max": 0,
+      "portata_media": 7150,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Millesimo",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_conc": "F. BORMIDA DI MILLESIMO",
+      "altri_corsi_acqua": "R. OSIGLIETTA, R. VALLASSE, BORMIDA DI SPIGNO",
+      "altra_localita": null,
+      "inizio_concessione": "1928-08-20",
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1445335,
+      4924220,
+      1445335,
+      4924220
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.7002332",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1447476,
+       4931034
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 93,
+      "id": 7002332,
+      "codice_pratica": "SVD1600026/G",
+      "g_type": "POINT",
+      "id_punto": 12015,
+      "denominazione": "RSVD1600026-3R",
+      "tipo_presa": "N.D.",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": null,
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "BORMIDA DI SPIGNO",
+      "desc_corso_acqua_punto": "R. VALLASSE",
+      "portata_max": 0,
+      "portata_media": 0,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "Millesimo",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_conc": "F. BORMIDA DI MILLESIMO",
+      "altri_corsi_acqua": "R. OSIGLIETTA, R. VALLASSE, BORMIDA DI SPIGNO",
+      "altra_localita": null,
+      "inizio_concessione": "1928-08-20",
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1447476,
+      4931034,
+      1447476,
+      4931034
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.7002334",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1436063,
+       4906766
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 97,
+      "id": 7002334,
+      "codice_pratica": "SVD1600026/G",
+      "g_type": "POINT",
+      "id_punto": 12018,
+      "denominazione": "RSVD1600026-1R",
+      "tipo_presa": "N.D.",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "Osiglia",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_punto": "R. OSIGLIETTA",
+      "portata_max": 0,
+      "portata_media": -400,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "Millesimo",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_conc": "F. BORMIDA DI MILLESIMO",
+      "altri_corsi_acqua": "R. OSIGLIETTA, R. VALLASSE, BORMIDA DI SPIGNO",
+      "altra_localita": null,
+      "inizio_concessione": "1928-08-20",
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1436063,
+      4906766,
+      1436063,
+      4906766
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.7005172",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1442222.137435,
+       4914667.10077
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 95,
+      "id": 7005172,
+      "codice_pratica": "SVD1600026/G",
+      "g_type": "POINT",
+      "id_punto": 12016,
+      "denominazione": "RSVD1600026-2R",
+      "tipo_presa": "N.D.",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "Cairo Montenotte",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "BORMIDA DI SPIGNO",
+      "desc_corso_acqua_punto": "BORMIDA DI SPIGNO",
+      "portata_max": -3850,
+      "portata_media": -3850,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "Millesimo",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_conc": "F. BORMIDA DI MILLESIMO",
+      "altri_corsi_acqua": "R. OSIGLIETTA, R. VALLASSE, BORMIDA DI SPIGNO",
+      "altra_localita": null,
+      "inizio_concessione": "1928-08-20",
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1442222.137435,
+      4914667.10077,
+      1442222.137435,
+      4914667.10077
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.7005173",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1437003.991328,
+       4911005.478859
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 91,
+      "id": 7005173,
+      "codice_pratica": "SVD1600026/G",
+      "g_type": "POINT",
+      "id_punto": 12899,
+      "denominazione": "PSVD1600026-4",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "Millesimo",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_punto": "F. BORMIDA DI MILLESIMO",
+      "portata_max": 1200,
+      "portata_media": 1200,
+      "potenza_media": 110,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Millesimo",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_conc": "F. BORMIDA DI MILLESIMO",
+      "altri_corsi_acqua": "R. OSIGLIETTA, R. VALLASSE, BORMIDA DI SPIGNO",
+      "altra_localita": null,
+      "inizio_concessione": "1928-08-20",
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1437003.991328,
+      4911005.478859,
+      1437003.991328,
+      4911005.478859
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.7005174",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1436949.158459,
+       4912190.753471
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 92,
+      "id": 7005174,
+      "codice_pratica": "SVD1600026/G",
+      "g_type": "POINT",
+      "id_punto": 12900,
+      "denominazione": "RSVD1600026-4R",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "Millesimo",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_punto": "F. BORMIDA DI MILLESIMO",
+      "portata_max": -1200,
+      "portata_media": -1200,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "Millesimo",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. BORMIDA DI MILLESIMO",
+      "desc_corso_acqua_conc": "F. BORMIDA DI MILLESIMO",
+      "altri_corsi_acqua": "R. OSIGLIETTA, R. VALLASSE, BORMIDA DI SPIGNO",
+      "altra_localita": null,
+      "inizio_concessione": "1928-08-20",
+      "scadenza_concessione": "2029-03-31"
+     },
+     "bbox": [
+      1436949.158459,
+      4912190.753471,
+      1436949.158459,
+      4912190.753471
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11006603",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1485948,
+       4932924
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 26,
+      "id": 11006603.0,
+      "codice_pratica": "GDE00119-I/G",
+      "g_type": "POINT",
+      "id_punto": 13682,
+      "denominazione": "CENTRALE LAGO LAVEZZE",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "UMANO",
+      "nome_comune_punto": "CAMPOMORONE",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. POLCEVERA",
+      "desc_corso_acqua_punto": "T. POLCEVERA",
+      "portata_max": null,
+      "portata_media": 1306,
+      "potenza_media": 3190,
+      "volume_der_anno": null,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "CAMPOMORONE",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. POLCEVERA",
+      "desc_corso_acqua_conc": "T. POLCEVERA",
+      "altri_corsi_acqua": "T.GORZENTE",
+      "altra_localita": null,
+      "inizio_concessione": "1964-05-18",
+      "scadenza_concessione": null
+     },
+     "bbox": [
+      1485948,
+      4932924,
+      1485948,
+      4932924
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010751",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1531402.8,
+       4923411.4
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 86,
+      "id": 11010751.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14849,
+      "denominazione": "GDE00512/G - Sbocco gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "T. PENNA",
+      "portata_max": -1683.77,
+      "portata_media": -561.52,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1531402.8,
+      4923411.4,
+      1531402.8,
+      4923411.4
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010752",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1530342.4,
+       4923731.7
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 87,
+      "id": 11010752.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14850,
+      "denominazione": "GDE00512/G - Sbocco gronda Sturla",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "T. STURLA",
+      "portata_max": -210.55,
+      "portata_media": -70.18,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1530342.4,
+      4923731.7,
+      1530342.4,
+      4923731.7
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010753",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1531423,
+       4923263
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 88,
+      "id": 11010753.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14851,
+      "denominazione": "GDE00512/G - Lago Giacopiane",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": null,
+      "portata_max": 2400,
+      "portata_media": 800,
+      "potenza_media": 5438.24,
+      "volume_der_anno": null,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1531423,
+      4923263,
+      1531423,
+      4923263
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010754",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1536425,
+       4922924.9
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 62,
+      "id": 11010754.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 13999,
+      "denominazione": "GDE00512/G - P01 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. BURRONE PENNA",
+      "portata_max": 253.22,
+      "portata_media": 84.41,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1536425,
+      4922924.9,
+      1536425,
+      4922924.9
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010755",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1532948.3,
+       4923840.5
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 81,
+      "id": 11010755.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14010,
+      "denominazione": "GDE00512/G - P08a gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. VAGGE",
+      "portata_max": 17.11,
+      "portata_media": 5.7,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1532948.3,
+      4923840.5,
+      1532948.3,
+      4923840.5
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010756",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1536158.6,
+       4923223.8
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 63,
+      "id": 11010756.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14000,
+      "denominazione": "GDE00512/G - P02 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. PRATO MOLLO",
+      "portata_max": 210.92,
+      "portata_media": 70.31,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1536158.6,
+      4923223.8,
+      1536158.6,
+      4923223.8
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010757",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1536221.8,
+       4923243.2
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 67,
+      "id": 11010757.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14009,
+      "denominazione": "GDE00512/G - P02a gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. PRATO MOLLO",
+      "portata_max": 24.25,
+      "portata_media": 8.08,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1536221.8,
+      4923243.2,
+      1536221.8,
+      4923243.2
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010758",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1534706.2,
+       4923635
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 71,
+      "id": 11010758.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14001,
+      "denominazione": "GDE00512/G - P03 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "FOSSO CERESOLO/R. SGONFIA",
+      "portata_max": 185.35,
+      "portata_media": 61.78,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1534706.2,
+      4923635,
+      1534706.2,
+      4923635
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010760",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1534469.8,
+       4923684.6
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 64,
+      "id": 11010760.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14002,
+      "denominazione": "GDE00512/G - P04 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. VALLE DELLE GIANNETTE",
+      "portata_max": 15.41,
+      "portata_media": 5.41,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1534469.8,
+      4923684.6,
+      1534469.8,
+      4923684.6
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010761",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1534293.2,
+       4923833.2
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 83,
+      "id": 11010761.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14003,
+      "denominazione": "GDE00512/G - P05 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. CONCUZZO",
+      "portata_max": 72.75,
+      "portata_media": 24.25,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1534293.2,
+      4923833.2,
+      1534293.2,
+      4923833.2
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010764",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1534062.9,
+       4924017.2
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 84,
+      "id": 11010764.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14004,
+      "denominazione": "GDE00512/G - P06 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. MACCETTA",
+      "portata_max": 178.02,
+      "portata_media": 59.34,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1534062.9,
+      4924017.2,
+      1534062.9,
+      4924017.2
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010765",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1533575.8,
+       4923958.2
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 65,
+      "id": 11010765.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14005,
+      "denominazione": "GDE00512/G - P07 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. STORTO",
+      "portata_max": 257.91,
+      "portata_media": 85.97,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1533575.8,
+      4923958.2,
+      1533575.8,
+      4923958.2
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010766",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1532946.3,
+       4923846.6
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 70,
+      "id": 11010766.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14006,
+      "denominazione": "GDE00512/G - P08 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. VAGGE",
+      "portata_max": 20.11,
+      "portata_media": 6.7,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1532946.3,
+      4923846.6,
+      1532946.3,
+      4923846.6
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010767",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1531952.9,
+       4923667.4
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 66,
+      "id": 11010767.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14007,
+      "denominazione": "GDE00512/G - P09 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "R. CALANDRINO",
+      "portata_max": 371.65,
+      "portata_media": 123.88,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1531952.9,
+      4923667.4,
+      1531952.9,
+      4923667.4
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010768",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1531617,
+       4923663.5
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 89,
+      "id": 11010768.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14008,
+      "denominazione": "GDE00512/G - P10 gronda Penna",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "FOSSO GRUPE'",
+      "portata_max": 77.07,
+      "portata_media": 25.69,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1531617,
+      4923663.5,
+      1531617,
+      4923663.5
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010769",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1530407.3,
+       4924592
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 82,
+      "id": 11010769.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14011,
+      "denominazione": "GDE00512/G - ST01 gronda Sturla",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "FOSSO PEGURA",
+      "portata_max": 12.22,
+      "portata_media": 4.07,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1530407.3,
+      4924592,
+      1530407.3,
+      4924592
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010770",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1530400.6,
+       4924937.9
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 68,
+      "id": 11010770.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14012,
+      "denominazione": "GDE00512/G - ST02 gronda Sturla",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "FOSSO TUBAZIONE",
+      "portata_max": 27.45,
+      "portata_media": 9.15,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1530400.6,
+      4924937.9,
+      1530400.6,
+      4924937.9
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6303.11010771",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1530630.9,
+       4925419.5
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 69,
+      "id": 11010771.0,
+      "codice_pratica": "GDE00512/G",
+      "g_type": "POINT",
+      "id_punto": 14013,
+      "denominazione": "GDE00512/G - ST03 gronda Sturla",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "06 IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "BORZONASCA",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ENTELLA",
+      "desc_corso_acqua_punto": "T. STURLA",
+      "portata_max": 170.88,
+      "portata_media": 56.96,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "BORZONASCA",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. ENTELLA",
+      "desc_corso_acqua_conc": "T. STURLA",
+      "altri_corsi_acqua": "0",
+      "altra_localita": null,
+      "inizio_concessione": "1921-03-31",
+      "scadenza_concessione": "2029-04-01"
+     },
+     "bbox": [
+      1530630.9,
+      4925419.5,
+      1530630.9,
+      4925419.5
+     ]
+    }
+   ],
+   "totalFeatures": 29,
+   "numberMatched": 29,
+   "numberReturned": 29,
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "urn:ogc:def:crs:EPSG::3003"
+    }
+   }
+  },
+  "L6304": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "id": "L6304.7000236",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1424111,
+       4878199
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 116,
+      "id": 7000236,
+      "codice_pratica": "SVD0500116",
+      "id_punto": 10048,
+      "g_type": "POINT",
+      "denominazione": "PSVD0500116-1",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IRRIGUO",
+      "nome_comune_punto": "Ortovero",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. CENTA",
+      "desc_corso_acqua_punto": "T. ARROSCIA",
+      "portata_max": 0,
+      "portata_media": 150,
+      "potenza_media": 3.72,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Ortovero",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. CENTA",
+      "desc_corso_acqua_conc": "T. ARROSCIA",
+      "altri_corsi_acqua": null,
+      "altra_localita": null,
+      "inizio_concessione": "2006-05-30",
+      "scadenza_concessione": "2036-05-29"
+     },
+     "bbox": [
+      1424111,
+      4878199,
+      1424111,
+      4878199
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6304.7000237",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1425256,
+       4879533
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 117,
+      "id": 7000237,
+      "codice_pratica": "SVD0500116",
+      "id_punto": 10049,
+      "g_type": "POINT",
+      "denominazione": "PSVD0500116-2",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IRRIGUO",
+      "nome_comune_punto": "Onzo",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. CENTA",
+      "desc_corso_acqua_punto": "T. ARROSCIA",
+      "portata_max": 0,
+      "portata_media": 2.76,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Ortovero",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "F. CENTA",
+      "desc_corso_acqua_conc": "T. ARROSCIA",
+      "altri_corsi_acqua": null,
+      "altra_localita": null,
+      "inizio_concessione": "2006-05-30",
+      "scadenza_concessione": "2036-05-29"
+     },
+     "bbox": [
+      1425256,
+      4879533,
+      1425256,
+      4879533
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6304.7001086",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1430394.870069,
+       4882249.092902
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 100,
+      "id": 7001086,
+      "codice_pratica": "SVD0000958",
+      "id_punto": 9042,
+      "g_type": "POINT",
+      "denominazione": "PSVD0000958-1",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IDROELETTRICO",
+      "nome_comune_punto": "Cisano sul Neva",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. CENTA",
+      "desc_corso_acqua_punto": "R. PENNAVAIRA",
+      "portata_max": 35,
+      "portata_media": 20.4,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Cisano sul Neva",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ISTRUTTORIA",
+      "desc_bacino_conc": "F. CENTA",
+      "desc_corso_acqua_conc": "R. PENNAVAIRA",
+      "altri_corsi_acqua": null,
+      "altra_localita": null,
+      "inizio_concessione": "1984-09-15",
+      "scadenza_concessione": "2014-09-14"
+     },
+     "bbox": [
+      1430394.870069,
+      4882249.092902,
+      1430394.870069,
+      4882249.092902
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6304.7001264",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1422638,
+       4884677
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 102,
+      "id": 7001264,
+      "codice_pratica": "SVD0000475",
+      "id_punto": 9343,
+      "g_type": "POINT",
+      "denominazione": "PSVD0000475-1",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IDROELETTRICO",
+      "nome_comune_punto": "Nasino",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. CENTA",
+      "desc_corso_acqua_punto": "R. PENNAVAIRA",
+      "portata_max": 350,
+      "portata_media": 350,
+      "potenza_media": 56,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Nasino",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "NON IN ESERCIZIO",
+      "desc_bacino_conc": "F. CENTA",
+      "desc_corso_acqua_conc": "R. PENNAVAIRA",
+      "altri_corsi_acqua": null,
+      "altra_localita": null,
+      "inizio_concessione": "1998-10-06",
+      "scadenza_concessione": "2028-10-05"
+     },
+     "bbox": [
+      1422638,
+      4884677,
+      1422638,
+      4884677
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6304.7001314",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1467762,
+       4925526
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 1169,
+      "id": 7001314,
+      "codice_pratica": "SVD0002057",
+      "id_punto": 9416,
+      "g_type": "POINT",
+      "denominazione": "PSVD0002057-1",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IDROELETTRICO",
+      "nome_comune_punto": "Urbe",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ORBA",
+      "desc_corso_acqua_punto": "T. ORBA",
+      "portata_max": 1000,
+      "portata_media": 490,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Urbe",
+      "desc_localita_conc": "SAN PIETRO D'OLBA",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ISTRUTTORIA",
+      "desc_bacino_conc": "T. ORBA",
+      "desc_corso_acqua_conc": "T. ORBA",
+      "altri_corsi_acqua": "T. ORBARINA",
+      "altra_localita": null,
+      "inizio_concessione": "1988-09-26",
+      "scadenza_concessione": "2018-08-25"
+     },
+     "bbox": [
+      1467762,
+      4925526,
+      1467762,
+      4925526
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6304.7005189",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1430364.99602,
+       4882307.722221
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 106,
+      "id": 7005189,
+      "codice_pratica": "SVD0000958",
+      "id_punto": 12901,
+      "g_type": "POINT",
+      "denominazione": "RSVD0000958-2",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "Cisano sul Neva",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. CENTA",
+      "desc_corso_acqua_punto": "R. PENNAVAIRA",
+      "portata_max": -35,
+      "portata_media": -20.4,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Cisano sul Neva",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ISTRUTTORIA",
+      "desc_bacino_conc": "F. CENTA",
+      "desc_corso_acqua_conc": "R. PENNAVAIRA",
+      "altri_corsi_acqua": null,
+      "altra_localita": null,
+      "inizio_concessione": "1984-09-15",
+      "scadenza_concessione": "2014-09-14"
+     },
+     "bbox": [
+      1430364.99602,
+      4882307.722221,
+      1430364.99602,
+      4882307.722221
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6304.7005322",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1467784.545437,
+       4925940.957074
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 1160,
+      "id": 7005322,
+      "codice_pratica": "SVD0002057",
+      "id_punto": 9418,
+      "g_type": "POINT",
+      "denominazione": "PSVD0002057-3",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IDROELETTRICO",
+      "nome_comune_punto": "Urbe",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ORBA",
+      "desc_corso_acqua_punto": "R. LUVIO SAMBU'",
+      "portata_max": 50,
+      "portata_media": 20,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Urbe",
+      "desc_localita_conc": "SAN PIETRO D'OLBA",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ISTRUTTORIA",
+      "desc_bacino_conc": "T. ORBA",
+      "desc_corso_acqua_conc": "T. ORBA",
+      "altri_corsi_acqua": "T. ORBARINA",
+      "altra_localita": null,
+      "inizio_concessione": "1988-09-26",
+      "scadenza_concessione": "2018-08-25"
+     },
+     "bbox": [
+      1467784.545437,
+      4925940.957074,
+      1467784.545437,
+      4925940.957074
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6304.7005323",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1467033.013537,
+       4925452.528712
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 1161,
+      "id": 7005323,
+      "codice_pratica": "SVD0002057",
+      "id_punto": 9417,
+      "g_type": "POINT",
+      "denominazione": "PSVD0002057-2",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IDROELETTRICO",
+      "nome_comune_punto": "Sassello",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ORBA",
+      "desc_corso_acqua_punto": "T. ORBARINA",
+      "portata_max": 250,
+      "portata_media": 190,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "Urbe",
+      "desc_localita_conc": "SAN PIETRO D'OLBA",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ISTRUTTORIA",
+      "desc_bacino_conc": "T. ORBA",
+      "desc_corso_acqua_conc": "T. ORBA",
+      "altri_corsi_acqua": "T. ORBARINA",
+      "altra_localita": null,
+      "inizio_concessione": "1988-09-26",
+      "scadenza_concessione": "2018-08-25"
+     },
+     "bbox": [
+      1467033.013537,
+      4925452.528712,
+      1467033.013537,
+      4925452.528712
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6304.11009224",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1516396,
+       4918751
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 4845,
+      "id": 11009224.0,
+      "codice_pratica": "GDE0001",
+      "id_punto": 14241,
+      "g_type": "POINT",
+      "denominazione": "prova presa",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": null,
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": null,
+      "desc_corso_acqua_punto": null,
+      "portata_max": null,
+      "portata_media": null,
+      "potenza_media": null,
+      "volume_der_anno": null,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "MIGNANEGO",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "NON IN ESERCIZIO",
+      "desc_bacino_conc": "SCONOSCIUTO",
+      "desc_corso_acqua_conc": "--",
+      "altri_corsi_acqua": "T. LEIRO",
+      "altra_localita": "MIGNANEGO",
+      "inizio_concessione": "1979-12-28",
+      "scadenza_concessione": "1979-12-28"
+     },
+     "bbox": [
+      1516396,
+      4918751,
+      1516396,
+      4918751
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6304.11009225",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1485743,
+       4922453
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 4847,
+      "id": 11009225.0,
+      "codice_pratica": "GDE0001",
+      "id_punto": 14242,
+      "g_type": "POINT",
+      "denominazione": "prova restituzione",
+      "tipo_presa": "N.D.",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": null,
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": null,
+      "desc_corso_acqua_punto": null,
+      "portata_max": null,
+      "portata_media": null,
+      "potenza_media": null,
+      "volume_der_anno": null,
+      "restituzione": "NO",
+      "oggetto": "",
+      "nome_comune_conc": "MIGNANEGO",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "NON IN ESERCIZIO",
+      "desc_bacino_conc": "SCONOSCIUTO",
+      "desc_corso_acqua_conc": "--",
+      "altri_corsi_acqua": "T. LEIRO",
+      "altra_localita": "MIGNANEGO",
+      "inizio_concessione": "1979-12-28",
+      "scadenza_concessione": "1979-12-28"
+     },
+     "bbox": [
+      1485743,
+      4922453,
+      1485743,
+      4922453
+     ]
+    }
+   ],
+   "totalFeatures": 10,
+   "numberMatched": 10,
+   "numberReturned": 10,
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "urn:ogc:def:crs:EPSG::3003"
+    }
+   }
+  },
+  "L6305": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "id": "L6305.7002228",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1467555,
+       4926475
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 14,
+      "id": 7002228,
+      "codice_pratica": "SVD0002057",
+      "id_punto": 11965,
+      "g_type": "POINT",
+      "denominazione": "RSVD0002057-1/3",
+      "tipo_presa": "N.D.",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": "IDROELETTRICO",
+      "nome_comune_punto": "Urbe",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ORBA",
+      "desc_corso_acqua_punto": "T. ORBA",
+      "portata_max": -1050,
+      "portata_media": -510,
+      "potenza_media": 350,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "Urbe",
+      "desc_localita_conc": "SAN PIETRO D'OLBA",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ISTRUTTORIA",
+      "desc_bacino_conc": "T. ORBA",
+      "desc_corso_acqua_conc": "T. ORBA",
+      "altri_corsi_acqua": "T. ORBARINA",
+      "altra_localita": null,
+      "inizio_concessione": "1988-09-26",
+      "scadenza_concessione": "2018-08-25"
+     },
+     "bbox": [
+      1467555,
+      4926475,
+      1467555,
+      4926475
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6305.7003353",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1467774,
+       4925455
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 13,
+      "id": 7003353,
+      "codice_pratica": "SVD0002057",
+      "id_punto": 12303,
+      "g_type": "POINT",
+      "denominazione": "RSVD0002057-2",
+      "tipo_presa": "N.D.",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "Sassello",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. ORBA",
+      "desc_corso_acqua_punto": "T. ORBA",
+      "portata_max": -250,
+      "portata_media": -190,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "Urbe",
+      "desc_localita_conc": "SAN PIETRO D'OLBA",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ISTRUTTORIA",
+      "desc_bacino_conc": "T. ORBA",
+      "desc_corso_acqua_conc": "T. ORBA",
+      "altri_corsi_acqua": "T. ORBARINA",
+      "altra_localita": null,
+      "inizio_concessione": "1988-09-26",
+      "scadenza_concessione": "2018-08-25"
+     },
+     "bbox": [
+      1467774,
+      4925455,
+      1467774,
+      4925455
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6305.7004470",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1422968,
+       4884692
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 3,
+      "id": 7004470,
+      "codice_pratica": "SVD0000475",
+      "id_punto": 12590,
+      "g_type": "POINT",
+      "denominazione": "RSVD0000475-1",
+      "tipo_presa": "PRESA SUPERFICIALE",
+      "tipo_uso": "IDROELETTRICO E F. E. M.",
+      "altri_usi": null,
+      "nome_comune_punto": "Nasino",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "F. CENTA",
+      "desc_corso_acqua_punto": "R. PENNAVAIRA",
+      "portata_max": -350,
+      "portata_media": -350,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "Nasino",
+      "desc_localita_conc": "-",
+      "concessionari": "",
+      "descrizione_stato_prat": "NON IN ESERCIZIO",
+      "desc_bacino_conc": "F. CENTA",
+      "desc_corso_acqua_conc": "R. PENNAVAIRA",
+      "altri_corsi_acqua": null,
+      "altra_localita": null,
+      "inizio_concessione": "1998-10-06",
+      "scadenza_concessione": "2028-10-05"
+     },
+     "bbox": [
+      1422968,
+      4884692,
+      1422968,
+      4884692
+     ]
+    },
+    {
+     "type": "Feature",
+     "id": "L6305.11009078",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       1490096,
+       4929789
+      ]
+     },
+     "geometry_name": "wkb_geometry",
+     "properties": {
+      "ogr_fid": 99,
+      "id": 11009078.0,
+      "codice_pratica": "GDE4225",
+      "id_punto": 14212,
+      "g_type": "POINT",
+      "denominazione": "GDE4225-R",
+      "tipo_presa": "N.D.",
+      "tipo_uso": "INDUSTRIALE",
+      "altri_usi": "D06 - IDROELETTRICO E F. E. M.",
+      "nome_comune_punto": "CAMPOMORONE",
+      "rif_catastali_punto": "",
+      "desc_bacino_punto": "T. POLCEVERA",
+      "desc_corso_acqua_punto": "--",
+      "portata_max": -46.2,
+      "portata_media": -30,
+      "potenza_media": 0,
+      "volume_der_anno": 0,
+      "restituzione": "SI",
+      "oggetto": "",
+      "nome_comune_conc": "CAMPOMORONE",
+      "desc_localita_conc": "--",
+      "concessionari": "",
+      "descrizione_stato_prat": "IN ESERCIZIO",
+      "desc_bacino_conc": "T. POLCEVERA",
+      "desc_corso_acqua_conc": "--",
+      "altri_corsi_acqua": "T. POLCEVERA",
+      "altra_localita": "CAMPOMORONE",
+      "inizio_concessione": "2023-06-09",
+      "scadenza_concessione": "2053-06-08"
+     },
+     "bbox": [
+      1490096,
+      4929789,
+      1490096,
+      4929789
+     ]
+    }
+   ],
+   "totalFeatures": 4,
+   "numberMatched": 4,
+   "numberReturned": 4,
+   "crs": {
+    "type": "name",
+    "properties": {
+     "name": "urn:ogc:def:crs:EPSG::3003"
+    }
+   }
+  }
+ }
+}
