@@ -55,13 +55,19 @@ def moduli() -> dict[str, ModuleType]:
     return out
 
 
+def confermata(m: ModuleType) -> bool:
+    return "confermare" not in str(getattr(m, "LICENZA", "")).lower()
+
+
 def scelta(testo: str | None) -> dict[str, str]:
     """«tutti» → tutti i moduli da scaricare; «bolzano,liguria» → quelli; «bolzano=file.json» → dal file."""
     if not testo:
         return {}
     disponibili = moduli()
     if testo.strip() == "tutti":
-        return {n: "scarica" for n in disponibili}
+        # (20/12/2026) «tutti» = solo i catasti con una licenza confermata; quelli «da confermare» (FVG) solo se
+        # nominati uno per uno, dopo la decisione di Paolo
+        return {n: "scarica" for n, m in disponibili.items() if confermata(m)}
     out = {}
     for pezzo in testo.split(","):
         nome, _, file = pezzo.strip().partition("=")

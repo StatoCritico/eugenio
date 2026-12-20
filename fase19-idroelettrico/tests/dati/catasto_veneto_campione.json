@@ -1,0 +1,98 @@
+{
+ "type": "FeatureCollection",
+ "totalFeatures": 17,
+ "features": [
+  {
+   "type": "Feature",
+   "id": "c1103015338_centraleidroaut.1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.02312662,
+     46.29272983
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "impianto": "Agordo",
+    "link": null,
+    "potenza mw": "24.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "c1103015338_centraleidroaut.2",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.77386431,
+     45.98096847
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "impianto": "'Arsie'''",
+    "link": null,
+    "potenza mw": "34.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "c1103015338_centraleidroaut.6",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.32984092,
+     46.06900418
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "impianto": "Fadalto",
+    "link": null,
+    "potenza mw": "210.0"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "c1103015338_centraleidroaut.14",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.0433595,
+     45.39477645
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "impianto": "Sorio Nuova",
+    "link": null,
+    "potenza mw": "14.7"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "c1103015338_centraleidroaut.16",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.30270829,
+     46.20095436
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "impianto": "Soverzene",
+    "link": null,
+    "potenza mw": "221.5"
+   }
+  }
+ ],
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::4326"
+  }
+ },
+ "nota": "Campione vero del WFS rv:c1103015338_centraleidroaut (idt2-geoserver.regione.veneto.it), scaricato il 20/12/2026 con srsName=EPSG:4326; 5 centrali su 17. Campo link (scheda del gestore) svuotato. Licenza IODL 2.0."
+}

@@ -1,0 +1,550 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.27226",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     671687.564,
+     5146859.574
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 27226,
+    "DER_CODE": 225833,
+    "DER_TYPE": "R",
+    "DER_TEXT_I": "restituzione in acqua corrente",
+    "DER_TEXT_D": "R�ckgabe in Flie�gew�sser",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "ACCO",
+    "WB_CODE": "A.70.5.10",
+    "WB_NAME_I": "Rio Forcolana",
+    "WB_NAME_D": "Furglauerbach",
+    "DER_AMOUNT": 697,
+    "DER_LABEL": null,
+    "BASIN_AREA": 1.62,
+    "PLA_CODE": "004E0001",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/7934/0",
+    "MUN_NAME_I": "APPIANO SULLA STRADA DEL VINO",
+    "MUN_NAME_D": "EPPAN A.D. WEINSTRASSE",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    671687.564,
+    5146859.574,
+    671687.564,
+    5146859.574
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.287",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     737091.869,
+     5216270.7989
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 287,
+    "DER_CODE": 3975,
+    "DER_TYPE": "P",
+    "DER_TEXT_I": "presa da acqua corrente",
+    "DER_TEXT_D": "Entnahme aus Flie�gew�sser",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "ACCO",
+    "WB_CODE": "D.380",
+    "WB_NAME_I": "Rio del Termine",
+    "WB_NAME_D": "Marksteinjoechlbach (Rauhkofelbach)",
+    "DER_AMOUNT": 2010,
+    "DER_LABEL": null,
+    "BASIN_AREA": 2.89,
+    "PLA_CODE": "068E0014",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/1037/0",
+    "MUN_NAME_I": "PREDOI",
+    "MUN_NAME_D": "PRETTAU",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    737091.869,
+    5216270.7989,
+    737091.869,
+    5216270.7989
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.35603",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     737179.717,
+     5216307.44
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 35603,
+    "DER_CODE": 602943,
+    "DER_TYPE": "P",
+    "DER_TEXT_I": "presa da acqua corrente",
+    "DER_TEXT_D": "Entnahme aus Flie�gew�sser",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "ACCO",
+    "WB_CODE": "D.380",
+    "WB_NAME_I": "Rio del Termine",
+    "WB_NAME_D": "Marksteinjoechlbach (Rauhkofelbach)",
+    "DER_AMOUNT": 2010,
+    "DER_LABEL": null,
+    "BASIN_AREA": 2.89,
+    "PLA_CODE": "068E0014",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/1037/0",
+    "MUN_NAME_I": "PREDOI",
+    "MUN_NAME_D": "PRETTAU",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    737179.717,
+    5216307.44,
+    737179.717,
+    5216307.44
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.33549",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     737247.921,
+     5215279.3599
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 33549,
+    "DER_CODE": 487952,
+    "DER_TYPE": "R",
+    "DER_TEXT_I": "restituzione in acqua corrente",
+    "DER_TEXT_D": "R�ckgabe in Flie�gew�sser",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "ACCO",
+    "WB_CODE": "D.380",
+    "WB_NAME_I": "Rio del Termine",
+    "WB_NAME_D": "Marksteinjoechlbach (Rauhkofelbach)",
+    "DER_AMOUNT": 1560.93,
+    "DER_LABEL": null,
+    "BASIN_AREA": null,
+    "PLA_CODE": "068E0014",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/1037/0",
+    "MUN_NAME_I": "PREDOI",
+    "MUN_NAME_D": "PRETTAU",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    737247.921,
+    5215279.3599,
+    737247.921,
+    5215279.3599
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.781",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     659141.76,
+     5158741.68
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 781,
+    "DER_CODE": 8745,
+    "DER_TYPE": "P",
+    "DER_TEXT_I": "presa da sorgente",
+    "DER_TEXT_D": "Entnahme aus Quelle",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "SORG",
+    "WB_CODE": "Q17304",
+    "WB_NAME_I": "Rio dell'Argento",
+    "WB_NAME_D": "Silberbach (Silberhof)",
+    "DER_AMOUNT": 1050,
+    "DER_LABEL": null,
+    "BASIN_AREA": null,
+    "PLA_CODE": "084E0005",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/2080/0",
+    "MUN_NAME_I": "SAN PANCRAZIO",
+    "MUN_NAME_D": "ST.PANKRAZ",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    659141.76,
+    5158741.68,
+    659141.76,
+    5158741.68
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.34282",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     658586.618,
+     5159047.092
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 34282,
+    "DER_CODE": 547927,
+    "DER_TYPE": "R",
+    "DER_TEXT_I": "restituzione in sorgente",
+    "DER_TEXT_D": "R�ckgabe in Quelle",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "SORG",
+    "WB_CODE": "Q17304",
+    "WB_NAME_I": "Rio dell'Argento",
+    "WB_NAME_D": "Silberbach (Silberhof)",
+    "DER_AMOUNT": 775,
+    "DER_LABEL": null,
+    "BASIN_AREA": null,
+    "PLA_CODE": "084E0005",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/2080/0",
+    "MUN_NAME_I": "SAN PANCRAZIO",
+    "MUN_NAME_D": "ST.PANKRAZ",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    658586.618,
+    5159047.092,
+    658586.618,
+    5159047.092
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.1112",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     723394.147,
+     5204604.8129
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 1112,
+    "DER_CODE": 11799,
+    "DER_TYPE": "P",
+    "DER_TEXT_I": "presa da acqua corrente",
+    "DER_TEXT_D": "Entnahme aus Flie�gew�sser",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "ACCO",
+    "WB_CODE": "D.210",
+    "WB_NAME_I": "Rio Kleinwieser (rio Lem)",
+    "WB_NAME_D": "Kleinwieserbach (Lembach)",
+    "DER_AMOUNT": 1389,
+    "DER_LABEL": null,
+    "BASIN_AREA": 0.54,
+    "PLA_CODE": "108E0011",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/2717/0",
+    "MUN_NAME_I": "VALLE AURINA",
+    "MUN_NAME_D": "AHRNTAL",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    723394.147,
+    5204604.8129,
+    723394.147,
+    5204604.8129
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.111",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     699088,
+     5177756
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 111,
+    "DER_CODE": 2045,
+    "DER_TYPE": "P",
+    "DER_TEXT_I": "presa da sorgente",
+    "DER_TEXT_D": "Entnahme aus Quelle",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "SORG",
+    "WB_CODE": "Q17020",
+    "WB_NAME_I": "Mellauner Kuchl",
+    "WB_NAME_D": "Mellauner Kuchl",
+    "DER_AMOUNT": 1500,
+    "DER_LABEL": null,
+    "BASIN_AREA": null,
+    "PLA_CODE": "111E0033",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/8608/0",
+    "MUN_NAME_I": "VARNA",
+    "MUN_NAME_D": "VAHRN",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    699088,
+    5177756,
+    699088,
+    5177756
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.113",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     699459,
+     5177499
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 113,
+    "DER_CODE": 2054,
+    "DER_TYPE": "P",
+    "DER_TEXT_I": "presa da sorgente",
+    "DER_TEXT_D": "Entnahme aus Quelle",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "SORG",
+    "WB_CODE": "Q17021",
+    "WB_NAME_I": "Taubenbrunn",
+    "WB_NAME_D": "Taubenbrunn",
+    "DER_AMOUNT": 1490,
+    "DER_LABEL": null,
+    "BASIN_AREA": null,
+    "PLA_CODE": "111E0033",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/8608/0",
+    "MUN_NAME_I": "BRESSANONE",
+    "MUN_NAME_D": "BRIXEN",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    699459,
+    5177499,
+    699459,
+    5177499
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.1399",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     742383.728,
+     5180969.2229
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 1399,
+    "DER_CODE": 893932,
+    "DER_TYPE": "P",
+    "DER_TEXT_I": "presa da acqua corrente",
+    "DER_TEXT_D": "Entnahme aus Flie�gew�sser",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "ACCO",
+    "WB_CODE": "C.420",
+    "WB_NAME_I": null,
+    "WB_NAME_D": null,
+    "DER_AMOUNT": 1151.8,
+    "DER_LABEL": null,
+    "BASIN_AREA": null,
+    "PLA_CODE": "113E0003",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/5409/0",
+    "MUN_NAME_I": "VILLABASSA",
+    "MUN_NAME_D": "NIEDERDORF",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    742383.728,
+    5180969.2229,
+    742383.728,
+    5180969.2229
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.3334",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     742328.675,
+     5180984.943
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 3334,
+    "DER_CODE": 28384,
+    "DER_TYPE": "R",
+    "DER_TEXT_I": "restituzione in acqua corrente",
+    "DER_TEXT_D": "R�ckgabe in Flie�gew�sser",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "ACCO",
+    "WB_CODE": "C",
+    "WB_NAME_I": "Fiume Rienza",
+    "WB_NAME_D": "Rienzfluss",
+    "DER_AMOUNT": 1146,
+    "DER_LABEL": null,
+    "BASIN_AREA": 161.78,
+    "PLA_CODE": "113E0003",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/5409/0",
+    "MUN_NAME_I": "VILLABASSA",
+    "MUN_NAME_D": "NIEDERDORF",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    742328.675,
+    5180984.943,
+    742328.675,
+    5180984.943
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "WaterDerivations.36075",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     742347.3313,
+     5180960.693
+    ]
+   },
+   "geometry_name": "SHAPE",
+   "properties": {
+    "DER_NR": 36075,
+    "DER_CODE": 1867498,
+    "DER_TYPE": "R",
+    "DER_TEXT_I": "restituzione in acqua corrente",
+    "DER_TEXT_D": "R�ckgabe in Flie�gew�sser",
+    "DERI_STRATIGRAFIA": null,
+    "DER_DEPTH": null,
+    "WB_TYPE": "ACCO",
+    "WB_CODE": "C.420",
+    "WB_NAME_I": null,
+    "WB_NAME_D": null,
+    "DER_AMOUNT": 1148.2,
+    "DER_LABEL": null,
+    "BASIN_AREA": null,
+    "PLA_CODE": "113E0003",
+    "DER_USE_I": "idroelettrico",
+    "DER_USE_D": "E-Werk",
+    "DOCUMENT": "D/5409/0",
+    "MUN_NAME_I": "VILLABASSA",
+    "MUN_NAME_D": "NIEDERDORF",
+    "CAD_MUN_I": null,
+    "CAD_MUN_D": null,
+    "CAD_PARC_N": null,
+    "CAD_PARC_S": null
+   },
+   "bbox": [
+    742347.3313,
+    5180960.693,
+    742347.3313,
+    5180960.693
+   ]
+  }
+ ],
+ "totalFeatures": 12,
+ "numberMatched": 12,
+ "numberReturned": 12,
+ "timeStamp": "2026-12-20T10:09:02.755Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25832"
+  }
+ },
+ "bbox": [
+  658586.618,
+  5146859.574,
+  742383.728,
+  5216307.44
+ ],
+ "nota": "Campione vero del WFS p_bz-Hydrology:WaterDerivations (geoservices1.civis.bz.it), scaricato il 20/12/2026 con DER_USE_I='idroelettrico' e PLA_CODE in 6 pratiche scelte per forma (prese/restituzioni), EPSG:25832. Riferimenti catastali (CAD_MUN_I/D, CAD_PARC_N/S) svuotati. Licenza CC0 1.0."
+}

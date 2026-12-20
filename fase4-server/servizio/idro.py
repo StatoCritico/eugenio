@@ -111,6 +111,11 @@ LICENZE = [
     {"id": "arpae_er", "testo": "Impianti, derivazioni e condotte dell'Emilia-Romagna: Arpae Emilia-Romagna – "
                                 "Osservatorio energia, CC BY 4.0 (titolari non riportati)",
      "url": "https://servizi-gis.arpae.it/server/rest/services/Geoportal/ENERGIAImpianti/MapServer"},
+    {"id": "catasti", "testo": "Derivazioni idroelettriche dai catasti regionali: Provincia autonoma di Bolzano (CC0 1.0), "
+                               "Provincia autonoma di Trento, Regione Liguria, Regione Piemonte (SIRI), Regione Toscana "
+                               "(BDSRI), Regione Calabria (CC BY 4.0), Regione del Veneto, Regione autonoma Friuli "
+                               "Venezia Giulia (IODL 2.0), Città metropolitana di Milano (CC0 1.0); titolari non riportati",
+     "url": "https://eugenio.statocritico.it/sitografia.html"},
     {"id": "osm", "testo": "Centrali, sbarramenti e mulini: © contributori OpenStreetMap, ODbL 1.0 (archivio a parte)",
      "url": "https://www.openstreetmap.org/copyright"},
     {"id": "terna", "testo": "Copertura degli impianti per regione: Fonte: Terna S.p.A., Dati statistici 2025 (solo "
@@ -791,10 +796,12 @@ async def relazione(request: Request, formato: str = "pdf"):
 STRATI = {
     "rete": {"nome": "Rete dei fiumi (EuGEnio dal DTM)", "licenza": "CC BY 4.0",
              "attribuzione": "Rete di drenaggio: elaborazione EuGEnio da HR-DTM-5m (CNR-IRPI, CC BY 4.0) e HydroBASINS"},
-    "impianti": {"nome": "Impianti esistenti (JRC, GEM, IAR-HP, PoliMi, RSE, Arpae ER)", "licenza": "CC BY 4.0",
-                 "file": "impianti.sqlite",
+    "impianti": {"nome": "Impianti esistenti (JRC, GEM, IAR-HP, PoliMi, RSE, Arpae ER, catasti regionali)",
+                 "licenza": "CC BY 4.0", "file": "impianti.sqlite",
                  "attribuzione": "JRC Hydro-power plants database, Global Energy Monitor, IAR-HP, PoliMi, RSE, Arpae "
-                                 "Emilia-Romagna (CC BY 4.0)"},
+                                 "Emilia-Romagna (CC BY 4.0); catasti delle derivazioni di Bolzano (CC0 1.0), Trento, "
+                                 "Liguria, Piemonte, Toscana, Calabria (CC BY 4.0), Veneto e Friuli Venezia Giulia "
+                                 "(IODL 2.0), Città metropolitana di Milano (CC0 1.0)"},
     "impianti_osm": {"nome": "Impianti, sbarramenti e mulini (OpenStreetMap)", "licenza": "ODbL 1.0",
                      "file": "impianti_osm.sqlite", "attribuzione": "© contributori OpenStreetMap (ODbL 1.0)"},
     "canali_osm": {"nome": "Canali (OpenStreetMap)", "licenza": "ODbL 1.0", "file": "canali_osm.sqlite",

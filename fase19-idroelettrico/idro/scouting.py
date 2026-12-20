@@ -38,6 +38,7 @@ from . import CARTELLA, DATI, FONTI, regole, sezione
 from . import amber as AMB
 from . import canali as CAN
 from . import corpi_idrici as CI
+from . import archivi as ARCHIVI
 from . import deflusso, energia, impianti, portate, salti
 from .archivi import allarga, in_gradi, in_metri
 
@@ -218,6 +219,7 @@ class Contesto:
         # impianti (unione CC BY + OSM)
         ip, _ = impianti._percorsi(self.archivi)
         self.impianti_ok = ip.exists()
+        self.impianti_info = ARCHIVI.leggi_info(ip) if self.impianti_ok else {}
         self.sbarramenti = impianti.vicini(self.archivi, self.bbox_largo, tipi=["sbarramento", "opera_idraulica", "mulino"]) \
             if self.impianti_ok else []
         self.centrali = impianti.vicini(self.archivi, self.bbox_largo, tipi=["centrale", "dismesso"]) if self.impianti_ok else []
@@ -935,6 +937,14 @@ def _fonti(ctx: Contesto) -> tuple[list[dict], list[dict]]:
     if ctx.impianti_ok:
         usate.update({"jrc_idro", "gem_idro", "osm_idro", "terna_impianti_2025"})
     fonti, licenze = [], []
+    # (20/12/2026) attribuzione dell'archivio degli impianti com'è stato costruito (Arpae, RSE, catasti regionali…):
+    # le fonti nuove non sono in fonti.toml e prima non comparivano in relazione
+    inf = getattr(ctx, "impianti_info", None) or {}
+    if inf.get("attribuzione"):
+        fonti.append({"id": "impianti_archivio", "nome": "Impianti e derivazioni idroelettriche esistenti", "url": "",
+                      "licenza": inf.get("licenza", ""), "attribuzione": inf["attribuzione"], "mostrabile": True})
+        licenze.append({"fonte": "Impianti e derivazioni idroelettriche esistenti", "licenza": inf.get("licenza", ""),
+                        "attribuzione": inf["attribuzione"], "solo_elaborazioni": False})
     for fid in sorted(usate):
         f = tutte.get(fid)
         if f is None:

@@ -408,7 +408,7 @@ def _lunghezza_m(coords) -> float:
     return tot
 
 
-def _condotte_arpae(elementi: list[dict], condotte: list[dict]) -> int:
+def _condotte_arpae(elementi: list[dict], condotte: list[dict], fonte: str = "arpae_er") -> int:
     """Mette ogni condotta (strato 7) sulla presa con lo stesso codice pratica: se la pratica ha più prese, su quella più
     vicina all'inizio della condotta. Le condotte di una pratica si sommano in `condotta_m`; `condotta` è una
     MultiLineString semplificata. Restituisce quante condotte sono state agganciate."""
@@ -433,7 +433,7 @@ def _condotte_arpae(elementi: list[dict], condotte: list[dict]) -> int:
         if _testo(a.get("STATO")):
             at.setdefault("stato_condotta", _testo(a.get("STATO")).lower())
         n += 1
-    log.info("arpae_er: %d condotte agganciate su %d", n, len(condotte))
+    log.info("%s: %d condotte agganciate su %d", fonte, n, len(condotte))
     return n
 
 
@@ -1077,6 +1077,11 @@ def leggi_atlaimpianti(sorgente: Path | None = None, par: dict | None = None) ->
 
 # ------------------------------------------------------------------------------------------------- fusione
 def _compatibili(e: dict, g: dict, d: float, par: dict) -> bool:
+    # (20/12/2026) due centrali della stessa fonte con pratiche diverse sono due concessioni, mai lo stesso impianto
+    # (catasti regionali: «Derivazione 04/CZ_2016 – Cerva» e «05/CZ_2016 – Cerva» si fondevano per il nome)
+    pr = e["attributi"].get("pratica")
+    if pr and any(m["fonte"] == e["fonte"] and m["attributi"].get("pratica") not in (None, pr) for m in g.get("membri", ())):
+        return False
     pe = e["attributi"].get("potenza_mw")
     pg = g["potenza_mw"]
     extra = par.get("parole_vuote") or ()
@@ -1338,7 +1343,7 @@ def costruisci(dest: Path | None = None, jrc: Path | str | None = None, gem_arch
     oggi = dt.date.today().isoformat()
     attrib_cc = "; ".join(attribuzioni[f] for f in ("arpae_er", *sorted(k for k in fonti_usate if k.startswith("cat_")),
                                                      "rse", "jrc", "gem", "iarhp", "polimi") if f in fonti_usate)
-    info = {"id": ID, "nome": "Impianti e derivazioni idroelettriche esistenti (fonti CC BY 4.0)",
+    info = {"id": ID, "nome": "Impianti e derivazioni idroelettriche esistenti (fonti CC BY 4.0, CC0 1.0, IODL 2.0)",
             "fonte": ", ".join(f for f in fonti_usate if f != "osm"), "licenza": LICENZA_CC,
             "attribuzione": attrib_cc + "; " + MODIFICHE, "mostrabile": "true", "edizione": oggi,
             "fonti": fonti_usate, "parametri": {k: v for k, v in par.items() if not isinstance(v, dict)},

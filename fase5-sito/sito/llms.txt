@@ -5,6 +5,7 @@
 > ombre e fotovoltaico, psicrometria e trattamento dell'aria con il clima orario del comune, indici dei prezzi
 > dell'energia, costi energetici della sanità. Sito in italiano; servizio
 > sperimentale. Ultimo aggiornamento:
+> 20/12/2026 b (release v2026.12.20d, sito ?v=20261220b: in Opportunità idroelettriche impianti e derivazioni dai catasti regionali di nove territori; copertura al più 100 %). Prima,
 > 20/12/2026 a (release v2026.12.20b, sito ?v=20261220a: in Opportunità idroelettriche l'ortofoto vuota nel punto non si sceglie da sola). Prima,
 > 19/12/2026 c (release v2026.12.19c, sito ?v=20261219c: Valutazione vincoli FV con oltre cento strati regionali nuovi, fascia di polizia idraulica, infrastrutture dal DBSN dell'IGM, linea AT e stazione RTN più vicine, registro normativo /api/fv-vincoli/norme; indicatore FTTH per comune /api/banda-larga/{codici}, solo a video). Prima,
 > 19/12/2026 b (release v2026.12.19b, sito ?v=20261219b: in Opportunità idroelettriche impianti esistenti dell'Emilia-Romagna da Arpae). Prima,

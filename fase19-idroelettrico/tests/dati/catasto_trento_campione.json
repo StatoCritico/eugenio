@@ -1,0 +1,10716 @@
+{
+"nota": "Campione vero dei tre zip del GeoCatalogo SIAT (p_TN_7d4427f4… GDI impianti, p_TN_d26f7ae1… GDI condotte, p_TN_8dc87b77… PUP P017), scaricati il 20/12/2026 e convertiti da trento.scarica (EPSG:4326, solo i campi utili; titolare del P017 — campo descr e «Titolare=» in note — tolto). Pratiche GDI20AD, GDI19AD, GDI14BR, GDI15BR, GDI21AD e 9 righe del P017. Licenza CC BY 4.0, Provincia autonoma di Trento.",
+"url": "https://siatservices.provincia.tn.it/idt/vector/p_TN_….zip",
+"scaricato": "2026-12-20T11:11:32",
+"impianti": {
+"type": "FeatureCollection",
+"crs_originale": "EPSG:25832",
+"features": [
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_292",
+"tipo": "Centrale",
+"pratica": "GDI20AD",
+"descrizione": "Traversa di Ala (DMV)",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.9827247,
+45.7493331
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_296",
+"tipo": "Opera di presa",
+"pratica": "GDI19AD-1D2",
+"descrizione": "OPERA DI PRESA BACINO SPECCHERI",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1352678,
+45.7660383
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_299",
+"tipo": "Restituzione",
+"pratica": "GDI15BR",
+"descrizione": "Restituzione CARZANO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4969306,
+46.0799461
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_300",
+"tipo": "Centrale",
+"pratica": "GDI19AD",
+"descrizione": "VALBONA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.017628,
+45.7544465
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_307",
+"tipo": "Opera di presa",
+"pratica": "GDI15BR-1D3",
+"descrizione": "OPERA DI PRESA RIO ROTEGOIO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4940611,
+46.116471
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_311",
+"tipo": "Opera di presa",
+"pratica": "GDI15BR-1D8",
+"descrizione": "OPERA DI PRESA SUL RIO ORNA SX",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4589301,
+46.084272
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_314",
+"tipo": "Centrale",
+"pratica": "GDI20AD",
+"descrizione": "BUSSOLENGO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.8427084,
+45.4783356
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_317",
+"tipo": "Restituzione",
+"pratica": "GDI19AD",
+"descrizione": "Restituzione DMV Busa",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1131827,
+45.7800098
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_324",
+"tipo": "Opera di presa",
+"pratica": "GDI15BR-1D4",
+"descrizione": "OPERA DI PRESA  SUL RIO ANTERGIO' DX",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4963885,
+46.095009
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_339",
+"tipo": "Opera di presa",
+"pratica": "GDI15BR-1D2",
+"descrizione": "OPERA DI PRESA SU RIO BRENTANA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.5050245,
+46.1103559
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_350",
+"tipo": "Restituzione",
+"pratica": "GDI19AD",
+"descrizione": "Restituzione VALBONA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.017593,
+45.7543086
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_355",
+"tipo": "Centrale",
+"pratica": "GDI14BR",
+"descrizione": "VAL SCHENER",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.7731036,
+46.1043538
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_361",
+"tipo": "Opera di presa",
+"pratica": "GDI20AD-3D1",
+"descrizione": "OPERA DI PRESA per DMV dalla traversa di Ala",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.9825351,
+45.7496691
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_369",
+"tipo": "Restituzione",
+"pratica": "GDI14BR",
+"descrizione": "Restituzione VAL SCHENER",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.7731261,
+46.1041532
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_384",
+"tipo": "Opera di presa",
+"pratica": "GDI21AD-3D2",
+"descrizione": "OPERA DI PRESA T. LENO DI TERRAGNOLO - LOC. S. NICOLO'",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0695242,
+45.8789257
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_385",
+"tipo": "Opera di presa",
+"pratica": "GDI19AD-1D6",
+"descrizione": "OPERA DI PRESA SORGENTE ANTRO DI PERUBIA (S. VALENTINO)",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.061915,
+45.7602598
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_404",
+"tipo": "Restituzione",
+"pratica": "GDI20AD",
+"descrizione": "Restituzione DMV Traversa di Ala",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.9827749,
+45.7490955
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_420",
+"tipo": "Opera di presa",
+"pratica": "GDI15BR-1D1",
+"descrizione": "OPERA DI PRESA SU TORRENTE  MASO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4941747,
+46.1182585
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_432",
+"tipo": "Restituzione",
+"pratica": "GDI20AD",
+"descrizione": "Restituzione CHIEVO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.9398549,
+45.4631118
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_436",
+"tipo": "Opera di presa",
+"pratica": "GDI14BR-3D1",
+"descrizione": "OPERA DI PRESA RIO VAL ROSNA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.7692509,
+46.083626
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_438",
+"tipo": "Opera di presa",
+"pratica": "GDI14BR-1D1",
+"descrizione": "OPERA DI PRESA LAGO DI SCHENER",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.7724357,
+46.1048959
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_439",
+"tipo": "Opera di presa",
+"pratica": "GDI21AD-4D1",
+"descrizione": "OPERA DI PRESA per DMV da diga di San Colombano - dalla centrale",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0619367,
+45.880219
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_442",
+"tipo": "Opera di presa",
+"pratica": "GDI21AD-2D1",
+"descrizione": "OPERA DI PRESA TORRENTE LENO DI TERRAGNOLO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1777032,
+45.865022
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_443",
+"tipo": "Centrale",
+"pratica": "GDI21AD",
+"descrizione": "S. COLOMBANO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0619715,
+45.8802416
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_445",
+"tipo": "Opera di presa",
+"pratica": "GDI15BR-1D6",
+"descrizione": "OPERA DI PRESA SUL TORRENTE CEGGIO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4442207,
+46.0857187
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_450",
+"tipo": "Opera di presa",
+"pratica": "GDI19AD-3D1",
+"descrizione": "OPERA DI PRESA per DMV da bacino Busa",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1133962,
+45.7800272
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_454",
+"tipo": "Restituzione",
+"pratica": "GDI19AD",
+"descrizione": "Restituzione MASO CORONA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0091308,
+45.7704747
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_456",
+"tipo": "Opera di presa",
+"pratica": "GDI15BR-1D5",
+"descrizione": "OPERA DI PRESA  SUL RIO ANTERGIO' SX",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4968981,
+46.0956213
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_458",
+"tipo": "Centrale",
+"pratica": "GDI14BR",
+"descrizione": "Pontet (DMV)",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.7718112,
+46.1039772
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_461",
+"tipo": "Centrale",
+"pratica": "GDI19AD",
+"descrizione": "MASO CORONA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0122164,
+45.7692505
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_463",
+"tipo": "Centrale",
+"pratica": "GDI20AD",
+"descrizione": "CHIEVO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.9378531,
+45.4636377
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_468",
+"tipo": "Opera di presa",
+"pratica": "GDI21AD-3D1",
+"descrizione": "OPERA DI PRESA BACINO S. COLOMBANO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0654212,
+45.8751122
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_476",
+"tipo": "Centrale",
+"pratica": "GDI15BR",
+"descrizione": "CARZANO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4965006,
+46.0806091
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_481",
+"tipo": "Restituzione",
+"pratica": "GDI14BR",
+"descrizione": "Restituzione MOLINE",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.7625179,
+46.0666146
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_484",
+"tipo": "Opera di presa",
+"pratica": "GDI21AD-2D5",
+"descrizione": "OPERA DI PRESA RIO MOUS O SCARABOZZA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1410199,
+45.9077757
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_486",
+"tipo": "Opera di presa",
+"pratica": "GDI19AD-2D1",
+"descrizione": "OPERA DI PRESA T. ALA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0781761,
+45.7188404
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_488",
+"tipo": "Centrale",
+"pratica": "GDI19AD",
+"descrizione": "Busa (DMV)",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.113317,
+45.7800297
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_495",
+"tipo": "Restituzione",
+"pratica": "GDI20AD",
+"descrizione": "Restituzione BUSSOLENGO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.8429587,
+45.4784933
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_516",
+"tipo": "Opera di presa",
+"pratica": "GDI20AD-2D1",
+"descrizione": "OPERA PRESA IMPIANTO CHIEVO DA SCARICO CENTRALE BUSSOLENGO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.8431333,
+45.4786078
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_518",
+"tipo": "Centrale",
+"pratica": "GDI14BR",
+"descrizione": "MOLINE",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.7628588,
+46.0670411
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_531",
+"tipo": "Opera di presa",
+"pratica": "GDI21AD-2D4",
+"descrizione": "OPERA DI PRESA RIO PIGNATTE",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1393595,
+45.9077184
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_533",
+"tipo": "Opera di presa",
+"pratica": "GDI20AD-1D1",
+"descrizione": "OPERA DI PRESA TRAVERSA DI ALA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.9827721,
+45.7498046
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_535",
+"tipo": "Centrale",
+"pratica": "GDI21AD",
+"descrizione": "S. Colombano (DMV)",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0620076,
+45.8803408
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_536",
+"tipo": "Opera di presa",
+"pratica": "GDI14BR-2D1",
+"descrizione": "Impianto DMV Pontet",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.7723539,
+46.1049152
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_549",
+"tipo": "Restituzione",
+"pratica": "GDI21AD",
+"descrizione": "Restituzione S. COLOMBANO (DMV)",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0618194,
+45.8803217
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_551",
+"tipo": "Opera di presa",
+"pratica": "GDI19AD-1D3",
+"descrizione": "OPERA DI PRESA BACINO BUSA",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1140169,
+45.7798117
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_555",
+"tipo": "Opera di presa",
+"pratica": "GDI21AD-2D3",
+"descrizione": "OPERA DI PRESA RIO CAVALLO \"MOLINI\"",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1489371,
+45.9085577
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_559",
+"tipo": "Opera di presa",
+"pratica": "GDI21AD-2D2",
+"descrizione": "OPERA DI PRESA RIO PASAUL",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1756069,
+45.8639405
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_562",
+"tipo": "Opera di presa",
+"pratica": "GDI19AD-1D1",
+"descrizione": "OPERA DI PRESA RIO SINELLO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.1427642,
+45.7504688
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_566",
+"tipo": "Restituzione",
+"pratica": "GDI21AD",
+"descrizione": "Restituzione S. COLOMBANO",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0618144,
+45.8803053
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_570",
+"tipo": "Restituzione",
+"pratica": "GDI14BR",
+"descrizione": "Restituzione DMV Val Schener",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.771611,
+46.103899
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI002_574",
+"tipo": "Opera di presa",
+"pratica": "GDI15BR-1D7",
+"descrizione": "OPERA DI PRESA SUL RIO ORNA DX",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4583307,
+46.0844585
+]
+}
+}
+]
+},
+"condotte": {
+"type": "FeatureCollection",
+"crs_originale": "EPSG:25832",
+"features": [
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_11",
+"pratica": "GDI14BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.7724357,
+46.1048959
+],
+[
+11.7731022,
+46.1044147
+],
+[
+11.7731061,
+46.1043929
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_22",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1677795,
+45.8696389
+],
+[
+11.1677693,
+45.8698135
+],
+[
+11.167804,
+45.8699449
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_23",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.167804,
+45.8699449
+],
+[
+11.1652962,
+45.8749243
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_24",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1652962,
+45.8749243
+],
+[
+11.1613653,
+45.8795012
+],
+[
+11.1552286,
+45.8798692
+],
+[
+11.1368797,
+45.8811562
+],
+[
+11.0791348,
+45.8850503
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_29",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0694548,
+45.7312647
+],
+[
+11.0694546,
+45.7312647
+],
+[
+11.0694142,
+45.7312638
+],
+[
+11.0693534,
+45.7312591
+],
+[
+11.0693209,
+45.7312531
+],
+[
+11.0692686,
+45.7312345
+],
+[
+11.0692477,
+45.7312306
+],
+[
+11.0692078,
+45.7312272
+],
+[
+11.0690785,
+45.7312238
+],
+[
+11.0690401,
+45.7312263
+],
+[
+11.0690115,
+45.7312283
+],
+[
+11.0689676,
+45.7312384
+],
+[
+11.0689258,
+45.7312531
+],
+[
+11.0688987,
+45.7312681
+],
+[
+11.0688442,
+45.7313282
+],
+[
+11.0687944,
+45.7313439
+],
+[
+11.0687636,
+45.7313568
+],
+[
+11.0685853,
+45.7314707
+],
+[
+11.0685671,
+45.7314916
+],
+[
+11.0685551,
+45.7315086
+],
+[
+11.068548,
+45.7315259
+],
+[
+11.0685466,
+45.7315398
+],
+[
+11.0685495,
+45.7315589
+],
+[
+11.0685669,
+45.7315723
+],
+[
+11.0686416,
+45.7316166
+],
+[
+11.0686604,
+45.7316346
+],
+[
+11.0687551,
+45.731791
+],
+[
+11.0687642,
+45.7318237
+],
+[
+11.068772,
+45.7318718
+],
+[
+11.0687652,
+45.7319136
+],
+[
+11.0687553,
+45.7319384
+],
+[
+11.0687143,
+45.7319894
+],
+[
+11.0687129,
+45.7320187
+],
+[
+11.0687174,
+45.7321116
+],
+[
+11.0687012,
+45.732139
+],
+[
+11.0686762,
+45.7321672
+],
+[
+11.068629,
+45.7321963
+],
+[
+11.0685815,
+45.7322088
+],
+[
+11.0685342,
+45.7322171
+],
+[
+11.0684357,
+45.7322425
+],
+[
+11.0684034,
+45.7322554
+],
+[
+11.0683829,
+45.7322696
+],
+[
+11.0683691,
+45.7322976
+],
+[
+11.0683104,
+45.7324335
+],
+[
+11.0682962,
+45.7324723
+],
+[
+11.0682967,
+45.7325017
+],
+[
+11.0683103,
+45.7325308
+],
+[
+11.0683337,
+45.7325646
+],
+[
+11.068366,
+45.7325987
+],
+[
+11.0683986,
+45.7326299
+],
+[
+11.0684143,
+45.7326973
+],
+[
+11.0684095,
+45.7327109
+],
+[
+11.0683953,
+45.7327296
+],
+[
+11.068334,
+45.7327857
+],
+[
+11.0683235,
+45.7328029
+],
+[
+11.068314,
+45.7328226
+],
+[
+11.0683098,
+45.7328371
+],
+[
+11.0683147,
+45.7329242
+],
+[
+11.0683166,
+45.732936
+],
+[
+11.0683407,
+45.7329693
+],
+[
+11.0684467,
+45.7330855
+],
+[
+11.068457,
+45.7331044
+],
+[
+11.0684641,
+45.7331198
+],
+[
+11.0684302,
+45.7331444
+],
+[
+11.068371,
+45.7331631
+],
+[
+11.0682979,
+45.7331639
+],
+[
+11.0682292,
+45.7331586
+],
+[
+11.0680805,
+45.733131
+],
+[
+11.0680425,
+45.7331192
+],
+[
+11.0679481,
+45.7330735
+],
+[
+11.0675226,
+45.7330754
+],
+[
+11.0674254,
+45.7330663
+],
+[
+11.0671134,
+45.7330029
+],
+[
+11.0670636,
+45.7329751
+],
+[
+11.0670186,
+45.7329531
+],
+[
+11.0668785,
+45.7329901
+],
+[
+11.0668069,
+45.7330997
+],
+[
+11.0666969,
+45.7331709
+],
+[
+11.0664754,
+45.7332546
+],
+[
+11.066397,
+45.7332724
+],
+[
+11.0661656,
+45.7333129
+],
+[
+11.0660648,
+45.7333278
+],
+[
+11.066039,
+45.7333351
+],
+[
+11.0659467,
+45.7333764
+],
+[
+11.0656251,
+45.7334776
+],
+[
+11.0655359,
+45.7335106
+],
+[
+11.0654912,
+45.7335423
+],
+[
+11.0654556,
+45.7335785
+],
+[
+11.0654224,
+45.7336157
+],
+[
+11.0654104,
+45.7336571
+],
+[
+11.0654153,
+45.733737
+],
+[
+11.0654561,
+45.7337877
+],
+[
+11.0655371,
+45.7338312
+],
+[
+11.0655726,
+45.7338705
+],
+[
+11.0655879,
+45.7339283
+],
+[
+11.0655956,
+45.7339907
+],
+[
+11.0655957,
+45.734057
+],
+[
+11.0655865,
+45.7341212
+],
+[
+11.0655642,
+45.7342109
+],
+[
+11.0655505,
+45.7342438
+],
+[
+11.065522,
+45.7342829
+],
+[
+11.0654659,
+45.7344164
+],
+[
+11.0654618,
+45.7344624
+],
+[
+11.0654505,
+45.7344821
+],
+[
+11.0653569,
+45.734593
+],
+[
+11.065283,
+45.7346632
+],
+[
+11.0652516,
+45.7346803
+],
+[
+11.0651982,
+45.734715
+],
+[
+11.0651779,
+45.7347418
+],
+[
+11.0651712,
+45.7347902
+],
+[
+11.0651394,
+45.7348269
+],
+[
+11.0651084,
+45.7348496
+],
+[
+11.0650699,
+45.7348686
+],
+[
+11.065033,
+45.7348803
+],
+[
+11.0649367,
+45.7348947
+],
+[
+11.064705,
+45.7349156
+],
+[
+11.0646749,
+45.7349157
+],
+[
+11.0646432,
+45.7349106
+],
+[
+11.0645563,
+45.7348879
+],
+[
+11.0645368,
+45.734886
+],
+[
+11.0645193,
+45.7348891
+],
+[
+11.0645066,
+45.7348969
+],
+[
+11.0644962,
+45.734909
+],
+[
+11.0644996,
+45.7349237
+],
+[
+11.0645231,
+45.7349582
+],
+[
+11.0645363,
+45.7349856
+],
+[
+11.0645872,
+45.7350298
+],
+[
+11.0646234,
+45.7350716
+],
+[
+11.0647026,
+45.7351371
+],
+[
+11.0647591,
+45.7351916
+],
+[
+11.064804,
+45.7352395
+],
+[
+11.0648244,
+45.7352805
+],
+[
+11.0648343,
+45.7353307
+],
+[
+11.0648606,
+45.735373
+],
+[
+11.0649348,
+45.7354416
+],
+[
+11.0650063,
+45.7355288
+],
+[
+11.0650167,
+45.7355516
+],
+[
+11.0650612,
+45.7356491
+],
+[
+11.065078,
+45.7356721
+],
+[
+11.0651467,
+45.7357499
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_30",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.056964,
+45.7421488
+],
+[
+11.0569934,
+45.7422814
+],
+[
+11.0569632,
+45.742324
+],
+[
+11.0564544,
+45.7428497
+],
+[
+11.0560864,
+45.7427723
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_32",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0221866,
+45.7594856
+],
+[
+11.0221601,
+45.7594737
+],
+[
+11.0177105,
+45.7545886
+],
+[
+11.0176255,
+45.7544952
+],
+[
+11.0176242,
+45.7544687
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_33",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0651467,
+45.7357499
+],
+[
+11.0651703,
+45.7357809
+],
+[
+11.0651727,
+45.7357841
+],
+[
+11.0651732,
+45.735787
+],
+[
+11.0651716,
+45.7357905
+],
+[
+11.0651686,
+45.7357933
+],
+[
+11.0646209,
+45.7362954
+],
+[
+11.0646153,
+45.7362996
+],
+[
+11.0646084,
+45.7363025
+],
+[
+11.0642837,
+45.7364278
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_231",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.9827524,
+45.7497953
+],
+[
+10.9823787,
+45.74958
+],
+[
+10.9810071,
+45.7488601
+],
+[
+10.9775183,
+45.7466251
+],
+[
+10.9770924,
+45.746326
+],
+[
+10.9765671,
+45.7459648
+],
+[
+10.9748376,
+45.7447918
+],
+[
+10.9732257,
+45.7438538
+],
+[
+10.9705661,
+45.7423511
+],
+[
+10.9675479,
+45.740711
+],
+[
+10.9669475,
+45.7404344
+],
+[
+10.9666343,
+45.7402674
+],
+[
+10.9662688,
+45.7401687
+],
+[
+10.9659846,
+45.7401412
+],
+[
+10.9657068,
+45.7400863
+],
+[
+10.9653483,
+45.7400336
+],
+[
+10.9650087,
+45.7400037
+],
+[
+10.9645186,
+45.7400055
+],
+[
+10.9636929,
+45.7400213
+],
+[
+10.9617302,
+45.7402148
+],
+[
+10.9609368,
+45.7402506
+],
+[
+10.9602026,
+45.7401476
+],
+[
+10.9593144,
+45.7399937
+],
+[
+10.9586651,
+45.7398106
+],
+[
+10.9580093,
+45.7395634
+],
+[
+10.9573893,
+45.739362
+],
+[
+10.9568408,
+45.7392061
+],
+[
+10.9538903,
+45.7386306
+],
+[
+10.9538224,
+45.7386215
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_232",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.9538224,
+45.7386215
+],
+[
+10.9531037,
+45.7385207
+],
+[
+10.9527774,
+45.7384335
+],
+[
+10.9524283,
+45.7382984
+],
+[
+10.9378389,
+45.7316262
+],
+[
+10.9377485,
+45.7315792
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_233",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.9377485,
+45.7315792
+],
+[
+10.9373919,
+45.7313931
+],
+[
+10.9369715,
+45.7311479
+],
+[
+10.9366586,
+45.7308713
+],
+[
+10.9364338,
+45.7305694
+],
+[
+10.9362644,
+45.7303295
+],
+[
+10.9361051,
+45.7300733
+],
+[
+10.9359358,
+45.7298012
+],
+[
+10.9351092,
+45.7283264
+],
+[
+10.9328804,
+45.7261648
+],
+[
+10.9318993,
+45.7255378
+],
+[
+10.9315211,
+45.7251993
+],
+[
+10.9311334,
+45.7247487
+],
+[
+10.9307071,
+45.7241407
+],
+[
+10.9304139,
+45.7237131
+],
+[
+10.9298176,
+45.7230656
+],
+[
+10.9294008,
+45.7227385
+],
+[
+10.9291528,
+45.7225142
+],
+[
+10.9290621,
+45.7223841
+],
+[
+10.9290068,
+45.7222126
+],
+[
+10.9289645,
+45.7219429
+],
+[
+10.9288609,
+45.7215793
+],
+[
+10.928703,
+45.7207449
+],
+[
+10.928368,
+45.7198739
+],
+[
+10.928242,
+45.7192497
+],
+[
+10.9281033,
+45.7184269
+],
+[
+10.9280195,
+45.7177872
+],
+[
+10.9277371,
+45.7171079
+],
+[
+10.9271853,
+45.7157454
+],
+[
+10.9267933,
+45.7140398
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_234",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.9267933,
+45.7140398
+],
+[
+10.9267264,
+45.7132106
+],
+[
+10.9259949,
+45.7117015
+],
+[
+10.9249527,
+45.7106375
+],
+[
+10.9243533,
+45.7099653
+],
+[
+10.9242015,
+45.7095263
+],
+[
+10.9240878,
+45.7091763
+],
+[
+10.9239782,
+45.7084794
+],
+[
+10.923871,
+45.7080475
+],
+[
+10.9237935,
+45.7078071
+],
+[
+10.9236928,
+45.7075442
+],
+[
+10.9235819,
+45.7074095
+],
+[
+10.9233901,
+45.7071625
+],
+[
+10.9227028,
+45.7065242
+],
+[
+10.922338,
+45.7062699
+],
+[
+10.9220052,
+45.7060528
+],
+[
+10.9217611,
+45.7058878
+],
+[
+10.9215265,
+45.7057276
+],
+[
+10.9213605,
+45.7055468
+],
+[
+10.9211816,
+45.7051946
+],
+[
+10.9210286,
+45.7049935
+],
+[
+10.9209931,
+45.7049205
+],
+[
+10.918977,
+45.7016184
+],
+[
+10.9185595,
+45.7010016
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_238",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8431746,
+45.4786002
+],
+[
+10.8443291,
+45.4782761
+],
+[
+10.8461525,
+45.4774554
+],
+[
+10.8470612,
+45.476876
+],
+[
+10.8478458,
+45.476613
+],
+[
+10.8502602,
+45.4762155
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_239",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8502602,
+45.4762155
+],
+[
+10.8511014,
+45.4761427
+],
+[
+10.8537327,
+45.4759106
+],
+[
+10.8567243,
+45.4756726
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_240",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8567243,
+45.4756726
+],
+[
+10.8570229,
+45.4756914
+],
+[
+10.8575993,
+45.4758985
+],
+[
+10.8580707,
+45.4759821
+],
+[
+10.8586371,
+45.475956
+],
+[
+10.859935,
+45.4756677
+],
+[
+10.8731053,
+45.4727606
+],
+[
+10.8764783,
+45.4720018
+],
+[
+10.8818954,
+45.4712904
+],
+[
+10.8999889,
+45.4687859
+],
+[
+10.9019424,
+45.4683527
+],
+[
+10.9031499,
+45.4680992
+],
+[
+10.9073885,
+45.4675212
+],
+[
+10.9110437,
+45.4667432
+],
+[
+10.9232647,
+45.4640423
+],
+[
+10.9249063,
+45.4637035
+],
+[
+10.9254724,
+45.4636737
+],
+[
+10.9286177,
+45.4637424
+],
+[
+10.9334948,
+45.4638628
+],
+[
+10.9366403,
+45.463938
+],
+[
+10.9373646,
+45.4637566
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_241",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.93803,
+45.4635424
+],
+[
+10.9398549,
+45.4631118
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_242",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8207756,
+45.5636141
+],
+[
+10.8212577,
+45.5633863
+],
+[
+10.8218682,
+45.5627645
+],
+[
+10.8243476,
+45.5557773
+],
+[
+10.8244002,
+45.5553944
+],
+[
+10.8243771,
+45.5548528
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_243",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8243771,
+45.5548528
+],
+[
+10.8196437,
+45.5513764
+],
+[
+10.8187612,
+45.5492395
+],
+[
+10.8170963,
+45.5474009
+],
+[
+10.8156556,
+45.5465363
+],
+[
+10.8109951,
+45.5420678
+],
+[
+10.8049898,
+45.5356801
+],
+[
+10.802602,
+45.5319574
+],
+[
+10.8019844,
+45.5313806
+],
+[
+10.8004549,
+45.5290582
+],
+[
+10.7977871,
+45.5271439
+],
+[
+10.7962655,
+45.5182135
+],
+[
+10.7960254,
+45.5148705
+],
+[
+10.7964265,
+45.5130773
+],
+[
+10.7964778,
+45.5114414
+],
+[
+10.7968847,
+45.5091036
+],
+[
+10.7982349,
+45.5069534
+],
+[
+10.7998811,
+45.505051
+],
+[
+10.8032659,
+45.5018628
+],
+[
+10.8043114,
+45.5012588
+],
+[
+10.8053494,
+45.5009313
+],
+[
+10.806797,
+45.5006089
+],
+[
+10.8092706,
+45.4990721
+],
+[
+10.8108098,
+45.4975468
+],
+[
+10.8124713,
+45.4951632
+],
+[
+10.8152604,
+45.493111
+],
+[
+10.8173508,
+45.4905678
+],
+[
+10.8201423,
+45.4886026
+],
+[
+10.8216001,
+45.4856984
+],
+[
+10.8217101,
+45.4842998
+],
+[
+10.822138,
+45.4831362
+],
+[
+10.823437,
+45.482046
+],
+[
+10.8247133,
+45.4802578
+],
+[
+10.8268248,
+45.479351
+],
+[
+10.8321687,
+45.4786324
+],
+[
+10.8355082,
+45.4773347
+],
+[
+10.8418313,
+45.4776455
+],
+[
+10.8425939,
+45.4782294
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_244",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8157321,
+45.5697712
+],
+[
+10.8164357,
+45.5666193
+],
+[
+10.8178001,
+45.5653702
+],
+[
+10.8195517,
+45.5644398
+],
+[
+10.8207756,
+45.5636141
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_245",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8169364,
+45.5786311
+],
+[
+10.8157181,
+45.572527
+],
+[
+10.8157321,
+45.5697712
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_246",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8209833,
+45.5840177
+],
+[
+10.8180086,
+45.5815862
+],
+[
+10.816832,
+45.5796436
+],
+[
+10.816829,
+45.5790179
+],
+[
+10.8169364,
+45.5786311
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_247",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8348225,
+45.5920262
+],
+[
+10.8292916,
+45.5876151
+],
+[
+10.8247204,
+45.5856426
+],
+[
+10.8209833,
+45.5840177
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_248",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8436272,
+45.6025101
+],
+[
+10.839992,
+45.597687
+],
+[
+10.8380781,
+45.5961018
+],
+[
+10.8369006,
+45.5939066
+],
+[
+10.8357845,
+45.5927934
+],
+[
+10.8348225,
+45.5920262
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_249",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8846112,
+45.65057
+],
+[
+10.8840897,
+45.6501305
+],
+[
+10.8807933,
+45.6478224
+],
+[
+10.8784823,
+45.646946
+],
+[
+10.8777712,
+45.6463957
+],
+[
+10.8777789,
+45.645557
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_250",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8777789,
+45.645557
+],
+[
+10.8777946,
+45.6438278
+],
+[
+10.8767682,
+45.6427203
+],
+[
+10.876999,
+45.6408932
+],
+[
+10.8746995,
+45.6385968
+],
+[
+10.8701821,
+45.6344958
+],
+[
+10.8681278,
+45.6332344
+],
+[
+10.8641539,
+45.628841
+],
+[
+10.8608455,
+45.6267083
+],
+[
+10.860508,
+45.6265057
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_251",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.860508,
+45.6265057
+],
+[
+10.8536057,
+45.6223628
+],
+[
+10.8479996,
+45.607758
+],
+[
+10.8436272,
+45.6025101
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_253",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.9185595,
+45.7010016
+],
+[
+10.9127701,
+45.6956772
+],
+[
+10.9114305,
+45.6948939
+],
+[
+10.9011484,
+45.6905901
+],
+[
+10.9006165,
+45.6897047
+],
+[
+10.9011599,
+45.6886107
+],
+[
+10.9007467,
+45.6878377
+],
+[
+10.9007675,
+45.6870236
+],
+[
+10.9005914,
+45.6861111
+],
+[
+10.8990209,
+45.6847302
+],
+[
+10.896206,
+45.6837429
+],
+[
+10.8922341,
+45.6792824
+],
+[
+10.8920511,
+45.6767256
+],
+[
+10.8929908,
+45.6716072
+],
+[
+10.8923319,
+45.6692786
+],
+[
+10.8919622,
+45.6661994
+],
+[
+10.8929526,
+45.6622151
+],
+[
+10.8921901,
+45.6587389
+],
+[
+10.8874201,
+45.6522566
+],
+[
+10.8853757,
+45.6512143
+],
+[
+10.8846194,
+45.650577
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_263",
+"pratica": "GDI14BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.7692504,
+46.0836248
+],
+[
+11.7692311,
+46.0835752
+],
+[
+11.7690949,
+46.0835975
+],
+[
+11.7690396,
+46.083598
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_273",
+"pratica": "GDI14BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.7728997,
+46.1030391
+],
+[
+11.7702179,
+46.1011563
+],
+[
+11.7693176,
+46.1005317
+],
+[
+11.7682654,
+46.0994981
+],
+[
+11.7671547,
+46.098328
+],
+[
+11.7667302,
+46.097867
+],
+[
+11.7666072,
+46.0976163
+],
+[
+11.7665778,
+46.0974593
+],
+[
+11.7664369,
+46.0963558
+],
+[
+11.7656886,
+46.0901325
+],
+[
+11.7657028,
+46.0900295
+],
+[
+11.7657701,
+46.0898609
+],
+[
+11.7670536,
+46.0875384
+],
+[
+11.7676304,
+46.0865244
+],
+[
+11.7682052,
+46.0855155
+],
+[
+11.7686109,
+46.0847917
+],
+[
+11.7688681,
+46.084342
+],
+[
+11.7690608,
+46.0840053
+],
+[
+11.7690844,
+46.0839391
+],
+[
+11.7690138,
+46.0834624
+],
+[
+11.7684027,
+46.0797872
+],
+[
+11.7683918,
+46.079712
+],
+[
+11.7681267,
+46.07806
+],
+[
+11.7681511,
+46.0779244
+],
+[
+11.7685086,
+46.0772276
+],
+[
+11.7685898,
+46.0770585
+],
+[
+11.7686662,
+46.0768445
+],
+[
+11.7686604,
+46.0766862
+],
+[
+11.7685469,
+46.0761321
+],
+[
+11.7676881,
+46.0720018
+],
+[
+11.7676218,
+46.0698553
+],
+[
+11.7675982,
+46.069482
+],
+[
+11.7675951,
+46.0693499
+],
+[
+11.7675499,
+46.0692015
+],
+[
+11.7674904,
+46.0690933
+],
+[
+11.7674113,
+46.068995
+],
+[
+11.7672623,
+46.0688645
+],
+[
+11.7671715,
+46.0688011
+],
+[
+11.7670821,
+46.0687525
+],
+[
+11.7670048,
+46.0687186
+],
+[
+11.7664084,
+46.0685113
+],
+[
+11.7663147,
+46.0684854
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_274",
+"pratica": "GDI14BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.7663087,
+46.0684851
+],
+[
+11.7630571,
+46.0675123
+],
+[
+11.7629154,
+46.0673002
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_283",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.4953061,
+46.0922021
+],
+[
+11.495011,
+46.0917927
+],
+[
+11.4948066,
+46.0911984
+],
+[
+11.4945788,
+46.0909943
+],
+[
+11.4944848,
+46.0908776
+],
+[
+11.4944448,
+46.0905981
+],
+[
+11.4941838,
+46.0904137
+],
+[
+11.4940983,
+46.0901827
+],
+[
+11.4939686,
+46.0900335
+],
+[
+11.4938338,
+46.0899223
+],
+[
+11.4921813,
+46.0876192
+],
+[
+11.492091,
+46.0875475
+],
+[
+11.491856,
+46.0874469
+],
+[
+11.4917338,
+46.0873498
+],
+[
+11.491578,
+46.0872652
+],
+[
+11.4911684,
+46.0871542
+],
+[
+11.4908431,
+46.0869831
+],
+[
+11.4907818,
+46.0869158
+],
+[
+11.4904591,
+46.0866418
+],
+[
+11.4902806,
+46.0864884
+],
+[
+11.490082,
+46.0863191
+],
+[
+11.4898789,
+46.0861458
+],
+[
+11.489864,
+46.0860725
+],
+[
+11.4898909,
+46.0860056
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_284",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.4442208,
+46.0857187
+],
+[
+11.4442906,
+46.0857426
+],
+[
+11.4445041,
+46.0856069
+],
+[
+11.444797,
+46.0854888
+],
+[
+11.4582614,
+46.0840076
+],
+[
+11.4583348,
+46.0840137
+],
+[
+11.4586407,
+46.0840372
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_285",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.4899221,
+46.0859588
+],
+[
+11.4905308,
+46.0852527
+],
+[
+11.4917587,
+46.0836803
+],
+[
+11.4925175,
+46.0827344
+],
+[
+11.4938977,
+46.0820027
+],
+[
+11.4953556,
+46.0812287
+],
+[
+11.4958316,
+46.0809753
+],
+[
+11.4964218,
+46.0806766
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_286",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.4943216,
+46.1183042
+],
+[
+11.4944931,
+46.1183639
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_298",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.4943216,
+46.1183042
+],
+[
+11.4941484,
+46.1182439
+],
+[
+11.4940421,
+46.1182141
+],
+[
+11.4939923,
+46.1181449
+],
+[
+11.4939521,
+46.1180855
+],
+[
+11.4938285,
+46.1179069
+],
+[
+11.4935124,
+46.1174244
+],
+[
+11.4934858,
+46.1173458
+],
+[
+11.4935284,
+46.1172658
+],
+[
+11.494261,
+46.1165206
+],
+[
+11.4943461,
+46.1164198
+],
+[
+11.4947185,
+46.1161262
+],
+[
+11.4949142,
+46.1158799
+],
+[
+11.4949369,
+46.1158507
+],
+[
+11.4949529,
+46.1158048
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_300",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.4944931,
+46.1183639
+],
+[
+11.4957165,
+46.1183208
+],
+[
+11.49577,
+46.1182234
+],
+[
+11.4959849,
+46.1179436
+],
+[
+11.4962702,
+46.1177264
+],
+[
+11.4964708,
+46.1175396
+],
+[
+11.4967495,
+46.1173568
+],
+[
+11.4969316,
+46.1173955
+],
+[
+11.4971525,
+46.1174762
+],
+[
+11.4972941,
+46.1174361
+],
+[
+11.4973603,
+46.1173577
+],
+[
+11.497356,
+46.1171725
+],
+[
+11.4973706,
+46.117041
+],
+[
+11.4975282,
+46.1169007
+],
+[
+11.4975477,
+46.1166979
+],
+[
+11.4976975,
+46.1165664
+],
+[
+11.4977941,
+46.1165272
+],
+[
+11.4978338,
+46.1164978
+],
+[
+11.4978362,
+46.1163695
+],
+[
+11.4979307,
+46.1162848
+],
+[
+11.4981975,
+46.116202
+],
+[
+11.4984252,
+46.1161599
+],
+[
+11.4984939,
+46.1161385
+],
+[
+11.4984279,
+46.1158577
+],
+[
+11.4984765,
+46.115754
+],
+[
+11.4986084,
+46.1156799
+],
+[
+11.4990966,
+46.1156891
+],
+[
+11.4992104,
+46.1156667
+],
+[
+11.4992439,
+46.1155918
+],
+[
+11.4991411,
+46.1154943
+],
+[
+11.4990589,
+46.115308
+],
+[
+11.4991135,
+46.1151557
+],
+[
+11.4994877,
+46.1150021
+],
+[
+11.4995719,
+46.1148692
+],
+[
+11.4995876,
+46.1147457
+],
+[
+11.4997776,
+46.1146152
+],
+[
+11.4998794,
+46.1145546
+],
+[
+11.4998899,
+46.1145144
+],
+[
+11.4998187,
+46.1144347
+],
+[
+11.4998388,
+46.1142005
+],
+[
+11.4999415,
+46.1141142
+],
+[
+11.5000458,
+46.1139751
+],
+[
+11.500392,
+46.1136981
+],
+[
+11.5005615,
+46.1135961
+],
+[
+11.5006875,
+46.1135719
+],
+[
+11.5009916,
+46.1135439
+],
+[
+11.5011839,
+46.113581
+],
+[
+11.5013111,
+46.1135854
+],
+[
+11.5014264,
+46.1135501
+],
+[
+11.5014583,
+46.1134852
+],
+[
+11.5014377,
+46.1133488
+],
+[
+11.5013408,
+46.1131985
+],
+[
+11.501184,
+46.1130394
+],
+[
+11.5011771,
+46.1129327
+],
+[
+11.5012639,
+46.1127683
+],
+[
+11.5012599,
+46.1125902
+],
+[
+11.5013548,
+46.112467
+],
+[
+11.5017234,
+46.1122793
+],
+[
+11.5018598,
+46.1121694
+],
+[
+11.5020271,
+46.1121087
+],
+[
+11.5021694,
+46.1119916
+],
+[
+11.5022442,
+46.11197
+],
+[
+11.5027253,
+46.1120493
+],
+[
+11.5027835,
+46.1120209
+],
+[
+11.5028836,
+46.1119246
+],
+[
+11.5030971,
+46.1118416
+],
+[
+11.5031238,
+46.1117968
+],
+[
+11.5031421,
+46.1116125
+],
+[
+11.5031823,
+46.1115732
+],
+[
+11.5031805,
+46.111534
+],
+[
+11.5031126,
+46.1114813
+],
+[
+11.5029128,
+46.1113703
+],
+[
+11.5029177,
+46.1113196
+],
+[
+11.5029882,
+46.1112467
+],
+[
+11.5032813,
+46.1111577
+],
+[
+11.5033728,
+46.1109825
+],
+[
+11.5033155,
+46.1107806
+],
+[
+11.5034534,
+46.1106144
+],
+[
+11.5036341,
+46.1104864
+],
+[
+11.5037499,
+46.1104404
+],
+[
+11.5038071,
+46.1104378
+],
+[
+11.5039624,
+46.1105641
+],
+[
+11.5040391,
+46.1105823
+],
+[
+11.5041166,
+46.1105716
+],
+[
+11.504279,
+46.1104944
+],
+[
+11.5044347,
+46.1104938
+],
+[
+11.5046367,
+46.1104737
+],
+[
+11.5048785,
+46.1104022
+],
+[
+11.5049449,
+46.110371
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_301",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.4955847,
+46.1144106
+],
+[
+11.4956335,
+46.114391
+],
+[
+11.4957442,
+46.1143698
+],
+[
+11.495881,
+46.1143297
+],
+[
+11.4959678,
+46.1142945
+],
+[
+11.4960735,
+46.1141534
+],
+[
+11.49615,
+46.1139578
+],
+[
+11.4961609,
+46.1139041
+],
+[
+11.4962575,
+46.113491
+],
+[
+11.4964266,
+46.1133546
+],
+[
+11.4972352,
+46.112891
+],
+[
+11.4974775,
+46.1124656
+],
+[
+11.4975855,
+46.1123028
+],
+[
+11.4977422,
+46.1120403
+],
+[
+11.4979664,
+46.1117022
+],
+[
+11.4981073,
+46.1114832
+],
+[
+11.4982637,
+46.1112145
+],
+[
+11.4984826,
+46.1108888
+],
+[
+11.4985864,
+46.1106502
+],
+[
+11.4986273,
+46.1105404
+],
+[
+11.4988673,
+46.1103598
+],
+[
+11.4990936,
+46.1100441
+],
+[
+11.4993963,
+46.1094744
+],
+[
+11.4996305,
+46.1090788
+],
+[
+11.4997475,
+46.1087682
+],
+[
+11.5004412,
+46.1070564
+],
+[
+11.5007657,
+46.1062688
+],
+[
+11.5011773,
+46.104952
+],
+[
+11.5013708,
+46.1043278
+],
+[
+11.5015019,
+46.1041891
+],
+[
+11.5017595,
+46.1039992
+],
+[
+11.501894,
+46.1038351
+],
+[
+11.5019143,
+46.1037452
+],
+[
+11.5019041,
+46.1034709
+],
+[
+11.5019018,
+46.1033714
+],
+[
+11.5020028,
+46.1030808
+],
+[
+11.5021568,
+46.1028337
+],
+[
+11.502159,
+46.1026609
+],
+[
+11.5020513,
+46.1024057
+],
+[
+11.5019803,
+46.1020265
+],
+[
+11.5018203,
+46.1016498
+],
+[
+11.5017359,
+46.1014511
+],
+[
+11.5017619,
+46.1008645
+],
+[
+11.501639,
+46.1006376
+],
+[
+11.5016222,
+46.1004078
+],
+[
+11.5016046,
+46.1001661
+],
+[
+11.5015483,
+46.0998542
+],
+[
+11.5014681,
+46.0997464
+],
+[
+11.5013507,
+46.0996518
+],
+[
+11.501134,
+46.0995608
+],
+[
+11.5010346,
+46.099474
+],
+[
+11.5009969,
+46.099358
+],
+[
+11.5010489,
+46.099074
+],
+[
+11.5010157,
+46.0988874
+],
+[
+11.5009021,
+46.0984862
+],
+[
+11.5008667,
+46.0982957
+],
+[
+11.500836,
+46.0979788
+],
+[
+11.5007444,
+46.0977186
+],
+[
+11.500759,
+46.0975517
+],
+[
+11.5008874,
+46.0973021
+],
+[
+11.5009037,
+46.0970735
+],
+[
+11.500859,
+46.0969665
+],
+[
+11.5007254,
+46.0968211
+],
+[
+11.5007003,
+46.0965952
+],
+[
+11.50056,
+46.096336
+],
+[
+11.5002789,
+46.0961016
+],
+[
+11.4998633,
+46.0958486
+],
+[
+11.4996017,
+46.0957708
+],
+[
+11.4994849,
+46.0957577
+],
+[
+11.4993353,
+46.0957213
+],
+[
+11.4992236,
+46.0956529
+],
+[
+11.4991359,
+46.0955736
+],
+[
+11.4990336,
+46.0955324
+],
+[
+11.4988273,
+46.095503
+],
+[
+11.498465,
+46.0954759
+],
+[
+11.4979861,
+46.0954973
+],
+[
+11.4975756,
+46.0954383
+],
+[
+11.4974343,
+46.0954366
+],
+[
+11.4973285,
+46.0954663
+],
+[
+11.4971954,
+46.0955463
+],
+[
+11.4971034,
+46.0955808
+],
+[
+11.497021,
+46.0955945
+],
+[
+11.4969611,
+46.0955894
+],
+[
+11.4968908,
+46.0955658
+],
+[
+11.4968732,
+46.0955542
+],
+[
+11.4968268,
+46.0955046
+],
+[
+11.4964629,
+46.0950548
+],
+[
+11.4964425,
+46.0949972
+],
+[
+11.4964445,
+46.0949545
+],
+[
+11.4964509,
+46.0949324
+],
+[
+11.4968673,
+46.0945871
+],
+[
+11.4968983,
+46.0944979
+],
+[
+11.4967892,
+46.094298
+],
+[
+11.496593,
+46.0939937
+],
+[
+11.4963898,
+46.0936647
+],
+[
+11.4961811,
+46.0933912
+],
+[
+11.4958658,
+46.0930631
+],
+[
+11.4957633,
+46.092798
+],
+[
+11.4956989,
+46.0927329
+],
+[
+11.495434,
+46.0925391
+],
+[
+11.4953697,
+46.0924763
+],
+[
+11.4953644,
+46.09236
+],
+[
+11.4953061,
+46.0922021
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_302",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.458644,
+46.0840387
+],
+[
+11.4753568,
+46.0853349
+],
+[
+11.4866104,
+46.0862123
+],
+[
+11.4893443,
+46.0860761
+],
+[
+11.4897374,
+46.0859441
+],
+[
+11.4898639,
+46.0859984
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_309",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1352678,
+45.7660383
+],
+[
+11.1342372,
+45.7662357
+],
+[
+11.1320885,
+45.7679659
+],
+[
+11.1316099,
+45.7682048
+],
+[
+11.131058,
+45.7683879
+],
+[
+11.1304886,
+45.7685153
+],
+[
+11.1298577,
+45.7685702
+],
+[
+11.1293648,
+45.7685765
+],
+[
+11.1288754,
+45.7685641
+],
+[
+11.1285373,
+45.7685449
+],
+[
+11.1282602,
+45.7684875
+],
+[
+11.1232146,
+45.7673585
+],
+[
+11.1191924,
+45.7670239
+],
+[
+11.0619516,
+45.7622461
+],
+[
+11.0608453,
+45.7622697
+],
+[
+11.0314044,
+45.7628909
+],
+[
+11.0311859,
+45.7629025
+],
+[
+11.0310362,
+45.7629359
+],
+[
+11.0289537,
+45.7636412
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_310",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0289537,
+45.7636412
+],
+[
+11.0125089,
+45.7692241
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_311",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.061915,
+45.7602598
+],
+[
+11.0618854,
+45.7602816
+],
+[
+11.0618225,
+45.7603209
+],
+[
+11.0617292,
+45.7603914
+],
+[
+11.0616136,
+45.760708
+],
+[
+11.0615132,
+45.7610093
+],
+[
+11.0613636,
+45.7615101
+],
+[
+11.0612491,
+45.7620489
+],
+[
+11.0612446,
+45.7621667
+],
+[
+11.0612487,
+45.7623844
+],
+[
+11.0612635,
+45.7625945
+],
+[
+11.0612875,
+45.7628097
+],
+[
+11.0613151,
+45.7629653
+],
+[
+11.0613515,
+45.7630835
+],
+[
+11.0613839,
+45.7631622
+],
+[
+11.0614425,
+45.7632832
+],
+[
+11.0614386,
+45.7632904
+],
+[
+11.0614304,
+45.7632958
+],
+[
+11.0614193,
+45.7632982
+],
+[
+11.0614087,
+45.7632974
+],
+[
+11.0608615,
+45.7622794
+],
+[
+11.0608453,
+45.7622697
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_325",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.8427797,
+45.4783779
+],
+[
+10.8429587,
+45.4784933
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_340",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.4940611,
+46.116471
+],
+[
+11.4941212,
+46.1164663
+],
+[
+11.494261,
+46.1165206
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_341",
+"pratica": "GDI15BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.4969306,
+46.0799461
+],
+[
+11.4968406,
+46.0800146
+],
+[
+11.496657,
+46.0805014
+],
+[
+11.4966156,
+46.0805509
+],
+[
+11.4965672,
+46.0805766
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_348",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1677795,
+45.8696389
+],
+[
+11.1677225,
+45.8695478
+],
+[
+11.1677103,
+45.8695112
+],
+[
+11.1677245,
+45.8694057
+],
+[
+11.1678274,
+45.8693274
+],
+[
+11.1681342,
+45.8691909
+],
+[
+11.1685888,
+45.8689111
+],
+[
+11.1686991,
+45.8688594
+],
+[
+11.1701966,
+45.8683365
+],
+[
+11.1703293,
+45.8683175
+],
+[
+11.1706563,
+45.8683118
+],
+[
+11.1708041,
+45.8682883
+],
+[
+11.1709055,
+45.8682628
+],
+[
+11.1710244,
+45.8682208
+],
+[
+11.1710978,
+45.8681879
+],
+[
+11.1712142,
+45.8681193
+],
+[
+11.171272,
+45.8680769
+],
+[
+11.1713498,
+45.8680074
+],
+[
+11.1714287,
+45.8679072
+],
+[
+11.1714871,
+45.8677854
+],
+[
+11.1715512,
+45.8675152
+],
+[
+11.1716067,
+45.867449
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_354",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1140169,
+45.7798117
+],
+[
+11.1138769,
+45.7799645
+],
+[
+11.1136507,
+45.7800289
+],
+[
+11.1134704,
+45.7800276
+],
+[
+11.1133255,
+45.7800268
+],
+[
+11.1131012,
+45.7797725
+],
+[
+11.1131748,
+45.7787721
+],
+[
+11.113169,
+45.7780636
+],
+[
+11.1134326,
+45.7765629
+],
+[
+11.113486,
+45.776486
+],
+[
+11.1134842,
+45.7748603
+],
+[
+11.1140934,
+45.7740299
+],
+[
+11.1191924,
+45.7670239
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_355",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0120984,
+45.7693547
+],
+[
+11.0106033,
+45.7698702
+],
+[
+11.0095542,
+45.7702746
+],
+[
+11.0094672,
+45.7703214
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_369",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1427642,
+45.7504688
+],
+[
+11.1428374,
+45.7505335
+],
+[
+11.1427944,
+45.7505694
+],
+[
+11.1427429,
+45.7506872
+],
+[
+11.1426978,
+45.7507231
+],
+[
+11.142664,
+45.7507424
+],
+[
+11.1426583,
+45.7507657
+],
+[
+11.1426701,
+45.7509905
+],
+[
+11.1426522,
+45.7510164
+],
+[
+11.1424875,
+45.7511603
+],
+[
+11.1422854,
+45.751448
+],
+[
+11.1422821,
+45.7515252
+],
+[
+11.1423096,
+45.7516084
+],
+[
+11.1425951,
+45.7519598
+],
+[
+11.142631,
+45.7520257
+],
+[
+11.1426218,
+45.7520794
+],
+[
+11.1425689,
+45.7521147
+],
+[
+11.1424746,
+45.7521273
+],
+[
+11.142432,
+45.7521501
+],
+[
+11.1423261,
+45.7522911
+],
+[
+11.142286,
+45.7523152
+],
+[
+11.1421482,
+45.7523597
+],
+[
+11.1420542,
+45.752432
+],
+[
+11.1419269,
+45.7524988
+],
+[
+11.1418394,
+45.7525849
+],
+[
+11.1417187,
+45.7527335
+],
+[
+11.1416793,
+45.7529354
+],
+[
+11.1416166,
+45.7530023
+],
+[
+11.1415282,
+45.7530482
+],
+[
+11.1414412,
+45.7531892
+],
+[
+11.1414881,
+45.7533425
+],
+[
+11.141594,
+45.7534679
+],
+[
+11.1416336,
+45.753565
+],
+[
+11.141634,
+45.7540334
+],
+[
+11.1415279,
+45.7544416
+],
+[
+11.1412804,
+45.7548831
+],
+[
+11.1411106,
+45.7551204
+],
+[
+11.1405572,
+45.7557753
+],
+[
+11.1402316,
+45.7565698
+],
+[
+11.1401411,
+45.7569798
+],
+[
+11.1400454,
+45.7571626
+],
+[
+11.1398958,
+45.7573668
+],
+[
+11.1397388,
+45.7577387
+],
+[
+11.1396534,
+45.7579224
+],
+[
+11.1395316,
+45.7580723
+],
+[
+11.1376778,
+45.7593444
+],
+[
+11.137648,
+45.7593757
+],
+[
+11.1376163,
+45.7594366
+],
+[
+11.1375702,
+45.7595058
+],
+[
+11.1374471,
+45.7595788
+],
+[
+11.1373692,
+45.7596006
+],
+[
+11.1373083,
+45.7596298
+],
+[
+11.1372637,
+45.7596625
+],
+[
+11.13721,
+45.7597342
+],
+[
+11.1370859,
+45.7598238
+],
+[
+11.1369017,
+45.7599077
+],
+[
+11.1367256,
+45.7599576
+],
+[
+11.1364289,
+45.7601948
+],
+[
+11.1362745,
+45.760365
+],
+[
+11.1361666,
+45.7605472
+],
+[
+11.1359816,
+45.7606979
+],
+[
+11.1358334,
+45.7607916
+],
+[
+11.1356103,
+45.7609067
+],
+[
+11.1355466,
+45.7609806
+],
+[
+11.1351829,
+45.7612405
+],
+[
+11.1351286,
+45.7612632
+],
+[
+11.1350845,
+45.7612697
+],
+[
+11.1350168,
+45.7612662
+],
+[
+11.1349632,
+45.7612671
+],
+[
+11.1349178,
+45.761286
+],
+[
+11.1348104,
+45.7614494
+],
+[
+11.1347878,
+45.761519
+],
+[
+11.1347348,
+45.7615763
+],
+[
+11.1346421,
+45.7616253
+],
+[
+11.134536,
+45.7616669
+],
+[
+11.1344618,
+45.7617101
+],
+[
+11.1344051,
+45.7617805
+],
+[
+11.1343796,
+45.7619045
+],
+[
+11.1343421,
+45.7619921
+],
+[
+11.1342295,
+45.7621263
+],
+[
+11.1341354,
+45.7623114
+],
+[
+11.1341295,
+45.7624402
+],
+[
+11.1340559,
+45.762572
+],
+[
+11.1340329,
+45.7626986
+],
+[
+11.1338589,
+45.7629912
+],
+[
+11.1338359,
+45.7631069
+],
+[
+11.1338562,
+45.7632106
+],
+[
+11.1338967,
+45.7633149
+],
+[
+11.1343084,
+45.763745
+],
+[
+11.1345003,
+45.7639134
+],
+[
+11.1345242,
+45.7639241
+],
+[
+11.1356495,
+45.7642664
+],
+[
+11.1357198,
+45.7642956
+],
+[
+11.135755,
+45.7643368
+],
+[
+11.1358249,
+45.7644688
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_380",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0791348,
+45.8850503
+],
+[
+11.0789653,
+45.8850253
+],
+[
+11.0781614,
+45.8847281
+],
+[
+11.0765375,
+45.8841344
+],
+[
+11.0752608,
+45.8836797
+],
+[
+11.073123,
+45.882914
+],
+[
+11.0684172,
+45.8812324
+],
+[
+11.067187,
+45.8810586
+],
+[
+11.0660277,
+45.8810001
+],
+[
+11.0636776,
+45.8808821
+],
+[
+11.0634181,
+45.8808667
+],
+[
+11.063357,
+45.880845
+],
+[
+11.0625046,
+45.8802811
+],
+[
+11.0624789,
+45.8802712
+],
+[
+11.0624345,
+45.8802727
+],
+[
+11.0620851,
+45.8803365
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_376",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0781761,
+45.7188404
+],
+[
+11.0782068,
+45.7189151
+],
+[
+11.0781845,
+45.7189292
+],
+[
+11.0780087,
+45.7190373
+],
+[
+11.0778451,
+45.7191254
+],
+[
+11.0778233,
+45.7191464
+],
+[
+11.07781,
+45.7191756
+],
+[
+11.0778667,
+45.7192987
+],
+[
+11.0778,
+45.7193518
+],
+[
+11.0777791,
+45.719373
+],
+[
+11.0777699,
+45.7193902
+],
+[
+11.0777719,
+45.7194215
+],
+[
+11.0777903,
+45.7194491
+],
+[
+11.0778364,
+45.7194878
+],
+[
+11.0778509,
+45.7195193
+],
+[
+11.0778663,
+45.7195679
+],
+[
+11.0778724,
+45.7196074
+],
+[
+11.077871,
+45.719637
+],
+[
+11.0778587,
+45.7196486
+],
+[
+11.0777249,
+45.7197401
+],
+[
+11.0777133,
+45.7197505
+],
+[
+11.077706,
+45.7197656
+],
+[
+11.0776999,
+45.7197945
+],
+[
+11.0776799,
+45.7198321
+],
+[
+11.0776436,
+45.7198723
+],
+[
+11.0775953,
+45.7199199
+],
+[
+11.0775737,
+45.7199494
+],
+[
+11.0775499,
+45.7199893
+],
+[
+11.0775354,
+45.7200191
+],
+[
+11.0775263,
+45.7200523
+],
+[
+11.0775604,
+45.7201661
+],
+[
+11.0775607,
+45.7201797
+],
+[
+11.0775499,
+45.7201983
+],
+[
+11.077465,
+45.7202854
+],
+[
+11.0774578,
+45.7203033
+],
+[
+11.0774585,
+45.7203095
+],
+[
+11.0775227,
+45.7203581
+],
+[
+11.0775708,
+45.7204023
+],
+[
+11.0776061,
+45.7204269
+],
+[
+11.0776094,
+45.7204475
+],
+[
+11.0776191,
+45.7204812
+],
+[
+11.0776306,
+45.7205022
+],
+[
+11.0776487,
+45.7205127
+],
+[
+11.0776669,
+45.720534
+],
+[
+11.0776729,
+45.7205839
+],
+[
+11.077668,
+45.7206175
+],
+[
+11.0776464,
+45.7206472
+],
+[
+11.0776238,
+45.7206658
+],
+[
+11.0775844,
+45.7206885
+],
+[
+11.077543,
+45.7207196
+],
+[
+11.0775383,
+45.7207301
+],
+[
+11.0775656,
+45.7209422
+],
+[
+11.0776224,
+45.7210064
+],
+[
+11.0776635,
+45.7210411
+],
+[
+11.0776792,
+45.7210834
+],
+[
+11.0776552,
+45.7211348
+],
+[
+11.0776281,
+45.7211637
+],
+[
+11.077546,
+45.7212011
+],
+[
+11.0772606,
+45.721267
+],
+[
+11.0772132,
+45.721289
+],
+[
+11.0771332,
+45.7213944
+],
+[
+11.0770845,
+45.7214732
+],
+[
+11.0770363,
+45.7215386
+],
+[
+11.077017,
+45.7215849
+],
+[
+11.0770131,
+45.7216078
+],
+[
+11.0770416,
+45.7216659
+],
+[
+11.077055,
+45.7217778
+],
+[
+11.0770407,
+45.7218668
+],
+[
+11.0770184,
+45.7218965
+],
+[
+11.0769556,
+45.7219382
+],
+[
+11.0768545,
+45.7219446
+],
+[
+11.076748,
+45.7219485
+],
+[
+11.0765837,
+45.7219506
+],
+[
+11.0765264,
+45.7219558
+],
+[
+11.0765034,
+45.7219686
+],
+[
+11.0764764,
+45.7220264
+],
+[
+11.0764021,
+45.7221014
+],
+[
+11.0764024,
+45.7221228
+],
+[
+11.0762368,
+45.7224145
+],
+[
+11.0762292,
+45.7224755
+],
+[
+11.0762155,
+45.7225071
+],
+[
+11.0761138,
+45.7226698
+],
+[
+11.0759226,
+45.723178
+],
+[
+11.0759106,
+45.7232648
+],
+[
+11.0759084,
+45.7234149
+],
+[
+11.0758846,
+45.7235119
+],
+[
+11.0758845,
+45.7235625
+],
+[
+11.0758981,
+45.7236075
+],
+[
+11.075925,
+45.7236501
+],
+[
+11.0759441,
+45.7237313
+],
+[
+11.0759409,
+45.7237802
+],
+[
+11.0759233,
+45.7237977
+],
+[
+11.0756868,
+45.7238445
+],
+[
+11.075608,
+45.7238688
+],
+[
+11.0755389,
+45.7239147
+],
+[
+11.0754677,
+45.7240109
+],
+[
+11.0753758,
+45.7240786
+],
+[
+11.0752335,
+45.7241375
+],
+[
+11.0749765,
+45.7242599
+],
+[
+11.0749406,
+45.7243096
+],
+[
+11.0749001,
+45.7243852
+],
+[
+11.0748582,
+45.7244631
+],
+[
+11.0747631,
+45.7246
+],
+[
+11.0746002,
+45.7247334
+],
+[
+11.0745184,
+45.7247694
+],
+[
+11.0743927,
+45.7248179
+],
+[
+11.0742751,
+45.7248907
+],
+[
+11.0742387,
+45.7249359
+],
+[
+11.0742183,
+45.7249733
+],
+[
+11.0741901,
+45.7250021
+],
+[
+11.074147,
+45.7250254
+],
+[
+11.0740511,
+45.7250555
+],
+[
+11.0739383,
+45.7250643
+],
+[
+11.0737595,
+45.7250554
+],
+[
+11.073555,
+45.7250658
+],
+[
+11.0734996,
+45.7250742
+],
+[
+11.0734566,
+45.7250963
+],
+[
+11.073426,
+45.7251772
+],
+[
+11.0733709,
+45.7252596
+],
+[
+11.0732442,
+45.7254012
+],
+[
+11.0732185,
+45.7254522
+],
+[
+11.0731872,
+45.7256724
+],
+[
+11.0731554,
+45.7257316
+],
+[
+11.0729633,
+45.7260277
+],
+[
+11.0729135,
+45.7260831
+],
+[
+11.072842,
+45.7261337
+],
+[
+11.0727506,
+45.7261793
+],
+[
+11.0726452,
+45.7262192
+],
+[
+11.0725166,
+45.7262612
+],
+[
+11.0722883,
+45.7266679
+],
+[
+11.07227,
+45.7266856
+],
+[
+11.072228,
+45.7266997
+],
+[
+11.0721791,
+45.7267245
+],
+[
+11.0721466,
+45.7267537
+],
+[
+11.072109,
+45.7267715
+],
+[
+11.0720414,
+45.726786
+],
+[
+11.0719808,
+45.7267951
+],
+[
+11.0719266,
+45.7268117
+],
+[
+11.0718597,
+45.7268476
+],
+[
+11.0717634,
+45.7269485
+],
+[
+11.071754,
+45.726968
+],
+[
+11.0717489,
+45.7269946
+],
+[
+11.071755,
+45.7270782
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_377",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.071755,
+45.7270782
+],
+[
+11.071755,
+45.7270784
+],
+[
+11.0717737,
+45.7285228
+],
+[
+11.0708334,
+45.7297723
+],
+[
+11.0699235,
+45.7309577
+],
+[
+11.069464,
+45.7312586
+],
+[
+11.0694548,
+45.7312647
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_378",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0651467,
+45.7357499
+],
+[
+11.0651703,
+45.7357809
+],
+[
+11.0651727,
+45.7357841
+],
+[
+11.0651732,
+45.735787
+],
+[
+11.0651716,
+45.7357905
+],
+[
+11.0651686,
+45.7357933
+],
+[
+11.0646209,
+45.7362954
+],
+[
+11.0646153,
+45.7362996
+],
+[
+11.0646084,
+45.7363025
+],
+[
+11.0642837,
+45.7364278
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_379",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0642837,
+45.7364278
+],
+[
+11.064114,
+45.7364501
+],
+[
+11.0640592,
+45.7364604
+],
+[
+11.0640482,
+45.7364767
+],
+[
+11.0640897,
+45.7365763
+],
+[
+11.064086,
+45.7366391
+],
+[
+11.0640748,
+45.736699
+],
+[
+11.0640323,
+45.7367932
+],
+[
+11.0640018,
+45.7368272
+],
+[
+11.0638305,
+45.7369893
+],
+[
+11.0637446,
+45.7370804
+],
+[
+11.0636875,
+45.7371308
+],
+[
+11.063624,
+45.7372531
+],
+[
+11.0636019,
+45.7372866
+],
+[
+11.0635123,
+45.7373757
+],
+[
+11.063151,
+45.7374878
+],
+[
+11.0630494,
+45.7374977
+],
+[
+11.0629714,
+45.7374994
+],
+[
+11.062924,
+45.7374932
+],
+[
+11.0628786,
+45.7374912
+],
+[
+11.062728,
+45.7375141
+],
+[
+11.0626235,
+45.7375314
+],
+[
+11.0625585,
+45.7375336
+],
+[
+11.0625046,
+45.7375338
+],
+[
+11.0623809,
+45.7375226
+],
+[
+11.0623408,
+45.7375159
+],
+[
+11.062288,
+45.7375035
+],
+[
+11.0622536,
+45.7374987
+],
+[
+11.0622207,
+45.7375056
+],
+[
+11.0621843,
+45.7375234
+],
+[
+11.0621015,
+45.7376071
+],
+[
+11.0620507,
+45.7376527
+],
+[
+11.0619041,
+45.7377435
+],
+[
+11.0617663,
+45.7378168
+],
+[
+11.0616762,
+45.7378589
+],
+[
+11.0615057,
+45.737919
+],
+[
+11.0614277,
+45.7379348
+],
+[
+11.061257,
+45.7379433
+],
+[
+11.0610853,
+45.7379476
+],
+[
+11.0610376,
+45.7379447
+],
+[
+11.0609891,
+45.7379376
+],
+[
+11.0609385,
+45.737927
+],
+[
+11.0608946,
+45.7379218
+],
+[
+11.0608228,
+45.7379203
+],
+[
+11.0607527,
+45.7379131
+],
+[
+11.0606907,
+45.7379105
+],
+[
+11.0606461,
+45.7379127
+],
+[
+11.0605612,
+45.737925
+],
+[
+11.0604817,
+45.7379426
+],
+[
+11.0604155,
+45.7379598
+],
+[
+11.0603507,
+45.7380002
+],
+[
+11.0602978,
+45.7380441
+],
+[
+11.0602499,
+45.7380714
+],
+[
+11.0602163,
+45.7380859
+],
+[
+11.0601758,
+45.7380959
+],
+[
+11.0601224,
+45.7380903
+],
+[
+11.0600442,
+45.7380659
+],
+[
+11.05998,
+45.7380464
+],
+[
+11.0599327,
+45.7380401
+],
+[
+11.0598863,
+45.7380499
+],
+[
+11.0598525,
+45.7380652
+],
+[
+11.0598248,
+45.7380808
+],
+[
+11.0598042,
+45.7380975
+],
+[
+11.0597727,
+45.7381289
+],
+[
+11.0597751,
+45.7381559
+],
+[
+11.0597949,
+45.738176
+],
+[
+11.0598517,
+45.7382523
+],
+[
+11.0598701,
+45.7382875
+],
+[
+11.0598709,
+45.7383194
+],
+[
+11.0598626,
+45.7383593
+],
+[
+11.0598554,
+45.7384413
+],
+[
+11.0598658,
+45.7386096
+],
+[
+11.0598938,
+45.7386863
+],
+[
+11.0599269,
+45.7387465
+],
+[
+11.0600152,
+45.7390619
+],
+[
+11.0600109,
+45.7390849
+],
+[
+11.0599695,
+45.7390932
+],
+[
+11.0599187,
+45.7391111
+],
+[
+11.0598844,
+45.7391197
+],
+[
+11.0598478,
+45.7391274
+],
+[
+11.0598153,
+45.7391285
+],
+[
+11.0597676,
+45.7391264
+],
+[
+11.0597289,
+45.7391306
+],
+[
+11.0596958,
+45.7391393
+],
+[
+11.0596311,
+45.7391659
+],
+[
+11.0596044,
+45.7391832
+],
+[
+11.0595941,
+45.7392046
+],
+[
+11.059621,
+45.7392938
+],
+[
+11.0596215,
+45.7393295
+],
+[
+11.059613,
+45.7393514
+],
+[
+11.0596017,
+45.7393702
+],
+[
+11.0595729,
+45.7394118
+],
+[
+11.0595329,
+45.7394945
+],
+[
+11.0595316,
+45.7395083
+],
+[
+11.0595652,
+45.7395618
+],
+[
+11.0595749,
+45.739589
+],
+[
+11.0595743,
+45.7396733
+],
+[
+11.0595532,
+45.7398205
+],
+[
+11.0595367,
+45.7399028
+],
+[
+11.0595193,
+45.7399411
+],
+[
+11.0594483,
+45.7400454
+],
+[
+11.0594359,
+45.7400799
+],
+[
+11.0594295,
+45.740113
+],
+[
+11.0594237,
+45.7402185
+],
+[
+11.0594196,
+45.7402525
+],
+[
+11.0594089,
+45.7402814
+],
+[
+11.0593875,
+45.7403138
+],
+[
+11.0590245,
+45.7405001
+],
+[
+11.0589236,
+45.7404745
+],
+[
+11.0589115,
+45.740475
+],
+[
+11.0588379,
+45.740512
+],
+[
+11.0588363,
+45.7405209
+],
+[
+11.0589672,
+45.7408183
+],
+[
+11.0589602,
+45.7408827
+],
+[
+11.0589212,
+45.7409184
+],
+[
+11.0588017,
+45.7409803
+],
+[
+11.0587196,
+45.741002
+],
+[
+11.0585757,
+45.7411259
+],
+[
+11.05854,
+45.7411462
+],
+[
+11.0585017,
+45.7411595
+],
+[
+11.0583971,
+45.7411806
+],
+[
+11.0583656,
+45.7411885
+],
+[
+11.0580615,
+45.741321
+],
+[
+11.0580476,
+45.7413237
+],
+[
+11.0578989,
+45.7413072
+],
+[
+11.057885,
+45.74129
+],
+[
+11.0578749,
+45.7412553
+],
+[
+11.0577691,
+45.7411614
+],
+[
+11.0577606,
+45.7411559
+],
+[
+11.0576977,
+45.7411555
+],
+[
+11.0576619,
+45.7411748
+],
+[
+11.0576262,
+45.7412273
+],
+[
+11.0576466,
+45.7413418
+],
+[
+11.0576658,
+45.7415081
+],
+[
+11.0576317,
+45.7416814
+],
+[
+11.0576245,
+45.7416891
+],
+[
+11.0572452,
+45.7418428
+],
+[
+11.0571978,
+45.7418499
+],
+[
+11.0571438,
+45.7418536
+],
+[
+11.0569631,
+45.7421255
+],
+[
+11.056964,
+45.7421488
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_390",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0560864,
+45.7427723
+],
+[
+11.0560371,
+45.7427762
+],
+[
+11.0559767,
+45.7427871
+],
+[
+11.0559399,
+45.7427894
+],
+[
+11.055874,
+45.7427976
+],
+[
+11.055696,
+45.7428361
+],
+[
+11.0556047,
+45.7428309
+],
+[
+11.0555614,
+45.7428307
+],
+[
+11.0553837,
+45.7429554
+],
+[
+11.0552851,
+45.7430622
+],
+[
+11.0552588,
+45.7430793
+],
+[
+11.0552309,
+45.7430868
+],
+[
+11.0552084,
+45.7430893
+],
+[
+11.0551699,
+45.7430902
+],
+[
+11.0551216,
+45.743089
+],
+[
+11.0550081,
+45.7430841
+],
+[
+11.0549187,
+45.7430854
+],
+[
+11.0548908,
+45.7430929
+],
+[
+11.054814,
+45.7431069
+],
+[
+11.0547303,
+45.7431183
+],
+[
+11.0546504,
+45.7431744
+],
+[
+11.054493,
+45.7433025
+],
+[
+11.0544733,
+45.7433152
+],
+[
+11.0540927,
+45.7433494
+],
+[
+11.0540736,
+45.7433493
+],
+[
+11.0537103,
+45.7432873
+],
+[
+11.0536945,
+45.7432862
+],
+[
+11.0536098,
+45.743309
+],
+[
+11.0535984,
+45.7433156
+],
+[
+11.0533602,
+45.7433895
+],
+[
+11.0532042,
+45.7434296
+],
+[
+11.053141,
+45.7434443
+],
+[
+11.0530548,
+45.7434943
+],
+[
+11.0529128,
+45.7436149
+],
+[
+11.0527922,
+45.7436895
+],
+[
+11.0526114,
+45.7438145
+],
+[
+11.052549,
+45.7438473
+],
+[
+11.0522375,
+45.7439649
+],
+[
+11.0522204,
+45.7439772
+],
+[
+11.0522074,
+45.7440122
+],
+[
+11.0521912,
+45.7441252
+],
+[
+11.0521945,
+45.7441722
+],
+[
+11.0521837,
+45.7442949
+],
+[
+11.0521983,
+45.7443545
+],
+[
+11.0521888,
+45.744434
+],
+[
+11.0521572,
+45.7444968
+],
+[
+11.0521037,
+45.7445551
+],
+[
+11.0520252,
+45.7446383
+],
+[
+11.0519393,
+45.7447189
+],
+[
+11.0519084,
+45.7447348
+],
+[
+11.0518712,
+45.7447462
+],
+[
+11.0516987,
+45.744792
+],
+[
+11.0516865,
+45.7448183
+],
+[
+11.0516963,
+45.7448474
+],
+[
+11.0518248,
+45.745049
+],
+[
+11.0518311,
+45.7450892
+],
+[
+11.0518272,
+45.7451619
+],
+[
+11.0518376,
+45.7452266
+],
+[
+11.0519118,
+45.7453409
+],
+[
+11.0519282,
+45.7453798
+],
+[
+11.0519369,
+45.7454218
+],
+[
+11.0519284,
+45.7456453
+],
+[
+11.0519176,
+45.7456839
+],
+[
+11.0518514,
+45.7457313
+],
+[
+11.0517524,
+45.7457713
+],
+[
+11.0516188,
+45.7457976
+],
+[
+11.0515506,
+45.7458259
+],
+[
+11.051407,
+45.7458657
+],
+[
+11.0512741,
+45.7458834
+],
+[
+11.051209,
+45.7458858
+],
+[
+11.051124,
+45.7458704
+],
+[
+11.0510424,
+45.7458613
+],
+[
+11.0509838,
+45.7458595
+],
+[
+11.050946,
+45.745862
+],
+[
+11.0508705,
+45.7458697
+],
+[
+11.050794,
+45.7458776
+],
+[
+11.05073,
+45.7458955
+],
+[
+11.050675,
+45.7459174
+],
+[
+11.0505946,
+45.7459434
+],
+[
+11.0501685,
+45.7460395
+],
+[
+11.0501081,
+45.7460499
+],
+[
+11.0499741,
+45.7460511
+],
+[
+11.0498402,
+45.7460384
+],
+[
+11.0497409,
+45.7460115
+],
+[
+11.0496536,
+45.7459895
+],
+[
+11.0495636,
+45.74597
+],
+[
+11.0494726,
+45.7459348
+],
+[
+11.0494137,
+45.7459271
+],
+[
+11.0493283,
+45.7459408
+],
+[
+11.0489744,
+45.7461025
+],
+[
+11.0487286,
+45.7461916
+],
+[
+11.0486219,
+45.746207
+],
+[
+11.0485827,
+45.7462166
+],
+[
+11.0485599,
+45.7462642
+],
+[
+11.0485344,
+45.7463559
+],
+[
+11.0485319,
+45.7464695
+],
+[
+11.0485372,
+45.7465079
+],
+[
+11.0485373,
+45.7465348
+],
+[
+11.0485277,
+45.7465587
+],
+[
+11.0483665,
+45.7467009
+],
+[
+11.0483022,
+45.7467407
+],
+[
+11.0482236,
+45.7467885
+],
+[
+11.0481753,
+45.7468306
+],
+[
+11.0480835,
+45.7469438
+],
+[
+11.0480086,
+45.7470204
+],
+[
+11.0477955,
+45.7471114
+],
+[
+11.0476081,
+45.7471632
+],
+[
+11.0475277,
+45.7471966
+],
+[
+11.0474702,
+45.7472097
+],
+[
+11.0473818,
+45.7472276
+],
+[
+11.0472491,
+45.7472427
+],
+[
+11.0471018,
+45.7472554
+],
+[
+11.0469933,
+45.7472629
+],
+[
+11.046866,
+45.7472591
+],
+[
+11.0467846,
+45.7472538
+],
+[
+11.0467213,
+45.7472554
+],
+[
+11.0466613,
+45.7472607
+],
+[
+11.0466162,
+45.7472665
+],
+[
+11.0465778,
+45.7472805
+],
+[
+11.0465417,
+45.7472963
+],
+[
+11.0465077,
+45.7473156
+],
+[
+11.0464787,
+45.7473361
+],
+[
+11.0464552,
+45.7473498
+],
+[
+11.0464201,
+45.7473674
+],
+[
+11.0463831,
+45.7473796
+],
+[
+11.0463075,
+45.7473937
+],
+[
+11.046208,
+45.747412
+],
+[
+11.0460675,
+45.7474311
+],
+[
+11.046017,
+45.747441
+],
+[
+11.0459385,
+45.747475
+],
+[
+11.045906,
+45.7474918
+],
+[
+11.0458485,
+45.747511
+],
+[
+11.0456539,
+45.7475538
+],
+[
+11.0453917,
+45.7476032
+],
+[
+11.0453091,
+45.7476126
+],
+[
+11.0452219,
+45.7476175
+],
+[
+11.0450762,
+45.7476121
+],
+[
+11.0450137,
+45.7476172
+],
+[
+11.0449698,
+45.747624
+],
+[
+11.0449254,
+45.7476351
+],
+[
+11.0448575,
+45.747646
+],
+[
+11.0447876,
+45.7476517
+],
+[
+11.0447104,
+45.7476553
+],
+[
+11.0445656,
+45.7476533
+],
+[
+11.0445395,
+45.7476548
+],
+[
+11.0445171,
+45.7476695
+],
+[
+11.0444167,
+45.7477814
+],
+[
+11.0443623,
+45.7478363
+],
+[
+11.0443356,
+45.7478727
+],
+[
+11.0443381,
+45.7479082
+],
+[
+11.0443565,
+45.748043
+],
+[
+11.0443943,
+45.7481904
+],
+[
+11.0443964,
+45.7482504
+],
+[
+11.0443871,
+45.7483706
+],
+[
+11.0443831,
+45.7484719
+],
+[
+11.0443747,
+45.7485106
+],
+[
+11.0443491,
+45.7485754
+],
+[
+11.0443028,
+45.7486515
+],
+[
+11.0442528,
+45.7487257
+],
+[
+11.044214,
+45.7487588
+],
+[
+11.0441645,
+45.7488
+],
+[
+11.0441251,
+45.7488391
+],
+[
+11.0441024,
+45.7488719
+],
+[
+11.0440847,
+45.7489041
+],
+[
+11.0440787,
+45.748929
+],
+[
+11.0441093,
+45.7490041
+],
+[
+11.0441052,
+45.7490369
+],
+[
+11.0440966,
+45.7490634
+],
+[
+11.0440936,
+45.7490841
+],
+[
+11.0440971,
+45.7490999
+],
+[
+11.0443334,
+45.7492733
+],
+[
+11.044353,
+45.7493036
+],
+[
+11.0443815,
+45.7493881
+],
+[
+11.0444076,
+45.7494439
+],
+[
+11.0444323,
+45.7494875
+],
+[
+11.0445276,
+45.7496287
+],
+[
+11.0445537,
+45.7497965
+],
+[
+11.0445333,
+45.7498598
+],
+[
+11.04453,
+45.7499108
+],
+[
+11.0445314,
+45.7499656
+],
+[
+11.0445346,
+45.7500126
+],
+[
+11.0445316,
+45.750061
+],
+[
+11.0444748,
+45.7501566
+],
+[
+11.0444562,
+45.7501986
+],
+[
+11.0445745,
+45.7503441
+],
+[
+11.0447066,
+45.7504498
+],
+[
+11.0447877,
+45.7505992
+],
+[
+11.0449019,
+45.7507079
+],
+[
+11.044938,
+45.750786
+],
+[
+11.04502,
+45.7508168
+],
+[
+11.0451839,
+45.7508096
+],
+[
+11.0452708,
+45.750932
+],
+[
+11.0452629,
+45.7510058
+],
+[
+11.0452722,
+45.7510406
+],
+[
+11.0454635,
+45.7511646
+],
+[
+11.0454521,
+45.7512388
+],
+[
+11.0453592,
+45.7513084
+],
+[
+11.0453396,
+45.7513607
+],
+[
+11.045285,
+45.7513759
+],
+[
+11.0452595,
+45.751401
+],
+[
+11.0452567,
+45.7514326
+],
+[
+11.0453105,
+45.7514852
+],
+[
+11.0453654,
+45.7515135
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_391",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0453654,
+45.7515135
+],
+[
+11.0453957,
+45.751523
+],
+[
+11.0454062,
+45.7515302
+],
+[
+11.0454084,
+45.7515376
+],
+[
+11.0454074,
+45.7515414
+],
+[
+11.0453124,
+45.751764
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_392",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0453124,
+45.751764
+],
+[
+11.0452912,
+45.7518138
+],
+[
+11.0447453,
+45.7517655
+],
+[
+11.0440689,
+45.7516724
+],
+[
+11.0439104,
+45.7516562
+],
+[
+11.0432441,
+45.7515704
+],
+[
+11.0432312,
+45.7515695
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_393",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1393595,
+45.9077184
+],
+[
+11.139393,
+45.9077101
+],
+[
+11.1394086,
+45.9077099
+],
+[
+11.1394182,
+45.9077123
+],
+[
+11.1394269,
+45.9077168
+],
+[
+11.1394356,
+45.907727
+],
+[
+11.1394708,
+45.9077896
+],
+[
+11.1395054,
+45.9078192
+],
+[
+11.1395394,
+45.9078426
+],
+[
+11.1396081,
+45.907874
+],
+[
+11.139641,
+45.9078866
+],
+[
+11.1396619,
+45.9078897
+],
+[
+11.1396893,
+45.9078836
+],
+[
+11.1397095,
+45.9078773
+],
+[
+11.1397337,
+45.9078755
+],
+[
+11.1397714,
+45.9078859
+],
+[
+11.1398421,
+45.9079174
+],
+[
+11.1399719,
+45.9079692
+],
+[
+11.1400379,
+45.9080123
+],
+[
+11.1401606,
+45.908047
+],
+[
+11.140214,
+45.9080512
+],
+[
+11.14026,
+45.9080518
+],
+[
+11.1403351,
+45.9080619
+],
+[
+11.140409,
+45.9080501
+],
+[
+11.1404721,
+45.9080336
+],
+[
+11.1405072,
+45.9080044
+],
+[
+11.1405529,
+45.9079062
+],
+[
+11.1406338,
+45.9078102
+],
+[
+11.1406658,
+45.9077773
+],
+[
+11.1407103,
+45.907772
+],
+[
+11.1407565,
+45.9077825
+],
+[
+11.1407791,
+45.907786
+],
+[
+11.1408098,
+45.907781
+],
+[
+11.1408481,
+45.9077672
+],
+[
+11.1409157,
+45.9077692
+],
+[
+11.1410447,
+45.9077966
+],
+[
+11.1411057,
+45.9078101
+],
+[
+11.1418926,
+45.9077369
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_413",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.9825351,
+45.7496691
+],
+[
+10.9827343,
+45.7494461
+],
+[
+10.9827287,
+45.7493676
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_414",
+"pratica": "GDI20AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+10.9827265,
+45.7493062
+],
+[
+10.9827276,
+45.7491965
+],
+[
+10.9827749,
+45.7490955
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_394",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1418926,
+45.9077369
+],
+[
+11.1419319,
+45.9077396
+],
+[
+11.14197,
+45.9077493
+],
+[
+11.1419905,
+45.9077592
+],
+[
+11.1420495,
+45.9077871
+],
+[
+11.1421012,
+45.9078131
+],
+[
+11.14214,
+45.9078288
+],
+[
+11.1422234,
+45.9078452
+],
+[
+11.1432724,
+45.9079438
+],
+[
+11.1433174,
+45.9079526
+],
+[
+11.1433603,
+45.9079687
+],
+[
+11.1433933,
+45.9079907
+],
+[
+11.1434233,
+45.9080203
+],
+[
+11.1434444,
+45.9080567
+],
+[
+11.1434522,
+45.9081015
+],
+[
+11.1434426,
+45.9081436
+],
+[
+11.143346,
+45.908339
+],
+[
+11.1433398,
+45.9083734
+],
+[
+11.1433443,
+45.9084153
+],
+[
+11.1433612,
+45.9084518
+],
+[
+11.143406,
+45.9085005
+],
+[
+11.1434515,
+45.9085281
+],
+[
+11.1435072,
+45.9085486
+],
+[
+11.1435768,
+45.9085582
+],
+[
+11.143651,
+45.9085522
+],
+[
+11.1438053,
+45.9085115
+],
+[
+11.1438929,
+45.9084801
+],
+[
+11.1440321,
+45.9084198
+],
+[
+11.144278,
+45.9082924
+],
+[
+11.1443328,
+45.9082614
+],
+[
+11.1444086,
+45.9082273
+],
+[
+11.1444965,
+45.9081987
+],
+[
+11.1445825,
+45.9081773
+],
+[
+11.1448796,
+45.9081117
+],
+[
+11.1451898,
+45.9080245
+],
+[
+11.1454568,
+45.9079293
+],
+[
+11.1455376,
+45.9078851
+],
+[
+11.145576,
+45.9078554
+],
+[
+11.14561,
+45.9078154
+],
+[
+11.1456396,
+45.9077555
+],
+[
+11.1456656,
+45.907716
+],
+[
+11.1457085,
+45.9076758
+],
+[
+11.145781,
+45.9076326
+],
+[
+11.1458587,
+45.9075998
+],
+[
+11.1459591,
+45.9075635
+],
+[
+11.1460669,
+45.9075408
+],
+[
+11.1461742,
+45.9075456
+],
+[
+11.1463079,
+45.9075728
+],
+[
+11.146695,
+45.9076871
+],
+[
+11.1468121,
+45.9077262
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_395",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1468121,
+45.9077262
+],
+[
+11.1469215,
+45.9077628
+],
+[
+11.1473637,
+45.9079098
+],
+[
+11.1474148,
+45.9079288
+],
+[
+11.1474276,
+45.907934
+],
+[
+11.1474358,
+45.9079389
+],
+[
+11.1474424,
+45.907945
+],
+[
+11.1474694,
+45.9080189
+],
+[
+11.1475049,
+45.9081312
+],
+[
+11.1475253,
+45.9081939
+],
+[
+11.1475354,
+45.9082126
+],
+[
+11.1475452,
+45.9082283
+],
+[
+11.1475658,
+45.9082503
+],
+[
+11.1475824,
+45.9082649
+],
+[
+11.1476076,
+45.9082832
+],
+[
+11.1476365,
+45.9083004
+],
+[
+11.1476889,
+45.9083265
+],
+[
+11.1477241,
+45.908341
+],
+[
+11.1477948,
+45.9083653
+],
+[
+11.1478677,
+45.9083871
+],
+[
+11.14794,
+45.9084018
+],
+[
+11.1480057,
+45.9084133
+],
+[
+11.1481515,
+45.9084325
+],
+[
+11.1482883,
+45.9084434
+],
+[
+11.1484268,
+45.9084492
+],
+[
+11.1486124,
+45.9084503
+],
+[
+11.1488643,
+45.9084557
+],
+[
+11.1489116,
+45.9084825
+],
+[
+11.1489367,
+45.9085563
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_396",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1410447,
+45.9077966
+],
+[
+11.1368797,
+45.8811562
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_397",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0638987,
+45.8790968
+],
+[
+11.06385,
+45.8796464
+],
+[
+11.0638338,
+45.879704
+],
+[
+11.0638064,
+45.8797652
+],
+[
+11.0637298,
+45.8798775
+],
+[
+11.0636733,
+45.8799326
+],
+[
+11.0635759,
+45.8800048
+],
+[
+11.0634555,
+45.8800692
+],
+[
+11.0633168,
+45.8801183
+],
+[
+11.0631718,
+45.8801502
+],
+[
+11.0628298,
+45.8802026
+],
+[
+11.0627601,
+45.8802142
+],
+[
+11.0627352,
+45.8802155
+],
+[
+11.0626777,
+45.8802085
+],
+[
+11.0624561,
+45.880169
+],
+[
+11.0624276,
+45.880166
+],
+[
+11.0624005,
+45.8801686
+],
+[
+11.062021,
+45.8802335
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_403",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0432312,
+45.7515695
+],
+[
+11.0431816,
+45.7515659
+],
+[
+11.0431438,
+45.7515733
+],
+[
+11.0431064,
+45.7515907
+],
+[
+11.0430828,
+45.7516045
+],
+[
+11.0430544,
+45.7516171
+],
+[
+11.0430107,
+45.7516213
+],
+[
+11.042986,
+45.7516202
+],
+[
+11.042958,
+45.7516138
+],
+[
+11.0429208,
+45.7516009
+],
+[
+11.0428984,
+45.7515878
+],
+[
+11.0428759,
+45.7515617
+],
+[
+11.0428579,
+45.751527
+],
+[
+11.0428293,
+45.7514998
+],
+[
+11.0427948,
+45.7514549
+],
+[
+11.0427733,
+45.7513759
+],
+[
+11.0427662,
+45.7513296
+],
+[
+11.0427602,
+45.7512859
+],
+[
+11.042751,
+45.7512777
+],
+[
+11.0427201,
+45.7512625
+],
+[
+11.0426892,
+45.7512477
+],
+[
+11.0426851,
+45.7512371
+],
+[
+11.0426903,
+45.7512144
+],
+[
+11.0426906,
+45.7511541
+],
+[
+11.0426862,
+45.7511196
+],
+[
+11.0426784,
+45.7511028
+],
+[
+11.0426438,
+45.7510666
+],
+[
+11.0425826,
+45.7510509
+],
+[
+11.0425326,
+45.7510492
+],
+[
+11.0424937,
+45.7510471
+],
+[
+11.0424688,
+45.7510486
+],
+[
+11.0424416,
+45.7510548
+],
+[
+11.0423769,
+45.751072
+],
+[
+11.0422868,
+45.7510884
+],
+[
+11.0422555,
+45.7510914
+],
+[
+11.042218,
+45.7510959
+],
+[
+11.0421859,
+45.7510941
+],
+[
+11.042113,
+45.7510844
+],
+[
+11.0420851,
+45.7510841
+],
+[
+11.0420648,
+45.7510832
+],
+[
+11.0420209,
+45.7510821
+],
+[
+11.0419718,
+45.7510618
+],
+[
+11.0419158,
+45.7510294
+],
+[
+11.0419074,
+45.7510191
+],
+[
+11.041825,
+45.7508492
+],
+[
+11.0418137,
+45.7508241
+],
+[
+11.0418078,
+45.7508062
+],
+[
+11.0417908,
+45.7507889
+],
+[
+11.0417297,
+45.750765
+],
+[
+11.0416003,
+45.7507429
+],
+[
+11.0415364,
+45.7507367
+],
+[
+11.0414876,
+45.7507276
+],
+[
+11.0414397,
+45.7507082
+],
+[
+11.0412917,
+45.7505881
+],
+[
+11.0410918,
+45.7504519
+],
+[
+11.0410019,
+45.7504029
+],
+[
+11.0409718,
+45.7503929
+],
+[
+11.040947,
+45.7503936
+],
+[
+11.0409317,
+45.7503981
+],
+[
+11.040912,
+45.7503964
+],
+[
+11.0408966,
+45.7503879
+],
+[
+11.0408853,
+45.7503762
+],
+[
+11.0408435,
+45.7503084
+],
+[
+11.0408397,
+45.7502961
+],
+[
+11.0408263,
+45.7502864
+],
+[
+11.0407464,
+45.7502508
+],
+[
+11.040731,
+45.7502419
+],
+[
+11.0407202,
+45.7502241
+],
+[
+11.0406807,
+45.750153
+],
+[
+11.0406452,
+45.7501198
+],
+[
+11.0406197,
+45.7501061
+],
+[
+11.0405887,
+45.7500991
+],
+[
+11.040553,
+45.7500967
+],
+[
+11.0404909,
+45.750084
+],
+[
+11.0404523,
+45.7500867
+],
+[
+11.0403743,
+45.7500851
+],
+[
+11.0403382,
+45.7500731
+],
+[
+11.040259,
+45.7500714
+],
+[
+11.0402076,
+45.7500787
+],
+[
+11.0401505,
+45.7500927
+],
+[
+11.0400941,
+45.7501146
+],
+[
+11.0399786,
+45.7501729
+],
+[
+11.0399205,
+45.750199
+],
+[
+11.0398701,
+45.7502368
+],
+[
+11.0398246,
+45.7502747
+],
+[
+11.0398049,
+45.7503016
+],
+[
+11.0397933,
+45.750335
+],
+[
+11.0397423,
+45.7504065
+],
+[
+11.0397059,
+45.7504822
+],
+[
+11.0396683,
+45.750543
+],
+[
+11.0396329,
+45.7505927
+],
+[
+11.0396054,
+45.7506236
+],
+[
+11.0395541,
+45.7506708
+],
+[
+11.0393097,
+45.7508425
+],
+[
+11.0392099,
+45.7509336
+],
+[
+11.0391215,
+45.7510217
+],
+[
+11.0390413,
+45.7510877
+],
+[
+11.0389368,
+45.751163
+],
+[
+11.0388698,
+45.7512061
+],
+[
+11.038787,
+45.7512728
+],
+[
+11.0387088,
+45.7513301
+],
+[
+11.0386499,
+45.7513657
+],
+[
+11.0385594,
+45.7514217
+],
+[
+11.0384854,
+45.751474
+],
+[
+11.0384159,
+45.751517
+],
+[
+11.0383084,
+45.7515974
+],
+[
+11.0382251,
+45.751671
+],
+[
+11.038165,
+45.7517335
+],
+[
+11.0381087,
+45.7517961
+],
+[
+11.0380598,
+45.7518443
+],
+[
+11.0380059,
+45.7518932
+],
+[
+11.0378511,
+45.75206
+],
+[
+11.0377361,
+45.7521965
+],
+[
+11.037706,
+45.7522429
+],
+[
+11.0376911,
+45.7522709
+],
+[
+11.0376813,
+45.7522982
+],
+[
+11.0376765,
+45.7523527
+],
+[
+11.0376609,
+45.7523746
+],
+[
+11.0376336,
+45.7524029
+],
+[
+11.0375749,
+45.7524498
+],
+[
+11.037501,
+45.7525013
+],
+[
+11.0374044,
+45.7525561
+],
+[
+11.0373231,
+45.7525925
+],
+[
+11.0372003,
+45.7526496
+],
+[
+11.0370963,
+45.7526902
+],
+[
+11.0370551,
+45.7527076
+],
+[
+11.0369855,
+45.7527523
+],
+[
+11.0369232,
+45.7527973
+],
+[
+11.0368788,
+45.752837
+],
+[
+11.0368188,
+45.7528995
+],
+[
+11.0367902,
+45.7529425
+],
+[
+11.0367413,
+45.7529907
+],
+[
+11.0366536,
+45.7530572
+],
+[
+11.0365826,
+45.7531036
+],
+[
+11.0365112,
+45.7531395
+],
+[
+11.0363711,
+45.753196
+],
+[
+11.035976,
+45.7533611
+],
+[
+11.035827,
+45.7534336
+],
+[
+11.0354446,
+45.7535393
+],
+[
+11.0352968,
+45.7535564
+],
+[
+11.0351011,
+45.7535271
+],
+[
+11.0348413,
+45.7535219
+],
+[
+11.0347774,
+45.7535286
+],
+[
+11.0347469,
+45.7535377
+],
+[
+11.0346852,
+45.7535767
+],
+[
+11.0345773,
+45.7536475
+],
+[
+11.0345246,
+45.7536687
+],
+[
+11.0344482,
+45.7536914
+],
+[
+11.0343464,
+45.7537356
+],
+[
+11.034282,
+45.7538048
+],
+[
+11.0342036,
+45.7538647
+],
+[
+11.0340666,
+45.7539415
+],
+[
+11.0340164,
+45.7539905
+],
+[
+11.0339848,
+45.7540264
+],
+[
+11.0339524,
+45.7540554
+],
+[
+11.0339294,
+45.7540917
+],
+[
+11.0339171,
+45.7541398
+],
+[
+11.0339237,
+45.7541982
+],
+[
+11.0339368,
+45.7542608
+],
+[
+11.0339394,
+45.7543216
+],
+[
+11.0339352,
+45.7543631
+],
+[
+11.0339238,
+45.7544069
+],
+[
+11.0339043,
+45.754439
+],
+[
+11.0338712,
+45.7544674
+],
+[
+11.0338336,
+45.7545092
+],
+[
+11.0338164,
+45.7545358
+],
+[
+11.0337884,
+45.7546283
+],
+[
+11.0337841,
+45.754662
+],
+[
+11.0337891,
+45.7546969
+],
+[
+11.0338031,
+45.7547283
+],
+[
+11.0338161,
+45.7547701
+],
+[
+11.0338405,
+45.7548232
+],
+[
+11.0338918,
+45.7549231
+],
+[
+11.0339003,
+45.7549889
+],
+[
+11.0339227,
+45.755114
+],
+[
+11.0339048,
+45.7552035
+],
+[
+11.0339013,
+45.755271
+],
+[
+11.0339115,
+45.7553105
+],
+[
+11.0339249,
+45.7553406
+],
+[
+11.0339382,
+45.7553585
+],
+[
+11.0339628,
+45.7553743
+],
+[
+11.0339962,
+45.7553896
+],
+[
+11.03404,
+45.7554132
+],
+[
+11.034062,
+45.7554311
+],
+[
+11.034075,
+45.7554521
+],
+[
+11.0340761,
+45.7554747
+],
+[
+11.0340681,
+45.7554951
+],
+[
+11.034039,
+45.7555295
+],
+[
+11.033981,
+45.7555593
+],
+[
+11.0338859,
+45.7555807
+],
+[
+11.0338097,
+45.755596
+],
+[
+11.0337128,
+45.7555997
+],
+[
+11.0336285,
+45.7555964
+],
+[
+11.033547,
+45.7555871
+],
+[
+11.033439,
+45.7555627
+],
+[
+11.0333943,
+45.7555554
+],
+[
+11.0332648,
+45.7555512
+],
+[
+11.0332009,
+45.7555522
+],
+[
+11.0331442,
+45.7555611
+],
+[
+11.0330435,
+45.7555809
+],
+[
+11.032999,
+45.7555948
+],
+[
+11.0329007,
+45.7556194
+],
+[
+11.032863,
+45.7556257
+],
+[
+11.0327767,
+45.7556653
+],
+[
+11.0326964,
+45.7556931
+],
+[
+11.0326379,
+45.755718
+],
+[
+11.0325825,
+45.755752
+],
+[
+11.0325391,
+45.7557856
+],
+[
+11.0324798,
+45.755846
+],
+[
+11.032445,
+45.7558645
+],
+[
+11.0322138,
+45.7559389
+],
+[
+11.0320738,
+45.7560047
+],
+[
+11.0320471,
+45.7560221
+],
+[
+11.031973,
+45.7560662
+],
+[
+11.0319027,
+45.7561264
+],
+[
+11.0318819,
+45.7561395
+],
+[
+11.0318547,
+45.7561459
+],
+[
+11.0318231,
+45.7561461
+],
+[
+11.0317971,
+45.7561429
+],
+[
+11.0317854,
+45.7561366
+],
+[
+11.0317764,
+45.7561273
+],
+[
+11.0317354,
+45.7560868
+],
+[
+11.0317267,
+45.756081
+],
+[
+11.0317035,
+45.756071
+],
+[
+11.0316881,
+45.7560657
+],
+[
+11.031679,
+45.7560646
+],
+[
+11.0316471,
+45.7560711
+],
+[
+11.0316213,
+45.7560933
+],
+[
+11.0315898,
+45.7561081
+],
+[
+11.0315638,
+45.7561127
+],
+[
+11.0315337,
+45.756116
+],
+[
+11.0314761,
+45.7561187
+],
+[
+11.0314046,
+45.7561452
+],
+[
+11.0313574,
+45.7561561
+],
+[
+11.0312779,
+45.7561695
+],
+[
+11.0312634,
+45.7561764
+],
+[
+11.0312265,
+45.7561895
+],
+[
+11.0312128,
+45.7561983
+],
+[
+11.0311764,
+45.7562305
+],
+[
+11.0311575,
+45.7562371
+],
+[
+11.0311096,
+45.7562466
+],
+[
+11.0310945,
+45.7562526
+],
+[
+11.0310167,
+45.7562999
+],
+[
+11.030989,
+45.7563123
+],
+[
+11.030961,
+45.7563219
+],
+[
+11.0309386,
+45.7563256
+],
+[
+11.0309097,
+45.7563276
+],
+[
+11.0308762,
+45.7563247
+],
+[
+11.0308525,
+45.7563197
+],
+[
+11.0308131,
+45.7563132
+],
+[
+11.0307902,
+45.756312
+],
+[
+11.0307669,
+45.7563148
+],
+[
+11.0306848,
+45.7563286
+],
+[
+11.0306614,
+45.7563347
+],
+[
+11.0306382,
+45.7563438
+],
+[
+11.0304663,
+45.7564214
+],
+[
+11.0304055,
+45.7564404
+],
+[
+11.0303626,
+45.7564524
+],
+[
+11.0303293,
+45.7564635
+],
+[
+11.030301,
+45.7564733
+],
+[
+11.0300353,
+45.7565892
+],
+[
+11.0299788,
+45.7566167
+],
+[
+11.0299448,
+45.7566259
+],
+[
+11.0299066,
+45.7566344
+],
+[
+11.0298662,
+45.7566379
+],
+[
+11.0298017,
+45.7566569
+],
+[
+11.0297546,
+45.7566727
+],
+[
+11.0297116,
+45.7566827
+],
+[
+11.0296648,
+45.7566887
+],
+[
+11.0296096,
+45.756697
+],
+[
+11.0295578,
+45.7567009
+],
+[
+11.0294991,
+45.7567026
+],
+[
+11.0294845,
+45.7567038
+],
+[
+11.0290923,
+45.7568842
+],
+[
+11.0289151,
+45.7569962
+],
+[
+11.0288883,
+45.7570241
+],
+[
+11.0288649,
+45.757062
+],
+[
+11.028852,
+45.757094
+],
+[
+11.0287784,
+45.7571678
+],
+[
+11.0287488,
+45.7572208
+],
+[
+11.0287366,
+45.7572534
+],
+[
+11.0287197,
+45.7572802
+],
+[
+11.0286831,
+45.7573665
+],
+[
+11.0286647,
+45.7573909
+],
+[
+11.0284911,
+45.7574847
+],
+[
+11.0284459,
+45.7575042
+],
+[
+11.0283494,
+45.757535
+],
+[
+11.0282891,
+45.757556
+],
+[
+11.0282452,
+45.7575656
+],
+[
+11.0282285,
+45.7575695
+],
+[
+11.0281029,
+45.7576387
+],
+[
+11.0280176,
+45.7576702
+],
+[
+11.0279753,
+45.7576913
+],
+[
+11.0279579,
+45.7577017
+],
+[
+11.0279423,
+45.7577157
+],
+[
+11.0278996,
+45.7577587
+],
+[
+11.027869,
+45.757777
+],
+[
+11.0278545,
+45.7577783
+],
+[
+11.027839,
+45.7577752
+],
+[
+11.027803,
+45.7577628
+],
+[
+11.0277467,
+45.757729
+],
+[
+11.0277051,
+45.7577169
+],
+[
+11.0276644,
+45.7577082
+],
+[
+11.0275756,
+45.7577044
+],
+[
+11.0275375,
+45.7577017
+],
+[
+11.0274889,
+45.7577016
+],
+[
+11.0274327,
+45.7577028
+],
+[
+11.027382,
+45.7577073
+],
+[
+11.0273019,
+45.7577277
+],
+[
+11.0272748,
+45.7577368
+],
+[
+11.0272441,
+45.7577438
+],
+[
+11.0272034,
+45.7577406
+],
+[
+11.027137,
+45.7577377
+],
+[
+11.0269736,
+45.7577702
+],
+[
+11.026953,
+45.7577709
+],
+[
+11.0268667,
+45.7577596
+],
+[
+11.0267853,
+45.757764
+],
+[
+11.0267197,
+45.7577592
+],
+[
+11.026634,
+45.7577619
+],
+[
+11.0265106,
+45.7577844
+],
+[
+11.0264872,
+45.7577942
+],
+[
+11.0264595,
+45.7577991
+],
+[
+11.0264256,
+45.7577951
+],
+[
+11.0263757,
+45.7577966
+],
+[
+11.0263085,
+45.7578136
+],
+[
+11.0262645,
+45.7578128
+],
+[
+11.0262375,
+45.7578055
+],
+[
+11.0262179,
+45.7577911
+],
+[
+11.0261941,
+45.7577674
+],
+[
+11.0261715,
+45.757759
+],
+[
+11.0261474,
+45.7577536
+],
+[
+11.0261048,
+45.7577473
+],
+[
+11.0260608,
+45.7577469
+],
+[
+11.0260254,
+45.7577509
+],
+[
+11.0259891,
+45.7577582
+],
+[
+11.0259462,
+45.7577767
+],
+[
+11.0258828,
+45.7578077
+],
+[
+11.0258305,
+45.7578234
+],
+[
+11.0256816,
+45.7579241
+],
+[
+11.0256686,
+45.7579484
+],
+[
+11.0256577,
+45.7579598
+],
+[
+11.0256401,
+45.757972
+],
+[
+11.0256201,
+45.7579783
+],
+[
+11.0255942,
+45.7579814
+],
+[
+11.0255345,
+45.7579797
+],
+[
+11.0254395,
+45.757992
+],
+[
+11.0253919,
+45.7579971
+],
+[
+11.0252734,
+45.7580041
+],
+[
+11.0252351,
+45.7580082
+],
+[
+11.0251969,
+45.7580108
+],
+[
+11.0251488,
+45.7580217
+],
+[
+11.0251237,
+45.758027
+],
+[
+11.025068,
+45.7580426
+],
+[
+11.0250178,
+45.7580599
+],
+[
+11.0249595,
+45.758077
+],
+[
+11.0249047,
+45.7580904
+],
+[
+11.0248592,
+45.7580972
+],
+[
+11.0248199,
+45.7581028
+],
+[
+11.0247217,
+45.7581479
+],
+[
+11.0246546,
+45.7581826
+],
+[
+11.0245701,
+45.7582345
+],
+[
+11.024483,
+45.7583185
+],
+[
+11.0243419,
+45.7584104
+],
+[
+11.0243085,
+45.7584417
+],
+[
+11.0242683,
+45.7585054
+],
+[
+11.0242363,
+45.7585678
+],
+[
+11.0242229,
+45.7586038
+],
+[
+11.0242053,
+45.7586164
+],
+[
+11.0240996,
+45.7586629
+],
+[
+11.0240619,
+45.7586867
+],
+[
+11.0240395,
+45.7586965
+],
+[
+11.0239754,
+45.7587147
+],
+[
+11.023928,
+45.7587223
+],
+[
+11.0238423,
+45.758725
+],
+[
+11.0237878,
+45.7587296
+],
+[
+11.0237521,
+45.7587238
+],
+[
+11.0237196,
+45.7587008
+],
+[
+11.023693,
+45.7586781
+],
+[
+11.0236801,
+45.7586726
+],
+[
+11.0236477,
+45.7586683
+],
+[
+11.0236136,
+45.7586718
+],
+[
+11.0234013,
+45.7587276
+],
+[
+11.023372,
+45.7587307
+],
+[
+11.0233493,
+45.7587358
+],
+[
+11.023259,
+45.7587829
+],
+[
+11.0229185,
+45.758938
+],
+[
+11.022822,
+45.7589916
+],
+[
+11.0227807,
+45.7590246
+],
+[
+11.0226943,
+45.7590854
+],
+[
+11.0226709,
+45.7590944
+],
+[
+11.0226422,
+45.7591011
+],
+[
+11.0225564,
+45.7591142
+],
+[
+11.0225452,
+45.7591198
+],
+[
+11.0223723,
+45.7592952
+],
+[
+11.0222622,
+45.7594083
+],
+[
+11.0222174,
+45.7594705
+],
+[
+11.0221866,
+45.7594856
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_404",
+"pratica": "GDI19AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0453654,
+45.7515135
+],
+[
+11.0453957,
+45.751523
+],
+[
+11.0454062,
+45.7515302
+],
+[
+11.0454084,
+45.7515376
+],
+[
+11.0454074,
+45.7515414
+],
+[
+11.0453124,
+45.751764
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_405",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0654212,
+45.8751122
+],
+[
+11.0654652,
+45.8755939
+],
+[
+11.0654987,
+45.8761109
+],
+[
+11.0655169,
+45.8763145
+],
+[
+11.0655066,
+45.8764991
+],
+[
+11.0654649,
+45.8766766
+],
+[
+11.06539,
+45.8768513
+],
+[
+11.0652554,
+45.8770508
+],
+[
+11.0648681,
+45.8775488
+],
+[
+11.0644086,
+45.87814
+],
+[
+11.0639963,
+45.8786738
+],
+[
+11.0639301,
+45.8787827
+],
+[
+11.0639194,
+45.8788239
+],
+[
+11.0639152,
+45.878862
+],
+[
+11.0639013,
+45.8790683
+],
+[
+11.0638987,
+45.8790968
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_406",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.0695242,
+45.8789257
+],
+[
+11.069438,
+45.8788725
+],
+[
+11.0692619,
+45.8788336
+],
+[
+11.0690107,
+45.8787846
+],
+[
+11.0686752,
+45.8787249
+],
+[
+11.0684694,
+45.8786925
+],
+[
+11.0679782,
+45.8786523
+],
+[
+11.0674026,
+45.8786237
+],
+[
+11.0668089,
+45.878621
+],
+[
+11.0660951,
+45.8786513
+],
+[
+11.0659869,
+45.8786605
+],
+[
+11.0651421,
+45.8787607
+],
+[
+11.0646338,
+45.878827
+],
+[
+11.0642027,
+45.8789007
+],
+[
+11.0641242,
+45.8788973
+],
+[
+11.0640012,
+45.8788694
+],
+[
+11.0639152,
+45.878862
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_407",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1756069,
+45.8639405
+],
+[
+11.1755182,
+45.8639667
+],
+[
+11.1755098,
+45.8639728
+],
+[
+11.1755088,
+45.8639834
+],
+[
+11.1755958,
+45.864309
+],
+[
+11.1755924,
+45.8643451
+],
+[
+11.1755345,
+45.8645389
+],
+[
+11.1755048,
+45.8646128
+],
+[
+11.1754388,
+45.8647716
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_408",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1777032,
+45.865022
+],
+[
+11.1776203,
+45.8648653
+],
+[
+11.1774705,
+45.8648687
+],
+[
+11.1767736,
+45.8649957
+],
+[
+11.1766706,
+45.8650169
+],
+[
+11.1766442,
+45.8650202
+],
+[
+11.176612,
+45.8650194
+],
+[
+11.1765823,
+45.8650136
+],
+[
+11.1763287,
+45.8649183
+],
+[
+11.1760972,
+45.8648295
+],
+[
+11.1760762,
+45.8648206
+],
+[
+11.1760485,
+45.8648049
+],
+[
+11.1760209,
+45.8647797
+],
+[
+11.1760071,
+45.8647536
+],
+[
+11.1759255,
+45.8645526
+],
+[
+11.175919,
+45.8645379
+],
+[
+11.1759121,
+45.8645295
+],
+[
+11.1759021,
+45.864521
+],
+[
+11.1758907,
+45.8645136
+],
+[
+11.1758766,
+45.8645077
+],
+[
+11.1756621,
+45.8644738
+],
+[
+11.1756403,
+45.8644715
+],
+[
+11.1756199,
+45.864473
+],
+[
+11.1756038,
+45.8644769
+],
+[
+11.1755847,
+45.8644842
+],
+[
+11.1755698,
+45.864493
+],
+[
+11.1755596,
+45.8645037
+],
+[
+11.1755048,
+45.8646128
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_409",
+"pratica": "GDI21AD",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.1754388,
+45.8647716
+],
+[
+11.1754319,
+45.8647813
+],
+[
+11.1754203,
+45.86479
+],
+[
+11.175297,
+45.8648586
+],
+[
+11.1752793,
+45.8648645
+],
+[
+11.1752605,
+45.8648683
+],
+[
+11.1752432,
+45.8648704
+],
+[
+11.1752261,
+45.8648707
+],
+[
+11.1752069,
+45.8648694
+],
+[
+11.1751346,
+45.8648553
+],
+[
+11.175102,
+45.8648482
+],
+[
+11.1750788,
+45.8648448
+],
+[
+11.1750524,
+45.8648425
+],
+[
+11.175019,
+45.8648411
+],
+[
+11.1749575,
+45.8648423
+],
+[
+11.1748685,
+45.8648563
+],
+[
+11.1748025,
+45.8648754
+],
+[
+11.1747539,
+45.8648951
+],
+[
+11.174708,
+45.8649197
+],
+[
+11.1746589,
+45.8649545
+],
+[
+11.1746355,
+45.8649754
+],
+[
+11.1744107,
+45.8651916
+],
+[
+11.1741794,
+45.865411
+],
+[
+11.1740732,
+45.8655174
+],
+[
+11.1737303,
+45.8658391
+],
+[
+11.1734718,
+45.8660847
+],
+[
+11.1734438,
+45.8661286
+],
+[
+11.1734288,
+45.8661774
+],
+[
+11.1734262,
+45.866232
+],
+[
+11.1734329,
+45.8662729
+],
+[
+11.1734255,
+45.8662993
+],
+[
+11.1734126,
+45.8663133
+],
+[
+11.1733985,
+45.8663221
+],
+[
+11.173382,
+45.8663285
+],
+[
+11.1733598,
+45.8663309
+],
+[
+11.1733157,
+45.8663287
+],
+[
+11.173247,
+45.8663226
+],
+[
+11.1731567,
+45.8663207
+],
+[
+11.1730977,
+45.8663246
+],
+[
+11.1730357,
+45.8663324
+],
+[
+11.1729393,
+45.8663523
+],
+[
+11.1728351,
+45.866384
+],
+[
+11.172473,
+45.8665175
+],
+[
+11.1722708,
+45.8665895
+],
+[
+11.1721887,
+45.8666328
+],
+[
+11.1721401,
+45.866672
+],
+[
+11.1721353,
+45.8666831
+],
+[
+11.1721707,
+45.8669164
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_410",
+"pratica": "GDI14BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.7723539,
+46.1049152
+],
+[
+11.7723453,
+46.1048789
+],
+[
+11.7724253,
+46.1048002
+],
+[
+11.772318,
+46.104404
+],
+[
+11.7721589,
+46.1038837
+],
+[
+11.7721544,
+46.1038769
+],
+[
+11.772105,
+46.1038673
+],
+[
+11.7719983,
+46.1039254
+],
+[
+11.7719342,
+46.103968
+],
+[
+11.7718999,
+46.1039726
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_411",
+"pratica": "GDI14BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.7717438,
+46.1039524
+],
+[
+11.771611,
+46.103899
+]
+]
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"classid": "GDI001_412",
+"pratica": "GDI14BR",
+"dataagg": 2024,
+"datafine": null
+},
+"geometry": {
+"type": "MultiLineString",
+"coordinates": [
+[
+[
+11.7731093,
+46.1043174
+],
+[
+11.77314,
+46.1040483
+],
+[
+11.7731919,
+46.1035765
+],
+[
+11.7731688,
+46.1034384
+],
+[
+11.773104,
+46.1032776
+],
+[
+11.7730158,
+46.1031604
+],
+[
+11.772897,
+46.1030409
+]
+]
+]
+}
+}
+]
+},
+"pup": {
+"type": "FeatureCollection",
+"crs_originale": "EPSG:25832",
+"features": [
+{
+"type": "Feature",
+"properties": {
+"codice": "S. COLOMBANO_3",
+"articolo": "42",
+"note": "Q_media=2967 | Q_max=6000 | kw_nom=1338",
+"dataini": "2017-03-23",
+"datafine": "None"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0620589,
+45.8800146
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"codice": "MASO CORONA",
+"articolo": "42",
+"note": "Q_media=1394 | Q_max=3000 | kw_nom=8759",
+"dataini": "2017-03-23",
+"datafine": "None"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0109803,
+45.7724326
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"codice": "BUSSOLENGO",
+"articolo": "42",
+"note": "Q_media=119000 | Q_max=135000 | kw_nom=43400",
+"dataini": "2017-03-23",
+"datafine": "None"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+10.8633677,
+45.6501887
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"codice": "CARZANO",
+"articolo": "42",
+"note": "Q_media=1668 | Q_max=3700 | kw_nom=6975",
+"dataini": "2017-03-23",
+"datafine": "None"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.4963751,
+46.0807881
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"codice": "MOLINE",
+"articolo": "42",
+"note": "Q_media=13560 | Q_max=18070 | kw_nom=19024",
+"dataini": "2017-03-23",
+"datafine": "None"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.7833716,
+46.0429958
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"codice": "VAL SCHENER",
+"articolo": "42",
+"note": "Q_media=13490 | Q_max=18070 | kw_nom=1865",
+"dataini": "2017-03-23",
+"datafine": "None"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.772214,
+46.1045446
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"codice": "CASTELPIETRA",
+"articolo": "42",
+"note": "Q_media=1522 | Q_max=0 | kw_nom=3765",
+"dataini": "2017-03-23",
+"datafine": "None"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.847502,
+46.1850658
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"codice": "VALBONA",
+"articolo": "42",
+"note": "Q_media=131 | Q_max=0 | kw_nom=502",
+"dataini": "2017-03-23",
+"datafine": "None"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0178368,
+45.754465
+]
+}
+},
+{
+"type": "Feature",
+"properties": {
+"codice": "S. COLOMBANO_2",
+"articolo": "42",
+"note": "Q_media=1705 | Q_max=5000 | kw_nom=6952",
+"dataini": "2017-03-23",
+"datafine": "None"
+},
+"geometry": {
+"type": "Point",
+"coordinates": [
+11.0621045,
+45.8801561
+]
+}
+}
+]
+}
+}
