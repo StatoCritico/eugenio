@@ -2498,3 +2498,19 @@ blocco Arrow si fermava con `KeyError: Field "AP_RAMSAR_" exists 2 times in sche
 tiene solo le colonne chieste (GDAL scarta una sola copia di un campo ripetuto). Provato sul file vero: 11 zone umide.
 Prova `tests/test_campi_doppi.py` con uno shapefile costruito con due campi omonimi. Per ricostruire lo strato sul
 server: `python -m fv_vincoli.regioni.toscana scarica --solo tos_pit_142_umide --dest … --tmp …`.
+
+## Scaricamento OpenStreetMap più robusto (20/12/2026)
+
+Sul server, la notte tra il 19 e il 20/12, due `strati_infrastrutture scarica` lanciati insieme sulla stessa cartella
+dei temporanei si sono cancellati a vicenda l'estratto Italia (uno era rimasto aperto in una sessione tmux). Ora:
+
+- un **blocco sul file** (`italy-latest.osm.pbf.blocco` nei temporanei) ferma subito il secondo «scarica» con un
+  messaggio; il blocco cade da sé se il processo muore;
+- la **data dell'estratto** si legge prima del filtro: un file sparito a metà non ferma più la costruzione;
+- l'indirizzo di Geofabrik è quello nuovo, `europe/italy/italy-latest.osm.pbf` (il vecchio risponde 301);
+- con un errore il comando esce con **1** (prima sempre 0).
+
+Promemoria: la cartella dei dati deve essere scrivibile da chi lancia il comando (`sudo chown -R ubuntu:ubuntu
+/srv/energia/dati/fv_vincoli` prima, `1000:1000` dopo); `--tieni-pbf` conserva l'estratto per ripartire con
+`costruisci --pbf …` senza riscaricarlo. Esito del 20/12: 12 archivi, fra cui `reticolo_polizia_idraulica` con
+510.507 tratti; DBSN IGM: autostrade 46.822, strade principali 874.347, ferrovie 131.281, aeroporti 639.
