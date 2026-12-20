@@ -2093,6 +2093,12 @@ installato». Archivi in `CARTELLA_IDRO` (predefinita `/srv/energia/dati/idro`).
 
 - Rotte: `GET /api/idro/info`, `POST /api/idro/scouting`, `POST /api/idro/approfondisci`,
   `POST /api/idro/relazione?formato=pdf|docx`, `GET /api/idro/strati?id=rete|impianti|impianti_osm|canali_osm|sottesi&bbox=`.
+- (20/12/2026) `GET /api/idro/siti` per la pagina **Siti idroelettrici** (`idro-siti.html`): tutte le centrali in Italia
+  (`tipo = centrale` di `impianti.sqlite` e di `impianti_osm.sqlite` senza `doppione_di`; fuori le righe con `paese` diverso
+  da IT, AMBER, Terna e gli elementi con `mostrabile: false`) in colonne compatte (`colonne` + `righe`); potenza in kW
+  installata o di concessione (`potenza_da`), tipologia `fluente`/`bacino`/`pompaggio`/`nd`, intervallo `potenza_kw`
+  {min, max} per lo slider; risultato in memoria finché non cambiano gli archivi (data di modifica), `Cache-Control: public,
+  max-age=3600`, limite `idro` con peso 1. Prova: `test_siti_idroelettrici`.
 - Limiti: `idro` (300 all'ora per IP: strati 1, approfondimento 2, scouting 5, relazione 10) e **`idro_valutazioni`
   = `IDRO_ORA` (10 scouting all'ora per IP)**; la stessa analisi (stessa area e parametri, a parte lettura ed economia) non
   si conta di nuovo per approfondimento e relazione. Turnstile (gettone di sessione) su scouting, approfondimento e relazione

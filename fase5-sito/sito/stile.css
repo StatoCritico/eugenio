@@ -2420,3 +2420,20 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .pagina-idro .legenda-grafico .campione, .pagina-idro .voce-legenda .campione { display: inline-block; width: 1.2em; height: 0.6em; vertical-align: middle; border-radius: 2px; }
 .pagina-idro .voce-legenda { margin-right: 1em; white-space: nowrap; }
 .pagina-idro .grafico { position: relative; }
+
+/* (20/12/2026) Rinnovabili › Siti idroelettrici (idro-siti.html, idro_siti.js) */
+.pagina-siti-idro .cursore-potenza { min-width: 0; display: flex; flex-direction: column; gap: .35rem; margin: .4rem 0 .6rem; }
+.pagina-siti-idro .cursore-potenza .cursore-riga { font-size: var(--c-xs); }
+.pagina-siti-idro .filtri-siti { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.tipologie-siti { border: 1px solid var(--linea); border-radius: var(--r); padding: .3rem .8rem .6rem; margin: .4rem 0 .8rem;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.tipologie-siti legend { font-size: .9em; padding: 0 .3rem; }
+.legenda-siti .campione-sito { width: 10px; height: 10px; border-width: 1px; margin-right: 2px; }
+.legenda-siti .scala-cerchi { display: inline-flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.legenda-siti .cerchio-scala { display: inline-block; border-radius: 50%; border: 1px solid var(--inchiostro);
+  background: color-mix(in srgb, var(--inchiostro) 14%, transparent); vertical-align: middle; flex: none; }
+.riassunto-siti { margin: .4rem 0; }
+.pagina-siti-idro #tabella-siti td:nth-child(4), .pagina-siti-idro #tabella-siti td:nth-child(6) { white-space: nowrap; }
+.scheda-dati { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .4rem 0 .8rem; }
+.scheda-dati dt { color: var(--tenue); }
+.scheda-dati dd { margin: 0; }

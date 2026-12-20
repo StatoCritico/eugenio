@@ -90,6 +90,7 @@ sito/
   esempi/           CSV di consumi SINTETICI e patrimonio_esempio.csv (tre edifici, uno per tipo di dato)
   rete-elettrica.html  Statistiche › Stato della rete elettrica (17/11/2026; verificata il 23/11): rete_elettrica.js
   fv-cabine.html    Rinnovabili › Cabine primarie (17/11/2026; verificata il 23/11): fv_cabine.js
+  idro-siti.html    Rinnovabili › Siti idroelettrici (20/12/2026, sperimentale): idro_siti.js, rotta /api/idro/siti
   fv-curve.html     Rinnovabili › Curve di carico (24/11/2026, in lavorazione): strumenti/load-curve.zip; skill AU da fare
   fv-cer.html       Rinnovabili › CER – Sviluppo impianti FV (24/11/2026, sperimentale): fv_cer.js, cer_fv_calcolo.js
   fv-vincoli.html   Fotovoltaico › Valutazione vincoli per fotovoltaico a terra (30/11/2026, fase 18, sperimentale): fv_vincoli.js
@@ -400,6 +401,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `previsioni.html` (Previsioni; fino al 22/11/2026 `index.html`) | app.js | b | regione, comune, cosa, tipo, modalita, orizzonte, verifica, cov, calcolato (solo «Solo il clima»); il file dei consumi va ricaricato |
 | `indici-prezzi.html` | indici_prezzi.js | b | scelte (lotto e fascia di ogni indice), lotto_consip; il file dei consumi per fascia va ricaricato |
 | `fv-cabine.html` | fv_cabine.js | b | centro, punti (solo coordinate dei punti segnati o cercati), fonte scelta a mano, particelle, contorni; non i punti dell'elenco caricato |
+| `idro-siti.html` | idro_siti.js | a | centro, pmin, pmax (kW), tip (tipologie, solo se non tutte), sito (id del server), fonte scelta a mano; dai controlli reg (codice ISTAT della regione), com, nome, senza, cerchi, particelle, contorni (20/12/2026) |
 | `edificio-cer.html` | cer_sedi.js, analisi_pubbliche.js | b | centro, sedi (coordinate e cabina scelta a mano, non i nomi), fonte, aree_gse, particelle, contorni; non le sedi del file né il file orario |
 | `modelli3d.html`, `edificio-geometria.html`, `edificio-consumi.html`, `edificio-obblighi.html`, `fv-dlgs199.html`, `fv-irradiazione.html`, `fv-ombre.html`, `fv-producibilita.html`, `fv-pvgis.html` | edificio3d.js | b | edificio, lat, lon (edificio in 3D, altrimenti il punto in 2D; già letti all'apertura), archivio=demo resta, ortofoto, fonte, particelle, contorni, inclinazione, tetti, uso, dati dell'edificio (piani, superfici, anno), intervento, pubblico, giorno, ora, modulo_w, modulo_lati, fascia, vettore, unita, consumi (secondario), costo; niente con un modello importato, il DB topografico letto nel browser o una sede del Patrimonio |
 | `patrimonio.html` | patrimonio.js e altri | c (b senza scelte utili) | niente: tutto dipende dal file degli edifici (e dai file delle visure e dei valori); la regione è già in `?regione=` |
@@ -2632,3 +2634,44 @@ P_min» e, se ce ne sono, «potenza non stimata» (soglia = `parametri.P_min_kw`
 collegamento; i conteggi dei tipi e la mappa seguono la scheda; scegliere dalla mappa un'alternativa di un'altra scheda
 cambia scheda); colonna **Motivi** con i soli codici H1–H11 non «ok» colorati per esito, **clic** = riga di dettaglio con i
 motivi per esteso, **doppio clic** o Invio = scelta, riquadro flottante **«Vai alla scheda ↓»** (`vaiAllaScheda()`).
+
+## Rinnovabili › Siti idroelettrici (`idro-siti.html`, `idro_siti.js`; 20/12/2026, richiesta di Paolo)
+
+Voce attiva e **sperimentale** del gruppo Rinnovabili, dopo «Opportunità idroelettriche». Funziona come Cabine primarie:
+a sinistra una mappa con ortofoto (scelta da sola nel punto, menu per sceglierla a mano, frecce per spostarla), particelle
+ed edifici (`strati_gl.js`), righello, confini ISTAT e minimappa accanto al titolo; a destra slider, ricerca, tabella, sito
+scelto, download e collegamento.
+
+- **Dati**: `GET /api/idro/siti` (fase 4, `servizio/idro.py`), tutte le centrali in Italia (`tipo = centrale`) dell'unione
+  degli archivi degli impianti esistenti della fase 19 (`impianti.sqlite` CC BY e `impianti_osm.sqlite` OSM senza
+  doppioni), in colonne compatte; cache di un'ora. Potenza: installata (`potenza_mw`) o, se la fonte dà solo quella,
+  nominale di concessione (`potenza_concessione_kw`: catasti, Arpae), segnata «conc.». Tipologia: `fluente` (HROR),
+  `bacino` (HDAM), `pompaggio` (HPHS) dal tipo JRC/GEM/IAR-HP/PoliMi o dal testo della fonte, altrimenti `nd`.
+- **Comune**: ricalcolato nel browser dai confini ISTAT del sito (`confini_gl.js`, `comuniRegione`) per la regione del
+  sito (punto nel poligono, riquadri prima); fuori dai confini generalizzati resta quello della fonte (scheda: «Comune per
+  la fonte» quando i due non coincidono).
+- **Mappa**: nazionale all'apertura (zoom ≥ 5); sotto lo zoom 9 un clic su una regione (anche dalla minimappa) la porta in
+  primo piano e la mette nel filtro, «Tutta Italia» torna indietro e toglie il filtro. Ogni sito: **punto pieno** (bordo
+  scuro) e **cerchio semitrasparente** (opacità 0,22, bordo 0,6) dello stesso colore della **tipologia** (fluente
+  `#1e88e5`, bacino `#d81b60`, pompaggio `#ef6c00`, non indicata `#8d8d8d`); raggio del cerchio allo zoom 9 = 3 + 2,6 ·
+  log₁₀(kW) px (1 kW 3 px, 1 MW 10,8 px, 1 GW 18,6 px), ×0,5 allo zoom 4, ×1,8 allo zoom 14; i cerchi grandi sotto i
+  piccoli (`circle-sort-key`); senza potenza solo il punto. Casella «Cerchi della potenza» (`cerchi`). Sotto lo zoom 9
+  il clic e il riquadretto contano solo sui punti (nelle zone dense i cerchi coprirebbero il clic sulla regione).
+- **Slider della potenza** (`cursore_periodo.js`, due indicatori): gradini logaritmici (1; 1,2; 1,5; 2; 2,5; 3; 4; 5; 6; 8
+  per decade) dalla potenza più piccola alla più grande dell'archivio, che sono il primo e l'ultimo gradino (si scala da
+  solo quando cambia l'archivio); agli estremi nessun limite. Casella «Anche i siti senza potenza nota» (`senza`).
+- **Ricerca**: regione, comune (elenco dai comuni dei siti), nome, potenza da/fino a in kW (gli stessi valori dello slider:
+  il valore scritto filtra esatto, lo slider va al gradino più vicino), tipologie con i conteggi; i filtri valgono per mappa
+  e tabella; «Azzera i filtri», «Inquadra sulla mappa».
+- **Tabella** (`tabella_ordinabile.js` con `suOrdina`): l'ordinamento lo fa la pagina su tutti i siti trovati, poi mostra
+  300 righe per volta («Mostra altri»); colonne Sito, Regione, Comune, Potenza (kW), Tipologia, Salto, Fonte (le ultime due
+  e Regione nascoste sotto i 600 px). Clic su una riga = sito scelto e mappa sul sito; clic su un sito della mappa = riga
+  evidenziata (la tabella si allunga fino a lei) e scheda «Sito scelto» (con il collegamento a Opportunità idroelettriche
+  nel comune).
+- **File**: CSV ed Excel della ricerca (`rete.js`, `pulsantiDati`), con fonti, licenza di ogni riga (CC BY 4.0, ODbL 1.0
+  per le righe OSM) e filtri nel piè; l'Excel porta al più 9.500 righe in tabelle da 4.000 (limiti del servizio dei
+  documenti), il CSV tutte. Immagine della mappa con colori, filtri e fonti.
+- `?prova=1`: siti SINTETICI generati nella pagina dai confini delle regioni (seme fisso), dichiarati in pagina e nei file.
+- Prove: `tests/test_idro_siti_browser.py` (file, slider, filtri, ordinamento, clic sulla regione e sul sito, collegamento,
+  CSV, risposta nella forma del server). Stili in fondo a `stile.css` (`.pagina-siti-idro`).
+
