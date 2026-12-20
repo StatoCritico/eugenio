@@ -159,6 +159,20 @@ def _per_colonna(r, tipo, c1, c2, r1=0, r2=NR):
 
 
 # ------------------------------------------------------------------------------------------------ risposta
+def test_copertura_al_massimo_100(ambiente, monkeypatch):
+    """(20/12/2026, Paolo) Più impianti localizzati che nel conteggio di Terna (Emilia-Romagna 237 su 225 con Arpae):
+    la copertura dell'analisi è 1, non 1,05."""
+    vera = S.impianti.copertura
+
+    def piena(archivio, regione=None):
+        c = vera(archivio, regione)
+        return {**c, "localizzati": 237, "terna": 225, "quota": 237 / 225} if isinstance(c, dict) else c
+    monkeypatch.setattr(S.impianti, "copertura", piena)
+    r = S.analizza(_area(), {"regione": "Emilia-Romagna", "tipo_area": "poligono"}, ambiente["dati"],
+                   dati_fv=ambiente["fv"], rete_elettrica=rete_elettrica)
+    assert r["sfruttamento"]["copertura"] == 1.0
+
+
 def test_formato_della_risposta(risposta):
     r = risposta
     assert r["versione"] == 1 and r["regione"] == "Emilia-Romagna" and r["lettura"] == "prudente"

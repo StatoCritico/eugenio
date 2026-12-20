@@ -224,7 +224,7 @@ def scheda(esito: dict, alt: dict | None) -> R.Tabella:
                f"classe «{m.get('classe') or '—'}»") if m else "nessuna"],
              ["Sfruttamento del territorio", (f"indice {numero(sf.get('indice'), 2)}; potenza nota {numero(sf.get('potenza_nota_mw'), 2)} MW, "
                                               f"potenziale residuo {numero(sf.get('potenziale_residuo_mw'), 2)} MW; copertura dei dati "
-                                              f"{numero(100 * float(sf.get('copertura') or 0))} %") if sf else "non calcolato"]]
+                                              f"{numero(100 * min(1.0, float(sf.get('copertura') or 0)))} %") if sf else "non calcolato"]]
     if m and m.get("rete"):
         c = m["rete"]
         righe.append(["Rete elettrica", f"cabina primaria {c.get('nome') or c.get('codice_cp') or '—'} a "
@@ -308,7 +308,7 @@ def documento(esito: dict, alt: dict | None = None, ap: dict | None = None) -> R
             R.Voce(chiave="Potenza degli impianti noti", valore=f"{numero(sf.get('potenza_nota_mw'), 2)} MW"),
             R.Voce(chiave="Potenziale residuo (alternative)", valore=f"{numero(sf.get('potenziale_residuo_mw'), 2)} MW"),
             R.Voce(chiave="Indice di sfruttamento", valore=numero(sf.get("indice"), 2)),
-            R.Voce(chiave="Copertura dei dati sugli impianti", valore=f"{numero(100 * float(sf.get('copertura') or 0))} % "
+            R.Voce(chiave="Copertura dei dati sugli impianti", valore=f"{numero(100 * min(1.0, float(sf.get('copertura') or 0)))} % "
                    "degli impianti della regione localizzati (confronto con i numeri di Terna, solo elaborazione)")]))
     if esito.get("avvisi"):
         b.append(R.Elenco(voci=[_maiuscola(x) for x in esito["avvisi"][:40]]))

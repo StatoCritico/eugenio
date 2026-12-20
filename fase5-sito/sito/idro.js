@@ -372,7 +372,7 @@
     if (sf) {
       const s = h("div", "riquadro-esito"); s.appendChild(h("h3", null, "Indice di sfruttamento"));
       s.appendChild(R.tabella(["Voce", "Valore"], [["Potenza degli impianti noti", `${num(sf.potenza_nota_mw, 2)} MW`], ["Potenziale residuo (alternative)", `${num(sf.potenziale_residuo_mw, 2)} MW`],
-        ["Indice di sfruttamento", num(sf.indice, 2)], ["Copertura dei dati sugli impianti", vuoto(sf.copertura) ? "non nota" : `${num(100 * sf.copertura)} % degli impianti della regione localizzati`]]));
+        ["Indice di sfruttamento", num(sf.indice, 2)], ["Copertura dei dati sugli impianti", vuoto(sf.copertura) ? "non nota" : `${num(100 * Math.min(1, +sf.copertura))} % degli impianti della regione localizzati`]]));
       s.appendChild(h("p", "aiuto", sf.nota || "Copertura: impianti localizzati dalle fonti aperte rispetto al numero di impianti idroelettrici della regione (Fonte: Terna S.p.A., solo elaborazione). Sotto il 70 % un tratto senza impianti noti è «da verificare», non «libero»."));
       box.appendChild(s);
     }

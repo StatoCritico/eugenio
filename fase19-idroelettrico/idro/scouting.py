@@ -1011,7 +1011,9 @@ def analizza(area, parametri_: dict | None = None, archivi: Path | None = None, 
     cop = (ctx.copertura or {}).get("quota") if isinstance(ctx.copertura, dict) else None
     sfr = {"potenza_nota_mw": round(nota_mw, 3), "potenziale_residuo_mw": round(residuo_mw, 3),
            "massimo_potenziale_mw": round(massimo, 3), "indice": round(nota_mw / massimo, 3) if massimo > 0 else None,
-           "copertura": None if cop is None else round(float(cop), 3),
+           # (20/12/2026, Paolo) al più 100 %: con più impianti localizzati che nel conteggio di Terna (Arpae in ER, 237 su
+           # 225, perché conta anche derivazioni e impianti fermi) la copertura è piena, non «105 %»
+           "copertura": None if cop is None else round(min(1.0, float(cop)), 3),
            "nota": "indice = potenza nota / (potenza nota + potenziale residuo delle alternative non escluse); con una "
                    "copertura sotto il 70 % la potenza nota è sottostimata"}
     fonti, licenze = _fonti(ctx)
