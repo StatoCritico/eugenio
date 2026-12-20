@@ -2488,3 +2488,13 @@ tabella `info`:
     FINE
 
 poi riavviare l'api (gli archivi si aprono con `immutable=1`).
+
+## Campi con lo stesso nome negli shapefile (20/12/2026)
+
+Il primo scarico della Toscana sul server (19/12) non ha costruito `tos_pit_142_umide`: nello shapefile
+`vt_pae_lett_i` del PIT il campo «AP_RAMSAR_» compare due volte (nomi tagliati a 10 caratteri) e la lettura per nome del
+blocco Arrow si fermava con `KeyError: Field "AP_RAMSAR_" exists 2 times in schema`. Ora `scaricatori.leggi_vettoriale`
+(tramite `colonne_senza_doppioni`) salta i campi ripetuti con un avviso nel registro, per qualunque file; ogni blocco
+tiene solo le colonne chieste (GDAL scarta una sola copia di un campo ripetuto). Provato sul file vero: 11 zone umide.
+Prova `tests/test_campi_doppi.py` con uno shapefile costruito con due campi omonimi. Per ricostruire lo strato sul
+server: `python -m fv_vincoli.regioni.toscana scarica --solo tos_pit_142_umide --dest … --tmp …`.

@@ -280,6 +280,24 @@ def codifica_shapefile(percorso) -> str | None:
     return None
 
 
+def colonne_senza_doppioni(percorso, layer=None) -> list[str] | None:
+    """None se i nomi dei campi sono tutti diversi; altrimenti i campi tranne quelli ripetuti (20/12/2026).
+
+    Gli shapefile tagliano i nomi a 10 caratteri e a volte due campi diventano uguali: nelle zone umide del PIT toscano
+    (Lett_i_zone_umide) «AP_RAMSAR_» compare due volte e la lettura per nome del blocco Arrow si fermava con
+    «KeyError: Field "AP_RAMSAR_" exists 2 times in schema». I campi ripetuti non si possono attribuire con certezza e
+    nessuno strato li usa: si saltano, con un avviso nel registro."""
+    from collections import Counter
+
+    from pyogrio import read_info
+    campi = [str(c) for c in read_info(percorso, layer=layer, encoding=codifica_shapefile(percorso)).get("fields", [])]
+    doppi = {c for c, n in Counter(campi).items() if n > 1}
+    if not doppi:
+        return None
+    log.warning("%s: campi con lo stesso nome saltati: %s", Path(str(percorso)).name, ", ".join(sorted(doppi)))
+    return [c for c in campi if c not in doppi]
+
+
 def _blocchi_vettoriali(percorso, layer, colonne, where, bbox, blocco: int) -> Iterator[tuple]:
     """(nomi dei campi, array di WKB, colonne) a blocchi, in **una sola passata** sul file.
 
@@ -290,6 +308,8 @@ def _blocchi_vettoriali(percorso, layer, colonne, where, bbox, blocco: int) -> I
     in una volta (corretto, più memoria)."""
     from pyogrio import raw
     enc = codifica_shapefile(percorso)
+    if colonne is None:
+        colonne = colonne_senza_doppioni(percorso, layer)
     try:
         import pyarrow  # noqa: F401
         aperto = raw.open_arrow(percorso, layer=layer, columns=colonne, where=where, bbox=bbox, batch_size=blocco,
@@ -306,7 +326,8 @@ def _blocchi_vettoriali(percorso, layer, colonne, where, bbox, blocco: int) -> I
         for b in lettore:
             if b.num_rows == 0:
                 continue
-            nomi = [n for n in b.schema.names if n != gcol and n != meta.get("fid_column")]
+            nomi = [n for n in b.schema.names if n != gcol and n != meta.get("fid_column")
+                    and (colonne is None or n in colonne)]   # GDAL scarta una sola copia di un campo ripetuto
             geom = np.asarray(b.column(gcol).to_pylist(), dtype=object)
             yield nomi, geom, [np.asarray(b.column(n).to_pylist(), dtype=object) for n in nomi]
 
