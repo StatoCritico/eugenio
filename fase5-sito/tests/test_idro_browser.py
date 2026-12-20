@@ -201,3 +201,33 @@ def test_telefono_senza_scorrimento(browser, base):
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert not pg.errori, pg.errori
     ctx.close()
+
+
+def test_ortofoto_vuota_saltata_da_sola(browser, base):
+    """(20/12/2026, Bardi) La RER 2023-24 non ha immagini nella val Ceno: il server le dichiara vuote (X-Ortofoto-Vuota) e
+    la pagina deve passare da sola alla fonte successiva (prima restava sulla RER e si vedeva solo il contesto sfocato)."""
+    import io
+    import json
+    from PIL import Image
+    fonti = {"fonti": [
+        {"id": "rer2023", "nome": "Ortofoto RER 2023-24 (20 cm)", "licenza": "CC BY 4.0", "citazione": "RER", "scheda": "https://x/",
+         "copia": True, "zoom": [12, 19], "riquadro": [9.19, 43.73, 12.84, 45.16], "tessere": "/api/ortofoto/rer2023/{z}/{x}/{y}.jpg?t=1"},
+        {"id": "agea", "nome": "AGEA – ortofoto RGB", "licenza": "CC BY 4.0", "citazione": "AGEA", "scheda": "https://x/",
+         "copia": True, "zoom": [10, 18], "riquadro": [6, 36, 19, 48], "tessere": "/api/ortofoto/agea/{z}/{x}/{y}.jpg"}]}
+    b = io.BytesIO(); Image.new("RGBA", (256, 256), (0, 0, 0, 0)).save(b, "PNG"); vuota = b.getvalue()
+    b = io.BytesIO(); Image.new("RGB", (256, 256), (90, 120, 80)).save(b, "JPEG"); foto = b.getvalue()
+    ctx = browser.new_context(viewport={"width": 1366, "height": 900})
+    pg = ctx.new_page()
+    errori = []
+    pg.on("pageerror", lambda e: errori.append(str(e)))
+    pg.route("**/api/ortofoto/fonti", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(fonti)))
+    hv = {"X-Ortofoto-Vuota": "1", "Access-Control-Expose-Headers": "X-Ortofoto-Vuota"}
+    pg.route(re.compile(r".*/api/ortofoto/rer2023/.*"), lambda r: r.fulfill(status=200, body=vuota, headers={"Content-Type": "image/png", **hv}))
+    pg.route(re.compile(r".*/api/ortofoto/agea/.*"), lambda r: r.fulfill(status=200, body=foto, headers={"Content-Type": "image/jpeg"}))
+    pg.goto(base + "idro.html?prova=1")
+    pg.wait_for_function(f"{S} && {S}.st.pronto", timeout=30000)
+    pg.evaluate(f"{S}.st.m.jumpTo({{ center: [9.745, 44.62], zoom: 16 }})")
+    pg.wait_for_function(f"{S}.st.fonte && {S}.st.fonte.id === 'agea'", timeout=20000)
+    assert pg.input_value("#fonte-dettaglio") == "agea"
+    assert not errori, errori
+    ctx.close()

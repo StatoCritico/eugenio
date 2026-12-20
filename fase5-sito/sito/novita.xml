@@ -6,9 +6,18 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-12-19T12:00:00Z</updated>
+  <updated>2026-12-20T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
+  <entry>
+    <title>20 dicembre 2026 – Opportunità idroelettriche: ortofoto nitida anche dove manca quella regionale</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261220</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261220"/>
+    <updated>2026-12-20T12:00:00Z</updated>
+    <summary>Opportunità idroelettriche: ortofoto nitida anche dove manca quella regionale</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Rinnovabili › Opportunità idroelettriche: dove l&amp;#x27;ortofoto regionale non ha immagini (per esempio in val Ceno) la mappa passa da sola alla fonte successiva, invece di mostrare solo il fondo satellitare sfocato.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <title>19 dicembre 2026 – Vincoli per il fotovoltaico a terra: oltre cento strati regionali nuovi, rete AT, norme e scadenze</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261219-3</id>
