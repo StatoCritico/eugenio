@@ -63,7 +63,7 @@ QUI = Path(__file__).resolve().parent
 REGISTRO = QUI / "registro.toml"
 REGOLE = QUI / "regole_idonee.toml"
 MODULO = "strati_infrastrutture"
-URL_GEOFABRIK = "https://download.geofabrik.de/europe/italy-latest.osm.pbf"
+URL_GEOFABRIK = "https://download.geofabrik.de/europe/italy/italy-latest.osm.pbf"   # 20/12/2026: indirizzo nuovo (il vecchio risponde 301)
 URL_OVERPASS = "https://ovp.dresel.systems/api/interpreter"
 LICENZA = "ODbL 1.0"
 ATTRIBUZIONE = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/copyright"
@@ -506,11 +506,12 @@ def costruisci(dest: Path, pbf: Path | list | None = None, tmp: Path | None = No
         return {"errore": "estratto PBF non trovato: indica FV_VINCOLI_PBF o usa «scarica»"}
     tmp = Path(tmp or TEMPORANEI)
     ridotti = [tmp / f"infrastrutture_filtrato_{i}.osm.pbf" for i in range(len(pbfs))]
+    # 20/12/2026: data letta prima del filtro (un estratto cancellato durante il filtro non ferma più la costruzione)
+    edizione = dt.date.fromtimestamp(max(x.stat().st_mtime for x in pbfs)).isoformat()
     try:
         for x, r in zip(pbfs, ridotti):
             log.info("filtro %s → %s", x, r)
             filtra_pbf(x, r)
-        edizione = dt.date.fromtimestamp(max(x.stat().st_mtime for x in pbfs)).isoformat()
         fonte = ("OpenStreetMap, estratto Italia di Geofabrik" if len(pbfs) == 1 and "italy" in pbfs[0].name
                  else "OpenStreetMap, estratti " + ", ".join(x.name.split("-latest")[0] for x in pbfs))
         esito = costruisci_da_oggetti(_senza_doppioni(oggetti_pbf(r) for r in ridotti), Path(dest), fonte,
@@ -527,12 +528,46 @@ def scarica(dest: Path, tieni_pbf: bool = False) -> dict:
     if pbf.is_file():
         return costruisci(dest, pbf)
     pbf = TEMPORANEI / "italy-latest.osm.pbf"
-    try:
-        _scarica_file(URL_GEOFABRIK, pbf)
-        return costruisci(dest, pbf)
-    finally:
-        if not tieni_pbf:
-            pbf.unlink(missing_ok=True)
+    TEMPORANEI.mkdir(parents=True, exist_ok=True)
+    with _uno_alla_volta(TEMPORANEI / "italy-latest.osm.pbf.blocco"):
+        try:
+            _scarica_file(URL_GEOFABRIK, pbf)
+            return costruisci(dest, pbf)
+        finally:
+            if not tieni_pbf:
+                pbf.unlink(missing_ok=True)
+
+
+class GiaInCorso(RuntimeError):
+    """Un altro «scarica» lavora già sulla stessa cartella dei temporanei."""
+
+
+class _uno_alla_volta:
+    """(20/12/2026) Blocco sul file: due «scarica» lanciati insieme sulla stessa cartella si cancellavano a vicenda
+    l'estratto (19-20/12 sul server). Il secondo si ferma subito con un messaggio; il blocco cade da sé se il processo
+    muore."""
+
+    def __init__(self, percorso: Path):
+        self.percorso = Path(percorso)
+        self.f = None
+
+    def __enter__(self):
+        import fcntl
+        self.f = open(self.percorso, "a+")
+        try:
+            fcntl.flock(self.f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            self.f.close()
+            raise GiaInCorso(f"un altro scaricamento OpenStreetMap usa già {self.percorso.parent}: aspetta che finisca "
+                             "o usa un'altra cartella con FV_VINCOLI_TMP") from None
+        return self
+
+    def __exit__(self, *_):
+        import fcntl
+        fcntl.flock(self.f, fcntl.LOCK_UN)
+        self.f.close()
+        self.percorso.unlink(missing_ok=True)
+        return False
 
 
 def costruisci_overpass(bbox, dest: Path, url: str = URL_OVERPASS, risposta: dict | None = None) -> dict:
@@ -716,13 +751,16 @@ def main(argv: list[str] | None = None) -> int:
     x = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     if x.comando == "scarica":
-        r = scarica(x.dest, x.tieni_pbf)
+        try:
+            r = scarica(x.dest, x.tieni_pbf)
+        except GiaInCorso as e:
+            r = {"errore": str(e)}
     elif x.comando == "costruisci":
         r = costruisci(x.dest, x.pbf, strati=x.solo)
     else:
         r = costruisci_overpass(tuple(x.bbox), x.dest, x.url)
     print(json.dumps(r, ensure_ascii=False, indent=1))
-    return 0
+    return 1 if isinstance(r, dict) and r.get("errore") else 0   # 20/12/2026: uscita 1 con un errore
 
 
 if __name__ == "__main__":
