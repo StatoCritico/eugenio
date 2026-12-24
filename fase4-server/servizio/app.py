@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 
-from . import alberi_osm, analisi, atlante, banda_larga, cer_fv, config as C, fv_vincoli, idro, dbtr_coda, edifici, edifici_osm, immobili_pa, interno, meteo, modello, orizzonte, ortofoto, preferenze_email, protezione as P, psicro, pvgis, radar, report, rete, storici, strati, tabelle, terreno
+from . import alberi_osm, analisi, anno_tipo, atlante, banda_larga, cer_fv, config as C, fv_vincoli, idro, dbtr_coda, edifici, edifici_osm, immobili_pa, interno, meteo, modello, orizzonte, ortofoto, preferenze_email, protezione as P, psicro, pvgis, radar, report, rete, storici, strati, tabelle, terreno
 from .report_servizi import CON_FORMATO as REPORT_CON_FORMATO, TIPI as TIPI_REPORT
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -30,6 +30,7 @@ if C.ORIGINI_CORS:
 
 app.include_router(storici.router)   # pagina "Dati climatici": /api/storici/...
 app.include_router(psicro.router)    # serie orarie di temperatura e umidità per «Trattamento aria» (14/11/2026)
+app.include_router(anno_tipo.router)  # Clima e meteo › «Download anni tipo» (24/12/2026): /api/anno-tipo/...
 app.include_router(edifici.router)   # edifici 3D (fase 10): gradi giorno mensili e clima orario per firma e FV
 app.include_router(alberi_osm.router)   # alberi indicativi da OpenStreetMap dove manca il LiDAR (09/11/2026 d)
 app.include_router(edifici_osm.router)   # ripiego OpenStreetMap di Modelli 3D fuori dal DBTR (07/11/2026)

@@ -73,7 +73,7 @@ def test_modifica_del_modello_arriva_in_tutte_le_pagine(sito, monkeypatch, tmp_p
 
 
 # ---------------------------------------------------------------- menu a gruppi e pagine segnaposto (03/11/2026)
-GRUPPI = {"clima": ["dati.html", "legge10.html", "pluviometria.html", "previsioni.html", "atlante-meteo.html", "edificio-clima.html", "dati-per-email.html"],   # (08/11/2026) Cambiamento climatico, ultima
+GRUPPI = {"clima": ["dati.html", "legge10.html", "pluviometria.html", "previsioni.html", "atlante-meteo.html", "edificio-clima.html", "dati-per-email.html", "anni-tipo.html"],   # (08/11/2026) Cambiamento climatico, ultima
           "patrimonio": ["patrimonio.html", "edifici-pubblici.html", "ortofoto.html", "lidar.html", "modelli3d.html", "importa-dxf-ifc.html", "aggiungi-dbtr.html",
                          "dbtr-istruzioni.html", "visure.html"],
           "aria": ["aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-freecooling.html"],   # (14/11/2026)
@@ -659,7 +659,8 @@ def test_etichette_brevi_nelle_tendine():
     # Sviluppo impianti FV: 8; (30/11/2026) + Fotovoltaico › Valutazione vincoli per fotovoltaico a terra: 9;
     # (06/12/2026) Clima e meteo › Atlante meteo dettagliato non sperimentale (Paolo, 09:52): restano 9
     # (20/12/2026) + Rinnovabili › Siti idroelettrici (sperimentale): 11
-    assert len(s) == pannello.count(">sperimentale<") == 11 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 6
+    # (24/12/2026) + Clima e meteo › Download anni tipo (sperimentale): 12
+    assert len(s) == pannello.count(">sperimentale<") == 12 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 6
     # (18/12/2026) + Rinnovabili › Opportunità idroelettriche (idro.html) in lavorazione: 15 voci, 17 triangoli
     assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 14   # (18/12/2026) idro.html attiva
     assert tendine.count('fill="#f5c400"') == 16 and tendine.count('stroke="#1a1a1a"') >= 17      # giallo con il bordo scuro
@@ -810,7 +811,7 @@ PAGINE_IN_CORSO = ["edificio-fabbisogno.html",
 # voci in lavorazione la cui pagina non c'è ancora nel sito; quando la pagina arriva passa in PAGINE_IN_CORSO (o diventa
 # attiva). (18/12/2026) idro.html, «Opportunità idroelettriche», è arrivata ed è attiva come sperimentale
 VOCI_SENZA_PAGINA: list[str] = []
-ACCESSIBILI = {"clima": ["dati.html", "legge10.html", "pluviometria.html", "previsioni.html", "atlante-meteo.html", "edificio-clima.html", "dati-per-email.html"],
+ACCESSIBILI = {"clima": ["dati.html", "legge10.html", "pluviometria.html", "previsioni.html", "atlante-meteo.html", "edificio-clima.html", "dati-per-email.html", "anni-tipo.html"],
                "patrimonio": ["patrimonio.html", "edifici-pubblici.html", "ortofoto.html", "lidar.html", "modelli3d.html", "importa-dxf-ifc.html",
                               "aggiungi-dbtr.html", "dbtr-istruzioni.html", "visure.html"],
                "aria": ["aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-freecooling.html"],   # (14/11/2026)
@@ -826,8 +827,9 @@ def test_menu_08_11_gruppi_e_voci_in_lavorazione(sito):
                                                       "Rinnovabili", "Statistiche"]   # (18/12/2026) Rinnovabili
     for gid, voci in ACCESSIBILI.items():
         assert [v["pagina"] for v in gruppi[gid]["voci"]] == voci and all(v["tipo"] == "" for v in gruppi[gid]["voci"]), gid
-    assert gruppi["clima"]["voci"][-2]["nome"] == "Cambiamento climatico"   # (15/11/2026) poi «Newsletter e avvisi»
-    assert gruppi["clima"]["voci"][-1]["nome"] == "Newsletter e avvisi"
+    assert gruppi["clima"]["voci"][-3]["nome"] == "Cambiamento climatico"   # (15/11/2026) poi «Newsletter e avvisi»
+    assert gruppi["clima"]["voci"][-2]["nome"] == "Newsletter e avvisi"
+    assert gruppi["clima"]["voci"][-1]["nome"] == "Download anni tipo"      # (24/12/2026) ultima voce, sperimentale
     # Edifici: «Obblighi di legge» prima voce, Ecobonus e Conto Termico in fondo; (09/11/2026 f) le prime tre accessibili
     # e sperimentali, le altre in lavorazione
     ed = gruppi["edificio"]["voci"]
@@ -890,7 +892,7 @@ def test_stesso_gruppo_ed_etichetta_dal_menu(sito):
     assert '<p class="gruppo-servizio">Clima e meteo</p>' in s and "<h1>Cambiamento climatico</h1>" in s
     assert "<title>EuGEnio – Cambiamento climatico</title>" in s and "Clima che cambia" not in s
     blocco = re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)
-    assert re.findall(r'href="([^"]+)"', blocco) == ["dati.html", "legge10.html", "pluviometria.html", "previsioni.html", "atlante-meteo.html", "edificio-clima.html", "dati-per-email.html"]
+    assert re.findall(r'href="([^"]+)"', blocco) == ["dati.html", "legge10.html", "pluviometria.html", "previsioni.html", "atlante-meteo.html", "edificio-clima.html", "dati-per-email.html", "anni-tipo.html"]
     s = (sito / "edificio-cer.html").read_text(encoding="utf-8")
     assert '<p class="gruppo-servizio">Rinnovabili</p>' in s      # (18/12/2026) prima Fotovoltaico
     blocco = re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)

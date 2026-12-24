@@ -42,7 +42,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <nav class="menu-pannello" aria-label="Menu completo">
         <h2>Servizi</h2>
         <details class="pannello-gruppo" data-gruppo="clima"><summary>Clima e meteo</summary>
-          <ul><li><a href="dati.html">Dati climatici</a></li><li><a href="legge10.html">Legge 10</a></li><li><a href="pluviometria.html">Dati pluviometrici</a></li><li><a href="previsioni.html">Previsioni</a></li><li><a href="atlante-meteo.html">Atlante meteo dettagliato</a></li><li><a href="edificio-clima.html">Cambiamento climatico</a></li><li><a href="dati-per-email.html">Newsletter e avvisi</a></li></ul>
+          <ul><li><a href="dati.html">Dati climatici</a></li><li><a href="legge10.html">Legge 10</a></li><li><a href="pluviometria.html">Dati pluviometrici</a></li><li><a href="previsioni.html">Previsioni</a></li><li><a href="atlante-meteo.html">Atlante meteo dettagliato</a></li><li><a href="edificio-clima.html">Cambiamento climatico</a></li><li><a href="dati-per-email.html">Newsletter e avvisi</a></li><li><a href="anni-tipo.html">Download anni tipo <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="patrimonio"><summary>Territorio</summary>
           <ul><li><a href="patrimonio.html">Patrimonio</a></li><li><a href="edifici-pubblici.html">Edifici pubblici</a></li><li><a href="ortofoto.html">Ortofoto</a></li><li><a href="lidar.html">LiDAR <span class="cantiere">in sviluppo</span></a></li><li><a href="modelli3d.html">Modelli 3D</a></li><li><a href="importa-dxf-ifc.html">Importa DXF/IFC <span class="cantiere prova">sperimentale</span></a></li><li><a href="aggiungi-dbtr.html">Aggiungi edifici (DB topografico) <span class="cantiere prova">sperimentale</span></a></li><li><a href="dbtr-istruzioni.html">Scaricare i DB topografici</a></li><li><a href="visure.html">Visure <span class="cantiere">in sviluppo</span></a></li></ul>
@@ -93,6 +93,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
             <li><a href="atlante-meteo.html">Atlante meteo dettagliato</a></li>
             <li><a href="edificio-clima.html">Cambiamento climatico</a></li>
             <li><a href="dati-per-email.html">Newsletter e avvisi</a></li>
+            <li><a href="anni-tipo.html">Download anni tipo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
           </ul></details></li>
         <li><details class="voce-gruppo" data-gruppo="patrimonio"><summary>Territorio</summary>
           <ul class="tendina">
@@ -456,6 +457,13 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         storico di ogni comune.</p></li>
     <li><a class="nome" href="https://pytorch.org">PyTorch</a><span class="licenza">BSD</span>
       <p>La libreria di calcolo su cui gira TiRex-2, qui senza scheda grafica, sul processore del server.</p></li>
+    <li><a class="nome" href="https://github.com/SantanderMetGroup/ATLAS">Atlante interattivo IPCC-WGI, aggregati regionali CMIP6</a><span class="licenza">CC BY 4.0</span>
+      <p>Iturbide e altri (2021), doi:10.5281/zenodo.3691645. Variazioni mensili di temperatura e piogge degli scenari SSP per le
+        regioni Mediterraneo ed Europa centro-occidentale, usate in <a href="anni-tipo.html">Download anni tipo</a>.</p></li>
+    <li><a class="nome" href="https://pvlib-python.readthedocs.io/">pvlib python</a><span class="licenza">BSD-3</span>
+      <p>Libreria aperta per il fotovoltaico: radiazione diffusa (Perez/DIRINT) e su piano inclinato in Download anni tipo.</p></li>
+    <li><a class="nome" href="https://mn8.meteonorm.com/assets/downloads/mn82_theory.pdf">Meteonorm 8.2, Handbook part II: Theory</a><span class="licenza">solo consultazione</span>
+      <p>Meteotest (2023). Riferimento del metodo di Download anni tipo; nessun dato né tabella di Meteonorm è usato.</p></li>
     <li><a class="nome" href="https://github.com/psychrometrics/psychrolib">psychrolib</a><span class="licenza">MIT</span>
       <p>Libreria aperta di psicrometria con le formule dell'ASHRAE Handbook – Fundamentals. Non gira sul sito: la usiamo
         solo nelle prove, per verificare che i calcoli del <a href="metodo.html#trattamento-aria">Trattamento aria</a>

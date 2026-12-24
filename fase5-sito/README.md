@@ -2675,3 +2675,9 @@ scelto, download e collegamento.
 - Prove: `tests/test_idro_siti_browser.py` (file, slider, filtri, ordinamento, clic sulla regione e sul sito, collegamento,
   CSV, risposta nella forma del server). Stili in fondo a `stile.css` (`.pagina-siti-idro`).
 
+
+## Download anni tipo (24/12/2026)
+
+Clima e meteo › **Download anni tipo** (`anni-tipo.html`, `anni_tipo.js`), ultima voce del gruppo, sperimentale (decisioni di Paolo del
+24/12, 23:34 e 23:42). Ogni controllo con `data-scelta="nome"` diventa il parametro `nome` di `/api/anno-tipo`. Cambiando una scelta i
+file del calcolo precedente spariscono. Prova: `tests/test_anni_tipo_browser.py`.

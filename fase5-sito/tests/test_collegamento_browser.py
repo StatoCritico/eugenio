@@ -31,7 +31,7 @@ PAGINE = {
     "rete-elettrica.html": "a", "ortofoto.html": "a",
     "edifici-pubblici.html": "a",
     "aria-trasformazioni.html": "a", "aria-ore.html": "a", "aria-latenti.html": "a", "aria-freecooling.html": "a",
-    "cog-emissioni.html": "a", "edificio-clima.html": "a",
+    "cog-emissioni.html": "a", "edificio-clima.html": "a", "anni-tipo.html": "a",
     "indici-prezzi.html": "b", "previsioni.html": "b",
     "fv-cabine.html": "b", "edificio-cer.html": "b",
     **{f"{n}.html": "b" for n in ("modelli3d", "edificio-geometria", "edificio-consumi", "edificio-obblighi", "fv-dlgs199",

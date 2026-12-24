@@ -65,6 +65,8 @@ CLIMA_CODICE = Path(os.environ.get("CLIMA_CODICE", "/app/clima_storico"))       
 # (PSICRO_S3=false: solo ICON); al più PSICRO_GIORNI_MAX giorni indietro.
 CARTELLA_PSICRO = Path(os.environ.get("CARTELLA_PSICRO") or str(DATI / "psicro"))
 PSICRO_ORA = int(os.environ.get("PSICRO_ORA", "120"))
+# (24/12/2026) «Download anni tipo» (servizio/anno_tipo.py): calcoli diversi per IP all'ora
+ANNO_TIPO_ORA = int(os.environ.get("ANNO_TIPO_ORA", "60"))
 PSICRO_S3 = os.environ.get("PSICRO_S3", "true").lower() not in ("false", "0", "no", "spento")
 PSICRO_GIORNI_MAX = int(os.environ.get("PSICRO_GIORNI_MAX", "45"))
 
