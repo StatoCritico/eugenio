@@ -1775,7 +1775,7 @@ def test_previsioni_ricerca_col_solo_comune(browser, base):
 
 
 DUE_COLONNE = ["previsioni.html", "legge10.html", "dati.html", "patrimonio.html", "edifici-pubblici.html", "ortofoto.html", "modelli3d.html", "fv-ombre.html",
-               "importa-dxf-ifc.html", "aggiungi-dbtr.html", "indicatori.html"]
+               "importa-dxf-ifc.html", "aggiungi-dbtr.html", "indicatori.html", "anni-tipo.html"]
 
 
 @pytest.fixture(scope="module")

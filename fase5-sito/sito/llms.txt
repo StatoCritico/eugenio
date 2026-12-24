@@ -5,6 +5,7 @@
 > ombre e fotovoltaico, psicrometria e trattamento dell'aria con il clima orario del comune, indici dei prezzi
 > dell'energia, costi energetici della sanità. Sito in italiano; servizio
 > sperimentale. Ultimo aggiornamento:
+> 25/12/2026 (release v2026.12.25, sito ?v=20261225a: nuova pagina sperimentale Clima e meteo › Download anni tipo, anni-tipo.html, con GET /api/anno-tipo/{istat} e /file). Prima,
 > 20/12/2026 c (release v2026.12.20f, sito ?v=20261220c: nuova pagina sperimentale Rinnovabili › Siti idroelettrici, idro-siti.html, con GET /api/idro/siti: centrali idroelettriche d'Italia per potenza e tipologia, ricerca e tabella ordinabile). Prima,
 > 20/12/2026 b (release v2026.12.20d, sito ?v=20261220b: in Opportunità idroelettriche impianti e derivazioni dai catasti regionali di nove territori; copertura al più 100 %). Prima,
 > 20/12/2026 a (release v2026.12.20b, sito ?v=20261220a: in Opportunità idroelettriche l'ortofoto vuota nel punto non si sceglie da sola). Prima,
@@ -84,6 +85,10 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
   /api/psicro/disponibilita/{istat} e GET /api/psicro/serie/{istat}?anni=1|2|5|10|20|0 (0 = tutta la serie dal 1940; ore
   UTC, t in decimi di °C, ur in %, null dove manca). Una serie lunga pesa: scaricala una volta, non comune per comune in blocco.
   Le condizioni di progetto delle pagine sono statistiche della serie, non valori di norma; ?prova=1 usa dati sintetici.
+- Download anni tipo (Clima e meteo, anni-tipo.html, dal 24/12/2026, sperimentale): anno climatico sintetico di 8.760 ore per
+  comune. GET /api/anno-tipo/{istat} (riepilogo JSON) e GET /api/anno-tipo/{istat}/file?formato=csv|csv-en|giorno|mese|epw|tmy3|pvsyst;
+  scelte nella query (inclinazione, azimut 0 = Sud, periodo, scenario, decennio, estremi_rad, estremi_t, serie, seme…). 60 calcoli
+  all'ora per IP. Non è una serie misurata né un valore di legge. CC BY 4.0.
 - Newsletter e avvisi (Clima e meteo, dati-per-email.html, rotte /api/email/…): l'iscrizione la fa solo la persona, con il collegamento
   personale che riceve nella sua casella. Gli avvisi meteo non sono allerte: il servizio è gratuito, non fornisce garanzie
   e non sostituisce le allerte della Protezione Civile e degli enti pubblici.

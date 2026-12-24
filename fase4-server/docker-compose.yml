@@ -6,6 +6,8 @@ services:
     env_file: .env
     volumes:
       - ${CARTELLA_DATI:-/srv/energia/dati}:/dati
+      # (24/12/2026) clima dal 1940 in sola lettura, per il periodo storico di «Download anni tipo»
+      - ${CARTELLA_SITO:-../fase5-sito/sito}/dati:/sito/dati:ro
     restart: unless-stopped
     mem_limit: 6g
     healthcheck:

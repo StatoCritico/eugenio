@@ -293,6 +293,8 @@ ERA5-Land. Contiene informazioni modificate del Copernicus Climate Change Servic
 Commissione europea né l'ECMWF sono responsabili dell'uso di queste informazioni."* — ISTAT (CC BY 4.0)
 via Gramscii per comuni e sezioni.
 
+`scenari_cmip6.py` (24/12/2026) prepara `fase3-storico/meteo_storico/scenari_cmip6.json` per «Download anni tipo».
+
 ## 7. Proposta per la pagina Legge 10 (`proposta_sito/`)
 
 * `clima_storico.js`: modulo autonomo `EUGENIO_CLIMA.mostra(istat, contenitore, {ggDpr})`; legge solo

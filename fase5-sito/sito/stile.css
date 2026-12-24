@@ -2437,3 +2437,17 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .scheda-dati { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: .4rem 0 .8rem; }
 .scheda-dati dt { color: var(--tenue); }
 .scheda-dati dd { margin: 0; }
+
+/* Download anni tipo (24/12/2026) */
+.at-scelte { margin: var(--s3) 0; }
+.at-scelte summary { cursor: pointer; font-weight: 600; }
+.riga-campi label.at-largo { flex: 1 1 20rem; }
+.riga-campi label.at-largo input { width: 100%; max-width: none; }
+.pagina-anni-tipo #at-calcola { margin-top: var(--s3); }
+.riga-campi label.at-spunta { display: flex; align-items: center; gap: var(--s2); max-width: 24rem; }
+.riga-campi label.at-spunta input { margin: 0; flex: none; }
+.at-file { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.passo .at-file .bottone { margin: 0; }
+.at-scorre { overflow-x: auto; }
+.pagina-anni-tipo .at-metodo ol, .pagina-anni-tipo .at-metodo ul { padding-left: 1.3rem; }
+.pagina-anni-tipo .at-metodo li { margin: var(--s1) 0; }

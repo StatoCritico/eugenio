@@ -42,6 +42,7 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "atlante-meteo.html" = "una grandezza meteo su tutta Italia a colori, per il periodo che scegli, dal 2015 al prossimo mese"
 "previsioni.html" = "dall'export del contatore ai consumi dei prossimi giorni o mesi, con il meteo previsto"
 "edificio-clima.html" = "come sono cambiati i gradi giorno dal 1940"
+"anni-tipo.html" = "l'anno climatico tipico del comune, ora per ora, per i programmi di simulazione di edifici e fotovoltaico"
 "dati-per-email.html" = "il riepilogo mensile della regione, le previsioni della settimana e gli avvisi meteo"
 "patrimonio.html" = "da un elenco di indirizzi o dati catastali alla particella e al punto sulla mappa"
 "edifici-pubblici.html" = "gli immobili di Comuni, Regioni, ASL, Università e Stato, cercabili anche per ente"
@@ -80,7 +81,7 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 gruppo = "clima"
 titolo = "Previsioni e dati climatici"
 descrizione = "Temperature, gradi giorno e previsioni del comune: per le previsioni dei consumi, i dati climatici e gli avvisi per email."
-pagine = ["previsioni.html", "legge10.html", "dati.html", "edificio-clima.html", "dati-per-email.html"]
+pagine = ["previsioni.html", "legge10.html", "dati.html", "edificio-clima.html", "dati-per-email.html", "anni-tipo.html"]
 
 [parti.stazione-meteo]
 gruppo = "clima"

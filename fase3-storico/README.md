@@ -333,3 +333,21 @@ Procedura completa, con l'accensione del worker: `AGGIORNAMENTO_meteo_fase3.md` 
 - Confini comunali, codici, sezioni di censimento: **ISTAT**, CC BY 4.0, via il repository
   Gramscii *european-territory-boundaries*.
 - L'API gratuita di Open-Meteo è per uso non commerciale: va bene per un progetto hobbistico open source.
+
+## Download anni tipo (24/12/2026)
+
+`meteo_storico/anno_tipo.py` genera un anno climatico orario (8.760 ore) dalle statistiche mensili del giornaliero di un comune;
+`anno_tipo_file.py` lo scrive in CSV, EPW, TMY3 e PVsyst; `scenari_cmip6.json` (fatto da `fase9-clima-storico/scenari_cmip6.py`) ha
+le variazioni mensili CMIP6 per le regioni IPCC MED e WCE. Il metodo segue il manuale teorico pubblico di Meteonorm 8.2, ma matrici
+di Markov, torbidità, distribuzioni delle temperature e vento sono **stimati dai dati del comune**: nessun dato né tabella di Meteonorm.
+
+**Numeri casuali**: servono al metodo, ma il seme è fisso (codice ISTAT + `seme` 1–10), quindi il risultato è ripetibile.
+
+**Confronto con il file dimostrativo di Meteonorm per Berna** (scaricato da mn8.meteonorm.com, non conservato nel repository), dando
+al generatore le stesse medie mensili di radiazione e temperatura: distanza massima fra le distribuzioni orarie (Kolmogorov-Smirnov)
+0,034 per la radiazione e 0,017 per la temperatura; piano a 30° Sud 1.379 contro 1.375 kWh/m²; diffusa 621–628 contro 573 kWh/m² (+9 %);
+sbalzi fra un'ora e l'altra più ampi (0,13 contro 0,09); giorni un po' meno contrastati (scarto tipo dell'indice 0,175 contro 0,194).
+Con i dati ERA5 2000–2009 come partenza Berna risulta invece +7 % di radiazione e 2 °C più fredda: è il limite della rianalisi.
+
+**Diversità dichiarate**: niente valori al minuto, direzione del vento, pioggia oraria; quattro situazioni del luogo invece di 14 (solo
+vento, più le minime in città); gli scenari non cambiano la radiazione.

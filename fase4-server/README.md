@@ -2188,3 +2188,10 @@ il filo in sottofondo era bloccato su una cella. Paolo, 11/12: «aggiungi anche 
 - se il filo della coda è morto con celle in attesa, il guardiano lo riavvia.
 
 Prove: `test_coda_bloccata_riparte`, `test_cella_bloccata_non_torna_subito_in_coda` in `tests/test_edifici_dbsn.py`.
+
+## Download anni tipo (24/12/2026)
+
+`servizio/anno_tipo.py`: `GET /api/anno-tipo/{istat}` (riepilogo) e `/file?formato=` (download libero). Limite `ANNO_TIPO_ORA` (60 calcoli
+diversi per IP all'ora: riepilogo e file delle stesse scelte contano una volta); al più due calcoli insieme, 24 in memoria (~1,8 MB l'uno).
+Dipendenza nuova: `pvlib` 0.16.2 (BSD-3). In `docker-compose.yml` l'api vede in sola lettura `dati/` del sito (`/sito/dati`), per il
+periodo storico 1961–1990 dal clima dal 1940. Prove: `tests/test_anno_tipo.py` (EPW e TMY3 riletti con pvlib).
