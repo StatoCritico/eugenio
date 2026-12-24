@@ -633,6 +633,17 @@ def _ore_pioggia(st: Statistiche, pio: np.ndarray, rng) -> np.ndarray:
     return out
 
 
+def _catena_direzione(p: np.ndarray, passo: np.ndarray, caso: np.ndarray) -> np.ndarray:
+    P, passo, caso, out = p.tolist(), passo.tolist(), caso.tolist(), np.empty(len(p))
+    x = float(np.argmax(p[0]) * 22.5)
+    for i, q in enumerate(P):
+        nuova = (x + passo[i]) % 360
+        if caso[i] * q[int(x / 22.5 + 0.5) % 16] < q[int(nuova / 22.5 + 0.5) % 16]:
+            x = nuova
+        out[i] = x
+    return out
+
+
 def _direzione(st: Statistiche, ff: np.ndarray, rng) -> np.ndarray:
     """Gradi da cui soffia il vento (0-360]; 0 = calma (sotto 0,3 m/s). Catena di Metropolis: ogni ora il vento prova a girare
     di un angolo preso dai cambi veri della sua classe di velocità e lo fa secondo quanto sono frequenti le due direzioni in
@@ -646,18 +657,19 @@ def _direzione(st: Statistiche, ff: np.ndarray, rng) -> np.ndarray:
         for k in range(8):
             v = ff[i][:, f == k]
             cl[i, 3 * k:3 * k + 3] = np.searchsorted(np.quantile(v, [1 / 3, 2 / 3]), v)
-    r, liv, c = rng.random(8760), np.linspace(0, 1, cambi.shape[1]), cl.ravel()
-    passo = np.choose(c, [np.interp(r, liv, x) for x in cambi]) * rng.choice([-1.0, 1.0], 8760)
+    liv, c = np.linspace(0, 1, cambi.shape[1]), cl.ravel()
     p = n[np.repeat(MESE, 24), np.tile(f, 365), c] + 1.0          # frequenze dei settori in ogni ora
-    caso, out = rng.random(8760), np.empty(8760)
-    x = float(np.argmax(p[0]) * 22.5)
-    sett = lambda g: int(g / 22.5 + 0.5) % 16                     # noqa: E731
-    for i in range(8760):
-        nuova = (x + passo[i]) % 360
-        if caso[i] * p[i, sett(x)] < p[i, sett(nuova)]:
-            x = nuova
-        out[i] = x
-    out = out.reshape(365, 24)
+    stag = np.repeat((MESE + 1) % 12 // 3, 24)
+    vera = np.stack([(p / p.sum(axis=1, keepdims=True))[stag == k].mean(axis=0) for k in range(4)])
+    migliore, scarto = None, np.inf
+    for _ in range(8):                                            # l'anno tipico è quello più vicino alle frequenze vere
+        g = _catena_direzione(p, np.choose(c, [np.interp(rng.random(8760), liv, x) for x in cambi]) * rng.choice([-1.0, 1.0], 8760), rng.random(8760))
+        st_ = (g / 22.5 + 0.5).astype(int) % 16
+        gen = np.stack([np.bincount(st_[stag == k], minlength=16) / (stag == k).sum() for k in range(4)])
+        e = np.abs(gen - vera).sum() + 4 * np.abs(gen.mean(axis=0) - vera.mean(axis=0)).sum()
+        if e < scarto:
+            migliore, scarto = g, e
+    out = migliore.reshape(365, 24)
     out = np.round(out)
     out[out == 0] = 360
     return np.where(ff < 0.3, 0.0, out)

@@ -351,8 +351,9 @@ Con i dati ERA5 2000–2009 come partenza Berna risulta invece +7 % di radiazion
 
 **Direzione del vento e pioggia oraria** (25/12/2026). Direzione: `vento_direzione.npz` (2,8 MB, 650 celle ERA5, 2016–2025, fatto da
 `fase9-clima-storico/vento_direzione.py` in ~1 minuto leggendo S3; da rifare solo se si vuole un periodo più recente) e catena di
-Metropolis. Pioggia: ogni giorno piovoso prende le ore di un giorno vero dell'archivio ICON del comune. Confronto con ERA5 2016–2025
-a Rimini, Palermo e Bolzano: settori entro 4 punti percentuali; cambio medio da un'ora all'altra 13, 11 e 17° contro 15, 12 e 22°;
+Metropolis (otto prove, si tiene la più vicina alle frequenze vere). Pioggia: ogni giorno piovoso prende le ore di un giorno vero dell'archivio ICON del comune. Confronto con ERA5 2016–2025
+a Rimini, Palermo e Bolzano: ognuna delle otto direzioni, in un singolo anno, entro 3,5 punti
+percentuali a Rimini e Palermo ed entro 5,5 a Bolzano; cambio medio da un'ora all'altra 13, 11 e 16° contro 15, 12 e 22°;
 pioggia annua uguale; ore piovose circa il 15 % in meno, perché i giorni sotto 1 mm non si generano.
 
 **Diversità dichiarate**: niente valori al minuto; quattro situazioni del luogo invece di 14 (solo
