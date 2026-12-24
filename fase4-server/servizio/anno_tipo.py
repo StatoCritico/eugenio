@@ -121,8 +121,8 @@ def _comune(istat: str) -> dict:
 def _statistiche(istat: str, lat: float, lon: float, quota: float, periodo: str, cielo: str, chiave: tuple) -> A.Statistiche:
     g = meteo.storico_giornaliero(istat)
     try:
-        ore = pd.read_parquet(C.DATI / "orario" / f"{istat}.parquet", columns=["time", "wind_speed_10m"])
-    except Exception:  # noqa: BLE001 – senza l'orario il vento usa valori generici, e la nota lo dice
+        ore = pd.read_parquet(C.DATI / "orario" / f"{istat}.parquet", columns=["time", "wind_speed_10m", "precipitation"])
+    except Exception:  # noqa: BLE001 – senza l'orario vento e ore di pioggia usano valori generici, e le note lo dicono
         ore = None
     return A.statistiche(g, lat, lon, quota, periodo if periodo in A.PERIODI else "10", cielo, ore)
 
@@ -214,13 +214,20 @@ def _righe(info: dict, c: A.Scelte, altre: dict, angoli: tuple, st: A.Statistich
     return r + ["; ".join(x)]
 
 
+def _settori(a: pd.DataFrame) -> list[float]:
+    """% delle ore con vento da ognuna delle 8 direzioni (N, NE, E … NO), calme escluse."""
+    d = a.direzione[a.direzione > 0].to_numpy()
+    n = np.bincount((np.floor(d / 45 + 0.5) % 8).astype(int), minlength=8)
+    return [round(float(x), 1) for x in 100 * n / max(n.sum(), 1)]
+
+
 @router.get("/{istat}")
 def riepilogo(request: Request, istat: str):
     info, c, altre, angoli, r = _calcola(request, istat)
     a, st0, st, note = r[0]
     m, g = A.mensile(a), A.giornaliero(a)
     lista = lambda v, n=1: [None if not math.isfinite(float(x)) else round(float(x), n) for x in v]     # noqa: E731
-    col = ("ghi", "dhi", "dni", "gti", "t", "t_min", "t_max", "t_ass_min", "t_ass_max", "ur", "vento", "gg20", "gc24")
+    col = ("ghi", "dhi", "dni", "gti", "t", "t_min", "t_max", "t_ass_min", "t_ass_max", "ur", "vento", "pioggia", "giorni_pioggia", "gg20", "gc24")
     note = list(note)
     if altre["serie"] == "10anni":
         note.append("Qui si vede il primo dei 10 anni: il file li contiene tutti in uno zip.")
@@ -229,9 +236,9 @@ def riepilogo(request: Request, istat: str):
             "mensile": {k: lista(m[k], 2 if k == "vento" else 1) for k in col},
             "partenza": {"ghi": lista(st0.gh * A.GIORNI), "dhi": lista(st0.dh * A.GIORNI), "t": lista(st0.t), "ur": lista(st0.ur),
                          "torbidita": lista(st.tl, 2), "scarto_ghi_annuo_pct": round(100 * st0.gh_anno_sd, 1), "scarto_t_annuo": round(st0.t_anno_sd, 2)},
-            "anno": {**{k: round(float(m[k].sum()), 0) for k in ("ghi", "dhi", "dni", "gti", "gg20", "gc24")}, "t": round(float(a.t.mean()), 1),
+            "anno": {**{k: round(float(m[k].sum()), 0) for k in ("ghi", "dhi", "dni", "gti", "pioggia", "giorni_pioggia", "gg20", "gc24")}, "t": round(float(a.t.mean()), 1),
                      "t_min": round(float(a.t.min()), 1), "t_max": round(float(a.t.max()), 1)},
-            "giorni": {k: lista(g[k], 2 if k in ("ghi", "gti") else 1) for k in ("ghi", "gti", "t", "t_min", "t_max")},
+            "vento_da": _settori(a), "giorni": {k: lista(g[k], 2 if k in ("ghi", "gti") else 1) for k in ("ghi", "gti", "t", "t_min", "t_max")},
             "orizzonte": list(angoli), "note": note, "avviso": AVVISO, "fonte": FONTE + (". " + FONTE_SSP if c.scenario else ""), "licenza": LICENZA}
 
 

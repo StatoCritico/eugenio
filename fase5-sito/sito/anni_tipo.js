@@ -122,11 +122,15 @@
       a.href = `/api/anno-tipo/${st.istat}/file?${p}`; a.setAttribute("download", ""); a.dataset.formato = k;
       return a;
     }));
+    const NOMI = ["Nord", "Nord-Est", "Est", "Sud-Est", "Sud", "Sud-Ovest", "Ovest", "Nord-Ovest"];
+    const vento = [NOMI[d.vento_da.indexOf(Math.max(...d.vento_da))]];
     const inclinato = d.scelte.inclinazione > 0, A = d.anno;
     const cifre = [[fmt(A.ghi), "kWh/m²", "radiazione globale orizzontale", `diffusa ${fmt(A.dhi)}`],
       ...(inclinato || d.orizzonte.length ? [[fmt(A.gti), "kWh/m²", "radiazione sul piano dei moduli",
         `inclinazione ${fmt(d.scelte.inclinazione)}°, azimut ${fmt(d.scelte.azimut)}°`]] : []),
       [fmt(A.t, 1), "°C", "temperatura media", `da ${fmt(A.t_min, 1)} a ${fmt(A.t_max, 1)} °C`],
+      [fmt(A.pioggia), "mm", "pioggia dell'anno", `${fmt(A.giorni_pioggia)} giorni con almeno 1 mm`],
+      [vento[0], "", "da dove soffia più spesso il vento", `${fmt(Math.max(...d.vento_da))} % delle ore da ${vento[0]}`],
       [fmt(A.gg20), "", "gradi giorno sull'anno", "base 20 °C, non il valore di legge"]];
     $("at-cifre").replaceChildren(...cifre.map(([v, u, t, s]) => {
       const c = h("div", "cifra"), b = h("b", null, v);
@@ -146,7 +150,7 @@
     const m = d.mensile, somma = (v) => v.reduce((a, b) => a + b, 0);
     const col = [["Globale (kWh/m²)", m.ghi, 0, somma], ["Diffusa (kWh/m²)", m.dhi, 0, somma], ...(piano ? [["Piano moduli (kWh/m²)", m.gti, 0, somma]] : []),
       ["Media (°C)", m.t, 1, () => d.anno.t], ["Media minime (°C)", m.t_min, 1], ["Media massime (°C)", m.t_max, 1], ["Umidità (%)", m.ur, 0],
-      ["Vento (m/s)", m.vento, 1], ["Gradi giorno", m.gg20, 0, somma]];
+      ["Vento (m/s)", m.vento, 1], ["Pioggia (mm)", m.pioggia, 0, somma], ["Gradi giorno", m.gg20, 0, somma]];
     const t = h("table", "mensili"), r = t.createTHead().insertRow(), b = t.createTBody();
     ["Mese", ...col.map((c) => c[0])].forEach((c) => { const x = h("th", null, c); x.scope = "col"; r.appendChild(x); });
     const riga = (nome, val) => { const x = b.insertRow(), n = h("th", null, nome); n.scope = "row"; x.appendChild(n); val.forEach((v) => x.appendChild(h("td", "num", v))); };

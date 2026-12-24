@@ -12,7 +12,10 @@ nessuna tabella e nessun codice di Meteonorm. EuGEnio non è collegato a Meteote
   4. diffusa: BRL (Ridley e altri 2010) o Perez/DIRINT (1992, pvlib); piano inclinato: Perez, Hay-Davies, Reindl o isotropo;
   5. temperatura giornaliera: AR(1) legato al sereno, poi portata sulla distribuzione media dei giorni del mese; oraria:
      sale con la radiazione ricevuta dall'alba (Dumortier 2002), di notte scende fino alla minima del giorno dopo;
-  6. umidità dal punto di rugiada all'alba; vento AR(1) su distribuzione di Weibull; nuvolosità da Kasten e Czeplak (1980).
+  6. umidità dal punto di rugiada all'alba; vento AR(1) su distribuzione di Weibull; nuvolosità da Kasten e Czeplak (1980);
+  7. (25/12/2026) pioggia oraria: il totale di ogni giorno piovoso si divide nelle ore come in un giorno vero del comune con
+     un totale simile (metodo dei frammenti); direzione del vento dalle frequenze di ERA5 per mese, ora e velocità, con la
+     persistenza oraria vera (vento_direzione.npz, fatto da fase9-clima-storico/vento_direzione.py).
 
 Tempi: ora solare del fuso UTC+1 tutto l'anno, 8.760 ore, ogni valore è la media dell'ora che FINISCE all'ora scritta.
 Con lo stesso ingresso e lo stesso seme il risultato è sempre identico.
@@ -183,6 +186,8 @@ class Statistiche:
     vento_k: np.ndarray = field(default_factory=lambda: np.full(12, 1.8))
     vento_ac: float = 0.90
     vento_da_ore: bool = False
+    pioggia_ore: tuple | None = None    # giorni veri di pioggia dell'archivio orario: (mese, mm, quote delle 24 ore)
+    direzione: tuple | None = None      # (ore 12 × 8 × 3 × 16, cambi orari 3 × 33)
     note: list = field(default_factory=list)
 
 
@@ -284,6 +289,8 @@ def statistiche(g: pd.DataFrame, lat: float, lon: float, quota: float, periodo: 
         neve=np.nan_to_num(pm["neve_cm"].sum().groupby("m").mean().to_numpy()), tl=tl, markov=_markov(kc, mese, cons),
         kc=np.array([kc[mese == m].mean() for m in range(12)]))
     _vento_orario(st, orario)
+    _pioggia_oraria(st, orario)
+    st.direzione = rosa(lat, lon)
     return st
 
 
@@ -305,6 +312,37 @@ def _vento_orario(st: Statistiche, o: pd.DataFrame | None) -> None:
             return
     st.vento_profilo = np.tile(0.25 * np.sin(2 * np.pi * (np.arange(24) + 0.5 - 9) / 24), (12, 1))
     st.note.append("Ciclo giornaliero e distribuzione del vento con valori generici: manca l'archivio orario del comune.")
+
+
+def _pioggia_oraria(st: Statistiche, o: pd.DataFrame | None) -> None:
+    """Come si distribuisce nelle 24 ore ogni giorno vero con almeno 1 mm (archivio orario del comune, ICON)."""
+    if o is not None and "precipitation" in o:
+        t = pd.DatetimeIndex(pd.to_datetime(o["time"], utc=True)) - pd.Timedelta(minutes=30) + pd.Timedelta(hours=1)
+        d = pd.DataFrame({"d": t.normalize(), "h": t.hour, "p": o["precipitation"].to_numpy(float)}).dropna()
+        g = d.pivot_table(index="d", columns="h", values="p", aggfunc="sum")
+        if g.shape[1] == 24:
+            g = g.dropna()
+            x = np.where(g.to_numpy() < 0.05, 0, g.to_numpy())
+            tot = x.sum(axis=1)
+            ok = tot >= 1
+            if ok.sum() >= 60:
+                st.pioggia_ore = (pd.DatetimeIndex(g.index).month.to_numpy()[ok] - 1, tot[ok], x[ok] / tot[ok, None])
+                return
+    st.note.append("Ore di pioggia con una distribuzione generica: manca l'archivio orario del comune.")
+
+
+@lru_cache(maxsize=1)
+def _rose() -> dict:
+    with np.load(Path(__file__).with_name("vento_direzione.npz")) as z:
+        return {k: z[k] for k in z.files}
+
+
+def rosa(lat: float, lon: float) -> tuple:
+    """Frequenze della direzione nella cella ERA5 del punto (o nella più vicina con dati)."""
+    z = _rose()
+    c = z["celle"].astype(float)
+    k = int(np.argmin((c[:, 0] * 0.25 - 90 - lat) ** 2 + ((c[:, 1] * 0.25 - 180 - lon) * math.cos(math.radians(lat))) ** 2))
+    return z["ore"][k], z["passo"][k].astype(float)
 
 
 # -------------------------------------------------------------------------------------------------- scenari
@@ -564,7 +602,7 @@ def _rugiada(t, ur):
 
 
 def _pioggia(st: Statistiche, kc: np.ndarray, rng) -> np.ndarray:
-    """mm al giorno (solo per l'umidità e l'albedo): i giorni più coperti del mese, altezze dalla distribuzione vera."""
+    """mm al giorno: i giorni più coperti del mese, altezze dalla distribuzione vera."""
     out = np.zeros(365)
     for m in range(12):
         idx, n = np.arange(INIZIO[m], INIZIO[m + 1]), int(round(st.giorni_pioggia[m]))
@@ -574,7 +612,58 @@ def _pioggia(st: Statistiche, kc: np.ndarray, rng) -> np.ndarray:
     return out
 
 
-def _umidita(st: Statistiche, T: np.ndarray, kc: np.ndarray, pio: np.ndarray, s: Sole, rng) -> np.ndarray:
+def _ore_pioggia(st: Statistiche, pio: np.ndarray, rng) -> np.ndarray:
+    """mm all'ora: ogni giorno di pioggia prende le ore di un giorno vero (mese ± 1) con un totale simile."""
+    out = np.zeros((365, 24))
+    for d in np.where(pio > 0)[0]:
+        m = MESE[d]
+        if st.pioggia_ore is not None:
+            pm, tot, quote = st.pioggia_ore
+            i = np.where(np.isin(pm, [(m - 1) % 12, m, (m + 1) % 12]))[0]
+            i = i if len(i) >= 5 else np.arange(len(tot))
+            vicini = i[np.argsort(np.abs(np.log(tot[i] / pio[d])), kind="stable")[:8]]
+            q = quote[rng.choice(vicini)]
+        else:                                             # generico: un solo evento, più lungo se piove di più
+            n = int(np.clip(round(2 + 1.6 * math.sqrt(pio[d])), 2, 24))
+            q = np.zeros(24)
+            a = int(rng.integers(0, 25 - n))
+            q[a:a + n] = np.sin(np.pi * (np.arange(n) + 0.5) / n)
+            q /= q.sum()
+        out[d] = pio[d] * q
+    return out
+
+
+def _direzione(st: Statistiche, ff: np.ndarray, rng) -> np.ndarray:
+    """Gradi da cui soffia il vento (0-360]; 0 = calma (sotto 0,3 m/s). Catena di Metropolis: ogni ora il vento prova a girare
+    di un angolo preso dai cambi veri della sua classe di velocità e lo fa secondo quanto sono frequenti le due direzioni in
+    quel mese, a quell'ora e con quella velocità. A lungo andare le frequenze sono quelle di ERA5."""
+    if st.direzione is None:
+        return np.full((365, 24), np.nan)
+    n, cambi = st.direzione
+    f, cl = np.arange(24) // 3, np.zeros((365, 24), int)
+    for m in range(12):
+        i = slice(INIZIO[m], INIZIO[m + 1])
+        for k in range(8):
+            v = ff[i][:, f == k]
+            cl[i, 3 * k:3 * k + 3] = np.searchsorted(np.quantile(v, [1 / 3, 2 / 3]), v)
+    r, liv, c = rng.random(8760), np.linspace(0, 1, cambi.shape[1]), cl.ravel()
+    passo = np.choose(c, [np.interp(r, liv, x) for x in cambi]) * rng.choice([-1.0, 1.0], 8760)
+    p = n[np.repeat(MESE, 24), np.tile(f, 365), c] + 1.0          # frequenze dei settori in ogni ora
+    caso, out = rng.random(8760), np.empty(8760)
+    x = float(np.argmax(p[0]) * 22.5)
+    sett = lambda g: int(g / 22.5 + 0.5) % 16                     # noqa: E731
+    for i in range(8760):
+        nuova = (x + passo[i]) % 360
+        if caso[i] * p[i, sett(x)] < p[i, sett(nuova)]:
+            x = nuova
+        out[i] = x
+    out = out.reshape(365, 24)
+    out = np.round(out)
+    out[out == 0] = 360
+    return np.where(ff < 0.3, 0.0, out)
+
+
+def _umidita(st: Statistiche, T: np.ndarray, kc: np.ndarray, pio: np.ndarray, s: Sole, rng, ore: np.ndarray) -> np.ndarray:
     alba = np.array([max(int(np.argmax(l > 0)), 1) for l in s.luce])
     prec = np.r_[pio[-1], pio[:-1]]
     corr = np.where(kc < 0.45, -5, 5) + np.where((pio >= 1) & (prec < 1), 6, 0) + np.where((pio >= 1) & (prec >= 1), 12, 0) \
@@ -585,12 +674,13 @@ def _umidita(st: Statistiche, T: np.ndarray, kc: np.ndarray, pio: np.ndarray, s:
     t, x = T.ravel(), np.arange(8760)
     pa = np.arange(365) * 24 + alba
     base = np.clip(23 + 0.79 * st.ur, 30, 95)
+    bagna = np.select([ore.ravel() > 5, ore.ravel() > 1, ore.ravel() > 0.05], [15, 10, 5], 0)      # l'aria è più umida mentre piove
     agg = np.zeros(12)
     for _ in range(25):                                                        # finché l'umidità media del mese torna
         u6 = np.clip((base + agg)[MESE] + corr, 5, 100)
         tdr = _rugiada(t[pa], u6)
         td = np.interp(x, pa, tdr, period=8760) - 0.2 * (t - np.repeat(t[pa], 24)) * (np.repeat(st.gh[MESE], 24) > 2.4) + ar
-        ur = np.clip(100 * _es(np.minimum(td, t)) / _es(t), 5, 100)
+        ur = np.clip(100 * _es(np.minimum(td, t)) / _es(t) + bagna, 5, 100)
         e = st.ur - np.array([ur[INIZIO[m] * 24:INIZIO[m + 1] * 24].mean() for m in range(12)])
         if np.abs(e).max() < 0.3:
             break
@@ -681,7 +771,7 @@ def _inclinato(gh, dh, s: Sole, c: Scelte, alb: np.ndarray, vista: np.ndarray, s
 
 def genera(st: Statistiche, lat: float, lon: float, c: Scelte = Scelte(), orizzonte=None, chiave: str = "") -> pd.DataFrame:
     """8.760 ore. Colonne: mese, giorno, ora (1-24, fine dell'ora), ghi, dhi, dni, gti (piano dei moduli, con l'orizzonte),
-    ghi_orizz e dhi_orizz (orizzontale con l'orizzonte), t, td, ur, vento, pressione, nubi (ottavi), albedo, sereno, g0h, g0n, h_sole.
+    direzione (gradi da Nord, 0 = calma), pioggia (mm nell'ora), ghi_orizz e dhi_orizz (orizzontale con l'orizzonte), t, td, ur, vento, pressione, nubi (ottavi), albedo, sereno, g0h, g0n, h_sole.
     `st` sono le statistiche già preparate (prepara). `chiave` (codice ISTAT) entra nel seme."""
     rng = np.random.default_rng([zlib.crc32(chiave.encode()), int(c.seme)])
     if c.modello == "variabile":                          # un anno possibile: ogni mese con lo scarto di un anno vero
@@ -704,8 +794,12 @@ def genera(st: Statistiche, lat: float, lon: float, c: Scelte = Scelte(), orizzo
                        t_max=st.t + (st.t_max - st.t_min) / 2 / np.maximum(st.kc, 0.3), t_min=st.t - (st.t_max - st.t_min) / 2 / np.maximum(st.kc, 0.3))
     T = _ore_temperatura(st_t, td, gh, s, c)
     pio = _pioggia(st, kc, rng) if c.modello != "sereno" else np.zeros(365)
-    ur = _umidita(st, T, kc, pio, s, rng)
+    # sequenze a parte: sole, temperatura e velocità del vento restano quelle della prima versione (24/12/2026)
+    altro = np.random.default_rng([zlib.crc32(chiave.encode()), int(c.seme), 2])
+    pio_h = _ore_pioggia(st, pio, altro)
+    ur = _umidita(st, T, kc, pio, s, rng, pio_h)
     ff = _vento(st, kc, c.situazione, rng)
+    dire = _direzione(st, ff, altro)
     nub = _nuvole(gh, gc, s)
     alb = _albedo(st, td, pio, c)
     oz = orizzonte_da(orizzonte)
@@ -724,7 +818,8 @@ def genera(st: Statistiche, lat: float, lon: float, c: Scelte = Scelte(), orizzo
     return pd.DataFrame({
         "mese": np.repeat(MESE + 1, 24), "giorno": np.repeat(np.arange(365) - INIZIO[MESE] + 1, 24), "ora": np.tile(np.arange(1, 25), 365),
         "ghi": r(gh), "dhi": r(dh), "dni": r(dni), "gti": r(gti), "ghi_orizz": r((gh - dh) * vista + dh * svf), "dhi_orizz": r(dh * svf),
-        "dni_orizz": r(dni * vista), "t": r(T), "td": _rugiada(r(T), r(ur)), "ur": r(ur), "vento": r(ff),
+        "dni_orizz": r(dni * vista), "t": r(T), "td": _rugiada(r(T), r(ur)), "ur": r(ur), "vento": r(ff), "direzione": r(dire),
+        "pioggia": r(pio_h),
         "pressione": 101325 * (1 - 2.25577e-5 * st.quota) ** 5.2559, "nubi": r(nub), "albedo": np.repeat(alb, 24),
         "sereno": r(gc), "g0h": r(s.g0h), "g0n": np.repeat(s.i0n[:, 0], 24) * (r(s.luce) > 0), "h_sole": r(s.h)})
 
@@ -737,6 +832,8 @@ def mensile(a: pd.DataFrame) -> pd.DataFrame:
     k["t"], k["t_min"], k["t_max"] = g.t.mean(), gg.min().groupby("mese").mean(), gg.max().groupby("mese").mean()
     k["t_ass_min"], k["t_ass_max"] = g.t.min(), g.t.max()
     k["td"], k["ur"], k["vento"] = g.td.mean(), g.ur.mean(), g.vento.mean()
+    k["pioggia"], pg = g.pioggia.sum(), a.groupby(["mese", "giorno"]).pioggia.sum()
+    k["giorni_pioggia"] = (pg >= 1).groupby("mese").sum()
     m = gg.mean()
     k["gg20"], k["gc24"] = (20 - m).clip(lower=0).groupby("mese").sum(), (m - 24).clip(lower=0).groupby("mese").sum()
     return k.reset_index()
@@ -746,4 +843,5 @@ def giornaliero(a: pd.DataFrame) -> pd.DataFrame:
     g = a.groupby(["mese", "giorno"], sort=False)
     k = g[["ghi", "dhi", "dni", "gti"]].sum() / 1000
     k["t"], k["t_min"], k["t_max"], k["ur"], k["vento"] = g.t.mean(), g.t.min(), g.t.max(), g.ur.mean(), g.vento.mean()
+    k["pioggia"] = g.pioggia.sum()
     return k.reset_index()
