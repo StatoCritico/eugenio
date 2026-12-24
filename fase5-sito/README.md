@@ -2679,5 +2679,6 @@ scelto, download e collegamento.
 ## Download anni tipo (24/12/2026)
 
 Clima e meteo › **Download anni tipo** (`anni-tipo.html`, `anni_tipo.js`), ultima voce del gruppo, sperimentale (decisioni di Paolo del
-24/12, 23:34 e 23:42). Ogni controllo con `data-scelta="nome"` diventa il parametro `nome` di `/api/anno-tipo`. Cambiando una scelta i
+24/12, 23:34 e 23:42). Due metà come Legge 10: a sinistra mappa della regione e piccola mappa d'Italia, a destra scelte ed esiti (25/12, 00:06).
+Regione e comune li scrive la pagina nell'indirizzo, non `collegamento.js`. Ogni controllo con `data-scelta="nome"` diventa il parametro `nome` di `/api/anno-tipo`. Cambiando una scelta i
 file del calcolo precedente spariscono. Prova: `tests/test_anni_tipo_browser.py`.

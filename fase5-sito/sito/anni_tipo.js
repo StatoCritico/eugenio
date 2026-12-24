@@ -14,29 +14,69 @@
   const BASE = { situazione: "aperto", periodo: "10", serie: "tipico", estremi_rad: "media", estremi_t: "media", diffusa: "brl", inclinato: "perez",
     cielo: "esra", tempo: "legale", seme: "1" };
   const LISTE = new Set(["torbidita", "gh", "t", "orizzonte"]);
-  const st = { comuni: null, istat: null, caricando: false, giro: 0 };
+  const E = window.EUGENIO;
+  const st = { percorsi: new Map(), istat: null, caricando: false, giro: 0 };
 
   function messaggio(t, err = false) { const m = $("at-messaggio"); m.textContent = t; m.classList.toggle("errore", err); }
 
-  async function comuni() {
-    if (st.comuni) return st.comuni;
-    const r = await fetch("/api/comuni");
-    if (!r.ok) throw new Error("l'elenco dei comuni non risponde: riprova tra poco");
-    st.comuni = await r.json();
-    const f = document.createDocumentFragment();
-    st.comuni.forEach((c) => { const o = document.createElement("option"); o.value = `${c.nome} (${c.provincia || c.istat})`; f.appendChild(o); });
-    $("elenco-comuni").replaceChildren(f);
-    return st.comuni;
+  // ---------------------------------------------------------------- mappa della regione (come in Legge 10)
+  async function caricaMappa() {
+    const r = await fetch(`dati/mappa/${E.regione}.json`);
+    if (!r.ok) throw new Error(`mappa non disponibile (${r.status})`);
+    const m = await r.json(), svg = E.el("svg", { viewBox: m.viewBox.join(" "), role: "img", "aria-label": "Mappa dei comuni" });
+    $("mappa").prepend(svg);
+    const g = E.el("g", {}, svg);
+    for (const c of m.comuni) {
+      const p = E.el("path", { d: c.d, fill: E.fondoComuni(E.regione) }, g);
+      p.dataset.nome = c.nome; p.dataset.prov = c.prov;          // riquadretto comune a tutte le mappe (minimappa.js)
+      p.addEventListener("click", () => E.alterna(c.istat, st.istat, scegli, togli));
+      st.percorsi.set(c.istat, p);
+    }
+    if (m.province) {
+      const gp = E.el("g", { class: "province" }, svg);
+      for (const pr of m.province) E.el("title", {}, E.el("path", { d: pr.d }, gp)).textContent = pr.nome;
+    }
+    E.sfondoItalia(svg).catch(() => {});
+    E.mappaGrande(svg, m.viewBox);
+    [...m.comuni].sort((x, y) => x.nome.localeCompare(y.nome, "it")).forEach((c) => {
+      const o = h("option", null, `${c.nome} (${c.prov})`); o.value = c.istat; $("at-comune").appendChild(o);
+    });
   }
-  async function istatDa(testo) {
-    const t = String(testo || "").trim();
-    if (/^\d{6}$/.test(t)) return t;
-    if (!t) return null;
-    const m = t.match(/^(.*?)\s*(?:\(([^)]*)\))?$/), nome = m[1].toLowerCase(), pr = (m[2] || "").toLowerCase();
-    const trovati = (await comuni()).filter((x) => x.nome.toLowerCase() === nome);
-    const c = (pr && trovati.find((x) => String(x.provincia || x.istat).toLowerCase() === pr)) || trovati[0];
-    return c ? String(c.istat).padStart(6, "0") : null;
+  function scegli(istat) {
+    if (!st.percorsi.has(istat)) return;
+    vecchio();
+    st.istat = istat;
+    E.togliScelto(st.percorsi);
+    const p = st.percorsi.get(istat);
+    p.classList.add("scelto"); p.parentNode.appendChild(p);
+    $("at-comune").value = istat;
+    indirizzo();
+    messaggio(`${$("at-comune").selectedOptions[0].textContent}: premi «Calcola».`);
+    aggiorna();
   }
+  function togli() {
+    vecchio();
+    st.istat = null;
+    E.togliScelto(st.percorsi);
+    $("at-comune").value = "";
+    indirizzo();
+    messaggio("");
+    aggiorna();
+  }
+  // comune o scelte cambiati: via i file di prima e la risposta ancora in arrivo
+  function vecchio() {
+    st.giro++; st.caricando = false;
+    $("at-calcola").disabled = false; $("at-esito").hidden = true;
+  }
+  // regione e comune li scrive la pagina nell'indirizzo, come Legge 10: se li gestisse collegamento.js, uscendo per cambiare
+  // regione rimetterebbe quelli di prima
+  function indirizzo() {
+    const u = new URL(location.href);
+    u.searchParams.set("regione", E.regione);
+    if (st.istat) u.searchParams.set("comune", st.istat); else u.searchParams.delete("comune");
+    history.replaceState(null, "", u);
+  }
+  const aggiorna = () => window.EUGENIO_COLLEGAMENTO && window.EUGENIO_COLLEGAMENTO.aggiorna();
 
   function parametri() {
     const q = new URLSearchParams();
@@ -52,26 +92,25 @@
   }
 
   async function calcola() {
+    const istat = st.istat;
+    if (!istat) return messaggio("Scegli prima un comune, sulla mappa o dall'elenco.", true);
     const giro = ++st.giro;
     st.caricando = true;
     $("at-calcola").disabled = true;
     $("at-esito").hidden = true;                              // mai file vecchi accanto a scelte nuove
     messaggio("Calcolo l'anno tipo…");
     try {
-      const istat = await istatDa($("at-comune").value);
-      if (!istat) throw new Error("Comune non trovato: scrivi il nome come nell'elenco o il codice ISTAT di 6 cifre.");
       const q = parametri(), r = await fetch(`/api/anno-tipo/${istat}?${q}`);
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : `il server non risponde (${r.status}): riprova tra poco`);
       if (giro !== st.giro) return;
-      st.istat = istat;
       mostra(d, q);
       messaggio(`${d.comune}: anno generato dalle statistiche ${d.anni[0]}–${d.anni[1]}.`);
     } catch (e) {
       if (giro === st.giro) messaggio(e.message || String(e), true);
     } finally {
       if (giro === st.giro) { st.caricando = false; $("at-calcola").disabled = false; }
-      if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
+      aggiorna();
     }
   }
 
@@ -154,16 +193,16 @@
     if (storico) $("at-scenario").value = "";
     $("at-decennio").disabled = storico || !futuro;
   }
-  // una scelta cambiata dopo il calcolo toglie i file di prima
-  document.querySelectorAll("[data-scelta], #at-comune").forEach((e) => e.addEventListener("change", () => {
+  document.querySelectorAll("[data-scelta]").forEach((e) => e.addEventListener("change", () => {
     dipendenze();
-    if (!$("at-esito").hidden) { $("at-esito").hidden = true; messaggio("Scelte cambiate: premi «Calcola» per l'anno nuovo."); }
+    const c = !$("at-esito").hidden || st.caricando;
+    if (c) { vecchio(); messaggio("Scelte cambiate: premi «Calcola» per l'anno nuovo."); }
   }));
   $("at-calcola").addEventListener("click", calcola);
-  $("at-comune").addEventListener("keydown", (e) => { if (e.key === "Enter") calcola(); });
-  $("at-comune").addEventListener("focus", () => comuni().catch((e) => messaggio(e.message, true)), { once: true });
+  $("at-comune").addEventListener("change", (e) => (e.target.value ? scegli(e.target.value) : togli()));
   dipendenze();
-  if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: ["istat"],
-    leggi: () => (st.caricando ? null : { istat: st.istat || null }),
-    applica: async (p) => { dipendenze(); const i = p.get("istat"); if (i && /^\d{6}$/.test(i)) { $("at-comune").value = i; await calcola(); } } });
+  const mappa = caricaMappa().catch((e) => messaggio(`La mappa non si carica: ${e.message}`, true));
+  // riaprendo un collegamento: prima i controlli (collegamento.js), poi il comune e il calcolo
+  if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: [], leggi: () => ({}),
+    applica: async (p) => { await mappa; dipendenze(); const i = p.get("comune"); if (i && st.percorsi.has(i)) { scegli(i); await calcola(); } } });
 })();

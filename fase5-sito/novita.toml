@@ -21,6 +21,16 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-25"
+versione = "20261225a"
+titolo = "Download anni tipo: il clima tipico di ogni comune per i programmi di simulazione"
+nuovo = [
+  "Clima e meteo › Download anni tipo: un anno climatico tipico del comune, ora per ora (radiazione solare, temperatura, umidità, vento), da scaricare liberamente in CSV, EPW, TMY3 e nel formato per PVsyst. Il comune si sceglie sulla mappa.",
+  "Si possono scegliere inclinazione e orientamento dei moduli, ombra delle montagne, periodo di partenza, anni con poco o molto sole, inverni freddi ed estati calde, e il clima futuro secondo quattro scenari dell'IPCC fino al 2090.",
+  "Servizio sperimentale: il file per PVsyst non è ancora verificato nel programma, e i valori possono differire di alcuni punti percentuali da quelli di Meteonorm perché i dati di partenza sono diversi.",
+]
+
+[[voce]]
 data = "2026-12-20"
 versione = "20261220c"
 titolo = "Siti idroelettrici: le centrali d'Italia su una mappa, per potenza e tipologia"

@@ -32,7 +32,10 @@ def test_pagina_e_menu():
     assert "<h1>Download anni tipo</h1>" in s and '<p class="gruppo-servizio">Clima e meteo</p>' in s and "sperimentale non ancora verificato" in s
     p = re.sub(r"\s+", " ", s)
     assert "non usa dati né tabelle di Meteonorm" in p and "non è collegato a Meteotest" in p and "CC BY 4.0" in p
-    assert len(re.findall(r'href="anni-tipo.html" aria-current="page"', s)) == 3
+    assert len(re.findall(r'href="anni-tipo.html" aria-current="page"', s)) == 2
+    assert '<main class="strumento' in s and 'class="mappa-area"' in s and 'class="pannello"' in s
+    assert re.search(r"divisore\.js.*minimappa\.js.*anni_tipo\.js", s, re.S)
+    assert "file per PVsyst non è verificato" in p and "leggermente diversi da quelli di Meteonorm" in p and "alcuni punti percentuali" in p
     assert s.count("<div") == s.count("</div>")
 
 
@@ -67,8 +70,6 @@ def test_calcola_e_scarica(base, browser, larghezza):
 
     def api(r):
         u = urlparse(r.request.url)
-        if u.path == "/api/comuni":
-            return r.fulfill(json=[{"istat": "099014", "nome": "Rimini", "provincia": "RN"}])
         chieste.append((u.path, {k: v[0] for k, v in parse_qs(u.query).items()}))
         if "seme=9" in u.query:
             return r.fulfill(status=503, body=json.dumps({"detail": "dati non pronti"}), content_type="application/json")
@@ -76,7 +77,17 @@ def test_calcola_e_scarica(base, browser, larghezza):
     pg.route("**/api/**", api)
     pg.goto(base + "anni-tipo.html")
     assert pg.is_hidden("#at-esito") and not pg.is_enabled("#at-decennio")
-    pg.fill("#at-comune", "Rimini (RN)")
+    pg.wait_for_selector("#at-comune option[value='099014']", state="attached")
+    pg.click("#at-calcola")
+    assert "Scegli prima un comune" in pg.inner_text("#at-messaggio") and not chieste
+    pg.wait_for_selector(".minimappa")                                      # la piccola mappa d'Italia accanto al titolo
+    clic = """() => [...document.querySelectorAll('#mappa path')].find(p => p.dataset.nome === 'Rimini').dispatchEvent(new MouseEvent('click', {bubbles: true}))"""
+    pg.evaluate(clic)
+    assert pg.input_value("#at-comune") == "099014" and pg.locator("#mappa path.scelto").count() == 1
+    pg.evaluate(clic)                                                       # secondo clic: lo toglie
+    assert pg.input_value("#at-comune") == "" and pg.locator("#mappa path.scelto").count() == 0
+    pg.select_option("#at-comune", "099014")
+    assert pg.locator("#mappa path.scelto").get_attribute("data-nome") == "Rimini"
     pg.click("details.at-scelte >> nth=0 >> summary")
     pg.fill("#at-inclinazione", "22,5")
     pg.select_option("#at-scenario", "ssp245")
@@ -95,7 +106,21 @@ def test_calcola_e_scarica(base, browser, larghezza):
     pg.click("#at-calcola")
     pg.wait_for_function("document.getElementById('at-messaggio').textContent.includes('dati non pronti')")
     assert pg.is_hidden("#at-esito") and pg.is_enabled("#at-calcola") and "scenario" not in chieste[-1][1]
-    pg.fill("#at-comune", "Atlantide")
-    pg.click("#at-calcola")
-    pg.wait_for_function("document.getElementById('at-messaggio').textContent.includes('Comune non trovato')")
     assert not errori, errori
+
+
+def test_due_colonne_collegamento_e_altra_regione(base, browser):
+    pg = browser.new_context(viewport={"width": 1366, "height": 850}).new_page()
+    chieste = []
+    pg.route("**/api/**", lambda r: (chieste.append(r.request.url), r.fulfill(json=RISPOSTA)))
+    pg.goto(base + "anni-tipo.html?regione=19&comune=082053&inclinazione=20")
+    pg.wait_for_selector("#at-esito:not([hidden])")
+    assert pg.input_value("#at-comune") == "082053" and "/082053?" in chieste[0] and "inclinazione=20" in chieste[0]
+    m, d = (pg.locator(x).bounding_box() for x in (".mappa-area", ".pannello"))
+    assert m["x"] + m["width"] <= d["x"] + 1 and pg.locator(".divisore").count() == 1
+    pg.wait_for_timeout(900)
+    assert "comune=082053" in pg.url and "regione=19" in pg.url
+    pg.click(".minimappa path[data-cod='08']", force=True)                  # clic sulla piccola mappa d'Italia
+    pg.wait_for_selector("#at-comune option[value='099014']", state="attached")
+    pg.wait_for_timeout(900)
+    assert "regione=08" in pg.url and "comune=" not in pg.url and pg.input_value("#at-inclinazione") == "20" and len(chieste) == 1
