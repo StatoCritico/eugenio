@@ -1765,7 +1765,8 @@ def test_previsioni_ricerca_col_solo_comune(browser, base):
     pg.wait_for_timeout(700)
     assert geo == [] and pg.locator("#risultati button").all_inner_texts() == ["Comune di Cesena (FC)"]
     pg.click("#risultati button")
-    assert pg.input_value("#comune") == "040007" and "Cesena" in pg.text_content("#comune-scelto")
+    attendi(pg, "document.getElementById('comune').value === 'Cesena (FC)'", 5000)
+    assert "Cesena" in pg.text_content("#comune-scelto")
     pg.fill("#cerca", "viale Ghirotti 286, Cesena")
     attendi(pg, "document.querySelectorAll('#risultati button').length === 2", 5000)
     voci = pg.locator("#risultati button").all_inner_texts()

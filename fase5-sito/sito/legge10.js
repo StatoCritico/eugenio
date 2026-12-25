@@ -5,7 +5,7 @@ const API = "/api";
 const $ = (id) => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
-const REGIONE = (window.EUGENIO && window.EUGENIO.regione) || (new URLSearchParams(location.search).get("regione") || "08").replace(/\D/g, "").padStart(2, "0");
+const regione = () => window.EUGENIO.regione;        // quella sulla mappa: cambia senza ricaricare la pagina (25/12/2026)
 const stato = { comuni: new Map(), percorsi: new Map(), istat: null, dati: null, svg: null, richiesta: 0, dpr: null };
 const DPR_URL = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1993-08-26;412!vig=";
 const ZONE = ["A", "B", "C", "D", "E", "F"];
@@ -32,15 +32,18 @@ const num = (x, dec = 0) => (x === null || x === undefined || Number.isNaN(x)) ?
 function messaggio(t, errore = false) { const m = $("messaggio"); m.textContent = t; m.classList.toggle("errore", errore); }
 
 // ------------------------------------------------------------------ mappa e scelta del comune
-async function caricaMappa() {
-  const r = await fetch(`dati/mappa/${REGIONE}.json`);
+async function caricaMappa(cod, ancora) {
+  const r = await fetch(`dati/mappa/${cod}.json`);
   if (!r.ok) throw new Error(`mappa non disponibile (${r.status})`);
   const m = await r.json();
+  if (!ancora()) return;
+  $("mappa").querySelectorAll("svg").forEach((s) => s.remove());
+  stato.percorsi.clear(); stato.comuni.clear();
   const svg = el("svg", { viewBox: m.viewBox.join(" "), role: "img", "aria-label": "Mappa dei comuni" });
   $("mappa").prepend(svg);
   const g = el("g", {}, svg);
   for (const c of m.comuni) {
-    const p = el("path", { d: c.d, fill: (window.EUGENIO && window.EUGENIO.fondoComuni ? window.EUGENIO.fondoComuni(REGIONE) : "var(--linea)") }, g);
+    const p = el("path", { d: c.d, fill: (window.EUGENIO && window.EUGENIO.fondoComuni ? window.EUGENIO.fondoComuni(cod) : "var(--linea)") }, g);
     p.dataset.nome = c.nome;            // riquadretto comune a tutte le mappe (minimappa.js)
     p.dataset.prov = c.prov;
     p.addEventListener("click", () => alterna(c.istat));   // secondo clic sullo stesso comune = lo si toglie
@@ -56,13 +59,22 @@ async function caricaMappa() {
     stato.zoom = window.EUGENIO.mappaGrande(svg, m.viewBox);
   }
   stato.svg = svg;
-  const sel = $("comune");
-  [...m.comuni].sort((a, b) => a.nome.localeCompare(b.nome, "it")).forEach((c) => {
-    const o = document.createElement("option"); o.value = c.istat; o.textContent = `${c.nome} (${c.prov})`; sel.appendChild(o);
-  });
-  sel.addEventListener("change", () => (sel.value ? scegli(sel.value) : togli()));   // «Scegli…» = nessun comune
+}
+const mappe = window.EUGENIO_SCELTA_COMUNE.mappe(caricaMappa);
+const senzaMappa = (e) => messaggio(`Mappa non disponibile: ${e.message}`, true);
+// comune scritto nel campo o in un collegamento: anche di un'altra regione, e allora si cambia prima la mappa (25/12/2026)
+async function scegliOvunque(c) {
+  let ok = false;
+  try { ok = await mappe.apri(c.regione); } catch (e) { senzaMappa(e); }
+  if (ok) scegli(c.istat); else campo.mostra(stato.istat);
+}
+const campo = window.EUGENIO_SCELTA_COMUNE.attacca($("comune"), { suScelta: scegliOvunque });
+window.EUGENIO.suRegione = (cod) => { togli(); campo.mostra(null); mappe.vai(cod).catch(senzaMappa); };
+async function avviaMappa() {
   const dalLink = new URLSearchParams(location.search).get("comune");
-  if (dalLink && stato.comuni.has(dalLink)) scegli(dalLink);
+  const c = dalLink ? await window.EUGENIO_SCELTA_COMUNE.trova(dalLink).catch(() => null) : null;
+  if (c) return scegliOvunque(c);
+  await mappe.vai(regione());
 }
 
 // secondo clic sul comune già scelto = lo si toglie (funzione comune in minimappa.js, qui una copia se manca)
@@ -80,7 +92,7 @@ function togli() {
   stato.richiesta++;
   if (window.EUGENIO && window.EUGENIO.togliScelto) window.EUGENIO.togliScelto(stato.percorsi);
   else stato.percorsi.forEach((p) => p.classList.remove("scelto"));
-  $("comune").value = "";
+  campo.mostra(null);
   const u = new URL(location.href);
   u.searchParams.delete("comune");
   history.replaceState(null, "", u);
@@ -94,7 +106,7 @@ function scegli(istat) {
   stato.percorsi.forEach((p) => p.classList.remove("scelto"));
   const p = stato.percorsi.get(istat);
   p.classList.add("scelto"); p.parentNode.appendChild(p);
-  $("comune").value = istat;
+  campo.mostra(istat);
   const u = new URL(location.href);
   u.searchParams.set("comune", istat);
   history.replaceState(null, "", u);
@@ -106,7 +118,7 @@ $("anni").addEventListener("change", () => stato.istat && calcola());
 // funziona lo stesso senza il confronto.
 let tabellaDPR = null;
 function caricaDPR() {
-  if (!tabellaDPR) tabellaDPR = fetch("dati/dpr412.json?v=20261225d")
+  if (!tabellaDPR) tabellaDPR = fetch("dati/dpr412.json?v=20261225e")
     .then((r) => (r.ok ? r.json() : null)).catch(() => null);
   return tabellaDPR;
 }
@@ -136,7 +148,7 @@ async function annoTipo() {
   const istat = stato.istat;
   try {
     const dpr = valoriDPR(await caricaDPR(), istat);
-    const ok = await window.EUGENIO_CTI.mostra(box, { istat, regione: REGIONE, dpr });
+    const ok = await window.EUGENIO_CTI.mostra(box, { istat, regione: regione(), dpr });
     if (istat === stato.istat) passo.hidden = !ok;
   } catch { passo.hidden = true; }
 }
@@ -425,10 +437,10 @@ if (window.EUGENIO_REPORT) window.EUGENIO_REPORT.pulsanti($("report"), {
   messaggio, area: "messaggio",
 });
 
-caricaMappa().catch((e) => messaggio(`Mappa non disponibile: ${e.message}`, true));
+avviaMappa().catch(senzaMappa);
 
 // cambio di tema o di vestito (aspetto.js, senza ricaricare): il fondo dei comuni è un colore calcolato
 document.addEventListener("eugenio:aspetto", () => {
-  const fondo = window.EUGENIO && window.EUGENIO.fondoComuni ? window.EUGENIO.fondoComuni(REGIONE) : css("--linea");
+  const fondo = window.EUGENIO && window.EUGENIO.fondoComuni ? window.EUGENIO.fondoComuni(regione()) : css("--linea");
   stato.percorsi.forEach((p) => p.setAttribute("fill", fondo));
 });

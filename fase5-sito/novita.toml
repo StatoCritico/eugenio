@@ -22,6 +22,16 @@
 
 [[voce]]
 data = "2026-12-25"
+versione = "20261225e"
+titolo = "Il comune si scrive in tutte le pagine con la mappa di una regione"
+migliorato = [
+  "Previsioni, Legge 10, Trattamento aria e Stato della rete elettrica: si scrive il nome del comune e si sceglie tra le proposte, in tutta Italia e non solo nella regione della mappa. La mappa si sposta da sola, senza ricaricare la pagina.",
+  "Dati storici: si aggiungono scrivendoli comuni di qualunque regione.",
+  "Previsioni: anche la ricerca dell'indirizzo trova comuni e indirizzi fuori dalla regione della mappa.",
+]
+
+[[voce]]
+data = "2026-12-25"
 versione = "20261225d"
 titolo = "Download anni tipo: il comune si scrive"
 migliorato = [

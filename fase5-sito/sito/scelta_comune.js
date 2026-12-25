@@ -5,7 +5,12 @@
 //
 //   const campo = EUGENIO_SCELTA_COMUNE.attacca(input, { suScelta: (c) => … });   // c = { istat, nome, prov, regione }
 //   campo.mostra(istat | null)        comune scelto altrove (mappa, collegamento): solo il testo, senza chiamare suScelta
-//   await EUGENIO_SCELTA_COMUNE.trova(istat)
+//   attacca(input, { suScelta, nota: (c) => "già scelto" })                     // riga in più nella proposta
+//   await EUGENIO_SCELTA_COMUNE.trova(istat)        await …conNome("Cesena", …)     // comuni con uno di quei nomi
+//   const mappe = EUGENIO_SCELTA_COMUNE.mappe(async (regione, ancora) => { … })     // disegna la mappa di una regione
+//   await mappe.vai(regione)                        regione cambiata dalla piccola mappa
+//   if (await mappe.apri(c.regione)) scegli(c.istat)   comune scelto: cambia mappa solo se serve; false = intanto altra regione
+// input.dataset.istat è il comune scelto.
 // L'elenco è dati/mappa/comuni.json (costruisci_mappa.py), letto alla prima richiesta. Combobox ARIA, stile .combo-comune.
 (function () {
   const PROPOSTE = 30;
@@ -30,6 +35,38 @@
     return promessa;
   }
   async function trova(istat) { return (await elenco()).per.get(istat) || null; }
+  async function conNome(...testi) {
+    const nomi = new Set(testi.map(pulisci).filter(Boolean));
+    return (await elenco()).tutti.filter((x) => nomi.has(x.parole.join(" "))).map((x) => x.c);
+  }
+
+  // Mappa della regione, cambiata senza ricaricare la pagina. disegna(regione, ancora) legge il file e, se ancora() è vero (nel
+  // frattempo non è stata chiesta un'altra regione), sostituisce la mappa; se fallisce resta quella di prima.
+  function mappe(disegna) {
+    let giro = 0, chiesta = null, vista = null, corso = null;
+    function vai(regione) {
+      const mio = ++giro;
+      chiesta = regione;
+      corso = Promise.resolve(disegna(regione, () => mio === giro)).then(() => { if (mio === giro) vista = regione; }, (e) => {
+        if (mio === giro) { chiesta = vista; corso = vista ? Promise.resolve() : null; }
+        throw e;
+      });
+      return corso;
+    }
+    async function apri(regione) {
+      const E = window.EUGENIO, prima = E.regione;
+      if (corso && regione === chiesta) { const mio = giro; await corso; return mio === giro; }
+      E.seleziona(regione);
+      const p = vai(regione), mio = giro;
+      try { await p; } catch (e) {
+        if (mio !== giro) return false;
+        E.seleziona(vista || prima);
+        throw e;
+      }
+      return mio === giro;
+    }
+    return { vai, apri };
+  }
 
   // 0 nome uguale, 1 comincia così, 2 una parola comincia così, 3 tutte le parole scritte («reggio em», «rimini rn»), 4 dentro
   function punti(x, q, parole) {
@@ -47,7 +84,7 @@
         || a[1].c.istat.localeCompare(b[1].c.istat)).slice(0, PROPOSTE).map((x) => x[1].c);
   }
 
-  function attacca(campo, { suScelta }) {
+  function attacca(campo, { suScelta, nota: notaDi }) {
     const lista = document.createElement("ul"), id = `${campo.id}-proposte`;
     lista.id = id; lista.className = "proposte-comuni"; lista.hidden = true;
     lista.setAttribute("role", "listbox"); lista.setAttribute("aria-label", "Comuni trovati");
@@ -82,7 +119,7 @@
       if (trovati.length) lista.replaceChildren(...trovati.map((c, k) => {
         const li = document.createElement("li"), r = document.createElement("span");
         li.id = `${id}-${k}`; li.setAttribute("role", "option"); li.setAttribute("aria-selected", "false");
-        r.className = "aiuto-breve"; r.textContent = ` ${c.nomeRegione}`;
+        r.className = "aiuto-breve"; r.textContent = ` ${c.nomeRegione}${notaDi && notaDi(c) ? ` – ${notaDi(c)}` : ""}`;
         li.append(testo(c), r);
         li.addEventListener("click", () => scegli(c));
         return li;
@@ -117,10 +154,11 @@
         const mio = ++detto, c = istat ? await trova(istat).catch(() => null) : null;
         if (mio !== detto) return;
         scelto = c;
+        if (c) campo.dataset.istat = c.istat; else delete campo.dataset.istat;
         if (document.activeElement !== campo || lista.hidden) campo.value = testo(c);
       },
     };
   }
 
-  window.EUGENIO_SCELTA_COMUNE = { attacca, trova, cerca: async (t) => cerca((await elenco()).tutti, t) };
+  window.EUGENIO_SCELTA_COMUNE = { attacca, trova, conNome, mappe, cerca: async (t) => cerca((await elenco()).tutti, t) };
 })();

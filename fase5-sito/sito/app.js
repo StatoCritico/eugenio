@@ -55,15 +55,18 @@ function colore(t) { // 0..1 → da --scala-da (pochi gradi giorno, chiaro) a --
 
 // regione mostrata: ?regione=RR nell'indirizzo, altrimenti Emilia-Romagna (i file sono per tutta Italia)
 // (minimappa.js la sceglie dall'indirizzo o dal browser e la mette in window.EUGENIO_REGIONE)
-const REGIONE = (window.EUGENIO && window.EUGENIO.regione) || (new URLSearchParams(location.search).get("regione") || "08").replace(/\D/g, "").padStart(2, "0");
+const regione = () => window.EUGENIO.regione;        // cambia senza ricaricare la pagina (25/12/2026)
 
-async function caricaMappa() {
-  const m = await json(`dati/mappa/${REGIONE}.json`);
+async function caricaMappa(cod, ancora) {
+  const m = await json(`dati/mappa/${cod}.json`);
+  if (!ancora()) return;
+  $("mappa").querySelectorAll("svg").forEach((s) => s.remove());
+  stato.percorsi.clear(); stato.comuni.clear();
   const svg = el("svg", { viewBox: m.viewBox.join(" "), role: "img", "aria-label": "Mappa dei comuni" });
   $("mappa").prepend(svg);
   const g = el("g", {}, svg);
   for (const c of m.comuni) {
-    const p = el("path", { d: c.d, fill: (window.EUGENIO && window.EUGENIO.fondoComuni ? window.EUGENIO.fondoComuni(REGIONE) : "var(--linea)"), tabindex: "-1" }, g);
+    const p = el("path", { d: c.d, fill: (window.EUGENIO && window.EUGENIO.fondoComuni ? window.EUGENIO.fondoComuni(cod) : "var(--linea)"), tabindex: "-1" }, g);
     p.dataset.istat = c.istat;
     p.dataset.nome = c.nome;            // nome e provincia nel riquadretto comune a tutte le mappe (minimappa.js)
     p.dataset.prov = c.prov;
@@ -80,13 +83,35 @@ async function caricaMappa() {
     stato.zoom = window.EUGENIO.mappaGrande(svg, m.viewBox);
   }
   stato.svg = svg;
-  const sel = $("comune");
-  [...m.comuni].sort((a, b) => a.nome.localeCompare(b.nome, "it")).forEach((c) => {
-    const o = document.createElement("option"); o.value = c.istat; o.textContent = `${c.nome} (${c.prov})`; sel.appendChild(o);
-  });
-  sel.addEventListener("change", () => (sel.value ? scegli(sel.value) : togliComune()));   // «Scegli…» = nessun comune
-  try { coloraMappa(await json(`${API}/mappa?giorni=7`)); } catch { $("scala-min").textContent = "previsioni meteo non disponibili"; }
+  // i colori arrivano dopo, senza far aspettare la scelta del comune
+  if (stato.mappa) coloraMappa(stato.mappa);
+  else json(`${API}/mappa?giorni=7`).then(coloraMappa).catch(() => { $("scala-min").textContent = "previsioni meteo non disponibili"; });
 }
+const mappe = window.EUGENIO_SCELTA_COMUNE.mappe(caricaMappa);
+const senzaMappa = (e) => messaggio(`Mappa non disponibile: ${e.message}`, true);
+const scriviCollegamento = () => window.EUGENIO_COLLEGAMENTO && window.EUGENIO_COLLEGAMENTO.aggiorna();
+// comune scritto nel campo, trovato con l'indirizzo o in un collegamento: anche di un'altra regione, e allora si cambia prima
+// la mappa (25/12/2026). punto = posizione da segnare, "centro" = quella del comune
+async function scegliOvunque(c, punto) {
+  const mia = stato.scelta = (stato.scelta || 0) + 1;
+  let ok = false, errore = null;
+  $("calcola").disabled = true;                      // mai il calcolo per il comune di prima mentre si apre quello nuovo
+  try { ok = await mappe.apri(c.regione); } catch (e) { errore = e; }
+  if (mia !== stato.scelta) return false;
+  if (ok) {
+    const x = stato.comuni.get(c.istat);
+    scegli(c.istat, punto === "centro" && x ? [x.x, x.y] : punto);
+  } else campo.mostra(stato.istat);
+  if (errore) senzaMappa(errore);
+  aggiornaBottone(); scriviCollegamento();
+  return ok;
+}
+const campo = window.EUGENIO_SCELTA_COMUNE.attacca($("comune"), { suScelta: (c) => scegliOvunque(c) });
+window.EUGENIO.suRegione = (cod) => {
+  stato.scelta = (stato.scelta || 0) + 1;
+  togliComune(); campo.mostra(null); aggiornaBottone(); scriviCollegamento();
+  mappe.vai(cod).catch(senzaMappa);
+};
 
 // Freddo o caldo: la mappa mostra i gradi giorno di riscaldamento (base 20 °C) o quelli estivi di raffrescamento
 // (base 24 °C), secondo quale dei due prevale nei prossimi 7 giorni su tutti i comuni; senza previsioni decide la
@@ -157,7 +182,7 @@ function togliComune() {
   stato.istat = null;
   if (window.EUGENIO && window.EUGENIO.togliScelto) window.EUGENIO.togliScelto(stato.percorsi);
   else stato.percorsi.forEach((p) => p.classList.remove("scelto"));
-  $("comune").value = "";
+  campo.mostra(null);
   const s = $("comune-scelto"); s.hidden = true; s.innerHTML = "";
   if (stato.svg) stato.svg.querySelectorAll(".segnaposto").forEach((x) => x.remove());
   azzeraPerComune("Comune tolto");
@@ -172,7 +197,7 @@ function scegli(istat, punto) {
   stato.percorsi.forEach((p) => p.classList.remove("scelto"));
   const p = stato.percorsi.get(istat);
   p.classList.add("scelto"); p.parentNode.appendChild(p);
-  $("comune").value = istat;
+  campo.mostra(istat);
   const s = $("comune-scelto");
   s.hidden = false;
   s.innerHTML = "";
@@ -192,35 +217,28 @@ function scegli(istat, punto) {
 const piano = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const coordVere = (lat, lon) => lat !== null && lon !== null && lat !== "" && lon !== "" && Number.isFinite(+lat) && Number.isFinite(+lon)
   && !(Math.abs(+lat) < 1e-6 && Math.abs(+lon) < 1e-6);
-function comuniNelTesto(q) {
-  const t = piano(q), ultimo = piano(String(q).split(",").pop());
-  const out = [];
-  for (const [istat, c] of stato.comuni) {
-    const n = piano(c.nome);
-    if (n && (n === t || n === ultimo)) out.push([istat, c]);
-  }
-  return out;
-}
-function bottoneComune(ul, istat, c) {
+const comuniNelTesto = (q) => window.EUGENIO_SCELTA_COMUNE.conNome(q, String(q).split(",").pop()).catch(() => []);
+function bottoneComune(ul, c) {
   const li = document.createElement("li"), b = document.createElement("button");
   b.type = "button"; b.textContent = `Comune di ${c.nome}${c.prov ? ` (${c.prov})` : ""}`;
-  b.addEventListener("click", () => { $("risultati").innerHTML = ""; $("cerca").value = c.nome; scegli(istat, [c.x, c.y]); });
+  b.addEventListener("click", () => { $("risultati").innerHTML = ""; $("cerca").value = c.nome; scegliOvunque(c, "centro"); });
   li.appendChild(b); ul.appendChild(li);
 }
 let attesa;
-$("cerca").addEventListener("input", (e) => {
+$("cerca").addEventListener("input", async (e) => {
   clearTimeout(attesa);
   const q = e.target.value.trim();
   if (q.length < 3) { $("risultati").innerHTML = ""; return; }
-  const comuni = comuniNelTesto(q);
+  const comuni = await comuniNelTesto(q);
+  if (e.target.value.trim() !== q) return;                   // nel frattempo si è scritto altro
   const ul = $("risultati"); ul.innerHTML = "";
-  comuni.forEach(([istat, c]) => bottoneComune(ul, istat, c));
-  if (q.length < 4 || (comuni.length && piano(q) === piano(comuni[0][1].nome))) return;    // solo il comune: basta la voce
+  comuni.forEach((c) => bottoneComune(ul, c));
+  if (q.length < 4 || (comuni.length && piano(q) === piano(comuni[0].nome))) return;    // solo il comune: basta la voce
   attesa = setTimeout(async () => {
     try {
       const d = await json(`${API}/geocodifica?q=${encodeURIComponent(q)}`);
       ul.innerHTML = "";
-      comuni.forEach(([istat, c]) => bottoneComune(ul, istat, c));
+      comuni.forEach((c) => bottoneComune(ul, c));
       const buoni = (d.risultati || []).filter((r) => coordVere(r.lat, r.lon));
       if (!buoni.length && !comuni.length) { ul.innerHTML = "<li><button disabled>Nessun indirizzo trovato</button></li>"; return; }
       for (const r of buoni) {
@@ -229,18 +247,20 @@ $("cerca").addEventListener("input", (e) => {
         b.addEventListener("click", () => scegliIndirizzo(r));
         li.appendChild(b); ul.appendChild(li);
       }
-    } catch (err) { if (!comuni.length) messaggio(`Ricerca indirizzi non disponibile: ${err.message}. Scegli il comune dall'elenco.`, true); }
+    } catch (err) { if (!comuni.length) messaggio(`Ricerca indirizzi non disponibile: ${err.message}. Scrivi il nome del comune nel campo Comune.`, true); }
   }, 450);
 });
 
 async function scegliIndirizzo(r) {
   $("risultati").innerHTML = "";
   $("cerca").value = r.etichetta;
-  if (!coordVere(r.lat, r.lon)) return messaggio("Indirizzo senza coordinate: scegli il comune dall'elenco o sulla mappa.", true);
+  if (!coordVere(r.lat, r.lon)) return messaggio("Indirizzo senza coordinate: scegli il comune scrivendone il nome o sulla mappa.", true);
   try {
     const d = await json(`${API}/particella?lat=${r.lat}&lon=${r.lon}`);
     if (!d.comune || !d.comune.istat) return messaggio("L'indirizzo è fuori dall'area coperta dal servizio.", true);
-    scegli(d.comune.istat, lonlatSvg(r.lon, r.lat));
+    const c = await window.EUGENIO_SCELTA_COMUNE.trova(d.comune.istat);
+    if (!c) return messaggio("Questo comune non è ancora coperto dal servizio.", true);
+    if (!await scegliOvunque(c, lonlatSvg(r.lon, r.lat))) return;
     const prima = $("messaggio").textContent;     // l'eventuale avviso del file dei consumi tolto resta
     if (d.particella) messaggio((prima ? `${prima} ` : "") + `Particella catastale ${d.particella.etichetta || d.particella.id}` +
       (d.particella.area_m2 ? `, ${EUGENIO_NUMERI.formato(d.particella.area_m2)} m²` : "") + ".");
@@ -658,18 +678,20 @@ aggiornaCosa();     // anche se il browser ha ricordato «Solo clima» tornando 
 // verifica sono controlli data-collegamento; qui le variabili meteo (cov) e, con «Solo il clima», calcolato=1 per rifare
 // da solo il calcolo. Il file dei consumi non va nell'indirizzo: con i consumi va ricaricato.
 if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
-  chiavi: ["cov", "calcolato"],
+  chiavi: ["comune", "cov", "calcolato"],
   leggi: () => ({
+    comune: stato.istat,
     cov: [...document.querySelectorAll("#covariate input:checked")].map((i) => i.value).join(",") || "nessuna",
     calcolato: soloClima() && stato.richiesta && stato.richiesta.solo_clima && $("risultato").childElementCount ? "1" : null,
   }),
   async applica(p) {
+    const c = p.get("comune") && await window.EUGENIO_SCELTA_COMUNE.trova(p.get("comune")).catch(() => null);
+    if (c) await scegliOvunque(c);
     if (p.has("cov")) {
       const si = new Set(p.get("cov").split(","));
       document.querySelectorAll("#covariate input").forEach((i) => { i.checked = si.has(i.value); });
     }
     if (p.get("calcolato") === "1" && soloClima()) {
-      await window.EUGENIO_COLLEGAMENTO.quando(() => stato.istat);
       if (stato.istat) await calcolaClima();
     }
   },
@@ -679,8 +701,8 @@ if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
 // soli; qui si rifanno i colori calcolati della mappa (fondo dei comuni e scala dei gradi giorno)
 document.addEventListener("eugenio:aspetto", () => {
   scala = null;
-  const fondo = window.EUGENIO && window.EUGENIO.fondoComuni ? window.EUGENIO.fondoComuni(REGIONE) : css("--linea");
+  const fondo = window.EUGENIO && window.EUGENIO.fondoComuni ? window.EUGENIO.fondoComuni(regione()) : css("--linea");
   stato.percorsi.forEach((p) => p.setAttribute("fill", fondo));
   if (stato.mappa) coloraMappa(stato.mappa);
 });
-caricaMappa().catch((e) => messaggio(`Mappa non disponibile: ${e.message}`, true));
+mappe.vai(regione()).catch(senzaMappa);
