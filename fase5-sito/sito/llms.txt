@@ -5,6 +5,7 @@
 > ombre e fotovoltaico, psicrometria e trattamento dell'aria con il clima orario del comune, indici dei prezzi
 > dell'energia, costi energetici della sanità. Sito in italiano; servizio
 > sperimentale. Ultimo aggiornamento:
+> 25/12/2026 b (release v2026.12.25b, sito ?v=20261225b: Download anni tipo con direzione del vento e pioggia oraria). Prima,
 > 25/12/2026 (release v2026.12.25, sito ?v=20261225a: nuova pagina sperimentale Clima e meteo › Download anni tipo, anni-tipo.html, con GET /api/anno-tipo/{istat} e /file). Prima,
 > 20/12/2026 c (release v2026.12.20f, sito ?v=20261220c: nuova pagina sperimentale Rinnovabili › Siti idroelettrici, idro-siti.html, con GET /api/idro/siti: centrali idroelettriche d'Italia per potenza e tipologia, ricerca e tabella ordinabile). Prima,
 > 20/12/2026 b (release v2026.12.20d, sito ?v=20261220b: in Opportunità idroelettriche impianti e derivazioni dai catasti regionali di nove territori; copertura al più 100 %). Prima,

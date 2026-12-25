@@ -19,8 +19,8 @@ sys.path.insert(0, str(QUI))
 import costruisci_pagine as C  # noqa: E402
 
 RISPOSTA = {"istat": "099014", "comune": "Rimini", "anni": [2016, 2025], "scelte": {"inclinazione": 30, "azimut": 0}, "orizzonte": [],
-            "mensile": {k: [10.0] * 12 for k in ("ghi", "dhi", "gti", "t", "t_min", "t_max", "ur", "vento", "gg20")},
-            "anno": {"ghi": 1518, "dhi": 650, "gti": 1794, "gg20": 1889, "t": 16.4, "t_min": 1.1, "t_max": 33.6},
+            "mensile": {k: [10.0] * 12 for k in ("ghi", "dhi", "gti", "t", "t_min", "t_max", "ur", "vento", "pioggia", "gg20")}, "vento_da": [5, 5, 10, 10, 10, 40, 10, 10],
+            "anno": {"ghi": 1518, "dhi": 650, "gti": 1794, "gg20": 1889, "pioggia": 816, "giorni_pioggia": 105, "t": 16.4, "t_min": 1.1, "t_max": 33.6},
             "giorni": {"ghi": [4.0] * 365, "t": [15.0] * 365, "t_min": [10.0] * 365, "t_max": [20.0] * 365}, "note": ["nota di prova"], "avviso": "Anno sintetico"}
 
 
@@ -97,6 +97,7 @@ def test_calcola_e_scarica(base, browser, larghezza):
     link = pg.get_attribute("a[data-formato=epw]", "href")
     assert "/api/anno-tipo/099014/file?" in link and "formato=epw" in link and "inclinazione=22.5" in link
     assert pg.locator("#at-file a").count() == 7 and pg.locator("#at-grafico-sole rect").count() >= 365
+    assert "Sud-Ovest" in pg.inner_text("#at-cifre") and "816" in pg.inner_text("#at-cifre") and "Pioggia (mm)" in pg.inner_text("#at-tabella")
     assert "1.518" in pg.inner_text("#at-cifre") and "nota di prova" in pg.inner_text("#at-note")
     assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     pg.select_option("#at-periodo", "storico")

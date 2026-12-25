@@ -349,5 +349,12 @@ al generatore le stesse medie mensili di radiazione e temperatura: distanza mass
 sbalzi fra un'ora e l'altra più ampi (0,13 contro 0,09); giorni un po' meno contrastati (scarto tipo dell'indice 0,175 contro 0,194).
 Con i dati ERA5 2000–2009 come partenza Berna risulta invece +7 % di radiazione e 2 °C più fredda: è il limite della rianalisi.
 
-**Diversità dichiarate**: niente valori al minuto, direzione del vento, pioggia oraria; quattro situazioni del luogo invece di 14 (solo
+**Direzione del vento e pioggia oraria** (25/12/2026). Direzione: `vento_direzione.npz` (2,8 MB, 650 celle ERA5, 2016–2025, fatto da
+`fase9-clima-storico/vento_direzione.py` in ~1 minuto leggendo S3; da rifare solo se si vuole un periodo più recente) e catena di
+Metropolis (otto prove, si tiene la più vicina alle frequenze vere). Pioggia: ogni giorno piovoso prende le ore di un giorno vero dell'archivio ICON del comune. Confronto con ERA5 2016–2025
+a Rimini, Palermo e Bolzano: ognuna delle otto direzioni, in un singolo anno, entro 3,5 punti
+percentuali a Rimini e Palermo ed entro 5,5 a Bolzano; cambio medio da un'ora all'altra 13, 11 e 16° contro 15, 12 e 22°;
+pioggia annua uguale; ore piovose circa il 15 % in meno, perché i giorni sotto 1 mm non si generano.
+
+**Diversità dichiarate**: niente valori al minuto; quattro situazioni del luogo invece di 14 (solo
 vento, più le minime in città); gli scenari non cambiano la radiazione.

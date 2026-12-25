@@ -22,6 +22,14 @@
 
 [[voce]]
 data = "2026-12-25"
+versione = "20261225b"
+titolo = "Download anni tipo: anche direzione del vento e pioggia ora per ora"
+migliorato = [
+  "Clima e meteo › Download anni tipo: i file orari (CSV, EPW e TMY3) hanno anche la direzione del vento e la pioggia, utili per la ventilazione naturale e per la pioggia battente sulle facciate. Sole, temperatura e velocità del vento non cambiano; l'umidità sale un po' nelle ore di pioggia.",
+]
+
+[[voce]]
+data = "2026-12-25"
 versione = "20261225a"
 titolo = "Download anni tipo: il clima tipico di ogni comune per i programmi di simulazione"
 nuovo = [

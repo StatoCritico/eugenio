@@ -109,6 +109,41 @@ def test_giorni_come_quelli_veri(st, anno):
     assert abs(a - b) < 0.10, (a, b)
 
 
+def orario(anni=3) -> pd.DataFrame:
+    """Archivio orario inventato: piove solo la sera (18-22, ora solare) un giorno su tre."""
+    t = pd.date_range("2022-12-31T23:00Z", periods=anni * 8760, freq="h")
+    loc = t + pd.Timedelta(minutes=30)                       # etichetta = fine dell'ora; ora solare UTC+1
+    piove = ((loc.dayofyear % 3 == 0) & (loc.hour >= 18) & (loc.hour < 22)).astype(float)
+    rng = np.random.default_rng(3)
+    return pd.DataFrame({"time": t, "wind_speed_10m": rng.gamma(4, 2.5, len(t)), "precipitation": piove * rng.gamma(2, 2, len(t))})
+
+
+def test_pioggia_oraria(st, anno):
+    m = A.mensile(anno)
+    assert np.allclose(m.pioggia, st.pioggia, rtol=0.02, atol=0.5) and np.abs(m.giorni_pioggia - st.giorni_pioggia).max() <= 1.6
+    assert any("distribuzione generica" in x for x in st.note)
+    s = A.statistiche(giornaliero(), LAT, LON, Q, orario=orario())
+    a = A.genera(s, LAT, LON)
+    ore = a.groupby("ora").pioggia.sum()
+    assert not s.note and ore[[19, 20, 21, 22]].sum() > 0.99 * ore.sum()      # le ore dei giorni veri
+    assert np.allclose(A.mensile(a).pioggia, s.pioggia, rtol=0.02, atol=0.5)
+    assert a.ur[a.pioggia > 1].mean() > a.ur[a.pioggia == 0].mean() + 5
+    assert A.genera(s, LAT, LON, A.Scelte(modello="sereno")).pioggia.sum() == 0
+
+
+def test_direzione_del_vento(st):
+    n, cambi = st.direzione
+    assert n.shape == (12, 8, 3, 16) and n.sum() > 80000 and cambi.shape == (3, 33) and (np.diff(cambi) >= 0).all() and cambi.max() <= 180
+    a = pd.concat([A.genera(st, LAT, LON, A.Scelte(seme=k)) for k in range(1, 7)])
+    d = a.direzione.to_numpy()
+    assert ((d >= 0) & (d <= 360)).all() and (a.vento[d == 0] < 0.3).all() and (d[a.vento >= 0.3] > 0).all()
+    gen = np.bincount((np.floor(d[d > 0] / 22.5 + 0.5) % 16).astype(int), minlength=16) / (d > 0).sum()
+    assert np.abs(gen - n.sum((0, 1, 2)) / n.sum()).max() < 0.04
+    salto = np.abs((np.diff(d) + 180) % 360 - 180)[(d[1:] > 0) & (d[:-1] > 0)]
+    assert 6 < salto.mean() < 22                                              # vero a Rimini: 15°
+    assert A.rosa(38.115, 13.355)[0].sum((0, 1, 2)).tolist() != n.sum((0, 1, 2)).tolist()
+
+
 def test_ripetibile_e_seme(st, anno):
     assert A.genera(st, LAT, LON, chiave="099014").equals(anno)
     b = A.genera(st, LAT, LON, A.Scelte(seme=2), chiave="099014")
@@ -175,9 +210,10 @@ def test_epw_e_tmy3_si_rileggono(anno):
     d, meta = pvlib.iotools.read_epw(io.StringIO(F.scrivi("epw", anno, INFO).decode()))
     assert len(d) == 8760 and meta["latitude"] == LAT and meta["TZ"] == 1.0
     assert np.allclose(d.ghi, anno.ghi_orizz, atol=0.51) and np.allclose(d.temp_air, anno.t, atol=0.051)
-    assert d.wind_direction.eq(999).all() and d.ghi_infrared.between(120, 480).all() and d.atmospheric_pressure.between(9e4, 1.05e5).all()
+    assert np.allclose(d.wind_direction, anno.direzione) and np.allclose(d.liquid_precipitation_depth, anno.pioggia, atol=0.051) and d.ghi_infrared.between(120, 480).all() and d.atmospheric_pressure.between(9e4, 1.05e5).all()
     d, meta = pvlib.iotools.read_tmy3(io.StringIO(F.scrivi("tmy3", anno, INFO).decode()), map_variables=True)
     assert len(d) == 8760 and meta["TZ"] == 1.0 and np.allclose(d.dni, anno.dni_orizz, atol=0.51) and np.allclose(d.wind_speed, anno.vento, atol=0.051)
+    assert np.allclose(d.wind_direction, anno.direzione) and np.allclose(d["Lprecip depth (mm)"], anno.pioggia, atol=0.051)
     assert np.allclose(d.pressure, anno.pressione / 100, atol=0.6) and np.allclose(d.relative_humidity, anno.ur, atol=0.51)
 
 
@@ -221,6 +257,7 @@ def test_rotte_riepilogo_e_file(cl):
     d = r.json()
     assert d["comune"] == "Rimini" and d["anni"] == [2016, 2025] and len(d["giorni"]["t"]) == 365 and len(d["mensile"]["ghi"]) == 12
     assert d["licenza"] == "CC BY 4.0" and "UNI 10349" in d["avviso"] and d["anno"]["gti"] > d["anno"]["ghi"]
+    assert len(d["vento_da"]) == 8 and abs(sum(d["vento_da"]) - 100) < 0.5 and d["anno"]["pioggia"] > 100
     for f in F.FORMATI:
         x = cl.get(f"/api/anno-tipo/099014/file?inclinazione=30&formato={f}")
         assert x.status_code == 200 and "attachment" in x.headers["content-disposition"] and len(x.content) > 800, f
