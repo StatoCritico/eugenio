@@ -15,22 +15,26 @@
     cielo: "esra", tempo: "legale", seme: "1" };
   const LISTE = new Set(["torbidita", "gh", "t", "orizzonte"]);
   const E = window.EUGENIO;
-  const st = { percorsi: new Map(), istat: null, caricando: false, giro: 0 };
+  const st = { percorsi: new Map(), istat: null, nomi: new Map(), caricando: false, giro: 0, mappa: 0 };
 
   function messaggio(t, err = false) { const m = $("at-messaggio"); m.textContent = t; m.classList.toggle("errore", err); }
 
   // ---------------------------------------------------------------- mappa della regione (come in Legge 10)
   async function caricaMappa() {
+    const mia = ++st.mappa;
     const r = await fetch(`dati/mappa/${E.regione}.json`);
     if (!r.ok) throw new Error(`mappa non disponibile (${r.status})`);
     const m = await r.json(), svg = E.el("svg", { viewBox: m.viewBox.join(" "), role: "img", "aria-label": "Mappa dei comuni" });
+    if (mia !== st.mappa) return;                              // nel frattempo si è chiesta un'altra regione
+    $("mappa").querySelectorAll("svg").forEach((s) => s.remove());
+    st.percorsi.clear();
     $("mappa").prepend(svg);
     const g = E.el("g", {}, svg);
     for (const c of m.comuni) {
       const p = E.el("path", { d: c.d, fill: E.fondoComuni(E.regione) }, g);
       p.dataset.nome = c.nome; p.dataset.prov = c.prov;          // riquadretto comune a tutte le mappe (minimappa.js)
       p.addEventListener("click", () => E.alterna(c.istat, st.istat, scegli, togli));
-      st.percorsi.set(c.istat, p);
+      st.percorsi.set(c.istat, p); st.nomi.set(c.istat, `${c.nome} (${c.prov})`);
     }
     if (m.province) {
       const gp = E.el("g", { class: "province" }, svg);
@@ -38,9 +42,28 @@
     }
     E.sfondoItalia(svg).catch(() => {});
     E.mappaGrande(svg, m.viewBox);
-    [...m.comuni].sort((x, y) => x.nome.localeCompare(y.nome, "it")).forEach((c) => {
-      const o = h("option", null, `${c.nome} (${c.prov})`); o.value = c.istat; $("at-comune").appendChild(o);
-    });
+  }
+  // comune scritto nel campo o in un collegamento: può essere di un'altra regione, e allora si cambia prima la mappa. Le altre
+  // scelte della pagina restano
+  async function scegliOvunque(c) {
+    vecchio();
+    const prima = E.regione, giro = st.giro;
+    $("at-calcola").disabled = true;                            // mai il comune di prima mentre si apre quello nuovo
+    if (c.regione === prima) await mappa.catch(() => {});
+    if (giro === st.giro && !(c.regione === prima && st.percorsi.has(c.istat))) {
+      messaggio(`Apro la mappa: ${c.nomeRegione}…`);
+      E.seleziona(c.regione);
+      mappa = caricaMappa();
+      try { await mappa; } catch (e) {
+        if (giro !== st.giro) return false;
+        E.seleziona(prima); campo.mostra(st.istat); vecchio();
+        messaggio(`La mappa non si carica: ${e.message}`, true);
+        return false;
+      }
+    }
+    if (giro !== st.giro) return false;                         // intanto si è scelto altro
+    scegli(c.istat);
+    return st.istat === c.istat;
   }
   function scegli(istat) {
     if (!st.percorsi.has(istat)) return;
@@ -49,16 +72,16 @@
     E.togliScelto(st.percorsi);
     const p = st.percorsi.get(istat);
     p.classList.add("scelto"); p.parentNode.appendChild(p);
-    $("at-comune").value = istat;
+    campo.mostra(istat);
     indirizzo();
-    messaggio(`${$("at-comune").selectedOptions[0].textContent}: premi «Calcola».`);
+    messaggio(`${st.nomi.get(istat)}: premi «Calcola».`);
     aggiorna();
   }
   function togli() {
     vecchio();
     st.istat = null;
     E.togliScelto(st.percorsi);
-    $("at-comune").value = "";
+    campo.mostra(null);
     indirizzo();
     messaggio("");
     aggiorna();
@@ -93,7 +116,7 @@
 
   async function calcola() {
     const istat = st.istat;
-    if (!istat) return messaggio("Scegli prima un comune, sulla mappa o dall'elenco.", true);
+    if (!istat) return messaggio("Scegli prima un comune, sulla mappa o scrivendo il nome.", true);
     const giro = ++st.giro;
     st.caricando = true;
     $("at-calcola").disabled = true;
@@ -203,10 +226,15 @@
     if (c) { vecchio(); messaggio("Scelte cambiate: premi «Calcola» per l'anno nuovo."); }
   }));
   $("at-calcola").addEventListener("click", calcola);
-  $("at-comune").addEventListener("change", (e) => (e.target.value ? scegli(e.target.value) : togli()));
+  const campo = window.EUGENIO_SCELTA_COMUNE.attacca($("at-comune"), { suScelta: scegliOvunque });
   dipendenze();
-  const mappa = caricaMappa().catch((e) => messaggio(`La mappa non si carica: ${e.message}`, true));
+  const senzaMappa = (e) => messaggio(`La mappa non si carica: ${e.message}`, true);
+  let mappa = caricaMappa();
+  mappa.catch(senzaMappa);
+  // regione cambiata dalla piccola mappa o con un clic su quella vicina: senza ricaricare la pagina
+  E.suRegione = () => { togli(); mappa = caricaMappa(); mappa.catch(senzaMappa); };
   // riaprendo un collegamento: prima i controlli (collegamento.js), poi il comune e il calcolo
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: [], leggi: () => ({}),
-    applica: async (p) => { await mappa; dipendenze(); const i = p.get("comune"); if (i && st.percorsi.has(i)) { scegli(i); await calcola(); } } });
+    applica: async (p) => { dipendenze(); const i = p.get("comune"), c = i && await window.EUGENIO_SCELTA_COMUNE.trova(i).catch(() => null);
+      if (c && await scegliOvunque(c)) await calcola(); } });
 })();

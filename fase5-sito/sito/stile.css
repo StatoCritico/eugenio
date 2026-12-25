@@ -2438,6 +2438,17 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .scheda-dati dt { color: var(--tenue); }
 .scheda-dati dd { margin: 0; }
 
+/* scelta di un comune scrivendo (25/12/2026, scelta_comune.js) */
+.combo-comune { position: relative; flex: 0 1 18rem; margin: var(--s2) 0 0; }
+.combo-comune input { width: 100%; max-width: none; }
+.proposte-comuni { position: absolute; z-index: 20; left: 0; top: 100%; min-width: 100%; width: max-content; max-width: min(26rem, 88vw);
+  margin: 0; padding: 0; list-style: none; max-height: 20rem; overflow-y: auto; background: var(--foglio); border: 1px solid var(--bordo);
+  border-radius: var(--r); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.proposte-comuni li { padding: .5rem .7rem; cursor: pointer; font-size: var(--c-s); line-height: 1.35; }
+.proposte-comuni li + li { border-top: 1px solid var(--linea); }
+.proposte-comuni li[aria-selected="true"], .proposte-comuni li:hover { background: var(--tinta); }
+.proposte-comuni li.nessuna { cursor: default; color: var(--tenue); }
+
 /* Download anni tipo (24/12/2026) */
 .at-scelte { margin: var(--s3) 0; }
 .at-scelte summary { cursor: pointer; font-weight: 600; }
