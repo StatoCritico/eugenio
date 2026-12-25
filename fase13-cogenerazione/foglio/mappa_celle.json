@@ -1,0 +1,2532 @@
+{
+"nota": "Generato da costruisci_piano.py --mappa. dati: indirizzo di ogni ingresso nel foglio Dati; piano: celle del foglio originale cambiate, con il motivo e gli ingressi collegati; auto: risultati con nome.","dati": {
+"NomeProgetto": {"cella": "C29","tipo": "testo","attivo": true
+},
+"Comune": {"cella": "C30","tipo": "testo","attivo": true
+},
+"ZonaDPR412": {"cella": "C31","tipo": "elenco","attivo": true
+},
+"Anno": {"cella": "C32","tipo": "intero","attivo": true
+},
+"FestaExtra": {"cella": "C33","tipo": "data","attivo": true
+},
+"CatTermico": {"cella": "C36","tipo": "elenco","attivo": true
+},
+"CatFrigo": {"cella": "C37","tipo": "elenco","attivo": true
+},
+"CatElettrico": {"cella": "C38","tipo": "elenco","attivo": true
+},
+"MoltTh": {"cella": "C39","tipo": "numero","attivo": true
+},
+"MoltEl": {"cella": "C40","tipo": "numero","attivo": true
+},
+"QuotaBaseGas": {"cella": "C41","tipo": "percentuale","attivo": true
+},
+"TaraGas": {"cella": "C42","tipo": "si_no","attivo": true
+},
+"ZeriMancanti": {"cella": "C43","tipo": "si_no","attivo": true
+},
+"GasFattM": {"zona": "C47:C58","tipo": "numero","attivo": true
+},
+"ElFattMF": {"zona": "D47:F58","tipo": "numero","attivo": true
+},
+"FrigoMese": {"zona": "G47:G58","tipo": "numero","attivo": true
+},
+"Combustibile": {"cella": "C61","tipo": "elenco","attivo": true
+},
+"PotCaldaie": {"cella": "C62","tipo": "numero","attivo": true
+},
+"EtaCaldaie": {"cella": "C63","tipo": "percentuale","attivo": true
+},
+"PCI": {"cella": "C64","tipo": "numero","attivo": true
+},
+"EERfrigo": {"cella": "C65","tipo": "numero","attivo": true
+},
+"ModelloScelto": {"cella": "C68","tipo": "elenco","attivo": true
+},
+"Scala": {"cella": "C69","tipo": "numero","attivo": true
+},
+"FiltroMarca": {"cella": "C70","tipo": "testo","attivo": true
+},
+"FiltroTec": {"cella": "C71","tipo": "elenco","attivo": true
+},
+"FiltroKWmin": {"cella": "C72","tipo": "numero","attivo": true
+},
+"FiltroKWmax": {"cella": "C73","tipo": "numero","attivo": true
+},
+"FiltroCerca": {"cella": "C74","tipo": "testo","attivo": true
+},
+"PercTaglia": {"cella": "C75","tipo": "percentuale","attivo": true
+},
+"SogliaTaglia": {"cella": "C76","tipo": "percentuale","attivo": true
+},
+"MaggTaglia": {"cella": "C77","tipo": "numero","attivo": true
+},
+"FermoOre": {"zona": "C81:C92","tipo": "numero","attivo": true
+},
+"FermoGiorno": {"zona": "D81:D92","tipo": "intero","attivo": true
+},
+"RegimeScelto": {"cella": "C95","tipo": "elenco","attivo": true
+},
+"UsaPers": {"cella": "C96","tipo": "si_no","attivo": true
+},
+"SottoMinimo": {"cella": "C97","tipo": "elenco","attivo": true
+},
+"MatricePers": {"zona": "C101:E112","tipo": "elenco","attivo": true
+},
+"CapAcc": {"cella": "C115","tipo": "numero","attivo": true
+},
+"PerdAcc": {"cella": "C116","tipo": "percentuale","attivo": true
+},
+"PotAss": {"cella": "C117","tipo": "numero","attivo": true
+},
+"COPass": {"cella": "C118","tipo": "numero","attivo": true
+},
+"PotRecBT": {"cella": "C119","tipo": "numero","attivo": true
+},
+"QuotaRecBT": {"cella": "C120","tipo": "percentuale","attivo": true
+},
+"CopGhiaccio": {"cella": "C121","tipo": "percentuale","attivo": true
+},
+"FrigKg": {"cella": "C122","tipo": "numero","attivo": true
+},
+"PGcald": {"cella": "C125","tipo": "numero","attivo": true
+},
+"PGchp": {"cella": "C126","tipo": "numero","attivo": true
+},
+"PrezzoAcqF": {"zona": "C130:E130","tipo": "numero","attivo": true
+},
+"PrezzoCesF": {"zona": "C134:E134","tipo": "numero","attivo": true
+},
+"PrezzoAcqMese": {"zona": "C138:E149","tipo": "numero","attivo": true
+},
+"PrezzoCesMese": {"zona": "F138:H149","tipo": "numero","attivo": true
+},
+"AccGasTh": {"cella": "C152","tipo": "numero","attivo": true
+},
+"AddizReg": {"cella": "C153","tipo": "numero","attivo": true
+},
+"AccGasEl": {"cella": "C154","tipo": "numero","attivo": true
+},
+"QuotaAutoprod": {"cella": "C155","tipo": "percentuale","attivo": true
+},
+"SC": {"cella": "C156","tipo": "numero","attivo": true
+},
+"AccEl1": {"cella": "C157","tipo": "numero","attivo": true
+},
+"AccEl2": {"cella": "C158","tipo": "numero","attivo": true
+},
+"AccElFisso": {"cella": "C159","tipo": "numero","attivo": true
+},
+"IVAdet": {"cella": "C160","tipo": "si_no","attivo": true
+},
+"IVAord": {"cella": "C161","tipo": "percentuale","attivo": true
+},
+"IVArid": {"cella": "C162","tipo": "percentuale","attivo": true
+},
+"IVAgasCHP": {"cella": "C163","tipo": "elenco","attivo": true
+},
+"Tensione": {"cella": "C166","tipo": "elenco","attivo": true
+},
+"ZonaClima": {"cella": "C167","tipo": "elenco","attivo": true
+},
+"AnnoCostruzione": {"cella": "C168","tipo": "intero","attivo": true
+},
+"AnnoEsercizio": {"cella": "C169","tipo": "intero","attivo": true
+},
+"TipoRecupero": {"cella": "C170","tipo": "elenco","attivo": true
+},
+"PrezzoTEE": {"cella": "C171","tipo": "numero","attivo": true
+},
+"AnniTEE": {"cella": "C172","tipo": "intero","attivo": true
+},
+"MetodoInvest": {"cella": "C175","tipo": "elenco","attivo": true
+},
+"InvestOverride": {"cella": "C176","tipo": "numero","attivo": true
+},
+"EspScala": {"cella": "C177","tipo": "numero","attivo": true
+},
+"ManutOverride": {"cella": "C178","tipo": "numero","attivo": true
+},
+"ManutFissa": {"cella": "C179","tipo": "numero","attivo": true
+},
+"CostoAvv": {"cella": "C180","tipo": "numero","attivo": true
+},
+"OlioKg": {"cella": "C181","tipo": "numero","attivo": true
+},
+"OlioPrezzo": {"cella": "C182","tipo": "numero","attivo": true
+},
+"RappDissip": {"cella": "C183","tipo": "numero","attivo": true
+},
+"RevPerc": {"cella": "C184","tipo": "percentuale","attivo": true
+},
+"VitaOre": {"cella": "C185","tipo": "numero","attivo": true
+},
+"Durata": {"cella": "C188","tipo": "intero","attivo": true
+},
+"Tasso": {"cella": "C189","tipo": "percentuale","attivo": true
+},
+"Tasso2": {"cella": "C190","tipo": "percentuale","attivo": true
+},
+"Tasso3": {"cella": "C191","tipo": "percentuale","attivo": true
+},
+"Tasso4": {"cella": "C192","tipo": "percentuale","attivo": true
+},
+"CrescEl": {"cella": "C193","tipo": "percentuale","attivo": true
+},
+"CrescEl2": {"cella": "C194","tipo": "percentuale","attivo": true
+},
+"CrescEl3": {"cella": "C195","tipo": "percentuale","attivo": true
+},
+"CrescEl4": {"cella": "C196","tipo": "percentuale","attivo": true
+},
+"CrescGas": {"cella": "C197","tipo": "percentuale","attivo": true
+},
+"CrescGas2": {"cella": "C198","tipo": "percentuale","attivo": true
+},
+"CrescGas3": {"cella": "C199","tipo": "percentuale","attivo": true
+},
+"CrescGas4": {"cella": "C200","tipo": "percentuale","attivo": true
+},
+"CrescOM": {"cella": "C201","tipo": "percentuale","attivo": true
+},
+"CO2gas": {"cella": "C204","tipo": "numero","attivo": true
+},
+"SelCO2": {"cella": "C205","tipo": "elenco","attivo": true
+},
+"CreditoImm": {"cella": "C206","tipo": "si_no","attivo": true
+},
+"TepEl": {"cella": "C207","tipo": "numero","attivo": true
+},
+"FattoriCO2": {"zona": "C211:C213","tipo": "numero","attivo": true
+},
+"ElencoCO2": {"zona": "B211:B213","tipo": "testo","attivo": false
+},
+"SogliaPESgrande": {"cella": "C216","tipo": "percentuale","attivo": true
+},
+"SogliaPESpiccola": {"cella": "C217","tipo": "percentuale","attivo": true
+},
+"SogliaPiccolaKW": {"cella": "C218","tipo": "numero","attivo": true
+},
+"SogliaMicroKW": {"cella": "C219","tipo": "numero","attivo": true
+},
+"SogliaRendGlob": {"cella": "C220","tipo": "percentuale","attivo": true
+},
+"Cdefault": {"cella": "C221","tipo": "numero","attivo": true
+},
+"MetodoC": {"cella": "C222","tipo": "elenco","attivo": true
+},
+"EtaERif": {"cella": "C223","tipo": "percentuale","attivo": true
+},
+"EtaTRifAcqua": {"cella": "C224","tipo": "percentuale","attivo": true
+},
+"EtaTRifFumi": {"cella": "C225","tipo": "percentuale","attivo": true
+},
+"TepCB": {"cella": "C226","tipo": "numero","attivo": true
+},
+"MetodoK": {"cella": "C227","tipo": "elenco","attivo": true
+},
+"TabPerditeCB": {"cella": "C228","tipo": "elenco","attivo": true
+},
+"LimiteCO2CAR": {"cella": "C229","tipo": "numero","attivo": true
+},
+"RefElAnni": {"zona": "C233:C235","tipo": "intero","attivo": true
+},
+"RefElVal": {"zona": "D233:D235","tipo": "percentuale","attivo": true
+},
+"RefThAnni": {"zona": "C239:C241","tipo": "intero","attivo": true
+},
+"RefThVal": {"zona": "D239:F241","tipo": "percentuale","attivo": true
+},
+"CorrClima": {"zona": "C245:C246","tipo": "numero","attivo": true
+},
+"ZoneClima": {"zona": "B245:B246","tipo": "testo","attivo": false
+},
+"PerdUEimm": {"zona": "C250:C256","tipo": "numero","attivo": true
+},
+"PerdUEaut": {"zona": "D250:D256","tipo": "numero","attivo": true
+},
+"MappaDM": {"zona": "E250:E256","tipo": "intero","attivo": true
+},
+"ElencoTensioni": {"zona": "B250:B256","tipo": "testo","attivo": false
+},
+"PerdDMimm": {"zona": "C260:C264","tipo": "numero","attivo": true
+},
+"PerdDMaut": {"zona": "D260:D264","tipo": "numero","attivo": true
+},
+"K_da": {"zona": "C268:C272","tipo": "numero","attivo": true
+},
+"K_a": {"zona": "D268:D272","tipo": "numero","attivo": true
+},
+"K_val": {"zona": "E268:E272","tipo": "numero","attivo": true
+},
+"DomDa": {"zona": "C276:C279","tipo": "numero","attivo": true
+},
+"DomA": {"zona": "D276:D279","tipo": "numero","attivo": true
+},
+"DomAliq": {"zona": "E276:E279","tipo": "numero","attivo": true
+},
+"RegimiTab": {"zona": "C285:AL304","tipo": "elenco","attivo": true
+},
+"ElencoRegimi": {"zona": "B285:B304","tipo": "testo","attivo": false
+},
+"ElencoCategorie": {"zona": "C310:C324","tipo": "testo","attivo": true
+},
+"Prof_termico": {"zona": "C328:AU351","tipo": "numero","attivo": true
+},
+"Prof_frigo": {"zona": "C355:AU378","tipo": "numero","attivo": true
+},
+"Prof_elettrico": {"zona": "C382:AU405","tipo": "numero","attivo": true
+},
+"ElencoModelli": {"zona": "B411:B730","tipo": "testo","attivo": true
+},
+"DB_kWe": {"zona": "C411:C730","tipo": "numero","attivo": true
+},
+"DB_el50": {"zona": "D411:D730","tipo": "percentuale","attivo": true
+},
+"DB_el75": {"zona": "E411:E730","tipo": "percentuale","attivo": true
+},
+"DB_el100": {"zona": "F411:F730","tipo": "percentuale","attivo": true
+},
+"DB_th50": {"zona": "G411:G730","tipo": "percentuale","attivo": true
+},
+"DB_th75": {"zona": "H411:H730","tipo": "percentuale","attivo": true
+},
+"DB_th100": {"zona": "I411:I730","tipo": "percentuale","attivo": true
+},
+"DB_min": {"zona": "J411:J730","tipo": "percentuale","attivo": true
+},
+"DB_eurkwe": {"zona": "K411:K730","tipo": "numero","attivo": true
+},
+"DB_manut": {"zona": "L411:L730","tipo": "numero","attivo": true
+},
+"DB_orerev": {"zona": "M411:M730","tipo": "numero","attivo": true
+},
+"DB_marca": {"zona": "N411:N730","tipo": "testo","attivo": true
+},
+"DB_tec": {"zona": "O411:O730","tipo": "testo","attivo": true
+},
+"DB_fonte": {"zona": "P411:P730","tipo": "testo","attivo": true
+},
+"CoefOreRosso": {"cella": "C733","tipo": "numero","attivo": false
+},
+"CoefOreVerde": {"cella": "C734","tipo": "numero","attivo": false
+},
+"SogliaSm3KWe": {"cella": "C735","tipo": "numero","attivo": false
+},
+"MesiMinimi": {"cella": "C736","tipo": "intero","attivo": false
+},
+"QuotaEstivaMin": {"cella": "C737","tipo": "percentuale","attivo": false
+},
+"ZoccoloMinKW": {"cella": "C738","tipo": "numero","attivo": false
+},
+"QuotaImmMax": {"cella": "C739","tipo": "percentuale","attivo": false
+},
+"PodComuni": {"cella": "C740","tipo": "si_no","attivo": false
+},
+"SoloRiscaldamento": {"cella": "C741","tipo": "si_no","attivo": false
+},
+"IndiceTermMin": {"cella": "C742","tipo": "numero","attivo": false
+},
+"IndiceTermMax": {"cella": "C743","tipo": "numero","attivo": false
+},
+"QuotaDissMax": {"cella": "C744","tipo": "percentuale","attivo": false
+},
+"EtaElSistema": {"cella": "C745","tipo": "percentuale","attivo": false
+},
+"NumUnita": {"cella": "C746","tipo": "intero","attivo": false
+},
+"SpazioTecnico": {"cella": "C747","tipo": "numero","attivo": false
+},
+"CostoSpazio": {"cella": "C748","tipo": "numero","attivo": false
+},
+"EtaAlternatore": {"cella": "C749","tipo": "percentuale","attivo": false
+},
+"PotAsse": {"cella": "C750","tipo": "numero","attivo": false
+},
+"QuotaHT": {"cella": "C751","tipo": "percentuale","attivo": false
+},
+"QuotaFumi": {"cella": "C752","tipo": "percentuale","attivo": false
+},
+"QuotaLT": {"cella": "C753","tipo": "percentuale","attivo": false
+},
+"TempMandata": {"cella": "C754","tipo": "numero","attivo": false
+},
+"TempRitorno": {"cella": "C755","tipo": "numero","attivo": false
+},
+"RitornoLimite": {"cella": "C756","tipo": "numero","attivo": false
+},
+"InterSplit": {"cella": "C757","tipo": "elenco","attivo": false
+},
+"PerdReteTerm": {"cella": "C758","tipo": "percentuale","attivo": false
+},
+"StrategiaAcc": {"cella": "C759","tipo": "elenco","attivo": false
+},
+"PotAusiliari": {"cella": "C760","tipo": "numero","attivo": false
+},
+"TorreEl": {"cella": "C761","tipo": "numero","attivo": false
+},
+"TorreAcqua": {"cella": "C762","tipo": "numero","attivo": false
+},
+"PrezzoAcqua": {"cella": "C763","tipo": "numero","attivo": false
+},
+"ManutAss": {"cella": "C764","tipo": "numero","attivo": false
+},
+"TempMinAss": {"cella": "C765","tipo": "numero","attivo": false
+},
+"CaricoMinAss": {"cella": "C766","tipo": "percentuale","attivo": false
+},
+"PrioritaAss": {"cella": "C767","tipo": "elenco","attivo": false
+},
+"CostoOfficina": {"cella": "C768","tipo": "numero","attivo": false
+},
+"CostoPresidio": {"cella": "C769","tipo": "numero","attivo": false
+},
+"InvConnessione": {"cella": "C770","tipo": "numero","attivo": false
+},
+"InvPratiche": {"cella": "C771","tipo": "numero","attivo": false
+},
+"InvMisuratori": {"cella": "C772","tipo": "numero","attivo": false
+},
+"CostoRiserva": {"cella": "C773","tipo": "numero","attivo": false
+},
+"DispCHP": {"cella": "C774","tipo": "percentuale","attivo": false
+},
+"AnnoStop": {"cella": "C775","tipo": "intero","attivo": false
+},
+"OreFatte": {"cella": "C776","tipo": "numero","attivo": false
+},
+"AnniTEEres": {"cella": "C777","tipo": "intero","attivo": false
+},
+"OreStack": {"cella": "C778","tipo": "numero","attivo": false
+},
+"OreManut": {"cella": "C779","tipo": "numero","attivo": false
+},
+"LimImmissione": {"cella": "C780","tipo": "numero","attivo": false
+},
+"SensEl": {"cella": "C781","tipo": "percentuale","attivo": false
+},
+"SensGas": {"cella": "C782","tipo": "percentuale","attivo": false
+},
+"CatFiscale": {"cella": "C783","tipo": "elenco","attivo": false
+},
+"ProduttoreTerzo": {"cella": "C784","tipo": "elenco","attivo": false
+},
+"RitornoMax": {"cella": "C785","tipo": "numero","attivo": false
+},
+"PrezzoCO2": {"cella": "C786","tipo": "numero","attivo": false
+},
+"AnnoCO2": {"cella": "C787","tipo": "intero","attivo": false
+},
+"PrezzoCalore": {"cella": "C788","tipo": "numero","attivo": false
+},
+"QuotaDetrazione": {"cella": "C789","tipo": "percentuale","attivo": false
+},
+"FinQuota": {"cella": "C790","tipo": "percentuale","attivo": false
+},
+"FinTasso": {"cella": "C791","tipo": "percentuale","attivo": false
+},
+"FinAnni": {"cella": "C792","tipo": "intero","attivo": false
+},
+"EtaCaldaieCHP": {"cella": "C793","tipo": "percentuale","attivo": false
+},
+"FattRealeTh": {"cella": "C794","tipo": "numero","attivo": false
+},
+"FattRealeEl": {"cella": "C795","tipo": "numero","attivo": false
+},
+"Regione": {"cella": "C796","tipo": "testo","attivo": false
+},
+"SupCoperta": {"cella": "C797","tipo": "numero","attivo": false
+},
+"TipoIntervento": {"cella": "C798","tipo": "elenco","attivo": false
+},
+"DataTitolo": {"cella": "C799","tipo": "data","attivo": false
+},
+"QuotaReteCHP": {"cella": "C800","tipo": "percentuale","attivo": false
+},
+"GasGiorno": {"zona": "C808:C1173","tipo": "serie","attivo": true
+},
+"GradiGiorno": {"zona": "D808:D1173","tipo": "serie","attivo": true
+},
+"ElMis": {"zona": "C1177:C9960","tipo": "serie","attivo": true
+},
+"ReattivaMis": {"zona": "D1177:D9960","tipo": "serie","attivo": true
+},
+"GasOrarioMis": {"zona": "E1177:E9960","tipo": "serie","attivo": true
+},
+"FrigoMis": {"zona": "F1177:F9960","tipo": "serie","attivo": true
+}
+},
+"piano": {
+"E2": {"motivo": "link","dati": [
+"PotCaldaie"]
+},
+"U1": {"motivo": "link","dati": [
+"PercTaglia"]
+},
+"U2": {"motivo": "link","dati": [
+"SogliaTaglia"]
+},
+"K2": {"motivo": "link","dati": [
+"MaggTaglia"]
+},
+"S2": {"motivo": "link","dati": [
+"MoltTh"]
+},
+"T2": {"motivo": "link","dati": [
+"MoltEl"]
+},
+"A3": {"motivo": "link","dati": [
+"ModelloScelto"]
+},
+"E3": {"motivo": "v5"
+},
+"G3": {"motivo": "v5"
+},
+"I3": {"motivo": "link","dati": [
+"PotAss"]
+},
+"L3": {"motivo": "link","dati": [
+"PotRecBT"]
+},
+"I4": {"motivo": "link","dati": [
+"COPass"]
+},
+"L4": {"motivo": "link","dati": [
+"QuotaRecBT"]
+},
+"I5": {"motivo": "e2: ora è un risultato della simulazione oraria"
+},
+"I6": {"motivo": "link","dati": [
+"PrezzoAcqua",
+"PrezzoAcqua"]
+},
+"V3": {"motivo": "e13: ore medie vere della fascia"
+},
+"W3": {"motivo": "e13: ore medie vere della fascia"
+},
+"X3": {"motivo": "e13: ore medie vere della fascia"
+},
+"T4": {"motivo": "link","dati": [
+"CatTermico"]
+},
+"T5": {"motivo": "link","dati": [
+"CatFrigo"]
+},
+"T6": {"motivo": "link","dati": [
+"CatElettrico"]
+},
+"U4": {"motivo": "OFFSET/HLOOKUP → MATCH"
+},
+"U5": {"motivo": "OFFSET/HLOOKUP → MATCH"
+},
+"U6": {"motivo": "OFFSET/HLOOKUP → MATCH"
+},
+"C4": {"motivo": "e12: carico interpolato"
+},
+"C5": {"motivo": "e12"
+},
+"C6": {"motivo": "e12"
+},
+"E4": {"motivo": "v5"
+},
+"G4": {"motivo": "v5"
+},
+"E5": {"motivo": "v5"
+},
+"G5": {"motivo": "v5"
+},
+"E6": {"motivo": "v5"
+},
+"G6": {"motivo": "v5"
+},
+"K4": {"motivo": "e14"
+},
+"K5": {"motivo": "e14"
+},
+"K6": {"motivo": "e14"
+},
+"K7": {"motivo": "e14"
+},
+"A7": {"motivo": "link","dati": [
+"UsaPers",
+"RegimeScelto"]
+},
+"E7": {"motivo": "OFFSET/VLOOKUP → INDEX"
+},
+"H8": {"motivo": "e11"
+},
+"AS2": {"motivo": "e11"
+},
+"A10": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C10": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D10": {"motivo": "e14"
+},
+"E10": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F10": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G10": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H10": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I10": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J10": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L10": {"motivo": "e1, v5: calore utile"
+},
+"M10": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N10": {"motivo": "e2"
+},
+"O10": {"motivo": "OFFSET → INDEX"
+},
+"P10": {"motivo": "OFFSET → INDEX"
+},
+"Q10": {"motivo": "OFFSET → INDEX"
+},
+"S10": {"motivo": "v5"
+},
+"T10": {"motivo": "v5"
+},
+"V10": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W10": {"motivo": "e6"
+},
+"X10": {"motivo": "e6"
+},
+"V27": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W27": {"motivo": "e14: righe fino a 8787"
+},
+"X27": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V44": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W44": {"motivo": "e14: righe fino a 8787"
+},
+"X44": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V61": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W61": {"motivo": "e14: righe fino a 8787"
+},
+"X61": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A11": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C11": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D11": {"motivo": "e14"
+},
+"E11": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F11": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G11": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H11": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I11": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J11": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L11": {"motivo": "e1, v5: calore utile"
+},
+"M11": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N11": {"motivo": "e2"
+},
+"O11": {"motivo": "OFFSET → INDEX"
+},
+"P11": {"motivo": "OFFSET → INDEX"
+},
+"Q11": {"motivo": "OFFSET → INDEX"
+},
+"S11": {"motivo": "v5"
+},
+"T11": {"motivo": "v5"
+},
+"V11": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W11": {"motivo": "e6"
+},
+"X11": {"motivo": "e6"
+},
+"V28": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W28": {"motivo": "e14: righe fino a 8787"
+},
+"X28": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V45": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W45": {"motivo": "e14: righe fino a 8787"
+},
+"X45": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V62": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W62": {"motivo": "e14: righe fino a 8787"
+},
+"X62": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A12": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C12": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D12": {"motivo": "e14"
+},
+"E12": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F12": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G12": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H12": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I12": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J12": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L12": {"motivo": "e1, v5: calore utile"
+},
+"M12": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N12": {"motivo": "e2"
+},
+"O12": {"motivo": "OFFSET → INDEX"
+},
+"P12": {"motivo": "OFFSET → INDEX"
+},
+"Q12": {"motivo": "OFFSET → INDEX"
+},
+"S12": {"motivo": "v5"
+},
+"T12": {"motivo": "v5"
+},
+"V12": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W12": {"motivo": "e6"
+},
+"X12": {"motivo": "e6"
+},
+"V29": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W29": {"motivo": "e14: righe fino a 8787"
+},
+"X29": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V46": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W46": {"motivo": "e14: righe fino a 8787"
+},
+"X46": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V63": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W63": {"motivo": "e14: righe fino a 8787"
+},
+"X63": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A13": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C13": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D13": {"motivo": "e14"
+},
+"E13": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F13": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G13": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H13": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I13": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J13": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L13": {"motivo": "e1, v5: calore utile"
+},
+"M13": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N13": {"motivo": "e2"
+},
+"O13": {"motivo": "OFFSET → INDEX"
+},
+"P13": {"motivo": "OFFSET → INDEX"
+},
+"Q13": {"motivo": "OFFSET → INDEX"
+},
+"S13": {"motivo": "v5"
+},
+"T13": {"motivo": "v5"
+},
+"V13": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W13": {"motivo": "e6"
+},
+"X13": {"motivo": "e6"
+},
+"V30": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W30": {"motivo": "e14: righe fino a 8787"
+},
+"X30": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V47": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W47": {"motivo": "e14: righe fino a 8787"
+},
+"X47": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V64": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W64": {"motivo": "e14: righe fino a 8787"
+},
+"X64": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A14": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C14": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D14": {"motivo": "e14"
+},
+"E14": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F14": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G14": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H14": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I14": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J14": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L14": {"motivo": "e1, v5: calore utile"
+},
+"M14": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N14": {"motivo": "e2"
+},
+"O14": {"motivo": "OFFSET → INDEX"
+},
+"P14": {"motivo": "OFFSET → INDEX"
+},
+"Q14": {"motivo": "OFFSET → INDEX"
+},
+"S14": {"motivo": "v5"
+},
+"T14": {"motivo": "v5"
+},
+"V14": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W14": {"motivo": "e6"
+},
+"X14": {"motivo": "e6"
+},
+"V31": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W31": {"motivo": "e14: righe fino a 8787"
+},
+"X31": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V48": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W48": {"motivo": "e14: righe fino a 8787"
+},
+"X48": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V65": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W65": {"motivo": "e14: righe fino a 8787"
+},
+"X65": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A15": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C15": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D15": {"motivo": "e14"
+},
+"E15": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F15": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G15": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H15": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I15": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J15": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L15": {"motivo": "e1, v5: calore utile"
+},
+"M15": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N15": {"motivo": "e2"
+},
+"O15": {"motivo": "OFFSET → INDEX"
+},
+"P15": {"motivo": "OFFSET → INDEX"
+},
+"Q15": {"motivo": "OFFSET → INDEX"
+},
+"S15": {"motivo": "v5"
+},
+"T15": {"motivo": "v5"
+},
+"V15": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W15": {"motivo": "e6"
+},
+"X15": {"motivo": "e6"
+},
+"V32": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W32": {"motivo": "e14: righe fino a 8787"
+},
+"X32": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V49": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W49": {"motivo": "e14: righe fino a 8787"
+},
+"X49": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V66": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W66": {"motivo": "e14: righe fino a 8787"
+},
+"X66": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A16": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C16": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D16": {"motivo": "e14"
+},
+"E16": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F16": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G16": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H16": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I16": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J16": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L16": {"motivo": "e1, v5: calore utile"
+},
+"M16": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N16": {"motivo": "e2"
+},
+"O16": {"motivo": "OFFSET → INDEX"
+},
+"P16": {"motivo": "OFFSET → INDEX"
+},
+"Q16": {"motivo": "OFFSET → INDEX"
+},
+"S16": {"motivo": "v5"
+},
+"T16": {"motivo": "v5"
+},
+"V16": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W16": {"motivo": "e6"
+},
+"X16": {"motivo": "e6"
+},
+"V33": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W33": {"motivo": "e14: righe fino a 8787"
+},
+"X33": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V50": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W50": {"motivo": "e14: righe fino a 8787"
+},
+"X50": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V67": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W67": {"motivo": "e14: righe fino a 8787"
+},
+"X67": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A17": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C17": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D17": {"motivo": "e14"
+},
+"E17": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F17": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G17": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H17": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I17": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J17": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L17": {"motivo": "e1, v5: calore utile"
+},
+"M17": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N17": {"motivo": "e2"
+},
+"O17": {"motivo": "OFFSET → INDEX"
+},
+"P17": {"motivo": "OFFSET → INDEX"
+},
+"Q17": {"motivo": "OFFSET → INDEX"
+},
+"S17": {"motivo": "v5"
+},
+"T17": {"motivo": "v5"
+},
+"V17": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W17": {"motivo": "e6"
+},
+"X17": {"motivo": "e6"
+},
+"V34": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W34": {"motivo": "e14: righe fino a 8787"
+},
+"X34": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V51": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W51": {"motivo": "e14: righe fino a 8787"
+},
+"X51": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V68": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W68": {"motivo": "e14: righe fino a 8787"
+},
+"X68": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A18": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C18": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D18": {"motivo": "e14"
+},
+"E18": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F18": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G18": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H18": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I18": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J18": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L18": {"motivo": "e1, v5: calore utile"
+},
+"M18": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N18": {"motivo": "e2"
+},
+"O18": {"motivo": "OFFSET → INDEX"
+},
+"P18": {"motivo": "OFFSET → INDEX"
+},
+"Q18": {"motivo": "OFFSET → INDEX"
+},
+"S18": {"motivo": "v5"
+},
+"T18": {"motivo": "v5"
+},
+"V18": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W18": {"motivo": "e6"
+},
+"X18": {"motivo": "e6"
+},
+"V35": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W35": {"motivo": "e14: righe fino a 8787"
+},
+"X35": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V52": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W52": {"motivo": "e14: righe fino a 8787"
+},
+"X52": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V69": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W69": {"motivo": "e14: righe fino a 8787"
+},
+"X69": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A19": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C19": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D19": {"motivo": "e14"
+},
+"E19": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F19": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G19": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H19": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I19": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J19": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L19": {"motivo": "e1, v5: calore utile"
+},
+"M19": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N19": {"motivo": "e2"
+},
+"O19": {"motivo": "OFFSET → INDEX"
+},
+"P19": {"motivo": "OFFSET → INDEX"
+},
+"Q19": {"motivo": "OFFSET → INDEX"
+},
+"S19": {"motivo": "v5"
+},
+"T19": {"motivo": "v5"
+},
+"V19": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W19": {"motivo": "e6"
+},
+"X19": {"motivo": "e6"
+},
+"V36": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W36": {"motivo": "e14: righe fino a 8787"
+},
+"X36": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V53": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W53": {"motivo": "e14: righe fino a 8787"
+},
+"X53": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V70": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W70": {"motivo": "e14: righe fino a 8787"
+},
+"X70": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A20": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C20": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D20": {"motivo": "e14"
+},
+"E20": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F20": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G20": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H20": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I20": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J20": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L20": {"motivo": "e1, v5: calore utile"
+},
+"M20": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N20": {"motivo": "e2"
+},
+"O20": {"motivo": "OFFSET → INDEX"
+},
+"P20": {"motivo": "OFFSET → INDEX"
+},
+"Q20": {"motivo": "OFFSET → INDEX"
+},
+"S20": {"motivo": "v5"
+},
+"T20": {"motivo": "v5"
+},
+"V20": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W20": {"motivo": "e6"
+},
+"X20": {"motivo": "e6"
+},
+"V37": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W37": {"motivo": "e14: righe fino a 8787"
+},
+"X37": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V54": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W54": {"motivo": "e14: righe fino a 8787"
+},
+"X54": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V71": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W71": {"motivo": "e14: righe fino a 8787"
+},
+"X71": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"A21": {"motivo": "link: mesi con richiesta di freddo"
+},
+"C21": {"motivo": "link","dati": [
+"FermoOre"]
+},
+"D21": {"motivo": "e14"
+},
+"E21": {"motivo": "v5: il fermo è già nelle ore"
+},
+"F21": {"motivo": "v5: il fermo è già nelle ore"
+},
+"G21": {"motivo": "v5: il fermo è già nelle ore"
+},
+"H21": {"motivo": "v5: il fermo è già nelle ore"
+},
+"I21": {"motivo": "v5: il fermo è già nelle ore"
+},
+"J21": {"motivo": "v5: il fermo è già nelle ore"
+},
+"L21": {"motivo": "e1, v5: calore utile"
+},
+"M21": {"motivo": "e2: assorbitore ora per ora sul calore in eccesso"
+},
+"N21": {"motivo": "e2"
+},
+"O21": {"motivo": "OFFSET → INDEX"
+},
+"P21": {"motivo": "OFFSET → INDEX"
+},
+"Q21": {"motivo": "OFFSET → INDEX"
+},
+"S21": {"motivo": "v5"
+},
+"T21": {"motivo": "v5"
+},
+"V21": {"motivo": "link","dati": [
+"GasFattM"]
+},
+"W21": {"motivo": "e6"
+},
+"X21": {"motivo": "e6"
+},
+"V38": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W38": {"motivo": "e14: righe fino a 8787"
+},
+"X38": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V55": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W55": {"motivo": "e14: righe fino a 8787"
+},
+"X55": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"V72": {"motivo": "link","dati": [
+"ElFattMF"]
+},
+"W72": {"motivo": "e14: righe fino a 8787"
+},
+"X72": {"motivo": "e13: atteso 0 senza curva misurata"
+},
+"X22": {"motivo": "e6"
+},
+"X39": {"motivo": "e13"
+},
+"X56": {"motivo": "e13"
+},
+"X73": {"motivo": "e13"
+},
+"E23": {"motivo": "link","dati": [
+"PGcald"]
+},
+"F23": {"motivo": "link","dati": [
+"PrezzoAcqF"]
+},
+"F24": {"motivo": "link","dati": [
+"PrezzoCesF"]
+},
+"G23": {"motivo": "link","dati": [
+"PrezzoAcqF"]
+},
+"G24": {"motivo": "link","dati": [
+"PrezzoCesF"]
+},
+"H23": {"motivo": "link","dati": [
+"PrezzoAcqF"]
+},
+"H24": {"motivo": "link","dati": [
+"PrezzoCesF"]
+},
+"E24": {"motivo": "protezione da zero"
+},
+"J23": {"motivo": "protezione da zero"
+},
+"L23": {"motivo": "e1; E32 è combustibile, quindi × rendimento"
+},
+"J24": {"motivo": "e14"
+},
+"L24": {"motivo": "protezione da zero"
+},
+"E25": {"motivo": "e2: calore alle utenze, senza quello all'assorbitore"
+},
+"H25": {"motivo": "e11"
+},
+"C26": {"motivo": "link","dati": [
+"CopGhiaccio"]
+},
+"G26": {"motivo": "link","dati": [
+"FrigKg"]
+},
+"E26": {"motivo": "protezione"
+},
+"O26": {"motivo": "e16"
+},
+"E28": {"motivo": "link","dati": [
+"CO2gas"]
+},
+"G28": {"motivo": "link (fattore scelto in Dati)"
+},
+"I28": {"motivo": "link","dati": [
+"SC"]
+},
+"L29": {"motivo": "link","dati": [
+"PCI"]
+},
+"E30": {"motivo": "link","dati": [
+"ZonaDPR412"]
+},
+"G30": {"motivo": "link","dati": [
+"AccGasTh",
+"AddizReg"]
+},
+"I30": {"motivo": "link","dati": [
+"AccEl1"]
+},
+"L30": {"motivo": "link","dati": [
+"PrezzoTEE"]
+},
+"E31": {"motivo": "link","dati": [
+"EtaCaldaie"]
+},
+"I31": {"motivo": "link","dati": [
+"EERfrigo"]
+},
+"E32": {"motivo": "e6: W22 ora è il gas vero"
+},
+"G32": {"motivo": "uguale a (W39+W56+W73)/1000"
+},
+"I32": {"motivo": "e6, e7: gas con accisa e IVA"
+},
+"L32": {"motivo": "v5: con accisa e IVA"
+},
+"I33": {"motivo": "e2"
+},
+"E34": {"motivo": "v5"
+},
+"G34": {"motivo": "e11"
+},
+"E35": {"motivo": "v5: gas come per uso termico; lo sconto è in E37"
+},
+"G35": {"motivo": "link (contratto o modello)"
+},
+"H35": {"motivo": "e8: è un costo per kWh prodotto"
+},
+"I35": {"motivo": "e8"
+},
+"E36": {"motivo": "link","dati": [
+"OlioKg"]
+},
+"G36": {"motivo": "link","dati": [
+"OlioPrezzo"]
+},
+"I36": {"motivo": "v5"
+},
+"E37": {"motivo": "e7: accisa e IVA ridotte solo sul gas per l'elettricità"
+},
+"G37": {"motivo": "e11"
+},
+"I37": {"motivo": "v5"
+},
+"G38": {"motivo": "link","dati": [
+"RappDissip"]
+},
+"L38": {"motivo": "v5: al prezzo dell'ora"
+},
+"G40": {"motivo": "v5: risparmio secondo il DM 5/9/2011"
+},
+"H40": {"motivo": "la delibera 42/02 è superata"
+},
+"I40": {"motivo": "v5"
+},
+"L40": {"motivo": "v5"
+},
+"E41": {"motivo": "link","dati": [
+"Tasso"]
+},
+"G41": {"motivo": "link","dati": [
+"Durata"]
+},
+"E42": {"motivo": "link (investimento di Dati, con IVA se non detraibile)"
+},
+"G42": {"motivo": "e3: E40 negativo = risparmio"
+},
+"I42": {"motivo": "v5: tutti gli anni della durata"
+},
+"L42": {"motivo": "protezione da zero"
+},
+"M42": {"motivo": "indicatore nuovo in celle libere"
+},
+"N42": {"motivo": "indicatore nuovo in celle libere"
+},
+"C43": {"motivo": "link (tensione di Dati)"
+},
+"E44": {"motivo": "protezione da zero"
+},
+"G44": {"motivo": "e1"
+},
+"I44": {"motivo": "e1"
+},
+"E46": {"motivo": "link","dati": [
+"Combustibile"]
+},
+"I46": {"motivo": "link","dati": [
+"TipoRecupero"]
+},
+"N46": {"motivo": "link","dati": [
+"ZonaClima"]
+},
+"E47": {"motivo": "v5"
+},
+"I47": {"motivo": "v5: K per quote di potenza"
+},
+"M47": {"motivo": "v5: con quota CHP e perdite di rete"
+},
+"E48": {"motivo": "v5"
+},
+"F48": {"motivo": "v5: soglia per taglia"
+},
+"I48": {"motivo": "v5"
+},
+"M48": {"motivo": "v5"
+},
+"A50": {"motivo": "segnaposto"
+},
+"C55": {"motivo": "link","dati": [
+"Combustibile"]
+},
+"C59": {"motivo": "link","dati": [
+"Combustibile"]
+},
+"J54": {"motivo": "link","dati": [
+"TepEl"]
+},
+"J55": {"motivo": "link","dati": [
+"TepCB"]
+},
+"E61": {"motivo": "PCI di Dati in kcal"
+},
+"E65": {"motivo": "certificati verdi: non esistono più"
+},
+"E67": {"motivo": "come v4"
+},
+"E82": {"motivo": "e14"
+},
+"F82": {"motivo": "e14"
+},
+"E97": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F97": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G97": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E112": {"motivo": "protezione da zero"
+},
+"F112": {"motivo": "protezione da zero"
+},
+"G112": {"motivo": "protezione da zero"
+},
+"E126": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F126": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G126": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E83": {"motivo": "e14"
+},
+"F83": {"motivo": "e14"
+},
+"E98": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F98": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G98": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E113": {"motivo": "protezione da zero"
+},
+"F113": {"motivo": "protezione da zero"
+},
+"G113": {"motivo": "protezione da zero"
+},
+"E127": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F127": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G127": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E84": {"motivo": "e14"
+},
+"F84": {"motivo": "e14"
+},
+"E99": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F99": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G99": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E114": {"motivo": "protezione da zero"
+},
+"F114": {"motivo": "protezione da zero"
+},
+"G114": {"motivo": "protezione da zero"
+},
+"E128": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F128": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G128": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E85": {"motivo": "e14"
+},
+"F85": {"motivo": "e14"
+},
+"E100": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F100": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G100": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E115": {"motivo": "protezione da zero"
+},
+"F115": {"motivo": "protezione da zero"
+},
+"G115": {"motivo": "protezione da zero"
+},
+"E129": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F129": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G129": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E86": {"motivo": "e14"
+},
+"F86": {"motivo": "e14"
+},
+"E101": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F101": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G101": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E116": {"motivo": "protezione da zero"
+},
+"F116": {"motivo": "protezione da zero"
+},
+"G116": {"motivo": "protezione da zero"
+},
+"E130": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F130": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G130": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E87": {"motivo": "e14"
+},
+"F87": {"motivo": "e14"
+},
+"E102": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F102": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G102": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E117": {"motivo": "protezione da zero"
+},
+"F117": {"motivo": "protezione da zero"
+},
+"G117": {"motivo": "protezione da zero"
+},
+"E131": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F131": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G131": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E88": {"motivo": "e14"
+},
+"F88": {"motivo": "e14"
+},
+"E103": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F103": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G103": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E118": {"motivo": "protezione da zero"
+},
+"F118": {"motivo": "protezione da zero"
+},
+"G118": {"motivo": "protezione da zero"
+},
+"E132": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F132": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G132": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E89": {"motivo": "e14"
+},
+"F89": {"motivo": "e14"
+},
+"E104": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F104": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G104": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E119": {"motivo": "protezione da zero"
+},
+"F119": {"motivo": "protezione da zero"
+},
+"G119": {"motivo": "protezione da zero"
+},
+"E133": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F133": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G133": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E90": {"motivo": "e14"
+},
+"F90": {"motivo": "e14"
+},
+"E105": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F105": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G105": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E120": {"motivo": "protezione da zero"
+},
+"F120": {"motivo": "protezione da zero"
+},
+"G120": {"motivo": "protezione da zero"
+},
+"E134": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F134": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G134": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E91": {"motivo": "e14"
+},
+"F91": {"motivo": "e14"
+},
+"E106": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F106": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G106": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E121": {"motivo": "protezione da zero"
+},
+"F121": {"motivo": "protezione da zero"
+},
+"G121": {"motivo": "protezione da zero"
+},
+"E135": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F135": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G135": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E92": {"motivo": "e14"
+},
+"F92": {"motivo": "e14"
+},
+"E107": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F107": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G107": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E122": {"motivo": "protezione da zero"
+},
+"F122": {"motivo": "protezione da zero"
+},
+"G122": {"motivo": "protezione da zero"
+},
+"E136": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F136": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G136": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"E93": {"motivo": "e14"
+},
+"F93": {"motivo": "e14"
+},
+"E108": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"F108": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"G108": {"motivo": "e13: ore vere della fascia nel mese"
+},
+"E123": {"motivo": "protezione da zero"
+},
+"F123": {"motivo": "protezione da zero"
+},
+"G123": {"motivo": "protezione da zero"
+},
+"E137": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"F137": {"motivo": "dalla simulazione oraria, non dalle medie"
+},
+"G137": {"motivo": "stessa base (ore del mese) per le tre curve"
+},
+"B84": {"motivo": "e15"
+},
+"B87": {"motivo": "e15"
+},
+"B90": {"motivo": "e15"
+},
+"B93": {"motivo": "e15"
+},
+"B99": {"motivo": "e15; tutte dai calcolati"
+},
+"B100": {"motivo": "e15; tutte dai calcolati"
+},
+"B101": {"motivo": "e15; tutte dai calcolati"
+},
+"B104": {"motivo": "e15"
+},
+"B106": {"motivo": "e15"
+},
+"B108": {"motivo": "e15"
+},
+"B114": {"motivo": "e15"
+},
+"B115": {"motivo": "e15"
+},
+"B118": {"motivo": "e15"
+},
+"B119": {"motivo": "e15"
+},
+"B120": {"motivo": "e15"
+},
+"B123": {"motivo": "e15"
+},
+"B129": {"motivo": "e15"
+},
+"B130": {"motivo": "e15"
+},
+"B131": {"motivo": "e15"
+},
+"B134": {"motivo": "e15"
+},
+"B137": {"motivo": "e15"
+},
+"E143": {"motivo": "il v4 dimenticava manutenzione, olio e ventilatori: E143+F143 non dava G143"
+},
+"G145": {"motivo": "protezione da zero"
+},
+"E147": {"motivo": "v5"
+},
+"F147": {"motivo": "v5"
+},
+"E148": {"motivo": "v5"
+},
+"F148": {"motivo": "v5"
+},
+"G150": {"motivo": "protezione da zero"
+},
+"E152": {"motivo": "v5"
+},
+"F152": {"motivo": "v5"
+},
+"E153": {"motivo": "v5"
+},
+"F153": {"motivo": "v5"
+},
+"G155": {"motivo": "protezione da zero"
+},
+"V165": {"motivo": "OFFSET → INDEX"
+},
+"W165": {"motivo": "OFFSET → INDEX"
+},
+"X165": {"motivo": "OFFSET → INDEX"
+},
+"V166": {"motivo": "OFFSET → INDEX"
+},
+"W166": {"motivo": "OFFSET → INDEX"
+},
+"X166": {"motivo": "OFFSET → INDEX"
+},
+"V167": {"motivo": "OFFSET → INDEX"
+},
+"W167": {"motivo": "OFFSET → INDEX"
+},
+"X167": {"motivo": "OFFSET → INDEX"
+},
+"V168": {"motivo": "OFFSET → INDEX"
+},
+"W168": {"motivo": "OFFSET → INDEX"
+},
+"X168": {"motivo": "OFFSET → INDEX"
+},
+"V169": {"motivo": "OFFSET → INDEX"
+},
+"W169": {"motivo": "OFFSET → INDEX"
+},
+"X169": {"motivo": "OFFSET → INDEX"
+},
+"V170": {"motivo": "OFFSET → INDEX"
+},
+"W170": {"motivo": "OFFSET → INDEX"
+},
+"X170": {"motivo": "OFFSET → INDEX"
+},
+"V171": {"motivo": "OFFSET → INDEX"
+},
+"W171": {"motivo": "OFFSET → INDEX"
+},
+"X171": {"motivo": "OFFSET → INDEX"
+},
+"V172": {"motivo": "OFFSET → INDEX"
+},
+"W172": {"motivo": "OFFSET → INDEX"
+},
+"X172": {"motivo": "OFFSET → INDEX"
+},
+"V173": {"motivo": "OFFSET → INDEX"
+},
+"W173": {"motivo": "OFFSET → INDEX"
+},
+"X173": {"motivo": "OFFSET → INDEX"
+},
+"V174": {"motivo": "OFFSET → INDEX"
+},
+"W174": {"motivo": "OFFSET → INDEX"
+},
+"X174": {"motivo": "OFFSET → INDEX"
+},
+"V175": {"motivo": "OFFSET → INDEX"
+},
+"W175": {"motivo": "OFFSET → INDEX"
+},
+"X175": {"motivo": "OFFSET → INDEX"
+},
+"V176": {"motivo": "OFFSET → INDEX"
+},
+"W176": {"motivo": "OFFSET → INDEX"
+},
+"X176": {"motivo": "OFFSET → INDEX"
+},
+"V177": {"motivo": "OFFSET → INDEX"
+},
+"W177": {"motivo": "OFFSET → INDEX"
+},
+"X177": {"motivo": "OFFSET → INDEX"
+},
+"V178": {"motivo": "OFFSET → INDEX"
+},
+"W178": {"motivo": "OFFSET → INDEX"
+},
+"X178": {"motivo": "OFFSET → INDEX"
+},
+"V179": {"motivo": "OFFSET → INDEX"
+},
+"W179": {"motivo": "OFFSET → INDEX"
+},
+"X179": {"motivo": "OFFSET → INDEX"
+},
+"V180": {"motivo": "OFFSET → INDEX"
+},
+"W180": {"motivo": "OFFSET → INDEX"
+},
+"X180": {"motivo": "OFFSET → INDEX"
+},
+"V181": {"motivo": "OFFSET → INDEX"
+},
+"W181": {"motivo": "OFFSET → INDEX"
+},
+"X181": {"motivo": "OFFSET → INDEX"
+},
+"V182": {"motivo": "OFFSET → INDEX"
+},
+"W182": {"motivo": "OFFSET → INDEX"
+},
+"X182": {"motivo": "OFFSET → INDEX"
+},
+"V183": {"motivo": "OFFSET → INDEX"
+},
+"W183": {"motivo": "OFFSET → INDEX"
+},
+"X183": {"motivo": "OFFSET → INDEX"
+},
+"V184": {"motivo": "OFFSET → INDEX"
+},
+"W184": {"motivo": "OFFSET → INDEX"
+},
+"X184": {"motivo": "OFFSET → INDEX"
+},
+"V185": {"motivo": "OFFSET → INDEX"
+},
+"W185": {"motivo": "OFFSET → INDEX"
+},
+"X185": {"motivo": "OFFSET → INDEX"
+},
+"V186": {"motivo": "OFFSET → INDEX"
+},
+"W186": {"motivo": "OFFSET → INDEX"
+},
+"X186": {"motivo": "OFFSET → INDEX"
+},
+"V187": {"motivo": "OFFSET → INDEX"
+},
+"W187": {"motivo": "OFFSET → INDEX"
+},
+"X187": {"motivo": "OFFSET → INDEX"
+},
+"V188": {"motivo": "OFFSET → INDEX"
+},
+"W188": {"motivo": "OFFSET → INDEX"
+},
+"X188": {"motivo": "OFFSET → INDEX"
+},
+"C171": {"motivo": "e16"
+},
+"C172": {"motivo": "e16"
+},
+"E172": {"motivo": "costo di catalogo del modello, al posto di 1.200 €/kWe fissi"
+},
+"E173": {"motivo": "v5: ore vere"
+},
+"F173": {"motivo": "e14"
+},
+"E174": {"motivo": "link","dati": [
+"VitaOre"]
+},
+"F174": {"motivo": "v5"
+},
+"C176": {"motivo": "link","dati": [
+"RevPerc"]
+},
+"E176": {"motivo": "e9, v5: quota dell'investimento"
+},
+"C177": {"motivo": "v5: ore tra revisioni del modello"
+},
+"F177": {"motivo": "protezione da zero"
+},
+"B180": {"motivo": "la cella AB4 ora è una formula"
+},
+"B182": {"motivo": "la cella AM4 ora è una formula"
+},
+"J185": {"motivo": "link","dati": [
+"Tasso"]
+},
+"J186": {"motivo": "link","dati": [
+"CrescEl"]
+},
+"J187": {"motivo": "link","dati": [
+"CrescGas"]
+},
+"L185": {"motivo": "link","dati": [
+"Tasso2"]
+},
+"L186": {"motivo": "link","dati": [
+"CrescEl2"]
+},
+"L187": {"motivo": "link","dati": [
+"CrescGas2"]
+},
+"M185": {"motivo": "link","dati": [
+"Tasso3"]
+},
+"M186": {"motivo": "link","dati": [
+"CrescEl3"]
+},
+"M187": {"motivo": "link","dati": [
+"CrescGas3"]
+},
+"N185": {"motivo": "link","dati": [
+"Tasso4"]
+},
+"N186": {"motivo": "link","dati": [
+"CrescEl4"]
+},
+"N187": {"motivo": "link","dati": [
+"CrescGas4"]
+},
+"J189": {"motivo": "nome dello scenario"
+},
+"K189": {"motivo": "e10"
+},
+"L189": {"motivo": "nome dello scenario"
+},
+"M189": {"motivo": "nome dello scenario"
+},
+"N189": {"motivo": "nome dello scenario"
+},
+"K190": {"motivo": "e10"
+},
+"J191": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K191": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L191": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M191": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N191": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J192": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K192": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L192": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M192": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N192": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J193": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K193": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L193": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M193": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N193": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J194": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K194": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L194": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M194": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N194": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J195": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K195": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L195": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M195": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N195": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J196": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K196": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L196": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M196": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N196": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J197": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K197": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L197": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M197": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N197": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J198": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K198": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L198": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M198": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N198": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J199": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K199": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L199": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M199": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N199": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J200": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K200": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L200": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M200": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N200": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J201": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K201": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L201": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M201": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N201": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J202": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K202": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L202": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M202": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N202": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J203": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K203": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L203": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M203": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N203": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J204": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K204": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L204": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M204": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N204": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J205": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K205": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L205": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M205": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N205": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J206": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K206": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L206": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M206": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N206": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J207": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K207": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L207": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M207": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N207": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J208": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K208": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L208": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M208": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N208": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J209": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K209": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L209": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M209": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N209": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J210": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K210": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L210": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M210": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N210": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J211": {"motivo": "e9: revisione attualizzata; e10"
+},
+"K211": {"motivo": "e10: flusso base non attualizzato (colonna nascosta)"
+},
+"L211": {"motivo": "e9: revisione attualizzata; e10"
+},
+"M211": {"motivo": "e9: revisione attualizzata; e10"
+},
+"N211": {"motivo": "e9: revisione attualizzata; e10"
+},
+"J32": {"motivo": "e16"
+},
+"M32": {"motivo": "e16"
+},
+"O32": {"motivo": "e16"
+},
+"F34": {"motivo": "e16"
+},
+"H34": {"motivo": "e16"
+},
+"J34": {"motivo": "e16"
+},
+"M34": {"motivo": "e16"
+},
+"O34": {"motivo": "e16"
+},
+"F35": {"motivo": "e16"
+},
+"J35": {"motivo": "e16"
+},
+"J36": {"motivo": "e16"
+},
+"F37": {"motivo": "e16"
+},
+"H37": {"motivo": "e16"
+},
+"J37": {"motivo": "e16"
+},
+"O37": {"motivo": "e16"
+},
+"M38": {"motivo": "e16"
+},
+"O38": {"motivo": "e16"
+},
+"F40": {"motivo": "e16"
+},
+"F42": {"motivo": "e16"
+},
+"J42": {"motivo": "e16"
+}
+},
+"piano_colonne_orarie": {
+"AF": "originale",
+"AJ": "originale",
+"AK": "originale",
+"AL": "originale",
+"AM": "originale",
+"AN": "originale",
+"AB": "originale",
+"AX": "originale",
+"AC": "originale",
+"AO": "originale",
+"BE": "originale",
+"AV": "originale",
+"BB": "originale",
+"AW": "originale",
+"AP": "originale",
+"AQ": "originale",
+"AR": "originale",
+"AS": "originale",
+"AT": "originale",
+"AU": "originale",
+"AY": "originale",
+"AZ": "originale",
+"BA": "originale",
+"BC": "originale",
+"BD": "originale",
+"BG": "nuova",
+"BH": "nuova",
+"BI": "nuova",
+"BJ": "nuova",
+"BK": "nuova",
+"BL": "nuova",
+"BM": "nuova",
+"BN": "nuova",
+"BO": "nuova",
+"BP": "nuova",
+"BQ": "nuova",
+"BR": "nuova",
+"BS": "nuova",
+"BT": "nuova",
+"BU": "nuova",
+"BV": "nuova",
+"BW": "nuova",
+"BX": "nuova",
+"BY": "nuova",
+"BZ": "nuova",
+"CA": "nuova",
+"CB": "nuova",
+"CC": "nuova",
+"CD": "nuova"
+},
+"auto": {
+"DataInizio": "AJ5",
+"Bisestile": "AJ6",
+"OreAnno": "AJ7",
+"pq_a": "AJ8",
+"pq_b": "AJ9",
+"pq_c": "AJ10",
+"pq_g": "AJ11",
+"pq_h": "AJ12",
+"pq_l": "AJ13",
+"pq_m": "AJ14",
+"Pasqua": "AJ15",
+"RegimeN": "AJ18",
+"RigaMod": "AJ19",
+"PelBase": "AJ20",
+"Pel_n": "AJ21",
+"EtaEl50": "AJ22",
+"EtaEl75": "AJ23",
+"EtaEl100": "AJ24",
+"EtaTh50": "AJ25",
+"EtaTh75": "AJ26",
+"EtaTh100": "AJ27",
+"Pth_n": "AJ28",
+"comb_100": "AJ29",
+"xmin": "AJ30",
+"CostoKWe": "AJ31",
+"Manut": "AJ32",
+"OreRev": "AJ33",
+"Investimento": "AJ34",
+"Cmacchina": "AJ35",
+"el_d1": "AJ36",
+"el_c1": "AJ37",
+"el_d2": "AJ38",
+"el_c2": "AJ39",
+"th_b1": "AJ40",
+"th_a1": "AJ41",
+"th_b2": "AJ42",
+"th_a2": "AJ43",
+"q_75": "AJ44",
+"q_100": "AJ45",
+"kEl": "AJ48",
+"kR": "AJ49",
+"AccGasElEff": "AJ50",
+"AccGasThTot": "AJ51",
+"CCal": "AJ52",
+"COM": "AJ53",
+"CostoPieno": "AJ54",
+"CO2rete": "AJ55",
+"TepGas": "AJ56",
+"TotCaricoEl": "AJ59",
+"TotCaricoTh": "AJ60",
+"TotEel": "AJ61",
+"TotAuto": "AJ62",
+"TotImm": "AJ63",
+"TotPrel": "AJ64",
+"TotPth": "AJ65",
+"TotUtile": "AJ66",
+"TotDissip": "AJ67",
+"TotCaldaie": "AJ68",
+"TotFreddo": "AJ69",
+"TotComb": "AJ70",
+"TotOre": "AJ71",
+"TotAvvii": "AJ72",
+"TotGasCHP": "AJ73",
+"OreEq": "AJ74",
+"MaxCaldaie": "AJ75",
+"E_tot": "AJ78",
+"H_tot": "AJ79",
+"F_tot": "AJ80",
+"EtaGlob": "AJ81",
+"C_usato": "AJ82",
+"H_CHP": "AJ83",
+"E_CHP": "AJ84",
+"E_nonCHP": "AJ85",
+"F_nonCHP": "AJ86",
+"F_CHP": "AJ87",
+"AnnoRif": "AJ88",
+"RefE0": "AJ89",
+"CorrCl": "AJ90",
+"RefE1": "AJ91",
+"QuotaImm": "AJ92",
+"FPerdUE": "AJ93",
+"RefE": "AJ94",
+"RefH": "AJ95",
+"CHPEeta": "AJ96",
+"CHPHeta": "AJ97",
+"PES": "AJ98",
+"SogliaPES": "AJ99",
+"CAR": "AJ100",
+"CO2spec": "AJ101",
+"RigaDM": "AJ102",
+"FPerdCB": "AJ103",
+"EtaERifC": "AJ104",
+"EtaTRif": "AJ105",
+"RISP": "AJ106",
+"Kcoef": "AJ107",
+"CB": "AJ108",
+"ValoreTEE": "AJ109",
+"GasPre": "AJ112",
+"GasPost": "AJ113",
+"GasCHP": "AJ114",
+"GasCHPel": "AJ115",
+"C_ElPre": "AJ116",
+"C_AccPre": "AJ117",
+"C_GasPre": "AJ118",
+"C_Pre": "AJ119",
+"C_ElPost": "AJ120",
+"C_AccPost": "AJ121",
+"C_GasPost": "AJ122",
+"C_GasCHPm": "AJ123",
+"C_GasCHPa": "AJ124",
+"C_Man": "AJ125",
+"C_Olio": "AJ126",
+"C_Avv": "AJ127",
+"C_Vent": "AJ128",
+"R_Imm": "AJ129",
+"R_TEE": "AJ130",
+"C_Post": "AJ131",
+"Risparmio": "AJ132",
+"S_el": "AJ133",
+"S_gas": "AJ134",
+"S_om": "AJ135",
+"S_tee": "AJ136",
+"InvTot": "AJ137",
+"CostoRev": "AJ138",
+"AnniVita": "AJ139",
+"RispDomestico": "AJ140",
+"RispAltraIVA": "AJ141",
+"VAN": "AJ144",
+"VAN_2": "AJ145",
+"VAN_3": "AJ146",
+"VAN_4": "AJ147",
+"TIR": "AJ148",
+"TIR_2": "AJ149",
+"TIR_3": "AJ150",
+"TIR_4": "AJ151",
+"PBatt": "AJ152",
+"PBatt_2": "AJ153",
+"PBatt_3": "AJ154",
+"PBatt_4": "AJ155",
+"PBsempl": "AJ156",
+"InvSuRisp": "AJ157",
+"LCOE": "AJ158",
+"ValoreElMedio": "AJ159",
+"SparkSpread": "AJ160",
+"ElVent": "AJ163",
+"CredImm": "AJ164",
+"TepPre": "AJ165",
+"TepPost": "AJ166",
+"TepRisparmiati": "AJ167",
+"CO2Pre": "AJ168",
+"CO2Post": "AJ169",
+"CO2Risparmiata": "AJ170",
+"CO2A": "AJ171",
+"CO2B": "AJ172",
+"CO2conMedio": "AJ173",
+"CO2conTermo": "AJ174",
+"CO2conGas": "AJ175",
+"CO2pareggio": "AJ176",
+"TensMTBT": "AJ179",
+"flussi": "AL76:BH106"
+}
+}

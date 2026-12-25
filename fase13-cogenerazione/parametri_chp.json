@@ -1,0 +1,1410 @@
+{
+ "meta": {
+  "titolo": "Parametri di norma del cogeneratore (PES, CAR, certificati bianchi, accise, IVA)",
+  "versione": "2026-12-25",
+  "descrizione": "Fonte unica per il motore (car_calcolo.js), le pagine Cogenerazione e il foglio di calcolo. «nome_v5» = nome definito nel foglio piano_CHP_v5. Valori verificati il 13/11/2026 e confrontati con la rilettura del 25/12/2026: le differenze sono nell’elenco «differenze».",
+  "stati": [
+   "verificato sul testo",
+   "da verificare"
+  ],
+  "avviso": "Il prezzo dei certificati bianchi e i prezzi dell’energia non stanno qui: sono sempre ingressi dell’utente.",
+  "mappa_tensioni_dm": {
+   ">= 345 kV": 1,
+   ">= 200 - < 345 kV": 1,
+   ">= 100 - < 200 kV": 2,
+   ">= 50 - < 100 kV": 3,
+   ">= 12 - < 50 kV": 4,
+   ">= 0,45 - < 12 kV": 4,
+   "< 0,45 kV": 5
+  },
+  "nota_mappa": "riga della tabella del DM 4/8/2011 (all. VII, 5 fasce: > 200, 100-200, 50-100, 0,4-50, < 0,4 kV) per ogni fascia del Reg. UE (7 fasce); la fascia UE < 0,45 kV si associa a < 0,4 kV"
+ },
+ "parametri": [
+  {
+   "chiave": "ref_eta_el_gn_prima_2016",
+   "nome_v5": "RefElVal",
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Rendimento di riferimento elettrico, gas naturale (G10), unità costruite prima del 2016",
+   "valore": 0.525,
+   "unita": "-",
+   "atto": "Reg. delegato (UE) 2015/2402",
+   "articolo": "allegato I (sostituito da Reg. (UE) 2023/2104, allegato I), riga G10",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "ref_eta_el_gn_2016_2023",
+   "nome_v5": "RefElVal",
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Rendimento di riferimento elettrico, gas naturale (G10), unità costruite 2016-2023",
+   "valore": 0.53,
+   "unita": "-",
+   "atto": "Reg. 2015/2402",
+   "articolo": "allegato I come sostituito dal Reg. 2023/2104, riga G10",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "ref_eta_el_gn_dal_2024",
+   "nome_v5": "RefElVal",
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Rendimento di riferimento elettrico, gas naturale (G10), unità costruite dal 2024",
+   "valore": 0.53,
+   "unita": "-",
+   "atto": "Reg. 2015/2402",
+   "articolo": "allegato I come sostituito dal Reg. 2023/2104, riga G10",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "ref_eta_el_gn_testo_2015",
+   "nome_v5": null,
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Storico: G10 nel testo originale 2015 (prima del 2012 / 2012-2015 / dal 2016)",
+   "valore": [
+    0.525,
+    0.525,
+    0.53
+   ],
+   "unita": "-",
+   "atto": "Reg. delegato (UE) 2015/2402, GU L 333 del 19.12.2015",
+   "articolo": "allegato I (testo originale)",
+   "url": "https://eur-lex.europa.eu/eli/reg_del/2015/2402/oj?locale=it",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "ref_eta_th_gn_acqua_calda",
+   "nome_v5": "RefThVal",
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Rendimento di riferimento termico, gas naturale, acqua calda",
+   "valore": {
+    "prima_2016": 0.9,
+    "2016_2023": 0.92,
+    "dal_2024": 0.92
+   },
+   "unita": "-",
+   "atto": "Reg. 2015/2402",
+   "articolo": "allegato II come sostituito dal Reg. 2023/2104, riga G10",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "ref_eta_th_gn_vapore",
+   "nome_v5": "RefThVal",
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Rendimento di riferimento termico, gas naturale, vapore",
+   "valore": {
+    "prima_2016": 0.85,
+    "2016_2023": 0.87,
+    "dal_2024": 0.87
+   },
+   "unita": "-",
+   "atto": "Reg. 2015/2402",
+   "articolo": "allegato II come sostituito dal Reg. 2023/2104, riga G10 e nota (1)",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "ref_eta_th_gn_gas_scarico",
+   "nome_v5": "RefThVal",
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Rendimento di riferimento termico, gas naturale, uso diretto dei gas di scarico",
+   "valore": {
+    "prima_2016": 0.82,
+    "2016_2023": 0.84,
+    "dal_2024": 0.84
+   },
+   "unita": "-",
+   "atto": "Reg. 2015/2402",
+   "articolo": "allegato II come sostituito dal Reg. 2023/2104, riga G10 e nota (2)",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "ref_eta_el_biogas_g12",
+   "nome_v5": null,
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Rendimento di riferimento elettrico, biogas (G12), tutte le annate",
+   "valore": 0.42,
+   "unita": "-",
+   "atto": "Reg. 2015/2402",
+   "articolo": "allegato I come sostituito dal Reg. 2023/2104, riga G12",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "anno_costruzione_regola",
+   "nome_v5": null,
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Anno di costruzione e aggiornamento dopo 10 anni",
+   "valore": "anno civile in cui l'unità inizia a produrre energia elettrica; i valori dell'anno di costruzione valgono 10 anni; dall'11° anno si applica ogni anno il valore delle unità di 10 anni",
+   "unita": "-",
+   "atto": "Reg. 2015/2402",
+   "articolo": "art. 3 (par. 1-3), art. 4, art. 5, art. 6",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "correzione_climatica_metodo",
+   "nome_v5": null,
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Correzione climatica del rendimento elettrico di riferimento",
+   "valore": 0.001,
+   "unita": "frazione per °C (0,1 punti percentuali per °C)",
+   "atto": "Reg. 2015/2402",
+   "articolo": "art. 2 par. 1 e 3, allegato III lettere a) e b) (non modificati dal 2023/2104)",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "correzione_climatica_zone_italia",
+   "nome_v5": "CorrClima",
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Zone climatiche italiane per la correzione (punti percentuali da sommare a Ref_eta_el)",
+   "valore": {
+    "zona_A": {
+     "t_media_C": 11.315,
+     "correzione_punti_pct": 0.369,
+     "regioni": [
+      "Valle d'Aosta",
+      "Trentino-Alto Adige",
+      "Piemonte",
+      "Friuli-Venezia Giulia",
+      "Lombardia",
+      "Veneto",
+      "Abruzzo",
+      "Emilia-Romagna",
+      "Liguria",
+      "Umbria",
+      "Marche",
+      "Molise",
+      "Toscana"
+     ]
+    },
+    "zona_B": {
+     "t_media_C": 16.043,
+     "correzione_punti_pct": -0.104,
+     "regioni": [
+      "Lazio",
+      "Campania",
+      "Basilicata",
+      "Puglia",
+      "Calabria",
+      "Sardegna",
+      "Sicilia"
+     ]
+    }
+   },
+   "unita": "°C; punti percentuali",
+   "atto": "DM MiSE 4 agosto 2011",
+   "articolo": "allegato VI (GU n. 218 del 19.9.2011, pag. 68)",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "valori e zone verificati sul testo del DM 4/8/2011; non ho trovato un atto più recente che li sostituisca né la conferma, su un atto, che l'Italia li applichi anche con il Reg. 2015/2402 (lo fa la guida GSE, che non uso come fonte). Il metodo UE (0,1 punti/°C) dà gli stessi numeri.",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "fattori_perdite_rete_ue",
+   "nome_v5": "PerdUEimm, PerdUEaut",
+   "gruppo": "rendimenti_riferimento_ue",
+   "parametro": "Fattori di correzione per perdite di rete evitate (si moltiplicano per Ref_eta_el già corretto per il clima)",
+   "valore": [
+    {
+     "tensione": ">= 345 kV",
+     "kv_min": 345,
+     "kv_max": null,
+     "immessa": 1.0,
+     "autoconsumata": 0.976
+    },
+    {
+     "tensione": ">= 200 - < 345 kV",
+     "kv_min": 200,
+     "kv_max": 345,
+     "immessa": 0.972,
+     "autoconsumata": 0.963
+    },
+    {
+     "tensione": ">= 100 - < 200 kV",
+     "kv_min": 100,
+     "kv_max": 200,
+     "immessa": 0.963,
+     "autoconsumata": 0.951
+    },
+    {
+     "tensione": ">= 50 - < 100 kV",
+     "kv_min": 50,
+     "kv_max": 100,
+     "immessa": 0.952,
+     "autoconsumata": 0.936
+    },
+    {
+     "tensione": ">= 12 - < 50 kV",
+     "kv_min": 12,
+     "kv_max": 50,
+     "immessa": 0.935,
+     "autoconsumata": 0.914
+    },
+    {
+     "tensione": ">= 0,45 - < 12 kV",
+     "kv_min": 0.45,
+     "kv_max": 12,
+     "immessa": 0.918,
+     "autoconsumata": 0.891
+    },
+    {
+     "tensione": "< 0,45 kV",
+     "kv_min": 0,
+     "kv_max": 0.45,
+     "immessa": 0.888,
+     "autoconsumata": 0.851
+    }
+   ],
+   "unita": "-",
+   "atto": "Reg. 2015/2402",
+   "articolo": "art. 2 par. 2, allegato IV come sostituito dal Reg. 2023/2104 (valori identici al testo 2015)",
+   "url": "https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:02015R2402-20240101",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "pes_formula",
+   "nome_v5": null,
+   "gruppo": "pes_car",
+   "parametro": "Risparmio di energia primaria",
+   "valore": "PES = 1 − 1 / (CHP_Heta/Ref_Heta + CHP_Eeta/Ref_Eeta)",
+   "unita": "-",
+   "atto": "DM 4/8/2011",
+   "articolo": "allegato III punto 3 (sostituisce l'all. III del D.Lgs. 20/2007); direttiva (UE) 2023/1791, allegato III lettera b)",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "pes_soglia_grande",
+   "nome_v5": "SogliaPESgrande",
+   "gruppo": "pes_car",
+   "parametro": "Soglia CAR per unità con capacità ≥ 1 MWe",
+   "valore": 0.1,
+   "unita": "-",
+   "atto": "DM 4/8/2011",
+   "articolo": "allegato III punto 2 lett. a); direttiva 2023/1791, allegato III lett. a)",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "pes_soglia_piccola_micro",
+   "nome_v5": "SogliaPESpiccola",
+   "gruppo": "pes_car",
+   "parametro": "Soglia CAR per piccola (< 1 MWe) e micro (< 50 kWe) cogenerazione",
+   "valore": 0.0,
+   "unita": "-",
+   "atto": "DM 4/8/2011",
+   "articolo": "allegato III punto 2 lett. b); D.Lgs. 20/2007 art. 2 c. 1 lett. d) ed e) (definizioni)",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-02-08;20",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "soglia_piccola_cogenerazione_kwe",
+   "nome_v5": "SogliaPiccolaKW",
+   "gruppo": "pes_car",
+   "parametro": "Limite della piccola cogenerazione",
+   "valore": 1000,
+   "unita": "kWe",
+   "atto": "D.Lgs. 20/2007",
+   "articolo": "art. 2 c. 1 lett. d)",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-02-08;20",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "soglia_micro_cogenerazione_kwe",
+   "nome_v5": "SogliaMicroKW",
+   "gruppo": "pes_car",
+   "parametro": "Limite della microcogenerazione",
+   "valore": 50,
+   "unita": "kWe",
+   "atto": "D.Lgs. 20/2007",
+   "articolo": "art. 2 c. 1 lett. e)",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-02-08;20",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "soglia_rendimento_globale_75",
+   "nome_v5": "SogliaRendGlob",
+   "gruppo": "pes_car",
+   "parametro": "Soglia di rendimento globale per contare tutta la produzione come CHP",
+   "valore": 0.75,
+   "unita": "-",
+   "atto": "DM 4/8/2011",
+   "articolo": "allegato II, parte I, punto 6.1 lett. b)",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "soglia_rendimento_globale_80",
+   "nome_v5": null,
+   "gruppo": "pes_car",
+   "parametro": "Soglia di rendimento globale (cicli combinati e turbine a condensazione con spillamento)",
+   "valore": 0.8,
+   "unita": "-",
+   "atto": "DM 4/8/2011",
+   "articolo": "allegato II, parte I, punto 6.1 lett. a)",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "quota_chp_metodo",
+   "nome_v5": null,
+   "gruppo": "pes_car",
+   "parametro": "Calcolo di E_CHP, F_CHP, F_nonCHP se il rendimento globale è sotto soglia",
+   "valore": "E_CHP = min(H_CHP × C_eff ; E_totale); E_nonCHP = E_totale − E_CHP; F_nonCHP = E_nonCHP / eta_el_impianto (eta_el_impianto = E_totale / F_totale); F_CHP = F_totale − F_nonCHP",
+   "unita": "-",
+   "atto": "DM 4/8/2011",
+   "articolo": "allegato II, parte I, punti 5.2-5.13, 7.1-7.4 e 9.1-9.2",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "c_default_motore_ci",
+   "nome_v5": "Cdefault",
+   "gruppo": "pes_car",
+   "parametro": "Rapporto energia/calore di base (C_default), motore a combustione interna",
+   "valore": 0.75,
+   "unita": "-",
+   "atto": "DM 4/8/2011",
+   "articolo": "allegato II, parte I, punto 8.1 (tabella)",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "co2_limite_car_nuove_unita",
+   "nome_v5": "LimiteCO2CAR",
+   "gruppo": "pes_car",
+   "parametro": "Limite di emissione per la CAR da unità a combustibili fossili nuove o ammodernate in modo sostanziale",
+   "valore": 270,
+   "unita": "g CO2 / kWh di energia prodotta in cogenerazione (calore + elettricità + energia meccanica)",
+   "atto": "Direttiva (UE) 2023/1791",
+   "articolo": "allegato III lett. a), terzo e quarto trattino (GU L 231 del 20.9.2023, pag. 80)",
+   "url": "https://eur-lex.europa.eu/eli/dir/2023/1791/oj?locale=it",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "valore verificato sul testo della direttiva; il recepimento italiano non risulta pubblicato su Normattiva al 13/11/2026 (esiste una bozza di D.Lgs. di ottobre 2025): non è chiaro da quando il GSE lo applica in Italia.",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "pes_2023_1791_invariato",
+   "nome_v5": null,
+   "gruppo": "pes_car",
+   "parametro": "La direttiva 2023/1791 cambia formula del PES o soglie 10 % / > 0?",
+   "valore": "no",
+   "unita": "-",
+   "atto": "Direttiva (UE) 2023/1791",
+   "articolo": "allegato III lett. a) e b)",
+   "url": "https://eur-lex.europa.eu/eli/dir/2023/1791/oj?locale=it",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "risp_formula",
+   "nome_v5": null,
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "Risparmio di energia primaria per i CB",
+   "valore": "RISP = E_CHP/eta_E_rif + H_CHP/eta_T_rif − F_CHP",
+   "unita": "MWh",
+   "atto": "DM MiSE 5 settembre 2011",
+   "articolo": "art. 4 c. 1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "eta_e_rif_cb",
+   "nome_v5": "EtaERif",
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "eta_E_rif (rendimento medio convenzionale del parco elettrico italiano)",
+   "valore": 0.46,
+   "unita": "-",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 4 c. 1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "fattori_perdite_rete_dm2011",
+   "nome_v5": "PerdDMimm, PerdDMaut",
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "Fattori di correzione per perdite di rete del DM 4/8/2011 (allegato VII), richiamati dal DM 5/9/2011 per eta_E_rif",
+   "valore": [
+    {
+     "tensione": "> 200 kV",
+     "immessa": 1.0,
+     "autoconsumata": 0.985
+    },
+    {
+     "tensione": "100-200 kV",
+     "immessa": 0.985,
+     "autoconsumata": 0.965
+    },
+    {
+     "tensione": "50-100 kV",
+     "immessa": 0.965,
+     "autoconsumata": 0.945
+    },
+    {
+     "tensione": "0,4-50 kV",
+     "immessa": 0.945,
+     "autoconsumata": 0.925
+    },
+    {
+     "tensione": "< 0,4 kV",
+     "immessa": 0.925,
+     "autoconsumata": 0.86
+    }
+   ],
+   "unita": "-",
+   "atto": "DM 4/8/2011",
+   "articolo": "allegato VII (GU 218/2011, pag. 69); richiamato da DM 5/9/2011 art. 4 c. 1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "valori verificati sul testo. Il DM 5/9/2011 rimanda all'allegato 7 del DM 4/8/2011, che per il PES è stato superato dall'allegato IV del Reg. 2015/2402; non ho trovato un atto che dica quale tabella usare per eta_E_rif nel 2026 (la prassi GSE va confermata). Nel foglio conviene un selettore.",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "eta_t_rif_acqua_vapore",
+   "nome_v5": "EtaTRifAcqua",
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "eta_T_rif, produzione di vapore/acqua calda",
+   "valore": 0.9,
+   "unita": "-",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 4 c. 1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "eta_t_rif_gas_scarico",
+   "nome_v5": "EtaTRifFumi",
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "eta_T_rif, uso diretto dei gas di scarico",
+   "valore": 0.82,
+   "unita": "-",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 4 c. 1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "cb_formula",
+   "nome_v5": null,
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "Numero di certificati bianchi",
+   "valore": "CB = RISP × 0,086 × K",
+   "unita": "TEE (tep)",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 4 c. 1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "k_armonizzazione_scaglioni",
+   "nome_v5": "K_da, K_a, K_val",
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "Coefficiente di armonizzazione K per quote di potenza",
+   "valore": [
+    {
+     "da_mwe": 0,
+     "a_mwe": 1,
+     "k": 1.4
+    },
+    {
+     "da_mwe": 1,
+     "a_mwe": 10,
+     "k": 1.3
+    },
+    {
+     "da_mwe": 10,
+     "a_mwe": 80,
+     "k": 1.2
+    },
+    {
+     "da_mwe": 80,
+     "a_mwe": 100,
+     "k": 1.1
+    },
+    {
+     "da_mwe": 100,
+     "a_mwe": null,
+     "k": 1.0
+    }
+   ],
+   "unita": "-",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 4 c. 1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "k_medio_pesato",
+   "nome_v5": null,
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "K medio per una potenza P (ipotesi: media pesata sulle quote di potenza)",
+   "valore": "K_medio = Σ (quota di P nello scaglione × K) / P; es. 2 MWe → (1×1,4 + 1×1,3)/2 = 1,35",
+   "unita": "-",
+   "atto": "Interpretazione dell'art. 4 c. 1 del DM 5/9/2011",
+   "articolo": null,
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "il decreto dice «quote di potenza» ma non scrive la formula della media; la ripartizione proporzionale alla potenza è l'interpretazione comune, da confermare sulla prassi GSE.",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "durata_cb_anni",
+   "nome_v5": "AnniTEE",
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "Durata del diritto ai CB",
+   "valore": {
+    "nuove_unita_e_rifacimenti": 10,
+    "abbinate_a_teleriscaldamento_con_rete": 15,
+    "unita_1999_2007": 5
+   },
+   "unita": "anni solari",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 4 c. 2-4",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "cb_car_regime_aperto_2026",
+   "nome_v5": null,
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "Il regime CB-CAR del DM 5/9/2011 è aperto a unità nuove nel 2026?",
+   "valore": "probabilmente sì",
+   "unita": "-",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 1; DM MASE 21 luglio 2025, art. 4 c. 2 lett. b) (GU n. 211 dell'11.9.2025)",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "non ho trovato un atto che chiuda il regime, ma neanche una conferma esplicita; da controllare anche il limite di 270 g CO2/kWh della direttiva 2023/1791 per le unità nuove una volta recepita.",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "cb_ritiro_gse_prezzo",
+   "nome_v5": null,
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "Prezzo di ritiro dei CB da parte del GSE",
+   "valore": "prezzo stabilito in attuazione dell'art. 6 c. 1 del DM 21/12/2007, vigente all'entrata in esercizio dell'unità; costante per tutto il periodo di diritto",
+   "unita": "€/TEE",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 9 c. 2",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "regola verificata sul testo; manca il valore in €/TEE per un'unità che entra in esercizio nel 2026 (dipende dal contributo tariffario ARERA vigente).",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "cb_tipologia",
+   "nome_v5": null,
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "Tipologia dei CB CAR",
+   "valore": "II (risparmi di gas naturale)",
+   "unita": "-",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 9 c. 1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "cb_cumulabilita_conto_capitale",
+   "nome_v5": null,
+   "gruppo": "certificati_bianchi_car",
+   "parametro": "Cumulabilità con contributi in conto capitale",
+   "valore": {
+    "fino_200_kWe": 0.4,
+    "fino_1_MWe": 0.3,
+    "oltre_1_MWe": 0.2
+   },
+   "unita": "quota massima del costo d'investimento",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 6 c. 1-2",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "consumo_specifico_gas_cogenerazione",
+   "nome_v5": "SC",
+   "gruppo": "accise_iva",
+   "parametro": "Consumo specifico convenzionale del gas per l'elettricità prodotta in cogenerazione (quota tassata come «produzione di energia elettrica»)",
+   "valore": 0.22,
+   "unita": "Sm³/kWh (mc/kWh)",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "art. 21 c. 9-ter lett. b)",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "consumo_specifico_gas_solo_elettrico",
+   "nome_v5": null,
+   "gruppo": "accise_iva",
+   "parametro": "Consumo specifico convenzionale del gas, produzione di sola energia elettrica",
+   "valore": 0.25,
+   "unita": "Sm³/kWh",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "art. 21 c. 9-bis.1 lett. b)",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "accisa_gas_produzione_elettrica",
+   "nome_v5": "AccGasEl",
+   "gruppo": "accise_iva",
+   "parametro": "Accisa sul gas naturale per produzione diretta o indiretta di energia elettrica",
+   "valore": 0.00045,
+   "unita": "€/Sm³ (0,45 € per 1000 m³)",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "allegato I, «Gas naturale: per la produzione diretta o indiretta di energia elettrica»; art. 21 c. 9",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "accisa_autoproduzione_quota",
+   "nome_v5": "QuotaAutoprod",
+   "gruppo": "accise_iva",
+   "parametro": "Riduzione per autoproduzione di energia elettrica",
+   "valore": 0.3,
+   "unita": "frazione dell'aliquota",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "art. 21 c. 9-bis",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "accisa_gas_usi_non_domestici",
+   "nome_v5": "AccGasTh",
+   "gruppo": "accise_iva",
+   "parametro": "Accisa sul gas naturale per combustione, usi non domestici",
+   "valore": 0.012498,
+   "unita": "€/Sm³",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "allegato I «Gas naturale: per combustione per usi non domestici»; art. 26 c. 4-5",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "accisa_gas_usi_domestici",
+   "nome_v5": "DomDa, DomA, DomAliq",
+   "gruppo": "accise_iva",
+   "parametro": "Accisa sul gas naturale per combustione, usi domestici (scaglioni annui)",
+   "valore": [
+    {
+     "fino_mc": 120,
+     "eur_mc": 0.044,
+     "eur_mc_mezzogiorno": 0.038
+    },
+    {
+     "fino_mc": 480,
+     "eur_mc": 0.175,
+     "eur_mc_mezzogiorno": 0.135
+    },
+    {
+     "fino_mc": 1560,
+     "eur_mc": 0.17,
+     "eur_mc_mezzogiorno": 0.12
+    },
+    {
+     "fino_mc": null,
+     "eur_mc": 0.186,
+     "eur_mc_mezzogiorno": 0.15
+    }
+   ],
+   "unita": "€/Sm³",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "allegato I «Gas naturale: per combustione per usi domestici» (anche territori del Mezzogiorno, DPR 218/1978)",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "classificazione_ospedale_accise",
+   "nome_v5": null,
+   "gruppo": "accise_iva",
+   "parametro": "Classificazione di un ospedale ai fini dell'accisa sul gas",
+   "valore": "uso non domestico (gli uffici amministrativi possono essere uso domestico: uso promiscuo, art. 26 c. 6)",
+   "unita": "-",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "art. 26 c. 4, 5, 6 (come modificato dal D.Lgs. 43/2025)",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "il testo non nomina gli ospedali; la lettura «non domestico» discende dall'elenco chiuso del c. 4 ma andrebbe confermata con una circolare ADM o con il fornitore (non uso pagine ADM come fonte).",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "addizionale_regionale_gas",
+   "nome_v5": "AddizReg",
+   "gruppo": "accise_iva",
+   "parametro": "Addizionale regionale all'accisa sul gas (ARISGAM) e imposta sostitutiva",
+   "valore": null,
+   "unita": "€/Sm³",
+   "atto": "D.Lgs. 398/1990",
+   "articolo": "art. 9 e leggi regionali",
+   "url": "",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "non cercata in dettaglio: valori regionali diversi e possibili modifiche dopo la riforma del 2025.",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "accisa_energia_elettrica_non_abitazioni",
+   "nome_v5": "AccEl1, AccEl2, AccElFisso",
+   "gruppo": "accise_iva",
+   "parametro": "Accisa sull'energia elettrica, usi diversi dalle abitazioni",
+   "valore": [
+    {
+     "scaglione": "primi 200.000 kWh/mese",
+     "eur_kwh": 0.0125
+    },
+    {
+     "scaglione": "da 200.000 a 1.200.000 kWh/mese (se consumo mensile ≤ 1.200.000 kWh)",
+     "eur_kwh": 0.0075
+    },
+    {
+     "scaglione": "consumo mensile > 1.200.000 kWh: oltre i primi 200.000 kWh",
+     "eur_fissi_mese": 4820
+    }
+   ],
+   "unita": "€/kWh; €/mese",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "allegato I «Energia elettrica»; art. 52 c. 1-3",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "riletto il 25/12/2026 sul testo ufficiale: stesso valore"
+  },
+  {
+   "chiave": "iva_aliquota_ordinaria",
+   "nome_v5": "IVAord",
+   "gruppo": "accise_iva",
+   "parametro": "IVA aliquota ordinaria",
+   "valore": 0.22,
+   "unita": "-",
+   "atto": "DPR 633/1972",
+   "articolo": "art. 16 c. 1",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:1972-10-26;633",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "iva_gas_produzione_elettrica",
+   "nome_v5": "IVArid",
+   "gruppo": "accise_iva",
+   "parametro": "IVA ridotta sul gas destinato alla produzione di energia elettrica",
+   "valore": 0.1,
+   "unita": "-",
+   "atto": "DPR 633/1972",
+   "articolo": "tabella A, parte III, n. 103",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:1972-10-26;633",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "aliquota e numero verificati sul testo; resta da confermare (prassi Agenzia Entrate) come si determina la quota di gas a 10 % in cogenerazione e se si applica a un ente/azienda sanitaria pubblica («imprese»).",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "tu_iva_2027",
+   "nome_v5": null,
+   "gruppo": "accise_iva",
+   "parametro": "Nuovo Testo unico IVA",
+   "valore": "D.Lgs. 19 gennaio 2026, n. 10, in vigore dal 31.1.2026, si applica dal 1.1.2027; abroga gli articoli del DPR 633/1972",
+   "unita": "-",
+   "atto": "D.Lgs. 10/2026",
+   "articolo": "artt. 170-171",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2026-01-19;10",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "riforma_accise_2025",
+   "nome_v5": null,
+   "gruppo": "accise_iva",
+   "parametro": "Effetti del D.Lgs. 43/2025 rilevanti per il foglio",
+   "valore": "dal 1.1.2026: gas «usi domestici / non domestici» al posto di «civili / industriali»; nuovi consumi specifici per sola produzione elettrica (c. 9-bis.1, gas 0,250 mc/kWh); in cogenerazione resta 0,220 mc/kWh (c. 9-ter). Non ho confrontato le aliquote prima/dopo la riforma: il foglio deve usare quelle dell'allegato I vigente",
+   "unita": "-",
+   "atto": "D.Lgs. 28 marzo 2025, n. 43",
+   "articolo": "art. 1 e art. 8 c. 1 (note di aggiornamento (129) su Normattiva agli artt. 21 e 26 del D.Lgs. 504/1995)",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2025-03-28;43",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "ssp_chiuso_nuovi_impianti",
+   "nome_v5": null,
+   "gruppo": "immissione_autoconsumo",
+   "parametro": "Scambio sul posto per nuovi impianti",
+   "valore": "non accessibile agli impianti che entrano in esercizio dopo il 29 maggio 2025",
+   "unita": "-",
+   "atto": "D.Lgs. 199/2021",
+   "articolo": "art. 9 c. 2; Fonte: ARERA, delibera 78/2025/R/efr (considerato), confermata dalla 213/2025/R/efr",
+   "url": "https://www.arera.it/fileadmin/allegati/docs/25/78-2025-R-efr.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "alternative_energia_immessa",
+   "nome_v5": null,
+   "gruppo": "immissione_autoconsumo",
+   "parametro": "Come valorizzare l'energia immessa da un CHP a gas nuovo",
+   "valore": [
+    "ritiro dedicato GSE (impianti da fonti non rinnovabili con potenza apparente < 10 MVA)",
+    "vendita sul mercato tramite un trader/grossista o direttamente"
+   ],
+   "unita": "-",
+   "atto": "Fonte: ARERA, Allegato A alla delibera 280/07",
+   "articolo": "art. 1 c. 1.1 lett. b) (energia di cui al comma 41 della L. 239/04), art. 2, art. 6 e art. 7; D.Lgs. 199/2021 art. 9 c. 2",
+   "url": "https://www.arera.it/allegati/docs/07/280-07ti.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "oneri_generali_su_autoconsumo",
+   "nome_v5": null,
+   "gruppo": "immissione_autoconsumo",
+   "parametro": "Oneri generali di sistema sull'energia autoconsumata in un SSPC (ASSPC)",
+   "valore": 0.0,
+   "unita": "quota delle componenti variabili (€/kWh) applicata all'energia consumata e non prelevata",
+   "atto": "Fonte: ARERA, TISSPC",
+   "articolo": "art. 12 c. 12.1-12.2 e art. 4; DL 244/2016 art. 6 c. 9 (oneri variabili sull'energia prelevata dal 1.1.2017; abrogato il prelievo parziale del DL 91/2014 art. 24)",
+   "url": "https://www.arera.it/fileadmin/allegati/docs/13/TISSPC_ALLEGATO_A.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "accisa_su_autoconsumo_promemoria",
+   "nome_v5": null,
+   "gruppo": "immissione_autoconsumo",
+   "parametro": "Promemoria: accisa elettrica sull'energia autoprodotta e consumata",
+   "valore": "dovuta",
+   "unita": "-",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "art. 52 c. 1",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "dl_21_2026_oneri_gas_termoelettrico",
+   "nome_v5": null,
+   "gruppo": "immissione_autoconsumo",
+   "parametro": "DL 21/2026 (bollette): rimborso di oneri e tariffe variabili sul gas usato per produrre energia elettrica immessa in rete",
+   "valore": "dal 1.1.2027, modalità ARERA da definire",
+   "unita": "-",
+   "atto": "DL 21/2026",
+   "articolo": "art. 6 c. 2 (letto sul dossier Camera/Senato n. 645/1 del 27.3.2026, non sul testo in GU)",
+   "url": "https://documenti.camera.it/leg19/dossier/Pdf/D26021a.pdf",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "letto solo sul dossier parlamentare; servono il testo convertito in GU e i provvedimenti ARERA attuativi.",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fe_rete_consumi_elettrici_2025",
+   "nome_v5": "FattoriCO2",
+   "gruppo": "fattori_emissione",
+   "parametro": "Fattore di emissione CO2 dei consumi elettrici (incluse perdite di rete e import), 2025 preliminare",
+   "valore": 199.6,
+   "unita": "g CO2/kWh",
+   "atto": "ISPRA, Rapporto 430/2026",
+   "articolo": "tabella 1.7, colonna «Consumi elettrici»",
+   "url": "https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fe_rete_consumi_elettrici_ghg_2025",
+   "nome_v5": null,
+   "gruppo": "fattori_emissione",
+   "parametro": "Fattore di emissione gas serra (CO2eq) dei consumi elettrici, 2025 preliminare",
+   "valore": 201.01,
+   "unita": "g CO2eq/kWh",
+   "atto": "ISPRA, Rapporto 430/2026",
+   "articolo": "tabella 1.18",
+   "url": "https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fe_produzione_elettrica_lorda_2025",
+   "nome_v5": null,
+   "gruppo": "fattori_emissione",
+   "parametro": "Fattore di emissione CO2 della produzione elettrica lorda nazionale (incluse rinnovabili), 2025 preliminare",
+   "valore": 213.8,
+   "unita": "g CO2/kWh",
+   "atto": "ISPRA, Rapporto 430/2026, tabelle 1.7, 1.8 e 1.9",
+   "articolo": null,
+   "url": "https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fe_produzione_termoelettrica_lorda_2025",
+   "nome_v5": "FattoriCO2",
+   "gruppo": "fattori_emissione",
+   "parametro": "Fattore di emissione CO2 della produzione termoelettrica lorda, 2025 preliminare",
+   "valore": 366.5,
+   "unita": "g CO2/kWh",
+   "atto": "ISPRA, Rapporto 430/2026",
+   "articolo": "tabella 1.7",
+   "url": "https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fe_produzione_elettrica_gas_naturale_2025",
+   "nome_v5": "FattoriCO2",
+   "gruppo": "fattori_emissione",
+   "parametro": "Fattore di emissione CO2 della produzione elettrica lorda da gas naturale (parco italiano)",
+   "valore": 370.6,
+   "unita": "g CO2/kWh",
+   "atto": "ISPRA, Rapporto 430/2026",
+   "articolo": "tabella 1.8",
+   "url": "https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fe_produzione_calore_2025",
+   "nome_v5": null,
+   "gruppo": "fattori_emissione",
+   "parametro": "Fattore di emissione CO2 per la produzione di calore nel settore elettrico, 2025 preliminare",
+   "valore": 231.7,
+   "unita": "g CO2/kWh termico",
+   "atto": "ISPRA, Rapporto 430/2026",
+   "articolo": "tabella 1.7",
+   "url": "https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fe_mix_residuale_2025",
+   "nome_v5": null,
+   "gruppo": "fattori_emissione",
+   "parametro": "Fattori 2025 per mix: immesso in rete / autoconsumo / residuale",
+   "valore": {
+    "immesso_in_rete": 208.7,
+    "autoconsumo": 237.7,
+    "residuale": 390.9
+   },
+   "unita": "g CO2/kWh",
+   "atto": "ISPRA, Rapporto 430/2026, par. 1.3 e figura 1.27",
+   "articolo": null,
+   "url": "https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fe_gas_naturale_ispra_settore_elettrico",
+   "nome_v5": null,
+   "gruppo": "fattori_emissione",
+   "parametro": "Fattore di emissione del gas naturale nel settore elettrico (2024)",
+   "valore": {
+    "t_co2_per_tj": 59.089,
+    "kg_co2_per_sm3": 2.026,
+    "t_co2_per_tep": 2.474,
+    "pci_kcal_sm3": 8190
+   },
+   "unita": "vedi chiavi",
+   "atto": "ISPRA, Rapporto 430/2026",
+   "articolo": "tabella 1.4",
+   "url": "https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fe_gas_naturale_parametri_standard",
+   "nome_v5": "CO2gas",
+   "gruppo": "fattori_emissione",
+   "parametro": "Fattore di emissione e PCI del gas naturale dalla tabella dei parametri standard nazionali (inventario UNFCCC, media 2020-2022)",
+   "valore": {
+    "t_co2_per_tj": 56.518,
+    "kg_co2_per_sm3": 2.004,
+    "pci_gj_per_1000_sm3": 35.457,
+    "pci_mcal_sm3": 8.469,
+    "fattore_ossidazione": 1
+   },
+   "unita": "vedi chiavi",
+   "atto": "MASE/ISPRA, «Tabella parametri standard nazionali» 2020-2022 v1-8 (copia letta su un sito terzo)",
+   "articolo": null,
+   "url": "https://dufercoenergia.com/wp-content/uploads/2025/06/Tabella_coefficienti_standard_nazionali_2020-2022_v1-8.pdf",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "letta su una copia non ufficiale; potrebbe esistere un'edizione più recente (medie 2021-2023 o 2022-2024) sul sito MASE, non trovata.",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "tep_per_mwh_termico",
+   "nome_v5": "TepCB",
+   "gruppo": "conversioni_tep_pci",
+   "parametro": "Conversione MWh → tep nel calcolo dei CB CAR",
+   "valore": 0.086,
+   "unita": "tep/MWh",
+   "atto": "DM 5/9/2011",
+   "articolo": "art. 4 c. 1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "tep_per_mwh_elettrico",
+   "nome_v5": "TepEl",
+   "gruppo": "conversioni_tep_pci",
+   "parametro": "Conversione dell'energia elettrica in energia primaria (tep/MWh)",
+   "valore": 0.187,
+   "unita": "tep/MWh",
+   "atto": "Delibera AEEG EEN 3/08 (non letta)",
+   "articolo": null,
+   "url": "",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "non ho letto il testo della delibera EEN 3/08 né trovato se sia ancora il riferimento: il nuovo DM certificati bianchi 21/7/2025 (GU 211 dell'11.9.2025) rimanda ai PCI dell'allegato IV della direttiva 2012/27/UE; la direttiva 2023/1791 (art. 31) usa per l'elettricità un fattore di energia primaria 1,9 (→ 1,9 × 0,086 = 0,163 tep/MWh).",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "fattore_energia_primaria_elettricita_ue",
+   "nome_v5": null,
+   "gruppo": "conversioni_tep_pci",
+   "parametro": "Coefficiente di energia primaria dell'elettricità (UE)",
+   "valore": 1.9,
+   "unita": "-",
+   "atto": "Direttiva (UE) 2023/1791",
+   "articolo": "art. 31 par. 3 (coefficiente di base 1,9; il par. 1 rimanda ai PCI dell'allegato VI del Reg. (UE) 2018/2066)",
+   "url": "https://eur-lex.europa.eu/eli/dir/2023/1791/oj?locale=it",
+   "stato": "verificato sul testo",
+   "verificato_il": "2026-11-13",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "pci_gas_dm_cb_2025",
+   "nome_v5": null,
+   "gruppo": "conversioni_tep_pci",
+   "parametro": "PCI da usare nei progetti di certificati bianchi (DM 21/7/2025)",
+   "valore": "valori dell'allegato IV della direttiva 2012/27/UE (gas naturale 47,20 GJ/t)",
+   "unita": "GJ/t",
+   "atto": "DM MASE 21 luglio 2025",
+   "articolo": "art. 5 c. 5 e allegato 1 punto 1.4 (GU n. 211 dell'11.9.2025)",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2025/09/11/211/sg/pdf",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "il rimando è verificato sul testo del DM; il valore 47,20 GJ/t dell'allegato IV della direttiva 2012/27/UE non l'ho riletto sul testo.",
+   "confronto_2026_12_25": "non riletto"
+  },
+  {
+   "chiave": "pci_gas_kwh_sm3_opzioni",
+   "nome_v5": "PCI",
+   "gruppo": "conversioni_tep_pci",
+   "parametro": "PCI del gas naturale per Sm³ (valori disponibili)",
+   "valore": {
+    "ispra_rapporto_430": 9.525,
+    "parametri_standard_2020_2022": 9.849,
+    "foglio_2014": 9.594
+   },
+   "unita": "kWh/Sm³",
+   "atto": "ISPRA Rapporto 430/2026",
+   "articolo": "tab. 1.4; tabella parametri standard nazionali 2020-2022; DM 4/8/2011 all. II",
+   "url": "https://www.isprambiente.gov.it/files2026/pubblicazioni/rapporti/r430-2026-2.pdf",
+   "stato": "da verificare",
+   "verificato_il": "2026-11-13",
+   "nota": "scelta tecnica, non normativa: non esiste un PCI unico per legge.",
+   "confronto_2026_12_25": "vedi «differenze»"
+  },
+  {
+   "chiave": "c_default_altre_tecnologie",
+   "nome_v5": "Cdefault",
+   "parametro": "Rapporto energia/calore di base, altre tecnologie",
+   "valore": {
+    "ciclo_combinato": 0.95,
+    "vapore": 0.45,
+    "turbina_gas": 0.55,
+    "motore": 0.75
+   },
+   "unita": "-",
+   "atto": "DM MiSE 4 agosto 2011",
+   "articolo": "allegato II, 8.1",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "gruppo": "aggiunte_2026_12_25",
+   "verificato_il": "2026-12-25"
+  },
+  {
+   "chiave": "cb_quota_lettera_b",
+   "nome_v5": null,
+   "parametro": "Quota dei certificati per le unità della lettera b) (5 anni)",
+   "valore": 0.3,
+   "unita": "frazione",
+   "atto": "DM MiSE 5 settembre 2011",
+   "articolo": "art. 4 c. 2-3",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "gruppo": "aggiunte_2026_12_25",
+   "verificato_il": "2026-12-25"
+  },
+  {
+   "chiave": "cb_trattenuta_gse_max",
+   "nome_v5": null,
+   "parametro": "Trattenuta massima sul ritiro dei certificati",
+   "valore": 0.01,
+   "unita": "frazione",
+   "atto": "DM MiSE 5 settembre 2011",
+   "articolo": "art. 9",
+   "url": "https://www.gazzettaufficiale.it/eli/gu/2011/09/19/218/sg/pdf",
+   "stato": "verificato sul testo",
+   "gruppo": "aggiunte_2026_12_25",
+   "verificato_il": "2026-12-25"
+  },
+  {
+   "chiave": "accisa_elettrica_abitazioni",
+   "nome_v5": null,
+   "parametro": "Accisa sull’elettricità nelle abitazioni",
+   "valore": 0.0227,
+   "unita": "€/kWh",
+   "atto": "D.Lgs. 504/1995",
+   "articolo": "allegato I",
+   "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504",
+   "stato": "da verificare",
+   "gruppo": "aggiunte_2026_12_25",
+   "verificato_il": "2026-12-25"
+  },
+  {
+   "chiave": "teleriscaldamento_efficiente_quota_cogenerata",
+   "nome_v5": null,
+   "parametro": "Teleriscaldamento efficiente: quota di calore cogenerato (50 % se combinata con rinnovabili e calore di scarto)",
+   "valore": {
+    "cogenerato": 0.75,
+    "combinato": 0.5
+   },
+   "unita": "frazione",
+   "atto": "D.Lgs. 102/2014",
+   "articolo": "art. 2 c. 2 lett. tt)",
+   "url": "https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo?art.versione=1&art.idGruppo=10&art.flagTipoArticolo=0&art.codiceRedazionale=21G00214&art.idArticolo=34&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.dataPubblicazioneGazzetta=2021-11-30&art.progressivo=0",
+   "stato": "da verificare",
+   "nota": "letto solo nell’estratto della fonte ufficiale il 25/12/2026",
+   "gruppo": "aggiunte_2026_12_25",
+   "verificato_il": "2026-12-25"
+  },
+  {
+   "chiave": "soglie_consumo_dir_2023_1791",
+   "nome_v5": null,
+   "parametro": "Consumo annuo oltre il quale servono sistema di gestione (85 TJ) o diagnosi (10 TJ)",
+   "valore": {
+    "sistema_gestione_tj": 85,
+    "diagnosi_tj": 10
+   },
+   "unita": "TJ/anno",
+   "atto": "Direttiva (UE) 2023/1791",
+   "articolo": "art. 11",
+   "url": "https://eur-lex.europa.eu/legal-content/it/ALL/?uri=CELEX:32023L1791",
+   "stato": "da verificare",
+   "nota": "recepimento italiano da verificare",
+   "gruppo": "aggiunte_2026_12_25",
+   "verificato_il": "2026-12-25"
+  }
+ ],
+ "differenze": [
+  {
+   "chiave": "pes_formula",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "verificato sul testo (13/11)",
+   "rilettura_2026_12_25": "formula illeggibile nell’estratto del 25/12: riletti solo i termini",
+   "scelta": "si tiene la formula del 13/11; la prova con l’esempio dell’allegato IV (45,4 %) torna"
+  },
+  {
+   "chiave": "risp_formula",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "verificato sul testo (13/11)",
+   "rilettura_2026_12_25": "formula illeggibile nell’estratto del 25/12: riletti solo i termini",
+   "scelta": "si tiene la formula del 13/11"
+  },
+  {
+   "chiave": "correzione_climatica_zone_italia",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "da verificare (applicazione con il Reg. 2015/2402); elenco delle regioni presente",
+   "rilettura_2026_12_25": "valori riletti; elenco delle regioni non riletto; metodo da verificare",
+   "scelta": "resta «da verificare»; valori uguali (+0,369 / −0,104 punti)"
+  },
+  {
+   "chiave": "fattori_perdite_rete_dm2011",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "da verificare",
+   "rilettura_2026_12_25": "valori riletti; resta da verificare che valgano dopo il Reg. UE",
+   "scelta": "resta «da verificare»; il selettore TabPerditeCB permette l’altra tabella"
+  },
+  {
+   "chiave": "k_medio_pesato",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "da verificare",
+   "rilettura_2026_12_25": "da verificare",
+   "scelta": "nessuna differenza di valore: media pesata sulle quote di potenza"
+  },
+  {
+   "chiave": "accisa_autoproduzione_quota",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "verificato sul testo vigente (Normattiva)",
+   "rilettura_2026_12_25": "visto solo in un testo ADM non aggiornato: da verificare",
+   "scelta": "si tiene lo stato del 13/11, fatto sul testo vigente"
+  },
+  {
+   "chiave": "consumo_specifico_gas_cogenerazione",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "verificato sul testo (13/11)",
+   "rilettura_2026_12_25": "visto solo nell’estratto dei risultati di ricerca",
+   "scelta": "stesso valore 0,220; si tiene lo stato del 13/11"
+  },
+  {
+   "chiave": "durata_cb_anni",
+   "tipo": "valore",
+   "parametri_normativi_2026_11_13": "5 anni per le unità 1999-2007, senza altro",
+   "rilettura_2026_12_25": "5 anni per la lettera b) e certificati al 30 %",
+   "scelta": "aggiunta la quota del 30 % nel parametro cb_quota_lettera_b; il motore non la applica (caso di impianti vecchi)"
+  },
+  {
+   "chiave": "co2_limite_car_nuove_unita",
+   "tipo": "calcolo derivato",
+   "parametri_normativi_2026_11_13": "equivale a un rendimento globale ≈ 74,7 % (gas 56 t/TJ)",
+   "rilettura_2026_12_25": "equivale a ≈ 78,8 % (gas ISPRA 59,089 t/TJ)",
+   "scelta": "270 / fattore del gas: il risultato dipende dal fattore scelto; il criterio resta informativo e spento"
+  },
+  {
+   "chiave": "fe_gas_naturale_parametri_standard",
+   "tipo": "valore",
+   "parametri_normativi_2026_11_13": "v5: 2,004 kg/Sm³ con PCI 9,849 kWh/Sm³ (parametri standard)",
+   "rilettura_2026_12_25": "EuGEnio (Emissioni): ISPRA 2,026 kg/Sm³ con PCI 9,525 kWh/Sm³",
+   "scelta": "due coppie coerenti da non mescolare: per kWh di gas 203,5 contro 212,7 g (+4,5 %). Scelta aperta"
+  },
+  {
+   "chiave": "pci_gas_kwh_sm3_opzioni",
+   "tipo": "valore",
+   "parametri_normativi_2026_11_13": "v5: 9,849 kWh/Sm³",
+   "rilettura_2026_12_25": "B_car_pes (prezzo soglia) e pagina Emissioni: 9,525 kWh/Sm³",
+   "scelta": "PCI resta un ingresso; con dati in Sm³ cambia calore ricostruito, combustibile e PES. Scelta aperta"
+  },
+  {
+   "chiave": "classificazione_ospedale_accise",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "uso non domestico, da verificare",
+   "rilettura_2026_12_25": "non nominati nel testo letto: non domestico per esclusione, da verificare",
+   "scelta": "resta «da verificare» (domanda aperta)"
+  },
+  {
+   "chiave": "iva_gas_produzione_elettrica",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "10 %, da verificare per un ente pubblico",
+   "rilettura_2026_12_25": "n. 103 letto in parte; caso «gas per produrre elettricità» da verificare; proposto il 22 % come partenza prudente",
+   "scelta": "il v5 parte dal 10 %, l’analisi propone il 22 %: scelta dell’utente (IVAgasCHP), nessun predefinito nel motore"
+  },
+  {
+   "chiave": "cb_cumulabilita_conto_capitale",
+   "tipo": "completezza",
+   "parametri_normativi_2026_11_13": "quote 40/30/20 % per taglia, verificate sul testo",
+   "rilettura_2026_12_25": "lette solo le voci sui fondi di garanzia e di rotazione",
+   "scelta": "si tengono le quote del 13/11"
+  },
+  {
+   "chiave": "accisa_energia_elettrica_non_abitazioni",
+   "tipo": "completezza",
+   "parametri_normativi_2026_11_13": "solo usi non abitativi",
+   "rilettura_2026_12_25": "aggiunta l’aliquota delle abitazioni 0,0227 €/kWh (pagina ADM non apribile)",
+   "scelta": "aggiunto il parametro accisa_elettrica_abitazioni, da verificare; il motore usa gli usi non abitativi"
+  },
+  {
+   "chiave": "addizionale_regionale_gas",
+   "tipo": "stato",
+   "parametri_normativi_2026_11_13": "nessun valore: dato d’ingresso",
+   "rilettura_2026_12_25": "non cercata: campo dell’utente",
+   "scelta": "uguali: ingresso dell’utente"
+  }
+ ]
+}

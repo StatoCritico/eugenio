@@ -5,11 +5,14 @@
 //  Anno tipo: 8.760 ore in ora locale italiana (CET/CEST), indice = giorno dell'anno non bisestile × 24 + ora; il 29
 //  febbraio si scarta. Le curve di carico e la produzione si allineano su questo calendario.
 //
-//  leggiCurve(testo, { decimalePunto }) → { serie: Map(id → Float64Array(8760) kWh), copertura, passoMinuti, anni, avvisi }
+//  leggiCurve(testo, { decimalePunto, id }) → { serie: Map(id → Float64Array(8760) kWh), copertura, passoMinuti, anni, avvisi }
 //     formati accettati (separatore ; , o tabulazione):
 //       lungo   id;data_ora;kwh            (anche pod/codice, timestamp/data, energia/consumo/valore)
 //       largo   data_ora;<id1>;<id2>…      una colonna per edificio
 //       giorno  id;data;v1;…;v24 (o v1…v96) una riga per giorno, valori in kWh dell'ora o del quarto d'ora
+//       (25/12/2026) giorno anche senza la colonna id: Giorno;00:00-00:15;…;23:45-00:00 (portale di e-distribuzione)
+//       (25/12/2026) data;ORA;kWh con ORA da 1 a 24 (file orario della skill load-curve), con o senza la colonna id
+//     senza la colonna id la curva è una sola e si chiama opz.id (predefinito «senza_pod»), con un avviso
 //     valori in kWh dell'intervallo, ora d'inizio dell'intervallo in ora locale; più anni → media per ora dell'anno tipo;
 //     ore mancanti → media della stessa ora nello stesso mese (dichiarata nella copertura).
 //  produzionePerKwp(clima, lat, lon, { inclinazione, orientamento, perdite }) → Float64Array(8760) kWh/kWp
@@ -96,9 +99,12 @@
   const norm = (c) => String(c || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   const COL_ID = ["id", "pod", "codice", "cod", "codice_pod", "edificio", "sede"];
   const COL_DATA = ["data_ora", "dataora", "timestamp", "data", "giorno", "ora", "datetime", "date", "time"];
+  const COL_ORA = ["ora", "hour", "ora_inizio"];
+  // titolo di una colonna che è un orario: «00:15-00:30», «00:15», «h1», «ora_13», «q96», «v1», «1»
+  const titoloOrario = (c) => /^\d{1,2}[:.]\d{2}(\s*[-–]\s*\d{1,2}[:.]\d{2})?$/.test(c) || /^(h|ora|q|v|e)?[\s_.]*\d{1,3}$/i.test(c);
   const COL_VAL = ["kwh", "energia", "consumo", "valore", "energia_kwh", "consumo_kwh", "prelievo", "prelievo_kwh"];
 
-  function leggiCurve(testo, { decimalePunto = false } = {}) {
+  function leggiCurve(testo, { decimalePunto = false, id: idUnico = "senza_pod" } = {}) {
     const avvisi = [];
     const linee = testo.split(/\r?\n/).filter((r) => r.trim());
     if (linee.length < 2) throw new Error("il file delle curve non contiene righe di dati");
@@ -106,7 +112,12 @@
     const tab = righe(testo, sep);
     const testa = tab[0].map(norm), corpo = tab.slice(1);
     const col = (nomi) => testa.findIndex((x) => nomi.includes(x));
-    const iId = col(COL_ID), iData = col(COL_DATA), iVal = col(COL_VAL);
+    const iId = col(COL_ID), iVal = col(COL_VAL);
+    let iData = col(COL_DATA);
+    // «data;ORA;kWh»: la data in una colonna e l'ora (da 1 a 24) in un'altra
+    const iOra = testa.findIndex((x, i) => COL_ORA.includes(x) && testa.some((y, j) => j !== i && ["data", "giorno", "date"].includes(y)));
+    if (iOra >= 0) iData = testa.findIndex((x) => ["data", "giorno", "date"].includes(x));
+    const senzaId = () => avvisi.push(`il file non ha la colonna del POD: è letto come una sola curva, «${idUnico}». Per abbinarla a un edificio aggiungi la colonna «id» con il suo codice.`);
     const somme = new Map();                  // id → { v: Float64Array, n: Uint16Array (anni per ora), anni: Map(anno → Set slot) }
     let passi = new Map();
     const aggiungi = (id, d, kwh) => {
@@ -121,8 +132,30 @@
       x.anni.add(d.a);
     };
     let formato;
-    const giornalieri = testa.filter((x, i) => i !== iId && i !== iData).length;
-    if (iId >= 0 && iData >= 0 && iVal >= 0) {
+    const giornalieri = testa.filter((x, i) => i !== iId && i !== iData && (iId >= 0 || x !== "")).length;
+    // una riga al giorno senza la colonna id: 24 o 96 colonne con un orario nel titolo e date senza ora
+    const giornoSenzaId = iId < 0 && iData >= 0 && (giornalieri === 24 || giornalieri === 96)
+      && tab[0].every((c, i) => i === iData || c === "" || titoloOrario(c))
+      && corpo.slice(0, 50).every((r) => { const d = dataOra(r[iData]); return !d || (d.h === 0 && d.min === 0); });
+    if (iOra >= 0 && iVal >= 0) {
+      formato = "lungo";
+      passi.set(60, 1);
+      if (iId < 0) senzaId();
+      const base = corpo.some((r) => /^0{1,2}$/.test(r[iOra] || "")) ? 0 : 1;
+      const viste = new Map();
+      for (const r of corpo) {
+        const d = dataOra(r[iData]), o = String(r[iOra] || "").match(/^(\d{1,2})(?:[:.](\d{2}))?$/);
+        if (!d || !o) continue;
+        const h = o[2] === undefined ? +o[1] - base : +o[1];
+        if (h < 0 || h > 23) throw new Error(`ora non valida: «${r[iOra]}» (attesa da 1 a 24)`);
+        const x = numero(r[iVal], decimalePunto);
+        if (x !== null) aggiungi(iId >= 0 ? String(r[iId]) : idUnico, { ...d, h, min: +(o[2] || 0) }, x);
+        const k = `${iId >= 0 ? r[iId] : ""}|${d.a}-${d.mese}-${d.g}`;
+        viste.set(k, (viste.get(k) || 0) + 1);
+      }
+      const righeGiorno = Math.max(0, ...viste.values());
+      if (righeGiorno > 25) passi = new Map([[60 / Math.round(righeGiorno / 24), 1]]);
+    } else if (iId >= 0 && iData >= 0 && iVal >= 0) {
       formato = "lungo";
       let prec = null;
       for (const r of corpo) {
@@ -135,17 +168,18 @@
         prec = { id: r[iId], t: Date.UTC(d.a, d.mese - 1, d.g, d.h, d.min) };
         aggiungi(String(r[iId]), d, numero(r[iVal], decimalePunto));
       }
-    } else if (iId >= 0 && iData >= 0 && (giornalieri === 24 || giornalieri === 96)) {
+    } else if (giornoSenzaId || (iId >= 0 && iData >= 0 && (giornalieri === 24 || giornalieri === 96))) {
       formato = "giorno";
+      if (iId < 0) senzaId();
       const passo = giornalieri === 24 ? 60 : 15;
       passi.set(passo, 1);
-      const valori = testa.map((_, i) => i).filter((i) => i !== iId && i !== iData);
+      const valori = testa.map((_, i) => i).filter((i) => i !== iId && i !== iData && (iId >= 0 || testa[i] !== ""));
       for (const r of corpo) {
         const d = dataOra(r[iData]);
         if (!d) continue;
         valori.forEach((i, k) => {
           const min = k * passo;
-          aggiungi(String(r[iId]), { a: d.a, mese: d.mese, g: d.g, h: Math.floor(min / 60), min: min % 60 }, numero(r[i], decimalePunto));
+          aggiungi(iId >= 0 ? String(r[iId]) : idUnico, { a: d.a, mese: d.mese, g: d.g, h: Math.floor(min / 60), min: min % 60 }, numero(r[i], decimalePunto));
         });
       }
     } else if (iData >= 0 || testa.length >= 2) {
