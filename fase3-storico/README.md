@@ -356,5 +356,25 @@ a Rimini, Palermo e Bolzano: ognuna delle otto direzioni, in un singolo anno, en
 percentuali a Rimini e Palermo ed entro 5,5 a Bolzano; cambio medio da un'ora all'altra 13, 11 e 16° contro 15, 12 e 22°;
 pioggia annua uguale; ore piovose circa il 15 % in meno, perché i giorni sotto 1 mm non si generano.
 
+**Pioggia e neve misurate** (25/12/2026). La correzione verso ICON serve al modello dei consumi, ma al Centro-Sud ICON-EU dà
+troppo poca pioggia. `meteo_storico/pioggia.py` la riporta alle quantità di **CHELSA V2.1** (1 km, pluviometri GPCC e rilievo, CC0) alla
+lettura, senza toccare `giornaliero.parquet`: pioggia = ERA5 × K^a × F^b, con K = CHELSA/ERA5 del comune per mese (2010–2018,
+`pioggia_chelsa.npz`, 181 kB, fatto da `fase9-clima-storico/pioggia_chelsa.py` in ~5 minuti) e F = fattore ERA5 → ICON. Sotto 43,5° N
+a = 0,75 e b = 0; sopra 44,5° N a = b = 0,5; in mezzo passaggio graduale (il bordo sud di ICON-D2, a 43,18° N, è poco affidabile).
+La neve fresca è pioggia corretta × quota di neve dalla temperatura media del giorno (metà a 1,5 °C, ±1,5) × 0,85 cm/mm.
+
+| Pioggia, rapporto con le stazioni | Comuni | Prima: mediana, ±20 %, sotto 0,7 | Ora |
+|---|---:|---|---|
+| Tutta Italia (ECA&D 2017–2025) | 500 | 0,88 · 56 % · 21 % | 1,00 · 79 % · 4 % |
+| Da 44,5° N in su | 188 | 0,96 · 76 % · 3 % | 1,00 · 86 % · 2 % |
+| 43,18–44,5° N | 77 | 0,86 · 53 % · 23 % | 0,93 · 62 % · 14 % |
+| Sotto 43,18° N | 235 | 0,79 · 41 % · 34 % | 1,01 · 78 % · 3 % |
+| Sopra 600 m, a sud di 44,5° N | 62 | 0,68 · 27 % · 53 % | 0,92 · 58 % · 18 % |
+
+Sardegna (119 stazioni ARPAS, medie 1981–2010): ERA5 grezzo 0,80, con la regola 0,93. Neve, 71 stazioni alpine (Matiu et al. 2021)
+2017–2019: correlazione fra stazioni da 0,61 a 0,81, comuni oltre il doppio dal 13 al 3 %, mediana da 0,60 a 0,83; in Appennino (120
+stazioni, 1990–2001, da ERA5) da 0,42 a 0,77. Pesi e soglie sono stati scelti guardando le stesse stazioni: valori tondi, e spostandoli
+il risultato cambia di 1–2 punti. I dati ECA&D sono solo per uso non commerciale: usati per la verifica, non sono nel repository.
+
 **Diversità dichiarate**: niente valori al minuto; quattro situazioni del luogo invece di 14 (solo
 vento, più le minime in città); gli scenari non cambiano la radiazione.

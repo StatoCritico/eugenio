@@ -22,6 +22,16 @@
 
 [[voce]]
 data = "2026-12-25"
+versione = "20261225c"
+titolo = "Pioggia e neve più vicine alle misure in tutta Italia"
+migliorato = [
+  "Dati storici, Atlante meteo e Download anni tipo: la pioggia giornaliera è riportata alle quantità misurate, comune per comune. Prima al Centro-Sud era spesso troppo bassa. I totali degli anni passati quindi cambiano.",
+  "La neve fresca si ricava dalla pioggia e dalla temperatura alla quota del comune: più giusta nelle valli e in Appennino.",
+  "Pagina Metodo: come si calcolano pioggia e neve, e quanto sbagliano. Le previsioni dei consumi e i dati meteo orari non cambiano.",
+]
+
+[[voce]]
+data = "2026-12-25"
 versione = "20261225b"
 titolo = "Download anni tipo: anche direzione del vento e pioggia ora per ora"
 migliorato = [

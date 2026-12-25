@@ -294,6 +294,8 @@ Commissione europea né l'ECMWF sono responsabili dell'uso di queste informazion
 via Gramscii per comuni e sezioni.
 
 `scenari_cmip6.py` (24/12/2026) prepara `fase3-storico/meteo_storico/scenari_cmip6.json` per «Download anni tipo».
+`pioggia_chelsa.py` (25/12/2026) prepara `fase3-storico/meteo_storico/pioggia_chelsa.npz` (pioggia misurata, README della fase 3; serve
+`rasterio`, solo per rifarlo).
 
 ## 7. Proposta per la pagina Legge 10 (`proposta_sito/`)
 
