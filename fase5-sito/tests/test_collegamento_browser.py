@@ -191,18 +191,24 @@ def _stretta(browser, url, nome, rotte=()):
     ctx.close()
 
 
+def _scrivi_comune(pg, campo, nome, istat):
+    """Comune scritto nel campo con autocompletamento (25/12/2026): si sceglie la proposta che ha proprio quel nome."""
+    pg.fill(campo, nome)
+    pg.locator(f"{campo}-proposte li", has_text=re.compile(rf"^{re.escape(nome)} \(")).first.click()
+    pg.wait_for_function("([c, i]) => document.querySelector(c).dataset.istat === i", arg=[campo, istat])
+
+
 # ---------------------------------------------------------------------------------------------- Legge 10
 def test_legge10(browser, base):
     ctx, pg, errori = _apri(browser, base + "legge10.html")
-    pg.wait_for_selector("#comune option[value='037006']", state="attached")
-    pg.select_option("#comune", "037006")
+    _scrivi_comune(pg, "#comune", "Bologna", "037006")
     pg.select_option("#anni", "5")
     link = _collegamento(pg)
     assert "comune=037006" in link and "anni=5" in link and "regione=08" in link
     _foto(pg, "legge10_1400.png")
     ctx.close()
     ctx, pg, errori2 = _apri(browser, link)
-    pg.wait_for_function("document.getElementById('comune').value === '037006'")
+    pg.wait_for_function("document.getElementById('comune').dataset.istat === '037006'")
     assert pg.input_value("#anni") == "5"
     assert pg.input_value("#collegamento-indirizzo") == link
     ctx.close()
@@ -421,7 +427,7 @@ ARIA_PRONTA = "() => window.EUGENIO_ARIA_PAGINA && window.EUGENIO_ARIA_PAGINA.sc
 def _aria_comuni(pg):
     """Comune diverso da quello di partenza, anni, livello invernale e diagramma di Mollier (moduli comuni)."""
     pg.wait_for_function(ARIA_PRONTA, timeout=30000)
-    pg.select_option("#aria-comune", "037032")                                    # Imola
+    _scrivi_comune(pg, "#aria-comune", "Imola", "037032")                                    # Imola
     pg.eval_on_selector("#aria-anni", "r => { r.value = 1; r.dispatchEvent(new Event('change', {bubbles: true})); }")
     pg.select_option("select[id$='-inverno']", "95")
     pg.click(".aria-vista button[data-modo='mollier']")
@@ -621,8 +627,7 @@ def test_indici_prezzi(browser, base):
 # ---------------------------------------------------------------------------------------------- Previsioni (con file)
 def test_previsioni(browser, base):
     ctx, pg, errori = _apri(browser, base + "previsioni.html?regione=08")
-    pg.wait_for_selector("#comune option[value='040007']", state="attached")       # Cesena
-    pg.select_option("#comune", "040007")
+    _scrivi_comune(pg, "#comune", "Cesena", "040007")
     pg.check("input[name='cosa'][value='clima']")
     pg.check("input[name='modalita'][value='lungo']")
     pg.fill("#orizzonte", "60")
@@ -637,7 +642,7 @@ def test_previsioni(browser, base):
     _foto(pg, "previsioni_1400.png")
     ctx.close()
     ctx, pg, errori2 = _apri(browser, link)
-    assert pg.input_value("#comune") == "040007" and pg.is_checked("input[name='cosa'][value='clima']")
+    assert pg.input_value("#comune") == "Cesena (FC)" and pg.is_checked("input[name='cosa'][value='clima']")
     assert pg.is_checked("input[name='modalita'][value='lungo']") and pg.input_value("#orizzonte") == "60"
     assert pg.eval_on_selector_all("#covariate input:checked", "is => is.map(i => i.value).join(',')") == cov
     assert pg.is_hidden("#blocco-consumi") and not pg.is_disabled("#calcola")

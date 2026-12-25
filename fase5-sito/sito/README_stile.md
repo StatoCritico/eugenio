@@ -625,8 +625,10 @@ simulazione»), prove in `tests/test_collegamento_browser.py`.
 `scelta_comune.js`: campo libero con autocompletamento su **tutti i comuni d'Italia**, qualunque regione sia sulla mappa (Paolo,
 25/12). Finché non si sceglie una proposta (clic, tocco, Invio) nella pagina non cambia niente; uscendo o con Esc torna il comune
 di prima. `EUGENIO_SCELTA_COMUNE.attacca(input, { suScelta })` e `.mostra(istat)`; HTML `.combo-comune` con `label for` e `input`. Se il
-comune è di un'altra regione la pagina cambia mappa senza ricaricarsi (`EUGENIO.seleziona` ed `EUGENIO.suRegione`, vedi
-`anni_tipo.js`). Elenco: `dati/mappa/comuni.json`, da `python costruisci_mappa.py --solo-elenco`. Usato in Download anni tipo.
+comune è di un'altra regione la pagina cambia mappa senza ricaricarsi: `EUGENIO_SCELTA_COMUNE.mappe(disegna)` con `.apri(regione)` e
+`.vai(regione)`, più `EUGENIO.suRegione` (esempio più semplice: `legge10.js`). Se la mappa nuova non si carica resta tutto com'era. Elenco: `dati/mappa/comuni.json`, da `python costruisci_mappa.py --solo-elenco`. Usato in Download anni
+tipo, Previsioni, Legge 10, Trattamento aria (`scelta_aria.js`), Dati storici e Stato della rete elettrica. Prove:
+`tests/test_scelta_comune_browser.py`.
 
 ## Tabelle ordinabili (22/11/2026, regola per le tabelle future)
 

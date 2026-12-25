@@ -126,8 +126,9 @@
     // controlli del passo
     passo.classList.add("aria-scelta");
     const lc = h("label", null, "Comune"); lc.htmlFor = "aria-comune";
-    const sel = h("select"); sel.id = "aria-comune";
-    sel.appendChild(Object.assign(h("option", null, "Scegli…"), { value: "" }));
+    const combo = h("div", "combo-comune"), sel = h("input");
+    sel.id = "aria-comune"; sel.type = "text"; sel.placeholder = "scrivi il nome";
+    combo.appendChild(sel);
     const cur = h("div", "aria-cursore aria-cursore-serie");
     const lr = h("label", null, "Serie meteo oraria da usare"); lr.htmlFor = "aria-anni";
     const r = document.createElement("input");
@@ -140,7 +141,7 @@
     // periodo, ore senza dati, quota: in vista sotto la riga della disponibilità
     const noteBox = h("ul", "aria-note-serie"); noteBox.setAttribute("aria-live", "polite"); noteBox.hidden = true;
     const msg = h("div", "messaggio"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
-    passo.append(lc, sel, cur, disp, noteBox, msg);
+    passo.append(lc, combo, cur, disp, noteBox, msg);
     if (prova) {
       const p = h("div", "messaggio attenzione aria-prova");
       p.innerHTML = "<div><b>Dati sintetici di prova</b>Modo di prova (<code>?prova=1</code>): la serie oraria è generata nel browser, non viene dal server e non è reale.</div>";
@@ -158,10 +159,11 @@
     function ricorda() { scrivi({ istat: st.istat, nome: st.nome, prov: st.prov, anni: st.anni, regione: st.regione }); }
 
     // -------------------------------------------------------------- mappa della regione
-    async function caricaRegione(cod) {
+    async function caricaRegione(cod, ancora) {
       const rr = await fetch(`dati/mappa/${cod}.json`);
       if (!rr.ok) throw new Error(`mappa non disponibile (${rr.status})`);
       const m = await rr.json();
+      if (!ancora()) return;
       st.regione = cod;
       st.comuni.clear(); st.percorsi.clear();
       if (st.svg) st.svg.remove();
@@ -184,16 +186,17 @@
         E.sfondoItalia(svg).catch(() => {});
         E.mappaGrande(svg, m.viewBox);
       }
-      sel.length = 1;
-      [...m.comuni].sort((a, b) => a.nome.localeCompare(b.nome, "it")).forEach((c) => {
-        const o = h("option", null, `${c.nome} (${c.prov})`); o.value = c.istat; sel.appendChild(o);
-      });
-      if (st.istat && st.comuni.has(st.istat)) evidenzia(st.istat);
-      else if (st.istat) {                      // comune scelto in un'altra regione: resta scelto, fuori elenco
-        const o = h("option", null, `${st.nome}${st.prov ? ` (${st.prov})` : ""}`); o.value = st.istat; sel.appendChild(o);
-      }
-      sel.value = st.istat || "";
+      if (st.istat) evidenzia(st.istat);        // comune scelto in un'altra regione: resta scelto, fuori dalla mappa
     }
+    const mappe = window.EUGENIO_SCELTA_COMUNE.mappe(caricaRegione);
+    const senzaMappa = (e) => messaggio(`Mappa non disponibile: ${e.message}`, "errore");
+    // comune scritto nel campo: anche di un'altra regione, e allora si cambia prima la mappa (25/12/2026)
+    async function scegliOvunque(c) {
+      let ok = false;
+      try { ok = await mappe.apri(c.regione); } catch (e) { senzaMappa(e); }
+      if (ok) scegli(c.istat); else campo.mostra(st.istat);
+    }
+    const campo = window.EUGENIO_SCELTA_COMUNE.attacca(sel, { suScelta: scegliOvunque });
     function evidenzia(istat) {
       st.percorsi.forEach((p) => p.classList.remove("scelto"));
       const p = st.percorsi.get(istat);
@@ -209,11 +212,8 @@
       const c = st.comuni.get(istat);
       st.istat = istat;
       if (c) { st.nome = c.nome; st.prov = c.prov; } else if (istat !== ricordata.istat) { st.nome = ""; st.prov = ""; }
-      if (!c && ![...sel.options].some((o) => o.value === istat)) {   // comune fuori dalla regione della mappa
-        const o = h("option", null, st.nome || `Comune ${istat}`); o.value = istat; sel.appendChild(o);
-      }
       evidenzia(istat);
-      sel.value = istat;
+      campo.mostra(istat);
       const u = new URL(location.href); u.searchParams.set("comune", istat); history.replaceState(null, "", u);
       ricorda();
       st.zonaPronta = zonaClimatica(istat);
@@ -223,7 +223,7 @@
       if (!st.istat) return;
       st.istat = null; st.serie = null; st.richiesta++;
       if (E && E.togliScelto) E.togliScelto(st.percorsi); else st.percorsi.forEach((p) => p.classList.remove("scelto"));
-      sel.value = "";
+      campo.mostra(null);
       const u = new URL(location.href); u.searchParams.delete("comune"); history.replaceState(null, "", u);
       ricorda();
       disp.textContent = ""; noteBox.textContent = ""; noteBox.hidden = true; messaggio("");
@@ -232,7 +232,7 @@
     let tabellaDPR = null;
     async function zonaClimatica(istat) {
       try {
-        if (!tabellaDPR) tabellaDPR = fetch("dati/dpr412.json?v=20261225d").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (!tabellaDPR) tabellaDPR = fetch("dati/dpr412.json?v=20261225e").then((x) => (x.ok ? x.json() : null)).catch(() => null);
         const t = await tabellaDPR, v = t && t.comuni && t.comuni[istat];
         st.zona = Array.isArray(v) && /^[A-F]$/.test(v[1]) ? v[1] : null;
       } catch (e) { st.zona = null; }
@@ -277,8 +277,6 @@
         if (n !== st.richiesta) return null;
         if (!st.nome && s.comune) {
           st.nome = s.comune;
-          const o = [...sel.options].find((x) => x.value === st.istat);
-          if (o && !st.comuni.has(st.istat)) o.textContent = s.comune;
           ricorda();
         }
         st.serie = s;
@@ -322,17 +320,18 @@
       document.dispatchEvent(new CustomEvent("eugenio:aria-serie", { detail: d }));
     }
 
-    sel.addEventListener("change", () => (sel.value ? scegli(sel.value) : togli()));
     r.addEventListener("input", aggiornaCursore);
     r.addEventListener("change", () => { st.anni = ANNI[+r.value]; ricorda(); if (st.istat) carica(); });
-    if (E) E.suRegione = (cod) => caricaRegione(cod).catch((e) => messaggio(`Mappa non disponibile: ${e.message}`, "errore"));
+    if (E) E.suRegione = (cod) => mappe.vai(cod).catch(senzaMappa);
     document.addEventListener("eugenio:aspetto", () => {          // fondo dei comuni calcolato: si rifà col tema
       const fondo = E && E.fondoComuni ? E.fondoComuni(st.regione) : null;
       if (fondo) st.percorsi.forEach((p) => p.setAttribute("fill", fondo));
     });
 
     const pronta = (async () => {
-      try { await caricaRegione(st.regione); } catch (e) { messaggio(`Mappa non disponibile: ${e.message}`, "errore"); }
+      // collegamento con il comune e senza la regione: si apre la sua
+      const dal = parametri.get("comune"), cl = dal && !parametri.has("regione") ? await window.EUGENIO_SCELTA_COMUNE.trova(dal).catch(() => null) : null;
+      try { await (cl ? mappe.apri(cl.regione) : mappe.vai(st.regione)); } catch (e) { senzaMappa(e); }
       // in prova, senza una scelta ricordata: il primo capoluogo di provincia della regione che si trova (o il primo comune)
       const capoluogo = () => [...st.comuni.values()].sort((a, b) => a.istat.localeCompare(b.istat))
         .find((c) => /^(Bologna|Milano|Torino|Roma|Napoli|Firenze|Venezia|Genova|Bari|Palermo|Cagliari|Trento|Bolzano|Trieste|Ancona|Perugia|Aosta|L'Aquila|Potenza|Catanzaro|Campobasso)$/.test(c.nome))

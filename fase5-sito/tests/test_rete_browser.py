@@ -151,7 +151,8 @@ def test_stato_della_rete_prova(base, browser, tmp_path):
     # comune concessionario: criticità, cabine, statistiche con la data d'inizio e la durata stimata
     istat = pg.evaluate("window.EUGENIO_RETE_PAGINA.st.righe.find((r) => r.concessionario && r.pieno).istat")
     pg.fill("#cerca-comune-rete", pg.evaluate(f"window.EUGENIO_RETE_PAGINA.st.righe.find((r) => r.istat === '{istat}').nome"))
-    pg.click("#apri-comune")
+    pg.wait_for_selector("#cerca-comune-rete-proposte li[aria-selected=true]")
+    pg.press("#cerca-comune-rete", "Enter")
     _aspetta(pg, "() => document.querySelector('#grafico-interruzioni svg')")
     s = pg.locator("#scheda-comune").inner_text()
     assert "pieno" in s and "Cabine primarie che servono il comune" in s and "dal 01/06/2026" in s and "stimata" in s

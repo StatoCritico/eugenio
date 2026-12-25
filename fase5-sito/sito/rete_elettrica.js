@@ -355,7 +355,7 @@
   // ------------------------------------------------------------------ regione
   async function vaiRegione(cod, sposta, comune = null) {
     const m = st.mappa, mio = ++st.giro;
-    st.regione = cod; st.righe = []; st.perIstat = new Map();
+    st.regione = cod; st.pronta = null; st.righe = []; st.perIstat = new Map();
     togliComune();
     if (E && E.seleziona) E.seleziona(cod);
     try {
@@ -389,14 +389,13 @@
     }) };
     m.getSource("rete-comuni").setData(st.disegnati);
     m.getSource("rete-cabine").setData(cabine);
-    const dl = $("comuni-rete"); dl.innerHTML = "";
-    fc.features.map((f) => f.properties).sort((x, y) => x.nome.localeCompare(y.nome, "it")).forEach((p) => { const o = h("option"); o.value = `${p.nome} (${p.prov})`; dl.appendChild(o); });
     await caricaInterruzioni();
     if (mio !== st.giro) return;
     const conc = righe.filter((r) => r.concessionario !== false).length;
     messaggio("messaggio-mappa", errori.length ? `${st.nomeRegione}: non disponibili ${errori.join(" e ")}.`
       : `${st.nomeRegione}: ${R.num(cabine.features.length)} cabine primarie, ${R.num(conc)} comuni serviti da e-distribuzione su ${R.num(fc.features.length)}.`, !!errori.length);
     chiudiAttribuzione();
+    st.pronta = cod;
     if (comune && /^\d{6}$/.test(comune)) apriComune(comune);
   }
   // attribuzione compatta chiusa (le fonti complete sono sotto la mappa): MapLibre la riapre quando arrivano nuove fonti
@@ -417,27 +416,23 @@
   // ------------------------------------------------------------------ comune scelto
   function togliComune() {
     st.scelto = null; st.dettaglio = null; st.giroComune++;
+    campoComune.mostra(null);
     if (st.mappa && st.mappa.getLayer("rete-comune-scelto")) st.mappa.setFilter("rete-comune-scelto", ["==", ["get", "istat"], ""]);
     $("scheda-comune").innerHTML = "";
     messaggio("messaggio-comune", "");
     try { const u = new URL(location.href); u.searchParams.delete("comune"); history.replaceState(null, "", u); } catch { /* niente */ }
   }
-  function cercaComune() {
-    const t = $("cerca-comune-rete").value.trim().toLowerCase().replace(/\s*\([a-z]{2}\)\s*$/i, "");
-    if (!t || !st.comuniFc) return;
-    const f = st.comuniFc.features.find((x) => x.properties.nome.toLowerCase() === t)
-      || st.comuniFc.features.find((x) => x.properties.nome.toLowerCase().startsWith(t));
-    if (!f) { messaggio("messaggio-comune", `Nessun comune «${$("cerca-comune-rete").value}» in ${st.nomeRegione}: scegli la regione con la piccola mappa.`, true); return; }
-    apriComune(f.properties.istat);
-  }
-  $("apri-comune").addEventListener("click", cercaComune);
-  $("cerca-comune-rete").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); cercaComune(); } });
+  // comune scritto nel campo, di qualunque regione (25/12/2026): se serve si cambia prima regione
+  const campoComune = window.EUGENIO_SCELTA_COMUNE.attacca($("cerca-comune-rete"), { suScelta: (c) => {
+    if (c.regione === st.pronta) apriComune(c.istat); else vaiRegione(c.regione, true, c.istat);
+  } });
 
   async function apriComune(istat) {
     const mio = ++st.giroComune;
     const f = st.comuniFc && st.comuniFc.features.find((x) => x.properties.istat === istat);
     if (!f) return;
     st.scelto = istat;
+    campoComune.mostra(istat);
     st.mappa.setFilter("rete-comune-scelto", ["==", ["get", "istat"], istat]);
     try { const u = new URL(location.href); u.searchParams.set("comune", istat); history.replaceState(null, "", u); } catch { /* niente */ }
     const p = f.properties, r = st.perIstat.get(istat), S = $("scheda-comune");

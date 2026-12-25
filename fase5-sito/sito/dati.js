@@ -325,7 +325,7 @@ function areaTesti() {
   const testi = {
     regione: `Tutti i comuni della regione ${nome}. Per un'altra regione toccala sulla piccola mappa accanto al titolo.`,
     provincia: `Una provincia della regione ${nome}.`,
-    comuni: "Cerca i comuni per nome o toccali sulla mappa; tocca di nuovo per toglierli.",
+    comuni: "Scrivi i comuni, di qualunque regione, o toccali sulla mappa; tocca di nuovo per toglierli.",
     tutti: `Tutti i comuni con dati meteo sul server (${num(stato.catalogo ? stato.catalogo.comuni : 0)}).`,
   };
   $("area-regione").textContent = testi[tipo];
@@ -358,26 +358,15 @@ function chips() {
   }
 }
 
-$("cerca-comune").addEventListener("input", (e) => {
-  const q = normalizza(e.target.value), ul = $("risultati-comuni");
-  ul.innerHTML = "";
-  if (q.length < 2) return;
-  const trovati = stato.comuniRegione.filter((c) => c.chiave.includes(q))
-    .sort((a, b) => (b.chiave.startsWith(q) - a.chiave.startsWith(q)) || a.nome.localeCompare(b.nome, "it")).slice(0, 8);
-  if (!trovati.length) { ul.appendChild(h("li", "aiuto", `Nessun comune trovato in ${stato.nomeRegione}.`)); return; }
-  trovati.forEach((c) => {
-    const li = h("li"), b = h("button", null, `${c.nome} (${c.prov})${stato.scelti.has(c.istat) ? " – già scelto, tocca per toglierlo" : ""}`);
-    b.type = "button";
-    b.addEventListener("click", () => {
-      // come sulla mappa: un comune già scelto si toglie (04/11/2026)
-      if (stato.scelti.has(c.istat)) stato.scelti.delete(c.istat);
-      else stato.scelti.set(c.istat, { nome: c.nome, prov: c.prov });
-      $("cerca-comune").value = ""; ul.innerHTML = "";
-      chips(); colora(); aggiornaStima();
-      $("cerca-comune").focus();
-    });
-    li.appendChild(b); ul.appendChild(li);
-  });
+// si scrive un comune di qualunque regione (25/12/2026): scegliendolo si aggiunge; uno già scelto si toglie, come sulla mappa
+const campoComune = window.EUGENIO_SCELTA_COMUNE.attacca($("cerca-comune"), {
+  nota: (c) => (stato.scelti.has(c.istat) ? "già scelto, tocca per toglierlo" : ""),
+  suScelta: (c) => {
+    if (stato.scelti.has(c.istat)) stato.scelti.delete(c.istat);
+    else stato.scelti.set(c.istat, { nome: c.nome, prov: c.prov });
+    campoComune.mostra(null);
+    chips(); colora(); aggiornaStima();
+  },
 });
 
 document.querySelectorAll('input[name="area"]').forEach((i) => i.addEventListener("change", () => { areaTesti(); colora(); aggiornaStima(); }));
