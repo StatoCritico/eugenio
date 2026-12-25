@@ -58,7 +58,8 @@ INIZIO_ICON = dt.date(2022, 11, 14)
 _ANNO = dt.date.today().year
 METEO_FONTE = ("Weather data by Open-Meteo.com (CC BY 4.0). ERA5: Copernicus Climate Change Service (C3S), "
                "ECMWF – contiene informazioni modificate del Copernicus Climate Change Service. "
-               "ICON: Deutscher Wetterdienst (DWD). Correzione ERA5 → ICON ed elaborazioni: EuGEnio (Stato Critico).")
+               "ICON: Deutscher Wetterdienst (DWD). Pioggia giornaliera: CHELSA V2.1 (WSL, CC0). "
+               "Correzione ERA5 → ICON ed elaborazioni: EuGEnio (Stato Critico).")
 ISTAT_FONTE = "Elenco dei comuni, codici e confini: ISTAT (CC BY 4.0); punto meteo: elaborazione EuGEnio sulle sezioni di censimento 2021."
 EUROSTAT_FONTE = "Fonte: Eurostat (nrg_pc_205 elettricità, nrg_pc_203 gas), dati forniti da ISTAT/ARERA."
 LIC_CCBY = ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/deed.it")
@@ -214,7 +215,8 @@ DATASET = {
         "titolo": "Meteo giornaliero (ERA5 corretto)",
         "descrizione": "Valori giornalieri dal 2015 dalla rianalisi ERA5 (Copernicus), corretta comune per comune "
                        "verso ICON sul periodo in cui ci sono entrambi: una serie lunga e omogenea per confrontare "
-                       "gli anni e normalizzare i consumi.",
+                       "gli anni e normalizzare i consumi. La pioggia è riportata alle quantità misurate (CHELSA, da "
+                       "pluviometri e rilievo); la neve fresca è ricavata da pioggia e temperatura alla quota del comune.",
         "fonte": METEO_FONTE, "licenza": LIC_CCBY, "periodo": "date", "area": True,
         "frequenze": ["giornaliera", "mensile", "annuale", "stagione"], "nativa": "giornaliera",
     },
@@ -785,7 +787,9 @@ _COL_EUROSTAT = [Uscita("serie", "", "serie (file Eurostat)", larghezza=15),
 def _leggi_giornaliero(codici: list[str], colonne: list[str], dal: dt.date, al: dt.date) -> pd.DataFrame:
     """Solo le colonne e le righe richieste (filtri sul parquet, che è ordinato per comune e data)."""
     p = _p_giornaliero()
-    cols = ["istat", "data", *[c for c in dict.fromkeys(colonne) if c not in ("istat", "data")]]
+    from . import pioggia
+    chieste = [c for c in dict.fromkeys(colonne) if c not in ("istat", "data")]
+    cols = ["istat", "data", *pioggia.servono(chieste)]
     filtri = [("istat", "in", list(codici))]
     try:
         t = pq.read_table(p, columns=cols, filters=filtri + [("data", ">=", dal), ("data", "<=", al)])
@@ -798,7 +802,8 @@ def _leggi_giornaliero(codici: list[str], colonne: list[str], dal: dt.date, al: 
         d = d.dt.tz_convert(ROMA).dt.tz_localize(None)
     df["data"] = d.dt.normalize()
     df = df[(df.data >= pd.Timestamp(dal)) & (df.data <= pd.Timestamp(al))]
-    return df.sort_values(["istat", "data"]).reset_index(drop=True)
+    df = pioggia.correggi(df)                                # pioggia e neve riportate ai valori misurati (25/12/2026)
+    return df[["istat", "data", *chieste]].sort_values(["istat", "data"]).reset_index(drop=True)
 
 
 def _leggi_orario(istat: str, colonne: list[str], dal: dt.date, al: dt.date) -> pd.DataFrame:

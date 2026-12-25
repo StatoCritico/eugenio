@@ -70,6 +70,7 @@ def cliente(tmp_path_factory):
     mp.setattr(C, "DATI", d)
     mp.setattr(C, "REGIONI", [])
     mp.setattr(C, "SOLO_COMUNI", [])
+    mp.setattr(C, "PIOGGIA_MISURATA", False)                  # numeri fissi: test_pioggia.py prova la correzione
     mp.setattr(A, "oggi", lambda: OGGI)
     A._risultati.clear()
     app = FastAPI()

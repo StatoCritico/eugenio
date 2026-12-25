@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 
-from . import alberi_osm, analisi, anno_tipo, atlante, banda_larga, cer_fv, config as C, fv_vincoli, idro, dbtr_coda, edifici, edifici_osm, immobili_pa, interno, meteo, modello, orizzonte, ortofoto, preferenze_email, protezione as P, psicro, pvgis, radar, report, rete, storici, strati, tabelle, terreno
+from . import alberi_osm, analisi, anno_tipo, atlante, banda_larga, cer_fv, config as C, fv_vincoli, idro, dbtr_coda, edifici, edifici_osm, immobili_pa, interno, meteo, modello, orizzonte, ortofoto, pioggia, preferenze_email, protezione as P, psicro, pvgis, radar, report, rete, storici, strati, tabelle, terreno
 from .report_servizi import CON_FORMATO as REPORT_CON_FORMATO, TIPI as TIPI_REPORT
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -153,7 +153,7 @@ def meteo_comune(request: Request, istat: str, modalita: str = "breve", giorni: 
                           **{c: [None if pd.isna(x) else round(float(x), 2) for x in d[c]]
                              for c in d.columns if c != "time"}}
         return {"storico": conv(st), "previsione": conv(pr)}
-    st = meteo.storico_giornaliero(istat).tail(giorni)
+    st = pioggia.storico(istat).tail(giorni)        # pioggia e neve riportate ai valori misurati (25/12/2026)
     return {"storico": {"t": [str(x) for x in st.data],
                         **{c: [None if pd.isna(x) else round(float(x), 2) for x in st[c]]
                            for c in st.columns if c != "data"}}}

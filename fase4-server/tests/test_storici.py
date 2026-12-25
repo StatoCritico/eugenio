@@ -98,6 +98,7 @@ def cliente(cartella, monkeypatch) -> TestClient:
     monkeypatch.setattr(C, "DATI", cartella)
     monkeypatch.setattr(C, "REGIONI", ["08", "09"])
     monkeypatch.setattr(C, "SOLO_COMUNI", [])
+    monkeypatch.setattr(C, "PIOGGIA_MISURATA", False)          # pioggia e neve come nell'archivio: test_pioggia.py prova la correzione
     storici._comuni_cache.cache_clear()
     storici._disponibilita.cache_clear()
     storici._storia.clear()

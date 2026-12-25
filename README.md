@@ -135,7 +135,7 @@ da `.gitignore`.
   e dalla CC BY e servono solo al funzionamento di questo sito. Si possono citare per indicare la provenienza
   («basato su EuGEnio»), ma un mirror o un servizio derivato deve avere nome e logo propri e non deve presentarsi
   come il sito ufficiale né come approvato da Stato Critico. Dettagli: pagina Licenza del sito, sezione «Nome e logo».
-- Liberi con attribuzione: Open-Meteo (CC BY 4.0), ISTAT e confini Gramscii (CC BY 4.0), Arpae
+- Liberi con attribuzione: Open-Meteo (CC BY 4.0), CHELSA V2.1 (pioggia, WSL, CC0), ISTAT e confini Gramscii (CC BY 4.0), Arpae
   (CC BY 4.0), ANNCSU (Agenzia delle Entrate e ISTAT, CC BY 4.0), Eurostat, Zornade (piano gratuito:
   link "Dati elaborati da Zornade" + fonti; OSM ODbL), cartografia catastale dell'Agenzia delle Entrate (WMS e, dal
   17/11/2026, WFS INSPIRE per la particella del civico cercato nelle mappe: CC BY 4.0).

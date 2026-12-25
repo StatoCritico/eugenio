@@ -2195,3 +2195,11 @@ Prove: `test_coda_bloccata_riparte`, `test_cella_bloccata_non_torna_subito_in_co
 diversi per IP all'ora: riepilogo e file delle stesse scelte contano una volta); al più due calcoli insieme, 24 in memoria (~1,8 MB l'uno).
 Dipendenza nuova: `pvlib` 0.16.2 (BSD-3). In `docker-compose.yml` l'api vede in sola lettura `dati/` del sito (`/sito/dati`), per il
 periodo storico 1961–1990 dal clima dal 1940. Prove: `tests/test_anno_tipo.py` (EPW e TMY3 riletti con pvlib).
+
+## Pioggia e neve misurate (25/12/2026)
+
+`servizio/pioggia.py` applica `meteo_storico/pioggia.py` (README della fase 3) **alla lettura** del giornaliero in `/api/meteo` lungo, Dati
+storici, Atlante meteo e anni tipo. `giornaliero.parquet` e `meteo.storico_giornaliero` restano come prima: li usa il modello dei consumi,
+che deve vedere passato e previsioni con lo stesso «clima». Nell'Atlante i giorni di previsione restano quelli di ICON-2I e IFS.
+I fattori ERA5 → ICON già applicati si leggono da `parametri_correzione.parquet` (~1 s la prima volta). Costo sull'Atlante: 1–1,5 s in più
+per leggere tutto lo storico nazionale. `PIOGGIA_MISURATA=false` nel `.env` riporta tutto a prima. Prove: `tests/test_pioggia.py`.

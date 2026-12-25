@@ -48,7 +48,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
-from . import config as C, protezione as P, storici
+from . import config as C, pioggia, protezione as P, storici
 
 log = logging.getLogger(__name__)
 
@@ -84,8 +84,8 @@ GRANDEZZE = [
 ]
 PER_ID = {g.id: g for g in GRANDEZZE}
 FONTE = ("Weather data by Open-Meteo.com (CC BY 4.0). ERA5: Copernicus Climate Change Service (C3S), ECMWF. ICON: "
-         "Deutscher Wetterdienst (DWD); previsioni Arpae ICON-2I ed ECMWF IFS. Correzione ERA5 → ICON, clima medio ed "
-         "elaborazioni: EuGEnio (Stato Critico), CC BY 4.0.")
+         "Deutscher Wetterdienst (DWD); previsioni Arpae ICON-2I ed ECMWF IFS. Pioggia dello storico: CHELSA V2.1 "
+         "(WSL, CC0). Correzione ERA5 → ICON, clima medio ed elaborazioni: EuGEnio (Stato Critico), CC BY 4.0.")
 
 
 MAX_VISTE = 60
@@ -253,7 +253,7 @@ def _blocchi(colonna: str, dal: dt.date, al: dt.date):
             lo, hi = _a_data(st.min), _a_data(st.max)
             if lo and hi and (hi < dal or lo > al):
                 continue
-        t = f.read_row_group(rg, columns=["istat", "data", colonna])
+        t = f.read_row_group(rg, columns=["istat", "data", *pioggia.servono([colonna])])
         d = t.column("data").combine_chunks()
         if pa.types.is_date(d.type):
             giorni = d.cast(pa.date32()).cast(pa.int32()).to_numpy(zero_copy_only=False)
@@ -267,6 +267,15 @@ def _blocchi(colonna: str, dal: dt.date, al: dt.date):
             ist = ist.dictionary_encode()
         idx = ist.indices.to_numpy(zero_copy_only=False)
         v = t.column(colonna).to_numpy().astype("float64")
+        if colonna in pioggia.COLONNE and C.PIOGGIA_MISURATA:         # valori riportati a quelli misurati (25/12/2026)
+            codici = [str(x) for x in ist.dictionary.to_pylist()]
+            mese = giorni.astype("datetime64[D]").astype("datetime64[M]").astype(int) % 12
+            p = t.column("pioggia_mm").to_numpy().astype("float64") * pioggia.tabella(codici)[idx, mese]
+            if colonna == "pioggia_mm":
+                v = p
+            else:
+                con = np.array([pioggia._corretto(k) for k in codici])[idx]
+                v = np.where(con, pioggia.P.neve(p, t.column("t_media").to_numpy().astype("float64")), v)
         ok = (giorni >= g0) & (giorni <= g1) & np.isfinite(v)
         if not ok.any():
             continue

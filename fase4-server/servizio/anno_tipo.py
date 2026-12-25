@@ -24,7 +24,7 @@ from fastapi.responses import Response
 
 from meteo_storico import anno_tipo as A, anno_tipo_file as F
 
-from . import config as C, meteo, orizzonte as O, protezione as P, psicro
+from . import config as C, meteo, orizzonte as O, pioggia, protezione as P, psicro
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/anno-tipo")
@@ -119,7 +119,7 @@ def _comune(istat: str) -> dict:
 
 @lru_cache(maxsize=64)
 def _statistiche(istat: str, lat: float, lon: float, quota: float, periodo: str, cielo: str, chiave: tuple) -> A.Statistiche:
-    g = meteo.storico_giornaliero(istat)
+    g = pioggia.storico(istat)                  # pioggia e neve riportate ai valori misurati (25/12/2026)
     try:
         ore = pd.read_parquet(C.DATI / "orario" / f"{istat}.parquet", columns=["time", "wind_speed_10m", "precipitation"])
     except Exception:  # noqa: BLE001 – senza l'orario vento e ore di pioggia usano valori generici, e le note lo dicono
