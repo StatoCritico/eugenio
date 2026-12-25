@@ -62,6 +62,9 @@ def browser():
         b.close()
 
 
+PRONTA = "(n) => [...document.querySelectorAll('#mappa path')].some((p) => p.dataset.nome === n)"
+
+
 @pytest.mark.parametrize("larghezza", [1366, 375])
 def test_calcola_e_scarica(base, browser, larghezza):
     pg = browser.new_context(viewport={"width": larghezza, "height": 850}).new_page()
@@ -77,16 +80,20 @@ def test_calcola_e_scarica(base, browser, larghezza):
     pg.route("**/api/**", api)
     pg.goto(base + "anni-tipo.html")
     assert pg.is_hidden("#at-esito") and not pg.is_enabled("#at-decennio")
-    pg.wait_for_selector("#at-comune option[value='099014']", state="attached")
+    pg.wait_for_function(PRONTA, arg="Rimini")
     pg.click("#at-calcola")
     assert "Scegli prima un comune" in pg.inner_text("#at-messaggio") and not chieste
     pg.wait_for_selector(".minimappa")                                      # la piccola mappa d'Italia accanto al titolo
     clic = """() => [...document.querySelectorAll('#mappa path')].find(p => p.dataset.nome === 'Rimini').dispatchEvent(new MouseEvent('click', {bubbles: true}))"""
     pg.evaluate(clic)
-    assert pg.input_value("#at-comune") == "099014" and pg.locator("#mappa path.scelto").count() == 1
+    pg.wait_for_function("document.getElementById('at-comune').value === 'Rimini (RN)'")
+    assert pg.locator("#mappa path.scelto").count() == 1
     pg.evaluate(clic)                                                       # secondo clic: lo toglie
-    assert pg.input_value("#at-comune") == "" and pg.locator("#mappa path.scelto").count() == 0
-    pg.select_option("#at-comune", "099014")
+    pg.wait_for_function("document.getElementById('at-comune').value === ''")
+    assert pg.locator("#mappa path.scelto").count() == 0
+    pg.fill("#at-comune", "rimini")
+    pg.press("#at-comune", "Enter")
+    pg.wait_for_selector("#mappa path.scelto")
     assert pg.locator("#mappa path.scelto").get_attribute("data-nome") == "Rimini"
     pg.click("details.at-scelte >> nth=0 >> summary")
     pg.fill("#at-inclinazione", "22,5")
@@ -116,12 +123,84 @@ def test_due_colonne_collegamento_e_altra_regione(base, browser):
     pg.route("**/api/**", lambda r: (chieste.append(r.request.url), r.fulfill(json=RISPOSTA)))
     pg.goto(base + "anni-tipo.html?regione=19&comune=082053&inclinazione=20")
     pg.wait_for_selector("#at-esito:not([hidden])")
-    assert pg.input_value("#at-comune") == "082053" and "/082053?" in chieste[0] and "inclinazione=20" in chieste[0]
+    assert pg.input_value("#at-comune") == "Palermo (PA)" and "/082053?" in chieste[0] and "inclinazione=20" in chieste[0]
     m, d = (pg.locator(x).bounding_box() for x in (".mappa-area", ".pannello"))
     assert m["x"] + m["width"] <= d["x"] + 1 and pg.locator(".divisore").count() == 1
     pg.wait_for_timeout(900)
     assert "comune=082053" in pg.url and "regione=19" in pg.url
     pg.click(".minimappa path[data-cod='08']", force=True)                  # clic sulla piccola mappa d'Italia
-    pg.wait_for_selector("#at-comune option[value='099014']", state="attached")
+    pg.wait_for_function(PRONTA, arg="Rimini")
     pg.wait_for_timeout(900)
-    assert "regione=08" in pg.url and "comune=" not in pg.url and pg.input_value("#at-inclinazione") == "20" and len(chieste) == 1
+    assert "regione=08" in pg.url and "comune=" not in pg.url and pg.input_value("#at-comune") == "" and pg.input_value("#at-inclinazione") == "20" and len(chieste) == 1
+
+
+def test_elenco_dei_comuni_allineato_alle_mappe():
+    d = json.loads((SITO / "dati/mappa/comuni.json").read_text(encoding="utf-8"))
+    assert len(d["comuni"]) == len(d["regioni"]) == 20 and sum(map(len, d["comuni"].values())) > 7800
+    for cod, comuni in d["comuni"].items():
+        m = json.loads((SITO / f"dati/mappa/{cod}.json").read_text(encoding="utf-8"))
+        assert sorted(tuple(c[:3]) for c in comuni) == sorted((c["istat"], c["nome"], c["prov"]) for c in m["comuni"]), cod
+
+
+def test_comune_scritto_in_tutta_italia(base, browser):
+    """25/12/2026, Paolo: si scrive liberamente, non solo nella regione scelta, e cambia qualcosa solo scegliendo un comune."""
+    pg = browser.new_context(viewport={"width": 1366, "height": 850}).new_page()
+    chieste, errori = [], []
+    pg.on("pageerror", lambda e: errori.append(str(e)))
+    pg.route("**/api/**", lambda r: (chieste.append(r.request.url), r.fulfill(json=RISPOSTA)))
+    pg.goto(base + "anni-tipo.html?regione=08&comune=099014")
+    pg.wait_for_selector("#at-esito:not([hidden])")
+    pg.wait_for_timeout(700)
+    pg.evaluate("window.stessaPagina = true")
+    voci = lambda: pg.locator("#at-comune-proposte li").all_inner_texts()   # noqa: E731
+    # scrivere senza scegliere: risultato, mappa e indirizzo restano; uscendo o con Esc torna il comune di prima
+    pg.fill("#at-comune", "paler")
+    pg.wait_for_selector("#at-comune-proposte li[aria-selected=true]")
+    assert voci()[0].startswith("Palermo (PA)") and "Sicilia" in voci()[0]
+    assert pg.is_visible("#at-esito") and "comune=099014" in pg.url and pg.locator("#mappa path.scelto").get_attribute("data-nome") == "Rimini"
+    pg.press("#at-comune", "Escape")
+    assert pg.input_value("#at-comune") == "Rimini (RN)" and pg.is_hidden("#at-comune-proposte")
+    pg.fill("#at-comune", "zzzz")
+    pg.wait_for_selector("#at-comune-proposte li.nessuna")
+    pg.press("#at-comune", "Enter")
+    pg.click("h1")
+    assert pg.input_value("#at-comune") == "Rimini (RN)" and "comune=099014" in pg.url and pg.is_visible("#at-esito")
+    # ricerca: accenti, apostrofi, parole incomplete, sigla
+    for scritto, primo in (("roma", "Roma (RM)"), ("l aquila", "L'Aquila (AQ)"), ("LAQUILA", "L'Aquila (AQ)"), ("aglie", "Agliè (TO)"),
+                           ("reggio em", "Reggio nell'Emilia (RE)"), ("castro le", "Castro (LE)"), ("torino", "Torino (TO)"), ("napoli", "Napoli (NA)")):
+        assert pg.evaluate("async (t) => { const c = (await EUGENIO_SCELTA_COMUNE.cerca(t))[0]; return `${c.nome} (${c.prov})`; }", scritto) == primo
+    # comune di un'altra regione: la mappa cambia senza ricaricare la pagina e le altre scelte restano
+    pg.click("details.at-scelte >> nth=0 >> summary")
+    pg.fill("#at-inclinazione", "35")
+    pg.fill("#at-comune", "palermo")
+    pg.click("#at-comune-proposte li >> nth=0")
+    pg.wait_for_function("(document.querySelector('#mappa path.scelto') || {dataset: {}}).dataset.nome === 'Palermo'")
+    assert pg.is_hidden("#at-esito") and "Palermo (PA): premi" in pg.inner_text("#at-messaggio") and pg.input_value("#at-inclinazione") == "35"
+    pg.wait_for_timeout(700)
+    assert "regione=19" in pg.url and "comune=082053" in pg.url and pg.evaluate("window.stessaPagina") is True and len(chieste) == 1
+    assert pg.locator("#mappa svg").count() == 1 and pg.locator("#mappa .italia-sfondo path.attiva").get_attribute("data-cod") == "19"
+    pg.click("#at-calcola")
+    pg.wait_for_selector("#at-esito:not([hidden])")
+    assert "/082053?" in chieste[-1] and "inclinazione=35" in chieste[-1]
+    # frecce: la seconda proposta
+    pg.fill("#at-comune", "san giovanni")
+    pg.wait_for_selector("#at-comune-proposte li >> nth=1")
+    secondo = pg.locator("#at-comune-proposte li >> nth=1").inner_text().split(")")[0] + ")"
+    pg.press("#at-comune", "ArrowDown")
+    pg.press("#at-comune", "Enter")
+    pg.wait_for_function("(t) => document.getElementById('at-messaggio').textContent.startsWith(t)", arg=secondo)
+    assert not errori, errori
+
+
+def test_mappa_non_disponibile_resta_il_comune_di_prima(base, browser):
+    pg = browser.new_context(viewport={"width": 1366, "height": 850}).new_page()
+    pg.route("**/api/**", lambda r: r.fulfill(json=RISPOSTA))
+    pg.route("**/dati/mappa/19.json*", lambda r: r.fulfill(status=503, body=""))
+    pg.goto(base + "anni-tipo.html?regione=08&comune=099014")
+    pg.wait_for_selector("#at-esito:not([hidden])")
+    pg.fill("#at-comune", "palermo")
+    pg.wait_for_selector("#at-comune-proposte li[aria-selected=true]")
+    pg.press("#at-comune", "Enter")
+    pg.wait_for_function("document.getElementById('at-messaggio').textContent.includes('non si carica')")
+    pg.wait_for_function("document.getElementById('at-comune').value === 'Rimini (RN)'")
+    assert pg.is_enabled("#at-calcola") and pg.locator("#mappa path.scelto").get_attribute("data-nome") == "Rimini"

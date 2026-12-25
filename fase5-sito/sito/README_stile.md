@@ -620,6 +620,14 @@ simulazione»), prove in `tests/test_collegamento_browser.py`.
    pagina nuova (contesto nuovo, senza la memoria del browser) con quell'indirizzo, stesse scelte, campo uguale
    all'indirizzo, 375 px senza scorrimento orizzontale.
 
+## Scelta di un comune scrivendo (25/12/2026)
+
+`scelta_comune.js`: campo libero con autocompletamento su **tutti i comuni d'Italia**, qualunque regione sia sulla mappa (Paolo,
+25/12). Finché non si sceglie una proposta (clic, tocco, Invio) nella pagina non cambia niente; uscendo o con Esc torna il comune
+di prima. `EUGENIO_SCELTA_COMUNE.attacca(input, { suScelta })` e `.mostra(istat)`; HTML `.combo-comune` con `label for` e `input`. Se il
+comune è di un'altra regione la pagina cambia mappa senza ricaricarsi (`EUGENIO.seleziona` ed `EUGENIO.suRegione`, vedi
+`anni_tipo.js`). Elenco: `dati/mappa/comuni.json`, da `python costruisci_mappa.py --solo-elenco`. Usato in Download anni tipo.
+
 ## Tabelle ordinabili (22/11/2026, regola per le tabelle future)
 
 Componente comune `tabella_ordinabile.js` (oggetto `window.EUGENIO_TABELLA_ORDINABILE`), senza dipendenze; prima pagina che

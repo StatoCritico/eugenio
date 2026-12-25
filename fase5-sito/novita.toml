@@ -22,6 +22,14 @@
 
 [[voce]]
 data = "2026-12-25"
+versione = "20261225d"
+titolo = "Download anni tipo: il comune si scrive"
+migliorato = [
+  "Clima e meteo › Download anni tipo: si scrive il nome del comune e si sceglie tra le proposte, in tutta Italia e non solo nella regione della mappa. La mappa si sposta da sola e le altre scelte restano.",
+]
+
+[[voce]]
+data = "2026-12-25"
 versione = "20261225c"
 titolo = "Pioggia e neve più vicine alle misure in tutta Italia"
 migliorato = [
