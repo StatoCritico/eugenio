@@ -919,7 +919,7 @@ def _tabella_casi(p: Pagina, elenco, righe, riga_di, riga_casi, ranni, fa0):
             crid=f'IF(d_rid_corrispettivo<>"",d_rid_corrispettivo,IF({kw}<=3,0,MIN(10000,0.7*MIN({kw},20)+0.65*MIN(MAX(0,{kw}-20),180)+0.6*MAX(0,{kw}-200))))',
             pmg=f'IF({kw}<=IF(a_scenario="cer",MIN(d_pmg_soglia,100),d_pmg_soglia),1,0)', fn=f"IF(AND(a_quota_oltre=1,{kw}>0),MAX(0,{kw}-a_p0)/{kw},1)",
             inc=f'IF(AND(a_scenario="cer",{kw}<=1000),({K("tv")}+({_tip(kw, 2, "d_tip_base")}+a_tip_zona)*{K("ic")}/1000)*a_tip_riduzione*{K("fn")}*d_quota_produttore/100,0)',
-            val=f'IF(a_scenario="cer",({K("ic")}*a_valorizzazione/1000+{K("vp")}*a_perdite_evitate)*d_quota_produttore/100,0)', ccer=f'IF(a_scenario<>"cer",0,IF({kw}<=3,0,IF({kw}<=20,15,15+{kw}-20)))*{K("fc")}',
+            val=f'IF(a_scenario="cer",({K("ic")}*a_valorizzazione/1000+{K("vp")}*IF(d_configurazione="gruppo",IF(d_perdite_evitate<>"",d_perdite_evitate,IF({kw}<=100,2.6,1.2))/100,0))*d_quota_produttore/100,0)', ccer=f'IF(a_scenario<>"cer",0,IF({kw}<=3,0,IF({kw}<=20,15,15+{kw}-20)))*{K("fc")}',
             cusf=f'IF(d_cusf<>"",d_cusf,INDEX(d_tab_cusf,2,MATCH(d_ssp_utenza,INDEX(d_tab_cusf,1,0),0))+IF({kw}<=20,INDEX(d_tab_cusf,3,MATCH(d_ssp_utenza,INDEX(d_tab_cusf,1,0),0)),IF({kw}<=200,'
                  f'IF(d_ssp_incentivi="si",0,MIN(INDEX(d_tab_cusf,3,MATCH(d_ssp_utenza,INDEX(d_tab_cusf,1,0),0)),MAX(0,d_ssp_limite-INDEX(d_tab_cusf,2,MATCH(d_ssp_utenza,INDEX(d_tab_cusf,1,0),0))))),0)))',
             i0=f"({K('cfv')}*a_ivai+{K('cbat')}*a_ivabt)*(1-N(d_contributo)/100)",
