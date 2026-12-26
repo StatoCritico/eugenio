@@ -1183,7 +1183,7 @@
 
   // ------------------------------------------------------------------ rilievo: ombreggiatura e fonte
   // (26/12/2026) nelle pagine del fotovoltaico la demo ha un fondo più chiaro: sul nero del tema scuro le ombre non si vedevano
-  const coloreFondo = () => colore(CORREGGIBILI && stato.indice && stato.indice.sintetico ? "--bordo" : "--carta");
+  const coloreFondo = () => colore(CORREGGIBILI && stato.indice && stato.indice.sintetico && !document.documentElement.matches('[data-theme="light"]') ? "--bordo" : "--carta");
   function paintRilievo(conFoto) {
     const scuro = !document.documentElement.matches('[data-theme="light"]') && (document.documentElement.matches('[data-theme="dark"]')
       || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches));
@@ -2331,6 +2331,13 @@
     if (c.colmo <= c.gronda + 0.05) { c.colmo = null; c.tetto = "piano"; } else if (c.tetto === "piano") c.tetto = "capanna";
     svuotaRisultati(); stato.aree.forEach(riadattaArea); aggiorna(); tabellaFv(); fontiCorpi();
   }
+  // i corpi del DBTR hanno codici di 36 caratteri: nelle pagine del fotovoltaico si chiamano «corpo 1», «corpo 2»… nell'ordine
+  // della tabella, e i vicini «edificio vicino»; i codici brevi restano come sono
+  function nomeCorpo(id, conParola = false) {
+    const x = String(id), i = stato.corpi.findIndex((c) => c.id === x);
+    if (x.length <= 12) return conParola ? `corpo ${x}` : x;
+    return i >= 0 ? `${conParola ? "corpo" : "Corpo"} ${i + 1}` : "edificio vicino";
+  }
   function campo(c, chiave, passo, min) {
     const i = h("input"); i.type = "number"; i.step = passo; i.min = min; i.value = c[chiave] === null ? "" : c[chiave];
     i.setAttribute("aria-label", `${chiave} del corpo ${c.id}`);
@@ -2353,7 +2360,7 @@
     const corpo = t.createTBody();
     stato.corpi.forEach((c) => {
       const r = corpo.insertRow();
-      r.appendChild(h("th", null, c.id));
+      { const t = h("th", null, CORREGGIBILI ? nomeCorpo(c.id) : c.id); if (t.textContent !== c.id) t.title = `Codice ${c.id}`; r.appendChild(t); }
       r.appendChild(h("td", "num", fmt(E.areaCorpo(c))));
       const g = h("td", "num"); g.appendChild(campo(c, "gronda", 0.5, 0.5)); r.appendChild(g);
       const k = h("td", "num"); k.appendChild(campo(c, "colmo", 0.5, 0)); r.appendChild(k);
@@ -2393,7 +2400,7 @@
     const b = t.createTBody();
     con.forEach((c) => c.falde.forEach((f) => {
       const r = b.insertRow();
-      r.appendChild(h("th", null, c.id)); r.appendChild(h("td", null, f.id));
+      r.appendChild(h("th", null, CORREGGIBILI ? nomeCorpo(c.id) : c.id)); r.appendChild(h("td", null, f.id));
       if (CORREGGIBILI) {
         for (const [k, nome, max] of [["pendenza", "Pendenza", 75], ["orientamento", "Orientamento", 359]]) {
           const td = h("td", "num"), i = h("input"); i.type = "number"; i.min = 0; i.max = max; i.step = 1; i.value = Math.round(f[k]);
@@ -3911,7 +3918,7 @@
   });
   chiama("collega", { stato, main, VISTA, E, SOLE, G, R, V3, $, h, svgEl, fmt, messaggio, colore, rel, chiama, conteggio, latiModulo, campioni, orizzonti, orizzontiArea,
     ostacoliRelativi, orizzonteLontano, clima, svuotaRisultati, tabellaFv, ridisegna, mostraFacciate, puntoVisto, puntoSole, dataScelta, riadattaArea, testoTetti,
-    finisciModo, tettoIn, nomeArea, aggiungiArea, disegnaMensile, aggiorna, OROLOGIO, CORREGGIBILI });
+    finisciModo, tettoIn, nomeArea, nomeCorpo, aggiungiArea, disegnaMensile, aggiorna, OROLOGIO, CORREGGIBILI });
   window.EUGENIO_EDIFICIO3D = { stato, corpoReport, scegli, apriModello, edificioNelPunto, alberiVicini, ostacoliRelativi, genera, entra3d, esci3d,
     vistaNominata, opzioniImmagine, livelloFonte, orologio: OROLOGIO, testoOmbre, scegli2d, impostaPunto, puntoCambiato, trovato, coperto, nessunEdificio, geojson, edificiOsm,
     fonteTerreno, testoAltezza, lontanoDal3d, testoTetti, contaTetti, cambiaFormaTetti, accendiTegola, cliccaTegola, chiaveTetto, statoTetti,

@@ -104,18 +104,19 @@
   document.addEventListener("pointerdown", () => { premuto = true; }, true);
   ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, () => { premuto = false; }, true));
   const dopoIlClic = (f) => (premuto ? document.addEventListener("pointerup", () => setTimeout(f, 0), { once: true }) : f());
-  // tabella con le classi del sito: colonne [[titolo, numerica]], righe di celle (testo, numero già scritto o elemento)
+  // tabella con le classi del sito: colonne [[titolo, numerica, solo sugli schermi larghi]], righe di celle (testo, numero già scritto o elemento)
   function tabella(box, colonne, righe, { titolo = "", classe = "mensili compatta" } = {}) {
     box.replaceChildren();
     const sc = h("div", "tabella-scorre"), t = h("table", classe);
     if (titolo) sc.dataset.titolo = titolo;
     const r0 = t.createTHead().insertRow();
-    colonne.forEach(([x, num]) => r0.appendChild(h("th", num ? "num" : null, x)));
+    const classi = ([, num, largo]) => [num && "num", largo && "solo-largo"].filter(Boolean).join(" ") || null;      // solo-largo: non sul telefono
+    colonne.forEach((c) => r0.appendChild(h("th", classi(c), c[0])));
     const b = t.createTBody();
     righe.forEach((r) => {
       const tr = b.insertRow();
       if (r.classe) tr.className = r.classe;
-      r.celle.forEach((x, k) => { const c = h(k ? "td" : "th", colonne[k][1] ? "num" : null); if (x instanceof Node) c.appendChild(x); else c.textContent = x === null || x === undefined ? "—" : x; tr.appendChild(c); });
+      r.celle.forEach((x, k) => { const c = h(k ? "td" : "th", classi(colonne[k])); if (x instanceof Node) c.appendChild(x); else c.textContent = x === null || x === undefined ? "—" : x; tr.appendChild(c); });
     });
     sc.appendChild(t); box.appendChild(sc);
     return t;
@@ -131,7 +132,7 @@
   // piani dei tetti [{ corpo, nome, id, ring, piano (sul piede), dz, inclinazione, orientamento, area, piana, pezzi }]
   function tetti(passo) {
     return st.corpi.flatMap((c) => S.volumi(c).filter((v) => !v.tecnico).flatMap((v) => S.pezziTetto(v, passo).filter((f) => f.area > 0.5).map((f) => ({ ...f, dz: A.rel(c), c,
-      buchi: f.piana && !v.falde.length ? v.buchi : [], volume: v, nome: `${c.id} · ${f.piana ? (v.pezzo ? `pezzo ${v.pezzo}, piano` : "tetto piano") : `falda ${f.id}`}` }))));
+      buchi: f.piana && !v.falde.length ? v.buchi : [], volume: v, nome: `${A.nomeCorpo(c.id)} · ${f.piana ? (v.pezzo ? `pezzo ${v.pezzo}, piano` : "tetto piano") : `falda ${f.id}`}` }))));
   }
   // cima dei volumi tecnici esclusa dalla superficie utile dei tetti piani
   const tecniciSu = (t) => S.volumi(t.c).filter((v) => v.tecnico && E.dentro(E.centroide(v.ring), t.ring)).map((v) => v.ring);
@@ -163,7 +164,7 @@
   }
   function puntoDaClic(v) {
     const inc = v.dove === "facciata" ? 90 : v.falda ? S.pendenza(v.falda.piano) : 0, or = v.dove === "facciata" ? v.azimut : v.falda && inc >= 2 ? S.orientamento(v.falda.piano) : 180;
-    const chi = v.corpo ? `${v.dove === "facciata" ? "facciata" : "tetto"} del corpo ${v.corpo.id}` : "terreno";
+    const chi = v.corpo ? `${v.dove === "facciata" ? "facciata" : "tetto"} del ${A.nomeCorpo(v.corpo.id, true)}` : "terreno";
     P.punto = { x: v.x, y: v.y, z: v.z + (v.dove === "terra" ? 1.5 : v.dove === "tetto" ? 0.1 : 0), dove: "clic", inclinazione: inc, orientamento: or,
       testo: `Punto scelto sul 3D: ${chi}${v.dove === "facciata" ? ` verso ${settore(or)} (${fmt(or)}°), a ${fmt(v.z - (v.corpo ? A.rel(v.corpo) : 0), 1)} m dal piede` : v.dove === "terra" ? ", a 1,5 m da terra" : inc >= 2 ? `, falda a ${fmt(inc)}° verso ${settore(or)}` : ""}.` };
     elencoPunti();
@@ -173,7 +174,7 @@
     if (!o) return null;
     if (o.albero) return { tipo: "albero", nome: "alberi" };
     const proprio = st.corpi.some((c) => c.id === o.corpo);
-    return { tipo: proprio ? "proprio" : "altro", nome: `${o.tecnico ? "volume tecnico del " : ""}corpo ${o.corpo}${proprio ? "" : o.edificio && o.edificio !== o.corpo ? ` (edificio ${o.edificio})` : ""}` };
+    return { tipo: proprio ? "proprio" : "altro", nome: `${o.tecnico ? `volume tecnico (${A.nomeCorpo(o.corpo, true)})` : A.nomeCorpo(o.corpo, true)}${proprio ? "" : o.edificio && o.edificio !== o.corpo && String(o.edificio).length <= 12 ? ` (edificio ${o.edificio})` : ""}` };
   }
   const TIPI = { proprio: ["lo stesso edificio", "var(--serie-1)"], altro: ["edifici vicini", "var(--serie-6)"], albero: ["alberi", "var(--serie-2)"], terreno: ["terreno lontano", "var(--serie-3)"], mano: ["orizzonte scritto a mano", "var(--serie-5)"] };
   const N = 180;                                       // direzioni del profilo del punto: una ogni 2°
@@ -402,11 +403,11 @@
       + (R.lontano ? "" : " Orizzonte del terreno lontano non disponibile: solo gli edifici vicini."), !!R.clima.sintetico);
     const conf = (x) => `${fmt(100 * x.annuo / R.sud.annuo)} %`, facc = numero("quota-facciata", 50, 0, 100) / 100, [w, l] = A.latiModulo(), W = numero("modulo-w", 430, 1);
     const pot = R.tetti.map((x) => potenza(x.t)), somma = (v) => v.reduce((a, b) => a + b, 0), At = somma(R.tetti.map((x) => x.area));
-    tabella($("tabella-tetti"), [["Tetto"], ["m²", 1], ["kWh/m² anno", 1], ["Ombre", 1], ["Rispetto al sud", 1], ["m² utili", 1], ["kWp", 1]],
+    tabella($("tabella-tetti"), [["Tetto"], ["m²", 1, 1], ["kWh/m² anno", 1], ["Ombre", 1], ["Rispetto al sud", 1], ["m² utili", 1], ["kWp", 1]],
       [...R.tetti.map((x, k) => ({ celle: [conNota(x.t.nome, x.t.piana ? "" : testoPiano(x.t)), fmt(x.area), fmt(x.annuo), meno(perdita(x.annuo, x.libero)), conf(x), fmt(pot[k].utile), fmt(pot[k].kwp, 1)] })),
         ...(R.tetti.length > 1 ? [{ classe: "evidenziata", celle: ["Tutti i tetti", fmt(At), fmt(somma(R.tetti.map((x) => x.annuo * x.area)) / At), meno(perdita(somma(R.tetti.map((x) => x.annuo * x.area)), somma(R.tetti.map((x) => x.libero * x.area)))), conf({ annuo: somma(R.tetti.map((x) => x.annuo * x.area)) / At }), fmt(somma(pot.map((x) => x.utile))), fmt(somma(pot.map((x) => x.kwp)), 1)] }] : [])], { titolo: "Sole sui tetti" });
     const kf = R.facciate.map((x) => Math.floor(x.area * facc / (w * l)) * W / 1000);
-    if (R.facciate.length) tabella($("tabella-facciate"), [["Facciate"], ["m² esposti", 1], ["kWh/m² anno", 1], ["Ombre", 1], ["Rispetto al sud", 1], ["Cielo visibile", 1], ["m² utili", 1], ["kWp", 1]],
+    if (R.facciate.length) tabella($("tabella-facciate"), [["Facciate"], ["m² esposti", 1, 1], ["kWh/m² anno", 1], ["Ombre", 1], ["Rispetto al sud", 1], ["Cielo visibile", 1], ["m² utili", 1, 1], ["kWp", 1]],
       [...R.facciate.map((x, k) => ({ celle: [x.s, fmt(x.area), fmt(x.annuo), meno(perdita(x.annuo, x.libero)), conf(x), `${fmt(100 * x.cielo)} %`, fmt(x.area * facc), fmt(kf[k], 1)] }))], { titolo: "Sole sulle facciate" });
     else $("tabella-facciate").replaceChildren(h("p", "aiuto", "Nessuna facciata esposta: le pareti sono tutte in comune."));
     I.potenza = { tetti: pot, facciate: kf };

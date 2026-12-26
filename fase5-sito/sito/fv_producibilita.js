@@ -41,7 +41,7 @@
     st.aree.forEach((a, i) => {
       const c = A.conteggio(a), tr = b.insertRow(), th = h("th", null, a.id);
       kwp += c.kwp; moduli += c.moduli;
-      th.appendChild(h("small", null, `${a.falda ? `${a.corpo}, falda ${a.falda}` : a.corpo} · ${fmt(c.area)} m²`)); tr.appendChild(th);
+      th.appendChild(h("small", null, `${A.nomeCorpo(a.corpo)}${a.falda ? `, falda ${a.falda}` : ""} · ${fmt(c.area)} m²`)); tr.appendChild(th);
       for (const [k, max] of [["inclinazione", 90], ["orientamento", 359]]) {
         const td = h("td"), x = h("input"); x.type = "number"; x.min = 0; x.max = max; x.value = a[k]; x.setAttribute("aria-label", `${k} dell'area ${a.id}`);
         x.addEventListener("change", () => { a[k] = Math.min(max, Math.max(0, E.numero(x.value) || 0)); a.manuale = true; cambia(); });
@@ -117,7 +117,7 @@
     const senza = somma(R.ris.map((x) => x.kwhSenzaOmbre)), poa = T.kwp ? somma(R.ris.map((x, k) => x.poa_libera * R.aree[k].kwp)) / T.kwp : 0;
     const righe = R.ris.map((x, k) => { const a = R.aree[k]; return { celle: [a.id, fmt(a.kwp, 2), fmt(x.kwh), fmt(a.kwp ? x.kwh / a.kwp : null), pct(100 * pr(x, a.kwp)), `−${pct(x.perdita)}`, pct(100 * x.kwh / a.kwp / sud, 0)] }; });
     righe.push({ classe: "evidenziata", celle: ["Impianto", fmt(T.kwp, 2), fmt(T.netto), fmt(T.netto / T.kwp), pct(100 * T.netto / T.kwp / poa), `−${pct(senza ? 100 * (1 - T.lordo / senza) : 0)}`, pct(100 * T.netto / T.kwp / sud, 0)] });
-    U.tabella($("tabella-resa"), [["Area"], ["kWp", 1], ["kWh/anno", 1], ["kWh/kWp", 1], ["PR", 1], ["Ombre", 1], ["Rispetto al sud", 1]], righe, { titolo: "Producibilità delle aree" });
+    U.tabella($("tabella-resa"), [["Area"], ["kWp", 1, 1], ["kWh/anno", 1], ["kWh/kWp", 1], ["PR", 1], ["Ombre", 1], ["Rispetto al sud", 1, 1]], righe, { titolo: "Producibilità delle aree" });
     A.messaggio("messaggio-fv", `${fmt(T.netto)} kWh all'anno. ${U.testoMeteo(R.clima)}${T.pn ? ` L'inverter da ${fmt(T.pn, 1)} kW (DC/AC ${fmt(T.kwp / T.pn, 2)}) taglia ${fmt(T.tagliata)} kWh, il ${pct(100 * T.tagliata / T.lordo, 2)}.` : ""}`
       + (R.lontano ? "" : " Orizzonte: solo gli edifici entro 250 m, il terreno lontano ora non risponde."), !!R.clima.sintetico);
     // avvisi tarati sul piano di ogni area: conta quanto del sole di quel piano diventa energia, non un valore uguale per tutti
