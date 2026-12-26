@@ -502,7 +502,9 @@
   }
 
   // ------------------------------------------------------------------ avvisi
-  const nI = (x, d = 0) => x.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
+  // numeri all'italiana: numeri.js, che le pagine caricano nella testa
+  const NUM = () => radice.EUGENIO_NUMERI || (typeof require === "function" ? require("./numeri.js") : null);
+  const nI = (x, d = 0) => NUM().formato(x, d);
   function avvisi(ris, x) {
     const { v, p, cb, cal, s } = x, a = ris.avvisi, y = ris.anno, e = ris.economia, kwp = y.potenza_kwp, si = v._si, sc = v.scenario, C = y.consumo !== null;
     const metti = (codice, livello, campo, testo) => a.push({ codice, livello, campo, testo });

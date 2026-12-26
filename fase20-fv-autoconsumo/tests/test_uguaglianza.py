@@ -131,3 +131,17 @@ def test_corrispettivi_e_prezzo_minimo():
     assert abs(r["economia"]["ricavi_1"] - (47.5 * imm - 221)) < 1e-6
     r = calcolo.calcola({**val, "scenario": "cer", "zona_incentivi": "nord", "quota_condivisa": 0.0001}, s, confronti=False)
     assert r["economia"]["ricavi_1"] < 20 * imm                                                                       # oltre 100 kW niente minimo
+
+
+@pytest.mark.skipif(not NODE, reason="Node non disponibile")
+def test_un_solo_numero_in_tutto_il_sito():
+    """Pagine 3D, CER e autoconsumo, stesso clima e stesso modulo: entro lo 0,1 % (inverter senza curva né taglio)."""
+    prova = """
+const S=process.argv[1],E=require(S+'/edifici_calcoli.js'),F=require(S+'/cer_fv_calcolo.js'),M=require(S+'/fv_motore.js');
+const c=E.climaSintetico(2025,44,12),gira=(v)=>v.slice(1).concat([v[0]]);
+console.log(JSON.stringify([[30,0],[10,90],[90,-90]].map(([i,a])=>[E.producibilita(c,44,12,[{id:1,kwp:1,inclinazione:i,orientamento:a+180,orizzonti:[]}])[0].kwh,
+ F.totale(F.produzionePerKwp(c,44,12,{inclinazione:i,orientamento:a+180})),
+ M.produzione({lat:44,lon:12,anno:2025,meteo:{ghi:gira(c.ghi),dhi:gira(c.dhi),t:gira(c.t)},campi:[{kwp:1,inclinazione:i,azimut:a}],impianto:{gamma:-0.37,noct:45,dc_ac:0.8,curva_inverter:[[5,100],[100,100]],soglia_avvio:0}}).totale])));"""
+    r = json.loads(subprocess.run([NODE, "-e", prova, str(SITO)], capture_output=True, text=True, check=True).stdout)
+    for a, b, c in r:
+        assert abs(b / a - 1) < .001 and abs(c / a - 1) < .001, (a, b, c)

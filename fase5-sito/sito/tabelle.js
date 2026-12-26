@@ -88,6 +88,7 @@
     return out;
   }
 
+  // (26/12/2026) «0.250» è 0,25: nessun gruppo di migliaia comincia con zero.
   // «1.234,5», «1234,5», «1234.5», «1,234.5», «-3», «12 345» → numero; testo non numerico → null.
   // Con decimalePunto (file convertiti dal server) il punto è sempre il separatore decimale.
   function numero(s, opz = {}) {
@@ -99,7 +100,7 @@
       t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
     } else if (t.includes(",")) {
       t = /^-?\d{1,3}(,\d{3}){2,}$/.test(t) ? t.replace(/,/g, "") : t.replace(",", ".");
-    } else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");       // 1.234 all'italiana: migliaia
+    } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");       // 1.234 all'italiana: migliaia
     if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return null;
     const n = Number(t);
     return Number.isFinite(n) ? n : null;
