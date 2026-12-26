@@ -8,6 +8,8 @@
  ],
  "valori": {
   "anno": 2025,
+  "gamma": -0.29,
+  "noct": 43,
   "riferimento_orario_meteo": "solare",
   "ora_legale": "no",
   "tipo_soggetto": "ente_non_commerciale",

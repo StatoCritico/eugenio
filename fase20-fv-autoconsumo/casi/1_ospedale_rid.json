@@ -7,6 +7,8 @@
  ],
  "valori": {
   "anno": 2026,
+  "gamma": -0.29,
+  "noct": 43,
   "riferimento_orario_meteo": "solare",
   "consumo_annuo": 1200000,
   "prezzo_f1": 0.21,
