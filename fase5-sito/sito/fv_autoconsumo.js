@@ -458,6 +458,8 @@
     const modo = valore("modo_consumi");
     if (modo === "curva" ? !st.curve.curva_consumi : modo === "mensili_fasce" ? !["consumi_f1", "consumi_f2", "consumi_f3"].some((k) => pieno(valore(k))) : valore("consumo_annuo") === null) out.push([modo === "curva" ? "la curva di carico" : modo === "mensili_fasce" ? "i consumi mensili delle bollette" : "il consumo annuo", modo === "curva" ? "curva_consumi" : modo === "mensili_fasce" ? "consumi_f1" : "consumo_annuo"]);
     if (valore("prezzo_f1") === null) out.push(["il prezzo dell'energia che compri", "prezzo_f1"]);
+    // altri dati che servono allo scenario scelto (prezzo del trader, PUN…): li dice il motore
+    for (const a of (st.ris && st.ris.avvisi) || []) if (a.codice === "dato_mancante" && st.per.has(a.campo) && !out.some(([, id]) => id === a.campo)) out.push([st.per.get(a.campo).nome.toLowerCase(), a.campo]);
     return out;
   }
   function richiesta(box, lista) {
@@ -473,7 +475,7 @@
     const r = st.ris; if (!r) return [];
     const a = r.anno, e = r.economia, out = [cifra(...kwh(a.produzione), "energia prodotta in un anno", `${fmt(a.resa)} kWh per kWp`)];
     if (haConsumi()) out.push(cifra(fmt(a.autoconsumo_pct), "%", "della produzione usata da te", energia(a.autoconsumo)), cifra(fmt(a.autosufficienza_pct), "%", "dei consumi coperti dal sole", `su ${energia(a.consumo)}`));
-    if (tutte) { out.push(cifra(...kwh(a.immissione), "energia venduta alla rete")); if (haConsumi()) out.push(cifra(...kwh(a.prelievo), "energia ancora comprata", `picco ${fmt(a.picco_prelievo)} kW`)); }
+    if (tutte) { if (haConsumi()) out.push(cifra(...kwh(a.immissione), "energia venduta alla rete"), cifra(...kwh(a.prelievo), "energia ancora comprata", `picco ${fmt(a.picco_prelievo)} kW`)); }
     if (e) {
       const vita = valore("vita");
       if (tutte) out.push(cifra(fmt(e.investimento), "€", "investimento"), cifra(fmt(e.risparmio_1 + e.ricavi_1 - e.costi_1), "€", "beneficio netto del primo anno", `risparmio ${euro(e.risparmio_1)}`));
@@ -481,6 +483,8 @@
       if (tutte) out.push(cifra(fin(e.tir) ? fmt(e.tir, 1) : "–", fin(e.tir) ? "%" : "", "rendimento annuo (TIR)"), cifra(fmt(e.lcoe, 3), "€/kWh", "costo dell'energia prodotta (LCOE)"));
     }
     if (tutte && r.ambiente) out.push(cifra(fmt(r.ambiente.co2_evitata, 1), "t", "di CO₂ evitate in un anno"));
+    if (tutte && fin(a.condivisa)) out.push(cifra(...kwh(a.condivisa), "energia condivisa con la comunità", st.curve.curva_membri ? "ora per ora" : `stima: ${fmt(valore("quota_condivisa"))} % dell'immessa`));
+    if (tutte && fin(a.ore_oltre_impegnata)) out.push(cifra(fmt(a.ore_oltre_impegnata), "ore", "oltre la potenza impegnata"));
     return out;
   }
   const serie = (nome, k, colore) => ({ nome, colore, valori: st.ris.mesi.map((m) => m[k]) });
@@ -533,7 +537,7 @@
       }
       const c = gruppo("capacita", conf.capacita, "capacita", "kWh");
       if (c) {
-        out.push({ id: "capacita", titolo: "Energia presa dalla batteria, per capacità", testo: "In basso la capacità utile in kWh.", D: { ...c.M2, unita: "kWh/anno", dec: 0, pile: [{ serie: [0] }], serie: [{ nome: "energia dalla batteria", colore: S.batt, valori: c.lista.map((x) => x.da_batteria) }] } });
+        out.push({ id: "capacita", titolo: "Energia presa dalla batteria, per capacità", testo: `In basso la capacità utile in kWh.${conf.batteria && conf.batteria.capacita_suggerita > 0 ? ` Una misura ragionevole è circa ${fmt(conf.batteria.capacita_suggerita)} kWh: l'energia che avanza in un giorno medio e che serve quando non c'è sole.` : ""}`, D: { ...c.M2, unita: "kWh/anno", dec: 0, pile: [{ serie: [0] }], serie: [{ nome: "energia dalla batteria", colore: S.batt, valori: c.lista.map((x) => x.da_batteria) }] } });
         if (c.lista.some((x) => fin(x.van))) out.push({ id: "capacita-van", titolo: "Guadagno (VAN), per capacità della batteria", testo: "In basso la capacità utile in kWh.", D: { ...c.M2, unita: "€", dec: 0, pile: [{ serie: [0] }], serie: [{ nome: "VAN", colore: S.prod, valori: c.lista.map((x) => x.van) }] } });
       }
     }
@@ -545,7 +549,7 @@
     if (e) {
       const x = e.cumulato.map((_, i) => i);
       out.push({ id: "cassa", titolo: "Denaro speso e recuperato, anno per anno", testo: "Somma di spese e benefici dall'inizio. Dove la linea passa lo zero l'impianto si è ripagato.", D: { tipo: "linee", unita: "€", dec: 0, x, tacche: x.filter((i) => i % 5 === 0).map((i) => [i, String(i)]), titoloX: (i) => (i ? `anno ${i}` : "all'inizio"), serie: [{ nome: "somma dall'inizio", colore: S.prod, valori: e.cumulato }], righe: (i) => [[null, `flusso dell'anno: ${euro(e.flussi[i])}`]] } });
-      if (conf.sensibilita && conf.sensibilita.length) out.push({ id: "sensibilita", titolo: "Che cosa cambia di più il guadagno (VAN)", testo: "Ogni riga cambia un solo valore, lasciando gli altri come li hai scelti.", D: { tipo: "tornado", unita: "€", dec: 0, base: e.van, voci: conf.sensibilita.map(voceSens).sort((a, b) => Math.abs(b.alto - b.basso) - Math.abs(a.alto - a.basso)) } });
+      if (conf.sensibilita && conf.sensibilita.length) out.push({ id: "sensibilita", titolo: "Che cosa cambia di più il guadagno (VAN)", testo: "Ogni riga cambia un solo valore, lasciando gli altri come li hai scelti.", D: { tipo: "tornado", unita: "€", dec: 0, base: e.van, voci: [...conf.sensibilita].sort((a, b) => Math.abs(b.alto - b.basso) - Math.abs(a.alto - a.basso)) } });
     }
     if (conC) {
       const legge = r.mesi.map((m) => Math.min(m.produzione, m.consumo)), vera = r.mesi.map((m) => totaleUsata(m)), q = legge.reduce((a, b) => a + b, 0), v = vera.reduce((a, b) => a + b, 0);
@@ -558,7 +562,6 @@
   // anno.autoconsumo e mesi.autoconsumo: totale (diretta + batteria) o sola diretta, secondo il bilancio del motore
   function totaleUsata(m) { return Math.abs(m.autoconsumo + m.prelievo - m.consumo) < Math.abs(m.autoconsumo + m.da_batteria + m.prelievo - m.consumo) + 1e-6 ? m.autoconsumo : m.autoconsumo + m.da_batteria; }
   function diretta(m) { return Math.max(0, totaleUsata(m) - m.da_batteria); }
-  const voceSens = (s) => ({ nome: s.nome || s.voce, basso: s.van_basso, alto: s.van_alto, testoBasso: s.testo_basso || "valore basso", testoAlto: s.testo_alto || "valore alto" });
   const GIORNO = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
   function testoGiorno(n, breve = false) {
     n = Math.floor(n); let m = 0, g = n; while (m < 11 && g >= GIORNI[m]) { g -= GIORNI[m]; m++; }
@@ -570,22 +573,27 @@
     const col = [["produzione", "Produzione"], ...(conC ? [["consumo", "Consumo"], ["usata", "Usata da te"], ["da_batteria", "di cui da batteria"]] : []), ["immissione", "Venduta"], ...(conC ? [["prelievo", "Comprata"]] : []), ["tagliata", "Persa"], ["irradiazione_piano", "Sole sui moduli (kWh/m²)", 1]];
     const mesi = r.mesi.map((m, i) => ({ ...m, mese: MESI_LUNGHI[i], usata: totaleUsata(m) }));
     out.push({ id: "mesi", titolo: "Bilancio di ogni mese (kWh)", colonne: [["mese", "Mese"], ...col.map(([k, t, d]) => [k, t, d || 0])], righe: mesi, piede: [["anno"], ...col.map(([k, , d]) => [fmt(k === "usata" ? mesi.reduce((s, m) => s + m.usata, 0) : tot(k), d || 0)])] });
+    if (r.campi && r.campi.length > 1) out.push({ id: "campi", titolo: "I campi dell'impianto", colonne: [["campo", "Campo", 0], ["kwp", "Potenza (kWp)", 1], ["inclinazione", "Inclinazione (°)", 0], ["azimut", "Orientamento (°)", 0], ["produzione", "Produzione (kWh)", 0], ["resa", "Resa (kWh/kWp)", 0]], righe: r.campi });
     if (r.fasce && conC) out.push({ id: "fasce", titolo: "Bilancio per fascia oraria (kWh)", colonne: [["fascia", "Fascia"], ["consumo", "Consumo", 0], ["autoconsumo", "Usata da te", 0], ["immissione", "Venduta", 0], ["prelievo", "Comprata", 0]], righe: [0, 1, 2].map((i) => ({ fascia: `F${i + 1}`, ...Object.fromEntries(["consumo", "autoconsumo", "immissione", "prelievo"].map((k) => [k, r.fasce[k][i]])) })) });
     const mis = [["produzione_misurata", "produzione", "Produzione"], ["prelievo_misurato", "prelievo", "Energia comprata"], ["immissione_misurata", "immissione", "Energia venduta"]].filter(([id]) => pieno(valore(id)));
     if (mis.length) out.push({ id: "consuntivo", titolo: "Misurato e calcolato (kWh)", colonne: [["mese", "Mese"], ...mis.flatMap(([id, , t]) => [[`${id}_m`, `${t}, misurata`, 0], [`${id}_c`, `${t}, calcolata`, 0]])], righe: MESI_LUNGHI.map((mese, i) => ({ mese, ...Object.fromEntries(mis.flatMap(([id, k]) => [[`${id}_m`, valore(id)[0][i]], [`${id}_c`, r.mesi[i][k]]])) })) });
     if (e) {
-      if (e.voci && e.voci.length) { const k = [...new Set(e.voci.flatMap((v) => Object.keys(v)))]; const ann = k.includes("valori"); if (!ann && k.includes("anno")) out.push({ id: "voci", titolo: "Conto economico anno per anno (€)", colonne: k.map((x) => (x === "anno" ? [x, "Anno", 0] : [x, NOMI_VOCI[x] || x.replace(/_/g, " "), 0])), righe: e.voci }); else out.push({ id: "voci", titolo: "Voci del conto economico (€)", colonne: [["nome", "Voce"], ["valore", "Primo anno", 0]], righe: e.voci.map((v) => ({ nome: v.nome || v.voce, valore: ann ? v.valori[1] : v.valore })) }); }
-      out.push({ id: "cassa", titolo: "Flussi di ogni anno (€)", colonne: [["anno", "Anno", 0], ["flusso", "Flusso", 0], ["cumulato", "Somma", 0]], righe: e.flussi.map((v, i) => ({ anno: i, flusso: v, cumulato: e.cumulato[i] })) });
+      const k = Object.keys(NOMI_VOCI).filter((x) => e.voci.some((v) => fin(v[x]) && Math.abs(v[x]) > 1e-9));      // solo le voci che contano in questo caso
+      const zero = { anno: 0, flusso: e.flussi[0], cumulato: e.cumulato[0] };
+      out.push({ id: "cassa", titolo: "Conto economico anno per anno (€)", colonne: [["anno", "Anno", 0], ...k.map((x) => [x, NOMI_VOCI[x], 0]), ["flusso", "Flusso dell'anno", 0], ["cumulato", "Somma dall'inizio", 0]], righe: [zero, ...e.voci.map((v, i) => ({ ...v, cumulato: e.cumulato[i + 1] }))] });
+      if (st.conf && st.conf.scenari && st.conf.scenari.length > 1) out.push({ id: "scenari", titolo: "Con altri tassi e altri prezzi", colonne: [["nome", "Caso"], ["tasso_sconto", "Tasso di sconto (%)", 1], ["crescita_prezzo", "Crescita del prezzo (%/anno)", 1], ["van", "VAN (€)", 0], ["tir", "TIR (%)", 1], ["pbt", "Rientro (anni)", 1]], righe: st.conf.scenari.map((x) => ({ ...x, nome: x.scenario ? `scenario ${x.scenario + 1}` : "le tue scelte" })) });
+      if (r.terzo && r.terzo.ipotesi) out.push({ id: "terzo", titolo: "Se l'impianto lo paga un terzo", colonne: [["nome", "Ipotesi"], ["sconto", "Sconto (%)", 0], ["risparmio_cliente_1", "Risparmio tuo, primo anno (€)", 0], ["ricavo_1", "Ricavo del terzo, primo anno (€)", 0], ["van", "VAN del terzo (€)", 0], ["tir", "TIR del terzo (%)", 1], ["pbt", "Rientro del terzo (anni)", 1]], righe: r.terzo.ipotesi.filter((x) => !x.errore).map((x) => ({ ...x, nome: `ipotesi ${x.ipotesi}` })) });
+      const bt = st.conf && st.conf.batteria; if (bt && fin(bt.van)) out.push({ id: "batteria", titolo: "La batteria da sola", colonne: [["voce", "Voce"], ["valore", "Valore", 1], ["unita", "Unità"]], righe: [["Investimento in più", bt.investimento, "€"], ["Guadagno in più (VAN)", bt.van, "€"], ["Rendimento annuo (TIR)", bt.tir, "%"], ["Tempo per ripagarsi", bt.pbt, "anni"], ["Durata prima della sostituzione", bt.durata, "anni"], ...(bt.stessa_spesa_moduli ? [["Guadagno in più spendendo lo stesso in moduli", bt.stessa_spesa_moduli.van, "€"]] : [])].filter((x) => fin(x[1])).map(([voce, valore1, unita]) => ({ voce, valore: valore1, unita })) });
     }
     const conf = st.conf || {};
     for (const [k, t, ch, tc, dec] of [["taglie", "Confronto fra taglie", "potenza", "Potenza (kWp)", 1], ["capacita", "Confronto fra batterie", "capacita", "Capacità (kWh)", 0], ["dc_ac", "Confronto fra inverter", "dc_ac", "Rapporto DC/AC", 2]]) if (conf[k] && conf[k].length && (conC || k === "dc_ac")) {
       const tutte = [["produzione", "Produzione (kWh)", 0], ["autoconsumo_pct", "Produzione usata (%)", 1], ["autosufficienza_pct", "Consumi coperti (%)", 1], ["da_batteria", "Dalla batteria (kWh)", 0], ["immissione", "Venduta (kWh)", 0], ["prelievo", "Comprata (kWh)", 0], ["tagliata", "Persa (kWh)", 0], ["investimento", "Investimento (€)", 0], ["van", "VAN (€)", 0], ["tir", "TIR (%)", 1], ["pbt", "Rientro (anni)", 1]];
       out.push({ id: `c-${k}`, titolo: t, colonne: [[ch, tc, dec], ...tutte.filter(([x]) => conf[k].some((y) => fin(y[x])))], righe: conf[k] });
     }
-    if (e && conf.sensibilita && conf.sensibilita.length) out.push({ id: "sens", titolo: "Quanto cambia il VAN (€)", colonne: [["nome", "Valore cambiato"], ["testoBasso", "Più basso"], ["basso", "VAN", 0], ["testoAlto", "Più alto"], ["alto", "VAN", 0]], righe: conf.sensibilita.map(voceSens) });
+    if (e && conf.sensibilita && conf.sensibilita.length) out.push({ id: "sens", titolo: "Quanto cambia il VAN (€)", colonne: [["nome", "Valore cambiato"], ["testoBasso", "Più basso"], ["basso", "VAN", 0], ["testoAlto", "Più alto"], ["alto", "VAN", 0]], righe: conf.sensibilita });
     return out;
   }
-  const NOMI_VOCI = {};
+  const NOMI_VOCI = { risparmio: "Risparmio in bolletta", vendita: "Vendita", incentivo: "Tariffa premio", valorizzazione: "Valorizzazione ARERA", detrazione: "Detrazione", altri_benefici: "Altri benefici", costi: "Costi annui", sostituzioni: "Sostituzioni", fine_vita: "Fine vita", imposte: "Imposte", rata: "Rata del debito" };
   function disegnaRisultati() {
     const box = $("fv-risultati"); richiesta($("fv-manca"), mancano());
     if (!st.ris) { box.replaceChildren(h("p", "aiuto", st.caricando ? "Preparo il meteo…" : "Scegli il comune e il meteo per vedere i risultati.")); return; }
@@ -626,7 +634,7 @@
     return t;
   }
   const ordine = { errore: 0, avviso: 1, nota: 2 };
-  const avvisi = () => { const x = [...((st.ris && st.ris.avvisi) || [])]; if (st.meteo && st.meteo.avvisi) st.meteo.avvisi.forEach((t) => x.push({ livello: "nota", testo: t })); if (st.terra) x.push({ livello: "avviso", testo: "Impianto a terra: il fotovoltaico a terra non conta per l'obbligo di fonti rinnovabili degli edifici." }); return x.sort((a, b) => (ordine[a.livello] ?? 3) - (ordine[b.livello] ?? 3)); };
+  const avvisi = () => { const x = [...((st.ris && st.ris.avvisi) || [])]; if (st.meteo && st.meteo.avvisi) st.meteo.avvisi.forEach((t) => x.push({ livello: "nota", testo: t })); const ts = st.conf && st.conf.tutto_sud; if (ts && fin(ts.differenza_pct) && ts.differenza_pct < -1) x.push({ livello: "nota", testo: `Rispetto alla stessa potenza tutta a sud l'impianto produce il ${fmt(-ts.differenza_pct)} % in meno, ma con est e ovest l'energia è distribuita meglio nella giornata.` }); if (st.terra) x.push({ livello: "avviso", testo: "Impianto a terra: il fotovoltaico a terra non conta per l'obbligo di fonti rinnovabili degli edifici." }); return x.sort((a, b) => (ordine[a.livello] ?? 3) - (ordine[b.livello] ?? 3)); };
   // ipotesi: voci di base e voci cambiate, con il valore usato davvero
   const ipotesi = () => st.campi.filter((c) => c.tipo !== "oraria" && c.righe * c.colonne === 1 && (c.livello === "base" || cambiato(c.id))).map((c) => ({ voce: c.nome, valore: testoLeggibile(c, c.id === "comune" ? (st.comune ? st.comune.nome : null) : c.id === "fonte_meteo" && st.meteo ? st.meteo.fonte : valore(c.id)), unita: c.unita || "", origine: cambiato(c.id) ? "scelto da te" : DA_PAGINA.has(c.id) ? "dal luogo" : "predefinito" }));
   const daVerificare = () => st.campi.filter((c) => c.stato === "da verificare" && !cambiato(c.id) && pieno(c.predefinito) && c.tipo !== "oraria");
@@ -664,7 +672,7 @@
   // documento con gli stessi blocchi dei report del server, ma scritto nel browser: contiene i consumi
   async function documento(conImmagini) {
     const e = st.ris.economia, a = st.ris.anno, voci = [["Potenza dell'impianto", potenza(), "kWp"], ["Produzione dell'anno", a.produzione, "kWh"], ["Resa", a.resa, "kWh/kWp"], ["Indice di prestazione (PR)", a.pr > 1.5 ? a.pr : a.pr * 100, "%"],
-      ...(haConsumi() ? [["Consumo dell'anno", a.consumo, "kWh"], ["Produzione usata da te", a.autoconsumo_pct, "%"], ["Consumi coperti", a.autosufficienza_pct, "%"], ["Energia comprata", a.prelievo, "kWh"]] : []), ["Energia venduta", a.immissione, "kWh"], ["Energia persa per i limiti di potenza", a.tagliata, "kWh"],
+      ...(haConsumi() ? [["Consumo dell'anno", a.consumo, "kWh"], ["Produzione usata da te", a.autoconsumo_pct, "%"], ["Consumi coperti", a.autosufficienza_pct, "%"], ["Energia comprata", a.prelievo, "kWh"]] : []), ...(haConsumi() ? [["Energia venduta", a.immissione, "kWh"]] : []), ["Energia persa per i limiti di potenza", a.tagliata, "kWh"],
       ...(e ? [["Investimento", e.investimento, "€"], ["VAN", e.van, "€"], ["TIR", e.tir, "%"], ["Tempo di ritorno", e.pbt, "anni"], ["LCOE", e.lcoe, "€/kWh"]] : []), ["CO₂ evitata in un anno", st.ris.ambiente ? st.ris.ambiente.co2_evitata : null, "t"]].map(([nome, valore1, unita]) => ({ nome, valore: fin(valore1) ? valore1 : null, unita }));
     const sezioni = [{ titolo: "Sintesi", blocchi: [...(PROVA ? [{ tipo: "avvertenza", testo: "DATI SINTETICI DI PROVA (?prova=1): non reali." }] : []), { tipo: "paragrafo", testo: frase() }, { tipo: "avvertenza", testo: "Pagina sperimentale: stima da non usare al posto di un progetto o di un preventivo." }, { tipo: "chiave_valore", voci }] }];
     if (conImmagini) { const im = []; for (const g of grafici()) { const x = await G.immagine(g.D, g.titolo, "jpeg", { larghezza: 900, altezza: g.D.tipo === "tornado" ? 60 + 34 * g.D.voci.length : 330, scala: 1.5, fonte: false }); im.push({ tipo: "immagine", didascalia: g.titolo, jpeg: { byte: new Uint8Array(await x.arrayBuffer()), larghezza: x.larghezza, altezza: x.altezza } }); if (g.testo) im.push({ tipo: "paragrafo", testo: g.testo }); } sezioni.push({ titolo: "Grafici", blocchi: im }); }
@@ -758,7 +766,7 @@
   mappe.vai(E.regione).catch((e) => messaggio("fv-messaggio-luogo", `La mappa non si carica: ${e.message}`, true));
   E.suRegione = () => mappe.vai(E.regione).catch((e) => messaggio("fv-messaggio-luogo", `La mappa non si carica: ${e.message}`, true));
   fetch(`dati/fv/campi.json${V}`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then((d) => {
-    st.catalogo = d; st.campi = d.campi; st.per = new Map(d.campi.map((c) => [c.id, c])); costruisciValori(); mostraLuogo(); calcola();
+    st.catalogo = d; st.campi = d.campi; st.per = new Map(d.campi.map((c) => [c.id, c])); window.EUGENIO_AUTOCONSUMO.prepara(d.campi); costruisciValori(); mostraLuogo(); calcola();
   }).catch((e) => { console.error(e); messaggio("fv-messaggio-valori", "L'elenco dei valori non si carica: ricarica la pagina.", true); }).finally(() => { st.pronto = true; });
   window.EUGENIO_FV_PAGINA = { st, ingressi, valore, imposta, calcola, NON_NEL_COLLEGAMENTO, vaiAlCampo };
 })();
