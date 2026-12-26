@@ -317,7 +317,7 @@ def test_ore_in_json(cl):
     r = cl.get("/api/anno-tipo/099014/ore")
     assert r.status_code == 200, r.text
     d = r.json()
-    assert len(d["ghi"]) == len(d["dhi"]) == len(d["t"]) == 8760 and d["riferimento"] == "solare" and not d["con_orizzonte"]
+    assert len(d["ghi"]) == len(d["dhi"]) == len(d["t"]) == 8760 and (d["riferimento"], d["tempo"], d["passo_ore"]) == ("inizio", "solare", 1) and not d["con_orizzonte"]
     assert d["comune"] == "Rimini" and d["licenza"] == "CC BY 4.0" and d["anni"] == [2016, 2025] and d["quota_m"] == Q
     righe = [x for x in cl.get("/api/anno-tipo/099014/file?formato=csv-en").text.lstrip("\ufeff").splitlines() if not x.startswith("#")]
     csv = pd.read_csv(io.StringIO("\n".join(righe)))
