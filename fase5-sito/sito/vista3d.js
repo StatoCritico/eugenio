@@ -719,7 +719,7 @@ float retino(vec2 fw) {
     const pr = S.api.stato.proj, { ox, oy, s } = S.modello, P = [], C = [], Q = [];
     const xy = (p) => { const [lon, lat] = pr.indietro(p); return [((lon + 180) / 360 - ox) / s, ((180 - 180 / Math.PI * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / 360 - oy) / s]; };
     for (const o of l) {
-      const ib = corpi.findIndex((x) => x.c.id === o.corpo), pts = aperto(o.pts), col = lineare(o.colore);
+      const ib = corpi.findIndex((x) => x.c.id === o.corpo), pts = o.verticale ? o.pts : aperto(o.pts), col = lineare(o.colore);
       if (ib < 0 || pts.length < 3) continue;
       const g = pts.map(xy);
       let tri = [[0, 1, 2], [0, 2, 3]];                       // rettangolo verticale: in pianta non si triangola

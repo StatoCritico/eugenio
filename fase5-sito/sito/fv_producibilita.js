@@ -255,6 +255,7 @@
   function perAutoconsumo() {
     const R = F.r, r1 = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
     return { versione: 1, origine: "fv-producibilita.html", comune: st.comune ? { istat: st.comune.istat, nome: st.comune.nome } : null, lat: r1(R.lat, 6), lon: r1(R.lon, 6),
+      modulo: { gamma: num("gamma", -0.37, -1, 0), noct: num("noct", 45, 30, 70) }, perdite: r1(100 * perdite(), 1), meteo: $("meteo").value,
       aree: R.aree.map((a, k) => ({ id: a.id, kwp: r1(a.kwp, 3), inclinazione: a.inclinazione, azimut: ((a.orientamento - 180 + 540) % 360) - 180, ombre: r1(R.ris[k].perdita, 2),
         ombre_mensili: Array.from({ length: 12 }, (_, m) => { const s = (R.ris[k].mensileSenzaOmbre || [])[m]; return s > 0 ? r1(Math.max(0, 100 * (1 - R.ris[k].mensile[m] / s)), 2) : 0; }),
         orizzonti: F.orizzonti.get(a.id).map((x) => x.map((v) => Math.round(v))) })) };

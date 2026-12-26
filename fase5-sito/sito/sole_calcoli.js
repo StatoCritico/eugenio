@@ -301,11 +301,11 @@
       return { id: f.id, corpo: v.corpo, ring: f.ring, piano: f.piano, inclinazione: incl, orientamento: or, area: vera, area_pianta: vera * cos, piana: incl < PENDENZA_MIN, pezzi, fonte: f.fonte || null };
     });
   }
-  // superficie utile di una falda togliendo la fascia di rispetto dai bordi: campionata sui pezzi fini (0,25 m)
+  // superficie utile di una falda togliendo la fascia di rispetto dai bordi: campionata su una griglia fine
   function areaUtile(ring, fascia, buchi = []) {
     if (!(fascia > 0)) return Math.max(0, E.area(ring) - buchi.reduce((s, b) => s + E.area(b), 0));
     const x = ring.map((q) => q[0]), y = ring.map((q) => q[1]), x0 = Math.min(...x), x1 = Math.max(...x), y0 = Math.min(...y), y1 = Math.max(...y);
-    const p = Math.max(0.2, Math.sqrt((x1 - x0) * (y1 - y0) / 12000)), lati = [ring, ...buchi].flatMap((r) => E.lati(r));
+    const p = Math.max(0.05, Math.sqrt((x1 - x0) * (y1 - y0) / 30000)), lati = [ring, ...buchi].flatMap((r) => E.lati(r));
     let n = 0;
     for (let i = x0 + p / 2; i < x1; i += p) for (let j = y0 + p / 2; j < y1; j += p) {
       const q = [i, j];

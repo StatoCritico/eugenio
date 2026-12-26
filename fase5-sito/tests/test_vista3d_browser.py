@@ -1,6 +1,6 @@
 """Prove nel browser della vista 3D con three.js di Territorio › Modelli 3D (10/12/2026, decisioni di Paolo): livello
-three.js solo in modelli3d.html (le pagine di Edificio e Fotovoltaico restano con le estrusioni di MapLibre e con la
-sezione «Coperture»), tetti solo stimati in Modelli 3D (falde dal DSM, colmo DBTR, piani), sagome divise in pezzi, casella
+three.js solo in modelli3d.html e, dal 26/12/2026, nelle pagine del Fotovoltaico su ombre, irradiazione e producibilità (le
+pagine di Edificio restano con le estrusioni di MapLibre e con la sezione «Coperture»), tetti solo stimati in Modelli 3D (falde dal DSM, colmo DBTR, piani), sagome divise in pezzi, casella
 «Finestre (stima)» accesa in partenza e nel collegamento, niente finestre su capannoni e monumentali, finestre accese di
 notte, clic e Maiuscolo + clic sui volumi, immagine scaricata con il livello. Rotte /api simulate, nessuna rete; si salta
 senza Playwright o Chromium (o senza WebGL 2)."""
@@ -130,7 +130,7 @@ def test_vista_three_solo_in_modelli3d_e_tetti_stimati(browser, base, tmp_path):
 
 def test_coperture_assente_in_modelli3d_presente_in_edificio(browser, base):
     """La sezione «Coperture» (tegola, Inclinazione, Reset piani, Esporta e Importa tetti) non c'è più in Modelli 3D e resta
-    nelle pagine Edificio e Fotovoltaico; nessuna di quelle pagine carica vista3d.js né three.js; passi rinumerati."""
+    nelle pagine Edificio, che non caricano vista3d.js né three.js; passi rinumerati."""
     ctx, pg = pagina(browser)
     pg.goto(base + "modelli3d.html")
     attendi(pg, "window.EUGENIO_EDIFICIO3D && !!window.EUGENIO_EDIFICIO3D.stato.mappa", 30000)
@@ -139,7 +139,7 @@ def test_coperture_assente_in_modelli3d_presente_in_edificio(browser, base):
     passi = pg.evaluate("[...document.querySelectorAll('.pannello .passo')].map((p) => p.querySelector('h2').textContent.trim())")
     assert passi[:4] == ["1Cerca l'edificio", "2Livelli della mappa", "3Edificio", "4Corpi"], passi
     assert pg.is_checked("#strato-finestre") and "Finestre (stima)" in pg.text_content("#livelli-mappa")
-    for nome in ("edificio-geometria.html", "edificio-consumi.html", "fv-producibilita.html"):
+    for nome in ("edificio-geometria.html", "edificio-consumi.html"):
         pg.goto(base + nome)
         attendi(pg, "window.EUGENIO_EDIFICIO3D && !!window.EUGENIO_EDIFICIO3D.stato.mappa && !!document.getElementById('tegola').dataset.pronto", 30000)
         assert pg.locator("#passo-coperture #tegola").count() == 1
@@ -151,11 +151,14 @@ def test_coperture_assente_in_modelli3d_presente_in_edificio(browser, base):
 
 
 def test_html_vista3d_e_three_solo_in_modelli3d():
-    """Solo modelli3d.html carica vista3d.js (e da lì three.js); le altre pagine 3D no."""
+    """Solo modelli3d.html e le tre pagine del Fotovoltaico (tetti stimati ma correggibili) caricano vista3d.js."""
+    fotovoltaico = {"fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html"}
     for p in SITO.glob("*.html"):
         t = p.read_text(encoding="utf-8")
         if p.name == "modelli3d.html":
             assert 'src="vista3d.js' in t and 'data-vista3d="three"' in t and 'id="passo-coperture"' not in t
+        elif p.name in fotovoltaico:
+            assert 'src="vista3d.js' in t and 'data-vista3d="three"' in t and 'data-tetti="stimati"' in t and 'id="tegola"' in t
         else:
             assert "vista3d.js" not in t and "lib/three/" not in t, p.name
     assert (SITO / "lib" / "three" / "LICENSE").read_text(encoding="utf-8").startswith("The MIT License")
