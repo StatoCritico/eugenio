@@ -1,0 +1,93 @@
+/* «Calcolo FV in autoconsumo» (fv-autoconsumo.html, 26/12/2026): solo ciò che manca in stile.css */
+.pagina-fv-autoconsumo .schede { position: sticky; top: var(--alto-testata, 0); z-index: 5; background: var(--foglio); }
+.pagina-fv-autoconsumo .schede [role="tab"] { padding: .5rem .4rem; font-size: var(--c-s); }
+.fv-numero { color: var(--primario); }
+.fv-avanti { margin: var(--s5) 0 0; }
+.fv-fonti, .fv-livello { border: 0; padding: 0; margin: 0; }
+.fv-fonti { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
+.fv-fonti label { display: flex; gap: .6rem; align-items: flex-start; margin: 0; padding: var(--s2) var(--s3); border: 1px solid var(--linea); border-radius: var(--r); cursor: pointer; font-weight: 400; }
+.fv-fonti label:has(input:checked) { border-color: var(--primario); background: var(--tinta); }
+.fv-fonti small { display: block; color: var(--tenue); }
+.fv-fonti input, .fv-livello input { width: auto; flex: none; margin-top: .25rem; }
+.fv-cifre { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
+.fv-cifre .cifra b { font-size: var(--c-xl, 1.5rem); }
+.fv-titolo-lato { font-size: var(--c-l); margin: var(--s4) 0 var(--s2); }
+.fv-frase { font-size: var(--c-l); line-height: 1.5; }
+
+.fv-barra-valori { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.fv-livello { display: flex; gap: var(--s3); }
+.fv-livello label { display: inline-flex; gap: .4rem; align-items: center; margin: 0; min-height: var(--tocco); cursor: pointer; }
+.fv-livello input { margin: 0; }
+.fv-conta { color: var(--tenue); font-size: var(--c-s); margin-right: auto; }
+.fv-gruppo { border: 1px solid var(--linea); border-radius: var(--r); margin: var(--s2) 0; background: var(--foglio); }
+.fv-gruppo > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; padding: var(--s2) var(--s3); min-height: var(--tocco); cursor: pointer; font: 600 var(--c-m)/1.2 var(--titoli); }
+.fv-gruppo > summary::before { content: "▸"; color: var(--primario); }
+.fv-gruppo[open] > summary::before { content: "▾"; }
+.fv-gruppo > summary::-webkit-details-marker { display: none; }
+.fv-gruppo[open] > summary { border-bottom: 1px solid var(--linea); background: var(--rialzo); }
+.fv-gruppo > summary:focus-visible { outline: 3px solid var(--primario); outline-offset: -3px; }
+.fv-segno { font: 600 var(--c-xs)/1.2 var(--testo); padding: .15rem .45rem; border-radius: 99px; border: 1px solid var(--bordo); color: var(--tenue); }
+.fv-segno.cambiati { border-color: var(--primario); color: var(--primario); }
+.fv-segno.errori { border-color: var(--errore); color: var(--errore); }
+.fv-segno.verificare { border-color: var(--attenzione); color: var(--inchiostro); border-style: dashed; white-space: nowrap; }
+.fv-gruppo-azioni { padding: var(--s2) var(--s3) 0; }
+table.fv-valori { width: 100%; border-collapse: collapse; }
+.fv-valori th, .fv-valori td { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; }
+.fv-valori thead th { font: 600 var(--c-xs)/1.2 var(--titoli); color: var(--tenue); }
+.fv-valori .fv-sotto th { background: var(--rialzo); font: 600 var(--c-s)/1.2 var(--titoli); }
+.fv-valori th[scope="row"] { font-weight: 400; min-width: 0; }
+.fv-valori th[scope="row"] label, .fv-valori .fv-nome { font-weight: 600; margin: 0; display: inline; }
+.fv-valori .fv-nota { display: block; color: var(--tenue); font-size: var(--c-xs); line-height: 1.4; margin-top: .2rem; overflow-wrap: anywhere; }
+.fv-valori .fv-valore { width: 11.5rem; }
+.fv-valori .fv-unita { width: 6rem; font-size: var(--c-xs); color: var(--tenue); padding-left: 0; }
+.fv-valori .fv-cella { width: 4.2rem; font-size: var(--c-xs); color: var(--tenue); font-variant-numeric: tabular-nums; }
+.fv-valori input[type="text"], .fv-valori input[type="date"], .fv-valori select { width: 100%; max-width: none; min-height: 2.3rem; padding: .3rem .5rem; }
+.fv-valori input[type="text"] { text-align: right; font-variant-numeric: tabular-nums; }
+.fv-valori tr.cambiato > th { box-shadow: inset 3px 0 0 var(--primario); }
+.fv-valori tr:not(.cambiato) input, .fv-valori tr:not(.cambiato) select { color: var(--tenue); }
+.fv-valori [aria-invalid="true"] { border-color: var(--errore); outline-color: var(--errore); }
+.fv-errore { display: block; color: var(--errore); font-size: var(--c-xs); margin-top: .2rem; }
+.fv-ripristina { background: none; border: 0; padding: .2rem 0; color: var(--primario); text-decoration: underline; cursor: pointer; font: inherit; font-size: var(--c-xs); }
+.fv-larga td { padding-top: 0; }
+.fv-griglia { overflow-x: auto; max-width: 100%; }
+.fv-griglia table { border-collapse: collapse; }
+.fv-griglia th, .fv-griglia td { padding: .15rem; border: 0; font: 400 var(--c-xs)/1.2 var(--testo); color: var(--tenue); white-space: nowrap; }
+.fv-griglia input[type="text"] { width: 5.2rem; min-height: 2rem; font-size: var(--c-s); }
+.fv-mesi { display: flex; flex-wrap: wrap; gap: .3rem .8rem; }
+.fv-mesi label { display: inline-flex; gap: .3rem; align-items: center; margin: 0; font-weight: 400; }
+.fv-mesi input { width: auto; }
+.fv-curva { display: grid; gap: var(--s2); }
+.fv-curva-barra { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--rialzo); }
+.fv-curva-barra i { display: block; height: 100%; }
+.fv-riga-fissa { padding: .35rem 0; }
+
+.fv-blocco { margin: var(--s5) 0 0; }
+.fv-blocco > h2, .fv-blocco > h3 { margin-bottom: var(--s2); }
+.fv-immagini { font-size: var(--c-xs); color: var(--tenue); margin: var(--s1) 0 0; display: flex; gap: .5rem; align-items: center; }
+.fv-immagini .bottone.piccolo { min-height: 1.9rem; padding: .2rem .6rem; font-size: var(--c-xs); }
+.fv-scelta-grafico { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: end; margin: 0 0 var(--s2); }
+.fv-scelta-grafico label { margin: 0; }
+.fv-scelta-grafico input[type="range"] { width: min(16rem, 60vw); display: block; }
+.fv-avvisi { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s2); }
+.fv-avvisi li { border-left: 4px solid var(--bordo); padding: .3rem .7rem; background: var(--rialzo); border-radius: var(--r-s); }
+.fv-avvisi li.avviso { border-left-color: var(--attenzione); }
+.fv-avvisi li.errore { border-left-color: var(--errore); }
+.fv-tabella-lista .tabella-scorre { max-height: 26rem; overflow: auto; }
+.fv-tabella-lista td { white-space: normal !important; }
+.pagina-fv-autoconsumo .messaggio .bottone { margin-top: var(--s2); }
+
+@media (max-width: 860px) {
+  .pagina-fv-autoconsumo .schede { position: static; }
+}
+@media (max-width: 600px) {
+  .pagina-fv-autoconsumo .schede { display: grid; grid-template-columns: 1fr 1fr; }
+  .fv-valori thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fv-valori tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; border-bottom: 1px solid var(--linea); padding: var(--s2) 0; align-items: center; }
+  .fv-valori th, .fv-valori td { border: 0; padding: .15rem var(--s3); }
+  .fv-valori th { grid-column: 1 / -1; }
+  .fv-valori td[colspan] { grid-column: 1 / -1; min-width: 0; }
+  .fv-valori .fv-valore, .fv-valori .fv-unita, .fv-valori .fv-cella { width: auto; }
+  .fv-griglia tr { display: table-row; }
+  .fv-griglia th, .fv-griglia td { padding: .15rem; }
+  .fv-griglia thead { position: static; clip-path: none; }
+}
