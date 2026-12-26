@@ -226,7 +226,7 @@ Prezzo pieno in fascia pf = `[prezzo_f1..3]`·ivaB; onere sull'autoconsumo on = 
 **Risparmio dell'anno 1** = RDd + RDs + RPot. `[quota_fissa]` non si risparmia.
 
 ## D3. Vendita dell'energia immessa, anno n
-In(kWh) dal § E1; En = In/1000 (MWh); V1 = Σ I(m,f)·PZ(m,f)/1000; pz1 = V1/(ΣI/1000).
+In(kWh) dal § E1; En = In/1000 (MWh); V1 = Σ I(m,f)·PZ(m,f)/1000; pz1 = V1/(ΣI/1000); se ΣI < 0,001 kWh (batteria che assorbe tutto l'eccesso) ΣI = 0 e pz1 = media semplice dei 36 PZ, 0 se ne manca uno.
 Indici: ii(n) = (1 + infl)^(n−1); ip(n) = ((1 + infl)(1 + `[crescita_prezzo]`))^(n−1); ie(n) = ((1 + infl)(1 + `[crescita_prezzo_immessa]`))^(n−1). kW = kWp totali.
 - **Ritiro dedicato** RID(n) = max(En·pz1·ie; PMG(n)·min(En; 1500) + pz1·ie·pos(En − 1500)) − Crid. PMG(n) = `[pmg]`·ii(n) se kW ≤ soglia, altrimenti il solo primo termine.
   Soglia = `[pmg_soglia]` (1.000 kW); **nello scenario cer** min(`[pmg_soglia]`; 100). `mancaPZ` → solo PMG(n)·min(En; 1500) (0 oltre la soglia), con avviso.

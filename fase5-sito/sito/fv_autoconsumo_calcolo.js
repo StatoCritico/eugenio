@@ -254,7 +254,10 @@
       if (e.Im[i] > 1e-6) { if (x === null) mancaPZ = true; else v1 += e.Im[i] * x / 1000; }
       if (e.Rm[i] > 0) { if (y === null) mancaPun = true; else oe1 += e.Rm[i] * y / 1000; }
     }
-    const pz1 = e.I > 0 && !mancaPZ ? v1 / (e.I / 1000) : 0;
+    // niente immessa nel primo anno (batteria grande): negli anni dopo vale la media semplice dei prezzi per mese e fascia
+    let pzTutti = 0;
+    for (let i = 0; i < 36 && pzTutti !== null; i++) { const x = pz(i); pzTutti = x === null ? null : pzTutti + x / 36; }
+    const pz1 = mancaPZ ? 0 : e.I >= 1e-3 ? v1 / (e.I / 1000) : pzTutti || 0;
     // incentivi
     const P0 = potenzaMinima(v) || 0, nuova = v.tipo_intervento === "nuova_costruzione" || v.tipo_intervento === "demolizione_ricostruzione", fn = P0 > 0 && nuova ? pos(kw - P0) / kw : 1;
     const qc = Math.min(v.contributo, 40) / 40, scen = v.scenario, cer = scen === "cer", problemi = [];
@@ -363,7 +366,7 @@
     if (cb.c) { C = cb.c; for (let h = 0; h < ORE; h++) C[h] *= v.fattore_consumi; pdc = pompaCalore(v, cal, p.temperatura, C); spostati = spostaCarichi(v, p.ac, C); }
     return { v, s, p, q, cal, C, cb, spostati, pdc, campi, impianto, membri: s.curva_membri && s.curva_membri.length === ORE ? s.curva_membri : null };
   }
-  const energieDi = (b) => ({ P: b.P, C: b.C, I: b.imm, R: b.pre, A: b.A, car: b.car, cicli: b.cicli, maxC: b.maxC, maxR: b.maxR, Ad: b.Ad, As: b.As, Im: b.Im, Ic: b.Ic, Rm: b.Rm });
+  const energieDi = (b) => ({ P: b.P, C: b.C, I: b.imm < 1e-3 ? 0 : b.imm, R: b.pre, A: b.A, car: b.car, cicli: b.cicli, maxC: b.maxC, maxR: b.maxR, Ad: b.Ad, As: b.As, Im: b.Im, Ic: b.Ic, Rm: b.Rm });
 
   // ------------------------------------------------------------------ calcolo principale
   function calcola(ing) {

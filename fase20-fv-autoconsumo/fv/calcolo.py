@@ -205,7 +205,7 @@ def economia(v, e, cicli, kwp, pac, B, extra=0.0, tasso=None, crescita=None, ter
         return np.where(np.isnan(m), np.nan if v[unico] is None else v[unico], m)
     pz, pun = prezzi("prezzi_zonali_mf", "prezzo_zonale"), prezzi("pun_mf", "pun")
     manca = bool((np.isnan(pz) & (e["Im"] > 1e-6)).any())
-    pz1 = 0 if manca or e["I"] == 0 else np.nansum(np.nan_to_num(pz) * e["Im"]) / e["I"]
+    pz1 = 0 if manca else (0 if np.isnan(pz).any() else pz.mean()) if e["I"] < 1e-3 else np.nansum(np.nan_to_num(pz) * e["Im"]) / e["I"]
     P0 = potenza_minima(v) or 0
     fn = max(0, kwp - P0) / kwp if P0 > 0 and v["tipo_intervento"] in ("nuova_costruzione", "demolizione_ricostruzione") else 1
     qc = min(v["contributo"], 40) / 40

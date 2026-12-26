@@ -851,7 +851,7 @@ def _tabella_casi(p: Pagina, elenco, righe, riga_di, riga_casi, ranni, fa0):
             """Grandezze che dipendono dall'immessa (I) e dal prelievo (prel) ora per ora."""
             cond = lambda peso: (f"IF(a_scenario<>\"cer\",0,IF(a_curva_membri=1,SUMPRODUCT((({I})<{MEM})*({I})*{peso}+(({I})>={MEM})*{MEM}*{peso}),"
                                  f"SUMPRODUCT(({I})*{peso})*d_quota_condivisa/100))")
-            x.update(si=f"SUMPRODUCT({I})", v1=f"SUMPRODUCT(({I})*{PZ})/1000", m1=f"IF(a_scenario=\"mercato\",SUMPRODUCT(({I})*{PMK}),0)", oe=f"IF(a_scenario=\"ssp\",SUMPRODUCT(({prel})*{PUN})/1000,0)",
+            x.update(si=f"IF(SUMPRODUCT({I})<0.001,0,SUMPRODUCT({I}))", v1=f"SUMPRODUCT(({I})*{PZ})/1000", m1=f"IF(a_scenario=\"mercato\",SUMPRODUCT(({I})*{PMK}),0)", oe=f"IF(a_scenario=\"ssp\",SUMPRODUCT(({prel})*{PUN})/1000,0)",
                      ic=cond("1"), tv=cond(f"(({PV}<{gap})*{PV}+({PV}>={gap})*{gap})") + "/1000", vp=cond(PZ) + "/1000", mz=f"IF(SUMPRODUCT((({I})>0.000001)*{R('pzm')})>0,1,0)")
         picco = lambda cons, prel: f"IF(d_taglio_picchi=\"si\",MAX(0,SUMPRODUCT(MAX({cons}))-SUMPRODUCT(MAX({prel}))),0)"
         costo_fv = f"{K('kw')}*{_costo(K('kw'))}+a_costi_una_tantum+N(d_costo_copertura_m2)*{K('kw')}*a_superficie_moduli"
@@ -913,7 +913,7 @@ def _tabella_casi(p: Pagina, elenco, righe, riga_di, riga_casi, ranni, fa0):
         xi = f"(({bfv}+MIN({K('cbat')},{bfv}*{_tab('d_tab_iper_alfa', kw, 2, 5)}))*(1-N(d_contributo)/100))"
         x.update(
             risd="+".join(f"{K(f'ad{h}')}*(a_prezzo_f{h}*{K('fp')}*a_ivab-a_onere_auto)" for h in (1, 2, 3)), risb="+".join(f"{K(f'as{h}')}*(a_prezzo_f{h}*{K('fp')}*a_ivab-a_onere_auto)" for h in (1, 2, 3)),
-            rispot=f"{K('picco')}*N(d_quota_potenza)*a_ivab", pz1=f"IF({si}>0,{K('v1')}/({si}/1000),0)",
+            rispot=f"{K('picco')}*N(d_quota_potenza)*a_ivab", pz1=f"IF({si}>0,{K('v1')}/({si}/1000),IF(COUNT(a_mf_pz)=36,AVERAGE(a_mf_pz),0))",
             nb=f"MAX(1,INT(IF({K('b')}*(1-a_soc_min_q)<=0,d_anni_batteria,IF({cic}>0,MIN(d_anni_batteria,d_cicli_garantiti/{cic}),d_anni_batteria))))",
             kb=f"INT((d_vita-{K('nb')}/4)/{K('nb')})",
             crid=f'IF(d_rid_corrispettivo<>"",d_rid_corrispettivo,IF({kw}<=3,0,MIN(10000,0.7*MIN({kw},20)+0.65*MIN(MAX(0,{kw}-20),180)+0.6*MAX(0,{kw}-200))))',
