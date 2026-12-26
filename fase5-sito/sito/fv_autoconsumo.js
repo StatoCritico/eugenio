@@ -449,7 +449,7 @@
   $("fv-azzera").addEventListener("click", () => { st.valori = {}; st.errori.clear(); st.curve = { curva_consumi: null, curva_membri: null }; tuttiMostra(); mostraLuogo(); filtra(); proponiAnno(); programma(); if (COL) COL.aggiorna(); });
 
   // ================================================================== risultati: cifre, grafici, tabelle
-  const kwh = (v) => (Math.abs(v) >= 1e5 ? [fmt(v / 1000, 0), "MWh"] : [fmt(v), "kWh"]), unisci = ([a, b]) => `${a} ${b}`, energia = (v) => (fin(v) ? unisci(kwh(v)) : "–"), euro = (v) => (fin(v) ? `${fmt(v)} €` : "–");
+  const kwh = (v) => (Math.abs(v) >= 1e4 ? [fmt(v / 1000, Math.abs(v) < 1e5 ? 1 : 0), "MWh"] : [fmt(v), "kWh"]), unisci = ([a, b]) => `${a} ${b}`, energia = (v) => (fin(v) ? unisci(kwh(v)) : "–"), euro = (v) => (fin(v) ? `${fmt(v)} €` : "–");
   const potenza = () => ["", "_2", "_3"].reduce((s, k) => s + (+valore(`potenza_kwp${k}`) || 0), 0) * 1;
   function mancano() {
     const out = [];
@@ -645,9 +645,9 @@
     return [...m.values()];
   }
   function sintesi() {
-    $("fv-frase").textContent = frase(); $("fv-cifre").replaceChildren(...cifre(true));
+    $("fv-frase").textContent = frase().replace(/(\d) (%|€|kWh|MWh|kWp|anni)/g, "$1\u00a0$2"); $("fv-cifre").replaceChildren(...cifre(true));
     const a = avvisi(), ul = h("ul", "fv-avvisi");
-    a.forEach((x) => { const li = h("li", x.livello, x.testo); if (x.campo && righe.has(x.campo)) { const b = h("button", "fv-ripristina", "vai al valore"); b.type = "button"; b.addEventListener("click", () => vaiAlCampo(x.campo)); li.append(" ", b); } ul.appendChild(li); });
+    a.forEach((x) => { const li = h("li", `liv-${x.livello}`, x.testo); if (x.campo && righe.has(x.campo)) { const b = h("button", "fv-ripristina", "vai al valore"); b.type = "button"; b.addEventListener("click", () => vaiAlCampo(x.campo)); li.append(" ", b); } ul.appendChild(li); });
     $("fv-avvisi").replaceChildren(a.length ? ul : h("p", "aiuto", st.ris ? "Nessun avviso." : "Gli avvisi arrivano con il calcolo."));
     const i = tabella([["voce", "Voce"], ["valore", "Valore"], ["unita", "Unità"], ["origine", "Da dove viene"]], ipotesi(), "Ipotesi principali"), d = daVerificare(), v = tabella([["voce", "Voce"], ["valore", "Valore usato"], ["unita", "Unità"], ["nota", "Nota"]], d.map((c) => ({ voce: c.nome, valore: testoLeggibile(c, valore(c.id)), unita: c.unita || "", nota: c.nota })), "Valori da verificare");
     $("fv-ipotesi").className = $("fv-da-verificare").className = "fv-tabella-lista"; $("fv-ipotesi").replaceChildren(i);

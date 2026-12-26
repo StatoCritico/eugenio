@@ -74,8 +74,8 @@ table.fv-valori { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .fv-scelta-grafico input[type="range"] { width: min(16rem, 60vw); display: block; }
 .fv-avvisi { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s2); }
 .fv-avvisi li { border-left: 4px solid var(--bordo); padding: .3rem .7rem; background: var(--rialzo); border-radius: var(--r-s); }
-.fv-avvisi li.avviso { border-left-color: var(--attenzione); }
-.fv-avvisi li.errore { border-left-color: var(--errore); }
+.fv-avvisi li.liv-avviso { border-left-color: var(--attenzione); }
+.fv-avvisi li.liv-errore { border-left-color: var(--errore); }
 .fv-tabella-lista .tabella-scorre { max-height: 26rem; overflow: auto; }
 .fv-tabella-lista td { white-space: normal !important; }
 .pagina-fv-autoconsumo .messaggio .bottone { margin-top: var(--s2); }
@@ -90,14 +90,11 @@ table.fv-valori { width: 100%; table-layout: fixed; border-collapse: collapse; }
 #fv-gruppi { container-type: inline-size; }
 /* pannello stretto (telefono o divisore spostato): ogni voce diventa un riquadro */
 @container (max-width: 480px) {
-  .fv-valori thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .fv-valori tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; border-bottom: 1px solid var(--linea); padding: var(--s2) 0; align-items: center; }
-  .fv-valori th, .fv-valori td { border: 0; padding: .15rem var(--s3); }
-  .fv-valori th { grid-column: 1 / -1; }
-  .fv-valori td[colspan] { grid-column: 1 / -1; min-width: 0; }
+  .fv-valori > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fv-valori > tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; border-bottom: 1px solid var(--linea); padding: var(--s2) 0; align-items: center; }
+  .fv-valori > tbody > tr > * { border: 0; padding: .15rem var(--s3); }
+  .fv-valori > tbody > tr > th { grid-column: 1 / -1; }
+  .fv-valori > tbody > tr > td[colspan] { grid-column: 1 / -1; min-width: 0; }
   .fv-valori .fv-valore, .fv-valori .fv-unita, .fv-valori .fv-cella { width: auto; }
-  .fv-griglia tr { display: table-row; }
-  .fv-griglia th, .fv-griglia td { padding: .15rem; }
-  .fv-griglia thead { position: static; clip-path: none; }
   .fv-valori .fv-cella { padding-left: var(--s3); }
 }
