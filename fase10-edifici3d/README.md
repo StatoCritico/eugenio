@@ -751,7 +751,7 @@ lì e, se non ci sono, apre la demo sintetica con l'avviso.
 Ogni lato di ogni corpo si divide in segmenti di al più 4 m e in fasce di al più 3 m; si tolgono le fasce coperte da un
 corpo confinante (stesso edificio o vicino) fino alla sua altezza, così la parte che sporge sopra il corpo più basso resta
 esposta. Per il centro di ogni pezzo: orizzonte su 72 direzioni (edifici entro 250 m, nel Web Worker) unito all'orizzonte
-del terreno (server); poi sole ora per ora sul piano verticale (modello isotropo, cielo visto ridotto dagli ostacoli). Totale
+del terreno (server); poi sole ora per ora sul piano verticale (trasposizione di Perez; il cielo visto dalla parete è calcolato direzione per direzione, `cieloVisto`). Totale
 per orientamento: m² esposti, kWh/m² e kWh all'anno, estate (giu–ago), inverno (dic–feb), perdita per ombre. Sulla mappa i
 pezzi sono lastre colorate per kWh/m². La somma delle aree esposte coincide con le «pareti esposte» degli indicatori (test).
 
@@ -764,6 +764,14 @@ per FV, facciate e PVGIS. Prova del 04/11/2026: sotto il Cimone (1.537 m) l'oriz
 i colli a sud-ovest).
 
 ### PVGIS
+
+**Dal 26/12/2026** il confronto è l'ultimo passo di «Producibilità con le ombre». Il server chiede sempre 1 kWp e moltiplica (PVGIS è lineare): valgono
+anche le aree oltre 1.000 kWp e la copia serve ogni potenza. Un rinvio o una pagina al posto dei dati dà 503 con «PVGIS è in manutenzione». Perdite di
+sistema e montaggio sono gli stessi del calcolo; con γ ≥ −0,32 %/°C si chiede la tecnologia `crystSi2025`. **Da rifare dal vivo**: PVGIS è fermo dal
+23/12/2026 al 03/01/2027.
+
+Gli ostacoli delle ombre sono le falde vere (`sole_calcoli.js`), non più prismi alti fino al colmo: README della fase 5.
+
 
 `POST /api/edifici/pvgis` con le aree FV della pagina: per ogni area l'orizzonte medio dei suoi punti (vicino + lontano),
 ridotto a 36 direzioni. Due chiamate per area (con `userhorizon` e senza). Prova del 04/11/2026 su Rimini, 10 kWp a 10°
