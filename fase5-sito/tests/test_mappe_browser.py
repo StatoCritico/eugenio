@@ -788,7 +788,7 @@ def test_pagine_3d_unificate_dbtr_osm_e_file_locale(browser, base, tmp_path):
     s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
     passi = {"edificio-geometria.html": "passo-geometria", "edificio-consumi.html": "passo-consumi", "edificio-obblighi.html": "passo-obblighi",
              "fv-ombre.html": "passo-ombre", "fv-producibilita.html": "passo-fv", "fv-irradiazione.html": "passo-sole",
-             "fv-dlgs199.html": "passo-obblighi"}
+             "fv-dlgs199.html": "passo-titolo"}
     for nome in PAGINE_3D_TUTTE:
         ctx, pg = pagina(browser)
         _con_strati(pg)

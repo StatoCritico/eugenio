@@ -20,6 +20,7 @@ from pydantic import ValidationError
 
 from . import config as C
 from .report import Avvertenza, ChiaveValore, Documento, Elenco, Fonte, Immagine, Paragrafo, Sezione, Tabella, Voce
+from .report_obblighi import report_dati_ambientali, report_obbligo_fer
 
 # ---------------------------------------------------------------------------------------------- attribuzioni
 OPEN_METEO = Fonte(testo="Weather data by Open-Meteo.com (CC BY 4.0)", url="https://open-meteo.com/")
@@ -1237,6 +1238,8 @@ TIPI: dict[str, Callable[..., Documento]] = {
     "indicatori": report_indicatori,
     "valori_sedi": report_valori_sedi,
     "edificio": report_edificio,
+    "obbligo_fer": report_obbligo_fer,           # (26/12/2026) report_obblighi.py
+    "dati_ambientali": report_dati_ambientali,
 }
 # tipi che ricevono anche il formato (per esempio per lasciare le immagini fuori da Excel e ODS)
-CON_FORMATO = {"valori_sedi", "edificio", "previsione"}   # previsione: i grafici solo nel PDF (04/11/2026)
+CON_FORMATO = {"valori_sedi", "edificio", "previsione", "obbligo_fer", "dati_ambientali"}   # previsione: i grafici solo nel PDF (04/11/2026)

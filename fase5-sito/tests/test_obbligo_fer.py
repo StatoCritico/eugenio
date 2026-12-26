@@ -173,6 +173,7 @@ def valori(pg):
     return pg.evaluate("Object.fromEntries([...document.querySelectorAll('#obblighi tbody tr')].map((r) => [r.cells[0].textContent, r.cells[1].textContent]))")
 
 
+# fv-dlgs199.html ha la sua pagina e le sue prove: test_obblighi_pagine.py
 def test_pagina_obblighi(browser, base):
     pg = apri(browser, base + "edificio-obblighi.html?archivio=demo&edificio=E-DEMO&intervento=nuovo&pubblico=1&titolo=2026-12-26")
     pg.wait_for_function("/88 %/.test(document.querySelector('#obblighi').textContent)", timeout=20000)      # il collegamento rimette le scelte
@@ -188,15 +189,6 @@ def test_pagina_obblighi(browser, base):
     pg.select_option("#intervento-199", "secondo")
     pg.wait_for_function("/nessun obbligo/.test(document.querySelector('#obblighi').textContent)")
     pg.wait_for_function("/titolo=2024-05-01/.test(location.search)", timeout=5000)
-    assert not pg.errori, pg.errori
-    pg.context.close()
-
-
-def test_pagina_dlgs199_eredita(browser, base):
-    pg = apri(browser, base + "fv-dlgs199.html?archivio=demo&edificio=E-DEMO&intervento=nuovo")
-    pg.wait_for_function("/80 %/.test(document.querySelector('#obblighi').textContent)", timeout=20000)
-    v = valori(pg)
-    assert v["Quota rinnovabile dei consumi previsti"].startswith("80 %") and v["Minimo nazionale della quota rinnovabile"].startswith("60 %")
     assert not pg.errori, pg.errori
     pg.context.close()
 

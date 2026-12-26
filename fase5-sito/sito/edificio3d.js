@@ -3386,7 +3386,8 @@
   async function obblighi() {
     const box = $("obblighi");
     if (!box || !stato.edificio) return;
-    const S = stato.corpi.reduce((s, c) => s + E.areaCorpo(c), 0);
+    // (26/12/2026) unione delle sagome: due corpi uno sopra l'altro contano una volta sola (impronta.js)
+    const S = window.EUGENIO_IMPRONTA && window.ClipperLib ? window.EUGENIO_IMPRONTA.superficie(stato.corpi) : stato.corpi.reduce((s, c) => s + E.areaCorpo(c), 0);
     const intervento = $("intervento-199").value, pubblico = $("pubblico-199").checked, giro = ++giroObblighi;
     const val = (id) => ($(id) ? E.numero($(id).value) : null);
     let com = stato.comune;
@@ -3741,7 +3742,7 @@
   // ------------------------------------------------------------------ apertura secondo la pagina
   function apriVista() {
     const passo = { geometria: "passo-geometria", consumi: "passo-consumi", ombre: "passo-ombre", producibilita: "passo-fv",
-      facciate: "passo-facciate", sole: "passo-sole", pvgis: "passo-pvgis", obblighi: "passo-obblighi", dlgs199: "passo-obblighi", priorita: "passo-priorita" }[VISTA];
+      facciate: "passo-facciate", sole: "passo-sole", pvgis: "passo-pvgis", obblighi: "passo-obblighi", dlgs199: "passo-titolo", priorita: "passo-priorita" }[VISTA];
     if (passo) {
       const p = $(passo);
       document.querySelectorAll(".pagina-edificio3d .passo").forEach((x) => x.classList.toggle("in-evidenza", x === p));

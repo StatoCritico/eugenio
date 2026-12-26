@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EuGEnio – Dati per le certificazioni ambientali</title>
+<meta name="description" content="Una scheda con i dati che le certificazioni ambientali degli edifici chiedono più spesso: rinnovabili sul posto, CO₂ evitata, luce naturale, superfici chiare, clima futuro. Con fonte e stato di ogni dato.">
+<!-- testa -->
+<script>/* tema e vestito prima del CSS, per non vedere lampi di colori sbagliati; aspetto.js fa il resto */
+try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage.getItem("vestito");
+if(t==="light")d.dataset.theme="light";if(/^(ambra|indaco|lime|verde)$/.test(v))d.dataset.vestito=v;
+var f=localStorage.getItem("menu-fissato");if(/^(clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|rinnovabili|statistiche)$/.test(f))d.dataset.menuFissato=f}catch(e){}
+function eugenioLoghi(){var d=document.documentElement,v=d.dataset.vestito||"corallo",t=d.dataset.theme==="light"?"chiaro":"scuro";
+document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261225e";if(i.getAttribute("src")!==s)i.src=s})}</script>
+<script src="protezione.js?v=20261225e"></script>
+<script src="numeri.js?v=20261225e"></script>
+<link rel="stylesheet" href="stile.css?v=20261225e">
+<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261225e">
+<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261225e">
+<link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
+<!-- /testa -->
+</head>
+<body>
+<!-- testata -->
+<header class="testata">
+  <div class="testata-alta">
+    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261225e" alt="EuGEnio" width="153" height="28"></a>
+    <script>eugenioLoghi()</script>
+    <span class="sezione">un servizio per uno <a href="https://statocritico.it">Stato Critico</a></span>
+    <nav class="menu-info" aria-label="Altre pagine">
+      <a href="metodo.html">Come funziona</a>
+      <a href="faq.html">F.A.Q.</a>
+      <a href="sitografia.html">Sitografia</a>
+      <a href="mirror.html">Mirror</a>
+      <a href="novita.html" class="voce-novita" data-ultima="20261225e">Novità</a>
+      <a href="esempi.html">Esempi</a>
+      <a href="contributi.html">Contributi</a>
+      <a href="contatti.html">Contattaci</a>
+    </nav>
+    <details class="menu-tutto">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Menu</summary>
+      <nav class="menu-pannello" aria-label="Menu completo">
+        <h2>Servizi</h2>
+        <details class="pannello-gruppo" data-gruppo="clima"><summary>Clima e meteo</summary>
+          <ul><li><a href="dati.html">Dati climatici</a></li><li><a href="legge10.html">Legge 10</a></li><li><a href="pluviometria.html">Dati pluviometrici</a></li><li><a href="previsioni.html">Previsioni</a></li><li><a href="atlante-meteo.html">Atlante meteo dettagliato</a></li><li><a href="edificio-clima.html">Cambiamento climatico</a></li><li><a href="dati-per-email.html">Newsletter e avvisi</a></li><li><a href="anni-tipo.html">Download anni tipo <span class="cantiere prova">sperimentale</span></a></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="patrimonio"><summary>Territorio</summary>
+          <ul><li><a href="patrimonio.html">Patrimonio</a></li><li><a href="edifici-pubblici.html">Edifici pubblici</a></li><li><a href="ortofoto.html">Ortofoto</a></li><li><a href="lidar.html">LiDAR <span class="cantiere">in sviluppo</span></a></li><li><a href="modelli3d.html">Modelli 3D</a></li><li><a href="importa-dxf-ifc.html">Importa DXF/IFC <span class="cantiere prova">sperimentale</span></a></li><li><a href="aggiungi-dbtr.html">Aggiungi edifici (DB topografico) <span class="cantiere prova">sperimentale</span></a></li><li><a href="dbtr-istruzioni.html">Scaricare i DB topografici</a></li><li><a href="visure.html">Visure <span class="cantiere">in sviluppo</span></a></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="edificio"><summary>Edifici</summary>
+          <ul><li><a href="edificio-obblighi.html">Obblighi di legge <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-geometria.html">Geometria e luce naturale <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-consumi.html">Consumi, firma energetica e priorità <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme voce-corso" data-pagina="edificio-fabbisogno.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Fabbisogno con le metodiche UNI</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-involucro.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Facciate e tetti: sole, tetti freddi e verdi</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-impianti.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Pompe di calore e solare termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-ecobonus.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ecobonus</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-conto-termico.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Conto Termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="aria"><summary>Trattamento aria</summary>
+          <ul><li class="voce-sottotitolo">Psicrometria</li><li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li><li><a href="aria-ore.html">Ore di funzionamento</a></li><li><a href="aria-latenti.html">Carichi latenti</a></li><li><a href="aria-freecooling.html">Free cooling e recupero <span class="cantiere prova">sperimentale</span></a></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="cogenerazione"><summary>Cogenerazione</summary>
+          <ul><li><span class="voce-gme" data-pagina="cog-spark-spread.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Spark spread di autoconsumo</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme" data-pagina="cog-simulazione.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Cogeneratore sull'edificio, con FV e accumulo</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme" data-pagina="cog-confronto.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Confronto tra alternative e trigenerazione</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme voce-corso" data-pagina="cog-emissioni.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Emissioni</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme" data-pagina="cog-rischio.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Rischio prezzo elettricità e gas</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme" data-pagina="cog-car.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Budget di dissipazione CAR</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>
+          <ul><li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme voce-corso" data-pagina="fv-ombre.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ombre e percorso del sole</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-irradiazione.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Sole e irradiazione su tetti e facciate</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-producibilita.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Producibilità con le ombre</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-pvgis.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Confronto con PVGIS</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-dlgs199.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">D.Lgs. 199/2021, Allegato III</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="fv-leed.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Prefattibilità LEED</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme" data-pagina="fv-mercato.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Prezzo catturato, accumuli e mercato</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="rinnovabili"><summary>Rinnovabili</summary>
+          <ul><li><span class="voce-gme voce-corso" data-pagina="fv-curve.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Curve di carico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><a href="fv-cabine.html">Cabine primarie</a></li><li><a href="fv-cer.html">CER – Sviluppo impianti FV <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme voce-corso" data-pagina="edificio-cer.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Comunità energetiche</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><a href="idro.html">Opportunità idroelettriche <span class="cantiere prova">sperimentale</span></a></li><li><a href="idro-siti.html">Siti idroelettrici <span class="cantiere prova">sperimentale</span></a></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="statistiche"><summary>Statistiche</summary>
+          <ul><li><a href="indici-prezzi.html">Indici dei prezzi</a></li><li><a href="indicatori.html">Costi energetici Sanità</a></li><li><a href="rete-elettrica.html">Stato della rete elettrica</a></li><li><a href="elettricita.html">Produzione e consumi di elettricità</a></li><li><a href="carichi.html">Flussi e carichi elettrici</a></li><li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova">sperimentale</span></a></li></ul>
+        </details>
+        <h2>Altre pagine</h2>
+        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261225e">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
+        <h2 id="aspetto-telefono">Aspetto</h2>
+        <div class="vestito">
+          <ul class="vestito-elenco" id="vestiti-telefono" role="listbox" aria-labelledby="aspetto-telefono" aria-orientation="horizontal" tabindex="0">
+      <li role="option" id="vestiti-telefono-corallo" data-vestito="corallo" aria-selected="true"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Corallo</li>
+      <li role="option" id="vestiti-telefono-ambra" data-vestito="ambra" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Ambra</li>
+      <li role="option" id="vestiti-telefono-indaco" data-vestito="indaco" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Indaco</li>
+      <li role="option" id="vestiti-telefono-lime" data-vestito="lime" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Lime</li>
+      <li role="option" id="vestiti-telefono-verde" data-vestito="verde" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Verde</li>
+          </ul>
+        </div>
+      </nav>
+    </details>
+    <button class="tema" type="button" aria-label="Passa al tema chiaro" title="Passa al tema chiaro"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" fill-rule="evenodd" d="M12 2.75a9.25 9.25 0 0 1 0 18.5a4.625 4.625 0 0 1 0-9.25a4.625 4.625 0 0 0 0-9.25zM13.4 16.625a1.4 1.4 0 1 0-2.8 0a1.4 1.4 0 1 0 2.8 0z"/><circle cx="12" cy="7.375" r="1.4" fill="currentColor"/></svg></button>
+  </div>
+  <div class="testata-menu">
+    <nav class="menu-strumenti" aria-label="Servizi">
+      <ul class="menu-gruppi">
+        <li><details class="voce-gruppo" data-gruppo="clima"><summary>Clima e meteo</summary>
+          <ul class="tendina">
+            <li><a href="dati.html">Dati climatici</a></li>
+            <li><a href="legge10.html">Legge 10</a></li>
+            <li><a href="pluviometria.html">Dati pluviometrici</a></li>
+            <li><a href="previsioni.html">Previsioni</a></li>
+            <li><a href="atlante-meteo.html">Atlante meteo dettagliato</a></li>
+            <li><a href="edificio-clima.html">Cambiamento climatico</a></li>
+            <li><a href="dati-per-email.html">Newsletter e avvisi</a></li>
+            <li><a href="anni-tipo.html">Download anni tipo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="patrimonio"><summary>Territorio</summary>
+          <ul class="tendina">
+            <li><a href="patrimonio.html">Patrimonio</a></li>
+            <li><a href="edifici-pubblici.html">Edifici pubblici</a></li>
+            <li><a href="ortofoto.html">Ortofoto</a></li>
+            <li><a href="lidar.html">LiDAR <span class="cantiere sviluppo breve" title="in sviluppo"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg><span class="solo-lettori"> (in sviluppo)</span></span></a></li>
+            <li><a href="modelli3d.html">Modelli 3D</a></li>
+            <li><a href="importa-dxf-ifc.html">Importa DXF/IFC <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aggiungi-dbtr.html">Aggiungi edifici (DB topografico) <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="dbtr-istruzioni.html">Scaricare i DB topografici</a></li>
+            <li><a href="visure.html">Visure <span class="cantiere sviluppo breve" title="in sviluppo"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg><span class="solo-lettori"> (in sviluppo)</span></span></a></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="edificio"><summary>Edifici</summary>
+          <ul class="tendina">
+            <li><a href="edificio-obblighi.html">Obblighi di legge <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="edificio-geometria.html">Geometria e luce naturale <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="edificio-consumi.html">Consumi, firma energetica e priorità <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-fabbisogno.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Fabbisogno con le metodiche UNI</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-involucro.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Facciate e tetti: sole, tetti freddi e verdi</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-impianti.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Pompe di calore e solare termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-ecobonus.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ecobonus</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-conto-termico.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Conto Termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="aria"><summary>Trattamento aria</summary>
+          <ul class="tendina">
+            <li class="voce-sottotitolo">Psicrometria</li>
+            <li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li>
+            <li><a href="aria-ore.html">Ore di funzionamento</a></li>
+            <li><a href="aria-latenti.html">Carichi latenti</a></li>
+            <li><a href="aria-freecooling.html">Free cooling e recupero <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="cogenerazione"><summary>Cogenerazione</summary>
+          <ul class="tendina">
+            <li><span class="voce-gme" data-pagina="cog-spark-spread.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Spark spread di autoconsumo</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+            <li><span class="voce-gme" data-pagina="cog-simulazione.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Cogeneratore sull'edificio, con FV e accumulo</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+            <li><span class="voce-gme" data-pagina="cog-confronto.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Confronto tra alternative e trigenerazione</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="cog-emissioni.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Emissioni</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme" data-pagina="cog-rischio.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Rischio prezzo elettricità e gas</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+            <li><span class="voce-gme" data-pagina="cog-car.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Budget di dissipazione CAR</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>
+          <ul class="tendina">
+            <li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><span class="voce-gme voce-corso" data-pagina="fv-ombre.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ombre e percorso del sole</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="fv-irradiazione.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Sole e irradiazione su tetti e facciate</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="fv-producibilita.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Producibilità con le ombre</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="fv-pvgis.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Confronto con PVGIS</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="fv-dlgs199.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">D.Lgs. 199/2021, Allegato III</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="fv-leed.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Prefattibilità LEED</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme" data-pagina="fv-mercato.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Prezzo catturato, accumuli e mercato</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="rinnovabili"><summary>Rinnovabili</summary>
+          <ul class="tendina">
+            <li><span class="voce-gme voce-corso" data-pagina="fv-curve.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Curve di carico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><a href="fv-cabine.html">Cabine primarie</a></li>
+            <li><a href="fv-cer.html">CER – Sviluppo impianti FV <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-cer.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Comunità energetiche</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><a href="idro.html">Opportunità idroelettriche <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="idro-siti.html">Siti idroelettrici <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="statistiche"><summary>Statistiche</summary>
+          <ul class="tendina">
+            <li><a href="indici-prezzi.html">Indici dei prezzi</a></li>
+            <li><a href="indicatori.html">Costi energetici Sanità</a></li>
+            <li><a href="rete-elettrica.html">Stato della rete elettrica</a></li>
+            <li><a href="elettricita.html">Produzione e consumi di elettricità</a></li>
+            <li><a href="carichi.html">Flussi e carichi elettrici</a></li>
+            <li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+          </ul></details></li>
+      </ul>
+    </nav>
+    <div class="vestito">
+      <button type="button" class="vestito-pulsante" aria-haspopup="listbox" aria-expanded="false" aria-controls="vestiti-elenco"
+        aria-label="Vestito del sito: Corallo" title="Vestito del sito: Corallo"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+      <ul class="vestito-elenco a-discesa" id="vestiti-elenco" role="listbox" aria-label="Vestito del sito" tabindex="-1" hidden>
+      <li role="option" id="vestiti-elenco-corallo" data-vestito="corallo" aria-selected="true"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Corallo</li>
+      <li role="option" id="vestiti-elenco-ambra" data-vestito="ambra" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Ambra</li>
+      <li role="option" id="vestiti-elenco-indaco" data-vestito="indaco" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Indaco</li>
+      <li role="option" id="vestiti-elenco-lime" data-vestito="lime" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Lime</li>
+      <li role="option" id="vestiti-elenco-verde" data-vestito="verde" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Verde</li>
+      </ul>
+    </div>
+    <button class="tema" type="button" aria-label="Passa al tema chiaro" title="Passa al tema chiaro"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" fill-rule="evenodd" d="M12 2.75a9.25 9.25 0 0 1 0 18.5a4.625 4.625 0 0 1 0-9.25a4.625 4.625 0 0 0 0-9.25zM13.4 16.625a1.4 1.4 0 1 0-2.8 0a1.4 1.4 0 1 0 2.8 0z"/><circle cx="12" cy="7.375" r="1.4" fill="currentColor"/></svg></button>
+  </div>
+  <nav class="riga-fissata" id="riga-fissata" aria-label="Menu fissato"></nav>
+</header>
+<!-- /testata -->
+
+<main class="articolo pagina-certificazioni" data-pagina="fv-certificazioni">
+  <p class="gruppo-servizio">Fotovoltaico</p>
+  <h1>Dati per le certificazioni ambientali</h1>
+  <p class="stato-pagina">Stato: sperimentale</p>
+  <!-- sperimentale -->
+  <div class="messaggio attenzione" role="note"><div><strong>Attenzione! Servizio sperimentale non ancora verificato.</strong>
+    I numeri vanno controllati da chi segue la certificazione.</div></div>
+  <!-- /sperimentale -->
+  <p>Le certificazioni ambientali degli edifici chiedono spesso gli stessi dati: quanta energia rinnovabile si produce sul posto, quanta CO₂ si
+    evita, quanta luce entra, quanto sono chiari tetti e piazzali, come cambia il clima. Qui li raccogli in una scheda, con la fonte di
+    ciascuno, e la scarichi in PDF o Excel. Vale per qualunque protocollo, per esempio LEED®, e per i criteri ambientali minimi degli
+    appalti pubblici.</p>
+  <p><b>Niente punteggi.</b> Le soglie cambiano da un protocollo all'altro e stanno nelle loro guide: se ne scrivi una tu, la pagina dice solo
+    se il tuo valore è sopra o sotto.</p>
+  <div class="messaggio" id="arrivo-cert" role="status" hidden></div>
+  <div class="riga-campi"><label class="at-largo">Progetto (compare nel report, non nel collegamento) <input id="progetto-cert" type="text" maxlength="120" autocomplete="off"></label></div>
+
+  <h2 id="rinnovabile"><span class="n">1</span> Energia rinnovabile sul posto</h2>
+  <p>La produzione viene da <a href="fv-producibilita.html">Producibilità con le ombre</a>; quella autoconsumata da <a href="fv-autoconsumo.html">Calcolo FV
+    in autoconsumo</a>.</p>
+  <div class="riga-campi">
+    <label>Energia prodotta (kWh/anno) <input id="produzione" type="number" min="0" step="any" data-collegamento></label>
+    <label>di cui autoconsumata (kWh/anno) <input id="autoconsumo" type="number" min="0" step="any" data-collegamento></label>
+    <label>Consumo elettrico (kWh/anno) <input id="elettricita" type="number" min="0" step="any" data-collegamento></label>
+    <label>Consumo di gas (Smc/anno) <input id="gas" type="number" min="0" step="any" data-collegamento></label>
+    <label>Altri consumi, per esempio teleriscaldamento (kWh/anno) <input id="altro" type="number" min="0" step="any" data-collegamento></label>
+  </div>
+  <div class="riga-campi">
+    <label>Valore da raggiungere (%), se lo hai <input id="obiettivo-rinnovabile" type="number" min="0" max="1000" step="any" data-collegamento="ob_rinnovabile"></label>
+    <label>da confrontare con <select id="rapporto-rinnovabile" data-collegamento="rapporto">
+      <option value="prodotta_elettrico">prodotta / consumo elettrico</option><option value="prodotta_totale">prodotta / tutti i consumi</option>
+      <option value="autoconsumata_elettrico">autoconsumata / consumo elettrico</option><option value="autoconsumata_totale">autoconsumata / tutti i consumi</option></select></label>
+    <label>Fonte dei consumi <input id="fonte-rinnovabile" type="text" maxlength="120" placeholder="per esempio bollette 2025" data-collegamento="f_rinnovabile"></label>
+  </div>
+  <div class="cifre" id="cifre-rinnovabile" aria-live="polite"></div>
+  <p class="aiuto">Prodotta e autoconsumata sono due cose diverse: controlla quale chiede la guida. Il gas diventa kWh con il potere calorifico usato
+    da ISPRA, 9,525 kWh per Smc. Sono consumi finali, non energia primaria.</p>
+
+  <h2 id="emissioni"><span class="n">2</span> CO₂ evitata</h2>
+  <div class="riga-campi">
+    <label>Fattore della rete (g CO₂/kWh) <input id="fattore" type="number" min="0" max="1500" step="any" value="192.6" data-collegamento></label>
+    <label>Secondo fattore, facoltativo <input id="fattore2" type="number" min="0" max="1500" step="any" placeholder="della tua guida" data-collegamento></label>
+  </div>
+  <div class="cifre" id="cifre-emissioni" aria-live="polite"></div>
+  <p class="aiuto">In partenza c'è il fattore medio dei consumi elettrici italiani nel 2024, di ISPRA: quanto emette in media un kWh preso dalla rete.
+    Non dice quale centrale si spegne davvero quando il tetto produce. Se la guida ne chiede un altro, scrivilo.</p>
+
+  <h2 id="luce"><span class="n">3</span> Luce naturale</h2>
+  <p>Il cielo visibile da ogni facciata è in <a href="fv-irradiazione.html">Sole e irradiazione</a>, le ore di sole in <a href="fv-ombre.html">Ombre e percorso
+    del sole</a>.</p>
+  <div class="tabella-scorre"><table class="consumi-fer"><thead><tr><th>Verso</th><th>Cielo visibile (%)</th><th>Ore di sole all'anno</th><th>Finestre (m²)</th></tr></thead><tbody>
+        <tr><th>nord</th><td><input id="cielo-n" aria-label="Cielo visibile verso nord" type="number" min="0" max="100" step="any" data-collegamento="cielo_n"></td><td><input id="ore-n" aria-label="Ore di sole verso nord" type="number" min="0" max="4500" step="any" data-collegamento="ore_n"></td><td><input id="finestre-n" aria-label="Finestre verso nord" type="number" min="0" step="any" data-collegamento="finestre_n"></td></tr>
+        <tr><th>est</th><td><input id="cielo-e" aria-label="Cielo visibile verso est" type="number" min="0" max="100" step="any" data-collegamento="cielo_e"></td><td><input id="ore-e" aria-label="Ore di sole verso est" type="number" min="0" max="4500" step="any" data-collegamento="ore_e"></td><td><input id="finestre-e" aria-label="Finestre verso est" type="number" min="0" step="any" data-collegamento="finestre_e"></td></tr>
+        <tr><th>sud</th><td><input id="cielo-s" aria-label="Cielo visibile verso sud" type="number" min="0" max="100" step="any" data-collegamento="cielo_s"></td><td><input id="ore-s" aria-label="Ore di sole verso sud" type="number" min="0" max="4500" step="any" data-collegamento="ore_s"></td><td><input id="finestre-s" aria-label="Finestre verso sud" type="number" min="0" step="any" data-collegamento="finestre_s"></td></tr>
+        <tr><th>ovest</th><td><input id="cielo-o" aria-label="Cielo visibile verso ovest" type="number" min="0" max="100" step="any" data-collegamento="cielo_o"></td><td><input id="ore-o" aria-label="Ore di sole verso ovest" type="number" min="0" max="4500" step="any" data-collegamento="ore_o"></td><td><input id="finestre-o" aria-label="Finestre verso ovest" type="number" min="0" step="any" data-collegamento="finestre_o"></td></tr>
+  </tbody></table></div>
+  <div class="riga-campi">
+    <label>Superficie di pavimento (m²) <input id="pavimento" type="number" min="0" step="any" data-collegamento></label>
+    <label>Rapporto da raggiungere (%), se lo hai <input id="obiettivo-luce" type="number" min="0" max="100" step="any" data-collegamento="ob_luce"></label>
+    <label>Fonte <input id="fonte-luce" type="text" maxlength="120" placeholder="per esempio progetto" data-collegamento="f_luce"></label>
+  </div>
+  <div class="cifre" id="cifre-luce" aria-live="polite"></div>
+  <p class="aiuto">Non è una simulazione della luce negli ambienti: per quella serve un programma apposta, con stanze, vetri e arredi.</p>
+
+  <h2 id="superfici"><span class="n">4</span> Tetti e superfici al sole</h2>
+  <p>Superfici chiare e ombreggiate scaldano meno la città. La superficie dei tetti è in <a href="modelli3d.html">Modelli 3D</a>; la riflettanza solare è
+    nella scheda di ogni materiale, dalle foto aeree non si ricava.</p>
+  <div class="riga-campi">
+    <label>Superficie dei tetti (m²) <input id="tetti" type="number" min="0" step="any" data-collegamento></label>
+    <label>coperta dai moduli (m²) <input id="moduli" type="number" min="0" step="any" data-collegamento></label>
+    <label>Da dove vengono le sagome <select id="sagome" data-collegamento>
+      <option value="">progetto o rilievo</option><option value="dbtr">DB topografico regionale (CC BY 4.0)</option>
+      <option value="dbsn">DBSN dell'IGM (ODbL)</option><option value="osm">OpenStreetMap (ODbL)</option></select></label>
+  </div>
+  <div class="tabella-scorre"><table class="consumi-fer" id="tabella-materiali"><thead><tr><th>Materiale</th><th>Superficie (m²)</th><th>Riflettanza solare (0–1)</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="riga-campi"><button class="bottone secondario piccolo" id="aggiungi-materiale" type="button">Aggiungi un materiale</button>
+    <label>Riflettanza minima, se la hai <input id="riflettanza-minima" type="number" min="0" max="1" step="any" data-collegamento="rifl_min"></label></div>
+  <div class="cifre" id="cifre-superfici" aria-live="polite"></div>
+
+  <h2 id="clima"><span class="n">5</span> Clima di domani</h2>
+  <p>I gradi giorno misurati sono in <a href="dati.html">Dati climatici</a> e la loro tendenza in <a href="edificio-clima.html">Cambiamento climatico</a>.
+    <a href="anni-tipo.html">Download anni tipo</a> dà l'anno con il clima futuro secondo gli scenari SSP dell'atlante IPCC, per grandi regioni.</p>
+  <div class="riga-campi">
+    <label>Scenario <select id="scenario" data-collegamento><option value="">nessuno</option><option value="SSP1-2.6">SSP1-2.6, emissioni basse</option><option value="SSP2-4.5">SSP2-4.5, intermedie</option>
+      <option value="SSP3-7.0">SSP3-7.0, alte</option><option value="SSP5-8.5">SSP5-8.5, molto alte</option></select></label>
+    <label>Anni <input id="orizzonte" type="text" maxlength="20" placeholder="per esempio 2041–2060" data-collegamento></label>
+    <label>Gradi giorno di oggi <input id="gg-oggi" type="number" min="0" step="any" data-collegamento="gg"></label>
+    <label>Gradi giorno nello scenario <input id="gg-futuri" type="number" min="0" step="any" data-collegamento="gg_futuri"></label>
+    <label>Temperatura media di oggi (°C) <input id="t-oggi" type="number" step="any" data-collegamento="t"></label>
+    <label>Temperatura media nello scenario (°C) <input id="t-futura" type="number" step="any" data-collegamento="t_futura"></label>
+  </div>
+  <div class="cifre" id="cifre-clima" aria-live="polite"></div>
+
+  <h2 id="stato"><span class="n">6</span> Stato dei dati</h2>
+  <div class="messaggio" id="errori-cert" role="status" aria-live="polite"></div>
+  <div id="tabella-stato"></div>
+  <div id="report-cert"></div>
+  <div class="messaggio" id="messaggio-cert" role="status" aria-live="polite"></div>
+  <p class="aiuto">Per il modello energetico dell'edificio servono altri strumenti: EuGEnio dà consumi e firma energetica in
+    <a href="edificio-consumi.html">Consumi</a>, i limiti di legge in <a href="edificio-obblighi.html">Obblighi di legge</a>, le superfici esposte in
+    <a href="edificio-geometria.html">Geometria e luce naturale</a> e l'obbligo di rinnovabili in <a href="fv-dlgs199.html">D.Lgs. 199/2021</a>.</p>
+
+  <h2 id="limiti">Limiti e marchi</h2>
+  <ul>
+    <li>EuGEnio non applica criteri, soglie o punteggi di nessun protocollo e non dice se un edificio si può certificare.</li>
+    <li>Sagome e altezze degli edifici vengono dai DB topografici regionali, dal DBSN dell'IGM, da OpenStreetMap, dai rilievi LiDAR o dal tuo
+      modello: hanno gli errori scritti nelle pagine 3D.</li>
+    <li>LEED® è un marchio registrato dello U.S. Green Building Council. EuGEnio non è affiliato a USGBC né ad altri enti di certificazione, che
+      non hanno approvato questa pagina. Le guide e le tabelle dei protocolli sono protette e qui non sono riprodotte.</li>
+  </ul>
+  <h2 id="fonti">Fonti</h2>
+  <ul class="fonti-pagina">
+    <li><a href="https://www.isprambiente.gov.it/it/pubblicazioni/rapporti/settore-elettrico-emissioni-di-co2-e-altri-impatti-edizione-2026">ISPRA, Rapporto 430/2026</a>, tabella 1.7: fattori di emissione dell'elettricità <span class="licenza">CC BY 4.0</span></li>
+    <li>Sagome e altezze: DB topografici regionali <span class="licenza">licenza di ogni Regione, in Emilia-Romagna CC BY 4.0</span>; DBSN dell'IGM e OpenStreetMap <span class="licenza">ODbL 1.0</span></li>
+    <li>Meteo delle pagine collegate: Open-Meteo, da ERA5 di Copernicus <span class="licenza">CC BY 4.0</span></li>
+    <li><a href="https://www.usgbc.org/leed">U.S. Green Building Council</a>: sito del protocollo LEED®, solo come riferimento</li>
+  </ul>
+
+  <h2 id="stesso-gruppo">Nello stesso gruppo</h2>
+  <ul class="stesso-gruppo">
+    <li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra</a></li>
+    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">Ombre e percorso del sole<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">Sole e irradiazione su tetti e facciate<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">Producibilità con le ombre<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">Confronto con PVGIS<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">D.Lgs. 199/2021, Allegato III<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+    <li><a href="fv-leed.html" aria-current="page">Prefattibilità LEED</a></li>
+    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Prezzo catturato, accumuli e mercato<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+  </ul>
+</main>
+
+<footer class="piede">
+  <!-- piede -->
+  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261225e" alt="" width="44" height="44">
+  <p class="piede-testi">EuGEnio è un servizio di <a href="https://statocritico.it">Stato Critico</a>. Codice open source su <a href="https://github.com/statocritico/eugenio">GitHub</a>. <a href="privacy.html">Privacy</a> · <a href="contatti.html">Contattaci</a> · <a href="licenza.html">Licenza</a> (codice AGPL con <a href="licenza.html#attribuzione">termini aggiuntivi</a>, dati <a href="licenza.html#dati">CC BY 4.0</a>). <span class="piede-attribuzione">EuGEnio © 2026 Paolo Bianco – Stato Critico – <a href="https://eugenio.statocritico.it">https://eugenio.statocritico.it</a></span></p>
+  <!-- /piede -->
+</footer>
+<script src="aspetto.js?v=20261225e"></script>
+<script src="collegamento.js?v=20261225e"></script>
+<script src="grafici.js?v=20261225e"></script>
+<script src="report.js?v=20261225e"></script>
+<script src="certificazioni_calcolo.js?v=20261225e"></script>
+<script src="fv_certificazioni.js?v=20261225e"></script>
+</body>
+</html>

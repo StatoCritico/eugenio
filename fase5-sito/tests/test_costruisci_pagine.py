@@ -360,7 +360,9 @@ def test_pagina_importa_dxf_ifc_e_librerie_solo_li():
             continue
         h = f.read_text(encoding="utf-8")
         assert not any(x in h for x in ("modelli_worker", "modelli_import", "importa_modello.js", "lib/web-ifc", "lib/dxf-parser",
-                                        "lib/clipper-lib", "lib/proj4")), f.name
+                                        "lib/proj4")), f.name
+        # Clipper anche dove si misura la superficie in pianta (impronta.js, 26/12/2026)
+        assert ("lib/clipper-lib" in h) == ("impronta.js" in h), f.name
     w = (sito / "modelli_worker.js").read_text(encoding="utf-8")
     assert "fetch(" not in w and "XMLHttpRequest" not in w                      # il worker non parla con il server
     p = (sito / "importa_modello.js").read_text(encoding="utf-8")
@@ -513,7 +515,7 @@ console.log(JSON.stringify({ rot: r.rotazione, iou: r.iou, aree: r.rapporto_aree
 
 
 def test_pagine_blocco_2():
-    for nome in [p for p in PAGINE_3D if p not in FV_3D]:
+    for nome in [p for p in PAGINE_3D if p not in (*FV_3D, "fv-dlgs199.html")]:   # (26/12/2026) la quota vetrata resta in Edifici
         s = (QUI / "sito" / nome).read_text(encoding="utf-8")
         for id_ in ("quota-vetrata", "nota-sede"):
             assert f'id="{id_}"' in s, (nome, id_)
@@ -533,7 +535,7 @@ def test_pagine_blocco_2():
 def test_pagine_blocco_3_senza_gme_ne_uni():
     import json
     for nome, script in (("cog-emissioni.html", "emissioni_cog.js"), ("edificio-clima.html", "analisi_pubbliche.js"),
-                         ("edificio-cer.html", "analisi_pubbliche.js"), ("fv-leed.html", None)):
+                         ("edificio-cer.html", "analisi_pubbliche.js"), ("fv-certificazioni.html", "fv_certificazioni.js")):
         s = (QUI / "sito" / nome).read_text(encoding="utf-8")
         main = re.search(r"<main[^>]*>", s).group(0)
         assert "segnaposto" not in main and "data-analisi" not in s and "sperimentale" in s, nome
@@ -553,8 +555,10 @@ def test_pagine_blocco_3_senza_gme_ne_uni():
     assert re.search(r'href="edificio-clima.html">Cambiamento climatico</a>', t)   # 23/11/2026: non più sperimentale
     for href in ("cog-emissioni.html", "edificio-cer.html", "fv-leed.html"):
         assert f'href="{href}"' not in t and t.count(f'<span class="voce-gme voce-corso" data-pagina="{href}"') == 2, href
-    l = (QUI / "sito" / "fv-leed.html").read_text(encoding="utf-8")
-    assert "non sono riprodotti" in l and "usgbc.org" in l
+    l = (QUI / "sito" / "fv-certificazioni.html").read_text(encoding="utf-8")     # (26/12/2026) al posto di fv-leed.html
+    assert "non sono riprodotte" in l and "usgbc.org" in l
+    v = (QUI / "sito" / "fv-leed.html").read_text(encoding="utf-8")
+    assert 'location.replace' in v and "fv-certificazioni.html" in v
 
 
 def test_calcoli_blocco_3_con_node():
@@ -908,11 +912,8 @@ def test_stesso_gruppo_ed_etichetta_dal_menu(sito):
     assert blocco.count('class="voce-gme voce-corso"') == 1 and blocco.count('title="In attesa di autorizzazione dal GME"') == 0
     # (17/11/2026) Cabine primarie; (24/11/2026) CER – Sviluppo impianti FV
     assert re.findall(r'href="([^"]+)"', blocco) == ["fv-cabine.html", "fv-cer.html", "edificio-cer.html", "idro.html", "idro-siti.html"]
-    s = (sito / "fv-leed.html").read_text(encoding="utf-8")
-    assert '<p class="gruppo-servizio">Fotovoltaico</p>' in s
-    blocco = re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)
-    assert blocco.count('class="voce-gme voce-corso"') == 5 and blocco.count('title="In attesa di autorizzazione dal GME"') == 1
-    assert re.findall(r'href="([^"]+)"', blocco) == ["fv-vincoli.html", "fv-leed.html"]
+    s = (sito / "fv-certificazioni.html").read_text(encoding="utf-8")   # (26/12/2026) l'elenco segue il menu quando la voce c'è
+    assert '<p class="gruppo-servizio">Fotovoltaico</p>' in s and '<ul class="stesso-gruppo">' in s
     for p in ("edificio-geometria.html", "edificio-ecobonus.html", "edificio-conto-termico.html", "edificio-fabbisogno.html"):
         assert '<p class="gruppo-servizio">Edifici</p>' in (sito / p).read_text(encoding="utf-8"), p
     s = (sito / "lidar.html").read_text(encoding="utf-8")

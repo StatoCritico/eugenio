@@ -1711,6 +1711,8 @@ dichiarazioni).
 - **Report `edificio`**: sezioni nuove Obblighi di legge, Sole sulle facciate, Orizzonte lontano, Confronto con PVGIS,
   Classifica di priorità; figura con l'ortofoto (PNG) **solo** se porta licenza e citazione, che vanno nella didascalia e
   tra le fonti; le fonti «solo dal vivo» non entrano mai.
+- **Report `obbligo_fer` e `dati_ambientali`** (26/12/2026, `servizio/report_obblighi.py`): pagine «Obbligo di rinnovabili» e «Dati per le
+  certificazioni ambientali» della fase 5; numeri scritti con i loro decimali nel PDF, numeri veri in Excel e ODS.
 - Prove: `tests/test_ortofoto.py` (9, risposte simulate) e `tests/test_pvgis_orizzonte.py` (5, DEM sintetico e risposte
   simulate); `tests/test_edifici.py` con il report della Fase B. Dal vivo, dal container di sviluppo il 04/11/2026: WMS RER
   2023-24, WMS Toscana, EOX 2016, WMS del Geoportale Nazionale, PVGIS (con e senza `userhorizon`) e DEM su S3 rispondono.

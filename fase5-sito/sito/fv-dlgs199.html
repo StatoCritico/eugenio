@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EuGEnio – D.Lgs. 199/2021, Allegato III</title>
-<meta name="description" content="Potenza minima degli impianti a fonti rinnovabili per nuove costruzioni e ristrutturazioni (D.Lgs. 199/2021, art. 26 e Allegato III), confrontata con il fotovoltaico possibile sui tetti.">
+<title>EuGEnio – Obbligo di rinnovabili (D.Lgs. 199/2021)</title>
+<meta name="description" content="Potenza minima e quote di rinnovabili per nuove costruzioni e ristrutturazioni secondo la data del titolo e la Regione (D.Lgs. 199/2021, Allegato III), verifica del fotovoltaico previsto e testo per la relazione.">
 <!-- testa -->
 <script>/* tema e vestito prima del CSS, per non vedere lampi di colori sbagliati; aspetto.js fa il resto */
 try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage.getItem("vestito");
@@ -188,11 +188,16 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <div class="messaggio attenzione avviso-lavorazione" role="note"><div><strong>Pagina in lavorazione, non ancora verificata.</strong> Non è ancora collegata dal menu: funzioni e risultati possono essere incompleti o sbagliati e cambiare senza avviso. I servizi disponibili sono nel menu (Clima e meteo, Patrimonio, Statistiche).</div></div>
 <!-- /in-lavorazione -->
 
-<main class="strumento pagina-edificio3d" data-vista="dlgs199">
+<main class="strumento pagina-edificio3d" data-vista="dlgs199" data-vista3d="three" data-tetti="stimati">
   <section class="mappa-area" aria-label="Edificio in 3D">
     <p class="gruppo-servizio">Fotovoltaico</p>
-    <h1>D.Lgs. 199/2021, Allegato III</h1>
-    <p class="sotto">Scegli l'edificio: calcoliamo la potenza minima degli impianti a fonti rinnovabili prevista dall'Allegato III del D.Lgs. 199/2021 (P = k · S) e la confrontiamo con il fotovoltaico che disegni sui tetti. Trova l'edificio sulla mappa (indirizzo, foglio e particella o clic), poi «Genera il 3D», come in <a href="modelli3d.html">Modelli 3D</a>.</p>
+    <h1>Obbligo di rinnovabili (D.Lgs. 199/2021)</h1>
+    <p class="sotto">Quanta potenza da rinnovabili serve per il tuo intervento, secondo la data del titolo edilizio e la Regione, e se il
+      fotovoltaico previsto basta. Scegli l'edificio sulla mappa, oppure scrivi a mano comune e superficie: bastano quelli.</p>
+    <!-- orologio (10/12/2026): giorno e ora del sole, sopra la mappa; orologio.js lo riempie -->
+    <div id="orologio-mappa" aria-label="Giorno e ora del sole">
+      <button class="bottone secondario piccolo" id="anima" type="button" aria-pressed="false" data-orologio-accanto>▶ Ciclo del giorno</button>
+    </div>
     <div class="mappa mappa-gl" id="mappa3d" role="region" aria-label="Mappa degli edifici"></div>
     <div class="comandi-edificio" id="comandi-edificio">
       <button class="bottone" id="genera-3d" type="button" disabled>Genera il 3D</button>
@@ -224,9 +229,9 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <span><i class="pallino vicini"></i>edifici vicini (DB topografico)</span>
       <span id="legenda-osm"><i class="pallino osm"></i>edifici OpenStreetMap o sagome regionali (altezza da OSM o stimata)</span>
       <span><i class="pallino ombra"></i>ombre</span>
-      <span id="legenda-falde"><i class="pallino falde"></i>tetti a falde scelti dall'utente (dall'arancio, a sud, al blu, a nord); gli altri piani</span>
+      <span id="legenda-falde"><i class="pallino falde"></i>tetti stimati dal rilievo (DSM) o dal colmo DBTR, o corretti da te; gli altri piani (falde dell'edificio scelto dall'arancio, a sud, al blu, a nord)</span>
+      <span id="legenda-finestre" hidden><i class="pallino finestre"></i>Finestre ipotetiche: 1/8 della superficie in pianta per piano, piani stimati dall'altezza di gronda; non rilevate</span>
       <span><i class="pallino fv"></i>aree FV</span>
-      <span><i class="pallino facciate"></i>facciate al sole (dal chiaro allo scuro: più kWh/m²)</span>
     </div>
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
       <div class="piede-fonti">
@@ -278,10 +283,14 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     <div class="passo" id="livelli-mappa">
       <h2><span class="n">1</span>Livelli della mappa</h2>
       <p class="aiuto">Sotto gli edifici puoi mettere l'ortofoto (scegli la fonte) e, da vicino, i confini delle particelle
-        catastali e i contorni degli edifici. Legenda e fonti compaiono sotto la mappa ed entrano nell'immagine scaricata.</p>
+        catastali e i contorni degli edifici. Nella vista 3D, da vicino, le facciate hanno finestre
+          ipotetiche (casella «Finestre (stima)»). Legenda e fonti compaiono sotto la mappa ed entrano nell'immagine scaricata.</p>
       <div class="riga-campi sfondo-3d">
         <label class="casella-strato"><input id="strato-ortofoto" type="checkbox" checked data-collegamento="ortofoto"> Ortofoto</label>
         <label>fonte <select id="sfondo-ortofoto" data-collegamento="fonte"><option value="">nessuna ortofoto</option></select></label>
+      </div>
+      <div class="riga-campi finestre-3d">
+        <label class="casella-strato" title="Nella vista 3D, da vicino: finestre ipotetiche disegnate sulle facciate (stima, non rilevate)"><input id="strato-finestre" type="checkbox" checked data-collegamento="finestre"> Finestre (stima)</label>
       </div>
       <div class="caselle-strati" id="caselle-strati"></div>
     </div>
@@ -311,53 +320,168 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       </details>
     </div>
 
+    <div class="passo" id="passo-titolo">
+      <h2><span class="n">4</span>Luogo, titolo e intervento</h2>
+      <p class="aiuto">Le regole dipendono dal giorno in cui si chiede il titolo edilizio e dalla Regione. Il comune arriva dall'edificio scelto; senza
+        edificio scrivilo tu.</p>
+      <div class="riga-campi">
+        <div class="combo-comune"><label for="comune-199">Comune</label><input id="comune-199" type="text" autocomplete="off" placeholder="scrivi il nome"></div>
+        <label>Titolo edilizio chiesto il <input id="titolo-199" type="date" min="2012-05-31" data-collegamento="titolo"></label>
+      </div>
+      <div class="riga-campi">
+        <label>Intervento <select id="intervento-fer" data-collegamento="intervento">
+          <option value="nuovo">nuova costruzione</option>
+          <option value="demolizione">demolizione e ricostruzione</option>
+          <option value="rilevante">ristrutturazione rilevante (oltre 1.000 m² utili, tutto l'involucro)</option>
+          <option value="primo" selected>ristrutturazione importante di primo livello</option>
+          <option value="secondo">ristrutturazione importante di secondo livello</option>
+          <option value="impianto">ristrutturazione dell'impianto termico</option>
+          <option value="ampliamento">ampliamento o recupero di volumi</option>
+          <option value="generatore">sola sostituzione del generatore o manutenzione</option></select></label>
+      </div>
+      <div class="riga-campi">
+        <label class="casella"><input id="pubblico-fer" type="checkbox" data-collegamento="pubblico"> edificio pubblico</label>
+        <label class="casella"><input id="centro-storico" type="checkbox" data-collegamento="centro_storico"> centro storico (zona A)</label>
+        <label class="casella"><input id="teleriscaldamento" type="checkbox" data-collegamento="teleriscaldamento"> teleriscaldamento efficiente per tutto il fabbisogno</label>
+      </div>
+      <div class="riga-campi">
+        <label id="campo-uso-fer" hidden>Uso particolare (Lombardia, dal 2027) <select id="uso-fer" data-collegamento="uso_lombardo">
+          <option value="">nessuno di questi</option>
+          <option value="vendita">grande struttura di vendita</option>
+          <option value="logistica">logistica o deposito fino a 3 ettari</option>
+          <option value="logistica_grande">logistica o deposito oltre 3 ettari</option>
+          <option value="centro_dati">centro dati</option></select></label>
+        <label id="campo-ampliata" hidden>Parte ampliata, in pianta (m²) <input id="ampliata-fer" type="number" min="0" step="any" data-collegamento="ampliata"></label>
+        <label id="campo-alloggi-fer" hidden>Alloggi (n.) <input id="alloggi-fer" type="number" min="0" step="1" data-collegamento="alloggi"></label>
+        <label id="campo-climatizzata" hidden>oppure m² climatizzati, se non residenziale <input id="climatizzata-fer" type="number" min="0" step="any" data-collegamento="climatizzata"></label>
+        <label>Condominio: millesimi dell'unità <input id="millesimi-fer" type="number" min="0.01" max="1000" step="any" placeholder="intero edificio" data-collegamento="millesimi"></label>
+      </div>
+      <p class="aiuto">In condominio l'obbligo si calcola sull'intero edificio: con i millesimi vedi anche la parte dell'unità.</p>
+    </div>
+
+    <div class="passo" id="passo-superficie">
+      <h2><span class="n">5</span>Superficie in pianta S</h2>
+      <p class="aiuto">S è l'impronta dell'edificio sul terreno, vista dall'alto. Dalla mappa uniamo le sagome dei corpi: dove uno sta sopra l'altro
+        contano una volta sola, i cortili no. Garage e altre pertinenze non contano: se sono nella sagoma, scrivi tu la superficie giusta.</p>
+      <div class="riga-campi">
+        <label>Superficie S (m²) <input id="superficie-fer" type="number" min="0" step="any" placeholder="dalla mappa" data-collegamento="s"></label>
+        <label id="campo-sporto">Sporto della gronda (m) <input id="sporto-fer" type="number" min="0" max="10" step="0.05" placeholder="0" data-collegamento="sporto"></label>
+      </div>
+      <p class="messaggio" id="messaggio-superficie" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="passo" id="passo-esito">
+      <h2><span class="n">6</span>Che cosa serve</h2>
+      <div class="cifre" id="cifre-fer" aria-live="polite"></div>
+      <div id="tabella-fer"></div>
+      <div id="note-fer"></div>
+    </div>
+
+    <div class="passo" id="passo-fv" hidden>
+      <h2><span class="n">7</span>Fotovoltaico sui tetti</h2>
+      <p class="aiuto">Con «Aggiungi un'area» fai clic su un tetto: il rettangolo si allinea ai lati. Sulle falde i moduli sono aderenti, sui tetti
+        piani stanno su telai a 10° verso sud. Se sai già la potenza, salta questo passo e scrivila nel prossimo.</p>
+      <div class="azioni"><button class="bottone secondario" id="aggiungi-fv" type="button" aria-pressed="false">Aggiungi un'area</button></div>
+      <div class="riga-campi">
+        <label>Modulo (W) <input id="modulo-w" data-collegamento="modulo_w" type="number" value="430" min="100" max="800"></label>
+        <label>Lati del modulo (m) <input id="modulo-lati" data-collegamento="modulo_lati" type="text" value="1,13 × 1,72"></label>
+        <label>Fascia di rispetto (m) <input id="fascia" data-collegamento type="number" value="0.5" min="0" step="0.1"></label>
+      </div>
+      <div class="tabella-scorre" data-titolo="Aree dei moduli"><table class="aree-fv" id="tabella-fv"></table></div>
+      <div class="messaggio" id="messaggio-fv" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="passo" id="passo-verifica">
+      <h2><span class="n">8</span>La potenza prevista basta?</h2>
+      <div class="riga-campi">
+        <label>Fotovoltaico previsto (kWp) <input id="previsto-fer" type="number" min="0" step="any" placeholder="dai tetti" data-collegamento="previsto"></label>
+        <label>Già presente o da altre fonti (kW) <input id="altra-fer" type="number" min="0" step="any" placeholder="0" data-collegamento="altra"></label>
+      </div>
+      <div class="messaggio" id="messaggio-verifica" role="status" aria-live="polite"></div>
+      <div id="grafico-verifica"></div>
+      <ul class="avvisi" id="avvisi-posa"></ul>
+      <p class="aiuto">Contano gli impianti sull'edificio e nelle sue pertinenze, non quelli a terra. La norma non dice se la potenza è quella dei
+        moduli o dell'inverter: qui è quella dei moduli.</p>
+    </div>
+
+    <div class="passo" id="passo-quote">
+      <h2><span class="n">9</span>Quota dei consumi coperta da rinnovabili</h2>
+      <p class="aiuto">Scrivi i consumi calcolati nel progetto e quanta parte viene da rinnovabili. Lascia vuoto il servizio
+        che non c'è. EuGEnio fa solo il rapporto: il calcolo dei consumi resta del progettista.</p>
+      <div class="tabella-scorre"><table class="consumi-fer"><thead><tr><th>Servizio</th><th>Consumo in un anno (kWh)</th><th>Da rinnovabili (kWh)</th></tr></thead><tbody>
+        <tr><th>Acqua calda sanitaria</th><td><input id="acs-tot" aria-label="Consumo per acqua calda sanitaria" type="number" min="0" step="any" data-collegamento="acs"></td><td><input id="acs-rin" aria-label="Acqua calda sanitaria da rinnovabili" type="number" min="0" step="any" data-collegamento="acs_rin"></td></tr>
+        <tr><th>Riscaldamento</th><td><input id="risc-tot" aria-label="Consumo per riscaldamento" type="number" min="0" step="any" data-collegamento="risc"></td><td><input id="risc-rin" aria-label="Riscaldamento da rinnovabili" type="number" min="0" step="any" data-collegamento="risc_rin"></td></tr>
+        <tr><th>Raffrescamento</th><td><input id="raff-tot" aria-label="Consumo per raffrescamento" type="number" min="0" step="any" data-collegamento="raff"></td><td><input id="raff-rin" aria-label="Raffrescamento da rinnovabili" type="number" min="0" step="any" data-collegamento="raff_rin"></td></tr>
+      </tbody></table></div>
+      <div class="messaggio" id="messaggio-quote" role="status" aria-live="polite"></div>
+      <div id="tabella-quote"></div>
+    </div>
+
+    <div class="passo" id="passo-deroga">
+      <h2><span class="n">10</span>Se l'obbligo non si può rispettare</h2>
+      <p class="aiuto">La norma ammette l'impossibilità tecnica e la non convenienza economica, da motivare nella relazione tecnica per tutte le
+        tecnologie disponibili. Per i nuovi edifici e il primo livello chiede allora un limite più severo sull'energia primaria non rinnovabile:
+        si verifica solo con il calcolo UNI del progetto. Qui raccogli i motivi; la valutazione è del progettista.</p>
+      <fieldset class="motivi-fer" id="motivi-fer"><legend>Impossibilità tecnica</legend>
+        <label class="casella"><input type="checkbox" id="motivo-spazio" data-collegamento="m_spazio" value="tetto utile insufficiente"> tetto utile insufficiente</label>
+        <label class="casella"><input type="checkbox" id="motivo-ombre" data-collegamento="m_ombre" value="ombre su gran parte del tetto"> ombre su gran parte del tetto</label>
+        <label class="casella"><input type="checkbox" id="motivo-vincolo" data-collegamento="m_vincolo" value="vincolo paesaggistico o di beni culturali"> vincolo paesaggistico o di beni culturali</label>
+        <label class="casella"><input type="checkbox" id="motivo-struttura" data-collegamento="m_struttura" value="copertura che non regge il carico"> copertura che non regge il carico</label>
+        <label class="casella"><input type="checkbox" id="motivo-rete" data-collegamento="m_rete" value="connessione alla rete non possibile"> connessione alla rete non possibile</label>
+      </fieldset>
+      <label for="note-deroga">Altri motivi o dettagli (non entrano nel collegamento)</label>
+      <textarea id="note-deroga" rows="2" maxlength="600"></textarea>
+      <h3>Convenienza economica</h3>
+      <p class="aiuto">La norma non dà una soglia, quindi EuGEnio mostra solo i numeri. Calcolali con le tue bollette:
+        <a id="verso-autoconsumo-fer" href="fv-autoconsumo.html">apri «Calcolo FV in autoconsumo» con la potenza minima</a>, poi scrivili qui.</p>
+      <div class="riga-campi">
+        <label>Potenza calcolata (kWp) <input id="eco-kwp" type="number" min="0" step="any" data-collegamento="eco_kwp"></label>
+        <label>VAN (€) <input id="eco-van" type="number" step="any" data-collegamento="van"></label>
+        <label>TIR (%) <input id="eco-tir" type="number" step="any" data-collegamento="tir"></label>
+        <label>Tempo di rientro (anni) <input id="eco-pbt" type="number" min="0" step="any" data-collegamento="rientro"></label>
+        <label>LCOE (€/kWh) <input id="eco-lcoe" type="number" min="0" step="any" data-collegamento="lcoe"></label>
+      </div>
+      <p class="messaggio" id="messaggio-economia" role="status" aria-live="polite"></p>
+    </div>
+
     <div class="passo" id="passo-coperture">
-      <h2><span class="n">4</span>Coperture</h2>
-      <p class="aiuto">Tutti i tetti partono piani. Accendi la tegola e fai clic su un edificio della mappa (anche un vicino, in 2D
-        o in 3D): gli dai un tetto a falde con l'inclinazione scritta qui sotto, a capanna sul lato lungo o a padiglione; un
-        secondo clic sullo stesso edificio lo riporta piano. Con la tegola accesa il clic non sceglie l'edificio (Esc la spegne).
-        Le scelte restano in questo browser: esportale per portarle su un altro PC. Entrano nell'immagine, nel report e nella
-        tabella dei corpi («tetto a falde scelto dall'utente»).</p>
+      <h2><span class="n">4</span>Tetti: controlla e correggi</h2>
+      <p class="aiuto">I tetti sono stimati dal rilievo (DSM) o, dove manca, dal colmo del DB topografico; senza dati sono piani.
+        Se non corrispondono al vero, correggili: il calcolo usa le stesse falde che vedi. Accendi la tegola e fai clic su un
+        edificio, anche vicino: il primo clic gli dà un tetto a falde con l'inclinazione scritta qui, il secondo lo fa piano, il
+        terzo rimette la stima. Pendenza e orientamento di ogni falda si cambiano anche nella tabella qui sotto. Le correzioni con
+        la tegola restano in questo browser: esportale per portarle su un altro PC.</p>
       <div class="riga-campi coperture-comandi">
-        <button class="bottone secondario tegola" id="tegola" type="button" aria-pressed="false" title="Tetto a falde: clic su un edificio per cambiarlo" aria-label="Tetto a falde: clic su un edificio per cambiarlo"><svg class="icona-tegola" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2.6 11.6 12 6.2l9.4 5.4L12 17z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.6 11.6v2.6L12 19.6l9.4-5.4v-2.6M12 17v2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.3 9.5l9.4 5.4M9.4 7.7l9.4 5.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Tegola</span></button>
+        <button class="bottone secondario tegola" id="tegola" type="button" aria-pressed="false" title="Correggi il tetto: clic su un edificio per cambiarlo" aria-label="Correggi il tetto: clic su un edificio per cambiarlo"><svg class="icona-tegola" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2.6 11.6 12 6.2l9.4 5.4L12 17z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.6 11.6v2.6L12 19.6l9.4-5.4v-2.6M12 17v2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.3 9.5l9.4 5.4M9.4 7.7l9.4 5.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Tegola</span></button>
         <label class="inclinazione-tetti">Inclinazione <input id="inclinazione-tetti" data-collegamento="inclinazione" type="number" min="5" max="60" step="1" value="22" inputmode="decimal"> °</label>
+        <label>Tetti <select id="forma-tetti" data-collegamento="tetti">
+          <option value="utente">Stimati, con le tue correzioni</option>
+          <option value="stimati">Solo stimati</option>
+          <option value="piani">Tutti piani</option>
+        </select></label>
       </div>
       <div class="riga-campi coperture-comandi">
-        <button class="bottone secondario" id="reset-piani" type="button" disabled>Reset piani</button>
-        <span class="conferma-reset" id="conferma-reset" role="group" aria-label="Conferma" hidden><span id="conferma-reset-testo">Riporto piani tutti i tetti scelti?</span>
-          <button class="bottone" id="reset-si" type="button">Sì, riporta tutti piani</button>
+        <button class="bottone secondario" id="reset-piani" type="button" disabled>Togli le correzioni</button>
+        <span class="conferma-reset" id="conferma-reset" role="group" aria-label="Conferma" hidden><span id="conferma-reset-testo">Tolgo tutte le correzioni?</span>
+          <button class="bottone" id="reset-si" type="button">Sì, torna alle stime</button>
           <button class="bottone secondario" id="reset-no" type="button">Annulla</button></span>
-      </div>
-      <div class="riga-campi coperture-comandi">
         <button class="bottone secondario" id="esporta-tetti" type="button" disabled>Esporta tetti</button>
         <label class="bottone secondario importa-tetti">Importa tetti <input id="importa-tetti" type="file" accept=".json,application/json"></label>
       </div>
-      <p class="aiuto stato-tetti" id="stato-tetti" role="status" aria-live="polite">Nessun tetto a falde scelto: tutti i tetti sono piani.</p>
+      <p class="aiuto stato-tetti" id="stato-tetti" role="status" aria-live="polite">Nessun tetto corretto con la tegola: valgono le stime.</p>
+      <div class="falde-tetti" id="falde-tetti">
+        <h3>Falde dell'edificio scelto</h3>
+        <div class="messaggio" id="messaggio-falde" role="status" aria-live="polite"></div>
+        <div class="tabella-scorre" data-titolo="Falde dell'edificio scelto"><table class="corpi" id="tabella-falde"></table></div>
+      </div>
     </div>
 
     <div class="passo" id="passo-corpi" hidden>
-      <h2><span class="n">2</span>Corpi</h2>
-      <p class="aiuto">Ogni corpo è un prisma con altezza e tetto propri. Puoi correggere gronda, colmo, tetto e piani (il
-        valore diventa «dato dell'utente»), oppure dividere un corpo con una linea e dare un'altezza a ciascuna parte.</p>
-      <div class="tabella-scorre"><table class="corpi" id="tabella-corpi"></table></div>
-      <div class="falde-tetti" id="falde-tetti">
-        <h3>Falde dei tetti</h3>
-        <p class="aiuto">I tetti sono piani, salvo quelli a cui hai dato un tetto a falde con la tegola della sezione «Coperture».
-          Per ogni falda: pendenza, orientamento (gradi da nord, 180 = sud) e superficie inclinata; sulla mappa le falde
-          inclinate si vedono a gradini, dal giallo-arancio (verso sud) al blu (verso nord). Le aree FV disegnate su una falda
-          ne prendono inclinazione e orientamento; ombre, sole e producibilità si ricalcolano quando cambi un tetto (le
-          inclinazioni e gli orientamenti che hai corretto a mano restano). Se correggi un corpo, le sue falde non valgono più.</p>
-        <div class="riga-campi forma-tetti">
-          <label>Forma dei tetti <select id="forma-tetti" data-collegamento="tetti">
-            <option value="utente">Scelti dall'utente (tegola in «Coperture»)</option>
-            <option value="piani">Tutti piani</option>
-          </select></label>
-        </div>
-        <p class="aiuto" id="motivi-forma-tetti"></p>
-        <div class="messaggio" id="messaggio-falde" role="status" aria-live="polite"></div>
-        <div class="tabella-scorre"><table class="corpi" id="tabella-falde"></table></div>
-      </div>
-      <div class="scarica">
+      <h2><span class="n">2</span>Corpi e altezze</h2>
+      <p class="aiuto">Ogni corpo è un volume con altezza e tetto propri. Se correggi gronda, colmo o tetto, il tetto stimato di quel
+        corpo si rifà dai valori scritti. Puoi anche dividere un corpo con una linea e dare un'altezza a ciascuna parte.</p>
+      <div class="tabella-scorre" data-titolo="Corpi e altezze"><table class="corpi" id="tabella-corpi"></table></div>
+      <div class="azioni">
         <button class="bottone secondario" id="dividi" type="button" aria-pressed="false">Dividi un corpo con una linea</button>
         <button class="bottone secondario" id="ripristina" type="button">Ripristina i corpi</button>
       </div>
@@ -365,172 +489,30 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         attraversa. Esc per annullare.</p>
     </div>
 
-    <div class="passo" id="passo-superfici" hidden>
-      <h2><span class="n">3</span>Piani e superfici</h2>
-      <p class="aiuto">I valori che scrivi qui (o che arrivano dal file del Patrimonio, colonne facoltative) hanno la
-        precedenza sulle stime: file → visura → stima dall'altezza. Accanto a ogni numero c'è la sua fonte.</p>
-      <div class="riga-campi">
-        <label>Uso <select id="uso" data-collegamento>
-          <option value="">dalla sagoma</option><option value="residenziale">residenziale (3,0 m)</option>
-          <option value="uffici">uffici (3,4 m)</option><option value="scuola">scuola (3,5 m)</option>
-          <option value="ospedale">ospedale (4,0 m)</option><option value="commerciale">commerciale (4,0 m)</option>
-          <option value="capannone">capannone o palestra (un piano)</option><option value="altro">altro (3,2 m)</option></select></label>
-        <label>Piani fuori terra <input id="csv-piani_fuori_terra" data-collegamento="piani_fuori_terra" type="number" min="1" step="1"></label>
-        <label>Piani interrati <input id="csv-piani_interrati" data-collegamento="piani_interrati" type="number" min="0" step="1"></label>
-        <label>Superficie lorda (m²) <input id="csv-superficie_lorda" data-collegamento="superficie_lorda" type="number" min="0"></label>
-        <label>Superficie netta (m²) <input id="csv-superficie_netta" data-collegamento="superficie_netta" type="number" min="0"></label>
-        <label>Superficie catastale (m²) <input id="csv-superficie_catastale" data-collegamento="superficie_catastale" type="number" min="0"></label>
-        <label>Anno di costruzione <input id="csv-anno_costruzione" data-collegamento="anno_costruzione" type="number" min="1000" max="2100"></label>
-      </div>
-      <div id="superfici" data-riquadro-tabella data-titolo="Piani e superfici"></div>
-      <p class="aiuto" id="nota-sede" hidden></p>
+    <div class="passo" id="passo-relazione">
+      <h2><span class="n">13</span>Relazione e report</h2>
+      <label for="testo-relazione">Testo per la relazione tecnica, da controllare e completare</label>
+      <textarea id="testo-relazione" rows="12" readonly></textarea>
+      <div class="azioni"><button class="bottone secondario" id="copia-relazione" type="button">Copia il testo</button></div>
+      <p class="aiuto">Il report contiene obbligo, verifiche, note, valori da controllare e le norme applicate con i collegamenti ai testi
+        ufficiali. È un promemoria: non sostituisce la relazione del progettista.</p>
+      <div id="report-fer"></div>
+      <div class="messaggio" id="messaggio-report-fer" role="status" aria-live="polite"></div>
     </div>
 
-    <div class="passo" id="passo-geometria" hidden>
-      <h2><span class="n">4</span>Indicatori geometrici</h2>
-      <p class="aiuto">Volume lordo, superficie disperdente (pareti esposte, tetti e pavimento a terra), rapporto S/V e pareti
-        per orientamento. Le pareti in comune con altri corpi non disperdono, tranne la parte che sporge sopra il corpo più
-        basso. Il tetto a falde conta con la sua superficie inclinata.</p>
-      <div id="geometria" data-riquadro-tabella data-titolo="Indicatori geometrici"></div>
-      <div id="grafico-orientamenti"></div>
-    </div>
-
-    <div class="passo" id="passo-obblighi" hidden>
-      <h2><span class="n">5</span>Obblighi di legge</h2>
-      <p class="aiuto">Potenza minima degli impianti a fonti rinnovabili sopra o dentro l'edificio (<a
-        href="https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2021-11-08;199!vig=">D.Lgs. 199/2021</a>,
-        art. 26 e Allegato III) e rapporto di forma S/V con la zona climatica del comune (DPR 412/93, Allegato A) per il
-        limite di H'T del DM 26/6/2015 aggiornato dal DM 28/10/2025: Tabella 10 per le nuove costruzioni, Tabella 11 per le
-        ristrutturazioni importanti di primo livello (dipende dalla quota di superfici vetrate: se non la scrivi, EuGEnio la
-        stima dall'uso dell'edificio).</p>
-      <div class="riga-campi">
-        <label>Intervento <select id="intervento-199" data-collegamento="intervento">
-          <option value="nuovo">nuova costruzione</option>
-          <option value="primo" selected>ristrutturazione importante di primo livello</option>
-          <option value="secondo">ristrutturazione importante di secondo livello</option>
-          <option value="impianto">ristrutturazione dell'impianto termico</option></select></label>
-        <label class="casella"><input id="pubblico-199" type="checkbox" data-collegamento="pubblico"> edificio pubblico</label>
-        <label>Superfici vetrate (% dell'involucro, prima dell'intervento) <input id="quota-vetrata" type="number" min="0"
-          max="100" step="0.5" placeholder="stima"></label>
-      </div>
-      <div id="obblighi" data-riquadro-tabella data-titolo="Obblighi di legge"></div>
-      <p class="aiuto" id="nota-obblighi"></p>
-    </div>
-
-    <div class="passo" id="passo-ombre" hidden>
-      <h2><span class="n">5</span>Ombre e sole</h2>
-      <p class="aiuto">Scegli il giorno e l'ora (ora legale o solare italiana) oppure fai partire l'animazione del giorno.
-        Dove c'è il rilievo LiDAR anche gli alberi (in verde, dal modello delle superfici) fanno ombra, sul terreno e nei
-        calcoli del fotovoltaico e delle facciate.</p>
-      <div class="riga-campi">
-        <label>Giorno <input id="giorno" type="date" data-collegamento></label>
-        <label>Ora <input id="ora" data-collegamento type="range" min="0" max="1439" step="15"></label>
-        <button class="bottone secondario" id="anima" type="button" aria-pressed="false">▶ Ciclo del giorno</button>
-      </div>
-      <p class="sole" id="sole" aria-live="polite"></p>
-    </div>
-
-    <div class="passo" id="passo-facciate" hidden>
-      <h2><span class="n">7</span>Facciate al sole</h2>
-      <p class="aiuto">Ogni facciata è divisa in pezzi di circa 4 × 3 m; si calcola il sole solo sui pezzi esposti (le parti
-        in comune con altri corpi o con gli edifici confinanti non ricevono sole), con le ombre degli edifici entro 250 m e
-        l'orizzonte del terreno fino a 25 km. Sulla mappa i pezzi sono colorati per kWh/m² all'anno.</p>
-      <div class="scarica">
-        <button class="bottone" id="calcola-facciate" type="button">Calcola il sole sulle facciate</button>
-      </div>
-      <div class="messaggio" id="messaggio-facciate" role="status" aria-live="polite"></div>
-      <div id="facciate" data-riquadro-tabella data-titolo="Facciate al sole per orientamento"></div>
-      <div id="grafico-facciate"></div>
-    </div>
-
-    <div class="passo" id="passo-fv" hidden>
-      <h2><span class="n">6</span>Fotovoltaico sui tetti</h2>
-      <p class="aiuto">«Aggiungi un'area» e fai clic sul tetto di un corpo: il rettangolo si allinea ai lati del corpo, con
-        la fascia di rispetto. Inclinazione e orientamento sono precompilati (tetto piano: moduli su telai a 10° verso sud,
-        con la distanza tra le file; tetto a falde: la falda verso sud) e li puoi cambiare.</p>
-      <div class="scarica">
-        <button class="bottone secondario" id="aggiungi-fv" type="button" aria-pressed="false">Aggiungi un'area</button>
-        <button class="bottone" id="calcola-fv" type="button" disabled>Calcola la producibilità</button>
-      </div>
-      <div class="riga-campi">
-        <label>Modulo (W) <input id="modulo-w" data-collegamento="modulo_w" type="number" value="430" min="100" max="800"></label>
-        <label>Lati del modulo (m) <input id="modulo-lati" data-collegamento="modulo_lati" type="text" value="1,13 × 1,72"></label>
-        <label>Fascia di rispetto (m) <input id="fascia" data-collegamento type="number" value="0.5" min="0" step="0.1"></label>
-      </div>
-      <div class="tabella-scorre"><table class="aree-fv" id="tabella-fv"></table></div>
-      <div class="messaggio" id="messaggio-fv" role="status" aria-live="polite"></div>
-      <div id="grafico-fv"></div>
-    </div>
-
-    <div class="passo" id="passo-pvgis" hidden>
-      <h2><span class="n">9</span>Confronto con PVGIS</h2>
-      <p class="aiuto">Le stesse aree calcolate da PVGIS (Centro comune di ricerca della Commissione europea), chiamato dal
-        nostro server con l'orizzonte di EuGEnio (parametro <code>userhorizon</code>: edifici vicini e terreno lontano) e
-        senza. PVGIS usa i suoi dati di radiazione satellitare (2005–2023), non il clima orario di EuGEnio: differenze
-        del 5–10 % sono normali.</p>
-      <div class="scarica">
-        <button class="bottone" id="calcola-pvgis" type="button" disabled>Confronta con PVGIS</button>
-      </div>
-      <div class="messaggio" id="messaggio-pvgis" role="status" aria-live="polite"></div>
-      <div id="pvgis" data-riquadro-tabella data-titolo="Confronto con PVGIS"></div>
-      <div id="grafico-pvgis"></div>
-    </div>
-
-    <div class="passo" id="passo-consumi" hidden>
-      <h2><span class="n">7</span>Consumi e firma energetica</h2>
-      <p class="aiuto">Incolla i consumi mensili (una riga per mese: <code>2025-01;4170</code>) o carica un CSV con le colonne
-        <code>mese</code> e <code>consumo</code>. Li confrontiamo con i gradi giorno reali del comune (base 20 °C,
-        archivio meteo di EuGEnio) e li dividiamo per superficie e volume.</p>
-      <div class="riga-campi">
-        <label>Vettore <select id="vettore" data-collegamento><option value="gas">gas</option><option value="termica">energia termica</option>
-          <option value="elettricita">energia elettrica</option></select></label>
-        <label>Unità <input id="unita-consumi" data-collegamento="unita" type="text" value="Smc"></label>
-      </div>
-      <label for="consumi">Consumi mensili</label>
-      <textarea id="consumi" data-collegamento data-collegamento-secondario rows="6" placeholder="2025-01;4170"></textarea>
-      <div class="scarica">
-        <button class="bottone" id="calcola-firma" type="button">Calcola la firma</button>
-        <button class="bottone secondario" id="esempio-consumi" type="button">Consumi di esempio (sintetici)</button>
-      </div>
-      <div class="messaggio" id="messaggio-firma" role="status" aria-live="polite"></div>
-      <div id="firma" data-riquadro-tabella data-titolo="Firma energetica"></div>
-      <div id="grafico-firma"></div>
-    </div>
-
-    <div class="passo" id="passo-priorita">
-      <h2><span class="n">11</span>Classifica di priorità del patrimonio</h2>
-      <p class="aiuto">Dove intervenire prima: ogni sede riceve un punteggio da 0 a 100 per ogni criterio (consumo per m²,
-        sensibilità al clima, quota del carico di base, costo per m², fotovoltaico possibile per m²) rispetto alle altre
-        sedi, poi la media pesata. Aggiungi gli edifici che hai analizzato qui sopra, oppure carica un file con una riga per
-        sede. Restano solo in questo browser.</p>
-      <div class="scarica">
-        <button class="bottone secondario" id="aggiungi-priorita" type="button" disabled>Aggiungi questo edificio</button>
-        <label class="bottone secondario carica-file">Carica un file di sedi<input id="file-priorita" type="file"
-          accept=".csv,.txt,.xlsx,.ods" hidden></label>
-        <button class="bottone secondario" id="svuota-priorita" type="button">Svuota la classifica</button>
-      </div>
-      <p class="aiuto">Colonne del file (CSV, Excel o ODS; titoli in qualunque ordine): <code>nome</code>,
-        <code>superficie</code> (m² lordi), <code>consumo_termico</code> e <code>unita_termico</code> (kWh o Smc),
-        <code>consumo_elettrico</code> (kWh), <code>costo</code> (€ all'anno, dalla tua convenzione o dalle bollette),
-        <code>fv_kwh</code> (kWh/anno possibili), <code>sensibilita</code> (kWh per grado giorno), <code>base</code> (quota
-        del carico di base, 0–1). Il gas si converte con il potere calorifico superiore convenzionale (0,03852 GJ/Smc ≈ 10,70 kWh/Smc).</p>
-      <div class="riga-campi">
-        <label>Costo annuo dell'energia di questo edificio (€) <input id="costo-edificio" data-collegamento="costo" type="number" min="0" step="100"></label>
-      </div>
-      <p class="aiuto">Il costo lo scrivi tu (bollette, o il prezzo della tua convenzione regionale per i consumi): EuGEnio non
-        lo calcola dai prezzi di borsa, che usa solo per uso interno.</p>
-      <details class="pesi-priorita"><summary>Pesi dei criteri</summary>
-        <div class="riga-campi" id="pesi-priorita"></div></details>
-      <div class="messaggio" id="messaggio-priorita" role="status" aria-live="polite"></div>
-      <div id="priorita" data-riquadro-tabella data-titolo="Classifica di priorità"></div>
-    </div>
-
-    <div class="passo" id="passo-report" hidden>
-      <h2><span class="n">8</span>Report</h2>
-      <p class="aiuto">Edificio, corpi, superfici, indicatori, obblighi di legge, facciate, fotovoltaico, confronto con
-        PVGIS, firma e classifica con le fonti di ogni dato. Se è acceso lo sfondo con l'ortofoto, la vista entra nel PDF con
-        la licenza e la citazione dell'ortofoto.</p>
-      <div id="report"></div>
+    <!-- elementi di edificio3d.js che qui non si mostrano: ognuno ha la sua pagina -->
+    <div hidden inert><div id="passo-superfici"><select id="uso"><option value=""></option></select><input id="csv-piani_fuori_terra"><input id="csv-piani_interrati"><input id="csv-superficie_lorda"><input
+        id="csv-superficie_netta"><input id="csv-superficie_catastale"><input id="csv-anno_costruzione"><div id="superfici"></div><p id="nota-sede"></p></div>
+      <div id="passo-geometria"><div id="geometria"></div><div id="grafico-orientamenti"></div></div>
+      <div id="passo-obblighi"></div>
+      <div id="passo-pvgis"><button id="calcola-fv" type="button"></button><div id="grafico-fv"></div><button id="calcola-pvgis" type="button"></button><div id="messaggio-pvgis"></div><div id="pvgis"></div><div id="grafico-pvgis"></div></div>
+      <div id="passo-report"><div id="report"></div></div>
+      <div id="passo-consumi"><select id="vettore"><option value="gas"></option></select><input id="unita-consumi" value="Smc"><textarea id="consumi"></textarea><button id="calcola-firma"
+        type="button"></button><button id="esempio-consumi" type="button"></button><div id="messaggio-firma"></div><div id="firma"></div><div id="grafico-firma"></div></div>
+      <div id="passo-priorita"><button id="aggiungi-priorita" type="button"></button><input id="file-priorita" type="file"><button id="svuota-priorita" type="button"></button><input
+        id="costo-edificio"><div id="pesi-priorita"></div><div id="messaggio-priorita"></div><div id="priorita"></div></div>
+      <div id="passo-ombre"><input id="giorno" type="hidden" data-collegamento><input id="ora" type="hidden" data-collegamento><p id="sole"></p></div>
+      <div id="passo-facciate"><button id="calcola-facciate" type="button"></button><div id="messaggio-facciate"></div><div id="facciate"></div><div id="grafico-facciate"></div></div>
     </div>
 
   </section>
@@ -546,7 +528,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="lib/pmtiles/pmtiles.js?v=20261225e"></script>
 <script src="fv_motore.js?v=20261225e"></script>
 <script src="edifici_calcoli.js?v=20261225e"></script>
+<script src="lib/clipper-lib/clipper.js?v=20261225e"></script>
+<script src="impronta.js?v=20261225e"></script>
 <script src="obbligo_fer.js?v=20261225e"></script>
+<script src="obbligo_verifica.js?v=20261225e"></script>
+<script src="scelta_comune.js?v=20261225e"></script>
 <script src="minimappa.js?v=20261225e"></script>
 <script src="confini_gl.js?v=20261225e"></script>
 <script src="esporta_mappa.js?v=20261225e"></script>
@@ -555,7 +541,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="dbtr_locale.js?v=20261225e"></script>
 <script src="sposta_ortofoto.js?v=20261225e"></script>
 <script src="righello.js?v=20261225e"></script>
+<script src="orologio.js?v=20261225e"></script>
+<script src="vista3d.js?v=20261225e"></script>
 <script src="sole_calcoli.js?v=20261225e"></script>
+<script src="mappa3d.js?v=20261225e"></script>
+<script src="fv_dlgs199.js?v=20261225e"></script>
 <script src="edificio3d.js?v=20261225e"></script>
 </body>
 </html>
