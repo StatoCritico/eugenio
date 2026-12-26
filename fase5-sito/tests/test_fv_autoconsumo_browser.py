@@ -39,6 +39,7 @@ def _ore() -> dict:
 
 
 ORE = _ore()
+GL = ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"]                      # vista 3D di «Producibilità»
 FONTE = "EuGEnio, dati Open-Meteo.com, CC BY 4.0"
 TIPO = {"istat": "099014", "comune": "Rimini", "lat": 44.06, "lon": 12.57, "quota_m": 12, "anni": [2016, 2025], "anno": "tipo", "periodo": "2016-2025", "inizio": "2025-01-01T00:00:00+01:00",
         "passo_ore": 1, "riferimento": "inizio", "tempo": "solare", "con_orizzonte": False, "note": [], "scarto_ghi_annuo_pct": 3.0, "fonte": FONTE, "licenza": "CC BY 4.0", **ORE}
@@ -65,12 +66,12 @@ def browser():
     pw = pytest.importorskip("playwright.sync_api")
     with pw.sync_playwright() as p:
         try:
-            b = p.chromium.launch()
+            b = p.chromium.launch(args=GL)
         except Exception as e:  # noqa: BLE001
             chrome = shutil.which("google-chrome")
             if not chrome:
                 pytest.skip(f"Chromium non disponibile: {e}")
-            b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
+            b = p.chromium.launch(executable_path=chrome, args=[*GL, "--no-sandbox"])
         yield b
         b.close()
 
