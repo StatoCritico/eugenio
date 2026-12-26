@@ -34,9 +34,7 @@
   // valori scritti + predefiniti + automatismi dal soggetto (FORMULE.md, D1). Una serie può arrivare come vettore o come matrice
   function valoriPieni(valori) {
     const v = { ...base() };
-    for (const [k, x] of Object.entries(valori || {})) if (x !== undefined && (x !== null || !(k in v))) v[k] = x;
-    // un campo svuotato apposta torna vuoto se il vuoto ha un significato suo (nessun predefinito) oppure se è un limite
-    for (const [k, x] of Object.entries(valori || {})) if (x === null || x === "") v[k] = typeof base()[k] === "number" ? base()[k] : null;
+    for (const [k, x] of Object.entries(valori || {})) v[k] = vuoto(x) ? base()[k] ?? null : x;      // un campo svuotato torna al predefinito
     for (const [k, r, c] of [["prezzi_zonali_mf", 3, 12], ["pun_mf", 3, 12], ["ppa_prezzi_ipotesi", 3, 2]]) if (!Array.isArray(v[k]) || !Array.isArray(v[k][0])) v[k] = matr(r, c, null);
     for (const k of ["albedo", "temperatura_mensile", "escursione_mensile", "consumi_f1", "consumi_f2", "consumi_f3", "produzione_misurata", "prelievo_misurato", "immissione_misurata",
       "mesi_chiusi", "festivi", "taglie", "capacita_confronto", "dc_ac_confronto", "iper_aliquote", "scenari_tasso_sconto", "scenari_crescita_prezzo"]) {
@@ -204,17 +202,18 @@
   const perFascia = (a) => { const f = [0, 0, 0]; for (let k = 0; k < 36; k++) f[k % 3] += a[k]; return f; };
   function valorAttuale(fl, r) { let s = 0; for (let n = 0; n < fl.length; n++) s += fl[n] / (1 + r) ** n; return s; }
   function tir(fl) {
-    if (!fl.some((x) => x > 0) || !fl.some((x) => x < 0)) return null;
-    // la radice più vicina a zero: si cerca un cambio di segno allontanandosi da 0, poi bisezione
-    const griglia = [0, 0.02, 0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3, 6, 10], giu = [0, -0.02, -0.05, -0.1, -0.2, -0.3, -0.45, -0.6, -0.75, -0.9];
-    let a = null, b = null;
-    for (const g of [griglia, giu]) { for (let i = 1; i < g.length && a === null; i++) if (valorAttuale(fl, g[i - 1]) * valorAttuale(fl, g[i]) <= 0) { a = g[i - 1]; b = g[i]; } }
-    if (a === null) return null;
+    if (fl[0] >= 0 || som(fl) <= 0) return null;       // non si ripaga nemmeno senza sconto
+    let a = 0, b = 0.05;
+    while (valorAttuale(fl, b) > 0) { b *= 2; if (b > 1000) return null; }
     let fa = valorAttuale(fl, a);
     for (let i = 0; i < 200 && Math.abs(b - a) > 1e-14; i++) { const m = (a + b) / 2, fm = valorAttuale(fl, m); if (fa * fm <= 0) b = m; else { a = m; fa = fm; } }
     return (a + b) / 2;
   }
-  function rientro(cum, fl) { for (let n = 1; n < cum.length; n++) if (cum[n] >= 0 && cum[n - 1] < 0) return n - 1 + -cum[n - 1] / fl[n]; return cum[0] >= 0 ? 0 : null; }
+  function rientro(cum, fl) {          // da quando il cumulato resta positivo
+    if (cum[cum.length - 1] < 0) return null;
+    for (let n = cum.length - 1; n > 0; n--) if (cum[n - 1] < 0) return n - 1 + -cum[n - 1] / fl[n];
+    return 0;
+  }
   function indicatori(fl, rn) {
     const cumulato = [], cumAtt = [], att = fl.map((x, n) => x / (1 + rn) ** n);
     fl.reduce((s, x) => (cumulato.push(s + x), s + x), 0); att.reduce((s, x) => (cumAtt.push(s + x), s + x), 0);
@@ -289,6 +288,7 @@
     const cfissi = vuoto(v.costi_fissi) ? (kw <= 20 ? 20 : 1000) : +v.costi_fissi, ivaS = iva(v.iva_servizi);
     const annui = (v.om_kwp * kw + v.assicurazione / 100 * (Cfv + Cbat) + cfissi + v.pulizia + v.accantonamento_guasti * kw + (cer ? v.costi_cer : 0)) * ivaS * k.annui;
     const aniB = Math.max(1, Math.floor(e.cicli > 0 ? Math.min(v.anni_batteria, v.cicli_garantiti / e.cicli) : v.anni_batteria));
+    const Kb = Math.floor((vita - aniB / 4) / aniB), Ki = v.anno_inverter > 0 ? Math.floor((vita - v.anno_inverter / 4) / v.anno_inverter) : 0;
     // detrazione, imposte, iperammortamento, debito
     const rate = Math.round(v.detrazione_rate), detr = a.terzo || !(v.detrazione_aliquota > 0) ? 0
       : Math.min(v.detrazione_aliquota / 100 * Math.min(I0, v.detrazione_tetto * v.unita_immobiliari) / rate, vuoto(v.irpef_capiente) ? Infinity : +v.irpef_capiente);
@@ -304,7 +304,7 @@
     const flussi = [-I0 + De], voci = [], dscr = [];
     let costiAtt = I0, energiaAtt = 0, co2 = 0;
     for (let n = 1; n <= vita; n++) {
-      const fp = n === 1 ? 1 : (1 - v.degrado_1 / 100) * (1 - v.degrado / 100) ** (n - 2), fb = (1 - v.degrado_batteria / 100) ** ((n - 1) % aniB);
+      const fp = n === 1 ? 1 : (1 - v.degrado_1 / 100) * (1 - v.degrado / 100) ** (n - 2), fb = (1 - v.degrado_batteria / 100) ** (n - 1 - aniB * Math.min(Math.floor((n - 1) / aniB), Kb));
       const Pn = P1 * fp, An = A1d * fp + A1s * fb, In = pos(I1 * fp + car1 * (fp - fb)), Rn = pos(e.C - An), En = In / 1000, qi = I1 > 0 ? In / I1 : 0;
       const ii = (1 + infl) ** (n - 1), ip = ((1 + infl) * (1 + gp)) ** (n - 1), ie = ((1 + infl) * (1 + gi)) ** (n - 1);
       let risp = (rdd * fp + rds * fb + rpot) * ip, vend, inc = 0, val = 0, cgse = 0;
@@ -318,8 +318,8 @@
       vend *= k.immessa;
       if (a.terzo) risp = a.terzo.ricavo * ip * (e.A > 0 ? An / e.A : 0);
       const cost = annui * ii + cgse * k.annui;
-      const sost = (v.anno_inverter > 0 && n % v.anno_inverter === 0 && n < vita ? (v.costo_inverter * a.pac + v.quota_revisione / 100 * Cfv) * ivaS * ii : 0)
-        + (a.capacita > 0 && n % aniB === 0 && n < vita ? Cbat * v.costo_sostituzione_batteria / 100 * iva(v.iva_batteria) * ii : 0);
+      const sost = (v.anno_inverter > 0 && n % v.anno_inverter === 0 && n / v.anno_inverter <= Ki ? (v.costo_inverter * a.pac + v.quota_revisione / 100 * Cfv) * ivaS * ii : 0)
+        + (a.capacita > 0 && n % aniB === 0 && n / aniB <= Kb ? Cbat * v.costo_sostituzione_batteria / 100 * iva(v.iva_batteria) * ii : 0);
       const fine = n === vita ? v.valore_residuo / 100 * Cfv - v.costo_smaltimento * kw * ii : 0;
       const det1 = n <= rate ? detr : 0, altro = !a.terzo && n <= v.altro_beneficio_anni ? v.altro_beneficio : 0, affitto = a.terzo ? v.affitto_tetto * ii : 0;
       const qa = pos(Math.min(am, 1 - am * (n - 1)));

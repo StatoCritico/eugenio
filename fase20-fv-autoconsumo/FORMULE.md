@@ -1,4 +1,4 @@
-# Fase 20 – Formule di «Calcolo FV in autoconsumo» (versione 1, 26/12/2026)
+# Fase 20 – Formule di «Calcolo FV in autoconsumo» (versione 2, 26/12/2026)
 
 Definizione **unica**: la seguono alla lettera `fv_motore.js` e `fv_autoconsumo_calcolo.js` (pagina), `fv/` (gemello Python) e il
 foglio Excel. Se una formula cambia, cambia prima qui.
@@ -6,7 +6,7 @@ foglio Excel. Se una formula cambia, cambia prima qui.
 Convenzioni. `[id]` è il campo di `campi.json`. Percentuali in punti (14 = 14 %). **Vuoto** (`null`) non è zero: quando il testo dice «vuoto = …» vale la
 regola scritta. `h` = ora civile 0…8759 (inizio dell'ora), `m` = mese 1…12, `f` = fascia 1…3. `pos(x)` = max(0; x). Angoli in gradi, salvo dove si vede π.
 Nessun arrotondamento nel calcolo. Potenza media di un'ora in kW = energia dell'ora in kWh.
-Ogni grandezza oraria si scrive con funzioni presenti in Excel 2010: SE, MIN, MAX, RESTO, INDICE, CONFRONTA, SOMMA.PIÙ.SE, MEDIA.PIÙ.SE, SEN, COS, LN, EXP, TIR.COST.
+Ogni grandezza oraria si scrive con funzioni presenti in Excel 2010: SE, MIN, MAX, RESTO, INDICE, CONFRONTA, SOMMA.PIÙ.SE, MEDIA.PIÙ.SE, SEN, COS, LN, EXP, IRR.
 
 ---
 
@@ -263,7 +263,8 @@ accedono a strumenti incentivanti» a carico delle tariffe; gli impianti «alime
 ```
 fp(n) = 1 se n = 1 ;  altrimenti (1 − [degrado_1]/100)·(1 − [degrado]/100)^(n−2)
 Nb    = durata della batteria = max(1; INT(min([anni_batteria]; [cicli_garantiti]/cicli)))     (cicli dell'anno 1; 0 cicli → [anni_batteria])
-fb(n) = (1 − [degrado_batteria]/100)^RESTO(n−1; Nb)
+Kb    = INT(([vita] − Nb/4)/Nb)              quante volte si cambia: non si cambia se resta meno di un quarto della sua durata
+fb(n) = (1 − [degrado_batteria]/100)^(n − 1 − Nb·min(INT((n−1)/Nb); Kb))
 Pn = ΣP·fp ;  An = ΣAd·fp + ΣAs·fb ;  In = pos(ΣI·fp + Σcar·(fp − fb)) ;  Rn = pos(ΣCt − An)
 ```
 ## E2. Investimento
@@ -279,8 +280,9 @@ I0 = Lordo·(1 − [contributo]/100)
 Risp(n)  = (RDd·fp + RDs·fb + RPot)·ip(n)
 Vend(n)  = scenario del § D3 ;  Inc(n), Val(n) solo cer
 Cost(n)  = ([om_kwp]·kWp + [assicurazione]/100·(Cfv + Cbat) + costi_fissi + [pulizia] + [accantonamento_guasti]·kWp + ([costi_cer] solo cer))·ivaSv·ii(n) + (Ccer solo cer)
-Sost(n)  = se [anno_inverter] > 0 e n multiplo e n < vita:  ([costo_inverter]·Pac + [quota_revisione]/100·Cfv)·ivaSv·ii(n)
-         + se B > 0 e n multiplo di Nb e n < vita:  Cbat·[costo_sostituzione_batteria]/100·ivaBt·ii(n)
+Ki       = INT(([vita] − [anno_inverter]/4)/[anno_inverter])  (0 se [anno_inverter] = 0)
+Sost(n)  = se n multiplo di [anno_inverter] e n/[anno_inverter] ≤ Ki:  ([costo_inverter]·Pac + [quota_revisione]/100·Cfv)·ivaSv·ii(n)
+         + se B > 0 e n multiplo di Nb e n/Nb ≤ Kb:  Cbat·[costo_sostituzione_batteria]/100·ivaBt·ii(n)
 Fine(n)  = se n = vita:  [valore_residuo]/100·Cfv − [costo_smaltimento]·kWp·ii(n)
 Detr(n)  = se n ≤ [detrazione_rate]:  min(aliquota/100·min(I0; [detrazione_tetto]·[unita_immobiliari])/[detrazione_rate]; [irpef_capiente])     (vuoto = nessun limite)
 Altro(n) = [altro_beneficio] se n ≤ [altro_beneficio_anni]
@@ -303,8 +305,8 @@ Fo(n) = Risp + Vend + Inc + Val + Detr + Altro − Cost − Sost + Fine − IRAP
 F(0)  = −I0 + De ;  F(n) = Fo(n) − Rata(n)
 rn    = (1 + [tasso_sconto]/100)·(1 + [inflazione]/100) − 1                                  tasso nominale (quello del campo è reale)
 VAN   = Σ F(n)/(1+rn)^n
-TIR   = tasso nominale che annulla Σ F(n)/(1+x)^n, in %; nullo se i flussi non cambiano mai segno o fuori da −90 %…+1000 % (Excel: SE.ERRORE(TIR.COST(…;0,1);""))
-PBT   = primo n con cumulato ≥ 0: n − 1 + (−U(n−1))/F(n) ; nullo se mai. PBT attualizzato uguale sui flussi scontati
+TIR   = tasso nominale che annulla Σ F(n)/(1+x)^n, in %; **nullo se F(0) ≥ 0 o se la somma dei flussi è ≤ 0** (IRR in Excel italiano è TIR.COST; Excel: SE(O(F0>=0;SOMMA(flussi)<=0);"";SE.ERRORE(IRR(flussi;0,1);"")))
+PBT   = **ultimo** n in cui il cumulato U passa da negativo a ≥ 0: n − 1 + (−U(n−1))/F(n) ; nullo se U(vita) < 0 ; 0 se U non è mai negativo. PBT attualizzato uguale sui flussi scontati
 LCOE  = [I0 + Σ (Cost + Sost − Fine)/(1+rn)^n]/Σ Pn/(1+rn)^n                                  €/kWh
 DSCR(n) = Fo(n)/Rata(n), minimo e medio negli anni del debito
 ```
