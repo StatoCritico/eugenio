@@ -112,8 +112,10 @@
   function mostra() {
     const R = F.r;
     ["porta-autoconsumo", "csv-ore"].forEach((id) => { $(id).disabled = !R; });
+    if ($("verso-certificazioni")) $("verso-certificazioni").href = "fv-certificazioni.html";
     if (!R) { ["tabella-resa", "avvisi-fv", "grafico-taglio"].forEach((id) => $(id).replaceChildren()); $("taglio").hidden = true; return; }
     const T = (R.impianto = conTaglio(R)), sud = R.sud.kwh;
+    if ($("verso-certificazioni") && !R.clima.sintetico) $("verso-certificazioni").href = `fv-certificazioni.html?da=producibilita&produzione=${Math.round(T.netto)}`;
     const senza = somma(R.ris.map((x) => x.kwhSenzaOmbre)), poa = T.kwp ? somma(R.ris.map((x, k) => x.poa_libera * R.aree[k].kwp)) / T.kwp : 0;
     const righe = R.ris.map((x, k) => { const a = R.aree[k]; return { celle: [a.id, fmt(a.kwp, 2), fmt(x.kwh), fmt(a.kwp ? x.kwh / a.kwp : null), pct(100 * pr(x, a.kwp)), `−${pct(x.perdita)}`, pct(100 * x.kwh / a.kwp / sud, 0)] }; });
     righe.push({ classe: "evidenziata", celle: ["Impianto", fmt(T.kwp, 2), fmt(T.netto), fmt(T.netto / T.kwp), pct(100 * T.netto / T.kwp / poa), `−${pct(senza ? 100 * (1 - T.lordo / senza) : 0)}`, pct(100 * T.netto / T.kwp / sud, 0)] });

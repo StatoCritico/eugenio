@@ -123,6 +123,24 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Obbligo di rinnovabili e dati per le certificazioni (26/12/2026, sperimentali; versione dal coordinatore)
+
+- **`fv-dlgs199.html`**, «Obbligo di rinnovabili (D.Lgs. 199/2021)». Regole in `obbligo_fer.js` (non duplicarle), verifiche e testo per la
+  relazione in `obbligo_verifica.js`, superficie in `impronta.js`, pagina in `fv_dlgs199.js` (modulo di `edificio3d.js`). Funziona anche
+  senza edificio, con comune e superficie scritti a mano.
+  - **S** = area dell'unione delle sagome (Clipper): corpi sovrapposti una volta sola, cortili esclusi; vale anche in `edificio-obblighi.html`.
+    Lo sporto della gronda conta per lo Stato solo oltre 1,50 m (lettura nostra), in Lombardia sempre: `superficieRegionale` di
+    `EUGENIO_OBBLIGO.calcola`. Il valore scritto dall'utente vince.
+  - Stato e Regione sempre affiancati; condominio = intero edificio più quota a millesimi; quote verificate con i consumi dell'utente;
+    nessuna soglia di convenienza. Le frasi con «nostra lettura», «copia», «per analogia» finiscono in «Da controllare».
+  - Conti economici da `sessionStorage["eugenio-fv-risultati"]` = `{ versione: 1, kwp, van, tir, pbt, lcoe, produzione, autoconsumo, consumo }`
+    (tir in %, pbt in anni, lcoe in €/kWh, energie in kWh/anno), se «Calcolo FV in autoconsumo» lo scrive; altrimenti a mano.
+- **`fv-certificazioni.html`**, «Dati per le certificazioni ambientali», al posto di `fv-leed.html` che rimanda qui con le stesse scelte.
+  Solo rapporti e somme (`certificazioni_calcolo.js`), confronto solo con il valore scritto dall'utente, stato, fonte e licenza di ogni
+  dato. **Mai** soglie, punteggi, crediti o testi di un protocollo; LEED® solo nel testo, con la nota sul marchio.
+- Report `obbligo_fer` e `dati_ambientali` (PDF, Excel, ODS): `fase4-server/servizio/report_obblighi.py`.
+- Prove: `tests/test_obblighi_pagine.py`, `tests/test_obbligo_fer.py`, `fase4-server/tests/test_report_obblighi.py`.
+
 ## Fotovoltaico: ombre, sole e producibilità sui tetti veri (26/12/2026, sperimentale; versione dal coordinatore)
 
 Tre pagine rifatte: `fv-ombre.html`, `fv-irradiazione.html`, `fv-producibilita.html`. `fv-pvgis.html` resta come indirizzo e porta
@@ -439,6 +457,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `aria-latenti.html` | aria_latenti.js | a | comune, anni, inverno, estate, diagramma, obiettivo_estate, obiettivo_inverno, portata, riferimento, gruppi-estate, gruppi-inverno |
 | `aria-freecooling.html` | aria_freecooling.js | a | comune, anni, inverno, estate, diagramma, gruppi, tutti i campi dell'UTA (V, riferimento, quotaMinima, estateT…, epsS, epsL…), gruppo_diagramma (non le condizioni di progetto corrette a mano) |
 | `cog-emissioni.html` | emissioni_cog.js | a | modo, elettrica, calore, gas, unita_gas, potenza, ore, eta_e, eta_t, anno, rete, eta_caldaia, calcolato (il calcolo si rifà da solo) |
+| `fv-certificazioni.html` | certificazioni_calcolo.js, fv_certificazioni.js | a | tutti i campi (produzione, autoconsumo, elettricita, gas, tetti, moduli…), materiali (`nome~m²~riflettanza*…`), da (pagina di provenienza); non il nome del progetto |
 | `edificio-clima.html` | analisi_pubbliche.js | a | istat (già), dal, base, pendenza |
 | `previsioni.html` (Previsioni; fino al 22/11/2026 `index.html`) | app.js | b | regione, comune, cosa, tipo, modalita, orizzonte, verifica, cov, calcolato (solo «Solo il clima»); il file dei consumi va ricaricato |
 | `indici-prezzi.html` | indici_prezzi.js | b | scelte (lotto e fascia di ogni indice), lotto_consip; il file dei consumi per fascia va ricaricato |

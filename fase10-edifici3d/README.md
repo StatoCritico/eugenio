@@ -617,7 +617,7 @@ superficie lorda, netta, catastale, anno di costruzione.
 | 6 | FV sui tetti con le ombre, autoconsumo | Fotovoltaico › Producibilità con le ombre |
 | 7 | comunità energetiche per cabina primaria | Edificio › Comunità energetiche |
 | 8 | apporti solari sulle facciate | Edificio › Facciate e tetti |
-| 9 | sky view factor, luce naturale | Edificio › Geometria e luce naturale; Fotovoltaico › Prefattibilità LEED |
+| 9 | sky view factor, luce naturale | Edificio › Geometria e luce naturale; Fotovoltaico › Dati per le certificazioni ambientali |
 | 10 | pompe di calore, COP/SCOP orari | Edificio › Pompe di calore e solare termico |
 | 11 | solare termico per l'ACS | idem |
 | 12 | tetti freddi e tetti verdi | Edificio › Facciate e tetti |
@@ -781,8 +781,8 @@ sud: 12.382 kWh/anno senza orizzonte dell'utente; con un orizzonte di 30° in og
 
 - **D.Lgs. 8 novembre 2021, n. 199, art. 26 e Allegato III** (testo vigente su Normattiva, letto il 04/11/2026):
   sezione B, punto 3: P = k · S [kW], k = 0,025 per gli edifici esistenti e 0,05 per quelli di nuova costruzione, S =
-  superficie in pianta al livello del terreno (proiezione al suolo della sagoma, senza pertinenze): nella pagina S è la
-  somma delle aree dei corpi; punto 5: edifici pubblici +10 % sulla potenza e +5 punti sulle quote; punto 1: quote di
+  superficie in pianta al livello del terreno (proiezione al suolo della sagoma, senza pertinenze): nella pagina S è
+  l'area dell'unione delle sagome dei corpi (`impronta.js`, dal 26/12/2026; prima la somma); punto 5: edifici pubblici +10 % sulla potenza e +5 punti sulle quote; punto 1: quote di
   copertura dei consumi previsti (60/60 % nuovi, 40/40 % primo livello, 15 % secondo livello e impianto termico),
   mostrate come promemoria perché servono i consumi di progetto; sezione C, punto 3 (moduli su tetti piani entro la
   balaustra o 30 cm) e punto 2 (impianti a terra esclusi) come avvisi.

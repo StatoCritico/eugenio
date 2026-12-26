@@ -194,7 +194,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       superficie resta utile (a terra e in agrivoltaico) e quanta potenza ci sta, quanti impianti FV ci sono già nelle fasce di
       distanza che scegli, quanti progetti FV sono in iter nei comuni vicini (<b>concorrenza sulla rete</b>) e quanto è lontana
       la cabina primaria più vicina; poi scarichi la <b>relazione di fattibilità</b> in
-      PDF. Gli esiti seguono le tre domande dell'analisi vincolistica: <b>si può fare? dove sono i vincoli? cosa c'è
+      PDF o in Word. Gli esiti seguono le tre domande dell'analisi vincolistica: <b>si può fare? dove sono i vincoli? cosa c'è
       intorno?</b></p>
     <div class="mappa mappa-gl mappa-dettaglio" id="mappa-dettaglio" role="region" aria-label="Mappa con ortofoto, particelle catastali, terreno, vincoli e impianti FV esistenti"></div>
     <div class="comandi-ortofoto comandi-dettaglio">
@@ -275,7 +275,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         particelle vicine formano un solo terreno. La particella si legge dalla cartografia catastale dell'Agenzia delle Entrate.
         Senza foglio e particella, «Trova sulla mappa» cerca l'<b>indirizzo</b> (e porta la mappa lì) o, se manca anche
         quello, ingrandisce sul comune.</p>
-      <p class="aiuto" id="aiuto-mappa" hidden>Avvicinati al terreno (accendi «Particelle catastali» per vederle) e fai clic: la
+      <p class="aiuto" id="aiuto-mappa" hidden>Avvicinati al terreno (accendi «Confini delle particelle catastali» per vederle) e fai clic: la
         pagina prende la particella che contiene il punto. <b>Maiuscolo + clic</b> aggiunge un'altra particella.</p>
       <datalist id="elenco-comuni"></datalist>
       <div id="righe-particelle" class="righe-particelle"></div>
@@ -386,6 +386,9 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <p class="aiuto" id="nota-scarica">L'area utile (GeoJSON, CC BY 4.0, un elemento per scenario: FV a terra e
         agrivoltaico) si scarica solo se tutti i vincoli che la tagliano hanno una licenza aperta. I numeri sono CC BY 4.0 se vengono solo da OpenStreetMap e dalle fonti aperte, CC BY-NC 4.0 (uso non
         commerciale) se contengono numeri TZ-SAM: la licenza è scritta nel file.</p>
+      <p class="aiuto" id="vincoli-obblighi">Un impianto a terra non conta per l'<a href="fv-dlgs199.html">obbligo di rinnovabili degli edifici</a>: quello si
+        copre sull'edificio o nelle sue pertinenze. Produzione e CO₂ evitata puoi raccoglierle nei
+        <a href="fv-certificazioni.html">Dati per le certificazioni ambientali</a>.</p>
       <div class="messaggio" id="messaggio-relazione" role="status" aria-live="polite"></div>
     </div>
   </section>
