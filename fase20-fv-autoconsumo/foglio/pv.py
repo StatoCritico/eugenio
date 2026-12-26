@@ -201,7 +201,7 @@ def costruisci(cartella, H, sole: dict[str, str], campi: dict) -> Foglio:
     for g in sorted((OSSATURA / "grafici").glob("pv*.xml")):
         x = g.read_text("utf-8").replace("Budget (k€)", "Budget (€)").replace("VAN (k€)", "VAN (€)")
         # le due fasce dell'anno usano i consumi del calcolo: la colonna AB resta vuota se la curva manca
-        x = x.replace("PV!$AB$", "PV!$AC$").replace("(k€)", "(€)")
+        x = x.replace("$AB$", "$AC$").replace("(k€)", "(€)")
         f.grafici.append(x)
     cartella.nome("_xlnm.Print_Area", f"PV!{oss['area_stampa']}", 1)
     cartella.nome("_xlnm._FilterDatabase", "PV!$T$1:$BD$8763", 1)

@@ -1,8 +1,8 @@
 """Genera il foglio di «Calcolo FV in autoconsumo».
 
-Uso:  python genera.py                       file pubblico con esempio sintetico (fase5-sito/sito/strumenti/FV_autoconsumo.xlsx)
-      python genera.py --dati D.json --uscita F.xlsx     stesso foglio con altri dati (D = {valori, serie, testo, fonte_meteo}), fuori dal repository
-      python genera.py --senza-ricalcolo      non chiede i risultati a LibreOffice (prove veloci)
+Uso:  python genera_foglio.py                       file pubblico con esempio sintetico (fase5-sito/sito/strumenti/FV_autoconsumo.xlsx)
+      python genera_foglio.py --dati D.json --uscita F.xlsx     stesso foglio con altri dati (D = {valori, serie, testo, fonte_meteo}), fuori dal repository
+      python genera_foglio.py --senza-ricalcolo      non chiede i risultati a LibreOffice (prove veloci)
 """
 from __future__ import annotations
 
