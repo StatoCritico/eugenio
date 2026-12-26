@@ -735,6 +735,7 @@
         // coefficiente di temperatura e NOCT della pagina di prima (del modulo, dell'insieme o dell'area più grande): stessi moduli, stesso totale
         for (const k of ["gamma", "noct"]) { const x = [a.modulo, a, ar[0]].map((o) => (o && o[k] !== null && o[k] !== undefined ? +o[k] : NaN)).find(fin); if (x !== undefined && !controlla(st.per.get(k), x)) st.valori[k] = x; }
         if (a.perdite !== null && a.perdite !== undefined && !controlla(st.per.get("perdite"), +a.perdite)) st.valori.perdite = +a.perdite;
+        note += " Il totale qui è poco più basso (di solito meno dello 0,5 %): conta anche il rendimento dell'inverter a carico parziale.";
         if (fin(+a.lat) && a.lat && fin(+a.lon)) { st.valori.lat = +(+a.lat).toFixed(5); st.valori.lon = +(+a.lon).toFixed(5); } istat = a.comune && a.comune.istat;
       } else if (da === "aree") note = " Non trovo più le aree disegnate: torna alla pagina di prima e ripremi il pulsante.";
     }

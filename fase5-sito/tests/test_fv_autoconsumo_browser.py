@@ -435,3 +435,36 @@ def test_excel_ricalcolato_uguale_alla_pagina(apri, tmp_path, caso):
         assert foglio == pytest.approx(atteso, rel=1e-4 if a == "economia" else 1e-6, abs=1e-6), f"{c['id']}: pagina {atteso}, foglio {foglio}"
         confronti += 1
     assert confronti >= 9
+
+
+@pytest.mark.parametrize("quante", [1, 3])
+def test_stesso_totale_di_producibilita(base, browser, quante):
+    """Aree disegnate in «Producibilità con le ombre» e portate qui con il pulsante: stesso meteo, stesse perdite, stesso totale entro lo 0,1 %."""
+    import test_fv3d_browser as P3
+    ctx, pg = P3._apri(browser, base + "fv-producibilita.html?archivio=demo")
+    try:
+        pg.route("**/api/anno-tipo/**", lambda r: r.fulfill(json=TIPO))                    # la risposta intera del server, per le due pagine
+        P3._demo(pg)
+        pg.click("#aree-tutte")
+        if quante == 1:
+            pg.evaluate(f"(() => {{ {P3.S}.aree.splice(1); }})()")
+        pg.evaluate("(() => { const e = document.getElementById('gamma'); e.value = -0.31; e.dispatchEvent(new Event('change', { bubbles: true })); })()")
+        pg.click("#calcola-fv")
+        P3.attendi(pg, "!document.getElementById('porta-autoconsumo').disabled", 60000)
+        kwh = float(re.search(r"([\d.]+) kWh all'anno", pg.inner_text("#messaggio-fv")).group(1).replace(".", ""))
+        pg.click("#porta-autoconsumo")
+        pg.wait_for_url("**/fv-autoconsumo.html?*")
+        pg.wait_for_function(PRONTO)
+        v = pg.evaluate("({ v: EUGENIO_FV_PAGINA.st.valori, a: EUGENIO_FV_PAGINA.st.ris.anno, aree: JSON.parse(sessionStorage.getItem('eugenio-fv-aree')) })")
+        assert len(v["aree"]["aree"]) == quante and v["v"]["gamma"] == -0.31 and pg.evaluate("EUGENIO_FV_PAGINA.valore('noct')") == v["aree"]["modulo"]["noct"]
+        assert v["a"]["potenza_kwp"] == pytest.approx(sum(a["kwp"] for a in v["aree"]["aree"]), abs=0.02)
+        # qui in più c'è l'inverter vero: rendimento a carico parziale, avvio e taglio. Senza, i totali coincidono; con, la differenza è piccola e la pagina la dice
+        scarto = v["a"]["produzione"] / kwh - 1
+        assert -0.005 < scarto <= 0.001, f"{scarto:+.4%}"
+        assert "carico parziale" in pg.inner_text("#fv-da-altra-pagina")
+        ideale = pg.evaluate("""() => { const i = EUGENIO_FV_PAGINA.ingressi(); Object.assign(i.valori, { curva_inverter: [[5, 10, 20, 30, 50, 100], [100, 100, 100, 100, 100, 100]], soglia_avvio: 0, dc_ac: 0.8 });
+            return EUGENIO_AUTOCONSUMO.calcola(i).anno.produzione; }""")
+        assert ideale == pytest.approx(kwh, rel=1e-3), f"{ideale / kwh - 1:+.4%}"
+        assert not pg.errori, pg.errori
+    finally:
+        ctx.close()
