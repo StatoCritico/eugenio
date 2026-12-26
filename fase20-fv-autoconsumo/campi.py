@@ -31,7 +31,23 @@ FORME = {
 }
 ORARIE = {"curva_consumi": "D", "irradianza": "E", "irradianza_diffusa": "F", "temperatura": "G", "curva_membri": "H"}
 MENSILI = {"albedo", "temperatura_mensile", "escursione_mensile", "consumi_f1", "consumi_f2", "consumi_f3", "produzione_misurata",
-           "prelievo_misurato", "immissione_misurata"}
+           "prelievo_misurato", "immissione_misurata", "radiazione_mensile"}
+# sezione 12 di «Dati»: la pagina scrive i suoi risultati in D, il foglio mette i propri in E e lo scarto in F
+RIGA_CONTROLLO = 355
+CONTROLLO = [
+    ("produzione", "Energia prodotta nel primo anno", "kWh", "anno.produzione"), ("consumo", "Consumo annuo", "kWh", "anno.consumo"),
+    ("autoconsumo", "Energia autoconsumata", "kWh", "anno.autoconsumo"), ("da_batteria", "di cui dalla batteria", "kWh", "anno.da_batteria"),
+    ("immissione", "Energia immessa in rete", "kWh", "anno.immissione"), ("prelievo", "Energia prelevata dalla rete", "kWh", "anno.prelievo"),
+    ("tagliata", "Energia tagliata", "kWh", "anno.tagliata"), ("investimento", "Investimento", "€", "economia.investimento"),
+    ("van", "VAN", "€", "economia.van"), ("tir", "TIR", "%", "economia.tir"), ("pbt", "Tempo di ritorno semplice", "anni", "economia.pbt"),
+    ("lcoe", "Costo dell'energia prodotta (LCOE)", "€/kWh", "economia.lcoe"),
+    ("fonte_meteo", "Fonte e licenza dei dati meteo", "", None), ("compilato", "Compilato il", "", None),
+]
+
+
+def controllo() -> list[dict]:
+    return [{"id": i, "nome": n, "unita": u, "percorso": p, "tipo": "numero" if p else "testo", "cella": f"D{RIGA_CONTROLLO + k}",
+             "cella_foglio": f"E{RIGA_CONTROLLO + k}" if p else None, "nome_excel": "c_" + i} for k, (i, n, u, p) in enumerate(CONTROLLO)]
 
 
 def _v(t: str, testo: bool = False):
@@ -86,8 +102,8 @@ def catalogo() -> list[dict]:
                          "nome_excel": "d_" + cod, "celle_pv": r["cella_originale"]}
                 campi.append(campo)
                 riga += nr
-    if riga >= RIGA_ORE - 5:
-        raise SystemExit("troppe righe prima delle serie orarie")
+    if riga >= RIGA_CONTROLLO - 2:
+        raise SystemExit("troppe righe prima della sezione di controllo")
     for r in righe:
         if r["codice"] in ORARIE:
             c = ORARIE[r["codice"]]
@@ -101,7 +117,7 @@ def catalogo() -> list[dict]:
 
 def testo() -> str:
     c = catalogo()
-    return json.dumps({"versione": 1, "foglio": "Dati", "riga_ore": RIGA_ORE, "campi": c}, ensure_ascii=False, indent=1) + "\n"
+    return json.dumps({"versione": 1, "foglio": "Dati", "riga_ore": RIGA_ORE, "campi": c, "controllo": controllo()}, ensure_ascii=False, indent=1) + "\n"
 
 
 if __name__ == "__main__":
