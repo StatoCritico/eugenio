@@ -119,6 +119,32 @@ def test_data_e_ora_in_due_colonne_e_formati_di_prima():
     assert o == {"a": [0, 1, 23], "b": [0, 1, 23], "c": [0, 1, 23], "d": [0, 1, 23], "n": [2, 1, 1, 1]}
 
 
+def test_una_riga_al_giorno_senza_pod():
+    """File del portale di e-distribuzione (ExportData_<mese>.csv): né POD né id nel file, a volte nemmeno nel nome."""
+    o = node(r"""
+      const testa = 'Giorno;' + Array.from({ length: 96 }, (_, i) => `${String(i >> 2).padStart(2, '0')}:${String(i % 4 * 15).padStart(2, '0')}-x`.replace('-x', '-' + `${String((i + 1 >> 2) % 24).padStart(2, '0')}:${String((i + 1) % 4 * 15).padStart(2, '0')}`)).join(';');
+      const t = [testa, ...[1, 2, 3].map((g) => `"0${g}/10/2026";` + Array.from({ length: 96 }, (_, i) => `"0,${i < 4 ? 5 : 250}"`).join(';') + ';')].join('\\n');
+      const r = (c) => { const [id, v] = [...c.serie][0]; return { n: c.serie.size, id, h: [v[F.slot(10, 1, 0)], v[F.slot(10, 1, 5)]], f: c.formato, a: c.avvisi.join() }; };
+      const h24 = ['data;' + Array.from({ length: 24 }, (_, i) => `${i}:00`).join(';'), '01/10/2026;' + Array(24).fill('1').join(';')].join('\\n');
+      console.log(JSON.stringify([r(F.leggiCurve(t)), r(F.leggiCurve(t, { nome: 'ExportData_ottobre.csv' })), r(F.leggiCurve(t, { nome: 'curva_IT001E00000001_2026-10.csv' })), r(F.leggiCurve(h24))]));""".replace("\\\\n", "\\n"))
+    assert [(x["n"], x["id"], x["f"]) for x in o] == [(1, "curva", "giorno"), (1, "ExportData_ottobre", "giorno"), (1, POD, "giorno"), (1, "curva", "giorno")]
+    assert o[0]["h"] == [2, 1] and o[3]["h"] == [1, 1]
+    assert "non c'è il POD" in o[1]["a"] and o[2]["a"] == ""
+
+
+def test_punto_decimale_o_migliaia():
+    """«0.250» era letto 250; «1.234» da solo è ambiguo e lo decide il resto del file."""
+    o = node(r"""
+      const file = (v) => { const c = F.leggiCurve(['data_ora;A', ...v.map((x, i) => `01/01/2025 ${i}:00;${x}`)].join('\n')), s = c.serie.get('A'); return [...v.map((_, i) => s[i]), c.avvisi.length]; };
+      globalThis.window = globalThis; require(process.argv[1] + '/tabelle.js');
+      console.log(JSON.stringify({ uno: ['0.250', '1.234,5', '1234.5', '1.234', '-0.125', '1.234.567', '0,250'].map((x) => F.numero(x)),
+        tab: ['0.250', '1.234,5', '1234.5', '1.234', '0,250'].map((x) => window.EUGENIO_TABELLE.numero(x)),
+        file: [['0.250', '1.234'], ['1.234', '1234.5'], ['1.234', '0,5'], ['1.234', '1.234,5'], ['1.234', '1234'], ['1.234', '12.345'], ['1.234', '1.234.567'], ['1.234', '12'], ['1,234.5', '2.125']].map(file) }));""")
+    assert o["uno"] == [0.25, 1234.5, 1234.5, 1234, -0.125, 1234567, 0.25] and o["tab"] == [0.25, 1234.5, 1234.5, 1234, 0.25]
+    assert o["file"] == [[0.25, 1.234, 0], [1.234, 1234.5, 0], [1234, 0.5, 0], [1234, 1234.5, 0], [1.234, 1234, 0],
+                         [1234, 12345, 1], [1234, 1234567, 0], [1234, 12, 1], [1234.5, 2.125, 0]]
+
+
 def test_fuso_orario():
     o = node(r"""
       const h = (s) => { const d = F.dataOra(s); return d && [d.a, d.mese, d.g, d.h, d.min]; };

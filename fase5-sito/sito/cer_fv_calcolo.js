@@ -69,7 +69,7 @@
 
   // ------------------------------------------------------------------ lettura delle curve
   // come EUGENIO_TABELLE.numero: «1.234,5», «1234,5», «1234.5», «0.25»; con decimalePunto (file convertiti dal server)
-  // il punto è sempre il separatore decimale
+  // il punto è sempre il separatore decimale. (26/12/2026) «0.250» è 0,25: nessun gruppo di migliaia comincia con zero
   function numero(v, decimalePunto = false) {
     if (v === null || v === undefined) return null;
     let t = String(v).trim().replace(/[\s\u00a0']/g, "").replace(/^"|"$/g, "");
@@ -77,10 +77,25 @@
     if (decimalePunto) t = t.replace(/,/g, "");
     else if (t.includes(",") && t.includes(".")) t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
     else if (t.includes(",")) t = /^-?\d{1,3}(,\d{3}){2,}$/.test(t) ? t.replace(/,/g, "") : t.replace(",", ".");
-    else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+    else if (MIGLIAIA.test(t)) t = t.replace(/\./g, "");
     if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return null;
     const x = Number(t);
     return Number.isFinite(x) ? x : null;
+  }
+  const MIGLIAIA = /^-?[1-9]\d{0,2}(\.\d{3})+$/;
+  // «1.234» da solo può essere 1.234 o 1,234: decide il resto del file. true = il punto è il decimale, false = sono
+  // migliaia, null = tutte le celle col punto sono ambigue (restano migliaia, con un avviso)
+  function puntoDecimale(celle) {
+    let ambigue = false, decimale = false, intero = false;
+    for (const c of celle) {
+      const t = String(c ?? "").trim().replace(/[\s\u00a0']/g, "");
+      if (t.includes(",")) { if (!t.includes(".") || t.lastIndexOf(",") > t.lastIndexOf(".")) return false; decimale = true; }
+      else if (/^-?[1-9]\d{0,2}(\.\d{3}){2,}$/.test(t)) return false;       // 1.234.567: solo migliaia
+      else if (MIGLIAIA.test(t)) ambigue = true;
+      else if (/^-?\d*\.\d+$/.test(t)) decimale = true;                      // 0.250, 1234.5, 12.3
+      else if (/^-?[1-9]\d{3,}$/.test(t)) intero = true;                       // 1234 senza punto: il file non scrive le migliaia
+    }
+    return !ambigue ? decimale : decimale || intero ? true : null;
   }
   // data e ora: «2025-01-31 13:15», «2025-01-31T13:15:00», «31/01/2025 13:15», «31-01-2025 13.15»; senza ora → 00:00.
   // Con il fuso («2025-07-01T10:00Z», «…+02:00») l'istante si porta nell'ora locale italiana (fuso: true)
@@ -129,7 +144,8 @@
   // intestazioni di una riga per giorno senza colonna id: «00:00-00:15», «0:00», «h1», «q1»
   const COL_ORARIA = /^(\d{1,2}[:.]\d{2}(\s*-\s*\d{1,2}[:.]\d{2})?|[hq]_?\d{1,2})$/i;
 
-  // un file: → { letti: Map(id → { v: Map(anno × 10000 + ora → kWh), anni, fuso }), alias, passi, formato }
+  // un file (una riga per giorno anche senza POD né id: è nel nome del file, altrimenti la curva si chiama «curva»)
+  // → { letti: Map(id → { v: Map(anno × 10000 + ora → kWh), anni, fuso }), alias, passi, formato }
   function leggiUnFile(testo, { decimalePunto = false, nome = "" } = {}) {
     const linee = testo.split(/\r?\n/).filter((r) => r.trim());
     if (linee.length < 2) throw new Error("il file delle curve non contiene righe di dati");
@@ -143,7 +159,7 @@
     let iData = testa.findIndex((x, i) => i !== iOra && COL_DATA.includes(x));
     if (iData < 0) { iData = iOra; iOra = -1; }
     const iId = col(COL_ID), iVal = col(COL_VAL);
-    const daNome = idDaNome(nome), letti = new Map(), alias = new Map(), passi = new Map();
+    const avvisi = [], daNome = idDaNome(nome), letti = new Map(), alias = new Map(), passi = new Map();
     const usaNome = () => { if (daNome.alias.length) alias.set(daNome.id, daNome.alias); return daNome.id; };
     const aggiungi = (id, d, kwh) => {
       if (kwh === null || !d) return;
@@ -171,8 +187,14 @@
     const istante = (d) => Date.UTC(d.a, d.mese - 1, d.g, d.h, d.min);
     let formato;
     const colValori = testa.map((_, i) => i).filter((i) => i !== iId && i !== iData && i !== iOra && (testa[i] !== "" || corpo.some((r) => r[i])));
+    if (!decimalePunto) {
+      const unaColonna = iId >= 0 && iData >= 0 && iVal >= 0;
+      const p = puntoDecimale(corpo.flatMap((r) => (unaColonna ? [r[iVal]] : colValori.map((i) => r[i]))));
+      decimalePunto = p === true;
+      if (p === null) avvisi.push(`${nome ? `${nome}: ` : ""}i numeri come «1.234» sono letti come 1234; se sono decimali usa la virgola.`);
+    }
     const giornaliero = iData >= 0 && iOra < 0 && (colValori.length === 24 || colValori.length === 96)
-      && (iId >= 0 || (daNome && colValori.every((i) => COL_ORARIA.test(tab[0][i]))));
+      && (iId >= 0 || colValori.every((i) => COL_ORARIA.test(tab[0][i])));
     if (iId >= 0 && iData >= 0 && iVal >= 0) {
       formato = "lungo";
       let prec = null;
@@ -185,7 +207,7 @@
       }
     } else if (giornaliero) {
       formato = "giorno";
-      const min1 = colValori.length === 24 ? 60 : 15, unico = iId < 0 ? usaNome() : null;
+      const min1 = colValori.length === 24 ? 60 : 15, unico = iId < 0 ? (daNome ? usaNome() : "curva") : null;
       passi.set(min1, 1);
       for (const r of corpo) {
         const d = dataOra(r[iData]);
@@ -222,7 +244,9 @@
       // e una o due ore possono finire nell'anno accanto: non bastano per dire che la curva copre quell'anno
       if (x.anni.size > 1) for (const [a, n] of x.anni) if (n <= 8) x.anni.delete(a);
     }
-    return { letti, alias, passi, formato };
+    if (daNome && letti.has(daNome.id) && !RE_POD.test(nome) && (formato === "giorno" || formato === "orario"))
+      avvisi.push(`${nome}: nel nome non c'è il POD, la curva si chiama «${daNome.id}». Rinomina il file con il POD o con l'id dell'edificio.`);
+    return { letti, alias, passi, formato, avvisi };
   }
 
   function leggiCurve(testo, opz = {}) {
@@ -235,6 +259,7 @@
       try { u = leggiUnFile(f.testo, f); }
       catch (e) { throw file.length > 1 ? new Error(`${f.nome || "file"}: ${e.message}`) : e; }
       formati.push(u.formato);
+      avvisi.push(...u.avvisi);
       u.alias.forEach((v, id) => alias.set(id, [...new Set([...(alias.get(id) || []), ...v])]));
       u.passi.forEach((n, m) => passi.set(m, (passi.get(m) || 0) + n));
       for (const [id, x] of u.letti) {
@@ -244,7 +269,7 @@
         x.anni.forEach((n, a) => y.anni.set(a, n));
       }
     }
-    if (ripetute) avvisi.push(`Lo stesso POD o edificio è in più file: ${ripetute} ore ripetute contate una volta sola.`);
+    if (ripetute) avvisi.push(`Lo stesso POD o edificio è in più file: ${String(ripetute).replace(/\B(?=(\d{3})+$)/g, ".")} ore ripetute contate una volta sola.`);
     const passoMinuti = [...passi.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 60;
     if (![15, 30, 60].includes(passoMinuti)) avvisi.push(`passo dei dati di ${passoMinuti} minuti: le ore si ottengono sommando`);
     const serie = new Map(), copertura = new Map(), anni = new Set();
@@ -429,7 +454,7 @@
   }
 
   const API = { ORE, PREDEFINITI, TIPI, ACCESSORI_HA, ACCUMULO_HA_MWH, PESI, NOMI_CLASSI, slot, slotDaUtc, scartoRoma, meseDiSlot, dataOra,
-    numero, idDaNome, leggiCurve, collegaCurve, totale, somma, riepilogoCurva, produzionePerKwp, simula, dimensiona, impianti, distanzaM, classeTerreno,
+    numero, puntoDecimale, idDaNome, leggiCurve, collegaCurve, totale, somma, riepilogoCurva, produzionePerKwp, simula, dimensiona, impianti, distanzaM, classeTerreno,
     punteggioTerreno, fabbisognoTerreni, bisestile };
   radice.EUGENIO_CER_FV = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
