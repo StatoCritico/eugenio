@@ -188,7 +188,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <section class="mappa-area" aria-label="Edificio in 3D">
     <p class="gruppo-servizio">Edifici</p>
     <h1>Obblighi di legge</h1>
-    <p class="sotto">Scegli l'edificio: potenza minima di rinnovabili (D.Lgs. 199/2021, Allegato III), rapporto di forma S/V, zona climatica del comune (DPR 412/93) e limite di H'T per le nuove costruzioni (DM 26/6/2015 aggiornato). Trova l'edificio sulla mappa (indirizzo, foglio e particella o clic), poi «Genera il 3D», come in <a href="modelli3d.html">Modelli 3D</a>.</p>
+    <p class="sotto">Scegli l'edificio: potenza minima e quote di rinnovabili (D.Lgs. 199/2021 e regole di Emilia-Romagna e Lombardia), rapporto di forma S/V, zona climatica del comune (DPR 412/93) e limite di H'T per le nuove costruzioni (DM 26/6/2015 aggiornato). Trova l'edificio sulla mappa (indirizzo, foglio e particella o clic), poi «Genera il 3D», come in <a href="modelli3d.html">Modelli 3D</a>.</p>
     <div class="mappa mappa-gl" id="mappa3d" role="region" aria-label="Mappa degli edifici"></div>
     <div class="comandi-edificio" id="comandi-edificio">
       <button class="bottone" id="genera-3d" type="button" disabled>Genera il 3D</button>
@@ -395,17 +395,39 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <h2><span class="n">5</span>Obblighi di legge</h2>
       <p class="aiuto">Potenza minima degli impianti a fonti rinnovabili sopra o dentro l'edificio (<a
         href="https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2021-11-08;199!vig=">D.Lgs. 199/2021</a>,
-        art. 26 e Allegato III) e rapporto di forma S/V con la zona climatica del comune (DPR 412/93, Allegato A) per il
+        art. 26 e Allegato III) e quote dei consumi da coprire. Le regole dipendono dalla data in cui si chiede il titolo
+        edilizio e dalla Regione, che può chiedere di più: EuGEnio conosce quelle dell'Emilia-Romagna (titoli dal 29/7/2022) e
+        della Lombardia (dal 3/6/2026) e mostra sempre anche il minimo nazionale; altrove c'è solo quello, con un avviso. Poi
+        il rapporto di forma S/V con la zona climatica del comune (DPR 412/93, Allegato A) per il
         limite di H'T del DM 26/6/2015 aggiornato dal DM 28/10/2025: Tabella 10 per le nuove costruzioni, Tabella 11 per le
         ristrutturazioni importanti di primo livello (dipende dalla quota di superfici vetrate: se non la scrivi, EuGEnio la
         stima dall'uso dell'edificio).</p>
       <div class="riga-campi">
         <label>Intervento <select id="intervento-199" data-collegamento="intervento">
           <option value="nuovo">nuova costruzione</option>
+          <option value="demolizione">demolizione e ricostruzione</option>
+          <option value="rilevante">ristrutturazione rilevante (oltre 1.000 m² utili, tutto l'involucro)</option>
           <option value="primo" selected>ristrutturazione importante di primo livello</option>
           <option value="secondo">ristrutturazione importante di secondo livello</option>
-          <option value="impianto">ristrutturazione dell'impianto termico</option></select></label>
+          <option value="impianto">ristrutturazione dell'impianto termico</option>
+          <option value="ampliamento">ampliamento o recupero di volumi</option>
+          <option value="generatore">sola sostituzione del generatore o manutenzione</option></select></label>
+        <label>Titolo edilizio chiesto il <input id="data-titolo" type="date" min="2012-05-31" data-collegamento="titolo"></label>
         <label class="casella"><input id="pubblico-199" type="checkbox" data-collegamento="pubblico"> edificio pubblico</label>
+        <label id="campo-uso-lombardo" hidden>Uso particolare (Lombardia, dal 2027) <select id="uso-lombardo" data-collegamento="uso_lombardo">
+          <option value="">nessuno di questi</option>
+          <option value="vendita">grande struttura di vendita</option>
+          <option value="logistica">logistica o deposito fino a 3 ettari</option>
+          <option value="logistica_grande">logistica o deposito oltre 3 ettari</option>
+          <option value="centro_dati">centro dati</option></select></label>
+        <label id="campo-ampliamento" hidden>Superficie in pianta della parte ampliata (m²) <input id="superficie-ampliata" type="number" min="0" step="1"
+          data-collegamento="ampliata"></label>
+        <span class="riga-campi" id="campo-alloggi" hidden>
+          <label>Alloggi (n.) <input id="alloggi" type="number" min="0" step="1" data-collegamento="alloggi"></label>
+          <label>oppure, se non residenziale, superficie climatizzata (m²) <input id="superficie-climatizzata" type="number" min="0" step="1"
+            data-collegamento="climatizzata"></label></span>
+        <label>Millesimi dell'unità (facoltativi) <input id="millesimi" type="number" min="0.01" max="1000" step="any" placeholder="intero edificio"
+          data-collegamento="millesimi"></label>
         <label>Superfici vetrate (% dell'involucro, prima dell'intervento) <input id="quota-vetrata" type="number" min="0"
           max="100" step="0.5" placeholder="stima"></label>
       </div>
@@ -541,6 +563,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="lib/maplibre-gl/maplibre-gl.js?v=20261225e"></script>
 <script src="lib/pmtiles/pmtiles.js?v=20261225e"></script>
 <script src="edifici_calcoli.js?v=20261225e"></script>
+<script src="obbligo_fer.js?v=20261225e"></script>
 <script src="minimappa.js?v=20261225e"></script>
 <script src="confini_gl.js?v=20261225e"></script>
 <script src="esporta_mappa.js?v=20261225e"></script>

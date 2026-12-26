@@ -270,7 +270,6 @@ const libero = sud([]), ombreggiato = sud(vic);
 const unito = Array.from(E.uniscio(new Float32Array(72).fill(1), Array.from({ length: 36 }, (_, k) => (k === 9 ? 10 : 0))));
 console.log(JSON.stringify({ esposta, comune: E.indicatori(corpi).pareti_esposte, libero: libero.kwh_m2, ombra: ombreggiato.kwh_m2,
   perdita: ombreggiato.perdita, unito18: unito[18], unito0: unito[0],
-  p1: E.obbligoFer(400, { intervento: "primo" }), p2: E.obbligoFer(400, { intervento: "nuovo", pubblico: true }),
   ht: E.htMassimo("E", 0.55), ht2: E.htMassimo("A", 0.8), htx: E.htMassimo("Z", 0.5),
   cl: E.priorita([{ id: 1, kwh_m2: 200, costo_m2: 30 }, { id: 2, kwh_m2: 100, costo_m2: 10 }, { id: 3, kwh_m2: 150 }]).map((x) => [x.id, x.posto]) }));
 '''
@@ -279,9 +278,7 @@ console.log(JSON.stringify({ esposta, comune: E.indicatori(corpi).pareti_esposte
     assert d["esposta"] == pytest.approx(d["comune"])            # stesse pareti esposte degli indicatori (§ 7)
     assert d["ombra"] < d["libero"] and d["perdita"] > 5          # l'edificio alto a sud fa ombra sulla facciata sud
     assert d["unito18"] == pytest.approx(10) and d["unito0"] == pytest.approx(1)
-    # D.Lgs. 199/2021, Allegato III, sez. B, punti 3 e 5
-    assert d["p1"]["kw"] == pytest.approx(10) and d["p1"]["k"] == 0.025 and d["p1"]["quota_totale"] == 40
-    assert d["p2"]["kw"] == pytest.approx(22) and d["p2"]["quota_acs"] == 65 and d["p2"]["quota_totale"] == 65
+    # obbligo delle rinnovabili (D.Lgs. 199/2021, Regioni): tests/test_obbligo_fer.py
     # DM 26/6/2015 come modificato dal DM 28/10/2025, Tabella 10
     assert d["ht"] == {"valore": 0.55, "fascia": "0,4 ≤ S/V < 0,7"} and d["ht2"]["valore"] == 0.58 and d["htx"] is None
     assert d["cl"] == [[1, 1], [3, 2], [2, 3]]

@@ -158,3 +158,67 @@ def test_testi_della_pagina():
     assert "I file restano nel tuo browser" not in s and "passano dal nostro server" in s and "non li salva" in s
     assert re.search(r'<input id="file-curve" type="file" multiple', s)
     assert "ERA5/Copernicus corretto verso ICON" not in (SITO / "fv_cer.js").read_text(encoding="utf-8")
+
+
+def test_pagina_cer_con_i_file_della_skill_e_clima_con_buchi(file_skill, tmp_path):
+    """La pagina vera (senza ?prova=1): tre file dello stesso POD, l'.xlsx convertito dal server, clima con ore nulle; GSE finto."""
+    import functools
+    import threading
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    pw = pytest.importorskip("playwright.sync_api")
+
+    class Muto(SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    clima = node("const c = E.climaSintetico(2025, 44.06, 12.57); console.log(JSON.stringify(c));")
+    da = 301 * 24 + 10
+    for k in ("ghi", "dhi", "t"):
+        clima[k][da:da + 100] = [None] * 100
+    clima.update(sintetico=False, comune="Rimini", anno=2025, ore_mancanti=100, avviso=None)
+    edifici = tmp_path / "edifici.csv"
+    edifici.write_text(f"id;pod;denominazione;lat;lon\nS1;{POD};Scuola;44.06;12.57\n", encoding="utf-8")
+    convertiti = []
+
+    def api(r):
+        u = r.request.url
+        if "/clima-orario/" in u:
+            return r.fulfill(json=clima)
+        if "/api/converti" in u:
+            convertiti.append(u)
+            return r.fulfill(json={"formato": "xlsx", "fogli": ["Orario", "Riepilogo"], "foglio_usato": "Orario", "csv": (file_skill / "convertito.csv").read_text(encoding="utf-8")})
+        return r.fulfill(status=404, json={"detail": "assente"})
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Muto, directory=str(SITO)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with pw.sync_playwright() as p:
+            try:
+                b = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
+            except Exception as e:  # noqa: BLE001
+                pytest.skip(f"Chromium non disponibile: {e}")
+            pg = b.new_context(viewport={"width": 1366, "height": 900}).new_page()
+            errori = []
+            pg.on("pageerror", lambda e: errori.append(str(e)))
+            pg.route("**/api/**", api)
+            pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/fv-cer.html")
+            pg.wait_for_function("window.EUGENIO_CER_FV_PAGINA", timeout=20000)
+            pg.evaluate("""() => { const g = window.EUGENIO_RETE.gse; g.areaNelPunto = async () => ({ COD_AC: 'AC001E00001', RAG_SOC: 'prova' });
+              g.aree = async () => ({ type: 'FeatureCollection', features: [] }); }""")
+            pg.set_input_files("#file-edifici", str(edifici))
+            pg.set_input_files("#file-curve", [str(file_skill / f"SEDE1_{POD}{x}") for x in (".csv", "_15min.csv", ".xlsx")])
+            pg.click("#carica")
+            pg.wait_for_function("!document.querySelector('#calcola').disabled", timeout=30000)
+            t = pg.inner_text("#messaggio-edifici")
+            assert "1 edifici, 1 con la curva di carico" in t and "contate una volta sola" in t and len(convertiti) == 1
+            pg.click("#calcola")
+            pg.wait_for_function("window.EUGENIO_CER_FV_PAGINA.st.calcolato && !document.querySelector('#calcola').disabled", timeout=60000)
+            c = pg.evaluate("""(() => { const c = window.EUGENIO_CER_FV_PAGINA.st.cabine[0], m = Array(12).fill(0);
+              c.pKwp.forEach((x, s) => { m[window.EUGENIO_CER_FV.meseDiSlot(s)] += x; }); return { m, kwh: c.curva.kwh, P: c.ris.P, e: c.errore }; })()""")
+            assert not c["e"] and c["kwh"] == pytest.approx(ATTESO) and c["P"] > 0 and min(c["m"]) > 20
+            assert "Rimini 2025 (100 ore senza dati" in pg.inner_text("#elenco-cabine")
+            if os.environ.get("EUGENIO_SCHERMATE"):
+                pg.locator("#passo-edifici").screenshot(path=os.environ["EUGENIO_SCHERMATE"] + "/cer1.png")
+                pg.locator("#elenco-cabine").screenshot(path=os.environ["EUGENIO_SCHERMATE"] + "/cer2.png")
+            assert not errori, errori
+            b.close()
+    finally:
+        srv.shutdown()
