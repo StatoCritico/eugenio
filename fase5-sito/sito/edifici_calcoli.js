@@ -316,7 +316,28 @@
     const n = h.length, f = ((azimut % 360) + 360) % 360 / 360 * n, i = Math.floor(f) % n, j = (i + 1) % n, t = f - Math.floor(f);
     return h[i] * (1 - t) + h[j] * t;
   }
-  const svf = (h) => h.reduce((s, a) => s + Math.cos(a * GRAD) ** 2, 0) / h.length;
+  const svf = (h) => h.reduce((s, a) => s + Math.cos(a * GRAD) ** 2, 0) / h.length;      // solo per un piano orizzontale
+  // altezza sull'orizzonte sotto cui il sole sta dietro un piano inclinato, nella direzione az
+  function dietroIlPiano(az, inclinazione, orient) {
+    const A = Math.sin(inclinazione * GRAD) * Math.cos((az - orient) * GRAD), B = Math.cos(inclinazione * GRAD);
+    if (A >= -1e-12) return 0;
+    return B < 1e-9 ? 90 : Math.atan(-A / B) / GRAD;
+  }
+  // (26/12/2026) cielo isotropo visto da un piano inclinato con l'orizzonte h, rispetto allo stesso piano senza ostacoli
+  // (0–1; 1 = libero, anche in facciata). Per una direzione az il contributo del cielo sopra l'altezza a è
+  // ∫ cos(incidenza)·cos(a) da = A(a/2 + sen2a/4) + B sen²a/2. Prima le facciate usavano la formula del piano orizzontale:
+  // con una casa di pari altezza a 5 m davanti il cielo risultava il 78 % invece del 41 %
+  function cieloVisto(h, inclinazione, orient) {
+    if (!h || !h.length) return 1;
+    const n = h.length, B = Math.cos(inclinazione * GRAD);
+    let libero = 0, visto = 0;
+    for (let k = 0; k < n; k++) {
+      const az = k * 360 / n, A = Math.sin(inclinazione * GRAD) * Math.cos((az - orient) * GRAD), a0 = dietroIlPiano(az, inclinazione, orient);
+      const F = (a) => A * (a / 2 + Math.sin(2 * a) / 4) + B * Math.sin(a) ** 2 / 2, su = F(Math.PI / 2);
+      libero += Math.max(0, su - F(a0 * GRAD)); visto += Math.max(0, su - F(Math.max(a0, Math.min(90, h[k])) * GRAD));
+    }
+    return libero > 0 ? Math.min(1, visto / libero) : 1;
+  }
 
   // ------------------------------------------------------------------ fotovoltaico
   // Trasposizione sul piano (W/m²). Dal 05/11/2026 il modello predefinito è **Perez** (Perez, Ineichen, Seals, Michalsky,
@@ -473,7 +494,7 @@
   // con le ombre del loro orizzonte (vicino + lontano). clima come per producibilita.
   function irraggiamentoFacciate(clima, lat, lon, parti, orizzonti, { modello = "perez" } = {}) {
     const t0 = Date.parse(clima.inizio), n = clima.ghi.length;
-    const out = parti.map((p, k) => ({ annuo: 0, libero: 0, mensile: new Array(12).fill(0), svf: orizzonti[k] ? svf(orizzonti[k]) : 1 }));
+    const out = parti.map((p, k) => ({ annuo: 0, libero: 0, mensile: new Array(12).fill(0), svf: orizzonti[k] ? cieloVisto(orizzonti[k], 90, p.azimut) : 1 }));
     for (let i = 0; i < n; i++) {
       const ghi = clima.ghi[i];
       if (!(ghi > 0)) continue;
@@ -483,8 +504,7 @@
       const mese = d.getUTCMonth();
       parti.forEach((p, k) => {
         const h = orizzonti[k], visto = !h || s.altezza > altezzaOrizzonte(h, s.azimut);
-        // fattore di vista del cielo di una parete verticale: metà cielo, ridotto dagli ostacoli del suo lato
-        const fc = h ? Math.min(1, out[k].svf * 2) : 1;
+        const fc = out[k].svf;           // cielo visto dalla parete, rispetto alla parete libera (cieloVisto)
         const g = trasponi(ghi, dhi, s, 90, p.azimut, { fattoreCielo: fc, beam: visto, modello }).poa / 1000;
         const g0 = trasponi(ghi, dhi, s, 90, p.azimut, { modello }).poa / 1000;
         out[k].annuo += g; out[k].libero += g0; out[k].mensile[mese] += g;
@@ -500,7 +520,7 @@
       x.area += p.area; x.kwh += irr[k].annuo * p.area; x.libero += irr[k].libero * p.area;
       x.estate += (m[5] + m[6] + m[7]) * p.area; x.inverno += (m[11] + m[0] + m[1]) * p.area;
       // analisi 9 (05/11/2026): cielo visibile dalla facciata, 0–1 (1 = nessun ostacolo davanti), media sull'area
-      x.cielo += Math.min(1, 2 * (irr[k].svf ?? 0.5)) * p.area;
+      x.cielo += (irr[k].svf ?? 1) * p.area;
     });
     for (const x of Object.values(r)) {
       x.kwh_m2 = x.area ? x.kwh / x.area : 0; x.perdita = x.libero ? 100 * (1 - x.kwh / x.libero) : 0;
@@ -937,7 +957,7 @@
   const API = { INTERPIANI, CORTILE_MIN_M2, cortiliDi, faldeStimate, rettangoloTetto, IPOTESI_TETTO, USI_TETTO_PIANO, comuneDelNord, zonaAltimetrica, motivoTettoPiano, tettoIpotizzato, tettoScelto, tettoDistanza, RAPPORTO_PADIGLIONE, UN_PIANO, SOVRALZO, NETTA_SU_LORDA, SETTORI, FACOLTATIVE, ETICHETTE, numero, norm, colonnaFacoltativa,
     mappaFacoltative, leggiFacoltative, usoDa, stimaPiani, scegli, superfici, area, centroide, lati, chiudi, indicatori, dividi,
     areaCorpo, dentroCorpo, latiCorpo, anelliOrientati,
-    inviluppo, dentro, rettangoloMinimo, proiezione, sole, ombra, orizzonte, altezzaOrizzonte, svf, trasponi, producibilita,
+    inviluppo, dentro, rettangoloMinimo, proiezione, sole, ombra, orizzonte, altezzaOrizzonte, svf, cieloVisto, dietroIlPiano, trasponi, producibilita,
     climaSintetico, firma, altezzaMedia, uniscio, partiFacciate, irraggiamentoFacciate, riepilogoFacciate, QUOTE_199, obbligoFer,
     HT_TAB10, htMassimo, HT_TAB11, HT_TAB11_QUOTE, htMassimoPrimoLivello, FINESTRE_SU_PARETI, quotaVetrataStimata, DA_VISURA,
     daVisura, mappaVisura, leggiVisura, perez, massaAria, posaDaSagoma, PESI_PRIORITA, priorita };

@@ -1,7 +1,7 @@
 "use strict";
 // Vista 3D con three.js dentro MapLibre (10/12/2026, decisione di Paolo: supera «Modelli 3D resta com'è» del 30/11 e
-// «tetti tutti piani» del 09/11 c). Solo Territorio › Modelli 3D (modelli3d.html, <main data-vista3d="three">): le pagine
-// di Edificio e Fotovoltaico non caricano questo file e restano con le estrusioni di MapLibre.
+// «tetti tutti piani» del 09/11 c). Territorio › Modelli 3D e, dal 26/12/2026, le pagine del Fotovoltaico su ombre, irradiazione
+// e producibilità (<main data-vista3d="three">): quelle di Edificio non caricano questo file e restano con le estrusioni.
 //
 // Cosa fa:
 //  - un livello «custom» di MapLibre (id «vista3d») disegna con three.js (lib/three/, MIT) l'edificio scelto e i vicini
@@ -657,6 +657,7 @@ float retino(vec2 fw) {
     if (S.mesh) { S.scena.remove(S.mesh); S.mesh.geometry.dispose(); S.mesh = null; }
     if (S.suolo) { S.scena.remove(S.suolo); S.suolo.geometry.dispose(); S.suolo = null; }
     if (S.linee) { S.scena.remove(S.linee); S.linee.geometry.dispose(); S.linee = null; }
+    if (S.sopra) { S.scena.remove(S.sopra); S.sopra.geometry.dispose(); S.sopra = null; }
     S.disegnati = []; S.edifici = [];
     if (!st.in3d || !st.proj || !(st.corpi.length || st.vicini.length)) { verifica(); return; }
     S.terreno = !!(S.mappa.getTerrain && S.mappa.getTerrain());
@@ -691,6 +692,7 @@ float retino(vec2 fw) {
       S.linee.frustumCulled = false;
       S.scena.add(S.linee);
     }
+    poligoniSopra(g.corpi, qz);
     // mappa piatta: ombre anche a terra (sul terreno 3D restano quelle di ombre(), disegnate da MapLibre)
     if (!S.terreno) {
       const R = S.raggio + 80, piano = new T.Mesh(new T.PlaneGeometry(2 * R, 2 * R), new T.ShadowMaterial({ opacity: 0.32, side: T.DoubleSide }));
@@ -709,6 +711,28 @@ float retino(vec2 fw) {
     verifica(true);
     S.mappa.triggerRepaint();
   }
+  // (26/12/2026) poligoni sopra i tetti chiesti dalla pagina (api.sovrapposti: aree dei moduli, tetti colorati per irradiazione):
+  // [{ corpo, pts: [[x, y, z sul piede]], colore, bordo }]. Colori pieni, senza luce né ombre: si leggono con la legenda
+  function poligoniSopra(corpi, qz) {
+    const T = S.T, l = typeof S.api.sovrapposti === "function" ? S.api.sovrapposti() : null;
+    if (!l || !l.length) return;
+    const pr = S.api.stato.proj, { ox, oy, s } = S.modello, P = [], C = [], Q = [];
+    const xy = (p) => { const [lon, lat] = pr.indietro(p); return [((lon + 180) / 360 - ox) / s, ((180 - 180 / Math.PI * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / 360 - oy) / s]; };
+    for (const o of l) {
+      const ib = corpi.findIndex((x) => x.c.id === o.corpo), pts = aperto(o.pts), col = lineare(o.colore);
+      if (ib < 0 || pts.length < 3) continue;
+      const g = pts.map(xy);
+      let tri;
+      try { tri = T.ShapeUtils.triangulateShape(g.map((q) => new T.Vector2(q[0], q[1])), []); } catch { tri = []; }
+      for (const t of tri) for (const j of t) { P.push(g[j][0], g[j][1], pts[j][2] + qz[ib]); C.push(...col); Q.push(ib); }
+    }
+    if (!P.length) return;
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("color", new T.Float32BufferAttribute(C, 3));
+    S.sopra = new T.Mesh(geo, S.materialeSopra || (S.materialeSopra = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })));
+    S.sopra.frustumCulled = false; S.sopraDi = { corpi: Q, z: P.filter((_, i) => i % 3 === 2).map((z, i) => z - qz[Q[i]]) };
+    S.scena.add(S.sopra);
+  }
   // quote dei piedi rifatte quando arrivano le tessere del terreno
   function aggiornaQuote() {
     if (!S.mesh || !S.terreno) return;
@@ -722,6 +746,11 @@ float retino(vec2 fw) {
       const lp = S.linee.geometry.attributes.position;
       for (let i = 0; i < S.lzRel.length; i++) lp.array[3 * i + 2] = S.lzRel[i] + qz[S.lCorpo[i]];
       lp.needsUpdate = true;
+    }
+    if (S.sopra) {
+      const sp = S.sopra.geometry.attributes.position;
+      S.sopraDi.z.forEach((z, i) => { sp.array[3 * i + 2] = z + qz[S.sopraDi.corpi[i]]; });
+      sp.needsUpdate = true;
     }
     S.renderer.shadowMap.needsUpdate = true;
     S.mappa.triggerRepaint();
@@ -792,7 +821,8 @@ float retino(vec2 fw) {
     return { pronto: !!S.renderer, attiva: S.attiva, errore: S.errore, corpi: S.conteggi.corpi, finestre: S.finestre,
       contorni: S.linee ? S.linee.geometry.attributes.position.count / 2 : 0, conFalde: S.conteggi.conFalde || 0,
       nFinestre: S.conteggi.finestre, conFinestre: S.conteggi.con.slice(), senzaFinestre: S.conteggi.senza.slice(),
-      sole: { ...S.sole }, notte: notte(S.sole.altezza), terreno: S.terreno, disegnati: S.disegnati.length };
+      sole: { ...S.sole }, notte: notte(S.sole.altezza), terreno: S.terreno, disegnati: S.disegnati.length,
+      sopra: S.sopra ? S.sopra.geometry.attributes.position.count / 3 : 0 };
   }
   window.EUGENIO_VISTA3D = { impostaSole, collega, aggiorna, nascosti, info, verifica, carica,
     _calcoli: { pianiDi, senzaFinestre, faldeDi, coperti, notte, piano } };
