@@ -829,7 +829,7 @@ def _vendita(K, inn: str, rn: str, n: str) -> str:
     ge = f"((1+d_inflazione/100)*(1+N(d_crescita_prezzo_immessa)/100))^({n}-1)"
     ii, en = f"(1+d_inflazione/100)^({n}-1)", f"{inn}/1000"
     pmg = f"{K('pmg')}*d_pmg*{ii}*MIN({en},1500)"
-    rid = f"(IF({K('mz')}=1,{pmg},MAX({en}*{K('pz1')}*{ge},IF({K('pmg')}=1,{pmg}+{K('pz1')}*{ge}*MAX(0,{en}-1500),0)))-IF({inn}>0,{K('crid')},0))"
+    rid = f"(IF({K('mz')}=1,{pmg},MAX({en}*{K('pz1')}*{ge},IF({K('pmg')}=1,{pmg}+{K('pz1')}*{ge}*MAX(0,{en}-1500),0)))-IF({inn}>0.001,{K('crid')},0))"
     cei, oe = f"{en}*{K('pz1')}*{ge}", f"IF({K('sct')}>0,{K('oe')}*{rn}/MAX(0.000001,{K('sct')}-{'-'.join(K(c) for c in ('ad1', 'ad2', 'ad3', 'as1', 'as2', 'as3'))})*{K('gp')}^({n}-1),0)"
     ssp = f"MIN({oe},{cei})+{K('cusf')}*MIN({inn},{rn})/1000+IF(d_ssp_liquida<>\"no\",MAX(0,{cei}-{oe}),0)-IF({K('kw')}<=3,0,IF({K('kw')}<=20,30,30+{K('kw')}-20))"
     ferx = f"{en}*({K('fn')}*a_ferx*a_ferx_riduzione+IF({K('mz')}=1,0,(1-{K('fn')})*{K('pz1')}*{ge}))"
@@ -852,7 +852,7 @@ def _tabella_casi(p: Pagina, elenco, righe, riga_di, riga_casi, ranni, fa0):
             cond = lambda peso: (f"IF(a_scenario<>\"cer\",0,IF(a_curva_membri=1,SUMPRODUCT((({I})<{MEM})*({I})*{peso}+(({I})>={MEM})*{MEM}*{peso}),"
                                  f"SUMPRODUCT(({I})*{peso})*d_quota_condivisa/100))")
             x.update(si=f"SUMPRODUCT({I})", v1=f"SUMPRODUCT(({I})*{PZ})/1000", m1=f"IF(a_scenario=\"mercato\",SUMPRODUCT(({I})*{PMK}),0)", oe=f"IF(a_scenario=\"ssp\",SUMPRODUCT(({prel})*{PUN})/1000,0)",
-                     ic=cond("1"), tv=cond(f"(({PV}<{gap})*{PV}+({PV}>={gap})*{gap})") + "/1000", vp=cond(PZ) + "/1000", mz=f"IF(SUMPRODUCT((({I})>0)*{R('pzm')})>0,1,0)")
+                     ic=cond("1"), tv=cond(f"(({PV}<{gap})*{PV}+({PV}>={gap})*{gap})") + "/1000", vp=cond(PZ) + "/1000", mz=f"IF(SUMPRODUCT((({I})>0.000001)*{R('pzm')})>0,1,0)")
         picco = lambda cons, prel: f"IF(d_taglio_picchi=\"si\",MAX(0,SUMPRODUCT(MAX({cons}))-SUMPRODUCT(MAX({prel}))),0)"
         costo_fv = f"{K('kw')}*{_costo(K('kw'))}+a_costi_una_tantum+N(d_costo_copertura_m2)*{K('kw')}*a_superficie_moduli"
         div = "IF(a_cop_scaldacqua>0,N(d_costo_diverter),0)"

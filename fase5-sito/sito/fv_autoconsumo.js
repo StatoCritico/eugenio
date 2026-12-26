@@ -98,8 +98,18 @@
         document.documentElement.dataset.fvPronto = String(++giri);
       }, 60);
     }
+    passaRisultati();
     lato(); scheda();
     if (!st.ris) document.documentElement.dataset.fvPronto = String(++giri);
+  }
+  // cifre per «Obbligo di rinnovabili» e «Dati per le certificazioni ambientali» (stessa scheda del browser); mai i consumi
+  function passaRisultati() {
+    try {
+      const a = st.ris && st.ris.anno, e = (st.ris && st.ris.economia) || {}, n = (x) => (Number.isFinite(x) ? x : null);
+      if (!a) { sessionStorage.removeItem("eugenio-fv-risultati"); return; }
+      sessionStorage.setItem("eugenio-fv-risultati", JSON.stringify({ versione: 1, kwp: ["potenza_kwp", "potenza_kwp_2", "potenza_kwp_3"].reduce((s, k) => s + (+valore(k) || 0), 0), van: n(e.van), tir: n(e.tir), pbt: n(e.pbt),
+        lcoe: n(e.lcoe), produzione: n(a.produzione), autoconsumo: n(a.autoconsumo), consumo: null }));
+    } catch (x) { /* memoria del browser non disponibile: i numeri si scrivono a mano */ }
   }
   let giri = 0;
   const scheda = () => { if (schede.scelta === "risultati") disegnaRisultati(); if (schede.scelta === "sintesi") sintesi(); };

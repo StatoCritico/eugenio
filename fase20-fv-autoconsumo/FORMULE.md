@@ -117,7 +117,7 @@ con −0,37 %/°C e NOCT 45 (moduli precedenti) si ritrova PVGIS «crystSi» a m
 Pac  = [potenza_ac] ;  vuoto → kWp totali/[dc_ac]
 Ks   = min(1; (1 − [perdite]/100)/([rendimento_inverter]/100))     il rendimento dell'inverter è già dentro il 14 %: si toglie qui e si rimette sotto
 Pin  = Ks·Σk Pdc_k ;  x = 100·Pin·[rendimento_inverter]/100/Pac       carico %
-rel(x) = [curva_inverter] interpolata in modo lineare; sotto il primo punto vale il primo, sopra l'ultimo l'ultimo
+rel(x) = [curva_inverter] interpolata in modo lineare; sotto il primo punto vale il primo, sopra l'ultimo l'ultimo  (la curva di partenza ha media 100 con i pesi europei)
 Pu   = 0 se x < [soglia_avvio] ;  altrimenti Pin·[rendimento_inverter]/100·rel(x)/100
 Pinv = min(Pu; Pac) ;  Tinv = Pu − Pinv                                 Tinv = energia tagliata dall'inverter
 kc   = 0 se [cavo_lunghezza] = 0 o [cavo_sezione] vuota ; trifase: 0,0225·L·Pac·1000/(S·400²) ; monofase: 2·0,0225·L·Pac·1000/(S·230²)     ([fornitura])
@@ -230,7 +230,7 @@ In(kWh) dal § E1; En = In/1000 (MWh); V1 = Σ I(m,f)·PZ(m,f)/1000; pz1 = V1/(�
 Indici: ii(n) = (1 + infl)^(n−1); ip(n) = ((1 + infl)(1 + `[crescita_prezzo]`))^(n−1); ie(n) = ((1 + infl)(1 + `[crescita_prezzo_immessa]`))^(n−1). kW = kWp totali.
 - **Ritiro dedicato** RID(n) = max(En·pz1·ie; PMG(n)·min(En; 1500) + pz1·ie·pos(En − 1500)) − Crid. PMG(n) = `[pmg]`·ii(n) se kW ≤ soglia, altrimenti il solo primo termine.
   Soglia = `[pmg_soglia]` (1.000 kW); **nello scenario cer** min(`[pmg_soglia]`; 100). `mancaPZ` → solo PMG(n)·min(En; 1500) (0 oltre la soglia), con avviso.
-  Crid = `[rid_corrispettivo]`; vuoto → 0 fino a 3 kW, altrimenti min(10000; 0,70·min(kW; 20) + 0,65·min(pos(kW − 20); 180) + 0,60·pos(kW − 200)). Con In = 0 anche Crid = 0.
+  Crid = `[rid_corrispettivo]`; vuoto → 0 fino a 3 kW, altrimenti min(10000; 0,70·min(kW; 20) + 0,65·min(pos(kW − 20); 180) + 0,60·pos(kW − 200)). Con In sotto 0,001 kWh (residui di arrotondamento) anche Crid = 0.
 - **Mercato** = Σf I(f)·`[prezzo_mercato_f]`·(In/ΣI)·ie(n). Manca F1 → errore.
 - **CER**: RID (con la soglia detta) + energia condivisa:
   TIP(m,f) = [min(tetto; base + pos(`[tip_soglia]` − PZ)) + zona]·(1 − Fc)·fn; base e tetto da `[tip_base]`, `[tip_tetto]`, vuoti → `[tab_tip]` (prima colonna con limite ≥ kW; oltre → 0);

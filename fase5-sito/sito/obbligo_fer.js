@@ -185,7 +185,7 @@
     const nuova = o.data >= "2026-08-03";
     if (naz && o.data < "2022-06-13") note.push(o.centroStorico ? "Zona A (centri storici): quote dimezzate dal D.Lgs. 28/2011, art. 11; la potenza no." : "Nelle zone A (centri storici) il D.Lgs. 28/2011, art. 11, dimezza le quote, non la potenza: qui non è applicato.");
     if (o.intervento === "demolizione") note.push(nuova
-      ? "Demolizione e ricostruzione contata come nuova costruzione (k = 0,05): lo scrivono il DM 26/6/2015 aggiornato, l'Emilia-Romagna e la Lombardia; l'Allegato III non la nomina."
+      ? "Demolizione e ricostruzione contata come nuova costruzione (k = 0,05): lo scrivono il DM 26/6/2015 aggiornato, l'Emilia-Romagna e la Lombardia; l'Allegato III non la nomina. Il DM e la DGR lombarda 6153/2026 sono stati letti su copie, non sulla Gazzetta e sul BURL."
       : o.data >= "2022-06-13" ? "Demolizione e ricostruzione: fino al 2/8/2026 la definizione nazionale la mette tra le ristrutturazioni rilevanti di edifici esistenti, quindi k = 0,025. È una nostra lettura." : "Demolizione e ricostruzione: ristrutturazione rilevante (D.Lgs. 28/2011, art. 2).");
     if (o.intervento === "primo" && naz && !nuova) note.push("Fino al 2/8/2026 lo Stato chiedeva le rinnovabili solo per nuove costruzioni e ristrutturazioni rilevanti: se l'edificio supera 1.000 m² utili e si rifà tutto l'involucro scegli «ristrutturazione rilevante».");
     if (o.intervento === "rilevante" && nuova) note.push("Dal 3/8/2026 l'Allegato III parla di ristrutturazioni importanti: per lo Stato quella rilevante è contata come primo livello.");

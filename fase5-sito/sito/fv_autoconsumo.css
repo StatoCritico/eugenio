@@ -1,4 +1,5 @@
 /* «Calcolo FV in autoconsumo» (fv-autoconsumo.html, 26/12/2026): solo ciò che manca in stile.css */
+.pagina-fv-autoconsumo #lato-luogo .mappa { margin-top: var(--s3); }
 .pagina-fv-autoconsumo .schede { position: sticky; top: var(--alto-testata, 0); z-index: 5; background: var(--foglio); }
 .pagina-fv-autoconsumo .schede [role="tab"] { padding: .5rem .4rem; font-size: var(--c-s); }
 .pagina-fv-autoconsumo [hidden] { display: none !important; }

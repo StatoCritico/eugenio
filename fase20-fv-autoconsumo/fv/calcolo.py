@@ -204,7 +204,7 @@ def economia(v, e, cicli, kwp, pac, B, extra=0.0, tasso=None, crescita=None, ter
         m = np.array([[np.nan if y is None else y for y in r_] for r_ in v[tab]], float).T.ravel()
         return np.where(np.isnan(m), np.nan if v[unico] is None else v[unico], m)
     pz, pun = prezzi("prezzi_zonali_mf", "prezzo_zonale"), prezzi("pun_mf", "pun")
-    manca = bool((np.isnan(pz) & (e["Im"] > 0)).any())
+    manca = bool((np.isnan(pz) & (e["Im"] > 1e-6)).any())
     pz1 = 0 if manca or e["I"] == 0 else np.nansum(np.nan_to_num(pz) * e["Im"]) / e["I"]
     P0 = potenza_minima(v) or 0
     fn = max(0, kwp - P0) / kwp if P0 > 0 and v["tipo_intervento"] in ("nuova_costruzione", "demolizione_ricostruzione") else 1
@@ -262,7 +262,7 @@ def economia(v, e, cicli, kwp, pac, B, extra=0.0, tasso=None, crescita=None, ter
     if terzo is not None:
         risp = terzo * ip * An / e["A"]
     pmg = v["pmg"] * ii if kwp <= soglia else 0 * ii
-    rid = np.where(In > 0, (pmg * np.minimum(En, 1500) if manca else np.maximum(En * pz1 * ie, np.where(pmg > 0, pmg * np.minimum(En, 1500) + pz1 * ie * pos(En - 1500), 0))) - crid, 0)
+    rid = np.where(In > 1e-3, (pmg * np.minimum(En, 1500) if manca else np.maximum(En * pz1 * ie, np.where(pmg > 0, pmg * np.minimum(En, 1500) + pz1 * ie * pos(En - 1500), 0))) - crid, 0)
     vend = rid
     if sc == "mercato":
         vend = ke * (pf(e["Im"]) @ np.array([v[f"prezzo_mercato_f{f}"] for f in (1, 2, 3)], float)) * qi * ie

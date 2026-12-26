@@ -256,8 +256,9 @@ def test_pagine_fase_b():
         assert vietato not in o.lower() and vietato not in js.lower()
     t = (QUI / "parti" / "testata.html").read_text(encoding="utf-8")
     assert re.search(r'href="ortofoto.html">Ortofoto</a>', t)     # 23/11/2026: non più sperimentale
-    for href in ("fv-irradiazione.html", "fv-pvgis.html", "fv-dlgs199.html"):     # (08/11/2026) in lavorazione
-        assert f'href="{href}"' not in t and f'data-pagina="{href}"' in t, href
+    for href in ("fv-irradiazione.html", "fv-dlgs199.html"):     # (27/12/2026) accessibili, sperimentali
+        assert t.count(f'href="{href}"') == 2 and f'data-pagina="{href}"' not in t, href
+    assert "fv-pvgis.html" not in t                              # ultimo passo di «Producibilità con le ombre»
 
 
 def test_calcoli_fase_b_con_node():
@@ -553,7 +554,7 @@ def test_pagine_blocco_3_senza_gme_ne_uni():
     t = (QUI / "parti" / "testata.html").read_text(encoding="utf-8")
     # (08/11/2026) Cambiamento climatico resta sperimentale e accessibile; le altre tre sono in lavorazione
     assert re.search(r'href="edificio-clima.html">Cambiamento climatico</a>', t)   # 23/11/2026: non più sperimentale
-    for href in ("cog-emissioni.html", "edificio-cer.html", "fv-leed.html"):
+    for href in ("cog-emissioni.html", "edificio-cer.html"):
         assert f'href="{href}"' not in t and t.count(f'<span class="voce-gme voce-corso" data-pagina="{href}"') == 2, href
     l = (QUI / "sito" / "fv-certificazioni.html").read_text(encoding="utf-8")     # (26/12/2026) al posto di fv-leed.html
     assert "non sono riprodotte" in l and "usgbc.org" in l
@@ -672,10 +673,11 @@ def test_etichette_brevi_nelle_tendine():
     # (06/12/2026) Clima e meteo › Atlante meteo dettagliato non sperimentale (Paolo, 09:52): restano 9
     # (20/12/2026) + Rinnovabili › Siti idroelettrici (sperimentale): 11
     # (24/12/2026) + Clima e meteo › Download anni tipo (sperimentale): 12
-    assert len(s) == pannello.count(">sperimentale<") == 12 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 6
+    # (27/12/2026) + sei voci di Fotovoltaico (sperimentali): 18; restano 8 voci in lavorazione
+    assert len(s) == pannello.count(">sperimentale<") == 18 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 6
     # (18/12/2026) + Rinnovabili › Opportunità idroelettriche (idro.html) in lavorazione: 15 voci, 17 triangoli
-    assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 14   # (18/12/2026) idro.html attiva
-    assert tendine.count('fill="#f5c400"') == 16 and tendine.count('stroke="#1a1a1a"') >= 17      # giallo con il bordo scuro
+    assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 8   # (18/12/2026) idro.html attiva
+    assert tendine.count('fill="#f5c400"') == 10 and tendine.count('stroke="#1a1a1a"') >= 11      # giallo con il bordo scuro
     css = (QUI / "sito" / "stile.css").read_text(encoding="utf-8")
     assert ".cantiere.breve" in css and ".cantiere .segnale" in css
     # «Costi energetici Sanità» senza etichetta (pagina validata)
@@ -817,9 +819,12 @@ def test_novita_versione_feed_e_menu():
 EDIFICI_SPERIMENTALI = ["edificio-obblighi.html", "edificio-geometria.html", "edificio-consumi.html"]   # (09/11/2026 f) riattivate, «S»
 PAGINE_IN_CORSO = ["edificio-fabbisogno.html",
                    "edificio-involucro.html", "edificio-impianti.html", "edificio-ecobonus.html", "edificio-conto-termico.html",
-                   "cog-emissioni.html", "fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-pvgis.html",
-                   "fv-dlgs199.html", "fv-leed.html", "edificio-cer.html",
+                   "cog-emissioni.html", "edificio-cer.html",
                    "fv-curve.html"]                                      # (24/11/2026) in attesa dell'accesso da persona giuridica
+# (27/12/2026) Fotovoltaico: tutte le voci accessibili e sperimentali, tranne quella con la licenza GME
+FOTOVOLTAICO = ["fv-vincoli.html", "fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-autoconsumo.html", "fv-dlgs199.html",
+                "fv-certificazioni.html"]
+RIMANDI = {"fv-pvgis.html": "fv-producibilita.html", "fv-leed.html": "fv-certificazioni.html"}   # vecchi indirizzi
 # voci in lavorazione la cui pagina non c'è ancora nel sito; quando la pagina arriva passa in PAGINE_IN_CORSO (o diventa
 # attiva). (18/12/2026) idro.html, «Opportunità idroelettriche», è arrivata ed è attiva come sperimentale
 VOCI_SENZA_PAGINA: list[str] = []
@@ -852,7 +857,12 @@ def test_menu_08_11_gruppi_e_voci_in_lavorazione(sito):
         assert len(re.findall(rf'href="{re.escape(p)}">[^<]*<span class="cantiere prova', t)) == 2, p
     # (18/12/2026) Comunità energetiche in Rinnovabili, prima di Opportunità idroelettriche; in Fotovoltaico la voce GME in fondo
     fv = gruppi["fotovoltaico"]["voci"]
-    assert [v["pagina"] for v in fv[-2:]] == ["fv-leed.html", "fv-mercato.html"] and fv[-1]["tipo"] == "gme"
+    assert [v["pagina"] for v in fv] == [*FOTOVOLTAICO, "fv-mercato.html"] and fv[-1]["tipo"] == "gme" and all(v["tipo"] == "" for v in fv[:-1])
+    for p in FOTOVOLTAICO:
+        assert len(re.findall(rf'href="{re.escape(p)}">[^<]*<span class="cantiere prova', t)) == 2, p
+    for vecchia, nuova in RIMANDI.items():
+        r = (QUI / "sito" / vecchia).read_text(encoding="utf-8")
+        assert vecchia not in t and "location.replace" in r and nuova in r and "avviso-lavorazione" not in r, vecchia
     rin = gruppi["rinnovabili"]["voci"]
     assert [v["pagina"] for v in rin[-3:]] == ["edificio-cer.html", "idro.html", "idro-siti.html"]   # (20/12/2026) + Siti idroelettrici
     assert [v["tipo"] for v in gruppi["cogenerazione"]["voci"]].count("corso") == 1
@@ -913,7 +923,8 @@ def test_stesso_gruppo_ed_etichetta_dal_menu(sito):
     # (17/11/2026) Cabine primarie; (24/11/2026) CER – Sviluppo impianti FV
     assert re.findall(r'href="([^"]+)"', blocco) == ["fv-cabine.html", "fv-cer.html", "edificio-cer.html", "idro.html", "idro-siti.html"]
     s = (sito / "fv-certificazioni.html").read_text(encoding="utf-8")   # (26/12/2026) l'elenco segue il menu quando la voce c'è
-    assert '<p class="gruppo-servizio">Fotovoltaico</p>' in s and '<ul class="stesso-gruppo">' in s
+    assert '<p class="gruppo-servizio">Fotovoltaico</p>' in s
+    assert re.findall(r'href="([^"]+)"', re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)) == FOTOVOLTAICO
     for p in ("edificio-geometria.html", "edificio-ecobonus.html", "edificio-conto-termico.html", "edificio-fabbisogno.html"):
         assert '<p class="gruppo-servizio">Edifici</p>' in (sito / p).read_text(encoding="utf-8"), p
     s = (sito / "lidar.html").read_text(encoding="utf-8")

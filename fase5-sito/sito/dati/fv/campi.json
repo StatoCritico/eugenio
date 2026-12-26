@@ -6843,18 +6843,18 @@
      100
     ],
     [
-     95,
-     98,
-     99.5,
-     100,
-     100,
-     99.5
+     95.4,
+     98.4,
+     99.9,
+     100.4,
+     100.4,
+     99.9
     ]
    ],
    "min": 50,
    "max": 101,
    "scelte": [],
-   "nota": "Relativa al rendimento europeo; da scheda tecnica se l'hai.",
+   "nota": "Relativa al rendimento europeo (media con i pesi europei = 100); da scheda tecnica se l'hai.",
    "fonte": "nessuna fonte ufficiale trovata",
    "url": "",
    "data_fonte": "",

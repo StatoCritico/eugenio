@@ -251,7 +251,7 @@
     let v1 = 0, oe1 = 0, mancaPZ = false, mancaPun = false;
     for (let i = 0; i < 36; i++) {
       const x = pz(i), y = pun(i);
-      if (e.Im[i] > 0) { if (x === null) mancaPZ = true; else v1 += e.Im[i] * x / 1000; }
+      if (e.Im[i] > 1e-6) { if (x === null) mancaPZ = true; else v1 += e.Im[i] * x / 1000; }
       if (e.Rm[i] > 0) { if (y === null) mancaPun = true; else oe1 += e.Rm[i] * y / 1000; }
     }
     const pz1 = e.I > 0 && !mancaPZ ? v1 / (e.I / 1000) : 0;
@@ -278,7 +278,7 @@
     if (scen === "mercato" && vuoto(pm[0])) return { errore: "prezzo_mercato_f1" };
     if (scen === "ssp" && Nssp > 0 && (mancaPZ || mancaPun)) return { errore: mancaPZ ? "prezzo_zonale" : "pun" };
     const rid = (En, n) => {
-      if (!(En > 0)) return 0;
+      if (!(En > 1e-6)) return 0;                      // meno di 0,001 kWh l'anno: residui di arrotondamento
       const pmg = kw <= sogliaPmg ? v.pmg * (1 + infl) ** (n - 1) : 0, x = pz1 * ((1 + infl) * (1 + gi)) ** (n - 1);
       return (mancaPZ ? pmg * Math.min(En, 1500) : Math.max(En * x, pmg > 0 ? pmg * Math.min(En, 1500) + x * pos(En - 1500) : 0)) - ridCorr(v, kw);
     };

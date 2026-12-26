@@ -457,6 +457,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `aria-latenti.html` | aria_latenti.js | a | comune, anni, inverno, estate, diagramma, obiettivo_estate, obiettivo_inverno, portata, riferimento, gruppi-estate, gruppi-inverno |
 | `aria-freecooling.html` | aria_freecooling.js | a | comune, anni, inverno, estate, diagramma, gruppi, tutti i campi dell'UTA (V, riferimento, quotaMinima, estateT…, epsS, epsL…), gruppo_diagramma (non le condizioni di progetto corrette a mano) |
 | `cog-emissioni.html` | emissioni_cog.js | a | modo, elettrica, calore, gas, unita_gas, potenza, ore, eta_e, eta_t, anno, rete, eta_caldaia, calcolato (il calcolo si rifà da solo) |
+| `fv-autoconsumo.html` | fv_autoconsumo.js | b | scheda, istat, p (valori cambiati), parametri d'arrivo `istat, lat, lon, kwp, incl, az, perdite, gamma, noct, tipo, da`; mai consumi, bollette né curve |
 | `fv-certificazioni.html` | certificazioni_calcolo.js, fv_certificazioni.js | a | tutti i campi (produzione, autoconsumo, elettricita, gas, tetti, moduli…), materiali (`nome~m²~riflettanza*…`), da (pagina di provenienza); non il nome del progetto |
 | `edificio-clima.html` | analisi_pubbliche.js | a | istat (già), dal, base, pendenza |
 | `previsioni.html` (Previsioni; fino al 22/11/2026 `index.html`) | app.js | b | regione, comune, cosa, tipo, modalita, orizzonte, verifica, cov, calcolato (solo «Solo il clima»); il file dei consumi va ricaricato |

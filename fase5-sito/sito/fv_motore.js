@@ -260,7 +260,7 @@
   }
 
   // ------------------------------------------------------------------ inverter (FORMULE.md, A6)
-  const CURVA_INVERTER = [[5, 10, 20, 30, 50, 100], [95, 98, 99.5, 100, 100, 99.5]];
+  const CURVA_INVERTER = [[5, 10, 20, 30, 50, 100], [95.4, 98.4, 99.9, 100.4, 100.4, 99.9]];
   function interpola(x, [xs, ys]) {
     let n = xs.length; while (n > 1 && (xs[n - 1] === null || xs[n - 1] === undefined)) n--;
     if (x <= xs[0]) return ys[0];
@@ -272,7 +272,7 @@
   //   bifaccialita, trasposizione, fornitura, cavo_lunghezza, cavo_sezione, perdita_distacchi, riferimento, ora_legale, festivo_4_ottobre, festivi,
   //   temperatura_mensile[12], escursione_mensile[12] }
   function produzione({ lat, lon, anno = 2025, meteo, campi, impianto = {} }) {
-    const I = { gamma: -0.29, noct: 43, perdite: 14, dc_ac: 1.2, potenza_ac: null, rendimento_inverter: 98.4, soglia_avvio: 0.5, curva_inverter: CURVA_INVERTER, albedo: 0.2,
+    const I = { gamma: -0.37, noct: 45, perdite: 14, dc_ac: 1.2, potenza_ac: null, rendimento_inverter: 98.4, soglia_avvio: 0.5, curva_inverter: CURVA_INVERTER, albedo: 0.2,
       bifaccialita: 0, trasposizione: "perez", fornitura: "trifase", cavo_lunghezza: 0, cavo_sezione: null, perdita_distacchi: 0, riferimento: "utc", ora_legale: true,
       festivo_4_ottobre: null, festivi: FESTIVI, temperatura_mensile: null, escursione_mensile: null,
       ...Object.fromEntries(Object.entries(impianto).filter(([, v]) => v !== undefined && v !== null)) };
