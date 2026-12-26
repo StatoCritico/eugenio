@@ -733,7 +733,7 @@
   // arrivo da Vincoli, Producibilità, Ombre: aree in sessionStorage oppure parametri kwp, incl, az, perdite
   function daAltraPagina(p) {
     const da = p.get("da"); if (!da && !p.has("kwp")) return null;
-    const NOMI = { vincoli: "Valutazione vincoli", aree: "le pagine 3D del tetto", producibilita: "Producibilità con le ombre", ombre: "Ombre", irradiazione: "Sole e irradiazione", pvgis: "Confronto con PVGIS" };
+    const NOMI = { vincoli: "Valutazione vincoli", aree: "Producibilità con le ombre", producibilita: "Producibilità con le ombre", ombre: "Ombre", irradiazione: "Sole e irradiazione", pvgis: "Confronto con PVGIS" };
     let note = "", istat = null;
     if (da && da !== "vincoli") {
       let a = null; try { a = JSON.parse(sessionStorage.getItem("eugenio-fv-aree") || "null"); } catch (e) { a = null; }
@@ -745,7 +745,7 @@
         // coefficiente di temperatura e NOCT della pagina di prima (del modulo, dell'insieme o dell'area più grande): stessi moduli, stesso totale
         for (const k of ["gamma", "noct"]) { const x = [a.modulo, a, ar[0]].map((o) => (o && o[k] !== null && o[k] !== undefined ? +o[k] : NaN)).find(fin); if (x !== undefined && !controlla(st.per.get(k), x)) st.valori[k] = x; }
         if (a.perdite !== null && a.perdite !== undefined && !controlla(st.per.get("perdite"), +a.perdite)) st.valori.perdite = +a.perdite;
-        note += " Il totale qui è poco più basso (di solito meno dello 0,5 %): conta anche il rendimento dell'inverter a carico parziale.";
+        note += " Il totale qui può cambiare di qualche decimo di punto (di solito meno dello 0,5 %): conta anche il rendimento dell'inverter ai diversi carichi.";
         if (fin(+a.lat) && a.lat && fin(+a.lon)) { st.valori.lat = +(+a.lat).toFixed(5); st.valori.lon = +(+a.lon).toFixed(5); } istat = a.comune && a.comune.istat;
       } else if (da === "aree") note = " Non trovo più le aree disegnate: torna alla pagina di prima e ripremi il pulsante.";
     }

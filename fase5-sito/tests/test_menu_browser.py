@@ -107,17 +107,17 @@ def test_menu_computer(base, browser):
     pg.hover(G.format("fotovoltaico") + " > summary")
     gme = pg.locator(G.format("fotovoltaico") + " .tendina .voce-gme:not(.voce-corso)")
     assert gme.count() == 1 and gme.get_attribute("aria-disabled") == "true"
-    corso = pg.locator(G.format("fotovoltaico") + " .tendina .voce-corso")
-    # (17/11/2026) «Cabine primarie» voce cliccabile del Fotovoltaico; (24/11/2026) + «CER – Sviluppo impianti FV»;
-    # (30/11/2026) + «Valutazione vincoli per fotovoltaico a terra»; (18/12/2026) Cabine primarie, CER, Curve di carico e
-    # Comunità energetiche passano a Rinnovabili
-    assert corso.count() == 6 and pg.locator(G.format("fotovoltaico") + " .tendina a").count() == 1
+    # (27/12/2026) nel Fotovoltaico sette voci cliccabili; le voci in lavorazione si provano in Edifici
+    assert pg.locator(G.format("fotovoltaico") + " .tendina .voce-corso").count() == 0 and pg.locator(G.format("fotovoltaico") + " .tendina a").count() == 7
     assert pg.locator(G.format("fotovoltaico") + " .tendina a").first.get_attribute("href") == "fv-vincoli.html"
+    url = pg.url
+    gme.click()
+    pg.hover(G.format("edificio") + " > summary")
+    corso = pg.locator(G.format("edificio") + " .tendina .voce-corso")
+    assert corso.count() == 5
     assert corso.first.get_attribute("title") == "In lavorazione: disponibile prossimamente"
     assert corso.first.locator("svg.segnale path[fill='#f5c400']").count() == 1           # triangolo giallo
     assert float(corso.first.evaluate("e => getComputedStyle(e).opacity")) < 1 and corso.first.evaluate("e => getComputedStyle(e).cursor") == "not-allowed"
-    url = pg.url
-    gme.click()
     corso.last.click()
     pg.wait_for_timeout(150)
     assert pg.url == url and "con-nota" in corso.last.get_attribute("class")

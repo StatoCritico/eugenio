@@ -137,7 +137,7 @@ def test_coperture_tra_edificio_e_corpi_senza_rilievo(browser, base):
     Inclinazione 22°, «Reset piani», «Esporta tetti», «Importa tetti», riga di stato), in tutte le pagine 3D; sotto la
     mappa restano frecce, stato, Azzera, Colore e Alberi; niente più riga «Rilievo ×1 ×1,5 ×2»."""
     ctx, pg = pagina(browser)
-    for nome in ("edificio-consumi.html", "fv-producibilita.html", "edificio-geometria.html"):   # 10/12/2026: non più in Modelli 3D
+    for nome in ("edificio-consumi.html", "edificio-geometria.html"):   # 10/12/2026: non più in Modelli 3D; 27/12/2026: in Producibilità «Tetti: controlla e correggi», dopo i passi del FV
         pg.goto(base + nome)
         attendi(pg, "window.EUGENIO_EDIFICIO3D && !!window.EUGENIO_EDIFICIO3D.stato.mappa && !!document.getElementById('tegola').dataset.pronto", 30000)
         passi = pg.evaluate("[...document.querySelectorAll('.pannello .passo')].map((p) => [p.id, p.querySelector('h2').textContent.trim()])")

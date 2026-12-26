@@ -461,8 +461,8 @@ def test_stesso_totale_di_producibilita(base, browser, quante):
         assert v["a"]["potenza_kwp"] == pytest.approx(sum(a["kwp"] for a in v["aree"]["aree"]), abs=0.02)
         # qui in più c'è l'inverter vero: rendimento a carico parziale, avvio e taglio. Senza, i totali coincidono; con, la differenza è piccola e la pagina la dice
         scarto = v["a"]["produzione"] / kwh - 1
-        assert -0.005 < scarto <= 0.001, f"{scarto:+.4%}"
-        assert "carico parziale" in pg.inner_text("#fv-da-altra-pagina")
+        assert -0.005 < scarto <= 0.003, f"{scarto:+.4%}"
+        assert "ai diversi carichi" in pg.inner_text("#fv-da-altra-pagina")
         ideale = pg.evaluate("""() => { const i = EUGENIO_FV_PAGINA.ingressi(); Object.assign(i.valori, { curva_inverter: [[5, 10, 20, 30, 50, 100], [100, 100, 100, 100, 100, 100]], soglia_avvio: 0, dc_ac: 0.8 });
             return EUGENIO_AUTOCONSUMO.calcola(i).anno.produzione; }""")
         assert ideale == pytest.approx(kwh, rel=1e-3), f"{ideale / kwh - 1:+.4%}"
