@@ -18,6 +18,17 @@ def nomi(percorso) -> dict[str, tuple[str, str]]:
     return {n: tuple(d.replace("$", "").split("!")) for n, d in re.findall(r'<definedName [^>]*?name="([^"]+)"[^>]*>([^<]*)</definedName>', wb) if "!" in d}
 
 
+def pagina(valori: dict, serie: dict, cartella: Path) -> dict:
+    """Risultati della pagina (Node) per gli stessi ingressi."""
+    import subprocess
+    fase = Path(__file__).resolve().parents[1]
+    f = Path(cartella) / "ingressi.json"
+    f.write_text(json.dumps({"valori": {k: v for k, v in valori.items() if not k.startswith("c_")}, "serie": serie, "indici": []}), "utf-8")
+    r = subprocess.run(["node", str(fase / "tests" / "esegui.js"), str(fase.parent / "fase5-sito" / "sito"), str(f)], capture_output=True, text=True, check=True)
+    d = json.loads(r.stdout)
+    return {**d["r"], "conf": d["c"]}
+
+
 def confronta(percorso, js: dict, tolleranza: float = 1e-6, tolleranza_eco: float = 1e-4) -> list[tuple[str, float, float, float, bool]]:
     N, V = nomi(percorso), ricalcola.valori(percorso)
     A = V["Analisi"]

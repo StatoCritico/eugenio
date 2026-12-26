@@ -103,8 +103,8 @@ IMPIANTO = [
     ("cq", "Consumo prima degli spostamenti", "kWh", "[cb]*d_fattore_consumi+IF(a_somma_pdc>0,d_pdc_fabbisogno/d_pdc_scop*[v]/a_somma_pdc,0)"),
     ("us", "Spostabile", "kWh", "IF([ac]=0,d_quota_spostabile/100*[cq],0)"),
     ("es", "Spazio nelle ore di sole", "kWh", "IF(d_quota_spostabile>0,MIN(MAX(0,[ac]-[cq]),a_potenza_spostabile),0)"),
-    ("ug", "Spostabile nel giorno", "kWh", "IF(d_quota_spostabile>0,SUM(INDEX(<us>,INT([n]/24)*24+1):INDEX(<us>,INT([n]/24)*24+24)),0)"),
-    ("sg", "Spazio nel giorno", "kWh", "IF(d_quota_spostabile>0,SUM(INDEX(<es>,INT([n]/24)*24+1):INDEX(<es>,INT([n]/24)*24+24)),0)"),
+    ("ug", "Spostabile nel giorno", "kWh", "IF(d_quota_spostabile>0,INDEX(a_giorni,INT([n]/24)+1,3),0)"),
+    ("sg", "Spazio nel giorno", "kWh", "IF(d_quota_spostabile>0,INDEX(a_giorni,INT([n]/24)+1,4),0)"),
     ("c", "Consumo prima dello scaldacqua", "kWh", "IF(OR([ug]=0,[sg]=0),[cq],IF([ac]=0,[cq]-[us]*MIN([ug],[sg])/[ug],[cq]+[es]*MIN([ug],[sg])/[sg]))"),
     # bilancio
     ("d", "Autoconsumo diretto", "kWh", "MIN([ac],[c])"),
@@ -165,6 +165,10 @@ def _oraria(f: str) -> str:
     return re.sub(r"\{PV:(\w+)\}", r"PV!\1{x-997}", f)
 
 
+TABELLE_ORE = {"d_irradianza", "d_irradianza_diffusa", "d_temperatura", "d_temperatura_mensile", "d_escursione_mensile", "d_albedo", "d_curva_inverter", "d_profili_orari", "d_mesi_chiusi",
+               "d_curva_membri", "d_taglie", "d_dc_ac_confronto"}
+
+
 class Pagina:
     """Riempie la parte alta del foglio, riga per riga."""
 
@@ -221,7 +225,7 @@ CASI_COL = [("kw", "Potenza kWp"), ("pac", "Inverter kW"), ("sp", "Produzione kW
             ("tv", "Parte variabile €"), ("vp", "Condivisa a prezzo zonale €"), ("mz", "Prezzo zonale mancante"), ("b", "Batteria kWh"), ("cfv", "Costo FV €"), ("cbat", "Costo batteria €"),
             ("fp", "× prezzo"), ("fc", "× costi annui"), ("fv", "× vendita"), ("tasso", "Tasso reale %"), ("cresc", "Crescita prezzo %"),
             # derivate
-            ("risd", "Risparmio dal FV €"), ("risb", "Risparmio da batteria €"), ("rispot", "Risparmio potenza €"), ("pz1", "Prezzo medio immessa €/MWh"), ("nb", "Durata batteria anni"),
+            ("risd", "Risparmio dal FV €"), ("risb", "Risparmio da batteria €"), ("rispot", "Risparmio potenza €"), ("pz1", "Prezzo medio immessa €/MWh"), ("nb", "Durata batteria anni"), ("kb", "Cambi della batteria"),
             ("crid", "Corrispettivo RID €"), ("pmg", "PMG valido"), ("fn", "Quota oltre l'obbligo"), ("inc", "Tariffa premio €"), ("val", "Valorizzazione €"), ("ccer", "Costo GSE CER €"),
             ("cusf", "CUSf €/MWh"), ("i0", "Investimento €"), ("cost", "Costi annui €"), ("sosti", "Sost. inverter €"), ("sostb", "Sost. batteria €"), ("detr", "Detrazione €/anno"),
             ("iper", "Iperammortamento €"), ("rata", "Rata €"), ("rn", "Tasso nominale"), ("gp", "Crescita nominale prezzo"),
@@ -285,7 +289,7 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
     p.r = fine_sintesi
     p.sezione("2 Avvisi")
     riga_avvisi = p.r
-    p.r += 34
+    p.r += 40
 
     # ---------------------------------------------------------------- 3 valori usati
     p.sezione("3 Valori usati nel calcolo")
@@ -372,6 +376,17 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
     voce("curva_membri", "C'è la curva dei membri", "0/1", "=IF(COUNT(d_curva_membri)>0,1,0)", "0")
     voce("t_ires", "Aliquota IRES applicata", "-", '=IF(a_imposte="si",d_ires/100,0)', "0.000")
     voce("t_imposte", "Aliquote IRES e IRAP applicate", "-", '=IF(a_imposte="si",(d_ires+d_irap)/100,0)', "0.000")
+    # copie dei dati richiamati a ogni ora: così le 8.760 formule leggono celle di questo foglio e il ricalcolo è molto più rapido
+    p.r += 1
+    p.testata(["Dati richiamati ora per ora", "Nome", "Valore"], 14)
+    p.copie = {}
+    for n in sorted({x for _, _, _, fo in COLONNE for x in re.findall(r"\bd_\w+", fo)} - TABELLE_ORE):
+        f.metti(f"A{p.r}", n[2:].replace("_", " "), p.nome)
+        f.metti(f"B{p.r}", n, p.nota)
+        f.metti(f"C{p.r}", f'=IF({n}="","",{n})', p.num("General"))
+        p.copie[n] = f"$C${p.r}"
+        p.r += 1
+    p.r += 1
     # Pasqua, festivi, tabelle
     p.testata(["Pasqua (Meeus)", "", *"abcdegjklnq", "giorno"], 14)
     r = p.r
@@ -528,12 +543,12 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
         else:
             ii = f"(1+d_inflazione/100)^({n}-1)"
             ip = f"((1+d_inflazione/100)*(1+d_crescita_prezzo/100))^({n}-1)"
-            c = {"C": "1" if n == 1 else f"(1-d_degrado_1/100)*(1-d_degrado/100)^({n}-2)", "D": f"(1-N(d_degrado_batteria)/100)^MOD({n}-1,{B('nb')})",
+            c = {"C": "1" if n == 1 else f"(1-d_degrado_1/100)*(1-d_degrado/100)^({n}-2)", "D": f"(1-N(d_degrado_batteria)/100)^({n}-1-{B('nb')}*MIN(INT(({n}-1)/{B('nb')}),{B('kb')}))",
                  "E": f"{B('sp')}*C{r}", "F": f"({B('ad1')}+{B('ad2')}+{B('ad3')})*C{r}+({B('as1')}+{B('as2')}+{B('as3')})*D{r}", "G": f"MAX(0,{B('si')}*C{r}+{B('scar')}*(C{r}-D{r}))",
                  "H": f"MAX(0,{B('sct')}-F{r})", "I": f"({B('risd')}*C{r}+{B('risb')}*D{r}+{B('rispot')})*{ip}", "J": _vendita(B, f"G{r}", f"H{r}", str(n)),
                  "K": f"IF(AND(a_scenario=\"cer\",{n}<=a_n_tip,{B('si')}>0),{B('inc')}*G{r}/{B('si')},0)", "L": f"IF({B('si')}>0,{B('val')}*G{r}/{B('si')}*{ii},0)",
                  "M": f"IF({n}<=d_detrazione_rate,{B('detr')},0)", "N": f"IF({n}<=N(d_altro_beneficio_anni),N(d_altro_beneficio),0)", "O": f"{B('cost')}*{ii}+{B('ccer')}",
-                 "P": f"(IF(AND(N(d_anno_inverter)>0,{n}<d_vita),IF(MOD({n},MAX(1,d_anno_inverter))=0,{B('sosti')},0),0)+IF(AND({B('b')}>0,{n}<d_vita),IF(MOD({n},{B('nb')})=0,{B('sostb')},0),0))*{ii}",
+                 "P": f"{_sost(B, str(n))}*{ii}",
                  "Q": f"IF({n}=d_vita,N(d_valore_residuo)/100*{B('cfv')}-N(d_costo_smaltimento)*{B('kw')}*{ii},0)", "R": f"MAX(0,MIN(d_ammortamento/100,1-d_ammortamento/100*({n}-1)))",
                  "S": f"I{r}+J{r}+L{r}+N{r}+IF(a_tip_tassata=\"si\",K{r},0)-O{r}-P{r}+Q{r}-{B('i0')}*R{r}", "T": _interessi(B, str(n)),
                  "U": f"IF(a_imposte=\"si\",d_irap/100*S{r},0)", "V": f"IF(a_imposte=\"si\",d_ires/100*(S{r}-T{r}-{B('iper')}*R{r}),0)",
@@ -610,8 +625,8 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
     fr = lambda n, x: f"${lettera(A0)}{{{x}{n}}}:${FINE_ANNI}{{{x}{n}}}"
     voce("bat_van", "VAN della batteria", "€", f'=IF(OR(a_errori>0,d_capacita=0),"",{B("van")}-{Cc("senza", "van")})', "#,##0")
     diff = p.r + 1
-    voce("bat_tir", "TIR della batteria", "%", f'=IF(OR(a_errori>0,d_capacita=0),"",IFERROR(IRR($D${diff + 1}:${FINE_ANNI}${diff + 1},0.1)*100,""))', "0.0")
-    voce("bat_pbt", "Ritorno della batteria", "anni", f'=IF(OR(a_errori>0,d_capacita=0,COUNT($D${diff + 3}:${FINE_ANNI}${diff + 3})=0),"",MIN($D${diff + 3}:${FINE_ANNI}${diff + 3}))', "0.0")
+    voce("bat_tir", "TIR della batteria", "%", f'=IF(OR(a_errori>0,d_capacita=0),"",{_tir(f"$D${diff + 1}:${FINE_ANNI}${diff + 1}", f"$D${diff + 1}")})', "0.0")
+    voce("bat_pbt", "Ritorno della batteria", "anni", f'=IF(OR(a_errori>0,d_capacita=0),"",{_pbt(f"$E${diff + 3}:${FINE_ANNI}${diff + 3}", f"${FINE_ANNI}${diff + 2}")})', "0.0")
     f.metti(f"A{p.r}", "Differenza dei flussi, €", p.nome)
     f.metti(f"A{p.r + 1}", "Cumulato, €", p.nome)
     f.metti(f"A{p.r + 2}", "Incrocio dello zero, anno", p.nome)
@@ -667,7 +682,7 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
             else:
                 iv = "/a_ivasv"                      # costi senza IVA; sostituzione della batteria e dell'inverter comprese
                 somma = (f"N({c}${rt['ric']})*((1+d_inflazione/100)*(1+d_crescita_prezzo/100))^({n}-1)*$F{L}/MAX(0.000001,a_autoconsumo)+$J{L}+$K{L}+$L{L}-({B('cost')}{iv}*(1+d_inflazione/100)^({n}-1)+{B('ccer')})"
-                         f"-(IF(AND(N(d_anno_inverter)>0,{n}<d_vita),IF(MOD({n},MAX(1,d_anno_inverter))=0,{B('sosti')}{iv},0),0)+IF(AND({B('b')}>0,{n}<d_vita),IF(MOD({n},{B('nb')})=0,{B('sostb')}/a_ivabt,0),0))"
+                         f"-{_sost(B, str(n), iv, '/a_ivabt')}"
                          f"*(1+d_inflazione/100)^({n}-1)+$Q{L}-N(d_affitto_tetto)*(1+d_inflazione/100)^({n}-1)")
                 x = f"=IF({n}>d_vita,0,({somma})*(1-(d_ires+d_irap)/100)+(d_ires+d_irap)/100*({B('cfv')}+{B('cbat')})*(1-N(d_contributo)/100)*$R{L})"
             f.metti(f"{col}{r}", x, p.num())
@@ -675,9 +690,9 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
             f.metti(f"{col}{r + 2}", '=""' if n == 0 else f'=IF(AND({col}{r + 1}>=0,{q}{r + 1}<0),{n}-1-{q}{r + 1}/{col}{r},"")', p.num("0.0"))
         z = f"$D${p.r}:${FINE_ANNI}${p.r}"
         f.metti(f"{c}{rt['van']}", vuoto_se(f"SUMPRODUCT({z}/(1+{B('rn')})^$D${ra}:${FINE_ANNI}${ra})"), p.num())
-        f.metti(f"{c}{rt['tir']}", vuoto_se(f'IFERROR(IRR({z},0.1)*100,"")'), p.num("0.0"))
-        zi = f"$D${p.r + 2}:${FINE_ANNI}${p.r + 2}"
-        f.metti(f"{c}{rt['pbt']}", vuoto_se(f'IF(COUNT({zi})=0,"",MIN({zi}))'), p.num("0.0"))
+        f.metti(f"{c}{rt['tir']}", vuoto_se(_tir(z, f"$D${p.r}")), p.num("0.0"))
+        zi = f"$E${p.r + 2}:${FINE_ANNI}${p.r + 2}"
+        f.metti(f"{c}{rt['pbt']}", vuoto_se(_pbt(zi, f"${FINE_ANNI}${p.r + 1}")), p.num("0.0"))
         p.r += 3
 
     # ---------------------------------------------------------------- 11 ambiente e verifiche
@@ -695,10 +710,10 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
     voce("ore_oltre", "Ore di prelievo oltre la potenza impegnata", "h", f'=IF(d_potenza_impegnata="","",COUNTIF({R("prelievo")},">"&d_potenza_impegnata))', "#,##0")
     voce("ore_mancanti", "Ore di consumo ricostruite", "h", f"=SUM({R('mk')})", "#,##0")
     voce("ore_meteo", "Ore senza irradianza", "h", "=8760-COUNT(d_irradianza)", "#,##0")
-    voce("t_min", "Temperatura minima usata per le stringhe", "°C", f'=IF(d_temperatura_minima<>"",d_temperatura_minima,MIN({R("t_aria")}))', "0.0")
+    voce("t_min", "Temperatura minima usata per le stringhe", "°C", f'=IF(d_temperatura_minima<>"",d_temperatura_minima,MIN({R("t_aria")})-5)', "0.0")
     voce("voc_freddo", "Tensione a vuoto a freddo", "V", '=IF(OR(d_controllo_stringhe<>"si",N(d_voc)*N(d_moduli_in_serie)=0),"",d_voc*d_moduli_in_serie*(1+N(d_beta_voc)*(a_t_min-25)/100))', "#,##0")
     voce("vmp_caldo", "Tensione di lavoro a caldo (cella a 70 °C)", "V", '=IF(OR(d_controllo_stringhe<>"si",N(d_vmp)*N(d_moduli_in_serie)=0),"",d_vmp*d_moduli_in_serie*(1+d_gamma*45/100))', "#,##0")
-    voce("vmp_freddo", "Tensione di lavoro a freddo", "V", '=IF(OR(d_controllo_stringhe<>"si",N(d_vmp)*N(d_moduli_in_serie)=0),"",d_vmp*d_moduli_in_serie*(1+d_gamma*(a_t_min-25)/100))', "#,##0")
+    voce("vmp_freddo", "Tensione di lavoro a freddo", "V", '=IF(OR(d_controllo_stringhe<>"si",N(d_vmp)*N(d_moduli_in_serie)=0),"",d_vmp*d_moduli_in_serie*(1+N(d_beta_voc)*(a_t_min-25)/100))', "#,##0")
     voce("chiusura", "Controllo: produzione = usi + immessa + tagliata", "kWh", f"=SUM({R('ac')})+SUMPRODUCT(({R('td')}<{R('car')})*{R('td')}+({R('td')}>={R('car')})*{R('car')})-SUM({R('d')})-SUM({R('q')})-SUM({R('car')})"
          f"-SUM({R('ecce')})", "0.000", "Deve essere zero.")
     voce("chiusura_consumi", "Controllo: consumi = autoconsumo + prelievo", "kWh", "=a_consumo-a_autoconsumo-a_prelievo", "0.000", "Deve essere zero.")
@@ -738,11 +753,11 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
                     continue
                 fpn = "1" if a == 1 else f"(1-d_degrado_1/100)*(1-d_degrado/100)^({N}-2)"
                 x = {
-                    "fb": f"(1-N(d_degrado_batteria)/100)^MOD({N}-1,{K('nb')})",
+                    "fb": f"(1-N(d_degrado_batteria)/100)^({N}-1-{K('nb')}*MIN(INT(({N}-1)/{K('nb')}),{K('kb')}))",
                     "in": f"MAX(0,{K('si')}*{fpn}+{K('scar')}*({fpn}-{c}{g('fb')}))",
                     "vend": _vendita(K, f"{c}{g('in')}", f"MAX(0,{K('sct')}-({K('ad1')}+{K('ad2')}+{K('ad3')})*{fpn}-({K('as1')}+{K('as2')}+{K('as3')})*{c}{g('fb')})", N) + f"+IF({K('si')}>0,{K('val')}*{c}{g('in')}/{K('si')}*{ii},0)",
                     "inc": f"IF(AND(a_scenario=\"cer\",{N}<=a_n_tip,{K('si')}>0),{K('inc')}*{c}{g('in')}/{K('si')},0)",
-                    "cs": f"{K('cost')}*{ii}+{K('ccer')}+(IF(AND(N(d_anno_inverter)>0,{N}<d_vita),IF(MOD({N},MAX(1,d_anno_inverter))=0,{K('sosti')},0),0)+IF(AND({K('b')}>0,{N}<d_vita),IF(MOD({N},{K('nb')})=0,{K('sostb')},0),0))*{ii}"
+                    "cs": f"{K('cost')}*{ii}+{K('ccer')}+{_sost(K, N)}*{ii}"
                           f"-IF({N}=d_vita,N(d_valore_residuo)/100*{K('cfv')}-N(d_costo_smaltimento)*{K('kw')}*{ii},0)",
                     "f": f"(({K('risd')}*{fpn}+{K('risb')}*{c}{g('fb')}+{K('rispot')})*{K('gp')}^({N}-1)+{c}{g('vend')}+IF({N}<=N(d_altro_beneficio_anni),N(d_altro_beneficio),0)-{c}{g('cs')})*(1-a_t_imposte)"
                          f"+{c}{g('inc')}*IF(a_tip_tassata=\"si\",1-a_t_imposte,1)+IF({N}<=d_detrazione_rate,{K('detr')},0)+MAX(0,MIN(d_ammortamento/100,1-d_ammortamento/100*({N}-1)))*(a_t_imposte*{K('i0')}+a_t_ires*{K('iper')})"
@@ -790,6 +805,22 @@ def _data(x: str) -> str:
 def _interessi(K, n: str) -> str:
     i, de = "(N(d_tasso_debito)/100)", f"({K('i0')}*N(d_quota_debito)/100)"
     return f"IF(AND({n}<=d_durata_debito,{i}>0,{de}>0),({de}*(1+{i})^({n}-1)-{K('rata')}*((1+{i})^({n}-1)-1)/{i})*{i},0)"
+
+
+def _sost(K, n: str, iva_i: str = "", iva_b: str = "") -> str:
+    """Sostituzioni dell'anno n ai prezzi di oggi: inverter e batteria, non se resta meno di un quarto della loro durata."""
+    a = "MAX(1,N(d_anno_inverter))"
+    return (f"(IF(N(d_anno_inverter)>0,IF(AND(MOD({n},{a})=0,{n}/{a}<=INT((d_vita-{a}/4)/{a})),{K('sosti')}{iva_i},0),0)"
+            f"+IF({K('b')}>0,IF(AND(MOD({n},{K('nb')})=0,{n}/{K('nb')}<={K('kb')}),{K('sostb')}{iva_b},0),0))")
+
+
+def _tir(z: str, f0: str) -> str:
+    return f'IF(OR({f0}>=0,SUM({z})<=0),"",IFERROR(IRR({z},0.1)*100,""))'
+
+
+def _pbt(incroci: str, ultimo: str) -> str:
+    """Ultimo passaggio del cumulato da negativo a positivo; nullo se alla fine è negativo."""
+    return f'IF({ultimo}<0,"",IF(COUNT({incroci})=0,0,MAX({incroci})))'
 
 
 def _vendita(K, inn: str, rn: str, n: str) -> str:
@@ -883,6 +914,7 @@ def _tabella_casi(p: Pagina, elenco, righe, riga_di, riga_casi, ranni, fa0):
             risd="+".join(f"{K(f'ad{h}')}*(a_prezzo_f{h}*{K('fp')}*a_ivab-a_onere_auto)" for h in (1, 2, 3)), risb="+".join(f"{K(f'as{h}')}*(a_prezzo_f{h}*{K('fp')}*a_ivab-a_onere_auto)" for h in (1, 2, 3)),
             rispot=f"{K('picco')}*N(d_quota_potenza)*a_ivab", pz1=f"IF({si}>0,{K('v1')}/({si}/1000),0)",
             nb=f"MAX(1,INT(IF({K('b')}*(1-a_soc_min_q)<=0,d_anni_batteria,IF({cic}>0,MIN(d_anni_batteria,d_cicli_garantiti/{cic}),d_anni_batteria))))",
+            kb=f"INT((d_vita-{K('nb')}/4)/{K('nb')})",
             crid=f'IF(d_rid_corrispettivo<>"",d_rid_corrispettivo,IF({kw}<=3,0,MIN(10000,0.7*MIN({kw},20)+0.65*MIN(MAX(0,{kw}-20),180)+0.6*MAX(0,{kw}-200))))',
             pmg=f'IF({kw}<=IF(a_scenario="cer",MIN(d_pmg_soglia,100),d_pmg_soglia),1,0)', fn=f"IF(AND(a_quota_oltre=1,{kw}>0),MAX(0,{kw}-a_p0)/{kw},1)",
             inc=f'IF(AND(a_scenario="cer",{kw}<=1000),({K("tv")}+({_tip(kw, 2, "d_tip_base")}+a_tip_zona)*{K("ic")}/1000)*a_tip_riduzione*{K("fn")}*d_quota_produttore/100,0)',
@@ -895,7 +927,7 @@ def _tabella_casi(p: Pagina, elenco, righe, riga_di, riga_casi, ranni, fa0):
             detr=f'MIN(a_detrazione/100*MIN({K("i0")},d_detrazione_tetto*d_unita_immobiliari)/d_detrazione_rate,IF(d_irpef_capiente="",1E+99,d_irpef_capiente))',
             iper=f'IF(d_iper="si",INDEX({tab},1)/100*MIN({xi},2500000)+INDEX({tab},2)/100*MAX(0,MIN({xi},10000000)-2500000)+INDEX({tab},3)/100*MAX(0,MIN({xi},20000000)-10000000),0)',
             rata=f"IF({de}<=0,0,IF({i}=0,{de}/{nd},{de}*{i}/(1-(1+{i})^-{nd})))", rn=f"(1+{K('tasso')}/100)*(1+d_inflazione/100)-1", gp=f"(1+d_inflazione/100)*(1+{K('cresc')}/100)",
-            van=f"SUMPRODUCT({fr('f')}/(1+{K('rn')})^{an()})", tir=f'IFERROR(IRR({fr("f")},0.1)*100,"")', pbt=f'IF({zero}{riga_di["f" + n]}>=0,0,IF(COUNT({fr("inv", uno)})=0,"",MIN({fr("inv", uno)})))',
+            van=f"SUMPRODUCT({fr('f')}/(1+{K('rn')})^{an()})", tir=_tir(fr("f"), f"${zero}${riga_di['f' + n]}"), pbt=_pbt(fr("inv", uno), f"${fin}${riga_di['cum' + n]}"),
             lcoe="0")
         x["lcoe"] = f"IF({K('sp')}>0,({K('i0')}+SUMPRODUCT({fr('cs', uno)}/(1+{K('rn')})^{an(uno)}))/({K('sp')}*SUMPRODUCT(a_calo/(1+{K('rn')})^a_calo_anni)),0)"
         if n.startswith("prod"):                     # la durata della batteria resta quella del caso base
@@ -922,38 +954,42 @@ def _avvisi(L: dict) -> list[tuple[str, str, str, str]]:
         ("errore", "dati", "COUNT(d_irradianza)=0", "Mancano i dati del sole: incolla le 8.760 ore di irradianza in fondo a Dati."),
         ("errore", "dati", "a_kwp<=0", "Manca la potenza dell'impianto."),
         ("errore", "prezzi", 'AND(a_scenario="mercato",d_prezzo_mercato_f1="")', "Scenario «mercato»: manca il prezzo di vendita in F1."),
-        ("errore", "prezzi", 'AND(a_scenario="ssp",OR(d_ssp_prima_firma="",a_manca_pz=1,COUNT(a_mf_pun)<36))', "Scambio sul posto: servono data della prima convenzione, prezzo zonale e PUN."),
-        ("errore", "debito", 'AND(N(d_quota_debito)>0,d_tasso_debito="")', "C'è un debito ma manca il tasso."),
-        ("errore", "cavo", 'AND(N(d_cavo_lunghezza)>0,d_cavo_sezione="")', "Hai scritto la lunghezza della linea: scrivi anche la sezione."),
-        ("avviso", "ore", "AND(COUNT(d_irradianza)>0,COUNT(d_irradianza)<8700)", "Mancano ore di irradianza: contano come buio e la produzione risulta più bassa."),
-        ("avviso", "ore", "AND(a_modo=3,a_ore_mancanti>438)", "Più del 5 % delle ore di consumo è ricostruito: controlla la curva."),
-        ("avviso", "ore", "AND(a_modo=2,COUNT(d_consumi_f1)+COUNT(d_consumi_f2)+COUNT(d_consumi_f3)<36)", "Mancano alcune bollette: i mesi vuoti hanno la media degli altri."),
-        ("avviso", "resa", "OR(a_pr>0.9,AND(a_kwp>0,a_pr<0.65))", "Resa rispetto all'ideale fuori dal campo consueto (0,65-0,90): controlla perdite, ombre e dati del sole."),
+        ("errore", "prezzi", f'AND(a_scenario="ssp",a_n_ssp>0,OR(a_manca_pz=1,COUNT(a_mf_pun)<36))', "Scambio sul posto: servono il prezzo zonale e il PUN medi."),
+        ("avviso", "sole", "AND(COUNT(d_irradianza)>0,COUNT(d_irradianza)<8760)", "Mancano ore di dati del sole: in quelle ore la produzione vale zero."),
+        ("avviso", "resa", "OR(a_pr>0.85,AND(a_kwp>0,a_pr<0.65))", "Resa rispetto all'ideale fuori dal campo consueto (0,65-0,85): controlla perdite, ombre e dati del sole."),
+        ("avviso", "ombre", "OR(a_ombre_1<0.5,AND(a_kwp_2>0,a_ombre_2<0.5),AND(a_kwp_3>0,a_ombre_3<0.5))", "Un campo perde più di metà dell'energia per le ombre: valuta un altro posto."),
         ("avviso", "superficie", 'AND(a_kwp_tetto<>"",a_kwp>N(a_kwp_tetto))', "La potenza non sta nella superficie scritta."),
-        ("avviso", "inverter", "AND(a_potenza_ac>0,OR(a_kwp>1.3*a_potenza_ac,a_kwp<=a_potenza_ac))", "Rapporto tra moduli e inverter fuori da 1-1,3: guarda la tabella «Moduli e inverter»."),
-        ("avviso", "limite", "AND(a_produzione>0,a_tagliata>0.1*a_produzione)", "Più del 10 % della produzione si perde per i limiti di inverter e immissione."),
-        ("avviso", "contatore", 'N(a_ore_oltre)>0', "In alcune ore il prelievo supera la potenza impegnata."),
-        ("avviso", "linea", "a_kc>0.02", "La caduta di tensione sulla linea supera il 2 % a piena potenza: serve una sezione maggiore."),
-        ("avviso", "fase", 'OR(AND(d_fornitura="monofase",a_potenza_ac>6),AND(d_fornitura="trifase",d_inverter_fase="monofase",a_potenza_ac>6))', "Oltre 6 kW in monofase: chiedi al distributore."),
-        ("avviso", "fase", 'AND(d_capacita>0,d_fornitura="trifase",d_fasi_batteria="monofase")', "Batteria monofase su fornitura trifase: copre solo una parte dei carichi."),
+        ("avviso", "inverter", "AND(a_potenza_ac>0,a_kwp>1.3*a_potenza_ac+0.000001)", "Moduli oltre 1,3 volte l'inverter: guarda l'energia tagliata nella tabella «Moduli e inverter»."),
+        ("avviso", "limite", f"AND(a_produzione>0,I{L['m0'] + 12}-SUM({R('tinv')})>0.1*a_produzione)", "Il limite di immissione fa perdere più del 10 % della produzione."),
+        ("avviso", "linea", "a_kc>0.02", "Caduta di tensione oltre il 2 % a piena potenza: valuta una linea più grossa o più corta."),
+        ("avviso", "linea", 'AND(N(d_cavo_lunghezza)>0,d_cavo_sezione="")', "Scrivi la sezione della linea: senza, la lunghezza non conta."),
+        ("avviso", "fase", 'AND(a_potenza_ac>6,OR(d_fornitura="monofase",d_inverter_fase="monofase"))', "Oltre 6 kW in monofase: chiedi al distributore."),
+        ("avviso", "fase", 'AND(d_capacita>0,d_fornitura="trifase",d_fasi_batteria="monofase")', "Batteria monofase su fornitura trifase: controlla che lo squilibrio tra le fasi sia ammesso."),
         ("avviso", "stringhe", 'AND(d_controllo_stringhe="si",OR(AND(N(d_vdc_max)>0,N(a_voc_freddo)>N(d_vdc_max)),AND(N(d_mppt_max)>0,N(a_vmp_freddo)>N(d_mppt_max)),AND(N(a_vmp_caldo)>0,N(a_vmp_caldo)<N(d_mppt_min))))',
          "Le stringhe escono dalle tensioni ammesse dall'inverter: cambia il numero di moduli in serie."),
-        ("avviso", "autoconsumo", 'AND(d_capacita=0,d_quota_spostabile=0,OR(d_tipo_soggetto="abitazione_principale",d_tipo_soggetto="altra_abitazione"),a_autoconsumo_pct>50,a_kwp>1)',
-         "Autoconsumo sopra il 50 % in una casa senza batteria: di solito è meno. Controlla profilo e consumi."),
-        ("avviso", "inverno", f"AND(a_produzione>=a_consumo,a_consumo>0,({pdc_inv})>0)", "Sull'anno la produzione copre i consumi, ma in inverno non arriva al 40 %."),
-        ("avviso", "dimensione", "AND(a_consumo>0,a_produzione>a_consumo)", "L'impianto produce più di quanto consumi in un anno: verifica la taglia sui consumi reali."),
-        ("avviso", "bolletta", f'AND(N(d_spesa_annua)>0,{base("risd")}+{base("risb")}>N(d_spesa_annua))', "Il risparmio supera la spesa annua scritta: forse il prezzo comprende le quote fisse."),
-        ("avviso", "preventivo", f"AND(d_costo_kwp<>\"\",OR(N(d_costo_kwp)<0.7*{L['costo_tab']},N(d_costo_kwp)>1.5*{L['costo_tab']}))", "Il costo per kWp è lontano da quello della tabella per questa taglia: controlla che cosa comprende il preventivo."),
-        ("avviso", "garanzia", 'AND(d_garanzia_residua<>"",d_garanzia_anni<>"",100*(1-d_degrado_1/100)*(1-d_degrado/100)^(N(d_garanzia_anni)-1)<N(d_garanzia_residua))', "Il calo dei moduli scritto è peggiore di quello garantito."),
-        ("avviso", "batteria", f'AND(d_capacita>0,OR(a_bat_pbt="",N(a_bat_pbt)>{base("nb")}))', "Da sola la batteria non si ripaga prima di doverla sostituire."),
-        ("avviso", "RID", "AND(OR(a_scenario=\"rid\",a_scenario=\"cer\"),a_manca_pz=1)", "Manca il prezzo zonale: la vendita usa solo il prezzo minimo garantito."),
-        ("avviso", "CER", 'AND(a_scenario="cer",a_kwp>1000)', "Oltre 1.000 kW non c'è tariffa premio."),
-        ("avviso", "CER", 'AND(a_scenario="cer",a_curva_membri=0)', "Energia condivisa stimata con una quota fissa: con la curva dei membri il calcolo è ora per ora."),
-        ("avviso", "zona", 'AND(OR(a_scenario="cer",a_scenario="ferx"),d_zona_incentivi="")', "Zona degli incentivi non scritta: uso «sud», la più bassa."),
-        ("avviso", "FER X", 'AND(a_scenario="ferx",a_kwp>1000)', "Oltre 1.000 kW questa tariffa non vale: uso il ritiro dedicato."),
+        ("avviso", "garanzia", 'AND(d_garanzia_residua<>"",100*(1-d_degrado_1/100)*(1-d_degrado/100)^(N(d_garanzia_anni)-2)<N(d_garanzia_residua))', "Il calo dei moduli scritto porta sotto la potenza garantita."),
+        ("avviso", "consumi", "AND(a_modo=3,a_ore_mancanti>876)", "Più del 10 % delle ore di consumo è ricostruito: controlla la curva."),
+        ("avviso", "consumi", "AND(a_modo=2,COUNT(d_consumi_f1)+COUNT(d_consumi_f2)+COUNT(d_consumi_f3)<36)", "Mancano alcune bollette: i mesi vuoti sono stimati dagli altri."),
+        ("avviso", "autoconsumo", 'AND(d_capacita=0,d_quota_spostabile=0,OR(d_tipo_soggetto="abitazione_principale",d_tipo_soggetto="altra_abitazione"),a_autoconsumo_pct>50,a_produzione>0.5*a_consumo)',
+         "Autoconsumo sopra il 50 % in una casa senza batteria: è raro. Controlla i consumi."),
+        ("avviso", "taglia", "AND(a_consumo>0,a_produzione>=a_consumo)", "L'impianto produce più di quanto consumi: parti dai consumi veri della bolletta, non dai fabbisogni di APE o Legge 10."),
+        ("avviso", "inverno", f"AND(a_consumo>0,a_produzione>=a_consumo,({pdc_inv})>0)", "Sull'anno la produzione copre i consumi, ma in un mese d'inverno non arriva al 40 %."),
+        ("avviso", "contatore", 'N(a_ore_oltre)>0', "In alcune ore il prelievo supera la potenza impegnata: i picchi veri, più brevi di un'ora, sono più alti."),
+        ("avviso", "batteria", "AND(d_capacita>0,OR(a_cicli<100,a_cicli>400))", "Cicli della batteria fuori dal campo consueto (100-400 all'anno): controlla la capacità."),
+        ("avviso", "batteria", f'AND(d_capacita>0,a_errori=0,OR(a_bat_pbt="",N(a_bat_pbt)>{base("nb")}))', "Da sola la batteria non si ripaga prima di doverla cambiare."),
+        ("avviso", "consuntivo", f'COUNTIF(O{L["m0"]}:O{L["m0"] + 11},">110")+COUNTIF(O{L["m0"]}:O{L["m0"] + 11},"<90")>0', "I valori misurati si scostano oltre il 10 % dal calcolo in almeno un mese: usa il meteo dello stesso anno."),
         ("avviso", "obbligo", 'a_obbligo_ok="no"', "La potenza dei moduli è sotto il minimo di legge."),
-        ("avviso", "debito", f"AND({base('rata')}>0,MIN(AC{L['ff0'] + 1}:AC{L['ff1']})<1.1)", "In almeno un anno il flusso copre la rata con meno del 10 % di margine."),
-        ("avviso", "detrazione", "AND(a_detrazione>0,OR(a_kwp>20,d_anno_spesa>=2027))", "Detrazione: oltre 20 kW servono condizioni in più; per le spese dal 2027 le aliquote dipendono dalla legge di bilancio."),
+        ("avviso", "a terra", 'd_posa="terra"', "In area agricola gli impianti a terra hanno limiti di legge, e non valgono per l'obbligo sugli edifici."),
+        ("avviso", "vendita", 'AND(a_scenario<>"mercato",a_manca_pz=1)', "Manca il prezzo zonale: la vendita conta solo il prezzo minimo garantito, se spetta."),
+        ("avviso", "vendita", 'AND(a_scenario="mercato",a_immissione<300000)', "Con meno di circa 300 MWh immessi all'anno è difficile trovare un compratore: confronta con il ritiro dedicato."),
+        ("avviso", "tariffa", 'AND(OR(a_scenario="cer",a_scenario="ferx"),OR(a_kwp>1000,d_zona_incentivi="",N(d_contributo)>40))', "Tariffa: oltre 1.000 kW non spetta; senza zona uso «sud»; il contributo non può superare il 40 %."),
+        ("avviso", "CER", 'AND(a_scenario="cer",a_curva_membri=0)', "Energia condivisa stimata con una quota fissa: con la curva dei membri il calcolo è ora per ora."),
+        ("avviso", "SSP", 'a_scenario="ssp"', "Lo scambio sul posto è chiuso: vale solo per convenzioni già attive (serve la data della prima firma), al massimo 15 anni e 500 kW."),
+        ("avviso", "preventivo", f"AND(d_costo_kwp<>\"\",OR(N(d_costo_kwp)<0.7*{L['costo_tab']},N(d_costo_kwp)>1.5*{L['costo_tab']}))", "Il costo per kWp è lontano da quello di riferimento: controlla che cosa comprende il preventivo."),
+        ("avviso", "bolletta", "AND(d_spesa_annua<>\"\",(a_prezzo_f1*{f1}+a_prezzo_f2*{f2}+a_prezzo_f3*{f3})*a_ivab>1.02*N(d_spesa_annua))".format(f1=f"$C${L['fa0']}", f2=f"$C${L['fa0'] + 1}", f3=f"$C${L['fa0'] + 2}"),
+         "Con i prezzi scritti la spesa supera quella della bolletta: usa solo la parte per kWh, senza quote fisse."),
+        ("avviso", "detrazione", "AND(a_detrazione>0,OR(a_kwp>20,d_anno_spesa>=2027))", "Detrazione: oltre 20 kW di norma non spetta; per le spese dal 2027 le aliquote dipendono dalla legge di bilancio."),
+        ("avviso", "debito", f'AND(N(d_quota_debito)>0,OR(d_tasso_debito="",AND({base("rata")}>0,MIN(AC{L["ff0"] + 1}:AC{L["ff1"]})<1)))', "Debito: manca il tasso (contato a zero) oppure in qualche anno i benefici non coprono la rata."),
     ]
 
 
@@ -981,7 +1017,7 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
     voce("tir_reale", "TIR al netto dell'inflazione", "%", '=IF(OR(a_errori>0,a_tir=""),"",100*((1+a_tir/100)/(1+d_inflazione/100)-1))', "0.0")
     voce("pbt", "Tempo di ritorno semplice", "anni", e(B("pbt")), "0.0", grassetto=True)
     z = f"AB{ff0}:AB{ff1}"
-    voce("pbt_attualizzato", "Tempo di ritorno attualizzato", "anni", f'=IF(OR(a_errori>0,COUNT(AD{ff0 + 1}:AD{ff1})=0),"",MIN(AD{ff0 + 1}:AD{ff1}))', "0.0")
+    voce("pbt_attualizzato", "Tempo di ritorno attualizzato", "anni", e(_pbt(f"AD{ff0 + 1}:AD{ff1}", f"AB{ff1}")), "0.0")
     f.metti(f"AD{ff0 - 1}", "Incrocio attual.", p.testa)
     for r in range(ff0 + 1, ff1 + 1):
         f.metti(f"AD{r}", f'=IF(AND(AB{r}>=0,AB{r - 1}<0),B{r}-1-AB{r - 1}/AA{r},"")', p.num("0.0"))
@@ -992,7 +1028,7 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
     # ---------------- avvisi
     p.r = L["riga_avvisi"]
     p.testata(["Avviso", "Tipo", "1 = attivo"], 14)
-    L2 = {"van": B("van"), "base": B, "m0": L["m0"], "costo_tab": f"IF(d_posa=\"terra\",{_tab('d_tab_costo_terra', 'a_kwp/d_n_impianti', 2, 3)},{_tab('d_tab_costo_copertura', 'a_kwp/d_n_impianti', 2, 4)})", "ff0": ff0, "ff1": ff1}
+    L2 = {"van": B("van"), "base": B, "m0": L["m0"], "fa0": L["fa0"], "costo_tab": f"IF(d_posa=\"terra\",{_tab('d_tab_costo_terra', 'a_kwp/d_n_impianti', 2, 3)},{_tab('d_tab_costo_copertura', 'a_kwp/d_n_impianti', 2, 4)})", "ff0": ff0, "ff1": ff1}
     av = _avvisi(L2)
     s_err, s_avv = p.X(rientro=1, a_capo=False, colore="FF9C0006"), p.X(rientro=1)
     a0 = p.r
@@ -1003,7 +1039,7 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
         f.metti(f"B{p.r}", f'=IF(C{p.r}=1,"{liv.upper()}","")', p.X(grassetto=True, colore="FFC00000", corpo=8))
         p.r += 1
     n_err = sum(1 for a in av if a[0] == "errore")
-    if p.r > L["riga_avvisi"] + 37:
+    if p.r > L["riga_avvisi"] + 41:
         raise SystemExit("troppi avvisi")
     f.metti("A6", "Errori: dati indispensabili che mancano", p.nome)
     f.metti("C6", f"=SUM(C{a0}:C{a0 + n_err - 1})", p.num("0", True))
@@ -1017,10 +1053,14 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
     ultima = len(COLONNE)
     g1, g2 = lettera(ultima + 2), lettera(ultima + 3)
     f.metti(f"C{L['riga_sugg']}", f"=MIN(MEDIAN(${g1}${RIGA_ORE}:${g1}${RIGA_ORE + 364}),MEDIAN(${g2}${RIGA_ORE}:${g2}${RIGA_ORE + 364}))/a_eta", p.num("#,##0"))
-    g = lambda n, r: f"INDEX({R(n)},{(r - RIGA_ORE) * 24 + 1}):INDEX({R(n)},{(r - RIGA_ORE) * 24 + 24})"
+    g3, g4 = lettera(ultima + 4), lettera(ultima + 5)
+    g = lambda n, r: f"{LETTERE[n]}{RIGA_ORE + (r - RIGA_ORE) * 24}:{LETTERE[n]}{RIGA_ORE + (r - RIGA_ORE) * 24 + 23}"
+    p.intervallo("giorni", f"{g1}{RIGA_ORE}:{g4}{RIGA_ORE + 364}")
     for r in range(RIGA_ORE, RIGA_ORE + 365):
         f.metti(f"{g1}{r}", f"=SUM({g('s1', r)})", 0)
         f.metti(f"{g2}{r}", f"=SUMIF({g('ac', r)},0,{g('nn', r)})", 0)
+        f.metti(f"{g3}{r}", f"=IF(d_quota_spostabile>0,SUM({g('us', r)}),0)", 0)
+        f.metti(f"{g4}{r}", f"=IF(d_quota_spostabile>0,SUM({g('es', r)}),0)", 0)
 
     # cumulati attualizzati per PV: non attualizzato, base, tre scenari (righe = anni)
     cu = lettera(A0 + ANNI + 3)
@@ -1093,9 +1133,14 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
     f.grafici = [x[4] for x in G]
 
     # ---------------- colonne orarie
+    p.intervallo("cap_kwh", f"C{L['b0']}:C{L['b1']}")
+    qui = {n: d.split("!")[1] for n, d, foglio in p.cartella.nomi if n.startswith("a_") and d.startswith("Analisi!")} | p.copie
+
+    def diretta(x: str) -> str:
+        return re.sub(r"\b[ad]_\w+\b", lambda m: qui.get(m[0], m[0]), x)
     st = p.X
     s_t, s_u, s_v = st(grassetto=True, corpo=8, fondo=MEDIO, a_capo=True, oriz="center"), st(corpo=8, colore="FF595959", oriz="center"), st(corpo=8, formato="General")
-    for k in range(1, len(COLONNE) + 4):
+    for k in range(1, len(COLONNE) + 6):
         f.metti(f"{lettera(k)}{RIGA_ORE - 4}", "13 Calcolo ora per ora (8.760 righe: apri il gruppo con il + a sinistra)" if k == 1 else None, p.gr)
     f.riga(RIGA_ORE - 4, ht=16, chiusa=True)
     f.riga(RIGA_ORE - 3, ht=48, livello=1, hidden=True)
@@ -1107,14 +1152,15 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
         if n[:2] == "sb":
             iniziale = f"=INDEX(a_cap_kwh,{n[2]})*a_soc_iniziale"
         f.metti(f"{c}{RIGA_ORE - 1}", iniziale, s_v)
-        f.colonna(c, RIGA_ORE, U, _oraria(formula), s_v)
+        f.colonna(c, RIGA_ORE, U, diretta(_oraria(formula)), s_v)
     f.metti(f"{g1}{RIGA_ORE - 3}", "Eccedenza di ogni giorno kWh", s_t)
     f.metti(f"{g2}{RIGA_ORE - 3}", "Prelievo senza sole di ogni giorno kWh", s_t)
+    f.metti(f"{g3}{RIGA_ORE - 3}", "Spostabile di ogni giorno kWh", s_t)
+    f.metti(f"{g4}{RIGA_ORE - 3}", "Spazio nelle ore di sole di ogni giorno kWh", s_t)
     for r in range(RIGA_ORE - 2, U + 1):
         f.riga(r, livello=1, hidden=True)
     for r in range(p.r_fine if hasattr(p, "r_fine") else L["blocchi0"] + len(FASI) * len(L["elenco"]) + 1, RIGA_ORE - 4):
         f.riga(r, hidden=True)
-    p.intervallo("cap_kwh", f"C{L['b0']}:C{L['b1']}")
 
     # ---------------- aspetto
     f.colonne_xml = '<cols><col min="1" max="1" width="46" customWidth="1"/><col min="2" max="2" width="15" customWidth="1"/><col min="3" max="120" width="11.5" customWidth="1"/></cols>'
