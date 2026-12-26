@@ -575,7 +575,7 @@ motivo, e resta EFFIS (ripiego, «segnala»: incendi ≥ ~30 ha dal 2016, senza 
   storico giornaliero del comune** (`servizio.meteo.storico_giornaliero`, ERA5, ultimi 10 anni: `sole.da_era5`; ordine
   confermato da Paolo il 10/12 alle 08:13, scelta A, coerente con la decisione T5 della CER), poi, se
   manca, PVGIS con `servizio.pvgis.pvcalc` (copia su disco e ritmo; orizzonte lontano con `servizio.orizzonte.calcola`),
-  poi la radiazione globale oraria del comune (`servizio.meteo.storico_orario`) × 0,90. Griglia di al più 2.500 punti (passo ≥ 5 m) in EPSG:3035;
+  poi la radiazione globale oraria del comune (`servizio.meteo.storico_orario`) × 0,87. Griglia di al più 2.500 punti (passo ≥ 5 m) in EPSG:3035;
   esposizione nord da NO a NE con pendenza > 5 %.
 
 ### Preparazione sul server (host, venv della fase 18 con pyogrio e rasterio)
@@ -1620,7 +1620,7 @@ sintetico (`#scheda-riassuntiva`); relazione: prima pagina, sotto i cartellini, 
   temperatura delle celle dalla media delle ore di luce (media tra temperatura media e massima del giorno). Ordine di
   grandezza su storici sintetici: 1.260 kWh/kWp a 46° N, 1.650 a 38° N.
 - **Ripieghi**: senza lo storico del comune (comune fuori dall'archivio, riga di comando sull'host) PVGIS come prima, poi la
-  radiazione oraria × 0,90, poi la stima per latitudine dell'analisi; il metodo lo dice sempre.
+  radiazione oraria × 0,87, poi la stima per latitudine dell'analisi; il metodo lo dice sempre.
 - Nella risposta `sole`: `kwh_kwp`, `mwh_anno` e `energia_mwh_riferimento` (potenza di riferimento, predefinita 999 kWp),
   `energia_mwh_installabile`, `kwh_kwp_mensili`, `kwh_kwp_annui`, `variabilita_annua_kwh_kwp`, `ghi_kwh_m2`,
   `irradiazione_piano_kwh_m2`, `inclinazione`, `orientamento`, `perdite_pct`, `anni`, `n_anni`, `metodo`, `fonte`,
