@@ -94,9 +94,9 @@ IMPIANTO = [
     ("wm", "Peso delle ore mancanti", "", "[w]*[mk]"),
     ("kh", "Chiave mese-fascia-ora", "", "[kf]*100+[ora]"),
     ("km", "Chiave mese-ora", "", "[mese]*100+[ora]"),
-    ("med", "Media delle ore misurate", "kWh", 'IF([mk]=0,0,IF(AND(d_metodo_ore_mancanti<>"media_misurata",INDEX(a_mf_bolletta,[kf])<>"",INDEX(a_mf_peso_mancante,[kf])>0),0,'
+    ("med", "Media delle ore misurate", "kWh", 'IF([mk]=0,0,IF(AND(d_metodo_ore_mancanti<>"media_misurata",INDEX(a_mf_dalle_bollette,[kf])=1),0,'
      "IFERROR(AVERAGEIF(<kh>,[kh],<misv>),IFERROR(AVERAGEIF(<km>,[km],<misv>),IFERROR(AVERAGEIF(<ora>,[ora],<misv>),IFERROR(AVERAGE(<misv>),0))))))"),
-    ("cb", "Consumo di base", "kWh", 'IF(a_modo=3,IF([mis]<>"",[mis],IF([mk]=0,0,IF(AND(d_metodo_ore_mancanti<>"media_misurata",INDEX(a_mf_bolletta,[kf])<>"",INDEX(a_mf_peso_mancante,[kf])>0),'
+    ("cb", "Consumo di base", "kWh", 'IF(a_modo=3,IF([mis]<>"",[mis],IF([mk]=0,0,IF(AND(d_metodo_ore_mancanti<>"media_misurata",INDEX(a_mf_dalle_bollette,[kf])=1),'
      "INDEX(a_mf_resto,[kf])*[w]/INDEX(a_mf_peso_mancante,[kf]),[med]))),IF(a_modo=2,IF(INDEX(a_mf_peso,[kf])>0,"
      "INDEX(a_mf_consumo,[kf])*[w]/INDEX(a_mf_peso,[kf]),0),IF(a_somma_pesi>0,N(d_consumo_annuo)*[w]/a_somma_pesi,0)))"),
     ("v", "Peso della pompa di calore", "", "IF(AND(d_pdc_fabbisogno>0,OR([mese]>=10,[mese]<=4)),[of]*MAX(0,d_pdc_t_base-[t_aria])/MAX(0.3,1+d_pdc_cop_pendenza/100*([t_aria]-7)),0)"),
@@ -464,7 +464,7 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
     # ---------------------------------------------------------------- 6 mesi e fasce, prezzi
     p.sezione("6 Mesi e fasce: ricostruzione dei consumi e prezzi")
     p.testata(["Mese e fascia", "Mese", "Fascia", "Bolletta kWh", "Ore", "Peso", "Misurati kWh", "Ore mancanti", "Peso mancante", "Consumo usato kWh", "Da ricostruire kWh", "Prezzo zonale €/MWh", "PUN €/MWh",
-               "Immessa kWh", "Condivisa kWh", "Prelevata kWh", "Tariffa premio €/MWh"])
+               "Immessa kWh", "Condivisa kWh", "Prelevata kWh", "Tariffa premio €/MWh", "Ore dalle bollette"])
     k0 = p.r
     k1 = k0 + 35
     for m in range(12):
@@ -483,6 +483,7 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
             zf, zd, ze = f"$C${k0}:$C${k1}", f"$D${k0}:$D${k1}", f"$E${k0}:$E${k1}"
             f.metti(f"J{r}", f'=IF(D{r}<>"",D{r},IF(SUMIFS({ze},{zf},C{r},{zd},">=0")>0,SUMIFS({zd},{zf},C{r})/SUMIFS({ze},{zf},C{r},{zd},">=0")*E{r},0))', p.num())
             f.metti(f"K{r}", f"=MAX(0,N(D{r})-G{r})", p.num())
+            f.metti(f"R{r}", f'=IF(AND(D{r}<>"",N(D{r})>=G{r},I{r}>0),1,0)', p.num("0"))
             f.metti(f"L{r}", f'=IF(INDEX(d_prezzi_zonali_mf,{fa},{m + 1})<>"",INDEX(d_prezzi_zonali_mf,{fa},{m + 1}),IF(d_prezzo_zonale<>"",d_prezzo_zonale,""))', p.num("#,##0.00"))
             f.metti(f"M{r}", f'=IF(INDEX(d_pun_mf,{fa},{m + 1})<>"",INDEX(d_pun_mf,{fa},{m + 1}),IF(d_pun<>"",d_pun,""))', p.num("#,##0.00"))
             f.metti(f"N{r}", sif("immissione"), p.num())
@@ -490,7 +491,7 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
             f.metti(f"P{r}", sif("prelievo"), p.num())
             f.metti(f"Q{r}", f"=IF(AND(a_scenario=\"cer\",a_kwp<=1000),(MIN(a_tip_tetto,a_tip_base+IF(L{r}=\"\",0,MAX(0,d_tip_soglia-N(L{r}))))+a_tip_zona)*a_tip_riduzione*$" + KC["fn"] + "${casi0},0)", p.num("#,##0.00"))
             p.r += 1
-    for n, c in (("bolletta", "D"), ("peso", "F"), ("peso_mancante", "I"), ("consumo", "J"), ("resto", "K"), ("pz", "L"), ("pun", "M")):
+    for n, c in (("bolletta", "D"), ("peso", "F"), ("peso_mancante", "I"), ("consumo", "J"), ("resto", "K"), ("pz", "L"), ("pun", "M"), ("dalle_bollette", "R")):
         p.intervallo("mf_" + n, f"{c}{k0}:{c}{k1}")
     p.r += 1
     voce("manca_pz", "Manca il prezzo zonale in un mese con immissione", "0/1", f'=IF(SUMPRODUCT(({R("immissione")}>0)*{R("pzm")})>0,1,0)', "0")

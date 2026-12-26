@@ -100,6 +100,7 @@ def costruisci(cartella, campi: dict, valori: dict, serie: dict, testi: dict, us
                 f.metti(f"C{r0}", f"={usati[c['id']]}", s_usato)
         else:
             v = v or [[None] * c["colonne"]] * c["righe"]
+            v = [v] if not isinstance(v[0], (list, tuple)) else v         # una serie può arrivare come vettore
             for i in range(c["righe"]):
                 for j in range(c["colonne"]):
                     x = v[i][j] if v[i] is not None else None

@@ -8,6 +8,8 @@
  ],
  "valori": {
   "anno": 2028,
+  "gamma": -0.29,
+  "noct": 43,
   "riferimento_orario_meteo": "solare",
   "tipo_soggetto": "impresa",
   "potenza_kwp": 900,
