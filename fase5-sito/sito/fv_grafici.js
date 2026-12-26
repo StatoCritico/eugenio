@@ -10,7 +10,7 @@
 //   await EUGENIO_FV_GRAFICI.immagine(definizione, titolo, "svg"|"png"|"jpeg", { larghezza, altezza }) → Blob, sempre su fondo bianco
 (function () {
   const G = window.EUGENIO_GRAFICI, NS = "http://www.w3.org/2000/svg";
-  const f = (v, d = 0) => (v === null || v === undefined || !Number.isFinite(v) ? "–" : window.EUGENIO_NUMERI.formato(v, d).replace(/^-/, "−"));
+  const f = (v, d = 0) => (v === null || v === undefined || !Number.isFinite(v) ? "–" : window.EUGENIO_NUMERI.formato(v, d).replace(/^-(?=[0,.]*$)/, "").replace(/^-/, "−"));
   const fin = Number.isFinite;
   function el(tag, a = {}, p) {
     const e = document.createElementNS(NS, tag);
@@ -121,7 +121,8 @@
     const val = D.voci.flatMap((v) => [v.basso, v.alto]).filter(fin).concat([D.base]), sc = scala(Math.min(...val), Math.max(...val), false, stretto ? 3 : W < 640 ? 4 : 6);
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": nome }, dest), sx = stretto ? 8 : Math.min(W * 0.36, 230), dx = W - 14, su = 22, giu = H - 22, r = (giu - su) / n, X = (v) => sx + (dx - sx) * (v - sc.a) / (sc.b - sc.a);
     const scritta = (x, y, t, a, c = "var(--tenue)") => { el("text", { x: x.toFixed(1), y: y.toFixed(1), "text-anchor": a, "font-size": 12, fill: c }, svg).textContent = t; };
-    sc.t.forEach((v, i) => { el("line", { x1: X(v), x2: X(v), y1: su, y2: giu, stroke: "var(--linea)" }, svg); scritta(X(v), H - 6, f(v, sc.dec), i === 0 ? "start" : i === sc.t.length - 1 ? "end" : "middle"); });
+    let fine = -1;
+    sc.t.forEach((v, i) => { el("line", { x1: X(v), x2: X(v), y1: su, y2: giu, stroke: "var(--linea)" }, svg); const t = f(v, sc.dec), l = t.length * 6.8, x0 = i === 0 ? X(v) : i === sc.t.length - 1 ? X(v) - l : X(v) - l / 2; if (x0 > fine && (i === sc.t.length - 1 || x0 + l < X(sc.b) - 60)) { scritta(X(v), H - 6, t, i === 0 ? "start" : i === sc.t.length - 1 ? "end" : "middle"); fine = x0 + l + 6; } });
     scritta(stretto ? sx : dx, 13, D.unita, stretto ? "start" : "end");
     // ogni voce è un piccolo SVG a sé: così osserva(), che guarda in orizzontale, mostra i valori della riga sotto il puntatore
     D.voci.forEach((v, i) => {

@@ -317,6 +317,13 @@ def test_grafici_tabelle_e_nessuno_scorrimento(apri, larghezza, tema):
     pg.wait_for_function(PRONTO)
     pg.evaluate("EUGENIO_FV_PAGINA.imposta('consumo_annuo', 400000)")
     pg.wait_for_selector("[data-blocco=g-sensibilita] svg")
+    # tutte le cifre dell'anno e dell'economia ci sono, e il bilancio torna
+    a = pg.evaluate("EUGENIO_FV_PAGINA.st.ris.anno")
+    for k in ("produzione", "consumo", "autoconsumo", "immissione", "prelievo", "tagliata", "picco_prelievo", "condivisa"):
+        assert isinstance(a[k], (int, float)), (k, a[k])
+    assert a["autoconsumo"] + a["prelievo"] == pytest.approx(a["consumo"]) and pg.evaluate("Object.values(EUGENIO_FV_PAGINA.st.ris.ambiente).slice(0, 3).every(Number.isFinite)")
+    assert pg.evaluate("EUGENIO_FV_PAGINA.st.ris.economia.ricavi_1") > 0
+    assert not re.search(r"(?m)^[–−]\s*$|[–−]0(?![,.\d])", pg.inner_text(".cifre"))
     blocchi = pg.evaluate("[...document.querySelectorAll('#fv-risultati [data-blocco]')].map((b) => b.dataset.blocco)")
     for b in ("flussi", "giorno", "ore-mesi", "settimana", "durata", "taglie", "taglie-van", "capacita", "capacita-van", "dc-ac", "dc-ac-van", "cassa", "sensibilita", "mensile-orario", "condivisa"):
         assert f"g-{b}" in blocchi, b

@@ -13,7 +13,7 @@
   const PROVA = new URLSearchParams(location.search).get("prova") === "1";
   const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"], GIORNI = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const MESI_LUNGHI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
-  const fin = Number.isFinite, fmt = (v, d = 0) => (v === null || v === undefined || !fin(+v) ? "–" : window.EUGENIO_NUMERI.formato(v, d).replace(/^-/, "−"));
+  const fin = Number.isFinite, fmt = (v, d = 0) => (v === null || v === undefined || !fin(+v) ? "–" : window.EUGENIO_NUMERI.formato(v, d).replace(/^-(?=[0,.]*$)/, "").replace(/^-/, "−"));
   const h = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined && t !== null) e.textContent = t; return e; };
   const messaggio = (id, t, errore = false) => { const m = $(id); m.textContent = t; m.classList.toggle("errore", errore); };
   const PRIMO_ANNO_REALE = 2023, ULTIMO_ANNO_REALE = new Date().getFullYear() - 1;
@@ -549,7 +549,7 @@
     if (e) {
       const x = e.cumulato.map((_, i) => i);
       out.push({ id: "cassa", titolo: "Denaro speso e recuperato, anno per anno", testo: "Somma di spese e benefici dall'inizio. Dove la linea passa lo zero l'impianto si è ripagato.", D: { tipo: "linee", unita: "€", dec: 0, x, tacche: x.filter((i) => i % 5 === 0).map((i) => [i, String(i)]), titoloX: (i) => (i ? `anno ${i}` : "all'inizio"), serie: [{ nome: "somma dall'inizio", colore: S.prod, valori: e.cumulato }], righe: (i) => [[null, `flusso dell'anno: ${euro(e.flussi[i])}`]] } });
-      if (conf.sensibilita && conf.sensibilita.length) out.push({ id: "sensibilita", titolo: "Che cosa cambia di più il guadagno (VAN)", testo: "Ogni riga cambia un solo valore, lasciando gli altri come li hai scelti.", D: { tipo: "tornado", unita: "€", dec: 0, base: e.van, voci: [...conf.sensibilita].sort((a, b) => Math.abs(b.alto - b.basso) - Math.abs(a.alto - a.basso)) } });
+      if (conf.sensibilita && conf.sensibilita.length) out.push({ id: "sensibilita", titolo: "Che cosa cambia di più il guadagno (VAN)", testo: "Ogni riga cambia un solo valore, lasciando gli altri come li hai scelti.", D: { tipo: "tornado", unita: "€", dec: 0, base: e.van, voci: conf.sensibilita.map(voceSens).sort((a, b) => Math.abs(b.alto - b.basso) - Math.abs(a.alto - a.basso)) } });
     }
     if (conC) {
       const legge = r.mesi.map((m) => Math.min(m.produzione, m.consumo)), vera = r.mesi.map((m) => totaleUsata(m)), q = legge.reduce((a, b) => a + b, 0), v = vera.reduce((a, b) => a + b, 0);
@@ -562,6 +562,7 @@
   // anno.autoconsumo e mesi.autoconsumo: totale (diretta + batteria) o sola diretta, secondo il bilancio del motore
   function totaleUsata(m) { return Math.abs(m.autoconsumo + m.prelievo - m.consumo) < Math.abs(m.autoconsumo + m.da_batteria + m.prelievo - m.consumo) + 1e-6 ? m.autoconsumo : m.autoconsumo + m.da_batteria; }
   function diretta(m) { return Math.max(0, totaleUsata(m) - m.da_batteria); }
+  const voceSens = (x) => ({ nome: x.nome, basso: x.van_basso, alto: x.van_alto, testoBasso: x.testo_basso, testoAlto: x.testo_alto });
   const GIORNO = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
   function testoGiorno(n, breve = false) {
     n = Math.floor(n); let m = 0, g = n; while (m < 11 && g >= GIORNI[m]) { g -= GIORNI[m]; m++; }
@@ -590,7 +591,7 @@
       const tutte = [["produzione", "Produzione (kWh)", 0], ["autoconsumo_pct", "Produzione usata (%)", 1], ["autosufficienza_pct", "Consumi coperti (%)", 1], ["da_batteria", "Dalla batteria (kWh)", 0], ["immissione", "Venduta (kWh)", 0], ["prelievo", "Comprata (kWh)", 0], ["tagliata", "Persa (kWh)", 0], ["investimento", "Investimento (€)", 0], ["van", "VAN (€)", 0], ["tir", "TIR (%)", 1], ["pbt", "Rientro (anni)", 1]];
       out.push({ id: `c-${k}`, titolo: t, colonne: [[ch, tc, dec], ...tutte.filter(([x]) => conf[k].some((y) => fin(y[x])))], righe: conf[k] });
     }
-    if (e && conf.sensibilita && conf.sensibilita.length) out.push({ id: "sens", titolo: "Quanto cambia il VAN (€)", colonne: [["nome", "Valore cambiato"], ["testoBasso", "Più basso"], ["basso", "VAN", 0], ["testoAlto", "Più alto"], ["alto", "VAN", 0]], righe: conf.sensibilita });
+    if (e && conf.sensibilita && conf.sensibilita.length) out.push({ id: "sens", titolo: "Quanto cambia il VAN (€)", colonne: [["nome", "Valore cambiato"], ["testoBasso", "Più basso"], ["basso", "VAN", 0], ["testoAlto", "Più alto"], ["alto", "VAN", 0]], righe: conf.sensibilita.map(voceSens) });
     return out;
   }
   const NOMI_VOCI = { risparmio: "Risparmio in bolletta", vendita: "Vendita", incentivo: "Tariffa premio", valorizzazione: "Valorizzazione ARERA", detrazione: "Detrazione", altri_benefici: "Altri benefici", costi: "Costi annui", sostituzioni: "Sostituzioni", fine_vita: "Fine vita", imposte: "Imposte", rata: "Rata del debito" };
@@ -634,9 +635,9 @@
     return t;
   }
   const ordine = { errore: 0, avviso: 1, nota: 2 };
-  const avvisi = () => { const x = [...((st.ris && st.ris.avvisi) || [])]; if (st.meteo && st.meteo.avvisi) st.meteo.avvisi.forEach((t) => x.push({ livello: "nota", testo: t })); const ts = st.conf && st.conf.tutto_sud; if (ts && fin(ts.differenza_pct) && ts.differenza_pct < -1) x.push({ livello: "nota", testo: `Rispetto alla stessa potenza tutta a sud l'impianto produce il ${fmt(-ts.differenza_pct)} % in meno, ma con est e ovest l'energia è distribuita meglio nella giornata.` }); if (st.terra) x.push({ livello: "avviso", testo: "Impianto a terra: il fotovoltaico a terra non conta per l'obbligo di fonti rinnovabili degli edifici." }); return x.sort((a, b) => (ordine[a.livello] ?? 3) - (ordine[b.livello] ?? 3)); };
+  const avvisi = () => { const x = [...((st.ris && st.ris.avvisi) || [])]; if (st.meteo && st.meteo.avvisi) st.meteo.avvisi.forEach((t) => x.push({ livello: "nota", testo: t })); const ts = st.conf && st.conf.tutto_sud; if (ts && fin(ts.differenza_pct) && ts.differenza_pct < -1) x.push({ livello: "nota", testo: `Rispetto alla stessa potenza tutta a sud l'impianto produce il ${fmt(-ts.differenza_pct)} % in meno${st.ris.campi && st.ris.campi.length > 1 ? ", ma con più orientamenti l'energia è distribuita meglio nella giornata" : ""}.` }); if (st.terra) x.push({ livello: "avviso", testo: "Impianto a terra: il fotovoltaico a terra non conta per l'obbligo di fonti rinnovabili degli edifici." }); return x.sort((a, b) => (ordine[a.livello] ?? 3) - (ordine[b.livello] ?? 3)); };
   // ipotesi: voci di base e voci cambiate, con il valore usato davvero
-  const ipotesi = () => st.campi.filter((c) => c.tipo !== "oraria" && c.righe * c.colonne === 1 && (c.livello === "base" || cambiato(c.id))).map((c) => ({ voce: c.nome, valore: testoLeggibile(c, c.id === "comune" ? (st.comune ? st.comune.nome : null) : c.id === "fonte_meteo" && st.meteo ? st.meteo.fonte : valore(c.id)), unita: c.unita || "", origine: cambiato(c.id) ? "scelto da te" : DA_PAGINA.has(c.id) ? "dal luogo" : "predefinito" }));
+  const ipotesi = () => st.campi.filter((c) => c.tipo !== "oraria" && c.righe * c.colonne === 1 && (c.livello === "base" ? !(c.id === "consumo_annuo" && valore("modo_consumi") !== "annuo") && !(c.id === "quota_condivisa" && valore("scenario") !== "cer") : cambiato(c.id))).map((c) => ({ voce: c.nome, valore: testoLeggibile(c, c.id === "comune" ? (st.comune ? st.comune.nome : null) : c.id === "fonte_meteo" && st.meteo ? st.meteo.fonte : valore(c.id)), unita: c.unita || "", origine: cambiato(c.id) ? "scelto da te" : DA_PAGINA.has(c.id) ? "dal luogo" : "predefinito" }));
   const daVerificare = () => st.campi.filter((c) => c.stato === "da verificare" && !cambiato(c.id) && pieno(c.predefinito) && c.tipo !== "oraria");
   function fonti() {
     const m = new Map(); if (st.meteo) m.set("meteo", { testo: `Meteo: ${st.meteo.testo}`, url: st.meteo.fonte === "file" ? null : "https://open-meteo.com/" });
@@ -731,6 +732,7 @@
         // più di tre aree: le altre si uniscono alla terza, con inclinazione, orientamento e ombre medi pesati sulla potenza
         if (ar.length > 3) { const r = ar.slice(2), k = r.reduce((s, x) => s + +x.kwp, 0), med = (f) => r.reduce((s, x) => s + f(x) * x.kwp, 0) / k, sx = med((x) => Math.sin(x.azimut * Math.PI / 180)), cx = med((x) => Math.cos(x.azimut * Math.PI / 180)); usate[2] = { kwp: k, inclinazione: med((x) => +x.inclinazione), azimut: Math.atan2(sx, cx) * 180 / Math.PI, ombre: med((x) => +x.ombre || 0) }; note = ` Le aree sono ${ar.length}: dalla terza in poi le ho unite in una sola, con orientamento medio.`; }
         usate.forEach((x, i) => { const s = i ? `_${i + 1}` : ""; for (const [id, v] of [["potenza_kwp", x.kwp], ["inclinazione", x.inclinazione], ["azimut", x.azimut], ["ombre", x.ombre]]) { const c = st.per.get(id + s), y = +(+v || 0).toFixed(2); if (!controlla(c, y)) st.valori[id + s] = y; } });
+        for (const k of ["gamma", "noct"]) if (a.modulo && fin(a.modulo[k]) && !controlla(st.per.get(k), a.modulo[k])) st.valori[k] = a.modulo[k];      // stessi moduli, stesso totale
         if (fin(+a.lat) && a.lat && fin(+a.lon)) { st.valori.lat = +(+a.lat).toFixed(5); st.valori.lon = +(+a.lon).toFixed(5); } istat = a.comune && a.comune.istat;
       } else if (da === "aree") note = " Non trovo più le aree disegnate: torna alla pagina di prima e ripremi il pulsante.";
     }
