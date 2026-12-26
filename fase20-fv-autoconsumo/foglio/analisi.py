@@ -283,7 +283,7 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
     riga_casi = 0
     posti = p.r
     p.r += 12                                        # le voci economiche si scrivono quando si conosce la riga dei casi
-    fine_sintesi = p.r + 8
+    fine_sintesi = p.r + 1
 
     # ---------------------------------------------------------------- 2 avvisi (riempiti in fondo)
     p.r = fine_sintesi
@@ -1028,13 +1028,14 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
     fine_sintesi = p.r
     # ---------------- avvisi
     p.r = L["riga_avvisi"]
-    p.testata(["Avviso", "Tipo", "1 = attivo"], 14)
+    p.testata(["Riguarda", "Tipo", "1 = attivo", "Avviso"], 14)
     L2 = {"van": B("van"), "base": B, "m0": L["m0"], "fa0": L["fa0"], "costo_tab": f"IF(d_posa=\"terra\",{_tab('d_tab_costo_terra', 'a_kwp/d_n_impianti', 2, 3)},{_tab('d_tab_costo_copertura', 'a_kwp/d_n_impianti', 2, 4)})", "ff0": ff0, "ff1": ff1}
     av = _avvisi(L2)
     s_err, s_avv = p.X(rientro=1, a_capo=False, colore="FF9C0006"), p.X(rientro=1)
     a0 = p.r
     for liv, sigla, cond, testo in av:
-        f.metti(f"A{p.r}", testo, s_err if liv == "errore" else s_avv)
+        f.metti(f"A{p.r}", sigla[0].upper() + sigla[1:], s_err if liv == "errore" else s_avv)
+        f.metti(f"D{p.r}", testo, s_err if liv == "errore" else s_avv)
         f.metti(f"B{p.r}", None, p.nota)
         f.metti(f"C{p.r}", f"=IF({cond},1,0)", p.num("0"))
         f.metti(f"B{p.r}", f'=IF(C{p.r}=1,"{liv.upper()}","")', p.X(grassetto=True, colore="FFC00000", corpo=8))
@@ -1048,7 +1049,7 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
     f.metti("C7", f"=SUM(C{a0 + n_err}:C{p.r - 1})", p.num("0", True))
     p.cartella.nome("a_errori", "Analisi!$C$6")
     p.cartella.nome("a_avvisi", "Analisi!$C$7")
-    f.condizionali.append(f'<conditionalFormatting sqref="A{a0}:C{p.r - 1}"><cfRule type="expression" dxfId="{p.cartella.stili.dxf("FF9C0006", "FFFFEB9C")}" priority="1"><formula>$C{a0}=1</formula></cfRule></conditionalFormatting>')
+    f.condizionali.append(f'<conditionalFormatting sqref="A{a0}:L{p.r - 1}"><cfRule type="expression" dxfId="{p.cartella.stili.dxf("FF9C0006", "FFFFEB9C")}" priority="1"><formula>$C{a0}=1</formula></cfRule></conditionalFormatting>')
 
     # ---------------- valori per il foglio PV e capacità suggerita (nelle righe lasciate libere sotto i confronti)
     ultima = len(COLONNE)
@@ -1085,7 +1086,6 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
     p.intervallo("calo", f"C{ff0 + 1}:C{ff1}")
     p.intervallo("calo_anni", f"B{ff0 + 1}:B{ff1}")
 
-    p.r = L["fine_sintesi"] - 8
     # ---------------- valori per PV, in un angolo della sezione 1 (colonne AF-AH)
     r0 = L["riga_sintesi"]
     per_pv = [("ricavo_anno", f"N({ric.split('+')[0]})+N({ric.split('+')[1]})+N({ric.split('+')[2]})"),
@@ -1102,6 +1102,7 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
 
     # ---------------- grafici
     G = p.grafici
+    ff25 = ff0 + 25
     A = "Analisi!"
     v = lambda c, a, b: f"{A}${c}${a}:${c}${b}"
     m0, m1 = L["m0"], L["m0"] + 11
@@ -1112,16 +1113,16 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
     se = lambda n, y, col, **k: {"nome": n, "y": y, "colore": col, **k}
     mesi = v("A", m0, m1)
     bil = [se("Autoconsumo diretto", v("E", m0, m1), VERDE), se("Dalla batteria", v("G", m0, m1), VIOLA), se("Scaldacqua", v("F", m0, m1), GIALLO), se("Immessa in rete", v("H", m0, m1), BLU), se("Tagliata", v("I", m0, m1), GRIGIOS)]
-    anni = v("B", ff0, ff1)
+    anni = v("B", ff0, ff25)
     g_(8, rs, 9, 19, grafico("barre", "Dove va l'energia prodotta", [{**s, "x": mesi, "x_testo": 1} for s in bil], "", "kWh", impilato=True))
-    g_(18, rs, 9, 19, grafico("linee", "Flusso di cassa cumulato", [se("Euro correnti", v("Z", ff0, ff1), BLU, x=anni), se("Attualizzato", v("AB", ff0, ff1), VERDE, x=anni, tratteggio="dash")], "anno", "€"))
+    g_(18, rs, 9, 19, grafico("linee", "Flusso di cassa cumulato (primi 25 anni)", [se("Euro correnti", v("Z", ff0, ff25), BLU, x=anni), se("Attualizzato", v("AB", ff0, ff25), VERDE, x=anni, tratteggio="dash")], "anno", "€"))
     gm = L["g_mesi"] - 1
     g_(0, gm, 6, 19, grafico("barre", "Produzione e consumo, mese per mese", [se("Produzione", v("C", m0, m1), VERDE, x=mesi, x_testo=1), se("Consumo", v("D", m0, m1), GRIGIOS, x=mesi, x_testo=1)], "", "kWh"))
     g_(7, gm, 8, 19, grafico("barre", "Da dove viene l'energia consumata", [{**s, "x": mesi, "x_testo": 1} for s in (*bil[:3], se("Prelevata dalla rete", v("J", m0, m1), ROSSO))], "", "kWh", impilato=True))
     gf = L["g_flussi"] - 1
-    g_(0, gf, 9, 19, grafico("barre", "Voci del primo anno e seguenti (euro correnti)", [se("Risparmio", v("I", ff0 + 1, ff1), VERDE, x=v("B", ff0 + 1, ff1)), se("Vendita", v("J", ff0 + 1, ff1), BLU, x=v("B", ff0 + 1, ff1)),
-       se("Tariffa premio", v("K", ff0 + 1, ff1), VIOLA, x=v("B", ff0 + 1, ff1)), se("Valorizzazione", v("L", ff0 + 1, ff1), GIALLO, x=v("B", ff0 + 1, ff1)), se("Detrazione", v("M", ff0 + 1, ff1), GRIGIOS, x=v("B", ff0 + 1, ff1))], "anno", "€", impilato=True))
-    g_(10, gf, 8, 19, grafico("barre", "Flusso di ogni anno", [se("Flusso", v("Y", ff0, ff1), BLU, x=anni)], "anno", "€"))
+    g_(0, gf, 9, 19, grafico("barre", "Benefici di ogni anno (primi 25, euro correnti)", [se("Risparmio", v("I", ff0 + 1, ff25), VERDE, x=v("B", ff0 + 1, ff25)), se("Vendita", v("J", ff0 + 1, ff25), BLU, x=v("B", ff0 + 1, ff25)),
+       se("Tariffa premio", v("K", ff0 + 1, ff25), VIOLA, x=v("B", ff0 + 1, ff25)), se("Valorizzazione", v("L", ff0 + 1, ff25), GIALLO, x=v("B", ff0 + 1, ff25)), se("Detrazione", v("M", ff0 + 1, ff25), GRIGIOS, x=v("B", ff0 + 1, ff25))], "anno", "€", impilato=True))
+    g_(10, gf, 8, 19, grafico("barre", "Flusso di ogni anno (primi 25)", [se("Flusso", v("Y", ff0, ff25), BLU, x=anni)], "anno", "€"))
     gc = L["g_conf"] - 1
     t0, t1, b0, b1, d0, d1, s0, s1 = (L[k] for k in ("t0", "t1", "b0", "b1", "d0", "d1", "s0", "s1"))
     g_(0, gc, 6, 18, grafico("punti", "Taglia: autoconsumo e autosufficienza", [se("Autoconsumo", v("E", t0, t1), VERDE, x=v("C", t0, t1), segno="circle"), se("Autosufficienza", v("F", t0, t1), BLU, x=v("C", t0, t1), segno="diamond")], "kWp", "%", minimo=0, formato_x="#,##0"))

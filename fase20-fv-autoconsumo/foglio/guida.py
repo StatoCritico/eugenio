@@ -19,7 +19,18 @@ FOGLI = [
     ("Analisi", "I calcoli che il foglio originale non aveva. Le colonne orarie sono in fondo, dalla riga 1001, in un gruppo chiuso."),
     ("Guida", "Questo foglio."),
 ]
-IPOTESI: list[tuple[str, str]] = []                  # riempite da genera.py con quelle del motore
+IPOTESI = [
+    ("Sole", "Posizione del sole a metà di ogni ora (formule NOAA); radiazione su ogni piano con diretta, diffusa di Perez e riflessa dal terreno. Se manca la diffusa si ricava dalla globale (Erbs)."),
+    ("Perdite", "Come PVGIS: vetro, spettro, poco sole e temperatura si calcolano ora per ora; il 14 % riguarda solo cavi, inverter, differenze tra moduli e sporco."),
+    ("Inverter", "Rendimento secondo il carico; oltre la sua potenza l'energia si taglia."),
+    ("Consumi", "Dalla curva oraria; se mancano ore, dalle bollette (quando sono più alte del misurato) o dalla media di mese, fascia e ora. Senza curva, dal profilo scelto."),
+    ("Ordine di ogni ora", "Consumi, scaldacqua, batteria, immissione fino al limite, taglio. La batteria non si carica mai dalla rete."),
+    ("Vendita", "Prezzo minimo garantito fino a 1.000 kW per impianti senza incentivi, 100 kW per quelli con incentivi in tariffa (delibera ARERA 280/07, allegato A, art. 7.1)."),
+    ("Energia condivisa", "Con la curva dei membri si calcola ora per ora; altrimenti il 60 % dell'immessa, da cambiare se conosci la tua comunità."),
+    ("Euro", "Flussi in euro correnti: prezzi e costi crescono con l'inflazione; il tasso di sconto scritto è al netto dell'inflazione. VAN e TIR sono nominali."),
+    ("Sostituzioni", "Inverter e batteria si cambiano alla scadenza, ma non se resta meno di un quarto della loro durata."),
+    ("Confronti", "Taglie e DC/AC si confrontano senza batteria né scaldacqua; le capacità con potenza pari a metà della capacità."),
+]
 LIMITI = [
     ("Passo orario", "I picchi di pochi minuti si perdono: con carichi brevi (cucine, motori, ricarica) l'autoconsumo vero è un po' più basso di quello calcolato."),
     ("Un anno solo", "Il bilancio orario si fa sul primo anno; negli anni seguenti cambiano solo i fattori annui (calo dei moduli, prezzi, costi)."),
@@ -70,6 +81,9 @@ REGISTRO = [
     ("I225", "Ritorno del produttore senza costi di esercizio", "Ricavo meno costi annui"),
     ("I248", "Revisione = percentuale dell'investimento intero, non attualizzata", "Costo dell'inverter più la quota scelta, attualizzato"),
     ("N242:R267", "Flusso senza calo dei moduli, inflazione, imposte e fine vita", "Flussi completi di Analisi, con gli stessi quattro scenari"),
+    ("I256:L256", "Crescita degli oneri di sistema sull'autoconsumo", "Resta visibile ma non entra nei flussi: gli oneri sono zero dal 2017 (si possono scrivere in Dati)"),
+    ("I243", "Solo sviluppo e autorizzazione", "Tutti i costi fuori dal prezzo per kWp: accessori, batteria e IVA, meno il contributo; I245 è l'investimento vero"),
+    ("E29", "Perdite e inverter contati a parte in modo diverso da PVGIS", "Perdite di Dati meno la parte dell'inverter, che resta in E27"),
     ("I205, N214, M228, N241 e titoli dei grafici", "«k€» con valori in €", "«€»"),
     ("Frasi in B165:B202", "TEXT con formati che cambiano con la lingua di Excel; B180, B199 e B202 vuote", "Numeri scritti con i separatori di chi apre il file; frasi completate"),
     ("Righe 283-481, medie mensili", "INDIRECT e OFFSET: ricalcolo lento a ogni modifica", "INDEX e AVERAGEIF"),
@@ -114,7 +128,7 @@ def costruisci(cartella, testi: dict) -> Foglio:
                 f.unioni.append(f"B{r}:C{r}")
             if url:
                 f.collegamenti.append((f"B{r}", url))
-            n = max(-(-len(str(x[0])) // 26), -(-len(str(x[1])) // (118 if largo else 58)), 1 if largo else -(-len(str(x[2] or "")) // 58))
+            n = max(-(-len(str(x[0])) // 26), -(-len(str(x[1])) // (150 if largo else 72)), 1 if largo else -(-len(str(x[2] or "")) // 72))
             f.riga(r, ht=round(12.5 * n + 2, 1))
             r += 1
         r += 1

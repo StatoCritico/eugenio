@@ -30,7 +30,7 @@ def costruisci(cartella, campi: dict, valori: dict, serie: dict, testi: dict, us
     s_gr, s_so = X(grassetto=True, corpo=10, colore="FFFFFFFF", fondo=SCURO), X(grassetto=True, fondo=MEDIO)
     s_soc = X(grassetto=True, fondo=MEDIO, oriz="center")
     s_nome, s_base = X(rientro=1), X(rientro=1, grassetto=True)
-    s_un, s_nota, s_fonte, s_cod = X(colore="FF595959"), X(corpo=8, colore="FF404040"), X(corpo=8, colore="FF595959"), X(corpo=8, colore="FF7F7F7F")
+    s_un, s_nota, s_fonte, s_cod = X(colore="FF595959"), X(corpo=8, colore="FF404040", rientro=1), X(corpo=8, colore="FF595959"), X(corpo=8, colore="FF7F7F7F")
     s_usato = X(corpo=8, corsivo=True, colore="FF595959", oriz="center", formato="#,##0.####;-#,##0.####;0;@")
     s_ver, s_ok = X(corpo=8, colore="FFC55A11", grassetto=True), X(corpo=8, colore="FF548235")
     inser = lambda **k: X(fondo=GIALLO, bordo=BORDO, colore=BLU, **k)
@@ -52,7 +52,8 @@ def costruisci(cartella, campi: dict, valori: dict, serie: dict, testi: dict, us
     f.metti("A4", '=IF(Analisi!$C$6>0,"ERRORI: "&Analisi!$C$6&" – vedi Analisi, sezione Avvisi",IF(Analisi!$C$7>0,"Avvisi: "&Analisi!$C$7&" – vedi Analisi, sezione Avvisi","Nessun avviso"))', X(grassetto=True, colore="FFC00000"))
     f.metti("E4", "I segni + e − a sinistra aprono e chiudono i gruppi; le serie orarie sono in fondo, dalla riga 1001.", s_nota)
     for c, t in (("A5", "Voce"), ("B5", "Unità"), ("C5", "Riga / valore usato"), ("D5", "Valore"), ("E5", "Nota, oppure valori successivi")):
-        f.metti(c, t, s_testa)
+        f.metti(c, t, s_testa if c != "E5" else X(grassetto=True, colore="FFFFFFFF", fondo="FF595959", rientro=1))
+    f.riga(5, ht=26)
     for k in range(6, 24):
         f.metti(f"{lettera(k)}5", {19: "Nota delle tabelle", 20: "Fonte e data", 21: "Stato", 22: "Nome in Excel", 23: "Valore di partenza"}.get(k), s_testa)
 

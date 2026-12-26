@@ -46,7 +46,7 @@ def prova(originale, percorsi) -> list[str]:
     # valori singoli abbastanza lunghi da non capitare per caso, e sequenze di 6 valori consecutivi per quelli corti
     lunghi = {}
     for n, v in S.items():
-        for x in v:
+        for x in v if n != "medie CTI" else ():      # 12 medie: si cercano come sequenza, da sole coincidono per caso con altri numeri
             if isinstance(x, float) and len(f"{abs(x):.10g}".replace(".", "").strip("0")) >= (4 if n in ("bollette",) else 6):
                 lunghi[f"{x:.6g}"] = n
     passi = {}
@@ -64,7 +64,7 @@ def prova(originale, percorsi) -> list[str]:
         # valori di cella (<v>…</v>) oppure numeri del testo, nell'ordine in cui compaiono e colonna per colonna
         gruppi = {}
         if "<c r=" in t:
-            for m in re.finditer(r'<c r="([A-Z]+)\d+"[^>/]*>(?:<f.*?(?:</f>|/>))?<v>([^<]+)</v>', t):
+            for m in re.finditer(r'<c r="([A-Z]+)\d+"[^>/]*>(?:<f[^>]*?(?:/>|>[^<]*</f>))?<v>([^<]+)</v>', t):
                 gruppi.setdefault(m[1], []).append(m[2])
             for m in re.finditer(r'<row [^>]*>(.*?)</row>', t):
                 gruppi.setdefault("righe", []).extend(re.findall(r"<v>([^<]+)</v>", m[1]) if len(m[1]) < 20000 else [])

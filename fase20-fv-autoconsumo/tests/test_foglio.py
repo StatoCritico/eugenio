@@ -20,14 +20,14 @@ sys.path.insert(0, str(FASE / "foglio"))
 import analisi  # noqa: E402
 import confronta  # noqa: E402
 import dati  # noqa: E402
-import genera  # noqa: E402
+import genera_foglio  # noqa: E402
 import pv  # noqa: E402
 import ricalcola  # noqa: E402
 import riservatezza  # noqa: E402
 from xl import lettera, numero, rif  # noqa: E402
 
-FILE = genera.PUBBLICO
-CAMPI = json.loads(genera.CAMPI.read_text("utf-8"))
+FILE = genera_foglio.PUBBLICO
+CAMPI = json.loads(genera_foglio.CAMPI.read_text("utf-8"))
 ORIGINALE = os.environ.get("FV_ORIGINALE")
 OSS = json.loads((pv.OSSATURA / "pv.json").read_text("utf-8"))
 
@@ -39,8 +39,8 @@ def z():
 
 @pytest.fixture(scope="module")
 def cartella():
-    e = genera.esempio
-    return genera.cartella({**e.VALORI, "c_fonte_meteo": e.FONTE_METEO}, e.serie(), e.TESTO)
+    e = genera_foglio.esempio
+    return genera_foglio.cartella({**e.VALORI, "c_fonte_meteo": e.FONTE_METEO}, e.serie(), e.TESTO)
 
 
 def test_il_file_pubblico_e_quello_del_generatore(cartella, z, tmp_path):
@@ -146,7 +146,7 @@ def test_struttura_uguale_all_originale():
 
 @pytest.mark.skipif(not ORIGINALE, reason="serve l'originale di Paolo (solo in locale)")
 def test_nessun_dato_riservato():
-    assert riservatezza.prova(ORIGINALE, [FILE, FASE, genera.CAMPI]) == []
+    assert riservatezza.prova(ORIGINALE, [FILE, FASE, genera_foglio.CAMPI]) == []
 
 
 @pytest.mark.skipif(not os.environ.get("FV_FOGLIO_CASI") or not shutil.which("soffice"), reason="ricalcolo lento: FV_FOGLIO_CASI=1")
@@ -158,7 +158,7 @@ def test_foglio_come_la_pagina(nome, tmp_path):
     s.loader.exec_module(g)
     caso = json.loads((FASE / "casi" / f"{nome}.json").read_text("utf-8"))
     serie = {k: [None if math.isnan(y) else float(y) for y in v] for k, v in g.leggi_serie(caso["serie"]).items() if v is not None}
-    genera.cartella(caso["valori"], serie, "").salva(tmp_path / "caso.xlsx")
+    genera_foglio.cartella(caso["valori"], serie, "").salva(tmp_path / "caso.xlsx")
     f, _ = ricalcola.ricalcola(tmp_path / "caso.xlsx")
     assert ricalcola.errori(ricalcola.valori(f)) == []
     assert [x for x in confronta.confronta(f, confronta.pagina(caso["valori"], serie, tmp_path)) if not x[4]] == []
