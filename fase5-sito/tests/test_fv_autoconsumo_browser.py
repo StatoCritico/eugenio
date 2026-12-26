@@ -155,6 +155,14 @@ def test_tabella_uguale_al_catalogo(apri):
     for r in x:
         c = campi[r["id"]]
         assert r["cella"] == c["cella"] and r["nome"].startswith(c["nome"]) and r["vede"], r
+    # niente esce dal pannello, dove non si vedrebbe (le griglie scorrono dentro di sé)
+    fuori = """() => { const d = document.querySelector('.pannello').getBoundingClientRect().right; return [...document.querySelectorAll('#fv-gruppi input, #fv-gruppi select, #fv-gruppi .fv-cella, #fv-gruppi .fv-griglia')]
+        .filter((e) => e.offsetParent && !(e.tagName === 'INPUT' && e.closest('.fv-griglia')) && e.getBoundingClientRect().right > d + 1).map((e) => e.id || e.className); }"""
+    pg.evaluate("document.querySelectorAll('#fv-gruppi details').forEach((d) => { d.open = true; })")
+    for larghezza in (1440, 1000, 390):
+        pg.set_viewport_size({"width": larghezza, "height": 900})
+        assert pg.evaluate(fuori) == [], larghezza
+    pg.set_viewport_size({"width": 1440, "height": 900})
     # essenziali: solo le voci di base (e la curva di carico)
     pg.check("input[name=fv-livello][value=base]")
     visti = set(pg.evaluate("[...document.querySelectorAll('#fv-gruppi tr[id^=riga-]')].filter((r) => !r.hidden).map((r) => r.id.slice(5))"))

@@ -33,16 +33,18 @@
 .fv-segno.errori { border-color: var(--errore); color: var(--errore); }
 .fv-segno.verificare { border-color: var(--attenzione); color: var(--inchiostro); border-style: dashed; white-space: nowrap; }
 .fv-gruppo-azioni { padding: var(--s2) var(--s3) 0; }
-table.fv-valori { width: 100%; table-layout: auto; border-collapse: collapse; }
+table.fv-valori { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .fv-valori th, .fv-valori td { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; }
 .fv-valori thead th { font: 600 var(--c-xs)/1.2 var(--titoli); color: var(--tenue); }
 .fv-valori .fv-sotto th { background: var(--rialzo); font: 600 var(--c-s)/1.2 var(--titoli); }
 .fv-valori th[scope="row"] { font-weight: 400; min-width: 0; }
 .fv-valori th[scope="row"] label, .fv-valori .fv-nome { font-weight: 600; margin: 0; display: inline; }
 .fv-valori .fv-nota { display: block; color: var(--tenue); font-size: var(--c-xs); line-height: 1.4; margin-top: .2rem; overflow-wrap: anywhere; }
-.fv-valori .fv-valore { width: 12.5rem; }
-.fv-valori .fv-unita { width: 6rem; font-size: var(--c-xs); color: var(--tenue); padding-left: 0; }
-.fv-valori .fv-cella { width: 4.2rem; font-size: var(--c-xs); color: var(--tenue); font-variant-numeric: tabular-nums; }
+.fv-valori .fv-valore, .fv-valori thead th:nth-child(2) { width: 11rem; }
+.fv-valori thead th:nth-child(3) { width: 5.4rem; padding-left: 0; }
+.fv-valori thead th:nth-child(4) { width: 3.9rem; padding-left: 0; }
+.fv-valori .fv-unita { width: 5.4rem; overflow-wrap: anywhere; font-size: var(--c-xs); color: var(--tenue); padding-left: 0; }
+.fv-valori .fv-cella { width: 3.9rem; padding-left: 0; font-size: var(--c-xs); color: var(--tenue); font-variant-numeric: tabular-nums; }
 .fv-valori input[type="text"], .fv-valori input[type="date"], .fv-valori select { width: 100%; max-width: none; min-height: 2.3rem; padding: .3rem .5rem; }
 .fv-valori input[type="text"] { text-align: right; font-variant-numeric: tabular-nums; }
 .fv-valori tr.cambiato > th { box-shadow: inset 3px 0 0 var(--primario); }
@@ -52,7 +54,7 @@ table.fv-valori { width: 100%; table-layout: auto; border-collapse: collapse; }
 .fv-ripristina { background: none; border: 0; padding: .2rem 0; color: var(--primario); text-decoration: underline; cursor: pointer; font: inherit; font-size: var(--c-xs); }
 .fv-larga td { padding-top: 0; }
 .fv-griglia { overflow-x: auto; max-width: 100%; }
-.fv-griglia table { border-collapse: collapse; }
+.fv-griglia table { border-collapse: collapse; table-layout: auto; width: auto; }
 .fv-griglia th, .fv-griglia td { padding: .15rem; border: 0; font: 400 var(--c-xs)/1.2 var(--testo); color: var(--tenue); white-space: nowrap; }
 .fv-griglia input[type="text"] { width: 5.2rem; min-height: 2rem; font-size: var(--c-s); }
 .fv-mesi { display: flex; flex-wrap: wrap; gap: .3rem .8rem; }
@@ -84,6 +86,10 @@ table.fv-valori { width: 100%; table-layout: auto; border-collapse: collapse; }
 @media (max-width: 600px) {
   .pagina-fv-autoconsumo h1 { min-height: 7.6rem; }   /* la piccola mappa accanto al titolo ha un pulsante in più sotto */
   .pagina-fv-autoconsumo .schede { display: grid; grid-template-columns: 1fr 1fr; }
+}
+#fv-gruppi { container-type: inline-size; }
+/* pannello stretto (telefono o divisore spostato): ogni voce diventa un riquadro */
+@container (max-width: 480px) {
   .fv-valori thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .fv-valori tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; border-bottom: 1px solid var(--linea); padding: var(--s2) 0; align-items: center; }
   .fv-valori th, .fv-valori td { border: 0; padding: .15rem var(--s3); }
@@ -93,4 +99,5 @@ table.fv-valori { width: 100%; table-layout: auto; border-collapse: collapse; }
   .fv-griglia tr { display: table-row; }
   .fv-griglia th, .fv-griglia td { padding: .15rem; }
   .fv-griglia thead { position: static; clip-path: none; }
+  .fv-valori .fv-cella { padding-left: var(--s3); }
 }

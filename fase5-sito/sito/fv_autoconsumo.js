@@ -43,6 +43,7 @@
     if (c.id === "anno") return st.meteo && st.meteo.anno ? st.meteo.anno : st.curve.curva_consumi ? st.curve.curva_consumi.anno : c.predefinito;
     if (c.id === "modo_consumi" && st.curve.curva_consumi) return "curva";
     if (c.id === "fonte_meteo") return "anno_tipo";
+    if (c.id === "zona_incentivi" && st.comune && st.comune.regione) return +st.comune.regione <= 8 ? "nord" : +st.comune.regione <= 13 ? "centro" : "sud";   // DM 414/2023, Allegato 1
     return c.predefinito;
   }
   // le serie vuote del catalogo sono matrici di null
@@ -78,7 +79,7 @@
   // ================================================================== ingressi e calcolo
   function ingressi() {
     const v = { ...st.valori }, m = st.meteo;
-    for (const id of ["lat", "lon", "quota", "anno", "modo_consumi"]) v[id] = valore(id);
+    for (const id of ["lat", "lon", "quota", "anno", "modo_consumi", "zona_incentivi"]) v[id] = valore(id);
     v.comune = st.comune ? st.comune.nome : null;
     if (m) { v.fonte_meteo = m.fonte; v.riferimento_orario_meteo = m.riferimento; if (st.per.has("radiazione_mensile")) v.radiazione_mensile = [m.mesi.ghi.map((x, i) => +(x / GIORNI[i]).toFixed(4))]; }
     const s = (k) => (st.curve[k] ? st.curve[k].ore : null);
@@ -132,7 +133,7 @@
   async function scegli(c) {
     if (c.istat === st.istat) return;
     const mio = (st.giroLuogo = (st.giroLuogo || 0) + 1);
-    st.istat = c.istat; st.comune = { istat: c.istat, nome: c.nome, prov: c.prov };
+    st.istat = c.istat; st.comune = { istat: c.istat, nome: c.nome, prov: c.prov, regione: c.regione };
     for (const id of st.da === c.istat ? [] : ["lat", "lon", "quota"]) delete st.valori[id];        // coordinate scritte per un altro comune
     campo.mostra(c.istat); mostraLuogo(); segni();
     if (COL) COL.aggiorna();
@@ -213,7 +214,7 @@
       messaggio("fv-messaggio-meteo", m.avvisi.join(" "));
       messaggio("fv-messaggio-luogo", "");
     } catch (e) { if (mio === st.giroMeteo) messaggio("fv-messaggio-meteo", `Meteo non disponibile: ${e.message}.`.replace(/\.\.$/, "."), true); } finally {
-      if (mio === st.giroMeteo) { st.caricando = false; mostraLuogo(); for (const id of ["anno", "fonte_meteo", "riferimento_orario_meteo"]) if (righe.has(id)) righe.get(id).mostra(); mostraMeteo(); proponiAnno(); segni(); calcola(); if (COL) COL.aggiorna(); }
+      if (mio === st.giroMeteo) { st.caricando = false; mostraLuogo(); for (const id of ["anno", "zona_incentivi", "fonte_meteo", "riferimento_orario_meteo"]) if (righe.has(id)) righe.get(id).mostra(); mostraMeteo(); proponiAnno(); segni(); calcola(); if (COL) COL.aggiorna(); }
     }
   }
   function mostraMeteo() {
@@ -293,7 +294,7 @@
       let e;
       if (c.tipo === "scelta" || c.tipo === "si_no") {
         e = h("select"); const b = base(c), voci = c.tipo === "si_no" ? ["si", "no"] : c.scelte;
-        if (b === null) e.append(new Option("automatico", "")); for (const v of voci) e.append(new Option(c.tipo === "si_no" ? (v === "si" ? "sì" : "no") : nomeScelta(v), v));
+        if (c.predefinito === null) e.append(new Option("automatico", "")); for (const v of voci) e.append(new Option(c.tipo === "si_no" ? (v === "si" ? "sì" : "no") : nomeScelta(v), v));
         e.addEventListener("change", () => imposta(c.id, e.value || null));
         mostra = () => { const v = valore(c.id); e.value = v === null ? "" : v; };
       } else if (c.tipo === "data") {
@@ -389,7 +390,8 @@
       if (c.id === "curva_consumi" && fonte() === "anno_tipo" && x.anno >= PRIMO_ANNO_REALE && x.anno <= ULTIMO_ANNO_REALE) { const p = h("div", "messaggio attenzione"); p.appendChild(proposta(x.anno)); esito.appendChild(p); }
     };
   }
-  function conta(o) { let ricostruite = 0; for (const x of o || []) if (x && x !== "misurata" && x !== "misurato") ricostruite++; return { ricostruite }; }
+  const ORIGINI = ["misurato", "dalle bollette", "media", "profilo"];                // ore.origine_consumo del motore
+  function conta(o) { let ricostruite = 0; for (const x of o || []) if (x > 0) ricostruite++; return { ricostruite }; }
 
   // ---- gruppi
   function costruisciValori() {
@@ -478,7 +480,7 @@
       out.push(cifra(fin(e.pbt) ? fmt(e.pbt, 1) : "mai", fin(e.pbt) ? "anni" : "", fin(e.pbt) ? "per ripagarsi" : `entro ${vita} anni non si ripaga`), cifra(fmt(e.van), "€", `guadagno in ${vita} anni (VAN)`, `al ${testoNumero(valore("tasso_sconto"))} % reale`));
       if (tutte) out.push(cifra(fin(e.tir) ? fmt(e.tir, 1) : "–", fin(e.tir) ? "%" : "", "rendimento annuo (TIR)"), cifra(fmt(e.lcoe, 3), "€/kWh", "costo dell'energia prodotta (LCOE)"));
     }
-    if (tutte && r.ambiente) out.push(cifra(fmt(r.ambiente.co2_evitata / 1000, 1), "t", "di CO₂ evitate in un anno"));
+    if (tutte && r.ambiente) out.push(cifra(fmt(r.ambiente.co2_evitata, 1), "t", "di CO₂ evitate in un anno"));
     return out;
   }
   const serie = (nome, k, colore) => ({ nome, colore, valori: st.ris.mesi.map((m) => m[k]) });
@@ -663,7 +665,7 @@
   async function documento(conImmagini) {
     const e = st.ris.economia, a = st.ris.anno, voci = [["Potenza dell'impianto", potenza(), "kWp"], ["Produzione dell'anno", a.produzione, "kWh"], ["Resa", a.resa, "kWh/kWp"], ["Indice di prestazione (PR)", a.pr > 1.5 ? a.pr : a.pr * 100, "%"],
       ...(haConsumi() ? [["Consumo dell'anno", a.consumo, "kWh"], ["Produzione usata da te", a.autoconsumo_pct, "%"], ["Consumi coperti", a.autosufficienza_pct, "%"], ["Energia comprata", a.prelievo, "kWh"]] : []), ["Energia venduta", a.immissione, "kWh"], ["Energia persa per i limiti di potenza", a.tagliata, "kWh"],
-      ...(e ? [["Investimento", e.investimento, "€"], ["VAN", e.van, "€"], ["TIR", e.tir, "%"], ["Tempo di ritorno", e.pbt, "anni"], ["LCOE", e.lcoe, "€/kWh"]] : []), ["CO₂ evitata in un anno", st.ris.ambiente ? st.ris.ambiente.co2_evitata : null, "kg"]].map(([nome, valore1, unita]) => ({ nome, valore: fin(valore1) ? valore1 : null, unita }));
+      ...(e ? [["Investimento", e.investimento, "€"], ["VAN", e.van, "€"], ["TIR", e.tir, "%"], ["Tempo di ritorno", e.pbt, "anni"], ["LCOE", e.lcoe, "€/kWh"]] : []), ["CO₂ evitata in un anno", st.ris.ambiente ? st.ris.ambiente.co2_evitata : null, "t"]].map(([nome, valore1, unita]) => ({ nome, valore: fin(valore1) ? valore1 : null, unita }));
     const sezioni = [{ titolo: "Sintesi", blocchi: [...(PROVA ? [{ tipo: "avvertenza", testo: "DATI SINTETICI DI PROVA (?prova=1): non reali." }] : []), { tipo: "paragrafo", testo: frase() }, { tipo: "avvertenza", testo: "Pagina sperimentale: stima da non usare al posto di un progetto o di un preventivo." }, { tipo: "chiave_valore", voci }] }];
     if (conImmagini) { const im = []; for (const g of grafici()) { const x = await G.immagine(g.D, g.titolo, "jpeg", { larghezza: 900, altezza: g.D.tipo === "tornado" ? 60 + 34 * g.D.voci.length : 330, scala: 1.5, fonte: false }); im.push({ tipo: "immagine", didascalia: g.titolo, jpeg: { byte: new Uint8Array(await x.arrayBuffer()), larghezza: x.larghezza, altezza: x.altezza } }); if (g.testo) im.push({ tipo: "paragrafo", testo: g.testo }); } sezioni.push({ titolo: "Grafici", blocchi: im }); }
     for (const t of tabelle()) sezioni.push({ titolo: t.titolo, blocchi: [{ tipo: "tabella", intestazioni: t.colonne.map((c) => c[1]), decimali: t.colonne.map((c) => c[2]), righe: t.righe.map((r) => t.colonne.map(([k]) => (r[k] === undefined || (typeof r[k] === "number" && !fin(r[k])) ? null : r[k]))) }] });
@@ -681,7 +683,7 @@
   }
   function csvOre() {
     const o = st.ris.ore, col = [["produzione", "produzione kWh"], ...(haConsumi() ? [["consumo", "consumo kWh"], ["origine_consumo", "origine del consumo"], ["autoconsumo", "usata da te kWh"], ["da_batteria", "dalla batteria kWh"], ["in_batteria", "in batteria kWh"], ["soc", "carica della batteria kWh"]] : []), ["immissione", "venduta kWh"], ...(haConsumi() ? [["prelievo", "comprata kWh"]] : []), ["tagliata", "persa kWh"]].filter(([k]) => o[k] && o[k].length), r = [`# ${window.EUGENIO_DOCUMENTI.CITA} (CC BY 4.0). Ore civili italiane, ora d'inizio, anno ${valore("anno")} senza il 29 febbraio`, `giorno;ora;${col.map((c) => c[1]).join(";")}`];
-    let s = 0; for (let m = 0; m < 12; m++) for (let g = 1; g <= GIORNI[m]; g++) for (let x = 0; x < 24; x++, s++) r.push(`${String(g).padStart(2, "0")}/${String(m + 1).padStart(2, "0")}/${valore("anno")};${x};${col.map(([k]) => cella(o[k][s])).join(";")}`);
+    let s = 0; for (let m = 0; m < 12; m++) for (let g = 1; g <= GIORNI[m]; g++) for (let x = 0; x < 24; x++, s++) r.push(`${String(g).padStart(2, "0")}/${String(m + 1).padStart(2, "0")}/${valore("anno")};${x};${col.map(([k]) => cella(k === "origine_consumo" ? ORIGINI[o[k][s]] : o[k][s])).join(";")}`);
     return new Blob(["\ufeff" + r.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
   }
   { const box = $("fv-scarica-dati"); box.appendChild(h("span", "scarica-titolo", "Scarica i risultati:"));
