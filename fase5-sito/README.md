@@ -1102,7 +1102,7 @@ righello a sinistra; passi a destra.
    scartato); più anni → media per ora; ore mancanti → media della stessa ora nello stesso mese (copertura dichiarata).
 2. **Area del GSE** di ogni edificio dal browser (`R.gse.areaNelPunto`, 4 alla volta); edifici raggruppati per `COD_AC`.
 3. **Calcolo per area**: curve sommate; clima orario del comune della cabina (`/api/edifici/clima-orario/{istat}`, UTC);
-   produzione per kWp con `sole` e `trasponi` (Perez) di `edifici_calcoli.js`, temperatura delle celle, perdite;
+   produzione per kWp con `fv_motore.js` (dal 26/12/2026 motore unico del fotovoltaico, perdite come PVGIS: fase 20);
    simulazione oraria con l'accumulo (E = h × P, potenza 0,5 E, rendimento 0,9, SOC minimo 10 %, carica solo dal FV);
    energia condivisa = min(immessa, consumi) ora per ora; **bisezione** sulla potenza più alta con quota condivisa ≥ minima
    (su produzione o su energia immessa), eventuale tetto per cabina; impianti uguali da 1 MW al massimo; superficie =

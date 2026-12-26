@@ -115,7 +115,7 @@
       if (cal.fisiche[h] === 0) { origine[h] = 0; continue; }
       if (!manca[h]) continue;
       const k = mf(h), b = B[cal.fascia[h]][cal.mese[h]];
-      if (v.metodo_ore_mancanti !== "media_misurata" && !vuoto(b) && wM[k] > 0) { c[h] = pos(b - mis[k]) * w[h] / wM[k]; origine[h] = 1; daFatture++; continue; }
+      if (v.metodo_ore_mancanti !== "media_misurata" && !vuoto(b) && b >= mis[k] && wM[k] > 0) { c[h] = (b - mis[k]) * w[h] / wM[k]; origine[h] = 1; daFatture++; continue; }
       const q = chiavi(h); let i = 0;
       while (!(N[i][q[i]] > 0)) i++;
       c[h] = S[i][q[i]] / N[i][q[i]]; origine[h] = 2;
@@ -502,7 +502,7 @@
   }
 
   // ------------------------------------------------------------------ avvisi
-  const nI = (x, d = 0) => x.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nI = (x, d = 0) => x.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
   function avvisi(ris, x) {
     const { v, p, cb, cal, s } = x, a = ris.avvisi, y = ris.anno, e = ris.economia, kwp = y.potenza_kwp, si = v._si, sc = v.scenario, C = y.consumo !== null;
     const metti = (codice, livello, campo, testo) => a.push({ codice, livello, campo, testo });
