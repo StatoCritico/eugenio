@@ -734,6 +734,7 @@
         usate.forEach((x, i) => { const s = i ? `_${i + 1}` : ""; for (const [id, v] of [["potenza_kwp", x.kwp], ["inclinazione", x.inclinazione], ["azimut", x.azimut], ["ombre", x.ombre]]) { const c = st.per.get(id + s), y = +(+v || 0).toFixed(2); if (!controlla(c, y)) st.valori[id + s] = y; } });
         // coefficiente di temperatura e NOCT della pagina di prima (del modulo, dell'insieme o dell'area più grande): stessi moduli, stesso totale
         for (const k of ["gamma", "noct"]) { const x = [a.modulo, a, ar[0]].map((o) => (o && o[k] !== null && o[k] !== undefined ? +o[k] : NaN)).find(fin); if (x !== undefined && !controlla(st.per.get(k), x)) st.valori[k] = x; }
+        if (a.perdite !== null && a.perdite !== undefined && !controlla(st.per.get("perdite"), +a.perdite)) st.valori.perdite = +a.perdite;
         if (fin(+a.lat) && a.lat && fin(+a.lon)) { st.valori.lat = +(+a.lat).toFixed(5); st.valori.lon = +(+a.lon).toFixed(5); } istat = a.comune && a.comune.istat;
       } else if (da === "aree") note = " Non trovo più le aree disegnate: torna alla pagina di prima e ripremi il pulsante.";
     }
