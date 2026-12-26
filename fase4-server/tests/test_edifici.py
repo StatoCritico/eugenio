@@ -7,6 +7,7 @@ import io
 import json
 import sys
 import types
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -33,16 +34,56 @@ def test_gradi_giorno_mensili():
     assert E.gradi_giorno_mensili(pd.DataFrame()) == []
 
 
+OGGI = datetime(2026, 12, 26, tzinfo=timezone.utc)
+
+
+def orario_sintetico(dal="2023-01-01", al="2024-12-31 23:00"):
+    """Radiazione = campana attorno a mezzogiorno UTC, uguale ogni giorno: ogni ora ha il valore che le spetta."""
+    t = pd.date_range(dal, al, freq="h", tz="UTC")
+    g = np.clip(800 * np.cos(np.pi * (t.hour - 12) / 12), 0, None)
+    return pd.DataFrame({"time": t, "shortwave_radiation": g, "diffuse_radiation": 0.4 * g, "temperature_2m": 12.0,
+                         "wind_speed_10m": 5.0})
+
+
 def test_anno_orario_sceglie_anno_completo():
-    t = pd.date_range("2023-01-01", "2024-12-31 23:00", freq="h", tz="UTC")
-    o = pd.DataFrame({"time": t, "shortwave_radiation": 100.0, "diffuse_radiation": 40.0, "temperature_2m": 12.0,
-                      "wind_speed_10m": 5.0})
-    a, d = E.anno_orario(o, 2030)
-    assert a == 2024 and len(d) == 8784
-    a, d = E.anno_orario(o, 2023)
-    assert a == 2023
+    o = orario_sintetico()
+    a, d, completi = E.anno_orario(o, 2030, OGGI)
+    assert a == 2024 and len(d) == 8784 and completi == [2023, 2024]
+    assert E.anno_orario(o, 2023, OGGI)[0] == 2023
     with pytest.raises(ValueError):
-        E.anno_orario(o.iloc[:100], None)
+        E.anno_orario(o.iloc[:100], None, OGGI)
+
+
+def test_anno_in_corso_mai_usato():
+    """26/12/2026: a fine novembre l'anno in corso superava le 8.000 ore e diventava «l'ultimo completo»."""
+    o = orario_sintetico("2025-01-01", "2026-12-25 23:00")
+    assert E.anno_orario(o, None, OGGI)[0] == 2025 and E.anno_orario(o, 2026, OGGI)[0] == 2025
+    with pytest.raises(ValueError):                                       # solo l'anno in corso: come oggi, 503
+        E.anno_orario(o[o.time.dt.year == 2026], None, OGGI)
+    assert E.anno_orario(o, None, datetime(2027, 1, 5, tzinfo=timezone.utc))[0] == 2026    # chiuso ed abbastanza pieno
+
+
+def test_griglia_piena_con_ore_assenti():
+    """Le ore assenti nell'archivio non spostano le successive: ogni giorno il massimo resta alle 12 UTC."""
+    o = orario_sintetico("2025-01-01", "2025-12-31 23:00")
+    via = (o.time >= "2025-10-29 10:00+00:00") & (o.time < "2025-11-03 10:00+00:00")      # 120 ore assenti
+    corto = o.time.isin(pd.date_range("2025-06-10 10:00", periods=3, freq="h", tz="UTC"))    # 3 ore assenti
+    o.loc[o.time == pd.Timestamp("2025-03-05 11:00", tz="UTC"), "shortwave_radiation"] = np.nan   # riga presente, dato nullo
+    a, d, _ = E.anno_orario(o[~via & ~corto], None, OGGI)
+    assert a == 2025 and len(d) == 8760 and d.time.iloc[0] == pd.Timestamp("2025-01-01", tz="UTC")
+    g = d.set_index("time")["shortwave_radiation"]
+    assert g.isna().sum() == 120                                          # solo il buco lungo resta vuoto
+    dicembre = g["2025-12-01":"2025-12-31"]
+    assert (dicembre.groupby(dicembre.index.date).idxmax().map(lambda t: t.hour) == 12).all() and dicembre.sum() > 0
+    assert 500 < g["2025-06-10 11:00"] < 800 and g["2025-03-05 11:00"] == pytest.approx(692.8, abs=60)
+
+
+def test_anno_con_buco_grande_scartato():
+    o = orario_sintetico("2024-01-01", "2025-12-31 23:00")
+    via = (o.time >= "2025-10-29 10:00+00:00") & (o.time < "2025-11-11 00:00+00:00")      # 302 ore: oltre il 2 % dell'anno
+    assert E.anno_orario(o[~via], None, OGGI)[0] == 2024
+    mese = (o.time >= "2025-02-01") & (o.time < "2025-02-07 12:00+00:00")                  # 156 ore: sotto il 2 %, ma febbraio al 77 %
+    assert E.anno_orario(o[~mese], None, OGGI)[0] == 2024
 
 
 @pytest.fixture(scope="module")
@@ -75,6 +116,15 @@ def test_rotte(client, monkeypatch):
     monkeypatch.setattr(A.meteo, "storico_orario", lambda istat: pd.DataFrame(columns=["time"]))
     r = cl.get("/api/edifici/clima-orario/099014")
     assert r.status_code == 503 and "non sono ancora sul server" in r.json()["detail"]
+    o = orario_sintetico("2024-01-01", "2025-12-31 23:00")
+    via = (o.time >= "2025-10-29 10:00+00:00") & (o.time < "2025-11-03 10:00+00:00")
+    monkeypatch.setattr(A.meteo, "storico_orario", lambda istat: o[~via])
+    d = cl.get("/api/edifici/clima-orario/099014").json()
+    assert d["anno"] == 2025 and len(d["ghi"]) == len(d["dhi"]) == len(d["t"]) == 8760 and d["ore_mancanti"] == 120
+    assert d["ghi"].count(None) == 120 and d["anno_disponibile"] and d["avviso"] is None and d["anni_disponibili"] == [2024, 2025]
+    assert "ICON" in d["fonte"] and "ERA5" not in d["fonte"]
+    d = cl.get("/api/edifici/clima-orario/099014?anno=2019").json()
+    assert d["anno"] == 2025 and d["anno_chiesto"] == 2019 and not d["anno_disponibile"] and "2019 non è disponibile" in d["avviso"]
 
     def manca(istat):
         raise FileNotFoundError

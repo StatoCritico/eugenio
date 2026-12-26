@@ -2633,7 +2633,7 @@
       const tot = stato.fv.reduce((s, x) => s + x.kwh, 0);
       messaggio("messaggio-fv", `Producibilità totale: ${fmt(tot)} kWh/anno` + (cl.sintetico
         ? ". Attenzione: il clima orario del comune non è ancora sul server, il calcolo usa un anno di cielo sereno ridotto (sintetico): è solo una prova."
-        : ` con il clima orario del ${cl.anno} di ${cl.comune}.`) + (lont ? " Orizzonte: edifici entro 250 m e terreno fino a 25 km."
+        : ` con il clima orario del ${E.testoAnnoClima(cl)} di ${cl.comune}.${cl.avviso ? ` ${cl.avviso}` : ""}`) + (lont ? " Orizzonte: edifici entro 250 m e terreno fino a 25 km."
         : " Orizzonte: solo edifici entro 250 m (il terreno lontano non è disponibile ora).") + ` ${testoSceltaTetti()}`, !!cl.sintetico);
       $("calcola-pvgis").disabled = false; stato.pvgis = null; $("pvgis").innerHTML = ""; messaggio("messaggio-pvgis", "");
       if (G) G.registra($("grafico-fv"), (dest, mis) => disegnaMensile(dest, mis), { titolo: "Producibilità mensile" });
@@ -3105,7 +3105,7 @@
       const tot = Object.values(stato.facciate.riepilogo).reduce((s, x) => s + x.area, 0);
       messaggio("messaggio-facciate", `${fmt(tot)} m² di facciate esposte in ${parti.length} pezzi.` + (cl.sintetico
         ? " Attenzione: il clima orario del comune non è ancora sul server, il calcolo usa un anno di cielo sereno ridotto (sintetico)."
-        : ` Clima orario del ${cl.anno}.`) + (lont ? "" : " Orizzonte del terreno lontano non disponibile: solo edifici vicini.") + ` ${testoSceltaTetti()}`, !!cl.sintetico);
+        : ` Clima orario del ${E.testoAnnoClima(cl)}.${cl.avviso ? ` ${cl.avviso}` : ""}`) + (lont ? "" : " Orizzonte del terreno lontano non disponibile: solo edifici vicini.") + ` ${testoSceltaTetti()}`, !!cl.sintetico);
     } catch (e) {
       console.warn(e); messaggio("messaggio-facciate", `Calcolo non riuscito: ${e.message || e}`, true);
     } finally { b.disabled = false; }
@@ -3400,6 +3400,8 @@
       fonti.push("Alberi indicativi: © contributori OpenStreetMap, ODbL 1.0 (natural=tree e tree_row, tramite l'API Overpass)");
     }
     if (stato.fvClima && stato.fvClima.sintetico) note.push("Producibilità calcolata con un anno di cielo sereno ridotto (sintetico): il clima orario del comune non era disponibile.");
+    [["Producibilità", stato.fvClima], ["Sole sulle facciate", stato.facciate && stato.facciate.clima]].forEach(([n, c]) => {
+      if (c && !c.sintetico && c.ore_mancanti) note.push(`${n}: clima orario del ${E.testoAnnoClima(c)}.`); });
     if (stato.firma && stato.firma.sintetici) note.push("Firma energetica calcolata con consumi e gradi giorno sintetici di esempio.");
     if (stato.facciate && stato.facciate.clima.sintetico) note.push("Sole sulle facciate calcolato con un anno di cielo sereno ridotto (sintetico).");
     if (stato.lontanoInfo) fonti.push(stato.lontanoInfo.fonte);

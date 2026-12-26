@@ -274,15 +274,19 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <b>Curve</b>: consumi in kWh per ora o quarto d'ora (ora locale d'inizio), di almeno un anno, in uno di questi modi:
         una colonna per edificio (<code>data_ora;&lt;id1&gt;;&lt;id2&gt;…</code>), una riga per valore
         (<code>id;data_ora;kwh</code>) o una riga per giorno (<code>id;data;</code> e 24 o 96 valori). Gli <code>id</code>
-        devono essere quelli degli edifici. I file restano nel tuo browser; si cercano sul server solo gli edifici senza
-        coordinate. Prova con gli <a href="esempi/cer_fv_sedi_esempio.csv" download>edifici</a> e le <a
+        devono essere quelli degli edifici. Vanno bene anche i file della skill <a href="strumenti/load-curve.zip" download>load-curve</a>, uno per
+        POD (<code>CODICE_POD.csv</code>, <code>.xlsx</code> o <code>_15min.csv</code>): sceglili tutti insieme; il POD o il
+        codice nel nome del file deve essere l'<code>id</code> dell'edificio, o il <code>pod</code> se il file degli edifici
+        ha quella colonna. <b>Dove vanno i file</b>: i CSV si leggono nel tuo browser; i file <code>.xlsx</code> e
+        <code>.ods</code> passano dal nostro server, che li trasforma in testo e non li salva. Gli edifici senza coordinate si
+        cercano sul server. Se vuoi che le curve non escano dal tuo computer, usa i CSV. Prova con gli <a href="esempi/cer_fv_sedi_esempio.csv" download>edifici</a> e le <a
         href="esempi/cer_fv_curve_esempio.csv" download>curve</a> di esempio (sintetici).</p>
       <div class="riga-campi">
         <label class="bottone secondario carica-file">Edifici<input id="file-edifici" type="file" hidden></label>
         <span class="aiuto" id="nome-file-edifici"></span>
       </div>
       <div class="riga-campi">
-        <label class="bottone secondario carica-file">Curve di carico<input id="file-curve" type="file" hidden></label>
+        <label class="bottone secondario carica-file">Curve di carico<input id="file-curve" type="file" multiple hidden></label>
         <span class="aiuto" id="nome-file-curve"></span>
       </div>
       <div class="riga-campi">

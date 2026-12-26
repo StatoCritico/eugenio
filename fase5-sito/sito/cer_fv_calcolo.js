@@ -5,13 +5,20 @@
 //  Anno tipo: 8.760 ore in ora locale italiana (CET/CEST), indice = giorno dell'anno non bisestile × 24 + ora; il 29
 //  febbraio si scarta. Le curve di carico e la produzione si allineano su questo calendario.
 //
-//  leggiCurve(testo, { decimalePunto }) → { serie: Map(id → Float64Array(8760) kWh), copertura, passoMinuti, anni, avvisi }
+//  leggiCurve(testo, { decimalePunto, nome }) oppure leggiCurve([{ testo, decimalePunto, nome }, …])
+//     → { serie: Map(id → Float64Array(8760) kWh), copertura, alias: Map(id → altri nomi), passoMinuti, anni, formato, avvisi }
 //     formati accettati (separatore ; , o tabulazione):
 //       lungo   id;data_ora;kwh            (anche pod/codice, timestamp/data, energia/consumo/valore)
 //       largo   data_ora;<id1>;<id2>…      una colonna per edificio
 //       giorno  id;data;v1;…;v24 (o v1…v96) una riga per giorno, valori in kWh dell'ora o del quarto d'ora
+//     (26/12/2026) file della skill load-curve (e del portale di e-distribuzione), un POD per file, POD dal nome del file:
+//       CODICE_POD.csv e .xlsx   data;ORA;kWh           ORA da 1 a 24 = fine dell'ora (1 = 00:00-01:00)
+//       CODICE_POD_15min.csv     Giorno;00:00-00:15;…   una riga per giorno, 96 quarti d'ora
+//     Con lo stesso POD in più file, le ore già lette non si sommano di nuovo.
+//     Date con il fuso (Z, +02:00) → ora locale italiana; senza fuso sono già in ora locale.
 //     valori in kWh dell'intervallo, ora d'inizio dell'intervallo in ora locale; più anni → media per ora dell'anno tipo;
 //     ore mancanti → media della stessa ora nello stesso mese (dichiarata nella copertura).
+//  collegaCurve(curve, edifici) → curve con le chiavi degli edifici: id, oppure POD, codice o nome del file
 //  produzionePerKwp(clima, lat, lon, { inclinazione, orientamento, perdite }) → Float64Array(8760) kWh/kWp
 //     clima = risposta di /api/edifici/clima-orario/{istat} (UTC, media dell'ora precedente): sole e trasposizione Perez
 //     di edifici_calcoli.js, temperatura delle celle (NOCT 45 °C, −0,37 %/°C), perdite 14 % predefinite.
@@ -75,11 +82,20 @@
     const x = Number(t);
     return Number.isFinite(x) ? x : null;
   }
-  // data e ora: «2025-01-31 13:15», «2025-01-31T13:15:00», «31/01/2025 13:15», «31-01-2025 13.15»; senza ora → 00:00
+  // data e ora: «2025-01-31 13:15», «2025-01-31T13:15:00», «31/01/2025 13:15», «31-01-2025 13.15»; senza ora → 00:00.
+  // Con il fuso («2025-07-01T10:00Z», «…+02:00») l'istante si porta nell'ora locale italiana (fuso: true)
   function dataOra(s) {
     s = String(s || "").trim().replace(/^"|"$/g, "");
-    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2})[:.](\d{2})(?::\d{2}(?:\.\d+)?)?)?(?:Z|[+-]\d{2}:?\d{2})?$/);
-    if (m) return { a: +m[1], mese: +m[2], g: +m[3], h: m[4] === undefined ? 0 : +m[4], min: m[5] === undefined ? 0 : +m[5] };
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2})[:.](\d{2})(?::\d{2}(?:\.\d+)?)?)?\s*(Z|[+-]\d{2}(?::?\d{2})?)?$/i);
+    if (m) {
+      if (m[6] && m[4] !== undefined) {
+        const f = /^([+-])(\d{2}):?(\d{2})?$/.exec(m[6]);
+        const ms = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) - (f ? (f[1] === "-" ? -1 : 1) * (+f[2] * 60 + +(f[3] || 0)) * 60000 : 0);
+        const l = new Date(ms + scartoRoma(ms) * 3600000);
+        return { a: l.getUTCFullYear(), mese: l.getUTCMonth() + 1, g: l.getUTCDate(), h: l.getUTCHours(), min: l.getUTCMinutes(), fuso: true };
+      }
+      return { a: +m[1], mese: +m[2], g: +m[3], h: m[4] === undefined ? 0 : +m[4], min: m[5] === undefined ? 0 : +m[5] };
+    }
     m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[ T](\d{1,2})[:.](\d{2})(?::\d{2})?)?$/);
     if (m) return { a: +m[3], mese: +m[2], g: +m[1], h: m[4] === undefined ? 0 : +m[4], min: m[5] === undefined ? 0 : +m[5] };
     return null;
@@ -98,78 +114,144 @@
   const COL_DATA = ["data_ora", "dataora", "timestamp", "data", "giorno", "ora", "datetime", "date", "time"];
   const COL_VAL = ["kwh", "energia", "consumo", "valore", "energia_kwh", "consumo_kwh", "prelievo", "prelievo_kwh"];
 
-  function leggiCurve(testo, { decimalePunto = false } = {}) {
-    const avvisi = [];
+  // «SEDE1_IT001E00000000_15min.csv» → { id: "IT001E00000000", alias: ["SEDE1", "SEDE1_IT001E00000000"] }; senza POD l'id
+  // è il nome del file. Vale anche per l'archivio del portale (curva_POD_AAAA-MM.csv)
+  const RE_POD = /IT\d{3}E[0-9A-Z]{8,9}(?![0-9A-Z])/i;
+  function idDaNome(nome) {
+    const base = String(nome || "").replace(/^.*[\\/]/, "").replace(/\.(csv|txt|xlsx|ods)$/i, "").replace(/\s*\(\d+\)$/, "")
+      .replace(/_15min$/i, "").replace(/^curva_/i, "").replace(/_\d{4}-\d{2}$/, "").trim();
+    if (!base) return null;
+    const m = RE_POD.exec(base);
+    if (!m) return { id: base, alias: [] };
+    const codice = base.slice(0, m.index).replace(/[\s_-]+$/, "");
+    return { id: m[0].toUpperCase(), alias: [codice, base].filter((x) => x && x !== m[0]) };
+  }
+  // intestazioni di una riga per giorno senza colonna id: «00:00-00:15», «0:00», «h1», «q1»
+  const COL_ORARIA = /^(\d{1,2}[:.]\d{2}(\s*-\s*\d{1,2}[:.]\d{2})?|[hq]_?\d{1,2})$/i;
+
+  // un file: → { letti: Map(id → { v: Map(anno × 10000 + ora → kWh), anni, fuso }), alias, passi, formato }
+  function leggiUnFile(testo, { decimalePunto = false, nome = "" } = {}) {
     const linee = testo.split(/\r?\n/).filter((r) => r.trim());
     if (linee.length < 2) throw new Error("il file delle curve non contiene righe di dati");
     const sep = separatore(linee.find((r) => !r.trim().startsWith("#")) || linee[0]);
     const tab = righe(testo, sep);
+    if (!tab.length) throw new Error("il file delle curve non contiene righe di dati");
     const testa = tab[0].map(norm), corpo = tab.slice(1);
     const col = (nomi) => testa.findIndex((x) => nomi.includes(x));
-    const iId = col(COL_ID), iData = col(COL_DATA), iVal = col(COL_VAL);
-    const somme = new Map();                  // id → { v: Float64Array, n: Uint16Array (anni per ora), anni: Map(anno → Set slot) }
-    let passi = new Map();
+    // data e ora in due colonne (data;ORA;kWh): «ora» da sola resta la colonna della data e dell'ora
+    let iOra = testa.indexOf("ora");
+    let iData = testa.findIndex((x, i) => i !== iOra && COL_DATA.includes(x));
+    if (iData < 0) { iData = iOra; iOra = -1; }
+    const iId = col(COL_ID), iVal = col(COL_VAL);
+    const daNome = idDaNome(nome), letti = new Map(), alias = new Map(), passi = new Map();
+    const usaNome = () => { if (daNome.alias.length) alias.set(daNome.id, daNome.alias); return daNome.id; };
     const aggiungi = (id, d, kwh) => {
       if (kwh === null || !d) return;
       const s = slot(d.mese, d.g, d.h);
       if (s === -1) return;
       if (s < 0) throw new Error(`data non valida per «${id}»: ${d.g}/${d.mese}/${d.a} ${d.h}`);
-      let x = somme.get(id);
-      if (!x) { x = { v: new Map(), anni: new Set() }; somme.set(id, x); }
+      let x = letti.get(id);
+      if (!x) { x = { v: new Map(), anni: new Map(), fuso: false }; letti.set(id, x); }
       const k = d.a * 10000 + s;                // somma per anno e ora (quarti d'ora sommati)
       x.v.set(k, (x.v.get(k) || 0) + kwh);
-      x.anni.add(d.a);
+      x.anni.set(d.a, (x.anni.get(d.a) || 0) + 1);
+      if (d.fuso) x.fuso = true;
     };
+    // ORA numerica: da 1 a 24 è l'ora che finisce (load-curve, bollette); se compare lo 0 è l'ora che comincia
+    const daZero = iOra >= 0 && corpo.some((r) => /^0+([.,]0+)?$/.test(r[iOra] || ""));
+    const quando = (r) => {
+      const d = dataOra(r[iData]);
+      if (!d || iOra < 0) return d;
+      const t = String(r[iOra] || "").trim(), hm = /^(\d{1,2})[:.](\d{2})(?::\d{2})?$/.exec(t);
+      if (hm) return { ...d, h: +hm[1], min: +hm[2] };
+      if (!/^\d{1,2}([.,]0+)?$/.test(t)) return null;
+      return { ...d, h: parseInt(t, 10) - (daZero ? 0 : 1), min: 0 };
+    };
+    const passo = (da, a) => { const m = (a - da) / 60000; if (m > 0) passi.set(m, (passi.get(m) || 0) + 1); };
+    const istante = (d) => Date.UTC(d.a, d.mese - 1, d.g, d.h, d.min);
     let formato;
-    const giornalieri = testa.filter((x, i) => i !== iId && i !== iData).length;
+    const colValori = testa.map((_, i) => i).filter((i) => i !== iId && i !== iData && i !== iOra && (testa[i] !== "" || corpo.some((r) => r[i])));
+    const giornaliero = iData >= 0 && iOra < 0 && (colValori.length === 24 || colValori.length === 96)
+      && (iId >= 0 || (daNome && colValori.every((i) => COL_ORARIA.test(tab[0][i]))));
     if (iId >= 0 && iData >= 0 && iVal >= 0) {
       formato = "lungo";
       let prec = null;
       for (const r of corpo) {
-        const d = dataOra(r[iData]);
+        const d = quando(r);
         if (!d) continue;
-        if (prec && prec.id === r[iId]) {
-          const dm = (Date.UTC(d.a, d.mese - 1, d.g, d.h, d.min) - prec.t) / 60000;
-          if (dm > 0) passi.set(dm, (passi.get(dm) || 0) + 1);
-        }
-        prec = { id: r[iId], t: Date.UTC(d.a, d.mese - 1, d.g, d.h, d.min) };
+        if (prec && prec.id === r[iId]) passo(prec.t, istante(d));
+        prec = { id: r[iId], t: istante(d) };
         aggiungi(String(r[iId]), d, numero(r[iVal], decimalePunto));
       }
-    } else if (iId >= 0 && iData >= 0 && (giornalieri === 24 || giornalieri === 96)) {
+    } else if (giornaliero) {
       formato = "giorno";
-      const passo = giornalieri === 24 ? 60 : 15;
-      passi.set(passo, 1);
-      const valori = testa.map((_, i) => i).filter((i) => i !== iId && i !== iData);
+      const min1 = colValori.length === 24 ? 60 : 15, unico = iId < 0 ? usaNome() : null;
+      passi.set(min1, 1);
       for (const r of corpo) {
         const d = dataOra(r[iData]);
         if (!d) continue;
-        valori.forEach((i, k) => {
-          const min = k * passo;
-          aggiungi(String(r[iId]), { a: d.a, mese: d.mese, g: d.g, h: Math.floor(min / 60), min: min % 60 }, numero(r[i], decimalePunto));
+        colValori.forEach((i, k) => {
+          const min = k * min1;
+          aggiungi(unico || String(r[iId]), { a: d.a, mese: d.mese, g: d.g, h: Math.floor(min / 60), min: min % 60 }, numero(r[i], decimalePunto));
         });
       }
     } else if (iData >= 0 || testa.length >= 2) {
-      formato = "largo";
       const iD = iData >= 0 ? iData : 0;
-      const ids = testa.map((_, i) => i).filter((i) => i !== iD);
+      if (iData < 0) iData = 0;
+      const ids = colValori.filter((i) => i !== iD);
+      // una sola colonna chiamata kWh, energia, consumo…: l'edificio è nel nome del file
+      const unico = ids.length === 1 && COL_VAL.includes(testa[ids[0]]) && daNome ? usaNome() : null;
+      formato = unico ? "orario" : "largo";
       let prec = null;
       for (const r of corpo) {
-        const d = dataOra(r[iD]);
+        const d = quando(r);
         if (!d) continue;
-        const t = Date.UTC(d.a, d.mese - 1, d.g, d.h, d.min);
-        if (prec !== null && t > prec) passi.set((t - prec) / 60000, (passi.get((t - prec) / 60000) || 0) + 1);
-        prec = t;
-        for (const i of ids) aggiungi(String(tab[0][i]).trim(), d, numero(r[i], decimalePunto));
+        if (prec !== null) passo(prec, istante(d));
+        prec = istante(d);
+        for (const i of ids) aggiungi(unico || String(tab[0][i]).trim(), d, numero(r[i], decimalePunto));
       }
     } else throw new Error("formato delle curve non riconosciuto: servono le colonne id, data_ora e kwh (o una colonna per edificio)");
-    if (!somme.size) throw new Error("nessun valore letto: controlla le colonne della data e dei consumi");
+    if (!letti.size) throw new Error("nessun valore letto: controlla le colonne della data e dei consumi");
+    for (const x of letti.values()) {
+      if (!x.fuso) continue;
+      // con il fuso l'ora che non esiste (ultima domenica di marzo, 02-03) manca: vale zero, non è un buco da riempire
+      for (const a of x.anni.keys()) {
+        const k = a * 10000 + slot(3, ultimaDomenica(a, 2), 2);
+        if (!x.v.has(k) && x.v.has(k - 1) && x.v.has(k + 1)) x.v.set(k, 0);
+      }
+      // e una o due ore possono finire nell'anno accanto: non bastano per dire che la curva copre quell'anno
+      if (x.anni.size > 1) for (const [a, n] of x.anni) if (n <= 8) x.anni.delete(a);
+    }
+    return { letti, alias, passi, formato };
+  }
+
+  function leggiCurve(testo, opz = {}) {
+    const file = Array.isArray(testo) ? testo : [{ testo, ...opz }];
+    if (!file.length) throw new Error("nessun file delle curve");
+    const avvisi = [], somme = new Map(), alias = new Map(), passi = new Map(), formati = [];
+    let ripetute = 0;
+    for (const f of file) {
+      let u;
+      try { u = leggiUnFile(f.testo, f); }
+      catch (e) { throw file.length > 1 ? new Error(`${f.nome || "file"}: ${e.message}`) : e; }
+      formati.push(u.formato);
+      u.alias.forEach((v, id) => alias.set(id, [...new Set([...(alias.get(id) || []), ...v])]));
+      u.passi.forEach((n, m) => passi.set(m, (passi.get(m) || 0) + n));
+      for (const [id, x] of u.letti) {
+        const y = somme.get(id);
+        if (!y) { somme.set(id, x); continue; }
+        for (const [k, kwh] of x.v) { if (y.v.has(k)) ripetute++; else y.v.set(k, kwh); }
+        x.anni.forEach((n, a) => y.anni.set(a, n));
+      }
+    }
+    if (ripetute) avvisi.push(`Lo stesso POD o edificio è in più file: ${ripetute} ore ripetute contate una volta sola.`);
     const passoMinuti = [...passi.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 60;
     if (![15, 30, 60].includes(passoMinuti)) avvisi.push(`passo dei dati di ${passoMinuti} minuti: le ore si ottengono sommando`);
     const serie = new Map(), copertura = new Map(), anni = new Set();
     for (const [id, x] of somme) {
       const v = new Float64Array(ORE), n = new Uint8Array(ORE);
       for (const [k, kwh] of x.v) { const s = k % 10000; v[s] += kwh; n[s]++; }
-      x.anni.forEach((a) => anni.add(a));
+      for (const a of x.anni.keys()) anni.add(a);
       let presenti = 0;
       for (let s = 0; s < ORE; s++) if (n[s]) { v[s] /= n[s]; presenti++; }
       // ore mancanti: media della stessa ora nello stesso mese
@@ -182,7 +264,22 @@
       serie.set(id, v);
       copertura.set(id, presenti / ORE);
     }
-    return { serie, copertura, passoMinuti, anni: [...anni].sort(), formato, avvisi };
+    return { serie, copertura, alias, passoMinuti, anni: [...anni].sort(), formato: [...new Set(formati)].length === 1 ? formati[0] : "misto", avvisi };
+  }
+  // le curve lette da un file per POD prendono la chiave dell'edificio che ha quell'id, quel POD, quel codice o quel nome;
+  // il POD vale anche senza la cifra di controllo (14 caratteri)
+  function collegaCurve(curve, edifici) {
+    const chiave = (x) => { const t = String(x || "").trim().toUpperCase(); return RE_POD.test(t) && RE_POD.exec(t)[0] === t ? t.slice(0, 14) : t; };
+    const cerca = new Map();
+    for (const id of curve.serie.keys()) for (const n of [id, ...((curve.alias && curve.alias.get(id)) || [])]) if (!cerca.has(chiave(n))) cerca.set(chiave(n), id);
+    const serie = new Map(), copertura = new Map(), usate = new Set();
+    for (const e of edifici) {
+      const k = curve.serie.has(e.id) ? e.id : cerca.get(chiave(e.id)) ?? (e.pod ? cerca.get(chiave(e.pod)) : undefined);
+      if (k === undefined) continue;
+      serie.set(e.id, curve.serie.get(k)); copertura.set(e.id, curve.copertura.get(k)); usate.add(k);
+    }
+    for (const [id, v] of curve.serie) if (!usate.has(id) && !serie.has(id)) { serie.set(id, v); copertura.set(id, curve.copertura.get(id)); }
+    return { ...curve, serie, copertura };
   }
   const totale = (v) => { let s = 0; for (let i = 0; i < v.length; i++) s += v[i]; return s; };
   function somma(vettori) { const o = new Float64Array(ORE); for (const v of vettori) for (let i = 0; i < ORE; i++) o[i] += v[i]; return o; }
@@ -198,6 +295,7 @@
   function produzionePerKwp(clima, lat, lon, { inclinazione = 25, orientamento = 180, perdite = 0.14, gamma = -0.0037, noct = 45 } = {}) {
     const E = ED();
     if (!E || !clima || !Array.isArray(clima.ghi)) throw new Error("clima orario mancante");
+    clima = E.completaClima(clima);          // ore senza radiazione (null): media della stessa ora nello stesso mese
     const out = new Float64Array(ORE), conta = new Uint8Array(ORE);
     const iso = /(Z|[+-]\d{2}:?\d{2})$/.test(clima.inizio) ? clima.inizio : `${clima.inizio}Z`;   // l'archivio è in UTC
     const t0 = Date.parse(iso), passo = clima.passo_ore || 1;
@@ -331,7 +429,7 @@
   }
 
   const API = { ORE, PREDEFINITI, TIPI, ACCESSORI_HA, ACCUMULO_HA_MWH, PESI, NOMI_CLASSI, slot, slotDaUtc, scartoRoma, meseDiSlot, dataOra,
-    numero, leggiCurve, totale, somma, riepilogoCurva, produzionePerKwp, simula, dimensiona, impianti, distanzaM, classeTerreno,
+    numero, idDaNome, leggiCurve, collegaCurve, totale, somma, riepilogoCurva, produzionePerKwp, simula, dimensiona, impianti, distanzaM, classeTerreno,
     punteggioTerreno, fabbisognoTerreni, bisestile };
   radice.EUGENIO_CER_FV = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;

@@ -367,9 +367,30 @@
     }
     return { poa: diretta + diffusa + riflessa, diretta, diffusa };
   }
+  // (26/12/2026) ore senza radiazione (null): si riempiono con la media della stessa ora UTC nello stesso mese, come fa la
+  // CER per le curve, altrimenti varrebbero zero. Restituisce una copia con ore_ricostruite; senza null, l'oggetto stesso.
+  function completaClima(clima) {
+    const manca = (x) => x === null || x === undefined;
+    if (!clima || !Array.isArray(clima.ghi) || !clima.ghi.some(manca)) return clima;
+    const t0 = Date.parse(clima.inizio), passo = clima.passo_ore || 1;
+    const chiave = clima.ghi.map((_, i) => { const d = new Date(t0 + i * passo * 3600000); return d.getUTCMonth() * 24 + d.getUTCHours(); });
+    const riempi = (v) => {
+      if (!Array.isArray(v)) return v;
+      const somma = new Float64Array(288), conta = new Uint32Array(288);
+      v.forEach((x, i) => { if (!manca(x)) { somma[chiave[i]] += x; conta[chiave[i]]++; } });
+      return v.map((x, i) => (manca(x) && conta[chiave[i]] ? somma[chiave[i]] / conta[chiave[i]] : x));
+    };
+    return { ...clima, ghi: riempi(clima.ghi), dhi: riempi(clima.dhi), t: riempi(clima.t), ore_ricostruite: clima.ghi.filter(manca).length };
+  }
+  // «2025 (121 ore senza dati, sostituite con la media della stessa ora nello stesso mese)», con l'avviso del server
+  function testoAnnoClima(clima) {
+    const n = clima.ore_mancanti || 0;
+    return `${clima.anno}` + (n ? ` (${n} ore senza dati, sostituite con la media della stessa ora nello stesso mese)` : "");
+  }
   // clima: { inizio (ISO UTC), passo_ore: 1, ghi[], dhi[], t[] } (W/m² medi dell'ora precedente);
   // aree: [{ id, inclinazione, orientamento, kwp, orizzonti: [Float32Array per punto di campionamento] }]
   function producibilita(clima, lat, lon, aree, { perdite = 0.14, gamma = -0.0037, noct = 45, modello = "perez" } = {}) {
+    clima = completaClima(clima);
     const t0 = Date.parse(clima.inizio), n = clima.ghi.length;
     const out = aree.map((a) => ({ id: a.id, kwh: 0, kwhSenzaOmbre: 0, mensile: new Array(12).fill(0),
       svf: a.orizzonti.length ? a.orizzonti.reduce((s, h) => s + svf(h), 0) / a.orizzonti.length : 1 }));
@@ -472,6 +493,7 @@
   // irraggiamento sulle parti esposte delle facciate (verticali, inclinazione 90°): kWh/m² annui e mensili per parte,
   // con le ombre del loro orizzonte (vicino + lontano). clima come per producibilita.
   function irraggiamentoFacciate(clima, lat, lon, parti, orizzonti, { modello = "perez" } = {}) {
+    clima = completaClima(clima);
     const t0 = Date.parse(clima.inizio), n = clima.ghi.length;
     const out = parti.map((p, k) => ({ annuo: 0, libero: 0, mensile: new Array(12).fill(0), svf: orizzonti[k] ? svf(orizzonti[k]) : 1 }));
     for (let i = 0; i < n; i++) {
@@ -938,7 +960,7 @@
     mappaFacoltative, leggiFacoltative, usoDa, stimaPiani, scegli, superfici, area, centroide, lati, chiudi, indicatori, dividi,
     areaCorpo, dentroCorpo, latiCorpo, anelliOrientati,
     inviluppo, dentro, rettangoloMinimo, proiezione, sole, ombra, orizzonte, altezzaOrizzonte, svf, trasponi, producibilita,
-    climaSintetico, firma, altezzaMedia, uniscio, partiFacciate, irraggiamentoFacciate, riepilogoFacciate, QUOTE_199, obbligoFer,
+    climaSintetico, completaClima, testoAnnoClima, firma, altezzaMedia, uniscio, partiFacciate, irraggiamentoFacciate, riepilogoFacciate, QUOTE_199, obbligoFer,
     HT_TAB10, htMassimo, HT_TAB11, HT_TAB11_QUOTE, htMassimoPrimoLivello, FINESTRE_SU_PARETI, quotaVetrataStimata, DA_VISURA,
     daVisura, mappaVisura, leggiVisura, perez, massaAria, posaDaSagoma, PESI_PRIORITA, priorita };
   radice.EUGENIO_EDIFICI = API;
