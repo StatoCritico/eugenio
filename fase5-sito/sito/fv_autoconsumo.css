@@ -1,6 +1,8 @@
 /* «Calcolo FV in autoconsumo» (fv-autoconsumo.html, 26/12/2026): solo ciò che manca in stile.css */
 .pagina-fv-autoconsumo .schede { position: sticky; top: var(--alto-testata, 0); z-index: 5; background: var(--foglio); }
 .pagina-fv-autoconsumo .schede [role="tab"] { padding: .5rem .4rem; font-size: var(--c-s); }
+.pagina-fv-autoconsumo [hidden] { display: none !important; }
+.pagina-fv-autoconsumo tfoot > tr > * { border-top: 1px solid var(--bordo); font-weight: 700; }
 .fv-numero { color: var(--primario); }
 .fv-avanti { margin: var(--s5) 0 0; }
 .fv-fonti, .fv-livello { border: 0; padding: 0; margin: 0; }
@@ -31,14 +33,14 @@
 .fv-segno.errori { border-color: var(--errore); color: var(--errore); }
 .fv-segno.verificare { border-color: var(--attenzione); color: var(--inchiostro); border-style: dashed; white-space: nowrap; }
 .fv-gruppo-azioni { padding: var(--s2) var(--s3) 0; }
-table.fv-valori { width: 100%; border-collapse: collapse; }
+table.fv-valori { width: 100%; table-layout: auto; border-collapse: collapse; }
 .fv-valori th, .fv-valori td { padding: var(--s2) var(--s3); border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; }
 .fv-valori thead th { font: 600 var(--c-xs)/1.2 var(--titoli); color: var(--tenue); }
 .fv-valori .fv-sotto th { background: var(--rialzo); font: 600 var(--c-s)/1.2 var(--titoli); }
 .fv-valori th[scope="row"] { font-weight: 400; min-width: 0; }
 .fv-valori th[scope="row"] label, .fv-valori .fv-nome { font-weight: 600; margin: 0; display: inline; }
 .fv-valori .fv-nota { display: block; color: var(--tenue); font-size: var(--c-xs); line-height: 1.4; margin-top: .2rem; overflow-wrap: anywhere; }
-.fv-valori .fv-valore { width: 11.5rem; }
+.fv-valori .fv-valore { width: 12.5rem; }
 .fv-valori .fv-unita { width: 6rem; font-size: var(--c-xs); color: var(--tenue); padding-left: 0; }
 .fv-valori .fv-cella { width: 4.2rem; font-size: var(--c-xs); color: var(--tenue); font-variant-numeric: tabular-nums; }
 .fv-valori input[type="text"], .fv-valori input[type="date"], .fv-valori select { width: 100%; max-width: none; min-height: 2.3rem; padding: .3rem .5rem; }
@@ -80,6 +82,7 @@ table.fv-valori { width: 100%; border-collapse: collapse; }
   .pagina-fv-autoconsumo .schede { position: static; }
 }
 @media (max-width: 600px) {
+  .pagina-fv-autoconsumo h1 { min-height: 7.6rem; }   /* la piccola mappa accanto al titolo ha un pulsante in più sotto */
   .pagina-fv-autoconsumo .schede { display: grid; grid-template-columns: 1fr 1fr; }
   .fv-valori thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .fv-valori tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; border-bottom: 1px solid var(--linea); padding: var(--s2) 0; align-items: center; }

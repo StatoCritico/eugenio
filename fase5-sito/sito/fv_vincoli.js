@@ -597,7 +597,7 @@
     return { valori: u };
   }
   const numeroCampo = (id, def, min, max) => { const v = Number($(id).value); return Number.isFinite(v) && $(id).value !== "" ? Math.min(max, Math.max(min, v)) : def; };
-  function invalida() { if (st.esito) { for (const id of ["scarica-relazione", "scarica-relazione-docx", "scarica-numeri", "scarica-utile"]) $(id).disabled = true; $("confronto-pdf").disabled = true; $("motivo-utile").textContent = ""; messaggio("messaggio-relazione", "Hai cambiato i dati: premi di nuovo «Analizza» per la relazione e i file."); } }
+  function invalida() { if (st.esito) { $("verso-autoconsumo-box").hidden = true; for (const id of ["scarica-relazione", "scarica-relazione-docx", "scarica-numeri", "scarica-utile"]) $(id).disabled = true; $("confronto-pdf").disabled = true; $("motivo-utile").textContent = ""; messaggio("messaggio-relazione", "Hai cambiato i dati: premi di nuovo «Analizza» per la relazione e i file."); } }
 
   // area convenzionale del GSE dal browser (solo con la CER): codice al server, poligono solo sulla mappa
   async function areaGse() {
@@ -936,7 +936,7 @@
   }
   function esiti() {
     const d = st.esito, box = $("esiti"); box.innerHTML = "";
-    if (!d) { box.appendChild(h("p", "aiuto", "Indica il terreno e premi «Analizza».")); verificheNonFatte(box, null); return; }
+    if (!d) { $("verso-autoconsumo-box").hidden = true; box.appendChild(h("p", "aiuto", "Indica il terreno e premi «Analizza».")); verificheNonFatte(box, null); return; }
     const L = d.giudizi && d.giudizi[lettura()] ? lettura() : (d.lettura || "norma"), tipo = d.tipo || (d.agrivoltaico ? "agrivoltaico" : "terra");
     const G = (d.giudizi && d.giudizi[L]) || { giudizio: d.giudizio, motivi: d.motivi }, par = d.parametri || {};
     const A = (d.aree && d.aree[L]) || null, scelta = A ? A[tipo] : { utile_m2: d.utilizzabile_m2, potenza_kwp: d.potenza_installabile_kwp, ha_mwp: d.ha_mwp };
@@ -1072,7 +1072,25 @@
       if (d.licenze.url) { const a = h("a", null, d.licenze.relazione); a.href = d.licenze.url; a.rel = "noopener"; a.target = "_blank"; pl.appendChild(a); } fonti.appendChild(pl); if (d.licenze.relazione === "CC BY-SA 4.0") fonti.open = true; }
     box.appendChild(fonti);
     box.appendChild(h("p", "aiuto avvertenza-vincoli", d.avvertenza || ""));
+    versoAutoconsumo(d, scelta, L, tipo);
     confronto();
+  }
+  // 26/12/2026: passaggio a «Calcolo FV in autoconsumo» con comune, centro del terreno, moduli e potenza (la minore tra quella di
+  // riferimento e quella installabile nella lettura scelta). Con p e kwp la pagina torna qui senza rifare l'analisi
+  function versoAutoconsumo(d, scelta, L, tipo) {
+    const so = d.sole || {}, rif = +d.potenza_kwp || 0, inst = scelta && Number.isFinite(+scelta.potenza_kwp) ? +scelta.potenza_kwp : null, kwp = inst === null ? rif : Math.min(rif || inst, inst);
+    const box = $("verso-autoconsumo-box"), c = d.centroide || [], istat = d.particelle && d.particelle[0] && d.particelle[0].istat;
+    box.hidden = !(kwp > 0) || !istat;
+    if (box.hidden) return;
+    const q = new URLSearchParams({ istat, kwp: String(Math.round(kwp * 10) / 10) });
+    if (Number.isFinite(c[0]) && Number.isFinite(c[1])) { q.set("lat", c[1].toFixed(5)); q.set("lon", c[0].toFixed(5)); }
+    if (Number.isFinite(so.inclinazione)) q.set("incl", so.inclinazione);
+    if (Number.isFinite(so.orientamento)) q.set("az", so.orientamento - 180);       // qui 180 = sud, là 0 = sud
+    if (Number.isFinite(so.perdite_pct)) q.set("perdite", so.perdite_pct);
+    q.set("tipo", tipo === "agrivoltaico" ? "agri" : "terra"); q.set("da", "vincoli");
+    const p = new URLSearchParams(location.search).get("p"); if (p) q.set("p", p);
+    $("verso-autoconsumo").href = `fv-autoconsumo.html?${q}`;
+    $("verso-autoconsumo-nota").textContent = `Apre «Calcolo FV in autoconsumo» con ${kw(kwp)}: ${inst !== null && inst < rif ? `la potenza che sta nell'area utile (lettura «${L}»), minore di quella di riferimento` : "la potenza di riferimento, che sta nell'area utile"}.`;
   }
   // 18/12/2026 (decisione di Paolo, opzione B): linea AT/AAT e stazione RTN più vicine a qualunque distanza; solo
   // informazione (gli effetti degli strati non cambiano), niente cavidotto stimato; posizioni OpenStreetMap (ODbL)

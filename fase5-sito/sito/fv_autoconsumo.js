@@ -25,7 +25,7 @@
   const NOMI_SCELTE = { anno_tipo: "anno tipo", anno_reale: "anno reale", pvgis: "PVGIS", file: "file tuo", haydavies: "Hay-Davies", perez: "Perez", utc: "UTC", ac: "in alternata (AC)", dc: "in continua (DC)",
     nord: "nord", centro: "centro", sud: "sud", abitazione_principale: "abitazione principale", altra_abitazione: "altra abitazione", ente_pubblico: "ente pubblico", ente_non_commerciale: "ente non commerciale",
     annuo: "totale dell'anno", mensili_fasce: "12 mesi per fascia (bollette)", curva: "curva di carico", universita: "università", automatico: "automatico", fatture: "dalle bollette", media_misurata: "media delle ore misurate",
-    scaldacqua_pdc: "scaldacqua a pompa di calore", rid: "ritiro dedicato (GSE)", mercato: "vendita a un trader", cer: "comunità energetica (CER)", ferx: "tariffa FER X", ssp: "scambio sul posto (già attivo)",
+    scaldacqua_pdc: "scaldacqua a pompa di calore", rid: "ritiro dedicato", mercato: "vendita a un trader", cer: "comunità energetica (CER)", ferx: "tariffa FER X", ssp: "scambio sul posto",
     autoconsumatore_a_distanza: "autoconsumatore a distanza", gruppo: "gruppo nello stesso edificio", domestica_bt: "domestica, bassa tensione", altre_bt: "altri usi, bassa tensione", altre_mt: "altri usi, media tensione", at: "alta tensione",
     b: "lettera b", c: "lettera c", nuova_costruzione: "nuova costruzione", demolizione_ricostruzione: "demolizione e ricostruzione", ristrutturazione_1: "ristrutturazione importante, 1° livello", ristrutturazione_2: "ristrutturazione importante, 2° livello",
     impianto_termico: "nuovo impianto termico" };
@@ -45,6 +45,8 @@
     if (c.id === "fonte_meteo") return "anno_tipo";
     return c.predefinito;
   }
+  // le serie vuote del catalogo sono matrici di null
+  const pieno = (v) => (Array.isArray(v) ? v.some(pieno) : v !== null && v !== undefined && v !== "");
   const valore = (id) => (id in st.valori ? st.valori[id] : st.per.has(id) ? base(st.per.get(id)) : null);
   const cambiato = (id) => id in st.valori && !DA_PAGINA.has(id);
   function imposta(id, v, { ridisegna = true } = {}) {
@@ -219,7 +221,7 @@
     if (!m) return;
     const x = m.mesi, somma = (v) => v.reduce((a, b) => a + b, 0);
     G.mostra($("fv-grafico-meteo"), "Radiazione globale orizzontale di ogni mese", { tipo: "barre", etichette: MESI, titoli: MESI_LUNGHI, unita: "kWh/m²", dec: 0,
-      pile: [{ serie: x.dhi ? [1, 0] : [0] }], serie: x.dhi ? [{ nome: "diretta", colore: "var(--serie-2)", valori: x.ghi.map((v, i) => v - x.dhi[i]) }, { nome: "diffusa", colore: "var(--serie-1)", valori: x.dhi }] : [{ nome: "globale", colore: "var(--serie-2)", valori: x.ghi }] }, { nomeFile: "fv-radiazione" });
+      pile: [{ serie: x.dhi ? [1, 0] : [0] }], serie: x.dhi ? [{ nome: "diretta", colore: "var(--serie-3)", valori: x.ghi.map((v, i) => v - x.dhi[i]) }, { nome: "diffusa", colore: "var(--serie-2)", valori: x.dhi }] : [{ nome: "globale", colore: "var(--serie-3)", valori: x.ghi }] }, { nomeFile: "fv-radiazione" });
     const t = tabella([["mese", "Mese"], ["ghi", "Globale (kWh/m²)", 1], ...(x.dhi ? [["dhi", "Diffusa (kWh/m²)", 1]] : []), ...(x.t ? [["t", "Temperatura (°C)", 1]] : [])],
       MESI_LUNGHI.map((mese, i) => ({ mese, ghi: x.ghi[i], dhi: x.dhi && x.dhi[i], t: x.t && x.t[i] })), "Meteo di ogni mese", [["anno"], [fmt(somma(x.ghi), 0)], ...(x.dhi ? [[fmt(somma(x.dhi), 0)]] : []), ...(x.t ? [[fmt(x.t.reduce((a, b, i) => a + b * GIORNI[i], 0) / 365, 1)]] : [])]);
     $("fv-tabella-meteo").replaceChildren(t);
@@ -228,7 +230,7 @@
   // tabella ordinabile in un contenitore con il riquadro: colonne [chiave, titolo, decimali] (decimali assenti = testo)
   function tabella(colonne, dati, titolo, piede = null) {
     const t = window.EUGENIO_TABELLA_ORDINABILE.crea({ colonne: colonne.map(([chiave, tit, dec]) => (dec === undefined ? { chiave, titolo: tit } : { chiave, titolo: tit, tipo: "numero", formato: (v) => fmt(v, dec) })), righe: dati, didascalia: titolo, didascaliaNascosta: true, classe: "mensili" });
-    if (piede && t.piede) t.piede(piede.map(([testo], i) => ({ testo, intestazione: i === 0 }))); else if (piede) { const r = t.elemento.createTFoot().insertRow(); piede.forEach(([x], i) => { const c = h(i ? "td" : "th", i ? "num" : null, x); r.appendChild(c); }); }
+    if (piede) { const r = t.elemento.createTFoot().insertRow(); piede.forEach(([x], i) => { const c = h(i ? "td" : "th", i ? "num" : null, x); r.appendChild(c); }); }
     const b = h("div", "tabella-scorre"); b.dataset.titolo = titolo; b.appendChild(t.elemento);
     return b;
   }
@@ -411,7 +413,8 @@
       };
     }
     tuttiMostra(); filtra();
-    const primo = box.querySelector('[data-gruppo^="2"]') || box.firstElementChild; if (primo) primo.open = true;
+    // le voci essenziali sono poche: i loro gruppi partono aperti
+    box.querySelectorAll(".fv-gruppo:not([hidden])").forEach((d) => { d.open = true; }); $("fv-apri-tutti").textContent = "Chiudi tutti i gruppi";
   }
   function rimando(tb, c) { const r = tb.insertRow(), td = h("td"); td.colSpan = 4; const b = h("button", "fv-ripristina", `${c.nome}: si carica nel gruppo Consumi`); b.type = "button"; b.addEventListener("click", () => vaiAlCampo(c.id)); td.appendChild(b); r.appendChild(td); r.dataset.livello = c.livello; }
   const tuttiMostra = () => righe.forEach((r) => r.mostra(true));
@@ -420,8 +423,8 @@
     const tutti = livello() === "avanzato";
     for (const { tr, campo: c } of righe.values()) { const si = tutti || c.livello === "base" || c.id === "curva_consumi" || cambiato(c.id) || st.errori.has(c.id) || !!st.curve[c.id]; tr.hidden = !si; if (tr.seconda) tr.seconda.hidden = !si; }
     document.querySelectorAll("#fv-gruppi tr[data-livello]").forEach((r) => { if (!r.id) r.hidden = !tutti; });
-    document.querySelectorAll("#fv-gruppi tbody").forEach((tb) => { tb.hidden = ![...tb.rows].some((r) => !r.classList.contains("fv-sotto") && !r.hidden); });
-    document.querySelectorAll("#fv-gruppi .fv-gruppo").forEach((d) => { d.hidden = ![...d.querySelectorAll("tbody")].some((t) => !t.hidden); });
+    document.querySelectorAll("#fv-gruppi .fv-valori > tbody").forEach((tb) => { tb.hidden = ![...tb.rows].some((r) => !r.classList.contains("fv-sotto") && !r.hidden); });
+    document.querySelectorAll("#fv-gruppi .fv-gruppo").forEach((d) => { d.hidden = ![...d.querySelectorAll(".fv-valori > tbody")].some((t) => !t.hidden); });
     segni();
   }
   function segni() {
@@ -451,7 +454,7 @@
     if (!st.meteo) out.push([st.istat || valoreLuogo("lat") !== null ? "il meteo" : "il comune", "comune"]);
     else if (valoreLuogo("lat") === null || valoreLuogo("lon") === null) out.push(["le coordinate (scegli il comune o scrivile)", "comune"]);
     const modo = valore("modo_consumi");
-    if (modo === "curva" ? !st.curve.curva_consumi : modo === "mensili_fasce" ? !["consumi_f1", "consumi_f2", "consumi_f3"].some((k) => valore(k)) : valore("consumo_annuo") === null) out.push([modo === "curva" ? "la curva di carico" : modo === "mensili_fasce" ? "i consumi mensili delle bollette" : "il consumo annuo", modo === "curva" ? "curva_consumi" : modo === "mensili_fasce" ? "consumi_f1" : "consumo_annuo"]);
+    if (modo === "curva" ? !st.curve.curva_consumi : modo === "mensili_fasce" ? !["consumi_f1", "consumi_f2", "consumi_f3"].some((k) => pieno(valore(k))) : valore("consumo_annuo") === null) out.push([modo === "curva" ? "la curva di carico" : modo === "mensili_fasce" ? "i consumi mensili delle bollette" : "il consumo annuo", modo === "curva" ? "curva_consumi" : modo === "mensili_fasce" ? "consumi_f1" : "consumo_annuo"]);
     if (valore("prezzo_f1") === null) out.push(["il prezzo dell'energia che compri", "prezzo_f1"]);
     return out;
   }
@@ -479,7 +482,7 @@
     return out;
   }
   const serie = (nome, k, colore) => ({ nome, colore, valori: st.ris.mesi.map((m) => m[k]) });
-  const S = { prod: "var(--serie-2)", cons: "var(--serie-3)", auto: "var(--serie-1)", batt: "var(--serie-4)", imm: "var(--serie-5)", prel: "var(--serie-6)", tagl: "var(--bordo)" };
+  const S = { prod: "var(--serie-3)", cons: "var(--serie-2)", auto: "var(--serie-1)", batt: "var(--serie-4)", imm: "var(--serie-5)", prel: "var(--serie-6)", tagl: "var(--bordo)" };
   function lato() {
     const n = $("lato-numeri"), luogo = st.comune ? st.comune.nome : null;
     $("lato-riassunto").textContent = `${luogo || "Luogo da scegliere"} · ${fmt(potenza(), 1).replace(/,0$/, "")} kWp${valore("capacita") ? ` · batteria ${fmt(valore("capacita"))} kWh` : ""}${st.meteo ? ` · meteo: ${nomeScelta(st.meteo.fonte)}${st.meteo.anno ? ` ${st.meteo.anno}` : ""}` : ""}`;
@@ -563,10 +566,10 @@
   function tabelle() {
     const r = st.ris, out = [], conC = haConsumi(), e = r.economia, tot = (k) => r.mesi.reduce((s, m) => s + (m[k] || 0), 0);
     const col = [["produzione", "Produzione"], ...(conC ? [["consumo", "Consumo"], ["usata", "Usata da te"], ["da_batteria", "di cui da batteria"]] : []), ["immissione", "Venduta"], ...(conC ? [["prelievo", "Comprata"]] : []), ["tagliata", "Persa"], ["irradiazione_piano", "Sole sui moduli (kWh/m²)", 1]];
-    const mesi = r.mesi.map((m, i) => ({ mese: MESI_LUNGHI[i], ...m, usata: totaleUsata(m) }));
+    const mesi = r.mesi.map((m, i) => ({ ...m, mese: MESI_LUNGHI[i], usata: totaleUsata(m) }));
     out.push({ id: "mesi", titolo: "Bilancio di ogni mese (kWh)", colonne: [["mese", "Mese"], ...col.map(([k, t, d]) => [k, t, d || 0])], righe: mesi, piede: [["anno"], ...col.map(([k, , d]) => [fmt(k === "usata" ? mesi.reduce((s, m) => s + m.usata, 0) : tot(k), d || 0)])] });
     if (r.fasce && conC) out.push({ id: "fasce", titolo: "Bilancio per fascia oraria (kWh)", colonne: [["fascia", "Fascia"], ["consumo", "Consumo", 0], ["autoconsumo", "Usata da te", 0], ["immissione", "Venduta", 0], ["prelievo", "Comprata", 0]], righe: [0, 1, 2].map((i) => ({ fascia: `F${i + 1}`, ...Object.fromEntries(["consumo", "autoconsumo", "immissione", "prelievo"].map((k) => [k, r.fasce[k][i]])) })) });
-    const mis = [["produzione_misurata", "produzione", "Produzione"], ["prelievo_misurato", "prelievo", "Energia comprata"], ["immissione_misurata", "immissione", "Energia venduta"]].filter(([id]) => valore(id));
+    const mis = [["produzione_misurata", "produzione", "Produzione"], ["prelievo_misurato", "prelievo", "Energia comprata"], ["immissione_misurata", "immissione", "Energia venduta"]].filter(([id]) => pieno(valore(id)));
     if (mis.length) out.push({ id: "consuntivo", titolo: "Misurato e calcolato (kWh)", colonne: [["mese", "Mese"], ...mis.flatMap(([id, , t]) => [[`${id}_m`, `${t}, misurata`, 0], [`${id}_c`, `${t}, calcolata`, 0]])], righe: MESI_LUNGHI.map((mese, i) => ({ mese, ...Object.fromEntries(mis.flatMap(([id, k]) => [[`${id}_m`, valore(id)[0][i]], [`${id}_c`, r.mesi[i][k]]])) })) });
     if (e) {
       if (e.voci && e.voci.length) { const k = [...new Set(e.voci.flatMap((v) => Object.keys(v)))]; const ann = k.includes("valori"); if (!ann && k.includes("anno")) out.push({ id: "voci", titolo: "Conto economico anno per anno (€)", colonne: k.map((x) => (x === "anno" ? [x, "Anno", 0] : [x, NOMI_VOCI[x] || x.replace(/_/g, " "), 0])), righe: e.voci }); else out.push({ id: "voci", titolo: "Voci del conto economico (€)", colonne: [["nome", "Voce"], ["valore", "Primo anno", 0]], righe: e.voci.map((v) => ({ nome: v.nome || v.voce, valore: ann ? v.valori[1] : v.valore })) }); }
@@ -615,7 +618,7 @@
     const r = st.ris; if (!r) return "Scegli il comune: la sintesi si scrive da sola.";
     const a = r.anno, e = r.economia, P = `${fmt(potenza(), 1).replace(/,0$/, "")} kWp`, dove = st.comune ? ` a ${st.comune.nome}` : "", b = valore("capacita");
     let t = `Un impianto da ${P}${dove}${b ? ` con una batteria da ${fmt(b)} kWh` : ""} produce circa ${energia(a.produzione)} l'anno.`;
-    if (haConsumi()) t += ` Ne usi direttamente il ${fmt(a.autoconsumo_pct)} % e così copri il ${fmt(a.autosufficienza_pct)} % dei tuoi consumi; il resto, ${energia(a.immissione)}, va in rete.`;
+    if (haConsumi()) t += ` Ne usi il ${fmt(a.autoconsumo_pct)} % e così copri il ${fmt(a.autosufficienza_pct)} % dei tuoi consumi; il resto, ${energia(a.immissione)}, va in rete.`;
     if (e) t += ` Costa circa ${euro(e.investimento)}. ${fin(e.pbt) ? `Si ripaga in ${fmt(e.pbt, 1)} anni` : `In ${valore("vita")} anni non si ripaga`} e in ${valore("vita")} anni ${e.van >= 0 ? "fa guadagnare" : "fa perdere"} ${euro(Math.abs(e.van))} rispetto a non farlo (valore attuale netto).`;
     else t += ` Per sapere quanto rende manca ${mancano().map(([x]) => x).join(" e ") || "qualche dato"}.`;
     return t;
@@ -624,7 +627,7 @@
   const avvisi = () => { const x = [...((st.ris && st.ris.avvisi) || [])]; if (st.meteo && st.meteo.avvisi) st.meteo.avvisi.forEach((t) => x.push({ livello: "nota", testo: t })); if (st.terra) x.push({ livello: "avviso", testo: "Impianto a terra: il fotovoltaico a terra non conta per l'obbligo di fonti rinnovabili degli edifici." }); return x.sort((a, b) => (ordine[a.livello] ?? 3) - (ordine[b.livello] ?? 3)); };
   // ipotesi: voci di base e voci cambiate, con il valore usato davvero
   const ipotesi = () => st.campi.filter((c) => c.tipo !== "oraria" && c.righe * c.colonne === 1 && (c.livello === "base" || cambiato(c.id))).map((c) => ({ voce: c.nome, valore: testoLeggibile(c, c.id === "comune" ? (st.comune ? st.comune.nome : null) : c.id === "fonte_meteo" && st.meteo ? st.meteo.fonte : valore(c.id)), unita: c.unita || "", origine: cambiato(c.id) ? "scelto da te" : DA_PAGINA.has(c.id) ? "dal luogo" : "predefinito" }));
-  const daVerificare = () => st.campi.filter((c) => c.stato === "da verificare" && !cambiato(c.id) && c.predefinito !== null && c.tipo !== "oraria");
+  const daVerificare = () => st.campi.filter((c) => c.stato === "da verificare" && !cambiato(c.id) && pieno(c.predefinito) && c.tipo !== "oraria");
   function fonti() {
     const m = new Map(); if (st.meteo) m.set("meteo", { testo: `Meteo: ${st.meteo.testo}`, url: st.meteo.fonte === "file" ? null : "https://open-meteo.com/" });
     for (const c of st.campi) if (c.url && c.fonte && !cambiato(c.id) && !m.has(c.fonte)) m.set(c.fonte, { testo: `${c.fonte}${c.data_fonte ? ` (${c.data_fonte})` : ""}`, url: c.url });

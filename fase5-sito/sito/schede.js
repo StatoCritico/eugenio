@@ -21,11 +21,14 @@
     function scegli(nome, { fuoco = false } = {}) {
       const i = nomi.indexOf(nome);
       if (i < 0) return false;
-      const cambia = st.scelta !== nome;
+      const cambia = st.scelta !== nome, prima = st.scelta ? lista.getBoundingClientRect().top : null;
       st.scelta = nome;
       schede.forEach((b, k) => { b.setAttribute("aria-selected", String(k === i)); b.tabIndex = k === i ? 0 : -1; pannello(b).hidden = k !== i; });
       if (fuoco) schede[i].focus();
-      if (cambia) { if (suCambio) suCambio(nome); if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna(); }
+      if (cambia) { if (suCambio) suCambio(nome);
+        // se sopra le schede cambia qualcosa (telefono: una colonna sola) le schede restano dove le ha toccate il dito
+        if (prima !== null) { const d = lista.getBoundingClientRect().top - prima; if (Math.abs(d) > 1) window.scrollBy(0, d); }
+        if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna(); }
       return true;
     }
     lista.addEventListener("click", (e) => { const b = e.target.closest('[role="tab"]'); if (b) scegli(b.dataset.scheda); });

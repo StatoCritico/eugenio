@@ -118,7 +118,7 @@
 
   function tornado(dest, m, D, nome) {
     const W = m && m.larghezza ? Math.max(300, m.riquadro ? m.larghezza : Math.min(1000, m.larghezza)) : 620, n = D.voci.length, stretto = W < 480, riga = stretto ? 44 : 30, H = m && m.altezza ? m.altezza : 44 + n * riga;
-    const val = D.voci.flatMap((v) => [v.basso, v.alto]).filter(fin).concat([D.base]), sc = scala(Math.min(...val), Math.max(...val), false, stretto ? 3 : 6);
+    const val = D.voci.flatMap((v) => [v.basso, v.alto]).filter(fin).concat([D.base]), sc = scala(Math.min(...val), Math.max(...val), false, stretto ? 3 : W < 640 ? 4 : 6);
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": nome }, dest), sx = stretto ? 8 : Math.min(W * 0.36, 230), dx = W - 14, su = 22, giu = H - 22, r = (giu - su) / n, X = (v) => sx + (dx - sx) * (v - sc.a) / (sc.b - sc.a);
     const scritta = (x, y, t, a, c = "var(--tenue)") => { el("text", { x: x.toFixed(1), y: y.toFixed(1), "text-anchor": a, "font-size": 12, fill: c }, svg).textContent = t; };
     sc.t.forEach((v, i) => { el("line", { x1: X(v), x2: X(v), y1: su, y2: giu, stroke: "var(--linea)" }, svg); scritta(X(v), H - 6, f(v, sc.dec), i === 0 ? "start" : i === sc.t.length - 1 ? "end" : "middle"); });
