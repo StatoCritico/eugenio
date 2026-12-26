@@ -458,6 +458,34 @@
     return [...muri, ...I.r.pezzi.map(({ t, p, v }) => ({ corpo: t.c.id, colore: coloreScala(v), pts: p.ring.map((q) => [q[0], q[1], S.quota(t.piano, q) + 0.06]) }))];
   }
 
+  // grafici della pagina per il PDF, nei colori di stampa (tema chiaro, vestito Corallo) messi e tolti nello stesso istante:
+  // chi guarda non vede cambiare niente. Il confronto con i kWh misurati resta fuori: quei valori non lasciano il browser
+  const NEL_REPORT = [["grafico-percorso", "Percorso del sole nel punto scelto: curve del 21 di ogni mese, in blu il giorno scelto; zone piene = ostacoli e terreno"],
+    ["grafico-ore", "Ore di sole del punto, mese per mese (tratteggio: ore possibili)"], ["grafico-sole", "Sole mensile (kWh/m²; tratteggio: senza ombre)"],
+    ["grafico-fv", "Producibilità mensile (kWh; tratteggio: senza ombre)"], ["grafico-taglio", "Energia tagliata dall'inverter secondo il rapporto DC/AC"], ["grafico-pvgis", "Producibilità mensile: a sinistra EuGEnio, a destra PVGIS"]];
+  function graficiReport() {
+    const M = window.EUGENIO_MAPPA3D, r = document.documentElement, tema = r.dataset.theme, vestito = r.dataset.vestito;
+    if (!M || !M.appiattisci) return [];
+    r.classList.add("senza-transizioni"); r.dataset.theme = "light"; delete r.dataset.vestito;
+    try {
+      return NEL_REPORT.flatMap(([id, titolo]) => {
+        const svg = $(id) && $(id).querySelector("svg[role=img]"), v = svg && svg.viewBox.baseVal;
+        if (!v || !(v.width > 200)) return [];
+        const p = M.appiattisci(svg), f = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        p.setAttribute("xmlns", "http://www.w3.org/2000/svg"); p.setAttribute("width", v.width); p.setAttribute("height", v.height);
+        [["x", 0], ["y", 0], ["width", v.width], ["height", v.height], ["fill", "#ffffff"]].forEach(([k, x]) => f.setAttribute(k, x));
+        p.insertBefore(f, p.firstChild);
+        const b = new TextEncoder().encode(new XMLSerializer().serializeToString(p));
+        let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+        return [{ titolo, svg: btoa(s) }];
+      });
+    } finally {
+      if (tema === undefined) delete r.dataset.theme; else r.dataset.theme = tema;
+      if (vestito !== undefined) r.dataset.vestito = vestito;
+      void getComputedStyle(document.body).color; r.classList.remove("senza-transizioni");
+    }
+  }
+
   // ------------------------------------------------------------------ modulo di edificio3d.js
   let attesa = 0;
   PAGINE.push({
@@ -495,6 +523,7 @@
     },
     sovrapposti,
     report(r) {
+      r.immagini = graficiReport();
       if (P.profilo && P.ore) r.percorso_sole = { punto: P.punto.testo, orizzonte_a_mano: !!P.mano, ore_anno: P.ore.sole, ore_possibili: P.ore.totale, ore_mensili: P.ore.mensile, ore_possibili_mensili: P.ore.possibili,
         orizzonte: Array.from({ length: 36 }, (_, k) => [k * 10, Math.round(P.profilo.h[k * 5] * 10) / 10]) };
       if (P.perdite) r.ombre_tetti = { meteo: P.perdite.clima.nome, sintetico: !!P.perdite.clima.sintetico,

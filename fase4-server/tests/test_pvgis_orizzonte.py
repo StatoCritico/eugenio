@@ -106,3 +106,42 @@ def test_ritmo_globale_sotto_30_al_secondo():
     assert all(r.attendi(3, massimo_s=0) for _ in range(3))
     assert r.attendi(3, massimo_s=0) is False        # quarta nello stesso secondo, senza attesa
     assert C.PVGIS_AL_SECONDO < 30
+
+
+def _app(tmp_path, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    monkeypatch.setattr(C, "DATI", tmp_path)
+    P.limiti.clear()
+    V.ritmo.svuota()
+    app = FastAPI()
+    app.include_router(V.router)
+    return TestClient(app)
+
+
+def test_pvgis_oltre_mille_kwp_e_copia_per_ogni_potenza(tmp_path, monkeypatch):
+    """(26/12/2026) si chiede 1 kWp e si moltiplica: 1.500 kWp accettati, una sola coppia di chiamate per due potenze."""
+    chiamate = []
+    monkeypatch.setattr(V, "_chiama", lambda p: chiamate.append(p) or RISPOSTA)
+    c = _app(tmp_path, monkeypatch)
+    area = {"inclinazione": 30, "orientamento": 180, "orizzonte": [5] * 72}
+    r = c.post("/api/edifici/pvgis", json={"lat": 44.06, "lon": 12.567, "aree": [{"id": "A1", "kwp": 1500, **area}, {"id": "A2", "kwp": 2.5, **area}]})
+    assert r.status_code == 200, r.text
+    a1, a2 = r.json()["aree"]
+    assert a1["con_orizzonte"]["kwh_anno"] == pytest.approx(1303.5 * 1500) and a2["con_orizzonte"]["kwh_anno"] == pytest.approx(1303.5 * 2.5, abs=0.01)
+    assert a1["con_orizzonte"]["kwh_mensili"][0] == pytest.approx(101 * 1500) and a1["con_orizzonte"]["irradiazione_piano"] == 1667.4
+    assert len(chiamate) == 2 and all(p["peakpower"] == 1 for p in chiamate)
+    assert c.post("/api/edifici/pvgis", json={"lat": 44.06, "lon": 12.567, "aree": [{"id": "A1", "kwp": 0, **area}]}).status_code == 422
+
+
+@pytest.mark.parametrize("stato, corpo", [(302, ""), (503, "x"), (200, "<html>Service notice</html>")])
+def test_pvgis_in_manutenzione(tmp_path, monkeypatch, stato, corpo):
+    """PVGIS fermo rimanda a una pagina di avviso (302) o risponde con una pagina: messaggio chiaro, niente nella copia."""
+    import httpx
+    vero = httpx.Client
+    monkeypatch.setattr(V.httpx, "Client", lambda **k: vero(transport=httpx.MockTransport(
+        lambda q: httpx.Response(stato, text=corpo, headers={"Location": "https://example.org/avviso"} if stato == 302 else {})), **k))
+    c = _app(tmp_path, monkeypatch)
+    r = c.post("/api/edifici/pvgis", json={"lat": 44.06, "lon": 12.567, "aree": [{"id": "A1", "kwp": 3, "inclinazione": 30}]})
+    assert r.status_code == 503 and "manutenzione" in r.json()["detail"]
+    assert not list(tmp_path.rglob("*.json"))

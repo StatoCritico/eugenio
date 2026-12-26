@@ -3505,6 +3505,10 @@
   // ------------------------------------------------------------------ report
   function corpoReport() {
     const r = corpoReportComune();
+    if (r && CORREGGIBILI) {                     // solo ciò che la pagina mostra: obblighi e superfici hanno la loro pagina
+      Object.assign(r, { titolo: TITOLO, obblighi: null, geometria: null, superfici: null });
+      r.fonti = r.fonti.filter((x) => !/^D\.Lgs\. 8 novembre 2021/.test(x)); r.note = r.note.filter((x) => !/^Quota di superfici vetrate/.test(x));
+    }
     if (r) chiama("report", r);                  // sezioni delle pagine del fotovoltaico (sole_grafici.js, fv_producibilita.js)
     return r;
   }
