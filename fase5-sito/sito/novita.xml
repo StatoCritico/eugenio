@@ -6,9 +6,18 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-12-25T12:00:00Z</updated>
+  <updated>2026-12-26T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
+  <entry>
+    <title>26 dicembre 2026 – CER e Obblighi di legge: calcoli corretti</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261226</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261226"/>
+    <updated>2026-12-26T12:00:00Z</updated>
+    <summary>CER e Obblighi di legge: calcoli corretti</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Rinnovabili › CER – Sviluppo impianti FV: corretta la produzione del fotovoltaico, che usava un anno con dati mancanti e dava zero a novembre e dicembre. Chi ha fatto calcoli nelle ultime settimane li rifaccia: la produzione annua sale di circa il 3–11 % secondo il comune. La pagina scrive l&amp;#x27;anno usato e le ore senza dati.&lt;/li&gt;&lt;li&gt;CER – Sviluppo impianti FV: si caricano direttamente i file delle curve di carico scaricati da e-distribuzione, uno per POD, anche più file insieme.&lt;/li&gt;&lt;li&gt;Edifici › Obblighi di legge: potenza minima e quote delle rinnovabili secondo la data della richiesta del titolo e la regione. Ci sono le regole di Emilia-Romagna e Lombardia; altrove il minimo nazionale, con un avviso.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <title>25 dicembre 2026 – Il comune si scrive in tutte le pagine con la mappa di una regione</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261225-5</id>

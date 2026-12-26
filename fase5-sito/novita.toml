@@ -21,6 +21,16 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-26"
+versione = "20261226a"
+titolo = "CER e Obblighi di legge: calcoli corretti"
+migliorato = [
+  "Rinnovabili › CER – Sviluppo impianti FV: corretta la produzione del fotovoltaico, che usava un anno con dati mancanti e dava zero a novembre e dicembre. Chi ha fatto calcoli nelle ultime settimane li rifaccia: la produzione annua sale di circa il 3–11 % secondo il comune. La pagina scrive l'anno usato e le ore senza dati.",
+  "CER – Sviluppo impianti FV: si caricano direttamente i file delle curve di carico scaricati da e-distribuzione, uno per POD, anche più file insieme.",
+  "Edifici › Obblighi di legge: potenza minima e quote delle rinnovabili secondo la data della richiesta del titolo e la regione. Ci sono le regole di Emilia-Romagna e Lombardia; altrove il minimo nazionale, con un avviso.",
+]
+
+[[voce]]
 data = "2026-12-25"
 versione = "20261225e"
 titolo = "Il comune si scrive in tutte le pagine con la mappa di una regione"
