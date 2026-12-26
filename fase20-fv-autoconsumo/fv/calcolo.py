@@ -76,8 +76,8 @@ def consumi(v, cal, serie):
     buone = ok & (cal.fisiche > 0)
     for h in np.flatnonzero(manca):
         k = cal.mf[h]
-        if v["metodo_ore_mancanti"] != "media_misurata" and not np.isnan(B[k]) and wm[k] > 0:
-            c[h], orig[h] = max(0, B[k] - mis[k]) * w[h] / wm[k], 1
+        if v["metodo_ore_mancanti"] != "media_misurata" and B[k] >= mis[k] and wm[k] > 0:
+            c[h], orig[h] = (B[k] - mis[k]) * w[h] / wm[k], 1
             continue
         ora = buone & (cal.ora == cal.ora[h])
         for sel in (ora & (cal.mf == k), ora & (cal.mese == cal.mese[h]), ora, buone):

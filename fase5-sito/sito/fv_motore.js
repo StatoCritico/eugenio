@@ -146,11 +146,27 @@
     const E = radice.EUGENIO_EDIFICI;
     return E && typeof E.cieloVisto === "function" ? E.cieloVisto(h, inclinazione, orientamento) : svf(h);
   }
+  // (26/12/2026) ore senza radiazione (null): si riempiono con la media della stessa ora UTC nello stesso mese, come fa la
+  // CER per le curve, altrimenti varrebbero zero. Restituisce una copia con ore_ricostruite; senza null, l'oggetto stesso.
+  function completaClima(clima) {
+    const manca = (x) => x === null || x === undefined;
+    if (!clima || !Array.isArray(clima.ghi) || !clima.ghi.some(manca)) return clima;
+    const t0 = Date.parse(clima.inizio), passo = clima.passo_ore || 1;
+    const chiave = clima.ghi.map((_, i) => { const d = new Date(t0 + i * passo * 3600000); return d.getUTCMonth() * 24 + d.getUTCHours(); });
+    const riempi = (v) => {
+      if (!Array.isArray(v)) return v;
+      const somma = new Float64Array(288), conta = new Uint32Array(288);
+      v.forEach((x, i) => { if (!manca(x)) { somma[chiave[i]] += x; conta[chiave[i]]++; } });
+      return v.map((x, i) => (manca(x) && conta[chiave[i]] ? somma[chiave[i]] / conta[chiave[i]] : x));
+    };
+    return { ...clima, ghi: riempi(clima.ghi), dhi: riempi(clima.dhi), t: riempi(clima.t), ore_ricostruite: clima.ghi.filter(manca).length };
+  }
   // clima: { inizio (ISO UTC), passo_ore: 1, ghi[], dhi[], t[] } (W/m² medi dell'ora precedente);
   // aree: [{ id, inclinazione, orientamento (180 = sud), kwp, montaggio: "telai"|"aderente", orizzonti: [profilo per punto] }]
   // perdite: frazione, come PVGIS (vetro, spettro, poco sole e temperatura si calcolano a parte)
   function producibilita(clima, lat, lon, aree, opzioni = {}) {
     const { perdite, gamma, noct, albedo, modello } = { ...PREDEFINITI, ...Object.fromEntries(Object.entries(opzioni).filter(([, v]) => v !== undefined && v !== null)) };
+    clima = completaClima(clima);
     const cielo = opzioni.cieloVisto || cieloVistoPred, alb = Array.isArray(albedo) ? albedo : new Array(12).fill(albedo);
     const t0 = Date.parse(clima.inizio), n = clima.ghi.length, passo = clima.passo_ore || 1;
     const viste = aree.map((a) => (a.orizzonti || []).map((h) => cielo(h, a.inclinazione, a.orientamento)));
@@ -300,7 +316,7 @@
   }
 
   const API = { ORE, GIORNI_MESE, PREDEFINITI, SPETTRO, POCO_SOLE, SOGLIA_GAMMA, NOCT_ADERENTE, FESTIVI, CURVA_INVERTER, sole, massaAria, perez, hayDavies, diffusaErbs,
-    vetroDiretta, vetroDiffusa, trasponi, pocoSole, potenzaDc, producibilita, pasqua, fasciaDi, calendario, rigaMeteo, interpola, produzione };
+    vetroDiretta, vetroDiffusa, trasponi, pocoSole, potenzaDc, completaClima, producibilita, pasqua, fasciaDi, calendario, rigaMeteo, interpola, produzione };
   radice.EUGENIO_FV = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof self !== "undefined" ? self : globalThis);

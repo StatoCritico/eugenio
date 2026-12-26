@@ -1058,15 +1058,19 @@ def _sezioni_fase_b(d: dict) -> list[Sezione]:
     o = _diz(d.get("obblighi"))
     righe = [x for x in map(_diz, _lista(o.get("righe")))][:30]
     if righe:
+        norme = [t for t in (_testo(_diz(n).get("nome"), 200) for n in _lista(o.get("norme"))[:4]) if t]
         out.append(Sezione(titolo="Obblighi di legge", blocchi=[
             Paragrafo(testo=f"Intervento: {_testo(o.get('intervento'), 80)}" + ("; edificio pubblico." if o.get("pubblico") else ".")),
             Tabella(intestazioni=["Voce", "Valore", "Riferimento"],
                     righe=[[_testo(r.get("voce"), 200), _testo(r.get("valore"), 200), _testo(r.get("riferimento"), 200)] for r in righe]),
-            Paragrafo(testo="Potenza minima: D.Lgs. 199/2021, Allegato III, sezione B, punto 3 (P = k · S, k = 0,025 per gli "
-                            "edifici esistenti e 0,05 per i nuovi; S = superficie in pianta dell'edificio al livello del terreno) "
-                            "e punto 5 (edifici pubblici: +10 % e +5 punti). Le quote del punto 1 si verificano sui consumi del "
-                            "progetto. H'T: DM 26/6/2015, Allegato 1, Appendice A, Tabella 10, nel testo del DM 28/10/2025. "
-                            "Promemoria, non sostituisce la relazione tecnica del progettista (art. 26, comma 5).")]))
+            # (26/12/2026) norme e note dalla pagina (obbligo_fer.js): cambiano con la data del titolo e la Regione
+            *[Paragrafo(testo=t) for t in (_testo(x, 600) for x in _lista(o.get("note"))[:20]) if t],
+            Paragrafo(testo="Potenza minima P = k · S, con S = superficie in pianta dell'edificio al livello del terreno. "
+                            + ("Norme applicate" + (f", lette il {_testo(o.get('letto'), 12)}" if o.get("letto") else "") + ": "
+                               + "; ".join(norme) + ". " if norme else "Norma: D.Lgs. 199/2021, art. 26 e Allegato III. ")
+                            + "Le quote si verificano sui consumi del progetto. H'T: DM 26/6/2015, Allegato 1, Appendice A, "
+                            "Tabelle 10 e 11, nel testo del DM 28/10/2025. Promemoria, non sostituisce la relazione tecnica del "
+                            "progettista (D.Lgs. 199/2021, art. 26, comma 5).")]))
     f = _diz(d.get("facciate"))
     po = [x for x in map(_diz, _lista(f.get("per_orientamento")))][:8]
     if po:

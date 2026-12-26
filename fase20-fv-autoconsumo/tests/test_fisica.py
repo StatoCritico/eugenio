@@ -89,5 +89,5 @@ def test_coerenza_con_vincoli_fv(meteo):
     G = lambda x: x.reshape(365, 24)       # noqa: E731
     tab = pd.DataFrame({"data": pd.date_range("2026-01-01", periods=365), "rad_globale_kwh_m2": G(g).sum(1) / 1000, "rad_diffusa_kwh_m2": G(d).sum(1) / 1000, "t_media": G(t).mean(1), "t_max": G(t).max(1)})
     r = sole.da_era5("", LAT, giornaliero=tab)
-    e = nostro(meteo, 30, 0)[2].sum() / 1000
+    e = nostro(meteo, 30, 0)[2].sum()
     assert abs(r["kwh_kwp"] / e - 1) < .05, (r["kwh_kwp"], e)
