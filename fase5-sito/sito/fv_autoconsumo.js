@@ -732,11 +732,12 @@
         // più di tre aree: le altre si uniscono alla terza, con inclinazione, orientamento e ombre medi pesati sulla potenza
         if (ar.length > 3) { const r = ar.slice(2), k = r.reduce((s, x) => s + +x.kwp, 0), med = (f) => r.reduce((s, x) => s + f(x) * x.kwp, 0) / k, sx = med((x) => Math.sin(x.azimut * Math.PI / 180)), cx = med((x) => Math.cos(x.azimut * Math.PI / 180)); usate[2] = { kwp: k, inclinazione: med((x) => +x.inclinazione), azimut: Math.atan2(sx, cx) * 180 / Math.PI, ombre: med((x) => +x.ombre || 0) }; note = ` Le aree sono ${ar.length}: dalla terza in poi le ho unite in una sola, con orientamento medio.`; }
         usate.forEach((x, i) => { const s = i ? `_${i + 1}` : ""; for (const [id, v] of [["potenza_kwp", x.kwp], ["inclinazione", x.inclinazione], ["azimut", x.azimut], ["ombre", x.ombre]]) { const c = st.per.get(id + s), y = +(+v || 0).toFixed(2); if (!controlla(c, y)) st.valori[id + s] = y; } });
-        for (const k of ["gamma", "noct"]) if (a.modulo && fin(a.modulo[k]) && !controlla(st.per.get(k), a.modulo[k])) st.valori[k] = a.modulo[k];      // stessi moduli, stesso totale
+        // coefficiente di temperatura e NOCT della pagina di prima (del modulo, dell'insieme o dell'area più grande): stessi moduli, stesso totale
+        for (const k of ["gamma", "noct"]) { const x = [a.modulo, a, ar[0]].map((o) => (o && o[k] !== null && o[k] !== undefined ? +o[k] : NaN)).find(fin); if (x !== undefined && !controlla(st.per.get(k), x)) st.valori[k] = x; }
         if (fin(+a.lat) && a.lat && fin(+a.lon)) { st.valori.lat = +(+a.lat).toFixed(5); st.valori.lon = +(+a.lon).toFixed(5); } istat = a.comune && a.comune.istat;
       } else if (da === "aree") note = " Non trovo più le aree disegnate: torna alla pagina di prima e ripremi il pulsante.";
     }
-    for (const [k, id] of [["kwp", "potenza_kwp"], ["incl", "inclinazione"], ["az", "azimut"], ["perdite", "perdite"], ["lat", "lat"], ["lon", "lon"]]) numeroDa(p, k, id);
+    for (const [k, id] of [["kwp", "potenza_kwp"], ["incl", "inclinazione"], ["az", "azimut"], ["perdite", "perdite"], ["gamma", "gamma"], ["noct", "noct"], ["lat", "lat"], ["lon", "lon"]]) numeroDa(p, k, id);
     st.terra = p.get("tipo") === "terra" || p.get("tipo") === "agri"; if (st.terra) st.valori.posa = "terra";
     const b = $("fv-da-altra-pagina"), d = h("div"); d.append(`Dati arrivati da ${NOMI[da] || "un'altra pagina"}: ${fmt(potenza(), 1).replace(/,0$/, "")} kWp.${note} Controllali nella scheda «Valori».`);
     if (st.terra) d.append(" L'impianto è a terra: non conta per l'obbligo di fonti rinnovabili degli edifici.");
@@ -744,7 +745,7 @@
     b.replaceChildren(d); b.hidden = false;
     return istat;
   }
-  const ESTERNI = ["kwp", "incl", "az", "perdite", "tipo", "istat", "lat", "lon", "da", "p"];
+  const ESTERNI = ["kwp", "incl", "az", "perdite", "gamma", "noct", "tipo", "istat", "lat", "lon", "da", "p"];
   if (COL) COL.registra({
     chiavi: ["comune", "fonte", "anno_meteo", "valori", ...ESTERNI], principali: ["comune", "fonte", "anno_meteo", "valori"], pronto: () => st.pronto,
     leggi: () => (st.pronto ? { comune: st.istat, fonte: fonte() === "anno_reale" ? "anno_reale" : null, anno_meteo: fonte() === "anno_reale" ? $("fv-anno-reale").value : null, valori: scriviValori() || null } : null),

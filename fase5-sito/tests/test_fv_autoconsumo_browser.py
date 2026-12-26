@@ -354,23 +354,25 @@ def test_grafici_tabelle_e_nessuno_scorrimento(apri, larghezza, tema):
 
 
 def test_arrivo_da_altre_pagine(apri):
-    pg = apri("?istat=099014&kwp=998.5&lat=44.10000&lon=12.50000&incl=25&az=-10&perdite=12&tipo=terra&da=vincoli&p=099014**12*34")
+    pg = apri("?istat=099014&kwp=998.5&lat=44.10000&lon=12.50000&incl=25&az=-10&perdite=12&gamma=-0.41&noct=47&tipo=terra&da=vincoli&p=099014**12*34")
     pg.wait_for_function(PRONTO)
     v = pg.evaluate("EUGENIO_FV_PAGINA.st.valori")
     assert (v["potenza_kwp"], v["inclinazione"], v["azimut"], v["perdite"], v["posa"], v["lat"], v["lon"]) == (998.5, 25, -10, 12, "terra", 44.1, 12.5)
+    assert (v["gamma"], v["noct"]) == (-0.41, 47) and pg.input_value("#v-gamma") == "-0,41"
     t = pg.inner_text("#fv-da-altra-pagina")
     assert "Valutazione vincoli" in t and "a terra" in t and "calcolato" not in pg.get_attribute("#fv-da-altra-pagina a", "href")
     pg.wait_for_timeout(600)
     assert "da=" not in pg.url and "kwp=" not in pg.url and "potenza_kwp*998.5" in unquote(pg.url)          # resta solo il collegamento normale
     # cinque aree disegnate su un tetto: le più piccole si uniscono
     aree = [{"id": i, "kwp": k, "inclinazione": 20, "azimut": a, "ombre": 5} for i, (k, a) in enumerate([(50, 0), (40, -90), (10, 80), (20, 100), (5, 90)])]
-    dati = {"versione": 1, "origine": "producibilita", "comune": {"istat": "099014", "nome": "Rimini"}, "lat": 44.06, "lon": 12.56, "aree": aree}
+    dati = {"versione": 1, "origine": "producibilita", "comune": {"istat": "099014", "nome": "Rimini"}, "lat": 44.06, "lon": 12.56, "modulo": {"gamma": -0.4, "noct": 48}, "aree": aree}
     pg = apri()
     pg.evaluate("(d) => sessionStorage.setItem('eugenio-fv-aree', JSON.stringify(d))", dati)
     pg.goto(pg.url.split("?")[0] + "?da=aree")
     pg.wait_for_function(PRONTO)
     v = pg.evaluate("EUGENIO_FV_PAGINA.st.valori")
     assert v["potenza_kwp"] == 50 and v["potenza_kwp_2"] == 40 and v["potenza_kwp_3"] == 35 and v["ombre"] == 5 and abs(pg.evaluate("EUGENIO_FV_PAGINA.valore('azimut_3')") - 92.86) < 0.6
+    assert (v["gamma"], v["noct"]) == (-0.4, 48) and pg.evaluate("EUGENIO_FV_PAGINA.ingressi().valori.gamma") == -0.4
     assert "Le aree sono 5" in pg.inner_text("#fv-da-altra-pagina")
     assert not pg.errori, pg.errori
 
