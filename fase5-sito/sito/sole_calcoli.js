@@ -185,6 +185,9 @@
   }
 
   // ------------------------------------------------------------------ irradiazione su piani qualsiasi (tetti e facciate)
+  // radiazione diffusa dell'ora: dal meteo o, dove manca, dal modello di Erbs, come fv_motore.js
+  const FV = () => radice.EUGENIO_FV || (typeof require === "function" ? require("./fv_motore.js") : null);
+  const diffusa = (clima, i, ghi, s) => (clima.dhi && finito(clima.dhi[i]) ? Math.min(clima.dhi[i], ghi) : FV().diffusaErbs(ghi, s.extra, Math.sin(s.altezza * GRAD)));
   // clima come per producibilita (medie dell'ora che finisce all'istante scritto, UTC), piani [{ inclinazione, orientamento }],
   // orizzonti uno per piano (o null) → [{ annuo, libero (senza ombre), mensile, liberoMensile, cielo }] in kWh/m²
   function irradiazione(clima, lat, lon, piani, orizzonti, { albedo = 0.2 } = {}) {
@@ -197,9 +200,9 @@
     for (let i = 0; i < n; i++) {
       const ghi = clima.ghi[i];
       if (!(ghi > 0)) continue;
-      const dhi = clima.dhi && finito(clima.dhi[i]) ? clima.dhi[i] : 0.3 * ghi;
       const d = new Date(t0 + (i * (clima.passo_ore || 1) + fine) * 3600000), s = E.sole(d, lat, lon);
       if (s.altezza <= 0) continue;
+      const dhi = diffusa(clima, i, ghi, s);
       const mese = new Date(d.getTime() + 3600000).getUTCMonth(), alb = Array.isArray(albedo) ? albedo[mese] : albedo;
       for (const ks of gruppi.values()) {
         const p = piani[ks[0]];
@@ -234,8 +237,9 @@
     for (let i = 0; i < n; i++) {
       const ghi = clima.ghi[i];
       if (!(ghi > 0)) continue;
-      const dhi = clima.dhi && finito(clima.dhi[i]) ? clima.dhi[i] : 0.3 * ghi, d = new Date(t0 + (i * (clima.passo_ore || 1) + fine) * 3600000), s = E.sole(d, lat, lon);
+      const d = new Date(t0 + (i * (clima.passo_ore || 1) + fine) * 3600000), s = E.sole(d, lat, lon);
       if (s.altezza <= 0) continue;
+      const dhi = diffusa(clima, i, ghi, s);
       const mese = new Date(d.getTime() + 3600000).getUTCMonth(), alb = Array.isArray(albedo) ? albedo[mese] : albedo;
       const poa = (fattoreCielo, beam) => E.trasponi(ghi, dhi, s, piano.inclinazione, piano.orientamento, { albedo: alb, fattoreCielo, beam }).poa / 1000;
       const l = poa(1, true), v0 = poa(0, true), c1 = poa(1, false), c0 = poa(0, false);

@@ -315,6 +315,8 @@
     tabellaFv(t) { if (!attiva()) return undefined; tabellaAree(t); if (window.EUGENIO_COLLEGAMENTO && st.pronto) window.EUGENIO_COLLEGAMENTO.aggiorna(); return true; },
     calcolaFv() { if (!attiva()) return undefined; calcola(); return true; },
     perditePvgis: () => (attiva() ? Math.round(1000 * perdite()) / 10 : undefined),
+    // PVGIS ha coefficienti diversi per i moduli recenti (γ ≥ −0,32 %/°C), come il motore di EuGEnio
+    tecnologiaPvgis: () => (attiva() && num("gamma", -0.37, -1, 0) >= -0.32 ? "crystSi2025" : undefined),
     svuota() { if (!attiva()) return; F.r = null; mostra(); A.messaggio("messaggio-fv", ""); $("tabella-misure").replaceChildren(); $("grafico-misure").replaceChildren(); A.messaggio("messaggio-misure", ""); stringhe(); cavo(); },
     scelto() {
       if (!attiva()) return;

@@ -97,6 +97,8 @@ def parametri(lat: float, lon: float, area: dict, con_orizzonte: bool) -> dict:
          "loss": round(float(area.get("perdite", 14)), 1), "angle": round(float(area.get("inclinazione", 0)), 1),
          "aspect": round(aspect, 1), "mountingplace": "building" if area.get("montaggio") == "aderente" else "free",
          "outputformat": "json", "usehorizon": 1}
+    if area.get("tecnologia") == "crystSi2025":      # (26/12/2026) moduli recenti; senza, il predefinito di PVGIS (crystSi)
+        p["pvtechchoice"] = "crystSi2025"
     if con_orizzonte:
         o = riduci_orizzonte(area.get("orizzonte") or [])
         if o:

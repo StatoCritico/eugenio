@@ -3306,7 +3306,7 @@
       if (!stato.fv) { messaggio("messaggio-pvgis", "Prima calcola la producibilità delle aree.", true); return; }
       const [lon, lat] = stato.proj.indietro([0, 0]);
       const aree = stato.aree.map((a) => ({ id: a.id, kwp: conteggio(a).kwp, inclinazione: a.inclinazione, orientamento: a.orientamento,
-        montaggio: a.montaggio, perdite: chiama("perditePvgis") ?? 14, orizzonte: (stato.fvOrizzonti[a.id] || []).map((x) => Math.round(x * 10) / 10) })).filter((a) => a.kwp > 0);
+        montaggio: a.montaggio, perdite: chiama("perditePvgis") ?? 14, tecnologia: chiama("tecnologiaPvgis"), orizzonte: (stato.fvOrizzonti[a.id] || []).map((x) => Math.round(x * 10) / 10) })).filter((a) => a.kwp > 0);
       if (!aree.length) { messaggio("messaggio-pvgis", "Nessuna area con moduli.", true); return; }
       messaggio("messaggio-pvgis", "Chiedo a PVGIS (dal nostro server)…");
       const r = await fetch("/api/edifici/pvgis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat, lon, aree }) });
