@@ -48,7 +48,7 @@ GLOSSARIO = [
 REGISTRO = [
     ("Tutto il foglio", "Celle da scrivere sparse; fogli «auto» e «rad» con i dati", "Ogni ingresso è un collegamento a Dati, con le conversioni di unità; stessa cella, stesso aspetto"),
     ("I254, I255", "Tasso di sconto e crescita dei prezzi letti da una cella vuota: VAN non attualizzato", "Collegati a Dati"),
-    ("O242:O267", "#REF! in tutte le righe", "Flusso cumulato non attualizzato (colonna nascosta, come prima)"),
+    ("O242:O267", "Riferimenti persi in tutte le righe", "Flusso cumulato non attualizzato (colonna nascosta, come prima)"),
     ("Nomi definiti", "18 nomi su 22 puntavano a celle cancellate", "Tolti, con le convalide che li usavano"),
     ("AW", "Dove mancava la temperatura prendeva una colonna vuota: 0 °C", "Media del mese con l'escursione giornaliera"),
     ("E11, E12, C18", "Comune e coordinate scollegati (Rimini con la longitudine di Pisa)", "Dal foglio Dati: la pagina li riempie insieme"),

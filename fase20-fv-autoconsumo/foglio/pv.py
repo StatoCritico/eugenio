@@ -18,7 +18,7 @@ def z(col: str) -> str:
     return f"${col}${P}:${col}${U}"
 
 
-def formule(H) -> tuple[dict[str, str], dict[str, str]]:
+def formule(H, riga_nomi: int) -> tuple[dict[str, str], dict[str, str]]:
     """(celle, colonne orarie). H(nome) dà la lettera della colonna oraria di Analisi."""
     c: dict[str, str] = {}
     # --- collegamenti a Dati, con le conversioni di unità
@@ -40,7 +40,7 @@ def formule(H) -> tuple[dict[str, str], dict[str, str]]:
     for k, col in enumerate("IJKL", 1):
         c[f"{col}256"] = f"=INDEX(d_scenari_crescita_oneri,{k})/100"
     for r in (7, 8, 9):
-        c[f"F{r}"] = f"=MATCH(E{r},Dati!$D$311:$N$311,0)"
+        c[f"F{r}"] = f"=MATCH(E{r},Dati!$D${riga_nomi}:$N${riga_nomi},0)"
     for i in MESI12:
         for base, nome in ((43, "consumi_f1"), (60, "consumi_f2"), (77, "consumi_f3"), (93, "temperatura_mensile")):
             c[f"D{base + i}"] = f'=IF(INDEX(d_{nome},{i + 1})="","",INDEX(d_{nome},{i + 1}))'
@@ -111,7 +111,7 @@ def formule(H) -> tuple[dict[str, str], dict[str, str]]:
     c["O206"] = "=SUM(O207:O209)"
     for k, r in enumerate((207, 208, 209), 1):
         c[f"O{r}"] = f'=SUMIF({z("Z")},"={k}",{z("BC")})'
-    c["P210"], c["Q210"], c["R210"] = "=P206*E155*E156/1000", "=SUMPRODUCT(Q207:Q209,D139:D141)", "=a_ricavo_anno"
+    c["P210"], c["Q210"], c["R210"] = "=P206*(E155*E156/1000+N(d_accisa_autoconsumo))", "=SUMPRODUCT(Q207:Q209,D139:D141)", "=a_ricavo_anno"
 
     # --- vendita al cliente (SEU, oggi SSPC con produttore terzo)
     for k, r in enumerate((215, 216, 217), 1):
@@ -135,11 +135,11 @@ def formule(H) -> tuple[dict[str, str], dict[str, str]]:
         for col, k in (("N", 0), ("O", -1), ("P", 1), ("Q", 2), ("R", 3)):
             c[f"{col}{242 + n}"] = f"=INDEX(a_cumulati,$M{242 + n}+1,{k + 2})"
     for col, k in (("I", 2), ("J", 4), ("K", 5), ("L", 6)):
-        c[f"{col}257"] = f"=INDEX($M$242:$R$267,MIN(25,$I$247)+1,{k})"
-        c[f"{col}258"] = f"=IF($I$245>0,{col}257/$I$247/$I$245,0)"
+        c[f"{col}257"] = f"=INDEX(a_cumulati,$I$247+1,{k - (k > 2)})"
+        c[f"{col}258"] = f"=IF(AND($I$245>0,ISNUMBER({col}257)),{col}257/$I$247/$I$245,"")"
     # testi corretti
     c.update({"D107": "Wh/m2", "E107": "Wh/m2", "D106": "Comune", "E106": "Oraria", "I205": "€", "N214": "€", "M228": "€", "N241": "€", "P241": "€", "Q241": "€", "R241": "€",
-              "O240": "non attual.", "O241": "€", "D36": "autoconsumo", "AS2": "rad oriz", "AY2": "Picco FV"})
+              "O240": "non attual.", "O241": "€", "D36": "autoconsumo", "B243": "Accessori, batteria, IVA", "AS2": "rad oriz", "AY2": "Picco FV"})
 
     # --- colonne orarie
     A = lambda n: f"Analisi!{H(n)}{{x+997}}"
@@ -158,11 +158,12 @@ def formule(H) -> tuple[dict[str, str], dict[str, str]]:
     return c, o
 
 
-def costruisci(cartella, H, sole: dict[str, str]) -> Foglio:
+def costruisci(cartella, H, sole: dict[str, str], campi: dict) -> Foglio:
     """`sole`: formule delle colonne della posizione del sole (AE-AH, AN, AO, AR), uguali a quelle della pagina."""
     oss = json.loads((OSSATURA / "pv.json").read_text("utf-8"))
     f = Foglio("PV")
-    celle, orarie = formule(H)
+    prof = next(c for c in campi["campi"] if c["id"] == "profili_orari")
+    celle, orarie = formule(H, int(prof["cella"].split(":")[0][1:]) - 1)
     orarie.update(sole)
     for k, v in oss["celle"].items():
         s, t, x = (v + [None, None])[:3]

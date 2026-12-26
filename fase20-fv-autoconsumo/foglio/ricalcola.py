@@ -40,7 +40,7 @@ def valori(percorso: Path) -> dict[str, dict[tuple[int, int], object]]:
     for nome, rid in re.findall(r'<sheet name="([^"]+)"[^>]*?r:id="(\w+)"', wb):
         d = fuori[nome] = {}
         x = z.read("xl/" + rel[rid].removeprefix("/xl/")).decode()
-        for m in re.finditer(r'<c r="([A-Z]+)(\d+)"([^>]*?)>(.*?)</c>', x, re.S):
+        for m in re.finditer(r'<c r="([A-Z]+)(\d+)"([^>/]*)>(.*?)</c>', x, re.S):
             t = re.search(r'\bt="(\w+)"', m[3])
             t = t[1] if t else "n"
             if t == "inlineStr":
