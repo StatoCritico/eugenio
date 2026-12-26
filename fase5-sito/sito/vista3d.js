@@ -712,7 +712,7 @@ float retino(vec2 fw) {
     S.mappa.triggerRepaint();
   }
   // (26/12/2026) poligoni sopra i tetti chiesti dalla pagina (api.sovrapposti: aree dei moduli, tetti colorati per irradiazione):
-  // [{ corpo, pts: [[x, y, z sul piede]], colore, bordo }]. Colori pieni, senza luce né ombre: si leggono con la legenda
+  // [{ corpo, pts: [[x, y, z sul piede]], colore, verticale (4 punti) }]. Colori pieni, senza luce né ombre: si leggono con la legenda
   function poligoniSopra(corpi, qz) {
     const T = S.T, l = typeof S.api.sovrapposti === "function" ? S.api.sovrapposti() : null;
     if (!l || !l.length) return;
@@ -722,8 +722,8 @@ float retino(vec2 fw) {
       const ib = corpi.findIndex((x) => x.c.id === o.corpo), pts = aperto(o.pts), col = lineare(o.colore);
       if (ib < 0 || pts.length < 3) continue;
       const g = pts.map(xy);
-      let tri;
-      try { tri = T.ShapeUtils.triangulateShape(g.map((q) => new T.Vector2(q[0], q[1])), []); } catch { tri = []; }
+      let tri = [[0, 1, 2], [0, 2, 3]];                       // rettangolo verticale: in pianta non si triangola
+      if (!o.verticale) try { tri = T.ShapeUtils.triangulateShape(g.map((q) => new T.Vector2(q[0], q[1])), []); } catch { tri = []; }
       for (const t of tri) for (const j of t) { P.push(g[j][0], g[j][1], pts[j][2] + qz[ib]); C.push(...col); Q.push(ib); }
     }
     if (!P.length) return;

@@ -46,8 +46,9 @@
       if (r.length < 3) continue;
       const az = (+f.orientamento || 0) * GRAD, d = [Math.sin(az), Math.cos(az)];
       const s = r.map((q) => q[0] * d[0] + q[1] * d[1]), s0 = Math.min(...s), s1 = Math.max(...s);
-      const g = s1 - s0 < 1e-6 ? 0 : (+f.alto - +f.basso) / (s1 - s0);
-      out.push({ id: f.id, ring: r, piano: [-g * d[0], -g * d[1], +f.basso + g * s1], fonte: f.fonte || null });
+      // la pendenza è quella della falda; l'orientamento è scritto in gradi interi, quindi la quota si aggancia a metà discesa
+      const g = Math.tan(Math.min(80, +f.pendenza) * GRAD), c = (+f.alto + +f.basso) / 2 + g * (s0 + s1) / 2;
+      out.push({ id: f.id, ring: r, piano: [-g * d[0], -g * d[1], c], fonte: f.fonte || null });
     }
     return out;
   }
