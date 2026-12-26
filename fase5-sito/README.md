@@ -123,6 +123,48 @@ di listmonk). Piede: Contattaci · Licenza. Le pagine di testo (`.articolo`) occ
 (27/10/2026). ANNCSU (anncsu.open.agenziaentrate.gov.it), Agenzia delle Entrate, ISTAT e Zornade sono sempre
 collegati nel testo delle pagine (non nei titoli delle F.A.Q., dove il clic apre la risposta).
 
+## Fotovoltaico: ombre, sole e producibilità sui tetti veri (26/12/2026, sperimentale; versione dal coordinatore)
+
+Tre pagine rifatte: `fv-ombre.html`, `fv-irradiazione.html`, `fv-producibilita.html`. `fv-pvgis.html` resta come indirizzo e porta
+all'ultimo passo della Producibilità (`#passo-pvgis`), con gli stessi parametri. Ogni pagina ha solo i suoi passi; il suo viene subito dopo
+la scelta dell'edificio.
+
+**File**
+| File | Contenuto |
+|---|---|
+| `sole_calcoli.js` (`EUGENIO_SOLE`, anche Node e Web Worker) | falde come volumi, orizzonte con le falde vere, percorso e ore di sole, irradiazione di piani qualsiasi, due estremi dell'elettronica, rettangolo massimo in una falda, orizzonte scritto a mano |
+| `sole_grafici.js` | meteo comune alle tre pagine, Ombre, Irradiazione, tabelle e barre mensili, grafici nel PDF |
+| `fv_producibilita.js` | aree, perdite a voci, inverter, stringhe e cavo, misurato contro calcolato, passaggio all'autoconsumo |
+| `fv_motore.js` (fase 20) | sole, trasposizione, producibilità: uno per tutto il sito |
+
+**Come si agganciano a `edificio3d.js`.** I moduli mettono un oggetto in `window.EUGENIO_PAGINE_FV` prima di `edificio3d.js`, che chiama i loro
+metodi (`collega`, `tabellaFv`, `calcolaFv`, `clima`, `aggiorna`, `ombre`, `svuota`, `clic`, `sovrapposti`, `scelto`, `report`): chi restituisce qualcosa
+ha fatto lui il lavoro. Attributi del `<main>`: `data-vista3d="three"` (vista three.js), `data-tetti="stimati"` (tetti stimati ma correggibili),
+`data-passi` (passi in più da mostrare con l'edificio scelto). Gli elementi che `edificio3d.js` cerca e la pagina non mostra stanno in fondo, in un
+blocco `hidden inert`.
+
+**Tetti.** Stimati come in Modelli 3D (rilievo, poi colmo DBTR, poi piani), ma la correzione dell'utente vince: tegola (primo clic falde, secondo
+piano, terzo stima), tabella dei corpi, tabella delle falde. I tetti voluti piani stanno in `localStorage["eugenio-tetti-piani-v1"]`; i tetti a
+falde nella chiave di sempre, comune alle pagine di Edificio. Le aree e gli ostacoli usano le stesse falde che si vedono.
+
+**Meteo.** `#meteo`: anno tipo (`/api/anno-tipo/{istat}/ore`, ora che comincia, UTC+1) o anno reale (`/api/edifici/clima-orario`, ora che finisce,
+UTC). `normalizza()` porta tutto alla seconda convenzione. Se l'anno tipo non risponde si usa l'anno reale e la pagina lo dice.
+
+**Correzioni che valgono in tutte le pagine 3D** (cambiano i numeri, non l'aspetto): un edificio non fa più ombra al proprio tetto (prima −4 % a
+22°, −17 % a 35° su una falda sud isolata); il cielo visto dalle facciate segue la formula della parete (con una casa pari a 5 m: 41 %, non 78 %);
+i moduli aderenti si contano sulla falda e non sulla pianta; nomi delle aree mai ripetuti; niente risultati vecchi a video.
+
+**Dati dell'utente.** I kWh misurati restano nel browser: né richieste, né collegamento, né report. Le aree sono nel collegamento (`?aree=`), il
+punto scelto in `?punto=`. Le correzioni dei tetti non sono nel collegamento.
+
+**Passaggio a «Calcolo FV in autoconsumo»**: `sessionStorage["eugenio-fv-aree"]` (contratto della fase 20, azimut 0 = sud) più `modulo: { gamma, noct }`;
+`gamma` in %/°C e `noct` in °C stanno anche nell'indirizzo. Il NOCT comprende i +10 °C dei moduli aderenti, pesati sulla potenza.
+
+**Limiti.** Ostacoli entro 250 m, orizzonte a passi di 5° (2° nel diagramma); ombre fra le file di telai non calcolate (file distanziate per il
+solstizio); triangoli dei timpani esclusi dalle facciate; taglio dell'inverter su medie orarie; abbagliamento non trattato.
+
+Prove: `tests/test_sole_calcoli.py` (Node: canyon, casa isolata, pvlib), `tests/test_fv3d_browser.py`, `fase4-server/tests/test_pvgis_orizzonte.py`.
+
 ## Modelli 3D: orologio impostabile sopra la mappa (10/12/2026, richiesta di Paolo; versione dal coordinatore)
 
 - **Componente nuovo `orologio.js`** (`window.EUGENIO_OROLOGIO.crea(box, { giorno, minuti, posizione, sole })`), CSS in
@@ -403,7 +445,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `fv-cabine.html` | fv_cabine.js | b | centro, punti (solo coordinate dei punti segnati o cercati), fonte scelta a mano, particelle, contorni; non i punti dell'elenco caricato |
 | `idro-siti.html` | idro_siti.js | a | centro, pmin, pmax (kW), tip (tipologie, solo se non tutte), sito (id del server), fonte scelta a mano; dai controlli reg (codice ISTAT della regione), com, nome, senza, cerchi, particelle, contorni (20/12/2026) |
 | `edificio-cer.html` | cer_sedi.js, analisi_pubbliche.js | b | centro, sedi (coordinate e cabina scelta a mano, non i nomi), fonte, aree_gse, particelle, contorni; non le sedi del file né il file orario |
-| `modelli3d.html`, `edificio-geometria.html`, `edificio-consumi.html`, `edificio-obblighi.html`, `fv-dlgs199.html`, `fv-irradiazione.html`, `fv-ombre.html`, `fv-producibilita.html`, `fv-pvgis.html` | edificio3d.js | b | edificio, lat, lon (edificio in 3D, altrimenti il punto in 2D; già letti all'apertura), archivio=demo resta, ortofoto, fonte, particelle, contorni, inclinazione, tetti, uso, dati dell'edificio (piani, superfici, anno), intervento, pubblico, giorno, ora, modulo_w, modulo_lati, fascia, vettore, unita, consumi (secondario), costo; niente con un modello importato, il DB topografico letto nel browser o una sede del Patrimonio |
+| `modelli3d.html`, `edificio-geometria.html`, `edificio-consumi.html`, `edificio-obblighi.html`, `fv-dlgs199.html`, `fv-irradiazione.html`, `fv-ombre.html`, `fv-producibilita.html` (`fv-pvgis.html` rimanda qui) | edificio3d.js | b | edificio, lat, lon (edificio in 3D, altrimenti il punto in 2D; già letti all'apertura), archivio=demo resta, ortofoto, fonte, particelle, contorni, inclinazione, tetti, uso, dati dell'edificio (piani, superfici, anno), intervento, pubblico, giorno, ora, modulo_w, modulo_lati, fascia, vettore, unita, consumi (secondario), costo; niente con un modello importato, il DB topografico letto nel browser o una sede del Patrimonio |
 | `patrimonio.html` | patrimonio.js e altri | c (b senza scelte utili) | niente: tutto dipende dal file degli edifici (e dai file delle visure e dei valori); la regione è già in `?regione=` |
 | `importa-dxf-ifc.html`, `aggiungi-dbtr.html` | importa_modello.js, aggiungi_dbtr.js | c (solo file) | niente: senza il file non c'è niente da ripetere |
 | `dati-per-email.html`, `contatti.html` | dati_per_email.js, contatti.js | c (moduli) | niente: moduli con email e dati personali, non simulazioni |

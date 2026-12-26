@@ -42,6 +42,14 @@ def _modello_cielo(d) -> str:
     return "di Perez (1990)" if m.startswith("perez") else "isotropa"
 
 
+def _con_meteo(anno, prima: str) -> str:
+    """« con il clima orario del 2025.», oppure con l'anno tipo (26/12/2026); solo il punto se la pagina non lo dice."""
+    t = _testo(anno, 80).strip() if anno else ""
+    if not t:
+        return "."
+    return f"{prima}{'con il ' if prima == ' ' else ''}{'clima orario del ' + t if t.isdigit() else 'meteo: ' + t}."
+
+
 def _ammessa(chiave: str) -> bool:
     """False per le colonne con dati di mercato riservati (solo uso interno)."""
     return not _VIETATE.search(str(chiave))
@@ -970,9 +978,12 @@ def report_edificio(d: dict, formato: str = "pdf", **_) -> Documento:
                     _num(a.get("moduli")), _num(a.get("kwp")), _num(a.get("kwh_anno")), _num(a.get("perdita_ombre"))]
                    for a in map(_diz, _lista(fv.get("aree")))][:200], decimali=[None, 1, 0, 0, 0, 2, 0, 1]),
             Paragrafo(testo=f"Totale: {_num(fv.get('totale_kwh')) or 0:,.0f} kWh/anno".replace(",", ".")
-                      + (f" con il clima orario del {_testo(fv.get('anno_clima'), 10)}." if fv.get("anno_clima") else ".")
-                      + f" Modello semplificato (trasposizione {_modello_cielo(fv)}, perdite di sistema 14 %, temperatura delle celle)"
+                      + _con_meteo(fv.get("anno_clima"), " ")
+                      + f" Modello semplificato (trasposizione {_modello_cielo(fv)}, perdite di sistema "
+                        + (f"{_num(_diz(d.get('fv_impianto')).get('perdite_totali')):.1f}".replace(".", ",") if _num(_diz(d.get("fv_impianto")).get("perdite_totali")) is not None else "14")
+                        + " %, più riflessione del vetro, spettro, poco sole e temperatura delle celle)"
                         "; orientamento in gradi da nord in senso orario (180 = sud).")]))
+    sezioni += _sezioni_sole_fv(d)
     sezioni += _sezioni_fase_b(d)
     fonti_ortofoto: list[Fonte] = []
     if pdf:
@@ -993,6 +1004,7 @@ def report_edificio(d: dict, formato: str = "pdf", **_) -> Documento:
 
 
 NOMI_FONTE_TETTO = {"lidar": "misurato dal LiDAR", "colmo": "stimato dal colmo DBTR", "ipotesi": "ipotizzato (22°/32°)",
+                    "dsm": "a falde stimato dal rilievo", "dsm-piano": "piano dal rilievo", "falde": "a falde scelto a mano", "scelto-piano": "piano scelto a mano",
                     "piano": "piano", "modello": "dal modello dell'utente", "utente": "corretto a mano"}
 
 
@@ -1052,6 +1064,102 @@ def testo_spostamento(de, dn) -> str:
     return f"Ortofoto spostata manualmente di {', '.join(parti)} rispetto alla cartografia" if parti else ""
 
 
+_MESI_BREVI = ("gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic")
+
+
+def _mensile(nome: str, x) -> list | None:
+    v = [_num(y) for y in _lista(x)][:12]
+    return [nome, *v] if len(v) == 12 and all(y is not None for y in v) else None
+
+
+def _sezioni_sole_fv(d: dict) -> list[Sezione]:
+    """(26/12/2026) Pagine «Ombre e percorso del sole», «Sole e irradiazione» e «Producibilità con le ombre»:
+    percorso_sole {punto, ore_anno, ore_possibili, ore_mensili, ore_possibili_mensili, orizzonte [[az, h]], orizzonte_a_mano},
+    ombre_tetti {meteo, tetti [{nome, area, libero, modulo, stringa, ore}], ostacoli [{tetto, nome, tipo, azimut, distanza,
+    altezza, angolo, ore}]}, sole_tetti {meteo, sud {annuo, inclinazione}, tetti [{nome, area, pendenza, orientamento, kwh_m2,
+    perdita, mensile, utile, kwp}]}, fv_impianto {kwp, netto, resa, inverter, tagliata, mensile, sud, taglio, perdite, aree, stringa,
+    cavo}. Mai i kWh misurati dell'utente: restano nel browser."""
+    out: list[Sezione] = []
+    it = lambda v, n=0: "–" if v is None else f"{v:,.{n}f}".replace(",", "·").replace(".", ",").replace("·", ".")     # noqa: E731
+    p = _diz(d.get("percorso_sole"))
+    if _num(p.get("ore_anno")) is not None:
+        bl: list = [Paragrafo(testo=_testo(p.get("punto"), 300) + f" Ore di sole in un anno: {it(_num(p.get('ore_anno')))} su "
+                              f"{it(_num(p.get('ore_possibili')))} possibili." + (" Orizzonte scritto a mano dall'utente." if p.get("orizzonte_a_mano") else ""))]
+        m = [x for x in (_mensile("Sole sul punto (ore)", p.get("ore_mensili")), _mensile("Sole possibile (ore)", p.get("ore_possibili_mensili"))) if x]
+        if m:
+            bl.append(Tabella(titolo="Ore di sole mese per mese", intestazioni=["", *_MESI_BREVI], righe=m, decimali=[None] + [0] * 12))
+        o = [[_num(x[0]), _num(x[1])] for x in _lista(p.get("orizzonte")) if isinstance(x, list) and len(x) == 2][:36]
+        if o:
+            bl.append(Tabella(titolo="Profilo dell'orizzonte dal punto", intestazioni=["Azimut da nord (°)", "Altezza (°)"] * 4,
+                              righe=[sum((o[i + 9 * k] if i + 9 * k < len(o) else [None, None] for k in range(4)), []) for i in range(min(9, len(o)))], decimali=[0, 1] * 4))
+        out.append(Sezione(titolo="Percorso del sole nel punto scelto", blocchi=bl))
+    o = _diz(d.get("ombre_tetti"))
+    t = [x for x in map(_diz, _lista(o.get("tetti")))][:100]
+    if t:
+        bl = [Tabella(titolo="Perdita per ombre dei tetti", intestazioni=["Tetto", "m²", "kWh/m² senza ombre", "Ogni modulo da solo (%)", "Stringa unica (%)", "Ore di sole"],
+                      righe=[[_testo(x.get("nome"), 80), *(_num(x.get(k)) for k in ("area", "libero", "modulo", "stringa", "ore"))] for x in t],
+                      decimali=[None, 0, 0, 1, 1, 0])]
+        q = [x for x in map(_diz, _lista(o.get("ostacoli")))][:200]
+        nomi = {"proprio": "stesso edificio", "altro": "altro edificio", "albero": "albero", "terreno": "terreno"}
+        if q:
+            bl.append(Tabella(titolo="Ostacoli visti dal centro di ogni tetto", intestazioni=["Tetto", "Ostacolo", "Di chi è", "Azimut (°)", "Distanza (m)", "Più alto di (m)", "Angolo (°)", "Ore di sole tolte"],
+                              righe=[[_testo(x.get("tetto"), 80), _testo(x.get("nome"), 120), nomi.get(str(x.get("tipo")), ""), *(_num(x.get(k)) for k in ("azimut", "distanza", "altezza", "angolo", "ore"))] for x in q],
+                              decimali=[None, None, None, 0, 1, 1, 1, 0]))
+        bl.append(Paragrafo(testo=f"Meteo: {_testo(o.get('meteo'), 80)}. «Ogni modulo da solo»: ogni modulo lavora per conto suo; «stringa unica»: tutti rendono come quello "
+                                  "più in ombra. Un impianto vero sta fra i due. Sono misure: nessun giudizio di fattibilità né sull'applicazione di obblighi di legge."))
+        out.append(Sezione(titolo="Ombre sui tetti", blocchi=bl))
+    s = _diz(d.get("sole_tetti"))
+    t = [x for x in map(_diz, _lista(s.get("tetti")))][:100]
+    if t:
+        bl = [Tabella(intestazioni=["Tetto", "m²", "Pendenza (°)", "Orientamento (°)", "kWh/m² anno", "Perdita per ombre (%)", "m² utili", "kWp"],
+                      righe=[[_testo(x.get("nome"), 80), *(_num(x.get(k)) for k in ("area", "pendenza", "orientamento", "kwh_m2", "perdita", "utile", "kwp"))] for x in t],
+                      decimali=[None, 0, 0, 0, 0, 1, 0, 1])]
+        m = [x for x in (_mensile(_testo(y.get("nome"), 60), y.get("mensile")) for y in t) if x]
+        if m:
+            bl.append(Tabella(titolo="Sole mese per mese (kWh/m²)", intestazioni=["Tetto", *_MESI_BREVI], righe=m, decimali=[None] + [0] * 12))
+        sud = _diz(s.get("sud"))
+        bl.append(Paragrafo(testo=f"Meteo: {_testo(s.get('meteo'), 80)}. Su un piano verso sud a {it(_num(sud.get('inclinazione')))}° senza ombre arrivano {it(_num(sud.get('annuo')))} "
+                                  "kWh/m² all'anno. Ombre dell'edificio, dei vicini entro 250 m e del terreno; trasposizione di Perez (1990)."))
+        out.append(Sezione(titolo="Sole sui tetti", blocchi=bl))
+    f = _diz(d.get("fv_impianto"))
+    if _num(f.get("netto")) is not None:
+        voci = [Voce(chiave=k, valore=v, unita=u, decimali=n) for k, v, u, n in (
+            ("Potenza dei moduli", _num(f.get("kwp")), "kWp", 2), ("Energia dell'impianto", _num(f.get("netto")), "kWh/anno", 0),
+            ("Resa", _num(f.get("resa")), "kWh/kWp", 0), ("Resa della stessa potenza verso sud, senza ombre", _num(f.get("sud")), "kWh/kWp", 0),
+            ("Potenza dell'inverter", _num(f.get("inverter")), "kW", 1), ("Energia tagliata dall'inverter", _num(f.get("tagliata")) if _num(f.get("inverter")) else None, "kWh/anno", 0),
+            ("Perdite di sistema", _num(f.get("perdite_totali")), "%", 1)) if v is not None]
+        nomi = {"cavi": "cavi", "sporco": "sporco e neve", "moduli": "differenze fra moduli", "inverter": "inverter", "fermi": "invecchiamento e fermi", "distacchi": "distacchi dalla rete"}
+        voci += [Voce(chiave=f"Perdita: {n}", valore=_num(_diz(f.get("perdite")).get(k)), unita="%", decimali=1) for k, n in nomi.items() if _num(_diz(f.get("perdite")).get(k))]
+        bl = [ChiaveValore(voci=voci)]
+        t = [x for x in map(_diz, _lista(f.get("aree")))][:100]
+        if t:
+            bl.append(Tabella(titolo="Aree", intestazioni=["Area", "kWp", "kWh/kWp", "PR (%)", "Montaggio"],
+                              righe=[[_testo(x.get("id"), 20), _num(x.get("kwp")), _num(x.get("resa")), _num(x.get("pr")), {"telai": "su telai", "aderente": "aderente"}.get(str(x.get("montaggio")), "")] for x in t],
+                              decimali=[None, 2, 0, 1, None]))
+        m = [x for x in [_mensile("Impianto", f.get("mensile")), *(_mensile(_testo(y.get("id"), 20), y.get("mensile")) for y in t)] if x]
+        if m:
+            bl.append(Tabella(titolo="Producibilità mese per mese (kWh)", intestazioni=["", *_MESI_BREVI], righe=m, decimali=[None] + [0] * 12))
+        k = [[_num(x[0]), _num(x[1])] for x in _lista(f.get("taglio")) if isinstance(x, list) and len(x) == 2][:20]
+        if k:
+            bl.append(Tabella(titolo="Energia tagliata secondo il rapporto DC/AC", intestazioni=["DC/AC", "Tagliata (%)"], righe=k, decimali=[1, 2],
+                              nota="Calcolo su medie orarie: il taglio reale è un po' maggiore."))
+        g = _diz(f.get("stringa"))
+        ok = _lista(g.get("ok"))
+        if len(ok) == 3:
+            e = ["va bene" if x is True else "non va bene" for x in ok]
+            bl.append(Tabella(titolo=f"Controllo di una stringa da {it(_num(g.get('serie')))} moduli", intestazioni=["Controllo", "Stringa (V)", "Limite (V)", "Esito"], righe=[
+                [f"A vuoto, celle a {it(_num(g.get('tmin')))} °C", _num(g.get("vuoto")), _num(g.get("vdc")), e[0]], [f"Al lavoro, celle a {it(_num(g.get('tmin')))} °C", _num(g.get("fredda")), _num(g.get("max")), e[1]],
+                [f"Al lavoro, celle a {it(_num(g.get('tcalda')))} °C (limite minimo)", _num(g.get("calda")), _num(g.get("min")), e[2]]], decimali=[None, 0, 0, None],
+                nota="Dati di targa scritti dall'utente; non sostituisce il progetto elettrico."))
+        c = _diz(f.get("cavo"))
+        if _num(c.get("caduta")) is not None:
+            bl.append(Paragrafo(testo=f"Cavo fino al contatore: corrente {it(_num(c.get('corrente')))} A, variazione di tensione {it(_num(c.get('caduta')), 2)} %"
+                                      + (f", energia persa in un anno {it(_num(c.get('anno')), 2)} %." if _num(c.get("anno")) is not None else ".")))
+        bl.append(Paragrafo(testo="PR: energia prodotta divisa per quella che i moduli darebbero alla potenza nominale con il sole del loro piano senza ombre; comprende quindi le ombre."))
+        out.append(Sezione(titolo="Impianto e producibilità", blocchi=bl))
+    return out
+
+
 def _sezioni_fase_b(d: dict) -> list[Sezione]:
     """Obblighi di legge, sole sulle facciate, orizzonte lontano, confronto PVGIS e classifica di priorità (Fase B)."""
     out: list[Sezione] = []
@@ -1082,7 +1190,7 @@ def _sezioni_fase_b(d: dict) -> list[Sezione]:
         bl.append(Paragrafo(testo=f"Sole sulle sole parti esposte delle facciate, in {int(_num(f.get('parti')) or 0)} pezzi di circa "
                                   "4 × 3 m (le parti in comune con altri corpi o con edifici confinanti non ricevono sole), con "
                                   "le ombre degli edifici entro 250 m" + (" e l'orizzonte del terreno" if f.get("orizzonte_lontano") else "")
-                                  + (f"; clima orario del {_testo(f.get('anno_clima'), 10)}." if f.get("anno_clima") else ".")
+                                  + _con_meteo(f.get("anno_clima"), "; ")
                                   + f" Irradiazione sul piano verticale, trasposizione {_modello_cielo(f)}."))
         out.append(Sezione(titolo="Sole sulle facciate", blocchi=bl))
     z = _diz(d.get("orizzonte_lontano"))

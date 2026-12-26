@@ -186,7 +186,8 @@ def test_segnaposto_senza_dati_gme(sito):
 
 # ---------------------------------------------------------------- edifici 3D (fase 10, Fase A, 04/11/2026)
 PAGINE_3D = ["modelli3d.html", "edificio-geometria.html", "edificio-consumi.html", "fv-ombre.html", "fv-producibilita.html",
-             "fv-irradiazione.html", "fv-pvgis.html", "fv-dlgs199.html", "edificio-obblighi.html"]   # ultime 4: Fase B
+             "fv-irradiazione.html", "fv-dlgs199.html", "edificio-obblighi.html"]   # ultime 4: Fase B
+FV_3D = ("fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html")
 
 
 def test_pagine_3d_librerie_locali():
@@ -231,7 +232,17 @@ console.log(JSON.stringify({ comune: i.pareti_in_comune_tra_corpi, o: i.pareti_p
 
 # ---------------------------------------------------------------- Fase B (04/11/2026)
 def test_pagine_fase_b():
-    for nome in PAGINE_3D:
+    # (26/12/2026) ombre, irradiazione e producibilità mostrano solo i passi loro: obblighi e priorità stanno nelle altre
+    for nome in FV_3D:
+        s = (QUI / "sito" / nome).read_text(encoding="utf-8")
+        for id_ in ("sfondo-ortofoto", "attribuzione-ortofoto", "orologio-mappa", "tegola", "passo-corpi", "meteo"):
+            assert f'id="{id_}"' in s, (nome, id_)
+        assert "Allegato III" not in s[s.index("<main"):] and "Copernicus" in s and 'data-tetti="stimati"' in s, nome
+        for script in ("sole_calcoli.js", "sole_grafici.js", "orologio.js", "vista3d.js"):
+            assert s.index(f'src="{script}') < s.index('src="edificio3d.js'), (nome, script)
+    v = (QUI / "sito" / "fv-pvgis.html").read_text(encoding="utf-8")
+    assert 'href="fv-producibilita.html#passo-pvgis"' in v and "location.replace" in v and "edificio3d.js" not in v
+    for nome in [p for p in PAGINE_3D if p not in FV_3D]:
         s = (QUI / "sito" / nome).read_text(encoding="utf-8")
         for id_ in ("passo-obblighi", "passo-facciate", "passo-pvgis", "passo-priorita", "sfondo-ortofoto", "attribuzione-ortofoto"):
             assert f'id="{id_}"' in s, (nome, id_)
@@ -502,7 +513,7 @@ console.log(JSON.stringify({ rot: r.rotazione, iou: r.iou, aree: r.rapporto_aree
 
 
 def test_pagine_blocco_2():
-    for nome in PAGINE_3D:
+    for nome in [p for p in PAGINE_3D if p not in FV_3D]:
         s = (QUI / "sito" / nome).read_text(encoding="utf-8")
         for id_ in ("quota-vetrata", "nota-sede"):
             assert f'id="{id_}"' in s, (nome, id_)

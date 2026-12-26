@@ -35,7 +35,7 @@ PAGINE = {
     "indici-prezzi.html": "b", "previsioni.html": "b",
     "fv-cabine.html": "b", "edificio-cer.html": "b",
     **{f"{n}.html": "b" for n in ("modelli3d", "edificio-geometria", "edificio-consumi", "edificio-obblighi", "fv-dlgs199",
-                                  "fv-irradiazione", "fv-ombre", "fv-producibilita", "fv-pvgis")},
+                                  "fv-irradiazione", "fv-ombre", "fv-producibilita")},
 }
 TESTO = ["faq.html", "metodo.html", "licenza.html", "privacy.html", "sitografia.html", "mirror.html", "novita.html",
          "contatti.html", "esempi.html", "contributi.html", "fv-leed.html", "cog-car.html", "lidar.html"]
@@ -885,30 +885,25 @@ def test_pagine_3d(browser, base_range, pagina):
     pg.evaluate(f"(() => {{ const c = {s}.indice.centro; window.EUGENIO_EDIFICIO3D.scegli2d('E-DEMO', c[0], c[1]); }})()")
     pg.evaluate("document.getElementById('genera-3d').click()")
     pg.wait_for_function(f"{s}.in3d && {s}.corpi.length === 3", timeout=30000)
-    if pagina == "modelli3d":
-        # (10/12/2026) in Modelli 3D giorno e ora si scelgono con l'orologio sopra la mappa (#giorno e #ora nascosti)
-        pg.fill("#orologio-mappa .orologio-giorno", "2026-06-21")
-        pg.fill("#orologio-mappa .orologio-ora", "10:00")
-        pg.press("#orologio-mappa .orologio-ora", "Enter")
-        pg.wait_for_function("document.getElementById('ora').value === '600'")
-    else:
-        pg.fill("#giorno", "2026-06-21")
-        pg.dispatch_event("#giorno", "change")
-        pg.eval_on_selector("#ora", "r => { r.value = 600; r.dispatchEvent(new Event('input', {bubbles: true})); r.dispatchEvent(new Event('change', {bubbles: true})); }")
-    pg.select_option("#uso", index=2)
-    uso = pg.input_value("#uso")
+    # (10/12/2026) giorno e ora si scelgono con l'orologio sopra la mappa (#giorno e #ora nascosti); dal 26/12/2026 anche in «Ombre»
+    pg.fill("#orologio-mappa .orologio-giorno", "2026-06-21")
+    pg.fill("#orologio-mappa .orologio-ora", "10:00")
+    pg.press("#orologio-mappa .orologio-ora", "Enter")
+    pg.wait_for_function("document.getElementById('ora').value === '600'")
+    # un campo della pagina: l'uso dell'edificio in Modelli 3D, il meteo in «Ombre»
+    campo, chiave = ("#uso", "uso") if pagina == "modelli3d" else ("#meteo", "meteo")
+    pg.select_option(campo, index=2)
+    valore = pg.input_value(campo)
     link = _collegamento(pg)
-    # in «Ombre» l'ora può avanzare da sola (animazione): si controlla solo in Modelli 3D
-    for parte in ("archivio=demo", "edificio=E-DEMO", "lat=", "lon=", "giorno=2026-06-21", "ora=", f"uso={uso}"):
+    for parte in ("archivio=demo", "edificio=E-DEMO", "lat=", "lon=", "giorno=2026-06-21", "ora=", f"{chiave}={valore}"):
         assert parte in link, (parte, link)
     ora = pg.input_value("#ora")
-    if pagina == "modelli3d":
-        assert ora == "600"
+    assert ora == "600"
     _foto(pg, f"{pagina.replace('-', '_')}_1400.png")
     ctx.close()
     ctx, pg, errori2 = _apri(browser, link, rotte=SENZA_ARCHIVI)
     pg.wait_for_function(f"{s}.in3d && {s}.corpi.length === 3 && {s}.edificio === 'E-DEMO'", timeout=30000)
-    assert pg.input_value("#giorno") == "2026-06-21" and pg.input_value("#uso") == uso
+    assert pg.input_value("#giorno") == "2026-06-21" and pg.input_value(campo) == valore
     if pagina == "modelli3d":
         assert pg.input_value("#ora") == ora
         pg.wait_for_timeout(1000)
