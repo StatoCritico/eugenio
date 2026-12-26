@@ -395,13 +395,17 @@ def test_pulsante_dai_vincoli(apri):
 
 
 @pytest.mark.skipif(not MODELLO.exists() or not shutil.which("soffice"), reason="servono il modello Excel e LibreOffice")
-@pytest.mark.parametrize("caso", ["annuo", "curva_batteria"])
+@pytest.mark.parametrize("caso", ["annuo", "curva_batteria", "cer_anno_reale"])
 def test_excel_ricalcolato_uguale_alla_pagina(apri, tmp_path, caso):
     """Il file scaricato, ricalcolato da LibreOffice, dà gli stessi risultati della pagina (sezione «Controllo» di Dati)."""
     openpyxl = pytest.importorskip("openpyxl")
-    pg = apri(RIMINI + "&scheda=sintesi&valori=prezzo_f1*0.21*prezzo_zonale*70" + ("*capacita*100*potenza_kwp*150" if caso == "curva_batteria" else ""))
+    pg = apri(RIMINI + "&scheda=sintesi&valori=prezzo_f1*0.21*prezzo_zonale*70" + {"curva_batteria": "*capacita*100*potenza_kwp*150", "annuo": "", "cer_anno_reale":
+              "*scenario*cer*potenza_kwp*90*potenza_kwp_2*60*azimut_2*-90*inclinazione_2*10*quota_debito*50*tasso_debito*5*tipo_soggetto*impresa*limite_immissione*70&fonte=anno_reale&anno_meteo=2024"}[caso])
     pg.wait_for_function(PRONTO)
-    if caso == "annuo":
+    if caso == "cer_anno_reale":                                                       # meteo in UTC, bollette per fascia, due orientamenti, imposte e debito
+        assert pg.evaluate("[EUGENIO_FV_PAGINA.st.meteo.riferimento, EUGENIO_FV_PAGINA.valore('anno')]") == ["utc", 2024]
+        pg.evaluate("EUGENIO_FV_PAGINA.imposta('modo_consumi', 'mensili_fasce'); ['consumi_f1', 'consumi_f2', 'consumi_f3'].forEach((k, j) => EUGENIO_FV_PAGINA.imposta(k, [Array.from({ length: 12 }, (_, i) => 9000 / (j + 1) + 137 * i)]))")
+    elif caso == "annuo":
         pg.evaluate("EUGENIO_FV_PAGINA.imposta('consumo_annuo', 400000)")
     else:
         f = tmp_path / "curva.csv"
