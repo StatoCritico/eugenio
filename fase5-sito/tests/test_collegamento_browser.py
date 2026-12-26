@@ -35,7 +35,7 @@ PAGINE = {
     "indici-prezzi.html": "b", "previsioni.html": "b",
     "fv-cabine.html": "b", "edificio-cer.html": "b",
     **{f"{n}.html": "b" for n in ("modelli3d", "edificio-geometria", "edificio-consumi", "edificio-obblighi", "fv-dlgs199",
-                                  "fv-irradiazione", "fv-ombre", "fv-producibilita", "fv-pvgis")},
+                                  "fv-irradiazione", "fv-ombre", "fv-producibilita")},
 }
 TESTO = ["faq.html", "metodo.html", "licenza.html", "privacy.html", "sitografia.html", "mirror.html", "novita.html",
          "contatti.html", "esempi.html", "contributi.html", "fv-leed.html", "cog-car.html", "lidar.html"]

@@ -119,7 +119,7 @@
     righe.push({ classe: "evidenziata", celle: ["Impianto", fmt(T.kwp, 2), fmt(T.netto), fmt(T.netto / T.kwp), pct(100 * T.netto / T.kwp / poa), `−${pct(senza ? 100 * (1 - T.lordo / senza) : 0)}`, pct(100 * T.netto / T.kwp / sud, 0)] });
     U.tabella($("tabella-resa"), [["Area"], ["kWp", 1, 1], ["kWh/anno", 1], ["kWh/kWp", 1], ["PR", 1], ["Ombre", 1], ["Rispetto al sud", 1, 1]], righe, { titolo: "Producibilità delle aree" });
     A.messaggio("messaggio-fv", `${fmt(T.netto)} kWh all'anno. ${U.testoMeteo(R.clima)}${T.pn ? ` L'inverter da ${fmt(T.pn, 1)} kW (DC/AC ${fmt(T.kwp / T.pn, 2)}) taglia ${fmt(T.tagliata)} kWh, il ${pct(100 * T.tagliata / T.lordo, 2)}.` : ""}`
-      + (R.lontano ? "" : " Orizzonte: solo gli edifici entro 250 m, il terreno lontano ora non risponde."), !!R.clima.sintetico);
+      + (R.lontano ? "" : " Orizzonte: solo gli edifici entro 250 m, il terreno lontano ora non risponde.") + (st.formaTetti === "utente" ? "" : ` ${A.testoSceltaTetti()}`), !!R.clima.sintetico);
     // avvisi tarati sul piano di ogni area: conta quanto del sole di quel piano diventa energia, non un valore uguale per tutti
     const av = [];
     R.ris.forEach((x, k) => {

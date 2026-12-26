@@ -980,7 +980,7 @@
         [n.colmo, `${n.colmo} ${n.colmo === 1 ? "stimato" : "stimati"} dal colmo DBTR`], [n.piano, `${n.piano} senza rilievo${CORREGGIBILI ? " (piani)" : ""}`]].filter(([k]) => k || !CORREGGIBILI).map(([, x]) => x);
       if (n.modello) parti.push(`${n.modello} dal modello dell'utente`);
       if (n.utente || n.falde || n["scelto-piano"]) parti.push(`${pl(n.utente + n.falde + n["scelto-piano"], "corretto", "corretti")} a mano`);
-      return `Tetti: ${parti.join(", ")}.`;
+      return `Tetti: ${parti.join(", ")}.${CORREGGIBILI && stato.formaTetti !== "utente" ? ` ${testoSceltaTetti()}` : ""}`;
     }
     const incl = [...new Set(corpi.filter((c) => fonteTettoDi(c) === "falde").map((c) => `${gradi(c.inclinazione)}°`))];
     const parti = [];
@@ -3633,7 +3633,7 @@
     if (stato.obblighi) fonti.push(...stato.obblighi.norme.map((n) => `${n.nome} – ${n.indirizzo}`), "DPR 412/93, Allegato A; DM 26/6/2015 come modificato dal DM 28/10/2025 (GU n. 283 del 5/12/2025)");
     return {
       tetti: !stato.corpi.length ? null : TETTI_STIMATI
-        ? { scelta: "Stime: falde dal rilievo (DSM), poi dal colmo DBTR, altrimenti piano", testo: testoTetti(), conteggi: contaTetti(),
+        ? { scelta: CORREGGIBILI ? NOMI_SCELTA_TETTO[stato.formaTetti] : "Stime: falde dal rilievo (DSM), poi dal colmo DBTR, altrimenti piano", testo: testoTetti(), conteggi: contaTetti(),
           stimati: stato.corpi.filter((c) => ["dsm", "colmo"].includes(fonteTettoDi(c))).map((c) => ({ corpo: c.id, forma: c.tetto, fonte: c.testoTetto })),
           finestre: V3 && V3.info().finestre ? TESTO_FINESTRE : null }
         : { scelta: VISTA !== "modelli" && SELETTORE_TETTI() ? NOMI_SCELTA_TETTO[stato.formaTetti] : NOMI_SCELTA_TETTO.utente,
@@ -3962,7 +3962,7 @@
     },
   });
   chiama("collega", { stato, main, VISTA, E, SOLE, G, R, V3, $, h, svgEl, fmt, messaggio, colore, rel, chiama, conteggio, latiModulo, campioni, orizzonti, orizzontiArea,
-    ostacoliRelativi, orizzonteLontano, clima, svuotaRisultati, tabellaFv, ridisegna, mostraFacciate, puntoVisto, puntoSole, dataScelta, riadattaArea, testoTetti,
+    ostacoliRelativi, orizzonteLontano, clima, svuotaRisultati, tabellaFv, testoSceltaTetti, ridisegna, mostraFacciate, puntoVisto, puntoSole, dataScelta, riadattaArea, testoTetti,
     finisciModo, tettoIn, nomeArea, nomeCorpo, aggiungiArea, disegnaMensile, aggiorna, OROLOGIO, CORREGGIBILI });
   window.EUGENIO_EDIFICIO3D = { stato, corpoReport, scegli, apriModello, edificioNelPunto, alberiVicini, ostacoliRelativi, genera, entra3d, esci3d,
     vistaNominata, opzioniImmagine, livelloFonte, orologio: OROLOGIO, testoOmbre, scegli2d, impostaPunto, puntoCambiato, trovato, coperto, nessunEdificio, geojson, edificiOsm,

@@ -381,3 +381,25 @@ def test_temi_e_telefono(browser, base, tema, larghezza, pagina, calcola, attesa
     _foto(pg, f"{pagina[:-5]}_{tema}_{larghezza}.png")
     assert not pg.errori, pg.errori
     ctx.close()
+
+
+# ------------------------------------------------------------------ tetti stimati dal rilievo (archivio di prova)
+def test_tetti_dal_rilievo_e_volumi_dei_vicini(browser, base, tmp_path):
+    """Stesso archivio di Modelli 3D (falde dal DSM, colmo DBTR, vicino in due pezzi con un volume tecnico): anche qui i tetti
+    partono dalla stima, l'area prende pendenza e orientamento della falda e gli ostacoli sono i volumi che si vedono."""
+    pytest.importorskip("shapely")
+    from test_vista3d_browser import _apri as apri_archivio, _genera, _pronta
+    ctx, pg, lon, lat = apri_archivio(browser, base, tmp_path, "fv-producibilita.html")
+    _genera(pg, lon, lat, S, EE)
+    _pronta(pg)
+    t = pg.evaluate(f"Object.fromEntries([...{S}.corpi, ...{S}.vicini].map((c) => [c.id, c.fonteTetto]))")
+    assert t["K1"] == "colmo" and t["K2"] == "dsm" and t["V1"] == "dsm-piano", t
+    pg.click("#aree-tutte")
+    a = pg.evaluate(f"{S}.aree.map((a) => [a.corpo, a.montaggio, a.inclinazione, a.orientamento])")
+    k2 = next(x for x in a if x[0] == "K2")
+    assert k2[1] == "aderente" and 9 <= k2[2] <= 12 and abs(k2[3] - 180) <= 3, a
+    v = pg.evaluate(f"{EE}.ostacoliRelativi().filter((o) => o.corpo === 'V1').map((o) => [o.gronda, !!o.tecnico])")
+    d = min(x[0] for x in v)                                                # quota del piede del vicino rispetto all'edificio
+    assert sorted(round(x[0] - d, 3) for x in v) == [0, 6, 9] and sum(x[1] for x in v) == 1, v
+    assert not pg.errori, pg.errori
+    ctx.close()
