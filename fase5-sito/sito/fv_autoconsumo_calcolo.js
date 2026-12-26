@@ -160,7 +160,7 @@
     const pi = v.potenza_impegnata, picchi = v._si(v.taglio_picchi, false) && !vuoto(pi) && B > 0, Eo = picchi ? Emin + (B - Emin) / 2 : Emin;
     const div = scaldacqua && v.diverter !== "no" && v.acs_giorno > 0, cop = v.diverter === "resistenza" ? 1 : v.diverter_cop;
     const Ad = new Float64Array(36), As = new Float64Array(36), I = new Float64Array(36), Ic = new Float64Array(36), R = new Float64Array(36);
-    const t = { P: 0, C: 0, D: 0, q: 0, sca: 0, car: 0, carT: 0, I: 0, R: 0, Tinv: 0, Tlim: 0, maxR: 0, maxI: 0, maxC: 0, oreOltre: 0 };
+    const t = { P: 0, C: 0, D: 0, q: 0, sca: 0, car: 0, carT: 0, imm: 0, pre: 0, Tinv: 0, Tlim: 0, maxR: 0, maxI: 0, maxC: 0, oreOltre: 0 };
     const O = ore ? { autoconsumo: V(), da_batteria: V(), in_batteria: V(), immissione: V(), prelievo: V(), soc: V(), tagliata: V(), consumo: V(), scaldacqua: V(), diretto: V(), recuperata: V(), limite: V(), condivisa: V() } : null;
     let E = Math.max(Emin, B * v.soc_iniziale / 100), calore = 0;
     for (let h = 0; h < ORE; h++) {
@@ -179,13 +179,13 @@
       const ecc = S1 - (car - carT), im = Math.min(ecc, lim), tl = ecc - im, r = N - sca, k = cal.mese[h] * 3 + cal.fascia[h];
       const ic = membri ? Math.min(im, vuoto(membri[h]) ? 0 : membri[h]) : im * v.quota_condivisa / 100;
       Ad[k] += D + q; As[k] += sca; I[k] += im; Ic[k] += ic; R[k] += r;
-      t.P += P; t.C += c + q; t.D += D; t.q += q; t.sca += sca; t.car += car; t.carT += carT; t.I += im; t.R += r; t.Tinv += Ti - carT; t.Tlim += tl;
+      t.P += P; t.C += c + q; t.D += D; t.q += q; t.sca += sca; t.car += car; t.carT += carT; t.imm += im; t.pre += r; t.Tinv += Ti - carT; t.Tlim += tl;
       if (r > t.maxR) t.maxR = r; if (im > t.maxI) t.maxI = im; if (c + q > t.maxC) t.maxC = c + q;
       if (!vuoto(pi) && r > pi) t.oreOltre++;
       if (O) { O.autoconsumo[h] = D + q + sca; O.da_batteria[h] = sca; O.in_batteria[h] = car; O.immissione[h] = im; O.prelievo[h] = r; O.soc[h] = E; O.tagliata[h] = Ti - carT + tl;
         O.consumo[h] = c + q; O.scaldacqua[h] = q; O.diretto[h] = D; O.recuperata[h] = carT; O.limite[h] = tl; O.condivisa[h] = ic; }
     }
-    return { Ad, As, I, Ic, R, ...t, A: t.D + t.q + t.sca, cicli: B > Emin ? t.sca / eta / (B - Emin) : 0, soc: E, capacita: B, ore: O };
+    return { Ad, As, Im: I, Ic, Rm: R, ...t, A: t.D + t.q + t.sca, cicli: B > Emin ? t.sca / eta / (B - Emin) : 0, soc: E, capacita: B, ore: O };
   }
 
   // ------------------------------------------------------------------ F. potenza minima di legge
@@ -342,9 +342,6 @@
   }
 
   // ------------------------------------------------------------------ preparazione oraria comune a calcola e confronti
-  function energie(b) { return { P: b.P, C: b.C, I: b.I_tot ?? b.Itot, R: b.Rtot, A: b.A, car: b.car, cicli: b.cicli, maxC: b.maxC, maxR: b.maxR, Ad: b.Ad, As: b.As, Im: b.I, Ic: b.Ic, Rm: b.R }; }
-  // il bilancio ha sia i totali sia le matrici mese × fascia con lo stesso nome: qui si separano
-  function bil(...x) { const b = bilancio(...x); return b; }
   const copia = { chiave: null, dati: null };
   function prepara_ore(ing) {
     const M = FV(), v = valoriPieni(ing.valori), s = ing.serie || {};
@@ -366,7 +363,7 @@
     if (cb.c) { C = cb.c; for (let h = 0; h < ORE; h++) C[h] *= v.fattore_consumi; pdc = pompaCalore(v, cal, p.temperatura, C); spostati = spostaCarichi(v, p.ac, C); }
     return { v, s, p, q, cal, C, cb, spostati, pdc, campi, impianto, membri: s.curva_membri && s.curva_membri.length === ORE ? s.curva_membri : null };
   }
-  const energieDi = (b) => ({ P: b.P, C: b.C, I: b.imm, R: b.pre, A: b.A, car: b.car, cicli: b.cicli, maxC: b.maxC, maxR: b.maxR, Ad: b.Ad, As: b.As, Im: b.I, Ic: b.Ic, Rm: b.R });
+  const energieDi = (b) => ({ P: b.P, C: b.C, I: b.imm, R: b.pre, A: b.A, car: b.car, cicli: b.cicli, maxC: b.maxC, maxR: b.maxR, Ad: b.Ad, As: b.As, Im: b.Im, Ic: b.Ic, Rm: b.Rm });
 
   // ------------------------------------------------------------------ calcolo principale
   function calcola(ing) {
@@ -420,7 +417,7 @@
     const consuntivo = [["produzione", v.produzione_misurata], ["prelievo", v.prelievo_misurato], ["immissione", v.immissione_misurata]].flatMap(([n, m]) =>
       m.map((mis, i) => ({ voce: n, mese: i + 1, misurata: mis, simulata: vuota && n !== "produzione" ? null : mesi[i][n] })).filter((r) => !vuoto(r.misurata) && r.simulata > 0).map((r) => ({ ...r, scarto_pct: 100 * (r.misurata / r.simulata - 1) })));
     const ris = { ore, mesi, fasce, anno, campi, giorno_tipo: gt, taglie: [], capacita: [], dc_ac: [], sensibilita: [], economia: eco, terzo, ambiente, obbligo, consuntivo, avvisi: avv };
-    avvisi(ris, x, b);
+    avvisi(ris, x);
     return ris;
   }
   const TESTI_MANCA = { consumo_annuo: "Scrivi il consumo di un anno (kWh, dalla bolletta) per vedere autoconsumo e convenienza.", prezzo_f1: "Scrivi quanto paghi ogni kWh (solo la parte che dipende dai consumi) per vedere la convenienza.",
@@ -476,7 +473,7 @@
     }
     // capacità suggerita: eccedenza del giorno contro prelievo senza sole
     const cap = +v.capacita || 0, b0 = bilancio(q, C, v, cal, { ore: true, membri: x.membri }), su = [], no = [];
-    for (let g = 0; g < ORE; g += 24) { let a = 0, n = 0; for (let h = g; h < g + 24; h++) { a += b0.ore.immissione[h] + b0.ore.tagliata_limite?.[h] || b0.ore.immissione[h] + b0.ore.limite[h]; if (q.P[h] === 0) n += b0.ore.prelievo[h]; } su.push(a); no.push(n); }
+    for (let g = 0; g < ORE; g += 24) { let a = 0, n = 0; for (let h = g; h < g + 24; h++) { a += b0.ore.immissione[h] + b0.ore.limite[h]; if (q.P[h] === 0) n += b0.ore.prelievo[h]; } su.push(a); no.push(n); }
     out.batteria = { capacita_suggerita: Math.min(mediana(su), mediana(no)) / Math.sqrt(v.rendimento_batteria / 100), eccedenza_mediana: mediana(su), prelievo_notturno_mediano: mediana(no) };
     if (!conPrezzo) return out;
     const b1 = cap > 0 ? bilancio(q, C, v, cal, { capacita: cap, potenza: v.potenza_batteria, membri: x.membri }) : b0, e = energieDi(b1), a = { kwp, pac: p.pac, capacita: cap }, r = eco(e, a);
@@ -488,7 +485,7 @@
       const ck = r.costo_kwp, kk = ck > 0 ? 1 + r.investimento_batteria / ck / kwp : 1, bm = bilancio(scala(kk), C, v, cal, { membri: x.membri }), rm = eco(energieDi(bm), { kwp: kwp * kk, pac: p.pac * kk, capacita: 0 });
       out.batteria.stessa_spesa_moduli = rm && { potenza_in_piu: kwp * (kk - 1), van: rm.van - r0.van };
     }
-    const S = (nome, bassoT, altoT, lo, hi) => out.sensibilita.push({ nome, testoBasso: bassoT, testoAlto: altoT, basso: eco(e, { ...a, ...lo }).van, alto: eco(e, { ...a, ...hi }).van, van: r.van });
+    const S = (nome, bassoT, altoT, lo, hi) => out.sensibilita.push({ nome, testo_basso: bassoT, testo_alto: altoT, van_basso: eco(e, { ...a, ...lo }).van, van_alto: eco(e, { ...a, ...hi }).van, van: r.van });
     S("Prezzo dell'energia che non compri", "−20 %", "+20 %", { k: { prezzo: 0.8 } }, { k: { prezzo: 1.2 } });
     S("Energia prodotta", "−10 %", "+10 %", { k: { energia: 0.9 } }, { k: { energia: 1.1 } });
     S("Costo dell'impianto", "−20 %", "+20 %", { k: { costo: 0.8 } }, { k: { costo: 1.2 } });
@@ -503,7 +500,142 @@
     }
     return out;
   }
-//AVVISI
+
+  // ------------------------------------------------------------------ avvisi
+  const nI = (x, d = 0) => x.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
+  function avvisi(ris, x) {
+    const { v, p, cb, cal, s } = x, a = ris.avvisi, y = ris.anno, e = ris.economia, kwp = y.potenza_kwp, si = v._si, sc = v.scenario, C = y.consumo !== null;
+    const metti = (codice, livello, campo, testo) => a.push({ codice, livello, campo, testo });
+    // ore e meteo
+    if (p.oreMeteoMancanti > 0) metti("meteo_mancante", "avviso", "irradianza", `Mancano ${nI(p.oreMeteoMancanti)} ore di dati del sole: in quelle ore la produzione vale zero.`);
+    if (p.oreSenzaDiffusa > 0) metti("diffusa_stimata", "nota", "irradianza_diffusa", "La radiazione diffusa manca in alcune ore: è stimata da quella globale.");
+    if (cal.bisestile) metti("bisestile", "nota", "anno", `Il ${v.anno} è bisestile: il 29 febbraio non è nel calcolo.`);
+    // impianto
+    if (y.pr > 0.85) metti("pr_alto", "avviso", "perdite", `Indice di prestazione ${nI(100 * y.pr)} %: di solito resta sotto l'85 %. Controlla le perdite e i dati del modulo.`);
+    const veri = x.campi.filter((c) => c.kwp > 0);
+    for (const k of ris.campi) {                // rispetto al sole che arriva su quel piano: est, ovest e facciate non danno falsi avvisi
+      const om = veri[k.campo - 1].ombre;
+      if (om > 50) metti("ombre_forti", "avviso", "ombre", `Campo ${k.campo}: con le ombre l'impianto rende meno della metà. Valuta un altro posto.`);
+      else if (k.pr < 0.65 * (1 - om / 100)) metti("resa_bassa", "avviso", "perdite", `Campo ${k.campo}: resa di ${nI(k.resa)} kWh/kWp, bassa per quel tetto. Controlla perdite, inverter e modulo.`);
+    }
+    const sud = 1400 - (v.lat - 38) * 25;       // ordine di grandezza a sud: circa 1.400 kWh/kWp in Sicilia, 1.200-1.250 al nord
+    if (p.oreMeteoMancanti === 0 && !(v.bifaccialita > 0) && ris.campi.some((k) => k.resa > sud * 1.25)) metti("resa_alta", "avviso", "irradianza", "La resa è più alta del solito per questa latitudine: controlla i dati del sole.");
+    const rap = kwp / y.potenza_ac;
+    if (rap > 1.3) metti("dc_ac_alto", "avviso", "dc_ac", `Moduli e inverter sono in rapporto ${nI(rap, 2)}: si perdono almeno ${nI(y.tagliata_inverter)} kWh all'anno (il calcolo a ore non vede i picchi brevi).`);
+    if (rap <= 1) metti("dc_ac_basso", "nota", "dc_ac", "L'inverter è grande quanto i moduli o di più: di solito ne basta uno più piccolo.");
+    if (y.tagliata_limite > 0.1 * y.produzione) metti("limite_immissione", "avviso", "limite_immissione", `Il limite di immissione fa perdere il ${nI(100 * y.tagliata_limite / y.produzione)} % della produzione.`);
+    if (v.capacita > 0 && y.tagliata_limite > 0) metti("limite_batteria", "nota", "limite_immissione", "La batteria si riempie dalle prime ore di sole: chi la programma per le ore oltre il limite recupera di più.");
+    if (!vuoto(v.area_copertura)) {
+      const max = (v.area_copertura + (v.area_facciata || 0)) / v.m2_per_kwp;
+      y.potenza_installabile = max; if (C && y.consumo > 0) y.quota_massima_pct = Math.min(100, 100 * max * y.resa / y.consumo);
+      if (kwp > max + 1e-9) metti("superficie", "avviso", "area_copertura", `Sulla superficie indicata ci stanno circa ${nI(max, 1)} kWp, meno dei ${nI(kwp, 1)} chiesti.`);
+    }
+    if (y.caduta_tensione_pct > 2) metti("cavo", "avviso", "cavo_sezione", `Caduta di tensione del ${nI(y.caduta_tensione_pct, 1)} % a piena potenza: valuta un cavo più grosso o più corto.`);
+    if (v.cavo_lunghezza > 0 && !(v.cavo_sezione > 0)) metti("cavo_sezione", "avviso", "cavo_sezione", "Scrivi la sezione del cavo: senza, la lunghezza non conta.");
+    if (v.fornitura === "monofase" && y.potenza_ac > 6) metti("monofase", "avviso", "fornitura", "Oltre 6 kW serve di norma una fornitura trifase: chiedi al distributore.");
+    if (v.fornitura === "trifase" && v.inverter_fase === "monofase" && y.potenza_ac > 6) metti("squilibrio", "avviso", "inverter_fase", "Un inverter monofase oltre 6 kW su una fornitura trifase crea squilibrio tra le fasi: chiedi al distributore.");
+    if (v.capacita > 0 && v.fasi_batteria === "monofase" && v.fornitura === "trifase") metti("batteria_fase", "avviso", "fasi_batteria", "Batteria monofase su fornitura trifase: controlla che lo squilibrio tra le fasi sia ammesso.");
+    if (si(v.controllo_stringhe, false)) stringhe(v, p, metti);
+    const calo = 100 * (1 - v.degrado_1 / 100) * (1 - v.degrado / 100) ** (v.garanzia_anni - 2);
+    if (!vuoto(v.garanzia_residua) && calo < v.garanzia_residua - 1e-9) metti("garanzia", "avviso", "degrado", `Con il calo scritto, all'anno ${v.garanzia_anni} resta il ${nI(calo, 1)} %: meno del ${nI(v.garanzia_residua, 1)} % garantito.`);
+    // consumi e autoconsumo
+    if (C) {
+      if (cb.mancanti > 0) metti("ore_mancanti", cb.mancanti > 876 ? "avviso" : "nota", "curva_consumi", `Nella curva mancano ${nI(cb.mancanti)} ore: sono ricostruite ${cb.daFatture ? "dalle bollette" : "con la media di mese, fascia e ora"}.`);
+      if (cb.nota && cb.nota.length) metti("bollette_mancanti", "avviso", `consumi_f${cb.nota[0][1] + 1}`, `Mancano ${cb.nota.length} valori mensili dei consumi: sono stimati dagli altri mesi.`);
+      if (v.modo_consumi === "curva") {
+        // solo mesi e fasce con la bolletta e senza ore mancanti
+        const letto = new Float64Array(36), buco = new Uint8Array(36); let fatt = 0, mis = 0;
+        for (let h = 0; h < ORE; h++) { const k = cal.mese[h] * 3 + cal.fascia[h], z = s.curva_consumi[h]; if (vuoto(z)) { if (cal.fisiche[h] > 0) buco[k] = 1; } else letto[k] += z; }
+        [v.consumi_f1, v.consumi_f2, v.consumi_f3].forEach((l, f) => l.forEach((z, m) => { if (z > 0 && !buco[m * 3 + f]) { fatt += z; mis += letto[m * 3 + f]; } }));
+        if (fatt > 0 && Math.abs(mis / fatt - 1) > 0.05) metti("curva_bollette", "avviso", "curva_consumi", `La curva e le bollette differiscono del ${nI(100 * (mis / fatt - 1))} % negli stessi mesi.`);
+      } else metti("profilo_stimato", "nota", "profilo_f", "Le ore dei consumi vengono da un profilo tipico: con la curva di carico del distributore il risultato è molto più sicuro.");
+      const semplice = !(v.capacita > 0) && !(v.quota_spostabile > 0) && !(y.scaldacqua > 0) && !(v.pdc_fabbisogno > 0), casa = v.tipo_soggetto === "abitazione_principale" || v.tipo_soggetto === "altra_abitazione";
+      if (semplice && casa && y.autoconsumo_pct > 50 && y.produzione > 0.5 * y.consumo) metti("autoconsumo_alto", "avviso", "profilo_f", `Autoconsumo del ${nI(y.autoconsumo_pct)} % senza batteria: in una casa è raro. Controlla i consumi.`);
+      if (semplice && !casa && v.posa === "copertura" && kwp <= 1000) {
+        const mg = kwp <= 200 ? 40 : 22;
+        if (y.autoconsumo_pct > 1.8 * mg) metti("autoconsumo_medio", "nota", "consumo_annuo", `Autoconsumo del ${nI(y.autoconsumo_pct)} %: in Italia gli impianti di questa taglia stanno in media intorno al ${mg} %. È possibile se i consumi di giorno sono alti.`);
+      }
+      const cop = Math.min(...ris.mesi.filter((m) => [12, 1, 2].includes(m.mese)).map((m) => (m.consumo > 0 ? m.produzione / m.consumo : 1)));
+      if (y.produzione >= y.consumo) {
+        metti("produzione_maggiore", "avviso", "potenza_kwp", "L'impianto produce più di quanto consumi: parti dai consumi veri della bolletta, non dai fabbisogni di APE o Legge 10.");
+        if (cop < 0.4) metti("inverno", "avviso", "potenza_kwp", `Sull'anno la produzione copre i consumi, ma in un mese d'inverno arriva solo al ${nI(100 * cop)} %.`);
+      }
+      const senza = y.diretto + y.scaldacqua;
+      if (y.autoconsumo_mensile > 1.15 * senza) metti("mensile_orario", "nota", "", `Un bilancio mese per mese darebbe ${nI(y.autoconsumo_mensile)} kWh usati da te; ora per ora, senza batteria, sono ${nI(senza)}.`);
+      if (y.ore_oltre_impegnata > 0) metti("potenza_impegnata", "avviso", "potenza_impegnata", `Il prelievo supera la potenza impegnata in ${nI(y.ore_oltre_impegnata)} ore: i picchi veri, più brevi di un'ora, sono più alti.`);
+      if (si(v.taglio_picchi, false) && vuoto(v.potenza_impegnata)) metti("taglio_picchi", "avviso", "potenza_impegnata", "Per tagliare i picchi serve la potenza impegnata.");
+      if (y.scaldacqua > 0) metti("scaldacqua", "nota", "diverter", "L'energia per l'acqua calda vale quanto quella che lo stesso apparecchio prenderebbe dalla rete: se oggi usi il gas il risparmio è diverso.");
+      if (v.capacita > 0 && y.cicli > 400) metti("cicli", "avviso", "capacita", `La batteria fa ${nI(y.cicli)} cicli all'anno, più di uno al giorno: controlla i dati.`);
+      if (v.capacita > 0 && y.cicli < 100) metti("batteria_grande", "avviso", "capacita", `La batteria fa solo ${nI(y.cicli)} cicli all'anno: è grande per questo impianto.`);
+    }
+    const lontano = ris.consuntivo.find((r) => Math.abs(r.scarto_pct) > 10);
+    if (lontano) metti("consuntivo", "avviso", { produzione: "produzione_misurata", prelievo: "prelievo_misurato", immissione: "immissione_misurata" }[lontano.voce], "In alcuni mesi i valori misurati si scostano oltre il 10 % dal calcolo. Per un confronto giusto usa il meteo dello stesso anno.");
+    // obbligo
+    const P0 = ris.obbligo.potenza_minima;
+    if (P0 !== null) {
+      if (kwp < P0 - 1e-9) metti("obbligo", "avviso", "potenza_kwp", `La potenza è sotto il minimo di legge di ${nI(P0, 1)} kW.`);
+      else if (y.potenza_ac < P0) metti("obbligo_inverter", "nota", "potenza_ac", "L'inverter è sotto il minimo di legge, ma conta la somma dei moduli: scrivila nel progetto.");
+    } else if (si(v.obbligo_attivo, false)) metti("obbligo_superficie", "avviso", "superficie_pianta", "Scrivi la superficie in pianta per calcolare la potenza minima di legge.");
+    if (v.posa === "terra") metti("terra", "avviso", "posa", "In area agricola gli impianti a terra hanno limiti di legge, e un impianto a terra non vale per l'obbligo sugli edifici.");
+    // vendita, costi, incentivi
+    if (e) {
+      const soglia = sc === "cer" ? Math.min(100, v.pmg_soglia) : v.pmg_soglia;
+      if (e.mancaPZ && sc !== "mercato" && !(sc === "ferx" && kwp <= 1000 && e.quota_oltre_obbligo === 1 && v.vita <= 20)) {
+        metti("prezzo_zonale", "avviso", "prezzo_zonale", `Senza prezzo zonale l'energia ${sc === "ferx" ? "fuori tariffa" : "immessa"} vale ${kwp <= soglia && sc !== "ferx" ? "solo il prezzo minimo garantito" : "zero o il solo minimo garantito"}: scrivi il tuo prezzo medio nelle ore di sole.`);
+      }
+      if (sc === "cer" && kwp > 100 && kwp <= 1000) metti("pmg_cer", "nota", "pmg_soglia", "Con la tariffa premio, oltre 100 kW, il prezzo minimo garantito non è contato: la delibera ARERA 280/07 lo dà agli impianti senza incentivi, e per le comunità non abbiamo trovato un chiarimento.");
+      const rif = gradino(v.posa === "terra" ? v.tab_costo_terra : v.tab_costo_copertura, kwp / Math.max(1, v.n_impianti));
+      if (!vuoto(v.costo_kwp) && rif && (v.costo_kwp < 0.7 * rif || v.costo_kwp > 1.5 * rif)) metti("preventivo", "avviso", "costo_kwp", `Il costo scritto è lontano dal riferimento di ${nI(rif)} €/kWp per questa taglia: controlla che cosa comprende il preventivo.`);
+      if (!vuoto(v.spesa_annua) && e.spesa_senza_impianto > v.spesa_annua * 1.02) metti("prezzo_variabile", "avviso", "prezzo_f1", "Con i prezzi scritti la spesa supera quella della bolletta: usa solo la parte che dipende dai kWh, senza quote fisse.");
+      const fissi = (vuoto(v.costi_fissi) ? (kwp <= 20 ? 20 : 1000) : +v.costi_fissi) + v.pulizia + (sc === "cer" ? v.costi_cer : 0);
+      if (fissi > 0.2 * (e.risparmio_1 + e.ricavi_1)) metti("costi_fissi", "avviso", "costi_fissi", "I costi fissi superano un quinto dei benefici: su un impianto così pesano molto.");
+      if (v.capacita > 0 && e.durata_batteria < v.vita) metti("sostituzione_batteria", "nota", "anni_batteria", `La batteria si cambia ogni ${e.durata_batteria} anni: il costo è nel calcolo.`);
+      if (v.detrazione_aliquota > 0) {
+        if (kwp > 20) metti("detrazione_20", "avviso", "detrazione_aliquota", "Oltre 20 kW la detrazione per la casa di norma non spetta: chiedi al commercialista.");
+        if (v.anno_spesa >= 2027) metti("detrazione_2027", "avviso", "anno_spesa", "Per il 2027 valgono qui le aliquote già in legge (36 e 30 %): la legge di bilancio può cambiarle.");
+        if (e.detrazione_annua > 0 && vuoto(v.irpef_capiente)) metti("irpef", "nota", "irpef_capiente", `La detrazione vale ${nI(e.detrazione_annua)} € all'anno solo se paghi almeno altrettanta IRPEF.`);
+      }
+      if (v.contributo > 40 && (sc === "cer" || sc === "ferx")) metti("contributo_40", "avviso", "contributo", "Con questa tariffa il contributo a fondo perduto non può superare il 40 %.");
+      if (si(v.iper, false)) {
+        if (!v._imposte) metti("iper_soggetto", "avviso", "iper", "L'iperammortamento vale solo per chi paga l'IRES: qui non è contato.");
+        else if (y.produzione > 1.05 * y.consumo) metti("iper_105", "avviso", "iper", "Per l'iperammortamento la producibilità non può superare il 105 % del fabbisogno: qui lo supera.");
+      }
+      if (v.quota_debito > 0) {
+        if (vuoto(v.tasso_debito)) metti("tasso_debito", "errore", "tasso_debito", "Scrivi il tasso del finanziamento: per ora è contato a zero.");
+        else if (e.dscr_minimo < 1) metti("dscr", "avviso", "quota_debito", "In qualche anno i benefici non bastano a pagare la rata.");
+      }
+      if (sc === "mercato" && y.immissione < 300000) metti("mercato_piccolo", "avviso", "scenario", "Con meno di circa 300 MWh immessi all'anno è difficile trovare un compratore: confronta con il ritiro dedicato.");
+    }
+    if ((sc === "cer" || sc === "ferx") && vuoto(v.zona_incentivi)) metti("zona", "avviso", "zona_incentivi", "Zona non indicata: è usata la tariffa del sud, la più bassa.");
+    if (sc === "cer") {
+      if (kwp > 1000) metti("cer_1mw", "errore", "potenza_kwp", "Oltre 1 MW per impianto la tariffa premio non c'è: è contata solo la vendita.");
+      if (!x.membri) metti("quota_condivisa", "avviso", "quota_condivisa", `L'energia condivisa è stimata al ${nI(v.quota_condivisa)} % di quella immessa: con la curva dei membri si calcola ora per ora.`);
+      if (String(v.data_esercizio || "") > "2027-12-31") metti("cer_scadenza", "avviso", "data_esercizio", "La tariffa premio è aperta fino al 31/12/2027: controlla se è stata prorogata.");
+      if (!vuoto(v.data_cer) && v.data_esercizio < v.data_cer) metti("cer_date", "avviso", "data_cer", "L'impianto entra in esercizio prima della comunità: servono documenti con data certa.");
+      if (anniTra(v.data_esercizio, v.data_adesione) > 0) metti("cer_adesione", "avviso", "data_adesione", "Gli anni passati tra l'entrata in esercizio e l'adesione si perdono.");
+    }
+    if (sc === "ferx" && kwp > 1000) metti("ferx_1mw", "errore", "potenza_kwp", "Oltre 1 MW questa tariffa non si prende in modo diretto: è contato il ritiro dedicato.");
+    if (sc === "ssp") {
+      if (vuoto(v.ssp_prima_firma)) metti("ssp_firma", "errore", "ssp_prima_firma", "Scrivi la data della prima convenzione di scambio sul posto: senza, è contato il ritiro dedicato.");
+      metti("ssp_chiuso", "avviso", "scenario", "Lo scambio sul posto è chiuso ai nuovi impianti: vale solo per convenzioni già attive, al massimo per 15 anni.");
+      if (kwp > 500) metti("ssp_500", "avviso", "potenza_kwp", "Lo scambio sul posto arriva a 500 kW.");
+    }
+    if (ris.terzo && ris.terzo.errore) metti("ppa_prezzo", "errore", "ppa_prezzo", "Scrivi il prezzo per kWh chiesto dal terzo.");
+    const ordine = { errore: 0, avviso: 1, nota: 2 };
+    a.sort((m, n) => ordine[m.livello] - ordine[n.livello]);
+  }
+  // tensioni di stringa: a vuoto con il freddo, di lavoro con le celle calde
+  function stringhe(v, p, metti) {
+    const n = v.moduli_in_serie;
+    if ([n, v.voc, v.vmp, v.beta_voc].some(vuoto)) { metti("stringhe_dati", "avviso", "voc", "Per il controllo delle stringhe servono tensioni, coefficiente e numero di moduli in serie."); return; }
+    let tmin = Infinity, caldo = -Infinity;
+    for (let h = 0; h < ORE; h++) { if (p.temperatura[h] < tmin) tmin = p.temperatura[h]; if (p.piano[h] > 0) caldo = Math.max(caldo, p.temperatura[h] + p.piano[h] * (v.noct - 20) / 800); }
+    const f = vuoto(v.temperatura_minima) ? tmin - 5 : +v.temperatura_minima, vf = n * v.voc * (1 + v.beta_voc * (f - 25) / 100), vc = n * v.vmp * (1 + v.gamma * (caldo - 25) / 100), vm = n * v.vmp * (1 + v.beta_voc * (f - 25) / 100);
+    if (!vuoto(v.vdc_max) && vf > v.vdc_max) metti("stringhe_max", "errore", "moduli_in_serie", `Con ${nI(f)} °C la stringa arriva a ${nI(vf)} V, oltre i ${nI(v.vdc_max)} V dell'inverter: togli moduli.`);
+    if (!vuoto(v.mppt_min) && vc < v.mppt_min) metti("stringhe_min", "avviso", "moduli_in_serie", `Con i moduli caldi la stringa scende a ${nI(vc)} V, sotto la zona di lavoro dell'inverter.`);
+    if (!vuoto(v.mppt_max) && vm > v.mppt_max) metti("stringhe_mppt", "avviso", "moduli_in_serie", `Con il freddo la stringa lavora a ${nI(vm)} V, sopra la zona di lavoro dell'inverter.`);
+  }
+
   const API = { ORE, PROFILI, SABATO, FESTA, prepara, valoriPieni, calcola, confronti, potenzaMinima, tir, indicatori, ridCorr, corrCer, corrSsp };
   radice.EUGENIO_AUTOCONSUMO = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
