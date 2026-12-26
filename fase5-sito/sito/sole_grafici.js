@@ -98,6 +98,12 @@
     return svg;
   }
   const larghezza = (mis) => (mis && mis.riquadro ? mis.larghezza : Math.max(300, Math.min(760, (mis && mis.larghezza) || 560)));   // scritte da 12 px anche sul telefono
+  // un campo cambia mentre si preme un pulsante più sotto: si ridisegna dopo il rilascio, altrimenti la pagina si sposta e il
+  // clic cade nel vuoto
+  let premuto = false;
+  document.addEventListener("pointerdown", () => { premuto = true; }, true);
+  ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, () => { premuto = false; }, true));
+  const dopoIlClic = (f) => (premuto ? document.addEventListener("pointerup", () => setTimeout(f, 0), { once: true }) : f());
   // tabella con le classi del sito: colonne [[titolo, numerica]], righe di celle (testo, numero già scritto o elemento)
   function tabella(box, colonne, righe, { titolo = "", classe = "mensili compatta" } = {}) {
     box.replaceChildren();
@@ -433,7 +439,7 @@
     $("calcola-sole").addEventListener("click", calcolaSole);
     $("superficie-grafico").addEventListener("change", graficoSole);
     $("csv-sole").addEventListener("click", csvSole);
-    ["quota-facciata", "fascia", "modulo-w", "modulo-lati"].forEach((id) => { if ($(id)) $(id).addEventListener("change", () => { if (I.r) mostraSole(); }); });
+    ["quota-facciata", "fascia", "modulo-w", "modulo-lati"].forEach((id) => { if ($(id)) $(id).addEventListener("change", () => dopoIlClic(() => { if (I.r) mostraSole(); })); });
     ["meteo", "albedo"].forEach((id) => $(id).addEventListener("change", () => { if (I.r) calcolaSole(); }));
     // legenda con la scala fissa
     const L = $("scala-sole"); L.replaceChildren();
