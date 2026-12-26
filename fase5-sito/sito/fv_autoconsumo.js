@@ -400,7 +400,7 @@
     for (const [nome, sotto] of gruppi) {
       const d = h("details", "fv-gruppo"), s = h("summary"), titolo = h("span", null, nome.replace(/^(\d+) /, "$1. ")); d.dataset.gruppo = nome;
       const segC = h("span", "fv-segno cambiati"), segE = h("span", "fv-segno errori"), segV = h("span", "fv-segno verificare"); s.append(titolo, segC, segE, segV); d.appendChild(s);
-      const az = h("div", "fv-gruppo-azioni"), b = h("button", "bottone secondario piccolo", "Predefiniti del gruppo"); b.type = "button"; b.addEventListener("click", () => { for (const c of [...sotto.values()].flat()) { st.errori.delete(c.id); delete st.valori[c.id]; if (c.tipo === "oraria" && !DA_PAGINA.has(c.id)) st.curve[c.id] = null; } tuttiMostra(); mostraLuogo(); segni(); programma(); if (COL) COL.aggiorna(); }); az.appendChild(b); d.appendChild(az);
+      const az = h("div", "fv-gruppo-azioni"), b = h("button", "bottone secondario piccolo", "Predefiniti del gruppo"); b.type = "button"; b.addEventListener("click", () => { for (const { campo: c, tr } of righe.values()) { if (!d.contains(tr)) continue; st.errori.delete(c.id); delete st.valori[c.id]; if (c.tipo === "oraria" && !DA_PAGINA.has(c.id)) st.curve[c.id] = null; } tuttiMostra(); mostraLuogo(); segni(); programma(); if (COL) COL.aggiorna(); }); az.appendChild(b); d.appendChild(az);
       const t = h("table", "fv-valori"), hr = t.createTHead().insertRow(); ["Voce, nota e fonte", "Valore", "Unità", "Cella"].forEach((x) => { const y = h("th", null, x); y.scope = "col"; hr.appendChild(y); });
       for (const [sn, voci] of sotto) {
         const tb = t.createTBody(), rs = tb.insertRow(), y = h("th", null, sn); rs.className = "fv-sotto"; y.colSpan = 4; y.scope = "rowgroup"; rs.appendChild(y);
@@ -408,7 +408,7 @@
       }
       d.appendChild(t); box.appendChild(d);
       d.segni = () => {
-        const voci = [...sotto.values()].flat(), n = voci.filter((c) => cambiato(c.id) || st.curve[c.id]).length, e = voci.filter((c) => st.errori.has(c.id)).length, v = voci.filter((c) => c.stato === "da verificare" && !cambiato(c.id)).length;
+        const voci = [...righe.values()].filter((r) => d.contains(r.tr)).map((r) => r.campo), n = voci.filter((c) => cambiato(c.id) || st.curve[c.id]).length, e = voci.filter((c) => st.errori.has(c.id)).length, v = voci.filter((c) => c.stato === "da verificare" && !cambiato(c.id)).length;
         segC.textContent = n === 1 ? "1 cambiato" : `${n} cambiati`; segC.hidden = !n; segE.textContent = e === 1 ? "1 errore" : `${e} errori`; segE.hidden = !e; segV.textContent = `${v} da verificare`; segV.hidden = !v || livello() === "base"; b.disabled = !n && !e;
       };
     }
@@ -439,7 +439,7 @@
     schede.scegli("valori");
     if (r.tr.hidden) { document.querySelector('input[name="fv-livello"][value="avanzato"]').checked = true; filtra(); }
     const d = r.tr.closest("details"); d.open = true;
-    const e = (r.tr.seconda || r.tr).querySelector("input, select, button") || r.tr.querySelector("input, select");
+    const e = (r.tr.seconda || r.tr).querySelector("input, select") || r.tr.querySelector("button");
     r.tr.scrollIntoView({ block: "center" }); if (e) e.focus({ preventScroll: true });
   }
   document.querySelectorAll('input[name="fv-livello"]').forEach((r) => r.addEventListener("change", filtra));

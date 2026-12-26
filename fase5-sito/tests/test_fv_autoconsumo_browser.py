@@ -205,13 +205,14 @@ def test_la_curva_e_i_consumi_non_escono_dal_browser(apri, tmp_path):
     pg.set_input_files("#file-curva_consumi", str(f))
     pg.wait_for_function("EUGENIO_FV_PAGINA.st.curve.curva_consumi")
     t = pg.inner_text("#fv-gruppi")
-    assert "8.760 (100,0 %)" in t and "98.765 kWh" in t and "La curva di carico è del 2024" in t
+    totale = pg.evaluate("Math.round(EUGENIO_FV_PAGINA.st.curve.curva_consumi.kwh)")                # 98.765 meno il 29 febbraio
+    assert 98000 < totale < 98765 and "8.760 (100,0 %)" in t and f"{totale / 1000:.3f} kWh" in t and "1 cambiato" in pg.inner_text("[data-gruppo^='3'] summary") and "La curva di carico è del 2024" in t
     pg.fill("#v-prezzo_f1", "0,2137")
     pg.check("input[name=fv-livello][value=avanzato]")
     pg.evaluate("EUGENIO_FV_PAGINA.imposta('spesa_annua', 87654); EUGENIO_FV_PAGINA.imposta('prelievo_misurato', [[7771, 7772, 7773, 7774, 7775, 7776, 7777, 7778, 7779, 7770, 7769, 7768]])")
     pg.click("#riga-curva_consumi + tr button:has-text('Usa il meteo del 2024')")
     pg.wait_for_function("EUGENIO_FV_PAGINA.st.meteo && EUGENIO_FV_PAGINA.st.meteo.anno === 2024 && EUGENIO_FV_PAGINA.st.conf && EUGENIO_FV_PAGINA.st.ris.economia")
-    assert pg.evaluate("EUGENIO_FV_PAGINA.st.ris.anno.consumo") == pytest.approx(98765, rel=1e-4)
+    assert pg.evaluate("EUGENIO_FV_PAGINA.st.ris.anno.consumo") == pytest.approx(totale, rel=1e-4)
     _scheda(pg, "risultati")
     pg.wait_for_selector("[data-blocco=t-consuntivo]")
     _scheda(pg, "sintesi")
@@ -226,7 +227,7 @@ def test_la_curva_e_i_consumi_non_escono_dal_browser(apri, tmp_path):
         assert os.path.getsize(d.value.path()) > 100000
     pg.wait_for_timeout(600)
     valori = {r.split(";")[2] for r in testo.splitlines()[1:] if len(r.split(";")[2]) >= 6}
-    vietati = ["RISERVATO", "IT001E", "98765", "87654", "7771", "7774", "98.765"]
+    vietati = ["RISERVATO", "IT001E", "98765", "87654", "7771", "7774", "98.765", str(totale), f"{totale / 1000:.3f}"]
     assert len(pg.richieste) > 20 and any("clima-orario/099014?anno=2024" in u for _, u, _, _ in pg.richieste)
     for metodo, url, corpo, testate in pg.richieste:
         assert metodo == "GET" and corpo == b"", (metodo, url)
@@ -364,7 +365,7 @@ def test_pulsante_dai_vincoli(apri):
     pg.wait_for_function("window.EUGENIO_FV_VINCOLI && EUGENIO_FV_VINCOLI.st.pronto")
     assert pg.is_hidden("#verso-autoconsumo-box")
     r = pg.locator("#righe-particelle .riga-particella >> nth=0").locator("input")
-    for i, v in ((0, "Forlì"), (2, "12"), (3, "34")):
+    for i, v in ((0, "Rimini (RN)"), (2, "73"), (3, "140")):
         r.nth(i).fill(v)
     pg.click("#analizza")
     pg.wait_for_selector("#verso-autoconsumo-box:not([hidden])", timeout=20000)

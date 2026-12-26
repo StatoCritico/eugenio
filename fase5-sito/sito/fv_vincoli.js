@@ -1079,7 +1079,7 @@
   // riferimento e quella installabile nella lettura scelta). Con p e kwp la pagina torna qui senza rifare l'analisi
   function versoAutoconsumo(d, scelta, L, tipo) {
     const so = d.sole || {}, rif = +d.potenza_kwp || 0, inst = scelta && Number.isFinite(+scelta.potenza_kwp) ? +scelta.potenza_kwp : null, kwp = inst === null ? rif : Math.min(rif || inst, inst);
-    const box = $("verso-autoconsumo-box"), c = d.centroide || [], istat = d.particelle && d.particelle[0] && d.particelle[0].istat;
+    const box = $("verso-autoconsumo-box"), c = d.centroide || [], istat = (d.particelle && d.particelle[0] && d.particelle[0].istat) || (d.comune && d.comune.istat);
     box.hidden = !(kwp > 0) || !istat;
     if (box.hidden) return;
     const q = new URLSearchParams({ istat, kwp: String(Math.round(kwp * 10) / 10) });
