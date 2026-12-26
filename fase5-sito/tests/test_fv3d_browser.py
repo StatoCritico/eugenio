@@ -302,7 +302,9 @@ def test_producibilita_aree_risultati_e_passaggio(browser, base):
     p = pg.evaluate("window.EUGENIO_FV_PAGINA.perAutoconsumo()")
     assert p["versione"] == 1 and p["comune"]["istat"] == "099014" and len(p["aree"]) == 3
     a4 = next(a for a in p["aree"] if a["id"] == "A4")
-    assert abs(a4["azimut"]) < 10 and len(a4["ombre_mensili"]) == 12 and len(a4["orizzonti"]) == 9 and p["modulo"] == {"gamma": -0.37, "noct": 45}
+    assert abs(a4["azimut"]) < 10 and len(a4["ombre_mensili"]) == 12 and len(a4["orizzonti"]) == 9 and p["modulo"]["gamma"] == -0.37 and 45 < p["modulo"]["noct"] < 55      # area aderente: +10 °C, pesati sulla potenza
+    u = pg.evaluate("window.EUGENIO_FV_PAGINA.indirizzoAutoconsumo(window.EUGENIO_FV_PAGINA.perAutoconsumo())")
+    assert "gamma=-0.37" in u and "noct=" in u and "istat=099014" in u and "kwp=" not in u
     rep = pg.evaluate(f"{EE}.corpoReport()")
     assert rep["fv_impianto"]["inverter"] == 40 and len(rep["fv_impianto"]["mensile"]) == 12 and "misure" not in json.dumps(list(rep))
     # niente risultati vecchi: cambiano i lati del modulo e tutto si svuota

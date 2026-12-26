@@ -255,15 +255,30 @@
   function perAutoconsumo() {
     const R = F.r, r1 = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
     return { versione: 1, origine: "fv-producibilita.html", comune: st.comune ? { istat: st.comune.istat, nome: st.comune.nome } : null, lat: r1(R.lat, 6), lon: r1(R.lon, 6),
-      modulo: { gamma: num("gamma", -0.37, -1, 0), noct: num("noct", 45, 30, 70) }, perdite: r1(100 * perdite(), 1), meteo: $("meteo").value,
+      modulo: moduloMedio(), perdite: r1(100 * perdite(), 1), meteo: $("meteo").value,
       aree: R.aree.map((a, k) => ({ id: a.id, kwp: r1(a.kwp, 3), inclinazione: a.inclinazione, azimut: ((a.orientamento - 180 + 540) % 360) - 180, ombre: r1(R.ris[k].perdita, 2),
         ombre_mensili: Array.from({ length: 12 }, (_, m) => { const s = (R.ris[k].mensileSenzaOmbre || [])[m]; return s > 0 ? r1(Math.max(0, 100 * (1 - R.ris[k].mensile[m] / s)), 2) : 0; }),
         orizzonti: F.orizzonti.get(a.id).map((x) => x.map((v) => Math.round(v))) })) };
   }
+  // gamma (%/°C) e NOCT (°C) usati. Il motore scalda di 10 °C i moduli aderenti, l'altra pagina ha un NOCT solo: passa la
+  // media sulla potenza, così il totale è lo stesso
+  function moduloMedio() {
+    const a = F.r.aree, k = somma(a.map((x) => x.kwp)), ad = somma(a.filter((x) => x.montaggio === "aderente").map((x) => x.kwp));
+    return { gamma: num("gamma", -0.37, -1, 0), noct: Math.round(100 * (num("noct", 45, 30, 70) + (k ? motore().NOCT_ADERENTE * ad / k : 0))) / 100 };
+  }
+  // stesso passaggio nell'indirizzo, che vale anche riaperto più tardi; potenza e posizione solo se l'area è una
+  function indirizzoAutoconsumo(p) {
+    const q = new URLSearchParams({ da: "aree" }), una = p.aree.length === 1 ? p.aree[0] : null;
+    if (p.comune) q.set("istat", p.comune.istat);
+    if (una) { q.set("kwp", una.kwp); q.set("incl", una.inclinazione); q.set("az", una.azimut); }
+    for (const [k, v] of [["lat", p.lat], ["lon", p.lon], ["perdite", p.perdite], ["gamma", p.modulo.gamma], ["noct", p.modulo.noct]]) q.set(k, v);
+    return `fv-autoconsumo.html?${q}`;
+  }
   function porta() {
     if (!F.r) return;
-    try { sessionStorage.setItem("eugenio-fv-aree", JSON.stringify(perAutoconsumo())); } catch { A.messaggio("messaggio-fv", "Il browser non permette di passare i dati fra le pagine.", true); return; }
-    location.href = "fv-autoconsumo.html?da=aree";
+    const p = perAutoconsumo();
+    try { sessionStorage.setItem("eugenio-fv-aree", JSON.stringify(p)); } catch { A.messaggio("messaggio-fv", "Il browser non permette di passare i dati fra le pagine.", true); return; }
+    location.href = indirizzoAutoconsumo(p);
   }
 
   // ------------------------------------------------------------------ aree nel collegamento
@@ -310,7 +325,7 @@
         applica: async (p) => { if (!p.get("aree") || !st.proj || !st.corpi.length) return; const l = leggiAree(p.get("aree")); if (!l.length) return;
           A.svuotaRisultati(); A.tabellaFv(); A.ridisegna();
           if (l.some((a) => a.montaggio === "aderente" && !a.falda && a.inclinazione >= 5)) A.messaggio("messaggio-aree", "In questo browser il tetto risulta piano sotto un'area inclinata: chi ha fatto il collegamento l'aveva corretto. Correggilo anche qui, o le ombre saranno diverse.", true); } });
-      window.EUGENIO_FV_PAGINA = { F, calcola, calcolaStringa, calcolaCavo, leggiMisure, perAutoconsumo, scriviAree, leggiAree, perdite, areeTutte };
+      window.EUGENIO_FV_PAGINA = { F, calcola, calcolaStringa, calcolaCavo, leggiMisure, perAutoconsumo, indirizzoAutoconsumo, scriviAree, leggiAree, perdite, areeTutte };
     },
     tabellaFv(t) { if (!attiva()) return undefined; tabellaAree(t); if (window.EUGENIO_COLLEGAMENTO && st.pronto) window.EUGENIO_COLLEGAMENTO.aggiorna(); return true; },
     calcolaFv() { if (!attiva()) return undefined; calcola(); return true; },

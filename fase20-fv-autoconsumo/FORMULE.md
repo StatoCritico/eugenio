@@ -1,4 +1,4 @@
-# Fase 20 – Formule di «Calcolo FV in autoconsumo» (versione 2, 26/12/2026)
+# Fase 20 – Formule di «Calcolo FV in autoconsumo» (versione 3, 26/12/2026)
 
 Definizione **unica**: la seguono alla lettera `fv_motore.js` e `fv_autoconsumo_calcolo.js` (pagina), `fv/` (gemello Python) e il
 foglio Excel. Se una formula cambia, cambia prima qui.
@@ -147,8 +147,8 @@ kc = `[consumo_base_chiusura]`/100 nei mesi segnati (= 1) in `[mesi_chiusi]`, al
 - **mensili_fasce**: Cb = B(m,f)·w(h)/Σw nelle ore di quel mese e fascia; B = `[consumi_f1]`…`[consumi_f3]`. Cella vuota → media delle celle presenti della stessa fascia,
   in kWh per ora fisica, per le ore fisiche del mese (con avviso). Fascia tutta vuota → errore.
 - **curva**: valore di `curva_consumi`. Le ore vuote (con o(h) = 0 → 0, non mancanti):
-  1. metodo `fatture` o `automatico`, se B(m,f) c'è: resto = pos(B(m,f) − Σ ore misurate di m,f); Cb = resto·w(h)/Σw delle sole ore mancanti di m,f;
-  2. altrimenti (o metodo `media_misurata`): media delle ore misurate con lo stesso mese, fascia e ora del giorno; se non ce ne sono, stesso mese e ora; poi stessa ora in tutto l'anno; poi media di tutte.
+  1. metodo `fatture` o `automatico`, se B(m,f) c'è **ed è ≥ Σ ore misurate di m,f**: resto = B(m,f) − Σ ore misurate di m,f; Cb = resto·w(h)/Σw delle sole ore mancanti di m,f;
+  2. altrimenti (bolletta mancante o più bassa del misurato, o metodo `media_misurata`): media delle ore misurate con lo stesso mese, fascia e ora del giorno; se non ce ne sono, stesso mese e ora; poi stessa ora in tutto l'anno; poi media di tutte.
   Nessuna ora misurata → errore. w senza kc (le chiusure non contano).
 - `origine_consumo`: 0 misurato, 1 dalle bollette, 2 media, 3 profilo.
 

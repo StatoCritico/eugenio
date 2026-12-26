@@ -34,7 +34,7 @@
   function normalizza(d, tipo) {
     const t0 = Date.parse(iso(d.inizio)) + (d.riferimento === "inizio" ? 3600000 : 0);
     const mancanti = d.ghi.reduce((s, x) => s + (x === null || x === undefined ? 1 : 0), 0);
-    return { ...d, inizio: new Date(t0).toISOString(), riferimento: "fine", tipo, sintetico: false, ore_mancanti: Math.max(mancanti, d.ore_mancanti || 0),
+    return { ...E.completaClima({ ...d, inizio: new Date(t0).toISOString() }), inizio: new Date(t0).toISOString(), riferimento: "fine", tipo, sintetico: false, ore_mancanti: Math.max(mancanti, d.ore_mancanti || 0),
       nome: tipo === "tipo" ? `anno tipo${d.periodo ? ` ${String(d.periodo).replace("-", "–")}` : " degli ultimi 10 anni"}` : `anno reale ${d.anno}` };
   }
   async function meteo() {
@@ -52,7 +52,7 @@
         }
       }
     }
-    if (cl && cl.ore_mancanti > 0) cl.avviso = `${cl.avviso ? `${cl.avviso} ` : ""}Mancano ${fmt(cl.ore_mancanti)} ore di radiazione: contano come buio.`;
+    if (cl && cl.ore_mancanti > 0) cl.avviso = `${cl.avviso ? `${cl.avviso} ` : ""}Mancano ${fmt(cl.ore_mancanti)} ore di radiazione: valgono la media della stessa ora negli altri giorni del mese.`;
     if (!cl) {
       const [lon, lat] = st.proj.indietro([0, 0]);
       return { ...E.climaSintetico(new Date().getUTCFullYear() - 1, lat, lon), nome: "cielo sereno ridotto (sintetico)", comune: "",

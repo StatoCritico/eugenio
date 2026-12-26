@@ -1238,6 +1238,7 @@ table.totali td.sedi { color: var(--tenue); font-size: var(--c-xs); width: 1%; }
 .scheda-edificio dt { color: var(--tenue); } .scheda-edificio dd { margin: 0; font-weight: 600; }
 .riga-campi { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: end; }
 .riga-campi label { margin: var(--s2) 0 0; }
+.riga-campi [hidden] { display: none; }   /* 26/12/2026: campi che servono solo in alcuni casi (Obblighi di legge) */
 .riga-campi input, .riga-campi select { display: block; margin-top: var(--s1); max-width: 12rem; }
 .riga-campi.forma-tetti label, .riga-campi.forma-tetti select { max-width: min(26rem, 100%); }   /* forma dei tetti (08/11/2026) */
 table.corpi input, table.aree-fv input { width: 5.2rem; padding: .25rem .4rem; }

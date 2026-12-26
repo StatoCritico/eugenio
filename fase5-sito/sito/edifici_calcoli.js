@@ -319,6 +319,13 @@
 
   // ------------------------------------------------------------------ fotovoltaico
   // trasposizione (Perez 1990), riflessione del vetro, spettro, poco sole, temperatura e perdite: fv_motore.js
+  // ore senza radiazione riempite con la media della stessa ora nello stesso mese: anche questa in fv_motore.js
+  const completaClima = (...a) => FV().completaClima(...a);
+  // «2025 (121 ore senza dati, sostituite con la media della stessa ora nello stesso mese)», con l'avviso del server
+  function testoAnnoClima(clima) {
+    const n = clima.ore_mancanti || 0;
+    return `${clima.anno}` + (n ? ` (${n} ore senza dati, sostituite con la media della stessa ora nello stesso mese)` : "");
+  }
   // clima di prova a cielo sereno (Haurwitz) ridotto del 35 %: **sintetico**, solo quando l'archivio non risponde
   function climaSintetico(anno, lat, lon) {
     const inizio = Date.UTC(anno, 0, 1), n = ((anno % 4 === 0 && anno % 100) || anno % 400 === 0) ? 8784 : 8760;
@@ -395,6 +402,7 @@
   // irraggiamento sulle parti esposte delle facciate (verticali, inclinazione 90°): kWh/m² annui e mensili per parte,
   // con le ombre del loro orizzonte (vicino + lontano). clima come per producibilita.
   function irraggiamentoFacciate(clima, lat, lon, parti, orizzonti, { modello = "perez" } = {}) {
+    clima = completaClima(clima);
     const t0 = Date.parse(clima.inizio), n = clima.ghi.length;
     const out = parti.map((p, k) => ({ annuo: 0, libero: 0, mensile: new Array(12).fill(0), svf: orizzonti[k] ? cieloVisto(orizzonti[k], 90, p.azimut) : 1 }));
     for (let i = 0; i < n; i++) {
@@ -432,24 +440,8 @@
   }
 
   // ------------------------------------------------------------------ obblighi di legge (analisi 14, § 9)
-  // D.Lgs. 8 novembre 2021, n. 199, art. 26 e Allegato III (testo vigente su Normattiva, letto il 04/11/2026):
-  //  - Sezione B, punto 3: P = k · S [kW], k = 0,025 edifici esistenti, 0,05 nuova costruzione; S = superficie in pianta
-  //    dell'edificio al livello del terreno (proiezione al suolo della sagoma), m², senza le pertinenze;
-  //  - Sezione B, punto 5: per gli edifici pubblici gli obblighi del punto 3 sono incrementati del 10 % e le
-  //    percentuali del punto 1 maggiorate di cinque punti;
-  //  - Sezione B, punto 1: quote di copertura dei consumi previsti (60 %/60 % nuovi; 40 %/40 % ristrutturazioni
-  //    importanti di primo livello; 15 % di secondo livello e ristrutturazione dell'impianto termico) – richiedono il
-  //    fabbisogno, quindi qui solo come promemoria;
-  //  - Sezione A: si applica a nuova costruzione, ristrutturazioni importanti e ristrutturazione dell'impianto termico.
-  const QUOTE_199 = { nuovo: { acs: 60, totale: 60 }, primo: { acs: 40, totale: 40 }, secondo: { acs: null, totale: 15 }, impianto: { acs: null, totale: 15 } };
-  function obbligoFer(superficiePianta, { intervento = "primo", pubblico = false } = {}) {
-    if (!(superficiePianta > 0)) return null;
-    const k = intervento === "nuovo" ? 0.05 : 0.025;
-    const p = k * superficiePianta * (pubblico ? 1.1 : 1);
-    const q = QUOTE_199[intervento] || QUOTE_199.primo, piu = pubblico ? 5 : 0;
-    return { k, superficie: superficiePianta, kw: p, pubblico, intervento,
-      quota_acs: q.acs === null ? null : q.acs + piu, quota_totale: q.totale + piu };
-  }
+  // Potenza minima e quote delle rinnovabili (D.Lgs. 28/2011, 199/2021 e 5/2026, Emilia-Romagna, Lombardia): dal
+  // 26/12/2026 in obbligo_fer.js (EUGENIO_OBBLIGO.calcola), una sola funzione per tutte le pagine.
   // DM 26/6/2015 (Allegato 1, Appendice A, § 2.1), come modificato dal DM 28/10/2025 (GU n. 283 del 5/12/2025, in vigore
   // centottanta giorni dopo): Tabella 10, H'T massimo (W/m²K) per nuova costruzione e demolizione e ricostruzione, per
   // zona climatica e rapporto di forma S/V. Valori dell'atto normativo (non coperti da diritto d'autore).
@@ -860,7 +852,7 @@
     mappaFacoltative, leggiFacoltative, usoDa, stimaPiani, scegli, superfici, area, centroide, lati, chiudi, indicatori, dividi,
     areaCorpo, dentroCorpo, latiCorpo, anelliOrientati,
     inviluppo, dentro, rettangoloMinimo, proiezione, sole, ombra, orizzonte, altezzaOrizzonte, svf, cieloVisto, dietroIlPiano, trasponi, producibilita,
-    climaSintetico, firma, altezzaMedia, uniscio, partiFacciate, irraggiamentoFacciate, riepilogoFacciate, QUOTE_199, obbligoFer,
+    climaSintetico, completaClima, testoAnnoClima, firma, altezzaMedia, uniscio, partiFacciate, irraggiamentoFacciate, riepilogoFacciate,
     HT_TAB10, htMassimo, HT_TAB11, HT_TAB11_QUOTE, htMassimoPrimoLivello, FINESTRE_SU_PARETI, quotaVetrataStimata, DA_VISURA,
     daVisura, mappaVisura, leggiVisura, perez, massaAria, posaDaSagoma, PESI_PRIORITA, priorita };
   radice.EUGENIO_EDIFICI = API;
