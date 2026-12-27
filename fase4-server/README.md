@@ -245,6 +245,14 @@ fra cui scegliere, con `etichetta`), `scegli_via`, `via_scelta`; `fonti` della r
 - Prove: `tests/test_luogo.py` (fonti simulate, rotta con Zornade finto); logica in `fase7-territorio/tests/test_luogo.py`;
   pagine in `fase5-sito/tests/test_ricerca_luogo_browser.py`. Prove dal vivo del 17/11/2026 nel README della fase 7.
 
+## Testi delle relazioni e dei file (27/12/2026)
+
+Relazioni, allegati, fogli Excel e altri file scaricabili citano **solo EuGEnio**: mai nomi di persone, date o sigle delle
+decisioni interne (D13, V5…), fasi del codice, agenti, ambienti di lavoro. Una scelta che non viene dalla legge si scrive
+«scelta di EuGEnio». I campi `note`, `nota_scelta`, `decisione`, `norma` del registro della fase 18 finiscono nelle
+relazioni: la storia di una scelta va nei commenti `#` del TOML, non nel testo. Controllo: `tests/test_testi_pubblici.py`
+(testi di partenza, PDF e Word, allegati delle 20 regioni con tutti gli strati, fogli Excel del sito).
+
 ## Regola dei file Excel (16/11/2026)
 
 Excel e ODS dei report (`servizio/report.py`) e di Dati climatici (`servizio/storici.py`) rispettano la regola di Paolo

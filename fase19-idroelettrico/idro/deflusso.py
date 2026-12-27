@@ -42,7 +42,7 @@ def ripiego(q_media: float, r: dict | None = None, motivo: str = "regola regiona
     f = float(d["ripiego_frazione"])
     return _risposta(f"ripiego {f:.0%} della portata media naturale", [f * q_media] * 12, False,
                      [f"{motivo}: deflusso ecologico al {f:.0%} della portata media ({d['ripiego_nota']})"],
-                     "decisione di Paolo del 18/12/2026 (ID5): 20 % della portata media fuori dall'Emilia-Romagna",
+                     "scelta prudente di EuGEnio: 20 % della portata media fuori dall'Emilia-Romagna",
                      frazione=f)
 
 

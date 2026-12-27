@@ -43,7 +43,7 @@ def costruisci(cartella, campi: dict, valori: dict, serie: dict, testi: dict, us
 
     # --- testata (righe 1-5)
     f.metti("A1", "Calcolo FV in autoconsumo – Dati", s_tit)
-    f.metti("A2", f"{FONTE} ({LICENZA}). Foglio di partenza: Paolo Bianco. {testi['esempio']}", s_cit)
+    f.metti("A2", f"{FONTE} ({LICENZA}). {testi['esempio']}", s_cit)
     f.metti("A3", "Colori", X(grassetto=True))
     f.metti("B3", "da scrivere", inser(oriz="center"))
     f.metti("C3", "da incollare", X(fondo=AZZURRO, bordo=BORDO, colore=BLU, oriz="center"))

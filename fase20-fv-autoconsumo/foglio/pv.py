@@ -191,7 +191,7 @@ def costruisci(cartella, H, sole: dict[str, str], campi: dict) -> Foglio:
     f.formato_righe = '<sheetFormatPr defaultColWidth="9.0546875" defaultRowHeight="12.75"/>'
     f.filtro, f.stampa, f.interruzioni = oss["filtro"], re.sub(r' cellComments="none"', "", oss["stampa"]), oss["interruzioni"]
     f.intestazione = ("<headerFooter><oddHeader>&amp;L&amp;D - &amp;F&amp;CValutazione tecnico-economica impianto fotovoltaico in autoconsumo&amp;R&amp;P/&amp;N</oddHeader>"
-                      "<oddFooter>&amp;L&amp;8Foglio di Paolo Bianco. Fonte: EuGEnio – eugenio.statocritico.it (software AGPL-3.0, dati elaborati CC BY 4.0)&amp;R&amp;8Grafici e tabelle: EuGEnio</oddFooter></headerFooter>")
+                      "<oddFooter>&amp;L&amp;8Fonte: EuGEnio – eugenio.statocritico.it (software AGPL-3.0, dati elaborati CC BY 4.0)&amp;R&amp;8Grafici e tabelle: EuGEnio</oddFooter></headerFooter>")
     testi = {"I246": "costo del solo inverter", "AV2": "temperatura oraria del foglio Dati (da AV); dove manca, AW usa la media del mese con l'escursione giornaliera",
              "D91": "medie mensili di lungo periodo della località, dal foglio Dati (facoltative)", "AB2": "consumi orari misurati, dal foglio Dati (curva del distributore); vuoto = ora mancante",
              "E15": "da 0 a 90", "J248": "costo della revisione in percentuale dell'investimento", "J249": "anno della revisione in percentuale della vita utile"}

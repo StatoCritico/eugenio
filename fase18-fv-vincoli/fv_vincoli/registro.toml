@@ -67,7 +67,7 @@ attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_infrastrutture"
-note = "Assi highway=motorway: «autostrada» con sigla A…, «raccordo» RA…, «altra_autostrada» (tangenziali classificate autostrada), «svincolo»; aree di servizio («area_autostradale»). Esiti con `fasce` (300 m e 60 m)."
+note = "Assi highway=motorway: «autostrada» con sigla A…, «raccordo» RA…, «altra_autostrada» (tangenziali classificate autostrada), «svincolo»; aree di servizio («area_autostradale»). Fasce: 300 m e 60 m."
 
 [[strato]]
 id = "strade_principali"
@@ -211,7 +211,7 @@ attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_infrastrutture"
-note = "power=substation ≥ 40 kV: «stazione_rtn» (≥ 220 kV o gestore Terna), «cabina_primaria» (40–150 kV); escluse trazione, industriali e cabine secondarie. Non sostituisce le cabine primarie della fase 7 né le aree del GSE."
+note = "power=substation ≥ 40 kV: «stazione_rtn» (≥ 220 kV o gestore Terna), «cabina_primaria» (40–150 kV); escluse trazione, industriali e cabine secondarie. Non sostituisce le posizioni delle cabine primarie né le aree del GSE."
 
 [[strato]]
 id = "impianti_fv_osm"
@@ -229,7 +229,7 @@ attribuzione = "© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetm
 copertura = "nazionale"
 mostrabile = true
 modulo = "cumulo"
-note = "Impianti a terra ≥ 2.000 m², potenza stimata dalla superficie (0,45 MWp/ha entro il 2017, 0,65 dal 2018, 0,50 se l'anno non si sa). L'esito di cumulo.valuta vale per i due archivi (OSM + solo TZ-SAM, unione al volo). Per la mappa usare cumulo.strato_mappa (GeoJSON per fonte con attribuzione)."
+note = "Impianti a terra ≥ 2.000 m², potenza stimata dalla superficie (0,45 MWp/ha entro il 2017, 0,65 dal 2018, 0,50 se l'anno non si sa)."
 
 [[strato]]
 id = "impianti_fv_tzsam"
@@ -247,7 +247,7 @@ attribuzione = "TransitionZero Solar Asset Mapper, TransitionZero (CC BY-NC 4.0)
 copertura = "nazionale"
 mostrabile = true
 modulo = "cumulo"
-note = "Archivio separato, mai unito a OSM in un file (decisione del 30/11/2026). Solo uso non commerciale: ogni numero o geometria TZ-SAM porta la nota «include dati TZ-SAM, CC BY-NC 4.0» e la menzione delle modifiche; nei conteggi e in mappa solo gli impianti che non sono già in OSM. Mostrare con cumulo.strato_mappa, non con la rotta generica (che non aggiunge la nota NC)."
+note = "Archivio separato, mai unito a OSM in un file. Solo uso non commerciale: ogni numero o geometria TZ-SAM porta la nota «include dati TZ-SAM, CC BY-NC 4.0» e la menzione delle modifiche; nei conteggi e in mappa solo gli impianti che non sono già in OSM."
 
 [[strato]]
 id = "gem_impianti"
@@ -265,7 +265,7 @@ attribuzione = "Global Energy Monitor, tracker dell'eolico, del solare, dell'idr
 copertura = "nazionale"
 mostrabile = true
 modulo = "gem"
-note = "File ricevuti da GEM il 06/12/2026 (modulo del sito, nessuno scaricamento automatico): archivio costruito con `python -m fv_vincoli.gem costruisci`. Punti, non poligoni: si mostrano con la rotta POST /api/fv-vincoli/impianti-gem (strato a cerchi della pagina), non con la rotta generica degli strati. Posizioni «segnaposto» (più progetti diversi sullo stesso punto approssimato) scartate. Il FV in esercizio di GEM non entra nei numeri (lo misurano OSM e TZ-SAM); i progetti FV da 20 MW in su entrano nella concorrenza sulla rete. Le righe del solare con «TZ ID» (CC BY-NC 4.0) stanno nell'archivio separato `gem_fv_tz.sqlite`, fuori dai numeri."
+note = "File ricevuti da GEM il 06/12/2026. Punti, non poligoni. Posizioni «segnaposto» (più progetti diversi sullo stesso punto approssimato) scartate. Il FV in esercizio di GEM non entra nei numeri (lo misurano OSM e TZ-SAM); i progetti FV da 20 MW in su entrano nella concorrenza sulla rete. Le righe del solare con «TZ ID» (CC BY-NC 4.0) restano fuori dai numeri."
 
 [[strato]]
 id = "econnextion"
@@ -283,7 +283,7 @@ attribuzione = "Elaborazione EuGEnio su dati Terna Econnextion"
 copertura = "nazionale"
 mostrabile = false
 modulo = "concorrenza"   # 02/12/2026, unione delle tappe: l'esito per il registro lo dà concorrenza.valuta (tappa 4)
-note = "Solo sul server (/srv/energia/dati/fv_vincoli/econnextion.sqlite), mai nel repository; il radar mostra solo somme per stato sui comuni del cerchio (decisione del 20/11/2026)."
+note = "Si mostrano solo somme per stato sui comuni del cerchio."
 
 [[strato]]
 id = "natura2000"
@@ -294,7 +294,7 @@ effetto_prudente = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "D.P.R. 357/1997 art. 5 (valutazione di incidenza)"
-norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze); esclude per decisione di Paolo del 30/11/2026 (V5), anche nella lettura «norma»"
+norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze); esclude per scelta di EuGEnio, anche nella lettura «norma»"
 fascia_m = 0
 vicino_m = 2000
 fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
@@ -317,7 +317,7 @@ effetto_prudente = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "L. 394/1991 art. 13 (nulla osta dell'Ente gestore)"
-nota_scelta = "Parchi e riserve abbassati dall'analista: in zona A (riserva integrale) gli impianti non sono ammessi: verificare la zonizzazione del piano del parco (decisione di Paolo, 02/12/2026, DE)."
+nota_scelta = "Parchi e riserve abbassati dall'analista: in zona A (riserva integrale) gli impianti non sono ammessi: verificare la zonizzazione del piano del parco."
 norma = "L. 394/1991 artt. 11, 12, 13 e 32 (regolamento e piano del parco, nulla osta dell'Ente, aree contigue); leggi regionali sulle aree protette; anche bene paesaggistico (D.Lgs. 42/2004 art. 142 c. 1 f)"
 fascia_m = 0
 vicino_m = 1000
@@ -330,7 +330,7 @@ anno = "2026"
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_ambiente"
-note = "Esclude in entrambe le letture (decisione V5 di Paolo, 30/11/2026). I piani dei parchi di regola vietano il FV a terra nelle zone A e B; nelle zone C e D e nelle aree contigue può essere ammesso con il nulla osta dell'Ente: verificare il piano e il regolamento. Ripiego (se l'EEA non risponde): parchi nazionali e regionali del SITAP (senza riserve; licenza non dichiarata)."
+note = "Esclude in entrambe le letture (scelta di EuGEnio). I piani dei parchi di regola vietano il FV a terra nelle zone A e B; nelle zone C e D e nelle aree contigue può essere ammesso con il nulla osta dell'Ente: verificare il piano e il regolamento. Ripiego (se l'EEA non risponde): parchi nazionali e regionali del SITAP (senza riserve; licenza non dichiarata)."
 
 [[strato]]
 id = "iba"
@@ -351,7 +351,7 @@ anno = "2025"
 copertura = "nazionale"
 mostrabile = false
 modulo = "strati_ambiente"
-note = "Licenza non dichiarata: solo elaborazioni (decisione del 20/11/2026)."
+note = "Licenza non dichiarata: solo elaborazioni."
 
 [[strato]]
 id = "ramsar"
@@ -437,7 +437,7 @@ anno = "2025"
 copertura = "nazionale"
 mostrabile = false
 modulo = "strati_paesaggio"
-note = "Lettura prudente «esclude» (come la fase 17 per l'Emilia-Romagna): il FV a terra in bosco richiede la trasformazione del bosco, quasi mai concessa per un impianto. Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto."
+note = "Lettura prudente «esclude»: il FV a terra in bosco richiede la trasformazione del bosco, quasi mai concessa per un impianto. Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto."
 
 [[strato]]
 id = "paesaggio_142_montagne"
@@ -458,7 +458,7 @@ anno = "2025"
 copertura = "nazionale"
 mostrabile = false
 modulo = "strati_paesaggio"
-note = "Le zone altimetriche del SITAP coprono tutta Italia; con il DTM 5 m (fase 4, terreno.py) si può controllare la quota del terreno."
+note = "Le zone altimetriche del SITAP coprono tutta Italia; la quota del terreno si può controllare con il DTM."
 
 [[strato]]
 id = "paesaggio_142_umide"
@@ -479,7 +479,7 @@ anno = "2025"
 copertura = "nazionale"
 mostrabile = false
 modulo = "strati_paesaggio"
-note = "Lettura prudente «esclude» (come la fase 17): zone umide escluse."
+note = "Lettura prudente «esclude»: zone umide escluse."
 
 [[strato]]
 id = "paesaggio_142_usi_civici"
@@ -639,7 +639,7 @@ effetto_prudente = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P4"]
 norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI dell'Autorità di bacino distrettuale (nuove opere di regola vietate)"
 fascia_m = 0
@@ -662,7 +662,7 @@ effetto_prudente = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P3"]
 norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (opere pubbliche o di interesse pubblico ammesse in casi limitati, con studio di compatibilità geologica)"
 fascia_m = 0
@@ -674,7 +674,7 @@ attribuzione = "ISPRA – Mosaicatura nazionale delle aree a pericolosità da fr
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_rischi"
-note = "Esclusione proposta (decisione V8): molti PAI ammettono in P3 le opere di interesse pubblico non altrimenti localizzabili."
+note = "Esclusione prudente, scelta di EuGEnio: molti PAI ammettono in P3 le opere di interesse pubblico non altrimenti localizzabili."
 
 [[strato]]
 id = "frane_pai_p2"
@@ -685,7 +685,7 @@ effetto_prudente = "esclude"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P2"]
 norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (studio di compatibilità geologica e geotecnica)"
 fascia_m = 0
@@ -708,7 +708,7 @@ effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P1"]
 norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (di regola rinvio agli strumenti urbanistici)"
 fascia_m = 0
@@ -731,7 +731,7 @@ effetto_prudente = "esclude"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["AA"]
 norma = "D.Lgs. 152/2006 art. 65 e 67: norme di attuazione del PAI (aree da studiare; in alcuni PAI equiparate a P4 fino allo studio)"
 fascia_m = 0
@@ -747,8 +747,8 @@ note = ""
 
 [[strato]]
 id = "alluvioni_p3"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità idraulica elevata (P3, alluvioni frequenti, Tr 20–50 anni)"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -771,7 +771,7 @@ note = "CC BY-SA: i dati derivati (archivio, estratti) si distribuiscono con la 
 
 [[strato]]
 id = "alluvioni_p2"
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità idraulica media (P2, alluvioni poco frequenti, Tr 100–200 anni)"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -779,7 +779,7 @@ effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P2"]
 norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE): PGRA; D.Lgs. 152/2006 art. 65 e 67: studio di compatibilità idraulica"
 fascia_m = 0
@@ -802,7 +802,7 @@ effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P1"]
 norma = "D.Lgs. 49/2010 (Dir. 2007/60/CE): PGRA"
 fascia_m = 0
@@ -915,7 +915,7 @@ attribuzione = "Perimetri dei SIN: MASE/ISPRA"
 copertura = "nazionale"
 mostrabile = false
 modulo = "strati_rischi"
-note = "Archivio da preparare: il servizio WFS dei perimetri (MOSAICO, dal 2025) non era raggiungibile dal workspace. Esito con `fasce` (100 m: leggi regionali di Emilia-Romagna e Piemonte)."
+note = "Fascia di 100 m per le leggi regionali di Emilia-Romagna e Piemonte."
 
 [[strato]]
 id = "siti_bonifica"
@@ -937,7 +937,7 @@ copertura = "Puglia"
 fonte_altrove = "anagrafe regionale dei siti da bonificare (art. 251 D.Lgs. 152/2006), presso la Regione o l'ARPA"
 mostrabile = false
 modulo = "strati_rischi"
-note = "Decisione del 30/11 (21:31): per le aree idonee «da_verificare», non «idonea» (campo idoneita): un sito potenzialmente inquinato non è necessariamente un'area da bonificare. Esito con `fasce`."
+note = "Per le aree idonee «da verificare», non «idonea»: un sito potenzialmente inquinato non è necessariamente un'area da bonificare."
 
 [[strato]]
 id = "uso_suolo_agricolo"
@@ -1028,7 +1028,7 @@ copertura = "nazionale"
 mostrabile = true
 modulo = "strati_suolo"
 archivio = "uso_suolo_ispra.tif"
-note = "Idonea solo se la cava è cessata o non più sfruttabile: lo stato va verificato (catasti regionali delle cave). Esito con `fasce` dai pixel delle carte."
+note = "Idonea solo se la cava è cessata o non più sfruttabile: lo stato va verificato (catasti regionali delle cave)."
 
 [[strato]]
 id = "pendenza_forte"
@@ -1052,7 +1052,7 @@ copertura = "nazionale"
 mostrabile = true
 modulo = "sole"
 archivio = ""
-note = "Pendenza media, 90° percentile e quota oltre la soglia; la parte oltre la soglia è l'esito separato pendenza_area_utile."
+note = "Pendenza media, 90° percentile e quota oltre la soglia; la parte oltre la soglia è un esito a parte."
 
 [[strato]]
 id = "pendenza_area_utile"
@@ -1076,7 +1076,7 @@ copertura = "nazionale"
 mostrabile = true
 modulo = "sole"
 archivio = ""
-note = "Soglie decise il 30/11: 20 % nella lettura «norma», 15 % nella «prudente» (ctx[\"soglia_pendenza_pct\"] le sostituisce entrambe). Campi principali e _geom = lettura «norma»; `letture` e _geom_prudente per la «prudente»."
+note = "Soglie: 20 % nella lettura «norma», 15 % nella «prudente»."
 
 [[strato]]
 id = "esposizione_nord"
@@ -1194,7 +1194,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ricognitivo (efficacia dopo l'adozione dell'adeguamento del PTPR)"
-note = "Vincolo paesaggistico della lett. f (con le aree di protezione esterna dei parchi regionali): la disciplina dell'area protetta resta nello strato nazionale «aree_protette». Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
+note = "Vincolo paesaggistico della lett. f (con le aree di protezione esterna dei parchi regionali): la disciplina dell'area protetta resta nello strato nazionale delle aree protette. Ricognizione assunta con DGR 1018 del 22/06/2026 (proposta di adeguamento cartografico del PTPR al Codice, con il MiC): acquisirà efficacia giuridica solo dopo l'adozione; non tiene conto delle aree escluse dall'art. 142 c. 2 (competenza comunale). Il vincolo per legge esiste a prescindere dalla carta."
 
 [[strato]]
 id = "er_natura2000"
@@ -1205,7 +1205,7 @@ effetto_prudente = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "D.P.R. 357/1997 art. 5 (valutazione di incidenza)"
-norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze); esclude per decisione di Paolo del 30/11/2026 (V5), anche nella lettura «norma»"
+norma = "Dir. 92/43/CEE art. 6 e Dir. 2009/147/CE; D.P.R. 357/1997 art. 5 (valutazione di incidenza – VINCA, anche per progetti esterni al sito che possono avere incidenze); esclude per scelta di EuGEnio, anche nella lettura «norma»"
 fascia_m = 0
 vicino_m = 2000
 fasce_m = [0, 150, 300, 500, 1000, 2000, 3000]
@@ -1219,7 +1219,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = ["natura2000"]
 valore_legale = "vigente (siti designati; perimetri della Regione)"
-note = "Aggiunto il 04/12/2026 nel confronto con le relazioni AUSL di Coriano e Ravenna: il servizio europeo (EEA) rispondeva 503 e il WFS del MASE con un errore, e lo strato nazionale restava «non disponibile». Lo strato regionale è stato rinominato dalla Regione («SIC_ZPS_regionali» → «Siti_regionali»)."
+note = "Siti della Rete Natura 2000 pubblicati dalla Regione: dentro la regione sostituiscono lo strato nazionale."
 
 [[strato]]
 id = "er_paesaggio_142_boschi"
@@ -1331,7 +1331,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
-note = "Mosaico delle tutele dei PTCP provinciali (file 2018–2019): costa (13, 15), corsi d'acqua (17, 18), particolare interesse paesaggistico (19), calanchi, dossi e crinali (20), archeologia e centuriazione (21), insediamenti e zone storiche (22, 23), tutela naturalistica (25). I sistemi (artt. 9–12) e i corpi idrici (art. 28) sono in er_tutele_ptpr_sistemi, gli abitati da consolidare (art. 29) in er_tutele_ptpr_29 (decisione di Paolo, 02/12/2026, D15). Ricognitivo: la norma vigente è nel PTCP/PTAV e nel piano comunale."
+note = "Mosaico delle tutele dei PTCP provinciali (file 2018–2019): costa (13, 15), corsi d'acqua (17, 18), particolare interesse paesaggistico (19), calanchi, dossi e crinali (20), archeologia e centuriazione (21), insediamenti e zone storiche (22, 23), tutela naturalistica (25). I sistemi (artt. 9–12) e i corpi idrici (art. 28) e gli abitati da consolidare (art. 29) sono in due strati a parte. Ricognitivo: la norma vigente è nel PTCP/PTAV e nel piano comunale."
 
 [[strato]]
 id = "er_alberi_monumentali"
@@ -1401,8 +1401,8 @@ note = "305 poligoni: tutela diretta (285) e indiretta (20), nel tipo. I beni ar
 
 [[strato]]
 id = "er_alluvioni_p3"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità di alluvione P3 (Tr 20–50 anni) – PGRA vigente, Autorità di bacino del Po"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -1428,7 +1428,7 @@ note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambi
 
 [[strato]]
 id = "er_alluvioni_p2"
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità di alluvione P2 (Tr 100–200 anni) – PGRA vigente, Autorità di bacino del Po"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -1436,7 +1436,7 @@ effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P2"]
 norma = "D.Lgs. 49/2010 art. 6 e 7 (PGRA); D.Lgs. 152/2006 art. 65 e 67; norme del PAI Po (Titolo V) e dei PAI di Reno, Romagnoli, Marecchia-Conca"
 fascia_m = 0
@@ -1462,7 +1462,7 @@ effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P1"]
 norma = "D.Lgs. 49/2010 art. 6 e 7 (PGRA); D.Lgs. 152/2006 art. 65 e 67; norme del PAI Po (Titolo V) e dei PAI di Reno, Romagnoli, Marecchia-Conca"
 fascia_m = 0
@@ -1481,10 +1481,10 @@ note = "PGRA vigente (II ciclo con aggiornamenti), per Unità di gestione e ambi
 
 [[strato]]
 id = "er_alluvioni_pgra3_p3"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 misure = [  "Durata: dalla pubblicazione delle mappe (Decreto del Segretario Generale AdBPo n. 4 del 19/01/2026) fino all'adozione del PGRA 2027–2033 (Delibera CIP 11/2025, art. 1 c. 2). In Emilia-Romagna, finché la Regione non le aggiorna, restano le disposizioni della DGR 1300/2016 (DSG 4/2026, art. 6).",  "In tutti gli ambiti e per P1, P2 e P3 (art. 7): il progetto deve tenere conto delle nuove aree allagabili e, dove pubblicati, dei tiranti e delle velocità; servono misure di riduzione della vulnerabilità delle opere esposte (per esempio cabine, quadri e inverter sopra il tirante) senza aumentare la pericolosità delle aree vicine; va considerato il piano comunale di protezione civile.",  "Reticolo principale (art. 8): nelle aree P2 e P3 dovute a rottura o tracimazione degli argini e fuori dalla fascia B si applica solo l'art. 7, non i limiti delle fasce A e B del PAI; per gli altri corsi d'acqua del reticolo principale la Regione valuta caso per caso se applicare i limiti delle fasce.",  "Reticolo secondario di pianura (canali di bonifica): si applica solo l'art. 7.",  "Reticolo secondario collinare e montano (art. 10): valgono i vincoli e le limitazioni dell'art. 9 delle Norme di attuazione del PAI Po (aree Ee, Eb, Em e conoidi).",  "Aree costiere marine (art. 9): attività consentite, limiti e divieti li fissano la Regione e gli enti locali con la pianificazione territoriale e urbanistica.",  "Da verificare con il Comune, l'Agenzia regionale per la sicurezza territoriale e la protezione civile e il consorzio di bonifica: le disposizioni locali, l'ambito del corso d'acqua che allaga il terreno e le verifiche idrauliche richieste per l'autorizzazione." ]
 misure_titolo = "Misure temporanee di salvaguardia del PGRA III ciclo (Delibera CIP AdBPo 11/2025, Decreto SG 4/2026, artt. 6–10)"
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità di alluvione P3 (Tr 20–50 anni) – PGRA III ciclo, in salvaguardia"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -1512,7 +1512,7 @@ note = "PGRA III ciclo 2027–2033, mappe adottate (Delibere CIP 10 e 11/2025, D
 id = "er_alluvioni_pgra3_p2"
 misure = [  "Durata: dalla pubblicazione delle mappe (Decreto del Segretario Generale AdBPo n. 4 del 19/01/2026) fino all'adozione del PGRA 2027–2033 (Delibera CIP 11/2025, art. 1 c. 2). In Emilia-Romagna, finché la Regione non le aggiorna, restano le disposizioni della DGR 1300/2016 (DSG 4/2026, art. 6).",  "In tutti gli ambiti e per P1, P2 e P3 (art. 7): il progetto deve tenere conto delle nuove aree allagabili e, dove pubblicati, dei tiranti e delle velocità; servono misure di riduzione della vulnerabilità delle opere esposte (per esempio cabine, quadri e inverter sopra il tirante) senza aumentare la pericolosità delle aree vicine; va considerato il piano comunale di protezione civile.",  "Reticolo principale (art. 8): nelle aree P2 e P3 dovute a rottura o tracimazione degli argini e fuori dalla fascia B si applica solo l'art. 7, non i limiti delle fasce A e B del PAI; per gli altri corsi d'acqua del reticolo principale la Regione valuta caso per caso se applicare i limiti delle fasce.",  "Reticolo secondario di pianura (canali di bonifica): si applica solo l'art. 7.",  "Reticolo secondario collinare e montano (art. 10): valgono i vincoli e le limitazioni dell'art. 9 delle Norme di attuazione del PAI Po (aree Ee, Eb, Em e conoidi).",  "Aree costiere marine (art. 9): attività consentite, limiti e divieti li fissano la Regione e gli enti locali con la pianificazione territoriale e urbanistica.",  "Da verificare con il Comune, l'Agenzia regionale per la sicurezza territoriale e la protezione civile e il consorzio di bonifica: le disposizioni locali, l'ambito del corso d'acqua che allaga il terreno e le verifiche idrauliche richieste per l'autorizzazione." ]
 misure_titolo = "Misure temporanee di salvaguardia del PGRA III ciclo (Delibera CIP AdBPo 11/2025, Decreto SG 4/2026, artt. 6–10)"
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Pericolosità di alluvione P2 (Tr 100–200 anni) – PGRA III ciclo, in salvaguardia"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -1520,7 +1520,7 @@ effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P2"]
 norma = "D.Lgs. 49/2010 art. 6; Delibere CIP AdBPo 10 e 11/2025 e DSG 4/2026: misure temporanee di salvaguardia"
 fascia_m = 0
@@ -1548,7 +1548,7 @@ effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P1"]
 norma = "D.Lgs. 49/2010 art. 6; Delibere CIP AdBPo 10 e 11/2025 e DSG 4/2026: misure temporanee di salvaguardia"
 fascia_m = 0
@@ -1596,7 +1596,7 @@ effetto_prudente = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P4"]
 norma = "Progetto di variante al PAI Po (Delibera CIP AdBPo 13 del 18/12/2025): carta dei dissesti di versante con misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0
@@ -1622,7 +1622,7 @@ effetto_prudente = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P3"]
 norma = "Progetto di variante al PAI Po (Delibera CIP AdBPo 13 del 18/12/2025): carta dei dissesti di versante con misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0
@@ -1648,7 +1648,7 @@ effetto_prudente = "esclude"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P2"]
 norma = "Progetto di variante al PAI Po (Delibera CIP AdBPo 13 del 18/12/2025): carta dei dissesti di versante con misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0
@@ -1674,7 +1674,7 @@ effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 classi = ["P1"]
 norma = "Progetto di variante al PAI Po (Delibera CIP AdBPo 13 del 18/12/2025): carta dei dissesti di versante con misure temporanee di salvaguardia; D.Lgs. 152/2006 art. 65 e 67"
 fascia_m = 0
@@ -1711,7 +1711,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ufficiale"
-note = "Zona 1 (campo pai_leg dell'AdBPo «PS267 Zona 1»; PAI Marecchia-Conca art. 14): inedificabile, esclude per legge in tutte e due le letture, non modificabile (decisione di Paolo, 02/12/2026, DB). Archivio da er_ps267 (ripartisci-ps267) o dal WFS. Valori di zona non riconosciuti: qui, per prudenza."
+note = "Zona 1 (campo pai_leg dell'AdBPo «PS267 Zona 1»; PAI Marecchia-Conca art. 14): inedificabile, esclude per legge in tutte e due le letture, non modificabile. Valori di zona non riconosciuti: qui, per prudenza."
 
 [[strato]]
 id = "er_ps267_z2"
@@ -1722,7 +1722,7 @@ effetto_prudente = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "D.L. 180/1998 conv. L. 267/1998; PAI Po Titolo IV e PAI regionali (zona 2) con D.Lgs. 387/2003 art. 12: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "PS267 zona 2 abbassata dall'analista: l'impianto è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino (decisione di Paolo, 02/12/2026, DB)."
+nota_scelta = "PS267 zona 2 abbassata dall'analista: l'impianto è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino."
 norma = "D.L. 180/1998 conv. L. 267/1998 (PS267); PAI Po Titolo IV e PAI regionali: zona 2 con forti limitazioni (opere ammesse con studio di compatibilità)"
 fascia_m = 0
 vicino_m = 100
@@ -1736,7 +1736,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ufficiale"
-note = "Zona 2 (campo pai_leg dell'AdBPo «PS267 Zona 2»; PAI Marecchia-Conca art. 16): esclude per decisione in tutte e due le letture (D11), modificabile fino a «condiziona», solo con studio di compatibilità (decisione di Paolo, 02/12/2026, DB)."
+note = "Zona 2 (campo pai_leg dell'AdBPo «PS267 Zona 2»; PAI Marecchia-Conca art. 16): esclude per scelta di EuGEnio in tutte e due le letture, modificabile fino a «condiziona», solo con studio di compatibilità."
 
 [[strato]]
 id = "er_fasce_pai_a"
@@ -1758,11 +1758,11 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ufficiale (vigente)"
-note = "Bloccata su «esclude» per legge (decisione di Paolo, 02/12/2026, risposta 3A): la deroga dell'art. 38 NTA PAI Po per le opere pubbliche «non altrimenti localizzabili» non regge per un impianto FV, che si può sempre localizzare fuori dall'alveo di piena. Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
+note = "Bloccata su «esclude» per legge: la deroga dell'art. 38 NTA PAI Po per le opere pubbliche «non altrimenti localizzabili» non regge per un impianto FV, che si può sempre localizzare fuori dall'alveo di piena. Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
 
 [[strato]]
 id = "er_fasce_pai_b"
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Fascia fluviale B del PAI Po"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -1785,7 +1785,7 @@ note = "Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2
 
 [[strato]]
 id = "er_fasce_pai_c"
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Fascia fluviale C del PAI Po"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -1804,7 +1804,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ufficiale (vigente)"
-note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Segnala nella lettura «norma», esclude nella «prudente» (decisione di Paolo, 02/12/2026, D12; prima condiziona). Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
+note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (scelta di EuGEnio). Solo l'asta del Po e gli affluenti del PAI Po; le fasce della variante 2025 per Reno, Romagnoli e Marecchia-Conca sono pubblicate solo come tavole PDF (vettori da chiedere all'AdBPo)."
 
 [[strato]]
 id = "er_frane_inventario"
@@ -1917,7 +1917,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = ["siti_bonifica"]
 valore_legale = "ufficiale (solo un punto per sito, senza perimetro)"
-note = "Un punto per sito con lo stato del procedimento: contano solo i procedimenti aperti (potenzialmente contaminato, contaminato, attivata la bonifica, da monitorare, monitoraggio della bonifica); non contaminato, certificato e bonificato no (decisione di Paolo, 02/12/2026, D14). Per le aree idonee «da verificare» (decisione del 30/11). Il perimetro va chiesto al Comune o ad ARPAE."
+note = "Un punto per sito con lo stato del procedimento: contano solo i procedimenti aperti (potenzialmente contaminato, contaminato, attivata la bonifica, da monitorare, monitoraggio della bonifica); non contaminato, certificato e bonificato no (scelta di EuGEnio). Per le aree idonee «da verificare». Il perimetro va chiesto al Comune o ad ARPAE."
 
 [[strato]]
 id = "er_rir"
@@ -2030,7 +2030,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ufficiale (punti) e uso rilevato (poligoni)"
-note = "Informazione: la regola delle aree idonee usa ancora lo strato «discariche» (OpenStreetMap); proposta: un ruolo «discariche» nelle regole."
+note = "Informazione: per le aree idonee si usano le discariche di OpenStreetMap."
 
 [[strato]]
 id = "er_capacita_uso"
@@ -2096,7 +2096,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "uso rilevato (ortofoto AGEA 2023)"
-note = "1.043 poligoni, 1.997 ha in tutta la regione (anno 2023). Terza fonte del cumulo, CC BY: proposta d'interfaccia nel README (sezione della tappa 3a)."
+note = "1.043 poligoni, 1.997 ha in tutta la regione (anno 2023)."
 
 [[strato]]
 id = "er_dbtr_elettrodotti"
@@ -2129,7 +2129,7 @@ effetto_prudente = "esclude"
 origine_effetto = "decisione"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 285/1992 art. 16; D.P.R. 495/1992 artt. 26 e 28: fasce di rispetto stradale, opere ammesse secondo il confine stradale e il perimetro del centro abitato"
-nota_scelta = "Fascia di rispetto stradale ridotta dall'analista: verificare il confine stradale e il perimetro del centro abitato (artt. 26 e 28 del Regolamento del Codice della strada) (decisione di Paolo, 02/12/2026, DC)."
+nota_scelta = "Fascia di rispetto stradale ridotta dall'analista: verificare il confine stradale e il perimetro del centro abitato (artt. 26 e 28 del Regolamento del Codice della strada)."
 norma = "D.Lgs. 285/1992 art. 16; D.P.R. 495/1992 art. 26: fuori dai centri abitati 60 m (A), 40 m (B), 30 m (C), 20 m (F), 10 m (vicinali)"
 fascia_m = 20
 vicino_m = 100
@@ -2143,7 +2143,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = ["igm_fasce_stradali"]
 valore_legale = "ricognitivo (centro abitato e fasce vigenti nel piano comunale)"
-note = "Fascia dall'asse più mezza carreggiata indicativa; classifica mancante sulle comunali → 20 m (F). Dentro il centro abitato le fasce sono minori: il perimetro è una delibera comunale. Dentro la regione prende il posto dello strato nazionale «igm_fasce_stradali» (fasce del Codice della strada dal DBSN, «condiziona»), che così non conta due volte (decisione di Paolo del 18/12/2026)."
+note = "Fascia dall'asse più mezza carreggiata indicativa; classifica mancante sulle comunali → 20 m (F). Dentro il centro abitato le fasce sono minori: il perimetro è una delibera comunale. Dentro la regione prende il posto dello strato nazionale (fasce del Codice della strada dal DBSN, «condiziona»), che così non conta due volte (scelta di EuGEnio)."
 
 [[strato]]
 id = "er_dbtr_ferrovie"
@@ -2296,7 +2296,7 @@ copertura = "Puglia"
 regione = "Puglia"
 mostrabile = true
 modulo = "regioni.puglia"
-note = "Nessun divieto esplicito per gli impianti FER, ma accertamento di compatibilità con le condizioni dell'articolo; nella lettura «prudente» esclude. Aree a rischio archeologico (art. 81 c. 3 bis) e contesti nuovi non ancora classificati. Doline e reticolo RER sono passati a «esclude» (decisione di Paolo, 02/12/2026, D19.1–2)."
+note = "Nessun divieto esplicito per gli impianti FER, ma accertamento di compatibilità con le condizioni dell'articolo; nella lettura «prudente» esclude. Aree a rischio archeologico (art. 81 c. 3 bis) e contesti nuovi non ancora classificati. Doline e reticolo RER sono in «esclude» (scelta di EuGEnio)."
 
 [[strato]]
 id = "pug_pptr_ucp_segnala"
@@ -2317,7 +2317,7 @@ copertura = "Puglia"
 regione = "Puglia"
 mostrabile = true
 modulo = "regioni.puglia"
-note = "Solo indirizzi e direttive per gli enti locali: nessuna misura di salvaguardia propria sugli impianti, ma le modifiche dello stato dei luoghi negli UCP sono soggette all'accertamento di compatibilità paesaggistica (NTA art. 89 c. 1 lett. b.1): «condiziona» in tutte e due le letture, minimo di legge (decisione di Paolo, 02/12/2026, DF, al posto di D19.3)."
+note = "Solo indirizzi e direttive per gli enti locali: nessuna misura di salvaguardia propria sugli impianti, ma le modifiche dello stato dei luoghi negli UCP sono soggette all'accertamento di compatibilità paesaggistica (NTA art. 89 c. 1 lett. b.1): «condiziona» in tutte e due le letture, minimo di legge."
 
 [[strato]]
 id = "pug_pptr_vincolo_idrogeologico"
@@ -2335,7 +2335,7 @@ regione = "Puglia"
 sostituisce = ["vincolo_idrogeologico"]
 mostrabile = true
 modulo = "regioni.puglia"
-note = "Stessa fonte regionale dello strato dell'agente B (AreeVincoloIdrogeologico, licenza non dichiarata) ma con licenza IODL 2.0: in Puglia prevale."
+note = "Strato regionale con licenza IODL 2.0: in Puglia prevale."
 
 [[strato]]
 id = "pug_rr24_non_idonee"
@@ -2357,8 +2357,8 @@ note = "Cartografia del 2010 (beni, aree protette, coni visuali, ecc. con le fas
 
 [[strato]]
 id = "pug_pai_alluvioni_ap"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "PAI Puglia – alta pericolosità idraulica (AP, Tr 30 anni)"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -2380,7 +2380,7 @@ note = "Si somma alla mosaicatura ISPRA (non la sostituisce: la copia del SIT è
 
 [[strato]]
 id = "pug_pai_alluvioni_mp"
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "PAI Puglia – media pericolosità idraulica (MP, Tr 200 anni)"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -2388,7 +2388,7 @@ effetto_prudente = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 norma = "PAI Puglia NTA art. 8 (MP); PAI Bradano (fasce Tr 200)"
 fonte = "Regione Puglia – SIT, copia del PAI (UoM Puglia e Bradano)"
 url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
@@ -2408,7 +2408,7 @@ effetto = "condiziona"
 origine_effetto = "legge"
 effetto_legge = "condiziona"
 norma_effetto = "D.Lgs. 387/2003 art. 12 (impianti FER di pubblica utilità) e norme di attuazione del PAI: opere ammesse solo con lo studio di compatibilità approvato dall'Autorità di bacino"
-nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino (decisione di Paolo, 02/12/2026, DA)."
+nota_scelta = "Effetto ridotto dall'analista sotto la scelta predefinita: nelle aree a pericolosità del PAI l'impianto (opera di pubblica utilità, art. 12 D.Lgs. 387/2003) è ammesso solo con lo studio di compatibilità approvato dall'Autorità di bacino; verificare le norme di attuazione del PAI del bacino."
 norma = "PAI Puglia NTA art. 9 (BP); PAI Bradano (fasce Tr 500)"
 fonte = "Regione Puglia – SIT, copia del PAI (UoM Puglia e Bradano)"
 url = "https://webapps.sit.puglia.it/arcgis/rest/services/Operationals/FERAreeNonIdonee/MapServer"
@@ -2475,7 +2475,7 @@ copertura = "Puglia"
 regione = "Puglia"
 mostrabile = false
 modulo = "regioni.puglia"
-note = "Solo numeri e superfici per fascia e per stato (puglia.impianti_autorizzati, per la tappa 4), mai le geometrie."
+note = "Solo numeri e superfici per fascia e per stato, mai le geometrie."
 
 [[strato]]
 id = "pug_incendi_eventi"
@@ -2680,7 +2680,7 @@ regione = "Basilicata"
 sostituisce = ["sin"]
 mostrabile = false
 modulo = "regioni.basilicata"
-note = "Nel catalogo c'è solo il WMS: il WFS dello stesso workspace è da provare dal server. Le planimetrie di Tito sono delle aree svincolate: da controllare prima di usarle."
+note = "Le planimetrie di Tito sono delle aree svincolate."
 
 [[strato]]
 id = "bas_capacita_uso_suoli"
@@ -2714,7 +2714,7 @@ copertura = "Umbria"
 regione = "Umbria"
 mostrabile = false
 modulo = "regioni.umbria"
-note = "Cartografia «ai fini ricognitivi» (art. 3 c. 4): al più «idonea da confermare» (regola umb_cartografia_idonee). Servizio da indicare sul server (FV_UMBRIA_URL)."
+note = "Cartografia «ai fini ricognitivi» (art. 3 c. 4): al più «idonea da confermare»."
 
 [[strato]]
 id = "umb_zone_accelerazione"
@@ -2751,7 +2751,7 @@ copertura = "Toscana"
 regione = "Toscana"
 mostrabile = true
 modulo = "regioni.toscana"
-note = "Dati del grafo del 2019. In pratica la S.G.C. FI-PI-LI e pochi tratti di altre strade regionali; i tratti segnati a carreggiata unica restano fuori (scelta prudente). Esiti con `fasce` (300 m)."
+note = "Dati del grafo del 2019. In pratica la S.G.C. FI-PI-LI e pochi tratti di altre strade regionali; i tratti segnati a carreggiata unica restano fuori (scelta prudente). Fasce: 300 m."
 
 [[strato]]
 id = "tos_ferrovie"
@@ -2770,7 +2770,7 @@ copertura = "Toscana"
 regione = "Toscana"
 mostrabile = true
 modulo = "regioni.toscana"
-note = "Dati del grafo del 2019; distanza dall'asse dei binari. Esiti con `fasce` (300 m)."
+note = "Dati del grafo del 2019; distanza dall'asse dei binari. Fasce: 300 m."
 
 [[strato]]
 id = "tos_siti_bonifica"
@@ -2789,7 +2789,7 @@ copertura = "Toscana"
 regione = "Toscana"
 mostrabile = true
 modulo = "regioni.toscana"
-note = "Punti, non perimetri: la regola ha affidabilità «media» (idonea da confermare). Solo procedimenti attivi (come la D14). Esiti con `fasce` (200 m)."
+note = "Punti, non perimetri: la regola ha affidabilità «media» (idonea da confermare). Solo procedimenti attivi. Fasce: 200 m."
 
 # ---------------------------------------------------------------- tappa 4 (iter e concorrenza, 01/12/2026)
 [[strato]]
@@ -2809,7 +2809,7 @@ copertura = "nazionale"
 mostrabile = false
 modulo = "concorrenza"
 archivio = "progetti_via_mase"
-note = "Archivio per comune (formato progetti_via, non § 2): progetti, stato normalizzato, potenza dal titolo, comuni ISTAT. Solo numeri aggregati nella «Concorrenza sulla rete». Costruito da progetti_via.py (~1.700 schede, ~1 ora)."
+note = "Progetti, stato normalizzato, potenza dal titolo, comuni ISTAT. Solo numeri aggregati nella «Concorrenza sulla rete»."
 
 [[strato]]
 id = "progetti_via_er"
@@ -2847,7 +2847,7 @@ copertura = "Puglia"
 mostrabile = false
 modulo = "concorrenza"
 archivio = "impianti_fer_puglia"
-note = "Formato § 2, tipo = categoria (realizzato, autorizzato, in_valutazione, escluso). Serve alla concorrenza (autorizzati e in valutazione) e all'IPC (tutte le categorie tranne escluso)."
+note = "Categorie (realizzato, autorizzato, in_valutazione, escluso). Serve alla concorrenza (autorizzati e in valutazione) e all'IPC (tutte le categorie tranne escluso)."
 
 # ------------------------------------------------------------------------------------------------ tappa 1 (01/12/2026)
 # Linee AT da OpenStreetMap: chieste per la tappa 1 accanto alle stazioni; solo «segnala» (servitù dell'elettrodotto,
@@ -2870,7 +2870,7 @@ attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_infrastrutture"
-note = "power=line e power=cable con tensione ≥ 40 kV: «linea_at» (40–150 kV, o Terna senza tensione), «linea_aat» (≥ 220 kV), «cavo_at» (interrato). Tracciato indicativo (OSM): la fascia di servitù e la DPA le dà il gestore. Le linee MT sono nello strato linee_elettriche_mt (04/12/2026); le BT non sono aperte."
+note = "power=line e power=cable con tensione ≥ 40 kV: «linea_at» (40–150 kV, o Terna senza tensione), «linea_aat» (≥ 220 kV), «cavo_at» (interrato). Tracciato indicativo (OSM): la fascia di servitù e la DPA le dà il gestore. Le linee MT sono in uno strato a parte; le BT non sono aperte."
 
 # ------------------------------------------------------------------------------------------------ decisioni del 02/12/2026
 # PTPR dell'Emilia-Romagna (decisione di Paolo, 02/12/2026, D15): i sistemi (artt. 9–12) e i corpi idrici (art. 28)
@@ -2894,7 +2894,7 @@ attribuzione = "© contributori OpenStreetMap (ODbL 1.0), www.openstreetmap.org/
 copertura = "nazionale"
 mostrabile = true
 modulo = "strati_infrastrutture"
-note = "Aggiunto il 04/12/2026 (confronto con le relazioni AUSL). Fascia indicativa di 7 m per lato: DPA massima delle linee MT 15–20 kV in conduttori nudi a semplice terna (4–7 m); con la doppia terna 8–11 m (Linee guida DPA di e-distribuzione, Allegato B). Le linee in cavo elicord e interrate non hanno fascia. Tracciato indicativo (OSM, copertura incompleta): la DPA vera la dà il gestore."
+note = "Fascia indicativa di 7 m per lato: DPA massima delle linee MT 15–20 kV in conduttori nudi a semplice terna (4–7 m); con la doppia terna 8–11 m (Linee guida DPA di e-distribuzione, Allegato B). Le linee in cavo elicord e interrate non hanno fascia. Tracciato indicativo (OSM, copertura incompleta): la DPA vera la dà il gestore."
 
 [[strato]]
 id = "er_tutele_ptpr_sistemi"
@@ -2916,7 +2916,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
-note = "Coprono gran parte di pianura e collina e non hanno un divieto specifico per il FV: «da verificare», con l'invito a controllare le norme del PTCP/PTAV e del PUG (decisione di Paolo, 02/12/2026, D15)."
+note = "Coprono gran parte di pianura e collina e non hanno un divieto specifico per il FV: «da verificare», con l'invito a controllare le norme del PTCP/PTAV e del PUG (scelta di EuGEnio)."
 
 [[strato]]
 id = "er_tutele_ptpr_29"
@@ -2938,7 +2938,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "ricognitivo (valore istruttorio, non giuridico: lo dice il catalogo)"
-note = "Condiziona nella lettura «norma», esclude nella «prudente» (decisione di Paolo, 02/12/2026, D15). Il perimetro vigente è nel PTCP/PTAV e nel piano comunale."
+note = "Condiziona nella lettura «norma», esclude nella «prudente» (scelta di EuGEnio). Il perimetro vigente è nel PTCP/PTAV e nel piano comunale."
 
 # Fasce fluviali della variante PAI 2025 per Reno, Bacini romagnoli e Marecchia-Conca (aggiunta di Paolo del 02/12/2026,
 # ore 11:45, con D12): GeoPackage dell'AdBPo senza licenza dichiarata → SOLO elaborazioni (mostrabile = false), licenza
@@ -2965,11 +2965,11 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "progetto di variante adottato, in salvaguardia"
-note = "Bloccata su «esclude» per legge (decisione di Paolo, 02/12/2026, risposta 3A): la deroga dell'art. 38 NTA PAI Po per le opere pubbliche «non altrimenti localizzabili» non regge per un impianto FV, che si può sempre localizzare fuori dall'alveo di piena. Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+note = "Bloccata su «esclude» per legge: la deroga dell'art. 38 NTA PAI Po per le opere pubbliche «non altrimenti localizzabili» non regge per un impianto FV, che si può sempre localizzare fuori dall'alveo di piena. Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (scelta di EuGEnio); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
 
 [[strato]]
 id = "er_fasce_pai_var_b"
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Fascia fluviale B della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -2988,11 +2988,11 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "progetto di variante adottato, in salvaguardia"
-note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+note = "Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (scelta di EuGEnio); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
 
 [[strato]]
 id = "er_fasce_pai_var_c"
-decisione = "Decisione di Paolo del 04/12/2026 (confronto con le relazioni AUSL): le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
+decisione = "Scelta di EuGEnio: le aree a pericolosità di alluvione condizionano, non escludono, anche nella lettura «prudente»: l'impianto è ammesso con le verifiche idrauliche richieste."
 nome = "Fascia fluviale C della variante PAI 2025 (Reno, Bacini romagnoli, Marecchia-Conca)"
 gruppo = "rischi"
 effetto = "condiziona"
@@ -3011,7 +3011,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = []
 valore_legale = "progetto di variante adottato, in salvaguardia"
-note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (decisioni di Paolo, 02/12/2026, D12 e risposta 3A: nessuna area PAI sotto «condiziona»). Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (decisione di Paolo, 02/12/2026, D12); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
+note = "Condiziona nella lettura «norma» (minimo di legge: verifiche di compatibilità idraulica richieste dai piani comunali, art. 31) ed esclude nella «prudente» (scelta di EuGEnio). Strato SOLO per elaborazioni (licenza non dichiarata): la geometria non si mostra né si serve. Effetti come le fasce vigenti (scelta di EuGEnio); insieme alle fasce vigenti vince il più severo. Copre solo le UoM di Reno, Bacini romagnoli e Marecchia-Conca (~30 corsi d'acqua): altrove restano le fasce vigenti."
 
 
 # ---- 18/12/2026, agente sud-adriatico ----
@@ -3063,7 +3063,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.campania"
 valore_legale = "ricognitivo (tracciato regionale, fascia calcolata dall'asse)"
-note = "26.010 tratti con nome o codice (es. «FOSSO CERRETELLO», «A2617»); scala non dichiarata. La fascia di 10 m è misurata dall'asse: per il R.D. 523/1904 si misura dal ciglio di sponda o dal piede dell'argine (più larga per i fiumi). Le linee lunghe sono tagliate sulla griglia di 0,05°. Dentro la regione prende il posto dello strato nazionale «reticolo_polizia_idraulica» (agente nazionale-reticolo, da OpenStreetMap), se c'è. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "26.010 tratti con nome o codice (es. «FOSSO CERRETELLO», «A2617»); scala non dichiarata. La fascia di 10 m è misurata dall'asse: per il R.D. 523/1904 si misura dal ciglio di sponda o dal piede dell'argine (più larga per i fiumi). Le linee lunghe sono tagliate sulla griglia di 0,05°. Dentro la regione prende il posto dello strato nazionale del reticolo da OpenStreetMap. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 [[strato]]
 id = "cam_ctr_elettrodotti"
@@ -3220,7 +3220,7 @@ sostituisce = ["paesaggio_142_acque"]
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
-note = "Sottostrati «art.142, lett. a, b, c» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Sottostrati «art.142, lett. a, b, c» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) valgono gli altri beni paesaggistici della Regione. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
 
 [[strato]]
 id = "sic_ppr_142_montagne"
@@ -3242,7 +3242,7 @@ sostituisce = ["paesaggio_142_montagne"]
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
-note = "Sottostrati «art.142, lett. d» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Sottostrati «art.142, lett. d» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) valgono gli altri beni paesaggistici della Regione. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
 
 [[strato]]
 id = "sic_ppr_142_boschi"
@@ -3264,7 +3264,7 @@ sostituisce = ["paesaggio_142_boschi"]
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
-note = "Sottostrati «art.142, lett. g» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Sottostrati «art.142, lett. g» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) valgono gli altri beni paesaggistici della Regione. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
 
 [[strato]]
 id = "sic_ppr_142_umide"
@@ -3286,7 +3286,7 @@ sostituisce = ["paesaggio_142_umide"]
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
-note = "Sottostrati «art.142, lett. i» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Sottostrati «art.142, lett. i» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) valgono gli altri beni paesaggistici della Regione. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
 
 [[strato]]
 id = "sic_ppr_142_vulcani"
@@ -3308,7 +3308,7 @@ sostituisce = ["paesaggio_142_vulcani"]
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
-note = "Sottostrati «art.142, lett. l» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Sottostrati «art.142, lett. l» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) valgono gli altri beni paesaggistici della Regione. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
 
 [[strato]]
 id = "sic_ppr_142_archeo"
@@ -3330,7 +3330,7 @@ sostituisce = ["paesaggio_142_archeo"]
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
-note = "Sottostrati «art.142, lett. m» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) vale sic_beni_paesaggistici_altri. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Sottostrati «art.142, lett. m» dei servizi <ambito>_beni_paesaggistici (nomi diversi per ambito, scelti per parole). Dove il piano non c'è (Enna, Palermo, Messina ambito 8) valgono gli altri beni paesaggistici della Regione. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
 
 [[strato]]
 id = "sic_ppr_aree_piano"
@@ -3419,7 +3419,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
-note = "Il nome dell'elemento dice paesaggio locale, contesto e livello. Dal 18/12/2026 il livello di tutela 3 è lo strato a sé «sic_ppr_livello_3» (esclude per legge, decisione di Paolo): qui restano i livelli 1, 2 e le aree di recupero (`senza_tipi`, stesso archivio, nessuno scarico nuovo). Prudente «esclude»: scelta di EuGEnio. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Il nome dell'elemento dice paesaggio locale, contesto e livello. Il livello di tutela 3 è uno strato a sé (esclude per legge): qui restano i livelli 1, 2 e le aree di recupero. Prudente «esclude»: scelta di EuGEnio. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
 
 [[strato]]
 id = "sic_regie_trazzere"
@@ -3463,7 +3463,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "topografico ricognitivo (non distingue le acque pubbliche)"
-note = "Comprende anche i corsi d'acqua «non rappresentabili» (impluvi): la demanialità la accerta il Genio civile. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "Comprende anche i corsi d'acqua «non rappresentabili» (impluvi): la demanialità la accerta il Genio civile. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 [[strato]]
 id = "sic_elettrodotti_ctr"
@@ -3705,7 +3705,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.sardegna"
 valore_legale = "reticolo di riferimento del PAI (la demanialità va accertata)"
-note = "229.290 tratti con l'ordine di Strahler. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "229.290 tratti con l'ordine di Strahler. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 [[strato]]
 id = "sar_pai_fascia_30ter"
@@ -3729,7 +3729,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.sardegna"
 valore_legale = "ufficiale (PAI vigente; fascia ridefinibile con lo studio di compatibilità idraulica)"
-note = "Poligoni costruiti allargando ogni tratto del reticolo della larghezza «fascia_str» dichiarata dalla Regione (10–150 m per parte). «Condiziona» nelle due letture, per decisione (decisione di Paolo del 18/12/2026; minimo di legge «condiziona»): la fascia si ridefinisce con lo studio di compatibilità idraulica, diversamente dalle aree P4/Hi4 che restano «esclude» per decisione (DA). Non è nella mosaicatura ISPRA: si somma alle alluvioni nazionali. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
+note = "Poligoni costruiti allargando ogni tratto del reticolo della larghezza «fascia_str» dichiarata dalla Regione (10–150 m per parte). «Condiziona» nelle due letture (scelta di EuGEnio; minimo di legge «condiziona»): la fascia si ridefinisce con lo studio di compatibilità idraulica, diversamente dalle aree P4/Hi4 che restano «esclude» per scelta di EuGEnio. Non è nella mosaicatura ISPRA: si somma alle alluvioni nazionali. Licenza letta il 18/12/2026: metadato del catalogo (https://webgis2.regione.sardegna.it/geonetwork, legalConstraints = https://creativecommons.org/licenses/by/4.0) e note legali del Geoportale (https://www.sardegnageoportale.it/documentazione/notelegali/)."
 
 [[strato]]
 id = "sar_elettrodotti"
@@ -3775,7 +3775,7 @@ copertura = "nazionale"
 mostrabile = true
 modulo = "strati_infrastrutture"
 valore_legale = "tecnico (tracciato indicativo da fonte non ufficiale)"
-note = "Aggiunto il 18/12/2026. Tipi: fiume, torrente_rio, canale, canale_minore (drain/ditch con nome: di solito scoli dei Consorzi di bonifica; senza nome sono quasi sempre fossi privati e restano fuori), alveo. Esclusi i tratti intubati (tunnel=culvert/yes/flooded, location=underground). Il tracciato OSM è indicativo: la fascia vera si misura dal piede dell'argine o dal ciglio della sponda e dipende dal reticolo ufficiale (Regione, Consorzio di bonifica) e dal sedime demaniale catastale; i regolamenti locali possono dare distanze diverse. «Segnala» nella lettura «norma» e «condiziona» nella «prudente» (decisione di Paolo del 18/12/2026): il tracciato OSM è indicativo e non dice quali corsi d'acqua sono pubblici; dove c'è il reticolo ufficiale della Regione questo strato lascia il posto a quello (che esclude per legge)."
+note = "Tipi: fiume, torrente_rio, canale, canale_minore (drain/ditch con nome: di solito scoli dei Consorzi di bonifica; senza nome sono quasi sempre fossi privati e restano fuori), alveo. Esclusi i tratti intubati (tunnel=culvert/yes/flooded, location=underground). Il tracciato OSM è indicativo: la fascia vera si misura dal piede dell'argine o dal ciglio della sponda e dipende dal reticolo ufficiale (Regione, Consorzio di bonifica) e dal sedime demaniale catastale; i regolamenti locali possono dare distanze diverse. «Segnala» nella lettura «norma» e «condiziona» nella «prudente» (scelta di EuGEnio): il tracciato OSM è indicativo e non dice quali corsi d'acqua sono pubblici; dove c'è il reticolo ufficiale della Regione questo strato lascia il posto a quello (che esclude per legge)."
 
 [[strato]]
 id = "er_dbtr_idrografia"
@@ -3797,7 +3797,7 @@ regione = "Emilia-Romagna"
 modulo = "regioni.emilia_romagna"
 sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "topografico ricognitivo (CTR 1:5.000); la demanialità la dice il catasto e l'autorità idraulica"
-note = "Aggiunto il 18/12/2026. Licenza letta il 18/12/2026 nei metadati CSW «DBTR - versione attuale (WMS)» (r_emiro:2017-11-07T111237, useLimitation «CC BY 4.0»: https://servizimoka.regione.emilia-romagna.it/geoportalEsri/csw?service=CSW&version=2.0.2&request=GetRecordById&id=r_emiro:2017-11-07T111237). Geometria ricavata dall'immagine del WMS (passo ~1 m; i pezzi senza attributi sono le scritte dei nomi e si scartano). I tratti tombinati non sono nel disegno. Se il DBTR non risponde resta lo strato OSM (ripiego di regioni.applica). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "Licenza letta il 18/12/2026 nei metadati CSW «DBTR - versione attuale (WMS)» (r_emiro:2017-11-07T111237, useLimitation «CC BY 4.0»: https://servizimoka.regione.emilia-romagna.it/geoportalEsri/csw?service=CSW&version=2.0.2&request=GetRecordById&id=r_emiro:2017-11-07T111237). Geometria ricavata dall'immagine del WMS (passo ~1 m; i pezzi senza attributi sono le scritte dei nomi e si scartano). I tratti tombinati non sono nel disegno. Se il DBTR non risponde resta lo strato OSM. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 # Lacune delle regioni con modulo (18/12/2026, agente nazionale-reticolo): Basilicata L5 (vincolo idrogeologico) e L8
 # (siti da bonificare oltre ai SIN). Il WFS della RSDI risponde dal workspace (18/12/2026) ma i due workspace non hanno
@@ -3823,7 +3823,7 @@ regione = "Basilicata"
 modulo = "regioni.basilicata"
 sostituisce = ["vincolo_idrogeologico"]
 valore_legale = "ricognitivo (digitalizzazione regionale dei perimetri: fa fede il decreto di vincolo)"
-note = "Aggiunto il 18/12/2026. 572 poligoni per Comune (zona I e II) meno 358 aree escluse dal vincolo dello stesso WFS. Stessi effetti dello strato nazionale vincolo_idrogeologico (condiziona: autorizzazione forestale). Solo elaborazioni: la geometria non si mostra né si serve."
+note = "572 poligoni per Comune (zona I e II) meno 358 aree escluse dal vincolo dello stesso WFS. Stessi effetti dello strato nazionale (condiziona: autorizzazione forestale). Solo elaborazioni: la geometria non si mostra né si serve."
 
 [[strato]]
 id = "bas_siti_bonifica"
@@ -3847,7 +3847,7 @@ regione = "Basilicata"
 modulo = "regioni.basilicata"
 sostituisce = ["siti_bonifica"]
 valore_legale = "ricognitivo (perimetro del sito; stato del procedimento da verificare)"
-note = "Aggiunto il 18/12/2026. Un solo perimetro (area industriale di Tito, accanto al SIN). Come siti_bonifica: per le aree idonee «da verificare» (decisione del 30/11/2026), mai «idonea». L'anagrafe dei siti dell'ARPAB non è un dato aperto: Allegato 2."
+note = "Un solo perimetro (area industriale di Tito, accanto al SIN). Per le aree idonee «da verificare», mai «idonea». L'anagrafe dei siti dell'ARPAB non è un dato aperto: Allegato 2."
 
 # ---- 18/12/2026, agente nord-ovest ----
 # Piemonte (regioni/piemonte.py) e Liguria (regioni/liguria.py): piani paesaggistici, siti contaminati, reticolo per la
@@ -3943,7 +3943,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.piemonte"
 valore_legale = "ufficiale (Ppr approvato d'intesa con il Ministero, art. 143 del Codice)"
-note = "Licenza CC BY 4.0 nel metadato RNDT r_piemon:44ddc85c… (aggiornato l'11/06/2024); lo zip del metadato non è più sul server di scarico, si legge il servizio che pubblica la tav. P2. Si somma alle aree protette nazionali (che restano «esclude», V5): qui il vincolo paesaggistico, comprese le aree di protezione esterna."
+note = "Licenza CC BY 4.0 nel metadato RNDT r_piemon:44ddc85c… (aggiornato l'11/06/2024); lo zip del metadato non è più sul server di scarico, si legge il servizio che pubblica la tav. P2. Si somma alle aree protette nazionali (che restano «esclude»): qui il vincolo paesaggistico, comprese le aree di protezione esterna."
 
 [[strato]]
 id = "pie_ppr_142_boschi"
@@ -4036,7 +4036,7 @@ sostituisce = ["siti_bonifica"]
 mostrabile = true
 modulo = "regioni.piemonte"
 valore_legale = "ufficiale (solo un punto per sito, senza perimetro)"
-note = "Zip ASCO_Anagrafe_Siti_Contaminati.zip (aggiornato il 09/12/2026): 1.510 siti, 909 con procedimento ATTIVO (867 con coordinate); i CONCLUSI non contano (decisione di Paolo, 02/12/2026, D14). Per le aree idonee «da verificare» (decisione del 30/11). Esito con `fasce` (100 m della L.R. 15/2026)."
+note = "Zip ASCO_Anagrafe_Siti_Contaminati.zip (aggiornato il 09/12/2026): 1.510 siti, 909 con procedimento ATTIVO (867 con coordinate); i CONCLUSI non contano (scelta di EuGEnio). Per le aree idonee «da verificare». Fascia: 100 m della L.R. 15/2026."
 
 [[strato]]
 id = "pie_reticolo_polizia_idraulica"
@@ -4058,7 +4058,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.piemonte"
 valore_legale = "topografico ricognitivo (scala 1:10.000); la fascia vera si misura dalla sponda"
-note = "Asse dei tratti naturali della BDTRE (esclusi i tratti fittizi nei laghi e i canali artificiali), scaricato a tessere di 10 km (il servizio dà al più 1.000 tratti per richiesta). Prende il posto dello strato nazionale da OpenStreetMap dentro la regione. Le fasce di rispetto urbanistiche dei corsi d'acqua (L.R. 56/1977 art. 29 e piani regolatori) sono più ampie e non si leggono qui. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "Asse dei tratti naturali della BDTRE (esclusi i tratti fittizi nei laghi e i canali artificiali). Prende il posto dello strato nazionale da OpenStreetMap dentro la regione. Le fasce di rispetto urbanistiche dei corsi d'acqua (L.R. 56/1977 art. 29 e piani regolatori) sono più ampie e non si leggono qui. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 [[strato]]
 id = "lig_ppr_136"
@@ -4172,7 +4172,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
 valore_legale = "ricognitivo (analisi per il piano paesaggistico in elaborazione)"
-note = "Si somma alle aree protette nazionali (che restano «esclude», V5): qui il vincolo paesaggistico."
+note = "Si somma alle aree protette nazionali (che restano «esclude»): qui il vincolo paesaggistico."
 
 [[strato]]
 id = "lig_ptcp_conservazione"
@@ -4194,7 +4194,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
 valore_legale = "ufficiale (piano paesistico vigente, cartografia aggiornata con le varianti)"
-note = "Metadato r_liguri:D.1461 (revisione 2026): CC BY 4.0. Il PTCP è il piano paesistico vigente in Liguria (anteriore al Codice). Nel regime di Conservazione le norme non ammettono interventi che alterino l'assetto: «condiziona» nella lettura «norma» (verifica con il Comune), «esclude» nella «prudente». Articoli letti il 18/12/2026 sul testo delle Norme di attuazione pubblicato dalla Regione Liguria (repertorio cartografico, documentazione della mappa 1461: https://srvcarto.regione.liguria.it/repertoriocartografico/documentazione/ptcp_ass_ins_norme.pdf); effetti confermati da Paolo il 18/12/2026."
+note = "Metadato r_liguri:D.1461 (revisione 2026): CC BY 4.0. Il PTCP è il piano paesistico vigente in Liguria (anteriore al Codice). Nel regime di Conservazione le norme non ammettono interventi che alterino l'assetto: «condiziona» nella lettura «norma» (verifica con il Comune), «esclude» nella «prudente». Articoli letti il 18/12/2026 sul testo delle Norme di attuazione pubblicato dalla Regione Liguria (repertorio cartografico, documentazione della mappa 1461: https://srvcarto.regione.liguria.it/repertoriocartografico/documentazione/ptcp_ass_ins_norme.pdf)."
 
 [[strato]]
 id = "lig_ptcp_mantenimento"
@@ -4216,7 +4216,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
 valore_legale = "ufficiale (piano paesistico vigente)"
-note = "Scelta di EuGEnio (decisione, modificabile): le aree non insediate da mantenere e i corridoi paesistico-ambientali «segnalano» (prudente: condizionano); gli altri regimi del PTCP non si leggono. Articoli letti il 18/12/2026 sul testo delle Norme di attuazione pubblicato dalla Regione Liguria (https://srvcarto.regione.liguria.it/repertoriocartografico/documentazione/ptcp_ass_ins_norme.pdf); effetti confermati da Paolo il 18/12/2026."
+note = "Scelta di EuGEnio (modificabile): le aree non insediate da mantenere e i corridoi paesistico-ambientali «segnalano» (prudente: condizionano); gli altri regimi del PTCP non si leggono. Articoli letti il 18/12/2026 sul testo delle Norme di attuazione pubblicato dalla Regione Liguria (https://srvcarto.regione.liguria.it/repertoriocartografico/documentazione/ptcp_ass_ins_norme.pdf)."
 
 [[strato]]
 id = "lig_siti_contaminati"
@@ -4240,7 +4240,7 @@ sostituisce = ["siti_bonifica"]
 mostrabile = true
 modulo = "regioni.liguria"
 valore_legale = "ufficiale (perimetro amministrativo dove c'è, altrimenti un punto)"
-note = "Metadato r_liguri:D.2255 (anche nel RNDT): CC BY 4.0. Esclusi i siti certificati e quelli con analisi di rischio senza superamento delle CSR (procedimenti chiusi, decisione di Paolo, 02/12/2026, D14). Per le aree idonee «da verificare» (decisione del 30/11)."
+note = "Metadato r_liguri:D.2255 (anche nel RNDT): CC BY 4.0. Esclusi i siti certificati e quelli con analisi di rischio senza superamento delle CSR (procedimenti chiusi). Per le aree idonee «da verificare»."
 
 [[strato]]
 id = "lig_sin"
@@ -4286,7 +4286,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 mostrabile = true
 modulo = "regioni.liguria"
 valore_legale = "ufficiale (reticolo di riferimento regionale, aggiornato ogni due mesi)"
-note = "Metadato r_liguri:D.2542 (anche nel RNDT, revisione 2026): CC BY 4.0. 168.655 tratti più 31.420 tombinati e 266 ibridi; esclusi rete di drenaggio urbano e scolmatori. Fascia di 10 m dall'asse: R.R. 3/2011 e piani di bacino possono chiedere distanze diverse. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "Metadato r_liguri:D.2542 (anche nel RNDT, revisione 2026): CC BY 4.0. 168.655 tratti più 31.420 tombinati e 266 ibridi; esclusi rete di drenaggio urbano e scolmatori. Fascia di 10 m dall'asse: R.R. 3/2011 e piani di bacino possono chiedere distanze diverse. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 [[strato]]
 id = "lig_ctr_elettrodotti"
@@ -4308,7 +4308,7 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
 valore_legale = "topografico ricognitivo (2007–2013); DPA indicative (la fascia vera la dà il gestore)"
-note = "Come er_dbtr_elettrodotti: DPA indicativa di 46 m (tensione nel campo «tensione»: classe da 30 kV in su). Si somma alle linee di OpenStreetMap."
+note = "DPA indicativa di 46 m (tensione nel campo «tensione»: classe da 30 kV in su). Si somma alle linee di OpenStreetMap."
 
 [[strato]]
 id = "lig_aree_crisi_industriale"
@@ -4329,7 +4329,7 @@ regione = "Liguria"
 sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
-note = "Le aree di crisi «non complesse» (strato L10714) non sono nella legge e non si prendono. Regola lig_3a12_crisi: al più «idonea da confermare»."
+note = "Le aree di crisi «non complesse» (strato L10714) non sono nella legge e non si prendono. Al più «idonea da confermare»."
 
 [[strato]]
 id = "lig_zls"
@@ -4350,7 +4350,7 @@ regione = "Liguria"
 sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
-note = "Esclusa la «fase 2» di Savona (mappa 2678, in istruttoria). La ZLS di Genova è per particelle catastali, anche coperte in parte (campo COPERTURA_ZLS). Regola lig_3a14_zls: al più «idonea da confermare»."
+note = "Esclusa la «fase 2» di Savona (mappa 2678, in istruttoria). La ZLS di Genova è per particelle catastali, anche coperte in parte (campo COPERTURA_ZLS). Al più «idonea da confermare»."
 
 [[strato]]
 id = "lig_cave_esercizio"
@@ -4371,7 +4371,7 @@ regione = "Liguria"
 sostituisce = []
 mostrabile = true
 modulo = "regioni.liguria"
-note = "Regola lig_3a13_cave: al più «idonea da confermare» (piano di coltivazione e ripristino da verificare)."
+note = "Al più «idonea da confermare» (piano di coltivazione e ripristino da verificare)."
 
 # ---- 18/12/2026, agente nord-est-lombardia ----
 # Lombardia (modulo regioni.lombardia: reticolo e boschi; le linee elettriche del DBT hanno la geometria nascosta nel
@@ -4404,7 +4404,7 @@ regione = "Lombardia"
 modulo = "regioni.lombardia"
 sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "ricognitivo (classificazione ufficiale della D.g.r. XII/3668; per il reticolo minore fa fede il documento di polizia idraulica del Comune)"
-note = "Licenza: metadato r_lombar:279640CD-39AD-4437-8B6C-65E2A915096B del Geoportale («CC-BY 4.0», letto il 18/12/2026) e dati.lombardia.it (2398-zrim, CC BY 4.0). Archivio del 01/08/2024 (RIP 899, AIPO 76, RIB 20.979, RIM 44.837 tratti); il servizio di mappa (con la geometria del reticolo minore nascosta) lo riferisce alla D.g.r. XII/3668 del 16/12/2024 e conta 50.074 tratti RIM: i tratti minori più recenti mancano. Fascia dall'asse del tracciato (la legge la misura dal piede dell'argine o dal ciglio della sponda): per i fiumi larghi sottostima. La fascia del documento comunale, dove il RIRU la riporta (campo F_RISPETTO, ~3.000 tratti), è negli elementi. Per il reticolo minore il Comune può fissare fasce diverse nel documento di polizia idraulica; per il reticolo di bonifica valgono il R.D. 368/1904 e i regolamenti dei Consorzi. Laghi non compresi. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "Licenza: metadato r_lombar:279640CD-39AD-4437-8B6C-65E2A915096B del Geoportale («CC-BY 4.0», letto il 18/12/2026) e dati.lombardia.it (2398-zrim, CC BY 4.0). Archivio del 01/08/2024 (RIP 899, AIPO 76, RIB 20.979, RIM 44.837 tratti); il servizio di mappa (con la geometria del reticolo minore nascosta) lo riferisce alla D.g.r. XII/3668 del 16/12/2024 e conta 50.074 tratti RIM: i tratti minori più recenti mancano. Fascia dall'asse del tracciato (la legge la misura dal piede dell'argine o dal ciglio della sponda): per i fiumi larghi sottostima. La fascia del documento comunale, dove il RIRU la riporta (campo F_RISPETTO, ~3.000 tratti), è negli elementi. Per il reticolo minore il Comune può fissare fasce diverse nel documento di polizia idraulica; per il reticolo di bonifica valgono il R.D. 368/1904 e i regolamenti dei Consorzi. Laghi non compresi. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 [[strato]]
 id = "lom_boschi_carta_forestale"
@@ -4498,7 +4498,7 @@ provincia = "Trento"
 modulo = "regioni.trentino_alto_adige"
 sostituisce = ["siti_bonifica"]
 valore_legale = "ufficiale (anagrafe con valenza indicativa: fa fede il procedimento presso Comune o APPA)"
-note = "Licenza: metadato «Siti oggetto di procedimento di bonifica» del GeoCatalogo PAT («CC0 1.0», 18/12/2026). Contano solo i procedimenti aperti (sito potenzialmente inquinato, sito inquinato: 122 su 307 il 18/12/2026); bonificati e non contaminati no (come la D14). Perimetri, non punti. Per le aree idonee «da verificare» (decisione del 30/11)."
+note = "Licenza: metadato «Siti oggetto di procedimento di bonifica» del GeoCatalogo PAT («CC0 1.0», 18/12/2026). Contano solo i procedimenti aperti (sito potenzialmente inquinato, sito inquinato: 122 su 307 il 18/12/2026); bonificati e non contaminati no. Perimetri, non punti. Per le aree idonee «da verificare»."
 
 [[strato]]
 id = "tn_reticolo_polizia_idraulica"
@@ -4614,7 +4614,7 @@ provincia = "Bolzano"
 modulo = "regioni.trentino_alto_adige"
 sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "ricognitivo (la rete INSPIRE non distingue le acque pubbliche: fa fede il catasto del demanio idrico)"
-note = "Licenza su data.civis.bz.it, dataset «INSPIRE - Rete idrografica (Hydrographic Network)» (CC0, 18/12/2026). Fascia dall'asse dei tratti; i nodi della rete si scartano. Le distanze e le deroghe le decide l'Agenzia per la Protezione civile (bacini montani): da verificare. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "Licenza su data.civis.bz.it, dataset «INSPIRE - Rete idrografica (Hydrographic Network)» (CC0, 18/12/2026). Fascia dall'asse dei tratti; i nodi della rete si scartano. Le distanze e le deroghe le decide l'Agenzia per la Protezione civile (bacini montani): da verificare. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 [[strato]]
 id = "bz_linee_at"
@@ -4660,7 +4660,7 @@ provincia = "Bolzano"
 modulo = "regioni.trentino_alto_adige"
 sostituisce = []
 valore_legale = "pianificatorio ricognitivo; DPA indicativa (la fascia vera la dà il gestore)"
-note = "Licenza come bz_linee_at. Fascia indicativa di 7 m come linee_elettriche_mt; le linee MT interrate dei piani (se segnate come linee) sono comprese: da verificare con il gestore."
+note = "Fascia indicativa di 7 m, come per le altre linee MT; le linee MT interrate dei piani (se segnate come linee) sono comprese: da verificare con il gestore."
 
 # ---- 18/12/2026, agente veneto-fvg ----
 # Veneto (regioni/veneto.py): geoserver dell'IDT regionale e dell'ARPAV; licenza letta nei metadati del catalogo IDT,
@@ -4781,7 +4781,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "ricognitivo; demanialità e distanza da confermare con il Genio civile o il Consorzio di bonifica"
 mostrabile = true
 modulo = "regioni.veneto"
-note = "Linea di mezzeria: la fascia di 10 m si misura dall'asse, non dal ciglio della sponda o dal piede dell'argine (misura indicativa, per difetto). Il grafo comprende anche scoli e fossi consortili: non tutti sono acque pubbliche. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "Linea di mezzeria: la fascia di 10 m si misura dall'asse, non dal ciglio della sponda o dal piede dell'argine (misura indicativa, per difetto). Il grafo comprende anche scoli e fossi consortili: non tutti sono acque pubbliche. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 [[strato]]
 id = "fvg_ppr_136"
@@ -4805,7 +4805,7 @@ sostituisce = ["paesaggio_136"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
 mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "Cavità naturali come punti. Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10744-cc-i11031: «Dato pubblico»; cavità naturali CC BY 4.0)."
+note = "Cavità naturali come punti. Licenza: IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10744-cc-i11031: «Dato pubblico»; cavità naturali CC BY 4.0)."
 
 [[strato]]
 id = "fvg_ppr_142_acque"
@@ -4829,7 +4829,7 @@ sostituisce = ["paesaggio_142_acque"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
 mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "Fasce già disegnate dal piano (non calcolate da EuGEnio). Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT «Dato pubblico»; solo la battigia marittima CC BY 4.0)."
+note = "Fasce già disegnate dal piano (non calcolate da EuGEnio). Licenza: IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT «Dato pubblico»; solo la battigia marittima CC BY 4.0)."
 
 [[strato]]
 id = "fvg_ppr_142_montagne"
@@ -4852,7 +4852,7 @@ sostituisce = ["paesaggio_142_montagne"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
 mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "I circhi glaciali sono linee (perimetro del circo). Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT «Dato pubblico»; ghiacciai anche CC BY 4.0)."
+note = "I circhi glaciali sono linee (perimetro del circo). Licenza: IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT «Dato pubblico»; ghiacciai anche CC BY 4.0)."
 
 [[strato]]
 id = "fvg_ppr_142_boschi"
@@ -4875,7 +4875,7 @@ sostituisce = ["paesaggio_142_boschi"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143); il bosco vale per lo stato dei luoghi"
 mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto. Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10716-cc-i11033: «Dato pubblico»)."
+note = "Il bosco vale per lo stato dei luoghi, non per la carta: da verificare sul posto. Licenza: IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10716-cc-i11033: «Dato pubblico»)."
 
 [[strato]]
 id = "fvg_ppr_142_umide"
@@ -4898,7 +4898,7 @@ sostituisce = ["paesaggio_142_umide"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143)"
 mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "Tre zone (Marano Lagunare – Foci dello Stella, Valle Cavanata, Foce dell'Isonzo). Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10717-cc-i11036: «Dato pubblico»)."
+note = "Tre zone (Marano Lagunare – Foci dello Stella, Valle Cavanata, Foce dell'Isonzo). Licenza: IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10717-cc-i11036: «Dato pubblico»)."
 
 [[strato]]
 id = "fvg_ppr_142_usi_civici"
@@ -4921,7 +4921,7 @@ sostituisce = ["paesaggio_142_usi_civici"]
 valore_legale = "ufficiale (piano paesaggistico vigente, art. 143); fa fede l'accertamento del commissario"
 mostrabile = true
 modulo = "regioni.friuli_venezia_giulia"
-note = "13.477 poligoni. L'assenza non prova che il terreno sia libero da usi civici. Licenza: decisione di Paolo del 18/12/2026, mostrabile come IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10720-cc-i11034: «Dato pubblico»)."
+note = "13.477 poligoni. L'assenza non prova che il terreno sia libero da usi civici. Licenza: IODL 2.0 (D.G.R. 2626/2014; nei metadati RNDT r_friuve:m10720-cc-i11034: «Dato pubblico»)."
 
 [[strato]]
 id = "fvg_ppr_142_archeo"
@@ -4968,7 +4968,7 @@ sostituisce = ["reticolo_polizia_idraulica"]
 valore_legale = "ricognitivo; demanialità e distanza da confermare con la Regione (Servizio difesa del suolo) o il Consorzio di bonifica"
 mostrabile = false
 modulo = "regioni.friuli_venezia_giulia"
-note = "Asse del corso d'acqua: la fascia di 10 m si misura dall'asse (misura indicativa, per difetto). Comprende canali di scolo consortili. Solo elaborazioni (licenza non dichiarata). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "Asse del corso d'acqua: la fascia di 10 m si misura dall'asse (misura indicativa, per difetto). Comprende canali di scolo consortili. Solo elaborazioni (licenza non dichiarata). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 # ---- 18/12/2026, agente centro ----
 # Toscana (PIT con valenza di piano paesaggistico, vincolo idrogeologico), Marche (reticolo idrografico), Lazio (PTPR,
@@ -5020,7 +5020,7 @@ sostituisce = ["paesaggio_142_acque"]
 mostrabile = true
 modulo = "regioni.toscana"
 valore_legale = "ricognitivo (cartografia del piano paesaggistico vigente; fanno fede l'art. 142 e l'Allegato L)"
-note = "Fasce già disegnate dal PIT (300 m costa e laghi, 150 m fiumi dell'Allegato L). Licenza come tos_pit_136."
+note = "Fasce già disegnate dal PIT (300 m costa e laghi, 150 m fiumi dell'Allegato L). Licenza CC BY-SA 4.0."
 
 [[strato]]
 id = "tos_pit_142_montagne"
@@ -5154,7 +5154,7 @@ regione = "Marche"
 mostrabile = true
 modulo = "regioni.marche"
 valore_legale = "tecnico (tracciato della carta tecnica regionale, non elenco delle acque pubbliche)"
-note = "Licenza CC BY 4.0 dichiarata nella pagina del repertorio (https://www.regione.marche.it/Regione-Utile/Ambiente/Cartografia-e-informazioni-territoriali/Repertorio). 99.533 tratti naturali e 2.201 canali (EPSG:7792). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026)."
+note = "Licenza CC BY 4.0 dichiarata nella pagina del repertorio (https://www.regione.marche.it/Regione-Utile/Ambiente/Cartografia-e-informazioni-territoriali/Repertorio). 99.533 tratti naturali e 2.201 canali (EPSG:7792). Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture."
 
 [[strato]]
 id = "lzo_ptpr_136"
@@ -5176,7 +5176,7 @@ sostituisce = ["paesaggio_136"]
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ufficiale (vigente): Tavola B del piano paesaggistico approvato"
-note = "Licenza letta nell'API GeoNode (/api/v2/datasets?filter{alternate}=geonode:ex_1497_ab): licenza non dichiarata, vincolo d'uso «nominare la fonte». Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Licenza letta nell'API GeoNode (/api/v2/datasets?filter{alternate}=geonode:ex_1497_ab): licenza non dichiarata, vincolo d'uso «nominare la fonte». Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_acque"
@@ -5198,7 +5198,7 @@ sostituisce = ["paesaggio_142_acque"]
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (Tavola B del piano paesaggistico vigente; fanno fede l'art. 142 e gli elenchi delle acque pubbliche)"
-note = "Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_montagne"
@@ -5220,7 +5220,7 @@ sostituisce = ["paesaggio_142_montagne"]
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (Tavola B del piano paesaggistico vigente)"
-note = "Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_boschi"
@@ -5242,7 +5242,7 @@ sostituisce = ["paesaggio_142_boschi"]
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (il bosco vale per lo stato dei luoghi)"
-note = "Lettura prudente «esclude» come lo strato nazionale. Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Lettura prudente «esclude» come lo strato nazionale. Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_usi_civici"
@@ -5264,7 +5264,7 @@ sostituisce = ["paesaggio_142_usi_civici"]
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (solo gli usi civici accertati: l'assenza non prova che il terreno ne sia libero)"
-note = "Carta incompleta come quella nazionale: serve il certificato del Comune o del Commissario per gli usi civici. Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Carta incompleta come quella nazionale: serve il certificato del Comune o del Commissario per gli usi civici. Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_umide"
@@ -5286,7 +5286,7 @@ sostituisce = ["paesaggio_142_umide"]
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (Tavola B del piano paesaggistico vigente)"
-note = "Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_142_archeo"
@@ -5308,7 +5308,7 @@ sostituisce = ["paesaggio_142_archeo"]
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ufficiale (vigente): Tavola B del piano paesaggistico approvato"
-note = "Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_ptpr_134c"
@@ -5329,7 +5329,7 @@ regione = "Lazio"
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ufficiale (vigente): Tavola B del piano paesaggistico approvato"
-note = "Nessuno strato nazionale corrispondente (non sostituisce): beni paesaggistici individuati dal solo PTPR. Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Nessuno strato nazionale corrispondente (non sostituisce): beni paesaggistici individuati dal solo PTPR. Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_acque_pubbliche"
@@ -5351,7 +5351,7 @@ regione = "Lazio"
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "ricognitivo (tracciati delle acque iscritte negli elenchi, Tavola B del piano paesaggistico)"
-note = "Solo le acque iscritte negli elenchi (i fossi minori non ci sono: il nazionale da OpenStreetMap ne ha di più). Coordinate chieste in EPSG:25833: in EPSG:4326 il GeoServer arrotonda a ~10 m. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture (decisione di Paolo del 18/12/2026). Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Solo le acque iscritte negli elenchi (i fossi minori non ci sono: il nazionale da OpenStreetMap ne ha di più). Coordinate chieste in EPSG:25833: in EPSG:4326 il GeoServer arrotonda a ~10 m. Fascia misurata dall'asse del corso d'acqua, non dalla sponda o dal confine demaniale: da verificare con il gestore (Genio civile, Consorzio di bonifica). Esclude per legge in tutte e due le letture. Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 [[strato]]
 id = "lzo_dbgt_elettrodotti"
@@ -5373,7 +5373,7 @@ regione = "Lazio"
 mostrabile = true
 modulo = "regioni.lazio"
 valore_legale = "tecnico (carta tecnica, senza tensione né gestore)"
-note = "Si aggiunge agli strati nazionali delle linee AT/MT (OpenStreetMap), non li sostituisce: qui ci sono anche le linee di bassa tensione e manca la tensione. Mostrabile con l'attribuzione (decisione di Paolo del 18/12/2026): GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
+note = "Si aggiunge agli strati nazionali delle linee AT/MT (OpenStreetMap), non li sostituisce: qui ci sono anche le linee di bassa tensione e manca la tensione. Mostrato con l'attribuzione: GeoNode non nomina una licenza («not_specified») ma dichiara come unico vincolo d'uso di nominare la fonte."
 
 
 # ---- 18/12/2026, agente decisioni ----
@@ -5404,7 +5404,7 @@ mostrabile = true
 modulo = "strati_infrastrutture_igm"
 fonte_ufficiale = true
 valore_legale = "ricognitivo (classifica del DBSN; fascia dall'asse della strada, non dal confine stradale)"
-note = "Fasce del D.P.R. 495/1992 art. 26 c. 2 per tipo: 60 m autostrade (tipo A, con raccordi, svincoli e aree autostradali), 40 m extraurbane principali (tipo B), 30 m extraurbane secondarie (tipo C). Misurate dall'asse del tratto del DBSN: la legge le misura dal confine stradale, quindi qui sono per difetto. Il perimetro dei centri abitati (delibera comunale, art. 4 del Codice), dove le fasce sono minori o assenti, non è un dato aperto: dentro il centro abitato l'esito va ridimensionato con il Comune. «Condiziona» in tutta Italia per decisione (decisione di Paolo del 18/12/2026; minimo di legge «condiziona»): nella fascia i moduli e le recinzioni vanno concordati con l'ente proprietario. In Emilia-Romagna prevale er_dbtr_strade (DBTR, esclude per decisione). Nessun archivio proprio: legge igm_autostrade e igm_strade_principali."
+note = "Fasce del D.P.R. 495/1992 art. 26 c. 2 per tipo: 60 m autostrade (tipo A, con raccordi, svincoli e aree autostradali), 40 m extraurbane principali (tipo B), 30 m extraurbane secondarie (tipo C). Misurate dall'asse del tratto del DBSN: la legge le misura dal confine stradale, quindi qui sono per difetto. Il perimetro dei centri abitati (delibera comunale, art. 4 del Codice), dove le fasce sono minori o assenti, non è un dato aperto: dentro il centro abitato l'esito va ridimensionato con il Comune. «Condiziona» in tutta Italia per scelta di EuGEnio (minimo di legge «condiziona»): nella fascia i moduli e le recinzioni vanno concordati con l'ente proprietario. In Emilia-Romagna prevalgono le strade della Regione (DBTR, esclude per scelta di EuGEnio)."
 
 [[strato]]
 id = "sic_ppr_livello_3"
@@ -5428,4 +5428,4 @@ sostituisce = []
 mostrabile = true
 modulo = "regioni.sicilia"
 valore_legale = "piani paesaggistici d'ambito: approvati (Agrigento, Caltanissetta, Ragusa, Siracusa, Trapani), adottati in salvaguardia (Catania, Messina ambito 9), in concertazione (Egadi, Pelagie: ricognizione)"
-note = "Decisione di Paolo del 18/12/2026: nei piani paesaggistici d'ambito le aree con livello di tutela 3 escludono di regola gli impianti a terra, quindi «esclude» per legge in tutte e due le letture. Nessun archivio proprio: legge l'archivio sic_ppr_regimi_normativi (elementi di tipo «livello di tutela 3»), che si costruisce come prima. Le eccezioni del singolo paesaggio locale vanno lette nell'articolo delle norme del piano d'ambito. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."
+note = "Nei piani paesaggistici d'ambito le aree con livello di tutela 3 escludono di regola gli impianti a terra, quindi «esclude» per legge in tutte e due le letture. Le eccezioni del singolo paesaggio locale vanno lette nell'articolo delle norme del piano d'ambito. Licenza letta il 18/12/2026 sulla pagina «Licenza d'uso» del SITR (https://www.sitr.regione.sicilia.it/licenza-duso/): dati rilasciati con CC BY 4.0."

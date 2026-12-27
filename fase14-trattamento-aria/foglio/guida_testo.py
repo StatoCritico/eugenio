@@ -117,12 +117,12 @@ GUIDA = [
 ("P", "Le iterazioni sono scritte come colonne successive nel foglio «Calcoli» (nessuna macro, nessun calcolo iterativo, nessun riferimento circolare). "
       "Le formule sono le stesse della libreria psychrolib (ASHRAE 2017, unità SI)."),
 
-("P", "Il diagramma T–x del foglio «psicro» ha la grafica del diagramma originale (psicro_finale.xls): fondo bianco, griglia nera (continua ogni 5, tratteggiata ogni 1), "
+("P", "Il diagramma T–x del foglio «psicro» ha fondo bianco, griglia nera (continua ogni 5, tratteggiata ogni 1), "
       "curve nere – saturazione spessa, umidità relativa 10…90 %, isoentalpiche in kcal/kg continue (0…30) che finiscono sull'asse obliquo delle entalpie, isoentalpiche in kJ/kg tratteggiate (10…95) "
       "nella fascia tra le due rette d'asse, isocore 0,78…0,95 m³/kg a trattini –, etichette dell'asse x a destra, ESTATE in rosso e INVERNO in blu. "
       "Il goniometro ha due semicerchi centrati nel punto ⊗ (0 °C; 30 g/kg): sul semicerchio interno (raggio 7, rombi) le direzioni del fattore termico R = 1; 0,9; … 0; −0,1 … −1000 e 1000 … 1,2; "
       "su quello esterno (raggio 9, quadrati) le direzioni del rapporto Δh/Δx = 100; 20; 10 … −10 kJ/g, fino a ∞ a destra. I due segmenti spessi dal centro sono le direzioni A → I di progetto (rosso estate, blu inverno): "
-      "una trasformazione con lo stesso R è parallela al segmento. Le scritte sono quelle dell'originale e nelle stesse posizioni: valori delle isoentalpiche in kcal e in kJ, «h[kcal]» e «h[kJ]», volumi 0,8…0,95 in basso e a destra, umidità relativa 10…90 %, R e Δh/Δx sul goniometro, «x(g/Kg)» e «T (C°)»; quelle del volume e dell'umidità relativa si spostano con la curva quando la pressione del comune è diversa da 101325 Pa. Unica differenza voluta: l'unità della scala Δh/Δx è scritta «kJ/g» (nell'originale «kcal/kgh2o», ma i valori sono in kJ per grammo d'acqua). Le curve e le scritte sono calcolate con le formule di questo foglio e la pressione di calcolo (le tabelle sono nel foglio «Calcoli»)."),
+      "una trasformazione con lo stesso R è parallela al segmento. Le scritte sono: valori delle isoentalpiche in kcal e in kJ, «h[kcal]» e «h[kJ]», volumi 0,8…0,95 in basso e a destra, umidità relativa 10…90 %, R e Δh/Δx sul goniometro, «x(g/Kg)» e «T (C°)»; quelle del volume e dell'umidità relativa si spostano con la curva quando la pressione del comune è diversa da 101325 Pa. La scala Δh/Δx è in kJ per grammo d'acqua («kJ/g»). Le curve e le scritte sono calcolate con le formule di questo foglio e la pressione di calcolo (le tabelle sono nel foglio «Calcoli»)."),
 ("H", "9. Il diagramma di Mollier (foglio «Mollier»)"),
 ("P", "Il foglio «Mollier» mostra le STESSE trasformazioni del foglio «psicro» nel diagramma h–x di Mollier (forma usata nei testi europei e italiani). "
       "Gli stati sono gli stessi del foglio UTA: si cambia solo il sistema di coordinate, nessun calcolo è duplicato."),
@@ -139,7 +139,7 @@ GUIDA = [
 ("P", "Scala di bordo Δh/Δx: al posto del goniometro, sul bordo del grafico ci sono tacche con i valori del rapporto q = Δh/Δx [kJ/kg]. "
       "La direzione di una trasformazione con rapporto q è parallela alla retta che congiunge il POLO (punto x = 0, Y = 20 sull'asse sinistro) con la tacca q. "
       "q = 2501 è orizzontale, q = 0 è parallela alle isoentalpiche, q → ±∞ è verticale. "
-      "I due raggi tratteggiati (rosso = estate, blu = inverno, come nel diagramma originale) partono dal polo con il rapporto Δh/Δx della retta ambiente A → I; la loro etichetta riporta anche il fattore termico R "
+      "I due raggi tratteggiati (rosso = estate, blu = inverno) partono dal polo con il rapporto Δh/Δx della retta ambiente A → I; la loro etichetta riporta anche il fattore termico R "
       "(R ≈ 1 − 2501/q). Si mostra q sulla scala e R nell'etichetta dei raggi perché un secondo goniometro in R, nel sistema obliquo, sarebbe meno leggibile."),
 ("H", "10. Valori tipici di progetto"),
 ("P", "• Esterno estate: Milano 32 °C / 50 %, Roma 33 °C / 45 %, Napoli 33 °C / 50 %, Palermo 34 °C / 50 %.\n"
@@ -158,43 +158,15 @@ GUIDA = [
       "• Batteria fredda con retta ingresso–ADP nel piano T–x (modello del fattore di bypass); l'entalpia della condensa è trascurata.\n"
       "• Umidificazione adiabatica a entalpia costante (differisce di meno di 0,1 K dalla trasformazione a bulbo umido costante).\n"
       "• Vicino a 0 °C l'equazione ASHRAE del bulbo umido ha una piccola discontinuità: la T di bulbo umido può differire di qualche decimo di grado da altri programmi in quella zona.\n"
-      "• Il goniometro (foglio «psicro») è disegnato nelle unità del grafico (semicerchi di raggio 7 e 9 in °C e in g/kg, centro in T = 0 °C, x = 30 g/kg), come nell'originale: le direzioni sono esatte con qualunque dimensione del grafico.\n"
+      "• Il goniometro (foglio «psicro») è disegnato nelle unità del grafico (semicerchi di raggio 7 e 9 in °C e in g/kg, centro in T = 0 °C, x = 30 g/kg): le direzioni sono esatte con qualunque dimensione del grafico.\n"
       "• La stima stagionale è solo indicativa (vedi nota sotto la tabella)."),
 
-("H", "12. Correzioni rispetto al file originale (psicro.xls)"),
-("P", "1. Potenza sensibile: la formula usava ΔT·cp·V/ρ con V in m³/h (unità errate; es. 1000 m³/h e ΔT = −2 K davano −1659 «W» invece di circa −675 W). Ora ṁ = V/(3600·v) [kg/s] e Q = ṁ·Δh [kW].\n"
-      "2. La potenza latente non veniva mai calcolata e la formula inversa (T da potenza) era sbagliata: ora Q_lat = ṁ·Δx·2501 e le trasformazioni accettano la potenza come parametro alternativo.\n"
-      "3. L'umidificazione adiabatica teneva costante la T (28 °C) con x fisso a 24 g/kg: ora avviene a entalpia costante (da 28 °C / 14,1 g/kg si arriva a ≈ 21,9 °C a saturazione).\n"
-      "4. Serie del grafico «ser a» con intervalli X (5 celle) e Y (4 celle) disallineati e linee smussate: ora ogni serie ha X e Y della stessa lunghezza, linee rettilinee e marcatori.\n"
-      "5. SCEGLI con 5 opzioni per 7 tipi di trasformazione (errori per «umid isot» e «miscela»); la miscela non era implementata e la portata di ricircolo non era usata: ora 11 tipi, tutti implementati, miscela con portate.\n"
-      "6. La sezione estiva conteneva solo numeri scritti a mano: ora è interamente calcolata.\n"
-      "7. Pressione fissa 101300 Pa indipendente dall'altitudine: ora p dipende dall'altitudine (con possibilità di imporla).\n"
-      "8. Formula delle curve di UR con un termine spurio φ/Ps al denominatore: corretta (x = 0,621945·φ·psat/(p − φ·psat)).\n"
-      "9. INDIRETTO(\"r[-1]c\";0) (volatile, notazione R1C1): sostituito da riferimenti normali.\n"
-      "10. ρ = 1,21 e cp = 1,004 fissi: ora ρ = (1+x)/v e ṁ = V/v dallo stato reale, cp = 1,006 + 1,86·x.\n"
-      "11. Colonne BF / EffU / Dispersioni termiche presenti ma inutilizzate: ora il fattore di bypass, le efficienze e le dispersioni entrano nei calcoli.\n"
-      "Inoltre: pressione di saturazione Magnus sostituita con Hyland–Wexler (ASHRAE), aggiunte T di rugiada e di bulbo umido, punto di immissione dai carichi, verifiche e avvisi, note sulle celle, stima stagionale."),
-
-("H", "13. Stampa"),
+("H", "12. Stampa"),
 ("P", "Tutti i fogli sono impostati per carta A4, con intestazione (nome del file e del foglio) e piè di pagina «Pagina n di N».\n"
       "• «UTA»: A4 orizzontale, 2 pagine (pagina 1 = dati generali + ESTATE con riepilogo; pagina 2 = INVERNO + stima stagionale), scala fissa 55 %. "
       "Si usa una scala fissa invece di «Adatta a 1 pagina di larghezza» perché con «Adatta a» Excel ignora le interruzioni di pagina manuali. "
       "La copia ridotta del diagramma (a destra delle tabelle) NON si stampa: per la stampa usare i fogli «psicro» e «Mollier». Per testi più grandi si può scegliere A3 (scala circa 75 %).\n"
-      "• «psicro» e «Mollier»: carta A3 orizzontale, come il diagramma originale: pagina 1 = il diagramma grande (35,2 × 23,2 cm); pagina 2 = legenda e tabella dei punti.\n"
+      "• «psicro» e «Mollier»: carta A3 orizzontale: pagina 1 = il diagramma grande (35,2 × 23,2 cm); pagina 2 = legenda e tabella dei punti.\n"
       "• «Guida»: A4 verticale, larghezza adattata alla pagina.\n"
       "• «Calcoli»: una pagina A4 orizzontale con costanti, prime colonne del motore degli stati e grandezze di stagione (le colonne di iterazione non si stampano). «Liste» è nascosto."),
-("H", "14. Registro delle modifiche"),
-("P", "v2.3 (19/11/2026) – Fogli «psicro» e «Mollier» con la grafica del diagramma originale (richiesta dell'autore): fondo bianco e griglia nera, curve nere, assi senza titolo con i numeri dell'asse verticale a destra, "
-      "ESTATE rossa e INVERNO blu spesse 3 pt, carta A3 orizzontale con il diagramma grande in una pagina e legenda nella seconda; nel diagramma T–x tornano le famiglie di curve dell'originale "
-      "(isoentalpiche in kcal/kg e in kJ/kg con l'asse obliquo delle entalpie, isocore 0,78…0,95) e il goniometro a due semicerchi con il centro ⊗ e il segno ∞. "
-      "Le trasformazioni restano rettilinee (l'originale le smussava e la curva passava oltre la saturazione). Tutte le scritte dell'originale nelle stesse posizioni, anche nel Mollier (portate nelle sue coordinate), dove le famiglie di curve sono le stesse del T–x. La copia ridotta del diagramma nel foglio UTA resta a colori (estate blu, inverno rosso, come le tabelle). "
-      "Nessuna cella di UTA cambia; il foglio «Calcoli» ha in fondo le tabelle delle nuove curve."),
-("P", "v2.2 (16/11/2026) – Citazione obbligatoria della licenza CC BY 4.0 «Fonte: EuGEnio – eugenio.statocritico.it» in cima a ogni foglio, sotto ogni grafico e nel piè di pagina di ogni pagina stampata: chi usa il foglio o ne riporta grafici e valori deve mantenerla."),
-("P", "v2.1 (14/11/2026) – Nuovo foglio «Mollier» (diagramma h–x con isoterme, UR, entalpia, volume specifico, scala di bordo Δh/Δx con R, stesse trasformazioni del diagramma T–x); "
-      "foglio «Diagramma» rinominato «psicro»; colori delle stagioni invertiti (ESTATE azzurro/blu, INVERNO rosso) in tabelle e grafici, spezzate più spesse; "
-      "impostazioni di stampa A4 per tutti i fogli; testi dei parametri abbreviati; guida aggiornata (§9 Mollier, §13 Stampa)."),
-("P", "v2.0 (13/11/2026) – Ricostruzione completa: foglio «UTA» con dati generali, sezioni estate/inverno, sequenze di 6 trasformazioni con preset e logica AUTO, riepiloghi e stima stagionale; "
-      "nuovo diagramma psicrometrico (saturazione, UR 10–90 %, entalpia in kJ/kg, volume specifico, rette ambiente, goniometro del fattore termico, trasformazioni estate/inverno); "
-      "proprietà ASHRAE 2017 con iterazioni senza macro; correzione dei punti elencati al §11; guida.\n"
-      "v1.x – File originale psicro.xls (diagramma in kcal e kJ, tabella «trasf» con 4 trasformazioni per stagione)."),
 ]

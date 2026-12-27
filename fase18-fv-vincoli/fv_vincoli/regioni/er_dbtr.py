@@ -365,7 +365,7 @@ def valuta(terreno, ctx: dict, strati: list[dict]) -> list[dict]:
             if s["id"] == "er_dbtr_strade" and any(x.get("tipo") == "classifica non assegnata" for x in e.get("elementi") or []):
                 m = f"{fascia_ignota(ctx):g}".replace(".", ",")
                 e["nota"] += (f" Strade senza classifica: fascia di {m} m (parametro dell'utente, predefinito 20 m come "
-                              "le strade di tipo F; decisione di Paolo, 02/12/2026, D13).")
+                              "le strade di tipo F).")
             return e
         except Exception as ex:   # noqa: BLE001
             log.warning("DBTR %s: %s", s["id"], ex)

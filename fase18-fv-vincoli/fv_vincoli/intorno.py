@@ -135,7 +135,7 @@ def da_cumulo_d(r: dict, fasce: list[float], strati: list[dict] | None = None, d
     dati = Path(dati or "")
     out = {"disponibile": bool(r.get("disponibile")), "fasce_km": r.get("fasce_km") or fasce, "raggio_km": max(fasce),
            "fasce": [], "archivi": [], "doppioni": None, "piu_vicino_m": None, "fonti": [], "nota": r.get("nota") or "",
-           "nota_nc": "", "calcolo": "cumulo.cumulo (agente D)", "metodo": r.get("metodo") or "",
+           "nota_nc": "", "calcolo": "cumulo degli impianti esistenti", "metodo": r.get("metodo") or "",
            "licenza": r.get("licenza") or "", "indici": r.get("indici") or {}, "progetti_iter": r.get("progetti_iter")}
     for f in r.get("fasce") or []:
         o, t, tot = f.get("osm") or {}, f.get("tzsam_solo") or {}, f.get("totale") or {}

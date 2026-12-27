@@ -495,8 +495,7 @@ def _motivo_non_scaricabile(utile_g, riservata: bool, stima: float) -> str:
     if utile_g is None or utile_g.is_empty:
         return "non resta area utile"
     if riservata:
-        return ("la tagliano strati con licenza chiusa o non dichiarata: se ne danno solo le superfici, non la geometria "
-                "(decisione V3)")
+        return ("la tagliano strati con licenza chiusa o non dichiarata: se ne danno solo le superfici, non la geometria")
     if stima:
         return "alcune parti escluse sono note solo come superficie (stima): la geometria non sarebbe esatta"
     return ""

@@ -84,7 +84,7 @@
       energia_mwh: p * 4.1, ore_equivalenti: 4100, regime: { derivazione: "piccola", titolo: p < 100 ? "attività libera" : "PAS", fer_x: p <= 1000 ? "accesso diretto" : "asta" },
       controlli: [{ id: "H1", esito: "ok", motivo: "salto sufficiente", fonte: "DTM (prova)" },
         { id: "H4", esito: classe === "idonea speditiva" ? "ok" : "segnala", motivo: "corpo idrico in stato buono: ERA «repulsione» (prova)", fonte: "PdG 2021 (prova)" },
-        { id: "H6", esito: classe === "non idonea" ? "esclude" : "ok", motivo: classe === "non idonea" ? "zona A di un parco (prova)" : "nessun vincolo", fonte: "fase 18 (prova)" },
+        { id: "H6", esito: classe === "non idonea" ? "esclude" : "ok", motivo: classe === "non idonea" ? "zona A di un parco (prova)" : "nessun vincolo", fonte: "archivi dei vincoli (prova)" },
         { id: "H10", esito: "segnala", motivo: "cabina primaria CP DI PROVA a 6,2 km; saturazione gialla", fonte: "prova" }],
       classe, punteggio: 100 - i * 6, rete: { nome: "CP DI PROVA", codice_cp: "DP000", area_gse: "AC000PROVA", distanza_m: 6200, livello: "GIALLO", inversione: null, lon: c[0] + 0.04, lat: c[1] + 0.03 } };
   }

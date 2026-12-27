@@ -355,7 +355,7 @@ def progetti_iter(t3035, ctx: dict, raggio_km: float) -> dict | None:
             "data": info.get("edizione", ""),
             "nota": "progetti in iter di connessione alla rete (non autorizzazioni), per comune: la potenza di ogni comune "
                     "è ripartita per la quota della sua superficie dentro il cerchio; totali lordi per stato dell'iter, "
-                    "senza pesi (decisione di Paolo, 02/12/2026, D1)"}
+                    "senza pesi"}
 
 
 def valuta(terreno, ctx: dict) -> list[dict]:

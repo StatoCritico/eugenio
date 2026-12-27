@@ -212,7 +212,7 @@
           potenza_kwp: Math.round(u / 10000 / HA[sc] * 1000 * 10) / 10, ha_mwp: HA[sc], motivi: ["Rete Natura 2000 (prova)"],
           geometria: l === "norma" ? gs[0] : null, geometria_riservata: l === "prudente",
           tagliata_da: [{ strato: "prova_natura2000", nome: "Rete Natura 2000 (prova)", licenza: "CC BY 4.0", attribuzione: "DATI SINTETICI DI PROVA", mostrabile: true }],
-          motivo_non_scaricabile: l === "prudente" ? "la tagliano strati con licenza chiusa o non dichiarata: se ne danno solo le superfici, non la geometria (decisione V3)" : "", pezzo_min_m2: b.pezzo_min_m2 === null || b.pezzo_min_m2 === undefined ? Math.max(2000, Math.round(0.2 * kwp / 1000 * HA[sc] * 10000)) : +b.pezzo_min_m2,
+          motivo_non_scaricabile: l === "prudente" ? "la tagliano strati con licenza chiusa o non dichiarata: se ne danno solo le superfici, non la geometria" : "", pezzo_min_m2: b.pezzo_min_m2 === null || b.pezzo_min_m2 === undefined ? Math.max(2000, Math.round(0.2 * kwp / 1000 * HA[sc] * 10000)) : +b.pezzo_min_m2,
           esclusa_geometria: ((g) => { const r = g.coordinates[0], o = Math.min(...r.map((p) => p[0])), e = Math.max(...r.map((p) => p[0])), s_ = Math.min(...r.map((p) => p[1])), n = Math.max(...r.map((p) => p[1])), x = o + (e - o) * (l === "norma" ? 0.18 : 0.36);
             return { type: "Polygon", coordinates: [[[o, s_], [x, s_], [x, n], [o, n], [o, s_]]] }; })(gs[0].type === "Polygon" ? gs[0] : { coordinates: gs[0].coordinates[0] }) };
       }
@@ -315,7 +315,7 @@
             atti: [{ id: "prova_lr", estremi: "L.R. di prova 01/01/2026 n. 1 (BUR di prova)", oggetto: "Legge di prova", stato: "in vigore", entrata_in_vigore: "02/01/2026", url: "https://www.example.org/", verificato: "prova", scadenza: { data: "01/03/2026", cosa: "scadenza di prova", fonte: "prova" }, altre_scadenze: [] }],
             nazionali: [{ id: "prova_naz", estremi: "D.Lgs. di prova", oggetto: "", stato: "in vigore", url: "", verificato: "da confermare", scadenza: { data: "", cosa: "", fonte: "" }, altre_scadenze: [] }] } },
         verifiche: { titolo: "Allegato 2 – Verifiche non fatte automaticamente", voci: VERIFICHE.map((x) => ({ categoria: "dati_non_aperti", categoria_nome: "Controlli senza dati aperti", voce: x.voce, motivo: x.come, chi: x.chi })) },
-        licenze: { titolo: "Allegato 3 – Nota sulle licenze", licenza: "CC BY-SA 4.0", asterisco: true, testo_licenza: "licenza di prova", aggregati: [{ nome: "Elaborazione su dati Terna (prova)", licenza: "dati Terna: solo elaborazioni", motivo: "decisione del 20/11/2026 (prova)" }], non_mostrati: [], note: [] },
+        licenze: { titolo: "Allegato 3 – Nota sulle licenze", licenza: "CC BY-SA 4.0", asterisco: true, testo_licenza: "licenza di prova", aggregati: [{ nome: "Elaborazione su dati Terna (prova)", licenza: "dati Terna: solo elaborazioni", motivo: "solo numeri elaborati (prova)" }], non_mostrati: [], note: [] },
         // 10/12/2026: Allegato 4 – Registro dei rischi (prova)
         rischi: ((rr) => ({ titolo: "Allegato 4 – Registro dei rischi", introduzione: "Registro dei rischi (prova).", lettura, righe: rr, letture: { norma: rr, prudente: rr } }))([
           { strato: "prova_natura2000", rischio: "Rete Natura 2000 (prova): copre il 18 % del terreno – ZSC di prova", fonte: "Rete Natura 2000 (prova) – prova (CC BY 4.0)", norma: "Dir. 92/43/CEE", effetto: "esclude", effetto_testo: "esclude",

@@ -1738,7 +1738,7 @@ def build_mollier(width_cm, height_cm):
 # 0,78…0,95 m³/kg (fino a saturazione + 2), goniometro a due semicerchi centrati in (0; 30):
 # raggio 7 = fattore termico R (rombi), raggio 9 = rapporto Δh/Δx in kJ/g (quadrati).
 OG = wc.max_row + 3
-put(wc, f"B{OG}", "Diagramma T–x nello stile dell'originale (psicro_finale.xls): famiglie di curve", F_B, FILL_GREY)
+put(wc, f"B{OG}", "Diagramma T–x: famiglie di curve", F_B, FILL_GREY)
 OG_T0 = OG + 3                     # prima riga dei dati (T = −10 °C)
 OG_NT = 61                         # T = −10…50 °C
 OG_T1 = OG_T0 + OG_NT - 1
@@ -1781,7 +1781,7 @@ for i in range(OG_NT):
 
 # goniometro
 OGG = OG_T1 + 3
-put(wc, f"B{OGG}", "Goniometro dell'originale: centro (0; 30), raggio 7 = R, raggio 9 = Δh/Δx [kJ/g]", F_B, FILL_GREY)
+put(wc, f"B{OGG}", "Goniometro: centro (0; 30), raggio 7 = R, raggio 9 = Δh/Δx [kJ/g]", F_B, FILL_GREY)
 wc[f"C{OGG + 1}"] = "R"
 wc[f"D{OGG + 1}"] = "dx/dT"
 wc[f"E{OGG + 1}"] = "T"
@@ -1893,7 +1893,7 @@ ETI += [(t, x, txt, "gon") for t, x, txt in [
 ETI += [(t, x, txt, "testo") for t, x, txt in [
     (49, 30, "x(g/Kg)"), (-6.2, 13.5, "h[kJ]"), (8, 11, "h[kcal]"), (46.5, 0, "T (C°)")]]
 ETI0 = GC + 12
-put(wc, f"B{ETI0 - 2}", "Etichette del diagramma (posizioni dell'originale; volume e UR spostati con la pressione)",
+put(wc, f"B{ETI0 - 2}", "Etichette del diagramma (volume e UR spostati con la pressione)",
     F_B, FILL_GREY)
 for j, t in enumerate(["T", "x", "testo", "gruppo", "Mollier X", "Mollier Y"]):
     wc[f"{L(3 + j)}{ETI0 - 1}"] = t
@@ -2322,6 +2322,7 @@ wl.sheet_state = "hidden"
 wb.calculation.fullCalcOnLoad = True
 wb.active = 0
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
+wb.properties.creator = "EuGEnio – eugenio.statocritico.it"
 wb.save(OUT)
 print("salvato", OUT)
 

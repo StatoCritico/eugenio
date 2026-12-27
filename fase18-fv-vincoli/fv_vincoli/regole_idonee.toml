@@ -212,7 +212,7 @@ ignota_blocca = false
 stato = "vigente"
 fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2006-04-03;152~art242!vig=2026-11-30"
 verificata = "2026-11-30"
-nota = "Decisione del 30/11/2026 (21:31): «da verificare», mai «idonea» né «non idonea». Un dato mancante non blocca (anagrafi solo per alcune regioni: oggi Puglia); dentro un SIN certo vale il SIN."
+nota = "Scelta di EuGEnio: «da verificare», mai «idonea» né «non idonea». Un dato mancante non blocca (anagrafi solo per alcune regioni: oggi Puglia); dentro un SIN certo vale il SIN."
 
 [[regola]]
 id = "naz_c_cave"
@@ -304,7 +304,7 @@ condizione = { ruolo = "natura2000", dentro = true }
 stato = "vigente"
 fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art7!vig=2026-11-30"
 verificata = "2026-11-30"
-nota = "Scelta prudente del progetto (decisione del 24/11/2026 per la pagina CER): la legge statale non elenca più aree non idonee; nei siti Natura 2000 non c'è attività libera (art. 7 c. 2), serve la valutazione d'incidenza e le Regioni devono salvaguardarli. La non idoneità non è un divieto (Corte cost. 156/2026)."
+nota = "Scelta prudente di EuGEnio: la legge statale non elenca più aree non idonee; nei siti Natura 2000 non c'è attività libera (art. 7 c. 2), serve la valutazione d'incidenza e le Regioni devono salvaguardarli. La non idoneità non è un divieto (Corte cost. 156/2026)."
 
 [[regola]]
 id = "prog_aree_protette"
@@ -316,7 +316,7 @@ condizione = { ruolo = "aree_protette", dentro = true }
 stato = "vigente"
 fonte = "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art7!vig=2026-11-30"
 verificata = "2026-11-30"
-nota = "Scelta prudente del progetto (decisione del 24/11/2026; le zone D e le aree contigue, solo segnalate in quella decisione, vanno tenute in uno strato a parte): nelle aree protette non c'è attività libera (art. 7 c. 2) e valgono le norme del piano del parco. La non idoneità non è un divieto (Corte cost. 156/2026)."
+nota = "Scelta prudente di EuGEnio: nelle aree protette non c'è attività libera (art. 7 c. 2) e valgono le norme del piano del parco. La non idoneità non è un divieto (Corte cost. 156/2026)."
 
 [[regola]]
 id = "naz_unesco"
@@ -467,7 +467,7 @@ id = "er_dal125_pregio"
 codice = "DAL Emilia-Romagna 125/2023 (colture di pregio), art. 21 L.R. 5/2026"
 ambito = "Emilia-Romagna"
 tipo = "informa"
-testo = "Restano le previsioni della DAL 125/2023 sulle colture di pregio: il progetto applica per prudenza l'occupazione massima del 10 % del terreno con colture certificate (decisione del 24/11/2026)."
+testo = "Restano le previsioni della DAL 125/2023 sulle colture di pregio: EuGEnio applica per prudenza l'occupazione massima del 10 % del terreno con colture certificate."
 condizione = {}
 quando = { agricolo = true }
 stato = "incerta"
@@ -1045,7 +1045,7 @@ condizione = { strato = "lig_aree_crisi_industriale", dentro = true }
 stato = "incerta"
 fonte = "https://www.rinnovabili.it/wp-content/uploads/2026/10/Aree-Idonee-Liguiria-Versione-Promulgata.doc.pdf"
 verificata = "2026-12-18"
-nota = "Testo promulgato letto su una copia pubblicata da una fonte secondaria (BURL n. 11 del 07/10/2026 da leggere). Perimetri della cartografia regionale (mappa 2727): l'area di crisi può coincidere con interi territori comunali; nelle zone agricole resta il divieto del FV a terra dell'art. 11-bis c. 2. Perimetro per comune intero: verificare la delimitazione nel decreto MIMIT dell'area di crisi (decisione di Paolo del 18/12/2026: il comune intero resta al più «idonea da confermare», e solo fuori dalle zone agricole)."
+nota = "Testo promulgato letto su una copia pubblicata da una fonte secondaria (BURL n. 11 del 07/10/2026 da leggere). Perimetri della cartografia regionale (mappa 2727): l'area di crisi può coincidere con interi territori comunali; nelle zone agricole resta il divieto del FV a terra dell'art. 11-bis c. 2. Perimetro per comune intero: verificare la delimitazione nel decreto MIMIT dell'area di crisi (scelta di EuGEnio: il comune intero resta al più «idonea da confermare», e solo fuori dalle zone agricole)."
 
 [[regola]]
 id = "lig_3a13_cave"

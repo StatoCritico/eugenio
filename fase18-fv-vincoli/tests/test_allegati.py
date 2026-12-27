@@ -129,7 +129,7 @@ def test_emilia_romagna():
     assert v["strato:er_frane_p3"]["categoria"] == "copertura" and "Unità di gestione" in v["strato:er_frane_p3"]["motivo"]
     assert "strato:er_fasce_pai_var_a" not in v and "Non disponibili su questo server" in v["er_fasce_variante"]["motivo"]
     assert "strato:vincolo_idrogeologico" not in v and "er_vincolo_idrogeologico" in v       # sostituito dalla voce ER
-    assert "er_fuori_uom" in v and "er_strade_d13" in v and "D13" in v["er_strade_d13"]["motivo"]
+    assert "er_fuori_uom" in v and "er_strade_d13" in v and "fascia di 20 m" in v["er_strade_d13"]["motivo"]
     assert v["er_strade_d13"]["chi"].startswith("Comune di Rimini")
     for k in ("cdu", "usi_civici", "linee_mt_bt", "gasdotti", "acquedotti", "cer", "impianti_esistenti", "via_a_parte",
               "er_siti_aperti", "er_colture", "er_mappatura", "minimo_legge", "perimetri_siti"):
@@ -160,7 +160,7 @@ def test_puglia():
     v = _voci(a)
     for k in ("pug_coni", "pug_81_82", "pug_agrivoltaico", "pug_soglie", "pug_nta", "pug_pregio", "pug_pai", "agrivoltaico"):
         assert k in v, k
-    assert "D19.5" in v["pug_coni"]["motivo"] and v["pug_81_82"]["chi"].startswith("Comune di Altamura")
+    assert "fascia A, 3 kW" in v["pug_coni"]["motivo"] and v["pug_81_82"]["chi"].startswith("Comune di Altamura")
     assert "er_strade_d13" not in v and "piano_paesaggistico" not in v and "cer" not in v
     lz = a["licenze"]
     assert lz["licenza"] == "CC BY 4.0"
@@ -270,7 +270,7 @@ def test_allegato_2_per_ufficio():
     n = u["nazionale"]                                                              # perché deduplicato col numero
     assert n["n"] == 3 and n["perche"] == ["archivio non ancora preparato sul server (3)"] and len(n["chiedere"]) == 1
     assert u["gestori"]["voci"] == ["Linee elettriche di media e bassa tensione (MT/BT)", "Gasdotti", "Acquedotti e fognature"]
-    assert "D13" in u["comune"]["rif"]
+    assert not u["comune"]["rif"]                       # nessuna sigla interna nella relazione
     assert any(p.startswith("non disponibili su questo server: Fascia fluviale A") for p in u["bacino"]["perche"])
     righe = AL.righe_uffici(a)
     assert len(righe) == len(u) and all(len(r) == 3 for r in righe)
