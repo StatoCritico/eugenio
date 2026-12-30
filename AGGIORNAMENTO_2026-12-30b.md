@@ -1,6 +1,6 @@
 # Aggiornamento del 30/12/2026 (b) – Cogenerazione: calcolo in autoconsumo e sei pagine nuove
 
-Ramo `claude/2026-12-25-calcolo-chp` · pull request **@PR@** · release **`v2026.12.30b`** · sito **`?v=20261230b`**. Nessun archivio da costruire,
+Ramo `claude/2026-12-25-calcolo-chp` · pull request **#86** · release **`v2026.12.30b`** · sito **`?v=20261230b`**. Nessun archivio da costruire,
 nessuna libreria nuova, `.env` invariato, nessuna rotta nuova. Pull request, merge e release li fa Claude (via di Paolo, 30/12 alle 21:43).
 
 ## Che cosa cambia
