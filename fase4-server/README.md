@@ -1140,7 +1140,7 @@ comune **per sempre**, licenza **CC BY-SA 4.0** scritta accanto ai dati (pagina,
 
 Fonte: API aperta `https://radar-api.protezionecivile.it` (senza account; sono le chiamate del visualizzatore del DPC, non
 documentate: se cambiano, il worker manda un'email dopo `RADAR_AVVISO_ORE` ore senza giri riusciti e si aggiorna la
-libreria). Il DPC tiene i frame circa 5 mesi: per questo EuGEnio si fa l'archivio.
+libreria; una seconda email avvisa quando la lettura riprende). Il DPC tiene i frame circa 5 mesi: per questo EuGEnio si fa l'archivio.
 
 | prodotto | cosa | griglia | usato per |
 |---|---|---|---|
@@ -1162,6 +1162,15 @@ Giro del worker (`radar.giro`, ogni `RADAR_MIN` minuti, 4 minuti dopo il :00 e i
    per l'api; a inizio giornata la pioggia prevista dal sito (`previsioni/ultima.parquet`) in `previsto/<anno>.parquet`.
 
 Sotto `RADAR_SPAZIO_MIN_GB` GB liberi l'archivio delle mappe si ferma (un'email); immagini e valori continuano.
+
+Errori del DPC (30/12/2026, dopo il guasto del 27–28/12: almeno 12 ore di 403 dall'archivio dei file, rientrato da solo):
+- l'API dà un link firmato all'archivio Amazon S3 del DPC, valido 5 minuti; se l'archivio lo rifiuta (403) si chiede un link
+  nuovo dopo 2 e poi 10 secondi (`PAUSE_LINK`). Dopo 2 frame rifiutati anche così (`LINK_RIFIUTATI_MAX`) il guasto è
+  generale: gli altri frame del giro si provano una volta sola. Un rifiuto non finisce mai in `assenti.json`;
+- registro, `stato.json` ed email portano il motivo dato da Amazon e l'ora della firma, mai i parametri del link (contengono
+  credenziali temporanee del DPC): `radar.descrivi_errore`;
+- se nessuna richiesta dell'ultimo frame riesce, il giro è fallito (prima passava per riuscito e l'email non partiva);
+- `avviso_errori` in `stato.json` ricorda l'avviso mandato: un riavvio del worker a metà guasto non lo ripete.
 
 | sul server | nel container | cosa |
 |---|---|---|

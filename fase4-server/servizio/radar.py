@@ -499,14 +499,63 @@ def lavori(disponibili: dict[str, dt.datetime], adesso: dt.datetime, *, base_dat
     return [(p, da_nome(n), voci[(p, n)]) for p, n in prima + resto]
 
 
+# (30/12/2026) Il DPC dà un link firmato (vale 5 minuti) al file sul suo archivio Amazon S3. Il 27-28/12/2026 per almeno 12
+# ore l'archivio ha risposto 403 a quei link: si chiede un link nuovo dopo le pause PAUSE_LINK, e dopo LINK_RIFIUTATI_MAX
+# frame rifiutati anche così il giro non insiste più (il guasto è generale: 60 frame per giro non devono aspettare tutti).
+PAUSE_LINK = (2.0, 10.0)
+LINK_RIFIUTATI_MAX = 2
+
+
+def _firmato(url) -> bool:
+    return "x-amz-signature=" in str(url).lower()
+
+
+def link_rifiutato(e: Exception) -> bool:
+    """Il 403 dell'archivio dei file a un link firmato (non un errore dell'API del DPC)."""
+    r = getattr(e, "response", None)
+    return r is not None and r.status_code == 403 and _firmato(r.request.url)
+
+
+def descrivi_errore(e: Exception, adesso: dt.datetime | None = None) -> str:
+    """L'errore per registro, stato ed email, senza i parametri degli indirizzi: i link firmati contengono credenziali
+    temporanee del DPC. Per l'archivio dei file: motivo dato da Amazon S3 e ora della firma del link."""
+    if not link_rifiutato(e):
+        return f"{type(e).__name__}: " + re.sub(r"(https?://[^\s'\"?]+)\?[^\s'\"]*", r"\1", str(e))
+    r = e.response
+    codice, testo = (re.search(rf"<{x}>([^<]*)</{x}>", r.text or "") for x in ("Code", "Message"))
+    motivo = ": ".join(m[1].strip()[:200] for m in (codice, testo) if m) or "nessun motivo nella risposta"
+    firma = re.search(r"x-amz-date=(\d{8}T\d{6})Z", str(r.request.url), re.I)
+    quando = ""
+    if firma:
+        f = dt.datetime.strptime(firma[1], "%Y%m%dT%H%M%S").replace(tzinfo=UTC)
+        eta = ((adesso or dt.datetime.now(UTC)) - f).total_seconds()
+        quando = f"; link firmato alle {f:%H:%M:%S} UTC, {eta:.0f} secondi prima dell'errore"
+    return f"403 dall'archivio dei file del DPC ({r.request.url.host}{r.request.url.path}): {motivo}{quando}"
+
+
+async def _scarica_frame(client, p: str, t: dt.datetime, esito: dict):
+    """client.download, con un link nuovo se l'archivio dei file rifiuta quello appena dato."""
+    pause = PAUSE_LINK if esito.get("link_rifiutati", 0) < LINK_RIFIUTATI_MAX else ()
+    for pausa in (*pause, None):
+        try:
+            return await client.download(p, t)
+        except Exception as e:
+            if not link_rifiutato(e):
+                raise
+            if pausa is None:
+                esito["link_rifiutati"] = esito.get("link_rifiutati", 0) + 1
+                raise
+        await asyncio.sleep(pausa)
+
+
 async def _frame(client, p: str, t: dt.datetime, assenti: dict, esito: dict):
     """Un frame dal DPC come RainGrid, o None (assente o errore, già contato in `esito`)."""
     from dpc_radar import RainGrid
     from dpc_radar.client import Absent
     try:
-        raw = await client.download(p, t)
+        raw = await _scarica_frame(client, p, t, esito)
     except Exception as e:                           # un frame che non arriva non ferma gli altri
-        esito["errori"].append(f"{p} {nome(t)}: {type(e).__name__}: {e}")
+        esito["errori"].append(f"{p} {nome(t)}: {descrivi_errore(e)}")
         return None
     if isinstance(raw, Absent):
         _segna_assente(assenti, p, t)
@@ -575,7 +624,7 @@ async def _scarica(lista: list[tuple[str, dt.datetime, set[str]]], esito: dict, 
             await client.aclose()
 
 
-async def disponibili_ora(client=None) -> dict[str, dt.datetime | None]:
+async def disponibili_ora(client=None, errori: list[str] | None = None) -> dict[str, dt.datetime | None]:
     from dpc_radar import RadarClient
     proprio = client is None
     client = client or RadarClient(timeout_s=60)
@@ -586,7 +635,10 @@ async def disponibili_ora(client=None) -> dict[str, dt.datetime | None]:
                 lp = await client.last_product(p)
                 out[p] = lp.time if lp else None
             except Exception as e:
-                log.warning("Radar: ultimo frame di %s non letto: %s: %s", p, type(e).__name__, e)
+                testo = f"ultimo frame di {p} non letto: {descrivi_errore(e)}"
+                log.warning("Radar: %s", testo)
+                if errori is not None:
+                    errori.append(testo)
                 out[p] = None
     finally:
         if proprio:
@@ -667,7 +719,7 @@ def giro(adesso: dt.datetime | None = None, client=None) -> dict:
     ultimi = _leggi_json(C.RADAR_DATI / "ultimi" / "ultimi.json", {})
 
     async def tutto():
-        disp = await disponibili_ora(client)
+        disp = await disponibili_ora(client, esito["errori"])
         lista = lavori(disp, adesso, assenti=assenti, archivio_ok=archivio_ok, ultimi=ultimi)
         esito["in_coda"] = len(lista)
         await _scarica(lista[:C.RADAR_SCARICHI], esito, assenti, ultimi, client)
@@ -697,8 +749,8 @@ def giro(adesso: dt.datetime | None = None, client=None) -> dict:
     if esito["scartati"]:
         log.warning("Radar: frame scartati dal controllo di qualità: %s", esito["scartati"])
     log.info("Radar: %s", {k: v for k, v in esito.items() if k not in ("errori", "scartati")})
-    if not ok and esito["errori"]:
-        raise RuntimeError(esito["errori"][0])
+    if not ok and (esito["errori"] or not any(disp.values())):   # (30/12/2026) anche se l'API non risponde o non dà frame
+        raise RuntimeError((esito["errori"] or ["l'API del DPC non elenca nessun frame"])[0])
     return esito
 
 
@@ -804,16 +856,28 @@ def rotta_comune(request: Request, istat: str, giorni: int = 30):
 
 # ---------------------------------------------------------------------------------------------- thread del worker
 class Errori:
-    """Giri falliti (come per le interruzioni): un'email solo quando non va a buon fine nessun giro da più di
-    RADAR_AVVISO_ORE ore, una per episodio."""
+    """Giri falliti (come per le interruzioni): un'email quando non va a buon fine nessun giro da più di RADAR_AVVISO_ORE
+    ore, una per episodio, e una quando la lettura riprende (30/12/2026). L'avviso mandato resta in stato.json
+    (`avviso_errori`), così un riavvio del worker a metà guasto non lo ripete e non perde l'email di ripresa."""
     def __init__(self, ore: float = 12.0):
-        self.ore, self.n, self.avvisato = ore, 0, False
-        u = _stato().get("ultimo_ok")
+        self.ore, self.n = ore, 0
+        st = _stato()
+        u = st.get("ultimo_ok")
         self.ultimo_ok = dt.datetime.fromisoformat(u.replace("Z", "+00:00")).timestamp() if u else None
+        self.avvisato = bool(st.get("avviso_errori"))
+
+    def _segna(self, avvisato: bool, adesso: float) -> None:
+        self.avvisato = avvisato
+        st = _stato()
+        if avvisato:
+            st["avviso_errori"] = iso(dt.datetime.fromtimestamp(adesso, UTC))
+        else:
+            st.pop("avviso_errori", None)
+        _salva_stato(st)
 
     def esegui(self, f, adesso: float) -> bool:
         try:
-            f()
+            esito = f()
         except Exception as e:
             self.n += 1
             log.warning("Radar: giro fallito (%d di fila): %s: %s", self.n, type(e).__name__, e)
@@ -821,14 +885,36 @@ class Errori:
                 self.ultimo_ok = adesso
             if not self.avvisato and adesso - self.ultimo_ok > self.ore * 3600:
                 from . import avvisi
-                self.avvisato = True
+                self._segna(True, adesso)
                 avvisi.invia(f"dati pluviometrici: DPC non letto da più di {self.ore:g} ore",
-                             f"{self.n} giri falliti di fila; ultimo errore: {type(e).__name__}: {e}\n\nLe chiamate "
-                             "all'API radar del DPC non sono documentate: se il servizio è cambiato, controllare la "
-                             "versione della libreria dpc-radar (fase4-server/api/requirements.txt).")
+                             f"{self.n} giri falliti di fila; ultimo errore: {e}\n\nIl worker continua a provare ogni "
+                             f"{C.RADAR_MIN} minuti e manda un'email quando la lettura riprende. Se l'errore viene "
+                             "dall'archivio dei file del DPC (403), il guasto può essere dalla loro parte e rientrare da "
+                             "solo. Le chiamate all'API radar del DPC non sono documentate: se il servizio è cambiato, "
+                             "controllare la versione della libreria dpc-radar (fase4-server/api/requirements.txt).")
             return False
-        self.n, self.avvisato, self.ultimo_ok = 0, False, adesso
+        if self.avvisato:
+            from . import avvisi
+            fermo = self.ultimo_ok
+            self._segna(False, adesso)
+            e = esito if isinstance(esito, dict) else {}
+            avvisi.invia("dati pluviometrici: lettura ripresa", _testo_ripresa(fermo, adesso, e))
+        self.n, self.ultimo_ok = 0, adesso
         return True
+
+
+def _testo_ripresa(fermo: float | None, adesso: float, e: dict) -> str:
+    def ora(x):
+        return f"{dt.datetime.fromtimestamp(x, ROMA):%d/%m/%Y %H:%M}"
+    righe = [f"Il DPC risponde di nuovo: giro riuscito delle {ora(adesso)}."]
+    if fermo is not None:
+        righe.append(f"Ultimo giro riuscito prima del guasto: {ora(fermo)}.")
+    righe.append(f"Frame scaricati in questo giro: {e.get('scaricati', 0)}; non più disponibili dal DPC: "
+                 f"{e.get('assenti', 0)}; errori: {len(e.get('errori', ()))}.")
+    resto = max(0, e.get("in_coda", 0) - C.RADAR_SCARICHI)
+    righe.append(f"Frame ancora da recuperare: {resto}, nei prossimi giri." if resto else
+                 "Nessun altro frame in coda.")
+    return "\n".join(righe) + "\n\nNon serve fare niente."
 
 
 def ciclo(fermo: threading.Event | None = None) -> None:
