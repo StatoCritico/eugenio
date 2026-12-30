@@ -40,7 +40,7 @@
 // affidabilità) se c'è, altrimenti il DBTR dell'Emilia-Romagna; i corpi di un archivio meno affidabile che cadono dentro
 // quelli di uno più affidabile non si usano.
 //
-// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261225e):
+// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261226a):
 //  - il punto trovato con la ricerca (cerca_luogo.js, modulo comune con Ortofoto) si **trascina** per correggerlo (l'ANNCSU
 //    è a volte impreciso) e, da zoom 15, un clic sulla mappa lo sposta lì; la scelta dell'edificio usa sempre il punto
 //    corretto (l'edificio che lo contiene, o il più vicino entro 30 m) e «Genera il 3D» parte da lì;
@@ -184,7 +184,7 @@
     let elenco = null;
     const valida = (b) => typeof b === "string" && /^\/edifici3d\/[\w-]+(\/[\w-]+)*\/$/.test(b) && !b.includes("..");
     try {
-      const r = await fetch("/edifici3d/archivi.json?v=20261225e", { cache: "no-cache" });   // mai l'elenco vecchio
+      const r = await fetch("/edifici3d/archivi.json?v=20261226a", { cache: "no-cache" });   // mai l'elenco vecchio
       if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) {
         const d = await r.json();
         elenco = d.archivi;
@@ -2220,7 +2220,7 @@
   // comune che contiene il punto (confini ISTAT del sito, dati/mappa/08.json, stesse coordinate di patrimonio.js)
   async function comuneDi(lon, lat) {
     try {
-      const m = await json("dati/mappa/08.json?v=20261225e");
+      const m = await json("dati/mappa/08.json?v=20261226a");
       const p = lonlatSvg(lon, lat);
       for (const c of m.comuni) {
         for (const parte of c.d.split("M").filter(Boolean)) {
@@ -2583,7 +2583,7 @@
   let lavoratore = null;
   function orizzonti(punti, ostacoli, lontano = null) {
     return new Promise((ok, ko) => {
-      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261225e"); } catch (e) { ko(e); return; }
+      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261226a"); } catch (e) { ko(e); return; }
       const id = Math.random();
       const f = (e) => { if (e.data.id === id) { lavoratore.removeEventListener("message", f); ok(e.data.orizzonti); } };
       lavoratore.addEventListener("message", f);
@@ -2633,7 +2633,7 @@
       const tot = stato.fv.reduce((s, x) => s + x.kwh, 0);
       messaggio("messaggio-fv", `Producibilità totale: ${fmt(tot)} kWh/anno` + (cl.sintetico
         ? ". Attenzione: il clima orario del comune non è ancora sul server, il calcolo usa un anno di cielo sereno ridotto (sintetico): è solo una prova."
-        : ` con il clima orario del ${cl.anno} di ${cl.comune}.`) + (lont ? " Orizzonte: edifici entro 250 m e terreno fino a 25 km."
+        : ` con il clima orario del ${E.testoAnnoClima(cl)} di ${cl.comune}.${cl.avviso ? ` ${cl.avviso}` : ""}`) + (lont ? " Orizzonte: edifici entro 250 m e terreno fino a 25 km."
         : " Orizzonte: solo edifici entro 250 m (il terreno lontano non è disponibile ora).") + ` ${testoSceltaTetti()}`, !!cl.sintetico);
       $("calcola-pvgis").disabled = false; stato.pvgis = null; $("pvgis").innerHTML = ""; messaggio("messaggio-pvgis", "");
       if (G) G.registra($("grafico-fv"), (dest, mis) => disegnaMensile(dest, mis), { titolo: "Producibilità mensile" });
@@ -3105,7 +3105,7 @@
       const tot = Object.values(stato.facciate.riepilogo).reduce((s, x) => s + x.area, 0);
       messaggio("messaggio-facciate", `${fmt(tot)} m² di facciate esposte in ${parti.length} pezzi.` + (cl.sintetico
         ? " Attenzione: il clima orario del comune non è ancora sul server, il calcolo usa un anno di cielo sereno ridotto (sintetico)."
-        : ` Clima orario del ${cl.anno}.`) + (lont ? "" : " Orizzonte del terreno lontano non disponibile: solo edifici vicini.") + ` ${testoSceltaTetti()}`, !!cl.sintetico);
+        : ` Clima orario del ${E.testoAnnoClima(cl)}.${cl.avviso ? ` ${cl.avviso}` : ""}`) + (lont ? "" : " Orizzonte del terreno lontano non disponibile: solo edifici vicini.") + ` ${testoSceltaTetti()}`, !!cl.sintetico);
     } catch (e) {
       console.warn(e); messaggio("messaggio-facciate", `Calcolo non riuscito: ${e.message || e}`, true);
     } finally { b.disabled = false; }
@@ -3198,12 +3198,22 @@
   }
 
   // ------------------------------------------------------------------ Fase B: obblighi di legge (analisi 14)
-  const NOMI_INTERVENTO = { nuovo: "nuova costruzione", primo: "ristrutturazione importante di primo livello",
-    secondo: "ristrutturazione importante di secondo livello", impianto: "ristrutturazione dell'impianto termico" };
+  // (26/12/2026) potenza e quote da obbligo_fer.js: data del titolo, regole nazionali e regionali (Emilia-Romagna e
+  // Lombardia) con il minimo nazionale sempre accanto. I campi in più ci sono solo in edificio-obblighi.html.
+  const OB = window.EUGENIO_OBBLIGO;
+  let giroObblighi = 0;
+  if ($("data-titolo") && !$("data-titolo").value) { const d = new Date(); $("data-titolo").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  const testoQuote = (r) => (r.quote.acs === null && r.quote.totale === null ? (r.esito === "nessuno" ? "nessun obbligo" : "—")
+    : [r.quote.acs !== null ? `${fmt(r.quote.acs, Number.isInteger(r.quote.acs) ? 0 : 1)} % dell'acqua calda sanitaria` : null,
+      r.quote.totale !== null ? `${fmt(r.quote.totale, Number.isInteger(r.quote.totale) ? 0 : 1)} % di ${["secondo", "impianto"].includes(r.intervento) ? "" : "acqua calda + "}riscaldamento + raffrescamento` : null]
+      .filter(Boolean).join(" e "));
+  const testoPotenza = (r) => (r.esito === "nessuno" ? "nessun obbligo" : r.kw === null ? (r.esito === "verificare" ? "da verificare (vedi le note)" : "nessuna potenza minima")
+    : `${fmt(r.kwMinimo, 1)} kW${r.k ? ` (k = ${fmt(r.k, [2, 3].find((n) => Math.abs(r.k - +r.k.toFixed(n)) < 1e-9) || 4)})` : ""}${r.esito === "verificare" ? ", se l'obbligo si applica (vedi le note)" : ""}`);
+  const testoNorma = (n) => (n ? `${n.nome}, ${n.punto}` : "—");
   async function datiDpr() {
     if (stato.dpr === null) {
       stato.dpr = false;
-      try { stato.dpr = await json("dati/dpr412.json?v=20261225e"); } catch { /* senza file: niente zona */ }
+      try { stato.dpr = await json("dati/dpr412.json?v=20261226a"); } catch { /* senza file: niente zona */ }
     }
     return stato.dpr || null;
   }
@@ -3211,8 +3221,21 @@
     const box = $("obblighi");
     if (!box || !stato.edificio) return;
     const S = stato.corpi.reduce((s, c) => s + E.areaCorpo(c), 0);
-    const intervento = $("intervento-199").value, pubblico = $("pubblico-199").checked;
-    const o = E.obbligoFer(S, { intervento, pubblico });
+    const intervento = $("intervento-199").value, pubblico = $("pubblico-199").checked, giro = ++giroObblighi;
+    const val = (id) => ($(id) ? E.numero($(id).value) : null);
+    let com = stato.comune;
+    if (!com && stato.proj) { const [lon, lat] = stato.proj.indietro([0, 0]); com = await comuneNelPunto(lon, lat); }
+    if (giro !== giroObblighi) return;                    // nel frattempo è partito un calcolo più recente
+    const regione = com ? OB.regioneDaIstat(com.istat) : null, dataTitolo = ($("data-titolo") && $("data-titolo").value) || null;
+    const mostra = (id, si) => { if ($(id)) $(id).hidden = !si; };
+    mostra("campo-uso-lombardo", regione === "03"); mostra("campo-ampliamento", intervento === "ampliamento");
+    mostra("campo-alloggi", regione === "08" && !!dataTitolo && dataTitolo < "2026-08-03" && ["nuovo", "demolizione", "rilevante"].includes(intervento));
+    let o;
+    try {
+      o = OB.calcola({ superficie: S, intervento, pubblico, data: dataTitolo, regione, usoLombardo: regione === "03" && $("uso-lombardo") ? $("uso-lombardo").value || null : null,
+        superficieAmpliata: val("superficie-ampliata"), alloggi: val("alloggi"), superficieClimatizzata: val("superficie-climatizzata"),
+        residenziale: !(val("superficie-climatizzata") > 0), millesimi: val("millesimi") });
+    } catch (e) { box.innerHTML = ""; box.appendChild(h("p", "messaggio errore", `Controlla i dati: ${e.message}.`)); $("nota-obblighi").textContent = ""; stato.obblighi = null; noteObblighi([]); return; }
     const kwpFv = stato.aree.reduce((s, a) => s + conteggio(a).kwp, 0);
     const dpr = await datiDpr(), riga = dpr && stato.comune ? dpr.comuni[stato.comune.istat] : null;
     const zona = riga ? riga[1] : null, gg = riga ? riga[0] : null, sv = stato.geometria ? stato.geometria.s_su_v : null;
@@ -3226,36 +3249,56 @@
     const testoHt11 = ht11 ? `${fmt(ht11.valore, 2)} W/m²K (zona ${zona}, vetrate ${testoQuota.replace(/ \(.*$/, "")}`
       + (ht11.interpolato ? `; tra le colonne ${ht11.colonne.map(([q, v]) => `${q} % = ${fmt(v, 2)}`).join(" e ")}, interpolazione lineare di EuGEnio`
         : ht11.nota ? `; ${ht11.nota}` : "") + ")" : "—";
+    const normaQuote = o.regionale && (o.regionale.quote.acs !== null || o.regionale.quote.totale !== null) && !(o.nazionale && o.nazionale.quote.totale > o.regionale.quote.totale)
+      ? o.regionale.norma : o.nazionale && o.nazionale.norma;
     const righe = [
-      ["Superficie in pianta S (proiezione al suolo della sagoma)", `${fmt(S)} m²`, "D.Lgs. 199/2021, All. III, sez. B, punto 3"],
-      ["Coefficiente k", `${fmt(o.k, 3)} (${intervento === "nuovo" ? "nuova costruzione" : "edificio esistente"})`, "All. III, sez. B, punto 3"],
-      ...(pubblico ? [["Edificio pubblico", "potenza +10 %, quote +5 punti", "All. III, sez. B, punto 5"]] : []),
-      ["Potenza minima FER sopra o dentro l'edificio P = k · S", `${fmt(o.kw, 1)} kW`, pubblico ? "All. III, sez. B, punti 3 e 5" : "All. III, sez. B, punto 3"],
-      ["Potenza FV disegnata sui tetti", stato.aree.length ? `${fmt(kwpFv, 1)} kWp – ${kwpFv >= o.kw ? "copre" : "non copre"} la potenza minima` : "nessuna area disegnata", "passo «Fotovoltaico sui tetti»"],
-      ["Quota rinnovabile dei consumi previsti", (o.quota_acs !== null ? `${o.quota_acs} % dell'ACS e ` : "") + `${o.quota_totale} % di ${o.quota_acs !== null ? "ACS + riscaldamento + raffrescamento" : "riscaldamento + raffrescamento"}`, "All. III, sez. B, punto 1" + (pubblico ? " e 5" : "")],
+      ["Superficie in pianta S (proiezione al suolo della sagoma)", `${fmt(S)} m²`, "sagoma dei corpi scelti; le pertinenze vanno tolte"],
+      ["Titolo edilizio e luogo", `chiesto il ${o.data.split("-").reverse().join("/")}, ${com ? `${com.nome} (${o.regione ? o.regione.nome : "regione non riconosciuta"})` : "comune non riconosciuto"}`, "decide quali regole valgono"],
+      ...(pubblico ? [["Edificio pubblico", "sì: potenza e quote qui sotto già maggiorate", "nelle norme citate"]] : []),
+      ["Potenza minima da rinnovabili, P = k · S", testoPotenza(o), testoNorma(o.norma), o.norma],
+      ["Minimo nazionale della potenza", o.nazionale ? testoPotenza(o.nazionale) : "—", testoNorma(o.nazionale && o.nazionale.norma), o.nazionale && o.nazionale.norma],
+      ...(o.millesimi ? [["Potenza dell'unità immobiliare", `${fmt(o.millesimi.kw, 2)} kW (${fmt(o.millesimi.valore, Number.isInteger(o.millesimi.valore) ? 0 : 2)} millesimi)`,
+        regione === "03" && o.regionale ? "Decreto Lombardia 6437/2026, punti 6.14 e 7.2" : "per analogia con le regole lombarde"]] : []),
+      ["Potenza FV disegnata sui tetti", stato.aree.length ? `${fmt(kwpFv, 1)} kWp${o.kw !== null && o.esito === "obbligo" ? ` – ${kwpFv >= o.kw ? "copre" : "non copre"} la potenza minima` : ""}` : "nessuna area disegnata", "passo «Fotovoltaico sui tetti»"],
+      ["Quota rinnovabile dei consumi previsti", testoQuote(o), testoNorma(normaQuote), normaQuote],
+      ["Minimo nazionale della quota rinnovabile", o.nazionale ? testoQuote({ ...o.nazionale, intervento }) : "—", testoNorma(o.nazionale && o.nazionale.norma), o.nazionale && o.nazionale.norma],
       ["Zona climatica e gradi giorno del comune", zona ? `zona ${zona}, ${fmt(gg)} GG` : "—", "DPR 412/93, Allegato A"],
       ["Rapporto di forma S/V", sv ? `${fmt(sv, 2)} m⁻¹` : "—", "indicatori geometrici (passo 4)"],
       ["H'T massimo per nuova costruzione e demolizione/ricostruzione", ht ? `${fmt(ht.valore, 2)} W/m²K (zona ${zona}, ${ht.fascia})` : "—", "DM 26/6/2015, All. 1, App. A, § 2.1, Tab. 10 (DM 28/10/2025)"],
       ["Superfici vetrate sul totale dei componenti dell'involucro, prima dell'intervento", testoQuota, qIns !== null ? "dato inserito" : "stima di EuGEnio (da rilevare)"],
       [`H'T massimo per ristrutturazione importante di primo livello${intervento === "primo" ? " (intervento scelto)" : ""}`, testoHt11, "DM 26/6/2015, All. 1, App. A, § 2.1, Tab. 11 (DM 28/10/2025)"],
     ];
-    stato.obblighi = { intervento: NOMI_INTERVENTO[intervento], pubblico, superficie: S, k: o.k, kw: o.kw, kwp_fv: kwpFv,
-      quota_acs: o.quota_acs, quota_totale: o.quota_totale, zona, gg, s_su_v: sv, ht_max: ht ? ht.valore : null, ht_fascia: ht ? ht.fascia : null,
+    stato.obblighi = { intervento: o.nomeIntervento, pubblico, superficie: S, k: o.k, kw: o.kw, kwp_fv: kwpFv,
+      data_titolo: o.data, regione: o.regione ? o.regione.nome : null, esito: o.esito, kw_nazionale: o.nazionale ? o.nazionale.kw : null,
+      norme: [o.regionale && o.regionale.esito !== "nessuno" ? o.regionale.norma : null, o.nazionale && o.nazionale.norma].filter(Boolean).map((n) => ({ nome: testoNorma(n), indirizzo: n.indirizzo })),
+      note: [...o.avvisi, ...o.note], letto: o.letto,
+      quota_acs: o.quote.acs, quota_totale: o.quote.totale, zona, gg, s_su_v: sv, ht_max: ht ? ht.valore : null, ht_fascia: ht ? ht.fascia : null,
       quota_vetrata: quota, quota_vetrata_fonte: qIns !== null ? "dato inserito" : qSt ? "stima" : null, ht_max_primo_livello: ht11 ? ht11.valore : null,
       righe: righe.map(([v, x, r]) => ({ voce: v, valore: x, riferimento: r })) };
     box.innerHTML = "";
     const t = h("table"), r1 = t.createTHead().insertRow();
     ["Voce", "Valore", "Riferimento"].forEach((x) => r1.appendChild(h("th", null, x)));
     const b = t.createTBody();
-    righe.forEach(([v, x, r]) => { const tr = b.insertRow(); tr.appendChild(h("th", null, v)); tr.appendChild(h("td", null, x)); tr.appendChild(h("td", "fonte", r)); });
+    righe.forEach(([v, x, r, norma]) => {
+      const tr = b.insertRow(), td = h("td", "fonte", norma ? null : r);
+      if (norma) { const a = h("a", null, r); a.href = norma.indirizzo; a.target = "_blank"; a.rel = "noopener"; td.appendChild(a); }
+      tr.appendChild(h("th", null, v)); tr.appendChild(h("td", null, x)); tr.appendChild(td);
+    });
     { const sc = h("div", "tabella-scorre"); sc.appendChild(t); box.appendChild(sc); }   // telefono: niente scorrimento di lato
     const telai = stato.aree.some((a) => a.montaggio === "telai");
     $("nota-obblighi").textContent = "Le quote di copertura valgono sui consumi previsti dal progetto (servono le metodiche di calcolo, qui non "
       + "fatte); la potenza minima si può coprire anche con altre fonti rinnovabili. Gli impianti a terra non contano; quelli nelle pertinenze sì "
-      + "(All. III, sez. C, punto 2). Valori dell'atto normativo vigente (Normattiva, 04/11/2026): le Regioni possono alzarli (art. 26, comma 7)."
+      + `(All. III, sez. C, punto 2). Norme lette il ${o.letto} sulle fonti ufficiali, collegate nella tabella. È un promemoria: non sostituisce la relazione del progettista.`
       + (telai ? " Tetti piani: l'asse dei moduli non deve superare la balaustra o, senza balaustra, 30 cm dal piano (sez. C, punto 3): controlla i telai." : "");
+    noteObblighi([...o.avvisi, ...o.note]);
   }
-  ["intervento-199", "pubblico-199", "quota-vetrata"].forEach((id) => { if ($(id)) $(id).addEventListener("change", obblighi); });
+  function noteObblighi(testi) {
+    let ul = $("elenco-note-obblighi");
+    if (!ul) { ul = h("ul", "aiuto"); ul.id = "elenco-note-obblighi"; $("nota-obblighi").after(ul); }
+    ul.innerHTML = ""; ul.hidden = !testi.length;
+    testi.forEach((t) => ul.appendChild(h("li", null, t)));
+  }
+  ["intervento-199", "pubblico-199", "quota-vetrata", "data-titolo", "uso-lombardo", "superficie-ampliata", "alloggi", "superficie-climatizzata", "millesimi"].forEach((id) => { if ($(id)) $(id).addEventListener("change", obblighi); });
 
   // ------------------------------------------------------------------ Fase B: classifica di priorità (analisi 4)
   const CHIAVE_PRIORITA = "eugenio_priorita";
@@ -3400,6 +3443,8 @@
       fonti.push("Alberi indicativi: © contributori OpenStreetMap, ODbL 1.0 (natural=tree e tree_row, tramite l'API Overpass)");
     }
     if (stato.fvClima && stato.fvClima.sintetico) note.push("Producibilità calcolata con un anno di cielo sereno ridotto (sintetico): il clima orario del comune non era disponibile.");
+    [["Producibilità", stato.fvClima], ["Sole sulle facciate", stato.facciate && stato.facciate.clima]].forEach(([n, c]) => {
+      if (c && !c.sintetico && c.ore_mancanti) note.push(`${n}: clima orario del ${E.testoAnnoClima(c)}.`); });
     if (stato.firma && stato.firma.sintetici) note.push("Firma energetica calcolata con consumi e gradi giorno sintetici di esempio.");
     if (stato.facciate && stato.facciate.clima.sintetico) note.push("Sole sulle facciate calcolato con un anno di cielo sereno ridotto (sintetico).");
     if (stato.lontanoInfo) fonti.push(stato.lontanoInfo.fonte);
@@ -3410,7 +3455,7 @@
     { const t = testoOmbre(); if (t) note.push(t); }      // (10/12/2026) giorno e ora dell'orologio
     { const t = testoTettiStimati(); if (t) note.push(`${t} Falde, pendenze e superfici dei tetti di questi corpi sono stime.`); }
     if (V3 && V3.info().finestre) note.push(`${TESTO_FINESTRE} (vista 3D: finestre di 1,20 × 1,50 m sui lati esposti, solo indicative).`);
-    if (stato.obblighi) fonti.push("D.Lgs. 8 novembre 2021, n. 199, art. 26 e Allegato III (testo vigente, Normattiva); DPR 412/93, Allegato A; DM 26/6/2015 come modificato dal DM 28/10/2025 (GU n. 283 del 5/12/2025)");
+    if (stato.obblighi) fonti.push(...stato.obblighi.norme.map((n) => `${n.nome} – ${n.indirizzo}`), "DPR 412/93, Allegato A; DM 26/6/2015 come modificato dal DM 28/10/2025 (GU n. 283 del 5/12/2025)");
     return {
       tetti: !stato.corpi.length ? null : TETTI_STIMATI
         ? { scelta: "Stime: falde dal rilievo (DSM), poi dal colmo DBTR, altrimenti piano", testo: testoTetti(), conteggi: contaTetti(),

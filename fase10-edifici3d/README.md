@@ -731,7 +731,7 @@ lì e, se non ci sono, apre la demo sintetica con l'avviso.
 | `edifici3d/ortofoto_sito.py` | ortofoto AGEA scaricate a mano per un sito → mosaico RGB (l'infrarosso si scarta), web mercator a 50 cm, COG JPEG, PMTiles di tessere JPEG (zoom 14–18), scheda `indice.json` con licenza, citazione e SHA256 delle tessere di partenza |
 | server: `servizio/ortofoto.py`, `servizio/orizzonte.py`, `servizio/pvgis.py` | proxy con copia, orizzonte lontano dal Copernicus DEM 90 m, confronto PVGIS (README della fase 4) |
 | sito: `ortofoto.html` + `ortofoto.js` | pagina Patrimonio › Ortofoto: mappa, selettore delle fonti che coprono la zona, licenza e citazione sempre sotto la mappa, contorni degli edifici se l'archivio 3D c'è |
-| sito: `edifici_calcoli.js` | `partiFacciate`, `irraggiamentoFacciate`, `riepilogoFacciate` (§ 7), `uniscio` (orizzonte vicino + lontano), `obbligoFer` e `htMassimo` (analisi 14), `priorita` (analisi 4) |
+| sito: `edifici_calcoli.js` | `partiFacciate`, `irraggiamentoFacciate`, `riepilogoFacciate` (§ 7), `uniscio` (orizzonte vicino + lontano), `htMassimo` (analisi 14; `obbligoFer` spostata in `obbligo_fer.js` il 26/12/2026), `priorita` (analisi 4) |
 | sito: `edificio3d.js` + 9 pagine 3D | passi nuovi Obblighi di legge, Facciate al sole, Confronto con PVGIS, Classifica di priorità; sfondo con le ortofoto; pagine nuove Fotovoltaico › Sole e irradiazione (facciate), › Confronto con PVGIS, › D.Lgs. 199/2021 ed Edificio › Obblighi di legge |
 
 ### Ortofoto AGEA per un sito (procedura a mano)
@@ -777,6 +777,15 @@ sud: 12.382 kWh/anno senza orizzonte dell'utente; con un orizzonte di 30° in og
   copertura dei consumi previsti (60/60 % nuovi, 40/40 % primo livello, 15 % secondo livello e impianto termico),
   mostrate come promemoria perché servono i consumi di progetto; sezione C, punto 3 (moduli su tetti piani entro la
   balaustra o 30 cm) e punto 2 (impianti a terra esclusi) come avvisi.
+- **Dal 26/12/2026** potenza e quote vengono da `obbligo_fer.js` (`EUGENIO_OBBLIGO.calcola`), una sola funzione per
+  `edificio-obblighi.html` e `fv-dlgs199.html` (`obbligoFer` in `edifici_calcoli.js` non c'è più). Dipendono dalla data di
+  richiesta del titolo (D.Lgs. 28/2011 dal 31/5/2012; D.Lgs. 199/2021 dal 13/6/2022; testo del D.Lgs. 5/2026 dal 3/8/2026)
+  e dalla Regione, ricavata dal comune: **Emilia-Romagna** (DGR 1261/2022 per i titoli dal 29/7/2022, DGR 792/2026 dal
+  3/8/2026: 80 % per nuovi e rilevanti, 88 % se pubblici, 50 % dell'ACS per gli impianti) e **Lombardia** (Decreto 6437/2026
+  dal 3/6/2026: primo livello 50 %; dal 2027 nuovi 65 % e k 0,06 o 0,08 per vendita, logistica e centri dati). Altrove il
+  minimo nazionale con un avviso. Voce per voce vale il più alto e il minimo nazionale si vede sempre. Interventi in più:
+  demolizione e ricostruzione, rilevante, ampliamento, sola sostituzione del generatore; quota per millesimi. Testi letti
+  sulle fonti ufficiali; solo su copia le indicazioni del MASE del 12/6/2026. Prove: `fase5-sito/tests/test_obbligo_fer.py`.
 - **DPR 412/93, Allegato A**: zona climatica e gradi giorno del comune (`dati/dpr412.json`, già nel sito).
 - **DM 26/6/2015 come modificato dal DM 28/10/2025** (GU n. 283 del 5/12/2025, in vigore 180 giorni dopo): Allegato 1,
   Appendice A, § 2.1, **Tabella 10** (H'T massimo per nuova costruzione e demolizione e ricostruzione, per zona e S/V).

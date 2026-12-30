@@ -1098,10 +1098,16 @@ righello a sinistra; passi a destra.
 1. **Edifici e curve**: file degli edifici nel formato di Patrimonio (coordinate dal file, le altre righe a
    `POST /api/patrimonio` a blocchi di 40, al massimo 200) e file delle curve in tre formati (`cer_fv_calcolo.leggiCurve`:
    una colonna per edificio, `id;data_ora;kwh`, una riga per giorno con 24 o 96 valori; kWh dell'intervallo, ora locale
-   d'inizio). Le curve restano nel browser. Anno tipo di 8.760 ore in ora locale (ora legale europea, 29 febbraio
+   d'inizio). Dal 26/12/2026 anche i file della skill `load-curve`, uno per POD e più file insieme: `CODICE_POD.csv` e
+   `.xlsx` (`data;ORA;kWh`, ORA 1 = 00-01), `CODICE_POD_15min.csv` (`Giorno;00:00-00:15;…`), archivio mensile del portale;
+   il POD viene dal nome del file e `collegaCurve` lo abbina all'`id`, al codice o alla colonna `pod` degli edifici; le ore
+   ripetute in più file contano una volta. Date con `Z` o `+02:00` portate all'ora italiana. I CSV restano nel browser;
+   `.xlsx` e `.ods` passano da `/api/converti` (non salvati), e la pagina lo dice. Prove: `tests/test_curve_e_clima.py`, con i
+   file prodotti dallo script della skill. Anno tipo di 8.760 ore in ora locale (ora legale europea, 29 febbraio
    scartato); più anni → media per ora; ore mancanti → media della stessa ora nello stesso mese (copertura dichiarata).
 2. **Area del GSE** di ogni edificio dal browser (`R.gse.areaNelPunto`, 4 alla volta); edifici raggruppati per `COD_AC`.
-3. **Calcolo per area**: curve sommate; clima orario del comune della cabina (`/api/edifici/clima-orario/{istat}`, UTC);
+3. **Calcolo per area**: curve sommate; clima orario del comune della cabina (`/api/edifici/clima-orario/{istat}`, UTC; le ore senza radiazione prendono la media della stessa
+   ora nello stesso mese, `EUGENIO_EDIFICI.completaClima`; anno e ore mancanti scritti sotto la tabella e nei file);
    produzione per kWp con `sole` e `trasponi` (Perez) di `edifici_calcoli.js`, temperatura delle celle, perdite;
    simulazione oraria con l'accumulo (E = h × P, potenza 0,5 E, rendimento 0,9, SOC minimo 10 %, carica solo dal FV);
    energia condivisa = min(immessa, consumi) ora per ora; **bisezione** sulla potenza più alta con quota condivisa ≥ minima
