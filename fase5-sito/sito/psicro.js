@@ -15,6 +15,11 @@
 (function (radice) {
   const EPS = 0.621945, RA = 0.287042, K0 = 273.15, R0 = 2501, CPA = 1.006, CPV = 1.86;
   const H_VAPORE = 2676, BF_PRED = 0.1, UR_PRERISC = 90;
+  // valori tipici dei tipi 12–15 (non sono nel foglio psicro_UTA.xlsx), usati se il parametro è vuoto e modificabili:
+  // efficienza di saturazione e cicli di concentrazione dell'evaporativo; COP del deumidificatore; BF ed EER della batteria
+  // a espansione diretta; calore di adsorbimento/latente ed energia di rigenerazione [kWh per kg d'acqua] della ruota
+  const TIPICI = { effEvaporativo: 0.85, cicliConcentrazione: 3, copDeumidificatore: 3, bfDx: 0.15, eerDx: 3, adsorbimento: 1.2, rigenerazione: 1.6 };
+  const CPW = 4.186;                                         // calore specifico dell'acqua [kJ/(kg K)]
   const fin = Number.isFinite;
 
   // ------------------------------------------------------------------ proprietà di base
@@ -166,7 +171,10 @@
   // ------------------------------------------------------------------ tipi di trasformazione (stessi codici del foglio)
   const TIPI = ["Nessuna", "Miscela con ricircolo", "Recuperatore di calore", "Riscaldamento sensibile", "Raffreddamento sensibile",
     "Raffreddamento con deumidificazione", "Umidificazione adiabatica", "Umidificazione a vapore", "Preriscaldamento",
-    "Post-riscaldamento", "Ventilatore"];
+    "Post-riscaldamento", "Ventilatore",
+    // tipi 12–15: solo nel sito, il foglio psicro_UTA.xlsx si ferma all'11
+    "Raffrescamento evaporativo diretto", "Deumidificatore a ciclo frigorifero", "Batteria a espansione diretta", "Ruota essiccante"];
+  const TIPI_FOGLIO = 11;
   const PARAMETRI = [
     "Riga inattiva: lo stato passa invariato.",
     "P1 = frazione di ricircolo [0–1] o AUTO (= 1 − quota aria esterna)",
@@ -179,6 +187,10 @@
     "P1 = T uscita [°C] o AUTO (isoentalpica per x imm. a UR = P3) | P2 = potenza [kW] | P3 = UR [%] (vuoto = 90)",
     "P1 = T uscita [°C] o AUTO (= T imm. − ΔT ventilatori a valle) | oppure P2 = potenza [kW]",
     "P1 = ΔT [K] (tip. 0,5–1) | oppure P2 = potenza ceduta all'aria [kW]",
+    "P1 = efficienza di saturazione [0–1] (vuoto = 0,85) | P2 = T uscita minima [°C] (facoltativa) | P3 = cicli di concentrazione dell'acqua (vuoto = 3)",
+    "P1 = x uscita [g/kg] o AUTO (= x imm.) | P2 = resa [kg d'acqua per kWh elettrico] | oppure P3 = COP dell'evaporatore (vuoto = 3)",
+    "P1 = T di evaporazione [°C] o AUTO (quella che porta a x imm.) | P2 = BF (vuoto = 0,15) | P3 = EER (vuoto = 3)",
+    "P1 = x uscita [g/kg] o AUTO (= x imm.) | P2 = calore di adsorbimento / calore latente (vuoto = 1,2) | P3 = energia di rigenerazione [kWh per kg d'acqua] (vuoto = 1,6)",
   ];
   const RIF_PORTATA = ["Aria esterna (condizioni di progetto)", "Aria ambiente", "Aria standard 20 °C, 101325 Pa (ρ = 1,204 kg/m³)",
     "Densità fissa ρ = 1,2 kg/m³"];
@@ -193,7 +205,7 @@
     inverno: { esterno: { t: -5, ur: 80 }, ambiente: { t: 20, ur: 40 }, Qs: 8000, Ql: 500 }, V: 5000, quotaEsterna: 100, quota: 120 };
 
   function codiceTipo(tipo) {
-    if (fin(tipo)) return tipo >= 1 && tipo <= 11 ? Math.round(tipo) : 1;
+    if (fin(tipo)) return tipo >= 1 && tipo <= TIPI.length ? Math.round(tipo) : 1;
     const i = TIPI.indexOf(String(tipo || "").trim());
     return i >= 0 ? i + 1 : 1;
   }
@@ -211,7 +223,8 @@
   // Una trasformazione (riga della sequenza). ingresso = stato (almeno t e x); par = [P1, P2, P3];
   // ctx = { p, ambiente: stato, immissione: { t, x }, mdot (kg/s della riga), mtot, fgen, ventilatoriValle (K) }.
   // Restituisce { codice, tipo, t, x, uscita (stato), mdot, Qt, Ql, Qs (kW), acqua (kg/h, + aggiunta, − condensata),
-  //   ventilatoreDT, nonRaggiungibile, dettagli, nota (testo come la colonna «Note / avvisi» del foglio), avvisi [] }.
+  //   Pel (kW elettrici del compressore, tipi 13 e 14), Qrig (kW di rigenerazione, tipo 15), consumoAcqua (kg/h prelevati
+  //   dalla rete, tipo 12: evaporata + spurgo), ventilatoreDT, nonRaggiungibile, dettagli, nota (testo come la colonna «Note / avvisi» del foglio), avvisi [] }.
   function trasforma(tipo, ingresso, par, ctx) {
     const code = codiceTipo(tipo);
     const [P1, P2, P3] = [0, 1, 2].map((i) => leggiParametro(par ? par[i] : null));
@@ -219,7 +232,7 @@
     const tin = ingresso.t, xin = ingresso.x, hin = entalpia(tin, xin);
     const tdin = fin(ingresso.tdew) ? ingresso.tdew : tRugiada(xin, p);
     const mdot = ctx.mdot, cpin = cpUmido(xin);
-    let t = tin, x = xin, d = {}, inf = false, fan = 0;
+    let t = tin, x = xin, d = {}, inf = false, fan = 0, pel = 0, consumo = 0;   // pel: kJ elettrici per kg di aria secca
     switch (code) {
       case 2: {        // miscela con aria di ricircolo alle condizioni ambiente
         const f = Math.max(0, Math.min(1, P1.ha ? P1.v : (ctx.fgen || 0)));
@@ -302,18 +315,68 @@
         fan = P1.ha ? P1.v : (P2.ha ? P2.v / (mdot * cpin) : 0);
         t = tin + fan;
         break;
+      case 12: {       // evaporativo diretto: verso la saturazione a bulbo umido costante, acqua ricircolata a T bulbo umido
+        const eff = Math.max(0, Math.min(1, P1.ha ? P1.v : TIPICI.effEvaporativo));
+        const tw = tBulboUmido(tin, xin, p), hw = CPW * tw, cicli = P3.ha ? P3.v : TIPICI.cicliConcentrazione;
+        const gelo = !(tw > 0);
+        if (!gelo) {
+          t = tin - eff * Math.max(0, tin - tw);
+          if (P2.ha) t = Math.min(tin, Math.max(t, P2.v));
+          // bilancio di energia: h_out = h_in + Δx·h_acqua(T bulbo umido)
+          x = t < tin ? Math.max(xin, (hin - xin * hw - CPA * t) / (R0 + CPV * t - hw)) : xin;
+        }
+        consumo = (x - xin) * (cicli > 1 ? cicli / (cicli - 1) : 1);
+        d = { efficienza: eff, tBulboUmido: tw, hAcqua: hw, cicli, gelo, limitata: P2.ha && !gelo && t > tin - eff * (tin - tw) + 1e-9 };
+        break;
+      }
+      case 13: {       // deumidificatore: evaporatore (come la batteria fredda, BF 0,10) e condensatore sulla stessa aria
+        const xt = P1.ha ? P1.v / 1000 : (P1.auto ? imm.x : -1);
+        const xadp = xt > 0 ? (xt - BF_PRED * xin) / (1 - BF_PRED) : -1, nessuna = xt >= xin;
+        const k = P2.ha ? P2.v : (P3.ha ? P3.v : TIPICI.copDeumidificatore), ok = xadp > 0 && k > 0;
+        d = { bf: BF_PRED, xObiettivo: xt, xADP: xadp, tADP: NaN, ok, nessuna, cop: NaN, resa: NaN, Qevaporatore: 0, Qcondensatore: 0, tEvaporatore: tin };
+        if (ok && !nessuna) {
+          const tadp = tRugiada(xadp, p), te = tadp + BF_PRED * (tin - tadp), hw = CPW * Math.max(0, tadp), dx = xin - xt;
+          const qe = hin - entalpia(te, xt) - dx * hw;                         // kJ/kg tolti dall'evaporatore
+          pel = P2.ha ? dx * 3600 / P2.v : qe / k;
+          x = xt;
+          t = tDaHX(hin - dx * hw + pel, xt);                                  // il condensatore rende tutto (qe + pel)
+          d = { ...d, tADP: tadp, tEvaporatore: te, hAcqua: hw, cop: qe / pel, resa: dx * 3600 / pel, Qevaporatore: mdot * qe, Qcondensatore: mdot * (qe + pel) };
+        }
+        break;
+      }
+      case 14: {       // espansione diretta: superficie alla T di evaporazione, BF riferito a quella
+        const bf = P2.ha ? P2.v : TIPICI.bfDx, eer = P3.ha ? P3.v : TIPICI.eerDx, buono = bf >= 0 && bf < 1 && eer > 0;
+        const xt = P1.auto ? (imm.x - bf * xin) / (1 - bf) : NaN, nessuna = P1.auto && imm.x >= xin;
+        const tev = P1.ha ? P1.v : (P1.auto && xt > 0 ? tRugiada(xt, p) : NaN);
+        const xev = fin(tev) ? xSat(tev, p) : NaN, ok = buono && fin(tev), calda = ok && tev >= tin;
+        if (ok && !nessuna && !calda) {
+          t = tev + bf * (tin - tev);
+          x = xev < xin ? xev + bf * (xin - xev) : xin;
+          pel = (hin - entalpia(t, x)) / eer;
+        }
+        d = { bf, eer, tEvaporazione: tev, xADP: xev, tADP: tev, ok, nessuna, calda, secca: ok && xev >= xin };
+        break;
+      }
+      case 15: {       // ruota essiccante: il calore di adsorbimento (> latente) resta nell'aria
+        const xt = P1.ha ? P1.v / 1000 : (P1.auto ? imm.x : -1), k = P2.ha ? P2.v : TIPICI.adsorbimento;
+        const er = P3.ha ? P3.v : TIPICI.rigenerazione, nessuna = xt >= xin, ok = xt > 0 && k >= 1 && er > 0;
+        if (ok && !nessuna) { x = xt; t = tin + k * R0 * (xin - xt) / cpUmido(xt); }
+        d = { xObiettivo: xt, rapporto: k, specifica: er, ok, nessuna };
+        break;
+      }
       default: break;
     }
     const usc = statoTX(t, x, p);
     const mix = code === 2;
     const Qt = mix ? 0 : mdot * (usc.h - hin), Ql = mix ? 0 : mdot * (usc.x - xin) * R0, Qs = Qt - Ql;
     const acqua = mix ? 0 : mdot * (usc.x - xin) * 3600;
+    const Pel = mdot * pel, consumoAcqua = mdot * consumo * 3600, Qrig = code === 15 ? -acqua * d.specifica : 0;
     // avvisi, con le stesse parole della colonna «Note / avvisi» del foglio
     const sconosciuto = !fin(tipo) && String(tipo || "").trim() !== "" && TIPI.indexOf(String(tipo).trim()) < 0;
     const modo7 = P1.ha || P1.auto ? 1 : (P2.ha ? 2 : (P3.ha ? 3 : 0)), modo8 = P1.ha || P1.auto ? 1 : (P2.ha ? 2 : 0);
     const manca = (code === 3 && !P1.ha) || ([4, 5, 11].includes(code) && !(P1.ha || P2.ha)) ||
       ([9, 10].includes(code) && !(P1.ha || P1.auto || P2.ha)) || (code === 6 && !(P1.ha || P1.auto || P3.ha)) ||
-      (code === 7 && modo7 === 0) || (code === 8 && modo8 === 0);
+      (code === 7 && modo7 === 0) || (code === 8 && modo8 === 0) || ([13, 14, 15].includes(code) && !(P1.ha || P1.auto));
     const wmiss = (sconosciuto ? "Tipo non riconosciuto. " : "") + (manca ? "Parametro mancante: la riga non modifica lo stato. " : "");
     let wtype = "";
     const tout = usc.t, xout = usc.x;
@@ -337,14 +400,51 @@
         : P1.auto ? `AUTO: fino a h = ${fisso(d.hObiettivo, 2)} kJ/kg (isoentalpica per x_imm a UR ${fisso(d.urObiettivo, 0)} %). ` : ""; break;
       case 10: wtype = inf ? `PUNTO DI IMMISSIONE NON RAGGIUNGIBILE: T ingresso (${fisso(tin, 1)} °C) > T richiesta (${fisso(d.tAuto, 1)} °C). Aumentare la portata o ridurre BF. `
         : P1.auto ? `AUTO: T = T_imm − ΔT ventilatori a valle = ${fisso(d.tAuto, 1)} °C. ` : ""; break;
+      case 12: wtype = d.gelo ? "Attenzione: bulbo umido a 0 °C o sotto, il raffrescamento evaporativo non si usa (riga senza effetto). "
+        : `Bulbo umido ${fisso(d.tBulboUmido, 1)} °C; efficienza ${fisso(d.efficienza, 2)}. ` + (d.limitata ? "Fermato alla T uscita minima. " : "")
+          + `Acqua evaporata ${fisso(acqua, 1)} kg/h, consumo con lo spurgo ${fisso(consumoAcqua, 1)} kg/h. `
+          + (d.cicli > 1 ? "" : "Attenzione: cicli di concentrazione ≤ 1, spurgo non calcolato. "); break;
+      case 13: wtype = manca ? "" : d.nessuna ? "x obiettivo ≥ x ingresso: nessuna deumidificazione necessaria (riga senza effetto). "
+        : !d.ok ? "Dati del deumidificatore non validi (x ADP ≤ 0, resa o COP ≤ 0). "
+          : `Acqua tolta ${fisso(-acqua, 1)} kg/h; potenza elettrica ${fisso(Pel, 2)} kW; resa ${fisso(d.resa, 2)} kg/kWh, COP ${fisso(d.cop, 1)}; evaporatore ${fisso(d.Qevaporatore, 1)} kW, condensatore ${fisso(d.Qcondensatore, 1)} kW. `
+          + (d.tADP < 0 ? "ADP < 0 °C: rischio di brina, serve lo sbrinamento. " : "")
+          + (d.cop > 8 ? "Attenzione: la resa chiede un COP sopra 8, poco realistico in queste condizioni. " : ""); break;
+      case 14: wtype = manca ? "" : d.nessuna ? "x obiettivo ≥ x ingresso: nessuna deumidificazione necessaria (riga senza effetto). "
+        : !d.ok ? "Dati della batteria non validi (T di evaporazione non calcolabile, BF fuori da 0–1 o EER ≤ 0). "
+          : d.calda ? "Attenzione: T di evaporazione ≥ T ingresso, nessun raffreddamento (riga senza effetto). "
+            : `T di evaporazione ${fisso(d.tEvaporazione, 1)} °C; BF = ${fisso(d.bf, 2)}; SHR = ${fisso(Qt !== 0 ? Qs / Qt : 0, 2)}; potenza elettrica ${fisso(Pel, 2)} kW con EER ${fisso(d.eer, 1)}. `
+            + (d.tEvaporazione < 0 ? "T di evaporazione < 0 °C: rischio di brina. " : "") + (d.secca ? "Batteria secca (superficie sopra la rugiada). " : ""); break;
+      case 15: wtype = manca ? "" : d.nessuna ? "x obiettivo ≥ x ingresso: nessuna deumidificazione necessaria (riga senza effetto). "
+        : !d.ok ? "Dati della ruota non validi (x uscita ≤ 0, rapporto < 1 o energia di rigenerazione ≤ 0). "
+          : `Acqua adsorbita ${fisso(-acqua, 1)} kg/h; l'aria si scalda di ${fisso(usc.t - tin, 1)} K; rigenerazione ${fisso(Qrig, 1)} kW termici. `
+          + (d.specifica * 3600 < d.rapporto * R0 ? "Attenzione: energia di rigenerazione più bassa del calore di adsorbimento, valore non fisico. " : "")
+          + (xout < 0.001 ? "Attenzione: x uscita sotto 1 g/kg, da verificare con il costruttore. " : ""); break;
       default: break;
     }
     const wgen = usc.phi > 1.0001 ? "OLTRE SATURAZIONE (UR > 100 %): stato non fisico, nebbia/condensa. " : "";
     const nota = code === 1 ? wmiss : (wmiss + wtype + wgen ? wmiss + wgen + wtype : "OK");
     const avvisi = nota && nota !== "OK" ? nota.split(/(?<=\.) (?=[A-ZÈÀ«])/).map((s) => s.trim()).filter(Boolean) : [];
-    return { codice: code, tipo: TIPI[code - 1], ingresso, t: usc.t, x: usc.x, uscita: usc, mdot, Qt, Ql, Qs, acqua,
+    return { codice: code, tipo: TIPI[code - 1], ingresso, t: usc.t, x: usc.x, uscita: usc, mdot, Qt, Ql, Qs, acqua, Pel, Qrig, consumoAcqua,
       ventilatoreDT: fan, nonRaggiungibile: inf, dettagli: d, nota, avvisi };
   }
+
+  // ------------------------------------------------------------------ ventilatore, umidità in volume, portata in un punto
+  // Ventilatore dalle perdite di carico. V m³/h; dP = perdite [Pa] in serie (numero, elenco o oggetto: filtri, batterie,
+  // recuperatore, canali…); rendimenti 0–1; rho = densità dell'aria [kg/m³].
+  //   Pel = V·ΔP/(ηvent·ηmot)   SFP = Pel/V [W/(m³/s)]   calore all'aria = Pel, o Pel·ηmot se il motore è fuori dal flusso
+  //   ΔT = calore/(ρ·V·cp), cp = 1,006 kJ/(kg K)
+  // Restituisce { dPtot [Pa], Pel [kW], SFP, Qaria [kW], dT [K] }; NaN se un dato non è valido (mai 0 al posto di un errore).
+  function ventilatore({ V, dP, etaVent = 0.6, etaMot = 0.85, motoreNelFlusso = true, rho = 1.2 } = {}) {
+    const voci = dP !== null && typeof dP === "object" ? Object.values(dP) : [dP];
+    const buono = voci.length > 0 && voci.every((v) => fin(v) && v >= 0) && V > 0 && etaVent > 0 && etaVent <= 1 && etaMot > 0 && etaMot <= 1 && rho > 0;
+    if (!buono) return { dPtot: NaN, Pel: NaN, SFP: NaN, Qaria: NaN, dT: NaN };
+    const dPtot = voci.reduce((a, v) => a + v, 0), q = V / 3600, Pel = q * dPtot / (etaVent * etaMot) / 1000;
+    const Qaria = motoreNelFlusso ? Pel : Pel * etaMot;
+    return { dPtot, Pel, SFP: Pel * 1000 / q, Qaria, dT: Qaria / (rho * q * CPA) };
+  }
+  // umidità assoluta in volume [g di vapore per m³ di aria umida]; portata in volume [m³/h] di m kg/s di aria secca
+  const gm3 = (t, x, p) => 1000 * x / volume(t, x, p || 101325);
+  const portataVolume = (m, s) => m * 3600 * volume(s.t, s.x, s.p || 101325);
 
   // ------------------------------------------------------------------ portata, punto di immissione
   // riferimento della portata in volume: 0..3 (o il testo di RIF_PORTATA). Restituisce { mtot kg/s, vref, rho, xref }
@@ -408,9 +508,11 @@
     const punti = [E, ...out.map((o) => o.uscita)];
     const somma = (codes, k) => out.reduce((s, o) => s + (codes.includes(o.codice) ? o[k] : 0), 0);
     const riepilogo = {
-      frigoTotale: -somma([5, 6], "Qt"), frigoSensibile: -somma([5, 6], "Qs"), frigoLatente: -somma([5, 6], "Ql"),
-      preriscaldamento: somma([9], "Qt"), postRiscaldamento: somma([10, 4], "Qt"), condensa: -somma([6], "acqua"),
-      umidificazione: somma([7, 8], "acqua"), recuperata: Math.abs(somma([3], "Qt")), ventilatori: somma([11], "Qt"),
+      frigoTotale: -somma([5, 6, 14], "Qt"), frigoSensibile: -somma([5, 6, 14], "Qs"), frigoLatente: -somma([5, 6, 14], "Ql"),
+      preriscaldamento: somma([9], "Qt"), postRiscaldamento: somma([10, 4], "Qt"), condensa: -somma([6, 13, 14], "acqua"),
+      umidificazione: somma([7, 8, 12], "acqua"), recuperata: Math.abs(somma([3], "Qt")), ventilatori: somma([11], "Qt"),
+      // tipi 12–15 (0 nelle sequenze del foglio)
+      compressori: somma([13, 14], "Pel"), rigenerazione: somma([15], "Qrig"), adsorbita: -somma([15], "acqua"), consumoEvaporativo: somma([12], "consumoAcqua"),
     };
     const R = inverno ? (-Qs + Ql !== 0 ? -Qs / (-Qs + Ql) : 1) : (Qs + Ql !== 0 ? Qs / (Qs + Ql) : 1);
     const dT = Math.abs(A.t - I.t), lim = inverno ? 15 : 10;
@@ -550,7 +652,7 @@
     };
   }
 
-  const API = { EPS, RA, R0, CPA, CPV, H_VAPORE, BF_PRED, UR_PRERISC,
+  const API = { EPS, RA, R0, CPA, CPV, H_VAPORE, BF_PRED, UR_PRERISC, TIPICI, TIPI_FOGLIO, ventilatore, gm3, portataVolume,
     pressione, psat, lnPsat, dLnPsat, xDaPw, pwDaX, xSat, xDaUR, entalpia, volume, tDaHX, xDaHT, cpUmido, mollierY, tDaMollier,
     tRugiadaPw, tRugiada, xBulboUmido, tBulboUmido, tIsoentalpicaUR, tSatDaH, adpRetta, adpDaBF,
     statoTX, stato, statoHX, fisso, TIPI, PARAMETRI, RIF_PORTATA, PRESET, DATI_PREDEFINITI, codiceTipo, leggiParametro,
