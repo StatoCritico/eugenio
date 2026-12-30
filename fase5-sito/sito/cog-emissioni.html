@@ -4,27 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EuGEnio – Emissioni</title>
-<meta name="description" content="La CO₂ evitata o aggiunta dal cogeneratore rispetto all&#x27;elettricità della rete e alla caldaia. Pagina in preparazione.">
+<meta name="description" content="La CO₂ evitata o aggiunta dal cogeneratore rispetto alle centrali termoelettriche e alla caldaia, con i fattori di ISPRA.">
 <!-- testa -->
 <script>/* tema e vestito prima del CSS, per non vedere lampi di colori sbagliati; aspetto.js fa il resto */
 try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage.getItem("vestito");
 if(t==="light")d.dataset.theme="light";if(/^(ambra|indaco|lime|verde)$/.test(v))d.dataset.vestito=v;
 var f=localStorage.getItem("menu-fissato");if(/^(clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|rinnovabili|statistiche)$/.test(f))d.dataset.menuFissato=f}catch(e){}
 function eugenioLoghi(){var d=document.documentElement,v=d.dataset.vestito||"corallo",t=d.dataset.theme==="light"?"chiaro":"scuro";
-document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261230a";if(i.getAttribute("src")!==s)i.src=s})}</script>
-<script src="protezione.js?v=20261230a"></script>
-<script src="numeri.js?v=20261230a"></script>
-<link rel="stylesheet" href="stile.css?v=20261230a">
-<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261230a">
-<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261230a">
+document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261230b";if(i.getAttribute("src")!==s)i.src=s})}</script>
+<script src="protezione.js?v=20261230b"></script>
+<script src="numeri.js?v=20261230b"></script>
+<link rel="stylesheet" href="stile.css?v=20261230b">
+<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261230b">
+<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261230b">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
+<link rel="stylesheet" href="fv_autoconsumo.css?v=20261230b">
+<link rel="stylesheet" href="cog.css?v=20261230b">
 </head>
 <body>
 <!-- testata -->
 <header class="testata">
   <div class="testata-alta">
-    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261230a" alt="EuGEnio" width="153" height="28"></a>
+    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261230b" alt="EuGEnio" width="153" height="28"></a>
     <script>eugenioLoghi()</script>
     <span class="sezione">un servizio per uno <a href="https://statocritico.it">Stato Critico</a></span>
     <nav class="menu-info" aria-label="Altre pagine">
@@ -32,7 +34,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <a href="faq.html">F.A.Q.</a>
       <a href="sitografia.html">Sitografia</a>
       <a href="mirror.html">Mirror</a>
-      <a href="novita.html" class="voce-novita" data-ultima="20261230a">Novità</a>
+      <a href="novita.html" class="voce-novita" data-ultima="20261230b">Novità</a>
       <a href="esempi.html">Esempi</a>
       <a href="contributi.html">Contributi</a>
       <a href="contatti.html">Contattaci</a>
@@ -54,7 +56,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <ul><li class="voce-sottotitolo">Psicrometria</li><li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li><li><a href="aria-ore.html">Ore di funzionamento</a></li><li><a href="aria-latenti.html">Carichi latenti</a></li><li><a href="aria-freecooling.html">Free cooling e recupero <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="cogenerazione" data-attivo open><summary>Cogenerazione</summary>
-          <ul><li><span class="voce-gme" data-pagina="cog-spark-spread.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Spark spread di autoconsumo</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme" data-pagina="cog-simulazione.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Cogeneratore sull'edificio, con FV e accumulo</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme" data-pagina="cog-confronto.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Confronto tra alternative e trigenerazione</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme voce-corso" data-pagina="cog-emissioni.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente" aria-current="page"><span class="voce-nome">Emissioni</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme" data-pagina="cog-rischio.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Rischio prezzo elettricità e gas</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme" data-pagina="cog-car.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Budget di dissipazione CAR</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li></ul>
+          <ul><li><a href="chp-autoconsumo.html">Calcolo CHP in autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-spark-spread.html">Spark spread di autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-simulazione.html">Cogeneratore sull'edificio <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-confronto.html">Confronto tra alternative e trigenerazione <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-emissioni.html" aria-current="page">Emissioni <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-rischio.html">Rischio prezzo elettricità e gas <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-car.html">Budget di dissipazione CAR <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>
           <ul><li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-ombre.html">Ombre e percorso del sole <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-irradiazione.html">Sole e irradiazione su tetti e facciate <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-producibilita.html">Producibilità con le ombre <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-autoconsumo.html">Calcolo FV in autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-dlgs199.html">Obbligo di rinnovabili (D.Lgs. 199/2021) <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-certificazioni.html">Dati per le certificazioni ambientali <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme" data-pagina="fv-mercato.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Prezzo catturato, accumuli e mercato</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li></ul>
@@ -66,7 +68,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <ul><li><a href="indici-prezzi.html">Indici dei prezzi</a></li><li><a href="indicatori.html">Costi energetici Sanità</a></li><li><a href="rete-elettrica.html">Stato della rete elettrica</a></li><li><a href="elettricita.html">Produzione e consumi di elettricità</a></li><li><a href="carichi.html">Flussi e carichi elettrici</a></li><li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <h2>Altre pagine</h2>
-        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261230a">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
+        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261230b">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
         <h2 id="aspetto-telefono">Aspetto</h2>
         <div class="vestito">
           <ul class="vestito-elenco" id="vestiti-telefono" role="listbox" aria-labelledby="aspetto-telefono" aria-orientation="horizontal" tabindex="0">
@@ -128,12 +130,13 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           </ul></details></li>
         <li><details class="voce-gruppo" data-gruppo="cogenerazione" data-attivo><summary>Cogenerazione</summary>
           <ul class="tendina">
-            <li><span class="voce-gme" data-pagina="cog-spark-spread.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Spark spread di autoconsumo</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-            <li><span class="voce-gme" data-pagina="cog-simulazione.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Cogeneratore sull'edificio, con FV e accumulo</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-            <li><span class="voce-gme" data-pagina="cog-confronto.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Confronto tra alternative e trigenerazione</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-            <li><span class="voce-gme voce-corso" data-pagina="cog-emissioni.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente" aria-current="page"><span class="voce-nome">Emissioni</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-            <li><span class="voce-gme" data-pagina="cog-rischio.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Rischio prezzo elettricità e gas</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-            <li><span class="voce-gme" data-pagina="cog-car.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Budget di dissipazione CAR</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+            <li><a href="chp-autoconsumo.html">Calcolo CHP in autoconsumo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-spark-spread.html">Spark spread di autoconsumo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-simulazione.html">Cogeneratore sull'edificio <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-confronto.html">Confronto tra alternative e trigenerazione <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-emissioni.html" aria-current="page">Emissioni <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-rischio.html">Rischio prezzo elettricità e gas <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-car.html">Budget di dissipazione CAR <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
           </ul></details></li>
         <li><details class="voce-gruppo" data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>
           <ul class="tendina">
@@ -183,11 +186,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 </header>
 <!-- /testata -->
 
-<!-- in-lavorazione -->
-<div class="messaggio attenzione avviso-lavorazione" role="note"><div><strong>Pagina in lavorazione, non ancora verificata.</strong> Non è ancora collegata dal menu: funzioni e risultati possono essere incompleti o sbagliati e cambiare senza avviso. I servizi disponibili sono nel menu in alto.</div></div>
-<!-- /in-lavorazione -->
-
-<main class="articolo" data-pagina="cog-emissioni">
+<main class="articolo pagina-cog" data-pagina="cog-emissioni">
   <p class="gruppo-servizio">Cogenerazione</p>
   <h1>Emissioni</h1>
   <p class="stato-pagina">Stato: sperimentale</p>
@@ -195,15 +194,16 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <div class="messaggio attenzione" role="note"><div><strong>Attenzione! Servizio sperimentale non ancora verificato.</strong>
     I risultati sono stime da controllare.</div></div>
   <!-- /sperimentale -->
-  <p>La CO₂ evitata o aggiunta dal cogeneratore rispetto all'alternativa separata: l'elettricità presa dalla rete e il
-    calore prodotto da una caldaia a gas. Fattori di emissione di <a href="https://www.isprambiente.gov.it/it/pubblicazioni/rapporti/settore-elettrico-emissioni-di-co2-e-altri-impatti-edizione-2026">ISPRA</a>
-    (Rapporto 430/2026). Il calcolo si fa nel tuo browser: i dati che scrivi non vanno al server. Non usa prezzi né dati
-    di mercato: la parte economica della cogenerazione aspetta la licenza del GME (pagine dello stesso gruppo).</p>
+  <p>La CO₂ evitata o aggiunta dal cogeneratore rispetto a produrre le stesse cose separatamente: l'elettricità nelle centrali termoelettriche
+    italiane, il calore in una caldaia a gas. Fattori di emissione di <a href="https://www.isprambiente.gov.it/it/pubblicazioni/rapporti/settore-elettrico-emissioni-di-co2-e-altri-impatti-edizione-2026">ISPRA</a>
+    (Rapporto 430/2026). Il calcolo si fa nel tuo browser: i dati che scrivi non vanno al server. Non usa prezzi.</p>
+  <div class="messaggio" id="ripreso-emissioni" role="status" hidden><div>Elettricità, calore e gas sono ripresi dal calcolo fatto nelle altre pagine della cogenerazione.</div></div>
 
+  <div id="modulo-emissioni">
   <h2 id="dati"><span class="n">1</span> Il cogeneratore</h2>
   <fieldset class="scelte-posa">
     <legend class="solo-lettori">Da quali dati partire</legend>
-    <label class="casella"><input type="radio" name="modo-cog" value="consuntivo" data-collegamento="modo" checked> dati misurati di un anno (contatori)</label>
+    <label class="casella"><input type="radio" name="modo-cog" value="consuntivo" data-collegamento="modo" checked> dati di un anno (contatori o simulazione)</label>
     <label class="casella"><input type="radio" name="modo-cog" value="taglia" data-collegamento="modo"> taglia, ore di funzionamento e rendimenti</label>
   </fieldset>
   <div class="riga-campi" id="campi-consuntivo">
@@ -219,39 +219,45 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     <label>Rendimento elettrico (%) <input id="eta-e" type="text" data-collegamento="eta_e" inputmode="decimal" value="38"></label>
     <label>Rendimento termico (%) <input id="eta-t" type="text" data-collegamento="eta_t" inputmode="decimal" value="44"></label>
   </div>
+  <p class="aiuto">I numeri già scritti sono un esempio: sostituiscili con i tuoi.</p>
 
   <h2 id="riferimento"><span class="n">2</span> L'alternativa separata</h2>
   <div class="riga-campi">
     <label>Fattori dell'anno <select id="anno-fattori" data-collegamento="anno"></select></label>
-    <label>Fattore della rete <select id="fattore-rete" data-collegamento="rete"></select></label>
     <label>Rendimento medio della caldaia sostituita (%) <input id="eta-caldaia" type="text" data-collegamento="eta_caldaia" inputmode="decimal" value="90"></label>
+    <label>Elettricità immessa in rete (%) <input id="quota-immessa" type="text" data-collegamento="immessa" inputmode="decimal" value="0"></label>
+    <label>Perdite di rete evitate (%) <input id="perdite" type="text" data-collegamento inputmode="decimal" value="0"></label>
+    <label>Rendimento delle centrali, per l'energia primaria <select id="eta-sistema" data-collegamento="eta_sistema"><option value="0.46">46 % (riferimento dei certificati bianchi)</option><option value="0.413">41,3 %</option></select></label>
   </div>
-  <p class="aiuto">Quale fattore della rete usare dipende dalla domanda: i <strong>consumi elettrici</strong> (media di tutta
-    l'elettricità consumata in Italia, importazioni comprese) dicono quanto emette in media un kWh preso dalla rete; la
-    <strong>produzione termoelettrica</strong> si avvicina a quello che il cogeneratore sostituisce davvero nelle ore in cui
-    la rete è servita dalle centrali fossili. La pagina mostra il risultato con tutti i fattori. Il rendimento della
-    caldaia è un tuo dato (90 % è solo un valore indicativo di EuGEnio). Nessun coefficiente di norme UNI.</p>
+  <p class="aiuto">Il confronto è sempre con la <strong>produzione termoelettrica</strong>: quando il cogeneratore produce, sono quelle centrali a
+    lavorare di meno. Le perdite di rete partono da 0; se vuoi contarle, i valori convenzionali sono 3,8 % in media tensione e 10,2 % in bassa, e valgono
+    solo per l'elettricità usata sul posto. Il 90 % della caldaia è un valore indicativo di EuGEnio.</p>
   <button class="bottone" id="calcola-emissioni" type="button">Calcola le emissioni</button>
+  </div>
   <div class="messaggio" id="messaggio-emissioni" role="status" aria-live="polite"></div>
 
   <div id="passo-risultati" hidden>
     <h2 id="risultati"><span class="n">3</span> Risultato</h2>
-    <div id="risultati-emissioni" data-riquadro-tabella data-titolo="Emissioni del cogeneratore"></div>
-    <div class="grafico" id="grafico-emissioni"></div>
-    <h3>Con tutti i fattori della rete dello stesso anno</h3>
-    <div id="sensibilita" data-riquadro-tabella data-titolo="Sensibilità al fattore della rete"></div>
-    <div class="scarica"><button class="bottone secondario" id="scarica-emissioni" type="button">Scarica i dati (CSV)</button></div>
+    <div id="grafico-emissioni"></div>
+    <div id="risultati-emissioni"></div>
+    <p class="aiuto" id="nota-anno"></p>
+    <details class="cog-gme"><summary>Con altri fattori di ISPRA, solo per confronto</summary>
+      <p class="aiuto">Il fattore dei consumi elettrici è la media di tutta l'elettricità usata in Italia, rinnovabili e importazioni comprese: dice quanto emette in media un
+        kWh della rete, non quali centrali si fermano quando il cogeneratore produce. Una garanzia d'origine non cambia le emissioni fisiche.</p>
+      <div id="sensibilita"></div></details>
+    <div id="scarica-emissioni"></div>
   </div>
 
   <h2 id="metodo">Come si calcola</h2>
   <ul>
     <li>CO₂ del cogeneratore = gas consumato × fattore del gas naturale (t CO₂/TJ, ISPRA, Tabella 1.4).</li>
-    <li>CO₂ dell'alternativa separata = elettricità prodotta × fattore della rete (g CO₂/kWh, ISPRA, Tabella 1.7) + calore
-      utile ÷ rendimento della caldaia × fattore del gas.</li>
-    <li>CO₂ evitata = alternativa separata − cogeneratore; il «fattore della rete di pareggio» è quello sotto il quale il
-      cogeneratore emette più dell'alternativa.</li>
-    <li>Fattori medi annui. I fattori orari e la ripartizione tra autoconsumo e immissione arriveranno con la simulazione
-      del cogeneratore, che dipende dai prezzi del GME.</li>
+    <li>CO₂ dell'alternativa = elettricità prodotta × fattore della produzione termoelettrica (g CO₂/kWh, ISPRA, Tabella 1.7) + calore utile ÷
+      rendimento della caldaia × fattore del gas.</li>
+    <li>CO₂ evitata = alternativa − cogeneratore. Il fattore di pareggio è quello sotto il quale il cogeneratore emette più dell'alternativa.</li>
+    <li>Energia primaria risparmiata = elettricità ÷ rendimento delle centrali + calore ÷ rendimento della caldaia − gas. Non è il PES della
+      cogenerazione ad alto rendimento, che ha regole sue (<a href="cog-car.html">Budget di dissipazione CAR</a>).</li>
+    <li>Tep: 0,086 per MWh di gas e 0,187 per MWh di elettricità comprata in meno.</li>
+    <li>Sono fattori medi annui, non orari.</li>
   </ul>
   <h2 id="fonti">Fonti</h2>
   <ul class="fonti-pagina">
@@ -261,24 +267,36 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 
   <h2 id="stesso-gruppo">Nello stesso gruppo</h2>
   <ul class="stesso-gruppo">
-    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Spark spread di autoconsumo<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Cogeneratore sull'edificio, con FV e accumulo<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Confronto tra alternative e trigenerazione<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+    <li><a href="chp-autoconsumo.html">Calcolo CHP in autoconsumo</a></li>
+    <li><a href="cog-spark-spread.html">Spark spread di autoconsumo</a></li>
+    <li><a href="cog-simulazione.html">Cogeneratore sull'edificio</a></li>
+    <li><a href="cog-confronto.html">Confronto tra alternative e trigenerazione</a></li>
     <li><a href="cog-emissioni.html" aria-current="page">Emissioni</a></li>
-    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Rischio prezzo elettricità e gas<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Budget di dissipazione CAR<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+    <li><a href="cog-rischio.html">Rischio prezzo elettricità e gas</a></li>
+    <li><a href="cog-car.html">Budget di dissipazione CAR</a></li>
   </ul>
 </main>
 
 <footer class="piede">
   <!-- piede -->
-  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261230a" alt="" width="44" height="44">
+  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261230b" alt="" width="44" height="44">
   <p class="piede-testi">EuGEnio è un servizio di <a href="https://statocritico.it">Stato Critico</a>. Codice open source su <a href="https://github.com/statocritico/eugenio">GitHub</a>. <a href="privacy.html">Privacy</a> · <a href="contatti.html">Contattaci</a> · <a href="licenza.html">Licenza</a> (codice AGPL con <a href="licenza.html#attribuzione">termini aggiuntivi</a>, dati <a href="licenza.html#dati">CC BY 4.0</a>). <span class="piede-attribuzione">EuGEnio © 2026 Paolo Bianco – Stato Critico – <a href="https://eugenio.statocritico.it">https://eugenio.statocritico.it</a></span></p>
   <!-- /piede -->
 </footer>
-<script src="aspetto.js?v=20261230a"></script>
-<script src="collegamento.js?v=20261230a"></script>
-<script src="grafici.js?v=20261230a"></script>
-<script src="emissioni_cog.js?v=20261230a"></script>
+<script src="aspetto.js?v=20261230b"></script>
+<script src="collegamento.js?v=20261230b"></script>
+<script src="grafici.js?v=20261230b"></script>
+<script src="scelta_comune.js?v=20261230b"></script>
+<script src="tabella_ordinabile.js?v=20261230b"></script>
+<script src="car_calcolo.js?v=20261230b"></script>
+<script src="chp_calcolo.js?v=20261230b"></script>
+<script src="chp_consumi.js?v=20261230b"></script>
+<script src="gme_utente.js?v=20261230b"></script>
+<script src="cog_calcoli.js?v=20261230b"></script>
+<script src="xlsx_compila.js?v=20261230b"></script>
+<script src="documenti_locali.js?v=20261230b"></script>
+<script src="fv_grafici.js?v=20261230b"></script>
+<script src="cog_pagina.js?v=20261230b"></script>
+<script src="emissioni_cog.js?v=20261230b"></script>
 </body>
 </html>

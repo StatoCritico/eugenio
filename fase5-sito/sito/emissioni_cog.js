@@ -1,13 +1,14 @@
 "use strict";
 // Cogenerazione › Emissioni (report 18, 05/11/2026): CO₂ del cogeneratore contro quella dell'alternativa separata
 // (elettricità dalla rete + calore da una caldaia a gas), con i fattori di emissione di ISPRA (Rapporto 430/2026,
-// Tabelle 1.4 e 1.7, CC BY 4.0, in dati/ispra_fattori_emissione.json). Tutto nel browser, nessun dato inviato al server.
-// **Nessun dato GME o EEX**: la pagina non usa prezzi, né strategie economiche, né profili di mercato; la scelta del
-// fattore della rete (consumi, produzione lorda, termoelettrico) è dell'utente e la pagina li mostra tutti.
+// Tabelle 1.4, 1.7 e 1.8, CC BY 4.0, in dati/ispra_fattori_emissione.json). Tutto nel browser, nessun dato inviato al server.
+// **Nessun prezzo.** (30/12/2026) Il giudizio è sempre rispetto alle centrali termoelettriche, cioè agli impianti che il cogeneratore fa
+// lavorare di meno; gli altri fattori di ISPRA stanno in una tabella di confronto, chiusa in partenza.
 //
 //   calcola({ elettrica_mwh, calore_mwh, gas_mwh_pci }, { fattore_rete_g_kwh, fattore_gas_t_tj, rendimento_caldaia })
 //     → { co2_chp_t, co2_rete_t, co2_caldaia_t, co2_separata_t, evitata_t, evitata_pct, intensita_kg_mwh }
 //   daTaglia({ potenza_kwe, ore, rendimento_elettrico, rendimento_termico }) → { elettrica_mwh, calore_mwh, gas_mwh_pci }
+//   controlla(d) → [{ livello, testo, campo }]      altre(d, f, { etaSistema, quotaImmessa }) → energia primaria e tep
 (function (radice) {
   // numeri col punto delle migliaia (numeri.js); in node (prove) lo si carica con require
   const NUMERI = () => (typeof EUGENIO_NUMERI !== "undefined" ? EUGENIO_NUMERI : require("./numeri.js"));
@@ -38,138 +39,106 @@
       // fattore della rete sotto il quale il cogeneratore emette più dell'alternativa separata
       soglia_rete_g_kwh: e > 0 ? Math.max(0, (co2Chp - co2Caldaia) * 1000 / e) : null };
   }
-  const API = { KWH_SMC, TJ_MWH, ETICHETTE, daTaglia, calcola };
+  const TERMO = "termoelettrica_lorda";
+  // produzione da gas naturale, g CO₂/kWh lordi: ISPRA, Rapporto 430/2026, Tabella 1.8
+  const DA_GAS = { 2020: 371.7, 2021: 372.6, 2022: 369.6, 2023: 371.9, 2024: 370.6, 2025: 370.6 };
+  // campi vuoti, numeri impossibili e rendimenti sospetti (sul potere calorifico inferiore)
+  function controlla(d) {
+    const out = [], v = (k, campo, nome, zero = true) => { const x = d[k]; if (!Number.isFinite(x)) out.push({ livello: "errore", campo, testo: `${nome}: scrivi un numero.` }); else if (x < 0 || (!zero && x === 0)) out.push({ livello: "errore", campo, testo: `${nome}: serve un numero maggiore di zero.` }); };
+    v("elettrica_mwh", "elettrica", "Energia elettrica prodotta", false); v("calore_mwh", "calore", "Calore utile"); v("gas_mwh_pci", "gas", "Gas consumato", false);
+    if (out.length) return out;
+    const eta = (d.elettrica_mwh + d.calore_mwh) / d.gas_mwh_pci;
+    if (eta > 1.05) out.push({ livello: "errore", campo: "gas", testo: `Elettricità e calore sono il ${NUMERI().formato(100 * eta)} % del gas: non è possibile. Controlla le unità di misura.` });
+    else if (eta > 0.95) out.push({ livello: "avviso", campo: "gas", testo: "Il rendimento globale supera il 95 %: è possibile solo con la condensazione dei fumi." });
+    return out;
+  }
+  // energia primaria: l'elettricità al rendimento del parco termoelettrico, il calore a quello della caldaia (non è il PES della CAR)
+  function altre(d, { rendimento_caldaia, etaSistema = 0.46, quotaImmessa = 0 }) {
+    const { elettrica_mwh: e, calore_mwh: q, gas_mwh_pci: g } = d, sep = e / etaSistema + q / rendimento_caldaia;
+    return { primaria_mwh: sep - g, primaria_pct: 100 * (sep - g) / sep, tep_evitati: e * (1 - quotaImmessa) * 0.187 - (g - q / rendimento_caldaia) * 0.086 };
+  }
+  // perdite di rete evitate: solo per la quota usata sul posto e solo per i fattori riferiti alla produzione
+  const conPerdite = (f, perdite, quotaImmessa) => f * (quotaImmessa + (1 - quotaImmessa) / (1 - perdite));
+  const API = { KWH_SMC, TJ_MWH, ETICHETTE, TERMO, DA_GAS, daTaglia, calcola, controlla, altre, conPerdite };
   radice.EUGENIO_EMISSIONI = API;
   if (typeof module !== "undefined" && module.exports) { module.exports = API; return; }
 
   // ------------------------------------------------------------------ pagina
   const $ = (id) => document.getElementById(id);
   if (!$("calcola-emissioni")) return;
-  const fmt = (v, d = 0) => (Number.isFinite(+v) ? NUMERI().formato(v, d) : "—");
-  const num = (s) => { const t = String(s == null ? "" : s).trim().replace(/\s/g, "").replace(/\./g, "").replace(",", "."); return t === "" ? NaN : Number(t); };
-  const h = (tag, cls, t) => { const e = document.createElement(tag); if (cls) e.className = cls; if (t !== undefined) e.textContent = t; return e; };
-  const G = window.EUGENIO_GRAFICI;
-  const stato = { dati: null, ultimo: null };
+  const P = window.EUGENIO_COG_PAGINA, G = window.EUGENIO_FV_GRAFICI, { h, fmt } = P, stato = { dati: null, ultimo: null }, num = (id, max) => P.numero($(id).value, max);
 
-  function modo() { const i = document.querySelector('input[name="modo-cog"]:checked'); return i ? i.value : "consuntivo"; }
+  const modo = () => { const i = document.querySelector('input[name="modo-cog"]:checked'); return i ? i.value : "consuntivo"; };
   function mostraModo() { $("campi-consuntivo").hidden = modo() !== "consuntivo"; $("campi-taglia").hidden = modo() !== "taglia"; }
   document.querySelectorAll('input[name="modo-cog"]').forEach((i) => i.addEventListener("change", mostraModo));
+  // un risultato vecchio accanto a dati nuovi inganna: sparisce finché non si ricalcola
+  $("modulo-emissioni").addEventListener("input", () => { if (!$("passo-risultati").hidden) { $("passo-risultati").hidden = true; stato.ultimo = null; messaggio("I dati sono cambiati: premi «Calcola le emissioni»."); } });
 
   function riempiAnni() {
-    const anni = Object.keys(stato.dati.elettrico_g_kwh.anni).sort().reverse();
-    const s = $("anno-fattori"); s.innerHTML = "";
-    for (const a of anni) { const o = h("option", null, a + (stato.dati.elettrico_g_kwh.preliminari.includes(a) ? " (preliminare)" : "")); o.value = a; s.appendChild(o); }
-    const r = $("fattore-rete"); r.innerHTML = "";
-    stato.dati.elettrico_g_kwh.campi.forEach((c) => { const o = h("option", null, ETICHETTE[c] || c); o.value = c; r.appendChild(o); });
-    r.value = "consumi_elettrici";
+    const s = $("anno-fattori"); s.replaceChildren(...Object.keys(stato.dati.elettrico_g_kwh.anni).sort().reverse().map((a) => new Option(a + (stato.dati.elettrico_g_kwh.preliminari.includes(a) ? " (preliminare)" : ""), a)));
   }
   function fattori() {
-    const a = $("anno-fattori").value, el = stato.dati.elettrico_g_kwh, campi = el.campi;
-    const anniGas = Object.keys(stato.dati.gas_naturale.anni).sort();
-    const ag = anniGas.includes(a) ? a : anniGas.filter((x) => x <= a).pop() || anniGas[0];
-    return { anno: a, anno_gas: ag, rete: Object.fromEntries(campi.map((c, i) => [c, el.anni[a][i]])),
-      gas_t_tj: stato.dati.gas_naturale.anni[ag].t_co2_tj };
+    const a = $("anno-fattori").value, el = stato.dati.elettrico_g_kwh, anniGas = Object.keys(stato.dati.gas_naturale.anni).sort(), ag = anniGas.includes(a) ? a : anniGas.filter((x) => x <= a).pop() || anniGas[0];
+    return { anno: a, anno_gas: ag, rete: Object.fromEntries(el.campi.map((c, i) => [c, el.anni[a][i]])), gas_t_tj: stato.dati.gas_naturale.anni[ag].t_co2_tj };
   }
   function ingressi() {
     if (modo() === "taglia") {
-      return daTaglia({ potenza_kwe: num($("potenza").value), ore: num($("ore").value),
-        rendimento_elettrico: num($("eta-e").value) / 100, rendimento_termico: num($("eta-t").value) / 100 });
+      const v = [num("potenza"), num("ore"), num("eta-e", 100), num("eta-t", 100)], nomi = ["Potenza elettrica", "Ore equivalenti", "Rendimento elettrico", "Rendimento termico"], i = v.findIndex((x, k) => !(k === 3 ? x >= 0 : x > 0));
+      if (i >= 0) return { errore: `${nomi[i]}: serve un numero maggiore di zero.`, campo: ["potenza", "ore", "eta-e", "eta-t"][i] };
+      if (v[2] + v[3] > 105) return { errore: "Rendimento elettrico e termico insieme superano il 105 %: controllali.", campo: "eta-t" };
+      if (v[1] > 8784) return { errore: "Le ore in un anno sono al massimo 8.784.", campo: "ore" };
+      const e = v[0] * v[1] / 1000, g = e / (v[2] / 100); return { elettrica_mwh: e, calore_mwh: g * v[3] / 100, gas_mwh_pci: g };
     }
-    const unita = $("unita-gas").value, gas = num($("gas").value);
-    return { elettrica_mwh: num($("elettrica").value), calore_mwh: num($("calore").value),
-      gas_mwh_pci: unita === "smc" ? gas * KWH_SMC / 1000 : gas };
+    const gas = num("gas"); return { elettrica_mwh: num("elettrica"), calore_mwh: num("calore"), gas_mwh_pci: $("unita-gas").value === "smc" ? gas * KWH_SMC / 1000 : gas };
   }
   function messaggio(t, errore = false) { const m = $("messaggio-emissioni"); m.textContent = t; m.classList.toggle("errore", errore); }
+  function ferma(t, campo) { $("passo-risultati").hidden = true; stato.ultimo = null; messaggio(t, true); document.querySelectorAll("#modulo-emissioni [aria-invalid]").forEach((e) => e.removeAttribute("aria-invalid")); if (campo && $(campo)) $(campo).setAttribute("aria-invalid", "true"); }
 
   function esegui() {
-    if (!stato.dati) return messaggio("I fattori di emissione non sono stati caricati: ricarica la pagina.", true);
-    const d = ingressi();
-    if (!d || !(d.gas_mwh_pci > 0)) return messaggio("Controlla i dati: servono energia elettrica, calore e gas (o potenza, ore e rendimenti, con rendimento elettrico + termico ≤ 100 %).", true);
-    const f = fattori(), eta = num($("eta-caldaia").value) / 100, scelto = $("fattore-rete").value;
-    const r = calcola(d, { fattore_rete_g_kwh: f.rete[scelto], fattore_gas_t_tj: f.gas_t_tj, rendimento_caldaia: eta });
-    if (!r) return messaggio("Controlla il rendimento della caldaia (tra 1 e 110 %).", true);
-    stato.ultimo = { d, f, r, eta, scelto };
-    messaggio(r.evitata_t >= 0
-      ? `Con il fattore della rete scelto il cogeneratore evita ${fmt(r.evitata_t, 1)} t di CO₂ all'anno (${fmt(r.evitata_pct, 1)} % dell'alternativa separata).`
-      : `Con il fattore della rete scelto il cogeneratore emette ${fmt(-r.evitata_t, 1)} t di CO₂ all'anno in più dell'alternativa separata.`);
-    const box = $("risultati-emissioni"); box.innerHTML = "";
-    const t = h("table", "totali"), b = t.createTBody();
-    [["Energia elettrica prodotta", `${fmt(d.elettrica_mwh, 1)} MWh`], ["Calore utile", `${fmt(d.calore_mwh, 1)} MWh`],
-      ["Gas consumato (pci)", `${fmt(d.gas_mwh_pci, 1)} MWh (${fmt(d.gas_mwh_pci * 1000 / KWH_SMC, 0)} Sm³)`],
-      ["Rendimento globale", `${fmt(100 * r.rendimento_globale, 1)} %`],
-      ["CO₂ del cogeneratore", `${fmt(r.co2_chp_t, 1)} t`],
-      [`CO₂ della rete per la stessa elettricità (${fmt(f.rete[scelto], 1)} g/kWh)`, `${fmt(r.co2_rete_t, 1)} t`],
-      [`CO₂ della caldaia per lo stesso calore (rendimento ${fmt(100 * eta, 0)} %)`, `${fmt(r.co2_caldaia_t, 1)} t`],
-      ["CO₂ evitata (+) o aggiunta (−)", `${fmt(r.evitata_t, 1)} t (${fmt(r.evitata_pct, 1)} %)`],
-      ["Fattore della rete di pareggio", r.soglia_rete_g_kwh !== null ? `${fmt(r.soglia_rete_g_kwh, 0)} g/kWh: con una rete più pulita il cogeneratore emette di più` : "—"]]
-      .forEach(([k, v]) => { const tr = b.insertRow(); tr.appendChild(h("th", null, k)); tr.appendChild(h("td", "num", v)); });
-    // (20/11/2026) dentro .tabella-scorre: sul telefono la tabella scorre da sola e la pagina non si allarga
-    const scorre = h("div", "tabella-scorre"); scorre.appendChild(t); box.appendChild(scorre);
-    // sensibilità: tutti i fattori della rete dell'anno scelto
-    const ts = h("table", "mensili"), r1 = ts.createTHead().insertRow();
-    ["Fattore della rete (ISPRA, " + f.anno + ")", "g CO₂/kWh", "CO₂ evitata (t)", "%"].forEach((x) => r1.appendChild(h("th", null, x)));
-    const bs = ts.createTBody(), righe = [];
-    for (const [c, v] of Object.entries(f.rete)) {
-      const x = calcola(d, { fattore_rete_g_kwh: v, fattore_gas_t_tj: f.gas_t_tj, rendimento_caldaia: eta });
-      righe.push({ c, v, x });
-      const tr = bs.insertRow(); if (c === scelto) tr.className = "riga-scelta";
-      [ETICHETTE[c], fmt(v, 1), fmt(x.evitata_t, 1), fmt(x.evitata_pct, 1)].forEach((y, i) => tr.appendChild(h(i ? "td" : "th", i ? "num" : null, y)));
-    }
-    $("sensibilita").innerHTML = ""; $("sensibilita").appendChild(ts);
-    if (G) G.registra($("grafico-emissioni"), (dest, mis) => grafico(dest, mis, r), { titolo: "CO₂ del cogeneratore e dell'alternativa separata", adatta: true });
+    if (!stato.dati) return ferma("I fattori di emissione non sono stati caricati: ricarica la pagina.");
+    const d = ingressi(); if (d.errore) return ferma(d.errore, d.campo);
+    const c = controlla(d), err = c.find((x) => x.livello === "errore"); if (err) return ferma(err.testo, err.campo);
+    const eta = num("eta-caldaia", 110) / 100, perdite = num("perdite", 100) / 100, imm = num("quota-immessa", 100) / 100, etaS = +$("eta-sistema").value;
+    if (!(eta >= 0.5 && eta <= 1.1)) return ferma("Rendimento della caldaia: scrivi un numero tra 50 e 110.", "eta-caldaia");
+    if (!(perdite >= 0 && perdite <= 0.2)) return ferma("Perdite di rete evitate: scrivi un numero tra 0 e 20.", "perdite");
+    if (!(imm >= 0 && imm <= 1)) return ferma("Quota immessa in rete: scrivi un numero tra 0 e 100.", "quota-immessa");
+    ferma("");
+    const f = fattori(), con = (g) => calcola(d, { fattore_rete_g_kwh: g, fattore_gas_t_tj: f.gas_t_tj, rendimento_caldaia: eta }), fr = conPerdite(f.rete[TERMO], perdite, imm), r = con(fr), a = altre(d, { rendimento_caldaia: eta, etaSistema: etaS, quotaImmessa: imm });
+    messaggio(`${r.evitata_t >= 0 ? `Rispetto alle centrali termoelettriche e alla caldaia il cogeneratore evita ${fmt(r.evitata_t, 1)} t di CO₂ all'anno (${fmt(r.evitata_pct, 1)} %).` : `Rispetto alle centrali termoelettriche e alla caldaia il cogeneratore emette ${fmt(-r.evitata_t, 1)} t di CO₂ all'anno in più.`}${c.length ? ` ${c[0].testo}` : ""}`);
+    const righe = [["Energia elettrica prodotta", d.elettrica_mwh, "MWh"], ["Calore utile", d.calore_mwh, "MWh"], ["Gas consumato (PCI)", d.gas_mwh_pci, "MWh"], ["Gas consumato", d.gas_mwh_pci * 1000 / KWH_SMC, "Sm³", 0], ["Rendimento globale", 100 * r.rendimento_globale, "%"],
+      ["CO₂ del cogeneratore", r.co2_chp_t, "t"], [`CO₂ delle centrali termoelettriche per la stessa elettricità (${fmt(fr, 1)} g/kWh)`, r.co2_rete_t, "t"], [`CO₂ della caldaia per lo stesso calore (rendimento ${fmt(100 * eta)} %)`, r.co2_caldaia_t, "t"], ["CO₂ evitata (+) o aggiunta (−)", r.evitata_t, "t"], ["CO₂ evitata, in percentuale", r.evitata_pct, "%"], ["CO₂ per ogni kWh utile", r.intensita_kg_mwh, "g/kWh", 0],
+      ["Fattore di pareggio: sotto questo valore il cogeneratore emette di più", r.soglia_rete_g_kwh, "g/kWh", 0], [`Energia primaria risparmiata, con centrali al ${fmt(100 * etaS, 1)} % (non è il PES)`, a.primaria_mwh, "MWh"], ["Energia primaria risparmiata, in percentuale", a.primaria_pct, "%"], ["Tep risparmiati, sull'energia che entra nell'edificio", a.tep_evitati, "tep"]].map(([voce, valore, unita, decimali = 1]) => ({ voce, valore, unita, decimali }));
+    $("risultati-emissioni").replaceChildren(P.tabella([["voce", "Voce"], ["valore", "Valore", 1], ["unita", "Unità"]], righe, "Emissioni del cogeneratore in un anno"));
+    const altri = [...Object.entries(f.rete).map(([k, v]) => [ETICHETTE[k], k === "consumi_elettrici" ? v : conPerdite(v, perdite, imm), k]), ...(DA_GAS[f.anno] ? [["produzione da solo gas naturale", conPerdite(DA_GAS[f.anno], perdite, imm), "gas"]] : [])].map(([nome, g, k]) => { const x = con(g); return { nome: k === TERMO ? `${nome} (usato sopra)` : nome, g, t: x.evitata_t, pct: x.evitata_pct, scelto: k === TERMO }; });
+    $("sensibilita").replaceChildren(P.tabella([["nome", `Fattore di ISPRA, ${f.anno}`], ["g", "g CO₂/kWh", 1], ["t", "CO₂ evitata (t)", 1], ["pct", "%", 1]], altri, "Con altri fattori di ISPRA"));
     $("passo-risultati").hidden = false;
-  }
-  function grafico(dest, mis, r) {
-    const NS = "http://www.w3.org/2000/svg", W = mis && mis.riquadro ? mis.larghezza : Math.max(320, Math.min(900, dest.clientWidth || 520)),
-      H = mis && mis.riquadro ? mis.altezza : 180;
-    const el = (tag, a, p) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (p) p.appendChild(e); return e; };
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "CO₂ del cogeneratore e dell'alternativa separata" }, dest);
-    const max = Math.max(r.co2_chp_t, r.co2_separata_t) || 1, sx = 150, larg = W - sx - 80;
-    const barra = (y, valori, titolo) => {
-      el("text", { x: 4, y: y + 22, "font-size": 13, fill: "currentColor" }, svg).textContent = titolo;
-      let x = sx;
-      const elementi = [];
-      for (const [v, col] of valori) { const w = larg * v / max; elementi.push(el("rect", { x, y, width: Math.max(0, w), height: 34, fill: col }, svg)); x += w; }
-      el("text", { x: x + 6, y: y + 22, "font-size": 13, fill: "currentColor" }, svg).textContent = `${fmt(valori.reduce((s, [v]) => s + v, 0), 1)} t`;
-      return elementi;
-    };
-    // marrone per le emissioni (regola dei colori del 29/10/2026), due toni per rete e caldaia
-    const a = barra(30, [[r.co2_chp_t, "#7a4a2b"]], "Cogeneratore");
-    const b = barra(110, [[r.co2_rete_t, "#a8724a"], [r.co2_caldaia_t, "#d2a47c"]], "Rete + caldaia");
-    if (G && G.osserva) G.osserva(svg, [
-      { x: sx + 20, titolo: "Cogeneratore", elementi: a, righe: [["#7a4a2b", `${fmt(r.co2_chp_t, 1)} t CO₂`]] },
-      { x: sx + 40, titolo: "Rete + caldaia", elementi: b, righe: [["#a8724a", `rete ${fmt(r.co2_rete_t, 1)} t`], ["#d2a47c", `caldaia ${fmt(r.co2_caldaia_t, 1)} t`]] }],
-    { area: [sx, 20, W - 10, H - 20], guida: false });
+    const D = { tipo: "barre", etichette: ["cogeneratore", "centrali e caldaia"], unita: "t", dec: 1, pile: [{ serie: [0, 1, 2] }], serie: [{ nome: "gas del cogeneratore", colore: "#a05a2c", valori: [r.co2_chp_t, null] }, { nome: "centrali termoelettriche", colore: "#c98a5a", valori: [null, r.co2_rete_t] }, { nome: "caldaia", colore: "#e0b48c", valori: [null, r.co2_caldaia_t] }] };
+    G.mostra($("grafico-emissioni"), "CO₂ del cogeneratore e dell'alternativa separata", D, { nomeFile: "emissioni-co2" });
+    $("nota-anno").textContent = f.anno === f.anno_gas ? "" : `Il fattore del gas naturale del ${f.anno} non è ancora pubblicato: si usa quello del ${f.anno_gas}.`;
+    stato.ultimo = { righe, altri, D, f, d };
   }
   $("calcola-emissioni").addEventListener("click", esegui);
-  // collegamento a questa simulazione (20/11/2026): i campi sono controlli data-collegamento (modo, elettrica, calore, gas,
-  // unita_gas, potenza, ore, eta_e, eta_t, anno, rete, eta_caldaia); calcolato=1 se il risultato era in vista, così
-  // riaprendo il collegamento il calcolo si rifà da solo
-  if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
-    chiavi: ["calcolato"],
-    pronto: () => !!stato.dati,
-    leggi: () => ({ calcolato: $("passo-risultati").hidden ? null : "1" }),
-    applica: (p) => { if (p.get("calcolato") === "1") esegui(); },
-  });
-  $("scarica-emissioni").addEventListener("click", () => {
-    if (!stato.ultimo) return;
-    const { d, f, r, eta, scelto } = stato.ultimo, q = (x) => (x === null || x === undefined ? "" : String(x).replace(".", ","));
-    const righe = [["voce", "valore", "unità"], ["energia elettrica prodotta", q(d.elettrica_mwh), "MWh"], ["calore utile", q(d.calore_mwh), "MWh"],
-      ["gas (pci)", q(d.gas_mwh_pci), "MWh"], ["rendimento caldaia", q(eta), ""], [`fattore rete ${scelto} ${f.anno}`, q(f.rete[scelto]), "g CO2/kWh"],
-      [`fattore gas ${f.anno_gas}`, q(f.gas_t_tj), "t CO2/TJ"], ["CO2 cogeneratore", q(r.co2_chp_t), "t"], ["CO2 rete", q(r.co2_rete_t), "t"],
-      ["CO2 caldaia", q(r.co2_caldaia_t), "t"], ["CO2 evitata", q(r.evitata_t), "t"]];
-    const testo = "﻿" + righe.map((x) => x.join(";")).join("\r\n") + `\r\n\r\n${stato.dati.citazione}, ${stato.dati.licenza}\r\nFonte: EuGEnio – eugenio.statocritico.it (CC BY 4.0)\r\n`;
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([testo], { type: "text/csv" })); a.download = "emissioni_cogeneratore.csv";
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  });
+  // collegamento: i campi sono controlli data-collegamento; calcolato=1 se il risultato era in vista
+  if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: ["calcolato"], pronto: () => !!stato.dati, leggi: () => ({ calcolato: $("passo-risultati").hidden ? null : "1" }), applica: (p) => { if (p.get("calcolato") === "1") esegui(); } });
+  const fonti = () => [{ testo: `${stato.dati.citazione.replace("1.4 e 1.7", "1.4, 1.7 e 1.8")} (${stato.dati.licenza})`, url: stato.dati.url }];
+  P.scaricatore($("scarica-emissioni"), { file: "emissioni-cogeneratore", serve: () => !!stato.ultimo, documento: async (img) => {
+    const u = stato.ultimo, sez = [{ titolo: "Emissioni", blocchi: [{ tipo: "paragrafo", testo: $("messaggio-emissioni").textContent }, { tipo: "avvertenza", testo: "Pagina sperimentale: stima da controllare." }, { tipo: "chiave_valore", voci: u.righe.map((x) => ({ nome: x.voce, valore: x.valore, unita: x.unita, decimali: x.decimali })) }] }];
+    if (img) { const x = await G.immagine(u.D, "CO₂ del cogeneratore e dell'alternativa separata", "jpeg", { larghezza: 900, altezza: 330, scala: 1.5, fonte: false }); sez.push({ titolo: "Grafico", blocchi: [{ tipo: "immagine", didascalia: "CO₂ in un anno", jpeg: { byte: new Uint8Array(await x.arrayBuffer()), larghezza: x.larghezza, altezza: x.altezza } }] }); }
+    sez.push({ titolo: "Altri fattori di ISPRA", blocchi: [{ tipo: "paragrafo", testo: `Solo per confronto. Fattori elettrici del ${u.f.anno}, gas naturale del ${u.f.anno_gas}.` }, { tipo: "tabella", intestazioni: ["Fattore", "g CO₂/kWh", "CO₂ evitata (t)", "%"], decimali: [null, 1, 1, 1], righe: u.altri.map((x) => [x.nome, x.g, x.t, x.pct]) }] });
+    return { titolo: "Emissioni del cogeneratore", sottotitolo: "Cogenerazione", sezioni: sez, fonti: fonti() };
+  } });
+  // chi arriva da «Calcolo CHP in autoconsumo» o dalla simulazione trova già elettricità, calore e gas
+  function daSessione() {
+    const s = P.sessione(), x = s && s.sintesi; if (!x || !(x.TotEel > 0) || !(x.TotGasCHP > 0) || new URLSearchParams(location.search).has("modo")) return false;
+    const t = (v, d = 1) => P.scritto(+v.toFixed(d)); document.querySelector('input[name="modo-cog"][value="consuntivo"]').checked = true;
+    $("elettrica").value = t(x.TotEel / 1000); $("calore").value = t(x.TotUtile / 1000); $("gas").value = t(x.TotGasCHP, 0); $("unita-gas").value = "smc"; if (x.TotImm >= 0) $("quota-immessa").value = t(100 * x.TotImm / x.TotEel); if (s.ingressi.EtaCaldaie > 0) $("eta-caldaia").value = t(100 * s.ingressi.EtaCaldaie);
+    $("ripreso-emissioni").hidden = false; return true;
+  }
   (async function avvio() {
-    mostraModo();
     try {
-      const V = (() => { try { return new URL(document.currentScript.src).search; } catch { return ""; } })();
-      const r = await fetch(`dati/ispra_fattori_emissione.json${V}`);
-      stato.dati = await r.json();
-      riempiAnni();
+      const r = await fetch(`dati/ispra_fattori_emissione.json${P.V}`); stato.dati = await r.json(); riempiAnni();
       $("fonte-fattori").textContent = `${stato.dati.citazione} (${stato.dati.licenza}). Dati 2025 preliminari.`;
-    } catch (e) { messaggio("I fattori di emissione non si sono caricati: ricarica la pagina.", true); }
+      const c = daSessione(); mostraModo(); if (c) esegui();
+    } catch (e) { mostraModo(); messaggio("I fattori di emissione non si sono caricati: ricarica la pagina.", true); }
   })();
 })(typeof self !== "undefined" ? self : globalThis);

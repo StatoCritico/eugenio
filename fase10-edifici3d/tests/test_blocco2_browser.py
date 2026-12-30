@@ -172,8 +172,8 @@ def test_emissioni_cogenerazione(pg, sito):
     pg.click("#calcola-emissioni")
     pg.wait_for_function("() => !document.getElementById('passo-risultati').hidden", timeout=10000)
     t = pg.inner_text("#risultati-emissioni")
-    assert "CO₂ del cogeneratore" in t and "199,6 g/kWh" in t                 # consumi elettrici 2025 (preliminare)
-    assert pg.locator("#sensibilita tbody tr").count() == 4
+    assert "CO₂ del cogeneratore" in t and "366,5 g/kWh" in t                 # produzione termoelettrica 2025 (preliminare)
+    assert pg.locator("#sensibilita tbody tr").count() == 5
     pg.check('input[name="modo-cog"][value="taglia"]')
     pg.click("#calcola-emissioni")
     assert "evita" in pg.inner_text("#messaggio-emissioni") or "in più" in pg.inner_text("#messaggio-emissioni")

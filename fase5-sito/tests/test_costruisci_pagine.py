@@ -374,8 +374,7 @@ def test_pagina_importa_dxf_ifc_e_librerie_solo_li():
 
 
 # ---------------------------------------------------------------- menu fissato e voci GME non cliccabili (04/11/2026)
-PAGINE_GME = ["cog-spark-spread.html", "cog-simulazione.html", "cog-confronto.html", "cog-rischio.html", "cog-car.html",
-              "fv-mercato.html"]
+PAGINE_GME = ["fv-mercato.html"]           # (30/12/2026) le pagine della Cogenerazione sono aperte: l'utente porta i suoi dati
 
 
 def test_voci_gme_non_cliccabili_nel_menu(sito):
@@ -389,9 +388,9 @@ def test_voci_gme_non_cliccabili_nel_menu(sito):
     assert "licenza GME</span></a>" not in t
     # sulla pagina GME il gruppo resta segnato e la voce ha aria-current
     C.main(["--sito", str(sito)])
-    s = (sito / "cog-car.html").read_text(encoding="utf-8")
-    assert re.search(r'<details class="voce-gruppo" data-gruppo="cogenerazione" data-attivo>', s)
-    assert len(re.findall(r'<span class="voce-gme" data-pagina="cog-car.html"[^>]*aria-current="page"', s)) == 2
+    s = (sito / "fv-mercato.html").read_text(encoding="utf-8")
+    assert re.search(r'<details class="voce-gruppo" data-gruppo="fotovoltaico" data-attivo>', s)
+    assert len(re.findall(r'<span class="voce-gme" data-pagina="fv-mercato.html"[^>]*aria-current="page"', s)) == 2
 
 
 def test_nessun_collegamento_interno_alle_pagine_gme(sito):
@@ -554,7 +553,8 @@ def test_pagine_blocco_3_senza_gme_ne_uni():
     t = (QUI / "parti" / "testata.html").read_text(encoding="utf-8")
     # (08/11/2026) Cambiamento climatico resta sperimentale e accessibile; le altre tre sono in lavorazione
     assert re.search(r'href="edificio-clima.html">Cambiamento climatico</a>', t)   # 23/11/2026: non più sperimentale
-    for href in ("cog-emissioni.html", "edificio-cer.html"):
+    assert t.count('href="cog-emissioni.html"') == 2                                # (30/12/2026) accessibile, sperimentale
+    for href in ("edificio-cer.html",):
         assert f'href="{href}"' not in t and t.count(f'<span class="voce-gme voce-corso" data-pagina="{href}"') == 2, href
     l = (QUI / "sito" / "fv-certificazioni.html").read_text(encoding="utf-8")     # (26/12/2026) al posto di fv-leed.html
     assert "non sono riprodotte" in l and "usgbc.org" in l
@@ -674,10 +674,11 @@ def test_etichette_brevi_nelle_tendine():
     # (20/12/2026) + Rinnovabili › Siti idroelettrici (sperimentale): 11
     # (24/12/2026) + Clima e meteo › Download anni tipo (sperimentale): 12
     # (27/12/2026) + sei voci di Fotovoltaico (sperimentali): 18; restano 8 voci in lavorazione
-    assert len(s) == pannello.count(">sperimentale<") == 18 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 6
+    # (30/12/2026) + sette voci di Cogenerazione (sperimentali): 25; resta una voce GME (Prezzo catturato) e 7 in lavorazione
+    assert len(s) == pannello.count(">sperimentale<") == 25 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 1
     # (18/12/2026) + Rinnovabili › Opportunità idroelettriche (idro.html) in lavorazione: 15 voci, 17 triangoli
-    assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 8   # (18/12/2026) idro.html attiva
-    assert tendine.count('fill="#f5c400"') == 10 and tendine.count('stroke="#1a1a1a"') >= 11      # giallo con il bordo scuro
+    assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 7   # (18/12/2026) idro.html attiva
+    assert tendine.count('fill="#f5c400"') == 9 and tendine.count('stroke="#1a1a1a"') >= 11      # giallo con il bordo scuro
     css = (QUI / "sito" / "stile.css").read_text(encoding="utf-8")
     assert ".cantiere.breve" in css and ".cantiere .segnale" in css
     # «Costi energetici Sanità» senza etichetta (pagina validata)
@@ -819,11 +820,15 @@ def test_novita_versione_feed_e_menu():
 EDIFICI_SPERIMENTALI = ["edificio-obblighi.html", "edificio-geometria.html", "edificio-consumi.html"]   # (09/11/2026 f) riattivate, «S»
 PAGINE_IN_CORSO = ["edificio-fabbisogno.html",
                    "edificio-involucro.html", "edificio-impianti.html", "edificio-ecobonus.html", "edificio-conto-termico.html",
-                   "cog-emissioni.html", "edificio-cer.html",
+                   "edificio-cer.html",
                    "fv-curve.html"]                                      # (24/11/2026) in attesa dell'accesso da persona giuridica
 # (27/12/2026) Fotovoltaico: tutte le voci accessibili e sperimentali, tranne quella con la licenza GME
 FOTOVOLTAICO = ["fv-vincoli.html", "fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-autoconsumo.html", "fv-dlgs199.html",
                 "fv-certificazioni.html"]
+# (30/12/2026) Cogenerazione: tutte accessibili e sperimentali, prima lo studio completo
+COGENERAZIONE = {"chp-autoconsumo.html": "Calcolo CHP in autoconsumo", "cog-spark-spread.html": "Spark spread di autoconsumo", "cog-simulazione.html": "Cogeneratore sull'edificio",
+                 "cog-confronto.html": "Confronto tra alternative e trigenerazione", "cog-emissioni.html": "Emissioni", "cog-rischio.html": "Rischio prezzo elettricità e gas",
+                 "cog-car.html": "Budget di dissipazione CAR"}
 RIMANDI = {"fv-pvgis.html": "fv-producibilita.html", "fv-leed.html": "fv-certificazioni.html"}   # vecchi indirizzi
 # voci in lavorazione la cui pagina non c'è ancora nel sito; quando la pagina arriva passa in PAGINE_IN_CORSO (o diventa
 # attiva). (18/12/2026) idro.html, «Opportunità idroelettriche», è arrivata ed è attiva come sperimentale
@@ -865,7 +870,11 @@ def test_menu_08_11_gruppi_e_voci_in_lavorazione(sito):
         assert vecchia not in t and "location.replace" in r and nuova in r and "avviso-lavorazione" not in r, vecchia
     rin = gruppi["rinnovabili"]["voci"]
     assert [v["pagina"] for v in rin[-3:]] == ["edificio-cer.html", "idro.html", "idro-siti.html"]   # (20/12/2026) + Siti idroelettrici
-    assert [v["tipo"] for v in gruppi["cogenerazione"]["voci"]].count("corso") == 1
+    assert {v["pagina"]: v["nome"] for v in gruppi["cogenerazione"]["voci"]} == COGENERAZIONE and list(COGENERAZIONE) == [v["pagina"] for v in gruppi["cogenerazione"]["voci"]]
+    for p in COGENERAZIONE:
+        assert len(re.findall(rf'href="{re.escape(p)}">[^<]*<span class="cantiere prova', t)) == 2, p
+        s = (QUI / "sito" / p).read_text(encoding="utf-8")
+        assert "licenza GME" not in s.split("<main")[1].split("</main>")[0] and "segnaposto" not in s, p
     assert sorted(C.pagine_in_corso(t)) == sorted(PAGINE_IN_CORSO + VOCI_SENZA_PAGINA)
     for p in VOCI_SENZA_PAGINA:
         assert f'href="{p}"' not in t and len(re.findall(rf'<span class="voce-gme voce-corso" data-pagina="{re.escape(p)}"', t)) == 2, p
@@ -902,7 +911,7 @@ def test_nessun_collegamento_interno_alle_pagine_in_lavorazione(sito):
     voci = C.leggi_novita()
     assert not any(c["indirizzo"] in PAGINE_IN_CORSO for v in voci for c in v.get("collegamenti", []))
     testo = json.dumps(voci, ensure_ascii=False)
-    for vecchio in ("Edificio ›", "Fotovoltaico:", "Cogenerazione ›", "Le pagine Edificio", "pagine 3D"):
+    for vecchio in ("Edificio ›", "Fotovoltaico:", "Le pagine Edificio", "pagine 3D"):      # Cogenerazione è aperta dal 30/12/2026
         assert vecchio not in testo, vecchio
     assert any("Clima e meteo › Cambiamento climatico" in x for x in next(v for v in voci if v.get("versione") == "20261107b").get("migliorato", []))
 
@@ -1064,6 +1073,6 @@ def test_pagina_iniziale():
     dati = json.loads(re.search(r'<script type="application/json" id="parti-home">(.*?)</script>', main, re.S).group(1))
     in_parti = {v["pagina"] for d in dati.values() for v in d["voci"]}
     assert accessibili <= in_parti, sorted(accessibili - in_parti)
-    assert dati["cogenerazione"]["prossimamente"] and dati["cabina-gas"]["prossimamente"] and not dati["uta"]["prossimamente"]
+    assert not dati["cogenerazione"]["prossimamente"] and dati["cabina-gas"]["prossimamente"] and not dati["uta"]["prossimamente"]
     for a in re.findall(r'<a href="([^"]+)" data-gruppo="([^"]+)">', main):    # la voce apre la pagina col menu del gruppo
         assert any(v["pagina"] == a[0] for g in gruppi if g["id"] == a[1] for v in g["voci"]), a
