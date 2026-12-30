@@ -201,7 +201,7 @@ fattore_max = 2.0
 # tutti i mesi. Decisione di Paolo del 18/12/2026 (domanda 2 di 10, «più prudente altrove»): 20 % (non più il 10 % della
 # proposta), con l'avviso «regola regionale non disponibile».
 ripiego_frazione = 0.20
-ripiego_nota = "decisione di Paolo del 18/12/2026 (ID5): 20 % fuori dall'Emilia-Romagna"
+ripiego_nota = "scelta prudente di EuGEnio: 20 % fuori dall'Emilia-Romagna"
 
 [deflusso_ecologico.emilia_romagna]
 # Piano di Tutela delle Acque della Regione Emilia-Romagna (approvato con deliberazione dell'Assemblea legislativa

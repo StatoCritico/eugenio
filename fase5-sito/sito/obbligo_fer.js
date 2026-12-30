@@ -5,6 +5,7 @@
 //
 //  EUGENIO_OBBLIGO.calcola({
 //    superficie,            m² in pianta dell'edificio (proiezione al suolo della sagoma, senza pertinenze)
+//    superficieRegionale,   m² con la definizione della Regione, se diversa (Lombardia: copertura vista dall'alto, sporti compresi)
 //    intervento,            chiave di INTERVENTI; una chiave sconosciuta è un errore
 //    pubblico: false,
 //    data: "AAAA-MM-GG",    richiesta del titolo edilizio; predefinita oggi
@@ -163,7 +164,7 @@
     const nomeRegione = o.regione && REGIONI[o.regione] ? REGIONI[o.regione][0] : null;
     const note = [], avvisi = [];
     const naz = regime(NAZIONALI, o);
-    const reg = REGIONALI[o.regione] ? regime(REGIONALI[o.regione], o) : null;
+    const reg = REGIONALI[o.regione] ? regime(REGIONALI[o.regione], o.superficieRegionale > 0 ? { ...o, superficie: Number(o.superficieRegionale) } : o) : null;
 
     if (!naz) avvisi.push("Per i titoli chiesti prima del 31/5/2012 valevano regole che EuGEnio non calcola.");
     if (!nomeRegione) avvisi.push("Regione non riconosciuta: è mostrato solo il minimo nazionale. Le Regioni possono alzarlo.");

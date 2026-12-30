@@ -6,9 +6,20 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-12-26T12:00:00Z</updated>
+  <updated>2026-12-27T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
+  <entry>
+    <title>27 dicembre 2026 – Calcolo del fotovoltaico in autoconsumo e pagine sui tetti</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20261227</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20261227"/>
+    <updated>2026-12-27T12:00:00Z</updated>
+    <summary>Calcolo del fotovoltaico in autoconsumo e pagine sui tetti</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Nuovo&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Fotovoltaico › Calcolo FV in autoconsumo (sperimentale): quattro schede per luogo e meteo, valori, grafici e risultati, sintesi. Si carica la curva di carico del contatore, si provano batteria, ritiro dedicato, comunità energetica e altri scenari, e si scarica un foglio Excel con tutte le formule. Consumi e curve restano nel browser.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Ombre e percorso del sole, Sole e irradiazione su tetti e facciate, Producibilità con le ombre (sperimentali): vista 3D con l&amp;#x27;orologio, tetti stimati dal rilievo e correggibili a mano, tabelle per falda, confronto con PVGIS come ultimo passo.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Obbligo di rinnovabili (D.Lgs. 199/2021) (sperimentale): potenza e quote minime per data del titolo e regione, quota per millesimi, verifica del progetto e testo per la relazione.&lt;/li&gt;&lt;li&gt;Fotovoltaico › Dati per le certificazioni ambientali (sperimentale): una scheda con rinnovabili, CO₂, luce, tetti e clima dell&amp;#x27;edificio, ognuno con la sua fonte.&lt;/li&gt;&lt;/ul&gt;
+&lt;p class=&quot;novita-tipo&quot;&gt;Migliorato&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;La producibilità del fotovoltaico conta in tutto il sito anche le perdite del vetro, dello spettro e del poco sole, come fa PVGIS: i valori scendono di circa il 3–4 %, anche in CER – Sviluppo impianti FV.&lt;/li&gt;&lt;li&gt;Modelli 3D e pagine di Edifici: ombre dei tetti e luce sulle facciate più precise; i moduli si contano sulla falda e non sulla pianta.&lt;/li&gt;&lt;li&gt;Valutazione vincoli per fotovoltaico a terra: collegamenti al calcolo in autoconsumo e all&amp;#x27;obbligo di rinnovabili.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <title>26 dicembre 2026 – CER e Obblighi di legge: calcoli corretti</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261226</id>

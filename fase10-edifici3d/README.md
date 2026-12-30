@@ -617,7 +617,7 @@ superficie lorda, netta, catastale, anno di costruzione.
 | 6 | FV sui tetti con le ombre, autoconsumo | Fotovoltaico › Producibilità con le ombre |
 | 7 | comunità energetiche per cabina primaria | Edificio › Comunità energetiche |
 | 8 | apporti solari sulle facciate | Edificio › Facciate e tetti |
-| 9 | sky view factor, luce naturale | Edificio › Geometria e luce naturale; Fotovoltaico › Prefattibilità LEED |
+| 9 | sky view factor, luce naturale | Edificio › Geometria e luce naturale; Fotovoltaico › Dati per le certificazioni ambientali |
 | 10 | pompe di calore, COP/SCOP orari | Edificio › Pompe di calore e solare termico |
 | 11 | solare termico per l'ACS | idem |
 | 12 | tetti freddi e tetti verdi | Edificio › Facciate e tetti |
@@ -715,7 +715,8 @@ lì e, se non ci sono, apre la demo sintetica con l'avviso.
 - MapLibre GL **5.24** (UMD, un solo file): la 6 è solo a moduli ES con il worker separato.
 - Sole: algoritmo NOAA in JS; ombre al suolo come inviluppo della base e della base proiettata (prismi); orizzonte di
   ogni punto delle aree FV su 72 direzioni nel Web Worker; producibilità oraria con trasposizione **isotropa** (dal
-  05/11/2026 **Perez**, sezione «Affinamenti Edificio – blocco 2»), perdite di sistema 14 %, temperatura delle celle con NOCT 45 °C, coefficiente −0,37 %/°C; diretta
+  05/11/2026 **Perez**, sezione «Affinamenti Edificio – blocco 2»), perdite di sistema 14 %, temperatura delle celle con NOCT 45 °C, coefficiente −0,37 %/°C (dal
+  26/12/2026 in `fv_motore.js`, con vetro, spettro e poco sole come PVGIS: README della fase 20); diretta
   ricavata come (GHI − DHI)/cos z. Telai su tetto piano a 10° verso sud con passo tra le file per il sole a 22,5°.
 - Firma energetica: minimi quadrati tra consumo mensile e gradi giorno reali del comune (base 20 °C) dalla rotta
   `/api/edifici/gradi-giorno/{istat}` (archivio meteo ERA5 corretto, **non** i dati Arpae personali della fase 2).
@@ -750,7 +751,7 @@ lì e, se non ci sono, apre la demo sintetica con l'avviso.
 Ogni lato di ogni corpo si divide in segmenti di al più 4 m e in fasce di al più 3 m; si tolgono le fasce coperte da un
 corpo confinante (stesso edificio o vicino) fino alla sua altezza, così la parte che sporge sopra il corpo più basso resta
 esposta. Per il centro di ogni pezzo: orizzonte su 72 direzioni (edifici entro 250 m, nel Web Worker) unito all'orizzonte
-del terreno (server); poi sole ora per ora sul piano verticale (modello isotropo, cielo visto ridotto dagli ostacoli). Totale
+del terreno (server); poi sole ora per ora sul piano verticale (trasposizione di Perez; il cielo visto dalla parete è calcolato direzione per direzione, `cieloVisto`). Totale
 per orientamento: m² esposti, kWh/m² e kWh all'anno, estate (giu–ago), inverno (dic–feb), perdita per ombre. Sulla mappa i
 pezzi sono lastre colorate per kWh/m². La somma delle aree esposte coincide con le «pareti esposte» degli indicatori (test).
 
@@ -764,6 +765,14 @@ i colli a sud-ovest).
 
 ### PVGIS
 
+**Dal 26/12/2026** il confronto è l'ultimo passo di «Producibilità con le ombre». Il server chiede sempre 1 kWp e moltiplica (PVGIS è lineare): valgono
+anche le aree oltre 1.000 kWp e la copia serve ogni potenza. Un rinvio o una pagina al posto dei dati dà 503 con «PVGIS è in manutenzione». Perdite di
+sistema e montaggio sono gli stessi del calcolo; con γ ≥ −0,32 %/°C si chiede la tecnologia `crystSi2025`. **Da rifare dal vivo**: PVGIS è fermo dal
+23/12/2026 al 03/01/2027.
+
+Gli ostacoli delle ombre sono le falde vere (`sole_calcoli.js`), non più prismi alti fino al colmo: README della fase 5.
+
+
 `POST /api/edifici/pvgis` con le aree FV della pagina: per ogni area l'orizzonte medio dei suoi punti (vicino + lontano),
 ridotto a 36 direzioni. Due chiamate per area (con `userhorizon` e senza). Prova del 04/11/2026 su Rimini, 10 kWp a 10°
 sud: 12.382 kWh/anno senza orizzonte dell'utente; con un orizzonte di 30° in ogni direzione 10.296 (il parametro funziona).
@@ -772,8 +781,8 @@ sud: 12.382 kWh/anno senza orizzonte dell'utente; con un orizzonte di 30° in og
 
 - **D.Lgs. 8 novembre 2021, n. 199, art. 26 e Allegato III** (testo vigente su Normattiva, letto il 04/11/2026):
   sezione B, punto 3: P = k · S [kW], k = 0,025 per gli edifici esistenti e 0,05 per quelli di nuova costruzione, S =
-  superficie in pianta al livello del terreno (proiezione al suolo della sagoma, senza pertinenze): nella pagina S è la
-  somma delle aree dei corpi; punto 5: edifici pubblici +10 % sulla potenza e +5 punti sulle quote; punto 1: quote di
+  superficie in pianta al livello del terreno (proiezione al suolo della sagoma, senza pertinenze): nella pagina S è
+  l'area dell'unione delle sagome dei corpi (`impronta.js`, dal 26/12/2026; prima la somma); punto 5: edifici pubblici +10 % sulla potenza e +5 punti sulle quote; punto 1: quote di
   copertura dei consumi previsti (60/60 % nuovi, 40/40 % primo livello, 15 % secondo livello e impianto termico),
   mostrate come promemoria perché servono i consumi di progetto; sezione C, punto 3 (moduli su tetti piani entro la
   balaustra o 30 cm) e punto 2 (impianti a terra esclusi) come avvisi.

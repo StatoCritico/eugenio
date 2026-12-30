@@ -259,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     a_.add_argument("--pendenza-prudente", type=float, default=None, help="soglia della lettura «prudente» in %% (15)")
     a_.add_argument("--sin-non-idonei", action="store_true", help="non considerare i SIN aree idonee (predefinito: idonei)")
     a_.add_argument("--fascia-strade", type=float, default=None,
-                    help="fascia in m delle strade senza classifica del DBTR (20; decisione di Paolo, 02/12/2026, D13)")
+                    help="fascia in m delle strade senza classifica del DBTR (20)")
     a_.add_argument("--senza-server", action="store_true", help="non usare i moduli della fase 4 (DTM, PVGIS, cabine)")
     a_.add_argument("--pdf", type=Path, default=None, help="scrive anche la relazione PDF (funzioni della fase 4)")
     a_.add_argument("--uscita", type=Path, default=None, help="scrive il JSON in questo file invece che a schermo")

@@ -9,7 +9,8 @@ Nel browser (Chromium headless, Playwright; si salta se mancano Playwright, Chro
   - collegamento salvabile con giorno e ora, riaperto in una pagina nuova; giorno e ora nelle righe del PNG e nel report;
   - ombre ricalcolate, luce della mappa e EUGENIO_VISTA3D.impostaSole (finta) al più una volta per fotogramma;
   - «Ciclo del giorno» che fa girare le lancette;
-  - pagine di Edificio e Fotovoltaico invariate (nessun orologio, campi giorno e ora come prima);
+  - pagine di Edificio invariate (nessun orologio, campi giorno e ora come prima); dal 26/12/2026 l'orologio c'è anche nelle
+    pagine del Fotovoltaico su ombre, irradiazione e producibilità (test_fv3d_browser.py);
   - 375 px senza scorrimento di lato. Screenshot in /tmp/orologio_prove se la cartella c'è.
 """
 from __future__ import annotations
@@ -274,7 +275,7 @@ def test_collegamento_con_giorno_e_ora(browser, base):
     ctx.close()
 
 
-@pytest.mark.parametrize("pagina", ["fv-ombre.html", "edificio-geometria.html"])
+@pytest.mark.parametrize("pagina", ["edificio-consumi.html", "edificio-geometria.html"])
 def test_pagine_di_edificio_invariate(browser, base, pagina):
     ctx, pg = _apri(browser, base + pagina + "?archivio=demo")
     assert pg.locator(".orologio").count() == 0
@@ -284,7 +285,6 @@ def test_pagine_di_edificio_invariate(browser, base, pagina):
     pg.fill("#giorno", "2026-06-21")
     pg.eval_on_selector("#ora", "r => { r.value = 720; r.dispatchEvent(new Event('input', {bubbles: true})); }")
     pg.wait_for_timeout(200)
-    # in «Ombre» il ciclo del giorno parte da solo: l'ora può essere già andata avanti
     assert re.search(r"Ore \d\d:\d\d – ", pg.inner_text("#sole"))
     assert "Ombre e sole" not in " ".join(pg.evaluate("window.EUGENIO_EDIFICIO3D.opzioniImmagine().righe"))
     assert not pg.errori, pg.errori

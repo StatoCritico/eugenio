@@ -261,7 +261,7 @@ def test_doline_escludono_per_decisione_con_minimo_di_legge(tmp_path):
     d = _dati_esclude(tmp_path, [(DENTRO, "Dolina", "UCP – Doline", PUG.attributi_ucp("Doline")),
                                  (metà, "Versante", "UCP – Versanti", PUG.attributi_ucp("Versanti"))])
     e = _esclude(d, 900)
-    assert e["letture"]["norma"]["quota_esclusa"] == 1.0 and "D19.1" in e["nota"]
+    assert e["letture"]["norma"]["quota_esclusa"] == 1.0 and "Doline: escludono per scelta di EuGEnio" in e["nota"]
     assert e["effetto_legge"] == "esclude" and 0.4 < e["quota_legge"] < 0.6 and "_geom_legge" in e
     s = next(x for x in FV.registro() if x["id"] == "pug_pptr_ucp_esclude")
     es, righe = FA.applica_scelte([e], {s["id"]: s}, {s["id"]: "condiziona"})

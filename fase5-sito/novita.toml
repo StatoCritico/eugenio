@@ -21,6 +21,22 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-27"
+versione = "20261227a"
+titolo = "Calcolo del fotovoltaico in autoconsumo e pagine sui tetti"
+nuovo = [
+  "Fotovoltaico › Calcolo FV in autoconsumo (sperimentale): quattro schede per luogo e meteo, valori, grafici e risultati, sintesi. Si carica la curva di carico del contatore, si provano batteria, ritiro dedicato, comunità energetica e altri scenari, e si scarica un foglio Excel con tutte le formule. Consumi e curve restano nel browser.",
+  "Fotovoltaico › Ombre e percorso del sole, Sole e irradiazione su tetti e facciate, Producibilità con le ombre (sperimentali): vista 3D con l'orologio, tetti stimati dal rilievo e correggibili a mano, tabelle per falda, confronto con PVGIS come ultimo passo.",
+  "Fotovoltaico › Obbligo di rinnovabili (D.Lgs. 199/2021) (sperimentale): potenza e quote minime per data del titolo e regione, quota per millesimi, verifica del progetto e testo per la relazione.",
+  "Fotovoltaico › Dati per le certificazioni ambientali (sperimentale): una scheda con rinnovabili, CO₂, luce, tetti e clima dell'edificio, ognuno con la sua fonte.",
+]
+migliorato = [
+  "La producibilità del fotovoltaico conta in tutto il sito anche le perdite del vetro, dello spettro e del poco sole, come fa PVGIS: i valori scendono di circa il 3–4 %, anche in CER – Sviluppo impianti FV.",
+  "Modelli 3D e pagine di Edifici: ombre dei tetti e luce sulle facciate più precise; i moduli si contano sulla falda e non sulla pianta.",
+  "Valutazione vincoli per fotovoltaico a terra: collegamenti al calcolo in autoconsumo e all'obbligo di rinnovabili.",
+]
+
+[[voce]]
 data = "2026-12-26"
 versione = "20261226a"
 titolo = "CER e Obblighi di legge: calcoli corretti"

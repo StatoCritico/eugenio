@@ -722,8 +722,7 @@ def righe_uffici(alleg: dict) -> list[list[str]]:
     for g in ((alleg or {}).get("verifiche") or {}).get("uffici") or []:
         chi = g["nome"] + (f" (anche: {', '.join(g['anche'])})" if g.get("anche") else "")
         cosa = (f"{g['n']} {'voce' if g['n'] == 1 else 'voci'}: " + "; ".join(g["voci"]) + ". Perché: "
-                + "; ".join(g["perche"])
-                + (f" ({'decisione' if len(g['rif']) == 1 else 'decisioni'} {', '.join(g['rif'])})" if g.get("rif") else "") + ".")
+                + "; ".join(g["perche"]) + ".")
         chiedere = "; ".join(g["chiedere"])
         out.append([chi, cosa, chiedere[:1].upper() + chiedere[1:] + "."])
     return out

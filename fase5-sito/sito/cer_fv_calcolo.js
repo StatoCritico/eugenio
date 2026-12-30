@@ -20,8 +20,8 @@
 //     ore mancanti → media della stessa ora nello stesso mese (dichiarata nella copertura).
 //  collegaCurve(curve, edifici) → curve con le chiavi degli edifici: id, oppure POD, codice o nome del file
 //  produzionePerKwp(clima, lat, lon, { inclinazione, orientamento, perdite }) → Float64Array(8760) kWh/kWp
-//     clima = risposta di /api/edifici/clima-orario/{istat} (UTC, media dell'ora precedente): sole e trasposizione Perez
-//     di edifici_calcoli.js, temperatura delle celle (NOCT 45 °C, −0,37 %/°C), perdite 14 % predefinite.
+//     clima = risposta di /api/edifici/clima-orario/{istat} (UTC, media dell'ora precedente): sole, trasposizione Perez e
+//     perdite come PVGIS di fv_motore.js (NOCT 45 °C, −0,37 %/°C), perdite di sistema 14 % predefinite.
 //  simula(consumi, pKwp, P, opz) → energia oraria con l'accumulo (E = h × P, si carica solo dal fotovoltaico)
 //  dimensiona(consumi, pKwp, opz) → P* più alta con quota condivisa ≥ q_min (bisezione), impianti e superfici
 //  terreni: fabbisognoTerreni, punteggioTerreno; distanzaM (haversine)
@@ -29,7 +29,7 @@
   const ORE = 8760;
   const GIORNI_MESE = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const INIZIO_MESE = GIORNI_MESE.reduce((a, g, i) => (a.push(i ? a[i - 1] + GIORNI_MESE[i - 1] : 0), a), []);
-  const ED = () => radice.EUGENIO_EDIFICI || (typeof require === "function" ? require("./edifici_calcoli.js") : null);
+  const FV = () => radice.EUGENIO_FV || (typeof require === "function" ? require("./fv_motore.js") : null);
 
   // parametri predefiniti (valori indicativi, scritti nella pagina e nei file)
   const PREDEFINITI = {
@@ -317,26 +317,19 @@
   }
 
   // ------------------------------------------------------------------ produzione per kWp
-  function produzionePerKwp(clima, lat, lon, { inclinazione = 25, orientamento = 180, perdite = 0.14, gamma = -0.0037, noct = 45 } = {}) {
-    const E = ED();
-    if (!E || !clima || !Array.isArray(clima.ghi)) throw new Error("clima orario mancante");
-    clima = E.completaClima(clima);          // ore senza radiazione (null): media della stessa ora nello stesso mese
+  // (26/12/2026) stesse perdite di tutto il sito, come PVGIS: vetro, spettro, poco sole e temperatura ora per ora (fv_motore.js), più
+  // le perdite di sistema scelte (14 %)
+  function produzionePerKwp(clima, lat, lon, { inclinazione = 25, orientamento = 180, perdite = 0.14, gamma, noct } = {}) {
+    const M = FV();
+    if (!M || !clima || !Array.isArray(clima.ghi)) throw new Error("clima orario mancante");
     const out = new Float64Array(ORE), conta = new Uint8Array(ORE);
     const iso = /(Z|[+-]\d{2}:?\d{2})$/.test(clima.inizio) ? clima.inizio : `${clima.inizio}Z`;   // l'archivio è in UTC
     const t0 = Date.parse(iso), passo = clima.passo_ore || 1;
+    const e = M.producibilita({ ...clima, inizio: iso }, lat, lon, [{ id: "a", kwp: 1, inclinazione, orientamento, orizzonti: [] }], { perdite, gamma, noct, ore: true })[0].ore;
     for (let i = 0; i < clima.ghi.length; i++) {
-      const fine = t0 + i * passo * 3600000, s = slotDaUtc(fine - 3600000);   // valore dell'ora precedente
+      const s = slotDaUtc(t0 + (i * passo - 1) * 3600000);         // valore dell'ora precedente
       if (s < 0) continue;
-      conta[s]++;
-      const ghi = clima.ghi[i];
-      if (!(ghi > 0)) continue;
-      const dhi = clima.dhi && clima.dhi[i] !== null && clima.dhi[i] !== undefined ? clima.dhi[i] : 0.3 * ghi;
-      const sole = E.sole(new Date(fine - 1800000), lat, lon);
-      if (sole.altezza <= 0) continue;
-      const poa = E.trasponi(ghi, dhi, sole, inclinazione, orientamento).poa;
-      const ta = clima.t && clima.t[i] !== null && clima.t[i] !== undefined ? clima.t[i] : 15;
-      const tc = ta + poa * (noct - 20) / 800;
-      out[s] += Math.max(0, poa / 1000 * (1 + gamma * (tc - 25)) * (1 - perdite));
+      conta[s]++; out[s] += e[i];
     }
     for (let s = 0; s < ORE; s++) if (conta[s] > 1) out[s] /= conta[s];
     return out;

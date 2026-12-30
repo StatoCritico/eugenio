@@ -18,7 +18,7 @@ url = "https://globalenergymonitor.org/projects/global-hydropower-tracker/"
 licenza = "CC BY 4.0"
 attribuzione = "Global Energy Monitor, Global Hydropower Tracker (CC BY 4.0)"
 mostrabile = true
-note = "Dall'archivio della fase 18 gem_impianti.sqlite (tipo «idro»), o dai file Excel di GEM. Soglia del tracker 75 MW (più il foglio «Below Threshold»). Annunciati, in pre-costruzione, sospesi e annullati esclusi; dismessi come tipo «dismesso»."
+note = "Dall'archivio gem_impianti.sqlite dei vincoli FV (tipo «idro»), o dai file Excel di GEM. Soglia del tracker 75 MW (più il foglio «Below Threshold»). Annunciati, in pre-costruzione, sospesi e annullati esclusi; dismessi come tipo «dismesso»."
 
 [[fonte]]
 id = "osm_idro"
@@ -27,7 +27,7 @@ url = "https://www.openstreetmap.org/copyright"
 licenza = "ODbL 1.0"
 attribuzione = "© contributori OpenStreetMap (ODbL 1.0)"
 mostrabile = true
-note = "Da Overpass (ovp.dresel.systems, overpass-api.de): power=plant/generator idroelettrici, waterway=dam|weir, man_made=watermill (anche disused/abandoned/ruins), disused/abandoned:power idroelettrici. Archivio separato impianti_osm.sqlite (ODbL), come la fase 18."
+note = "Da Overpass (ovp.dresel.systems, overpass-api.de): power=plant/generator idroelettrici, waterway=dam|weir, man_made=watermill (anche disused/abandoned/ruins), disused/abandoned:power idroelettrici. Archivio separato impianti_osm.sqlite (ODbL)."
 
 [[fonte]]
 id = "iarhp"
@@ -117,7 +117,7 @@ attribuzione = "Fonte: Arpae Emilia-Romagna – Struttura IdroMeteoClima, Annali
 mostrabile = true
 note = """Portate medie misurate alle stazioni, per il fattore di correzione (stazioni_correzione.csv). Determinazione
 DET-2020-412: https://apps.arpae.it/documento/DET2020412. Le portate si copiano a mano dagli annali (PDF): il file
-resta vuoto finché Paolo non lo riempie."""
+resta vuoto finché non viene riempito."""
 
 # ------------------------------------------------------------------- scouting e approfondimento (agente E, 18/12/2026)
 [[fonte]]
@@ -127,7 +127,7 @@ url = "https://doi.org/10.5281/zenodo.24009736"
 licenza = "CC BY 4.0"
 attribuzione = "M. Panza, M. Muto, I. Marchesini, M. Rossi, M. Alvioli, G. Iovine – CNR-IRPI (GEO-CNR), HR-DTM-5m v1.3 (CC BY 4.0)"
 mostrabile = true
-note = "Rete di drenaggio, profili e gradini (agente B)."
+note = "Rete di drenaggio, profili e gradini."
 
 [[fonte]]
 id = "hydrobasins"
@@ -136,7 +136,7 @@ url = "https://www.hydrosheds.org/products/hydrobasins"
 licenza = "HydroSHEDS License Agreement (uso libero con citazione)"
 attribuzione = "Lehner, B., Grill G. (2013): Global river hydrography and network routing. Hydrological Processes 27(15): 2171–2186. Dati: www.hydrosheds.org"
 mostrabile = true
-note = "Bacini e apporti da monte della rete di drenaggio (agente B)."
+note = "Bacini e apporti da monte della rete di drenaggio."
 
 [[fonte]]
 id = "ci_er_pdg2021"
@@ -154,7 +154,7 @@ url = "https://amber.international/european-barrier-atlas/"
 licenza = "protetto da diritto d'autore, nessuna licenza aperta"
 attribuzione = "AMBER Consortium (2020). The AMBER Barrier Atlas. A Pan-European database of artificial instream barriers. Version 1.0 June 29th 2020."
 mostrabile = false
-note = "Solo elaborazioni (decisione di Paolo del 18/12/2026, come Econnextion nella fase 18): conferma dei gradini del DTM e altezza del salto esistente; nella risposta e nella relazione solo l'esito («traversa censita, 3,2 m, fonte AMBER»), mai coordinate o geometrie. L'EEA lo cita come «copyright-protected». File scaricato a mano sull'host, mai nel repository."
+note = "Solo elaborazioni: conferma dei gradini del DTM e altezza del salto esistente; nella risposta e nella relazione solo l'esito («traversa censita, 3,2 m, fonte AMBER»), mai coordinate o geometrie. L'EEA lo cita come «copyright-protected». File scaricato a mano sull'host, mai nel repository."
 
 [[fonte]]
 id = "dgr_er_1793_2008"
@@ -176,7 +176,7 @@ note = "Art. 15: condizioni per gli impianti idroelettrici (PTPR artt. 17 e 18, 
 
 [[fonte]]
 id = "de_ripiego"
-nome = "Deflusso ecologico fuori dall'Emilia-Romagna: 20 % della portata media naturale (decisione di Paolo del 18/12/2026)"
+nome = "Deflusso ecologico fuori dall'Emilia-Romagna: 20 % della portata media naturale (scelta di EuGEnio)"
 url = ""
 licenza = "regola di EuGEnio"
 attribuzione = "EuGEnio, regola prudente in assenza della formula regionale"

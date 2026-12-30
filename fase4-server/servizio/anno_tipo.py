@@ -3,6 +3,8 @@
 Rotte (limiti delle rotte dei dati più ANNO_TIPO_ORA calcoli per IP all'ora; un calcolo già in copia non conta):
   GET /api/anno-tipo/{istat}?…                 riepilogo: mesi generati e di partenza, giorni, note, fonte e licenza
   GET /api/anno-tipo/{istat}/file?formato=…    il file (csv, csv-en, giorno, mese, epw, tmy3, pvsyst); con serie=10anni uno zip
+  GET /api/anno-tipo/{istat}/ore?…             (26/12/2026) JSON con le 8.760 ore di GHI, DHI, temperatura e vento, per «Calcolo FV
+                                               in autoconsumo»: stesse scelte e stessi limiti (vale come il file)
 Scelte (nella query, le stesse di Meteonorm dove i dati aperti bastano): vedi `scelte()`. Il calcolo è in
 meteo_storico/anno_tipo.py (fase 3); i parametri vengono dal giornaliero del comune (ERA5 corretto verso ICON). Nessun dato
 né tabella di Meteonorm. Stesse scelte e stesso seme = stesso file.
@@ -240,6 +242,26 @@ def riepilogo(request: Request, istat: str):
                      "t_min": round(float(a.t.min()), 1), "t_max": round(float(a.t.max()), 1)},
             "vento_da": _settori(a), "giorni": {k: lista(g[k], 2 if k in ("ghi", "gti") else 1) for k in ("ghi", "gti", "t", "t_min", "t_max")},
             "orizzonte": list(angoli), "note": note, "avviso": AVVISO, "fonte": FONTE + (". " + FONTE_SSP if c.scenario else ""), "licenza": LICENZA}
+
+
+@router.get("/{istat}/ore")
+def ore(request: Request, istat: str):
+    """8.760 ore per il calcolo nel browser: l'indice 0 è l'ora 0-1 del 1° gennaio in ora solare italiana (UTC+1) tutto l'anno,
+    ogni valore è la media di quell'ora. Con l'orizzonte (terreno=1 o scritto) la radiazione ne tiene già conto."""
+    c, altre = scelte(request.query_params)
+    if altre["serie"] == "10anni" or c.tempo == "solare":
+        raise HTTPException(422, "per le ore serve un anno solo, in ora solare italiana")
+    info, c, altre, angoli, r = _calcola(request, istat)
+    a, st0, st, note = r[0]
+    suff = "_orizz" if angoli else ""
+    lista = lambda v, n: [round(float(x), n) for x in v]     # noqa: E731
+    return {"istat": istat, "comune": info["comune"], "lat": round(info["lat"], 5), "lon": round(info["lon"], 5), "quota_m": round(st.quota),
+            "anni": [st0.anni[0], st0.anni[-1]], "anno": "tipo", "periodo": f"{st0.anni[0]}-{st0.anni[-1]}", "inizio": "2025-01-01T00:00:00+01:00", "passo_ore": 1,
+            "riferimento": "inizio", "tempo": "solare", "con_orizzonte": bool(angoli),
+            "ghi": lista(a["ghi" + suff], 1), "dhi": lista(a["dhi" + suff], 1), "t": lista(a.t, 1), "vento": lista(a.vento * 3.6, 1),
+            "scarto_ghi_annuo_pct": round(100 * st0.gh_anno_sd, 1), "estremi_rad": c.estremi_rad, "scenario": c.scenario, "decennio": c.decennio if c.scenario else None,
+            "nota": "W/m², media dell'ora che comincia all'istante scritto (UTC+1 tutto l'anno); temperatura in °C, vento in km/h a 10 m.",
+            "note": list(note), "avviso": AVVISO, "fonte": FONTE + (". " + FONTE_SSP if c.scenario else ""), "licenza": LICENZA}
 
 
 @router.get("/{istat}/file")

@@ -245,6 +245,14 @@ fra cui scegliere, con `etichetta`), `scegli_via`, `via_scelta`; `fonti` della r
 - Prove: `tests/test_luogo.py` (fonti simulate, rotta con Zornade finto); logica in `fase7-territorio/tests/test_luogo.py`;
   pagine in `fase5-sito/tests/test_ricerca_luogo_browser.py`. Prove dal vivo del 17/11/2026 nel README della fase 7.
 
+## Testi delle relazioni e dei file (27/12/2026)
+
+Relazioni, allegati, fogli Excel e altri file scaricabili citano **solo EuGEnio**: mai nomi di persone, date o sigle delle
+decisioni interne (D13, V5…), fasi del codice, agenti, ambienti di lavoro. Una scelta che non viene dalla legge si scrive
+«scelta di EuGEnio». I campi `note`, `nota_scelta`, `decisione`, `norma` del registro della fase 18 finiscono nelle
+relazioni: la storia di una scelta va nei commenti `#` del TOML, non nel testo. Controllo: `tests/test_testi_pubblici.py`
+(testi di partenza, PDF e Word, allegati delle 20 regioni con tutti gli strati, fogli Excel del sito).
+
 ## Regola dei file Excel (16/11/2026)
 
 Excel e ODS dei report (`servizio/report.py`) e di Dati climatici (`servizio/storici.py`) rispettano la regola di Paolo
@@ -1132,7 +1140,7 @@ comune **per sempre**, licenza **CC BY-SA 4.0** scritta accanto ai dati (pagina,
 
 Fonte: API aperta `https://radar-api.protezionecivile.it` (senza account; sono le chiamate del visualizzatore del DPC, non
 documentate: se cambiano, il worker manda un'email dopo `RADAR_AVVISO_ORE` ore senza giri riusciti e si aggiorna la
-libreria). Il DPC tiene i frame circa 5 mesi: per questo EuGEnio si fa l'archivio.
+libreria; una seconda email avvisa quando la lettura riprende). Il DPC tiene i frame circa 5 mesi: per questo EuGEnio si fa l'archivio.
 
 | prodotto | cosa | griglia | usato per |
 |---|---|---|---|
@@ -1154,6 +1162,15 @@ Giro del worker (`radar.giro`, ogni `RADAR_MIN` minuti, 4 minuti dopo il :00 e i
    per l'api; a inizio giornata la pioggia prevista dal sito (`previsioni/ultima.parquet`) in `previsto/<anno>.parquet`.
 
 Sotto `RADAR_SPAZIO_MIN_GB` GB liberi l'archivio delle mappe si ferma (un'email); immagini e valori continuano.
+
+Errori del DPC (30/12/2026, dopo il guasto del 27–28/12: almeno 12 ore di 403 dall'archivio dei file, rientrato da solo):
+- l'API dà un link firmato all'archivio Amazon S3 del DPC, valido 5 minuti; se l'archivio lo rifiuta (403) si chiede un link
+  nuovo dopo 2 e poi 10 secondi (`PAUSE_LINK`). Dopo 2 frame rifiutati anche così (`LINK_RIFIUTATI_MAX`) il guasto è
+  generale: gli altri frame del giro si provano una volta sola. Un rifiuto non finisce mai in `assenti.json`;
+- registro, `stato.json` ed email portano il motivo dato da Amazon e l'ora della firma, mai i parametri del link (contengono
+  credenziali temporanee del DPC): `radar.descrivi_errore`;
+- se nessuna richiesta dell'ultimo frame riesce, il giro è fallito (prima passava per riuscito e l'email non partiva);
+- `avviso_errori` in `stato.json` ricorda l'avviso mandato: un riavvio del worker a metà guasto non lo ripete.
 
 | sul server | nel container | cosa |
 |---|---|---|
@@ -1711,6 +1728,8 @@ dichiarazioni).
 - **Report `edificio`**: sezioni nuove Obblighi di legge, Sole sulle facciate, Orizzonte lontano, Confronto con PVGIS,
   Classifica di priorità; figura con l'ortofoto (PNG) **solo** se porta licenza e citazione, che vanno nella didascalia e
   tra le fonti; le fonti «solo dal vivo» non entrano mai.
+- **Report `obbligo_fer` e `dati_ambientali`** (26/12/2026, `servizio/report_obblighi.py`): pagine «Obbligo di rinnovabili» e «Dati per le
+  certificazioni ambientali» della fase 5; numeri scritti con i loro decimali nel PDF, numeri veri in Excel e ODS.
 - Prove: `tests/test_ortofoto.py` (9, risposte simulate) e `tests/test_pvgis_orizzonte.py` (5, DEM sintetico e risposte
   simulate); `tests/test_edifici.py` con il report della Fase B. Dal vivo, dal container di sviluppo il 04/11/2026: WMS RER
   2023-24, WMS Toscana, EOX 2016, WMS del Geoportale Nazionale, PVGIS (con e senza `userhorizon`) e DEM su S3 rispondono.
