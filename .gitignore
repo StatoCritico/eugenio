@@ -15,6 +15,8 @@ iscrizioni/
 !fase5-sito/sito/strumenti/FV_autoconsumo.xlsx
 # modello del Calcolo CHP in autoconsumo (caso inventato)
 !fase5-sito/sito/strumenti/CHP_autoconsumo.xlsx
+# (30/12/2026) eccezione: il foglio di «Progetto UTA», generato da fase14-trattamento-aria/foglio_progetto
+!fase5-sito/sito/strumenti/progetto_UTA.xlsx
 *.zip
 .smtp_password
 

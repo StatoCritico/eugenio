@@ -202,10 +202,10 @@ def test_menu_trattamento_aria(base, browser, larghezza):
     d = pg.evaluate(f"(() => {{ const b = document.querySelector('{g} .tendina').getBoundingClientRect(); return [b.left, b.right]; }})()")
     assert d[0] >= 0 and d[1] <= larghezza
     assert pg.locator(g + " .tendina > li").first.inner_text().strip().upper() == "PSICROMETRIA"
-    assert pg.locator(g + " .tendina a").count() == 4
+    assert pg.locator(g + " .tendina a").count() == 9
     pg.click(g + " > summary")                                                       # fissa il gruppo nella riga nera
-    assert pg.locator("nav.riga-fissata .voce-sottotitolo").count() == 1
-    assert pg.locator("nav.riga-fissata a").count() == 4
+    assert pg.locator("nav.riga-fissata .voce-sottotitolo").count() == 3
+    assert pg.locator("nav.riga-fissata a").count() == 9
     assert not errori, errori
     ctx.close()
 

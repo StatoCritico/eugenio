@@ -427,6 +427,19 @@
     salvaFile(new Blob(["﻿" + righe.join("\r\n")], { type: "text/csv;charset=utf-8" }), "eugenio-progetto-uta.csv"); scrivi("Download avviato: eugenio-progetto-uta.csv.");
   });
 
+  // colonna «Valore» del foglio Dati di progetto_UTA.xlsx: stesse righe, a partire da D7; una riga vuota al posto del titolo di ogni gruppo
+  function colonnaExcel() {
+    const I = R ? R.ingressi : ingressi(), pulito = (t) => String(t).replace(/[\t\r\n]+/g, " ").replace(/"/g, "”").replace(/^[\s=+\-@]+/, "");
+    return CAMPI.map((c, i) => { const v = I[c.nome], prima = i && c.gruppo !== CAMPI[i - 1].gruppo ? "\r\n" : "";
+      return prima + (v === null || v === undefined || v === "" ? "" : c.tipo === "numero" ? String(v).replace(".", ",") : c.tipo === "scelta" ? c.scelte.find((s) => s[0] === v)[1] : pulito(v)); }).join("\r\n");
+  }
+  $("progetto-excel-copia").addEventListener("click", async () => {
+    const t = colonnaExcel(); let ok = false;
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); ok = true; } } catch (e) { ok = false; }
+    if (!ok) { const a = h("textarea"); a.value = t; a.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(a); a.select(); try { ok = document.execCommand("copy"); } catch (e) { ok = false; } a.remove(); $("progetto-excel-copia").focus(); }
+    scrivi(ok ? "Ingressi copiati: apri il foglio Excel, in «Dati» scegli la cella D7 e incolla." : "Copia non riuscita: il browser non lo permette. Scrivi gli ingressi a mano nel foglio «Dati».", !ok);
+  });
+
   // ------------------------------------------------------------------ avvio
   IPOTESI.forEach((x) => $("progetto-ipotesi").appendChild(h("li", null, x)));
   S.su((d) => {
@@ -437,5 +450,5 @@
   L.su(() => calcola());
   D.su("modo", () => { if (R && !R.errore) setTimeout(disegnaDiagramma, 0); });
   calcola();
-  window.EUGENIO_ARIA_PAGINA = { diagramma: D, scelta: S, livello: L, risultati: () => R, stato: () => JSON.parse(JSON.stringify(stato)), calcola, documento, schema: (k) => new TextDecoder().decode(svgStampa(k)) };
+  window.EUGENIO_ARIA_PAGINA = { diagramma: D, scelta: S, livello: L, risultati: () => R, stato: () => JSON.parse(JSON.stringify(stato)), calcola, documento, colonnaExcel, schema: (k) => new TextDecoder().decode(svgStampa(k)) };
 })();

@@ -124,30 +124,11 @@ def cs_medio(a, b, p):
 
 
 def adp_di(t1, x1, t2, x2, p):
-    """ADP: primo incontro con la saturazione della retta T–x oltre l'uscita, cercato a passi finché x è positiva; None se non c'è."""
-    dt, dx = t2 - t1, x2 - x1
-
-    def f(s):
-        return x1 + s * dx - P.x_sat(t1 + s * dt, p)
-    if not dt < 0 or not dx < 0 or f(1) >= 0:
+    """ADP della batteria: primo incontro con la saturazione della retta T–x oltre l'uscita (`psicro.adp_retta`); None se non c'è."""
+    if not t2 < t1 or not x2 < x1:
         return None
-    fine, n, lo, hi = min(-x1 / dx, (-60 - t1) / dt), 400, 1.0, None
-    for i in range(1, n + 1):
-        s = 1 + (fine - 1) * i / n
-        if f(s) >= 0:
-            hi = s
-            break
-        lo = s
-    if hi is None:
-        return None
-    for _ in range(60):
-        m = (lo + hi) / 2
-        if f(m) < 0:
-            lo = m
-        else:
-            hi = m
-    s = (lo + hi) / 2
-    return {"t": t1 + s * dt, "x": x1 + s * dx}
+    r = P.adp_retta(t1, x1, t2, x2, p)
+    return {"t": float(r["t"]), "x": float(r["x"])} if r else None
 
 
 def _n1(v):
@@ -211,7 +192,7 @@ def fredda(o: dict) -> dict:
         avvisi.append(f"Margine stretto per deumidificare: l'acqua entra a {_n1(w_in)} °C e l'ADP è {_n1(t_adp)} °C. Di solito servono almeno 2 K.")
     if adp and t_adp < 0:
         avvisi.append("ADP sotto 0 °C: sulla batteria si forma brina.")
-    L = lmtd(a["t"], b["t"], w_in, w_out)
+    L = lmtd(a["t"], b["t"], w_in, w_out) if a["t"] > w_out and b["t"] > w_in else None    # con temperature incrociate non ha senso
     ok = L is not None and a["t"] > w_out and b["t"] > w_in and Qt > 0 and dw > 0
     if not a["t"] > w_out or not b["t"] > w_in:
         avvisi.append(_incrocio(a["t"], b["t"], w_in, w_out))

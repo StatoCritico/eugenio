@@ -65,6 +65,8 @@ si usa la rugiada al posto di T1 e BF = 0 nella formula di q. Q_doppia = m·(h_i
   post-riscaldamento fino a T_ob.
 Batteria calda = m·Δh (mai negativa). Potenza del vapore = m·Δx·2676.
 
+UR in ambiente oltre il 100 %: avviso «ur_oltre_100» (il vapore prodotto non viene portato via).
+
 ## 6. Bilanci (sempre rispettati, provati su casi casuali)
 - Estate: Q_frigo − post = m·(h_amb − h_I) + m_OA·(h_E − h_amb) − m_OA·(h_E − h_R) + Q_ventilatore.
 - Inverno: Q_caldo + Q_vapore = m·(h_I − h_amb) + m_OA·(h_amb − h_E) − m_OA·(h_R − h_E) − Q_ventilatore.

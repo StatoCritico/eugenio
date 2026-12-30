@@ -267,6 +267,7 @@
     if (Po.errore) return { ingressi: I, p, portata: Po, errore: Po.errore };
     const Ee = P.stato(I.est_t, { ur: I.est_ur }, p), Ei = P.stato(I.inv_t, { ur: I.inv_ur }, p);
     const A = estate(I, Po, p, Ee, "A"), B = estate(I, Po, p, Ee, "B"), est = scelta(I, Po) === "B" ? B : A, inv = inverno(I, Po, p, Ei);
+    for (const s of [A, B, inv]) if (s.possibile && s.urAmbiente > 100) s.motivi.push("ur_oltre_100");
     const BA = opz.batterie === undefined ? radice.EUGENIO_BATTERIE : opz.batterie, gg = opz.giornate || {};
     return { ingressi: I, p, portata: Po, errore: null, estate: est, inverno: inv,
       confronto: { A, B, coincidono: Po.quota >= 1 - 1e-9 || (A.modo === "nessuno" && B.modo === "nessuno"), frigoRisparmiato: A.possibile && B.possibile ? A.frigo - B.frigo : null, postEvitato: A.possibile && B.possibile ? A.postTotale - B.postTotale : null },
@@ -301,6 +302,7 @@
       case "inv_dt_max": return ["attenzione", `Immissione più calda dell'ambiente di ${n(s.dt, 1)} K, oltre il limite di ${n(I.inv_dt_max, 1)} K: l'aria calda tende a restare in alto.`];
       case "radiante_deumidifica": return ["attenzione", `Restano ${n(s.terminali.latente, 2)} kW di latente ai pannelli radianti, che non possono togliere umidità: aumenta la portata o la quota coperta dall'aria. La superficie dei pannelli deve restare sopra la rugiada dell'ambiente, ${tn(s.ambiente.tdew)}.`];
       case "inv_troppo_caldo": return ["attenzione", `L'aria arriva all'immissione a ${tn(i.t)}, più calda dei ${tn(s.tImm)} richiesti, anche senza scaldarla: serve più aria esterna o un raffreddamento.`];
+      case "ur_oltre_100": return ["attenzione", "Il vapore prodotto nel locale non viene portato via: l'UR calcolata supera il 100 %, cioè l'umidità condensa sulle superfici. Serve più aria esterna."];
       case "inv_umido": return ["info", `Non serve umidificare: l'aria contiene già abbastanza vapore. In ambiente l'umidità può arrivare al ${n(s.urAmbiente, 0)} %.`];
       case "inv_secco": return ["attenzione", `Senza umidificazione l'ambiente scende al ${n(s.urAmbiente, 0)} % di umidità, contro il ${n(I.inv_ura, 0)} % richiesto.`];
       case "rec_parzializzato": return ["info", `Il recuperatore lavora al ${n(s.recParte * 100, 0)} % con il bypass: a pieno scalderebbe più del necessario.`];

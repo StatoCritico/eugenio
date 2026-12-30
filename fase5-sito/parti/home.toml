@@ -117,7 +117,7 @@ pagine = ["patrimonio.html", "edifici-pubblici.html", "ortofoto.html", "lidar.ht
 gruppo = "edificio"
 titolo = "Edifici e modelli 3D"
 descrizione = "Geometria, involucro, obblighi di legge e consumi dell'edificio, anche ricostruito in 3D dai dati topografici."
-pagine = ["modelli3d.html", "edificio-geometria.html", "edificio-obblighi.html", "edificio-consumi.html", "importa-dxf-ifc.html", "aggiungi-dbtr.html", "edificio-involucro.html", "edificio-fabbisogno.html"]
+pagine = ["modelli3d.html", "edificio-geometria.html", "edificio-obblighi.html", "edificio-consumi.html", "importa-dxf-ifc.html", "aggiungi-dbtr.html", "aria-condensa.html", "aria-glaser.html", "edificio-involucro.html", "edificio-fabbisogno.html"]
 
 [parti.ombre]
 gruppo = "edificio"
@@ -135,7 +135,7 @@ pagine = ["indici-prezzi.html", "edificio-consumi.html", "indicatori.html"]
 gruppo = "aria"
 titolo = "Unità di trattamento aria"
 descrizione = "L'aria esterna filtrata, scaldata o raffreddata e umidificata o deumidificata, ora per ora con il clima del comune."
-pagine = ["aria-progetto.html", "aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html"]
+pagine = ["aria-progetto.html", "aria-verifica.html", "aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-destratificazione.html"]
 
 [parti.recupero]
 gruppo = "aria"

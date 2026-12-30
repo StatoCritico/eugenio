@@ -112,9 +112,9 @@ def test_descrizione_scheda_flottante_e_menu_fissato(browser, base):
     pg.locator('.sh-punto[data-parte="recupero"]').focus()
     pg.keyboard.press("Enter")
     assert pg.locator("#sh-scheda").is_visible()
-    pg.locator('#sh-scheda a[href="aria-freecooling.html"]').click()
-    pg.wait_for_url("**/aria-freecooling.html")
-    pg.wait_for_selector("nav.riga-fissata ul.riga-voci a[href='aria-freecooling.html']")
+    pg.locator('#sh-scheda a[href="aria-recuperatori.html"]').click()
+    pg.wait_for_url("**/aria-recuperatori.html")
+    pg.wait_for_selector("nav.riga-fissata ul.riga-voci a[href='aria-recuperatori.html']")
     assert pg.evaluate("document.documentElement.dataset.menuFissato") == "aria"
     assert not errori, errori
     ctx.close()

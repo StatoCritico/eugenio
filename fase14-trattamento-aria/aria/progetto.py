@@ -329,5 +329,9 @@ def calcola(ingressi: dict | None = None, p: float | None = None, giornate: dict
         return {"ingressi": I, "p": p, "portata": Po, "errore": Po["errore"]}
     Ee, Ei = P.stato(I["est_t"], {"ur": I["est_ur"]}, p), P.stato(I["inv_t"], {"ur": I["inv_ur"]}, p)
     a, b, gg = estate(I, Po, p, Ee, "A"), estate(I, Po, p, Ee, "B"), giornate or {}
-    return {"ingressi": I, "p": p, "portata": Po, "errore": None, "estate": b if _scelta(I, Po) == "B" else a, "inverno": inverno(I, Po, p, Ei),
+    inv = inverno(I, Po, p, Ei)
+    for s in (a, b, inv):
+        if s["possibile"] and s["urAmbiente"] is not None and s["urAmbiente"] > 100:
+            s["motivi"].append("ur_oltre_100")
+    return {"ingressi": I, "p": p, "portata": Po, "errore": None, "estate": b if _scelta(I, Po) == "B" else a, "inverno": inv,
             "confronto": {"A": a, "B": b}, "giornate": {k: giornata(I, Po, p, gg.get(k), k) for k in ("estate", "inverno")}}

@@ -82,19 +82,8 @@
 
   const hSat = (t, p) => P.entalpia(t, P.xSat(t, p));
   const csMedio = (a, b, p) => (Math.abs(b - a) > 0.01 ? (hSat(b, p) - hSat(a, p)) / (b - a) : (hSat(a + 0.05, p) - hSat(a - 0.05, p)) / 0.1);
-  // ADP: primo incontro con la saturazione della retta T–x oltre l'uscita, cercato a passi finché x resta positiva. La retta può
-  // sfiorare la curva e uscirne subito, o non toccarla mai: allora null (adpRetta di psicro.js in quei casi non è affidabile)
-  function adpDi(t1, x1, t2, x2, p) {
-    const dt = t2 - t1, dx = x2 - x1, f = (s) => x1 + s * dx - P.xSat(t1 + s * dt, p);
-    if (!(dt < 0) || !(dx < 0) || f(1) >= 0) return null;
-    const fine = Math.min(-x1 / dx, (-60 - t1) / dt), N = 400;
-    let lo = 1, hi = null;
-    for (let i = 1; i <= N; i++) { const s = 1 + (fine - 1) * i / N; if (f(s) >= 0) { hi = s; break; } lo = s; }
-    if (hi === null) return null;
-    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; }
-    const s = (lo + hi) / 2;
-    return { t: t1 + s * dt, x: x1 + s * dx };
-  }
+  // ADP della batteria: primo incontro con la saturazione oltre l'uscita, null se la retta non la tocca
+  function adpDi(t1, x1, t2, x2, p) { return t2 < t1 && x2 < x1 ? P.adpRetta(t1, x1, t2, x2, p) : null; }
   const n1 = (v) => P.fisso(v, 1);
   const quotaDi = (v) => (fin(v) ? Math.max(0.05, Math.min(0.95, v)) : QUOTA_ARIA);
   function velocitaFrontale(o, avvisi, bagnata) {
@@ -132,7 +121,7 @@
     if (adp && o.wIn >= adp.t) avvisi.push(`Acqua troppo calda per deumidificare: entra a ${n1(o.wIn)} °C ma la superficie dovrebbe stare in media a ${n1(adp.t)} °C (ADP).`);
     else if (adp && o.wIn > adp.t - 1.5) avvisi.push(`Margine stretto per deumidificare: l'acqua entra a ${n1(o.wIn)} °C e l'ADP è ${n1(adp.t)} °C. Di solito servono almeno 2 K.`);
     if (adp && adp.t < 0) avvisi.push("ADP sotto 0 °C: sulla batteria si forma brina.");
-    const L = lmtd(a.t, b.t, o.wIn, o.wOut), ok = L !== null && a.t > o.wOut && b.t > o.wIn && Qt > 0 && dw > 0;
+    const L = a.t > o.wOut && b.t > o.wIn ? lmtd(a.t, b.t, o.wIn, o.wOut) : null, ok = L !== null && a.t > o.wOut && b.t > o.wIn && Qt > 0 && dw > 0;
     if (!(a.t > o.wOut) || !(b.t > o.wIn)) avvisi.push(`Le temperature di aria e acqua si incrociano (aria ${n1(a.t)} → ${n1(b.t)} °C, acqua ${n1(o.wIn)} → ${n1(o.wOut)} °C): la batteria non può funzionare così.`);
     let UA = null, UAh = null, dhlm = null;
     if (bagnata) {

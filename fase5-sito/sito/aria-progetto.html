@@ -310,9 +310,11 @@ label[for="progetto-statistica"] { display: block; max-width: 100%; }
       <div class="progetto-comandi" id="progetto-scarica">
         <button type="button" class="bottone" id="progetto-pdf">Relazione PDF</button>
         <button type="button" class="bottone secondario" id="progetto-csv">Tabelle CSV</button>
-        <button type="button" class="bottone secondario" id="progetto-excel" disabled title="In preparazione">Foglio Excel (in preparazione)</button>
+        <a class="bottone secondario" id="progetto-excel" href="strumenti/progetto_UTA.xlsx" download>Foglio Excel</a>
+        <button type="button" class="bottone secondario" id="progetto-excel-copia">Copia gli ingressi per Excel</button>
       </div>
       <div class="messaggio" id="progetto-messaggio" role="status"></div>
+      <p class="aiuto">Il foglio Excel (senza macro) fa lo stesso calcolo senza connessione, tranne la giornata tipo. Si apre con i valori di partenza, non con i tuoi: gli ingressi si scrivono nel foglio «Dati». Per portarci quelli di questa pagina premi «Copia gli ingressi per Excel», poi in «Dati» scegli la cella D7 e incolla.</p>
       <p class="aiuto">La relazione contiene schema, diagramma, tabelle, dati usati, ipotesi e limiti. Per prepararla i dati di questa pagina passano dal server, che non li conserva.</p>
       <details class="progetto-spiega"><summary>Ipotesi e limiti del metodo</summary><ul id="progetto-ipotesi"></ul></details>
       <button type="button" class="bottone secondario piccolo" id="progetto-partenza">Torna ai valori di partenza</button>
