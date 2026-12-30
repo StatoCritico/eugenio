@@ -203,3 +203,47 @@ def test_ore_esattamente_all_obiettivo_non_contano(tmp_path):
     for c, rj, attese in zip(casi, js["casi"], (3, 4)):
         rp = LAT.calcola(c["stagione"], s["t"], x, h, list(range(len(t))), s["p"], c["t"], c["ur"], V=1000, riferimento=0)
         assert rp["ore"] == rj["ore"] == attese, (c, rp["ore"], rj["ore"])
+
+
+# ------------------------------------------------------------------------------------------- potenza frigorifera totale (30/12/2026)
+def test_potenza_frigorifera_a_mano():
+    """24 ore uguali a 32 °C e 60 %: Q = ṁ·Δh; con il recupero 73 % sensibile l'aria entra a 32 − 0,73·6 °C; se l'aria esterna è
+    più fresca di quella interna il recuperatore scalderebbe e si usa il by-pass."""
+    p = 101325.0
+
+    def serie(t, ur):
+        v = P.vettori(np.full(24, t), np.full(24, ur), p)
+        return np.full(24, t), v["x"], v["h"], p
+    e, a, o = P.stato(32, {"ur": 60}, p), P.stato(26, {"ur": 50}, p), P.stato(13, {"ur": 95}, p)
+    m = 1000 / 3600 / e["v"]
+    f = lambda ob, rec=None, s=serie(32.0, 60.0): LAT.potenza_frigorifera(*s, ob, (26, 50), recupero=rec)["kW"]  # noqa: E731
+    assert f((26, 50)) == pytest.approx(m * (e["h"] - a["h"]), rel=1e-6)
+    assert f((13, 95)) == pytest.approx(m * (e["h"] - o["h"]), rel=1e-6)
+    assert f((13, 95), (0.73, 0)) == pytest.approx(m * (P.entalpia(32 - 0.73 * 6, e["x"]) - o["h"]), rel=1e-6)
+    assert f((26, 50), (1, 1)) == pytest.approx(0, abs=1e-6)
+    fresca = serie(22.0, 90.0)
+    assert f((13, 95), (0.73, 0), fresca) == f((13, 95), None, fresca) > 0
+    assert f((26, 50), None, serie(20.0, 50.0)) == 0
+    assert math.isnan(LAT.potenza_frigorifera([20.0], [0.01], [45.0], p, (13, 95), (26, 50))["kW"])
+
+
+@pytest.mark.skipif(not NODE, reason="node non installato")
+def test_potenza_frigorifera_parita(tmp_path):
+    s = _serie(1)
+    x, h = _xh(s)
+    casi = [{"obiettivo": {"t": o[0], "ur": o[1]}, "ambiente": {"t": 26, "ur": 50}, "recupero": r, "riferimento": rif, "livello": lv, "V": 1000}
+            for o in ((26, 50), (13, 95)) for r in (None, {"es": 0.73, "el": 0}, {"es": 0.7, "el": 0.6}) for rif, lv in ((0, 1), (1, 0.4), (2, 5), (3, 1))]
+    f = tmp_path / "c.json"
+    lista = lambda v: [None if np.isnan(q) else float(q) for q in v]  # noqa: E731
+    f.write_text(json.dumps({"p": s["p"], "t": lista(s["t"]), "ur": lista(s["ur"]), "casi": casi}), encoding="utf-8")
+    nodo = """const S = process.argv[1], C = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8")), P = require(S + "/psicro.js"), A = require(S + "/aria_latenti.js");
+const f = (v) => Float32Array.from(v, (q) => (q === null ? NaN : q)), t = f(C.t), V = P.vettori(t, f(C.ur), C.p);
+console.log(JSON.stringify({ kW: C.casi.map((c) => A.potenzaFrigorifera({ ...c, t, x: V.x, h: V.h, p: C.p })), punto: C.casi.map((c) => A.potenzaPunto({ t: 32, ur: 60 }, { ...c, p: C.p })) }));"""
+    js = json.loads(subprocess.run([NODE, "-e", nodo, str(SITO), str(f)], capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    v = P.vettori(np.full(24, 32.0), np.full(24, 60.0), s["p"])
+    for c, a, b in zip(casi, js["kW"], js["punto"]):
+        arg = dict(obiettivo=(c["obiettivo"]["t"], c["obiettivo"]["ur"]), ambiente=(26, 50), riferimento=c["riferimento"], livello=c["livello"],
+                   recupero=(c["recupero"]["es"], c["recupero"]["el"]) if c["recupero"] else None)
+        r = LAT.potenza_frigorifera(s["t"], x, h, s["p"], **arg)
+        assert (a["ore"], a["oreFreddo"]) == (r["ore"], r["oreFreddo"]) and a["kW"] == pytest.approx(r["kW"], rel=1e-6), c
+        assert b == pytest.approx(LAT.potenza_frigorifera(np.full(24, 32.0), v["x"], v["h"], s["p"], **arg)["kW"], rel=1e-6, abs=1e-6), c
