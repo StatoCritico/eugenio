@@ -209,7 +209,7 @@
   // ------------------------------------------------------------------ verifica di una batteria esistente (ε-NTU)
   // misure = { aria: { t1, x1, t2, x2?, m | V (m³/h) e rifV: "uscita" (predefinito) | "ingresso" }, acqua: { wIn, wOut, portata? (l/h) },
   //   p, fluido, verso: "controcorrente" | "incrociato", quotaAria?, base: "media" | "aria" | "acqua", tolleranza? (%), ranghi?, superficieFrontale? }
-  // nuova = { t1?, x1?, V? | m? (altrimenti come oggi), wIn, wOut | portata (l/h; altrimenti come oggi), Qobiettivo? (kW), fluido? }
+  // nuova = { t1?, x1?, V? | m? (altrimenti come oggi), wIn, wOut | portata (l/h; altrimenti come oggi), Qobiettivo? (kW), fluido?, senzaServono? }
   // → { ok, motivo?, avvisi, attuale: {…}, nuova: {…} | null, servono: { fattoreV, V, fattoreUA, ranghi } | null }
   function verifica(o) {
     const tipo = o.tipo === "fredda" ? "fredda" : "calda", M = o.misure, a = M.aria, w = M.acqua, p = M.p || 101325, avvisi = [];
@@ -283,6 +283,7 @@
     if (area && r.bagnata && out.nuova.velocita > V_MAX_BAGNATA) avvisi.push(`Velocità frontale ${n1(out.nuova.velocita)} m/s con batteria che condensa: oltre circa 2,5 m/s serve un separatore di gocce.`);
     if (N.wIn < flN.tGelo + 3) avvisi.push(`Acqua a ${n1(N.wIn)} °C e fluido che gela a ${n1(flN.tGelo)} °C: rischio di gelo.`);
     // che cosa servirebbe per tornare alla potenza di oggi (o a quella chiesta): più aria, oppure più superficie (ranghi)
+    if (N.senzaServono) return out;                                    // per l'incertezza basta la resa (conto più veloce)
     const ob = N.Qobiettivo > 0 ? N.Qobiettivo : Q, S = { Q: ob, fattoreV: null, V: null, t2V: null, velocitaV: null, fattoreUA: null, ranghi: null, t2UA: null };
     const cerca = (f, max) => {
       const g = (k) => { const z = f(k); return z ? z.Q : -1; };
@@ -303,4 +304,4 @@
   const API = { acqua, lmtd, fredda, calda, verifica, efficacia, ntuDa, resa, hSat, csMedio, litriOra, capacita, mediaLog, QUOTA_ARIA, V_MAX_BAGNATA };
   radice.EUGENIO_BATTERIE = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
-})(typeof window !== "undefined" ? window : globalThis);
+})(typeof self !== "undefined" ? self : globalThis);

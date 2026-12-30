@@ -436,6 +436,8 @@ def verifica(o: dict) -> dict:
         avvisi.append(f"Velocità frontale {_n1(nu['velocita'])} m/s con batteria che condensa: oltre circa 2,5 m/s serve un separatore di gocce.")
     if N["wIn"] < fl_n["tGelo"] + 3:
         avvisi.append(f"Acqua a {_n1(N['wIn'])} °C e fluido che gela a {_n1(fl_n['tGelo'])} °C: rischio di gelo.")
+    if N.get("senzaServono"):
+        return out
     ob = N["Qobiettivo"] if _pos(N.get("Qobiettivo")) else Q
     S = {"Q": ob, "fattoreV": None, "V": None, "t2V": None, "velocitaV": None, "fattoreUA": None, "ranghi": None, "t2UA": None}
 
