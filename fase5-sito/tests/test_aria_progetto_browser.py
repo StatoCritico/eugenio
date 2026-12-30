@@ -104,7 +104,7 @@ def test_comandi_e_motivi(base, browser):
     # clima secco, freddo che non serve, latente impossibile: sempre un motivo, mai «0 kW»
     scrivi(pg, "oa_modo", "percento"), scrivi(pg, "est_t", 33), scrivi(pg, "est_ur", 20)
     assert "raffreddamento sensibile" in pg.locator("#progetto-esito").inner_text() and cifra(pg, "post") == "nessuno"
-    scrivi(pg, "est_t", 38), scrivi(pg, "est_ur", 95)
+    scrivi(pg, "est_t", 30), scrivi(pg, "est_ur", 100)
     assert "irreale" in pg.locator("#progetto-irreale").inner_text()
     scrivi(pg, "est_ur", 20), scrivi(pg, "est_t", 14)
     assert cifra(pg, "frigo") == "non serve" and "Non serve freddo" in pg.locator("#progetto-esito").inner_text()
