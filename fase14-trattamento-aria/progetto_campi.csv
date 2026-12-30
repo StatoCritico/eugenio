@@ -1,0 +1,55 @@
+nome;gruppo;etichetta;unita;partenza;minimo;massimo;tipo;scelte;decimali;quando;perche;spiegazione
+quota;luogo;Altitudine;m;;-400;4000;numero;;0;;;Vuota = quota del comune scelto (120 m senza comune). Decide la pressione dell'aria.
+est_t;luogo;Temperatura esterna estiva;°C;;-20;60;numero;;1;;;Vuota = condizione di progetto della serie del comune (32 °C senza comune).
+est_ur;luogo;Umidità relativa esterna estiva;%;;1;100;numero;;1;;;Vuota = condizione di progetto della serie del comune (50 % senza comune).
+inv_t;luogo;Temperatura esterna invernale;°C;;-50;30;numero;;1;;;Vuota = condizione di progetto della serie del comune (−5 °C senza comune).
+inv_ur;luogo;Umidità relativa esterna invernale;%;;1;100;numero;;1;;;Vuota = condizione di progetto della serie del comune (80 % senza comune).
+destinazione;ambiente;Destinazione del locale;;;;;testo;;;;;Un nome per la relazione, per esempio «sala riunioni». Non cambia il calcolo.
+superficie;ambiente;Superficie;m²;200;1;100000;numero;;1;;;Superficie in pianta: con l'altezza dà il volume e i ricambi orari.
+altezza;ambiente;Altezza;m;3;1.5;50;numero;;2;;;Altezza media interna.
+persone;ambiente;Persone;;20;0;20000;numero;;0;;;Affollamento di progetto. Il calore delle persone va già compreso nei carichi.
+est_ta;ambiente;Temperatura ambiente estiva;°C;26;15;35;numero;;1;;;Temperatura da tenere in ambiente d'estate.
+est_ura;ambiente;UR obiettivo estiva;%;50;20;80;numero;;1;;ur-obiettivo;Più è bassa, più la batteria deve scendere sotto la rugiada e più post-riscaldamento serve.
+est_qs;ambiente;Carico sensibile estivo;kW;10;0;10000;numero;;2;;;Calore che entra nell'ambiente: sole, pareti, persone, luci, apparecchi. Senza l'aria esterna di rinnovo, che la pagina calcola a parte.
+est_ql;ambiente;Carico latente estivo;kW;2;0;10000;numero;;2;;;Vapore prodotto in ambiente (persone, processi). Senza l'aria esterna di rinnovo.
+inv_ta;ambiente;Temperatura ambiente invernale;°C;20;5;30;numero;;1;;;Temperatura da tenere in ambiente d'inverno.
+inv_ura;ambiente;UR obiettivo invernale;%;40;10;70;numero;;1;;ur-obiettivo;D'inverno l'aria esterna contiene poco vapore: più alto è l'obiettivo, più acqua si deve aggiungere.
+inv_qs;ambiente;Dispersioni invernali;kW;8;0;10000;numero;;2;;;Calore perso dall'ambiente attraverso pareti, finestre e infiltrazioni. Senza l'aria di rinnovo, che la pagina calcola a parte.
+inv_ql;ambiente;Apporto latente invernale;kW;0.5;0;10000;numero;;2;;;Vapore prodotto in ambiente d'inverno: riduce l'acqua da aggiungere.
+modo;impianto;Tipo di impianto;;tutt_aria;;;scelta;tutt_aria=Tutt'aria|primaria=Aria primaria con terminali;;;aria-primaria;Con «tutt'aria» l'aria copre tutto il carico; con l'aria primaria copre rinnovo e umidità e il resto lo fanno i terminali.
+terminale;impianto;Terminali in ambiente;;fancoil;;;scelta;fancoil=Fancoil|radiante=Pannelli radianti;;modo=primaria;;I fancoil possono togliere umidità, i pannelli radianti no.
+prim_immissione;impianto;Immissione estiva;;neutra;;;scelta;neutra=Neutra (come l'ambiente)|fredda=Più fredda dell'ambiente;;modo=primaria;temperatura-immissione;Un'immissione più fredda copre una parte del carico sensibile e riduce il post-riscaldamento.
+prim_t_est;impianto;Temperatura di immissione estiva;°C;18;8;35;numero;;1;modo=primaria&prim_immissione=fredda;;Temperatura dell'aria primaria d'estate.
+prim_t_inv;impianto;Temperatura di immissione invernale;°C;;10;45;numero;;1;modo=primaria;;Vuota = neutra, cioè uguale alla temperatura ambiente.
+prim_latente;impianto;Latente coperto dall'aria primaria;%;100;0;100;numero;;0;modo=primaria;;Parte del carico latente estivo tolta dall'aria; il resto va ai terminali.
+oa_modo;esterna;Aria esterna;;percento;;;scelta;percento=Percentuale scritta a mano|calcolo=Calcolata da persone, ricambi e CO₂;;modo=tutt_aria;tutt-aria-esterna;Il 100 % è tutt'aria esterna; sotto, il resto è aria di ricircolo.
+oa_percento;esterna;Percentuale di aria esterna;%;100;0;100;numero;;1;modo=tutt_aria&oa_modo=percento;;Quota di aria esterna nella portata di mandata.
+oa_persona;esterna;Aria esterna per persona;m³/h;40;0;500;numero;;1;oa_modo=calcolo|modo=primaria;;Valore di partenza indicativo, non di norma: scrivi quello della tua destinazione d'uso. 0 = non usare questo criterio.
+oa_ricambi;esterna;Ricambi di aria esterna;1/h;1;0;100;numero;;2;oa_modo=calcolo|modo=primaria;;Valore di partenza indicativo: volumi del locale rinnovati in un'ora con aria esterna. 0 = non usare questo criterio.
+co2_max;esterna;CO₂ massima in ambiente;ppm;1000;0;10000;numero;;0;oa_modo=calcolo|modo=primaria;;Valore di partenza indicativo. 0 = non usare questo criterio.
+co2_esterna;esterna;CO₂ dell'aria esterna;ppm;420;300;1000;numero;;0;oa_modo=calcolo|modo=primaria;;Concentrazione tipica all'aperto; in città può essere più alta.
+co2_persona;esterna;CO₂ prodotta da una persona;l/h;20;1;200;numero;;1;oa_modo=calcolo|modo=primaria;;Valore tipico di una persona seduta che lavora; sale con l'attività fisica.
+est_dt;portata;ΔT di immissione estivo;K;10;1;25;numero;;1;modo=tutt_aria;temperatura-immissione;Quanto l'aria immessa è più fredda dell'ambiente: raddoppiarlo dimezza la portata.
+inv_dt;portata;ΔT di immissione invernale;K;10;1;40;numero;;1;modo=tutt_aria;;Quanto l'aria immessa è più calda dell'ambiente.
+v_imposta;portata;Portata di mandata a mano;m³/h;;1;1000000;numero;;0;;;Vuota = calcolata. Scrivila se la macchina o i canali hanno già una portata.
+est_dt_max;portata;Limite del ΔT estivo;K;10;1;30;numero;;1;;;Oltre questo valore la pagina avvisa: rischio di correnti fredde. Dipende dai diffusori.
+inv_dt_max;portata;Limite del ΔT invernale;K;15;1;50;numero;;1;;;Oltre questo valore la pagina avvisa: l'aria calda resta in alto.
+t_imm_min;portata;Temperatura minima di immissione;°C;14;5;25;numero;;1;;temperatura-immissione;Sotto questo valore la pagina avvisa. Valore tipico: dipende dai diffusori e dalla distanza dalle persone.
+sequenza;trattamento;Sequenza estiva;;A;;;scelta;A=Miscela e poi batteria fredda|B=Batteria sull'aria esterna e poi miscela;;;;La pagina calcola sempre tutte e due e le confronta; schema e relazione usano quella scelta qui.
+rec_eps_s;trattamento;Recuperatore: efficienza sensibile;%;73;0;95;numero;;0;;;Recupero di calore tra aria espulsa e aria esterna, a portate uguali. 73 è un valore tipico. 0 = nessun recuperatore.
+rec_eps_l;trattamento;Recuperatore: efficienza latente;%;0;0;90;numero;;0;;;0 = recuperatore solo sensibile; maggiore di 0 per ruote o piastre entalpiche.
+bf;trattamento;Fattore di bypass della batteria fredda;;0.1;0;0.5;numero;;2;;bypass;Parte dell'aria che attraversa la batteria senza toccarla. Tipico 0,05–0,15 con 4–8 ranghi.
+umidificazione;trattamento;Umidificazione invernale;;vapore;;;scelta;vapore=A vapore|adiabatica=Adiabatica (acqua)|nessuna=Nessuna;;;;Il vapore quasi non cambia la temperatura; l'acqua raffredda l'aria e chiede più preriscaldamento.
+umid_ur;trattamento;UR in uscita dall'umidificatore adiabatico;%;90;50;100;numero;;0;umidificazione=adiabatica;;Umidità relativa raggiunta dal pacco o dagli ugelli.
+dt_ventilatore;trattamento;Riscaldamento del ventilatore;K;0.7;0;5;numero;;2;;;Il ventilatore di mandata, ultimo della macchina, scalda l'aria: tipico 0,5–1,5 K.
+post_recupero;trattamento;Calore per il post-riscaldamento;;nessuno;;;scelta;nessuno=Solo batteria calda|doppia=Batteria doppia attorno a quella fredda|condensazione=Condensazione del gruppo frigo;;;;La batteria doppia riduce anche la potenza frigorifera; il calore di condensazione copre solo il post-riscaldamento.
+doppia_eps;trattamento;Efficienza della batteria doppia;%;50;5;80;numero;;0;post_recupero=doppia;;Calore spostato rispetto al salto tra ingresso e uscita della batteria fredda. Tipico 40–60 %.
+cond_eer;trattamento;EER del gruppo frigorifero;;3;1;12;numero;;2;post_recupero=condensazione;;Rapporto tra freddo prodotto ed elettricità: serve a calcolare il calore di condensazione.
+cond_quota;trattamento;Quota recuperabile del calore di condensazione;%;100;0;100;numero;;0;post_recupero=condensazione;;100 % con recupero totale; circa 15–25 % con il solo desurriscaldatore.
+fredda_in;acqua;Acqua refrigerata: mandata;°C;7;-10;25;numero;;1;;;Temperatura dell'acqua che entra nella batteria fredda.
+fredda_out;acqua;Acqua refrigerata: ritorno;°C;12;-5;30;numero;;1;;;Temperatura dell'acqua che esce dalla batteria fredda.
+calda_in;acqua;Acqua calda: mandata;°C;45;25;95;numero;;1;;;Temperatura dell'acqua che entra nelle batterie calde.
+calda_out;acqua;Acqua calda: ritorno;°C;40;20;90;numero;;1;;;Temperatura dell'acqua che esce dalle batterie calde.
+glicole;acqua;Glicole;;nessuno;;;scelta;nessuno=Nessuno|etilenico=Etilenico|propilenico=Propilenico;;;;Antigelo nell'acqua di tutte e due le batterie: aumenta la portata necessaria.
+glicole_percento;acqua;Concentrazione del glicole;%;30;5;60;numero;;0;glicole=etilenico|glicole=propilenico;;Percentuale nella miscela.
+sup_frontale;acqua;Superficie frontale delle batterie;m²;;0.05;100;numero;;2;;;Facoltativa: se la scrivi la pagina calcola la velocità dell'aria sulle batterie.
