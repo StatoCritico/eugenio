@@ -7,6 +7,9 @@
 //                                                                       vale solo per gli orari senza fuso scritto
 //   → { anno, anni: [{ anno, copertura }], passoMinuti, ore: [8760] (kWh per ora civile, null = mancante), copertura (0-1),
 //       quarti: null | [4 × [8760]] (kWh di ogni quarto d'ora, dai file con passo fino a 30 minuti), misurate, mancanti, kwh, formato, colonna, colonne: [nomi], composta, avvisi: [testi] }
+//  await EUGENIO_CURVE.leggiRighe(file, { fflate, colonna, fuso })        i valori come stanno nel file, senza calendario di
+//     8.760 ore: tutti gli anni, doppioni e negativi compresi (per chi controlla i dati, firma_energetica.js)
+//   → { passo, formato, righe: [{ a, mese, g, min, kwh|null, ms?, piega? }], colonna, colonne, avvisi, foglio }
 //  await EUGENIO_CURVE.leggiMeteo(file, { fflate })
 //   → { ghi, dhi, t: [8760] (ora d'inizio), riferimento: "solare" | "utc" | null, copertura, formato, avvisi }
 //
@@ -354,6 +357,17 @@
     });
   }
 
+  async function leggiRighe(file, opz = {}) {
+    const fogli = await apriFile(file, opz.fflate || radice.fflate);
+    return prova(fogli, (f) => {
+      const I = interpreta(f.righe(), f.foglio ? "" : f.sep, opz), colonne = [...I.grezzi.keys()];
+      const kwh = (l) => l.reduce((s, x) => s + (x.kwh || 0), 0);
+      if (!colonne.length) throw new Error("nessun valore letto: controlla le colonne della data e dei consumi");
+      const colonna = opz.colonna !== undefined && I.grezzi.has(opz.colonna) ? opz.colonna : colonne.reduce((m, c) => (kwh(I.grezzi.get(c)) > kwh(I.grezzi.get(m)) ? c : m), colonne[0]);
+      return { passo: I.passo, formato: I.formato, righe: I.grezzi.get(colonna), colonna, colonne, avvisi: [...I.avvisi], foglio: f.nome || null };
+    });
+  }
+
   // ------------------------------------------------------------------ file meteo dell'utente
   // CSV di EuGEnio (anno tipo), PVGIS (serie o TMY), EPW, oppure una tabella con data e ora e i titoli GHI, DHI, T
   async function leggiMeteo(file, opz = {}) {
@@ -427,7 +441,7 @@
     return "data;ORA;kWh\n" + v.map(([d, h, k]) => `${d};${h};${(k * kwhAnno / tot).toFixed(3).replace(".", ",")}`).join("\n") + "\n";
   }
 
-  const api = { leggi, leggiMeteo, riempi, esempio, slot, ORE, _prove: { righeCsv, leggiData, leggiOra, lettoreNumeri, dataExcel, scarto, ultimaDomenica } };
+  const api = { leggi, leggiRighe, leggiMeteo, riempi, esempio, slot, ORE, _prove: { righeCsv, leggiData, leggiOra, lettoreNumeri, dataExcel, scarto, ultimaDomenica } };
   radice.EUGENIO_CURVE = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof self !== "undefined" ? self : globalThis);

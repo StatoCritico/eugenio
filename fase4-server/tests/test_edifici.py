@@ -164,6 +164,23 @@ def test_report_edificio_pdf_e_fogli():
     assert R.genera(RS.report_edificio(CORPO, formato="ods"), "ods")[:2] == b"PK"
 
 
+def test_report_con_la_firma_con_la_temperatura():
+    f = {"sintetico": True, "scelte": "Periodo: settimana", "provenienza": ["Consumi: curva di carico dell'utente"], "escluse": ["valori anomali (1 ore)"], "gruppi": ["feriali", "festivi"],
+         "righe": [["Base", "11,3 ± 0,4 kW", "6,8 ± 0,2 kW"], ["R²", "0,88", "0,91"]], "avvisi": ["Modello scelto in automatico."],
+         "controlli": [["Zeri lunghi", "da guardare", "1 tratto", "Possono essere veri"]], "durata": ["Sopra 20 kW: 100 ore"],
+         "confronto": {"riferimento": "01/01/2024 – 31/12/2024", "esame": "01/01/2025 – 31/12/2025", "righe": [["Differenza a parità di clima", "−14,8 % ± 1,1"]], "avvisi": []},
+         "punti": {"intestazioni": ["Periodo", "Giorni", "Temperatura (°C)", "Potenza media (kW)", "Dalla firma", "Punto"], "righe": [["settimana dal 01/01/2024", "feriali", 4.2, 20.1, 20.4, ""]]}}
+    doc = RS.report_edificio({"titolo": "Firma energetica", "firma_temperatura": f}, formato="pdf")           # anche senza edificio
+    t = leggi_pdf(R.genera(doc, "pdf"))
+    for x in ("Firma energetica con la temperatura", "Controllo dei dati della curva", "Consumo normalizzato sul clima", "Curva di durata", "Periodi della firma", "inventate", "11,3 ± 0,4 kW"):
+        assert x in t, x
+    assert "Geometria ricostruita" not in t
+    assert R.genera(RS.report_edificio({"firma_temperatura": f}, formato="xlsx"), "xlsx")[:2] == b"PK"
+    titoli = [s.titolo for s in RS.report_edificio({**CORPO, "firma_temperatura": f}).sezioni]
+    assert "Firma energetica" in titoli and "Firma energetica con la temperatura" in titoli
+    assert RS.report_edificio({"firma_temperatura": {"righe": "x", "controlli": 3}})                          # corpo sbagliato: niente errore
+
+
 def test_report_edificio_vuoto_non_fallisce():
     doc = RS.report_edificio({})
     assert R.genera(doc, "pdf")[:4] == b"%PDF"
