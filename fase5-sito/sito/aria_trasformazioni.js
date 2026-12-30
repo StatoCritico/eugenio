@@ -910,12 +910,13 @@
     const voci = [["frigoTotale", "Potenza frigorifera totale batterie [kW]", 2], ["frigoSensibile", "   di cui sensibile [kW]", 2], ["frigoLatente", "   di cui latente [kW]", 2],
       ["preriscaldamento", "Preriscaldamento [kW]", 2], ["postRiscaldamento", "Post-riscaldamento / riscaldamento [kW]", 2], ["condensa", "Acqua condensata [kg/h]", 2],
       ["umidificazione", "Acqua di umidificazione [kg/h]", 2], ["recuperata", "Potenza recuperata [kW]", 2], ["ventilatori", "Calore dei ventilatori [kW]", 2]];
-    tabRiep.innerHTML = `<table class="mensili ${K}riepilogo"><caption class="solo-lettori">Riepilogo per stagione</caption>${intesta(["Riepilogo", "Estate", "Inverno"])}<tbody>`
+    tabRiep.innerHTML = `<table class="mensili ${K}riepilogo"><caption class="solo-lettori">Riepilogo per stagione</caption>${intesta(["Riepilogo", ...["estate", "inverno"].map((k) => NOMI[k] + (VA[k].modo === "NO" ? " (non riuscita)" : ""))])}<tbody>`
       + voci.map(([c, n, d]) => `<tr><th scope="row">${n.replace(/^ +/, "&emsp;")}</th>${cellaN(e[c], d, `data-riep="estate.${c}"`)}${cellaN(i[c], d, `data-riep="inverno.${c}"`)}</tr>`).join("")
       + extra.map(([c, n, d]) => `<tr><th scope="row">${n}</th>${cellaN(e[c], d, `data-riep="estate.${c}"`)}${cellaN(i[c], d, `data-riep="inverno.${c}"`)}</tr>`).join("")
       + (conf.estate.ventilatori.length || conf.inverno.ventilatori.length ? `<tr><th scope="row">Potenza elettrica dei ventilatori calcolati dalle perdite di carico [kW]</th>${["estate", "inverno"].map((k) => cellaN(conf[k].ventilatori.length ? elV(k) : NaN, 2, `data-riep="${k}.elettricaVentilatori"`)).join("")}</tr>` : "")
       + `<tr><th scope="row">Punto di immissione raggiungibile?</th>${["estate", "inverno"].map((k) => `<td class="num ${VA[k].modo === "NO" ? K + "no" : ""}" data-riep="${k}.raggiungibile">${VA[k].modo === "UMIDITA" ? "SÌ (umidità diversa)" : r[k].raggiungibileTesto}</td>`).join("")}</tr>`
-      + "</tbody></table>";
+      + "</tbody></table>"
+      + (["estate", "inverno"].some((k) => VA[k].modo === "NO") ? '<p class="nota">Nella colonna «non riuscita» ci sono le somme delle singole righe: non sono potenze di progetto.</p>' : "");
     esitiRiep.innerHTML = "";
     ["estate", "inverno"].forEach((k) => {
       const m = h("div", "messaggio"); messaggioEsito(m, k, r[k], `${NOMI[k]}: `);
