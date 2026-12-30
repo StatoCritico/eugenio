@@ -638,7 +638,7 @@
   // sotto la soglia del rendimento globale la norma conta solo una parte dell'energia: il PES può salire anche se la macchina va peggio
   const notaPes = (r) => (r.prudente.PES > r.targa.PES && r.prudente.EtaGlob < valore("SogliaRendGlob") ? `Il PES prudente è più alto solo per una regola di calcolo: con un rendimento globale del ${pct(r.prudente.EtaGlob)}, sotto il ${pct(valore("SogliaRendGlob"), 0)}, la verifica considera solo la parte di energia legata al calore utile.` : "");
   function bloccoTarga(b) {
-    const r = st.ris, box = b.querySelector(".chp-targa") || b.appendChild(h("div", "chp-targa")); box.replaceChildren(h("p", "aiuto", "A sinistra i dati di targa, a destra lo stesso impianto con tre prudenze insieme. Il vero sta di solito nel mezzo. Accendi quelle che vuoi usare in tutti i risultati."));
+    const r = st.ris, box = b.querySelector(".chp-targa") || b.appendChild(h("div", "chp-targa")); box.replaceChildren(h("p", "aiuto", "A sinistra i dati di targa, a destra lo stesso impianto con tre prudenze insieme. Accendi quelle che vuoi usare in tutti i risultati."));
     const u = h("div", "chp-interruttori"); r.prudente.voci.forEach((v) => { const l = h("label", "casella"), e = h("input"); e.type = "checkbox"; e.checked = valore(v.campo) === "Sì"; e.dataset.correzione = v.campo; e.addEventListener("change", () => imposta(v.campo, e.checked ? "Sì" : "No")); l.append(e, ` ${v.titolo} `, h("small", null, `(da sola: VAN ${v.VAN > 0 ? "+" : ""}${euro(v.VAN)})`)); u.appendChild(l); });
     box.append(tabella([["voce", "Voce"], ["targa", "Di targa", 0], ["prudente", "Prudente", 0]], targaPrudente(r), "Di targa e prudente"), ...(notaPes(r) ? [h("p", "aiuto", notaPes(r))] : []), u);
   }

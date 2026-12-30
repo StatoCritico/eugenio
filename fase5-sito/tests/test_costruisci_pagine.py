@@ -911,7 +911,7 @@ def test_nessun_collegamento_interno_alle_pagine_in_lavorazione(sito):
     voci = C.leggi_novita()
     assert not any(c["indirizzo"] in PAGINE_IN_CORSO for v in voci for c in v.get("collegamenti", []))
     testo = json.dumps(voci, ensure_ascii=False)
-    for vecchio in ("Edificio ›", "Fotovoltaico:", "Cogenerazione ›", "Le pagine Edificio", "pagine 3D"):
+    for vecchio in ("Edificio ›", "Fotovoltaico:", "Le pagine Edificio", "pagine 3D"):      # Cogenerazione è aperta dal 30/12/2026
         assert vecchio not in testo, vecchio
     assert any("Clima e meteo › Cambiamento climatico" in x for x in next(v for v in voci if v.get("versione") == "20261107b").get("migliorato", []))
 

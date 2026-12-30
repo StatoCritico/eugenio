@@ -22,6 +22,17 @@
 
 [[voce]]
 data = "2026-12-30"
+versione = "20261230b"
+titolo = "Cogenerazione: il calcolo in autoconsumo e sei pagine nuove"
+nuovo = [
+  "Cogenerazione › Calcolo CHP in autoconsumo (sperimentale): quattro schede per luogo e consumi, valori, grafici e risultati, sintesi. Il cogeneratore si calcola ora per ora con la curva di carico oppure con le bollette divise secondo il tipo di edificio. Si scaricano un foglio Excel con tutte le formule e una scheda di fattibilità in PDF e Word. Consumi e curve restano nel browser.",
+  "Cogenerazione › Spark spread di autoconsumo, Cogeneratore sull'edificio, Confronto tra alternative e trigenerazione, Emissioni, Rischio prezzo elettricità e gas, Budget di dissipazione CAR (sperimentali): ora si aprono tutte.",
+  "Se hai scaricato i prezzi dal sito del GME puoi caricarli tu nelle pagine di Cogenerazione: si leggono nel tuo browser e ne ricaviamo il valore medio dell'energia immessa nelle tre fasce. Senza file scrivi i tre valori a mano.",
+  "Elenco di 181 cogeneratori a gas con potenze e rendimenti, ognuno con la sua fonte.",
+]
+
+[[voce]]
+data = "2026-12-30"
 versione = "20261230a"
 titolo = "Inverter ottimizzato e nuovi indicatori economici per il fotovoltaico"
 nuovo = [

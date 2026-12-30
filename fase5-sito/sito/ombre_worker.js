@@ -6,7 +6,7 @@
 // (26/12/2026) Gli ostacoli possono avere le falde vere ({ ring, buchi, gronda, falde }, sole_calcoli.js): così un edificio non
 // fa ombra al proprio tetto.
 // Risposta: { id, orizzonti: [Array(72)] }.
-importScripts("fv_motore.js?v=20261230a", "edifici_calcoli.js?v=20261230a", "sole_calcoli.js?v=20261230a");
+importScripts("fv_motore.js?v=20261230b", "edifici_calcoli.js?v=20261230b", "sole_calcoli.js?v=20261230b");
 self.onmessage = (e) => {
   const { id, punti, ostacoli, direzioni, lontano } = e.data;
   const E = self.EUGENIO_EDIFICI, S = self.EUGENIO_SOLE;
