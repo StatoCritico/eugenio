@@ -24,6 +24,10 @@ import numpy as np
 
 EPS, RA, K0, R0, CPA, CPV = 0.621945, 0.287042, 273.15, 2501.0, 1.006, 1.86
 H_VAPORE, BF_PRED, UR_PRERISC = 2676.0, 0.1, 90.0
+CPW = 4.186                                      # calore specifico dell'acqua [kJ/(kg K)]
+# valori tipici dei tipi 12–15 (parametro vuoto), gli stessi di psicro.js
+TIPICI = {"effEvaporativo": 0.85, "cicliConcentrazione": 3.0, "copDeumidificatore": 3.0, "bfDx": 0.15, "eerDx": 3.0,
+          "adsorbimento": 1.2, "rigenerazione": 1.6}
 fin = math.isfinite
 
 
@@ -188,19 +192,41 @@ def t_sat_da_h(h, p):
 
 
 def adp_retta(t_in, x_in, t_out, x_out, p):
-    """ADP: punto sulla saturazione della retta T–x per ingresso e uscita, oltre l'uscita (None se non c'è)."""
+    """ADP: primo punto sulla saturazione della retta T–x per ingresso e uscita, oltre l'uscita. Ricerca a passi con x ≥ 0 e
+    T tra −60 e 90 °C, poi bisezione; None se l'uscita è già satura o la retta non incontra la curva. Come psicro.js."""
     dt_, dx = t_out - t_in, x_out - x_in
 
     def f(s):
         return x_in + s * dx - x_sat(t_in + s * dt_, p)
-    if f(1) >= 0:                  # l'uscita è già satura o oltre
+    if not all(map(fin, (t_in, x_in, t_out, x_out))) or not f(1) < 0:
         return None
-    lo, hi, k = 1.0, 1.5, 0
-    while f(hi) < 0 and k < 60:
-        hi = 1 + (hi - 1) * 2
-        k += 1
-    if f(hi) < 0:
+    fine = min(-x_in / dx if dx < 0 else math.inf, (-60 - t_in) / dt_ if dt_ < 0 else (90 - t_in) / dt_ if dt_ > 0 else math.inf)
+    if not 1 < fine < math.inf:
         return None
+    n = 400
+    passo = (fine - 1) / n
+    lo, hi, meglio, fm = 1.0, math.nan, 1.0, f(1)
+    for i in range(1, n + 1):
+        s = 1 + passo * i
+        v = f(s)
+        if v >= 0:
+            hi = s
+            break
+        if v > fm:
+            fm, meglio = v, s
+        lo = s
+    if not fin(hi):                # la retta può sfiorare la curva tra due passi: si cerca il massimo di f
+        a, b = max(1.0, meglio - passo), min(fine, meglio + passo)
+        lo = a
+        for _ in range(80):
+            u, v = a + (b - a) / 3, b - (b - a) / 3
+            if f(u) < f(v):
+                a = u
+            else:
+                b = v
+        hi = (a + b) / 2
+        if f(hi) < 0:
+            return None
     for _ in range(100):
         m = (lo + hi) / 2
         if f(m) < 0:
@@ -263,7 +289,10 @@ def fisso(n, d):
 # ---------------------------------------------------------------------------------------------- trasformazioni
 TIPI = ["Nessuna", "Miscela con ricircolo", "Recuperatore di calore", "Riscaldamento sensibile", "Raffreddamento sensibile",
         "Raffreddamento con deumidificazione", "Umidificazione adiabatica", "Umidificazione a vapore", "Preriscaldamento",
-        "Post-riscaldamento", "Ventilatore"]
+        "Post-riscaldamento", "Ventilatore",
+        # tipi 12–15: solo nel sito, il foglio psicro_UTA.xlsx si ferma all'11
+        "Raffrescamento evaporativo diretto", "Deumidificatore a ciclo frigorifero", "Batteria a espansione diretta", "Ruota essiccante"]
+TIPI_FOGLIO = 11
 RIF_PORTATA = ["Aria esterna (condizioni di progetto)", "Aria ambiente", "Aria standard 20 °C, 101325 Pa (ρ = 1,204 kg/m³)",
                "Densità fissa ρ = 1,2 kg/m³"]
 PRESET = {
@@ -282,7 +311,7 @@ NUMERO = re.compile(r"^[-+]?(\d+([.,]\d*)?|[.,]\d+)([eE][-+]?\d+)?$")
 
 def codice_tipo(tipo) -> int:
     if isinstance(tipo, (int, float)) and not isinstance(tipo, bool):
-        return int(round(tipo)) if 1 <= tipo <= 11 else 1
+        return int(round(tipo)) if 1 <= tipo <= len(TIPI) else 1
     s = str(tipo or "").strip()
     return TIPI.index(s) + 1 if s in TIPI else 1
 
@@ -317,6 +346,7 @@ def trasforma(tipo, ingresso: dict, par, ctx: dict) -> dict:
     tdin = ingresso["tdew"] if fin(ingresso.get("tdew", math.nan)) else t_rugiada(xin, p)
     mdot, cpin = ctx["mdot"], cp_umido(xin)
     t, x, d, inf, fan = tin, xin, {}, False, 0.0
+    pel = consumo = 0.0                          # kJ elettrici e kg d'acqua prelevati, per kg di aria secca
     if code == 2:
         f = max(0.0, min(1.0, P1.v if P1.ha else (ctx.get("fgen") or 0)))
         x = (1 - f) * xin + f * A["x"]
@@ -392,19 +422,71 @@ def trasforma(tipo, ingresso: dict, par, ctx: dict) -> dict:
     elif code == 11:
         fan = P1.v if P1.ha else (P2.v / (mdot * cpin) if P2.ha else 0.0)
         t = tin + fan
+    elif code == 12:                             # evaporativo diretto: bulbo umido costante, acqua a T bulbo umido
+        eff = max(0.0, min(1.0, P1.v if P1.ha else TIPICI["effEvaporativo"]))
+        tw = t_bulbo_umido(tin, xin, p)
+        hw, cicli, gelo = CPW * tw, (P3.v if P3.ha else TIPICI["cicliConcentrazione"]), not tw > 0
+        if not gelo:
+            t = tin - eff * max(0.0, tin - tw)
+            if P2.ha:
+                t = min(tin, max(t, P2.v))
+            x = max(xin, (hin - xin * hw - CPA * t) / (R0 + CPV * t - hw)) if t < tin else xin
+        consumo = (x - xin) * (cicli / (cicli - 1) if cicli > 1 else 1)
+        d = {"efficienza": eff, "tBulboUmido": tw, "hAcqua": hw, "cicli": cicli, "gelo": gelo,
+             "limitata": P2.ha and not gelo and t > tin - eff * (tin - tw) + 1e-9}
+    elif code == 13:                             # deumidificatore: evaporatore (BF 0,10) e condensatore sulla stessa aria
+        xt = P1.v / 1000 if P1.ha else (imm["x"] if P1.auto else -1)
+        xadp, nessuna = ((xt - BF_PRED * xin) / (1 - BF_PRED) if xt > 0 else -1), xt >= xin
+        k = P2.v if P2.ha else (P3.v if P3.ha else TIPICI["copDeumidificatore"])
+        ok = xadp > 0 and k > 0
+        d = {"bf": BF_PRED, "xObiettivo": xt, "xADP": xadp, "tADP": math.nan, "ok": ok, "nessuna": nessuna, "cop": math.nan,
+             "resa": math.nan, "Qevaporatore": 0.0, "Qcondensatore": 0.0, "tEvaporatore": tin}
+        if ok and not nessuna:
+            tadp = t_rugiada(xadp, p)
+            te, hw, dx = tadp + BF_PRED * (tin - tadp), CPW * max(0.0, tadp), xin - xt
+            qe = hin - entalpia(te, xt) - dx * hw
+            pel = dx * 3600 / P2.v if P2.ha else qe / k
+            x = xt
+            t = t_da_hx(hin - dx * hw + pel, xt)
+            d.update({"tADP": tadp, "tEvaporatore": te, "hAcqua": hw, "cop": qe / pel, "resa": dx * 3600 / pel,
+                      "Qevaporatore": mdot * qe, "Qcondensatore": mdot * (qe + pel)})
+    elif code == 14:                             # espansione diretta: superficie alla T di evaporazione
+        bf, eer = (P2.v if P2.ha else TIPICI["bfDx"]), (P3.v if P3.ha else TIPICI["eerDx"])
+        buono, nessuna = 0 <= bf < 1 and eer > 0, P1.auto and imm["x"] >= xin
+        xt = (imm["x"] - bf * xin) / (1 - bf) if P1.auto and bf != 1 else math.nan
+        tev = P1.v if P1.ha else (t_rugiada(xt, p) if P1.auto and xt > 0 else math.nan)
+        xev = x_sat(tev, p) if fin(tev) else math.nan
+        ok = buono and fin(tev)
+        calda = ok and tev >= tin
+        if ok and not nessuna and not calda:
+            t = tev + bf * (tin - tev)
+            x = xev + bf * (xin - xev) if xev < xin else xin
+            pel = (hin - entalpia(t, x)) / eer
+        d = {"bf": bf, "eer": eer, "tEvaporazione": tev, "xADP": xev, "tADP": tev, "ok": ok, "nessuna": nessuna, "calda": calda,
+             "secca": ok and xev >= xin}
+    elif code == 15:                             # ruota essiccante: il calore di adsorbimento resta nell'aria
+        xt, k = (P1.v / 1000 if P1.ha else (imm["x"] if P1.auto else -1)), (P2.v if P2.ha else TIPICI["adsorbimento"])
+        er, nessuna = (P3.v if P3.ha else TIPICI["rigenerazione"]), xt >= xin
+        ok = xt > 0 and k >= 1 and er > 0
+        if ok and not nessuna:
+            x = xt
+            t = tin + k * R0 * (xin - xt) / cp_umido(xt)
+        d = {"xObiettivo": xt, "rapporto": k, "specifica": er, "ok": ok, "nessuna": nessuna}
     usc = stato_tx(t, x, p)
     mix = code == 2
     Qt = 0.0 if mix else mdot * (usc["h"] - hin)
     Ql = 0.0 if mix else mdot * (usc["x"] - xin) * R0
     Qs = Qt - Ql
     acqua = 0.0 if mix else mdot * (usc["x"] - xin) * 3600
+    Pel, consumo_acqua = mdot * pel, mdot * consumo * 3600
+    Qrig = -acqua * d["specifica"] if code == 15 else 0.0
     tstr = tipo if isinstance(tipo, str) else ""
     sconosciuto = isinstance(tipo, str) and tstr.strip() != "" and tstr.strip() not in TIPI
     modo7 = 1 if (P1.ha or P1.auto) else (2 if P2.ha else (3 if P3.ha else 0))
     modo8 = 1 if (P1.ha or P1.auto) else (2 if P2.ha else 0)
     manca = ((code == 3 and not P1.ha) or (code in (4, 5, 11) and not (P1.ha or P2.ha))
              or (code in (9, 10) and not (P1.ha or P1.auto or P2.ha)) or (code == 6 and not (P1.ha or P1.auto or P3.ha))
-             or (code == 7 and modo7 == 0) or (code == 8 and modo8 == 0))
+             or (code == 7 and modo7 == 0) or (code == 8 and modo8 == 0) or (code in (13, 14, 15) and not (P1.ha or P1.auto)))
     wmiss = ("Tipo non riconosciuto. " if sconosciuto else "") + ("Parametro mancante: la riga non modifica lo stato. " if manca else "")
     tout, xout = usc["t"], usc["x"]
     wtype = ""
@@ -446,12 +528,70 @@ def trasforma(tipo, ingresso: dict, par, ctx: dict) -> dict:
                      "Aumentare la portata o ridurre BF. ")
         elif P1.auto:
             wtype = f"AUTO: T = T_imm − ΔT ventilatori a valle = {fisso(d['tAuto'], 1)} °C. "
+    elif code == 12:
+        if d["gelo"]:
+            wtype = "Attenzione: bulbo umido a 0 °C o sotto, il raffrescamento evaporativo non si usa (riga senza effetto). "
+        else:
+            wtype = (f"Bulbo umido {fisso(d['tBulboUmido'], 1)} °C; efficienza {fisso(d['efficienza'], 2)}. "
+                     + ("Fermato alla T uscita minima. " if d["limitata"] else "")
+                     + f"Acqua evaporata {fisso(acqua, 1)} kg/h, consumo con lo spurgo {fisso(consumo_acqua, 1)} kg/h. "
+                     + ("" if d["cicli"] > 1 else "Attenzione: cicli di concentrazione ≤ 1, spurgo non calcolato. "))
+    elif code in (13, 14, 15) and not manca:
+        if d["nessuna"]:
+            wtype = "x obiettivo ≥ x ingresso: nessuna deumidificazione necessaria (riga senza effetto). "
+        elif code == 13:
+            wtype = ("Dati del deumidificatore non validi (x ADP ≤ 0, resa o COP ≤ 0). " if not d["ok"] else
+                     f"Acqua tolta {fisso(-acqua, 1)} kg/h; potenza elettrica {fisso(Pel, 2)} kW; resa {fisso(d['resa'], 2)} kg/kWh, "
+                     f"COP {fisso(d['cop'], 1)}; evaporatore {fisso(d['Qevaporatore'], 1)} kW, condensatore {fisso(d['Qcondensatore'], 1)} kW. "
+                     + ("ADP < 0 °C: rischio di brina, serve lo sbrinamento. " if d["tADP"] < 0 else "")
+                     + ("Attenzione: la resa chiede un COP sopra 8, poco realistico in queste condizioni. " if d["cop"] > 8 else ""))
+        elif code == 14:
+            if not d["ok"]:
+                wtype = "Dati della batteria non validi (T di evaporazione non calcolabile, BF fuori da 0–1 o EER ≤ 0). "
+            elif d["calda"]:
+                wtype = "Attenzione: T di evaporazione ≥ T ingresso, nessun raffreddamento (riga senza effetto). "
+            else:
+                wtype = (f"T di evaporazione {fisso(d['tEvaporazione'], 1)} °C; BF = {fisso(d['bf'], 2)}; "
+                         f"SHR = {fisso(Qs / Qt if Qt != 0 else 0, 2)}; potenza elettrica {fisso(Pel, 2)} kW con EER {fisso(d['eer'], 1)}. "
+                         + ("T di evaporazione < 0 °C: rischio di brina. " if d["tEvaporazione"] < 0 else "")
+                         + ("Batteria secca (superficie sopra la rugiada). " if d["secca"] else ""))
+        else:
+            wtype = ("Dati della ruota non validi (x uscita ≤ 0, rapporto < 1 o energia di rigenerazione ≤ 0). " if not d["ok"] else
+                     f"Acqua adsorbita {fisso(-acqua, 1)} kg/h; l'aria si scalda di {fisso(usc['t'] - tin, 1)} K; "
+                     f"rigenerazione {fisso(Qrig, 1)} kW termici. "
+                     + ("Attenzione: energia di rigenerazione più bassa del calore di adsorbimento, valore non fisico. "
+                        if d["specifica"] * 3600 < d["rapporto"] * R0 else "")
+                     + ("Attenzione: x uscita sotto 1 g/kg, da verificare con il costruttore. " if xout < 0.001 else ""))
     wgen = "OLTRE SATURAZIONE (UR > 100 %): stato non fisico, nebbia/condensa. " if usc["phi"] > 1.0001 else ""
     nota = wmiss if code == 1 else (wmiss + wgen + wtype if (wmiss + wtype + wgen) else "OK")
     avvisi = [s.strip() for s in re.split(r"(?<=\.) (?=[A-ZÈÀ«])", nota) if s.strip()] if nota and nota != "OK" else []
     return {"codice": code, "tipo": TIPI[code - 1], "ingresso": ingresso, "t": usc["t"], "x": usc["x"], "uscita": usc,
-            "mdot": mdot, "Qt": Qt, "Ql": Ql, "Qs": Qs, "acqua": acqua, "ventilatoreDT": fan, "nonRaggiungibile": bool(inf),
+            "mdot": mdot, "Qt": Qt, "Ql": Ql, "Qs": Qs, "acqua": acqua, "Pel": Pel, "Qrig": Qrig, "consumoAcqua": consumo_acqua, "ventilatoreDT": fan, "nonRaggiungibile": bool(inf),
             "dettagli": d, "nota": nota, "avvisi": avvisi}
+
+
+def ventilatore(V, dP, etaVent=0.6, etaMot=0.85, motoreNelFlusso=True, rho=1.2) -> dict:  # noqa: N803 (nomi di psicro.js)
+    """Ventilatore dalle perdite di carico [Pa] in serie (numero, elenco o dizionario). V m³/h, rho kg/m³ →
+    {dPtot Pa, Pel kW, SFP W/(m³/s), Qaria kW ceduti all'aria, dT K}; NaN se un dato non è valido, come psicro.js."""
+    voci = list(dP.values()) if isinstance(dP, dict) else list(dP) if isinstance(dP, (list, tuple)) else [dP]
+    buono = (len(voci) > 0 and all(isinstance(v, (int, float)) and fin(v) and v >= 0 for v in voci) and V is not None and V > 0
+             and 0 < etaVent <= 1 and 0 < etaMot <= 1 and rho > 0)
+    if not buono:
+        return dict.fromkeys(("dPtot", "Pel", "SFP", "Qaria", "dT"), math.nan)
+    tot, q = sum(voci), V / 3600
+    pel = q * tot / (etaVent * etaMot) / 1000
+    q_aria = pel if motoreNelFlusso else pel * etaMot
+    return {"dPtot": tot, "Pel": pel, "SFP": pel * 1000 / q, "Qaria": q_aria, "dT": q_aria / (rho * q * CPA)}
+
+
+def gm3(t, x, p=101325.0):
+    """Umidità assoluta in volume [g di vapore per m³ di aria umida]."""
+    return 1000 * x / volume(t, x, p or 101325.0)
+
+
+def portata_volume(m, s: dict):
+    """Portata in volume [m³/h] di m kg/s di aria secca nello stato s (t, x, p)."""
+    return m * 3600 * volume(s["t"], s["x"], s.get("p") or 101325.0)
 
 
 def portata_massica(V, riferimento, esterno, ambiente):
@@ -521,9 +661,12 @@ def sequenza(opz: dict | None = None) -> dict:
 
     def somma(codes, k):
         return sum(o[k] for o in out if o["codice"] in codes)
-    riepilogo = {"frigoTotale": -somma((5, 6), "Qt"), "frigoSensibile": -somma((5, 6), "Qs"), "frigoLatente": -somma((5, 6), "Ql"),
-                 "preriscaldamento": somma((9,), "Qt"), "postRiscaldamento": somma((10, 4), "Qt"), "condensa": -somma((6,), "acqua"),
-                 "umidificazione": somma((7, 8), "acqua"), "recuperata": abs(somma((3,), "Qt")), "ventilatori": somma((11,), "Qt")}
+    riepilogo = {"frigoTotale": -somma((5, 6, 14), "Qt"), "frigoSensibile": -somma((5, 6, 14), "Qs"), "frigoLatente": -somma((5, 6, 14), "Ql"),
+                 "preriscaldamento": somma((9,), "Qt"), "postRiscaldamento": somma((10, 4), "Qt"), "condensa": -somma((6, 13, 14), "acqua"),
+                 "umidificazione": somma((7, 8, 12), "acqua"), "recuperata": abs(somma((3,), "Qt")), "ventilatori": somma((11,), "Qt"),
+                 # tipi 12–15 (0 nelle sequenze del foglio)
+                 "compressori": somma((13, 14), "Pel"), "rigenerazione": somma((15,), "Qrig"), "adsorbita": -somma((15,), "acqua"),
+                 "consumoEvaporativo": somma((12,), "consumoAcqua")}
     if inverno:
         R = -Qs / (-Qs + Ql) if (-Qs + Ql) != 0 else 1.0
     else:
