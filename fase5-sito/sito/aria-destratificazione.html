@@ -19,7 +19,31 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261230a">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
-<style>/* Destratificazione (aria-destratificazione.html): stili propri della pagina */
+<style>/* Destratificazione (aria-destratificazione.html): stili propri della pagina, prefisso .de- */
+.de-blocco { margin: var(--s3) 0 0; padding: .55rem .8rem .7rem; border: 1px solid var(--linea); border-radius: var(--r); min-width: 0; }
+.de-blocco legend { padding: 0 .3rem; font-weight: 700; font-size: var(--c-s); }
+.de-blocco .aria-campi { margin-top: 0; }
+.de-campo { min-width: 0; max-width: 100%; }
+.de-campo input[type="text"] { width: 6.4em; }
+.de-campo select { max-width: 100%; }
+.de-campo[hidden], .de-blocco[hidden], .de-figura[hidden] { display: none; }
+.de-nota { margin: .55rem 0 0; }
+.de-caselle { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
+.de-caselle label { display: inline-flex; align-items: center; gap: .4rem; margin: 0; font-weight: 500; }
+.de-figura { margin-top: var(--s5); }
+.de-figura h2 { margin: 0 0 var(--s2); font: 700 var(--c-l)/1.3 var(--titoli); }
+.de-figura svg { display: block; width: 100%; height: auto; }
+.de-legenda { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin: .4rem 0 0; font-size: var(--c-s); }
+.de-legenda span { display: inline-flex; align-items: center; gap: .4rem; }
+.de-legenda i { display: inline-block; width: 20px; height: 0; border-top: 3px solid; }
+.de-legenda i.pieno { width: 12px; height: 12px; border: 0; }
+.de-tabella tbody th { white-space: normal; min-width: 10rem; }
+.de-tabella td.num, .de-tabella thead th.num { white-space: normal; min-width: 6.5rem; }
+.de-metodo { margin-top: var(--s4); font-size: var(--c-s); }
+.de-metodo summary { cursor: pointer; font-weight: 700; }
+.de-metodo p, .de-metodo li { margin: .5rem 0; }
+.de-metodo table td, .de-metodo table th { white-space: normal; }
+#de-risultati h3, #passo-risultati h3 { margin: var(--s5) 0 var(--s2); }
 </style>
 </head>
 <body>
@@ -196,13 +220,18 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
     <p class="gruppo-servizio">Trattamento aria</p>
     <h1>Destratificazione</h1>
-    <p class="sotto">Quanto è più calda l'aria sotto il tetto di un capannone, quanto calore costa e quali ventilatori servono per rimescolarla.</p>
+    <p class="sotto">Quanto è più calda l'aria sotto il tetto di un capannone, quanto calore costa e quali ventilatori servono per rimescolarla. Il calcolo va ora per ora con la temperatura esterna vera del comune. Il dato più incerto è di quanto l'aria si scalda salendo: per questo i risultati sono una forbice, e misurarlo vale più di ogni stima. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
     <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
-    <div id="diagramma-aria"></div>
+    <p class="aiuto" id="de-attesa">Scegli un comune e completa i dati: qui compaiono la sezione del capannone, la disposizione dei ventilatori e l'energia mese per mese.</p>
+    <div id="diagramma-aria">
+      <section class="de-figura" id="de-fig-sezione" hidden><h2>Temperatura dell'aria in sezione</h2><div id="de-sezione"></div><p class="aiuto" id="de-sezione-nota"></p></section>
+      <section class="de-figura" id="de-fig-pianta" hidden><h2>Ventilatori in pianta</h2><div id="de-pianta"></div><p class="aiuto" id="de-pianta-nota"></p></section>
+      <section class="de-figura" id="de-fig-mesi" hidden><h2>Calore mese per mese</h2><div id="de-mesi"></div></section>
+    </div>
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
   <div class="piede-fonti">
   <p>Serie meteo orarie: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), ERA5 ed ERA5-Land (Copernicus Climate Change Service) riportati alla quota del comune e ICON (DWD); le fonti usate davvero per il comune scelto, periodo per periodo, sono scritte al passo 1 e nelle immagini scaricate (<a href="metodo.html#aria-dati">metodo</a>). Confini e codici dei comuni: <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0).</p>
-  <p>Proprietà dell'aria umida: ASHRAE Handbook – Fundamentals 2017, cap. 1 (formule di Hyland–Wexler), le stesse di <a href="https://github.com/psychrometrics/psychrolib">psychrolib</a> (licenza MIT) con cui sono verificate. Le condizioni di progetto sono statistiche della serie scelta, non valori di norma (UNI 10349, UNI EN 12831).</p>
+  <p>Stratificazione, risparmi misurati e criteri per i ventilatori: le fonti sono elencate in «Come è fatto il calcolo, fonti e limiti», in fondo ai risultati.</p>
   </div>
   <!-- piede -->
   <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261230a" alt="" width="44" height="44">
@@ -217,9 +246,32 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="scelta-aria"></div>
     </div>
 
-    <div class="passo" id="passo-risultati" hidden>
-      <h2><span class="n">2</span>Risultati</h2>
-      <div id="aria-risultati" aria-live="polite"></div>
+    <div class="passo" id="passo-capannone">
+      <h2><span class="n">2</span>Capannone e orari</h2>
+      <div id="de-capannone"></div>
+    </div>
+
+    <div class="passo" id="passo-strati">
+      <h2><span class="n">3</span>Riscaldamento e stratificazione</h2>
+      <div id="de-strati"></div>
+    </div>
+
+    <div class="passo" id="passo-ventilatori">
+      <h2><span class="n">4</span>Ventilatori</h2>
+      <p class="aiuto">Macchine generiche, non modelli in commercio: scrivi i dati della scheda tecnica quando li hai.</p>
+      <div id="de-ventilatori"></div>
+    </div>
+
+    <div class="passo" id="passo-costi">
+      <h2><span class="n">5</span>Costi</h2>
+      <p class="aiuto">Facoltativi: senza prezzi vedi solo l'energia.</p>
+      <div id="de-costi"></div>
+    </div>
+
+    <div class="passo" id="passo-risultati">
+      <h2><span class="n">6</span>Risultati</h2>
+      <div id="de-messaggio" aria-live="polite"></div>
+      <div id="aria-risultati"></div>
     </div>
 
     <h2 class="aria-stesso-titolo" id="stesso-gruppo">Nello stesso gruppo</h2>
@@ -243,11 +295,12 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="divisore.js?v=20261230a"></script>
 <script src="minimappa.js?v=20261230a"></script>
 <script src="esporta_mappa.js?v=20261230a"></script>
+<script src="report.js?v=20261230a"></script>
 <script src="psicro.js?v=20261230a"></script>
-<script src="diagramma_aria.js?v=20261230a"></script>
 <script src="scelta_comune.js?v=20261230a"></script>
 <script src="scelta_aria.js?v=20261230a"></script>
 <script src="gruppi_ore.js?v=20261230a"></script>
+<script src="destratificazione.js?v=20261230a"></script>
 <script src="aria_destratificazione.js?v=20261230a"></script>
 </body>
 </html>
