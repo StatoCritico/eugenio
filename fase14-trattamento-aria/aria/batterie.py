@@ -464,6 +464,7 @@ def verifica(o: dict) -> dict:
     S["fattoreUA"] = cerca(lambda k: calcola(m_n, k), 20)
     if S["fattoreUA"] is not None:
         S["t2UA"] = calcola(m_n, S["fattoreUA"])["t"]
-        S["ranghi"] = math.ceil(M["ranghi"] * S["fattoreUA"] - 1e-6) if _pos(M.get("ranghi")) else None
+        # ranghi interi, per eccesso; entro 0,1 rango si arrotonda per difetto (meno dell'incertezza delle misure)
+        S["ranghi"] = math.ceil(M["ranghi"] * S["fattoreUA"] - 0.1) if _pos(M.get("ranghi")) else None
     out["servono"] = S
     return out

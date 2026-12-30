@@ -296,7 +296,8 @@
     S.fattoreV = cerca((k) => calcola(mN * k, 1), 5);
     if (S.fattoreV !== null) { const z = calcola(mN * S.fattoreV, 1); S.V = attuale.V * mN / m * S.fattoreV; S.t2V = z.t; S.velocitaV = vel(mN * S.fattoreV, t1, xn); }
     S.fattoreUA = cerca((k) => calcola(mN, k), 20);
-    if (S.fattoreUA !== null) { S.t2UA = calcola(mN, S.fattoreUA).t; S.ranghi = M.ranghi > 0 ? Math.ceil(M.ranghi * S.fattoreUA - 1e-6) : null; }
+      // ranghi interi, per eccesso; entro 0,1 rango si arrotonda per difetto (meno dell'incertezza delle misure)
+    if (S.fattoreUA !== null) { S.t2UA = calcola(mN, S.fattoreUA).t; S.ranghi = M.ranghi > 0 ? Math.ceil(M.ranghi * S.fattoreUA - 0.1) : null; }
     out.servono = S;
     return out;
   }
