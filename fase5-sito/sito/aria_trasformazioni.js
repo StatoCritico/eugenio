@@ -181,7 +181,7 @@
         : Math.abs(sc.t) > 0.3 ? `l'aria esce a ${P.fisso(U.t, 1)} °C invece di ${P.fisso(I.t, 1)} °C` : `l'aria esce con x ${x1} g/kg invece di ${x2}`;
     // con la batteria ferma il consiglio del foglio (aumentare la portata, ridurre BF) non serve: si scrive la causa
     const causa = motivo.startsWith("la batteria fredda");
-    return { modo: "NO", motivo, testo: causa ? `Punto di immissione non raggiunto: ${motivo}. Cambiare la portata o il BF non basta.` : `${r.esito} Motivo: ${motivo}.`, urAmbiente: null };
+    return { modo: "NO", motivo, testo: causa ? `Punto di immissione non raggiunto: ${motivo}. Cambiare la portata o il BF non basta.` : inf ? r.esito : `${r.esito} Motivo: ${motivo}.`, urAmbiente: null };
   }
   // rimedio proposto d'estate (null se non ce n'è uno semplice): la batteria fredda regola sull'umidità, quindi con aria già
   // secca va sostituita (o affiancata) con «Raffreddamento sensibile» fino alla T richiesta; con aria di nuovo umida si torna
@@ -204,7 +204,8 @@
     if (i >= 0) {
       const t = r.immissione.t - valle(i + 1);
       if (!buona(r.righe[i].ingresso, t)) return null;
-      return prova(righe.map((q, j) => (j === i ? riga(t) : q)), { azione: "sostituisci", riga: i + 1, t, testo: `Sostituisci la riga ${i + 1} con «Raffreddamento sensibile» fino a ${P.fisso(t, 1)} °C` });
+      return prova(righe.map((q, j) => (j === i ? riga(t) : q)), { azione: "sostituisci", riga: i + 1, t, aggiorna: cod[i] === 5,
+        testo: cod[i] === 5 ? `Porta il raffreddamento sensibile della riga ${i + 1} a ${P.fisso(t, 1)} °C` : `Sostituisci la riga ${i + 1} con «Raffreddamento sensibile» fino a ${P.fisso(t, 1)} °C` });
     }
     if (cod.some((c) => [6, 14].includes(c))) return null;
     const ultimo = Math.max(...[2, 3, 12, 13, 15].map((c) => cod.lastIndexOf(c)));
@@ -883,7 +884,8 @@
       const p = h("p", `${K}rimedio`), b = h("button", "bottone piccolo", rim.testo); b.type = "button"; b.dataset.rimedio = rim.azione;
       b.addEventListener("click", () => { stato[k].righe = rim.righe.map((q) => q.slice()); righeOra(k); cambiato(); });
       p.append(b, h("span", "aiuto", rim.azione === "deumidifica" ? " L'aria esterna è più umida dell'immissione: serve la batteria che deumidifica."
-        : " La batteria con deumidificazione regola sull'umidità: con aria esterna già secca serve una batteria che regoli sulla temperatura. Il valore è calcolato per queste condizioni: se cambi comune o carichi, controlla di nuovo."));
+        : rim.aggiorna ? " La temperatura scritta nella riga non va più bene per queste condizioni."
+          : " La batteria con deumidificazione regola sull'umidità: con aria esterna già secca serve una batteria che regoli sulla temperatura. Il valore è calcolato per queste condizioni: se cambi comune o carichi, controlla di nuovo."));
       dv.appendChild(p);
     }
     box.appendChild(dv);
