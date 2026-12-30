@@ -96,8 +96,8 @@ def test_descrizione_scheda_flottante_e_menu_fissato(browser, base):
     pg.hover('.sh-punto[data-parte="uta"]')
     pg.wait_for_selector("#sh-descr", state="visible")
     assert "trattamento aria" in pg.locator("#sh-descr").inner_text().lower()
-    # il cogeneratore è «prossimamente»
-    pg.hover('.sh-punto[data-parte="cogenerazione"]')
+    # i consumi di gas sono «prossimamente»
+    pg.hover('.sh-punto[data-parte="cabina-gas"]')
     pg.wait_for_function("document.querySelector('#sh-descr').innerText.toLowerCase().includes('prossimamente')")
     # clic sul traliccio: scheda flottante dentro l'immagine, con le pagine della rete elettrica
     pg.click('.sh-punto[data-parte="traliccio"]')

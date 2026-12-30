@@ -394,8 +394,7 @@ I report (PDF, Excel e ODS) non cambiano con il vestito. Usano:
   - tastiera: ↓ e ↑ portano alle voci (sul gruppo fissato ↓ porta nella riga), Inizio e Fine alla prima e all'ultima;
     ← e → passano al gruppo vicino (nella riga: tra le voci); Esc chiude la tendina (nella riga rimette il fuoco sul
     titolo); Tab fuori dal gruppo e clic fuori lo chiudono. Un solo gruppo aperto alla volta.
-- **Voci in attesa della licenza GME** (dal 04/11/2026; Cogenerazione: Spark spread, Cogeneratore, Confronto, Rischio,
-  CAR; Fotovoltaico: Prezzo catturato): **non sono collegamenti** ma `<span class="voce-gme" data-pagina=…
+- **Voci in attesa della licenza GME** (dal 04/11/2026; dal 30/12/2026 solo Fotovoltaico: Prezzo catturato): **non sono collegamenti** ma `<span class="voce-gme" data-pagina=…
   aria-disabled="true" title="In attesa di autorizzazione dal GME">` con il nome in `.voce-nome`, l'etichetta «licenza
   GME» a bordo tratteggiato e un testo per i lettori di schermo; colore `--tenue`, `cursor: not-allowed`, non prendono il
   fuoco. Vale nella tendina, nella riga fissata, nel menu del telefono e negli elenchi «Nello stesso gruppo» delle pagine

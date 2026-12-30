@@ -103,7 +103,7 @@ def test_relazione_completa(ambiente, formato):  # noqa: F811
     _pulito(t, formato)
 
 
-@pytest.mark.parametrize("nome", ["FV_autoconsumo.xlsx", "psicro_UTA.xlsx"])
+@pytest.mark.parametrize("nome", ["FV_autoconsumo.xlsx", "CHP_autoconsumo.xlsx", "psicro_UTA.xlsx"])
 def test_fogli_excel_del_sito(nome):
     z = zipfile.ZipFile(STRUMENTI / nome)
     for n in z.namelist():

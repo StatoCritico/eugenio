@@ -4,7 +4,7 @@
 - il clic sul titolo fissa il gruppo nella riga nera sotto la barra, il clic su un altro gruppo la cambia, il secondo clic
   sullo stesso titolo la toglie; la scelta resta al cambio di pagina;
 - le voci «licenza GME» non sono collegamenti e hanno il suggerimento «In attesa di autorizzazione dal GME»;
-- (08/11/2026) sei gruppi; le voci «in lavorazione» (Edifici, Cogenerazione, Fotovoltaico) non sono collegamenti, hanno il
+- (08/11/2026) sei gruppi; le voci «in lavorazione» (Edifici, Rinnovabili) non sono collegamenti, hanno il
   triangolo giallo e il suggerimento «In lavorazione: disponibile prossimamente»; le tendine sono larghe quanto la voce più
   lunga (nessuna voce va a capo) e stanno nella finestra; frecce della tastiera nei gruppi senza collegamenti senza errori;
 - a 375 px la riga scorre dentro di sé, la pagina non scorre in orizzontale e il pulsante × la chiude;
@@ -95,14 +95,14 @@ def test_menu_computer(base, browser):
     # un altro gruppo: la riga passa a quello; le voci GME e quelle in lavorazione nella riga non sono collegamenti
     pg.click(G.format("cogenerazione") + " > summary")
     assert fissato(pg) == "cogenerazione"
-    assert riga.locator(".voce-gme").count() == 6 and riga.locator("a").count() == 0
-    assert riga.locator(".voce-gme").first.get_attribute("title") == "In attesa di autorizzazione dal GME"
-    assert riga.locator(".voce-corso").count() == 1 and riga.locator(".voce-corso").get_attribute("title") == "In lavorazione: disponibile prossimamente"
-    # al cambio di pagina (pagina in lavorazione aperta con l'indirizzo diretto) la riga resta, con la voce della pagina
+    # (30/12/2026) Cogenerazione: sette voci, tutte cliccabili; la prima è lo studio completo
+    assert riga.locator(".voce-gme").count() == 0 and riga.locator("a").count() == 7
+    assert riga.locator("a").first.get_attribute("href") == "chp-autoconsumo.html"
+    # al cambio di pagina la riga resta, con la voce della pagina
     pg.goto(base + "cog-emissioni.html")
     pg.wait_for_load_state("load")
     assert fissato(pg) == "cogenerazione" and riga.locator("[aria-current=page]").count() == 1
-    assert pg.locator(".avviso-lavorazione").is_visible() and "Pagina in lavorazione, non ancora verificata" in pg.locator(".avviso-lavorazione").inner_text()
+    assert pg.locator(".avviso-lavorazione").count() == 0
     # voce GME e voci in lavorazione nella tendina: niente collegamento, il clic non cambia pagina
     pg.hover(G.format("fotovoltaico") + " > summary")
     gme = pg.locator(G.format("fotovoltaico") + " .tendina .voce-gme:not(.voce-corso)")
@@ -163,8 +163,8 @@ def test_menu_telefono(base, browser):
     assert box and box["x"] >= 0 and box["x"] < 375                       # la voce della pagina aperta è in vista
     # voce GME nel menu del telefono: niente collegamento, il tocco mostra la nota
     pg.click("details.menu-tutto > summary")
-    pg.click("details.pannello-gruppo[data-gruppo=cogenerazione] > summary")
-    gme = pg.locator("details.pannello-gruppo[data-gruppo=cogenerazione] .voce-gme").first
+    pg.click("details.pannello-gruppo[data-gruppo=fotovoltaico] > summary")
+    gme = pg.locator("details.pannello-gruppo[data-gruppo=fotovoltaico] .voce-gme").first
     url = pg.url
     gme.click()
     assert pg.url == url and "con-nota" in gme.get_attribute("class")

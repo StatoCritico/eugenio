@@ -21,7 +21,7 @@ descrizione = "La psicrometria per le unità di trattamento aria, dal clima ora 
 
 [gruppi.cogenerazione]
 parte = "il cogeneratore"
-descrizione = "Produrre elettricità e calore sul posto: convenienza, emissioni e rischio prezzo. Pagine in preparazione."
+descrizione = "Produrre elettricità e calore sul posto: calcolo completo, convenienza ora per ora, confronti, emissioni, rischio prezzo e requisiti di legge."
 
 [gruppi.fotovoltaico]
 parte = "i pannelli fotovoltaici"
@@ -70,6 +70,13 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "fv-cer.html" = "potenza FV e accumulo per cabina, terreni pubblici e manifestazioni di interesse per le CER"
 "idro.html" = "salti, portate e potenza dei corsi d'acqua di un comune, con le alternative e la relazione preliminare"
 "idro-siti.html" = "le centrali idroelettriche d'Italia su una mappa, per potenza e tipologia, con la ricerca e l'elenco"
+"chp-autoconsumo.html" = "dai consumi al foglio Excel: quanto rende un cogeneratore, con grafici, avvisi e scheda di fattibilità"
+"cog-spark-spread.html" = "quanto lascia ogni MWh prodotto, per fascia o ora per ora con i tuoi prezzi"
+"cog-simulazione.html" = "un anno di funzionamento ora per ora, con accumulo di calore e assorbitore"
+"cog-confronto.html" = "caldaia, cogeneratore, assorbitore, pompa di calore e ibrido a parità di fabbisogno"
+"cog-emissioni.html" = "la CO₂ evitata rispetto alle centrali termoelettriche e alla caldaia"
+"cog-rischio.html" = "che cosa resta del risparmio se elettricità e gas cambiano prezzo insieme"
+"cog-car.html" = "quanto calore si può ancora buttare entro fine anno restando ad alto rendimento"
 "fv-vincoli.html" = "dai dati catastali di un terreno ai vincoli, alle aree idonee e alla relazione di fattibilità per un impianto a terra"
 "fv-ombre.html" = "le ombre di un giorno, il percorso del sole e quanto tolgono ai tetti, con i numeri per la relazione"
 "fv-irradiazione.html" = "quanto sole prende ogni falda e ogni facciata, con superficie utile e potenza possibile"
@@ -170,7 +177,7 @@ pagine = ["edificio-impianti.html"]
 gruppo = "cogenerazione"
 titolo = "Cogeneratore"
 descrizione = "Elettricità e calore prodotti sul posto: convenienza, emissioni, rischio prezzo, confronto con le alternative."
-pagine = ["cog-simulazione.html", "cog-emissioni.html", "cog-confronto.html", "cog-spark-spread.html", "cog-car.html", "cog-rischio.html"]
+pagine = ["chp-autoconsumo.html", "cog-simulazione.html", "cog-emissioni.html", "cog-confronto.html", "cog-spark-spread.html", "cog-car.html", "cog-rischio.html"]
 
 # (18/12/2026) Il traliccio, con la cabina primaria, passa al gruppo Rinnovabili (comunità energetiche e cabine primarie);
 # restano collegate anche le pagine della rete elettrica di Statistiche, che si aprono con il loro menu.

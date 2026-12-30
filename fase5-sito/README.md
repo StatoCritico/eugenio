@@ -2750,3 +2750,14 @@ Clima e meteo › **Download anni tipo** (`anni-tipo.html`, `anni_tipo.js`), ult
 24/12, 23:34 e 23:42). Due metà come Legge 10: a sinistra mappa della regione e piccola mappa d'Italia, a destra scelte ed esiti (25/12, 00:06).
 Regione e comune li scrive la pagina nell'indirizzo, non `collegamento.js`. Ogni controllo con `data-scelta="nome"` diventa il parametro `nome` di `/api/anno-tipo`. Cambiando una scelta i
 file del calcolo precedente spariscono. Prova: `tests/test_anni_tipo_browser.py`.
+
+## Cogenerazione (30/12/2026)
+
+Le sette voci del gruppo sono accessibili e sperimentali; `voce-gme` resta solo per Fotovoltaico › Prezzo catturato. Tutto nel browser, nessuna rotta nuova.
+- **`chp-autoconsumo.html`** (`chp_autoconsumo.js/.css`, `chp_worker.js`, `chp_calcolo.js`, `car_calcolo.js`, `chp_consumi.js`, `chp_word.js`): quattro schede; la
+  tabella dei valori nasce da `dati/chp/campi.json`, lo stesso catalogo del foglio `strumenti/CHP_autoconsumo.xlsx`, compilato da `xlsx_compila.js`.
+- **`cog-*.html`** (`cog_pagina.js` parti comuni, `cog_calcoli.js`, un file per pagina, `emissioni_cog.js`): riprendono gli ingressi da
+  `sessionStorage["eugenio-chp"]`, mai le curve.
+- **`gme_utente.js`**: legge i file del GME scaricati dall'utente. Provato solo con file sintetici. Nessun prezzo di borsa nel sito.
+- **`chp_listini.js`**: proposte da `dati/prezzi/indici.json` con elenco chiuso di indici. **`dati/chp/modelli.json`**: 181 modelli senza costi.
+- Prove: `test_chp_*.py`, `test_cog_*.py`, `test_gme_utente.py`. Motore e foglio: `fase13-cogenerazione/`.
