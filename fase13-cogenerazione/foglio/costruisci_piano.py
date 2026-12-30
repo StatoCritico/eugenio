@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""costruisci_piano.py – genera il foglio piano_CHP.xlsx.
+"""costruisci_piano.py – genera il foglio CHP_autoconsumo.xlsx.
 
-Il file nasce da zero: disposizione e stili da disposizione_v4.json, ingressi da campi.json, formule da calcolo.py.
-Fogli: Dati (tutti gli ingressi), Piano (il vecchio foglio, celle non spostate), orario (grafico), auto (appoggio), Guida.
+Il file nasce da zero: disposizione e stili da disposizione_v4.json, ingressi da campi.json, formule da calcolo.py e analisi.py.
+Fogli: Dati (tutti gli ingressi), Piano (il vecchio foglio, celle non spostate), orario (grafico), Analisi, auto (appoggio), Guida.
 
 Uso:
-  python3 costruisci_piano.py [--out piano_CHP.xlsx] [--caso caso.json] [--vuoto] [--senza-ricalcolo]
-  senza --caso si usa il caso SINTETICO (ospedale inventato, seme fisso); --vuoto lascia solo i predefiniti.
+  python3 costruisci_piano.py [--out FILE.xlsx] [--caso caso.json] [--vuoto] [--senza-ricalcolo] [--mappa] [--pubblica]
+  senza --caso si usa il caso SINTETICO (ospedale inventato, seme fisso); --vuoto lascia solo i predefiniti;
+  --pubblica scrive il modello del sito, mappa_celle.json e il blocco «excel» di campi.json (copiato in sito/dati/chp).
 Formato del caso: {"campi": {id: valore}, "tabelle": {id: matrice}, "serie": {id: lista}, "modelli": [righe]}.
 """
 import argparse
@@ -41,7 +42,10 @@ from openpyxl.xml.functions import fromstring
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
+import analisi as N  # noqa: E402
 import calcolo as K  # noqa: E402
+
+SITO = os.path.normpath(os.path.join(QUI, "..", "..", "fase5-sito", "sito"))
 
 CITA = "Fonte: EuGEnio – eugenio.statocritico.it"
 MESI = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
@@ -50,6 +54,20 @@ SOTTILE = Side(style="thin", color="BFBFBF")
 BORDO = Border(left=SOTTILE, right=SOTTILE, top=SOTTILE, bottom=SOTTILE)
 RIEMPI = {c: PatternFill("solid", fgColor=c) for c in (GIALLO, ARANCIO, GRIGIO, TITOLO, TESTATA)}
 FORMATI = {"percentuale": "0.0###%", "intero": "0", "data": "dd/mm/yyyy", "testo": "General", "elenco": "General", "si_no": "General"}
+
+
+def modelli_pubblici():
+    """Modelli con i dati delle schede dei costruttori (senza costi), da sito/dati/chp/modelli.json; vuoto se il file non c'è."""
+    try:
+        with open(os.path.join(SITO, "dati", "chp", "modelli.json"), encoding="utf-8") as f: d = json.load(f)
+    except FileNotFoundError: return []
+    fonti = {x["id"]: x for x in d["fonti"]}; et = dict(el50="el. 50 %", el75="el. 75 %", el100="el. 100 %", th50="term. 50 %", th75="term. 75 %", th100="term. 100 %", min="minimo", orerev="revisioni")
+    out = []
+    for m in d["modelli"]:
+        x = fonti[m["fonte"]]; st = [et.get(k, k) for k in m.get("stimato", []) + ([] if m["orerev"] else ["orerev"])]
+        out.append([m["nome"], m["kWe"], m["el50"], m["el75"], m["el100"], m["th50"], m["th75"], m["th100"], m["min"], None, None, m["orerev"] or 40000, m["marca"], m["tecnologia"],
+                    f'{x["titolo"]}, {x["indirizzo"]}' + (f"; stimati: {', '.join(st)}" if st else "")])
+    return out
 
 
 def leggi_json(nome):
@@ -64,7 +82,7 @@ def font(**k):
 
 def formato(tipo, unita, id_=""):
     if tipo != "numero": return FORMATI[tipo]
-    if unita in ("€/kWh", "€/Sm³", "kg CO₂/kWh", "–") or "tep/" in unita: return "0.0#####"
+    if unita in ("€/kWh", "€/Sm³", "kg CO₂/kWh", "–", "MWh/Sm³") or "tep/" in unita: return "0.0#####"
     if unita in ("kWh", "Sm³", "kW", "kWe", "€", "h", "Sm³/anno", "kWh frig.", "kVArh", "€/mese", "€/kWe"): return "#,##0"
     return "#,##0.0##"
 
@@ -92,8 +110,6 @@ def caso_sintetico():
     t_ora = temp[gg] + 4.5 * np.sin(2 * np.pi * (h - 9) / 24)
     el = 395 + 255 * giorno * lavoro + 24 * np.maximum(0, t_ora - 21) + rng.normal(0, 14, 8760)
     el = np.maximum(el, 250).round(1)
-    # tre buchi di misura (ore a zero) per provare la ricostruzione
-    for k in (1210, 1211, 4977): el[k] = 0
     q = (el * (0.31 + 0.05 * giorno) + rng.normal(0, 5, 8760)).clip(0).round(1)
     pasquetta = dt.date(2025, 4, 21)
     fest = {(1, 1), (1, 6), (4, 25), (5, 1), (6, 2), (8, 15), (11, 1), (12, 8), (12, 25), (12, 26)}
@@ -102,13 +118,15 @@ def caso_sintetico():
     mh = mese[gg]
     el_mf = [[float(round(el[(mh == m) & (fascia == f)].sum() * (1 + rng.uniform(-0.01, 0.01)), -1)) for f in (1, 2, 3)] for m in range(1, 13)]
     freddo = [0, 0, 0, 0, 60000, 150000, 210000, 195000, 90000, 0, 0, 0]
+    elv = el.tolist()
+    for k in (1210, 1211, 4977): elv[k] = None           # tre ore senza misura, per provare la ricostruzione
     return dict(
         campi=dict(NomeProgetto="Caso d'esempio inventato: ospedale in zona E", Comune="(inventato)", Anno=anno, PotCaldaie=6000, ModelloScelto="generico 633 kWe (indicativo)",
-                   PGcald=0.50, PGchp=0.50, PotAss=0),
+                   PGcald=0.55, PGchp=0.55, PotAss=0, MetodoInvest="importo a mano", InvestOverride=950000, ManutOverride=16, CostoOfficina=5000),
         tabelle=dict(GasFattM=[[x] for x in gas_m], ElFattMF=el_mf, FrigoMese=[[x] for x in freddo],
                      FermoOre=[[x] for x in (12, 12, 48, 12, 12, 24, 12, 12, 48, 12, 12, 24)], FermoGiorno=[[x] for x in (8, 5, 12, 2, 6, 10, 7, 11, 15, 13, 5, 9)],
-                     PrezzoAcqF=[[0.20, 0.18, 0.15]], PrezzoCesF=[[0.07, 0.06, 0.05]]),
-        serie=dict(GasGiorno=gas.tolist(), GradiGiorno=gradi.tolist(), ElMis=el.tolist(), ReattivaMis=q.tolist()))
+                     PrezzoAcqF=[[0.17, 0.16, 0.14]], PrezzoCesF=[[0.07, 0.06, 0.05]]),
+        serie=dict(GasGiorno=gas.tolist(), GradiGiorno=gradi.tolist(), ElMis=elv, ReattivaMis=q.tolist()))
 
 
 # ====================================================================== costruzione
@@ -118,11 +136,16 @@ class Piano:
         self.disp = leggi_json("disposizione_v4.json")
         self.caso = {"campi": {}, "tabelle": {}, "serie": {}} if vuoto else caso
         self.pos = {}           # id -> (riga, colonna, righe, colonne) in Dati
-        self.modelli = self.caso.get("modelli")
+        self.f = sys.modules[__name__]
+        t = next(t for t in self.def_["tabelle"] if t["id"] == "modelli")
+        base = [x for x in self.caso.get("modelli") or t["righe_predefinite"] + modelli_pubblici() if x and x[0]]
+        if len(base) > t["righe"] - 1: raise ValueError(f"troppi modelli: {len(base)}")
+        self.modelli = [[None] * 15] + base          # la prima riga è per il modello scritto a mano
         self.wb = Workbook()
         self.D = self.wb.active; self.D.title = "Dati"
         self.P = self.wb.create_sheet("Piano")
         self.O = self.wb.create_chartsheet("orario")
+        self.N = self.wb.create_sheet("Analisi")
         self.A = self.wb.create_sheet("auto")
         self.G = self.wb.create_sheet("Guida")
         self.mappa = {"dati": {}, "piano": {}, "piano_colonne_orarie": {}, "auto": {}}
@@ -135,6 +158,17 @@ class Piano:
         r, c, _, _ = self.pos[id_]
         a = f"${LC(c+j)}${r+i}" if ass else f"{LC(c+j)}{r+i}"
         return ("Dati!" if foglio else "") + a
+
+    # --- formule usate in più punti
+    @staticmethod
+    def accisa(x): return f"=IF({x}<=1200000,AccEl1*MIN({x},200000)+AccEl2*MAX(0,{x}-200000),AccEl1*200000+AccElFisso)*kEl"
+
+    @staticmethod
+    def flusso(y, quota, rev, s):
+        """Flusso di cassa dell'anno y, scenario s, già al netto della rata del finanziamento."""
+        y1 = f"({y}-1)"
+        return (f"={quota}*(S_el*(1+CrescEl{s})^{y1}+S_gas*(1+CrescGas{s})^{y1}+S_om*(1+CrescOM)^{y1}+IF({y}<=AnniTEE,S_tee,0)-IF(AnnoEsercizio+{y1}>=AnnoCO2,CO2anno,0))"
+                f"-{rev}*CostoRev*(1+CrescOM)^{y1}+IF(AND({y}<=10,{y}<=Durata),DetrAnno,0)-IF({y}<=N(FinAnni),Rata,0)")
 
     def risolvi(self, f):
         if not isinstance(f, str) or "{" not in f: return f
@@ -160,9 +194,9 @@ class Piano:
             w.cell(3, i).font = font(bold=True, color="FFFFFF"); w.cell(3, i).fill = RIEMPI[TITOLO]
         w.freeze_panes = "C4"
         r = 4
-        for t in ("Si scrive solo nelle celle gialle; arancione = valore da verificare; grigio = campo previsto, non ancora usato. Il foglio Piano si aggiorna da solo.",
+        for t in ("Si scrive solo nelle celle gialle; arancione = valore da verificare; grigio = calcolato solo dalla pagina di EuGEnio. Piano e Analisi si aggiornano da soli.",
                   "I pulsanti + e – a sinistra aprono e chiudono i gruppi. Un collegamento dell'indice non apre un gruppo chiuso: aprirlo con il +.",
-                  "Prezzi dell'energia e valore dei certificati non hanno un valore proposto: li scrive chi fa lo studio. Le percentuali si scrivono come 95 %."):
+                  "I prezzi dell'energia non hanno un valore proposto: li scrive chi fa lo studio, oppure si ricavano dai dati GME incollati nei gruppi 20 e 21. Le percentuali si scrivono come 95 %."):
             w.cell(r, 2, t).font = font(size=9, italic=True); r += 1
         w.cell(r, 2, "Indice dei gruppi").font = font(bold=True); w.cell(r, 3, "Situazione").font = font(bold=True); r += 1
         r_ind = r; r += len(self.def_["gruppi"]) + 1
@@ -173,12 +207,11 @@ class Piano:
         ult = w.max_row
         w.conditional_formatting.add(f"F4:F{self.r_serie}", CellIsRule(operator="equal", formula=['"MANCA"'], font=Font(bold=True, color="C00000")))
         w.conditional_formatting.add(f"F4:F{self.r_serie}", CellIsRule(operator="equal", formula=['"da verificare"'], font=Font(color="C65911")))
-        w.print_area = f"A1:P{self.r_stampa}"
+        w.print_area = f"A1:P{self.r_stampa},A{self.r_17[0]}:P{self.r_17[1]}"
         w.page_setup.orientation = "landscape"; w.page_setup.paperSize = 9; w.page_setup.fitToWidth = 1; w.page_setup.fitToHeight = 0
         w.sheet_properties.pageSetUpPr.fitToPage = True
         w.print_title_rows = "1:3"
         w.oddFooter.left.text = CITA; w.oddFooter.right.text = "&P/&N"
-        for e, v in (("ElencoModalita", None),): pass
         return ult
 
     def convalida(self, cella, tipo, mn, mx, elenco):
@@ -212,34 +245,93 @@ class Piano:
         w.cell(r, 1, n); w.cell(r, 2, gr["titolo"])
         for i in range(1, 17): w.cell(r, i).fill = RIEMPI[TITOLO]; w.cell(r, i).font = font(bold=True, color="FFFFFF")
         w.cell(r, 1).alignment = Alignment(horizontal="left")
-        if n == 19: self.r_serie = r
-        if n == 13: self.r_stampa = None
+        if gr.get("serie") == "ore": self.r_serie = r
+        if n == 17: self.r_17 = [r, r]
         r += 1; ini = r
-        campi = [c for c in self.def_["campi"] if c["gruppo"] == n]
+        campi = [c for c in self.def_["campi"] if c["gruppo"] == n and c["attivo"]]
         for c in campi:
             self.voce(c, r); r += 1
         for t in [t for t in self.def_["tabelle"] if t["gruppo"] == n]:
             r = self.tabella(t, r + 1)
         serie = [s for s in self.def_["serie"] if s["gruppo"] == n and s["attivo"]]
-        if serie: r = self.serie(serie, r, n)
-        if n == 17:
-            for s in [s for s in self.def_["serie"] if not s["attivo"]]:
-                w.cell(r, 1, s["id"]).font = font(size=8, color="7F7F7F"); w.cell(r, 2, s["etichetta"]).font = font(color="7F7F7F"); w.cell(r, 4, s["unita"]).font = font(size=9)
-                w.cell(r, 6, "previsto"); w.cell(r, 12, s["nota"] + " (serie: non ancora presente nel foglio)").font = font(size=9); r += 1
-        if n < 18: r += 1       # riga libera a fine gruppo
+        if n == 7: r = self.medie_gme(r + 1)
+        if n == 19: r = self.controllo(r + 1)
+        if serie: r = self.serie(serie, r, gr["serie"] == "giorni")
+        if not serie: r += 1       # riga libera a fine gruppo
         fine = r - 1
         for i in range(ini, fine + 1):
             w.row_dimensions[i].outlineLevel = 1
             if not gr["aperto"]: w.row_dimensions[i].hidden = True
-        if n <= 17:
+        if not serie:
             cont = f'=IF(COUNTIF(F{ini}:F{fine},"MANCA")>0,COUNTIF(F{ini}:F{fine},"MANCA")&" da compilare; ","")&COUNTIF(F{ini}:F{fine},"da verificare")&" da verificare"'
-            if n == 17: cont = "non attivi"
-        else: cont = "=" + "&\"; \"&".join(f'COUNT({self.ind(s["id"],foglio=False)}:{self.ind(s["id"],s["righe"]-1,foglio=False)})&" valori"' for s in serie[:1])
+            if n == 17: cont = '=Correzioni&" accese su 3"'
+            if n == 19: cont = "solo nella pagina"
+        else:
+            corti = dict(GasGiorno="gas", GradiGiorno="gradi giorno", PrezzoGasGiorno="prezzi gas", ElMis="elettricità", PrezzoZonaleOra="prezzi zonali")
+            cont = "=" + '&"; "&'.join(f'COUNT({self.ind(s["id"],foglio=False)}:{self.ind(s["id"],s["righe"]-1,foglio=False)})&" {corti[s["id"]]}"' for s in serie if s["id"] in corti)
         w.cell(r_tit, 6, cont)
         k = w.cell(r_ind, 2, f'{n}. {gr["titolo"]}'); k.hyperlink = f"#Dati!A{r_tit}"; k.font = font(color="0563C1", underline="single")
         w.cell(r_ind, 3, f"=F{r_tit}").font = font(size=9)
-        self.r_stampa = r_tit if n == 14 else self.r_stampa if n > 14 else fine
-        if n == 13: self.r_stampa = fine
+        if n <= 13: self.r_stampa = fine
+        if n in (17, 18): self.r_17[1] = fine
+        return r
+
+    def nota(self, r, t):
+        """Nota in L:P, a capo se è lunga (in colonna una cella sola non basta, anche in stampa)."""
+        w = self.D; n = -(-len(t) // 92)
+        if n < 2: return
+        w.merge_cells(f"L{r}:P{r}"); w.cell(r, 12).alignment = Alignment(wrap_text=True, vertical="center")
+        for i in range(1, 8): x = w.cell(r, i); al = copy(x.alignment); al.vertical = "center"; x.alignment = al
+        w.row_dimensions[r].height = max(w.row_dimensions[r].height or 0, 12 * n + 1)
+
+    def medie_gme(self, r):
+        """Medie dei prezzi GME incollati dall'utente e prezzi in uso: righe calcolate, non si scrivono."""
+        w = self.D
+
+        def riga(r, et, celle, u, nota="", stato=None, fmt="0.00", nome=None):
+            w.cell(r, 2, et).font = font()
+            for j, v in enumerate(celle): x = w.cell(r, 3 + j, v); x.font = font(); x.number_format = fmt; x.border = BORDO; x.alignment = Alignment(horizontal="right")
+            self.nome(nome, f"Dati!$C${r}:${LC(2+len(celle))}${r}" if len(celle) > 1 else f"Dati!$C${r}")
+            if stato: w.cell(r, 6, stato).font = font(size=9, bold=True)
+            w.cell(r, 7, u).font = font(size=9); w.cell(r, 12, nota).font = font(size=9)
+            return r + 1
+
+        def testa(r, t):
+            for i in range(1, 17): w.cell(r, i).fill = RIEMPI[TESTATA]
+            w.cell(r, 2, t).font = font(bold=True); w.cell(r, 7, "Unità").font = font(size=9, bold=True)
+            return r + 1
+        AK, BG, PZ = K.col("AK"), K.col("BG"), "PrezzoZonaleOra"; F = (1, 2, 3)
+        r = testa(r, "Energia immessa: medie dei dati GME e prezzo in uso (calcolati)")
+        for j in F: x = w.cell(r, 2 + j, f"F{j}"); x.font = font(size=9, bold=True); x.alignment = Alignment(horizontal="center")
+        r = riga(r + 1, "Ore con il prezzo", [f"=SUMPRODUCT(({AK}={j})*({BG}=1)*ISNUMBER({PZ}))" for j in F], "h", fmt="#,##0", nome="OreGME")
+        r = riga(r, "Ore mancanti", [f"=COUNTIFS({AK},{j},{BG},1)-INDEX(OreGME,1,{j})" for j in F], "h", "La media usa solo le ore presenti", fmt="#,##0", nome="OreGMEmanc",
+                 stato='=IF(OriginePrezzoImm="a mano","non usate",IF(SUM(OreGME)=0,"MANCANO I DATI GME",IF(SUM(OreGMEmanc)>0,"mancano "&SUM(OreGMEmanc)&" ore","complete")))')
+        r = riga(r, "Media aritmetica del prezzo zonale", [f'=IF(INDEX(OreGME,1,{j})=0,"nessun dato",AVERAGEIFS({PZ},{AK},{j},{BG},1))' for j in F], "€/MWh", nome="MediaZonale")
+        a = lambda j: self.ind("PrezzoCesF", 0, j - 1, foglio=False)
+        r = riga(r, "Prezzo dell'immessa in uso", [f'=IF(AND(OriginePrezzoImm="medie dei dati GME",ISNUMBER(INDEX(MediaZonale,1,{j}))),(N(INDEX(MediaZonale,1,{j}))-N(CostoVendita))/1000,IF(ISNUMBER({a(j)}),{a(j)},"manca"))' for j in F],
+                 "€/kWh", "Alimenta F24:H24 di Piano. Senza dati GME vale il prezzo scritto a mano", fmt="0.0000", nome="PrezzoCesUso")
+        r = testa(r + 1, "Gas: media dei dati GME e prezzo in uso (calcolati)"); vg = "INDEX(PrezzoGasGiorno,1):INDEX(PrezzoGasGiorno,OreAnno/24)"
+        r = riga(r, "Giorni con il prezzo", [f"=COUNT({vg})"], "giorni", fmt="0", nome="GiorniGME",
+                 stato='=IF(OriginePrezzoGas="a mano","non usati",IF(GiorniGME=0,"MANCANO I DATI GME",IF(GiorniGME<OreAnno/24,"mancano "&(OreAnno/24-GiorniGME)&" giorni","completi")))')
+        r = riga(r, "Media aritmetica dell'anno", [f'=IF(GiorniGME=0,"nessun dato",AVERAGE({vg}))'], "€/MWh", "sul potere calorifico superiore", nome="MediaGas")
+        for et, i in (("caldaie", "PGcald"), ("cogeneratore", "PGchp")):
+            r = riga(r, f"Prezzo del gas in uso, {et}", [f'=IF(AND(OriginePrezzoGas="medie dei dati GME",ISNUMBER(MediaGas)),N(MediaGas)*PCSgas+N(GasSpread),N({i}))'], "€/Sm³", "senza accise e IVA", fmt="0.0000", nome=i + "Uso")
+        return r
+
+    def controllo(self, r):
+        """Risultati scritti dalla pagina di EuGEnio, accanto a quelli del foglio."""
+        w = self.D
+        for i in range(1, 17): w.cell(r, i).fill = RIEMPI[TESTATA]
+        w.cell(r, 2, "Controllo: risultati della pagina e del foglio").font = font(bold=True)
+        w.cell(r, 12, "Vuoto se il file non è stato compilato dalla pagina. Se cambia un ingresso, la colonna della pagina resta ferma").font = font(size=9); r += 1
+        for c, t in ((3, "Pagina"), (4, "Unità"), (5, "Foglio"), (6, "Confronto")): x = w.cell(r, c, t); x.font = font(size=9, bold=True); x.alignment = Alignment(horizontal="center")
+        r += 1; self.excel_controllo = []
+        for id_, et, u, nome, perc, fmt in CONTROLLO:
+            x = w.cell(r, 3); self.stile_ingresso(x, "ipotesi", False, fmt); w.cell(r, 2, et).font = font(); w.cell(r, 4, u).font = font(size=9); w.cell(r, 1, id_).font = font(size=8, color="7F7F7F")
+            if nome:
+                y = w.cell(r, 5, f"={nome}"); y.number_format = fmt; y.font = font(size=9); y.alignment = Alignment(horizontal="right", shrink_to_fit=True)
+                w.cell(r, 6, f'=IF(ISBLANK(C{r}),"",IF(AND(ISNUMBER(C{r}),ISNUMBER(E{r})),IF(ABS(C{r}-E{r})<=0.0001*MAX(ABS(C{r}),ABS(E{r}),0.01),"uguale","DIVERSO"),IF(C{r}=E{r},"uguale","DIVERSO")))').font = font(size=9)
+            self.nome(id_, f"Dati!$C${r}"); self.excel_controllo.append(dict(id=id_, nome=et, unita=u, percorso=perc, tipo="numero" if perc else "testo", cella=f"C{r}")); r += 1
         return r
 
     def voce(self, c, r):
@@ -248,25 +340,27 @@ class Piano:
         w.cell(r, 2, c["etichetta"]).font = font(color="000000" if c["attivo"] else "7F7F7F")
         v = self.caso["campi"].get(id_, c["predefinito"])
         fmt = formato(c["tipo"], c["unita"], id_)
-        k = w.cell(r, 3, v); self.stile_ingresso(k, c["stato"], c["attivo"], fmt)
+        k = w.cell(r, 3, v); self.stile_ingresso(k, c["stato"], not c.get("solo_pagina"), fmt)
         if c["tipo"] in ("testo", "elenco"): k.alignment = Alignment(horizontal="left", wrap_text=isinstance(v, str) and len(v) > 27)
         if isinstance(v, str) and len(v) > 27: w.row_dimensions[r].height = 12.75 * (1 + len(v) // 27)
         w.cell(r, 4, c["unita"]).font = font(size=9)
         e = w.cell(r, 5, c["predefinito"]); e.font = font(size=9, color="7F7F7F"); e.number_format = fmt; e.alignment = Alignment(horizontal="right", shrink_to_fit=True)
         x = f"C{r}"
-        if not c["attivo"]: st = "previsto"
+        if c.get("solo_pagina"): st = "solo pagina"
+        elif id_ in ("InvestOverride", "ManutOverride"): st = f'=IF(ISBLANK({x}),IF({"Investimento" if id_[0] == "I" else "Manut"}<=0,"MANCA","facoltativo"),"inserito")'
         else:
             pieno = '"inserito"' if c["predefinito"] is None else f'IF({x}=E{r},"{"da verificare" if c["stato"]=="da verificare" else "predefinito"}","inserito")'
             st = f'=IF(ISBLANK({x}),"{"MANCA" if c["obbligatorio"] else "facoltativo"}",{pieno})'
         w.cell(r, 6, st).font = font(size=9); w.cell(r, 4).alignment = w.cell(r, 6).alignment = Alignment(horizontal="left", indent=1)
         w.cell(r, 7, c["fonte"]).font = font(size=9); w.cell(r, 12, c["nota"]).font = font(size=9)
+        self.nota(r, c["nota"])
         self.convalida(x, c["tipo"], c["min"], c["max"], c["elenco"])
         if c["attivo"]:
             t = c["etichetta"] + (f" [{c['unita']}]" if c["unita"] else "")
             if c["min"] is not None or c["max"] is not None:
                 p = lambda z: "" if z is None else (f"{z*100:g} %" if c["tipo"] == "percentuale" else f"{z:g}").replace(".", ",")
                 t += "\nLimiti: " + (f"da {p(c['min'])} a {p(c['max'])}" if None not in (c["min"], c["max"]) else f"almeno {p(c['min'])}" if c["max"] is None else f"al massimo {p(c['max'])}")
-            if c["cella_v4"]: t += f"\nNel foglio originale: {c['cella_v4']}"
+            if c.get("cella_piano"): t += f"\nNel foglio Piano: {c['cella_piano']}"
             k.comment = Comment(t, "EuGEnio", width=300, height=90)
         self.nome(id_, self.ind(id_))
         self.mappa["dati"][id_] = dict(cella=x, tipo=c["tipo"], attivo=c["attivo"])
@@ -278,7 +372,7 @@ class Piano:
         w.cell(r, 2, t["titolo"]).font = font(bold=True)
         for i in range(1, 17): w.cell(r, i).fill = RIEMPI[TESTATA]
         w.cell(r, 7, t["fonte"]).font = font(size=9); w.cell(r, 12, t["nota"]).font = font(size=9)
-        r_t = r; r += 1
+        self.nota(r, t["nota"]); r_t = r; r += 1
         ir = t["intestazione_righe"]
         w.cell(r, 2, "" if ir.startswith("@") else ir)
         w.cell(r, 2).font = font(size=9, bold=True); w.cell(r, 2).alignment = Alignment(horizontal="right")
@@ -288,7 +382,7 @@ class Piano:
             nc = len(co["etichette"]); id_ = co["id"]
             self.pos[id_] = (r + 1, c, nr, nc)
             if t["id"] == "modelli":
-                mat = [[x[c - c0]] for x in (self.modelli or t["righe_predefinite"])]
+                mat = [[x[c - c0]] for x in self.modelli]
                 mat += [[None]] * (nr - len(mat))
             else: mat = self.caso["tabelle"].get(id_, co["predefinito"]) or [[None] * nc for _ in range(nr)]
             if len(mat) != nr or any(len(x) != nc for x in mat): raise ValueError(f"tabella {id_}: attese {nr}×{nc}")
@@ -316,13 +410,21 @@ class Piano:
         da_ver = "da verificare" if t["stato"] == "da verificare" else "tabella" if t["colonne"][0].get("predefinito") else "facoltativo"
         w.cell(r_t, 6, f'=IF(OR({",".join(prova)}),"MANCA","inserito")' if prova else da_ver).font = font(size=9)
         w.cell(r_t, 1, t["id"]).font = font(size=8, color="7F7F7F")
+        if t["id"] == "modelli": w.cell(r_t + 2, 1, "a mano:").font = font(size=8, color="7F7F7F"); w.cell(r_t, 12).value += ". La prima riga è libera, per un modello scritto a mano"
         return r + nr + 1
 
-    def serie(self, serie, r, n):
+    def serie(self, serie, r, giorni):
         w = self.D
-        w.cell(r, 2, "Incollare solo i valori. Una riga per giorno dal 1° gennaio (366 righe)." if n == 18 else "Incollare solo i valori. Una riga per ora dal 1° gennaio ore 0 (8.784 righe): l'ora saltata a marzo si ripete, la doppia di ottobre si media.").font = font(size=9, italic=True)
+        for t in (("Incollare solo i valori. Una riga per giorno dal 1° gennaio (366 righe).",
+                   "Prezzo del gas GME: dal sito mercatoelettrico.org scaricare il file annuale del mercato del gas, copiare la colonna del prezzo del giorno (€/MWh) e incollarla in PrezzoGasGiorno dal 1° gennaio.",
+                   "Poi, nel gruppo 7, scegliere «medie dei dati GME» per il gas. I dati restano in questo file: chi lo passa ad altri deve rispettare le condizioni d'uso del GME.") if giorni else
+                  ("Incollare solo i valori. Una riga per ora dal 1° gennaio ore 0 (8.784 righe). Il file ha sempre 24 ore al giorno: l'ora saltata a marzo si ripete, delle due ore doppie di ottobre si scrive la media.",
+                   "Prezzo zonale GME: dal sito mercatoelettrico.org scaricare il file annuale dei prezzi del mercato del giorno prima, copiare la colonna della zona dell'impianto (€/MWh) e incollarla in PrezzoZonaleOra.",
+                   "Poi, nel gruppo 7, scegliere «medie dei dati GME»: lì si leggono le medie F1, F2, F3 e le ore mancanti. Una cella vuota è un'ora mancante, non un prezzo zero.")):
+            w.cell(r, 2, t).font = font(size=9, italic=True); r += 1
+        r -= 1
         r += 1
-        w.cell(r, 1, "N."); w.cell(r, 2, "Giorno" if n == 18 else "Data e ora (inizio)")
+        w.cell(r, 1, "N."); w.cell(r, 2, "Giorno" if giorni else "Data e ora (inizio)")
         w.row_dimensions[r].height = 38
         nr = serie[0]["righe"]
         for j, s in enumerate(serie):
@@ -335,12 +437,12 @@ class Piano:
             x = w.cell(r, j); x.font = font(size=9, bold=True); x.fill = RIEMPI[TESTATA]; x.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         r += 1
         a = w.cell(r, 1); a.font = font(size=8, color="7F7F7F"); sa = a._style
-        b = w.cell(r, 2); b.font = font(size=9); b.number_format = "dd/mm/yyyy" if n == 18 else "dd/mm/yyyy hh:mm"; b.alignment = Alignment(horizontal="right"); sb = b._style
+        b = w.cell(r, 2); b.font = font(size=9); b.number_format = "dd/mm/yyyy" if giorni else "dd/mm/yyyy hh:mm"; b.alignment = Alignment(horizontal="right"); sb = b._style
         c = w.cell(r, 3); self.stile_ingresso(c, "ipotesi", True, "#,##0.0##"); sc = c._style
         vals = [self.caso["serie"].get(s["id"], []) for s in serie]
         for i in range(nr):
             x = w.cell(r + i, 1, i + 1); x._style = sa
-            x = w.cell(r + i, 2, f"=DATE(Anno,1,1)+A{r+i}-1" if n == 18 else f"=DATE(Anno,1,1)+(A{r+i}-1)/24"); x._style = sb
+            x = w.cell(r + i, 2, f"=DATE(Anno,1,1)+A{r+i}-1" if giorni else f"=DATE(Anno,1,1)+(A{r+i}-1)/24"); x._style = sb
             for j, v in enumerate(vals):
                 x = w.cell(r + i, 3 + j, v[i] if i < len(v) else None); x._style = sc
         return r + nr
@@ -371,6 +473,7 @@ class Piano:
             elif "ingresso" in x: v = None; self.scarti.append(f"{zona}!{a}")
             else: v = x.get("t", x.get("v"))
             c.value = self.risolvi(v)
+            if isinstance(v, str) and v.startswith("= "): c.data_type = "s"
             if "t" in x and a not in sostituzioni and str(v).startswith("="): c.data_type = "s"     # testo che comincia con «=»
         for a, v in sostituzioni.items():
             if a not in d["celle"]: w[a] = self.risolvi(v)
@@ -397,6 +500,7 @@ class Piano:
             t = x.get("c")
             v = nuove.get(a, (None, ""))
             ids = re.findall(r"\{(\w+)", v[0]) if isinstance(v[0], str) else []
+            if a in nuove and v[0] is None or a in K.riquadro_car(): t = None
             if a in COMMENTI: t = COMMENTI[a]
             if ids: t = (t + "\n" if t else "") + "Si cambia nel foglio Dati, codice " + ", ".join(dict.fromkeys(ids))
             if t: w[a].comment = Comment(t, "EuGEnio", width=230, height=70)
@@ -404,7 +508,7 @@ class Piano:
         co = {c: v["stile"] for c, v in d["colonne_orarie"].items()}
         ultimo_dato = {}
         # intestazioni delle colonne nuove
-        w["BG1"] = "Appoggio alla simulazione oraria (colonne nuove)"; w["BG1"].font = font(bold=True)
+        w["BG1"] = "Appoggio alla simulazione oraria"; w["BG1"].font = font(bold=True)
         for c, (t1, t2, _) in K.NUOVE.items():
             w[f"{c}2"] = t1; w[f"{c}3"] = t2; w.column_dimensions[c].width = 10
             for r in (2, 3): w[f"{c}{r}"].alignment = Alignment(horizontal="center"); w[f"{c}{r}"].font = font(bold=(r == 2))
@@ -446,18 +550,16 @@ class Piano:
             x = w[f"Z{K.R0+i}"]; self.applica(x, co["Z"]); x.value = i + 1
         for c in ("Y", "AF"):
             pass
-        # etichette di stile: scheda 21bis in grigio
-        for riga in w["A50:Q78"]:
-            for x in riga:
-                f = copy(x.font); x.font = Font(name=f.name, size=f.size, bold=f.bold, italic=f.italic, color="969696", vertAlign=f.vertAlign)
+        for a, (_, fmt) in K.riquadro_car().items():
+            if fmt: w[a].number_format = fmt
+        for a in ("I56", "I57"): w[a].font = copy(w["I54"].font)          # il vecchio stile usa un carattere di simboli
+        w["C55"].alignment = Alignment(horizontal="center", shrink_to_fit=True); w["J73"].alignment = Alignment(horizontal="right")
         for r in range(10, 22): self.applica(w[f"A{r}"], d["celle"]["A15"]["s"])
         w["N42"].number_format = "0.0%"; w["N42"].font = font(); w["M42"].font = font(); w["M42"].alignment = Alignment(horizontal="right")
         w["N42"].alignment = Alignment(horizontal="right")
         # citazione in celle libere
         w.merge_cells("N1:Q2"); w["N1"] = "Fonte: EuGEnio – eugenio. statocritico.it"
         w["N1"].font = font(size=6, italic=True, color="7F7F7F"); w["N1"].alignment = Alignment(wrap_text=True, vertical="center")
-        w["B214"] = "Righe riservate alle parti nuove (dimensionamento, sensibilità, controlli, consuntivo): posto da decidere"
-        w["B214"].font = font(size=8, italic=True, color="969696")
         w.freeze_panes = "A4"
         w.auto_filter.ref = f"AF2:AF{K.R1}"
         m = d["margini"]; pm = w.page_margins
@@ -519,7 +621,7 @@ class Piano:
         w = self.A; d = self.disp["fogli"]["auto"]
         self.base(w, d, K.auto(), "auto")
         w["A1"] = CITA; w["A1"].font = font(size=8, italic=True, color="7F7F7F")
-        w["A2"] = "Tabelle di supporto, nelle posizioni del foglio originale e collegate a Dati. Non scrivere qui."; w["A2"].font = font(size=9, italic=True)
+        w["A2"] = "Tabelle di supporto, collegate a Dati. Non scrivere qui."; w["A2"].font = font(size=9, italic=True)
         w["G189"] = None
         # --- catena di calcolo da AH
         w["AH1"] = "Catena di calcolo (formule con nomi definiti, usate dal foglio Piano)"; w["AH1"].font = font(bold=True)
@@ -549,7 +651,7 @@ class Piano:
         r += 1
         P0, P1 = K.R0, K.R1
         L = lambda i: LC(c0 + i)
-        acc = lambda x: f"=IF({x}<=1200000,AccEl1*MIN({x},200000)+AccEl2*MAX(0,{x}-200000),AccEl1*200000+AccElFisso)*kEl"
+        acc = self.accisa
         sm = lambda col, cr, k: f"SUMIF(Piano!${k}${P0}:${k}${P1},{cr},Piano!${col}${P0}:${col}${P1})"
         for i in range(12):
             q = r + i; m = f"${L(0)}{q}"
@@ -558,7 +660,7 @@ class Piano:
             v += [f"={sm('BJ', m, 'AJ')}", f"={sm('AO', m, 'AJ')}", acc(f"${L(10)}{q}"), f"=${L(10)}{q}-{sm('BV', m, 'AJ')}+{sm('BC', m, 'AJ')}/RappDissip", acc(f"${L(12)}{q}")]
             for j, x in enumerate(v): w.cell(q, c0 + j, x).font = font(size=9); w.cell(q, c0 + j).number_format = "#,##0"
         z = lambda a, b: f"auto!${L(a)}${r}:${L(b)}${r+11}"
-        for n, a, b in (("GasMisM", 1, 1), ("GGsumM", 2, 2), ("PesoElMF", 3, 5), ("OreMF", 6, 8), ("PesoFrM", 9, 9), ("AccMesePre", 11, 11), ("AccMesePost", 13, 13)): self.nome(n, z(a, b))
+        for n, a, b in (("GasMisM", 1, 1), ("GGsumM", 2, 2), ("PesoElMF", 3, 5), ("OreMF", 6, 8), ("PesoFrM", 9, 9), ("AccMesePre", 11, 11), ("AccMesePost", 13, 13), ("ConsMesePrima", 10, 10), ("ConsMeseDopo", 12, 12)): self.nome(n, z(a, b))
         r += 13
         testa(c0, r, "Prezzi in uso per mese e fascia (€/kWh)", True); r += 1
         for i, t in enumerate(["Mese", "Acq. F1", "Acq. F2", "Acq. F3", "Imm. F1", "Imm. F2", "Imm. F3"]): testa(c0 + i, r, t)
@@ -567,7 +669,7 @@ class Piano:
             w.cell(r + i, c0, i + 1).font = font(size=9)
             for k, (me, f3) in enumerate((("PrezzoAcqMese", "PrezzoAcqF"), ("PrezzoCesMese", "PrezzoCesF"))):
                 for j in range(3):
-                    a = self.ind(me, i, j); x = w.cell(r + i, c0 + 1 + k * 3 + j, f"=IF(ISNUMBER({a}),{a},N({self.ind(f3, 0, j)}))"); x.font = font(size=9); x.number_format = "0.0000"
+                    a = self.ind(me, i, j); base = self.ind(f3, 0, j) if k == 0 else f"INDEX(PrezzoCesUso,1,{j+1})"; x = w.cell(r + i, c0 + 1 + k * 3 + j, f"=IF(ISNUMBER({a}),{a},N({base}))"); x.font = font(size=9); x.number_format = "0.0000"
         self.nome("PrezzoAcqMF", f"auto!${L(1)}${r}:${L(3)}${r+11}"); self.nome("PrezzoCesMF", f"auto!${L(4)}${r}:${L(6)}${r+11}")
         r += 13
         testa(c0, r, "Profili in uso: feriale, sabato, festivo (calore: quota del giorno)", True); r += 1
@@ -586,7 +688,7 @@ class Piano:
         testa(c0, r, "Festività in fascia F3", True); r += 1
         fe = [("Capodanno", "=DATE(Anno,1,1)"), ("Epifania", "=DATE(Anno,1,6)"), ("Lunedì di Pasqua", "=Pasqua+1"), ("Liberazione", "=DATE(Anno,4,25)"), ("Lavoro", "=DATE(Anno,5,1)"),
               ("Repubblica", "=DATE(Anno,6,2)"), ("Ferragosto", "=DATE(Anno,8,15)"), ("Ognissanti", "=DATE(Anno,11,1)"), ("Immacolata", "=DATE(Anno,12,8)"), ("Natale", "=DATE(Anno,12,25)"),
-              ("Santo Stefano", "=DATE(Anno,12,26)"), ("Altra", '=IF(ISNUMBER(FestaExtra),FestaExtra,DATE(Anno,1,1))')]
+              ("Santo Stefano", "=DATE(Anno,12,26)"), ("Altra", '=IF(ISNUMBER(FestaExtra),FestaExtra,IFERROR(DATEVALUE(FestaExtra),DATE(Anno,1,1)))')]
         for i, (t, f) in enumerate(fe):
             w.cell(r + i, c0, t).font = font(size=9); x = w.cell(r + i, c0 + 1, f); x.font = font(size=9); x.number_format = "dd/mm/yyyy"
         self.nome("Festivita", f"auto!${L(1)}${r}:${L(1)}${r+11}")
@@ -606,9 +708,9 @@ class Piano:
                      f"=IF(OR({L(1)}{q}=0,OreRev<=0),0,MAX(0,INT((MIN({y},AnniVita)*TotOre-0.001)/OreRev))-MAX(0,INT((MIN({y1},AnniVita)*TotOre-0.001)/OreRev)))"]
             for k, s in enumerate(("", "2", "3", "4")):
                 c = 4 + 4 * k; F, AT, CU = L(c), L(c + 1), L(c + 2)
-                if i == 0: v += ["=-InvTot", f"={F}{q}", f"={AT}{q}", '=""']
+                if i == 0: v += ["=-InvTot+Prestito", f"={F}{q}", f"={AT}{q}", '=""']
                 else:
-                    v += [f"=${L(2)}{q}*(S_el*(1+CrescEl{s})^{y1}+S_gas*(1+CrescGas{s})^{y1}+S_om*(1+CrescOM)^{y1}+IF({y}<=AnniTEE,S_tee,0))-${L(3)}{q}*CostoRev*(1+CrescOM)^{y1}",
+                    v += [self.flusso(y, f"${L(2)}{q}", f"${L(3)}{q}", s),
                           f"={F}{q}/(1+Tasso{s})^{y}", f"={CU}{q-1}+{AT}{q}", f'=IF(AND({CU}{q-1}<0,{CU}{q}>=0),{L(0)}{q-1}-{CU}{q-1}/({CU}{q}-{CU}{q-1}),"")']
             CS = L(20)
             if i == 0: v += [f"={L(4)}{q}", '=""', 0]
@@ -618,7 +720,7 @@ class Piano:
         for n, i in [("FlAnno", 0), ("FlQuota", 2), ("FlRev", 3), ("CumSempl", 20), ("RientroS", 21), ("EnAtt", 22)]: self.nome(n, zz(i))
         for k in range(4):
             for j, n in enumerate(("Flusso", "FlAtt", "FlCum", "Rientro")): self.nome(f"{n}{k+1}", zz(4 + 4 * k + j))
-        self.mappa["auto"]["flussi"] = f"{L(0)}{a}:{L(22)}{a+30}"
+        self.nome("ModalitaUso", "Piano!$O$10:$Q$21"); self.mappa["auto"]["flussi"] = f"{L(0)}{a}:{L(22)}{a+30}"
         r += 33
         testa(c0, r, "Modelli che passano il filtro", True); r += 1
         for i, t in enumerate(["Filtro", "Progressivo", "Nome"]): testa(c0 + i, r, t)
@@ -644,33 +746,8 @@ class Piano:
         w.column_dimensions["A"].width = 4; w.column_dimensions["B"].width = 120; w.sheet_view.showGridLines = False
         w["A1"] = CITA; w["A1"].font = font(size=8, italic=True, color="7F7F7F")
         w["A2"] = "Guida"; w["A2"].font = font(size=14, bold=True)
-        mod = [f"{k}: {v}" for k, v in GUIDA_MODIFICHE]
-        blocchi = [
-            ("Come si usa", ["1. Nel foglio Dati compilare le celle gialle. La colonna Stato dice che cosa manca e che cosa è da verificare.",
-                             "2. Se il file è aperto in Visualizzazione protetta, premere «Abilita modifica»: le formule si calcolano.",
-                             "3. Nel foglio Piano leggere risultati e grafici. Le celle sono nelle stesse posizioni del foglio originale; i vecchi ingressi sono collegamenti a Dati.",
-                             "4. Il foglio orario mostra i carichi delle 8.760 ore. Il foglio auto contiene le tabelle di supporto e la catena di calcolo.",
-                             "Il caso d'esempio è inventato: consumi, prezzi e risultati non descrivono nessun edificio vero."]),
-            ("Colori", ["Giallo = valore da scrivere; arancione = valore da verificare; grigio = campo previsto o scheda superata."]),
-            ("Che cosa calcola", ["Simulazione ora per ora: carichi, regime, carico del cogeneratore, calore utile e dissipato, assorbitore, accumulo, caldaie, scambi con la rete.",
-                                  "Rendimenti interpolati tra 50, 75 e 100 % del carico; sotto il minimo tecnico la macchina è spenta, o resta al minimo in inseguimento elettrico se così scelto.",
-                                  "Il fermo di manutenzione è un blocco di ore consecutive in cui la macchina è spenta.",
-                                  "Quota CHP e PES secondo il DM 4/8/2011 e il Reg. (UE) 2015/2402; certificati bianchi secondo il DM 5/9/2011.",
-                                  "Bilancio in migliaia di euro; se l'IVA non è detraibile è compresa in tutte le voci.",
-                                  "Nella riga del risparmio il segno meno vuol dire che si spende meno, come nel foglio originale."]),
-            ("Differenze rispetto al foglio originale", mod),
-            ("Parti in attesa di decisione", ["Dimensionamento su più taglie, sensibilità, controlli, consuntivo: un foglio in più oppure la zona sotto la riga 213 di Piano.",
-                                             "Scheda 21bis (Piano A50:M78): superata, lasciata in grigio nella stessa posizione.",
-                                             "Database dei modelli: qui ci sono solo taglie generiche; se ne possono aggiungere nel gruppo 16 di Dati."]),
-            ("Limiti", ["Valutazione preliminare, sperimentale: non sostituisce il progetto né la verifica degli atti.",
-                        "Le voci in arancione vanno controllate sulla fonte prima di usare i risultati.",
-                        "Vale per il gas naturale. L'energia frigorifera e il recupero a bassa temperatura sono stime."]),
-            ("Fonti", ["Rendimenti e fattori di rete: Reg. delegato (UE) 2015/2402, modificato dal Reg. 2023/2104; DM 4/8/2011; DM 5/9/2011.",
-                       "Accise: D.Lgs. 504/1995. IVA: DPR 633/1972. Verifica dei testi: 13/11/2026.",
-                       "Emissioni: ISPRA, Rapporto 430/2026.", "Modelli generici: EPA, Catalog of CHP Technologies; Danish Energy Agency. Valori indicativi."]),
-        ]
         r = 4
-        for t, righe in blocchi:
+        for t, righe in GUIDA:
             w.cell(r, 1, t).font = font(bold=True); r += 1
             for x in righe:
                 c = w.cell(r, 2, x); c.font = font(); c.alignment = Alignment(wrap_text=True, vertical="top")
@@ -679,9 +756,37 @@ class Piano:
         w.print_area = f"A1:B{r}"; w.page_setup.paperSize = 9; w.page_setup.fitToWidth = 1; w.page_setup.fitToHeight = 0; w.sheet_properties.pageSetUpPr.fitToPage = True
         w.oddFooter.left.text = CITA; w.oddFooter.right.text = "&P/&N"
 
+    def excel(self):
+        """Blocco «excel» di campi.json: celle da riempire, nel formato di sito/xlsx_compila.js."""
+        campi = []
+
+        def uno(id_, nome, tipo, pred):
+            r, c, nr, nc = self.pos[id_]; a = f"{LC(c)}{r}"
+            campi.append(dict(id=id_, nome=nome, tipo=tipo, righe=nr, colonne=nc, predefinito=pred, cella=a if nr * nc == 1 else f"{a}:{LC(c+nc-1)}{r+nr-1}"))
+        for c in self.def_["campi"]:
+            if c["attivo"]: uno(c["id"], c["etichetta"], c["tipo"], c["predefinito"])
+        for t in self.def_["tabelle"]:
+            for co in t["colonne"]:
+                if t["id"] == "modelli":
+                    r, c, _, _ = self.pos[co["id"]]
+                    campi.append(dict(id="mano_" + co["id"], nome="Modello scritto a mano: " + co["etichette"][0], tipo=co["tipo"], righe=1, colonne=1, predefinito=None, cella=f"{LC(c)}{r}"))
+                else: uno(co["id"], t["titolo"], co["tipo"], co["predefinito"])
+        for x in self.def_["serie"]:
+            if x["attivo"]: uno(x["id"], x["etichetta"], "oraria", None)
+        return dict(foglio="Dati", modello="strumenti/CHP_autoconsumo.xlsx", nota="Le tabelle sono matrici riga × colonna, come i predefiniti. mano_ElencoModelli, mano_DB_kWe… = prima riga del database: per usarla si scrive lo stesso nome in ModelloScelto",
+                    campi=campi, controllo=self.excel_controllo)
+
+    def pubblica_campi(self):
+        d = dict(self.def_); d.pop("excel", None)
+        x = json.dumps(self.excel(), ensure_ascii=False, separators=(",", ":")).replace('{"id":', '\n {"id":')
+        t = json.dumps(d, ensure_ascii=False, indent=1).rstrip()[:-1].rstrip() + ',\n "excel": ' + x + "\n}\n"
+        json.loads(t)
+        for f in (os.path.join(QUI, "campi.json"), os.path.join(SITO, "dati", "chp", "campi.json")):
+            with open(f, "w", encoding="utf-8") as o: o.write(t)
+
     def costruisci(self):
         # le celle di Dati servono a tutti: prima Dati, poi gli altri
-        self.prepara_stili(); self.dati(); self.piano(); self.grafici(); self.auto(); self.guida()
+        self.prepara_stili(); self.dati(); self.piano(); self.grafici(); self.auto(); N.Analisi(self).costruisci(); self.guida()
         w = self.D
         c = NC("AJ")
         # elenco delle modalità: accanto al regime personalizzato, in colonne libere
@@ -690,7 +795,7 @@ class Piano:
         for i, t in enumerate(self.def_["elenchi"]["ElencoModalita"]): w.cell(r + i, 8, t).font = font(size=9)
         self.nome("ElencoModalita", f"Dati!$H${r}:$H${r+5}")
         p = self.wb.properties
-        p.creator = p.lastModifiedBy = "EuGEnio – eugenio.statocritico.it"; p.title = "Piano CHP – calcolo di un cogeneratore in autoconsumo"; p.description = CITA
+        p.creator = p.lastModifiedBy = "EuGEnio – eugenio.statocritico.it"; p.title = "Calcolo CHP in autoconsumo"; p.description = CITA
         self.wb.active = 0
         self.wb.calculation.fullCalcOnLoad = True; self.wb.calculation.iterate = False
         for w in self.wb.worksheets:
@@ -712,33 +817,77 @@ COMMENTI = {
     "V6": "bollette, collegate a Dati", "V8": "12 bollette mensili consecutive, collegate a Dati", "V25": "12 bollette mensili consecutive, collegate a Dati", "V42": "12 bollette mensili consecutive, collegate a Dati",
     "V59": "12 bollette mensili consecutive, collegate a Dati", "I185": "gli scenari si cambiano nel foglio Dati", "T4": "se non sono noti i valori orari, scegliere una distribuzione per tipo di attività",
 }
-GUIDA_MODIFICHE = [
-    ("1", "il calore dissipato non è più sottratto due volte (L23, G44, I44)"), ("2", "l'assorbitore è simulato ora per ora sul solo calore in eccesso (M10:M21)"),
-    ("3", "tempo di ritorno «non rientra» se il progetto perde (G42)"), ("4", "regime 16: inseguimento termico in F1 e F2 (auto H408:I419)"),
-    ("5", "tolto il riferimento circolare: il carico % (BE) decide le potenze (AV, AW, BB)"), ("6", "gas calcolato diviso per il rendimento delle caldaie (W10:W22)"),
-    ("7", "IVA e accisa ridotte solo sul gas che produce elettricità (E37)"), ("8", "manutenzione sull'energia davvero prodotta (I35)"), ("9", "revisione straordinaria attualizzata (J191:N211)"),
-    ("10", "la colonna nascosta K è il flusso base non attualizzato, fuori dal grafico"), ("11", "tolto lo scambio sul posto (H25, G34, G37)"), ("12", "rendimenti interpolati e minimo tecnico (AV, AW, BB, BE)"),
-    ("13", "carico elettrico ricostruito tarato sulle bollette di ogni mese e fascia (AO)"), ("14", "anno a scelta, festività e anni bisestili (Y, AF:AL)"), ("15", "testi dei grafici indipendenti dalla lingua"), ("16", "etichette in k€"),
-    ("17", "residuo e carico % (BD, BE) erano sfasati di un'ora dalla riga 368 in poi"), ("18", "il costo dopo l'intervento (E143) dimenticava manutenzione, olio e ventilatori"),
-    ("19", "nel grafico «orario» il calore partiva dalla quinta ora: ora le tre curve sono allineate"),
+GUIDA = [
+    ("Come si usa", ["1. Se Excel mostra «Visualizzazione protetta», premere «Abilita modifica»: solo allora le formule si calcolano. Il primo calcolo richiede alcuni secondi.",
+                     "2. Nel foglio Dati compilare le celle gialle. La colonna Stato dice che cosa manca e che cosa è da verificare. I pulsanti + e – a sinistra aprono e chiudono i gruppi.",
+                     "3. Nel foglio Piano leggere i risultati principali e i grafici. Non ci si scrive: ogni ingresso è un collegamento a Dati.",
+                     "4. Nel foglio Analisi leggere prima gli avvisi, poi il confronto «di targa / prudente», gli indicatori, la sensibilità ai prezzi e la tabella mensile.",
+                     "5. Il foglio orario mostra i carichi di tutte le ore dell'anno. Il foglio auto contiene le tabelle di supporto e la catena di calcolo."]),
+    ("Prezzi dai dati GME", ["Chi ha i dati del GME, scaricati da sé, li incolla in fondo a Dati: prezzo zonale di ogni ora nel gruppo 21, prezzo del gas di ogni giorno nel gruppo 20.",
+                             "Nel gruppo 7 si sceglie «medie dei dati GME»: il foglio calcola la media aritmetica di F1, F2 e F3, toglie la trattenuta di chi ritira l'energia e la usa come prezzo dell'immessa.",
+                             "Chi non ha i dati scrive a mano gli stessi tre valori. Le ore mancanti si contano e si segnalano: non valgono zero.",
+                             "In questo file non ci sono dati GME. Chi li incolla e poi passa il file ad altri deve rispettare le condizioni d'uso del GME."]),
+    ("Modelli", ["I modelli dei costruttori hanno potenze e rendimenti, non i costi: investimento e manutenzione si scrivono nel gruppo 10 di Dati. Le taglie generiche hanno costi indicativi.",
+                 "Nella colonna della fonte è scritto quali rendimenti sono stimati. La prima riga del gruppo 16 è libera per un modello scritto a mano."]),
+    ("Colori", ["Giallo = valore da scrivere; arancione = valore da verificare; grigio = calcolato solo dalla pagina di EuGEnio; bianco = calcolato, non scrivere."]),
+    ("Che cosa calcola", ["Simulazione ora per ora: carichi, regime, carico del cogeneratore, calore utile e dissipato, assorbitore, accumulo, caldaie, scambi con la rete.",
+                          "Consumi: con la curva oraria si usa la curva; dove manca, le bollette si dividono nelle ore con il profilo del tipo di edificio. Uno zero nella curva è un consumo zero.",
+                          "Rendimenti interpolati tra 50, 75 e 100 % del carico; sotto il minimo tecnico la macchina è spenta, o resta al minimo in inseguimento elettrico se così scelto.",
+                          "Il fermo di manutenzione è un blocco di ore consecutive in cui la macchina è spenta. Con un limite alla potenza immessa la macchina riduce il carico.",
+                          "Bilancio in migliaia di euro nel foglio Piano, in euro nel foglio Analisi; se l'IVA non è detraibile è compresa in tutte le voci.",
+                          "IVA del gas: 22 % per le caldaie; per il cogeneratore 10 % sulla parte che produce elettricità e 22 % sul resto.",
+                          "Prezzi, tassi e crescite sono al netto dell'inflazione. Tasso di sconto di partenza: 6 % nello scenario base, 8 % prudente, 4 % favorevole.",
+                          "Nella riga del risparmio di Piano il segno meno vuol dire che si spende meno."]),
+    ("Correzioni prudenti", ["Tre correzioni, spente in partenza e accendibili una per una in Dati, gruppo 17: rendimenti veri al 95 % di quelli di targa; intercooler a singolo stadio (si perde l'8 % del calore con mandata da 70 °C in su); caldaie meno efficienti con il cogeneratore acceso (92 % invece di 95 %).",
+                             "I valori sono una scelta di EuGEnio, modificabile. Il foglio Analisi mostra sempre i due risultati affiancati."]),
+    ("Alto rendimento e certificati", ["Rendimento globale, quota cogenerativa e PES secondo il DM 4/8/2011 e il Reg. (UE) 2015/2402; certificati bianchi secondo il DM 5/9/2011. Riquadro in Piano, righe 50-78.",
+                                       "Il PES deve essere sopra zero sotto 1 MWe e almeno 10 % da 1 MWe. Lo 0,22 Sm³/kWh del gas agevolato è un valore di legge: non si applicano altre riduzioni."]),
+    ("Limiti", ["Valutazione preliminare e sperimentale: non sostituisce il progetto, il parere fiscale né la verifica degli atti.",
+                "Passo di un'ora: avviamenti e picchi più brevi non si vedono e l'autoconsumo risulta un po' più alto del vero.",
+                "Vale per il gas naturale. L'energia frigorifera è una stima.",
+                "Il foglio calcola un solo modello e una sola taglia. Il confronto fra taglie e modelli, la causa che limita la macchina ora per ora, le unità in cascata e i volumi di accumulo sono nella pagina di EuGEnio.",
+                "Il cogeneratore non permette di togliere le caldaie: devono coprire tutta la richiesta durante i fermi. L'energia reattiva e il rifasamento non sono calcolati.",
+                "Le voci in arancione vanno controllate sulla fonte prima di usare i risultati."]),
+    ("Parole usate", ["CAR = cogenerazione ad alto rendimento. PES = risparmio di energia primaria rispetto a produrre separatamente elettricità e calore.",
+                      "RISP = risparmio su cui si contano i certificati bianchi (TEE). F1, F2, F3 = fasce orarie dell'elettricità.",
+                      "VAN = guadagno totale riportato a oggi. TIR = rendimento annuo dell'investimento. PCI = potere calorifico inferiore.",
+                      "Intercooler = scambiatore che raffredda l'aria del motore; a due stadi cede calore anche ad acqua calda."]),
+    ("Fonti", ["Rendimenti e fattori di rete: Reg. delegato (UE) 2015/2402, modificato dal Reg. 2023/2104; DM 4/8/2011; DM 5/9/2011.",
+               "Accise: D.Lgs. 504/1995. IVA: DPR 633/1972.", "Emissioni: ISPRA, Rapporto 430/2026. Elettricità evitata: fattore della produzione termoelettrica.",
+               "Taglie generiche: EPA, Catalog of CHP Technologies; Danish Energy Agency (valori indicativi). Altri modelli: schede dei costruttori, con la fonte accanto a ogni riga.",
+               "Profili orari: profili indicativi di EuGEnio. Software e formule: EuGEnio, github.com/statocritico/eugenio."]),
+]
+# id, etichetta, unità, nome nel foglio, percorso nei risultati del motore, formato
+CONTROLLO = [
+    ("Pag_TotEel", "Elettricità prodotta", "kWh", "TotEel", "TotEel", "#,##0"), ("Pag_TotAuto", "Autoconsumo", "kWh", "TotAuto", "TotAuto", "#,##0"), ("Pag_TotImm", "Immissione", "kWh", "TotImm", "TotImm", "#,##0"),
+    ("Pag_TotUtile", "Calore utile", "kWh", "TotUtile", "TotUtile", "#,##0"), ("Pag_TotDissip", "Calore dissipato", "kWh", "TotDissip", "TotDissip", "#,##0"), ("Pag_TotGasCHP", "Gas del cogeneratore", "Sm³", "TotGasCHP", "TotGasCHP", "#,##0"),
+    ("Pag_OreEq", "Ore equivalenti", "h", "OreEq", "OreEq", "#,##0"), ("Pag_PES", "PES", "%", "PES", "PES", "0.00%"), ("Pag_CB", "Certificati bianchi", "TEE", "CB", "CB", "#,##0"),
+    ("Pag_Risparmio", "Risparmio del primo anno", "€", "Risparmio", "Risparmio", "#,##0"), ("Pag_InvTot", "Investimento", "€", "InvTot", "InvTot", "#,##0"), ("Pag_VAN", "VAN, scenario base", "€", "VAN", "VAN", "#,##0"),
+    ("Pag_TIR", "TIR, scenario base", "%", "TIR", "TIR", "0.00%"), ("Pag_PBsempl", "Tempo di ritorno semplice", "anni", "PBsempl", "PBsempl", "0.00"), ("Pag_CO2", "Variazione di CO₂", "t", "CO2Risparmiata", "CO2Risparmiata", "#,##0.0"),
+    ("PagForbiceRisp", "Forbice con funzionamento rifatto, risparmio: non si ricalcola", "€", None, "forbice.regolazioneRifatta.risparmio", "#,##0"),
+    ("PagForbiceVAN", "Forbice con funzionamento rifatto, VAN: non si ricalcola", "€", None, "forbice.regolazioneRifatta.VAN", "#,##0"),
+    ("fonti", "Fonti dei valori riempiti", "", None, None, "General"), ("compilato", "Compilato il", "", None, None, "General"),
 ]
 
 
 # ====================================================================== salvataggio e ricalcolo
-def ricalcola(path, timeout=900):
-    """Ricalcola una COPIA con LibreOffice e riporta nel file solo i valori delle formule. Restituisce (n. formule, errori)."""
+def valori_ricalcolati(path, timeout=900):
+    """Valori di tutti i fogli dopo il ricalcolo di una COPIA con LibreOffice: {foglio: righe}. Le ore di Analisi non si leggono."""
     with tempfile.TemporaryDirectory() as t:
         src = os.path.join(t, "in.xlsx"); shutil.copy(path, src); out = os.path.join(t, "out"); os.makedirs(out)
         subprocess.run(["soffice", f"-env:UserInstallation=file://{t}/prof", "--headless", "--calc", "--convert-to", "xlsx:Calc MS Excel 2007 XML", "--outdir", out, src],
                        check=True, capture_output=True, timeout=timeout)
         val = load_workbook(os.path.join(out, "in.xlsx"), data_only=True, read_only=True)
-        valori = {}
-        for ws in val.worksheets:
-            if ws.title in ("Dati", "Piano", "auto", "Guida"): valori[ws.title] = [list(x) for x in ws.iter_rows(values_only=True)]
-    return travasa(path, valori)
+        return {ws.title: [list(x) for x in ws.iter_rows(values_only=True, max_row=N.R0 - 1 if ws.title == "Analisi" else None)] for ws in val.worksheets if ws.title != "orario"}
 
 
-def travasa(path, valori):
+def ricalcola(path, timeout=900, leggero=False):
+    """Ricalcola e riporta nel file solo i valori delle formule. Restituisce (n. formule, errori).
+    leggero: le colonne orarie di appoggio (da BG in poi) restano senza valore salvato, come le ore di Analisi: si calcolano all'apertura."""
+    return travasa(path, valori_ricalcolati(path, timeout), leggero)
+
+
+def travasa(path, valori, leggero=False):
     z = zipfile.ZipFile(path); tmp = path + ".tmp"
     libro = z.read("xl/workbook.xml").decode(); rel = z.read("xl/_rels/workbook.xml.rels").decode()
     rid = {m.group(2): m.group(1) for m in re.finditer(r'<sheet [^>]*?name="([^"]+)"[^>]*?r:id="([^"]+)"', libro)}
@@ -750,6 +899,9 @@ def travasa(path, valori):
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as o:
         for it in z.infolist():
             b = z.read(it.filename); foglio = dest.get(it.filename)
+            if it.filename == "xl/workbook.xml":          # openpyxl non conta il foglio grafico: aree di stampa e titoli finirebbero sul foglio prima
+                terzo = [m.group(1) for m in re.finditer(r'<sheet [^>]*?name="([^"]+)"', libro)].index("orario")
+                b = re.sub(r'localSheetId="(\d+)"', lambda m: f'localSheetId="{int(m.group(1)) + (int(m.group(1)) >= terzo)}"', b.decode()).encode()
             if foglio in valori:
                 V = valori[foglio]
 
@@ -758,13 +910,14 @@ def travasa(path, valori):
                     n += 1
                     a, attr, f = m.group(1), m.group(2), m.group(3)
                     q = re.match(r"([A-Z]+)(\d+)", a); r, c = int(q.group(2)) - 1, NC(q.group(1)) - 1
+                    if foglio == "Analisi" and r + 1 >= N.R0 or leggero and foglio == "Piano" and c > 57 and r > 2 and not str(V[r][c]).startswith("#"): return f'<c r="{a}"{attr}><f>{f}</f></c>'          # le ore di Analisi si calcolano all'apertura
                     v = V[r][c] if r < len(V) and c < len(V[r]) else None
                     attr = re.sub(r' t="[^"]*"', "", attr)
                     if v is None: v = ""
                     if isinstance(v, bool): return f'<c r="{a}"{attr} t="b"><f>{f}</f><v>{int(v)}</v></c>'
                     if isinstance(v, (dt.datetime, dt.date)):
                         v = (v - dt.datetime(1899, 12, 30)).total_seconds() / 86400
-                    if isinstance(v, (int, float)): return f'<c r="{a}"{attr}><f>{f}</f><v>{v:.12g}</v></c>'
+                    if isinstance(v, (int, float)): return f'<c r="{a}"{attr}><f>{f}</f><v>{v:.7g}</v></c>' if leggero and foglio == "Piano" and c > 23 and r > 212 else f'<c r="{a}"{attr}><f>{f}</f><v>{v:.12g}</v></c>'
                     if isinstance(v, str) and v.startswith("#"): errori.append((foglio, a, v)); return f'<c r="{a}"{attr} t="e"><f>{f}</f><v>{escape(v)}</v></c>'
                     return f'<c r="{a}"{attr} t="str"><f>{f}</f><v>{escape(v)}</v></c>'
                 b = re.sub(r'<c r="([A-Z]+\d+)"([^>]*)><f>(.*?)</f><v ?/?>(?:</v>)?</c>', sost, b.decode(), flags=re.S).encode()
@@ -775,18 +928,22 @@ def travasa(path, valori):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", default="piano_CHP.xlsx"); ap.add_argument("--caso"); ap.add_argument("--vuoto", action="store_true")
+    ap.add_argument("--out", default="CHP_autoconsumo.xlsx"); ap.add_argument("--pubblica", action="store_true"); ap.add_argument("--caso"); ap.add_argument("--vuoto", action="store_true")
     ap.add_argument("--senza-ricalcolo", action="store_true"); ap.add_argument("--mappa", action="store_true", help="riscrive mappa_celle.json")
     a = ap.parse_args()
     caso = json.load(open(a.caso, encoding="utf-8")) if a.caso else caso_sintetico()
+    if a.pubblica:
+        if a.caso or a.vuoto: raise SystemExit("--pubblica usa solo il caso inventato")
+        a.mappa = True; a.out = os.path.join(SITO, "strumenti", "CHP_autoconsumo.xlsx")
     p = Piano(caso, a.vuoto); wb = p.costruisci(); wb.save(a.out)
     print("ingressi del v4 rimasti vuoti:", [x for x in p.scarti if p.wb[x.split("!")[0]][x.split("!")[1]].value is None])
     print("citazioni sotto i grafici:", p.citazioni)
     if a.mappa:
-        s = json.dumps(dict(nota="Generato da costruisci_piano.py --mappa. dati: indirizzo di ogni ingresso nel foglio Dati; piano: celle del foglio originale cambiate, con il motivo e gli ingressi collegati; auto: risultati con nome.", **p.mappa), ensure_ascii=False, indent=0)
+        s = json.dumps(dict(nota="Generato da costruisci_piano.py --mappa. dati: indirizzo di ogni ingresso nel foglio Dati; piano: celle di Piano con formula propria, con il motivo e gli ingressi collegati; auto: risultati con nome.", **p.mappa), ensure_ascii=False, indent=0)
         open(os.path.join(QUI, "mappa_celle.json"), "w", encoding="utf-8").write(re.sub(r"\n(?=[^\"}]|\"(?:cella|zona|tipo|attivo|motivo|dati)\":)", "", s) + "\n")
+    if a.pubblica: p.pubblica_campi()
     if not a.senza_ricalcolo:
-        n, err = ricalcola(a.out); print("formule:", n, "errori:", len(err), err[:20])
+        n, err = ricalcola(a.out, leggero=True); print("formule:", n, "errori:", len(err), err[:20])
     print("peso MB:", round(os.path.getsize(a.out) / 1e6, 2))
 
 

@@ -1,7 +1,7 @@
-"""calcolo.py – formule del foglio piano_CHP.
+"""calcolo.py – formule del foglio CHP_autoconsumo.
 
 Contiene solo testo di formule (nessun dato):
-  SCALARI   catena di calcolo con nomi definiti (logica del v5), scritta nel foglio «auto» da AH in poi;
+  SCALARI   catena di calcolo con nomi definiti , scritta nel foglio «auto» da AH in poi;
   PIANO     formule nuove delle celle del foglio originale (stessa posizione), con il numero dell'errore corretto;
   ORARIE    colonne orarie (righe 4–8787) del foglio «Piano»;
   GIORNI    colonne giornaliere (righe 4–369).
@@ -35,12 +35,17 @@ SCALARI = [
     ("RigaMod", "Riga del modello nel database", "=MATCH(ModelloScelto,ElencoModelli,0)"),
     ("PelBase", "Potenza elettrica di catalogo (kWe)", "=INDEX(DB_kWe,RigaMod)"),
     ("Pel_n", "Potenza elettrica in uso (kWe)", "=PelBase*Scala"),
-    ("EtaEl50", "Rendimento elettrico al 50 %", "=INDEX(DB_el50,RigaMod)"),
-    ("EtaEl75", "Rendimento elettrico al 75 %", "=INDEX(DB_el75,RigaMod)"),
-    ("EtaEl100", "Rendimento elettrico al 100 %", "=INDEX(DB_el100,RigaMod)"),
-    ("EtaTh50", "Rendimento termico al 50 %", "=INDEX(DB_th50,RigaMod)"),
-    ("EtaTh75", "Rendimento termico al 75 %", "=INDEX(DB_th75,RigaMod)"),
-    ("EtaTh100", "Rendimento termico al 100 %", "=INDEX(DB_th100,RigaMod)"),
+    ("Correzioni", "Correzioni prudenti accese (quante)", '=IF(UsaRendReali="Sì",1,0)+IF(UsaMonostadio="Sì",1,0)+IF(UsaCaldaieCHP="Sì",1,0)'),
+    ("FattEl", "Fattore sul rendimento elettrico", '=IF(UsaRendReali="Sì",FattRealeEl,1)'),
+    ("FattTh", "Fattore sul rendimento termico", '=IF(UsaRendReali="Sì",FattRealeTh,1)'),
+    ("QuotaRec", "Quota del calore recuperabile (intercooler)", '=IF(AND(UsaMonostadio="Sì",TempMandata>=70),1-QuotaIntercooler,1)'),
+    ("EtaCaldAcc", "Rendimento delle caldaie con il cogeneratore acceso", '=IF(UsaCaldaieCHP="Sì",EtaCaldaieCHP,EtaCaldaie)'),
+    ("EtaEl50", "Rendimento elettrico al 50 %", "=INDEX(DB_el50,RigaMod)*FattEl"),
+    ("EtaEl75", "Rendimento elettrico al 75 %", "=INDEX(DB_el75,RigaMod)*FattEl"),
+    ("EtaEl100", "Rendimento elettrico al 100 %", "=INDEX(DB_el100,RigaMod)*FattEl"),
+    ("EtaTh50", "Rendimento termico al 50 %", "=INDEX(DB_th50,RigaMod)*FattTh"),
+    ("EtaTh75", "Rendimento termico al 75 %", "=INDEX(DB_th75,RigaMod)*FattTh"),
+    ("EtaTh100", "Rendimento termico al 100 %", "=INDEX(DB_th100,RigaMod)*FattTh"),
     ("Pth_n", "Potenza termica in uso (kWt)", "=Pel_n*EtaTh100/EtaEl100"),
     ("comb_100", "Combustibile a pieno carico (kW sul PCI)", "=Pel_n/EtaEl100"),
     ("xmin", "Minimo tecnico (quota della potenza)", "=INDEX(DB_min,RigaMod)"),
@@ -64,9 +69,10 @@ SCALARI = [
     ("kR", "Moltiplicatore IVA sul gas per l'elettricità", '=IF(IVAdet="Sì",1,1+IF(IVAgasCHP="22 % (ordinaria)",IVAord,IVArid))'),
     ("AccGasElEff", "Accisa sul gas per l'elettricità (€/Sm³)", "=AccGasEl*QuotaAutoprod"),
     ("AccGasThTot", "Accisa sul gas per il calore (€/Sm³)", "=AccGasTh+AddizReg"),
-    ("CCal", "Costo del calore da caldaia (€/kWh)", "=(PGcald+AccGasThTot)*kEl/(EtaCaldaie*PCI)"),
+    ("CCal", "Costo del calore da caldaia (€/kWh)", "=(PGcaldUso+AccGasThTot)*kEl/(EtaCaldaie*PCI)"),
     ("COM", "Manutenzione e olio (€/kWh elettrico)", "=(Manut/1000+OlioKg*OlioPrezzo/1000)*kEl"),
-    ("CostoPieno", "Costo di un'ora a pieno carico (€/h)", "=MIN(comb_100/PCI,SC*Pel_n)*(PGchp+AccGasElEff)*kR+MAX(0,comb_100/PCI-SC*Pel_n)*(PGchp+AccGasThTot)*kEl+Pel_n*COM"),
+    ("cGasPieno", "Gas con accisa per uso termico e IVA ordinaria (€/Sm³)", "=(PGchpUso+AccGasThTot)*kEl"),
+    ("ScontoGas", "Sconto di accisa e IVA sul gas per l'elettricità (€/Sm³)", "=cGasPieno-(PGchpUso+AccGasElEff)*kR"),
     ("CO2rete", "Emissioni della rete (kg CO₂/kWh)", "=INDEX(FattoriCO2,MATCH(SelCO2,ElencoCO2,0))"),
     ("TepGas", "Energia primaria del gas (tep/1.000 Sm³)", "=PCI*1000/11630"),
     ("#", "Totali dell'anno (kWh, h)", None),
@@ -80,6 +86,7 @@ SCALARI = [
     ("TotUtile", "Calore utile (utenze, accumulo, assorbitore)", f"=SUM({col('CA')})"),
     ("TotDissip", "Calore dissipato", f"=SUM({col('BC')})"),
     ("TotCaldaie", "Calore delle caldaie", f"=SUM({col('CB')})"),
+    ("TotCaldOn", "di cui con il cogeneratore acceso", f"=SUMIF({col('CD')},1,{col('CB')})"),
     ("TotFreddo", "Freddo dell'assorbitore", f"=SUM({col('AZ')})"),
     ("TotComb", "Combustibile del cogeneratore", f"=SUM({col('BB')})"),
     ("TotOre", "Ore di funzionamento", f"=SUM({col('CD')})"),
@@ -122,39 +129,46 @@ SCALARI = [
     ("ValoreTEE", "Valore dei certificati (€)", "=CB*PrezzoTEE"),
     ("#", "Bilancio economico del primo anno (€, IVA compresa se non detraibile)", None),
     ("GasPre", "Gas delle caldaie prima (Sm³)", "=TotCaricoTh/(EtaCaldaie*PCI)"),
-    ("GasPost", "Gas delle caldaie dopo (Sm³)", "=TotCaldaie/(EtaCaldaie*PCI)"),
+    ("GasPost", "Gas delle caldaie dopo (Sm³)", "=((TotCaldaie-TotCaldOn)/EtaCaldaie+TotCaldOn/EtaCaldAcc)/PCI"),
     ("GasCHP", "Gas del cogeneratore (Sm³)", "=TotGasCHP"),
     ("GasCHPel", "di cui per l'elettricità (Sm³)", "=MIN(GasCHP,SC*TotEel)"),
     ("C_ElPre", "Prima: elettricità", f"=SUMPRODUCT({col('AO')},{col('BN')})*kEl"),
     ("C_AccPre", "Prima: accisa elettrica", "=SUM(AccMesePre)"),
-    ("C_GasPre", "Prima: gas delle caldaie", "=GasPre*(PGcald+AccGasThTot)*kEl"),
+    ("C_GasPre", "Prima: gas delle caldaie", "=GasPre*(PGcaldUso+AccGasThTot)*kEl"),
     ("C_Pre", "Totale prima", "=C_ElPre+C_AccPre+C_GasPre"),
     ("C_ElPost", "Dopo: elettricità prelevata", f"=SUMPRODUCT({col('BD')},{col('BN')})*kEl"),
     ("C_AccPost", "Dopo: accisa elettrica", "=SUM(AccMesePost)"),
-    ("C_GasPost", "Dopo: gas delle caldaie", "=GasPost*(PGcald+AccGasThTot)*kEl"),
-    ("C_GasCHPm", "Dopo: gas del cogeneratore, materia e rete", "=GasCHPel*PGchp*kR+(GasCHP-GasCHPel)*PGchp*kEl"),
+    ("C_GasPost", "Dopo: gas delle caldaie", "=GasPost*(PGcaldUso+AccGasThTot)*kEl"),
+    ("C_GasCHPm", "Dopo: gas del cogeneratore, materia e rete", "=GasCHPel*PGchpUso*kR+(GasCHP-GasCHPel)*PGchpUso*kEl"),
     ("C_GasCHPa", "Dopo: gas del cogeneratore, accise", "=GasCHPel*AccGasElEff*kR+(GasCHP-GasCHPel)*AccGasThTot*kEl"),
     ("C_Man", "Dopo: manutenzione", "=(TotEel/1000*Manut+ManutFissa)*kEl"),
     ("C_Olio", "Dopo: olio", "=TotEel/1000*OlioKg*OlioPrezzo*kEl"),
     ("C_Avv", "Dopo: avviamenti", "=TotAvvii*CostoAvv*kEl"),
     ("C_Vent", "Dopo: ventilatori dei dissipatori", f"=SUMPRODUCT({col('BC')},{col('BN')})/RappDissip*kEl"),
+    ("C_Adem", "Dopo: officina elettrica, pratiche, presidio", "=(SUM(CostoOfficina)+SUM(CostoPresidio))*kEl"),
+    ("CO2anno", "Costo annuo della CO₂ sul gas in più (€)", "=(GasPost+GasCHP-GasPre)*CO2gas/1000*N(PrezzoCO2)*kEl"),
+    ("C_CO2", "Dopo: costo della CO₂ nel primo anno", "=IF(AnnoEsercizio>=AnnoCO2,CO2anno,0)"),
     ("R_Imm", "Ricavi dall'energia immessa (negativi)", f"=-SUMPRODUCT({col('AS')}+{col('AT')}+{col('AU')},{col('BO')})"),
     ("R_TEE", "Ricavi dai certificati (negativi)", "=-ValoreTEE"),
-    ("C_Post", "Totale dopo", "=SUM(C_ElPost,C_AccPost,C_GasPost,C_GasCHPm,C_GasCHPa,C_Man,C_Olio,C_Avv,C_Vent,R_Imm,R_TEE)"),
+    ("C_Post", "Totale dopo", "=SUM(C_ElPost,C_AccPost,C_GasPost,C_GasCHPm,C_GasCHPa,C_Man,C_Olio,C_Avv,C_Vent,C_Adem,C_CO2,R_Imm,R_TEE)"),
     ("Risparmio", "Risparmio annuo (positivo = guadagno)", "=C_Pre-C_Post"),
     ("S_el", "Parte che cresce con l'elettricità", "=C_ElPre-C_ElPost-C_Vent-R_Imm"),
-    ("S_gas", "Parte che cresce con il gas (materia)", "=(GasPre-GasPost)*PGcald*kEl-C_GasCHPm"),
-    ("S_om", "Accise, manutenzione, olio, avviamenti", "=C_AccPre-C_AccPost+(GasPre-GasPost)*AccGasThTot*kEl-C_GasCHPa-C_Man-C_Olio-C_Avv"),
+    ("S_gas", "Parte che cresce con il gas (materia)", "=(GasPre-GasPost)*PGcaldUso*kEl-C_GasCHPm"),
+    ("S_om", "Accise, manutenzione, olio, avviamenti", "=C_AccPre-C_AccPost+(GasPre-GasPost)*AccGasThTot*kEl-C_GasCHPa-C_Man-C_Adem-C_Olio-C_Avv"),
     ("S_tee", "Certificati bianchi", "=-R_TEE"),
-    ("InvTot", "Investimento (€)", "=Investimento*kEl"),
+    ("InvAggiunto", "Connessione, pratiche, misuratori, caldaia di riserva (€, senza IVA)", "=SUM(InvConnessione)+SUM(InvPratiche)+SUM(InvMisuratori)+SUM(CostoRiserva)"),
+    ("InvTot", "Investimento (€)", "=(Investimento+InvAggiunto)*kEl"),
     ("CostoRev", "Costo di una revisione (€)", "=RevPerc*Investimento*kEl"),
+    ("DetrAnno", "Rata annua della detrazione, anni 1–10 (€)", "=N(QuotaDetrazione)*MIN(InvTot,100000)/10"),
+    ("Prestito", "Finanziamento (€)", "=IF(N(FinAnni)>=1,N(FinQuota)*InvTot,0)"),
+    ("Rata", "Rata annua del finanziamento (€)", "=IF(Prestito=0,0,IF(N(FinTasso)=0,Prestito/FinAnni,Prestito*FinTasso/(1-(1+FinTasso)^-FinAnni)))"),
     ("AnniVita", "Anni di vita utile", "=IF(TotOre=0,999,VitaOre/TotOre)"),
     ("RispDomestico", "Risparmio se il gas fosse a uso domestico (€)",
      "=Risparmio+(SUMPRODUCT((GasPre>DomDa)*(((GasPre<DomA)*GasPre+(GasPre>=DomA)*DomA)-DomDa)*DomAliq)"
      "-SUMPRODUCT(((GasPost+GasCHP-GasCHPel)>DomDa)*((((GasPost+GasCHP-GasCHPel)<DomA)*(GasPost+GasCHP-GasCHPel)+((GasPost+GasCHP-GasCHPel)>=DomA)*DomA)-DomDa)*DomAliq))*kEl"
      "-(GasPre-(GasPost+GasCHP-GasCHPel))*AccGasTh*kEl"),
     ("RispAltraIVA", "Risparmio con l'altra aliquota IVA sul gas (€)",
-     '=Risparmio+IF(IVAdet="Sì",0,GasCHPel*(PGchp+AccGasElEff)*(IVAord-IVArid))*IF(IVAgasCHP="22 % (ordinaria)",1,-1)'),
+     '=Risparmio+IF(IVAdet="Sì",0,GasCHPel*(PGchpUso+AccGasElEff)*(IVAord-IVArid))*IF(IVAgasCHP="22 % (ordinaria)",1,-1)'),
     ("#", "Indicatori della valutazione", None),
     ("VAN", "VAN, scenario base (€)", "=SUM(FlAtt1)"),
     ("VAN_2", "VAN, scenario prudente (€)", "=SUM(FlAtt2)"),
@@ -171,8 +185,8 @@ SCALARI = [
     ("PBsempl", "Ritorno semplice, base (anni)", '=IF(INDEX(CumSempl,31)<0,"non rientra",MAX(RientroS))'),
     ("InvSuRisp", "Investimento / risparmio del primo anno (anni)", '=IF(Risparmio<=0,"non rientra",InvTot/Risparmio)'),
     ("LCOE", "Costo livellato dell'elettricità, al netto del calore (€/MWh)",
-     '=IF(SUM(EnAtt)=0,"",(InvTot+SUMPRODUCT(FlQuota,((C_GasCHPm-(GasPre-GasPost)*PGcald*kEl)*(1+CrescGas)^(FlAnno-1)'
-     '+(C_GasCHPa+C_Man+C_Olio+C_Avv-(GasPre-GasPost)*AccGasThTot*kEl)*(1+CrescOM)^(FlAnno-1)+C_Vent*(1+CrescEl)^(FlAnno-1))/(1+Tasso)^FlAnno)'
+     '=IF(SUM(EnAtt)=0,"",(InvTot+SUMPRODUCT(FlQuota,((C_GasCHPm-(GasPre-GasPost)*PGcaldUso*kEl)*(1+CrescGas)^(FlAnno-1)'
+     '+(C_GasCHPa+C_Man+C_Adem+C_Olio+C_Avv-(GasPre-GasPost)*AccGasThTot*kEl)*(1+CrescOM)^(FlAnno-1)+C_Vent*(1+CrescEl)^(FlAnno-1)+(AnnoEsercizio+FlAnno-1>=AnnoCO2)*CO2anno)/(1+Tasso)^FlAnno)'
      '+SUMPRODUCT(FlRev,CostoRev*(1+CrescOM)^(FlAnno-1)/(1+Tasso)^FlAnno))/SUM(EnAtt))'),
     ("ValoreElMedio", "Valore medio dell'elettricità prodotta (€/MWh)", '=IF(TotEel=0,"",(C_ElPre-C_ElPost-R_Imm)/TotEel*1000)'),
     ("SparkSpread", "Margine medio elettricità – gas (€/MWh)", '=IF(TotEel=0,"",ValoreElMedio-(C_GasCHPm+C_GasCHPa)/TotEel*1000)'),
@@ -197,7 +211,18 @@ SCALARI = [
 
 # ------------------------------------------------------------------ colonne orarie di Piano
 # (colonna, formula, intestazioni righe 1-3 solo per le nuove, formato)
-_q = "$AC{r}/Pel_n"
+
+
+def _eta(x): return f"IF({x}<0.75,el_c1+el_d1*{x},el_c2+el_d2*{x})"
+
+
+def _margine(x, F):
+    """Guadagno dell'ora al carico x, con combustibile F (kWh), rispetto a tutto spento (€)."""
+    return (f"MIN({x}*Pel_n,AO{{r}})*BN{{r}}*kEl+MAX({x}*Pel_n-AO{{r}},0)*BO{{r}}"
+            f"+(AC{{r}}-(AC{{r}}-MIN(AC{{r}},{F}*IF({x}<0.75,th_a1+th_b1*{x},th_a2+th_b2*{x})*QuotaRec))*EtaCaldaie/EtaCaldAcc)*CCal"
+            f"-{F}/PCI*cGasPieno+MIN({F}/PCI,SC*{x}*Pel_n)*ScontoGas-{x}*Pel_n*COM")
+
+
 ORARIE = [
     ("AF", "=DataInizio+INT((AI{r}-1)/24)"),
     ("AJ", "=IF(BG{r}=1,MONTH(AF{r}),0)"),
@@ -209,9 +234,13 @@ ORARIE = [
     ("AX", '=IF(ISNUMBER({FrigoMis}),{FrigoMis},"")'),
     ("AC", '=IF(BG{r}=0,0,IF(AB{r}="",INDEX($CF$4:$CF$369,INT((AI{r}-1)/24)+1)*INDEX(ProfThUso,AG{r}+1,BK{r}),AB{r})*$E$31*$L$29*$S$2)'),
     ("AO", '=IF(BG{r}=0,0,IF(AM{r}="",BH{r},IF(AND(AM{r}=0,ZeriMancanti="Sì"),BH{r},AM{r}))*$T$2)'),
-    ("BE", '=IF(BM{r}=5,0,IF(BM{r}=4,1,IF(BM{r}=1,IF(MIN(AO{r}/Pel_n,BQ{r},1)>=xmin,MIN(AO{r}/Pel_n,BQ{r},1),0),'
-           'IF(BM{r}=2,IF(MIN(AO{r}/Pel_n,1)>=xmin,MIN(AO{r}/Pel_n,1),IF(AND(SottoMinimo="Minimo tecnico (immette)",AO{r}>0),xmin,0)),'
-           'IF(BM{r}=3,IF(BQ{r}>=xmin,BQ{r},0),IF(BR{r}>0,1,IF(BS{r}>0,BQ{r},0)))))))'),
+    ("CG", "=IF(ISNUMBER(LimImmissione),MIN(1,MAX(0,AO{r}-IF($I$3<=0,0,MIN(AO{r},MIN($I$3,AY{r})/$I$31))+LimImmissione)/Pel_n),1)"),
+    ("CH", "=MIN(BQ{r},CG{r})"),
+    ("CI", "=IF(OR(BM{r}<>6,CG{r}<xmin),0,CG{r}*Pel_n/" + _eta("CG{r}") + ")"),
+    ("CJ", "=IF(OR(BM{r}<>6,CH{r}<xmin,CH{r}<=0),0,CH{r}*Pel_n/" + _eta("CH{r}") + ")"),
+    ("BE", '=IF(BM{r}=5,0,IF(BM{r}=4,IF(CG{r}>=xmin,CG{r},0),IF(BM{r}=1,IF(MIN(AO{r}/Pel_n,CH{r})>=xmin,MIN(AO{r}/Pel_n,CH{r}),0),'
+           'IF(BM{r}=2,IF(MIN(AO{r}/Pel_n,CG{r})>=xmin,MIN(AO{r}/Pel_n,CG{r}),IF(AND(SottoMinimo="Minimo tecnico (immette)",AO{r}>0,CG{r}>=xmin),xmin,0)),'
+           'IF(BM{r}=3,IF(CH{r}>=xmin,CH{r},0),IF(BR{r}>0,CG{r},IF(BS{r}>0,CH{r},0)))))))'),
     ("AV", "=BE{r}*Pel_n"),
     ("BB", "=IF(BE{r}=0,0,AV{r}/IF(BE{r}<0.75,el_c1+el_d1*BE{r},el_c2+el_d2*BE{r}))"),
     ("AW", "=IF(BE{r}=0,0,BB{r}*IF(BE{r}<0.75,th_a1+th_b1*BE{r},th_a2+th_b2*BE{r}))"),
@@ -222,7 +251,7 @@ ORARIE = [
     ("AT", "=IF($AK{r}=2,$AV{r}-$AQ{r},0)"),
     ("AU", "=IF($AK{r}=3,$AV{r}-$AR{r},0)"),
     ("AY", '=IF(BG{r}=0,0,IF(AX{r}="",IF(INDEX(PesoFrM,AJ{r})=0,0,INDEX(FrigoMese,AJ{r})*BJ{r}/INDEX(PesoFrM,AJ{r})),AX{r}*$I$31))'),
-    ("AZ", "=IF($I$3<=0,0,MIN($I$3,AY{r},(AW{r}-BT{r})*COPass))"),
+    ("AZ", "=IF($I$3<=0,0,IF(MIN($I$3,AY{r},(AW{r}*QuotaRec-BT{r})*COPass)<CaricoMinAss*$I$3,MIN($I$3,AY{r},(AW{r}*QuotaRec-BT{r})*COPass*0.9),MIN($I$3,AY{r},(AW{r}*QuotaRec-BT{r})*COPass)))"),
     ("BA", "=IF($L$3<=0,0,MIN($L$3,AZ{r}*QuotaRecBT,AC{r}-BT{r}-BY{r}))"),
     ("BC", "=AW{r}-BT{r}-BU{r}-BX{r}"),
     ("BD", "=AO{r}-BV{r}-AP{r}-AQ{r}-AR{r}"),
@@ -235,18 +264,16 @@ ORARIE = [
     ("BM", "=IF(OR(BG{r}=0,BL{r}=1),5,INDEX($O$10:$Q$21,AJ{r},AK{r}))"),
     ("BN", "=IF(BG{r}=0,0,INDEX(PrezzoAcqMF,AJ{r},AK{r}))"),
     ("BO", "=IF(BG{r}=0,0,INDEX(PrezzoCesMF,AJ{r},AK{r}))"),
-    ("BP", "=AC{r}/Pel_n"),
+    ("BP", "=AC{r}/Pel_n/QuotaRec"),
     ("BQ", "=IF(BP{r}<=0,0,IF(BP{r}>=q_100,1,IF(BP{r}>=q_75,2*BP{r}*el_c2/((th_a2-BP{r}*el_d2)+SQRT(MAX(0,(th_a2-BP{r}*el_d2)^2+4*th_b2*BP{r}*el_c2))),"
            "2*BP{r}*el_c1/((th_a1-BP{r}*el_d1)+SQRT(MAX(0,(th_a1-BP{r}*el_d1)^2+4*th_b1*BP{r}*el_c1))))))"),
-    ("BR", "=IF(BM{r}<>6,0,MIN(Pel_n,AO{r})*BN{r}*kEl+MAX(Pel_n-AO{r},0)*BO{r}+MIN(Pth_n,AC{r})*CCal-CostoPieno)"),
-    ("BS", "=IF(OR(BM{r}<>6,BQ{r}<xmin,BQ{r}<=0),-1,MIN(BQ{r}*Pel_n,AO{r})*BN{r}*kEl+MAX(BQ{r}*Pel_n-AO{r},0)*BO{r}+MIN(AC{r},Pth_n)*CCal"
-           "-MIN(BQ{r}*Pel_n/IF(BQ{r}<0.75,el_c1+el_d1*BQ{r},el_c2+el_d2*BQ{r})/PCI,SC*BQ{r}*Pel_n)*(PGchp+AccGasElEff)*kR"
-           "-MAX(0,BQ{r}*Pel_n/IF(BQ{r}<0.75,el_c1+el_d1*BQ{r},el_c2+el_d2*BQ{r})/PCI-SC*BQ{r}*Pel_n)*(PGchp+AccGasThTot)*kEl-BQ{r}*Pel_n*COM)"),
-    ("BT", "=MIN(AW{r},AC{r})"),
-    ("BU", "=IF(AZ{r}=0,0,AZ{r}/COPass)"),
+    ("BR", "=IF(CI{r}=0,-1," + _margine("CG{r}", "CI{r}") + ")"),
+    ("BS", "=IF(CJ{r}=0,-1," + _margine("CH{r}", "CJ{r}") + ")"),
+    ("BT", "=MIN(AW{r}*QuotaRec,AC{r})"),
+    ("BU", "=IF(AZ{r}=0,0,AZ{r}/COPass/IF(AZ{r}<CaricoMinAss*$I$3,0.9,1))"),
     ("BV", "=IF(AZ{r}=0,0,MIN(AO{r},AZ{r}/$I$31))"),
     ("BW", "=BZ{p}*(1-PerdAcc)"),
-    ("BX", "=IF(CapAcc<=0,0,MIN(AW{r}-BT{r}-BU{r},MAX(0,CapAcc-BW{r})))"),
+    ("BX", "=IF(CapAcc<=0,0,MIN(AW{r}*QuotaRec-BT{r}-BU{r},MAX(0,CapAcc-BW{r})))"),
     ("BY", "=IF(CapAcc<=0,0,MIN(AC{r}-BT{r},BW{r}))"),
     ("BZ", "=BW{r}+BX{r}-BY{r}"),
     ("CA", "=BT{r}+BU{r}+BY{r}"),
@@ -263,7 +290,8 @@ NUOVE = {   # intestazioni delle colonne nuove: riga 2, riga 3, formato
     "BT": ("Utile diretto", "kWh", "#,##0"), "BU": ("All'assorb.", "kWh", "#,##0"), "BV": ("El. frigo evit.", "kWh", "#,##0"),
     "BW": ("Acc. inizio", "kWh", "#,##0"), "BX": ("Carica", "kWh", "#,##0"), "BY": ("Scarica", "kWh", "#,##0"), "BZ": ("Acc. fine", "kWh", "#,##0"),
     "CA": ("Calore utile", "kWh", "#,##0"), "CB": ("Caldaie", "kWh", "#,##0"), "CC": ("Avviam.", "n.", "0"), "CD": ("In marcia", "1/0", "0"),
-    "CF": ("Gas in uso", "Sm³/gg", "#,##0"),
+    "CF": ("Gas in uso", "Sm³/gg", "#,##0"), "CG": ("Carico ammesso", "limite d'imm.", "0%"), "CH": ("Term. ammesso", "–", "0%"),
+    "CI": ("Comb. pieno", "kWh, solo modo 6", "#,##0"), "CJ": ("Comb. ins. t.", "kWh, solo modo 6", "#,##0"),
 }
 GIORNI = [
     ("Y", "=DataInizio+Z{r}-1"),
@@ -290,7 +318,7 @@ def piano():
     s("E3", "=Pth_n", "v5"); s("G3", "=Pel_n", "v5")
     s("I3", "={PotAss}", "link"); s("L3", "={PotRecBT}", "link"); s("I4", "={COPass}*100", "link"); s("L4", "={QuotaRecBT}*100", "link")
     s("I5", "=IF(I3=0,0,TotFreddo/I3/(OreAnno/24))", "e2: ora è un risultato della simulazione oraria")
-    s("I6", '=IF({PrezzoAcqua}="",0,{PrezzoAcqua})', "link")
+    s("I6", None, "prezzo dell'acqua: non entrava in nessun calcolo"); s("J6", None, "come sopra")
     for f, c in zip((1, 2, 3), "VWX"):
         s(f"{c}3", f"=SUM(INDEX(OreMF,0,{f}))/OreAnno*168", "e13: ore medie vere della fascia")
     s("T4", "={CatTermico}", "link"); s("T5", "={CatFrigo}", "link"); s("T6", "={CatElettrico}", "link")
@@ -333,9 +361,9 @@ def piano():
     s("X22", '=IF(OR(V22=0,$S$2=0),"",W22/$S$2/V22-1)', "e6")
     for t in (39, 56, 73): s(f"X{t}", f'=IF(OR(V{t}=0,$T$2=0),"",W{t}/$T$2/V{t}-1)', "e13")
     # --- prezzi e indicatori
-    s("E23", "={PGcald}", "link")
+    s("E23", "=PGcaldUso", "link")
     for j, c in enumerate("FGH"):
-        s(f"{c}23", "={PrezzoAcqF[0,%d]}" % j, "link"); s(f"{c}24", "={PrezzoCesF[0,%d]}" % j, "link")
+        s(f"{c}23", "={PrezzoAcqF[0,%d]}" % j, "link"); s(f"{c}24", f'=IF(ISNUMBER(INDEX(PrezzoCesUso,1,{j+1})),INDEX(PrezzoCesUso,1,{j+1}),"manca")', "valore a mano o media dei dati GME, scelto in Dati")
     s("E24", "=IF(G25=0,0,SUM(E35,I35:I37,E37:G37,L38)/G25)", "protezione da zero")
     s("J23", "=IF(G32=0,0,H25/G32)", "protezione da zero")
     s("L23", "=IF(E32*E31=0,0,(E25+M25)/(E32*E31))", "e1; E32 è combustibile, quindi × rendimento")
@@ -354,11 +382,11 @@ def piano():
     s("I32", "=C_GasPre/1000", "e6, e7: gas con accisa e IVA"); s("L32", "=(C_ElPre+C_AccPre)/1000", "v5: con accisa e IVA")
     s("I33", f"=SUM(BV{a}:BV{b})/1000", "e2")
     s("E34", "=(C_GasPre-C_GasPost)/1000", "v5"); s("G34", "=(C_ElPre-C_ElPost+C_AccPre-C_AccPost)/1000", "e11")
-    s("E35", "=GasCHP*(PGchp+AccGasThTot)*kEl/1000", "v5: gas come per uso termico; lo sconto è in E37")
+    s("E35", "=(GasCHP*(PGchpUso+AccGasThTot)*kEl+C_CO2)/1000", "v5: gas come per uso termico; lo sconto è in E37")
     s("G35", "=Manut/1000", "link (contratto o modello)"); s("H35", "€/kWhe", "e8: è un costo per kWh prodotto")
-    s("I35", "=(C_Man+C_Avv)/1000", "e8")
+    s("I35", "=(C_Man+C_Avv+C_Adem)/1000", "e8")
     s("E36", "={OlioKg}", "link"); s("G36", "={OlioPrezzo}", "link"); s("I36", "=C_Olio/1000", "v5")
-    s("E37", "=-GasCHPel*((PGchp+AccGasThTot)*kEl-(PGchp+AccGasElEff)*kR)/1000", "e7: accisa e IVA ridotte solo sul gas per l'elettricità")
+    s("E37", "=-GasCHPel*((PGchpUso+AccGasThTot)*kEl-(PGchpUso+AccGasElEff)*kR)/1000", "e7: accisa e IVA ridotte solo sul gas per l'elettricità")
     s("G37", "=R_Imm/1000", "e11"); s("I37", "=R_TEE/1000", "v5")
     s("G38", "={RappDissip}", "link"); s("L38", "=C_Vent/1000", "v5: al prezzo dell'ora")
     s("G40", "=-RISP*TepCB", "v5: risparmio secondo il DM 5/9/2011"); s("H40", "TEP RISP", "la delibera 42/02 è superata")
@@ -375,11 +403,8 @@ def piano():
     s("E47", "=CB", "v5"); s("I47", "=Kcoef", "v5: K per quote di potenza"); s("M47", "=RISP", "v5: con quota CHP e perdite di rete")
     s("E48", "=PES", "v5"); s("F48", '=IF(Pel_n<SogliaPiccolaKW,">0",">=0,10")&IF(CAR="Sì"," CAR"," no CAR")', "v5: soglia per taglia")
     s("I48", "=RefH*100", "v5"); s("M48", "=RefE*100", "v5")
-    # --- 21bis (superata, in attesa di decisione)
-    s("A50", "SCHEDA DI RENDICONTAZIONE PER SCHEDA N. 21bis – superata, riquadro in attesa di decisione", "segnaposto")
-    s("C55", "={Combustibile}", "link"); s("C59", "={Combustibile}", "link"); s("J54", "={TepEl}", "link"); s("J55", "={TepCB}", "link")
-    s("E61", "=L29/1.163*1000", "PCI di Dati in kcal"); s("E65", 0, "certificati verdi: non esistono più")
-    s("E67", "=E25+M25", "come v4")
+    # --- riquadro A50:M78 (si sostituisce solo in riquadro_car)
+    for c, (v, _) in riquadro_car().items(): s(c, v, "verifica di alto rendimento e certificati bianchi")
     # --- tabelle dei grafici
     for i in range(12):
         r = 82 + i; d = 10 + i
@@ -440,6 +465,50 @@ def piano():
                  ("F40", "k€"), ("F42", "k€"), ("J42", "k€")):
         s(c, t, "e16")
     return m
+
+
+def riquadro_car():
+    """Riquadro A50:M78 di Piano: {cella: (testo o formula, formato o None)}. È l'unico punto da cambiare per sostituirlo.
+    C59, F60, E61 e F61 servono anche ad altre celle di Piano: vanno lasciate dove sono."""
+    q = {f"{c}{r}": (None, None) for r in range(51, 79) for c in "ABCEFGHIJLM"}      # si parte dal riquadro vuoto, con i suoi stili
+    p3, pc = "0.000", "0.0%"
+    q.update({
+        "A50": ("VERIFICA DI ALTO RENDIMENTO (CAR) E CERTIFICATI BIANCHI", None),
+        "B51": ("Anno di esercizio considerato", None), "G51": ("=AnnoEsercizio", "0"), "H51": ("esito", None), "I51": ('=IF(CAR="Sì","è CAR","non è CAR")', None),
+        "A52": ("DATI DELLA SIMULAZIONE", None), "I52": ("RIFERIMENTI E GRANDEZZE CALCOLATE", None),
+        "B54": ("Impianto", None), "B55": ("Modello in uso", None), "C55": ("={ModelloScelto}", None),
+        "A56": ("a", None), "B56": ("Potenza elettrica nominale", None), "C56": ("Pn", None), "E56": ("=Pel_n", None), "F56": ("kWe", None),
+        "B58": ("Alimentazione dell'impianto di cogenerazione", None), "B59": ("Combustibile utilizzato", None), "C59": ("={Combustibile}", None),
+        "A60": ("d", None), "B60": ("Quantità di combustibile utilizzato", None), "C60": ("M", None), "E60": ("=I29", None), "F60": ("=VLOOKUP(C59,auto!$G$166:$J$187,4,0)", None),
+        "A61": ("e", None), "B61": ("Potere calorifico inferiore", None), "C61": ("PCI", None), "E61": ("=L29/1.163*1000", None), "F61": ("=VLOOKUP(C59,auto!$G$166:$I$187,2,0)", None),
+        "B63": ("Produzione di energia elettrica", None),
+        "A64": ("h", None), "B64": ("Energia elettrica prodotta", None), "C64": ("E", None), "E64": ("=E_tot", None), "F64": ("MWhe", None),
+        "A65": ("i", None), "B65": ("di cui immessa in rete", None), "C65": ("Ei", None), "E65": ("=TotImm/1000", None), "F65": ("MWhe", None),
+        "B66": ("Produzione di energia termica", None),
+        "A67": ("r", None), "B67": ("Calore utile (utenze e assorbitore)", None), "C67": ("H", None), "E67": ("=H_CHP", None), "F67": ("MWht", None),
+        "B68": ("Quota cogenerativa", None),
+        "A69": ("t", None), "B69": ("Elettricità riconosciuta come cogenerata", None), "C69": ("q", None), "E69": ("=IF(E_tot=0,0,E_CHP/E_tot)", pc), "F69": ("= m / h", None),
+        "I54": ("ηe,rif", None), "J54": ("=RefE", p3), "L54": ("con clima e perdite di rete", None),
+        "I55": ("ηt,rif", None), "J55": ("=RefH", p3), "L55": ('=TEXT(AnnoRif,"0")&", "&LOWER({TipoRecupero})', None),
+        "H56": ("b", None), "I56": ("C", None), "J56": ("=C_usato", p3), "L56": ("_", None), "M56": ("rapporto energia/calore", None),
+        "H57": ("c", None), "I57": ("ηmin", None), "J57": ("=SogliaRendGlob", p3), "L57": ("_", None), "M57": ("rendimento globale minimo", None),
+        "H60": ("f", None), "I60": ("F", None), "J60": ("=F_tot", None), "L60": ("MWh", None), "M60": ("combustibile = d * e", None),
+        "H61": ("g", None), "I61": ("ηglob", None), "J61": ("=EtaGlob", p3), "L61": ("_", None), "M61": ("= (h + r) / f", None),
+        "H64": ("m", None), "I64": ("E,chp", None), "J64": ("=E_CHP", None), "L64": ("MWhe", None), "M64": ("h se g >= c, altrimenti r * b", None),
+        "H67": ("s", None), "I67": ("F,chp", None), "J67": ("=F_CHP", None), "L67": ("MWh", None), "M67": ("f meno la parte non cogenerata", None),
+        "H69": ("u", None), "I69": ("RISP", None), "J69": ("=RISP", None), "L69": ("MWh", None), "M69": ("m/ηe + r/ηt - s (DM 5/9/2011)", None),
+        "B71": ("Esito e certificati bianchi", None),
+        "A73": ("j", None), "C73": ("PES", None), "E73": ("=PES", pc), "G73": ("soglia: v", None),
+        "A74": ("v", None), "C74": ("min", None), "E74": ("=SogliaPES", pc), "G74": ('=IF(Pel_n<SogliaPiccolaKW,"soglia, da superare","soglia minima")', None),
+        "H73": ("z", None), "I73": ("CAR", None), "J73": ("=CAR", None), "L73": ("j rispetto a v", None),
+        "A76": ("w", None), "C76": ("tep", None), "E76": ("=RISP*TepCB", None), "F76": ("tep", None), "G76": ("= u * 0,086", None),
+        "A77": ("x", None), "C77": ("K", None), "E77": ("=Kcoef", p3), "G77": ("per scaglioni", None),
+        "A78": ("y", None), "C78": ("CB", None), "E78": ("=CB", None), "F78": ("CB/anno", None), "G78": ("= w * x se è CAR", None),
+        "I76": ("Valore", None), "J76": ("=ValoreTEE/1000", None), "L76": ("k€/anno", None),
+        "I77": ("Durata", None), "J77": ("={AnniTEE}", None), "L77": ("anni", None),
+        "I78": ("CO₂", None), "J78": ("=CO2spec", None), "L78": ("g/kWh cogenerato", None),
+    })
+    return q
 
 
 def auto():

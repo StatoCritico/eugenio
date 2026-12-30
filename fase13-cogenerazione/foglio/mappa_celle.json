@@ -1,460 +1,444 @@
 {
-"nota": "Generato da costruisci_piano.py --mappa. dati: indirizzo di ogni ingresso nel foglio Dati; piano: celle del foglio originale cambiate, con il motivo e gli ingressi collegati; auto: risultati con nome.","dati": {
-"NomeProgetto": {"cella": "C29","tipo": "testo","attivo": true
+"nota": "Generato da costruisci_piano.py --mappa. dati: indirizzo di ogni ingresso nel foglio Dati; piano: celle di Piano con formula propria, con il motivo e gli ingressi collegati; auto: risultati con nome.","dati": {
+"NomeProgetto": {"cella": "C31","tipo": "testo","attivo": true
 },
-"Comune": {"cella": "C30","tipo": "testo","attivo": true
+"Comune": {"cella": "C32","tipo": "testo","attivo": true
 },
-"ZonaDPR412": {"cella": "C31","tipo": "elenco","attivo": true
+"TipoSoggetto": {"cella": "C33","tipo": "elenco","attivo": true
 },
-"Anno": {"cella": "C32","tipo": "intero","attivo": true
+"ZonaDPR412": {"cella": "C34","tipo": "elenco","attivo": true
 },
-"FestaExtra": {"cella": "C33","tipo": "data","attivo": true
+"Anno": {"cella": "C35","tipo": "intero","attivo": true
 },
-"CatTermico": {"cella": "C36","tipo": "elenco","attivo": true
+"FestaExtra": {"cella": "C36","tipo": "data","attivo": true
 },
-"CatFrigo": {"cella": "C37","tipo": "elenco","attivo": true
+"CatTermico": {"cella": "C39","tipo": "elenco","attivo": true
 },
-"CatElettrico": {"cella": "C38","tipo": "elenco","attivo": true
+"CatFrigo": {"cella": "C40","tipo": "elenco","attivo": true
 },
-"MoltTh": {"cella": "C39","tipo": "numero","attivo": true
+"CatElettrico": {"cella": "C41","tipo": "elenco","attivo": true
 },
-"MoltEl": {"cella": "C40","tipo": "numero","attivo": true
+"MoltTh": {"cella": "C42","tipo": "numero","attivo": true
 },
-"QuotaBaseGas": {"cella": "C41","tipo": "percentuale","attivo": true
+"MoltEl": {"cella": "C43","tipo": "numero","attivo": true
 },
-"TaraGas": {"cella": "C42","tipo": "si_no","attivo": true
+"QuotaBaseGas": {"cella": "C44","tipo": "percentuale","attivo": true
 },
-"ZeriMancanti": {"cella": "C43","tipo": "si_no","attivo": true
+"TaraGas": {"cella": "C45","tipo": "si_no","attivo": true
 },
-"GasFattM": {"zona": "C47:C58","tipo": "numero","attivo": true
+"ZeriMancanti": {"cella": "C46","tipo": "si_no","attivo": true
 },
-"ElFattMF": {"zona": "D47:F58","tipo": "numero","attivo": true
+"GasFattM": {"zona": "C50:C61","tipo": "numero","attivo": true
 },
-"FrigoMese": {"zona": "G47:G58","tipo": "numero","attivo": true
+"ElFattMF": {"zona": "D50:F61","tipo": "numero","attivo": true
 },
-"Combustibile": {"cella": "C61","tipo": "elenco","attivo": true
+"FrigoMese": {"zona": "G50:G61","tipo": "numero","attivo": true
 },
-"PotCaldaie": {"cella": "C62","tipo": "numero","attivo": true
+"Combustibile": {"cella": "C64","tipo": "elenco","attivo": true
 },
-"EtaCaldaie": {"cella": "C63","tipo": "percentuale","attivo": true
+"PotCaldaie": {"cella": "C65","tipo": "numero","attivo": true
 },
-"PCI": {"cella": "C64","tipo": "numero","attivo": true
+"EtaCaldaie": {"cella": "C66","tipo": "percentuale","attivo": true
 },
-"EERfrigo": {"cella": "C65","tipo": "numero","attivo": true
+"PCI": {"cella": "C67","tipo": "numero","attivo": true
 },
-"ModelloScelto": {"cella": "C68","tipo": "elenco","attivo": true
+"EERfrigo": {"cella": "C68","tipo": "numero","attivo": true
 },
-"Scala": {"cella": "C69","tipo": "numero","attivo": true
+"CHPesistente": {"cella": "C69","tipo": "si_no","attivo": true
 },
-"FiltroMarca": {"cella": "C70","tipo": "testo","attivo": true
+"ModelloScelto": {"cella": "C72","tipo": "elenco","attivo": true
 },
-"FiltroTec": {"cella": "C71","tipo": "elenco","attivo": true
+"Scala": {"cella": "C73","tipo": "numero","attivo": true
 },
-"FiltroKWmin": {"cella": "C72","tipo": "numero","attivo": true
+"FiltroMarca": {"cella": "C74","tipo": "testo","attivo": true
 },
-"FiltroKWmax": {"cella": "C73","tipo": "numero","attivo": true
+"FiltroTec": {"cella": "C75","tipo": "elenco","attivo": true
 },
-"FiltroCerca": {"cella": "C74","tipo": "testo","attivo": true
+"FiltroKWmin": {"cella": "C76","tipo": "numero","attivo": true
 },
-"PercTaglia": {"cella": "C75","tipo": "percentuale","attivo": true
+"FiltroKWmax": {"cella": "C77","tipo": "numero","attivo": true
 },
-"SogliaTaglia": {"cella": "C76","tipo": "percentuale","attivo": true
+"FiltroCerca": {"cella": "C78","tipo": "testo","attivo": true
 },
-"MaggTaglia": {"cella": "C77","tipo": "numero","attivo": true
+"PercTaglia": {"cella": "C79","tipo": "percentuale","attivo": true
 },
-"FermoOre": {"zona": "C81:C92","tipo": "numero","attivo": true
+"SogliaTaglia": {"cella": "C80","tipo": "percentuale","attivo": true
 },
-"FermoGiorno": {"zona": "D81:D92","tipo": "intero","attivo": true
+"MaggTaglia": {"cella": "C81","tipo": "numero","attivo": true
 },
-"RegimeScelto": {"cella": "C95","tipo": "elenco","attivo": true
+"FermoOre": {"zona": "C85:C96","tipo": "numero","attivo": true
 },
-"UsaPers": {"cella": "C96","tipo": "si_no","attivo": true
+"FermoGiorno": {"zona": "D85:D96","tipo": "intero","attivo": true
 },
-"SottoMinimo": {"cella": "C97","tipo": "elenco","attivo": true
+"RegimeScelto": {"cella": "C99","tipo": "elenco","attivo": true
 },
-"MatricePers": {"zona": "C101:E112","tipo": "elenco","attivo": true
+"UsaPers": {"cella": "C100","tipo": "si_no","attivo": true
 },
-"CapAcc": {"cella": "C115","tipo": "numero","attivo": true
+"SottoMinimo": {"cella": "C101","tipo": "elenco","attivo": true
 },
-"PerdAcc": {"cella": "C116","tipo": "percentuale","attivo": true
+"LimImmissione": {"cella": "C102","tipo": "numero","attivo": true
 },
-"PotAss": {"cella": "C117","tipo": "numero","attivo": true
+"MatricePers": {"zona": "C106:E117","tipo": "elenco","attivo": true
 },
-"COPass": {"cella": "C118","tipo": "numero","attivo": true
+"CapAcc": {"cella": "C120","tipo": "numero","attivo": true
 },
-"PotRecBT": {"cella": "C119","tipo": "numero","attivo": true
+"PerdAcc": {"cella": "C121","tipo": "percentuale","attivo": true
 },
-"QuotaRecBT": {"cella": "C120","tipo": "percentuale","attivo": true
+"PotAss": {"cella": "C122","tipo": "numero","attivo": true
 },
-"CopGhiaccio": {"cella": "C121","tipo": "percentuale","attivo": true
+"COPass": {"cella": "C123","tipo": "numero","attivo": true
 },
-"FrigKg": {"cella": "C122","tipo": "numero","attivo": true
+"PotRecBT": {"cella": "C124","tipo": "numero","attivo": true
 },
-"PGcald": {"cella": "C125","tipo": "numero","attivo": true
+"QuotaRecBT": {"cella": "C125","tipo": "percentuale","attivo": true
 },
-"PGchp": {"cella": "C126","tipo": "numero","attivo": true
+"CopGhiaccio": {"cella": "C126","tipo": "percentuale","attivo": true
 },
-"PrezzoAcqF": {"zona": "C130:E130","tipo": "numero","attivo": true
+"FrigKg": {"cella": "C127","tipo": "numero","attivo": true
 },
-"PrezzoCesF": {"zona": "C134:E134","tipo": "numero","attivo": true
+"CaricoMinAss": {"cella": "C128","tipo": "percentuale","attivo": true
 },
-"PrezzoAcqMese": {"zona": "C138:E149","tipo": "numero","attivo": true
+"PGcald": {"cella": "C131","tipo": "numero","attivo": true
 },
-"PrezzoCesMese": {"zona": "F138:H149","tipo": "numero","attivo": true
+"PGchp": {"cella": "C132","tipo": "numero","attivo": true
 },
-"AccGasTh": {"cella": "C152","tipo": "numero","attivo": true
+"OriginePrezzoImm": {"cella": "C133","tipo": "elenco","attivo": true
 },
-"AddizReg": {"cella": "C153","tipo": "numero","attivo": true
+"CostoVendita": {"cella": "C134","tipo": "numero","attivo": true
 },
-"AccGasEl": {"cella": "C154","tipo": "numero","attivo": true
+"OriginePrezzoGas": {"cella": "C135","tipo": "elenco","attivo": true
 },
-"QuotaAutoprod": {"cella": "C155","tipo": "percentuale","attivo": true
+"GasSpread": {"cella": "C136","tipo": "numero","attivo": true
 },
-"SC": {"cella": "C156","tipo": "numero","attivo": true
+"PCSgas": {"cella": "C137","tipo": "numero","attivo": true
 },
-"AccEl1": {"cella": "C157","tipo": "numero","attivo": true
+"PrezzoAcqF": {"zona": "C141:E141","tipo": "numero","attivo": true
 },
-"AccEl2": {"cella": "C158","tipo": "numero","attivo": true
+"PrezzoCesF": {"zona": "C145:E145","tipo": "numero","attivo": true
 },
-"AccElFisso": {"cella": "C159","tipo": "numero","attivo": true
+"PrezzoAcqMese": {"zona": "C149:E160","tipo": "numero","attivo": true
 },
-"IVAdet": {"cella": "C160","tipo": "si_no","attivo": true
+"PrezzoCesMese": {"zona": "F149:H160","tipo": "numero","attivo": true
 },
-"IVAord": {"cella": "C161","tipo": "percentuale","attivo": true
+"AccGasTh": {"cella": "C176","tipo": "numero","attivo": true
 },
-"IVArid": {"cella": "C162","tipo": "percentuale","attivo": true
+"AddizReg": {"cella": "C177","tipo": "numero","attivo": true
 },
-"IVAgasCHP": {"cella": "C163","tipo": "elenco","attivo": true
+"AccGasEl": {"cella": "C178","tipo": "numero","attivo": true
 },
-"Tensione": {"cella": "C166","tipo": "elenco","attivo": true
+"QuotaAutoprod": {"cella": "C179","tipo": "percentuale","attivo": true
 },
-"ZonaClima": {"cella": "C167","tipo": "elenco","attivo": true
+"SC": {"cella": "C180","tipo": "numero","attivo": true
 },
-"AnnoCostruzione": {"cella": "C168","tipo": "intero","attivo": true
+"AccEl1": {"cella": "C181","tipo": "numero","attivo": true
 },
-"AnnoEsercizio": {"cella": "C169","tipo": "intero","attivo": true
+"AccEl2": {"cella": "C182","tipo": "numero","attivo": true
 },
-"TipoRecupero": {"cella": "C170","tipo": "elenco","attivo": true
+"AccElFisso": {"cella": "C183","tipo": "numero","attivo": true
 },
-"PrezzoTEE": {"cella": "C171","tipo": "numero","attivo": true
+"IVAdet": {"cella": "C184","tipo": "si_no","attivo": true
 },
-"AnniTEE": {"cella": "C172","tipo": "intero","attivo": true
+"IVAord": {"cella": "C185","tipo": "percentuale","attivo": true
 },
-"MetodoInvest": {"cella": "C175","tipo": "elenco","attivo": true
+"IVArid": {"cella": "C186","tipo": "percentuale","attivo": true
 },
-"InvestOverride": {"cella": "C176","tipo": "numero","attivo": true
+"IVAgasCHP": {"cella": "C187","tipo": "elenco","attivo": true
 },
-"EspScala": {"cella": "C177","tipo": "numero","attivo": true
+"Tensione": {"cella": "C190","tipo": "elenco","attivo": true
 },
-"ManutOverride": {"cella": "C178","tipo": "numero","attivo": true
+"ZonaClima": {"cella": "C191","tipo": "elenco","attivo": true
 },
-"ManutFissa": {"cella": "C179","tipo": "numero","attivo": true
+"AnnoCostruzione": {"cella": "C192","tipo": "intero","attivo": true
 },
-"CostoAvv": {"cella": "C180","tipo": "numero","attivo": true
+"AnnoEsercizio": {"cella": "C193","tipo": "intero","attivo": true
 },
-"OlioKg": {"cella": "C181","tipo": "numero","attivo": true
+"TipoRecupero": {"cella": "C194","tipo": "elenco","attivo": true
 },
-"OlioPrezzo": {"cella": "C182","tipo": "numero","attivo": true
+"PrezzoTEE": {"cella": "C195","tipo": "numero","attivo": true
 },
-"RappDissip": {"cella": "C183","tipo": "numero","attivo": true
+"AnniTEE": {"cella": "C196","tipo": "intero","attivo": true
 },
-"RevPerc": {"cella": "C184","tipo": "percentuale","attivo": true
+"MetodoInvest": {"cella": "C199","tipo": "elenco","attivo": true
 },
-"VitaOre": {"cella": "C185","tipo": "numero","attivo": true
+"InvestOverride": {"cella": "C200","tipo": "numero","attivo": true
 },
-"Durata": {"cella": "C188","tipo": "intero","attivo": true
+"EspScala": {"cella": "C201","tipo": "numero","attivo": true
 },
-"Tasso": {"cella": "C189","tipo": "percentuale","attivo": true
+"ManutOverride": {"cella": "C202","tipo": "numero","attivo": true
 },
-"Tasso2": {"cella": "C190","tipo": "percentuale","attivo": true
+"ManutFissa": {"cella": "C203","tipo": "numero","attivo": true
 },
-"Tasso3": {"cella": "C191","tipo": "percentuale","attivo": true
+"CostoAvv": {"cella": "C204","tipo": "numero","attivo": true
 },
-"Tasso4": {"cella": "C192","tipo": "percentuale","attivo": true
+"OlioKg": {"cella": "C205","tipo": "numero","attivo": true
 },
-"CrescEl": {"cella": "C193","tipo": "percentuale","attivo": true
+"OlioPrezzo": {"cella": "C206","tipo": "numero","attivo": true
 },
-"CrescEl2": {"cella": "C194","tipo": "percentuale","attivo": true
+"RappDissip": {"cella": "C207","tipo": "numero","attivo": true
 },
-"CrescEl3": {"cella": "C195","tipo": "percentuale","attivo": true
+"RevPerc": {"cella": "C208","tipo": "percentuale","attivo": true
 },
-"CrescEl4": {"cella": "C196","tipo": "percentuale","attivo": true
+"VitaOre": {"cella": "C209","tipo": "numero","attivo": true
 },
-"CrescGas": {"cella": "C197","tipo": "percentuale","attivo": true
+"CostoOfficina": {"cella": "C210","tipo": "numero","attivo": true
 },
-"CrescGas2": {"cella": "C198","tipo": "percentuale","attivo": true
+"CostoPresidio": {"cella": "C211","tipo": "numero","attivo": true
 },
-"CrescGas3": {"cella": "C199","tipo": "percentuale","attivo": true
+"InvConnessione": {"cella": "C212","tipo": "numero","attivo": true
 },
-"CrescGas4": {"cella": "C200","tipo": "percentuale","attivo": true
+"InvPratiche": {"cella": "C213","tipo": "numero","attivo": true
 },
-"CrescOM": {"cella": "C201","tipo": "percentuale","attivo": true
+"InvMisuratori": {"cella": "C214","tipo": "numero","attivo": true
 },
-"CO2gas": {"cella": "C204","tipo": "numero","attivo": true
+"CostoRiserva": {"cella": "C215","tipo": "numero","attivo": true
 },
-"SelCO2": {"cella": "C205","tipo": "elenco","attivo": true
+"Durata": {"cella": "C218","tipo": "intero","attivo": true
 },
-"CreditoImm": {"cella": "C206","tipo": "si_no","attivo": true
+"Tasso": {"cella": "C219","tipo": "percentuale","attivo": true
 },
-"TepEl": {"cella": "C207","tipo": "numero","attivo": true
+"Tasso2": {"cella": "C220","tipo": "percentuale","attivo": true
 },
-"FattoriCO2": {"zona": "C211:C213","tipo": "numero","attivo": true
+"Tasso3": {"cella": "C221","tipo": "percentuale","attivo": true
 },
-"ElencoCO2": {"zona": "B211:B213","tipo": "testo","attivo": false
+"Tasso4": {"cella": "C222","tipo": "percentuale","attivo": true
 },
-"SogliaPESgrande": {"cella": "C216","tipo": "percentuale","attivo": true
+"CrescEl": {"cella": "C223","tipo": "percentuale","attivo": true
 },
-"SogliaPESpiccola": {"cella": "C217","tipo": "percentuale","attivo": true
+"CrescEl2": {"cella": "C224","tipo": "percentuale","attivo": true
 },
-"SogliaPiccolaKW": {"cella": "C218","tipo": "numero","attivo": true
+"CrescEl3": {"cella": "C225","tipo": "percentuale","attivo": true
 },
-"SogliaMicroKW": {"cella": "C219","tipo": "numero","attivo": true
+"CrescEl4": {"cella": "C226","tipo": "percentuale","attivo": true
 },
-"SogliaRendGlob": {"cella": "C220","tipo": "percentuale","attivo": true
+"CrescGas": {"cella": "C227","tipo": "percentuale","attivo": true
 },
-"Cdefault": {"cella": "C221","tipo": "numero","attivo": true
+"CrescGas2": {"cella": "C228","tipo": "percentuale","attivo": true
 },
-"MetodoC": {"cella": "C222","tipo": "elenco","attivo": true
+"CrescGas3": {"cella": "C229","tipo": "percentuale","attivo": true
 },
-"EtaERif": {"cella": "C223","tipo": "percentuale","attivo": true
+"CrescGas4": {"cella": "C230","tipo": "percentuale","attivo": true
 },
-"EtaTRifAcqua": {"cella": "C224","tipo": "percentuale","attivo": true
+"CrescOM": {"cella": "C231","tipo": "percentuale","attivo": true
 },
-"EtaTRifFumi": {"cella": "C225","tipo": "percentuale","attivo": true
+"RitornoMax": {"cella": "C232","tipo": "numero","attivo": true
 },
-"TepCB": {"cella": "C226","tipo": "numero","attivo": true
+"PrezzoCO2": {"cella": "C233","tipo": "numero","attivo": true
 },
-"MetodoK": {"cella": "C227","tipo": "elenco","attivo": true
+"AnnoCO2": {"cella": "C234","tipo": "intero","attivo": true
 },
-"TabPerditeCB": {"cella": "C228","tipo": "elenco","attivo": true
+"QuotaDetrazione": {"cella": "C235","tipo": "percentuale","attivo": true
 },
-"LimiteCO2CAR": {"cella": "C229","tipo": "numero","attivo": true
+"FinQuota": {"cella": "C236","tipo": "percentuale","attivo": true
 },
-"RefElAnni": {"zona": "C233:C235","tipo": "intero","attivo": true
+"FinTasso": {"cella": "C237","tipo": "percentuale","attivo": true
 },
-"RefElVal": {"zona": "D233:D235","tipo": "percentuale","attivo": true
+"FinAnni": {"cella": "C238","tipo": "intero","attivo": true
 },
-"RefThAnni": {"zona": "C239:C241","tipo": "intero","attivo": true
+"CO2gas": {"cella": "C241","tipo": "numero","attivo": true
 },
-"RefThVal": {"zona": "D239:F241","tipo": "percentuale","attivo": true
+"SelCO2": {"cella": "C242","tipo": "elenco","attivo": true
 },
-"CorrClima": {"zona": "C245:C246","tipo": "numero","attivo": true
+"CreditoImm": {"cella": "C243","tipo": "si_no","attivo": true
 },
-"ZoneClima": {"zona": "B245:B246","tipo": "testo","attivo": false
+"TepEl": {"cella": "C244","tipo": "numero","attivo": true
 },
-"PerdUEimm": {"zona": "C250:C256","tipo": "numero","attivo": true
+"FattoriCO2": {"zona": "C248:C250","tipo": "numero","attivo": true
 },
-"PerdUEaut": {"zona": "D250:D256","tipo": "numero","attivo": true
+"ElencoCO2": {"zona": "B248:B250","tipo": "testo","attivo": false
 },
-"MappaDM": {"zona": "E250:E256","tipo": "intero","attivo": true
+"SogliaPESgrande": {"cella": "C253","tipo": "percentuale","attivo": true
 },
-"ElencoTensioni": {"zona": "B250:B256","tipo": "testo","attivo": false
+"SogliaPESpiccola": {"cella": "C254","tipo": "percentuale","attivo": true
 },
-"PerdDMimm": {"zona": "C260:C264","tipo": "numero","attivo": true
+"SogliaPiccolaKW": {"cella": "C255","tipo": "numero","attivo": true
 },
-"PerdDMaut": {"zona": "D260:D264","tipo": "numero","attivo": true
+"SogliaMicroKW": {"cella": "C256","tipo": "numero","attivo": true
 },
-"K_da": {"zona": "C268:C272","tipo": "numero","attivo": true
+"SogliaRendGlob": {"cella": "C257","tipo": "percentuale","attivo": true
 },
-"K_a": {"zona": "D268:D272","tipo": "numero","attivo": true
+"Cdefault": {"cella": "C258","tipo": "numero","attivo": true
 },
-"K_val": {"zona": "E268:E272","tipo": "numero","attivo": true
+"MetodoC": {"cella": "C259","tipo": "elenco","attivo": true
 },
-"DomDa": {"zona": "C276:C279","tipo": "numero","attivo": true
+"EtaERif": {"cella": "C260","tipo": "percentuale","attivo": true
 },
-"DomA": {"zona": "D276:D279","tipo": "numero","attivo": true
+"EtaTRifAcqua": {"cella": "C261","tipo": "percentuale","attivo": true
 },
-"DomAliq": {"zona": "E276:E279","tipo": "numero","attivo": true
+"EtaTRifFumi": {"cella": "C262","tipo": "percentuale","attivo": true
 },
-"RegimiTab": {"zona": "C285:AL304","tipo": "elenco","attivo": true
+"TepCB": {"cella": "C263","tipo": "numero","attivo": true
 },
-"ElencoRegimi": {"zona": "B285:B304","tipo": "testo","attivo": false
+"MetodoK": {"cella": "C264","tipo": "elenco","attivo": true
 },
-"ElencoCategorie": {"zona": "C310:C324","tipo": "testo","attivo": true
+"TabPerditeCB": {"cella": "C265","tipo": "elenco","attivo": true
 },
-"Prof_termico": {"zona": "C328:AU351","tipo": "numero","attivo": true
+"LimiteCO2CAR": {"cella": "C266","tipo": "numero","attivo": true
 },
-"Prof_frigo": {"zona": "C355:AU378","tipo": "numero","attivo": true
+"RefElAnni": {"zona": "C270:C272","tipo": "intero","attivo": true
 },
-"Prof_elettrico": {"zona": "C382:AU405","tipo": "numero","attivo": true
+"RefElVal": {"zona": "D270:D272","tipo": "percentuale","attivo": true
 },
-"ElencoModelli": {"zona": "B411:B730","tipo": "testo","attivo": true
+"RefThAnni": {"zona": "C276:C278","tipo": "intero","attivo": true
 },
-"DB_kWe": {"zona": "C411:C730","tipo": "numero","attivo": true
+"RefThVal": {"zona": "D276:F278","tipo": "percentuale","attivo": true
 },
-"DB_el50": {"zona": "D411:D730","tipo": "percentuale","attivo": true
+"CorrClima": {"zona": "C282:C283","tipo": "numero","attivo": true
 },
-"DB_el75": {"zona": "E411:E730","tipo": "percentuale","attivo": true
+"ZoneClima": {"zona": "B282:B283","tipo": "testo","attivo": false
 },
-"DB_el100": {"zona": "F411:F730","tipo": "percentuale","attivo": true
+"PerdUEimm": {"zona": "C287:C293","tipo": "numero","attivo": true
 },
-"DB_th50": {"zona": "G411:G730","tipo": "percentuale","attivo": true
+"PerdUEaut": {"zona": "D287:D293","tipo": "numero","attivo": true
 },
-"DB_th75": {"zona": "H411:H730","tipo": "percentuale","attivo": true
+"MappaDM": {"zona": "E287:E293","tipo": "intero","attivo": true
 },
-"DB_th100": {"zona": "I411:I730","tipo": "percentuale","attivo": true
+"ElencoTensioni": {"zona": "B287:B293","tipo": "testo","attivo": false
 },
-"DB_min": {"zona": "J411:J730","tipo": "percentuale","attivo": true
+"PerdDMimm": {"zona": "C297:C301","tipo": "numero","attivo": true
 },
-"DB_eurkwe": {"zona": "K411:K730","tipo": "numero","attivo": true
+"PerdDMaut": {"zona": "D297:D301","tipo": "numero","attivo": true
 },
-"DB_manut": {"zona": "L411:L730","tipo": "numero","attivo": true
+"K_da": {"zona": "C305:C309","tipo": "numero","attivo": true
 },
-"DB_orerev": {"zona": "M411:M730","tipo": "numero","attivo": true
+"K_a": {"zona": "D305:D309","tipo": "numero","attivo": true
 },
-"DB_marca": {"zona": "N411:N730","tipo": "testo","attivo": true
+"K_val": {"zona": "E305:E309","tipo": "numero","attivo": true
 },
-"DB_tec": {"zona": "O411:O730","tipo": "testo","attivo": true
+"DomDa": {"zona": "C313:C316","tipo": "numero","attivo": true
 },
-"DB_fonte": {"zona": "P411:P730","tipo": "testo","attivo": true
+"DomA": {"zona": "D313:D316","tipo": "numero","attivo": true
 },
-"CoefOreRosso": {"cella": "C733","tipo": "numero","attivo": false
+"DomAliq": {"zona": "E313:E316","tipo": "numero","attivo": true
 },
-"CoefOreVerde": {"cella": "C734","tipo": "numero","attivo": false
+"RegimiTab": {"zona": "C322:AL341","tipo": "elenco","attivo": true
 },
-"SogliaSm3KWe": {"cella": "C735","tipo": "numero","attivo": false
+"ElencoRegimi": {"zona": "B322:B341","tipo": "testo","attivo": false
 },
-"MesiMinimi": {"cella": "C736","tipo": "intero","attivo": false
+"ElencoCategorie": {"zona": "C347:C361","tipo": "testo","attivo": true
 },
-"QuotaEstivaMin": {"cella": "C737","tipo": "percentuale","attivo": false
+"Prof_termico": {"zona": "C365:AU388","tipo": "numero","attivo": true
 },
-"ZoccoloMinKW": {"cella": "C738","tipo": "numero","attivo": false
+"Prof_frigo": {"zona": "C392:AU415","tipo": "numero","attivo": true
 },
-"QuotaImmMax": {"cella": "C739","tipo": "percentuale","attivo": false
+"Prof_elettrico": {"zona": "C419:AU442","tipo": "numero","attivo": true
 },
-"PodComuni": {"cella": "C740","tipo": "si_no","attivo": false
+"ElencoModelli": {"zona": "B448:B767","tipo": "testo","attivo": true
 },
-"SoloRiscaldamento": {"cella": "C741","tipo": "si_no","attivo": false
+"DB_kWe": {"zona": "C448:C767","tipo": "numero","attivo": true
 },
-"IndiceTermMin": {"cella": "C742","tipo": "numero","attivo": false
+"DB_el50": {"zona": "D448:D767","tipo": "percentuale","attivo": true
 },
-"IndiceTermMax": {"cella": "C743","tipo": "numero","attivo": false
+"DB_el75": {"zona": "E448:E767","tipo": "percentuale","attivo": true
 },
-"QuotaDissMax": {"cella": "C744","tipo": "percentuale","attivo": false
+"DB_el100": {"zona": "F448:F767","tipo": "percentuale","attivo": true
 },
-"EtaElSistema": {"cella": "C745","tipo": "percentuale","attivo": false
+"DB_th50": {"zona": "G448:G767","tipo": "percentuale","attivo": true
 },
-"NumUnita": {"cella": "C746","tipo": "intero","attivo": false
+"DB_th75": {"zona": "H448:H767","tipo": "percentuale","attivo": true
 },
-"SpazioTecnico": {"cella": "C747","tipo": "numero","attivo": false
+"DB_th100": {"zona": "I448:I767","tipo": "percentuale","attivo": true
 },
-"CostoSpazio": {"cella": "C748","tipo": "numero","attivo": false
+"DB_min": {"zona": "J448:J767","tipo": "percentuale","attivo": true
 },
-"EtaAlternatore": {"cella": "C749","tipo": "percentuale","attivo": false
+"DB_eurkwe": {"zona": "K448:K767","tipo": "numero","attivo": true
 },
-"PotAsse": {"cella": "C750","tipo": "numero","attivo": false
+"DB_manut": {"zona": "L448:L767","tipo": "numero","attivo": true
 },
-"QuotaHT": {"cella": "C751","tipo": "percentuale","attivo": false
+"DB_orerev": {"zona": "M448:M767","tipo": "numero","attivo": true
 },
-"QuotaFumi": {"cella": "C752","tipo": "percentuale","attivo": false
+"DB_marca": {"zona": "N448:N767","tipo": "testo","attivo": true
 },
-"QuotaLT": {"cella": "C753","tipo": "percentuale","attivo": false
+"DB_tec": {"zona": "O448:O767","tipo": "testo","attivo": true
 },
-"TempMandata": {"cella": "C754","tipo": "numero","attivo": false
+"DB_fonte": {"zona": "P448:P767","tipo": "testo","attivo": true
 },
-"TempRitorno": {"cella": "C755","tipo": "numero","attivo": false
+"UsaRendReali": {"cella": "C770","tipo": "si_no","attivo": true
 },
-"RitornoLimite": {"cella": "C756","tipo": "numero","attivo": false
+"FattRealeEl": {"cella": "C771","tipo": "percentuale","attivo": true
 },
-"InterSplit": {"cella": "C757","tipo": "elenco","attivo": false
+"FattRealeTh": {"cella": "C772","tipo": "percentuale","attivo": true
 },
-"PerdReteTerm": {"cella": "C758","tipo": "percentuale","attivo": false
+"UsaMonostadio": {"cella": "C773","tipo": "si_no","attivo": true
 },
-"StrategiaAcc": {"cella": "C759","tipo": "elenco","attivo": false
+"QuotaIntercooler": {"cella": "C774","tipo": "percentuale","attivo": true
 },
-"PotAusiliari": {"cella": "C760","tipo": "numero","attivo": false
+"TempMandata": {"cella": "C775","tipo": "numero","attivo": true
 },
-"TorreEl": {"cella": "C761","tipo": "numero","attivo": false
+"UsaCaldaieCHP": {"cella": "C776","tipo": "si_no","attivo": true
 },
-"TorreAcqua": {"cella": "C762","tipo": "numero","attivo": false
+"EtaCaldaieCHP": {"cella": "C777","tipo": "percentuale","attivo": true
 },
-"PrezzoAcqua": {"cella": "C763","tipo": "numero","attivo": false
+"CoefOreRosso": {"cella": "C780","tipo": "numero","attivo": true
 },
-"ManutAss": {"cella": "C764","tipo": "numero","attivo": false
+"CoefOreVerde": {"cella": "C781","tipo": "numero","attivo": true
 },
-"TempMinAss": {"cella": "C765","tipo": "numero","attivo": false
+"SogliaSm3KWe": {"cella": "C782","tipo": "numero","attivo": true
 },
-"CaricoMinAss": {"cella": "C766","tipo": "percentuale","attivo": false
+"MesiMinimi": {"cella": "C783","tipo": "intero","attivo": true
 },
-"PrioritaAss": {"cella": "C767","tipo": "elenco","attivo": false
+"QuotaEstivaMin": {"cella": "C784","tipo": "percentuale","attivo": true
 },
-"CostoOfficina": {"cella": "C768","tipo": "numero","attivo": false
+"ZoccoloMinKW": {"cella": "C785","tipo": "numero","attivo": true
 },
-"CostoPresidio": {"cella": "C769","tipo": "numero","attivo": false
+"QuotaImmMax": {"cella": "C786","tipo": "percentuale","attivo": true
 },
-"InvConnessione": {"cella": "C770","tipo": "numero","attivo": false
+"PodComuni": {"cella": "C787","tipo": "si_no","attivo": true
 },
-"InvPratiche": {"cella": "C771","tipo": "numero","attivo": false
+"SoloRiscaldamento": {"cella": "C788","tipo": "si_no","attivo": true
 },
-"InvMisuratori": {"cella": "C772","tipo": "numero","attivo": false
+"IndiceTermMin": {"cella": "C789","tipo": "numero","attivo": true
 },
-"CostoRiserva": {"cella": "C773","tipo": "numero","attivo": false
+"IndiceTermMax": {"cella": "C790","tipo": "numero","attivo": true
 },
-"DispCHP": {"cella": "C774","tipo": "percentuale","attivo": false
+"QuotaDissMax": {"cella": "C791","tipo": "percentuale","attivo": true
 },
-"AnnoStop": {"cella": "C775","tipo": "intero","attivo": false
+"EtaElSistema": {"cella": "C792","tipo": "percentuale","attivo": true
 },
-"OreFatte": {"cella": "C776","tipo": "numero","attivo": false
+"DispBase": {"cella": "C793","tipo": "percentuale","attivo": true
 },
-"AnniTEEres": {"cella": "C777","tipo": "intero","attivo": false
+"DispCHP": {"cella": "C794","tipo": "percentuale","attivo": true
 },
-"OreStack": {"cella": "C778","tipo": "numero","attivo": false
+"AnnoStop": {"cella": "C795","tipo": "intero","attivo": true
 },
-"OreManut": {"cella": "C779","tipo": "numero","attivo": false
+"SensEl": {"cella": "C796","tipo": "percentuale","attivo": true
 },
-"LimImmissione": {"cella": "C780","tipo": "numero","attivo": false
+"SensGas": {"cella": "C797","tipo": "percentuale","attivo": true
 },
-"SensEl": {"cella": "C781","tipo": "percentuale","attivo": false
+"Regione": {"cella": "C798","tipo": "testo","attivo": true
 },
-"SensGas": {"cella": "C782","tipo": "percentuale","attivo": false
+"TipoIntervento": {"cella": "C799","tipo": "elenco","attivo": true
 },
-"CatFiscale": {"cella": "C783","tipo": "elenco","attivo": false
+"DataTitolo": {"cella": "C800","tipo": "data","attivo": true
 },
-"ProduttoreTerzo": {"cella": "C784","tipo": "elenco","attivo": false
+"NumUnita": {"cella": "C803","tipo": "intero","attivo": true
 },
-"RitornoMax": {"cella": "C785","tipo": "numero","attivo": false
+"SpazioTecnico": {"cella": "C804","tipo": "numero","attivo": true
 },
-"PrezzoCO2": {"cella": "C786","tipo": "numero","attivo": false
+"CostoSpazio": {"cella": "C805","tipo": "numero","attivo": true
 },
-"AnnoCO2": {"cella": "C787","tipo": "intero","attivo": false
+"StrategiaAcc": {"cella": "C806","tipo": "elenco","attivo": true
 },
-"PrezzoCalore": {"cella": "C788","tipo": "numero","attivo": false
+"PrioritaAss": {"cella": "C807","tipo": "elenco","attivo": true
 },
-"QuotaDetrazione": {"cella": "C789","tipo": "percentuale","attivo": false
+"OreFatte": {"cella": "C808","tipo": "numero","attivo": true
 },
-"FinQuota": {"cella": "C790","tipo": "percentuale","attivo": false
+"AnniTEEres": {"cella": "C809","tipo": "intero","attivo": true
 },
-"FinTasso": {"cella": "C791","tipo": "percentuale","attivo": false
+"GasGiorno": {"zona": "C838:C1203","tipo": "serie","attivo": true
 },
-"FinAnni": {"cella": "C792","tipo": "intero","attivo": false
+"GradiGiorno": {"zona": "D838:D1203","tipo": "serie","attivo": true
 },
-"EtaCaldaieCHP": {"cella": "C793","tipo": "percentuale","attivo": false
+"PrezzoGasGiorno": {"zona": "E838:E1203","tipo": "serie","attivo": true
 },
-"FattRealeTh": {"cella": "C794","tipo": "numero","attivo": false
+"ElMis": {"zona": "C1209:C9992","tipo": "serie","attivo": true
 },
-"FattRealeEl": {"cella": "C795","tipo": "numero","attivo": false
+"ReattivaMis": {"zona": "D1209:D9992","tipo": "serie","attivo": true
 },
-"Regione": {"cella": "C796","tipo": "testo","attivo": false
+"GasOrarioMis": {"zona": "E1209:E9992","tipo": "serie","attivo": true
 },
-"SupCoperta": {"cella": "C797","tipo": "numero","attivo": false
+"FrigoMis": {"zona": "F1209:F9992","tipo": "serie","attivo": true
 },
-"TipoIntervento": {"cella": "C798","tipo": "elenco","attivo": false
-},
-"DataTitolo": {"cella": "C799","tipo": "data","attivo": false
-},
-"QuotaReteCHP": {"cella": "C800","tipo": "percentuale","attivo": false
-},
-"GasGiorno": {"zona": "C808:C1173","tipo": "serie","attivo": true
-},
-"GradiGiorno": {"zona": "D808:D1173","tipo": "serie","attivo": true
-},
-"ElMis": {"zona": "C1177:C9960","tipo": "serie","attivo": true
-},
-"ReattivaMis": {"zona": "D1177:D9960","tipo": "serie","attivo": true
-},
-"GasOrarioMis": {"zona": "E1177:E9960","tipo": "serie","attivo": true
-},
-"FrigoMis": {"zona": "F1177:F9960","tipo": "serie","attivo": true
+"PrezzoZonaleOra": {"zona": "G1209:G9992","tipo": "serie","attivo": true
 }
 },
 "piano": {
@@ -497,9 +481,9 @@
 },
 "I5": {"motivo": "e2: ora è un risultato della simulazione oraria"
 },
-"I6": {"motivo": "link","dati": [
-"PrezzoAcqua",
-"PrezzoAcqua"]
+"I6": {"motivo": "prezzo dell'acqua: non entrava in nessun calcolo"
+},
+"J6": {"motivo": "come sopra"
 },
 "V3": {"motivo": "e13: ore medie vere della fascia"
 },
@@ -1322,26 +1306,22 @@
 },
 "X73": {"motivo": "e13"
 },
-"E23": {"motivo": "link","dati": [
-"PGcald"]
+"E23": {"motivo": "link"
 },
 "F23": {"motivo": "link","dati": [
 "PrezzoAcqF"]
 },
-"F24": {"motivo": "link","dati": [
-"PrezzoCesF"]
+"F24": {"motivo": "valore a mano o media dei dati GME, scelto in Dati"
 },
 "G23": {"motivo": "link","dati": [
 "PrezzoAcqF"]
 },
-"G24": {"motivo": "link","dati": [
-"PrezzoCesF"]
+"G24": {"motivo": "valore a mano o media dei dati GME, scelto in Dati"
 },
 "H23": {"motivo": "link","dati": [
 "PrezzoAcqF"]
 },
-"H24": {"motivo": "link","dati": [
-"PrezzoCesF"]
+"H24": {"motivo": "valore a mano o media dei dati GME, scelto in Dati"
 },
 "E24": {"motivo": "protezione da zero"
 },
@@ -1495,25 +1475,627 @@
 },
 "M48": {"motivo": "v5"
 },
-"A50": {"motivo": "segnaposto"
+"A51": {"motivo": "verifica di alto rendimento e certificati bianchi"
 },
-"C55": {"motivo": "link","dati": [
+"B51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M51": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M52": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M53": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M54": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A55": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B55": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C55": {"motivo": "verifica di alto rendimento e certificati bianchi","dati": [
+"ModelloScelto"]
+},
+"E55": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F55": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G55": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H55": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I55": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J55": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L55": {"motivo": "verifica di alto rendimento e certificati bianchi","dati": [
+"TipoRecupero"]
+},
+"M55": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M56": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M57": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M58": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A59": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B59": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C59": {"motivo": "verifica di alto rendimento e certificati bianchi","dati": [
 "Combustibile"]
 },
-"C59": {"motivo": "link","dati": [
-"Combustibile"]
+"E59": {"motivo": "verifica di alto rendimento e certificati bianchi"
 },
-"J54": {"motivo": "link","dati": [
-"TepEl"]
+"F59": {"motivo": "verifica di alto rendimento e certificati bianchi"
 },
-"J55": {"motivo": "link","dati": [
-"TepCB"]
+"G59": {"motivo": "verifica di alto rendimento e certificati bianchi"
 },
-"E61": {"motivo": "PCI di Dati in kcal"
+"H59": {"motivo": "verifica di alto rendimento e certificati bianchi"
 },
-"E65": {"motivo": "certificati verdi: non esistono più"
+"I59": {"motivo": "verifica di alto rendimento e certificati bianchi"
 },
-"E67": {"motivo": "come v4"
+"J59": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L59": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M59": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M60": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M61": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M62": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M63": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M64": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M65": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M66": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M67": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M68": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M69": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M70": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M71": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M72": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M73": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M74": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M75": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M76": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J77": {"motivo": "verifica di alto rendimento e certificati bianchi","dati": [
+"AnniTEE"]
+},
+"L77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M77": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"B78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"C78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"E78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"F78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"G78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"H78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"I78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"J78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"L78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"M78": {"motivo": "verifica di alto rendimento e certificati bianchi"
+},
+"A50": {"motivo": "verifica di alto rendimento e certificati bianchi"
 },
 "E82": {"motivo": "e14"
 },
@@ -2327,6 +2909,10 @@
 "AX": "originale",
 "AC": "originale",
 "AO": "originale",
+"CG": "nuova",
+"CH": "nuova",
+"CI": "nuova",
+"CJ": "nuova",
 "BE": "originale",
 "AV": "originale",
 "BB": "originale",
@@ -2383,150 +2969,229 @@
 "RigaMod": "AJ19",
 "PelBase": "AJ20",
 "Pel_n": "AJ21",
-"EtaEl50": "AJ22",
-"EtaEl75": "AJ23",
-"EtaEl100": "AJ24",
-"EtaTh50": "AJ25",
-"EtaTh75": "AJ26",
-"EtaTh100": "AJ27",
-"Pth_n": "AJ28",
-"comb_100": "AJ29",
-"xmin": "AJ30",
-"CostoKWe": "AJ31",
-"Manut": "AJ32",
-"OreRev": "AJ33",
-"Investimento": "AJ34",
-"Cmacchina": "AJ35",
-"el_d1": "AJ36",
-"el_c1": "AJ37",
-"el_d2": "AJ38",
-"el_c2": "AJ39",
-"th_b1": "AJ40",
-"th_a1": "AJ41",
-"th_b2": "AJ42",
-"th_a2": "AJ43",
-"q_75": "AJ44",
-"q_100": "AJ45",
-"kEl": "AJ48",
-"kR": "AJ49",
-"AccGasElEff": "AJ50",
-"AccGasThTot": "AJ51",
-"CCal": "AJ52",
-"COM": "AJ53",
-"CostoPieno": "AJ54",
-"CO2rete": "AJ55",
-"TepGas": "AJ56",
-"TotCaricoEl": "AJ59",
-"TotCaricoTh": "AJ60",
-"TotEel": "AJ61",
-"TotAuto": "AJ62",
-"TotImm": "AJ63",
-"TotPrel": "AJ64",
-"TotPth": "AJ65",
-"TotUtile": "AJ66",
-"TotDissip": "AJ67",
-"TotCaldaie": "AJ68",
-"TotFreddo": "AJ69",
-"TotComb": "AJ70",
-"TotOre": "AJ71",
-"TotAvvii": "AJ72",
-"TotGasCHP": "AJ73",
-"OreEq": "AJ74",
-"MaxCaldaie": "AJ75",
-"E_tot": "AJ78",
-"H_tot": "AJ79",
-"F_tot": "AJ80",
-"EtaGlob": "AJ81",
-"C_usato": "AJ82",
-"H_CHP": "AJ83",
-"E_CHP": "AJ84",
-"E_nonCHP": "AJ85",
-"F_nonCHP": "AJ86",
-"F_CHP": "AJ87",
-"AnnoRif": "AJ88",
-"RefE0": "AJ89",
-"CorrCl": "AJ90",
-"RefE1": "AJ91",
-"QuotaImm": "AJ92",
-"FPerdUE": "AJ93",
-"RefE": "AJ94",
-"RefH": "AJ95",
-"CHPEeta": "AJ96",
-"CHPHeta": "AJ97",
-"PES": "AJ98",
-"SogliaPES": "AJ99",
-"CAR": "AJ100",
-"CO2spec": "AJ101",
-"RigaDM": "AJ102",
-"FPerdCB": "AJ103",
-"EtaERifC": "AJ104",
-"EtaTRif": "AJ105",
-"RISP": "AJ106",
-"Kcoef": "AJ107",
-"CB": "AJ108",
-"ValoreTEE": "AJ109",
-"GasPre": "AJ112",
-"GasPost": "AJ113",
-"GasCHP": "AJ114",
-"GasCHPel": "AJ115",
-"C_ElPre": "AJ116",
-"C_AccPre": "AJ117",
-"C_GasPre": "AJ118",
-"C_Pre": "AJ119",
-"C_ElPost": "AJ120",
-"C_AccPost": "AJ121",
-"C_GasPost": "AJ122",
-"C_GasCHPm": "AJ123",
-"C_GasCHPa": "AJ124",
-"C_Man": "AJ125",
-"C_Olio": "AJ126",
-"C_Avv": "AJ127",
-"C_Vent": "AJ128",
-"R_Imm": "AJ129",
-"R_TEE": "AJ130",
-"C_Post": "AJ131",
-"Risparmio": "AJ132",
-"S_el": "AJ133",
-"S_gas": "AJ134",
-"S_om": "AJ135",
-"S_tee": "AJ136",
-"InvTot": "AJ137",
-"CostoRev": "AJ138",
-"AnniVita": "AJ139",
-"RispDomestico": "AJ140",
-"RispAltraIVA": "AJ141",
-"VAN": "AJ144",
-"VAN_2": "AJ145",
-"VAN_3": "AJ146",
-"VAN_4": "AJ147",
-"TIR": "AJ148",
-"TIR_2": "AJ149",
-"TIR_3": "AJ150",
-"TIR_4": "AJ151",
-"PBatt": "AJ152",
-"PBatt_2": "AJ153",
-"PBatt_3": "AJ154",
-"PBatt_4": "AJ155",
-"PBsempl": "AJ156",
-"InvSuRisp": "AJ157",
-"LCOE": "AJ158",
-"ValoreElMedio": "AJ159",
-"SparkSpread": "AJ160",
-"ElVent": "AJ163",
-"CredImm": "AJ164",
-"TepPre": "AJ165",
-"TepPost": "AJ166",
-"TepRisparmiati": "AJ167",
-"CO2Pre": "AJ168",
-"CO2Post": "AJ169",
-"CO2Risparmiata": "AJ170",
-"CO2A": "AJ171",
-"CO2B": "AJ172",
-"CO2conMedio": "AJ173",
-"CO2conTermo": "AJ174",
-"CO2conGas": "AJ175",
-"CO2pareggio": "AJ176",
-"TensMTBT": "AJ179",
+"Correzioni": "AJ22",
+"FattEl": "AJ23",
+"FattTh": "AJ24",
+"QuotaRec": "AJ25",
+"EtaCaldAcc": "AJ26",
+"EtaEl50": "AJ27",
+"EtaEl75": "AJ28",
+"EtaEl100": "AJ29",
+"EtaTh50": "AJ30",
+"EtaTh75": "AJ31",
+"EtaTh100": "AJ32",
+"Pth_n": "AJ33",
+"comb_100": "AJ34",
+"xmin": "AJ35",
+"CostoKWe": "AJ36",
+"Manut": "AJ37",
+"OreRev": "AJ38",
+"Investimento": "AJ39",
+"Cmacchina": "AJ40",
+"el_d1": "AJ41",
+"el_c1": "AJ42",
+"el_d2": "AJ43",
+"el_c2": "AJ44",
+"th_b1": "AJ45",
+"th_a1": "AJ46",
+"th_b2": "AJ47",
+"th_a2": "AJ48",
+"q_75": "AJ49",
+"q_100": "AJ50",
+"kEl": "AJ53",
+"kR": "AJ54",
+"AccGasElEff": "AJ55",
+"AccGasThTot": "AJ56",
+"CCal": "AJ57",
+"COM": "AJ58",
+"cGasPieno": "AJ59",
+"ScontoGas": "AJ60",
+"CO2rete": "AJ61",
+"TepGas": "AJ62",
+"TotCaricoEl": "AJ65",
+"TotCaricoTh": "AJ66",
+"TotEel": "AJ67",
+"TotAuto": "AJ68",
+"TotImm": "AJ69",
+"TotPrel": "AJ70",
+"TotPth": "AJ71",
+"TotUtile": "AJ72",
+"TotDissip": "AJ73",
+"TotCaldaie": "AJ74",
+"TotCaldOn": "AJ75",
+"TotFreddo": "AJ76",
+"TotComb": "AJ77",
+"TotOre": "AJ78",
+"TotAvvii": "AJ79",
+"TotGasCHP": "AJ80",
+"OreEq": "AJ81",
+"MaxCaldaie": "AJ82",
+"E_tot": "AJ85",
+"H_tot": "AJ86",
+"F_tot": "AJ87",
+"EtaGlob": "AJ88",
+"C_usato": "AJ89",
+"H_CHP": "AJ90",
+"E_CHP": "AJ91",
+"E_nonCHP": "AJ92",
+"F_nonCHP": "AJ93",
+"F_CHP": "AJ94",
+"AnnoRif": "AJ95",
+"RefE0": "AJ96",
+"CorrCl": "AJ97",
+"RefE1": "AJ98",
+"QuotaImm": "AJ99",
+"FPerdUE": "AJ100",
+"RefE": "AJ101",
+"RefH": "AJ102",
+"CHPEeta": "AJ103",
+"CHPHeta": "AJ104",
+"PES": "AJ105",
+"SogliaPES": "AJ106",
+"CAR": "AJ107",
+"CO2spec": "AJ108",
+"RigaDM": "AJ109",
+"FPerdCB": "AJ110",
+"EtaERifC": "AJ111",
+"EtaTRif": "AJ112",
+"RISP": "AJ113",
+"Kcoef": "AJ114",
+"CB": "AJ115",
+"ValoreTEE": "AJ116",
+"GasPre": "AJ119",
+"GasPost": "AJ120",
+"GasCHP": "AJ121",
+"GasCHPel": "AJ122",
+"C_ElPre": "AJ123",
+"C_AccPre": "AJ124",
+"C_GasPre": "AJ125",
+"C_Pre": "AJ126",
+"C_ElPost": "AJ127",
+"C_AccPost": "AJ128",
+"C_GasPost": "AJ129",
+"C_GasCHPm": "AJ130",
+"C_GasCHPa": "AJ131",
+"C_Man": "AJ132",
+"C_Olio": "AJ133",
+"C_Avv": "AJ134",
+"C_Vent": "AJ135",
+"C_Adem": "AJ136",
+"CO2anno": "AJ137",
+"C_CO2": "AJ138",
+"R_Imm": "AJ139",
+"R_TEE": "AJ140",
+"C_Post": "AJ141",
+"Risparmio": "AJ142",
+"S_el": "AJ143",
+"S_gas": "AJ144",
+"S_om": "AJ145",
+"S_tee": "AJ146",
+"InvAggiunto": "AJ147",
+"InvTot": "AJ148",
+"CostoRev": "AJ149",
+"DetrAnno": "AJ150",
+"Prestito": "AJ151",
+"Rata": "AJ152",
+"AnniVita": "AJ153",
+"RispDomestico": "AJ154",
+"RispAltraIVA": "AJ155",
+"VAN": "AJ158",
+"VAN_2": "AJ159",
+"VAN_3": "AJ160",
+"VAN_4": "AJ161",
+"TIR": "AJ162",
+"TIR_2": "AJ163",
+"TIR_3": "AJ164",
+"TIR_4": "AJ165",
+"PBatt": "AJ166",
+"PBatt_2": "AJ167",
+"PBatt_3": "AJ168",
+"PBatt_4": "AJ169",
+"PBsempl": "AJ170",
+"InvSuRisp": "AJ171",
+"LCOE": "AJ172",
+"ValoreElMedio": "AJ173",
+"SparkSpread": "AJ174",
+"ElVent": "AJ177",
+"CredImm": "AJ178",
+"TepPre": "AJ179",
+"TepPost": "AJ180",
+"TepRisparmiati": "AJ181",
+"CO2Pre": "AJ182",
+"CO2Post": "AJ183",
+"CO2Risparmiata": "AJ184",
+"CO2A": "AJ185",
+"CO2B": "AJ186",
+"CO2conMedio": "AJ187",
+"CO2conTermo": "AJ188",
+"CO2conGas": "AJ189",
+"CO2pareggio": "AJ190",
+"TensMTBT": "AJ193",
 "flussi": "AL76:BH106"
+},
+"analisi": {
+"AvvisiGravi": "B43",
+"AvvisiMinori": "C43",
+"OreEq_targa": "C50",
+"OreEq_prud": "D50",
+"TotEel_targa": "C51",
+"TotEel_prud": "D51",
+"TotUtile_targa": "C52",
+"TotUtile_prud": "D52",
+"TotDissip_targa": "C53",
+"TotDissip_prud": "D53",
+"TotGasCHP_targa": "C54",
+"TotGasCHP_prud": "D54",
+"GasPost_targa": "C55",
+"GasPost_prud": "D55",
+"EtaGlob_targa": "C56",
+"EtaGlob_prud": "D56",
+"PES_targa": "C57",
+"PES_prud": "D57",
+"CAR_targa": "C58",
+"CAR_prud": "D58",
+"CB_targa": "C59",
+"CB_prud": "D59",
+"Risparmio_targa": "C60",
+"Risparmio_prud": "D60",
+"VAN_targa": "C61",
+"VAN_prud": "D61",
+"TIR_targa": "C62",
+"TIR_prud": "D62",
+"PBsempl_targa": "C63",
+"PBsempl_prud": "D63",
+"PBatt_targa": "C64",
+"PBatt_prud": "D64",
+"CO2Risparmiata_targa": "C65",
+"CO2Risparmiata_prud": "D65",
+"TepRisparmiati_targa": "C66",
+"TepRisparmiati_prud": "D66",
+"MIRR_base": "B73",
+"IndiceProfitto": "B74",
+"BeneficiCosti": "B75",
+"RenditaAnnua": "B76",
+"ROI_base": "B77",
+"TIRprima": "B78",
+"LLCR_base": "B79",
+"ForbiceRisparmio": "D114",
+"ForbiceVAN": "E114",
+"PesataImm": "G186",
+"VAel": "H244",
+"VAgas": "I244",
+"FermoRisp_0": "D120",
+"FermoVAN_0": "E120",
+"FermoPB_0": "F120",
+"FermoRisp_1": "D121",
+"FermoVAN_1": "E121",
+"FermoPB_1": "F121",
+"FermoRisp_2": "D122",
+"FermoVAN_2": "E122",
+"FermoPB_2": "F122",
+"FermoRisp_3": "D123",
+"FermoVAN_3": "E123",
+"FermoPB_3": "F123",
+"FermoRisp_4": "D124",
+"FermoVAN_4": "E124",
+"FermoPB_4": "F124"
 }
 }

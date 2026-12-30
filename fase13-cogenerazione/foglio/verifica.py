@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""verifica.py – controlli del foglio piano_CHP.xlsx.
+"""verifica.py – controlli del foglio CHP_autoconsumo.xlsx.
 
   python3 verifica.py FOGLIO.xlsx [--v4 v4.xlsx] [--simula cartella_di_simula.py] [--esito esito.json] [--json OUT]
 
@@ -157,6 +157,7 @@ def fedelta(path, v4=None):
         for a, x in f["celle"].items():
             c = w[a]
             if "t" in x:
+                if nome == "Piano" and a in K.riquadro_car(): continue          # riquadro A50:M78: ha testi suoi
                 et += 1
                 if c.value == x["t"]: ok += 1
                 else: div.append((a, x["t"], c.value))
@@ -164,7 +165,7 @@ def fedelta(path, v4=None):
                 fo += 1
                 col_oraria = nome == "Piano" and re.match(r"(Y|Z|A[A-Z]|B[A-E])4$", a)     # dichiarate in ORARIE e GIORNI
                 if a not in mod and not col_oraria and c.value != x["f"].replace("$8763", "$8787"): fbad += 1
-            if nome == "Piano" and a not in ("N1", "O1", "P1", "Q1", "N2", "O2", "P2", "Q2", "M42", "N42", "A14") and not re.match(r"A(1\d|2[01])$", a) and c.number_format != d["stili"][x["s"]]["n"]: fm += 1
+            if nome == "Piano" and a not in ("N1", "O1", "P1", "Q1", "N2", "O2", "P2", "Q2", "M42", "N42", "A14", *K.riquadro_car()) and not re.match(r"A(1\d|2[01])$", a) and c.number_format != d["stili"][x["s"]]["n"]: fm += 1
         larg = [i for m, M, l, h in f["colonne"] for i in range(m, min(M, 57) + 1) if abs(w.column_dimensions[_L(i)].width - l) > 0.01 or bool(w.column_dimensions[_L(i)].hidden) != bool(h)]
         un = set(f["unioni"]) - {str(m) for m in w.merged_cells.ranges}
         ris[nome] = dict(etichette=et, uguali=ok, cambiate=[(a, p, str(n)[:60]) for a, p, n in div], formule_originali=fo, formule_non_dichiarate_diverse=fbad, formati_diversi=fm, larghezze_diverse=larg, unioni_mancanti=sorted(un))
@@ -190,14 +191,14 @@ def cicli(path):
     """Ordina le celle per dipendenza (Kahn). Gli intervalli lunghi si trattano per colonna oraria, riga per riga quando la formula cita la stessa riga o la precedente."""
     from openpyxl.utils import column_index_from_string as NC
     wb = load_workbook(path); nomi = {k: v.attr_text for k, v in wb.defined_names.items()}
-    pat = re.compile(r"(?:(Piano|Dati|auto)!)?\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?(?![A-Za-z_(])|([A-Za-z_][A-Za-z0-9_]*)")
+    pat = re.compile(r"(?:(Piano|Dati|auto|Analisi)!)?\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?(?![A-Za-z_(])|([A-Za-z_][A-Za-z0-9_]*)")
     form = {}
     for w in wb.worksheets:
         for row in w.iter_rows():
             for c in row:
                 if c.data_type == "f": form[(w.title, c.row, c.column)] = c.value
     # nodo: cella; per ridurre: le celle in righe orarie sopra la 10 e sotto la 8780 bastano (formule uguali lungo la colonna)
-    def tieni(k): return not (k[0] == "Piano" and k[2] >= 25 and 12 < k[1] < 8785)
+    def tieni(k): return not (k[0] == "Piano" and k[2] >= 25 and 12 < k[1] < 8785) and not (k[0] == "Analisi" and 1012 < k[1] < 9785)
     form = {k: f for k, f in form.items() if tieni(k)}
     per_foglio = {}
     for (s, r, c) in form: per_foglio.setdefault((s, c), []).append(r)
@@ -253,6 +254,7 @@ def main():
     out["fedelta"] = fedelta(a.foglio, a.v4); print("FEDELTÀ", json.dumps(out["fedelta"], ensure_ascii=False))
     if not a.senza_cicli: out["cicli"] = cicli(a.foglio); print("CICLI", out["cicli"])
     F = Foglio(a.foglio)
+    if F.wb["Piano"]["BT10"].value is None: print("BILANCI: il file pubblicato non ha i valori delle colonne orarie di appoggio; provarli con tests/test_foglio.py"); return
     out["bilanci"] = bilanci(F); print("BILANCI", {k: f"{v:.1e}" for k, v in out["bilanci"].items()})
     if a.simula:
         sys.path.insert(0, a.simula); import simula
