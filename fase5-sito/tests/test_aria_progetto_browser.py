@@ -104,12 +104,15 @@ def test_comandi_e_motivi(base, browser):
     # clima secco, freddo che non serve, latente impossibile: sempre un motivo, mai «0 kW»
     scrivi(pg, "oa_modo", "percento"), scrivi(pg, "est_t", 33), scrivi(pg, "est_ur", 20)
     assert "raffreddamento sensibile" in pg.locator("#progetto-esito").inner_text() and cifra(pg, "post") == "nessuno"
-    scrivi(pg, "est_t", 14)
+    scrivi(pg, "est_t", 38), scrivi(pg, "est_ur", 95)
+    assert "irreale" in pg.locator("#progetto-irreale").inner_text()
+    scrivi(pg, "est_ur", 20), scrivi(pg, "est_t", 14)
     assert cifra(pg, "frigo") == "non serve" and "Non serve freddo" in pg.locator("#progetto-esito").inner_text()
     scrivi(pg, "est_ql", 60)
     assert cifra(pg, "frigo") == "—" and pg.locator("#progetto-esito .messaggio.errore").count() == 1 and pg.locator("#progetto-schema-no").is_visible()
     pg.click("#progetto-ripristina"), pg.click("#progetto-partenza")
     pg.wait_for_timeout(300)
+    assert pg.locator("#progetto-irreale").inner_text() == ""
     # aria primaria con i radianti: avviso se resta latente
     scrivi(pg, "modo", "primaria"), scrivi(pg, "terminale", "radiante"), scrivi(pg, "prim_latente", 50)
     assert "non possono togliere umidità" in pg.locator("#progetto-esito").inner_text()

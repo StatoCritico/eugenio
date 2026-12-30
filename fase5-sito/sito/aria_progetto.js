@@ -133,6 +133,13 @@
   $("progetto-partenza").addEventListener("click", () => { stato.campi = {}; cambiato(); });
   function cambiato() { salva(); clearTimeout(attesa); attesa = setTimeout(calcola, 120); }
 
+  // condizione scritta a mano che nelle ore vere del comune non c'è
+  function irreale(k) {
+    const a = k === "estate" ? "est" : "inv", CA = window.EUGENIO_CLIMA_ARIA, I = ingressi();
+    if (!CA || !CA.avvisoPlausibile || !serie() || (stato.campi[`${a}_t`] === undefined && stato.campi[`${a}_ur`] === undefined)) return "";
+    return CA.avvisoPlausibile(serie(), I[`${a}_t`], I[`${a}_ur`]);
+  }
+
   // ------------------------------------------------------------------ calcolo
   function calcola() {
     const p = pressione(); aggiornaClima(p);
@@ -140,6 +147,7 @@
     uiCampi.forEach((u) => { u.mostra(); u.riga.hidden = !U.serve(u.c, I); });
     $("progetto-ripristina").hidden = !DAL_CLIMA.some((k) => stato.campi[k] !== undefined);
     $("progetto-clima-nota").textContent = clima ? `Valori in corsivo: dalla serie di ${S.stato().comune || "questo comune"}. Puoi scriverne altri.` : "Senza un comune valgono dei valori di partenza generici. Scegli il comune per avere quelli del posto.";
+    $("progetto-irreale").replaceChildren(...["estate", "inverno"].map((k) => [k, irreale(k)]).filter((x) => x[1]).map(([k, t]) => messaggio(["attenzione", t], NOMI[k])));
     try { R = U.calcola(ingressi(), { p, giornate }); } catch (e) { console.error(e); R = null; }
     mostra();
     if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
@@ -378,7 +386,7 @@
   function documento(diagramma) {
     const Po = R.portata, e = R.estate, i = R.inverno, c = S.stato().comune, tab = ([intestazioni, righe, titolo]) => ({ tipo: "tabella", titolo, intestazioni: intestazioni.map((x) => x || " "), righe: righe.map((r) => r.celle || r) });
     const NG = { luogo: "Luogo e clima", ambiente: "Ambiente e carichi", impianto: "Impianto", esterna: "Aria esterna", portata: "Portata", trattamento: "Trattamento", acqua: "Acqua delle batterie" };
-    const kw = (s, v, zero) => (!s.possibile ? "non calcolabile" : v > 0.005 ? `${n(v, 2)} kW` : zero), avv = ["estate", "inverno"].flatMap((k) => avvisi(k).map((m) => `${NOMI[k]}: ${m[1]}`)).concat(Po.avvisi.map((x) => U.testo(x, R)[1]));
+    const kw = (s, v, zero) => (!s.possibile ? "non calcolabile" : v > 0.005 ? `${n(v, 2)} kW` : zero), avv = ["estate", "inverno"].flatMap((k) => avvisi(k).map((m) => `${NOMI[k]}: ${m[1]}`)).concat(Po.avvisi.map((x) => U.testo(x, R)[1]), ["estate", "inverno"].filter(irreale).map((k) => `${NOMI[k]}: ${irreale(k)}`));
     const img = (k) => (R[k].possibile ? [{ tipo: "immagine", formato: "svg", dati: base64(svgStampa(k)), didascalia: `Schema della macchina, ${NOMI[k].toLowerCase()}: mandata sotto, ripresa sopra`, larghezza_cm: 17 }] : [{ tipo: "paragrafo", testo: `${NOMI[k]}: la macchina non arriva alle condizioni richieste.` }]);
     const usati = Object.keys(NG).map((g) => ({ tipo: "chiave_valore", titolo: NG[g], voci: CAMPI.filter((x) => x.gruppo === g && U.serve(x, R.ingressi) && !(x.tipo === "testo" && !R.ingressi[x.nome])).map((x) => ({ chiave: x.etichetta, valore: valoreTesto(x), unita: x.tipo === "numero" && !fin(R.ingressi[x.nome]) ? null : x.unita || null })) }));
     const lv = L.valori(), s = serie();
