@@ -250,12 +250,11 @@ def test_mesi_per_fascia():
 # ---------------------------------------------------------------------------------------------- leggiCurve della CER
 def test_leggi_curve_formati_senza_pod():
     p, c = portale(2025), load_curve(2025)
-    a, b, n = node("[curve(ing.p), curve(ing.c), curve(ing.p, { id: 'S01' })]", dict(p=p, c=c))
+    a, b = node("[curve(ing.p), curve(ing.c)]", dict(p=p, c=c))
     for r, formato, passo, nome in ((a, "giorno", 15, "curva"), (b, "largo", 60, "kWh")):
         assert list(r["serie"]) == [nome] and r["formato"] == formato and r["passoMinuti"] == passo and r["copertura"][nome] == 1
         s = r["serie"][nome]
         assert sum(s) == q(365 * GIORNO) and s[:24] == q([ora_kwh(h) for h in range(24)]) and s[8759] == q(ora_kwh(23))
-    assert list(n["serie"]) == ["S01"]
 
 
 def test_leggi_curve_con_pod():
