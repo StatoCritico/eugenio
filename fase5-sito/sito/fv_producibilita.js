@@ -25,7 +25,7 @@
     const v = String($("albedo-fv").value).trim().split(/[\s;]+/).map(E.numero).filter((x) => x !== null && x >= 0 && x <= 0.95);
     return v.length === 12 ? v : v.length === 1 ? v[0] : null;
   }
-  const opzioni = () => ({ perdite: perdite(), gamma: num("gamma", -0.37, -1, 0) / 100, noct: num("noct", 45, 30, 70), albedo: albedo() ?? 0.2, ore: true });
+  const opzioni = () => ({ perdite: perdite(), gamma: num("gamma", -0.29, -1, 0) / 100, noct: num("noct", 43, 30, 70), albedo: albedo() ?? 0.2, ore: true });
   function mostraPerdite() { $("perdite-totali").textContent = pct(100 * perdite()); }
 
   // ------------------------------------------------------------------ aree
@@ -176,10 +176,10 @@
   function temperature() {
     const t = F.r && !F.r.clima.sintetico ? F.r.clima.t.filter((x) => x !== null) : [];
     const caldo = t.length ? t.reduce((a, b) => Math.max(a, b)) : null, freddo = t.length ? t.reduce((a, b) => Math.min(a, b)) - 5 : null;
-    return { tmin: n("t-minima") ?? freddo, tcalda: caldo === null ? null : caldo + 1000 * (num("noct", 45, 30, 70) - 20) / 800 };
+    return { tmin: n("t-minima") ?? freddo, tcalda: caldo === null ? null : caldo + 1000 * (num("noct", 43, 30, 70) - 20) / 800 };
   }
   function stringhe() {
-    const v = { voc: n("voc"), vmp: n("vmp"), beta: n("beta-voc"), gamma: num("gamma", -0.37, -1, 0), serie: n("serie"), vdc: n("vdc-max"), min: n("mppt-min"), max: n("mppt-max"), ...temperature() }, box = $("tabella-stringhe");
+    const v = { voc: n("voc"), vmp: n("vmp"), beta: n("beta-voc"), gamma: num("gamma", -0.29, -1, 0), serie: n("serie"), vdc: n("vdc-max"), min: n("mppt-min"), max: n("mppt-max"), ...temperature() }, box = $("tabella-stringhe");
     F.stringa = null; box.replaceChildren();
     const nomi = { voc: "Voc", vmp: "Vmp", beta: "coefficiente di Voc", serie: "moduli in serie", vdc: "tensione massima", min: "tensione di lavoro minima", max: "tensione di lavoro massima" };
     const mancano = Object.keys(nomi).filter((k) => v[k] === null);
@@ -266,7 +266,7 @@
   // media sulla potenza, così il totale è lo stesso
   function moduloMedio() {
     const a = F.r.aree, k = somma(a.map((x) => x.kwp)), ad = somma(a.filter((x) => x.montaggio === "aderente").map((x) => x.kwp));
-    return { gamma: num("gamma", -0.37, -1, 0), noct: Math.round(100 * (num("noct", 45, 30, 70) + (k ? motore().NOCT_ADERENTE * ad / k : 0))) / 100 };
+    return { gamma: num("gamma", -0.29, -1, 0), noct: Math.round(100 * (num("noct", 43, 30, 70) + (k ? motore().NOCT_ADERENTE * ad / k : 0))) / 100 };
   }
   // stesso passaggio nell'indirizzo, che vale anche riaperto più tardi; potenza e posizione solo se l'area è una
   function indirizzoAutoconsumo(p) {
@@ -333,7 +333,7 @@
     calcolaFv() { if (!attiva()) return undefined; calcola(); return true; },
     perditePvgis: () => (attiva() ? Math.round(1000 * perdite()) / 10 : undefined),
     // PVGIS ha coefficienti diversi per i moduli recenti (γ ≥ −0,32 %/°C), come il motore di EuGEnio
-    tecnologiaPvgis: () => (attiva() && num("gamma", -0.37, -1, 0) >= -0.32 ? "crystSi2025" : undefined),
+    tecnologiaPvgis: () => (attiva() && num("gamma", -0.29, -1, 0) >= -0.32 ? "crystSi2025" : undefined),
     svuota() { if (!attiva()) return; F.r = null; mostra(); A.messaggio("messaggio-fv", ""); $("tabella-misure").replaceChildren(); $("grafico-misure").replaceChildren(); A.messaggio("messaggio-misure", ""); stringhe(); cavo(); },
     scelto() {
       if (!attiva()) return;

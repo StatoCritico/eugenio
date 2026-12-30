@@ -1,4 +1,4 @@
-# Fase 20 – Formule di «Calcolo FV in autoconsumo» (versione 3, 26/12/2026)
+# Fase 20 – Formule di «Calcolo FV in autoconsumo» (versione 4, 30/12/2026)
 
 Definizione **unica**: la seguono alla lettera `fv_motore.js` e `fv_autoconsumo_calcolo.js` (pagina), `fv/` (gemello Python) e il
 foglio Excel. Se una formula cambia, cambia prima qui.
@@ -114,7 +114,8 @@ con −0,37 %/°C e NOCT 45 (moduli precedenti) si ritrova PVGIS «crystSi» a m
 
 ## A6. Perdite di sistema e inverter
 ```
-Pac  = [potenza_ac] ;  vuoto → kWp totali/[dc_ac]
+Prif = [potenza_ac] ;  vuoto → kWp totali/[dc_ac]                      inverter di riferimento, quello scritto
+Pac  = Prif ;  con [scelta_inverter] = ottimizzata: il Pac′ con il VAN più alto tra i rapporti [dc_ac_confronto] (§ F, a parità il primo)
 Ks   = min(1; (1 − [perdite]/100)/([rendimento_inverter]/100))     il rendimento dell'inverter è già dentro il 14 %: si toglie qui e si rimette sotto
 Pin  = Ks·Σk Pdc_k ;  x = 100·Pin·[rendimento_inverter]/100/Pac       carico %
 rel(x) = [curva_inverter] interpolata in modo lineare; sotto il primo punto vale il primo, sopra l'ultimo l'ultimo  (la curva di partenza ha media 100 con i pesi europei)
@@ -140,9 +141,12 @@ kg = 1 nei giorni lunedì-venerdì non festivi; altrimenti (valori indicativi no
 | sabato non festivo | 1 | 1 | 1 | 1 | 1 | 0,4 | 0,9 | 0,3 | 0,3 | 0,5 | 1 |
 | domenica e festivi | 1 | 1 | 1 | 0,4 | 1 | 0,3 | 0,85 | 0,3 | 0,3 | 0,3 | 1 |
 
-kc = `[consumo_base_chiusura]`/100 nei mesi segnati (= 1) in `[mesi_chiusi]`, altrimenti 1. **Le chiusure contano solo con `[modo_consumi]` = annuo**: le bollette e la curva le contengono già.
+kc = `[consumo_base_chiusura]`/100 nei mesi segnati (= 1) in `[mesi_chiusi]`, altrimenti 1. **Le chiusure contano solo con il consumo annuo**: le bollette e la curva le contengono già.
 
 ## B2. Consumo di base Cb(h)
+`[modo_consumi]` = **automatico** (valore di partenza): la **curva** se ha almeno un'ora scritta; altrimenti **mensili_fasce** se c'è almeno una bolletta; altrimenti **annuo**. Bollette e
+consumo annuo si dividono nelle ore con il profilo del tipo di edificio (§ B1). Le altre scelte forzano la fonte. **Uno zero nella curva è un consumo nullo misurato** (per esempio un
+cogeneratore che copre tutto); solo la cella vuota è un'ora mancante.
 - **annuo**: Cb = `[consumo_annuo]`·w(h)/Σw. Vuoto → errore, niente consumi.
 - **mensili_fasce**: Cb = B(m,f)·w(h)/Σw nelle ore di quel mese e fascia; B = `[consumi_f1]`…`[consumi_f3]`. Cella vuota → media delle celle presenti della stessa fascia,
   in kWh per ora fisica, per le ore fisiche del mese (con avviso). Fascia tutta vuota → errore.
@@ -270,7 +274,7 @@ Pn = ΣP·fp ;  An = ΣAd·fp + ΣAs·fb ;  In = pos(ΣI·fp + Σcar·(fp − fb
 ## E2. Investimento
 ```
 Cfv = kWp·costo_kwp + [n_impianti]·[costo_fisso] + [costo_connessione] + [costo_quadri] + [costo_sicurezza_tetto] + [costo_strutture] + [costo_amianto]
-      + [costo_copertura_m2]·kWp·1000/[potenza_modulo]·[lato_lungo]·[lato_corto]/1000000 + [costo_diverter] (se diverter ≠ no) − [costo_evitato_tetto]
+      + [costo_copertura_m2]·kWp·1000/[potenza_modulo]·[lato_lungo]·[lato_corto]/1000000 + [costo_diverter] (se diverter ≠ no) − [costo_evitato_tetto] + [costo_inverter]·(Pac − Prif)
 Cbat = [capacita]·costo_batteria
 Lordo = Cfv·ivaI + Cbat·ivaBt        ivaI con [iva_impianto], ivaBt con [iva_batteria]
 I0 = Lordo·(1 − [contributo]/100)
@@ -309,6 +313,13 @@ TIR   = tasso nominale che annulla Σ F(n)/(1+x)^n, in %; **nullo se F(0) ≥ 0 
 PBT   = **ultimo** n in cui il cumulato U passa da negativo a ≥ 0: n − 1 + (−U(n−1))/F(n) ; nullo se U(vita) < 0 ; 0 se U non è mai negativo. PBT attualizzato uguale sui flussi scontati
 LCOE  = [I0 + Σ (Cost + Sost − Fine)/(1+rn)^n]/Σ Pn/(1+rn)^n                                  €/kWh
 DSCR(n) = Fo(n)/Rata(n), minimo e medio negli anni del debito
+TIRM  = (Σ pos(F(n))·(1+rn)^(vita−n) / Σ pos(−F(n))/(1+rn)^n)^(1/vita) − 1, n = 0…vita          TIR modificato (MIRR): guadagni reinvestiti al tasso di sconto; nullo senza entrate o senza uscite
+IP    = VAN/I0                                                                              indice di profitto
+B/C   = Σ (Risp + Vend + Inc + Val + Detr + Altro)/(1+rn)^n / [I0 + Σ (Cost + Sost − Fine)/(1+rn)^n]       prima di imposte e debito
+REA   = VAN·r/(1 − (1+r)^(−vita)), r = [tasso_sconto]/100 (r = 0 → VAN/vita)                    rendita annua equivalente, € di oggi all'anno
+ROI   = 100·Σ F(n)/I0                                                                       somma dei flussi, senza sconto
+TIRP  = TIR della serie −I0, Fo(1), … Fo(vita)                                              prima del debito
+LLCR  = Σ_{n ≤ Nd} Fo(n)/(1+i)^n / De                                                       solo con il debito
 ```
 In uscita `ricavi_1` = Vend(1) + Inc(1) + Val(1), `costi_1` = Cost(1), `tir_reale` = (1 + TIR)/(1 + infl) − 1.
 
@@ -330,9 +341,11 @@ nuova e demolizione: 1/50 dal 2017, 1/65 dal 2014, 1/80 dal 31/05/2012, 0 prima.
 **Ambiente** (anno 1): co2_evitata (t) = (A·`[co2_rete]` + I·`[co2_immessa]`)/10⁶; tep = P·`[tep]`/1000; ep_nren, ep_tot (MWh) = P·`[fp_nren|fp_tot]`/1000; co2_netta (t) = (R·`[co2_rete]` − I·`[co2_immessa]`)/10⁶;
 co2_alternativa (t) = P·`[co2_alternativo]`/10⁶; ritorno_energetico (anni) = `[energia_incorporata]`/(resa·`[fp_nren]`); co2_vita (t) = Σn co2(n) − `[co2_incorporata]`·kWp/1000, con co2(n) su An e In.
 
-**Confronti** (foglio «Analisi»; approssimazioni volute, uguali in pagina e foglio). Pu, Pinv, C sono quelli del caso base (C = dopo i carichi spostati, **senza** scaldacqua); un caso «solo FV» non ha scaldacqua né batteria.
-- **Taglie** `[taglie]` (% della potenza, k = %/100), **solo FV**: P′ = k·P; D′ = min(P′; C); I′ = min(P′ − D′; limite); R′ = C − D′. Costi e soglie con kWp·k e Pac·k.
-- **DC/AC** `[dc_ac_confronto]`, solo FV: Pac′ = kWp/rapporto; P′ = min(Pu; Pac′)·(P/Pinv) (P/Pinv = 1 se Pinv = 0); tagliata = Σ pos(Pu − Pac′); Cfv′ = Cfv + `[costo_inverter]`·(Pac′ − Pac).
+**Confronti** (foglio «Analisi»; approssimazioni volute, uguali in pagina e foglio). Pinv, P, C sono quelli del caso base (C = dopo i carichi spostati, **senza** scaldacqua); un caso «solo FV» non ha scaldacqua né batteria.
+- **Taglie** `[taglie]` (% della potenza, k = %/100), **solo FV**: P′ = k·P; D′ = min(P′; C); I′ = min(P′ − D′; limite); R′ = C − D′. Costi e soglie con kWp·k, Pac·k e Prif·k.
+- **DC/AC** `[dc_ac_confronto]`, solo FV: parte dall'inverter di riferimento, così la scelta automatica non dipende da se stessa. Pur = Pu calcolata con Prif; Pac′ = kWp/rapporto; i = min(Pur; Pac′);
+  P′ = (i − (kc/Pac)·i²)·(1 − `[perdita_distacchi]`/100 se i > 0,7·Pac′); C = Cq (**prima** dei carichi spostati, che dipendono dall'inverter scelto); tagliata = Σ pos(Pur − Pac′);
+  Cfv′ = Cfv di riferimento + `[costo_inverter]`·(Pac′ − Prif). Con l'inverter scelto la produzione del caso base si ricalcola con il suo carico: può scostarsi di qualche millesimo dalla riga della tabella.
 - **Capacità** `[capacita_confronto]` (kWh per kWp): § C2 e C3 rifatti con B′ = valore·kWp e Pb′ = 0,5·B′ (`[potenza_batteria]` vale solo per la capacità scelta), scaldacqua compreso. Valore marginale = differenza di risparmio + vendita dell'anno 1 per kWh aggiunto.
 - **Batteria da sola**: flussi del caso base meno flussi dello stesso caso con B = 0. VAN, TIR, PBT della differenza.
   Capacità suggerita = min(mediana delle eccedenze giornaliere ΣS1; mediana dei prelievi ΣN nelle ore con P = 0 dello stesso giorno)/η, calcolata senza batteria.

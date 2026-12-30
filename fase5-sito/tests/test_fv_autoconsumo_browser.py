@@ -254,6 +254,25 @@ def test_la_curva_e_i_consumi_non_escono_dal_browser(apri, tmp_path):
     assert not pg.errori, pg.errori
 
 
+def test_consumi_automatici_inverter_ottimizzato_e_indicatori(apri):
+    """30/12/2026: senza curva valgono le bollette (o il totale annuo), con la curva sempre la curva; gli zeri restano zeri; l'inverter
+    scelto è quello con il VAN più alto; tabella degli indicatori con il MIRR."""
+    pg = apri("?istat=099014&scheda=valori&valori=potenza_kwp*120*scelta_inverter*ottimizzata*prezzo_f1*0.21*prezzo_zonale*80*profilo_f*ospedale")
+    pg.wait_for_function("document.documentElement.dataset.fvPronto > 1", timeout=30000)
+    righe = "data_ora;kWh\n" + "\n".join(f"2025-{m:02d}-{g:02d} {h:02d}:00;{0 if h < 6 else 90}" for m, n in enumerate([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], 1) for g in range(1, n + 1) for h in range(24))
+    pg.set_input_files("#file-curva_consumi", {"name": "curva.csv", "mimeType": "text/csv", "buffer": righe.encode()})
+    pg.wait_for_function("document.querySelector('#lato-numeri').textContent.includes('per ripagarsi')", timeout=20000)
+    pg.click("[role=tab] >> text=Grafici e risultati")
+    pg.wait_for_selector("[data-blocco=g-dc-ac-van]", timeout=20000)
+    cifre = pg.inner_text("[data-blocco=cifre]")
+    assert "inverter scelto dal calcolo" in cifre and "su 591 MWh" in cifre.replace("\u00a0", " ")                      # 18 ore × 365 × 90 kWh: gli zeri non si stimano
+    tab = pg.inner_text("[data-blocco=t-indicatori]")
+    assert all(x in tab for x in ("TIR modificato (MIRR)", "Indice di profitto", "Rapporto benefici/costi", "Rendita annua equivalente")) and "LLCR" not in tab
+    assert "inverter scelto" in pg.inner_text("[data-blocco=g-dc-ac-van]")
+    pg.click("[role=tab] >> text=Sintesi")
+    assert "curva di carico" in pg.text_content("#fv-ipotesi") and not pg.errori
+
+
 def test_collegamento_riaperto(apri):
     pg = apri(RIMINI)
     pg.wait_for_function(PRONTO)

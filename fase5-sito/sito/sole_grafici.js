@@ -388,7 +388,7 @@
   }
   // moduli che stanno su un tetto o su una facciata: superficie utile e potenza
   function potenza(t) {
-    const [w, l] = A.latiModulo(), W = numero("modulo-w", 430, 1), fascia = numero("fascia", 0.5, 0);
+    const [w, l] = A.latiModulo(), W = numero("modulo-w", 450, 1), fascia = numero("fascia", 0.5, 0);
     const utile = S.areaUtile(t.ring, fascia, [...t.buchi, ...tecniciSu(t)]) / Math.cos((t.piana ? 0 : t.inclinazione) * GRAD);
     // tetto piano: file di telai a 10° distanziate come nella pagina della producibilità
     const occ = t.piana ? Math.cos(10 * GRAD) + Math.sin(10 * GRAD) / Math.tan(22.5 * GRAD) : 1;
@@ -401,7 +401,7 @@
     if (!R) { A.messaggio("messaggio-sole", ""); return; }
     A.messaggio("messaggio-sole", `${testoMeteo(R.clima)} Sull'inclinazione migliore verso sud (${R.sud.inclinazione}°), senza ombre, arrivano ${fmt(R.sud.annuo)} kWh/m² all'anno.`
       + (R.lontano ? "" : " Orizzonte del terreno lontano non disponibile: solo gli edifici vicini."), !!R.clima.sintetico);
-    const conf = (x) => `${fmt(100 * x.annuo / R.sud.annuo)} %`, facc = numero("quota-facciata", 50, 0, 100) / 100, [w, l] = A.latiModulo(), W = numero("modulo-w", 430, 1);
+    const conf = (x) => `${fmt(100 * x.annuo / R.sud.annuo)} %`, facc = numero("quota-facciata", 0, 0, 100) / 100, [w, l] = A.latiModulo(), W = numero("modulo-w", 450, 1);
     const pot = R.tetti.map((x) => potenza(x.t)), somma = (v) => v.reduce((a, b) => a + b, 0), At = somma(R.tetti.map((x) => x.area));
     tabella($("tabella-tetti"), [["Tetto"], ["m²", 1, 1], ["kWh/m² anno", 1], ["Ombre", 1], ["Rispetto al sud", 1], ["m² utili", 1], ["kWp", 1]],
       [...R.tetti.map((x, k) => ({ celle: [conNota(x.t.nome, x.t.piana ? "" : testoPiano(x.t)), fmt(x.area), fmt(x.annuo), meno(perdita(x.annuo, x.libero)), conf(x), fmt(pot[k].utile), fmt(pot[k].kwp, 1)] })),
@@ -409,7 +409,8 @@
     const kf = R.facciate.map((x) => Math.floor(x.area * facc / (w * l)) * W / 1000);
     if (R.facciate.length) tabella($("tabella-facciate"), [["Facciate"], ["m² esposti", 1, 1], ["kWh/m² anno", 1], ["Ombre", 1], ["Rispetto al sud", 1], ["Cielo visibile", 1], ["m² utili", 1, 1], ["kWp", 1]],
       [...R.facciate.map((x, k) => ({ celle: [x.s, fmt(x.area), fmt(x.annuo), meno(perdita(x.annuo, x.libero)), conf(x), `${fmt(100 * x.cielo)} %`, fmt(x.area * facc), fmt(kf[k], 1)] }))], { titolo: "Sole sulle facciate" });
-    else $("tabella-facciate").replaceChildren(h("p", "aiuto", "Nessuna facciata esposta: le pareti sono tutte in comune."));
+    $("nota-facciate").textContent = R.facciate.length && !facc ? "La quota utile delle facciate è 0 %: niente moduli sulle facciate. Per metterli cambiala nel passo 3, «Modulo e superfici»." : "";
+    if (!R.facciate.length) $("tabella-facciate").replaceChildren(h("p", "aiuto", "Nessuna facciata esposta: le pareti sono tutte in comune."));
     I.potenza = { tetti: pot, facciate: kf };
     // oltre 45° dal sud: avviso, non divieto; le falde verso nord si dicono a parte
     const scarto = (x) => Math.abs(((x.t.orientamento - 180 + 540) % 360) - 180), dette = (l) => l.map((x) => `${x.t.nome} (${conf(x)} del massimo)`).join(", ");

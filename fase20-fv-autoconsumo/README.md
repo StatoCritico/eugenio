@@ -9,7 +9,7 @@
 
 ## Perdite allineate a PVGIS
 Il «14 %» sono le sole perdite di sistema. Riflessione del vetro (Martin e Ruiz), spettro (+0,9 %), poco sole (k1 e k2 di PVGIS) e temperatura si calcolano ora per ora.
-Lo stesso motore serve pagine 3D, CER e autoconsumo; la fase 18, che lavora sui giorni, usa il coefficiente equivalente 0,965.
+Lo stesso motore serve pagine 3D, CER e autoconsumo; la fase 18, che lavora sui giorni, usa il coefficiente equivalente 0,98 (0,965 con i moduli di prima).
 
 | Verifica (clima EuGEnio 2024 e 2025) | Prima | Ora |
 |---|---|---|
@@ -20,9 +20,15 @@ Lo stesso motore serve pagine 3D, CER e autoconsumo; la fase 18, che lavora sui 
 - Contro la stessa catena montata con pvlib, su 8 piani: irradianza entro lo 0,1 % a parità di soglia sul sole basso, energia da −0,6 a −1,2 % (sempre per difetto).
 - Rapporto energia/irradiazione 0,777–0,780 a 30° sud; nella risposta di PVGIS usata nelle prove della fase 4 è 0,782.
 - PVGIS dal vivo era fermo (23/12/2026 – 03/01/2027): **da rifare** su alcuni comuni.
-- Moduli: con coefficiente ≥ −0,32 %/°C valgono i coefficienti PVGIS «crystSi2025», sotto quelli «crystSi». Un modulo recente (−0,29 e NOCT 43, predefinito
-  dell'autoconsumo) rende circa il 3 % in più di quello generico delle pagine 3D e della CER (−0,37 e 45): stesso motore, modulo diverso.
+- Moduli: con coefficiente ≥ −0,32 %/°C valgono i coefficienti PVGIS «crystSi2025», sotto quelli «crystSi». Dal 30/12/2026 tutto il sito parte dal
+  **modulo medio di oggi** (TOPCon: −0,29 %/°C, NOCT 43, 450 W, 1.762 × 1.134 mm): rende circa il 3 % in più di quello generico di prima (−0,37 e 45). La tabella qui sopra è con quello di prima.
 - Spettro: media dei rapporti PVGIS pubblicati per siti italiani a piano fisso (Sicilia +0,58 %, Salento +0,86 e +0,89, Molise +0,87, Milano +1,04, Abruzzo +1,22).
+
+## Scelte del 30/12/2026
+- **Consumi**: con «automatico» la curva se c'è, altrimenti le bollette divise nelle ore con il profilo del tipo di edificio, altrimenti il consumo annuo. Gli zeri della curva sono zeri veri.
+- **Tasso di sconto** reale di partenza 6 %.
+- **Inverter**: a mano oppure «ottimizzata», cioè il rapporto con il VAN più alto tra quelli del gruppo 10 (calcolo senza batteria).
+- **Indicatori** in più: TIR modificato (MIRR), indice di profitto, benefici/costi, rendita annua equivalente, ROI, TIR prima del debito, LLCR (`FORMULE.md`, E6).
 
 ## Limiti dichiarati
 Passo di un'ora: i picchi brevi non si vedono, quindi taglio dell'inverter e autoconsumo sono un po' ottimistici. Diretta a zero con il sole sotto 5°. Sabato e festivi dei profili,

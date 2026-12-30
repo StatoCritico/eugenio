@@ -141,7 +141,7 @@ def potenza_dc(eff, poa, ta, gamma, noct):
     return np.where(g > 0, pos(g * pos(1 + k1 * ln + k2 * ln ** 2) * (1 + gamma / 100 * (ta + poa * (noct - 20) / 800 - 25))), 0.0)
 
 
-def produzione(v: dict, cal: Calendario, ghi, dhi, t) -> dict:
+def produzione(v: dict, cal: Calendario, ghi, dhi, t, pac=None) -> dict:
     """`v`: valori completi (id di campi.json). Serie nel riferimento `riferimento_orario_meteo`, NaN = vuoto."""
     h = np.arange(ORE)
     riga = (h - {"civile": 0 * h, "solare": cal.ol, "utc": 1 + cal.ol}[v["riferimento_orario_meteo"]]) % ORE
@@ -165,7 +165,7 @@ def produzione(v: dict, cal: Calendario, ghi, dhi, t) -> dict:
         dc += e; poa_tot += p * poa
         per_campo.append((p, poa.sum() / 1000, e.sum()))
     eta = v["rendimento_inverter"] / 100
-    pac = v["potenza_ac"] or kwp / v["dc_ac"]
+    pac = pac or v["potenza_ac"] or kwp / v["dc_ac"]
     pin = min(1, (1 - v["perdite"] / 100) / eta) * dc
     x = 100 * pin * eta / pac
     xs, ys = ([y for y in r if y is not None] for r in v["curva_inverter"])
@@ -174,4 +174,4 @@ def produzione(v: dict, cal: Calendario, ghi, dhi, t) -> dict:
     L, S = v["cavo_lunghezza"] or 0, v["cavo_sezione"] or 0
     kc = 0.0 if not (L > 0 and S > 0) else (2 * 0.0225 * L * pac * 1000 / (S * 230 ** 2) if v["fornitura"] == "monofase" else 0.0225 * L * pac * 1000 / (S * 400 ** 2))
     p = (pinv - kc * pinv ** 2 / pac) * np.where(pinv > 0.7 * pac, 1 - v["perdita_distacchi"] / 100, 1)
-    return {"P": p, "Pu": pu, "Pinv": pinv, "Tinv": pu - pinv, "pac": pac, "kwp": kwp, "ta": ta, "poa": poa_tot / kwp, "campi": per_campo, "dc": dc}
+    return {"P": p, "Pu": pu, "Pinv": pinv, "Tinv": pu - pinv, "pac": pac, "kwp": kwp, "ta": ta, "poa": poa_tot / kwp, "campi": per_campo, "dc": dc, "k0": kc / pac}

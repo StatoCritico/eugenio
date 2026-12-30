@@ -21,7 +21,7 @@
   const POCO_SOLE = { recenti: [-0.006756, -0.016444], precedenti: [-0.017237, -0.040465] };
   // PVGIS dà alla posa aderente coefficienti di Faiman più caldi (20/3,2 invece di 26,9/6,2): a 800 W/m² e 1 m/s sono 10 °C
   const NOCT_ADERENTE = 10;
-  const PREDEFINITI = { perdite: 0.14, gamma: -0.0037, noct: 45, albedo: 0.2, modello: "perez" };
+  const PREDEFINITI = { perdite: 0.14, gamma: -0.0029, noct: 43, albedo: 0.2, modello: "perez" };
 
   // ------------------------------------------------------------------ sole (algoritmo NOAA)
   // data: Date (UTC); restituisce azimut (gradi da nord, orario) e altezza sull'orizzonte (gradi, con rifrazione)
@@ -272,7 +272,7 @@
   //   bifaccialita, trasposizione, fornitura, cavo_lunghezza, cavo_sezione, perdita_distacchi, riferimento, ora_legale, festivo_4_ottobre, festivi,
   //   temperatura_mensile[12], escursione_mensile[12] }
   function produzione({ lat, lon, anno = 2025, meteo, campi, impianto = {} }) {
-    const I = { gamma: -0.37, noct: 45, perdite: 14, dc_ac: 1.2, potenza_ac: null, rendimento_inverter: 98.4, soglia_avvio: 0.5, curva_inverter: CURVA_INVERTER, albedo: 0.2,
+    const I = { gamma: -0.29, noct: 43, perdite: 14, dc_ac: 1.2, potenza_ac: null, rendimento_inverter: 98.4, soglia_avvio: 0.5, curva_inverter: CURVA_INVERTER, albedo: 0.2,
       bifaccialita: 0, trasposizione: "perez", fornitura: "trifase", cavo_lunghezza: 0, cavo_sezione: null, perdita_distacchi: 0, riferimento: "utc", ora_legale: true,
       festivo_4_ottobre: null, festivi: FESTIVI, temperatura_mensile: null, escursione_mensile: null,
       ...Object.fromEntries(Object.entries(impianto).filter(([, v]) => v !== undefined && v !== null)) };

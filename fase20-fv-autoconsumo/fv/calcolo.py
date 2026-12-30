@@ -48,6 +48,16 @@ def anni_tra(a, b):
 
 
 # ---------------------------------------------------------------------------------------------- B. consumi
+def modo_consumi(v, serie):
+    """Automatico: la curva se c'è, altrimenti le bollette, altrimenti il consumo annuo."""
+    if v["modo_consumi"] != "automatico":
+        return v["modo_consumi"]
+    x = serie.get("curva_consumi")
+    if x is not None and not np.isnan(np.asarray(x, float)).all():
+        return "curva"
+    return "mensili_fasce" if any(y is not None for f in (1, 2, 3) for y in v[f"consumi_f{f}"]) else "annuo"
+
+
 def consumi(v, cal, serie):
     j = PROFILI.index(v["profilo_f"])
     prof = np.array([r[j] or 0 for r in v["profili_orari"]], float)
@@ -88,13 +98,14 @@ def consumi(v, cal, serie):
 
 
 def carichi(v, cal, p, serie):
+    """→ consumi, consumi prima degli spostamenti, origine."""
     c, orig = consumi(v, cal, serie)
     c = c * v["fattore_consumi"]
     if v["pdc_fabbisogno"] > 0:
         inverno = (cal.mese <= 3) | (cal.mese >= 9)
         u = cal.fisiche * np.where(inverno, pos(v["pdc_t_base"] - p["ta"]), 0) / np.maximum(0.3, 1 + v["pdc_cop_pendenza"] / 100 * (p["ta"] - 7))
         c = c + v["pdc_fabbisogno"] / v["pdc_scop"] * u / u.sum()
-    s = v["quota_spostabile"] / 100
+    cq, s = c, v["quota_spostabile"] / 100
     if s > 0:
         P, C = p["P"].reshape(365, 24), c.reshape(365, 24)
         buio = P == 0
@@ -103,7 +114,7 @@ def carichi(v, cal, p, serie):
         S = e.sum(1, keepdims=True)
         X = np.minimum(U, S)
         c = np.where(buio, C * (1 - s * X / np.where(U > 0, U, 1)), C + e * X / np.where(S > 0, S, 1)).ravel()
-    return c, orig
+    return c, cq, orig
 
 
 # ---------------------------------------------------------------------------------------------- C. bilancio
@@ -307,12 +318,17 @@ def economia(v, e, cicli, kwp, pac, B, extra=0.0, tasso=None, crescita=None, ter
     d = (1 + rn) ** np.arange(vita + 1.0)
     att = F / d
     t = tir(list(F))
-    return {"investimento": I0, "flussi": F, "van": att.sum(), "tir": t, "tir_reale": None if t is None else 100 * ((1 + t / 100) / (1 + infl) - 1), "pbt": rientro(F), "pbt_attualizzato": rientro(att),
+    van, D, N = att.sum(), (1 + rn) ** (vita - np.arange(vita + 1.0)), np.arange(1, vita + 1)
+    ben, cos = ((risp + vend + inc + val + detr + altro) / d[1:]).sum(), I0 + ((cost + sost - fine) / d[1:]).sum()
+    su, giu = (F[F > 0] * D[F > 0]).sum(), -(F[F < 0] / d[F < 0]).sum()
+    altri = {"tir_progetto": tir([-I0, *fo]), "tirm": 100 * ((su / giu) ** (1 / vita) - 1) if su > 0 and giu > 0 else None, "indice_profitto": van / I0 if I0 > 0 else None, "benefici_costi": ben / cos if cos > 0 else None,
+             "rendita_annua": van * r / (1 - (1 + r) ** -vita) if r > 0 else van / vita, "roi": 100 * F.sum() / I0 if I0 > 0 else None, "llcr": (fo * (N <= nd) / (1 + i) ** N).sum() / de if de > 0 else None}
+    return {"investimento": I0, "flussi": F, "van": van, "tir": t, **altri, "tir_reale": None if t is None else 100 * ((1 + t / 100) / (1 + infl) - 1), "pbt": rientro(F), "pbt_attualizzato": rientro(att),
             "lcoe": (I0 + ((cost + sost - fine) / d[1:]).sum()) / (Pn / d[1:]).sum(), "risparmio_1": risp[0], "ricavi_1": vend[0] + inc[0] + val[0], "costi_1": cost[0] + affitto[0], "rn": rn,
             "dscr_minimo": float((fo[rata > 0] / rata[rata > 0]).min()) if de > 0 else None, "co2_vita": ((An * v["co2_rete"] + In * v["co2_immessa"]) / 1e6).sum(), "cbat": cbat, "ck": ck}
 
 
-def terzo_investitore(v, e, cicli, kwp, pac, B):
+def terzo_investitore(v, e, cicli, kwp, pac, B, extra=0.0):
     A = (e["Ad"] + e["As"]).reshape(12, 3).sum(0)
     p = np.array([v[f"prezzo_f{f}"] for f in (1, 2, 3)], float)
     q = min(1, v["ppa_quota_max"] / 100 * e["C"] / e["A"])
@@ -321,52 +337,65 @@ def terzo_investitore(v, e, cicli, kwp, pac, B):
     for j, sc in enumerate(("ppa_sconto", "ppa_sconto_2", "ppa_sconto_3")):
         s = p * (1 - v[sc] / 100)
         pp = (np.full(3, v["ppa_prezzo"]) if v["ppa_modo"] == "prezzo" else s) if j == 0 else np.array([s[f] if v["ppa_prezzi_ipotesi"][f][j - 1] is None else v["ppa_prezzi_ipotesi"][f][j - 1] for f in range(3)])
-        r = economia(v, e, cicli, kwp, pac, B, terzo=q * A @ pp)
+        r = economia(v, e, cicli, kwp, pac, B, extra, terzo=q * A @ pp)
         out.append({"risparmio_cliente_1": q * A @ (p - pp) * iv, "van": r["van"], "tir": r["tir"], "pbt": r["pbt"]})
     return out
 
 
 # ---------------------------------------------------------------------------------------------- tutto insieme
+def confronto_inverter(v, cal, rif, Cq, membri):
+    """Rapporti DC/AC, solo fotovoltaico, consumi prima degli spostamenti; parte dall'inverter di riferimento."""
+    out = []
+    for q in (x for x in v["dc_ac_confronto"] if x is not None):
+        pa = rif["kwp"] / q
+        inv = np.minimum(rif["Pu"], pa)
+        P = (inv - rif["k0"] * inv ** 2) * np.where(inv > 0.7 * pa, 1 - v["perdita_distacchi"] / 100, 1)
+        bb = bilancio(v, cal, P, rif["Pu"] - inv, inv, pa, Cq, scaldacqua=False, membri=membri)
+        ee = economia(v, bb["e"], 0, rif["kwp"], pa, 0, extra=v["costo_inverter"] * (pa - rif["pac"]))
+        out.append({"dc_ac": q, "potenza_ac": pa, "produzione": bb["e"]["P"], "autoconsumo": bb["e"]["A"], "immissione": bb["e"]["I"], "van": ee["van"], "pbt": ee["pbt"], "da_batteria": 0.0, "tagliata": (rif["Pu"] - inv).sum()})
+    return out
+
+
 def calcola(valori: dict, serie: dict, confronti: bool = True) -> dict:
     v = completi(valori)
     cal = Calendario(v["anno"], v["ora_legale"] == "si", [f for f in v["festivi"] if f], None if v["festivo_4_ottobre"] is None else v["festivo_4_ottobre"] == "si")
-    p = produzione(v, cal, serie["irradianza"], serie.get("irradianza_diffusa"), serie.get("temperatura"))
-    C, orig = carichi(v, cal, p, serie)
+    v["modo_consumi"], mem = modo_consumi(v, serie), serie.get("curva_membri")
+    p = rif = produzione(v, cal, serie["irradianza"], serie.get("irradianza_diffusa"), serie.get("temperatura"))
+    C, Cq, orig = carichi(v, cal, p, serie)
+    dcac = None
+    if v["scelta_inverter"] == "ottimizzata":
+        dcac = confronto_inverter(v, cal, rif, Cq, mem)
+        p = produzione(v, cal, serie["irradianza"], serie.get("irradianza_diffusa"), serie.get("temperatura"), max(dcac, key=lambda y: y["van"])["potenza_ac"])
+        C = carichi(v, cal, p, serie)[0]
     B, kwp, pac = v["capacita"] or 0, p["kwp"], p["pac"]
-    mem = serie.get("curva_membri")
+    X0 = v["costo_inverter"] * (pac - rif["pac"])
     kw = {"membri": mem}
     b = bilancio(v, cal, p["P"], p["Tinv"], p["Pinv"], pac, C, B, v["potenza_batteria"], **kw)
-    eco = economia(v, b["e"], b["cicli"], kwp, pac, B)
+    eco = economia(v, b["e"], b["cicli"], kwp, pac, B, X0)
     mesi = lambda x: np.bincount(cal.mese, x, 12)       # noqa: E731
     r = {"v": v, "cal": cal, "p": p, "b": b, "origine": orig, "economia": eco, "mesi": {n: mesi(b[k]) for n, k in (("produzione", "P"), ("consumo", "C"), ("autoconsumo", "A"), ("da_batteria", "sca"),
          ("immissione", "I"), ("prelievo", "R"), ("condivisa", "Ic"))}, "resa": b["e"]["P"] / kwp, "pr": b["e"]["P"] / sum(c[0] * c[1] for c in p["campi"]), "potenza_minima": potenza_minima(v),
-         "terzo": terzo_investitore(v, b["e"], b["cicli"], kwp, pac, B) if v["terzo"] == "si" else None}
+         "terzo": terzo_investitore(v, b["e"], b["cicli"], kwp, pac, B, X0) if v["terzo"] == "si" else None}
     r["mesi"]["tagliata"] = mesi(b["Tinv"] + b["Tlim"])
     if not confronti:
         return r
     solo = {"scaldacqua": False, "membri": mem}
     sommario = lambda bb, ee: {"produzione": bb["e"]["P"], "autoconsumo": bb["e"]["A"], "immissione": bb["e"]["I"], "van": ee["van"], "pbt": ee["pbt"], "da_batteria": bb["sca"].sum()}       # noqa: E731
-    r["taglie"], r["dc_ac"], r["capacita"] = [], [], []
+    r["taglie"], r["dc_ac"], r["capacita"] = [], dcac or confronto_inverter(v, cal, rif, Cq, mem), []
     for t in (x for x in v["taglie"] if x is not None):
         k = t / 100
         bb = bilancio(v, cal, p["P"] * k, p["Tinv"] * k, p["Pinv"], pac * k, C, **solo)
-        r["taglie"].append(sommario(bb, economia(v, bb["e"], 0, kwp * k, pac * k, 0)))
-    for q in (x for x in v["dc_ac_confronto"] if x is not None):
-        pa = kwp / q
-        inv = np.minimum(p["Pu"], pa)
-        P = inv * np.where(p["Pinv"] > 0, p["P"] / np.where(p["Pinv"] > 0, p["Pinv"], 1), 1)
-        bb = bilancio(v, cal, P, p["Pu"] - inv, p["Pinv"], pa, C, **solo)
-        r["dc_ac"].append({**sommario(bb, economia(v, bb["e"], 0, kwp, pa, 0, extra=v["costo_inverter"] * (pa - pac))), "tagliata": (p["Pu"] - inv).sum()})
+        r["taglie"].append(sommario(bb, economia(v, bb["e"], 0, kwp * k, pac * k, 0, X0 * k)))
     for c in (x for x in v["capacita_confronto"] if x is not None):
         bb = bilancio(v, cal, p["P"], p["Tinv"], p["Pinv"], pac, C, c * kwp, **kw)
-        r["capacita"].append(sommario(bb, economia(v, bb["e"], bb["cicli"], kwp, pac, c * kwp)))
+        r["capacita"].append(sommario(bb, economia(v, bb["e"], bb["cicli"], kwp, pac, c * kwp, X0)))
     b0 = bilancio(v, cal, p["P"], p["Tinv"], p["Pinv"], pac, C, **kw)
     g = lambda x: np.median(x.reshape(365, 24).sum(1))       # noqa: E731
     r["suggerita"] = min(g(b0["I"] + b0["Tlim"]), g(np.where(p["P"] == 0, b0["R"], 0))) / b0["eta"]
     if B > 0:
-        d = eco["flussi"] - economia(v, b0["e"], 0, kwp, pac, 0)["flussi"]
+        d = eco["flussi"] - economia(v, b0["e"], 0, kwp, pac, 0, X0)["flussi"]
         r["batteria"] = {"van": (d / (1 + eco["rn"]) ** np.arange(len(d))).sum(), "tir": tir(list(d)), "pbt": rientro(d)}
-    f = lambda **k: economia(v, b["e"], b["cicli"], kwp, pac, B, **k)["van"]       # noqa: E731
+    f = lambda **k: economia(v, b["e"], b["cicli"], kwp, pac, B, X0, **k)["van"]       # noqa: E731
     r["sensibilita"] = [(f(**{n: 1 - d}), f(**{n: 1 + d})) for n, d in (("prezzo", .2), ("energia", .1), ("costo", .2), ("annui", .2), ("immessa", .2))]
     r["sensibilita"].append((f(tasso=v["tasso_sconto"] - 1), f(tasso=v["tasso_sconto"] + 1)))
     r["scenari"] = [f(tasso=a, crescita=c) for a, c in [(v["tasso_sconto"], v["crescita_prezzo"]), *zip(v["scenari_tasso_sconto"], v["scenari_crescita_prezzo"])]]

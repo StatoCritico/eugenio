@@ -40,7 +40,7 @@
 // affidabilità) se c'è, altrimenti il DBTR dell'Emilia-Romagna; i corpi di un archivio meno affidabile che cadono dentro
 // quelli di uno più affidabile non si usano.
 //
-// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261227a):
+// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261230a):
 //  - il punto trovato con la ricerca (cerca_luogo.js, modulo comune con Ortofoto) si **trascina** per correggerlo (l'ANNCSU
 //    è a volte impreciso) e, da zoom 15, un clic sulla mappa lo sposta lì; la scelta dell'edificio usa sempre il punto
 //    corretto (l'edificio che lo contiene, o il più vicino entro 30 m) e «Genera il 3D» parte da lì;
@@ -192,7 +192,7 @@
     let elenco = null;
     const valida = (b) => typeof b === "string" && /^\/edifici3d\/[\w-]+(\/[\w-]+)*\/$/.test(b) && !b.includes("..");
     try {
-      const r = await fetch("/edifici3d/archivi.json?v=20261227a", { cache: "no-cache" });   // mai l'elenco vecchio
+      const r = await fetch("/edifici3d/archivi.json?v=20261230a", { cache: "no-cache" });   // mai l'elenco vecchio
       if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) {
         const d = await r.json();
         elenco = d.archivi;
@@ -2289,7 +2289,7 @@
   // comune che contiene il punto (confini ISTAT del sito, dati/mappa/08.json, stesse coordinate di patrimonio.js)
   async function comuneDi(lon, lat) {
     try {
-      const m = await json("dati/mappa/08.json?v=20261227a");
+      const m = await json("dati/mappa/08.json?v=20261230a");
       const p = lonlatSvg(lon, lat);
       for (const c of m.comuni) {
         for (const parte of c.d.split("M").filter(Boolean)) {
@@ -2590,7 +2590,7 @@
   // ------------------------------------------------------------------ aree FV
   function latiModulo() {
     const v = $("modulo-lati").value.split(/[x×*]/i).map(E.numero).filter((x) => x > 0);
-    return v.length === 2 ? v : [1.13, 1.72];
+    return v.length === 2 ? v : [1.13, 1.76];
   }
   // rettangolo massimo allineato al lato più lungo del corpo, ridotto della fascia di rispetto
   // area FV su una falda misurata: rettangolo lungo le curve di livello della falda, inclinazione e orientamento della falda
@@ -2690,7 +2690,7 @@
     // (26/12/2026) moduli aderenti: si contano sulla falda inclinata, non sulla sua pianta (a 35° ce ne stanno il 22 % in più)
     const pend = a.montaggio === "telai" ? 0 : a.piano && SOLE ? SOLE.pendenza(a.piano) : Math.min(75, a.inclinazione), vera = A / Math.cos(pend * Math.PI / 180);
     const posto = Math.max(0, Math.floor(vera / (w * l * occupazione))), moduli = Number.isFinite(a.moduli) && a.moduli !== null ? Math.min(posto, a.moduli) : posto;
-    return { area: vera, pianta: A, posto, moduli, kwp: moduli * (E.numero($("modulo-w").value) || 430) / 1000 };
+    return { area: vera, pianta: A, posto, moduli, kwp: moduli * (E.numero($("modulo-w").value) || 450) / 1000 };
   }
   function tabellaFv() {
     const t = $("tabella-fv"); t.innerHTML = "";
@@ -2730,7 +2730,7 @@
   let lavoratore = null;
   function orizzonti(punti, ostacoli, lontano = null) {
     return new Promise((ok, ko) => {
-      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261227a"); } catch (e) { ko(e); return; }
+      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261230a"); } catch (e) { ko(e); return; }
       const id = Math.random();
       const f = (e) => { if (e.data.id === id) { lavoratore.removeEventListener("message", f); ok(e.data.orizzonti); } };
       lavoratore.addEventListener("message", f);
@@ -3379,7 +3379,7 @@
   async function datiDpr() {
     if (stato.dpr === null) {
       stato.dpr = false;
-      try { stato.dpr = await json("dati/dpr412.json?v=20261227a"); } catch { /* senza file: niente zona */ }
+      try { stato.dpr = await json("dati/dpr412.json?v=20261230a"); } catch { /* senza file: niente zona */ }
     }
     return stato.dpr || null;
   }

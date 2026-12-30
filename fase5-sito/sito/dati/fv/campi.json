@@ -1035,13 +1035,13 @@
     ""
    ],
    "etichette_colonne": [],
-   "predefinito": -0.37,
+   "predefinito": -0.29,
    "min": -0.6,
    "max": 0,
    "scelte": [],
-   "nota": "Metti il valore della scheda tecnica: i moduli recenti (TOPCon) arrivano a circa -0,29. -0,37 è un modulo cristallino comune, lo stesso delle altre pagine.",
-   "fonte": "valore di partenza di EuGEnio, uguale in tutto il sito",
-   "url": "",
+   "nota": "-0,29 è il modulo medio di oggi (TOPCon), lo stesso delle altre pagine. I moduli di qualche anno fa stanno tra -0,34 e -0,40: metti il valore della scheda tecnica.",
+   "fonte": "Scheda tecnica di un modulo TOPCon (Trina NEG18R.20)",
+   "url": "https://www-cdn.trinasolar.com/wwwstorage/sites/3/NEG18R.20.pdf",
    "data_fonte": "2026",
    "stato": "verificato",
    "cella": "D49",
@@ -1062,13 +1062,13 @@
     ""
    ],
    "etichette_colonne": [],
-   "predefinito": 45,
+   "predefinito": 43,
    "min": 35,
    "max": 60,
    "scelte": [],
-   "nota": "Metti il valore della scheda tecnica: i moduli recenti stanno intorno a 43.",
-   "fonte": "valore di partenza di EuGEnio, uguale in tutto il sito",
-   "url": "",
+   "nota": "43 è il modulo medio di oggi (TOPCon), lo stesso delle altre pagine. I moduli di qualche anno fa stanno intorno a 45: metti il valore della scheda tecnica.",
+   "fonte": "Scheda tecnica di un modulo TOPCon (Trina NEG18R.20)",
+   "url": "https://www-cdn.trinasolar.com/wwwstorage/sites/3/NEG18R.20.pdf",
    "data_fonte": "2026",
    "stato": "verificato",
    "cella": "D50",
@@ -1238,6 +1238,36 @@
    "celle_pv": ""
   },
   {
+   "id": "scelta_inverter",
+   "gruppo": "2 Impianto",
+   "sottogruppo": "Inverter e rete",
+   "nome": "Come scegliere la taglia dell'inverter",
+   "unita": "",
+   "tipo": "scelta",
+   "livello": "base",
+   "righe": 1,
+   "colonne": 1,
+   "etichette_righe": [
+    ""
+   ],
+   "etichette_colonne": [],
+   "predefinito": "manuale",
+   "min": null,
+   "max": null,
+   "scelte": [
+    "manuale",
+    "ottimizzata"
+   ],
+   "nota": "Ottimizzata: tra i rapporti del gruppo 10 prende quello con il guadagno (VAN) più alto, calcolato senza batteria. Il costo in più o in meno usa il prezzo dell'inverter del gruppo 6.",
+   "fonte": "scelta o dato dell'utente",
+   "url": "",
+   "data_fonte": "",
+   "stato": "verificato",
+   "cella": "D58",
+   "nome_excel": "d_scelta_inverter",
+   "celle_pv": ""
+  },
+  {
    "id": "potenza_ac",
    "gruppo": "2 Impianto",
    "sottogruppo": "Inverter e rete",
@@ -1260,7 +1290,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D58",
+   "cella": "D59",
    "nome_excel": "d_potenza_ac",
    "celle_pv": ""
   },
@@ -1287,7 +1317,7 @@
    "url": "https://cdn.shopify.com/s/files/1/0549/8073/9127/files/EN_Sheet_100KTL-M2.pdf",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D59",
+   "cella": "D60",
    "nome_excel": "d_rendimento_inverter",
    "celle_pv": "E27"
   },
@@ -1314,7 +1344,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D60",
+   "cella": "D61",
    "nome_excel": "d_soglia_avvio",
    "celle_pv": ""
   },
@@ -1341,7 +1371,7 @@
    "url": "https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/getting-started-pvgis/using-pvgis-frequently-asked-questions_en",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D61",
+   "cella": "D62",
    "nome_excel": "d_perdite",
    "celle_pv": "E29"
   },
@@ -1371,7 +1401,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D62",
+   "cella": "D63",
    "nome_excel": "d_fornitura",
    "celle_pv": ""
   },
@@ -1401,7 +1431,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D63",
+   "cella": "D64",
    "nome_excel": "d_inverter_fase",
    "celle_pv": ""
   },
@@ -1428,7 +1458,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D64",
+   "cella": "D65",
    "nome_excel": "d_limite_immissione",
    "celle_pv": ""
   },
@@ -1455,7 +1485,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D65",
+   "cella": "D66",
    "nome_excel": "d_potenza_impegnata",
    "celle_pv": ""
   },
@@ -1482,7 +1512,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D66",
+   "cella": "D67",
    "nome_excel": "d_cavo_lunghezza",
    "celle_pv": ""
   },
@@ -1509,7 +1539,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D67",
+   "cella": "D68",
    "nome_excel": "d_cavo_sezione",
    "celle_pv": ""
   },
@@ -1536,7 +1566,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D68",
+   "cella": "D69",
    "nome_excel": "d_perdita_distacchi",
    "celle_pv": ""
   },
@@ -1563,7 +1593,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D70",
+   "cella": "D71",
    "nome_excel": "d_controllo_stringhe",
    "celle_pv": ""
   },
@@ -1590,7 +1620,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D71",
+   "cella": "D72",
    "nome_excel": "d_voc",
    "celle_pv": ""
   },
@@ -1617,7 +1647,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D72",
+   "cella": "D73",
    "nome_excel": "d_vmp",
    "celle_pv": ""
   },
@@ -1644,7 +1674,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D73",
+   "cella": "D74",
    "nome_excel": "d_beta_voc",
    "celle_pv": ""
   },
@@ -1671,7 +1701,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D74",
+   "cella": "D75",
    "nome_excel": "d_moduli_in_serie",
    "celle_pv": ""
   },
@@ -1698,7 +1728,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D75",
+   "cella": "D76",
    "nome_excel": "d_vdc_max",
    "celle_pv": ""
   },
@@ -1725,7 +1755,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D76",
+   "cella": "D77",
    "nome_excel": "d_mppt_min",
    "celle_pv": ""
   },
@@ -1752,7 +1782,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D77",
+   "cella": "D78",
    "nome_excel": "d_mppt_max",
    "celle_pv": ""
   },
@@ -1786,7 +1816,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D80",
+   "cella": "D81",
    "nome_excel": "d_tipo_soggetto",
    "celle_pv": ""
   },
@@ -1794,7 +1824,7 @@
    "id": "modo_consumi",
    "gruppo": "3 Consumi",
    "sottogruppo": "Utenza",
-   "nome": "Come dai i consumi",
+   "nome": "Quali consumi usare",
    "unita": "",
    "tipo": "scelta",
    "livello": "base",
@@ -1804,20 +1834,21 @@
     ""
    ],
    "etichette_colonne": [],
-   "predefinito": "annuo",
+   "predefinito": "automatico",
    "min": null,
    "max": null,
    "scelte": [
+    "automatico",
     "annuo",
     "mensili_fasce",
     "curva"
    ],
-   "nota": "La curva di carico del distributore dà il risultato migliore.",
+   "nota": "Automatico: la curva di carico se c'è, altrimenti le bollette divise nelle ore con il profilo del tipo di edificio, altrimenti il consumo annuo.",
    "fonte": "scelta o dato dell'utente",
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D81",
+   "cella": "D82",
    "nome_excel": "d_modo_consumi",
    "celle_pv": ""
   },
@@ -1844,7 +1875,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D82",
+   "cella": "D83",
    "nome_excel": "d_consumo_annuo",
    "celle_pv": ""
   },
@@ -1883,7 +1914,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D83",
+   "cella": "D84",
    "nome_excel": "d_profilo_f",
    "celle_pv": "E7:E9"
   },
@@ -1910,7 +1941,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D84",
+   "cella": "D85",
    "nome_excel": "d_fattore_consumi",
    "celle_pv": "E5"
   },
@@ -1937,7 +1968,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D85",
+   "cella": "D86",
    "nome_excel": "d_fattore_termico",
    "celle_pv": "D5"
   },
@@ -1992,7 +2023,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D87:O87",
+   "cella": "D88:O88",
    "nome_excel": "d_consumi_f1",
    "celle_pv": "D43:D54"
   },
@@ -2047,7 +2078,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D88:O88",
+   "cella": "D89:O89",
    "nome_excel": "d_consumi_f2",
    "celle_pv": "D60:D71"
   },
@@ -2102,7 +2133,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D89:O89",
+   "cella": "D90:O90",
    "nome_excel": "d_consumi_f3",
    "celle_pv": "D77:D88"
   },
@@ -2133,7 +2164,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D91",
+   "cella": "D92",
    "nome_excel": "d_metodo_ore_mancanti",
    "celle_pv": ""
   },
@@ -2188,7 +2219,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D93:O93",
+   "cella": "D94:O94",
    "nome_excel": "d_mesi_chiusi",
    "celle_pv": ""
   },
@@ -2215,7 +2246,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D94",
+   "cella": "D95",
    "nome_excel": "d_consumo_base_chiusura",
    "celle_pv": ""
   },
@@ -2242,7 +2273,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D96",
+   "cella": "D97",
    "nome_excel": "d_quota_spostabile",
    "celle_pv": ""
   },
@@ -2269,7 +2300,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D97",
+   "cella": "D98",
    "nome_excel": "d_potenza_spostabile",
    "celle_pv": ""
   },
@@ -2296,7 +2327,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D99",
+   "cella": "D100",
    "nome_excel": "d_pdc_fabbisogno",
    "celle_pv": ""
   },
@@ -2323,7 +2354,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D100",
+   "cella": "D101",
    "nome_excel": "d_pdc_scop",
    "celle_pv": ""
   },
@@ -2350,7 +2381,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D101",
+   "cella": "D102",
    "nome_excel": "d_pdc_t_base",
    "celle_pv": ""
   },
@@ -2377,7 +2408,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D102",
+   "cella": "D103",
    "nome_excel": "d_pdc_cop_pendenza",
    "celle_pv": ""
   },
@@ -2408,7 +2439,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D104",
+   "cella": "D105",
    "nome_excel": "d_diverter",
    "celle_pv": ""
   },
@@ -2435,7 +2466,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D105",
+   "cella": "D106",
    "nome_excel": "d_acs_giorno",
    "celle_pv": ""
   },
@@ -2462,7 +2493,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D106",
+   "cella": "D107",
    "nome_excel": "d_diverter_kw",
    "celle_pv": ""
   },
@@ -2489,7 +2520,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D107",
+   "cella": "D108",
    "nome_excel": "d_diverter_cop",
    "celle_pv": ""
   },
@@ -2544,7 +2575,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D109:O109",
+   "cella": "D110:O110",
    "nome_excel": "d_produzione_misurata",
    "celle_pv": ""
   },
@@ -2599,7 +2630,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D110:O110",
+   "cella": "D111:O111",
    "nome_excel": "d_prelievo_misurato",
    "celle_pv": ""
   },
@@ -2654,7 +2685,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D111:O111",
+   "cella": "D112:O112",
    "nome_excel": "d_immissione_misurata",
    "celle_pv": ""
   },
@@ -2681,7 +2712,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D114",
+   "cella": "D115",
    "nome_excel": "d_capacita",
    "celle_pv": ""
   },
@@ -2708,7 +2739,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D115",
+   "cella": "D116",
    "nome_excel": "d_potenza_batteria",
    "celle_pv": ""
   },
@@ -2735,7 +2766,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D116",
+   "cella": "D117",
    "nome_excel": "d_rendimento_batteria",
    "celle_pv": ""
   },
@@ -2762,7 +2793,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D117",
+   "cella": "D118",
    "nome_excel": "d_soc_iniziale",
    "celle_pv": ""
   },
@@ -2789,7 +2820,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D118",
+   "cella": "D119",
    "nome_excel": "d_soc_minimo",
    "celle_pv": ""
   },
@@ -2816,7 +2847,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D119",
+   "cella": "D120",
    "nome_excel": "d_riserva_emergenza",
    "celle_pv": ""
   },
@@ -2846,7 +2877,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D120",
+   "cella": "D121",
    "nome_excel": "d_accoppiamento",
    "celle_pv": ""
   },
@@ -2876,7 +2907,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D121",
+   "cella": "D122",
    "nome_excel": "d_fasi_batteria",
    "celle_pv": ""
   },
@@ -2903,7 +2934,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D123",
+   "cella": "D124",
    "nome_excel": "d_cicli_garantiti",
    "celle_pv": ""
   },
@@ -2930,7 +2961,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D124",
+   "cella": "D125",
    "nome_excel": "d_anni_batteria",
    "celle_pv": ""
   },
@@ -2957,7 +2988,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D125",
+   "cella": "D126",
    "nome_excel": "d_degrado_batteria",
    "celle_pv": ""
   },
@@ -2984,7 +3015,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D127",
+   "cella": "D128",
    "nome_excel": "d_taglio_picchi",
    "celle_pv": ""
   },
@@ -3011,7 +3042,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D130",
+   "cella": "D131",
    "nome_excel": "d_prezzo_f1",
    "celle_pv": "D139"
   },
@@ -3038,7 +3069,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D131",
+   "cella": "D132",
    "nome_excel": "d_prezzo_f2",
    "celle_pv": "D140"
   },
@@ -3065,7 +3096,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D132",
+   "cella": "D133",
    "nome_excel": "d_prezzo_f3",
    "celle_pv": "D141"
   },
@@ -3092,7 +3123,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D133",
+   "cella": "D134",
    "nome_excel": "d_quota_fissa",
    "celle_pv": ""
   },
@@ -3119,7 +3150,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D134",
+   "cella": "D135",
    "nome_excel": "d_quota_potenza",
    "celle_pv": ""
   },
@@ -3146,7 +3177,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D135",
+   "cella": "D136",
    "nome_excel": "d_spesa_annua",
    "celle_pv": ""
   },
@@ -3173,7 +3204,7 @@
    "url": "https://ance.it/wp-content/uploads/allegati/tabella_raccordo_art_-NTU_iva.pdf",
    "data_fonte": "2026",
    "stato": "verificato",
-   "cella": "D136",
+   "cella": "D137",
    "nome_excel": "d_iva_bolletta",
    "celle_pv": "E220"
   },
@@ -3200,7 +3231,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D137",
+   "cella": "D138",
    "nome_excel": "d_iva_detraibile",
    "celle_pv": "F209"
   },
@@ -3227,7 +3258,7 @@
    "url": "https://arera.it/schede-tecniche/dettaglio/it/schedetecniche/17/276-17st",
    "data_fonte": "21/04/2017",
    "stato": "verificato",
-   "cella": "D138",
+   "cella": "D139",
    "nome_excel": "d_oneri_autoconsumo",
    "celle_pv": "E155"
   },
@@ -3254,7 +3285,7 @@
    "url": "https://www.adm.gov.it/portale/documents/20182/43975520/Aliquote+nazionali+-+aggiornamento+al+24+novembre+2026.pdf/ee607c6a-33ec-256a-8a01-fbbc721cf57e?t=1795520320898",
    "data_fonte": "24/11/2026",
    "stato": "verificato",
-   "cella": "D139",
+   "cella": "D140",
    "nome_excel": "d_accisa_autoconsumo",
    "celle_pv": ""
   },
@@ -3281,7 +3312,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D140",
+   "cella": "D141",
    "nome_excel": "d_quota_oneri_autoconsumo",
    "celle_pv": "E156"
   },
@@ -3314,7 +3345,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D142",
+   "cella": "D143",
    "nome_excel": "d_scenario",
    "celle_pv": ""
   },
@@ -3341,7 +3372,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D143",
+   "cella": "D144",
    "nome_excel": "d_prezzo_zonale",
    "celle_pv": ""
   },
@@ -3426,7 +3457,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D144:O146",
+   "cella": "D145:O147",
    "nome_excel": "d_prezzi_zonali_mf",
    "celle_pv": ""
   },
@@ -3453,7 +3484,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D147",
+   "cella": "D148",
    "nome_excel": "d_pun",
    "celle_pv": ""
   },
@@ -3480,7 +3511,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D148",
+   "cella": "D149",
    "nome_excel": "d_prezzo_mercato_f1",
    "celle_pv": "D144"
   },
@@ -3507,7 +3538,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D149",
+   "cella": "D150",
    "nome_excel": "d_prezzo_mercato_f2",
    "celle_pv": "D145"
   },
@@ -3534,7 +3565,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D150",
+   "cella": "D151",
    "nome_excel": "d_prezzo_mercato_f3",
    "celle_pv": "D146"
   },
@@ -3619,7 +3650,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D151:O153",
+   "cella": "D152:O154",
    "nome_excel": "d_pun_mf",
    "celle_pv": ""
   },
@@ -3646,7 +3677,7 @@
    "url": "https://www.arera.it/comunicati-operatore/dettaglio/aggiornamento-prezzi-minimi-garantiti-anno-2026-ai-delib-n-280-07",
    "data_fonte": "29/01/2026",
    "stato": "verificato",
-   "cella": "D155",
+   "cella": "D156",
    "nome_excel": "d_pmg",
    "celle_pv": ""
   },
@@ -3673,7 +3704,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/26/301-2026-I-efr.pdf",
    "data_fonte": "06/08/2026",
    "stato": "verificato",
-   "cella": "D156",
+   "cella": "D157",
    "nome_excel": "d_pmg_soglia",
    "celle_pv": ""
   },
@@ -3700,7 +3731,7 @@
    "url": "https://www.infobuildenergia.it/wp-content/uploads/2020/05/727.pdf",
    "data_fonte": "31/12/2014",
    "stato": "verificato",
-   "cella": "D157",
+   "cella": "D158",
    "nome_excel": "d_rid_corrispettivo",
    "celle_pv": ""
   },
@@ -3727,7 +3758,7 @@
    "url": "https://www.arera.it/fileadmin/user_upload/509-2026-R-efr-ALLEGATO_1.pdf",
    "data_fonte": "22/12/2026",
    "stato": "verificato",
-   "cella": "D159",
+   "cella": "D160",
    "nome_excel": "d_ferx_prezzo",
    "celle_pv": ""
   },
@@ -3754,7 +3785,7 @@
    "url": "https://ediltecnico.it/wp-content/uploads/2026/11/Regole-operative-DM-FERX-Definitivo-Parte-A.pdf",
    "data_fonte": "03/11/2026",
    "stato": "verificato",
-   "cella": "D160",
+   "cella": "D161",
    "nome_excel": "d_ferx_amianto",
    "celle_pv": ""
   },
@@ -3785,7 +3816,7 @@
    "url": "https://www.qualenergia.it/wp-content/uploads/2025/07/regole-operative.pdf",
    "data_fonte": "16/07/2025",
    "stato": "verificato",
-   "cella": "D162",
+   "cella": "D163",
    "nome_excel": "d_configurazione",
    "celle_pv": ""
   },
@@ -3812,7 +3843,7 @@
    "url": "https://www.qualenergia.it/wp-content/uploads/2025/07/regole-operative.pdf",
    "data_fonte": "16/07/2025",
    "stato": "da verificare",
-   "cella": "D163",
+   "cella": "D164",
    "nome_excel": "d_quota_condivisa",
    "celle_pv": ""
   },
@@ -3839,7 +3870,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D164",
+   "cella": "D165",
    "nome_excel": "d_data_esercizio",
    "celle_pv": ""
   },
@@ -3866,7 +3897,7 @@
    "url": "https://www.qualenergia.it/wp-content/uploads/2025/07/regole-operative.pdf",
    "data_fonte": "16/07/2025",
    "stato": "verificato",
-   "cella": "D165",
+   "cella": "D166",
    "nome_excel": "d_data_cer",
    "celle_pv": ""
   },
@@ -3893,7 +3924,7 @@
    "url": "https://www.qualenergia.it/wp-content/uploads/2025/07/regole-operative.pdf",
    "data_fonte": "16/07/2025",
    "stato": "verificato",
-   "cella": "D166",
+   "cella": "D167",
    "nome_excel": "d_data_adesione",
    "celle_pv": ""
   },
@@ -3920,7 +3951,7 @@
    "url": "https://www.mase.gov.it/portale/documents/d/guest/decreto-cer-pdf",
    "data_fonte": "07/12/2023",
    "stato": "verificato",
-   "cella": "D167",
+   "cella": "D168",
    "nome_excel": "d_tip_base",
    "celle_pv": ""
   },
@@ -3947,7 +3978,7 @@
    "url": "https://www.mase.gov.it/portale/documents/d/guest/decreto-cer-pdf",
    "data_fonte": "07/12/2023",
    "stato": "verificato",
-   "cella": "D168",
+   "cella": "D169",
    "nome_excel": "d_tip_tetto",
    "celle_pv": ""
   },
@@ -3974,7 +4005,7 @@
    "url": "https://www.mase.gov.it/portale/documents/d/guest/decreto-cer-pdf",
    "data_fonte": "07/12/2023",
    "stato": "verificato",
-   "cella": "D169",
+   "cella": "D170",
    "nome_excel": "d_tip_soglia",
    "celle_pv": ""
   },
@@ -4001,7 +4032,7 @@
    "url": "https://www.mase.gov.it/portale/documents/d/guest/decreto-cer-pdf",
    "data_fonte": "07/12/2023",
    "stato": "verificato",
-   "cella": "D170",
+   "cella": "D171",
    "nome_excel": "d_tip_zona",
    "celle_pv": ""
   },
@@ -4028,7 +4059,7 @@
    "url": "https://www.arera.it/area-operatori/prezzi-e-tariffe/tariffa-per-il-servizio-di-trasmissione",
    "data_fonte": "23/12/2025",
    "stato": "verificato",
-   "cella": "D171",
+   "cella": "D172",
    "nome_excel": "d_valorizzazione",
    "celle_pv": ""
   },
@@ -4055,7 +4086,7 @@
    "url": "https://www.qualenergia.it/wp-content/uploads/2025/07/regole-operative.pdf",
    "data_fonte": "16/07/2025",
    "stato": "da verificare",
-   "cella": "D172",
+   "cella": "D173",
    "nome_excel": "d_valorizzazione_gruppo",
    "celle_pv": ""
   },
@@ -4082,7 +4113,7 @@
    "url": "https://www.qualenergia.it/wp-content/uploads/2025/07/regole-operative.pdf",
    "data_fonte": "16/07/2025",
    "stato": "verificato",
-   "cella": "D173",
+   "cella": "D174",
    "nome_excel": "d_perdite_evitate",
    "celle_pv": ""
   },
@@ -4109,7 +4140,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D174",
+   "cella": "D175",
    "nome_excel": "d_quota_produttore",
    "celle_pv": ""
   },
@@ -4136,7 +4167,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D175",
+   "cella": "D176",
    "nome_excel": "d_n_consumatori",
    "celle_pv": ""
   },
@@ -4163,7 +4194,7 @@
    "url": "https://www.qualenergia.it/wp-content/uploads/2025/07/regole-operative.pdf",
    "data_fonte": "16/07/2025",
    "stato": "verificato",
-   "cella": "D176",
+   "cella": "D177",
    "nome_excel": "d_quota_enti_esenti",
    "celle_pv": ""
   },
@@ -4190,7 +4221,7 @@
    "url": "https://www.mase.gov.it/portale/documents/d/guest/decreto-cer-pdf",
    "data_fonte": "07/12/2023",
    "stato": "verificato",
-   "cella": "D177",
+   "cella": "D178",
    "nome_excel": "d_durata_tip",
    "celle_pv": ""
   },
@@ -4217,7 +4248,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/25/78-2025-R-efr.pdf",
    "data_fonte": "04/03/2025",
    "stato": "verificato",
-   "cella": "D179",
+   "cella": "D180",
    "nome_excel": "d_ssp_prima_firma",
    "celle_pv": ""
   },
@@ -4249,7 +4280,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/26/Allegato_A_-_Corrispettivi_CUsf_per_l_anno_2025.xlsx",
    "data_fonte": "16/03/2026",
    "stato": "verificato",
-   "cella": "D180",
+   "cella": "D181",
    "nome_excel": "d_ssp_utenza",
    "celle_pv": ""
   },
@@ -4276,7 +4307,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/26/Corrispettivi_CUsf_per_l_anno_2025.pdf",
    "data_fonte": "16/03/2026",
    "stato": "verificato",
-   "cella": "D181",
+   "cella": "D182",
    "nome_excel": "d_ssp_incentivi",
    "celle_pv": ""
   },
@@ -4303,7 +4334,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/26/Allegato_A_-_Corrispettivi_CUsf_per_l_anno_2025.xlsx",
    "data_fonte": "16/03/2026",
    "stato": "verificato",
-   "cella": "D182",
+   "cella": "D183",
    "nome_excel": "d_cusf",
    "celle_pv": ""
   },
@@ -4330,7 +4361,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/26/Corrispettivi_CUsf_per_l_anno_2025.pdf",
    "data_fonte": "16/03/2026",
    "stato": "verificato",
-   "cella": "D183",
+   "cella": "D184",
    "nome_excel": "d_ssp_liquida",
    "celle_pv": ""
   },
@@ -4357,7 +4388,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D185",
+   "cella": "D186",
    "nome_excel": "d_terzo",
    "celle_pv": ""
   },
@@ -4387,7 +4418,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D186",
+   "cella": "D187",
    "nome_excel": "d_ppa_modo",
    "celle_pv": ""
   },
@@ -4414,7 +4445,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D187",
+   "cella": "D188",
    "nome_excel": "d_ppa_sconto",
    "celle_pv": "I214"
   },
@@ -4441,7 +4472,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D188",
+   "cella": "D189",
    "nome_excel": "d_ppa_prezzo",
    "celle_pv": ""
   },
@@ -4468,7 +4499,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D189",
+   "cella": "D190",
    "nome_excel": "d_ppa_quota_max",
    "celle_pv": ""
   },
@@ -4495,7 +4526,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D190",
+   "cella": "D191",
    "nome_excel": "d_affitto_tetto",
    "celle_pv": ""
   },
@@ -4522,7 +4553,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D191",
+   "cella": "D192",
    "nome_excel": "d_ppa_sconto_2",
    "celle_pv": "J214"
   },
@@ -4549,7 +4580,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D192",
+   "cella": "D193",
    "nome_excel": "d_ppa_sconto_3",
    "celle_pv": "K214"
   },
@@ -4591,7 +4622,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D193:E195",
+   "cella": "D194:E196",
    "nome_excel": "d_ppa_prezzi_ipotesi",
    "celle_pv": "I215:J217"
   },
@@ -4618,7 +4649,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/25/239-2025-R-efr-ALLEGATO_A.pdf",
    "data_fonte": "05/06/2025",
    "stato": "da verificare",
-   "cella": "D198",
+   "cella": "D199",
    "nome_excel": "d_costo_kwp",
    "celle_pv": "I242"
   },
@@ -4645,7 +4676,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D199",
+   "cella": "D200",
    "nome_excel": "d_costo_fisso",
    "celle_pv": "I243"
   },
@@ -4672,7 +4703,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D200",
+   "cella": "D201",
    "nome_excel": "d_n_impianti",
    "celle_pv": ""
   },
@@ -4703,7 +4734,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D201",
+   "cella": "D202",
    "nome_excel": "d_posa",
    "celle_pv": ""
   },
@@ -4730,7 +4761,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D202",
+   "cella": "D203",
    "nome_excel": "d_costo_batteria",
    "celle_pv": ""
   },
@@ -4757,7 +4788,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D203",
+   "cella": "D204",
    "nome_excel": "d_costo_diverter",
    "celle_pv": ""
   },
@@ -4784,7 +4815,7 @@
    "url": "https://ance.it/wp-content/uploads/allegati/tabella_raccordo_art_-NTU_iva.pdf",
    "data_fonte": "2026",
    "stato": "verificato",
-   "cella": "D204",
+   "cella": "D205",
    "nome_excel": "d_iva_impianto",
    "celle_pv": "F220"
   },
@@ -4811,7 +4842,7 @@
    "url": "https://ance.it/wp-content/uploads/allegati/tabella_raccordo_art_-NTU_iva.pdf",
    "data_fonte": "2026",
    "stato": "da verificare",
-   "cella": "D205",
+   "cella": "D206",
    "nome_excel": "d_iva_batteria",
    "celle_pv": ""
   },
@@ -4838,7 +4869,7 @@
    "url": "https://ance.it/wp-content/uploads/allegati/tabella_raccordo_art_-NTU_iva.pdf",
    "data_fonte": "2026",
    "stato": "verificato",
-   "cella": "D206",
+   "cella": "D207",
    "nome_excel": "d_iva_servizi",
    "celle_pv": ""
   },
@@ -4865,7 +4896,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D208",
+   "cella": "D209",
    "nome_excel": "d_costo_connessione",
    "celle_pv": ""
   },
@@ -4892,7 +4923,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D209",
+   "cella": "D210",
    "nome_excel": "d_costo_quadri",
    "celle_pv": ""
   },
@@ -4919,7 +4950,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D210",
+   "cella": "D211",
    "nome_excel": "d_costo_sicurezza_tetto",
    "celle_pv": ""
   },
@@ -4946,7 +4977,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D211",
+   "cella": "D212",
    "nome_excel": "d_costo_strutture",
    "celle_pv": ""
   },
@@ -4973,7 +5004,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D212",
+   "cella": "D213",
    "nome_excel": "d_costo_amianto",
    "celle_pv": ""
   },
@@ -5000,7 +5031,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D213",
+   "cella": "D214",
    "nome_excel": "d_costo_evitato_tetto",
    "celle_pv": ""
   },
@@ -5027,7 +5058,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D214",
+   "cella": "D215",
    "nome_excel": "d_costo_copertura_m2",
    "celle_pv": "I244"
   },
@@ -5054,7 +5085,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/25/239-2025-R-efr-ALLEGATO_A.pdf",
    "data_fonte": "05/06/2025",
    "stato": "verificato",
-   "cella": "D216",
+   "cella": "D217",
    "nome_excel": "d_om_kwp",
    "celle_pv": "E149"
   },
@@ -5081,7 +5112,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D217",
+   "cella": "D218",
    "nome_excel": "d_assicurazione",
    "celle_pv": "E150"
   },
@@ -5108,7 +5139,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D218",
+   "cella": "D219",
    "nome_excel": "d_costi_fissi",
    "celle_pv": "E151"
   },
@@ -5135,7 +5166,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D219",
+   "cella": "D220",
    "nome_excel": "d_costi_cer",
    "celle_pv": ""
   },
@@ -5162,7 +5193,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D220",
+   "cella": "D221",
    "nome_excel": "d_pulizia",
    "celle_pv": ""
   },
@@ -5189,7 +5220,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D221",
+   "cella": "D222",
    "nome_excel": "d_accantonamento_guasti",
    "celle_pv": ""
   },
@@ -5216,7 +5247,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D223",
+   "cella": "D224",
    "nome_excel": "d_anno_inverter",
    "celle_pv": "J249"
   },
@@ -5243,7 +5274,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D224",
+   "cella": "D225",
    "nome_excel": "d_costo_inverter",
    "celle_pv": "F246"
   },
@@ -5270,7 +5301,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D225",
+   "cella": "D226",
    "nome_excel": "d_costo_sostituzione_batteria",
    "celle_pv": ""
   },
@@ -5297,7 +5328,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D226",
+   "cella": "D227",
    "nome_excel": "d_quota_revisione",
    "celle_pv": "J248"
   },
@@ -5324,7 +5355,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D228",
+   "cella": "D229",
    "nome_excel": "d_costo_smaltimento",
    "celle_pv": ""
   },
@@ -5351,7 +5382,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D229",
+   "cella": "D230",
    "nome_excel": "d_valore_residuo",
    "celle_pv": ""
   },
@@ -5378,7 +5409,7 @@
    "url": "https://www.mase.gov.it/portale/documents/d/guest/decreto-cer-pdf",
    "data_fonte": "07/12/2023",
    "stato": "verificato",
-   "cella": "D232",
+   "cella": "D233",
    "nome_excel": "d_contributo",
    "celle_pv": ""
   },
@@ -5405,7 +5436,7 @@
    "url": "https://www.agenziaentrate.gov.it/portale/schede/agevolazioni/detrristredil36/schinfodetrristredil36",
    "data_fonte": "2026",
    "stato": "verificato",
-   "cella": "D234",
+   "cella": "D235",
    "nome_excel": "d_detrazione_aliquota",
    "celle_pv": ""
   },
@@ -5432,7 +5463,7 @@
    "url": "https://www.agenziaentrate.gov.it/portale/schede/agevolazioni/detrristredil36/schinfodetrristredil36",
    "data_fonte": "2026",
    "stato": "verificato",
-   "cella": "D235",
+   "cella": "D236",
    "nome_excel": "d_detrazione_tetto",
    "celle_pv": ""
   },
@@ -5459,7 +5490,7 @@
    "url": "https://www.agenziaentrate.gov.it/portale/schede/agevolazioni/detrristredil36/schinfodetrristredil36",
    "data_fonte": "2026",
    "stato": "verificato",
-   "cella": "D236",
+   "cella": "D237",
    "nome_excel": "d_detrazione_rate",
    "celle_pv": ""
   },
@@ -5486,7 +5517,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D237",
+   "cella": "D238",
    "nome_excel": "d_unita_immobiliari",
    "celle_pv": ""
   },
@@ -5513,7 +5544,7 @@
    "url": "https://www.agenziaentrate.gov.it/portale/schede/agevolazioni/detrristredil36/schinfodetrristredil36",
    "data_fonte": "2026",
    "stato": "verificato",
-   "cella": "D238",
+   "cella": "D239",
    "nome_excel": "d_irpef_capiente",
    "celle_pv": ""
   },
@@ -5540,7 +5571,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D239",
+   "cella": "D240",
    "nome_excel": "d_anno_spesa",
    "celle_pv": ""
   },
@@ -5567,7 +5598,7 @@
    "url": "https://www.mimit.gov.it/it/incentivi/nuovo-piano-transizione-5-0-iperammortamento",
    "data_fonte": "23/12/2026",
    "stato": "verificato",
-   "cella": "D241",
+   "cella": "D242",
    "nome_excel": "d_iper",
    "celle_pv": ""
   },
@@ -5597,7 +5628,7 @@
    "url": "https://www.mimit.gov.it/images/stories/normativa/allegati/Decreto_-_Iperammortamento_2026_-nf.pdf",
    "data_fonte": "07/05/2026",
    "stato": "verificato",
-   "cella": "D242",
+   "cella": "D243",
    "nome_excel": "d_iper_modulo",
    "celle_pv": ""
   },
@@ -5630,7 +5661,7 @@
    "url": "https://www.mimit.gov.it/it/incentivi/nuovo-piano-transizione-5-0-iperammortamento",
    "data_fonte": "23/12/2026",
    "stato": "verificato",
-   "cella": "D243:F243",
+   "cella": "D244:F244",
    "nome_excel": "d_iper_aliquote",
    "celle_pv": ""
   },
@@ -5657,7 +5688,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D245",
+   "cella": "D246",
    "nome_excel": "d_altro_beneficio",
    "celle_pv": ""
   },
@@ -5684,7 +5715,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D246",
+   "cella": "D247",
    "nome_excel": "d_altro_beneficio_anni",
    "celle_pv": ""
   },
@@ -5711,7 +5742,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D248",
+   "cella": "D249",
    "nome_excel": "d_imposte",
    "celle_pv": ""
   },
@@ -5738,7 +5769,7 @@
    "url": "https://temi.camera.it/leg19/temi/19_tl18_ires_irap",
    "data_fonte": "21/07/2026",
    "stato": "verificato",
-   "cella": "D249",
+   "cella": "D250",
    "nome_excel": "d_ires",
    "celle_pv": "I219:K219"
   },
@@ -5765,7 +5796,7 @@
    "url": "https://temi.camera.it/leg19/temi/19_tl18_ires_irap",
    "data_fonte": "21/07/2026",
    "stato": "verificato",
-   "cella": "D250",
+   "cella": "D251",
    "nome_excel": "d_irap",
    "celle_pv": "I219:K219"
   },
@@ -5792,7 +5823,7 @@
    "url": "https://www.fiscoetasse.com/domande-e-risposte/11622-3-ai-fini-fiscali-qual-il-coefficiente-di-ammortamento-di-un-impianto-fotovoltaico.html",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D251",
+   "cella": "D252",
    "nome_excel": "d_ammortamento",
    "celle_pv": ""
   },
@@ -5819,7 +5850,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D252",
+   "cella": "D253",
    "nome_excel": "d_tip_tassata",
    "celle_pv": ""
   },
@@ -5846,7 +5877,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D254",
+   "cella": "D255",
    "nome_excel": "d_vita",
    "celle_pv": "I247"
   },
@@ -5864,7 +5895,7 @@
     ""
    ],
    "etichette_colonne": [],
-   "predefinito": 4,
+   "predefinito": 6,
    "min": 0,
    "max": 20,
    "scelte": [],
@@ -5873,7 +5904,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/25/239-2025-R-efr-ALLEGATO_A.pdf",
    "data_fonte": "05/06/2025",
    "stato": "verificato",
-   "cella": "D255",
+   "cella": "D256",
    "nome_excel": "d_tasso_sconto",
    "celle_pv": "I254"
   },
@@ -5900,7 +5931,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D256",
+   "cella": "D257",
    "nome_excel": "d_inflazione",
    "celle_pv": ""
   },
@@ -5927,7 +5958,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D257",
+   "cella": "D258",
    "nome_excel": "d_crescita_prezzo",
    "celle_pv": "I255"
   },
@@ -5954,7 +5985,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D258",
+   "cella": "D259",
    "nome_excel": "d_crescita_prezzo_immessa",
    "celle_pv": ""
   },
@@ -5981,7 +6012,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D260",
+   "cella": "D261",
    "nome_excel": "d_quota_debito",
    "celle_pv": ""
   },
@@ -6008,7 +6039,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D261",
+   "cella": "D262",
    "nome_excel": "d_tasso_debito",
    "celle_pv": ""
   },
@@ -6035,7 +6066,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D262",
+   "cella": "D263",
    "nome_excel": "d_durata_debito",
    "celle_pv": ""
   },
@@ -6062,7 +6093,7 @@
    "url": "https://www.isprambiente.gov.it/it/pubblicazioni/rapporti/settore-elettrico-emissioni-di-co2-e-altri-impatti-edizione-2026",
    "data_fonte": "06/2026",
    "stato": "verificato",
-   "cella": "D265",
+   "cella": "D266",
    "nome_excel": "d_co2_rete",
    "celle_pv": "E160"
   },
@@ -6089,7 +6120,7 @@
    "url": "https://www.isprambiente.gov.it/it/pubblicazioni/rapporti/settore-elettrico-emissioni-di-co2-e-altri-impatti-edizione-2026",
    "data_fonte": "06/2026",
    "stato": "verificato",
-   "cella": "D266",
+   "cella": "D267",
    "nome_excel": "d_co2_immessa",
    "celle_pv": ""
   },
@@ -6116,7 +6147,7 @@
    "url": "https://www.isprambiente.gov.it/it/pubblicazioni/rapporti/settore-elettrico-emissioni-di-co2-e-altri-impatti-edizione-2026",
    "data_fonte": "06/2026",
    "stato": "verificato",
-   "cella": "D267",
+   "cella": "D268",
    "nome_excel": "d_co2_alternativo",
    "celle_pv": ""
   },
@@ -6143,7 +6174,7 @@
    "url": "https://www.arera.it/atti-e-provvedimenti/dettaglio/08/003-08een",
    "data_fonte": "28/03/2008",
    "stato": "verificato",
-   "cella": "D268",
+   "cella": "D269",
    "nome_excel": "d_tep",
    "celle_pv": "E159"
   },
@@ -6170,7 +6201,7 @@
    "url": "https://prod-energia.regione.fvg.it/export/sites/energia/documents/DM-28-ottobre-2025.pdf",
    "data_fonte": "05/12/2025",
    "stato": "verificato",
-   "cella": "D269",
+   "cella": "D270",
    "nome_excel": "d_fp_nren",
    "celle_pv": ""
   },
@@ -6197,7 +6228,7 @@
    "url": "https://prod-energia.regione.fvg.it/export/sites/energia/documents/DM-28-ottobre-2025.pdf",
    "data_fonte": "05/12/2025",
    "stato": "verificato",
-   "cella": "D270",
+   "cella": "D271",
    "nome_excel": "d_fp_tot",
    "celle_pv": ""
   },
@@ -6224,7 +6255,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D272",
+   "cella": "D273",
    "nome_excel": "d_co2_incorporata",
    "celle_pv": ""
   },
@@ -6251,7 +6282,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D273",
+   "cella": "D274",
    "nome_excel": "d_energia_incorporata",
    "celle_pv": ""
   },
@@ -6278,7 +6309,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D276",
+   "cella": "D277",
    "nome_excel": "d_obbligo_attivo",
    "celle_pv": ""
   },
@@ -6311,7 +6342,7 @@
    "url": "https://ance.it/wp-content/uploads/allegati/D-Lgs-5-2026.pdf",
    "data_fonte": "20/01/2026",
    "stato": "verificato",
-   "cella": "D277",
+   "cella": "D278",
    "nome_excel": "d_tipo_intervento",
    "celle_pv": ""
   },
@@ -6338,7 +6369,7 @@
    "url": "https://ance.it/wp-content/uploads/allegati/D-Lgs-5-2026.pdf",
    "data_fonte": "20/01/2026",
    "stato": "verificato",
-   "cella": "D278",
+   "cella": "D279",
    "nome_excel": "d_data_titolo",
    "celle_pv": ""
   },
@@ -6365,7 +6396,7 @@
    "url": "https://ance.it/wp-content/uploads/allegati/D-Lgs-5-2026.pdf",
    "data_fonte": "20/01/2026",
    "stato": "verificato",
-   "cella": "D279",
+   "cella": "D280",
    "nome_excel": "d_superficie_pianta",
    "celle_pv": ""
   },
@@ -6392,7 +6423,7 @@
    "url": "https://ance.it/wp-content/uploads/allegati/D-Lgs-5-2026.pdf",
    "data_fonte": "20/01/2026",
    "stato": "verificato",
-   "cella": "D280",
+   "cella": "D281",
    "nome_excel": "d_edificio_pubblico",
    "celle_pv": ""
   },
@@ -6419,7 +6450,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D281",
+   "cella": "D282",
    "nome_excel": "d_k_locale",
    "celle_pv": ""
   },
@@ -6446,7 +6477,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D282",
+   "cella": "D283",
    "nome_excel": "d_potenza_minima",
    "celle_pv": ""
   },
@@ -6487,7 +6518,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/25/239-2025-R-efr-ALLEGATO_A.pdf",
    "data_fonte": "05/06/2025",
    "stato": "da verificare",
-   "cella": "D285:G286",
+   "cella": "D286:G287",
    "nome_excel": "d_tab_costo_copertura",
    "celle_pv": ""
   },
@@ -6526,7 +6557,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/25/239-2025-R-efr-ALLEGATO_A.pdf",
    "data_fonte": "05/06/2025",
    "stato": "verificato",
-   "cella": "D287:F288",
+   "cella": "D288:F289",
    "nome_excel": "d_tab_costo_terra",
    "celle_pv": ""
   },
@@ -6569,7 +6600,7 @@
    "url": "https://www.mimit.gov.it/images/stories/normativa/allegati/Decreto_-_Iperammortamento_2026_-nf.pdf",
    "data_fonte": "07/05/2026",
    "stato": "verificato",
-   "cella": "D289:H290",
+   "cella": "D290:H291",
    "nome_excel": "d_tab_iper_b",
    "celle_pv": ""
   },
@@ -6612,7 +6643,7 @@
    "url": "https://www.mimit.gov.it/images/stories/normativa/allegati/Decreto_-_Iperammortamento_2026_-nf.pdf",
    "data_fonte": "07/05/2026",
    "stato": "verificato",
-   "cella": "D291:H292",
+   "cella": "D292:H293",
    "nome_excel": "d_tab_iper_c",
    "celle_pv": ""
   },
@@ -6655,7 +6686,7 @@
    "url": "https://www.mimit.gov.it/images/stories/normativa/allegati/Decreto_-_Iperammortamento_2026_-nf.pdf",
    "data_fonte": "07/05/2026",
    "stato": "verificato",
-   "cella": "D293:H294",
+   "cella": "D294:H295",
    "nome_excel": "d_tab_iper_alfa",
    "celle_pv": ""
   },
@@ -6700,7 +6731,7 @@
    "url": "https://www.mase.gov.it/portale/documents/d/guest/decreto-cer-pdf",
    "data_fonte": "07/12/2023",
    "stato": "verificato",
-   "cella": "D296:F298",
+   "cella": "D297:F299",
    "nome_excel": "d_tab_tip",
    "celle_pv": ""
   },
@@ -6739,7 +6770,7 @@
    "url": "https://www.arera.it/fileadmin/user_upload/509-2026-R-efr-ALLEGATO_1.pdf",
    "data_fonte": "22/12/2026",
    "stato": "verificato",
-   "cella": "D299:F300",
+   "cella": "D300:F301",
    "nome_excel": "d_tab_ferx",
    "celle_pv": ""
   },
@@ -6787,7 +6818,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/26/Allegato_A_-_Corrispettivi_CUsf_per_l_anno_2025.xlsx",
    "data_fonte": "16/03/2026",
    "stato": "verificato",
-   "cella": "D301:G303",
+   "cella": "D302:G304",
    "nome_excel": "d_tab_cusf",
    "celle_pv": ""
   },
@@ -6814,7 +6845,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/26/Corrispettivi_CUsf_per_l_anno_2025.pdf",
    "data_fonte": "16/03/2026",
    "stato": "verificato",
-   "cella": "D304",
+   "cella": "D305",
    "nome_excel": "d_ssp_limite",
    "celle_pv": ""
   },
@@ -6859,7 +6890,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "da verificare",
-   "cella": "D306:I307",
+   "cella": "D307:I308",
    "nome_excel": "d_curva_inverter",
    "celle_pv": ""
   },
@@ -6895,7 +6926,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D308:I308",
+   "cella": "D309:I309",
    "nome_excel": "d_taglie",
    "celle_pv": ""
   },
@@ -6933,7 +6964,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D309:K309",
+   "cella": "D310:K310",
    "nome_excel": "d_capacita_confronto",
    "celle_pv": ""
   },
@@ -6969,7 +7000,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D310:I310",
+   "cella": "D311:I311",
    "nome_excel": "d_dc_ac_confronto",
    "celle_pv": ""
   },
@@ -7332,7 +7363,7 @@
    "url": "",
    "data_fonte": "2014",
    "stato": "da verificare",
-   "cella": "D312:N335",
+   "cella": "D313:N336",
    "nome_excel": "d_profili_orari",
    "celle_pv": ""
   },
@@ -7376,7 +7407,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/26/338-2026-R-eel.pdf",
    "data_fonte": "29/09/2026",
    "stato": "verificato",
-   "cella": "D337:Q337",
+   "cella": "D338:Q338",
    "nome_excel": "d_festivi",
    "celle_pv": ""
   },
@@ -7409,7 +7440,7 @@
    "url": "https://www.arera.it/fileadmin/allegati/docs/26/338-2026-R-eel.pdf",
    "data_fonte": "29/09/2026",
    "stato": "verificato",
-   "cella": "D338:F338",
+   "cella": "D339:F339",
    "nome_excel": "d_ore_fasce",
    "celle_pv": "D3:F3"
   },
@@ -7442,7 +7473,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D340:F340",
+   "cella": "D341:F341",
    "nome_excel": "d_scenari_tasso_sconto",
    "celle_pv": "J254:L254"
   },
@@ -7475,7 +7506,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D341:F341",
+   "cella": "D342:F342",
    "nome_excel": "d_scenari_crescita_prezzo",
    "celle_pv": "J255:L255"
   },
@@ -7509,7 +7540,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D342:G342",
+   "cella": "D343:G343",
    "nome_excel": "d_scenari_crescita_oneri",
    "celle_pv": "I256:L256"
   },
@@ -7547,7 +7578,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D343:K343",
+   "cella": "D344:K344",
    "nome_excel": "d_giornate_tipo",
    "celle_pv": "I81,N81,I101,N101,I121,N121,I141,N141"
   },
@@ -7574,7 +7605,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D345",
+   "cella": "D346",
    "nome_excel": "d_orig_inclinazione_rif",
    "celle_pv": "AQ1"
   },
@@ -7601,7 +7632,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D346",
+   "cella": "D347",
    "nome_excel": "d_orig_correzione_radiazione",
    "celle_pv": "AT1"
   },
@@ -7628,7 +7659,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D347",
+   "cella": "D348",
    "nome_excel": "d_orig_quota_diretta",
    "celle_pv": "AU1"
   },
@@ -7655,7 +7686,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D348",
+   "cella": "D349",
    "nome_excel": "d_orig_nuvole",
    "celle_pv": "AZ1"
   },
@@ -7710,7 +7741,7 @@
    "url": "",
    "data_fonte": "",
    "stato": "verificato",
-   "cella": "D350:O350",
+   "cella": "D351:O351",
    "nome_excel": "d_radiazione_mensile",
    "celle_pv": "D108:D119"
   },

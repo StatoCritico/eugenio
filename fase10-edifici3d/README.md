@@ -715,7 +715,7 @@ lì e, se non ci sono, apre la demo sintetica con l'avviso.
 - MapLibre GL **5.24** (UMD, un solo file): la 6 è solo a moduli ES con il worker separato.
 - Sole: algoritmo NOAA in JS; ombre al suolo come inviluppo della base e della base proiettata (prismi); orizzonte di
   ogni punto delle aree FV su 72 direzioni nel Web Worker; producibilità oraria con trasposizione **isotropa** (dal
-  05/11/2026 **Perez**, sezione «Affinamenti Edificio – blocco 2»), perdite di sistema 14 %, temperatura delle celle con NOCT 45 °C, coefficiente −0,37 %/°C (dal
+  05/11/2026 **Perez**, sezione «Affinamenti Edificio – blocco 2»), perdite di sistema 14 %, temperatura delle celle con NOCT 43 °C, coefficiente −0,29 %/°C, modulo medio da 450 W (dal 30/12/2026; prima 45 °C, −0,37 %/°C e 430 W; calcolo dal
   26/12/2026 in `fv_motore.js`, con vetro, spettro e poco sole come PVGIS: README della fase 20); diretta
   ricavata come (GHI − DHI)/cos z. Telai su tetto piano a 10° verso sud con passo tra le file per il sole a 22,5°.
 - Firma energetica: minimi quadrati tra consumo mensile e gradi giorno reali del comune (base 20 °C) dalla rotta

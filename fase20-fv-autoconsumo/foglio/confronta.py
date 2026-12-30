@@ -45,14 +45,14 @@ def confronta(percorso, js: dict, tolleranza: float = 1e-6, tolleranza_eco: floa
             return
         s = abs(foglio - pagina) / max(1e-9, abs(pagina)) if abs(pagina) > 1e-6 else abs(foglio - pagina)
         righe.append((nome, foglio, pagina, s, s <= tol))
-    for n in ("produzione", "resa", "pr", "consumo", "autoconsumo", "autoconsumo_pct", "autosufficienza_pct", "da_batteria", "immissione", "prelievo", "tagliata", "picco_prelievo", "picco_immissione", "cicli"):
+    for n in ("produzione", "resa", "pr", "consumo", "autoconsumo", "autoconsumo_pct", "autosufficienza_pct", "da_batteria", "immissione", "prelievo", "tagliata", "picco_prelievo", "picco_immissione", "cicli", "potenza_ac"):
         voce(n, cella(n), js["anno"][n], tolleranza)
     m0 = next(r for (r, k), x in A.items() if k == 1 and x == "gen")
     for i, m in enumerate(js["mesi"]):
         for k, n in ((3, "produzione"), (4, "consumo"), (7, "da_batteria"), (8, "immissione"), (9, "tagliata"), (10, "prelievo"), (14, "irradiazione_piano")):
             voce(f"{n} mese {i + 1}", A.get((m0 + i, k)), m[n], tolleranza)
     e = js["economia"] or {}
-    for n in ("investimento", "risparmio_1", "ricavi_1", "costi_1", "van", "tir", "tir_reale", "pbt", "pbt_attualizzato", "lcoe"):
+    for n in ("investimento", "risparmio_1", "ricavi_1", "costi_1", "van", "tir", "tir_reale", "pbt", "pbt_attualizzato", "lcoe", "tirm", "indice_profitto", "benefici_costi", "rendita_annua", "roi", "tir_progetto", "llcr"):
         voce(n, cella(n), e.get(n), tolleranza_eco)
     voce("dscr", cella("dscr"), e.get("dscr_minimo"), tolleranza_eco)
     for n in ("co2_evitata", "co2_netta", "tep", "ep_nren", "ep_tot"):

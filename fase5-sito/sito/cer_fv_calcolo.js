@@ -21,7 +21,7 @@
 //  collegaCurve(curve, edifici) → curve con le chiavi degli edifici: id, oppure POD, codice o nome del file
 //  produzionePerKwp(clima, lat, lon, { inclinazione, orientamento, perdite }) → Float64Array(8760) kWh/kWp
 //     clima = risposta di /api/edifici/clima-orario/{istat} (UTC, media dell'ora precedente): sole, trasposizione Perez e
-//     perdite come PVGIS di fv_motore.js (NOCT 45 °C, −0,37 %/°C), perdite di sistema 14 % predefinite.
+//     perdite come PVGIS di fv_motore.js (NOCT 43 °C, −0,29 %/°C), perdite di sistema 14 % predefinite.
 //  simula(consumi, pKwp, P, opz) → energia oraria con l'accumulo (E = h × P, si carica solo dal fotovoltaico)
 //  dimensiona(consumi, pKwp, opz) → P* più alta con quota condivisa ≥ q_min (bisezione), impianti e superfici
 //  terreni: fabbisognoTerreni, punteggioTerreno; distanzaM (haversine)

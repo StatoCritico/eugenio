@@ -74,13 +74,13 @@ CASI = {
              quota_spostabile=15, potenza_spostabile=1.5, diverter="scaldacqua_pdc", acs_giorno=6, diverter_kw=.6, costo_diverter=400, capacita=10, soc_minimo=5, riserva_emergenza=20, prezzo_f1=.24,
              limite_immissione=4, zona_incentivi="nord", degrado_batteria=2.5, costo_connessione=120)),
     "3_scuola_cer": ("Scuola, consumi per fascia con un mese mancante, comunità energetica con curva dei membri, obbligo di nuova costruzione", ["meteo", "membri"],
-        dict(anno=2027, gamma=-.29, noct=43, riferimento_orario_meteo="solare", potenza_kwp=120, inclinazione=10, azimut=15, modo_consumi="mensili_fasce", profilo_f="scuola",
+        dict(anno=2027, gamma=-.29, noct=43, riferimento_orario_meteo="solare", potenza_kwp=120, inclinazione=10, azimut=15, modo_consumi="automatico", scelta_inverter="ottimizzata", profilo_f="scuola",
              consumi_f1=[5200, 5100, 4900, 3900, 3800, 2100, 900, 500, 3600, None, 5000, 4300], consumi_f2=[1300, 1250, 1300, 1100, 1000, 700, 500, 450, 1000, 1200, 1300, 1250], consumi_f3=[1900, 1700, 1850, 1700, 1600, 1500, 1500, 1600, 1500, 1650, 1800, 2100],
              prezzo_f1=.22, prezzo_f3=.19, scenario="cer", prezzi_zonali_mf=mf([120, 110, 80, 60, 55, 60, 70, 75, 85, 95, 115, 125], [125, 118, 95, 80, 75, 82, 90, 95, 100, 108, 120, 130], [105, 100, 85, 65, 58, 62, 72, 78, 84, 92, 104, 110]),
              configurazione="gruppo", valorizzazione_gruppo=.6, contributo=20, quota_enti_esenti=30, quota_produttore=70, n_consumatori=12, zona_incentivi="nord", data_esercizio="2027-03-01", data_adesione="2028-09-15",
              obbligo_attivo="si", tipo_intervento="nuova_costruzione", superficie_pianta=900, costi_cer=150)),
     "4_impresa_curva_dc": ("Impresa, curva di carico con ore mancanti riempite dalle bollette, batteria in continua, limite di immissione, taglio dei picchi, iperammortamento, debito, terzo", ["utc", "senza_diffusa", "curva"],
-        dict(anno=2026, gamma=-.29, noct=43, riferimento_orario_meteo="utc", tipo_soggetto="impresa", potenza_kwp=150, potenza_kwp_2=50, inclinazione_2=15, azimut_2=-60, dc_ac=1.5, perdita_distacchi=5, modo_consumi="curva", profilo_f="ufficio",
+        dict(anno=2026, gamma=-.29, noct=43, riferimento_orario_meteo="utc", tipo_soggetto="impresa", potenza_kwp=150, potenza_kwp_2=50, inclinazione_2=15, azimut_2=-60, dc_ac=1.5, perdita_distacchi=5, modo_consumi="automatico", profilo_f="ufficio",
              consumi_f1=[None, 15500] + [None] * 10, consumi_f2=[None, 5200] + [None] * 10, consumi_f3=[None, 4300] + [None] * 10, capacita=120, potenza_batteria=50, accoppiamento="dc", limite_immissione=60,
              potenza_impegnata=70, taglio_picchi="si", quota_potenza=40, prezzo_f1=.19, prezzo_f2=.2, prezzo_f3=.16, scenario="mercato", prezzo_mercato_f1=.07, prezzo_mercato_f2=.09, iper="si", quota_debito=60, tasso_debito=5,
              terzo="si", ppa_quota_max=80, ppa_prezzi_ipotesi=[[.12, None], [.13, None], [.11, None]], affitto_tetto=1500, inflazione=1.8, crescita_prezzo=.5, fattore_consumi=1.05)),
@@ -106,8 +106,8 @@ def attesi(valori, scelte):
     r = calcolo.calcola(valori, leggi_serie(scelte))
     e, b = r["economia"], r["b"]
     out = {"anno": {**{n: b["e"][k] for n, k in (("produzione", "P"), ("consumo", "C"), ("autoconsumo", "A"), ("immissione", "I"), ("prelievo", "R"), ("picco_consumo", "maxC"), ("picco_prelievo", "maxR"))},
-                    "da_batteria": b["sca"].sum(), "scaldacqua": b["q"].sum(), "tagliata": (b["Tinv"] + b["Tlim"]).sum(), "recuperata": b["carT"].sum(), "cicli": b["cicli"], "resa": r["resa"], "pr": r["pr"]},
-           "mesi": r["mesi"], "economia": {k: e[k] for k in ("investimento", "risparmio_1", "ricavi_1", "costi_1", "van", "tir", "tir_reale", "pbt", "pbt_attualizzato", "lcoe", "dscr_minimo", "co2_vita", "flussi")},
+                    "da_batteria": b["sca"].sum(), "scaldacqua": b["q"].sum(), "tagliata": (b["Tinv"] + b["Tlim"]).sum(), "recuperata": b["carT"].sum(), "cicli": b["cicli"], "resa": r["resa"], "pr": r["pr"], "potenza_ac": r["p"]["pac"]},
+           "mesi": r["mesi"], "economia": {k: e[k] for k in ("investimento", "risparmio_1", "ricavi_1", "costi_1", "van", "tir", "tir_reale", "pbt", "pbt_attualizzato", "lcoe", "tirm", "indice_profitto", "benefici_costi", "rendita_annua", "roi", "tir_progetto", "llcr", "dscr_minimo", "co2_vita", "flussi")},
            "terzo": r["terzo"], "potenza_minima": r["potenza_minima"], "taglie": r["taglie"], "dc_ac": r["dc_ac"], "capacita": r["capacita"], "capacita_suggerita": r["suggerita"], "batteria": r.get("batteria"),
            "sensibilita": r["sensibilita"], "scenari": r["scenari"],
            "ore": {"indici": ORE_PROVA, **{n: b[k][ORE_PROVA] for n, k in (("produzione", "P"), ("consumo", "C"), ("autoconsumo", "A"), ("immissione", "I"), ("prelievo", "R"), ("soc", "soc"))}}}

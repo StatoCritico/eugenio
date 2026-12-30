@@ -7,7 +7,7 @@ Niente dati nuovi: si riusa quello che il server ha già (fase 4, `servizio/`):
   * **producibilità** (10/12/2026, richiesta di Paolo) dai dati meteo **già sul server**: storico giornaliero del comune
     (`servizio.meteo.storico_giornaliero`, ERA5 corretto verso ICON, dal 2015; lo aggiorna anche ERA5 su S3), media degli
     **ultimi 10 anni completi**, impianto fisso a terra con moduli a **30° verso sud**, perdite di sistema 14 %,
-    coefficiente di temperatura −0,37 %/°C, NOCT 45 °C e, dal 26/12/2026, vetro, spettro e poco sole come PVGIS
+    coefficiente di temperatura −0,29 %/°C, NOCT 43 °C (modulo medio di oggi, dal 30/12/2026) e, dal 26/12/2026, vetro, spettro e poco sole come PVGIS
     (`COEFF_VETRO_POCO_SOLE`): gli stessi parametri della producibilità della fase 17 (CER –
     Sviluppo impianti FV, `cer_fv_calcolo.produzionePerKwp`, che usa il clima del server e non PVGIS). Radiazione sul piano
     dei moduli dai valori giornalieri di globale e diffusa con il modello isotropo di Liu e Jordan e il rapporto della
@@ -58,15 +58,17 @@ PASSO_MIN_M = 5.0             # passo del DTM nazionale
 PERDITE = 14.0
 # (26/12/2026) perdite come PVGIS in tutto il sito: oltre al 14 % di sistema contano la riflessione del vetro, lo spettro e il
 # poco sole. fv_motore.js le calcola ora per ora; qui, su valori giornalieri, un coefficiente equivalente: rapporto tra
-# la produzione oraria con e senza queste perdite a 30° sud, da 0,962 (Bologna, Rimini) a 0,970 (Palermo), anni 2024 e 2025.
+# la produzione oraria con e senza queste perdite a 30° sud. Con i moduli precedenti andava da 0,962 (Bologna, Rimini) a 0,970
+# (Palermo), anni 2024 e 2025, cioè 0,965; i moduli di oggi perdono meno con poco sole: rapporto 1,015 a parità di meteo
+# (30/12/2026, da 1,015 a lat 45,5° a 1,017 a 38°), quindi 0,98.
 # Prova di coerenza con il motore: fase20-fv-autoconsumo/tests/test_fisica.py
-COEFF_VETRO_POCO_SOLE = 0.965
+COEFF_VETRO_POCO_SOLE = 0.98
 KWH_KWP_PER_KWH_M2 = 0.90
 # producibilità dallo storico del server (10/12/2026): parametri dichiarati, gli stessi della fase 17 (cer_fv_calcolo.js)
 INCLINAZIONE = 30.0           # gradi sull'orizzontale
 ORIENTAMENTO = 180.0          # gradi da nord (180 = sud)
-GAMMA = -0.0037               # coefficiente di temperatura della potenza, 1/°C
-NOCT = 45.0                   # °C
+GAMMA = -0.0029               # coefficiente di temperatura della potenza, 1/°C
+NOCT = 43.0                   # °C
 ALBEDO = 0.2
 ANNI_MEDIA = 10               # media degli ultimi 10 anni completi dello storico
 GIORNI_ANNO_PIENO = 360       # un anno vale se ha almeno 360 giorni con la radiazione
@@ -413,7 +415,7 @@ def da_era5(istat: str, lat: float, anni: int = ANNI_MEDIA, giornaliero=None) ->
                        f"{'anno' if len(pieni) == 1 else 'anni'} ({min(pieni)}–{max(pieni)}); impianto fisso a terra, moduli "
                        f"a {INCLINAZIONE:g}° verso sud, perdite di sistema {PERDITE:g} %, temperatura delle celle con NOCT "
                        f"{NOCT:g} °C e −{abs(GAMMA) * 100:.2f}".replace(".", ",") + " %/°C, riflessione del vetro, spettro e poco sole "
-                       "come PVGIS (coefficiente 0,965); "
+                       f"come PVGIS (coefficiente {str(COEFF_VETRO_POCO_SOLE).replace('.', ',')}); "
                        "piano dei moduli con il modello isotropo di Liu e Jordan su valori giornalieri"),
             "fonte": FONTE_ERA5, "fonti": [{"testo": FONTE_ERA5, "licenza": "CC BY 4.0"}]}
 

@@ -143,7 +143,11 @@ for _j in range(1, CAPACITA + 1):
          f"IF(a_picchi=1,MIN(MAX(0,[nn]-d_potenza_impegnata),{_b}/2,[lim],MAX(0,[sb{_j}^]-{_b}*a_soc_min_q)*a_eta),0))/a_eta,0)"),
         (f"ib{_j}", f"Immessa, capacità {_j}", "kWh", f"MIN([s1]-(MAX(0,[sb{_j}]-[sb{_j}^])/a_eta-MIN([td],MAX(0,[sb{_j}]-[sb{_j}^])/a_eta)),a_limite)"),
     ]
-CONFRONTI += [(f"ir{j}", f"Produzione, DC/AC {j}", "kWh", f"IF([pinv]>0,MIN([pu],a_kwp/INDEX(d_dc_ac_confronto,{j}))*[ac]/[pinv],0)") for j in range(1, DCAC + 1)]
+# confronto fra inverter: parte sempre dall'inverter di riferimento, così la scelta automatica non torna su se stessa
+CONFRONTI += [("xr", "Carico, inverter di riferimento", "%", "IF(a_potenza_rif>0,100*[pin]*d_rendimento_inverter/100/a_potenza_rif,0)"),
+              ("relr", "Rendimento relativo, riferimento", "%", next(f for n, _, _, f in IMPIANTO if n == "rel").replace("[x]", "[xr]")),
+              ("pur", "Uscita senza limite, riferimento", "kW", "IF(OR([xr]<d_soglia_avvio,[of]=0),0,[pin]*d_rendimento_inverter/100*[relr]/100)")]
+CONFRONTI += [(f"ir{j}", f"Produzione, DC/AC {j}", "kWh", f"(MIN([pur],INDEX(a_dc_pac,{j}))-a_k_linea*MIN([pur],INDEX(a_dc_pac,{j}))^2)*IF([pur]>0.7*INDEX(a_dc_pac,{j}),1-d_perdita_distacchi/100,1)") for j in range(1, DCAC + 1)]
 COLONNE = SOLE + _campo(1) + _campo(2) + _campo(3) + IMPIANTO + CONFRONTI
 LETTERE = {n: lettera(i + 1) for i, (n, *_ ) in enumerate(COLONNE)}
 
@@ -166,7 +170,7 @@ def _oraria(f: str) -> str:
 
 
 TABELLE_ORE = {"d_irradianza", "d_irradianza_diffusa", "d_temperatura", "d_temperatura_mensile", "d_escursione_mensile", "d_albedo", "d_curva_inverter", "d_profili_orari", "d_mesi_chiusi",
-               "d_curva_membri", "d_taglie", "d_dc_ac_confronto"}
+               "d_curva_membri", "d_taglie"}
 
 
 class Pagina:
@@ -282,18 +286,19 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
     base_ref = lambda n: f"${KC[n]}${riga_casi}"
     riga_casi = 0
     posti = p.r
-    p.r += 12                                        # le voci economiche si scrivono quando si conosce la riga dei casi
+    p.r += 19                                        # le voci economiche si scrivono quando si conosce la riga dei casi
     fine_sintesi = p.r + 1
 
     # ---------------------------------------------------------------- 2 avvisi (riempiti in fondo)
     p.r = fine_sintesi
     p.sezione("2 Avvisi")
     riga_avvisi = p.r
-    p.r += 40
+    p.r += 42
 
     # ---------------------------------------------------------------- 3 valori usati
     p.sezione("3 Valori usati nel calcolo")
-    voce("modo", "Consumi da: 1 annuo, 2 bollette, 3 curva", "", '=IF(d_modo_consumi="curva",3,IF(d_modo_consumi="mensili_fasce",2,1))', "0")
+    voce("modo", "Consumi da: 1 annuo, 2 bollette, 3 curva", "", '=IF(d_modo_consumi="curva",3,IF(d_modo_consumi="mensili_fasce",2,IF(d_modo_consumi="annuo",1,IF(COUNT(d_curva_consumi)>0,3,IF(COUNT(d_consumi_f1)+COUNT(d_consumi_f2)+COUNT(d_consumi_f3)>0,2,1)))))', "0",
+         "Automatico: la curva se c'è, altrimenti le bollette divise nelle ore con il profilo dell'edificio, altrimenti il consumo annuo.")
     voce("scenario", "Scenario per l'immessa", "", '=IF(d_scenario="","rid",d_scenario)', "@")
     impresa = 'd_tipo_soggetto="impresa"'
     casa = 'OR(d_tipo_soggetto="abitazione_principale",d_tipo_soggetto="altra_abitazione",d_tipo_soggetto="condominio")'
@@ -350,13 +355,18 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
         voce(f"kd_{k}", f"Campo {k}: vetro, luce del cielo", "-", f"=1-EXP(-{c(t=t1)})", "0.0000")
         voce(f"kr_{k}", f"Campo {k}: vetro, luce dal terreno", "-", f"=1-EXP(-{c(t=t2)})", "0.0000")
     voce("kwp", "Potenza dei moduli", "kWp", "=a_kwp_1+a_kwp_2+a_kwp_3", "#,##0.0##", grassetto=True)
-    voce("potenza_ac", "Potenza dell'inverter", "kW", '=IF(d_potenza_ac<>"",d_potenza_ac,a_kwp/d_dc_ac)', "#,##0.0##", grassetto=True)
+    voce("potenza_rif", "Inverter scritto nei dati", "kW", '=IF(d_potenza_ac<>"",d_potenza_ac,a_kwp/d_dc_ac)', "#,##0.0##")
+    # senza a_errori, che dipende dall'immessa e quindi dall'inverter
+    voce("inverter_scelto", "Inverter scelto dal calcolo", "0/1", '=IF(AND(d_scelta_inverter="ottimizzata",d_prezzo_f1<>"",COUNT(d_irradianza)>0,a_kwp>0,SUM(a_dc_consumo)>0,OR(d_scenario<>"mercato",d_prezzo_mercato_f1<>""),'
+         'OR(d_scenario<>"ssp",a_n_ssp=0,AND(SUM(a_dc_mz)=0,COUNT(a_mf_pun)=36))),1,0)', "0", "Zero anche quando mancano i dati per scegliere.")
+    voce("potenza_ac", "Potenza dell'inverter", "kW", '=IF(a_inverter_scelto=1,INDEX(a_dc_pac,MATCH(MAX(a_dc_van),a_dc_van,0)),a_potenza_rif)', "#,##0.0##", "Con la scelta ottimizzata: il rapporto con il VAN più alto nella tabella «Moduli e inverter».", True)
     voce("ks", "Quota dopo le perdite di sistema, inverter escluso", "-", "=MIN(1,(1-d_perdite/100)/(d_rendimento_inverter/100))", "0.0000")
     voce("k1", "Poco sole: k1", "-", "=IF(d_gamma>=-0.32,-0.006756,-0.017237)", "0.000000")
     voce("k2", "Poco sole: k2", "-", "=IF(d_gamma>=-0.32,-0.016444,-0.040465)", "0.000000")
     voce("bifacciale", "Fattore di bifaccialità", "-", "=N(d_bifaccialita)", "0.00")
-    voce("kc", "Caduta di tensione a piena potenza", "-", '=IF(AND(N(d_cavo_lunghezza)>0,N(d_cavo_sezione)>0),IF(d_fornitura="monofase",2*0.0225*d_cavo_lunghezza*a_potenza_ac*1000/(d_cavo_sezione*230^2),'
-         "0.0225*d_cavo_lunghezza*a_potenza_ac*1000/(d_cavo_sezione*400^2)),0)", "0.0000")
+    voce("k_linea", "Perdita della linea per kW", "1/kW", '=IF(AND(N(d_cavo_lunghezza)>0,N(d_cavo_sezione)>0),IF(d_fornitura="monofase",2*0.0225*d_cavo_lunghezza*1000/(d_cavo_sezione*230^2),'
+         "0.0225*d_cavo_lunghezza*1000/(d_cavo_sezione*400^2)),0)", "0.000000")
+    voce("kc", "Caduta di tensione a piena potenza", "-", "=a_k_linea*a_potenza_ac", "0.0000")
     voce("limite", "Limite di immissione", "kW", '=IF(d_limite_immissione="",1E+9,d_limite_immissione)', '[>=1000000]"nessuno";#,##0.0')
     voce("profilo", "Colonna del profilo", "n.", "=MATCH(d_profilo_f,$C${kg}:$M${kg},0)", "0")
     riga_profilo = p.r - 1
@@ -510,6 +520,9 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
     p.sezione("7 Casi economici: una riga per caso (energie e costi del primo anno, risultati)")
     p.testata(["Caso", "Sigla", *[t for _, t in CASI_COL]], 38)
     riga_casi = p.r
+    r_dc = riga_casi + [n for n, _ in casi()].index("dc1")
+    for sigla, col in (("dc_pac", "pac"), ("dc_van", "van"), ("dc_mz", "mz"), ("dc_consumo", "sct")):
+        p.intervallo(sigla, f"{KC[col]}{r_dc}:{KC[col]}{r_dc + DCAC - 1}")
     elenco = casi()
     blocco0 = 0
     righe = {n: riga_casi + i for i, (n, _) in enumerate(elenco)}
@@ -537,6 +550,7 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
         f.metti(f"B{r}", n, p.num("0"))
         if n == 0:
             f.metti(f"A{r}", "Investimento", p.nome)
+            f.metti(f"W{r}", f"=-{B('i0')}", p.num())
             f.metti(f"Y{r}", f"=-{B('i0')}*(1-N(d_quota_debito)/100)", p.num())
             f.metti(f"Z{r}", f"=Y{r}", p.num())
             f.metti(f"AA{r}", f"=Y{r}", p.num())
@@ -601,7 +615,7 @@ def costruisci(cartella) -> tuple[Foglio, dict[str, str], dict[str, str]]:
     for j in range(1, DCAC + 1):
         n, r = f"dc{j}", p.r
         f.metti(f"A{r}", f"Rapporto {j}", p.nome)
-        for c, x, fm in (("B", f"=INDEX(d_dc_ac_confronto,{j})", "0.00"), ("C", f"={Cc(n, 'pac')}", "#,##0.0"), ("D", f"={Cc(n, 'sp')}", "#,##0"), ("E", f"=SUMPRODUCT(({R('pu')}>C{r})*({R('pu')}-C{r}))", "#,##0"),
+        for c, x, fm in (("B", f"=INDEX(d_dc_ac_confronto,{j})", "0.00"), ("C", f"={Cc(n, 'pac')}", "#,##0.0"), ("D", f"={Cc(n, 'sp')}", "#,##0"), ("E", f"=SUMPRODUCT(({R('pur')}>C{r})*({R('pur')}-C{r}))", "#,##0"),
                          ("F", f"=IF(D{r}+E{r}>0,100*E{r}/(D{r}+E{r}),0)", "0.0"), ("G", vuoto_se(Cc(n, "i0")), "#,##0"), ("H", vuoto_se(Cc(n, "van")), "#,##0")):
             f.metti(f"{c}{r}", x, p.num(fm))
         p.r += 1
@@ -854,7 +868,7 @@ def _tabella_casi(p: Pagina, elenco, righe, riga_di, riga_casi, ranni, fa0):
             x.update(si=f"IF(SUMPRODUCT({I})<0.001,0,SUMPRODUCT({I}))", v1=f"SUMPRODUCT(({I})*{PZ})/1000", m1=f"IF(a_scenario=\"mercato\",SUMPRODUCT(({I})*{PMK}),0)", oe=f"IF(a_scenario=\"ssp\",SUMPRODUCT(({prel})*{PUN})/1000,0)",
                      ic=cond("1"), tv=cond(f"(({PV}<{gap})*{PV}+({PV}>={gap})*{gap})") + "/1000", vp=cond(PZ) + "/1000", mz=f"IF(SUMPRODUCT((({I})>0.000001)*{R('pzm')})>0,1,0)")
         picco = lambda cons, prel: f"IF(d_taglio_picchi=\"si\",MAX(0,SUMPRODUCT(MAX({cons}))-SUMPRODUCT(MAX({prel}))),0)"
-        costo_fv = f"{K('kw')}*{_costo(K('kw'))}+a_costi_una_tantum+N(d_costo_copertura_m2)*{K('kw')}*a_superficie_moduli"
+        costo_fv = f"{K('kw')}*{_costo(K('kw'))}+a_costi_una_tantum+N(d_costo_copertura_m2)*{K('kw')}*a_superficie_moduli+N(d_costo_inverter)*({K('pac')}-a_potenza_rif*{K('kw')}/MAX(0.000001,a_kwp))"
         div = "IF(a_cop_scaldacqua>0,N(d_costo_diverter),0)"
         if n == "base":
             x.update(kw="a_kwp", pac="a_potenza_ac", sp="a_produzione", sct="a_consumo", scar=f"SUM({R('car')})", b="N(d_capacita)", cfv=f"{costo_fv}+{div}", cbat=f"{K('b')}*{_costo_bat(K('b'))}",
@@ -885,10 +899,11 @@ def _tabella_casi(p: Pagina, elenco, righe, riga_di, riga_casi, ranni, fa0):
             x["picco"] = picco(R("consumo"), f"{R('nn')}-{sca}")
         elif n[:2] == "dc":
             pp = R("ir" + n[2])
+            C = R("cq")                              # prima degli spostamenti: dipendono dall'inverter scelto
             dd = f"(({pp}<={C})*{pp}+({pp}>{C})*{C})"
             I = f"({pp}>{C})*(({pp}-{C}<a_limite)*({pp}-{C})+({pp}-{C}>=a_limite)*a_limite)"
-            x.update(pac=f"a_kwp/INDEX(d_dc_ac_confronto,{n[2]})", sp=f"SUM({pp})", sct=f"SUM({C})", scar="0", b="0", cbat="0", as1="0", as2="0", as3="0",
-                     cfv=f"{costo_fv}+{div}+N(d_costo_inverter)*({K('pac')}-a_potenza_ac)", **{f"ad{h}": f"SUMPRODUCT(({fas}={h})*{dd})" for h in (1, 2, 3)})
+            x.update(pac=f"IF(N(INDEX(d_dc_ac_confronto,{n[2]}))>0,a_kwp/INDEX(d_dc_ac_confronto,{n[2]}),0)", sp=f"SUM({pp})", sct=f"SUM({C})", scar="0", b="0", cbat="0", as1="0", as2="0", as3="0",
+                     cfv=f"{costo_fv}+{div}", **{f"ad{h}": f"SUMPRODUCT(({fas}={h})*{dd})" for h in (1, 2, 3)})
             immessa(I, f"{C}-{dd}")
             x["picco"] = picco(C, f"{C}-{dd}")
         else:
@@ -961,6 +976,7 @@ def _avvisi(L: dict) -> list[tuple[str, str, str, str]]:
         ("avviso", "ombre", "OR(a_ombre_1<0.5,AND(a_kwp_2>0,a_ombre_2<0.5),AND(a_kwp_3>0,a_ombre_3<0.5))", "Un campo perde più di metà dell'energia per le ombre: valuta un altro posto."),
         ("avviso", "superficie", 'AND(a_kwp_tetto<>"",a_kwp>N(a_kwp_tetto))', "La potenza non sta nella superficie scritta."),
         ("avviso", "inverter", "AND(a_potenza_ac>0,a_kwp>1.3*a_potenza_ac+0.000001)", "Moduli oltre 1,3 volte l'inverter: guarda l'energia tagliata nella tabella «Moduli e inverter»."),
+        ("avviso", "inverter", 'AND(a_inverter_scelto=1,OR(a_potenza_ac=MIN(a_dc_pac),a_potenza_ac=MAX(a_dc_pac)))', "L'inverter scelto è all'estremo della lista dei rapporti: aggiungine altri nel gruppo 10 per cercare oltre."),
         ("avviso", "limite", f"AND(a_produzione>0,I{L['m0'] + 12}-SUM({R('tinv')})>0.1*a_produzione)", "Il limite di immissione fa perdere più del 10 % della produzione."),
         ("avviso", "linea", "a_kc>0.02", "Caduta di tensione oltre il 2 % a piena potenza: valuta una linea più grossa o più corta."),
         ("avviso", "linea", 'AND(N(d_cavo_lunghezza)>0,d_cavo_sezione="")', "Scrivi la sezione della linea: senza, la lunghezza non conta."),
@@ -1024,6 +1040,18 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
         f.metti(f"AD{r}", f'=IF(AND(AB{r}>=0,AB{r - 1}<0),B{r}-1-AB{r - 1}/AA{r},"")', p.num("0.0"))
     voce("lcoe", "Costo dell'energia prodotta (LCOE)", "€/kWh", e(B("lcoe")), "0.000", "Da confrontare con il prezzo del prelievo.")
     voce("dscr", "Copertura minima della rata (DSCR)", "-", f'=IF(OR(a_errori>0,COUNT(AC{ff0 + 1}:AC{ff1})=0),"",MIN(AC{ff0 + 1}:AC{ff1}))', "0.00")
+    # altri indicatori, dalle voci anno per anno
+    zf, an, rn = f"Y{ff0}:Y{ff1}", f"B{ff0}:B{ff1}", B("rn")
+    zd = lambda c, d=None: f"{c}{ff0 + 1}:{d or c}{ff1}"       # noqa: E731
+    att = f"(1+{rn})^{zd('B')}"
+    voce("tirm", "TIR modificato (MIRR)", "%", e(f'IF(OR(SUMPRODUCT(({zf}>0)*{zf})=0,SUMPRODUCT(({zf}<0)*{zf})=0),"",100*((-SUMPRODUCT(({zf}>0)*{zf}*(1+{rn})^(d_vita-{an}))/SUMPRODUCT(({zf}<0)*{zf}/(1+{rn})^{an}))^(1/d_vita)-1))'), "0.0",
+         "Come il TIR, ma i guadagni si reinvestono al tasso di sconto e non al TIR stesso.")
+    voce("indice_profitto", "Indice di profitto (VAN / investimento)", "-", e(f'IF({B("i0")}>0,a_van/{B("i0")},"")'), "0.00", "Euro guadagnati per ogni euro investito: serve a confrontare impianti di taglia diversa.")
+    voce("benefici_costi", "Rapporto benefici/costi", "-", e(f"SUMPRODUCT(({zd('I')}+{zd('J')}+{zd('K')}+{zd('L')}+{zd('M')}+{zd('N')})/{att})/({B('i0')}+SUMPRODUCT(({zd('O')}+{zd('P')}-{zd('Q')})/{att}))"), "0.00", "Valori di oggi, prima di imposte e debito. Conviene sopra 1.")
+    voce("rendita_annua", "Rendita annua equivalente", "€/anno", e("IF(d_tasso_sconto>0,a_van*d_tasso_sconto/100/(1-(1+d_tasso_sconto/100)^-d_vita),a_van/d_vita)"), "#,##0", "Il VAN diviso in rate annue uguali, in euro di oggi.")
+    voce("roi", "Guadagno totale sull'investimento (ROI)", "%", e(f'IF({B("i0")}>0,100*SUM({zf})/{B("i0")},"")'), "0", "Somma dei flussi, senza sconto.")
+    voce("tir_progetto", "TIR del progetto, prima del debito", "%", e(_tir(f"W{ff0}:W{ff1}", f"W{ff0}")), "0.0", "Senza debito coincide con il TIR.")
+    voce("llcr", "Copertura del debito su tutta la durata (LLCR)", "-", e(f'IF(N(d_quota_debito)>0,SUMPRODUCT(({zd("B")}<=d_durata_debito)*{zd("W")}/(1+N(d_tasso_debito)/100)^{zd("B")})/({B("i0")}*d_quota_debito/100),"")'), "0.00")
     voce("co2_1", "CO₂ evitata, anno 1", "t", "=a_co2_evitata", "#,##0.0")
     fine_sintesi = p.r
     # ---------------- avvisi
@@ -1041,7 +1069,7 @@ def _finale(p: Pagina, L: dict) -> tuple[Foglio, dict[str, str], dict[str, str]]
         f.metti(f"B{p.r}", f'=IF(C{p.r}=1,"{liv.upper()}","")', p.X(grassetto=True, colore="FFC00000", corpo=8))
         p.r += 1
     n_err = sum(1 for a in av if a[0] == "errore")
-    if p.r > L["riga_avvisi"] + 41:
+    if p.r > L["riga_avvisi"] + 43:
         raise SystemExit("troppi avvisi")
     f.metti("A6", "Errori: dati indispensabili che mancano", p.nome)
     f.metti("C6", f"=SUM(C{a0}:C{a0 + n_err - 1})", p.num("0", True))

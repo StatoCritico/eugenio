@@ -26,7 +26,7 @@
     return { nazionale: conta ? conAggetto : sagoma, regionale: largo && regione === "03" && !conta ? conAggetto : null, fonte: "sagome dei corpi, unite", note };
   }
 
-  function potenza(o, { prevista = 0, altra = 0, modulo_w: w = 430, area_modulo: a = 1.95 } = {}) {
+  function potenza(o, { prevista = 0, altra = 0, modulo_w: w = 450, area_modulo: a = 1.99 } = {}) {
     const totale = (prevista || 0) + (altra || 0), dovuta = o.kw;
     const quota = o.millesimi ? { valore: o.millesimi.valore, dovuta: o.millesimi.kw, copre: totale + 1e-6 >= o.millesimi.kw } : null;
     if (dovuta === null || o.esito === "nessuno") return { dovuta: null, prevista, altra, totale, manca: null, moduli: null, area: null, copre: null, quota: null };
