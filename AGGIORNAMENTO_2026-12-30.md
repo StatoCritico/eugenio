@@ -10,6 +10,8 @@ Richiesta di Paolo del 30/12 alle 14:02. Ramo `claude/2026-12-30-fv-scelte` · p
   anche in CER e in Valutazione vincoli.
 - **Tasso di sconto** di partenza 6 %.
 - **Inverter**: scelta «ottimizzata» (VAN più alto tra i rapporti del gruppo 10).
+- **Quarti d'ora** (Paolo, 30/12 alle 19:11): inverter, autoconsumo diretto, immissione e picchi a quarti d'ora in pagina ed Excel; curve di carico
+  quartorarie usate per intero; batteria, scaldacqua e prezzi a ore. Il foglio passa da 8 a 11 MB.
 - **Indicatori** in più: MIRR, indice di profitto, benefici/costi, rendita annua equivalente, ROI, TIR prima del debito, LLCR.
 - **Facciate**: quota utile di partenza 0 % (niente moduli).
 
@@ -19,7 +21,7 @@ Richiesta di Paolo del 30/12 alle 14:02. Ramo `claude/2026-12-30-fv-scelte` · p
    Atteso: nessun errore nelle celle e, nel foglio `Analisi`, gli stessi risultati scritti da Claude nella conversazione.
 2. **[Browser]** https://github.com/StatoCritico/eugenio/pull/85 → **Merge pull request** → **Confirm merge**.
 3. **[Browser]** Release già compilata → **Publish release**:
-   https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.30&target=main&title=v2026.12.30+%E2%80%93+Inverter+ottimizzato+e+nuovi+indicatori+economici+per+il+fotovoltaico&body=Inverter+ottimizzato+e+nuovi+indicatori+economici+per+il+fotovoltaico%0A%0ANuovo+%28sperimentale%29%0A-+Fotovoltaico+%E2%80%BA+Calcolo+FV+in+autoconsumo%3A+scelta+automatica+della+taglia+dell%27inverter+pi%C3%B9+conveniente%3B+tabella+degli+indicatori+economici+con+TIR+%28IRR%29%2C+TIR+modificato+%28MIRR%29%2C+indice+di+profitto%2C+benefici%2Fcosti%2C+rendita+annua%2C+ROI+e+copertura+del+debito%2C+anche+nel+foglio+Excel.%0A%0AMigliorato%0A-+Calcolo+FV+in+autoconsumo%3A+si+usa+la+curva+di+carico+se+c%27%C3%A8%2C+altrimenti+le+bollette+divise+nelle+ore+con+il+profilo+del+tipo+di+edificio.+Tasso+di+sconto+di+partenza+6+%25.%0A-+Producibilit%C3%A0%3A+modulo+medio+di+oggi+in+tutte+le+pagine+%28450+W%2C+%E2%88%920%2C29+%25%2F%C2%B0C%29.+I+valori+salgono+di+circa+il+3+%25.%0A-+Sole+e+irradiazione+su+tetti+e+facciate%3A+di+partenza+niente+moduli+sulle+facciate%2C+la+quota+si+imposta+nella+pagina.%0A%0ASito+%3Fv%3D20261230a
+   https://github.com/StatoCritico/eugenio/releases/new?tag=v2026.12.30&target=main&title=v2026.12.30+%E2%80%93+Inverter+ottimizzato+e+nuovi+indicatori+economici+per+il+fotovoltaico&body=Inverter+ottimizzato+e+nuovi+indicatori+economici+per+il+fotovoltaico%0A%0ANuovo+%28sperimentale%29%0A-+Fotovoltaico+%E2%80%BA+Calcolo+FV+in+autoconsumo%3A+scelta+automatica+della+taglia+dell%27inverter+pi%C3%B9+conveniente%3B+tabella+degli+indicatori+economici+con+TIR+%28IRR%29%2C+TIR+modificato+%28MIRR%29%2C+indice+di+profitto%2C+benefici%2Fcosti%2C+rendita+annua%2C+ROI+e+copertura+del+debito%2C+anche+nel+foglio+Excel.%0A%0AMigliorato%0A-+Calcolo+FV+in+autoconsumo%3A+inverter%2C+autoconsumo+e+picchi+calcolati+a+quarti+d%27ora.%0A-+Calcolo+FV+in+autoconsumo%3A+si+usa+la+curva+di+carico+se+c%27%C3%A8%2C+altrimenti+le+bollette+divise+nelle+ore+con+il+profilo+del+tipo+di+edificio.+Tasso+di+sconto+di+partenza+6+%25.%0A-+Producibilit%C3%A0%3A+modulo+medio+di+oggi+in+tutte+le+pagine+%28450+W%2C+%E2%88%920%2C29+%25%2F%C2%B0C%29.+I+valori+salgono+di+circa+il+3+%25.%0A-+Sole+e+irradiazione+su+tetti+e+facciate%3A+di+partenza+niente+moduli+sulle+facciate%2C+la+quota+si+imposta+nella+pagina.%0A%0ASito+%3Fv%3D20261230a
 4. **[Server]** Aggiornamento (se non lo lanci, parte da solo alle 4:40):
    ```bash
    ~/energia/fase4-server/aggiorna_da_github.sh

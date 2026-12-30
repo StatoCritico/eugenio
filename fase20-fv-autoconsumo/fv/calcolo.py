@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .motore import ORE, Calendario, pos, produzione
+from .motore import ORE, Calendario, pos, produzione, verso_rete
 
 CAMPI = Path(__file__).resolve().parents[2] / "fase5-sito" / "sito" / "dati" / "fv" / "campi.json"
 PROFILI = ["costante", "abitazione", "albergo", "commercio", "cinema", "industria", "ospedale", "scuola", "ufficio", "universita", "personale"]
@@ -97,6 +97,16 @@ def consumi(v, cal, serie):
     return c, orig
 
 
+def quote_quarti(v, serie):
+    """Quota di ogni quarto d'ora nel consumo dell'ora [8760 × 4]: dalla curva quartoraria, altrimenti un quarto ciascuno."""
+    z = np.full((ORE, 4), .25)
+    if v["modo_consumi"] == "curva" and serie.get("curva_quarto_1") is not None:
+        q = np.nan_to_num(np.array([serie[f"curva_quarto_{j}"] for j in (1, 2, 3, 4)], float).T)
+        t = q.sum(1)
+        z = np.where(t[:, None] > 0, q / np.where(t > 0, t, 1)[:, None], z)
+    return z
+
+
 def carichi(v, cal, p, serie):
     """→ consumi, consumi prima degli spostamenti, origine."""
     c, orig = consumi(v, cal, serie)
@@ -118,7 +128,7 @@ def carichi(v, cal, p, serie):
 
 
 # ---------------------------------------------------------------------------------------------- C. bilancio
-def bilancio(v, cal, P, Tinv, Pinv, pac, C, B=0.0, Pb=None, scaldacqua=True, membri=None):
+def bilancio(v, cal, Q, Tinv, Pinv, pac, C, z, B=0.0, Pb=None, scaldacqua=True, membri=None):
     lim = np.inf if v["limite_immissione"] is None else v["limite_immissione"]
     pi = v["potenza_impegnata"]
     dc = v["accoppiamento"] == "dc" and B > 0
@@ -128,34 +138,40 @@ def bilancio(v, cal, P, Tinv, Pinv, pac, C, B=0.0, Pb=None, scaldacqua=True, mem
     Eo = Emin + (B - Emin) / 2 if picchi else Emin
     acs = v["acs_giorno"] if scaldacqua and v["diverter"] != "no" else 0
     cop = 1 if v["diverter"] == "resistenza" else v["diverter_cop"]
-    D = np.minimum(P, C)
+    P, cq = Q.sum(1), C[:, None] * z
+    eq = pos(Q - cq)
+    e1 = eq.sum(1)
+    D = P - e1
+    N, elim = pos(C - D), pos(eq - lim / 4).sum(1)
+    npk, epk = 4 * pos((cq - Q).max(1)), 4 * eq.max(1)
     q, car, cart, sca, soc = (np.zeros(ORE) for _ in range(5))
     E, cal_g = max(Emin, B * v["soc_iniziale"] / 100), 0.0
     for h in range(ORE):
         if h % 24 == 0:
             cal_g = 0.0
-        e1, n = P[h] - D[h], C[h] - D[h]
+        s0, n = e1[h], N[h]
         if acs > 0:
-            q[h] = min(e1, v["diverter_kw"], max(0, acs - cal_g) / cop)
+            q[h] = min(s0, v["diverter_kw"], max(0, acs - cal_g) / cop)
             cal_g += q[h] * cop
         if B > 0:
             td = Tinv[h] if dc else 0.0
             liml = np.inf if not dc else 0.0 if td > 0 else max(0, pac - Pinv[h])
-            car[h] = min(e1 - q[h] + td, Pb, max(0, B - E) / eta)
+            car[h] = min(s0 - q[h] + td, Pb, max(0, B - E) / eta)
             cart[h] = min(td, car[h])
             sca[h] = min(n, Pb, liml, max(0, E - Eo) * eta)
-            if picchi and n > pi:
-                sca[h] = max(sca[h], min(n - pi, Pb, liml, max(0, E - Emin) * eta))
+            if picchi and npk[h] > pi:
+                sca[h] = max(sca[h], min(npk[h] - pi, n, Pb, liml, max(0, E - Emin) * eta))
             E += car[h] * eta - sca[h] / eta
         soc[h] = E
-    ecc = P - D - q - (car - cart)
-    I = np.minimum(ecc, lim)
-    R = C - D - sca
+    ecc = e1 - q - (car - cart)
+    I = ecc - np.minimum(ecc, pos(elim - q - (car - cart)))
+    R = N - sca
+    rpk = pos(npk - sca)
     Ic = np.minimum(I, np.nan_to_num(np.asarray(membri, float))) if membri is not None else I * v["quota_condivisa"] / 100
     mf = lambda x: np.bincount(cal.mf, x, 36)       # noqa: E731
     return {"P": P, "C": C + q, "D": D, "q": q, "sca": sca, "car": car, "carT": cart, "I": I, "R": R, "Tlim": ecc - I, "Tinv": Tinv - cart, "soc": soc, "Ic": Ic, "A": D + q + sca, "B": B,
             "cicli": sca.sum() / eta / (B - Emin) if B > Emin else 0.0, "e": {"P": P.sum(), "C": (C + q).sum(), "I": I.sum(), "R": R.sum(), "A": (D + q + sca).sum(), "car": car.sum(),
-            "maxC": (C + q).max(), "maxR": R.max(), "Ad": mf(D + q), "As": mf(sca), "Im": mf(I), "Ic": mf(Ic), "Rm": mf(R)}, "eta": eta}
+            "maxC": (4 * C * z.max(1) + q).max(), "maxR": rpk.max(), "maxI": np.minimum(lim, pos(epk - q - (car - cart))).max(), "Ad": mf(D + q), "As": mf(sca), "Im": mf(I), "Ic": mf(Ic), "Rm": mf(R)}, "eta": eta}
 
 
 # ---------------------------------------------------------------------------------------------- F. obbligo
@@ -343,16 +359,15 @@ def terzo_investitore(v, e, cicli, kwp, pac, B, extra=0.0):
 
 
 # ---------------------------------------------------------------------------------------------- tutto insieme
-def confronto_inverter(v, cal, rif, Cq, membri):
+def confronto_inverter(v, cal, rif, Cq, z, membri):
     """Rapporti DC/AC, solo fotovoltaico, consumi prima degli spostamenti; parte dall'inverter di riferimento."""
     out = []
     for q in (x for x in v["dc_ac_confronto"] if x is not None):
         pa = rif["kwp"] / q
-        inv = np.minimum(rif["Pu"], pa)
-        P = (inv - rif["k0"] * inv ** 2) * np.where(inv > 0.7 * pa, 1 - v["perdita_distacchi"] / 100, 1)
-        bb = bilancio(v, cal, P, rif["Pu"] - inv, inv, pa, Cq, scaldacqua=False, membri=membri)
+        Q, inv, taglio = verso_rete(rif["Pu"], rif["k"], pa, rif["k0"], v["perdita_distacchi"])
+        bb = bilancio(v, cal, Q, taglio, inv, pa, Cq, z, scaldacqua=False, membri=membri)
         ee = economia(v, bb["e"], 0, rif["kwp"], pa, 0, extra=v["costo_inverter"] * (pa - rif["pac"]))
-        out.append({"dc_ac": q, "potenza_ac": pa, "produzione": bb["e"]["P"], "autoconsumo": bb["e"]["A"], "immissione": bb["e"]["I"], "van": ee["van"], "pbt": ee["pbt"], "da_batteria": 0.0, "tagliata": (rif["Pu"] - inv).sum()})
+        out.append({"dc_ac": q, "potenza_ac": pa, "produzione": bb["e"]["P"], "autoconsumo": bb["e"]["A"], "immissione": bb["e"]["I"], "van": ee["van"], "pbt": ee["pbt"], "da_batteria": 0.0, "tagliata": taglio.sum()})
     return out
 
 
@@ -362,15 +377,16 @@ def calcola(valori: dict, serie: dict, confronti: bool = True) -> dict:
     v["modo_consumi"], mem = modo_consumi(v, serie), serie.get("curva_membri")
     p = rif = produzione(v, cal, serie["irradianza"], serie.get("irradianza_diffusa"), serie.get("temperatura"))
     C, Cq, orig = carichi(v, cal, p, serie)
+    z = quote_quarti(v, serie)
     dcac = None
     if v["scelta_inverter"] == "ottimizzata":
-        dcac = confronto_inverter(v, cal, rif, Cq, mem)
+        dcac = confronto_inverter(v, cal, rif, Cq, z, mem)
         p = produzione(v, cal, serie["irradianza"], serie.get("irradianza_diffusa"), serie.get("temperatura"), max(dcac, key=lambda y: y["van"])["potenza_ac"])
         C = carichi(v, cal, p, serie)[0]
     B, kwp, pac = v["capacita"] or 0, p["kwp"], p["pac"]
     X0 = v["costo_inverter"] * (pac - rif["pac"])
     kw = {"membri": mem}
-    b = bilancio(v, cal, p["P"], p["Tinv"], p["Pinv"], pac, C, B, v["potenza_batteria"], **kw)
+    b = bilancio(v, cal, p["Q"], p["Tinv"], p["Pinv"], pac, C, z, B, v["potenza_batteria"], **kw)
     eco = economia(v, b["e"], b["cicli"], kwp, pac, B, X0)
     mesi = lambda x: np.bincount(cal.mese, x, 12)       # noqa: E731
     r = {"v": v, "cal": cal, "p": p, "b": b, "origine": orig, "economia": eco, "mesi": {n: mesi(b[k]) for n, k in (("produzione", "P"), ("consumo", "C"), ("autoconsumo", "A"), ("da_batteria", "sca"),
@@ -381,15 +397,15 @@ def calcola(valori: dict, serie: dict, confronti: bool = True) -> dict:
         return r
     solo = {"scaldacqua": False, "membri": mem}
     sommario = lambda bb, ee: {"produzione": bb["e"]["P"], "autoconsumo": bb["e"]["A"], "immissione": bb["e"]["I"], "van": ee["van"], "pbt": ee["pbt"], "da_batteria": bb["sca"].sum()}       # noqa: E731
-    r["taglie"], r["dc_ac"], r["capacita"] = [], dcac or confronto_inverter(v, cal, rif, Cq, mem), []
+    r["taglie"], r["dc_ac"], r["capacita"] = [], dcac or confronto_inverter(v, cal, rif, Cq, z, mem), []
     for t in (x for x in v["taglie"] if x is not None):
         k = t / 100
-        bb = bilancio(v, cal, p["P"] * k, p["Tinv"] * k, p["Pinv"], pac * k, C, **solo)
+        bb = bilancio(v, cal, p["Q"] * k, p["Tinv"] * k, p["Pinv"], pac * k, C, z, **solo)
         r["taglie"].append(sommario(bb, economia(v, bb["e"], 0, kwp * k, pac * k, 0, X0 * k)))
     for c in (x for x in v["capacita_confronto"] if x is not None):
-        bb = bilancio(v, cal, p["P"], p["Tinv"], p["Pinv"], pac, C, c * kwp, **kw)
+        bb = bilancio(v, cal, p["Q"], p["Tinv"], p["Pinv"], pac, C, z, c * kwp, **kw)
         r["capacita"].append(sommario(bb, economia(v, bb["e"], bb["cicli"], kwp, pac, c * kwp, X0)))
-    b0 = bilancio(v, cal, p["P"], p["Tinv"], p["Pinv"], pac, C, **kw)
+    b0 = bilancio(v, cal, p["Q"], p["Tinv"], p["Pinv"], pac, C, z, **kw)
     g = lambda x: np.median(x.reshape(365, 24).sum(1))       # noqa: E731
     r["suggerita"] = min(g(b0["I"] + b0["Tlim"]), g(np.where(p["P"] == 0, b0["R"], 0))) / b0["eta"]
     if B > 0:

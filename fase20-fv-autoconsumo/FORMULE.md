@@ -1,4 +1,4 @@
-# Fase 20 – Formule di «Calcolo FV in autoconsumo» (versione 4, 30/12/2026)
+# Fase 20 – Formule di «Calcolo FV in autoconsumo» (versione 5, 30/12/2026)
 
 Definizione **unica**: la seguono alla lettera `fv_motore.js` e `fv_autoconsumo_calcolo.js` (pagina), `fv/` (gemello Python) e il
 foglio Excel. Se una formula cambia, cambia prima qui.
@@ -6,6 +6,8 @@ foglio Excel. Se una formula cambia, cambia prima qui.
 Convenzioni. `[id]` è il campo di `campi.json`. Percentuali in punti (14 = 14 %). **Vuoto** (`null`) non è zero: quando il testo dice «vuoto = …» vale la
 regola scritta. `h` = ora civile 0…8759 (inizio dell'ora), `m` = mese 1…12, `f` = fascia 1…3. `pos(x)` = max(0; x). Angoli in gradi, salvo dove si vede π.
 Nessun arrotondamento nel calcolo. Potenza media di un'ora in kW = energia dell'ora in kWh.
+`q` = quarto d'ora 1…4 dentro l'ora: potenza media del quarto in kW = 4 × kWh del quarto. **Dalla versione 5 (30/12/2026) si calcolano a quarti d'ora** inverter, produzione, autoconsumo diretto, immissione, limiti e
+picchi; restano a ore il sole sul piano (i dati meteo sono orari), la batteria, lo scaldacqua e i prezzi.
 Ogni grandezza oraria si scrive con funzioni presenti in Excel 2010: SE, MIN, MAX, RESTO, INDICE, CONFRONTA, SOMMA.PIÙ.SE, MEDIA.PIÙ.SE, SEN, COS, LN, EXP, IRR.
 
 ---
@@ -120,13 +122,27 @@ Ks   = min(1; (1 − [perdite]/100)/([rendimento_inverter]/100))     il rendimen
 Pin  = Ks·Σk Pdc_k ;  x = 100·Pin·[rendimento_inverter]/100/Pac       carico %
 rel(x) = [curva_inverter] interpolata in modo lineare; sotto il primo punto vale il primo, sopra l'ultimo l'ultimo  (la curva di partenza ha media 100 con i pesi europei)
 Pu   = 0 se x < [soglia_avvio] ;  altrimenti Pin·[rendimento_inverter]/100·rel(x)/100
-Pinv = min(Pu; Pac) ;  Tinv = Pu − Pinv                                 Tinv = energia tagliata dall'inverter
+k_q  = 1 + t·τ_q + σ·u_q                                                  forma dentro l'ora, § A7 (media 1)
+Pinv_q = min(Pu·k_q; Pac) ;  Tinv = Σq pos(Pu·k_q − Pac)/4 ;  Pinv = Pu − Tinv      Tinv = energia tagliata dall'inverter
 kc   = 0 se [cavo_lunghezza] = 0 o [cavo_sezione] vuota ; trifase: 0,0225·L·Pac·1000/(S·400²) ; monofase: 2·0,0225·L·Pac·1000/(S·230²)     ([fornitura])
-Pc   = Pinv − kc·Pinv²/Pac                                             perdita del cavo; kc·100 è anche la caduta di tensione % a piena potenza
-P    = Pc·(1 − [perdita_distacchi]/100) se Pinv > 0,7·Pac ; altrimenti Pc          distacchi per tensione alta
+Pc_q = Pinv_q − kc·Pinv_q²/Pac                                           perdita del cavo; kc·100 è anche la caduta di tensione % a piena potenza
+P_q  = Pc_q·(1 − [perdita_distacchi]/100)/4 se Pinv_q > 0,7·Pac ; altrimenti Pc_q/4   kWh del quarto; distacchi per tensione alta
+P    = Σq P_q
 P    = 0 e Tinv = 0 se o(h) = 0
 ```
 `P` è la **produzione**. Resa = ΣP/kWp. PR = ΣP/Σ_k(kWp_k·ΣPOA_k/1000). Irradiazione sul piano = media dei campi pesata sui kWp.
+
+## A7. Forma dentro l'ora: i quarti d'ora
+I dati del sole sono medie orarie: la media nasconde i picchi, e l'inverter taglia più di quanto si veda a ore. Dentro ogni ora si ricostruiscono quattro quarti con la stessa media:
+```
+h    = min(1,2; GHI/(1098·cz·EXP(−0,057/cz)))  se il sole è attivo, cz > 0,1 e o(h) > 0 ; altrimenti vuoto        indice di cielo sereno (Haurwitz)
+σ3   = RADQ(((h − h prec)² + (h − h succ)²)/2)                                                               vicina vuota → vale h
+σ    = min(0,45; 0,8·h·pos(1 − h) + 0,5·σ3)  ;  0 con h vuoto                                                  variabilità relativa per le nuvole
+t    = min(1; max(−1; (Pin succ − Pin prec)/2/Pin))  ;  0 con Pin = 0                                           pendenza tra le ore vicine
+τ_q  = −0,375 | −0,125 | 0,125 | 0,375 ;   u_q = (1 | −3 | 3 | −1)/RADQ(5)                                       u: media 0, scarto 1, senza legame con τ
+```
+0,8 e 0,5 sono arrotondati dalla regressione sui quarti d'ora veri della stazione BSRN di Payerne (Svizzera, 46,8° N), giugno 2016, dati al minuto (0,82 e 0,50); confronto in `README.md`.
+È una stima della variabilità tipica, non la sequenza vera delle nuvole di quel giorno: vale per i totali, non per il singolo quarto d'ora. Gli sbalzi sotto il quarto d'ora non ci sono.
 
 ---
 
@@ -154,6 +170,7 @@ cogeneratore che copre tutto); solo la cella vuota è un'ora mancante.
   1. metodo `fatture` o `automatico`, se B(m,f) c'è **ed è ≥ Σ ore misurate di m,f**: resto = B(m,f) − Σ ore misurate di m,f; Cb = resto·w(h)/Σw delle sole ore mancanti di m,f;
   2. altrimenti (bolletta mancante o più bassa del misurato, o metodo `media_misurata`): media delle ore misurate con lo stesso mese, fascia e ora del giorno; se non ce ne sono, stesso mese e ora; poi stessa ora in tutto l'anno; poi media di tutte.
   Nessuna ora misurata → errore. w senza kc (le chiusure non contano).
+- **Quarti d'ora**: con la curva quartoraria (`curva_quarto_1`…`curva_quarto_4`, kWh di ogni quarto) z_q = quarto/Σ dei quattro; senza, con Σ = 0 o senza fonte «curva» z_q = 1/4. Il consumo del quarto è C(h)·z_q: danno solo la forma, il totale dell'ora resta quello di Cb e delle correzioni che seguono.
 - `origine_consumo`: 0 misurato, 1 dalle bollette, 2 media, 3 profilo.
 
 Poi Ce(h) = Cb(h)·`[fattore_consumi]`. `[fattore_termico]` non è usato.
@@ -168,11 +185,13 @@ Ore con P = 0: C = Cq·(1 − s/100·X/U). Altre ore: C = Cq + e·X/S. (U o S = 
 
 ---
 
-# C. Bilancio orario
+# C. Bilancio: quarti d'ora per l'uso diretto, ore per scaldacqua e batteria
 
 Ordine: consumi → scaldacqua → batteria → immissione fino al limite → taglio.
 ```
-D = min(P; C) ;  E1 = P − D ;  N = C − D
+e_q = pos(P_q − C·z_q) ;  E1 = Σq e_q ;  D = P − E1 ;  N = pos(C − D)              nella stessa ora ci possono essere eccedenza e prelievo
+Elim = Σq pos(e_q − [limite_immissione]/4)                                       eccedenza oltre il limite (0 senza limite)
+Npk = max(0; max_q 4·(C·z_q − P_q)) ;  Epk = 4·max_q e_q                             picchi del quarto d'ora in kW
 ```
 **C1. Scaldacqua con l'energia in eccesso** (`[diverter]` ≠ no). cop = 1 con `resistenza`, `[diverter_cop]` con `scaldacqua_pdc`.
 q = min(E1; `[diverter_kw]`; pos(`[acs_giorno]` − calore già dato nel giorno)/cop); calore = q·cop. Contatore a zero alle 0:00.
@@ -186,19 +205,19 @@ car = min(S1 + Td; Pb; pos(B − E)/η) ;  carT = min(Td; car) ;  carS = car −
 lim = se dc: pos(Pac − Pinv), e 0 se Td > 0 ; se ac: senza limite
 Eo  = se [taglio_picchi] = sì e [potenza_impegnata] scritta: Emin + (B − Emin)/2 ; altrimenti Emin
 sca = min(N; Pb; lim; pos(E − Eo)·η)
-con [taglio_picchi] e N > [potenza_impegnata]:  sca = max(sca; min(N − [potenza_impegnata]; Pb; lim; pos(E − Emin)·η))
+con [taglio_picchi] e Npk > [potenza_impegnata]:  sca = max(sca; min(Npk − [potenza_impegnata]; N; Pb; lim; pos(E − Emin)·η))
 E dopo = E + car·η − sca/η
 ```
 La batteria non si carica mai dalla rete e a fine anno non si chiude il ciclo (la carica finale resta nel bilancio).
 
-**C3. Rete**. Ecc = S1 − carS; I = min(Ecc; `[limite_immissione]`) (vuoto = nessun limite; 0 = immissione zero); Tlim = Ecc − I; R = N − sca.
+**C3. Rete**. Ecc = S1 − carS; Tlim = min(Ecc; pos(Elim − q − carS)) (scaldacqua e batteria assorbono prima l'eccedenza oltre il limite); I = Ecc − Tlim (limite vuoto = nessuno; 0 = immissione zero); R = N − sca.
 ```
 autoconsumo A = D + q + sca        (totale: diretto + scaldacqua + batteria)      da_batteria = sca      in_batteria = car
 immissione I ;  prelievo R ;  tagliata = (Tinv − carT) + Tlim ;  soc = E dopo ;  consumo = Ct
 Chiusure per ogni ora:  P + carT = D + q + car + I + Tlim ;  Ct = A + R ;  E dopo − E = car·η − sca/η
 ```
-Mesi, fasce, giorno tipo (media di tutti i giorni del mese) e anno sono somme di queste. autoconsumo % = 100·A/ΣP; autosufficienza % = 100·A/ΣCt; picchi = massimi orari;
-cicli = Σsca/η/(B − Emin); ore oltre la potenza impegnata = ore con R > `[potenza_impegnata]`.
+Mesi, fasce, giorno tipo (media di tutti i giorni del mese) e anno sono somme di queste. autoconsumo % = 100·A/ΣP; autosufficienza % = 100·A/ΣCt; picchi = massimi dei quarti d'ora: prelievo pos(Npk − sca), immissione min(limite; pos(Epk − q − carS)), consumo 4·C·max z_q + q;
+cicli = Σsca/η/(B − Emin); ore oltre la potenza impegnata = ore con il picco di prelievo > `[potenza_impegnata]`.
 **Bilancio mensile a confronto** (quello di Legge 10): Σ_m min(ΣP_m; ΣCt_m), accanto a quello orario ΣD + Σq.
 
 **C4. Energia condivisa** (scenario cer): Icond(h) = min(I; `curva_membri`(h)) con la curva (vuoto = 0); senza curva I·`[quota_condivisa]`/100.
@@ -343,8 +362,8 @@ co2_alternativa (t) = P·`[co2_alternativo]`/10⁶; ritorno_energetico (anni) = 
 
 **Confronti** (foglio «Analisi»; approssimazioni volute, uguali in pagina e foglio). Pinv, P, C sono quelli del caso base (C = dopo i carichi spostati, **senza** scaldacqua); un caso «solo FV» non ha scaldacqua né batteria.
 - **Taglie** `[taglie]` (% della potenza, k = %/100), **solo FV**: P′ = k·P; D′ = min(P′; C); I′ = min(P′ − D′; limite); R′ = C − D′. Costi e soglie con kWp·k, Pac·k e Prif·k.
-- **DC/AC** `[dc_ac_confronto]`, solo FV: parte dall'inverter di riferimento, così la scelta automatica non dipende da se stessa. Pur = Pu calcolata con Prif; Pac′ = kWp/rapporto; i = min(Pur; Pac′);
-  P′ = (i − (kc/Pac)·i²)·(1 − `[perdita_distacchi]`/100 se i > 0,7·Pac′); C = Cq (**prima** dei carichi spostati, che dipendono dall'inverter scelto); tagliata = Σ pos(Pur − Pac′);
+- **DC/AC** `[dc_ac_confronto]`, solo FV: parte dall'inverter di riferimento, così la scelta automatica non dipende da se stessa. Pur = Pu calcolata con Prif; Pac′ = kWp/rapporto; i_q = min(Pur·k_q; Pac′);
+  P′_q = (i_q − (kc/Pac)·i_q²)·(1 − `[perdita_distacchi]`/100 se i_q > 0,7·Pac′)/4; C = Cq (**prima** dei carichi spostati, che dipendono dall'inverter scelto); tagliata = Σ pos(Pur·k_q − Pac′)/4;
   Cfv′ = Cfv di riferimento + `[costo_inverter]`·(Pac′ − Prif). Con l'inverter scelto la produzione del caso base si ricalcola con il suo carico: può scostarsi di qualche millesimo dalla riga della tabella.
 - **Capacità** `[capacita_confronto]` (kWh per kWp): § C2 e C3 rifatti con B′ = valore·kWp e Pb′ = 0,5·B′ (`[potenza_batteria]` vale solo per la capacità scelta), scaldacqua compreso. Valore marginale = differenza di risparmio + vendita dell'anno 1 per kWh aggiunto.
 - **Batteria da sola**: flussi del caso base meno flussi dello stesso caso con B = 0. VAN, TIR, PBT della differenza.

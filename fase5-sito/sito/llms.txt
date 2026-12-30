@@ -5,7 +5,7 @@
 > ombre e fotovoltaico, psicrometria e trattamento dell'aria con il clima orario del comune, indici dei prezzi
 > dell'energia, costi energetici della sanità. Sito in italiano; servizio
 > sperimentale. Ultimo aggiornamento:
-> 30/12/2026 (release v2026.12.30, sito ?v=20261230a: Calcolo FV in autoconsumo con fonte dei consumi automatica, taglia dell'inverter ottimizzabile e altri indicatori economici; modulo di partenza 450 W, −0,29 %/°C in tutto il sito, producibilità +3 % circa). Prima,
+> 30/12/2026 (release v2026.12.30, sito ?v=20261230a: Calcolo FV in autoconsumo a quarti d'ora con fonte dei consumi automatica, taglia dell'inverter ottimizzabile e altri indicatori economici; modulo di partenza 450 W, −0,29 %/°C in tutto il sito, producibilità +3 % circa). Prima,
 > 27/12/2026 (release v2026.12.27, sito ?v=20261227a: nuova pagina Fotovoltaico › Calcolo FV in autoconsumo, fv-autoconsumo.html, con foglio Excel; Ombre, Sole e irradiazione, Producibilità con PVGIS, Obbligo di rinnovabili e Dati per le certificazioni ambientali accessibili, sperimentali; GET /api/anno-tipo/{istat}/ore; producibilità più bassa del 3–4 % per le perdite allineate a PVGIS). Prima,
 > 26/12/2026 (release v2026.12.26, sito ?v=20261226a: /api/edifici/clima-orario solo con anni completi e null per le ore mancanti; la CER legge i file della skill load-curve; Obblighi di legge con le regole per data del titolo, Emilia-Romagna e Lombardia). Prima,
 > 25/12/2026 e (release v2026.12.25e, sito ?v=20261225e: il comune si scrive, con autocompletamento su tutta Italia, anche in Previsioni, Legge 10, Trattamento aria, Dati storici e Stato della rete elettrica). Prima,

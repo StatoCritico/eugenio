@@ -129,6 +129,14 @@
     }
     return { c, origine, nota, mancanti, daFatture, misurato: mis };
   }
+  // quota di ogni quarto d'ora nel consumo dell'ora, dalla curva quartoraria; null = un quarto ciascuno
+  function quoteQuarti(v, s) {
+    const Q = [1, 2, 3, 4].map((j) => s[`curva_quarto_${j}`]);
+    if (v.modo_consumi !== "curva" || Q.some((x) => !x || x.length !== ORE)) return null;
+    const z = new Float64Array(4 * ORE).fill(0.25);
+    for (let h = 0; h < ORE; h++) { const y = Q.map((x) => +x[h] || 0), t = y[0] + y[1] + y[2] + y[3]; if (t > 0) for (let q = 0; q < 4; q++) z[4 * h + q] = y[q] / t; }
+    return z;
+  }
   function pompaCalore(v, cal, ta, c) {
     if (!(v.pdc_fabbisogno > 0)) return 0;
     const u = V(); let t = 0;
@@ -157,8 +165,8 @@
     return tot;
   }
 
-  // ------------------------------------------------------------------ C. bilancio orario
-  // p: { P, Tinv, Pinv, pac } ; C consumo ; opz: { capacita, potenza, scaldacqua } ; ore = true → tutte le serie
+  // ------------------------------------------------------------------ C. bilancio: quarti d'ora per l'uso diretto, ore per scaldacqua e batteria
+  // p: { Q (kWh dei quarti), Tinv, Pinv, pac, z (quote dei quarti nel consumo) } ; C consumo ; opz: { capacita, potenza, scaldacqua } ; ore = true → tutte le serie
   function bilancio(p, C, v, cal, { capacita = 0, potenza = null, scaldacqua = true, ore = false, membri = null } = {}) {
     const lim = vuoto(v.limite_immissione) ? Infinity : v.limite_immissione, dcAcc = v.accoppiamento === "dc" && capacita > 0;
     const B = capacita, eta = Math.sqrt(v.rendimento_batteria / 100), Pb = vuoto(potenza) ? 0.5 * B : potenza, Emin = B * Math.max(v.soc_minimo, v.riserva_emergenza) / 100;
@@ -170,7 +178,13 @@
     let E = Math.max(Emin, B * v.soc_iniziale / 100), calore = 0;
     for (let h = 0; h < ORE; h++) {
       if (cal.ora[h] === 0) calore = 0;
-      const P = p.P[h], c = C[h], D = P < c ? P : c, E1 = P - D, N = c - D, Ti = p.Tinv[h];
+      const c = C[h], Ti = p.Tinv[h], z = p.z, i = 4 * h;
+      let P = 0, E1 = 0, Elim = 0, Npk = 0, Epk = 0, zm = 0.25;
+      for (let j = 0; j < 4; j++) {
+        const y = p.Q[i + j], w = z ? z[i + j] : 0.25, d = y - c * w; P += y; if (w > zm) zm = w;
+        if (d > 0) { E1 += d; if (d > lim / 4) Elim += d - lim / 4; if (4 * d > Epk) Epk = 4 * d; } else if (-4 * d > Npk) Npk = -4 * d;
+      }
+      const D = P - E1, N = pos(c - D);
       let q = 0, car = 0, sca = 0, carT = 0;
       if (div && E1 > 0) { q = Math.min(E1, v.diverter_kw, pos(v.acs_giorno - calore) / cop); calore += q * cop; }
       const S1 = E1 - q;
@@ -178,15 +192,15 @@
         const Td = dcAcc ? Ti : 0, l = dcAcc ? (Td > 0 ? 0 : pos(p.pac - p.Pinv[h])) : Infinity;
         car = Math.min(S1 + Td, Pb, pos(B - E) / eta); carT = Math.min(Td, car);
         sca = Math.min(N, Pb, l, pos(E - Eo) * eta);
-        if (picchi && N > pi) sca = Math.max(sca, Math.min(N - pi, Pb, l, pos(E - Emin) * eta));
+        if (picchi && Npk > pi) sca = Math.max(sca, Math.min(Npk - pi, N, Pb, l, pos(E - Emin) * eta));
         E += car * eta - sca / eta;
       }
-      const ecc = S1 - (car - carT), im = Math.min(ecc, lim), tl = ecc - im, r = N - sca, k = cal.mese[h] * 3 + cal.fascia[h];
+      const ecc = S1 - (car - carT), tl = Math.min(ecc, pos(Elim - q - (car - carT))), im = ecc - tl, r = N - sca, rpk = pos(Npk - sca), ipk = Math.min(lim, pos(Epk - q - (car - carT))), cpk = 4 * c * zm + q, k = cal.mese[h] * 3 + cal.fascia[h];
       const ic = membri ? Math.min(im, vuoto(membri[h]) ? 0 : membri[h]) : im * v.quota_condivisa / 100;
       Ad[k] += D + q; As[k] += sca; I[k] += im; Ic[k] += ic; R[k] += r;
       t.P += P; t.C += c + q; t.D += D; t.q += q; t.sca += sca; t.car += car; t.carT += carT; t.imm += im; t.pre += r; t.Tinv += Ti - carT; t.Tlim += tl;
-      if (r > t.maxR) t.maxR = r; if (im > t.maxI) t.maxI = im; if (c + q > t.maxC) t.maxC = c + q;
-      if (!vuoto(pi) && r > pi) t.oreOltre++;
+      if (rpk > t.maxR) t.maxR = rpk; if (ipk > t.maxI) t.maxI = ipk; if (cpk > t.maxC) t.maxC = cpk;
+      if (!vuoto(pi) && rpk > pi) t.oreOltre++;
       if (O) { O.autoconsumo[h] = D + q + sca; O.da_batteria[h] = sca; O.in_batteria[h] = car; O.immissione[h] = im; O.prelievo[h] = r; O.soc[h] = E; O.tagliata[h] = Ti - carT + tl;
         O.consumo[h] = c + q; O.scaldacqua[h] = q; O.diretto[h] = D; O.recuperata[h] = carT; O.limite[h] = tl; O.condivisa[h] = ic; }
     }
@@ -385,7 +399,7 @@
     const rif = produci(impianto), cal = rif.calendario, cb = consumoBase(v, s, cal), membri = s.curva_membri && s.curva_membri.length === ORE ? s.curva_membri : null;
     let Cq = null, spostati = 0, pdc = 0;
     if (cb.c) { Cq = cb.c; for (let h = 0; h < ORE; h++) Cq[h] *= v.fattore_consumi; pdc = pompaCalore(v, cal, rif.temperatura, Cq); }
-    const x = { v, s, rif, cal, Cq, cb, pdc, campi, impianto, membri };
+    const x = { v, s, rif, cal, Cq, cb, pdc, campi, impianto, membri, z: quoteQuarti(v, s) };
     // inverter: quello scritto, oppure il rapporto DC/AC con il VAN più alto
     let p = rif, scelto = null;
     if (v.scelta_inverter === "ottimizzata") {
@@ -395,7 +409,7 @@
     }
     let C = Cq;
     if (Cq && v.quota_spostabile > 0) { C = Float64Array.from(Cq); spostati = spostaCarichi(v, p.ac, C); }
-    return Object.assign(x, { p, C, spostati, scelto, extra: v.costo_inverter * (p.pac - rif.pac), q: { P: p.ac, Tinv: p.tagliata, Pinv: p.inverter, Pu: p.utile, pac: p.pac } });
+    return Object.assign(x, { p, C, spostati, scelto, extra: v.costo_inverter * (p.pac - rif.pac), q: { P: p.ac, Q: p.quarti, z: x.z, Tinv: p.tagliata, Pinv: p.inverter, pac: p.pac } });
   }
   const economiaSeCePrezzo = (v, C) => { const ok = C !== null && !vuoto(v.prezzo_f1); return (e, a) => { if (!ok) return null; const r = economia(v, e, a); return r.errore ? null : r; }; };
   const lista = (l) => l.filter((y) => !vuoto(y));
@@ -405,9 +419,8 @@
   function confrontoInverter(x) {
     const { v, rif, cal, Cq, membri } = x, kwp = rif.kwp, eco = economiaSeCePrezzo(v, Cq), C = Cq || V(), k0 = rif.caduta / 100 / rif.pac, out = [];
     for (const r0 of lista(v.dc_ac_confronto)) {
-      const pac = kwp / r0, P = V(), T = V();
-      for (let h = 0; h < ORE; h++) { const i = Math.min(rif.utile[h], pac); T[h] = rif.utile[h] - i; P[h] = (i - k0 * i * i) * (i > 0.7 * pac ? 1 - v.perdita_distacchi / 100 : 1); }
-      const b = bilancio({ P, Tinv: T, Pinv: P, pac }, C, v, cal, { scaldacqua: false, membri }), r = eco(energieDi(b), { kwp, pac, capacita: 0, extra: v.costo_inverter * (pac - rif.pac) });
+      const pac = kwp / r0, y = FV().versoRete(rif.utile, rif.fattori, pac, k0, v.perdita_distacchi);
+      const b = bilancio({ Q: y.quarti, z: x.z, Tinv: y.tagliata, Pinv: y.inverter, pac }, C, v, cal, { scaldacqua: false, membri }), r = eco(energieDi(b), { kwp, pac, capacita: 0, extra: v.costo_inverter * (pac - rif.pac) });
       out.push({ dc_ac: r0, potenza_ac: pac, ...rigaConfronto(b, r), tagliata: b.Tinv });
     }
     return out;
@@ -439,7 +452,7 @@
     const pesata = p.perCampo.reduce((s, k) => s + k.kwp * k.piano, 0);
     const anno = { produzione: b.P, resa: b.P / kwp, pr: pesata > 0 ? b.P / pesata : null, irradiazione_piano: H, consumo: vuota ? null : b.C, autoconsumo: vuota ? null : b.A, diretto: vuota ? null : b.D, scaldacqua: b.q, da_batteria: b.sca, in_batteria: b.car,
       autoconsumo_pct: vuota || !(b.P > 0) ? null : 100 * b.A / b.P, autosufficienza_pct: vuota || !(b.C > 0) ? null : 100 * b.A / b.C, immissione: vuota ? null : b.imm, prelievo: vuota ? null : b.pre, tagliata: b.Tinv + b.Tlim, tagliata_inverter: b.Tinv, tagliata_limite: b.Tlim,
-      recuperata: b.carT, picco_prelievo: vuota ? null : b.maxR, picco_immissione: vuota ? null : b.maxI, picco_consumo: vuota ? null : b.maxC, picco_produzione: massimo(p.ac), cicli: b.cicli, ore_oltre_impegnata: vuoto(v.potenza_impegnata) || vuota ? null : b.oreOltre,
+      recuperata: b.carT, picco_prelievo: vuota ? null : b.maxR, picco_immissione: vuota ? null : b.maxI, picco_consumo: vuota ? null : b.maxC, picco_produzione: 4 * massimo(p.quarti), cicli: b.cicli, ore_oltre_impegnata: vuoto(v.potenza_impegnata) || vuota ? null : b.oreOltre,
       condivisa: v.scenario === "cer" && !vuota ? som(b.Ic) : null, autoconsumo_mensile: vuota ? null : mensile, autoconsumo_mensile_pct: vuota || !(b.P > 0) ? null : 100 * mensile / b.P, carichi_spostati: x.spostati, pompa_calore: x.pdc,
       potenza_kwp: kwp, potenza_ac: p.pac, dc_ac: kwp / p.pac, inverter_ottimizzato: x.scelto !== null, consumi_da: v.modo_consumi, caduta_tensione_pct: p.caduta, superficie_moduli: kwp * 1000 / v.potenza_modulo * v.lato_lungo * v.lato_corto / 1e6,
       ore_misurate: cb.origine && v.modo_consumi === "curva" ? cb.origine.reduce((s, o) => s + (o === 0 ? 1 : 0), 0) : null, ore_ricostruite: cb.mancanti ?? null };
@@ -501,7 +514,7 @@
       out.tutto_sud = { produzione: s.totale, differenza_pct: s.totale > 0 ? 100 * (p.totale / s.totale - 1) : null };
     }
     if (C === null) return out;
-    const solo = { scaldacqua: false, membri: x.membri }, scala = (k) => ({ P: q.P.map((y) => y * k), Tinv: q.Tinv.map((y) => y * k), Pinv: q.Pinv, pac: q.pac * k });
+    const solo = { scaldacqua: false, membri: x.membri }, scala = (k) => ({ Q: q.Q.map((y) => y * k), z: q.z, Tinv: q.Tinv.map((y) => y * k), Pinv: q.Pinv, pac: q.pac * k });
     for (const t of lista(v.taglie)) {
       const k = t / 100, b = bilancio(scala(k), C, v, cal, solo), r = eco(energieDi(b), { kwp: kwp * k, pac: p.pac * k, capacita: 0, extra: X0 * k });
       out.taglie.push({ taglia_pct: t, potenza: kwp * k, ...riga(b, r) });
@@ -565,12 +578,12 @@
     const sud = 1400 - (v.lat - 38) * 25;       // ordine di grandezza a sud: circa 1.400 kWh/kWp in Sicilia, 1.200-1.250 al nord
     if (p.oreMeteoMancanti === 0 && !(v.bifaccialita > 0) && ris.campi.some((k) => k.resa > sud * 1.25)) metti("resa_alta", "avviso", "irradianza", "La resa è più alta del solito per questa latitudine: controlla i dati del sole.");
     const rap = kwp / y.potenza_ac;
-    if (rap > 1.3) metti("dc_ac_alto", "avviso", "dc_ac", `Moduli e inverter sono in rapporto ${nI(rap, 2)}: si perdono almeno ${nI(y.tagliata_inverter)} kWh all'anno (il calcolo a ore non vede i picchi brevi).`);
+    if (rap > 1.3) metti("dc_ac_alto", "avviso", "dc_ac", `Moduli e inverter sono in rapporto ${nI(rap, 2)}: si perdono almeno ${nI(y.tagliata_inverter)} kWh all'anno (gli sbalzi più brevi di un quarto d'ora non si vedono).`);
     if (rap <= 1 && v.scelta_inverter !== "ottimizzata") metti("dc_ac_basso", "nota", "dc_ac", "L'inverter è grande quanto i moduli o di più: di solito ne basta uno più piccolo.");
     if (v.scelta_inverter === "ottimizzata") {
       const l = lista(v.dc_ac_confronto), r = x.scelto && x.scelto.dc_ac;
       if (!x.scelto) metti("inverter_ottimo", "avviso", "scelta_inverter", "Per scegliere l'inverter più conveniente servono i consumi e il prezzo dell'energia: per ora è usato quello scritto.");
-      else metti("inverter_ottimo", "nota", "scelta_inverter", `Inverter scelto dal calcolo: ${nI(y.potenza_ac, 1)} kW, rapporto ${nI(r, 2)}.${r === Math.max(...l) || r === Math.min(...l) ? " È l'ultimo valore della lista: aggiungine altri nel gruppo 10 per cercare oltre." : ""} Il calcolo a ore non vede i picchi brevi: controlla la taglia con il fornitore.`);
+      else metti("inverter_ottimo", "nota", "scelta_inverter", `Inverter scelto dal calcolo: ${nI(y.potenza_ac, 1)} kW, rapporto ${nI(r, 2)}.${r === Math.max(...l) || r === Math.min(...l) ? " È l'ultimo valore della lista: aggiungine altri nel gruppo 10 per cercare oltre." : ""} Il calcolo è a quarti d'ora: gli sbalzi più brevi fanno tagliare ancora qualcosa, quindi controlla la taglia con il fornitore.`);
     }
     if (y.tagliata_limite > 0.1 * y.produzione) metti("limite_immissione", "avviso", "limite_immissione", `Il limite di immissione fa perdere il ${nI(100 * y.tagliata_limite / y.produzione)} % della produzione.`);
     if (v.capacita > 0 && y.tagliata_limite > 0) metti("limite_batteria", "nota", "limite_immissione", "La batteria si riempie dalle prime ore di sole: chi la programma per le ore oltre il limite recupera di più.");
@@ -610,8 +623,8 @@
         if (cop < 0.4) metti("inverno", "avviso", "potenza_kwp", `Sull'anno la produzione copre i consumi, ma in un mese d'inverno arriva solo al ${nI(100 * cop)} %.`);
       }
       const senza = y.diretto + y.scaldacqua;
-      if (y.autoconsumo_mensile > 1.15 * senza) metti("mensile_orario", "nota", "", `Un bilancio mese per mese darebbe ${nI(y.autoconsumo_mensile)} kWh usati da te; ora per ora, senza batteria, sono ${nI(senza)}.`);
-      if (y.ore_oltre_impegnata > 0) metti("potenza_impegnata", "avviso", "potenza_impegnata", `Il prelievo supera la potenza impegnata in ${nI(y.ore_oltre_impegnata)} ore: i picchi veri, più brevi di un'ora, sono più alti.`);
+      if (y.autoconsumo_mensile > 1.15 * senza) metti("mensile_orario", "nota", "", `Un bilancio mese per mese darebbe ${nI(y.autoconsumo_mensile)} kWh usati da te; a quarti d'ora, senza batteria, sono ${nI(senza)}.`);
+      if (y.ore_oltre_impegnata > 0) metti("potenza_impegnata", "avviso", "potenza_impegnata", `Il prelievo supera la potenza impegnata in ${nI(y.ore_oltre_impegnata)} ore, contando la media di ogni quarto d'ora.`);
       if (si(v.taglio_picchi, false) && vuoto(v.potenza_impegnata)) metti("taglio_picchi", "avviso", "potenza_impegnata", "Per tagliare i picchi serve la potenza impegnata.");
       if (y.scaldacqua > 0) metti("scaldacqua", "nota", "diverter", "L'energia per l'acqua calda vale quanto quella che lo stesso apparecchio prenderebbe dalla rete: se oggi usi il gas il risparmio è diverso.");
       if (v.capacita > 0 && y.cicli > 400) metti("cicli", "avviso", "capacita", `La batteria fa ${nI(y.cicli)} cicli all'anno, più di uno al giorno: controlla i dati.`);

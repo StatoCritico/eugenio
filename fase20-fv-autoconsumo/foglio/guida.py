@@ -32,7 +32,8 @@ IPOTESI = [
     ("Confronti", "Taglie e DC/AC si confrontano senza batteria né scaldacqua; le capacità con potenza pari a metà della capacità."),
 ]
 LIMITI = [
-    ("Passo orario", "I picchi di pochi minuti si perdono: con carichi brevi (cucine, motori, ricarica) l'autoconsumo vero è un po' più basso di quello calcolato."),
+    ("Quarti d'ora", "Inverter, autoconsumo diretto, immissione e picchi si calcolano a quarti d'ora. Il sole è orario: dentro l'ora si stima la variabilità tipica delle nuvole, da misure al minuto. Con la curva quartoraria (colonne I-L di Dati, dalla riga 1001) anche i consumi sono a quarti d'ora; senza, il consumo dell'ora è costante."),
+    ("Che cosa resta a ore", "Batteria, scaldacqua e prezzi si calcolano ora per ora. Gli sbalzi più brevi di un quarto d'ora non si vedono: l'inverter vero taglia ancora un po' di più."),
     ("Un anno solo", "Il bilancio orario si fa sul primo anno; negli anni seguenti cambiano solo i fattori annui (calo dei moduli, prezzi, costi)."),
     ("Meteo", "Un anno tipo descrive il clima medio, non il prossimo anno: la produzione di un anno vero può scostarsi di circa il 5 %."),
     ("Prezzi", "Nel file non ci sono prezzi di borsa: li scrive chi lo usa, e il risultato economico dipende soprattutto da quelli."),

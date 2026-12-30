@@ -30,6 +30,21 @@ Lo stesso motore serve pagine 3D, CER e autoconsumo; la fase 18, che lavora sui 
 - **Inverter**: a mano oppure «ottimizzata», cioè il rapporto con il VAN più alto tra quelli del gruppo 10 (calcolo senza batteria).
 - **Indicatori** in più: TIR modificato (MIRR), indice di profitto, benefici/costi, rendita annua equivalente, ROI, TIR prima del debito, LLCR (`FORMULE.md`, E6).
 
+## Quarti d'ora (30/12/2026)
+Inverter, autoconsumo diretto, immissione, limiti e picchi si calcolano a quarti d'ora in pagina, Python ed Excel (`FORMULE.md`, A7 e C); batteria, scaldacqua e prezzi restano a ore.
+Il sole è orario: dentro l'ora si ricostruiscono quattro quarti con la stessa media, dalla pendenza delle ore vicine e dalla variabilità tipica delle nuvole. I due coefficienti vengono
+da un mese di misure al minuto della stazione BSRN di Payerne (Svizzera, giugno 2016; file di prova di pvlib, non copiato qui). Energia tagliata dall'inverter, moduli −0,29/43 a 30° sud:
+
+| Moduli / inverter | vero, 1 minuto | vero, 15 minuti | calcolo a ore | calcolo di oggi |
+|---|---|---|---|---|
+| 1,2 | 0,76 % | 0,22 % | 0,01 % | 0,4 % |
+| 1,3 | 2,24 % | 1,34 % | 0,82 % | 1,5 % |
+| 1,4 | 4,32 % | 3,17 % | 2,36 % | 3,3 % |
+| 1,5 | 6,59 % | 5,26 % | 4,38 % | 5,3 % |
+
+Limiti del confronto: un solo mese e una sola stazione, la stessa usata per ricavare i coefficienti; con ore già medie su celle di alcuni chilometri (ERA5, ICON) la variabilità può essere sottostimata.
+La curva quartoraria dei consumi (portale e-distribuzione) dà la forma dentro l'ora; senza, il consumo dell'ora è costante.
+
 ## Limiti dichiarati
-Passo di un'ora: i picchi brevi non si vedono, quindi taglio dell'inverter e autoconsumo sono un po' ottimistici. Diretta a zero con il sole sotto 5°. Sabato e festivi dei profili,
+Gli sbalzi sotto il quarto d'ora non si vedono: l'inverter vero taglia ancora un po' di più. Diretta a zero con il sole sotto 5°. Sabato e festivi dei profili,
 costi residenziali e batteria sono valori indicativi. Gli anni dopo il primo scalano le energie dell'anno 1, senza rifare le ore. Tariffa premio costante anche se il prezzo zonale cresce.

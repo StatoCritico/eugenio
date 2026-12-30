@@ -124,6 +124,20 @@ def test_inverter_ottimizzato_e_il_van_piu_alto():
     assert caso["attesi"]["anno"]["potenza_ac"] == meglio["potenza_ac"] and len({round(y["van"]) for y in caso["attesi"]["dc_ac"]}) > 1
 
 
+def test_quarti_d_ora():
+    """Dentro l'ora la media resta quella; un inverter più piccolo taglia di più che nel conto a ore; la curva quartoraria dà solo la forma."""
+    s = genera.leggi_serie(["meteo", "curva", "quarti"])
+    v = calcolo.completi({"anno": 2026, "riferimento_orario_meteo": "solare", "modo_consumi": "curva", "dc_ac": 1.4, "potenza_kwp": 100})
+    p = motore.produzione(v, motore.Calendario(2026), s["irradianza"], s["irradianza_diffusa"], s["temperatura"])
+    assert np.abs(p["k"].mean(1) - 1).max() < 1e-12 and p["k"].min() > 0 and 4 * p["Q"].max() <= p["pac"] + 1e-9
+    a_ore = motore.pos(p["Pu"] - p["pac"]).sum()
+    assert a_ore < p["Tinv"].sum() < a_ore + 0.02 * p["Pu"].sum()
+    z = calcolo.quote_quarti(v, s)
+    assert np.abs(z.sum(1) - 1).max() < 1e-12 and (z[200:240] == .25).all() and z.max() > .3
+    con, senza = (calcolo.calcola({**v, "prezzo_f1": .2, "prezzo_zonale": 80}, x)["b"]["e"] for x in (s, {k: y for k, y in s.items() if "quarto" not in k}))
+    assert abs(con["C"] - senza["C"]) < 1e-6 and con["A"] < senza["A"] and con["maxC"] > senza["maxC"]
+
+
 def test_calendario():
     c = motore.Calendario(2026, festivi=["pasquetta", "10-04", "12-25"])
     ore = lambda m, g, h: int(np.flatnonzero((c.mese == m - 1) & (c.ora == h))[g - 1])       # noqa: E731

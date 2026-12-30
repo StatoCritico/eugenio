@@ -6,7 +6,7 @@
 //     file   = File del browser (oppure { nome, byte: Uint8Array })     fuso = "civile" (predefinito) | "solare" | "utc":
 //                                                                       vale solo per gli orari senza fuso scritto
 //   → { anno, anni: [{ anno, copertura }], passoMinuti, ore: [8760] (kWh per ora civile, null = mancante), copertura (0-1),
-//       misurate, mancanti, kwh, formato, colonna, colonne: [nomi], composta, avvisi: [testi] }
+//       quarti: null | [4 × [8760]] (kWh di ogni quarto d'ora, dai file con passo fino a 30 minuti), misurate, mancanti, kwh, formato, colonna, colonne: [nomi], composta, avvisi: [testi] }
 //  await EUGENIO_CURVE.leggiMeteo(file, { fflate })
 //   → { ghi, dhi, t: [8760] (ora d'inizio), riferimento: "solare" | "utc" | null, copertura, formato, avvisi }
 //
@@ -275,7 +275,7 @@
       if (vc.some((c) => unita(testa[c]).potenza)) avvisi.push("I valori sono potenze: li ho moltiplicati per la durata dell'intervallo.");
       if (conFuso) avvisi.push("Gli orari hanno il fuso scritto: li ho riportati all'ora italiana.");
     }
-    if (passo < 60) avvisi.push(`Dati ogni ${passo} minuti: sommati nelle ore.`);
+    if (passo < 60) avvisi.push(passo <= 30 ? `Dati ogni ${passo} minuti: usati a quarti d'ora.` : `Dati ogni ${passo} minuti: sommati nelle ore.`);
     return { formato, passo, grezzi, avvisi, conFuso: fuso !== "civile" };
   }
 
@@ -300,8 +300,8 @@
       const s = slot(x.mese, x.g, Math.floor(x.min / 60));
       if (s < 0) continue;
       let a = anni.get(x.a);
-      if (!a) { a = { v: new Float64Array(ORE), n: new Uint8Array(ORE) }; anni.set(x.a, a); }
-      if (x.kwh !== null) { a.v[s] += x.kwh; a.n[s]++; }
+      if (!a) { a = { v: new Float64Array(ORE), n: new Uint8Array(ORE), q: passo <= 30 ? new Float64Array(4 * ORE) : null }; anni.set(x.a, a); }
+      if (x.kwh !== null) { a.v[s] += x.kwh; a.n[s]++; if (a.q) { const j = 4 * s + Math.floor((x.min % 60) / 15); if (passo > 15) { a.q[j] += x.kwh / 2; a.q[j + 1] += x.kwh / 2; } else a.q[j] += x.kwh; } }
     }
     const out = new Map(); let parziali = 0;
     for (const [anno, a] of anni) {
@@ -309,25 +309,25 @@
       for (let s = 0; s < ORE; s++) if (a.n[s] >= per) ore[s] = a.v[s]; else if (a.n[s]) parziali++;
       if (ore[m - 1] !== null || ore[m + 1] !== null) { if (ore[m] === null) ore[m] = 0; }                       // l'ora che non esiste
       const n = ore.reduce((k, x) => k + (x !== null), 0);
-      if (n) out.set(anno, { ore, n });
+      if (n) out.set(anno, { ore, n, quarti: a.q ? [0, 1, 2, 3].map((j) => ore.map((x, s) => (x === null ? null : a.q[4 * s + j]))) : null });
     }
     if (parziali) avvisi.push(`${F(parziali)} ore incomplete (manca qualche intervallo): contate come mancanti.`);
     return out;
   }
   function scegliAnno(anni, voluto, avvisi) {
     const elenco = [...anni.keys()].sort((a, b) => a - b);
-    if (voluto && anni.has(+voluto)) return { anno: +voluto, ore: anni.get(+voluto).ore, composta: false };
+    if (voluto && anni.has(+voluto)) return { anno: +voluto, ore: anni.get(+voluto).ore, quarti: anni.get(+voluto).quarti, composta: false };
     const migliore = elenco.reduce((m, a) => (m === null || anni.get(a).n >= anni.get(m).n ? a : m), null), A = anni.get(migliore);
     if (A.n < 0.95 * ORE && elenco.length > 1) {           // dodici mesi a cavallo di due anni
-      const ore = new Array(ORE).fill(null);
-      for (const a of elenco) anni.get(a).ore.forEach((x, s) => { if (x !== null) ore[s] = x; });
+      const ore = new Array(ORE).fill(null), quarti = A.quarti ? [0, 1, 2, 3].map(() => new Array(ORE).fill(null)) : null;
+      for (const a of elenco) { const y = anni.get(a); y.ore.forEach((x, s) => { if (x !== null) { ore[s] = x; if (quarti) quarti.forEach((q, j) => { q[s] = y.quarti[j][s]; }); } }); }
       const n = ore.reduce((k, x) => k + (x !== null), 0);
       if (n > A.n + 200) {
         avvisi.push(`Nessun anno è completo: ho unito ${elenco.join(", ")}, tenendo per ogni ora il valore più recente. I giorni della settimana seguono il ${migliore}: negli altri mesi possono spostarsi di un giorno.`);
-        return { anno: migliore, ore, composta: true };
+        return { anno: migliore, ore, quarti, composta: true };
       }
     }
-    return { anno: migliore, ore: A.ore, composta: false };
+    return { anno: migliore, ore: A.ore, quarti: A.quarti, composta: false };
   }
   function prova(fogli, fai) {
     let primo = null;
@@ -344,12 +344,12 @@
       if (colonne.length > 1) avvisi.push(`Il file ha ${colonne.length} utenze: uso «${colonna}». L'autoconsumo si calcola su una fornitura alla volta.`);
       const anni = inOre(I.grezzi.get(colonna), I.passo, avvisi);
       if (!anni.size) throw new Error("nessuna ora completa nel file");
-      const { anno, ore, composta } = scegliAnno(anni, opz.anno, avvisi), misurate = ore.reduce((n, x) => n + (x !== null), 0);
+      const { anno, ore, quarti, composta } = scegliAnno(anni, opz.anno, avvisi), misurate = ore.reduce((n, x) => n + (x !== null), 0);
       const m = slot(3, ultimaDomenica(anno, 2), 2), o = slot(10, ultimaDomenica(anno, 9), 2);
       if (!I.conFuso && ore[m] > 0 && ore[o] !== null && ore[o] < 1.5 * Math.max(ore[o - 1] || 0, ore[o + 1] || 0))
         avvisi.push("L'ora del cambio di marzo ha un consumo e quella di ottobre non è doppia: il file sembra in ora solare tutto l'anno. Se è così, scegli «ora solare».");
       if (misurate < ORE) avvisi.push(`Mancano ${F(ORE - misurate)} ore su ${F(ORE)}: vuoto non vale zero, si ricostruiscono.`);
-      return { anno, anni: [...anni].map(([a, x]) => ({ anno: a, copertura: x.n / ORE })).sort((a, b) => a.anno - b.anno), passoMinuti: I.passo, ore, copertura: misurate / ORE, misurate,
+      return { anno, anni: [...anni].map(([a, x]) => ({ anno: a, copertura: x.n / ORE })).sort((a, b) => a.anno - b.anno), passoMinuti: I.passo, ore, quarti, copertura: misurate / ORE, misurate,
         mancanti: ORE - misurate, kwh: ore.reduce((s, x) => s + (x || 0), 0), formato: I.formato, foglio: f.nome || null, colonna, colonne, composta, avvisi };
     });
   }

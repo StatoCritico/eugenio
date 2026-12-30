@@ -144,7 +144,7 @@ def test_tabella_uguale_al_catalogo(apri):
     pg.check("input[name=fv-livello][value=avanzato]")
     x = pg.evaluate("""() => [...document.querySelectorAll('#fv-gruppi tr[id^=riga-]')].map((r) => { const c = r.querySelector('.fv-cella'), n = r.querySelector('.fv-nota');
         return { id: r.id.slice(5), nome: r.querySelector('label, .fv-nome').textContent, cella: c ? c.textContent : (n.textContent.match(/Cella (\\S+)\\.$/) || [])[1], gruppo: r.closest('details').dataset.gruppo, vede: r.offsetParent !== null || !r.closest('details').open }; })""")
-    campi = {c["id"]: c for c in CATALOGO["campi"]}
+    campi = {c["id"]: c for c in CATALOGO["campi"] if not c["id"].startswith("curva_quarto_")}      # i quarti d'ora arrivano con la curva di carico
     assert sorted(r["id"] for r in x) == sorted(campi)                                  # ognuno una volta sola
     ordine = [c["id"] for c in CATALOGO["campi"] if c["tipo"] != "oraria"]
     gruppi = list(dict.fromkeys(c["gruppo"] for c in CATALOGO["campi"]))

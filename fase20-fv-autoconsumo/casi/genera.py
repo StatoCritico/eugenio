@@ -46,7 +46,7 @@ def scrivi_serie():
 
 
 def leggi_serie(scelte: list[str]) -> dict:
-    """scelte: «meteo» (ora solare), «utc» (la stessa serie spostata in UTC), «senza_diffusa», «buchi_t», «curva», «membri»."""
+    """scelte: «meteo» (ora solare), «utc» (la stessa serie spostata in UTC), «senza_diffusa», «buchi_t», «curva», «membri», «quarti»."""
     m = np.genfromtxt(SERIE, delimiter=";", skip_header=1)
     if "utc" in scelte:
         m[:, :3] = np.roll(m[:, :3], -1, axis=0)
@@ -57,6 +57,11 @@ def leggi_serie(scelte: list[str]) -> dict:
         s["curva_consumi"] = m[:, 3]
     if "membri" in scelte:
         s["curva_membri"] = m[:, 4]
+    if "quarti" in scelte:                         # curva quartoraria inventata: forma che cambia da un'ora all'altra, buchi vuoti, qualche ora a zero
+        forma = 1 + .5 * np.sin(np.arange(8760)[:, None] * 1.7 + np.array([0, 1.4, 2.9, 4.1]))
+        forma[200:240] = 0
+        q = m[:, [3]] * forma / np.maximum(forma.sum(1, keepdims=True), 1e-9)
+        s |= {f"curva_quarto_{j + 1}": q[:, j] for j in range(4)}
     return s
 
 
@@ -79,7 +84,7 @@ CASI = {
              prezzo_f1=.22, prezzo_f3=.19, scenario="cer", prezzi_zonali_mf=mf([120, 110, 80, 60, 55, 60, 70, 75, 85, 95, 115, 125], [125, 118, 95, 80, 75, 82, 90, 95, 100, 108, 120, 130], [105, 100, 85, 65, 58, 62, 72, 78, 84, 92, 104, 110]),
              configurazione="gruppo", valorizzazione_gruppo=.6, contributo=20, quota_enti_esenti=30, quota_produttore=70, n_consumatori=12, zona_incentivi="nord", data_esercizio="2027-03-01", data_adesione="2028-09-15",
              obbligo_attivo="si", tipo_intervento="nuova_costruzione", superficie_pianta=900, costi_cer=150)),
-    "4_impresa_curva_dc": ("Impresa, curva di carico con ore mancanti riempite dalle bollette, batteria in continua, limite di immissione, taglio dei picchi, iperammortamento, debito, terzo", ["utc", "senza_diffusa", "curva"],
+    "4_impresa_curva_dc": ("Impresa, curva di carico con ore mancanti riempite dalle bollette, batteria in continua, limite di immissione, taglio dei picchi, iperammortamento, debito, terzo", ["utc", "senza_diffusa", "curva", "quarti"],
         dict(anno=2026, gamma=-.29, noct=43, riferimento_orario_meteo="utc", tipo_soggetto="impresa", potenza_kwp=150, potenza_kwp_2=50, inclinazione_2=15, azimut_2=-60, dc_ac=1.5, perdita_distacchi=5, modo_consumi="automatico", profilo_f="ufficio",
              consumi_f1=[None, 15500] + [None] * 10, consumi_f2=[None, 5200] + [None] * 10, consumi_f3=[None, 4300] + [None] * 10, capacita=120, potenza_batteria=50, accoppiamento="dc", limite_immissione=60,
              potenza_impegnata=70, taglio_picchi="si", quota_potenza=40, prezzo_f1=.19, prezzo_f2=.2, prezzo_f3=.16, scenario="mercato", prezzo_mercato_f1=.07, prezzo_mercato_f2=.09, iper="si", quota_debito=60, tasso_debito=5,
@@ -105,7 +110,7 @@ def semplice(x):
 def attesi(valori, scelte):
     r = calcolo.calcola(valori, leggi_serie(scelte))
     e, b = r["economia"], r["b"]
-    out = {"anno": {**{n: b["e"][k] for n, k in (("produzione", "P"), ("consumo", "C"), ("autoconsumo", "A"), ("immissione", "I"), ("prelievo", "R"), ("picco_consumo", "maxC"), ("picco_prelievo", "maxR"))},
+    out = {"anno": {**{n: b["e"][k] for n, k in (("produzione", "P"), ("consumo", "C"), ("autoconsumo", "A"), ("immissione", "I"), ("prelievo", "R"), ("picco_consumo", "maxC"), ("picco_prelievo", "maxR"), ("picco_immissione", "maxI"))},
                     "da_batteria": b["sca"].sum(), "scaldacqua": b["q"].sum(), "tagliata": (b["Tinv"] + b["Tlim"]).sum(), "recuperata": b["carT"].sum(), "cicli": b["cicli"], "resa": r["resa"], "pr": r["pr"], "potenza_ac": r["p"]["pac"]},
            "mesi": r["mesi"], "economia": {k: e[k] for k in ("investimento", "risparmio_1", "ricavi_1", "costi_1", "van", "tir", "tir_reale", "pbt", "pbt_attualizzato", "lcoe", "tirm", "indice_profitto", "benefici_costi", "rendita_annua", "roi", "tir_progetto", "llcr", "dscr_minimo", "co2_vita", "flussi")},
            "terzo": r["terzo"], "potenza_minima": r["potenza_minima"], "taglie": r["taglie"], "dc_ac": r["dc_ac"], "capacita": r["capacita"], "capacita_suggerita": r["suggerita"], "batteria": r.get("batteria"),

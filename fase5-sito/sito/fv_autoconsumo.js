@@ -85,7 +85,8 @@
     v.comune = st.comune ? st.comune.nome : null;
     if (m) { v.fonte_meteo = m.fonte; v.riferimento_orario_meteo = m.riferimento; if (st.per.has("radiazione_mensile")) v.radiazione_mensile = [m.mesi.ghi.map((x, i) => +(x / GIORNI[i]).toFixed(4))]; }
     const s = (k) => (st.curve[k] ? st.curve[k].ore : null);
-    return { valori: v, serie: { curva_consumi: s("curva_consumi"), curva_membri: s("curva_membri"), irradianza: m ? m.ghi : null, irradianza_diffusa: m ? m.dhi : null, temperatura: m ? m.t : null } };
+    const q = st.curve.curva_consumi && st.curve.curva_consumi.quarti;
+    return { valori: v, serie: { ...(q ? Object.fromEntries(q.map((x, j) => [`curva_quarto_${j + 1}`, x])) : {}), curva_consumi: s("curva_consumi"), curva_membri: s("curva_membri"), irradianza: m ? m.ghi : null, irradianza_diffusa: m ? m.dhi : null, temperatura: m ? m.t : null } };
   }
   let attesa = 0, attesaConf = 0;
   function programma() { clearTimeout(attesa); attesa = setTimeout(calcola, 120); }
@@ -409,7 +410,7 @@
   // ---- gruppi
   function costruisciValori() {
     const box = $("fv-gruppi"), gruppi = new Map();
-    for (const c of st.campi) { const m = gruppi.get(c.gruppo) || gruppi.set(c.gruppo, new Map()).get(c.gruppo); (m.get(c.sottogruppo) || m.set(c.sottogruppo, []).get(c.sottogruppo)).push(c); }
+    for (const c of st.campi) { if (/^curva_quarto_/.test(c.id)) continue; const m = gruppi.get(c.gruppo) || gruppi.set(c.gruppo, new Map()).get(c.gruppo); (m.get(c.sottogruppo) || m.set(c.sottogruppo, []).get(c.sottogruppo)).push(c); }
     // la curva di carico si carica dove servono i consumi, non in fondo alla tabella
     const orarie = st.campi.filter((c) => c.tipo === "oraria" && !DA_PAGINA.has(c.id));
     for (const [nome, sotto] of gruppi) {
@@ -488,7 +489,7 @@
     const r = st.ris; if (!r) return [];
     const a = r.anno, e = r.economia, out = [cifra(...kwh(a.produzione), "energia prodotta in un anno", `${fmt(a.resa)} kWh per kWp`)];
     if (haConsumi()) out.push(cifra(fmt(a.autoconsumo_pct), "%", "della produzione usata da te", energia(a.autoconsumo)), cifra(fmt(a.autosufficienza_pct), "%", "dei consumi coperti dal sole", `su ${energia(a.consumo)}`));
-    if (tutte) { if (haConsumi()) out.push(cifra(...kwh(a.immissione), "energia venduta alla rete"), cifra(...kwh(a.prelievo), "energia ancora comprata", `picco ${fmt(a.picco_prelievo)} kW`)); }
+    if (tutte) { if (haConsumi()) out.push(cifra(...kwh(a.immissione), "energia venduta alla rete"), cifra(...kwh(a.prelievo), "energia ancora comprata", `picco del quarto d'ora ${fmt(a.picco_prelievo)} kW`)); }
     if (e) {
       const vita = valore("vita");
       if (tutte) out.push(cifra(fmt(e.investimento), "€", "investimento"), cifra(fmt(e.risparmio_1 + e.ricavi_1 - e.costi_1), "€", "beneficio netto del primo anno", `risparmio ${euro(e.risparmio_1)}`));
@@ -568,8 +569,8 @@
     }
     if (conC) {
       const legge = r.mesi.map((m) => Math.min(m.produzione, m.consumo)), vera = r.mesi.map((m) => totaleUsata(m)), q = legge.reduce((a, b) => a + b, 0), v = vera.reduce((a, b) => a + b, 0);
-      out.push({ id: "mensile-orario", titolo: "Conto mensile e conto orario dell'energia usata", testo: `Il conto mese per mese, come nelle verifiche di legge sugli edifici, confronta solo i totali: dà ${energia(q)}. Il conto ora per ora dà ${energia(v)}${v > 0 ? `, il ${fmt(100 * (q / v - 1))} % in meno del primo` : ""}.`.replace(/il (\d+) % in meno del primo/, () => `cioè il ${fmt(100 * (1 - v / q))} % in meno`),
-        D: { ...M, pile: [{ serie: [0] }, { serie: [1] }], serie: [{ nome: "conto mensile", colore: S.tagl, valori: legge }, { nome: "conto orario", colore: S.auto, valori: vera }] } });
+      out.push({ id: "mensile-orario", titolo: "Conto mensile e conto a quarti d'ora dell'energia usata", testo: `Il conto mese per mese, come nelle verifiche di legge sugli edifici, confronta solo i totali: dà ${energia(q)}. Il conto a quarti d'ora dà ${energia(v)}${v > 0 ? `, il ${fmt(100 * (q / v - 1))} % in meno del primo` : ""}.`.replace(/il (\d+) % in meno del primo/, () => `cioè il ${fmt(100 * (1 - v / q))} % in meno`),
+        D: { ...M, pile: [{ serie: [0] }, { serie: [1] }], serie: [{ nome: "conto mensile", colore: S.tagl, valori: legge }, { nome: "conto a quarti d'ora", colore: S.auto, valori: vera }] } });
       if (valore("scenario") === "cer" && r.mesi.some((m) => m.condivisa > 0)) out.push({ id: "condivisa", titolo: "Energia condivisa con la comunità", testo: st.curve.curva_membri ? "Calcolata ora per ora con la curva dei membri." : `Stimata: ${fmt(valore("quota_condivisa"))} % dell'energia immessa, perché manca la curva dei membri.`, D: { ...M, pile: [{ serie: [0, 1] }], serie: [serie("condivisa", "condivisa", S.batt), { nome: "immessa e non condivisa", colore: S.imm, valori: r.mesi.map((m) => m.immissione - m.condivisa) }] } });
     }
     return out;
