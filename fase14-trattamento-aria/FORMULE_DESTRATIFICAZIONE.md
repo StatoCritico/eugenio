@@ -21,8 +21,9 @@ g > g_res; allora g = g_res (0,1 °C/m; almeno 0,25 se soffiano verso l'alto). M
 Rendimento della macchina = 2·ρ·Q·v²/P (disco attuatore libero): oltre 1 dato impossibile, oltre 0,7 dubbio.
 
 **Aria sulle persone.** M = 2·Q·v; velocità sull'asse v_c = min(1,4·v; K·√M/x)·√(1 − (x/x_max)²), K = 7 (getto concentrato) o
-3,5 (alette, ipotesi). Penetrazione del getto caldo verso il basso x_max = 1,85·M^¾/F^½, F = g·ΔT/T·Q. Le costanti dei getti
-(7 e 1,85) sono quelle classiche dei getti tondi e di Turner (1966), **usate a memoria e non ricontrollate** sulle fonti.
+3,5 (alette, ipotesi). Penetrazione del getto caldo verso il basso x_max = 1,85·M^¾/F^½, F = g·ΔT/T·Q. Il coefficiente 1,85 (Turner 1966,
+J. Fluid Mech. 26) è confermato il 30/12/2026 da https://people.eng.unimelb.edu.au/imarusic/proceedings/15/AFMC00151.pdf; la
+costante 7 del getto tondo è quella classica dei testi sui getti, non ricontrollata sulla fonte.
 
 **Conto.** Netto = calore/η/PCI·prezzo − elettricità·prezzo − manutenzione; VAN = netto·(1 − (1+i)^−n)/i − spesa; i = 6 % reale,
 n = 15 anni. Il gradiente di pareggio (VAN = 0) si cerca per bisezione fra 0 e 3 °C/m.
