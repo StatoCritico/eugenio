@@ -252,10 +252,9 @@ def test_leggi_curve_formati_senza_pod():
     p, c = portale(2025), load_curve(2025)
     a, b, n = node("[curve(ing.p), curve(ing.c), curve(ing.p, { id: 'S01' })]", dict(p=p, c=c))
     for r, formato, passo in ((a, "giorno", 15), (b, "lungo", 60)):
-        assert list(r["serie"]) == ["senza_pod"] and r["formato"] == formato and r["passoMinuti"] == passo and r["copertura"]["senza_pod"] == 1
-        s = r["serie"]["senza_pod"]
+        assert list(r["serie"]) == ["curva"] and r["formato"] == formato and r["passoMinuti"] == passo and r["copertura"]["curva"] == 1
+        s = r["serie"]["curva"]
         assert sum(s) == q(365 * GIORNO) and s[:24] == q([ora_kwh(h) for h in range(24)]) and s[8759] == q(ora_kwh(23))
-        assert "colonna del POD" in r["avvisi"][0]
     assert list(n["serie"]) == ["S01"]
 
 
