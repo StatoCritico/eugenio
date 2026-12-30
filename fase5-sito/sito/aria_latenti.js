@@ -104,13 +104,47 @@
     };
   }
 
-  const API = { R_LATENTE, H_VAPORE, ORE_ANNO, calcola, anniFinestra, quantile };
+  // (30/12/2026) Potenza frigorifera TOTALE per portare V m³/h di aria esterna fino alla condizione obiettivo: ora per ora
+  // Q = ṁ·max(0, h_e − h_obiettivo), poi il valore superato solo nel livello % di tutte le ore valide della serie.
+  // Con il recupero: T' = T_e + εs·(T_amb − T_e), x' = x_e + εl·(x_amb − x_e), usato solo nelle ore in cui abbassa l'entalpia
+  // (altrimenti by-pass). ṁ con il volume specifico di riferimento, come sopra (0–3).
+  // opz = { t, x, h, p, V, riferimento, obiettivo: {t, ur}, ambiente: {t, ur}, recupero: null | {es, el} (0–1), livello }
+  function aFreddo(te, xe, he, amb, rec) {
+    if (!rec) return he;
+    const t = te + rec.es * (amb.t - te), x = xe + rec.el * (amb.x - xe);
+    return Math.min(he, Pm.entalpia(t, x));
+  }
+  function volumeRif(rif, te, xe, p, vAmb) {
+    return rif === 0 ? RA * (te + 273.15) * (1 + 1.607858 * xe) / (p / 1000) : rif === 1 ? vAmb : rif === 2 ? RA * 293.15 / 101.325 : (1 + xe) / 1.2;
+  }
+  function potenzaFrigorifera(opz) {
+    const p = opz.p || 101325, V = Number.isFinite(opz.V) ? opz.V : 1000, rif = [0, 1, 2, 3].includes(opz.riferimento) ? opz.riferimento : 0;
+    const ob = Pm.stato(opz.obiettivo.t, { ur: opz.obiettivo.ur }, p), amb = Pm.stato(opz.ambiente.t, { ur: opz.ambiente.ur }, p);
+    const lv = Number.isFinite(opz.livello) ? opz.livello : 1, rec = opz.recupero || null, tutte = new Float64Array(opz.t.length);
+    let n = 0, ore = 0;
+    for (let i = 0; i < opz.t.length; i++) {
+      const te = opz.t[i], xe = opz.x[i];
+      if (!(te === te) || !(xe === xe)) continue;
+      const q = V / 3600 / volumeRif(rif, te, xe, p, amb.v) * Math.max(0, aFreddo(te, xe, opz.h[i], amb, rec) - ob.h);
+      if (q > 0) ore++;
+      tutte[n++] = q;
+    }
+    return { ore: n, oreFreddo: ore, livello: lv, h: ob.h, x: ob.x, kW: n >= 24 ? quantile(tutte.subarray(0, n).sort(), 1 - lv / 100) : NaN };
+  }
+  // la stessa potenza per una sola condizione esterna scritta a mano
+  function potenzaPunto(esterno, opz) {
+    const p = opz.p || 101325, e = Pm.stato(esterno.t, { ur: esterno.ur }, p);
+    const ob = Pm.stato(opz.obiettivo.t, { ur: opz.obiettivo.ur }, p), amb = Pm.stato(opz.ambiente.t, { ur: opz.ambiente.ur }, p);
+    return opz.V / 3600 / volumeRif(opz.riferimento || 0, e.t, e.x, p, amb.v) * Math.max(0, aFreddo(e.t, e.x, e.h, amb, opz.recupero || null) - ob.h);
+  }
+
+  const API = { R_LATENTE, H_VAPORE, ORE_ANNO, calcola, anniFinestra, quantile, potenzaFrigorifera, potenzaPunto };
   radice.EUGENIO_ARIA_LATENTI = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   if (typeof document === "undefined") return;
 
   // =================================================================================================== la pagina
-  const P = window.EUGENIO_PSICRO, GO = window.EUGENIO_GRUPPI_ORE, SA = window.EUGENIO_SCELTA_ARIA, GR = window.EUGENIO_GRAFICI;
+  const P = window.EUGENIO_PSICRO, GO = window.EUGENIO_GRUPPI_ORE, SA = window.EUGENIO_SCELTA_ARIA, GR = window.EUGENIO_GRAFICI, CA = window.EUGENIO_CLIMA_ARIA;
   const $ = (id) => document.getElementById(id);
   // migliaia sempre col punto (it-IT non separa i numeri di 4 cifre: 1.607, non 1607)
   const fmt = (v, d = 0) => (Number.isFinite(v) ? EUGENIO_NUMERI.formato(v, d) : "—");   // numeri.js
@@ -138,12 +172,17 @@
   };
   const RIF = ["Aria esterna, ora per ora (come il foglio)", "Aria interna (condizione obiettivo)", "Aria standard 20 °C, 101325 Pa", "Densità fissa 1,2 kg/m³"];
 
+  const FRIGO = { tm: 13, urm: 95, es: 73, el: 0, te: NaN, ure: NaN };
+  const CAMPI_FRIGO = [["tm", "T di mandata (°C)", [5, 26]], ["urm", "UR di mandata (%)", [30, 100]], ["es", "Recupero sensibile (%)", [0, 100]], ["el", "Recupero latente (%)", [0, 100]],
+    ["te", "T esterna tua (°C)", [15, 50]], ["ure", "UR esterna tua (%)", [5, 100]]];
   function leggiMemoria() { try { return JSON.parse(localStorage.getItem(CHIAVE) || "{}") || {}; } catch (e) { return {}; } }
   const mem = leggiMemoria();
   const st = {
     estate: { t: DEF.estate.pred.t, ur: DEF.estate.pred.ur, ris: null },
     inverno: { t: DEF.inverno.pred.t, ur: DEF.inverno.pred.ur, ris: null },
     V: 1000, rif: 0,
+    // potenza frigorifera totale: mandata, recuperatore (%), condizione esterna scritta a mano (facoltativa)
+    frigo: { ...FRIGO },
   };
   for (const s of ["estate", "inverno"]) {
     const m = mem[s] || {};
@@ -161,13 +200,16 @@
       if (Number.isFinite(t) && t >= LIMITI.t[0] && t <= LIMITI.t[1]) st[s].t = t;
       if (Number.isFinite(ur) && ur >= LIMITI.ur[0] && ur <= LIMITI.ur[1]) st[s].ur = ur;
     }
+    const f = (q.get("frigo") || "").split("*").map((x) => (x === "" ? NaN : Number(x.replace(",", "."))));
+    CAMPI_FRIGO.forEach(([k, , lim], i) => { if (Number.isFinite(f[i]) && f[i] >= lim[0] && f[i] <= lim[1]) st.frigo[k] = f[i]; });
     if (Number(q.get("portata")) > 0) st.V = Number(q.get("portata"));
     if (["0", "1", "2", "3"].includes(q.get("riferimento"))) st.rif = Number(q.get("riferimento"));
   }
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
-    chiavi: ["obiettivo_estate", "obiettivo_inverno", "portata", "riferimento"],
+    chiavi: ["obiettivo_estate", "obiettivo_inverno", "portata", "riferimento", "frigo"],
     leggi: () => ({ obiettivo_estate: `${st.estate.t}*${st.estate.ur}`, obiettivo_inverno: `${st.inverno.t}*${st.inverno.ur}`,
-      portata: st.V, riferimento: st.rif }),
+      portata: st.V, riferimento: st.rif,
+      frigo: CAMPI_FRIGO.every(([k]) => Object.is(st.frigo[k], FRIGO[k])) ? null : CAMPI_FRIGO.map(([k]) => (Number.isFinite(st.frigo[k]) ? st.frigo[k] : "")).join("*") }),
   });
   function salva() {
     try { localStorage.setItem(CHIAVE, JSON.stringify({ estate: { t: st.estate.t, ur: st.estate.ur }, inverno: { t: st.inverno.t, ur: st.inverno.ur }, V: st.V, rif: st.rif })); } catch (e) { /* niente */ }
@@ -186,7 +228,7 @@
         `Estate ${fmt(st.estate.t, 1)} °C ${fmt(st.estate.ur)} % (UR massima) · Inverno ${fmt(st.inverno.t, 1)} °C ${fmt(st.inverno.ur)} % (UR minima).`];
     },
   });
-  const S = SA.crea({ mappa: "#mappa", passo: "#scelta-aria" });
+  const S = SA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
   const L = SA.livelloProgetto("#aria-livello", { titolo: "Livello per la potenza di progetto" });
 
   // ---------------------------------------------------------------- una stagione: obiettivo e ore
@@ -272,11 +314,14 @@
     const Vv = P.vettori(serie.t, serie.ur, serie.p);
     const campi = GO.campiOrari(serie);
     const lv = L.valori();
-    st[s].ris = calcola({
-      stagione: s, t: serie.t, x: Vv.x, h: Vv.h, indici: g.indici, p: serie.p, tObiettivo: st[s].t, urObiettivo: st[s].ur,
-      V: st.V, riferimento: st.rif, mese: campi.mese, anni: anniFinestra(serie.n, GO.inizioAnni(serie, g.anni)),
-      livello: s === "estate" ? lv.estate : 100 - lv.inverno,
-    });
+    const comuni = { stagione: s, tObiettivo: st[s].t, urObiettivo: st[s].ur, V: st.V, riferimento: st.rif, livello: s === "estate" ? lv.estate : 100 - lv.inverno };
+    st[s].ris = calcola({ ...comuni, t: serie.t, x: Vv.x, h: Vv.h, indici: g.indici, p: serie.p, mese: campi.mese, anni: anniFinestra(serie.n, GO.inizioAnni(serie, g.anni)) });
+    const reale = S.serieReale();
+    if (serie.annoTipo && reale) {                // ore ed energia dall'anno tipo; potenze (massima e di progetto) dagli anni reali
+      const Vr = P.vettori(reale.t, reale.ur, reale.p);
+      const q = calcola({ ...comuni, t: reale.t, x: Vr.x, h: Vr.h, indici: GO.filtra(reale, g), p: reale.p });
+      Object.assign(st[s].ris, { picco: q.picco, piccoLivello: q.piccoLivello, acquaPicco: q.acquaPicco });
+    }
     st[s].ris.gruppo = g;
     disegnaStagione(s);
     sintesi(s);
@@ -428,8 +473,11 @@
     $("passo-risultati").hidden = !serie;
     if (!serie) { box.innerHTML = ""; return; }
     box.innerHTML = "";
+    if (serie.annoTipo) box.appendChild(h("p", "messaggio", "Ore, energia, acqua e curva di durata sono sull'anno tipo; la potenza massima e quella di progetto vengono dagli anni reali, quindi possono superare la cima della curva."));
     if (serie.sintetica) box.appendChild(h("p", "messaggio attenzione", "Dati sintetici di prova: i numeri servono solo a vedere come funziona la pagina."));
     box.append(blocco("estate"), blocco("inverno"));
+    box.appendChild(vFrigo.box);
+    mostraFrigo();
     // curva di durata
     box.appendChild(h("h3", null, "Curva di durata: ore all'anno sopra ogni potenza"));
     box.appendChild(h("p", "aiuto", "Per ogni potenza (in verticale) quante ore all'anno la deumidificazione (blu) o l'umidificazione (rosso) la richiedono o la superano. L'area sotto la curva è l'energia all'anno."));
@@ -467,6 +515,61 @@
 <li>«All'anno» = somma sulle ore del gruppo divisa per gli anni del gruppo. Potenza di progetto = potenza superata solo nel livello scelto delle ore del gruppo (al passo 4). Sono statistiche della serie oraria del comune, non valori di norma.</li>
 <li>È il carico dell'aria esterna da sola: non comprende il carico latente interno (persone, processi) né il recupero di calore o umidità.</li></ul>`);
     box.appendChild(regole);
+  }
+
+  // ---------------------------------------------------------------- potenza frigorifera totale (sempre dagli anni reali)
+  const vFrigo = (() => {
+    const box = h("section", "latenti-frigo"), campi = h("div", "aria-campi"), corpo = h("div");
+    box.id = "latenti-frigo";
+    box.append(h("h3", null, "Potenza frigorifera totale dell'aria esterna"),
+      h("p", "aiuto", "Quanto freddo serve, sensibile e latente insieme, per portare 1.000 m³/h di aria esterna fino alla condizione interna estiva del passo 2, oppure fino alla mandata di un impianto a tutta aria; con e senza recuperatore. La mandata e le efficienze sono valori tipici di partenza: scrivi i tuoi."), campi, corpo);
+    for (const [k, nome, lim] of CAMPI_FRIGO) {
+      const l = h("label", "aria-campo"), i = document.createElement("input");
+      i.type = "text"; i.inputMode = "decimal"; i.size = 5; i.id = `lat-frigo-${k}`;
+      i.value = Number.isFinite(st.frigo[k]) ? fmt(st.frigo[k], st.frigo[k] % 1 ? 1 : 0) : "";
+      const libero = k === "te" || k === "ure";
+      if (libero) i.placeholder = k === "te" ? "es. 35" : "es. 50";
+      i.addEventListener("input", () => {
+        const vuoto = i.value.trim() === "", v = vuoto ? NaN : num(i.value), ok = (vuoto && libero) || (v >= lim[0] && v <= lim[1]);
+        i.setAttribute("aria-invalid", ok ? "false" : "true");
+        if (ok) { st.frigo[k] = v; mostraFrigo(); }
+      });
+      l.append(h("span", null, nome), i);
+      campi.appendChild(l);
+    }
+    corpo.setAttribute("aria-live", "polite");
+    return { box, corpo };
+  })();
+  function righeFrigo() {
+    const s = S.serieReale();
+    if (!s) return null;
+    const f = st.frigo, Vv = P.vettori(s.t, s.ur, s.p), amb = { t: st.estate.t, ur: st.estate.ur }, livello = L.valori().estate;
+    const base = { t: s.t, x: Vv.x, h: Vv.h, p: s.p, V: 1000, riferimento: st.rif, ambiente: amb, livello };
+    const mio = Number.isFinite(f.te) && Number.isFinite(f.ure) ? { t: f.te, ur: f.ure } : null, rec = { es: f.es / 100, el: f.el / 100 };
+    const righe = [["fino all'ambiente", amb], ["fino alla mandata", { t: f.tm, ur: f.urm }]].flatMap(([nome, obiettivo]) => [[null, "senza recupero"], [rec, "con recupero"]].map(([recupero, r]) => {
+      const o = { ...base, obiettivo, recupero }, q = potenzaFrigorifera(o);
+      return { nome, obiettivo, recupero: r, kW: q.kW, mio: mio ? potenzaPunto(mio, o) : NaN };
+    }));
+    return { righe, livello, mio, serie: s };
+  }
+  function mostraFrigo() {
+    const c = vFrigo.corpo, d = righeFrigo();
+    st.frigoRis = d;
+    c.innerHTML = "";
+    if (!d) return;
+    const grado = (o) => `${fmt(o.t, o.t % 1 ? 1 : 0)} °C, ${fmt(o.ur)} %`, k = st.V / 1000;
+    if (d.righe.some((q) => !Number.isFinite(q.kW))) { c.appendChild(h("p", "messaggio attenzione", "Troppe poche ore valide nella serie: potenza di progetto non calcolata.")); return; }
+    const cifre = h("div", "cifre");
+    cifre.append(...d.righe.map((q) => cifra(fmt(q.kW, 1), "kW", `${q.nome}, ${q.recupero}`, `${grado(q.obiettivo)}; per 1.000 m³/h`)));
+    c.appendChild(cifre);
+    const testa = ["Aria esterna portata", "kW per 1.000 m³/h", ...(k === 1 ? [] : [`kW per ${fmt(st.V)} m³/h`]), ...(d.mio ? [`con ${grado(d.mio)} fuori, kW per 1.000 m³/h`] : [])];
+    c.appendChild(tabella(testa, d.righe.map((q) => ({ celle: [`${q.nome} (${grado(q.obiettivo)}), ${q.recupero}`, fmt(q.kW, 2), ...(k === 1 ? [] : [fmt(q.kW * k, 2)]), ...(d.mio ? [fmt(q.mio, 2)] : [])] })), "latenti-frigo-tab"));
+    const avviso = d.mio ? CA.avvisoPlausibile(d.serie, d.mio.t, d.mio.ur) : "";
+    if (avviso) { const p = h("p", "messaggio attenzione", avviso); p.id = "lat-irreale"; c.appendChild(p); }
+    const lv = pc(d.livello);
+    c.appendChild(h("p", "aiuto", `Potenza superata solo ${/^(1|8|11)(\D|$)/.test(lv) ? "nell'" : lv.startsWith("0") ? "nello " : "nel "}${lv} delle ore dell'anno (livello estivo del passo 4), su tutte le ore degli anni reali caricati: ${fmt(d.serie.n)} ore. `
+      + "Q = ṁ·(h esterna − h obiettivo). Con il recuperatore l'aria di ripresa è quella interna; nelle ore in cui il recupero non aiuta si considera il by-pass. Il 73 % sensibile è il minimo europeo per i recuperatori a piastre o a ruota (Regolamento UE 1253/2014). "
+      + "Non comprende il carico interno dell'edificio, il post-riscaldamento e il calore dei ventilatori."));
   }
 
   function disegnaCurva(dest, mis) {
@@ -552,6 +655,12 @@
       righe.push("", `${DEF[s].nome}: curva di durata;`, "ore/anno;kW");
       r.curva.forEach((q) => righe.push(`${c(q.ore, 2)};${c(q.kW, 4)}`));
     }
+    const f = st.frigoRis;
+    if (f) {
+      righe.push("", `Potenza frigorifera totale dell'aria esterna (livello estivo ${c(f.livello, 2)} % delle ore dell'anno, anni reali);`);
+      righe.push(`Fino a;T (°C);UR (%);Recupero;Efficienza sensibile (%);Efficienza latente (%);kW per 1000 m³/h;kW con la portata scritta${f.mio ? `;kW per 1000 m³/h con ${c(f.mio.t, 1)} °C e ${c(f.mio.ur, 0)} % fuori` : ""}`);
+      f.righe.forEach((q, i) => righe.push([q.nome, c(q.obiettivo.t, 1), c(q.obiettivo.ur, 0), q.recupero, i % 2 ? c(st.frigo.es, 1) : "", i % 2 ? c(st.frigo.el, 1) : "", c(q.kW), c(q.kW * st.V / 1000), ...(f.mio ? [c(q.mio)] : [])].join(";")));
+    }
     righe.push("", "Regole;Estate: ore con x esterna > x obiettivo, energia = ṁ·Δx·2501 kJ/kg. Inverno: ore con x esterna < x obiettivo, energia = ṁ·Δx·2676 kJ/kg. Statistiche della serie oraria, non valori di norma.",
       "Fonte;EuGEnio – eugenio.statocritico.it (CC BY 4.0)");
     const a = document.createElement("a");
@@ -575,6 +684,7 @@
   window.EUGENIO_ARIA_PAGINA = {
     diagramma: D, scelta: S, livello: L, gruppi: { estate: V.estate.G, inverno: V.inverno.G },
     risultati: () => ({ estate: st.estate.ris, inverno: st.inverno.ris }),
+    frigo: () => st.frigoRis,
     obiettivo: (s, t, ur) => {
       if (!V[s]) return null;
       if (Number.isFinite(t)) { st[s].t = t; V[s].ct.imposta(t); }

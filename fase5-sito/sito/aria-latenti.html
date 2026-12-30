@@ -38,6 +38,9 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 .latenti-proprieta dt { color: var(--tenue); margin-right: .3rem; }
 .latenti-proprieta dd { font-variant-numeric: tabular-nums; font-weight: 600; }
 .latenti-ripristina { margin-top: .2rem; }
+.latenti-frigo { margin-top: var(--s4); }
+.latenti-frigo .cifre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+main .pannello .latenti-frigo table th { white-space: normal; }
 .latenti-sotto { font-size: var(--c-s); margin: .8rem 0 .2rem; }
 .latenti-gruppi .aria-gruppi-piede { display: none; }  /* un gruppo per stagione: niente «Aggiungi» né zona DPR 412 */
 .latenti-sintesi { margin: .5rem 0 0; padding: .5rem .7rem; border-radius: var(--r); background: var(--rialzo); border-left: 4px solid var(--stagione); font-size: var(--c-s); }
@@ -233,7 +236,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
     <p class="gruppo-servizio">Trattamento aria</p>
     <h1>Carichi latenti</h1>
-    <p class="sotto">Scegli una condizione interna d'estate (per esempio 26 °C e 50 % al massimo) e una d'inverno (20 °C e 40 % al minimo): la pagina conta, ora per ora, quando l'aria esterna va deumidificata o umidificata a vapore e quanta energia latente costa trattarla, per dimensionare al volo un impianto tutt'aria. Dati: serie oraria di temperatura e umidità del comune (le fonti, ERA5/ERA5-Land e ICON, sono scritte al passo 1); i risultati sono statistiche della serie, non valori di norma. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
+    <p class="sotto">Scegli una condizione interna d'estate (per esempio 26 °C e 50 % al massimo) e una d'inverno (20 °C e 40 % al minimo): la pagina conta, ora per ora, quando l'aria esterna va deumidificata o umidificata a vapore e quanta energia latente costa trattarla, per dimensionare al volo un impianto tutt'aria. Dati: serie oraria di temperatura e umidità del comune (le fonti, ERA5/ERA5-Land e ICON, sono scritte al passo 1); i risultati sono statistiche della serie, non valori di norma. C'è anche la potenza frigorifera totale per 1.000 m³/h, con e senza recuperatore. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
     <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
     <div id="diagramma-aria"></div>
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
@@ -304,6 +307,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="scelta_comune.js?v=20261230a"></script>
 <script src="scelta_aria.js?v=20261230a"></script>
 <script src="gruppi_ore.js?v=20261230a"></script>
+<script src="clima_aria.js?v=20261230a"></script>
 <script src="aria_latenti.js?v=20261230a"></script>
 </body>
 </html>

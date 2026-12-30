@@ -215,9 +215,9 @@
         g.vista.conteggio.textContent = serie
           ? `${fmt(g.indici.length)} ore (${fmt(nTot ? g.indici.length / nTot * 100 : 0, 1)} % delle ore della serie)`
           : "Scegli il comune e la serie al passo 1.";
-        if (serie && g.def.anni && g.def.anni > anniTot + 0.01) corti.push(`gruppo ${i + 1}`);
+        if (serie && !serie.annoTipo && g.def.anni && g.def.anni > anniTot + 0.01) corti.push(`gruppo ${i + 1}`);
       });
-      nota.textContent = corti.length
+      nota.textContent = serie && serie.annoTipo ? "Anno tipo: ogni gruppo prende le ore dalle stesse 8.760, qualunque sia il numero di anni scelto." : corti.length
         ? `La serie caricata copre ${fmt(anniTot, anniTot < 2 ? 1 : 0)} anni: per ${corti.join(", ")} uso tutta la serie caricata.` : "";
     }
     function stato() {
