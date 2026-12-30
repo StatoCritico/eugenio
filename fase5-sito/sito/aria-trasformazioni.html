@@ -245,11 +245,21 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     .aria-trasformazioni-esiti { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s2); }
     #aria-trasf-opzioni { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-top: var(--s3); }
     #aria-trasf-opzioni label.casella { margin: 0; }
+    .aria-trasformazioni-riga-par > .bottone { margin: 0; }
+    .aria-trasformazioni-ventilatore { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem; padding: .5rem .6rem; border: 1px dashed var(--linea); border-radius: var(--r); min-width: 0; }
+    .aria-trasformazioni-ventilatore label.casella { margin: 0; font-size: var(--c-xs); }
+    .aria-trasformazioni-ventilatore-esito { flex: 1 1 100%; margin: 0; font-size: var(--c-s); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .aria-trasformazioni-rimedio { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s2) 0 0; }
+    .aria-trasformazioni-rimedio .bottone { margin: 0; white-space: normal; text-align: left; }
+    .aria-trasformazioni-rimedio .aiuto { flex: 1 1 16rem; margin: 0; }
+    #passo-metodo dl { margin: var(--s2) 0 0; }
+    #passo-metodo dt { font-weight: 700; margin-top: var(--s2); }
+    #passo-metodo dd { margin: .1rem 0 0; }
   </style>
   <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
     <p class="gruppo-servizio">Trattamento aria</p>
     <h1>Trasformazioni dell'aria (UTA)</h1>
-    <p class="sotto">Il foglio <a href="strumenti/psicro_UTA.xlsx" download>psicro_UTA.xlsx</a> nella pagina: le trasformazioni di un'unità di trattamento aria (miscela, recupero, batterie, umidificazione, ventilatore) in estate e in inverno, con potenze, acqua e punto di immissione, sul diagramma psicrometrico o di Mollier. Le condizioni esterne di progetto si ricavano dalla serie oraria del comune (le fonti, ERA5/ERA5-Land e ICON, sono scritte al passo 1): sono statistiche della serie scelta, non valori di norma, e si possono cambiare a mano. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
+    <p class="sotto">Il foglio <a href="strumenti/psicro_UTA.xlsx" download>psicro_UTA.xlsx</a> nella pagina: le trasformazioni di un'unità di trattamento aria (miscela, recupero, batterie, umidificazione, ventilatore e, solo qui, raffrescamento evaporativo, deumidificatore, espansione diretta e ruota essiccante) in estate e in inverno, con potenze, acqua e punto di immissione, sul diagramma psicrometrico o di Mollier. Le condizioni esterne di progetto si ricavano dalla serie oraria del comune (le fonti, ERA5/ERA5-Land e ICON, sono scritte al passo 1): sono statistiche della serie scelta, non valori di norma, e si possono cambiare a mano. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
     <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
     <div id="diagramma-aria"></div>
     <div id="aria-trasf-opzioni"></div>
@@ -296,8 +306,27 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 
     <div class="passo" id="passo-scarica">
       <h2><span class="n">6</span>Scarica</h2>
-      <p class="aiuto">Il foglio <a href="strumenti/psicro_UTA.xlsx" download>psicro_UTA.xlsx</a> (Excel, LibreOffice, Google Sheets, senza macro) fa lo stesso calcolo senza connessione, con la guida e i diagrammi. «Foglio Excel con i miei dati» lo compila nel browser con i dati di questa pagina (le prime 6 righe di ogni sequenza): nessun dato va al server.</p>
+      <p class="aiuto">Il foglio <a href="strumenti/psicro_UTA.xlsx" download>psicro_UTA.xlsx</a> (Excel, LibreOffice, Google Sheets, senza macro) fa lo stesso calcolo senza connessione, con la guida e i diagrammi. «Foglio Excel con i miei dati» lo compila nel browser con i dati di questa pagina (le prime 6 righe di ogni sequenza): nessun dato va al server. Il foglio non conosce i quattro trattamenti nuovi: se la sequenza li usa, il foglio non si prepara e la pagina lo dice.</p>
       <div id="aria-trasf-scarica"></div>
+    </div>
+
+    <div class="passo" id="passo-metodo">
+      <h2><span class="n">7</span>Metodo e limiti</h2>
+      <p class="aiuto">I primi undici trattamenti danno gli stessi numeri del foglio Excel. Gli altri quattro usano modelli semplici, con bilanci di massa e di energia chiusi, utili per un primo dimensionamento: i valori tipici si scrivono da soli se il parametro è vuoto e vanno sostituiti con quelli del costruttore.</p>
+      <dl>
+        <dt>Raffrescamento evaporativo diretto</dt>
+        <dd class="aiuto">T uscita = T ingresso − efficienza · (T ingresso − T bulbo umido), con acqua ricircolata a T di bulbo umido. Il consumo comprende lo spurgo: evaporata · C/(C − 1), con C cicli di concentrazione. Non conta l'acqua trascinata né la potenza della pompa.</dd>
+        <dt>Deumidificatore a ciclo frigorifero</dt>
+        <dd class="aiuto">L'evaporatore (fattore di bypass 0,10) toglie l'acqua, il condensatore scalda la stessa aria: esce più secca e più calda. La potenza elettrica viene dalla resa in kg/kWh oppure dal COP, e finisce tutta nell'aria. Resa e COP cambiano con le condizioni dell'aria: usa quelli del costruttore vicino al punto di lavoro.</dd>
+        <dt>Batteria a espansione diretta</dt>
+        <dd class="aiuto">Per le unità autonome con recuperatore: la superficie è alla T di evaporazione e il fattore di bypass è riferito a quella (per questo il valore tipico è un po' più alto di quello di una batteria ad acqua). Potenza elettrica = potenza frigorifera / EER; carico parziale e sbrinamento non sono calcolati.</dd>
+        <dt>Ruota essiccante</dt>
+        <dd class="aiuto">L'acqua tolta libera nell'aria il calore di adsorbimento, maggiore del latente: l'aria si scalda. L'energia di rigenerazione è il calore da dare all'aria di rigenerazione per ogni kg d'acqua. Quanto si può scendere con l'umidità dipende dalla ruota e dalla T di rigenerazione: qui non è controllato.</dd>
+        <dt>Ventilatore dalle perdite di carico</dt>
+        <dd class="aiuto">Potenza elettrica = portata · prevalenza / (rendimento del ventilatore · rendimento del motore). Con il motore nel flusso d'aria tutta la potenza scalda l'aria, altrimenti la sola parte all'albero.</dd>
+        <dt>Punto di immissione non raggiunto</dt>
+        <dd class="aiuto">Se una stagione non riesce, le cifre grandi restano vuote con il motivo. Se la temperatura è giusta e l'aria è solo più secca (estate) o più umida (inverno) del richiesto, la sequenza va bene: la pagina scrive a quale umidità si assesta l'ambiente.</dd>
+      </dl>
     </div>
 
     <h2 class="aria-stesso-titolo" id="stesso-gruppo">Nello stesso gruppo</h2>
