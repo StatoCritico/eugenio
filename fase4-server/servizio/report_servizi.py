@@ -897,7 +897,7 @@ def report_edificio(d: dict, formato: str = "pdf", **_) -> Documento:
     corpi [{id, area, gronda, colmo, tetto, fonte_tetto, piani, fonte_sagoma, fonte_altezza, licenza, qualita}],
     tetti {scelta, testo, conteggi {lidar, colmo, ipotesi, piano, …}} (forma dei tetti, 08/11/2026),
     falde [{corpo, falda, pendenza, orientamento, superficie, area_pianta, fonte}] (Fase C),
-    firma {base, pendenza, r2, unita, mesi [{mese, consumo, gg20}]}, consumi_normalizzati [{voce, valore, unita}],
+    firma {base, pendenza, r2, unita, mesi [{mese, consumo, gg20}]}, firma_temperatura (vedi _sezioni_firma_temperatura), consumi_normalizzati [{voce, valore, unita}],
     fv {aree [{nome, area, inclinazione, orientamento, moduli, kwp, kwh_anno, perdita_ombre}], totale_kwh, anno_clima},
     immagini [{titolo, svg}] (solo nel PDF), note, fonti. Nessun dato di mercato: le colonne con quei nomi si scartano."""
     d = _diz(d)
@@ -909,10 +909,12 @@ def report_edificio(d: dict, formato: str = "pdf", **_) -> Documento:
         primi.append(Avvertenza(livello="attenzione", testo=(
             "Dati sintetici di esempio: sagome, altezze, terreno e consumi sono inventati per mostrare come funziona la "
             "pagina e non rappresentano edifici reali.")))
-    primi.append(Avvertenza(livello="info", testo=(
+    if e or d.get("corpi") or not d.get("firma_temperatura"):      # la sola firma con la temperatura non ha geometria
+        primi.append(Avvertenza(livello="info", testo=(
         "Geometria ricostruita da dati topografici con altezze approssimate (DBTR: circa ±3 m): piani e superfici sono "
         "stime se non sono stati indicati nel file o nelle visure. Non sostituisce un rilievo né una diagnosi energetica.")))
-    sezioni.append(Sezione(titolo=None, blocchi=primi))
+    if primi:
+        sezioni.append(Sezione(titolo=None, blocchi=primi))
     voci = [Voce(chiave=k, valore=_testo(e.get(c), 200)) for k, c in (("Edificio", "nome"), ("Codice", "id"), ("Comune", "comune")) if e.get(c)]
     voci += _riga_valori(_diz(d.get("superfici")), [
         ("piani_fuori_terra", "Piani fuori terra", None, 0), ("piani_interrati", "Piani interrati", None, 0),
@@ -984,6 +986,7 @@ def report_edificio(d: dict, formato: str = "pdf", **_) -> Documento:
                         + (f"{_num(_diz(d.get('fv_impianto')).get('perdite_totali')):.1f}".replace(".", ",") if _num(_diz(d.get("fv_impianto")).get("perdite_totali")) is not None else "14")
                         + " %, più riflessione del vetro, spettro, poco sole e temperatura delle celle)"
                         "; orientamento in gradi da nord in senso orario (180 = sud).")]))
+    sezioni += _sezioni_firma_temperatura(d, pdf)
     sezioni += _sezioni_sole_fv(d)
     sezioni += _sezioni_fase_b(d)
     fonti_ortofoto: list[Fonte] = []
@@ -1071,6 +1074,45 @@ _MESI_BREVI = ("gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "o
 def _mensile(nome: str, x) -> list | None:
     v = [_num(y) for y in _lista(x)][:12]
     return [nome, *v] if len(v) == 12 and all(y is not None for y in v) else None
+
+
+def _sezioni_firma_temperatura(d: dict, pdf: bool = False) -> list[Sezione]:
+    """Firma con la temperatura (edificio_firma.js), testi già pronti dalla pagina: {sintetico, scelte, provenienza [testi], escluse
+    [testi], gruppi [nomi], righe [[voce, valore per gruppo…]], avvisi, controlli [[controllo, esito, testo, che cosa farne]],
+    confronto {riferimento, esame, righe [[voce, valore]], avvisi}, durata [testi], punti {intestazioni, righe} facoltativi}.
+    La curva di carico dell'utente non arriva mai qui."""
+    f = _diz(d.get("firma_temperatura"))
+    righe = [r for r in map(_lista, _lista(f.get("righe"))) if r][:40]
+    if not righe:
+        return []
+    par = lambda x, n=1000: [Paragrafo(testo=t) for t in (_testo(y, n) for y in _lista(x)[:20] if isinstance(y, str)) if t]     # noqa: E731
+    gruppi = [_testo(g, 60) for g in _lista(f.get("gruppi"))][:4]
+    bl: list = []
+    if f.get("sintetico"):
+        bl.append(Avvertenza(livello="attenzione", testo="Dati sintetici di esempio: curva di carico e temperatura sono inventate e non rappresentano un edificio reale."))
+    bl += par([f.get("scelte"), *_lista(f.get("provenienza"))])
+    esc = [_testo(x, 200) for x in _lista(f.get("escluse"))[:20]]
+    if esc:
+        bl += par(["Ore escluse dall'utente: " + "; ".join(esc) + "."], 2000)
+    bl.append(Tabella(intestazioni=["Voce", *(gruppi or ["Valore"])], righe=[[_testo(x, 200) for x in (r + [""] * 5)[:1 + max(1, len(gruppi))]] for r in righe]))
+    bl += par(f.get("avvisi"))
+    out = [Sezione(titolo="Firma energetica con la temperatura", blocchi=bl)]
+    c = [[_testo(x, 600) for x in (r + [""] * 4)[:4]] for r in map(_lista, _lista(f.get("controlli"))) if r][:20]
+    if c:
+        out.append(Sezione(titolo="Controllo dei dati della curva", blocchi=[Tabella(intestazioni=["Controllo", "Esito", "Che cosa c'è", "Che cosa farne"], righe=c)]))
+    k = _diz(f.get("confronto"))
+    rk = [[_testo(x, 200) for x in (r + [""] * 2)[:2]] for r in map(_lista, _lista(k.get("righe"))) if r][:20]
+    if rk:
+        out.append(Sezione(titolo="Consumo normalizzato sul clima", blocchi=[
+            *par([f"Riferimento: {_testo(k.get('riferimento'), 60)}. In esame: {_testo(k.get('esame'), 60)}."]), Tabella(intestazioni=["Voce", "Valore"], righe=rk), *par(k.get("avvisi"))]))
+    if _lista(f.get("durata")):
+        out.append(Sezione(titolo="Curva di durata", blocchi=par(f.get("durata"))))
+    t = _tabella_valori({**_diz(f.get("punti")), "decimali": [None, None, 1, 2, 2, None]}) if _diz(f.get("punti")).get("righe") else None
+    if t and pdf and len(t.righe) > 130:                              # nel PDF venti pagine di numeri non servono: stanno in Excel e ODS
+        out.append(Sezione(titolo="Periodi della firma", blocchi=par([f"I valori dei {len(t.righe)} periodi sono nel report in Excel o ODS e nel CSV della pagina."])))
+    elif t:
+        out.append(Sezione(titolo="Periodi della firma", blocchi=[t]))
+    return [s for s in out if s.blocchi]
 
 
 def _sezioni_sole_fv(d: dict) -> list[Sezione]:
