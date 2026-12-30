@@ -3,6 +3,8 @@
 (function () {
   const C = window.EUGENIO_CONDENSA, P = window.EUGENIO_PSICRO, Q = window.EUGENIO_PARETI, GO = window.EUGENIO_GRUPPI_ORE, GR = window.EUGENIO_GRAFICI;
   const { MESI, MESI_INTERI, fmt, h, cifra, tabella } = Q, $ = (id) => document.getElementById(id);
+  // «l'80 %», «all'8 %», «all'11 %», altrimenti «il 70 %», «al 70 %»
+  const artPc = (a, v) => (/^(8|11(?!\d)|1(?!\d))/.test(v) ? { al: "all'", il: "l'", del: "dell'" }[a] : a + " ") + v;
   const segno = (v, d = 0) => (v > 0 ? "+" : "") + fmt(v, d);
   // esempi con trasmittanza tipica (W/m²K), resistenza superficiale Rsi e ore di inerzia
   const PARETI = [["Muro di mattoni pieni, 30 cm, non isolato", 1.6, "0.25", 24], ["Muro di pietra, 40–50 cm", 2.3, "0.25", 24], ["Muro a cassetta vuoto, anni ’60–’80", 1.1, "0.25", 24],
@@ -86,7 +88,7 @@
       const riga = [`${NOMI[x.chi][0]}: ${NOMI[x.chi][1]}`, `${fmt(x.urSup)} %`, `${segno(-x.guadagno)} punti`, quanto(x)];
       return { celle: riga, classe: x.chi === r.migliore && mig.guadagno > 0.05 ? "cond-riga-migliore" : "" };
     }), "Che cosa cambia di più", [null, "num", "num", "cond-testo"]),
-    h("p", "aiuto", `«Basta» vuol dire scendere al ${fmt(v.soglia)} % di umidità sulla parete con quel solo intervento. Un valore oltre il 100 % significa acqua sulla superficie. Scaldare fa effetto finché resti a quella temperatura e costa ogni giorno; isolare cambia la parete per sempre.`));
+    h("p", "aiuto", `«Basta» vuol dire scendere ${artPc('al', fmt(v.soglia))} % di umidità sulla parete con quel solo intervento. Un valore oltre il 100 % significa acqua sulla superficie. Scaldare fa effetto finché resti a quella temperatura e costa ogni giorno; isolare cambia la parete per sempre.`));
     st.rimedi = r;
     return r;
   }
@@ -134,7 +136,7 @@
     const critici = r.mesi.filter((m) => m.sup && m.sup.esito !== "tranquillo");
     box.append(h("h3", null, "La parete mese per mese"));
     const c1 = h("div", "cifre");
-    c1.append(cifra(fmt(r.oreMuffa), "ore/anno", `con la parete oltre il ${fmt(v.soglia)} % di umidità`, `${fmt(r.oreMuffa / r.oreAnno * 100, 1)} % dell'anno`),
+    c1.append(cifra(fmt(r.oreMuffa), "ore/anno", `con la parete oltre ${artPc('il', fmt(v.soglia))} % di umidità`, `${fmt(r.oreMuffa / r.oreAnno * 100, 1)} % dell'anno`),
       cifra(fmt(r.oreCondensa), "ore/anno", "con condensa", "sono comprese nelle ore a sinistra"),
       cifra(critici.length ? critici.map((m) => MESI[m.mese - 1]).join(", ") : "nessuno", "", "mesi a rischio nella media", "contano più delle singole ore: la muffa vuole giorni di fila"));
     box.append(c1, h("p", "aiuto", v.interni.modo === "produzione" ? `Umidità in stanza calcolata mese per mese da ${fmt(v.G, 1)} kg di vapore al giorno e ${fmt(v.nBase, 2)} ricambi l'ora.`
@@ -162,14 +164,14 @@
     box.append(h("h3", null, "Quanto ricambiare l'aria"));
     const freddi = INV.map((m) => ric[m - 1]), peggiore = freddi.every((x) => x.n !== null) ? Math.max(...freddi.map((x) => x.n)) : null;
     const lit = Math.max(...ric.map((x) => x.litri)), ml = ric.findIndex((x) => x.litri === lit), c3 = h("div", "cifre");
-    c3.append(cifra(peggiore === null ? "—" : fmt(peggiore * v.V), "m³/h", `di aria nuova da novembre a marzo per restare sotto il ${fmt(v.urMax)} %`, peggiore === null ? "in almeno un mese l'aria esterna è già troppo umida" : `${fmt(peggiore, 2)} ricambi l'ora nel mese più difficile`),
+    c3.append(cifra(peggiore === null ? "—" : fmt(peggiore * v.V), "m³/h", `di aria nuova da novembre a marzo per restare sotto ${artPc('il', fmt(v.urMax))} %`, peggiore === null ? "in almeno un mese l'aria esterna è già troppo umida" : `${fmt(peggiore, 2)} ricambi l'ora nel mese più difficile`),
       cifra(lit > 0 ? fmt(lit, 1) : "0", "litri/giorno", "da togliere con un deumidificatore", lit > 0 ? `nel mese peggiore (${MESI_INTERI[ml]})` : "ventilare basta tutto l'anno"));
     const viaM3 = a.map((x, i) => (ric[i].xi - x.xe) * 1000 / P.volume((C.MESI_ESTATE.includes(x.mese) ? v.interni.estate : v.interni.inverno).t, ric[i].xi, s.p));
     st.ris.viaM3 = viaM3;
     const TESTI = { basta: "basta così", ventilare: "apri di più", deumidificare: "apri e deumidifica", "fuori-umido": "deumidifica" };
     box.append(c3, tabella(["Mese", "Acqua portata via, g per m³", "UR col ricambio che hai %", "Aria nuova m³/h", "Ricambi l'ora", "Litri/giorno", "Che cosa fare"],
       a.map((x, i) => [MESI[i], fmt(viaM3[i], 1), fmt(ric[i].urBase), fmt(ric[i].portata), fmt(ric[i].n, 2), ric[i].litri > 0 ? fmt(ric[i].litri, 1) : "0", TESTI[ric[i].esito]]), "Quanto ricambiare l'aria", { 6: "cond-testo" }),
-    h("p", "aiuto", `Medie del mese con ${fmt(v.G, 1)} kg di vapore al giorno in ${fmt(v.V)} m³. «Acqua portata via» è la differenza tra il vapore in un metro cubo d'aria di stanza al ${fmt(v.urMax)} % e quello dell'aria che lo sostituisce: se è negativa, aprire non può bastare. I litri valgono al ricambio massimo che puoi fare o, se fuori è più umido, col solo ricambio che hai comunque.`));
+    h("p", "aiuto", `Medie del mese con ${fmt(v.G, 1)} kg di vapore al giorno in ${fmt(v.V)} m³. «Acqua portata via» è la differenza tra il vapore in un metro cubo d'aria di stanza ${artPc('al', fmt(v.urMax))} % e quello dell'aria che lo sostituisce: se è negativa, aprire non può bastare. I litri valgono al ricambio massimo che puoi fare o, se fuori è più umido, col solo ricambio che hai comunque.`));
     const b = h("button", "bottone secondario", "Scarica i risultati (CSV)"); b.type = "button"; b.id = "cond-csv"; b.addEventListener("click", scaricaCsv);
     const sc = h("div", "scarica"); sc.appendChild(b); box.appendChild(sc);
   }

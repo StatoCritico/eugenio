@@ -3,6 +3,8 @@
 (function () {
   const G = window.EUGENIO_GLASER, K = window.EUGENIO_CONDENSA, P = window.EUGENIO_PSICRO, Q = window.EUGENIO_PARETI, GO = window.EUGENIO_GRUPPI_ORE, GR = window.EUGENIO_GRAFICI;
   const { MESI, MESI_INTERI, fmt, h, el, cifra, tabella, colore } = Q, $ = (id) => document.getElementById(id);
+  // «l'80 %», «all'8 %», «all'11 %», altrimenti «il 70 %», «al 70 %»
+  const artPc = (a, v) => (/^(8|11(?!\d)|1(?!\d))/.test(v) ? { al: "all'", il: "l'", del: "dell'" }[a] : a + " ") + v;
   const MAX_STRATI = 15, st = { serie: null, clima: null, strati: [], esempio: "muratura", mese: null, asse: "cm", ris: null };
   const testoNum = (v, d = 6) => (v === null || v === undefined || !Number.isFinite(v) ? "" : String(+v.toFixed(d)).replace(".", ","));
 
@@ -163,7 +165,7 @@
     if (sup.length) out.push(`Condensa anche sulla superficie interna in ${sup.join(", ")}: qui non è contata. Guarda la pagina Condensa e muffa.`);
     const caldi = a.mesi.filter((m) => m.pe > m.pi && m.condensata > 0).map((m) => MESI_INTERI[m.mese - 1]);
     if (caldi.length) out.push(`In ${caldi.join(", ")} il vapore va da fuori verso dentro e condensa: succede con stanze raffrescate e strati chiusi sul lato interno.`);
-    for (const p of a.piani) for (const q of G.percentoMassa(par, p)) if (q.percento !== null && q.percento > 5) out.push(`${nome(st.strati[q.strato])}: tutta l'acqua del piano varrebbe il ${fmt(q.percento, q.percento < 10 ? 1 : 0)} % della sua massa. Per il legno e gli isolanti fibrosi è molto.`);
+    for (const p of a.piani) for (const q of G.percentoMassa(par, p)) if (q.percento !== null && q.percento > 5) out.push(`${nome(st.strati[q.strato])}: tutta l'acqua del piano varrebbe ${artPc('il', fmt(q.percento, q.percento < 10 ? 1 : 0))} % della sua massa. Per il legno e gli isolanti fibrosi è molto.`);
     return out;
   }
   function risultati(v) {
