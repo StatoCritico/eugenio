@@ -8,6 +8,9 @@
 // Parte pura (anche in node, per i test di parità con fase14-trattamento-aria/aria/ore.py): statistiche, classiT, classiX,
 // matriceTX, zona. Tutte lavorano sugli indici delle ore di un gruppo (Uint32Array di gruppi_ore.filtra) e sui vettori x,
 // h, twb di psicro.vettori (Float32Array, in cache per serie).
+// (30/12/2026) giornata tipo di progetto, tabella BIN, brina sulla batteria esterna di una pompa di calore e avviso sulle
+// condizioni irreali: calcoli in clima_aria.js. Con l'anno tipo le ore vengono da lì, le condizioni di progetto e la giornata
+// tipo sempre dagli anni reali (serieReale).
 // Parte nella pagina: passo 1 da scelta_aria.js, passo 2 gruppi_ore.js, diagramma da diagramma_aria.js.
 (function (radice) {
   const P = radice.EUGENIO_PSICRO || (typeof require === "function" ? require("./psicro.js") : null);
@@ -150,7 +153,7 @@
   if (typeof document === "undefined") return;
 
   // ==================================================================== la pagina
-  const GO = window.EUGENIO_GRUPPI_ORE, SA = window.EUGENIO_SCELTA_ARIA;
+  const GO = window.EUGENIO_GRUPPI_ORE, SA = window.EUGENIO_SCELTA_ARIA, CA = window.EUGENIO_CLIMA_ARIA, GR = window.EUGENIO_GRAFICI;
   const $ = (id) => document.getElementById(id);
   // migliaia sempre col punto (anche 2.485, come 14.633)
   const fmt = (n, d = 0) => (Number.isFinite(n) ? EUGENIO_NUMERI.formato(n, d) : "—");
@@ -183,8 +186,12 @@
     prima: new Map(),              // gruppo → { anni, mostra } dell'evento precedente
     nomi: new Map(),               // gruppo → nome scritto dalla pagina (null = scritto dall'utente)
     ris: null, attesa: 0, vista: "confronto", nuvole: [],
+    giornata: { ore: "anno", giorni: CA.GIORNI, mostra: true, ris: null },          // giornata tipo di progetto
+    bin: { ore: "anno", mese: 0, testo: CA.FASCE.map((f) => f.join("-")).join(", "), fasce: CA.FASCE, ris: null },
+    brina: { ore: "anno", ...CA.BRINA, mostra: true, ris: null },
   };
-  const cache = { stat: new Map(), prog: new Map(), serie: null };
+  const cache = { stat: new Map(), prog: new Map(), serie: null, reale: null };
+  const ORE = /^(anno|g\d+)$/;
   // (20/11/2026) collegamento a questa simulazione: aspetto della nuvola, zona di comfort, punti di progetto e tabella delle
   // classi dall'indirizzo (comune, anni, livello, gruppi e diagramma li leggono i moduli comuni). Non vanno nell'indirizzo
   // le condizioni di progetto corrette a mano (tornano quelle dei dati).
@@ -198,15 +205,30 @@
     if (q.has("vedi_comfort")) st.mostraZona = q.get("vedi_comfort") !== "0";
     if (q.has("vedi_progetto")) st.mostraProgetto = q.get("vedi_progetto") !== "0";
     if (/^(confronto|g\d+)$/.test(q.get("tabella") || "")) st.vista = q.get("tabella");
+    for (const [k, v] of [["giornata", st.giornata], ["bin_ore", st.bin], ["brina_ore", st.brina]]) if (ORE.test(q.get(k) || "")) v.ore = q.get(k);
+    const ng = Number(q.get("giornata_giorni"));
+    if (Number.isInteger(ng) && ng >= 1 && ng <= 100) st.giornata.giorni = ng;
+    if (q.get("vedi_giornata") === "0") st.giornata.mostra = false;
+    if (q.has("bin_fasce")) { const f = CA.leggiFasce(q.get("bin_fasce")); if (!f.errore) Object.assign(st.bin, { testo: q.get("bin_fasce"), fasce: f.fasce }); }
+    if (/^(\d|1[0-2])$/.test(q.get("bin_mese") || "")) st.bin.mese = Number(q.get("bin_mese"));
+    const b = (q.get("brina") || "").split("*").map((x) => (x === "" ? NaN : Number(x.replace(",", "."))));
+    if (b.length === 3 && brinaValida({ tMin: b[0], tMax: b[1], urMin: b[2] })) Object.assign(st.brina, { tMin: b[0], tMax: b[1], urMin: b[2] });
+    if (q.get("vedi_brina") === "0") st.brina.mostra = false;
   }
   if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({
-    chiavi: ["nuvola", "raggio", "trasp", "comfort", "vedi_comfort", "vedi_progetto", "tabella"],
+    chiavi: ["nuvola", "raggio", "trasp", "comfort", "vedi_comfort", "vedi_progetto", "tabella", "giornata", "giornata_giorni", "vedi_giornata",
+      "bin_ore", "bin_fasce", "bin_mese", "brina", "brina_ore", "vedi_brina"],
     principali: [],
     leggi: () => ({
       nuvola: st.modo === "densita" ? "densita" : null, raggio: st.raggio === 1 ? null : st.raggio, trasp: st.trasp === 2 ? null : st.trasp,
       comfort: [st.zona.tMin, st.zona.tMax, st.zona.urMin, st.zona.urMax].join("*"),
       vedi_comfort: st.mostraZona ? null : "0", vedi_progetto: st.mostraProgetto ? null : "0",
       tabella: st.vista === "confronto" ? null : st.vista,
+      giornata: st.giornata.ore === "anno" ? null : st.giornata.ore, giornata_giorni: st.giornata.giorni === CA.GIORNI ? null : st.giornata.giorni,
+      vedi_giornata: st.giornata.mostra ? null : "0", bin_ore: st.bin.ore === "anno" ? null : st.bin.ore,
+      bin_fasce: JSON.stringify(st.bin.fasce) === JSON.stringify(CA.FASCE) ? null : st.bin.fasce.map((f) => f.join("-")).join(","),
+      bin_mese: st.bin.mese || null, brina_ore: st.brina.ore === "anno" ? null : st.brina.ore, vedi_brina: st.brina.mostra ? null : "0",
+      brina: [["tMin", CA.BRINA.tMin], ["tMax", CA.BRINA.tMax], ["urMin", CA.BRINA.urMin]].every(([k, v]) => st.brina[k] === v) ? null : [st.brina.tMin, st.brina.tMax, st.brina.urMin].join("*"),
     }),
   });
 
@@ -217,7 +239,7 @@
     avviso: () => (S && S.serie() && S.serie().sintetica ? "Dati sintetici di prova, non reali." : ""),
     fonti: () => righeFonti(),
   });
-  const S = SA.crea({ mappa: "#mappa", passo: "#scelta-aria" });
+  const S = SA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
   const G = GO.crea($("aria-gruppi"), { iniziali: INIZIALI });
   // la serie del passo 1 deve coprire gli anni dei gruppi visibili: la porto subito al massimo che serve (prima che parta il
   // primo caricamento, così non si scarica due volte)
@@ -380,6 +402,8 @@
       };
       if (zonaValida(st.zona)) voce(`Zona di comfort ${fmt(st.zona.tMin, 1).replace(",0", "")}–${fmt(st.zona.tMax, 1).replace(",0", "")} °C, UR ${fmt(st.zona.urMin)}–${fmt(st.zona.urMax)} %`, "aria-segno-zona", "var(--serie-5)", st.mostraZona, (v) => { st.mostraZona = v; $("ore-zona-mostra").checked = v; disegnaZona(); });
       voce("Punti di progetto (■ inverno, ◆ estate)", "aria-segno-punto", "var(--tenue)", st.mostraProgetto, (v) => { st.mostraProgetto = v; $("ore-progetto-mostra").checked = v; disegnaProgetto(); });
+      if (st.giornata.ris) voce("Giornata tipo di progetto (blu estate, rosso inverno)", "aria-segno-linea", "var(--ore-estate)", st.giornata.mostra, (v) => { st.giornata.mostra = v; $("ore-giornata-mostra").checked = v; disegnaGiornata(); });
+      if (brinaValida(st.brina)) voce(`Zona della brina sulla batteria esterna ${fmtS(st.brina.tMin)}…${fmtS(st.brina.tMax)} °C, UR da ${fmt(st.brina.urMin)} %`, "aria-segno-zona", "var(--serie-6)", st.brina.mostra, (v) => { st.brina.mostra = v; $("ore-brina-mostra").checked = v; disegnaBrina(); });
     }
     boxLegenda.hidden = !boxLegenda.childElementCount;
   }
@@ -417,7 +441,8 @@
   function calcola() {
     const s = S.serie();
     if (!s) { st.ris = null; return null; }
-    if (cache.serie !== s) { cache.serie = s; cache.stat.clear(); cache.prog.clear(); }
+    const sr = S.serieReale() || s;                   // condizioni di progetto: sempre dagli anni reali
+    if (cache.serie !== s || cache.reale !== sr) { cache.serie = s; cache.reale = sr; cache.stat.clear(); cache.prog.clear(); }
     const Lv = L.valori(), lk = `${Lv.inverno}|${Lv.estate}`, zk = JSON.stringify(st.zona);
     const gruppi = G.gruppi().map((g) => {
       const f = firma(g);
@@ -428,12 +453,12 @@
         cache.stat.set(f, c);
       }
       let pr = cache.prog.get(`${f}|${lk}`);
-      if (!pr) { pr = P.condizioniProgetto(s.t, s.ur, s.p, { inverno: Lv.inverno, estate: Lv.estate, indici: g.indici }); cache.prog.set(`${f}|${lk}`, pr); }
+      if (!pr) { pr = P.condizioniProgetto(sr.t, sr.ur, sr.p, { inverno: Lv.inverno, estate: Lv.estate, indici: sr === s ? g.indici : GO.filtra(sr, g) }); cache.prog.set(`${f}|${lk}`, pr); }
       let zr = c.zone.get(zk);
       if (!zr && zonaValida(st.zona)) { zr = zona(s.t, s.ur, s.p, g.indici, st.zona); c.zone.set(zk, zr); }
       return { id: g.id, indice: g.indice, nome: g.nome, mostra: g.mostra, colore: g.colore, def: g, indici: g.indici, ...c, progetto: pr, zona: zr || null, firmaProgetto: `${f}|${lk}` };
     });
-    st.ris = { serie: s, livelli: Lv, gruppi };
+    st.ris = { serie: s, reale: sr, livelli: Lv, gruppi };
     return st.ris;
   }
   function pianifica(subito) {
@@ -443,6 +468,8 @@
       calcola();
       mostraRisultati();
       disegnaProgetto();
+      mostraBin();
+      mostraBrina();
       st.msCalcolo = performance.now() - a;
     };
     if (subito) fai(); else st.attesa = setTimeout(fai, 150);
@@ -496,6 +523,7 @@
     boxS.innerHTML = ""; box.innerHTML = "";
     const testa = ["", ...gr.map(testaGruppo)];
     boxS.appendChild(h("p", "aiuto", `${s.sintetica ? "Dati sintetici di prova" : `Serie oraria di ${s.comune || "comune"}`}: ogni colonna è un gruppo di ore del passo 2. Le statistiche contano solo le ore con temperatura e umidità; «ore l'anno» = ore del gruppo divise per gli anni della sua finestra (anno medio di ${fmt(ANNO)} ore).`));
+    if (s.annoTipo) boxS.appendChild(h("p", "messaggio", "Statistiche, classi, zona di comfort, BIN e brina sono sull'anno tipo: i gruppi che cambiano solo per il numero di anni danno gli stessi numeri. Le condizioni di progetto e la giornata tipo di progetto restano sugli anni reali."));
 
     // statistiche
     const R = (nome, f, d) => [nome, ...gr.map((g) => fmtS(f(g.stat), d))];
@@ -567,6 +595,10 @@
     rip.append(bR, lp);
     if (gr.some((g) => !g.progetto.inverno)) rip.appendChild(h("p", "aiuto", "Un gruppo con meno di 24 ore valide non ha condizioni di progetto."));
     box.appendChild(rip);
+    const avvisi = avvisiProgetto(gr);
+    if (avvisi.length) { const a = h("div", "messaggio attenzione"); a.id = "ore-irreale"; a.appendChild(h("span", null, avvisi.join(" "))); box.appendChild(a); }
+    box.appendChild(vGiornata.box);
+    mostraGiornata();
 
     // classi (metodo dei bin)
     box.appendChild(h("h3", null, "Ore per classe (metodo dei bin)"));
@@ -598,6 +630,309 @@
     box.appendChild(msg);
 
     mostraZona(gr);
+  }
+
+  // coppie T/UR scritte a mano: si trovano nelle ore vere del comune? Solo un avviso, il calcolo va avanti
+  function avvisiProgetto(gr) {
+    const out = [], sr = st.ris.reale;
+    gr.forEach((g) => {
+      const m = st.modifiche.get(g.id);
+      if (!m || m.firma !== g.firmaProgetto || m.serie !== st.ris.serie) return;
+      const v = valoriProgetto(g), e = statoEstate(v);
+      const inv = "invT" in m.valori || "invUR" in m.valori ? CA.avvisoPlausibile(sr, v.invT, v.invUR) : "";
+      const est = e && ("estT" in m.valori || "estTwb" in m.valori) ? CA.avvisoPlausibile(sr, v.estT, Math.round(e.ur)) : "";
+      if (inv) out.push(`${g.nome}, inverno. ${inv}`);
+      if (est) out.push(`${g.nome}, estate. ${est}`);
+    });
+    return out;
+  }
+
+  // ---------------------------------------------------------------- comandi comuni: su quali ore
+  // «anno» = tutta la serie caricata, altrimenti il gruppo; con reale = true le ore vengono dagli anni reali
+  function oreDi(chi, reale) {
+    const r = st.ris, s = reale ? r.reale : r.serie, g = r.gruppi.find((x) => x.id === chi);
+    if (!g) return { s, indici: null, anni: s.n / ANNO, nome: s.annoTipo ? "tutto l'anno tipo" : "tutte le ore della serie", filtro: "01/01–31/12, ore 0–24, tutti i giorni" };
+    return { s, indici: s === r.serie ? g.indici : GO.filtra(s, g.def), anni: (s.n - GO.inizioAnni(s, g.def.anni)) / ANNO, nome: g.nome, filtro: descriviGruppo(g) };
+  }
+  const testoMedia = (o) => (o.s.annoTipo ? "anno tipo" : `media di ${fmt(o.anni, Math.abs(o.anni - Math.round(o.anni)) < 0.05 ? 0 : 1)} anni`);
+  function sceltaOre(id, etichetta, dove, suCambio) {
+    const l = h("label", "aria-campo"), e = h("select");
+    e.id = id; l.append(h("span", null, etichetta), e);
+    e.addEventListener("change", () => { dove.ore = e.value; suCambio(); });
+    return { l, aggiorna() {
+      const voci = [["anno", "Tutto l'anno"], ...st.ris.gruppi.map((g) => [g.id, `Gruppo ${g.indice + 1}: ${g.nome}`])];
+      if (!voci.some(([v]) => v === dove.ore)) dove.ore = "anno";
+      e.replaceChildren(...voci.map(([v, t]) => { const o = h("option", null, t); o.value = v; return o; }));
+      e.value = dove.ore;
+    } };
+  }
+  function casella(id, testo, dove, suCambio) {
+    const l = h("label", "casella aria-ore-casella"), c = document.createElement("input");
+    c.type = "checkbox"; c.id = id; c.checked = dove.mostra;
+    c.addEventListener("change", () => { dove.mostra = c.checked; suCambio(); });
+    l.append(c, ` ${testo}`);
+    return l;
+  }
+  function campoNumero(id, etichetta, valore, suCambio) {
+    const l = h("label", "aria-campo"), i = document.createElement("input");
+    i.type = "text"; i.inputMode = "decimal"; i.id = id; i.size = 5; i.value = fmt(valore, valore % 1 ? 1 : 0);
+    i.addEventListener("input", () => {
+      const v = Number(i.value.replace("−", "-").replace(",", "."));
+      i.setAttribute("aria-invalid", i.value.trim() !== "" && Number.isFinite(v) && suCambio(v) ? "false" : "true");
+    });
+    l.append(h("span", null, etichetta), i);
+    return l;
+  }
+  const svgEl = (tag, a, p) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(a)) { if ((k === "fill" || k === "stroke") && String(v).startsWith("var(")) e.style.setProperty(k, v); else e.setAttribute(k, v); } if (p) p.appendChild(e); return e; };
+  const scritta = (svg, x, y, testo, ancora = "middle") => { const t = svgEl("text", { x, y, "text-anchor": ancora, "font-size": 11, fill: "var(--tenue)" }, svg); t.textContent = testo; };
+
+  // ---------------------------------------------------------------- giornata tipo di progetto (sempre dagli anni reali)
+  const vGiornata = (() => {
+    const box = h("section", "aria-ore-giornata"), gt = st.giornata;
+    box.id = "ore-giornata";
+    const scelta = sceltaOre("ore-giornata-ore", "Ore per la temperatura di progetto", gt, () => mostraGiornata());
+    const campi = h("div", "aria-campi"), corpo = h("div");
+    campi.append(scelta.l, campoNumero("ore-giornata-giorni", "Giorni da mediare (al più)", gt.giorni, (v) => {
+      if (!Number.isInteger(v) || v < 1 || v > 100) return false;
+      gt.giorni = v; mostraGiornata(); return true;
+    }));
+    box.append(h("h3", null, "Giornata tipo di progetto"),
+      h("p", "aiuto", "Le 24 ore di un giorno estivo e di uno invernale di progetto: la media, ora per ora, dei giorni veri con la temperatura massima (d'inverno la minima) più vicina a quella di progetto al livello scelto qui sopra. Serve per vedere a che ora cade il carico più alto: il picco dell'entalpia spesso arriva più tardi di quello della temperatura."),
+      campi, casella("ore-giornata-mostra", "Mostra il percorso sul diagramma", gt, () => disegnaGiornata()), corpo);
+    return { box, corpo, scelta };
+  })();
+  function mostraGiornata() {
+    const r = st.ris, gt = st.giornata, c = vGiornata.corpo;
+    if (!r) return;
+    vGiornata.scelta.aggiorna();
+    const o = oreDi(gt.ore, true), chiave = [gt.ore, o.filtro, gt.giorni, r.livelli.inverno, r.livelli.estate].join("|");
+    if (!gt.ris || gt.chiave !== chiave || gt.serie !== r.reale) {
+      const fai = (k) => CA.giornataTipo(o.s, k, r.livelli[k], { giorni: gt.giorni, indici: o.indici });
+      Object.assign(gt, { chiave, serie: r.reale, ris: { estate: fai("estate"), inverno: fai("inverno") } });
+    }
+    c.innerHTML = "";
+    const E = gt.ris.estate, I = gt.ris.inverno;
+    if (!E || !I) {
+      c.appendChild(h("p", "messaggio attenzione", "Nessuna giornata tipo: in queste ore non ci sono abbastanza giorni completi."));
+      gt.ris = null; disegnaGiornata();
+      return;
+    }
+    const cifre = h("div", "cifre");
+    [["Estate", E, "massima"], ["Inverno", I, "minima"]].forEach(([nome, g, che]) => {
+      const cella = (v, u, t, n) => { const d = h("div", "cifra"), b = h("b", null, v); b.appendChild(h("small", null, ` ${u}`)); d.append(b, h("span", null, t), h("small", null, n)); return d; };
+      cifre.append(cella(fmtS(g.t[g.oraPiccoT], 1), "°C", `${nome}: T ${che} alle ${g.oraPiccoT}`, `di progetto ${fmtS(g.tProgetto, 1)} °C; media di ${g.giorniUsati} giorni veri`),
+        cella(fmtS(g.h[g.oraPiccoH], 1), "kJ/kg", `${nome}: h ${che} alle ${g.oraPiccoH}`, `x = ${fmt(g.x[g.oraPiccoH] * 1000, 1)} g/kg, T = ${fmtS(g.t[g.oraPiccoH], 1)} °C`));
+    });
+    c.appendChild(cifre);
+    const lontani = [["estate", E], ["inverno", I]].filter(([, g]) => g.scartoMax > 1);
+    if (lontani.length) c.appendChild(h("p", "messaggio attenzione", `Pochi giorni vicini alla temperatura di progetto: ${lontani.map(([n, g]) => `${n}, fino a ${fmt(g.scartoMax, 1)} °C di distanza`).join("; ")}. Con più anni al passo 1 la giornata è più solida.`));
+    const graf = h("div", "grafico aria-ore-grafico"); graf.id = "grafico-giornata";
+    c.appendChild(graf);
+    GR.registra(graf, disegnaOre24, { titolo: `Giornata tipo di progetto – ${r.reale.comune || ""}`, adatta: true });
+    const det = h("details");
+    det.append(h("summary", null, "Le 24 ore in tabella"), tabella(["Ora", "Estate T (°C)", "x (g/kg)", "UR (%)", "h (kJ/kg)", "Inverno T (°C)", "x (g/kg)", "UR (%)", "h (kJ/kg)"],
+      E.t.map((_, k) => [`${k}`, ...[E, I].flatMap((g) => [fmtS(g.t[k], 1), fmt(g.x[k] * 1000, 2), fmt(g.ur[k], 0), fmtS(g.h[k], 1)])]), { didascalia: "Giornata tipo di progetto ora per ora" }),
+    h("p", "aiuto", `Giorni usati. Estate: ${E.giorni.map(dataIt).join(", ")}. Inverno: ${I.giorni.map(dataIt).join(", ")}.`));
+    const b = h("button", "bottone secondario", "Giornata tipo (CSV)"); b.type = "button"; b.id = "ore-giornata-csv"; b.addEventListener("click", scaricaGiornata);
+    const az = h("div", "scarica"); az.appendChild(b);
+    c.append(det, az, h("p", "aiuto", `Ore locali (con l'ora legale d'estate). Temperatura di progetto da: ${o.nome}. UR e h sono calcolate dalla T e dalla x medie. È una statistica della serie, non una giornata di norma.`));
+    disegnaGiornata();
+  }
+  const dataIt = (d) => d.split("-").reverse().join("/");
+  function disegnaOre24(dest, mis) {
+    const { estate: E, inverno: I } = st.giornata.ris, W = Math.max(300, mis && mis.larghezza || dest.clientWidth || 600), H = mis && mis.riquadro ? mis.altezza : 330;
+    const sx = 40, dx = 10, su = 20, gi = 22, mezzo = 30, alto = (H - su - gi - mezzo) / 2;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Temperatura e umidità specifica della giornata tipo estiva e invernale, ora per ora" }, dest);
+    const X = (o) => sx + (W - sx - dx) * o / 23, segni = Array.from({ length: 24 }, () => []);
+    [["t", "T (°C)", 1, su], ["x", "x (g/kg)", 1000, su + alto + mezzo]].forEach(([k, nome, f, y0]) => {
+      const tutti = [...E[k], ...I[k]].map((v) => v * f), passo = [1, 2, 5, 10, 20].find((p) => (Math.max(...tutti) - Math.min(...tutti)) / p <= 5) || 20;
+      const lo = k === "x" ? 0 : Math.floor(Math.min(...tutti) / passo) * passo, hi = Math.max(lo + passo, Math.ceil(Math.max(...tutti) / passo) * passo);
+      const Y = (v) => y0 + alto * (1 - (v - lo) / (hi - lo));
+      scritta(svg, 2, y0 - 8, nome, "start");
+      for (let v = lo; v <= hi + 1e-9; v += passo) { svgEl("line", { x1: sx, x2: W - dx, y1: Y(v), y2: Y(v), stroke: "var(--linea)" }, svg); scritta(svg, sx - 6, Y(v) + 4, fmtS(v), "end"); }
+      [[E, "var(--ore-estate)"], [I, "var(--ore-inverno)"]].forEach(([g, col]) => {
+        svgEl("polyline", { points: g[k].map((v, o) => `${X(o).toFixed(1)},${Y(v * f).toFixed(1)}`).join(" "), fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linejoin": "round" }, svg);
+        g[k].forEach((v, o) => segni[o].push([X(o), Y(v * f), col]));
+      });
+    });
+    for (let o = 0; o < 24; o += W < 480 ? 4 : 2) scritta(svg, X(o), H - 6, `${o}`);
+    GR.osserva(svg, segni.map((q, o) => ({ x: X(o), titolo: `Ore ${o}`, segni: q, righe: [["var(--ore-estate)", "Estate", E], ["var(--ore-inverno)", "Inverno", I]]
+      .map(([c, n, g]) => [c, `${n}: ${fmtS(g.t[o], 1)} °C, ${fmt(g.x[o] * 1000, 1)} g/kg, h ${fmtS(g.h[o], 1)} kJ/kg`]) })), { area: [sx, su, W - dx, H - gi] });
+    const leg = h("div", "aria-ore-legenda");
+    [["estate", "Estate"], ["inverno", "Inverno"]].forEach(([k, n]) => { const e = h("span"), i = h("i"); i.style.background = `var(--ore-${k})`; e.append(i, ` ${n}`); leg.appendChild(e); });
+    dest.appendChild(leg);
+  }
+  function disegnaGiornata() {
+    const gt = st.giornata;
+    for (const k of ["estate", "inverno"]) {
+      const g = gt.ris && gt.ris[k];
+      if (!g || !gt.mostra || !S.serie()) { D.togli(`giornata-${k}`); D.togli(`giornata-${k}-picco`); continue; }
+      const punti = g.t.map((t, o) => ({ t, x: g.x[o] }));
+      D.spezzata(`giornata-${k}`, [...punti, punti[0]], { colore: k, spessore: 2.2, marcatori: false, legenda: false });
+      D.punto(`giornata-${k}-picco`, punti[g.oraPiccoH], { colore: k, dimensione: 4.5, etichetta: `h ${k === "estate" ? "max" : "min"} ore ${g.oraPiccoH}`, posizione: k === "estate" ? "t" : "b", legenda: false });
+    }
+    legenda();
+  }
+  function scaricaGiornata() {
+    const gt = st.giornata, r = st.ris; if (!r || !gt.ris) return;
+    const { estate: E, inverno: I } = gt.ris, o = oreDi(gt.ore, true), out = intestazione(r.reale);
+    out.push(["Giornata tipo di progetto", "media ora per ora dei giorni reali con la massima (inverno: la minima) più vicina alla temperatura di progetto"], ["Ore per la temperatura di progetto", `${o.nome} (${o.filtro})`]);
+    [["Estate", E], ["Inverno", I]].forEach(([n, g]) => out.push([`${n}: livello (%)`, num(g.livello, 1)], [`${n}: T di progetto (°C)`, num(g.tProgetto, 1)], [`${n}: ora del picco di T`, g.oraPiccoT], [`${n}: ora del picco di h`, g.oraPiccoH], [`${n}: giorni usati`, g.giorni.map(dataIt).join(" ")]));
+    out.push([], ["Ora locale", "Estate T (°C)", "Estate x (g/kg)", "Estate UR (%)", "Estate h (kJ/kg)", "Inverno T (°C)", "Inverno x (g/kg)", "Inverno UR (%)", "Inverno h (kJ/kg)"]);
+    for (let k = 0; k < 24; k++) out.push([k, ...[E, I].flatMap((g) => [num(g.t[k], 2), num(g.x[k] * 1000, 3), num(g.ur[k], 1), num(g.h[k], 2)])]);
+    out.push([], ["Fonte", "EuGEnio – eugenio.statocritico.it (CC BY 4.0)"]);
+    scaricaFile(`${nomeBase()}-giornata-tipo.csv`, out);
+  }
+
+  // ---------------------------------------------------------------- tabella BIN
+  const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  const nomeFascia = ([a, b]) => `${a}–${b}`;
+  const oreAnno = (v) => (v ? fmt(v, v < 10 ? 1 : 0) : "");
+  const vBin = (() => {
+    const box = $("ore-bin"), b = st.bin, campi = h("div", "aria-campi"), stato = h("p", "messaggio"), corpo = h("div"), msg = h("div", "messaggio");
+    const scelta = sceltaOre("ore-bin-ore", "Ore da contare", b, () => mostraBin());
+    const lm = h("label", "aria-campo"), sm = h("select"); sm.id = "ore-bin-mese";
+    ["Anno intero", ...MESI].forEach((t, i) => { const o = h("option", null, t); o.value = String(i); sm.appendChild(o); });
+    sm.value = String(b.mese); lm.append(h("span", null, "Mese in tabella"), sm);
+    sm.addEventListener("change", () => { b.mese = +sm.value; mostraBin(); });
+    const lf = h("label", "aria-campo aria-ore-fasce"), f = document.createElement("input");
+    f.type = "text"; f.id = "ore-bin-fasce"; f.value = b.testo; lf.append(h("span", null, "Fasce orarie (ora locale)"), f);
+    f.addEventListener("input", () => {
+      const e = CA.leggiFasce(f.value);
+      f.setAttribute("aria-invalid", e.errore ? "true" : "false");
+      stato.textContent = e.errore || e.avviso; stato.classList.toggle("errore", !!e.errore);
+      if (!e.errore) { b.testo = f.value; b.fasce = e.fasce; mostraBin(); }
+    });
+    stato.id = "ore-bin-stato"; stato.setAttribute("role", "status"); msg.id = "ore-bin-msg"; msg.setAttribute("role", "status");
+    stato.textContent = CA.leggiFasce(b.testo).avviso;
+    campi.append(scelta.l, lm, lf);
+    const sc = h("div", "scarica");
+    [["csv", "CSV"], ["xlsx", "Excel (.xlsx)"], ["ods", "ODS (LibreOffice)"]].forEach(([k, t]) => {
+      const e = h("button", "bottone secondario", t); e.type = "button"; e.dataset.bin = k;
+      e.addEventListener("click", () => (k === "csv" ? scaricaBinCsv() : scaricaBinFoglio(k, e))); sc.appendChild(e);
+    });
+    box.append(campi, stato, corpo, h("p", "aiuto", "I file hanno una riga per ogni classe, mese e fascia (ore, ore all'anno, T, UR, x e h medie di quelle ore) e i riassunti per mese e per fascia."), sc, msg);
+    return { corpo, scelta, msg };
+  })();
+  function mostraBin() {
+    const r = st.ris, b = st.bin, c = vBin.corpo;
+    $("passo-bin").hidden = !r;
+    if (!r) { b.ris = null; c.innerHTML = ""; return; }
+    vBin.scelta.aggiorna();
+    const o = oreDi(b.ore), righe = CA.bin(o.s, o.indici, { passo: 1, fasce: b.fasce });
+    b.ris = { ...o, righe };
+    c.innerHTML = "";
+    const viste = b.mese ? righe.filter((q) => q.mese === b.mese) : righe;
+    if (!viste.length) { c.appendChild(h("p", "messaggio", "Nessuna ora in questo mese con le ore e le fasce scelte.")); return; }
+    const perFascia = CA.raccogli(viste, (q) => `${q.da}|${q.fascia}`), tot = [...CA.raccogli(viste, (q) => q.da).values()].sort((x, y) => x.da - y.da);
+    const t = tabella(["T (°C)", ...b.fasce.map((f) => `Ore ${nomeFascia(f)}`), "Totale ore", "UR media (%)", "x media (g/kg)", "h media (kJ/kg)"],
+      tot.map((q) => [`${fmtS(q.da)} … ${fmtS(q.a)}`, ...b.fasce.map((_, k) => { const v = perFascia.get(`${q.da}|${k}`); return v ? oreAnno(v.ore / o.anni) : ""; }), oreAnno(q.ore / o.anni), fmt(q.ur, 0), fmt(q.x * 1000, 2), fmtS(q.h, 1)]),
+      { didascalia: `Tabella BIN, ${b.mese ? MESI[b.mese - 1] : "anno intero"}`, cls: "aria-ore-classi aria-ore-bin" });
+    t.dataset.titolo = `Tabella BIN – ${o.s.comune || ""}, ${b.mese ? MESI[b.mese - 1] : "anno intero"}`;
+    c.append(h("p", "aiuto", `${b.mese ? `Ore di ${MESI[b.mese - 1]}` : "Ore"} all'anno (${testoMedia(o)}), ${o.nome}: ${fmt(viste.reduce((a, q) => a + q.ore, 0) / o.anni)} in tutto. Classe «da … a»: il primo valore è compreso, il secondo no.`), t);
+  }
+  // le tre tabelle dei file: completa, classi per mese, classi per fascia
+  function tabelleBin() {
+    const { righe, anni } = st.bin.ris, fasce = st.bin.fasce, t = (v, d) => +v.toFixed(d);
+    const classi = [...new Set(righe.map((q) => q.da))].sort((a, b) => a - b), M = CA.raccogli(righe, (q) => `${q.da}|${q.mese}`), F = CA.raccogli(righe, (q) => `${q.da}|${q.fascia}`), T = CA.raccogli(righe, (q) => q.da);
+    const riassunto = (mappa, chiavi) => classi.map((c) => { const q = T.get(c); return [c, c + 1, ...chiavi.map((k) => { const v = mappa.get(`${c}|${k}`); return v ? t(v.ore / anni, 2) : 0; }), t(q.ore / anni, 2), t(q.ur, 1), t(q.x * 1000, 3), t(q.h, 2)]; });
+    const coda = ["Totale ore l'anno", "UR media (%)", "x media (g/kg)", "h media (kJ/kg)"], decR = (n) => [0, 0, ...new Array(n + 1).fill(1), 1, 2, 1];
+    return [
+      { titolo: "BIN mese e fascia", intestazioni: ["T da (°C)", "T a (°C)", "Mese", "Dalle ore", "Alle ore", "Ore", "Ore l'anno", "T media (°C)", "UR media (%)", "x media (g/kg)", "h media (kJ/kg)"],
+        righe: righe.map((q) => [q.da, q.a, q.mese, ...fasce[q.fascia], q.ore, t(q.ore / anni, 2), t(q.t, 2), t(q.ur, 1), t(q.x * 1000, 3), t(q.h, 2)]), decimali: [0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 1] },
+      { titolo: "Ore l'anno per mese", intestazioni: ["T da (°C)", "T a (°C)", ...MESI, ...coda], righe: riassunto(M, MESI.map((_, k) => k + 1)), decimali: decR(12) },
+      { titolo: "Ore l'anno per fascia", intestazioni: ["T da (°C)", "T a (°C)", ...fasce.map((f) => `Ore ${nomeFascia(f)}`), ...coda], righe: riassunto(F, fasce.map((_, k) => k)), decimali: decR(fasce.length) },
+    ];
+  }
+  function scaricaBinCsv() {
+    if (!st.bin.ris) return;
+    const { nome, filtro, anni, s } = st.bin.ris, out = intestazione(s);
+    out.push(["Tabella BIN", "ore per classe di temperatura di 1 °C, mese e fascia oraria (ora locale)"], ["Ore contate", `${nome} (${filtro})`], ["Anni", num(anni, 3)]);
+    for (const q of tabelleBin()) out.push([], [q.titolo], q.intestazioni, ...q.righe.map((x) => x.map((v) => String(v).replace(".", ","))));
+    out.push([], ["Fonte", "EuGEnio – eugenio.statocritico.it (CC BY 4.0)"]);
+    scaricaFile(`${nomeBase()}-bin.csv`, out, vBin.msg);
+  }
+  // Excel e ODS dal servizio comune dei documenti: mette da sé la citazione in cima a ogni foglio e nel piè di stampa
+  const RIGHE_FOGLIO = 5000;
+  function documentoBin() {
+    const { nome, filtro, anni, s } = st.bin.ris;
+    const tab = tabelleBin().flatMap((q) => { const n = Math.ceil(q.righe.length / RIGHE_FOGLIO) || 1; return Array.from({ length: n }, (_, k) => ({ tipo: "tabella", ...q, titolo: n > 1 ? `${q.titolo} ${k + 1}` : q.titolo, righe: q.righe.slice(k * RIGHE_FOGLIO, (k + 1) * RIGHE_FOGLIO) })); });
+    return { titolo: `Tabella BIN – ${s.comune || "comune"}`, sottotitolo: "Ore per classe di temperatura di 1 °C, mese e fascia oraria", nome_file: `${nomeBase()}-bin`,
+      sezioni: [{ titolo: "Dati", blocchi: [
+        ...(s.sintetica ? [{ tipo: "avvertenza", testo: "Dati sintetici di prova, non reali." }] : []),
+        { tipo: "chiave_valore", voci: [{ chiave: "Comune", valore: `${s.comune || ""}${s.istat ? ` (${s.istat})` : ""}` }, { chiave: "Serie", valore: s.annoTipo ? "anno tipo, 8.760 ore" : `dal ${dataIt(String(s.dal || "").slice(0, 10))} al ${dataIt(String(s.al || "").slice(0, 10))}` },
+          { chiave: "Ore contate", valore: `${nome} (${filtro})` }, { chiave: "Anni", valore: anni, decimali: 2 }, { chiave: "Fasce (ora locale)", valore: st.bin.fasce.map(nomeFascia).join(", ") }, { chiave: "Pressione di calcolo", valore: Math.round(s.p), unita: "Pa" }] },
+        { tipo: "paragrafo", testo: "Classe da … a: il primo valore è compreso, il secondo no. T, UR, x e h sono le medie delle ore della classe. Statistiche della serie oraria, non valori di norma." }, ...tab] }],
+      fonti: [{ testo: `${s.fonte || "Serie oraria del comune"}${s.licenza && s.licenza !== "—" ? ` – ${s.licenza}` : ""}`.slice(0, 1000) }] };
+  }
+  async function scaricaBinFoglio(formato, bottone) {
+    if (!st.bin.ris) return;
+    const dire = (t, errore) => { vBin.msg.textContent = t; vBin.msg.classList.toggle("errore", !!errore); };
+    dire("Preparo il file…"); bottone.disabled = true;
+    try {
+      let rr;
+      try { rr = await fetch(`/api/report?formato=${formato}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(documentoBin()) }); }
+      catch (e) { throw new Error("Server non raggiungibile."); }
+      if (!rr.ok || /text\/html/i.test(rr.headers.get("Content-Type") || "")) {
+        const d = await rr.json().catch(() => null);
+        throw new Error(rr.status === 429 ? "Hai raggiunto il limite di file per ora: riprova più tardi." : d && typeof d.detail === "string" ? `File non preparato: ${d.detail}.` : `File non preparato (errore ${rr.status}).`);
+      }
+      const b = await rr.blob(), nome = window.EUGENIO_REPORT.nomeDaIntestazione(rr.headers.get("Content-Disposition")) || `${nomeBase()}-bin.${formato}`;
+      scaricaBlob(b, nome); dire(`Download avviato: ${nome}.`);
+    } catch (e) { dire(`${e.message} Intanto puoi scaricare il CSV, che si prepara senza server.`, true); } finally { bottone.disabled = false; }
+  }
+
+  // ---------------------------------------------------------------- brina sulla batteria esterna di una pompa di calore
+  function brinaValida(z) { return [z.tMin, z.tMax, z.urMin].every(Number.isFinite) && z.tMin < z.tMax && z.tMin >= -30 && z.tMax <= 20 && z.urMin >= 0 && z.urMin <= 100; }
+  const vBrina = (() => {
+    const box = $("ore-brina"), b = st.brina, campi = h("div", "aria-campi"), corpo = h("div");
+    const scelta = sceltaOre("ore-brina-ore", "Ore da contare", b, () => mostraBrina());
+    campi.append(scelta.l, ...[["tMin", "T da (°C)"], ["tMax", "T a (°C)"], ["urMin", "UR almeno (%)"]].map(([k, t]) => campoNumero(`ore-brina-${k}`, t, b[k], (v) => { b[k] = v; mostraBrina(); return brinaValida(b); })));
+    corpo.setAttribute("aria-live", "polite");
+    box.append(campi, casella("ore-brina-mostra", "Mostra la zona sul diagramma", b, () => disegnaBrina()), corpo);
+    return { corpo, scelta };
+  })();
+  function mostraBrina() {
+    const r = st.ris, b = st.brina, c = vBrina.corpo;
+    $("passo-brina").hidden = !r;
+    c.innerHTML = ""; b.ris = null;
+    if (!r) { disegnaBrina(); return; }
+    vBrina.scelta.aggiorna();
+    disegnaBrina();
+    if (!brinaValida(b)) { c.appendChild(h("p", "messaggio errore", "Controlla le soglie: T da < T a (fra −30 e 20 °C) e UR fra 0 e 100 %.")); return; }
+    const o = oreDi(b.ore), q = CA.brinaEsterna(o.s, o.indici, { tMin: b.tMin, tMax: b.tMax, urMin: b.urMin });
+    b.ris = { ...q, anni: o.anni, oreAnno: q.ore / o.anni };
+    const p = h("p"); p.id = "ore-brina-esito";
+    p.append(h("b", null, `${fmt(b.ris.oreAnno)} ore all'anno`), ` con T fra ${fmtS(b.tMin, b.tMin % 1 ? 1 : 0)} e ${fmtS(b.tMax, b.tMax % 1 ? 1 : 0)} °C e UR di almeno ${fmt(b.urMin)} %: il ${fmt(q.oreValide ? q.ore / q.oreValide * 100 : 0, 1)} % delle ore contate (${o.nome}, ${testoMedia(o)}).`);
+    c.appendChild(p);
+    if (!q.ore) return;
+    const g = h("div", "grafico aria-ore-grafico"); g.id = "grafico-brina"; c.appendChild(g);
+    GR.registra(g, disegnaMesiBrina, { titolo: `Ore a rischio di brina sulla batteria esterna – ${o.s.comune || ""}`, adatta: true });
+  }
+  function disegnaMesiBrina(dest, mis) {
+    const b = st.brina.ris, v = b.mesi.map((m) => m / b.anni), W = Math.max(300, mis && mis.larghezza || dest.clientWidth || 600), H = mis && mis.riquadro ? mis.altezza : 190;
+    const sx = 36, dx = 8, su = 20, gi = 22, svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Ore all'anno a rischio di brina, mese per mese" }, dest);
+    const max = Math.max(...v), passo = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].find((p) => max / p <= 5) || 1000, hi = Math.ceil(max / passo) * passo;
+    const Y = (q) => su + (H - su - gi) * (1 - q / hi), L = (W - sx - dx) / 12;
+    scritta(svg, 2, 10, "ore all'anno", "start");
+    for (let q = 0; q <= hi + 1e-9; q += passo) { svgEl("line", { x1: sx, x2: W - dx, y1: Y(q), y2: Y(q), stroke: "var(--linea)" }, svg); scritta(svg, sx - 6, Y(q) + 4, fmt(q, passo < 1 ? 1 : 0), "end"); }
+    GR.osserva(svg, v.map((q, k) => {
+      const x = sx + L * (k + .5), e = svgEl("rect", { x: x - L * .32, y: Y(q), width: L * .64, height: Y(0) - Y(q), rx: 2, fill: "var(--serie-6)" }, svg);
+      scritta(svg, x, H - 6, MESI[k].slice(0, W < 420 ? 1 : 3));
+      return { x, titolo: MESI[k], elementi: [e], righe: [["var(--serie-6)", `${fmt(q, q < 10 ? 1 : 0)} ore all'anno`]] };
+    }), { area: [sx, su, W - dx, H - gi], guida: false });
+  }
+  function disegnaBrina() {
+    const b = st.brina;
+    if (b.mostra && S.serie() && brinaValida(b)) D.zona("zona-brina", { tMin: b.tMin, tMax: b.tMax, urMin: b.urMin, urMax: 100 }, { colore: "var(--serie-6)", alpha: 0.25, etichetta: "Zona della brina sulla batteria esterna", legenda: false });
+    else D.togli("zona-brina");
+    // il contorno sta sopra le nuvole, che altrimenti coprono una zona così sottile
+    if (D.strati().some((q) => q.nome === "zona-brina")) {
+      const s = S.serie(), lato = (da, a, ur) => Array.from({ length: 13 }, (_, i) => { const t = da + (a - da) * i / 12; return { t, x: P.xDaUR(t, ur, s.p) }; });
+      const punti = [...lato(b.tMin, b.tMax, b.urMin), ...lato(b.tMax, b.tMin, 100)];
+      D.spezzata("zona-brina-bordo", [...punti, punti[0]], { colore: "var(--serie-6)", spessore: 2, marcatori: false, legenda: false });
+    } else D.togli("zona-brina-bordo");
+    legenda();
   }
 
   function tabelleClassi(gr) {
@@ -646,19 +981,21 @@
   // ---------------------------------------------------------------- scaricamenti
   const num = (v, d) => (Number.isFinite(v) ? v.toFixed(d).replace(".", ",") : "");
   const testoCsv = (v) => (/[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
-  function scaricaFile(nome, righe) {
+  function scaricaFile(nome, righe, msg) {
     const b = new Blob(["﻿" + righe.map((r) => r.map(testoCsv).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    scaricaBlob(b, nome);
+    const m = msg || $("ore-msg"); if (m) { m.classList.remove("errore"); m.textContent = `Download avviato: ${nome} (${fmt(b.size / 1024, 0)} kB).`; }
+  }
+  function scaricaBlob(b, nome) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b); a.download = nome; a.hidden = true;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    const m = $("ore-msg"); if (m) m.textContent = `Download avviato: ${nome} (${fmt(b.size / 1024, 0)} kB).`;
   }
   const nomeBase = () => { const s = st.ris && st.ris.serie; return `eugenio-aria-ore-${s ? (s.sintetica ? "prova" : s.istat) : "comune"}`; };
-  function intestazione() {
-    const s = st.ris.serie;
+  function intestazione(s = st.ris.serie) {
     return [["EuGEnio – Trattamento aria › Ore di funzionamento (pagina sperimentale)"],
-      ["Comune", `${s.comune || ""}${s.istat ? ` (${s.istat})` : ""}`], ["Serie", `dal ${s.dal || ""} al ${s.al || ""}, ${s.n} ore`], ["Fonte", s.fonte || ""],
+      ["Comune", `${s.comune || ""}${s.istat ? ` (${s.istat})` : ""}`], ["Serie", s.annoTipo ? `anno tipo, ${s.n} ore (condizioni di progetto dagli anni reali)` : `dal ${s.dal || ""} al ${s.al || ""}, ${s.n} ore`], ["Fonte", s.fonte || ""],
       ["Pressione di calcolo (Pa)", num(s.p, 0)],
       ...(s.sintetica ? [["Avviso", "Dati sintetici di prova, non reali."]] : []),
       ["Nota", "Statistiche della serie oraria, non valori di norma."]];
@@ -729,10 +1066,12 @@
   function righeFonti() {
     const s = S && S.serie();
     if (!s) return [];
-    const r = [`Serie oraria: ${s.comune || ""}, ${s.fonte}${s.licenza && s.licenza !== "—" ? ` (${s.licenza})` : ""}, dal ${s.dal || ""} al ${s.al || ""}.`];
+    const r = [`Serie oraria: ${s.comune || ""}, ${s.fonte}${s.licenza && s.licenza !== "—" ? ` (${s.licenza})` : ""}, ${s.annoTipo ? "anno tipo di 8.760 ore; condizioni di progetto dagli anni reali" : `dal ${s.dal || ""} al ${s.al || ""}`}.`];
     G.gruppi().forEach((g, i) => { if (g.mostra) r.push(`Gruppo ${i + 1} (${NOMI_COLORI[i % 6]}): ${g.nome} – ${fmt(g.indici.length)} ore.`); });
     if (st.mostraZona && zonaValida(st.zona)) r.push(`Zona di comfort (verde, tratteggio): T ${fmt(st.zona.tMin, 1)}–${fmt(st.zona.tMax, 1)} °C, UR ${fmt(st.zona.urMin)}–${fmt(st.zona.urMax)} %.`);
     if (st.mostraProgetto && st.ris) { const Lv = st.ris.livelli; r.push(`Punti di progetto dei gruppi: quadrato = inverno ${fmt(Lv.inverno, 1)} %, rombo = estate ${fmt(Lv.estate, 1)} % (statistiche della serie, non valori di norma).`); }
+    if (st.giornata.mostra && st.giornata.ris) r.push(`Giornata tipo di progetto (media di giorni reali): blu = estate, rosso = inverno; il punto è l'ora del picco di entalpia.`);
+    if (st.brina.mostra && brinaValida(st.brina)) r.push(`Zona della brina sulla batteria esterna (grigio): T ${fmtS(st.brina.tMin)}…${fmtS(st.brina.tMax)} °C, UR da ${fmt(st.brina.urMin)} %, indicatore.`);
     return r;
   }
 
@@ -769,19 +1108,24 @@
     if (d.serie) D.pressione(d.serie.p);
     G.zona(d.zona);
     G.serie(d.serie);
-    if (!d.serie) { st.ris = null; disegnaNuvole(); disegnaZona(); disegnaProgetto(); mostraRisultati(); }
+    if (!d.serie) { st.ris = null; st.giornata.ris = null; disegnaNuvole(); disegnaZona(); disegnaProgetto(); mostraRisultati(); mostraBin(); mostraBrina(); disegnaGiornata(); }
   });
   G.su((gr) => {
     if (nomiAutomatici(gr)) return;              // arriva subito un altro evento con i nomi nuovi
     controllaAnni(gr);
     disegnaNuvole();
     disegnaZona();
-    if (S.serie()) pianifica(false); else { st.ris = null; mostraRisultati(); }
+    if (S.serie()) pianifica(false); else { st.ris = null; mostraRisultati(); mostraBin(); mostraBrina(); }
   });
   L.su(() => { if (S.serie()) pianifica(false); });
   document.addEventListener("eugenio:aspetto", () => { legenda(); if (st.ris) mostraRisultati(); });
 
   legenda();
-  window.EUGENIO_ARIA_PAGINA = { diagramma: D, scelta: S, gruppi: G, livello: L, calcoli: API, risultati: () => st.ris, stato: st,
+  // aperta da un collegamento a un passo che compare solo con la serie (per esempio #passo-bin da Dati climatici)
+  if (/^#(passo-(bin|brina|zona|risultati)|ore-giornata)$/.test(location.hash)) {
+    const meta = location.hash.slice(1), vai = setInterval(() => { const e = $(meta); if (st.ris && e && !e.hidden && !e.closest("[hidden]")) { clearInterval(vai); e.scrollIntoView({ block: "start" }); } }, 200);
+    setTimeout(() => clearInterval(vai), 30000);
+  }
+  window.EUGENIO_ARIA_PAGINA = { diagramma: D, scelta: S, gruppi: G, livello: L, calcoli: API, risultati: () => st.ris, stato: st, documentoBin,
     ricalcola: () => { pianifica(true); return st.ris; } };
 })(typeof self !== "undefined" ? self : globalThis);
