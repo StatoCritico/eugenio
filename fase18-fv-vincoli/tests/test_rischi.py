@@ -626,7 +626,7 @@ def test_da_clima_con_meteo_finto(monkeypatch):
             return o
     monkeypatch.setattr(sole, "_servizio", lambda nome: Meteo if nome == "meteo" else None)
     r = sole.da_clima("072023")
-    assert r["ghi_kwh_m2"] == pytest.approx(1650.0, abs=1) and r["kwh_kwp"] == pytest.approx(1485.0, abs=1)
+    assert r["ghi_kwh_m2"] == pytest.approx(1650.0, abs=1) and r["kwh_kwp"] == pytest.approx(1455.3, abs=1)
 
 
 def test_carta_consumo_recente_nomi():

@@ -109,12 +109,12 @@ VINCOLO_SENZA = {
     "Emilia-Romagna": "nessun dataset regionale aperto nel catalogo della Regione (30/11/2026): perimetri presso Comuni "
                       "e Unioni (L.R. 3/1999 e DGR 1117/2000)",
     "Toscana": "dataset regionale «Vincolo Idrogeologico (RD 3267/1923)» nel geoportale Geoscopio: servizio non "
-               "raggiungibile dal workspace, da collegare dal server",
-    "Basilicata": "webGIS RSDI del vincolo idrogeologico (digitalizzazione 2023–2024): servizio non raggiungibile dal "
-                  "workspace, da collegare dal server",
+               "ancora collegato",
+    "Basilicata": "webGIS RSDI del vincolo idrogeologico (digitalizzazione 2023–2024): servizio non ancora "
+                  "collegato",
     "Lombardia": "«Carta delle aree soggette a vincolo idrogeologico» nel Geoportale (download a pacchetti con "
                  "richiesta): non automatizzato",
-    "Veneto": "PTRC 1992 tavola 10 (WFS idt2-geoserver non raggiungibile dal workspace): da collegare dal server",
+    "Veneto": "PTRC 1992 tavola 10 (WFS idt2-geoserver): servizio non ancora collegato",
 }
 
 # Aree percorse dal fuoco (L. 353/2000 art. 10, testo in vigore dal 9/11/2021, verificato su Normattiva il 30/11/2026):

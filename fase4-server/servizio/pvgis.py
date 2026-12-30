@@ -14,6 +14,9 @@ Regole:
   * ritmo verso PVGIS per tutto il sito sotto le **30 chiamate al secondo** dichiarate dal JRC (PVGIS_AL_SECONDO = 20,
     attesa breve e poi 503); limite per indirizzo «pvgis» (PVGIS_ORA confronti all'ora, un confronto = una richiesta);
   * risposte copiate su disco (DATI/pvgis/<impronta>.json) per PVGIS_CACHE_GIORNI giorni: stessa area, nessuna chiamata;
+  * (26/12/2026) PVGIS è lineare nella potenza: si chiede sempre 1 kWp e si moltiplica, così valgono anche le aree oltre i
+    1.000 kWp (fino a KWP_MASSIMI) e la copia su disco serve tutte le potenze;
+  * un rinvio (3xx) o una pagina al posto del JSON vuol dire servizio in manutenzione: 503 con un messaggio chiaro;
   * massimo 12 aree per richiesta; l'orizzonte si riduce a 36 direzioni (il massimo delle due vicine, prudente);
   * fonte e licenza nella risposta: PVGIS © Unione europea, riuso con citazione (decisione 2011/833/UE).
 """
@@ -37,6 +40,12 @@ FONTE = ("PVGIS © Unione europea, Joint Research Centre (JRC) – Photovoltaic 
          "API non interattiva PVcalc; riuso con citazione (decisione 2011/833/UE)")
 URL_SCHEDA = "https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en"
 MAX_AREE = 12
+KWP_MASSIMI = 100_000
+MANUTENZIONE = "PVGIS è in manutenzione: il confronto non è disponibile, riprova nei prossimi giorni. Il calcolo di EuGEnio resta valido."
+
+
+class InManutenzione(RuntimeError):
+    """PVGIS rimanda a una pagina di avviso o risponde con una pagina invece che con i dati."""
 
 
 class RitmoGlobale:
@@ -84,10 +93,12 @@ def parametri(lat: float, lon: float, area: dict, con_orizzonte: bool) -> dict:
     """Parametri di PVcalc. aspect di PVGIS: 0 = sud, 90 = ovest, −90 = est (da noi 180 = sud, gradi da nord)."""
     orient = float(area.get("orientamento", 180)) % 360
     aspect = ((orient - 180 + 180) % 360) - 180
-    p = {"lat": round(lat, 5), "lon": round(lon, 5), "peakpower": round(float(area["kwp"]), 3),
+    p = {"lat": round(lat, 5), "lon": round(lon, 5), "peakpower": 1,
          "loss": round(float(area.get("perdite", 14)), 1), "angle": round(float(area.get("inclinazione", 0)), 1),
          "aspect": round(aspect, 1), "mountingplace": "building" if area.get("montaggio") == "aderente" else "free",
          "outputformat": "json", "usehorizon": 1}
+    if area.get("tecnologia") == "crystSi2025":      # (26/12/2026) moduli recenti; senza, il predefinito di PVGIS (crystSi)
+        p["pvtechchoice"] = "crystSi2025"
     if con_orizzonte:
         o = riduci_orizzonte(area.get("orizzonte") or [])
         if o:
@@ -102,13 +113,18 @@ def _impronta(p: dict) -> str:
 def _chiama(p: dict) -> dict:
     with httpx.Client(timeout=40, headers={"User-Agent": "EuGEnio/1.0 (+https://eugenio.statocritico.it)"}) as c:
         r = c.get(C.PVGIS_URL, params=p)
+    if 300 <= r.status_code < 400 or r.status_code == 503:
+        raise InManutenzione(MANUTENZIONE)
     if r.status_code != 200:
         try:
             msg = r.json().get("message", "")
         except ValueError:
             msg = r.text[:200]
         raise RuntimeError(f"PVGIS {r.status_code}: {msg}")
-    return r.json()
+    try:
+        return r.json()
+    except ValueError:
+        raise InManutenzione(MANUTENZIONE) from None
 
 
 def pvcalc(p: dict) -> dict:
@@ -131,13 +147,15 @@ def pvcalc(p: dict) -> dict:
     return d
 
 
-def riassunto(d: dict) -> dict:
+def riassunto(d: dict, kwp: float = 1.0) -> dict:
+    """Valori di PVcalc per 1 kWp, riportati alla potenza dell'area (l'irradiazione e le perdite non cambiano)."""
+    per = lambda v: None if v is None else round(float(v) * kwp, 2)     # noqa: E731
     o = d.get("outputs", {})
     tot = (o.get("totals") or {}).get("fixed", {})
-    mesi = [m.get("E_m") for m in (o.get("monthly") or {}).get("fixed", [])]
+    mesi = [per(m.get("E_m")) for m in (o.get("monthly") or {}).get("fixed", [])]
     md = (d.get("inputs") or {}).get("meteo_data", {})
-    return {"kwh_anno": tot.get("E_y"), "kwh_mensili": mesi, "irradiazione_piano": tot.get("H(i)_y"),
-            "perdite_totali": tot.get("l_total"), "variabilita_anno": tot.get("SD_y"),
+    return {"kwh_anno": per(tot.get("E_y")), "kwh_mensili": mesi, "irradiazione_piano": tot.get("H(i)_y"),
+            "perdite_totali": tot.get("l_total"), "variabilita_anno": per(tot.get("SD_y")),
             "banca_dati": md.get("radiation_db"), "anni": [md.get("year_min"), md.get("year_max")],
             "orizzonte": md.get("horizon_db")}
 
@@ -155,16 +173,18 @@ def confronto(request: Request, corpo: dict = Body(...)):
         raise HTTPException(422, f"Da 1 a {MAX_AREE} aree per confronto")
     for a in aree:
         try:
-            if not (0 < float(a["kwp"]) <= 1000 and 0 <= float(a.get("inclinazione", 0)) <= 90):
+            if not (0 < float(a["kwp"]) <= KWP_MASSIMI and 0 <= float(a.get("inclinazione", 0)) <= 90):
                 raise ValueError
         except (KeyError, TypeError, ValueError):
-            raise HTTPException(422, "Ogni area vuole kwp (0–1000) e inclinazione (0–90°)")
+            raise HTTPException(422, "Ogni area vuole kwp (0–100.000) e inclinazione (0–90°)")
     P.limita(request, "pvgis")
     out = []
     for a in aree:
         try:
-            con = riassunto(pvcalc(parametri(lat, lon, a, True)))
-            senza = riassunto(pvcalc(parametri(lat, lon, a, False)))
+            con = riassunto(pvcalc(parametri(lat, lon, a, True)), float(a["kwp"]))
+            senza = riassunto(pvcalc(parametri(lat, lon, a, False)), float(a["kwp"]))
+        except InManutenzione as e:
+            raise HTTPException(503, str(e), headers={"Retry-After": "86400"})
         except RuntimeError as e:
             log.warning("PVGIS: %s", e)
             raise HTTPException(502, f"PVGIS ha risposto con un errore: {str(e)[:200]}")

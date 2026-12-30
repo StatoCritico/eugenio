@@ -3,7 +3,7 @@
 // documenti/PROPOSTA_TERRENI_CER_2026-11-24.md del Project). Struttura e mappa come «Cabine primarie» (fv_cabine.js).
 //
 //  1. edifici (file di Patrimonio: coordinate dal file, le altre righe a POST /api/patrimonio) e curve di carico
-//     (cer_fv_calcolo.js, lette nel browser e mai inviate al server);
+//     (cer_fv_calcolo.js; i CSV si leggono nel browser, .xlsx e .ods passano da /api/converti, che non li salva);
 //  2. area convenzionale del GSE di ogni edificio letta dal browser (R.gse.areaNelPunto, al massimo 4 domande alla volta);
 //  3. per area: curve sommate, clima orario del comune della cabina (/api/edifici/clima-orario), potenza FV + accumulo
 //     più alta con la quota condivisa minima (bisezione), impianti e superfici;
@@ -129,8 +129,9 @@
   // ================================================================== 1. file
   for (const [id, chiave, nome] of [["file-edifici", "fileEdifici", "nome-file-edifici"], ["file-curve", "fileCurve", "nome-file-curve"]]) {
     $(id).addEventListener("change", (e) => {
-      st[chiave] = e.target.files[0] || null;
-      $(nome).textContent = st[chiave] ? st[chiave].name : "";
+      const f = [...e.target.files];                    // le curve possono essere più file (uno per POD)
+      st[chiave] = f.length ? (chiave === "fileCurve" ? f : f[0]) : null;
+      $(nome).textContent = f.length > 3 ? `${f.length} file` : f.map((x) => x.name).join(", ");
       $("carica").disabled = !(st.fileEdifici && st.fileCurve);
     });
   }
@@ -142,32 +143,36 @@
         return new File([await r.blob()], u.split("/").pop(), { type: "text/csv" });
       }));
       $("nome-file-edifici").textContent = a.name; $("nome-file-curve").textContent = b.name;
-      await leggiTutto(a, b);
+      await leggiTutto(a, [b]);
     } catch (e) { messaggio("messaggio-edifici", `Esempio non disponibile: ${e.message}`, true); }
   });
 
   const norm = (c) => String(c || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   const cella = (v) => (/[;"\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  const NOMI_FORMATO = { largo: "una colonna per edificio", giorno: "una riga per giorno", lungo: "una riga per valore",
+    orario: "una riga per ora, un file per POD", misto: "file di formati diversi" };
   async function leggiTutto(fe, fc) {
     $("carica").disabled = true; $("esempio").disabled = true;
     st.calcolato = false; st.terreniCercati = false; st.cabine = []; st.edifici = []; st.curve = null; st.aree = null;
     disegna(); elencoCabine(); elencoTerreni(); elencoBando();
     try {
       messaggio("messaggio-edifici", "Lettura delle curve di carico…");
-      const lc = await T.leggi(fc);
-      st.curve = F.leggiCurve(lc.testo, { decimalePunto: lc.decimalePunto });
+      const lette = [];
+      for (const f of fc) lette.push({ nome: f.name, ...(await T.leggi(f)) });
+      const curve = F.leggiCurve(lette);
       messaggio("messaggio-edifici", "Lettura degli edifici…");
       await leggiEdifici(fe);
+      st.curve = F.collegaCurve(curve, st.edifici);
       const conCurva = st.edifici.filter((e) => st.curve.serie.has(e.id));
       const senzaEdificio = [...st.curve.serie.keys()].filter((id) => !st.edifici.some((e) => e.id === id));
-      const note = [`${st.edifici.length} edifici, ${conCurva.length} con la curva di carico (${st.curve.formato === "largo" ? "una colonna per edificio" : st.curve.formato === "giorno" ? "una riga per giorno" : "una riga per valore"}, passo ${st.curve.passoMinuti} minuti, anni ${st.curve.anni.join(", ")}).`];
+      const note = [`${st.edifici.length} edifici, ${conCurva.length} con la curva di carico (${NOMI_FORMATO[st.curve.formato]}, passo ${st.curve.passoMinuti} minuti, anni ${st.curve.anni.join(", ")}).`];
       const senza = st.edifici.filter((e) => !st.curve.serie.has(e.id));
       if (senza.length) note.push(`Senza curva (esclusi dal calcolo): ${senza.map((e) => e.id).join(", ")}.`);
       if (senzaEdificio.length) note.push(`Curve senza edificio (ignorate): ${senzaEdificio.slice(0, 10).join(", ")}${senzaEdificio.length > 10 ? "…" : ""}.`);
       const scarse = conCurva.filter((e) => st.curve.copertura.get(e.id) < 0.9);
       if (scarse.length) note.push(`Curve con meno del 90 % delle ore (le mancanti sono la media della stessa ora nello stesso mese): ${scarse.map((e) => `${e.id} ${pct(st.curve.copertura.get(e.id))}`).join(", ")}.`);
       note.push(...st.curve.avvisi);
-      if (lc.nota) note.push(lc.nota);
+      lette.filter((x) => x.nota).forEach((x) => note.push(lette.length > 1 ? `${x.nome}: ${x.nota}` : x.nota));
       messaggio("messaggio-edifici", note.join(" "));
       await aree();
       $("calcola").disabled = !conCurva.some((e) => e.area);
@@ -184,15 +189,15 @@
     if (corpo.length > MASSIMO) throw new Error(`il file degli edifici ha ${corpo.length} righe: al massimo ${MASSIMO}`);
     const col = (...n) => testa.findIndex((x) => n.includes(x));
     const iId = col("id", "codice", "cod", "codice_edificio", "pod"), iNome = col("denominazione", "nome"), iInd = col("indirizzo", "via"),
-      iCiv = col("civico"), iCom = col("comune"), iLat = col("lat", "latitudine"), iLon = col("lon", "lng", "longitudine");
+      iCiv = col("civico"), iCom = col("comune"), iLat = col("lat", "latitudine"), iLon = col("lon", "lng", "longitudine"), iPod = col("pod", "codice_pod");
     if (iId < 0) throw new Error("manca la colonna id degli edifici (serve per collegarli alle curve)");
     const val = (r, i) => (i >= 0 ? String(r[i] ?? "").trim() : "");
     const numero = (s) => T.numero(s, { decimalePunto: letto.decimalePunto });
-    const altre = [];
+    const altre = [], podDi = new Map(corpo.map((r) => [val(r, iId), val(r, iPod)]));   // il POD serve per trovare la curva
     for (const r of corpo) {
       const lat = numero(val(r, iLat)), lon = numero(val(r, iLon));
       if (lat !== null && lon !== null && lat > 35 && lat < 48 && lon > 6 && lon < 19.5) {
-        st.edifici.push({ id: val(r, iId), nome: val(r, iNome), lat, lon, indirizzo: [val(r, iInd), val(r, iCiv), val(r, iCom)].filter(Boolean).join(" "), origine: "coordinate del file" });
+        st.edifici.push({ id: val(r, iId), pod: val(r, iPod), nome: val(r, iNome), lat, lon, indirizzo: [val(r, iInd), val(r, iCiv), val(r, iCom)].filter(Boolean).join(" "), origine: "coordinate del file" });
       } else altre.push(r);
     }
     if (!altre.length) return;
@@ -209,7 +214,7 @@
         for (const x of d.righe || []) {
           const lat = +x.lat, lon = +x.lon;
           if (!Number.isFinite(lat) || !Number.isFinite(lon) || x.lat === null || x.esito === "non_trovato" || x.esito === "errore") continue;
-          st.edifici.push({ id: String(x.id || ""), nome: x.denominazione || "", lat, lon, indirizzo: x.indirizzo_trovato || "", origine: x.esito === "verificare" ? "ricerca (da verificare)" : "ricerca" });
+          st.edifici.push({ id: String(x.id || ""), pod: podDi.get(String(x.id || "")) || "", nome: x.denominazione || "", lat, lon, indirizzo: x.indirizzo_trovato || "", origine: x.esito === "verificare" ? "ricerca (da verificare)" : "ricerca" });
         }
       }
     } finally { $("avanzamento-edifici").hidden = true; }
@@ -293,7 +298,7 @@
           istat: com ? com.istat : null, comune: com ? com.nome : "", prov: com ? com.prov : "", errore: "" };
         try {
           const cl = await clima(c.istat, centro[1], centro[0]);
-          c.clima = { anno: cl.anno, comune: cl.comune || c.comune, sintetico: !!cl.sintetico };
+          c.clima = { anno: cl.anno, comune: cl.comune || c.comune, sintetico: !!cl.sintetico, ore_mancanti: cl.ore_mancanti || 0, avviso: cl.avviso || "" };
           c.consumi = F.somma(g.edifici.map((e) => st.curve.serie.get(e.id)));
           c.pKwp = F.produzionePerKwp(cl, centro[1], centro[0], { inclinazione: o.inclinazione, orientamento: o.orientamento, perdite: o.perdite });
           c.curva = F.riepilogoCurva(c.consumi, c.pKwp);
@@ -325,6 +330,7 @@
     } catch (e) { st.aree = null; messaggio("messaggio-dettaglio", `Confini delle aree del GSE non letti: ${e.message}.`, true); }
     disegna();
   }
+  const testoClima = (k) => `${k.comune} ${k.sintetico ? `${k.anno} (sintetico)` : ED.testoAnnoClima(k)}${k.avviso ? ` – ${k.avviso}` : ""}`;
   const nomeCabina = (c) => (c.props ? R.nomeCabina(c.props) : `area ${c.cod_ac}`);
   const livello = (c) => (c.props && c.props.livello ? R.NOMI[c.props.livello] || c.props.livello : "–");
   function elencoCabine() {
@@ -340,7 +346,7 @@
         x ? `${num(x.haMin, 2)}–${num(x.haMax, 2)}` : "–"];
     }), { titolo: "Potenza per cabina primaria", num: [3, 4, 5, 6, 7, 8, 9, 10, 11] }));
     const o = st.parametri;
-    d.appendChild(h("p", "aiuto", `Impianti ${F.TIPI[o.tipo].nome}, ${num(F.TIPI[o.tipo].haMw, 1)} ha per MWp più ${num(F.ACCESSORI_HA, 2)} ha per impianto e ${num(F.ACCUMULO_HA_MWH, 2)} ha per MWh di accumulo (valori indicativi). Clima: ${[...new Set(st.cabine.filter((c) => c.clima).map((c) => `${c.clima.comune} ${c.clima.anno}${c.clima.sintetico ? " (sintetico)" : ""}`))].join(", ")}.`));
+    d.appendChild(h("p", "aiuto", `Impianti ${F.TIPI[o.tipo].nome}, ${num(F.TIPI[o.tipo].haMw, 1)} ha per MWp più ${num(F.ACCESSORI_HA, 2)} ha per impianto e ${num(F.ACCUMULO_HA_MWH, 2)} ha per MWh di accumulo (valori indicativi). Clima: ${[...new Set(st.cabine.filter((c) => c.clima).map((c) => testoClima(c.clima)))].join(", ")}.`));
   }
 
   // ================================================================== 4. A – terreni pubblici
@@ -1002,7 +1008,7 @@
       return [c.cod_ac, nomeCabina(c), c.props ? c.props.cod_cp_ed || "" : "", livello(c), c.edifici.length, c.curva ? Math.round(c.curva.kwh) : null, r.P ?? null, r.E != null ? Math.round(r.E) : null,
         r.produzione != null ? Math.round(r.produzione) : null, r.condivisa != null ? Math.round(r.condivisa) : null, r.quota != null ? Math.round(1000 * r.quota) / 10 : null,
         r.autosufficienza != null ? Math.round(1000 * r.autosufficienza) / 10 : null, r.nImpianti ?? null, x ? Math.round(x.kw) : null, x ? Math.round(100 * x.haMin) / 100 : null,
-        x ? Math.round(100 * x.haMax) / 100 : null, r.haSau != null ? Math.round(100 * r.haSau) / 100 : null, c.clima ? `${c.clima.comune} ${c.clima.anno}${c.clima.sintetico ? " sintetico" : ""}` : "", c.errore || r.motivo || ""]; });
+        x ? Math.round(100 * x.haMax) / 100 : null, r.haSau != null ? Math.round(100 * r.haSau) / 100 : null, c.clima ? testoClima(c.clima) : "", c.errore || r.motivo || ""]; });
     const ter = [];
     for (const c of st.cabine) for (const [i, t] of (c.terreni || []).slice(0, Math.max(o.nTerreni * 2, 10)).entries())
       ter.push([c.cod_ac, i + 1, t.comune || "", t.foglio || "", t.particella || "", Math.round(100 * t.ha) / 100, Math.round(t.distanza_m), t.ente || "", t.n_enti || 1, t.settore || "",
@@ -1025,7 +1031,7 @@
     const piede = [
       ...(R.PROVA ? ["ATTENZIONE: DATI SINTETICI DI PROVA (?prova=1), non reali."] : []),
       `${R.ATTR.gse_codici} (${R.GSE.SCHEDA}); nel file solo i codici. La cabina che conta per gli incentivi è quella dell'area del punto di connessione (POD): verifica ufficiale con la ricerca per POD del GSE.`,
-      `${R.ATTR.ed}. ${R.ATTR.osm}.`, "Clima orario: elaborazione EuGEnio su dati Open-Meteo.com (ERA5/Copernicus corretto verso ICON), CC BY 4.0.",
+      `${R.ATTR.ed}. ${R.ATTR.osm}.`, "Clima orario: elaborazione EuGEnio su dati Open-Meteo.com (serie oraria ICON storica del DWD), CC BY 4.0.",
       "Terreni pubblici: MEF – Patrimonio della PA, dati al 31/12/2023 (CC BY 4.0), su cartografia catastale dell'Agenzia delle Entrate (CC BY 4.0). Probabilità di coltura DOP o certificata: indicatore di EuGEnio sui piani colturali grafici di AGREA (dati non ceduti), non è una certificazione.",
       "Aree non idonee: zone A, B e C dei parchi, riserve e siti della Rete Natura 2000 della Regione Emilia-Romagna (CC BY 4.0), lette dal vivo e verificate sul centro della particella.",
       "Vincoli paesaggistici (Regione Emilia-Romagna e Patrimonio culturale, CC BY 4.0): boschi, corsi d'acqua con le fasce di 150 m, coste, laghi, zone umide, zone e beni archeologici, beni dell'art. 136 escludono la parte della particella che coprono (esclusa se vincolata per metà o più); usi civici solo segnalati.",

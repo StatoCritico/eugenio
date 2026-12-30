@@ -67,7 +67,7 @@ def test_pdf_emilia_romagna():
     t, pagine = _pdf_allegati(TA.esito_er())
     assert _inizi(pagine) == sorted(_inizi(pagine))
     for x in ("Regione del terreno: Emilia-Romagna", "L.R. 27/10/2026 n. 15", "DGR 1018/2026", "PGRA del III ciclo",
-              "Adottato, in salvaguardia", "dati con copertura parziale", "Perimetro dei centri abitati", "D13",
+              "Adottato, in salvaguardia", "dati con copertura parziale", "Perimetro dei centri abitati",
               "Comune di Rimini", "Licenza di questa relazione: CC BY-SA 4.0*", "stessa licenza",
               "Dati riportati solo come numeri aggregati", "Terna", "L'asterisco dopo la licenza", "ODbL 1.0"):
         assert x in t, x

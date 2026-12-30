@@ -136,7 +136,7 @@ def scarica(dest: Path = DATI, solo: list[str] | None = None, bbox=None, url: st
             tipo: str = "arcgis") -> dict:
     url = url or os.environ.get("FV_UMBRIA_URL")
     if not url:
-        return {"regioni.umbria": "servizio non indicato: FV_UMBRIA_URL o --url (vedi la procedura della tappa 3b)"}
+        return {"regioni.umbria": "servizio non indicato: FV_UMBRIA_URL o --url"}
     c = client(600)
     racc = {sid: (lambda sid=sid, **_k: righe(sid, url, tipo, c, bbox)) for sid in PAROLE}
     return costruisci_tutti(MODULO, racc, Path(dest), solo)

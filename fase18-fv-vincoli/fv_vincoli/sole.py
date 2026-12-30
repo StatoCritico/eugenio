@@ -7,7 +7,8 @@ Niente dati nuovi: si riusa quello che il server ha già (fase 4, `servizio/`):
   * **producibilità** (10/12/2026, richiesta di Paolo) dai dati meteo **già sul server**: storico giornaliero del comune
     (`servizio.meteo.storico_giornaliero`, ERA5 corretto verso ICON, dal 2015; lo aggiorna anche ERA5 su S3), media degli
     **ultimi 10 anni completi**, impianto fisso a terra con moduli a **30° verso sud**, perdite di sistema 14 %,
-    coefficiente di temperatura −0,37 %/°C e NOCT 45 °C: gli stessi parametri della producibilità della fase 17 (CER –
+    coefficiente di temperatura −0,29 %/°C, NOCT 43 °C (modulo medio di oggi, dal 30/12/2026) e, dal 26/12/2026, vetro, spettro e poco sole come PVGIS
+    (`COEFF_VETRO_POCO_SOLE`): gli stessi parametri della producibilità della fase 17 (CER –
     Sviluppo impianti FV, `cer_fv_calcolo.produzionePerKwp`, che usa il clima del server e non PVGIS). Radiazione sul piano
     dei moduli dai valori giornalieri di globale e diffusa con il modello isotropo di Liu e Jordan e il rapporto della
     diretta di Klein (1977), albedo 0,2 (`da_era5`, `piano_giornaliero`). Stima indicativa: non sostituisce un calcolo
@@ -15,7 +16,7 @@ Niente dati nuovi: si riusa quello che il server ha già (fase 4, `servizio/`):
   * **ripieghi** se lo storico del comune non c'è: PVGIS (JRC) tramite `servizio.pvgis.pvcalc` (copia su disco, ritmo per
     tutto il sito; impianto fisso con angoli ottimali, perdite 14 %, orizzonte del DEM di PVGIS e, se c'è, quello lontano di
     EuGEnio, `servizio.orizzonte.calcola`), poi la radiazione globale orizzontale annua dell'archivio orario del comune
-    (`servizio.meteo.storico_orario`) × 0,90 kWh/kWp per kWh/m², dichiarati nel risultato;
+    (`servizio.meteo.storico_orario`) × 0,87 kWh/kWp per kWh/m², dichiarati nel risultato;
   * **fasce di pendenza** (10/12/2026): ripartizione della superficie in fasce 0–5, 5–10, 10–15, 15–20 e oltre 20 % (con
     in più i confini delle soglie scelte dall'utente), quota e pendenza media (`fasce_pendenza`, `pendenza`).
 
@@ -55,12 +56,19 @@ QUOTA_SEGNALA = 0.05          # sotto il 5 % del terreno (celle sparse, bordi) p
 PUNTI_MAX = 2500              # punti della griglia sul terreno (letture del DTM)
 PASSO_MIN_M = 5.0             # passo del DTM nazionale
 PERDITE = 14.0
+# (26/12/2026) perdite come PVGIS in tutto il sito: oltre al 14 % di sistema contano la riflessione del vetro, lo spettro e il
+# poco sole. fv_motore.js le calcola ora per ora; qui, su valori giornalieri, un coefficiente equivalente: rapporto tra
+# la produzione oraria con e senza queste perdite a 30° sud. Con i moduli precedenti andava da 0,962 (Bologna, Rimini) a 0,970
+# (Palermo), anni 2024 e 2025, cioè 0,965; i moduli di oggi perdono meno con poco sole: rapporto 1,015 a parità di meteo
+# (30/12/2026, da 1,015 a lat 45,5° a 1,017 a 38°), quindi 0,98.
+# Prova di coerenza con il motore: fase20-fv-autoconsumo/tests/test_fisica.py
+COEFF_VETRO_POCO_SOLE = 0.98
 KWH_KWP_PER_KWH_M2 = 0.90
 # producibilità dallo storico del server (10/12/2026): parametri dichiarati, gli stessi della fase 17 (cer_fv_calcolo.js)
 INCLINAZIONE = 30.0           # gradi sull'orizzontale
 ORIENTAMENTO = 180.0          # gradi da nord (180 = sud)
-GAMMA = -0.0037               # coefficiente di temperatura della potenza, 1/°C
-NOCT = 45.0                   # °C
+GAMMA = -0.0029               # coefficiente di temperatura della potenza, 1/°C
+NOCT = 43.0                   # °C
 ALBEDO = 0.2
 ANNI_MEDIA = 10               # media degli ultimi 10 anni completi dello storico
 GIORNI_ANNO_PIENO = 360       # un anno vale se ha almeno 360 giorni con la radiazione
@@ -319,8 +327,8 @@ def da_clima(istat: str) -> dict | None:
     if not pieni:
         return None
     ghi = float(o[anni.isin(pieni)]["shortwave_radiation"].sum()) / 1000.0 / len(pieni)     # kWh/m² medi all'anno
-    return {"kwh_kwp": round(ghi * KWH_KWP_PER_KWH_M2, 1), "ghi_kwh_m2": round(ghi, 1), "anni": [min(pieni), max(pieni)],
-            "metodo": f"stima dalla radiazione globale orizzontale del comune × {KWH_KWP_PER_KWH_M2} (PVGIS non "
+    return {"kwh_kwp": round(ghi * KWH_KWP_PER_KWH_M2 * COEFF_VETRO_POCO_SOLE, 1), "ghi_kwh_m2": round(ghi, 1), "anni": [min(pieni), max(pieni)],
+            "metodo": f"stima dalla radiazione globale orizzontale del comune × {KWH_KWP_PER_KWH_M2 * COEFF_VETRO_POCO_SOLE:.2f} (PVGIS non "
                       "disponibile)", "fonte": "Elaborazione EuGEnio su dati Open-Meteo.com (ERA5/ICON), CC BY 4.0"}
 
 
@@ -387,7 +395,7 @@ def da_era5(istat: str, lat: float, anni: int = ANNI_MEDIA, giornaliero=None) ->
     ta = np.where(np.isfinite(tx), (np.nan_to_num(tm, nan=15.0) + tx) / 2, np.nan_to_num(tm, nan=15.0))
     g_media = np.where(ore > 0, ht * 1000 / np.where(ore > 0, ore, 1), 0.0)          # W/m² medi sul piano, ore di luce
     tc = ta + g_media * (NOCT - 20) / 800
-    e = ht * (1 + GAMMA * (tc - 25)) * (1 - PERDITE / 100)
+    e = ht * (1 + GAMMA * (tc - 25)) * (1 - PERDITE / 100) * COEFF_VETRO_POCO_SOLE
     g["_e"], g["_h"], g["_ht"] = e.clip(0, None), h, ht
     per_anno = g.groupby("_anno").agg(e=("_e", "sum"), h=("_h", "sum"), ht=("_ht", "sum"), n=("_e", "size"))
     # anni con qualche giorno mancante: riportati a 365 giorni (la media dei giorni con dato × 365)
@@ -406,7 +414,8 @@ def da_era5(istat: str, lat: float, anni: int = ANNI_MEDIA, giornaliero=None) ->
             "metodo": (f"storico meteo del comune sul server (ERA5), media di {len(pieni)} "
                        f"{'anno' if len(pieni) == 1 else 'anni'} ({min(pieni)}–{max(pieni)}); impianto fisso a terra, moduli "
                        f"a {INCLINAZIONE:g}° verso sud, perdite di sistema {PERDITE:g} %, temperatura delle celle con NOCT "
-                       f"{NOCT:g} °C e −{abs(GAMMA) * 100:.2f}".replace(".", ",") + " %/°C (parametri della fase 17); "
+                       f"{NOCT:g} °C e −{abs(GAMMA) * 100:.2f}".replace(".", ",") + " %/°C, riflessione del vetro, spettro e poco sole "
+                       f"come PVGIS (coefficiente {str(COEFF_VETRO_POCO_SOLE).replace('.', ',')}); "
                        "piano dei moduli con il modello isotropo di Liu e Jordan su valori giornalieri"),
             "fonte": FONTE_ERA5, "fonti": [{"testo": FONTE_ERA5, "licenza": "CC BY 4.0"}]}
 

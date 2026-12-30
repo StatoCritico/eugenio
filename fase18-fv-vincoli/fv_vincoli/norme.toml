@@ -356,9 +356,9 @@ regole = ["tos_*"]
 allegato = "Toscana"
 abroga = "tos_lr11_2011"
 altre_scadenze = [
-  { data = "08/02/2027", cosa = "delibere della Giunta entro 60 giorni: calcolo della SAU occupata e della decadenza, criteri per parcheggi ed edifici (art. 8), trasmissione dei dati delle PAS", fonte = "L.R. 35/2026 (allegati.toml, Toscana, verificato il 10/12/2026)" },
-  { data = "10/03/2027", cosa = "delibera della Giunta entro 90 giorni: Tavolo permanente", fonte = "L.R. 35/2026 (allegati.toml, Toscana, verificato il 10/12/2026)" },
-  { data = "09/04/2027", cosa = "delibere della Giunta entro 120 giorni: piano colturale agrivoltaico e documentazione dei PPA", fonte = "L.R. 35/2026 (allegati.toml, Toscana, verificato il 10/12/2026)" },
+  { data = "08/02/2027", cosa = "delibere della Giunta entro 60 giorni: calcolo della SAU occupata e della decadenza, criteri per parcheggi ed edifici (art. 8), trasmissione dei dati delle PAS", fonte = "L.R. 35/2026 (testo verificato il 10/12/2026)" },
+  { data = "10/03/2027", cosa = "delibera della Giunta entro 90 giorni: Tavolo permanente", fonte = "L.R. 35/2026 (testo verificato il 10/12/2026)" },
+  { data = "09/04/2027", cosa = "delibere della Giunta entro 120 giorni: piano colturale agrivoltaico e documentazione dei PPA", fonte = "L.R. 35/2026 (testo verificato il 10/12/2026)" },
 ]
 
 [[atto]]
@@ -583,7 +583,7 @@ scadenza = { data = "", cosa = "pubblicazione nel BUR Marche; dalla pubblicazion
 regole = []
 allegato = "Marche"
 abroga = "mar_lr4_2024"
-nota = "Approvata dall'Assemblea legislativa il 15/12/2026 (decisione di Paolo del 18/12/2026; sito del Consiglio non raggiungibile da qui il 18/12/2026). Proposta della Giunta del 19/10/2026; titolo della proposta della Giunta (ALLEGATO A alla DGR)."
+nota = "Approvata dall'Assemblea legislativa il 15/12/2026. Proposta della Giunta del 19/10/2026; titolo della proposta della Giunta (ALLEGATO A alla DGR)."
 
 # ------------------------------------------------------------------------------------------------ Veneto, Calabria, Molise
 [[atto]]
@@ -656,7 +656,7 @@ stato = "in vigore"
 scadenza = { data = "23/01/2027", cosa = "termine del Governo per l'impugnazione (60 giorni dalla pubblicazione)", fonte = "art. 127 Cost." }
 regole = ["mol_lr14_informa"]
 allegato = "Molise"
-nota = "Letta il 18/12/2026 sulla copia del BURM n. 75 pubblicata da rinnovabili.it (agente sud-adriatico); abroga la L.R. 22/2009. Link del bollettino ufficiale da trovare. Sostituisce la voce «proposta di legge» del registro."
+nota = "Letta il 18/12/2026 sulla copia del BURM n. 75 pubblicata da rinnovabili.it; abroga la L.R. 22/2009."
 
 # ------------------------------------------------------------------------------------------------ regioni senza atto
 [[senza_atto]]

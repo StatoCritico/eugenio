@@ -564,9 +564,9 @@ def classifica(esiti: list[dict], ctx: dict, percorso_regole: Path | None = None
         classe = "non_idonea"
         motivi.append(f"dentro «{non_id[0]['testo']}»" + (" (in parte)" if non_id[0]["copertura"] == "parziale" else ""))
         if piene:
-            motivi.append(f"il terreno sarebbe in area idonea per legge ({_codice_breve(piene[0]['codice'])}), ma il "
-                          "progetto tratta i siti Natura 2000 e le aree protette come non idonei (decisioni del 24/11 e "
-                          "del 30/11/2026; la non idoneità non è un divieto)")
+            motivi.append(f"il terreno sarebbe in area idonea per legge ({_codice_breve(piene[0]['codice'])}), ma la "
+                          "scelta prudente di EuGEnio è trattare i siti Natura 2000 e le aree protette come non idonei "
+                          "(la non idoneità non è un divieto)")
     elif non_id_ignote or verifiche:
         classe = "da_verificare"
         for c in non_id_ignote[:2]:

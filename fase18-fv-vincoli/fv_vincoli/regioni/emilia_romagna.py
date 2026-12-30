@@ -109,7 +109,7 @@ PTPR_ARTICOLI = ("13", "15", "17", "18", "19", "20", "21a", "21b1", "21b2", "21c
 PTPR_SISTEMI = ("9", "10", "11", "12", "28")
 PTPR_ART29 = ("29",)
 NOTA_SISTEMI_PTPR = ("Sistemi o corpi idrici del PTPR (artt. 9–12, 28): nessun divieto specifico per il FV nel PTPR; "
-                     "controllare le norme del PTCP/PTAV e del PUG del Comune (decisione di Paolo, 02/12/2026, D15).")
+                     "controllare le norme del PTCP/PTAV e del PUG del Comune.")
 # mosaico PTPR/PTCP (er_tutele_ptpr): legge, minimo «condiziona», perimetro indicativo (decisione di Paolo, 02/12/2026, DG)
 NOTA_MOSAICO_PTPR = ("Perimetro del mosaico PTPR/PTCP indicativo (cartografia ricognitiva): da verificare sulle tavole del "
                      "PTCP (o PTAV) e del PUG del Comune.")
@@ -1215,7 +1215,7 @@ def valuta(terreno, ctx: dict) -> list[dict]:
         elif sid in PS267_ZONE.values() and tocca:
             art = sorted({f"{x.get('nome', '')}" for x in e.get("elementi") or [] if x.get("nome")})
             _aggiungi(e, ("Zona 1: inedificabile, esclusione di legge." if sid.endswith("z1") else
-                          "Zona 2: esclusa per decisione (D11); per legge ammessa solo con lo studio di compatibilità "
+                          "Zona 2: esclusa per scelta di EuGEnio; per legge ammessa solo con lo studio di compatibilità "
                           "approvato dall'Autorità di bacino.") + (f" Aree: {', '.join(art)}."[:300] if art else ""))
         elif sid.startswith("er_frane_p"):
             u = uom(terreno, dati, ctx)
@@ -1248,7 +1248,7 @@ def valuta(terreno, ctx: dict) -> list[dict]:
             if sid == "er_siti_contaminati" and tocca:
                 stati = sorted({x.get("tipo") for x in e.get("elementi") or [] if x.get("tipo")})
                 _aggiungi(e, f"Siti dell'anagrafe regionale con il procedimento aperto ({', '.join(stati)}; i siti non "
-                             "contaminati, certificati o bonificati non contano: decisione di Paolo, 02/12/2026, D14): "
+                             "contaminati, certificati o bonificati non contano): "
                              "per le aree idonee «da verificare»; "
                              "un sito potenzialmente contaminato non è necessariamente un'area da bonificare. Solo il "
                              "punto del sito: il perimetro va chiesto al Comune o ad ARPAE.")
@@ -1356,7 +1356,7 @@ def main(argv: list[str] | None = None) -> int:
         if nome == "scarica":
             x.add_argument("--tieni", action="store_true", help="non cancellare i file temporanei")
     sub.add_parser("elenco")
-    x = sub.add_parser("ripartisci-ps267", help="er_ps267_z1 e _z2 dal vecchio er_ps267.sqlite, senza rete (DB)")
+    x = sub.add_parser("ripartisci-ps267", help="er_ps267_z1 e _z2 dal vecchio er_ps267.sqlite, senza rete")
     x.add_argument("--dest", type=Path, default=DATI)
     x.add_argument("--sorgente", type=Path, default=None)
     a = ap.parse_args(argv)

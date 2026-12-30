@@ -1238,6 +1238,7 @@ table.totali td.sedi { color: var(--tenue); font-size: var(--c-xs); width: 1%; }
 .scheda-edificio dt { color: var(--tenue); } .scheda-edificio dd { margin: 0; font-weight: 600; }
 .riga-campi { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: end; }
 .riga-campi label { margin: var(--s2) 0 0; }
+.riga-campi [hidden] { display: none; }   /* 26/12/2026: campi che servono solo in alcuni casi (Obblighi di legge) */
 .riga-campi input, .riga-campi select { display: block; margin-top: var(--s1); max-width: 12rem; }
 .riga-campi.forma-tetti label, .riga-campi.forma-tetti select { max-width: min(26rem, 100%); }   /* forma dei tetti (08/11/2026) */
 table.corpi input, table.aree-fv input { width: 5.2rem; padding: .25rem .4rem; }
@@ -1334,7 +1335,7 @@ label.casella { display: flex; gap: var(--s2); align-items: center; font-weight:
 /* sul computer la colonna della mappa di Modelli 3D e Ortofoto scorre da sola (ricerca, comandi e download in più non
    restano tagliati sotto la finestra); la rotella sopra la mappa resta lo zoom della mappa */
 @media (min-width: 861px) {
-  main.pagina-edificio3d[data-vista="modelli"] > .mappa-area, main.pagina-ortofoto > .mappa-area { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  main.pagina-edificio3d[data-vista3d="three"] > .mappa-area, main.pagina-ortofoto > .mappa-area { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   /* (09/11/2026 d) tutte le pagine 3D, non solo Modelli 3D: nelle pagine Edificio e Fotovoltaico la mappa si restringeva
      sotto il testo introduttivo più lungo (prove Q8: «in fv-producibilita la mappa è più bassa») */
   main.pagina-edificio3d > .mappa-area > *, main.pagina-ortofoto > .mappa-area > * { flex-shrink: 0; }
@@ -1384,8 +1385,8 @@ a.voce-novita.con-novita::after { content: ""; display: inline-block; width: .45
    divisore trascinabile e si confondeva con lui. La barra va a sinistra (direzione rtl solo per il contenitore, il
    contenuto resta ltr); sul telefono la colonna non scorre da sola e non cambia nulla */
 @media (min-width: 861px) {
-  main.pagina-edificio3d[data-vista="modelli"] > .mappa-area, main.pagina-ortofoto > .mappa-area { direction: rtl; overflow-x: hidden; }
-  main.pagina-edificio3d[data-vista="modelli"] > .mappa-area > *, main.pagina-ortofoto > .mappa-area > * { direction: ltr; }
+  main.pagina-edificio3d[data-vista3d="three"] > .mappa-area, main.pagina-ortofoto > .mappa-area { direction: rtl; overflow-x: hidden; }
+  main.pagina-edificio3d[data-vista3d="three"] > .mappa-area > *, main.pagina-ortofoto > .mappa-area > * { direction: ltr; }
 }
 /* edifici OpenStreetMap (ripiego) in marrone nella mappa e nella legenda */
 .pallino.osm { background: #9a6440; }
@@ -2462,3 +2463,52 @@ svg.zoom-proprio:focus-visible { outline: 2px solid var(--primario); outline-off
 .at-scorre { overflow-x: auto; }
 .pagina-anni-tipo .at-metodo ol, .pagina-anni-tipo .at-metodo ul { padding-left: 1.3rem; }
 .pagina-anni-tipo .at-metodo li { margin: var(--s1) 0; }
+
+/* ------------------------------------------------------------------------------------------- Fotovoltaico: ombre, irradiazione, producibilità (26/12/2026) */
+.pagina-edificio3d .passo h3 { margin: var(--s4) 0 var(--s1); font: 600 var(--c-m)/1.25 var(--titoli); }
+.pagina-edificio3d label.largo { display: block; flex: 1 1 16rem; min-width: 0; }
+.pagina-edificio3d label.largo select { max-width: 100%; width: 100%; }
+.pagina-edificio3d .riga-campi > .bottone { align-self: end; }
+.pagina-edificio3d .passo > details { margin-top: var(--s3); }
+.pagina-edificio3d .passo > details > summary { cursor: pointer; font-weight: 600; }
+.pagina-edificio3d .passo textarea { width: 100%; }
+.scala-sole { margin: var(--s3) 0; }
+.scala-sole .aiuto { margin: 0 0 var(--s1); }
+.scala-colori { height: 14px; border-radius: 3px; border: 1px solid var(--linea); }
+.scala-numeri { display: flex; justify-content: space-between; font-size: var(--c-xs); color: var(--tenue); font-variant-numeric: tabular-nums; }
+table.mensili.compatta thead th { white-space: normal; }
+table.mensili.compatta th, table.mensili.compatta td { padding: .4rem .45rem; }
+table.mensili.compatta tbody th, table.mensili.compatta tbody td:not(.num) { white-space: normal; }
+table.mensili.compatta small { display: block; font: 400 var(--c-xs)/1.3 var(--testo); color: var(--tenue); }
+.pagina-edificio3d[data-tetti] table.corpi td.fonte { min-width: 13rem; }
+.pagina-edificio3d[data-tetti] table.corpi select { min-width: 7rem; }
+.pagina-edificio3d[data-tetti] .tabella-scorre:has(> table:empty), .pagina-edificio3d[data-tetti] .tabella-con-riquadro:has(table:empty) { display: none; }
+.pagina-edificio3d .azioni { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0; align-items: center; }
+.pagina-edificio3d .azioni .bottone { margin: 0; }
+.pagina-edificio3d[data-tetti] table.aree-fv tbody th { text-align: left; min-width: 5.5rem; }
+.pagina-edificio3d[data-tetti] table.aree-fv tbody th small { display: block; font: 400 var(--c-xs)/1.3 var(--testo); color: var(--tenue); }
+.pagina-edificio3d[data-tetti] table.aree-fv input { width: 3.7rem; }
+.pagina-edificio3d[data-tetti] table.aree-fv select { min-width: 6.2rem; }
+.pagina-edificio3d[data-tetti] table.aree-fv thead th { font-size: var(--c-s); }
+.pagina-edificio3d #meteo { max-width: 16rem; }
+@media (max-width: 600px) {
+  table.mensili.compatta .solo-largo { display: none; }
+  table.mensili.compatta { font-size: var(--c-xs); }
+  table.mensili.compatta th, table.mensili.compatta td { padding: .4rem .3rem; }
+}
+/* Obbligo di rinnovabili e Dati per le certificazioni ambientali (26/12/2026) */
+.pagina-edificio3d[data-vista="dlgs199"] #tabella-fv :is(th, td):is(:nth-child(9), :nth-child(10)) { display: none; }   /* kWh e ombre: qui non si calcolano */
+table.obbligo-fer { width: 100%; }
+table.obbligo-fer :is(th, td), table.consumi-fer :is(th, td) { text-align: left; padding: var(--s1) var(--s2); }
+table.obbligo-fer th { font-weight: 600; min-width: 6.5rem; }
+table.obbligo-fer td { overflow-wrap: anywhere; min-width: 6rem; }
+table.quote-fer :is(th, td) { min-width: 0; overflow-wrap: normal; }
+table.consumi-fer input { width: 100%; min-width: 5rem; }
+.riga-campi select#intervento-fer { max-width: min(26rem, 100%); }
+.riga-campi label:has(> #intervento-fer) { max-width: 100%; }
+@media (max-width: 600px) { table.quote-fer { font-size: var(--c-xs); } table.quote-fer :is(th, td), table.consumi-fer :is(th, td) { padding: var(--s1); } }
+.motivi-fer { border: 1px solid var(--linea); border-radius: var(--r); padding: var(--s2) var(--s3); margin: var(--s3) 0; }
+.motivi-fer legend { padding: 0 var(--s1); font-weight: 600; }
+table.obbligo-fer tr.riga-tema td { background: var(--rialzo); font-weight: 600; }
+#tabella-materiali .filtro { white-space: nowrap; }
+.riga-campi #rapporto-rinnovabile { max-width: min(20rem, 100%); }

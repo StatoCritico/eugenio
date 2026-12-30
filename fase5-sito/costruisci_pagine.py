@@ -164,7 +164,7 @@ def elenco_stesso_gruppo(g: dict, pagina: str) -> str:
 def avviso_corso() -> str:
     return ('<!-- in-lavorazione -->\n<div class="messaggio attenzione avviso-lavorazione" role="note"><div><strong>Pagina in lavorazione, '
             'non ancora verificata.</strong> Non è ancora collegata dal menu: funzioni e risultati possono essere incompleti o '
-            'sbagliati e cambiare senza avviso. I servizi disponibili sono nel menu (Clima e meteo, Patrimonio, Statistiche).'
+            'sbagliati e cambiare senza avviso. I servizi disponibili sono nel menu in alto.'
             '</div></div>\n<!-- /in-lavorazione -->\n\n')
 
 

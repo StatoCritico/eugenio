@@ -743,7 +743,7 @@ def test_modelli3d_terreno_dal_server_e_altezza_stimata(browser, base, tmp_path)
 
 # ----------------------------------------------------------------------------------- 07/11/2026 sera: pagine 3D unificate
 PAGINE_3D_TUTTE = ["modelli3d.html", "edificio-geometria.html", "edificio-consumi.html", "edificio-obblighi.html", "fv-ombre.html",
-                   "fv-producibilita.html", "fv-irradiazione.html", "fv-pvgis.html", "fv-dlgs199.html"]
+                   "fv-producibilita.html", "fv-irradiazione.html", "fv-dlgs199.html"]
 
 
 def _servi_archivio(radice):
@@ -787,8 +787,8 @@ def test_pagine_3d_unificate_dbtr_osm_e_file_locale(browser, base, tmp_path):
     muro = Transformer.from_crs("EPSG:7791", "EPSG:4326", always_xy=True).transform(785545.0, 4884810.0)
     s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
     passi = {"edificio-geometria.html": "passo-geometria", "edificio-consumi.html": "passo-consumi", "edificio-obblighi.html": "passo-obblighi",
-             "fv-ombre.html": "passo-ombre", "fv-producibilita.html": "passo-fv", "fv-irradiazione.html": "passo-facciate",
-             "fv-pvgis.html": "passo-pvgis", "fv-dlgs199.html": "passo-obblighi"}
+             "fv-ombre.html": "passo-ombre", "fv-producibilita.html": "passo-fv", "fv-irradiazione.html": "passo-sole",
+             "fv-dlgs199.html": "passo-titolo"}
     for nome in PAGINE_3D_TUTTE:
         ctx, pg = pagina(browser)
         _con_strati(pg)
@@ -1303,8 +1303,8 @@ def test_tetti_piani_e_tegola_in_edificio(browser, base, tmp_path):
 
 
 def test_forma_dei_tetti_a_scelta_in_fotovoltaico(browser, base, tmp_path):
-    """09/11/2026 c: nelle pagine Edificio e Fotovoltaico «Forma dei tetti» ha due scelte, «Scelti dall'utente»
-    (predefinita) e «Tutti piani»; il tetto a falde dato con la tegola (ricordato nel browser) cambia aree FV e
+    """26/12/2026: in Producibilità i tetti sono stimati e correggibili: «Stimati, con le tue correzioni» (predefinita),
+    «Solo stimati» e «Tutti piani»; il tetto a falde dato con la tegola (ricordato nel browser) cambia aree FV e
     producibilità; «Tutti piani» li appiattisce tutti, l'inclinazione corretta a mano resta; scelta nel report."""
     lon, lat = _archivio_tetti(tmp_path)
     ctx, pg = pagina(browser)
@@ -1318,13 +1318,16 @@ def test_forma_dei_tetti_a_scelta_in_fotovoltaico(browser, base, tmp_path):
     s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
     _genera(pg, lon, lat, s, E)
     opz = pg.evaluate("[...document.querySelectorAll('#forma-tetti option')].map((o) => o.value)")
-    assert opz == ["utente", "piani"], opz
+    assert opz == ["utente", "stimati", "piani"], opz
     assert pg.input_value("#forma-tetti") == "utente" and pg.evaluate(f"{s}.formaTetti") == "utente"
     t = pg.evaluate(f"Object.fromEntries({s}.corpi.map((c) => [c.id, [c.fonteTetto, c.inclinazione]]))")
     assert t == {"K1": ["falde", 30], "K2": ["piano", None], "K3": ["piano", None]}, t
-    assert "Forma dei tetti: «Scelti dall'utente" in pg.text_content("#nota-tetti")
+    assert "1 corretto a mano" in pg.text_content("#nota-tetti")
     # due aree FV: su K1 (falda sud) e su K2; la seconda con l'inclinazione corretta a mano
     def area_su(corpo):
+        # vista dall'alto: in prospettiva il clic prende il tetto che si vede, non il punto a terra (26/12/2026)
+        pg.evaluate(f"{s}.mappa.jumpTo({{ pitch: 0, bearing: 0 }})")
+        pg.wait_for_timeout(300)
         pg.evaluate("document.getElementById('aggiungi-fv').click()")
         pg.evaluate(f"""(() => {{ const c = {s}.corpi.find((x) => x.id === '{corpo}'), f = (c.falde || []).find((x) => Math.abs(x.orientamento - 180) < 10);
             const p = f ? window.EUGENIO_EDIFICI.centroide(f.ring) : window.EUGENIO_EDIFICI.centroide(c.ring);
@@ -1337,7 +1340,7 @@ def test_forma_dei_tetti_a_scelta_in_fotovoltaico(browser, base, tmp_path):
     pg.dispatch_event("#tabella-fv tbody tr:nth-child(2) input >> nth=0", "change")
     pg.evaluate("document.getElementById('calcola-fv').click()")
     attendi(pg, f"!!{s}.fv", 60000)
-    attendi(pg, "/Forma dei tetti: «Scelti dall'utente/.test(document.getElementById('messaggio-fv').textContent)")
+    attendi(pg, "/kWh all'anno/.test(document.getElementById('messaggio-fv').textContent)")
     kwh0 = pg.evaluate(f"{s}.fv.find((x) => x.id === 'A1').kwh")
     # «Tutti piani»: K1 piano, l'area su K1 diventa a telai a 10° verso sud; quella corretta a mano resta a 30°
     pg.select_option("#forma-tetti", "piani")
@@ -1348,11 +1351,14 @@ def test_forma_dei_tetti_a_scelta_in_fotovoltaico(browser, base, tmp_path):
     assert a == [[10, True, "telai"], [30, True, "telai"]], a           # K2 è piano: telai, a 30° corretti a mano
     attendi(pg, "/Forma dei tetti: «Tutti piani»/.test(document.getElementById('messaggio-fv').textContent)")
     assert pg.evaluate(f"{s}.fv.find((x) => x.id === 'A1').kwh") != kwh0
-    assert pg.text_content("#nota-tetti").startswith("Tetti: 3 piani. Forma dei tetti: «Tutti piani»."), pg.text_content("#nota-tetti")
+    assert "Forma dei tetti: «Tutti piani»." in pg.text_content("#nota-tetti"), pg.text_content("#nota-tetti")
+    # «Solo stimati»: K1 torna alla stima dal colmo DBTR
+    pg.select_option("#forma-tetti", "stimati")
+    attendi(pg, f"{s}.corpi.find((c) => c.id === 'K1').fonteTetto === 'colmo'", 60000)
     pg.select_option("#forma-tetti", "utente")
     attendi(pg, f"{s}.formaTetti === 'utente' && !!{s}.fv && {s}.aree[0].inclinazione === 30", 60000)
     rep = pg.evaluate(f"{E}.corpoReport()")
-    assert rep["tetti"]["scelta"].startswith("Scelti dall'utente") and rep["tetti"]["conteggi"]["falde"] == 1
+    assert rep["tetti"]["scelta"] == "Stimati, con le tue correzioni" and rep["tetti"]["conteggi"]["falde"] == 1
     # telefono: niente scorrimento di lato
     pg.set_viewport_size({"width": 375, "height": 800})
     pg.wait_for_timeout(400)

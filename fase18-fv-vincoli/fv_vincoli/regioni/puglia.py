@@ -133,8 +133,8 @@ UCP_STRATI = {"esclude": "pug_pptr_ucp_esclude", "condiziona": "pug_pptr_ucp_con
 UCP_VECCHIO = "pug_pptr_ucp"           # id del 01/12/2026 (un solo archivio): alias di --solo e fonte di ripartisci_ucp
 # Contesti che escludono per DECISIONE di Paolo (02/12/2026, D19.1–2), non per le NTA: per legge resta l'accertamento di
 # compatibilità paesaggistica (NTA artt. 89 e 91, «condiziona»), minimo sotto cui «Personalizza» non scende (D17).
-UCP_DECISIONE = {"doline": "D19.1: nessuna misura di salvaguardia propria nelle NTA (artt. 50, 52)",
-                 "reticolo_rer": "D19.2: NTA art. 47, nessun divieto esplicito (impianti «così come indicati» nella 4.4.1)"}
+UCP_DECISIONE = {"doline": "nessuna misura di salvaguardia propria nelle NTA (artt. 50, 52)",
+                 "reticolo_rer": "NTA art. 47, nessun divieto esplicito (impianti «così come indicati» nella 4.4.1)"}
 NORMA_ACCERTAMENTO = "PPTR Puglia, NTA artt. 89 c. 1 lett. b.1 e 91 (accertamento di compatibilità paesaggistica)"
 # Impianti piccolissimi (decisione di Paolo, 02/12/2026, D19.4; soglie ricontrollate sull'elaborato il 02/12/2026, DI):
 # soglie della linea guida 4.4.1 parte seconda per i moduli FV «ubicati al suolo», per contesto e, dove l'elaborato le
@@ -214,8 +214,7 @@ NOTA_SOGLIE = ("Eccezioni dell'elaborato 4.4.1 parte seconda per il FV con modul
                "dati); fino a 200 kW in alcuni siti (Murgia Alta, Murgia di Sud Est, Area delle Gravine, Promontorio "
                "del Gargano, Accadia-Deliceto, Grotte di Castellana, Monte Cornacchia-Bosco Faeto e altri), solo su "
                "aree agricole con un piano di miglioramento aziendale approvato; negli altri contesti e siti solo FV "
-               "sugli edifici. Sotto la soglia del contesto il vincolo condiziona invece di escludere (decisione di "
-               "Paolo, 02/12/2026, D19.4).")
+               "sugli edifici. Sotto la soglia del contesto il vincolo condiziona invece di escludere.")
 
 
 def _chiave_nome(s: str) -> str:
@@ -568,7 +567,7 @@ NOTE = {
         "Ulteriori contesti del PPTR in cui le misure di salvaguardia delle NTA dichiarano non ammissibili gli impianti "
         "per la produzione di energia, salvo quelli dell'elaborato 4.4.1 parte seconda. " + NOTA_SOGLIE + " Agrivoltaico: "
         "escluso come il FV a terra, ma la giurisprudenza non è univoca (TAR Lecce 248/2022 lo ha tenuto fuori dalla "
-        "4.4.1, TAR Bari 992/2024 e TAR Lecce 2025 no; decisione di Paolo, 02/12/2026, D19.6)."),
+        "4.4.1, TAR Bari 992/2024 e TAR Lecce 2025 no)."),
     "pug_pptr_ucp_condiziona": (
         "Ulteriori contesti del PPTR senza divieto esplicito per gli impianti: serve l'accertamento di compatibilità "
         "paesaggistica (NTA artt. 89 e 91), con le condizioni dell'articolo (aree a rischio archeologico: saggi "
@@ -576,7 +575,7 @@ NOTE = {
     "pug_pptr_ucp_segnala": (
         "Ulteriori contesti del PPTR senza misure di salvaguardia proprie per gli impianti (solo indirizzi e direttive): "
         "le modifiche dello stato dei luoghi richiedono l'accertamento di compatibilità paesaggistica (NTA art. 89 c. 1 "
-        "lett. b.1), quindi condiziona in tutte e due le letture (decisione di Paolo, 02/12/2026, DF)."),
+        "lett. b.1), quindi condiziona in tutte e due le letture."),
     "pug_rr24_non_idonee": ("Aree non idonee del R.R. 24/2010: indicano un'elevata probabilità di esito negativo, non un "
                             "divieto (Corte cost. 156/2026; l'art. 11-bis D.Lgs. 190/2024 non prevede più aree non "
                             "idonee statali). La L.R. 26/2026 non le richiama."),
@@ -588,12 +587,12 @@ NOTE = {
 
 # note aggiunte quando il contesto è fra quelli trovati (decisioni di Paolo, 02/12/2026, D19)
 NOTE_CONTESTO = {
-    "doline": "Doline: escludono per decisione di Paolo (D19.1); per le NTA serve l'accertamento di compatibilità.",
-    "reticolo_rer": "Reticolo idrografico della RER: esclude per decisione di Paolo (D19.2); l'art. 47 non lo vieta "
+    "doline": "Doline: escludono per scelta di EuGEnio; per le NTA serve l'accertamento di compatibilità.",
+    "reticolo_rer": "Reticolo idrografico della RER: esclude per scelta di EuGEnio; l'art. 47 non lo vieta "
                     "espressamente.",
-    "coni_visuali": "Coni visuali: le fasce di intervisibilità A, B e C non si distinguono nei dati (D19.5).",
+    "coni_visuali": "Coni visuali: le fasce di intervisibilità A, B e C non si distinguono nei dati.",
     "stratificazione_siti": "Artt. 81–82: valgono nelle zone omogenee a destinazione rurale (verificare la zona nel "
-                            "PUG/PRG, D19.7).",
+                            "PUG/PRG).",
 }
 for _k in ("stratificazione_tratturi", "rispetto_tratturi", "rispetto_siti_storico_culturali", "rispetto_zone_archeologiche"):
     NOTE_CONTESTO[_k] = NOTE_CONTESTO["stratificazione_siti"]

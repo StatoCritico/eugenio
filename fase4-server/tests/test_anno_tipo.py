@@ -310,3 +310,34 @@ def test_limite_conta_solo_i_calcoli_nuovi(cl, monkeypatch):
         assert cl.get("/api/anno-tipo/099014?inclinazione=3").status_code == 429
     finally:
         P.limiti.__init__()
+
+
+def test_ore_in_json(cl):
+    """26/12/2026, «Calcolo FV in autoconsumo»: le stesse 8.760 ore del CSV, in JSON, con gli stessi limiti."""
+    r = cl.get("/api/anno-tipo/099014/ore")
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert len(d["ghi"]) == len(d["dhi"]) == len(d["t"]) == 8760 and (d["riferimento"], d["tempo"], d["passo_ore"]) == ("inizio", "solare", 1) and not d["con_orizzonte"]
+    assert d["comune"] == "Rimini" and d["licenza"] == "CC BY 4.0" and d["anni"] == [2016, 2025] and d["quota_m"] == Q
+    righe = [x for x in cl.get("/api/anno-tipo/099014/file?formato=csv-en").text.lstrip("\ufeff").splitlines() if not x.startswith("#")]
+    csv = pd.read_csv(io.StringIO("\n".join(righe)))
+    assert np.abs(csv.ghi - np.array(d["ghi"])).max() <= 0.56 and np.abs(csv.temp_air - np.array(d["t"])).max() < 0.06
+    assert np.abs(sum(d["ghi"]) / 1000 - cl.get("/api/anno-tipo/099014").json()["anno"]["ghi"]) < 1
+    # con l'orizzonte arriva meno sole; anno P90 più basso
+    basso = cl.get("/api/anno-tipo/099014/ore?orizzonte=0:25,180:25").json()
+    assert basso["con_orizzonte"] and sum(basso["ghi"]) < 0.97 * sum(d["ghi"])
+    assert sum(cl.get("/api/anno-tipo/099014/ore?estremi_rad=anno_p90").json()["ghi"]) < sum(d["ghi"])
+    for q in ("serie=10anni", "tempo=solare", "periodo=boh"):
+        assert cl.get(f"/api/anno-tipo/099014/ore?{q}").status_code == 422, q
+    assert cl.get("/api/anno-tipo/999999/ore").status_code == 404
+
+
+def test_ore_contano_nel_limite_per_ip(cl, monkeypatch):
+    monkeypatch.setattr(C, "ANNO_TIPO_ORA", 2)
+    P.limiti.__init__()
+    try:
+        s = [cl.get(f"/api/anno-tipo/099014/ore?seme={i}&estremi_rad={e}").status_code
+             for i, e in ((1, "media"), (2, "media"), (1, "anno_p90"), (1, "anno_p10"))]
+        assert s == [200, 200, 200, 429]                                 # il seme non conta, le altre scelte sì
+    finally:
+        P.limiti.__init__()

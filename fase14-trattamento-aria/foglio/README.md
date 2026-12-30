@@ -24,6 +24,9 @@ La verifica vuole LibreOffice (`soffice`) e dura qualche minuto; il 14/11/2026: 
 15/11/2026, dopo il cambio dell'ambiente invernale predefinito, di nuovo **414/414** (i casi scrivono i loro ingressi) e
 **0 errori** di formula su 6.011 formule.
 
+**27/12/2026** – nella «Guida» niente più correzioni al file di partenza né registro delle modifiche, e nessun rimando al file
+di partenza in «Calcoli»: il file scaricabile cita solo EuGEnio. Formule, celle e grafici invariati. La storia resta qui sotto.
+
 **v2.3 (19/11/2026)** – richiesta di Paolo: i fogli «psicro» e «Mollier» riprendono stile, impaginazione e grafica del
 diagramma originale `psicro_finale.xls` (analizzato dal suo XML: 195 serie, griglia, assi, misure del disegno).
 `stile_originale()` ristila un grafico già costruito: fondo bianco con bordo nero, griglia nera (continua ogni 5, tratteggiata

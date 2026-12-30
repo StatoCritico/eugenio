@@ -25,7 +25,7 @@ descrizione = "Produrre elettricità e calore sul posto: convenienza, emissioni 
 
 [gruppi.fotovoltaico]
 parte = "i pannelli fotovoltaici"
-descrizione = "Il fotovoltaico a terra e sui tetti: vincoli e aree idonee del terreno, sole, ombre e producibilità."
+descrizione = "Il fotovoltaico a terra e sui tetti: vincoli, sole, ombre, producibilità, autoconsumo e obblighi."
 
 [gruppi.rinnovabili]
 parte = "le fonti rinnovabili e le comunità energetiche"
@@ -66,6 +66,12 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "idro.html" = "salti, portate e potenza dei corsi d'acqua di un comune, con le alternative e la relazione preliminare"
 "idro-siti.html" = "le centrali idroelettriche d'Italia su una mappa, per potenza e tipologia, con la ricerca e l'elenco"
 "fv-vincoli.html" = "dai dati catastali di un terreno ai vincoli, alle aree idonee e alla relazione di fattibilità per un impianto a terra"
+"fv-ombre.html" = "le ombre di un giorno, il percorso del sole e quanto tolgono ai tetti, con i numeri per la relazione"
+"fv-irradiazione.html" = "quanto sole prende ogni falda e ogni facciata, con superficie utile e potenza possibile"
+"fv-producibilita.html" = "le aree dei moduli sui tetti veri, l'energia con le ombre e il confronto con PVGIS"
+"fv-autoconsumo.html" = "consumi, batteria, incentivi e conti di un impianto, con il foglio Excel da scaricare"
+"fv-dlgs199.html" = "potenza e quote minime per data e Regione, con il testo per la relazione"
+"fv-certificazioni.html" = "rinnovabili, CO₂, luce, tetti e clima in una scheda, con la fonte di ogni dato"
 "indici-prezzi.html" = "i prezzi dell'energia delle convenzioni pubbliche, mese per mese"
 "indicatori.html" = "quanto spende per l'energia un'azienda sanitaria, rispetto alla regione e all'Italia"
 "rete-elettrica.html" = "cabine primarie, criticità e interruzioni, comune per comune"
@@ -128,8 +134,8 @@ pagine = ["aria-freecooling.html"]
 [parti.fotovoltaico]
 gruppo = "fotovoltaico"
 titolo = "Fotovoltaico"
-descrizione = "I vincoli e le aree idonee per un impianto a terra e, presto, sole, ombre e producibilità sui tetti."
-pagine = ["fv-vincoli.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-pvgis.html", "fv-dlgs199.html"]
+descrizione = "Vincoli di un terreno, sole e ombre sui tetti, energia prodotta, autoconsumo e conti dell'impianto."
+pagine = ["fv-vincoli.html", "fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-autoconsumo.html", "fv-dlgs199.html", "fv-certificazioni.html"]
 
 [parti.solare-termico]
 gruppo = "edificio"

@@ -245,6 +245,14 @@ fra cui scegliere, con `etichetta`), `scegli_via`, `via_scelta`; `fonti` della r
 - Prove: `tests/test_luogo.py` (fonti simulate, rotta con Zornade finto); logica in `fase7-territorio/tests/test_luogo.py`;
   pagine in `fase5-sito/tests/test_ricerca_luogo_browser.py`. Prove dal vivo del 17/11/2026 nel README della fase 7.
 
+## Testi delle relazioni e dei file (27/12/2026)
+
+Relazioni, allegati, fogli Excel e altri file scaricabili citano **solo EuGEnio**: mai nomi di persone, date o sigle delle
+decisioni interne (D13, V5…), fasi del codice, agenti, ambienti di lavoro. Una scelta che non viene dalla legge si scrive
+«scelta di EuGEnio». I campi `note`, `nota_scelta`, `decisione`, `norma` del registro della fase 18 finiscono nelle
+relazioni: la storia di una scelta va nei commenti `#` del TOML, non nel testo. Controllo: `tests/test_testi_pubblici.py`
+(testi di partenza, PDF e Word, allegati delle 20 regioni con tutti gli strati, fogli Excel del sito).
+
 ## Regola dei file Excel (16/11/2026)
 
 Excel e ODS dei report (`servizio/report.py`) e di Dati climatici (`servizio/storici.py`) rispettano la regola di Paolo
@@ -752,7 +760,7 @@ Il Caddyfile serve dal 06/11/2026 i file `.md` del sito come `text/markdown; cha
 | POST | `/api/report?formato=pdf\|xlsx\|ods` | documento generico in JSON (schema in `/api/report/schema`) → file PDF, Excel o ODS; `docx` e `odt` rispondono 410 (spenti dal 28/10/2026); vedi "Report" |
 | POST | `/api/report/{tipo}?formato=pdf\|xlsx\|ods` | `tipo` = `previsione`, `legge10`, `patrimonio`, `indicatori`, `valori_sedi`, `edificio` (dal 04/11/2026: pagina 3D, vedi `report_servizi.report_edificio`): il corpo è la risposta già ricevuta dal servizio → file del report |
 | GET | `/api/edifici/gradi-giorno/{istat}?dal=AAAA-MM&al=AAAA-MM` | (04/11/2026, fase 10) gradi giorno mensili reali (base 20 °C e 24 °C) e temperatura media dall'archivio giornaliero, per la firma energetica; 503 finché manca l'archivio |
-| GET | `/api/edifici/clima-orario/{istat}?anno=AAAA` | (04/11/2026, fase 10) un anno orario di radiazione globale e diffusa, temperatura e vento dall'archivio orario del comune, per la producibilità FV nel browser; 503 finché manca l'archivio |
+| GET | `/api/edifici/clima-orario/{istat}?anno=AAAA` | (04/11/2026, fase 10; corretta il 26/12/2026) un anno orario di radiazione globale e diffusa, temperatura e vento dall'archivio orario del comune (ICON storico), per la producibilità nel browser. **Solo anni solari chiusi e completi**: radiazione in almeno il 98 % delle ore dell'anno e l'80 % di ogni mese (`COPERTURA_ANNO`, `COPERTURA_MESE` in `edifici.py`). Griglia sempre piena da 1/1 00:00 UTC, `null` dove il dato manca, buchi fino a 3 ore interpolati; `ore_mancanti`, `anni_disponibili`, `anno_chiesto`, `anno_disponibile` e `avviso` se l'anno chiesto non c'è (si usa l'ultimo completo). 503 se nessun anno è completo. Prima bastavano 8.000 ore: da fine novembre usciva l'anno in corso, e un'ora assente spostava tutte le successive (Rimini, 30° sud: 1.314 kWh/kWp con novembre e dicembre a zero; ora 1.439) |
 | GET | `/api/ortofoto/fonti` | (04/11/2026, Fase B) fonti delle ortofoto accese, con licenza, citazione, stato («confermata», «da confermare»), zoom, riquadro e modello d'indirizzo delle tessere |
 | GET | `/api/ortofoto/{fonte}/{z}/{x}/{y}.jpg` | (Fase B) tessera 256×256 in web mercator dal proxy con copia su disco (`servizio/ortofoto.py`); 404 fuori zona o per una fonte spenta, 502 se la fonte risponde con un errore, 503 se il ritmo verso la fonte è esaurito; **`?de=<m>&dn=<m>`** (08/11/2026, interi ±20, solo fonti WMS: `spostabile` in `/fonti`): ortofoto spostata di de m a est e dn m a nord rispetto alla cartografia, per le frecce sotto la mappa. Il proxy chiede alla fonte il BBOX della tessera spostato di (−de, −dn) m sul terreno in EPSG:3857 (scala locale dell'ellissoide WGS84 al centro della tessera, `bbox_spostato`; scarto < 1 cm, nessuna riproiezione); **nessuna copia su disco** (ogni passo da 1 m è un'altra serie di tessere usata da una sola persona: con la copia `ORTOFOTO_MAX_GB` si riempirebbe e la pulizia toglierebbe le tessere normali), `Cache-Control` di un giorno, `X-Ortofoto-Copia: no`, `X-Ortofoto-Spostamento`; contano ritmo e limite per IP come le altre; 422 fuori dai limiti, 400 per le fonti XYZ (Sentinel-2) |
 | GET | `/api/ortofoto/strati` | (05/11/2026, seconda pubblicazione) strati sopra le ortofoto accesi (`servizio/strati.py`): tema (`particelle`, `edifici`), regioni, licenza, citazione, colore, legenda, zoom, riquadro e modello d'indirizzo delle tessere |
@@ -1132,7 +1140,7 @@ comune **per sempre**, licenza **CC BY-SA 4.0** scritta accanto ai dati (pagina,
 
 Fonte: API aperta `https://radar-api.protezionecivile.it` (senza account; sono le chiamate del visualizzatore del DPC, non
 documentate: se cambiano, il worker manda un'email dopo `RADAR_AVVISO_ORE` ore senza giri riusciti e si aggiorna la
-libreria). Il DPC tiene i frame circa 5 mesi: per questo EuGEnio si fa l'archivio.
+libreria; una seconda email avvisa quando la lettura riprende). Il DPC tiene i frame circa 5 mesi: per questo EuGEnio si fa l'archivio.
 
 | prodotto | cosa | griglia | usato per |
 |---|---|---|---|
@@ -1154,6 +1162,15 @@ Giro del worker (`radar.giro`, ogni `RADAR_MIN` minuti, 4 minuti dopo il :00 e i
    per l'api; a inizio giornata la pioggia prevista dal sito (`previsioni/ultima.parquet`) in `previsto/<anno>.parquet`.
 
 Sotto `RADAR_SPAZIO_MIN_GB` GB liberi l'archivio delle mappe si ferma (un'email); immagini e valori continuano.
+
+Errori del DPC (30/12/2026, dopo il guasto del 27–28/12: almeno 12 ore di 403 dall'archivio dei file, rientrato da solo):
+- l'API dà un link firmato all'archivio Amazon S3 del DPC, valido 5 minuti; se l'archivio lo rifiuta (403) si chiede un link
+  nuovo dopo 2 e poi 10 secondi (`PAUSE_LINK`). Dopo 2 frame rifiutati anche così (`LINK_RIFIUTATI_MAX`) il guasto è
+  generale: gli altri frame del giro si provano una volta sola. Un rifiuto non finisce mai in `assenti.json`;
+- registro, `stato.json` ed email portano il motivo dato da Amazon e l'ora della firma, mai i parametri del link (contengono
+  credenziali temporanee del DPC): `radar.descrivi_errore`;
+- se nessuna richiesta dell'ultimo frame riesce, il giro è fallito (prima passava per riuscito e l'email non partiva);
+- `avviso_errori` in `stato.json` ricorda l'avviso mandato: un riavvio del worker a metà guasto non lo ripete.
 
 | sul server | nel container | cosa |
 |---|---|---|
@@ -1711,6 +1728,8 @@ dichiarazioni).
 - **Report `edificio`**: sezioni nuove Obblighi di legge, Sole sulle facciate, Orizzonte lontano, Confronto con PVGIS,
   Classifica di priorità; figura con l'ortofoto (PNG) **solo** se porta licenza e citazione, che vanno nella didascalia e
   tra le fonti; le fonti «solo dal vivo» non entrano mai.
+- **Report `obbligo_fer` e `dati_ambientali`** (26/12/2026, `servizio/report_obblighi.py`): pagine «Obbligo di rinnovabili» e «Dati per le
+  certificazioni ambientali» della fase 5; numeri scritti con i loro decimali nel PDF, numeri veri in Excel e ODS.
 - Prove: `tests/test_ortofoto.py` (9, risposte simulate) e `tests/test_pvgis_orizzonte.py` (5, DEM sintetico e risposte
   simulate); `tests/test_edifici.py` con il report della Fase B. Dal vivo, dal container di sviluppo il 04/11/2026: WMS RER
   2023-24, WMS Toscana, EOX 2016, WMS del Geoportale Nazionale, PVGIS (con e senza `userhorizon`) e DEM su S3 rispondono.

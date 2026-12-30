@@ -6,10 +6,9 @@
 //  Piani e superfici (§ 8): stimaPiani, scegli (CSV → visura → stima), superfici, colonne facoltative di Patrimonio
 //  Geometria (§ 9, analisi 1): area, indicatori (volume, S/V, pareti per orientamento e in comune), dividi (linea);
 //  corpi con i fori (07/11/2026): c.buchi, areaCorpo, dentroCorpo, latiCorpo (pareti dei cortili comprese)
-//  Sole e ombre: sole (posizione NOAA), ombra (sagoma proiettata sul terreno), orizzonte (profilo per un punto, 72
+//  Sole e ombre: sole (in fv_motore.js), ombra (sagoma proiettata sul terreno), orizzonte (profilo per un punto, 72
 //  direzioni), svf (fattore di vista del cielo)
-//  FV (§ 9, analisi 6): trasponi (Perez 1990 dal 05/11/2026, isotropo a richiesta), producibilita (tipo PVWatts,
-//  perdite 14 %, temperatura celle)
+//  FV (§ 9, analisi 6): sole, trasponi, perez e producibilita richiamano fv_motore.js (dal 26/12/2026, perdite come PVGIS)
 //  Firma energetica (§ 9, analisi 3): firma (minimi quadrati consumo ↔ gradi giorno)
 //  Nessun coefficiente delle norme UNI: sono grandezze geometriche e modelli solari di letteratura aperta.
 (function (radice) {
@@ -253,33 +252,12 @@
   }
 
   // ------------------------------------------------------------------ sole (algoritmo NOAA) e ombre
-  // data: Date (UTC); restituisce azimut (gradi da nord, orario) e altezza sull'orizzonte (gradi, con rifrazione)
-  function sole(data, lat, lon) {
-    const jd = data.getTime() / 86400000 + 2440587.5, T = (jd - 2451545) / 36525;
-    const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360;
-    const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
-    const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
-    const C = Math.sin(M * GRAD) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M * GRAD) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * GRAD) * 0.000289;
-    const om = 125.04 - 1934.136 * T, lam = L0 + C - 0.00569 - 0.00478 * Math.sin(om * GRAD);
-    const eps0 = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60, eps = eps0 + 0.00256 * Math.cos(om * GRAD);
-    const decl = Math.asin(Math.sin(eps * GRAD) * Math.sin(lam * GRAD));
-    const y = Math.tan(eps * GRAD / 2) ** 2;
-    const eqt = 4 / GRAD * (y * Math.sin(2 * L0 * GRAD) - 2 * e * Math.sin(M * GRAD) + 4 * e * y * Math.sin(M * GRAD) * Math.cos(2 * L0 * GRAD)
-      - 0.5 * y * y * Math.sin(4 * L0 * GRAD) - 1.25 * e * e * Math.sin(2 * M * GRAD));
-    const minuti = data.getUTCHours() * 60 + data.getUTCMinutes() + data.getUTCSeconds() / 60;
-    let ha = ((minuti + eqt + 4 * lon) / 4 - 180) * GRAD;
-    const fi = lat * GRAD;
-    const cz = Math.min(1, Math.max(-1, Math.sin(fi) * Math.sin(decl) + Math.cos(fi) * Math.cos(decl) * Math.cos(ha)));
-    const zen = Math.acos(cz);
-    let az = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(fi) - Math.tan(decl) * Math.cos(fi)) / GRAD + 180;
-    let alt = 90 - zen / GRAD;
-    if (alt > -0.575) {   // rifrazione atmosferica (Saemundsson), piccola correzione vicino all'orizzonte
-      alt += 1.02 / Math.tan((alt + 10.3 / (alt + 5.11)) * GRAD) / 60;
-    }
-    // irradianza extraterrestre normale (W/m²) con la correzione della distanza Terra–Sole (Spencer, forma breve)
-    const giorno = Math.floor((jd - 2451544.5) % 365.25), extra = 1367 * (1 + 0.033 * Math.cos(2 * Math.PI * giorno / 365.25));
-    return { azimut: (az + 360) % 360, altezza: alt, declinazione: decl / GRAD, extra };
-  }
+  // (26/12/2026) sole, trasposizione e producibilità stanno in fv_motore.js, il motore comune a tutte le pagine del fotovoltaico
+  // (da caricare prima di questo file); qui restano con lo stesso nome e gli stessi argomenti
+  let motore = null;
+  const FV = () => motore || (motore = radice.EUGENIO_FV || (typeof require === "function" ? require("./fv_motore.js") : null));
+  const sole = (...a) => FV().sole(...a), massaAria = (...a) => FV().massaAria(...a), perez = (...a) => FV().perez(...a);
+  const trasponi = (...a) => FV().trasponi(...a), producibilita = (...a) => FV().producibilita(...a);
   // ombra sul terreno di un prisma alto h (m) con base r: inviluppo della base e della base spostata controsole
   function ombra(r, h, s) {
     if (s.altezza <= 0.5 || h <= 0) return null;
@@ -316,85 +294,37 @@
     const n = h.length, f = ((azimut % 360) + 360) % 360 / 360 * n, i = Math.floor(f) % n, j = (i + 1) % n, t = f - Math.floor(f);
     return h[i] * (1 - t) + h[j] * t;
   }
-  const svf = (h) => h.reduce((s, a) => s + Math.cos(a * GRAD) ** 2, 0) / h.length;
+  const svf = (h) => h.reduce((s, a) => s + Math.cos(a * GRAD) ** 2, 0) / h.length;      // solo per un piano orizzontale
+  // altezza sull'orizzonte sotto cui il sole sta dietro un piano inclinato, nella direzione az
+  function dietroIlPiano(az, inclinazione, orient) {
+    const A = Math.sin(inclinazione * GRAD) * Math.cos((az - orient) * GRAD), B = Math.cos(inclinazione * GRAD);
+    if (A >= -1e-12) return 0;
+    return B < 1e-9 ? 90 : Math.atan(-A / B) / GRAD;
+  }
+  // (26/12/2026) cielo isotropo visto da un piano inclinato con l'orizzonte h, rispetto allo stesso piano senza ostacoli
+  // (0–1; 1 = libero, anche in facciata). Per una direzione az il contributo del cielo sopra l'altezza a è
+  // ∫ cos(incidenza)·cos(a) da = A(a/2 + sen2a/4) + B sen²a/2. Prima le facciate usavano la formula del piano orizzontale:
+  // con una casa di pari altezza a 5 m davanti il cielo risultava il 78 % invece del 41 %
+  function cieloVisto(h, inclinazione, orient) {
+    if (!h || !h.length) return 1;
+    const n = h.length, B = Math.cos(inclinazione * GRAD);
+    let libero = 0, visto = 0;
+    for (let k = 0; k < n; k++) {
+      const az = k * 360 / n, A = Math.sin(inclinazione * GRAD) * Math.cos((az - orient) * GRAD), a0 = dietroIlPiano(az, inclinazione, orient);
+      const F = (a) => A * (a / 2 + Math.sin(2 * a) / 4) + B * Math.sin(a) ** 2 / 2, su = F(Math.PI / 2);
+      libero += Math.max(0, su - F(a0 * GRAD)); visto += Math.max(0, su - F(Math.max(a0, Math.min(90, h[k])) * GRAD));
+    }
+    return libero > 0 ? Math.min(1, visto / libero) : 1;
+  }
 
   // ------------------------------------------------------------------ fotovoltaico
-  // Trasposizione sul piano (W/m²). Dal 05/11/2026 il modello predefinito è **Perez** (Perez, Ineichen, Seals, Michalsky,
-  // Stewart, «Modeling daylight availability and irradiance components from direct and global irradiance», Solar Energy
-  // 44(5), 1990, pp. 271–289, coefficienti «allsitescomposite1990», gli stessi di pvlib-python, BSD): il cielo diffuso
-  // ha una parte isotropa, una circumsolare (che segue il sole: sparisce quando il sole è coperto dall'orizzonte del
-  // punto) e una fascia all'orizzonte. Con un orizzonte (fattoreCielo < 1) la parte isotropa e la fascia si riducono con
-  // il fattore di vista del cielo. Massa d'aria di Kasten e Young (1989). `modello: "isotropo"` dà il calcolo di prima.
-  const PEREZ_EPS = [1.065, 1.23, 1.5, 1.95, 2.8, 4.5, 6.2];
-  const PEREZ_F1 = [[-0.008, 0.588, -0.062], [0.13, 0.683, -0.151], [0.33, 0.487, -0.221], [0.568, 0.187, -0.295],
-    [0.873, -0.392, -0.362], [1.132, -1.237, -0.412], [1.06, -1.6, -0.359], [0.678, -0.327, -0.25]];
-  const PEREZ_F2 = [[-0.06, 0.072, -0.022], [-0.019, 0.066, -0.029], [0.055, -0.064, -0.026], [0.109, -0.152, -0.014],
-    [0.226, -0.462, 0.001], [0.288, -0.823, 0.056], [0.264, -1.127, 0.131], [0.156, -1.377, 0.251]];
-  function massaAria(zenGradi) {
-    if (zenGradi >= 90) return null;
-    return 1 / (Math.cos(zenGradi * GRAD) + 0.50572 * (96.07995 - zenGradi) ** -1.6364);
-  }
-  // parti del cielo diffuso sul piano secondo Perez: { isotropa, circumsolare, orizzonte } (W/m²)
-  function perez(dhi, dni, zenGradi, extra, cosAoi, inclinazione) {
-    const zero = { isotropa: 0, circumsolare: 0, orizzonte: 0 };
-    if (!(dhi > 0)) return zero;
-    const z = zenGradi * GRAD, b = inclinazione * GRAD, am = massaAria(zenGradi);
-    if (am === null) return { isotropa: dhi * (1 + Math.cos(b)) / 2, circumsolare: 0, orizzonte: 0 };
-    const k = 1.041, eps = ((dhi + dni) / dhi + k * z ** 3) / (1 + k * z ** 3), delta = dhi * am / (extra || 1367);
-    let i = 0;
-    while (i < PEREZ_EPS.length && eps >= PEREZ_EPS[i]) i++;
-    const f1 = PEREZ_F1[i], f2 = PEREZ_F2[i];
-    const F1 = Math.max(0, f1[0] + f1[1] * delta + f1[2] * z), F2 = f2[0] + f2[1] * delta + f2[2] * z;
-    const a = Math.max(0, cosAoi), bb = Math.max(Math.cos(85 * GRAD), Math.cos(z));
-    const r = { isotropa: dhi * (1 - F1) * (1 + Math.cos(b)) / 2, circumsolare: dhi * F1 * a / bb, orizzonte: dhi * F2 * Math.sin(b) };
-    if (r.isotropa + r.circumsolare + r.orizzonte < 0) return zero;
-    return r;
-  }
-  // beam = false se il sole è dietro l'orizzonte del punto (si perdono la diretta e la circumsolare)
-  function trasponi(ghi, dhi, s, inclinazione, orientamento, { albedo = 0.2, fattoreCielo = 1, beam = true, modello = "perez" } = {}) {
-    if (!(ghi > 0) || s.altezza <= 0) return { poa: 0, diretta: 0, diffusa: 0 };
-    const cz = Math.sin(s.altezza * GRAD), b = inclinazione * GRAD;
-    let dni = cz > 0.087 ? Math.max(0, (ghi - dhi) / cz) : 0;
-    dni = Math.min(dni, 1100);
-    const cosAoi = Math.cos(s.altezza * GRAD) * Math.sin(b) * Math.cos((s.azimut - orientamento) * GRAD) + cz * Math.cos(b);
-    const diretta = beam ? dni * Math.max(0, cosAoi) : 0;
-    const riflessa = ghi * albedo * (1 - Math.cos(b)) / 2;
-    let diffusa;
-    if (modello === "isotropo") diffusa = dhi * fattoreCielo * (1 + Math.cos(b)) / 2;
-    else {
-      const p = perez(dhi, dni, 90 - s.altezza, s.extra, cosAoi, inclinazione);
-      diffusa = p.isotropa * fattoreCielo + (beam ? p.circumsolare : 0) + p.orizzonte * fattoreCielo;
-    }
-    return { poa: diretta + diffusa + riflessa, diretta, diffusa };
-  }
-  // clima: { inizio (ISO UTC), passo_ore: 1, ghi[], dhi[], t[] } (W/m² medi dell'ora precedente);
-  // aree: [{ id, inclinazione, orientamento, kwp, orizzonti: [Float32Array per punto di campionamento] }]
-  function producibilita(clima, lat, lon, aree, { perdite = 0.14, gamma = -0.0037, noct = 45, modello = "perez" } = {}) {
-    const t0 = Date.parse(clima.inizio), n = clima.ghi.length;
-    const out = aree.map((a) => ({ id: a.id, kwh: 0, kwhSenzaOmbre: 0, mensile: new Array(12).fill(0),
-      svf: a.orizzonti.length ? a.orizzonti.reduce((s, h) => s + svf(h), 0) / a.orizzonti.length : 1 }));
-    for (let i = 0; i < n; i++) {
-      const ghi = clima.ghi[i], dhi = clima.dhi[i] === null || clima.dhi[i] === undefined ? 0.3 * ghi : clima.dhi[i];
-      if (!(ghi > 0)) continue;
-      const d = new Date(t0 + (i * (clima.passo_ore || 1) - 0.5) * 3600000), s = sole(d, lat, lon);
-      if (s.altezza <= 0) continue;
-      const ta = clima.t && clima.t[i] !== null && clima.t[i] !== undefined ? clima.t[i] : 15, mese = d.getUTCMonth();
-      aree.forEach((a, k) => {
-        const libero = trasponi(ghi, dhi, s, a.inclinazione, a.orientamento, { modello });
-        let poa = 0;
-        const pts = a.orizzonti.length ? a.orizzonti : [null];
-        for (const h of pts) {
-          const visto = !h || s.altezza > altezzaOrizzonte(h, s.azimut);
-          poa += trasponi(ghi, dhi, s, a.inclinazione, a.orientamento, { fattoreCielo: h ? svf(h) : 1, beam: visto, modello }).poa;
-        }
-        poa /= pts.length;
-        const pot = (g) => { const tc = ta + g * (noct - 20) / 800; return a.kwp * g / 1000 * (1 + gamma * (tc - 25)) * (1 - perdite); };
-        const e = pot(poa), e0 = pot(libero.poa);
-        out[k].kwh += e; out[k].kwhSenzaOmbre += e0; out[k].mensile[mese] += e;
-      });
-    }
-    out.forEach((o) => { o.perdita = o.kwhSenzaOmbre > 0 ? 100 * (1 - o.kwh / o.kwhSenzaOmbre) : 0; });
-    return out;
+  // trasposizione (Perez 1990), riflessione del vetro, spettro, poco sole, temperatura e perdite: fv_motore.js
+  // ore senza radiazione riempite con la media della stessa ora nello stesso mese: anche questa in fv_motore.js
+  const completaClima = (...a) => FV().completaClima(...a);
+  // «2025 (121 ore senza dati, sostituite con la media della stessa ora nello stesso mese)», con l'avviso del server
+  function testoAnnoClima(clima) {
+    const n = clima.ore_mancanti || 0;
+    return `${clima.anno}` + (n ? ` (${n} ore senza dati, sostituite con la media della stessa ora nello stesso mese)` : "");
   }
   // clima di prova a cielo sereno (Haurwitz) ridotto del 35 %: **sintetico**, solo quando l'archivio non risponde
   function climaSintetico(anno, lat, lon) {
@@ -472,8 +402,9 @@
   // irraggiamento sulle parti esposte delle facciate (verticali, inclinazione 90°): kWh/m² annui e mensili per parte,
   // con le ombre del loro orizzonte (vicino + lontano). clima come per producibilita.
   function irraggiamentoFacciate(clima, lat, lon, parti, orizzonti, { modello = "perez" } = {}) {
+    clima = completaClima(clima);
     const t0 = Date.parse(clima.inizio), n = clima.ghi.length;
-    const out = parti.map((p, k) => ({ annuo: 0, libero: 0, mensile: new Array(12).fill(0), svf: orizzonti[k] ? svf(orizzonti[k]) : 1 }));
+    const out = parti.map((p, k) => ({ annuo: 0, libero: 0, mensile: new Array(12).fill(0), svf: orizzonti[k] ? cieloVisto(orizzonti[k], 90, p.azimut) : 1 }));
     for (let i = 0; i < n; i++) {
       const ghi = clima.ghi[i];
       if (!(ghi > 0)) continue;
@@ -483,8 +414,7 @@
       const mese = d.getUTCMonth();
       parti.forEach((p, k) => {
         const h = orizzonti[k], visto = !h || s.altezza > altezzaOrizzonte(h, s.azimut);
-        // fattore di vista del cielo di una parete verticale: metà cielo, ridotto dagli ostacoli del suo lato
-        const fc = h ? Math.min(1, out[k].svf * 2) : 1;
+        const fc = out[k].svf;           // cielo visto dalla parete, rispetto alla parete libera (cieloVisto)
         const g = trasponi(ghi, dhi, s, 90, p.azimut, { fattoreCielo: fc, beam: visto, modello }).poa / 1000;
         const g0 = trasponi(ghi, dhi, s, 90, p.azimut, { modello }).poa / 1000;
         out[k].annuo += g; out[k].libero += g0; out[k].mensile[mese] += g;
@@ -500,7 +430,7 @@
       x.area += p.area; x.kwh += irr[k].annuo * p.area; x.libero += irr[k].libero * p.area;
       x.estate += (m[5] + m[6] + m[7]) * p.area; x.inverno += (m[11] + m[0] + m[1]) * p.area;
       // analisi 9 (05/11/2026): cielo visibile dalla facciata, 0–1 (1 = nessun ostacolo davanti), media sull'area
-      x.cielo += Math.min(1, 2 * (irr[k].svf ?? 0.5)) * p.area;
+      x.cielo += (irr[k].svf ?? 1) * p.area;
     });
     for (const x of Object.values(r)) {
       x.kwh_m2 = x.area ? x.kwh / x.area : 0; x.perdita = x.libero ? 100 * (1 - x.kwh / x.libero) : 0;
@@ -510,24 +440,8 @@
   }
 
   // ------------------------------------------------------------------ obblighi di legge (analisi 14, § 9)
-  // D.Lgs. 8 novembre 2021, n. 199, art. 26 e Allegato III (testo vigente su Normattiva, letto il 04/11/2026):
-  //  - Sezione B, punto 3: P = k · S [kW], k = 0,025 edifici esistenti, 0,05 nuova costruzione; S = superficie in pianta
-  //    dell'edificio al livello del terreno (proiezione al suolo della sagoma), m², senza le pertinenze;
-  //  - Sezione B, punto 5: per gli edifici pubblici gli obblighi del punto 3 sono incrementati del 10 % e le
-  //    percentuali del punto 1 maggiorate di cinque punti;
-  //  - Sezione B, punto 1: quote di copertura dei consumi previsti (60 %/60 % nuovi; 40 %/40 % ristrutturazioni
-  //    importanti di primo livello; 15 % di secondo livello e ristrutturazione dell'impianto termico) – richiedono il
-  //    fabbisogno, quindi qui solo come promemoria;
-  //  - Sezione A: si applica a nuova costruzione, ristrutturazioni importanti e ristrutturazione dell'impianto termico.
-  const QUOTE_199 = { nuovo: { acs: 60, totale: 60 }, primo: { acs: 40, totale: 40 }, secondo: { acs: null, totale: 15 }, impianto: { acs: null, totale: 15 } };
-  function obbligoFer(superficiePianta, { intervento = "primo", pubblico = false } = {}) {
-    if (!(superficiePianta > 0)) return null;
-    const k = intervento === "nuovo" ? 0.05 : 0.025;
-    const p = k * superficiePianta * (pubblico ? 1.1 : 1);
-    const q = QUOTE_199[intervento] || QUOTE_199.primo, piu = pubblico ? 5 : 0;
-    return { k, superficie: superficiePianta, kw: p, pubblico, intervento,
-      quota_acs: q.acs === null ? null : q.acs + piu, quota_totale: q.totale + piu };
-  }
+  // Potenza minima e quote delle rinnovabili (D.Lgs. 28/2011, 199/2021 e 5/2026, Emilia-Romagna, Lombardia): dal
+  // 26/12/2026 in obbligo_fer.js (EUGENIO_OBBLIGO.calcola), una sola funzione per tutte le pagine.
   // DM 26/6/2015 (Allegato 1, Appendice A, § 2.1), come modificato dal DM 28/10/2025 (GU n. 283 del 5/12/2025, in vigore
   // centottanta giorni dopo): Tabella 10, H'T massimo (W/m²K) per nuova costruzione e demolizione e ricostruzione, per
   // zona climatica e rapporto di forma S/V. Valori dell'atto normativo (non coperti da diritto d'autore).
@@ -937,8 +851,8 @@
   const API = { INTERPIANI, CORTILE_MIN_M2, cortiliDi, faldeStimate, rettangoloTetto, IPOTESI_TETTO, USI_TETTO_PIANO, comuneDelNord, zonaAltimetrica, motivoTettoPiano, tettoIpotizzato, tettoScelto, tettoDistanza, RAPPORTO_PADIGLIONE, UN_PIANO, SOVRALZO, NETTA_SU_LORDA, SETTORI, FACOLTATIVE, ETICHETTE, numero, norm, colonnaFacoltativa,
     mappaFacoltative, leggiFacoltative, usoDa, stimaPiani, scegli, superfici, area, centroide, lati, chiudi, indicatori, dividi,
     areaCorpo, dentroCorpo, latiCorpo, anelliOrientati,
-    inviluppo, dentro, rettangoloMinimo, proiezione, sole, ombra, orizzonte, altezzaOrizzonte, svf, trasponi, producibilita,
-    climaSintetico, firma, altezzaMedia, uniscio, partiFacciate, irraggiamentoFacciate, riepilogoFacciate, QUOTE_199, obbligoFer,
+    inviluppo, dentro, rettangoloMinimo, proiezione, sole, ombra, orizzonte, altezzaOrizzonte, svf, cieloVisto, dietroIlPiano, trasponi, producibilita,
+    climaSintetico, completaClima, testoAnnoClima, firma, altezzaMedia, uniscio, partiFacciate, irraggiamentoFacciate, riepilogoFacciate,
     HT_TAB10, htMassimo, HT_TAB11, HT_TAB11_QUOTE, htMassimoPrimoLivello, FINESTRE_SU_PARETI, quotaVetrataStimata, DA_VISURA,
     daVisura, mappaVisura, leggiVisura, perez, massaAria, posaDaSagoma, PESI_PRIORITA, priorita };
   radice.EUGENIO_EDIFICI = API;

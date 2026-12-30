@@ -69,7 +69,7 @@ AVVISO_D = ("Acquedotti (tipo D): nessun dato aperto sulle condotte e sulle pres
 
 
 class AreaNonAmmessa(ValueError):
-    """Area dello scouting fuori dai limiti (decisione del 18/12/2026: al più un comune)."""
+    """Area dello scouting fuori dai limiti (al più un comune)."""
 
 
 # ------------------------------------------------------------------------------------------------------- parametri
@@ -134,11 +134,11 @@ def controlla_area(g, tipo_area: str | None, area_max_km2: float) -> float:
     km2 = float(in_metri(g).area) / 1e6
     t = (tipo_area or "poligono").strip().lower()
     if t in ("provincia", "regione"):
-        raise AreaNonAmmessa("lo scouting si fa su un comune alla volta (decisione del 18/12/2026): scegliere un comune "
+        raise AreaNonAmmessa("lo scouting si fa su un comune alla volta: scegliere un comune "
                              "della provincia")
     if t != "comune" and km2 > area_max_km2:
         raise AreaNonAmmessa(f"area di {km2:,.0f} km² oltre il massimo di {area_max_km2:,.0f} km² per un'area che non è un "
-                             "comune (decisione del 18/12/2026: al più un comune per analisi)".replace(",", "."))
+                             "comune (al più un comune per analisi)".replace(",", "."))
     return km2
 
 
@@ -247,7 +247,7 @@ class Contesto:
             try:
                 self.registro = {s["id"]: s for s in self.fv.registro()}
             except Exception:   # noqa: BLE001
-                log.exception("registro della fase 18 non letto")
+                log.exception("registro dei vincoli non letto")
         self._portate: dict = {}
         self._rete_el: dict = {}
 
@@ -397,7 +397,7 @@ def _h3(alt, ctx) -> dict:
     e = impianti.esito_tratto(ctx.archivi, ctx.regione, False)
     if e["stato"] == "libero":
         return _c("H3", "ok", motivo=e["motivo"], fonte="unione delle fonti degli impianti; copertura con Terna")
-    return _c("H3", "condiziona", motivo=e["motivo"] + " (decisione del 18/12/2026: «da verificare»)",
+    return _c("H3", "condiziona", motivo=e["motivo"] + " (da verificare)",
               fonte="unione delle fonti degli impianti; copertura con Terna")
 
 
@@ -420,7 +420,7 @@ def _h4(alt, ctx) -> dict:
     if st is None:
         return _c("H4", "non_disponibile", motivo=f"{base}: stato ecologico non disponibile", fonte=ci["fonte"], corpo_idrico=ci)
     e = era.get(st, {"norma": "ok", "prudente": "ok"})
-    spieg = {"elevato": "esclusione: nessun nuovo prelievo (decisione del 18/12/2026, in tutte e due le letture)",
+    spieg = {"elevato": "esclusione: nessun nuovo prelievo (in tutte e due le letture)",
              "buono": "repulsione: servono studi sul corpo idrico, da verificare"}.get(st, "attrazione")
     return _c("H4", e["norma"], e["prudente"], motivo=f"{base}: stato ecologico {st} (ERA: {spieg})", fonte=ci["fonte"],
               corpo_idrico=ci)
@@ -479,7 +479,7 @@ def _h5(alt, ctx, terreno) -> dict:
         ctx.fonti_usate.add("lr_er_5_2026")
     else:
         esiti.append("non_disponibile")
-        motivi.append("tutele del PTPR (artt. 17 e 18) non disponibili: archivio della fase 18 assente")
+        motivi.append("tutele del PTPR (artt. 17 e 18) non disponibili: archivio dei vincoli assente")
     ctx.fonti_usate.add("dgr_er_1793_2008")
     if not esiti:
         return _c("H5", "ok", motivo="nessuna condizione regionale trovata", fonte="L.R. Emilia-Romagna 5/2026 art. 15; DGR 1793/2008")
@@ -541,7 +541,7 @@ def _h6(alt, ctx, terreno) -> dict:
             ep.append(x["prudente"])
             motivi.append(f"{nome or 'area protetta'}: {z} (L. 394/1991 art. 12; L.R. Emilia-Romagna 6/2005)")
     return _c("H6", _peggiore(*en), _peggiore(*ep), motivo="; ".join(motivi) or "nessun sito Natura 2000 o area protetta",
-              fonte="archivi della fase 18 (MASE, Regioni, EEA)")
+              fonte="archivi dei vincoli di EuGEnio (MASE, Regioni, EEA)")
 
 
 def _h7(alt, ctx, terreno) -> dict:
@@ -568,7 +568,7 @@ def _h7(alt, ctx, terreno) -> dict:
                 nomi = ", ".join(el["nome"] for el in e["elementi"][:2] if el.get("nome"))
                 motivi.append(f"{e['nome']}" + (f" ({nomi})" if nomi else ""))
     return _c("H7", _peggiore(*en), _peggiore(*ep), motivo="; ".join(dict.fromkeys(motivi)) or
-              "nessun vincolo di paesaggio, beni culturali o PAI sulle opere", fonte="archivi della fase 18")
+              "nessun vincolo di paesaggio, beni culturali o PAI sulle opere", fonte="archivi dei vincoli di EuGEnio")
 
 
 def _h8(alt, ctx) -> dict:
@@ -688,7 +688,7 @@ def controlli(alt: dict, ctx: Contesto) -> list[dict]:
     for f in (_h5, _h6, _h7):
         try:
             out.append(f(alt, ctx, terr) if ctx.fv is not None or f is _h5 else
-                       _c(f.__name__.upper()[1:], "non_disponibile", motivo="archivi della fase 18 non disponibili"))
+                       _c(f.__name__.upper()[1:], "non_disponibile", motivo="archivi dei vincoli non disponibili"))
         except Exception as e:   # noqa: BLE001
             log.exception("controllo %s non riuscito", f.__name__)
             out.append(_c(f.__name__.upper()[1:], "non_disponibile", motivo=f"controllo non riuscito ({e.__class__.__name__})"))
@@ -956,8 +956,8 @@ def _fonti(ctx: Contesto) -> tuple[list[dict], list[dict]]:
                             "solo_elaborazioni": not f.get("mostrabile", True)})
     fv = sorted(x[3:] for x in ctx.fonti_usate if x.startswith("fv:"))
     if fv:
-        fonti.append({"id": "fase18", "nome": "Archivi dei vincoli della fase 18 (Valutazione vincoli FV)",
-                      "strati": fv, "licenza": "vedi le attribuzioni degli strati della fase 18", "mostrabile": True})
+        fonti.append({"id": "fase18", "nome": "Archivi dei vincoli di EuGEnio (Valutazione vincoli FV)",
+                      "strati": fv, "licenza": "vedi le attribuzioni degli strati nella Valutazione vincoli FV", "mostrabile": True})
     return fonti, licenze
 
 
@@ -988,7 +988,7 @@ def analizza(area, parametri_: dict | None = None, archivi: Path | None = None, 
     if not ctx.impianti_ok:
         avvisi.append("archivio degli impianti esistenti non ancora preparato sul server: H3 «non disponibile»")
     if ctx.fv is None:
-        avvisi.append("archivi dei vincoli della fase 18 non disponibili: H5–H7 «non disponibile»")
+        avvisi.append("archivi dei vincoli non disponibili: H5–H7 «non disponibile»")
     if not (archivi / "portate_efas.sqlite").exists() and not (archivi / "portate_riveratlas.sqlite").exists():
         avvisi.append("archivi delle portate non ancora preparati: portate, potenza ed energia «non disponibili»; le "
                       "derivazioni sono ordinate con una portata proporzionale all'area (solo per l'ordine)")

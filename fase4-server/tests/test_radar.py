@@ -259,3 +259,110 @@ def test_report_con_licenza_condivisa():
     assert REP.genera(doc, "pdf")[:4] == b"%PDF"
     normale = REP.Documento(titolo="x")
     assert normale.licenza == "CC BY 4.0" and REP._lic(normale, REP.TESTO_LICENZA) == REP.TESTO_LICENZA
+
+
+# ---------------------------------------------------------------- (30/12/2026) link rifiutati, avviso e ripresa
+FIRMA = "X-Amz-Date=20261228T101922Z&X-Amz-Expires=300&X-Amz-Security-Token=SEGRETO&X-Amz-Signature=abc123"
+URL_S3 = "https://s3-prod-dpc-radar.s3.eu-south-1.amazonaws.com/rete_terra/MCM/cum3h/Merging_202612281000_3h.tif?" + FIRMA
+# risposta vera dell'archivio del DPC a un link scaduto (30/12/2026), senza gli identificativi della richiesta
+XML_SCADUTO = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Request has expired"
+               "</Message><X-Amz-Expires>300</X-Amz-Expires></Error>")
+
+
+def _errore_http(url=URL_S3, stato=403, corpo=XML_SCADUTO):
+    import httpx
+    try:
+        httpx.Response(stato, text=corpo, request=httpx.Request("GET", url)).raise_for_status()
+    except httpx.HTTPStatusError as e:
+        return e
+
+
+class ClientRifiuta(ClientFinto):
+    """I primi `n` download sono rifiutati dall'archivio dei file (link firmato, 403)."""
+    def __init__(self, ultimo, n):
+        super().__init__(ultimo, lambda p, t: np.zeros((1233, 1341), dtype="float32"))
+        self.n = n
+
+    async def download(self, p, t):
+        if len(self.chiesti) < self.n:
+            self.chiesti.append((p, t))
+            raise _errore_http()
+        return await super().download(p, t)
+
+
+@pytest.fixture
+def pause(monkeypatch):
+    fatte = []
+
+    async def finta(s):
+        fatte.append(s)
+    monkeypatch.setattr(RD.asyncio, "sleep", finta)
+    monkeypatch.setattr(C, "RADAR_RECUPERO_GIORNI", 1)
+    monkeypatch.setattr(C, "RADAR_GIORNI_MAPPA", 1)
+    monkeypatch.setattr(RD, "registra_previsto", lambda *a, **k: 0)
+    return fatte
+
+
+def test_errore_senza_link_firmato():
+    s = RD.descrivi_errore(_errore_http(), dt.datetime(2026, 12, 28, 10, 34, 2, tzinfo=UTC))
+    assert "AccessDenied: Request has expired" in s and "10:19:22 UTC, 880 secondi" in s and "cum3h/Merging_" in s
+    assert "SEGRETO" not in s and "abc123" not in s and "X-Amz" not in s
+    # anche per gli altri errori i parametri dell'indirizzo non si scrivono
+    s = RD.descrivi_errore(_errore_http(stato=503, corpo=""))
+    assert "503" in s and "SEGRETO" not in s and "abc123" not in s
+    assert not RD.link_rifiutato(_errore_http(stato=503)) and not RD.link_rifiutato(ValueError("x"))
+    assert not RD.link_rifiutato(_errore_http("https://radar-api.protezionecivile.it/downloadProduct"))
+
+
+def test_link_rifiutato_si_richiede(cartelle, pause):
+    adesso = dt.datetime(2026, 12, 28, 10, 34, tzinfo=UTC)
+    e = RD.giro(adesso, ClientRifiuta(dt.datetime(2026, 12, 28, 10, tzinfo=UTC), 1))
+    assert not e["errori"] and e["scaricati"] > 0 and pause == [RD.PAUSE_LINK[0]]
+
+
+def test_guasto_generale_non_insiste(cartelle, pause):
+    adesso = dt.datetime(2026, 12, 28, 10, 34, tzinfo=UTC)
+    cl = ClientRifiuta(dt.datetime(2026, 12, 28, 10, tzinfo=UTC), 10 ** 6)
+    with pytest.raises(RuntimeError, match="Request has expired") as x:
+        RD.giro(adesso, cl)
+    assert "SEGRETO" not in str(x.value) and "SEGRETO" not in (C.RADAR_DATI / "stato.json").read_text(encoding="utf-8")
+    assert pause == list(RD.PAUSE_LINK) * RD.LINK_RIFIUTATI_MAX
+    assert len(set(cl.chiesti)) > RD.LINK_RIFIUTATI_MAX             # gli altri frame si provano una volta
+    assert RD._leggi_json(C.RADAR_DATI / "assenti.json", {}) == {}  # un rifiuto non è un frame perso
+
+
+def test_api_muta_e_un_giro_fallito(cartelle, pause):
+    class Muto(ClientFinto):
+        async def last_product(self, p):
+            raise OSError("rete giù")
+    with pytest.raises(RuntimeError, match="rete giù"):
+        RD.giro(dt.datetime(2026, 12, 28, 10, 34, tzinfo=UTC), Muto(None, None))
+    assert "ultimo_ok" not in RD._stato()
+
+
+def test_email_di_guasto_e_di_ripresa(cartelle, monkeypatch):
+    from servizio import avvisi
+    email = []
+    monkeypatch.setattr(avvisi, "invia", lambda o, t, *a, **k: email.append((o, t)) or True)
+
+    def fallito():
+        raise RuntimeError("403 dall'archivio")
+    t0 = dt.datetime(2026, 12, 27, 21, 34, tzinfo=UTC).timestamp()
+    RD._salva_stato({"ultimo_ok": "2026-12-27T21:34:00Z"})
+    er = RD.Errori(12)
+    assert er.esegui(lambda: {"scaricati": 1}, t0) and not email          # nessuna email se non c'è stato un avviso
+    assert not er.esegui(fallito, t0 + 6 * 3600) and not email
+    assert er.esegui(lambda: {}, t0 + 7 * 3600) and not email             # guasto breve: nessuna email
+    t1 = t0 + 7 * 3600
+    for i in range(1, 28):
+        er.esegui(fallito, t1 + i * 1800)
+    assert [o for o, _ in email] == ["dati pluviometrici: DPC non letto da più di 12 ore"]
+    RD._salva_stato(RD._stato() | {"ultimo_ok": "2026-12-28T04:34:00Z"})
+    er = RD.Errori(12)                                                    # worker riavviato a metà guasto
+    er.esegui(fallito, t1 + 14 * 3600)
+    assert len(email) == 1
+    monkeypatch.setattr(C, "RADAR_SCARICHI", 60)
+    assert er.esegui(lambda: {"scaricati": 60, "in_coda": 75, "assenti": 0, "errori": []}, t1 + 15 * 3600)
+    assert email[1][0] == "dati pluviometrici: lettura ripresa"
+    assert "28/12/2026 20:34" in email[1][1] and "28/12/2026 05:34" in email[1][1] and "recuperare: 15" in email[1][1]
+    assert er.esegui(lambda: {}, t1 + 16 * 3600) and len(email) == 2 and "avviso_errori" not in RD._stato()

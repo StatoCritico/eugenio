@@ -373,7 +373,7 @@ def _scelte(esito: dict, lettura: str) -> R.Sezione | None:
                                  "«Personalizza» della pagina). Si possono cambiare le decisioni di EuGEnio (letture "
                                  "prudenti, Natura 2000 e parchi, soglie, criteri tecnici), non gli effetti imposti dalla "
                                  "legge: una scelta che scenderebbe sotto il minimo di legge vale solo fino a quello o è "
-                                 "ignorata (decisione di Paolo, 02/12/2026). Area utile e giudizio di questa relazione "
+                                 "ignorata. Area utile e giudizio di questa relazione "
                                  "tengono conto delle scelte; la classificazione delle aree idonee no: segue le regole di "
                                  "legge."), tab]
     avvisi = list(dict.fromkeys(r.get("avviso") or r.get("nota") for r in righe if r.get("avviso") or r.get("nota")))
@@ -683,8 +683,8 @@ def documento(esito: dict, mappa_: dict | None, confronto: list[dict] | None = N
         if (esito.get("cumulo") or {}).get("nota_nc") else []) + ([
         R.Avvertenza(livello="attenzione", testo=(esito.get("licenze") or {}).get("testo") or "")]
         if licenza_relazione(esito) == "CC BY-SA 4.0" else []) + [
-        R.Paragrafo(testo=f"Analisi EuGEnio versione {esito.get('versione', '')}; strati e regole come nel registro della fase 18 "
-                          "(codice aperto su github.com/statocritico/eugenio).")]))
+        R.Paragrafo(testo=f"Analisi EuGEnio versione {esito.get('versione', '')}; strati e regole del codice pubblico di EuGEnio "
+                          "(github.com/statocritico/eugenio).")]))
     if confronto:
         sez.append(_confronto(esito, confronto, lettura))
     # D9 (decisione di Paolo, 02/12/2026): la relazione termina sempre con i tre allegati
@@ -944,7 +944,7 @@ def sezioni_allegati(esito: dict) -> list[R.Sezione]:
                            larghezze=[22, 44, 34]))
     else:                                            # allegati di una versione precedente: per categoria
         for c in v.get("categorie") or []:
-            righe = [[x["voce"], x["motivo"] + (f" (decisione {x['rif']})" if x.get("rif") and x["rif"] not in x["motivo"] else ""),
+            righe = [[x["voce"], x["motivo"],
                       x["chi"]] for x in v["voci"] if x["categoria"] == c["id"]]
             b.append(R.Tabella(titolo=c["nome"], intestazioni=["Verifica", "Perché", "A chi chiedere"], righe=righe))
     if v.get("in_ogni_caso"):
@@ -1112,7 +1112,7 @@ def blocchi_concorrenza(c: dict | None) -> list:
                            intestazioni=["Entro (km)", "Preliminare", "In corso", "Favorevole (meno di 5 anni)",
                                          "Favorevoli scadute (più di 5 anni)*", "Esito non noto*"],
                            righe=rv, decimali=[1, None, None, None, None, None]))
-        b.append(R.Paragrafo(testo="* Fuori dal totale (decisione di Paolo, 02/12/2026): VIA favorevoli di più di 5 anni "
+        b.append(R.Paragrafo(testo="* Fuori dal totale: VIA favorevoli di più di 5 anni "
                                    "(art. 25 c. 5 D.Lgs. 152/2006: il provvedimento può essere scaduto o l'impianto già "
                                    "realizzato) e procedure concluse senza esito noto."))
     u = c["fasce"][-1]
