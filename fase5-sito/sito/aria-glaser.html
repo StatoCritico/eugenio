@@ -20,6 +20,54 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
 <style>/* Verifica di Glaser (aria-glaser.html): stili propri della pagina */
+.pareti-campi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 100%), 1fr)); gap: .5rem .9rem; align-items: end; }
+.pareti-campi label { margin: .3rem 0 0; }
+.pareti-campi label span { display: block; margin-bottom: .2rem; }
+.pareti-campi label small { font-weight: 400; color: var(--tenue); }
+.pareti-campi input, .pareti-campi select { width: 100%; min-width: 0; }
+.pareti-largo { grid-column: 1 / -1; }
+.pareti-scelta { border: 0; padding: 0; margin: .9rem 0 .2rem; min-width: 0; }
+.pareti-scelta legend { font-weight: 700; font-size: var(--c-s); padding: 0; margin-bottom: .3rem; }
+.pareti-scelta label { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; margin: .25rem 0; }
+.pareti-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--c-s); margin-top: .3rem; }
+.pareti-legenda span { display: inline-flex; align-items: center; gap: .35rem; }
+.pareti-legenda i { width: 14px; height: 12px; border-radius: 2px; background: var(--c); flex: none; }
+.pareti-legenda i.tratto { height: 0; width: 22px; border-top: 3px dashed var(--c); background: none; border-radius: 0; }
+.pareti-legenda i.linea { height: 3px; width: 22px; }
+.pareti-tabella thead th { white-space: normal; min-width: 4.2em; }
+.pareti-tabella td.num, .pareti-tabella thead th:not(:first-child) { text-align: right; }
+.pareti-tecnico { margin-top: 1rem; border: 1px solid var(--linea); border-radius: var(--r); padding: .6rem .9rem; }
+.pareti-tecnico summary { cursor: pointer; font-weight: 700; }
+.pareti-tecnico ul { padding-left: 1.2rem; font-size: var(--c-s); }
+.pareti-tecnico li { margin: .3rem 0; }
+.pannello h3 { margin: 1.6rem 0 .3rem; }
+.pannello [hidden] { display: none !important; }
+
+.gla-esempi { display: flex; flex-wrap: wrap; gap: .4rem; margin: .3rem 0 .7rem; }
+.gla-esempi .bottone { margin: 0; white-space: normal; text-align: left; }
+.gla-strati { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .5rem; }
+.gla-lato { color: var(--tenue); font-size: var(--c-s); margin: .4rem 0; }
+.gla-strato { border: 1px solid var(--linea); border-left: 6px solid var(--fondo-strato, var(--linea)); border-radius: var(--r); padding: .5rem .7rem .7rem; margin: 0; }
+.gla-testa { display: flex; align-items: center; gap: .4rem; }
+.gla-testa b { flex: none; min-width: 1.2em; }
+.gla-testa select { flex: 1 1 8rem; min-width: 0; }
+.gla-testa .bottone { margin: 0; padding: 0; width: 2.25rem; min-width: 2.25rem; min-height: 2.25rem; flex: none; justify-content: center; }
+.gla-numeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr)); gap: .4rem .6rem; margin-top: .4rem; }
+.gla-numeri label { margin: 0; font-size: var(--c-xs); font-weight: 600; }
+.gla-numeri input { width: 100%; min-width: 0; }
+.gla-esito { margin: 0; padding: .8rem 1rem; border: 1px solid var(--linea); border-left: 6px solid var(--tenue); border-radius: var(--r); }
+.gla-esito.esito-nessuna, .gla-esito.esito-asciuga { border-left-color: var(--successo); }
+.gla-esito.esito-soglia { border-left-color: var(--attenzione); }
+.gla-esito.esito-residua { border-left-color: var(--errore); }
+.gla-esito b { font: 700 var(--c-2xl)/1.15 var(--titoli); display: block; }
+.gla-esito p { margin: .2rem 0 0; }
+.gla-comandi { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem 1rem; margin: .6rem 0 .3rem; }
+.gla-comandi label { margin: 0; }
+.gla-comandi select { width: auto; }
+.pareti-tabella td.gla-testo { text-align: left; }
+tr.gla-scelto > * { background: var(--tinta) !important; }
+.cond-consigli { padding-left: 1.2rem; }
+.cond-consigli li { margin: .4rem 0; }
 </style>
 </head>
 <body>
@@ -196,13 +244,13 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
     <p class="gruppo-servizio">Trattamento aria</p>
     <h1>Verifica di Glaser</h1>
-    <p class="sotto">Condensa dentro la parete mese per mese, con il metodo di Glaser e il clima del comune.</p>
+    <p class="sotto">Descrivi la parete strato per strato: la pagina calcola, mese per mese e con il clima vero del comune, se dentro si forma condensa, quanta acqua si accumula e se si asciuga entro l'anno. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
     <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
     <div id="diagramma-aria"></div>
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
   <div class="piede-fonti">
-  <p>Serie meteo orarie: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), ERA5 ed ERA5-Land (Copernicus Climate Change Service) riportati alla quota del comune e ICON (DWD); le fonti usate davvero per il comune scelto, periodo per periodo, sono scritte al passo 1 e nelle immagini scaricate (<a href="metodo.html#aria-dati">metodo</a>). Confini e codici dei comuni: <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0).</p>
-  <p>Proprietà dell'aria umida: ASHRAE Handbook – Fundamentals 2017, cap. 1 (formule di Hyland–Wexler), le stesse di <a href="https://github.com/psychrometrics/psychrolib">psychrolib</a> (licenza MIT) con cui sono verificate. Le condizioni di progetto sono statistiche della serie scelta, non valori di norma (UNI 10349, UNI EN 12831).</p>
+  <p>Serie meteo orarie: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), ERA5 ed ERA5-Land (Copernicus Climate Change Service) riportati alla quota del comune e ICON (DWD); le fonti usate davvero per il comune scelto, periodo per periodo, sono scritte al passo 1 (<a href="metodo.html#aria-dati">metodo</a>). Confini e codici dei comuni: <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0).</p>
+  <p>Proprietà dell'aria umida: ASHRAE Handbook – Fundamentals 2017, cap. 1 (formule di Hyland–Wexler), le stesse di <a href="https://github.com/psychrometrics/psychrolib">psychrolib</a> (licenza MIT) con cui sono verificate. I valori dei materiali sono tipici, arrotondati e modificabili: non vengono da prospetti di norma né da cataloghi. Norma citata solo per titolo: UNI EN ISO 13788.</p>
   </div>
   <!-- piede -->
   <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261230a" alt="" width="44" height="44">
@@ -217,9 +265,67 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="scelta-aria"></div>
     </div>
 
+    <div class="passo gla-passo" id="passo-strati">
+      <h2><span class="n">2</span>Strati della parete</h2>
+      <p class="aiuto">Parti da un esempio e cambia quello che serve. Gli strati vanno dall'interno (in alto) all'esterno (in basso); le frecce li spostano. I valori dei materiali sono tipici e solo orientativi: sostituiscili con quelli della scheda del prodotto.</p>
+      <div class="gla-esempi" id="gla-esempi" role="group" aria-label="Pareti d'esempio"></div>
+      <p class="gla-lato">Interno</p>
+      <ol class="gla-strati" id="gla-strati"></ol>
+      <p class="gla-lato">Esterno</p>
+      <button type="button" class="bottone secondario piccolo" id="gla-aggiungi">Aggiungi uno strato all'esterno</button>
+      <p class="aiuto" id="gla-riepilogo" aria-live="polite"></p>
+      <details class="pareti-tecnico"><summary>Che cosa sono μ e Sd, e le resistenze superficiali</summary>
+        <p class="aiuto">μ dice quante volte un materiale frena il vapore più dell'aria ferma; Sd = μ × spessore è lo spessore d'aria equivalente, in metri. Se scrivi Sd (per esempio di una membrana), vale quello e μ non si usa. La densità serve solo a dire quanto si bagna lo strato in percentuale della sua massa.</p>
+        <div class="pareti-campi">
+          <label for="gla-rsi"><span>Resistenza superficiale interna, m²K/W</span><input type="text" inputmode="decimal" id="gla-rsi" value="0,13" data-min="0" data-max="1" data-collegamento="rsi"></label>
+          <label for="gla-rse"><span>Resistenza superficiale esterna, m²K/W <small>0,13 dietro una facciata ventilata</small></span><input type="text" inputmode="decimal" id="gla-rse" value="0,04" data-min="0" data-max="1" data-collegamento="rse"></label>
+        </div>
+      </details>
+    </div>
+
+    <div class="passo gla-passo" id="passo-interno">
+      <h2><span class="n">3</span>Condizioni interne</h2>
+        <fieldset class="pareti-scelta"><legend>In stanza</legend>
+          <label><input type="radio" name="gla-modo" value="fisse" data-collegamento="umidita" checked><span>temperatura e umidità fisse</span></label>
+          <label><input type="radio" name="gla-modo" value="produzione" data-collegamento="umidita"><span>temperatura fissa, umidità dal vapore prodotto e dal ricambio d'aria</span></label>
+        </fieldset>
+      <div class="pareti-campi">
+        <label for="gla-ti"><span>Temperatura, °C</span><input type="text" inputmode="decimal" id="gla-ti" value="20" data-min="5" data-max="35" data-collegamento="ti"></label>
+        <label for="gla-ur" data-modo="fisse"><span>Umidità relativa, %</span><input type="text" inputmode="decimal" id="gla-ur" value="50" data-min="10" data-max="95" data-collegamento="ur"></label>
+        <label for="gla-ti-estate"><span>Temperatura giugno–settembre, °C <small>vuota: 26, o 20 dove l'estate è fresca</small></span><input type="text" inputmode="decimal" id="gla-ti-estate" value="" data-min="5" data-max="40" data-vuoto data-collegamento="ti_estate"></label>
+        <label for="gla-ur-estate" data-modo="fisse"><span>UR giugno–settembre, %</span><input type="text" inputmode="decimal" id="gla-ur-estate" value="50" data-min="10" data-max="95" data-collegamento="ur_estate"></label>
+        <label for="gla-g" data-modo="produzione"><span>Vapore prodotto, kg al giorno</span><input type="text" inputmode="decimal" id="gla-g" value="5" data-min="0" data-max="10000" data-collegamento="vapore"></label>
+        <label for="gla-v" data-modo="produzione"><span>Volume, m³</span><input type="text" inputmode="decimal" id="gla-v" value="250" data-min="10" data-max="1000000" data-collegamento="volume"></label>
+        <label for="gla-n" data-modo="produzione"><span>Ricambio d'aria, volumi/ora</span><input type="text" inputmode="decimal" id="gla-n" value="0,3" data-min="0.01" data-max="50" data-collegamento="ricambio"></label>
+        <label for="gla-soglia"><span>Acqua massima accettata, g/m² <small>soglia orientativa</small></span><input type="text" inputmode="decimal" id="gla-soglia" value="500" data-min="1" data-max="100000" data-collegamento="soglia"></label>
+      </div>
+      <p class="aiuto">Per stimare il vapore prodotto in casa usa la pagina <a href="aria-condensa.html">Condensa e muffa</a>. La soglia di 500 g/m² è solo un valore d'uso comune per murature: legno, pannelli e isolanti fibrosi ne sopportano molto meno, chiedi il limite al produttore.</p>
+    </div>
+
     <div class="passo" id="passo-risultati" hidden>
-      <h2><span class="n">2</span>Risultati</h2>
+      <h2><span class="n">4</span>Risultati</h2>
       <div id="aria-risultati" aria-live="polite"></div>
+      <div id="gla-report"></div>
+      <p class="messaggio" id="gla-messaggio" role="status"></p>
+    </div>
+
+    <div class="passo" id="passo-metodo">
+      <h2><span class="n">5</span>Metodo e limiti</h2>
+      <ul class="cond-consigli">
+        <li><b>Non è una verifica di legge.</b> È un controllo di massima con il clima vero del comune: per la relazione tecnica servono il metodo e i dati climatici chiesti dalle norme e la firma di un tecnico.</li>
+        <li><b>Che cosa manca.</b> Il conto è in regime stazionario, mese per mese: niente acqua che si sposta da sola nei materiali porosi, pioggia battente, sole sulla facciata, vapore assorbito e restituito dai materiali, aria che passa da fessure. In pareti in muratura l'acqua liquida può asciugare prima di quanto risulta qui; una fessura nel freno al vapore può invece portare molto più vapore della diffusione.</li>
+        <li><b>Quando serve di più.</b> Isolamento interno su muri storici o bagnati dalla pioggia, tetti e pareti in legno, celle e piscine vanno studiati con una simulazione dinamica.</li>
+      </ul>
+      <details class="pareti-tecnico"><summary>Per i tecnici: come si calcola</summary>
+        <ul>
+          <li>Clima: per ogni mese la media della temperatura e della pressione di vapore di tutte le ore della serie scelta. Quando la media della pressione supera la saturazione alla T media della superficie esterna si usa la saturazione.</li>
+          <li>Temperatura lineare nella resistenza termica; pressione di vapore lineare in Sd. Gli strati con resistenza oltre 0,25 m²K/W sono divisi in parti.</li>
+          <li>Dove la retta delle pressioni supera la saturazione si traccia la tangente: la spezzata tocca la saturazione in uno o più piani e lì g = δ0·(Δp/Sd dal lato interno − Δp/Sd verso l'esterno), con δ0 = 2·10⁻¹⁰ kg/(m·s·Pa).</li>
+          <li>Un piano che contiene acqua resta alla saturazione finché non si asciuga; se succede a metà mese, il mese si divide lì. L'anno parte dal primo mese con condensa dopo uno asciutto e dura 12 mesi: se alla fine resta acqua, la parete «non si asciuga entro l'anno».</li>
+          <li>Con «vapore prodotto»: pressione interna = esterna + G/(n·V)·Rv·T, al più la saturazione; T interna mai sotto quella esterna.</li>
+          <li>Il metodo di Glaser è quello trattato dalla norma UNI EN ISO 13788, citata solo per titolo: qui non ci sono suoi testi, prospetti o dati.</li>
+        </ul>
+      </details>
     </div>
 
     <h2 class="aria-stesso-titolo" id="stesso-gruppo">Nello stesso gruppo</h2>
@@ -248,6 +354,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="scelta_comune.js?v=20261230a"></script>
 <script src="scelta_aria.js?v=20261230a"></script>
 <script src="gruppi_ore.js?v=20261230a"></script>
+<script src="condensa.js?v=20261230a"></script>
+<script src="glaser.js?v=20261230a"></script>
+<script src="pareti_comune.js?v=20261230a"></script>
+<script src="report.js?v=20261230a"></script>
 <script src="aria_glaser.js?v=20261230a"></script>
 </body>
 </html>
