@@ -25,6 +25,21 @@ tests/test_freecooling.py + freecooling_node.js   freecooling.py, casi a mano e 
 (fase5-sito/tests/test_aria_latenti.py)      latenti.py e parità con aria_latenti.js (sta nella fase 5)
 ```
 
+Dal 31/12/2026 (tabella delle pagine nel README della fase 5, «Trattamento aria, seconda serie»):
+
+| File | Contenuto |
+|---|---|
+| `aria/clima.py` | giornata tipo, tabella BIN, brina, condizioni irreali |
+| `aria/batterie.py`, `aria/verifica.py` | batterie ad acqua (ε-NTU, condensa) e verifica dell'UTA esistente |
+| `aria/progetto.py`, `progetto_campi.csv`, `progetto_campi.py`, `FORMULE_PROGETTO.md` | Progetto UTA; dopo ogni modifica al CSV lanciare `python progetto_campi.py` |
+| `aria/recuperatori.py` | cinque recuperatori, antigelo, portata variabile, convenienza |
+| `aria/destratificazione.py`, `FORMULE_DESTRATIFICAZIONE.md` | stratificazione e destratificatori |
+| `aria/firma.py` | firma energetica con la temperatura |
+| `foglio_progetto/` | generatore di `strumenti/progetto_UTA.xlsx` |
+
+`psicro.py` ha in più i tipi 12–15 (evaporativo diretto, deumidificatore, espansione diretta, ruota essiccante), che `psicro_UTA.xlsx` non conosce,
+e il ventilatore dalle perdite di carico. I tipi 1–11 non cambiano.
+
 Prove, dalla cartella principale del repository:
 ```bash
 python -m pytest fase14-trattamento-aria/tests          # servono numpy, pyarrow non serve; node per la parità

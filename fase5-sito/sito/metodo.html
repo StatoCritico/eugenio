@@ -484,8 +484,14 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     un anno all'altro e va nel collegamento della pagina. L'elenco si consulta nella pagina e non si scarica; l'immagine
     della mappa riporta la legenda degli enti con i colori scritti per esteso.</p>
 
+  <h3 id="firma-temperatura">Firma energetica con la temperatura</h3>
+  <p>In <a href="edificio-consumi.html">Consumi, firma energetica e priorità</a>, per ogni periodo EuGEnio calcola
+    potenza media e temperatura media sulle stesse ore, poi cerca la spezzata ai minimi quadrati con uno, due o tre
+    tratti. In automatico vince il modello con il BIC più basso. Il consumo normalizzato applica la firma del periodo
+    di riferimento alle temperature del periodo in esame. L'incertezza comprende dispersione, parametri e somiglianza
+    fra periodi vicini, non gli errori di forma del modello.</p>
   <h2 id="trattamento-aria">Trattamento aria</h2>
-  <p>Le quattro pagine del menu Trattamento aria (sperimentali) fanno i calcoli di psicrometria, cioè dell'aria umida,
+  <p>Le nove pagine del menu Trattamento aria fanno i calcoli di psicrometria, cioè dell'aria umida,
     con il clima vero del comune scelto invece che con pochi valori di tabella. Tutti i calcoli si fanno nel browser: al
     server va solo la richiesta della serie meteo del comune.</p>
   <h3 id="aria-dati">Da dove vengono i dati</h3>
@@ -502,8 +508,12 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     del comune (atmosfera standard). Finché l'archivio dal 1940 di un comune non è sul server, le pagine usano la serie
     oraria ICON dal 14/11/2022 (circa quattro anni) e lo scrivono al passo 1.</p>
   <p>Al passo 1 si sceglie il comune sulla mappa e quanti anni usare: ultimo anno, 2, 5, 10, 20 o tutta la serie. La scelta
-    vale per tutte e quattro le pagine.</p>
-  <h3 id="aria-progetto">Condizioni di progetto</h3>
+    vale per tutte le pagine del gruppo.</p>
+  <p>Dove servono ore ed energia si può usare anche un <strong>anno tipo</strong>: 8.760 ore sintetiche con le medie
+    degli ultimi 10 anni. Le condizioni di progetto e le potenze massime vengono sempre dagli anni reali. Dal 2015 la
+    rianalisi è corretta verso ICON, prima no: in alcuni comuni la media fa un salto che non è clima, quindi oltre i
+    10 anni i confronti vanno letti con prudenza.</p>
+  <h3 id="aria-condizioni">Condizioni di progetto</h3>
   <p>Le condizioni esterne di progetto sono <strong>statistiche della serie scelta</strong>, non i valori delle norme. In
     inverno si prende la temperatura superata nel 99 % delle ore, con l'umidità media delle ore vicine a quella
     temperatura; in estate la temperatura superata solo nell'1 % delle ore, con il bulbo umido medio (oppure l'entalpia o
@@ -530,6 +540,12 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     foglio. La stima stagionale del foglio è solo indicativa: considera il calore sensibile dell'aria di rinnovo, con i
     gradi giorno del DPR 412/93 del comune. Si scaricano il foglio compilato con i propri dati (preparato nel browser) e
     un CSV o un JSON della configurazione e dei risultati.</p>
+  <h3 id="aria-trattamenti-nuovi">Trattamenti che il foglio non ha</h3>
+  <p>L'evaporativo diretto porta l'aria verso il bulbo umido secondo l'efficienza. Il deumidificatore raffredda e
+    riscalda la stessa aria, che esce più secca e più calda. L'espansione diretta ha la superficie alla temperatura di
+    evaporazione. La ruota essiccante toglie acqua e scalda l'aria con il calore di adsorbimento. Il ventilatore si
+    può calcolare dalle perdite di carico. Sono modelli da primo dimensionamento, con valori tipici indicativi e
+    modificabili.</p>
   <h3 id="aria-ore">Ore di funzionamento</h3>
   <p>Invece dei soli punti di progetto, la pagina <a href="aria-ore.html">Ore di funzionamento</a> disegna sul diagramma
     tutte le ore della serie: ogni ora è un punto con la sua temperatura e la sua umidità. Le ore si dividono in quattro
@@ -542,6 +558,9 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     bin»). Con una zona di comfort (per esempio 20–26 °C e UR 30–60 %) conta le ore dentro e fuori: sotto il minimo
     riscaldamento, sopra il massimo raffreddamento sensibile fino al limite più vicino; poi, se l'umidità relativa resta
     sotto il minimo, umidificazione, se resta sopra il massimo, deumidificazione.</p>
+  <p>La tabella BIN conta le ore per grado di temperatura, mese e fascia oraria, con umidità relativa, umidità
+    specifica ed entalpia medie di quelle ore. La giornata tipo è la media dei giorni veri con la massima (d'inverno
+    la minima) più vicina alla temperatura di progetto.</p>
   <h3 id="aria-latenti">Carichi latenti</h3>
   <p>La pagina <a href="aria-latenti.html">Carichi latenti</a> confronta, ora per ora, l'umidità specifica dell'aria
     esterna con quella della condizione interna scelta (predefinite 26 °C e 50 % d'estate, 20 °C e 40 % d'inverno, ultimi
@@ -556,8 +575,29 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     percentuale di ore scelta (predefinito 1 %); la curva di durata mette in fila le potenze dalla più alta alla più
     bassa. Per contesto la pagina dà anche la parte sensibile, il totale in entalpia e il fattore SHR. È il carico della
     sola aria esterna, senza carichi interni né recuperatori.</p>
-  <h3 id="aria-freecooling">Free cooling e recupero</h3>
-  <p>La pagina <a href="aria-freecooling.html">Free cooling e recupero</a> guarda ora per ora un'UTA a tutt'aria con le
+  <p>La potenza frigorifera totale dell'aria esterna è ṁ·(h esterna − h obiettivo), ora per ora; il valore di progetto
+    è quello superato solo nella percentuale di ore scelta.</p>
+  <h3 id="aria-progetto">Progetto UTA</h3>
+  <p><a href="aria-progetto.html">Progetto UTA</a> parte dai carichi e dalla differenza di temperatura, ricava la
+    portata e la confronta con l'aria di rinnovo: vale la maggiore. Poi segue l'aria componente per componente. La
+    batteria fredda è descritta con il fattore di bypass; se l'aria è già secca o già fresca il calcolo lo riconosce.
+    Portate riferite ad aria a 20 °C alla pressione del luogo. È un dimensionamento di massima: non sostituisce il
+    progetto di un tecnico.</p>
+  <h3 id="aria-verifica">Verifica UTA esistente</h3>
+  <p>In <a href="aria-verifica.html">Verifica UTA esistente</a> la conduttanza UA della batteria si ricava dalle
+    misure (metodo ε-NTU) e la resa con altre portate e temperature dalle leggi di Wetter (Lawrence Berkeley National
+    Laboratory, 1999), usate anche da EnergyPlus. Con la condensa si usa la differenza media di entalpia. L'efficienza
+    del recuperatore è un rapporto fra temperature, riportato a portate uguali. La quota di aria esterna è (ripresa −
+    miscela)/(ripresa − esterna), con la temperatura o con la CO₂. L'SFP è la potenza elettrica divisa per la portata.
+    Le incertezze degli strumenti si sommano in quadratura.</p>
+  <h3 id="aria-freecooling">Recuperatori e free cooling</h3>
+  <p><a href="aria-recuperatori.html">Recuperatori e free cooling</a> confronta cinque recuperatori. Per ogni ora
+    decide se l'edificio chiede caldo o freddo e se conviene il recuperatore o l'aria esterna così com'è. Il rotativo
+    entalpico scambia anche umidità. Se l'aria espulsa scenderebbe sotto 0 °C e sotto la sua rugiada, il by-pass o il
+    preriscaldo evitano il ghiaccio. Il recuperatore termodinamico è una pompa di calore sull'aria espulsa: il COP
+    viene da Carnot con un rendimento scritto dall'utente, o dalla curva del catalogo. L'elettricità in più è quella
+    di ventilatori, rotore, pompa o compressore.</p>
+  <p>La scheda <a href="aria-recuperatori.html?scheda=freecooling">Free cooling</a> guarda ora per ora un'UTA a tutt'aria con le
     scelte dell'utente: portata, aria esterna minima, condizioni dell'ambiente d'estate e d'inverno, temperatura di
     mandata, efficienze del recuperatore. Un'ora è «di raffrescamento» se la temperatura esterna supera la temperatura di
     bilancio (predefinita 12 °C), altrimenti è «di riscaldamento». Nelle ore di raffrescamento il <strong>free
@@ -571,6 +611,16 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     oppure aria esterna sotto una soglia, predefinita −5 °C), l'energia persa se lo sbrinamento apre il by-pass e
     l'elettricità in più dei ventilatori per la perdita di carico del recuperatore. I risultati sono per anno medio, per
     gruppo di ore e mese per mese.</p>
+  <h3 id="aria-destratificazione">Destratificazione</h3>
+  <p><a href="aria-destratificazione.html">Destratificazione</a> calcola, ora per ora, il calore perso da tetto,
+    pareti alte e aria che esce in alto perché lassù l'aria è più calda. Lo confronta con l'aria rimescolata dai
+    ventilatori, dove un po' di differenza resta sempre, e toglie l'elettricità delle macchine.</p>
+  <h3 id="aria-pareti">Umidità nelle pareti</h3>
+  <p><a href="aria-condensa.html">Condensa e muffa</a> confronta la pressione di vapore della stanza con la
+    saturazione alla temperatura della parete, che dipende dal fattore f<sub>Rsi</sub>; mesi e ore vengono dalla serie
+    oraria del comune. <a href="aria-glaser.html">Verifica di Glaser</a> calcola temperatura e pressione di vapore
+    strato per strato con le medie mensili della stessa serie; dove il vapore supererebbe la saturazione traccia la
+    tangente, conta l'acqua che si ferma e quella che evapora e fa il bilancio di dodici mesi.</p>
   <h3 id="aria-limiti">Limiti</h3>
   <ul>
     <li>Le pagine sono sperimentali: i calcoli sono verificati con il foglio e con psychrolib, ma vanno ancora provati su

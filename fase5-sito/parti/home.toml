@@ -17,7 +17,7 @@ descrizione = "Cosa chiede la legge all'edificio, com'è fatto e quanto consuma:
 
 [gruppi.aria]
 parte = "l'impianto dell'aria sul tetto"
-descrizione = "La psicrometria per le unità di trattamento aria, dal clima ora per ora del comune: trasformazioni, ore, carichi latenti, free cooling."
+descrizione = "La psicrometria per le unità di trattamento aria, dal clima ora per ora del comune: progetto e verifica, recuperatori, ore, carichi latenti, umidità nelle pareti."
 
 [gruppi.cogenerazione]
 parte = "il cogeneratore"

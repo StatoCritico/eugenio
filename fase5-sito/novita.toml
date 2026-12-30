@@ -1,6 +1,25 @@
 # Novità di EuGEnio: le funzioni per gli utenti, pubblicazione per pubblicazione (fonte unica, dal 07/11/2026).
 #
-# Una voce [[voce]] per ogni pubblicazione **con qualcosa di nuovo per chi usa il servizio**, la più recente in cima.
+# Una voce [[voce]]
+data = "2026-12-31"
+versione = "20261231a"
+titolo = "Trattamento aria: cinque pagine nuove e firma energetica con la temperatura"
+nuovo = [
+  "Trattamento aria › Progetto UTA (sperimentale): dai carichi del locale si ricavano portata, aria di rinnovo, schema della macchina, potenze delle batterie d'estate e d'inverno e confronto tra due sequenze. Si scaricano una relazione in PDF e un foglio Excel con tutte le formule.",
+  "Trattamento aria › Verifica UTA esistente (sperimentale): dalle misure fatte in centrale, resa della batteria oggi e con una pompa di calore, efficienza vera del recuperatore, quota di aria esterna, SFP del ventilatore e stato dell'ambiente, con l'incertezza degli strumenti.",
+  "Trattamento aria › Destratificazione (sperimentale): quanto costa l'aria calda ferma sotto il tetto di un capannone e quali ventilatori servono, con risparmio e rientro.",
+  "Trattamento aria › Condensa e muffa (sperimentale): se una parete è a rischio e quando conviene aprire le finestre.",
+  "Trattamento aria › Verifica di Glaser (sperimentale): la condensa dentro la parete, strato per strato e mese per mese.",
+  "Edifici › Consumi, firma energetica e priorità: nuovo passo «Firma con la temperatura». Carichi una curva di carico, scegli ora, giorno, settimana o mese, controlli i dati prima dei risultati e confronti due periodi a parità di clima. Il file resta nel tuo browser.",
+]
+migliorato = [
+  "Trattamento aria › Recuperatori e free cooling: cinque recuperatori a confronto con il clima del comune, antigelo, portata variabile, raffrescamento evaporativo indiretto, convenienza in euro e controllo del regolamento europeo. Free cooling e recupero è una scheda della stessa pagina: i vecchi collegamenti funzionano.",
+  "Trattamento aria › Trasformazioni (UTA): quattro trattamenti nuovi, ventilatore dalle perdite di carico, portata e umidità in volume a ogni punto. Quando l'aria esterna è già secca la pagina lo dice e propone la correzione, invece di mostrare 0 kW.",
+  "Trattamento aria › Ore di funzionamento e Carichi latenti: anno tipo, tabella BIN, giornata tipo di progetto, ore a rischio di brina per le pompe di calore, avviso sulle condizioni irreali e potenza frigorifera totale dell'aria esterna.",
+  "Diagrammi dell'aria: vista adatta ai punti, linee di densità, scala Δh/Δx.",
+]
+
+[[voce]] per ogni pubblicazione **con qualcosa di nuovo per chi usa il servizio**, la più recente in cima.
 # costruisci_pagine.py ne genera la pagina sito/novita.html e il feed Atom sito/novita.xml (python costruisci_pagine.py;
 # --controlla dice se sono da rifare); la newsletter mensile ne prende le voci del mese. La prima voce deve avere la
 # versione di sito/index.html (tests/test_costruisci_pagine.py).

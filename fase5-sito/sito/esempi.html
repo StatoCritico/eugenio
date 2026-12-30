@@ -381,13 +381,16 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       consumi al m² e al m³ e la firma energetica con i gradi giorno reali del comune.</li>
     <li>Aggiungendo una sede dopo l'altra, o caricando un file di sedi, le mette in classifica di priorità per decidere
       dove intervenire prima.</li>
+    <li>Dopo un intervento si vuole sapere quanto si risparmia davvero: al passo «Firma con la temperatura» si preme «Prova
+      con una curva inventata». Il controllo trova ore mancanti, tre giorni a zero e un picco; il confronto fra 2024 e 2025
+      ritrova circa il 15 % in meno a parità di clima (dati inventati).</li>
   </ul>
 
   <p class="esempi-arrivo"><strong>In arrivo:</strong> Fabbisogno con le metodiche UNI · Facciate e tetti: sole, tetti
     freddi e verdi · Pompe di calore e solare termico · Ecobonus · Conto Termico.</p>
 
   <h2 id="aria">Trattamento aria</h2>
-  <p class="esempi-gruppo">Psicrometria con il clima orario vero del comune. Le quattro pagine partono dalla stessa serie di
+  <p class="esempi-gruppo">Psicrometria con il clima orario vero del comune. Le pagine partono dalla stessa serie di
     temperatura e umidità (dall'ultimo anno a tutta la serie dal 1940); le condizioni di progetto sono statistiche di quella
     serie, non valori di norma, e si possono correggere a mano.</p>
 
@@ -417,12 +420,46 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       latenti</a> dà ore, energia e potenza latente, anche per 1.000 m³/h, con la curva di durata.</li>
   </ul>
 
-  <h3>Free cooling e recupero <span class="cantiere prova">sperimentale</span></h3>
+  <h3>Progetto UTA <span class="cantiere prova">sperimentale</span></h3>
   <ul class="esempi-casi">
-    <li>Prima di proporre un economizzatore entalpico e un recuperatore sull'UTA di un edificio di uffici a Forlì, un
-      tecnico apre <a href="aria-freecooling.html">Free cooling e recupero</a> e ottiene le ore di free cooling, il calore e
-      il freddo recuperati, le ore a rischio di brina e l'elettricità in più dei ventilatori, per l'anno medio e mese per
-      mese. È una stima del potenziale del clima, non una simulazione dell'edificio.</li>
+    <li>Un locale di 200 m² a Rimini ha 10 kW di calore e 2 kW di vapore: <a href="aria-progetto.html">Progetto
+      UTA</a> dice che servono circa 2.900 m³/h. Con il 30 % di aria esterna la batteria fredda è di 16,8 kW.
+      Trattando solo l'aria esterna si scende a 16,0 kW e non serve riscaldare di nuovo l'aria.</li>
+  </ul>
+
+  <h3>Verifica UTA esistente <span class="cantiere prova">sperimentale</span></h3>
+  <ul class="esempi-casi">
+    <li>Una batteria rende 72 kW con acqua 70/50 °C e si vuole passare a una pompa di calore. <a
+      href="aria-verifica.html?verifica=batteria-calda">Verifica UTA esistente</a> calcola che con acqua 45/40 °C
+      restano 53 kW (74 %) e serve circa 2,9 volte l'acqua. Per tornare a 72 kW servono il 43 % di aria in più o
+      circa 3 ranghi invece di 2.</li>
+  </ul>
+
+  <h3>Recuperatori e free cooling <span class="cantiere prova">sperimentale</span></h3>
+  <ul class="esempi-casi">
+    <li>Un ospedale di Bolzano rinnova un'UTA da 3.000 m³/h di aria esterna, sempre accesa. In <a
+      href="aria-recuperatori.html">Recuperatori e free cooling</a> la doppia batteria, che tiene separati i due
+      flussi, recupera circa 42.500 kWh di calore l'anno; le piastre circa 45.600, con 67 ore a rischio di brina.</li>
+    <li>Prima di proporre un economizzatore entalpico per un edificio di uffici a Forlì, un tecnico apre la scheda
+      <a href="aria-recuperatori.html?scheda=freecooling">Free cooling</a> e ottiene le ore di free cooling, per
+      l'anno medio e mese per mese. È una stima del potenziale del clima, non una simulazione dell'edificio.</li>
+  </ul>
+
+  <h3>Destratificazione <span class="cantiere prova">sperimentale</span></h3>
+  <ul class="esempi-casi">
+    <li>Un capannone di 50 × 30 m, alto 8 m, a Milano, è riscaldato con aerotermi per un turno: <a
+      href="aria-destratificazione.html?comune=015146">Destratificazione</a> stima quanto costa l'aria calda ferma
+      sotto il tetto e quanti ventilatori servono. Con due turni o con le proprie misure il risultato cambia molto.</li>
+  </ul>
+
+  <h3>Condensa e muffa, Verifica di Glaser <span class="cantiere prova">sperimentale</span></h3>
+  <ul class="esempi-casi">
+    <li>Un muro di pietra a Rimini, con il 60 % di umidità in stanza: <a
+      href="aria-condensa.html?comune=099014&amp;anni=10&amp;regione=08&amp;u=2,3&amp;ur=60">Condensa e muffa</a>
+      segnala il rischio di muffa da dicembre a febbraio.</li>
+    <li>Lo stesso comune, isolamento interno senza freno al vapore: <a
+      href="aria-glaser.html?comune=099014&amp;anni=10&amp;regione=08&amp;strati=14_1.25_0.22_9__750*10_8_0.036_1.2__50*3_30_0.75_10__1700*1_2_0.9_20__1800">Verifica
+      di Glaser</a> trova 238 g/m² di condensa a gennaio, che poi si asciuga.</li>
   </ul>
 
   <h2 id="cogenerazione">Cogenerazione</h2>
