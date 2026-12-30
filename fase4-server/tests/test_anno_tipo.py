@@ -322,6 +322,10 @@ def test_ore_in_json(cl):
     righe = [x for x in cl.get("/api/anno-tipo/099014/file?formato=csv-en").text.lstrip("\ufeff").splitlines() if not x.startswith("#")]
     csv = pd.read_csv(io.StringIO("\n".join(righe)))
     assert np.abs(csv.ghi - np.array(d["ghi"])).max() <= 0.56 and np.abs(csv.temp_air - np.array(d["t"])).max() < 0.06
+    # (30/12/2026) umidità relativa in % per il Trattamento aria: le stesse ore del CSV, in ora solare come la temperatura
+    assert len(d["ur"]) == 8760 and 5 <= min(d["ur"]) and max(d["ur"]) <= 100 and np.abs(csv.relative_humidity - np.array(d["ur"])).max() <= 1
+    notte, giorno = (np.array(d["ur"]).reshape(365, 24)[:, o].mean() for o in (4, 14))
+    assert notte > giorno + 5 and "umidità relativa in %" in d["nota"]
     assert np.abs(sum(d["ghi"]) / 1000 - cl.get("/api/anno-tipo/099014").json()["anno"]["ghi"]) < 1
     # con l'orizzonte arriva meno sole; anno P90 più basso
     basso = cl.get("/api/anno-tipo/099014/ore?orizzonte=0:25,180:25").json()
