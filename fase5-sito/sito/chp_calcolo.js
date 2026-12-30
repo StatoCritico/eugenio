@@ -9,6 +9,9 @@
 //  esegui(p, { dettaglio, dimensionamento })  tutto: energie, CAR, economia in 3 scenari, emissioni, 10 taglie, opzioni
 //  calendario · carichi · macchina · simulaOre · economia · emissioni   i singoli passi
 //  dimensiona(p) · dimensionaModelli(p) · sensibilita(ris)
+//  medieFasce(serie, cal)     medie per fascia dei prezzi orari dell'utente; prepara() le usa se OriginePrezzoImm lo chiede
+//  daCatalogo(campi.json, valori, serie, { modelli })  → ingressi       analizza(ing, norme) → esegui + avvisi + prudente + giudizio
+//  PRUDENZA                   le sole tre correzioni prudenti (interruttori in campi.json)
 //  OPZIONI                    le proposte aggiuntive, TUTTE SPENTE: codice → ingressi richiesti e valori proposti
 //
 //  Un'opzione si accende con p.opz = { R4: { attiva: true, OrigineCarico: "bollette", … } } oppure, con nomi piatti
@@ -90,7 +93,7 @@
     D12: { EtaSistema: "EtaElSistema" },
     L6: { EtaSistema: "EtaElSistema" },
     D14: { Unita: "NumUnita", SpazioM2: "SpazioTecnico", CostoSpazio: "CostoSpazio" },
-    E3: { DispBassa: "DispCHP", AnnoFermo: "AnnoStop" },
+    E3: { DispBase: "DispBase", DispBassa: "DispCHP", AnnoFermo: "AnnoStop" },
     E4: { OreFatte: "OreFatte", AnniTEEresidui: "AnniTEEres" },
     R1: { QuotaAlta: "QuotaHT", QuotaFumi: "QuotaFumi", QuotaBassa: "QuotaLT", Mandata: "TempMandata", Ritorno: "TempRitorno" },
     R2: { Splittato: "InterSplit", Mandata: "TempMandata", Ritorno: "TempRitorno" },
@@ -146,6 +149,9 @@
     if (ing.GradiGiorno && !ing.GG) p.GG = colonna(ing.GradiGiorno);
     if (ing.PrezzoAcqMese && !ing.PrezzoAcqMF) p.PrezzoAcqMF = ing.PrezzoAcqMese;
     if (ing.PrezzoCesMese && !ing.PrezzoCesMF) p.PrezzoCesMF = ing.PrezzoCesMese;
+    const avvisi = originiPrezzi(p);
+    // l'IVA si detrae di solito solo se chi paga è un'impresa: vale se IVAdet non è scritto
+    if (p.IVAdet === undefined && p.TipoSoggetto) p.IVAdet = ivaDetraibile(p.TipoSoggetto);
     if (!ing.Codici) {
       if (ing.RegimeCodici) p.Codici = ing.RegimeCodici;
       else if (p.UsaPers === "Sì" && ing.MatricePers) p.Codici = ing.MatricePers;
@@ -188,7 +194,6 @@
     serve("ElFattMF", !!(p.ElFattMF && p.ElFattMF.length === 12) || !!p.ElMis);
     serve("CO2rete");
     if (manca.length) { const e = new Error(`Mancano questi dati: ${manca.join(", ")}`); e.mancanti = manca; throw e; }
-    const avvisi = [];
     if (p.PrezzoCesMF.some((r) => r.some((x) => x === null))) avvisi.push({ codice: "X1", livello: "giallo", testo: "Prezzo dell'energia immessa non compilato: l'immissione vale 0 € nelle fasce vuote." });
     p.PrezzoCesMF = p.PrezzoCesMF.map((r) => r.map((x) => num(x)));
     if (!eNum(p.PrezzoTEE)) avvisi.push({ codice: "C5", livello: "info", testo: "Valore dei certificati bianchi non compilato: i certificati si contano ma valgono 0 €." });
@@ -205,6 +210,40 @@
     if (p.Anno >= 2026 && !p.FestaExtra) avvisi.push({ codice: "CAL", livello: "info", testo: "Dal 2026 il 4 ottobre è festa nazionale: per metterlo in fascia F3 scrivilo in FestaExtra." });
     p._avvisi = avvisi; p._pronto = true;
     return p;
+  }
+
+  const ivaDetraibile = (soggetto) => (soggetto === "impresa" ? "Sì" : "No");
+  const DATI_BORSA = /^medie dei dati/, MWH_SM3 = 0.0107;         // MWh per Sm³ sul PCS, la conversione di ARERA
+  // Medie aritmetiche per fascia di una serie oraria di prezzi (€/MWh, 8.784 ore civili, null = manca)
+  function medieFasce(serie, cal) {
+    const s = zeri(), n = zeri();
+    let ore = 0, mancanti = 0;
+    for (let k = 0; k < N_ORE; k++) {
+      if (!cal.valido[k]) continue;
+      const x = serie ? serie[k] : null, i = cal.mese[k] * 3 + cal.fascia[k];
+      if (eNum(x)) { s[i] += x; n[i]++; ore++; } else mancanti++;
+    }
+    const f = [0, 1, 2].map((j) => { let a = 0, b = 0; for (let m = 0; m < 12; m++) { a += s[m * 3 + j]; b += n[m * 3 + j]; } return b ? a / b : null; });
+    return { f1: f[0], f2: f[1], f3: f[2], ore, mancanti, perMese: Array.from({ length: 12 }, (_, m) => [0, 1, 2].map((j) => (n[m * 3 + j] ? s[m * 3 + j] / n[m * 3 + j] : null))) };
+  }
+  // Prezzi ricavati dai dati caricati dall'utente: sostituiscono i valori a mano solo se l'origine lo chiede. Una fascia (o un anno)
+  // senza dati tiene il valore a mano, con un avviso; i prezzi mensili scritti a mano prevalgono, come nel foglio.
+  const festaDal2026 = (a) => (a >= 2026 ? `${a}-10-04` : null);
+  function originiPrezzi(p) {
+    const avvisi = [], dati = (v) => (v && v.length ? Array.from(v, (x) => (Array.isArray(x) ? x[0] : x)) : []);
+    if (DATI_BORSA.test(p.OriginePrezzoImm || "")) {
+      // le fasce sono quelle dell'anno dei prezzi (AnnoPrezzi), che può non essere l'anno dei consumi
+      const a = eNum(p.AnnoPrezzi) ? p.AnnoPrezzi : p.Anno, m = medieFasce(dati(p.PrezzoZonaleOra), calendario(a, a === p.Anno ? p.FestaExtra : festaDal2026(a))), mano = p.PrezzoCesF ? (Array.isArray(p.PrezzoCesF[0]) ? p.PrezzoCesF[0] : p.PrezzoCesF) : [null, null, null];
+      p._medieFasce = { ...m, anno: a }; p.PrezzoCesF = [m.f1, m.f2, m.f3].map((x, j) => (x === null ? mano[j] : (x - num(p.CostoVendita)) / 1000));
+      if (!m.ore) avvisi.push({ codice: "IMM", livello: "giallo", testo: "Mancano i prezzi orari: valgono i tre prezzi scritti a mano." });
+      else if (m.mancanti) avvisi.push({ codice: "IMM", livello: "info", testo: `Nei prezzi orari mancano ${m.mancanti} ore: le medie usano le altre.` });
+    }
+    if (DATI_BORSA.test(p.OriginePrezzoGas || "")) {
+      const v = dati(p.PrezzoGasGiorno).filter(eNum);
+      if (v.length) { p._gasMedio = somma(v) / v.length; p.PGcald = p.PGchp = p._gasMedio * num(p.PCSgas, MWH_SM3) + num(p.GasSpread); }
+      else avvisi.push({ codice: "GAS", livello: "giallo", testo: "Mancano i prezzi giornalieri del gas: valgono i due prezzi scritti a mano." });
+    }
+    return avvisi;
   }
 
   // ================================================================== 1. calendario
@@ -573,9 +612,10 @@
       e.C_Acqua = smaltito * t1.Acqua * (1 + t1.Spurgo) / 1000 * t1.PrezzoAcqua * kEl;
       e.C_ManAss = R.potAss * t1.Manutenzione * kEl;
     }
-    let invExtra = extraInv;
+    e.C_Adempimenti += num(p.CostoPresidio) * kEl;                 // conduzione, separata dalla manutenzione
+    let invExtra = extraInv + num(p.InvPratiche) + num(p.CostoRiserva) + (opz.C1 && opz.C1.CostoConnessione ? 0 : num(p.InvConnessione));
     if (e1 && e1.CompresiNelContratto !== "Sì") {
-      e.C_Adempimenti = (num(e1.Officina) + num(e1.Dogane) + num(e1.Verifiche) + num(e1.PraticaCAR)) * kEl;
+      e.C_Adempimenti += (num(e1.Officina) + num(e1.Dogane) + num(e1.Verifiche) + num(e1.PraticaCAR)) * kEl;
       invExtra += num(e1.Misuratori);
     }
     if (opz.C1) invExtra += opz.C1.CostoConnessione;
@@ -604,6 +644,7 @@
     e.S_gas = caldMat - e.C_GasCHPm + calGas;
     e.S_om = e.C_AccPre - e.C_AccPost + caldAcc - e.C_GasCHPa - e.C_Man - e.C_Olio - e.C_Avv - extraOM + calFisso;
     e.S_tee = -e.R_TEE;
+    e.K_el = e.C_Vent; e.K_gas = e.C_GasCHPm; e.K_om = e.C_GasCHPa + e.C_Man + e.C_Olio + e.C_Avv + extraOM;       // parte «costi» (indicatori)
     e.InvTot = (invest + invExtra) * kEl;
     e.CostoRev = p.RevPerc * invest * kEl;
     const ore = T.onU;
@@ -636,13 +677,17 @@
   const costoCO2 = (p, e, opz, y) => (opz.C8 && e.CostoCO2annuo && p.AnnoEsercizio + y - 1 >= opz.C8.AnnoInizio ? e.CostoCO2annuo : 0);
   // flussi di cassa di uno scenario [tasso, crescita elettricità, crescita gas]
   function flussi(p, e, [r, ie, ig], { anniVita, ore, orerev, opz = {}, inv = e.InvTot, anniTEE = p.AnniTEE, ultimoAnno = Infinity, tir = true }) {
-    const F = [-inv], quota = [], nrev = [], fatte = (y) => Math.max(0, Math.floor((Math.min(y, anniVita) * ore - 0.001) / orerev));
+    const F = [-inv], costi = [0], quota = [], nrev = [], fatte = (y) => Math.max(0, Math.floor((Math.min(y, anniVita) * ore - 0.001) / orerev));
     for (let y = 1; y <= ANNI; y++) {
       const att = y <= p.Durata && y <= ultimoAnno ? 1 : 0, q = att * Math.min(1, Math.max(0, anniVita - (y - 1)));
       const nr = !att || !(orerev > 0) ? 0 : fatte(y) - fatte(y - 1), om = (1 + p.CrescOM) ** (y - 1);
       quota.push(q); nrev.push(nr);
+      costi.push(q * (num(e.K_el) * (1 + ie) ** (y - 1) + num(e.K_gas) * (1 + ig) ** (y - 1) + num(e.K_om) * om + costoCO2(p, e, opz, y)) + nr * e.CostoRev * om);
       F.push(q * (e.S_el * (1 + ie) ** (y - 1) + e.S_gas * (1 + ig) ** (y - 1) + e.S_om * om + (y <= anniTEE ? e.S_tee : 0) - costoCO2(p, e, opz, y)) - nr * e.CostoRev * om);
     }
+    // detrazione fiscale in 10 rate, su un massimo di 100.000 €
+    if (p.QuotaDetrazione > 0) for (let y = 1; y <= Math.min(10, p.Durata, ultimoAnno); y++) F[y] += p.QuotaDetrazione * Math.min(inv, 100000) / 10;
+    const prima = [...F];
     let finanziamento = null;
     if (opz.C13 && inv > 0) {                       // rata costante; il prestito riduce l'esborso iniziale
       const { Quota: q, Tasso: i, Anni: n } = opz.C13;
@@ -650,12 +695,32 @@
       const importo = q * inv, rata = i === 0 ? importo / n : importo * i / (1 - (1 + i) ** -n);
       F[0] += importo;
       for (let y = 1; y <= n; y++) F[y] -= rata;
-      finanziamento = { importo, rata, interessi: rata * n - importo };
+      finanziamento = { importo, rata, interessi: rata * n - importo, tasso: i, anni: n };
     }
     const cum = [], cumAtt = [];
     let a = 0, b = 0;
     F.forEach((x, t) => { a += x; b += x / (1 + r) ** t; cum.push(a); cumAtt.push(b); });
-    return { VAN: b, TIR: tir ? irr(F) : null, PBatt: rientro(cumAtt), flussi: F, cumulato: cum, cumulatoAttualizzato: cumAtt, quota, nrev, finanziamento };
+    return { VAN: b, TIR: tir ? irr(F) : null, PBatt: rientro(cumAtt), flussi: F, cumulato: cum, cumulatoAttualizzato: cumAtt, quota, nrev, finanziamento,
+      ...(tir ? { indicatori: indicatori({ F, prima, costi, inv, r, N: Math.min(p.Durata, ANNI), finanziamento, VAN: b }) } : {}) };
+  }
+  // Indicatori in più di uno scenario (frazioni, non percentuali). F: flussi dell'investitore, prima: senza debito, costi: spese annue.
+  //  MIRR guadagni reinvestiti al tasso di sconto · IndiceProfitto = VAN/I0 · BeneficiCosti = benefici/costi attualizzati, prima del debito, I0 tra i costi ·
+  //  RenditaAnnua = VAN in rate annue uguali · ROI = somma dei flussi/I0 · TIRprimaDebito = prima del debito · LLCR, DSCRmin solo con il debito
+  function indicatori({ F, prima, costi, inv, r, N, finanziamento: d, VAN }) {
+    let pos = 0, neg = 0, K = inv, B = 0, tot = 0;
+    for (let n = 0; n <= N; n++) {
+      const v = (1 + r) ** n; tot += F[n];
+      if (F[n] > 0) pos += F[n] * (1 + r) ** (N - n); else neg -= F[n] / v;
+      if (n) { K += costi[n] / v; B += (prima[n] + costi[n]) / v; }
+    }
+    const o = { MIRR: pos > 0 && neg > 0 ? (pos / neg) ** (1 / N) - 1 : null, IndiceProfitto: inv > 0 ? VAN / inv : null, BeneficiCosti: K > 0 ? B / K : null, RenditaAnnua: r === 0 ? VAN / N : VAN * r / (1 - (1 + r) ** -N),
+      ROI: inv > 0 ? tot / inv : null, TIRprimaDebito: irr(prima), LLCR: null, DSCRmin: null };
+    if (d && d.importo > 0) {
+      let s = 0, m = Infinity;
+      for (let n = 1; n <= d.anni; n++) { s += prima[n] / (1 + d.tasso) ** n; m = Math.min(m, prima[n] / d.rata); }
+      o.LLCR = s / d.importo; o.DSCRmin = m;
+    }
+    return o;
   }
   // primo anno dopo il quale il cumulato resta >= 0 (ultimo rientro, interpolato); «non rientra» se finisce negativo
   function rientro(cum) {
@@ -756,6 +821,12 @@
       TotFreddo: T.freddo, TotComb: T.F, TotOre: T.on, TotAvvii: T.avv, TotGasCHP: T.F / p.PCI, OreEq: T.Pel / mac.Pn, Pel_n: mac.Pn, Pth_n: mac.Pth, xmin: mac.xmin,
       ...car, ValoreTEE: car.CB * p.PrezzoTEE, ...eco, ...em, PBatt_scenari: eco.scenari.map((s) => s.PBatt), TIR_scenari: eco.scenari.map((s) => s.TIR), VAN_scenari: eco.scenari.map((s) => s.VAN) };
     out.CO2spec = CAR.co2Specifica(car.E_CHP, R.Hcar / 1000, car.F_CHP, p.CO2gas / p.PCI * 1000);
+    out.indicatori = eco.scenari[0].indicatori;
+    if (p._medieFasce && p._medieFasce.ore) {                             // prezzo medio delle ore in cui si immette davvero (informativo, €/MWh)
+      const stesso = p._medieFasce.anno === p.Anno, O = R.O || simulaOre(p, cal, L, mac, k.c, { dettaglio: true, opz }).O, s = [0, 0, 0], q = [0, 0, 0];
+      for (let h = 0; h < N_ORE; h++) if (cal.valido[h] && eNum(p.PrezzoZonaleOra[h])) { s[cal.fascia[h]] += O.imm[h] * p.PrezzoZonaleOra[h]; q[cal.fascia[h]] += O.imm[h]; }
+      out.prezzoImmesso = { medie: p._medieFasce, pesate: stesso ? s.map((x, j) => (q[j] > 0 ? x / q[j] : null)) : null };      // con anni diversi le ore non si corrispondono
+    }
     out.matrice = R.A;                              // 36 valori per grandezza: mese × 3 + fascia
     out.sensibilita = sensibilita(p, eco);
     if (dimensionamento) { out.dimensionamento = dimensiona(p, x); out.dimensionamento_modelli = p.DB ? dimensionaModelli(p, x) : []; }
@@ -917,7 +988,197 @@
     }
   }
 
-  const API = { N_ORE, MODI, CAUSE, OPZIONI, opzione, attive, prepara, pasqua, calendario, carichi, macchina, macchinaCon, etaEl, etaTh, xTermico, recupero, freddo, costanti, costoGas,
+  // ================================================================== 10. per la pagina: catalogo dei campi, avvisi, giudizio
+  // Le sole tre correzioni prudenti: ognuna ha il suo interruttore tra i campi. **Accese o spente in partenza lo dice solo il
+  // «predefinito» di quel campo in campi.json.** Il confronto «di targa / prudente» si calcola sempre, comunque siano messi.
+  const PRUDENZA = [
+    { id: "X5", campo: "UsaRendReali", titolo: "Rendimenti reali più bassi di quelli di targa" },
+    { id: "R2", campo: "UsaMonostadio", titolo: "Intercooler a singolo stadio" },
+    { id: "X4", campo: "UsaCaldaieCHP", titolo: "Caldaie meno efficienti con il cogeneratore acceso" },
+  ];
+  // controlli e analisi che non peggiorano il risultato: sempre attivi
+  const SEMPRE = ["D1", "D2", "D3", "D4", "D6", "D8", "D11", "C2", "C3", "E3", "L7"];
+  // quali opzioni accendono i valori scritti: conta il valore, non un interruttore in più
+  function opzioniDaCampi(v) {
+    const q = Object.fromEntries(SEMPRE.map((k) => [k, { attiva: true }])), si = (k, x = {}) => { q[k] = { attiva: true, ...x }; };
+    if (v.UsaRendReali === "Sì") si("X5", { FattoreEl: num(v.FattRealeEl, 0.95), FattoreTh: num(v.FattRealeTh, 0.95) });
+    if (v.UsaMonostadio === "Sì") si("R2", { Splittato: "no", QuotaIntercooler: num(v.QuotaIntercooler, 0.08), TMaxSenzaSplit: 60, Mandata: num(v.TempMandata, 80), Ritorno: 60 });
+    if (v.UsaCaldaieCHP === "Sì") si("X4", { EtaCaldaieOn: num(v.EtaCaldaieCHP, 0.92) });
+    if (eNum(v.LimImmissione)) si("C1", { CostoConnessione: 0 });
+    if (v.PrezzoCO2 > 0) si("C8", { Base: "differenza", GiaNelGas: "No" });
+    if (v.FinQuota > 0) si("C13");
+    if (v.NumUnita > 1) si("D14", { SpazioM2: num(v.SpazioTecnico) });
+    if (eNum(v.EtaElSistema)) si("D12");
+    if (v.CapAcc > 0 && v.StrategiaAcc === "carica in F1") si("R5", { CostoKWh: 0 });
+    si("E1", eNum(v.CostoOfficina) ? { Dogane: 0, Verifiche: 0, PraticaCAR: 0 } : {});
+    if (v.OreFatte > 0 && v.Mod) si("E4", { OreLimite: v.VitaOre, OreDopoRevisione: num(v.Mod.orerev), CostoRevisione: num(v.RevPerc) * (v.MetodoInvest === "importo a mano" && eNum(v.InvestOverride) ? v.InvestOverride : num(v.Mod.eurkwe) * v.Mod.kWe * num(v.Scala, 1)), AnniTEEresidui: num(v.AnniTEEres) });
+    if (v.PotAss > 0) si("T3", { CaricoMinimo: num(v.CaricoMinAss, 0.3), FattoreSottoMinimo: 0.9 });
+    return q;
+  }
+  const unaCol = (v) => v.map((x) => (Array.isArray(x) ? x[0] : x));
+  const ELENCHI = { co2_rete: "ElencoCO2", perd_ue: "ElencoTensioni", corr_clima: "ZoneClima", regimi: "ElencoRegimi" };
+  // €/kWe, €/MWh e ore di revisione delle taglie generiche (indicative), lineari nel logaritmo della potenza
+  function costoGenerico(kWe, DB) {
+    const g = Object.values(DB).filter((m) => m.eurkwe > 0 && m.generico !== false).sort((a, b) => a.kWe - b.kWe);
+    if (!g.length) return null;
+    const u = (k) => { if (kWe <= g[0].kWe) return g[0][k]; for (let i = 1; i < g.length; i++) if (kWe <= g[i].kWe) return g[i - 1][k] + (g[i][k] - g[i - 1][k]) * Math.log(kWe / g[i - 1].kWe) / Math.log(g[i].kWe / g[i - 1].kWe); return g[g.length - 1][k]; };
+    return { eurkwe: u("eurkwe"), manut: u("manut"), orerev: u("orerev") };
+  }
+  // da campi.json, valori cambiati e serie agli ingressi del motore. modelli: { nome: { kWe, el, th, xmin, … } } del database.
+  // Un modello del database non ha costi: investimento e manutenzione vanno scritti a mano (costoGenerico dà un'indicazione).
+  function daCatalogo(cat, valori = {}, serie = {}, { modelli = {} } = {}) {
+    const p = {}, val = (id, pre) => (valori[id] !== undefined && valori[id] !== null && valori[id] !== "" ? valori[id] : pre);
+    for (const c of cat.campi) { const x = val(c.id, c.predefinito); if (x !== null && x !== undefined) p[c.id] = x; }
+    let DB = {};
+    for (const t of cat.tabelle) {
+      if (t.id === "modelli") {
+        const g = t.righe_predefinite || [];
+        DB = Object.fromEntries(g.map((r) => [r[0], { kWe: r[1], el: r.slice(2, 5), th: r.slice(5, 8), xmin: r[8], eurkwe: r[9], manut: r[10], orerev: r[11], generico: true }]));
+        continue;
+      }
+      if (ELENCHI[t.id]) p[ELENCHI[t.id]] = t.righe;
+      for (const c of t.colonne) { const x = val(c.id, c.predefinito); if (x !== null && x !== undefined) p[c.id] = x; }
+    }
+    for (const [n, m] of Object.entries(modelli)) DB[n] = { ...m, generico: false };
+    p.DB = DB;
+    if (valori.AnnoPrezzi) p.AnnoPrezzi = valori.AnnoPrezzi;                          // anno del file dei prezzi, se diverso da quello dei consumi
+    if (valori.CostiStimati) p.CostiStimati = valori.CostiStimati;                    // investimento indicativo: accende un avviso
+    for (const [k, v] of Object.entries(serie)) if (v) p[k] = v;
+    // le tabelle di una riga (prezzi per fascia) diventano elenchi
+    for (const k of ["PrezzoAcqF", "PrezzoCesF"]) if (p[k] && Array.isArray(p[k][0])) p[k] = p[k][0];
+    for (const k of ["PrezzoAcqMese", "PrezzoCesMese"]) if (p[k] && !p[k].flat().some(eNum)) delete p[k];
+    if (p.GasFattM && !unaCol(p.GasFattM).some(eNum)) delete p.GasFattM;
+    if (p.ElFattMF && !p.ElFattMF.flat().some(eNum)) delete p.ElFattMF;
+    const m = DB[p.ModelloScelto];
+    if (m) {
+      p.Mod = m;
+      if (!(m.eurkwe > 0)) {
+        const g = costoGenerico(m.kWe, DB);
+        p.Mod = { ...m, eurkwe: 0, manut: num(m.manut), orerev: m.orerev || (g ? g.orerev : 40000) };
+      }
+    }
+    return p;
+  }
+  // modelli.json → { nome: { kWe, el, th, xmin, orerev, marca, … } }
+  const modelliDa = (json) => Object.fromEntries(((json && json.modelli) || []).map((m) => [m.nome, { kWe: m.kWe, el: [m.el50, m.el75, m.el100], th: [m.th50, m.th75, m.th100], xmin: m.min, orerev: m.orerev, eurkwe: null, manut: null,
+    marca: m.marca, tecnologia: m.tecnologia, stimato: m.stimato || [], condensazione: !!m.condensazione, fonte: m.fonte }]));
+  // dati che mancano per calcolare, in parole: [{ campo, testo }]; oltre a quelli di prepara() l'investimento e la manutenzione
+  function mancaCosti(p) {
+    const out = [];
+    if (p.MetodoInvest === "importo a mano" ? !eNum(p.InvestOverride) : p.Mod && !(p.Mod.eurkwe > 0)) out.push("InvestOverride");
+    if (p.Mod && !(p.Mod.manut > 0) && !eNum(p.ManutOverride)) out.push("ManutOverride");
+    return out;
+  }
+
+  // ---- avvisi a semaforo, con che cosa vuol dire e che cosa fare
+  const n0 = (x, d = 0) => { const s = Math.abs(x).toFixed(d).split("."); s[0] = s[0].replace(/\B(?=(\d{3})+$)/g, "."); return (x < 0 && +Math.abs(x).toFixed(d) !== 0 ? "−" : "") + s.join(","); };
+  const pc = (x, d = 0) => `${n0(100 * x, d)} %`;
+  const FUORI_ER = "Emilia-Romagna";
+  function semafori(p, out) {
+    const a = [], di = (codice, livello, titolo, testo, campo = null) => a.push({ codice, livello, titolo, testo, campo }), av = (k) => out.avvisi.find((x) => x.codice === k);
+    const kWe = out.Pel_n, h = av("D1"), d2 = av("D2"), d2e = av("D2e"), d3 = av("D3"), d4 = av("D4"), d8 = av("D8"), d11 = av("D11"), casa = p.CatTermico === "abitazione" || p.CatElettrico === "abitazione";
+    di("D1", h.livello, "Ore di lavoro equivalenti", `${n0(h.valore)} ore l'anno a piena potenza. ${h.livello === "rosso" ? "Sono poche: la macchina lavora troppo poco per ripagarsi, prova una taglia più piccola." : h.livello === "giallo" ? "È un valore intermedio, tipico di chi usa il calore solo per il riscaldamento." : "È un valore buono."} Consumo di gas: ${n0(h.gasPerKWe)} Sm³ per kW elettrico.`);
+    di("CAR", out.CAR === "Sì" ? "verde" : "rosso", "Cogenerazione ad alto rendimento (CAR)", `Risparmio di energia primaria (PES) ${pc(out.PES, 1)}, soglia ${out.SogliaPES > 0 ? pc(out.SogliaPES) : "maggiore di zero"}; rendimento globale ${pc(out.EtaGlob, 1)}. ${out.CAR === "Sì" ? "La verifica è superata." : "La verifica non è superata: niente certificati bianchi e niente altri vantaggi della CAR. Conta soprattutto il calore usato davvero."}`);
+    if (out.EtaGlob < p.SogliaRendGlob) di("GLOB", "giallo", "Rendimento globale", `È ${pc(out.EtaGlob, 1)}, sotto il ${pc(p.SogliaRendGlob)}: solo una parte dell'elettricità (${n0(out.E_CHP)} MWh) conta come cogenerata.`);
+    di("D11", d11.livello, "Calore buttato via", `Si dissipa il ${pc(d11.valore, 1)} del calore prodotto. ${d11.livello === "verde" ? "È poco." : "È molto: riduci la taglia, segui il calore in estate o aggiungi un accumulo."}`);
+    di("D2", d2.livello, "Mesi di lavoro", `Il cogeneratore è acceso per più di metà delle ore in ${n0(d2.valore)} mesi su 12${d2.livello === "verde" ? "." : `: ne servirebbero almeno ${n0(num(p.MesiMinimi, 9))}.`}`);
+    di("D2e", d2e.livello, "Calore usato d'estate", `Da giugno a settembre il calore è utile nel ${pc(d2e.valore)} delle ore.${d2e.livello === "verde" ? "" : " Senza calore estivo la macchina resta ferma o lo butta via."}`);
+    di("D3", d3.livello, "Carico di calore di base", `D'estate il carico supera ${n0(d3.valore)} kW per il 90 % delle ore; il cogeneratore ne dà ${n0(out.Pth_n)}.${d3.livello === "verde" ? "" : " La taglia è grande rispetto al calore che serve sempre."}`);
+    di("D4", d4.livello, "Taglia e carico elettrico", `Il carico elettrico supera ${n0(d4.caricoBase)} kW per il 70 % delle ore, la macchina è da ${n0(kWe)} kW; va in rete il ${pc(d4.quotaImmessa)} dell'energia prodotta.${d4.livello === "verde" ? "" : " Meglio una taglia più vicina al carico di base."}`);
+    di("D8", d8.livello, "Calore utile per kW elettrico", `${n0(d8.valore, 1)} MWh l'anno per ogni kW (di solito da ${n0(num(p.IndiceTermMin, 4))} a ${n0(num(p.IndiceTermMax, 20))}).`);
+    const pb = out.InvSuRisp, max = num(p.RitornoMax, 8);
+    di("C7", !eNum(pb) || pb > max ? "rosso" : pb > max / 2 ? "giallo" : "verde", "Tempo di ritorno", eNum(pb) ? `L'investimento si ripaga in ${n0(pb, 1)} anni; la soglia di prudenza è ${n0(max)}, i casi buoni stanno tra 3 e 5.` : "L'investimento non si ripaga: il risparmio annuo è negativo o nullo.");
+    if (casa || kWe < 50) di("D5", "giallo", "Impianto piccolo o residenziale", `${casa ? "Nelle abitazioni l'elettricità usata in comune è poca. " : ""}${kWe < 50 ? "Sotto 50 kW i costi fissi pesano molto. " : ""}Controlla che la curva elettrica sia quella del solo contatore a cui si collega la macchina.`);
+    if (p.SoloRiscaldamento === "Sì" && ["A", "B", "C"].includes(p.ZonaDPR412)) di("D7", "giallo", "Zona calda e solo riscaldamento", `In zona ${p.ZonaDPR412} il riscaldamento dura pochi mesi: senza acqua calda, processo o assorbitore le ore non bastano quasi mai.`, "SoloRiscaldamento");
+    const eta = p.Mod.el[2] + p.Mod.th[2];
+    if (eta > 0.95) di("D15", eta > 1.05 ? "rosso" : "giallo", "Rendimenti di targa", `Elettrico più termico fa ${pc(eta, 1)}: è possibile solo con la condensazione dei fumi. Controlla che siano riferiti al potere calorifico inferiore (PCI).`);
+    const med = (M) => { let s = 0, e = 0; for (let i = 0; i < 36; i++) { const x = M[Math.floor(i / 3)][i % 3], w = out.matrice.Pel[i]; s += x * w; e += w; } return e ? s / e : 0; }, imm = med(p.PrezzoCesMF), acq = med(p.PrezzoAcqMF);
+    for (const x of out.avvisi.filter((y) => y.codice === "X1")) di("X1", "giallo", "Prezzo dell'energia immessa", x.testo, "PrezzoCesF");
+    if (acq > 0 && imm > 0.5 * acq) di("X1b", d4.quotaImmessa > num(p.QuotaImmMax, 0.3) ? "rosso" : "giallo", "Prezzo dell'energia immessa", `È il ${pc(imm / acq)} del prezzo di acquisto: di solito è molto più basso, perché non comprende rete e oneri. Controllalo.`, "PrezzoCesF");
+    if (!eNum(p.PrezzoTEE) || p.PrezzoTEE === 0) di("C5", "info", "Certificati bianchi", "Il loro valore non è compilato: si contano ma valgono 0 €.", "PrezzoTEE");
+    if (p.QuotaDetrazione > 0 && p.PrezzoTEE > 0 && out.CB > 0) di("C11", "rosso", "Detrazione e certificati bianchi insieme", "Di regola non si sommano: metti a zero uno dei due, altrimenti il guadagno è gonfiato.", "QuotaDetrazione");
+    const c = av("CALDAIE"); if (c) di("CALDAIE", "rosso", "Potenza delle caldaie", `All'integrazione servono fino a ${n0(c.valore)} kW, più della potenza delle caldaie esistenti.`, "PotCaldaie");
+    if (p.CHPesistente === "Sì") di("ESISTE", "giallo", "C'è già un cogeneratore", "La curva elettrica è l'energia presa dalla rete: il consumo vero dell'edificio può essere più alto. Anche il gas può comprendere quello del cogeneratore di oggi. La curva resta com'è: leggi i risultati con prudenza.", "CHPesistente");
+    if (p.PotAss > 0) {
+      if (p.EERfrigo >= 6) di("X2", "giallo", "Frigorifero sostituito molto efficiente", `Con un EER di ${n0(p.EERfrigo, 1)} il freddo dell'assorbitore fa risparmiare poca elettricità.`, "EERfrigo");
+      if (p.PotAss < 100) di("T6", "giallo", "Assorbitore piccolo", "Sotto 100 kW frigoriferi un assorbitore è raramente conveniente e chiede una conduzione esperta.", "PotAss");
+    }
+    const e1 = av("E1"); if (e1) di("E1", "giallo", "Costi non compilati", `Valgono 0 € ${[!eNum(p.CostoOfficina) && "gli adempimenti annui (officina elettrica, dichiarazioni, pratica CAR)", !eNum(p.InvMisuratori) && "i misuratori"].filter(Boolean).join(" e ")}. Chiedili a chi fornisce la macchina.`, eNum(p.CostoOfficina) ? "InvMisuratori" : "CostoOfficina");
+    if (!(p.ManutFissa > 0)) di("X3", kWe < 50 ? "giallo" : "info", "Manutenzione fissa", `È a zero.${kWe < 50 ? " Per le macchine piccole di solito supera 1.000 € l'anno." : " Se il contratto ha un canone, scrivilo."}`, "ManutFissa");
+    if (p.CostiStimati === "Sì") di("COSTI", "giallo", "Costi stimati", "Per questo modello non abbiamo il prezzo: investimento, manutenzione e revisioni sono quelli indicativi di una macchina generica della stessa taglia. Sostituiscili con un preventivo.", "InvestOverride");
+    if (out.CO2spec > num(p.LimiteCO2CAR, 270)) di("CO2", "info", "Emissioni per kWh utile", `${n0(out.CO2spec)} g per kWh di elettricità e calore, sopra i ${n0(num(p.LimiteCO2CAR, 270))} g della direttiva (UE) 2023/1791 per le unità nuove. È un'indicazione: non entra nella verifica CAR.`);
+    if (kWe >= 1000 && kWe < 1100 || kWe >= 950 && kWe < 1000) di("SOGLIA", "info", "Vicino a 1 MW", "Da 1 MW in su la soglia del PES sale dal valore positivo al 10 %.");
+    di("E8", "info", "Caldaie", "Il cogeneratore non sostituisce le caldaie: servono per i picchi e quando la macchina è ferma.");
+    if (p.Regione && p.Regione !== FUORI_ER) di("L1", "info", "Obblighi di fonti rinnovabili", "Un cogeneratore a gas naturale non è una fonte rinnovabile: se fai una nuova costruzione o una ristrutturazione importante, l'obbligo va coperto con altri impianti.");
+    if (p.Regione === FUORI_ER) di("L1", "info", "Obblighi di fonti rinnovabili", "L'Emilia-Romagna ammette la cogenerazione come alternativa a certe condizioni: controllale sulla delibera regionale in vigore.");
+    return a;
+  }
+  // giudizio con regole dichiarate; motivi e ciò che lo cambierebbe
+  function giudizio(p, out, av = out.semafori) {
+    const rossi = av.filter((x) => x.livello === "rosso"), pb = out.InvSuRisp, max = num(p.RitornoMax, 8), vp = out.prudente ? out.prudente.VAN : null, motivi = [], cambia = [];
+    const buono = out.VAN > 0 && eNum(pb);
+    motivi.push(out.Risparmio > 0 ? `Fa risparmiare ${n0(out.Risparmio)} € l'anno.` : `Costa ${n0(-out.Risparmio)} € l'anno in più di oggi.`);
+    motivi.push(`In ${n0(p.Durata)} anni il valore attuale netto è ${n0(out.VAN)} €.`);
+    if (eNum(pb)) motivi.push(`Si ripaga in ${n0(pb, 1)} anni, ${pb <= max ? "entro" : "oltre"} la soglia di ${n0(max)}.`);
+    if (buono && vp !== null && vp <= 0) motivi.push("Con le tre correzioni prudenti il guadagno sparisce.");
+    if (buono && out.VAN_scenari[1] <= 0) motivi.push("Nello scenario prudente il guadagno sparisce.");
+    for (const x of rossi) if (x.codice !== "C7") motivi.push(`${x.titolo}: ${x.testo}`);
+    const s = out.sensibilita;
+    if (eNum(s.gasCHPpareggio) && s.gasCHPpareggio > 0) cambia.push(`Il risparmio si annulla se il gas del cogeneratore costa ${n0(s.gasCHPpareggio, 3)} €/Sm³ (ora ${n0(p.PGchp, 3)}).`);
+    if (eNum(s.variazioneElPareggio)) cambia.push(s.variazioneElPareggio > -1 ? `Il risparmio si annulla se l'elettricità ${s.variazioneElPareggio < 0 ? "cala" : "sale"} del ${pc(Math.abs(s.variazioneElPareggio))}.` : "Il risparmio resta positivo a qualsiasi prezzo dell'elettricità, perché viene dal gas.");
+    if (out.forbice) cambia.push(`Con l'elettricità a ${pc(out.forbice.VarEl)} e il gas a +${pc(out.forbice.VarGas)} il risparmio diventa ${n0(out.forbice.funzionamentoFisso.risparmio)} € l'anno.`);
+    const classe = !buono ? "non conviene" : rossi.length || (vp !== null && vp <= 0) || out.VAN_scenari[1] <= 0 || pb > max ? "da approfondire" : "conviene";
+    return { classe, motivi, cambia };
+  }
+  // stesso caso con le tre correzioni accese (o solo alcune) e con tutte spente
+  const conCorrezioni = (ing, accese) => { const v = { ...ing }; delete v.opz; for (const c of PRUDENZA) v[c.campo] = accese === true || (accese || []).includes(c.id) ? "Sì" : "No"; return v; };
+  const RIASSUNTO = ["OreEq", "TotEel", "TotUtile", "TotDissip", "PES", "CAR", "EtaGlob", "CB", "Risparmio", "InvTot", "VAN", "TIR", "InvSuRisp"];
+  function rapido(ing, norme) {
+    const o = opzioniDaCampi(ing); for (const k of ["C2", "C3", "E3", "L7"]) delete o[k];
+    const r = esegui({ ...ing, opz: o }, { norme, dimensionamento: false });
+    return { ...Object.fromEntries(RIASSUNTO.map((k) => [k, r[k]])), CO2termo: r.CO2perFattore[TERMO] };
+  }
+  const TERMO = "Produzione termoelettrica";
+
+  // ---- dati dei grafici: curve di durata, mesi, settimane tipo (168 ore dal lunedì), diagnosi
+  const STAGIONI = { inverno: [11, 0, 1], "primavera e autunno": [2, 3, 4, 8, 9, 10], estate: [5, 6, 7] };
+  function vista(out) {
+    const cal = out.calendario, L = out.carichi, O = out.ore, A = out.matrice, mesi = (v) => Array.from({ length: 12 }, (_, m) => (v[m * 3] + v[m * 3 + 1] + v[m * 3 + 2]) / 1000);
+    const g0 = (new Date(Date.UTC(cal.anno, 0, 1)).getUTCDay() + 6) % 7, settimane = {};
+    for (const [nome, qm] of Object.entries(STAGIONI)) {
+      const n = zeri(168), v = { el: L.el, Pel: O.Pel, th: L.th, utile: O.utile, diss: O.diss }, s = Object.fromEntries(Object.keys(v).map((k) => [k, zeri(168)]));
+      for (let k = 0; k < N_ORE; k++) if (cal.valido[k] && qm.includes(cal.mese[k])) { const i = ((Math.floor(k / 24) + g0) % 7) * 24 + k % 24; n[i]++; for (const q in v) s[q][i] += v[q][k]; }
+      settimane[nome] = Object.fromEntries(Object.entries(s).map(([k, x]) => [k, Array.from(x, (y, i) => (n[i] ? y / n[i] : 0))]));
+    }
+    return { durataEl: durata(cal, L.el), durataTh: durata(cal, L.th), settimane, mesi: Object.fromEntries(["el", "th", "auto", "imm", "prel", "Pel", "utile", "diss", "caldaie", "F"].map((k) => [k, mesi(A[k])])),
+      ore: Array.from({ length: 12 }, (_, m) => A.on[m * 3] + A.on[m * 3 + 1] + A.on[m * 3 + 2]), cause: out.cause.map((c) => ({ nome: c.nome, ore: c.ore, mesi: Array.from({ length: 12 }, (_, m) => c.mf[m * 3] + c.mf[m * 3 + 1] + c.mf[m * 3 + 2]) })) };
+  }
+  // tutto ciò che serve alla pagina per un caso; le ore restano in out.ore
+  function analizza(ing, norme = null) {
+    const p = prepara({ ...ing, opz: opzioniDaCampi(ing) }, norme), mc = mancaCosti(p);
+    if (mc.length) { const e = new Error(`Mancano questi dati: ${mc.join(", ")}`); e.mancanti = mc; throw e; }
+    const out = esegui(p, { dettaglio: true, dimensionamento: false });
+    out.CO2termo = out.CO2perFattore[TERMO];
+    out.targa = rapido(conCorrezioni(ing, false), norme); out.prudente = rapido(conCorrezioni(ing, true), norme);
+    out.prudente.voci = PRUDENZA.map((c) => ({ ...c, VAN: rapido(conCorrezioni(ing, [c.id]), norme).VAN - out.targa.VAN }));
+    out.semafori = semafori(p, out); out.giudizio = giudizio(p, out); out.vista = vista(out);
+    return { p, out };
+  }
+  // confronto tra modelli: tutti con lo stesso criterio di costo (taglia generica indicativa), così la differenza è della macchina
+  function confrontaModelli(p, nomi, x = contesto(p)) {
+    return nomi.map((n) => {
+      const m = p.DB[n], g = m.generico ? m : { ...m, ...costoGenerico(m.kWe, p.DB), orerev: m.orerev || costoGenerico(m.kWe, p.DB).orerev }, k = caso(p, { ...x, mod: g, scala: 1, invest: g.eurkwe * g.kWe, man: eNum(p.ManutOverride) ? p.ManutOverride : g.manut, accumulo: false, assorbitore: false, scenari: 1, tir: false });
+      return { modello: n, marca: m.marca || "", ...rigaTaglia(k, (e) => e.InvSuRisp) };
+    });
+  }
+  // righe del CSV orario: [titoli, …righe] in kWh dell'ora
+  function righeOre(out) {
+    const { calendario: c, carichi: L, ore: O } = out, col = ["Pel", "auto", "imm", "prel", "utile", "diss", "caldaie"], r = [["data", "ora", "fascia", "elettricità consumata kWh", "calore richiesto kWh", "elettricità prodotta kWh", "usata nell'edificio kWh", "immessa kWh", "prelevata kWh", "calore utile kWh", "calore dissipato kWh", "calore delle caldaie kWh", "che cosa limita"]];
+    for (let k = 0; k < N_ORE; k++) if (c.valido[k]) r.push([`${String(c.giornoMese[k]).padStart(2, "0")}/${String(c.mese[k] + 1).padStart(2, "0")}/${c.anno}`, k % 24, `F${c.fascia[k] + 1}`, L.el[k], L.th[k], ...col.map((q) => O[q][k]), CAUSE[O.causa[k]]]);
+    return r;
+  }
+
+  const API = { medieFasce, ivaDetraibile, festaDal2026, indicatori, PRUDENZA, SEMPRE, opzioniDaCampi, daCatalogo, costoGenerico, conCorrezioni, semafori, giudizio, vista, analizza, confrontaModelli, modelliDa, righeOre, MWH_SM3, N_ORE, MODI, CAUSE, OPZIONI, opzione, attive, prepara, pasqua, calendario, carichi, macchina, macchinaCon, etaEl, etaTh, xTermico, recupero, freddo, costanti, costoGas,
     simulaOre, conDisponibilita, economia, flussi, rientro, irr, emissioni, caso, contesto, dimensiona, dimensionaModelli, sensibilita, forbice, percentile, durata, esegui };
   radice.EUGENIO_CHP = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;

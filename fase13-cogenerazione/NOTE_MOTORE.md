@@ -1,4 +1,4 @@
-# Motore di calcolo del cogeneratore – note (25/12/2026)
+# Motore di calcolo del cogeneratore e pagina «Calcolo CHP in autoconsumo» – note (30/12/2026)
 
 Moduli senza pagina, usabili nel browser, in un worker e con Node. Ordine degli script: `car_calcolo.js`, `chp_calcolo.js`, `chp_consumi.js` (in `fase5-sito/sito/`). Nessuna libreria, nessuna rotta del server, nessun dato di mercato.
 
@@ -55,8 +55,29 @@ Per rifare gli attesi: eseguire `simula.esegui` sostituendo `leggi_parametri` co
 ## Tempi (Node 22, 2 core, mediana)
 Un caso 3-4 ms · 10 taglie + 10 modelli 42-44 ms · 10 taglie × 4 assorbitori 0,11-0,22 s · C2 con pareggio rifatto 0,19-0,31 s · 302 modelli 0,6 s (due misure, la seconda con la macchina occupata). Un telefono può essere alcune volte più lento (non misurato).
 
+## Pagina «Calcolo CHP in autoconsumo» (30/12/2026)
+| File (in `fase5-sito/sito/`) | Contenuto |
+|---|---|
+| `chp-autoconsumo.html`, `chp_autoconsumo.js/.css` | quattro schede: luogo e consumi, valori, risultati, sintesi e download; usa anche `fv_autoconsumo.css`, `fv_grafici.js`, `schede.js` |
+| `chp_worker.js` | `EUGENIO_CHP.analizza`, 10 taglie e modelli fuori dalla pagina; senza Web Worker lo stesso codice gira a pezzi nella pagina |
+| `chp_word.js` | scheda in Word, stesso documento di `documenti_locali.js` |
+| `dati/chp/parametri_chp.json` | copia senza note di lavoro: `python3 fase13-cogenerazione/pubblica_parametri.py` (`--controlla` nelle prove) |
+
+- **Valori**: tabella, limiti e predefiniti vengono solo da `dati/chp/campi.json`. `daCatalogo` li porta al motore, `opzioniDaCampi` accende le opzioni guardando i valori scritti.
+- **Correzioni prudenti**: solo tre (`PRUDENZA`: rendimenti reali, intercooler a singolo stadio, caldaie con il cogeneratore acceso). Accese o spente in partenza lo dice il **predefinito di `UsaRendReali`, `UsaMonostadio`, `UsaCaldaieCHP` in `campi.json`**: è l'unico punto. Il riquadro «di targa / prudente» confronta sempre tutte spente e tutte accese. R1, R3, R4, R6, T1, T2 restano nel motore, spente e non mostrate.
+- **Prezzi dell'utente**: `medieFasce` fa la media aritmetica per fascia (€/MWh); `prepara` la usa se `OriginePrezzoImm` lo chiede, tolto `CostoVendita`. Le fasce sono quelle dell'anno dei prezzi (`AnnoPrezzi`), se diverso da quello dei consumi; in quel caso nell'Excel, che ha un calendario solo, la pagina scrive i tre valori a mano. Una fascia senza dati tiene il valore a mano; i prezzi mensili a mano prevalgono. Gas: media dei giorni × `PCSgas` (0,0107 MWh/Sm³) + `GasSpread`. `prezzoImmesso.pesate` è la media pesata sull'energia immessa, solo informativa.
+- **Costi in più** (`InvConnessione`, `InvPratiche`, `InvMisuratori`, `CostoRiserva`, `CostoOfficina`, `CostoPresidio`) e **detrazione** (10 rate, massimo 100.000 €; si ferma con la macchina): come nel foglio. CO₂ a pagamento sulla differenza di gas.
+- **Indicatori** (`out.indicatori`): MIRR, IndiceProfitto, BeneficiCosti, RenditaAnnua, ROI, TIRprimaDebito, LLCR come FORMULE.md E6; in più DSCRmin.
+- **CO₂**: `CO2termo`, sempre rispetto a «Produzione termoelettrica».
+- **Avvisi** (`semafori`) e **giudizio** (`giudizio`): regole nel motore e scritte nella pagina. «Conviene» = VAN positivo nello scenario base, in quello prudente e con le tre correzioni, rientro entro la soglia, nessun avviso rosso.
+- **Modelli senza costi**: investimento e manutenzione mancano finché non si scrivono; «Usa costi indicativi» li prende dalle macchine generiche e accende un avviso. Il confronto fra modelli usa per tutti i costi generici per taglia.
+- **Curva**: le ore mancanti si ricostruiscono con la bolletta, se c'è, altrimenti alla potenza media del mese e della fascia (`completaMesi`). Da Excel e ODS (`curve_locali.js`) manca il 29 febbraio.
+- **Privacy**: al server va solo il codice del comune, per i gradi giorno. Il collegamento non ha consumi, bollette, nome dello studio né i dati dell'esempio. `sessionStorage["eugenio-chp"]` ha i consumi mensili ma non le curve; i prezzi ricavati dai file passano come valori.
+- **Parità con l'Excel**: `test_chp_autoconsumo_browser.py` scarica il foglio, lo ricalcola con LibreOffice e confronta 20 grandezze, gli indicatori e i VAN di targa e prudente (1e-6) su due casi: esempio, e modello dell'elenco con correzioni, prestito, limite d'immissione e prezzi caricati. In più, a mano, un caso con tutte le voci di costo, CO₂, detrazione e accumulo: 83 grandezze con nome su 83.
+
+Prove: `python3 -m pytest fase5-sito/tests/test_chp_pagina.py fase5-sito/tests/test_chp_calcolo.py fase5-sito/tests/test_chp_consumi.py fase5-sito/tests/test_chp_autoconsumo_browser.py`
+
 ## Questioni aperte
-1. PCI e CO₂ del gas: 9,849 kWh/Sm³ e 2,004 kg/Sm³ (foglio v5) o 9,525 e 2,026 (ISPRA, pagina Emissioni, `campi.json`). Sono due coppie da non mescolare.
-2. IVA sul gas del cogeneratore (10 o 22 %) e accisa per gli ospedali: stato «da verificare».
-3. C8: base `chp` o `differenza`.
-4. Perdite di rete per i certificati (DM 2011 o Reg. UE) e K medio pesato: «da verificare».
+1. Decise: PCI 9,525 kWh/Sm³ e CO₂ 2,026 kg/Sm³; IVA mista 10/22 %, accisa per usi non domestici; CO₂ a pagamento sulla differenza di gas.
+2. Accisa e IVA ridotta per un ente pubblico: «da verificare» per il singolo caso (la norma parla di imprese).
+3. Perdite di rete per i certificati (DM 2011 o Reg. UE) e K medio pesato: «da verificare».

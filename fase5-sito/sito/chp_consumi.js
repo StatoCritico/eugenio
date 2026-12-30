@@ -12,6 +12,8 @@
 //       largo       data_ora;<pod1>;<pod2>…              una colonna per prelievo
 //  leggiGas(testo, { anno, decimalePunto, kWhPerSmc })
 //     → { tipo: "giornaliero" | "mensile", giorni: Array(366) o null, mesi: Array(12), anno, copertura, avvisi }
+//  completaMesi(ore, anno, { festaExtra, bollette })  consumi per mese e fascia, con i buchi riempiti alla potenza media
+//  da8760(letto)   dal risultato di EUGENIO_CURVE.leggi (Excel, ODS) alle 8.784 ore di questo modulo
 //  leggiMesiFasce(testo, { decimalePunto })  12 mesi × F1/F2/F3 → { mesiFasce, mesiPresenti, gas (se c'è), avvisi }
 //
 // Regole dichiarate:
@@ -360,7 +362,29 @@
     return { mesiFasce, mesiPresenti: 12 - v.length, completo: !v.length, gas: iG >= 0 ? gas : null, anno: anni.size === 1 ? [...anni][0] : null, avvisi };
   }
 
-  const API = { leggiElettrico, leggiGas, leggiMesiFasce, perMesiFasce, dataOra, cambio, oreAnno, giornoAnno, meseDa };
+  // Consumi per mese e fascia anche dove la curva ha buchi: il misurato più le ore mancanti alla potenza media dello stesso mese e
+  // fascia (se il mese manca, della stessa fascia nell'anno). Dove c'è la bolletta vale la bolletta.
+  function completaMesi(ore, anno, { festaExtra = null, bollette = null } = {}) {
+    const c = CHP().calendario(anno, festaExtra), s = new Float64Array(36), n = new Uint16Array(36), manca = new Uint16Array(36), A = [0, 0, 0], N = [0, 0, 0];
+    for (let k = 0; k < ORE; k++) if (c.valido[k]) { const i = c.mese[k] * 3 + c.fascia[k]; if (eNum(ore[k])) { s[i] += ore[k]; n[i]++; A[c.fascia[k]] += ore[k]; N[c.fascia[k]]++; } else manca[i]++; }
+    return Array.from({ length: 12 }, (_, m) => [0, 1, 2].map((f) => {
+      const i = m * 3 + f, b = bollette && bollette[m] && bollette[m][f];
+      return eNum(b) ? b : s[i] + manca[i] * (n[i] ? s[i] / n[i] : N[f] ? A[f] / N[f] : 0);
+    }));
+  }
+  // curva letta da curve_locali.js (xlsx, ods: 8.760 ore senza il 29 febbraio) → 8.784 ore di quell'anno; il 29 febbraio resta mancante
+  function da8760(x) {
+    const ore = new Array(ORE).fill(null), bis = bisestile(x.anno);
+    for (let h = 0; h < 8760; h++) ore[bis && h >= 59 * 24 ? h + 24 : h] = eNum(x.ore[h]) ? x.ore[h] : null;
+    const mar = cambio(x.anno, 3) * 24 + 2, ott = cambio(x.anno, 10) * 24 + 2;
+    if (!ore[mar] && eNum(ore[mar - 1]) && eNum(ore[mar + 1])) ore[mar] = (ore[mar - 1] + ore[mar + 1]) / 2;
+    if (eNum(ore[ott]) && eNum(ore[ott - 1]) && eNum(ore[ott + 1]) && ore[ott] > 1.5 * (ore[ott - 1] + ore[ott + 1]) / 2) ore[ott] /= 2;
+    let n = 0, tot = 0; for (const v of ore) if (v !== null) { n++; tot += v; }
+    return { ore, anno: x.anno, anni: x.anni, formato: x.formato, unita: "kWh", unitaDubbia: false, passoMinuti: x.passoMinuti, copertura: n / oreAnno(x.anno), oreMancanti: oreAnno(x.anno) - n, totale: tot, energiaFile: x.kwh,
+      pod: null, elencoPod: [], mesiFasce: perMesiFasce(ore, x.anno), avvisi: [...x.avvisi, ...(bis ? ["Il 29 febbraio non è letto da Excel e ODS: lo ricostruisce il calcolo."] : [])] };
+  }
+
+  const API = { completaMesi, da8760, leggiElettrico, leggiGas, leggiMesiFasce, perMesiFasce, dataOra, cambio, oreAnno, giornoAnno, meseDa };
   radice.EUGENIO_CHP_CONSUMI = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof self !== "undefined" ? self : globalThis);

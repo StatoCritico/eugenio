@@ -33,12 +33,14 @@ PAGINE = {
     "aria-trasformazioni.html": "a", "aria-ore.html": "a", "aria-latenti.html": "a", "aria-freecooling.html": "a",
     "cog-emissioni.html": "a", "fv-certificazioni.html": "a", "edificio-clima.html": "a", "anni-tipo.html": "a",
     "indici-prezzi.html": "b", "previsioni.html": "b",
+    # (30/12/2026) prove nel browser in test_cog_pagine_browser.py
+    **{f"cog-{n}.html": "b" for n in ("spark-spread", "simulazione", "confronto", "rischio", "car")},
     "fv-cabine.html": "b", "edificio-cer.html": "b",
     **{f"{n}.html": "b" for n in ("modelli3d", "edificio-geometria", "edificio-consumi", "edificio-obblighi", "fv-dlgs199",
                                   "fv-irradiazione", "fv-ombre", "fv-producibilita", "fv-autoconsumo")},
 }
 TESTO = ["faq.html", "metodo.html", "licenza.html", "privacy.html", "sitografia.html", "mirror.html", "novita.html",
-         "contatti.html", "esempi.html", "contributi.html", "fv-leed.html", "cog-car.html", "lidar.html"]
+         "contatti.html", "esempi.html", "contributi.html", "fv-leed.html", "lidar.html"]
 
 
 def test_modulo_nelle_pagine_giuste():
@@ -536,19 +538,18 @@ def test_cog_emissioni(browser, base):
     pg.fill("#ore", "4200")
     anno = pg.eval_on_selector("#anno-fattori", "s => s.options[s.options.length - 1].value")
     pg.select_option("#anno-fattori", anno)
-    pg.select_option("#fattore-rete", "termoelettrica_lorda")
     pg.fill("#eta-caldaia", "85")
     pg.click("#calcola-emissioni")
     risultato = pg.inner_text("#messaggio-emissioni")
     link = _collegamento(pg)
-    for parte in ("modo=taglia", "potenza=350", "ore=4200", f"anno={anno}", "rete=termoelettrica_lorda", "eta_caldaia=85", "calcolato=1"):
+    for parte in ("modo=taglia", "potenza=350", "ore=4200", f"anno={anno}", "eta_caldaia=85", "calcolato=1"):
         assert parte in link, parte
     _foto(pg, "cog_emissioni_1400.png")
     ctx.close()
     ctx, pg, errori2 = _apri(browser, link)
     assert pg.is_checked("input[name='modo-cog'][value='taglia']") and pg.is_visible("#campi-taglia")
     assert pg.input_value("#potenza") == "350" and pg.input_value("#ore") == "4200" and pg.input_value("#anno-fattori") == anno
-    assert pg.input_value("#fattore-rete") == "termoelettrica_lorda" and pg.input_value("#eta-caldaia") == "85"
+    assert pg.input_value("#eta-caldaia") == "85"
     assert pg.is_visible("#passo-risultati") and pg.inner_text("#messaggio-emissioni") == risultato
     pg.wait_for_timeout(800)
     assert pg.input_value("#collegamento-indirizzo") == link

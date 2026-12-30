@@ -1,0 +1,45 @@
+/* «Calcolo CHP in autoconsumo» (chp-autoconsumo.html, 30/12/2026): solo ciò che manca in stile.css e in fv_autoconsumo.css */
+#chp-gruppi { container-type: inline-size; }
+.pagina-chp .chp-prova { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s3); }
+.pagina-chp .chp-prova .aiuto { margin: 0; }
+.chp-filtro { display: inline-flex; align-items: center; gap: .4rem; margin: 0; }
+.chp-controllo { display: block; }
+.pagina-chp input.chp-corto { width: 6rem; }
+.chp-griglia input[type="text"] { text-align: right; }
+.chp-griglia select { min-height: 2rem; font-size: var(--c-s); }
+.chp-griglia th small { display: block; font-weight: 400; }
+.chp-origine:not(:empty) { color: var(--primario); }
+.pagina-chp .fv-valori .fv-cella, .pagina-chp .fv-valori thead th:nth-child(4) { width: 6.4rem; }
+.pagina-chp .fv-cella .fv-segno { display: inline-block; white-space: normal; }
+.chp-modello .chp-elenco { display: block; }
+.chp-modello .chp-elenco select { width: 100%; max-width: 34rem; }
+.chp-offerte { display: grid; gap: var(--s2); }
+.chp-offerte article { border: 1px solid var(--linea); border-radius: var(--r); padding: var(--s2) var(--s3); }
+.chp-offerte article.predefinita { border-color: var(--primario); }
+.chp-offerte p { margin: .2rem 0; }
+.chp-listini { margin-bottom: var(--s2); }
+.chp-gme-esito { border-top: 1px solid var(--linea); padding-top: var(--s2); }
+.chp-interruttori { display: grid; gap: var(--s2); margin-top: var(--s3); }
+.chp-interruttori label { font-weight: 400; margin: 0; }
+.chp-semafori { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.chp-semafori li { border-left: 5px solid var(--bordo); background: var(--rialzo); border-radius: var(--r-s); padding: .45rem .8rem; }
+.chp-semafori li.liv-verde { border-left-color: #2f9e63; }
+.chp-semafori li.liv-giallo { border-left-color: var(--attenzione); }
+.chp-semafori li.liv-rosso { border-left-color: var(--errore); }
+.chp-semafori p { margin: .15rem 0 0; font-size: var(--c-s); }
+.chp-luce { float: right; font-size: var(--c-xs); color: var(--tenue); margin-left: .6rem; }
+.chp-verdetto { border: 2px solid var(--bordo); border-radius: var(--r); padding: var(--s3); display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; }
+.chp-verdetto span { color: var(--tenue); }
+.chp-verdetto b { font: 700 var(--c-xl, 1.5rem)/1.2 var(--titoli); }
+.chp-verdetto.conviene { border-color: #2f9e63; }
+.chp-verdetto.da-approfondire { border-color: var(--attenzione); }
+.chp-verdetto.non-conviene { border-color: var(--errore); }
+.chp-lunga .tabella-scorre { max-height: 30rem; overflow: auto; }
+.pagina-chp .cifre .cifra b { font-size: var(--c-xl, 1.5rem); }
+@container (max-width: 480px) { .pagina-chp .fv-valori .fv-cella { width: auto; } }
+@media (max-width: 600px) { .pagina-chp h1 { min-height: 0; } }
+.pagina-chp .tabella-scorre tbody > tr > :first-child { white-space: normal; min-width: 7rem; }
+.chp-lunga .tabella-scorre tbody > tr > :first-child { min-width: 10rem; }
+.chp-griglia select { min-width: 11.5rem; }
+@media (max-width: 480px) { .pagina-chp .fv-griglia input[type="text"] { width: 4.3rem; padding: .3rem; } .pagina-chp .chp-targa td, .pagina-chp .chp-targa th { padding-left: .4rem; padding-right: .4rem; } }
+.pagina-chp .fv-valori .fv-griglia thead th { width: auto; padding-left: .15rem; }

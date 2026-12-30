@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EuGEnio – Spark spread di autoconsumo</title>
-<meta name="description" content="Quando conviene far girare il cogeneratore: il costo evitato dell&#x27;elettricità prelevata dalla rete confrontato con il costo del gas che serve a produrla. Pagina in preparazione.">
+<meta name="description" content="Quanto rende ogni MWh prodotto dal cogeneratore: valore dell&#x27;elettricità meno il gas, con il calore recuperato, per fascia o ora per ora.">
 <!-- testa -->
 <script>/* tema e vestito prima del CSS, per non vedere lampi di colori sbagliati; aspetto.js fa il resto */
 try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage.getItem("vestito");
@@ -19,6 +19,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261230a">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
+<link rel="stylesheet" href="fv_autoconsumo.css?v=20261230a">
+<link rel="stylesheet" href="cog.css?v=20261230a">
 </head>
 <body>
 <!-- testata -->
@@ -54,7 +56,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <ul><li class="voce-sottotitolo">Psicrometria</li><li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li><li><a href="aria-ore.html">Ore di funzionamento</a></li><li><a href="aria-latenti.html">Carichi latenti</a></li><li><a href="aria-freecooling.html">Free cooling e recupero <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="cogenerazione" data-attivo open><summary>Cogenerazione</summary>
-          <ul><li><span class="voce-gme" data-pagina="cog-spark-spread.html" aria-disabled="true" title="In attesa di autorizzazione dal GME" aria-current="page"><span class="voce-nome">Spark spread di autoconsumo</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme" data-pagina="cog-simulazione.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Cogeneratore sull'edificio, con FV e accumulo</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme" data-pagina="cog-confronto.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Confronto tra alternative e trigenerazione</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme voce-corso" data-pagina="cog-emissioni.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Emissioni</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme" data-pagina="cog-rischio.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Rischio prezzo elettricità e gas</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li><li><span class="voce-gme" data-pagina="cog-car.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Budget di dissipazione CAR</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li></ul>
+          <ul><li><a href="chp-autoconsumo.html">Calcolo CHP in autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-spark-spread.html" aria-current="page">Spark spread di autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-simulazione.html">Cogeneratore sull'edificio <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-confronto.html">Confronto tra alternative e trigenerazione <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-emissioni.html">Emissioni <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-rischio.html">Rischio prezzo elettricità e gas <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-car.html">Budget di dissipazione CAR <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>
           <ul><li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-ombre.html">Ombre e percorso del sole <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-irradiazione.html">Sole e irradiazione su tetti e facciate <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-producibilita.html">Producibilità con le ombre <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-autoconsumo.html">Calcolo FV in autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-dlgs199.html">Obbligo di rinnovabili (D.Lgs. 199/2021) <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-certificazioni.html">Dati per le certificazioni ambientali <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme" data-pagina="fv-mercato.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Prezzo catturato, accumuli e mercato</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li></ul>
@@ -128,12 +130,13 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           </ul></details></li>
         <li><details class="voce-gruppo" data-gruppo="cogenerazione" data-attivo><summary>Cogenerazione</summary>
           <ul class="tendina">
-            <li><span class="voce-gme" data-pagina="cog-spark-spread.html" aria-disabled="true" title="In attesa di autorizzazione dal GME" aria-current="page"><span class="voce-nome">Spark spread di autoconsumo</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-            <li><span class="voce-gme" data-pagina="cog-simulazione.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Cogeneratore sull'edificio, con FV e accumulo</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-            <li><span class="voce-gme" data-pagina="cog-confronto.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Confronto tra alternative e trigenerazione</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-            <li><span class="voce-gme voce-corso" data-pagina="cog-emissioni.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Emissioni</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-            <li><span class="voce-gme" data-pagina="cog-rischio.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Rischio prezzo elettricità e gas</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-            <li><span class="voce-gme" data-pagina="cog-car.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Budget di dissipazione CAR</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+            <li><a href="chp-autoconsumo.html">Calcolo CHP in autoconsumo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-spark-spread.html" aria-current="page">Spark spread di autoconsumo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-simulazione.html">Cogeneratore sull'edificio <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-confronto.html">Confronto tra alternative e trigenerazione <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-emissioni.html">Emissioni <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-rischio.html">Rischio prezzo elettricità e gas <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-car.html">Budget di dissipazione CAR <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
           </ul></details></li>
         <li><details class="voce-gruppo" data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>
           <ul class="tendina">
@@ -183,45 +186,55 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 </header>
 <!-- /testata -->
 
-<main class="articolo segnaposto" data-segnaposto="cogenerazione">
+<main class="articolo pagina-cog" data-pagina="cog-spark-spread">
   <p class="gruppo-servizio">Cogenerazione</p>
   <h1>Spark spread di autoconsumo</h1>
-  <p class="stato-pagina">Stato: In attesa della licenza GME</p>
-  <p>Quando conviene far girare il cogeneratore: il costo evitato dell'elettricità prelevata dalla rete confrontato con il costo del gas che serve a produrla.</p>
-  <div class="messaggio" role="note"><div>La funzione è progettata ma resta spenta finché il GME non concede una licenza scritta: nessun prezzo né valore derivato è mostrato in questa pagina. Report 13 della proposta al GME.</div></div>
-  <div class="messaggio attenzione" role="note"><div>Questa analisi usa i prezzi del Gestore dei Mercati Energetici (GME). Le condizioni del GME permettono solo un uso personale e informativo: <strong>finché non c'è una licenza scritta del GME la pagina resta vuota</strong> e nessun prezzo, grafico o valore derivato viene mostrato o scaricato. La richiesta è in corso (vedi <a href="faq.html#dati-mercato">perché non mostriamo i prezzi dell'energia</a>).</div></div>
+  <p class="stato-pagina">Stato: sperimentale</p>
+  <!-- sperimentale -->
+  <div class="messaggio attenzione" role="note"><div><strong>Attenzione! Servizio sperimentale non ancora verificato.</strong>
+    I risultati sono stime da controllare: non sostituiscono un progetto, un preventivo né una pratica. Se qualcosa non torna,
+    <a href="contatti.html">scrivici</a>.</div></div>
+  <!-- /sperimentale -->
+  <p>Quando conviene far girare il cogeneratore: quanto vale l'elettricità che non compri, meno il gas che serve per produrla e più il gas che
+    risparmi in caldaia. Con i prezzi per fascia vedi F1, F2 e F3; se carichi i tuoi prezzi orari il conto è ora per ora. Tutto si calcola nel tuo
+    browser.</p>
+  <div class="messaggio" id="cog-ripreso" role="status" hidden></div>
+  <div id="cog-modulo"></div>
+  <div class="messaggio attenzione" id="cog-manca" role="status" aria-live="polite" hidden></div>
+  <div id="cog-esito" hidden>
+    <h2 id="risultati">Risultati</h2>
+    <div id="cog-risultati"></div>
+    <h2 id="scarica">Scarica</h2>
+    <div id="cog-scarica"></div>
+  </div>
+  <div id="collegamento-simulazione"></div>
+  <p class="aiuto">Il collegamento contiene le scelte e i prezzi scritti a mano. Non contiene consumi, misure, file né prezzi ricavati dai file.</p>
 
-  <h2 id="cosa-fara">Cosa farà</h2>
+  <h2 id="metodo">Come si calcola</h2>
   <ul>
-    <li>spark spread per zona, mese, fascia e quarto d'ora, al netto del calore recuperato;</li>
-    <li>numero di ore convenienti all'anno.</li>
-    <li>Per un cogeneratore in autoconsumo sull'edificio, con o senza fotovoltaico.</li>
+    <li><b>Spark spread lordo</b> = valore del MWh prodotto − gas del cogeneratore, con la sua accisa.</li>
+    <li><b>Spark spread netto</b> = lordo + gas risparmiato in caldaia − manutenzione − costo della CO₂, se c'è.</li>
+    <li>Il gas del cogeneratore paga l'accisa per produrre elettricità fino a 0,22 Sm³ per kWh; il resto paga quella degli usi termici non domestici. L'IVA è al 10 % sulla prima parte e al 22 % sul resto; per chi la detrae non conta.</li>
+    <li>Il gas si conta sul potere calorifico inferiore. L'accisa sull'elettricità non è un risparmio: si paga anche su quella prodotta e usata.</li>
+    <li>Con i prezzi per fascia una fascia conviene tutta o per niente. Ora per ora il conto è più fine, ma non vede avviamenti e carico ridotto: per quelli c'è <a href="cog-simulazione.html">Cogeneratore sull'edificio</a>.</li>
+    <li>Prezzi a quarti d'ora: vale la media dell'ora. Il gas in €/MWh passa a €/Sm³ con 0,0107 MWh per Sm³ sul potere calorifico superiore.</li>
   </ul>
-
-  <h2 id="come">Come funzionerà</h2>
-  <ul>
-    <li>Prezzi elettrici quartorari (PUN Index GME e prezzi zonali) e prezzi del gas (MGP-gas, IG Index GME); costo dell'energia secondo le formule delle convenzioni, con le componenti ARERA e le accise tenute separate.</li>
-  </ul>
-
-  <h2 id="fonti">Fonti previste</h2>
+  <h2 id="fonti">Fonti</h2>
   <ul class="fonti-pagina">
-    <li><a href="https://www.mercatoelettrico.org/Home/CondizioniUtilizzo">GME – condizioni di utilizzo</a> (PUN Index GME, prezzi zonali, MTE) <span class="licenza">solo con licenza scritta</span></li>
-    <li><a href="https://www.mercatoelettrico.org/">GME</a>: MGP-gas, IG Index GME, MT-Gas, mercato TEE <span class="licenza">solo con licenza scritta</span></li>
-    <li><a href="https://arera.it/termini-e-condizioni-uso-del-sito">ARERA</a>: tariffe di rete e oneri <span class="licenza">CC BY-SA 4.0</span></li>
-    <li><a href="https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504">Testo unico accise (D.Lgs. 504/1995)</a> <span class="licenza">atto pubblico</span></li>
-    <li><a href="https://intercenter.regione.emilia-romagna.it/">Intercent-ER</a> e <a href="https://dati.consip.it/">Consip</a>: convenzioni già sorvegliate da EuGEnio <span class="licenza">da verificare / CC BY 4.0</span></li>
+    <li><a href="https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:1995-10-26;504">Testo unico accise (D.Lgs. 504/1995)</a> e DPR 633/1972 per l'IVA <span class="licenza">atti pubblici</span></li>
+    <li><a href="https://www.isprambiente.gov.it/it/pubblicazioni/rapporti/settore-elettrico-emissioni-di-co2-e-altri-impatti-edizione-2026">ISPRA, Rapporto 430/2026</a>: gas naturale e produzione termoelettrica <span class="licenza">CC BY 4.0</span></li>
+    <li>Prezzi di mercato: solo quelli che scarichi e carichi tu, alle condizioni di chi li pubblica. EuGEnio non ne fornisce (<a href="faq.html#dati-mercato">perché</a>)</li>
   </ul>
-  <p class="aiuto">Le licenze sono quelle verificate finora e saranno ricontrollate prima della pubblicazione. Ogni risultato
-    porterà le attribuzioni delle sue fonti, come nel resto del sito (<a href="licenza.html#dati">Licenza</a>).</p>
 
   <h2 id="stesso-gruppo">Nello stesso gruppo</h2>
   <ul class="stesso-gruppo">
+    <li><a href="chp-autoconsumo.html">Calcolo CHP in autoconsumo</a></li>
     <li><a href="cog-spark-spread.html" aria-current="page">Spark spread di autoconsumo</a></li>
-    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Cogeneratore sull'edificio, con FV e accumulo<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Confronto tra alternative e trigenerazione<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">Emissioni<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Rischio prezzo elettricità e gas<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
-    <li><span class="voce-gme" aria-disabled="true" title="In attesa di autorizzazione dal GME">Budget di dissipazione CAR<span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+    <li><a href="cog-simulazione.html">Cogeneratore sull'edificio</a></li>
+    <li><a href="cog-confronto.html">Confronto tra alternative e trigenerazione</a></li>
+    <li><a href="cog-emissioni.html">Emissioni</a></li>
+    <li><a href="cog-rischio.html">Rischio prezzo elettricità e gas</a></li>
+    <li><a href="cog-car.html">Budget di dissipazione CAR</a></li>
   </ul>
 </main>
 
@@ -232,5 +245,19 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <!-- /piede -->
 </footer>
 <script src="aspetto.js?v=20261230a"></script>
+<script src="collegamento.js?v=20261230a"></script>
+<script src="grafici.js?v=20261230a"></script>
+<script src="scelta_comune.js?v=20261230a"></script>
+<script src="tabella_ordinabile.js?v=20261230a"></script>
+<script src="car_calcolo.js?v=20261230a"></script>
+<script src="chp_calcolo.js?v=20261230a"></script>
+<script src="chp_consumi.js?v=20261230a"></script>
+<script src="gme_utente.js?v=20261230a"></script>
+<script src="cog_calcoli.js?v=20261230a"></script>
+<script src="xlsx_compila.js?v=20261230a"></script>
+<script src="documenti_locali.js?v=20261230a"></script>
+<script src="fv_grafici.js?v=20261230a"></script>
+<script src="cog_pagina.js?v=20261230a"></script>
+<script src="cog_spark.js?v=20261230a"></script>
 </body>
 </html>
