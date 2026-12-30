@@ -192,19 +192,41 @@ def t_sat_da_h(h, p):
 
 
 def adp_retta(t_in, x_in, t_out, x_out, p):
-    """ADP: punto sulla saturazione della retta T–x per ingresso e uscita, oltre l'uscita (None se non c'è)."""
+    """ADP: primo punto sulla saturazione della retta T–x per ingresso e uscita, oltre l'uscita. Ricerca a passi con x ≥ 0 e
+    T tra −60 e 90 °C, poi bisezione; None se l'uscita è già satura o la retta non incontra la curva. Come psicro.js."""
     dt_, dx = t_out - t_in, x_out - x_in
 
     def f(s):
         return x_in + s * dx - x_sat(t_in + s * dt_, p)
-    if f(1) >= 0:                  # l'uscita è già satura o oltre
+    if not all(map(fin, (t_in, x_in, t_out, x_out))) or not f(1) < 0:
         return None
-    lo, hi, k = 1.0, 1.5, 0
-    while f(hi) < 0 and k < 60:
-        hi = 1 + (hi - 1) * 2
-        k += 1
-    if f(hi) < 0:
+    fine = min(-x_in / dx if dx < 0 else math.inf, (-60 - t_in) / dt_ if dt_ < 0 else (90 - t_in) / dt_ if dt_ > 0 else math.inf)
+    if not 1 < fine < math.inf:
         return None
+    n = 400
+    passo = (fine - 1) / n
+    lo, hi, meglio, fm = 1.0, math.nan, 1.0, f(1)
+    for i in range(1, n + 1):
+        s = 1 + passo * i
+        v = f(s)
+        if v >= 0:
+            hi = s
+            break
+        if v > fm:
+            fm, meglio = v, s
+        lo = s
+    if not fin(hi):                # la retta può sfiorare la curva tra due passi: si cerca il massimo di f
+        a, b = max(1.0, meglio - passo), min(fine, meglio + passo)
+        lo = a
+        for _ in range(80):
+            u, v = a + (b - a) / 3, b - (b - a) / 3
+            if f(u) < f(v):
+                a = u
+            else:
+                b = v
+        hi = (a + b) / 2
+        if f(hi) < 0:
+            return None
     for _ in range(100):
         m = (lo + hi) / 2
         if f(m) < 0:
