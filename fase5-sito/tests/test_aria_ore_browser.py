@@ -197,7 +197,7 @@ def test_zona_e_progetto(base, browser):
     campo = pg.locator(".aria-ore-campo[data-campo=invT]").first
     t0 = pg.evaluate("window.EUGENIO_ARIA_PAGINA.risultati().gruppi[0].progetto.inverno.t")
     assert campo.input_value() == f"{t0:.1f}".replace(".", ",").replace("-", "-")
-    punti = lambda: pg.evaluate("window.EUGENIO_ARIA_PAGINA.diagramma.strati().filter((s) => s.tipo === 'punto').length")
+    punti = lambda: pg.evaluate("window.EUGENIO_ARIA_PAGINA.diagramma.strati().filter((s) => s.tipo === 'punto' && s.nome.startsWith('progetto-')).length")
     assert punti() == 8
     campo.fill("-12,5")
     campo.dispatch_event("change")

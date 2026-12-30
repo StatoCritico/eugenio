@@ -141,7 +141,8 @@
   function avvisoPlausibile(serie, t, ur) {
     if (!serie || !Number.isFinite(t) || !Number.isFinite(ur)) return "";
     const r = plausibile(serie, t, ur), T = it(t, t % 1 ? 1 : 0), dove = serie.comune ? ` di ${serie.comune}` : "";
-    if (r.ok === null) return r.fuori ? `Condizione irreale: nella serie${dove} non c'è nessuna ora a ${T} °C.` : "";
+    if (r.ok === null) return r.fuori ? `Condizione irreale: nella serie${dove} non c'è nessuna ora a ${T} °C. Il calcolo va avanti lo stesso.`
+      : `Condizione rara: nella serie${dove} ci sono solo ${r.ore} ore vicino a ${T} °C, troppo poche per dire se l'umidità è realistica.`;
     if (r.ok) return "";
     return `Condizione irreale: a ${T} °C, nelle ore vere${dove}, l'umidità relativa sta fra ${it(r.urMin)} e ${it(r.urMax)} % (in media ${it(r.urTipica)} %), non al ${it(ur, ur % 1 ? 1 : 0)} %. Il calcolo va avanti lo stesso.`;
   }

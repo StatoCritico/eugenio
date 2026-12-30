@@ -173,3 +173,112 @@ fs.writeFileSync(out, T.compilaXlsx(ff, new Uint8Array(fs.readFileSync(S + "/str
                      "H83": s["combustibile"], "H85": s["elettrica"]}.items():
         assert ws[cella].value == pytest.approx(v, rel=1e-6, abs=1e-6), cella
     assert ws["H40"].value == r["estate"]["raggiungibileTesto"] and ws["H70"].value == r["inverno"]["raggiungibileTesto"]
+
+
+# ------------------------------------------------------------------ stagione riuscita, rimedio nei climi secchi, ventilatori
+def _estate(t, ur, z, **altro):
+    c = conf_foglio()
+    c.update(p=P.pressione(z), quota=z, **altro)
+    c["estate"]["esterno"] = {"t": t, "ur": ur}
+    return c
+
+
+def _rifai(c, righe):
+    return {**c, "estate": {**c["estate"], "righe": righe}}
+
+
+def test_bolzano_batteria_fredda_ferma_e_rimedio():
+    c = _estate(32.5, 30, 262)
+    o = T.opz_stagione(c, "estate")
+    r = P.sequenza(o)
+    assert r["esterno"]["x"] < r["immissione"]["x"] and r["riepilogo"]["frigoTotale"] == 0       # la formula del foglio resta
+    assert not r["raggiungibile"] and T.valuta(o, r)["modo"] == "NO"
+    m = T.rimedio(o, r, c["estate"]["righe"])
+    assert m["azione"] == "sostituisci" and m["riga"] == 2 and m["righe"][1][0] == "Raffreddamento sensibile" and len(m["righe"]) == 6
+    c2 = _rifai(c, m["righe"])
+    o2 = T.opz_stagione(c2, "estate")
+    r2 = P.sequenza(o2)
+    v = T.valuta(o2, r2)
+    # a mano: ṁ·cp·(32,5 − T richiesta prima del ventilatore), senza condensa
+    atteso = r2["mtot"] * P.cp_umido(r["esterno"]["x"]) * (32.5 - (r["immissione"]["t"] - 0.7))
+    assert v["modo"] == "UMIDITA" and r2["riepilogo"]["frigoTotale"] == pytest.approx(atteso, abs=0.05) and atteso > 14
+    assert r2["riepilogo"]["condensa"] == 0 and r2["uscita"]["t"] == pytest.approx(r2["immissione"]["t"], abs=1e-6)
+    # umidità d'equilibrio, a tutta aria esterna: x_amb = x_est + Ql/(ṁ·2501), con la portata riferita all'aria esterna
+    x = r["esterno"]["x"] + 1.5 / (r["mtot"] * 2501)
+    assert v["urAmbiente"] == pytest.approx(P.stato(26, {"x": x}, r["p"])["ur"], abs=1e-3) and 35 < v["urAmbiente"] < 50
+    # tornando a un clima umido la riga sensibile non basta e si propone di nuovo la deumidificazione
+    c3 = _rifai(_estate(32, 60, 5), m["righe"])
+    o3 = T.opz_stagione(c3, "estate")
+    m3 = T.rimedio(o3, P.sequenza(o3), m["righe"])
+    assert m3["azione"] == "deumidifica" and m3["righe"][1][0] == "Raffreddamento con deumidificazione"
+
+
+def test_livigno_non_serve_raffreddare():
+    c = _estate(19.5, 50, 1816)
+    o = T.opz_stagione(c, "estate")
+    r = P.sequenza(o)
+    assert r["riepilogo"]["frigoTotale"] == 0 and T.valuta(o, r)["modo"] == "UMIDITA"             # 0 kW è vero: si riscalda
+    assert r["riepilogo"]["postRiscaldamento"] > 0 and T.rimedio(o, r, c["estate"]["righe"]) is None
+
+
+def test_rimedio_con_ricircolo_e_riga_aggiunta():
+    c = _estate(33, 22, 300, quotaEsterna=30)
+    c["estate"]["righe"] = [["Miscela con ricircolo", "AUTO", "", ""], ["Ventilatore", "0,7", "", ""], ["Nessuna", "", "", ""]]
+    o = T.opz_stagione(c, "estate")
+    m = T.rimedio(o, P.sequenza(o), c["estate"]["righe"])
+    assert m["azione"] == "aggiungi" and m["riga"] == 2 and [q[0] for q in m["righe"]] == ["Miscela con ricircolo", "Raffreddamento sensibile", "Ventilatore"]
+    o2 = T.opz_stagione(_rifai(c, m["righe"]), "estate")
+    ur = T.valuta(o2, P.sequenza(o2))["urAmbiente"]
+    s = P.sequenza({**o2, "ambiente": {"t": 26, "ur": ur}})                                       # all'equilibrio x_uscita = x_imm
+    assert s["scostamento"]["xg"] == pytest.approx(0, abs=1e-3)
+
+
+def test_ventilatore_in_una_riga():
+    v = {"filtri": 200, "batterie": 150, "recuperatore": 200, "canali": 250, "etaVent": 0.6, "etaMot": 0.85, "motore": True}
+    righe = [["Ventilatore", "0,7", "", "", v], ["Miscela con ricircolo", "AUTO", "", ""], ["Ventilatore", "", "", "", v], ["Ventilatore", "0,5", "", ""]]
+    q = T.risolvi_ventilatori(righe, {"V": 5000, "rho": 1.2, "quotaEsterna": 40})
+    assert [w["V"] for w in q["ventilatori"]] == [2000, 5000] and q["righe"][3] == ["Ventilatore", "0,5", "", ""]
+    # 5000 m³/h · 800 Pa / (0,6·0,85) = 2,179 kW, SFP 1.569 W/(m³/s); in sequenza il calore all'aria è quello
+    assert q["ventilatori"][1]["Pel"] == pytest.approx(2.1786, abs=1e-4) and q["ventilatori"][1]["SFP"] == pytest.approx(1568.6, abs=0.1)
+    r = P.sequenza({"stagione": "estate", "V": 5000, "righe": [q["righe"][2]]})
+    assert r["riepilogo"]["ventilatori"] == pytest.approx(q["ventilatori"][1]["Pel"], abs=1e-5)
+
+
+@pytest.mark.skipif(not NODE, reason="node non installato")
+def test_parita_valutazione_rimedio_ventilatori():
+    v = {"filtri": 180, "batterie": 120, "recuperatore": 210, "canali": 300, "etaVent": 0.62, "etaMot": 0.88, "motore": False}
+    casi = []
+    for _ in range(250):
+        c = _estate(float(R.uniform(15, 38)), float(R.uniform(12, 70)), float(R.uniform(0, 1900)), quotaEsterna=float(R.choice([100, 60, 30])))
+        c["estate"]["Qs"], c["estate"]["Ql"] = float(R.uniform(1000, 9000)), float(R.uniform(0, 2500))
+        c["inverno"]["esterno"] = {"t": float(R.uniform(-12, 14)), "ur": float(R.uniform(50, 98))}
+        g = [c["estate"]["righe"], [["Miscela con ricircolo", "AUTO", "", ""], ["Ventilatore", "0,6", "", ""], ["Nessuna", "", "", ""]],
+             [["Raffreddamento sensibile", "20", "", ""], ["Post-riscaldamento", "AUTO", "", ""], ["Ventilatore", "", "", "", v]],
+             [["Batteria a espansione diretta", "AUTO", "", ""], ["Post-riscaldamento", "AUTO", "", ""]]]
+        c["estate"]["righe"] = g[int(R.integers(0, 4))]
+        casi.append(c)
+    prova = r"""
+const T = require(process.argv[1] + "/aria_trasformazioni.js"), P = require(process.argv[1] + "/psicro.js"), C = JSON.parse(require("fs").readFileSync(0, "utf8"));
+console.log(JSON.stringify(C.map((c) => { const orig = c.estate.righe, q = T.risolviVentilatori(orig, { V: c.V, rho: 1.18, quotaEsterna: c.quotaEsterna });
+  c.estate.righe = q.righe; const oe = T.opzStagione(c, "estate"), oi = T.opzStagione(c, "inverno"), e = P.sequenza(oe), i = P.sequenza(oi), m = T.rimedio(oe, e, orig);
+  const v = [T.valuta(oe, e), T.valuta(oi, i)]; return { q, v: v.map((x) => [x.modo, x.urAmbiente]), testi: v.map((x) => x.testo + x.motivo), m: m && [m.azione, m.riga, m.righe] }; })));"""
+    js = json.loads(subprocess.run([NODE, "-e", prova, str(SITO)], input=json.dumps(casi), capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    visti = set()
+    for n, (c, j) in enumerate(zip(casi, js)):
+        orig = c["estate"]["righe"]
+        q = T.risolvi_ventilatori(orig, {"V": c["V"], "rho": 1.18, "quotaEsterna": c["quotaEsterna"]})
+        assert q["righe"] == j["q"]["righe"], n
+        for a, b in zip(q["ventilatori"], j["q"]["ventilatori"]):
+            assert a == pytest.approx(b), n
+        c = _rifai(c, q["righe"])
+        for k, (modo, ur) in zip(("estate", "inverno"), j["v"]):
+            o = T.opz_stagione(c, k)
+            w = T.valuta(o, P.sequenza(o))
+            assert w["modo"] == modo and (ur == w["urAmbiente"] or ur == pytest.approx(w["urAmbiente"], abs=1e-6)), (n, k)
+            visti.add((k, modo))
+        o = T.opz_stagione(c, "estate")
+        m = T.rimedio(o, P.sequenza(o), orig)
+        assert (m and [m["azione"], m["riga"], m["righe"]]) == j["m"], n
+        visti.add(m and m["azione"])
+        assert all("undefined" not in t and "NaN" not in t for t in j["testi"]), n
+    assert {"sostituisci", "aggiungi", "deumidifica", None, ("estate", "NO"), ("estate", "SI"), ("estate", "UMIDITA"), ("inverno", "UMIDITA")} <= visti, visti

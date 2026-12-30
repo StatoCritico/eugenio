@@ -224,14 +224,29 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
     #ore-zona-campi .aria-ore-casella { margin-top: var(--s2); }
     .aria-ore-regole { margin: var(--s2) 0 0; padding-left: 1.2rem; font-size: var(--c-s); }
     .aria-ore-regole li { margin: .15rem 0; }
+    :root { --ore-estate: #4DA3FF; --ore-inverno: #FF6B6B; }
+    :root[data-theme="light"] { --ore-estate: #0070C0; --ore-inverno: #C00000; }
+    .aria-ore-giornata { margin-top: var(--s4); }
+    .aria-ore-giornata > .aria-ore-casella, #ore-brina > .aria-ore-casella { margin-top: var(--s2); }
+    .aria-ore-giornata .cifre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .aria-ore-giornata .cifra b { font-size: var(--c-xl); }
+    .aria-ore-grafico { margin-top: var(--s3); }
+    .aria-ore-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--c-s); }
+    .aria-ore-legenda i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; }
+    main .pannello .aria-ore-fasce { flex: 1 1 19rem; }
+    main .pannello .aria-ore-fasce input[type="text"] { width: 100%; }
+    .aria-ore-bin th[scope="col"] { min-width: 3.8rem; }
+    .aria-ore-bin th[scope="col"]:not(:nth-last-child(-n+3)) { white-space: nowrap; }
+    #ore-bin .aria-campi select, .aria-ore-giornata .aria-campi select, #ore-brina .aria-campi select { max-width: 100%; }
+    #ore-bin .aria-campo, .aria-ore-giornata .aria-campo, #ore-brina .aria-campo { min-width: 0; max-width: 100%; }
   </style>
   <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
     <p class="gruppo-servizio">Trattamento aria</p>
     <h1>Ore di funzionamento</h1>
     <p class="sotto">Non solo i punti di progetto estremi (per esempio 35 °C e 50 %): qui ci sono tutte le ore reali delle ultime
       stagioni del comune, una per una, come una nuvola di punti sul diagramma dell'aria. Le ore si dividono in 4 gruppi (stagione,
-      anni, orari di lavoro) con colori diversi; per ogni gruppo ci sono statistiche, condizioni di progetto, ore per classe e ore
-      dentro o fuori da una zona di comfort. I dati sono la serie oraria del comune (le fonti, ERA5/ERA5-Land e ICON,
+      anni, orari di lavoro) con colori diversi; per ogni gruppo ci sono statistiche, condizioni di progetto, giornata tipo, ore per classe e ore
+      dentro o fuori da una zona di comfort; in più la tabella BIN e le ore a rischio di brina per le pompe di calore. I dati sono la serie oraria del comune (le fonti, ERA5/ERA5-Land e ICON,
       sono scritte al passo 1): sono statistiche del clima vero, non valori di norma. Tocca un comune per
       sceglierlo, toccalo di nuovo per toglierlo.</p>
     <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
@@ -289,6 +304,25 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="ore-zona-risultati" aria-live="polite"></div>
     </div>
 
+    <div class="passo" id="passo-bin" hidden>
+      <h2><span class="n">5</span>Tabella BIN</h2>
+      <p class="aiuto">Quante ore all'anno per ogni grado di temperatura esterna, mese per mese e per fascia oraria, con l'umidità
+        relativa, l'umidità specifica e l'entalpia medie di quelle ore. È la base dei calcoli «a BIN» di pompe di calore, UTA e
+        recuperatori. Le fasce si scrivono separate da una virgola, per esempio 0-8, 8-18, 18-24.</p>
+      <div id="ore-bin"></div>
+    </div>
+
+    <div class="passo" id="passo-brina" hidden>
+      <h2><span class="n">6</span>Brina sulla batteria esterna di una pompa di calore</h2>
+      <p class="aiuto">Con aria umida e vicina allo zero la batteria esterna di una pompa di calore ad aria lavora sotto 0 °C e
+        l'acqua ci gela sopra: la macchina deve fermarsi a sbrinare e perde resa. Qui si contano le ore in cui il rischio è più alto.</p>
+      <div id="ore-brina"></div>
+      <p class="aiuto">È un <b>indicatore</b> per confrontare i luoghi: le ore di sbrinamento vere dipendono dalla macchina, dal carico
+        e dalla regolazione, e un po' di brina si forma anche con l'aria meno umida. Le soglie sono valori tipici, modificabili. Non è la brina
+        dentro un <b>recuperatore</b>, che nasce quando l'aria interna umida si raffredda contro quella esterna molto fredda: quella si
+        calcola in <a href="aria-recuperatori.html">Recuperatori e free cooling</a>.</p>
+    </div>
+
     <h2 class="aria-stesso-titolo" id="stesso-gruppo">Nello stesso gruppo</h2>
     <ul class="stesso-gruppo">
     <li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li>
@@ -315,6 +349,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="scelta_comune.js?v=20261230a"></script>
 <script src="scelta_aria.js?v=20261230a"></script>
 <script src="gruppi_ore.js?v=20261230a"></script>
+<script src="clima_aria.js?v=20261230a"></script>
+<script src="report.js?v=20261230a"></script>
 <script src="aria_ore.js?v=20261230a"></script>
 </body>
 </html>
