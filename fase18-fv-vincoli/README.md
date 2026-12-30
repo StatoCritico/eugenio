@@ -1614,7 +1614,7 @@ sintetico (`#scheda-riassuntiva`); relazione: prima pagina, sotto i cartellini, 
   dati Open-Meteo.com, CC BY 4.0.
 - **Ipotesi dichiarate** (le stesse della fase 17, `cer_fv_calcolo.produzionePerKwp`, che usa il clima del server e non
   PVGIS): impianto fisso a terra, moduli a **30° verso sud**, perdite di sistema **14 %**, coefficiente di temperatura
-  −0,37 %/°C, NOCT 45 °C, albedo 0,2 e, dal 26/12/2026, coefficiente **0,965** per riflessione del vetro, spettro e poco sole come
+  −0,29 %/°C, NOCT 43 °C (modulo medio di oggi, dal 30/12/2026; prima −0,37 e 45), albedo 0,2 e coefficiente **0,98** (prima 0,965) per riflessione del vetro, spettro e poco sole come
   PVGIS (`COEFF_VETRO_POCO_SOLE`, prova di coerenza in fase 20). Il calcolo della fase 17 è nel browser e orario (Perez); qui, sul server e su 10
   anni giornalieri, il piano dei moduli si ottiene con il modello isotropo di **Liu e Jordan** e il rapporto giornaliero
   della diretta di **Klein (1977)** (Duffie e Beckman, § 2.19); senza la diffusa, frazione diffusa di Erbs (1982); la

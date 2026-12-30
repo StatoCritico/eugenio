@@ -73,6 +73,20 @@ def test_portale_quarti_d_ora_e_cambio_dell_ora(tmp_path):
     assert (x["anno"], x["passoMinuti"], x["formato"], x["misurate"]) == (2024, 15, "giorno", 8760) and abs(x["kwh"] - 8760) < 1e-6   # bisestile: 29 febbraio tolto
     o = x["ore"]
     assert o[slot(3, 31, 2)] == 0 and o[slot(10, 27, 2)] == 2 and o[slot(10, 27, 1)] == o[slot(10, 27, 3)] == 1
+    # i quattro quarti restano, e la loro somma è l'ora
+    q = x["quarti"]
+    assert [q[j][slot(5, 1, 9)] for j in range(4)] == [.25] * 4 and [q[j][slot(10, 27, 2)] for j in range(4)] == [.5] * 4
+    assert all(abs(sum(q[j][h] for j in range(4)) - o[h]) < 1e-9 for h in range(8760))
+
+
+def test_quarti_solo_dai_file_fini(tmp_path):
+    testo = node('fuori(C.esempio(2025, 1000));')
+    (tmp_path / "ore.csv").write_text(testo, encoding="utf-8")
+    assert leggi(tmp_path / "ore.csv")["quarti"] is None
+    r = ["data_ora;kWh"] + [f"{dt.datetime(2025, 1, 1) + dt.timedelta(minutes=30 * i):%Y-%m-%d %H:%M};{1 if i % 2 else 3}" for i in range(17520)]
+    (tmp_path / "mezze.csv").write_text("\n".join(r), encoding="utf-8")
+    x = leggi(tmp_path / "mezze.csv")
+    assert x["ore"][5000] == 4 and [x["quarti"][j][5000] for j in range(4)] == [1.5, 1.5, .5, .5]
 
 
 def test_uscite_della_skill_load_curve(tmp_path):

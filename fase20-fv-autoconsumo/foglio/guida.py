@@ -8,7 +8,7 @@ USO = [
     ("1", "Apri il foglio Dati e premi «Abilita modifica» se Excel lo chiede: in Visualizzazione protetta i calcoli non si aggiornano."),
     ("2", "Scrivi solo nelle celle gialle di Dati (azzurre per le serie da incollare). Le voci in grassetto bastano per un primo risultato; le altre hanno già un valore di partenza."),
     ("3", "Una cella vuota vuol dire «automatico» oppure «non lo so», non zero: accanto, in «Riga / valore usato», c'è il valore che il calcolo usa davvero."),
-    ("4", "Consumi: scegli in «Come dai i consumi» tra consumo annuo, mesi e fasce delle bollette, curva oraria. La curva e i dati meteo si incollano nelle righe da 1001 in poi."),
+    ("4", "Consumi: con «automatico» il foglio usa la curva oraria se c'è, altrimenti le bollette divise nelle ore con il profilo del tipo di edificio, altrimenti il consumo annuo. Nella curva scrivi 0 dove il consumo è zero: le celle vuote sono ore mancanti e vengono stimate. Curva e meteo si incollano nelle righe da 1001 in poi."),
     ("5", "Leggi i risultati in PV (il quadro generale) e in Analisi (batteria, taglie, incentivi, tasse, sensibilità). Controlla prima la sezione «Avvisi» di Analisi."),
     ("6", "Se il file viene dalla pagina «Calcolo FV in autoconsumo» di EuGEnio, il gruppo 12 di Dati confronta i numeri della pagina con quelli del foglio."),
     ("7", "Dopo una modifica Excel ricalcola tutto da solo: servono alcuni secondi. Se il calcolo è manuale, premi F9."),
@@ -32,7 +32,8 @@ IPOTESI = [
     ("Confronti", "Taglie e DC/AC si confrontano senza batteria né scaldacqua; le capacità con potenza pari a metà della capacità."),
 ]
 LIMITI = [
-    ("Passo orario", "I picchi di pochi minuti si perdono: con carichi brevi (cucine, motori, ricarica) l'autoconsumo vero è un po' più basso di quello calcolato."),
+    ("Quarti d'ora", "Inverter, autoconsumo diretto, immissione e picchi si calcolano a quarti d'ora. Il sole è orario: dentro l'ora si stima la variabilità tipica delle nuvole, da misure al minuto. Con la curva quartoraria (colonne I-L di Dati, dalla riga 1001) anche i consumi sono a quarti d'ora; senza, il consumo dell'ora è costante."),
+    ("Che cosa resta a ore", "Batteria, scaldacqua e prezzi si calcolano ora per ora. Gli sbalzi più brevi di un quarto d'ora non si vedono: l'inverter vero taglia ancora un po' di più."),
     ("Un anno solo", "Il bilancio orario si fa sul primo anno; negli anni seguenti cambiano solo i fattori annui (calo dei moduli, prezzi, costi)."),
     ("Meteo", "Un anno tipo descrive il clima medio, non il prossimo anno: la produzione di un anno vero può scostarsi di circa il 5 %."),
     ("Prezzi", "Nel file non ci sono prezzi di borsa: li scrive chi lo usa, e il risultato economico dipende soprattutto da quelli."),
@@ -43,7 +44,7 @@ GLOSSARIO = [
     ("Autoconsumo", "La parte dell'energia prodotta che si usa sul posto, subito o passando dalla batteria."),
     ("Autosufficienza", "La parte dei consumi coperta dall'impianto."),
     ("CER", "Comunità energetica rinnovabile: chi produce e chi consuma nella stessa cabina primaria condivide l'energia ora per ora e riceve una tariffa premio."),
-    ("DC/AC", "Potenza dei moduli divisa per la potenza dell'inverter. Sopra 1 l'inverter taglia qualche ora di punta."),
+    ("DC/AC", "Potenza dei moduli divisa per la potenza dell'inverter. Sopra 1 l'inverter taglia qualche ora di punta. Con «ottimizzata» il foglio prende il rapporto con il VAN più alto tra quelli del gruppo 10."),
     ("DSCR", "Quante volte il flusso di cassa dell'anno copre la rata del debito. Sotto 1 i soldi non bastano."),
     ("Fasce F1, F2, F3", "Le fasce orarie dell'elettricità: F1 giorni feriali 8-19; F2 feriali 7-8 e 19-23, sabato 7-23; F3 notte, domeniche e festivi."),
     ("FER X", "Tariffa per l'energia immessa dai nuovi impianti rinnovabili, alternativa al ritiro dedicato."),
@@ -55,6 +56,9 @@ GLOSSARIO = [
     ("RID", "Ritiro dedicato: il GSE compra l'energia immessa al prezzo di mercato della zona."),
     ("SSP", "Scambio sul posto: chiuso ai nuovi impianti, resta per le convenzioni in corso."),
     ("TIR, VAN", "Rendimento annuo dell'investimento; guadagno totale riportato a oggi con il tasso di sconto."),
+    ("TIR modificato (MIRR)", "Come il TIR, ma i guadagni si reinvestono al tasso di sconto."),
+    ("Indice di profitto", "VAN diviso per l'investimento: serve a confrontare impianti di taglia diversa."),
+    ("Rendita annua equivalente", "Il VAN diviso in rate annue uguali, in euro di oggi."),
 ]
 FONTI = [
     ("Software e formule", "EuGEnio, github.com/statocritico/eugenio", "AGPL-3.0 con termini aggiuntivi", "https://github.com/statocritico/eugenio"),

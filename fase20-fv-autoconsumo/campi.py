@@ -29,7 +29,8 @@ FORME = {
     "iper_aliquote": (1, 3, [""]), "ore_fasce": (1, 3, [""]), "scenari_tasso_sconto": (1, 3, [""]),
     "scenari_crescita_prezzo": (1, 3, [""]), "scenari_crescita_oneri": (1, 4, [""]), "giornate_tipo": (1, 8, [""]),
 }
-ORARIE = {"curva_consumi": "D", "irradianza": "E", "irradianza_diffusa": "F", "temperatura": "G", "curva_membri": "H"}
+ORARIE = {"curva_consumi": "D", "irradianza": "E", "irradianza_diffusa": "F", "temperatura": "G", "curva_membri": "H",
+          "curva_quarto_1": "I", "curva_quarto_2": "J", "curva_quarto_3": "K", "curva_quarto_4": "L"}
 MENSILI = {"albedo", "temperatura_mensile", "escursione_mensile", "consumi_f1", "consumi_f2", "consumi_f3", "produzione_misurata",
            "prelievo_misurato", "immissione_misurata", "radiazione_mensile"}
 # sezione 12 di «Dati»: la pagina scrive i suoi risultati in D, il foglio mette i propri in E e lo scarto in F

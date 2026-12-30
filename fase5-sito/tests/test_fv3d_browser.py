@@ -224,13 +224,18 @@ def test_irradiazione_tabelle_scala_e_colori(browser, base):
     f = {x[0]: x for x in _righe(pg, "#tabella-facciate")}
     assert set(f) == {"N", "E", "S", "O"} and _numero(f["S"][2]) > _numero(f["E"][2]) > _numero(f["N"][2])
     assert all(0 < _numero(x[5]) <= 100 for x in f.values())
+    # di partenza niente moduli sulle facciate; la quota si imposta nella pagina
+    assert all(_numero(x[6]) == _numero(x[7]) == 0 for x in f.values()) and "niente moduli" in pg.inner_text("#nota-facciate")
+    pg.fill("#quota-facciata", "40"); pg.dispatch_event("#quota-facciata", "change")
+    attendi(pg, "document.querySelector('#nota-facciate').textContent === ''")
+    assert all(_numero(x[7]) > 0 for x in _righe(pg, "#tabella-facciate"))
     # scala fissa: stesso colore per gli stessi kWh/m², qualunque edificio; tetti e facciate disegnati dalla vista three.js
     assert pg.evaluate("[0, 900, 1800, 2500].map(window.EUGENIO_SOLE_PAGINA.coloreScala)") == ["rgb(255,255,204)", "rgb(65,182,196)", "rgb(37,52,148)", "rgb(37,52,148)"]
     assert "1.800" in pg.inner_text("#scala-sole")
     attendi(pg, "window.EUGENIO_VISTA3D.info().sopra > 200")
     # kWp: dimezzando la potenza del modulo si dimezzano, senza rifare il sole
     kwp = _numero(sud[6])
-    pg.fill("#modulo-w", "215"); pg.dispatch_event("#modulo-w", "change")
+    pg.fill("#modulo-w", "225"); pg.dispatch_event("#modulo-w", "change")
     assert abs(_numero({x[0]: x for x in _righe(pg, "#tabella-tetti")}["C1 · falda S1"][6]) - kwp / 2) < 0.1
     with pg.expect_download() as d:
         pg.click("#csv-sole")
@@ -277,7 +282,7 @@ def test_producibilita_aree_risultati_e_passaggio(browser, base):
     # moduli contati sulla falda inclinata: a 35° il 22 % in più della pianta
     m2 = pg.evaluate(f"window.EUGENIO_EDIFICI.area({S}.aree[0].ring)")
     moduli = int(pg.locator("#tabella-fv tbody tr").first.locator("input").nth(2).input_value())
-    assert moduli == int(m2 / math.cos(math.radians(35)) / (1.13 * 1.72)) and moduli > 1.2 * int(m2 / (1.13 * 1.72))
+    assert moduli == int(m2 / math.cos(math.radians(35)) / (1.13 * 1.76)) and moduli > 1.2 * int(m2 / (1.13 * 1.76))
     # nomi mai ripetuti: tolta A1, la nuova è A4
     pg.locator("#tabella-fv button", has_text="Togli").first.click()
     pg.click("#aree-tutte")
@@ -302,9 +307,9 @@ def test_producibilita_aree_risultati_e_passaggio(browser, base):
     p = pg.evaluate("window.EUGENIO_FV_PAGINA.perAutoconsumo()")
     assert p["versione"] == 1 and p["comune"]["istat"] == "099014" and len(p["aree"]) == 3
     a4 = next(a for a in p["aree"] if a["id"] == "A4")
-    assert abs(a4["azimut"]) < 10 and len(a4["ombre_mensili"]) == 12 and len(a4["orizzonti"]) == 9 and p["modulo"]["gamma"] == -0.37 and 45 < p["modulo"]["noct"] < 55      # area aderente: +10 °C, pesati sulla potenza
+    assert abs(a4["azimut"]) < 10 and len(a4["ombre_mensili"]) == 12 and len(a4["orizzonti"]) == 9 and p["modulo"]["gamma"] == -0.29 and 43 < p["modulo"]["noct"] < 53      # area aderente: +10 °C, pesati sulla potenza
     u = pg.evaluate("window.EUGENIO_FV_PAGINA.indirizzoAutoconsumo(window.EUGENIO_FV_PAGINA.perAutoconsumo())")
-    assert "gamma=-0.37" in u and "noct=" in u and "istat=099014" in u and "kwp=" not in u
+    assert "gamma=-0.29" in u and "noct=" in u and "istat=099014" in u and "kwp=" not in u
     rep = pg.evaluate(f"{EE}.corpoReport()")
     assert rep["fv_impianto"]["inverter"] == 40 and len(rep["fv_impianto"]["mensile"]) == 12 and "misure" not in json.dumps(list(rep))
     # niente risultati vecchi: cambiano i lati del modulo e tutto si svuota

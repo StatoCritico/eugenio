@@ -169,7 +169,7 @@ def costruisci(cartella, campi: dict, valori: dict, serie: dict, testi: dict, us
         for i in range(ORE):
             x = v[i] if v is not None else None
             f.celle.setdefault(RIGA_ORE + i, {})[kk] = (s_ora, "", None) if x is None else (s_ora, "n", x)
-    f.metti(f"I{RIGA_ORE - 2}", "Consumi e membri: kWh in ogni ora civile (ora legale compresa). Meteo: media dell'ora che comincia, nell'orario scritto in «Ora dei dati meteo del tuo file» "
+    f.metti(f"N{RIGA_ORE - 2}", "Consumi e membri: kWh in ogni ora civile (ora legale compresa). Meteo: media dell'ora che comincia, nell'orario scritto in «Ora dei dati meteo del tuo file» "
                                 "(solare = UTC+1 tutto l'anno). Senza 29 febbraio.", X(corpo=8, colore="FF404040", vert="top"))
     f.metti(f"A{RIGA_ORE - 1}", "Un incolla di 8.760 valori alla volta, in verticale.", s_capu)
     f.colonna("A", RIGA_ORE, RIGA_ORE + ORE - 1, "DATE(d_anno,1,1)+C{r}+IF(AND(C{r}>=59,DAY(DATE(d_anno,3,0))=29),1,0)", s_dat)

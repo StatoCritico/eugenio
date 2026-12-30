@@ -13,6 +13,7 @@ PEREZ = np.array([[-0.008, 0.588, -0.062, -0.060, 0.072, -0.022], [0.130, 0.683,
                   [0.330, 0.487, -0.221, 0.055, -0.064, -0.026], [0.568, 0.187, -0.295, 0.109, -0.152, -0.014],
                   [0.873, -0.392, -0.362, 0.226, -0.462, 0.001], [1.132, -1.237, -0.412, 0.288, -0.823, 0.056],
                   [1.060, -1.600, -0.359, 0.264, -1.127, 0.131], [0.678, -0.327, -0.250, 0.156, -1.377, 0.251]])
+TAU, UU = np.array([-.375, -.125, .125, .375]), np.array([1, -3, 3, -1]) / 5 ** .5       # forma dentro l'ora (A7)
 PEREZ_EPS = np.array([1.065, 1.23, 1.5, 1.95, 2.8, 4.5, 6.2])
 
 
@@ -141,7 +142,26 @@ def potenza_dc(eff, poa, ta, gamma, noct):
     return np.where(g > 0, pos(g * pos(1 + k1 * ln + k2 * ln ** 2) * (1 + gamma / 100 * (ta + poa * (noct - 20) / 800 - 25))), 0.0)
 
 
-def produzione(v: dict, cal: Calendario, ghi, dhi, t) -> dict:
+def forma(ghi, alt, pin, fisiche):
+    """Fattori dei quattro quarti d'ora [8760 × 4], media 1 (FORMULE A7)."""
+    cz = np.sin(np.radians(alt))
+    ok = (alt > 0) & (ghi > 0) & (cz > 0.1) & (fisiche > 0)
+    h = np.where(ok, np.minimum(1.2, ghi / (1098 * np.maximum(cz, .1) * np.exp(-0.057 / np.maximum(cz, .1)))), np.nan)
+    pr, su = np.r_[np.nan, h[:-1]], np.r_[h[1:], np.nan]
+    pr, su = np.where(np.isnan(pr), h, pr), np.where(np.isnan(su), h, su)
+    sg = np.where(ok, np.minimum(0.45, 0.8 * h * pos(1 - h) + 0.5 * np.sqrt(((h - pr) ** 2 + (h - su) ** 2) / 2)), 0.0)
+    t = np.where(pin > 0, np.clip((np.r_[pin[1:], 0] - np.r_[0, pin[:-1]]) / 2 / np.where(pin > 0, pin, 1), -1, 1), 0.0)
+    return 1 + t[:, None] * TAU + sg[:, None] * UU
+
+
+def verso_rete(pu, k, pac, k0, distacchi):
+    """Uscita dell'inverter quarto per quarto → (kWh dei quarti, kW medi dell'inverter, kWh tagliati)."""
+    x = pu[:, None] * k
+    i, taglio = np.minimum(x, pac), pos(x - pac).sum(1) / 4
+    return (i - k0 * i ** 2) * np.where(i > 0.7 * pac, 1 - distacchi / 100, 1) / 4, pu - taglio, taglio
+
+
+def produzione(v: dict, cal: Calendario, ghi, dhi, t, pac=None) -> dict:
     """`v`: valori completi (id di campi.json). Serie nel riferimento `riferimento_orario_meteo`, NaN = vuoto."""
     h = np.arange(ORE)
     riga = (h - {"civile": 0 * h, "solare": cal.ol, "utc": 1 + cal.ol}[v["riferimento_orario_meteo"]]) % ORE
@@ -165,13 +185,13 @@ def produzione(v: dict, cal: Calendario, ghi, dhi, t) -> dict:
         dc += e; poa_tot += p * poa
         per_campo.append((p, poa.sum() / 1000, e.sum()))
     eta = v["rendimento_inverter"] / 100
-    pac = v["potenza_ac"] or kwp / v["dc_ac"]
+    pac = pac or v["potenza_ac"] or kwp / v["dc_ac"]
     pin = min(1, (1 - v["perdite"] / 100) / eta) * dc
     x = 100 * pin * eta / pac
     xs, ys = ([y for y in r if y is not None] for r in v["curva_inverter"])
     pu = np.where(x < v["soglia_avvio"], 0.0, pin * eta * np.interp(x, xs, ys) / 100)
-    pinv = np.minimum(pu, pac)
     L, S = v["cavo_lunghezza"] or 0, v["cavo_sezione"] or 0
     kc = 0.0 if not (L > 0 and S > 0) else (2 * 0.0225 * L * pac * 1000 / (S * 230 ** 2) if v["fornitura"] == "monofase" else 0.0225 * L * pac * 1000 / (S * 400 ** 2))
-    p = (pinv - kc * pinv ** 2 / pac) * np.where(pinv > 0.7 * pac, 1 - v["perdita_distacchi"] / 100, 1)
-    return {"P": p, "Pu": pu, "Pinv": pinv, "Tinv": pu - pinv, "pac": pac, "kwp": kwp, "ta": ta, "poa": poa_tot / kwp, "campi": per_campo, "dc": dc}
+    k = forma(g, alt, pin, cal.fisiche)
+    Q, pinv, tinv = verso_rete(pu, k, pac, kc / pac, v["perdita_distacchi"])
+    return {"P": Q.sum(1), "Q": Q, "k": k, "Pu": pu, "Pinv": pinv, "Tinv": tinv, "pac": pac, "kwp": kwp, "ta": ta, "poa": poa_tot / kwp, "campi": per_campo, "dc": dc, "k0": kc / pac}

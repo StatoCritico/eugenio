@@ -21,7 +21,7 @@
   const POCO_SOLE = { recenti: [-0.006756, -0.016444], precedenti: [-0.017237, -0.040465] };
   // PVGIS dà alla posa aderente coefficienti di Faiman più caldi (20/3,2 invece di 26,9/6,2): a 800 W/m² e 1 m/s sono 10 °C
   const NOCT_ADERENTE = 10;
-  const PREDEFINITI = { perdite: 0.14, gamma: -0.0037, noct: 45, albedo: 0.2, modello: "perez" };
+  const PREDEFINITI = { perdite: 0.14, gamma: -0.0029, noct: 43, albedo: 0.2, modello: "perez" };
 
   // ------------------------------------------------------------------ sole (algoritmo NOAA)
   // data: Date (UTC); restituisce azimut (gradi da nord, orario) e altezza sull'orizzonte (gradi, con rifrazione)
@@ -267,12 +267,39 @@
     for (let i = 1; i < n; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
     return ys[n - 1];
   }
+  // dentro l'ora (FORMULE.md, A7): quattro quarti con la stessa media; pendenza dalle ore vicine e variabilità tipica delle nuvole
+  const TAU = [-0.375, -0.125, 0.125, 0.375], UU = [1, -3, 3, -1].map((x) => x / Math.sqrt(5));
+  function forma(sereno, pin) {             // sereno: indice di cielo sereno, -1 = non definito
+    const k = new Float64Array(4 * ORE).fill(1);
+    for (let h = 0; h < ORE; h++) {
+      if (!(pin[h] > 0) && sereno[h] < 0) continue;
+      const x = sereno[h], a = h > 0 && sereno[h - 1] >= 0 ? sereno[h - 1] : x, b = h < ORE - 1 && sereno[h + 1] >= 0 ? sereno[h + 1] : x;
+      const s = x < 0 ? 0 : Math.min(0.45, 0.8 * x * Math.max(0, 1 - x) + 0.5 * Math.sqrt(((x - a) ** 2 + (x - b) ** 2) / 2));
+      const t = pin[h] > 0 ? Math.max(-1, Math.min(1, ((h < ORE - 1 ? pin[h + 1] : 0) - (h > 0 ? pin[h - 1] : 0)) / 2 / pin[h])) : 0;
+      for (let q = 0; q < 4; q++) k[4 * h + q] = 1 + t * TAU[q] + s * UU[q];
+    }
+    return k;
+  }
+  // uscita dell'inverter quarto per quarto: { ac, quarti (kWh), inverter (kW medi), tagliata }
+  function versoRete(utile, k, pac, k0, distacchi) {
+    const ac = new Float64Array(ORE), quarti = new Float64Array(4 * ORE), inverter = new Float64Array(ORE), tagliata = new Float64Array(ORE), f = 1 - distacchi / 100;
+    for (let h = 0; h < ORE; h++) {
+      if (!(utile[h] > 0)) continue;
+      let t = 0, s = 0;
+      for (let q = 0; q < 4; q++) {
+        const x = utile[h] * k[4 * h + q], i = Math.min(x, pac); t += Math.max(0, x - pac);
+        s += quarti[4 * h + q] = (i - k0 * i * i) * (i > 0.7 * pac ? f : 1) / 4;
+      }
+      ac[h] = s; tagliata[h] = t / 4; inverter[h] = utile[h] - t / 4;
+    }
+    return { ac, quarti, inverter, tagliata };
+  }
   // campi: [{ kwp, inclinazione, azimut (0 = sud), ombre (%), ombre_mensili? (12 valori %) }]
   // impianto, percentuali in punti: { gamma, noct, perdite, dc_ac, potenza_ac, rendimento_inverter, soglia_avvio, curva_inverter, albedo[12],
   //   bifaccialita, trasposizione, fornitura, cavo_lunghezza, cavo_sezione, perdita_distacchi, riferimento, ora_legale, festivo_4_ottobre, festivi,
   //   temperatura_mensile[12], escursione_mensile[12] }
   function produzione({ lat, lon, anno = 2025, meteo, campi, impianto = {} }) {
-    const I = { gamma: -0.37, noct: 45, perdite: 14, dc_ac: 1.2, potenza_ac: null, rendimento_inverter: 98.4, soglia_avvio: 0.5, curva_inverter: CURVA_INVERTER, albedo: 0.2,
+    const I = { gamma: -0.29, noct: 43, perdite: 14, dc_ac: 1.2, potenza_ac: null, rendimento_inverter: 98.4, soglia_avvio: 0.5, curva_inverter: CURVA_INVERTER, albedo: 0.2,
       bifaccialita: 0, trasposizione: "perez", fornitura: "trifase", cavo_lunghezza: 0, cavo_sezione: null, perdita_distacchi: 0, riferimento: "utc", ora_legale: true,
       festivo_4_ottobre: null, festivi: FESTIVI, temperatura_mensile: null, escursione_mensile: null,
       ...Object.fromEntries(Object.entries(impianto).filter(([, v]) => v !== undefined && v !== null)) };
@@ -283,7 +310,7 @@
     const vuoto = (x) => x === null || x === undefined || Number.isNaN(x);
     const kc = I.cavo_lunghezza > 0 && I.cavo_sezione > 0 ? (I.fornitura === "monofase" ? 2 * 0.0225 * I.cavo_lunghezza * pac * 1000 / (I.cavo_sezione * 230 ** 2)
       : 0.0225 * I.cavo_lunghezza * pac * 1000 / (I.cavo_sezione * 400 ** 2)) : 0;
-    const V = () => new Float64Array(ORE), ac = V(), dc = V(), piano = V(), tagliata = V(), utile = V(), inverter = V(), ta = V(), ghiCivile = V();
+    const V = () => new Float64Array(ORE), dc = V(), piano = V(), utile = V(), ta = V(), ghiCivile = V(), pinO = V(), sereno = V().fill(-1);
     const perCampo = C.map((c) => ({ ...c, dc: 0, piano: 0 }));
     let mancanti = 0, senzaDiffusa = 0;
     for (let h = 0; h < ORE; h++) {
@@ -304,19 +331,19 @@
         pdc += e; poa += c.kwp * x.poa; perCampo[k].dc += e; perCampo[k].piano += x.poa / 1000;
       }
       piano[h] = poa / kwp; dc[h] = pdc;
-      const pin = ks * pdc, x = 100 * pin * eta / pac, pu = x < I.soglia_avvio ? 0 : pin * eta * interpola(x, I.curva_inverter) / 100, pinv = Math.min(pu, pac);
-      utile[h] = pu; inverter[h] = pinv; tagliata[h] = pu - pinv;
-      const pc = pinv - kc * pinv * pinv / pac;
-      ac[h] = pinv > 0.7 * pac ? pc * (1 - I.perdita_distacchi / 100) : pc;
+      const pin = ks * pdc, x = 100 * pin * eta / pac, cz = Math.sin(s.altezza * GRAD);
+      utile[h] = x < I.soglia_avvio ? 0 : pin * eta * interpola(x, I.curva_inverter) / 100; pinO[h] = pin;
+      if (cz > 0.1) sereno[h] = Math.min(1.2, ghi / (1098 * cz * Math.exp(-0.057 / cz)));
     }
+    const fattori = forma(sereno, pinO), { ac, quarti, inverter, tagliata } = versoRete(utile, fattori, pac, kc / pac, I.perdita_distacchi);
     const som = (v) => { let s = 0; for (let h = 0; h < ORE; h++) s += v[h]; return s; }, tac = som(ac), tdc = som(dc);
     perCampo.forEach((c) => { c.kwh = tdc > 0 ? tac * c.dc / tdc : 0; });
-    return { ac, dc, piano, tagliata, utile, inverter, temperatura: ta, ghi: ghiCivile, perCampo, kwp, pac, caduta: 100 * kc, oreMeteoMancanti: mancanti, oreSenzaDiffusa: senzaDiffusa,
+    return { ac, quarti, fattori, dc, piano, tagliata, utile, inverter, temperatura: ta, ghi: ghiCivile, perCampo, kwp, pac, caduta: 100 * kc, oreMeteoMancanti: mancanti, oreSenzaDiffusa: senzaDiffusa,
       totale: tac, irradiazione: som(piano) / 1000, calendario: cal };
   }
 
   const API = { ORE, GIORNI_MESE, PREDEFINITI, SPETTRO, POCO_SOLE, SOGLIA_GAMMA, NOCT_ADERENTE, FESTIVI, CURVA_INVERTER, sole, massaAria, perez, hayDavies, diffusaErbs,
-    vetroDiretta, vetroDiffusa, trasponi, pocoSole, potenzaDc, completaClima, producibilita, pasqua, fasciaDi, calendario, rigaMeteo, interpola, produzione };
+    vetroDiretta, vetroDiffusa, trasponi, pocoSole, potenzaDc, completaClima, producibilita, pasqua, fasciaDi, calendario, rigaMeteo, interpola, versoRete, produzione };
   radice.EUGENIO_FV = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof self !== "undefined" ? self : globalThis);

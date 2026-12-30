@@ -70,7 +70,7 @@
     const aree = st.aree.map((a) => ({ a, c: A.conteggio(a) })), disegnata = aree.reduce((s, x) => s + x.c.kwp, 0);
     const scritta = n("previsto-fer"), prevista = scritta !== null && scritta >= 0 ? scritta : disegnata;
     const [lw, ll] = A.latiModulo();
-    const potenza = V.potenza(o, { prevista, altra: pos("altra-fer") || 0, modulo_w: pos("modulo-w") || 430, area_modulo: lw * ll });
+    const potenza = V.potenza(o, { prevista, altra: pos("altra-fer") || 0, modulo_w: pos("modulo-w") || 450, area_modulo: lw * ll });
     const consumi = Object.fromEntries(SERVIZI.map((k) => [k, { tot: pos(`${k}-tot`), rin: pos(`${k}-rin`) }]));
     const quote = V.quote(o, consumi, $("teleriscaldamento").checked);
     const deroga = { motivi: [...document.querySelectorAll("#motivi-fer input:checked")].map((x) => x.value), note: $("note-deroga").value.trim() };

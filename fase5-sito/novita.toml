@@ -21,6 +21,20 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2026-12-30"
+versione = "20261230a"
+titolo = "Inverter ottimizzato e nuovi indicatori economici per il fotovoltaico"
+nuovo = [
+  "Fotovoltaico › Calcolo FV in autoconsumo (sperimentale): il calcolo può scegliere da solo la taglia dell'inverter più conveniente. Una tabella nuova raccoglie gli indicatori economici: TIR (IRR), TIR modificato (MIRR), indice di profitto, rapporto benefici/costi, rendita annua, ROI e, con un prestito, la copertura del debito. Ci sono anche nel foglio Excel.",
+]
+migliorato = [
+  "Fotovoltaico › Calcolo FV in autoconsumo: inverter, autoconsumo e picchi si calcolano a quarti d'ora. L'energia tagliata dall'inverter è più vicina a quella vera, e le curve di carico quartorarie si usano per intero.",
+  "Fotovoltaico › Calcolo FV in autoconsumo: la fonte dei consumi si sceglie da sola. Se carichi la curva di carico si usa quella, altrimenti le bollette divise nelle ore con il profilo del tipo di edificio. Il tasso di sconto di partenza è il 6 %.",
+  "Producibilità del fotovoltaico: tutte le pagine partono dal modulo medio di oggi (450 W, −0,29 %/°C). I valori salgono di circa il 3 %, anche in CER – Sviluppo impianti FV e in Valutazione vincoli.",
+  "Fotovoltaico › Sole e irradiazione su tetti e facciate: di partenza non ci sono moduli sulle facciate. La quota si imposta nella pagina.",
+]
+
+[[voce]]
 data = "2026-12-27"
 versione = "20261227a"
 titolo = "Calcolo del fotovoltaico in autoconsumo e pagine sui tetti"

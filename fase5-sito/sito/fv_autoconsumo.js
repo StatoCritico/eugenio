@@ -41,7 +41,6 @@
   function base(c) {
     if (["lat", "lon", "quota"].includes(c.id) && st.comune && fin(st.comune[c.id])) return st.comune[c.id];
     if (c.id === "anno") return st.meteo && st.meteo.anno ? st.meteo.anno : st.curve.curva_consumi ? st.curve.curva_consumi.anno : c.predefinito;
-    if (c.id === "modo_consumi" && st.curve.curva_consumi) return "curva";
     if (c.id === "fonte_meteo") return "anno_tipo";
     if (c.id === "zona_incentivi" && st.comune && st.comune.regione) return +st.comune.regione <= 8 ? "nord" : +st.comune.regione <= 13 ? "centro" : "sud";   // DM 414/2023, Allegato 1
     return c.predefinito;
@@ -49,6 +48,9 @@
   // le serie vuote del catalogo sono matrici di null
   const pieno = (v) => (Array.isArray(v) ? v.some(pieno) : v !== null && v !== undefined && v !== "");
   const valore = (id) => (id in st.valori ? st.valori[id] : st.per.has(id) ? base(st.per.get(id)) : null);
+  // consumi usati davvero: con «automatico» la curva se c'è, poi le bollette, poi il totale dell'anno
+  const modoUsato = () => window.EUGENIO_AUTOCONSUMO.modoConsumi({ modo_consumi: valore("modo_consumi"), ...Object.fromEntries([1, 2, 3].map((f) => [`consumi_f${f}`, (valore(`consumi_f${f}`) || []).flat()])) }, { curva_consumi: st.curve.curva_consumi ? st.curve.curva_consumi.ore : null });
+  const testoModo = () => { const m = modoUsato(), pr = `divisi nelle ore con il profilo «${nomeScelta(valore("profilo_f"))}»`; return m === "curva" ? "curva di carico" : m === "mensili_fasce" ? `bollette, ${pr}` : `totale dell'anno, ${pr}`; };
   const cambiato = (id) => id in st.valori && !DA_PAGINA.has(id);
   function imposta(id, v, { ridisegna = true } = {}) {
     const c = st.per.get(id);
@@ -83,7 +85,8 @@
     v.comune = st.comune ? st.comune.nome : null;
     if (m) { v.fonte_meteo = m.fonte; v.riferimento_orario_meteo = m.riferimento; if (st.per.has("radiazione_mensile")) v.radiazione_mensile = [m.mesi.ghi.map((x, i) => +(x / GIORNI[i]).toFixed(4))]; }
     const s = (k) => (st.curve[k] ? st.curve[k].ore : null);
-    return { valori: v, serie: { curva_consumi: s("curva_consumi"), curva_membri: s("curva_membri"), irradianza: m ? m.ghi : null, irradianza_diffusa: m ? m.dhi : null, temperatura: m ? m.t : null } };
+    const q = st.curve.curva_consumi && st.curve.curva_consumi.quarti;
+    return { valori: v, serie: { ...(q ? Object.fromEntries(q.map((x, j) => [`curva_quarto_${j + 1}`, x])) : {}), curva_consumi: s("curva_consumi"), curva_membri: s("curva_membri"), irradianza: m ? m.ghi : null, irradianza_diffusa: m ? m.dhi : null, temperatura: m ? m.t : null } };
   }
   let attesa = 0, attesaConf = 0;
   function programma() { clearTimeout(attesa); attesa = setTimeout(calcola, 120); }
@@ -240,7 +243,7 @@
   }
   // tabella ordinabile in un contenitore con il riquadro: colonne [chiave, titolo, decimali] (decimali assenti = testo)
   function tabella(colonne, dati, titolo, piede = null) {
-    const t = window.EUGENIO_TABELLA_ORDINABILE.crea({ colonne: colonne.map(([chiave, tit, dec]) => (dec === undefined ? { chiave, titolo: tit } : { chiave, titolo: tit, tipo: "numero", formato: (v) => fmt(v, dec) })), righe: dati, didascalia: titolo, didascaliaNascosta: true, classe: "mensili" });
+    const t = window.EUGENIO_TABELLA_ORDINABILE.crea({ colonne: colonne.map(([chiave, tit, dec]) => (dec === undefined ? { chiave, titolo: tit } : { chiave, titolo: tit, tipo: "numero", formato: (v, r) => fmt(v, r && r.decimali !== undefined ? r.decimali : dec) })), righe: dati, didascalia: titolo, didascaliaNascosta: true, classe: "mensili" });
     if (piede) { const r = t.elemento.createTFoot().insertRow(); piede.forEach(([x], i) => { const c = h(i ? "td" : "th", i ? "num" : null, x); r.appendChild(c); }); }
     const b = h("div", "tabella-scorre"); b.dataset.titolo = titolo; b.appendChild(t.elemento);
     return b;
@@ -364,7 +367,8 @@
 
   // ---- curve di carico
   function togliCurva(id) { st.curve[id] = null; st.file[id] = null; dopoCurva(id); }
-  function dopoCurva(id) { for (const k of [id, "modo_consumi", "anno"]) if (righe.has(k)) righe.get(k).mostra(); proponiAnno(); segni(); programma(); }
+  // con una curva caricata si usa la curva: una scelta diversa fatta prima torna ad «automatico»
+  function dopoCurva(id) { if (id === "curva_consumi" && st.curve[id]) delete st.valori.modo_consumi; for (const k of [id, "modo_consumi", "anno"]) if (righe.has(k)) righe.get(k).mostra(); proponiAnno(); segni(); programma(); }
   function campoCurva(c, td) {
     const box = h("div", "fv-curva"), r = h("div", "riga-campi"), l = h("label", "bottone secondario carica-file", "Carica la curva"), f = h("input"), esito = h("div"), msg = h("div", "messaggio"); msg.setAttribute("role", "status");
     f.type = "file"; f.hidden = true; f.accept = ".csv,.txt,.xlsx,.ods"; f.id = `file-${c.id}`; l.appendChild(f);
@@ -406,7 +410,7 @@
   // ---- gruppi
   function costruisciValori() {
     const box = $("fv-gruppi"), gruppi = new Map();
-    for (const c of st.campi) { const m = gruppi.get(c.gruppo) || gruppi.set(c.gruppo, new Map()).get(c.gruppo); (m.get(c.sottogruppo) || m.set(c.sottogruppo, []).get(c.sottogruppo)).push(c); }
+    for (const c of st.campi) { if (/^curva_quarto_/.test(c.id)) continue; const m = gruppi.get(c.gruppo) || gruppi.set(c.gruppo, new Map()).get(c.gruppo); (m.get(c.sottogruppo) || m.set(c.sottogruppo, []).get(c.sottogruppo)).push(c); }
     // la curva di carico si carica dove servono i consumi, non in fondo alla tabella
     const orarie = st.campi.filter((c) => c.tipo === "oraria" && !DA_PAGINA.has(c.id));
     for (const [nome, sotto] of gruppi) {
@@ -465,8 +469,8 @@
     const out = [];
     if (!st.meteo) out.push([st.istat || valoreLuogo("lat") !== null ? "il meteo" : "il comune", "comune"]);
     else if (valoreLuogo("lat") === null || valoreLuogo("lon") === null) out.push(["le coordinate (scegli il comune o scrivile)", "comune"]);
-    const modo = valore("modo_consumi");
-    if (modo === "curva" ? !st.curve.curva_consumi : modo === "mensili_fasce" ? !["consumi_f1", "consumi_f2", "consumi_f3"].some((k) => pieno(valore(k))) : valore("consumo_annuo") === null) out.push([modo === "curva" ? "la curva di carico" : modo === "mensili_fasce" ? "i consumi mensili delle bollette" : "il consumo annuo", modo === "curva" ? "curva_consumi" : modo === "mensili_fasce" ? "consumi_f1" : "consumo_annuo"]);
+    const modo = modoUsato();
+    if (modo === "curva" ? !st.curve.curva_consumi : modo === "mensili_fasce" ? !["consumi_f1", "consumi_f2", "consumi_f3"].some((k) => pieno(valore(k))) : valore("consumo_annuo") === null) out.push([modo === "curva" ? "la curva di carico" : modo === "mensili_fasce" ? "i consumi mensili delle bollette" : "il consumo annuo (o le bollette o la curva di carico)", modo === "curva" ? "curva_consumi" : modo === "mensili_fasce" ? "consumi_f1" : "consumo_annuo"]);
     if (valore("prezzo_f1") === null) out.push(["il prezzo dell'energia che compri", "prezzo_f1"]);
     // altri dati che servono allo scenario scelto (prezzo del trader, PUN…): li dice il motore
     for (const a of (st.ris && st.ris.avvisi) || []) if (a.codice === "dato_mancante" && st.per.has(a.campo) && !out.some(([, id]) => id === a.campo)) out.push([st.per.get(a.campo).nome.toLowerCase(), a.campo]);
@@ -485,12 +489,13 @@
     const r = st.ris; if (!r) return [];
     const a = r.anno, e = r.economia, out = [cifra(...kwh(a.produzione), "energia prodotta in un anno", `${fmt(a.resa)} kWh per kWp`)];
     if (haConsumi()) out.push(cifra(fmt(a.autoconsumo_pct), "%", "della produzione usata da te", energia(a.autoconsumo)), cifra(fmt(a.autosufficienza_pct), "%", "dei consumi coperti dal sole", `su ${energia(a.consumo)}`));
-    if (tutte) { if (haConsumi()) out.push(cifra(...kwh(a.immissione), "energia venduta alla rete"), cifra(...kwh(a.prelievo), "energia ancora comprata", `picco ${fmt(a.picco_prelievo)} kW`)); }
+    if (tutte) { if (haConsumi()) out.push(cifra(...kwh(a.immissione), "energia venduta alla rete"), cifra(...kwh(a.prelievo), "energia ancora comprata", `picco del quarto d'ora ${fmt(a.picco_prelievo)} kW`)); }
     if (e) {
       const vita = valore("vita");
       if (tutte) out.push(cifra(fmt(e.investimento), "€", "investimento"), cifra(fmt(e.risparmio_1 + e.ricavi_1 - e.costi_1), "€", "beneficio netto del primo anno", `risparmio ${euro(e.risparmio_1)}`));
       out.push(cifra(fin(e.pbt) ? fmt(e.pbt, 1) : "mai", fin(e.pbt) ? "anni" : "", fin(e.pbt) ? "per ripagarsi" : `entro ${vita} anni non si ripaga`), cifra(fmt(e.van), "€", `guadagno in ${vita} anni (VAN)`, `al ${testoNumero(valore("tasso_sconto"))} % reale`));
-      if (tutte) out.push(cifra(fin(e.tir) ? fmt(e.tir, 1) : "–", fin(e.tir) ? "%" : "", "rendimento annuo (TIR)"), cifra(fmt(e.lcoe, 3), "€/kWh", "costo dell'energia prodotta (LCOE)"));
+      if (tutte) out.push(cifra(fmt(a.potenza_ac, 1), "kW", a.inverter_ottimizzato ? "inverter scelto dal calcolo" : "potenza dell'inverter", `moduli/inverter ${fmt(a.dc_ac, 2)}`));
+      if (tutte) out.push(cifra(fin(e.tir) ? fmt(e.tir, 1) : "–", fin(e.tir) ? "%" : "", "rendimento annuo (TIR o IRR)"), cifra(fmt(e.lcoe, 3), "€/kWh", "costo dell'energia prodotta (LCOE)"));
     }
     if (tutte && r.ambiente) out.push(cifra(fmt(r.ambiente.co2_evitata, 1), "t", "di CO₂ evitate in un anno"));
     if (tutte && fin(a.condivisa)) out.push(cifra(...kwh(a.condivisa), "energia condivisa con la comunità", st.curve.curva_membri ? "ora per ora" : `stima: ${fmt(valore("quota_condivisa"))} % dell'immessa`));
@@ -554,7 +559,8 @@
     const d = gruppo("dc-ac", conf.dc_ac, "dc_ac", "di rapporto DC/AC", "", "", 2);
     if (d) {
       out.push({ id: "dc-ac", titolo: "Energia persa per i limiti di potenza, per rapporto tra moduli e inverter", testo: "In basso i kWp dei moduli divisi per i kW dell'inverter.", D: { ...d.M2, unita: "kWh/anno", dec: 0, pile: [{ serie: [0] }], serie: [{ nome: "energia persa", colore: S.imm, valori: d.lista.map((x) => x.tagliata) }] } });
-      if (d.lista.some((x) => fin(x.van))) out.push({ id: "dc-ac-van", titolo: "Guadagno (VAN), per rapporto tra moduli e inverter", testo: "", D: { ...d.M2, unita: "€", dec: 0, pile: [{ serie: [0] }], serie: [{ nome: "VAN", colore: S.prod, valori: d.lista.map((x) => x.van) }] } });
+      if (d.lista.some((x) => fin(x.van))) out.push({ id: "dc-ac-van", titolo: "Guadagno (VAN), per rapporto tra moduli e inverter", testo: "Solo fotovoltaico, senza batteria. In basso i kWp dei moduli divisi per i kW dell'inverter.", D: { ...d.M2, unita: "€", dec: 0, pile: [{ serie: [0] }], serie: [{ nome: "VAN", colore: S.prod, valori: d.lista.map((x) => x.van) }],
+        segnate: r.anno.inverter_ottimizzato ? d.lista.map((x, i) => [x, i]).filter(([x]) => Math.abs(x.potenza_ac - r.anno.potenza_ac) < 1e-6).map(([, i]) => ({ i, testo: "inverter scelto", legenda: "inverter scelto" })) : [] } });
     }
     if (e) {
       const x = e.cumulato.map((_, i) => i);
@@ -563,8 +569,8 @@
     }
     if (conC) {
       const legge = r.mesi.map((m) => Math.min(m.produzione, m.consumo)), vera = r.mesi.map((m) => totaleUsata(m)), q = legge.reduce((a, b) => a + b, 0), v = vera.reduce((a, b) => a + b, 0);
-      out.push({ id: "mensile-orario", titolo: "Conto mensile e conto orario dell'energia usata", testo: `Il conto mese per mese, come nelle verifiche di legge sugli edifici, confronta solo i totali: dà ${energia(q)}. Il conto ora per ora dà ${energia(v)}${v > 0 ? `, il ${fmt(100 * (q / v - 1))} % in meno del primo` : ""}.`.replace(/il (\d+) % in meno del primo/, () => `cioè il ${fmt(100 * (1 - v / q))} % in meno`),
-        D: { ...M, pile: [{ serie: [0] }, { serie: [1] }], serie: [{ nome: "conto mensile", colore: S.tagl, valori: legge }, { nome: "conto orario", colore: S.auto, valori: vera }] } });
+      out.push({ id: "mensile-orario", titolo: "Conto mensile e conto a quarti d'ora dell'energia usata", testo: `Il conto mese per mese, come nelle verifiche di legge sugli edifici, confronta solo i totali: dà ${energia(q)}. Il conto a quarti d'ora dà ${energia(v)}${v > 0 ? `, il ${fmt(100 * (q / v - 1))} % in meno del primo` : ""}.`.replace(/il (\d+) % in meno del primo/, () => `cioè il ${fmt(100 * (1 - v / q))} % in meno`),
+        D: { ...M, pile: [{ serie: [0] }, { serie: [1] }], serie: [{ nome: "conto mensile", colore: S.tagl, valori: legge }, { nome: "conto a quarti d'ora", colore: S.auto, valori: vera }] } });
       if (valore("scenario") === "cer" && r.mesi.some((m) => m.condivisa > 0)) out.push({ id: "condivisa", titolo: "Energia condivisa con la comunità", testo: st.curve.curva_membri ? "Calcolata ora per ora con la curva dei membri." : `Stimata: ${fmt(valore("quota_condivisa"))} % dell'energia immessa, perché manca la curva dei membri.`, D: { ...M, pile: [{ serie: [0, 1] }], serie: [serie("condivisa", "condivisa", S.batt), { nome: "immessa e non condivisa", colore: S.imm, valori: r.mesi.map((m) => m.immissione - m.condivisa) }] } });
     }
     return out;
@@ -579,6 +585,17 @@
     const w = GIORNO[new Date(Date.UTC(valore("anno"), m, g + 1)).getUTCDay()];
     return breve ? `${w} ${g + 1}/${m + 1}` : `${g + 1} ${MESI_LUNGHI[m]}`;
   }
+  // [nome, valore, unità, decimali, che cosa dice]
+  function indicatori(e) {
+    const vita = valore("vita"), debito = e.debito > 0;
+    return [["Valore attuale netto (VAN)", e.van, "€", 0, `guadagno in ${vita} anni in euro di oggi, tolto l'investimento`], ["Rendimento annuo (TIR o IRR)", e.tir, "%", 1, "il tasso che porterebbe il VAN a zero: va confrontato con il costo del denaro"],
+      ["TIR al netto dell'inflazione", e.tir_reale, "%", 1, "si confronta con il tasso di sconto, che è reale"], ["TIR modificato (MIRR)", e.tirm, "%", 1, "come il TIR, ma i guadagni si reinvestono al tasso di sconto: di solito è più realistico"],
+      ...(debito ? [["TIR del progetto, prima del debito", e.tir_progetto, "%", 1, "rendimento dell'impianto, senza l'effetto del prestito"]] : []),
+      ["Indice di profitto", e.indice_profitto, "€ per €", 2, "VAN diviso per l'investimento: serve a confrontare impianti di taglia diversa"], ["Rapporto benefici/costi", e.benefici_costi, "", 2, "valori di oggi, prima di imposte e debito: conviene sopra 1"],
+      ["Rendita annua equivalente", e.rendita_annua, "€/anno", 0, "il VAN diviso in rate annue uguali, in euro di oggi"], ["Guadagno totale (ROI)", e.roi, "%", 0, `somma dei flussi di ${vita} anni divisa per l'investimento, senza sconto`],
+      ["Tempo di ritorno", e.pbt, "anni", 1, "senza sconto"], ["Tempo di ritorno attualizzato", e.pbt_attualizzato, "anni", 1, "con il tasso di sconto"], ["Costo dell'energia prodotta (LCOE)", e.lcoe, "€/kWh", 3, "va confrontato con il prezzo dell'energia che compri"],
+      ...(debito ? [["Copertura minima della rata (DSCR)", e.dscr_minimo, "", 2, "benefici dell'anno divisi per la rata: sotto 1 non bastano"], ["Copertura del debito su tutta la durata (LLCR)", e.llcr, "", 2, "benefici attesi negli anni del prestito, in valore di oggi, divisi per il debito"]] : [])];
+  }
   function tabelle() {
     const r = st.ris, out = [], conC = haConsumi(), e = r.economia, tot = (k) => r.mesi.reduce((s, m) => s + (m[k] || 0), 0);
     const col = [["produzione", "Produzione"], ...(conC ? [["consumo", "Consumo"], ["usata", "Usata da te"], ["da_batteria", "di cui da batteria"]] : []), ["immissione", "Venduta"], ...(conC ? [["prelievo", "Comprata"]] : []), ["tagliata", "Persa"], ["irradiazione_piano", "Sole sui moduli (kWh/m²)", 1]];
@@ -589,6 +606,7 @@
     const mis = [["produzione_misurata", "produzione", "Produzione"], ["prelievo_misurato", "prelievo", "Energia comprata"], ["immissione_misurata", "immissione", "Energia venduta"]].filter(([id]) => pieno(valore(id)));
     if (mis.length) out.push({ id: "consuntivo", titolo: "Misurato e calcolato (kWh)", colonne: [["mese", "Mese"], ...mis.flatMap(([id, , t]) => [[`${id}_m`, `${t}, misurata`, 0], [`${id}_c`, `${t}, calcolata`, 0]])], righe: MESI_LUNGHI.map((mese, i) => ({ mese, ...Object.fromEntries(mis.flatMap(([id, k]) => [[`${id}_m`, valore(id)[0][i]], [`${id}_c`, r.mesi[i][k]]])) })) });
     if (e) {
+      out.push({ id: "indicatori", titolo: "Indicatori economici", soloPagina: true, colonne: [["voce", "Indicatore"], ["valore", "Valore", 2], ["unita", "Unità"]], spiega: indicatori(e).map(([v, , , , s]) => [v, s]), righe: indicatori(e).map(([voce, v, unita, dec]) => ({ voce, valore: v, unita, decimali: dec })) });
       const k = Object.keys(NOMI_VOCI).filter((x) => e.voci.some((v) => fin(v[x]) && Math.abs(v[x]) > 1e-9));      // solo le voci che contano in questo caso
       const zero = { anno: 0, flusso: e.flussi[0], cumulato: e.cumulato[0] };
       out.push({ id: "cassa", titolo: "Conto economico anno per anno (€)", colonne: [["anno", "Anno", 0], ...k.map((x) => [x, NOMI_VOCI[x], 0]), ["flusso", "Flusso dell'anno", 0], ["cumulato", "Somma dall'inizio", 0]], righe: [zero, ...e.voci.map((v, i) => ({ ...v, cumulato: e.cumulato[i + 1] }))] });
@@ -617,7 +635,7 @@
       b.querySelector("h3").textContent = g.titolo; nodi.push(b); g.b = b;
     }
     if (!st.conf) nodi.push(blocco("attesa", (b) => b.append(h("p", "aiuto", "Confronto taglie, batterie e inverter…"))));
-    for (const t of tab) { const b = blocco(`t-${t.id}`, (x) => x.append(h("h3"), h("div", "fv-tab"))); b.querySelector("h3").textContent = t.titolo; b.querySelector(".fv-tab").replaceChildren(tabella(t.colonne, t.righe, t.titolo, t.piede)); nodi.push(b); }
+    for (const t of tab) { const b = blocco(`t-${t.id}`, (x) => x.append(h("h3"), h("div", "fv-tab"))); b.querySelector("h3").textContent = t.titolo; b.querySelector(".fv-tab").replaceChildren(tabella(t.colonne, t.righe, t.titolo, t.piede)); if (t.spiega) { let d = b.querySelector(".fv-spiega"); if (!d) { d = h("details", "fv-spiega"); d.append(h("summary", null, "Che cosa dicono"), h("ul")); b.appendChild(d); } d.lastChild.replaceChildren(...t.spiega.map(([v, s]) => { const li = h("li"); li.append(h("b", null, v), `: ${s}.`); return li; })); } nodi.push(b); }
     // si toccano solo i blocchi che cambiano: chi sta muovendo un cursore non perde il fuoco
     const uguale = box.children.length === nodi.length && nodi.every((n, i) => box.children[i] === n); if (!uguale) box.replaceChildren(...nodi);
     for (const g of lista) { G.mostra(g.b.querySelector(".fv-tela"), g.titolo, g.D, { nomeFile: `fv-${g.id}` }); g.b.querySelector(":scope > p.aiuto").textContent = g.testo; }
@@ -647,7 +665,7 @@
   const ordine = { errore: 0, avviso: 1, nota: 2 };
   const avvisi = () => { const x = [...((st.ris && st.ris.avvisi) || [])]; if (st.meteo && st.meteo.avvisi) st.meteo.avvisi.forEach((t) => x.push({ livello: "nota", testo: t })); const ts = st.conf && st.conf.tutto_sud; if (ts && fin(ts.differenza_pct) && ts.differenza_pct < -1) x.push({ livello: "nota", testo: `Rispetto alla stessa potenza tutta a sud l'impianto produce il ${fmt(-ts.differenza_pct)} % in meno${st.ris.campi && st.ris.campi.length > 1 ? ", ma con più orientamenti l'energia è distribuita meglio nella giornata" : ""}.` }); if (st.terra) x.push({ livello: "avviso", testo: "Impianto a terra: il fotovoltaico a terra non conta per l'obbligo di fonti rinnovabili degli edifici." }); return x.sort((a, b) => (ordine[a.livello] ?? 3) - (ordine[b.livello] ?? 3)); };
   // ipotesi: voci di base e voci cambiate, con il valore usato davvero
-  const ipotesi = () => st.campi.filter((c) => c.tipo !== "oraria" && c.righe * c.colonne === 1 && (c.livello === "base" ? !(c.id === "consumo_annuo" && valore("modo_consumi") !== "annuo") && !(c.id === "quota_condivisa" && valore("scenario") !== "cer") : cambiato(c.id))).map((c) => ({ voce: c.nome, valore: testoLeggibile(c, c.id === "comune" ? (st.comune ? st.comune.nome : null) : c.id === "fonte_meteo" && st.meteo ? st.meteo.fonte : valore(c.id)), unita: c.unita || "", origine: cambiato(c.id) ? "scelto da te" : DA_PAGINA.has(c.id) ? "dal luogo" : "predefinito" }));
+  const ipotesi = () => st.campi.filter((c) => c.tipo !== "oraria" && c.righe * c.colonne === 1 && (c.livello === "base" ? !(c.id === "consumo_annuo" && modoUsato() !== "annuo") && !(c.id === "quota_condivisa" && valore("scenario") !== "cer") : cambiato(c.id))).map((c) => ({ voce: c.nome, valore: c.id === "modo_consumi" ? testoModo() : testoLeggibile(c, c.id === "comune" ? (st.comune ? st.comune.nome : null) : c.id === "fonte_meteo" && st.meteo ? st.meteo.fonte : valore(c.id)), unita: c.unita || "", origine: cambiato(c.id) ? "scelto da te" : DA_PAGINA.has(c.id) ? "dal luogo" : "predefinito" }));
   const daVerificare = () => st.campi.filter((c) => c.stato === "da verificare" && !cambiato(c.id) && pieno(c.predefinito) && c.tipo !== "oraria");
   function fonti() {
     const m = new Map(); if (st.meteo) m.set("meteo", { testo: `Meteo: ${st.meteo.testo}`, url: st.meteo.fonte === "file" ? null : "https://open-meteo.com/" });
@@ -684,10 +702,10 @@
   async function documento(conImmagini) {
     const e = st.ris.economia, a = st.ris.anno, voci = [["Potenza dell'impianto", potenza(), "kWp"], ["Produzione dell'anno", a.produzione, "kWh"], ["Resa", a.resa, "kWh/kWp"], ["Indice di prestazione (PR)", a.pr > 1.5 ? a.pr : a.pr * 100, "%"],
       ...(haConsumi() ? [["Consumo dell'anno", a.consumo, "kWh"], ["Produzione usata da te", a.autoconsumo_pct, "%"], ["Consumi coperti", a.autosufficienza_pct, "%"], ["Energia comprata", a.prelievo, "kWh"]] : []), ...(haConsumi() ? [["Energia venduta", a.immissione, "kWh"]] : []), ["Energia persa per i limiti di potenza", a.tagliata, "kWh"],
-      ...(e ? [["Investimento", e.investimento, "€"], ["VAN", e.van, "€"], ["TIR", e.tir, "%"], ["Tempo di ritorno", e.pbt, "anni"], ["LCOE", e.lcoe, "€/kWh"]] : []), ["CO₂ evitata in un anno", st.ris.ambiente ? st.ris.ambiente.co2_evitata : null, "t"]].map(([nome, valore1, unita]) => ({ nome, valore: fin(valore1) ? valore1 : null, unita }));
+      ...(e ? [["Investimento", e.investimento, "€"], ["Potenza dell'inverter", a.potenza_ac, "kW"], ...indicatori(e).map(([n, v, u, d]) => [n, v, u, d])] : []), ["CO₂ evitata in un anno", st.ris.ambiente ? st.ris.ambiente.co2_evitata : null, "t"]].map(([nome, valore1, unita, decimali]) => ({ nome, valore: fin(valore1) ? valore1 : null, unita, ...(decimali === undefined ? {} : { decimali }) }));
     const sezioni = [{ titolo: "Sintesi", blocchi: [...(PROVA ? [{ tipo: "avvertenza", testo: "DATI SINTETICI DI PROVA (?prova=1): non reali." }] : []), { tipo: "paragrafo", testo: frase() }, { tipo: "avvertenza", testo: "Pagina sperimentale: stima da non usare al posto di un progetto o di un preventivo." }, { tipo: "chiave_valore", voci }] }];
     if (conImmagini) { const im = []; for (const g of grafici()) { const x = await G.immagine(g.D, g.titolo, "jpeg", { larghezza: 900, altezza: g.D.tipo === "tornado" ? 60 + 34 * g.D.voci.length : 330, scala: 1.5, fonte: false }); im.push({ tipo: "immagine", didascalia: g.titolo, jpeg: { byte: new Uint8Array(await x.arrayBuffer()), larghezza: x.larghezza, altezza: x.altezza } }); if (g.testo) im.push({ tipo: "paragrafo", testo: g.testo }); } sezioni.push({ titolo: "Grafici", blocchi: im }); }
-    for (const t of tabelle()) sezioni.push({ titolo: t.titolo, blocchi: [{ tipo: "tabella", intestazioni: t.colonne.map((c) => c[1]), decimali: t.colonne.map((c) => c[2]), righe: t.righe.map((r) => t.colonne.map(([k]) => (r[k] === undefined || (typeof r[k] === "number" && !fin(r[k])) ? null : r[k]))) }] });
+    for (const t of tabelle().filter((x) => !x.soloPagina)) sezioni.push({ titolo: t.titolo, blocchi: [{ tipo: "tabella", intestazioni: t.colonne.map((c) => c[1]), decimali: t.colonne.map((c) => c[2]), righe: t.righe.map((r) => t.colonne.map(([k]) => (r[k] === undefined || (typeof r[k] === "number" && !fin(r[k])) ? null : r[k]))) }] });
     sezioni.push({ titolo: "Ipotesi principali", blocchi: [{ tipo: "tabella", intestazioni: ["Voce", "Valore", "Unità", "Da dove viene"], righe: ipotesi().map((x) => [x.voce, x.valore, x.unita, x.origine]) }] });
     const v = daVerificare(); if (v.length) sezioni.push({ titolo: "Valori da verificare", blocchi: [{ tipo: "tabella", intestazioni: ["Voce", "Valore usato", "Unità"], righe: v.map((c) => [c.nome, testoLeggibile(c, valore(c.id)), c.unita || ""]) }] });
     const av = avvisi(); if (av.length) sezioni.push({ titolo: "Avvisi", blocchi: [{ tipo: "elenco", voci: av.map((x) => x.testo) }] });

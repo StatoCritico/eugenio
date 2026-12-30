@@ -102,8 +102,40 @@ def test_pagina_uguale_a_python(nome, tmp_path):
 def test_casi_coprono_le_modalita():
     v = [json.loads((FASE / "casi" / f"{n}.json").read_text(encoding="utf-8"))["valori"] for n in CASI]
     assert {x.get("scenario", "rid") for x in v} == {"rid", "mercato", "cer", "ferx", "ssp"}
-    assert {x.get("modo_consumi", "annuo") for x in v} == {"annuo", "mensili_fasce", "curva"}
+    # con «automatico», il valore di partenza, si usa la curva se c'è, poi le bollette, poi il consumo annuo
+    modi = {n: calcolo.modo_consumi(calcolo.completi(json.loads((FASE / "casi" / f"{n}.json").read_text(encoding="utf-8"))["valori"]), genera.leggi_serie(json.loads((FASE / "casi" / f"{n}.json").read_text(encoding="utf-8"))["serie"])) for n in CASI}
+    assert modi == {"1_ospedale_rid": "annuo", "2_casa_batteria": "annuo", "3_scuola_cer": "mensili_fasce", "4_impresa_curva_dc": "curva", "5_ssp_media": "curva", "6_terra_ferx_pdc": "annuo"}
+    assert "manuale" in {x.get("scelta_inverter", "manuale") for x in v} and "ottimizzata" in {x.get("scelta_inverter") for x in v}
     assert {x.get("riferimento_orario_meteo") for x in v} >= {"utc", "solare"} and {x.get("accoppiamento", "ac") for x in v} == {"ac", "dc"}
+
+
+def test_ore_a_zero_sono_zeri_veri():
+    """Solo una cella vuota è un'ora mancante: uno zero misurato resta zero."""
+    v = calcolo.completi({"anno": 2026, "metodo_ore_mancanti": "media_misurata"})
+    x = np.full(8760, 10.0)
+    x[100:110], x[200:205] = 0, np.nan
+    c, orig = calcolo.consumi({**v, "modo_consumi": "curva"}, motore.Calendario(2026), {"curva_consumi": x})
+    assert (c[100:110] == 0).all() and (orig[100:110] == 0).all() and (c[200:205] > 0).all() and (orig[200:205] == 2).all()
+
+
+def test_inverter_ottimizzato_e_il_van_piu_alto():
+    caso = json.loads((FASE / "casi" / "3_scuola_cer.json").read_text(encoding="utf-8"))
+    meglio = max(caso["attesi"]["dc_ac"], key=lambda y: y["van"])
+    assert caso["attesi"]["anno"]["potenza_ac"] == meglio["potenza_ac"] and len({round(y["van"]) for y in caso["attesi"]["dc_ac"]}) > 1
+
+
+def test_quarti_d_ora():
+    """Dentro l'ora la media resta quella; un inverter più piccolo taglia di più che nel conto a ore; la curva quartoraria dà solo la forma."""
+    s = genera.leggi_serie(["meteo", "curva", "quarti"])
+    v = calcolo.completi({"anno": 2026, "riferimento_orario_meteo": "solare", "modo_consumi": "curva", "dc_ac": 1.4, "potenza_kwp": 100})
+    p = motore.produzione(v, motore.Calendario(2026), s["irradianza"], s["irradianza_diffusa"], s["temperatura"])
+    assert np.abs(p["k"].mean(1) - 1).max() < 1e-12 and p["k"].min() > 0 and 4 * p["Q"].max() <= p["pac"] + 1e-9
+    a_ore = motore.pos(p["Pu"] - p["pac"]).sum()
+    assert a_ore < p["Tinv"].sum() < a_ore + 0.02 * p["Pu"].sum()
+    z = calcolo.quote_quarti(v, s)
+    assert np.abs(z.sum(1) - 1).max() < 1e-12 and (z[200:240] == .25).all() and z.max() > .3
+    con, senza = (calcolo.calcola({**v, "prezzo_f1": .2, "prezzo_zonale": 80}, x)["b"]["e"] for x in (s, {k: y for k, y in s.items() if "quarto" not in k}))
+    assert abs(con["C"] - senza["C"]) < 1e-6 and con["A"] < senza["A"] and con["maxC"] > senza["maxC"]
 
 
 def test_calendario():
@@ -141,7 +173,7 @@ const S=process.argv[1],E=require(S+'/edifici_calcoli.js'),F=require(S+'/cer_fv_
 const c=E.climaSintetico(2025,44,12),gira=(v)=>v.slice(1).concat([v[0]]);
 console.log(JSON.stringify([[30,0],[10,90],[90,-90]].map(([i,a])=>[E.producibilita(c,44,12,[{id:1,kwp:1,inclinazione:i,orientamento:a+180,orizzonti:[]}])[0].kwh,
  F.totale(F.produzionePerKwp(c,44,12,{inclinazione:i,orientamento:a+180})),
- M.produzione({lat:44,lon:12,anno:2025,meteo:{ghi:gira(c.ghi),dhi:gira(c.dhi),t:gira(c.t)},campi:[{kwp:1,inclinazione:i,azimut:a}],impianto:{gamma:-0.37,noct:45,dc_ac:0.8,curva_inverter:[[5,100],[100,100]],soglia_avvio:0}}).totale])));"""
+ M.produzione({lat:44,lon:12,anno:2025,meteo:{ghi:gira(c.ghi),dhi:gira(c.dhi),t:gira(c.t)},campi:[{kwp:1,inclinazione:i,azimut:a}],impianto:{gamma:100*M.PREDEFINITI.gamma,noct:M.PREDEFINITI.noct,dc_ac:0.8,curva_inverter:[[5,100],[100,100]],soglia_avvio:0}}).totale])));"""
     r = json.loads(subprocess.run([NODE, "-e", prova, str(SITO)], capture_output=True, text=True, check=True).stdout)
     for a, b, c in r:
         assert abs(b / a - 1) < .001 and abs(c / a - 1) < .001, (a, b, c)
