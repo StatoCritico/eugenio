@@ -312,16 +312,16 @@
   const D = window.EUGENIO_DIAGRAMMA_ARIA.crea(document.getElementById("diagramma-aria"), {
     titolo,
     nomeFile: () => "eugenio-aria-trasformazioni",
-    avviso: () => (S && S.serie() && S.serie().sintetica ? "Dati sintetici di prova, non reali." : ""),
+    avviso: () => (S && S.serieReale() && S.serieReale().sintetica ? "Dati sintetici di prova, non reali." : ""),
     fonti: () => fontiDiagramma(),
   });
-  S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria" });
+  S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
   L = window.EUGENIO_SCELTA_ARIA.livelloProgetto("#aria-livello", { subito: false });
 
   // ---- condizioni di progetto dalla serie (in memoria finché non cambiano serie, livello o pressione)
   let clima = null, climaChiave = "", climaSerie = null;
   function aggiornaClima(p) {
-    const s = S.serie();
+    const s = S.serieReale();
     if (!s) { clima = null; climaSerie = null; climaChiave = ""; return; }
     const lv = L.valori(), k = `${lv.inverno}|${lv.estate}|${Math.round(p)}`;
     if (s === climaSerie && k === climaChiave) return;
@@ -359,7 +359,9 @@
   }
 
   // ---- pressione e quota
-  const serie = () => S.serie();
+  // condizioni di progetto, quota, pressione e avvisi: sempre dagli anni reali; S.serie() (che può essere l'anno tipo) serve
+  // solo alla nuvola delle ore
+  const serie = () => S.serieReale();
   function quotaComune() { const s = serie(); return s && fin(s.quota_m) ? s.quota_m : null; }
   function quotaUsata() { const g = stato.generali; return fin(g.quota) ? g.quota : fin(quotaComune()) ? quotaComune() : P.DATI_PREDEFINITI.quota; }
   function pressioneCalcolo() {
@@ -661,7 +663,7 @@
       const vals = { ...o.uscita, mdot: o.mdot, m3h: P.portataVolume(o.mdot, o.uscita), gm3: P.gm3(o.t, o.x, r.p), Qs: o.Qs, Ql: o.Ql, Qt: o.Qt, acqua: o.acqua };
       COLONNE.forEach(([c, d]) => scriviCella(u.celle[c], vals[c], d));
       u.tdTipo.textContent = o.tipo;
-      u.tdPar.textContent = (conf[i] || []).slice(1).map((x) => (String(x || "").trim() || "–")).join(" · ");
+      u.tdPar.textContent = (conf[i] || []).slice(1).map((x) => (/,\d{4,}$/.test(x) ? fmtCampo(numero(x), 3) : String(x || "").trim() || "–")).join(" · ");
       const spenta = o.codice === 1, q = o.uscita;
       u.sc.classList.toggle(`${K}spenta`, spenta);
       u.tr.classList.toggle(`${K}spenta`, spenta);
@@ -766,8 +768,11 @@
     if (nuovi.length) {
       const a = h("a", null, "Progetto UTA"); a.href = "aria-progetto.html";
       msgSc.classList.add("errore");
-      msgSc.textContent = `Foglio non preparato: psicro_UTA.xlsx non conosce ${nuovi.map((t) => `«${t}»`).join(", ")} e darebbe numeri sbagliati. Usa i file CSV o JSON di questa pagina, oppure `;
-      msgSc.append(a, ", che ha un foglio suo.");
+      const riga = h("div");
+      msgSc.textContent = "";
+      riga.textContent = `Foglio non preparato: psicro_UTA.xlsx non conosce ${nuovi.map((t) => `«${t}»`).join(", ")} e darebbe numeri sbagliati. Usa i file CSV o JSON di questa pagina, oppure `;
+      riga.append(a, ", che ha un foglio suo.");
+      msgSc.appendChild(riga);
       return;
     }
     const ff = await caricaFflate();
@@ -829,20 +834,15 @@
       + `<tr><th scope="row">Frazione di ricircolo (AUTO)</th>${cellaN(e.fgen, 3)}${cellaN(i.fgen, 3)}</tr></tbody></table>`;
   }
 
-  // condizione esterna mai vista nella serie: la giudica clima_aria.js, se la pagina lo carica
+  // condizione esterna scritta a mano e mai (o quasi mai) vista negli anni reali: la giudica clima_aria.js, se c'è
   const giudizi = {};
   function irreale(k, s) {
-    const C = window.EUGENIO_CLIMA_ARIA, e = risultati.conf[k].esterno;
-    if (!s || !C || typeof C.plausibile !== "function") return "";
+    const C = window.EUGENIO_CLIMA_ARIA, m = stato[k].esterno, e = risultati.conf[k].esterno;
+    if (!s || !(fin(m.t) || fin(m.ur)) || !C || typeof C.avvisoPlausibile !== "function") return "";
     const g = giudizi[k];
     if (g && g.s === s && g.t === e.t && g.ur === e.ur) return g.testo;
     let testo = "";
-    try {
-      const q = C.plausibile(s, e.t, e.ur);
-      if (q && q.ok === false) testo = `Condizione irreale per questo clima: ${fmt(e.t, 1)} °C con UR ${fmt(e.ur, 0)} %. `
-        + (fin(q.urMin) && fin(q.urMax) ? `Nella serie, a quella temperatura (±1 °C), l'UR sta tra ${fmt(q.urMin, 0)} % e ${fmt(q.urMax, 0)} %${fin(q.urTipica) ? `, di solito intorno al ${fmt(q.urTipica, 0)} %` : ""}${fin(q.ore) ? ` (${fmt(q.ore, 0)} ore)` : ""}. ` : "")
-        + "Potenze e acqua calcolate così possono essere molto sbagliate.";
-    } catch (err) { console.warn("plausibilità non calcolata", err); }
+    try { testo = C.avvisoPlausibile(s, e.t, e.ur) || ""; } catch (err) { console.warn("plausibilità non calcolata", err); }
     giudizi[k] = { s, t: e.t, ur: e.ur, testo };
     return testo;
   }
@@ -910,12 +910,13 @@
     const voci = [["frigoTotale", "Potenza frigorifera totale batterie [kW]", 2], ["frigoSensibile", "   di cui sensibile [kW]", 2], ["frigoLatente", "   di cui latente [kW]", 2],
       ["preriscaldamento", "Preriscaldamento [kW]", 2], ["postRiscaldamento", "Post-riscaldamento / riscaldamento [kW]", 2], ["condensa", "Acqua condensata [kg/h]", 2],
       ["umidificazione", "Acqua di umidificazione [kg/h]", 2], ["recuperata", "Potenza recuperata [kW]", 2], ["ventilatori", "Calore dei ventilatori [kW]", 2]];
-    tabRiep.innerHTML = `<table class="mensili ${K}riepilogo"><caption class="solo-lettori">Riepilogo per stagione</caption>${intesta(["Riepilogo", "Estate", "Inverno"])}<tbody>`
+    tabRiep.innerHTML = `<table class="mensili ${K}riepilogo"><caption class="solo-lettori">Riepilogo per stagione</caption>${intesta(["Riepilogo", ...["estate", "inverno"].map((k) => NOMI[k] + (VA[k].modo === "NO" ? " (non riuscita)" : ""))])}<tbody>`
       + voci.map(([c, n, d]) => `<tr><th scope="row">${n.replace(/^ +/, "&emsp;")}</th>${cellaN(e[c], d, `data-riep="estate.${c}"`)}${cellaN(i[c], d, `data-riep="inverno.${c}"`)}</tr>`).join("")
       + extra.map(([c, n, d]) => `<tr><th scope="row">${n}</th>${cellaN(e[c], d, `data-riep="estate.${c}"`)}${cellaN(i[c], d, `data-riep="inverno.${c}"`)}</tr>`).join("")
       + (conf.estate.ventilatori.length || conf.inverno.ventilatori.length ? `<tr><th scope="row">Potenza elettrica dei ventilatori calcolati dalle perdite di carico [kW]</th>${["estate", "inverno"].map((k) => cellaN(conf[k].ventilatori.length ? elV(k) : NaN, 2, `data-riep="${k}.elettricaVentilatori"`)).join("")}</tr>` : "")
       + `<tr><th scope="row">Punto di immissione raggiungibile?</th>${["estate", "inverno"].map((k) => `<td class="num ${VA[k].modo === "NO" ? K + "no" : ""}" data-riep="${k}.raggiungibile">${VA[k].modo === "UMIDITA" ? "SÌ (umidità diversa)" : r[k].raggiungibileTesto}</td>`).join("")}</tr>`
-      + "</tbody></table>";
+      + "</tbody></table>"
+      + (["estate", "inverno"].some((k) => VA[k].modo === "NO") ? '<p class="nota">Nella colonna «non riuscita» ci sono le somme delle singole righe: non sono potenze di progetto.</p>' : "");
     esitiRiep.innerHTML = "";
     ["estate", "inverno"].forEach((k) => {
       const m = h("div", "messaggio"); messaggioEsito(m, k, r[k], `${NOMI[k]}: `);
@@ -936,10 +937,10 @@
 
   // ---- diagramma
   function nuvolaOra() {
-    const s = serie();
+    const s = S.serie();
     if (!stato.nuvola || !s) { D.togli("ore"); return; }
     const V = P.vettori(s.t, s.ur, s.p);
-    D.nuvola("ore", "#8c8c8c", { t: s.t, x: V.x }, { adatta: false, etichetta: "ore della serie", nota: `(${NUMERI().formato(s.n - s.mancanti)} ore, contesto)` });
+    D.nuvola("ore", "#8c8c8c", { t: s.t, x: V.x }, { adatta: false, etichetta: s.annoTipo ? "ore dell'anno tipo" : "ore della serie", nota: `(${NUMERI().formato(s.n - s.mancanti)} ore, contesto)` });
   }
   const uguali = (a, b) => Math.abs(a.t - b.t) < 0.005 && Math.abs(a.x - b.x) < 2e-6;
   function disegna(r) {
@@ -970,7 +971,7 @@
     });
   }
   function fontiDiagramma() {
-    const s = S && S.serie(), out = [];
+    const s = S && S.serieReale(), out = [];
     if (s) out.push(`Serie oraria: ${s.comune || ""}, ${s.fonte}${s.licenza && s.licenza !== "—" ? ` (${s.licenza})` : ""}.`);
     if (L) {
       const lv = L.valori(), pc = (v) => `${fmt(v, v % 1 ? 1 : 0)} %`;

@@ -118,14 +118,30 @@
   }
   const tSatDaH = (h, p) => tIsoentalpicaUR(h, 1, p);
 
-  // ADP di una batteria: punto sulla saturazione della retta (in T–x) che passa per ingresso e uscita, oltre l'uscita
+  // ADP di una batteria: primo punto sulla saturazione della retta (in T–x) che passa per ingresso e uscita, oltre l'uscita.
+  // Si cerca a passi con x ≥ 0 e T tra −60 e 90 °C, poi bisezione. null se l'uscita è già satura o se la retta non incontra la
+  // curva (uscita poco più secca dell'ingresso: nessuna batteria reale lavora su quella retta).
   function adpRetta(tIn, xIn, tOut, xOut, p) {
     const dt = tOut - tIn, dx = xOut - xIn;
     const f = (s) => xIn + s * dx - xSat(tIn + s * dt, p);
-    if (f(1) >= 0) return null;                    // l'uscita è già satura o oltre: nessun ADP sulla retta
-    let lo = 1, hi = 1.5, k = 0;
-    while (f(hi) < 0 && k++ < 60) hi = 1 + (hi - 1) * 2;
-    if (f(hi) < 0) return null;
+    if (!(f(1) < 0)) return null;
+    const fine = Math.min(dx < 0 ? -xIn / dx : Infinity, dt < 0 ? (-60 - tIn) / dt : dt > 0 ? (90 - tIn) / dt : Infinity);
+    if (!(fine > 1) || !fin(fine)) return null;
+    const N = 400, passo = (fine - 1) / N;
+    let lo = 1, hi = NaN, meglio = 1, fm = f(1);
+    for (let i = 1; i <= N; i++) {
+      const s = 1 + passo * i, v = f(s);
+      if (v >= 0) { hi = s; break; }
+      if (v > fm) { fm = v; meglio = s; }
+      lo = s;
+    }
+    if (!fin(hi)) {                                // la retta può sfiorare la curva tra due passi: si cerca il massimo di f
+      let a = Math.max(1, meglio - passo), b = Math.min(fine, meglio + passo);
+      lo = a;
+      for (let i = 0; i < 80; i++) { const u = a + (b - a) / 3, v = b - (b - a) / 3; if (f(u) < f(v)) a = u; else b = v; }
+      hi = (a + b) / 2;
+      if (f(hi) < 0) return null;
+    }
     for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; }
     const s = (lo + hi) / 2;
     return { t: tIn + s * dt, x: xIn + s * dx };

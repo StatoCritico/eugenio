@@ -138,16 +138,47 @@ def test_ventilatore_portate_e_csv(base, browser):  # noqa: F811
     ctx.close()
 
 
+def test_batteria_impossibile_trattino(base, browser):  # noqa: F811
+    """x di uscita che la batteria non può dare con quel BF (nessun ADP): riga con l'avviso e «—» con il motivo."""
+    ctx, pg = apri(browser, base)
+    pg.fill(f"{riga(1)} input[data-p='1']", "5")
+    pg.fill(f"{riga(1)} input[data-p='2']", "0,9")
+    pg.wait_for_timeout(300)
+    assert "Dati batteria non validi" in leggi(pg, f"{riga(1)} .aria-trasformazioni-nota")
+    assert leggi(pg, '[data-cifra="frigo"]') == "—" and "non calcolata" in pg.locator(".cifra").first.inner_text()
+    senza_errori(pg)
+    ctx.close()
+
+
 def test_condizione_irreale(base, browser):  # noqa: F811
     ctx, pg = apri(browser, base)
     box = "[data-irreale=estate]"
-    assert pg.locator(box).is_hidden()                                                 # modulo del clima assente: nessun avviso
-    pg.evaluate("window.EUGENIO_CLIMA_ARIA = { plausibile: (s, t, ur) => (ur > 60 ? { ok: false, urMin: 18, urMax: 55, urTipica: 36, ore: 120 } : { ok: ur > 40 ? true : null }) }")
-    scrivi(pg, f"{K}estate-ure", "80")
-    t = leggi(pg, box)
-    assert "Condizione irreale" in t and "tra 18 % e 55 %" in t and "36 %" in t
-    scrivi(pg, f"{K}estate-ure", "50")
+    assert pg.locator(box).is_hidden()                                                 # valori dal clima: nessun avviso
+    scrivi(pg, f"{K}estate-ure", "99")
+    c = pg.evaluate("window.EUGENIO_ARIA_PAGINA.configurazione().estate.esterno")
+    atteso = pg.evaluate("(c) => window.EUGENIO_CLIMA_ARIA.avvisoPlausibile(window.EUGENIO_ARIA_PAGINA.scelta.serieReale(), c.t, c.ur)", c)
+    assert atteso and leggi(pg, box) == atteso
+    pg.click("#aria-trasf-estate .aria-trasformazioni-collegamento")
+    pg.wait_for_timeout(300)
     assert pg.locator(box).is_hidden()
+    pg.evaluate("window.EUGENIO_CLIMA_ARIA = undefined")                               # modulo assente: la pagina va avanti
+    scrivi(pg, f"{K}estate-ure", "98")
+    assert pg.locator(box).is_hidden() and val(pg, '[data-riep="estate.frigoTotale"]') > 0
+    senza_errori(pg)
+    ctx.close()
+
+
+def test_anno_tipo_cambia_solo_la_nuvola(base, browser):  # noqa: F811
+    ctx, pg = apri(browser, base)
+    A = "window.EUGENIO_ARIA_PAGINA"
+    prima = pg.evaluate(f"{A}.configurazione()")
+    pg.check(f"{K}nuvola")
+    pg.evaluate(f"{A}.scelta.annoTipo(true)")
+    pg.wait_for_function(f"{A}.scelta.serie() && {A}.scelta.serie().annoTipo", timeout=20000)
+    pg.wait_for_timeout(400)
+    assert pg.evaluate(f"{A}.configurazione()") == prima                               # progetto sugli anni reali
+    assert pg.evaluate(f"{A}.scelta.serieReale().annoTipo") is None
+    assert "ore dell'anno tipo" in leggi(pg, "#diagramma-aria .aria-legenda") and "ore della serie" not in leggi(pg, "#diagramma-aria .aria-legenda")
     senza_errori(pg)
     ctx.close()
 

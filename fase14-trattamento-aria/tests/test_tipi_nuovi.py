@@ -203,3 +203,50 @@ console.log(JSON.stringify(n({ tipi: P.TIPI, tipici: P.TIPICI, seq: C.seq.map((o
     assert min(visti.values()) > 40, visti                                          # le prove passano davvero per i tipi nuovi
     for a, v in zip(js["vent"], vent):
         uguali(a, P.ventilatore(*v), ("ventilatore", v))
+
+
+# ------------------------------------------------------------------ ADP dalla retta ingresso–uscita
+def test_adp_retta_senza_incrocio():
+    a = P.stato(32, 30)
+    assert P.adp_retta(32, a["x"], 20, a["x"] - 0.0003, PA) is not None                 # quasi sensibile: incrocio vicino alla rugiada
+    assert P.adp_retta(32, a["x"], 31, a["x"] - 0.0015, PA) is None                     # troppo ripida: non tocca mai la curva
+    assert P.adp_retta(32, a["x"], 32, a["x"] - 0.001, PA) is None and P.adp_retta(32, a["x"], 32, a["x"], PA) is None
+    assert P.adp_retta(32, a["x"], 10, P.x_sat(10, PA), PA) is None                     # uscita già satura
+    assert P.adp_retta(math.nan, 0.01, 10, 0.008, PA) is None
+    r = P.adp_retta(32, a["x"], 20, a["x"], PA)                                         # solo sensibile: T di rugiada
+    assert r["t"] == pytest.approx(a["tdew"], abs=1e-6)
+
+
+def test_adp_retta_ritrova_il_punto():
+    """retta costruita da un ADP noto con un BF: la ricerca lo ritrova; anche quando la taglia appena, tra due passi."""
+    for t, ur, tadp, bf in [(32, 50, 11, 0.1), (27, 60, 9, 0.3), (35, 35, 12, 0.7), (30, 70, 19, 0.2), (28, 45, 7, 0.15)]:
+        i, xa = P.stato(t, ur), P.x_sat(tadp, PA)
+        r = P.adp_retta(t, i["x"], tadp + bf * (t - tadp), xa + bf * (i["x"] - xa), PA)
+        assert (r["t"], r["x"]) == pytest.approx((tadp, xa), abs=1e-6)
+    # tangente alla saturazione a 10 °C, spostata di un milionesimo di kg/kg dentro o fuori dalla curva
+    k = (P.x_sat(10.01, PA) - P.x_sat(9.99, PA)) / 0.02
+    for d, c_e in ((1e-6, True), (-1e-6, False)):
+        def x(t, d=d):
+            return P.x_sat(10, PA) + d + k * (t - 10)
+        r = P.adp_retta(32, x(32), 25, x(25), PA)
+        assert (r is not None) == c_e and (not c_e or r["t"] == pytest.approx(10, abs=0.5)), d
+
+
+@pytest.mark.skipif(not NODE, reason="node non installato")
+def test_adp_retta_parita_js():
+    R = np.random.default_rng(99)
+    casi = []
+    for _ in range(600):
+        a = P.stato(float(R.uniform(5, 40)), float(R.uniform(10, 95)))
+        casi.append([a["t"], a["x"], a["t"] - float(R.uniform(-3, 20)), a["x"] * float(R.uniform(0.3, 1.05)), P.pressione(float(R.uniform(0, 2000)))])
+    prova = 'const P = require(process.argv[1] + "/psicro.js"); console.log(JSON.stringify(JSON.parse(require("fs").readFileSync(0, "utf8")).map((c) => P.adpRetta(...c))));'
+    js = json.loads(subprocess.run([NODE, "-e", prova, str(SITO)], input=json.dumps(casi), capture_output=True, text=True, encoding="utf-8", check=True).stdout)
+    nulli = 0
+    for c, j in zip(casi, js):
+        r = P.adp_retta(*c)
+        nulli += r is None
+        assert (r is None) == (j is None), c
+        if r:
+            assert (j["t"], j["x"]) == pytest.approx((r["t"], r["x"]), rel=1e-9, abs=1e-9), c
+            assert r["x"] >= 0 and -60 <= r["t"] <= 90 and r["x"] == pytest.approx(P.x_sat(r["t"], c[4]), abs=1e-9), c
+    assert 50 < nulli < 550
