@@ -4,8 +4,11 @@ Si salta se Playwright o Chromium non ci sono."""
 from __future__ import annotations
 
 import base64
+import csv
 import functools
 import json
+import re
+import shutil
 import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -83,7 +86,7 @@ def test_pagina(base, browser, tema, larghezza):
     assert pg.locator("#progetto-schema svg[role=img]").inner_html() != prima
     assert pg.locator(".progetto-giornata svg[role=img]").count() == 1 and "massimo di freddo" in pg.locator("#progetto-picco").inner_text()
     assert "Batterie lato acqua" in pg.locator("#progetto-risultati").inner_text()
-    assert pg.locator("#progetto-excel").is_disabled()
+    assert pg.get_attribute("#progetto-excel", "href") == "strumenti/progetto_UTA.xlsx" and "cella D7" in pg.locator("#passo-scarica").inner_text()
     assert {a.split("#")[1] for a in pg.eval_on_selector_all("main a[href^='faq.html#']", "a => a.map(x => x.getAttribute('href'))")} >= {
         "aria-primaria", "retta-ambiente", "bypass", "temperatura-immissione", "ur-obiettivo"}
     assert not pg.errori, pg.errori
@@ -158,3 +161,48 @@ def test_collegamento_relazione_csv(base, browser):
     assert cifra(p2, "frigo") == frigo and p2.input_value("#progetto-sequenza") == "B"
     assert not pg.errori, pg.errori
     ctx.close(), ctx2.close()
+
+
+def test_foglio_excel(base, browser, tmp_path):
+    """Il collegamento scarica il foglio; la colonna copiata, incollata da D7, dà nel foglio gli stessi risultati della pagina."""
+    openpyxl = pytest.importorskip("openpyxl")
+    ctx = browser.new_context(viewport={"width": 1366, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
+    pg = ctx.new_page()
+    pg.route("**/api/**", lambda r: r.fulfill(status=404, body="{}"))
+    pg.goto(base + "aria-progetto.html?prova=1&dati=oa_percento*35,sequenza*B,bf*0.12,umidificazione*adiabatica,glicole*etilenico,v_imposta*3400,sup_frontale*0.45")
+    pg.wait_for_function("window.EUGENIO_ARIA_PAGINA && window.EUGENIO_ARIA_PAGINA.scelta.serie()", timeout=20000)
+    pg.wait_for_timeout(500)
+    scrivi(pg, "destinazione", '=sala "A"')
+    with pg.expect_download() as dl:
+        pg.click("#progetto-excel")
+    file = Path(dl.value.path())
+    assert dl.value.suggested_filename == "progetto_UTA.xlsx" and file.read_bytes() == (SITO / "strumenti" / "progetto_UTA.xlsx").read_bytes()
+    pg.click("#progetto-excel-copia")
+    pg.wait_for_function("document.querySelector('#progetto-messaggio').textContent.startsWith('Ingressi copiati')")
+    righe = pg.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n").split("\n")
+    r = pg.evaluate("(() => { const r = EUGENIO_ARIA_PAGINA.risultati(); return { V: r.portata.V, frigo: r.estate.frigo, caldo: r.inverno.caldo, acqua: r.inverno.acqua, UA: r.acqua.estate[0].UA, lh: r.acqua.estate[0].portataAcqua }; })()")
+    ctx.close()
+    wb = openpyxl.load_workbook(SITO / "strumenti" / "progetto_UTA.xlsx")
+    ws, campi = wb["Dati"], [x["nome"] for x in _campi()]
+    nomi = [(ws[f"I{7 + i}"].value or "")[2:] for i in range(len(righe))]
+    assert [n for n in nomi if n] == campi and all(not righe[i] for i, n in enumerate(nomi) if not n)           # ogni valore sulla sua riga
+    assert not (ws[f"I{7 + len(righe)}"].value or "").startswith("d_")                                         # e si ferma prima del trattamento singolo
+    if not shutil.which("soffice"):
+        pytest.skip("LibreOffice non installato")
+    for i, t in enumerate(righe):                       # come Excel in italiano: i numeri con la virgola diventano numeri
+        ws[f"D{7 + i}"].value = float(t.replace(",", ".")) if re.fullmatch(r"-?\d+(,\d+)?", t) else t or None
+    f = tmp_path / "excel_incollato.xlsx"
+    wb.save(f)
+    sys.path[:0] = [str(QUI.parent / "fase14-trattamento-aria" / "foglio_progetto")]
+    import genera_foglio as GF
+    import ricalcola as RC
+    v, celle = RC.valori(RC.converti([f], tmp_path / "fuori")[0]), GF.costruisci().celle
+    leggi = lambda n: v[celle[n][0]][celle[n][1]]
+    for n, x in (("R.V", r["V"]), ("R.frigo", r["frigo"]), ("R.caldo", r["caldo"]), ("R.acqua", r["acqua"]), ("R.q1.UA", r["UA"]), ("R.q1.acqua", r["lh"])):
+        assert leggi(n) == pytest.approx(x, rel=1e-3, abs=0.01), n
+    assert v["Risultati"]["A4"] == "sala ”A”" and not RC.errori(v)
+
+
+def _campi():
+    with open(QUI.parent / "fase14-trattamento-aria" / "progetto_campi.csv", encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter=";"))
