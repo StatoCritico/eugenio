@@ -235,8 +235,10 @@
     if (!s) return;
     const no = sbagliati(delConfronto);
     if (no.length) { st.errore = "Un valore scritto non va bene (campo in rosso): correggilo per vedere i risultati."; for (const e of no) { const d = e.closest("details"); if (d) d.open = true; } return; }
-    const C = window.EUGENIO_GRUPPI_ORE.campiOrari(s), V = P.vettori(s.t, s.ur, s.p);
-    const r = R.confronta({ t: s.t, x: V.x, h: V.h, p: s.p, mese: C.mese, ora: C.ora, dow: C.dow, anni: window.EUGENIO_GRUPPI_ORE.anniSerie(s) }, opzioni());
+    const dati = (q) => { const C = window.EUGENIO_GRUPPI_ORE.campiOrari(q), V = P.vettori(q.t, q.ur, q.p); return { t: q.t, x: V.x, h: V.h, p: q.p, mese: C.mese, ora: C.ora, dow: C.dow, anni: window.EUGENIO_GRUPPI_ORE.anniSerie(q) }; };
+    const o = opzioni(), r = R.confronta(dati(s), o);
+    // l'anno tipo attenua gli estremi: le potenze di picco vengono sempre dagli anni reali
+    if (s.annoTipo) { const v = A.scelta.serieReale(), w = v && R.confronta(dati(v), o); for (const k of R.TIPI) for (const c of ["piccoInverno", "piccoEstate"]) r.tipi[k][c] = w ? w.tipi[k][c] : NaN; }
     $("rc-pompa").textContent = `Portata d'acqua calcolata: ${fmt(r.pompa.portata, 2)} m³/h (stessa capacità termica dell'aria, circa 30 % di glicole). Potenza della pompa: ${fmt(r.pompa.kW * 1000)} W, a portata fissa nelle ore di recupero.`;
     if (!r.comune.oreValide) { st.errore = "La serie di questo comune non ha ore con temperatura e umidità."; return; }
     if (!r.comune.ore) { st.errore = "Con questo profilo l'UTA è sempre spenta: scrivi almeno un'ora con portata sopra zero."; return; }
@@ -277,6 +279,7 @@
       ["Elettricità in più"],
       ["Ventilatori", "kWh/anno", (q) => q.kwhVent], ["Rotore, pompa o compressore", "kWh/anno", (q) => q.kwhAus + q.kwhComp], ["Totale", "kWh/anno", (q) => q.kwhEl],
       ["Recuperato per kWh elettrico", "kWh per kWh", (q) => q.rapporto, 1],
+      ["Limiti del termodinamico"],
       ["Ore fuori dai limiti della macchina", "ore/anno, spenta", (q) => q.oreFuori, 0, SOLO.pdc], ["Ore a potenza ridotta", "ore/anno, limite di potenza o dell'aria espulsa", (q) => q.oreLimitate, 0, SOLO.pdc],
     ];
   }
@@ -295,7 +298,7 @@
   function confronto(c, r) {
     const o = r.opzioni, q = r.tipi, s = A.scelta.serie();
     const migliore = PASSIVI.reduce((a, k) => (q[k].kwhTot > q[a].kwhTot ? k : a), PASSIVI[0]);
-    c.appendChild(h("p", "aiuto", `${s.comune}, ${s.annoTipo ? "anno tipo" : `anno medio su ${fmt(r.anni, r.anni < 2 ? 1 : 0)} anni di serie`}: ${fmt(r.comune.ore)} ore di funzionamento, ${fmt(o.V)} m³/h d'aria esterna, portata media ${fmt(r.comune.portataMedia * 100)} %.`));
+    c.appendChild(h("p", "aiuto", `${s.comune}, ${s.annoTipo ? "anno tipo (potenze massime dagli anni reali)" : `anno medio su ${fmt(r.anni, r.anni < 2 ? 1 : 0)} anni di serie`}: ${fmt(r.comune.ore)} ore di funzionamento, ${fmt(o.V)} m³/h d'aria esterna, portata media ${fmt(r.comune.portataMedia * 100)} %.`));
     const cifre = h("div", "cifre");
     cifre.append(bolla([kwh(q[migliore].kwhTot), "kWh"], "recuperati l'anno con il migliore senza compressore", `${R.NOMI[migliore].toLowerCase()}, inverno ed estate`),
       bolla([fmt(q.piastre.oreBrina), "ore"], "a rischio brina con le piastre", `sotto circa ${fmt(R.tBrina(o, "piastre"), 1)} °C esterni`),
@@ -405,7 +408,7 @@
   $("rc-grandezza").addEventListener("change", () => { if (st.ris) graficoMesi(); });
 
   // ------------------------------------------------------------------ Regolamento (UE) 1253/2014
-  suCampo = (k) => { if (k === "V") st.vToccata = campi.V.inp.value.trim() !== ""; programma(); };
+  suCampo = (k) => { if (k === "ev") mostraEvap(); if (k === "V") st.vToccata = campi.V.inp.value.trim() !== ""; programma(); };
   const siNo = [["", "non so"], ["si", "sì"], ["no", "no"]], triplo = (k) => ({ si: true, no: false }[val(k)] ?? null);
   (function costruisci() {
     const b = $("rc-regolamento"), eta = etichetta("Efficienza termica certificata [%]", numero("reg_eta", null, { max: 100, dec: 1, scala: 100 }));
@@ -461,7 +464,6 @@
     const vis = (k, si) => { campi[k].inp.closest("label").hidden = !si; };
     vis("eu_gas", gen === "gas"); vis("eu_rend", gen === "gas"); vis("eu_cop", gen === "pdc"); vis("eu_calore", gen === "altro"); vis("eu_acqua", !!(o && o.evaporativo.attivo)); vis("eu_pre", !!(o && o.antigelo === "preriscaldo"));
     c.innerHTML = ""; st.euro = null; $("rc-grafico-euro").innerHTML = "";
-    if (schede.scelta !== "convenienza") return;
     if (st.errore) { c.appendChild(h("p", "messaggio errore", `Scheda Confronto. ${st.errore}`)); return; }
     if (!st.ris) return;
     if (sbagliati((k) => k.startsWith("eu_")).length) { c.appendChild(h("p", "messaggio errore", "Un valore scritto non va bene (campo in rosso): correggilo per vedere i risultati.")); return; }
@@ -473,6 +475,7 @@
     const manca = [ele === null && "eu_ele", gen === "gas" && val("eu_gas") === null && "eu_gas", gen === "altro" && val("eu_calore") === null && "eu_calore", o.evaporativo.attivo && val("eu_acqua") === null && "eu_acqua"].filter(Boolean);
     if (manca.length) c.appendChild(h("p", "messaggio attenzione", `Per vedere gli euro scrivi ${manca.map((k) => TITOLI[k]).join(" e ")}.`));
     st.euro = { e, caldo, freddo, ele, gen };
+    if (schede.scelta !== "convenienza") return;                  // i conti servono anche ai file del Confronto
     const eur = (v) => (v === null ? "—" : fmt(v)), I = (k) => val(`eu_i_${k}`);
     if (caldo !== null && freddo !== null) c.appendChild(h("p", "aiuto", `Un kWh di caldo utile costa ${fmt(caldo, 3)} €, uno di freddo ${fmt(freddo, 3)} €.`));
     c.appendChild(tabella("rc-tabella-euro", testaTipi("Voce"), [
@@ -579,7 +582,7 @@
     // nel PDF numeri già scritti con i loro decimali: le righe hanno unità diverse
     const n = (v, d) => (pdf ? fmt(v, d) : z(v)), tab = (titolo, intestazioni, righe, decimali, larghezze) => ({ tipo: "tabella", titolo, intestazioni, righe, decimali, ...(larghezze ? { larghezze } : {}) });
     const cinque = [null, null, 1, 1, 1, 1, 1], larghe = [30, 17, 11, 11, 11, 11, 13]; let sezione = "";
-    const anno = righeAnno().flatMap((x) => { if (x.length === 1) { sezione = x[0]; return []; } return [[sezione === "Elettricità in più" ? `${sezione}: ${x[0].toLowerCase()}` : `${sezione}: ${x[0].toLowerCase()}`, x[1], ...R.TIPI.map((k) => n(!x[4] || x[4].includes(k) ? x[2](q[k]) : NaN, x[3] || 0))]]; });
+    const anno = righeAnno().flatMap((x) => { if (x.length === 1) { sezione = x[0]; return []; } return [[`${sezione}: ${/^[A-Z]{2}/.test(x[0]) ? x[0] : x[0][0].toLowerCase() + x[0].slice(1)}`, x[1], ...R.TIPI.map((k) => n(!x[4] || x[4].includes(k) ? x[2](q[k]) : NaN, x[3] || 0))]]; });
     const sez = [
       { titolo: "Dati e ipotesi", blocchi: [...A.avvisoProva(), { tipo: "chiave_valore", voci: [...A.datiSerie(), { chiave: "Ore di funzionamento all'anno", valore: r.comune.ore, unita: "ore", decimali: 0 }, ...ipotesi(o)] }] },
       { titolo: "Riepilogo dell'anno medio", blocchi: [tab("Riepilogo dell'anno", ["Voce", "Unità", ...nomi], anno, cinque, larghe), ...(pdf ? [figura(svgAnno, "Energia recuperata ed elettricità in più, anno medio"), figura(svgMesi, "Calore recuperato, mese per mese", "kwhInverno"), figura(svgMesi, "Freddo recuperato, mese per mese", "kwhEstate")] : [])] },

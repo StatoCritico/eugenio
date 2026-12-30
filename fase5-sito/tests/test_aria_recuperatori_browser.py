@@ -158,7 +158,7 @@ def test_convenienza_e_listini(base, browser):
     e, q = pg.evaluate("window.EUGENIO_RECUPERATORI_PAGINA.euro().e.piastre"), pg.evaluate("window.EUGENIO_RECUPERATORI_PAGINA.risultati().tipi.piastre")
     netto = q["kwhInverno"] * 0.1 / 0.9 + q["kwhEstate"] * 0.25 / 3 - q["kwhEl"] * 0.25 - 100
     assert e["netto"] == pytest.approx(netto, rel=1e-9) and e["rientro"] == pytest.approx(5000 / netto) and e["van"] == pytest.approx(netto * 9.7122490 - 5000, rel=1e-6)
-    assert pg.locator("#rc-grafico-euro svg").count() == 1 and pg.evaluate("window.EUGENIO_RECUPERATORI_PAGINA.euro().e.termo.van") is None
+    assert pg.locator("#rc-grafico-euro svg.osservabile").count() == 1 and pg.evaluate("window.EUGENIO_RECUPERATORI_PAGINA.euro().e.termo.van") is None
     ctx.close()
     ctx, pg = apri(browser, base + "aria-recuperatori.html?prova=1&scheda=convenienza", listini=FINTO)
     pg.click("#rc-riempi")
@@ -238,4 +238,27 @@ def test_excel_ods_pdf(base, browser, tmp_path):
     t = Path(d.value.path()).read_text(encoding="utf-8-sig")
     assert t.count("anno;") >= 5 and "Dati sintetici di prova" in t and "CC BY 4.0" in t
     assert not pg.errori, json.dumps(pg.errori)
+    ctx.close()
+
+
+def test_anno_tipo_potenze_dagli_anni_reali(base, browser):
+    """Ore ed energia dall'anno tipo; potenze di picco e condizioni di progetto restano quelle degli anni reali. Avviso sulle condizioni irreali."""
+    ctx, pg = apri(browser, base + "aria-recuperatori.html?prova=1")
+    fc = "window.EUGENIO_ARIA_PAGINA.risultati().map((r) => [r.kwhInverno, r.piccoInverno, r.piccoFcH, r.piccoEstate])"
+    a, fa, pa = ris(pg), pg.evaluate(fc), pg.evaluate("window.EUGENIO_ARIA_PAGINA.progetto()")
+    pg.evaluate("document.getElementById('aria-clima-tipo').click()")
+    pg.wait_for_function("window.EUGENIO_ARIA_PAGINA.scelta.annoTipo() && window.EUGENIO_ARIA_PAGINA.scelta.serie().annoTipo", timeout=20000)
+    pg.wait_for_timeout(700)
+    b, fb, pb = ris(pg), pg.evaluate(fc), pg.evaluate("window.EUGENIO_ARIA_PAGINA.progetto()")
+    for k in TIPI:
+        assert b["tipi"][k]["piccoInverno"] == a["tipi"][k]["piccoInverno"] and b["tipi"][k]["piccoEstate"] == a["tipi"][k]["piccoEstate"], k
+        assert b["tipi"][k]["kwhInverno"] != a["tipi"][k]["kwhInverno"]
+    assert b["anni"] < 1.01 and pa == pb and [r[1:] for r in fa] == [r[1:] for r in fb] and fa[0][0] != fb[0][0]
+    assert "anno tipo" in pg.inner_text("#rc-risultati")
+    pg.click("#scheda-freecooling")
+    pg.fill("#fc-prog-estT", "35")
+    pg.fill("#fc-prog-estUR", "95")
+    pg.wait_for_timeout(300)
+    assert "irreale" in pg.inner_text("#aria-progetto")
+    assert not pg.errori, pg.errori
     ctx.close()

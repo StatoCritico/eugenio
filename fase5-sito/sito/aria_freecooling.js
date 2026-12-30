@@ -215,8 +215,8 @@
   });
   S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
   S.su((d) => D.titolo(d.serie ? `${titolo} – ${d.comune}` : titolo));
-  // con l'anno tipo ore ed energia vengono dalle sue 8.760 ore, le condizioni di progetto sempre dagli anni reali
-  const serieReale = () => (S.serieReale ? S.serieReale() : S.serie() && S.serie().annoTipo ? null : S.serie());
+  // con l'anno tipo ore ed energia vengono dalle sue 8.760 ore; potenze di picco e condizioni di progetto sempre dagli anni reali
+  const serieReale = () => S.serieReale();
 
   // gruppi di ore: G1 ore d'ufficio tutto l'anno, G2 tutte le ore; G3 e G4 nascosti (estate e inverno in ufficio)
   const UFFICIO = { oraDa: 8, oraA: 18, giorni: "feriali", anni: 10 };
@@ -405,9 +405,16 @@
     const C = window.EUGENIO_GRUPPI_ORE.campiOrari(s);
     const gd = gruppoDiagramma();
     st.riassunti = G.gruppi().filter((g) => g.mostra).map((g) => ({ g, r: riassumi(R, g.indici, anniGruppo(g, s), g === gd || (gd && g.id === gd.id) ? C.mese : null) }));
+    if (s.annoTipo) picchiReali();
     tabelle();
     progetto(false);
     disegna();
+  }
+  // l'anno tipo attenua gli estremi: i picchi di potenza si leggono sulle stesse ore degli anni reali («—» se mancano)
+  function picchiReali() {
+    const s = serieReale(), nomi = ["piccoFcT", "piccoFcH", "piccoInverno", "piccoEstate"];
+    const V = s && P.vettori(s.t, s.ur, s.p), R = s && calcola(s.t, V.x, V.h, s.p, st.opz);
+    for (const { g, r } of st.riassunti) { const v = R ? riassumi(R, window.EUGENIO_GRUPPI_ORE.filtra(s, g), 1) : {}; for (const k of nomi) r[k] = R ? v[k] : NaN; }
   }
 
   // ------------------------------------------------------------------ diagramma
@@ -501,7 +508,7 @@
     const gd = gruppoDiagramma(), rd = st.riassunti.find((x) => gd && x.g.id === gd.id);
     if (!rd) { risultati.appendChild(h("p", "aiuto", "Nessun gruppo da mostrare: accendi «Mostra» in almeno un gruppo.")); return; }
     const r = rd.r, nomeEc = o.economizzatore === "entalpico" ? "entalpico" : "a temperatura";
-    risultati.appendChild(h("p", "aiuto", `Anno medio di «${rd.g.nome}» (${fmt(r.anni, r.anni < 2 ? 1 : 0)} anni di serie, ${fmt(r.ore)} ore). Stima del potenziale, non simulazione dell'edificio.`));
+    risultati.appendChild(h("p", "aiuto", `Anno medio di «${rd.g.nome}» (${s.annoTipo ? "ore dell'anno tipo, picchi di potenza dagli anni reali" : `${fmt(r.anni, r.anni < 2 ? 1 : 0)} anni di serie`}, ${fmt(r.ore)} ore). Stima del potenziale, non simulazione dell'edificio.`));
     const cifre = h("div", "cifre aria-fc-cifre");
     cifre.append(
       cifra(fmt(o.economizzatore === "entalpico" ? r.oreFcH : r.oreFcT), "ore", "di free cooling l'anno", `economizzatore ${nomeEc}; ${fmt(r.oreRegime[1])} ore di free cooling totale (T esterna ≤ T di mandata)`),
@@ -645,6 +652,10 @@
     const tb = h("tbody");
     righe.forEach(([n, x, y]) => { const r = h("tr"); r.append(h("th", null, n), h("td", "num", x), h("td", "num", y)); tb.appendChild(r); });
     t.appendChild(tb); sc.appendChild(t); esito.appendChild(sc);
+    if (st.progettoToccato) {
+      const CA = window.EUGENIO_CLIMA_ARIA, avv = [CA.avvisoPlausibile(serieReale(), st.progetto.inverno.t, st.progetto.inverno.ur), CA.avvisoPlausibile(serieReale(), st.progetto.estate.t, st.progetto.estate.ur)].filter(Boolean);
+      [...new Set(avv)].forEach((t) => esito.appendChild(h("p", "messaggio attenzione", t)));
+    }
     esito.appendChild(h("p", "aiuto", "Valori di partenza: statistiche della serie scelta al livello indicato (non valori di norma). Si possono scrivere a mano; «Ripristina dai dati» li ricalcola."));
     if (daCampo !== false) disegna();
   }
@@ -715,7 +726,7 @@
   const voce = (chiave, valore, unita, decimali) => ({ chiave, valore: Number.isNaN(valore) ? null : valore, ...(unita ? { unita } : {}), ...(decimali === undefined ? {} : { decimali }) });
   function datiSerie() {
     const s = S.serie();
-    return [voce("Comune", `${s.comune || ""} (${s.istat})`), voce("Serie", s.annoTipo ? "anno tipo, 8.760 ore" : `dal ${String(s.dal).slice(0, 10)} al ${String(s.al).slice(0, 10)}`), voce("Pressione", Math.round(s.p), "Pa", 0)];
+    return [voce("Comune", `${s.comune || ""} (${s.istat})`), voce("Serie", s.annoTipo ? "anno tipo, 8.760 ore; potenze di picco dagli anni reali" : `dal ${String(s.dal).slice(0, 10)} al ${String(s.al).slice(0, 10)}`), voce("Pressione", Math.round(s.p), "Pa", 0)];
   }
   const fontiSerie = () => { const s = S.serie(); return [{ testo: `Serie oraria: ${s.fonte}${s.licenza && s.licenza !== "—" ? ` – ${s.licenza}` : ""}`.slice(0, 1000) }, { testo: "Aria umida: ASHRAE Handbook – Fundamentals 2017, cap. 1" }]; };
   const avvisoProva = () => (S.serie().sintetica ? [{ tipo: "avvertenza", testo: "Dati sintetici di prova, non reali." }] : []);
