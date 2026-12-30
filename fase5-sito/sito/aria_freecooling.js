@@ -1,5 +1,6 @@
 "use strict";
-// Trattamento aria › Free cooling e recupero (14/11/2026, pagina sperimentale). Dalla serie oraria del comune (passo 1,
+// Trattamento aria › Recuperatori e free cooling, scheda «Free cooling» (dal 14/11/2026; fino al 30/12/2026 era la pagina
+// aria-freecooling.html, che ora rimanda qui; le altre due schede sono in aria_recuperatori.js). Dalla serie oraria del comune (passo 1,
 // scelta_aria.js) e dai gruppi di ore (gruppi_ore.js) stima, ora per ora, le ore e l'energia del free cooling di un'UTA a
 // tutt'aria (economizzatore a temperatura ed entalpico) e del recuperatore di calore tra espulsione e aria esterna (inverno
 // ed estate, rischio di brina, sbrinamento con by-pass, elettricità in più dei ventilatori). È una stima del potenziale con
@@ -212,8 +213,10 @@
 ].filter(Boolean);
     },
   });
-  S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria" });
+  S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
   S.su((d) => D.titolo(d.serie ? `${titolo} – ${d.comune}` : titolo));
+  // con l'anno tipo ore ed energia vengono dalle sue 8.760 ore, le condizioni di progetto sempre dagli anni reali
+  const serieReale = () => (S.serieReale ? S.serieReale() : S.serie() && S.serie().annoTipo ? null : S.serie());
 
   // gruppi di ore: G1 ore d'ufficio tutto l'anno, G2 tutte le ore; G3 e G4 nascosti (estate e inverno in ufficio)
   const UFFICIO = { oraDa: 8, oraA: 18, giorni: "feriali", anni: 10 };
@@ -370,10 +373,10 @@
     const s = S.serie();
     st.opz = leggiOpzioni();
     campoSoglia.hidden = st.opz.regolaBrina !== "soglia";
-    if (!s) { st.R = null; mostraTutto(); return; }
-    const V = P.vettori(s.t, s.ur, s.p);
-    st.R = calcola(s.t, V.x, V.h, s.p, st.opz);
+    if (!s) st.R = null;
+    else { const V = P.vettori(s.t, s.ur, s.p); st.R = calcola(s.t, V.x, V.h, s.p, st.opz); }
     mostraTutto();
+    document.dispatchEvent(new CustomEvent("eugenio:freecooling"));     // le altre schede usano ambiente ed economizzatore scritti qui
   }
   function anniGruppo(g, s) {
     const tot = window.EUGENIO_GRUPPI_ORE.anniSerie(s);
@@ -561,6 +564,8 @@
     [["csv-gruppi", "Risultati per gruppo (CSV)", csvGruppi], ["csv-mesi", "Mese per mese (CSV)", csvMesi], ["csv-ore", "Ore del gruppo nel diagramma (CSV)", csvOre]]
       .forEach(([id, t, f]) => { const b = h("button", "bottone secondario", t); b.type = "button"; b.id = `fc-${id}`; b.addEventListener("click", f); sca.appendChild(b); });
     risultati.appendChild(sca);
+    const rep = h("div"); rep.id = "fc-report"; risultati.appendChild(rep);
+    report(rep, documento);
     risultati.appendChild(metodo());
     risultati.appendChild(h("p", "fonti", `Serie: ${s.comune}, ${s.fonte}${s.licenza && s.licenza !== "—" ? ` (${s.licenza})` : ""}. Formule dell'aria umida: psicro.js (ASHRAE 2017, come il foglio psicro_UTA.xlsx).`));
   }
@@ -610,7 +615,9 @@
     const s = S.serie(), esito = boxProg.querySelector(".aria-fc-progetto-esito");
     if (!s) { st.progetto = null; esito.innerHTML = ""; return; }
     if (!st.progettoToccato) {
-      const c = P.condizioniProgetto(s.t, s.ur, s.p, L.valori());
+      const v0 = serieReale();
+      if (!v0) { st.progetto = null; esito.textContent = "Le condizioni di progetto si calcolano dagli anni reali: sceglili al passo 1 o scrivi i valori a mano."; return; }
+      const c = P.condizioniProgetto(v0.t, v0.ur, v0.p, L.valori());
       if (!c.inverno) { esito.textContent = c.avviso || ""; return; }
       const imp = (k, v) => { campiProg[k].inp.value = fmt(v, campiProg[k].dec).replace(/\./g, ""); campiProg[k].inp.setAttribute("aria-invalid", "false"); };
       imp("invT", c.inverno.t); imp("invUR", Math.min(100, c.inverno.ur)); imp("estT", c.estate.t); imp("estUR", c.estate.stato.ur);
@@ -660,7 +667,7 @@
       `T di bilancio (°C);${csvNum(o.tBilancio)}`, `Economizzatore;${o.economizzatore}`, `T di mandata (°C);${csvNum(o.tMandata)}`, `x massima (g/kg);${csvNum(o.xMax * 1000, 2)}`,
       `εs;${csvNum(o.epsS, 2)}`, `εl;${csvNum(o.epsL, 2)}`, `Regola della brina;${o.regolaBrina === "soglia" ? `T esterna < ${csvNum(o.tSoglia)} °C` : "espulsione < 0 °C e sotto la rugiada"}`,
       `Sbrinamento con by-pass;${o.sbrinamento ? "sì" : "no"}`, `Perdita di carico per lato (Pa);${csvNum(o.dP, 0)}`, `Rendimento ventilatore;${csvNum(o.etaV, 2)}`,
-      "Avvertenza;Stima del potenziale con un modello semplice (pagina «Free cooling e recupero», metodo nella pagina), non simulazione dell'edificio. Pagina sperimentale.",
+      "Avvertenza;Stima del potenziale con un modello semplice (pagina «Recuperatori e free cooling», metodo nella pagina), non simulazione dell'edificio. Pagina sperimentale.",
       `Licenza;${LICENZA}`, `Fonte;EuGEnio – eugenio.statocritico.it (dati estratti il ${new Date().toLocaleDateString("it-IT")})`];
   }
   function csvGruppi() {
@@ -703,6 +710,69 @@
     scaricaTesto(`eugenio_freecooling_ore_${s.istat}.csv`, righe.concat(piedeCsv()));
   }
 
+  // ------------------------------------------------------------------ Excel, ODS e PDF (POST /api/report: citazione in cima a
+  // ogni foglio e nel piè di stampa le mette il server)
+  const voce = (chiave, valore, unita, decimali) => ({ chiave, valore: Number.isNaN(valore) ? null : valore, ...(unita ? { unita } : {}), ...(decimali === undefined ? {} : { decimali }) });
+  function datiSerie() {
+    const s = S.serie();
+    return [voce("Comune", `${s.comune || ""} (${s.istat})`), voce("Serie", s.annoTipo ? "anno tipo, 8.760 ore" : `dal ${String(s.dal).slice(0, 10)} al ${String(s.al).slice(0, 10)}`), voce("Pressione", Math.round(s.p), "Pa", 0)];
+  }
+  const fontiSerie = () => { const s = S.serie(); return [{ testo: `Serie oraria: ${s.fonte}${s.licenza && s.licenza !== "—" ? ` – ${s.licenza}` : ""}`.slice(0, 1000) }, { testo: "Aria umida: ASHRAE Handbook – Fundamentals 2017, cap. 1" }]; };
+  const avvisoProva = () => (S.serie().sintetica ? [{ tipo: "avvertenza", testo: "Dati sintetici di prova, non reali." }] : []);
+  function documento() {
+    const gd = gruppoDiagramma(), rd = st.riassunti.find((x) => gd && x.g.id === gd.id), o = st.opz, tondo = (v) => (Number.isFinite(v) ? v : null);
+    if (!rd) return null;
+    const r = rd.r, tab = (titolo, intestazioni, righe, decimali, larghezze) => ({ tipo: "tabella", titolo, intestazioni, righe, decimali, ...(larghezze ? { larghezze } : {}) });
+    const annuali = [["Ore del gruppo", "ore", (q) => q.ore / q.anni], ["Ore con richiesta di freddo", "ore", (q) => q.oreRaffrescamento], ...ORDINE_REGIMI.map((n) => [NOMI_REGIME[n], "ore", (q) => q.oreRegime[REGIMI.indexOf(n)]]),
+      ["Ore di free cooling, a temperatura", "ore", (q) => q.oreFcT], ["Ore di free cooling, entalpico", "ore", (q) => q.oreFcH], ["Freddo evitato, a temperatura", "kWh", (q) => q.kwhFcT], ["Freddo evitato, entalpico", "kWh", (q) => q.kwhFcH],
+      ["Calore recuperato in inverno", "kWh", (q) => q.kwhInverno], ["Freddo recuperato in estate", "kWh", (q) => q.kwhEstate], ["Ore a rischio brina", "ore", (q) => q.oreBrina],
+      ["Recupero perso per lo sbrinamento", "kWh", (q) => q.kwhPerso], ["Elettricità in più dei ventilatori", "kWh", (q) => q.kwhElettrici]];
+    const mesi = MESI.map((m, i) => [m, ...COLONNE_MESE.map(([k]) => r.mensile[k][i])]);
+    mesi.push(["anno", ...COLONNE_MESE.map(([k]) => r.mensile[k].reduce((a, b) => a + b, 0))]);
+    return { titolo: "Free cooling e recupero", sottotitolo: `${S.serie().comune} – ${rd.g.nome}`.slice(0, 300), nome_file: `eugenio_freecooling_${S.serie().istat}`,
+      sezioni: [
+        { titolo: "Dati", blocchi: [...avvisoProva(), { tipo: "chiave_valore", voci: [...datiSerie(), voce("Portata di mandata", o.V, "m³/h", 0), voce("Aria esterna minima", o.quotaMinima, "%", 0),
+          voce("Ambiente estate", `${fmt(o.estate.t, 1)} °C, ${fmt(o.estate.ur)} %`), voce("Ambiente inverno", `${fmt(o.inverno.t, 1)} °C, ${fmt(o.inverno.ur)} %`), voce("T di bilancio", o.tBilancio, "°C", 1), voce("T di mandata", o.tMandata, "°C", 1),
+          voce("Economizzatore", o.economizzatore), voce("x massima", o.xMax * 1000, "g/kg", 2), voce("Efficienza sensibile", o.epsS, "", 2), voce("Efficienza latente", o.epsL, "", 2),
+          voce("Regola della brina", o.regolaBrina === "soglia" ? `T esterna sotto ${fmtT(o.tSoglia)} °C` : "espulsione sotto 0 °C e sotto la rugiada"), voce("By-pass contro la brina", o.sbrinamento ? "sì" : "no"),
+          voce("Perdita di carico per lato", o.dP, "Pa", 0), voce("Rendimento dei ventilatori", o.etaV, "", 2)] }] },
+        { titolo: "Riepilogo dell'anno medio", blocchi: [tab("Anno per gruppo", ["Voce", "Unità", ...st.riassunti.map(({ g }) => g.nome.slice(0, 300))], annuali.map(([n, u, f]) => [n, u, ...st.riassunti.map(({ r: q }) => tondo(f(q)))]), [null, null, ...st.riassunti.map(() => 0)])] },
+        { titolo: "Mese per mese", blocchi: [tab("Mese per mese", ["Mese", ...COLONNE_MESE.map(([, n, u]) => `${n} (${u})`)], mesi, [null, ...COLONNE_MESE.map(() => 0)])] },
+        { titolo: "Limiti", blocchi: [{ tipo: "avvertenza", livello: "info", testo: "Stima del potenziale con un modello semplice, non simulazione dell'edificio. Il metodo è scritto nella pagina." }] }],
+      fonti: fontiSerie() };
+  }
+  async function chiediFile(doc, formato) {
+    let r;
+    try { r = await fetch(`/api/report?formato=${formato}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(doc) }); } catch { throw new Error("Server non raggiungibile: riprova fra poco."); }
+    if (!r.ok || /text\/html/i.test(r.headers.get("Content-Type") || "")) {
+      const d = await r.json().catch(() => null);
+      throw new Error(r.status === 429 ? "Hai raggiunto il limite di file per ora: riprova più tardi." : r.status === 404 ? "Il servizio dei file non è attivo in questo momento." : d && typeof d.detail === "string" ? `File non preparato: ${d.detail}.` : `File non preparato (errore ${r.status}).`);
+    }
+    return { blob: await r.blob(), nome: window.EUGENIO_REPORT.nomeDaIntestazione(r.headers.get("Content-Disposition")) || `${doc.nome_file}.${formato}` };
+  }
+  // pulsanti Excel, ODS e PDF; crea(formato) → documento di POST /api/report, o null se non c'è un risultato
+  function report(dest, crea) {
+    dest.innerHTML = "";
+    const riga = h("div", "scarica"), msg = h("p", "aiuto"), bottoni = [];
+    msg.setAttribute("role", "status");
+    for (const [formato, nome] of [["xlsx", "Excel (.xlsx)"], ["ods", "ODS (LibreOffice)"], ["pdf", "PDF"]]) {
+      const b = h("button", "bottone secondario", nome); b.type = "button"; b.dataset.formato = formato;
+      b.addEventListener("click", async () => {
+        msg.className = "aiuto"; msg.textContent = "Preparo il file…"; bottoni.forEach((x) => { x.disabled = true; });
+        try {
+          const doc = crea(formato);
+          if (!doc) throw new Error("Non c'è ancora un risultato da scaricare.");
+          const f = await chiediFile(doc, formato), a = document.createElement("a");
+          a.href = URL.createObjectURL(f.blob); a.download = f.nome; document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          msg.textContent = `Download avviato: ${f.nome}.`;
+        } catch (e) { msg.className = "messaggio errore"; msg.textContent = e.message; } finally { bottoni.forEach((x) => { x.disabled = false; }); }
+      });
+      bottoni.push(b); riga.appendChild(b);
+    }
+    dest.append(riga, msg);
+  }
+
   // ------------------------------------------------------------------ collegamenti
   G.su(() => mostraTutto());
   S.su((d) => {
@@ -712,7 +782,7 @@
     ricalcola();
   });
   campoSoglia.hidden = true;
-  window.EUGENIO_ARIA_PAGINA = { diagramma: D, scelta: S, gruppi: G, livello: L, calcolo: API,
+  window.EUGENIO_ARIA_PAGINA = { report, documento, datiSerie, fontiSerie, avvisoProva, scaricaTesto, diagramma: D, scelta: S, gruppi: G, livello: L, calcolo: API,
     opzioni: () => st.opz, risultati: () => st.riassunti.map(({ g, r }) => ({ id: g.id, nome: g.nome, ...r })), progetto: () => st.progetto,
     ricalcola: () => { ricalcola(); return st.riassunti.map(({ g, r }) => ({ id: g.id, nome: g.nome, ...r })); } };
 })(typeof self !== "undefined" ? self : globalThis);
