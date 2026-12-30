@@ -19,7 +19,68 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261230a">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
-<style>/* Recuperatori e free cooling (aria-recuperatori.html): stili propri della pagina */
+<style>/* Recuperatori e free cooling: stili propri della pagina. .aria-fc- scheda Free cooling, .aria-rc- le altre due */
+.aria-fc-titolo { margin: var(--s5) 0 var(--s1); font: 700 var(--c-m)/1.3 var(--titoli); }
+.aria-fc-blocco { margin: var(--s2) 0 0; padding: .55rem .8rem .7rem; border: 1px solid var(--linea); border-radius: var(--r); min-width: 0; }
+.aria-fc-blocco legend { padding: 0 .3rem; font-weight: 700; font-size: var(--c-s); }
+.aria-fc-blocco .aria-campi { margin-top: 0; }
+.aria-fc-campo input[type="text"] { width: 6.2em; }
+.aria-fc-campo { min-width: 0; max-width: 100%; }
+.aria-fc-campo select { max-width: 100%; }
+.aria-fc-campo[hidden] { display: none; }
+.aria-fc-nota { margin: .55rem 0 0; }
+.aria-fc-diagramma { margin-top: var(--s4); }
+.aria-fc-diagramma .aria-campo { flex: 1 1 14rem; }
+.aria-fc-diagramma select { width: 100%; }
+.aria-fc-tabella tbody th { white-space: normal; min-width: 12rem; }
+.aria-fc-tabella thead th.num { white-space: normal; min-width: 7rem; }
+.aria-fc-campione { display: inline-block; width: 10px; height: 10px; margin-right: .35rem; vertical-align: baseline; }
+.aria-fc-metodo { margin-top: var(--s4); font-size: var(--c-s); }
+.aria-fc-metodo summary { cursor: pointer; font-weight: 700; }
+.aria-fc-metodo p { margin: .5rem 0; }
+.aria-fc-progetto .aria-campi { margin-top: var(--s3); }
+.aria-fc-progetto .bottone { margin: 0; }
+.aria-fc-vuoto[hidden] { display: none; }
+.pagina-aria .schede { position: sticky; top: 0; z-index: 5; background: var(--foglio); }
+[data-pagina="aria-recuperatori"] [hidden] { display: none !important; }
+.aria-rc-tipi { width: 100%; border-collapse: collapse; }
+.aria-rc-tipi th, .aria-rc-tipi td { padding: .3rem .4rem; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: middle; }
+.aria-rc-tipi thead th { font: 600 var(--c-xs)/1.25 var(--titoli); color: var(--tenue); vertical-align: bottom; }
+.aria-rc-tipi input[type="text"] { width: 4.8em; min-height: 2.2rem; padding: .25rem .4rem; text-align: right; }
+.aria-rc-tipi .largo input[type="text"] { width: 7em; }
+#rc-listini .aria-campo { max-width: 100%; margin-top: var(--s2); }
+#rc-listini select { max-width: 100%; }
+.aria-rc-tipi tbody td { font-size: var(--c-s); }
+.aria-rc-dettagli > summary { padding: .4rem 0; }
+.aria-rc-tipi tbody th { font-size: var(--c-s); white-space: nowrap; }
+.aria-rc-preset > .bottone { margin: 0; }
+.aria-rc-segno { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .4rem; }
+.aria-rc-tabella th small { display: block; font-weight: 400; color: var(--tenue); }
+.aria-rc-tabella th, .aria-rc-tabella td { padding-left: .3rem; padding-right: .3rem; }
+.aria-rc-tabella thead .aria-rc-segno { display: block; margin: 0 0 .2rem auto; }
+.aria-rc-tabella tbody th { white-space: normal; min-width: 8rem; }
+.aria-rc-tabella thead th.num { white-space: normal; min-width: 4.4rem; font-size: var(--c-xs); }
+#rc-tabella-reg td { white-space: normal; }
+.aria-rc-tabella tr.aria-rc-sezione th { font: 700 var(--c-s)/1.3 var(--titoli); background: var(--rialzo); }
+.aria-rc-ore input[type="text"] { width: 3em; min-height: 2rem; padding: .15rem .2rem; text-align: center; font-size: var(--c-s); }
+.aria-rc-ore th, .aria-rc-ore td { padding: .15rem; font-size: var(--c-xs); font-weight: 500; color: var(--tenue); border: 0; text-align: center; }
+.aria-rc-ore tbody th { text-align: left; padding-right: .5rem; }
+.aria-rc-preset { display: flex; flex-wrap: wrap; gap: .35rem; margin: .2rem 0 .5rem; }
+.aria-rc-preset .bottone.piccolo { min-height: 2rem; padding: .2rem .65rem; margin: 0; }
+.aria-rc-dettagli { margin-top: var(--s3); border: 1px solid var(--linea); border-radius: var(--r); padding: 0 .8rem; }
+.aria-rc-dettagli > summary { cursor: pointer; font-weight: 700; min-height: var(--tocco); display: flex; align-items: center; gap: .4rem; }
+.aria-rc-dettagli > summary::before { content: "▸"; color: var(--primario); }
+.aria-rc-dettagli[open] > summary::before { content: "▾"; }
+.aria-rc-dettagli > summary::-webkit-details-marker { display: none; }
+.aria-rc-dettagli[open] { padding-bottom: .8rem; }
+.aria-rc-casella { display: flex; gap: .5rem; align-items: center; margin: .3rem 0; font-weight: 600; }
+.aria-rc-casella input { width: auto; }
+.aria-rc-curva textarea { width: 15em; max-width: 100%; min-height: 4.6em; font: inherit; }
+.aria-rc-esito { font-weight: 700; white-space: nowrap; }
+.aria-rc-esito.ok { color: var(--successo); } .aria-rc-esito.no { color: var(--errore); } .aria-rc-esito.dati, .aria-rc-esito.fuori { color: var(--tenue); }
+.aria-rc-lato h2 { font-size: var(--c-l); margin: var(--s4) 0 var(--s2); }
+.aria-rc-legenda { display: flex; flex-wrap: wrap; gap: .2rem .9rem; font-size: var(--c-s); color: var(--tenue); margin: .3rem 0 0; }
+.aria-rc-lato svg text { fill: var(--tenue); font-size: 12px; }
 </style>
 </head>
 <body>
@@ -196,8 +257,24 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
     <p class="gruppo-servizio">Trattamento aria</p>
     <h1>Recuperatori e free cooling</h1>
-    <p class="sotto">Recuperatori di calore a confronto ora per ora, convenienza, antigelo e free cooling, con il clima del comune.</p>
+    <p class="sotto">Cinque recuperatori di calore a confronto, ora per ora, con il clima del comune: energia recuperata, brina, elettricità, convenienza e controllo del regolamento europeo. La scheda Free cooling dice quante ore l'anno l'aria esterna basta da sola a raffreddare. È una stima con un modello semplice, scritto nella pagina, non una simulazione dell'edificio.</p>
     <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
+    <div id="lato-recuperatori" class="aria-rc-lato">
+      <p class="aiuto" id="rc-lato-vuoto">I grafici compaiono qui dopo la scelta del comune.</p>
+      <div id="rc-lato-confronto" hidden>
+        <h2>Energia recuperata ed elettricità, anno medio</h2>
+        <div id="rc-grafico-anno"></div>
+        <h2>Mese per mese</h2>
+        <label class="aria-campo"><span>Grandezza</span><select id="rc-grandezza">
+          <option value="kwhInverno">calore recuperato</option><option value="kwhEstate">freddo recuperato</option><option value="kwhEl">elettricità in più</option>
+          <option value="oreBypass">ore di by-pass</option><option value="oreBrina">ore a rischio brina</option></select></label>
+        <div id="rc-grafico-mesi"></div>
+      </div>
+      <div id="rc-lato-convenienza" hidden>
+        <h2>Risparmio netto all'anno</h2>
+        <div id="rc-grafico-euro"></div>
+      </div>
+    </div>
     <div id="diagramma-aria"></div>
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
   <div class="piede-fonti">
@@ -217,10 +294,60 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="scelta-aria"></div>
     </div>
 
+    <div class="schede" id="schede" role="tablist" aria-label="Recuperatori e free cooling">
+      <button type="button" role="tab" data-scheda="confronto" aria-controls="pannello-confronto">Confronto</button>
+      <button type="button" role="tab" data-scheda="convenienza" aria-controls="pannello-convenienza">Convenienza</button>
+      <button type="button" role="tab" data-scheda="freecooling" aria-controls="pannello-freecooling">Free cooling</button>
+    </div>
+
+    <section role="tabpanel" id="pannello-confronto" tabindex="-1">
+      <div class="passo">
+        <h2><span class="n">2</span>Aria, recuperatori e orari</h2>
+        <div id="rc-dati"></div>
+      </div>
+      <div class="passo">
+        <h2><span class="n">3</span>Confronto</h2>
+        <p class="aiuto rc-vuoto">Scegli un comune al passo 1: i risultati compaiono qui.</p>
+        <div id="rc-risultati" aria-live="polite"></div>
+      </div>
+      <div class="passo">
+        <h2><span class="n">4</span>Regolamento (UE) 1253/2014</h2>
+        <div id="rc-regolamento"></div>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="pannello-convenienza" tabindex="-1" hidden>
+      <div class="passo">
+        <h2><span class="n">2</span>Prezzi, generatori e spese</h2>
+        <div id="rc-prezzi"></div>
+      </div>
+      <div class="passo">
+        <h2><span class="n">3</span>Convenienza</h2>
+        <p class="aiuto rc-vuoto">Scegli un comune al passo 1: i risultati compaiono qui.</p>
+        <div id="rc-euro" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="pannello-freecooling" tabindex="-1" hidden>
+    <div class="passo" id="passo-dati">
+      <h2><span class="n">2</span>Gruppi di ore, UTA e recuperatore</h2>
+      <p class="aiuto">I gruppi scelgono le ore da contare (G1 ore d'ufficio tutto l'anno, G2 tutte le ore; G3 estate e G4 inverno in ufficio sono spenti: accendi «Mostra» per vederli). Sotto, i dati dell'UTA: ogni cambio aggiorna subito tabelle e diagramma.</p>
+      <div id="aria-gruppi"></div>
+      <div id="aria-pagina" class="aria-pagina"></div>
+    </div>
+
     <div class="passo" id="passo-risultati" hidden>
-      <h2><span class="n">2</span>Risultati</h2>
+      <h2><span class="n">3</span>Risultati</h2>
       <div id="aria-risultati" aria-live="polite"></div>
     </div>
+
+    <div class="passo" id="passo-progetto" hidden>
+      <h2><span class="n">4</span>Potenza alle condizioni di progetto</h2>
+      <div id="aria-livello"></div>
+      <div id="aria-progetto" class="aria-fc-progetto"></div>
+    </div>
+
+    </section>
 
     <h2 class="aria-stesso-titolo" id="stesso-gruppo">Nello stesso gruppo</h2>
     <ul class="stesso-gruppo">
@@ -248,6 +375,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="scelta_comune.js?v=20261230a"></script>
 <script src="scelta_aria.js?v=20261230a"></script>
 <script src="gruppi_ore.js?v=20261230a"></script>
+<script src="clima_aria.js?v=20261230a"></script>
+<script src="report.js?v=20261230a"></script>
+<script src="schede.js?v=20261230a"></script>
+<script src="aria_freecooling.js?v=20261230a"></script>
+<script src="recuperatori.js?v=20261230a"></script>
 <script src="aria_recuperatori.js?v=20261230a"></script>
 </body>
 </html>
