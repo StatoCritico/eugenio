@@ -20,6 +20,41 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
 <style>/* Condensa e muffa (aria-condensa.html): stili propri della pagina */
+.pareti-campi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 100%), 1fr)); gap: .5rem .9rem; align-items: end; }
+.pareti-campi label { margin: .3rem 0 0; }
+.pareti-campi label span { display: block; margin-bottom: .2rem; }
+.pareti-campi label small { font-weight: 400; color: var(--tenue); }
+.pareti-campi input, .pareti-campi select { width: 100%; min-width: 0; }
+.pareti-largo { grid-column: 1 / -1; }
+.pareti-scelta { border: 0; padding: 0; margin: .9rem 0 .2rem; min-width: 0; }
+.pareti-scelta legend { font-weight: 700; font-size: var(--c-s); padding: 0; margin-bottom: .3rem; }
+.pareti-scelta label { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; margin: .25rem 0; }
+.pareti-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--c-s); margin-top: .3rem; }
+.pareti-legenda span { display: inline-flex; align-items: center; gap: .35rem; }
+.pareti-legenda i { width: 14px; height: 12px; border-radius: 2px; background: var(--c); flex: none; }
+.pareti-legenda i.tratto { height: 0; width: 22px; border-top: 3px dashed var(--c); background: none; border-radius: 0; }
+.pareti-legenda i.linea { height: 3px; width: 22px; }
+.pareti-tabella thead th { white-space: normal; min-width: 4.2em; }
+.pareti-tabella td.num, .pareti-tabella thead th:not(:first-child) { text-align: right; }
+.pareti-tecnico { margin-top: 1rem; border: 1px solid var(--linea); border-radius: var(--r); padding: .6rem .9rem; }
+.pareti-tecnico summary { cursor: pointer; font-weight: 700; }
+.pareti-tecnico ul { padding-left: 1.2rem; font-size: var(--c-s); }
+.pareti-tecnico li { margin: .3rem 0; }
+.pannello h3 { margin: 1.6rem 0 .3rem; }
+.pannello [hidden] { display: none !important; }
+
+.cond-esito { margin: 1rem 0 0; padding: .8rem 1rem 1rem; border: 1px solid var(--linea); border-left: 6px solid var(--tenue); border-radius: var(--r); }
+.cond-esito.esito-tranquillo { border-left-color: var(--successo); }
+.cond-esito.esito-muffa { border-left-color: var(--attenzione); }
+.cond-esito.esito-condensa { border-left-color: var(--errore); }
+.cond-esito > p { margin: .2rem 0 0; }
+.cond-parola { font: 700 var(--c-2xl)/1.15 var(--titoli); }
+.cond-migliore { margin: .2rem 0 .6rem; }
+.cond-riga-migliore > * { font-weight: 700; }
+#cond-rimedi .pareti-tabella tbody th { white-space: normal; min-width: 11em; }
+.pareti-tabella td.cond-testo { text-align: left; }
+.cond-consigli { padding-left: 1.2rem; }
+.cond-consigli li { margin: .4rem 0; }
 </style>
 </head>
 <body>
@@ -196,13 +231,13 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
     <p class="gruppo-servizio">Trattamento aria</p>
     <h1>Condensa e muffa</h1>
-    <p class="sotto">Rischio di condensa e muffa su una parete e quando ventilare asciuga, con il clima del comune.</p>
+    <p class="sotto">Scrivi la temperatura e l'umidità della stanza e com'è fatta la parete: la pagina dice se rischi condensa o muffa, che cosa conviene fare per primo (scaldare, ventilare o isolare) e, col clima del tuo comune, quando aprire le finestre asciuga davvero la casa. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
     <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
     <div id="diagramma-aria"></div>
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
   <div class="piede-fonti">
-  <p>Serie meteo orarie: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), ERA5 ed ERA5-Land (Copernicus Climate Change Service) riportati alla quota del comune e ICON (DWD); le fonti usate davvero per il comune scelto, periodo per periodo, sono scritte al passo 1 e nelle immagini scaricate (<a href="metodo.html#aria-dati">metodo</a>). Confini e codici dei comuni: <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0).</p>
-  <p>Proprietà dell'aria umida: ASHRAE Handbook – Fundamentals 2017, cap. 1 (formule di Hyland–Wexler), le stesse di <a href="https://github.com/psychrometrics/psychrolib">psychrolib</a> (licenza MIT) con cui sono verificate. Le condizioni di progetto sono statistiche della serie scelta, non valori di norma (UNI 10349, UNI EN 12831).</p>
+  <p>Serie meteo orarie: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), ERA5 ed ERA5-Land (Copernicus Climate Change Service) riportati alla quota del comune e ICON (DWD); le fonti usate davvero per il comune scelto, periodo per periodo, sono scritte al passo 1 (<a href="metodo.html#aria-dati">metodo</a>). Confini e codici dei comuni: <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0).</p>
+  <p>Proprietà dell'aria umida: ASHRAE Handbook – Fundamentals 2017, cap. 1 (formule di Hyland–Wexler), le stesse di <a href="https://github.com/psychrometrics/psychrolib">psychrolib</a> (licenza MIT) con cui sono verificate. Trasmittanze, resistenze superficiali e quantità di vapore proposte sono valori tipici, dichiarati come tali e modificabili. Norma citata solo per titolo: UNI EN ISO 13788.</p>
   </div>
   <!-- piede -->
   <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261230a" alt="" width="44" height="44">
@@ -217,9 +252,93 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="scelta-aria"></div>
     </div>
 
+    <div class="passo cond-passo" id="passo-parete">
+      <h2><span class="n">2</span>La stanza e la parete</h2>
+      <p class="aiuto">Bastano un termometro con l'umidità (igrometro) appoggiato in mezzo alla stanza e qualche notizia sulla parete.</p>
+      <div class="pareti-campi">
+        <label for="cond-ti"><span>Temperatura in stanza, °C</span><input type="text" inputmode="decimal" id="cond-ti" value="20" data-min="5" data-max="35" data-collegamento="ti"></label>
+        <label for="cond-ur"><span>Umidità in stanza, %</span><input type="text" inputmode="decimal" id="cond-ur" value="50" data-min="10" data-max="95" data-collegamento="ur"></label>
+      </div>
+        <fieldset class="pareti-scelta"><legend>Come descrivi la parete?</legend>
+          <label><input type="radio" name="cond-modo" value="parete" data-collegamento="parete_da" checked><span>So più o meno com'è fatta la parete</span></label>
+          <label><input type="radio" name="cond-modo" value="misura" data-collegamento="parete_da"><span>Ho misurato la temperatura della parete</span></label>
+          <label><input type="radio" name="cond-modo" value="frsi" data-collegamento="parete_da"><span>Conosco il fattore fRsi (per esempio di un ponte termico)</span></label>
+        </fieldset>
+      <div class="pareti-campi">
+        <label for="cond-parete" class="pareti-largo" data-modo="parete"><span>Esempi di parete <small>valori tipici, solo per orientarsi</small></span><select id="cond-parete" data-collegamento="parete"><option value="">scrivo io la trasmittanza</option></select></label>
+        <label for="cond-u" data-modo="parete"><span>Trasmittanza U, W/m²K <small>più è bassa, più isola</small></span><input type="text" inputmode="decimal" id="cond-u" value="1,6" data-min="0.05" data-max="7" data-collegamento="u"></label>
+        <label for="cond-rsi" data-modo="parete"><span>Punto della parete</span><select id="cond-rsi" data-collegamento="punto"><option value="0.13">parete libera (Rsi 0,13)</option><option value="0.25" selected>angolo o vicino al soffitto (Rsi 0,25)</option><option value="0.5">dietro un armadio (Rsi 0,50)</option></select></label>
+        <label for="cond-tsup" data-modo="misura"><span>Temperatura misurata sulla parete, °C</span><input type="text" inputmode="decimal" id="cond-tsup" value="14" data-min="-10" data-max="40" data-collegamento="t_parete"></label>
+        <label for="cond-frsi" data-modo="frsi"><span>Fattore fRsi <small>tra 0 e 1</small></span><input type="text" inputmode="decimal" id="cond-frsi" value="0,65" data-min="0" data-max="1" data-collegamento="frsi"></label>
+        <label for="cond-te"><span>Temperatura esterna, °C <small><span data-modo="parete frsi" style="display:inline">vuota: media del mese più freddo</span><span data-modo="misura" style="display:inline">nello stesso momento della misura</span></small></span><input type="text" inputmode="decimal" id="cond-te" value="" data-min="-30" data-max="45" data-vuoto data-collegamento="te"></label>
+      </div>
+      <div id="cond-esito" class="cond-esito" aria-live="polite"></div>
+      <p class="aiuto">È un'indicazione di rischio: non è una verifica di norma e non è una diagnosi sanitaria. Se la muffa c'è già o qualcuno in casa ha problemi di respirazione, parlane con un tecnico e con il medico.</p>
+    </div>
+
+    <div class="passo" id="passo-rimedi">
+      <h2><span class="n">3</span>Che cosa cambia di più</h2>
+      <div id="cond-rimedi"></div>
+    </div>
+
+    <div class="passo cond-passo" id="passo-vapore">
+      <h2><span class="n">4</span>Vapore e ricambio d'aria</h2>
+      <p class="aiuto">Chi abita la casa produce vapore ogni giorno: se l'aria non cambia, resta in stanza e finisce sulle superfici fredde.</p>
+      <div class="pareti-campi">
+        <label for="cond-persone"><span>Persone in casa</span><input type="text" inputmode="decimal" id="cond-persone" value="3" data-min="0" data-max="50" data-collegamento="persone"></label>
+        <label for="cond-ore"><span>Ore in casa al giorno <small>a testa</small></span><input type="text" inputmode="decimal" id="cond-ore" value="14" data-min="0" data-max="24" data-collegamento="ore_casa"></label>
+        <label for="cond-pasti"><span>Pasti cucinati al giorno</span><input type="text" inputmode="decimal" id="cond-pasti" value="2" data-min="0" data-max="50" data-collegamento="pasti"></label>
+        <label for="cond-docce"><span>Docce o bagni al giorno</span><input type="text" inputmode="decimal" id="cond-docce" value="3" data-min="0" data-max="50" data-collegamento="docce"></label>
+        <label for="cond-bucati"><span>Bucati stesi in casa <small>alla settimana</small></span><input type="text" inputmode="decimal" id="cond-bucati" value="3" data-min="0" data-max="50" data-collegamento="bucati"></label>
+        <label for="cond-volume"><span>Volume della casa, m³ <small>superficie × altezza</small></span><input type="text" inputmode="decimal" id="cond-volume" value="250" data-min="10" data-max="100000" data-collegamento="volume"></label>
+        <label for="cond-n-base"><span>Ricambio che c'è comunque, volumi/ora <small>spifferi e aperture di oggi</small></span><input type="text" inputmode="decimal" id="cond-n-base" value="0,2" data-min="0.01" data-max="20" data-collegamento="ricambio"></label>
+        <label for="cond-n-max"><span>Ricambio massimo che puoi fare, volumi/ora</span><input type="text" inputmode="decimal" id="cond-n-max" value="1" data-min="0.01" data-max="50" data-collegamento="ricambio_max"></label>
+        <label for="cond-ur-max"><span>Umidità da non superare, %</span><input type="text" inputmode="decimal" id="cond-ur-max" value="60" data-min="20" data-max="90" data-collegamento="ur_max"></label>
+      </div>
+      <p class="aiuto" id="cond-vapore-totale" aria-live="polite"></p>
+        <fieldset class="pareti-scelta"><legend>Per i conti dell'anno, l'umidità in stanza è</legend>
+          <label><input type="radio" name="cond-umidita" value="fissa" data-collegamento="umidita" checked><span>quella che ho scritto al passo 2, uguale in tutti i mesi freddi</span></label>
+          <label><input type="radio" name="cond-umidita" value="produzione" data-collegamento="umidita"><span>quella che nasce dal vapore prodotto e dal ricambio che c'è comunque</span></label>
+        </fieldset>
+      <details class="pareti-tecnico"><summary>Estate, soglia e valori tipici del vapore</summary>
+        <div class="pareti-campi">
+          <label for="cond-ti-estate"><span>T in stanza giugno–settembre, °C <small>vuota: 26, o 20 dove l'estate è fresca</small></span><input type="text" inputmode="decimal" id="cond-ti-estate" value="" data-min="10" data-max="40" data-vuoto data-collegamento="ti_estate"></label>
+          <label for="cond-ur-estate"><span>UR in stanza giugno–settembre, %</span><input type="text" inputmode="decimal" id="cond-ur-estate" value="50" data-min="10" data-max="95" data-collegamento="ur_estate"></label>
+          <label for="cond-soglia"><span>Soglia della muffa, UR sulla parete %</span><input type="text" inputmode="decimal" id="cond-soglia" value="80" data-min="50" data-max="99" data-collegamento="soglia"></label>
+          <label for="cond-inerzia"><span>Media della T esterna, ore <small>24 per i muri, 1 per i vetri</small></span><input type="text" inputmode="decimal" id="cond-inerzia" value="24" data-min="1" data-max="240" data-collegamento="inerzia"></label>
+          <label for="cond-kg-ora"><span>Vapore di una persona, kg/ora</span><input type="text" inputmode="decimal" id="cond-kg-ora" value="0,05" data-min="0" data-max="1" data-collegamento="kg_ora"></label>
+          <label for="cond-kg-pasto"><span>Vapore di un pasto, kg</span><input type="text" inputmode="decimal" id="cond-kg-pasto" value="0,5" data-min="0" data-max="10" data-collegamento="kg_pasto"></label>
+          <label for="cond-kg-doccia"><span>Vapore di una doccia, kg</span><input type="text" inputmode="decimal" id="cond-kg-doccia" value="0,3" data-min="0" data-max="10" data-collegamento="kg_doccia"></label>
+          <label for="cond-kg-bucato"><span>Acqua di un bucato steso, kg</span><input type="text" inputmode="decimal" id="cond-kg-bucato" value="2" data-min="0" data-max="20" data-collegamento="kg_bucato"></label>
+        </div>
+        <p class="aiuto">Quantità tipiche e arrotondate, da cambiare con le tue: in una casa vera variano anche del doppio.</p>
+      </details>
+    </div>
+
     <div class="passo" id="passo-risultati" hidden>
-      <h2><span class="n">2</span>Risultati</h2>
+      <h2><span class="n">5</span>Il tuo comune, mese per mese</h2>
       <div id="aria-risultati" aria-live="polite"></div>
+    </div>
+
+    <div class="passo" id="passo-consigli">
+      <h2><span class="n">6</span>Angoli, mobili e altre sorprese</h2>
+      <ul class="cond-consigli">
+        <li><b>Ponti termici.</b> Angoli, pilastri, davanzali, attacchi dei balconi e contorni delle finestre lasciano passare più calore del resto del muro: lì la superficie è più fredda e la muffa comincia da lì, anche se in mezzo alla parete va tutto bene. Il conto con la trasmittanza U vale per la parete piana: per un ponte termico misura la temperatura proprio in quel punto, oppure usa il suo fattore fRsi.</li>
+        <li><b>Mobili contro la parete.</b> Un armadio appoggiato a un muro esterno lo isola dal calore della stanza, non dal vapore: dietro fa più freddo e l'aria non gira. Lascia qualche centimetro di spazio sopra, sotto e dietro, o spostalo su un muro interno. Prova «dietro un armadio» al passo 2 per vedere quanto conta.</li>
+        <li><b>Finestre nuove, muri vecchi.</b> Con serramenti a tenuta entra meno aria: il vapore che prima usciva dagli spifferi resta in casa. Dopo averli cambiati bisogna aprire di più o mettere una ventilazione.</li>
+        <li><b>Non solo condensa.</b> Macchie che restano d'estate, sali bianchi, intonaco che si stacca in basso o vicino a un tubo fanno pensare a risalita dal terreno, pioggia o perdite: qui non si calcolano.</li>
+      </ul>
+      <details class="pareti-tecnico"><summary>Per i tecnici: formule, ipotesi e limiti</summary>
+        <ul>
+          <li>fRsi = (T superficie − T esterna)/(T interna − T esterna). Dalla trasmittanza: R = 1/U − 0,13 (resistenza dalla superficie interna all'aria esterna) e fRsi = R/(R + Rsi), con la Rsi del punto scelto. 0,25 e 0,50 m²K/W sono valori tipici per zone poco lambite dall'aria e per mobili accostati.</li>
+          <li>UR sulla superficie = pressione di vapore della stanza / pressione di saturazione alla T della superficie. Rischio di muffa oltre la soglia (80 %, modificabile), condensa al 100 %. fRsi necessario: quello che porta la superficie proprio alla soglia. Argomento trattato dalla norma UNI EN ISO 13788, qui citata solo per titolo.</li>
+          <li>Mesi: medie di T e di pressione di vapore esterna della serie oraria scelta. Ore l'anno: ogni ora con la media delle ultime 24 ore della T esterna (modificabile), perché un muro pesante non segue la singola ora; per i vetri 1 ora. Un'ora oltre la soglia non fa muffa da sola: servono giorni di fila.</li>
+          <li>Con l'umidità «dal vapore prodotto»: pressione interna = esterna + G/(n·V)·Rv·T, senza l'effetto di mobili e intonaci che assorbono e restituiscono vapore, e con T interna mai sotto quella esterna.</li>
+          <li>Aprire asciuga quando l'umidità specifica esterna x è minore di quella interna, bagna quando è maggiore. Ricambio necessario = G/(x interna − x esterna media del mese). Litri = vapore che resta al ricambio massimo, più quello che entra se fuori è più umido.</li>
+          <li>«Isolare»: 10 cm con conducibilità 0,035 W/(m·K) aggiunti alla parete. Se la parete è descritta con una misura o con fRsi, la U è quella equivalente con Rsi 0,25.</li>
+          <li>Regime stazionario, parete all'ombra: niente sole, pioggia, umidità di risalita, impianti a parete o a pavimento. Le misure sulla parete vanno fatte lontano da termosifoni e sole.</li>
+        </ul>
+      </details>
     </div>
 
     <h2 class="aria-stesso-titolo" id="stesso-gruppo">Nello stesso gruppo</h2>
@@ -248,6 +367,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="scelta_comune.js?v=20261230a"></script>
 <script src="scelta_aria.js?v=20261230a"></script>
 <script src="gruppi_ore.js?v=20261230a"></script>
+<script src="condensa.js?v=20261230a"></script>
+<script src="pareti_comune.js?v=20261230a"></script>
 <script src="aria_condensa.js?v=20261230a"></script>
 </body>
 </html>
