@@ -19,7 +19,43 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261230a">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
-<style>/* Verifica UTA esistente (aria-verifica.html): stili propri della pagina */
+<style>/* Verifica UTA esistente (aria-verifica.html): stili propri della pagina, prefisso .ver- */
+.pagina-aria[data-pagina="aria-verifica"] .mappa.aria-mappa { height: clamp(200px, 28vh, 300px); }
+.pagina-aria[data-pagina="aria-verifica"] [hidden] { display: none !important; }
+.ver-scelta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: .45rem; }
+.ver-scelta button { text-align: left; font: inherit; color: var(--inchiostro); background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--r); padding: .55rem .7rem; cursor: pointer; min-height: var(--tocco); }
+.ver-scelta button b { display: block; font-size: var(--c-s); }
+.ver-scelta button span { display: block; font-size: var(--c-xs); color: var(--tenue); line-height: 1.3; }
+.ver-scelta button:hover { border-color: var(--inchiostro); }
+.ver-scelta button[aria-pressed="true"] { border-color: var(--primario); box-shadow: inset 0 0 0 1px var(--primario); background: var(--rialzo); }
+.ver-scelta button:focus-visible { outline: 3px solid var(--primario); outline-offset: 1px; }
+.ver-gruppo { border: 1px solid var(--linea); border-radius: var(--r); padding: .4rem .8rem .7rem; margin: .7rem 0 0; min-width: 0; }
+.ver-gruppo legend { font-weight: 700; font-size: var(--c-s); padding: 0 .3rem; }
+.ver-campi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.2rem, 100%), 1fr)); gap: .55rem .8rem; align-items: end; }
+.ver-campo { margin: 0; font-weight: 600; min-width: 0; }
+.ver-campo > span { display: block; margin-bottom: .2rem; font-size: var(--c-xs); line-height: 1.25; }
+.ver-campo > span small { color: var(--tenue); font-weight: 400; font-size: 1em; }
+.ver-campo input, .ver-campo select { font-variant-numeric: tabular-nums; }
+.ver-altro { margin-top: .7rem; }
+.ver-altro summary { cursor: pointer; font-weight: 600; font-size: var(--c-s); }
+.ver-schema { margin: .7rem 0 0; }
+.ver-schema svg { display: block; width: 100%; max-width: 30rem; height: auto; margin: 0 auto; }
+.ver-esempio { margin: .3rem 0 0; }
+.ver-incerto { white-space: nowrap; color: var(--tenue); font-size: .55em; font-weight: 500; }
+.ver-avvisi { margin: .6rem 0 0; padding: .5rem .8rem .5rem 1.7rem; border-left: 4px solid var(--attenzione); border-radius: var(--r); background: var(--rialzo); font-size: var(--c-s); }
+.ver-avvisi li { margin: .2rem 0; }
+.ver-tab tbody th { white-space: normal; min-width: 7.5em; font-weight: 600; }
+.ver-tab th, .ver-tab td { padding: .4rem .45rem; }
+.ver-tab thead th { white-space: normal; }
+.ver-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--c-s); margin-top: .3rem; }
+.ver-legenda i { display: inline-block; width: 1.5em; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: .3rem; }
+.ver-legenda i.tratto { border-top-style: dashed; }
+.ver-clima { margin: .8rem 0 0; padding: .6rem .8rem; border-radius: var(--r); background: var(--rialzo); font-size: var(--c-s); }
+.ver-clima b { display: block; margin-bottom: .2rem; }
+.ver-metodo ul { padding-left: 1.2rem; font-size: var(--c-s); }
+.ver-metodo li { margin: .3rem 0; }
+.ver-quota { max-width: 14rem; margin-top: .7rem; }
+#ver-nota-diagramma:empty { display: none; }
 </style>
 </head>
 <body>
@@ -196,9 +232,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
     <p class="gruppo-servizio">Trattamento aria</p>
     <h1>Verifica UTA esistente</h1>
-    <p class="sotto">Verifica di un'unità di trattamento aria che c'è già, dalle misure: batteria, recuperatore, aria esterna vera, ventilatore e stato dell'ambiente.</p>
+    <p class="sotto">Per chi va in centrale con termometro e anemometro: cinque verifiche separate, ciascuna con poche misure, l'esito in chiaro e l'incertezza dovuta agli strumenti. La batteria rende quanto dovrebbe, e quanto renderebbe con una pompa di calore? Quanta aria esterna entra davvero? Il recuperatore recupera? Il comune è facoltativo: serve solo per la quota e per un confronto con il clima.</p>
     <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
     <div id="diagramma-aria"></div>
+    <p class="aiuto" id="ver-nota-diagramma"></p>
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
   <div class="piede-fonti">
   <p>Serie meteo orarie: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), ERA5 ed ERA5-Land (Copernicus Climate Change Service) riportati alla quota del comune e ICON (DWD); le fonti usate davvero per il comune scelto, periodo per periodo, sono scritte al passo 1 e nelle immagini scaricate (<a href="metodo.html#aria-dati">metodo</a>). Confini e codici dei comuni: <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0).</p>
@@ -214,12 +251,45 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   <section class="pannello" aria-label="Verifica UTA esistente: passi">
     <div class="passo" id="passo-comune">
       <h2><span class="n">1</span>Comune e serie meteo</h2>
-      <div id="scelta-aria"></div>
+      <p class="aiuto">Facoltativo: tutte le verifiche funzionano anche senza comune.</p>
+      <details class="ver-altro" id="ver-luogo"><summary>Scegli il comune (quota e confronto col clima)</summary>
+        <div id="scelta-aria"></div>
+      </details>
+      <div id="ver-quota"></div>
     </div>
 
-    <div class="passo" id="passo-risultati" hidden>
-      <h2><span class="n">2</span>Risultati</h2>
+    <div class="passo" id="passo-verifica">
+      <h2><span class="n">2</span>Che cosa vuoi verificare</h2>
+      <div class="ver-scelta" id="ver-scelta" role="group" aria-label="Verifica da fare"></div>
+    </div>
+
+    <div class="passo" id="passo-misure">
+      <h2><span class="n">3</span>Misure</h2>
+      <p class="aiuto" id="ver-guida"></p>
+      <p class="messaggio ver-esempio" id="ver-esempio"></p>
+      <div class="ver-schema" id="ver-schema"></div>
+      <div id="ver-campi"></div>
+      <details class="ver-altro" id="ver-strumenti"><summary>Precisione degli strumenti (±)</summary>
+        <p class="aiuto">Valori tipici di strumenti da campo in buono stato, da cambiare con quelli del tuo strumento. Contano anche il punto di misura e quante letture hai mediato: in un canale vicino a una curva l'errore sulla portata può essere più grande.</p>
+        <div class="ver-campi" id="ver-incertezze"></div>
+      </details>
+    </div>
+
+    <div class="passo" id="passo-risultati">
+      <h2><span class="n">4</span>Esito</h2>
       <div id="aria-risultati" aria-live="polite"></div>
+    </div>
+
+    <div class="passo" id="passo-scarica">
+      <h2><span class="n">5</span>Scarica</h2>
+      <p class="aiuto">Nei file vanno la verifica aperta e le altre in cui hai scritto le tue misure. Il PDF lo prepara il server, che non conserva i dati; il CSV si prepara nel browser.</p>
+      <div class="scarica"><button type="button" class="bottone secondario" id="ver-csv">Risultati (CSV)</button> <button type="button" class="bottone secondario" id="ver-pdf">Rapporto (PDF)</button></div>
+      <p class="messaggio" id="ver-messaggio" role="status"></p>
+    </div>
+
+    <div class="passo" id="passo-metodo">
+      <h2><span class="n">6</span>Metodo e limiti</h2>
+      <details class="ver-altro ver-metodo"><summary>Come sono fatti i conti, limiti e fonti</summary><div id="ver-metodo"></div></details>
     </div>
 
     <h2 class="aria-stesso-titolo" id="stesso-gruppo">Nello stesso gruppo</h2>
@@ -248,6 +318,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="scelta_comune.js?v=20261230a"></script>
 <script src="scelta_aria.js?v=20261230a"></script>
 <script src="gruppi_ore.js?v=20261230a"></script>
+<script src="report.js?v=20261230a"></script>
+<script src="batterie_aria.js?v=20261230a"></script>
 <script src="aria_verifica.js?v=20261230a"></script>
 </body>
 </html>
