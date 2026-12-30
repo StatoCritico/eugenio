@@ -13,6 +13,8 @@ iscrizioni/
 !fase5-sito/sito/strumenti/psicro_UTA.xlsx
 # (26/12/2026) eccezione: il foglio di «Calcolo FV in autoconsumo», con esempio sintetico, generato da fase20-fv-autoconsumo/foglio
 !fase5-sito/sito/strumenti/FV_autoconsumo.xlsx
+# modello del Calcolo CHP in autoconsumo (caso inventato)
+!fase5-sito/sito/strumenti/CHP_autoconsumo.xlsx
 *.zip
 .smtp_password
 
