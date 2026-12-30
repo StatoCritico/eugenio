@@ -135,3 +135,25 @@ def calcola(stagione: str, t, x, h, indici, p: float, t_obiettivo: float, ur_obi
         "portataMedia": float(m.mean()) if n else math.nan,
         "mesi": mesi, "classi": classi, "curva": curva,
     }
+
+
+def _volume_rif(rif, te, xe, p, v_amb):
+    if rif == 0:
+        return P.RA * (te + 273.15) * (1 + 1.607858 * xe) / (p / 1000)
+    return v_amb if rif == 1 else P.RA * 293.15 / 101.325 if rif == 2 else (1 + xe) / 1.2
+
+
+def potenza_frigorifera(t, x, h, p, obiettivo, ambiente, V=1000.0, riferimento=0, recupero=None, livello=1.0) -> dict:  # noqa: N803
+    """(30/12/2026) Potenza frigorifera totale (kW) per portare V m³/h di aria esterna fino all'obiettivo (t, ur): ora per ora
+    Q = ṁ·max(0, h_e − h_obiettivo), poi il valore superato nel «livello» % delle ore valide della serie. recupero = (εs, εl) da 0 a
+    1 verso l'aria ambiente, usato solo nelle ore in cui abbassa l'entalpia (altrimenti by-pass)."""
+    t, x, h = (np.asarray(v, dtype=np.float32).astype(float) for v in (t, x, h))
+    ok = np.isfinite(t) & np.isfinite(x)
+    te, xe, he = t[ok], x[ok], h[ok]
+    ob, amb = P.stato(obiettivo[0], {"ur": obiettivo[1]}, p), P.stato(ambiente[0], {"ur": ambiente[1]}, p)
+    if recupero:
+        t1, x1 = te + recupero[0] * (amb["t"] - te), xe + recupero[1] * (amb["x"] - xe)
+        he = np.minimum(he, P.CPA * t1 + x1 * (P.R0 + P.CPV * t1))
+    q = V / 3600 / _volume_rif(riferimento, te, xe, p, amb["v"]) * np.maximum(0, he - ob["h"])
+    return {"ore": len(q), "oreFreddo": int((q > 0).sum()), "livello": livello, "h": ob["h"], "x": ob["x"],
+            "kW": P.quantile(np.sort(q), 1 - livello / 100) if len(q) >= 24 else math.nan}
