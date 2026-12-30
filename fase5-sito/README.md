@@ -1649,6 +1649,8 @@ esistente, Recuperatori e free cooling, Destratificazione), **Umidità nelle par
 - **`clima_aria.js`** (dopo `gruppi_ore.js`): anno tipo, giornata tipo, tabella BIN, brina, avviso di condizione irreale. L'anno tipo si accende con
   `EUGENIO_SCELTA_ARIA.crea({ …, annoTipo: true })`; le condizioni di progetto usano sempre `serieReale()`. Vuole `ur` da
   `GET /api/anno-tipo/{istat}/ore`: **server e sito si pubblicano insieme**, altrimenti l'anno tipo non si può scegliere.
+- **`scelta_aria.js`**: `crea({ …, quota: true })` aggiunge «Altitudine e pressione» (Ore, Carichi latenti, Recuperatori): cambia solo la
+  pressione di calcolo delle serie; con un altro comune torna la sua. Nell'indirizzo `quota` e `pressione`.
 - **`diagramma_aria.js`**: `adatta`, `densita`, `scala` (Δh/Δx), `quota`, `campoQuota`. **`psicro.js`**: tipi 12–15, `ventilatore`, `gm3`,
   `portataVolume`; `adpRetta` dà `null` se la retta non incrocia la saturazione. I tipi 1–11 e il foglio `psicro_UTA.xlsx` non cambiano.
 - Un risultato non calcolabile è «—» con il motivo, mai 0.

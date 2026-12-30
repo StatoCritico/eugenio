@@ -239,7 +239,7 @@
     avviso: () => (S && S.serie() && S.serie().sintetica ? "Dati sintetici di prova, non reali." : ""),
     fonti: () => righeFonti(),
   });
-  const S = SA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
+  const S = SA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true, quota: true });
   const G = GO.crea($("aria-gruppi"), { iniziali: INIZIALI });
   // la serie del passo 1 deve coprire gli anni dei gruppi visibili: la porto subito al massimo che serve (prima che parta il
   // primo caricamento, così non si scarica due volte)

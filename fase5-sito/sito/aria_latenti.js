@@ -228,7 +228,7 @@
         `Estate ${fmt(st.estate.t, 1)} °C ${fmt(st.estate.ur)} % (UR massima) · Inverno ${fmt(st.inverno.t, 1)} °C ${fmt(st.inverno.ur)} % (UR minima).`];
     },
   });
-  const S = SA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
+  const S = SA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true, quota: true });
   const L = SA.livelloProgetto("#aria-livello", { titolo: "Livello per la potenza di progetto" });
 
   // ---------------------------------------------------------------- una stagione: obiettivo e ore

@@ -14,6 +14,9 @@
 //    Anno tipo» (si parte sempre dagli anni reali). Con l'anno tipo serie() e detail.serie sono le sue 8.760 ore (con
 //    annoTipo: true), da usare SOLO per ore ed energia; serieReale() e detail.serieReale restano gli anni reali, da usare
 //    per le condizioni di progetto. Con gli anni reali le due serie sono la stessa. Senza annoTipo: true niente cambia.
+//  - altitudine a mano (31/12/2026): crea({ quota: true }) aggiunge «Altitudine e pressione» (campoQuota di diagramma_aria.js,
+//    da caricare prima). Cambia solo la pressione di calcolo (.p) delle due serie, non temperature e umidità; con un altro
+//    comune torna la sua. Nell'indirizzo: quota, pressione.
 (function () {
   const CHIAVE = "eugenio-aria-v1";
   const ANNI = [1, 2, 5, 10, 20, 0];
@@ -190,6 +193,27 @@
     const statoTipo = h("div", "messaggio aria-anno-tipo-stato"); statoTipo.setAttribute("role", "status"); statoTipo.style.flexBasis = "100%";
     boxTipo.append(notaTipo, statoTipo);
     passo.append(lc, combo, cur, ...(opz.annoTipo ? [boxTipo] : []), disp, noteBox, msg);
+    // altitudine scritta a mano: la serie resta quella del comune, cambia la pressione di calcolo
+    const grezze = { ore: null, reale: null }, D = window.EUGENIO_DIAGRAMMA_ARIA;
+    let campoQ = null;
+    if (opz.quota && D && D.campoQuota) {
+      const det = h("details", "aria-quota-manuale"), box = h("div");
+      det.append(h("summary", null, "Altitudine e pressione"), h("p", "aiuto", "Serve se il luogo è più in alto o più in basso del punto del comune. Cambia solo la pressione dell'aria nei calcoli, non le temperature e le umidità della serie."), box);
+      passo.insertBefore(det, msg);
+      campoQ = D.campoQuota(box, { quotaSerie: () => (grezze.reale ? grezze.reale.quota_m : null), pressioneSerie: () => (grezze.reale ? grezze.reale.p : null), collegamento: true,
+        su: () => { if (grezze.reale) { imposta(); disponibilita(st.reale, st.anni); notaAnnoTipo(); annuncia(); } } });
+      det.open = campoQ.stato().manuale;
+    }
+    function imposta() {                          // serie grezze → serie con la pressione scelta (stessi vettori t e ur)
+      const q = campoQ && campoQ.stato(), con = (s) => (s && q && q.manuale ? { ...s, p: q.p, pressione_pa: q.p, quotaManuale: true } : s);
+      st.reale = con(grezze.reale); st.serie = grezze.ore === grezze.reale ? st.reale : con(grezze.ore);
+    }
+    function notaAnnoTipo() {
+      const ore = st.serie;
+      if (!ore || !ore.annoTipo) return;
+      disp.appendChild(document.createElement("br"));
+      disp.append(`Ore ed energia: anno tipo${ore.periodo && !ore.sintetica ? ` con le statistiche ${ore.periodo.replace("-", "–")}` : " sintetico di prova"}, ${fmt(ore.n)} ore${ore.sintetica ? "" : `. Fonte: ${ore.fonte}`}. Condizioni di progetto: anni reali.`);
+    }
     function usaTipo(v) {
       v = !!v && !!opz.annoTipo;
       statoTipo.textContent = "";
@@ -278,7 +302,7 @@
     }
     function togli() {
       if (!st.istat) return;
-      st.istat = null; st.serie = st.reale = null; st.richiesta++; statoTipo.textContent = "";
+      st.istat = null; st.serie = st.reale = grezze.ore = grezze.reale = null; if (campoQ) campoQ.azzera(); st.richiesta++; statoTipo.textContent = "";
       if (E && E.togliScelto) E.togliScelto(st.percorsi); else st.percorsi.forEach((p) => p.classList.remove("scelto"));
       campo.mostra(null);
       const u = new URL(location.href); u.searchParams.delete("comune"); history.replaceState(null, "", u);
@@ -349,18 +373,18 @@
             statoTipo.textContent = `${e.message} Uso gli anni reali.`;
           }
         }
-        st.serie = ore; st.reale = s;
+        if (campoQ && grezze.reale && grezze.reale.istat !== s.istat) campoQ.azzera();
+        grezze.ore = ore; grezze.reale = s;
+        if (campoQ) campoQ.aggiorna();
+        imposta();
         messaggio("");
-        disponibilita(s, anni);
-        if (ore.annoTipo) {
-          disp.appendChild(document.createElement("br"));
-          disp.append(`Ore ed energia: anno tipo${ore.periodo && !ore.sintetica ? ` con le statistiche ${ore.periodo.replace("-", "–")}` : " sintetico di prova"}, ${fmt(ore.n)} ore${ore.sintetica ? "" : `. Fonte: ${ore.fonte}`}. Condizioni di progetto: anni reali.`);
-        }
+        disponibilita(st.reale, anni);
+        notaAnnoTipo();
         annuncia();
         return s;
       } catch (e) {
         if (n !== st.richiesta) return null;
-        st.serie = st.reale = null;
+        st.serie = st.reale = grezze.ore = grezze.reale = null;
         disp.textContent = ""; noteBox.textContent = ""; noteBox.hidden = true;
         messaggio(e.message || String(e), "errore");
         annuncia();
@@ -374,7 +398,7 @@
       const note = (s.note || []).filter(Boolean);
       if (anni && Number.isFinite(s.anni_dati) && s.anni_dati < anni && !note.some((x) => /^Chiest/.test(x)))
         righe.push(`Hai chiesto ${anni} anni: per questo comune ce ne sono ${fmt(s.anni_dati)}, uso tutta la serie disponibile.`);
-      if (s.quota_m !== undefined && s.quota_m !== null) righe.push(`Quota ${fmt(s.quota_m)} m, pressione di calcolo ${fmt(s.p)} Pa.`);
+      if (s.quota_m !== undefined && s.quota_m !== null) righe.push(`Quota ${fmt(s.quota_m)} m, pressione di calcolo ${fmt(s.p)} Pa${s.quotaManuale ? " (scritta a mano)" : ""}.`);
       disp.textContent = righe.join(" ");
       if (s.fonte) { disp.appendChild(document.createElement("br")); disp.append(`Fonte: ${s.fonte}${s.licenza && s.licenza !== "—" ? ` (${s.licenza})` : ""}.`); }
       noteBox.textContent = "";

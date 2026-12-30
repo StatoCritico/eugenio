@@ -213,7 +213,7 @@
 ].filter(Boolean);
     },
   });
-  S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
+  S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true, quota: true });
   S.su((d) => D.titolo(d.serie ? `${titolo} – ${d.comune}` : titolo));
   // con l'anno tipo ore ed energia vengono dalle sue 8.760 ore; potenze di picco e condizioni di progetto sempre dagli anni reali
   const serieReale = () => S.serieReale();

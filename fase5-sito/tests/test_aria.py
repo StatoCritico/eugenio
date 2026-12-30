@@ -72,15 +72,21 @@ def test_pagine_costruite(sito):
         blocco = re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)
         assert re.findall(r'href="([^"]+)"', blocco) == PAGINE, p
         sinistra = re.search(r'<section class="mappa-area".*?</section>', s, re.S).group(0)
-        assert 'id="mappa"' in sinistra and sinistra.index('id="mappa"') < sinistra.index('id="diagramma-aria"'), p
+        assert 'id="mappa"' in sinistra, p
+        if p != "aria-destratificazione.html":
+            assert sinistra.index('id="mappa"') < sinistra.index('id="diagramma-aria"'), p
         destra = re.search(r'<section class="pannello".*?</section>', s, re.S).group(0)
         assert 'id="scelta-aria"' in destra and '<span class="n">1</span>Comune e serie meteo' in destra, p
         script = re.findall(r'<script src="([\w.]+)\?v=\d{8}[a-z]?"></script>', s)
         # collegamento.js (20/11/2026) subito dopo aspetto.js, prima degli script che si registrano
         ordine = ["protezione.js", "numeri.js", "aspetto.js", "collegamento.js", "grafici.js", "divisore.js", "minimappa.js", "esporta_mappa.js", "psicro.js", "diagramma_aria.js", "scelta_comune.js", "scelta_aria.js"]   # (25/12/2026) il comune si scrive
+        if p == "aria-destratificazione.html":            # senza diagramma dell'aria
+            ordine = [x for x in ordine if x != "diagramma_aria.js"]
+            script = [x for x in script if x != "report.js"]
         assert script[:len(ordine)] == ordine and script[-1] == p.replace("-", "_").replace(".html", ".js"), (p, script)
-        assert ("gruppi_ore.js" in script) == (p != "aria-trasformazioni.html"), p
-        assert "Open-Meteo.com" in s and "psychrolib" in s and "non valori di norma" in s, p
+        assert "gruppi_ore.js" in script and ("clima_aria.js" not in script or script.index("gruppi_ore.js") < script.index("clima_aria.js")), p
+        assert "Open-Meteo.com" in s and (p == "aria-destratificazione.html" or "psychrolib" in s), p
+        assert p not in PAGINE[:4] or "non valori di norma" in s, p
     s = (sito / "aria-trasformazioni.html").read_text(encoding="utf-8")
     assert 'href="strumenti/psicro_UTA.xlsx" download' in s and 'id="aria-livello"' in s
     assert (QUI / "sito" / "strumenti" / "psicro_UTA.xlsx").stat().st_size > 50_000

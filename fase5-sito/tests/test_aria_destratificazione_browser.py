@@ -131,3 +131,18 @@ def test_costi_collegamento_csv_e_pdf(base, browser):
     assert not pg.errori and not p2.errori
     ctx2.close()
     ctx.close()
+
+
+def test_anno_tipo(base, browser):
+    """(31/12/2026) anno tipo: un anno solo di ore, stesso ordine di grandezza degli anni reali; resta nel collegamento."""
+    ctx, pg = apri(browser, base)
+    reali = caso(pg)["energia"]
+    pg.check("#aria-clima-tipo")
+    pg.wait_for_function("EUGENIO_ARIA_PAGINA.risultati() && EUGENIO_ARIA_PAGINA.risultati().serie.annoTipo", timeout=30000)
+    pg.wait_for_timeout(500)
+    tipo = caso(pg)["energia"]
+    assert 0.98 < pg.evaluate("EUGENIO_ARIA_PAGINA.risultati().anni") < 1.02
+    assert 0.4 < tipo["stratificato"] / reali["stratificato"] < 2.5 and tipo["ore"] > 0
+    assert "anno tipo" in pg.inner_text("#aria-risultati") and "NaN" not in pg.inner_text("#aria-risultati")
+    assert not pg.errori
+    ctx.close()

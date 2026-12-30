@@ -147,7 +147,7 @@
   }
 
   // ------------------------------------------------------------------ serie e calcolo
-  const S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria" });
+  const S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
   let comune = null;
   const usato = (k) => (V("modo") === "misurata" ? !/^g_/.test(k) : !/^m_/.test(k));
   function errori() {
@@ -316,7 +316,7 @@
     $("de-attesa").hidden = !!r;
     if (!r) { const e = Array.isArray(problemi); (e ? problemi : [problemi]).forEach((x) => m.appendChild(h("p", e ? "messaggio errore" : "aiuto", x))); return; }
     const { t, A, casi, vent, confronto } = dati(r), T = A.casi.tipico, v = A.ventilatori, mancano = manca(t), motivo = mancano.length ? `Manca ${mancano.join(", ")}.` : null;
-    box.appendChild(h("p", "aiuto", `${comune || r.serie.comune}, anno medio su ${fmt(r.anni, r.anni < 2 ? 1 : 0)} anni di temperature: ${fmt(T.energia.ore)} ore l'anno con riscaldamento, ${fmt(T.energia.teMedia, 1)} °C fuori in media. ${D.MACCHINE[t].nome}. Le cifre vanno dal gradiente basso all'alto.`));
+    box.appendChild(h("p", "aiuto", `${comune || r.serie.comune}, ${r.serie.annoTipo ? "anno tipo" : `anno medio su ${fmt(r.anni, r.anni < 2 ? 1 : 0)} anni di temperature`}: ${fmt(T.energia.ore)} ore l'anno con riscaldamento, ${fmt(T.energia.teMedia, 1)} °C fuori in media. ${D.MACCHINE[t].nome}. Le cifre vanno dal gradiente basso all'alto.`));
     if (r.serie.sintetica) box.appendChild(h("p", "messaggio attenzione", "Dati sintetici di prova, non reali."));
     const cc = h("div", "cifre"); cc.append(
       cifra(forbice(A, (x) => x.energia.risparmio), "kWh/anno", "di calore risparmiato", `centrale ${tondo(T.energia.risparmio)}; ${forbice(A, (x) => 100 * x.energia.quota, 1)} % del calore`),
