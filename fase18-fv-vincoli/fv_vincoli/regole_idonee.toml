@@ -45,7 +45,7 @@
 #                 non_applicata (tenuta per memoria)
 #   fonte         link intero; verificata = data della verifica; nota = testo per la relazione
 
-versione = "2026-12-10"
+versione = "2026-12-31"
 
 # Ruoli: quali strati degli altri agenti fanno da «sito di bonifica», «cava», «zona agricola», ecc. Elenco di id esatti,
 # prefissi con l'asterisco («paesaggio_142_*») e gruppi («gruppo:paesaggio»); valgono tutti gli strati trovati. Id allineati
@@ -880,6 +880,17 @@ condizione = {}
 stato = "vigente"
 fonte = "https://www.regione.veneto.it/web/energia/aree-idonee"
 verificata = "2026-11-30"
+
+[[regola]]
+id = "ven_dgr1540"
+codice = "D.G.R. Veneto 1540/2026, allegati A e B"
+ambito = "Veneto"
+tipo = "informa"
+testo = "Istanze solo sulla piattaforma SUER. Oneri istruttori dello 0,025 % del costo dell'investimento per PAS e autorizzazione unica, non dovuti in attività libera. Compensazioni ai Comuni sul valore della produzione attesa: 1–3 % in PAS oltre 1 MW, 1–4 % in autorizzazione unica. Garanzia per il ripristino (anche in attività libera su suolo non antropizzato) pari al costo di dismissione stimato dal proponente (con imposte e 10 % di spese tecniche), da prestare prima dei lavori e, per l'autorizzazione unica, entro 120 giorni dal rilascio. Soglie dei regimi: quelle del D.Lgs. 190/2024."
+condizione = {}
+stato = "vigente"
+fonte = "https://bur.regione.veneto.it/BurvServices/pubblica/DettaglioDgr.aspx?id=599637"
+verificata = "2026-12-31"
 
 [[regola]]
 id = "nessuna_legge_lazio"

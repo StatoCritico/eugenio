@@ -136,3 +136,16 @@ def test_solo_estremi_nessun_dato_riservato():
     testo = (QUI / "norme.toml").read_text(encoding="utf-8")
     for parola in ("PUN", "PSV", "TTF", "IGI", "EEX", "GME"):
         assert f" {parola} " not in testo and f"«{parola}" not in testo
+
+
+def test_veneto_dgr_1540_solo_informativa():
+    """La D.G.R. Veneto 1540/2026 informa (SUER, oneri, garanzie) e non cambia né idoneità né soglie dei regimi."""
+    import tomllib
+    from pathlib import Path
+    base = Path(__file__).resolve().parents[1] / "fv_vincoli"
+    regole = tomllib.loads((base / "regole_idonee.toml").read_text(encoding="utf-8"))["regola"]
+    r = next(x for x in regole if x["id"] == "ven_dgr1540")
+    assert r["tipo"] == "informa" and r["ambito"] == "Veneto" and r["condizione"] == {}
+    atti = tomllib.loads((base / "norme.toml").read_text(encoding="utf-8"))["atto"]
+    a = next(x for x in atti if x["id"] == "ven_dgr1540_2026")
+    assert a["regole"] == ["ven_dgr1540"] and a["url"] == r["fonte"] and a["stato"] == "in vigore"
