@@ -84,7 +84,7 @@
       if (s.altezza <= 0) continue;
       for (const p of pr) {
         const senza = M.trasponi(ghi, dhi, s, p.inclinazione, p.azimut, { albedo, fattoreCielo: p.svf, beam: false }).poa;
-        const visti = p.o.length ? p.o.reduce((k, h) => k + (s.altezza > M.altezzaOrizzonte(h, s.azimut) ? 1 : 0), 0) / p.o.length : 1;
+        const visti = p.o.length ? p.o.reduce((k, h) => k + (s.altezza > E.altezzaOrizzonte(h, s.azimut) ? 1 : 0), 0) / p.o.length : 1;
         out[p.id][i] = visti > 0 ? senza + visti * (M.trasponi(ghi, dhi, s, p.inclinazione, p.azimut, { albedo, fattoreCielo: p.svf, beam: true }).poa - senza) : senza;
       }
     }
@@ -188,8 +188,8 @@
   const massimo = (v) => { let m = 0; for (const x of v) if (x > m) m = x; return m; };
 
   // ------------------------------------------------------------------ dal calore utile ai consumi
-  const GAS_PCS = 10.69;                                  // kWh/Smc sul potere calorifico superiore convenzionale (38,52 MJ/Smc)
-  const GAS_PCI = 9.59;                                   // kWh/Smc sul potere calorifico inferiore
+  const GAS_PCS = 10.70;                                  // kWh/Smc sul potere calorifico superiore convenzionale (38,52 MJ/Smc)
+  const GAS_PCI = 9.525;                                 // kWh/Smc sul potere calorifico inferiore (8.190 kcal/m³, ISPRA)
   // rendimento medio di stagione dell'impianto (generatore, distribuzione, regolazione), sul PCI
   const gasDaCalore = (kwh, eta) => kwh / (Math.max(0.1, eta) * GAS_PCI);
 

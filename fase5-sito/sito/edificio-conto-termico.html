@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EuGEnio – Conto Termico</title>
-<meta name="description" content="Prima verifica degli interventi che possono avere l'incentivo del Conto Termico del GSE. Pagina in preparazione.">
+<meta name="description" content="Conto Termico: requisiti, stima dell&#x27;incentivo del GSE per involucro, pompe di calore e solare termico, risparmio in bolletta e tempo di ritorno, con le superfici dell&#x27;edificio dal 3D.">
 <!-- testa -->
 <script>/* tema e vestito prima del CSS, per non vedere lampi di colori sbagliati; aspetto.js fa il resto */
 try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage.getItem("vestito");
@@ -19,6 +19,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261231b">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
+<link rel="stylesheet" href="lib/maplibre-gl/maplibre-gl.css?v=20261231b">
 </head>
 <body>
 <!-- testata -->
@@ -48,7 +49,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <ul><li><a href="patrimonio.html">Patrimonio</a></li><li><a href="edifici-pubblici.html">Edifici pubblici</a></li><li><a href="ortofoto.html">Ortofoto</a></li><li><a href="lidar.html">LiDAR <span class="cantiere">in sviluppo</span></a></li><li><a href="modelli3d.html">Modelli 3D</a></li><li><a href="importa-dxf-ifc.html">Importa DXF/IFC <span class="cantiere prova">sperimentale</span></a></li><li><a href="aggiungi-dbtr.html">Aggiungi edifici (DB topografico) <span class="cantiere prova">sperimentale</span></a></li><li><a href="dbtr-istruzioni.html">Scaricare i DB topografici</a></li><li><a href="visure.html">Visure <span class="cantiere">in sviluppo</span></a></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="edificio" data-attivo open><summary>Edifici</summary>
-          <ul><li><a href="edificio-obblighi.html">Obblighi di legge <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-geometria.html">Geometria e luce naturale <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-consumi.html">Consumi, firma energetica e priorità <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme voce-corso" data-pagina="edificio-fabbisogno.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Fabbisogno con le metodiche UNI</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-involucro.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Facciate e tetti: sole, tetti freddi e verdi</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-impianti.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Pompe di calore e solare termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-ecobonus.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ecobonus</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-conto-termico.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente" aria-current="page"><span class="voce-nome">Conto Termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li></ul>
+          <ul><li><a href="edificio-obblighi.html">Obblighi di legge <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-geometria.html">Geometria e luce naturale <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-consumi.html">Consumi, firma energetica e priorità <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-fabbisogno.html">Fabbisogno di energia <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-involucro.html">Facciate e tetti: sole, tetti freddi e verdi <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-impianti.html">Pompe di calore e solare termico <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-ecobonus.html">Ecobonus <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme voce-corso" data-pagina="edificio-conto-termico.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente" aria-current="page"><span class="voce-nome">Conto Termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="aria"><summary>Trattamento aria</summary>
           <ul><li class="voce-sottotitolo">Psicrometria</li><li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li><li><a href="aria-ore.html">Ore di funzionamento</a></li><li><a href="aria-latenti.html">Carichi latenti</a></li><li class="voce-sottotitolo">UTA e recuperatori</li><li><a href="aria-progetto.html">Progetto UTA <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-verifica.html">Verifica UTA esistente <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-recuperatori.html">Recuperatori e free cooling <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-destratificazione.html">Destratificazione <span class="cantiere prova">sperimentale</span></a></li><li class="voce-sottotitolo">Umidità nelle pareti</li><li><a href="aria-condensa.html">Condensa e muffa <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-glaser.html">Verifica di Glaser <span class="cantiere prova">sperimentale</span></a></li></ul>
@@ -112,10 +113,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
             <li><a href="edificio-obblighi.html">Obblighi di legge <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
             <li><a href="edificio-geometria.html">Geometria e luce naturale <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
             <li><a href="edificio-consumi.html">Consumi, firma energetica e priorità <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
-            <li><span class="voce-gme voce-corso" data-pagina="edificio-fabbisogno.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Fabbisogno con le metodiche UNI</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-            <li><span class="voce-gme voce-corso" data-pagina="edificio-involucro.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Facciate e tetti: sole, tetti freddi e verdi</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-            <li><span class="voce-gme voce-corso" data-pagina="edificio-impianti.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Pompe di calore e solare termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-            <li><span class="voce-gme voce-corso" data-pagina="edificio-ecobonus.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ecobonus</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><a href="edificio-fabbisogno.html">Fabbisogno di energia <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="edificio-involucro.html">Facciate e tetti: sole, tetti freddi e verdi <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="edificio-impianti.html">Pompe di calore e solare termico <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="edificio-ecobonus.html">Ecobonus <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
             <li><span class="voce-gme voce-corso" data-pagina="edificio-conto-termico.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente" aria-current="page"><span class="voce-nome">Conto Termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
           </ul></details></li>
         <li><details class="voce-gruppo" data-gruppo="aria"><summary>Trattamento aria</summary>
@@ -195,50 +196,392 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <div class="messaggio attenzione avviso-lavorazione" role="note"><div><strong>Pagina in lavorazione, non ancora verificata.</strong> Non è ancora collegata dal menu: funzioni e risultati possono essere incompleti o sbagliati e cambiare senza avviso. I servizi disponibili sono nel menu in alto.</div></div>
 <!-- /in-lavorazione -->
 
-<main class="articolo segnaposto" data-segnaposto="edificio">
-  <p class="gruppo-servizio">Edifici</p>
-  <h1>Conto Termico</h1>
-  <p class="stato-pagina">Stato: in lavorazione</p>
-  <p>Prima verifica degli interventi di efficienza energetica e di produzione di calore da fonti rinnovabili che possono avere l'incentivo del Conto Termico gestito dal GSE.</p>
-  <div class="messaggio" role="note"><div>La funzione non è ancora disponibile: questa pagina descrive cosa farà, con quali dati e a che punto siamo. Non contiene dati né risultati.</div></div>
-
-  <h2 id="cosa-fara">Cosa farà</h2>
-  <ul>
-    <li>elenco degli interventi possibili (involucro, pompe di calore, solare termico, generatori a biomassa) con i requisiti da rispettare;</li>
-    <li>stima di massima dell'incentivo e del risparmio, da confrontare con i consumi reali.</li>
-  </ul>
-
-  <h2 id="come">Come funzionerà</h2>
-  <ul>
-    <li>Dati dell'edificio dalle altre pagine (geometria, consumi, impianti), clima del comune dall'archivio di EuGEnio, regole dalle fonti ufficiali.</li>
-  </ul>
-
-  <h2 id="fonti">Fonti previste</h2>
-  <ul class="fonti-pagina">
-    <li><a href="https://www.gse.it/servizi-per-te/efficienza-energetica/conto-termico">GSE – Conto Termico</a> <span class="licenza">da verificare</span></li>
-  </ul>
-  <p class="aiuto">Le regole degli incentivi cambiano spesso: prima della pubblicazione si ricontrollano sulle fonti ufficiali.
-    Ogni risultato porterà le attribuzioni delle sue fonti, come nel resto del sito (<a href="licenza.html#dati">Licenza</a>).</p>
-
-  <h2 id="stesso-gruppo">Nello stesso gruppo</h2>
-  <ul class="stesso-gruppo">
-    <li><a href="edificio-obblighi.html">Obblighi di legge</a></li>
-    <li><a href="edificio-geometria.html">Geometria e luce naturale</a></li>
-    <li><a href="edificio-consumi.html">Consumi, firma energetica e priorità</a></li>
-    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">Fabbisogno con le metodiche UNI<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">Facciate e tetti: sole, tetti freddi e verdi<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">Pompe di calore e solare termico<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-    <li><span class="voce-gme voce-corso" aria-disabled="true" title="In lavorazione: disponibile prossimamente">Ecobonus<span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
-    <li><a href="edificio-conto-termico.html" aria-current="page">Conto Termico</a></li>
-  </ul>
-</main>
-
-<footer class="piede">
+<main class="strumento pagina-edificio3d" data-vista="energia" data-vista3d="three" data-tetti="stimati" data-edifici="conto" data-passi="passo-finestre passo-dati passo-energia">
+  <section class="mappa-area" aria-label="Edificio in 3D">
+    <p class="gruppo-servizio">Edifici</p>
+    <h1>Conto Termico</h1>
+    <p class="sotto">Le superfici vengono dall'edificio, le spese dal tuo preventivo: la pagina controlla i requisiti principali, stima l'incentivo del GSE e lo confronta con quanto risparmi in bolletta.</p>
+    <!-- orologio (10/12/2026): giorno e ora del sole, sopra la mappa; orologio.js lo riempie -->
+    <div id="orologio-mappa" aria-label="Giorno e ora del sole">
+      <button class="bottone secondario piccolo" id="anima" type="button" aria-pressed="false" data-orologio-accanto>▶ Ciclo del giorno</button>
+    </div>
+    <div class="mappa mappa-gl" id="mappa3d" role="region" aria-label="Mappa degli edifici"></div>
+    <div class="comandi-edificio" id="comandi-edificio">
+      <button class="bottone" id="genera-3d" type="button" disabled>Genera il 3D</button>
+      <button class="bottone secondario" id="torna-2d" type="button" hidden>Torna alla mappa 2D</button>
+      <a class="bottone secondario" id="apri-demo" href="edificio-conto-termico.html?archivio=demo" hidden>Prova la demo sintetica</a>
+      <a class="bottone secondario" id="esci-demo" href="edificio-conto-termico.html" hidden title="Torna alla mappa vera, con ortofoto e ricerca">Esci dalla demo</a>
+      <div id="sposta-ortofoto"></div>
+    </div>
+    <p class="aiuto mappa3d-aiuto" id="aiuto-2d">Mappa 2D: trascina per spostare, rotella o due dita per ingrandire; la
+      piccola mappa in alto a destra porta su una regione (secondo clic: torna all'Italia), un clic su un comune lo evidenzia (la vista non si sposta).
+      Da vicino un clic su un edificio lo sceglie (in evidenza), poi «Genera il 3D»; Maiuscolo + clic ne sceglie altri insieme
+      (volume e superfici sommati). Senza edificio scelto, «Genera il 3D» fa l'alzato della zona sullo schermo
+      (da zoom 15). Il punto trovato con la ricerca si trascina per correggerlo (l'indirizzo può essere impreciso); da vicino
+      un clic sulla mappa lo sposta lì. Il righello sotto la mappa misura distanze e aree.</p>
+    <p class="aiuto mappa3d-aiuto" id="aiuto-3d" hidden>Vista 3D, con gli stessi comandi della mappa 3D del Patrimonio:
+      trascina per spostare; Ctrl+trascinamento (o tasto destro) ruota e inclina; rotella per ingrandire attorno al puntatore;
+      doppio clic per la vista 3D iniziale. Tastiera, con la mappa selezionata: frecce = spostamento, Ctrl+frecce = rotazione
+      e inclinazione, Ctrl+Maiuscolo+frecce = rollio, + e − = zoom, 0 = dall'alto, 3 = vista 3D, I = isometrica. Col dito:
+      due dita ingrandiscono, ruotano e inclinano. Un clic su un volume lo sceglie; Maiuscolo + clic lo aggiunge (o lo toglie)
+      agli edifici scelti, con i valori sommati.</p>
+    <p class="aiuto fonti-corpi" id="fonti-corpi" hidden></p>
+    <p class="aiuto nota-tetti" id="nota-tetti" role="status" hidden></p>
+    <div id="scarica-3d"></div>
+    <div class="messaggio" id="messaggio-immagine" role="status" aria-live="polite"></div>
+    <p class="aiuto attribuzione-ortofoto" id="attribuzione-ortofoto" hidden></p>
+    <div class="legenda-strati" id="legenda-strati" aria-live="polite" hidden></div>
+    <div class="legenda" id="legenda-3d">
+      <span><i class="pallino scelto"></i>edificio scelto</span>
+      <span><i class="pallino vicini"></i>edifici vicini (DB topografico)</span>
+      <span id="legenda-osm"><i class="pallino osm"></i>edifici OpenStreetMap o sagome regionali (altezza da OSM o stimata)</span>
+      <span><i class="pallino ombra"></i>ombre</span>
+      <span id="legenda-falde"><i class="pallino falde"></i>tetti stimati dal rilievo (DSM) o dal colmo DBTR, o corretti da te; gli altri piani (falde dell'edificio scelto dall'arancio, a sud, al blu, a nord)</span>
+      <span id="legenda-finestre" hidden><i class="pallino finestre"></i>Finestre ipotizzate, con le misure del passo «Facciate e finestre»; non rilevate</span>
+    </div>
+    <footer class="piede piede-colonna" id="piede" role="contentinfo">
+      <div class="piede-fonti">
+      <p id="fonti-3d">Edifici: <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/database-topografico-regionale/immobili-e-antropizzazioni/edificato/layer-6">DBTR
+        Emilia-Romagna – Unità volumetrica</a> (CC BY 4.0); terreno: <a href="https://geoportale.regione.emilia-romagna.it/notizie/servizi-e-applicazioni/dtm-novita-2025">DTM
+        Emilia-Romagna 5×5 m</a> (CC BY 4.0), altrove <a href="https://doi.org/10.5281/zenodo.24009736">HR-DTM-5m</a> del CNR-IRPI (Panza et al., CC BY 4.0); fuori dalle zone del DBTR, come ripiego, edifici © <a href="https://www.openstreetmap.org/copyright">contributori OpenStreetMap</a>
+        (ODbL 1.0, mai mescolati con il DBTR; altezze in parte stimate; <a href="faq.html#ripiego-osm">perché</a>). Clima: <a href="https://open-meteo.com/">Open-Meteo.com</a> (ERA5/Copernicus, CC BY 4.0). Comuni:
+        <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0). Mappa: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3) e
+        <a href="https://github.com/protomaps/PMTiles">PMTiles</a> (BSD-3), ospitate su questo sito. Orizzonte lontano:
+        <a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM">Copernicus
+        DEM GLO-90</a> (© DLR e Airbus) dai file di Open-Meteo.com (CC BY 4.0). Confronto: <a
+        href="https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en">PVGIS</a>
+        © Unione europea (riuso con citazione). Ortofoto: licenza e citazione sotto la mappa, secondo la fonte scelta. Particelle:
+        <a href="https://www.agenziaentrate.gov.it/portale/schede/fabbricatiterreni/consultazione-cartografia-catastale/servizio-consultazione-cartografia">Agenzia
+        delle Entrate – Cartografia catastale</a> (CC BY 4.0); contorni degli edifici: DBTR Emilia-Romagna (CC BY 4.0) e, fuori
+        dall'Emilia-Romagna, © contributori OpenStreetMap (ODbL 1.0). Ricerca: ANNCSU – Agenzia delle Entrate e ISTAT (CC BY 4.0)
+        e <a href="https://zornade.com">dati elaborati da Zornade</a>. Alberi, dove ci sono: chiome dai rilievi
+        LiDAR della <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/quadri-di-unione/layer-16">Regione
+        Emilia-Romagna</a> (CC BY 4.0) elaborati da EuGEnio.</p>
+      <p>ISTAT, Censimento 2011 per sezione (epoca degli edifici, CC BY 4.0); fattori di CO₂: ISPRA, Rapporto 430/2026 (CC BY 4.0); zone climatiche: DPR 412/93. Regole: <a href="https://www.gazzettaufficiale.it/eli/gu/2025/09/26/224/sg/pdf">DM 7/8/2025</a>; <a href="https://www.gse.it/">GSE</a>. Trasmittanze, apporti e orari di partenza: valori tipici scelti da EuGEnio.</p>
+      <p>Altezze del DBTR approssimate (circa ±3 m): piani, superfici, ombre e producibilità sono stime e vanno
+        verificate prima di usarle in un progetto.</p>
+      </div>
   <!-- piede -->
   <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261231b" alt="" width="44" height="44">
   <p class="piede-testi">EuGEnio è un servizio di <a href="https://statocritico.it">Stato Critico</a>. Codice open source su <a href="https://github.com/statocritico/eugenio">GitHub</a>. <a href="privacy.html">Privacy</a> · <a href="contatti.html">Contattaci</a> · <a href="licenza.html">Licenza</a> (codice AGPL con <a href="licenza.html#attribuzione">termini aggiuntivi</a>, dati <a href="licenza.html#dati">CC BY 4.0</a>). <span class="piede-attribuzione">EuGEnio © 2026 Paolo Bianco – Stato Critico – <a href="https://eugenio.statocritico.it">https://eugenio.statocritico.it</a></span></p>
   <!-- /piede -->
-</footer>
+    </footer>
+  </section>
+
+  <section class="pannello" aria-label="Analisi dell'edificio">
+    <!-- sperimentale -->
+    <div class="messaggio attenzione sperimentale" role="note">
+      <div><b>Attenzione! Servizio sperimentale non ancora verificato.</b>
+        EuGEnio è appena nato: i calcoli e i risultati di questa pagina non sono ancora stati validati con verifiche
+        sistematiche su dati reali e possono contenere errori. Usali per farti un'idea e confrontali con altre fonti
+        prima di prendere decisioni; non sostituiscono i valori ufficiali né il giudizio di un professionista. Se trovi
+        qualcosa che non torna, <a href="contatti.html">scrivici</a> (vedi anche <a href="faq.html#garanzia">«I dati
+        sono garantiti?»</a>).</div>
+    </div>
+    <!-- /sperimentale -->
+
+    <div class="passo" id="passo-cerca">
+      <h2><span class="n">1</span>Cerca l'edificio</h2>
+      <p class="aiuto">Con l'indirizzo, con foglio e particella o solo con il comune (la mappa va al centro del comune); poi
+        scegli l'edificio con un clic sulla mappa.</p>
+      <div class="cerca-edificio" id="cerca-edificio"></div>
+    </div>
+
+    <div class="passo" id="livelli-mappa">
+      <h2><span class="n">1</span>Livelli della mappa</h2>
+      <p class="aiuto">Sotto gli edifici puoi mettere l'ortofoto (scegli la fonte) e, da vicino, i confini delle particelle
+        catastali e i contorni degli edifici. Nella vista 3D, da vicino, le facciate hanno finestre
+          ipotetiche (casella «Finestre (stima)»). Legenda e fonti compaiono sotto la mappa ed entrano nell'immagine scaricata.</p>
+      <div class="riga-campi sfondo-3d">
+        <label class="casella-strato"><input id="strato-ortofoto" type="checkbox" checked data-collegamento="ortofoto"> Ortofoto</label>
+        <label>fonte <select id="sfondo-ortofoto" data-collegamento="fonte"><option value="">nessuna ortofoto</option></select></label>
+      </div>
+      <div class="riga-campi finestre-3d">
+        <label class="casella-strato" title="Nella vista 3D, da vicino: finestre ipotetiche disegnate sulle facciate (stima, non rilevate)"><input id="strato-finestre" type="checkbox" checked data-collegamento="finestre"> Finestre (stima)</label>
+      </div>
+      <div class="caselle-strati" id="caselle-strati"></div>
+    </div>
+
+    <div class="passo" id="passo-edificio">
+      <h2><span class="n">1</span>Edificio</h2>
+      <p class="aiuto">Fai clic su un edificio della mappa: si seleziona con tutti i suoi corpi. Con Maiuscolo + clic ne scegli
+        più d'uno: corpi, volume, superfici e indicatori diventano la somma degli edifici scelti. La mappa carica gli edifici nel
+        raggio di 250 m (servono per le ombre e per le pareti in comune).</p>
+      <div class="messaggio attenzione" id="avviso-sintetico" role="note" hidden><div><b>Dati sintetici di esempio</b>
+        Gli archivi degli edifici dell'Emilia-Romagna (DBTR) non sono ancora sul server: la pagina mostra un isolato
+        inventato vicino a Rimini, con sagome, altezze, terreno e consumi di prova, solo per far vedere come funziona.
+        Non rappresenta edifici reali.</div></div>
+      <div class="messaggio" id="messaggio" role="status" aria-live="polite"></div>
+      <dl class="scheda-edificio" id="scheda-edificio" hidden></dl>
+      <details class="modello-utente">
+        <summary>Usa il tuo modello (DXF o IFC)</summary>
+        <p class="aiuto">Il comune non è ancora nell'archivio? Scarica il database topografico della tua Regione e caricalo in
+          <a href="aggiungi-dbtr.html">Aggiungi edifici (DB topografico)</a>: gli edifici si leggono in questo browser e tornano
+          qui, solo per te (<a href="dbtr-istruzioni.html">come scaricarlo</a>).</p>
+        <p class="aiuto">I disegni DXF e i modelli BIM IFC si aprono nella pagina <a href="importa-dxf-ifc.html">Importa DXF/IFC</a>:
+          la conversione avviene in questo browser e il file non va al server. I file pesanti (oltre 30 MB) si convertono sul PC
+          con EuGEnio Visure o con <code>python -m edifici3d importa-modello</code> (istruzioni nella stessa pagina). Qui apri il
+          modello convertito (<code>.geojson</code>): viene letto solo da questo browser. Corpi, altezze e falde del modello
+          prendono il posto di quelli dell'archivio.</p>
+        <label>Modello convertito (.geojson) <input id="modello-file" type="file" accept=".geojson,.json,application/geo+json,application/json"></label>
+      </details>
+    </div>
+
+    <div class="passo" id="passo-coperture">
+      <h2><span class="n">4</span>Tetti: controlla e correggi</h2>
+      <p class="aiuto">I tetti sono stimati dal rilievo (DSM) o, dove manca, dal colmo del DB topografico; senza dati sono piani.
+        Se non corrispondono al vero, correggili: i calcoli usano le stesse falde che vedi. Accendi la tegola e fai clic su un
+        edificio, anche vicino: il primo clic gli dà un tetto a falde con l'inclinazione scritta qui, il secondo lo fa piano, il
+        terzo rimette la stima. Pendenza e orientamento di ogni falda si cambiano anche nella tabella qui sotto. Le correzioni con
+        la tegola restano in questo browser: esportale per portarle su un altro PC.</p>
+      <div class="riga-campi coperture-comandi">
+        <button class="bottone secondario tegola" id="tegola" type="button" aria-pressed="false" title="Correggi il tetto: clic su un edificio per cambiarlo" aria-label="Correggi il tetto: clic su un edificio per cambiarlo"><svg class="icona-tegola" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M2.6 11.6 12 6.2l9.4 5.4L12 17z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.6 11.6v2.6L12 19.6l9.4-5.4v-2.6M12 17v2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.3 9.5l9.4 5.4M9.4 7.7l9.4 5.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Tegola</span></button>
+        <label class="inclinazione-tetti">Inclinazione <input id="inclinazione-tetti" data-collegamento="inclinazione" type="number" min="5" max="60" step="1" value="22" inputmode="decimal"> °</label>
+        <label>Tetti <select id="forma-tetti" data-collegamento="tetti">
+          <option value="utente">Stimati, con le tue correzioni</option>
+          <option value="stimati">Solo stimati</option>
+          <option value="piani">Tutti piani</option>
+        </select></label>
+      </div>
+      <div class="riga-campi coperture-comandi">
+        <button class="bottone secondario" id="reset-piani" type="button" disabled>Togli le correzioni</button>
+        <span class="conferma-reset" id="conferma-reset" role="group" aria-label="Conferma" hidden><span id="conferma-reset-testo">Tolgo tutte le correzioni?</span>
+          <button class="bottone" id="reset-si" type="button">Sì, torna alle stime</button>
+          <button class="bottone secondario" id="reset-no" type="button">Annulla</button></span>
+        <button class="bottone secondario" id="esporta-tetti" type="button" disabled>Esporta tetti</button>
+        <label class="bottone secondario importa-tetti">Importa tetti <input id="importa-tetti" type="file" accept=".json,application/json"></label>
+      </div>
+      <p class="aiuto stato-tetti" id="stato-tetti" role="status" aria-live="polite">Nessun tetto corretto con la tegola: valgono le stime.</p>
+      <div class="falde-tetti" id="falde-tetti">
+        <h3>Falde dell'edificio scelto</h3>
+        <div class="messaggio" id="messaggio-falde" role="status" aria-live="polite"></div>
+        <div class="tabella-scorre" data-titolo="Falde dell'edificio scelto"><table class="corpi" id="tabella-falde"></table></div>
+      </div>
+    </div>
+
+    <div class="passo" id="passo-corpi" hidden>
+      <h2><span class="n">2</span>Corpi e altezze</h2>
+      <p class="aiuto">Ogni corpo è un volume con altezza e tetto propri. Se correggi gronda, colmo o tetto, il tetto stimato di quel
+        corpo si rifà dai valori scritti. Puoi anche dividere un corpo con una linea e dare un'altezza a ciascuna parte.</p>
+      <div class="tabella-scorre" data-titolo="Corpi e altezze"><table class="corpi" id="tabella-corpi"></table></div>
+      <div class="azioni">
+        <button class="bottone secondario" id="dividi" type="button" aria-pressed="false">Dividi un corpo con una linea</button>
+        <button class="bottone secondario" id="ripristina" type="button">Ripristina i corpi</button>
+      </div>
+      <p class="aiuto" id="aiuto-dividi" hidden>Fai clic su due punti della mappa: la linea che li unisce divide il corpo che
+        attraversa. Esc per annullare.</p>
+    </div>
+
+    <div class="passo" id="passo-finestre" data-energia hidden>
+      <h2><span class="n">3</span>Facciate e finestre</h2>
+      <p class="aiuto">Le finestre che vedi sul 3D sono le stesse usate nei calcoli. Partono da una regola (un ottavo della pianta per ogni
+        piano) e le correggi qui: misure, distanza fra una e l'altra, oppure la quota di vetro di ogni facciata nella tabella. I piani si
+        cambiano nella tabella dei corpi.</p>
+      <div class="riga-campi">
+        <label>Larghezza (m) <input id="fin-larghezza" data-collegamento="fin_l" type="number" min="0.3" max="10" step="any" value="1.2"></label>
+        <label>Altezza (m) <input id="fin-altezza" data-collegamento="fin_h" type="number" min="0.3" max="5" step="any" value="1.5"></label>
+        <label>Davanzale (m) <input id="fin-davanzale" data-collegamento="fin_d" type="number" min="0" max="2.5" step="any" value="0.9"></label>
+        <label>Una ogni (m) <small>vuoto: dalla regola</small> <input id="fin-passo" data-collegamento="fin_p" type="number" min="0.5" max="30" step="any"></label>
+        <label>Porte-finestre a terra (%) <small>solo al piano terra</small> <input id="fin-porte" data-collegamento="fin_t" type="number" min="0" max="100" step="any" value="40"></label>
+      </div>
+      <div id="tabella-finestre"></div>
+      <p class="aiuto" id="nota-finestre"></p>
+      <button class="bottone secondario piccolo" id="azzera-facciate" type="button">Torna alla regola di partenza</button>
+    </div>
+
+    <div class="passo" id="passo-dati" data-energia hidden>
+      <h2><span class="n">4</span>Com'è fatto l'edificio</h2>
+      <p class="aiuto">I campi vuoti usano il valore scritto in grigio, tipico dell'epoca e dell'uso: cambialo se conosci quello vero.</p>
+      <div class="riga-campi">
+        <label>Uso <select id="uso" data-collegamento>
+          <option value="">dalla sagoma</option><option value="residenziale">residenziale</option><option value="uffici">uffici</option><option value="scuola">scuola</option>
+          <option value="ospedale">ospedale</option><option value="commerciale">commerciale</option><option value="capannone">capannone o palestra</option><option value="altro">altro</option></select></label>
+        <label>Anno di costruzione <small>se lo conosci</small> <input id="csv-anno_costruzione" data-collegamento="anno_costruzione" type="number" min="1000" max="2100"></label>
+        <label>Epoca <select id="epoca"><option value="">scegli…</option></select></label>
+        <label>Superficie netta (m²) <input id="csv-superficie_netta" data-collegamento="superficie_netta" type="number" min="0"></label>
+        <label>Piani fuori terra <input id="csv-piani_fuori_terra" data-collegamento="piani_fuori_terra" type="number" min="1" step="1"></label>
+      </div>
+      <p class="aiuto" id="nota-epoca" aria-live="polite"></p>
+      <details><summary>Trasmittanze, vetri e tetto</summary>
+      <div class="riga-campi">
+        <label>Pareti U (W/m²K) <input id="u-parete" data-collegamento="u_parete" type="number" min="0.05" max="5" step="any"></label>
+        <label>Tetto U <input id="u-tetto" data-collegamento="u_tetto" type="number" min="0.05" max="5" step="any"></label>
+        <label>Pavimento U <input id="u-pavimento" data-collegamento="u_pavimento" type="number" min="0.05" max="5" step="any"></label>
+        <label>Finestre U <input id="u-finestra" data-collegamento="u_finestra" type="number" min="0.5" max="7" step="any"></label>
+        <label>Vetro, fattore solare g <input id="g-vetro" data-collegamento="g_vetro" type="number" min="0.05" max="0.95" step="any"></label>
+        <label>Ponti termici (%) <small>maggiorano le U opache</small> <input id="ponti" data-collegamento="ponti" type="number" min="0" max="60" step="any" value="10"></label>
+        <label>Sole che passa con le schermature chiuse (%) <input id="schermo" data-collegamento="schermo" type="number" min="0" max="100" step="any" value="60"></label>
+        <label>Copertura <select id="copertura" data-collegamento></select></label>
+        <label>Struttura <select id="massa" data-collegamento><option value="leggera">leggera (legno, pannelli)</option><option value="media" selected>media (latero-cemento)</option><option value="pesante">pesante (pietra, mattoni pieni)</option></select></label>
+      </div>
+      </details>
+      <details><summary>Temperature, orari e aria</summary>
+      <div class="riga-campi">
+        <label>Inverno, nelle ore d'uso (°C) <input id="t-inverno" data-collegamento="t_inverno" type="number" min="10" max="28" step="any"></label>
+        <label>Inverno, fuori orario (°C) <input id="t-attenuata" data-collegamento="t_attenuata" type="number" min="5" max="28" step="any"></label>
+        <label>Estate (°C) <input id="t-estate" data-collegamento="t_estate" type="number" min="18" max="35" step="any"></label>
+        <label>Ore d'uso <small>per esempio 7–19</small> <input id="orario" data-collegamento="orario" type="text" inputmode="text"></label>
+        <label>Persone, luci e apparecchi (W/m²) <small>nelle ore d'uso</small> <input id="apporti" data-collegamento="apporti" type="number" min="0" max="100" step="any"></label>
+        <label>Aria di rinnovo (volumi/ora) <small>nelle ore d'uso</small> <input id="rinnovo" data-collegamento="rinnovo" type="number" min="0" max="20" step="any"></label>
+        <label>Recupero di calore (%) <input id="recupero" data-collegamento="recupero" type="number" min="0" max="95" step="any" value="0"></label>
+        <label>Spifferi (volumi/ora) <input id="infiltrazione" data-collegamento="infiltrazione" type="number" min="0" max="5" step="any"></label>
+        <label>Quota riscaldata (%) <input id="quota-climatizzata" data-collegamento="quota_climatizzata" type="number" min="1" max="100" step="any" value="100"></label>
+        <label>Volume d'aria (m³) <input id="volume-aria" data-collegamento="volume_aria" type="number" min="1" step="any"></label>
+        <label>Zona climatica <select id="zona-climatica" data-collegamento="zona"><option value="">dal comune</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></label>
+      </div>
+        <p class="aiuto" id="nota-zona"></p>
+      </details>
+      <details open><summary>Impianto, acqua calda e consumo vero</summary>
+      <div class="riga-campi">
+        <label>Rendimento medio dell'impianto (%) <small>caldaia, tubi e regolazione</small> <input id="rendimento" data-collegamento="rendimento" type="number" min="20" max="110" step="any" value="75"></label>
+        <label>Acqua calda (litri al giorno) <input id="acs-litri" data-collegamento="acs_litri" type="number" min="0" step="any"></label>
+        <label>Acqua calda (°C) <input id="acs-temperatura" data-collegamento="acs_temperatura" type="number" min="35" max="70" step="any" value="45"></label>
+        <label>Consumo vero in un anno <small>facoltativo</small> <input id="consumo-reale" data-collegamento="consumo_reale" type="number" min="0" step="any"></label>
+        <label>in <select id="consumo-vettore" data-collegamento><option value="gas">Smc di gas</option><option value="termica">kWh di combustibile</option><option value="calore">kWh di calore (servizio energia)</option></select></label>
+      </div>
+      <div class="riga-campi">
+        <label class="casella"><input id="consumo-acs" type="checkbox" checked data-collegamento="consumo_acs"> il consumo comprende l'acqua calda</label>
+      </div>
+      <div class="riga-campi">
+        <label>Prezzo del gas (€/Smc) <small>dalla tua bolletta</small> <input id="prezzo-gas" data-collegamento="prezzo_gas" type="number" min="0" step="any"></label>
+        <label>Prezzo dell'elettricità (€/kWh) <small>dalla tua bolletta</small> <input id="prezzo-el" data-collegamento="prezzo_el" type="number" min="0" step="any"></label>
+      </div>
+      </details>
+    </div>
+
+    <div class="messaggio attenzione" id="avviso-correttivo" role="note"><div><b>Regole in cambiamento.</b> Questa pagina usa il DM 7/8/2025. Il 26/11/2026 il
+      Ministero ha firmato un decreto correttivo e il GSE sta adeguando il portale
+      (<a href="https://www.gse.it/servizi-per-te_site/news_site/Pagine/conto-termico-3-adeguamento-del-portaltermico-al-decreto-correttivo.aspx">avviso del 18/12/2026</a>): le regole nuove non sono ancora qui.</div></div>
+
+    <div class="passo" id="passo-energia" data-energia hidden>
+      <h2><span class="n">5</span>Lavori e incentivo</h2>
+      <p class="aiuto">Regole del DM 7/8/2025. È un orientamento: vale quello che risponde il GSE. Non si somma con l'Ecobonus per la stessa spesa.</p>
+      <div class="riga-campi">
+        <label>Chi fa i lavori <select id="ct-soggetto" data-collegamento="soggetto"><option value="pa">amministrazione pubblica o ente assimilato</option><option value="terziario">privato, edificio del terziario</option><option value="residenziale">privato, edificio residenziale</option></select></label>
+      </div>
+      <div class="riga-campi">
+        <label class="casella"><input id="ct-pieno" type="checkbox" data-collegamento="ct_pieno"> 100 % delle spese: comune fino a 15.000 abitanti su un suo edificio, scuola o ospedale pubblico</label>
+        <label class="casella"><input id="ct-ue" type="checkbox" data-collegamento="ct_ue"> componenti prodotti nell'Unione europea</label>
+      </div>
+      <div class="lavoro"><label class="casella"><input id="lav-parete" type="checkbox" data-collegamento="lav_parete"> <b>Cappotto alle pareti</b></label>
+      <div class="riga-campi">
+        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-parete" data-collegamento="spesa_parete" type="number" min="0" step="any"></label>
+        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-parete" data-collegamento="cm_parete" type="number" min="0" max="60" step="any"></label>
+        <label>Superficie (m²) <small>vuoto: tutta quella dell'edificio</small> <input id="m2-parete" data-collegamento="m2_parete" type="number" min="0" step="any"></label>
+        <label>Posa <select id="posa-parete" data-collegamento="posa_parete"><option value="esterno">esterna</option><option value="interno">interna</option><option value="ventilato">ventilata</option></select></label>
+      </div>
+      </div>
+      <div class="lavoro"><label class="casella"><input id="lav-tetto" type="checkbox" data-collegamento="lav_tetto"> <b>Isolamento del tetto</b></label>
+      <div class="riga-campi">
+        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-tetto" data-collegamento="spesa_tetto" type="number" min="0" step="any"></label>
+        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-tetto" data-collegamento="cm_tetto" type="number" min="0" max="60" step="any"></label>
+        <label>Superficie (m²) <small>vuoto: tutta quella dell'edificio</small> <input id="m2-tetto" data-collegamento="m2_tetto" type="number" min="0" step="any"></label>
+        <label>Posa <select id="posa-tetto" data-collegamento="posa_tetto"><option value="esterno">esterna</option><option value="interno">interna</option><option value="ventilato">ventilata</option></select></label>
+      </div>
+      </div>
+      <div class="lavoro"><label class="casella"><input id="lav-pavimento" type="checkbox" data-collegamento="lav_pavimento"> <b>Isolamento del pavimento</b></label>
+      <div class="riga-campi">
+        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-pavimento" data-collegamento="spesa_pavimento" type="number" min="0" step="any"></label>
+        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-pavimento" data-collegamento="cm_pavimento" type="number" min="0" max="60" step="any"></label>
+        <label>Superficie (m²) <small>vuoto: tutta quella dell'edificio</small> <input id="m2-pavimento" data-collegamento="m2_pavimento" type="number" min="0" step="any"></label>
+        <label>Posa <select id="posa-pavimento" data-collegamento="posa_pavimento"><option value="esterno">esterna</option><option value="interno">interna</option></select></label>
+      </div>
+      </div>
+      <div class="lavoro"><label class="casella"><input id="lav-finestre" type="checkbox" data-collegamento="lav_finestre"> <b>Finestre nuove</b></label>
+      <div class="riga-campi">
+        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-finestre" data-collegamento="spesa_finestre" type="number" min="0" step="any"></label>
+        <label>U (W/m²K) <input id="u-finestre-nuove" data-collegamento="u_finestre_nuove" type="number" min="0.4" max="4" step="any" value="1.3"></label>
+        <label>Fattore solare g <input id="g-finestre-nuove" data-collegamento="g_finestre_nuove" type="number" min="0" max="0.9" step="any" value="0.5"></label>
+        <label>Superficie (m²) <small>vuoto: tutte</small> <input id="m2-finestre" data-collegamento="m2_finestre" type="number" min="0" step="any"></label>
+      </div>
+      </div>
+      <div class="lavoro"><label class="casella"><input id="lav-schermature" type="checkbox" data-collegamento="lav_schermature"> <b>Schermature solari esterne</b></label>
+      <div class="riga-campi">
+        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-schermature" data-collegamento="spesa_schermature" type="number" min="0" step="any"></label>
+        <label>Superficie (m²) <small>vuoto: da est a ovest</small> <input id="m2-schermature" data-collegamento="m2_schermature" type="number" min="0" step="any"></label>
+      </div>
+      </div>
+      <div class="lavoro"><label class="casella"><input id="lav-pdc" type="checkbox" data-collegamento="lav_pdc"> <b>Pompa di calore al posto dell'impianto</b></label>
+      <div class="riga-campi">
+        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-pdc" data-collegamento="spesa_pdc" type="number" min="0" step="any"></label>
+        <label>Tipo <select id="pdc-tipo" data-collegamento="pdc_tipo"></select></label>
+        <label>Potenza (kW) <small>vuoto: quella a regime</small> <input id="pdc-potenza" data-collegamento="pdc_potenza" type="number" min="0" step="any"></label>
+        <label>COP di catalogo <small>aria 7 °C, acqua 35 °C</small> <input id="pdc-cop" data-collegamento="pdc_cop" type="number" min="1" max="9" step="any"></label>
+        <label>SCOP di catalogo <input id="pdc-scop" data-collegamento="pdc_scop" type="number" min="1" max="9" step="any"></label>
+        <label>Acqua nel freddo di progetto (°C) <input id="pdc-mandata" data-collegamento="pdc_mandata" type="number" min="25" max="75" step="any" value="55"></label>
+      </div>
+      </div>
+      <div class="lavoro"><label class="casella"><input id="lav-solare" type="checkbox" data-collegamento="lav_solare"> <b>Solare termico per l'acqua calda</b></label>
+      <div class="riga-campi">
+        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-solare" data-collegamento="spesa_solare" type="number" min="0" step="any"></label>
+        <label>Collettori (m² lordi) <input id="m2-solare" data-collegamento="m2_solare" type="number" min="0" step="any"></label>
+        <label>Energia certificata (kWh/m² anno) <small>Solar Keymark, Würzburg</small> <input id="solare-qu" data-collegamento="solare_qu" type="number" min="0" step="any"></label>
+      </div>
+      </div>
+      <div class="riga-campi">
+        <label>Isolante, conducibilità λ (W/mK) <input id="iso-lambda" data-collegamento="iso_lambda" type="number" min="0.015" max="0.2" step="any" value="0.035"></label>
+        <label>Tasso di sconto reale (%) <input id="tasso" data-collegamento="tasso" type="number" min="0" max="20" step="any" value="6"></label>
+      </div>
+      <div class="riga-campi">
+        <label>Meteo <select id="meteo" data-collegamento><option value="tipo">Anno tipo, ultimi 10 anni</option></select></label>
+      </div>
+      <button class="bottone" id="calcola-energia" type="button">Calcola</button>
+      <div class="messaggio" id="messaggio-energia" role="status" aria-live="polite"></div>
+      <div id="risultati-energia" hidden></div>
+      <div class="scarica"><button class="bottone secondario" id="csv-energia" type="button" disabled>Scarica i valori (CSV)</button></div>
+    </div>
+
+    <div class="passo" id="passo-report" hidden>
+      <h2><span class="n">8</span>Report</h2>
+      <p class="aiuto">Lavori con i requisiti controllati, incentivo, risparmio di energia e conti in 20 anni. Con le fonti di ogni dato: prima premi «Calcola». Se l'ortofoto è accesa, la vista entra nel PDF con la licenza e la citazione.</p>
+      <div id="report"></div>
+      <p class="aiuto">Con lo stesso edificio e gli stessi dati: <a data-stesso-edificio href="edificio-fabbisogno.html">Fabbisogno</a> · <a data-stesso-edificio href="edificio-involucro.html">Facciate e tetti</a> · <a data-stesso-edificio href="edificio-impianti.html">Pompe di calore e solare termico</a> · <a data-stesso-edificio href="edificio-ecobonus.html">Ecobonus</a>.</p>
+    </div>
+
+    <!-- elementi di edificio3d.js che qui non si mostrano: ognuno ha la sua pagina -->
+    <div hidden inert><input id="modulo-w" value="450"><input id="modulo-lati" value="1,13 × 1,76"><input id="fascia" value="0.5"><div id="passo-superfici"><input id="csv-piani_interrati"><input id="csv-superficie_lorda"><input id="csv-superficie_catastale"><div id="superfici"></div><p id="nota-sede"></p></div>
+      <div id="passo-geometria"><div id="geometria"></div><div id="grafico-orientamenti"></div></div>
+      <div id="passo-obblighi"><select id="intervento-199"><option value="primo"></option></select><input id="pubblico-199" type="checkbox"><input id="quota-vetrata"><div id="obblighi"></div><p id="nota-obblighi"></p></div>
+      <div id="passo-consumi"><select id="vettore"><option value="gas"></option></select><input id="unita-consumi" value="Smc"><textarea id="consumi"></textarea><button id="calcola-firma"
+        type="button"></button><button id="esempio-consumi" type="button"></button><div id="messaggio-firma"></div><div id="firma"></div><div id="grafico-firma"></div></div>
+      <div id="passo-priorita"><button id="aggiungi-priorita" type="button"></button><input id="file-priorita" type="file"><button id="svuota-priorita" type="button"></button><input
+        id="costo-edificio"><div id="pesi-priorita"></div><div id="messaggio-priorita"></div><div id="priorita"></div></div>
+      <div id="passo-ombre"><input id="giorno" type="hidden" data-collegamento><input id="ora" type="hidden" data-collegamento><p id="sole"></p></div>
+      <div id="passo-facciate"><button id="calcola-facciate" type="button"></button><div id="messaggio-facciate"></div><div id="facciate"></div><div id="grafico-facciate"></div></div>
+      <div id="passo-fv"><button id="aggiungi-fv" type="button"></button><button id="calcola-fv" type="button"></button><table id="tabella-fv"></table><div id="messaggio-fv"></div><div id="grafico-fv"></div></div>
+      <div id="passo-pvgis"><button id="calcola-pvgis" type="button"></button><div id="messaggio-pvgis"></div><div id="pvgis"></div><div id="grafico-pvgis"></div></div>
+    </div>
+
+  </section>
+</main>
+
 <script src="aspetto.js?v=20261231b"></script>
+<script src="collegamento.js?v=20261231b"></script>
+<script src="grafici.js?v=20261231b"></script>
+<script src="divisore.js?v=20261231b"></script>
+<script src="report.js?v=20261231b"></script>
+<script src="tabelle.js?v=20261231b"></script>
+<script src="lib/maplibre-gl/maplibre-gl.js?v=20261231b"></script>
+<script src="lib/pmtiles/pmtiles.js?v=20261231b"></script>
+<script src="fv_motore.js?v=20261231b"></script>
+<script src="edifici_calcoli.js?v=20261231b"></script>
+<script src="obbligo_fer.js?v=20261231b"></script>
+<script src="minimappa.js?v=20261231b"></script>
+<script src="confini_gl.js?v=20261231b"></script>
+<script src="esporta_mappa.js?v=20261231b"></script>
+<script src="cerca_luogo.js?v=20261231b"></script>
+<script src="strati_gl.js?v=20261231b"></script>
+<script src="dbtr_locale.js?v=20261231b"></script>
+<script src="sposta_ortofoto.js?v=20261231b"></script>
+<script src="righello.js?v=20261231b"></script>
+<script src="orologio.js?v=20261231b"></script>
+<script src="vista3d.js?v=20261231b"></script>
+<script src="sole_calcoli.js?v=20261231b"></script>
+<script src="mappa3d.js?v=20261231b"></script>
+<script src="sole_grafici.js?v=20261231b"></script>
+<script src="edificio_energia.js?v=20261231b"></script>
+<script src="incentivi_calcolo.js?v=20261231b"></script>
+<script src="edificio_pagine.js?v=20261231b"></script>
+<script src="edificio3d.js?v=20261231b"></script>
 </body>
 </html>

@@ -47,7 +47,7 @@
       const x = L[k];
       if (!x || !(x.spesa > 0)) continue;
       const c = [];
-      if (REGOLE.U[k]) { const lim = v.zona ? REGOLE.U[k][v.zona] : null; c.push(lim && fin(x.U) ? esito(x.U <= lim + 1e-9, `U dopo i lavori ${it(x.U)} contro ${it(lim)} W/m²K (zona ${v.zona})`) : esito(null, "servono la zona climatica e la U dopo i lavori")); }
+      if (REGOLE.U[k]) { const lim = v.zona ? REGOLE.U[k][v.zona] : null; c.push(lim && fin(x.U) ? esito(x.U <= lim + 1e-9, `U dopo i lavori ${it(x.U, 3)} contro ${it(lim)} W/m²K (zona ${v.zona})`) : esito(null, "servono la zona climatica e la U dopo i lavori")); }
       if (opache.includes(k)) c.push(quota === null ? esito(null, "serve la superficie disperdente dell'edificio") : esito(quota > R.quotaInvolucro, `superfici opache isolate: ${it(100 * quota, 1)} % dell'involucro disperdente, serve più del 25 %`));
       if (k === "pdc") { const m = copMinimo(x.tipo, x.kw, x.inverter); c.push(m && fin(x.cop) ? esito(x.cop >= m - 1e-9, `COP ${it(x.cop)} contro ${it(m)} (${x.tipo}${x.inverter ? ", con inverter" : ""})`) : esito(null, "servono tipo e COP dal catalogo")); }
       if (["schermature", "solare", "scaldacqua", "regolazione"].includes(k)) c.push(esito(null, "requisiti del DM 6/8/2020 da controllare sulla scheda del prodotto"));
@@ -70,7 +70,7 @@
     const efficienza = v.soggetto === "residenziale" ? [esito(false, "i lavori sull'edificio sono ammessi solo per le amministrazioni pubbliche e, per i privati, negli edifici del terziario")] : [];
     for (const k of [...opache, ...(L.finestre && L.finestre.spesa > 0 ? ["finestre"] : [])]) {
       const x = L[k], lim = v.zona ? REGOLE.U[k][v.zona] : null, c = [...efficienza], cu = k === "finestre" ? (v.zona ? R.costi.finestre[v.zona] : null) : (R.costi[k][x.posa] ?? R.costi[k].esterno);
-      c.push(lim && fin(x.U) ? esito(x.U <= lim + 1e-9, `U dopo i lavori ${it(x.U)} contro ${it(lim)} W/m²K (zona ${v.zona})`) : esito(null, "servono la zona climatica e la U dopo i lavori"));
+      c.push(lim && fin(x.U) ? esito(x.U <= lim + 1e-9, `U dopo i lavori ${it(x.U, 3)} contro ${it(lim)} W/m²K (zona ${v.zona})`) : esito(null, "servono la zona climatica e la U dopo i lavori"));
       if (!(cu > 0) || !(x.m2 > 0)) { c.push(esito(null, "servono i metri quadri e la zona climatica")); agg(k, 0, 5, c); continue; }
       const insieme = dueTitoli && opache.length > 0, q = Math.min(1, insieme ? R.quotaInsieme : fredda && k !== "finestre" ? R.quotaFredda : R.quota), ammissibile = Math.min(x.spesa, cu * x.m2);
       let inc = ammissibile * (massimo === 1 ? 1 : q * (1 + (v.ue ? R.ue : 0)));

@@ -988,6 +988,7 @@ def report_edificio(d: dict, formato: str = "pdf", **_) -> Documento:
                         "; orientamento in gradi da nord in senso orario (180 = sud).")]))
     sezioni += _sezioni_firma_temperatura(d, pdf)
     sezioni += _sezioni_sole_fv(d)
+    sezioni += _sezioni_edificio(d)
     sezioni += _sezioni_fase_b(d)
     fonti_ortofoto: list[Fonte] = []
     if pdf:
@@ -1113,6 +1114,23 @@ def _sezioni_firma_temperatura(d: dict, pdf: bool = False) -> list[Sezione]:
     elif t:
         out.append(Sezione(titolo="Periodi della firma", blocchi=[t]))
     return [s for s in out if s.blocchi]
+
+
+def _sezioni_edificio(d: dict) -> list[Sezione]:
+    """(31/12/2026) Pagine Fabbisogno, Facciate e tetti, Pompe di calore e solare termico, Ecobonus e Conto Termico (edificio_pagine.js):
+    sezioni_edificio [{titolo, testi [str], intestazioni [str], righe [[str]]}], valori già scritti dalla pagina in italiano. Solo testo
+    ripulito; le colonne con nomi di dati di mercato si scartano come altrove."""
+    out: list[Sezione] = []
+    for x in map(_diz, _lista(d.get("sezioni_edificio"))[:20]):
+        titolo, bl = _testo(x.get("titolo"), 120), []
+        col = [_testo(c, 60) for c in _lista(x.get("intestazioni"))][:8]
+        righe = [[_testo(c, 600) for c in (_lista(r) + [""] * len(col))[:len(col)]] for r in _lista(x.get("righe"))[:60] if isinstance(r, list)]
+        if col and righe and all(_ammessa(c) for c in col):
+            bl.append(Tabella(intestazioni=col, righe=righe))
+        bl += [Paragrafo(testo=t) for t in (_testo(y, 1200) for y in _lista(x.get("testi"))[:12] if isinstance(y, str)) if t]
+        if titolo and bl:
+            out.append(Sezione(titolo=titolo, blocchi=bl))
+    return out
 
 
 def _sezioni_sole_fv(d: dict) -> list[Sezione]:
