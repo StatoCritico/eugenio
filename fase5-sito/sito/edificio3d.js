@@ -3817,7 +3817,8 @@
       if (OROLOGIO) { stato.mappa.on("moveend", () => OROLOGIO.aggiornaSole()); ombre(); }   // (10/12/2026) sole nel punto della vista
       // (10/12/2026) vista three.js con tetti veri e finestre ipotetiche (solo Modelli 3D, vista3d.js)
       if (V3) V3.collega(stato.mappa, { stato, filtri: () => filtriCorpi(stato.mappa), osm: (c) => !!(archivioDi(c) || {}).osm,
-        colori: () => ({ primario: colore("--primario"), edifici: coloreEdifici() }), sovrapposti: CORREGGIBILI ? sovrapposti : null });
+        colori: () => ({ primario: colore("--primario"), edifici: coloreEdifici() }), sovrapposti: CORREGGIBILI ? sovrapposti : null,
+        facciata: MODULI.some((m) => typeof m.facciata === "function") ? (...a) => chiama("facciata", ...a) || null : null });     // facciata parametrica delle pagine di Edifici (31/12/2026)
       if (DUE_TEMPI) { stato.mappa.boxZoom.disable(); abilitaGenera(); }   // Maiuscolo + clic sceglie più edifici (19/11/2026)
       controlliCoperture(); evidenziaTetti2d();             // sezione «Coperture» (09/11/2026 c)
       // livelli sopra la foto (particelle, contorni degli edifici): non nella demo, i cui edifici sono inventati

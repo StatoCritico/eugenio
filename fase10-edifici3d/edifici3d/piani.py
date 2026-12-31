@@ -274,7 +274,7 @@ def codice_sezione(sez2011=None, pro_com=None, nsez=None) -> str | None:
     return None
 
 
-def leggi_confini(cartella: Path, riquadro: tuple[float, float, float, float]) -> tuple[list[str], list]:
+def leggi_confini(cartella: Path, riquadro: tuple[float, float, float, float], solo: Path | None = None) -> tuple[list[str], list]:
     """Sezioni di censimento 2011 (confini ISTAT, file `R<nn>_11_WGS84.zip` o `.shp` nella cartella) che toccano il
     riquadro WGS84 → (codici, geometrie shapely in WGS84). Si leggono solo i file la cui estensione tocca il riquadro
     (anche le regioni vicine: comuni passati di regione dopo il 2011, es. Montecopiolo e Sassofeltrio, Sappada)."""
@@ -286,7 +286,7 @@ def leggi_confini(cartella: Path, riquadro: tuple[float, float, float, float]) -
     from pyproj import CRS, Transformer
     cartella = Path(cartella)
     sorgenti = []
-    for f in sorted(cartella.glob("*")):
+    for f in ([Path(solo)] if solo else sorted(cartella.glob("*"))):
         if f.suffix.lower() == ".shp":
             sorgenti.append(str(f))
         elif f.suffix.lower() == ".zip":
