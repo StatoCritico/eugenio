@@ -151,8 +151,9 @@ def test_coperture_assente_in_modelli3d_presente_in_edificio(browser, base):
 
 
 def test_html_vista3d_e_three_solo_in_modelli3d():
-    """Solo modelli3d.html e le tre pagine del Fotovoltaico (tetti stimati ma correggibili) caricano vista3d.js."""
-    fotovoltaico = {"fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-dlgs199.html"}
+    """Solo modelli3d.html, le pagine del Fotovoltaico e quelle nuove di Edifici (tetti stimati ma correggibili) caricano vista3d.js."""
+    fotovoltaico = {"fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-dlgs199.html",
+                    "edificio-fabbisogno.html", "edificio-involucro.html", "edificio-impianti.html", "edificio-ecobonus.html", "edificio-conto-termico.html"}   # (31/12/2026)
     for p in SITO.glob("*.html"):
         t = p.read_text(encoding="utf-8")
         if p.name == "modelli3d.html":

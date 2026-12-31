@@ -92,7 +92,7 @@ le pagine dei gruppi Edifici, Cogenerazione e Fotovoltaico** (dal 27/12/2026 qua
 Cogenerazione sono accessibili e sperimentali; esclusa la voce GME; dal 18/12/2026 le voci delle comunità
 energetiche sono nel gruppo **Rinnovabili**, con le stesse regole): un agente non le propone alla persona
 come servizi disponibili. Accessibili: Clima e meteo, Patrimonio, Trattamento aria (dal 14/11/2026; sperimentali le pagine nuove dal 31/12),
-Statistiche, più le prime tre pagine di Edifici (sperimentali) e, dal 17/11/2026, Rinnovabili › Cabine primarie
+Statistiche, Edifici tranne Conto Termico (sperimentali) e, dal 17/11/2026, Rinnovabili › Cabine primarie
 (`fv-cabine.html`, non più sperimentale dal 23/11/2026; nel gruppo Fotovoltaico fino al 17/12/2026).
 
 Parametri dell'indirizzo comuni: `?regione=RR` (codice regione ISTAT a 2 cifre, predefinito `08`) sceglie la regione della
@@ -157,16 +157,10 @@ valori da disegnare; una **seconda riga facoltativa con le unità** (`kWh`, `Smc
 `esempi/valori_sedi_esempio.csv` (valori inventati). Colonne in uscita principali: `lat`, `lon`, `fonte_punto` (`ANNCSU`,
 `Zornade`, `coordinate`, `catasto`), `indirizzo_trovato`, `istat`, `belfiore`, `foglio_catasto`, `mappale`, `esito`, `nota`.
 
-### Edifici e Fotovoltaico (in lavorazione: non accessibili dal menu, tranne le prime tre di Edifici, sperimentali dal 09/11/2026 f; pagine 3D, stessi parametri di Modelli 3D: `?edificio=ID&lon=…&lat=…`, `?archivio=…`, `?sede=locale`, `?dbtr=locale`)
+### Edifici e Fotovoltaico (sperimentali; in lavorazione solo Conto Termico e la voce GME; pagine 3D, stessi parametri di Modelli 3D: `?edificio=ID&lon=…&lat=…`, `?archivio=…`, `?sede=locale`, `?dbtr=locale`)
 
-**Dal 09/11/2026 f (decisione di Paolo)**: `edificio-obblighi.html`, `edificio-geometria.html` e `edificio-consumi.html`
-sono **accessibili e sperimentali** («S»): un agente può indicarle, dicendo che i risultati sono sperimentali e non
-verificati. **Stato dall'08/11/2026 (decisione di Paolo)**: tutte le altre pagine di questi due gruppi sono **in lavorazione, non
-accessibili**: nel menu la voce ha il triangolo giallo e non è cliccabile, nessuna pagina del sito le collega, si aprono
-solo con l'indirizzo diretto e mostrano in cima «Pagina in lavorazione, non ancora verificata». I risultati non sono
-verificati: un agente non le usa per conto di una persona né le indica come servizi disponibili (per edificio, ombre e
-fotovoltaico si usa Modelli 3D, gruppo Patrimonio). Il gruppo si chiama **Edifici** (prima «Edificio»); gli indirizzi delle
-pagine non cambiano. Descrizione tecnica (per quando saranno aperte):
+Le pagine di Edifici sono **accessibili e sperimentali** («S»), tranne Conto Termico: un agente può indicarle, dicendo che i risultati
+sono stime non verificate. Il gruppo si chiama **Edifici** (prima «Edificio»); gli indirizzi delle pagine non cambiano.
 
 Dal 07/11/2026 sera queste pagine funzionano **come Modelli 3D**: mappa 2D con la ricerca (indirizzo o foglio e particella)
 e il clic sull'edificio, poi «Genera il 3D»; stessi archivi DBTR per comune, stesso ripiego OpenStreetMap fuori dal DBTR (dal 16/11 anche per i vicini fuori da un archivio parziale),
@@ -185,9 +179,15 @@ Gruppo **Edifici** (in quest'ordine nel menu):
 | `edificio-obblighi.html` – Obblighi di legge | potenza minima e quote di rinnovabili per data del titolo e regione (D.Lgs. 28/2011, 199/2021 e 5/2026; Emilia-Romagna, Lombardia), sempre col minimo nazionale; S/V, zona, limite di H'T del DM requisiti minimi | edificio | sperimentale (S), accessibile dal 09/11/2026 f |
 | `edificio-geometria.html` – Geometria e luce naturale | volume, superfici, S/V, pareti esposte e in comune, cielo visto | edificio | sperimentale (S), accessibile dal 09/11/2026 f |
 | `edificio-consumi.html` – Consumi, firma energetica e priorità | consumi al m² e al m³, firma energetica con i gradi giorno reali del comune, classifica delle sedi | consumi mensili, una riga per mese: `AAAA-MM;valore` | sperimentale (S), accessibile dal 09/11/2026 f |
-| `edificio-fabbisogno.html`, `edificio-involucro.html`, `edificio-impianti.html` | fabbisogno con le metodiche UNI, facciate e tetti, pompe di calore e solare termico (segnaposto: «analisi non disponibile in questa installazione», modulo UNI non pubblico) | — | in lavorazione, non accessibile |
-| `edificio-ecobonus.html` – Ecobonus | segnaposto: prima verifica degli interventi con la detrazione Ecobonus | — | in lavorazione, non accessibile |
-| `edificio-conto-termico.html` – Conto Termico | segnaposto: prima verifica degli interventi con l'incentivo del Conto Termico (GSE) | — | in lavorazione, non accessibile |
+| `edificio-fabbisogno.html` – Fabbisogno di energia | calore e freddo ora per ora con il clima del comune, dispersioni, confronto col consumo vero, interventi; **metodo di EuGEnio, non calcolo UNI** | epoca (obbligatoria: proposta ISTAT da confermare), uso, trasmittanze, orari, consumo vero | sperimentale (S), dal 31/12/2026 |
+| `edificio-involucro.html` – Facciate e tetti | finestre correggibili sul 3D, sole per orientamento, ore troppo calde, schermature, vetri selettivi, tetti freddi e verdi | come sopra, più misure delle finestre e quota di vetro per facciata | sperimentale (S), dal 31/12/2026 |
+| `edificio-impianti.html` – Pompe di calore e solare termico | SCOP con le temperature orarie, bivalenza, brina, integrazione, confronto con la caldaia; collettori per l'acqua calda con le ombre | come sopra, più COP di catalogo, temperatura dell'acqua, prezzi della bolletta | sperimentale (S), dal 31/12/2026 |
+| `edificio-ecobonus.html` – Ecobonus | requisiti principali, detrazione per le **spese del 2027** (L. 242/2026, art. 1, comma 19), risparmio e tempo di ritorno; non è consulenza fiscale | come sopra, più spese del preventivo | sperimentale (S), dal 31/12/2026 |
+| `edificio-conto-termico.html` – Conto Termico | stima dell'incentivo con il DM 7/8/2025, **senza** il decreto correttivo firmato il 26/11/2026 | come sopra, più chi fa i lavori | in lavorazione, non accessibile finché il correttivo non è in vigore |
+
+Parametri comuni alle cinque pagine: `epoca=E8…E16` (classi ISTAT 2011), `u_parete`, `u_tetto`, `u_pavimento`, `u_finestra`, `zona=A…F`, `consumo_reale`, `prezzo_gas`,
+`prezzo_el`, `vetro=S40_E20` (quota di vetro per facciata, in percento), `fin_l`, `fin_h`, `fin_d`, `fin_p`, `fin_t` (finestre). Gli stessi nomi valgono in tutte e cinque:
+i collegamenti in fondo a ogni pagina portano edificio e dati alle altre.
 
 Gruppo **Fotovoltaico**:
 
@@ -340,6 +340,7 @@ verifica anti-robot fatta in un browser vero (§ 5): un agente senza browser **n
 | `GET /api/anno-tipo/{istat}/file` | come sopra | le stesse scelte più `formato=csv\|csv-en\|giorno\|mese\|epw\|tmy3\|pvsyst` | file da scaricare; zip con `serie=10anni` |
 | `GET /api/psicro/disponibilita/{istat}` | libera | — | dal 14/11/2026, per le pagine «Trattamento aria»: `{"istat", "comune", "quota_m", "pressione_pa", "dal", "al", "anni_completi", "anni_scelte", "archivio": "psicro"\|"orario_icon", "fonte", "licenza", "note"}` (ore UTC `AAAA-MM-GGTHH:00Z`; pressione dall'atmosfera standard alla quota del punto meteo) |
 | `GET /api/psicro/serie/{istat}` | libera, con limite (120 serie per IP all'ora) | `anni` = 1, 2, 5, 10, 20 oppure 0 (tutta la serie, dal 1940): ultimi anni×12 mesi fino all'ultima ora disponibile; 422 per altri valori | serie oraria continua in UTC: `{"istat", "comune", "quota_m", "pressione_pa", "inizio": "1940-01-01T00:00Z", "passo_h": 1, "n", "t": [decimi di °C interi o null], "ur": [% interi o null], "dal", "al", "anni_richiesti", "anni_dati", "fonte", "licenza", "note": [...]}`; ERA5/ERA5-Land (Copernicus) riportato alla quota del comune e, dove il server le ha, la serie ERA5 corretta verso ICON (dal 2015) e ICON per le ore recenti: le fonti usate davvero, periodo per periodo, sono in `fonte` e `note`; finché l'archivio dal 1940 di un comune non è sul server, la serie oraria ICON dal 14/11/2022 (lo dice `note`); 503 se non c'è nessuna delle due. Una serie dal 1940 sono ~760.000 ore (~1,5 MB compressa): scaricala una volta e tienila |
+| `GET /api/edifici/epoca` | libera | `lat`, `lon` | `{"sezione", "edifici": 60, "classi": [{"id": "E11", "nome": "1961–1970", "edifici": 40, "quota": 0.667}, …], "probabile": "E11", "quota", "fonte", "nota"}`: epoca degli edifici residenziali della sezione di censimento ISTAT 2011; proposta da confermare, non un dato dell'edificio; 404 fuori dalle sezioni, 503 se i dati non sono sul server |
 | `GET /api/edifici/gradi-giorno/{istat}` | libera | `dal=AAAA-MM`, `al=AAAA-MM` | `{"mesi": [{"mese": "2025-01", "gg20": 512.3, "gc24": 0.0, "t_media": 4.1, "giorni": 31}, …], "fonte", "nota"}` (clima reale, **non** i valori di legge) |
 | `GET /api/edifici/clima-orario/{istat}` | libera | `anno=AAAA` (se manca o non è completo, l'ultimo completo, con `avviso`) | un anno orario UTC, una voce per ora dal 1/1 00:00, `null` = dato mancante: `{"anno", "anno_disponibile", "anni_disponibili", "ore_mancanti", "avviso", "inizio", "passo_ore": 1, "ghi": [...], "dhi": [...], "t": [...], "vento": [...], "fonte"}` (W/m², °C, km/h) |
 | `GET /api/atlante/catalogo` | libera, con limite (300 richieste all'Atlante per IP all'ora, tutte e tre le rotte insieme) | — | dall'08/12/2026, per l'Atlante meteo dettagliato: `{"grandezze": [{"id", "nome", "unita", "aggregazione", "gruppo", "decimali", "calcoli"}], "calcoli", "periodi": {"settimana"\|"mese"\|"anno": {"massimo", "ultimo_completo"}}, "completo_fino", "max_viste": 60, "primo", "ultimo_storico", "oggi", "punti", "firma", "fonte", "licenza"}` |
