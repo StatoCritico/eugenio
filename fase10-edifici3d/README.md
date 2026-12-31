@@ -150,7 +150,7 @@ Stato all'08/11/2026 (stessa versione `?v=20261107b`, decisioni di Paolo):
   **senza altezze** e con un WFS che risponde: oggi il **Veneto** («Edifici del Veneto (feb. 2022)», IODL 2.0, WFS
   `idt2-geoserver.regione.veneto.it`, `rv:edifici_veneto_feb2022`, **bbox nel sistema nativo EPSG:6876**: in EPSG:4326
   restituisce 0). Altezza di ogni sagoma dall'edificio OSM che le si sovrappone di più (≥ 10 % della sagoma; height, poi
-  piani × 3 m), poi mediana dei corpi DBTR vicini o dei vicini con l'altezza OSM (`osm_vicini`, entro 200 m, almeno 3),
+  piani × 3,5 m), poi mediana dei corpi DBTR vicini o dei vicini con l'altezza OSM (`osm_vicini`, entro 200 m, almeno 3),
   poi 9 m; gli edifici OSM senza sagoma regionale (sovrapposti per meno del 20 %) restano OSM. Codici `edi_uso` letti con
   il catalogo nazionale dei DB topografici (01 residenziale, 07 commerciale, 08–09 produttivo/agricolo, …): legenda veneta
   da confermare. Valutate e non accese: Valle d'Aosta, Umbria, Sicilia (in attesa, nessun WFS aperto provato), Piemonte e
@@ -294,7 +294,7 @@ valutate (README della fase 4). Dal 07/11 sera tutte le pagine 3D (Edificio e Fo
 3D (README della fase 5).
 
 Catena delle fonti delle sagome in Modelli 3D (dall'08/11/2026): modello dell'utente → DBTR del comune (CC BY 4.0) → **sagome regionali al volo con le altezze OSM** (Veneto, IODL 2.0 + ODbL) → OpenStreetMap al volo
-(ODbL 1.0, ripiego; altezza `height` → `building:levels` × 3 m → stima di 9 m dichiarata) → nessun 3D (Overpass giù o
+(ODbL 1.0, ripiego; altezza `height` → `building:levels` × 3,5 m → stima di 9 m dichiarata) → nessun 3D (Overpass giù o
 ripiego spento).
 
 **Catena delle sagome dal 30/11/2026** (decisione di Paolo, `documenti/CATENA_SAGOME_2026-11-30.md`; `edifici3d/dbsn.py`):
@@ -517,6 +517,14 @@ CC BY-NC (escluso); PVGIS 30 chiamate/s, niente CORS, `userhorizon`.
 
 ## Piani stimati e sezioni ISTAT 2011 (10/12/2026)
 
+**Dal 31/12/2026 (decisione di Paolo): interpiano di 3,5 m per abitazioni e uso sconosciuto (prima 3,0) e calibrazione ISTAT
+spenta** (`[calibrazione] attiva = false` in `fonti/piani.toml`; il codice resta). Misura: piani esatti dal 33 al 66 %, entro ±1
+dall'86 al 95 %, media di Emilia-Romagna, Lombardia, Toscana (piani OSM) e Torino (piani ufficiali del Comune). Con la base
+giusta la calibrazione peggiora: a Torino esatti dal 71 al 54 %, a Bologna dal 56 al 38 %. 3,5 m è un valore efficace (solai,
+zoccolo e cornicione compresi) e serve a contare i piani: **nel disegno ogni piano è alto gronda ÷ piani**. Debolezza nota: a
+Torino, dopo il 1990, esatti il 55 % contro il 72 % di 3,3 m. Dopo l'aggiornamento va rifatto `dbsn-piani` (versione delle
+regole nuova); gli `interpiano_stima` già scritti si ignorano comunque.
+
 Decisione di Paolo del 10/12/2026: nessuna fonte dà i piani su larga scala (DBSN senza il campo, OSM `building:levels`
 sullo 0,6–3 % degli edifici), quindi **piani = stima dalla gronda e dall'interpiano**, controllata con la distribuzione dei
 piani ISTAT 2011 della sezione di censimento. I numeri servono alle facciate (finestre e marcapiani) e alle superfici.
@@ -524,7 +532,7 @@ piani ISTAT 2011 della sezione di censimento. I numeri servono alle facciate (fi
 - **Regole** (`fonti/piani.toml`, pubblico; la costante `REGOLE_PIANI` del sito è uguale, lo controlla la prova):
   piani = 1 + arrotonda((gronda − 0,3 m − piano terra) ÷ interpiano), almeno 1; l'ultimo piano conta da metà altezza
   (`frazione_minima` 0,5, tolleranza 10⁻⁶ per avere lo stesso risultato in Python e JavaScript). Interpiano: residenziale e
-  uso sconosciuto 3,0 m; commerciale 3,2 m con piano terra 4,0 m; uffici e scuole 3,5 m; ospedali e servizi 3,5 m con
+  uso sconosciuto 3,5 m; commerciale 3,2 m con piano terra 4,0 m; uffici e scuole 3,5 m; ospedali e servizi 3,5 m con
   piano terra 4,0 m. **Un piano** per capannoni, industriali, palestre, tettoie, hangar, serre, cabine, box (anche senza
   gronda). **Nessuna stima** (`piani: null` con il motivo) per monumenti, chiese, campanili e luoghi di culto (anche
   `edi_uso` «05» del catalogo dei DB topografici) e per corpi sotto 4 m² o con la gronda sotto 1,5 m.
@@ -535,10 +543,12 @@ piani ISTAT 2011 della sezione di censimento. I numeri servono alle facciate (fi
   `lidar_regionale`, `pnrr_lidar` o fonte che dice «90° percentile di DSM»): il p90 sui tetti a falde sta vicino al colmo;
   confronti sulle stesse sagome: Rimini H_UVL = mediana del tetto LiDAR − 1,2 m, Lodi `h_regionale − h_lidar` mediana
   −1,7 m (sopra). La correzione è dichiarata nella fonte di ogni stima.
-- **Calibrazione per sezione** (`calibra_interpiano`): con almeno 5 corpi residenziali con la gronda e 5 edifici
+- **Controllo ISTAT**: lo scarto si calcola anche a calibrazione spenta; `dbsn-piani` scrive in `info` `sezioni_controllate` e
+  `sezioni_vicine_istat` (scarto entro 0,30), la rotta e la pagina li mostrano.
+- **Calibrazione per sezione, spenta** (`calibra_interpiano`; quando è accesa): con almeno 5 corpi residenziali con la gronda e 5 edifici
   residenziali ISTAT nella sezione, si confrontano le quote delle classi 1, 2, 3, 4+ piani (stimate contro E17–E20);
   se lo scarto (somma dei |differenze|, 0–2) supera 0,30 si prova l'interpiano fra 2,8 e 3,6 m a passi di 0,05 e si tiene
-  quello con lo scarto minimo (a parità il più vicino a 3 m, poi il più basso), se lo abbassa di almeno 0,05.
+  quello con lo scarto minimo (a parità il più vicino alla base, poi il più basso), se lo abbassa di almeno 0,05.
   Deterministico. Vale per le categorie `calibrabile` (residenziale e uso sconosciuto); la fonte lo dice: «interpiano
   adattato alla sezione ISTAT 2011». Fonte: ISTAT, Censimento 2011, dati per sezione di censimento (CC BY 4.0).
 - **GeoPackage DBSN**: colonne `sez_istat` (13 cifre: PRO_COM a 6 + sezione a 7, come `SEZ2011`), `piani_stima`,
@@ -547,7 +557,7 @@ piani ISTAT 2011 della sezione di censimento. I numeri servono alle facciate (fi
   contiene il punto interno della sagoma (`point_on_surface`); si leggono solo gli zip dei confini la cui estensione tocca
   la provincia (anche le regioni vicine: comuni passati di regione dopo il 2011). Gronda nel GeoPackage: `h_regionale`
   valida, altrimenti `h_lidar` − 1,5 m; senza altezza `piani_stima` resta vuoto (la rotta stima al volo con l'altezza che
-  trova, OSM o GHSL, e l'interpiano della sezione).
+  trova, OSM o GHSL).
 - **Comandi** (sul server, dopo `python -m territorio istat-sezioni-2011 --dest /dati/istat2011 --confini`, fase 7):
   ```bash
   python -m edifici3d dbsn-piani --province RN,FC --istat /dati/istat2011/sezioni_istat_2011.sqlite \
@@ -600,7 +610,7 @@ piano; edificio non presente nel rilievo → fonte successiva.
 scarto sotto 20–25 m²; UVL + LiDAR → confini UVL, altezza LiDAR; nessuno → una sola altezza, divisibile dall'utente.
 Pareti in comune non disperdono (tranne la parte che sporge).
 
-**Piani e superfici (§ 8)**: piani ≈ (gronda − sovralzo) ÷ interpiano (residenziale ~3,0 m, uffici e scuole
+**Piani e superfici (§ 8)**: piani ≈ (gronda − sovralzo) ÷ interpiano (residenziale e altro 3,5 m dal 31/12/2026, uffici e scuole
 3,3–3,6, ospedali 3,8–4,5, capannoni un piano); lorda = Σ area × piani; netta ≈ 0,80–0,85 × lorda. Precedenza:
 valore del CSV → visura → stima. Colonne facoltative nuove nel CSV di Patrimonio: piani fuori terra, piani interrati,
 superficie lorda, netta, catastale, anno di costruzione.
@@ -662,7 +672,7 @@ pubbliche solo convenzioni o prezzi pubblici (ARERA). Le analisi di mercato per 
 | `fonti/emilia_romagna.toml` | fonti della zona con URL, licenza e attribuzione; archivi per licenza (`cc-by`, `odbl`); coda Rimini → … |
 | `edifici3d/fonti.py` | lettura del TOML, scaricamento con ripresa (Range, file `.parziale`), registro `fonti.json` con SHA256 |
 | `edifici3d/uvl.py` | UVL → corpo; controllo automatico degli attributi con rapporto; lettura del GeoPackage (pyogrio) |
-| `edifici3d/osm.py` | edifici OSM non coperti dalle UVL (archivio ODbL), altezza da `height` o `building:levels` × 3 m |
+| `edifici3d/osm.py` | edifici OSM non coperti dalle UVL (archivio ODbL), altezza da `height` o `building:levels` × 3,5 m |
 | `edifici3d/modello.py` | corpo ed edificio (§ 7), piani e superfici con precedenza file → visura → stima (§ 8), indicatori geometrici (§ 9, analisi 1) |
 | `edifici3d/dtm.py` | quota del terreno per corpo (minimo e mediana); COG e tessere Terrarium in PMTiles solo con `--terreno-archivio` (dal 07/11/2026 il terreno 3D viene dalla rotta `/api/terreno` del server) |
 | `edifici3d/dtm_locale.py` | DTM 5 m dai quadranti: ritaglio a finestra per `prepara` e `dtm-server` (quadrante → COG unico per la rotta del server) |
@@ -1198,7 +1208,7 @@ metodo: si dividono a mano nella pagina 3D); C10, demolito, non compare; nessun 
     accesa.
 - **`osm-campione`** (`edifici3d/osm_campione.py`): archivio di prova **ODbL** di un quartiere con **una sola** chiamata
   all'API di OpenStreetMap (riquadro al più ~2×2 km) e un GetCoverage del DTM 5 m; altezze da `height` o
-  `building:levels` × 3 m, altrimenti **stima dichiarata** (9 m). Il 05/11 per il centro di Rimini (12,5600–12,5735 E,
+  `building:levels` × 3,5 m, altrimenti **stima dichiarata** (9 m). Il 05/11 per il centro di Rimini (12,5600–12,5735 E,
   44,0555–44,0640 N): 532 edifici, 528 corpi, 27 tessere, 1,3 MB di prodotti, 12 s. Pacchetto da mettere sul server:
   `edifici_rimini_prova_2026-11-05.tar.gz` (con `archivi.json`, `LICENZE.txt`, `LEGGIMI_ARCHIVIO_PROVA.txt`).
 - **`dtm-wcs`** (`edifici3d/dtm_wcs.py`): DTM 5×5 m dal WCS pubblico `dtm5x5` a blocchi di 10 km (ripresa, mosaico in un
@@ -1577,6 +1587,35 @@ sono solo in 354171 (28–30, 39, 47): un archivio separato senza i volumi di Mi
 con le tavole di confine metà qui e metà là; rifacendo `misano-adriatico` la deduplica per `ID_E` di `prepara` basta
 (2.393 corpi nuovi su 4.203), Coriano sta in un archivio solo (39 fogli su 46) e si sostituisce una cartella che c'è già.
 
+### Tutta l'Emilia-Romagna: DBTR 2021 da EUBUCCO e fogli 1:50.000 (31/12/2026)
+
+**Altezze, automatico.** EUBUCCO v0.2 (ODbL 1.0, accesso anonimo) contiene 1.856.337 unità volumetriche del DBTR regionale
+acquisite il 01/09/2021, con lo stesso `ID_E` e lo stesso `H_UVL` delle estrazioni di oggi. Registro `fonti/eubucco.toml` (attiva solo
+l'Emilia-Romagna), modulo `edifici3d/eubucco.py`; le altezze diventano le colonne `h_regionale…` delle sagome DBSN (ODbL):
+
+```
+python -m edifici3d eubucco --regione emilia_romagna --uscita /dati/eubucco        # 345 MB scaricati, SQLite da 429 MB
+python -m edifici3d dbsn-altezze --regione emilia_romagna --uscita /dati/dbsn      # 9 province, 16–107 s ciascuna
+```
+
+Esito sulle 1.766.031 sagome DBSN della regione: 1.557.282 con altezza (88,2 %; 91,1 % dell'area). Mancano Sassofeltrio e
+Montecopiolo (dalle Marche nel 2021), Verucchio è a metà. Rispetto al DBTR di novembre 2026: Bologna e Forlì uguali, a Riccione il
+3,6 % dei corpi è nuovo. Non ci sono B_UVL, H_COLMO, EDI_ID_E, foglio, numero e destinazione. Mai negli archivi `cc-by/`.
+
+**Altezze gonfiate, scartate.** A Calderara, Anzola, Sala Bolognese, Castel Guelfo, Dozza e Mordano l'H_UVL «da DTM DSM 2008» è
+un'altezza (non una quota) con uno scarto costante di vari metri: garage a 9–10 m, a Calderara +6,0 m sul LiDAR PST contro −0,5 m a
+Reggio. L'errore è nel DBTR: le estrazioni di novembre 2026 hanno gli stessi valori, e nessuna regola di `uvl.py` o
+`plausibilita.py` li vede. `eubucco.dubbi` scarta questi sei comuni e le maglie di 1 km dove anche i corpi bassi superano 7,5 m (San
+Giovanni in Persiceto est, Valsamoggia, Maranello, Ventasso…): 22.053 corpi, 1,2 %. Quelle sagome passano al LiDAR, a OSM, ai
+vicini. Restano dentro zone con 2–4 m in più (Argelato, Sassuolo, Castel Maggiore). Un SQLite fatto prima si rifà.
+L'archivio pubblicato `calderara-di-reno` (2.357 corpi, estrazione diretta) **ha lo stesso errore** e la regola non lo tocca.
+
+**DBTR originale, guidato.** Il Geoportale limita l'area (653 km² per EDI, 654 per UVL) e il numero (10 richieste al giorno), non i comuni:
+con `Quadri d'unione` → `Quadro50000` la regione sta in 57 richieste. `strumenti/dbtr_guidato/` (solo libreria standard, Windows)
+propone il foglio, riconosce gli zip, misura la copertura per foglio e per comune e scrive i comandi `dividi` e `prepara`; il modulo
+del Geoportale lo compila e lo invia sempre Paolo. Istruzioni in `strumenti/dbtr_guidato/ISTRUZIONI.md`; prove in
+`tests/test_dbtr_guidato.py` e `tests/test_eubucco.py`.
+
 ### Estrazioni raggruppate: `dividi` (09/11/2026)
 
 `prepara` non filtra per comune: `python -m edifici3d dividi` (modulo `edifici3d/dividi.py`) scrive per ogni estrazione un
@@ -1773,6 +1812,35 @@ regionale resta la regionale. Prove: `tests/test_tetti_dsm.py` (capanna, piramid
 albero sul tetto, veranda appoggiata separata e nella stessa sagoma, pianta a L a padiglione e con i timpani, corte a padiglione e a ali con i timpani, capannoni a shed, a capanne ripetute, a botti ripetute e a botte sola, capannone piano, rumore IRIDE, raster in gradi del PST),
 `tests/test_iride.py` (cella senza forma rifatta tutta), fase 4 `test_edifici_dbsn.py`.
 
+## Altezze: fonti nazionali nuove e Torino (31/12/2026)
+
+- **MASE 2003 nella catena** (Paolo, 31/12/2026; `edifici3d/altezze_italia.py`, `fonti/altezze_italia.toml`): edificato di 103 capoluoghi,
+  gronda misurata, CC BY 4.0. DB regionale → LiDAR → **MASE 2003** → OSM → vicini → GHSL → 9 m.
+  `python -m edifici3d dbsn-mase --province PG,LE [o «tutte»] --lavoro <temporanea> --uscita /dati/dbsn` scrive la colonna `h_mase`
+  partendo dal centro del capoluogo e allargandosi finché ci sono edifici; un errore su un pezzo si segna e il comando esce con 1.
+  Origine `mase_2003`; anno e avviso «può essere cambiato dopo il 2003» in ogni corpo, nella nota e nelle attribuzioni. Non si usa se
+  c'è un'altezza regionale valida o del LiDAR, né dove il LiDAR ha visto la sagoma senza un edificio. Le sagome senza altezza non prendono la
+  mediana dai vicini `mase_2003`. Prova vera su Ferrara: 23 pezzi, 14.408 edifici, 10.414 sagome; contro il DBTR (10.276 sagome) scarto medio 0,0, MAE
+  1,8 m. **Microsoft Global ML Building Footprints** (stima × 1,36) resta spenta.
+- **Torino dal DBGT della Città** (Paolo, 31/12/2026; `edifici3d/adattatori/torino.py`, `fonti/torino.toml`, CC BY 4.0): gronda, quota
+  del suolo, piani, epoca e uso. L'archivio dell'08/11 (BDTRE) sta circa **6 m sotto la gronda dove manca il LiDAR PST**.
+  ```
+  python -m edifici3d.adattatori.torino --riquadro 388500 4984000 402500 4999000 --lavoro $G/q --uscita $G/torino_dbgt.geojson   # riprende se interrotto
+  python -m edifici3d --zona torino prepara-regione --file $G/torino_dbgt.geojson --archivio ARCH --comune torino \
+      --istat 001272 --nome "Torino – DBGT della Città (gronda, piani, epoca, uso)"                                             # ~3 min
+  ```
+  Archivio nuovo: **126.103 corpi** (prima 68.768), stessa cartella `cc-by/pie/torino`; 104.664 misurati e 21.439 **stimati e
+  dichiarati**: 21.420 senza altezza nel DBGT (bassi fabbricati, box, baracche e 3.046 edifici principali) e 19 non plausibili (un basso fabbricato
+  di 273 m), dalla mediana dei corpi dello stesso gruppo entro 200 m. Contro MASE 2003, MAE prima → dopo: centro 5,8 → 1,3 m, Mirafiori
+  4,4 → 1,4, nord 1,1 → 1,0. `Adattatore.dopo(corpi)` è il gancio di `regionali.corpi` per le stime che guardano tutti i corpi; `epoca` e
+  `piani_testo` sono ora fra i campi pubblici di `tessere.py`.
+- **Piemonte** (Paolo, 31/12/2026; `edifici3d/pst_celle.py`, `fonti/pst_celle_piemonte.json`): fuori da Torino le altezze del BDTRE valgono
+  solo nelle celle di 0,01° rilevate dal PST. `dubbi_senza_pst(x, y)` dà un motivo per ogni corpo da scartare, nella forma della colonna `dubbio`
+  del lettore EUBUCCO. Prova sulla copia EUBUCCO: a Torino tenuti MAE 1,8, scartati 4,7; **a Novara la regola tiene tutto e resta uno scarto
+  di −2,4 m**. Prova: `tests/test_pst_celle.py`.
+- Veneto: due fonti con altezze annotate in `fonti/regioni.toml` (CTRN per elemento, ARPAV da chiedere).
+- Prove: `tests/test_altezze_italia.py`, `fase4-server/tests/test_edifici_dbsn.py`, `fase5-sito/tests/test_mappe_browser.py`, `tests/test_adattatore_torino.py`.
+
 ## Piano di lavoro (§ 15)
 
 ### Fase A – Edificio e contesto in ER (dati già disponibili)
@@ -1870,3 +1938,59 @@ falda, capanna, padiglione, padiglione generale, rettangoli, capannoni) spiega i
 Vale se spiega almeno `segmenta_copertura` dei punti e l'errore resta entro `rmse_max`; altrimenti piano come prima. Forma
 `falde_rilevate` («falde lette dal rilievo» nella tabella dei corpi). `VERSIONE` = "2": le celle misurate con la versione 1
 tornano in coda una volta. Prove: `test_isolato_con_molte_falde`, `test_falde_lette_dal_rilievo` (anche col rumore).
+
+## Tetti dall'ortofoto (31/12/2026, `edifici3d/tetti_ortofoto.py`, `fonti/tetti_ortofoto.toml`)
+
+Prova dell'idea di Paolo («il colore dei tetti dalle ortofoto») su Bolzano, Trento, Riccione (costa) e Padova centro:
+
+| Indizio | Esito |
+|---|---|
+| tegole/coppi sì o no (Lab, regola a soglie) | 94 % sulla metà di verifica (83 tetti etichettati a mano da Claude), 84 % contro le etichette dei volontari OSM (235 tetti, molte etichette sbagliate) |
+| tegole → tetto a falde | 92 su 92 (etichette a mano), 106 su 111 (OSM) |
+| grigio o chiaro → piano | **no**: 56 su 124 (OSM); a Bolzano e Trento molti tetti a falde sono grigi. Non si dice nulla |
+| direzione del colmo (capanne nette del DSM, contrasto ≥ 0,25) | Padova 89 % contro 53 % del «lato lungo»; Bolzano 94 % contro 90 % |
+| pendenza dalla luminosità | **no**: con il sole stimato in modo robusto, errore 2,6–5,0° contro 2,3–2,8° di un valore fisso di 19–21° |
+| falde dalle sole zone di colore | **no**: non meglio di una divisione a caso con lo stesso numero di zone |
+
+**Riallineamento.** L'ortofoto è raddrizzata sul terreno: un tetto alto h appare spostato di h · k. `scarto_zona` cerca un solo k per
+zona (~330 m) con tutte le sagome insieme; errore mediano contro i bordi del DSM da 3,8 a 1,2 m (Bolzano), da 2,1 a 1,2 m
+(Padova). Cercare lo scarto edificio per edificio non migliora; uno scarto fisso della cartografia nemmeno.
+
+## Falde principali stimate da ortofoto e LiDAR (31/12/2026, `edifici3d/tetti_stimati.py`, `[stimati]` nel TOML) – si accendono con TETTI_STIMATI=true
+
+Decisioni di Paolo (31/12): «tetto stimato» per i pezzi «piano, forma non riconosciuta» con tegole nella foto, soglia di fiducia 0,6,
+foto solo AGEA dalla copia del proxy, con la citazione. Forme riconosciute dal rilievo, tetti davvero piani, pezzi sotto 60 m² e
+soglie `segmenta_*` non cambiano.
+
+1. ipotesi per ogni parte: piano, una falda, capanna (anche fuori centro), padiglione, padiglione a una testa; tagli della pianta
+   paralleli ai lati, fino a 5 parti, solo se convengono;
+2. costo congiunto: scarto dalle quote LiDAR e scarto dalla luminanza attesa col sole del volo (`sole_dai_tetti`, dai tetti di
+   tegole già riconosciuti nella stessa cella);
+3. pendenza dal LiDAR se fra 9° e 27°, altrimenti 20° («stima»); colmo mai oltre il 98° percentile del rilievo + 0,5 m, anche nei
+   vertici; brandelli di sagoma lontani dai punti del rilievo restano piani; falde sotto **6 m²** (`falda_min`) tolte, le vicine si
+   prolungano; cortili sotto 1,5 m non disegnati; al più 40 pezzi e 80 falde per sagoma (limiti della pagina);
+4. fiducia 0–1; sotto 0,6 resta piano con la nota «tetto probabilmente a falde (tegole nell'ortofoto), forma non ricostruita».
+
+Verifica (metà dei casi mai usata per tarare), Padova, 150 pezzi: sopra la soglia 112; errore di quota mediano 0,81 m contro 1,57 m del
+piano, nessuno peggiore del piano; verso delle falde giusto entro 45° sull'81 % della superficie (il verso «vero» viene dallo
+stesso DSM). **Il lavoro lo fa quasi tutto il LiDAR**: la foto serve a dire quali tetti trattare (tegole) e aggiunge poco sul verso.
+
+**Nella cella.** `dbsn.calcola_cella(…, foto=)` → `tetti_dsm.forme` divide il lavoro in due passate (`_pezzi_edificio`, `_componi`);
+in mezzo `tetti_stimati.innesta` chiede le tessere, lancia un **processo a parte** (`python -m edifici3d.tetti_stimati`, un filo,
+bassa priorità) e sostituisce i pezzi ammessi con le parti stimate. `tetti_dsm.VERSIONE` = "3": le celle già misurate si rifanno
+quando vengono aperte, nessun ricalcolo in blocco.
+
+**Tempi massimi** (TOML): 10 s per pezzo, 90 s per le tessere, 240 s per le stime della cella, e comunque entro
+`LIDAR_PST_LAVORO_MAX_S` (900 s) meno 120 s, contati dall'inizio della cella. Se il tempo scade valgono i pezzi già finiti; gli
+altri restano piani con la nota. Padova centro (1.599 sagome, 480 pezzi non riconosciuti, 245 stimati): 90 s in più su una CPU
+x86, 465 MB il processo; sul server ARM da misurare con la prova.
+
+**JSON del tetto**: `stimato` {pezzi, parti, origine, fiducia, pendenza_da, foto {fonte, anno}} sulla sagoma; `stima`, `fiducia`,
+`pendenza_da`, `gruppo` sui pezzi; `pendenza_da` sulle falde; `nota` e `stima_esito` dove resta piano (`fiducia bassa`, `senza tegole`,
+`ortofoto non disponibile`, `foto non allineabile`, `tempo scaduto`, …); `senza_stima` = il tetto di prima (solo nel GeoPackage).
+
+**Interruttore unico**: `TETTI_STIMATI=true` nel `.env` (vale più di `[stimati] attiva` del TOML, che parte spento). Spento, la rotta
+mostra subito i tetti com'erano (`spegni`), senza rifare le celle. La versione delle regole segue l'interruttore
+(`tetti_dsm.versione()`: 2 spento, 3 acceso): accendendolo le celle misurate senza stime si rifanno quando vengono aperte.
+
+Prove: `tests/test_tetti_stimati.py`, `tests/test_tetti_ortofoto.py`. Prova sul server: README della fase 4.

@@ -21,9 +21,9 @@ from dataclasses import dataclass, field, asdict
 from shapely.geometry import LineString, Polygon, MultiPolygon
 from shapely.geometry.base import BaseGeometry
 
-# interpiano tipico per uso (m), § 8: residenziale ~3,0; uffici e scuole 3,3–3,6; ospedali 3,8–4,5; capannoni un piano
+# interpiano tipico per uso (m), § 8: residenziale e uso ignoto 3,5 (31/12/2026, come fonti/piani.toml); uffici e scuole 3,3–3,6; ospedali 3,8–4,5; capannoni un piano
 INTERPIANI: dict[str, float] = {
-    "residenziale": 3.0, "uffici": 3.4, "scuola": 3.5, "ospedale": 4.0, "commerciale": 4.0, "altro": 3.2,
+    "residenziale": 3.5, "uffici": 3.4, "scuola": 3.5, "ospedale": 4.0, "commerciale": 4.0, "altro": 3.5,
 }
 UN_PIANO = {"capannone", "palestra", "industriale"}       # un solo piano, qualunque sia l'altezza
 SOVRALZO = 0.3            # sovralzo del piano terra sul terreno (m)

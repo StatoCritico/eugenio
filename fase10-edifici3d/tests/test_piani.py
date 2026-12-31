@@ -4,6 +4,7 @@ e comando `dbsn-piani` su un GeoPackage DBSN di prova con confini delle sezioni 
 ISTAT: EPSG:32632, campi SEZ2011, PRO_COM, SEZ) e la tabella della fase 7."""
 from __future__ import annotations
 
+import copy
 import json
 import math
 import shutil
@@ -22,12 +23,18 @@ from edifici3d import piani as PI  # noqa: E402
 
 SITO = QUI.parents[1] / "fase5-sito" / "sito"
 R = PI.regole()
+# regole con la calibrazione ISTAT accesa e l'interpiano di prima (3,0 m): il codice resta e si prova, l'interruttore è nel TOML
+RC = copy.deepcopy(R)
+RC["calibrazione"]["attiva"] = True
+for _c in ("residenziale", "altro"):
+    RC["categoria"][_c]["interpiano"] = 3.0
 
 CASI_STIMA = [
     {"nome": "res_9", "a": [9, "residenziale"]},
     {"nome": "res_6_2", "a": [6.2, "residenziale"]},
-    {"nome": "res_7_8", "a": [7.8, "residenziale"]},          # (7,8 − 0,3 − 3) ÷ 3 = 1,5 → metà verso l'alto: 3 piani
-    {"nome": "res_7_79", "a": [7.79, "residenziale"]},        # appena sotto: 2 piani
+    {"nome": "res_7_8", "a": [7.8, "residenziale"]},          # (7,8 − 0,3) ÷ 3,5 = 2,1 → 2 piani
+    {"nome": "res_9_05", "a": [9.05, "residenziale"]},        # (9,05 − 0,3) ÷ 3,5 = 2,5 → metà verso l'alto: 3 piani
+    {"nome": "res_9_04", "a": [9.04, "residenziale"]},        # appena sotto: 2 piani
     {"nome": "res_30", "a": [30, "residenziale"]},
     {"nome": "basso", "a": [2.4, None]},
     {"nome": "senza_gronda", "a": [None, "residenziale"]},
@@ -86,21 +93,25 @@ const out = { regole: E.REGOLE_PIANI, stima: {}, corpo: {}, calibra: {} };
 for (const c of k.stima) { const a = c.a.slice(); while (a.length < 5) a.push(a.length === 3 ? false : null); out.stima[c.nome] = E.pianiStimati(...a, c.o || {}); }
 for (const c of k.corpo) out.corpo[c.nome] = E.pianiCorpo(c.p, c.o || {});
 for (const c of k.calibra) out.calibra[c.nome] = E.calibraInterpiano(c.g, c.i);
+out.accesa = { stima: {}, corpo: {}, calibra: {} };
+for (const c of k.stima) { const a = c.a.slice(); while (a.length < 5) a.push(a.length === 3 ? false : null); out.accesa.stima[c.nome] = E.pianiStimati(...a, { ...(c.o || {}), regole: k.regole }); }
+for (const c of k.corpo) out.accesa.corpo[c.nome] = E.pianiCorpo(c.p, { ...(c.o || {}), regole: k.regole });
+for (const c of k.calibra) out.accesa.calibra[c.nome] = E.calibraInterpiano(c.g, c.i, k.regole);
 out.testi = [3, 3.25, 1.5, 3.005, 12.999].map(E.testoMetriPiani);
 console.log(JSON.stringify(out));
 """
 
 
-def py_stima(c):
+def py_stima(c, R=None):
     a = list(c["a"]) + [None] * (5 - len(c["a"]))
     o = c.get("o", {})
     return PI.piani_stimati(a[0], a[1], a[2], bool(a[3]), a[4], interpiano_sezione=o.get("interpianoSezione"),
-                            codice_uso=o.get("codiceUso"), nota_gronda=o.get("notaGronda"))
+                            codice_uso=o.get("codiceUso"), nota_gronda=o.get("notaGronda"), R=R)
 
 
-def py_corpo(c):
+def py_corpo(c, R=None):
     o = c.get("o", {})
-    return PI.piani_corpo(c["p"], piani_utente=o.get("pianiUtente"), interpiano_sezione=o.get("interpianoSezione"))
+    return PI.piani_corpo(c["p"], piani_utente=o.get("pianiUtente"), interpiano_sezione=o.get("interpianoSezione"), R=R)
 
 
 def uguali(a, b, percorso=""):
@@ -121,7 +132,7 @@ def uguali(a, b, percorso=""):
 @pytest.mark.skipif(not shutil.which("node"), reason="node non disponibile")
 def test_parita_python_js(tmp_path):
     f = tmp_path / "casi.json"
-    f.write_text(json.dumps({"stima": CASI_STIMA, "corpo": CASI_CORPO, "calibra": CALIBRA}), encoding="utf-8")
+    f.write_text(json.dumps({"stima": CASI_STIMA, "corpo": CASI_CORPO, "calibra": CALIBRA, "regole": RC}), encoding="utf-8")
     r = subprocess.run(["node", "-e", NODE, str(SITO / "edifici_calcoli.js"), str(f)], capture_output=True, text=True,
                        check=True, timeout=60)
     js = json.loads(r.stdout)
@@ -133,15 +144,43 @@ def test_parita_python_js(tmp_path):
         uguali(py_corpo(c), js["corpo"][c["nome"]], c["nome"])
     for c in CALIBRA:
         uguali(PI.calibra_interpiano(c["g"], c["i"]), js["calibra"][c["nome"]], c["nome"])
+    for c in CASI_STIMA:                                       # stesse prove con la calibrazione accesa
+        uguali(py_stima(c, RC), js["accesa"]["stima"][c["nome"]], c["nome"])
+    for c in CASI_CORPO:
+        uguali(py_corpo(c, RC), js["accesa"]["corpo"][c["nome"]], c["nome"])
+    for c in CALIBRA:
+        uguali(PI.calibra_interpiano(c["g"], c["i"], RC), js["accesa"]["calibra"][c["nome"]], c["nome"])
     assert js["testi"] == [PI.testo_metri(x) for x in [3, 3.25, 1.5, 3.005, 12.999]]
+
+
+NODE_DISEGNO = """
+const fs = require('fs'), vm = require('vm'); const w = { addEventListener() {} }; w.window = w; w.self = w;
+w.document = { addEventListener() {}, getElementById() { return null; }, querySelector() { return null; } }; vm.createContext(w);
+for (const f of ['edifici_calcoli.js', 'vista3d.js']) vm.runInContext(fs.readFileSync(process.argv[1] + '/' + f, 'utf8'), w);
+const E = w.EUGENIO_EDIFICI, ring = [[0, 0], [20, 0], [20, 10], [0, 10], [0, 0]];
+const casi = [{ gronda: 18.1, uso: 'residenziale' }, { gronda: 11, uso: 'commerciale' },
+  { gronda: 12, uso: 'residenziale', pianiDato: { n: 4, interpiano: 3.5, piano_terra: 3.5, fonte: 'stima' }, piani: 4 }];
+console.log(JSON.stringify(casi.map((c) => ({ g: c.gronda, p: w.EUGENIO_VISTA3D._calcoli.pianiDi(c), s: E.superfici([{ id: 'a', ring, ...c }]) }))));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node non disponibile")
+def test_disegno_e_superfici_con_i_piani_nuovi():
+    """(31/12/2026) Nel disegno ogni piano è alto gronda ÷ piani; finestre e superfici contano gli stessi piani."""
+    r = json.loads(subprocess.run(["node", "-e", NODE_DISEGNO, str(SITO)], capture_output=True, text=True, check=True, timeout=60).stdout)
+    assert [x["p"]["n"] for x in r] == [5, 3, 4]
+    for x in r:
+        assert x["p"]["interpiano"] == x["p"]["piano_terra"] == pytest.approx(x["g"] / x["p"]["n"])
+    for x in (r[0], r[2]):
+        assert x["s"]["piani_fuori_terra"]["valore"] == x["p"]["n"] and x["s"]["superficie_lorda"]["valore"] == 200 * x["p"]["n"]
 
 
 def test_regole_della_stima():
     s = {c["nome"]: py_stima(c) for c in CASI_STIMA}
-    assert s["res_9"] == {"piani": 3, "interpiano": 3.0, "piano_terra": 3.0, "motivo": None,
-                          "fonte": "stima dalla gronda 9 m: interpiano 3 m (residenziale)"}
-    assert s["res_6_2"]["piani"] == 2 and s["res_7_8"]["piani"] == 3 and s["res_7_79"]["piani"] == 2
-    assert s["res_30"]["piani"] == 10 and s["basso"]["piani"] == 1 and s["testo"]["piani"] == 3
+    assert s["res_9"] == {"piani": 2, "interpiano": 3.5, "piano_terra": 3.5, "motivo": None,
+                          "fonte": "stima dalla gronda 9 m: interpiano 3,5 m (residenziale)"}
+    assert s["res_6_2"]["piani"] == 2 and s["res_7_8"]["piani"] == 2 and s["res_9_05"]["piani"] == 3 and s["res_9_04"]["piani"] == 2
+    assert s["res_30"]["piani"] == 8 and s["basso"]["piani"] == 1 and s["testo"]["piani"] == 3
     assert s["senza_gronda"]["piani"] is None and s["senza_gronda"]["motivo"] == "gronda non disponibile"
     assert s["sotto_minimo"]["motivo"] == "gronda sotto 1,5 m" and s["area_piccola"]["motivo"] == "corpo sotto 4 m²"
     # commerciale: piano terra 4 m, poi 3,2: 10,6 − 0,3 − 4 = 6,3 → 2 piani sopra → 3
@@ -156,21 +195,24 @@ def test_regole_della_stima():
                                            "motivo": "uso produttivo, sportivo o tettoia: un piano"}
     for k in ("chiesa", "campanile", "monumentale", "culto", "codice_05"):
         assert s[k]["piani"] is None and s[k]["fonte"] is None and "luogo di culto" in s[k]["motivo"], k
-    assert s["uso_ignoto"]["piani"] == 4 and "(altro)" in s["uso_ignoto"]["fonte"]
-    assert s["sezione"]["piani"] == 3 and s["sezione"]["interpiano"] == 3.4
-    assert s["sezione"]["fonte"].endswith("; interpiano adattato alla sezione ISTAT 2011")
-    assert s["sezione_uffici"]["interpiano"] == 3.5 and "ISTAT" not in s["sezione_uffici"]["fonte"]
-    assert "ISTAT" not in s["sezione_base"]["fonte"]
+    assert s["uso_ignoto"]["piani"] == 3 and "(altro)" in s["uso_ignoto"]["fonte"]
+    # calibrazione spenta: l'interpiano della sezione non conta, neanche quello già scritto nei GeoPackage
+    assert not PI.calibrazione_attiva() and s["sezione"] == s["res_9"] == s["sezione_base"]
+    a = {c["nome"]: py_stima(c, RC) for c in CASI_STIMA}                          # accesa
+    assert a["res_9"]["piani"] == 3 and a["sezione"]["piani"] == 3 and a["sezione"]["interpiano"] == 3.4
+    assert a["sezione"]["fonte"].endswith("; interpiano adattato alla sezione ISTAT 2011")
+    assert a["sezione_uffici"]["interpiano"] == 3.5 and "ISTAT" not in a["sezione_uffici"]["fonte"]
+    assert "ISTAT" not in a["sezione_base"]["fonte"]
     assert s["nota"]["fonte"].endswith("; gronda misurata sul tetto (DSM)")
 
 
 def test_precedenza_e_gronda():
     c = {k["nome"]: py_corpo(k) for k in CASI_CORPO}
-    # LiDAR p90 12 m → gronda 10,5 m → 3 piani (senza la correzione 4)
+    # LiDAR p90 12 m → gronda 10,5 m → 3 piani; p90 13 m → 3 (senza la correzione 4)
     assert c["lidar_p90"]["piani"] == 3 and "90° percentile − 1,5 m" in c["lidar_p90"]["fonte"]
-    assert PI.piani_stimati(12, "residenziale")["piani"] == 4
+    assert PI.piani_stimati(13, "residenziale")["piani"] == 4 and PI.piani_corpo({"gronda": 13, "origine_altezza": "pst_lidar"})["piani"] == 3
     assert "90° percentile" in c["lidar_regionale"]["fonte"] and "90° percentile" in c["testo_p90"]["fonte"]
-    assert c["regionale"]["piani"] == 4 and "LiDAR" not in c["regionale"]["fonte"]          # DB regionale = gronda
+    assert c["regionale"]["piani"] == 3 and "LiDAR" not in c["regionale"]["fonte"]          # DB regionale = gronda
     assert c["tetto_dsm"]["piani"] == 3 and "gronda misurata sul tetto" in c["tetto_dsm"]["fonte"]
     assert c["solo_altezza"]["piani"] == 2
     assert c["osm_piani"]["piani"] == 4 and c["osm_piani"]["fonte"].startswith("OpenStreetMap")
@@ -181,13 +223,21 @@ def test_precedenza_e_gronda():
     assert c["utente_senza_gronda"] == {"piani": 2, "interpiano": None, "piano_terra": None, "motivo": None,
                                         "fonte": "piani dichiarati dall'utente (Patrimonio)"}
     assert c["destinazione_culto"]["piani"] is None and c["codice_uso"]["piani"] is None
-    # 12,5 − 1,5 = 11 m, interpiano 3,25: (11 − 0,3 − 3,25) ÷ 3,25 = 2,29 → 3 piani
-    assert c["sezione"]["piani"] == 3 and c["sezione"]["interpiano"] == 3.25
+    # 12,5 − 1,5 = 11 m: con 3,5 m 3 piani; l'interpiano della sezione (3,25) vale solo a calibrazione accesa
+    assert c["sezione"]["piani"] == 3 and c["sezione"]["interpiano"] == 3.5
+    assert py_corpo(next(k for k in CASI_CORPO if k["nome"] == "sezione"), RC)["interpiano"] == 3.25
     assert c["vuoto"]["piani"] is None
 
 
-def test_calibrazione():
+def test_calibrazione_spenta_solo_controllo():
     k = {c["nome"]: PI.calibra_interpiano(c["g"], c["i"]) for c in CALIBRA}
+    assert all(not x["adattato"] and x["interpiano"] == 3.5 and x["scarto_prima"] == x["scarto_dopo"] for x in k.values())
+    assert k["irraggiungibile"]["scarto_prima"] == 2 and k["irraggiungibile"]["motivo"].endswith("solo controllo")
+    assert k["pochi_corpi"]["scarto_prima"] is None
+
+
+def test_calibrazione():
+    k = {c["nome"]: PI.calibra_interpiano(c["g"], c["i"], RC) for c in CALIBRA}
     assert not k["vicina"]["adattato"] and k["vicina"]["interpiano"] == 3.0
     # gronde ~8,2–8,8 m: con 3 m quasi tutte a 3 piani, l'ISTAT dice soprattutto 2 piani → interpiano più alto
     assert k["alte"]["adattato"] and k["alte"]["interpiano"] == 3.35 and k["alte"]["scarto_dopo"] == 0
@@ -197,7 +247,7 @@ def test_calibrazione():
     assert not k["pochi_corpi"]["adattato"] and not k["pochi_istat"]["adattato"]
     assert k["irraggiungibile"]["interpiano"] == 3.0 and not k["irraggiungibile"]["adattato"]
     # deterministico: stesso risultato con le gronde in un altro ordine
-    assert PI.calibra_interpiano(list(reversed(CALIBRA[1]["g"])), CALIBRA[1]["i"]) == k["alte"]
+    assert PI.calibra_interpiano(list(reversed(CALIBRA[1]["g"])), CALIBRA[1]["i"], RC) == k["alte"]
     assert PI.classi([1, 2, 2, 3, 4, 7, 0]) == [2, 2, 1, 2]
     assert PI.scarto([1, 1, 0, 0], [0, 0, 1, 1]) == 2.0 and PI.scarto([1, 2, 3, 4], [2, 4, 6, 8]) == 0.0
 
@@ -277,7 +327,16 @@ def provincia(tmp_path):
 
 def test_elabora_provincia(provincia):
     f, confini, tab = provincia
-    r = PI.elabora_provincia(f, confini, tab)
+    # calibrazione spenta (regole attive): tutti i residenziali con la base, ISTAT solo come controllo
+    s = PI.elabora_provincia(f, confini, tab)
+    assert s["sezioni_adattate"] == 0 and s["interpiano_adattato"] == 0 and s["sezioni_controllate"] == 2
+    con = sqlite3.connect(f)
+    assert {x[0] for x in con.execute("SELECT interpiano_stima FROM edifici WHERE fid < 15")} == {3.5}
+    assert json.loads(con.execute("SELECT valore FROM info WHERE chiave = 'piani_istat'").fetchone()[0])["sezioni_vicine_istat"] == s["sezioni_vicine_istat"]
+    for n, _ in PI.COLONNE:
+        con.execute(f"ALTER TABLE edifici DROP COLUMN {n}")
+    con.commit(); con.close()
+    r = PI.elabora_provincia(f, confini, tab, RC)                               # accesa, con la base di prima
     assert r["colonne_aggiunte"] == ["sez_istat", "piani_stima", "interpiano_stima"]
     assert (r["sagome"], r["con_sezione"], r["con_istat"], r["sezioni"]) == (17, 16, 16, 2)
     assert r["sezioni_adattate"] == 1
@@ -295,7 +354,7 @@ def test_elabora_provincia(provincia):
     assert voce["versione"] == R["versione"] and voce["sezioni_adattate"] == 1 and "ISTAT" in voce["attribuzione"]
     assert PI.gia_fatta(f)
     # di nuovo: stesso risultato (deterministico), nessuna colonna da aggiungere
-    r2 = PI.elabora_provincia(f, confini, tab)
+    r2 = PI.elabora_provincia(f, confini, tab, RC)
     assert r2["colonne_aggiunte"] == [] and r2["interpiano_adattato"] == r["interpiano_adattato"]
 
 
@@ -316,4 +375,4 @@ def test_sagome_legge_le_colonne(provincia):
     assert "sez_istat" not in DB.sagome(f, [DB.nome_cella(LON, LAT)])[0]       # GeoPackage di prima: le colonne non ci sono
     PI.elabora_provincia(f, confini, tab)
     e = [x for x in DB.sagome(f, list({DB.nome_cella(LON - 0.004, LAT), DB.nome_cella(LON, LAT)})) if x["fid"] == 1][0]
-    assert e["sez_istat"] == "0990140000001" and e["piani_stima"] == 2 and e["interpiano_stima"] > 3.0
+    assert e["sez_istat"] == "0990140000001" and e["piani_stima"] == 2 and e["interpiano_stima"] == 3.5

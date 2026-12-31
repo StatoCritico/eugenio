@@ -1270,6 +1270,7 @@ label.casella { display: flex; gap: var(--s2); align-items: center; font-weight:
 .fonti-ortofoto .stato-fonte.confermata { color: var(--successo); }
 .pagina-ortofoto .gruppo-servizio { margin: 0; color: var(--tenue); font: 600 var(--c-xs)/1.2 var(--titoli); letter-spacing: .08em; text-transform: uppercase; }
 /* Fase C (04/11/2026): falde dei tetti dal LiDAR e modello dell'utente nella pagina 3D */
+.pallino.stimati { background: linear-gradient(135deg, #f4a261, #9c89b8); border: 2px solid #b5432f; box-sizing: border-box; }
 .pallino.falde { background: linear-gradient(90deg, #f4a261, #9c89b8, #457b9d); }
 /* finestre ipotetiche della vista 3D di Modelli 3D (10/12/2026): vetro scuro e, a destra, una finestra accesa */
 .pallino.finestre { background: linear-gradient(90deg, #26313d 0 42%, var(--serie-6) 42% 58%, #f0b04c 58%); }

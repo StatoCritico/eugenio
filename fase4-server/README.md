@@ -381,6 +381,11 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   `attribuzione_altezze_regionali`, `licenze_altezze_regionali` e il testo; licenza, attribuzione e nota della risposta e
   `X-Licenza` (es. `ODbL 1.0; CC BY 4.0 (Regione Lombardia); CC BY 4.0`) le comprendono. L'immagine dell'api copia anche
   `edifici3d/altezze_regionali.py` (solo libreria standard nella parte usata dall'api). Test `test_altezze_regionali_d2`.
+- **Altezze del 2003 nei capoluoghi** (31/12/2026, Paolo; colonna `h_mase` scritta da `edifici3d dbsn-mase`): origine `mase_2003`, dopo DB
+  regionale e LiDAR e prima di OSM. Corpo: `anno_altezza` 2003, `licenza` «ODbL 1.0; altezza CC BY 4.0», avviso in `fonte_altezza`. In
+  `sagome`: `altezze_mase_2003` (quante), `attribuzione_altezze_mase` e il testo; anno e avviso anche in `attribuzione`, `nota` e `licenza` della
+  risposta. Senza la colonna non cambia niente. L'immagine dell'api copia `altezze_italia.py` e `altezze_italia.toml`. Test
+  `test_altezze_mase_2003_dopo_il_lidar`.
 - **Tappa 3 – LiDAR regionali sul momento** (30/11/2026, ramo `claude/2026-11-30-altezze-lidar-fonti`): la coda usa il
   registro `fonti/lidar_momento.toml` della fase 10 (copiato nell'immagine con `edifici3d/lidar_momento.py`):
   `calcola_cella` prova le fonti attive che coprono la cella, **la più recente prima** (Trento LiDAR PAT 2014/2018 0,5 m,
@@ -449,6 +454,9 @@ prima riga che contiene solo «Fonte: EuGEnio…», così un file di EuGEnio ric
   percentile − 1,5 m; un piano per capannoni e tettoie; `n: null` con il `motivo` per monumenti e luoghi di culto. Prima
   `piani` era un intero (altezza ÷ 3): **la pagina deve leggere `piani.n`** (in `edificio3d.js` `+p.piani` di un oggetto
   è NaN e ricade sulla stima della pagina, che resta corretta ma ignora il dato del server).
+- **31/12/2026**: calibrazione ISTAT spenta (`fonti/piani.toml`): `interpiano_stima` si ignora e `piani_istat` diventa un controllo,
+  `{ruolo: "controllo", province, sezioni_controllate, sezioni_vicine, attribuzione, licenza, nota}`, presente dopo aver rifatto
+  `dbsn-piani` con le regole nuove. Quanto segue vale a calibrazione accesa.
 - Sagome DBSN con `edifici3d dbsn-piani` già fatto: `sez_istat` (sezione di censimento 2011) nelle proprietà e, nei
   residenziali, l'interpiano adattato alla sezione ISTAT (colonna `interpiano_stima`); il numero si ricalcola a ogni
   risposta con l'altezza del momento. Con almeno un corpo adattato: `piani_istat` nella risposta (corpi, attribuzione
@@ -768,7 +776,7 @@ Il Caddyfile serve dal 06/11/2026 i file `.md` del sito come `text/markdown; cha
 | GET | `/api/ortofoto/strati/osm_edifici/16/{x}/{y}.json` | sagome degli edifici di OpenStreetMap (ODbL) della tessera z16, in GeoJSON, dall'API Overpass, con copia su disco |
 | GET | `/api/terreno/{z}/{x}/{y}.png` | (07/11/2026) **terreno della pagina 3D su richiesta** (`servizio/terreno.py`): tessera Terrarium 256×256 (zoom 8–15) letta a finestra dal COG del DTM 5 m in `/dati/terreno` (comando `dtm-server` della fase 10), poi (19/11/2026) il DTM nazionale **HR-DTM-5m** del CNR-IRPI letto a distanza da Zenodo, in mare e senza rete Copernicus DEM 90 m, se nemmeno quello tessera piatta dichiarata; copia su disco, `X-Terreno-Fonte`, Cache-Control 30 giorni; limite `terreno` solo sulle tessere da generare; 404 fuori dall'Italia o con `TERRENO_ATTIVO=false` |
 | GET | `/api/terreno/fonti` | (07/11/2026) DTM disponibili sul server (riquadro, licenza, attribuzione), zoom e ripiego |
-| GET | `/api/edifici/osm?lon=&lat=` | (07/11/2026) **ripiego OpenStreetMap di Modelli 3D** fuori dal DBTR (`servizio/edifici_osm.py`): edifici OSM entro 400 m dal centro della cella di 0,002° del punto, da Overpass, letti con le regole di `osm_campione` (multipoligoni con i cortili, altezza `height` → `building:levels` × 3 m → stima di 9 m), in GeoJSON WGS84 con licenza ODbL 1.0; Turnstile, limite `edifici_osm`, tetto orario per tutto il sito, copia di 30 giorni; 400 fuori dall'Italia, 404 se spento, 502/503 se Overpass non risponde |
+| GET | `/api/edifici/osm?lon=&lat=` | (07/11/2026) **ripiego OpenStreetMap di Modelli 3D** fuori dal DBTR (`servizio/edifici_osm.py`): edifici OSM entro 400 m dal centro della cella di 0,002° del punto, da Overpass, letti con le regole di `osm_campione` (multipoligoni con i cortili, altezza `height` → `building:levels` × 3,5 m → stima di 9 m), in GeoJSON WGS84 con licenza ODbL 1.0; Turnstile, limite `edifici_osm`, tetto orario per tutto il sito, copia di 30 giorni; 400 fuori dall'Italia, 404 se spento, 502/503 se Overpass non risponde |
 | GET | `/api/edifici/orizzonte?lat=&lon=&h=&direzioni=72` | (Fase B) orizzonte del terreno fino a 25 km dal Copernicus DEM 90 m (file `.om` di Open-Meteo su S3, come la fase 3), angoli per direzione; copia su disco per punto (~100 m) |
 | POST | `/api/edifici/pvgis` | (Fase B) `{lat, lon, aree: [{id, kwp, inclinazione, orientamento, montaggio, perdite, orizzonte}]}` → PVGIS `PVcalc` chiamato dal server con `userhorizon` e senza, per area; massimo 12 aree; risposte copiate su disco |
 | GET | `/api/interno/edifici/stato` | (Fase C, **interna**) stato della pipeline notturna degli edifici (zone, tessere, ultime 30 notti, qualità, errori, disco, fonti); solo con il JWT di Cloudflare Access verificato (`servizio/interno.py`); 403 senza o con gettone non valido, 503 se `CF_ACCESS_TEAM_DOMAIN`/`CF_ACCESS_AUD` mancano nel `.env`; `X-Robots-Tag: noindex`, `no-store` |
@@ -1834,7 +1842,7 @@ mescola (lo decide la pagina, README della fase 5).
   oltre 500 MB si tolgono le più vecchie). A Overpass va il centro della cella, non il punto dell'utente.
 - **Riuso**: lettore e regole di `fase10-edifici3d/edifici3d/osm_campione.py` (`query_punto`, `corpi_al_volo`: way chiuse,
   multipoligoni con i cortili e way aperte, i pezzi dello stesso multipoligono = un edificio, altezza `height` →
-  `building:levels` × 3 m → **stima** di 9 m dichiarata in `fonte_altezza` e `qualita = "stima"`), copiato nell'immagine
+  `building:levels` × 3,5 m → **stima** di 9 m dichiarata in `fonte_altezza` e `qualita = "stima"`), copiato nell'immagine
   con `modello.py`, `osm.py` e `tessere.py` (Dockerfile); `shapely` e `pyproj` in `api/requirements.txt`. Client Overpass
   di `strati.py` (`chiedi_overpass`, istanza principale e di riserva dello strato `osm_edifici`, User-Agent del servizio);
   `EDIFICI_OSM_URL` nel `.env` per altre istanze.
@@ -2228,3 +2236,22 @@ storici, Atlante meteo e anni tipo. `giornaliero.parquet` e `meteo.storico_giorn
 che deve vedere passato e previsioni con lo stesso «clima». Nell'Atlante i giorni di previsione restano quelli di ICON-2I e IFS.
 I fattori ERA5 → ICON già applicati si leggono da `parametri_correzione.parquet` (~1 s la prima volta). Costo sull'Atlante: 1–1,5 s in più
 per leggere tutto lo storico nazionale. `PIOGGIA_MISURATA=false` nel `.env` riporta tutto a prima. Prove: `tests/test_pioggia.py`.
+
+## Tetti stimati da ortofoto e LiDAR (31/12/2026)
+
+La coda LiDAR passa a `dbsn.calcola_cella` una funzione (`edifici_osm.foto_tetti` → `ortofoto.tessere_zona`) che dà le tessere AGEA
+della cella: prima dalla **copia su disco** della mappa, poi dalla fonte con lo stesso ritmo e gli stessi fermi, al più 3 insieme e
+`TETTI_TESSERE_ORA` (2.000) all'ora; le tessere nuove restano nella copia. Solo fonti «confermata» fra quelle di
+`fase10-edifici3d/fonti/tetti_ortofoto.toml` (AGEA). La stima gira in un processo a parte a bassa priorità, entro il tempo del
+guardiano. `GET /api/edifici/osm`: campi nuovi in `tetto` (`stimato`, `nota`, `pendenza_da`…, README della fase 10).
+**Spenti in partenza**: si accendono con `TETTI_STIMATI=true` nel `.env` dopo la prova qui sotto, poi `docker compose up -d api worker`. Report «edificio»: conteggi `foto-lidar` e `con-tegole`.
+
+**Prova prima della messa online**, su una cella vera e senza toccare i dati del sito (lavora su una copia temporanea delle sagome):
+
+    cd ~/energia/fase4-server
+    docker compose build api
+    docker compose run --rm --no-deps -e TETTI_STIMATI=true api python -m servizio.prova_tetti --cella 1187_4540
+
+`build` non cambia l'api accesa; `run` apre un container a parte. Stampa esiti, tempi e memoria. Attesi a Padova centro: circa 245
+pezzi stimati, 86 piani con la nota, tempo sotto i 900 s. Con `TETTI_STIMATI=false` davanti (`run -e TETTI_STIMATI=false`) si
+misura la stessa cella senza le stime.

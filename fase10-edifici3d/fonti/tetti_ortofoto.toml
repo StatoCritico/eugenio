@@ -1,0 +1,83 @@
+# Lettura dei tetti dall'ortofoto (edifici3d/tetti_ortofoto.py) e falde stimate da ortofoto e LiDAR (tetti_stimati.py).
+#
+# (31/12/2026, decisione di Paolo) per i soli pezzi «piano, forma non riconosciuta» con tegole o coppi nella foto, dopo la prova
+# sul server: si accende con TETTI_STIMATI=true nel .env, che vale più di [stimati].attiva. Spenti: le stime già calcolate non si
+# mostrano; riaccesi: le celle misurate senza stime si rifanno quando vengono aperte (tetti_dsm.versione).
+#
+# Che cosa dà la foto: materiale probabile del manto, indizio «a falde» e verso delle falde. Che cosa NON dà:
+# l'inclinazione. Un manto di coppi o tegole dice solo un intervallo usuale di pendenze: si dichiara come stima.
+#
+# Foto ammessa (decisione di Paolo del 31/12/2026): solo AGEA 2022-2024 (CC BY 4.0), dalla copia del proxy delle ortofoto, con
+# la citazione. RER 2023-24 e Toscana 2023 restano escluse: «da confermare».
+
+fonti_ammesse = ["agea"]
+
+[allineamento]
+k_massimo = 0.40           # spostamento massimo del tetto per metro di altezza
+k_passo = 0.02
+k_lontano = 0.10           # un secondo k almeno così distante è un concorrente
+sicurezza_min = 0.3        # distacco dal concorrente (deviazioni standard); sotto: foto non usata nella zona
+altezza_min = 5.0          # m: gli edifici più bassi si spostano troppo poco per dire k
+edifici_min = 8
+
+[materiale]                # soglie in CIE Lab; tarate sulla metà «taratura» delle etichette (vedi README)
+rientro = 1.5              # m tolti dal bordo della sagoma posata: bordi, ombre, gronde
+pixel_min = 60
+ombra_l = 32.0             # L sotto cui il pixel è in ombra
+ombra_max = 0.6
+tegola_tinta = [15.0, 85.0]
+tegola_croma = 8.0          # tarata: 8 → 94 % di esattezza sulla metà di verifica (12 → 84 %)
+tegola_quota = 0.35
+quota_min = 0.5
+verde_a = -5.0
+verde_b = 6.0
+blu_b = -9.0
+blu_l = 50.0
+chiaro_l = 74.0
+
+[colmo]
+ombra_l = 32.0
+pixel_min = 100
+scarto_max = 0.3           # frazione del semilato
+forza_min = 0.25           # sotto: nessuna direzione (tetto uniforme o sole di taglio)
+
+[ipotesi]                  # capanna dove il DSM manca: decisione di Paolo da prendere («niente ipotesi dalla sola sagoma»)
+attiva = false
+pendenza = 20.0            # °: mediana dei tetti di tegole nel DSM: Bolzano 20,8, Trento 21,2, Padova 18,6
+intervallo = [9.0, 27.0]   # ° (5°–95° percentile nelle tre città). Manuale coperture 2025 di laterizio.it, tabella delle pendenze (cita UNI 9460:2023): sotto il
+                           # 30 % (16,7°) pendenza sconsigliata, usuale 30–35 % (17–19°) nei climi miti
+
+[stimati]                  # falde principali stimate (edifici3d/tetti_stimati.py), decisione di Paolo del 31/12/2026, 20:48:
+                           # solo pezzi «piano, forma non riconosciuta» con tegole nella foto
+attiva = false             # decisione di Paolo del 31/12/2026: accesi dopo la prova sul server; si accende con TETTI_STIMATI=true nel .env
+pendenza = 20.0            # ° quando il LiDAR non ne dà una plausibile
+intervallo = [9.0, 27.0]   # ° pendenze del LiDAR accettate
+peso_foto = 1.0            # peso della foto rispetto al LiDAR nel costo (tarato: 0,5–2 quasi uguali)
+sigma_lidar = 0.5          # m
+sigma_foto = 0.15          # scarto relativo di luminanza
+costo_falda = 0.05         # prezzo di una falda in più (costo medio per m²)
+costo_parte = 30.0         # prezzo di un taglio in più (costo × m²)
+parti_max = 5
+parte_min = 25.0           # m²
+taglio_passo = 1.5         # m
+colmo_scarti = [-0.3, -0.15, 0.0, 0.15, 0.3]   # colmo fuori centro (frazione del semilato)
+colmo_tolleranza = 0.5     # m sopra il 98° percentile del rilievo
+passo_foto = 0.6           # m
+brandello = 1.5            # m: parti di pianta più lontane di così dai punti del rilievo restano piane
+ombra_l = 32.0
+punti_min = 40
+sole_tetti_min = 8
+sole_forza_min = 0.15
+fiducia_pesi = [-4.0, 2.67, 1.79, 4.4]   # logistica tarata su metà dei casi: costante, guadagno LiDAR, accordo foto, frazione entro 0,5 m
+fiducia_min = 0.6          # sotto: resta piano, con la nota «probabilmente a falde»
+area_min = 60.0            # m²: pezzi più piccoli restano come sono (non provati)
+falda_min = 6.0            # m²: una falda più piccola si toglie e le confinanti si prolungano
+cortile_max = 1.5          # m: parti più basse (cortili dentro la sagoma) non si disegnano
+pezzi_max = 40             # per sagoma: limiti della pagina 3D (oltre, i pezzi più piccoli restano piani)
+falde_max = 80
+zona = 330.0               # m: lato delle zone con un solo scarto foto–sagoma
+passo = 0.4                # m: passo della foto (le tessere AGEA allo zoom 18 hanno ~0,42 m a terra)
+tempo_pezzo = 10.0         # s: oltre, niente altri tagli e il pezzo resta piano
+tempo_cella = 240.0        # s: tempo massimo delle stime di una cella (processo a parte, bassa priorità)
+margine_guardiano = 120.0  # s lasciati prima di LIDAR_PST_LAVORO_MAX_S (il guardiano della coda)
+tempo_foto = 90.0          # s: tempo massimo per le tessere della cella

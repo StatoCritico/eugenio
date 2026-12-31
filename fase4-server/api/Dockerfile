@@ -45,10 +45,16 @@ COPY fase10-edifici3d/fonti/piani.toml /app/fonti/piani.toml
 # e la divisione in pezzi di lidar_corpi.py (scipy in requirements.txt)
 COPY fase10-edifici3d/edifici3d/tetti_dsm.py fase10-edifici3d/edifici3d/lidar.py fase10-edifici3d/edifici3d/lidar_corpi.py /app/edifici3d/
 COPY fase10-edifici3d/fonti/tetti_dsm.toml /app/fonti/tetti_dsm.toml
+# (31/12/2026) falde stimate da ortofoto e LiDAR: letture della foto, stima (in un processo a parte) e regole
+COPY fase10-edifici3d/edifici3d/tetti_ortofoto.py fase10-edifici3d/edifici3d/tetti_stimati.py /app/edifici3d/
+COPY fase10-edifici3d/fonti/tetti_ortofoto.toml /app/fonti/tetti_ortofoto.toml
 # (tappa 3, 30/11/2026) registro delle fonti LiDAR sul momento e lettori regionali (WCS di Bolzano, tessere ASCII di
 # Trento) usati da dbsn.calcola_cella nella coda LiDAR dell'api (rasterio, pyproj, shapely e httpx già installati)
 COPY fase10-edifici3d/edifici3d/lidar_momento.py /app/edifici3d/
 COPY fase10-edifici3d/fonti/lidar_momento.toml /app/fonti/lidar_momento.toml
+# (31/12/2026) altezze del 2003 dei capoluoghi (MASE), usate da dbsn.proprieta_altezza: solo libreria standard in lettura
+COPY fase10-edifici3d/edifici3d/altezze_italia.py /app/edifici3d/
+COPY fase10-edifici3d/fonti/altezze_italia.toml /app/fonti/altezze_italia.toml
 # sagome regionali al volo con le altezze OSM (08/11/2026): fonti accese (Veneto)
 COPY fase10-edifici3d/fonti/sagome_regionali.toml /app/fonti/sagome_regionali.toml
 # altre regioni, un file per regione (08/11/2026: Sardegna WFS e Campania ArcGIS REST); la cartella c'è sempre (almeno il

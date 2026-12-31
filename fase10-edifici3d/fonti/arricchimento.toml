@@ -1,0 +1,316 @@
+# Arricchimento degli edifici: destinazione d'uso → categoria del DPR 412/93 (art. 3), epoca, piani (31/12/2026).
+# Le regole stanno qui, il codice in `edifici3d/arricchimento.py`, le prove in `tests/test_arricchimento.py`.
+# Fiducia: precisione misurata il 31/12/2026 quando c'è (vedi [fiducia]), altrimenti stima prudente dichiarata.
+versione = "2026-12-31"
+
+# Categorie. «NR» non è del DPR: edifici di norma non climatizzati (rimesse, stalle, tettoie, cabine, ruderi). Il DPR non
+# ha una categoria agricola. «gruppo» serve a confrontare le fonti e a scegliere l'interpiano.
+[categorie]
+"E.1(1)" = { nome = "Residenza continuativa, collegi, conventi, case di pena, caserme", gruppo = "residenziale" }
+"E.1(2)" = { nome = "Residenza saltuaria", gruppo = "residenziale" }
+"E.1(3)" = { nome = "Alberghi, pensioni e simili", gruppo = "ricettivo" }
+"E.2" = { nome = "Uffici e assimilabili", gruppo = "servizi" }
+"E.3" = { nome = "Ospedali, cliniche, case di cura", gruppo = "servizi" }
+"E.4(1)" = { nome = "Cinema, teatri, sale congressi", gruppo = "servizi" }
+"E.4(2)" = { nome = "Mostre, musei, biblioteche, luoghi di culto", gruppo = "servizi" }
+"E.4(3)" = { nome = "Bar, ristoranti, sale da ballo", gruppo = "commerciale" }
+"E.5" = { nome = "Attività commerciali", gruppo = "commerciale" }
+"E.6(1)" = { nome = "Piscine, saune", gruppo = "servizi" }
+"E.6(2)" = { nome = "Palestre", gruppo = "servizi" }
+"E.6(3)" = { nome = "Servizi di supporto allo sport", gruppo = "servizi" }
+"E.7" = { nome = "Attività scolastiche", gruppo = "servizi" }
+"E.8" = { nome = "Attività industriali e artigianali", gruppo = "produttivo" }
+"NR" = { nome = "Di norma non climatizzato (pertinenze, agricolo, impianti)", gruppo = "accessorio" }
+
+# --- DBSN IGM, edifc_uso (specifica 4.0 del 31/07/2023, attributo 02010202, pagg. 89-92; copia letta il 31/12/2026).
+# Vince il codice più lungo. ATTENZIONE: i codici 11, 12, 0904, 1202 e 0303xx NON sono quelli del DBTR.
+[dbsn_uso]
+"01" = "E.1(1)"
+"02" = "E.2"
+"0301" = "E.3"
+"030101" = "E.3"        # servizio socio-assistenziale (anche case di riposo): assimilato alle case di cura
+"030103" = "E.2"        # ambulatori e uffici ASL
+"0303" = "E.7"
+"030303" = "E.2"        # laboratorio di ricerca
+"0304" = "E.2"
+"0305" = "E.2"
+"0306" = "E.2"
+"0307" = "E.2"
+"0308" = "NR"
+"03" = "E.2"
+"04" = "E.2"
+"0401" = "E.1(1)"       # caserma: il DPR la mette in E.1(1)
+"05" = "E.4(2)"         # luogo di culto: confermato dalla specifica IGM
+"06" = "E.2"
+"060202" = "NR"
+"060203" = "NR"
+"060302" = "NR"
+"060303" = "NR"
+"0604" = "NR"
+"07" = "E.5"
+"0701" = "E.2"          # banca: ufficio aperto al pubblico
+"08" = "E.8"
+"0802" = "NR"
+"0803" = "NR"
+"0804" = "NR"
+"0805" = "NR"
+"0806" = "NR"
+"0807" = "NR"
+"0808" = "NR"
+"09" = "NR"
+"10" = "E.4(1)"
+"1001" = "E.4(2)"
+"100102" = "E.4(1)"
+"100103" = "E.4(1)"
+"1002" = "E.6(2)"
+"100201" = "E.6(1)"
+"11" = "E.1(1)"         # carcere: il DPR mette le case di pena in E.1(1)
+"12" = "E.1(3)"
+"1203" = "NR"           # campeggio
+
+# edifc_ty che cambia la categoria qualunque sia l'uso
+[dbsn_tipo]
+"0603" = "NR"
+"07" = "NR"             # campanile
+"14" = "NR"             # hangar
+"23" = "NR"             # tettoia
+"24" = "NR"
+"25" = "NR"
+"11" = "E.4(2)"
+"22" = "E.4(2)"
+"15" = "E.4(2)"
+"16" = "E.4(2)"
+"20" = "E.4(2)"
+"19" = "E.6(2)"
+"21" = "E.6(3)"
+
+# --- DBTR Emilia-Romagna, CT_USO (V_EDI_CT_USO_AVM; codici e descrizioni letti in tre estrazioni vere). Numero intero
+# senza zero davanti: si riporta a coppie di cifre (101 → «0101»).
+[dbtr_uso]
+"01" = "E.1(1)"
+"0102" = "NR"
+"02" = "E.2"
+"03" = "E.2"
+"0301" = "E.3"
+"0302" = "E.3"          # clinica
+"0303" = "E.7"
+"04" = "E.1(1)"         # caserma, prigione
+"05" = "E.4(2)"
+"06" = "E.2"
+"060202" = "NR"
+"060203" = "NR"
+"07" = "E.5"
+"0701" = "E.2"
+"0705" = "E.1(3)"
+"08" = "E.8"
+"0802" = "NR"
+"0804" = "NR"
+"0805" = "NR"
+"0806" = "NR"
+"09" = "NR"
+"10" = "E.4(1)"
+"1001" = "E.4(2)"
+"100102" = "E.4(1)"
+"100103" = "E.4(1)"
+"1002" = "E.6(2)"
+"100201" = "E.6(1)"
+
+# --- OpenStreetMap (ODbL). Prima i tag dell'attività, poi building=*. building=yes non dice niente.
+[osm.amenity]
+school = "E.7"
+kindergarten = "E.7"
+university = "E.7"
+college = "E.7"
+hospital = "E.3"
+clinic = "E.3"
+nursing_home = "E.3"
+social_facility = "E.3"
+doctors = "E.2"
+place_of_worship = "E.4(2)"
+library = "E.4(2)"
+arts_centre = "E.4(2)"
+theatre = "E.4(1)"
+cinema = "E.4(1)"
+conference_centre = "E.4(1)"
+restaurant = "E.4(3)"
+bar = "E.4(3)"
+cafe = "E.4(3)"
+pub = "E.4(3)"
+fast_food = "E.4(3)"
+nightclub = "E.4(3)"
+bank = "E.2"
+townhall = "E.2"
+courthouse = "E.2"
+post_office = "E.2"
+police = "E.2"
+fire_station = "E.2"
+public_building = "E.2"
+prison = "E.1(1)"
+marketplace = "E.5"
+parking = "NR"
+fuel = "NR"
+
+[osm.tourism]
+hotel = "E.1(3)"
+hostel = "E.1(3)"
+motel = "E.1(3)"
+guest_house = "E.1(3)"
+museum = "E.4(2)"
+gallery = "E.4(2)"
+
+[osm.leisure]
+sports_centre = "E.6(2)"
+sports_hall = "E.6(2)"
+fitness_centre = "E.6(2)"
+swimming_pool = "E.6(1)"
+
+[osm.building]
+apartments = "E.1(1)"
+house = "E.1(1)"
+residential = "E.1(1)"
+detached = "E.1(1)"
+semidetached_house = "E.1(1)"
+terrace = "E.1(1)"
+bungalow = "E.1(1)"
+dormitory = "E.1(1)"
+monastery = "E.1(1)"
+# building=farm NON è mappato: per OSM è la casa colonica, ma a Forlì 3.184 su 3.210 sono «fattoria», stalla o fienile nel DBTR
+hotel = "E.1(3)"
+office = "E.2"
+government = "E.2"
+townhall = "E.2"
+civic = "E.2"
+public = "E.2"
+train_station = "E.2"
+fire_station = "E.2"
+hospital = "E.3"
+church = "E.4(2)"
+cathedral = "E.4(2)"
+chapel = "E.4(2)"
+mosque = "E.4(2)"
+synagogue = "E.4(2)"
+museum = "E.4(2)"
+retail = "E.5"
+commercial = "E.5"
+supermarket = "E.5"
+kiosk = "E.5"
+sports_hall = "E.6(2)"
+sports_centre = "E.6(2)"
+grandstand = "E.6(3)"
+stadium = "E.6(3)"
+school = "E.7"
+kindergarten = "E.7"
+university = "E.7"
+college = "E.7"
+industrial = "E.8"
+warehouse = "E.8"
+manufacture = "E.8"
+garage = "NR"
+garages = "NR"
+carport = "NR"
+parking = "NR"
+roof = "NR"
+hut = "NR"
+shed = "NR"
+service = "NR"
+greenhouse = "NR"
+farm_auxiliary = "NR"
+barn = "NR"
+cowshed = "NR"
+stable = "NR"
+sty = "NR"
+silo = "NR"
+storage_tank = "NR"
+transformer_tower = "NR"
+bell_tower = "NR"
+tower = "NR"
+hangar = "NR"
+ruins = "NR"
+collapsed = "NR"
+construction = "NR"
+
+# --- Overture (tema buildings): `class` ha i valori di building=* e usa la mappa OSM; senza class vale `subtype`.
+[overture_subtype]
+residential = "E.1(1)"
+agricultural = "NR"
+outbuilding = "NR"
+service = "NR"
+industrial = "E.8"
+commercial = "E.5"
+education = "E.7"
+medical = "E.3"
+religious = "E.4(2)"
+civic = "E.2"
+
+# --- Sezioni ISTAT 2021, COD_TIPO_S («Descrizione dei dati – Basi territoriali», luglio 2024; CC BY 4.0). Dicono l'uso
+# del luogo, non dell'edificio: fiducia bassa, solo quando le altre fonti tacciono o danno il valore predefinito.
+[istat21_tipo]
+"2" = "E.4(2)"
+"8" = "E.1(1)"
+"9" = "E.3"
+"12" = "E.8"
+"16" = "E.6(2)"
+"18" = "E.7"
+"24" = "E.1(1)"
+"25" = "E.1(3)"
+"29" = "E.2"
+"31" = "E.4(2)"
+"34" = "E.8"
+"55" = "E.5"
+
+# Categorie catastali: servono solo se le dà l'utente (visure, fase 11). Nessuna fonte aperta nazionale le dà per edificio.
+[catasto]
+"A/10" = "E.2"
+"A" = "E.1(1)"
+"B/1" = "E.1(1)"
+"B/2" = "E.3"
+"B/3" = "E.1(1)"
+"B/4" = "E.2"
+"B/5" = "E.7"
+"B/6" = "E.4(2)"
+"B/7" = "E.4(2)"
+"C/1" = "E.5"
+"C/3" = "E.8"
+"C/4" = "E.6(2)"
+"C" = "NR"
+"D/1" = "E.8"
+"D/2" = "E.1(3)"
+"D/3" = "E.4(1)"
+"D/4" = "E.3"
+"D/5" = "E.2"
+"D/6" = "E.6(2)"
+"D/7" = "E.8"
+"D/8" = "E.5"
+"D/10" = "NR"
+"E/7" = "E.4(2)"
+
+# Fiducia di ogni fonte: per categoria dove si è misurata (precisione), altrimenti `base`.
+[fiducia]
+utente = { base = 1.0 }
+catasto = { base = 0.95 }
+# Misura del 31/12/2026 a Reggio Emilia: 25.168 edifici con l'uso prevalente dal catasto (Comune, CC BY 4.0), precisione per
+# gruppo: DBSN residenziale 81 %, commerciale 72 %, produttivo 46 %, servizi 61 %, accessorio 40 %; OSM 95, 63, 45, 54, 40 %.
+# È una città sola e la verità è per gruppo: le singole categorie E.x prendono il valore del loro gruppo.
+dbtr = { base = 0.6, "E.1(1)" = 0.8, "E.5" = 0.7, "E.8" = 0.45, "NR" = 0.4 }
+# Seconda verità indipendente: Torino, quattro finestre di 1,4 km, 5.415 edifici con categoria_uso (Comune, DBGT, CC BY 4.0). Il DBSN
+# sbaglia il commerciale (13 % di 469) e gli uffici (37 % di 335). Commerciale: le due città insieme, DBSN 21 %, OSM 52 %; uffici: Torino.
+dbsn = { base = 0.6, "E.1(1)" = 0.8, "E.2" = 0.37, "E.5" = 0.2, "E.8" = 0.45, "NR" = 0.4 }
+osm = { base = 0.55, "E.1(1)" = 0.95, "E.2" = 0.43, "E.5" = 0.52, "E.4(3)" = 0.52, "E.8" = 0.45, "NR" = 0.4 }
+overture = { base = 0.52, "E.1(1)" = 0.95, "E.2" = 0.43, "E.5" = 0.52, "E.8" = 0.45, "NR" = 0.4 }   # stessi dati di OSM: non è una seconda conferma
+istat21 = { base = 0.3 }
+
+[regole]
+predefinito = "E.1(1)"          # «residenziale» del DBSN e del DBTR è anche il valore messo in mancanza d'altro
+accordo = 0.10                  # aggiunta alla fiducia per ogni fonte indipendente concorde
+disaccordo = 0.20               # tolta alla fiducia quando un'altra fonte dice altro
+area_isolato_nr = 50.0          # m²: sotto, un residenziale senza altre conferme è probabilmente una pertinenza
+
+# Epoca: classi del Censimento 2011 (E8–E16) e anni estremi
+[epoca]
+classi = [["E8", 0, 1918], ["E9", 1919, 1945], ["E10", 1946, 1960], ["E11", 1961, 1970], ["E12", 1971, 1980],
+          ["E13", 1981, 1990], ["E14", 1991, 2000], ["E15", 2001, 2005], ["E16", 2006, 2011]]
+minimo_edifici = 5
+attribuzione = "Fonte: ISTAT, Censimento 2011, dati per sezione di censimento (CC BY 4.0)"
+
+# Piani: valgono le regole attive di `fonti/piani.toml` (3,5 m nelle abitazioni e calibrazione ISTAT spenta, decisione di Paolo del
+# 31/12/2026). Niente interpiano per epoca: con l'epoca della sezione ISTAT non batte 3,5 m fuori campione.

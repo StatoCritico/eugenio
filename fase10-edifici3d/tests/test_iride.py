@@ -305,7 +305,7 @@ def test_togli_fonte(tmp_path, monkeypatch, con_chiave):
     assert main(["dbsn-togli-fonte", "--fonte", "iride_hrdem", "--uscita", str(tmp_path)]) == 0
 
 
-def _gia_misurata_dal_pst(f, cella, fid_misurati, h=10.0, tetti=TD.VERSIONE):
+def _gia_misurata_dal_pst(f, cella, fid_misurati, h=10.0, tetti=TD.versione()):
     """Stato di una cella misurata dal PST prima della #55: alcune sagome con altezza, celle_lidar «fatto», provate pst."""
     import sqlite3
     DB.aggiorna_schema(f)
@@ -374,8 +374,8 @@ def test_cella_senza_forma_dei_tetti_si_rifa_tutta(tmp_path, monkeypatch, con_ch
     tmp = tmp_path / "lavoro"
     tmp.mkdir()
     r = DB.calcola_cella(f, cella, tmp, cl)
-    assert chiamato and not r.get("solo_fonti_nuove") and r["tetti"] == TD.VERSIONE
-    assert DB.stato_celle(f, [cella])[cella]["tetti"] == TD.VERSIONE
+    assert chiamato and not r.get("solo_fonti_nuove") and r["tetti"] == TD.versione()
+    assert DB.stato_celle(f, [cella])[cella]["tetti"] == TD.versione()
 
 
 def test_ambiente_gdal_a_pezzi_grandi():

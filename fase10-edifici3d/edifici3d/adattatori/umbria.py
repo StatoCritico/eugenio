@@ -10,7 +10,7 @@ di unione; CC BY 4.0, pagina «Distribuzione dati PST» del Geoportale Nazionale
 
 Altezza di ogni corpo, nell'ordine:
   1. DSM − DTM del PST (`altezze_dsm.annota`, mediana dei pixel dentro la sagoma ridotta di 1 m), esito «ok»/«pochi_pixel»;
-  2. tag OSM `height`, poi `building:levels` × 3 m (edifici non presenti nel rilievo del 2014 o troppo piccoli);
+  2. tag OSM `height`, poi `building:levels` × 3,5 m (edifici non presenti nel rilievo del 2014 o troppo piccoli);
   3. mediana dei vicini entro 100 m (`stima_gronda` di `annota`), poi stima dall'uso (`plausibilita.stima_uso`).
 Sempre con la fonte dichiarata nel corpo (`fonte_altezza`, `qualita`).
 

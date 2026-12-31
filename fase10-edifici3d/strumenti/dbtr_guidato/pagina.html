@@ -1,0 +1,57 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><title>DBTR Emilia-Romagna – scarico guidato</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#1d2430;--tenue:#5d6878;--fondo:#f5f6f3;--carta:#fff;--linea:#d9ddd6;--acc:#0b6b57;--av:#9a4a00}
+@media(prefers-color-scheme:dark){:root{--ink:#e8ebe6;--tenue:#a3adb8;--fondo:#14181b;--carta:#1d2327;--linea:#343c42;--acc:#55c5a7;--av:#f0a35e}}
+body{margin:0;background:var(--fondo);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 60px}h1{font-size:1.4rem;margin:0 0 4px}h2{font-size:1.05rem;margin:28px 0 8px}
+.carta{background:var(--carta);border:1px solid var(--linea);border-radius:10px;padding:18px}
+.cod{font-size:3rem;font-weight:700;letter-spacing:.04em;line-height:1.1}.tenue{color:var(--tenue)}
+button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--acc);background:none;color:var(--acc);cursor:pointer;margin:0 6px 6px 0}
+button.p{background:var(--acc);color:var(--carta);font-weight:600}button:focus-visible{outline:3px solid var(--av)}
+ol{padding-left:1.3em}ol li{margin:3px 0}table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--linea)}
+.scorri{overflow:auto;max-height:420px}.av{color:var(--av);font-weight:600}.num{text-align:right;font-variant-numeric:tabular-nums}code{user-select:all}
+</style><main>
+<h1>DBTR dell'Emilia-Romagna, un foglio alla volta</h1><p class="tenue" id="riep"></p>
+<section class="carta" id="ora" aria-live="polite"></section>
+<h2>Zip arrivati</h2><div class="scorri"><table id="zip"></table></div>
+<p><button id="contr">Controlla subito le cartelle</button> <span class="tenue" id="cart"></span></p>
+<h2>Fogli</h2><div class="scorri"><table id="fogli"></table></div>
+<h2>Comuni</h2><p><label>Cerca <input id="cerca" type="search"></label></p><div class="scorri"><table id="comuni"></table></div>
+</main><script>
+const G="__GETTONE__",P="__PORTALE__",$=i=>document.getElementById(i);let S=null,scelto=null,saltati=[];
+const e=(t,x,c)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;if(c)n.className=c;return n};
+const pc=q=>(100*q).toLocaleString("it-IT",{maximumFractionDigits:0})+" %",num=n=>n.toLocaleString("it-IT");
+const post=(u,d)=>fetch(u,{method:"POST",headers:{"X-Gettone":G,"Content-Type":"application/json"},body:JSON.stringify(d||{})}).then(leggi);
+function riga(t,celle,h){const r=e("tr");celle.forEach(([x,c])=>{const d=e(h?"th":"td",null,c);x instanceof Node?d.append(x):d.textContent=x;r.append(d)});t.append(r)}
+function tasto(t,f,p){const b=e("button",t,p?"p":"");b.onclick=f;return b}
+async function copia(t,b){try{await navigator.clipboard.writeText(t);const v=b.textContent;b.textContent="Copiato";setTimeout(()=>b.textContent=v,1200)}catch{prompt("Copia da qui:",t)}}
+function disegna(){const f=S.fogli,fatti=f.filter(x=>x.stato=="fatto").length;
+ $("riep").textContent=`${fatti} fogli su ${f.length} fatti · ${S.comuni.filter(c=>c.stato=="fatto").length} comuni su ${S.comuni.length} completi · oggi ${S.oggi} richieste su ${S.limite}`;
+ const o=$("ora");o.replaceChildren();
+ const x=f.find(y=>y.foglio==scelto&&y.stato!="fatto")||f.find(y=>y.stato!="fatto"&&!y.inviate&&!saltati.includes(y.foglio))||f.find(y=>y.stato!="fatto");
+ if(!x)o.append(e("p","Tutti i fogli sono arrivati. I comandi sono in comandi_prepara.txt, nella cartella dell'archivio."));
+ else if(S.oggi>=S.limite)o.append(e("p",`Per oggi basta: il Geoportale accetta ${S.limite} richieste al giorno per utente. Domani si riparte dal foglio ${x.foglio}.`,"av"));
+ else{o.append(e("div","Ora chiedi il foglio 1:50.000","tenue"),e("div",x.foglio,"cod"),
+  e("p",`${num(x.uvl)} unità volumetriche attese, ${num(x.km2)} km². Comuni: ${x.comuni.join(", ")}.`));
+  if(x.inviate)o.append(e("p","Già chiesto: aspetta l'email, o richiedilo se non è arrivata.","av"));
+  const b1=tasto("Copia il codice e apri il Geoportale",()=>{copia(x.foglio,b1);window.open(P,"geoportale")},1),b2=tasto("Copia il codice",()=>copia(x.foglio,b2));
+  o.append(b1,b2,tasto("L'ho inviata",()=>{scelto=null;post("/inviata",{foglio:x.foglio})}),tasto("Salta",()=>{saltati.push(x.foglio);scelto=null;disegna()}));
+  const l=e("ol");["Nel filtro scrivi «EDI_GPG» e spunta «DBTR - Edificio»; poi scrivi «UVL_GPG» e spunta «DBTR - Unità volumetrica». A destra, nel riepilogo, devono esserci tutti e due.",
+  "«Area personalizzata» → «Scegli l'area» → «Quadri d'unione» → nell'elenco scegli Quadro50000.",
+  "Incolla il codice nella casella «o inseriscilo qui», premi il + azzurro accanto, poi «Applica».",
+  "Formato dati «GeoPakage (*.gpkg)», sistema «RDN2008 UTM Zone 32N, EPSG:7791».",
+  "Scrivi la tua email due volte (la conferma non si può incollare), supera il controllo se compare, «Avvia Download».",
+  "Quando il sito dice che la richiesta è accettata, torna qui e premi «L'ho inviata».",
+  "Dall'email scarica lo zip e lascialo in Download: viene riconosciuto da solo."].forEach(t=>l.append(e("li",t)));o.append(l)}
+ const z=$("zip");z.replaceChildren();if(!S.zip.length)riga(z,[["Nessuno, per ora."]]);else{riga(z,[["File"],["Fogli"],["UVL","num"],["Esito"]],1);
+ S.zip.forEach(v=>riga(z,[[v.file],[(v.fogli||[]).join(", ")],[v.uvl?num(v.uvl):"","num"],[v.problema||v.avviso||(v.foglio?`foglio ${v.foglio}: ${pc(v.quota)}`:"riconosciuto"),v.problema||v.avviso?"av":""]]))}
+ $("cart").textContent=`Cartelle: ${S.cartelle.join(", ")}. Archivio: ${S.archivio}`;
+ const t=$("fogli");t.replaceChildren();riga(t,[["Foglio"],["Priorità"],["Stato"],["Coperto","num"],["UVL","num"],["Sagome senza altezza","num"],["Chiesto","num"],[""]],1);
+ f.forEach(y=>riga(t,[[y.foglio],[["","comuni scoperti","comuni parziali","capoluoghi","gli altri"][y.priorita]],[y.stato],[pc(y.quota),"num"],[num(y.uvl),"num"],[num(y.senza_altezza),"num"],[y.inviate||"","num"],
+  [y.stato=="fatto"?"":y.inviate?tasto("Annulla invio",()=>post("/inviata",{foglio:y.foglio,annulla:true})):tasto("Fai questo",()=>{scelto=y.foglio;disegna();scrollTo(0,0)})]]));comuni()}
+function comuni(){const t=$("comuni"),q=$("cerca").value.toLowerCase();t.replaceChildren();riga(t,[["Comune"],["ISTAT"],["Stato"],["Coperto","num"],["UVL attese","num"]],1);
+ S.comuni.filter(c=>c.nome.toLowerCase().includes(q)).forEach(c=>riga(t,[[c.nome],[c.istat],[c.stato],[pc(c.quota),"num"],[num(c.uvl),"num"]]))}
+let prima="";async function leggi(){try{const t=await(await fetch("/stato")).text();if(t!=prima){prima=t;S=JSON.parse(t);disegna()}}catch{$("riep").textContent="Il programma è chiuso: riapri avvia.bat."}}
+$("cerca").oninput=comuni;$("contr").onclick=()=>post("/controlla");leggi();setInterval(leggi,4000);
+</script></html>

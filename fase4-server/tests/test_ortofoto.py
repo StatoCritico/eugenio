@@ -718,3 +718,46 @@ def test_toscana_spenta_con_solo_confermate(client, monkeypatch):
     ids = [x["id"] for x in c.get("/api/ortofoto/fonti").json()["fonti"]]
     assert "toscana2023" not in ids and "rer2023" not in ids and "agea" in ids
     assert c.get("/api/ortofoto/toscana2023/17/69634/47774.jpg").status_code == 404
+
+
+# ---------------------------------------------------------------------------------------- tessere per i tetti stimati
+PADOVA = (11.8700, 45.4000, 11.8730, 45.4020)
+
+
+def test_tessere_zona_dalla_fonte_poi_dalla_copia(agea):
+    """(31/12/2026) Tetti stimati: le tessere allo zoom 18 vengono dalla fonte una volta, con l'anno, e poi dalla stessa copia
+    su disco che serve la mappa."""
+    c, esiti, chiesti = agea
+    r = O.tessere_zona(PADOVA, 30, ["agea"])
+    assert r["fonte"] == "agea" and r["zoom"] == 18 and r["licenza"] == "CC BY 4.0" and "AGEA" in r["citazione"]
+    n = len(r["tessere"])
+    assert 4 <= n <= 20 and all(d[:3] == b"\xff\xd8\xff" or d[:4] == b"\x89PNG" for d, _a in r["tessere"].values())
+    fatte = len(chiesti)
+    assert fatte >= n
+    assert O.tessere_zona(PADOVA, 30, ["agea"])["tessere"] == r["tessere"] and len(chiesti) == fatte
+    (x, y), (dati, anni) = next(iter(r["tessere"].items()))
+    m = c.get(f"/api/ortofoto/agea/18/{x}/{y}.jpg")
+    assert m.headers["x-ortofoto-copia"] == "si" and m.content == dati and m.headers.get("x-ortofoto-anno", "") == anni
+
+
+def test_tessere_zona_solo_fonti_confermate_e_accese(agea, monkeypatch):
+    _c, _e, chiesti = agea
+    assert O.tessere_zona(PADOVA, 30, ["rer2023", "toscana2023"]) is None            # «da confermare»: mai lette
+    assert O.tessere_zona((11.0, 45.0, 12.0, 46.0), 30, ["agea"]) is None             # riquadro troppo grande
+    monkeypatch.setattr(C, "ORTOFOTO_SPENTE", {"agea"})
+    assert O.tessere_zona(PADOVA, 30, ["agea"]) is None and not chiesti
+
+
+def test_tessere_zona_tetto_orario_e_fonte_ferma(agea, monkeypatch):
+    from servizio import protezione as P
+    _c, _e, chiesti = agea
+    P.limiti.clear()
+    monkeypatch.setattr(C, "TETTI_TESSERE_ORA", 3)
+    r = O.tessere_zona(PADOVA, 30, ["agea"])
+    assert len(r["tessere"]) == 3                                                     # le altre mancano, senza errori
+    P.limiti.clear()
+    for _ in range(O.GUASTI_SOGLIA):
+        O.guasti.errore("agea")
+    fatte = len(chiesti)
+    assert len(O.tessere_zona(PADOVA, 30, ["agea"])["tessere"]) == 3 and len(chiesti) == fatte
+    O.guasti.svuota(); P.limiti.clear()

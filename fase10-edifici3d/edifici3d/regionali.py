@@ -264,12 +264,15 @@ def corpi(righe, adattatore: Adattatore | str, crs_uscita: str, crs_file: str | 
         if dtm is not None and r:
             c.extra["quota_mediana"] = round(r["mediana"], 2)
         out.append(c)
+    stime = a.dopo(out) if getattr(a, "dopo", None) else None      # (31/12/2026, Torino) stime che guardano tutti i corpi
     alt = sorted(c.gronda for c in out)
     res = {"adattatore": a.chiave, "fonte": a.fonte, "licenza": a.licenza, "letti": len(righe), "corpi": len(out),
            "scarti": dict(scarti), "crs_file": src, "crs_uscita": crs_uscita, "dtm": bool(dtm),
            "altezza": {"min": alt[0] if alt else None, "mediana": alt[len(alt) // 2] if alt else None,
                        "max": alt[-1] if alt else None},
            "edifici": len({c.edificio for c in out})}
+    if stime:
+        res["stime"] = stime
     return out, res
 
 

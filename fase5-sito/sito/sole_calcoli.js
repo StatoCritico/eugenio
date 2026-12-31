@@ -61,7 +61,7 @@
       c.pezzi.forEach((q, k) => {
         const r = aperto(q.ring || []);
         if (r.length < 3 || !(+q.gronda > 0)) return;
-        let f = Array.isArray(q.falde3d) && q.falde3d.length ? faldeDi({ falde3d: q.falde3d }) : [];
+        let f = Array.isArray(q.falde3d) && q.falde3d.length ? faldeDi({ falde3d: q.falde3d, falde: (q.fonti || []).map((fonte) => ({ fonte })) }) : [];
         if (!f.length) f = tutte.filter((x) => E.dentro(E.centroide(x.ring), r));
         if (!f.length && finito(q.colmo) && +q.colmo > +q.gronda + 0.3 && q.forma !== "piano" && E.faldeStimate) {
           const s = E.faldeStimate({ ring: r, buchi: [], gronda: +q.gronda, colmo: +q.colmo }, q.forma || null);

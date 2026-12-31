@@ -103,7 +103,8 @@ SIGLA = re.compile(r"^[A-Z]{2}$")
 # regionale (altezze_regionali.py). Una sola tupla per tutte.
 COLONNE_FACOLTATIVE = ("fonte_lidar", "h_ghsl", "h_regionale", "colmo_regionale", "quota_regionale", "fonte_regionale", "anno_regionale",
                        "licenza_regionale", "corpi_regionali", "periodo_volo", "tetto",   # tetto: tetti_dsm.py
-                       "sez_istat", "piani_stima", "interpiano_stima")   # (10/12/2026) piani.py, comando dbsn-piani
+                       "sez_istat", "piani_stima", "interpiano_stima",   # (10/12/2026) piani.py, comando dbsn-piani
+                       "h_mase")   # (31/12/2026) altezze_italia.py, comando dbsn-mase
 
 
 def nome_cella(lon: float, lat: float) -> str:
@@ -743,14 +744,28 @@ def _leggi_pst(cella: str, edifici: list[dict], cartella: Path, client=None) -> 
             "secondi": round(time.time() - t0, 1), "file": 2}
 
 
-def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti: list[dict] | None = None) -> dict:
+def _scadenza_stime() -> float:
+    """Istante (time.monotonic) entro cui i tetti stimati della cella devono essere finiti: il tempo del guardiano della coda
+    dell'api (LIDAR_PST_LAVORO_MAX_S, 900 s) meno il margine del TOML, contato dall'inizio della cella (scaricamenti compresi)."""
+    import os
+    from .tetti_ortofoto import regole
+    try:
+        margine = float(regole()["stimati"]["margine_guardiano"])
+        massimo = float(os.environ.get("LIDAR_PST_LAVORO_MAX_S", "900"))
+    except (KeyError, ValueError, OSError):
+        margine, massimo = 120.0, 900.0
+    return time.monotonic() + max(30.0, massimo - margine)
+
+
+def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti: list[dict] | None = None, foto=None) -> dict:
     """LiDAR sul momento per una cella del GeoPackage (tappa 3: fonti del registro `fonti/lidar_momento.toml`).
 
     Le fonti attive che toccano la cella si provano in ordine di priorità (la più recente prima); ogni fonte misura solo
     le sagome che le precedenti non coprono (meno di 10 m² di pixel validi). Per ogni fonte: raster della sola porzione
     utile in una cartella temporanea, misura, cartella cancellata. Altezza, quota, pixel, anno e `fonte_lidar` nel
     GeoPackage; in `celle_lidar` la fonte (o le fonti) usate e quelle provate. Restituisce la riga di celle_lidar (con
-    `mb` e `secondi`)."""
+    `mb` e `secondi`). (31/12/2026) `foto` = tessere dell'ortofoto per i tetti stimati (`tetti_stimati.innesta`), entro il tempo
+    del guardiano della coda (LIDAR_PST_LAVORO_MAX_S) meno un margine."""
     import shutil
     from . import lidar_momento as LM
     from . import tetti_dsm as TD
@@ -766,7 +781,7 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
         # più prioritaria invece rifà tutto (la più recente vince).
         # (10/12/2026, forma dei tetti) una cella misurata senza la forma dei tetti, o con una versione vecchia delle regole,
         # si rifà tutta una volta
-        if prec and prec.get("stato") == "fatto" and prec.get("fonti_provate") and prec.get("tetti") == TD.VERSIONE:
+        if prec and prec.get("stato") == "fatto" and prec.get("fonti_provate") and prec.get("tetti") == TD.versione():
             gia = set(filter(None, prec["fonti_provate"].split(",")))
             nuove = [f for f in fonti if f["id"] not in gia]
             vecchie = [f["priorita"] for f in fonti if f["id"] in gia]
@@ -778,6 +793,8 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
     risultati: dict[int, tuple[dict, dict, dict]] = {}       # fid → (misura, fonte, meta)
     tetti: dict[int, dict] = {}                              # fid → forma del tetto (tetti_dsm), dalla fonte che la copre
     provate, usate, errori, mb, t0 = [], [], [], 0.0, time.time()
+    stimati: dict = {}
+    fine = _scadenza_stime() if foto is not None else None
     meta_principale: dict = {}
     for f in fonti:
         if not restano and eds:
@@ -796,7 +813,7 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
             m = misura(meta["dtm"], meta["dsm"], restano, meta.get("crs"))
             try:                                             # forma dei tetti sugli stessi raster (nessun download in più)
                 fm = TD.forme(meta["dtm"], meta["dsm"], restano, meta.get("crs"), m, tecnica=f.get("tecnica"),
-                              fonte=f["id"], anno=meta.get("anno") or f.get("anno"))
+                              fonte=f["id"], anno=meta.get("anno") or f.get("anno"), foto=foto, scadenza=fine, conteggi=stimati)
             except Exception as e:   # noqa: BLE001 - la forma è un di più: l'altezza resta
                 log.warning("tetti %s cella %s: %s", f["id"], cella, e)
                 fm = {}
@@ -847,7 +864,7 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
                 "anno": anni[-1] if anni else None, "edifici": len(eds), "con_altezza": len(prima_h | nuove_h),
                 "fonte": ",".join(dict.fromkeys(list(filter(None, (prec.get("fonte") or "").split(","))) + usate)),
                 "fonti_provate": ",".join(dict.fromkeys(list(filter(None, prec["fonti_provate"].split(","))) + ok)),
-                "mb": round(mb, 1), "secondi": round(time.time() - t0, 1), "solo_fonti_nuove": True, "tetti": TD.VERSIONE}
+                "mb": round(mb, 1), "secondi": round(time.time() - t0, 1), "solo_fonti_nuove": True, "tetti": TD.versione()}
         if errori:
             riga["errori"] = errori
         _segna(file, cella, riga)
@@ -857,7 +874,7 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
         raise RuntimeError(f"LiDAR della cella {cella} non calcolato: {'; '.join(errori)}")
     if not usate and not risultati:
         riga = {"stato": "non_disponibile", "quando": quando, "edifici": len(eds), "con_altezza": 0,
-                "fonti_provate": ",".join(provate), "tetti": TD.VERSIONE}
+                "fonti_provate": ",".join(provate), "tetti": TD.versione()}
         _segna(file, cella, riga)
         return riga
     con = sqlite3.connect(file, timeout=60)
@@ -874,7 +891,9 @@ def calcola_cella(file: Path, cella: str, cartella_tmp: Path, client=None, fonti
             "data_volo": meta_principale.get("data_volo"), "anno": anni[-1] if anni else None,
             "edifici": len(eds), "con_altezza": sum(1 for v, _f, _m in risultati.values() if v["h"] is not None and v["coperta"]),
             "fonte": ",".join(usate), "fonti_provate": ",".join(provate), "mb": round(mb, 1),
-            "secondi": round(time.time() - t0, 1), "tetti": TD.VERSIONE, "con_tetto": len(tetti)}
+            "secondi": round(time.time() - t0, 1), "tetti": TD.versione(), "con_tetto": len(tetti)}
+    if stimati:
+        riga["stimati"] = stimati                            # solo nel registro dell'api
     if errori:
         riga["errori"] = errori
     _segna(file, cella, riga)
@@ -982,6 +1001,9 @@ def proprieta_altezza(e: dict) -> dict:
     if e.get("h_regionale") is not None:          # D2 (30/11/2026 pomeriggio): vale l'altezza regionale valida, poi il LiDAR
         from .altezze_regionali import con_misura_regionale
         p = con_misura_regionale(e, p)
+    if e.get("h_mase") is not None and "origine_altezza" not in p:   # (31/12/2026) dopo DB regionale e LiDAR, prima di OSM
+        from .altezze_italia import con_mase
+        p = con_mase(e, p)
     if e.get("tetto"):                            # (10/12/2026) forma del tetto dal DSM (tetti_dsm.py)
         import json
         try:
@@ -990,6 +1012,12 @@ def proprieta_altezza(e: dict) -> dict:
             t = None
         if t and spenta(t.get("fonte")):                 # (16/12/2026) forma misurata da una fonte spenta (IRIDE)
             t = None
+        if t and (t.get("stimato") or t.get("nota")):    # (31/12/2026) falde stimate da ortofoto e LiDAR
+            from . import tetti_stimati as TS
+            if TS.acceso():
+                t.pop("senza_stima", None)
+            else:
+                t = TS.spegni(t)
         if t:
             p["tetto"] = t
             # muri fino alla gronda misurata quando l'altezza è quella del rilievo (il 90° percentile sta vicino al colmo);

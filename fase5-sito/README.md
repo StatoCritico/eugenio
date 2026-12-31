@@ -255,13 +255,13 @@ e Fotovoltaico non cambiano (estrusioni di MapLibre, «Coperture» con la tegola
 - **Finestre ipotetiche** (shader scritto da zero, niente texture): per piano superficie finestrata = superficie in pianta
   ÷ 8 (DM 5/7/1975), finestre 1,20 × 1,50 m con davanzale a 0,90 m, campate regolari centrate sui soli tratti dei lati non
   in aderenza ad altre sagome (stesso edificio o vicini, 30 cm e 5°), campata almeno 2 m, quota vetrata al più del 35 %
-  dell'interpiano; piano terra: 40 % porte-finestre/vetrine fino a terra (scelta fissa dal numero della campata); marcapiani
+  dell'altezza del piano (gronda ÷ piani, 31/12/2026); piano terra: 40 % porte-finestre/vetrine fino a terra (scelta fissa dal numero della campata); marcapiani
   leggeri; sotto il pixel il disegno diventa la sua media. Niente finestre su capannoni, tettoie, produttivi, monumentali
   (DBSN `edifc_mon` = 01, `piani.n` null), chiese e luoghi di culto, corpi sotto 2,5 m. Piani: `corpo.piani` come oggetto
   `{n, interpiano, piano_terra, fonte, motivo}` (in `c.pianiDato`; `c.piani` resta il numero della tabella), poi
-  `EUGENIO_EDIFICI.pianiCorpo`/`pianiStimati` se ci sono, altrimenti il **segnaposto** gronda ÷ 3 m (marcato in
+  `EUGENIO_EDIFICI.pianiCorpo`/`pianiStimati` se ci sono, altrimenti il **segnaposto** gronda ÷ 3,5 m (marcato in
   `vista3d.js`). Casella «Finestre (stima)» nei Livelli della mappa, accesa in partenza, nel collegamento (`finestre=0/1`);
-  legenda «Finestre ipotetiche: 1/8 della superficie in pianta per piano, piani stimati dall'altezza di gronda; non rilevate».
+  legenda «Finestre ipotetiche: 1/8 della superficie in pianta per piano, piani stimati dall'altezza di gronda (un piano ogni 3,5 m nelle abitazioni); non rilevate».
 - **Luce e notte**: `window.EUGENIO_VISTA3D.impostaSole({azimut, altezza, data})` (gradi, azimut da nord); la chiama
   `ombre()` dai campi Giorno e Ora (e l'orologio sopra la mappa). Luce direzionale dal sole, ombre portate sui volumi
   (shadow map 2048, 1024 sui telefoni, ricalcolata solo quando cambiano sole o edifici); con la mappa piatta anche a terra
@@ -2677,11 +2677,18 @@ non cambia.
 
 ## Piani stimati per corpo (10/12/2026; versione del sito la decide il coordinatore)
 
+- **31/12/2026 (decisione di Paolo)**: abitazioni e uso sconosciuto a **3,5 m** (`REGOLE_PIANI` e `INTERPIANI`, quindi anche
+  «Piani e superfici»); `REGOLE_PIANI.calibrazione.attiva = false`: l'interpiano della sezione ISTAT si ignora. In `vista3d.js`
+  **ogni piano è alto gronda ÷ piani** (piano terra compreso), senza fasce vuote sotto la gronda. Con il controllo ISTAT della
+  provincia (`piani_istat.ruolo = "controllo"` nella rotta) la riga delle finestre nell'immagine e nel report dice in quante
+  sezioni i piani stimati sono vicini al censimento. `dbtr_lettore.js` tiene i suoi 3,0 m: servono alle altezze sostituite
+  dove il dato non è credibile, non ai piani.
+
 - **`edifici_calcoli.js`**, in fondo al file (blocco a parte che si aggiunge a `EUGENIO_EDIFICI`): `REGOLE_PIANI` (copia di
   `fase10-edifici3d/fonti/piani.toml`), `pianiStimati(gronda, uso, tipoEdificio, monumentale, area, opz)` →
   `{piani, interpiano, piano_terra, motivo, fonte}`, `pianiCorpo(proprietà, {pianiUtente, interpianoSezione})` con la
   precedenza utente (Patrimonio) → OSM `building:levels` → stima, `grondaPerPiani` (gronda misurata sul tetto → altezza
-  del DB regionale → LiDAR p90 − 1,5 m), `calibraInterpiano` (interpiano adattato alla distribuzione ISTAT 2011 E17–E20 di
+  del DB regionale → LiDAR p90 − 1,5 m), `calibraInterpiano` (spenta: interpiano adattato alla distribuzione ISTAT 2011 E17–E20 di
   una sezione). Gemella di `fase10-edifici3d/edifici3d/piani.py`: `fase10-edifici3d/tests/test_piani.py` controlla in
   node che la costante sia uguale al TOML e che i numeri coincidano. La rotta `/api/edifici/osm` manda già
   `piani: {n, interpiano, piano_terra, fonte, motivo}` per ogni corpo (README della fase 4); per gli archivi dei comuni la
@@ -2804,3 +2811,12 @@ Le sette voci del gruppo sono accessibili e sperimentali; `voce-gme` resta solo 
 - `firma_energetica.js` (= `firma.py`): un salto di 4 o 1.000 volte è un cambio di unità solo se anche le singole ore del giorno cambiano di quel rapporto.
 - `aria_ore.js`: con l'anno tipo ore all'anno su 8.760 e nomi «…, anno tipo (progetto: ultimi 5 anni)»; gli anni scelti restano per le condizioni di progetto.
 - `strumenti/load-curve.zip`: le righe già presenti nel file quartorario passano alla virgola quando la skill lo aggiorna.
+
+## Modelli 3D: tetti stimati da ortofoto e LiDAR (31/12/2026)
+
+`edificio3d.js`: `tetto.stimato` della rotta → fonte del tetto `foto-lidar` (prima era solo `dsm`), testo con fiducia, origine della
+pendenza (LiDAR o stima, 20°), anno dell'ortofoto e rilievo; `tetto.nota` → «piano dal rilievo: tetto probabilmente a falde…».
+Conteggi nella nota e nella legenda (`foto-lidar`, `con-tegole`), voce «tetto stimato da ortofoto e LiDAR» (`#legenda-stimati`, creata
+dalla pagina solo se serve), attribuzioni AGEA e LiDAR sotto la mappa, nell'immagine, nel report e in Sitografia. `vista3d.js`: le
+parti stimate si disegnano come gli altri pezzi, con gli **spigoli rossi** (#b5432f). `sole_calcoli.js`: le falde delle parti portano la
+loro fonte nei calcoli del fotovoltaico. Prove: `tests/test_vista3d_browser.py` (`stimati`).
