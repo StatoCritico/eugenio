@@ -378,3 +378,55 @@ def test_rotte_nell_app():
     from servizio.app import app
     percorsi = set(app.openapi()["paths"])
     assert {"/api/psicro/disponibilita/{istat}", "/api/psicro/serie/{istat}"} <= percorsi
+
+
+# ------------------------------------------------------------------------------------- correzione alla lettura (31/12/2026)
+def _parametri(dt_, dur, istat="037006", sorgente="era5"):
+    return pd.DataFrame([{"istat": istat, "sorgente": sorgente, "variabile": v, "tipo": "add", "mese": m, "ora": h,
+                          "valore": x + m / 10 + h / 100, "n": 99.0}
+                         for v, x in (("temperature_2m", dt_), ("relative_humidity_2m", dur)) for m in range(1, 13) for h in range(24)])
+
+
+def test_correzione_solo_sulle_ore_grezze(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "DATI", tmp_path)
+    monkeypatch.setattr(C, "PSICRO_CORREZIONE", True)
+    _parametri(1.5, 28.0).to_parquet(tmp_path / "parametri_correzione.parquet")
+    s = A.unisci(serie("2014-12-31T00:00Z", "2014-12-31T23:00Z", A.FONTE_ERA5), serie("2015-01-01T00:00Z", "2015-01-01T23:00Z", A.FONTE_CORRETTA),
+                 serie("2015-01-02T00:00Z", "2015-01-02T23:00Z", A.FONTE_ICON), serie("2015-07-03T00:00Z", "2015-07-03T23:00Z", A.FONTE_ERA5))
+    prima = s.t.copy()
+    c = R.correggi(s, R.scostamenti("037006"))
+    grezze = s.fonte == A.FONTE_ERA5
+    assert np.array_equal(s.t, prima) and np.array_equal(c.t[~grezze], s.t[~grezze]) and np.array_equal(c.ur[~grezze], s.ur[~grezze])
+    k = s.ora.tolist().index(H("2014-12-31T07:00Z"))
+    assert c.t[k] == np.round(s.t[k] + 10 * (1.5 + 1.2 + 0.07)) and c.ur[k] == np.round(70 + 28 + 1.2 + 0.07)
+    k = s.ora.tolist().index(H("2015-07-03T23:00Z"))                      # anche le ultime ore prese da S3; UR mai oltre 100
+    assert c.t[k] == np.round(s.t[k] + 10 * (1.5 + 0.7 + 0.23))
+    assert np.nanmax(R.correggi(s, {"t": np.zeros((13, 24)), "ur": np.full((13, 24), 50.0)}).ur) == 100
+    assert R.scostamenti("099999") is None                                # comune senza parametri: serie com'è
+    monkeypatch.setattr(C, "PSICRO_CORREZIONE", False)
+    assert R.scostamenti("037006") is None and R.correggi(s, None) is s
+
+
+def test_correzione_nella_risposta(tmp_path, monkeypatch):
+    """La rotta applica la correzione, la spegne con il .env, rinnova la copia se cambiano i parametri e lo scrive nelle note."""
+    monkeypatch.setattr(C, "DATI", tmp_path)
+    monkeypatch.setattr(C, "CARTELLA_PSICRO", tmp_path / "psicro")
+    monkeypatch.setattr(C, "PSICRO_CORREZIONE", True)
+    monkeypatch.setattr(R, "_nome", lambda istat: "Bologna")
+    monkeypatch.setattr(P, "limita", lambda *a, **k: None)
+    (tmp_path / "psicro").mkdir()
+    A.scrivi(tmp_path / "psicro" / "037006.parquet", A.unisci(serie("2014-12-30T00:00Z", "2014-12-31T23:00Z", A.FONTE_ERA5),
+             serie("2015-01-01T00:00Z", "2015-01-02T23:00Z", A.FONTE_CORRETTA)), "037006", 60)
+    app = FastAPI()
+    app.include_router(R.router)
+    cl = TestClient(app)
+    leggi = lambda: cl.get("/api/psicro/serie/037006?anni=0").json()      # noqa: E731
+    R._serie.cache_clear(), R._risposta.cache_clear()
+    senza = leggi()
+    assert any("nel 2015 la media può fare un salto" in x for x in senza["note"])
+    _parametri(2.0, 5.0).to_parquet(tmp_path / "parametri_correzione.parquet")
+    con = leggi()
+    assert con["t"][0] == senza["t"][0] + 32 and con["t"][48:] == senza["t"][48:]
+    assert any("stessa correzione delle ore successive" in x for x in con["note"]) and "corretto verso ICON alla lettura" in con["fonte"]
+    monkeypatch.setattr(C, "PSICRO_CORREZIONE", False)
+    assert leggi()["t"] == senza["t"]

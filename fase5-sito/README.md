@@ -1654,9 +1654,8 @@ esistente, Recuperatori e free cooling, Destratificazione), **Umidità nelle par
 - **`diagramma_aria.js`**: `adatta`, `densita`, `scala` (Δh/Δx), `quota`, `campoQuota`. **`psicro.js`**: tipi 12–15, `ventilatore`, `gm3`,
   `portataVolume`; `adpRetta` dà `null` se la retta non incrocia la saturazione. I tipi 1–11 e il foglio `psicro_UTA.xlsx` non cambiano.
 - Un risultato non calcolabile è «—» con il motivo, mai 0.
-- **Salto del 2015**: la serie oraria è ERA5 non corretto fino al 2014 ed ERA5 corretto verso ICON dal 2015. In alcuni comuni la media fa un
-  salto che non è clima (Milano estate 22,4 → 24,6 °C, Livigno inverno −8,2 → −5,4 °C fra 2010–14 e 2015–19): sopra i 10 anni i confronti vanno letti
-  con prudenza (F.A.Q. `#cinque-o-venti-anni`).
+- **Salto del 2015 corretto sul server**: le ore ERA5 prima del 2015 ricevono alla lettura la stessa correzione verso ICON di quelle dopo
+  (`PSICRO_CORREZIONE`, README della fase 4, «Archivio psicrometrico»). La pagina mostra la nota del server (F.A.Q. `#cinque-o-venti-anni`).
 
 Prove nuove: `test_aria_{clima,trattamenti_nuovi,progetto,verifica,recuperatori,destratificazione}_browser.py`, quelle delle pareti e
 `test_edificio_firma_browser.py`; calcolo e parità in `fase14-trattamento-aria/tests/`.

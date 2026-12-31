@@ -37,6 +37,8 @@ migliorato = [
   "Trattamento aria › Trasformazioni (UTA): quattro trattamenti nuovi, ventilatore dalle perdite di carico, portata e umidità in volume a ogni punto. Quando l'aria esterna è già secca la pagina lo dice e propone la correzione, invece di mostrare 0 kW.",
   "Trattamento aria › Ore di funzionamento e Carichi latenti: anno tipo, tabella BIN, giornata tipo di progetto, ore a rischio di brina per le pompe di calore, avviso sulle condizioni irreali e potenza frigorifera totale dell'aria esterna.",
   "Diagrammi dell'aria: vista adatta ai punti, linee di densità, scala Δh/Δx.",
+  "Trattamento aria, dati prima del 2015: temperatura e umidità hanno ora la stessa correzione degli anni successivi. Con 20 anni o tutta la serie i risultati cambiano, soprattutto in montagna e in pianura padana; fino a 10 anni restano in pratica uguali.",
+  "Fotovoltaico › Valutazione vincoli per fotovoltaico a terra, Veneto: la relazione cita la D.G.R. 1540/2026 su regimi autorizzativi, oneri e garanzie. Il giudizio sui terreni non cambia.",
 ]
 
 [[voce]]

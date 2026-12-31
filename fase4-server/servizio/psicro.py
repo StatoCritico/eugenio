@@ -10,6 +10,10 @@ Archivio: CARTELLA_PSICRO/<istat>.parquet (fase 3, `scarica-psicro`, formato in 
 di un comune non c'è si usa la serie oraria ICON del server (DATI/orario/<istat>.parquet, dal 14/11/2022) e la risposta
 lo dice in `note`; senza l'una e l'altra 503. La pressione viene dalla quota del punto meteo (Copernicus DEM 90 m, la
 stessa a cui è riportata la temperatura); se manca, dall'altitudine della casa comunale del DPR 412/93.
+Correzione alla lettura (31/12/2026): nell'archivio le ore di fonte 1 (prima del 2015, e le ultime prese da S3) sono ERA5
+grezzo, quelle di fonte 2 (dal 2015) ERA5 corretto verso ICON: la media faceva un salto che non era clima. Alle ore di
+fonte 1 si sommano gli stessi scostamenti del comune (parametri_correzione.parquet, sorgente «era5», per mese e ora UTC;
+stimati dal novembre 2022 in poi). L'archivio non cambia; PSICRO_CORREZIONE=false la spegne.
 """
 from __future__ import annotations
 
@@ -29,9 +33,11 @@ from . import config as C, meteo, protezione as P
 
 router = APIRouter(prefix="/api/psicro")
 ANNI = (1, 2, 5, 10, 20, 0)
+INIZIO_CORRETTA = int(A.ora_da_tempi(["2015-01-01T00:00Z"])[0])     # prima ora della serie corretta (fase 3)
 LICENZA = "CC BY 4.0 – Weather data by Open-Meteo.com (ERA5/ERA5-Land: Copernicus Climate Change Service; ICON: DWD)"
 MANCA = ("l'archivio orario di temperatura e umidità di questo comune non è ancora sul server: arriverà nei prossimi "
          "giorni")
+NOME_CORRETTA = "ERA5/ERA5-Land (Copernicus) riportato alla quota del comune e corretto verso ICON alla lettura (EuGEnio)"
 FONTE_RIPIEGO = "ICON storico (DWD) della serie oraria del server"
 
 
@@ -94,18 +100,59 @@ def quota(istat: str, dal_file: float | None = None) -> tuple[float | None, str 
     return None, "Quota del comune non nota: pressione al livello del mare (101.325 Pa)."
 
 
+def scostamenti(istat: str) -> dict | None:
+    """Scostamenti ICON − ERA5 del comune: {"t": tabella 13×24 in decimi di °C, "ur": in punti %} per mese (1–12) e ora
+    UTC. None se la correzione è spenta o se il comune non ha parametri: le ore restano come nell'archivio."""
+    if not C.PSICRO_CORREZIONE:
+        return None
+    try:
+        par = meteo.parametri(istat, "era5")
+    except Exception:
+        return None
+    if par is None:
+        return None
+    out = {}
+    for chiave, var, scala in (("t", "temperature_2m", 10.0), ("ur", "relative_humidity_2m", 1.0)):
+        g = par[(par.variabile == var) & (par.tipo == "add")]
+        if g.empty or not np.isfinite(g.valore.to_numpy(dtype="float64")).all():
+            return None
+        tab = np.zeros((13, 24))
+        for r in g.itertuples():
+            tab[int(r.mese), slice(None) if r.ora < 0 else int(r.ora)] = float(r.valore) * scala
+        out[chiave] = tab
+    return out
+
+
+def correggi(s: A.Serie, sc: dict | None) -> A.Serie:
+    """Copia della serie con le ore di fonte 1 (ERA5 grezzo) corrette; le altre non cambiano."""
+    m = s.fonte == A.FONTE_ERA5
+    if sc is None or not m.any():
+        return s
+    tempi = pd.to_datetime(s.ora[m] * 3600, unit="s")
+    mese, ora = tempi.month.to_numpy(), tempi.hour.to_numpy()
+    t, ur = s.t.copy(), s.ur.copy()
+    t[m] = np.round(t[m] + sc["t"][mese, ora])
+    ur[m] = np.clip(np.round(ur[m] + sc["ur"][mese, ora]), 0, 100)
+    return A.Serie(s.ora, t, ur, s.fonte)
+
+
 @lru_cache(maxsize=8)
-def _serie(percorso: str, mtime: float, ripiego: bool) -> A.Serie:
+def _serie(percorso: str, mtime: float, ripiego: bool, istat: str = "", correzione: tuple = ()) -> A.Serie:
+    """`correzione`: solo chiave della copia in memoria (acceso, data del file dei parametri)."""
     if ripiego:
         return A.da_orario(Path(percorso), A.FONTE_ICON)
-    return A.leggi(Path(percorso))
+    return correggi(A.leggi(Path(percorso)), scostamenti(istat))
+
+
+def _chiave_correzione() -> tuple:
+    return C.PSICRO_CORREZIONE, _mtime(C.DATI / "parametri_correzione.parquet")
 
 
 def carica(istat: str) -> tuple[A.Serie, bool, float | None]:
     """(serie, ripiego, quota dal file). 503 se non c'è né l'archivio né la serie oraria del server."""
     p = C.CARTELLA_PSICRO / f"{istat}.parquet"
     if p.exists():
-        s = _serie(str(p), _mtime(p), False)
+        s = _serie(str(p), _mtime(p), False, istat, _chiave_correzione())
         try:
             q = A.info(p)["quota_m"]
         except Exception:
@@ -140,14 +187,14 @@ def _anni(n_ore: int) -> float:
     return round(n_ore / 8766, 1)
 
 
-def _fonti(fonte: np.ndarray, ora: np.ndarray, ripiego: bool) -> tuple[str, list[str]]:
+def _fonti(fonte: np.ndarray, ora: np.ndarray, ripiego: bool, corretta: bool = False) -> tuple[str, list[str]]:
     usate = [int(f) for f in np.unique(fonte)]
     if ripiego:
         return FONTE_RIPIEGO, []
     nomi, righe = [], []
     for f in sorted(usate, key=lambda x: int(np.argmax(fonte == x))):      # in ordine di tempo
         m = fonte == f
-        nome = A.NOMI_FONTE.get(f, f"fonte {f}")
+        nome = NOME_CORRETTA if corretta and f == A.FONTE_ERA5 else A.NOMI_FONTE.get(f, f"fonte {f}")
         nomi.append(nome)
         if len(usate) > 1:
             righe.append(f"{nome}: {int(m.sum()):,} ore dal {_data(int(ora[m][0]))} al {_data(int(ora[m][-1]))}"
@@ -175,7 +222,7 @@ def disponibilita(request: Request, istat: str):
     b = _base(istat)
     s = b["s"]
     prima, ultima = int(s.ora[0]), int(s.ora[-1])
-    fonte, _ = _fonti(s.fonte, s.ora, b["ripiego"])
+    fonte, _ = _fonti(s.fonte, s.ora, b["ripiego"], scostamenti(istat) is not None)
     anni_completi = anni_interi(prima, ultima)
     note = [x for x in (b["nota_quota"],) if x]
     if b["ripiego"]:
@@ -201,7 +248,8 @@ def _risposta(istat: str, anni: int, chiave: tuple) -> bytes:
     ur = np.full(n, np.nan, dtype=np.float32)
     t[idx] = s.t[m]
     ur[idx] = s.ur[m]
-    fonte, righe_fonti = _fonti(s.fonte[m], s.ora[m], ripiego)
+    corretta = scostamenti(istat) is not None
+    fonte, righe_fonti = _fonti(s.fonte[m], s.ora[m], ripiego, corretta)
     note = []
     if ripiego:
         note.append(f"L'archivio dal 1940 di questo comune non è ancora sul server: per ora c'è solo la serie oraria "
@@ -210,6 +258,13 @@ def _risposta(istat: str, anni: int, chiave: tuple) -> bytes:
         note.append(f"Chiesti {anni} anni: i dati partono dal {_data(prima)}, quindi la serie copre circa "
                     f"{_num(_anni(n))} anni.")
     note += righe_fonti
+    vecchie = not ripiego and bool(((s.fonte[m] == A.FONTE_ERA5) & (s.ora[m] < INIZIO_CORRETTA)).any())
+    if vecchie and corretta:
+        note.append("Prima del 2015 temperatura e umidità hanno la stessa correzione delle ore successive, stimata sugli anni "
+                    "dal 2022: più si va indietro, meno è sicura.")
+    elif vecchie:
+        note.append("Prima del 2015 i dati non sono corretti come quelli successivi: nel 2015 la media può fare un salto che "
+                    "non è clima. Conviene restare entro 10 anni.")
     if h0 < A.ora_da_tempi(["1950-01-01T00:00Z"])[0] and not ripiego:
         note.append("Prima del 1950 i valori vengono da ERA5 a 0,25° (circa 28 km): meno dettagliati di quelli "
                     "successivi (ERA5-Land, 0,1°).")
@@ -233,5 +288,5 @@ def serie(request: Request, istat: str, anni: int = 1):
     P.limita(request, "psicro")
     _nome(istat)
     p, o = C.CARTELLA_PSICRO / f"{istat}.parquet", C.DATI / "orario" / f"{istat}.parquet"
-    chiave = (_mtime(p), _mtime(o), _mtime(C.CARTELLA_PSICRO / "celle.parquet"))
+    chiave = (_mtime(p), _mtime(o), _mtime(C.CARTELLA_PSICRO / "celle.parquet"), *_chiave_correzione())
     return Response(_risposta(istat, anni, chiave), media_type="application/json")
