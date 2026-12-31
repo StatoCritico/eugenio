@@ -1,6 +1,6 @@
 # Aggiornamento del 31/12/2026 c – Altezze, piani e tetti stimati di Modelli 3D
 
-Ramo `claude/2026-12-31-altezze-tetti` · pull request **#NN** (https://github.com/StatoCritico/eugenio/pull/NN) · release **`v2026.12.31c`** ·
+Ramo `claude/2026-12-31-altezze-tetti` · pull request **#89** (https://github.com/StatoCritico/eugenio/pull/89) · release **`v2026.12.31c`** ·
 sito **`?v=20261231c`**. Una libreria nuova (`pyarrow`), solo nell'immagine `edifici`. Un archivio da sostituire (Torino), uno da togliere (Calderara).
 
 ## Che cosa cambia
