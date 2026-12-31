@@ -1,6 +1,6 @@
 # Aggiornamento del 31/12/2026 b – Curve con punti e virgole mescolati e ritocchi
 
-Ramo `claude/2026-12-31-curve-e-ritocchi` · pull request **#NUM** (https://github.com/StatoCritico/eugenio/pull/NUM) · release **`v2026.12.31b`** ·
+Ramo `claude/2026-12-31-curve-e-ritocchi` · pull request **#88** (https://github.com/StatoCritico/eugenio/pull/88) · release **`v2026.12.31b`** ·
 sito **`?v=20261231b`**. Nessun archivio da costruire, nessuna libreria nuova. Server e sito si aggiornano insieme con lo stesso comando.
 
 ## Che cosa cambia
