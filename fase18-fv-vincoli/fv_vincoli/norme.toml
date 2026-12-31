@@ -34,7 +34,7 @@
 # Fonti delle verifiche: ricerche/C_aree_idonee_normativa.md (30/11/2026), allegati.toml (02–10/12/2026), verifiche del
 # 18/12/2026 sulle pagine ufficiali (Gazzetta Ufficiale, Normattiva, BURP, Demetra/BURERT, Corte costituzionale).
 
-versione = "2026-12-18"
+versione = "2026-12-31"
 data_verifica = "18/12/2026"
 
 # ------------------------------------------------------------------------------------------------ atti nazionali
@@ -600,7 +600,7 @@ url = "https://www.regione.veneto.it/web/energia/aree-idonee"
 verificato = "da confermare"
 stato = "in vigore"
 scadenza = { data = "", cosa = "", fonte = "" }
-regole = ["ven_*"]
+regole = ["ven_lr17"]
 allegato = "Veneto"
 
 [[atto]]
@@ -620,6 +620,24 @@ scadenza = { data = "", cosa = "esame e voto del Consiglio regionale", fonte = "
 regole = ["ven_lr17"]
 allegato = "Veneto"
 nota = "Nella stessa data la D.G.R. 798 del 28/07/2026 ha adottato il Piano delle zone di accelerazione (PIZAT)."
+
+[[atto]]
+id = "ven_dgr1540_2026"
+ambito = "Veneto"
+ente = "Giunta regionale del Veneto"
+tipo = "delibera della Giunta"
+numero = "1540"
+data = "16/12/2026"
+pubblicazione = "BUR Veneto n. 182 del 23/12/2026"
+entrata_in_vigore = ""
+oggetto = ""
+url = "https://bur.regione.veneto.it/BurvServices/pubblica/DettaglioDgr.aspx?id=599637"
+verificato = "31/12/2026"
+stato = "in vigore"
+scadenza = { data = "", cosa = "", fonte = "" }
+regole = ["ven_dgr1540"]
+allegato = "Veneto"
+nota = "Allegati A (regimi amministrativi), B e B1 (garanzie per il ripristino) al posto di quelli della D.G.R. 1473/2025. Dalla pubblicazione cessano di applicarsi, fra le altre, le D.G.R. 1473/2025, 253/2012 e 2373/2009; resta il regime transitorio dell'art. 15 del D.Lgs. 190/2024."
 
 [[atto]]
 id = "cal_pdl116_2026"
