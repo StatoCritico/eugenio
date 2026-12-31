@@ -2795,3 +2795,12 @@ Le sette voci del gruppo sono accessibili e sperimentali; `voce-gme` resta solo 
 - **`gme_utente.js`**: legge i file del GME scaricati dall'utente. Provato solo con file sintetici. Nessun prezzo di borsa nel sito.
 - **`chp_listini.js`**: proposte da `dati/prezzi/indici.json` con elenco chiuso di indici. **`dati/chp/modelli.json`**: 181 modelli senza costi.
 - Prove: `test_chp_*.py`, `test_cog_*.py`, `test_gme_utente.py`. Motore e foglio: `fase13-cogenerazione/`.
+
+### Curve con punti e virgole mescolati e ritocchi (31/12/2026, `?v=20261231b`)
+
+- `numeri.js`: `mescolati(celle)` riconosce un file che usa sia il punto sia la virgola come segno decimale (mesi messi insieme da fonti diverse),
+  guardando tutti i valori; `daMescolato(testo)` li legge. Lo usano `curve_locali.js`, `chp_consumi.js` e `cer_fv_calcolo.js`, con lo stesso avviso.
+  Non è mescolato un file con anche una sola cella come «1.234,5»: lì il punto è delle migliaia.
+- `firma_energetica.js` (= `firma.py`): un salto di 4 o 1.000 volte è un cambio di unità solo se anche le singole ore del giorno cambiano di quel rapporto.
+- `aria_ore.js`: con l'anno tipo ore all'anno su 8.760 e nomi «…, anno tipo (progetto: ultimi 5 anni)»; gli anni scelti restano per le condizioni di progetto.
+- `strumenti/load-curve.zip`: le righe già presenti nel file quartorario passano alla virgola quando la skill lo aggiorna.

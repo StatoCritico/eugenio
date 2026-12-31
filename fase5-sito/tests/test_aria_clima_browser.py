@@ -187,11 +187,17 @@ def test_anno_tipo(base, browser):
     assert pg.evaluate(f"{PAG}.scelta.serie().n") == 8760 and pg.evaluate(f"{PAG}.scelta.serieReale().n") > 170_000
     assert pg.evaluate(prog) == prima and pg.evaluate(f"JSON.stringify({PAG}.stato.giornata.ris)") == giornata   # progetto: anni reali
     assert pg.evaluate(f"{PAG}.risultati().gruppi[0].stat.ore") == pg.evaluate(f"{PAG}.risultati().gruppi[2].stat.ore") < 122 * 24 + 1
+    # nomi e ore dell'anno tipo (31/12/2026): prima i gruppi restavano «ultimi 5 anni» e la tabella BIN dava 8.766 ore
+    nomi = f"{PAG}.risultati().gruppi.map((g) => g.nome)"
+    assert pg.evaluate(nomi)[0] == "Estate, anno tipo (progetto: ultimi 5 anni)"
+    valide = pg.evaluate(f"{PAG}.scelta.serie().n - {PAG}.scelta.serie().mancanti")
+    assert f"{valide:,} in tutto".replace(",", ".") in pg.inner_text("main") and valide <= 8760
     assert "Condizioni di progetto: anni reali" in pg.inner_text(".aria-disponibilita") and "stessi numeri" in pg.inner_text("#ore-stat")
     pg.wait_for_timeout(500)
     assert "clima=tipo" in pg.url
     pg.check("#aria-clima-reali")
     pg.wait_for_function(f"{PAG}.risultati() && !{PAG}.risultati().serie.annoTipo")
+    pg.wait_for_function(f"{nomi}[0] === 'Estate, ultimi 5 anni'")
     assert not pg.errori, pg.errori
     ctx.close()
     # Carichi latenti: energia dall'anno tipo, potenze dagli anni reali

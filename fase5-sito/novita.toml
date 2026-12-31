@@ -22,6 +22,18 @@
 
 [[voce]]
 data = "2026-12-31"
+versione = "20261231b"
+titolo = "Curve di carico lette bene anche con punti e virgole mescolati"
+migliorato = [
+  "Curve di carico (Edifici › Consumi, Calcolo FV in autoconsumo, Calcolo CHP in autoconsumo e CER – Sviluppo impianti FV): se il file mescola la virgola e il punto come segno decimale, i valori si leggono bene e compare un avviso. Prima una parte dei consumi poteva risultare mille volte più grande: se avevi usato un file così, ricarica la curva.",
+  "Edifici › Consumi, «Firma con la temperatura»: meno falsi avvisi sui salti di unità quando i consumi calano di colpo per le feste o la stagione.",
+  "Trattamento aria › Ore di funzionamento: con l'anno tipo i gruppi si chiamano «anno tipo» e la tabella BIN conta le sue 8.760 ore.",
+  "Trattamento aria › Progetto UTA, foglio Excel: legenda del diagramma più chiara e numeri interi senza virgola in fondo.",
+  "Trattamento aria, dati orari: le ore mancanti degli ultimi tre mesi si riempiono da sole ogni notte.",
+]
+
+[[voce]]
+data = "2026-12-31"
 versione = "20261231a"
 titolo = "Trattamento aria: cinque pagine nuove e firma energetica con la temperatura"
 nuovo = [

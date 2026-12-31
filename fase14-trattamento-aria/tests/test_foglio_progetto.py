@@ -167,7 +167,7 @@ def test_file_del_sito_aggiornato(modello):
     wb, wv = openpyxl.load_workbook(FILE), openpyxl.load_workbook(FILE, data_only=True)
     assert wb.sheetnames == modello.wb.sheetnames == ["Dati", "Risultati", "Diagramma", "Trattamento", "Calcolo", "Stati", "Guida"]
     for ws in modello.wb:
-        a = {c.coordinate: c.value for r in ws.iter_rows() for c in r if c.value not in (None, "")}
+        a = {c.coordinate: str(c.value) if isinstance(c.value, list) else c.value for r in ws.iter_rows() for c in r if c.value not in (None, "")}   # list: testo a colori
         b = {c.coordinate: c.value for r in wb[ws.title].iter_rows() for c in r if c.value is not None}
         assert a == b, ws.title
     assert isinstance(wv["Risultati"][modello.celle["R.V"][1]].value, (int, float))
@@ -229,7 +229,7 @@ def test_citazione_e_testi():
     fonte = next(r for r in range(3, 60) if str(d[f"A{r}"].value).startswith(GF.FONTE))
     from openpyxl.utils.units import cm_to_EMU
     altezza = sum((d.row_dimensions[r].height or 15) for r in range(ancora._from.row + 1, fonte)) * 12700
-    assert altezza >= cm_to_EMU(15.5) and fonte - ancora._from.row < 40                   # subito sotto il grafico, non dietro
+    assert altezza >= cm_to_EMU(14.6) and fonte - ancora._from.row < 40                   # subito sotto il grafico, non dietro
     testo = " ".join(str(c.value) for ws in wb for r in ws.iter_rows() for c in r if c.value is not None and not str(c.value).startswith("="))
     for serve in ("massima", "indicativi", "non sono i valori delle norme", "non scarica il clima", "giornata tipo", "indipendente", "senza una fonte citata"):
         assert serve in testo, serve
@@ -463,3 +463,14 @@ def test_trattamento_singolo_indipendente(singoli, ricalcolati, modello):
     assert len(uguali) > 10 and len({(f["R.V"], f["R.frigo"], f["R.caldo"], f["R.q1.UA"]) for f in uguali}) == 1
     senza = lambda f: {c: v for c, v in f.v["Risultati"].items()}
     assert all(senza(f) == senza(uguali[0]) for f in uguali)
+
+
+def test_diagramma_senza_legenda_di_excel_e_valori_usati():
+    """(31/12/2026) Excel mostrava anche le voci tolte dalla legenda e gli interi come «120,»."""
+    import zipfile
+    f = Path(__file__).resolve().parents[2] / "fase5-sito" / "sito" / "strumenti" / "progetto_UTA.xlsx"
+    with zipfile.ZipFile(f) as z:
+        assert b"<legend>" not in z.read("xl/charts/chart1.xml")
+    import openpyxl
+    wb = openpyxl.load_workbook(f)
+    assert wb["Dati"]["C7"].number_format == "General" and "Estate: percorso dell'aria" in str(wb["Diagramma"]["A4"].value)

@@ -15,11 +15,12 @@ from pathlib import Path
 QUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(QUI))
 
+from openpyxl.cell.rich_text import CellRichText, TextBlock  # noqa: E402
+from openpyxl.cell.text import InlineFont  # noqa: E402
 from openpyxl.chart import Reference, ScatterChart, Series  # noqa: E402
 from openpyxl.chart.data_source import StrRef  # noqa: E402
 from openpyxl.chart.label import DataLabel, DataLabelList  # noqa: E402
 from openpyxl.chart.layout import Layout, ManualLayout  # noqa: E402
-from openpyxl.chart.legend import LegendEntry  # noqa: E402
 from openpyxl.chart.series import SeriesLabel  # noqa: E402
 from openpyxl.chart.shapes import GraphicalProperties  # noqa: E402
 from openpyxl.chart.text import RichText  # noqa: E402
@@ -90,7 +91,7 @@ def dati(M: Modello):
         nonlocal r
         m(ws, f"A{r}", etichetta, rientro=1, a_capo=True)
         m(ws, f"B{r}", unita, colore=TENUE)
-        m(ws, f"C{r}", usata.replace("#", f"D{r}"), i=True, corpo=8, colore=TENUE, oriz="center", a_capo=True, formato="#,##0.####;-#,##0.####;0;@", fondo=GRIGIO, bordo=True)
+        m(ws, f"C{r}", usata.replace("#", f"D{r}"), i=True, corpo=8, colore=TENUE, oriz="center", a_capo=True, formato="General", fondo=GRIGIO, bordo=True)
         m(ws, f"D{r}", valore, colore=BLU, fondo=GIALLO, bordo=True, oriz="left" if scelta else "right", rientro=1, formato="General")
         m(ws, f"E{r}", testo, corpo=8, colore="404040", a_capo=True, rientro=1)
         m(ws, f"F{r}", limiti, corpo=8, colore=TENUE)
@@ -413,10 +414,9 @@ def diagramma(M: Modello, C):
     # ---------------- grafico
     g = ScatterChart()
     g.style, g.scatterStyle, g.roundedCorners = 2, "lineMarker", False
-    g.height, g.width = 15.5, 25.5
-    visibili = set()
+    g.height, g.width = 14.6, 25.5
 
-    def serie(cx, cy, a, b, nome=None, ref=None, colore="7F7F7F", spessore=0.75, tratto=None, segno=None, dim=6, vuoto=False, etichetta=None, corpo=9, leg=False):
+    def serie(cx, cy, a, b, nome=None, ref=None, colore="7F7F7F", spessore=0.75, tratto=None, segno=None, dim=6, vuoto=False, etichetta=None, corpo=9):
         s = Series(Reference(st, min_col=cy, min_row=a, max_row=b), Reference(st, min_col=cx, min_row=a, max_row=b))
         s.tx = SeriesLabel(strRef=StrRef(f"Stati!$A${ref}")) if ref else SeriesLabel(v=nome)
         s.smooth = False
@@ -429,18 +429,16 @@ def diagramma(M: Modello, C):
             d = DataLabel(idx=0, dLblPos=etichetta, showSerName=True, showVal=False, showCatName=False, showLegendKey=False, showPercent=False, showBubbleSize=False, txPr=_testo_g(corpo, colore, True))
             s.dLbls = DataLabelList(dLbl=[d], showSerName=False, showVal=False, showCatName=False, showLegendKey=False, showPercent=False, showBubbleSize=False)
         g.series.append(s)
-        if leg:
-            visibili.add(len(g.series) - 1)
 
     for j, u in enumerate(UR):
-        serie(2 + 2 * j, 3 + 2 * j, r0, r1, "Saturazione (UR 100 %)" if u == 100 else f"UR {u} %", colore="262626" if u == 100 else "A6A6A6", spessore=2 if u == 100 else 0.75, leg=u == 100)
+        serie(2 + 2 * j, 3 + 2 * j, r0, r1, "Saturazione (UR 100 %)" if u == 100 else f"UR {u} %", colore="262626" if u == 100 else "A6A6A6", spessore=2 if u == 100 else 0.75)
     for j, u in enumerate(UR):                                   # scritta su ogni curva, poco prima della fine
         k = r1 - 3
         serie(2 + 2 * j, 3 + 2 * j, k, k, f"{u} %", colore="7F7F7F", vuoto=True, etichetta="l" if u == 100 else "r", corpo=8)
     for k, col, nome in (("pe", FREDDO, "Estate"), ("pi", CALDO, "Inverno")):
         a, b, amb = righe[k]
-        serie(6, 7, a, a + 1, f"{nome}: retta ambiente", colore=col, spessore=1.25, tratto="dash", leg=True)
-        serie(3, 4, a, b, f"{nome}: percorso dell'aria", colore=col, spessore=2.5, segno="circle", dim=6, leg=True)
+        serie(6, 7, a, a + 1, f"{nome}: retta ambiente", colore=col, spessore=1.25, tratto="dash")
+        serie(3, 4, a, b, f"{nome}: percorso dell'aria", colore=col, spessore=2.5, segno="circle", dim=6)
         serie(3, 4, amb, amb, ref=amb, colore=col, vuoto=True, segno="square", dim=9, etichetta="r")
         for i in range(a, b + 1):
             serie(3, 4, i, i, ref=i, colore=col, vuoto=True, etichetta=("t" if ((i - a) % 2 == 0) == (k == "pe") else "b"))
@@ -454,11 +452,15 @@ def diagramma(M: Modello, C):
     g.x_axis.scaling.max = g.x_axis.scaling.min = None
     g.x_axis.majorUnit, g.y_axis.majorUnit = 5, 2
     g.y_axis.scaling.min, g.y_axis.crosses = 0, "max"
-    g.legend.position, g.legend.overlay, g.legend.txPr = "b", False, _testo_g(9)
-    g.legend.legendEntry = [LegendEntry(idx=i, delete=True) for i in range(len(g.series)) if i not in visibili]
+    g.legend = None                                              # Excel mostra anche le voci tolte (31/12/2026): la legenda è la riga 4, a colori
     g.graphical_properties = GraphicalProperties(solidFill="FFFFFF", ln=LineProperties(solidFill=BORDO, w=6350))
     m(ws, "A3", "I numeri sono quelli della tabella qui sotto; A = aria dell'ambiente. La linea tratteggiata è la retta ambiente: dice dove deve stare l'aria immessa, non che cosa fa la macchina.", corpo=8, colore="404040")
-    ws.add_chart(g, "A4")
+    m(ws, "A4", "", corpo=9)
+    voci = [("262626", "▬ Saturazione (UR 100 %)")]
+    for col, nome in ((FREDDO, "Estate"), (CALDO, "Inverno")):
+        voci += [(col, f"●▬● {nome}: percorso dell'aria"), (col, f"╌╌ {nome}: retta ambiente")]
+    ws["A4"].value = CellRichText(*[TextBlock(InlineFont(rFont="Arial", sz=8, b=True, color=col), t + ("     " if i < len(voci) - 1 else "")) for i, (col, t) in enumerate(voci)])
+    ws.add_chart(g, "A5")
     for x in range(4, 35):
         ws.row_dimensions[x].height = 15
     fine = 34

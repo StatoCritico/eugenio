@@ -239,6 +239,28 @@ def test_aggiorna_notte_icon_poi_s3(tmp_path, s3_finto, monkeypatch):
     assert A.aggiorna(tmp_path / "manca", orario)["saltato"] == "cartella assente"
 
 
+def test_aggiorna_riempie_le_ore_mancanti(tmp_path, s3_finto):
+    """(31/12/2026) una notte saltata: le ore in mezzo si riempiono da ICON dove c'è, altrimenti da S3; quelle scritte non cambiano."""
+    cart, orario = tmp_path / "psicro", tmp_path / "orario"
+    orario.mkdir()
+    buco = [f"1950-01-02T{h:02d}:00Z" for h in range(24)]
+    for istat in COMUNI.istat:
+        A.scrivi(cart / f"{istat}.parquet", serie("1950-01-01T00:00Z", "1950-01-03T23:00Z", 3, buchi=buco if istat != "099014" else ()), istat, 50.0)
+    celle_finte(COMUNI).to_parquet(cart / "celle.parquet")
+    t = pd.date_range("1950-01-02T00:00Z", "1950-01-02T09:00Z", freq="h")
+    pd.DataFrame({"time": t, "temperature_2m": 7.0, "relative_humidity_2m": 60.0}).to_parquet(orario / "037006.parquet")
+    prima = A.leggi(cart / "037006.parquet")
+    e = A.aggiorna(cart, orario)
+    assert e["buchi"] == 48 and e["aggiornati"] == 2 and e["icon"] == e["s3"] == 0
+    bo, ra = A.leggi(cart / "037006.parquet"), A.leggi(cart / "039014.parquet")
+    assert len(bo) == len(ra) == 72
+    assert list(bo.fonte[24:48]) == [3] * 10 + [1] * 14 and (bo.t[24:34] == 70).all() and (ra.fonte[24:48] == 1).all()
+    fuori = np.isin(bo.ora, prima.ora)
+    assert (bo.t[fuori] == prima.t).all() and (bo.fonte[fuori] == prima.fonte).all()
+    n = len(s3_finto)
+    assert A.aggiorna(cart, orario)["aggiornati"] == 0 and len(s3_finto) == n                # pieno: S3 non si legge più
+
+
 def test_stima_spazio():
     s = A.stima(7896, dt.date(1940, 1, 1), dt.date(2026, 11, 14))
     assert 760_000 < s["ore_per_comune"] < 763_000 and 7 < s["gb_totali"] < 12

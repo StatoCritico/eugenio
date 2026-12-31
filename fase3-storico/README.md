@@ -216,8 +216,9 @@ cartella.
   riga `s3.era5`, già verificato contro l'API il 28–29/10/2026.
 
 **Aggiornamento ogni notte** (worker della fase 4, `psicro.aggiorna`): aggiunge solo ore nuove, prima da ICON del server
-(fonte 3), poi da ERA5 su S3 per i comuni rimasti indietro (fonte 1). Un buco lasciato da una notte saltata non si riempie
-da solo: per riempirlo rilanciare `scarica-psicro` sui comuni interessati (rifà il file intero con tutte le fonti).
+(fonte 3), poi da ERA5 su S3 per i comuni rimasti indietro (fonte 1). Dal 31/12/2026 riempie anche le ore
+mancanti in mezzo al file negli ultimi 90 giorni (`giorni_buchi`; una notte saltata), con le stesse fonti; per i buchi più vecchi si rilancia
+`scarica-psicro` sui comuni interessati (rifà il file intero con tutte le fonti).
 
 **Legge 10 e archivio psicrometrico.** La pagina Legge 10 offre ora ultima stagione · 5 · 10 · 20 · tutte, ma le stagioni
 oltre l'archivio giornaliero (dal 2015) **non** si prendono da qui: `legge10.calcola` usa anche irradiazione globale e

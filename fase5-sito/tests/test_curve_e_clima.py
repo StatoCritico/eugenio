@@ -62,8 +62,15 @@ def file_skill(tmp_path_factory):
         g += timedelta(days=1)
     for m, rr in mesi.items():
         (arch / f"curva_{POD}_2025-{m:02d}.csv").write_text("\n".join([testa, *rr]) + "\n", encoding="utf-8")
+    # un quartorario già presente, scritto col punto decimale: le sue righe che restano passano alla virgola (31/12/2026)
+    (base / "outputs").mkdir()
+    (base / "outputs" / f"SEDE1_{POD}_15min.csv").write_text("\n".join([testa, "31/12/2024;" + ";".join(["17.915"] * 96)]) + "\n", encoding="utf-8")
     subprocess.run([sys.executable, str(base / "proc.py"), f"SEDE1:{POD}"], check=True, env={**os.environ, "POD_DIR": str(base)}, capture_output=True)
     out = base / "outputs"
+    q = out / f"SEDE1_{POD}_15min.csv"
+    righe = q.read_text(encoding="utf-8").splitlines()
+    assert righe[1] == "31/12/2024;" + ";".join(["17,915"] * 96) and not any("." in r for r in righe[1:])
+    q.write_text("\n".join([righe[0], *righe[2:]]) + "\n", encoding="utf-8")
     # l'.xlsx passa da /api/converti: qui la stessa funzione del server
     sys.path.insert(0, str(QUI.parent / "fase4-server"))
     from servizio import tabelle

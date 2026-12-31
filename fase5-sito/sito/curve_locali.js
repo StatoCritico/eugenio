@@ -170,8 +170,11 @@
     if (!m || +m[1] > 25 || +(m[2] || 0) > 59) return null;
     return { h: +m[1], min: +m[1] * 60 + +(m[2] || 0), intera: m[2] === undefined, intervallo: /[-–]/.test(s) };
   }
-  // separatore decimale deciso sull'insieme dei valori: senza virgole il punto è decimale («1.234» = 1,234 kWh)
-  function lettoreNumeri(campione, sep) {
+  // separatore decimale deciso su tutti i valori del file, non sui primi: senza virgole il punto è decimale («1.234» = 1,234 kWh);
+  // se il file li mescola valgono tutti e due come decimali, con un avviso (31/12/2026)
+  function lettoreNumeri(campione, sep, avvisi) {
+    const N = NUM();
+    if (N && N.mescolati(campione)) { if (avvisi) avvisi.push(N.AVVISO_MESCOLATI); return (x) => (typeof x === "number" ? (Number.isFinite(x) ? x : null) : N.daMescolato(x)); }
     let virgole = 0, puntoDopo = 0, virgolaDopo = 0;
     for (const x of campione) { if (typeof x !== "string") continue; const v = x.lastIndexOf(","), p = x.lastIndexOf("."); if (v >= 0) virgole++; if (v >= 0 && p > v) puntoDopo++; if (p >= 0 && v > p) virgolaDopo++; }
     const virgola = virgole > 0 && puntoDopo <= virgolaDopo && sep !== ",";
@@ -226,7 +229,7 @@
     if (gc.length) {
       formato = "giorno"; passo = gc.length > 30 ? 15 : 60;
       const per = 1440 / passo, u = unita(testa[iD]);
-      numero = lettoreNumeri(corpo.slice(0, 60).flatMap((r) => gc.map((c) => r[c])), sep);
+      numero = lettoreNumeri(corpo.flatMap((r) => gc.map((c) => r[c])), sep, avvisi);
       for (const r of corpo) {
         const d = leggiData(r[iD]), v = gc.map((c) => numero(r[c]));
         let n = v.length; while (n > per - 60 / passo && v[n - 1] === null) n--;
@@ -245,7 +248,7 @@
       if (iO === undefined && !conOra) iO = dopo.find((c) => c === iD + 1 && corpo.slice(0, 60).every((r) => leggiOra(r[c])) && new Set(corpo.slice(0, 24).map((r) => String(r[c]))).size > 12);
       if (!conOra && iO === undefined) throw new Error("il file ha un valore al giorno o meno: serve una curva oraria o quartoraria");
       let vc = dopo.filter((c) => c !== iO), scelta = vc.filter((c) => /\b[mk]?wh?\b|energia|consumo|prelievo|valore|value|import|attiva/.test(nomi[c] || "") && !/immiss|reattiv|export|costo|prezzo/.test(nomi[c] || ""));
-      numero = lettoreNumeri(corpo.slice(0, 400).flatMap((r) => vc.map((c) => r[c])), sep);
+      numero = lettoreNumeri(corpo.flatMap((r) => (scelta.length ? scelta : vc).map((c) => r[c])), sep, avvisi);
       vc = vc.filter((c) => corpo.slice(0, 400).some((r) => numero(r[c]) !== null));
       if (scelta.length === 1 && iId === undefined && vc.length > 1 && vc.length <= 4) vc = scelta;
       if (iId !== undefined) vc = (scelta.length ? scelta : vc).slice(0, 1);
@@ -385,7 +388,7 @@
         if (it < 0) throw new Error("non trovo la colonna della radiazione globale: titola le colonne GHI, DHI e T");
         const n = righe[it].map(norm), c = (re) => n.findIndex((x) => re.test(x)), iG = c(NOMI.ghi), iF = c(NOMI.dhi), iT = c(NOMI.t);
         corpo = righe.slice(it + 1).filter((r) => r.length > iG);
-        const num = lettoreNumeri(corpo.slice(0, 500).flatMap((r) => [iG, iF, iT].filter((k) => k >= 0).map((k) => r[k])), f.foglio ? "" : f.sep);
+        const num = lettoreNumeri(corpo.flatMap((r) => [iG, iF, iT].filter((k) => k >= 0).map((k) => r[k])), f.foglio ? "" : f.sep, avvisi);
         const vals = (r) => ({ ghi: num(r[iG]), dhi: iF < 0 ? null : num(r[iF]), t: iT < 0 ? null : num(r[iT]) });
         const iM = c(/^(mese|month)$/), iGi = c(/^(giorno|day)$/), iO = c(/^(ora|hour)\b/), iD = (corpo[0] || []).findIndex((x) => leggiData(x));
         if (iF < 0) avvisi.push("Manca la radiazione diffusa: il calcolo la stima dalla globale.");

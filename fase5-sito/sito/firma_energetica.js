@@ -161,16 +161,24 @@
   }
   const espandi = (tratti) => tratti.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, k) => a + k));
 
-  // salti di livello stabili: due settimane prima e dopo, quantili 10, 50 e 90 % delle ore tutti nello stesso rapporto 4 o 1.000
+  // salti di livello stabili: due settimane prima e dopo, quantili 10, 50 e 90 % delle ore tutti nello stesso rapporto 4 o 1.000.
+  // Un cambio di unità non tocca la forma della giornata: anche le 24 ore, una per una, devono cambiare di quel rapporto (31/12/2026: un ospedale che
+  // a Natale spegne i carichi del giorno aveva i tre quantili a un quarto, ma ore da un sesto a tre quarti)
   function salti(s) {
-    const { v, n } = s, D0 = giornoLocale(s.inizio), nd = giornoLocale(s.inizio + (n - 1) * ORA) - D0 + 1, giorni = Array.from({ length: nd }, () => []), prima = new Array(nd).fill(-1);
-    for (let i = 0; i < n; i++) { const d = giornoLocale(s.inizio + i * ORA) - D0; if (prima[d] < 0) prima[d] = i; if (fin(v[i])) giorni[d].push(v[i]); }
+    const { v, n } = s, D0 = giornoLocale(s.inizio), nd = giornoLocale(s.inizio + (n - 1) * ORA) - D0 + 1, giorni = Array.from({ length: nd }, () => []), ore = Array.from({ length: nd }, () => []), prima = new Array(nd).fill(-1);
+    for (let i = 0; i < n; i++) { const d = giornoLocale(s.inizio + i * ORA) - D0; if (prima[d] < 0) prima[d] = i; if (fin(v[i])) { giorni[d].push(v[i]); ore[d].push(oraLocale(s.inizio + i * ORA)); } }
     const quant = (a, b) => { const x = []; for (let d = a; d < b; d++) for (const y of giorni[d]) x.push(y); if (x.length < 120) return null; const o = ordina(x); return [0.1, 0.5, 0.9].map((q) => quantile(o, q)); };
+    const mediane = (a, b) => { const x = Array.from({ length: 24 }, () => []); for (let d = a; d < b; d++) giorni[d].forEach((y, k) => x[ore[d][k]].push(y)); return x.map((o) => (o.length ? quantile(ordina(o), 0.5) : 0)); };
+    const stessaForma = (d, f) => {
+      const A = mediane(Math.max(0, d - 14), d), B = mediane(d, Math.min(nd, d + 14)), e = [];
+      for (let h = 0; h < 24; h++) if (A[h] > 0 && B[h] > 0) e.push(Math.abs(Math.log(B[h] / A[h] / f)));
+      return e.length < 6 || quantile(ordina(e), 0.5) < 0.2;
+    };
     const prova = (d) => {
       if (d < 7 || nd - d < 7) return null;
       const A = quant(Math.max(0, d - 14), d), B = quant(d, Math.min(nd, d + 14)); if (!A || !B) return null;
       const r = [0, 1, 2].filter((k) => A[k] > 0 && B[k] > 0).map((k) => Math.log(B[k] / A[k])); if (r.length < 2) return null;
-      for (const [f, tol] of [[4, 0.12], [0.25, 0.12], [1000, 0.25], [0.001, 0.25]]) { const e = r.map((x) => Math.abs(x - Math.log(f))); if (Math.max(...e) < tol) return { f, e: e.reduce((a, b) => a + b, 0) }; }
+      for (const [f, tol] of [[4, 0.12], [0.25, 0.12], [1000, 0.25], [0.001, 0.25]]) { const e = r.map((x) => Math.abs(x - Math.log(f))); if (Math.max(...e) < tol) return !stessaForma(d, f) ? null : { f, e: e.reduce((a, b) => a + b, 0) }; }
       return null;
     };
     const out = [];

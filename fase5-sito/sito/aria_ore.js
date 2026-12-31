@@ -21,7 +21,7 @@
   const quantile = (o, q) => P.quantile(o, q);
 
   // statistiche di un gruppo. i0 = primo indice della finestra «ultimi N anni» (gruppi_ore.inizioAnni), n = ore della serie
-  function statistiche(t, ur, p, indici, i0 = 0, n = t.length) {
+  function statistiche(t, ur, p, indici, i0 = 0, n = t.length, oreAnno = ANNO) {
     const V = P.vettori(t, ur, p), m = indici.length;
     const xs = new Float32Array(m), hs = new Float32Array(m);
     let k = 0, tMin = Infinity, tMax = -Infinity, sT = 0, sU = 0, wMax = -Infinity;
@@ -36,7 +36,7 @@
       const w = V.twb[i];
       if (w > wMax) wMax = w;
     }
-    const periodo = Math.max(0, n - i0), anni = periodo / ANNO;
+    const periodo = Math.max(0, n - i0), anni = periodo / oreAnno;
     const X = xs.subarray(0, k).sort(), H = hs.subarray(0, k).sort();
     const q = (o, v, f) => (k ? quantile(o, v) * f : NaN);
     return {
@@ -146,6 +146,9 @@
     }
     return { ore, dentro, fuori: ore - dentro, riscaldare: risc, raffreddare: raff, umidificare: umid, deumidificare: deum };
   }
+
+  // l'anno tipo ha 8.760 ore, non quelle di un anno medio: le sue ore all'anno sono proprio quelle contate
+  const oreAnnoDi = (s) => (s.annoTipo ? s.n : ANNO);
 
   const API = { ANNO, PASSO_T, PASSO_X, statistiche, classiT, classiX, matriceTX, zona };
   radice.EUGENIO_ARIA_ORE = API;
@@ -289,7 +292,8 @@
 
   // nomi automatici: un nome scritto dalla pagina (es. «Estate, ultimi 5 anni») segue i cambi del gruppo; uno scritto
   // dall'utente resta com'è
-  function nomeAuto(d) {
+  // Con l'anno tipo le ore del gruppo sono quelle dell'anno tipo; gli anni scelti restano per le condizioni di progetto
+  function nomeAuto(d, tipo = !!(S && S.annoTipo())) {
     const da = GO.leggiData(d.da), a = GO.leggiData(d.a);
     let per = { "601|930": "Estate", "1101|331": "Inverno", "101|1231": "Tutto l'anno" }[`${da}|${a}`];
     if (!per) {
@@ -298,14 +302,15 @@
     }
     const tutte = (+d.oraDa === +d.oraA) || (+d.oraDa === 0 && +d.oraA === 24), fer = d.giorni === "feriali";
     const ore = tutte ? (fer ? "feriali" : "") : (+d.oraDa === 8 && +d.oraA === 18 && fer) ? "ore d'ufficio" : `ore ${d.oraDa}–${d.oraA}${fer ? " feriali" : ""}`;
-    return [per, testoAnni(d.anni).replace("tutta la serie", "tutta la serie caricata"), ore].filter(Boolean).join(", ");
+    const anni = testoAnni(d.anni).replace("tutta la serie", "tutta la serie caricata");
+    return [per, tipo ? `anno tipo (progetto: ${anni})` : anni, ore].filter(Boolean).join(", ");
   }
   function nomiAutomatici(gr) {
     let rinomina = false;
     const campi = G.elemento.querySelectorAll(".aria-gruppo");
     gr.forEach((g, i) => {
       const nuovo = nomeAuto(g);
-      const auto = st.nomi.has(g.id) ? g.nome === st.nomi.get(g.id) : g.nome === nuovo || INIZIALI.some((x) => x.nome === g.nome);
+      const auto = st.nomi.has(g.id) ? g.nome === st.nomi.get(g.id) : g.nome === nomeAuto(g, true) || g.nome === nomeAuto(g, false) || INIZIALI.some((x) => x.nome === g.nome);
       if (auto && g.nome !== nuovo && campi[i]) {
         const inp = campi[i].querySelector(".aria-gruppo-nome");
         inp.value = nuovo; inp.dispatchEvent(new Event("input"));
@@ -449,7 +454,7 @@
       let c = cache.stat.get(f);
       if (!c) {
         const i0 = GO.inizioAnni(s, g.anni);
-        c = { i0, stat: statistiche(s.t, s.ur, s.p, g.indici, i0, s.n), classiT: classiT(s.t, s.ur, s.p, g.indici), classiX: classiX(s.t, s.ur, s.p, g.indici), zone: new Map() };
+        c = { i0, stat: statistiche(s.t, s.ur, s.p, g.indici, i0, s.n, oreAnnoDi(s)), classiT: classiT(s.t, s.ur, s.p, g.indici), classiX: classiX(s.t, s.ur, s.p, g.indici), zone: new Map() };
         cache.stat.set(f, c);
       }
       let pr = cache.prog.get(`${f}|${lk}`);
@@ -651,8 +656,8 @@
   // «anno» = tutta la serie caricata, altrimenti il gruppo; con reale = true le ore vengono dagli anni reali
   function oreDi(chi, reale) {
     const r = st.ris, s = reale ? r.reale : r.serie, g = r.gruppi.find((x) => x.id === chi);
-    if (!g) return { s, indici: null, anni: s.n / ANNO, nome: s.annoTipo ? "tutto l'anno tipo" : "tutte le ore della serie", filtro: "01/01–31/12, ore 0–24, tutti i giorni" };
-    return { s, indici: s === r.serie ? g.indici : GO.filtra(s, g.def), anni: (s.n - GO.inizioAnni(s, g.def.anni)) / ANNO, nome: g.nome, filtro: descriviGruppo(g) };
+    if (!g) return { s, indici: null, anni: s.n / oreAnnoDi(s), nome: s.annoTipo ? "tutto l'anno tipo" : "tutte le ore della serie", filtro: "01/01–31/12, ore 0–24, tutti i giorni" };
+    return { s, indici: s === r.serie ? g.indici : GO.filtra(s, g.def), anni: (s.n - GO.inizioAnni(s, g.def.anni)) / oreAnnoDi(s), nome: g.nome, filtro: descriviGruppo(g) };
   }
   const testoMedia = (o) => (o.s.annoTipo ? "anno tipo" : `media di ${fmt(o.anni, Math.abs(o.anni - Math.round(o.anni)) < 0.05 ? 0 : 1)} anni`);
   function sceltaOre(id, etichetta, dove, suCambio) {
