@@ -268,6 +268,20 @@ def _salti(s: dict) -> list[dict]:
         x = np.sort(x[np.isfinite(x)])
         return None if len(x) < 120 else [quantile(x, q) for q in (0.1, 0.5, 0.9)]
 
+    H = [ora_locale(s["inizio"] + i * ORA) for i in range(n)]
+
+    def mediane(a, b):
+        x = [[] for _ in range(24)]
+        for i in range(inizi[a], inizi[b]):
+            if np.isfinite(v[i]):
+                x[H[i]].append(v[i])
+        return [quantile(np.sort(o), 0.5) if o else 0 for o in x]
+
+    def stessa_forma(d, f):
+        """Un cambio di unità non tocca la forma della giornata: anche le singole ore cambiano di quel rapporto."""
+        e = sorted(abs(math.log(b / a / f)) for a, b in zip(mediane(max(0, d - 14), d), mediane(d, min(nd, d + 14))) if a > 0 and b > 0)
+        return len(e) < 6 or quantile(np.array(e), 0.5) < 0.2
+
     def prova(d):
         if d < 7 or nd - d < 7:
             return None
@@ -280,7 +294,7 @@ def _salti(s: dict) -> list[dict]:
         for f, tol in ((4, 0.12), (0.25, 0.12), (1000, 0.25), (0.001, 0.25)):
             e = [abs(x - math.log(f)) for x in r]
             if max(e) < tol:
-                return f, sum(e)
+                return (f, sum(e)) if stessa_forma(d, f) else None
         return None
     out, d = [], 7
     while d <= nd - 7:

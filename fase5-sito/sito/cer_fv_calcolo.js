@@ -187,9 +187,13 @@
     const istante = (d) => Date.UTC(d.a, d.mese - 1, d.g, d.h, d.min);
     let formato;
     const colValori = testa.map((_, i) => i).filter((i) => i !== iId && i !== iData && i !== iOra && (testa[i] !== "" || corpo.some((r) => r[i])));
+    let numeroFile = numero;
     if (!decimalePunto) {
       const unaColonna = iId >= 0 && iData >= 0 && iVal >= 0;
-      const p = puntoDecimale(corpo.flatMap((r) => (unaColonna ? [r[iVal]] : colValori.map((i) => r[i]))));
+      const celle = corpo.flatMap((r) => (unaColonna ? [r[iVal]] : colValori.map((i) => r[i])));
+      const N = radice.EUGENIO_NUMERI || (typeof require === "function" ? require("./numeri.js") : null);
+      const misto = !!N && N.mescolati(celle), p = misto ? false : puntoDecimale(celle);
+      if (misto) { numeroFile = N.daMescolato; avvisi.push(`${nome ? `${nome}: ` : ""}${N.AVVISO_MESCOLATI}`); }
       decimalePunto = p === true;
       if (p === null) avvisi.push(`${nome ? `${nome}: ` : ""}i numeri come «1.234» sono letti come 1234; se sono decimali usa la virgola.`);
     }
@@ -203,7 +207,7 @@
         if (!d) continue;
         if (prec && prec.id === r[iId]) passo(prec.t, istante(d));
         prec = { id: r[iId], t: istante(d) };
-        aggiungi(String(r[iId]), d, numero(r[iVal], decimalePunto));
+        aggiungi(String(r[iId]), d, numeroFile(r[iVal], decimalePunto));
       }
     } else if (giornaliero) {
       formato = "giorno";
@@ -214,7 +218,7 @@
         if (!d) continue;
         colValori.forEach((i, k) => {
           const min = k * min1;
-          aggiungi(unico || String(r[iId]), { a: d.a, mese: d.mese, g: d.g, h: Math.floor(min / 60), min: min % 60 }, numero(r[i], decimalePunto));
+          aggiungi(unico || String(r[iId]), { a: d.a, mese: d.mese, g: d.g, h: Math.floor(min / 60), min: min % 60 }, numeroFile(r[i], decimalePunto));
         });
       }
     } else if (iData >= 0 || testa.length >= 2) {
@@ -230,7 +234,7 @@
         if (!d) continue;
         if (prec !== null) passo(prec, istante(d));
         prec = istante(d);
-        for (const i of ids) aggiungi(unico || String(tab[0][i]).trim(), d, numero(r[i], decimalePunto));
+        for (const i of ids) aggiungi(unico || String(tab[0][i]).trim(), d, numeroFile(r[i], decimalePunto));
       }
     } else throw new Error("formato delle curve non riconosciuto: servono le colonne id, data_ora e kwh (o una colonna per edificio)");
     if (!letti.size) throw new Error("nessun valore letto: controlla le colonne della data e dei consumi");

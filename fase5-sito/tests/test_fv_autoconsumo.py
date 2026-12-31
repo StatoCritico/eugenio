@@ -294,3 +294,29 @@ def test_pagina_e_riservatezza():
     piatto = lambda v: [y for x in v for y in piatto(x)] if isinstance(v, list) else [v]      # noqa: E731
     for i in ("prezzo_f1", "prezzo_f2", "prezzo_f3", "prezzo_zonale", "prezzi_zonali_mf", "pun", "pun_mf", "prezzo_mercato_f1", "consumo_annuo"):
         assert all(x is None for x in piatto(k[i]["predefinito"])), i
+
+
+def test_punto_e_virgola_decimali_nello_stesso_file(tmp_path):
+    """(31/12/2026) Mesi vecchi con il punto e mesi nuovi con la virgola: gli uni o gli altri diventavano mille volte più grandi, senza avviso."""
+    def file(scrivi):
+        r, d = [f"Giorno;{ORA96}"], dt.date(2025, 1, 1)
+        while d.year == 2025:
+            r.append(f"{d:%d/%m/%Y};" + ";".join(scrivi(d, 10 + (d.day * 97 + i * 13) % 9000 / 1000) for i in range(96)))
+            d += dt.timedelta(days=1)
+        return "\n".join(r)
+    giusto = lambda d, x: f"{x:.3f}".rstrip("0").rstrip(".").replace(".", ",")
+    misto = lambda d, x: giusto(d, x) if d.month >= 9 else giusto(d, x).replace(",", ".")
+    fissi = lambda d, x: f"{x:.3f}" if d.month < 9 else f"{x:.3f}".replace(".", ",")              # sempre tre decimali: nessuna cella è certa da sola
+    out = []
+    for k, f in enumerate((giusto, misto, fissi)):
+        (tmp_path / f"{k}.csv").write_text(file(f), encoding="utf-8")
+        out.append(leggi(tmp_path / f"{k}.csv"))
+    assert 300_000 < out[0]["kwh"] < 700_000 and not any("mescola" in a for a in out[0]["avvisi"])
+    for x in out[1:]:
+        assert abs(x["kwh"] - out[0]["kwh"]) < 1e-3 and any("mescola" in a for a in x["avvisi"])
+
+
+def test_migliaia_col_punto_non_sono_un_file_mescolato():
+    casi = [["1.234", "999,5"] * 30, ["1.234,5", "12,5", "1.200"], ["1.234", "0,5"], ["1.234.567", "12,5", "17.91"], ["17.91", "16.1"], ["17,91", "0,5"], ["Lodi", "", "12"]]
+    assert node(f"const N = require(S + 'numeri.js'); fuori({json.dumps(casi)}.map((c) => N.mescolati(c)));") == [False] * len(casi)
+    assert node("const N = require(S + 'numeri.js'); fuori([N.mescolati(['17.91', '17,4']), N.daMescolato('17.415'), N.daMescolato('\"17,415\"'), N.daMescolato('x')]);") == [True, 17.415, 17.415, None]

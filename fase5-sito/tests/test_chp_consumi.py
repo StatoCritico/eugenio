@@ -271,3 +271,15 @@ def test_leggi_curve_formati_di_prima():
     a, b = node("[curve(ing.a), curve(ing.b)]", dict(a="\n".join(righe), b=(SITO / "esempi" / "cer_fv_curve_esempio.csv").read_text(encoding="utf-8")))
     assert a["formato"] == "largo" and len(a["serie"]) == 24 and a["serie"]["7"][0] == 7
     assert b["formato"] == "largo" and list(b["serie"]) == ["S01", "S02", "S03", "S04", "S05"] and b["avvisi"] == [] and b["serie"]["S01"][0] == 10.42
+
+
+def test_segno_decimale_mescolato():
+    """(31/12/2026) metà file col punto e metà con la virgola: tutti e due decimali, con un avviso; vale anche per le curve della CER."""
+    r = lungo(2025, 60, "17.5", "data_ora;kWh").split("\n")
+    k = len(r) // 2
+    t = "\n".join(r[:k] + [x.replace("17.5", "17,415") for x in r[k:]])
+    x = elettrico(t)
+    assert x["ore"][0] == 17.5 and x["ore"][8000] == 17.415 and any("mescola" in a for a in x["avvisi"])
+    c = node("curve(ing.t)", dict(t=t))
+    v = [y for y in list(c["serie"].values())[0] if y]
+    assert {17.5, 17.415} <= set(v) and max(v) <= 35 and any("mescola" in a for a in c["avvisi"])

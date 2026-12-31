@@ -35,13 +35,14 @@ def _valide(V, indici):
     return sel[np.isfinite(V["x"][sel])]
 
 
-def statistiche(t, ur, p, indici, i0=0, n=None) -> dict:
+def statistiche(t, ur, p, indici, i0=0, n=None, ore_anno=ANNO) -> dict:
+    """ore_anno: 8.760 per l'anno tipo."""
     t, ur, V = _vettori32(t, ur, p)
     n = len(t) if n is None else n
     sel = _valide(V, indici)
     k = len(sel)
     periodo = max(0, n - i0)
-    anni = periodo / ANNO
+    anni = periodo / ore_anno
     nan = math.nan
 
     def q(v, f):

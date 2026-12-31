@@ -58,6 +58,9 @@
   }
   // il segno decimale si decide sull'intero file: «0.125» non è 125 e «1.234» resta ambiguo solo se nient'altro lo chiarisce
   function lettoreNumeri(celle, decimalePunto, avvisi) {
+    celle = [...celle];
+    const N = radice.EUGENIO_NUMERI || (typeof require === "function" ? require("./numeri.js") : null);
+    if (!decimalePunto && N && N.mescolati(celle)) { avvisi.push(N.AVVISO_MESCOLATI); return N.daMescolato; }
     let virgola = false, punto = false, dubbi = 0;
     if (!decimalePunto) for (const t of celle) {
       if (!t) continue;

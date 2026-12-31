@@ -114,6 +114,9 @@ class Serie:
     def vuota(cls) -> "Serie":
         return cls(np.zeros(0, np.int64), np.zeros(0), np.zeros(0), np.zeros(0, np.uint8))
 
+    def __getitem__(self, m) -> "Serie":
+        return Serie(self.ora[m], self.t[m], self.ur[m], self.fonte[m])
+
     def da(self, h: int) -> "Serie":
         m = self.ora >= h
         return Serie(self.ora[m], self.t[m], self.ur[m], self.fonte[m])
@@ -418,13 +421,23 @@ def in_corso(cartella: Path) -> bool:
         return False
 
 
+def buchi(p: Path, i: dict, giorni: int) -> np.ndarray:
+    """Ore mancanti in mezzo al file negli ultimi `giorni` giorni (una notte saltata). Il file si legge solo se i metadati dicono
+    che le righe sono meno delle ore."""
+    if i["ultima"] is None or i["righe"] >= i["ultima"] - i["prima"] + 1:
+        return np.zeros(0, np.int64)
+    da = max(i["prima"], i["ultima"] - giorni * 24)
+    return np.setdiff1d(np.arange(da, i["ultima"] + 1, dtype=np.int64), leggi(p, da).ora)
+
+
 def aggiorna(cartella: Path, orario: Path | None = None, usa_s3: bool = True, giorni_max: int = 45,
-             per_gruppo: int = 800, fs=None, comuni: list[str] | None = None) -> dict:
-    """Aggiunge le ore nuove ai file esistenti (mai le vecchie): prima dalla serie oraria ICON del server (`orario`,
+             per_gruppo: int = 800, fs=None, comuni: list[str] | None = None, giorni_buchi: int = 90) -> dict:
+    """Aggiunge ai file esistenti le ore nuove e quelle mancanti degli ultimi `giorni_buchi` giorni (0 = niente buchi; quelle già
+    scritte non cambiano): prima dalla serie oraria ICON del server (`orario`,
     fonte 3; c'è per i comuni aggiornati ogni giorno dal worker), poi, per chi resta indietro, da ERA5/ERA5-Land su S3
     (fonte 1, ~5 giorni di ritardo, al più gli ultimi `giorni_max` giorni). Un comune alla volta, scrittura atomica."""
     cartella = Path(cartella)
-    esito = {"comuni": 0, "icon": 0, "s3": 0, "saltato": None}
+    esito = {"comuni": 0, "icon": 0, "s3": 0, "buchi": 0, "saltato": None}
     if not cartella.is_dir():
         esito["saltato"] = "cartella assente"
         return esito
@@ -435,7 +448,7 @@ def aggiorna(cartella: Path, orario: Path | None = None, usa_s3: bool = True, gi
     if comuni is not None:
         file = {k: v for k, v in file.items() if k in set(comuni)}
     esito["comuni"] = len(file)
-    ultima, quota, nuove = {}, {}, {}
+    ultima, quota, nuove, vuote = {}, {}, {}, {}
     for istat, p in file.items():
         try:
             i = info(p)
@@ -444,11 +457,29 @@ def aggiorna(cartella: Path, orario: Path | None = None, usa_s3: bool = True, gi
             continue
         if i["ultima"] is not None:
             ultima[istat], quota[istat] = i["ultima"], i["quota_m"]
+            if giorni_buchi:
+                try:
+                    b = buchi(p, i, giorni_buchi)
+                except Exception as e:
+                    log.warning("psicro: %s illeggibile (%s)", p, e)
+                    continue
+                if len(b):
+                    vuote[istat] = b
+
+    def riempi(istat, s):
+        """le ore di s che mancano nel file; il resto si scarta"""
+        s = s[np.isin(s.ora, vuote[istat])] if len(s) else s
+        if len(s):
+            nuove.setdefault(istat, []).append(s)
+            vuote[istat] = np.setdiff1d(vuote[istat], s.ora)
+            esito["buchi"] += len(s)
     if orario is not None and Path(orario).is_dir():
+        for istat in list(vuote):
+            riempi(istat, da_orario(Path(orario) / f"{istat}.parquet", FONTE_ICON, int(vuote[istat][0])))
         for istat, h in ultima.items():
             s = da_orario(Path(orario) / f"{istat}.parquet", FONTE_ICON, h + 1)
             if len(s):
-                nuove[istat] = [s]
+                nuove.setdefault(istat, []).append(s)
                 ultima[istat] = int(s.ora[-1])
                 esito["icon"] += 1
     if usa_s3 and ultima and (cartella / "celle.parquet").exists():
@@ -471,10 +502,21 @@ def aggiorna(cartella: Path, orario: Path | None = None, usa_s3: bool = True, gi
                     if len(s):
                         nuove.setdefault(r.istat, []).append(s)
                         esito["s3"] += 1
+        vuote = {k: v[v <= fine] for k, v in vuote.items()}
+        vuote = {k: v for k, v in vuote.items() if len(v)}
+        if vuote:
+            c = pd.read_parquet(cartella / "celle.parquet")
+            c = c[c.istat.isin(list(vuote))].sort_values(["lat", "lon"]).reset_index(drop=True)
+            for k in range(0, len(c), per_gruppo):
+                gr = c.iloc[k:k + per_gruppo].reset_index(drop=True)
+                h0, h1 = min(int(vuote[x][0]) for x in gr.istat), max(int(vuote[x][-1]) for x in gr.istat) + 1
+                t, td = t_td(fs, gr, h0, h1)
+                for j, istat in enumerate(gr.istat):
+                    riempi(istat, unisci(Serie(np.arange(h0, h1, dtype=np.int64), *da_t_td(t[j], td[j]), FONTE_ERA5)))
     for istat, parti in nuove.items():
         p = file[istat]
         scrivi(p, unisci(leggi(p), *parti), istat, quota.get(istat))
-    log.info("psicro: aggiornati %d comuni (ICON %d, S3 %d) su %d", len(nuove), esito["icon"], esito["s3"], len(file))
+    log.info("psicro: aggiornati %d comuni (ICON %d, S3 %d, ore mancanti riempite %d) su %d", len(nuove), esito["icon"], esito["s3"], esito["buchi"], len(file))
     esito["aggiornati"] = len(nuove)
     return esito
 

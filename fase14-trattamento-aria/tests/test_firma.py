@@ -303,6 +303,20 @@ def test_inizio_del_riscaldamento_non_e_un_salto_di_unita():
     assert voce(F.coerenza(s, t), "unita")["esito"] == "ok"
 
 
+def _due_forme():
+    """Ospedale a Natale: si spengono i carichi del giorno e quelli della notte in proporzioni diverse; i quantili scendono tutti a un quarto."""
+    H = np.array([F.ora_locale(DA + i * ORA) for i in range(N)])
+    v = np.where(H < 8, 20.0, np.where(H < 16, 80.0, 40.0)) * (1 + np.random.default_rng(3).normal(0, 0.02, N))
+    dopo = np.where(H < 8, 20.0, np.where(H < 16, 10.0, 5.0)) * (1 + np.random.default_rng(4).normal(0, 0.02, N))       # stessi valori ÷ 4, in ore diverse
+    i0 = 24 * 500
+    return np.where(np.arange(N) >= i0, dopo, v)
+
+
+def test_quantili_a_un_quarto_con_ore_diverse_non_sono_un_salto_di_unita():
+    s, t = serie(_due_forme())
+    assert voce(F.coerenza(s, t), "unita")["esito"] == "ok"
+
+
 def _solare(v):
     """file scritto in ora solare tutto l'anno ma letto come ora civile"""
     out = []

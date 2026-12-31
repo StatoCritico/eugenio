@@ -24,6 +24,36 @@
   })();
   const formati = new Map();
 
+  // Segno decimale mescolato (31/12/2026): file messi insieme da mesi scritti in modi diversi, metà «17.91» e metà «17,415».
+  // Scegliere un segno solo renderebbe gli altri valori mille volte più grandi. celle = testi del file, tutti e non un campione.
+  // true = nessuna cella ha tutti e due i segni e ci sono decimali certi con il punto e con la virgola, oppure molti valori
+  // col punto (o con la virgola) che come migliaia sarebbero di tutt'altra grandezza: allora ogni segno è un decimale.
+  function mescolati(celle) {
+    const punti = [], virgole = [];
+    let certoP = false, certoV = false;
+    for (const c of celle) {
+      if (typeof c !== "string") continue;
+      const p = c.includes("."), v = c.includes(",");
+      if (!p && !v) continue;
+      if (p && v) return false;
+      const t = c.replace(/[\s\u00a0'"]/g, "").replace(",", ".");
+      if (!/^[-+]?\d*\.\d+$/.test(t)) { if (/^-?[1-9]\d{0,2}([.,]\d{3}){2,}$/.test(t)) return false; continue; }
+      const certo = !/^[-+]?[1-9]\d{0,2}\.\d{3}$/.test(t);
+      if (p) { punti.push(Math.abs(+t)); certoP = certoP || certo; } else { virgole.push(Math.abs(+t)); certoV = certoV || certo; }
+    }
+    if (!punti.length || !virgole.length) return false;
+    if (certoP && certoV) return true;
+    if (Math.min(punti.length, virgole.length) < 20) return false;
+    const med = (x) => x.sort((a, b) => a - b)[x.length >> 1], r = med(punti) / med(virgole);
+    return r > 0.1 && r < 10;
+  }
+  // un numero di un file mescolato: il solo segno presente è quello decimale; testo non numerico → null
+  function daMescolato(x) {
+    const t = String(x === null || x === undefined ? "" : x).replace(/[\s\u00a0'"]/g, "").replace(",", ".");
+    return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t) ? Number(t) : null;
+  }
+  const AVVISO_MESCOLATI = "Il file mescola la virgola e il punto come segno decimale: li ho letti tutti e due come decimali. Controlla il totale.";
+
   function raggruppa(testo) {
     return String(testo).replace(/^(\D*)(\d+)/, (_, segno, intera) => segno + intera.replace(/\B(?=(\d{3})+$)/g, "."));
   }
@@ -43,7 +73,7 @@
     return SEMPRE ? t : raggruppa(t);
   }
 
-  const N = { formato, raggruppa, sempre: SEMPRE };
+  const N = { formato, raggruppa, mescolati, daMescolato, AVVISO_MESCOLATI, sempre: SEMPRE };
   radice.EUGENIO_NUMERI = N;
   if (typeof module === "object" && module.exports) module.exports = N;
 })(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : this);
