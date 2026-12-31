@@ -14,6 +14,13 @@
 //  - colori dal tema (variabili CSS, ridisegno all'evento eugenio:aspetto); immagini PNG e SVG con i colori di stampa
 //    (fondo bianco, colori del foglio Excel) e la fascia con la legenda degli strati visibili (nome, colore, nota), titolo,
 //    fonti e «Fonte: EuGEnio – eugenio.statocritico.it»; il riquadro ↗ ha sotto il diagramma la stessa legenda della pagina.
+//  - «Adatta ai punti»: la vista si stringe (o si allarga) sui punti, le spezzate, le zone e le nuvole visibili, con passi
+//    delle curve e delle tacche adatti; «Vista intera» torna alle scale del foglio. Uno strato con { adatta: false } non conta;
+//  - linee di densità ρ [kg/m³] e scala Δh/Δx [kJ/g] con il fattore termico R, spente in partenza. Geometria del foglio
+//    Excel: nello psicrometrico il goniometro centrato sul bordo alto (raggio 7 = R, raggio 9 = Δh/Δx), nel Mollier la scala
+//    sui bordi con il polo sull'asse x = 0 a metà altezza. La direzione polo → tacca è quella della trasformazione;
+//  - campoQuota(box, opz): altitudine e pressione modificabili, per le pagine che non hanno già questi campi.
+// Tutto vale in pagina, nel riquadro ↗, in PNG e SVG, nelle due viste.
 // API: EUGENIO_DIAGRAMMA_ARIA.crea(box, opz) → diagramma; vedi API_MODULI_ARIA e il README della fase 5.
 (function () {
   const P = window.EUGENIO_PSICRO;
@@ -23,8 +30,8 @@
   const HVALS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120];
   // colori del foglio Excel (stampa e tema chiaro) e varianti più chiare per il tema scuro
   const EXCEL = { estate: "#0070C0", inverno: "#C00000", entalpia: "#2E75B6", volume: "#548235", ur: "#7F7F7F", isoterme: "#C9C9C9",
-    isoterme5: "#7F7F7F", griglia: "#BFBFBF", grigliaMinore: "#E7E6E6", inchiostro: "#000000" };
-  const SCURO = { estate: "#4DA3FF", inverno: "#FF6B6B", entalpia: "#6EA8DE", volume: "#8CC46A" };
+    isoterme5: "#7F7F7F", densita: "#7030A0", griglia: "#BFBFBF", grigliaMinore: "#E7E6E6", inchiostro: "#000000" };
+  const SCURO = { estate: "#4DA3FF", inverno: "#FF6B6B", entalpia: "#6EA8DE", volume: "#8CC46A", densita: "#C08CF0" };
   const COLORI = { estate: EXCEL.estate, inverno: EXCEL.inverno };
   const fmt = (n, d = 0) => (Number.isFinite(n) ? EUGENIO_NUMERI.formato(n, d) : "—");
   const meno = (s) => String(s).replace(/^-/, "−");
@@ -44,12 +51,12 @@
     return { stampa: false, scuro: d, fondo: null, inchiostro: css("--inchiostro") || "#eee", tenue: css("--tenue") || "#999",
       griglia: css("--linea") || "#444", grigliaMinore: css("--linea") || "#333", minoreAlfa: 0.45,
       ur: d ? (css("--tenue") || "#9a9a9a") : EXCEL.ur, isoterme: css("--linea") || EXCEL.isoterme, isoterme5: css("--tenue") || EXCEL.isoterme5,
-      entalpia: d ? SCURO.entalpia : EXCEL.entalpia, volume: d ? SCURO.volume : EXCEL.volume, contorno: css("--foglio") || "#111", font };
+      entalpia: d ? SCURO.entalpia : EXCEL.entalpia, volume: d ? SCURO.volume : EXCEL.volume, densita: d ? SCURO.densita : EXCEL.densita, contorno: css("--foglio") || "#111", font };
   }
   function tavolozzaStampa() {
     return { stampa: true, scuro: false, fondo: "#ffffff", inchiostro: "#000000", tenue: "#404040", griglia: EXCEL.griglia,
       grigliaMinore: EXCEL.grigliaMinore, minoreAlfa: 1, ur: EXCEL.ur, isoterme: EXCEL.isoterme, isoterme5: EXCEL.isoterme5,
-      entalpia: EXCEL.entalpia, volume: EXCEL.volume, contorno: "#ffffff", font: "Helvetica, Arial, sans-serif" };
+      entalpia: EXCEL.entalpia, volume: EXCEL.volume, densita: EXCEL.densita, contorno: "#ffffff", font: "Helvetica, Arial, sans-serif" };
   }
   // colore di uno strato: "estate", "inverno", "var(--serie-2)", "#hex", "rgb(…)"
   function risolvi(c, tav) {
@@ -79,7 +86,162 @@
   // ------------------------------------------------------------------ curve di base (in coordinate del diagramma)
   // psicrometrico: u = T, v = x [g/kg]; Mollier: u = x [g/kg], v = Y
   const copieCurve = new Map();
-  function curve(p, modo) {
+  const INTERA = { psicrometrico: { u0: SCALA.tMin, u1: SCALA.tMax, v0: 0, v1: SCALA.xMax }, mollier: { u0: 0, u1: SCALA.xMax, v0: SCALA.yMin, v1: SCALA.yMax } };
+  // il primo passo dell'elenco che dà al più «max» intervalli
+  const scegliPasso = (ampiezza, max, elenco) => elenco.find((q) => ampiezza / q <= max) || elenco[elenco.length - 1];
+  const multipli = (a, b, q) => { const out = []; for (let i = Math.ceil(a / q - 1e-9); i <= Math.floor(b / q + 1e-9); i++) out.push(+(i * q).toFixed(6)); return out; };
+  // T alla saturazione dove f(T) (decrescente o crescente in T) vale «valore»
+  function tSaturazione(f, valore, crescente) {
+    let lo = -90, hi = 95;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if ((f(m) > valore) === crescente) hi = m; else lo = m; }
+    return (lo + hi) / 2;
+  }
+  // campo di T e di x [g/kg] coperto da una vista
+  function campoVista(modo, V) {
+    if (modo === "psicrometrico") return { t0: V.u0, t1: V.u1, x0: V.v0, x1: V.v1 };
+    const k = (x) => 1 + KM * x / 1000;
+    return { t0: V.v0 < 0 ? V.v0 / k(V.u0) : V.v0 / k(V.u1), t1: V.v1 > 0 ? V.v1 / k(V.u0) : V.v1 / k(V.u1), x0: V.u0, x1: V.u1 };
+  }
+  // linee T(x) da x0 alla saturazione (al più x1): entalpia, volume specifico e densità in una vista qualunque
+  function lineaDaX(modo, C, tDiX, tSat, p) {
+    const psi = modo === "psicrometrico", xf = Math.min(C.x1, 1000 * P.xSat(tSat, p)), pts = [];
+    if (!(xf > C.x0)) return null;
+    for (let i = 0; i <= 60; i++) { const x = C.x0 + (xf - C.x0) * i / 60, t = tDiX(x); pts.push(psi ? [t, x] : [x, t * (1 + KM * x / 1000)]); }
+    return psi ? pts.reverse() : pts;                 // psicrometrico: prima il capo sulla saturazione, dove va la scritta
+  }
+  const rhoDi = (t, x, p) => (1 + x) / P.volume(t, x, p);
+  function curveDensita(p, modo, V) {
+    const C = campoVista(modo, V || INTERA[modo]), out = [];
+    const lo = rhoDi(C.t1, C.x1 / 1000, p), hi = rhoDi(C.t0, C.x0 / 1000, p), q = scegliPasso(hi - lo, 18, [0.002, 0.005, 0.01, 0.02, 0.05]);
+    for (const r of multipli(lo, hi, q)) {
+      const ts = tSaturazione((t) => rhoDi(t, P.xSat(t, p), p), r, false);
+      const pts = lineaDaX(modo, C, (x) => p / 1000 * (1 + x / 1000) / (P.RA * r * (1 + 1.607858 * x / 1000)) - 273.15, ts, p);
+      if (pts) out.push({ valore: r, pts, nome: `ρ ${fmt(r, q < 0.01 ? 3 : 2)}` });
+    }
+    return out;
+  }
+  // stesse famiglie di curve, con i passi adatti a una vista stretta o larga
+  function curveVista(p, modo, V) {
+    const psi = modo === "psicrometrico", C = campoVista(modo, V), pk = p / 1000, out = { ur: [], h: [], v: [], iso: [], iso5: [] };
+    const uv = (t, x) => (psi ? [t, x] : [x, t * (1 + KM * x / 1000)]);
+    for (const phi of PHIS) {
+      const x1 = C.x1 / 1000, tf = Math.min(C.t1, P.tRugiadaPw(p * x1 / (P.EPS + x1) / phi)), pts = [];
+      if (!(tf > C.t0)) continue;
+      for (let i = 0; i <= 160; i++) { const t = C.t0 + (tf - C.t0) * i / 160; pts.push(uv(t, 1000 * P.xDaUR(t, phi * 100, p))); }
+      out.ur.push({ phi, pts, nome: `${Math.round(phi * 100)} %` });
+    }
+    const h0 = P.entalpia(C.t0, C.x0 / 1000), h1 = P.entalpia(C.t1, C.x1 / 1000);
+    for (const hv of multipli(h0, h1, scegliPasso(h1 - h0, 14, [1, 2, 5, 10, 20]))) {
+      const pts = lineaDaX(modo, C, (x) => P.tDaHX(hv, x / 1000), P.tSatDaH(hv, p), p);
+      if (pts) out.h.push({ valore: hv, pts, nome: `h ${meno(hv)}` });
+    }
+    const v0 = P.volume(C.t0, C.x0 / 1000, p), v1 = P.volume(C.t1, C.x1 / 1000, p), qv = scegliPasso(v1 - v0, 11, [0.005, 0.01, 0.02, 0.05]);
+    for (const vv of multipli(v0, v1, qv)) {
+      const pts = lineaDaX(modo, C, (x) => vv * pk / (P.RA * (1 + 1.607858 * x / 1000)) - 273.15, tSaturazione((t) => P.volume(t, P.xSat(t, p), p), vv, true), p);
+      if (pts) out.v.push({ valore: vv, pts, nome: `v ${fmt(vv, qv < 0.01 ? 3 : 2)}` });
+    }
+    if (!psi) {
+      const q = scegliPasso(C.t1 - C.t0, 13, [1, 2, 5, 10]);
+      for (const t of multipli(C.t0, C.t1, q >= 5 ? 1 : 0.5)) {
+        const xe = Math.min(C.x1, 1000 * P.xSat(t, p));
+        if (!(xe > C.x0)) continue;
+        const pts = []; for (let i = 0; i <= 20; i++) pts.push(uv(t, C.x0 + (xe - C.x0) * i / 20));
+        (Math.abs(t / q - Math.round(t / q)) < 1e-6 ? out.iso5 : out.iso).push({ valore: t, pts, nome: `${meno(fmt(t, 0))} °C` });
+      }
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ scala Δh/Δx e fattore termico R (geometria del foglio)
+  const TACCHE = { R: [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0, -0.2, -0.5, -1, -2, -5],
+    psi: [100, 20, 10, 7, 5, 4, 3.6, 3.2, 3, 2.8, 2.5, 2.2, 2, 1.8, 1.4, 1, 0.4, 0, -1, -2, -5, -10],
+    mollier: [-20, -5, -2, 0, 1, 1.5, 2, 2.2, 2.5, 2.8, 3, 3.5, 4, 5, 7, 10, 20] };        // q in kJ/g (= 1000 kJ/kg)
+  const urDaQ = (q) => 1 - P.R0 / 1000 / q;                                                // R ≈ 1 − 2501/(Δh/Δx)
+  function geometriaScala(modo, V) {
+    V = V || INTERA[modo];
+    if (modo === "psicrometrico") {
+      const a = (V.u1 - V.u0) / 60, b = (V.v1 - V.v0) / 30, C = [V.u0 + (V.u1 - V.u0) / 6, V.v1];
+      // direzione (dT [K], dx [g/kg]) → punto a «raggio» dal centro, sempre dalla parte sotto il bordo
+      const punto = (dt, dx, raggio) => {
+        if (dx > 0 || (dx === 0 && dt > 0)) { dt = -dt; dx = -dx; }
+        const n = Math.hypot(dt / a, dx / b) || 1;
+        return [C[0] + raggio * dt / n, C[1] + raggio * dx / n];
+      };
+      const daR = (R) => (R === 0 ? [0, -1] : [1, P.CPA * (1 / R - 1) / P.R0 * 1000]), daQ = (q) => [1, P.CPA / (q - P.R0 / 1000)];
+      return { centro: C, a, b, punto, R: TACCHE.R.map((R) => ({ valore: R, uv: punto(...daR(R), 7) })), q: TACCHE.psi.map((q) => ({ valore: q, uv: punto(...daQ(q), 9) })) };
+    }
+    const C = [V.u0, (V.v0 + V.v1) / 2], L = V.u1 - V.u0;
+    const bordo = (s) => {                                   // s = ΔY/Δx [°C per g/kg]; ±Infinity = verticale
+      const y = C[1] + s * L;
+      if (y >= V.v0 && y <= V.v1) return { uv: [V.u1, y], lato: "destra" };
+      const lim = s > 0 ? V.v1 : V.v0;
+      return { uv: [fin(s) ? C[0] + (lim - C[1]) / s : C[0], lim], lato: s > 0 ? "alto" : "basso" };
+    };
+    return { centro: C, bordo, q: TACCHE.mollier.map((q) => ({ valore: q, ...bordo((q * 1000 - P.R0) / (P.CPA * 1000)) })) };
+  }
+  const fin = Number.isFinite;
+  // valori della retta di uno strato: { q kJ/g, R }
+  function valoriRetta(s) {
+    const d = s.direzione;
+    if (!d) return null;
+    return { q: Math.abs(d.dx) < 1e-9 ? Infinity : d.dh / d.dx / 1000, R: d.cp * d.dt / (d.cp * d.dt + P.R0 * d.dx) };
+  }
+  const testoQ = (q) => (fin(q) ? meno(fmt(q, Math.abs(q) < 10 && Math.abs(q * 10 - Math.round(q * 10)) > 1e-6 ? 2 : Number.isInteger(q) ? 0 : 1)) : "∞");
+  function disegnaScala(ctx, g, tav, vis, scrivi, lim) {
+    const S = geometriaScala(g.modo, g.vista), psi = g.modo === "psicrometrico", f = `10px ${tav.font}`, X = (q) => g.X(q[0]), Y = (q) => g.Y(q[1]);
+    const segno = (a, b) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+    const c = [X(S.centro), Y(S.centro)], rette = vis.filter((s) => s.tipo === "retta" && s.direzione);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(g.L, g.T, g.pw, g.ph); ctx.clip();
+    ctx.strokeStyle = tav.inchiostro; ctx.lineWidth = 1;
+    if (psi) {
+      for (const raggio of [7, 9]) {
+        ctx.beginPath();
+        for (let i = 0; i <= 36; i++) { const w = Math.PI * (1 + i / 36), q = [S.centro[0] + raggio * S.a * Math.cos(w), S.centro[1] + raggio * S.b * Math.sin(w)]; if (i) ctx.lineTo(X(q), Y(q)); else ctx.moveTo(X(q), Y(q)); }
+        ctx.stroke();
+      }
+    }
+    // rette ambiente visibili: raggio del goniometro o semiretta dal polo, nel loro colore
+    for (const s of rette) {
+      const v = valoriRetta(s), d = s.direzione;
+      const q = psi ? S.punto(d.dt, d.dx * 1000, 9) : S.bordo(fin(v.q) ? (v.q * 1000 - P.R0) / (P.CPA * 1000) : Infinity).uv;
+      ctx.strokeStyle = risolvi(s.opz.colore || s.colore, tav); ctx.lineWidth = 1.6; ctx.setLineDash(psi ? [] : [2, 4]);
+      segno(c, [X(q), Y(q)]); ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = tav.inchiostro; ctx.lineWidth = 1.2;
+    const scritte = [];
+    const tacca = (q, dentro, testo, colore, versoCentro) => {
+      const x = X(q), y = Y(q), n = Math.hypot(c[0] - x, c[1] - y) || 1, ux = (c[0] - x) / n, uy = (c[1] - y) / n;
+      segno([x, y], [x + ux * dentro, y + uy * dentro]);
+      const k = versoCentro ? dentro + 9 : -9;
+      scritte.push([testo, x + ux * k, y + uy * k, colore]);
+    };
+    if (psi) {
+      S.R.forEach((o) => tacca(o.uv, 5, meno(fmt(o.valore, Number.isInteger(o.valore) ? 0 : 1)), tav.inchiostro, true));
+      S.q.forEach((o) => tacca(o.uv, 5, testoQ(o.valore), tav.entalpia, false));
+    } else S.q.forEach((o) => {
+      const R = o.valore === 0 ? NaN : urDaQ(o.valore);
+      tacca(o.uv, 9, `${testoQ(o.valore)}${o.lato === "destra" ? ` (R ${Math.abs(R) < 0.005 ? "0" : meno(fmt(R, 2))})` : ""}`, tav.entalpia, true);
+    });
+    // centro ⊗ (polo)
+    ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(c[0], c[1], 5, 0, Math.PI * 2); ctx.fillStyle = tav.contorno; ctx.fill(); ctx.stroke();
+    segno([c[0] - 3, c[1] - 3], [c[0] + 3, c[1] + 3]); segno([c[0] - 3, c[1] + 3], [c[0] + 3, c[1] - 3]);
+    ctx.restore();
+    scrivi.occupa([c[0] - 6, c[1] - 6, c[0] + 6, c[1] + 6]);
+    const sotto = { font: f, limiti: lim, sfondo: tav.fondo || tav.contorno };
+    if (psi) {
+      const y9 = g.Y(S.centro[1] - 9 * S.b);
+      scrivi("fuori Δh/Δx [kJ/g], dentro R", c[0], y9 + 17, { ...sotto, align: "center", base: "top", colore: tav.inchiostro, forza: true });
+    } else scrivi("polo Δh/Δx [kJ/g]", c[0] + 9, c[1] + 11, { ...sotto, align: "left", base: "middle", colore: tav.entalpia, forza: true });
+    for (const [t, x, y, colore] of scritte) scrivi(t, x, y, { ...sotto, align: !psi && t.includes("R") ? "right" : "center", base: "middle", colore });
+  }
+
+  function curve(p, modo, vista) {
+    if (vista) {
+      const kv = `${modo}|${Math.round(p)}|${vista.u0}|${vista.u1}|${vista.v0}|${vista.v1}`;
+      if (!copieCurve.has(kv)) { if (copieCurve.size > 24) copieCurve.clear(); copieCurve.set(kv, curveVista(p, modo, vista)); }
+      return copieCurve.get(kv);
+    }
     const k = `${modo}|${Math.round(p)}`;
     if (copieCurve.has(k)) return copieCurve.get(k);
     const pk = p / 1000, X30 = 0.030;
@@ -205,11 +367,10 @@
   }
 
   // ------------------------------------------------------------------ disegno (canvas o SVG)
-  function geometria(W, H, modo) {
+  function geometria(W, H, modo, vista) {
     const psi = modo === "psicrometrico";
     const L = psi ? 44 : 50, R = psi ? 50 : 16, T = 12, B = 42;
-    const g = { W, H, L, R, T, B, pw: Math.max(40, W - L - R), ph: Math.max(40, H - T - B), modo,
-      u0: psi ? SCALA.tMin : 0, u1: psi ? SCALA.tMax : SCALA.xMax, v0: psi ? 0 : SCALA.yMin, v1: psi ? SCALA.xMax : SCALA.yMax };
+    const g = { W, H, L, R, T, B, pw: Math.max(40, W - L - R), ph: Math.max(40, H - T - B), modo, vista: vista || null, ...(vista || INTERA[modo]) };
     g.X = (u) => g.L + (u - g.u0) / (g.u1 - g.u0) * g.pw;
     g.Y = (v) => g.T + (g.v1 - v) / (g.v1 - g.v0) * g.ph;
     // stato (t, x kg/kg) → coordinate del diagramma
@@ -267,8 +428,13 @@
   }
 
   // disegna tutto: base (griglia, curve, assi) e strati. nuvole: funzione (strato, g) → canvas già colorato
-  function disegna(ctx, W, H, { modo, p, tav, strati, nuvola, didascalia, evidenzia }) {
-    const g = geometria(W, H, modo), psi = modo === "psicrometrico", C = curve(p, modo);
+  function disegna(ctx, W, H, { modo, p, tav, strati, nuvola, didascalia, evidenzia, vista, densita, scala }) {
+    const g = geometria(W, H, modo, vista), psi = modo === "psicrometrico", C = curve(p, modo, vista);
+    // passi di tacche e griglia: quelli del foglio nella vista intera
+    const [t0, t1, x0, x1] = psi ? [g.u0, g.u1, g.v0, g.v1] : [g.v0, g.v1, g.u0, g.u1];
+    const pt = vista ? scegliPasso(t1 - t0, 13, [1, 2, 5, 10]) : 5, px = vista ? scegliPasso(x1 - x0, 15, [0.5, 1, 2, 5]) : 2;
+    const taccheT = multipli(t0, t1, pt), taccheX = multipli(x0, x1, px);
+    const minori = (a, b, q, maggiore) => multipli(a, b, q).filter((v) => Math.abs(v / maggiore - Math.round(v / maggiore)) > 1e-6);
     const f12 = `12px ${tav.font}`, f10 = `10.5px ${tav.font}`, f12b = `bold 12px ${tav.font}`;
     if (tav.fondo) { ctx.fillStyle = tav.fondo; ctx.fillRect(0, 0, W, H); }
     const scrivi = etichettatore(ctx);
@@ -279,12 +445,12 @@
     const linea = (u0, v0, u1, v1) => { ctx.beginPath(); ctx.moveTo(g.X(u0), g.Y(v0)); ctx.lineTo(g.X(u1), g.Y(v1)); ctx.stroke(); };
     ctx.lineWidth = 0.5; ctx.strokeStyle = tav.grigliaMinore; ctx.globalAlpha = tav.minoreAlfa;
     if (psi) {
-      for (let t = -10; t <= 50; t++) if (t % 5) linea(t, 0, t, 30);
-      for (let x = 1; x < 30; x += 2) linea(-10, x, 50, x);
+      for (const t of minori(t0, t1, pt >= 5 ? 1 : pt / 2, pt)) linea(t, x0, t, x1);
+      for (const x of minori(x0, x1, px / 2, px)) linea(t0, x, t1, x);
     }
     ctx.globalAlpha = 1; ctx.lineWidth = 0.75; ctx.strokeStyle = tav.griglia;
-    if (psi) { for (let t = -10; t <= 50; t += 5) linea(t, 0, t, 30); for (let x = 0; x <= 30; x += 2) linea(-10, x, 50, x); }
-    else for (let x = 0; x <= 30; x += 2) linea(x, -10, x, 50);
+    if (psi) { for (const t of taccheT) linea(t, x0, t, x1); for (const x of taccheX) linea(t0, x, t1, x); }
+    else for (const x of taccheX) linea(x, t0, x, t1);
     // ---- curve
     if (!psi) {
       ctx.strokeStyle = tav.isoterme; ctx.lineWidth = 0.5;
@@ -296,6 +462,9 @@
     C.h.forEach((s) => { polilinea(ctx, g, s.pts); ctx.stroke(); });
     ctx.strokeStyle = tav.volume; ctx.lineWidth = 0.7; ctx.setLineDash([5, 3]);
     C.v.forEach((s) => { polilinea(ctx, g, s.pts); ctx.stroke(); });
+    const RHO = densita ? curveDensita(p, modo, vista) : [];
+    ctx.strokeStyle = tav.densita; ctx.lineWidth = 0.9; ctx.setLineDash([1.5, 3]);
+    RHO.forEach((s) => { polilinea(ctx, g, s.pts); ctx.stroke(); });
     ctx.setLineDash([]);
     C.ur.forEach((s) => {
       ctx.strokeStyle = s.phi === 1 ? tav.inchiostro : tav.ur; ctx.lineWidth = s.phi === 1 ? 2.25 : 0.8;
@@ -360,6 +529,7 @@
       const [dx, dy, al, ba] = scostamento(scelta, d);
       scrivi(e.q.etichetta, x + dx, y + dy, { ...opz, align: al, base: ba, forza: true });
     }
+    if (scala) disegnaScala(ctx, g, tav, vis, scrivi, lim);
     // ---- assi, tacche, titoli
     ctx.strokeStyle = tav.inchiostro; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.rect(g.L, g.T, g.pw, g.ph); ctx.stroke();
@@ -367,11 +537,11 @@
     const tacca = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
     ctx.strokeStyle = tav.tenue;
     if (psi) {
-      for (let t = -10; t <= 50; t += 5) { const x = g.X(t); tacca(x, g.T + g.ph, x, g.T + g.ph + 4); scrivi(meno(t), x, g.T + g.ph + 6, { align: "center", base: "top", colore: tav.tenue, font: f12, forza: true }); }
-      for (let x = 0; x <= 30; x += 2) { const y = g.Y(x); tacca(g.L + g.pw, y, g.L + g.pw + 4, y); scrivi(String(x), g.L + g.pw + 7, y, { align: "left", base: "middle", colore: tav.tenue, font: f12, forza: true }); }
+      for (const t of taccheT) { const x = g.X(t); tacca(x, g.T + g.ph, x, g.T + g.ph + 4); scrivi(meno(t), x, g.T + g.ph + 6, { align: "center", base: "top", colore: tav.tenue, font: f12, forza: true }); }
+      for (const x of taccheX) { const y = g.Y(x); tacca(g.L + g.pw, y, g.L + g.pw + 4, y); scrivi(fmt(x, px < 1 ? 1 : 0), g.L + g.pw + 7, y, { align: "left", base: "middle", colore: tav.tenue, font: f12, forza: true }); }
     } else {
-      for (let x = 0; x <= 30; x += 2) { const px = g.X(x); tacca(px, g.T + g.ph, px, g.T + g.ph + 4); scrivi(String(x), px, g.T + g.ph + 6, { align: "center", base: "top", colore: tav.tenue, font: f12, forza: true }); }
-      for (let y = -10; y <= 50; y += 5) { const py = g.Y(y); tacca(g.L - 4, py, g.L, py); scrivi(meno(y), g.L - 7, py, { align: "right", base: "middle", colore: tav.tenue, font: f12, forza: true }); }
+      for (const x of taccheX) { const gx = g.X(x); tacca(gx, g.T + g.ph, gx, g.T + g.ph + 4); scrivi(fmt(x, px < 1 ? 1 : 0), gx, g.T + g.ph + 6, { align: "center", base: "top", colore: tav.tenue, font: f12, forza: true }); }
+      for (const y of taccheT) { const py = g.Y(y); tacca(g.L - 4, py, g.L, py); scrivi(meno(y), g.L - 7, py, { align: "right", base: "middle", colore: tav.tenue, font: f12, forza: true }); }
     }
     ctx.fillStyle = tav.inchiostro; ctx.font = f12;
     ctx.textAlign = "center"; ctx.textBaseline = "bottom";
@@ -416,17 +586,22 @@
       else scrivi(s.nome, g.X(q[0]) + 3, g.Y(q[1]) + 2, { ...lbl, align: "left", base: "top", colore: tav.entalpia });
     });
     C.v.forEach((s) => {
-      const q = psi ? s.pts[1] : s.pts[Math.floor(s.pts.length / 2)]; if (!q || fuori(...q)) return;
+      const dentro = vista ? s.pts.filter((q) => !fuori(...q)) : s.pts, q = psi ? dentro[1] : dentro[Math.floor(dentro.length / 2)]; if (!q || fuori(...q)) return;
       scrivi(s.nome, g.X(q[0]) + 3, g.Y(q[1]), { ...lbl, align: "left", base: "middle", colore: tav.volume });
+    });
+    // densità: verso il capo asciutto, lontano dalle scritte del volume specifico
+    RHO.forEach((s) => {
+      const dentro = s.pts.filter((q) => !fuori(...q)), q = dentro[Math.floor(dentro.length * (psi ? 0.8 : 0.2))]; if (!q) return;
+      scrivi(s.nome, g.X(q[0]) + 3, g.Y(q[1]) - 6, { ...lbl, align: "left", base: "middle", colore: tav.densita });
     });
     if (!psi) C.iso5.forEach((s) => {
       const q = s.pts[1]; if (fuori(...q)) return;
-      const dx = s.valore <= 30 ? 4 : -4;
+      const dx = vista || s.valore <= 30 ? 4 : -4;
       scrivi(s.nome, g.X(q[0]) + dx, g.Y(q[1]), { ...lbl, align: dx > 0 ? "left" : "right", base: "middle", colore: tav.isoterme5 });
     });
     if (didascalia) {
-      if (psi) scrivi(didascalia, g.L + 6, g.T + 6, { font: f10, align: "left", base: "top", colore: tav.tenue, forza: true });
-      else scrivi(didascalia, g.L + g.pw - 6, g.T + g.ph - 6, { font: f10, align: "right", base: "bottom", colore: tav.tenue, forza: true });
+      if (psi) scrivi(didascalia, g.L + 6, scala ? g.Y(g.v1 - 12.5 * (g.v1 - g.v0) / 30) : g.T + 6, { font: f10, align: "left", base: "top", colore: tav.tenue, forza: true });
+      else scrivi(didascalia, g.L + g.pw - (scala ? 92 : 6), g.T + g.ph - (scala ? 20 : 6), { font: f10, align: "right", base: "bottom", colore: tav.tenue, forza: true });
     }
     return g;
   }
@@ -509,8 +684,11 @@
     // (20/11/2026) collegamento a questa simulazione: ?diagramma=mollier nell'indirizzo (solo il primo diagramma della pagina)
     const linkModo = numero === 1 && typeof location !== "undefined" ? new URLSearchParams(location.search).get("diagramma") : null;
     if (linkModo === "mollier" || linkModo === "psicrometrico") opz = { ...opz, modo: linkModo };
+    const parLink = numero === 1 && typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+    const acceso = (k) => (parLink.has(k) ? parLink.get(k) === "1" : !!opz[k]);
     const st = { modo: opz.modo === "mollier" ? "mollier" : "psicrometrico", p: opz.pressione || 101325, strati: new Map(), ordine: 0,
-      titolo: opz.titolo || "Diagramma dell'aria umida", attesa: 0, g: null, ascolta: { modo: [] }, evidenzia: null };
+      titolo: opz.titolo || "Diagramma dell'aria umida", attesa: 0, g: null, ascolta: { modo: [], vista: [] }, evidenzia: null,
+      adatta: acceso("adatta"), densita: acceso("densita"), scala: acceso("scala"), vista: null };
     box.classList.add("aria-diagramma");
     box.innerHTML = "";
     // comandi: Psicrometrico / Mollier
@@ -524,6 +702,8 @@
       pulsanti[k] = b; gruppo.appendChild(b);
     });
     comandi.appendChild(gruppo);
+    stiliComponente();
+    const strumenti = h("div", "aria-diagramma-strumenti");
     const area = h("div", "aria-diagramma-area");
     const canvas = h("canvas", "aria-diagramma-canvas");
     canvas.setAttribute("role", "img");
@@ -540,7 +720,65 @@
       b.addEventListener("click", () => scaricaFile(f, b));
       scarica.appendChild(b);
     });
-    box.append(comandi, area, legenda, chiave, scarica, msg);
+    box.append(comandi, strumenti, area, legenda, chiave, scarica, msg);
+    // «Adatta ai punti», linee di densità e scala Δh/Δx: gli stessi comandi in pagina e nel riquadro ↗
+    function comandiVista(dest, nelRiquadro) {
+      dest.innerHTML = "";
+      const b = h("button", "bottone secondario piccolo", st.adatta ? "Vista intera" : "Adatta ai punti"); b.type = "button"; b.dataset.vista = "adatta";
+      b.title = st.adatta ? "Torna alle scale intere del foglio (T −10…50 °C, x 0…30 g/kg)" : "Stringi o allarga le scale sui punti, le linee e le nuvole visibili";
+      b.addEventListener("click", () => imposta("adatta", !st.adatta, nelRiquadro));
+      dest.appendChild(b);
+      [["densita", "Linee di densità", "Densità dell'aria umida ρ [kg/m³]"],
+        ["scala", "Scala Δh/Δx e fattore termico", "Per leggere la pendenza di una trasformazione: Δh/Δx in kJ/g e fattore termico R = calore sensibile / calore totale"]].forEach(([k, t, tit]) => {
+        const l = h("label", "casella"), c = document.createElement("input"); c.type = "checkbox"; c.checked = st[k]; c.dataset.vista = k; l.title = tit;
+        c.addEventListener("change", () => imposta(k, c.checked, nelRiquadro));
+        l.append(c, ` ${t}`); dest.appendChild(l);
+      });
+    }
+    function imposta(k, v, nelRiquadro) {
+      if (st[k] === !!v) return;
+      st[k] = !!v;
+      comandiVista(strumenti, false); disegnaOra(); aggiornaPulsanti(); registraRiquadro();
+      const f = nelRiquadro ? document.querySelector(`dialog [data-vista="${k}"]`) : strumenti.querySelector(`[data-vista="${k}"]`);
+      if (f) f.focus({ preventScroll: true });
+      if (window.EUGENIO_COLLEGAMENTO && window.EUGENIO_COLLEGAMENTO.aggiorna) window.EUGENIO_COLLEGAMENTO.aggiorna();
+      st.ascolta.vista.forEach((q) => q({ adatta: st.adatta, densita: st.densita, scala: st.scala }));
+    }
+    // limiti di uno strato nelle coordinate della vista [u0, u1, v0, v1]; le nuvole si scorrono una volta per versione
+    function limiti(s) {
+      const uv = st.modo === "psicrometrico" ? (t, x) => [t, x * 1000] : (t, x) => [x * 1000, t * (1 + KM * x)];
+      const L = [Infinity, -Infinity, Infinity, -Infinity];
+      const metti = (t, x) => { if (t === t && x === x) { const [u, v] = uv(t, x); if (u < L[0]) L[0] = u; if (u > L[1]) L[1] = u; if (v < L[2]) L[2] = v; if (v > L[3]) L[3] = v; } };
+      if (s.tipo === "punto") metti(s.punto.t, s.punto.x);
+      else if (s.tipo === "spezzata") s.punti.forEach((q) => metti(q.t, q.x));
+      else if (s.tipo === "zona") s.poligono.forEach((q) => metti(q.t, q.x));
+      else if (s.tipo === "nuvola") {
+        const k = `${st.modo}|${s.versione}`;
+        if (s.limiti && s.limiti.k === k) return s.limiti.L;
+        const { t, x, indici } = s.dati, n = indici ? indici.length : t.length;
+        for (let i = 0; i < n; i++) { const j = indici ? indici[i] : i; metti(t[j], x[j]); }
+        s.limiti = { k, L };
+      }
+      return L;
+    }
+    function vistaAdatta() {
+      const L = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const s of st.strati.values()) {
+        if (!s.visibile || s.tipo === "retta" || s.opz.adatta === false) continue;
+        const q = limiti(s);
+        L[0] = Math.min(L[0], q[0]); L[1] = Math.max(L[1], q[1]); L[2] = Math.min(L[2], q[2]); L[3] = Math.max(L[3], q[3]);
+      }
+      if (!L.every(fin)) return null;
+      const psi = st.modo === "psicrometrico";
+      // margine dell'8 %, ampiezza minima 10 °C e 5 g/kg, bordi su valori tondi; x mai sotto 0
+      const allarga = (a, b, min, passo, sotto, sopra) => {
+        const m = Math.max((b - a) * 0.08, (min - (b - a)) / 2);
+        return [Math.max(sotto, Math.floor((a - m) / passo) * passo), Math.min(sopra, Math.ceil((b + m) / passo) * passo)];
+      };
+      const [t0, t1] = allarga(psi ? L[0] : L[2], psi ? L[1] : L[3], 10, 1, -60, 90), [x0, x1] = allarga(psi ? L[2] : L[0], psi ? L[3] : L[1], 5, 0.5, 0, 100);
+      return psi ? { u0: t0, u1: t1, v0: x0, v1: x1 } : { u0: x0, u1: x1, v0: t0, v1: t1 };
+    }
+    const vistaOra = () => { st.vista = st.adatta ? vistaAdatta() : null; return st.vista; };
     const sugg = h("div", "grafico-suggerimento aria-suggerimento"); sugg.setAttribute("aria-hidden", "true");
     document.body.appendChild(sugg);
 
@@ -550,6 +788,19 @@
       chiave.textContent = st.modo === "psicrometrico"
         ? "Curva nera spessa: saturazione (UR 100 %); grigie: umidità relativa 10…90 %; blu: entalpia costante h [kJ/kg]; verdi tratteggiate: volume specifico v [m³/kg]."
         : "Rette grigie quasi orizzontali: isoterme ogni 1 °C (etichette ogni 5 °C); curva nera: saturazione; grigie: UR 10…90 %; blu: entalpia h [kJ/kg]; verdi tratteggiate: volume specifico v [m³/kg]. Y = (h − 2501·x)/1,006.";
+      const extra = righeVista();
+      if (extra.length) chiave.textContent += ` ${extra.join(" ")}`;
+    }
+    // spiegazione delle aggiunte accese: sotto il diagramma e nella fascia delle immagini
+    function righeVista() {
+      const out = [];
+      if (st.densita) out.push("Viola punteggiate: densità dell'aria umida ρ [kg/m³].");
+      if (st.scala) {
+        const v = [...st.strati.values()].filter((s) => s.tipo === "retta" && s.visibile && s.direzione)
+          .map((s) => { const q = valoriRetta(s); return `${s.opz.etichetta || s.nome} ${fin(q.q) ? meno(fmt(q.q, 2)) : "∞"} kJ/g, R ${meno(fmt(q.R, 2))}`; });
+        out.push(`Scala Δh/Δx [kJ/g di vapore; 1 kJ/g = 1.000 kJ/kg] e fattore termico R = sensibile/totale: una trasformazione è parallela alla linea dal ${st.modo === "mollier" ? "polo" : "centro"} ⊗ alla sua tacca${v.length ? ` (${v.join("; ")})` : ""}.`);
+      }
+      return out;
     }
 
     // ---- misure e ridisegno
@@ -561,7 +812,7 @@
     }
     function nuvolaPagina(s, g) {
       const scala = window.devicePixelRatio || 1;
-      const k = `${g.modo}|${Math.round(g.pw * scala)}x${Math.round(g.ph * scala)}|${s.versione}`;
+      const k = `${g.modo}|${Math.round(g.pw * scala)}x${Math.round(g.ph * scala)}|${s.versione}|${g.u0},${g.u1},${g.v0},${g.v1}`;
       if (!s.copia || s.copia.k !== k) s.copia = { k, acc: conta(s, g, scala), col: null };
       const tav = tavolozzaPagina(), colore = risolvi(s.opz.colore || s.colore, tav);
       const alfa = s.opz.alpha || alfaAuto(s.copia.acc.n) / Math.sqrt(s.copia.acc.nucleo);
@@ -583,7 +834,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       st.g = disegna(ctx, W, H, { modo: st.modo, p: st.p, tav: tavolozzaPagina(), strati: [...st.strati.values()], nuvola: nuvolaPagina,
-        didascalia: didascalia(), evidenzia: st.evidenzia });
+        didascalia: didascalia(), evidenzia: st.evidenzia, vista: vistaOra(), densita: st.densita, scala: st.scala });
       st.W = W; st.H = H;
     }
     const didascalia = () => `p = ${fmt(st.p)} Pa`;
@@ -595,6 +846,7 @@
         ordine: prima ? prima.ordine : ++st.ordine, versione: (prima ? prima.versione : 0) + 1, opz: {}, ...dati };
       st.strati.set(nome, s);
       legendaOra();
+      if (tipo === "retta" && st.scala) aggiornaPulsanti();
       ridisegna();
       return api;
     }
@@ -640,7 +892,7 @@
         if (s.opz.legenda === false) return;
         const l = h("label", "casella aria-voce-legenda");
         const c = document.createElement("input"); c.type = "checkbox"; c.checked = s.visibile;
-        c.addEventListener("change", () => { s.visibile = c.checked; ridisegna(); });
+        c.addEventListener("change", () => { s.visibile = c.checked; aggiornaPulsanti(); ridisegna(); });
         const camp = h("span", `aria-segno aria-segno-${s.tipo}`); camp.setAttribute("aria-hidden", "true");
         camp.style.setProperty("--colore-strato", s.opz.colore && s.opz.colore.startsWith("var(") ? s.opz.colore : risolvi(s.opz.colore || s.colore, tav));
         l.append(c, camp, ` ${s.opz.etichetta || s.nome}`);
@@ -763,7 +1015,8 @@
     function svgDi(W, H, { stampa = true, fascia = null } = {}) {
       const tav = stampa ? tavolozzaStampa() : tavolozzaPagina();
       const c = new ContestoSvg(W, H);
-      const g = disegna(c, W, H, { modo: st.modo, p: st.p, tav, strati: [...st.strati.values()], nuvola: nuvolaFissa(Math.min(2, (window.devicePixelRatio || 1) * 1.5), tav), didascalia: didascalia() });
+      const g = disegna(c, W, H, { modo: st.modo, p: st.p, tav, strati: [...st.strati.values()], nuvola: nuvolaFissa(Math.min(2, (window.devicePixelRatio || 1) * 1.5), tav), didascalia: didascalia(),
+        vista: vistaOra(), densita: st.densita, scala: st.scala });
       let corpo = c.testo(), Ht = H;
       if (fascia) {
         const righe = fascia, rh = 17, leg = legendaFascia(W, tav), hl = leg.length ? leg.length * rh + 6 : 0, alt = 14 + hl + righe.length * rh + 6;
@@ -782,6 +1035,7 @@
       const fonti = typeof opz.fonti === "function" ? opz.fonti() : (opz.fonti || []);
       fonti.filter(Boolean).forEach((t) => r.push({ t }));
       r.push({ t: `${st.modo === "psicrometrico" ? "Diagramma psicrometrico" : "Diagramma di Mollier"}, pressione ${fmt(st.p)} Pa. Proprietà dell'aria umida ASHRAE 2017 (Hyland–Wexler).` });
+      righeVista().forEach((t) => r.push({ t }));
       r.push({ t: `Fonte: EuGEnio – eugenio.statocritico.it (CC BY 4.0) · vista del ${new Date().toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}` });
       // a capo con una stima della larghezza (Helvetica 12,5 px ≈ 6,4 px a carattere)
       const max = Math.max(40, Math.floor((larghezza - 24) / 6.4)), out = [];
@@ -801,7 +1055,7 @@
         const alt = 14 + hl + righe.length * rh + 6;
         const c = document.createElement("canvas"); c.width = W * scala; c.height = (H + alt) * scala;
         const ctx = c.getContext("2d"); ctx.setTransform(scala, 0, 0, scala, 0, 0);
-        disegna(ctx, W, H, { modo: st.modo, p: st.p, tav, strati: [...st.strati.values()], nuvola: nuvolaFissa(scala, tav), didascalia: didascalia() });
+        disegna(ctx, W, H, { modo: st.modo, p: st.p, tav, strati: [...st.strati.values()], nuvola: nuvolaFissa(scala, tav), didascalia: didascalia(), vista: vistaOra(), densita: st.densita, scala: st.scala });
         ctx.fillStyle = "#fff"; ctx.fillRect(0, H, W, alt); ctx.fillStyle = "#000"; ctx.fillRect(0, H, W, 1);
         disegnaLegenda(ctx, leg, H + 14, rh);
         ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
@@ -842,6 +1096,7 @@
         if (!m.riquadro) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "aria-segnaposto"); dest.appendChild(s); return; }
         const W = Math.max(320, m.larghezza), H = Math.max(240, m.altezza);
         const r = svgDi(W, H, { stampa: false });
+        const str = h("div", "aria-diagramma-strumenti"); comandiVista(str, true); dest.appendChild(str);
         dest.insertAdjacentHTML("beforeend", r.testo.replace(/ width="\d+" height="\d+"/, ""));
         const svg = dest.querySelector("svg");
         svg.addEventListener("pointermove", (e) => {
@@ -850,6 +1105,7 @@
           mostraSugg(contenuto(q.x, q.y, r.g, null), e.clientX, e.clientY);
         });
         svg.addEventListener("pointerleave", () => mostraSugg(null));
+        righeVista().forEach((t) => dest.appendChild(h("p", "aiuto aria-legenda-curve", t)));
         const l = legenda.cloneNode(true);
         l.querySelectorAll("input").forEach((i) => { i.disabled = true; });
         dest.appendChild(l);
@@ -867,6 +1123,12 @@
         return api;
       },
       pressione(p) { if (p === undefined) return st.p; if (Number.isFinite(p) && p > 30000) { st.p = p; ridisegna(); } return api; },
+      quota(z) { return api.pressione(P.pressione(z)); },
+      // vista stretta sui punti, linee di densità, scala Δh/Δx: senza argomento dicono se sono accese
+      adatta(v) { if (v === undefined) return st.adatta; imposta("adatta", v); return api; },
+      densita(v) { if (v === undefined) return st.densita; imposta("densita", v); return api; },
+      scala(v) { if (v === undefined) return st.scala; imposta("scala", v); return api; },
+      vista: () => { const g = st.g; return g ? { u0: g.u0, u1: g.u1, v0: g.v0, v1: g.v1, intera: !g.vista } : null; },
       titolo(t) { if (t === undefined) return st.titolo; st.titolo = t; aggiornaPulsanti(); registraRiquadro(); return api; },
       // nuvola: dati = { t: Float32Array, x: Float32Array (kg/kg), indici?: Uint32Array } oppure [{ t, x }]
       nuvola(nome, colore, dati, o = {}) {
@@ -883,7 +1145,11 @@
       spezzata(nome, punti, o = {}) { return aggiungi("spezzata", nome, { punti: punti.map(norm), colore: o.colore, opz: o }); },
       punto(nome, q, o = {}) { return aggiungi("punto", nome, { punto: norm(q), colore: o.colore, opz: o }); },
       zona(nome, def, o = {}) { return aggiungi("zona", nome, { poligono: poligonoZona(def), colore: o.colore, opz: o }); },
-      retta(nome, q, dir, o = {}) { return aggiungi("retta", nome, { punti: puntiRetta(q, dir, o), colore: o.colore, opz: o }); },
+      retta(nome, q, dir, o = {}) {
+        const punti = puntiRetta(q, dir, o), A = norm(q), B = dir.verso ? norm(dir.verso) : { t: A.t + (punti[80].t - punti[0].t) / 100, x: A.x + (punti[80].x - punti[0].x) / 100 };
+        const direzione = { dt: B.t - A.t, dx: B.x - A.x, dh: P.entalpia(B.t, B.x) - P.entalpia(A.t, A.x), cp: P.cpUmido(A.x) };
+        return aggiungi("retta", nome, { punti, direzione, colore: o.colore, opz: o });
+      },
       togli(nome) { if (st.strati.delete(nome)) { legendaOra(); ridisegna(); } return api; },
       svuota() { st.strati.clear(); legendaOra(); ridisegna(); return api; },
       mostra(nome, v) { const s = st.strati.get(nome); if (s) { s.visibile = v !== false; legendaOra(); ridisegna(); } return api; },
@@ -898,6 +1164,7 @@
       scarica: (formato) => scaricaFile(formato === "svg" ? "svg" : "png"),
       su(evento, f) { if (st.ascolta[evento] && typeof f === "function") st.ascolta[evento].push(f); return api; },
     };
+    comandiVista(strumenti, false);
     aggiornaPulsanti();
     registraRiquadro();
     if ("ResizeObserver" in window) {
@@ -909,10 +1176,71 @@
     document.addEventListener("eugenio:ridimensiona", ridisegna);
     disegnaOra();
     if (window.EUGENIO_COLLEGAMENTO && id === "diagramma-aria-1") {
-      window.EUGENIO_COLLEGAMENTO.registra({ chiavi: ["diagramma"], leggi: () => ({ diagramma: st.modo === "mollier" ? "mollier" : null }) });
+      window.EUGENIO_COLLEGAMENTO.registra({ chiavi: ["diagramma", "adatta", "densita", "scala"],
+        leggi: () => ({ diagramma: st.modo === "mollier" ? "mollier" : null, adatta: st.adatta ? "1" : null, densita: st.densita ? "1" : null, scala: st.scala ? "1" : null }) });
     }
     return api;
   }
 
-  window.EUGENIO_DIAGRAMMA_ARIA = { crea, curve, COLORI, EXCEL, SCALA, ContestoSvg };
+  // ------------------------------------------------------------------ altitudine e pressione modificabili
+  // campoQuota(box, { quotaSerie: () => m | null, pressioneSerie: () => Pa | null, predefinita: 0, su: ({ p, quota, manuale }) => …,
+  //   collegamento: false }): due campi (altitudine e pressione, vuoti = automatici) e una riga che dice da dove viene il valore.
+  // Vince la pressione scritta a mano, poi l'altitudine scritta a mano, poi la serie. La pagina usa .pressione() nei calcoli e
+  // in diagramma.pressione(p), chiama .aggiorna() quando cambia la serie. Con collegamento: true scrive e legge ?quota= e ?pressione=.
+  function campoQuota(box, o = {}) {
+    stiliComponente();
+    const link = o.collegamento ? new URLSearchParams(location.search) : new URLSearchParams();
+    const numeroDi = (v) => {
+      let t = String(v === null || v === undefined ? "" : v).trim().replace(/\s/g, "").replace("−", "-");
+      if (/^[-+]?\d{1,3}(\.\d{3})+(,\d*)?$/.test(t)) t = t.replace(/\./g, "");
+      t = t.replace(",", ".");
+      return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN;
+    };
+    const DEF = { quota: { min: -400, max: 4000 }, pressione: { min: 30000, max: 120000 } }, man = { quota: null, pressione: null }, inp = {};
+    const valido = (k, v) => fin(v) && v >= DEF[k].min && v <= DEF[k].max;
+    Object.keys(man).forEach((k) => { const v = numeroDi(link.get(k)); if (valido(k, v)) man[k] = v; });
+    const daSerie = (f) => { const v = typeof f === "function" ? f() : f; return fin(v) ? v : null; };
+    const quota = () => (man.quota !== null ? man.quota : daSerie(o.quotaSerie) !== null ? daSerie(o.quotaSerie) : o.predefinita || 0);
+    const pressione = () => (man.pressione !== null ? man.pressione : man.quota === null && daSerie(o.pressioneSerie) !== null ? daSerie(o.pressioneSerie) : P.pressione(quota()));
+    const campi = h("div", "aria-campi"), nota = h("p", "aiuto");
+    [["quota", "Altitudine [m]", "Vuoto = altitudine del comune"], ["pressione", "Pressione imposta [Pa]", "Vuoto = calcolata dall'altitudine"]].forEach(([k, t, tit]) => {
+      const l = h("label", "aria-campo aria-campo-quota"), i = document.createElement("input");
+      i.type = "text"; i.inputMode = "decimal"; i.autocomplete = "off"; i.dataset.quota = k; i.title = tit; i.value = man[k] === null ? "" : String(man[k]).replace(".", ",");
+      i.addEventListener("input", () => {
+        const vuoto = !i.value.trim(), v = numeroDi(i.value), ok = vuoto || valido(k, v);
+        i.setAttribute("aria-invalid", String(!ok));
+        if (!ok) { nota.textContent = `${k === "quota" ? "Altitudine" : "Pressione"} fuori dal campo ${fmt(DEF[k].min)}…${fmt(DEF[k].max)}: resta ${fmt(pressione())} Pa.`; return; }
+        man[k] = vuoto ? null : v; aggiorna(); avvisa();
+      });
+      l.append(h("span", null, t), i); campi.appendChild(l); inp[k] = i;
+    });
+    const rip = h("button", "bottone secondario piccolo", "Torna al comune"); rip.type = "button"; rip.addEventListener("click", () => { api.azzera(); avvisa(); });
+    campi.appendChild(rip); box.append(campi, nota);
+    const stato = () => ({ p: pressione(), quota: quota(), manuale: man.quota !== null || man.pressione !== null });
+    const avvisa = () => { if (typeof o.su === "function") o.su(stato()); };
+    function aggiorna() {
+      inp.quota.placeholder = fmt(quota()); inp.pressione.placeholder = fmt(pressione());
+      rip.hidden = !stato().manuale;
+      nota.textContent = `Pressione di calcolo ${fmt(pressione())} Pa: ${man.pressione !== null ? "scritta a mano" : man.quota !== null ? `dall'altitudine scritta a mano (${fmt(man.quota)} m)`
+        : daSerie(o.quotaSerie) !== null ? `dall'altitudine del comune (${fmt(quota())} m)` : `altitudine predefinita ${fmt(quota())} m`}.`;
+      return api;
+    }
+    const api = { elemento: box, pressione, quota, stato, aggiorna,
+      azzera() { for (const k of Object.keys(man)) { man[k] = null; inp[k].value = ""; inp[k].setAttribute("aria-invalid", "false"); } return aggiorna(); } };
+    if (o.collegamento && window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: ["quota", "pressione"], leggi: () => ({ quota: man.quota, pressione: man.pressione }) });
+    return aggiorna();
+  }
+  // stili delle parti nuove del componente (il resto è in stile.css), una volta per pagina
+  function stiliComponente() {
+    if (document.getElementById("aria-diagramma-stili")) return;
+    const s = h("style"); s.id = "aria-diagramma-stili";
+    s.textContent = `.aria-diagramma-strumenti { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem var(--s4); font-size: var(--c-s); }
+.aria-diagramma-strumenti .bottone { margin: 0; }
+.aria-diagramma-strumenti label.casella { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-weight: 500; }
+.riquadro-corpo .aria-diagramma-strumenti { margin-bottom: var(--s2); }
+.aria-campo-quota input[type="text"] { width: 7em; }`;
+    document.head.appendChild(s);
+  }
+
+  window.EUGENIO_DIAGRAMMA_ARIA = { crea, curve, curveDensita, geometriaScala, campoQuota, COLORI, EXCEL, SCALA, ContestoSvg };
 })();

@@ -1208,7 +1208,13 @@ Temperatura e umidità relativa **orarie dal 1940** per ogni comune (`servizio/p
   scrive (file `.scarica_in_corso` aggiornato da meno di 6 ore) aspetta. Riscrive solo i file con ore nuove (~0,1 s per
   comune: ~15–30 minuti per tutta Italia sul server ARM). A mano: `docker compose run --rm worker python -m servizio.worker psicro`.
 - **Variabili** (`.env`): `CARTELLA_PSICRO` (predefinita `/dati/psicro`), `PSICRO_ORA` (120), `PSICRO_S3` (true),
-  `PSICRO_GIORNI_MAX` (45).
+  `PSICRO_GIORNI_MAX` (45), `PSICRO_CORREZIONE` (true).
+- **Correzione alla lettura** (31/12/2026): nell'archivio le ore di fonte 1 (prima del 2015 e le ultime da S3) sono ERA5 grezzo, quelle di fonte 2
+  ERA5 corretto verso ICON, e nel 2015 la media faceva un salto. `servizio/psicro.correggi` somma alle ore di fonte 1 gli stessi scostamenti
+  (`parametri_correzione.parquet`, sorgente «era5», mese e ora UTC). Archivio invariato, nessun file da rifare; `PSICRO_CORREZIONE=false` la spegne.
+  Senza parametri per il comune le ore restano grezze e la risposta lo dice in `note`. Verifica del 31/12 su Milano, Rimini, Bolzano, Palermo e
+  Livigno: il salto 2010–14 → 2015–19 diventa quello di ERA5 omogenea (Milano estate da +2,25 a +1,19 °C; Livigno inverno da +2,78 a +1,37 °C). Limite:
+  scostamenti stimati dal 2022 in poi e, prima del 1950, su ERA5-Land invece che su ERA5 a 0,25°.
 - **Prove**: `tests/test_psicro.py` (archivio sintetico: forme, null e buchi, finestre 1/2/5/10/20/0, limiti, 503,
   ripiego ICON, quota dalle celle, copia in memoria; fase 3 con S3 finto: unione delle fonti, riprendibilità, notte).
 

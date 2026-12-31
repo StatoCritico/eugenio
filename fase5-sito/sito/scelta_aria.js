@@ -9,7 +9,14 @@
 //  - a ogni serie nuova (o tolta: serie null) l'evento «eugenio:aria-serie» su document e le funzioni passate a su();
 //  - modo di prova: ?prova=1 nell'indirizzo (o window.EUGENIO_ARIA_PROVA = true prima dello script, o { prova: true }):
 //    una serie oraria sintetica realistica (cicli annuale e giornaliero di T e UR, simile a Milano) generata nel browser,
-//    scritta chiaramente come «dati sintetici di prova», così le pagine funzionano anche senza server.
+//    scritta chiaramente come «dati sintetici di prova», così le pagine funzionano anche senza server;
+//  - anno tipo (30/12/2026), solo nelle pagine che lo sanno usare: crea({ annoTipo: true }) aggiunge la scelta «Anni reali /
+//    Anno tipo» (si parte sempre dagli anni reali). Con l'anno tipo serie() e detail.serie sono le sue 8.760 ore (con
+//    annoTipo: true), da usare SOLO per ore ed energia; serieReale() e detail.serieReale restano gli anni reali, da usare
+//    per le condizioni di progetto. Con gli anni reali le due serie sono la stessa. Senza annoTipo: true niente cambia.
+//  - altitudine a mano (31/12/2026): crea({ quota: true }) aggiunge «Altitudine e pressione» (campoQuota di diagramma_aria.js,
+//    da caricare prima). Cambia solo la pressione di calcolo (.p) delle due serie, non temperature e umidità; con un altro
+//    comune torna la sua. Nell'indirizzo: quota, pressione.
 (function () {
   const CHIAVE = "eugenio-aria-v1";
   const ANNI = [1, 2, 5, 10, 20, 0];
@@ -109,6 +116,36 @@
       note: ["Dati sintetici di prova: cicli annuale e giornaliero di T e UR simili a Milano, non sono misure."] }, { sintetica: true });
   }
 
+  // ------------------------------------------------------------------ anno tipo
+  // GET /api/anno-tipo/{istat}/ore: 8.760 ore in ora solare (UTC+1 fisso), T in °C e non in decimi. L'istante d'inizio con il
+  // suo «+01:00» diventa UTC, come le serie orarie: ore locali e ora legale le mette poi gruppi_ore.js
+  const SENZA_UR = "L'anno tipo sul server non ha ancora l'umidità dell'aria: arriverà con il prossimo aggiornamento.";
+  function normalizzaAnnoTipo(j, opz = {}) {
+    if (!Array.isArray(j.ur) || !Array.isArray(j.t) || j.ur.length !== j.t.length) { const e = new Error(SENZA_UR); e.senzaUR = true; throw e; }
+    const s = normalizza({ ...j, inizio: Date.parse(j.inizio), n: j.t.length, t: j.t.map((v) => (v === null ? null : v * 10)), pressione_pa: opz.p || j.pressione_pa,
+      note: [...(j.note || []), j.avviso].filter(Boolean) }, opz);
+    return { ...s, annoTipo: true, periodo: j.periodo || "" };
+  }
+  const copieTipo = new Map();
+  function annoTipo(istat, opz = {}) {
+    if (opz.prova || parametri.get("prova") === "1") {        // un anno sintetico, dal 01/01/2025 come quello del server
+      const s = serieProva(istat, 1, { comune: opz.comune, fine: Date.UTC(2026, 0, 1) });
+      return Promise.resolve({ ...s, annoTipo: true, periodo: "sintetico", note: ["Anno tipo sintetico di prova, non reale."] });
+    }
+    if (copieTipo.has(istat)) return copieTipo.get(istat);
+    const pr = (async () => {
+      let rr;
+      try { rr = await fetch(`/api/anno-tipo/${encodeURIComponent(istat)}/ore`); } catch (e) { throw new Error("Server non raggiungibile."); }
+      const j = await rr.json().catch(() => null);
+      if (rr.status === 429) throw new Error("Troppe richieste in poco tempo: riprova più tardi.");
+      if (!rr.ok || !j) throw new Error(j && typeof j.detail === "string" ? `${j.detail}.` : `Anno tipo non disponibile (errore ${rr.status}).`);
+      return normalizzaAnnoTipo(j, opz);
+    })();
+    copieTipo.set(istat, pr);
+    pr.catch(() => copieTipo.delete(istat));
+    return pr;
+  }
+
   // ------------------------------------------------------------------ il passo 1
   function crea(opz = {}) {
     const $ = (x) => (typeof x === "string" ? document.querySelector(x) : x);
@@ -119,7 +156,8 @@
     // (20/11/2026) collegamento a questa simulazione: ?anni= nell'indirizzo vale più di quello ricordato
     const anniLink = parametri.has("anni") ? Number(parametri.get("anni")) : NaN;
     const st = { regione: (E && E.regione) || "08", comuni: new Map(), percorsi: new Map(), istat: null, nome: ricordata.nome || "", prov: ricordata.prov || "",
-      anni: ANNI.includes(anniLink) ? anniLink : ANNI.includes(ricordata.anni) ? ricordata.anni : 10, serie: null, richiesta: 0, zona: null, svg: null };
+      anni: ANNI.includes(anniLink) ? anniLink : ANNI.includes(ricordata.anni) ? ricordata.anni : 10, serie: null, richiesta: 0, zona: null, svg: null,
+      reale: null, tipo: !!opz.annoTipo && parametri.get("clima") === "tipo" };       // serie = quella delle ore; reale = anni reali
     const copie = new Map();         // `${istat}|${anni}` → promessa della serie normalizzata
     const ascoltatori = [];
 
@@ -141,7 +179,50 @@
     // periodo, ore senza dati, quota: in vista sotto la riga della disponibilità
     const noteBox = h("ul", "aria-note-serie"); noteBox.setAttribute("aria-live", "polite"); noteBox.hidden = true;
     const msg = h("div", "messaggio"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
-    passo.append(lc, combo, cur, disp, noteBox, msg);
+    // anni reali o anno tipo per le ore e l'energia (solo dove la pagina lo sa usare)
+    const boxTipo = h("fieldset", "aria-livello-campi aria-anno-tipo"), radio = {};
+    boxTipo.appendChild(h("legend", null, "Ore ed energia calcolate su"));
+    for (const [k, nome] of [["reali", "Anni reali"], ["tipo", "Anno tipo"]]) {
+      const l = h("label", "casella aria-mostra"), i = document.createElement("input");
+      i.type = "radio"; i.name = "aria-clima"; i.value = k; i.id = `aria-clima-${k}`; i.checked = (k === "tipo") === st.tipo;
+      i.addEventListener("change", () => { if (i.checked) usaTipo(k === "tipo"); });
+      radio[k] = i; l.append(i, ` ${nome}`); boxTipo.appendChild(l);
+    }
+    const notaTipo = h("p", "aiuto aria-anno-tipo-nota", "L'anno tipo è un anno sintetico di 8.760 ore con le medie degli ultimi 10 anni: serve per le ore e l'energia di un anno normale. Le condizioni di progetto vengono sempre dagli anni reali.");
+    notaTipo.style.flexBasis = "100%"; notaTipo.style.margin = "0";
+    const statoTipo = h("div", "messaggio aria-anno-tipo-stato"); statoTipo.setAttribute("role", "status"); statoTipo.style.flexBasis = "100%";
+    boxTipo.append(notaTipo, statoTipo);
+    passo.append(lc, combo, cur, ...(opz.annoTipo ? [boxTipo] : []), disp, noteBox, msg);
+    // altitudine scritta a mano: la serie resta quella del comune, cambia la pressione di calcolo
+    const grezze = { ore: null, reale: null }, D = window.EUGENIO_DIAGRAMMA_ARIA;
+    let campoQ = null;
+    if (opz.quota && D && D.campoQuota) {
+      const det = h("details", "aria-quota-manuale"), box = h("div");
+      det.append(h("summary", null, "Altitudine e pressione"), h("p", "aiuto", "Serve se il luogo è più in alto o più in basso del punto del comune. Cambia solo la pressione dell'aria nei calcoli, non le temperature e le umidità della serie."), box);
+      passo.insertBefore(det, msg);
+      campoQ = D.campoQuota(box, { quotaSerie: () => (grezze.reale ? grezze.reale.quota_m : null), pressioneSerie: () => (grezze.reale ? grezze.reale.p : null), collegamento: true,
+        su: () => { if (grezze.reale) { imposta(); disponibilita(st.reale, st.anni); notaAnnoTipo(); annuncia(); } } });
+      det.open = campoQ.stato().manuale;
+    }
+    function imposta() {                          // serie grezze → serie con la pressione scelta (stessi vettori t e ur)
+      const q = campoQ && campoQ.stato(), con = (s) => (s && q && q.manuale ? { ...s, p: q.p, pressione_pa: q.p, quotaManuale: true } : s);
+      st.reale = con(grezze.reale); st.serie = grezze.ore === grezze.reale ? st.reale : con(grezze.ore);
+    }
+    function notaAnnoTipo() {
+      const ore = st.serie;
+      if (!ore || !ore.annoTipo) return;
+      disp.appendChild(document.createElement("br"));
+      disp.append(`Ore ed energia: anno tipo${ore.periodo && !ore.sintetica ? ` con le statistiche ${ore.periodo.replace("-", "–")}` : " sintetico di prova"}, ${fmt(ore.n)} ore${ore.sintetica ? "" : `. Fonte: ${ore.fonte}`}. Condizioni di progetto: anni reali.`);
+    }
+    function usaTipo(v) {
+      v = !!v && !!opz.annoTipo;
+      statoTipo.textContent = "";
+      radio.tipo.checked = v; radio.reali.checked = !v;
+      if (v === st.tipo) return Promise.resolve(st.serie);
+      st.tipo = v;
+      if (window.EUGENIO_COLLEGAMENTO && window.EUGENIO_COLLEGAMENTO.aggiorna) window.EUGENIO_COLLEGAMENTO.aggiorna();
+      return st.istat ? carica() : Promise.resolve(null);
+    }
     if (prova) {
       const p = h("div", "messaggio attenzione aria-prova");
       p.innerHTML = "<div><b>Dati sintetici di prova</b>Modo di prova (<code>?prova=1</code>): la serie oraria è generata nel browser, non viene dal server e non è reale.</div>";
@@ -221,7 +302,7 @@
     }
     function togli() {
       if (!st.istat) return;
-      st.istat = null; st.serie = null; st.richiesta++;
+      st.istat = null; st.serie = st.reale = grezze.ore = grezze.reale = null; if (campoQ) campoQ.azzera(); st.richiesta++; statoTipo.textContent = "";
       if (E && E.togliScelto) E.togliScelto(st.percorsi); else st.percorsi.forEach((p) => p.classList.remove("scelto"));
       campo.mostra(null);
       const u = new URL(location.href); u.searchParams.delete("comune"); history.replaceState(null, "", u);
@@ -232,7 +313,7 @@
     let tabellaDPR = null;
     async function zonaClimatica(istat) {
       try {
-        if (!tabellaDPR) tabellaDPR = fetch("dati/dpr412.json?v=20261230b").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (!tabellaDPR) tabellaDPR = fetch("dati/dpr412.json?v=20261231a").then((x) => (x.ok ? x.json() : null)).catch(() => null);
         const t = await tabellaDPR, v = t && t.comuni && t.comuni[istat];
         st.zona = Array.isArray(v) && /^[A-F]$/.test(v[1]) ? v[1] : null;
       } catch (e) { st.zona = null; }
@@ -279,14 +360,31 @@
           st.nome = s.comune;
           ricorda();
         }
-        st.serie = s;
+        let ore = s;
+        if (st.tipo) {
+          statoTipo.textContent = "Carico l'anno tipo…";
+          try {
+            ore = await annoTipo(st.istat, { p: s.p, comune: st.nome || s.comune, prova });
+            if (n !== st.richiesta) return null;
+            statoTipo.textContent = "";
+          } catch (e) {                          // senza anno tipo si resta sugli anni reali, e si dice
+            if (n !== st.richiesta) return null;
+            st.tipo = false; radio.reali.checked = true;
+            statoTipo.textContent = `${e.message} Uso gli anni reali.`;
+          }
+        }
+        if (campoQ && grezze.reale && grezze.reale.istat !== s.istat) campoQ.azzera();
+        grezze.ore = ore; grezze.reale = s;
+        if (campoQ) campoQ.aggiorna();
+        imposta();
         messaggio("");
-        disponibilita(s, anni);
+        disponibilita(st.reale, anni);
+        notaAnnoTipo();
         annuncia();
         return s;
       } catch (e) {
         if (n !== st.richiesta) return null;
-        st.serie = null;
+        st.serie = st.reale = grezze.ore = grezze.reale = null;
         disp.textContent = ""; noteBox.textContent = ""; noteBox.hidden = true;
         messaggio(e.message || String(e), "errore");
         annuncia();
@@ -300,7 +398,7 @@
       const note = (s.note || []).filter(Boolean);
       if (anni && Number.isFinite(s.anni_dati) && s.anni_dati < anni && !note.some((x) => /^Chiest/.test(x)))
         righe.push(`Hai chiesto ${anni} anni: per questo comune ce ne sono ${fmt(s.anni_dati)}, uso tutta la serie disponibile.`);
-      if (s.quota_m !== undefined && s.quota_m !== null) righe.push(`Quota ${fmt(s.quota_m)} m, pressione di calcolo ${fmt(s.p)} Pa.`);
+      if (s.quota_m !== undefined && s.quota_m !== null) righe.push(`Quota ${fmt(s.quota_m)} m, pressione di calcolo ${fmt(s.p)} Pa${s.quotaManuale ? " (scritta a mano)" : ""}.`);
       disp.textContent = righe.join(" ");
       if (s.fonte) { disp.appendChild(document.createElement("br")); disp.append(`Fonte: ${s.fonte}${s.licenza && s.licenza !== "—" ? ` (${s.licenza})` : ""}.`); }
       noteBox.textContent = "";
@@ -311,7 +409,7 @@
       noteBox.hidden = !note.length;
     }
     function dettaglio() {
-      return { serie: st.serie, istat: st.istat, comune: st.nome || (st.serie && st.serie.comune) || "", prov: st.prov, regione: st.regione,
+      return { serie: st.serie, serieReale: st.reale, annoTipo: !!(st.serie && st.serie.annoTipo), istat: st.istat, comune: st.nome || (st.serie && st.serie.comune) || "", prov: st.prov, regione: st.regione,
         anni: st.anni, zona: st.zona, sintetica: !!(st.serie && st.serie.sintetica), prova };
     }
     function annuncia() {
@@ -345,12 +443,14 @@
     })();
 
     // collegamento a questa simulazione (20/11/2026): comune (lo scrive già scegli()) e anni della serie
-    if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: ["anni"], leggi: () => ({ anni: st.anni }) });
+    if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: opz.annoTipo ? ["anni", "clima"] : ["anni"], leggi: () => ({ anni: st.anni, ...(opz.annoTipo ? { clima: st.tipo ? "tipo" : null } : {}) }) });
 
     const ctrl = {
       pronta,
       su(f) { if (typeof f === "function") ascoltatori.push(f); return ctrl; },
       serie: () => st.serie,
+      serieReale: () => st.reale,
+      annoTipo: (v) => (v === undefined ? !!(st.serie && st.serie.annoTipo) : usaTipo(v)),
       stato: dettaglio,
       scegli: (istat) => scegli(String(istat)),
       togli,
@@ -453,5 +553,5 @@
     return ctrl;
   }
 
-  window.EUGENIO_SCELTA_ARIA = { crea, livelloProgetto, normalizza, serieProva, ANNI, ETICHETTE, CHIAVE };
+  window.EUGENIO_SCELTA_ARIA = { crea, livelloProgetto, normalizza, normalizzaAnnoTipo, annoTipo, serieProva, ANNI, ETICHETTE, CHIAVE };
 })();

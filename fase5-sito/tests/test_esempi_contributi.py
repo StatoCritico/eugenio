@@ -108,7 +108,7 @@ def test_esempi_gruppi_indice_e_collegamenti():
     for href in re.findall(r'<a [^>]*href="([^"]+)"', m):
         if href.startswith(("#", "http")):
             continue
-        pagina = href.split("#")[0]
+        pagina = href.split("#")[0].split("?")[0]      # (31/12/2026) anche collegamenti con le scelte già fatte
         assert pagina not in vietate, href
         assert (SITO / ("index.html" if pagina == "./" else pagina)).exists(), href
         collegate.add(pagina)
@@ -120,7 +120,7 @@ def test_esempi_gruppi_indice_e_collegamenti():
                 arrivo = re.search(r'<p class="esempi-arrivo"><strong>In arrivo:</strong>(.*?)</p>', sezione, re.S)
                 assert arrivo and v["nome"] in re.sub(r"\s+", " ", arrivo.group(1)), (g["titolo"], v["nome"])
             else:
-                assert f'href="{v["pagina"]}"' in sezione, (g["titolo"], v["pagina"])
+                assert re.search(rf'href="{re.escape(v["pagina"])}["?#]', sezione), (g["titolo"], v["pagina"])
     # nessun dato di mercato
     for vietato in ("PUN", "TTF", "IGI", "€/MWh"):
         assert vietato not in m, vietato

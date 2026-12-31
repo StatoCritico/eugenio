@@ -30,7 +30,7 @@ PAGINE = {
     "suolo.html": "a",                   # (22/11/2026) prova nel browser in test_suolo_browser.py::test_collegamento
     "rete-elettrica.html": "a", "ortofoto.html": "a",
     "edifici-pubblici.html": "a",
-    "aria-trasformazioni.html": "a", "aria-ore.html": "a", "aria-latenti.html": "a", "aria-freecooling.html": "a",
+    "aria-trasformazioni.html": "a", "aria-ore.html": "a", "aria-latenti.html": "a", "aria-recuperatori.html": "a",
     "cog-emissioni.html": "a", "fv-certificazioni.html": "a", "edificio-clima.html": "a", "anni-tipo.html": "a",
     "indici-prezzi.html": "b", "previsioni.html": "b",
     # (30/12/2026) prove nel browser in test_cog_pagine_browser.py
@@ -40,7 +40,7 @@ PAGINE = {
                                   "fv-irradiazione", "fv-ombre", "fv-producibilita", "fv-autoconsumo", "chp-autoconsumo")},
 }
 TESTO = ["faq.html", "metodo.html", "licenza.html", "privacy.html", "sitografia.html", "mirror.html", "novita.html",
-         "contatti.html", "esempi.html", "contributi.html", "fv-leed.html", "lidar.html"]
+         "contatti.html", "esempi.html", "contributi.html", "fv-leed.html", "aria-freecooling.html", "lidar.html"]
 
 
 def test_modulo_nelle_pagine_giuste():

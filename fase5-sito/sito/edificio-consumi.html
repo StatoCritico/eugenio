@@ -11,21 +11,62 @@ try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage
 if(t==="light")d.dataset.theme="light";if(/^(ambra|indaco|lime|verde)$/.test(v))d.dataset.vestito=v;
 var f=localStorage.getItem("menu-fissato");if(/^(clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|rinnovabili|statistiche)$/.test(f))d.dataset.menuFissato=f}catch(e){}
 function eugenioLoghi(){var d=document.documentElement,v=d.dataset.vestito||"corallo",t=d.dataset.theme==="light"?"chiaro":"scuro";
-document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261230b";if(i.getAttribute("src")!==s)i.src=s})}</script>
-<script src="protezione.js?v=20261230b"></script>
-<script src="numeri.js?v=20261230b"></script>
-<link rel="stylesheet" href="stile.css?v=20261230b">
-<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261230b">
-<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261230b">
+document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261231a";if(i.getAttribute("src")!==s)i.src=s})}</script>
+<script src="protezione.js?v=20261231a"></script>
+<script src="numeri.js?v=20261231a"></script>
+<link rel="stylesheet" href="stile.css?v=20261231a">
+<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261231a">
+<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261231a">
 <link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
 <!-- /testa -->
-<link rel="stylesheet" href="lib/maplibre-gl/maplibre-gl.css?v=20261230b">
+<link rel="stylesheet" href="lib/maplibre-gl/maplibre-gl.css?v=20261231a">
+<style>
+/* Firma con la temperatura (edificio_firma.js): prefisso fe- */
+#passo-firma-t h3 { margin-top: var(--s5); }
+#passo-firma-t [hidden] { display: none !important; }
+.fe-scelte { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0; padding: 0; border: 0; min-width: 0; }
+.fe-scelte legend { font-weight: 600; padding: 0; margin-bottom: var(--s1); }
+.fe-scelte label { display: flex; align-items: flex-start; gap: .4rem; margin: 0; padding: .45rem .7rem; border: 1px solid var(--bordo); border-radius: var(--r); cursor: pointer; }
+.fe-scelte label:has(input:checked) { border-color: var(--primario); background: var(--tinta); }
+.fe-scelte label:has(input:disabled) { cursor: not-allowed; color: var(--tenue); border-style: dashed; max-width: 11rem; }
+.fe-scelte input { margin: .2rem 0 0; flex: none; }
+.fe-scelte small { display: block; font-size: var(--c-xs); line-height: 1.3; }
+.fe-scelte small:empty { display: none; }
+#passo-firma-t .combo-comune { display: block; min-width: min(14rem, 100%); margin: var(--s1) 0 0; font-weight: 400; }
+#passo-firma-t textarea { width: 100%; }
+#passo-firma-t .riga-campi #fe-giorni { max-width: 100%; width: 15.5rem; }
+.fe-tab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fe-tab :is(th, td) { text-align: left; vertical-align: top; padding: .45rem .5rem; border-bottom: 1px solid var(--linea); }
+.fe-tab thead th { font: 600 var(--c-xs)/1.3 var(--titoli); color: var(--tenue); }
+.fe-tab tbody th { font-weight: 600; }
+.fe-firma td { white-space: nowrap; }
+.fe-firma tr:first-child td { white-space: normal; }
+.fe-controlli tbody th { min-width: 6.5rem; }
+.fe-controlli td { min-width: 9rem; font-size: var(--c-s); }
+.fe-esito { display: inline-block; font: 600 var(--c-xs)/1 var(--titoli); padding: .25rem .4rem; border-radius: var(--r-s); border: 1px solid currentColor; white-space: nowrap; }
+.fe-ok { color: var(--successo); } .fe-att { color: var(--attenzione); } .fe-nv { color: var(--tenue); }
+.fe-spunta { display: flex; align-items: flex-start; gap: .4rem; margin: var(--s1) 0 0; font-weight: 400; }
+.fe-spunta input { margin: .2rem 0 0; flex: none; }
+.fe-sintesi { font-weight: 600; margin: var(--s2) 0; }
+.fe-cifre { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); margin: var(--s3) 0; }
+.fe-cifra b { display: block; font: 700 var(--c-xl)/1.15 var(--titoli); }
+.fe-cifra span { color: var(--tenue); font-size: var(--c-s); }
+.fe-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--c-s); color: var(--tenue); margin: .3rem 0; }
+.fe-legenda span { display: inline-flex; align-items: center; gap: .4rem; }
+.fe-legenda i { display: inline-block; flex: none; }
+.fe-legenda .fe-punto { width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); }
+.fe-legenda .fe-anello { width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid var(--c); }
+.fe-legenda .fe-linea { width: 1.4rem; border-top: 3px solid var(--c); }
+.fe-legenda .fe-tratteggio { width: 1.4rem; border-top: 3px dashed var(--c); }
+#passo-firma-t details { margin: var(--s2) 0; }
+#passo-firma-t summary { cursor: pointer; font-weight: 600; }
+</style>
 </head>
 <body>
 <!-- testata -->
 <header class="testata">
   <div class="testata-alta">
-    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261230b" alt="EuGEnio" width="153" height="28"></a>
+    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261231a" alt="EuGEnio" width="153" height="28"></a>
     <script>eugenioLoghi()</script>
     <span class="sezione">un servizio per uno <a href="https://statocritico.it">Stato Critico</a></span>
     <nav class="menu-info" aria-label="Altre pagine">
@@ -33,7 +74,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <a href="faq.html">F.A.Q.</a>
       <a href="sitografia.html">Sitografia</a>
       <a href="mirror.html">Mirror</a>
-      <a href="novita.html" class="voce-novita" data-ultima="20261230b">Novità</a>
+      <a href="novita.html" class="voce-novita" data-ultima="20261231a">Novità</a>
       <a href="esempi.html">Esempi</a>
       <a href="contributi.html">Contributi</a>
       <a href="contatti.html">Contattaci</a>
@@ -52,7 +93,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <ul><li><a href="edificio-obblighi.html">Obblighi di legge <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-geometria.html">Geometria e luce naturale <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-consumi.html" aria-current="page">Consumi, firma energetica e priorità <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme voce-corso" data-pagina="edificio-fabbisogno.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Fabbisogno con le metodiche UNI</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-involucro.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Facciate e tetti: sole, tetti freddi e verdi</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-impianti.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Pompe di calore e solare termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-ecobonus.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ecobonus</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-conto-termico.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Conto Termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="aria"><summary>Trattamento aria</summary>
-          <ul><li class="voce-sottotitolo">Psicrometria</li><li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li><li><a href="aria-ore.html">Ore di funzionamento</a></li><li><a href="aria-latenti.html">Carichi latenti</a></li><li><a href="aria-freecooling.html">Free cooling e recupero <span class="cantiere prova">sperimentale</span></a></li></ul>
+          <ul><li class="voce-sottotitolo">Psicrometria</li><li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li><li><a href="aria-ore.html">Ore di funzionamento</a></li><li><a href="aria-latenti.html">Carichi latenti</a></li><li class="voce-sottotitolo">UTA e recuperatori</li><li><a href="aria-progetto.html">Progetto UTA <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-verifica.html">Verifica UTA esistente <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-recuperatori.html">Recuperatori e free cooling <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-destratificazione.html">Destratificazione <span class="cantiere prova">sperimentale</span></a></li><li class="voce-sottotitolo">Umidità nelle pareti</li><li><a href="aria-condensa.html">Condensa e muffa <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-glaser.html">Verifica di Glaser <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <details class="pannello-gruppo" data-gruppo="cogenerazione"><summary>Cogenerazione</summary>
           <ul><li><a href="chp-autoconsumo.html">Calcolo CHP in autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-spark-spread.html">Spark spread di autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-simulazione.html">Cogeneratore sull'edificio <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-confronto.html">Confronto tra alternative e trigenerazione <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-emissioni.html">Emissioni <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-rischio.html">Rischio prezzo elettricità e gas <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-car.html">Budget di dissipazione CAR <span class="cantiere prova">sperimentale</span></a></li></ul>
@@ -67,7 +108,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           <ul><li><a href="indici-prezzi.html">Indici dei prezzi</a></li><li><a href="indicatori.html">Costi energetici Sanità</a></li><li><a href="rete-elettrica.html">Stato della rete elettrica</a></li><li><a href="elettricita.html">Produzione e consumi di elettricità</a></li><li><a href="carichi.html">Flussi e carichi elettrici</a></li><li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova">sperimentale</span></a></li></ul>
         </details>
         <h2>Altre pagine</h2>
-        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261230b">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
+        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261231a">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
         <h2 id="aspetto-telefono">Aspetto</h2>
         <div class="vestito">
           <ul class="vestito-elenco" id="vestiti-telefono" role="listbox" aria-labelledby="aspetto-telefono" aria-orientation="horizontal" tabindex="0">
@@ -125,7 +166,14 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
             <li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li>
             <li><a href="aria-ore.html">Ore di funzionamento</a></li>
             <li><a href="aria-latenti.html">Carichi latenti</a></li>
-            <li><a href="aria-freecooling.html">Free cooling e recupero <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li class="voce-sottotitolo">UTA e recuperatori</li>
+            <li><a href="aria-progetto.html">Progetto UTA <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aria-verifica.html">Verifica UTA esistente <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aria-recuperatori.html">Recuperatori e free cooling <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aria-destratificazione.html">Destratificazione <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li class="voce-sottotitolo">Umidità nelle pareti</li>
+            <li><a href="aria-condensa.html">Condensa e muffa <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aria-glaser.html">Verifica di Glaser <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
           </ul></details></li>
         <li><details class="voce-gruppo" data-gruppo="cogenerazione"><summary>Cogenerazione</summary>
           <ul class="tendina">
@@ -247,7 +295,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         verificate prima di usarle in un progetto.</p>
       </div>
   <!-- piede -->
-  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261230b" alt="" width="44" height="44">
+  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261231a" alt="" width="44" height="44">
   <p class="piede-testi">EuGEnio è un servizio di <a href="https://statocritico.it">Stato Critico</a>. Codice open source su <a href="https://github.com/statocritico/eugenio">GitHub</a>. <a href="privacy.html">Privacy</a> · <a href="contatti.html">Contattaci</a> · <a href="licenza.html">Licenza</a> (codice AGPL con <a href="licenza.html#attribuzione">termini aggiuntivi</a>, dati <a href="licenza.html#dati">CC BY 4.0</a>). <span class="piede-attribuzione">EuGEnio © 2026 Paolo Bianco – Stato Critico – <a href="https://eugenio.statocritico.it">https://eugenio.statocritico.it</a></span></p>
   <!-- /piede -->
     </footer>
@@ -477,7 +525,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <h2><span class="n">7</span>Consumi e firma energetica</h2>
       <p class="aiuto">Incolla i consumi mensili (una riga per mese: <code>2025-01;4170</code>) o carica un CSV con le colonne
         <code>mese</code> e <code>consumo</code>. Li confrontiamo con i gradi giorno reali del comune (base 20 °C,
-        archivio meteo di EuGEnio) e li dividiamo per superficie e volume.</p>
+        archivio meteo di EuGEnio) e li dividiamo per superficie e volume. Con una curva di carico, o per vedere anche il
+        raffrescamento, usa il passo <a href="#passo-firma-t">Firma con la temperatura</a>.</p>
       <div class="riga-campi">
         <label>Vettore <select id="vettore" data-collegamento><option value="gas">gas</option><option value="termica">energia termica</option>
           <option value="elettricita">energia elettrica</option></select></label>
@@ -492,6 +541,123 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="messaggio" id="messaggio-firma" role="status" aria-live="polite"></div>
       <div id="firma" data-riquadro-tabella data-titolo="Firma energetica"></div>
       <div id="grafico-firma"></div>
+    </div>
+
+    <div class="passo" id="passo-firma-t">
+      <h2><span class="n">8</span>Firma con la temperatura</h2>
+      <p class="aiuto">Consumo contro temperatura esterna, ora per ora, a giorni, settimane o mesi: quanto consuma l'edificio
+        comunque, da che temperatura partono riscaldamento e raffrescamento, quanto pesa ogni grado. Serve una curva di
+        carico (elettricità, gas o calore) oppure i consumi delle bollette. L'edificio sulla mappa è facoltativo.</p>
+
+      <h3>Consumi</h3>
+      <div class="fe-scelte" role="radiogroup" aria-label="Da dove vengono i consumi">
+        <label><input type="radio" name="fe-fonte" value="curva" checked data-collegamento="firma_fonte"> <span>curva di carico</span></label>
+        <label><input type="radio" name="fe-fonte" value="bollette" data-collegamento="firma_fonte"> <span>bollette mensili</span></label>
+      </div>
+      <div class="riga-campi">
+        <label>Che cosa misura <select id="fe-vettore" data-collegamento="firma_vettore"><option value="elettricita">elettricità (kWh)</option>
+          <option value="gas">gas (Smc)</option><option value="calore">calore (kWh)</option></select></label>
+        <label>Comune <span class="combo-comune"><input id="fe-comune" type="text" placeholder="scrivi il nome"></span></label>
+      </div>
+      <div id="fe-riga-curva">
+        <div class="riga-campi">
+          <label class="bottone secondario carica-file">Carica la curva<input id="fe-carica" type="file" accept=".csv,.txt,.xlsx,.ods" hidden></label>
+          <button class="bottone secondario" id="fe-esempio" type="button">Prova con una curva inventata</button>
+          <button class="bottone secondario" id="fe-togli" type="button" hidden>Togli la curva</button>
+          <label>Orari del file <select id="fe-fuso" data-collegamento="firma_orari"><option value="civile">ora civile italiana</option>
+            <option value="solare">ora solare tutto l'anno</option><option value="utc">UTC</option></select></label>
+        </div>
+        <p class="aiuto">CSV, Excel (.xlsx) o ODS con un valore ogni ora o quarto d'ora: il file del portale e-distribuzione, quelli
+          della skill load-curve, o una tabella con data, ora e valore. <b>Il file si legge in questo browser e non va mai al
+          server.</b> <a href="esempi/curva_firma_esempio_sintetico.csv" download>File d'esempio</a> (dati inventati).</p>
+      </div>
+      <details class="fe-bollette">
+        <summary>Consumi delle bollette</summary>
+        <label for="fe-bollette">Un mese per riga, in <span id="fe-bollette-u">kWh</span> (<code>2025-01;4170</code>)</label>
+        <textarea id="fe-bollette" rows="6" placeholder="2025-01;4170"></textarea>
+        <button class="bottone secondario piccolo" id="fe-copia" type="button" hidden>Copia dal passo «Consumi e firma energetica»</button>
+        <p class="aiuto">Con la curva caricata servono a controllare che i totali tornino; da sole danno la firma a mesi.</p>
+      </details>
+      <div class="messaggio" id="fe-msg" role="status" aria-live="polite"></div>
+      <div id="fe-file"></div>
+      <p class="aiuto" id="fe-meteo" role="status" aria-live="polite"></p>
+
+      <h3>Controllo dei dati</h3>
+      <div id="fe-controlli"></div>
+
+      <h3>Firma</h3>
+      <fieldset class="fe-scelte fe-periodi"><legend>Periodo di valutazione</legend>
+        <label><input type="radio" name="fe-periodo" value="ora" data-collegamento="firma_periodo"> <span>ora<small></small></span></label>
+        <label><input type="radio" name="fe-periodo" value="giorno" data-collegamento="firma_periodo"> <span>giorno<small></small></span></label>
+        <label><input type="radio" name="fe-periodo" value="settimana" checked data-collegamento="firma_periodo"> <span>settimana<small></small></span></label>
+        <label><input type="radio" name="fe-periodo" value="mese" data-collegamento="firma_periodo"> <span>mese<small></small></span></label>
+      </fieldset>
+      <div class="riga-campi">
+        <label>Giorni <select id="fe-giorni" data-collegamento="firma_giorni"><option value="insieme">tutti insieme</option><option value="separati">feriali e festivi separati</option>
+          <option value="feriali">solo feriali</option><option value="festivi">solo festivi</option></select></label>
+        <label>Il sabato conta come <select id="fe-sabato" data-collegamento="firma_sabato"><option value="feriale">feriale</option><option value="festivo">festivo</option></select></label>
+        <label>Modello <select id="fe-modello" data-collegamento="firma_modello"><option value="auto">scelta automatica</option><option value="costante">costante</option><option value="retta">un tratto (retta)</option>
+          <option value="risc">due tratti: riscaldamento</option><option value="raffr">due tratti: raffrescamento</option><option value="entrambi">tre tratti: tutti e due</option></select></label>
+        <label>Mostra <select id="fe-grandezza" data-collegamento="firma_mostra"><option value="potenza">potenza media</option><option value="consumo">consumo del periodo</option></select></label>
+      </div>
+      <p class="aiuto" id="fe-giorni-perche"></p>
+      <details><summary>Altre scelte</summary>
+        <div class="riga-campi">
+          <label>Riscaldamento sotto (°C) <input id="fe-th" type="text" inputmode="decimal" placeholder="calcolata" data-collegamento="firma_th"></label>
+          <label>Raffrescamento sopra (°C) <input id="fe-tc" type="text" inputmode="decimal" placeholder="calcolata" data-collegamento="firma_tc"></label>
+          <label>Ore valide per tenere un periodo (%) <input id="fe-copertura" type="text" inputmode="decimal" value="90" data-collegamento="firma_copertura"></label>
+        </div>
+        <p class="aiuto">Le temperature di cambio si calcolano dai dati; se le conosci, scrivile. Il consumo mostrato è la potenza
+          media per 24 ore, 168 ore o un mese di 730,5 ore: così mesi di 28 e 31 giorni si confrontano alla pari.</p>
+      </details>
+      <div id="fe-risultato" aria-live="polite"></div>
+      <div id="fe-grafico"></div>
+      <div id="fe-lontani"></div>
+
+      <h3>Curva di durata</h3>
+      <p class="aiuto" id="fe-durata-perche"></p>
+      <div id="fe-durata" hidden>
+        <div class="riga-campi"><label>Soglia del carico (<span id="fe-soglia-u">kW</span>) <input id="fe-soglia" type="text" inputmode="decimal" data-collegamento="firma_soglia"></label></div>
+        <p class="aiuto" id="fe-durata-esito" role="status"></p>
+        <div id="fe-grafico-durata"></div>
+        <div class="riga-campi"><label>Soglia della temperatura (°C) <input id="fe-soglia-t" type="text" inputmode="decimal" value="15" data-collegamento="firma_soglia_t"></label></div>
+        <p class="aiuto" id="fe-durata-t-esito" role="status"></p>
+        <div id="fe-grafico-durata-t"></div>
+      </div>
+
+      <h3>Consumo normalizzato sul clima</h3>
+      <p class="aiuto">La firma del periodo di riferimento dice quanto si sarebbe consumato con il clima del periodo in esame: la
+        differenza con il consumo vero è quella a parità di clima.</p>
+      <div class="riga-campi fe-date">
+        <label>Riferimento dal <input id="fe-rif-da" type="date"></label><label>al <input id="fe-rif-a" type="date"></label>
+        <label>In esame dal <input id="fe-es-da" type="date"></label><label>al <input id="fe-es-a" type="date"></label>
+      </div>
+      <div id="fe-confronto"></div>
+
+      <details class="fe-metodo"><summary>Come si calcola e che limiti ha</summary>
+        <p class="aiuto">Ogni punto è un periodo: potenza media e temperatura media sulle stesse ore. I modelli sono spezzate ai minimi
+          quadrati, con le temperature di cambio cercate a passi di 0,01 °C e almeno 3 punti (o il 5 %) su ogni tratto inclinato.
+          CV(RMSE) è l'errore tipico diviso per la media. Gli intervalli tengono conto della dispersione, dei parametri e del fatto
+          che periodi vicini si somigliano; non degli errori di forma: a settimane e mesi la media smussa gli spigoli della firma
+          e può spostare il confronto di circa un punto percentuale, a giorni molto meno.</p>
+        <p class="aiuto">La temperatura è quella oraria del comune (archivio meteo di EuGEnio), non quella misurata all'edificio. Gli
+          orari sono riportati all'ora vera: 23 e 25 ore nei giorni del cambio. Festivi: domeniche e feste nazionali, non il
+          santo patrono. La firma descrive i dati, non dice le cause; una cosa cambiata insieme al clima (occupazione, orari,
+          produzione) finisce nella temperatura. Per approfondire: «International Performance Measurement and Verification
+          Protocol (IPMVP)» e «ASHRAE Guideline 14, Measurement of Energy, Demand, and Water Savings». Questo calcolo non è una
+          verifica secondo quei documenti.</p>
+      </details>
+
+      <div id="fe-scarica" hidden>
+        <h3>Scarica</h3>
+        <div class="scarica"><button class="bottone secondario" id="fe-csv" type="button">Firma e controlli (CSV)</button>
+          <button class="bottone secondario" id="fe-csv-durata" type="button">Curve di durata (CSV)</button></div>
+        <label class="fe-spunta"><input type="checkbox" id="fe-con-valori"> metti nel report anche i grafici e i valori dei periodi</label>
+        <p class="aiuto">I CSV si fanno in questo browser. Per il PDF, l'Excel e l'ODS il nostro server riceve i risultati che vedi qui, mai il
+          file della curva; grafici e valori di ogni periodo solo se accendi la casella.</p>
+        <div id="fe-report"></div>
+        <div class="messaggio" id="fe-msg-report" role="status" aria-live="polite"></div>
+      </div>
     </div>
 
     <div class="passo" id="passo-priorita">
@@ -533,26 +699,30 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
   </section>
 </main>
 
-<script src="aspetto.js?v=20261230b"></script>
-<script src="collegamento.js?v=20261230b"></script>
-<script src="grafici.js?v=20261230b"></script>
-<script src="divisore.js?v=20261230b"></script>
-<script src="report.js?v=20261230b"></script>
-<script src="tabelle.js?v=20261230b"></script>
-<script src="lib/maplibre-gl/maplibre-gl.js?v=20261230b"></script>
-<script src="lib/pmtiles/pmtiles.js?v=20261230b"></script>
-<script src="fv_motore.js?v=20261230b"></script>
-<script src="edifici_calcoli.js?v=20261230b"></script>
-<script src="obbligo_fer.js?v=20261230b"></script>
-<script src="minimappa.js?v=20261230b"></script>
-<script src="confini_gl.js?v=20261230b"></script>
-<script src="esporta_mappa.js?v=20261230b"></script>
-<script src="cerca_luogo.js?v=20261230b"></script>
-<script src="strati_gl.js?v=20261230b"></script>
-<script src="dbtr_locale.js?v=20261230b"></script>
-<script src="sposta_ortofoto.js?v=20261230b"></script>
-<script src="righello.js?v=20261230b"></script>
-<script src="sole_calcoli.js?v=20261230b"></script>
-<script src="edificio3d.js?v=20261230b"></script>
+<script src="aspetto.js?v=20261231a"></script>
+<script src="collegamento.js?v=20261231a"></script>
+<script src="grafici.js?v=20261231a"></script>
+<script src="divisore.js?v=20261231a"></script>
+<script src="report.js?v=20261231a"></script>
+<script src="tabelle.js?v=20261231a"></script>
+<script src="lib/maplibre-gl/maplibre-gl.js?v=20261231a"></script>
+<script src="lib/pmtiles/pmtiles.js?v=20261231a"></script>
+<script src="fv_motore.js?v=20261231a"></script>
+<script src="edifici_calcoli.js?v=20261231a"></script>
+<script src="obbligo_fer.js?v=20261231a"></script>
+<script src="minimappa.js?v=20261231a"></script>
+<script src="confini_gl.js?v=20261231a"></script>
+<script src="esporta_mappa.js?v=20261231a"></script>
+<script src="cerca_luogo.js?v=20261231a"></script>
+<script src="strati_gl.js?v=20261231a"></script>
+<script src="dbtr_locale.js?v=20261231a"></script>
+<script src="sposta_ortofoto.js?v=20261231a"></script>
+<script src="righello.js?v=20261231a"></script>
+<script src="sole_calcoli.js?v=20261231a"></script>
+<script src="scelta_comune.js?v=20261231a"></script>
+<script src="curve_locali.js?v=20261231a"></script>
+<script src="firma_energetica.js?v=20261231a"></script>
+<script src="edificio_firma.js?v=20261231a"></script>
+<script src="edificio3d.js?v=20261231a"></script>
 </body>
 </html>

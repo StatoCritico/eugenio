@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EuGEnio – Condensa e muffa</title>
+<meta name="description" content="Rischio di condensa e muffa su una parete e quando ventilare asciuga, con il clima del comune.">
+<!-- testa -->
+<script>/* tema e vestito prima del CSS, per non vedere lampi di colori sbagliati; aspetto.js fa il resto */
+try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage.getItem("vestito");
+if(t==="light")d.dataset.theme="light";if(/^(ambra|indaco|lime|verde)$/.test(v))d.dataset.vestito=v;
+var f=localStorage.getItem("menu-fissato");if(/^(clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|rinnovabili|statistiche)$/.test(f))d.dataset.menuFissato=f}catch(e){}
+function eugenioLoghi(){var d=document.documentElement,v=d.dataset.vestito||"corallo",t=d.dataset.theme==="light"?"chiaro":"scuro";
+document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+"/"+i.dataset.logo+"_"+t+".svg?v=20261231a";if(i.getAttribute("src")!==s)i.src=s})}</script>
+<script src="protezione.js?v=20261231a"></script>
+<script src="numeri.js?v=20261231a"></script>
+<link rel="stylesheet" href="stile.css?v=20261231a">
+<link rel="icon" type="image/svg+xml" sizes="32x32" href="logo/corallo/icona_32_chiaro.svg?v=20261231a">
+<link rel="icon" type="image/svg+xml" sizes="16x16" href="logo/corallo/icona_16_chiaro.svg?v=20261231a">
+<link rel="alternate" type="application/atom+xml" title="Novità di EuGEnio" href="novita.xml">
+<!-- /testa -->
+<style>/* Condensa e muffa (aria-condensa.html): stili propri della pagina */
+.pareti-campi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 100%), 1fr)); gap: .5rem .9rem; align-items: end; }
+.pareti-campi label { margin: .3rem 0 0; }
+.pareti-campi label span { display: block; margin-bottom: .2rem; }
+.pareti-campi label small { font-weight: 400; color: var(--tenue); }
+.pareti-campi input, .pareti-campi select { width: 100%; min-width: 0; }
+.pareti-largo { grid-column: 1 / -1; }
+.pareti-scelta { border: 0; padding: 0; margin: .9rem 0 .2rem; min-width: 0; }
+.pareti-scelta legend { font-weight: 700; font-size: var(--c-s); padding: 0; margin-bottom: .3rem; }
+.pareti-scelta label { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; margin: .25rem 0; }
+.pareti-legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--c-s); margin-top: .3rem; }
+.pareti-legenda span { display: inline-flex; align-items: center; gap: .35rem; }
+.pareti-legenda i { width: 14px; height: 12px; border-radius: 2px; background: var(--c); flex: none; }
+.pareti-legenda i.tratto { height: 0; width: 22px; border-top: 3px dashed var(--c); background: none; border-radius: 0; }
+.pareti-legenda i.linea { height: 3px; width: 22px; }
+.pareti-tabella thead th { white-space: normal; min-width: 4.2em; }
+.pareti-tabella td.num, .pareti-tabella thead th:not(:first-child) { text-align: right; }
+.pareti-tecnico { margin-top: 1rem; border: 1px solid var(--linea); border-radius: var(--r); padding: .6rem .9rem; }
+.pareti-tecnico summary { cursor: pointer; font-weight: 700; }
+.pareti-tecnico ul { padding-left: 1.2rem; font-size: var(--c-s); }
+.pareti-tecnico li { margin: .3rem 0; }
+.pannello h3 { margin: 1.6rem 0 .3rem; }
+.pannello [hidden] { display: none !important; }
+
+.cond-esito { margin: 1rem 0 0; padding: .8rem 1rem 1rem; border: 1px solid var(--linea); border-left: 6px solid var(--tenue); border-radius: var(--r); }
+.cond-esito.esito-tranquillo { border-left-color: var(--successo); }
+.cond-esito.esito-muffa { border-left-color: var(--attenzione); }
+.cond-esito.esito-condensa { border-left-color: var(--errore); }
+.cond-esito > p { margin: .2rem 0 0; }
+.cond-parola { font: 700 var(--c-2xl)/1.15 var(--titoli); }
+.cond-migliore { margin: .2rem 0 .6rem; }
+.cond-riga-migliore > * { font-weight: 700; }
+#cond-rimedi .pareti-tabella tbody th { white-space: normal; min-width: 11em; }
+.pareti-tabella td.cond-testo { text-align: left; }
+.cond-consigli { padding-left: 1.2rem; }
+.cond-consigli li { margin: .4rem 0; }
+</style>
+</head>
+<body>
+<!-- testata -->
+<header class="testata">
+  <div class="testata-alta">
+    <a class="marchio" href="./"><img data-logo="logo_orizzontale" src="logo/corallo/logo_orizzontale_scuro.svg?v=20261231a" alt="EuGEnio" width="153" height="28"></a>
+    <script>eugenioLoghi()</script>
+    <span class="sezione">un servizio per uno <a href="https://statocritico.it">Stato Critico</a></span>
+    <nav class="menu-info" aria-label="Altre pagine">
+      <a href="metodo.html">Come funziona</a>
+      <a href="faq.html">F.A.Q.</a>
+      <a href="sitografia.html">Sitografia</a>
+      <a href="mirror.html">Mirror</a>
+      <a href="novita.html" class="voce-novita" data-ultima="20261231a">Novità</a>
+      <a href="esempi.html">Esempi</a>
+      <a href="contributi.html">Contributi</a>
+      <a href="contatti.html">Contattaci</a>
+    </nav>
+    <details class="menu-tutto">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Menu</summary>
+      <nav class="menu-pannello" aria-label="Menu completo">
+        <h2>Servizi</h2>
+        <details class="pannello-gruppo" data-gruppo="clima"><summary>Clima e meteo</summary>
+          <ul><li><a href="dati.html">Dati climatici</a></li><li><a href="legge10.html">Legge 10</a></li><li><a href="pluviometria.html">Dati pluviometrici</a></li><li><a href="previsioni.html">Previsioni</a></li><li><a href="atlante-meteo.html">Atlante meteo dettagliato</a></li><li><a href="edificio-clima.html">Cambiamento climatico</a></li><li><a href="dati-per-email.html">Newsletter e avvisi</a></li><li><a href="anni-tipo.html">Download anni tipo <span class="cantiere prova">sperimentale</span></a></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="patrimonio"><summary>Territorio</summary>
+          <ul><li><a href="patrimonio.html">Patrimonio</a></li><li><a href="edifici-pubblici.html">Edifici pubblici</a></li><li><a href="ortofoto.html">Ortofoto</a></li><li><a href="lidar.html">LiDAR <span class="cantiere">in sviluppo</span></a></li><li><a href="modelli3d.html">Modelli 3D</a></li><li><a href="importa-dxf-ifc.html">Importa DXF/IFC <span class="cantiere prova">sperimentale</span></a></li><li><a href="aggiungi-dbtr.html">Aggiungi edifici (DB topografico) <span class="cantiere prova">sperimentale</span></a></li><li><a href="dbtr-istruzioni.html">Scaricare i DB topografici</a></li><li><a href="visure.html">Visure <span class="cantiere">in sviluppo</span></a></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="edificio"><summary>Edifici</summary>
+          <ul><li><a href="edificio-obblighi.html">Obblighi di legge <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-geometria.html">Geometria e luce naturale <span class="cantiere prova">sperimentale</span></a></li><li><a href="edificio-consumi.html">Consumi, firma energetica e priorità <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme voce-corso" data-pagina="edificio-fabbisogno.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Fabbisogno con le metodiche UNI</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-involucro.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Facciate e tetti: sole, tetti freddi e verdi</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-impianti.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Pompe di calore e solare termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-ecobonus.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ecobonus</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><span class="voce-gme voce-corso" data-pagina="edificio-conto-termico.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Conto Termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="aria" data-attivo open><summary>Trattamento aria</summary>
+          <ul><li class="voce-sottotitolo">Psicrometria</li><li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li><li><a href="aria-ore.html">Ore di funzionamento</a></li><li><a href="aria-latenti.html">Carichi latenti</a></li><li class="voce-sottotitolo">UTA e recuperatori</li><li><a href="aria-progetto.html">Progetto UTA <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-verifica.html">Verifica UTA esistente <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-recuperatori.html">Recuperatori e free cooling <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-destratificazione.html">Destratificazione <span class="cantiere prova">sperimentale</span></a></li><li class="voce-sottotitolo">Umidità nelle pareti</li><li><a href="aria-condensa.html" aria-current="page">Condensa e muffa <span class="cantiere prova">sperimentale</span></a></li><li><a href="aria-glaser.html">Verifica di Glaser <span class="cantiere prova">sperimentale</span></a></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="cogenerazione"><summary>Cogenerazione</summary>
+          <ul><li><a href="chp-autoconsumo.html">Calcolo CHP in autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-spark-spread.html">Spark spread di autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-simulazione.html">Cogeneratore sull'edificio <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-confronto.html">Confronto tra alternative e trigenerazione <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-emissioni.html">Emissioni <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-rischio.html">Rischio prezzo elettricità e gas <span class="cantiere prova">sperimentale</span></a></li><li><a href="cog-car.html">Budget di dissipazione CAR <span class="cantiere prova">sperimentale</span></a></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>
+          <ul><li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-ombre.html">Ombre e percorso del sole <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-irradiazione.html">Sole e irradiazione su tetti e facciate <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-producibilita.html">Producibilità con le ombre <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-autoconsumo.html">Calcolo FV in autoconsumo <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-dlgs199.html">Obbligo di rinnovabili (D.Lgs. 199/2021) <span class="cantiere prova">sperimentale</span></a></li><li><a href="fv-certificazioni.html">Dati per le certificazioni ambientali <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme" data-pagina="fv-mercato.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Prezzo catturato, accumuli e mercato</span> <span class="cantiere">licenza GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="rinnovabili"><summary>Rinnovabili</summary>
+          <ul><li><span class="voce-gme voce-corso" data-pagina="fv-curve.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Curve di carico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><a href="fv-cabine.html">Cabine primarie</a></li><li><a href="fv-cer.html">CER – Sviluppo impianti FV <span class="cantiere prova">sperimentale</span></a></li><li><span class="voce-gme voce-corso" data-pagina="edificio-cer.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Comunità energetiche</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li><li><a href="idro.html">Opportunità idroelettriche <span class="cantiere prova">sperimentale</span></a></li><li><a href="idro-siti.html">Siti idroelettrici <span class="cantiere prova">sperimentale</span></a></li></ul>
+        </details>
+        <details class="pannello-gruppo" data-gruppo="statistiche"><summary>Statistiche</summary>
+          <ul><li><a href="indici-prezzi.html">Indici dei prezzi</a></li><li><a href="indicatori.html">Costi energetici Sanità</a></li><li><a href="rete-elettrica.html">Stato della rete elettrica</a></li><li><a href="elettricita.html">Produzione e consumi di elettricità</a></li><li><a href="carichi.html">Flussi e carichi elettrici</a></li><li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova">sperimentale</span></a></li></ul>
+        </details>
+        <h2>Altre pagine</h2>
+        <ul><li><a href="metodo.html">Come funziona</a></li><li><a href="faq.html">F.A.Q.</a></li><li><a href="sitografia.html">Sitografia</a></li><li><a href="mirror.html">Mirror</a></li><li><a href="novita.html" class="voce-novita" data-ultima="20261231a">Novità</a></li><li><a href="esempi.html">Esempi</a></li><li><a href="contributi.html">Contributi</a></li><li><a href="contatti.html">Contattaci</a></li></ul>
+        <h2 id="aspetto-telefono">Aspetto</h2>
+        <div class="vestito">
+          <ul class="vestito-elenco" id="vestiti-telefono" role="listbox" aria-labelledby="aspetto-telefono" aria-orientation="horizontal" tabindex="0">
+      <li role="option" id="vestiti-telefono-corallo" data-vestito="corallo" aria-selected="true"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Corallo</li>
+      <li role="option" id="vestiti-telefono-ambra" data-vestito="ambra" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Ambra</li>
+      <li role="option" id="vestiti-telefono-indaco" data-vestito="indaco" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Indaco</li>
+      <li role="option" id="vestiti-telefono-lime" data-vestito="lime" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Lime</li>
+      <li role="option" id="vestiti-telefono-verde" data-vestito="verde" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Verde</li>
+          </ul>
+        </div>
+      </nav>
+    </details>
+    <button class="tema" type="button" aria-label="Passa al tema chiaro" title="Passa al tema chiaro"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" fill-rule="evenodd" d="M12 2.75a9.25 9.25 0 0 1 0 18.5a4.625 4.625 0 0 1 0-9.25a4.625 4.625 0 0 0 0-9.25zM13.4 16.625a1.4 1.4 0 1 0-2.8 0a1.4 1.4 0 1 0 2.8 0z"/><circle cx="12" cy="7.375" r="1.4" fill="currentColor"/></svg></button>
+  </div>
+  <div class="testata-menu">
+    <nav class="menu-strumenti" aria-label="Servizi">
+      <ul class="menu-gruppi">
+        <li><details class="voce-gruppo" data-gruppo="clima"><summary>Clima e meteo</summary>
+          <ul class="tendina">
+            <li><a href="dati.html">Dati climatici</a></li>
+            <li><a href="legge10.html">Legge 10</a></li>
+            <li><a href="pluviometria.html">Dati pluviometrici</a></li>
+            <li><a href="previsioni.html">Previsioni</a></li>
+            <li><a href="atlante-meteo.html">Atlante meteo dettagliato</a></li>
+            <li><a href="edificio-clima.html">Cambiamento climatico</a></li>
+            <li><a href="dati-per-email.html">Newsletter e avvisi</a></li>
+            <li><a href="anni-tipo.html">Download anni tipo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="patrimonio"><summary>Territorio</summary>
+          <ul class="tendina">
+            <li><a href="patrimonio.html">Patrimonio</a></li>
+            <li><a href="edifici-pubblici.html">Edifici pubblici</a></li>
+            <li><a href="ortofoto.html">Ortofoto</a></li>
+            <li><a href="lidar.html">LiDAR <span class="cantiere sviluppo breve" title="in sviluppo"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg><span class="solo-lettori"> (in sviluppo)</span></span></a></li>
+            <li><a href="modelli3d.html">Modelli 3D</a></li>
+            <li><a href="importa-dxf-ifc.html">Importa DXF/IFC <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aggiungi-dbtr.html">Aggiungi edifici (DB topografico) <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="dbtr-istruzioni.html">Scaricare i DB topografici</a></li>
+            <li><a href="visure.html">Visure <span class="cantiere sviluppo breve" title="in sviluppo"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg><span class="solo-lettori"> (in sviluppo)</span></span></a></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="edificio"><summary>Edifici</summary>
+          <ul class="tendina">
+            <li><a href="edificio-obblighi.html">Obblighi di legge <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="edificio-geometria.html">Geometria e luce naturale <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="edificio-consumi.html">Consumi, firma energetica e priorità <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-fabbisogno.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Fabbisogno con le metodiche UNI</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-involucro.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Facciate e tetti: sole, tetti freddi e verdi</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-impianti.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Pompe di calore e solare termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-ecobonus.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Ecobonus</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-conto-termico.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Conto Termico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="aria" data-attivo><summary>Trattamento aria</summary>
+          <ul class="tendina">
+            <li class="voce-sottotitolo">Psicrometria</li>
+            <li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li>
+            <li><a href="aria-ore.html">Ore di funzionamento</a></li>
+            <li><a href="aria-latenti.html">Carichi latenti</a></li>
+            <li class="voce-sottotitolo">UTA e recuperatori</li>
+            <li><a href="aria-progetto.html">Progetto UTA <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aria-verifica.html">Verifica UTA esistente <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aria-recuperatori.html">Recuperatori e free cooling <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aria-destratificazione.html">Destratificazione <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li class="voce-sottotitolo">Umidità nelle pareti</li>
+            <li><a href="aria-condensa.html" aria-current="page">Condensa e muffa <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="aria-glaser.html">Verifica di Glaser <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="cogenerazione"><summary>Cogenerazione</summary>
+          <ul class="tendina">
+            <li><a href="chp-autoconsumo.html">Calcolo CHP in autoconsumo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-spark-spread.html">Spark spread di autoconsumo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-simulazione.html">Cogeneratore sull'edificio <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-confronto.html">Confronto tra alternative e trigenerazione <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-emissioni.html">Emissioni <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-rischio.html">Rischio prezzo elettricità e gas <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="cog-car.html">Budget di dissipazione CAR <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="fotovoltaico"><summary>Fotovoltaico</summary>
+          <ul class="tendina">
+            <li><a href="fv-vincoli.html">Valutazione vincoli per fotovoltaico a terra <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="fv-ombre.html">Ombre e percorso del sole <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="fv-irradiazione.html">Sole e irradiazione su tetti e facciate <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="fv-producibilita.html">Producibilità con le ombre <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="fv-autoconsumo.html">Calcolo FV in autoconsumo <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="fv-dlgs199.html">Obbligo di rinnovabili (D.Lgs. 199/2021) <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="fv-certificazioni.html">Dati per le certificazioni ambientali <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><span class="voce-gme" data-pagina="fv-mercato.html" aria-disabled="true" title="In attesa di autorizzazione dal GME"><span class="voce-nome">Prezzo catturato, accumuli e mercato</span> <span class="cantiere breve" title="licenza GME: in attesa di autorizzazione dal GME" aria-hidden="true">GME</span><span class="solo-lettori">: in attesa di autorizzazione dal GME</span></span></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="rinnovabili"><summary>Rinnovabili</summary>
+          <ul class="tendina">
+            <li><span class="voce-gme voce-corso" data-pagina="fv-curve.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Curve di carico</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><a href="fv-cabine.html">Cabine primarie</a></li>
+            <li><a href="fv-cer.html">CER – Sviluppo impianti FV <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><span class="voce-gme voce-corso" data-pagina="edificio-cer.html" aria-disabled="true" title="In lavorazione: disponibile prossimamente"><span class="voce-nome">Comunità energetiche</span> <span class="cantiere sviluppo breve" aria-hidden="true"><svg class="segnale" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 22.4 20.9H1.6z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8.8v5.6" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.45" fill="#1a1a1a"/></svg></span><span class="solo-lettori">: in lavorazione, disponibile prossimamente</span></span></li>
+            <li><a href="idro.html">Opportunità idroelettriche <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+            <li><a href="idro-siti.html">Siti idroelettrici <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+          </ul></details></li>
+        <li><details class="voce-gruppo" data-gruppo="statistiche"><summary>Statistiche</summary>
+          <ul class="tendina">
+            <li><a href="indici-prezzi.html">Indici dei prezzi</a></li>
+            <li><a href="indicatori.html">Costi energetici Sanità</a></li>
+            <li><a href="rete-elettrica.html">Stato della rete elettrica</a></li>
+            <li><a href="elettricita.html">Produzione e consumi di elettricità</a></li>
+            <li><a href="carichi.html">Flussi e carichi elettrici</a></li>
+            <li><a href="suolo.html">Suolo e aree agricole <span class="cantiere prova breve" title="sperimentale"><span aria-hidden="true">S</span><span class="solo-lettori"> (sperimentale)</span></span></a></li>
+          </ul></details></li>
+      </ul>
+    </nav>
+    <div class="vestito">
+      <button type="button" class="vestito-pulsante" aria-haspopup="listbox" aria-expanded="false" aria-controls="vestiti-elenco"
+        aria-label="Vestito del sito: Corallo" title="Vestito del sito: Corallo"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+      <ul class="vestito-elenco a-discesa" id="vestiti-elenco" role="listbox" aria-label="Vestito del sito" tabindex="-1" hidden>
+      <li role="option" id="vestiti-elenco-corallo" data-vestito="corallo" aria-selected="true"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Corallo</li>
+      <li role="option" id="vestiti-elenco-ambra" data-vestito="ambra" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Ambra</li>
+      <li role="option" id="vestiti-elenco-indaco" data-vestito="indaco" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Indaco</li>
+      <li role="option" id="vestiti-elenco-lime" data-vestito="lime" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Lime</li>
+      <li role="option" id="vestiti-elenco-verde" data-vestito="verde" aria-selected="false"><svg class="asterisco" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6v18.8M3.86 7.3l16.28 9.4M3.86 16.7l16.28-9.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Verde</li>
+      </ul>
+    </div>
+    <button class="tema" type="button" aria-label="Passa al tema chiaro" title="Passa al tema chiaro"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" fill-rule="evenodd" d="M12 2.75a9.25 9.25 0 0 1 0 18.5a4.625 4.625 0 0 1 0-9.25a4.625 4.625 0 0 0 0-9.25zM13.4 16.625a1.4 1.4 0 1 0-2.8 0a1.4 1.4 0 1 0 2.8 0z"/><circle cx="12" cy="7.375" r="1.4" fill="currentColor"/></svg></button>
+  </div>
+  <nav class="riga-fissata" id="riga-fissata" aria-label="Menu fissato"></nav>
+</header>
+<!-- /testata -->
+
+<main class="strumento pagina-aria" data-pagina="aria-condensa">
+  <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
+    <p class="gruppo-servizio">Trattamento aria</p>
+    <h1>Condensa e muffa</h1>
+    <p class="sotto">Scrivi la temperatura e l'umidità della stanza e com'è fatta la parete: la pagina dice se rischi condensa o muffa, che cosa conviene fare per primo (scaldare, ventilare o isolare) e, col clima del tuo comune, quando aprire le finestre asciuga davvero la casa. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
+    <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
+    <div id="diagramma-aria"></div>
+    <footer class="piede piede-colonna" id="piede" role="contentinfo">
+  <div class="piede-fonti">
+  <p>Serie meteo orarie: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), ERA5 ed ERA5-Land (Copernicus Climate Change Service) riportati alla quota del comune e ICON (DWD); le fonti usate davvero per il comune scelto, periodo per periodo, sono scritte al passo 1 (<a href="metodo.html#aria-dati">metodo</a>). Confini e codici dei comuni: <a href="https://www.istat.it/">ISTAT</a> (CC BY 4.0).</p>
+  <p>Proprietà dell'aria umida: ASHRAE Handbook – Fundamentals 2017, cap. 1 (formule di Hyland–Wexler), le stesse di <a href="https://github.com/psychrometrics/psychrolib">psychrolib</a> (licenza MIT) con cui sono verificate. Trasmittanze, resistenze superficiali e quantità di vapore proposte sono valori tipici, dichiarati come tali e modificabili. Norma citata solo per titolo: UNI EN ISO 13788.</p>
+  </div>
+  <!-- piede -->
+  <img class="piede-simbolo" data-logo="simbolo" src="logo/corallo/simbolo_scuro.svg?v=20261231a" alt="" width="44" height="44">
+  <p class="piede-testi">EuGEnio è un servizio di <a href="https://statocritico.it">Stato Critico</a>. Codice open source su <a href="https://github.com/statocritico/eugenio">GitHub</a>. <a href="privacy.html">Privacy</a> · <a href="contatti.html">Contattaci</a> · <a href="licenza.html">Licenza</a> (codice AGPL con <a href="licenza.html#attribuzione">termini aggiuntivi</a>, dati <a href="licenza.html#dati">CC BY 4.0</a>). <span class="piede-attribuzione">EuGEnio © 2026 Paolo Bianco – Stato Critico – <a href="https://eugenio.statocritico.it">https://eugenio.statocritico.it</a></span></p>
+  <!-- /piede -->
+    </footer>
+  </section>
+
+  <section class="pannello" aria-label="Condensa e muffa: passi">
+    <div class="passo" id="passo-comune">
+      <h2><span class="n">1</span>Comune e serie meteo</h2>
+      <div id="scelta-aria"></div>
+    </div>
+
+    <div class="passo cond-passo" id="passo-parete">
+      <h2><span class="n">2</span>La stanza e la parete</h2>
+      <p class="aiuto">Bastano un termometro con l'umidità (igrometro) appoggiato in mezzo alla stanza e qualche notizia sulla parete.</p>
+      <div class="pareti-campi">
+        <label for="cond-ti"><span>Temperatura in stanza, °C</span><input type="text" inputmode="decimal" id="cond-ti" value="20" data-min="5" data-max="35" data-collegamento="ti"></label>
+        <label for="cond-ur"><span>Umidità in stanza, %</span><input type="text" inputmode="decimal" id="cond-ur" value="50" data-min="10" data-max="95" data-collegamento="ur"></label>
+      </div>
+        <fieldset class="pareti-scelta"><legend>Come descrivi la parete?</legend>
+          <label><input type="radio" name="cond-modo" value="parete" data-collegamento="parete_da" checked><span>So più o meno com'è fatta la parete</span></label>
+          <label><input type="radio" name="cond-modo" value="misura" data-collegamento="parete_da"><span>Ho misurato la temperatura della parete</span></label>
+          <label><input type="radio" name="cond-modo" value="frsi" data-collegamento="parete_da"><span>Conosco il fattore fRsi (per esempio di un ponte termico)</span></label>
+        </fieldset>
+      <div class="pareti-campi">
+        <label for="cond-parete" class="pareti-largo" data-modo="parete"><span>Esempi di parete <small>valori tipici, solo per orientarsi</small></span><select id="cond-parete" data-collegamento="parete"><option value="">scrivo io la trasmittanza</option></select></label>
+        <label for="cond-u" data-modo="parete"><span>Trasmittanza U, W/m²K <small>più è bassa, più isola</small></span><input type="text" inputmode="decimal" id="cond-u" value="1,6" data-min="0.05" data-max="7" data-collegamento="u"></label>
+        <label for="cond-rsi" data-modo="parete"><span>Punto della parete</span><select id="cond-rsi" data-collegamento="punto"><option value="0.13">parete libera (Rsi 0,13)</option><option value="0.25" selected>angolo o vicino al soffitto (Rsi 0,25)</option><option value="0.5">dietro un armadio (Rsi 0,50)</option></select></label>
+        <label for="cond-tsup" data-modo="misura"><span>Temperatura misurata sulla parete, °C</span><input type="text" inputmode="decimal" id="cond-tsup" value="14" data-min="-10" data-max="40" data-collegamento="t_parete"></label>
+        <label for="cond-frsi" data-modo="frsi"><span>Fattore fRsi <small>tra 0 e 1</small></span><input type="text" inputmode="decimal" id="cond-frsi" value="0,65" data-min="0" data-max="1" data-collegamento="frsi"></label>
+        <label for="cond-te"><span>Temperatura esterna, °C <small><span data-modo="parete frsi" style="display:inline">vuota: media del mese più freddo</span><span data-modo="misura" style="display:inline">nello stesso momento della misura</span></small></span><input type="text" inputmode="decimal" id="cond-te" value="" data-min="-30" data-max="45" data-vuoto data-collegamento="te"></label>
+      </div>
+      <div id="cond-esito" class="cond-esito" aria-live="polite"></div>
+      <p class="aiuto">È un'indicazione di rischio: non è una verifica di norma e non è una diagnosi sanitaria. Se la muffa c'è già o qualcuno in casa ha problemi di respirazione, parlane con un tecnico e con il medico.</p>
+    </div>
+
+    <div class="passo" id="passo-rimedi">
+      <h2><span class="n">3</span>Che cosa cambia di più</h2>
+      <div id="cond-rimedi"></div>
+    </div>
+
+    <div class="passo cond-passo" id="passo-vapore">
+      <h2><span class="n">4</span>Vapore e ricambio d'aria</h2>
+      <p class="aiuto">Chi abita la casa produce vapore ogni giorno: se l'aria non cambia, resta in stanza e finisce sulle superfici fredde.</p>
+      <div class="pareti-campi">
+        <label for="cond-persone"><span>Persone in casa</span><input type="text" inputmode="decimal" id="cond-persone" value="3" data-min="0" data-max="50" data-collegamento="persone"></label>
+        <label for="cond-ore"><span>Ore in casa al giorno <small>a testa</small></span><input type="text" inputmode="decimal" id="cond-ore" value="14" data-min="0" data-max="24" data-collegamento="ore_casa"></label>
+        <label for="cond-pasti"><span>Pasti cucinati al giorno</span><input type="text" inputmode="decimal" id="cond-pasti" value="2" data-min="0" data-max="50" data-collegamento="pasti"></label>
+        <label for="cond-docce"><span>Docce o bagni al giorno</span><input type="text" inputmode="decimal" id="cond-docce" value="3" data-min="0" data-max="50" data-collegamento="docce"></label>
+        <label for="cond-bucati"><span>Bucati stesi in casa <small>alla settimana</small></span><input type="text" inputmode="decimal" id="cond-bucati" value="3" data-min="0" data-max="50" data-collegamento="bucati"></label>
+        <label for="cond-volume"><span>Volume della casa, m³ <small>superficie × altezza</small></span><input type="text" inputmode="decimal" id="cond-volume" value="250" data-min="10" data-max="100000" data-collegamento="volume"></label>
+        <label for="cond-n-base"><span>Ricambio che c'è comunque, volumi/ora <small>spifferi e aperture di oggi</small></span><input type="text" inputmode="decimal" id="cond-n-base" value="0,2" data-min="0.01" data-max="20" data-collegamento="ricambio"></label>
+        <label for="cond-n-max"><span>Ricambio massimo che puoi fare, volumi/ora</span><input type="text" inputmode="decimal" id="cond-n-max" value="1" data-min="0.01" data-max="50" data-collegamento="ricambio_max"></label>
+        <label for="cond-ur-max"><span>Umidità da non superare, %</span><input type="text" inputmode="decimal" id="cond-ur-max" value="60" data-min="20" data-max="90" data-collegamento="ur_max"></label>
+      </div>
+      <p class="aiuto" id="cond-vapore-totale" aria-live="polite"></p>
+        <fieldset class="pareti-scelta"><legend>Per i conti dell'anno, l'umidità in stanza è</legend>
+          <label><input type="radio" name="cond-umidita" value="fissa" data-collegamento="umidita" checked><span>quella che ho scritto al passo 2, uguale in tutti i mesi freddi</span></label>
+          <label><input type="radio" name="cond-umidita" value="produzione" data-collegamento="umidita"><span>quella che nasce dal vapore prodotto e dal ricambio che c'è comunque</span></label>
+        </fieldset>
+      <details class="pareti-tecnico"><summary>Estate, soglia e valori tipici del vapore</summary>
+        <div class="pareti-campi">
+          <label for="cond-ti-estate"><span>T in stanza giugno–settembre, °C <small>vuota: 26, o 20 dove l'estate è fresca</small></span><input type="text" inputmode="decimal" id="cond-ti-estate" value="" data-min="10" data-max="40" data-vuoto data-collegamento="ti_estate"></label>
+          <label for="cond-ur-estate"><span>UR in stanza giugno–settembre, %</span><input type="text" inputmode="decimal" id="cond-ur-estate" value="50" data-min="10" data-max="95" data-collegamento="ur_estate"></label>
+          <label for="cond-soglia"><span>Soglia della muffa, UR sulla parete %</span><input type="text" inputmode="decimal" id="cond-soglia" value="80" data-min="50" data-max="99" data-collegamento="soglia"></label>
+          <label for="cond-inerzia"><span>Media della T esterna, ore <small>24 per i muri, 1 per i vetri</small></span><input type="text" inputmode="decimal" id="cond-inerzia" value="24" data-min="1" data-max="240" data-collegamento="inerzia"></label>
+          <label for="cond-kg-ora"><span>Vapore di una persona, kg/ora</span><input type="text" inputmode="decimal" id="cond-kg-ora" value="0,05" data-min="0" data-max="1" data-collegamento="kg_ora"></label>
+          <label for="cond-kg-pasto"><span>Vapore di un pasto, kg</span><input type="text" inputmode="decimal" id="cond-kg-pasto" value="0,5" data-min="0" data-max="10" data-collegamento="kg_pasto"></label>
+          <label for="cond-kg-doccia"><span>Vapore di una doccia, kg</span><input type="text" inputmode="decimal" id="cond-kg-doccia" value="0,3" data-min="0" data-max="10" data-collegamento="kg_doccia"></label>
+          <label for="cond-kg-bucato"><span>Acqua di un bucato steso, kg</span><input type="text" inputmode="decimal" id="cond-kg-bucato" value="2" data-min="0" data-max="20" data-collegamento="kg_bucato"></label>
+        </div>
+        <p class="aiuto">Quantità tipiche e arrotondate, da cambiare con le tue: in una casa vera variano anche del doppio.</p>
+      </details>
+    </div>
+
+    <div class="passo" id="passo-risultati" hidden>
+      <h2><span class="n">5</span>Il tuo comune, mese per mese</h2>
+      <div id="aria-risultati" aria-live="polite"></div>
+    </div>
+
+    <div class="passo" id="passo-consigli">
+      <h2><span class="n">6</span>Angoli, mobili e altre sorprese</h2>
+      <ul class="cond-consigli">
+        <li><b>Ponti termici.</b> Angoli, pilastri, davanzali, attacchi dei balconi e contorni delle finestre lasciano passare più calore del resto del muro: lì la superficie è più fredda e la muffa comincia da lì, anche se in mezzo alla parete va tutto bene. Il conto con la trasmittanza U vale per la parete piana: per un ponte termico misura la temperatura proprio in quel punto, oppure usa il suo fattore fRsi.</li>
+        <li><b>Mobili contro la parete.</b> Un armadio appoggiato a un muro esterno lo isola dal calore della stanza, non dal vapore: dietro fa più freddo e l'aria non gira. Lascia qualche centimetro di spazio sopra, sotto e dietro, o spostalo su un muro interno. Prova «dietro un armadio» al passo 2 per vedere quanto conta.</li>
+        <li><b>Finestre nuove, muri vecchi.</b> Con serramenti a tenuta entra meno aria: il vapore che prima usciva dagli spifferi resta in casa. Dopo averli cambiati bisogna aprire di più o mettere una ventilazione.</li>
+        <li><b>Non solo condensa.</b> Macchie che restano d'estate, sali bianchi, intonaco che si stacca in basso o vicino a un tubo fanno pensare a risalita dal terreno, pioggia o perdite: qui non si calcolano.</li>
+      </ul>
+      <details class="pareti-tecnico"><summary>Per i tecnici: formule, ipotesi e limiti</summary>
+        <ul>
+          <li>fRsi = (T superficie − T esterna)/(T interna − T esterna). Dalla trasmittanza: R = 1/U − 0,13 (resistenza dalla superficie interna all'aria esterna) e fRsi = R/(R + Rsi), con la Rsi del punto scelto. 0,25 e 0,50 m²K/W sono valori tipici per zone poco lambite dall'aria e per mobili accostati.</li>
+          <li>UR sulla superficie = pressione di vapore della stanza / pressione di saturazione alla T della superficie. Rischio di muffa oltre la soglia (80 %, modificabile), condensa al 100 %. fRsi necessario: quello che porta la superficie proprio alla soglia. Argomento trattato dalla norma UNI EN ISO 13788, qui citata solo per titolo.</li>
+          <li>Mesi: medie di T e di pressione di vapore esterna della serie oraria scelta. Ore l'anno: ogni ora con la media delle ultime 24 ore della T esterna (modificabile), perché un muro pesante non segue la singola ora; per i vetri 1 ora. Un'ora oltre la soglia non fa muffa da sola: servono giorni di fila.</li>
+          <li>Con l'umidità «dal vapore prodotto»: pressione interna = esterna + G/(n·V)·Rv·T, senza l'effetto di mobili e intonaci che assorbono e restituiscono vapore, e con T interna mai sotto quella esterna.</li>
+          <li>Aprire asciuga quando l'umidità specifica esterna x è minore di quella interna, bagna quando è maggiore. Ricambio necessario = G/(x interna − x esterna media del mese). Litri = vapore che resta al ricambio massimo, più quello che entra se fuori è più umido.</li>
+          <li>«Isolare»: 10 cm con conducibilità 0,035 W/(m·K) aggiunti alla parete. Se la parete è descritta con una misura o con fRsi, la U è quella equivalente con Rsi 0,25.</li>
+          <li>Regime stazionario, parete all'ombra: niente sole, pioggia, umidità di risalita, impianti a parete o a pavimento. Le misure sulla parete vanno fatte lontano da termosifoni e sole.</li>
+        </ul>
+      </details>
+    </div>
+
+    <h2 class="aria-stesso-titolo" id="stesso-gruppo">Nello stesso gruppo</h2>
+    <ul class="stesso-gruppo">
+    <li><a href="aria-trasformazioni.html">Trasformazioni (UTA)</a></li>
+    <li><a href="aria-ore.html">Ore di funzionamento</a></li>
+    <li><a href="aria-latenti.html">Carichi latenti</a></li>
+    <li><a href="aria-progetto.html">Progetto UTA</a></li>
+    <li><a href="aria-verifica.html">Verifica UTA esistente</a></li>
+    <li><a href="aria-recuperatori.html">Recuperatori e free cooling</a></li>
+    <li><a href="aria-destratificazione.html">Destratificazione</a></li>
+    <li><a href="aria-condensa.html" aria-current="page">Condensa e muffa</a></li>
+    <li><a href="aria-glaser.html">Verifica di Glaser</a></li>
+    </ul>
+  </section>
+</main>
+
+<script src="aspetto.js?v=20261231a"></script>
+<script src="collegamento.js?v=20261231a"></script>
+<script src="grafici.js?v=20261231a"></script>
+<script src="divisore.js?v=20261231a"></script>
+<script src="minimappa.js?v=20261231a"></script>
+<script src="esporta_mappa.js?v=20261231a"></script>
+<script src="psicro.js?v=20261231a"></script>
+<script src="diagramma_aria.js?v=20261231a"></script>
+<script src="scelta_comune.js?v=20261231a"></script>
+<script src="scelta_aria.js?v=20261231a"></script>
+<script src="gruppi_ore.js?v=20261231a"></script>
+<script src="condensa.js?v=20261231a"></script>
+<script src="pareti_comune.js?v=20261231a"></script>
+<script src="aria_condensa.js?v=20261231a"></script>
+</body>
+</html>

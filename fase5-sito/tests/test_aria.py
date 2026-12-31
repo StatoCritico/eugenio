@@ -1,9 +1,9 @@
 """Trattamento aria (14/11/2026): menu, pagine, moduli comuni (senza browser).
 
 - il gruppo «Trattamento aria» sta tra Edifici e Cogenerazione (tendina, menu del telefono), con il sottotitolo non
-  cliccabile «Psicrometria» e 4 voci (dal 23/11/2026 solo «Free cooling e recupero» resta sperimentale: «S» nella
-  tendina, «sperimentale» nel telefono);
-- le 4 pagine si costruiscono: etichetta del gruppo, «Nello stesso gruppo», due colonne (mappa e diagramma a sinistra,
+  cliccabile «Psicrometria» e, dal 31/12/2026, «UTA e recuperatori» e «Umidità nelle pareti»: 9 voci, 6 sperimentali
+  («S» nella tendina, «sperimentale» nel telefono);
+- le pagine si costruiscono: etichetta del gruppo, «Nello stesso gruppo», due colonne (mappa e diagramma a sinistra,
   passi a destra), script dei moduli nell'ordine giusto, foglio Excel scaricabile;
 - psicro.js e gruppi_ore.js in node: stato, sequenza di riferimento, livelli di progetto (99 % / 1 % predefiniti),
   ora legale (la parità completa con il Python è in fase14-trattamento-aria/tests/test_parita_js.py).
@@ -21,8 +21,11 @@ QUI = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(QUI))
 import costruisci_pagine as C  # noqa: E402
 
-PAGINE = ["aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-freecooling.html"]
-NOMI = ["Trasformazioni (UTA)", "Ore di funzionamento", "Carichi latenti", "Free cooling e recupero"]
+PAGINE = ["aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-progetto.html", "aria-verifica.html", "aria-recuperatori.html",
+          "aria-destratificazione.html", "aria-condensa.html", "aria-glaser.html"]
+NOMI = ["Trasformazioni (UTA)", "Ore di funzionamento", "Carichi latenti", "Progetto UTA", "Verifica UTA esistente", "Recuperatori e free cooling",
+        "Destratificazione", "Condensa e muffa", "Verifica di Glaser"]
+SOTTOTITOLI = ["Psicrometria", "UTA e recuperatori", "Umidità nelle pareti"]
 
 
 @pytest.fixture()
@@ -43,10 +46,11 @@ def test_menu_gruppo_trattamento_aria():
     assert [(v["pagina"], v["nome"], v["tipo"]) for v in aria["voci"]] == [(p, n, "") for p, n in zip(PAGINE, NOMI)]
     tendina = re.search(r'data-gruppo="aria"><summary>Trattamento aria</summary>\s*<ul class="tendina">(.*?)</ul>', t, re.S).group(1)
     assert tendina.strip().startswith('<li class="voce-sottotitolo">Psicrometria</li>')
-    assert tendina.count('<span class="cantiere prova breve" title="sperimentale">') == 1   # 23/11/2026: solo il free cooling
-    assert re.search(r'href="aria-freecooling.html">[^<]*<span class="cantiere prova breve"', tendina)
+    assert tendina.count('<span class="cantiere prova breve" title="sperimentale">') == 6   # (31/12/2026) tutte tranne le tre di Psicrometria
+    assert re.findall(r'<li class="voce-sottotitolo">([^<]+)</li>', tendina) == SOTTOTITOLI
+    assert all(re.search(rf'href="{p}">[^<]*<span class="cantiere prova breve"', tendina) for p in PAGINE[3:])
     tel = re.search(r'<details class="pannello-gruppo" data-gruppo="aria"><summary>Trattamento aria</summary>(.*?)</details>', t, re.S).group(1)
-    assert '<li class="voce-sottotitolo">Psicrometria</li>' in tel and tel.count(">sperimentale<") == 1
+    assert '<li class="voce-sottotitolo">Psicrometria</li>' in tel and tel.count(">sperimentale<") == 6
     assert all(f'href="{p}"' in tel for p in PAGINE)
     # dopo Edifici e prima di Cogenerazione, sia nella tendina sia nel telefono
     for cls in ("voce-gruppo", "pannello-gruppo"):
@@ -68,15 +72,21 @@ def test_pagine_costruite(sito):
         blocco = re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)
         assert re.findall(r'href="([^"]+)"', blocco) == PAGINE, p
         sinistra = re.search(r'<section class="mappa-area".*?</section>', s, re.S).group(0)
-        assert 'id="mappa"' in sinistra and sinistra.index('id="mappa"') < sinistra.index('id="diagramma-aria"'), p
+        assert 'id="mappa"' in sinistra, p
+        if p != "aria-destratificazione.html":
+            assert sinistra.index('id="mappa"') < sinistra.index('id="diagramma-aria"'), p
         destra = re.search(r'<section class="pannello".*?</section>', s, re.S).group(0)
         assert 'id="scelta-aria"' in destra and '<span class="n">1</span>Comune e serie meteo' in destra, p
         script = re.findall(r'<script src="([\w.]+)\?v=\d{8}[a-z]?"></script>', s)
         # collegamento.js (20/11/2026) subito dopo aspetto.js, prima degli script che si registrano
         ordine = ["protezione.js", "numeri.js", "aspetto.js", "collegamento.js", "grafici.js", "divisore.js", "minimappa.js", "esporta_mappa.js", "psicro.js", "diagramma_aria.js", "scelta_comune.js", "scelta_aria.js"]   # (25/12/2026) il comune si scrive
+        if p == "aria-destratificazione.html":            # senza diagramma dell'aria
+            ordine = [x for x in ordine if x != "diagramma_aria.js"]
+            script = [x for x in script if x != "report.js"]
         assert script[:len(ordine)] == ordine and script[-1] == p.replace("-", "_").replace(".html", ".js"), (p, script)
-        assert ("gruppi_ore.js" in script) == (p != "aria-trasformazioni.html"), p
-        assert "Open-Meteo.com" in s and "psychrolib" in s and "non valori di norma" in s, p
+        assert "gruppi_ore.js" in script and ("clima_aria.js" not in script or script.index("gruppi_ore.js") < script.index("clima_aria.js")), p
+        assert "Open-Meteo.com" in s and (p == "aria-destratificazione.html" or "psychrolib" in s), p
+        assert p not in PAGINE[:4] or "non valori di norma" in s, p
     s = (sito / "aria-trasformazioni.html").read_text(encoding="utf-8")
     assert 'href="strumenti/psicro_UTA.xlsx" download' in s and 'id="aria-livello"' in s
     assert (QUI / "sito" / "strumenti" / "psicro_UTA.xlsx").stat().st_size > 50_000

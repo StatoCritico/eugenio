@@ -5,6 +5,7 @@
 > ombre e fotovoltaico, psicrometria e trattamento dell'aria con il clima orario del comune, indici dei prezzi
 > dell'energia, costi energetici della sanità. Sito in italiano; servizio
 > sperimentale. Ultimo aggiornamento:
+> 31/12/2026 (release v2026.12.31, sito ?v=20261231a: Trattamento aria con cinque pagine nuove sperimentali: Progetto UTA (aria-progetto.html), Verifica UTA esistente (aria-verifica.html), Destratificazione (aria-destratificazione.html), Condensa e muffa (aria-condensa.html), Verifica di Glaser (aria-glaser.html); Recuperatori e free cooling (aria-recuperatori.html) al posto di aria-freecooling.html, che rimanda; quattro trattamenti nuovi in Trasformazioni; anno tipo, tabella BIN e brina; firma energetica con la temperatura in edificio-consumi.html; t, ur e vento in GET /api/anno-tipo/{istat}/ore; serie oraria psicrometrica corretta verso ICON anche prima del 2015; D.G.R. Veneto 1540/2026 tra le informazioni dei vincoli FV). Prima,
 > 30/12/2026 b (release v2026.12.30b, sito ?v=20261230b: nuova pagina sperimentale Cogenerazione › Calcolo CHP in autoconsumo, chp-autoconsumo.html, quattro schede, foglio Excel strumenti/CHP_autoconsumo.xlsx, scheda in PDF e Word, tutto nel browser; accessibili e sperimentali anche le altre sei pagine di Cogenerazione; i prezzi del GME li carica l'utente e restano nel suo browser, EuGEnio non li distribuisce). Prima,
 > 30/12/2026 (release v2026.12.30, sito ?v=20261230a: Calcolo FV in autoconsumo a quarti d'ora con fonte dei consumi automatica, taglia dell'inverter ottimizzabile e altri indicatori economici; modulo di partenza 450 W, −0,29 %/°C in tutto il sito, producibilità +3 % circa). Prima,
 > 27/12/2026 (release v2026.12.27, sito ?v=20261227a: nuova pagina Fotovoltaico › Calcolo FV in autoconsumo, fv-autoconsumo.html, con foglio Excel; Ombre, Sole e irradiazione, Producibilità con PVGIS, Obbligo di rinnovabili e Dati per le certificazioni ambientali accessibili, sperimentali; GET /api/anno-tipo/{istat}/ore; producibilità più bassa del 3–4 % per le perdite allineate a PVGIS). Prima,
@@ -94,6 +95,8 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
   /api/psicro/disponibilita/{istat} e GET /api/psicro/serie/{istat}?anni=1|2|5|10|20|0 (0 = tutta la serie dal 1940; ore
   UTC, t in decimi di °C, ur in %, null dove manca). Una serie lunga pesa: scaricala una volta, non comune per comune in blocco.
   Le condizioni di progetto delle pagine sono statistiche della serie, non valori di norma; ?prova=1 usa dati sintetici.
+  Pagine: aria-trasformazioni, aria-ore, aria-latenti, aria-progetto, aria-verifica, aria-recuperatori, aria-destratificazione,
+  aria-condensa, aria-glaser (.html). Sono stime di massima: riporta avvisi, incertezze e forbici, non il solo valore centrale.
 - Download anni tipo (Clima e meteo, anni-tipo.html, dal 24/12/2026, sperimentale): anno climatico sintetico di 8.760 ore per
   comune. GET /api/anno-tipo/{istat} (riepilogo JSON) e GET /api/anno-tipo/{istat}/file?formato=csv|csv-en|giorno|mese|epw|tmy3|pvsyst;
   scelte nella query (inclinazione, azimut 0 = Sud, periodo, scenario, decennio, estremi_rad, estremi_t, serie, seme…). 60 calcoli

@@ -20,7 +20,7 @@ import pytest
 
 pw = pytest.importorskip("playwright.sync_api")
 SITO = Path(__file__).resolve().parents[1] / "sito"
-PAGINE = ["aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-freecooling.html"]
+PAGINE = ["aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-freecooling.html"]   # l'ultima rimanda alla scheda di aria-recuperatori
 
 
 class Silenzioso(SimpleHTTPRequestHandler):
@@ -202,10 +202,10 @@ def test_menu_trattamento_aria(base, browser, larghezza):
     d = pg.evaluate(f"(() => {{ const b = document.querySelector('{g} .tendina').getBoundingClientRect(); return [b.left, b.right]; }})()")
     assert d[0] >= 0 and d[1] <= larghezza
     assert pg.locator(g + " .tendina > li").first.inner_text().strip().upper() == "PSICROMETRIA"
-    assert pg.locator(g + " .tendina a").count() == 4
+    assert pg.locator(g + " .tendina a").count() == 9
     pg.click(g + " > summary")                                                       # fissa il gruppo nella riga nera
-    assert pg.locator("nav.riga-fissata .voce-sottotitolo").count() == 1
-    assert pg.locator("nav.riga-fissata a").count() == 4
+    assert pg.locator("nav.riga-fissata .voce-sottotitolo").count() == 3
+    assert pg.locator("nav.riga-fissata a").count() == 9
     assert not errori, errori
     ctx.close()
 
@@ -260,4 +260,25 @@ def test_note_del_server_sotto_la_disponibilita(base, browser):
     disp = pg.locator("#scelta-aria .aria-disponibilita").inner_text()
     assert "Fonte: ICON storico (DWD) della serie oraria del server" in disp and "Hai chiesto" not in disp
     assert not errori, errori
+    ctx.close()
+
+
+@pytest.mark.parametrize("pagina", ["aria-ore.html", "aria-latenti.html", "aria-recuperatori.html"])
+def test_altitudine_a_mano(base, browser, pagina):
+    """(31/12/2026) «Altitudine e pressione» al passo 1: cambia la pressione di calcolo, non la serie; resta nel collegamento."""
+    ctx, pg = apri(browser, base, pagina)
+    serie = "window.__s"
+    pg.evaluate("document.addEventListener('eugenio:aria-serie', (e) => { window.__s = e.detail; })")
+    pg.click("details.aria-quota-manuale > summary")
+    pg.fill("input[data-quota=quota]", "1800")
+    pg.wait_for_function(f"{serie} && {serie}.serie && {serie}.serie.quotaManuale")
+    p = pg.evaluate(f"{serie}.serie.p")
+    assert p == pytest.approx(101325 * (1 - 2.25577e-5 * 1800) ** 5.2559, rel=1e-4)
+    assert pg.evaluate(f"{serie}.serieReale.p") == p
+    assert "scritta a mano" in pg.inner_text(".aria-disponibilita")
+    pg.wait_for_function("new URLSearchParams(location.search).get('quota') === '1800' || (document.querySelector('input[readonly]') || {value: ''}).value.includes('quota=1800')")
+    pg.click("details.aria-quota-manuale button")
+    pg.wait_for_function(f"{serie}.serie && !{serie}.serie.quotaManuale")
+    assert "scritta a mano" not in pg.inner_text(".aria-disponibilita")
+    assert not pg.errori, pg.errori
     ctx.close()

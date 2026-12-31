@@ -1,7 +1,7 @@
 "use strict";
 // Trattamento aria › Trasformazioni dell'aria (UTA) (14/11/2026). La pagina replica il foglio psicro_UTA.xlsx
 // (fase14-trattamento-aria/foglio, mappa delle celle MAPPA_CELLE.md): dati generali, ESTATE e INVERNO con condizioni di
-// progetto, carichi, punto di immissione e sequenza di trasformazioni (fino a 10 righe; il foglio ne ha 6), riepilogo e
+// progetto, carichi, punto di immissione e sequenza di trasformazioni (fino a 10 righe; il foglio ne ha 6 e i soli tipi 1–11), riepilogo e
 // stima stagionale. Tutti i calcoli con EUGENIO_PSICRO.sequenza (psicro.js, già verificato col foglio e con psychrolib).
 // Le condizioni esterne di progetto si precompilano dalla serie oraria del comune (percentili, livello scelto con
 // livelloProgetto) e restano modificabili a mano. Scaricamenti: il foglio originale, il foglio con i dati della pagina
@@ -120,16 +120,113 @@
   }
   // calcolo completo da una configurazione (come il foglio): { estate, inverno, stima }
   function calcolaConfigurazione(c) {
-    const opz = (k) => ({ p: c.p, V: c.V, quotaEsterna: c.quotaEsterna, riferimento: c.riferimento, stagione: k,
-      esterno: c[k].esterno, ambiente: c[k].ambiente, Qs: c[k].Qs, Ql: c[k].Ql, righe: c[k].righe });
-    const estate = P.sequenza(opz("estate")), inverno = P.sequenza(opz("inverno"));
+    const estate = P.sequenza(opzStagione(c, "estate")), inverno = P.sequenza(opzStagione(c, "inverno"));
     return { estate, inverno, stima: stimaStagionale(inverno, estate, c.inverno.righe, c.stima) };
   }
+  // ---- ventilatore dalle perdite di carico: quinto elemento di una riga «Ventilatore» =
+  // { filtri, batterie, recuperatore, canali [Pa], etaVent, etaMot, motore (true = nel flusso d'aria) }
+  const VENTILATORE = { filtri: 200, batterie: 150, recuperatore: 200, canali: 250, etaVent: 0.6, etaMot: 0.85, motore: true };
+  const PERDITE = ["filtri", "batterie", "recuperatore", "canali"];
+  // righe con i ventilatori risolti: P2 = calore ceduto all'aria [kW] (P1 vuoto), così il calcolo e il foglio Excel usano la
+  // stessa riga di sempre. Le righe prima della miscela hanno la sola portata esterna. d = { V, rho, quotaEsterna }
+  function risolviVentilatori(righe, d) {
+    const im = righe.findIndex((r) => P.codiceTipo(r[0]) === 2), lp = im >= 0 ? P.leggiParametro(righe[im][1]) : null;
+    const f = im < 0 ? 0 : Math.max(0, Math.min(1, lp.ha ? lp.v : 1 - d.quotaEsterna / 100)), ventilatori = [];
+    const out = righe.map((r, i) => {
+      const q = r.slice(0, 4), v = r[4];
+      if (!v || P.codiceTipo(r[0]) !== 11) return q;
+      const V = d.V * (i < im ? 1 - f : 1);
+      const e = P.ventilatore({ V, dP: PERDITE.map((k) => v[k]), etaVent: v.etaVent, etaMot: v.etaMot, motoreNelFlusso: v.motore !== false, rho: d.rho });
+      ventilatori.push({ riga: i + 1, V, ...v, ...e });
+      return [q[0], "", fin(e.Qaria) ? testoParametro(Math.round(e.Qaria * 1e6) / 1e6) : "", ""];
+    });
+    return { righe: out, ventilatori };
+  }
+
+  // ---- la stagione è riuscita? La regola del foglio (raggiungibile SÌ/NO) guarda temperatura e umidità insieme; qui si
+  // distingue il caso innocuo: temperatura giusta e aria più secca (estate) o più umida (inverno) del richiesto, cioè non
+  // serve deumidificare o umidificare e l'ambiente si assesta a un'altra UR.
+  const opzStagione = (c, k) => ({ p: c.p, V: c.V, quotaEsterna: c.quotaEsterna, riferimento: c.riferimento, stagione: k,
+    esterno: c[k].esterno, ambiente: c[k].ambiente, Qs: c[k].Qs, Ql: c[k].Ql, righe: c[k].righe });
+  // UR a cui si assesta l'ambiente: x_amb = x_uscita + Ql/(ṁ·2501), con x_uscita che dipende da x_amb se c'è ricircolo
+  function urAmbiente(opz, r) {
+    const Ql = opz.Ql / 1000 / (r.mtot * P.R0), g = (x) => {
+      const ur = 100 * P.pwDaX(x, r.p) / P.psat(opz.ambiente.t);
+      return x > 0 && ur <= 100 ? P.sequenza({ ...opz, ambiente: { t: opz.ambiente.t, ur } }).uscita.x + Ql : NaN;
+    };
+    let x = r.uscita.x + Ql;
+    for (let i = 0; i < 8; i++) {
+      const a = g(x), b = g(a), den = b - 2 * a + x;
+      if (!fin(a) || !fin(b)) return null;
+      if (Math.abs(a - x) < 1e-8) return 100 * P.pwDaX(x, r.p) / P.psat(opz.ambiente.t);
+      x = Math.abs(den) > 1e-12 ? x - (a - x) * (a - x) / den : b;
+    }
+    return null;
+  }
+  // { modo: "SI" | "UMIDITA" | "NO", motivo (breve, per la cifra grande), testo, urAmbiente }
+  function valuta(opz, r) {
+    if (r.raggiungibile) return { modo: "SI", motivo: "", testo: r.esito, urAmbiente: opz.ambiente.ur };
+    const inv = r.stagione === "inverno", sc = r.scostamento, U = r.uscita, I = r.immissione, inf = r.righe.some((o) => o.nonRaggiungibile);
+    const x1 = P.fisso(U.xg, 1), x2 = P.fisso(I.xg, 1);
+    if (!inf && Math.abs(sc.t) <= 0.3 && (inv ? sc.xg > 0 : sc.xg < 0) && U.phi <= 1.0001) {
+      const ur = urAmbiente(opz, r);
+      if (ur !== null) return { modo: "UMIDITA", urAmbiente: ur, motivo: "", testo: `Temperatura di immissione raggiunta, con aria più ${inv ? "umida" : "secca"} del richiesto (x ${x1} g/kg invece di ${x2}): `
+        + `in ambiente l'UR si assesta intorno al ${P.fisso(ur, 0)} % invece del ${P.fisso(opz.ambiente.ur, 0)} %, ${inv ? "senza bisogno di umidificare" : "senza bisogno di deumidificare"}. `
+        + (inv ? (ur > 65 ? "È un'umidità alta: attenzione alla condensa sulle superfici fredde. " : "") : (ur < 30 ? "È un'umidità bassa: valuta un'umidificazione. " : ""))
+        + "Il foglio Excel in questo caso scrive «NO», perché controlla anche l'umidità." };
+    }
+    const ferma = r.righe.find((o) => (o.codice === 6 || o.codice === 14) && o.dettagli.nessuna);
+    const motivo = !inv && ferma && (inf || sc.t > 0.3) ? `la batteria fredda non lavora: l'aria che le arriva (x ${P.fisso(ferma.ingresso.xg !== undefined ? ferma.ingresso.xg : ferma.ingresso.x * 1000, 1)} g/kg) è già più secca dell'immissione (${x2} g/kg), ma resta troppo calda`
+      : inf ? "l'aria prima del post-riscaldamento è già più calda dell'immissione richiesta"
+        : Math.abs(sc.t) > 0.3 ? `l'aria esce a ${P.fisso(U.t, 1)} °C invece di ${P.fisso(I.t, 1)} °C` : `l'aria esce con x ${x1} g/kg invece di ${x2}`;
+    // con la batteria ferma il consiglio del foglio (aumentare la portata, ridurre BF) non serve: si scrive la causa
+    const causa = motivo.startsWith("la batteria fredda");
+    return { modo: "NO", motivo, testo: causa ? `Punto di immissione non raggiunto: ${motivo}. Cambiare la portata o il BF non basta.` : inf ? r.esito : `${r.esito} Motivo: ${motivo}.`, urAmbiente: null };
+  }
+  // rimedio proposto d'estate (null se non ce n'è uno semplice): la batteria fredda regola sull'umidità, quindi con aria già
+  // secca va sostituita (o affiancata) con «Raffreddamento sensibile» fino alla T richiesta; con aria di nuovo umida si torna
+  // alla batteria con deumidificazione. La proposta si dà solo se, rifatto il conto, la stagione riesce.
+  function rimedio(opz, r, righe) {
+    if (r.stagione !== "estate" || valuta(opz, r).modo !== "NO") return null;
+    const cod = r.righe.map((o) => o.codice), secca = r.uscita.x <= r.immissione.x + 1e-4;
+    const prova = (nuove, d) => { const o = { ...opz, righe: nuove.map((q) => q.slice(0, 4)) }; return valuta(o, P.sequenza(o)).modo !== "NO" ? { righe: nuove, ...d } : null; };
+    const valle = (i) => r.righe.slice(i).reduce((a, o) => a + o.ventilatoreDT, 0);
+    if (!secca) {
+      const i = cod.indexOf(5);
+      if (i < 0) return null;
+      return prova(righe.map((q, j) => (j === i ? ["Raffreddamento con deumidificazione", "AUTO", "0,1", ""] : q)), { azione: "deumidifica", riga: i + 1,
+        testo: `Sostituisci la riga ${i + 1} con «Raffreddamento con deumidificazione» (AUTO)` });
+    }
+    if (!(r.righe.some((o) => o.nonRaggiungibile) || r.scostamento.t > 0.3)) return null;
+    const riga = (t) => ["Raffreddamento sensibile", testoParametro(Math.floor(t * 100 + 1e-6) / 100), "", ""];
+    const buona = (ing, t) => t < ing.t - 0.05 && t >= P.tRugiada(ing.x, r.p) - 0.01;     // sotto la rugiada si formerebbe condensa
+    let i = r.righe.findIndex((o) => ([6, 14].includes(o.codice) && o.dettagli.nessuna) || o.codice === 5);
+    if (i >= 0) {
+      const t = r.immissione.t - valle(i + 1);
+      if (!buona(r.righe[i].ingresso, t)) return null;
+      return prova(righe.map((q, j) => (j === i ? riga(t) : q)), { azione: "sostituisci", riga: i + 1, t, aggiorna: cod[i] === 5,
+        testo: cod[i] === 5 ? `Porta il raffreddamento sensibile della riga ${i + 1} a ${P.fisso(t, 1)} °C` : `Sostituisci la riga ${i + 1} con «Raffreddamento sensibile» fino a ${P.fisso(t, 1)} °C` });
+    }
+    if (cod.some((c) => [6, 14].includes(c))) return null;
+    const ultimo = Math.max(...[2, 3, 12, 13, 15].map((c) => cod.lastIndexOf(c)));
+    i = cod.findIndex((c, j) => j > ultimo && (c === 10 || c === 11));
+    if (i < 0) i = cod.length;
+    const t = r.immissione.t - valle(i), nuove = righe.slice(), vuota = cod.lastIndexOf(1);
+    if (!buona(i < r.righe.length ? r.righe[i].ingresso : r.uscita, t)) return null;
+    nuove.splice(i, 0, riga(t));
+    if (vuota >= 0) nuove.splice(vuota >= i ? vuota + 1 : vuota, 1);                      // una riga «Nessuna» lascia il posto
+    if (nuove.length > MAX_RIGHE) return null;
+    return prova(nuove, { azione: "aggiungi", riga: vuota >= 0 && vuota < i ? i : i + 1, t, testo: `Aggiungi «Raffreddamento sensibile» fino a ${P.fisso(t, 1)} °C` });
+  }
+  // tipi 12–15 usati: il foglio psicro_UTA.xlsx non li conosce
+  const fuoriFoglio = (c) => [...new Set(["estate", "inverno"].flatMap((k) => c[k].righe.map((q) => P.codiceTipo(q[0])).filter((n) => n > P.TIPI_FOGLIO)))].map((n) => P.TIPI[n - 1]);
+
   // la nota di una riga va evidenziata (stesse parole della formattazione condizionale del foglio, colonna «Note»)
   const notaDaEvidenziare = (s) => /RAGGIUNGIBILE|SATURAZIONE|mancante|Attenzione|brina|riconosciuto|non validi|rugiada dell/i.test(s || "");
 
   const PURA = { numero, testoParametro, righePreset, predefiniti, stimaStagionale, celleExcel, impostaCella, compilaXlsx, calcolaConfigurazione,
-    notaDaEvidenziare, MAX_RIGHE, RIGHE_FOGLIO, CHIAVE };
+    notaDaEvidenziare, MAX_RIGHE, RIGHE_FOGLIO, CHIAVE,
+    VENTILATORE, PERDITE, risolviVentilatori, opzStagione, urAmbiente, valuta, rimedio, fuoriFoglio };
   if (typeof module !== "undefined" && module.exports) { module.exports = PURA; return; }
   if (typeof document === "undefined") return;
 
@@ -158,6 +255,12 @@
   function leggiStato() {
     try { return daOggetto(JSON.parse(localStorage.getItem(CHIAVE) || "null")); } catch (e) { return predefiniti(); }
   }
+  // dati del ventilatore da memoria o collegamento: solo numeri buoni, il resto predefinito
+  function ventilatoreDa(v) {
+    const o = { ...VENTILATORE, motore: v.motore !== false };
+    for (const c of [...PERDITE, "etaVent", "etaMot"]) if (fin(v[c]) && v[c] >= 0) o[c] = v[c];
+    return o;
+  }
   function daOggetto(j) {
     const pred = predefiniti();
     try {
@@ -166,7 +269,7 @@
       const s = unisci(pred, j);
       for (const k of ["estate", "inverno"]) {
         const r = Array.isArray(j[k] && j[k].righe) ? j[k].righe.filter((x) => Array.isArray(x)).slice(0, MAX_RIGHE) : null;
-        s[k].righe = r && r.length ? r.map((x) => [P.TIPI[P.codiceTipo(x[0]) - 1], testoParametro(x[1]), testoParametro(x[2]), testoParametro(x[3])]) : pred[k].righe;
+        s[k].righe = r && r.length ? r.map((x) => [P.TIPI[P.codiceTipo(x[0]) - 1], testoParametro(x[1]), testoParametro(x[2]), testoParametro(x[3]), ...(x[4] && typeof x[4] === "object" && P.codiceTipo(x[0]) === 11 ? [ventilatoreDa(x[4])] : [])]) : pred[k].righe;
       }
       return s;
     } catch (e) { return pred; }
@@ -209,16 +312,16 @@
   const D = window.EUGENIO_DIAGRAMMA_ARIA.crea(document.getElementById("diagramma-aria"), {
     titolo,
     nomeFile: () => "eugenio-aria-trasformazioni",
-    avviso: () => (S && S.serie() && S.serie().sintetica ? "Dati sintetici di prova, non reali." : ""),
+    avviso: () => (S && S.serieReale() && S.serieReale().sintetica ? "Dati sintetici di prova, non reali." : ""),
     fonti: () => fontiDiagramma(),
   });
-  S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria" });
+  S = window.EUGENIO_SCELTA_ARIA.crea({ mappa: "#mappa", passo: "#scelta-aria", annoTipo: true });
   L = window.EUGENIO_SCELTA_ARIA.livelloProgetto("#aria-livello", { subito: false });
 
   // ---- condizioni di progetto dalla serie (in memoria finché non cambiano serie, livello o pressione)
   let clima = null, climaChiave = "", climaSerie = null;
   function aggiornaClima(p) {
-    const s = S.serie();
+    const s = S.serieReale();
     if (!s) { clima = null; climaSerie = null; climaChiave = ""; return; }
     const lv = L.valori(), k = `${lv.inverno}|${lv.estate}|${Math.round(p)}`;
     if (s === climaSerie && k === climaChiave) return;
@@ -256,7 +359,9 @@
   }
 
   // ---- pressione e quota
-  const serie = () => S.serie();
+  // condizioni di progetto, quota, pressione e avvisi: sempre dagli anni reali; S.serie() (che può essere l'anno tipo) serve
+  // solo alla nuvola delle ore
+  const serie = () => S.serieReale();
   function quotaComune() { const s = serie(); return s && fin(s.quota_m) ? s.quota_m : null; }
   function quotaUsata() { const g = stato.generali; return fin(g.quota) ? g.quota : fin(quotaComune()) ? quotaComune() : P.DATI_PREDEFINITI.quota; }
   function pressioneCalcolo() {
@@ -372,6 +477,7 @@
     rip.addEventListener("click", () => { stato[k].esterno = { t: null, ur: null }; cambiato(); campi.forEach((c) => c.mostra(true)); });
     ce.appendChild(rip); ui.ripristina = rip;
     ui.fonteEsterno = h("p", "aiuto"); fe.appendChild(ui.fonteEsterno);
+    ui.irreale = h("div", "messaggio attenzione"); ui.irreale.setAttribute("role", "status"); ui.irreale.dataset.irreale = k; ui.irreale.hidden = true; fe.appendChild(ui.irreale);
     box.appendChild(fe);
     // ambiente e carichi
     const fa = h("fieldset", `${K}gruppo`); fa.appendChild(h("legend", null, "Ambiente e carichi"));
@@ -406,11 +512,11 @@
     const tab = h("table", `mensili ${K}tabella`); tab.dataset.stagione = k;
     const th = (t, u) => `<th scope="col" class="num">${t}${u ? `<br><small>${u}</small>` : ""}</th>`;
     tab.innerHTML = `<caption class="solo-lettori">Tabella delle trasformazioni – ${NOMI[k]}</caption><thead><tr><th scope="col">N</th><th scope="col">Tipo</th><th scope="col">P1 · P2 · P3</th>`
-      + th("T", "°C") + th("UR", "%") + th("x", "g/kg") + th("h", "kJ/kg") + th("T rugiada", "°C") + th("T bulbo umido", "°C") + th("ṁ", "kg/s")
+      + th("T", "°C") + th("UR", "%") + th("x", "g/kg") + th("h", "kJ/kg") + th("T rugiada", "°C") + th("T bulbo umido", "°C") + th("ṁ", "kg/s") + th("Portata nel punto", "m³/h") + th("Umidità", "g/m³")
       + th("Q sensibile", "kW") + th("Q latente", "kW") + th("Q totale", "kW") + th("Acqua", "kg/h") + "</tr></thead>";
     ui.tbody = h("tbody"); tab.appendChild(ui.tbody);
     scorre.appendChild(tab); box.appendChild(scorre);
-    box.appendChild(h("p", "aiuto", "Potenze: positivo = calore ceduto all'aria, negativo = sottratto. Acqua: + aggiunta, − condensata."));
+    box.appendChild(h("p", "aiuto", "Potenze: positivo = calore ceduto all'aria, negativo = sottratto. Acqua: + aggiunta, − condensata o adsorbita. La portata in m³/h è quella vera in quel punto (l'aria calda occupa più volume); i g/m³ sono i grammi di vapore per metro cubo d'aria."));
     // confronto uscita – immissione
     box.appendChild(h("h3", null, "Uscita dell'UTA e punto di immissione"));
     ui.confronto = h("div", "tabella-scorre"); box.appendChild(ui.confronto);
@@ -462,7 +568,17 @@
       esito.append(ris, nota);
       sc.append(testa, pars, esito);
       ui.lista.appendChild(sc);
-      sel.addEventListener("change", () => { stato[k].righe[i][0] = sel.value; sig.textContent = P.PARAMETRI[P.codiceTipo(sel.value) - 1]; cambiato(); });
+      sel.addEventListener("change", () => {
+        const eraVentilatore = P.codiceTipo(stato[k].righe[i][0]) === 11, ora = P.codiceTipo(sel.value) === 11;
+        stato[k].righe[i][0] = sel.value; sig.textContent = P.PARAMETRI[P.codiceTipo(sel.value) - 1];
+        if (eraVentilatore !== ora) {
+          if (!ora) stato[k].righe[i].length = 4;
+          righeOra(k);
+          const s2 = UI[k].righe[i].sel; s2.focus({ preventScroll: true });
+        }
+        cambiato();
+      });
+      const vent = P.codiceTipo(r[0]) === 11 ? campiVentilatore(k, i, pars, par) : null;
       sig.textContent = P.PARAMETRI[P.codiceTipo(sel.value) - 1];
       // riga della tabella dei risultati
       const tr = h("tr", `${K}riga-tab`); tr.dataset.riga = String(i);
@@ -471,10 +587,50 @@
       tr.append(tdTipo, tdPar);
       const celle = celleRisultato(tr);
       ui.tbody.appendChild(tr);
-      ui.righe.push({ sc, tr, sel, par, sig, ris, nota, celle, tdTipo, tdPar });
+      ui.righe.push({ vent, sc, tr, sel, par, sig, ris, nota, celle, tdTipo, tdPar });
     });
     ui.aggiungi.disabled = righe.length >= MAX_RIGHE;
-    if (risultati) mostraRighe(k, risultati[k]);
+    if (risultati && risultati.conf[k].righe.length === righe.length) mostraRighe(k, risultati[k]);
+  }
+  // «Dalle perdite di carico» in una riga Ventilatore: i dati stanno nel quinto elemento della riga e P2 si calcola
+  function campiVentilatore(k, i, dest, par) {
+    const r = stato[k].righe[i], v = r[4];
+    const b = h("button", "bottone secondario piccolo", v ? "Torna a ΔT o potenza" : "Dalle perdite di carico"); b.type = "button"; b.dataset.azione = "perdite";
+    b.title = v ? "Usa di nuovo P1 (ΔT) o P2 (potenza) scritti a mano" : "Calcola potenza, SFP e ΔT dalle perdite di carico di filtri, batterie, recuperatore e canali";
+    b.addEventListener("click", () => {
+      if (stato[k].righe[i][4]) stato[k].righe[i].length = 4;
+      else { while (stato[k].righe[i].length < 4) stato[k].righe[i].push(""); stato[k].righe[i][4] = { ...VENTILATORE }; }
+      righeOra(k); cambiato();
+      UI[k].righe[i].sc.querySelector("button[data-azione=perdite]").focus({ preventScroll: true });
+    });
+    dest.appendChild(b);
+    if (!v) return null;
+    par.forEach((p) => { p.disabled = true; p.value = ""; });
+    const box = h("div", `${K}ventilatore`);
+    [["filtri", "Filtri [Pa]", 0, 5000], ["batterie", "Batterie [Pa]", 0, 5000], ["recuperatore", "Recuperatore [Pa]", 0, 5000], ["canali", "Canali e bocchette [Pa]", 0, 5000],
+      ["etaVent", "Rendimento ventilatore [0–1]", 0.05, 1], ["etaMot", "Rendimento motore [0–1]", 0.05, 1]].forEach(([c, t, min, max]) => {
+      const l = h("label", `${K}par`), inp = document.createElement("input");
+      inp.type = "text"; inp.inputMode = "decimal"; inp.autocomplete = "off"; inp.dataset.perdita = c; inp.value = testoParametro(v[c]);
+      inp.addEventListener("input", () => {
+        const n = numero(inp.value), ok = fin(n) && n >= min && n <= max;
+        inp.setAttribute("aria-invalid", String(!ok)); inp.title = ok ? "" : `Un numero tra ${testoParametro(min)} e ${testoParametro(max)}: resta l'ultimo valore buono`;
+        if (ok) { stato[k].righe[i][4][c] = n; cambiato(); }
+      });
+      l.append(h("span", null, t), inp); box.appendChild(l);
+    });
+    const lm = h("label", "casella"), cm = document.createElement("input"); cm.type = "checkbox"; cm.checked = v.motore !== false; cm.dataset.perdita = "motore";
+    cm.addEventListener("change", () => { stato[k].righe[i][4].motore = cm.checked; cambiato(); });
+    lm.append(cm, " Motore nel flusso d'aria (tutto il calore va all'aria)"); box.appendChild(lm);
+    const esito = h("p", `${K}ventilatore-esito`); box.appendChild(esito);
+    box.appendChild(h("p", `${K}significato`, "Valori di partenza tipici, da sostituire con quelli dei componenti (filtri a metà intasamento). Prevalenza = somma delle perdite; potenza elettrica = portata · prevalenza / (rendimenti); SFP = potenza elettrica per ogni m³/s."));
+    dest.appendChild(box);
+    return { esito };
+  }
+  function mostraVentilatore(u, v) {
+    if (!v) return;
+    u.par[1].value = fin(v.Qaria) ? fmtCampo(v.Qaria, 3) : "";
+    u.vent.esito.textContent = fin(v.Pel) ? `Portata ${fmt(v.V, 0)} m³/h, prevalenza ${fmt(v.dPtot, 0)} Pa: potenza elettrica ${fmt(v.Pel, 2)} kW, SFP ${fmt(v.SFP, 0)} W/(m³/s), aria +${fmt(v.dT, 2)} K.`
+      : "Potenza non calcolabile con questi dati: controlla perdite e rendimenti.";
   }
   function validaParametro(inp, j) {
     const s = inp.value.trim();
@@ -490,7 +646,7 @@
     const b = UI[k].righe[j] && UI[k].righe[j].sc.querySelector(`button[data-azione="${d < 0 ? "su" : "giu"}"]`);
     if (b && !b.disabled) b.focus();
   }
-  const COLONNE = [["t", 1], ["ur", 1], ["xg", 2], ["h", 1], ["tdew", 1], ["twb", 1], ["mdot", 3], ["Qs", 2], ["Ql", 2], ["Qt", 2], ["acqua", 2]];
+  const COLONNE = [["t", 1], ["ur", 1], ["xg", 2], ["h", 1], ["tdew", 1], ["twb", 1], ["mdot", 3], ["m3h", 0], ["gm3", 2], ["Qs", 2], ["Ql", 2], ["Qt", 2], ["acqua", 2]];
   function celleRisultato(tr) {
     const o = {};
     COLONNE.forEach(([c]) => { const td = h("td", "num"); td.dataset.k = c; tr.appendChild(td); o[c] = td; });
@@ -498,15 +654,16 @@
   }
   function scriviCella(td, v, d) { td.textContent = fmt(v, d); td.dataset.valore = fin(v) ? String(v) : ""; }
   function mostraRighe(k, r) {
-    const ui = UI[k], E = r.esterno, conf = stato[k].righe;
-    COLONNE.forEach(([c, d]) => scriviCella(ui.ingresso[c], c === "mdot" ? (r.mixidx ? r.mOA : r.mtot) : ["Qs", "Ql", "Qt", "acqua"].includes(c) ? NaN : E[c], d));
+    const ui = UI[k], E = r.esterno, conf = risultati.conf[k].righe;
+    const mE = r.mixidx ? r.mOA : r.mtot;
+    COLONNE.forEach(([c, d]) => scriviCella(ui.ingresso[c], c === "mdot" ? mE : c === "m3h" ? P.portataVolume(mE, E) : c === "gm3" ? P.gm3(E.t, E.x, r.p) : ["Qs", "Ql", "Qt", "acqua"].includes(c) ? NaN : E[c], d));
     ui.righe.forEach((u, i) => {
       const o = r.righe[i];
       if (!o) return;
-      const vals = { ...o.uscita, mdot: o.mdot, Qs: o.Qs, Ql: o.Ql, Qt: o.Qt, acqua: o.acqua };
+      const vals = { ...o.uscita, mdot: o.mdot, m3h: P.portataVolume(o.mdot, o.uscita), gm3: P.gm3(o.t, o.x, r.p), Qs: o.Qs, Ql: o.Ql, Qt: o.Qt, acqua: o.acqua };
       COLONNE.forEach(([c, d]) => scriviCella(u.celle[c], vals[c], d));
       u.tdTipo.textContent = o.tipo;
-      u.tdPar.textContent = (conf[i] || []).slice(1).map((x) => (String(x || "").trim() || "–")).join(" · ");
+      u.tdPar.textContent = (conf[i] || []).slice(1).map((x) => (/,\d{4,}$/.test(x) ? fmtCampo(numero(x), 3) : String(x || "").trim() || "–")).join(" · ");
       const spenta = o.codice === 1, q = o.uscita;
       u.sc.classList.toggle(`${K}spenta`, spenta);
       u.tr.classList.toggle(`${K}spenta`, spenta);
@@ -514,6 +671,7 @@
         + (o.codice === 2 ? "" : ` · Q ${fmt(o.Qt, 2)} kW (sensibile ${fmt(o.Qs, 2)}, latente ${fmt(o.Ql, 2)})`)
         + (Math.abs(o.acqua) > 1e-6 ? ` · acqua ${fmt(o.acqua, 2)} kg/h` : "") + ". ";
       u.nota.textContent = o.nota && o.nota !== "OK" ? o.nota.trim() : o.nota === "OK" ? "OK" : "";
+      if (u.vent) mostraVentilatore(u, risultati.conf[k].ventilatori.find((v) => v.riga === i + 1));
       const male = notaDaEvidenziare(o.nota);
       u.sc.classList.toggle(`${K}avviso`, male);
       u.tr.classList.toggle(`${K}avviso`, male);
@@ -606,6 +764,17 @@
     });
   }
   async function scaricaExcel() {
+    const nuovi = fuoriFoglio(configurazione());
+    if (nuovi.length) {
+      const a = h("a", null, "Progetto UTA"); a.href = "aria-progetto.html";
+      msgSc.classList.add("errore");
+      const riga = h("div");
+      msgSc.textContent = "";
+      riga.textContent = `Foglio non preparato: psicro_UTA.xlsx non conosce ${nuovi.map((t) => `«${t}»`).join(", ")} e darebbe numeri sbagliati. Usa i file CSV o JSON di questa pagina, oppure `;
+      riga.append(a, ", che ha un foglio suo.");
+      msgSc.appendChild(riga);
+      return;
+    }
     const ff = await caricaFflate();
     const r = await fetch(`strumenti/psicro_UTA.xlsx${VERSIONE}`);
     if (!r.ok) throw new Error(`foglio non disponibile (${r.status})`);
@@ -618,7 +787,11 @@
   // configurazione usata dal calcolo (anche per il foglio e i file)
   function configurazione() {
     const g = stato.generali, p = pressioneCalcolo(), quota = quotaUsata();
-    const stag = (k) => ({ esterno: esternoUsato(k), ambiente: { ...stato[k].ambiente }, Qs: stato[k].Qs, Ql: stato[k].Ql, righe: stato[k].righe.map((r) => r.slice()) });
+    const stag = (k) => {
+      const e = esternoUsato(k), a = { ...stato[k].ambiente };
+      const rho = P.portataMassica(g.V, g.riferimento, P.stato(e.t, { ur: e.ur }, p), P.stato(a.t, { ur: a.ur }, p)).rho;
+      return { esterno: e, ambiente: a, Qs: stato[k].Qs, Ql: stato[k].Ql, ...risolviVentilatori(stato[k].righe, { V: g.V, rho, quotaEsterna: g.quotaEsterna }) };
+    };
     return { p, quota, pressioneImposta: fin(g.pressione) ? g.pressione : (Math.abs(p - P.pressione(quota)) > 1 ? arrot(p, 0) : null),
       V: g.V, quotaEsterna: g.quotaEsterna, riferimento: g.riferimento, estate: stag("estate"), inverno: stag("inverno"),
       stima: { gg: ggUsati(), ore: stato.stima.ore, rendimento: stato.stima.rendimento, pci: stato.stima.pci, oreEq: stato.stima.oreEq, eer: stato.stima.eer } };
@@ -632,7 +805,9 @@
     const conf = configurazione();
     let r;
     try { r = calcolaConfigurazione(conf); } catch (e) { console.error(e); return; }
-    risultati = { ...r, conf };
+    const valutazioni = {}, rimedi = {};
+    ["estate", "inverno"].forEach((k) => { const o = opzStagione(conf, k); valutazioni[k] = valuta(o, r[k]); rimedi[k] = rimedio(o, r[k], stato[k].righe); });
+    risultati = { ...r, conf, valutazioni, rimedi };
     aggiornaCampi();
     mostraGenerali(r, conf);
     ["estate", "inverno"].forEach((k) => mostraStagione(k, r[k]));
@@ -659,6 +834,19 @@
       + `<tr><th scope="row">Frazione di ricircolo (AUTO)</th>${cellaN(e.fgen, 3)}${cellaN(i.fgen, 3)}</tr></tbody></table>`;
   }
 
+  // condizione esterna scritta a mano e mai (o quasi mai) vista negli anni reali: la giudica clima_aria.js, se c'è
+  const giudizi = {};
+  function irreale(k, s) {
+    const C = window.EUGENIO_CLIMA_ARIA, m = stato[k].esterno, e = risultati.conf[k].esterno;
+    if (!s || !(fin(m.t) || fin(m.ur)) || !C || typeof C.avvisoPlausibile !== "function") return "";
+    const g = giudizi[k];
+    if (g && g.s === s && g.t === e.t && g.ur === e.ur) return g.testo;
+    let testo = "";
+    try { testo = C.avvisoPlausibile(s, e.t, e.ur) || ""; } catch (err) { console.warn("plausibilità non calcolata", err); }
+    giudizi[k] = { s, t: e.t, ur: e.ur, testo };
+    return testo;
+  }
+
   function mostraStagione(k, r) {
     const ui = UI[k];
     if (ui.statistica) ui.statistica.value = stato.estate.statistica;
@@ -668,9 +856,11 @@
       + (manuale ? " Hai scritto a mano almeno un valore: il calcolo usa i tuoi." : "")
       : s ? "Troppe poche ore valide nella serie: valori del foglio, modificabili." : `${S.stato().istat ? "Serie oraria non disponibile" : "Nessun comune scelto"}: valori del foglio (${fmt(P.DATI_PREDEFINITI[k].esterno.t, 0)} °C, UR ${fmt(P.DATI_PREDEFINITI[k].esterno.ur, 0)} %), modificabili.`;
     ui.ripristina.hidden = !(manuale && c);
+    const ir = irreale(k, s);
+    ui.irreale.hidden = !ir; ui.irreale.textContent = ir;
     // punti E, A, I
-    const riga = (nome, q, cod) => `<tr data-punto="${cod}"><th scope="row">${nome}</th>${cellaN(q.t, 1)}${cellaN(q.ur, 1)}${cellaN(q.xg, 2)}${cellaN(q.h, 2)}${cellaN(q.tdew, 1)}${cellaN(q.twb, 1)}${cellaN(q.v, 4)}${cellaN(q.rho, 3)}</tr>`;
-    ui.punti.innerHTML = `<table class="mensili ${K}punti"><caption class="solo-lettori">Punti di progetto – ${NOMI[k]}</caption>${intesta(["Punto", "T [°C]", "UR [%]", "x [g/kg]", "h [kJ/kg]", "T rugiada [°C]", "T bulbo umido [°C]", "v [m³/kg]", "ρ [kg/m³]"])}<tbody>`
+    const riga = (nome, q, cod) => `<tr data-punto="${cod}"><th scope="row">${nome}</th>${cellaN(q.t, 1)}${cellaN(q.ur, 1)}${cellaN(q.xg, 2)}${cellaN(q.h, 2)}${cellaN(q.tdew, 1)}${cellaN(q.twb, 1)}${cellaN(q.v, 4)}${cellaN(q.rho, 3)}${cellaN(P.gm3(q.t, q.x, r.p), 2)}</tr>`;
+    ui.punti.innerHTML = `<table class="mensili ${K}punti"><caption class="solo-lettori">Punti di progetto – ${NOMI[k]}</caption>${intesta(["Punto", "T [°C]", "UR [%]", "x [g/kg]", "h [kJ/kg]", "T rugiada [°C]", "T bulbo umido [°C]", "v [m³/kg]", "ρ [kg/m³]", "Umidità [g/m³]"])}<tbody>`
       + riga("E – aria esterna", r.esterno, "E") + riga("A – ambiente", r.ambiente, "A") + riga("I – immissione (dai carichi)", r.immissione, "I") + "</tbody></table>"
       + `<p class="aiuto">ΔT di immissione |T ambiente − T immissione| = ${fmt(r.dT, 2)} K · fattore termico R = ${fmt(r.R, 3)}${k === "inverno" ? " (con Qs = − dispersioni)" : ""}.</p>`;
     ui.verifiche.textContent = r.verifiche === "OK" ? "Verifiche del punto di immissione: OK." : `Verifiche del punto di immissione: ${r.verifiche.trim()}`;
@@ -680,31 +870,56 @@
     const rr = (n, a, b, c2, d2, attr) => `<tr${attr ? ` ${attr}` : ""}><th scope="row">${n}</th>${cellaN(a, 2)}${cellaN(b, 1)}${cellaN(c2, 2)}${cellaN(d2, 2)}</tr>`;
     ui.confronto.innerHTML = `<table class="mensili ${K}confronto"><caption class="solo-lettori">Confronto uscita – immissione – ${NOMI[k]}</caption>${intesta(["Confronto", "T [°C]", "UR [%]", "x [g/kg]", "h [kJ/kg]"])}<tbody>`
       + rr("Uscita UTA (ultima riga)", U.t, U.ur, U.xg, U.h) + rr("Immissione richiesta (I)", I.t, I.ur, I.xg, I.h) + rr("Scostamento (uscita − immissione)", sc.t, sc.ur, sc.xg, sc.h, 'class="' + K + 'scostamento"') + "</tbody></table>";
-    ui.esito.innerHTML = "";
-    const dv = h("div"); dv.append(h("b", null, `Punto di immissione raggiungibile? ${r.raggiungibileTesto}.`), " ", r.esito);
-    ui.esito.appendChild(dv);
+    messaggioEsito(ui.esito, k, r, `Punto di immissione raggiungibile? ${RAGGIUNTO[risultati.valutazioni[k].modo]}.`);
     ui.esito.dataset.raggiungibile = r.raggiungibileTesto;
-    ui.esito.classList.toggle("errore", !r.raggiungibile);
+  }
+
+  const RAGGIUNTO = { SI: "SÌ", UMIDITA: "SÌ per la temperatura, umidità diversa", NO: "NO" };
+  // esito di una stagione con il motivo e, se c'è un rimedio semplice, il pulsante che corregge la sequenza
+  function messaggioEsito(box, k, r, inizio) {
+    const v = risultati.valutazioni[k], rim = risultati.rimedi[k];
+    box.innerHTML = "";
+    const dv = h("div"); dv.append(h("b", null, inizio), " ", v.testo);
+    if (rim) {
+      const p = h("p", `${K}rimedio`), b = h("button", "bottone piccolo", rim.testo); b.type = "button"; b.dataset.rimedio = rim.azione;
+      b.addEventListener("click", () => { stato[k].righe = rim.righe.map((q) => q.slice()); righeOra(k); cambiato(); });
+      p.append(b, h("span", "aiuto", rim.azione === "deumidifica" ? " L'aria esterna è più umida dell'immissione: serve la batteria che deumidifica."
+        : rim.aggiorna ? " La temperatura scritta nella riga non va più bene per queste condizioni."
+          : " La batteria con deumidificazione regola sull'umidità: con aria esterna già secca serve una batteria che regoli sulla temperatura. Il valore è calcolato per queste condizioni: se cambi comune o carichi, controlla di nuovo."));
+      dv.appendChild(p);
+    }
+    box.appendChild(dv);
+    box.classList.toggle("errore", v.modo === "NO");
   }
 
   function mostraRiepilogo(r, conf) {
     const e = r.estate.riepilogo, i = r.inverno.riepilogo;
-    const cifra = (v, d, u, testo, nota, chiave) => `<div class="cifra"><b data-cifra="${chiave}" data-valore="${v}">${fmt(v, d)}<small> ${u}</small></b><span>${testo}</span>${nota ? `<small>${nota}</small>` : ""}</div>`;
-    cifre.innerHTML = cifra(e.frigoTotale, 1, "kW", "Potenza frigorifera (estate)", `sensibile ${fmt(e.frigoSensibile, 1)} · latente ${fmt(e.frigoLatente, 1)} kW`, "frigo")
-      + cifra(i.preriscaldamento + i.postRiscaldamento, 1, "kW", "Potenza termica (inverno)", `preriscaldamento ${fmt(i.preriscaldamento, 1)} · post-riscaldamento ${fmt(i.postRiscaldamento, 1)} kW`, "termica")
-      + cifra(e.condensa, 1, "kg/h", "Acqua condensata (estate)", `umidificazione invernale ${fmt(i.umidificazione, 1)} kg/h`, "acqua")
-      + cifra(i.recuperata, 1, "kW", "Potenza recuperata (inverno)", e.recuperata ? `estate ${fmt(e.recuperata, 1)} kW` : "", "recuperata");
+    const cifra = (v, d, u, testo, nota, chiave) => `<div class="cifra"><b data-cifra="${chiave}" data-valore="${fin(v) ? v : ""}">${fin(v) ? `${fmt(v, d)}<small> ${u}</small>` : "—"}</b><span>${testo}</span>${nota ? `<small>${nota}</small>` : ""}</div>`;
+    // un numero grande è vero o non c'è: stagione non riuscita = «—» con il motivo
+    const VA = risultati.valutazioni, perche = (k) => (VA[k].modo === "NO" ? `non calcolata: ${VA[k].motivo} (vedi sotto)` : ""), se = (k, v) => (VA[k].modo === "NO" ? NaN : v);
+    const zero = e.frigoTotale < 0.005, notaFrigo = zero ? (r.estate.esterno.t <= r.estate.immissione.t ? `non serve raffreddare: aria esterna ${fmt(r.estate.esterno.t, 1)} °C, immissione ${fmt(r.estate.immissione.t, 1)} °C${e.postRiscaldamento > 0.05 ? `; serve un post-riscaldamento di ${fmt(e.postRiscaldamento, 1)} kW o più ricircolo` : ""}` : "nessuna batteria fredda nella sequenza")
+      : `sensibile ${fmt(e.frigoSensibile, 1)} · latente ${fmt(e.frigoLatente, 1)} kW`;
+    cifre.innerHTML = cifra(se("estate", e.frigoTotale), 1, "kW", "Potenza frigorifera (estate)", perche("estate") || notaFrigo, "frigo")
+      + cifra(se("inverno", i.preriscaldamento + i.postRiscaldamento), 1, "kW", "Potenza termica (inverno)", perche("inverno") || `preriscaldamento ${fmt(i.preriscaldamento, 1)} · post-riscaldamento ${fmt(i.postRiscaldamento, 1)} kW`, "termica")
+      + cifra(se("estate", e.condensa), 1, "kg/h", "Acqua condensata (estate)", perche("estate") || (VA.inverno.modo === "NO" ? "" : `umidificazione invernale ${fmt(i.umidificazione, 1)} kg/h`), "acqua")
+      + cifra(se("inverno", i.recuperata), 1, "kW", "Potenza recuperata (inverno)", perche("inverno") || (e.recuperata && VA.estate.modo !== "NO" ? `estate ${fmt(e.recuperata, 1)} kW` : ""), "recuperata");
+    // trattamenti 12–15 e ventilatori calcolati: solo se ci sono
+    const extra = [["compressori", "Potenza elettrica dei compressori [kW]", 2], ["rigenerazione", "Calore di rigenerazione della ruota [kW]", 2], ["adsorbita", "Acqua adsorbita dalla ruota [kg/h]", 2],
+      ["consumoEvaporativo", "Acqua consumata dall'evaporativo, spurgo compreso [kg/h]", 2]].filter(([c]) => Math.abs(e[c]) > 1e-9 || Math.abs(i[c]) > 1e-9);
+    const elV = (k) => conf[k].ventilatori.reduce((a, v) => a + v.Pel, 0);
     const voci = [["frigoTotale", "Potenza frigorifera totale batterie [kW]", 2], ["frigoSensibile", "   di cui sensibile [kW]", 2], ["frigoLatente", "   di cui latente [kW]", 2],
       ["preriscaldamento", "Preriscaldamento [kW]", 2], ["postRiscaldamento", "Post-riscaldamento / riscaldamento [kW]", 2], ["condensa", "Acqua condensata [kg/h]", 2],
       ["umidificazione", "Acqua di umidificazione [kg/h]", 2], ["recuperata", "Potenza recuperata [kW]", 2], ["ventilatori", "Calore dei ventilatori [kW]", 2]];
-    tabRiep.innerHTML = `<table class="mensili ${K}riepilogo"><caption class="solo-lettori">Riepilogo per stagione</caption>${intesta(["Riepilogo", "Estate", "Inverno"])}<tbody>`
+    tabRiep.innerHTML = `<table class="mensili ${K}riepilogo"><caption class="solo-lettori">Riepilogo per stagione</caption>${intesta(["Riepilogo", ...["estate", "inverno"].map((k) => NOMI[k] + (VA[k].modo === "NO" ? " (non riuscita)" : ""))])}<tbody>`
       + voci.map(([c, n, d]) => `<tr><th scope="row">${n.replace(/^ +/, "&emsp;")}</th>${cellaN(e[c], d, `data-riep="estate.${c}"`)}${cellaN(i[c], d, `data-riep="inverno.${c}"`)}</tr>`).join("")
-      + `<tr><th scope="row">Punto di immissione raggiungibile?</th><td class="num ${r.estate.raggiungibile ? "" : K + "no"}" data-riep="estate.raggiungibile">${r.estate.raggiungibileTesto}</td><td class="num ${r.inverno.raggiungibile ? "" : K + "no"}" data-riep="inverno.raggiungibile">${r.inverno.raggiungibileTesto}</td></tr>`
-      + "</tbody></table>";
+      + extra.map(([c, n, d]) => `<tr><th scope="row">${n}</th>${cellaN(e[c], d, `data-riep="estate.${c}"`)}${cellaN(i[c], d, `data-riep="inverno.${c}"`)}</tr>`).join("")
+      + (conf.estate.ventilatori.length || conf.inverno.ventilatori.length ? `<tr><th scope="row">Potenza elettrica dei ventilatori calcolati dalle perdite di carico [kW]</th>${["estate", "inverno"].map((k) => cellaN(conf[k].ventilatori.length ? elV(k) : NaN, 2, `data-riep="${k}.elettricaVentilatori"`)).join("")}</tr>` : "")
+      + `<tr><th scope="row">Punto di immissione raggiungibile?</th>${["estate", "inverno"].map((k) => `<td class="num ${VA[k].modo === "NO" ? K + "no" : ""}" data-riep="${k}.raggiungibile">${VA[k].modo === "UMIDITA" ? "SÌ (umidità diversa)" : r[k].raggiungibileTesto}</td>`).join("")}</tr>`
+      + "</tbody></table>"
+      + (["estate", "inverno"].some((k) => VA[k].modo === "NO") ? '<p class="nota">Nella colonna «non riuscita» ci sono le somme delle singole righe: non sono potenze di progetto.</p>' : "");
     esitiRiep.innerHTML = "";
     ["estate", "inverno"].forEach((k) => {
-      const m = h("div", `messaggio ${r[k].raggiungibile ? "" : "errore"}`);
-      const dv = h("div"); dv.append(h("b", null, `${NOMI[k]}: `), r[k].esito); m.appendChild(dv);
+      const m = h("div", "messaggio"); messaggioEsito(m, k, r[k], `${NOMI[k]}: `);
       esitiRiep.appendChild(m);
     });
     const st = r.stima, sd = conf.stima;
@@ -715,17 +930,17 @@
       + rs("ṁ aria esterna (inverno)", st.mOA, 4, "kg/s", "mOA") + rs("εs recuperatore (prima riga invernale)", st.eps, 2, "–", "eps")
       + rs("Fabbisogno senza recupero ṁ·cp·GG·ore", st.fabbisogno, 0, "kWh", "fabbisogno") + rs("Energia recuperata = fabbisogno·ε", st.recuperata, 0, "kWh", "recuperata")
       + rs("Fabbisogno netto ventilazione", st.netto, 0, "kWh", "netto") + rs(`Combustibile = netto/(η·PCI)`, st.combustibile, 0, "Sm³", "combustibile")
-      + rs("Energia frigorifera = P frigo · ore eq.", st.frigo, 0, "kWh", "frigo") + rs("Energia elettrica frigo = E frigo/EER", st.elettrica, 0, "kWh", "elettrica")
+      + rs("Energia frigorifera = P frigo · ore eq.", se("estate", st.frigo), 0, "kWh", "frigo") + rs("Energia elettrica frigo = E frigo/EER", se("estate", st.elettrica), 0, "kWh", "elettrica")
       + `</tbody></table>`;
     void sd;
   }
 
   // ---- diagramma
   function nuvolaOra() {
-    const s = serie();
+    const s = S.serie();
     if (!stato.nuvola || !s) { D.togli("ore"); return; }
     const V = P.vettori(s.t, s.ur, s.p);
-    D.nuvola("ore", "#8c8c8c", { t: s.t, x: V.x }, { etichetta: "ore della serie", nota: `(${NUMERI().formato(s.n - s.mancanti)} ore, contesto)` });
+    D.nuvola("ore", "#8c8c8c", { t: s.t, x: V.x }, { adatta: false, etichetta: s.annoTipo ? "ore dell'anno tipo" : "ore della serie", nota: `(${NUMERI().formato(s.n - s.mancanti)} ore, contesto)` });
   }
   const uguali = (a, b) => Math.abs(a.t - b.t) < 0.005 && Math.abs(a.x - b.x) < 2e-6;
   function disegna(r) {
@@ -746,7 +961,7 @@
         const q2 = { t: o.t, x: o.x, etichetta: String(o.n), posizione: pos };
         pts.push(q2); prima = q2;
       });
-      D.spezzata(`trasf-${k}`, pts, { colore: k, spessore: 3.5, etichetta: `${NOME}: trasformazioni`, nota: q.raggiungibile ? "" : "(immissione non raggiunta)" });
+      D.spezzata(`trasf-${k}`, pts, { colore: k, spessore: 3.5, etichetta: `${NOME}: trasformazioni`, nota: { SI: "", UMIDITA: "(umidità diversa dal richiesto)", NO: "(immissione non raggiunta)" }[risultati.valutazioni[k].modo] });
       const dist = Math.hypot((q.immissione.t - q.ambiente.t) / 60, (q.immissione.x - q.ambiente.x) / 0.03);
       if (dist > 1e-4) D.retta(`retta-${k}`, q.ambiente, { verso: q.immissione }, { colore: k, tratteggio: [6, 4], estensione: 2, etichetta: `${NOME}: retta ambiente`, nota: `(R = ${fmt(q.R, 2)})` });
       else D.togli(`retta-${k}`);
@@ -756,7 +971,7 @@
     });
   }
   function fontiDiagramma() {
-    const s = S && S.serie(), out = [];
+    const s = S && S.serieReale(), out = [];
     if (s) out.push(`Serie oraria: ${s.comune || ""}, ${s.fonte}${s.licenza && s.licenza !== "—" ? ` (${s.licenza})` : ""}.`);
     if (L) {
       const lv = L.valori(), pc = (v) => `${fmt(v, v % 1 ? 1 : 0)} %`;
@@ -773,11 +988,12 @@
     const r = risultati, c = r.conf, d = S.stato(), s = serie(), lv = L.valori();
     const data = new Date().toISOString().slice(0, 10);
     if (tipo === "json") {
-      const punto = (q) => ({ t: q.t, ur: q.ur, xg: q.xg, h: q.h, tdew: q.tdew, twb: q.twb, v: q.v, rho: q.rho });
+      const punto = (q) => ({ t: q.t, ur: q.ur, xg: q.xg, h: q.h, tdew: q.tdew, twb: q.twb, v: q.v, rho: q.rho, gm3: P.gm3(q.t, q.x, r.estate.p) });
       const stag = (k) => {
         const q = r[k];
         return { esterno: punto(q.esterno), ambiente: punto(q.ambiente), immissione: punto(q.immissione), R: q.R, dT: q.dT, mtot: q.mtot, mOA: q.mOA, verifiche: q.verifiche,
-          righe: q.righe.map((o, i) => ({ n: o.n, tipo: o.tipo, P1: c[k].righe[i][1], P2: c[k].righe[i][2], P3: c[k].righe[i][3], uscita: punto(o.uscita), mdot: o.mdot, Qs: o.Qs, Ql: o.Ql, Qt: o.Qt, acqua: o.acqua, nota: o.nota })),
+          righe: q.righe.map((o, i) => ({ n: o.n, tipo: o.tipo, P1: c[k].righe[i][1], P2: c[k].righe[i][2], P3: c[k].righe[i][3], uscita: punto(o.uscita), mdot: o.mdot, portata_m3h: P.portataVolume(o.mdot, o.uscita), Qs: o.Qs, Ql: o.Ql, Qt: o.Qt, acqua: o.acqua, Pel: o.Pel, Qrig: o.Qrig, consumoAcqua: o.consumoAcqua, nota: o.nota })),
+          ventilatori: c[k].ventilatori, valutazione: r.valutazioni[k],
           riepilogo: q.riepilogo, uscita: punto(q.uscita), scostamento: q.scostamento, raggiungibile: q.raggiungibileTesto, esito: q.esito };
       };
       const j = { fonte: "EuGEnio – eugenio.statocritico.it, Trattamento aria › Trasformazioni (UTA)", licenza: "CC BY 4.0", data,
@@ -806,24 +1022,31 @@
       riga("T ambiente [°C]", n(c[k].ambiente.t, 1)); riga("UR ambiente [%]", n(c[k].ambiente.ur, 1));
       riga(k === "estate" ? "Carico sensibile [W]" : "Dispersioni [W]", n(c[k].Qs, 0)); riga("Carico latente [W]", n(c[k].Ql, 0));
       riga("ṁ aria secca [kg/s]", n(x.mtot)); riga("ΔT immissione [K]", n(x.dT, 2)); riga("Fattore termico R", n(x.R, 3)); riga("Verifiche", x.verifiche);
-      riga("Punto", "T [°C]", "UR [%]", "x [g/kg]", "h [kJ/kg]", "T rugiada [°C]", "T bulbo umido [°C]", "v [m³/kg]", "ρ [kg/m³]");
-      [["E esterno", x.esterno], ["A ambiente", x.ambiente], ["I immissione", x.immissione]].forEach(([nn, p]) => riga(nn, n(p.t, 2), n(p.ur, 2), n(p.xg, 3), n(p.h, 2), n(p.tdew, 2), n(p.twb, 2), n(p.v, 4), n(p.rho, 4)));
-      riga("N", "Tipo", "P1", "P2", "P3", "T [°C]", "UR [%]", "x [g/kg]", "h [kJ/kg]", "T rugiada [°C]", "T bulbo umido [°C]", "ṁ [kg/s]", "Q sensibile [kW]", "Q latente [kW]", "Q totale [kW]", "Acqua [kg/h]", "Note");
-      riga("0", "Ingresso: aria esterna (punto E)", "", "", "", n(x.esterno.t, 2), n(x.esterno.ur, 2), n(x.esterno.xg, 3), n(x.esterno.h, 2), n(x.esterno.tdew, 2), n(x.esterno.twb, 2));
+      riga("Punto", "T [°C]", "UR [%]", "x [g/kg]", "h [kJ/kg]", "T rugiada [°C]", "T bulbo umido [°C]", "v [m³/kg]", "ρ [kg/m³]", "umidità [g/m³]");
+      [["E esterno", x.esterno], ["A ambiente", x.ambiente], ["I immissione", x.immissione]].forEach(([nn, p]) => riga(nn, n(p.t, 2), n(p.ur, 2), n(p.xg, 3), n(p.h, 2), n(p.tdew, 2), n(p.twb, 2), n(p.v, 4), n(p.rho, 4), n(P.gm3(p.t, p.x, x.p), 3)));
+      riga("N", "Tipo", "P1", "P2", "P3", "T [°C]", "UR [%]", "x [g/kg]", "h [kJ/kg]", "T rugiada [°C]", "T bulbo umido [°C]", "ṁ [kg/s]", "Q sensibile [kW]", "Q latente [kW]", "Q totale [kW]", "Acqua [kg/h]", "Portata nel punto [m³/h]", "Umidità [g/m³]", "Potenza elettrica compressore [kW]", "Rigenerazione [kW]", "Consumo d'acqua evaporativo [kg/h]", "Note");
+      riga("0", "Ingresso: aria esterna (punto E)", "", "", "", n(x.esterno.t, 2), n(x.esterno.ur, 2), n(x.esterno.xg, 3), n(x.esterno.h, 2), n(x.esterno.tdew, 2), n(x.esterno.twb, 2),
+        n(x.mixidx ? x.mOA : x.mtot), "", "", "", "", n(P.portataVolume(x.mixidx ? x.mOA : x.mtot, x.esterno), 1), n(P.gm3(x.esterno.t, x.esterno.x, x.p), 3));
       x.righe.forEach((o, i) => riga(o.n, o.tipo, c[k].righe[i][1], c[k].righe[i][2], c[k].righe[i][3], n(o.t, 2), n(o.uscita.ur, 2), n(o.uscita.xg, 3), n(o.uscita.h, 2),
-        n(o.uscita.tdew, 2), n(o.uscita.twb, 2), n(o.mdot), n(o.Qs, 3), n(o.Ql, 3), n(o.Qt, 3), n(o.acqua, 3), o.nota));
+        n(o.uscita.tdew, 2), n(o.uscita.twb, 2), n(o.mdot), n(o.Qs, 3), n(o.Ql, 3), n(o.Qt, 3), n(o.acqua, 3),
+        n(P.portataVolume(o.mdot, o.uscita), 1), n(P.gm3(o.t, o.x, x.p), 3), o.codice === 13 || o.codice === 14 ? n(o.Pel, 3) : "", o.codice === 15 ? n(o.Qrig, 3) : "", o.codice === 12 ? n(o.consumoAcqua, 3) : "", o.nota));
+      c[k].ventilatori.forEach((v) => riga(`Ventilatore riga ${v.riga} dalle perdite di carico`, `filtri ${n(v.filtri)} Pa`, `batterie ${n(v.batterie)} Pa`, `recuperatore ${n(v.recuperatore)} Pa`, `canali ${n(v.canali)} Pa`,
+        `prevalenza ${n(v.dPtot, 1)} Pa`, `potenza elettrica ${n(v.Pel, 3)} kW`, `SFP ${n(v.SFP, 0)} W/(m³/s)`, `ΔT ${n(v.dT, 3)} K`));
       const e = x.riepilogo;
       riga("Potenza frigorifera totale [kW]", n(e.frigoTotale, 3)); riga("  di cui sensibile [kW]", n(e.frigoSensibile, 3)); riga("  di cui latente [kW]", n(e.frigoLatente, 3));
       riga("Preriscaldamento [kW]", n(e.preriscaldamento, 3)); riga("Post-riscaldamento / riscaldamento [kW]", n(e.postRiscaldamento, 3));
       riga("Acqua condensata [kg/h]", n(e.condensa, 3)); riga("Acqua di umidificazione [kg/h]", n(e.umidificazione, 3)); riga("Potenza recuperata [kW]", n(e.recuperata, 3));
       riga("Calore dei ventilatori [kW]", n(e.ventilatori, 3)); riga("Punto di immissione raggiungibile?", x.raggiungibileTesto, x.esito);
+      const va = r.valutazioni[k];
+      if (va.modo === "UMIDITA") riga("Nota", va.testo);
+      if (va.modo === "NO") riga("Attenzione", `sequenza non riuscita, le potenze qui sopra non sono quelle di progetto: ${va.motivo}`);
     });
     const st = r.stima;
     riga(""); riga("STIMA STAGIONALE (indicativa)");
     riga("Gradi giorno [K·giorno]", n(c.stima.gg, 0)); riga("Ore al giorno", n(c.stima.ore, 1)); riga("Rendimento", n(c.stima.rendimento, 2)); riga("PCI [kWh/Sm³]", n(c.stima.pci, 2));
     riga("Ore equivalenti estive [h]", n(c.stima.oreEq, 0)); riga("EER", n(c.stima.eer, 2));
     riga("Fabbisogno senza recupero [kWh]", n(st.fabbisogno, 0)); riga("Energia recuperata [kWh]", n(st.recuperata, 0)); riga("Fabbisogno netto [kWh]", n(st.netto, 0));
-    riga("Combustibile [Sm³]", n(st.combustibile, 0)); riga("Energia frigorifera [kWh]", n(st.frigo, 0)); riga("Energia elettrica frigo [kWh]", n(st.elettrica, 0));
+    riga("Combustibile [Sm³]", n(st.combustibile, 0)); riga("Energia frigorifera [kWh]", n(r.valutazioni.estate.modo === "NO" ? NaN : st.frigo, 0)); riga("Energia elettrica frigo [kWh]", n(r.valutazioni.estate.modo === "NO" ? NaN : st.elettrica, 0));
     riga(""); riga("Fonte", "EuGEnio – eugenio.statocritico.it (CC BY 4.0). Pagina sperimentale; stesse formule del foglio psicro_UTA.xlsx.");
     return salva(new Blob(["﻿" + R.join("\r\n")], { type: "text/csv;charset=utf-8" }), `${nomeBase()}.csv`);
   }

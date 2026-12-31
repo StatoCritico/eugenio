@@ -70,6 +70,8 @@ ANNO_TIPO_ORA = int(os.environ.get("ANNO_TIPO_ORA", "60"))
 # (25/12/2026) pioggia e neve del giornaliero riportate ai valori misurati in ciò che si mostra (servizio/pioggia.py)
 PIOGGIA_MISURATA = os.environ.get("PIOGGIA_MISURATA", "true").lower() not in ("false", "0", "no", "spento")
 PSICRO_S3 = os.environ.get("PSICRO_S3", "true").lower() not in ("false", "0", "no", "spento")
+# (31/12/2026) serie oraria: ore ERA5 grezze (prima del 2015 e ultime ore da S3) corrette verso ICON alla lettura; false = com'erano
+PSICRO_CORREZIONE = os.environ.get("PSICRO_CORREZIONE", "true").lower() not in ("false", "0", "no", "spento")
 PSICRO_GIORNI_MAX = int(os.environ.get("PSICRO_GIORNI_MAX", "45"))
 
 # report scaricabili (pdf, xlsx, ods; docx e odt spenti dal 28/10/2026): limiti del documento ricevuto e font per il PDF

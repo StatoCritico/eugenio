@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 SITO = Path(__file__).resolve().parents[1] / "sito"
-ARIA = ["aria-trasformazioni", "aria-ore", "aria-latenti", "aria-freecooling"]
+ARIA = ["aria-trasformazioni", "aria-ore", "aria-latenti", "aria-recuperatori"]
 # pagina, campo, parametri in più
 UNO = [("legge10", "#comune", ""), ("previsioni", "#comune", ""), *[(p, "#aria-comune", "&prova=1") for p in ARIA]]
 SCELTO = "(document.querySelector('#mappa path.scelto') || {dataset: {}}).dataset.nome"

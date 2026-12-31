@@ -16,7 +16,7 @@
 # resta qualcosa non confermato il campo `ancora_da_verificare` lo dice e la relazione lo stampa («da verificare presso
 # la Regione»); `affidabilita` dice da dove vengono i testi.
 
-versione = "2026-12-10"
+versione = "2026-12-31"
 data_verifica = "02/12/2026"  # anche la verifica delle 17 regioni (REGIONI_ALLEGATO1.md)
 
 # Allegato 2: restano da verificare in ogni caso (fine dell'allegato; chiave in cima perché TOML la metterebbe
@@ -298,10 +298,10 @@ collegamenti = [
 
 [[regione]]
 nome = "Veneto"
-verificata = "02/12/2026 (piano paesaggistico, bacino e stato della legge)"
+verificata = "02/12/2026 (piano paesaggistico, bacino e stato della legge); 31/12/2026 (D.G.R. 1540/2026)"
 affidabilita = "piano paesaggistico, piani di bacino e progetto di legge letti sul sito e sul BUR della Regione"
-legge_aree_idonee = "Disegno di legge della Giunta del 28/07/2026 sulle ulteriori aree idonee (solo FV e accumuli; aree agricole entro lo 0,8 % della SAU) all'esame del Consiglio; Piano delle zone di accelerazione (PIZAT) adottato con D.G.R. 798 del 28/07/2026. Resta la L.R. 19/07/2022 n. 17, ormai assorbita dal divieto statale del comma 2. Valgono le aree idonee statali."
-stato_legge = "progetto di legge (non approvato dal Consiglio al 02/12/2026)"
+legge_aree_idonee = "Disegno di legge della Giunta del 28/07/2026 sulle ulteriori aree idonee (solo FV e accumuli; aree agricole entro lo 0,8 % della SAU) all'esame del Consiglio; Piano delle zone di accelerazione (PIZAT) adottato con D.G.R. 798 del 28/07/2026. Resta la L.R. 19/07/2022 n. 17, ormai assorbita dal divieto statale del comma 2 ma ancora richiamata nell'istruttoria regionale per gli indicatori di idoneità e non idoneità (D.G.R. 1540 del 16/12/2026, allegato A). Valgono le aree idonee statali. Procedure, oneri, compensazioni e garanzie: D.G.R. 1540/2026."
+stato_legge = "progetto di legge (non approvato dal Consiglio al 02/12/2026; la D.G.R. 1540 del 16/12/2026 lo dà ancora in attesa e il PIZAT ancora in approvazione)"
 ricorsi = "nessuno"
 paesaggio = "Il Piano territoriale regionale di coordinamento (PTRC, D.C.R. n. 62 del 30/06/2020, BUR n. 107 del 17/07/2020) è privo della specifica considerazione dei valori paesaggistici: non è un piano paesaggistico ai sensi dell'art. 143. Il piano paesaggistico è in redazione congiunta con il Ministero (protocollo dell'11/11/2022): variante al PTRC per i beni paesaggistici (I stralcio) avviata con D.G.R. 745/2023, documento preliminare adottato con D.G.R. 759 del 02/07/2024; adozione della variante non trovata al 02/12/2026."
 bacino = "Autorità di bacino distrettuale delle Alpi orientali per gran parte della regione; del fiume Po per il Delta e i bacini meridionali (Fissero-Tartaro-Canalbianco). Alpi orientali: PGRA (D.P.C.M. 01/12/2022), riferimento per la pericolosità idraulica; PAI dei vecchi bacini per frane e valanghe. Po: PAI del Po e PAI del Delta, PGRA del Po. EuGEnio usa la mosaicatura nazionale ISPRA (valore tecnico)."
@@ -309,6 +309,7 @@ salvaguardia = "Alpi orientali: mappe riesaminate del PGRA adottate in salvaguar
 autorita_bacino = "Autorità di bacino distrettuale delle Alpi orientali (o del fiume Po, secondo il bacino)"
 ancora_da_verificare = "stato del piano paesaggistico d'ambito «Arco costiero adriatico» (PPRA); se il progetto di variante PAI del Po prevede salvaguardia nel bacino Fissero-Tartaro-Canalbianco"
 collegamenti = [
+  { testo = "D.G.R. 1540/2026, disposizioni operative per gli impianti a fonti rinnovabili (BUR Veneto)", url = "https://bur.regione.veneto.it/BurvServices/pubblica/DettaglioDgr.aspx?id=599637" },
   { testo = "Variante PTRC con valenza paesaggistica (Regione Veneto)", url = "https://www.regione.veneto.it/web/ptrc/ptrc-variante-con-specifica-considerazione-dei-valori-paesaggistici-i-stralcio" },
   { testo = "Pianificazione di bacino (Regione Veneto)", url = "https://www.regione.veneto.it/web/ambiente-e-territorio/pianificazione-bacino" },
 ]

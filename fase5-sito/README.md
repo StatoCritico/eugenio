@@ -455,7 +455,12 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `aria-trasformazioni.html` | aria_trasformazioni.js | a | comune (già), anni, inverno, estate, diagramma, uta (dati e sequenze diversi dai predefiniti, JSON compatto) |
 | `aria-ore.html` | aria_ore.js | a | comune, anni, inverno, estate, diagramma, gruppi, nuvola, raggio, trasp, comfort, vedi_comfort, vedi_progetto, tabella (non le condizioni di progetto corrette a mano) |
 | `aria-latenti.html` | aria_latenti.js | a | comune, anni, inverno, estate, diagramma, obiettivo_estate, obiettivo_inverno, portata, riferimento, gruppi-estate, gruppi-inverno |
-| `aria-freecooling.html` | aria_freecooling.js | a | comune, anni, inverno, estate, diagramma, gruppi, tutti i campi dell'UTA (V, riferimento, quotaMinima, estateT…, epsS, epsL…), gruppo_diagramma (non le condizioni di progetto corrette a mano) |
+| `aria-recuperatori.html` | aria_recuperatori.js, aria_freecooling.js | a | scheda, comune, anni, clima, campi della scheda Free cooling, r_… (solo i valori cambiati di Confronto, Convenienza e Regolamento) |
+| `aria-progetto.html` | aria_progetto.js | a | comune, anni, dati (`nome*valore`, solo i diversi dalla partenza; nomi in `progetto_campi.js`), statistica, stagione, diagramma |
+| `aria-verifica.html` | aria_verifica.js | a | verifica, comune (facoltativo), quota, misure bc_… bf_… am_… re_… ae_… ve_…, precisioni degli strumenti; «-» = campo vuoto |
+| `aria-destratificazione.html` | aria_destratificazione.js | a | comune, anni, misure del capannone, sistema, modo, macchina, orari, prezzi |
+| `aria-condensa.html` | aria_condensa.js | a | comune, anni, ti, ur, parete_da, u, punto, t_parete, frsi, te, umidita, volume, ricambio, ur_max |
+| `aria-glaser.html` | aria_glaser.js | a | comune, anni, strati (`materiale_cm_λ_μ_Sd_densità` separati da `*`), umidita, ti, ur, ti_estate, ur_estate, vapore, volume, ricambio, rsi, rse, soglia, mese, asse |
 | `cog-emissioni.html` | emissioni_cog.js | a | modo, elettrica, calore, gas, unita_gas, potenza, ore, eta_e, eta_t, anno, rete, eta_caldaia, calcolato (il calcolo si rifà da solo) |
 | `fv-autoconsumo.html` | fv_autoconsumo.js | b | scheda, istat, p (valori cambiati), parametri d'arrivo `istat, lat, lon, kwp, incl, az, perdite, gamma, noct, tipo, da`; mai consumi, bollette né curve |
 | `fv-certificazioni.html` | certificazioni_calcolo.js, fv_certificazioni.js | a | tutti i campi (produzione, autoconsumo, elettricita, gas, tetti, moduli…), materiali (`nome~m²~riflettanza*…`), da (pagina di provenienza); non il nome del progetto |
@@ -1625,6 +1630,35 @@ JS, controlli che cambiano i risultati). `test_scelte_serie_browser.py`: le scel
 dice quante ce ne sono; con meno di 5 i valori sono indicativi), Dati climatici (periodo «ultimo anno · 5 · 10 · 20 anni ·
 tutta la serie»; per `legge10` le stesse stagioni), Cambiamento climatico (tendenza sulle ultime 5, 10 o 20 stagioni,
 dal 1991/92, 1981/82, 1961/62 o su tutta la serie dal 1940/41). Foglio Excel scaricabile in `strumenti/psicro_UTA.xlsx` (eccezione nel `.gitignore`, che esclude gli xlsx).
+
+### Trattamento aria, seconda serie (31/12/2026, `?v=20261231a`)
+
+Menu in tre sottotitoli: **Psicrometria** (Trasformazioni, Ore, Carichi latenti), **UTA e recuperatori** (Progetto UTA, Verifica UTA
+esistente, Recuperatori e free cooling, Destratificazione), **Umidità nelle pareti** (Condensa e muffa, Verifica di Glaser).
+`aria-freecooling.html` è una pagina di rimando alla scheda Free cooling e conserva i parametri.
+
+| Pagina | Script | Calcolo (browser) e gemello Python (`fase14-trattamento-aria/aria/`) |
+|---|---|---|
+| `aria-progetto.html` | `aria_progetto.js` | `progetto_uta.js` = `progetto.py`; campi da `progetto_campi.csv` (**`progetto_campi.js` è generato** da `progetto_campi.py`); formule in `FORMULE_PROGETTO.md`; `batterie_aria.js` |
+| `aria-verifica.html` | `aria_verifica.js` | parte pura nello stesso file = `verifica.py`; `batterie_aria.js` = `batterie.py` |
+| `aria-recuperatori.html` | `aria_recuperatori.js`, `aria_freecooling.js` | `recuperatori.js` = `recuperatori.py`; i listini vengono da `chp_listini.js` |
+| `aria-destratificazione.html` | `aria_destratificazione.js` | `destratificazione.js` = `destratificazione.py`; formule in `FORMULE_DESTRATIFICAZIONE.md` |
+| `aria-condensa.html`, `aria-glaser.html` | `aria_condensa.js`, `aria_glaser.js` | moduli delle pareti e gemelli Python con lo stesso nome |
+| `edificio-consumi.html`, passo «Firma con la temperatura» | `edificio_firma.js` | `firma_energetica.js` = `firma.py`; `curve_locali.js` ha in più `leggiRighe` |
+
+- **`clima_aria.js`** (dopo `gruppi_ore.js`): anno tipo, giornata tipo, tabella BIN, brina, avviso di condizione irreale. L'anno tipo si accende con
+  `EUGENIO_SCELTA_ARIA.crea({ …, annoTipo: true })`; le condizioni di progetto usano sempre `serieReale()`. Vuole `ur` da
+  `GET /api/anno-tipo/{istat}/ore`: **server e sito si pubblicano insieme**, altrimenti l'anno tipo non si può scegliere.
+- **`scelta_aria.js`**: `crea({ …, quota: true })` aggiunge «Altitudine e pressione» (Ore, Carichi latenti, Recuperatori): cambia solo la
+  pressione di calcolo delle serie; con un altro comune torna la sua. Nell'indirizzo `quota` e `pressione`.
+- **`diagramma_aria.js`**: `adatta`, `densita`, `scala` (Δh/Δx), `quota`, `campoQuota`. **`psicro.js`**: tipi 12–15, `ventilatore`, `gm3`,
+  `portataVolume`; `adpRetta` dà `null` se la retta non incrocia la saturazione. I tipi 1–11 e il foglio `psicro_UTA.xlsx` non cambiano.
+- Un risultato non calcolabile è «—» con il motivo, mai 0.
+- **Salto del 2015 corretto sul server**: le ore ERA5 prima del 2015 ricevono alla lettura la stessa correzione verso ICON di quelle dopo
+  (`PSICRO_CORREZIONE`, README della fase 4, «Archivio psicrometrico»). La pagina mostra la nota del server (F.A.Q. `#cinque-o-venti-anni`).
+
+Prove nuove: `test_aria_{clima,trattamenti_nuovi,progetto,verifica,recuperatori,destratificazione}_browser.py`, quelle delle pareti e
+`test_edificio_firma_browser.py`; calcolo e parità in `fase14-trattamento-aria/tests/`.
 
 ## Tre pagine di Edifici sperimentali (09/11/2026 f, `?v=20261109f`)
 

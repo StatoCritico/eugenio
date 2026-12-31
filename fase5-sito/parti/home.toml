@@ -17,7 +17,7 @@ descrizione = "Cosa chiede la legge all'edificio, com'è fatto e quanto consuma:
 
 [gruppi.aria]
 parte = "l'impianto dell'aria sul tetto"
-descrizione = "La psicrometria per le unità di trattamento aria, dal clima ora per ora del comune: trasformazioni, ore, carichi latenti, free cooling."
+descrizione = "La psicrometria per le unità di trattamento aria, dal clima ora per ora del comune: progetto e verifica, recuperatori, ore, carichi latenti, umidità nelle pareti."
 
 [gruppi.cogenerazione]
 parte = "il cogeneratore"
@@ -59,7 +59,12 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "aria-trasformazioni.html" = "le trasformazioni dell'aria sul diagramma psicrometrico"
 "aria-ore.html" = "quante ore dell'anno cadono in ogni zona di trattamento"
 "aria-latenti.html" = "quanta umidità togliere o aggiungere all'aria esterna"
-"aria-freecooling.html" = "le ore in cui basta l'aria esterna e quanto rende un recuperatore"
+"aria-progetto.html" = "dai carichi alle batterie: portata, rinnovo e potenze di un'UTA"
+"aria-verifica.html" = "le misure di un'UTA che c'è già: batteria, recuperatore, aria esterna, ventilatore"
+"aria-recuperatori.html" = "recuperatori a confronto ora per ora, convenienza e free cooling"
+"aria-destratificazione.html" = "il calore fermo sotto il tetto dei capannoni e i ventilatori per riportarlo giù"
+"aria-condensa.html" = "rischio di condensa e muffa e quando ventilare asciuga"
+"aria-glaser.html" = "la condensa dentro la parete, mese per mese"
 "fv-curve.html" = "skill per scaricare le curve di carico da e-distribuzione e dal Portale Consumi"
 "fv-cabine.html" = "la cabina primaria e l'area del GSE dei tuoi edifici"
 "fv-cer.html" = "potenza FV e accumulo per cabina, terreni pubblici e manifestazioni di interesse per le CER"
@@ -112,7 +117,7 @@ pagine = ["patrimonio.html", "edifici-pubblici.html", "ortofoto.html", "lidar.ht
 gruppo = "edificio"
 titolo = "Edifici e modelli 3D"
 descrizione = "Geometria, involucro, obblighi di legge e consumi dell'edificio, anche ricostruito in 3D dai dati topografici."
-pagine = ["modelli3d.html", "edificio-geometria.html", "edificio-obblighi.html", "edificio-consumi.html", "importa-dxf-ifc.html", "aggiungi-dbtr.html", "edificio-involucro.html", "edificio-fabbisogno.html"]
+pagine = ["modelli3d.html", "edificio-geometria.html", "edificio-obblighi.html", "edificio-consumi.html", "importa-dxf-ifc.html", "aggiungi-dbtr.html", "aria-condensa.html", "aria-glaser.html", "edificio-involucro.html", "edificio-fabbisogno.html"]
 
 [parti.ombre]
 gruppo = "edificio"
@@ -130,13 +135,13 @@ pagine = ["indici-prezzi.html", "edificio-consumi.html", "indicatori.html"]
 gruppo = "aria"
 titolo = "Unità di trattamento aria"
 descrizione = "L'aria esterna filtrata, scaldata o raffreddata e umidificata o deumidificata, ora per ora con il clima del comune."
-pagine = ["aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html"]
+pagine = ["aria-progetto.html", "aria-verifica.html", "aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-destratificazione.html"]
 
 [parti.recupero]
 gruppo = "aria"
 titolo = "Recupero di calore e free cooling"
 descrizione = "Quanta energia recupera lo scambiatore tra aria espulsa e aria esterna, e le ore in cui basta l'aria esterna."
-pagine = ["aria-freecooling.html"]
+pagine = ["aria-recuperatori.html"]
 
 [parti.fotovoltaico]
 gruppo = "fotovoltaico"

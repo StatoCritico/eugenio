@@ -2300,6 +2300,10 @@ Le regioni senza legge né progetto (Lazio, Campania, Basilicata) stanno in `[[s
   `fase4-server/tests/test_fv_vincoli_norme.py`).
 - Rotta `GET /api/fv-vincoli/norme?regione=&scadenze=true`; nella pagina la sezione «Norme regionali e scadenze»
   (`fv_vincoli.js`, `normeRegionali`), prima delle verifiche non fatte.
+- **Veneto, D.G.R. 1540 del 16/12/2026** (BUR n. 182 del 23/12/2026; aggiunta il 31/12/2026): atto `ven_dgr1540_2026` e regola
+  informativa `ven_dgr1540` (SUER, oneri 0,025 %, compensazioni 1–3 % e 1–4 %, garanzia per il ripristino). Le soglie di
+  attività libera, PAS e AU restano quelle del D.Lgs. 190/2024: `idonee.procedura` non cambia. La delibera non dà una legge
+  sulle aree idonee: disegno di legge ancora in Consiglio, PIZAT ancora in approvazione. Fuori dagli allegati l'idroelettrico.
 - Prove: `tests/test_registro_normativo.py` (forma dei dati, tutte le 20 regioni, collegamenti alle regole, Allegato 1).
 
 ## Veneto e Friuli-Venezia Giulia (18/12/2026)
