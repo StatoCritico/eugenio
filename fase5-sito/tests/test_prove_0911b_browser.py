@@ -222,7 +222,7 @@ def test_susegana_in_rilievo_con_le_quote_copernicus(browser, base, tmp_path):
         r = [[lon0 + (dx + a) / kx, lat0 + (dy + b) / ky] for a, b in [(0, 0), (w, 0), (w, hh), (0, hh), (0, 0)]]
         return {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [r]},
                 "properties": {"id": i, "edificio": i, "gronda": 7.0, "altezza": 7.0, "fonte_sagoma": "OpenStreetMap", "licenza": "ODbL 1.0",
-                               "fonte_altezza": "OSM building:levels × 3 m", "tetto": "piano", "uso": "residenziale", "quota_terreno": quota}}
+                               "fonte_altezza": "OSM building:levels × 3,5 m", "tetto": "piano", "uso": "residenziale", "quota_terreno": quota}}
     risposta = {"type": "FeatureCollection", "features": [q("w1", 0, 0, 16, 10, 70.9), q("w2", 30, 0, 12, 12, 71.1)], "corpi": 2,
                 "licenza": "ODbL 1.0", "centro": [round(lon0, 3), round(lat0, 3)], "raggio": 400, "quote_dtm": 2, "quote_fonte": "copernicus",
                 "scheda": "https://www.openstreetmap.org/copyright", "nota": "Ripiego"}

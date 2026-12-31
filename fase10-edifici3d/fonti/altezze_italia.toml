@@ -1,0 +1,71 @@
+# Fonti di altezza per sagoma trovate il 31/12/2026 (agente «italia», rapporto con prove e numeri fuori dal repository).
+# Le legge `edifici3d/altezze_italia.py`. **Attiva** (decisione di Paolo
+# del 31/12/2026) solo mase_edificato_2003, come ripiego dove mancano DB regionale e LiDAR; Microsoft resta spenta. Gli URL stanno solo qui.
+#   modo = "wfs"        GetFeature su un riquadro, un'altezza misurata per sagoma
+#   modo = "microsoft"  indice CSV + file per quadkey (GeoJSON per riga, gz), altezza STIMATA da un modello
+# Uso delle altezze sulle sagome DBSN (ODbL): «ODbL 1.0; altezza <licenza>». Mai mescolare nei file cc-by/ una fonte ODbL.
+
+[[fonte]]
+id = "mase_edificato_2003"
+stato = "attiva"
+modo = "wfs"
+qualita = "misurata"                     # quota di gronda − quota del suolo
+nome = "Edificato dei capoluoghi di provincia (Geoportale Nazionale del MASE, 2003)"
+area = "103 capoluoghi di provincia del 2003 (senza Monza, Cesena, Urbino, Fermo, Barletta, Andria, Olbia, Carbonia)"
+riquadro = [6.6, 35.4, 18.6, 47.1]
+anno = 2003                              # data della scheda; i rilievi possono essere precedenti
+licenza = "CC BY 4.0"
+attribuzione = "Ministero dell'Ambiente e della Sicurezza Energetica – Edificato dei capoluoghi di provincia, 2003 (CC BY 4.0)"
+scheda = "https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=m_amte:299FN3:24d2c4ab-0036-4be0-c803-f1eded63c3fb"
+url = "http://wms.pcn.minambiente.it/ogc?map=/ms_ogc/wfs/Edifici.map&service=WFS&version=1.1.0&request=GetFeature&typeName=ED.EDIFICATO.CAPOLUOGHI.&srsName=urn:ogc:def:crs:EPSG::4326&bbox={y0},{x0},{y1},{x1},urn:ogc:def:crs:EPSG::4326"
+crs = "EPSG:4326"
+assi_invertiti = true                    # coordinate lat, lon
+campo_altezza = "altezza"                # = quota_gronda − quota_suolo (verificato)
+campi_extra = ["id_edifici"]
+capoluoghi = [                           # sigla, longitudine, latitudine del centro: da lì si allarga finché ci sono edifici
+  ["TO", 7.6868, 45.0705], ["VC", 8.4237, 45.3227], ["NO", 8.6222, 45.4467], ["CN", 7.5479, 44.3895],
+  ["AT", 8.2064, 44.9], ["AL", 8.615, 44.913], ["BI", 8.053, 45.566], ["VB", 8.551, 45.923],
+  ["AO", 7.32, 45.737], ["VA", 8.827, 45.818], ["CO", 9.084, 45.81], ["SO", 9.871, 46.17],
+  ["MI", 9.19, 45.464], ["BG", 9.67, 45.695], ["BS", 10.22, 45.539], ["PV", 9.156, 45.186],
+  ["CR", 10.024, 45.133], ["MN", 10.793, 45.157], ["LC", 9.393, 45.856], ["LO", 9.503, 45.314],
+  ["BZ", 11.354, 46.498], ["TN", 11.121, 46.069], ["VR", 10.993, 45.438], ["VI", 11.547, 45.547],
+  ["BL", 12.216, 46.14], ["TV", 12.243, 45.666], ["VE", 12.335, 45.438], ["PD", 11.877, 45.407],
+  ["RO", 11.79, 45.07], ["PN", 12.66, 45.956], ["UD", 13.235, 46.063], ["GO", 13.622, 45.941],
+  ["TS", 13.771, 45.65], ["IM", 8.039, 43.889], ["SV", 8.481, 44.308], ["GE", 8.934, 44.407],
+  ["SP", 9.824, 44.104], ["PC", 9.693, 45.052], ["PR", 10.328, 44.801], ["RE", 10.631, 44.698],
+  ["MO", 10.925, 44.647], ["BO", 11.343, 44.494], ["FE", 11.619, 44.836], ["RA", 12.199, 44.417],
+  ["FC", 12.041, 44.222], ["RN", 12.568, 44.06], ["MS", 10.141, 44.036], ["LU", 10.505, 43.843],
+  ["PT", 10.917, 43.933], ["FI", 11.254, 43.771], ["LI", 10.31, 43.55], ["PI", 10.401, 43.716],
+  ["AR", 11.881, 43.464], ["SI", 11.331, 43.319], ["GR", 11.113, 42.762], ["PO", 11.097, 43.88],
+  ["PG", 12.389, 43.11], ["TR", 12.645, 42.563], ["PU", 12.913, 43.91], ["AN", 13.513, 43.617],
+  ["MC", 13.453, 43.3], ["AP", 13.575, 42.854], ["VT", 12.105, 42.417], ["RI", 12.862, 42.404],
+  ["RM", 12.482, 41.896], ["LT", 12.904, 41.467], ["FR", 13.35, 41.64], ["AQ", 13.397, 42.349],
+  ["TE", 13.704, 42.659], ["PE", 14.214, 42.461], ["CH", 14.168, 42.351], ["CB", 14.66, 41.561],
+  ["IS", 14.233, 41.593], ["CE", 14.333, 41.074], ["BN", 14.781, 41.13], ["NA", 14.253, 40.848],
+  ["AV", 14.79, 40.914], ["SA", 14.768, 40.677], ["FG", 15.545, 41.462], ["BA", 16.868, 41.125],
+  ["TA", 17.24, 40.468], ["BR", 17.945, 40.638], ["LE", 18.17, 40.352], ["PZ", 15.805, 40.639],
+  ["MT", 16.607, 40.666], ["CS", 16.252, 39.293], ["CZ", 16.589, 38.905], ["RC", 15.645, 38.11],
+  ["KR", 17.127, 39.081], ["VV", 16.101, 38.676], ["TP", 12.514, 38.017], ["PA", 13.362, 38.116],
+  ["ME", 15.553, 38.191], ["AG", 13.577, 37.311], ["CL", 14.062, 37.49], ["EN", 14.276, 37.566],
+  ["CT", 15.087, 37.503], ["RG", 14.726, 36.926], ["SR", 15.287, 37.075], ["SS", 8.559, 40.727],
+  ["NU", 9.33, 40.321], ["CA", 9.114, 39.217], ["OR", 8.592, 39.904],
+]
+prova = "31/12/2026: contro DBGT di Torino MAE 0,9–1,4 m (3 finestre), DBTR Bologna 1,7, CTRN 2003 di Treviso 1,8; contro LiDAR p90 mediana −1,9/−2,2 m (Trento, Bolzano, Padova). Forlì identico al DBTR: stessa origine"
+
+[[fonte]]
+id = "microsoft_ml"
+stato = "in_attesa"
+modo = "microsoft"
+qualita = "stima"                        # rete neurale su immagini aeree e satellitari: mai «misurata»
+nome = "Microsoft Global ML Building Footprints"
+area = "Italia (158 file, 1,76 GB in tutto)"
+riquadro = [6.6, 35.4, 18.6, 47.1]
+licenza = "CDLA Permissive 2.0"
+attribuzione = "Microsoft – Global ML Building Footprints (CDLA Permissive 2.0)"
+scheda = "https://github.com/microsoft/GlobalMLBuildingFootprints"
+url = "https://bfppub.blob.core.windows.net/%24web/2026-11-12/dataset-links.csv"   # indice datato: il nuovo indirizzo sta nel README
+paese = "Italy"
+zoom = 9
+crs = "EPSG:4326"
+fattore = 1.36                           # mediana vero/Microsoft su 29.419 sagome di Riccione, Forlì e Bologna (DBTR)
+prova = "31/12/2026, dati del 03/02/2026, con il fattore: MAE 2,0–2,1 m a Riccione e Forlì (9 m fissi 2,6–3,4; ma lì il fattore è tarato), 4,1 Padova, 4,8 Campobasso, 5,6 Torino centro (9 m: 4,2, 5,4, 9,6). Copre il 55–83 % delle sagome"

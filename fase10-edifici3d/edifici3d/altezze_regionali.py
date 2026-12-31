@@ -62,6 +62,14 @@ REGIONI = {
         "campo_data": "DATA_INI", "porzioni_escluse": ("08",), "porzioni_suolo": ("01",),
         "province": ["BG", "BS", "CO", "CR", "LC", "LO", "MB", "MI", "MN", "PV", "SO", "VA"],
     },
+    # (31/12/2026) tutta la regione da un file solo: UVL del DBTR edizione 2021 dentro EUBUCCO v0.2 (edifici3d/eubucco.py).
+    # Il file è una banca dati ODbL, come le sagome DBSN: la licenza dell'altezza è ODbL, non la CC BY del DBTR.
+    "emilia_romagna": {
+        "nome": "Emilia-Romagna", "ente": "Regione Emilia-Romagna", "archivio": "eubucco",
+        "fonte": "DBTR Emilia-Romagna – UVL 2021 (da EUBUCCO v0.2)",
+        "attribuzione": "Regione Emilia-Romagna – DBTR, Unità volumetrica, edizione 2021 (CC BY), da EUBUCCO v0.2 (ODbL 1.0)",
+        "province": ["BO", "FC", "FE", "MO", "PC", "PR", "RA", "RE", "RN"],
+    },
 }
 COLONNE = (("h_regionale", "REAL"), ("colmo_regionale", "REAL"), ("quota_regionale", "REAL"), ("fonte_regionale", "TEXT"),
            ("anno_regionale", "INTEGER"), ("licenza_regionale", "TEXT"), ("corpi_regionali", "INTEGER"))
@@ -314,17 +322,27 @@ def scrivi_pezzo(file: Path, eds: list[dict], esiti: dict[int, dict], scarti: di
 
 
 def elabora_provincia(file: Path, regione: str, lavoro: Path, client=None, rifai: bool = False,
-                      solo_pezzi: list[str] | None = None, pausa: float = 0.5) -> dict:
-    """Altezze regionali per tutte le sagome di un GeoPackage DBSN; i pezzi già fatti si saltano (salvo `rifai`)."""
+                      solo_pezzi: list[str] | None = None, pausa: float = 0.5, archivio: Path | None = None) -> dict:
+    """Altezze regionali per tutte le sagome di un GeoPackage DBSN; i pezzi già fatti si saltano (salvo `rifai`).
+    `archivio`: SQLite dei corpi per le regioni che non si leggono dal servizio (Emilia-Romagna, `eubucco.py`)."""
     from . import dbsn as DB
-    from . import fonti as F
-    from . import regionali as R
     cfg = REGIONI[regione]
-    zona = F.carica_zona(cfg["zona"])
-    fonte_cfg = zona["fonti"]["edifici"]
-    a = R.ADATTATORI[cfg["adattatore"]]
-    licenza = f"{a.licenza} ({cfg['ente']})"
-    anno_ed = anno_edizione(regione)
+    corpi_locali = None
+    if cfg.get("archivio") == "eubucco":
+        from . import eubucco as EU
+        if archivio is None:
+            raise ValueError(f"{cfg['nome']}: serve l'archivio dei corpi ({EU.nome_sqlite(regione)})")
+        fonte_cfg = EU.fonte(regione)              # licenza, anno e stato da fonti/eubucco.toml
+        corpi_locali = EU.apri(archivio)
+        if dict(corpi_locali.execute("SELECT chiave, valore FROM info")).get("height_source") != fonte_cfg["height_source"]:
+            raise ValueError(f"{archivio}: non contiene i corpi di {fonte_cfg['height_source']}")
+        licenza, anno_ed = fonte_cfg["licenza"], fonte_cfg["anno"]
+    else:
+        from . import fonti as F
+        from . import regionali as R
+        fonte_cfg = F.carica_zona(cfg["zona"])["fonti"]["edifici"]
+        licenza = f"{R.ADATTATORI[cfg['adattatore']].licenza} ({cfg['ente']})"
+        anno_ed = anno_edizione(regione)
     file = Path(file)
     t0 = time.time()
     aggiunte = aggiungi_colonne(file)
@@ -349,24 +367,32 @@ def elabora_provincia(file: Path, regione: str, lavoro: Path, client=None, rifai
             t1 = time.time()
             rq = riquadro_pezzo(pz)
             try:
-                righe = scarica_pezzo(fonte_cfg, rq, tmp / f"{pz}.geojson", client, pausa)
+                if corpi_locali is not None:
+                    cs, sc = EU.volumi(corpi_locali, rq, anno_ed, MARGINE_M), Counter()
+                    volumi = len(cs)
+                else:
+                    righe = scarica_pezzo(fonte_cfg, rq, tmp / f"{pz}.geojson", client, pausa)
+                    volumi = len(righe)
             except Exception as e:   # noqa: BLE001 - servizio giù: si segna e si va avanti
                 errori.append({"pezzo": pz, "errore": str(e)[:300]})
                 log.warning("altezze regionali %s %s: %s", file.stem, pz, e)
                 continue
-            cs, sc = corpi_regionali(righe, regione, anno_ed)
+            if corpi_locali is None:
+                cs, sc = corpi_regionali(righe, regione, anno_ed)
             eds = DB.sagome(file, celle)
             sm = _metrici(eds)
             esiti = abbina(sm, cs)
             scarti = scarta(sm, esiti)
-            r = scrivi_pezzo(file, eds, esiti, scarti, cfg["fonte"], licenza, pz, regione, len(righe), time.time() - t1)
-            tot.update({"pezzi": 1, "volumi": len(righe), "corpi": len(cs), "sagome": r["sagome"], "abbinate": r["abbinate"],
+            r = scrivi_pezzo(file, eds, esiti, scarti, cfg["fonte"], licenza, pz, regione, volumi, time.time() - t1)
+            tot.update({"pezzi": 1, "volumi": volumi, "corpi": len(cs), "sagome": r["sagome"], "abbinate": r["abbinate"],
                         "con_altezza": r["con_altezza"], "scartate": r["scartate"],
                         "anni_da_data": sum(1 for c in cs if c["anno_da_data"])})
             tot.update({f"scarti_lettura: {k}": v for k, v in sc.items()})
             log.info("altezze regionali %s %s: %s", file.stem, pz, r)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        if corpi_locali is not None:
+            corpi_locali.close()
     con = sqlite3.connect(file, timeout=60)
     try:
         n, con_h, abb, anni = con.execute(

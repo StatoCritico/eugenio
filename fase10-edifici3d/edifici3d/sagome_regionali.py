@@ -6,7 +6,7 @@ ripiego OpenStreetMap: dove la Regione pubblica le sagome degli edifici con una 
 `fonti/sagome_regionali.d/`: Sardegna in WFS, Campania in ArcGIS REST; Bolzano e Trento no, vedi il README), il server chiede le sagome intorno al punto
 e dà a ognuna l'altezza:
   1. dell'**edificio OSM che le si sovrappone di più** (almeno il 10 % della sagoma regionale) con il tag `height`, poi
-     `building:levels` × 3 m (origine `osm_height` / `osm_piani`, licenza dell'altezza ODbL 1.0);
+     `building:levels` × 3,5 m (origine `osm_height` / `osm_piani`, licenza dell'altezza ODbL 1.0);
   2. altrimenti la **mediana dei corpi DBTR vicini** (entro 200 m, almeno 3: `dbtr_vicini`, la fa il server con gli
      archivi che ha) o, senza, la **mediana dei vicini con l'altezza da OSM** (sagome regionali appena abbinate ed edifici
      OSM con height o piani, entro 200 m, almeno 3: `osm_vicini`);
@@ -188,7 +188,8 @@ def unisci(wfs: dict, fonte: dict, osm: dict, lon: float, lat: float) -> dict:
         po = (osm_f[meglio].get("properties") or {}) if meglio is not None else {}
         if meglio is not None and area_max >= SOVRAPPOSIZIONE_MIN * g.area and po.get("origine_altezza") in ("osm_height", "osm_piani"):
             h = float(po.get("gronda") or po.get("altezza"))
-            p.update(gronda=h, altezza=h, piani=max(1, round(h / 3)), origine_altezza=po["origine_altezza"], licenza=f"{fonte['licenza']}; altezza ODbL 1.0",
+            p.update(gronda=h, altezza=h, piani=(po.get("piani") if po["origine_altezza"] == "osm_piani" else None) or max(1, round(h / 3)),   # piani di OSM com'erano
+                     origine_altezza=po["origine_altezza"], licenza=f"{fonte['licenza']}; altezza ODbL 1.0",
                      qualita="altezza da OpenStreetMap", osm_id=po.get("id"),
                      fonte_altezza=f"{po.get('fonte_altezza') or 'OSM'} (edificio OSM {po.get('id')} sovrapposto per il {100 * area_max / g.area:.0f} %)")
         else:

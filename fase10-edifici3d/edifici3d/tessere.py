@@ -23,7 +23,8 @@ ZOOM = (13, 16)
 CELLA = 0.01
 # campi di Corpo.extra che vanno anche nelle tessere e nelle celle (07/11/2026, DBTR: V_EDI_GPG e V_EDI_CT_USO_AVM)
 # h_dbtr_scartata e stima_altezza: altezza del DBTR non plausibile portata alla stima (plausibilita.py, 07/11/2026)
-EXTRA_PUBBLICI = ("foglio", "numero", "nome", "destinazione", "tipo_edificio", "altezza_dbtr", "h_dbtr_scartata", "stima_altezza")
+EXTRA_PUBBLICI = ("foglio", "numero", "nome", "destinazione", "tipo_edificio", "altezza_dbtr", "h_dbtr_scartata", "stima_altezza",
+                  "epoca", "piani_testo")                 # epoca e piani del Comune (Torino, 31/12/2026)
 
 
 def lonlat_a_tessera(lon: float, lat: float, z: int) -> tuple[int, int]:

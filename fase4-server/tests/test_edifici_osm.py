@@ -83,7 +83,7 @@ def test_corpi_osm_con_licenza_copia_e_riserva(client, tmp_path):
     fs = {f["properties"]["id"]: f for f in d["features"]}
     assert set(fs) == {"r400_0", "w303"}
     assert len(fs["r400_0"]["geometry"]["coordinates"]) == 2                     # multipoligono con il cortile
-    assert fs["r400_0"]["properties"]["edificio"] == "r400" and fs["r400_0"]["properties"]["gronda"] == 15.0
+    assert fs["r400_0"]["properties"]["edificio"] == "r400" and fs["r400_0"]["properties"]["gronda"] == 17.5         # 5 piani × 3,5 m
     assert fs["w303"]["properties"]["qualita"] == "stima" and fs["w303"]["properties"]["fonte_altezza"].startswith("stima")
     assert all(f["properties"]["licenza"] == "ODbL 1.0" for f in d["features"]) and d["altezze_stimate"] == 1
     # (09/11/2026 b) anche gli edifici OSM alla quota del terreno (qui nessun DTM regionale: Copernicus), vista 3D in rilievo
@@ -224,7 +224,7 @@ def test_altezze_osm_dai_corpi_dbtr_vicini(client, tmp_path):
     assert p["origine_altezza"] == "dbtr_vicini" and p["gronda"] == 8.0 and p["altezza"] == 8.0 and p["qualita"] == "stima"
     assert "mediana dei corpi DBTR vicini (5 entro 200 m: 8 m)" in p["fonte_altezza"]
     osp = [f["properties"] for f in d["features"] if f["properties"]["edificio"] == "r400"]
-    assert osp and all(x["origine_altezza"] == "osm_piani" and x["gronda"] == 15 for x in osp)
+    assert osp and all(x["origine_altezza"] == "osm_piani" and x["gronda"] == 17.5 for x in osp)
     assert d["altezze"] == {"osm_height": 0, "osm_piani": len(osp), "dbtr_vicini": 1, "osm_vicini": 0, "fissa": 0}
     copia = next((C.DATI / "edifici_osm").glob("*.json")).read_text(encoding="utf-8")
     assert "\"origine_altezza\":\"dbtr_vicini\"" not in copia

@@ -101,11 +101,12 @@
         if (oggetto(q) && q.n === null) return { n: 0, interpiano: g, piano_terra: g, fonte: q.fonte || f, nessuno: q.motivo || "monumento o luogo di culto" }; p = q; } catch { p = null; }
     }
     if (valido(p)) {
-      const n = Math.round(+p.n), ip = +p.interpiano, pt = finito(p.piano_terra) && +p.piano_terra > 1.5 ? +p.piano_terra : ip;
-      return { n, interpiano: ip, piano_terra: pt, fonte: p.fonte || "stima" };
+      // (31/12/2026) nel disegno ogni piano è alto gronda ÷ piani: l'interpiano della stima serve solo a contarli
+      const n = Math.round(+p.n);
+      return { n, interpiano: g / n, piano_terra: g / n, fonte: p.fonte || "stima" };
     }
-    // SEGNAPOSTO (10/12/2026), da togliere quando c'è pianiStimati: un piano ogni 3 m di gronda (o i piani del corpo)
-    const n = finito(c.piani) && +c.piani >= 1 ? Math.round(+c.piani) : Math.max(1, Math.round(g / 3));
+    // SEGNAPOSTO (10/12/2026), da togliere quando c'è pianiStimati: un piano ogni 3,5 m di gronda (o i piani del corpo)
+    const n = finito(c.piani) && +c.piani >= 1 ? Math.round(+c.piani) : Math.max(1, Math.round(g / 3.5));
     return { n, interpiano: g / n, piano_terra: g / n, fonte: "segnaposto" };
   }
   function testoCorpo(c) {
@@ -240,7 +241,7 @@
     const pubblici = new Set((st.pubbliciNascosti || []).map(String));
     const col = S.api.colori();
     const cPrim = lineare(col.primario), cEd = lineare(col.edifici), cOsm = lineare(COLORE_OSM), cRet = lineare(FONDO_RETINO);
-    const cVetroShed = lineare("#7f9db3");
+    const cVetroShed = lineare("#7f9db3"), cStima = lineare("#b5432f");
     const cSud = lineare("#f4a261"), cMezzo = lineare("#9c89b8"), cNord = lineare("#457b9d");
     const tutti = [...(st.corpi || []), ...(st.vicini || [])].filter((c) => c && Array.isArray(c.ring) && c.ring.length >= 3 && +c.gronda > 0
       && Math.hypot(...E.centroide(c.ring)) <= RAGGIO_MAX);
@@ -268,11 +269,11 @@
           }
           if (q.forma === "piano") f = [];
           const pz = { ...c, ring: r, buchi: [], gronda: +q.gronda, piani: null, pianiDato: q.piani || null, pezzi: null };
-          corpi.push({ ...voce(c, r, [], +q.gronda, f, pianiDi(pz)), volumi: q.volumi || [], appoggio: q.appoggio || c.appoggio || null });
+          corpi.push({ ...voce(c, r, [], +q.gronda, f, pianiDi(pz)), volumi: q.volumi || [], appoggio: q.appoggio || c.appoggio || null, stima: !!q.stima });
         }
         continue;
       }
-      corpi.push({ ...voce(c, ring, buchi, +c.gronda, faldeDi(c), pianiDi(c)), volumi: c.volumi || [], appoggio: c.appoggio || null });
+      corpi.push({ ...voce(c, ring, buchi, +c.gronda, faldeDi(c), pianiDi(c)), volumi: c.volumi || [], appoggio: c.appoggio || null, stima: !!c.stimato });
     }
     const vicini = griglia(corpi);
     const terreno = S.terreno, sotto = terreno ? SOTTO : 0;
@@ -384,7 +385,7 @@
       const tetto = (pts3, colore, contorno = false) => {
         const g2 = pts3.map((q) => xy([q[0], q[1]]));
         if (contorno) {
-          const cl = cLinea;
+          const cl = x.stima ? cStima : cLinea;      // tetti stimati da ortofoto e LiDAR: spigoli rossi (legenda)
           for (let i = 0; i < g2.length; i++) {
             const j = (i + 1) % g2.length;
             LP.push(g2[i][0], g2[i][1], pts3[i][2] + 0.08, g2[j][0], g2[j][1], pts3[j][2] + 0.08);
@@ -468,7 +469,7 @@
       raggio = Math.max(raggio, ...x.ring.map((q) => Math.hypot(q[0], q[1])));
     });
     S.raggio = Math.min(RAGGIO_MAX + 60, raggio);
-    S.conteggi = { corpi: corpi.length, finestre, senza, con, conFalde: corpi.filter((x) => x.falde.length).length };
+    S.conteggi = { corpi: corpi.length, finestre, senza, con, conFalde: corpi.filter((x) => x.falde.length).length, stimati: corpi.filter((x) => x.stima && x.falde.length).length };
     S.corpi = corpi;
     return { P, C, F, K, N, Q, corpi, LP, LC, LQ };
   }
@@ -819,7 +820,7 @@ float retino(vec2 fw) {
   function nascosti() { return S.attiva ? S.disegnati : []; }
   function info() {
     return { pronto: !!S.renderer, attiva: S.attiva, errore: S.errore, corpi: S.conteggi.corpi, finestre: S.finestre,
-      contorni: S.linee ? S.linee.geometry.attributes.position.count / 2 : 0, conFalde: S.conteggi.conFalde || 0,
+      contorni: S.linee ? S.linee.geometry.attributes.position.count / 2 : 0, conFalde: S.conteggi.conFalde || 0, stimati: S.conteggi.stimati || 0,
       nFinestre: S.conteggi.finestre, conFinestre: S.conteggi.con.slice(), senzaFinestre: S.conteggi.senza.slice(),
       sole: { ...S.sole }, notte: notte(S.sole.altezza), terreno: S.terreno, disegnati: S.disegnati.length,
       sopra: S.sopra ? S.sopra.geometry.attributes.position.count / 3 : 0 };

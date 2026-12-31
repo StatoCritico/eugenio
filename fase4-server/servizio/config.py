@@ -223,6 +223,9 @@ ORTOFOTO_ATTESA_S = float(os.environ.get("ORTOFOTO_ATTESA_S", "8"))       # atte
 # (09/11/2026 c) tempo massimo di una chiamata alla fonte: attesa del turno + chiamata restano sotto i 30 s di Caddy
 # (09/11/2026 d) 12 → 18 s: in Q5 AGEA 2012 dal server era lenta (tessere «fonte»); attesa 8 + 18 < 30 s di Caddy
 ORTOFOTO_TIMEOUT_S = float(os.environ.get("ORTOFOTO_TIMEOUT_S", "18"))
+# (31/12/2026) tetti stimati da ortofoto e LiDAR (fase 10, tetti_stimati.py): tessere AGEA scaricate all'ora per leggere i
+# tetti quando non sono già in copia (~90 per cella). L'interruttore è TETTI_STIMATI (true/false), letto dalla fase 10
+TETTI_TESSERE_ORA = int(os.environ.get("TETTI_TESSERE_ORA", "2000"))
 # strati sopra le ortofoto (particelle catastali, contorni degli edifici; servizio/strati.py, 05/11/2026): spenti dal .env
 STRATI_SPENTI = {s.strip() for s in os.environ.get("STRATI_SPENTI", "").split(",") if s.strip()}
 

@@ -48,7 +48,7 @@ scheda = "https://geodati.gov.it/resource/id/r_piemon:6dacd512-8862-491a-a37b-c0
 servizio = "https://geoservices.csi.it/ms/wfs/taims/rp-01/taimswfs/bdtre_imm?service=WFS&version=1.0.0&request=GetCapabilities"
 url_prova = "https://geoservices.csi.it/ms/wfs/taims/rp-01/taimswfs/bdtre_imm?service=WFS&version=1.0.0&request=GetCapabilities"
 altezza = "un_vol_av (testo, m interi; 75 % da DSM − DTM Arpa 2017), un_vol_qe vuoto, geometria 2D"
-prova = "08/11/2026 dal PC di Paolo: 143.566 volumi su Torino (fascia nord riscaricata a tessere di 500 m), 68.768 corpi nel comune; Intesa Sanpaolo 166 m"
+prova = "08/11/2026 dal PC di Paolo: 143.566 volumi su Torino (fascia nord riscaricata a tessere di 500 m), 68.768 corpi nel comune; Intesa Sanpaolo 166 m. 31/12/2026: a Torino un_vol_av sta circa 6 m sotto la gronda dove manca il riquadro LiDAR del PST (fonti/torino.toml)"
 motivo = "CC BY 2.5 dal comunicato della Regione (nov. 2017: tutti i dati BDTRE in CC BY 2.5); scheda UN_VOL «condizioni sconosciute»: da confermare con la lettera; adattatore piemonte_bdtre"
 usata_in = "fonti/piemonte.toml, edifici3d/adattatori/piemonte.py (piemonte_bdtre), edifici3d/a_comuni.py"
 
@@ -323,6 +323,28 @@ altezza = "UN_VOL_AV (= UN_VOL_QG − UN_VOL_QB); quota base UN_VOL_QB; colmo UN
 prova = "08/11/2026: Carta Tecnica scaricata da Paolo dal browser (aggiornata al 10/09/2026): 178.391 volumi, UN_VOL_QG − UN_VOL_QB = UN_VOL_AV in 178.291; Shapefile senza .prj, EPSG:3004"
 motivo = "IODL 2.0 scritta in Informazioni_e_licenza.pdf dello scarico; adattatore venezia_dbgt; archivio iodl/ven/venezia; dal container il portale risponde col controllo anti-robot"
 usata_in = "fonti/venezia.toml, edifici3d/adattatori/venezia.py (venezia_dbgt)"
+
+[[regione.fonte]]
+tema = "edifici"
+nome = "CTRN 1:5.000 e 1:10.000 e GeoDBT, Shapefile per elemento o lotto (Regione del Veneto)"
+licenza = "IODL 2.0"
+stato = "in attesa"
+verifica = "2026-12-31"
+scheda = "https://idt2.regione.veneto.it/idt/downloader/download"
+altezza = "QUOTAGRO − QUOTABAS in FABBRIC, solo in alcuni lotti; in altri punti «quote linee di gronda» in PUNTI_Q; in altri niente"
+prova = "31/12/2026: 7 elementi aperti. Treviso 2003: quote nel 99 % degli edifici civili, MAE 1,8 m contro MASE 2003 (n 3.423); 128034 (2005): 11 % e punti di gronda; Vicenza 1999: solo punti di gronda; Verona e Padova 1997, 084033 (1991) e 030022 (2007): nessuna quota di gronda"
+motivo = "scarico pubblico senza accesso, un elemento alla volta (circa 1.600 con Shapefile); manca il censimento dei lotti con le quote e un adattatore"
+
+[[regione.fonte]]
+tema = "edifici"
+nome = "ARPAV – Edifici estratti dalla CTR 2007, con piede, gronda, altezza e destinazione d'uso"
+licenza = "CC BY 3.0"
+stato = "in attesa"
+verifica = "2026-12-31"
+scheda = "https://geodati.gov.it/resource/id/arpa_ve:Edifici"
+altezza = "altezza, gronda, piede; piani_fuori_terra (0 nei due edifici letti)"
+prova = "31/12/2026: visibile come WMS (geonode:v_edifici) su tutta la regione; due edifici letti: Padova 9,1 m, Belluno 10,6 m; il WFS non pubblica lo strato"
+motivo = "la licenza è aperta ma lo Shapefile non è scaricabile: va chiesto ad ARPAV (geoportale@arpa.veneto.it)"
 
 [[regione.fonte]]
 tema = "dtm"

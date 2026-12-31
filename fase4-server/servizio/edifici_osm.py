@@ -13,7 +13,7 @@ Rotta:
 
 Regole:
   * lettore e regole di `fase10-edifici3d/edifici3d/osm_campione.py` (way chiuse, multipoligoni con i cortili e way
-    aperte, altezza `height` → `building:levels` × 3 m → **stima** dichiarata di 9 m), copiato nell'immagine dell'api;
+    aperte, altezza `height` → `building:levels` × 3,5 m → **stima** dichiarata di 9 m), copiato nell'immagine dell'api;
   * client Overpass di `strati.py` (istanza principale e di riserva dello strato «osm_edifici», User-Agent del servizio);
   * il punto si arrotonda a una **cella di 0,002°** (~200 m): una sola query piccola (raggio 400 m attorno al centro della
     cella) serve tutti i punti della cella, copiata su disco (DATI/edifici_osm/) per EDIFICI_OSM_GIORNI giorni; a Overpass
@@ -73,7 +73,7 @@ raster del server (GHSL_FILE, /dati/ghsl, ~7 MB), se c'è. Valori fuori 2–80 m
 
 **Piani di ogni corpo** (10/12/2026, decisione di Paolo; `edifici3d/piani.py`, `fonti/piani.toml`): dopo tutte le altezze
 `con_piani` mette in ogni corpo `piani` = {n, interpiano, piano_terra, fonte, motivo} (OSM building:levels → stima dalla
-gronda, LiDAR p90 − 1,5 m; nelle sagome DBSN con `dbsn-piani` l'interpiano adattato alla sezione ISTAT 2011, con
+gronda, LiDAR p90 − 1,5 m; nelle sagome DBSN con `dbsn-piani` il confronto con ISTAT 2011 è solo un controllo, con
 `sez_istat` e `piani_istat` nella risposta).
 
 **OSM in sottofondo nelle province DBSN** (01/12/2026, prove di Paolo): senza la copia OSM della cella la rotta risponde
@@ -135,7 +135,7 @@ CELLA = 0.002
 ITALIA = (6.6, 35.4, 18.6, 47.1)
 SCHEDA = "https://www.openstreetmap.org/copyright"
 NOTA = ("Ripiego: qui non c'è ancora un archivio di qualità (DBTR). Sagome da OpenStreetMap, completezza variabile; "
-        "altezze dal tag height o dai piani (building:levels × 3 m), altrove stimate (mediana dei corpi DBTR entro 200 m "
+        "altezze dal tag height o dai piani (building:levels × 3,5 m), altrove stimate (mediana dei corpi DBTR entro 200 m "
         "dove ci sono, altrimenti 9 m) e dichiarate come stima.")
 MAX_MB = 500                            # tetto della copia su disco
 
@@ -317,7 +317,7 @@ def con_altezze_vicine(d: dict) -> dict:
 _turno_reg = threading.Lock()
 _ultima_reg = [0.0]
 NOTA_REGIONALI = ("Sagome dalla {regione} ({licenza}), altezze da OpenStreetMap dove ci sono (edificio OSM sovrapposto: "
-                  "height o piani × 3 m), altrimenti stimate (mediana dei corpi DBTR vicini o dei vicini con l'altezza OSM, "
+                  "height o piani × 3,5 m), altrimenti stimate (mediana dei corpi DBTR vicini o dei vicini con l'altezza OSM, "
                   "altrimenti 9 m); gli edifici OSM senza sagoma regionale restano da OpenStreetMap.")
 
 
@@ -466,13 +466,15 @@ FONTE_DBSN = {"id": "dbsn", "regione": "DBSN", "ente": "DBSN dell'Istituto Geogr
               "osm_extra": False}
 NOTA_DBSN = ("Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0); altezze misurate dal LiDAR più recente che copre "
              "la zona (Provincia autonoma di Trento 2014/2018 e di Bolzano 0,5 m, poi il PST del MASE, CC BY 4.0, voli 2008–2014) "
-             "dove c'è, altrimenti dall'edificio OpenStreetMap sovrapposto (height o piani × 3 m) "
+             "dove c'è, altrimenti dall'edificio OpenStreetMap sovrapposto (height o piani × 3,5 m) "
              "o stimate (mediana dei vicini, altrimenti 9 m), sempre dichiarate per corpo con la fonte e l'anno.")
 NOTA_DBSN_REGIONALI = ("Sagome dal DBSN dell'Istituto Geografico Militare (ODbL 1.0); altezze dal DB topografico della "
                        "Regione (altezza di gronda delle unità volumetriche, CC BY 4.0) dove c'è; altrove misurate dal LiDAR "
                        "più recente che copre la zona (CC BY 4.0 o CC0 1.0); la scheda mostra anche l'altra misura; "
-                       "altrimenti dall'edificio OpenStreetMap sovrapposto (height o piani × 3 m) o stimate (mediana dei "
+                       "altrimenti dall'edificio OpenStreetMap sovrapposto (height o piani × 3,5 m) o stimate (mediana dei "
                        "vicini, GHSL, altrimenti 9 m), sempre dichiarate per corpo.")
+TESTO_MASE = ("Nei capoluoghi, dove mancano sia il DB regionale sia il LiDAR, altezza di gronda dell'edificato del Ministero "
+              "dell'Ambiente: dato del 2003, l'edificio può essere cambiato.")
 _coda_lidar: list[tuple[Path, str]] = []
 _in_coda: set[tuple[str, str]] = set()
 _coda_cv = threading.Condition()
@@ -483,6 +485,22 @@ _in_lavoro: dict = {}
 _generazione = [0]
 _bloccate: dict[tuple[str, str], float] = {}
 _guardiano = [None]
+
+
+def foto_tetti():
+    """(31/12/2026) Funzione che dà le tessere dell'ortofoto per i tetti stimati (`ortofoto.tessere_zona`), o None se i tetti
+    stimati sono spenti (TETTI_STIMATI nel .env, o il TOML) o il modulo manca."""
+    try:
+        from edifici3d import tetti_stimati as TS
+        from edifici3d.tetti_ortofoto import regole
+        if not TS.acceso():
+            return None
+        from . import ortofoto as OF
+        ids = list(regole().get("fonti_ammesse") or [])
+        return lambda riquadro, secondi: OF.tessere_zona(riquadro, secondi, ids)
+    except Exception as e:   # noqa: BLE001 - senza foto: restano i tetti del rilievo
+        log.warning("tetti stimati: ortofoto non disponibile (%s)", e)
+        return None
 
 
 def _lavora_lidar(gen: int = 0) -> None:                # pragma: no cover - filo in sottofondo (provato con calcola_cella)
@@ -499,7 +517,7 @@ def _lavora_lidar(gen: int = 0) -> None:                # pragma: no cover - fil
             if not pieno:
                 tmp = C.CARTELLA_DBSN / "_tmp"
                 tmp.mkdir(parents=True, exist_ok=True)
-                r = DB.calcola_cella(file, cella, tmp)
+                r = DB.calcola_cella(file, cella, tmp, foto=foto_tetti())
                 log.info("LiDAR %s %s: %s", file.stem, cella, r)
             else:
                 log.warning("LiDAR: tetto orario raggiunto (%s), cella %s rimandata", pieno, cella)
@@ -600,8 +618,8 @@ def fonti_nuove(cella: str, s: dict) -> list[str]:
 
 def _versione_tetti() -> str | None:
     try:
-        from edifici3d.tetti_dsm import VERSIONE
-        return VERSIONE
+        from edifici3d.tetti_dsm import versione
+        return versione()
     except Exception:   # noqa: BLE001 - fase 10 vecchia: nessuna forma dei tetti
         return None
 
@@ -669,6 +687,7 @@ def con_sagome_dbsn(d: dict) -> dict:
         return d
     celle = DB.celle_attorno(lo, la, r)
     righe, per_id, in_arrivo, stati = [], {}, 0, {}
+    controllo = []                                      # (31/12/2026) controllo ISTAT dei piani, per provincia (dbsn-piani)
     for v in voci:
         try:
             eds = DB.sagome(v["file"], celle, riq)
@@ -682,6 +701,12 @@ def con_sagome_dbsn(d: dict) -> dict:
             in_arrivo += accoda_lidar(v["file"], celle)
         except Exception as e:   # noqa: BLE001
             log.warning("DBSN %s: coda LiDAR (%s)", v["sigla"], e)
+        try:
+            k = DB.leggi_info(v["file"]).get("piani_istat") or {}
+            if k.get("sezioni_controllate") and PI is not None and k.get("versione") == PI.regole()["versione"]:
+                controllo.append({"sigla": v["sigla"], "controllate": int(k["sezioni_controllate"]), "vicine": int(k["sezioni_vicine_istat"])})
+        except Exception as e:   # noqa: BLE001
+            log.warning("DBSN %s: controllo ISTAT non letto (%s)", v["sigla"], e)
         for e in eds:
             rid = f"{v['sigla']}-{e['fid']}"
             per_id[f"dbsn_{rid}"] = e
@@ -692,6 +717,7 @@ def con_sagome_dbsn(d: dict) -> dict:
     fonte = dict(FONTE_DBSN, licenza=DB.LICENZA_DBSN, attribuzione=DB.ATTRIBUZIONE_DBSN, scheda=DB.SCHEDA_DBSN)
     u = SR.unisci({"features": righe}, fonte, d, lo, la)
     misurate, regionali, attr_reg, lic_reg, usate, altre_lidar = 0, 0, {}, {}, {}, 0
+    mase, attr_mase = 0, None
     periodi: dict[str, set] = {}       # (07/12/2026) anni dei voli come testo per fonte: «2010–2016» per le celle con più date
 
     def usata(e, extra):
@@ -718,6 +744,11 @@ def con_sagome_dbsn(d: dict) -> dict:
             if (extra.get("altra_misura") or {}).get("origine") in ("pst_lidar", "lidar_regionale"):
                 altre_lidar += 1                     # D2 (pomeriggio): LiDAR misurato ma mostrato come altra misura
                 usata(e, extra)
+        elif extra.get("origine_altezza") == "mase_2003":             # (31/12/2026) ripiego dei capoluoghi, dato del 2003
+            mase += 1
+            attr_mase = extra["attribuzione_altezza"]
+            p["licenza"] = f"{DB.LICENZA_DBSN}; altezza {extra['licenza_altezza']}"
+            p.pop("osm_id", None)
         if e.get("h_regionale") is not None:                          # misura regionale scelta o mostrata come altra
             reg = extra if extra.get("origine_altezza") == "regionale" else {
                 "attribuzione_altezza": (extra.get("altra_misura") or {}).get("attribuzione")}
@@ -727,7 +758,7 @@ def con_sagome_dbsn(d: dict) -> dict:
                 lic_reg[e["licenza_regionale"]] = True
         p.update(extra)
         p["fonte_sagoma_dbsn"] = e.get("fonte_dbsn")
-        if e.get("sez_istat"):                           # (10/12/2026) dbsn-piani: sezione ISTAT 2011 e interpiano adattato
+        if e.get("sez_istat"):                           # (10/12/2026) dbsn-piani: sezione ISTAT 2011 e interpiano (usato solo a calibrazione accesa)
             p["sez_istat"] = e["sez_istat"]
             if e.get("interpiano_stima") is not None:
                 p["_interpiano_istat"] = e["interpiano_stima"]
@@ -773,6 +804,8 @@ def con_sagome_dbsn(d: dict) -> dict:
                                   f"{nomi_lidar} ({lic_lidar}); altrimenti da OpenStreetMap o stimate."),
                            altezze_regionali=regionali, attribuzione_altezze_regionali=list(attr_reg),
                            licenze_altezze_regionali=list(lic_reg))
+    if controllo:
+        u["_controllo_istat"] = controllo
     stato_lidar = ("in_arrivo" if in_arrivo else "spento" if not C.LIDAR_PST else "fatto" if misurate or altre_lidar
                    else "non_disponibile")
     u["lidar"] = {"stato": stato_lidar,
@@ -792,6 +825,10 @@ def con_sagome_dbsn(d: dict) -> dict:
                                   "altre altezze © OpenStreetMap contributors (ODbL 1.0)",
                   "fonte": f"DBSN dell'Istituto Geografico Militare, DB topografico regionale, {nomi_lidar} e "
                            "OpenStreetMap (API Overpass)", "nota": NOTA_DBSN_REGIONALI})
+    if mase:                                             # (31/12/2026) altezze del 2003: anno e avviso sempre in vista
+        u["sagome"].update(testo=f"{u['sagome']['testo']} {TESTO_MASE}", altezze_mase_2003=mase, attribuzione_altezze_mase=attr_mase)
+        u.update(attribuzione=f"{u['attribuzione']}; altezze del 2003: {attr_mase}", nota=f"{u['nota']} {TESTO_MASE}",
+                 fonte=f"{u['fonte']}, Edificato dei capoluoghi del MASE (2003)", licenza=f"{u['licenza']}; CC BY 4.0 (altezze MASE 2003)")
     u = con_quote(u)
     for f in u["features"]:                              # quota LiDAR o DBSN prima di quella del server
         e = per_id.get(f["properties"].get("id"))
@@ -955,7 +992,7 @@ def avvia_osm(lo: float, la: float, nome: str) -> str:
 def con_piani(d: dict) -> dict:
     """(10/12/2026) Piani di ogni corpo, dopo tutte le altezze: `piani` diventa {n, interpiano, piano_terra, fonte, motivo}
     (edifici3d/piani.py: utente → OSM building:levels → stima dalla gronda; nelle sagome DBSN con `dbsn-piani` l'interpiano
-    adattato alla sezione ISTAT 2011). Toglie sempre la chiave interna `_interpiano_istat`. La pagina, senza questo
+    adattato alla sezione ISTAT 2011 solo con `[calibrazione] attiva`; spenta, `piani_istat` è un controllo). Toglie sempre la chiave interna `_interpiano_istat`. La pagina, senza questo
     oggetto (archivi dei comuni), calcola lo stesso con `pianiCorpo` di edifici_calcoli.js."""
     fs = d.get("features") or []
     istat = 0
@@ -975,6 +1012,14 @@ def con_piani(d: dict) -> dict:
                       "motivo": e["motivo"]}
         if e["fonte"] and "ISTAT" in e["fonte"]:
             istat += 1
+    controllo = d.pop("_controllo_istat", None)
+    if controllo and PI is not None and not PI.calibrazione_attiva():       # (31/12/2026) confronto mostrato, non correzione
+        k = PI.regole()["calibrazione"]
+        d["piani_istat"] = {"ruolo": "controllo", "province": ", ".join(x["sigla"] for x in controllo),
+                            "sezioni_controllate": sum(x["controllate"] for x in controllo),
+                            "sezioni_vicine": sum(x["vicine"] for x in controllo),
+                            "attribuzione": k["attribuzione"], "licenza": "CC BY 4.0",
+                            "nota": "confronto dei piani stimati con la distribuzione ISTAT 2011 (E17–E20): non cambia la stima"}
     if istat and PI is not None:
         k = PI.regole()["calibrazione"]
         d["piani_istat"] = {"corpi": istat, "attribuzione": k["attribuzione"], "licenza": "CC BY 4.0",

@@ -58,6 +58,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import contextvars
 import hashlib
 import inspect
 import logging
@@ -477,11 +478,14 @@ def pulisci(forza: bool = False) -> int:
 
 
 _client: httpx.AsyncClient | None = None
+_client_zona: contextvars.ContextVar = contextvars.ContextVar("client_zona", default=None)   # tessere_zona: client suo
 
 
 async def _scarica(url: str) -> httpx.Response:
     """Chiamata alla fonte, asincrona (09/11/2026 c): mentre aspetta la fonte non occupa un thread dell'api."""
     global _client
+    if (suo := _client_zona.get()) is not None:         # filo della coda LiDAR: un client appartiene al suo ciclo di eventi
+        return await suo.get(url)
     if _client is None or _client.is_closed:
         _client = httpx.AsyncClient(timeout=C.ORTOFOTO_TIMEOUT_S, follow_redirects=True,
                                     headers={"User-Agent": "EuGEnio/1.0 (+https://eugenio.statocritico.it)"},
@@ -726,6 +730,85 @@ async def tessera_anni(f: Fonte, z: int, x: int, y: int) -> tuple[bytes, str, li
     guasti.buona(f.id)
     dati, tipo, usati, _ = await asyncio.to_thread(componi, pezzi)
     return dati, tipo, usati
+
+
+# ---------------------------------------------------------------------------------------------- tessere per i tetti stimati
+TESSERE_ZONA_INSIEME = 3   # chiamate insieme alla fonte: le mappe degli utenti hanno la precedenza
+
+
+def tessere_zona(riquadro: tuple[float, float, float, float], secondi: float, ids: list[str] | None = None) -> dict | None:
+    """(31/12/2026) Tessere di un riquadro lon/lat per leggere i tetti (fase 10, `tetti_stimati.innesta`), dalla **stessa copia su
+    disco** della mappa e, se mancano, dalla fonte con lo stesso ritmo del TOML, gli stessi fermi dopo gli errori e la stessa
+    copia. Solo fonti confermate, con copia e più anni (AGEA, decisione di Paolo), allo zoom delle tessere già pronte. In più il
+    tetto TETTI_TESSERE_ORA delle tessere scaricate per questo scopo. Da un filo in sottofondo, mai da una rotta.
+
+    {fonte, citazione, licenza, zoom, tessere: {(x, y): (byte, anni)}} o None se la fonte non copre la zona. Le tessere che
+    non arrivano entro `secondi` mancano: chi le usa tratta la zona come senza foto."""
+    ids = ids if ids is not None else ["agea"]
+    f = next((q for i in ids if (q := fonti().get(i)) and q.accesa() and q.stato == "confermata" and q.cache and q.anni), None)
+    if f is None:
+        return None
+    z = min(f.zoom_tessere, f.zoom[1])
+    n = 2 ** z
+    col = lambda lon: int((lon + 180) / 360 * n)
+    rig = lambda lat: int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+    w, s, e, nord = riquadro
+    voglio = [(x, y) for y in range(rig(nord), rig(s) + 1) for x in range(col(w), col(e) + 1) if dentro(f, z, x, y)]
+    if not voglio or len(voglio) > 400:
+        return None
+    out: dict[tuple[int, int], tuple[bytes, str]] = {}
+    mancano = []
+    for x, y in voglio:
+        p = file_copia(f, z, x, y)
+        dati = leggi_copia(p)
+        try:
+            anni = file_anno(p).read_text(encoding="ascii").strip() if dati is not None else ""
+        except (OSError, UnicodeDecodeError):
+            dati = None
+        if dati is None:
+            mancano.append((x, y))
+        else:
+            out[(x, y)] = (dati, anni)
+    in_copia, fine = len(out), time.monotonic() + secondi
+
+    async def scarica():
+        turno = asyncio.Semaphore(TESSERE_ZONA_INSIEME)
+
+        async def una(x, y):
+            async with turno:
+                if time.monotonic() >= fine or guasti.ferma_per(f.id) > 0 or not P.tetto_globale("tetti_ortofoto", C.TETTI_TESSERE_ORA):
+                    return
+                esito = await tessera_anni(f, z, x, y)
+            if isinstance(esito, Response):
+                return
+            dati, _tipo, usati = esito
+            anni = ",".join(map(str, usati))
+            out[(x, y)] = (dati, anni)
+            try:
+                p = file_copia(f, z, x, y)
+                scrivi_copia(file_anno(p), anni.encode("ascii"))
+                scrivi_copia(p, dati)
+            except OSError as err:
+                log.warning("Ortofoto %s: copia non scritta (%s)", f.id, err)
+        ciclo = id(asyncio.get_running_loop())
+        async with httpx.AsyncClient(timeout=C.ORTOFOTO_TIMEOUT_S, follow_redirects=True,
+                                     headers={"User-Agent": "EuGEnio/1.0 (+https://eugenio.statocritico.it)"}) as cl:
+            _client_zona.set(cl)
+            try:
+                await asyncio.wait_for(asyncio.gather(*(una(x, y) for x, y in mancano)), timeout=max(1.0, secondi))
+            except asyncio.TimeoutError:
+                log.warning("Tetti stimati: tessere non finite in %.0f s", secondi)
+            finally:
+                _in_volo.pop((ciclo, f.id), None)
+    if mancano and guasti.ferma_per(f.id) <= 0:
+        asyncio.run(scarica())
+        pulisci()
+    log.info("Tetti stimati: %d tessere %s, %d dalla copia, %d nuove, %d mancanti", len(voglio), f.id, in_copia,
+             len(out) - in_copia, len(voglio) - len(out))
+    if not out:
+        return None
+    return {"fonte": f.id, "citazione": f.citazione, "licenza": f.licenza, "zoom": z, "tessere": out,
+            "anno": testo_anni({int(a) for _d, q in out.values() for a in q.split(",") if a}, intervallo=True)}
 
 
 # ---------------------------------------------------------------------------------------------- rotte

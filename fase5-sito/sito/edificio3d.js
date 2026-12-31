@@ -40,7 +40,7 @@
 // affidabilità) se c'è, altrimenti il DBTR dell'Emilia-Romagna; i corpi di un archivio meno affidabile che cadono dentro
 // quelli di uno più affidabile non si usano.
 //
-// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261231b):
+// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261231c):
 //  - il punto trovato con la ricerca (cerca_luogo.js, modulo comune con Ortofoto) si **trascina** per correggerlo (l'ANNCSU
 //    è a volte impreciso) e, da zoom 15, un clic sulla mappa lo sposta lì; la scelta dell'edificio usa sempre il punto
 //    corretto (l'edificio che lo contiene, o il più vicino entro 30 m) e «Genera il 3D» parte da lì;
@@ -192,7 +192,7 @@
     let elenco = null;
     const valida = (b) => typeof b === "string" && /^\/edifici3d\/[\w-]+(\/[\w-]+)*\/$/.test(b) && !b.includes("..");
     try {
-      const r = await fetch("/edifici3d/archivi.json?v=20261231b", { cache: "no-cache" });   // mai l'elenco vecchio
+      const r = await fetch("/edifici3d/archivi.json?v=20261231c", { cache: "no-cache" });   // mai l'elenco vecchio
       if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) {
         const d = await r.json();
         elenco = d.archivi;
@@ -384,6 +384,7 @@
           avviso: d.avviso_sagome ? String(d.avviso_sagome).slice(0, 300) : "", osm: d.osm ? { ...d.osm } : null });
         // (30/11/2026) sagome DBSN: altezze LiDAR del MASE misurate sul momento in sottofondo; la zona si richiede dopo
         if (d.lidar) stato.osm.lidar = { ...d.lidar };
+        if (d.piani_istat) stato.osm.pianiIstat = { ...d.piani_istat };   // (31/12/2026) solo controllo
         if (d.ghsl) stato.osm.ghsl = { ...d.ghsl };          // (30/11/2026, tappa 4) altezze GHSL al posto dei 9 m
         // (01/12/2026) province DBSN: il server risponde subito e chiede OpenStreetMap in sottofondo (altezze di riserva)
         if (d.osm && d.osm.stato === "in_arrivo") osmInArrivo(k, lon, lat, +d.osm.riprova_s || 12);
@@ -467,7 +468,8 @@
   // (30/11/2026, tappa 4) ghsl: stima di quartiere del GHS-BUILT-H del JRC (100 m), dopo i vicini e prima dei 9 m
   // (30/11/2026, tappa 2) «regionale»: altezza del DB topografico della Regione nelle sagome DBSN (D2: vale questa, vedi altraMisura)
   // (30/11/2026, tappa 3) «lidar_regionale»: LiDAR delle Province di Bolzano e Trento (registro fonti/lidar_momento.toml)
-  const ORIGINI_ALTEZZA = ["regionale", "lidar_regionale", "pst_lidar", "osm_height", "osm_piani", "dbtr_vicini", "lidar_vicini", "osm_vicini", "ghsl", "fissa"];
+  // (31/12/2026) «mase_2003»: gronda dell'edificato dei capoluoghi del Ministero, dato del 2003, dove mancano DB regionale e LiDAR
+  const ORIGINI_ALTEZZA = ["regionale", "lidar_regionale", "pst_lidar", "mase_2003", "osm_height", "osm_piani", "dbtr_vicini", "lidar_vicini", "osm_vicini", "ghsl", "fissa"];
   const NOTA_GHSL = "stima di quartiere (GHSL 100 m), non una misura dell'edificio";
   const ATTRIBUZIONE_GHSL = "GHS-BUILT-H R2023A – © Unione europea, Joint Research Centre (CC BY 4.0); altezza media netta degli edifici "
     + "per cella di 100 m (2018); ritagliata sull'Italia, arrotondata al mezzo metro e campionata per sagoma da EuGEnio";
@@ -520,7 +522,7 @@
   // conteggi per origine delle altezze dei corpi OSM; nota sotto la mappa, nell'immagine e nel report
   function contaOrigini(lista) {
     // (01/12/2026) dbsn: sagome del DBSN dell'IGM; regionali: sagome regionali al volo (Veneto, Sardegna, Campania)
-    const n = { regionale: 0, lidar_regionale: 0, pst_lidar: 0, osm_height: 0, osm_piani: 0, dbtr_vicini: 0, lidar_vicini: 0, osm_vicini: 0, ghsl: 0, fissa: 0, regionali: 0, dbsn: 0 };
+    const n = { regionale: 0, lidar_regionale: 0, pst_lidar: 0, mase_2003: 0, osm_height: 0, osm_piani: 0, dbtr_vicini: 0, lidar_vicini: 0, osm_vicini: 0, ghsl: 0, fissa: 0, regionali: 0, dbsn: 0 };
     lista.forEach((p) => { n[origineAltezza(p)]++; if (p.regione_sagoma === "dbsn") n.dbsn++; else if (p.regione_sagoma) n.regionali++; });
     return n;
   }
@@ -551,11 +553,12 @@
       : `Sagome dalla ${String(s.nome || s.regione).replace(/ – .*$/, "")} (${s.licenza}), altezze da OpenStreetMap dove ci sono, altrimenti stimate.`)))].join(" ");
   }
   function testoAltezzeOsm(n, dove = "", sag = sagomeDi(risposteVista())) {
-    const tot = n.pst_lidar + n.lidar_regionale + n.regionale + n.osm_height + n.osm_piani + n.dbtr_vicini + n.lidar_vicini + n.osm_vicini + n.ghsl + n.fissa;
+    const tot = n.pst_lidar + n.mase_2003 + n.lidar_regionale + n.regionale + n.osm_height + n.osm_piani + n.dbtr_vicini + n.lidar_vicini + n.osm_vicini + n.ghsl + n.fissa;
     if (!tot) return "";
     const parti = [...(n.regionale ? [`${n.regionale} con l'altezza di gronda dal DB topografico della Regione`] : []),
       ...(n.lidar_regionale ? [`${n.lidar_regionale} misurati dal ${nomeLidar(true)}`] : []),
-      ...(n.pst_lidar ? [`${n.pst_lidar} misurati dal LiDAR del MASE (PST, voli 2008–2014)`] : []), `${n.osm_height + n.osm_piani} con l'altezza dal dato OSM (height o piani × 3 m${n.regionali + n.dbsn ? ", dall'edificio OSM sovrapposto" : ""})`,
+      ...(n.pst_lidar ? [`${n.pst_lidar} misurati dal LiDAR del MASE (PST, voli 2008–2014)`] : []),
+      ...(n.mase_2003 ? [`${n.mase_2003} con la gronda dell'edificato del Ministero (dato del 2003: l'edificio può essere cambiato)`] : []), `${n.osm_height + n.osm_piani} con l'altezza dal dato OSM (height o piani × 3,5 m${n.regionali + n.dbsn ? ", dall'edificio OSM sovrapposto" : ""})`,
       `${n.dbtr_vicini} stimati dalla mediana dei corpi DBTR vicini (entro 200 m)`,
       ...(n.lidar_vicini ? [`${n.lidar_vicini} dalla mediana dei vicini misurati dal LiDAR o dal DB regionale (entro 200 m)`] : []),
       ...(n.osm_vicini ? [`${n.osm_vicini} dalla mediana dei vicini con l'altezza OSM (entro 200 m)`] : []),
@@ -724,7 +727,7 @@
   function testoAltezza(c) {
     if (c.h_scartata !== null && c.h_scartata !== undefined && !c.modificato && !(c.lidar && c.lidar.stato === "ok"))
       return `altezza stimata (dato DBTR non plausibile: ${EUGENIO_NUMERI.formato(c.h_scartata, 1, 0)} m)`;
-    if (TETTI_STIMATI && c.testoTetto && !c.modificato) return `${c.fonte_altezza}; tetto ${c.formaRilievo && NOMI_FORMA_RILIEVO[c.formaRilievo] && c.fonteTetto === "dsm" ? `${NOMI_FORMA_RILIEVO[c.formaRilievo]}, ` : ""}${c.testoTetto}`
+    if (TETTI_STIMATI && c.testoTetto && !c.modificato) return `${c.fonte_altezza}; tetto ${c.formaRilievo && NOMI_FORMA_RILIEVO[c.formaRilievo] && c.fonteTetto === "dsm" ? `${NOMI_FORMA_RILIEVO[c.formaRilievo]}, ` : ""}${c.stimato ? c.testoTetto.replace(/^tetto /, "") : c.testoTetto}`
       + (c.fonteTetto === "colmo" ? ` (${c.tetto === "padiglione" ? "a padiglione" : c.tetto === "monofalda" ? "a una falda" : "a capanna"})` : "");
     if (c.tettoStimato) return `${c.fonte_altezza}; ${c.falde && c.falde[0] ? c.falde[0].fonte : FONTE_STIMA_TETTO} (${c.tetto === "padiglione" ? "a padiglione" : c.tetto === "monofalda" ? "a una falda" : "a capanna"})`;
     if (c.fonteTetto === "piano" && !c.modificato && c.motivoPiano) return `${c.fonte_altezza}; tetto piano (${c.motivoPiano})`;
@@ -834,7 +837,7 @@
       applicaTettoStimato(c);
       const piano = scelta === "piani" || (scelta === "utente" && stato.piani.has(chiaveTetto(c)));
       if (!piano && (scelta !== "utente" || inclinazioneScelta(c) === null)) return c;
-      Object.assign(c, { colmo: null, tetto: "piano", falde: null, falde3d: null, pezzi: null, volumi: null, appoggio: null, formaRilievo: null, tettoStimato: false });
+      Object.assign(c, { colmo: null, tetto: "piano", falde: null, falde3d: null, pezzi: null, volumi: null, appoggio: null, formaRilievo: null, tettoStimato: false, stimato: false, notaTetto: null });
       if (piano) return Object.assign(c, { fonteTetto: "scelto-piano", testoTetto: scelta === "piani" ? "piano (scelta «Tutti piani»)" : "piano, scelto da te" });
     } else if (TETTI_STIMATI) return applicaTettoStimato(c);         // (10/12/2026) Modelli 3D: solo le stime
     const b = CORREGGIBILI ? { ...c.base, gronda: c.gronda } : c.base || {};
@@ -858,6 +861,26 @@
     const f = [t.fonte, t.anno].filter((x) => x !== null && x !== undefined && x !== "").join(", ");
     return `falde stimate dal DSM${f ? ` ${f}` : ""}${t.qualita ? `, qualità ${t.qualita}` : ""}`;
   }
+  // (31/12/2026, decisione di Paolo) falde principali stimate da ortofoto e LiDAR (fase10 tetti_stimati.py) nei pezzi che il
+  // rilievo da solo non riconosce e che nella foto hanno le tegole: `t.stimato` {pezzi, parti, origine, fiducia, pendenza_da, foto}
+  const COLORE_STIMATI = "#b5432f";
+  const numero = (v, d = 2) => EUGENIO_NUMERI.formato(+v, d);
+  function annoFoto(t) { const a = t && t.stimato && t.stimato.foto && t.stimato.foto.anno; return a ? String(a).slice(0, 20).replace(/,/g, " e ") : ""; }
+  function testoPendenzaDa(d) { return d === "LiDAR" ? "pendenza dal LiDAR" : d === "stima" ? "pendenza di stima (20°)" : "pendenza dal LiDAR o di stima (20°)"; }
+  function testoStima(t) {
+    const s = t.stimato, a = annoFoto(t), ril = [t.fonte === "pst" ? "LiDAR PST del MASE" : t.fonte ? `LiDAR ${t.fonte}` : "", t.anno].filter((x) => x !== null && x !== undefined && x !== "").join(", ");
+    return `tetto stimato da ortofoto e LiDAR (fiducia ${numero(s.fiducia)} su 1; ${testoPendenzaDa(s.pendenza_da)}; ortofoto AGEA${a ? ` ${a}` : ""}${ril ? `, ${ril}` : ""})`;
+  }
+  // attribuzioni dei tetti stimati: ortofoto AGEA (CC BY 4.0) con gli anni di volo, e rilievo LiDAR (MASE o fonte regionale)
+  function attribuzioneStime(corpi) {
+    const con = corpi.filter((c) => c.stimato);
+    if (!con.length) return "";
+    const note = (typeof fontiLidar === "function" ? fontiLidar([...stato.osm.risposte.values()]) : []) || [];
+    const rilievi = [...new Set(con.map((c) => { const id = c.tettoDato.fonte, f = note.find((x) => x && x.id === id);
+      return f && f.attribuzione ? f.attribuzione : id === "pst" ? "LiDAR del Piano Straordinario di Telerilevamento – MASE (CC BY 4.0)" : ""; }).filter(Boolean))];
+    const anni = [...new Set(con.flatMap((c) => annoFoto(c.tettoDato).split(" e ")).filter(Boolean))].sort();
+    return `AGEA – Agenzia per le Erogazioni in Agricoltura, ortofoto RGB${anni.length ? ` ${anni.join(" e ")}` : ""} (CC BY 4.0)${rilievi.length ? `; ${rilievi.join("; ")}` : ""}`;
+  }
   // falde del DSM: anelli [[lon, lat, z]] → metri locali; piano ai minimi quadrati per pendenza e orientamento
   function faldeDaDsm(c, t, dz = 0) {
     const pr = stato.proj, fonte = testoFonteDsm(t), falde = [], falde3d = [];
@@ -876,9 +899,10 @@
       const ring = E.chiudi(pts.map((q) => [q[0], q[1]])), ap = E.area(ring);
       if (ap < 0.2) return;
       const pend = Math.atan(Math.hypot(a, b)) * 180 / Math.PI, zs = pts.map((q) => q[2]);
-      falde.push({ id: `D${k + 1}`, ring, pendenza: Math.round(pend * 10) / 10, orientamento: Math.round((Math.atan2(-a, -b) * 180 / Math.PI + 360) % 360),
+      falde.push({ id: `D${k + 1}`, ring, ...(f.pendenza_da ? { pendenza_da: f.pendenza_da } : {}), pendenza: Math.round(pend * 10) / 10, orientamento: Math.round((Math.atan2(-a, -b) * 180 / Math.PI + 360) % 360),
         superficie: Math.round(ap / Math.cos(pend * Math.PI / 180) * 10) / 10, area_pianta: Math.round(ap * 10) / 10,
-        alto: Math.round(Math.max(...zs) * 100) / 100, basso: Math.round(Math.min(...zs) * 100) / 100, fonte });
+        alto: Math.round(Math.max(...zs) * 100) / 100, basso: Math.round(Math.min(...zs) * 100) / 100,
+        fonte: f.pendenza_da ? `falda stimata da ortofoto e LiDAR, ${testoPendenzaDa(f.pendenza_da)}` : fonte });
       falde3d.push(pts);
     });
     return falde.length ? { falde, falde3d } : null;
@@ -911,7 +935,8 @@
       const r = piano ? null : faldeDaDsm(null, { falde: Array.isArray(q.falde) ? q.falde : [], fonte: t.fonte, anno: t.anno, qualita: q.qualita || t.qualita }, dz);
       return { ring, gronda: +q.gronda + dz, colmo: Number.isFinite(+q.colmo) && q.colmo !== null ? +q.colmo + dz : null,
         forma: FORME_RILIEVO[q.forma] || null, falde3d: r ? r.falde3d : null, volumi: volumiDa(q.volumi, dz),
-        piani: q.piani && typeof q.piani === "object" ? q.piani : null, appoggio: q.appoggio || null };
+        piani: q.piani && typeof q.piani === "object" ? q.piani : null, appoggio: q.appoggio || null,
+        stima: !!q.stima, fonti: r ? r.falde.map((f) => f.fonte) : [] };
     }).filter(Boolean);
     return out.length >= 2 ? out : null;
   }
@@ -922,26 +947,29 @@
     const b = c.base || {}, t = c.tettoDato || null;
     Object.assign(c, { gronda: b.gronda, colmo: null, tetto: "piano", fonte_altezza: b.fonte_altezza, qualita: b.qualita,
       falde: null, falde3d: null, lidar: null, tettoStimato: false, ipotesi: null, motivoPiano: null, fonteTetto: "piano", inclinazione: null,
-      pezzi: null, volumi: null, appoggio: null, formaRilievo: null });
+      pezzi: null, volumi: null, appoggio: null, formaRilievo: null, stimato: false, notaTetto: null });
     if (t) {
       const tg = Number.isFinite(+t.gronda) && +t.gronda > 0 ? +t.gronda : null;
       const gr = Number.isFinite(+b.gronda) && +b.gronda > 0 ? +b.gronda : tg;
       const dz = tg !== null && gr !== null ? gr - tg : 0;
-      Object.assign(c, { gronda: gr, pezzi: pezziDa(t, dz), volumi: volumiDa(t.volumi, dz), appoggio: t.appoggio || null, formaRilievo: t.forma || null });
+      Object.assign(c, { gronda: gr, pezzi: pezziDa(t, dz), volumi: volumiDa(t.volumi, dz), appoggio: t.appoggio || null, formaRilievo: t.forma || null,
+        stimato: !!(t.stimato && typeof t.stimato === "object"), notaTetto: t.nota ? String(t.nota).slice(0, 160) : null });
+      const fonteT = c.stimato ? "foto-lidar" : "dsm";
+      const testoT = (c.stimato ? testoStima(t) : testoFonteDsm(t)) + (c.notaTetto ? `; una parte resta piana: ${c.notaTetto}` : "");
       const forma = FORME_RILIEVO[t.forma] || (c.pezzi ? "padiglione" : "piano");
       const r = forma !== "piano" && Array.isArray(t.falde) && t.falde.length ? faldeDaDsm(c, t, dz) : null;
       if (r && r.falde.some((f) => f.pendenza >= 2)) {
         const colmo = Math.max(...r.falde.map((f) => f.alto));
         Object.assign(c, { colmo: colmo > gr + 0.2 ? colmo : null, tetto: forma, falde: r.falde, falde3d: r.falde3d, tettoStimato: true,
-          fonteTetto: "dsm", testoTetto: testoFonteDsm(t) });
+          fonteTetto: fonteT, testoTetto: testoT });
         return c;
       }
       // tetto piano dal rilievo (con gli eventuali volumi tecnici), o forma non riconosciuta: si dice perché
       if (c.pezzi && c.pezzi.some((q) => q.falde3d && q.falde3d.length)) {
-        Object.assign(c, { tetto: "padiglione", tettoStimato: true, fonteTetto: "dsm", testoTetto: testoFonteDsm(t), falde: null });
+        Object.assign(c, { tetto: "padiglione", tettoStimato: true, fonteTetto: fonteT, testoTetto: testoT, falde: null });
         return c;
       }
-      c.fonteTetto = "dsm-piano"; c.motivoPiano = t.motivo ? String(t.motivo).slice(0, 120) : null;
+      c.fonteTetto = "dsm-piano"; c.motivoPiano = c.notaTetto || (t.motivo ? String(t.motivo).slice(0, 120) : null);
       c.testoTetto = `piano dal rilievo${[t.fonte, t.anno].filter(Boolean).length ? ` (${[t.fonte, t.anno].filter(Boolean).join(", ")})` : ""}`
         + (c.motivoPiano ? `: ${c.motivoPiano}` : "") + (c.volumi.length ? `, ${c.volumi.length} ${c.volumi.length === 1 ? "volume tecnico" : "volumi tecnici"}` : "");
       return c;
@@ -969,6 +997,10 @@
   function contaTetti(corpi = stato.corpi) {
     const n = TETTI_STIMATI ? { dsm: 0, "dsm-piano": 0, colmo: 0, piano: 0, modello: 0, utente: 0, falde: 0, "scelto-piano": 0 } : { falde: 0, piano: 0, modello: 0, utente: 0 };
     corpi.forEach((c) => { const f = fonteTettoDi(c); n[f] = (n[f] || 0) + 1; });
+    if (TETTI_STIMATI) {     // (31/12/2026) stimati da ortofoto e LiDAR; piani con le tegole nella foto (dentro «dsm-piano» o «dsm»)
+      n["foto-lidar"] = n["foto-lidar"] || 0;
+      n["con-tegole"] = corpi.filter((c) => c.notaTetto && !c.modificato && ["dsm", "dsm-piano", "foto-lidar"].includes(fonteTettoDi(c))).length;
+    }
     return n;
   }
   // «Tetti: 2 a falde scelti dall'utente (22°), 1 piano»
@@ -976,11 +1008,13 @@
     if (!corpi.length) return "";
     const n = contaTetti(corpi), pl = (k, s, p) => `${k} ${k === 1 ? s : p}`;
     if (TETTI_STIMATI) {        // «Tetti: N con falde stimate dal rilievo, M piani (con volumi tecnici), K stimati dal colmo DBTR, P senza rilievo»
-      const parti = [[n.dsm, `${n.dsm} con falde stimate dal rilievo`], [n["dsm-piano"], `${n["dsm-piano"]} ${n["dsm-piano"] === 1 ? "piano" : "piani"} ${CORREGGIBILI ? "dal rilievo" : "(con volumi tecnici)"}`],
+      const parti = [[n.dsm, `${n.dsm} con falde stimate dal rilievo`],
+        ...(n["foto-lidar"] ? [[1, `${n["foto-lidar"]} ${n["foto-lidar"] === 1 ? "stimato" : "stimati"} da ortofoto e LiDAR`]] : []), [n["dsm-piano"], `${n["dsm-piano"]} ${n["dsm-piano"] === 1 ? "piano" : "piani"} ${CORREGGIBILI ? "dal rilievo" : "(con volumi tecnici)"}`],
         [n.colmo, `${n.colmo} ${n.colmo === 1 ? "stimato" : "stimati"} dal colmo DBTR`], [n.piano, `${n.piano} senza rilievo${CORREGGIBILI ? " (piani)" : ""}`]].filter(([k]) => k || !CORREGGIBILI).map(([, x]) => x);
       if (n.modello) parti.push(`${n.modello} dal modello dell'utente`);
       if (n.utente || n.falde || n["scelto-piano"]) parti.push(`${pl(n.utente + n.falde + n["scelto-piano"], "corretto", "corretti")} a mano`);
-      return `Tetti: ${parti.join(", ")}.${CORREGGIBILI && stato.formaTetti !== "utente" ? ` ${testoSceltaTetti()}` : ""}`;
+      const tegole = n["con-tegole"] ? ` ${n["con-tegole"]} ${n["con-tegole"] === 1 ? "resta piano" : "restano piani"}, in tutto o in parte, ma probabilmente a falde (tegole nell'ortofoto): forma non ricostruita.` : "";
+      return `Tetti: ${parti.join(", ")}.${tegole}${CORREGGIBILI && stato.formaTetti !== "utente" ? ` ${testoSceltaTetti()}` : ""}`;
     }
     const incl = [...new Set(corpi.filter((c) => fonteTettoDi(c) === "falde").map((c) => `${gradi(c.inclinazione)}°`))];
     const parti = [];
@@ -1857,7 +1891,7 @@
   // fonte usata per ogni corpo, dalla più affidabile (05/11/2026): falde LiDAR → DB topografico regionale con le altezze →
   // modello importato DXF/IFC → OSM → stima
   const LIVELLI = ["falde LiDAR", "corpi dal LiDAR", "DB topografico regionale", "modello importato (DXF/IFC)", "sagome DBSN con altezze LiDAR",
-    "sagome DBSN con altezze del DB regionale",
+    "sagome DBSN con altezze del DB regionale", "sagome DBSN con altezze del 2003 (Ministero)",
     "sagome regionali con altezze OSM o stimate", "OpenStreetMap", "stima", "dato dell'utente", "dati sintetici"];
   function livelloFonte(c) {
     if (c.sintetico) return "dati sintetici";
@@ -1866,6 +1900,7 @@
     if (c.lidar && c.lidar.stato === "ok") return "falde LiDAR";
     if (c.regione_sagoma === "dbsn" && /^(pst_lidar|lidar_regionale)$/.test(c.origine_altezza)) return "sagome DBSN con altezze LiDAR";   // 30/11/2026
     if (c.regione_sagoma === "dbsn" && c.origine_altezza === "regionale") return "sagome DBSN con altezze del DB regionale";
+    if (c.regione_sagoma === "dbsn" && c.origine_altezza === "mase_2003") return "sagome DBSN con altezze del 2003 (Ministero)";   // 31/12/2026
     if (c.regione_sagoma) return "sagome regionali con altezze OSM o stimate";      // 08/11/2026 (Veneto); DBSN senza LiDAR
     const t = `${c.fonte_sagoma} ${c.fonte_altezza} ${c.licenza}`.toLowerCase();
     if (/stima|stimat/.test(String(c.fonte_altezza).toLowerCase())) return "stima";
@@ -1887,14 +1922,30 @@
   function testoTettiStimati(corpi = stato.corpi) {
     if (TETTI_STIMATI) {
       const n = contaTetti(corpi);
-      if (!n.dsm && !n.colmo) return "";
+      if (!n.dsm && !n.colmo && !n["foto-lidar"]) return "";
+      const foto = corpi.filter((c) => fonteTettoDi(c) === "foto-lidar"), fid = foto.map((c) => +c.tettoDato.stimato.fiducia).filter(Number.isFinite);
       const fonti = [...new Set(corpi.filter((c) => fonteTettoDi(c) === "dsm").map((c) => c.testoTetto))];
-      return `Tetti stimati (non rilevati): ${[n.dsm ? `${n.dsm} con le ${fonti.join("; ")}` : "", n.colmo ? `${n.colmo} dal colmo del DB topografico (a capanna sul lato lungo o a padiglione)` : ""].filter(Boolean).join(", ")}; gli altri piani.`;
+      return `Tetti stimati (non rilevati): ${[n.dsm ? `${n.dsm} con le ${fonti.join("; ")}` : "",
+        n["foto-lidar"] ? `${n["foto-lidar"]} con le falde principali da ortofoto e LiDAR (fiducia ${numero(Math.min(...fid))}–${numero(Math.max(...fid))} su 1; pendenza dal LiDAR se plausibile, altrimenti di stima, 20°)` : "", n.colmo ? `${n.colmo} dal colmo del DB topografico (a capanna sul lato lungo o a padiglione)` : ""].filter(Boolean).join(", ")}; gli altri piani.`;
     }
     const n = corpi.filter((c) => fonteTettoDi(c) === "falde").length;
     if (!n) return "";
     return `Tetto a falde scelto dall'utente per ${n} ${n === 1 ? "corpo" : "corpi"} (sezione «Coperture»): forma a capanna sul lato lungo o a padiglione, `
       + "colmo dalla metà del lato corto e dall'inclinazione scelta; gli altri tetti sono piani.";
+  }
+  // (31/12/2026) voce della legenda per i tetti stimati da ortofoto e LiDAR (spigoli rossi) e, sotto, fonti della stima
+  function legendaStimati() {
+    const lf = $("legenda-falde");
+    if (!lf || !TETTI_STIMATI) return;
+    const tutti = [...stato.corpi, ...stato.vicini], n = contaTetti(tutti), vedi = stato.in3d && n["foto-lidar"] > 0;
+    let el = $("legenda-stimati");
+    if (!el) {
+      el = h("span"); el.id = "legenda-stimati";
+      const i = h("i", "pallino stimati"); el.append(i, ""); lf.after(el);
+    }
+    el.hidden = !vedi;
+    if (vedi) el.lastChild.textContent = "tetto stimato da ortofoto e LiDAR (spigoli rossi): falde principali con la fiducia nella tabella «Corpi», "
+      + `pendenza dal LiDAR o di stima (20°). Fonti: ${attribuzioneStime(tutti)}`;
   }
   function fontiCorpi() {
     const p = $("fonti-corpi");
@@ -1907,18 +1958,25 @@
     if (lf) {
       const n = contaTetti([...stato.corpi, ...stato.vicini]);
       if (TETTI_STIMATI) lf.lastChild.textContent = stato.in3d && (stato.corpi.length || stato.vicini.length)
-        ? `tetti: ${n.dsm} con falde stimate dal rilievo, ${n["dsm-piano"]} piani dal rilievo, ${n.colmo} stimati dal colmo DBTR, ${n.piano} senza rilievo (falde dell'edificio scelto dall'arancio, a sud, al blu, a nord)`
+        ? `tetti: ${n.dsm} con falde stimate dal rilievo, ${n["foto-lidar"] ? `${n["foto-lidar"]} stimati da ortofoto e LiDAR, ` : ""}${n["dsm-piano"]} piani dal rilievo, ${n.colmo} stimati dal colmo DBTR, ${n.piano} senza rilievo (falde dell'edificio scelto dall'arancio, a sud, al blu, a nord)`
         : "tetti stimati dal rilievo (DSM) o dal colmo DBTR, gli altri piani (falde dell'edificio scelto dall'arancio, a sud, al blu, a nord)";
       else lf.lastChild.textContent = stato.in3d && stato.corpi.length
         ? `tetti a falde scelti dall'utente: ${n.falde}, gli altri piani (falde dall'arancio, a sud, al blu, a nord)`
         : "tetti a falde scelti dall'utente (dall'arancio, a sud, al blu, a nord); gli altri piani";
     }
+    legendaStimati();
     const lo = $("legenda-osm"); if (lo) lo.hidden = !(stato.osm && stato.osm.visti && stato.osm.visti.size);
     legendaTerreno();
     notaAltezzeOsm();
   }
 
-  const TESTO_FINESTRE = "Finestre ipotetiche: 1/8 della superficie in pianta per piano, piani stimati dall'altezza di gronda; non rilevate";
+  const TESTO_FINESTRE = "Finestre ipotetiche: 1/8 della superficie in pianta per piano, piani stimati dall'altezza di gronda (un piano ogni 3,5 m nelle abitazioni); non rilevate";
+  // (31/12/2026) la distribuzione dei piani ISTAT 2011 è solo un confronto mostrato: non cambia i piani stimati
+  function testoPianiIstat() {
+    const k = stato.osm.pianiIstat, vicine = k && +k.sezioni_vicine, tot = k && +k.sezioni_controllate;
+    if (!k || k.ruolo !== "controllo" || !(tot > 0) || !(vicine >= 0) || !(stato.corpi || []).some((c) => c.pianiInfo)) return "";
+    return ` Controllo con il Censimento ISTAT 2011 (${k.province}): piani stimati vicini a quelli censiti in ${fmt(vicine)} sezioni su ${fmt(tot)}; il confronto non cambia la stima.`;
+  }
   // immagine della vista (2D o 3D) con le attribuzioni di tutto quello che si vede
   function opzioniImmagine() {
     const m = stato.mappa, righe = [];
@@ -1938,7 +1996,8 @@
     if (archivi.some((a) => a.osm) && stato.osm.visti.size)
       sagomeDi(risposteVista()).forEach((sg) => righe.push(`Sagome degli edifici fuori dal DBTR: ${sg.attribuzione} (${sg.scheda || ""}), ${sg.servizio ? `dal ${sg.servizio}` : "dal servizio WFS della Regione"}.`
         + (sg.altezze_lidar ? ` Altezze: ${sg.attribuzione_altezze} (${sg.scheda_altezze || ""}).` : "")
-        + ((sg.attribuzione_altezze_regionali || []).length ? ` Altezze regionali: ${sg.attribuzione_altezze_regionali.join("; ")}.` : "")));
+        + ((sg.attribuzione_altezze_regionali || []).length ? ` Altezze regionali: ${sg.attribuzione_altezze_regionali.join("; ")}.` : "")
+        + (sg.attribuzione_altezze_mase ? ` Altezze del 2003 (possono essere superate): ${sg.attribuzione_altezze_mase}.` : "")));
     if (archivi.some((a) => a.osm) && stato.osm.visti.size)
       righe.push("Edifici fuori dal DBTR: © OpenStreetMap contributors, ODbL 1.0 (openstreetmap.org/copyright), tramite l'API Overpass; "
         + "ripiego con altezze in parte stimate.");
@@ -1958,9 +2017,11 @@
         + `${[...stato.corpi, ...stato.vicini].some((c) => c.falde && c.falde.length) ? "; falde dei tetti dall'arancio (a sud) al blu (a nord)" : ""}`
         + `${alberiVisti ? `; alberi in verde (${alberiVicini().some((a) => a.stima) ? "chiome dal LiDAR e, più chiare, indicative da OpenStreetMap" : "chiome dal LiDAR, DSM meno DTM"})` : ""}.`
         + (ts ? ` ${ts}` : ""));
+      const as = attribuzioneStime([...stato.corpi, ...stato.vicini]);
+      if (as) righe.push(`Tetti stimati da ortofoto e LiDAR (spigoli rossi): ${as}.`);
       if (TETTI_STIMATI) { const tt = testoTetti([...stato.corpi, ...stato.vicini]); if (tt) righe.push(tt); }
       else if (stato.corpi.length) righe.push(testoTetti());
-      if (V3 && V3.info().attiva && V3.info().finestre) righe.push(`${TESTO_FINESTRE}.`);
+      if (V3 && V3.info().attiva && V3.info().finestre) righe.push(`${TESTO_FINESTRE}.${testoPianiIstat()}`);
       const t = $("legenda-terreno");
       if (t && t.textContent) righe.push(`${t.textContent}.`);
     }
@@ -2289,7 +2350,7 @@
   // comune che contiene il punto (confini ISTAT del sito, dati/mappa/08.json, stesse coordinate di patrimonio.js)
   async function comuneDi(lon, lat) {
     try {
-      const m = await json("dati/mappa/08.json?v=20261231b");
+      const m = await json("dati/mappa/08.json?v=20261231c");
       const p = lonlatSvg(lon, lat);
       for (const c of m.comuni) {
         for (const parte of c.d.split("M").filter(Boolean)) {
@@ -2319,7 +2380,7 @@
   }
   // (26/12/2026) correzione a mano nelle pagine del fotovoltaico: falde 3D, pezzi e volumi tecnici del rilievo si tolgono, così
   // la vista e il calcolo usano le stesse falde
-  function togliRilievo(c) { if (CORREGGIBILI) Object.assign(c, { falde3d: null, pezzi: null, volumi: null, appoggio: null, formaRilievo: null, testoTetto: null }); }
+  function togliRilievo(c) { if (CORREGGIBILI) Object.assign(c, { falde3d: null, pezzi: null, volumi: null, appoggio: null, formaRilievo: null, testoTetto: null, stimato: false, notaTetto: null }); }
   // falda corretta a mano (pendenza e orientamento): resta la quota della gronda, il colmo segue la pendenza
   function correggiFalda(c, f, chiave, v) {
     c.falde3d = null; f[chiave] = v;
@@ -2730,7 +2791,7 @@
   let lavoratore = null;
   function orizzonti(punti, ostacoli, lontano = null) {
     return new Promise((ok, ko) => {
-      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261231b"); } catch (e) { ko(e); return; }
+      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261231c"); } catch (e) { ko(e); return; }
       const id = Math.random();
       const f = (e) => { if (e.data.id === id) { lavoratore.removeEventListener("message", f); ok(e.data.orizzonti); } };
       lavoratore.addEventListener("message", f);
@@ -3379,7 +3440,7 @@
   async function datiDpr() {
     if (stato.dpr === null) {
       stato.dpr = false;
-      try { stato.dpr = await json("dati/dpr412.json?v=20261231b"); } catch { /* senza file: niente zona */ }
+      try { stato.dpr = await json("dati/dpr412.json?v=20261231c"); } catch { /* senza file: niente zona */ }
     }
     return stato.dpr || null;
   }
@@ -3586,7 +3647,7 @@
     const sagOsm = osmUsato ? sagomeDi(recsOsm) : [];
     if (sagOsm.length) {
       note.push(`${testoSagomeRegionali(sagOsm)} ${[...new Set(sagOsm.map((sg) => sg.attribuzione))].join("; ")}; altezze ed edifici aggiunti © OpenStreetMap contributors (ODbL 1.0). `
-        + "Altezza di ogni sagoma dall'edificio OSM che le si sovrappone di più (height, poi piani × 3 m), altrimenti mediana dei vicini o 9 m.");
+        + "Altezza di ogni sagoma dall'edificio OSM che le si sovrappone di più (height, poi piani × 3,5 m), altrimenti mediana dei vicini o 9 m.");
       sagOsm.forEach((sg) => fonti.push(`${sg.attribuzione} – ${sg.scheda || ""}`));
       if (sagOsm.some((sg) => sg.attribuzione_altezze)) {          // (30/11/2026) LiDAR PST del MASE
         const fl = fontiLidar(recsOsm).filter((f) => f && f.attribuzione);
@@ -3596,6 +3657,12 @@
         else sagOsm.filter((sg) => sg.attribuzione_altezze).forEach((sg) => fonti.push(`${sg.attribuzione_altezze} – ${sg.scheda_altezze || ""}`));
       }
     }
+    // (31/12/2026) altezze del 2003: avviso e attribuzione solo se un corpo o un vicino le usa
+    if (stato.corpi.concat(stato.vicini).some((c) => c.origine_altezza === "mase_2003")) {
+      note.push("Altezze del 2003 (origine «mase_2003»): gronda dell'edificato dei capoluoghi del Ministero dell'Ambiente, usata solo dove mancano "
+        + "DB regionale e LiDAR. L'edificio può essere cambiato dopo il 2003.");
+      fonti.push(...new Set(sagOsm.map((sg) => sg.attribuzione_altezze_mase).filter(Boolean)));
+    }
     // (30/11/2026, tappa 4) altezze GHSL: nota e attribuzione del JRC se un corpo o un vicino le usa
     if (stato.corpi.concat(stato.vicini).some((c) => c.origine_altezza === "ghsl")) {
       const g = stato.osm.ghsl || {};
@@ -3603,9 +3670,18 @@
         + "GHS-BUILT-H R2023A del JRC (anno 2018), usata solo dove non ci sono misure, altezze OSM o vicini misurati; prima dei 9 m fissi.");
       fonti.push(`${g.attribuzione || ATTRIBUZIONE_GHSL} – ${g.scheda || SCHEDA_GHSL}`);
     }
+    // (31/12/2026) tetti stimati da ortofoto e LiDAR: come sono fatti e attribuzione dell'ortofoto
+    { const tutti = stato.corpi.concat(stato.vicini), as = attribuzioneStime(tutti);
+      if (as) {
+        note.push("Tetti stimati da ortofoto e LiDAR: dove il rilievo da solo non riconosce la forma e nella foto ci sono tegole o coppi, le falde principali "
+          + "(numero, estensione, verso) si scelgono con le quote del LiDAR e la luce della foto; pendenza dal LiDAR se plausibile, altrimenti 20° di stima; "
+          + "fiducia almeno 0,60 su 1. Non sono un rilievo: per un progetto servono misure sul posto.");
+        fonti.push(`Tetti stimati: ${as} – https://geoportale.agea.gov.it/legal-notes`);
+      }
+      if (tutti.some((c) => c.notaTetto && !c.modificato)) note.push("Alcuni tetti disegnati piani sono probabilmente a falde (tegole nell'ortofoto): la forma non è stata ricostruita."); }
     if (osmUsato) {
       note.push("Sagome da OpenStreetMap (ripiego dove non c'è ancora il DBTR): completezza variabile, qualità inferiore, altezze dal tag height "
-        + "o dai piani (× 3 m) e altrove stimate (mediana dei corpi DBTR entro 200 m dove ci sono, altrimenti 9 m), indicate come «stima» nella "
+        + "o dai piani (× 3,5 m) e altrove stimate (mediana dei corpi DBTR entro 200 m dove ci sono, altrimenti 9 m), indicate come «stima» nella "
         + "tabella dei corpi; terreno piano (nessun DTM).");
       const t = testoAltezzeOsm(contaOrigini(stato.corpi.concat(stato.vicini).filter((c) => (archivioDi(c) || {}).osm)), " dell'edificio e dei vicini", sagOsm);
       if (t) note.push(t);
@@ -3630,12 +3706,12 @@
     { const t = testoFontiCorpi(); if (t) note.push(t.replace(/ Il dettaglio.*$/, "")); }
     { const t = testoOmbre(); if (t) note.push(t); }      // (10/12/2026) giorno e ora dell'orologio
     { const t = testoTettiStimati(); if (t) note.push(`${t} Falde, pendenze e superfici dei tetti di questi corpi sono stime.`); }
-    if (V3 && V3.info().finestre) note.push(`${TESTO_FINESTRE} (vista 3D: finestre di 1,20 × 1,50 m sui lati esposti, solo indicative).`);
+    if (V3 && V3.info().finestre) note.push(`${TESTO_FINESTRE} (vista 3D: finestre di 1,20 × 1,50 m sui lati esposti, solo indicative).${testoPianiIstat()}`);
     if (stato.obblighi) fonti.push(...stato.obblighi.norme.map((n) => `${n.nome} – ${n.indirizzo}`), "DPR 412/93, Allegato A; DM 26/6/2015 come modificato dal DM 28/10/2025 (GU n. 283 del 5/12/2025)");
     return {
       tetti: !stato.corpi.length ? null : TETTI_STIMATI
-        ? { scelta: CORREGGIBILI ? NOMI_SCELTA_TETTO[stato.formaTetti] : "Stime: falde dal rilievo (DSM), poi dal colmo DBTR, altrimenti piano", testo: testoTetti(), conteggi: contaTetti(),
-          stimati: stato.corpi.filter((c) => ["dsm", "colmo"].includes(fonteTettoDi(c))).map((c) => ({ corpo: c.id, forma: c.tetto, fonte: c.testoTetto })),
+        ? { scelta: CORREGGIBILI ? NOMI_SCELTA_TETTO[stato.formaTetti] : "Stime: falde dal rilievo (DSM), poi da ortofoto e LiDAR (dove ci sono tegole), poi dal colmo DBTR, altrimenti piano", testo: testoTetti(), conteggi: contaTetti(),
+          stimati: stato.corpi.filter((c) => ["dsm", "foto-lidar", "colmo"].includes(fonteTettoDi(c))).map((c) => ({ corpo: c.id, forma: c.tetto, fonte: c.testoTetto })),
           finestre: V3 && V3.info().finestre ? TESTO_FINESTRE : null }
         : { scelta: VISTA !== "modelli" && SELETTORE_TETTI() ? NOMI_SCELTA_TETTO[stato.formaTetti] : NOMI_SCELTA_TETTO.utente,
           testo: testoTetti(), conteggi: contaTetti(),
@@ -3811,6 +3887,9 @@
         // (30/11/2026, tappa 2) altezze dei DB topografici regionali nelle sagome DBSN
         o.append(" In Lombardia altezze delle sagome DBSN anche da Regione Lombardia – DBGT, Unità volumetrica, CC BY 4.0: "
           + "dove c'è vale l'altezza di gronda del DB regionale, altrove il LiDAR.");
+        // (31/12/2026) edificato dei capoluoghi del Ministero: ripiego del 2003
+        o.append(" Nei capoluoghi di provincia, dove mancano sia il DB regionale sia il LiDAR, altezza di gronda dal Ministero dell'Ambiente e della "
+          + "Sicurezza Energetica – Edificato dei capoluoghi di provincia, CC BY 4.0: dato del 2003, l'edificio può essere cambiato.");
         o.id = "fonti-osm"; o.hidden = true; $("fonti-3d").append(" ", o);
       }
       stato.mappa = await creaMappa();

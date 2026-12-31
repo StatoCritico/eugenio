@@ -4,7 +4,7 @@ Alcune UVL hanno un'altezza impossibile per la loro sagoma (Bagno di Romagna, fo
 Il corpo **resta**; l'altezza del DBTR si sostituisce con una stima e si conserva in `h_dbtr_scartata`:
 
   * stima = mediana delle gronde dei corpi vicini (centro del riquadro entro RAGGIO_M) con altezza plausibile
-    (≤ VICINI_MAX_M), arrotondata al mezzo metro; senza vicini, dall'uso: due piani (modello.INTERPIANI) più il sovralzo,
+    (≤ VICINI_MAX_M), arrotondata al mezzo metro; senza vicini, dall'uso: due piani (INTERPIANI) più il sovralzo,
     tra 6 e 9 m;
   * `fonte_altezza` = «stima: altezza DBTR non plausibile (X m)», `qualita` = «altezza stimata (dato DBTR non plausibile)»;
     il colmo del DBTR si toglie (tetto piano).
@@ -27,7 +27,11 @@ from __future__ import annotations
 
 import math
 
-from .modello import INTERPIANI, SOVRALZO
+from .modello import SOVRALZO
+
+# altezza di due piani per i corpi senza altezza credibile: NON sono gli interpiani della stima dei piani (modello.INTERPIANI,
+# 3,5 m dal 31/12/2026); cambiarli cambierebbe le altezze sostituite negli archivi. Copia in fase5-sito/sito/dbtr_lettore.js
+INTERPIANI = {"residenziale": 3.0, "uffici": 3.4, "scuola": 3.5, "ospedale": 4.0, "commerciale": 4.0, "altro": 3.2}
 
 SOGLIA_M = 30.0
 MASSIMO_M = 150.0

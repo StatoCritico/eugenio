@@ -35,7 +35,7 @@ def test_ordine_delle_altezze():
     assert c.licenza == "ODbL 1.0" and c.id == "pgw1" and c.uso == "residenziale" and c.quota_terreno == 300.0
     # 2. non presente nel rilievo del 2014: tag OSM
     c = U.OSM_PST.corpo({**base, "dsm_esito": "non_presente", "dsm_pixel": 200}, g, None, 300.0)
-    assert c.gronda == 15.0 and c.extra["origine_altezza"] == "osm" and "non presente" in c.fonte_altezza
+    assert c.gronda == 17.5 and c.extra["origine_altezza"] == "osm" and "non presente" in c.fonte_altezza
     # 3. niente DSM né tag: mediana dei vicini, dichiarata
     c = U.OSM_PST.corpo({"osm_id": "w2", "building": "yes", "dsm_esito": "fuori", "stima_gronda": 9.5}, g, None, 300.0)
     assert c.gronda == 9.5 and c.qualita == "altezza stimata"

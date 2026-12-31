@@ -31,7 +31,7 @@ def test_xml_corpi_e_stima():
     el = OC.edifici_da_xml(XML)
     assert sorted(t["osm_id"] for t, _ in el) == ["r200_0", "w100"]           # la way aperta 102 si scarta
     corpi = {c.id: c for c in OC.corpi_con_stima(el, 9.0)}
-    assert corpi["w100"].gronda == 12.0 and "levels" in corpi["w100"].fonte_altezza
+    assert corpi["w100"].gronda == 14.0 and "levels" in corpi["w100"].fonte_altezza
     assert corpi["r200_0"].gronda == 9.0 and corpi["r200_0"].fonte_altezza.startswith("stima")
     assert all(c.licenza == "ODbL 1.0" for c in corpi.values())
     assert 1000 < corpi["w100"].area < 1200                                   # ~32 × 33 m in EPSG:7791

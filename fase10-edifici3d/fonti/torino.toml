@@ -1,0 +1,33 @@
+# Città di Torino – Edificato del DBGT comunale (adattatore `torino_dbgt`, 31/12/2026). Attiva: decisione di Paolo del 31/12/2026.
+# Perché: l'archivio di Torino dell'08/11/2026 (BDTRE, un_vol_av) contro qt_gronda − qt_suolo di questo strato, città intera
+# scaricata il 31/12/2026 (127.690 elementi, 43.809 sagome confrontate; scarti archivio − Comune, edifici ≥ 8 m alla gronda):
+#   dove c'è il riquadro LiDAR del PST   n 17.505  mediana  0,0 m  MAE 2,3  entro 2 m 68 %
+#   dove il riquadro PST manca           n  6.342  mediana −6,0 m  MAE 6,8  entro 2 m 10 %
+# Celle di 0,01° con almeno 20 edifici ≥ 8 m: tutte le 34 senza PST hanno mediana sotto −3 m; delle 87 con PST, 20.
+# Il Comune concorda con una terza fonte (MASE 2003: MAE 0,9–1,4 m in tre finestre) e con i piani OSM (centro: 4,0 m per piano con
+# le quote del Comune, 2,6 con quelle dell'archivio).
+# Archivio nuovo (31/12/2026, da pubblicare): 126.103 corpi, di cui 21.439 stimati (18.374 minori e 3.065 altri); contro MASE 2003
+#   centro MAE 1,3 (prima 5,8), Mirafiori 1,4 (4,4), nord 1,0 (1,1).
+# Il servizio a tratti chiude la connessione anche dal container: lo scarico riprova e riprende (342 quadrati, ~10 minuti).
+[zona]
+nome = "Piemonte – Città di Torino"
+codice = "pie"
+crs = "EPSG:32632"
+riquadro = [7.57, 45.00, 7.78, 45.15]    # WGS84
+
+[archivi]
+"CC BY 4.0" = "cc-by"
+"ODbL 1.0" = "odbl"
+
+[fonti.edifici]
+stato = "attiva"
+descrizione = "Città di Torino – Edificato del DBGT (edifici principali e minori: gronda, suolo, piani, epoca, uso)"
+licenza = "CC BY 4.0"
+attribuzione = "Città di Torino – Edificato del DBGT (CC BY 4.0)"
+scheda = "https://geodati.gov.it/geoportale/visualizzazione-metadati/scheda-metadati?metadataid=c_l219:5737e8a3-0804-45d2-bfcd-5e318c3155f2"
+adattatore = "torino_dbgt"
+servizio_tipo = "wfs"
+servizio = "https://geomap.reteunitaria.piemonte.it/ws/siccms/coto-01/wfsg01/wfs_sicc140_edificato_dbgt"
+strato = "Edificato"
+crs_servizio = "EPSG:32632"
+url = ""
