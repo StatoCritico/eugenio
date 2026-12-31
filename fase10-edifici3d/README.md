@@ -6,7 +6,7 @@ Stato al 31/12/2026: **epoca di costruzione per sezione ISTAT 2011** (`edifici3d
 cd ~/energia/fase4-server && docker compose exec api python -m territorio istat-sezioni-2011 --dest /dati/istat2011 --confini
 cd ~/energia/fase4-server && docker compose --profile edifici run --rm --build edifici-lidar epoca-istat
 ```
-Mai provato con i confini veri di tutta Italia: tempi e peso del file sono da misurare. `leggi_confini` ha il parametro `solo` (un file per volta).
+Provato il 31/12/2026 con i dati veri dell'Emilia-Romagna: 38.603 sezioni, 5 secondi, 32 MB; per tutta Italia circa 0,3 GB (stima). `leggi_confini` ha il parametro `solo` (un file per volta).
 
 Stato al 10/12/2026 (piani stimati per corpo, decisione di Paolo): **numero dei piani di ogni corpo** stimato dalla
 gronda e dall'interpiano per uso, con le regole pubbliche di `fonti/piani.toml` (`edifici3d/piani.py`, gemello JS
