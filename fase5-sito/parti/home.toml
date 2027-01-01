@@ -112,7 +112,7 @@ pagine = ["pluviometria.html", "atlante-meteo.html", "dati.html", "legge10.html"
 gruppo = "patrimonio"
 titolo = "Territorio ed edifici pubblici"
 descrizione = "Particelle, foto aeree, quote del terreno ed edifici pubblici: per trovare e misurare gli edifici sulla mappa."
-pagine = ["patrimonio.html", "edifici-pubblici.html", "ortofoto.html", "lidar.html", "suolo.html", "dbtr-istruzioni.html", "visure.html"]
+pagine = ["patrimonio.html", "edifici-pubblici.html", "ortofoto.html", "lidar.html", "suolo.html", "normativa.html", "dbtr-istruzioni.html", "visure.html"]
 
 [parti.edificio]
 gruppo = "edificio"
