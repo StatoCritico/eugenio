@@ -1,9 +1,9 @@
-"""Numero dei piani stimato per ogni corpo (10/12/2026, decisione di Paolo).
+"""Numero dei piani stimato per ogni corpo (10/12/2026 e 31/12/2026, decisioni di Paolo).
 
 Nessuna fonte dà i piani su larga scala: il DBSN non ha il campo, OSM ha `building:levels` sullo 0,6–3 % degli edifici
 (`documenti/PROPOSTA_FACCIATE_3D_2026-11-30.md`). I piani si stimano dalla **gronda** e dall'interpiano per uso, con le
-regole pubbliche di `fonti/piani.toml`, e nei residenziali l'interpiano si **controlla con la distribuzione dei piani del
-Censimento ISTAT 2011 della sezione** (E17–E20: edifici residenziali con 1, 2, 3, 4 o più piani).
+regole pubbliche di `fonti/piani.toml` (abitazioni 3,5 m dal 31/12/2026). La distribuzione dei piani del Censimento ISTAT
+2011 della sezione (E17–E20: edifici residenziali con 1, 2, 3, 4 o più piani) è un controllo mostrato.
 
 Precedenza per corpo (`piani_corpo`): piani dichiarati dall'utente (Patrimonio, `piani_fuori_terra`) → OSM
 `building:levels` (origine `osm_piani`) → stima (`piani_stimati`).
@@ -16,9 +16,10 @@ Stima (`piani_stimati`): piani = 1 + arrotonda((gronda − sovralzo − piano_te
 capannoni, palestre, tettoie e simili; **nessuna stima** (`piani: None` con il motivo) per monumenti, chiese e luoghi di
 culto. Risultato: {piani, interpiano, piano_terra, motivo, fonte}.
 
-Calibrazione per sezione (`calibra_interpiano`): se la distribuzione dei piani stimati nei residenziali della sezione si
+Calibrazione per sezione (`calibra_interpiano`), **spenta** con `[calibrazione] attiva = false`: resta lo scarto come
+controllo e `interpiano_sezione` si ignora ovunque. Accesa: se la distribuzione dei piani stimati nei residenziali della sezione si
 scosta da quella ISTAT (somma dei |differenze| delle quote delle 4 classi oltre la soglia), si cerca l'interpiano fra 2,8 e
-3,6 m (passo 0,05) che la avvicina di più; deterministico (a parità vince il più vicino a 3 m, poi il più basso).
+3,6 m (passo 0,05) che la avvicina di più; deterministico (a parità vince il più vicino alla base, poi il più basso).
 
 Gemello nel sito: `fase5-sito/sito/edifici_calcoli.js` (`pianiStimati`, `pianiCorpo`, `grondaPerPiani`,
 `calibraInterpiano`, costante `REGOLE_PIANI` = questo TOML): `tests/test_piani.py` controlla la parità in node.
@@ -95,6 +96,11 @@ def categoria(uso=None, tipo_edificio=None, monumentale=False, codice_uso=None, 
     return R["usi"].get(u, "altro")
 
 
+def calibrazione_attiva(R: dict | None = None) -> bool:
+    """Interruttore `[calibrazione] attiva` di `fonti/piani.toml`."""
+    return bool((R or regole())["calibrazione"].get("attiva", True))
+
+
 def _n_piani(g: float, piano_terra: float, interpiano: float, R: dict) -> int:
     x = (g - R["sovralzo"] - piano_terra) / interpiano
     return max(1, 1 + math.floor(x + 1 - R["frazione_minima"] + R["tolleranza"]))
@@ -103,7 +109,8 @@ def _n_piani(g: float, piano_terra: float, interpiano: float, R: dict) -> int:
 def piani_stimati(gronda, uso=None, tipo_edificio=None, monumentale=False, area=None, *, interpiano_sezione=None,
                   codice_uso=None, nota_gronda=None, R: dict | None = None) -> dict:
     """Piani fuori terra stimati dalla gronda (m sopra il terreno) → {piani, interpiano, piano_terra, motivo, fonte}.
-    `interpiano_sezione`: interpiano adattato alla sezione ISTAT (vale solo per le categorie `calibrabile`);
+    `interpiano_sezione`: interpiano adattato alla sezione ISTAT (vale solo per le categorie `calibrabile` e con
+    la calibrazione accesa);
     `nota_gronda`: da dove viene la gronda (si aggiunge alla fonte)."""
     R = R or regole()
     cat = categoria(uso, tipo_edificio, monumentale, codice_uso, R)
@@ -125,7 +132,7 @@ def piani_stimati(gronda, uso=None, tipo_edificio=None, monumentale=False, area=
     ip = float(c["interpiano"])
     adattato = False
     s = _numero(interpiano_sezione)
-    if c.get("calibrabile") and s is not None and s > 0:
+    if calibrazione_attiva(R) and c.get("calibrabile") and s is not None and s > 0:
         ip, adattato = s, abs(s - ip) > 1e-9
     pt = float(c["piano_terra"]) if "piano_terra" in c else ip
     n = _n_piani(g, pt, ip, R)
@@ -194,7 +201,8 @@ def scarto(a: list, b: list) -> float:
 
 def calibra_interpiano(gronde: list[float], istat: list[int], R: dict | None = None) -> dict:
     """Interpiano dei residenziali di una sezione: gronde dei corpi residenziali e conteggi ISTAT [E17, E18, E19, E20] →
-    {interpiano, adattato, scarto_prima, scarto_dopo, motivo}."""
+    {interpiano, adattato, scarto_prima, scarto_dopo, motivo}. Con la calibrazione spenta l'interpiano resta la base e lo
+    scarto è solo un controllo."""
     R = R or regole()
     k = R["calibrazione"]
     base = float(R["categoria"]["residenziale"]["interpiano"])
@@ -214,6 +222,8 @@ def calibra_interpiano(gronde: list[float], istat: list[int], R: dict | None = N
     s0 = sc(base)
     if s0 <= k["soglia"] + 1e-9:
         return esito(base, False, s0, s0, "distribuzione vicina a quella ISTAT")
+    if not calibrazione_attiva(R):
+        return esito(base, False, s0, s0, "distribuzione lontana da quella ISTAT: solo controllo")
     passi = int(round((k["interpiano_max"] - k["interpiano_min"]) / k["passo"]))
     cand = [_arr(k["interpiano_min"] + i * k["passo"], 4) for i in range(passi + 1)]
     migliore = min(cand, key=lambda ip: (_arr(sc(ip), 9), abs(ip - base), ip))
@@ -400,11 +410,14 @@ def calcola(righe: list[dict], sez: list[str | None], istat: dict[str, list[int]
         n["interpiano_adattato"] += bool(ip is not None and calibrabile)
     n["sezioni"] = len(set(x for x in sez if x))
     n["sezioni_adattate"] = sum(1 for c in cal.values() if c["adattato"])
+    confronti = [c["scarto_prima"] for c in cal.values() if c["scarto_prima"] is not None]     # controllo mostrato
+    n["sezioni_controllate"] = len(confronti)
+    n["sezioni_vicine_istat"] = sum(1 for x in confronti if x <= R["calibrazione"]["soglia"] + 1e-9)
     return out, dict(n)
 
 
 def elabora_provincia(file: Path, confini: Path, tabella_istat: Path, R: dict | None = None) -> dict:
-    """Sezione ISTAT 2011, piani stimati e interpiano (adattato alla sezione) di tutte le sagome di un GeoPackage DBSN."""
+    """Sezione ISTAT 2011, piani stimati, interpiano e controllo ISTAT di tutte le sagome di un GeoPackage DBSN."""
     from . import dbsn as DB
     R = R or regole()
     file = Path(file)

@@ -12,7 +12,7 @@
 //  Firma energetica (§ 9, analisi 3): firma (minimi quadrati consumo ↔ gradi giorno)
 //  Nessun coefficiente delle norme UNI: sono grandezze geometriche e modelli solari di letteratura aperta.
 (function (radice) {
-  const INTERPIANI = { residenziale: 3.0, uffici: 3.4, scuola: 3.5, ospedale: 4.0, commerciale: 4.0, altro: 3.2 };
+  const INTERPIANI = { residenziale: 3.5, uffici: 3.4, scuola: 3.5, ospedale: 4.0, commerciale: 4.0, altro: 3.5 };
   const UN_PIANO = new Set(["capannone", "palestra", "industriale"]);
   const SOVRALZO = 0.3, NETTA_SU_LORDA = 0.82, TOLLERANZA_COMUNE = 0.25;
   const SETTORI = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
@@ -862,17 +862,17 @@
 // (10/12/2026) Piani stimati per ogni corpo: gemello di fase10-edifici3d/edifici3d/piani.py (regole pubbliche in
 // fase10-edifici3d/fonti/piani.toml, copiate qui in REGOLE_PIANI; tests/test_piani.py controlla che coincidano e che le
 // funzioni diano gli stessi numeri in node). Precedenza: piani dell'utente (Patrimonio) → OSM building:levels → stima dalla
-// gronda (gronda misurata sul tetto → altezza del DB regionale → LiDAR 90° percentile − 1,5 m). Nei residenziali
-// l'interpiano può essere adattato alla sezione ISTAT 2011 (E17–E20) dal server: opz.interpianoSezione.
+// gronda (gronda misurata sul tetto → altezza del DB regionale → LiDAR 90° percentile − 1,5 m). Abitazioni 3,5 m
+// (31/12/2026). opz.interpianoSezione (interpiano adattato alla sezione ISTAT 2011) vale solo con calibrazione.attiva.
 (function (radice) {
   const E = radice.EUGENIO_EDIFICI || {};
   const REGOLE_PIANI = {
-    versione: "2026-12-10", sovralzo: 0.3, frazione_minima: 0.5, tolleranza: 1e-6, gronda_minima: 1.5, area_minima: 4.0,
+    versione: "2026-12-31", sovralzo: 0.3, frazione_minima: 0.5, tolleranza: 1e-6, gronda_minima: 1.5, area_minima: 4.0,
     gronda: { correzione_p90: 1.5, origini_p90: ["pst_lidar", "lidar_regionale", "pnrr_lidar"], testo_p90: "90° percentile di DSM" },
     categoria: {
-      residenziale: { interpiano: 3.0, calibrabile: true }, commerciale: { interpiano: 3.2, piano_terra: 4.0 },
+      residenziale: { interpiano: 3.5, calibrabile: true }, commerciale: { interpiano: 3.2, piano_terra: 4.0 },
       servizi: { interpiano: 3.5, piano_terra: 4.0 }, uffici: { interpiano: 3.5 }, scuola: { interpiano: 3.5 },
-      ospedale: { interpiano: 3.5, piano_terra: 4.0 }, altro: { interpiano: 3.0, calibrabile: true },
+      ospedale: { interpiano: 3.5, piano_terra: 4.0 }, altro: { interpiano: 3.5, calibrabile: true },
     },
     usi: { residenziale: "residenziale", commerciale: "commerciale", uffici: "uffici", scuola: "scuola", ospedale: "ospedale", servizi: "servizi" },
     un_piano: {
@@ -886,7 +886,7 @@
       codici_uso: ["05"],
     },
     calibrazione: {
-      interpiano_min: 2.8, interpiano_max: 3.6, passo: 0.05, minimo_corpi: 5, minimo_edifici: 5, soglia: 0.30,
+      attiva: false, interpiano_min: 2.8, interpiano_max: 3.6, passo: 0.05, minimo_corpi: 5, minimo_edifici: 5, soglia: 0.30,
       miglioramento_minimo: 0.05, fonte: "interpiano adattato alla sezione ISTAT",
       attribuzione: "Fonte: ISTAT, Censimento 2011, dati per sezione di censimento (CC BY 4.0)",
     },
@@ -906,6 +906,7 @@
     if (up.usi.includes(u) || up.tipi.some((k) => t.includes(k))) return "un_piano";
     return Object.prototype.hasOwnProperty.call(R.usi, u) ? R.usi[u] : "altro";
   }
+  const calibrazioneAttiva = (R) => R.calibrazione.attiva !== false;
   function nPiani(g, pt, ip, R) { return Math.max(1, 1 + Math.floor((g - R.sovralzo - pt) / ip + 1 - R.frazione_minima + R.tolleranza)); }
   // → { piani, interpiano, piano_terra, motivo, fonte } (piani null con il motivo per monumenti e luoghi di culto)
   function pianiStimati(gronda, uso = null, tipoEdificio = null, monumentale = false, area = null, opz = {}) {
@@ -924,7 +925,7 @@
     const c = R.categoria[cat];
     let ip = +c.interpiano, adattato = false;
     const s = numeroPiani(opz.interpianoSezione);
-    if (c.calibrabile && s !== null && s > 0) { adattato = Math.abs(s - ip) > 1e-9; ip = s; }
+    if (calibrazioneAttiva(R) && c.calibrabile && s !== null && s > 0) { adattato = Math.abs(s - ip) > 1e-9; ip = s; }
     const pt = c.piano_terra !== undefined ? +c.piano_terra : ip;
     const n = nPiani(g, pt, ip, R);
     const fonte = `stima dalla gronda ${testoMetriPiani(g)} m: interpiano ${testoMetriPiani(ip)} m`
@@ -976,6 +977,7 @@
     const sc = (ip) => scartoPiani(classiPiani(gs.map((g) => nPiani(g, ip, ip, R))), ist);
     const s0 = sc(base);
     if (s0 <= k.soglia + 1e-9) return esito(base, false, s0, s0, "distribuzione vicina a quella ISTAT");
+    if (!calibrazioneAttiva(R)) return esito(base, false, s0, s0, "distribuzione lontana da quella ISTAT: solo controllo");
     const passi = Math.round((k.interpiano_max - k.interpiano_min) / k.passo);
     let migliore = null, chiave = null;
     for (let i = 0; i <= passi; i++) {

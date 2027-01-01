@@ -107,10 +107,10 @@ def test_sagome_venete_con_altezze_osm(client):
     assert "Sagome dalla Regione del Veneto (IODL 2.0), altezze da OpenStreetMap" in d["nota"]
     fs = {f["properties"]["id"]: f["properties"] for f in d["features"]}
     assert fs["veneto_1"]["gronda"] == 12 and fs["veneto_1"]["origine_altezza"] == "osm_height" and "w1" in fs["veneto_1"]["fonte_altezza"]
-    assert fs["veneto_2"]["gronda"] == 9 and fs["veneto_2"]["origine_altezza"] == "osm_piani"
+    assert fs["veneto_2"]["gronda"] == 10.5 and fs["veneto_2"]["origine_altezza"] == "osm_piani"
     assert fs["veneto_1"]["licenza"] == "IODL 2.0; altezza ODbL 1.0" and fs["veneto_1"]["fonte_sagoma"].startswith("Regione del Veneto")
     # la 4 (OSM sovrapposto senza altezza): mediana dei tre vicini con l'altezza OSM; la 5 (lontana): 9 m fissi
-    assert fs["veneto_4"]["origine_altezza"] == "osm_vicini" and fs["veneto_4"]["gronda"] == 9 and fs["veneto_4"]["uso"] == "capannone"
+    assert fs["veneto_4"]["origine_altezza"] == "osm_vicini" and fs["veneto_4"]["gronda"] == 10.5 and fs["veneto_4"]["uso"] == "capannone"
     assert fs["veneto_5"]["origine_altezza"] in ("fissa", "osm_vicini")
     assert "w9" in fs and fs["w9"]["licenza"] == "ODbL 1.0"                           # OSM senza sagoma regionale
     assert not any(k in fs for k in ("w1", "w2", "w3", "w4"))                          # i doppioni OSM non ci sono

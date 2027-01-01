@@ -1,8 +1,9 @@
-# Regole della stima dei piani fuori terra di ogni corpo (10/12/2026, decisione di Paolo).
+# Regole della stima dei piani fuori terra di ogni corpo (10/12/2026, decisione di Paolo; 31/12/2026: interpiano delle
+# abitazioni da 3,0 a 3,5 m e calibrazione ISTAT spenta, decisione di Paolo).
 #
 # Nessuna fonte dà i piani su larga scala (DBSN senza il campo, OSM `building:levels` sullo 0,6–3 % degli edifici): i piani
-# si stimano dalla GRONDA e dall'interpiano, e nei residenziali l'interpiano si controlla con la distribuzione dei piani
-# del Censimento ISTAT 2011 della sezione (variabili E17–E20). Stesse regole in Python (`edifici3d/piani.py`) e nel sito
+# si stimano dalla GRONDA e dall'interpiano. La distribuzione dei piani del Censimento ISTAT 2011 della sezione (variabili
+# E17–E20) è solo un confronto: può adattare l'interpiano se si accende [calibrazione]. Stesse regole in Python (`edifici3d/piani.py`) e nel sito
 # (`fase5-sito/sito/edifici_calcoli.js`, `pianiStimati`, costante REGOLE_PIANI): `tests/test_piani.py` controlla che la
 # costante del sito sia uguale a questo file e che le due funzioni diano gli stessi numeri.
 #
@@ -10,7 +11,7 @@
 #   arrotonda(x) = parte intera di (x + 1 − frazione_minima + tolleranza): l'ultimo piano conta se c'è almeno
 #   `frazione_minima` della sua altezza (0,5 = arrotondamento normale, metà verso l'alto in tutti e due i linguaggi)
 
-versione = "2026-12-10"
+versione = "2026-12-31"
 sovralzo = 0.3              # m: piano terra sopra il terreno (stesso valore di modello.SOVRALZO)
 frazione_minima = 0.5       # quota dell'interpiano che fa contare l'ultimo piano
 tolleranza = 1e-6           # contro gli errori di virgola mobile (stesso risultato in Python e JavaScript)
@@ -30,8 +31,11 @@ testo_p90 = "90° percentile di DSM"     # anche le fonti dell'altezza che lo di
 
 # Categorie: interpiano (m) e altezza del piano terra (m; vuota = uguale all'interpiano). `calibrabile`: l'interpiano
 # si può adattare alla sezione ISTAT (solo le abitazioni: E17–E20 contano gli edifici residenziali).
+# 3,5 m è un interpiano EFFICACE (solai, zoccolo e cornicione compresi), misurato il 31/12/2026: piani esatti dal 33 al 66 %,
+# entro ±1 dall'86 al 95 % (media di Emilia-Romagna, Lombardia, Toscana e dei piani ufficiali di Torino). Nel disegno ogni piano
+# è alto gronda ÷ piani.
 [categoria.residenziale]
-interpiano = 3.0
+interpiano = 3.5
 calibrabile = true
 
 [categoria.commerciale]
@@ -53,7 +57,7 @@ interpiano = 3.5
 piano_terra = 4.0
 
 [categoria.altro]            # uso sconosciuto: come le abitazioni (la maggior parte degli edifici), adattabile
-interpiano = 3.0
+interpiano = 3.5
 calibrabile = true
 
 # Uso del corpo → categoria. Gli usi non elencati vanno in «altro».
@@ -80,7 +84,10 @@ tipi = ["chiesa", "cattedrale", "basilica", "duomo", "campanile", "cappella", "s
 codici_uso = ["05"]
 
 # Calibrazione per sezione di censimento (ISTAT 2011, E17–E20: edifici residenziali con 1, 2, 3, 4 o più piani)
+# attiva = false (31/12/2026): l'interpiano non si adatta e gli `interpiano_stima` già scritti nei GeoPackage si ignorano; lo
+# scarto dalla distribuzione ISTAT si calcola lo stesso, come controllo mostrato. Accesa peggiora i piani (Torino, Bologna).
 [calibrazione]
+attiva = false
 interpiano_min = 2.8
 interpiano_max = 3.6
 passo = 0.05

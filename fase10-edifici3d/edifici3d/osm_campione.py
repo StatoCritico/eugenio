@@ -9,7 +9,7 @@ Fonti, tutte pubbliche e senza blocchi da aggirare:
   * sagome: **una sola** chiamata all'API di OpenStreetMap (`/api/0.6/map?bbox=…`, riquadro piccolo: al più ~2×2 km,
     come chiede la policy dell'API); archivio **ODbL** separato (`odbl/<nome>/prodotti/`), attribuzione «© OpenStreetMap
     contributors (ODbL 1.0)»;
-  * altezze: `height` → `building:levels` × 3 m → **stima** dichiarata (predefinita 9 m, «altezza non presente in OSM»);
+  * altezze: `height` → `building:levels` × 3,5 m → **stima** dichiarata (predefinita 9 m, «altezza non presente in OSM»);
   * terreno: DTM 5×5 m della Regione Emilia-Romagna dal WCS pubblico `wcs/dtm5x5` (CC BY 4.0), un solo GetCoverage del
     riquadro; file `terreno.pmtiles` e `dtm_cog.tif` con la loro licenza scritta nell'indice (file separati dalle sagome).
 
@@ -128,7 +128,7 @@ def corpi_con_stima(elementi, altezza_stima: float | None) -> list[Corpo]:
     for c in corpi:
         if c.gronda <= 0 and altezza_stima:
             c.gronda = float(altezza_stima)
-            c.piani = c.piani or max(1, round(altezza_stima / 3))
+            c.piani = c.piani or max(1, round(altezza_stima / 3.5))
             c.fonte_altezza = f"stima: altezza non presente in OSM ({altezza_stima:g} m)"
             c.qualita = "stima"
     return corpi
@@ -202,7 +202,7 @@ def prepara(riquadro, archivio: Path, nome: str, altezza_stima: float | None = 9
         "Sagome degli edifici: © OpenStreetMap contributors, Open Database License 1.0 (https://www.openstreetmap.org/copyright).\n"
         "Il contenuto di prodotti/corpi.pmtiles e prodotti/contesto/ è un database derivato ODbL: si ridistribuisce con la stessa\n"
         "licenza e questa attribuzione.\n"
-        "Altezze: tag OSM height o building:levels × 3 m; dove mancano, stima dichiarata di EuGEnio nel campo fonte_altezza.\n"
+        "Altezze: tag OSM height o building:levels × 3,5 m; dove mancano, stima dichiarata di EuGEnio nel campo fonte_altezza.\n"
         + ("Terreno (prodotti/terreno.pmtiles, prodotti/dtm_cog.tif, grezzi/dtm5.tif): Regione Emilia-Romagna – DTM 5×5 m, CC BY 4.0\n"
            "(https://geoportale.regione.emilia-romagna.it/notizie/servizi-e-applicazioni/dtm-novita-2025), dal WCS pubblico dtm5x5.\n"
            if dtm_file else ""), encoding="utf-8")
@@ -213,7 +213,7 @@ def prepara(riquadro, archivio: Path, nome: str, altezza_stima: float | None = 9
 # Decisione di Paolo del 07/11/2026: dove non c'è un archivio di qualità (DBTR: fuori dall'Emilia-Romagna e nei comuni ER
 # non ancora preparati) Modelli 3D usa gli edifici OSM intorno al punto, chiesti al momento all'API Overpass dal server
 # (fase4-server/servizio/edifici_osm.py, GET /api/edifici/osm). Stesse regole di questo archivio di prova (way chiuse,
-# multipoligoni con i cortili e way aperte, altezza height → building:levels × 3 m → stima dichiarata); niente DTM.
+# multipoligoni con i cortili e way aperte, altezza height → building:levels × 3,5 m → stima dichiarata); niente DTM.
 RAGGIO_VOLO = 400              # m: i 250 m del contesto della pagina + lo spostamento del punto dentro la cella della copia
 
 
@@ -266,7 +266,7 @@ ORIGINI = ("osm_height", "osm_piani", "dbtr_vicini", "osm_vicini", "fissa")   # 
 # DBTR potevano sovrascriverlo) e contate in «altezze» solo se ci sono
 # (30/11/2026, riunione delle tappe) anche lidar_regionale (Bolzano, Trento) e regionale (DB topografico della Regione):
 # senza queste due i vicini DBTR potevano sovrascrivere misure vere
-ORIGINI_ALTRE = ("regionale", "lidar_regionale", "pst_lidar", "lidar_vicini", "ghsl")
+ORIGINI_ALTRE = ("regionale", "lidar_regionale", "pst_lidar", "lidar_vicini", "ghsl", "mase_2003")
 
 
 def origine_altezza(p: dict) -> str:

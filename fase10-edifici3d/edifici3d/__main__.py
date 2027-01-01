@@ -429,14 +429,28 @@ def main(argv=None) -> int:
     dg.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"))
     dg.add_argument("--raster", type=Path, default=None, help="predefinito /dati/ghsl/ghs_built_h_italia.tif (GHSL_FILE)")
     da = sub.add_parser("dbsn-altezze", help="altezze del DB topografico regionale nelle sagome DBSN (colonne h_regionale …, 30/11/2026)")
-    da.add_argument("--regione", required=True, help="regione con un DB topografico con le altezze (lombardia)")
+    da.add_argument("--regione", required=True, help="regione con un DB topografico con le altezze (lombardia, emilia_romagna)")
     da.add_argument("--province", default="", help="sigle separate da virgola (predefinite: tutte quelle della regione)")
     da.add_argument("--lavoro", type=Path, default=Path("/lavoro"), help="cartella temporanea (pezzi scaricati, cancellati)")
     da.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"), help="cartella dei GeoPackage DBSN")
     da.add_argument("--pezzi", default="", help="solo questi pezzi di 0,05° (es. 189_906), per le prove")
     da.add_argument("--rifai", action="store_true", help="rifà anche i pezzi già fatti")
+    da.add_argument("--corpi", type=Path, default=None, help="SQLite dei corpi scritto da `eubucco` (regioni lette da lì; "
+                    "predefinito /dati/eubucco/eubucco_<regione>.sqlite)")
+    eb = sub.add_parser("eubucco", help="corpi con l'altezza del DB regionale da EUBUCCO v0.2 (ODbL; registro fonti/eubucco.toml): "
+                        "scarica il parquet della regione e scrive l'SQLite per `dbsn-altezze` (31/12/2026)")
+    eb.add_argument("--regione", default="emilia_romagna")
+    eb.add_argument("--in-attesa", action="store_true", help="converte anche una regione in attesa, solo per le prove")
+    eb.add_argument("--uscita", type=Path, default=Path("/dati/eubucco"))
+    eb.add_argument("--parquet", type=Path, default=None, help="parquet già scaricato (niente rete)")
+    eb.add_argument("--tieni", action="store_true", help="non cancella il parquet scaricato")
+    dm = sub.add_parser("dbsn-mase", help="(31/12/2026) altezze del 2003 dei capoluoghi (MASE) nelle sagome DBSN, colonna h_mase: "
+                        "valgono solo dove mancano DB regionale e LiDAR (edifici3d/altezze_italia.py)")
+    dm.add_argument("--province", required=True, help="sigle separate da virgola (es. PG,LE), o «tutte» quelle presenti in --uscita")
+    dm.add_argument("--lavoro", type=Path, default=Path("/lavoro"))
+    dm.add_argument("--uscita", type=Path, default=Path("/dati/dbsn"), help="cartella dei GeoPackage DBSN")
     # (10/12/2026) piani stimati con la sezione ISTAT 2011 (edifici3d/piani.py, fonti/piani.toml)
-    dpi = sub.add_parser("dbsn-piani", help="sezione ISTAT 2011, piani stimati e interpiano adattato alla sezione nelle "
+    dpi = sub.add_parser("dbsn-piani", help="sezione ISTAT 2011, piani stimati e controllo ISTAT nelle "
                          "sagome DBSN (colonne sez_istat, piani_stima, interpiano_stima; 10/12/2026)")
     dpi.add_argument("tutte", nargs="?", choices=["tutte"], help="tutte le province presenti in --uscita")
     dpi.add_argument("--province", default="", help="sigle separate da virgola (es. RN,FC)")
@@ -572,8 +586,36 @@ def main(argv=None) -> int:
                           "errori": [e["sigla"] for e in esiti if "errore" in e],
                           "gpkg_mb": round(sum(e["gpkg_mb"] for e in fatte), 1)}, ensure_ascii=False), flush=True)
         return 0 if all("errore" not in e for e in esiti) else 1
+    if a.cmd == "eubucco":
+        from . import eubucco as EU
+        try:
+            fe = EU.fonte(a.regione, anche_in_attesa=a.in_attesa)
+        except ValueError as e:
+            p.error(str(e))
+        a.uscita.mkdir(parents=True, exist_ok=True)
+        pq = a.parquet or EU.scarica(a.uscita / f"{fe['nuts2']}.parquet", fe["url"])
+        print(json.dumps(EU.converti(pq, a.uscita / EU.nome_sqlite(a.regione), fe), ensure_ascii=False))
+        if a.parquet is None and not a.tieni:
+            pq.unlink(missing_ok=True)
+        return 0
+    if a.cmd == "dbsn-mase":
+        from . import altezze_italia as AI
+        capo = [s for s, _x, _y in AI.carica()[AI.MASE]["capoluoghi"]]
+        sigle = ([s for s in capo if (a.uscita / f"{s}.gpkg").exists()] if a.province.strip().lower() == "tutte"
+                 else [x.strip().upper() for x in a.province.split(",") if x.strip()])
+        a.lavoro.mkdir(parents=True, exist_ok=True)
+        esiti = []
+        for s in dict.fromkeys(sigle):
+            f = a.uscita / f"{s}.gpkg"
+            try:
+                esiti.append(AI.elabora_capoluogo(f, s, a.lavoro) if f.exists() else {"sigla": s, "errore": f"{f} non c'è: prima `dbsn --province {s}`"})
+            except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
+                esiti.append({"sigla": s, "errore": f"{type(e).__name__}: {e}".rstrip(": ")})
+            print(json.dumps(esiti[-1], ensure_ascii=False), flush=True)
+        return 0 if all("errore" not in e and not e.get("errori") for e in esiti) else 1
     if a.cmd == "dbsn-altezze":
         from . import altezze_regionali as AR
+        from .eubucco import nome_sqlite
         reg = a.regione.strip().lower()
         if reg not in AR.REGIONI:
             p.error(f"regione non prevista: {reg} ({', '.join(AR.REGIONI)})")
@@ -586,7 +628,8 @@ def main(argv=None) -> int:
                 esiti.append({"sigla": s, "errore": f"{f} non c'è: prima `dbsn --province {s}`"})
             else:
                 try:
-                    esiti.append(AR.elabora_provincia(f, reg, a.lavoro, rifai=a.rifai,
+                    corpi = (a.corpi or Path("/dati/eubucco") / nome_sqlite(reg)) if AR.REGIONI[reg].get("archivio") else None
+                    esiti.append(AR.elabora_provincia(f, reg, a.lavoro, rifai=a.rifai, archivio=corpi,
                                                       solo_pezzi=[x.strip() for x in a.pezzi.split(",") if x.strip()] or None))
                 except Exception as e:   # noqa: BLE001 - si va avanti con le altre province
                     esiti.append({"sigla": s, "errore": f"{type(e).__name__}: {e}".rstrip(": ")})

@@ -37,7 +37,20 @@ from . import lidar as L
 
 log = logging.getLogger(__name__)
 
-VERSIONE = "2"   # 2: falde lette dal rilievo (11/12/2026)            # celle_lidar.tetti: le celle misurate senza forma (o con una versione vecchia) tornano in coda
+VERSIONE = "3"   # celle_lidar.tetti: le celle misurate senza forma o con un'altra versione tornano in coda. 3: falde stimate da
+#                  ortofoto e LiDAR (31/12/2026); 2: falde lette dal rilievo (11/12/2026)
+VERSIONE_SENZA_STIME = "2"
+
+
+def versione() -> str:
+    """Versione delle regole in uso: con i tetti stimati spenti (tetti_stimati.acceso) resta la 2, quindi accendendoli le celle
+    misurate nel frattempo si rifanno, e finché sono spenti non si rifà niente."""
+    try:
+        from .tetti_stimati import acceso
+        return VERSIONE if acceso() else VERSIONE_SENZA_STIME
+    except ImportError:
+        return VERSIONE_SENZA_STIME
+
 FILE_REGOLE = Path(__file__).resolve().parent.parent / "fonti" / "tetti_dsm.toml"
 NOMI = {"piano": "piano", "monofalda": "una_falda", "capanna": "capanna", "padiglione": "padiglione",
         "padiglione_generale": "padiglione_generale", "rettangoli": "rettangoli", "shed": "shed",
@@ -806,9 +819,14 @@ def appoggiata(pz, tetto: dict, vicini: list[tuple], R: dict) -> dict | None:
 
 # ============================================================================================== cella
 def forme(dtm_path, dsm_path, edifici: list[dict], crs: str | None = None, misure: dict | None = None,
-          tecnica: str | None = None, fonte: str | None = None, anno=None) -> dict[int, dict]:
+          tecnica: str | None = None, fonte: str | None = None, anno=None, foto=None, scadenza: float | None = None,
+          conteggi: dict | None = None) -> dict[int, dict]:
     """{fid: tetto} per le sagome (geom WGS84) della cella sui due raster. `misure` = risultato di `dbsn.misura` (quota al
-    piede e altezza dei vicini). Le sagome senza pixel utili non compaiono."""
+    piede e altezza dei vicini). Le sagome senza pixel utili non compaiono.
+
+    (31/12/2026) `foto` = funzione che dà le tessere dell'ortofoto (`tetti_stimati.innesta`): i pezzi «forma non riconosciuta» con
+    le tegole prendono le falde stimate da ortofoto e LiDAR. Senza `foto`, o con l'interruttore spento, tutto come prima.
+    `scadenza` = istante (time.monotonic) entro cui finire; `conteggi` riceve gli esiti."""
     from shapely.strtree import STRtree
     if not edifici:
         return {}
@@ -826,12 +844,31 @@ def forme(dtm_path, dsm_path, edifici: list[dict], crs: str | None = None, misur
     validi = [(i, g) for i, g in enumerate(metr) if g is not None]
     albero = STRtree([g for _i, g in validi]) if validi else None
     out = {}
+    lavori = []
     for i, e in enumerate(edifici):
         g = metr[i]
         if g is None:
             continue
         try:
-            r = _forma_edificio(e, g, dsm, dtm, R, misure, edifici, validi, albero, indietro)
+            l = _pezzi_edificio(e, g, dsm, dtm, R, misure)
+        except Exception as ex:   # noqa: BLE001 - una sagoma storta non ferma la cella
+            log.warning("tetto della sagoma %s: %s", e.get("fid"), ex)
+            continue
+        if l:
+            lavori.append({**l, "e": e, "g": g})
+    if foto is not None and tecnica != "fotogrammetria":
+        from . import tetti_stimati as TS
+        if TS.acceso():
+            try:
+                esiti = TS.innesta(lavori, dsm, _sistema(dtm_path, crs, lon0), foto, scadenza)
+                if conteggi is not None:
+                    conteggi.update(esiti)
+            except Exception as ex:   # noqa: BLE001 - la stima è un di più: restano i tetti del rilievo
+                log.warning("tetti stimati: %s", ex)
+    for l in lavori:
+        e, g = l["e"], l["g"]
+        try:
+            r = _componi(l, g, R, misure, edifici, validi, albero, indietro)
         except Exception as ex:   # noqa: BLE001 - una sagoma storta non ferma la cella
             log.warning("tetto della sagoma %s: %s", e.get("fid"), ex)
             continue
@@ -841,7 +878,17 @@ def forme(dtm_path, dsm_path, edifici: list[dict], crs: str | None = None, misur
     return out
 
 
-def _forma_edificio(e, g, dsm, dtm, R, misure, edifici, validi, albero, indietro) -> dict | None:
+def _sistema(dtm_path, crs: str | None, lon0: float) -> str:
+    """Il sistema metrico di `griglie`: quello dei raster, o UTM se i raster sono in gradi."""
+    import rasterio
+    from pyproj import CRS
+    with rasterio.open(dtm_path) as a:
+        c = crs or (a.crs.to_string() if a.crs else "EPSG:4326")
+    return f"EPSG:{32632 if lon0 < 12 else 32633}" if CRS.from_user_input(c).is_geographic else c
+
+
+def _pezzi_edificio(e, g, dsm, dtm, R, misure) -> dict | None:
+    """Prima parte: i pezzi della sagoma col tetto di ognuno. {quota, h (altezza mediana), risultati: [(pezzo, tetto)]}."""
     v = misure.get(e["fid"]) or {}
     quota = v.get("quota")
     if quota is None:
@@ -863,6 +910,15 @@ def _forma_edificio(e, g, dsm, dtm, R, misure, edifici, validi, albero, indietro
     risultati = intero or [(pz, adatta(pz, dsm, dtm, quota, R, volumi_ok=not res, industriale=ind)) for pz in ps]
     if all(r.get("gronda") is None for _pz, r in risultati):
         return None
+    _x, _y, rr, cc = _campiona(g, dsm, 1.0)
+    h = dsm.z[rr, cc] - dtm.z[rr, cc]
+    h = h[np.isfinite(h)]
+    return {"quota": quota, "h": float(np.median(h)) if len(h) > 5 else None, "risultati": risultati}
+
+
+def _componi(l: dict, g, R, misure, edifici, validi, albero, indietro) -> dict | None:
+    """Seconda parte: appoggi, JSON dei pezzi e valori della sagoma intera."""
+    quota, risultati = l["quota"], l["risultati"]
     # vicini per la falda appoggiata: gli altri pezzi della stessa sagoma e le sagome della cella che la toccano
     vicini_ed = []
     if albero is not None:
@@ -873,7 +929,7 @@ def _forma_edificio(e, g, dsm, dtm, R, misure, edifici, validi, albero, indietro
             vicini_ed.append((gv, (misure.get(edifici[k]["fid"]) or {}).get("h")))
     pezzi_out = []
     for n, (pz, r) in enumerate(risultati):
-        if r.get("forma") == "una_falda" and pz.area >= R["area_forme_complesse"]:
+        if r.get("forma") == "una_falda" and not r.get("stima") and pz.area >= R["area_forme_complesse"]:
             vic = [(q, rq.get("colmo"), f"pezzo {m + 1}") for m, (q, rq) in enumerate(risultati) if m != n]
             vic += [(gv, hv, "edificio vicino") for gv, hv in vicini_ed]
             a = appoggiata(pz, r, vic, R)
@@ -896,12 +952,31 @@ def _forma_edificio(e, g, dsm, dtm, R, misure, edifici, validi, albero, indietro
     if vol:
         out["volumi"] = vol
     if len(pezzi_out) == 1:
-        for k in ("motivo", "appoggio"):
-            if princ.get(k):
+        for k in ("motivo", "appoggio", *CAMPI_STIMA):
+            if princ.get(k) is not None:
                 out[k] = princ[k]
     else:
-        out["pezzi"] = [{k: v for k, v in p.items() if not k.startswith("_")} for p in pezzi_out]
+        out["pezzi"] = [{k: v for k, v in p.items() if not k.startswith("_") and k not in ("origine", "foto")} for p in pezzi_out]
+        if any(p.get("nota") for p in pezzi_out):
+            out["nota"] = next(p["nota"] for p in pezzi_out if p.get("nota"))
+    stimati = [p for p in pezzi_out if p.get("stima")]
+    if stimati:
+        da = {f.get("pendenza_da") for p in stimati for f in p["falde"] if f.get("pendenza_da")}
+        out["stimato"] = {"pezzi": len({p["gruppo"] for p in stimati}), "parti": len(stimati), "origine": stimati[0]["origine"],
+                          "fiducia": min(p["fiducia"] for p in stimati), "pendenza_da": da.pop() if len(da) == 1 else "LiDAR e stima",
+                          "foto": stimati[0].get("foto")}
+        # com'era prima della stima: serve a spegnerla senza rifare la cella (tetti_stimati.spegni)
+        prima = []
+        for n, (pz, r) in l.get("prima", {}).items():
+            q = _serializza(pz, {k: v for k, v in r.items() if k not in ("nota", "stima_esito")}, quota, indietro)
+            if q:
+                prima.append({**{k: v for k, v in q.items() if not k.startswith("_")}, "gruppo": n, "area": round(pz.area, 1)})
+        out["senza_stima"] = prima
     return out
+
+
+# campi dei tetti stimati e della nota (31/12/2026, tetti_stimati.py): dal pezzo al JSON
+CAMPI_STIMA = ("origine", "stima", "fiducia", "pendenza_da", "nota", "manto", "stima_esito", "foto", "gruppo")
 
 
 def _serializza(pz, r: dict, quota: float, indietro) -> dict | None:
@@ -914,7 +989,8 @@ def _serializza(pz, r: dict, quota: float, indietro) -> dict | None:
             zs = a * (xs - cx) + b * (ys - cy) + c - quota
             lo, la = indietro(xs, ys)
             falde.append({"anello": [[round(float(p), 7), round(float(q), 7), round(float(w), 2)] for p, q, w in zip(lo, la, zs)],
-                          "pendenza": fa["pendenza"], "orientamento": fa["orientamento"]})
+                          "pendenza": fa["pendenza"], "orientamento": fa["orientamento"],
+                          **({"pendenza_da": fa["pendenza_da"]} if fa.get("pendenza_da") else {})})
     if not falde and r.get("gronda") is not None:
         for an in _anelli(pz):
             xs = np.array([p[0] for p in an]); ys = np.array([p[1] for p in an])
@@ -931,7 +1007,7 @@ def _serializza(pz, r: dict, quota: float, indietro) -> dict | None:
     if not an:
         return None
     lo, la = indietro(np.array([p[0] for p in an[0]]), np.array([p[1] for p in an[0]]))
-    out = {k: r[k] for k in ("forma", "gronda", "colmo", "pendenza", "azimut", "qualita", "rmse", "motivo", "appoggio") if r.get(k) is not None}
+    out = {k: r[k] for k in ("forma", "gronda", "colmo", "pendenza", "azimut", "qualita", "rmse", "motivo", "appoggio", *CAMPI_STIMA) if r.get(k) is not None}
     out["anello"] = [[round(float(p), 7), round(float(q), 7)] for p, q in zip(lo, la)]
     out["falde"] = falde
     if volumi:

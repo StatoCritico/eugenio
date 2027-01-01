@@ -1,7 +1,7 @@
 """Edifici OpenStreetMap (archivio ODbL, separato dal CC BY).
 
 In ER servono solo per le costruzioni recenti che il DBTR non ha ancora: si tengono gli edifici OSM che non si
-sovrappongono (oltre il 30 % della loro area) a una UVL. Altezza: `height` → `building:levels` × 3 m → nessuna
+sovrappongono (oltre il 30 % della loro area) a una UVL. Altezza: `height` → `building:levels` × 3,5 m → nessuna
 (il corpo resta senza altezza e la pagina chiede un valore, segnalato come stima).
 Il prodotto (PMTiles e celle) è un database derivato ODbL: va solo nell'archivio `odbl/`, con l'attribuzione
 «© OpenStreetMap contributors (ODbL 1.0)».
@@ -18,6 +18,7 @@ LICENZA = "ODbL 1.0"
 FONTE = "OpenStreetMap"
 ATTRIBUZIONE = "© OpenStreetMap contributors (ODbL 1.0)"
 SOGLIA_SOVRAPPOSIZIONE = 0.3
+M_PIANO = 3.5      # (31/12/2026, Paolo) come l'interpiano residenziale di fonti/piani.toml: gronda / piani
 
 
 def altezza(tag: dict) -> tuple[float | None, str]:
@@ -28,7 +29,7 @@ def altezza(tag: dict) -> tuple[float | None, str]:
             return float(m.group(1).replace(",", ".")), "OSM height"
     lv = numero(tag.get("building:levels"))
     if lv:
-        return lv * 3.0, "OSM building:levels × 3 m"
+        return lv * M_PIANO, "OSM building:levels × 3,5 m"
     return None, "nessuna"
 
 

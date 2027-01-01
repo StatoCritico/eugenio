@@ -118,6 +118,10 @@ def test_vista_three_solo_in_modelli3d_e_tetti_stimati(browser, base, tmp_path):
     # immagine e report dicono tetti e finestre
     righe = " ".join(pg.evaluate(f"{EE}.opzioniImmagine().righe"))
     assert "Tetti: 2 con falde stimate dal rilievo, 1 piano (con volumi tecnici), 1 stimato dal colmo DBTR, 1 senza rilievo." in righe and "Finestre ipotetiche: 1/8 della superficie in pianta" in righe, righe
+    # (31/12/2026) controllo ISTAT della provincia: solo un confronto, mostrato dopo la riga delle finestre
+    assert "Censimento ISTAT" not in righe
+    pg.evaluate(f"{S}.osm.pianiIstat = {{ ruolo: 'controllo', province: 'RN', sezioni_controllate: 10, sezioni_vicine: 7 }}")
+    assert "(RN): piani stimati vicini a quelli censiti in 7 sezioni su 10" in " ".join(pg.evaluate(f"{EE}.opzioniImmagine().righe"))
     rep = pg.evaluate(f"{EE}.corpoReport()")
     assert rep["tetti"]["conteggi"]["colmo"] == 1 and rep["tetti"]["conteggi"]["dsm"] == 2 and rep["tetti"]["finestre"]
     # piani per pezzo e volumi tecnici nella geometria; K2 con i piani dati (3)
@@ -267,5 +271,87 @@ def test_schermate_giorno_e_notte(browser, base, tmp_path, tema):
         pg.evaluate(f"{V}.impostaSole({sole})")
         pg.wait_for_timeout(1200)
         pg.locator("#mappa3d").screenshot(path=str(Path("/tmp") / f"vista3d_{nome}_{tema}.png"))
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def _con_stima(radice):
+    """K2 con il tetto stimato da ortofoto e LiDAR in due parti (capanna e una falda, più una falda di stima a 20°) e K3 piano
+    con la nota delle tegole: il contratto della rotta dal 31/12/2026 (fase10 tetti_stimati.py)."""
+    for p in (radice / "cc-by" / "er" / "prodotti" / "contesto").glob("*.json"):
+        fc = json.loads(p.read_text(encoding="utf-8"))
+        for f in fc["features"]:
+            pr, ring = f["properties"], f["geometry"]["coordinates"][0]
+            xs, ys = [q[0] for q in ring], [q[1] for q in ring]
+            x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+            xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+            if pr["id"] == "K2":
+                def fa(a, b, c, d, z0, z1, da):          # rettangolo a–c × b–d, quota z0 a sud e z1 a nord
+                    return {"anello": [[a, b, z0], [c, b, z0], [c, d, z1], [a, d, z1], [a, b, z0]], "pendenza": 20.0, "orientamento": 180.0, "pendenza_da": da}
+                ovest, est = [fa(x0, y0, xm, ym, 9, 11, "LiDAR"), fa(x0, ym, xm, y1, 11, 9, "LiDAR")], [fa(xm, y0, x1, y1, 9.5, 12, "stima")]
+                an = lambda a, c: [[a, y0], [c, y0], [c, y1], [a, y1], [a, y0]]           # noqa: E731
+                st = {"stima": True, "fiducia": 0.83, "gruppo": 1, "qualita": "stimata", "rmse": 0.6}
+                pr["tetto"] = {"forma": "composto", "gronda": 9.0, "colmo": 12.0, "fonte": "pst", "anno": 2009, "qualita": "stimata", "falde": ovest + est,
+                               "pezzi": [{**st, "forma": "capanna", "gronda": 9.0, "colmo": 11.0, "pendenza_da": "LiDAR", "anello": an(x0, xm), "falde": ovest},
+                                         {**st, "forma": "una_falda", "gronda": 9.5, "colmo": 12.0, "pendenza_da": "stima", "anello": an(xm, x1), "falde": est}],
+                               "stimato": {"pezzi": 1, "parti": 2, "origine": "tetto stimato da ortofoto e LiDAR", "fiducia": 0.83, "pendenza_da": "LiDAR e stima",
+                                           "foto": {"fonte": "agea", "anno": "2024,2023"}}}
+            if pr["id"] == "K3":
+                pr["tetto"] = {"forma": "piano", "gronda": 8.0, "colmo": 8.0, "fonte": "pst", "anno": 2009, "motivo": "forma non riconosciuta", "fiducia": 0.4,
+                               "nota": "tetto probabilmente a falde (tegole nell'ortofoto), forma non ricostruita", "stima_esito": "fiducia bassa"}
+        p.write_text(json.dumps(fc), encoding="utf-8")
+
+
+def _apri_stima(browser, base, tmp_path, pagina_html):
+    lon, lat = _archivio_vista3d(tmp_path)
+    _con_stima(tmp_path)
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(lat))
+    pg.goto(base + pagina_html)
+    webgl(pg)
+    if not pg.evaluate("!!document.createElement('canvas').getContext('webgl2')"):
+        pytest.skip("WebGL 2 non disponibile: three.js non parte")
+    _genera(pg, lon, lat, S, EE)
+    _pronta(pg)
+    return ctx, pg
+
+
+def test_tetti_stimati_da_ortofoto_e_lidar(browser, base, tmp_path):
+    """(31/12/2026) Tetto stimato da ortofoto e LiDAR: fonte sua nei conteggi, spigoli rossi, legenda con AGEA e MASE, fiducia e
+    origine della pendenza nella tabella; sotto la soglia resta piano con la nota; tutto anche nell'immagine e nel report."""
+    ctx, pg = _apri_stima(browser, base, tmp_path, "modelli3d.html")
+    k2 = pg.evaluate(f"(() => {{ const c = {S}.corpi.find((x) => x.id === 'K2'); return [c.fonteTetto, c.stimato, c.pezzi.length, c.pezzi.every((q) => q.stima && q.falde3d.length)]; }})()")
+    assert k2 == ["foto-lidar", True, 2, True], k2
+    assert pg.evaluate(f"{V}.info().stimati") == 2                                  # due parti con gli spigoli rossi
+    tab = pg.text_content("#tabella-corpi")
+    assert "tetto stimato da ortofoto e LiDAR (fiducia 0,83 su 1; pendenza dal LiDAR o di stima (20°); ortofoto AGEA 2024 e 2023, LiDAR PST del MASE, 2009)" in tab, tab
+    assert "piano dal rilievo (pst, 2009): tetto probabilmente a falde (tegole nell'ortofoto), forma non ricostruita" in tab, tab
+    nota = pg.text_content("#nota-tetti")
+    assert "1 stimato da ortofoto e LiDAR" in nota and "1 resta piano, in tutto o in parte, ma probabilmente a falde (tegole nell'ortofoto): forma non ricostruita." in nota, nota
+    leg = pg.text_content("#legenda-stimati")
+    assert pg.is_visible("#legenda-stimati") and "spigoli rossi" in leg and "AGEA" in leg and "2023 e 2024" in leg and "MASE" in leg and "20°" in leg, leg
+    corpo = json.loads(pg.evaluate(f"JSON.stringify({EE}.corpoReport())"))
+    assert corpo["tetti"]["conteggi"]["foto-lidar"] == 1 and corpo["tetti"]["conteggi"]["con-tegole"] == 1
+    assert any(x["corpo"] == "K2" and "fiducia" in x["fonte"] for x in corpo["tetti"]["stimati"])
+    fonti = " ".join(map(str, corpo["fonti"]))
+    assert "Tetti stimati: AGEA" in fonti and "geoportale.agea.gov.it/legal-notes" in fonti and "MASE" in fonti, fonti
+    assert any("Tetti stimati da ortofoto e LiDAR" in x and "Non sono un rilievo" in x for x in corpo["note"])
+    assert {f["fonte"] for f in corpo["falde"] if f["corpo"] == "K2"} == {"falda stimata da ortofoto e LiDAR, pendenza dal LiDAR",
+                                                                         "falda stimata da ortofoto e LiDAR, pendenza di stima (20°)"}
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_tetti_stimati_nel_fotovoltaico(browser, base, tmp_path):
+    """Le falde stimate entrano nei calcoli del sole come le altre: volumi per parte, falde con la fonte vera e superfici che
+    tornano con la pianta."""
+    ctx, pg = _apri_stima(browser, base, tmp_path, "fv-irradiazione.html")
+    r = pg.evaluate(f"""(() => {{ const c = {S}.corpi.find((x) => x.id === 'K2'), v = window.EUGENIO_SOLE.volumi(c).filter((x) => !x.tecnico);
+      const a = (q) => window.EUGENIO_EDIFICI.area(q);
+      return {{ n: v.length, falde: v.map((x) => x.falde.length), fonti: v.flatMap((x) => x.falde.map((f) => f.fonte)), pianta: v.reduce((s, x) => s + a(x.ring), 0), somma: v.flatMap((x) => x.falde).reduce((s, f) => s + a(f.ring), 0) }}; }})()""")
+    assert r["n"] == 2 and r["falde"] == [2, 1] and all("ortofoto e LiDAR" in f for f in r["fonti"]), r
+    assert abs(r["somma"] - r["pianta"]) < 0.02 * r["pianta"], r
     assert not pg.errori, pg.errori
     ctx.close()

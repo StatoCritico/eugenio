@@ -1379,13 +1379,13 @@ def _risposta_veneto(lon0=12.246, lat0=45.850):
         return {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [r]}, "properties": {"id": i, "edificio": i, **p}}
     reg = dict(fonte_sagoma="Regione del Veneto – Edifici del Veneto (feb. 2022), IODL 2.0", regione_sagoma="veneto", uso="residenziale")
     fs = [q("veneto_1", 0, 0, 20, 10, gronda=6.0, altezza=6.0, origine_altezza="osm_piani", licenza="IODL 2.0; altezza ODbL 1.0", quota_terreno=80.0,
-            fonte_altezza="OSM building:levels × 3 m (edificio OSM w1 sovrapposto per il 90 %)", **reg),
+            fonte_altezza="OSM building:levels × 3,5 m (edificio OSM w1 sovrapposto per il 90 %)", **reg),
           q("veneto_2", 40, 0, 12, 12, gronda=9.0, altezza=9.0, origine_altezza="fissa", licenza="IODL 2.0", quota_terreno=82.0, qualita="stima",
             fonte_altezza="stima: 9 m fissi (nessun edificio OSM con l'altezza sovrapposto)", **reg),
           q("veneto_3", 0, 40, 30, 20, gronda=7.0, altezza=7.0, origine_altezza="osm_vicini", licenza="IODL 2.0", quota_terreno=84.0, qualita="stima",
             fonte_altezza="stima: mediana dei vicini con l'altezza da OpenStreetMap (3 entro 200 m: 7 m)", **{**reg, "uso": "capannone"}),
           q("w9", 120, -80, 10, 10, gronda=12.0, altezza=12.0, origine_altezza="osm_piani", licenza="ODbL 1.0", quota_terreno=79.0,
-            fonte_sagoma="OSM way 9", fonte_altezza="OSM building:levels × 3 m")]
+            fonte_sagoma="OSM way 9", fonte_altezza="OSM building:levels × 3,5 m")]
     return {"type": "FeatureCollection", "features": fs, "corpi": 4, "licenza": "IODL 2.0 (sagome); ODbL 1.0 (altezze e edifici OSM)",
             "sagome": {"regione": "Veneto", "nome": "Regione del Veneto – Edifici del Veneto (feb. 2022)", "licenza": "IODL 2.0",
                        "attribuzione": "Regione del Veneto – Edifici del Veneto (feb. 2022), IODL 2.0",
@@ -1602,6 +1602,43 @@ def test_sagome_dbsn_con_altezze_regionali_d2(browser, base, tmp_path):
     assert "altra misura: LiDAR PST 12 m (2010) (vale l'altezza di gronda del DB regionale)" in c[4], c
     nota = pg.text_content("#nota-altezze-osm")
     assert "dal DB topografico della Regione" in nota, nota
+    assert not pg.errori, pg.errori
+    ctx.close()
+
+
+def test_sagome_dbsn_con_altezze_del_2003(browser, base, tmp_path):
+    """31/12/2026 (Paolo): edificato dei capoluoghi del Ministero (2003) dove mancano DB regionale e LiDAR: anno e avviso nella
+    scheda del corpo, livello a parte, conteggio nella nota, attribuzione sotto la mappa e nel report."""
+    _archivio_tetti(tmp_path)
+    lon0, lat0 = 9.4955, 45.3155
+    d = _risposta_dbsn(lon0, lat0, in_arrivo=False)
+    att = "Ministero dell'Ambiente e della Sicurezza Energetica – Edificato dei capoluoghi di provincia, 2003 (CC BY 4.0)"
+    d["features"][0]["properties"].update(gronda=8.5, altezza=8.5, origine_altezza="mase_2003", anno_altezza=2003,
+                                           licenza="ODbL 1.0; altezza CC BY 4.0", qualita="misurata nel 2003 o prima",
+                                           fonte_altezza="Edificato dei capoluoghi del MASE, dato del 2003: gronda 8,5 m. "
+                                                         "Attenzione: l'edificio può essere cambiato dopo il 2003")
+    del d["features"][0]["properties"]["anno_volo"]
+    d["sagome"].update(altezze_mase_2003=1, attribuzione_altezze_mase=att)
+    ctx, pg = pagina(browser)
+    _con_strati(pg)
+    pg.route(re.compile(r"^http://127\.0\.0\.1:\d+/edifici3d/"), _servi_archivio(tmp_path))
+    pg.route("**/api/terreno/**", _terreno_in_pendenza(lat0))
+    pg.route("**/api/edifici/osm?*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(d)))
+    pg.goto(base + "modelli3d.html")
+    webgl(pg)
+    s, E = "window.EUGENIO_EDIFICIO3D.stato", "window.EUGENIO_EDIFICIO3D"
+    attendi(pg, f"window.EUGENIO_EDIFICIO3D && {s}.mappa && {s}.osmAttivo && {s}.archivi.some((a) => a.osm)", 25000)
+    lon, lat = lon0 + 10 / (111320 * math.cos(math.radians(lat0))), lat0 + 5 / 110574
+    pg.evaluate(f"(() => {{ {s}.mappa.jumpTo({{ center: [{lon}, {lat}], zoom: 18 }}); {E}.impostaPunto({lon}, {lat}, 'clic'); return {E}.puntoCambiato(); }})()")
+    attendi(pg, f"{s}.daGenerare && {s}.daGenerare.edificio === 'dbsn_CZ-1'", 25000)
+    assert "dato del 2003" in pg.text_content("#fonti-osm")
+    pg.evaluate("document.getElementById('genera-3d').click()")
+    attendi(pg, f"{s}.in3d && {s}.corpi.length === 1", 25000)
+    c = pg.evaluate(f"(() => {{ const c = {s}.corpi[0]; return [c.gronda, c.origine_altezza, {E}.livelloFonte(c), c.fonte_altezza]; }})()")
+    assert c[:3] == [8.5, "mase_2003", "sagome DBSN con altezze del 2003 (Ministero)"] and "può essere cambiato dopo il 2003" in c[3], c
+    assert "dato del 2003" in pg.text_content("#nota-altezze-osm")
+    rep = pg.evaluate(f"{E}.corpoReport()")
+    assert any("Altezze del 2003" in n for n in rep["note"]) and any(att in x for x in rep["fonti"]), rep
     assert not pg.errori, pg.errori
     ctx.close()
 
@@ -1905,7 +1942,7 @@ def test_altezze_osm_in_arrivo_si_richiede_la_cella(browser, base, tmp_path):
     prima["osm"] = {"stato": "in_arrivo", "riprova_s": 1}
     dopo = _risposta_dbsn(in_arrivo=False)
     dopo["features"][1]["properties"].update(origine_altezza="osm_piani", gronda=9.0, altezza=9.0, licenza="ODbL 1.0; altezza ODbL 1.0",
-                                             fonte_altezza="OSM building:levels × 3 m (edificio OSM w4 sovrapposto per il 81 %)")
+                                             fonte_altezza="OSM building:levels × 3,5 m (edificio OSM w4 sovrapposto per il 81 %)")
     chiamate = []
     ctx, pg = pagina(browser)
     _con_strati(pg)

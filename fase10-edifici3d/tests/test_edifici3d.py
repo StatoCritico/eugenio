@@ -28,7 +28,7 @@ def corpo(cid, eid, g, h, **kw):
 
 
 def test_stima_piani_per_uso():
-    assert M.stima_piani(10, "residenziale") == 3
+    assert M.stima_piani(10, "residenziale") == 3 and M.stima_piani(12.8, "residenziale") == 4     # 3,5 m (31/12/2026)
     assert M.stima_piani(22, "uffici") == 6
     assert M.stima_piani(16.5, "ospedale") == 4
     assert M.stima_piani(12, "capannone") == 1
@@ -258,7 +258,7 @@ def test_osm_solo_dove_manca_il_dbtr():
     el = [({"building": "house", "height": "7,5 m", "osm_id": "1"}, box(1, 1, 9, 9)),
           ({"building": "school", "building:levels": "3", "osm_id": "2"}, box(30, 0, 50, 20))]
     [c] = O.corpi_da_osm(el, uvl)
-    assert c.id == "2" and c.gronda == 9.0 and c.licenza == "ODbL 1.0" and c.uso == "scuola" and c.piani == 3
+    assert c.id == "2" and c.gronda == 10.5 and c.licenza == "ODbL 1.0" and c.uso == "scuola" and c.piani == 3
     assert O.altezza({"height": "7,5"}) == (7.5, "OSM height")
 
 

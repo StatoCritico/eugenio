@@ -1,0 +1,114 @@
+# Altezze regionali prese da EUBUCCO v0.2 (edifici3d/eubucco.py, 31/12/2026). Un file parquet pubblico per regione NUTS2.
+#
+# Licenza della banca dati: ODbL 1.0 (https://docs.eubucco.com/latest/license/, letta il 31/12/2026), tranne
+# gov-italy-abruzzo (CC BY-NC) e Praga (CC BY-SA). Le altezze vanno solo sulle sagome DBSN (ODbL): mai negli archivi cc-by/.
+# Origine dei dati: https://s3.eubucco.com/eubucco/v0.2/additional/input-datasets-metadata.xlsx (letta il 31/12/2026).
+# `anno` è l'anno dell'edizione nella tabella, non quello del rilievo; `acquisito` il giorno in cui EUBUCCO l'ha presa.
+#
+# Regole: si leggono solo le righe con `height_source` uguale a `height_source` della regione, che comincia per «gov-»;
+# mai «estimated» (stime), «msft», «osm»; le fonti in `escluse` si rifiutano anche se qualcuno le scrive qui sotto.
+# stato: «attiva» (usabile da dbsn-altezze) o «in_attesa» (scritta per non perderla: il comando la rifiuta con il motivo).
+
+versione = "0.2"
+url = "https://s3.eubucco.com/eubucco/v{versione}/buildings/parquet/nuts_id%3D{nuts2}/{nuts2}.parquet"
+licenza = "ODbL 1.0 (EUBUCCO v0.2)"
+scheda = "https://eubucco.com/data/"
+escluse = ["gov-italy-abruzzo"]          # CC BY-NC: uso non commerciale
+
+[regione.emilia_romagna]
+stato = "attiva"
+nuts2 = "ITH5"
+height_source = "gov-italy-emilia-romagna"
+anno = 2021
+acquisito = "2021-09-01"
+campo = "H_UVL"
+altezza = "gronda"
+licenza_origine = "CC BY 3.0 IT"
+verifica = "31/12/2026: 1.856.337 corpi, stesso ID_E e stesso H_UVL dell'estrazione regionale di novembre 2026 (Forlì 100 %, Bologna 100 %, Riccione 94 %)"
+
+# Altezze gonfiate (eubucco.dubbi, 31/12/2026): i corpi che cadono qui non danno altezza alla sagoma.
+# comuni: altezze regionali di vari metri troppo alte in tutto il comune; a Calderara lo conferma il LiDAR PST (+6,0 m sul 90° percentile
+# del tetto, cella 1127_4456, 291 sagome; Reggio Emilia, normale: −0,5 m, 1063_4471, 365 sagome).
+# maglia: 10° percentile delle altezze dei corpi di 30–300 m² ≥ 7,5 m (anche i corpi bassi risultano alti).
+[regione.emilia_romagna.controllo]
+maglia_m = 1000
+margine_m = 500
+area_min = 30
+area_max = 300
+minimo = 30
+percentile = 10
+soglia = 7.5
+comuni = [
+  "037001",   # Anzola dell'Emilia
+  "037009",   # Calderara di Reno
+  "037016",   # Castel Guelfo di Bologna
+  "037025",   # Dozza
+  "037045",   # Mordano
+  "037050",   # Sala Bolognese
+]
+
+[regione.lazio]
+stato = "in_attesa"
+nuts2 = "ITI4"
+height_source = "gov-italy-lazio"
+anno = 2014
+acquisito = "2021-07-01"
+campo = "UN_VOL_AV"
+altezza = "non dichiarata"
+licenza_origine = "CC BY 4.0"
+motivo = "numeri e confronto con il LiDAR da fare; la tabella non dice se l'altezza è alla gronda"
+
+[regione.toscana]
+stato = "in_attesa"
+nuts2 = "ITI1"
+height_source = "gov-italy-toscana"
+anno = 2013
+acquisito = "2021-07-03"
+campo = "non dichiarato"
+altezza = "gronda"
+licenza_origine = "CC BY 4.0"
+motivo = "numeri e confronto con il LiDAR da fare; la tabella non dice da quale campo viene l'altezza"
+
+[regione.basilicata]
+stato = "in_attesa"
+nuts2 = "ITF5"
+height_source = "gov-italy-basilicata"
+anno = 2016
+acquisito = "2021-07-01"
+campo = "altezza_vo"
+altezza = "non dichiarata"
+licenza_origine = "dl-de/by-2-0 nella tabella EUBUCCO (probabile errore: il dato regionale è IODL 2.0)"
+motivo = "licenza d'origine da chiarire; esiste già la fonte regionale diretta (fonti/basilicata.toml)"
+
+[regione.sardegna]
+stato = "in_attesa"
+nuts2 = "ITG2"
+height_source = "gov-italy-sardegna"
+anno = 2013
+acquisito = "2021-07-01"
+campo = "Altezza"
+altezza = "gronda"
+licenza_origine = "CC BY 4.0"
+motivo = "numeri e confronto da fare"
+
+[regione.trento]
+stato = "in_attesa"
+nuts2 = "ITH2"
+height_source = "gov-italy-trentino-alto-adige"
+anno = 2013
+acquisito = "2021-07-01"
+campo = "mas_alt"
+altezza = "massima"
+licenza_origine = "CC BY 2.5 IT"
+motivo = "altezza massima, non gronda: la regola D2 vuole la gronda"
+
+[regione.piemonte]
+stato = "in_attesa"
+nuts2 = "ITC1"
+height_source = "gov-italy-piemonte"
+anno = 2021
+acquisito = "2021-07-02"
+campo = "UN_VOL_AV"
+altezza = "gronda"
+licenza_origine = "CC BY 2.5 IT"
+motivo = "31/12/2026: altezze sospette a Torino (agente italia)"

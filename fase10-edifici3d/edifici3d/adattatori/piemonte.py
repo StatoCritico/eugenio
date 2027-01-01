@@ -16,6 +16,8 @@ letto qui. Campi veri:
 Nessun identificativo d'edificio (`cediuv` assente): ogni volume è un edificio. Nessuna quota: senza `--dtm` la quota
 del terreno resta vuota e la pagina 3D usa l'altitudine del comune («quota non nota»). Il DTM 5 m ICE 2009-2011
 (CC BY 4.0, WCS `wcs_ice_2009_2011_dtm`) non è raggiungibile dal container: da provare dal server.
+**Regola (Paolo, 31/12/2026)**: fuori da Torino le altezze si usano solo nelle celle rilevate dal LiDAR del PST
+(`edifici3d/pst_celle.py`); Torino usa il DBGT del Comune (`torino.py`).
 Licenza: **CC BY 2.5** dal comunicato della Regione (novembre 2017: «Tutti i dati e i servizi della BDTRE pubblicati
 sono resi disponibili con licenza Creative Commons – BY 2.5»); la scheda RNDT di UN_VOL dice «Condizioni sconosciute»:
 da confermare con la lettera alla Regione.

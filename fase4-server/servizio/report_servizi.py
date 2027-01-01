@@ -1009,8 +1009,9 @@ def report_edificio(d: dict, formato: str = "pdf", **_) -> Documento:
 
 
 NOMI_FONTE_TETTO = {"lidar": "misurato dal LiDAR", "colmo": "stimato dal colmo DBTR", "ipotesi": "ipotizzato (22°/32°)",
-                    "dsm": "a falde stimato dal rilievo", "dsm-piano": "piano dal rilievo", "falde": "a falde scelto a mano", "scelto-piano": "piano scelto a mano",
-                    "piano": "piano", "modello": "dal modello dell'utente", "utente": "corretto a mano"}
+                    "dsm": "a falde stimato dal rilievo", "foto-lidar": "a falde stimato da ortofoto e LiDAR", "dsm-piano": "piano dal rilievo", "falde": "a falde scelto a mano", "scelto-piano": "piano scelto a mano",
+                    "piano": "piano", "modello": "dal modello dell'utente", "utente": "corretto a mano",
+                    "con-tegole": "piano in tutto o in parte, probabilmente a falde (tegole nell'ortofoto)"}
 
 
 def _blocchi_tetti(d: dict) -> list:
