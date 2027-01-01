@@ -256,7 +256,7 @@ def test_menu_08_11_sei_gruppi_tendine_e_tastiera(base, browser):
         assert [x.strip() for x in pg.locator(G.format("statistiche") + " .tendina a").all_text_contents()] == \
             ["Indici dei prezzi", "Costi energetici Sanità", "Stato della rete elettrica",   # 23/11/2026: validate
              "Produzione e consumi di elettricità", "Flussi e carichi elettrici",
-             "Suolo e aree agricole S (sperimentale)"]
+             "Suolo e aree agricole S (sperimentale)", "Archivio normativo S (sperimentale)"]
         ctx.close()
     ctx, pg = pagina(browser, 1366)
     pg.goto(base + "faq.html")

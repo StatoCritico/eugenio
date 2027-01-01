@@ -2513,3 +2513,44 @@ table.consumi-fer input { width: 100%; min-width: 5rem; }
 table.obbligo-fer tr.riga-tema td { background: var(--rialzo); font-weight: 600; }
 #tabella-materiali .filtro { white-space: nowrap; }
 .riga-campi #rapporto-rinnovabile { max-width: min(20rem, 100%); }
+
+/* Archivio normativo (01/01/2027, normativa.js): copertura = colore e trama, così si distingue anche senza i colori */
+.pagina-normativa { --norma-totale: #2bb39a; --norma-parziale: #e8b04a; --norma-riga: #a9741a; --norma-nessuna: #6f6a78; --norma-verificare: #3b3744; }
+[data-theme="light"] .pagina-normativa { --norma-totale: #0f7f6c; --norma-parziale: #f0bd5c; --norma-riga: #c07f12; --norma-nessuna: #b9b3ac; --norma-verificare: #f4f1ec; }
+.schede-norme { display: flex; flex-wrap: wrap; gap: .4rem; }
+.schede-norme [role="tab"] { min-height: 2.25rem; padding: .3rem .75rem; border: 1px solid var(--linea); border-radius: 999px; background: none;
+  color: var(--tenue); font: 600 var(--c-s)/1.2 var(--testo); cursor: pointer; }
+.schede-norme [role="tab"]:hover { color: var(--inchiostro); background: var(--rialzo); }
+.schede-norme [role="tab"][aria-selected="true"] { color: var(--carta); background: var(--inchiostro); border-color: var(--inchiostro); }
+.schede-norme [role="tab"]:focus-visible, .pagina-normativa .regioni-norme path:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
+.pagina-normativa .regioni-norme path { stroke: var(--carta); stroke-width: 1.4; stroke-linejoin: round; }
+.pagina-normativa .regioni-norme .totale { fill: var(--norma-totale); }
+.pagina-normativa .regioni-norme .parziale { fill: url(#righe-parziale); }
+.pagina-normativa .regioni-norme .nessuna { fill: var(--norma-nessuna); }
+.pagina-normativa .regioni-norme .verificare { fill: var(--norma-verificare); stroke: var(--tenue); stroke-dasharray: 4 3; }
+.pagina-normativa .regioni-norme path:hover { stroke: var(--inchiostro); stroke-width: 2; }
+.pagina-normativa .regioni-norme path.scelta { stroke: var(--inchiostro); stroke-width: 3.4; stroke-dasharray: none; }
+.fondo-parziale { fill: var(--norma-parziale); } .riga-parziale { fill: var(--norma-riga); }
+.segno-norma { display: inline-block; flex: none; width: 1rem; height: 1rem; border-radius: 3px; margin-right: .5rem; vertical-align: -.15rem; }
+.segno-norma.totale { background: var(--norma-totale); } .segno-norma.nessuna { background: var(--norma-nessuna); }
+.segno-norma.parziale { background: repeating-linear-gradient(135deg, var(--norma-riga) 0 2px, var(--norma-parziale) 2px 6px); }
+.segno-norma.verificare { background: var(--norma-verificare); outline: 1px dashed var(--tenue); outline-offset: -1px; }
+.legenda-norme { display: grid; gap: .3rem; font-size: var(--c-s); line-height: 1.4; color: var(--tenue); }
+.legenda-norme > div { display: flex; align-items: flex-start; } .legenda-norme .segno-norma { margin-top: .15rem; }
+.legenda-norme b { color: var(--inchiostro); }
+.esito-norma { font-size: var(--c-m); margin: 0 0 .3rem; } .fatto-norma { margin: 0 0 .3rem; }
+.pagine-norme { margin: 0; padding-left: 1.1rem; } .pagine-norme li { margin: .25rem 0; }
+.atti-norme { list-style: none; margin: 0; padding: 0; }
+.atti-norme li { padding: var(--s3) 0; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; }
+.atti-norme li:last-child { border-bottom: 0; } .atti-norme p { margin: .2rem 0 0; }
+.atto-tipo { display: block; color: var(--tenue); font-size: var(--c-xs); }
+.atto-avviso { display: inline-block; margin-left: .5rem; padding: 0 .4rem; border: 1px solid var(--attenzione); border-radius: 3px; font-size: var(--c-xs); }
+.tabella-norme { width: 100%; border-collapse: collapse; } .tabella-norme th, .tabella-norme td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--linea); }
+.tabella-norme tr.scelta { background: var(--rialzo); }
+.collegamento-norma { border: 0; padding: .2rem 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.tabella-norme td:nth-child(3) { white-space: nowrap; }
+@media (min-width: 861px) {      /* la colonna della mappa scorre per conto suo: la mappa resta grande anche su schermi bassi */
+  .pagina-normativa .mappa-area { overflow-y: auto; padding-top: var(--s4); }
+  .pagina-normativa .mappa { flex: 0 0 auto; height: max(30rem, calc(100vh - var(--alto-testata) - 24rem)); }
+}
+@media (max-width: 860px) { .pagina-normativa .mappa { height: 120vw; } }

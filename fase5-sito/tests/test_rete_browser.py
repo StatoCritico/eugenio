@@ -45,7 +45,7 @@ def test_menu_e_pagine():
     gruppi = {g["id"]: g for g in C.gruppi_menu(t)}
     # (20/11/2026) dopo la rete viene «Produzione e consumi di elettricità»
     assert [v["pagina"] for v in gruppi["statistiche"]["voci"]][-4:] == ["rete-elettrica.html", "elettricita.html", "carichi.html",
-                                                                         "suolo.html"]       # (22/11/2026) Suolo e aree agricole
+                                                                         "suolo.html", "normativa.html"]       # (22/11/2026) Suolo e aree agricole
     # (24/11/2026) prima «Curve di carico», in lavorazione, poi Cabine primarie
     assert gruppi["rinnovabili"]["voci"][0] == {"pagina": "fv-curve.html", "nome": "Curve di carico", "tipo": "corso"}
     assert gruppi["rinnovabili"]["voci"][1] == {"pagina": "fv-cabine.html", "nome": "Cabine primarie", "tipo": ""}

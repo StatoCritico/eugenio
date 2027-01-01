@@ -33,7 +33,7 @@ descrizione = "Le comunità energetiche e la rete che le accoglie: curve di cari
 
 [gruppi.statistiche]
 parte = "le reti e i mercati"
-descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di elettricità, carichi, stato della rete, suolo, costi della sanità."
+descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di elettricità, carichi, stato della rete, suolo, costi della sanità. E le norme regionali, argomento per argomento."
 
 [pagine]
 "dati.html" = "meteo orario e giornaliero e gradi giorno da scaricare in CSV o Excel"
@@ -90,6 +90,7 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "elettricita.html" = "potenza, produzione per fonte, consumi ed emissioni dal 2000"
 "carichi.html" = "la potenza richiesta quarto d'ora per quarto d'ora, con le fonti"
 "suolo.html" = "suolo consumato, cause del consumo e superfici coltivate"
+"normativa.html" = "leggi, delibere e piani regionali su energia, edifici e ambiente, con la mappa della copertura"
 
 # Parti del disegno (parti/scena_home.html, di Claude Design; 16 parti: la cabina primaria sta nel traliccio): titolo e descrizione nel riquadretto, pagine collegate (anche di altri
 # gruppi, anche in lavorazione). Il clic apre la scheda del gruppo («gruppo») con queste pagine in evidenza. Una parte

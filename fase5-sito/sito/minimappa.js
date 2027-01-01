@@ -252,6 +252,7 @@
     const area = document.querySelector(".mappa-area");
     const titolo = area && area.querySelector("h1");
     if (!titolo) return;
+    if (document.querySelector("main[data-senza-minimappa]")) return;   // (01/01/2027) Archivio normativo: la mappa grande è già l'Italia
     const sotto = titolo.nextElementSibling && titolo.nextElementSibling.classList.contains("sotto") ? titolo.nextElementSibling : null;
     const riga = document.createElement("div");
     riga.className = "intestazione";

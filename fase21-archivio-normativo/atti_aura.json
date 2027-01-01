@@ -1,0 +1,3552 @@
+{
+ "fonte": "AURA, assistente specialistico: https://github.com/StatoCritico/AURA (AGPL-3.0)",
+ "commit": "b764eed785cd1d10f89cc2f491821df0671a2a76",
+ "attribuzione": "atti-pa – Francesco Bertozzi; AURA è una versione modificata",
+ "portali": {
+  "abruzzo": [
+   {
+    "nome": "Portale istituzionale della Regione Abruzzo",
+    "url": "https://www.regione.abruzzo.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Abruzzo",
+    "url": "http://www2.consiglio.regione.abruzzo.it/leggi_tv/menu_leggiv_new.asp"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Abruzzo",
+    "url": "https://www2.regione.abruzzo.it/content/deliberazioni-della-giunta-regionale"
+   },
+   {
+    "nome": "Bollettino ufficiale – Abruzzo",
+    "url": "https://bura.regione.abruzzo.it/"
+   }
+  ],
+  "basilicata": [
+   {
+    "nome": "Portale istituzionale della Regione Basilicata",
+    "url": "https://www.regione.basilicata.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Basilicata",
+    "url": "https://atticonsiglio.consiglio.basilicata.it/AD_Elenco_Leggi"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Basilicata",
+    "url": "https://burweb.regione.basilicata.it/bur/ricercaBollettini.zul"
+   }
+  ],
+  "calabria": [
+   {
+    "nome": "Portale istituzionale della Regione Calabria",
+    "url": "https://www.regione.calabria.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Calabria",
+    "url": "https://www.consiglioregionale.calabria.it/portale/BancheDati/Leggi/LeggiForm"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Calabria",
+    "url": "https://www.regione.calabria.it/provvedimenti-della-regione/"
+   },
+   {
+    "nome": "Bollettino ufficiale – Calabria",
+    "url": "https://burc.regione.calabria.it/home.jsp"
+   }
+  ],
+  "campania": [
+   {
+    "nome": "Portale istituzionale della Regione Campania",
+    "url": "https://www.regione.campania.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Campania",
+    "url": "https://www.regione.campania.it/normativa/"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Campania",
+    "url": "https://www.regione.campania.it/deliberazioni-giunta"
+   },
+   {
+    "nome": "Bollettino ufficiale – Campania",
+    "url": "https://burc.regione.campania.it/eBurcWeb/publicContent/home/index.iface"
+   }
+  ],
+  "emilia_romagna": [
+   {
+    "nome": "BURERT – Bollettino ufficiale della Regione Emilia-Romagna",
+    "url": "https://bur.regione.emilia-romagna.it/",
+    "raccoglitore": "burert"
+   },
+   {
+    "nome": "Demetra – Normativa, atti e sedute dell'Assemblea legislativa (leggi e regolamenti regionali)",
+    "url": "https://demetra.regione.emilia-romagna.it/al/",
+    "raccoglitore": "demetra"
+   },
+   {
+    "nome": "PR FESR Emilia-Romagna 2021-2027 – Bandi",
+    "url": "https://fesr.regione.emilia-romagna.it/opportunita/opportunita-di-finanziamento/bandi-21-27",
+    "raccoglitore": "fesr_er_bandi"
+   },
+   {
+    "nome": "Arpae Emilia-Romagna – Agenzia regionale per la prevenzione, l'ambiente e l'energia",
+    "url": "https://www.arpae.it/it",
+    "raccoglitore": "arpae_normativa"
+   },
+   {
+    "nome": "Portale istituzionale della Regione Emilia-Romagna",
+    "url": "https://www.regione.emilia-romagna.it/"
+   }
+  ],
+  "friuli_venezia_giulia": [
+   {
+    "nome": "Portale istituzionale della Regione autonoma Friuli Venezia Giulia",
+    "url": "https://www.regione.fvg.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Friuli Venezia Giulia",
+    "url": "https://lexview-int.regione.fvg.it/FontiNormative/xml/index.aspx"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Friuli Venezia Giulia",
+    "url": "https://www.regione.fvg.it/asp/delibere/layout1.asp"
+   },
+   {
+    "nome": "Bollettino ufficiale – Friuli Venezia Giulia",
+    "url": "https://bur.regione.fvg.it/newbur/"
+   }
+  ],
+  "lazio": [
+   {
+    "nome": "Portale istituzionale della Regione Lazio",
+    "url": "https://www.regione.lazio.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Lazio",
+    "url": "https://www.consiglio.regione.lazio.it/?vw=leggiregionali&sv=vigente"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Lazio",
+    "url": "https://www.regione.lazio.it/delibere"
+   },
+   {
+    "nome": "Bollettino ufficiale – Lazio",
+    "url": "https://www.regione.lazio.it/bur"
+   }
+  ],
+  "liguria": [
+   {
+    "nome": "Portale istituzionale della Regione Liguria",
+    "url": "https://www.regione.liguria.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Liguria",
+    "url": "https://lrv.regione.liguria.it/liguriass_prod/"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Liguria",
+    "url": "https://decretidigitali.regione.liguria.it/"
+   },
+   {
+    "nome": "Bollettino ufficiale – Liguria",
+    "url": "https://www.burl.it/bollettini.html"
+   }
+  ],
+  "lombardia": [
+   {
+    "nome": "Portale istituzionale della Regione Lombardia",
+    "url": "https://www.regione.lombardia.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Lombardia",
+    "url": "https://normelombardia.consiglio.regione.lombardia.it/"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Lombardia",
+    "url": "https://www.regione.lombardia.it/giunta/sedute-e-delibere"
+   },
+   {
+    "nome": "Bollettino ufficiale – Lombardia",
+    "url": "https://www.regione.lombardia.it/burl-bollettino-ufficiale-regione-lombardia"
+   }
+  ],
+  "marche": [
+   {
+    "nome": "Portale istituzionale della Regione Marche",
+    "url": "https://www.regione.marche.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Marche",
+    "url": "https://www.consiglio.marche.it/banche_dati_e_documentazione/leggi/index.php"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Marche",
+    "url": "https://www.norme.marche.it/NormeMarche/atto/delibereGiunta.html"
+   },
+   {
+    "nome": "Bollettino ufficiale – Marche",
+    "url": "https://www.regione.marche.it/Entra-in-Regione/BUR"
+   }
+  ],
+  "molise": [
+   {
+    "nome": "Portale istituzionale della Regione Molise",
+    "url": "https://www.regione.molise.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Molise",
+    "url": "https://consiglio.regione.molise.it/leggi_consiglio"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Molise",
+    "url": "https://www.regione.molise.it/flex/cm/pages/ServeBLOB.php/L/IT/IDPagina/11113"
+   },
+   {
+    "nome": "Bollettino ufficiale – Molise",
+    "url": "https://www.regione.molise.it/burm"
+   }
+  ],
+  "piemonte": [
+   {
+    "nome": "Portale istituzionale della Regione Piemonte",
+    "url": "https://www.regione.piemonte.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Piemonte",
+    "url": "http://arianna.consiglioregionale.piemonte.it/"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Piemonte",
+    "url": "https://www.regione.piemonte.it/governo/bollettino/"
+   }
+  ],
+  "puglia": [
+   {
+    "nome": "Portale istituzionale della Regione Puglia",
+    "url": "https://www.regione.puglia.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Puglia",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/RicercaSemplice.aspx"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Puglia",
+    "url": "https://trasparenza.regione.puglia.it/provvedimenti/provvedimenti-organi-indirizzo-politico/provvedimenti-della-giunta-regionale"
+   },
+   {
+    "nome": "Bollettino ufficiale – Puglia",
+    "url": "https://burp.regione.puglia.it/bollettini"
+   }
+  ],
+  "sardegna": [
+   {
+    "nome": "Portale istituzionale della Regione autonoma della Sardegna",
+    "url": "https://www.regione.sardegna.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Sardegna",
+    "url": "https://leggiregionali.regione.sardegna.it/"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Sardegna",
+    "url": "https://delibere.regione.sardegna.it/"
+   },
+   {
+    "nome": "Bollettino ufficiale – Sardegna",
+    "url": "https://buras.regione.sardegna.it/"
+   }
+  ],
+  "sicilia": [
+   {
+    "nome": "Portale istituzionale della Regione Siciliana",
+    "url": "https://www.regione.sicilia.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Sicilia",
+    "url": "https://dati.ars.sicilia.it/home/cerca/201.jsp"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Sicilia",
+    "url": "https://www2.regione.sicilia.it/deliberegiunta/"
+   },
+   {
+    "nome": "Bollettino ufficiale – Sicilia",
+    "url": "https://www.gursonline.regione.sicilia.it/consultazione/"
+   }
+  ],
+  "toscana": [
+   {
+    "nome": "Portale istituzionale della Regione Toscana",
+    "url": "https://www.regione.toscana.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Toscana",
+    "url": "https://raccoltanormativa.consiglio.regione.toscana.it/"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Toscana",
+    "url": "https://www.regione.toscana.it/ricerca-atti"
+   },
+   {
+    "nome": "Bollettino ufficiale – Toscana",
+    "url": "https://www.regione.toscana.it/burt/consultazione"
+   }
+  ],
+  "trentino_bolzano": [
+   {
+    "nome": "Portale istituzionale della Provincia autonoma di Bolzano",
+    "url": "https://www.provincia.bz.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Provincia autonoma di Bolzano",
+    "url": "https://lexbrowser.provincia.bz.it/"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Provincia autonoma di Bolzano",
+    "url": "https://giunta-provinciale.provincia.bz.it/it/delibere"
+   },
+   {
+    "nome": "Bollettino ufficiale – Provincia autonoma di Bolzano",
+    "url": "https://bollettino.regione.taa.it/default.aspx"
+   }
+  ],
+  "trentino_trento": [
+   {
+    "nome": "Portale istituzionale della Provincia autonoma di Trento",
+    "url": "https://www.provincia.tn.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Provincia autonoma di Trento",
+    "url": "https://www25.consiglio.provincia.tn.it/leggi/codice-provinciale/"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Provincia autonoma di Trento",
+    "url": "https://delibere.provincia.tn.it/ricerca_delibere.asp"
+   },
+   {
+    "nome": "Bollettino ufficiale – Provincia autonoma di Trento",
+    "url": "https://bollettino.regione.taa.it/default.aspx"
+   }
+  ],
+  "umbria": [
+   {
+    "nome": "Portale istituzionale della Regione Umbria",
+    "url": "https://www.regione.umbria.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Umbria",
+    "url": "https://leggi.alumbria.it/"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Umbria",
+    "url": "https://applicazioni.regione.umbria.it/widget/web/servizi/pubblicitalegale/-/PubblicitalegalePortlet_WAR_PubblicitalegalePortlet"
+   },
+   {
+    "nome": "Bollettino ufficiale – Umbria",
+    "url": "https://bur.regione.umbria.it/"
+   }
+  ],
+  "valle_d_aosta": [
+   {
+    "nome": "Portale istituzionale della Regione autonoma Valle d'Aosta",
+    "url": "https://www.regione.vda.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Valle d'Aosta",
+    "url": "https://www.consiglio.vda.it/app/leggieregolamenti"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Valle d'Aosta",
+    "url": "https://consultazionedelibere.regione.vda.it/amministrazione/Delibere/default_i.aspx"
+   },
+   {
+    "nome": "Bollettino ufficiale – Valle d'Aosta",
+    "url": "https://www.regione.vda.it/affari_legislativi/bollettino_ufficiale/default_i.asp"
+   }
+  ],
+  "veneto": [
+   {
+    "nome": "Portale istituzionale della Regione del Veneto",
+    "url": "https://www.regione.veneto.it/"
+   },
+   {
+    "nome": "Leggi e regolamenti regionali – Veneto",
+    "url": "https://www.consiglioveneto.it/leggi-regionali"
+   },
+   {
+    "nome": "Delibere e atti amministrativi – Veneto",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/ricerca.aspx"
+   },
+   {
+    "nome": "Bollettino ufficiale – Veneto",
+    "url": "https://bur.regione.veneto.it/BurvServices/pubblica/HomeBollettini.aspx"
+   }
+  ]
+ },
+ "atti": {
+  "abruzzo": [
+   {
+    "chiave": "dcr-abr-2009-27-6",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Abruzzo 15 dicembre 2009, n. 27/6",
+    "titolo": "Approvazione Piano Energetico Regionale.",
+    "breve": "Piano energetico regionale 2009",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/ABRUZZO_DCR_n27-6__15_12_2009_PER.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-abr-2007-754",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Abruzzo 30 luglio 2007, n. 754",
+    "titolo": "Linee guida atte a disciplinare la realizzazione e la valutazione di parchi eolici nel territorio abruzzese - Approvazione",
+    "breve": "Linee guida regionali per valutare e realizzare parchi eolici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/ABRUZZO_DGR_n754__30_07_2007_eolico.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-abr-2012-148",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Abruzzo 12 marzo 2012, n. 148",
+    "titolo": "D.G.R. n.754/07 “Linee guida atte a disciplinare la realizzazione e la valutazione di parchi eolici nel territorio abruzzese – Approvazione”. Adeguamento al D.M. 10 settembre 2010 “Linee guida per l’autorizzazione degli impianti alimentati da fonti rinnovabili",
+    "breve": "Aggiorna le linee guida regionali sui parchi eolici al D.M. 10 settembre 2010",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/ABRUZZO_DGR_n148_12_03_2012.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-abr-2013-567",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Abruzzo 5 agosto 2013, n. 567",
+    "titolo": "Disposizioni in materia di Certificazione Energetica degli edifici nel territorio della Regione Abruzzo.",
+    "breve": "Prime regole regionali sulla certificazione energetica degli edifici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/ABRUZZO_DGR_n567__05_08_2013.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-abr-2021-275",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Abruzzo 13 maggio 2021, n. 275",
+    "titolo": "D.LGS 387 del 29 dicembre 2003 Approvazione della modulistica necessaria per la voltura delle autorizzazioni rilasciate per l'installazione e l'esercizio degli impianti di produzione di energia da fonti rinnovabili",
+    "breve": "Moduli per volturare le autorizzazioni degli impianti a fonti rinnovabili ex D.Lgs. 387/2003 (oggi D.Lgs. 190/2024)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/ABRUZZO_DGR_n275__13_05_2021.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-abr-2024-82",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Abruzzo 7 febbraio 2024, n. 82",
+    "titolo": "D.Lgs. 152-2006 parte v – semplificazione normativa e revisione della macchina regionale nell’ambito del procedimento di cui al D.P.R. 13 marzo 2013, n. 59 e suo raccordo con il dpr160/2010 e s.m.i. approvazione delle schede di semplificazione per l'applicazione dell'a.u.a. e dell'autorizzazione alle emissioni in atmosfera",
+    "breve": "",
+    "url": "https://bura.regione.abruzzo.it/sites/bura.regione.abruzzo.it/files/bollettini/2024-03-04/dgr-pubblica-82-2024.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-abr-2025-391",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Abruzzo 26 giugno 2025, n. 391",
+    "titolo": "D.Lgs. 152-2006, art. 272-bis - decreto direttoriale 28 giugno 2023, n. 309 del ministero dell’ambiente e della sicurezza energetica recante “approvazione degli indirizzi per l'applicazione dell'articolo 272-bis del D.Lgs. n. 152/2006 in materia di emissioni odorigene di impianti e attività (di seguito indirizzi). approvazione linee guida regionali",
+    "breve": "",
+    "url": "https://bura.regione.abruzzo.it/sites/bura.regione.abruzzo.it/files/bollettini/2025-09-16/dgr-pubblica-391-2025.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "lr-abr-2005-12",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Abruzzo 3 marzo 2005, n. 12",
+    "titolo": "Misure urgenti per il contenimento dell'inquinamento luminoso e per il risparmio energetico",
+    "breve": "Inquinamento luminoso",
+    "url": "http://www2.consiglio.regione.abruzzo.it/leggi_tv/abruzzo_lr/2005/lr05012.htm",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-abr-2015-18",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Abruzzo 4 luglio 2015, n. 18",
+    "titolo": "Disposizioni regionali in materia di esercizio, conduzione, controllo, manutenzione e ispezione degli impianti termici.",
+    "breve": "Esercizio, controlli e ispezioni degli impianti termici",
+    "url": "http://www2.consiglio.regione.abruzzo.it/leggi_tv/abruzzo_lr/2015/lr15018/Articolato.asp",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-abr-2022-8",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Abruzzo 17 maggio 2022, n. 8",
+    "titolo": "Interventi regionali di promozione dei gruppi di auto consumatori di energia rinnovabile e delle comunita' energetiche rinnovabili e modifiche alla l.r. 6/2022.",
+    "breve": "Sostegno regionale a comunità energetiche e autoconsumo collettivo",
+    "url": "http://www2.consiglio.regione.abruzzo.it/leggi_tv/abruzzo_lr/2022/lr22008/Articolato.asp",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-abr-2026-9",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Abruzzo 7 maggio 2026, n. 9",
+    "titolo": "Nuove disposizioni per l'individuazione di aree idonee all'installazione di impianti da fonti rinnovabili.",
+    "breve": "Aree idonee regionali per gli impianti FER",
+    "url": "http://www2.consiglio.regione.abruzzo.it/leggi_tv/abruzzo_lr/2026/lr26009/Articolato.asp",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-abr-2020-2",
+    "tipo": "regolamento_regionale",
+    "estremi": "Decreto P.G.R. Abruzzo 31 luglio 2020, n. 2/Reg",
+    "titolo": "Regolamento recante la definizione delle disposizioni regionali in materia di esercizio, conduzione, controllo, manutenzione e ispezione degli impianti termici a norma dell'articolo 2, comma 1, della L.R. 4 luglio 2015, n. 18",
+    "breve": "Regolamento attuativo: controlli, ispezioni, catasto, contributi",
+    "url": "http://www2.consiglio.regione.abruzzo.it/reg_tv/abruzzo_rr/2020/rr20002/Articolato.asp",
+    "stato": "vigente"
+   }
+  ],
+  "basilicata": [
+   {
+    "chiave": "dgr-bas-2015-903",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Basilicata 7 luglio 2015, n. 903",
+    "titolo": "D.M. del 10/09/2010. Individuazione delle aree e dei siti non idonei all'installazione di impianti alimentati da fonti rinnovabili",
+    "breve": "Aree e siti non idonei per impianti a fonti rinnovabili",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BASILICATA_DGR_n903__07_07_2015.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-bas-2016-767",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Basilicata 5 luglio 2016, n. 767",
+    "titolo": "D.Lgs. 192/2005 - D.M. 26/06/2015 - Disciplina dell’attestazione della prestazione energetica degli edifici e degli immobili sul territorio della regione Basilicata",
+    "breve": "Regole regionali per rilascio e trasmissione degli APE",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BASILICATA_DGR_n767__05_07_2016.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-bas-2017-284",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Basilicata 4 aprile 2017, n. 284",
+    "titolo": "Approvazione delle linee guida per il corretto inserimento nel paesaggio degli impianti alimentati da fonti rinnovabili con potenza inferiore ai limiti stabiliti dalla tabella A) del D. Lgs. n. 387/2003.",
+    "breve": "Linee guida paesaggistiche per impianti FER sotto le soglie della tabella A del D.Lgs. 387/2003",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BASILICATA_DGR_n284__04_04_2017.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-bas-2019-326",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Basilicata 29 maggio 2019, n. 326",
+    "titolo": "Zonizzazione del territorio regionale per la qualità dell'aria",
+    "breve": "Zonizzazione del territorio per la qualità dell'aria",
+    "url": "https://www.regione.basilicata.it/wp-content/uploads/giunta/docs/DOCUMENT_FILE_3057316.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-bas-2022-669",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Basilicata 21 ottobre 2022, n. 699",
+    "titolo": "Autorizzazione all'avvio del sistema informativo APE",
+    "breve": "Avvio del sistema informativo regionale degli APE",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BASILICATA_DGR_n699__21_10_2022.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-bas-2025-204",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Basilicata 10 aprile 2025, n. 204",
+    "titolo": "Delibera di affidamento alla Società API-BAS S.p.A. la gestione del servizio di conduzione, controllo, manutenzione e ispezione degli impianti termici che insistono sul territorio della provincia di Potenza attribuita alla competenza della Regione",
+    "breve": "Affida ad API-BAS conduzione, controllo e ispezione degli impianti termici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BASILICATA_DGR_n204__10_04_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-bas-2025-617",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Basilicata 20 ottobre 2025, n. 617",
+    "titolo": "Art. 12 del D. Lgs.190/2024 “Disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili, in attuazione dell'articolo 26, commi 4 e 5, lettera b) e d), della legge 5 agosto 2022, n. 118” e ss.mm.ii.",
+    "breve": "Proposta di piano delle zone di accelerazione (art. 12 D.Lgs. 190/2024)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BASILICATA_DGR_n617__20_10_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-bas-2026-473",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Basilicata 28 luglio 2026, n. 473",
+    "titolo": "Art. 12 del D. Lgs.190/2024 “Disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili, in attuazione dell'articolo 26, commi 4 e 5, lettera b) e d), della legge 5 agosto 2022, n. 118” e ss.mm.ii. - Proposta di Piano Regionale",
+    "breve": "Integra la proposta di piano delle zone di accelerazione per le rinnovabili",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BASILICATA_DGR_n473__28_07_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-bas-2000-41",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Basilicata 10 aprile 2000, n. 41",
+    "titolo": "Inquinamento luminoso e conservazione della trasparenza e stabilità atmosferica dei siti di ubicazione di stazioni astronomiche",
+    "breve": "Inquinamento luminoso",
+    "url": "https://www.gazzettaufficiale.it/eli/id/2000/11/25/000R0341/s3",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-bas-2010-1",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Basilicata 19 gennaio 2010, n. 1",
+    "titolo": "Norme in materia di energia e piano di indirizzo energetico ambientale regionale. D.Lgs. n. 152 del 3 aprile 2006 - L.R. n. 9/2007",
+    "breve": "Legge regionale sull'energia e PIEAR, con requisiti degli impianti FER",
+    "url": "https://atticonsiglio.consiglio.basilicata.it/AD_Elenco_Leggi?Codice=1139",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-bas-2012-8",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Basilicata 26 aprile 2012, n. 8",
+    "titolo": "Disposizioni in materia di produzione di energia da fonti rinnovabili",
+    "breve": "Produzione di energia da fonti rinnovabili: regole procedurali",
+    "url": "https://atticonsiglio.consiglio.basilicata.it/AD_Elenco_Leggi?Codice=600",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-bas-2015-54",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Basilicata 30 dicembre 2015, n. 54",
+    "titolo": "Recepimento dei criteri per il corretto inserimento nel paesaggio e sul territorio degli impianti da fonti di energia rinnovabili ai sensi del D.M. 10.09.2010",
+    "breve": "Criteri paesaggistici e aree non idonee per gli impianti FER",
+    "url": "https://atticonsiglio.consiglio.basilicata.it/AD_Elenco_Leggi?Codice=445",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-bas-2016-30",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Basilicata 29 dicembre 2016, n. 30",
+    "titolo": "Norme regionali in materia di esercizio, conduzione, controllo, manutenzione e ispezione degli impianti termici",
+    "breve": "Impianti termici: autorità competenti, controlli e ispezioni; modificata nel 2024 e 2025",
+    "url": "https://atticonsiglio.consiglio.basilicata.it/AD_Elenco_Leggi?Codice=391",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-bas-2021-39",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Basilicata 23 settembre 2021, n. 39",
+    "titolo": "Norme per la prevenzione e la limitazione delle emissioni odorigene",
+    "breve": "",
+    "url": "https://atticonsiglio.consiglio.basilicata.it/AD_Elenco_Leggi?Codice=1804",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-bas-2022-12",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Basilicata 16 giugno 2022, n. 12",
+    "titolo": "Interventi regionali di promozione e sostegno dell'istituzione dei gruppi di autoconsumo collettivo da fonti rinnovabili e delle comunità energetiche rinnovabili",
+    "breve": "Sostegno a comunità energetiche e autoconsumo collettivo",
+    "url": "https://atticonsiglio.consiglio.basilicata.it/AD_Elenco_Leggi?Codice=1949",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-bas-2025-54",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Basilicata 23 dicembre 2025, n. 54",
+    "titolo": "Modifiche alla legge regionale n. 30/2016 (Norme regionali in materia di esercizio, conduzione, controllo, manutenzione e ispezione degli impianti termici)",
+    "breve": "Modifica la legge regionale sugli impianti termici",
+    "url": "https://atticonsiglio.consiglio.basilicata.it/AD_Elenco_Leggi?Codice=2362",
+    "stato": "vigente"
+   }
+  ],
+  "calabria": [
+   {
+    "chiave": "dcr-cal-2005-315",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Calabria 14 febbraio 2005, n. 315",
+    "titolo": "Piano energetico ambientale regionale",
+    "breve": "Piano energetico ambientale regionale 2005",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CALABRIA_DCR_n315__14_02_2005_PER.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-cal-2025-6047",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Calabria 24 aprile 2025, n. 6047",
+    "titolo": "Regimi amministrativi per la costruzione e l'esercizio degli impianti di produzione di energia da fonti rinnovabili - Presa d'atto dell'intesa sancita nella riunione del 17/07/2024 tra il Dipartimento Ambiente, Paesaggio e Qualità della vita e il Dipartimento Sviluppo Economico",
+    "breve": "Prende atto dei nuovi regimi amministrativi per impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CALABRIA_DD_n6047__24_04_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-cal-2025-312",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Calabria 20 giugno 2025, n. 312",
+    "titolo": "Decreto Legislativo del 25 Novembre 2024, n. 190 recante \"Disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili, in attuazione dell'articolo 26, commi 4 e 5, lettera b) e d) della legge 5 Agosto 2022, n. 118\" - Determinazioni",
+    "breve": "Applicazione regionale del D.Lgs. 190/2024 sui regimi autorizzativi FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CALABRIA_DGR_n312__20_06_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-cal-2008-42",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Calabria 29 dicembre 2008, n. 42",
+    "titolo": "Misure in materia di energia elettrica da fonti energetiche rinnovabili.",
+    "breve": "Autorizzazione degli impianti elettrici da fonti rinnovabili",
+    "url": "https://www.consiglioregionale.calabria.it/bdf/api/BDF?numero=42&anno=2008",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-cal-2011-41",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Calabria 4 novembre 2011, n. 41",
+    "titolo": "Norme per l'abitare sostenibile",
+    "breve": "Certificazione di sostenibilità degli edifici con il Protocollo ITACA Calabria",
+    "url": "https://www.consiglioregionale.calabria.it/bdf/api/BDF?numero=41&anno=2011",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-cal-2020-25",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Calabria 19 novembre 2020, n. 25",
+    "titolo": "Promozione dell'istituzione delle Comunità energetiche da fonti rinnovabili",
+    "breve": "Comunità energetiche rinnovabili in Calabria",
+    "url": "https://www.consiglioregionale.calabria.it/bdf/api/BDF?numero=25&anno=2020",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-cal-2016-13",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Calabria 27 settembre 2016, n. 13",
+    "titolo": "Modifiche al regolamento regionale 1 marzo 2016, n. 3 (Disposizioni e criteri per l'esercizio, il controllo, la manutenzione e l'ispezione degli impianti termici)",
+    "breve": "Prima modifica del regolamento impianti termici",
+    "url": "https://www.regione.calabria.it/wp-content/uploads/2017/02/regolamento_n__13_del_2016.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-cal-2016-19",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Calabria 16 dicembre 2016, n. 19",
+    "titolo": "Sistema per la certificazione di sostenibilità energetico e ambientale degli interventi edilizi e per l'accreditamento dei soggetti abilitati al rilascio del certificato di sostenibilità energetico e ambientale degli edifici",
+    "breve": "Certificazione di sostenibilità energetica e ambientale degli edifici e accreditamento dei certificatori",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CALABRIA_RR_n19__16_12_2016_e_smi.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-cal-2016-3",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Calabria 1 marzo 2016, n. 3",
+    "titolo": "Disposizioni e criteri per l’esercizio, il controllo, la manutenzione e l’ispezione degli impianti termici",
+    "breve": "Esercizio, controlli, manutenzione e ispezioni degli impianti termici",
+    "url": "https://portal-calabria.regione.calabria.it/xowiki/download/file/Regolamento_Regionale_n.3_2016_con_le_modiche_apportate_dai_RR_n.13_2016_e_n._9_2017",
+    "stato": "vigente"
+   }
+  ],
+  "campania": [
+   {
+    "chiave": "circ-cam-2025-10-13",
+    "tipo": "circolare",
+    "estremi": "Circolare Campania 13 ottobre 2025",
+    "titolo": "Chiarimenti in merito all’applicazione della Disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili - Procedura abilitativa semplificata.",
+    "breve": "Chiarimenti sulla PAS per impianti FER dopo il D.Lgs. 190/2024",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CAMPANIA_Circolare__13_10_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "circ-cam-2026-05-26",
+    "tipo": "circolare",
+    "estremi": "Circolare Campania 26 maggio 2026",
+    "titolo": "DECRETO LEGISLATIVO 25 novembre 2024, n. 190 “Disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili”. Indicazioni tecniche per la redazione della Dichiarazione Asseverata",
+    "breve": "Indicazioni tecniche ai Comuni sui regimi del D.Lgs. 190/2024",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CAMPANIA_Circolare__26_05_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-cam-2026-193",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Campania 5 giugno 2026, n. 193",
+    "titolo": "Approvazione dell’aggiornamento alle “Linee tecnico-agronomiche per il territorio della Regione Campania di attuazione delle Linee Guida in materia di Impianti Agrivoltaici del Ministero dell’Ambiente”.",
+    "breve": "Linee tecnico-agronomiche regionali per gli impianti agrivoltaici, aggiornamento giugno 2026",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CAMPANIA_DD_n193__05_06_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-cam-1992-4102",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Campania 5 agosto 1992, n. 4102",
+    "titolo": "Deliberazione Giunta Regionale n. 4102 del 05/08/1992 - Art. 4 punto d) D.P.R. 203/88. Fissazione dei valori delle emissioni in atmosfera derivanti da impianti sulla base della migliore tecnologia disponibile e tenendo conto delle Linee Guida fissate dallo Stato e dei relativi valori di emissione.",
+    "breve": "Valori di emissione di riferimento per gli impianti esistenti",
+    "url": "https://www.regione.campania.it/sites/default/files/2026-08/Deliberazione%20Giunta%20Regionale%20n.%204102%20del%2005.08.1992.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-cam-2015-243",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Campania 8 maggio 2015, n. 243",
+    "titolo": "Deliberazione Giunta Regionale n. 243 del 08/05/2015 - D. Lgs. 3 aprile 2006 n. 152, ss. mm. ii., recante “Norme in materia ambientale”. Emissioni in atmosfera. Revisione e aggiornamento parziale delle disposizioni di cui alla D.G.R. 5 agosto 1992, n. 4102.",
+    "breve": "Autorizzazioni alle emissioni in atmosfera: valori e procedure",
+    "url": "https://www.regione.campania.it/sites/default/files/2026-08/Deliberazione%20Giunta%20Regionale%20n.%20243%20del%2008.05.2015.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-cam-2016-532",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Campania 4 ottobre 2016, n. 532",
+    "titolo": "Art.15, comma 2 della l.r. n. 6/2016. approvazione degli \"indirizzi per la valutazione degli impatti cumulativi di impianti di produzione di energia elettrica da fonte eolica di potenza superiore a 20 kw\". (con allegato).",
+    "breve": "Indirizzi per valutare gli impatti cumulativi degli impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CAMPANIA_DGR_n532__04_10_2016.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-cam-2016-533",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Campania 4 ottobre 2016, n. 533",
+    "titolo": "Criteri per la individuazione delle aree non idonee all' installazione di impianti eolici con potenza superiore a 20 kw, ai sensi del comma 1 dell'art.15 legge regionale 5 aprile 2016, n. 6",
+    "breve": "Aree non idonee per impianti eolici oltre 20 kW",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CAMPANIA_DGR_n533__04_10_2016.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-cam-2017-363",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Campania 20 giugno 2017, n. 363",
+    "titolo": "Piano energetico Ambientale Regionale. Determinazioni",
+    "breve": "Determinazioni sul piano energetico ambientale regionale",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CAMPANIA_DGR_n363__20_06_2017.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-cam-2020-15",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Campania 15 gennaio 2020, n. 15",
+    "titolo": "Autorizzazione unica di cui all'art. 12 del d.lgs. 387/03 e ss.mm.ii.. determinazioni",
+    "breve": "Determinazioni sull'autorizzazione unica ex art. 12 D.Lgs. 387/2003",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/CAMPANIA_DGR_n15__15_01_2020.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-cam-2024-100",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Campania 29 febbraio 2024, n. 100",
+    "titolo": "Adozione linee guida per l'attuazione della legge regionale 20 novembre 2018, n. 39 - norme in materia di impianti termici e di certificazione energetica degli edifici.",
+    "breve": "Linee guida per attuare la L.R. 39/2018 su impianti termici e APE",
+    "url": "https://www.regione.campania.it/sites/default/assets/asset/documents/132945-dg-pdf-9645132-documento-ddd-5057.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-cam-2002-12",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Campania 25 luglio 2002, n. 12",
+    "titolo": "Norme per il contenimento dell'inquinamento luminoso e del consumo energetico da illuminazione esterna pubblica e privata",
+    "breve": "Inquinamento luminoso e illuminazione esterna",
+    "url": "https://www.regione.campania.it/normativa/item.php?pgCode=G19I231R434&id_doc_type=1&id_tema=17",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-cam-2018-37",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Campania 6 novembre 2018, n. 37",
+    "titolo": "Norme per l'attuazione del Piano Energetico Ambientale",
+    "breve": "Attuazione del piano energetico ambientale regionale",
+    "url": "https://www.regione.campania.it/normativa/item.php?pgCode=G19I231R1800&id_doc_type=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-cam-2018-39",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Campania 20 novembre 2018, n. 39",
+    "titolo": "Norme in materia di impianti termici e di certificazione energetica degli edifici",
+    "breve": "Impianti termici, ispezioni e attestati di prestazione energetica",
+    "url": "https://www.regione.campania.it/normativa/item.php?pgCode=G19I231R1802&id_doc_type=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-cam-2020-36",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Campania 3 agosto 2020, n. 36",
+    "titolo": "Disposizioni urgenti in materia di qualità dell'aria",
+    "breve": "Qualità dell'aria ed emissioni odorigene",
+    "url": "https://www.regione.campania.it/normativa/item.php?pgCode=G19I231R1906&id_doc_type=1&id_tema=17",
+    "stato": "vigente"
+   }
+  ],
+  "emilia_romagna": [
+   {
+    "chiave": "dal-er-2017-111",
+    "tipo": "piano_regionale",
+    "estremi": "Delib. Assemblea legislativa Emilia-Romagna 1 marzo 2017, n. 111",
+    "titolo": "Piano Energetico Regionale 2030 e Piano Triennale di Attuazione 2017-2019",
+    "breve": "Piano energetico regionale (PER 2030), attuato con piani triennali",
+    "url": "https://bur.regione.emilia-romagna.it/area-bollettini/bollettini-in-lavorazione/n-71-del-20-03-2017-parte-seconda.2017-03-17.2911140187/bollettino_view/++widget++form.widgets.pdf_firmato/@@download",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dal-er-2023-125",
+    "tipo": "delibera_assemblea_legislativa",
+    "estremi": "Delib. Assemblea legislativa Emilia-Romagna 23 maggio 2023, n. 125",
+    "titolo": "Specificazione dei criteri localizzativi per garantire la massima diffusione degli impianti fotovoltaici e per tutelare i suoli agricoli e il valore paesaggistico e ambientale del territorio. (Delibera di Giunta n. 214 del 13 febbraio 2023)",
+    "breve": "Criteri localizzativi per il fotovoltaico in area agricola",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/EMILIA_ROMAGNA_DCR_n125__23_05_2023.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dal-er-2024-152",
+    "tipo": "piano_regionale",
+    "estremi": "Delib. Assemblea legislativa Emilia-Romagna 30 gennaio 2024, n. 152",
+    "titolo": "Piano Aria Integrato Regionale (PAIR 2030)",
+    "breve": "Piano aria regionale (PAIR 2030): misure per la qualità dell'aria, in vigore dal 6 febbraio 2024",
+    "url": "https://ambiente.regione.emilia-romagna.it/it/aria/temi/pair-2030",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2009-2236",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 28 dicembre 2009, n. 2236",
+    "titolo": "Autorizzazioni alle emissioni in atmosfera: interventi di semplificazione e omogeneizzazione delle procedure e determinazione delle prescrizioni delle autorizzazioni di carattere generale per le attività in deroga ai sensi dell'art. 272, commi 1, 2 e 3 del D.Lgs. n. 152 del 3 aprile 2006 \"Norme in materia ambientale\"",
+    "breve": "Emissioni in atmosfera: autorizzazioni di carattere generale (attività in deroga)",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2009/2491&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2010-1769",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 22 novembre 2010, n. 1769",
+    "titolo": "Integrazioni e modifiche alla d.g.r. 2236/2009 e approvazione degli allegati relativi all'autorizzazione di carattere generale per impianti termici civili con potenzialita' termica nominale complessiva inferiore a 10 mwt, ai sensi dell'art. 272 comma 2 ed art. 281 comma 4 del d.lgs. 152/2006 \"norme in materia ambientale\".",
+    "breve": "Autorizzazione generale per impianti termici civili sotto 10 MWt",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2010/1693&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2011-1496",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 24 ottobre 2011, n. 1496",
+    "titolo": "Integrazioni e modifiche alla d.g.r. 2236/09 - approvazione degli allegati relativi all'autorizzazione di carattere generale per impianti di produzione di energia con motori a cogenerazione elettrica aventi potenza termica nominale compresa fra 3 e 10 mwt alimentati a biogas, ai sensi degli articoli 271 comma 3 e 272 comma 2 del dlgs 152/2006 \"norme in materia ambientale\".",
+    "breve": "Autorizzazione generale per cogeneratori a biogas da 3 a 10 MWt",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2011/1635&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2012-362",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 26 marzo 2012, n. 362",
+    "titolo": "Attuazione della D.A.L. 51 del 26 luglio 2011 - Approvazione dei criteri per l'elaborazione del computo emissivo per gli impianti di produzione di energia a biomasse",
+    "breve": "Computo emissivo degli impianti a biomasse",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2011/2281&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2012-855",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 25 giugno 2012, n. 855",
+    "titolo": "Approvazione degli allegati relativi all'autorizzazione di carattere generale per impianti termici civili e industriali alimentati a biomasse solide con potenzialità termica nominale complessiva inferiore a 10 MWt, ai sensi degli articoli 271 comma 3 e 272 comma 2 del D.Lgs. 152/2006 \"Norme in materia ambientale\" - integrazioni e modifiche alla D.G.R. 2236/2009",
+    "breve": "Impianti termici a biomasse < 10 MWt: autorizzazione generale alle emissioni",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2012/875&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2015-1275",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 7 settembre 2015, n. 1275",
+    "titolo": "Approvazione delle disposizioni regionali in materia di attestazione della prestazione energetica degli edifici (certificazione energetica) (art. 25-ter L.R. 26/2004 e s.m.)",
+    "breve": "Attestato di prestazione energetica (APE) e sistema regionale di certificazione",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2015/1446&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2015-1732",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 12 novembre 2015, n. 1732",
+    "titolo": "Terza direttiva per l'applicazione dell'art. 2 della legge regionale 29 settembre 2003, n. 19 recante: \"Norme in materia di riduzione dell'inquinamento luminoso e di risparmio energetico\"",
+    "breve": "Direttiva applicativa sull'inquinamento luminoso (illuminazione esterna)",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2015/1862&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2015-967",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 20 luglio 2015, n. 967",
+    "titolo": "Approvazione dell'atto di coordinamento tecnico regionale per la definizione dei requisiti minimi di prestazione energetica degli edifici (artt. 25 e 25-bis L.R. 26/2004 e s.m.)",
+    "breve": "Requisiti minimi di prestazione energetica (testo base, modificato fino alla DGR 792/2026)",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2015/928&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2016-1715",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 24 ottobre 2016, n. 1715",
+    "titolo": "Modifiche all'\"Atto di coordinamento tecnico regionale per la definizione dei requisiti minimi di prestazione energetica degli edifici\" di cui alla deliberazione di Giunta regionale n. 967 del 20 luglio 2015",
+    "breve": "Modifica dei requisiti minimi regionali",
+    "url": "https://bur.regione.emilia-romagna.it/area-bollettini/bollettini-in-lavorazione/n-329-del-03-11-2016-parte-seconda.2016-11-02.9602108121/bollettino_view/++widget++form.widgets.pdf_firmato/@@download",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2016-304",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 7 marzo 2016, n. 304",
+    "titolo": "Sistema di certificazione energetica degli edifici: determinazione dell'entità del contributo richiesto ai soggetti certificatori ai sensi del comma 7 dell'art. 25-ter della L.R. n. 26 del 2004 e s.m.i. e modifiche agli allegati della deliberazione di Giunta regionale n. 1275/2015",
+    "breve": "Certificazione energetica: contributo dei certificatori e modifiche alla DGR 1275/2015",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2016/244&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2017-614",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 15 maggio 2017, n. 614",
+    "titolo": "Approvazione dei modelli di libretto di impianto, di rapporto di controllo di efficienza energetica e di rapporto di ispezione ai sensi dell'art. 25 quater, comma 5 della legge regionale 23 dicembre 2004, n. 26. Abrogazione. Abrogazione della delibera di Giunta regionale del 13 ottobre 2014 n. 1578",
+    "breve": "Modelli di libretto, rapporti di controllo e di ispezione; abroga la D.G.R. 1578/2014",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2017/671&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2020-1383",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 19 ottobre 2020, n. 1383",
+    "titolo": "Modifiche all'atto di coordinamento tecnico regionale per la definizione dei requisiti minimi di prestazione energetica degli edifici di cui alle deliberazioni di Giunta regionale n. 967 del 20 luglio 2015 e 1715 del 24 ottobre 2016",
+    "breve": "Modifica dei requisiti minimi regionali",
+    "url": "https://bur.regione.emilia-romagna.it/area-bollettini/bollettini-in-lavorazione/n-418-del-03-12-2020-parte-seconda.2020-12-02.3990421164/bollettino_view/++widget++form.widgets.pdf_firmato/@@download/",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2020-1385",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 19 ottobre 2020, n. 1385",
+    "titolo": "Modifiche alle disposizioni regionali in materia di attestazione della prestazione energetica degli edifici (certificazione energetica) di cui alla deliberazione di giunta regionale n. 1275 del 07 settembre 2015 e s.m.i.",
+    "breve": "Modifica le regole regionali sull'APE (D.G.R. 1275/2015)",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2020/1450&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2022-1261",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 25 luglio 2022, n. 1261",
+    "titolo": "Approvazione delle modifiche all'\"Atto di coordinamento tecnico regionale per la definizione dei requisiti minimi di prestazione energetica degli edifici\" di cui alla propria deliberazione n. 967/2015 e s.m.i.",
+    "breve": "Modifica dei requisiti minimi regionali (obbligo FER, D.Lgs. 199/2021)",
+    "url": "https://bur.regione.emilia-romagna.it/area-bollettini/bollettini-in-lavorazione/n-231-del-28-07-2022-parte-seconda.2022-07-28.1876915776/bollettino_view/++widget++form.widgets.pdf_firmato/@@download",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2024-693",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 22 aprile 2024, n. 693",
+    "titolo": "Criteri per l'individuazione delle aree interessate da coltivazioni certificate e procedure di controllo ai fini dell'installazione di impianti fotovoltaici in area agricola",
+    "breve": "Aree con coltivazioni certificate: criteri per installare il fotovoltaico",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2024/652&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2026-1505",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 7 settembre 2026, n. 1505",
+    "titolo": "Disposizioni in materia di tutela della qualità dell'aria in attuazione dell'articolo 1, comma 2, del decreto-legge n. 121/2023 e dell'articolo 15 comma 7 della l.r. n. 9/2026",
+    "breve": "",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2026/1594&ENTE=1",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-er-2026-2129",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 9 dicembre 2026, n. 2129",
+    "titolo": "Istituzione del \"Tavolo regionale di coordinamento per lo sviluppo delle fonti rinnovabili e delle infrastrutture di rete\"",
+    "breve": "Organismo di confronto tecnico previsto dall'art. 18 della L.R. 5/2026 sulle aree idonee",
+    "url": "https://servizissiir.regione.emilia-romagna.it/deliberegiunta/servlet/AdapterHTTP?action_name=ACTIONRICERCADELIBERE&operation=downloadTesto&codProtocollo=GPG/2026/2220&ENTE=1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-er-2026-792",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Emilia-Romagna 25 maggio 2026, n. 792",
+    "titolo": "Approvazione delle modifiche all'\"Atto di coordinamento tecnico regionale per la definizione dei requisiti minimi di prestazione energetica degli edifici\" di cui alla propria deliberazione n. 967/2015 e s.m.i.",
+    "breve": "Requisiti minimi regionali 2026 (allineamento al D.M. 28 ottobre 2025 e al D.Lgs. 5/2026)",
+    "url": "https://bur.regione.emilia-romagna.it/area-bollettini/n-145-del-05-06-2026-parte-seconda/bollettino_view/++widget++form.widgets.pdf_firmato/@@download",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-er-2003-19",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Emilia-Romagna 29 settembre 2003, n. 19",
+    "titolo": "Norme in materia di riduzione dell'inquinamento luminoso e di risparmio energetico",
+    "breve": "Inquinamento luminoso e illuminazione esterna",
+    "url": "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2003;19",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-er-2004-21",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Emilia-Romagna 11 ottobre 2004, n. 21",
+    "titolo": "Disciplina della prevenzione e riduzione integrate dell'inquinamento",
+    "breve": "AIA (IPPC)",
+    "url": "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2004;21",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-er-2004-26",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Emilia-Romagna 23 dicembre 2004, n. 26",
+    "titolo": "Disciplina della programmazione energetica territoriale ed altre disposizioni in materia di energia",
+    "breve": "Legge regionale sull'energia (requisiti di prestazione energetica, APE, impianti termici: artt. 25-25-quater)",
+    "url": "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2004;26",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-er-2022-5",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Emilia-Romagna 27 maggio 2022, n. 5",
+    "titolo": "Promozione e sostegno delle comunità energetiche rinnovabili e degli autoconsumatori di energia rinnovabile che agiscono collettivamente",
+    "breve": "Comunità energetiche rinnovabili (CER)",
+    "url": "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2022;5",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-er-2026-15",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Emilia-Romagna 27 ottobre 2026, n. 15",
+    "titolo": "Modifiche alla legge regionale 29 maggio 2026, n.5 \"individuazione delle aree idonee e disciplina dell'installazione degli impianti alimentati a fonti rinnovabili nel territorio regionale",
+    "breve": "Modifica la L.R. 5/2026 sulle aree idonee per le rinnovabili",
+    "url": "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;15",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-er-2026-5",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Emilia-Romagna 29 maggio 2026, n. 5",
+    "titolo": "Individuazione delle aree idonee e disciplina dell'installazione degli impianti alimentati a fonti rinnovabili nel territorio regionale",
+    "breve": "Aree idonee per gli impianti a fonti rinnovabili",
+    "url": "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:legge:2026;5",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-er-2017-1",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Emilia-Romagna 3 aprile 2017, n. 1",
+    "titolo": "Regolamento regionale di attuazione delle disposizioni in materia di esercizio, conduzione, controllo, manutenzione e ispezione degli impianti termici per la climatizzazione invernale ed estiva degli edifici e per la preparazione dell'acqua calda per usi igienici sanitari, a norma dell'articolo 25-quater della L.R. 23 dicembre 2004, n. 26",
+    "breve": "Impianti termici: esercizio, manutenzione, controlli, ispezioni, catasto CRITER",
+    "url": "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:regolamento:2017;1",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-er-2018-2",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Emilia-Romagna 30 luglio 2018, n. 2",
+    "titolo": "Approvazione della modifica del Regolamento regionale 3 aprile 2017, n. 1 di attuazione delle disposizioni di cui all'articolo 25-quater della L.R. 23 dicembre 2004, n. 26 in materia di esercizio, conduzione, controllo, manutenzione e ispezione degli impianti termici per la climatizzazione invernale ed estiva degli edifici e per la preparazione dell'acqua calda per usi igienici sanitari",
+    "breve": "Modifica del regolamento impianti termici (R.R. 1/2017)",
+    "url": "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:regolamento:2018;2",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-er-2022-2",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Emilia-Romagna 30 settembre 2022, n. 2",
+    "titolo": "Disposizioni transitorie del Regolamento regionale 3 aprile 2017, n. 1 (impianti termici)",
+    "breve": "Disciplina transitoria dei contributi per fasce di potenza (allegato D del R.R. 1/2017)",
+    "url": "https://demetra.regione.emilia-romagna.it/al/articolo?urn=er:assemblealegislativa:regolamento:2022;2",
+    "stato": "vigente"
+   }
+  ],
+  "friuli_venezia_giulia": [
+   {
+    "chiave": "dgr-fvg-2020-2018",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Friuli Venezia Giulia 30 dicembre 2020, n. 2018",
+    "titolo": "Disposizioni per l'esercizio, la conduzione, il controllo, la manutenzione e l'ispezione degli impianti termici per la climatizzazione invernale ed estiva degli edifici e per la preparazione dell'acqua calda sanitaria",
+    "breve": "Regole regionali sugli impianti termici dal 1 gennaio 2021",
+    "url": "https://www.regione.fvg.it/rafvg/export/sites/default/RAFVG/ambiente-territorio/energia/FOGLIA117/allegati/Allegato_1_alla_Delibera_2018-2020.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dpreg-fvg-2024-167",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.Reg. Friuli Venezia Giulia 17 dicembre 2024, n. 167",
+    "titolo": "Art. 5, comma 11, legge regionale 11 ottobre 2012, n. 19. Piano energetico regionale",
+    "breve": "Piano energetico regionale 2024",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/FRIULI_V_G_DPR_n0167__17_12_2024.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-fvg-2007-15",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Friuli Venezia Giulia 18 giugno 2007, n. 15",
+    "titolo": "Misure urgenti in tema di contenimento dell'inquinamento luminoso, per il risparmio energetico nelle illuminazioni per esterni e per la tutela dell'ambiente e dell'attività svolta dagli osservatori astronomici",
+    "breve": "Inquinamento luminoso",
+    "url": "https://lexview-int.regione.fvg.it/FontiNormative/xml/xmlLex.aspx?anno=2007&legge=15&fx=lex&lista=0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-fvg-2007-16",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Friuli Venezia Giulia 18 giugno 2007, n. 16",
+    "titolo": "Norme in materia di tutela dall'inquinamento atmosferico e dall'inquinamento acustico",
+    "breve": "Rumore e inquinamento atmosferico",
+    "url": "https://lexview-int.regione.fvg.it/FontiNormative/xml/xmlLex.aspx?anno=2007&legge=16&fx=lex&lista=0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-fvg-2012-19",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Friuli Venezia Giulia 11 ottobre 2012, n. 19",
+    "titolo": "Norme in materia di energia e distribuzione dei carburanti",
+    "breve": "Legge regionale sull'energia: competenze, autorizzazioni, impianti termici",
+    "url": "https://lexview-int.regione.fvg.it/FontiNormative/xml/xmllex.aspx?anno=2012&legge=19",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-fvg-2018-3",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Friuli Venezia Giulia 6 febbraio 2018, n. 3",
+    "titolo": "Norme urgenti in materia di ambiente, di energia, di infrastrutture e di contabilità",
+    "breve": "Norme urgenti su ambiente ed energia, con regole sul deposito degli APE dal 1° marzo 2018",
+    "url": "https://lexview-int.regione.fvg.it/fontinormative/xml/scarico.aspx?ANN=2018&LEX=0003&id=&tip=0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-fvg-2025-2",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Friuli Venezia Giulia 4 marzo 2025, n. 2",
+    "titolo": "Norme per l'installazione di impianti a fonti rinnovabili sul territorio regionale",
+    "breve": "Aree idonee e regole per installare impianti FER",
+    "url": "https://lexview-int.regione.fvg.it/FontiNormative/xml/xmllex.aspx?anno=2025&legge=2",
+    "stato": "vigente"
+   }
+  ],
+  "lazio": [
+   {
+    "chiave": "dcr-laz-2001-45",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Lazio 14 febbraio 2001, n. 45",
+    "titolo": "Approvazione del piano energetico regionale",
+    "breve": "Piano energetico regionale 2001",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LAZIO_DCR_n45__14_02_2001_PER.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dcr-laz-2022-8",
+    "tipo": "piano_regionale",
+    "estremi": "Delib. Consiglio regionale Lazio 5 ottobre 2022, n. 8",
+    "titolo": "Aggiornamento del Piano di risanamento della qualità dell'aria (PRQA)",
+    "breve": "Piano aria e norme tecniche",
+    "url": "https://www.regione.lazio.it/cittadini/tutela-ambientale-difesa-suolo/qualita-ambiente/aria",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dcr-laz-2025-6",
+    "tipo": "piano_regionale",
+    "estremi": "Delib. Consiglio regionale Lazio 23 luglio 2025, n. 6",
+    "titolo": "Deliberazione Consiglio Regionale n. 6 del 27/03/2025 - Aggiornamento del piano di risanamento della qualità dell’aria ai sensi dell’articolo 18 del Decreto Legislativo 3 aprile 2006, n. 152 (norme in materia ambientale). Modifica delle schede delle azioni allegate alla relazione di piano e degli articoli 17, 21, 24 e 25 delle norme tecniche di attuazione di cui alla Deliberazione del Consiglio Re",
+    "breve": "Modifica del piano di risanamento della qualità dell'aria",
+    "url": "https://www.regione.lazio.it/sites/default/files/documentazione/2025/AMB-DCR-6-23-07-2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-laz-2021-g09082",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Lazio 8 luglio 2021, n. G09082",
+    "titolo": "Attuazione della DGR n.824 del 6 dicembre 2017 Avvio del sistema informativo per la gestione degli APE degli edifici nella Regione Lazio e istituzione dell'elenco regionale dei soggetti abilitati al rilascio dell'attestazione di prestazione energetica",
+    "breve": "Avvio del sistema APE Lazio ed elenco dei certificatori",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LAZIO_DD_nG09082__08_07_2021.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dd-laz-2023-g10491",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Lazio 31 luglio 2023, n. G10491",
+    "titolo": "Aggiornamento della \"Guida per la fruizione del Sistema Informativo della Regione Lazio per la gestione degli Attestati di Prestazione Energetica degli edifici \"APE Lazio\", ai sensi del comma 10",
+    "breve": "Aggiorna la guida all'uso del sistema informativo APE Lazio",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LAZIO_DD_nG10491__31_07_2023.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-laz-2023-171",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lazio 12 maggio 2023, n. 171",
+    "titolo": "Indirizzi e criteri transitori per lo sviluppo delle fonti energetiche rinnovabili concernenti il rilascio del provvedimento autorizzatorio unico ai sensi dell’articolo 27-bis del decreto legislativo 3 aprile 2006, n. 152 (Norme in materia ambientale)",
+    "breve": "Criteri transitori per autorizzare impianti FER con PAUR",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LAZIO_DGR_n171__12_05_2023.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-laz-2024-1021",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lazio 28 novembre 2024, n. 1021",
+    "titolo": "Proroga della validità degli indirizzi e dei criteri transitori di cui alla Deliberazione di Giunta Regionale n. 171 del 12/05/2023, da applicare per l'avvio dei procedimenti di rilascio del provvedimento autorizzatorio unico",
+    "breve": "Proroga i criteri transitori per i procedimenti unici FER (D.G.R. 171/2023)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LAZIO_DGR_n1021__28_11_2024.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-laz-2024-744",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lazio 3 ottobre 2024, n. 744",
+    "titolo": "Attuazione del Piano Nazionale Integrato Energia e Clima 2030 (PNIEC). Art. 3.1.1 della legge regionale n. 16/2011 e successive modifiche - Modifiche alla deliberazione della Giunta regionale 16 novembre 2021, n. 782",
+    "breve": "Modifica gli indirizzi regionali PNIEC sulle aree per impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LAZIO_DGR_n744__03_10_2024.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-laz-2000-23",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Lazio 13 aprile 2000, n. 23",
+    "titolo": "Norme per la riduzione e per la prevenzione dell'inquinamento luminoso",
+    "breve": "Inquinamento luminoso",
+    "url": "https://www.consiglio.regione.lazio.it/?vw=leggiregionalidettaglio&sv=vigente&id=8508",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-laz-2008-6",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Lazio 27 maggio 2008, n. 6",
+    "titolo": "Disposizioni regionali in materia di architettura sostenibile e di bioedilizia",
+    "breve": "Protocollo regionale e certificazione della bioedilizia",
+    "url": "https://www.consiglio.regione.lazio.it/consiglio-regionale/?vw=leggiregionalidettaglio&id=9110&sv=vigente",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-laz-2011-16",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Lazio 16 dicembre 2011, n. 16",
+    "titolo": "Norme in materia ambientale e di fonti rinnovabili",
+    "breve": "Norme ambientali e fonti rinnovabili; competenze",
+    "url": "https://www.consiglio.regione.lazio.it/?vw=leggiregionalidettaglio&sv=vigente&id=9203",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-laz-2005-8",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Lazio 18 aprile 2005, n. 8",
+    "titolo": "Regolamento regionale per la riduzione e prevenzione dell'inquinamento luminoso.",
+    "breve": "Requisiti tecnici degli impianti di illuminazione esterna",
+    "url": "https://www.regione.lazio.it/regolamenti-regionali-testo-coordinato/regolamento-regionale-18-aprile-2005-n-8/14052021",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-laz-2020-30",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Lazio 23 dicembre 2020, n. 30",
+    "titolo": "Regolamento regionale 23 Dicembre 2020 n. 30 - Regolamento di attuazione in materia di conduzione, manutenzione, controllo e ispezione degli impianti termici",
+    "breve": "Conduzione, controllo e ispezione degli impianti termici",
+    "url": "https://www.regione.lazio.it/regolamenti-regionali-testo-coordinato/regolamento-regionale-23-dicembre-2020-n-30/14052021",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-laz-2021-19",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Lazio 18 ottobre 2021, n. 19",
+    "titolo": "Disposizioni in materia di impianti alimentati a fonti rinnovabili alimentati a biomasse forestali, in attuazione dell'art. 3 biscomma 2 LR 16 dicembre 2011 n.16 e s.m.i.",
+    "breve": "Impianti a fonti rinnovabili alimentati a biomasse forestali",
+    "url": "https://www.regione.lazio.it/regolamenti-regionali-testo-coordinato/regolamento-regionale-18-ottobre-2021-n-19/20102021",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-laz-2025-16",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Lazio 28 luglio 2025, n. 16",
+    "titolo": "Regolamento in materia di attestati di prestazione energetica degli edifici. Abrogazione del regolamento regionale 4 novembre 2021, n. 20",
+    "breve": "APE Lazio: rilascio, controlli, elenco dei certificatori e oneri",
+    "url": "https://www.regione.lazio.it/regolamenti-regionali-testo-coordinato/regolamento-regionale-28-luglio-2025-n-16/30072025",
+    "stato": "vigente"
+   }
+  ],
+  "liguria": [
+   {
+    "chiave": "dcr-lig-2026-7",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Liguria 21 aprile 2026, n. 7",
+    "titolo": "Piano energetico ambientale regionale 2030.",
+    "breve": "Piano energetico ambientale regionale 2030",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LIGURIA_DCR_n7__21_04_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-lig-2025-6422",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Liguria 5 settembre 2025, n. 6422",
+    "titolo": "Linee guida per la certificazione energetica nella Regione Liguria, ai sensi dell’art. 2 c. 1 lettera c) della L.r. 22/2007.",
+    "breve": "Linee guida regionali per la certificazione energetica, validità dell'APE",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LIGURIA_DD_n6422__05_09_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-lig-2025-993",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Liguria 11 febbraio 2025, n. 993",
+    "titolo": "Digitalizzazione del libretto di impianto termico. Integrazioni al modello di cui al DM 10 febbraio 2014. Determinazione dei criteri di interoperabilità CAITEL-SIAPEL e entrata in vigore",
+    "breve": "Libretto di impianto digitale e scambio dati CAITEL-SIAPE",
+    "url": "https://documentiwp.regione.liguria.it/Caitel/Norma/REG_AM_993_2025_SIGNED.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-lig-2026-8200",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Liguria 20 novembre 2026, n. 8200",
+    "titolo": "Quarta e ultima posticipazione straordinaria dei termini di cui all’art. 18 del r.r. 1/2018 in ragione del passaggio del Catasto degli impianti termici della Liguria (CAITEL) in ambiente Progressive Web App del Decreto 993/2025",
+    "breve": "Quarto rinvio dei termini per il passaggio al nuovo catasto CAITEL",
+    "url": "https://documentiwp.regione.liguria.it/Caitel/Norma/REG_AM_8200_2026_SIGNED.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lig-2020-808",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Liguria 5 agosto 2020, n. 808",
+    "titolo": "D.Lgs. 152/06 Art. 272 commi 2 e 3. Rinnovo delle autorizzazioni di carattere generale per le emissioni in atmosfera",
+    "breve": "",
+    "url": "https://decretidigitali.regione.liguria.it/ArchivioFile/AMM2020808/REG_AMM_A_808_2020.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-lig-2020-810",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Liguria 5 agosto 2020, n. 810",
+    "titolo": "D.Lgs. n. 152/2006 art. 272bis, L.r. n. 12/2017 art. 17. Linee guida per la definizione del piano di gestione degli odori",
+    "breve": "",
+    "url": "https://decretidigitali.regione.liguria.it/ArchivioFile/AMM2020810/REG_AMM_A_810_2020.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-lig-2022-1379",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Liguria 28 dicembre 2022, n. 1379",
+    "titolo": "L.r. 22/2007 art. 30 bis. R.r. 1/2018 art. 19 c. 2. Rideterminazione dei contributi per la trasmissione al CAITEL dei rapporti di efficienza energetica",
+    "breve": "Contributi per fascia di potenza",
+    "url": "https://documentiwp.regione.liguria.it/Caitel/Norma/signed_REG_AMM_A_1379_2022.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lig-2023-1341",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Liguria 22 dicembre 2023, n. 1341",
+    "titolo": "Approvazione dei nuovi allegati D, E, F e G al regolamento regionale 21 febbraio 2018 n. 1 Regolamento di attuazione dell’art. 29 della L.r. 29/05/2007, n. 22 (Norme in materia di energia).",
+    "breve": "Nuovi allegati D-G al regolamento 1/2018 su APE e impianti termici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LIGURIA_DGR_n1341__22_12_2023.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lig-2026-137",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Liguria 23 aprile 2026, n. 137",
+    "titolo": "Approvazione dello schema di piano regionale di individuazione delle aree di accelerazione per gli impianti a fonte di energia rinnovabile di cui all’art. 12 del D.Lgs. 190/2024 e del relativo rapporto preliminare ambientale",
+    "breve": "Schema di piano delle aree di accelerazione per impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LIGURIA_DGR_n137__23_04_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-lig-2007-22",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Liguria 29 maggio 2007, n. 22",
+    "titolo": "Norme in materia di energia",
+    "breve": "Energia e illuminazione esterna",
+    "url": "https://lrv.regione.liguria.it/liguriass_prod/articolo?urndoc=urn:nir:regione.liguria:legge:2007-05-29;22&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-lig-2017-12",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Liguria 6 giugno 2017, n. 12",
+    "titolo": "Norme in materia di qualità dell'aria e di autorizzazioni ambientali",
+    "breve": "Aria e autorizzazioni ambientali",
+    "url": "https://lrv.regione.liguria.it/liguriass_prod/articolo?urndoc=urn:nir:regione.liguria:legge:2017-06-06;12&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-lig-2020-13",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Liguria 6 luglio 2020, n. 13",
+    "titolo": "Promozione dell'istituzione delle comunità energetiche rinnovabili e delle configurazioni di autoconsumo collettivo",
+    "breve": "Comunità energetiche e autoconsumo collettivo",
+    "url": "https://lrv.regione.liguria.it/liguriass_prod/articolo?urndoc=urn:nir:regione.liguria:legge:2020-07-06;13&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-lig-2026-12",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Liguria 5 ottobre 2026, n. 12",
+    "titolo": "Disciplina per l'individuazione delle superfici e delle aree idonee all'installazione di impianti di produzione di energia a fonte rinnovabile in attuazione dell'articolo 11 bis del decreto legislativo 25 novembre 2024, n. 190",
+    "breve": "Aree idonee per gli impianti FER",
+    "url": "https://lrv.regione.liguria.it/liguriass_prod/articolo?urndoc=urn:nir:regione.liguria:legge:2026-10-05;12&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-lig-2009-5",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Liguria 15 settembre 2009, n. 5",
+    "titolo": "Regolamento per il contenimento dell'inquinamento luminoso ed il risparmio energetico ai sensi dell'articolo 2, comma 1, lett. b) della legge regionale 29 maggio 2007, n. 22",
+    "breve": "Requisiti dell'illuminazione esterna contro l'inquinamento luminoso",
+    "url": "https://lrv.regione.liguria.it/liguriass_prod/articolo?urndoc=urn:nir:regione.liguria:regolamento.consiglio:2009-09-15;5&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-lig-2018-1",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Liguria 21 febbraio 2018, n. 1",
+    "titolo": "Regolamento di attuazione dell'articolo 29 della legge regionale 29 maggio 2007 n. 22 (Norme in materia di energia)",
+    "breve": "Certificazione energetica, impianti termici e catasto CAITEL",
+    "url": "https://lrv.regione.liguria.it/liguriass_prod/articolo?urndoc=urn:nir:regione.liguria:regolamento.consiglio:2018-02-21;1&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   }
+  ],
+  "lombardia": [
+   {
+    "chiave": "dd-lom-2017-3490",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Lombardia 29 marzo 2017, n. 3490",
+    "titolo": "Approvazione dei criteri per l’accertamento delle infrazioni e l’irrogazione delle sanzioni di cui all’art. 27 della legge regionale n. 24/2006 e s.m.i. conseguenti alla trasgressione delle disposizioni relative agli attestati di prestazione energetica degli edifici», in attuazione della dgr 5900 del 28 novembre 2016",
+    "breve": "Criteri per accertare e sanzionare le violazioni in materia di efficienza energetica",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DD_n3490__29_03_2017.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-lom-2026-6437",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Lombardia 15 maggio 2026, n. 6437",
+    "titolo": "Aggiornamento delle disposizioni per l’efficienza energetica degli edifici approvate con decreto n. 18546 del 18 dicembre 2019",
+    "breve": "Requisiti energetici degli edifici e APE, allineati al D.M. 28 ottobre 2025",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DD_n6437__15_05_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "ddg-lom-2022-11237",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto dirigenziale Lombardia 28 luglio 2022, n. 11237",
+    "titolo": "Disposizioni operative per l'esercizio, la manutenzione, il controllo e l'ispezione degli impianti termici civili, in attuazione della DGR 3502 del 5.8.2020 e della DGR 5360 dell'11.10.2021",
+    "breve": "Regole operative e modulistica CURIT",
+    "url": "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/10-energia/01-impianti-termici-edilizia-sostenibile-e-certificazione-energetica/red-impianti-termici--le-disposizioni-per-gli-operatori/allegati/Decreto%20N.%2011237%20del%2028.07.2022.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2012-3018",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 15 febbraio 2012, n. 3018",
+    "titolo": "Dgr n. 3018 del 15 febbraio 2012 \"Determinazioni generali in merito alla caratterizzazione delle emissioni gassose in atmosfera derivanti da attività a forte impatto odorigeno\"",
+    "breve": "Emissioni odorigene",
+    "url": "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/03-autorizzazione-ambientali/03-autorizzazione-alle-emissioni-in-atmosfera-da-attivita-produttive/red-caratterizzazione-delle-emissioni-odorigene--la-linea-guida-regionale/allegato/DGR+3018_2012.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2015-3868",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 17 luglio 2015, n. X/3868",
+    "titolo": "Disposizioni in merito alla disciplina per l’efficienza energetica degli edifici ed al relativo attestato di prestazione energetica a seguito dell’approvazione dei decreti ministeriali per l’attuazione del d.lgs. 192/2005, come modificato con l. 90/2013",
+    "breve": "Disciplina base dell'efficienza energetica degli edifici e dell'APE",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DGR_nX3868__17_07_2015.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2016-5900",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 28 novembre 2016, n. X/5900",
+    "titolo": "Approvazione del piano dei controlli sugli attestati di prestazione energetica degli edifici, previsto dall’art. 11, della l.r. 24/2014",
+    "breve": "Piano dei controlli sugli APE",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DGR_nX5900__28_11_2016.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2018-449",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 2 agosto 2018, n. 449",
+    "titolo": "dgr n. 449 del 2 agosto 2018 \"Approvazione dell'aggiornamento del Piano Regionale degli Interventi per la qualità dell'Aria (PRIA)\"",
+    "breve": "Piano regionale per la qualità dell'aria (PRIA 2018)",
+    "url": "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/20-qualita-dell-aria/red-piano-regionale-interventi-qualita-aria-pria/acc-aggiornamento-del-pria-2018/allegati/4_dGR+449+del+2+agosto+2018.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2018-982",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 11 dicembre 2018, n. 982",
+    "titolo": "Disciplina delle attività cosiddette \"in deroga\" con emissioni scarsamente rilevanti (art. 272 D.Lgs. 152/2006)",
+    "breve": "Attività con emissioni scarsamente rilevanti (art. 272 TUA)",
+    "url": "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/03-autorizzazione-ambientali/03-autorizzazione-alle-emissioni-in-atmosfera-da-attivita-produttive/red-emissioni-scarsamente-rilevanti/allegati/D.G.R.%20n.%20982%20del%2011%20dicembre%202018.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2018-983",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 11 dicembre 2018, n. 983",
+    "titolo": "dgr n. 983 del 11 dicembre 2018 - Attività in deroga",
+    "breve": "Autorizzazione generale per attività in deroga",
+    "url": "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/03-autorizzazione-ambientali/03-autorizzazione-alle-emissioni-in-atmosfera-da-attivita-produttive/red-autorizzazioni-generali-attività-in-deroga/allegati/D.g.r.+n.+983_2018_Attività+in+deroga.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2020-3502",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 5 agosto 2020, n. XI/3502",
+    "titolo": "Disposizioni per l'installazione, l'esercizio, il controllo, la manutenzione e l'ispezione degli impianti termici civili - Aggiornamento 2020",
+    "breve": "Delibera di riferimento per gli impianti a combustibili fossili (CURIT)",
+    "url": "https://www.curit.it/documents/22402/34357/DGR+XI-3502+del+5+agosto+2020.pdf/32feb25d-8ec1-4b0c-9288-2cd12348a468",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2021-4803",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 31 maggio 2021, n. 4803",
+    "titolo": "Approvazione delle nuove linee guida regionali per l’autorizzazione degli impianti di produzione di energia elettrica da fonti energetiche rinnovabili (fer) a seguito degli aggiornamenti della normativa nazionale in materia",
+    "breve": "Linee guida regionali per autorizzare gli impianti elettrici da FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DGR_n4803_31_05_2021.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-lom-2021-5360",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 11 ottobre 2021, n. 5360",
+    "titolo": "dgr n. 5360 del 11 ottobre 2021 \"Nuove disposizioni per l’installazione, l’esercizio, la manutenzione, il controllo e l’ispezione degli impianti termici alimentati da biomassa legnosa – aggiornamento della dgr 3965 del 31 luglio 2015\"",
+    "breve": "Installazione, controllo e ispezione degli impianti a biomassa legnosa",
+    "url": "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/20-qualita-dell-aria/red-misure-permanenti-per-migliorare-qualita-aria/acc-misure-permanenti-generatori-di-calore-a-biomassa-legnosa/allegati/4_dgr+4360+del+11+10+2021+con+allegati.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2022-7553",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 15 dicembre 2022, n. XI/7553",
+    "titolo": "Approvazione del Programma Regionale Energia Ambiente e Clima (PREAC) e dei relativi documenti previsti dalla valutazione ambientale strategica",
+    "breve": "Programma regionale energia, ambiente e clima, che sostituisce il PEAR",
+    "url": "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/10-energia/red-programma-regionale-energia-ambiente-e-clima-preac/allegati/dgr+7553+del+15+12+2022+approvazione+piano.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2023-816",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 31 luglio 2023, n. XII/816",
+    "titolo": "Modifica delle disposizioni relative alla disciplina degli impianti termici, approvate con d.g.r. 3502/2020 e con d.g.r. 5360/2021",
+    "breve": "Aggiorna le D.G.R. 3502/2020 e 5360/2021 sugli impianti termici",
+    "url": "https://www.curit.it/documents/22402/34357/DELIBERA+n%C2%B0+XII_816+del+31+luglio+2023/47cd726e-4f54-416c-8ab3-064e81fcaf4d",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2024-2783",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 15 luglio 2024, n. 2783",
+    "titolo": "Approvazione di indirizzi in merito all’installazione di impianti agrivoltaici nelle aree agricole - (di concerto con l’assessore beduschi)",
+    "breve": "Indirizzi per gli impianti agrivoltaici in area agricola",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DGR_n2783__15_07_2024.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2024-3139",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 30 settembre 2024, n. XII/3139",
+    "titolo": "Indirizzi regionali in merito alla classificazione degli interventi di modifica connessi alla realizzazione di impianti per la produzione di biometano collocati all’interno di attività zootecniche soggette ad AIA",
+    "breve": "Come classificare le modifiche degli impianti FER esistenti",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DGR_nXII3139__30_09_2024.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2024-3649",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 16 dicembre 2024, n. 3649",
+    "titolo": "dgr n. 3649 del 16 dicembre 2024 \"Nuovi requisiti emissivi ed impiantistici per l'installazione e l'esercizio degli impianti termici civili alimentati a biomassa con potenza termica al focolare superiore a 35kW\"",
+    "breve": "Impianti civili a biomassa sopra 35 kW",
+    "url": "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/20-qualita-dell-aria/red-misure-permanenti-per-migliorare-qualita-aria/acc-misure-permanenti-generatori-di-calore-a-biomassa-legnosa/allegati/2_dgr_3649_16_12_2024_con+allegato.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2025-4720",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 14 luglio 2025, n. 4720",
+    "titolo": "dgr n. 4720 del 14 luglio 2025 \"Nuovi requisiti emissivi ed impiantistici per l'installazione e l'esercizio degli impianti termici civili, costituiti da caldaie e alimentate a biomassa, con potenza termica al focolare inferiore o uguale a 35kW\"",
+    "breve": "Caldaie a biomassa: requisiti di emissione e di impianto",
+    "url": "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/20-qualita-dell-aria/red-misure-permanenti-per-migliorare-qualita-aria/acc-misure-permanenti-generatori-di-calore-a-biomassa-legnosa/allegati/2_dgr+4720+del+14-7-2025+allegato.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2026-6153",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 11 maggio 2026, n. XII/6153",
+    "titolo": "Modalità attuative per l’incremento dei valori riferiti agli obblighi di installazione di impianti a fonti rinnovabili in attuazione dell’art. 7 della l.r. legge regionale 18 luglio 2025, n. 11 legge per il clima: norme per la mitigazione e l’adattamento",
+    "breve": "Aumento degli obblighi di rinnovabili negli edifici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DGR_nXII6153__11_05_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2026-6914",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 12 ottobre 2026, n. XII/6914",
+    "titolo": "Rettifica dell’allegato 2 alla d.g.r. n. xii/6874 \"approvazione della mappatura delle aree idonee di cui alla l.r. 10/2026 in formato digitale e della relazione recante le superfici relative ad ogni tipologia di area idonea e i potenziali installabili",
+    "breve": "Rettifica la mappa digitale delle aree idonee approvata con D.G.R. XII/6874",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DGR_nXII6914__12_10_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2026-7194",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 23 novembre 2026, n. XII/7194",
+    "titolo": "Approvazione delle «Linee guida per l’inserimento paesaggistico degli impianti fotovoltaici a terra e agrivoltaici» in aggiornamento dei piani di sistema del piano paesaggistico regionale",
+    "breve": "Linee guida paesaggistiche per fotovoltaico a terra e agrivoltaico",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DGR_nXII7194__23_11_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-lom-2026-7201",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Lombardia 30 novembre 2026, n. XII/7201",
+    "titolo": "Approvazione della proposta di regolamento regionale di definizione delle norme tecniche per l’applicazione della legge regionale 5 ottobre 2015, n. 31 recante “misure di efficientamento dei sistemi di illuminazione esterna",
+    "breve": "Proposta di regolamento tecnico per attuare la L.R. 31/2015 sull'illuminazione esterna",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_DGR_nXII7201__30_11_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-lom-2006-24",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Lombardia 11 dicembre 2006, n. 24",
+    "titolo": "Norme per la prevenzione e la riduzione delle emissioni in atmosfera a tutela della salute e dell'ambiente",
+    "breve": "Emissioni in atmosfera, impianti termici e qualità dell'aria",
+    "url": "https://www.curit.it/documents/22402/34357/l.r.+24_2006+aggiornata+maggio+2022.pdf/7396d774-707d-462f-b383-5025a12ed4d5",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-lom-2015-31",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Lombardia 5 ottobre 2015, n. 31",
+    "titolo": "Misure di efficientamento dei sistemi di illuminazione esterna con finalità di risparmio energetico e di riduzione dell’inquinamento luminoso",
+    "breve": "Efficienza dell'illuminazione esterna e riduzione dell'inquinamento luminoso",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_LR_n31__05_10_2015.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-lom-2022-2",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Lombardia 23 febbraio 2022, n. 2",
+    "titolo": "Promozione e sviluppo di un sistema di comunità energetiche rinnovabili (CER) in Lombardia - Verso l'autonomia energetica",
+    "breve": "Sistema regionale delle comunità energetiche",
+    "url": "https://normelombardia.consiglio.regione.lombardia.it/NormeLombardia/Accessibile/main.aspx?view=showdoc&iddoc=lr002022022300002",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "lr-lom-2026-10",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Lombardia 21 maggio 2026, n. 10",
+    "titolo": "Determinazione delle aree idonee alla realizzazione di impianti da fonti rinnovabili ai sensi del d.lgs. 190/2024. Modifiche alla l.r. 26/2003",
+    "breve": "Aree idonee per impianti FER; modifica la L.R. 26/2003",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/LOMBARDIA_LR_n10__21_05_2026.pdf",
+    "stato": "vigente"
+   }
+  ],
+  "marche": [
+   {
+    "chiave": "dcr-mar-2010-13",
+    "tipo": "delibera_assemblea_legislativa",
+    "estremi": "D.C.R. Marche 30 settembre 2010, n. 13",
+    "titolo": "Individuazione delle aree non idonee di cui alle linee guida previste dall’articolo 12 del decreto legislativo 29 dicembre 2003, n. 387 per l’installazione di impianti fotovoltaici a terra e indirizzi generali tecnico amministrativi. legge regionale 4 agosto 2010, n. 12",
+    "breve": "Aree non idonee per il fotovoltaico a terra",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_DCR_n13__30_09_2010._FV.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dcr-mar-2016-42",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Marche 20 dicembre 2016, n. 42",
+    "titolo": "Piano Energetico Ambientale Regionale (PEAR 2020). Decreto Legislativo 3 Marzo 2011, n.28. Decreto del Ministero dello Sviluppo Economico 15 Marzo 2012",
+    "breve": "Piano energetico ambientale regionale 2020",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_DCR_n42__20_12_2016%20I.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-mar-2015-61",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Marche 4 giugno 2015, n. 61",
+    "titolo": "Legge Regionale 20 aprile 2015, n. 19 - Norme in materia di esercizio e controllo degli impianti termici degli edifici – Approvazione modelli",
+    "breve": "Modelli per controlli e ispezioni degli impianti termici (L.R. 19/2015)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_DD_n61__04_06_2015.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mar-2013-382",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Marche 19 marzo 2013, n. 382",
+    "titolo": "D.Lgs. n. 192/05 e DM 26/06/2009 \"Linee guida nazionali per la certificazione energetica degli edifici\": disposizioni di attuazione in materia di certificazione energetica degli edifici nella Regione Marche e istituzione del Registro Regionale degli Attestati di Certificazione Energetica",
+    "breve": "Prime disposizioni regionali sulla certificazione energetica",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_DGR_n382__19_03_2013.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-mar-2014-870",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Marche 21 luglio 2014, n. 870",
+    "titolo": "D.P.R. 16/04/2013 n.75 - Criteri e procedure per la formazione dei tecnici abilitati in materia di certificazione energetica degli edifici a livello regionale",
+    "breve": "Formazione dei tecnici abilitati alla certificazione energetica",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_DGR_n870__21_07_2014.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mar-2024-1706",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Marche 11 novembre 2024, n. 1706",
+    "titolo": "Approvazione modalità per la trasmissione al catasto unico regionale degli impianti termici dei dati di cui all’art. 12, comma 7 della l.r. 19/2015 “Norme in materia di esercizio e controllo degli impianti termici degli edifici",
+    "breve": "Trasmissione dei dati al catasto unico degli impianti termici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_DGR_n1706__11_11_2024.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mar-2025-1148",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Marche 21 luglio 2025, n. 1148",
+    "titolo": "L. 10/1991, D.Lgs. 199/2021, D.M. 21.06.2024. Adozione della proposta di “Piano Regionale Energia e Clima (PREC2030) e del Relativo Rapporto Ambientale ai fini della Valutazione Ambientale Strategica e della Valutazione di Incidenza",
+    "breve": "Adozione della proposta di piano regionale energia e clima 2030",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_DGR_n1148__21_07_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mar-2025-344",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Marche 17 marzo 2025, n. 344",
+    "titolo": "D. lgs. n. 190/2024; DGR 255/2011. Adeguamento alla disciplina prevista dal decreto legislativo del 25 novembre 2024, n. 190, “Disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili, in attuazione dell'articolo 26",
+    "breve": "Primo adeguamento regionale al D.Lgs. 190/2024 sulle FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_DGR_n344__17_03_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mar-2026-180",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Marche 24 febbraio 2026, n. 180",
+    "titolo": "D. Lgs 25 novembre 2024, n. 190 “Disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili, in attuazione dell'articolo 26, commi 4 e 5, lettera b) e d)",
+    "breve": "Adegua procedure e modelli regionali al D.Lgs. 190/2024 sulle FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MARCHE_DGR_n180__24_02_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mar-1999-12",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Marche 25 maggio 1999, n. 12",
+    "titolo": "Conferimento alle Province delle funzioni amministrative in materia di inquinamento atmosferico",
+    "breve": "Funzioni delle Province sulle emissioni in atmosfera",
+    "url": "https://www.consiglio.marche.it/banche_dati_e_documentazione/leggi/dettaglio.php?arc=vig&idl=1278",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mar-2002-10",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Marche 24 luglio 2002, n. 10",
+    "titolo": "Misure urgenti in materia di risparmio energetico e contenimento dell'inquinamento luminoso",
+    "breve": "Inquinamento luminoso e risparmio energetico",
+    "url": "https://www.consiglio.marche.it/banche_dati_e_documentazione/leggi/dettaglio.php?arc=vig&idl=1367",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mar-2008-14",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Marche 17 giugno 2008, n. 14",
+    "titolo": "Norme per l'edilizia sostenibile",
+    "breve": "Certificazione di sostenibilità basata sul Protocollo ITACA Marche",
+    "url": "https://www.consiglio.marche.it/banche_dati_e_documentazione/leggi/dettaglio.php?arc=vig&idl=1567",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mar-2015-19",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Marche 20 aprile 2015, n. 19",
+    "titolo": "Norme in materia di esercizio e controllo degli impianti termici degli edifici",
+    "breve": "Impianti termici: esercizio, controlli, ispezioni e catasto",
+    "url": "https://www.consiglio.marche.it/banche_dati_e_documentazione/leggi/dettaglio.php?arc=vig&idl=1890",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mar-2021-10",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Marche 11 giugno 2021, n. 10",
+    "titolo": "Interventi regionali di promozione e sostegno dell'istituzione dei gruppi di autoconsumo collettivo da fonti rinnovabili e delle comunità energetiche rinnovabili",
+    "breve": "Comunità energetiche e autoconsumo collettivo",
+    "url": "https://www.consiglio.marche.it/banche_dati_e_documentazione/leggi/dettaglio.php?arc=vig&idl=2206",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mar-2021-36",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Marche 14 dicembre 2021, n. 36",
+    "titolo": "Modifiche alla legge regionale 20 aprile 2015, n. 19 (Norme in materia di esercizio e controllo degli impianti termici degli edifici)",
+    "breve": "Aggiorna la legge sugli impianti termici",
+    "url": "https://www.consiglio.marche.it/banche_dati_e_documentazione/leggi/dettaglio.php?arc=vig&idl=2232",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mar-2024-11",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Marche 22 maggio 2024, n. 11",
+    "titolo": "Modifiche della legge regionale 21 marzo 2024, n. 4",
+    "breve": "Modifica le regole transitorie sul fotovoltaico",
+    "url": "https://www.consiglio.marche.it/banche_dati_e_documentazione/leggi/dettaglio.php?arc=vig&idl=2316",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mar-2024-4",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Marche 21 marzo 2024, n. 4",
+    "titolo": "Norme transitorie in materia di realizzazione di impianti fotovoltaici",
+    "breve": "Regole transitorie per il fotovoltaico a terra",
+    "url": "https://www.consiglio.marche.it/banche_dati_e_documentazione/leggi/dettaglio.php?arc=vig&idl=2309",
+    "stato": "vigente"
+   }
+  ],
+  "molise": [
+   {
+    "chiave": "dcr-mol-2017-953",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Molise 11 luglio 2017, n. 133",
+    "titolo": "Piano Energetico Ambientale Regionale della Regione Molise. Approvazione",
+    "breve": "Piano energetico ambientale regionale",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MOLISE_DCR_n953__11_07_2017.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-mol-2021-4574",
+    "tipo": "determinazione_regionale",
+    "estremi": "D.D. Molise 30 luglio 2021, n. 4574",
+    "titolo": "Servizio di controllo, verifica ed ispezione degli impianti per la climatizzazione invernale ed estiva degli edifici, affidato in concessione (modulistica)",
+    "breve": "Modulistica del servizio di ispezione",
+    "url": "https://www.regione.molise.it/flex/cm/pages/ServeAttachment.php/L/IT/D/4%252F2%252F0%252FD.456bf4705026a5ad0add/P/BLOB%3AID%3D15609/E/pdf?mode=download",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-mol-2026-5068",
+    "tipo": "determinazione_regionale",
+    "estremi": "D.D. Molise 26 agosto 2026, n. 5063",
+    "titolo": "Approvazione modello unico di cui all'allegato B del decreto 11 dicembre 2025 del MASE, per la richiesta dell'autorizzazione unica prevista dall'art. 9 del D.Lgs. n. 190/2024",
+    "breve": "Modello unico per l'autorizzazione unica degli impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MOLISE_DD_n5068__26_08_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mol-2011-621",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Molise 4 agosto 2011, n. 621",
+    "titolo": "Linee guida per lo svolgimento del procedimento unico di cui all’art. 12 del D. Lgs. n. 387/2003 per l’autorizzazione alla costruzione ed all’esercizio di impianti di produzione di energia elettrica da fonti rinnovabili sul territorio della Regione Molise”.",
+    "breve": "Linee guida regionali per l'autorizzazione unica degli impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MOLISE_DGR_n621__04_08_2011.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mol-2017-74",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Molise 13 marzo 2017, n. 74",
+    "titolo": "Linee Guida in materia di esercizio, conduzione, controllo, manutenzione e ispezione degli impianti termici per la climatizzazione invernale ed estiva degli edifici",
+    "breve": "Linee guida su esercizio, controlli e ispezioni degli impianti termici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MOLISE_DGR_n74__13_03_2017.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mol-2020-374",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Molise 13 ottobre 2020, n. 374",
+    "titolo": "Legge regionale 4 maggio 2015, n.8 art.35: istituzione del catasto degli attestati di prestazione energetica. Approvazione provvedimenti attuativi",
+    "breve": "Istituzione del catasto regionale degli APE",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MOLISE_DGR_n374__13_10_2020.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mol-2022-154",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Molise 24 maggio 2022, n. 154",
+    "titolo": "Disciplina per l'individuazione delle modalità di attuazione delle azioni previste dal P.R.I.A.Mo. per il comparto attività produttive",
+    "breve": "Regole del piano aria per le attività produttive",
+    "url": "https://www.regione.molise.it/flex/cm/pages/ServeAttachment.php/L/IT/D/1%252F2%252Fc%252FD.0e79b142d93ca88e6f94/P/BLOB%3AID%3D16283/E/pdf?mode=download",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mol-2022-187",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Molise 22 giugno 2022, n. 187",
+    "titolo": "Individuazione dei siti non idonei all'installazione di impianti FER ai sensi delle linee guida del DM 10 settembre 2010",
+    "breve": "Siti non idonei per impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MOLISE_DGR_n187__22_06_2022.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mol-2023-158",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Molise 21 aprile 2023, n. 158",
+    "titolo": "Autorizzazione degli impianti alimentati da fonti di energia rinnovabili - criteri localizzativi per garantire la massima diffusione degli impianti alimentati da fonti rinnovabili",
+    "breve": "Criteri localizzativi per il fotovoltaico in area agricola",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MOLISE_DGR_n158__21_04_2023.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-mol-2025-508",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Molise 29 dicembre 2025, n. 508",
+    "titolo": "Misure integrative del P.R.I.A.Mo. (Piano regionale integrato per la qualità dell'aria in Molise)",
+    "breve": "Misure integrative del piano aria",
+    "url": "https://www.regione.molise.it/flex/cm/pages/ServeAttachment.php/L/IT/D/1%252F3%252Fa%252FD.510e07794f5852a7c247/P/BLOB%3AID%3D16283/E/pdf?mode=download",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mol-2010-2",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Molise 22 gennaio 2010, n. 2",
+    "titolo": "Misure in materia di contenimento dell'inquinamento luminoso",
+    "breve": "Inquinamento luminoso",
+    "url": "https://consiglio.regione.molise.it/node/8511",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mol-2011-16",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Molise 22 luglio 2011, n. 16",
+    "titolo": "Disposizioni per la tutela dell'ambiente in materia di inquinamento atmosferico",
+    "breve": "Inquinamento atmosferico",
+    "url": "https://consiglio.regione.molise.it/node/8543",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mol-2022-6",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Molise 11 maggio 2022, n. 6",
+    "titolo": "Recepimento ed attuazione della direttiva comunitaria 2010/31/UE del Parlamento europeo e del Consiglio, del 19 maggio 2010 (come modificata e integrata dalla direttiva comunitaria 2018/844/UE), relativa alla prestazione energetica nell'edilizia, in materia di esercizio, conduzione, controllo, manutenzione e ispezione degli impianti per la climatizzazione invernale ed estiva degli edifici",
+    "breve": "Esercizio, controlli e ispezioni degli impianti termici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/MOLISE_LR_n6__11_05_2022.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-mol-2026-14",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Molise 24 novembre 2026, n. 14",
+    "titolo": "Disposizioni per l'individuazione delle ulteriori aree idonee, lo sviluppo sostenibile delle energie rinnovabili e la tutela del territorio",
+    "breve": "Ulteriori aree idonee per impianti FER e tutela del territorio",
+    "url": "https://consiglio.regione.molise.it/node/27075",
+    "stato": "vigente"
+   }
+  ],
+  "piemonte": [
+   {
+    "chiave": "dcr-pie-2022-200-5472",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Piemonte 15 marzo 2022, n. 200-5472",
+    "titolo": "Approvazione del Piano energetico ambientale regionale (PEAR). (Proposta di deliberazione n. 37).",
+    "breve": "Piano energetico ambientale regionale (PEAR)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DCR_n200-5472__15_03_2022.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dcr-pie-2026-166-17641",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Piemonte 28 luglio 2026, n. 166-17641",
+    "titolo": "Aggiornamento del Piano regionale di qualità dell'aria (PRQA)",
+    "breve": "Misure e norme per la qualità dell'aria, anche su riscaldamento e biomasse",
+    "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/31/attach/aa_aa_deliberazione%20del%20consiglio%20regionale_2026-08-04_101864.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dd-pie-2023-1020",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Piemonte 18 dicembre 2023, n. 1020",
+    "titolo": "Oneri finanziari a carico dei soggetti che certificano la prestazione energetica degli edifici ai sensi dell'articolo 39, comma 1, lettera i) della legge regionale 3/2015 dell'11/03/2015 e della D.G.R. n. 24-2360 del 02/11/2015 recante disposizioni",
+    "breve": "Oneri dovuti dai certificatori per gli APE",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DD_n1020__18_12_2023.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-pie-2026-335",
+    "tipo": "determinazione_regionale",
+    "estremi": "Determinazione dirigenziale Piemonte 13 maggio 2026, n. 335",
+    "titolo": "D.lgs. 3 aprile 2006 n. 152 - Autorizzazione di carattere generale per le emissioni in atmosfera, provenienti da stabilimenti di lavorazione e trattamento materiali metallici. Rinnovo dell'autorizzazione di carattere generale di cui alla d.d. 2 maggio 2011, n. 145",
+    "breve": "",
+    "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/20/siste/00000078.htm",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dd-pie-2026-575",
+    "tipo": "determinazione_regionale",
+    "estremi": "Determinazione dirigenziale Piemonte 31 luglio 2026, n. 575",
+    "titolo": "D.lgs. 3 aprile 2006 n. 152 - Autorizzazione di carattere generale per le emissioni in atmosfera provenienti da stabilimenti di lavorazione e trattamento materiali metallici, lavorazione, trattamento e rivestimento di materiali vari e utilizzo di mastici e colle con consumo complessivo di sostanze collanti non superiore a 100 kg/giorno. Adozione dell'autorizzazione di carattere generale per attività con utilizzo di",
+    "breve": "",
+    "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/31/siste/00000101.htm",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-pie-2009-46-11968",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 4 agosto 2009, n. 46-11968",
+    "titolo": "Aggiornamento del Piano regionale per il risanamento e la tutela della qualita' dell'aria - Stralcio di piano per il riscaldamento ambientale e il condizionamento e disposizioni attuative in materia di rendimento energetico nell'edilizia ai sensi dell'ar",
+    "breve": "Stralcio di piano sul riscaldamento: requisiti di edifici e impianti",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n46-11968__04_08_2009_e_smi.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2010-3-1183",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 14 dicembre 2010, n. 3-1183",
+    "titolo": "Individuazione delle aree e dei siti non idonei all'installazione di impianti fotovoltaici a terra ai sensi del paragrafo 17.3. delle \"Linee guida per l'autorizzazione degli impianti alimentati da fonti rinnovabili\" di cui al decreto ministeriale del 10 settembre 2010.",
+    "breve": "Aree non idonee per il fotovoltaico a terra",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n3_1183__14_12_2010_FV.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2012-6-3315",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 30 gennaio 2012, n. 6-3315",
+    "titolo": "Individuazione delle aree e dei siti non idonei all'installazione ed esercizio di impianti per la produzione di energia elettrica alimentati da biomasse, ai sensi del paragrafo 17.3. delle \"Linee guida per l'autorizzazione degli impianti alimentati da fonti rinnovabili\" di cui al decreto ministeriale del 10 settembre 2010.",
+    "breve": "Aree non idonee per impianti elettrici a biomasse",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n6_3315__30_01_2012.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2014-13-381",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 6 ottobre 2014, n. 13-381",
+    "titolo": "Disposizioni operative per la costituzione e gestione del catasto degli impianti termici in attuazione del d.lgs.192/2005 e s.m.i. e del d.p.r. 74/2013. Approvazione nuovi modelli di libretto di impianto e di rapporto di controllo di efficienza energetica",
+    "breve": "Costituzione e gestione del catasto impianti termici (CIT)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n13-381__06_10_2014.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2015-14-2119",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 21 settembre 2015, n. 14-2119",
+    "titolo": "Disposizioni in materia di attestazione della prestazione energetica degli edifici in attuazione del d.lgs. 192/2005 e s.m.i., del d.p.r. 75/2013 e s.m.i., del d.m. 26 giugno 2015 \"Adeguamento del decreto del Ministro dello sviluppo economico 26 giugno 2009 - Linee guida nazionali per la certificazione energetica degli edifici\" e degli articoli 39, comma 1, lettera g) e i) e 40 della l.r. 3/2015",
+    "breve": "Regole regionali sull'attestazione della prestazione energetica",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n14-2119__21_09_2015.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2018-42-7890",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 16 novembre 2018, n. 42-7890",
+    "titolo": "Approvazione e aggiornamento del sistema di valutazione della sostenibilità degli edifici denominato \"Protocollo ITACA - Regione Piemonte - Edifici\"",
+    "breve": "Protocollo ITACA regionale per gli edifici",
+    "url": "https://www.regione.piemonte.it/governo/bollettino/abbonati/2018/47/attach/dgr_07890_1050_16112018.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2018-43-8097",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 14 dicembre 2018, n. 43-8097",
+    "titolo": "Attestazione della prestazione energetica degli edifici. Disposizioni in materia di controlli e sanzioni. Istituzione di un corso di raccordo formativo per certificatori energetici",
+    "breve": "Controlli e sanzioni sugli APE",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n43-8097__14_12_2018.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2021-10-3262",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 21 maggio 2021, n. 10-3262",
+    "titolo": "Approvazione delle nuove disposizioni in materia di catasto, accertamenti e ispezioni degli impianti termici e obblighi di comunicazione in capo ai distributori di combustibile per gli impianti termici",
+    "breve": "Disposizioni vigenti su CIT, accertamenti e ispezioni; revoca la D.G.R. 32-7605/2018",
+    "url": "https://servizi.regione.piemonte.it/media/416/download",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2023-58-7356",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 31 luglio 2023, n. 58-7356",
+    "titolo": "Decreto legislativo 387/2003, articolo 12, comma 7. Indicazioni sull'installazione di impianti fotovoltaici nelle aree agricole di elevato interesse agronomico, in coerenza con il decreto legislativo 199/2021",
+    "breve": "Fotovoltaico nelle aree agricole di pregio",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n58-7356__31_07_2023.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2025-16-1431",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 28 luglio 2025, n. 16-1431",
+    "titolo": "Decreto legislativo n. 190/2024, articolo 9, Allegato C, Sezione I, lettera u). Legge regionale n.9/2025, articolo 46. Approvazione delle ''Linee guida operative per la presentazione delle istanze di Autorizzazione Unica dei sistemi",
+    "breve": "Linee guida operative sui procedimenti per impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n16-1431__28_07_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2026-11-3133",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 5 ottobre 2026, n. 11-3133",
+    "titolo": "Legge regionale n. 22/2025, articolo 8. Approvazione delle disposizioni attuative e, per gli anni 2026-2027, dei criteri per il sostegno finanziario delle Comunità energetiche rinnovabili e dell'autoconsumo collettivo di energia rinnovabile",
+    "breve": "Criteri 2026-2027 di sostegno alle comunità energetiche (L.R. 22/2025)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n11-3133__05_10_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pie-2026-19-2547",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Piemonte 11 maggio 2026, n. 19-2547",
+    "titolo": "D.M. n. 368/2024. Piattaforma unica digitale Sportello Unico Energie Rinnovabili (SUER). Approvazione, ai sensi dell'articolo 3, comma 1, lettera e) della legge regionale n. 44/2000 e dell'articolo 2, commi 2, lettera b)",
+    "breve": "Adesione alla piattaforma SUER per le pratiche FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PIEMONTE_DGR_n19-2547__11_05_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pie-2000-31",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Piemonte 24 marzo 2000, n. 31",
+    "titolo": "Disposizioni per la prevenzione e lotta all'inquinamento luminoso e per il corretto impiego delle risorse energetiche",
+    "breve": "Inquinamento luminoso e illuminazione esterna",
+    "url": "https://arianna.cr.piemonte.it/iterlegcoordweb/dettaglioLegge.do?urnLegge=urn:nir:regione.piemonte:legge:2000;31",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pie-2000-43",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Piemonte 7 aprile 2000, n. 43",
+    "titolo": "Disposizioni per la tutela dell'ambiente in materia di inquinamento atmosferico",
+    "breve": "Inquinamento atmosferico e piano della qualità dell'aria",
+    "url": "https://arianna.cr.piemonte.it/iterlegcoordweb/dettaglioLegge.do?urnLegge=urn:nir:regione.piemonte:legge:2000;43",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pie-2002-23",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Piemonte 7 ottobre 2002, n. 23",
+    "titolo": "Disposizioni in campo energetico. Procedure di formazione del piano regionale energetico-ambientale.",
+    "breve": "Competenze sull'energia e formazione del piano energetico",
+    "url": "https://arianna.cr.piemonte.it/iterlegcoordweb/dettaglioLegge.do?urnLegge=urn:nir:regione.piemonte:legge:2002;23",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pie-2015-3",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Piemonte 11 marzo 2015, n. 3",
+    "titolo": "Disposizioni regionali in materia di semplificazione",
+    "breve": "Artt. 38-42: rendimento energetico degli edifici, APE e impianti termici",
+    "url": "https://arianna.cr.piemonte.it/iterlegcoordweb/dettaglioLegge.do?urnLegge=urn:nir:regione.piemonte:legge:2015;3",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pie-2018-3",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Piemonte 9 febbraio 2018, n. 3",
+    "titolo": "Modifiche alla legge regionale 24 marzo 2000, n. 31 (Disposizioni per la prevenzione e lotta all'inquinamento luminoso e per il corretto impiego delle risorse energetiche)",
+    "breve": "Aggiorna i requisiti sull'inquinamento luminoso",
+    "url": "https://arianna.cr.piemonte.it/iterlegcoordweb/dettaglioLegge.do?urnLegge=urn:nir:regione.piemonte:legge:2018;3",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pie-2025-22",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Piemonte 17 dicembre 2025, n. 22",
+    "titolo": "Promozione e sostegno delle comunità energetiche rinnovabili e dell'autoconsumo collettivo di energia rinnovabile.",
+    "breve": "Comunità energetiche e autoconsumo collettivo",
+    "url": "https://arianna.cr.piemonte.it/iterlegcoordweb/dettaglioLegge.do?urnLegge=urn:nir:regione.piemonte:legge:2025;22",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pie-2026-15",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Piemonte 28 luglio 2026, n. 15",
+    "titolo": "Disciplina per l'individuazione di ulteriori aree idonee all'installazione di impianti da fonti rinnovabili.",
+    "breve": "Aree idonee aggiuntive per gli impianti FER",
+    "url": "https://arianna.cr.piemonte.it/iterlegcoordweb/dettaglioLegge.do?urnLegge=urn:nir:regione.piemonte:legge:2026;15",
+    "stato": "vigente"
+   }
+  ],
+  "puglia": [
+   {
+    "chiave": "dgr-pug-2012-2122",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 23 ottobre 2012, n. 2122",
+    "titolo": "Indirizzi per l’integrazione procedimentale e per la valutazione degli impatti cumulativi di impianti di produzione di energia da fonti rinnovabili nella Valutazione di Impatto Ambientale.",
+    "breve": "Valutazione degli impatti cumulativi degli impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PUGLIA_DGR_n2122__23_10_2012.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pug-2018-2446",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 21 dicembre 2018, n. 2446",
+    "titolo": "Legge Regionale 5 dicembre 2016, n. 36. Approvazione delle disposizioni e criteri per l'esercizio, il controllo, la manutenzione e l'ispezione degli impianti termici",
+    "breve": "Disposizioni operative regionali sugli impianti termici",
+    "url": "https://www.citpuglia.enea.it/s/normativa",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-pug-2020-1304",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 7 agosto 2020, n. 1304",
+    "titolo": "Certificazione di sostenibilità degli edifici a destinazione residenziale e non residenziale ai sensi dell’art. 9 della legge regionale 10 giugno 2008, n. 13 “Norme per l’ abitare sostenibile",
+    "breve": "Certificazione di sostenibilità degli edifici (L.R. 13/2008)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PUGLIA_DGR_n1304__07_08_2020.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pug-2020-1346",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 7 agosto 2020, n. 1346",
+    "titolo": "Legge regionale 9 agosto 2019, n. 45 “Promozione dell’istituzione delle comunità energetiche”. Approvazione definitiva Linee Guida attuative.",
+    "breve": "Linee guida attuative della L.R. 45/2019 sulle comunità energetiche",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PUGLIA_DGR_n1346__07_08_2020.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pug-2023-1891",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 18 dicembre 2023, n. 1891",
+    "titolo": "Approvazione, ai sensi degli artt. 9 e 10 della legge regionale 13/2008, dei Protocolli ITACA Puglia 2023 per edifici residenziali e non residenziali",
+    "breve": "Protocollo ITACA Puglia 2023",
+    "url": "https://www.regione.puglia.it/documents/2288049/8282024/DEL_1891_2023.pdf/1559af7d-d08a-0538-608a-64ca3b1b30ce?t=1706698847370",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pug-2023-1941",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 21 dicembre 2023, n. 1941",
+    "titolo": "Aggiornamento dei limiti di costo per gli interventi di edilizia residenziale pubblica sovvenzionata ed agevolata e parziale modifica della Deliberazione del Consiglio regionale n. 76 del 02 maggio 1996",
+    "breve": "Protocollo ITACA Puglia per edifici residenziali e non",
+    "url": "https://burp.regione.puglia.it/documents/20135/2430277/DEL_1941_2023.pdf/68e14ce9-a3a1-c1dc-9d7a-e483a760a768?version=1.0&t=1708358851056",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pug-2023-367",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 27 marzo 2023, n. 367",
+    "titolo": "Legge Regionale 5 dicembre 2016 n. 36 - Approvazione delle disposizioni e criteri per l’esercizio, il controllo, la manutenzione e l’ispezione degli impianti termici” Aggiornamento Allegato B della D.G.R. n. 2446/2018",
+    "breve": "Disposizioni attuative su controlli e ispezioni degli impianti termici",
+    "url": "https://burp.regione.puglia.it/documents/20135/2148169/DEL_367_2023.pdf/6ed855fe-0eaa-f412-987f-33a784806341",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pug-2024-1226",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 9 settembre 2024, n. 1226",
+    "titolo": "Legge Regionale 10 giugno 2008, n. 13 \"Norme per l'abitare sostenibile\" (art. 9). Atto di indirizzo in materia di aggiornamento del sistema di accreditamento dei soggetti qualificati al rilascio della certificazione di sostenibilità ambientale e in materia di controlli",
+    "breve": "Accreditamento dei certificatori di sostenibilità",
+    "url": "https://burp.regione.puglia.it/documents/20135/2526434/DEL_1226_2024.pdf/2429a3b8-2aed-ec08-2337-5bb333f55125?version=1.0&t=1727082429976",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pug-2024-1484",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 4 novembre 2024, n. 1484",
+    "titolo": "Aggiornamento delPiano energetico ambientale regionale (PEAR). Adozione della proposta di Piano e formalizzazione ai fini dell’avvio della procedura di valutazione ambientale strategica",
+    "breve": "",
+    "url": "https://burp.regione.puglia.it/delibera?anno=2024&numero=1484",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-pug-2025-1280",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 11 settembre 2025, n. 1280",
+    "titolo": "Aggiornamento del Piano energetico ambientale regionale (PEAR). Conclusione della procedura di VAS con aggiornamento dei documenti di Piano alle osservazioni pervenute ed al parere motivato VAS. Adozione definitiva e trasmissione al Consiglio Regionale",
+    "breve": "Aggiornamento del piano energetico ambientale regionale dopo la VAS",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PUGLIA_DGR_n1280__11_09_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pug-2025-933",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 7 luglio 2025, n. 933",
+    "titolo": "Approvazione Linee guida per la disciplina del procedimento di Autorizzazione Unica alla costruzione ed esercizio di impianti di produzione e stoccaggio di energia elettrica da fonte rinnovabile",
+    "breve": "Linee guida sull'autorizzazione unica di impianti FER e accumuli",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/PUGLIA_DGR_n933__07_07_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-pug-2026-1410",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Puglia 21 ottobre 2026, n. 1410",
+    "titolo": "Piano Regionale della Qualità dell’aria (PRQA), adottato con D.G.R. n. 1994/2025. Conclusione della procedura di VAS con aggiornamento dei documenti di Piano alle osservazioni pervenute ed al parere motivato VAS. Approvazione",
+    "breve": "",
+    "url": "https://burp.regione.puglia.it/delibera?anno=2026&numero=1410",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "lr-pug-2005-15",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 23 novembre 2005, n. 15",
+    "titolo": "Misure urgenti per il contenimento dell'inquinamento luminoso e per il risparmio energetico",
+    "breve": "Limiti all'inquinamento luminoso degli impianti esterni",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=11509",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pug-2007-17",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 14 giugno 2007, n. 17",
+    "titolo": "Disposizioni in campo ambientale, anche in relazione al decentramento delle funzioni amministrative in materia ambientale",
+    "breve": "Funzioni ambientali di Regione e Province",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=13851",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pug-2012-25",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 24 settembre 2012, n. 25",
+    "titolo": "Regolazione dell’uso dell’energia da fonti rinnovabili",
+    "breve": "Regolazione dell'uso dell'energia da fonti rinnovabili",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=14361",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pug-2016-36",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 5 dicembre 2016, n. 36",
+    "titolo": "Norme di attuazione del decreto legislativo 19 agosto 2005, n. 192 e dei decreti del Presidente della Repubblica 16 aprile 2013, n. 74 e n. 75. Istituzione del \"Catasto energetico regionale\"",
+    "breve": "APE, impianti termici e catasto energetico regionale",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=13399",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pug-2018-32",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 16 luglio 2018, n. 32",
+    "titolo": "Disciplina in materia di emissioni odorigene",
+    "breve": "",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=13201",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pug-2018-6",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 27 marzo 2018, n. 6",
+    "titolo": "Modifiche alla legge regionale 5 dicembre 2016, n. 36",
+    "breve": "Modifica la legge sul catasto energetico",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=13097",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pug-2019-44",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 9 agosto 2019, n. 44",
+    "titolo": "Modifiche alla legge regionale 5 dicembre 2016, n. 36",
+    "breve": "Modifica la legge sul catasto energetico",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=13395",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pug-2019-45",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 9 agosto 2019, n. 45",
+    "titolo": "Promozione dell’istituzione delle comunità energetiche",
+    "breve": "Promuove l'istituzione delle comunità energetiche",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=13833",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pug-2026-20",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 5 ottobre 2026, n. 20",
+    "titolo": "Modifica all’articolo 3 della legge regionale 24 settembre 2012, n. 25 (Regolazione dell’uso dell’energia da fonti rinnovabili)",
+    "breve": "Modifica l'art. 3 della L.R. 25/2012 sulle rinnovabili",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=14347",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-pug-2026-26",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Puglia 24 novembre 2026, n. 26",
+    "titolo": "Individuazione delle superfici e delle aree per l’installazione degli impianti a fonti rinnovabili in attuazione dell’articolo 11 bis del decreto legislativo 25 novembre 2024, n. 190 (Disciplina dei regimi amministrativi per la produzione di energia",
+    "breve": "Superfici e aree per impianti FER (art. 11-bis D.Lgs. 190/2024)",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=14358",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-pug-2006-13",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Puglia 22 agosto 2006, n. 13",
+    "titolo": "Misure urgenti per il contenimento dell'inquinamento luminoso e per il risparmio energetico",
+    "breve": "Attua la L.R. 15/2005 sull'illuminazione esterna",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=11607",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-pug-2010-24",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Puglia 30 dicembre 2010, n. 24",
+    "titolo": "Regolamento attuativo del Decreto del Ministero per lo Sviluppo Economico del 10 settembre 2010, “Linee Guida per l’autorizzazione degli impianti alimentati da fonti rinnovabili”, recante la individuazione di aree e siti non idonei alla installazione di specifiche tipologie di impianti alimentati da fonti rinnovabili nel territorio della Regione Puglia”.",
+    "breve": "Regolamento sulle aree non idonee per impianti FER",
+    "url": "https://bussolanormativa.consiglio.puglia.it/public/Leges/LeggeNavscroll.aspx?id=12175",
+    "stato": "vigente"
+   }
+  ],
+  "sardegna": [
+   {
+    "chiave": "dd-sar-2015-170",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Sardegna 10 aprile 2015, n. 170",
+    "titolo": "Modalità di trasmissione Attestati di Prestazione Energetica degli Edifici",
+    "breve": "Come trasmettere gli APE alla Regione",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SARDEGNA_DD_n170__10_04_2015.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-sar-2007-48-31",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 29 novembre 2007, n. 48/31",
+    "titolo": "Linee guida e modalità tecniche d'attuazione per la riduzione dell'inquinamento luminoso e acustico e il conseguente risparmio energetico (art. 19, comma 1, L.R. 29 maggio 2007, n. 2)",
+    "breve": "Illuminazione esterna",
+    "url": "https://www.regione.sardegna.it/documenti/1_73_20080102133529.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-sar-2012-9-42",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 23 febbraio 2012, n. 9/42",
+    "titolo": "Direttive regionali in tema di autorizzazioni alle emissioni in atmosfera",
+    "breve": "",
+    "url": "https://delibere.regione.sardegna.it/archivio/delibera/17642",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-sar-2016-45-40",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 2 agosto 2016, n. 45/40",
+    "titolo": "Piano Energetico Ambientale Regionale della Sardegna 2015-2030 “Verso un’economia condivisa dell’Energia”. Approvazione definitiva",
+    "breve": "Piano energetico ambientale regionale 2015-2030 (PEARS)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SARDEGNA_DGR_n45-40__02_08_2016.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-sar-2017-1-3",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 10 gennaio 2017, n. 1/3",
+    "titolo": "Piano regionale di qualità dell’aria ambiente. D.Lgs. n. 155/2010 e s.m.i",
+    "breve": "",
+    "url": "https://delibere.regione.sardegna.it/archivio/delibera/4967",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-sar-2018-58-10",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 27 novembre 2018, n. 58/10",
+    "titolo": "Linee Guida regionali in materia di prestazione energetica in edilizia",
+    "breve": "Comprende esercizio, controllo e ispezione degli impianti termici e il catasto CURITS",
+    "url": "https://delibere.regione.sardegna.it/delibera/43943",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-sar-2020-59-90",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 27 novembre 2020, n. 59/90",
+    "titolo": "Individuazione delle aree non idonee all’installazione di impianti alimentati da fonti energetiche rinnovabili",
+    "breve": "Aree non idonee per impianti da fonti rinnovabili",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SARDEGNA_DGR_n59-90__27_11_2020.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-sar-2022-6-20",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 25 febbraio 2022, n. 6/20",
+    "titolo": "Atto di indirizzo per la promozione e il sostegno per la costituzione di comunità energetiche rinnovabili e per configurazioni di autoconsumo collettivo, ai sensi del D.Lgs. n. 199/2021",
+    "breve": "Indirizzi per comunità energetiche e autoconsumo collettivo",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SARDEGNA_DGR_n6-20__25_02_2022.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-sar-2024-39-39",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 10 ottobre 2024, n. 39/39",
+    "titolo": "Avvio dell'aggiornamento del Piano energetico ambientale regionale della Sardegna (PEARS). Indirizzi operativi.",
+    "breve": "Avvio dell'aggiornamento del piano energetico regionale",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SARDEGNA_DGR_n39-39__10_10_2024.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-sar-2025-30-42",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 5 giugno 2025, n. 30/42",
+    "titolo": "Linee guida per l'autorizzazione unica degli impianti alimentati da fonti rinnovabili, ai sensi del D. Lgs. n. 190/2024 e della normativa regionale vigente. Modifica della deliberazione n. 3/25 del 23 gennaio 2018",
+    "breve": "Linee guida 2025 sull'autorizzazione unica FER (D.Lgs. 190/2024)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SARDEGNA_DGR_n30-42__05_06_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-sar-2025-45-1",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 28 agosto 2025, n. 45/1",
+    "titolo": "Proposta di Piano regionale di individuazione delle zone di accelerazione terrestri, ai sensi dell’art. 12 , commi 5 e 5-bis del D.Lgs. 25.11.2024, n. 190, così come modificato dal D.L. n. 73/2025, convertito dalla legge 18 luglio 2025, n. 105",
+    "breve": "",
+    "url": "https://delibere.regione.sardegna.it/archivio/delibera/115929",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-sar-2026-10-14",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 4 marzo 2026, n. 10/14",
+    "titolo": "Adozione del Piano regionale di individuazione delle zone di accelerazione terrestri, ai sensi del D.Lgs. 25.11.2024, n. 190, come modificato dal D.L. n. 175/2025, e relative procedure di VAS, del Rapporto ambientale, della Sintesi non tecnica e della valutazione di incidenza ambientale (VIncA) - Livello I di screening",
+    "breve": "",
+    "url": "https://delibere.regione.sardegna.it/archivio/delibera/116969",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-sar-2026-3-15",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sardegna 22 gennaio 2026, n. 3/15",
+    "titolo": "Linee guida per l'autorizzazione unica degli impianti alimentati da fonti rinnovabili, ai sensi del D.Lgs. n. 190/2024 e della normativa regionale vigente. Disciplina del procedimento di valutazione di impatto ambientale.",
+    "breve": "Linee guida 2026 sull'autorizzazione unica FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SARDEGNA_DGR_n3-15__22_01_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-sar-2006-9",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Sardegna 12 giugno 2006, n. 9",
+    "titolo": "Conferimento di funzioni e compiti agli enti locali",
+    "breve": "Competenze di Regione, Province e Comuni su scarichi, emissioni, rumore, VAS",
+    "url": "https://leggiregionali.regione.sardegna.it/regional-laws/front-office/97bfae05-9444-48f9-9cbc-6718a470401a/files/pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-sar-2022-15",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Sardegna 13 ottobre 2022, n. 15",
+    "titolo": "Disposizioni in materia di energia e modifiche alla legge regionale n. 9 del 2006",
+    "breve": "Energia, comunità energetiche e autoconsumo",
+    "url": "https://leggiregionali.regione.sardegna.it/regional-laws/front-office/8ae2b41f-c79d-4b43-aa1f-d0757a8fd31b/files/pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-sar-2024-20",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Sardegna 5 dicembre 2024, n. 20",
+    "titolo": "Misure urgenti per l'individuazione di aree e superfici idonee e non idonee all'installazione e promozione di impianti a fonti di energia rinnovabile (FER) e per la semplificazione dei procedimenti autorizzativi",
+    "breve": "Aree idonee e non idonee per gli impianti FER",
+    "url": "https://leggiregionali.regione.sardegna.it/regional-laws/front-office/dc5cade9-d9a6-4234-b107-124163d250e5/files/pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-sar-2025-31",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Sardegna 6 novembre 2025, n. 31",
+    "titolo": "Modifiche all'articolo 1 e all'allegato G della legge regionale 5 dicembre 2024, n. 20",
+    "breve": "Modifica la legge sulle aree idonee",
+    "url": "https://leggiregionali.regione.sardegna.it/regional-laws/front-office/32d66308-aef8-4426-898c-10aa3b9a5612/files/pdf",
+    "stato": "vigente"
+   }
+  ],
+  "sicilia": [
+   {
+    "chiave": "circ-sic-2025-39593",
+    "tipo": "circolare",
+    "estremi": "Circolare Sicilia 14 novembre 2025, n. 39593",
+    "titolo": "Procedimenti di autorizzazione unica per la realizzazione di impianti di produzione di energia da fonte rinnovabile ex art. 9, D.lgs. n. 190/2024 - Dimostrazione della disponibilità giuridica dei suoli. Ottemperanza sentenze TAR Sicilia n. 2131",
+    "breve": "Modifica le istruzioni sull'autorizzazione unica FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_Circolare_n39593__14_11_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "circ-sic-2026-62023",
+    "tipo": "circolare",
+    "estremi": "Circolare Sicilia 6 agosto 2026, n. 62023",
+    "titolo": "Disciplina istruttoria dei procedimenti di autorizzazione impianti FER in fase transitoria, in attuazione dell’art. 8, comma 1, lettere d) ed m), della L.R. 29 dicembre 1962, come modificato dall’art. 4 della L.R. 29 maggio 2026, n. 13.",
+    "breve": "Istruttoria delle autorizzazioni FER nella fase transitoria",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_Circolare_n62023__06_08_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-sic-2014-07-23",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Sicilia 23 luglio 2014",
+    "titolo": "Disposizioni in materia di impianti termici degli edifici nel territorio della Regione siciliana",
+    "breve": "Disposizioni sugli impianti termici degli edifici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_DD__23_07_2014.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-sic-2015-01-14",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Sicilia 14 gennaio 2015",
+    "titolo": "Linee guida per la redazione dei regolamenti volti alla definizione dei criteri e delle procedure per l’esecuzione degli accertamenti e delle ispezioni sugli impianti termici degli edifici",
+    "breve": "Linee guida per i regolamenti sulle ispezioni degli impianti termici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_DD_Ass_Energia__14_01_2015.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-sic-2020-11-27",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Sicilia 27 novembre 2020",
+    "titolo": "Recepimento delle disposizioni nazionali e approvazione delle linee guida per la certificazione energetica degli edifici",
+    "breve": "Linee guida regionali per la certificazione energetica degli edifici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_DD__27_11_2020.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dd-sic-2025-34",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Sicilia 2 aprile 2025, n. 34",
+    "titolo": "approvazione Linee d’indirizzo Tecnico-Agronomiche (LTA) per gli impianti agrivoltaici da realizzare nel territorio della Regione Siciliana",
+    "breve": "Linee tecnico-agronomiche per l'agrivoltaico",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_DD_n34__02_04_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "ddg-sic-2012-71",
+    "tipo": "determinazione_regionale",
+    "estremi": "D.D.G. Dipartimento Energia Sicilia 1 marzo 2012, n. 71",
+    "titolo": "Disposizioni in materia di impianti termici degli edifici nel territorio della Regione Siciliana",
+    "breve": "Istituisce il catasto regionale degli impianti termici",
+    "url": "http://pti.regione.sicilia.it/portal/page/portal/BC6F9A111295E5D0E040060A02014C68",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-sic-2018-268",
+    "tipo": "piano_regionale",
+    "estremi": "D.G.R. Sicilia 18 luglio 2018, n. 268",
+    "titolo": "Piano regionale di tutela della qualità dell'aria",
+    "breve": "Piano della qualità dell'aria",
+    "url": "https://www.regione.sicilia.it/istituzioni/regione/strutture-regionali/assessorato-territorio-ambiente/dipartimento-ambiente/altri-contenuti/qualit%C3%A0-dell-aria",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-sic-2022-67",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sicilia 12 febbraio 2022, n. 67",
+    "titolo": "Aggiornamento del Piano Energetico Ambientale Regionale Siciliano- PEARS",
+    "breve": "Aggiornamento del piano energetico regionale (PEARS 2030)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_DGR_n67__12_02_2022.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-sic-2025-11-10",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Sicilia 10 novembre 2025",
+    "titolo": "Aggiornamento del PEARS 2030",
+    "breve": "Aggiorna il PEARS 2030 dopo le sentenze del CGA",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_DGR_n__10_11_2025.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dpreg-sic-2012-38",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.Reg. Sicilia 26 aprile 2012, n. 38",
+    "titolo": "Regolamento recante norme di attuazione dell’articolo 2, commi 2 bis e 2 ter, della legge regionale 30 aprile 1991, n. 10 e successive modifiche ed integrazioni, per l’individuazione dei termini di conclusione dei procedimenti amministrativi di competenza del Dipartimento regionale dell’energia.",
+    "breve": "Regolamento sulle autorizzazioni degli impianti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_Decreto_Presidenziale_n38__26_04_2012.PDF",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dpreg-sic-2017-10-10",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.Reg. Sicilia 10 ottobre 2017",
+    "titolo": "Definizione dei criteri ed individuazione delle aree non idonee alla realizzazione di impianti di produzione di energia elettrica da fonte eolica ai sensi dell’art. 1 della legge regionale 20 novembre 2015, n. 29",
+    "breve": "Aree non idonee per impianti eolici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/SICILIA_DPR__10_10_2017.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-sic-2005-4",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Sicilia 22 aprile 2005, n. 4",
+    "titolo": "Norme riguardanti il contenimento dei consumi energetici e il miglioramento dei livelli qualitativi delle abitazioni. Disposizioni volte alla riduzione dell'inquinamento luminoso. Deroga ai regolamenti edilizi comunali per le farmacie",
+    "breve": "Consumi energetici e inquinamento luminoso",
+    "url": "https://www.gazzettaufficiale.it/eli/id/2005/08/13/005R0471/s3",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-sic-2015-29",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Sicilia 20 novembre 2015, n. 29",
+    "titolo": "Norme in materia di tutela delle aree caratterizzate da vulnerabilità ambientale e valenze ambientali e paesaggistiche",
+    "breve": "Criteri per le aree non idonee agli impianti eolici oltre 20 kW",
+    "url": "https://w3.ars.sicilia.it/lex/L_2015_029.htm",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-sic-2026-21",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Sicilia 4 agosto 2026, n. 21",
+    "titolo": "Disposizioni in materia di installazione di impianti alimentati da fonti rinnovabili. Norma di interpretazione autentica. Interventi finanziari urgenti.",
+    "breve": "Norme regionali 2026 sull'installazione di impianti FER",
+    "url": "https://w3.ars.sicilia.it/lex/L_2026_021.htm",
+    "stato": "vigente"
+   }
+  ],
+  "toscana": [
+   {
+    "chiave": "dcr-tos-2015-10",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Toscana 11 febbraio 2015, n. 10",
+    "titolo": "Piano ambientale ed energetico regionale (PAER)",
+    "breve": "Piano ambientale ed energetico regionale (PAER)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/TOSCANA_DCR_n10__11_02_2015.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dcr-tos-2025-59",
+    "tipo": "piano_regionale",
+    "estremi": "Delib. Consiglio regionale Toscana 24 luglio 2025, n. 59",
+    "titolo": "Approvazione del Piano regionale per la qualità dell'aria ambiente (PRQA)",
+    "breve": "Piano regionale per la qualità dell'aria ambiente (PRQA)",
+    "url": "https://www.regione.toscana.it/documents/d/guest/deliberazione_consiglio_rt_59_del_24-07-2025-pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-tos-2019-1963",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Toscana 18 febbraio 2019, n. 1963",
+    "titolo": "Modalità di trasmissione dell?attestato di prestazione energetica",
+    "breve": "Modalità di trasmissione dell'APE",
+    "url": "https://www301.regione.toscana.it/bancadati/atti/Contenuto.xml?id=5207227",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-tos-2004-962",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Toscana 27 settembre 2004, n. 962",
+    "titolo": "Approvazione linee guida per la progettazione, l'esecuzione e l'adeguamento degli impianti di illuminazione esterna",
+    "breve": "Linee guida per l'illuminazione esterna",
+    "url": "https://www.regione.toscana.it/documents/10180/22470365/DGR%20962_2004%20linee%20guida%20illuminazione.pdf/de86783c-1417-becb-4a67-9571e393cffd",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-tos-2024-1087",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Toscana 30 settembre 2024, n. 1087",
+    "titolo": "Aggiornamento Linee Guida per i controlli degli attestati di prestazione energetica (APE) degli edifici",
+    "breve": "Aggiorna le linee guida sui controlli degli APE",
+    "url": "https://www301.regione.toscana.it/bancadati/atti/Contenuto.xml?id=5438631",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-tos-2024-453",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Toscana 15 aprile 2024, n. 453",
+    "titolo": "Approvazione delle \"Modalità di accesso al Sistema informativo dell'efficienza energetica della Regione Toscana - Importo e modalità di pagamento dei contributi per le attività di accertamento e ispezione degli impianti termici\"",
+    "breve": "Accesso al SIERT e contributi",
+    "url": "https://www301.regione.toscana.it/bancadati/atti/Contenuto.xml?id=5415794",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-tos-2024-808",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Toscana 8 luglio 2024, n. 808",
+    "titolo": "Nuove autorizzazioni generali alle emissioni in atmosfera ai sensi dell’articolo 272, comma 2, del D.Lgs 152/2006",
+    "breve": "",
+    "url": "https://www301.regione.toscana.it/bancadati/atti/Contenuto.xml?id=5427981",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-tos-2026-128",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Toscana 16 febbraio 2026, n. 128",
+    "titolo": "Modalità operative, procedurali e attività per il recepimento regionale degli “Indirizzi nazionali per l'applicazione dell'articolo 272 bis del d.lgs. 152/2006 in materia di emissioni odorigene di impianti e attività” approvati con decreto n. 309 del 28.06.2023 del Direttore Generale della DG Valutazioni Ambientali del MASE",
+    "breve": "",
+    "url": "https://www301.regione.toscana.it/bancadati/atti/Contenuto.xml?id=5502235",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgr-tos-2026-310",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Toscana 16 marzo 2026, n. 310",
+    "titolo": "Utilizzo dell’applicativo gestionale ambientale (GeA) per la presentazione e gestione delle istanze relative ai procedimenti di autorizzazione per la costruzione e l'esercizio di impianti di produzione di energia da fonti rinnovabili",
+    "breve": "Uso dell'applicativo GeA per le domande di autorizzazione FER",
+    "url": "https://www301.regione.toscana.it/bancadati/atti/Contenuto.xml?id=5506068",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dpgr-tos-2023-17r",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.G.R. Toscana 6 aprile 2023, n. 17/R",
+    "titolo": "Regolamento di attuazione della legge regionale 24 febbraio 2005, n. 39 (Disposizioni in materia di energia). Esercizio, controllo, manutenzione ed ispezione degli impianti termici. Disciplina della prestazione energetica degli edifici. Attestato di prestazione energetica",
+    "breve": "Regolamento vigente su impianti termici, catasto CIT e APE",
+    "url": "https://raccoltanormativa.consiglio.regione.toscana.it/articolo?urndoc=urn:nir:regione.toscana:regolamento.giunta:2023-04-06;17/R&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-tos-2005-39",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Toscana 24 febbraio 2005, n. 39",
+    "titolo": "Disposizioni in materia di energia.",
+    "breve": "Legge regionale sull'energia: autorizzazioni, APE, impianti termici, illuminazione",
+    "url": "https://raccoltanormativa.consiglio.regione.toscana.it/articolo?urndoc=urn:nir:regione.toscana:legge:2005-02-24;39&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-tos-2010-9",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Toscana 11 febbraio 2010, n. 9",
+    "titolo": "Norme per la tutela della qualità dell’aria ambiente",
+    "breve": "Tutela della qualità dell'aria",
+    "url": "https://raccoltanormativa.consiglio.regione.toscana.it/articolo?urndoc=urn:nir:regione.toscana:legge:2010-02-11;9&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-tos-2016-85",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Toscana 16 dicembre 2016, n. 85",
+    "titolo": "Disposizioni per l'esercizio delle funzioni regionali in materia di uso razionale dell'energia. Modifiche alle leggi regionali 39/2005, 87/2009 e 22/2015",
+    "breve": "Funzioni regionali su APE e controlli degli impianti termici",
+    "url": "https://raccoltanormativa.consiglio.regione.toscana.it/articolo?urndoc=urn:nir:regione.toscana:legge:2016-12-16;85&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-tos-2022-42",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Toscana 28 novembre 2022, n. 42",
+    "titolo": "Promozione e sostegno delle comunità energetiche rinnovabili.",
+    "breve": "Comunità energetiche rinnovabili",
+    "url": "https://raccoltanormativa.consiglio.regione.toscana.it/articolo?urndoc=urn:nir:regione.toscana:legge:2022-11-28;42&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-tos-2024-31",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Toscana 29 luglio 2024, n. 31",
+    "titolo": "Disciplina per l'accatastamento degli impianti a biocombustibile solido. Modifiche alla l.r. 39/2005.",
+    "breve": "Accatastamento di stufe e caldaie a biomassa",
+    "url": "https://raccoltanormativa.consiglio.regione.toscana.it/articolo?urndoc=urn:nir:regione.toscana:legge:2024-07-29;31&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-tos-2024-44",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Toscana 5 novembre 2024, n. 44",
+    "titolo": "Disciplina del procedimento di rilascio dell'autorizzazione unica in materia di energia da fonti rinnovabili in raccordo con le procedure di valutazione di impatto ambientale. Modifiche alla l.r. 39/2005 e alla l.r. 10/2010.",
+    "breve": "Autorizzazione unica FER coordinata con la VIA",
+    "url": "https://raccoltanormativa.consiglio.regione.toscana.it/articolo?urndoc=urn:nir:regione.toscana:legge:2024-11-05;44&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-tos-2026-35",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Toscana 3 dicembre 2026, n. 35",
+    "titolo": "Disposizioni in materia di promozione e produzione di energia rinnovabile",
+    "breve": "Aree idonee e regimi per gli impianti FER; abroga la L.R. 11/2011",
+    "url": "https://raccoltanormativa.consiglio.regione.toscana.it/articolo?urndoc=urn:nir:regione.toscana:legge:2026-12-03;35&pr=idx,0;artic,1;articparziale,0",
+    "stato": "vigente"
+   }
+  ],
+  "trentino_bolzano": [
+   {
+    "chiave": "circ-bz-2012-2",
+    "tipo": "circolare",
+    "estremi": "Circolare Uff. prevenzione incendi Bolzano n. 2/2012",
+    "titolo": "Relazione tecnica per il controllo dei generatori di calore fino a 35 kW",
+    "breve": "Controllo tecnico delle caldaie fino a 35 kW",
+    "url": "https://assets-eu-01.kc-usercontent.com/dd53f01d-8724-0117-63b9-12e7f5ea9145/0abb94df-041a-4ea5-b1f7-343b5a038f63/Rundschreiben_2_-_2012.pdf",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dd-bz-2026-146",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto Dir. Area funzionale antincendi Bolzano 25 settembre 2026, n. 146",
+    "titolo": "Approvazione del modello del libretto di impianto per impianti termici e delle istruzioni d'uso",
+    "breve": "Nuovo libretto degli impianti termici in Alto Adige",
+    "url": "https://assets-eu-01.kc-usercontent.com/dd53f01d-8724-0117-63b9-12e7f5ea9145/59fa73b3-1c79-47c6-a385-ed3b4f380395/146_Anlagenhefte.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgp-bz-2022-477",
+    "tipo": "dgr",
+    "estremi": "Delib. G.P. Bolzano 5 luglio 2022, n. 477",
+    "titolo": "Criteri per il contenimento dell'inquinamento luminoso e per il risparmio energetico negli impianti di illuminazione esterna pubblica",
+    "breve": "Criteri tecnici per l'illuminazione esterna pubblica",
+    "url": "https://ambiente.provincia.bz.it/it/energia-clima/illuminazione-pubblica",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dpp-bz-2020-13",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.P. Bolzano 8 aprile 2020, n. 13",
+    "titolo": "Uso dell’energia da fonti rinnovabili",
+    "breve": "Regolamento sull'uso dell'energia da fonti rinnovabili",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BOLZANO_DPP_n13__08_04_2020_e_smi.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dpp-bz-2025-6",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.P. Bolzano 18 marzo 2025, n. 6",
+    "titolo": "Regolamento di esecuzione in materia di prestazione energetica nell'edilizia, in attuazione della direttiva (UE) 2024/1275, e di bonus energia",
+    "breve": "Requisiti energetici minimi, certificato CasaClima e bonus volumetrico in provincia di Bolzano",
+    "url": "https://www.gazzettaufficiale.it/eli/id/2026/05/30/25R00320/s3",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dpp-bz-2026-32",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.P. Bolzano 18 novembre 2026, n. 32",
+    "titolo": "Modifica del Regolamento di esecuzione in materia di prestazione energetica nell'edilizia, in attuazione della direttiva UE 2024/1275 e di bonus energia",
+    "breve": "Modifica il regolamento provinciale sulla prestazione energetica degli edifici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BOLZANO_DPP_n32__18_11_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dpp-bz-2026-6",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.P. Bolzano 9 marzo 2026, n. 6",
+    "titolo": "Modifica del regolamento di esecuzione in materia di uso dell’energia da fonti rinnovabili",
+    "breve": "Modifica il regolamento sull'uso delle fonti rinnovabili",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BOLZANO_DPP_n6__09_03_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lp-bz-2000-8",
+    "tipo": "legge_regionale",
+    "estremi": "L.P. P.A. Bolzano 16 marzo 2000, n. 8",
+    "titolo": "Norme per la tutela della qualità dell'aria",
+    "breve": "Tutela dell'aria e autorizzazione alle emissioni",
+    "url": "https://www.gazzettaufficiale.it/eli/id/2001/04/28/000R0671/s3",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lp-bz-2010-9",
+    "tipo": "legge_regionale",
+    "estremi": "L.P. Bolzano 7 luglio 2010, n. 9",
+    "titolo": "Disposizioni in materia di risparmio energetico, energie rinnovabili e tutela del clima",
+    "breve": "Risparmio energetico ed energia rinnovabile: legge quadro provinciale",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/BOLZANO_LP_n9__07_07_2010_e_smi.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lp-bz-2011-4",
+    "tipo": "legge_regionale",
+    "estremi": "L.P. Bolzano 21 giugno 2011, n. 4",
+    "titolo": "Misure di contenimento dell'inquinamento luminoso ed altre disposizioni in materia di utilizzo di acque pubbliche, procedimento amministrativo ed urbanistica",
+    "breve": "Illuminazione esterna",
+    "url": "http://lexbrowser.provinz.bz.it/doc/it/194214/legge_provinciale_21_giugno_2011_n_4.aspx?view=1",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "rr-bz-2011-37",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.P. Bolzano 15 settembre 2011, n. 37",
+    "titolo": "Regolamento sulla qualita' dell'aria",
+    "breve": "",
+    "url": "https://www.gazzettaufficiale.it/eli/id/2012/02/04/012R0022/s3",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "rr-bz-2012-19",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.P. Bolzano 6 giugno 2012, n. 19",
+    "titolo": "Procedura di autorizzazione alle emissioni in atmosfera",
+    "breve": "",
+    "url": "https://www.gazzettaufficiale.it/eli/id/2012/08/04/012R0397/s3",
+    "stato": "da_verificare"
+   }
+  ],
+  "trentino_trento": [
+   {
+    "chiave": "circ-tn-2025-lp4-2022",
+    "tipo": "circolare",
+    "estremi": "Circolare Trento, prot. 0781897 del 7 ottobre 2025",
+    "titolo": "Circolare Legge Provinciale 2 maggio 2022 n. 4 - Modifiche alla Legge",
+    "breve": "Riassume le modifiche 2025 alla legge provinciale sulle rinnovabili",
+    "url": "https://www.provincia.tn.it/content/download/70863/5007050/file/892320310circolare_modifiche.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgp-tn-2009-3265",
+    "tipo": "dgr",
+    "estremi": "Delib. G.P. Trento 30 dicembre 2009, n. 3265",
+    "titolo": "Approvazione del regolamento di attuazione della Legge Provinciale 3 ottobre 2007, n. 16 \"Risparmio energetico e inquinamento luminoso\" e del piano provinciale di intervento per la prevenzione e la riduzione dell'inquinamento luminoso di cui all'art. 4",
+    "breve": "Piano provinciale contro l'inquinamento luminoso, con linee guida tecniche",
+    "url": "https://www.provincia.tn.it/content/download/21752/325407/file/Del+GP+n+3265+di+data+30+dicembre+2009.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgp-tn-2016-1008",
+    "tipo": "dgr",
+    "estremi": "Delib. G.P. Trento 13 giugno 2016, n. 1008",
+    "titolo": "Legge provinciale 4 ottobre 2012, n. 20: approvazione delle disposizioni per il catasto, l'ispezione e controllo degli impianti termici",
+    "breve": "Catasto informatizzato e controlli degli impianti termici",
+    "url": "",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgp-tn-2021-1960",
+    "tipo": "dgr",
+    "estremi": "D.G.P. Trento 19 novembre 2021, n. 1960",
+    "titolo": "Artt. 8 e 51 del Testo unico provinciale sulla tutela dell'ambiente dagli inquinamenti, approvato con d.P.G.P. 26 gennaio 1987, n. 1- 41/Legisl. e art. 272 del D.Lgs. 3 aprile 2006, n. 152 (\"Norme in materia ambientale\"). Rinnovo delle autorizzazioni in via generale per le emissioni in atmosfera e aggiornamento della Tabella B del TULP",
+    "breve": "",
+    "url": "",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgp-tn-2021-952",
+    "tipo": "dgr",
+    "estremi": "D.G.P. Trento 11 giugno 2021, n. 952",
+    "titolo": "Legge provinciale 4 ottobre 2012 n. 20, art. 2: approvazione del Piano energetico-ambientale provinciale (P.E.A.P.) 2021-2030",
+    "breve": "",
+    "url": "",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dgp-tn-2024-2053",
+    "tipo": "dgr",
+    "estremi": "Delib. G.P. Trento 13 dicembre 2024, n. 2053",
+    "titolo": "Art. 4, comma 4, della Legge provinciale sulle fonti rinnovabili 2022. Criteri per l'installazione, nelle aree elencate nell'allegato B della legge (aree idonee) ed interne alle distanze di rispetto stradale",
+    "breve": "Criteri per installare impianti FER nelle aree idonee (L.P. 4/2022)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/TRENTO_DGP_n2053__13_12_2024.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgp-tn-2024-914",
+    "tipo": "dgr",
+    "estremi": "Delib. G.P. Trento 21 giugno 2024, n. 914",
+    "titolo": "Modificazioni ai criteri di individuazione degli attestati di prestazione energetica non veritieri ai sensi dell'art. 91, c. 4 della legge provinciale 4 marzo 2008, n. 1 Legge urbanistica provinciale",
+    "breve": "Criteri per individuare gli APE non veritieri",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/TRENTO_DGP_n914__21_06_2024.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgp-tn-2026-1795",
+    "tipo": "dgr",
+    "estremi": "Delib. G.P. Trento 13 novembre 2026, n. 1795",
+    "titolo": "Rettifica di errore materiale negli Allegati A, A bis e A ter del d.P.P. 13 luglio 2009 n. 11-13/Leg. e ss.mm. \"Disposizioni regolamentari in materia di edilizia sostenibile\"",
+    "breve": "Corregge gli allegati tecnici del regolamento trentino su edilizia sostenibile e prestazione energetica",
+    "url": "https://www.provincia.tn.it/Amministrazione/Documenti/Deliberazione-della-Giunta-Provinciale-n.-1795-del-13-11-2026",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dpp-tn-2009-11-13",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.P. Trento 13 luglio 2009, n. 11-13/Leg",
+    "titolo": "Disposizioni regolamentari in materia di edilizia sostenibile in attuazione del titolo IV della legge provinciale 4 marzo 2008, n. 1",
+    "breve": "Requisiti minimi e certificazione energetica in Trentino, modificato nel 2022",
+    "url": "https://www25.consiglio.provincia.tn.it/leggi/codice-provinciale/pagine/legge?id=20571",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dpp-tn-2010-2-34",
+    "tipo": "regolamento_regionale",
+    "estremi": "D.P.P. Trento 20 gennaio 2010, n. 2-34/Leg",
+    "titolo": "Regolamento di attuazione della legge provinciale 3 ottobre 2007, n. 16 \"Risparmio energetico e inquinamento luminoso\" e del piano provinciale di intervento per la prevenzione e la riduzione dell'inquinamento luminoso di cui all'art. 4",
+    "breve": "Illuminazione esterna",
+    "url": "https://www.consiglio.provincia.tn.it/leggi-e-archivi/codice-provinciale/Pages/legge.aspx?uid=21400",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lp-tn-2007-16",
+    "tipo": "legge_regionale",
+    "estremi": "L.P. P.A. Trento 3 ottobre 2007, n. 16",
+    "titolo": "Risparmio energetico e inquinamento luminoso",
+    "breve": "Risparmio energetico e illuminazione esterna",
+    "url": "https://www.gazzettaufficiale.it/eli/id/2008/05/24/008R0130/s3",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lp-tn-2012-20",
+    "tipo": "legge_regionale",
+    "estremi": "L.P. Trento 4 ottobre 2012, n. 20",
+    "titolo": "Legge provinciale sull'energia e attuazione dell'articolo 13 della direttiva 2009/28/CE del Parlamento europeo e del Consiglio del 23 aprile 2009 sulla promozione dell'uso dell'energia da fonti rinnovabili, recante modifica e successiva abrogazione delle",
+    "breve": "Legge provinciale sull'energia",
+    "url": "https://www25.consiglio.provincia.tn.it/leggi/codice-provinciale/pagine/legge?id=23822",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lp-tn-2015-15",
+    "tipo": "legge_regionale",
+    "estremi": "L.P. Trento 4 agosto 2015, n. 15",
+    "titolo": "Legge provinciale per il governo del territorio 2015",
+    "breve": "Requisiti dei locali e incentivi per l'edilizia sostenibile",
+    "url": "https://www25.consiglio.provincia.tn.it/leggi/codice-provinciale/pagine/legge?id=27127",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lp-tn-2022-4",
+    "tipo": "legge_regionale",
+    "estremi": "L.P. Trento 2 maggio 2022, n. 4",
+    "titolo": "Misure per la promozione dell'uso dell'energia da fonti rinnovabili (legge provinciale sulle fonti rinnovabili 2022)",
+    "breve": "Aree idonee e regimi autorizzativi FER in Trentino",
+    "url": "https://www25.consiglio.provincia.tn.it/leggi/codice-provinciale/pagine/legge?id=37098",
+    "stato": "vigente"
+   }
+  ],
+  "umbria": [
+   {
+    "chiave": "dcr-umb-2017-205",
+    "tipo": "delibera_assemblea_legislativa",
+    "estremi": "D.C.R. Umbria 7 novembre 2017, n. 205",
+    "titolo": "Strategia energetico-ambientale regionale 2014/2020",
+    "breve": "Strategia energetico-ambientale regionale 2014-2020",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DCR_n205__07_11_2017.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-umb-2020-551",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Umbria 24 gennaio 2020, n. 551",
+    "titolo": "APE - Controlli di II livello sugli Attestati di Prestazione Energetica degli edifici: avvio della fase sperimentale",
+    "breve": "Controlli di secondo livello sugli APE",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DD_n551__24_01_2020.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-umb-2015-1131",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Umbria 5 ottobre 2015, n. 1131",
+    "titolo": "Decreto del Ministro dello sviluppo economico 26 giugno 2015. Modalità di rilascio e trasmissione dell’attestato di prestazione energetica degli edifici attraverso la piattaforma online regionale. Determinazioni",
+    "breve": "Rilascio e invio degli APE dopo i decreti del 26 giugno 2015",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DGR_n1131__05_10_2015.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-umb-2016-1431",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Umbria 5 dicembre 2016, n. 1431",
+    "titolo": "D.P.R. 16 aprile 2013, n. 74: nuove disposizioni regionali per la gestione degli impianti termici. Adozione",
+    "breve": "Nuove disposizioni regionali sugli impianti termici",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DGR_n1431__05_12_2016.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-umb-2016-609",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Umbria 30 maggio 2016, n. 609",
+    "titolo": "Attivazione Catasto Unico Regionale degli Impianti Termici (CURIT) e Portale CURIT Umbria, introduzione “Bollino digitale”, attivazione servizi di pagamento elettronico e sportello online",
+    "breve": "Avvio del catasto CURIT e del bollino digitale",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DGR_n609__30_05_2016.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-umb-2019-480",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Umbria 18 aprile 2019, n. 480",
+    "titolo": "L.R. n. 1/2015, art. 161 - Certificazione di sostenibilità ambientale - Valutazione delle prestazioni ambientali di un edificio con più destinazioni d’uso - Aggiornamento delle modalità di calcolo approvate con D.G.R. n. 953/2013",
+    "breve": "Certificazione di sostenibilità ambientale degli edifici con più usi",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DGR_n480__18_04_2019.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-umb-2025-165",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Umbria 5 marzo 2025, n. 165",
+    "titolo": "D.Lgs. n. 190/2024: disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili. Aggiornamento modulistica per i regimi di Procedura Abilitativa semplificata (PAS) ed Autorizzazione Unica (AU)",
+    "breve": "Moduli regionali per PAS e autorizzazione unica secondo il D.Lgs. 190/2024",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DGR_n165__05_03_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-umb-2025-883",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Umbria 10 settembre 2025, n. 883",
+    "titolo": "D.G.R. n. 165 del 5 marzo 2025. Ulteriore aggiornamento modulistica e disposizioni ai fini della presentazione delle istanze di Autorizzazione Unica e delle comunicazioni di Procedura Abilitativa Semplificata di cui al D.Lgs. n. 190/2024.",
+    "breve": "Moduli e regole per le istanze di autorizzazione FER, aggiornamento settembre 2025",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DGR_n883__10_09_2025.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-umb-2026-1211",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Umbria 28 ottobre 2026, n. 1211",
+    "titolo": "Piano Regionale di Individuazione delle Zone di Accelerazione Terrestri (PRIZAT Umbria) per gli impianti a fonti rinnovabili, pre-adottato con D.G.R. n. 473/2026, in attuazione dell’art. 12 del D.Lgs. n. 190/2024. Adozione",
+    "breve": "Piano delle zone di accelerazione terrestri per impianti FER (PRIZAT)",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DGR_n1211__28_10_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-umb-2026-1229",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Umbria 4 novembre 2026, n. 1229",
+    "titolo": "Criteri generali per la determinazione del valore economico del programma di compensazioni ambientali e territoriali destinato ai Comuni nell'ambito dei procedimenti di Autorizzazione Unica (AU) e Procedura Abilitativa Semplificata (PAS)",
+    "breve": "Criteri per le compensazioni ai Comuni nei procedimenti FER",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/UMBRIA_DGR_n1229__04_11_2026.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-umb-2005-20",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Umbria 28 febbraio 2005, n. 20",
+    "titolo": "Norme in materia di prevenzione dall'inquinamento luminoso e risparmio energetico",
+    "breve": "Inquinamento luminoso e risparmio energetico",
+    "url": "https://leggi.alumbria.it/mostra_atto.php?file=lr2005-020.xml",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-umb-2015-1",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Umbria 21 gennaio 2015, n. 1",
+    "titolo": "Testo unico governo del territorio e materie correlate",
+    "breve": "Testo unico del governo del territorio: contiene anche le norme sul rumore",
+    "url": "https://leggi.alumbria.it/mostra_atto.php?file=lr2015-001.xml",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-umb-2024-5",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Umbria 6 maggio 2024, n. 6",
+    "titolo": "Promozione e sostegno delle comunità energetiche rinnovabili e dell'autoconsumo collettivo di energia rinnovabile",
+    "breve": "Comunità energetiche e autoconsumo collettivo",
+    "url": "https://leggi.alumbria.it/mostra_atto.php?file=lr2024-006.xml",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-umb-2025-7",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Umbria 16 ottobre 2025, n. 7",
+    "titolo": "Misure urgenti per la transizione energetica e la tutela del paesaggio umbro",
+    "breve": "Aree idonee e regole per gli impianti FER",
+    "url": "https://leggi.alumbria.it/mostra_atto.php?file=lr2025-007.xml",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-umb-2007-2",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Umbria 5 aprile 2007, n. 2",
+    "titolo": "Regolamento di attuazione della legge regionale 28 febbraio 2005, n. 20 «Norme in materia di prevenzione dall'inquinamento luminoso e risparmio energetico»",
+    "breve": "Requisiti tecnici dell'illuminazione esterna",
+    "url": "https://leggi.alumbria.it/mostra_atto_stampabile.php?file=reg2007-002.xml",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "rr-umb-2011-7",
+    "tipo": "regolamento_regionale",
+    "estremi": "Reg. reg. Umbria 29 luglio 2011, n. 7",
+    "titolo": "Disciplina regionale per l'installazione di impianti per la produzione di energia elettrica da fonti rinnovabili.",
+    "breve": "Impianti elettrici FER: procedure e aree non idonee",
+    "url": "https://leggi.alumbria.it/mostra_atto_stampabile.php?file=reg2011-007.xml",
+    "stato": "vigente"
+   }
+  ],
+  "valle_d_aosta": [
+   {
+    "chiave": "dcr-vda-2024-3360",
+    "tipo": "piano_regionale",
+    "estremi": "D.C.R. Valle d'Aosta 7 marzo 2024, n. 3360/XVI",
+    "titolo": "Approvazione del Piano energetico ambientale regionale della Valle d'Aosta al 2030 (PEAR VDA 2030), ai sensi della legge regionale 25 maggio 2015, n. 13",
+    "breve": "Obiettivi e azioni su consumi, rinnovabili ed emissioni fino al 2030",
+    "url": "https://www.regione.vda.it/allegato.aspx?pk=112707",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-vda-2016-1665",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Valle d'Aosta 2 dicembre 2016, n. 1665",
+    "titolo": "Approvazione, ai sensi del titolo III, capo II, della legge regionale 25 maggio 2015, n. 13, delle disposizioni relative all'esercizio, conduzione, manutenzione, controllo, accertamento e ispezione degli impianti termici",
+    "breve": "Regole regionali sugli impianti termici e catasto CIT-VDA",
+    "url": "https://www.regione.vda.it/allegato.aspx?pk=56060",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-vda-2021-1249",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Valle d'Aosta 4 ottobre 2021, n. 1249",
+    "titolo": "Approvazione delle disposizioni previste dal titolo III, capo II, della L.R. 13/2015 in materia di certificazione energetica degli edifici e della modalità per l'effettuazione dei controlli sugli attestati di prestazione energetica, a decorrere dal 1° gennaio 2022, in sostituzione della DGR 1824/2016",
+    "breve": "Certificazione energetica e controlli sugli APE dal 2022",
+    "url": "https://www.regione.vda.it/allegato.aspx?pk=89560",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-vda-2025-1133",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Valle d'Aosta 11 agosto 2025, n. 1133",
+    "titolo": "Approvazione del documento recante «Procedimento regionale di autorizzazione unica per la costruzione e l'esercizio di impianti di produzione di energia da fonte idroelettrica con contestuale concessione di derivazione d'acqua e valutazione di impatto ambientale (VIA)». Revoca della D.G.R. 9/2011",
+    "breve": "Attua la legge sulle aree idonee e revoca le vecchie regole sulle aree non idonee",
+    "url": "https://www.regione.vda.it/allegato.aspx?pk=120197",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-vda-2026-600",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Valle d'Aosta 29 maggio 2026, n. 600",
+    "titolo": "Revoca, a far data dal 3 giugno 2026, della D.G.R. 272/2016 e applicazione delle metodologie di calcolo delle prestazioni energetiche, delle prescrizioni e dei requisiti minimi degli edifici previsti dal decreto del Ministro dell'ambiente e della sicurezza energetica 28 ottobre 2025",
+    "breve": "Requisiti minimi degli edifici allineati alla disciplina statale 2025",
+    "url": "https://www.regione.vda.it/allegato.aspx?pk=81565",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-vda-1998-17",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Valle d'Aosta 28 aprile 1998, n. 17",
+    "titolo": "Norme in materia di illuminazione esterna",
+    "breve": "Illuminazione esterna e inquinamento luminoso",
+    "url": "https://www.consiglio.vda.it/app/leggieregolamenti/dettaglio?tipo=L&numero_legge=17%2F98&versione=V",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-vda-2007-2",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Valle d'Aosta 30 gennaio 2007, n. 2",
+    "titolo": "Disposizioni in materia di tutela dall'inquinamento atmosferico ed approvazione del Piano regionale per il risanamento, il miglioramento ed il mantenimento della qualità dell'aria per gli anni 2007/2015",
+    "breve": "Inquinamento atmosferico",
+    "url": "https://www.consiglio.vda.it/app/leggieregolamenti/dettaglio?tipo=L&numero_legge=2%2F07&versione=V",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-vda-2015-13",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Valle d'Aosta 25 maggio 2015, n. 13",
+    "titolo": "Disposizioni per l'adempimento degli obblighi della Regione autonoma Valle d'Aosta derivanti dall'appartenenza dell'Italia all'Unione europea (Legge europea regionale 2015)",
+    "breve": "Titolo III: prestazione energetica, APE, impianti termici e pianificazione",
+    "url": "https://www.consiglio.vda.it/app/leggieregolamenti/dettaglio?tipo=L&numero_legge=13%2F15&versione=V",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-vda-2016-23",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Valle d'Aosta 25 novembre 2016, n. 23",
+    "titolo": "Approvazione dell'aggiornamento del piano regionale per il risanamento, il miglioramento e il mantenimento della qualita' dell'aria per il novennio 2016/2024",
+    "breve": "",
+    "url": "https://www.gazzettaufficiale.it/eli/id/2017/05/27/17R00121/s3",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "lr-vda-2024-15",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Valle d'Aosta 29 luglio 2024, n. 15",
+    "titolo": "Disposizioni per la promozione e lo sviluppo dell'autoconsumo diffuso",
+    "breve": "Comunità energetiche e autoconsumo diffuso",
+    "url": "https://www.regione.vda.it/allegato.aspx?pk=115068",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-vda-2025-24",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Valle d'Aosta 28 luglio 2025, n. 24",
+    "titolo": "Misure urgenti per l'individuazione di superfici e aree per l'installazione di impianti a fonti rinnovabili, per la disciplina dei regimi amministrativi",
+    "breve": "Aree idonee e regimi autorizzativi per gli impianti FER",
+    "url": "https://www.regione.vda.it/allegato.aspx?pk=120196",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "pd-vda-2018-392",
+    "tipo": "determinazione_regionale",
+    "estremi": "P.D. Valle d'Aosta 29 gennaio 2018, n. 392",
+    "titolo": "Approvazione della metodologia per l'effettuazione degli accertamenti documentali e delle ispezioni sugli impianti termici, come previsto al punto 14.8 della deliberazione della Giunta regionale n. 1665 in data 2 dicembre 2016",
+    "breve": "Metodo di accertamenti e ispezioni",
+    "url": "https://www.regione.vda.it/allegato.aspx?pk=81557",
+    "stato": "vigente"
+   }
+  ],
+  "veneto": [
+   {
+    "chiave": "dcr-ven-2013-38",
+    "tipo": "delibera_assemblea_legislativa",
+    "estremi": "D.C.R. Veneto 2 maggio 2013, n. 38",
+    "titolo": "Individuazione delle aree e dei siti non idonei alla costruzione e all’esercizio di impianti per la produzione di energia alimentati da biomasse, da biogas e per produzione di biometano, ai sensi del paragrafo 17.3 delle “Linee guida per l’autorizzazione degli impianti alimentati da fonti rinnovabili” emanate con il Decreto del Ministro dello sviluppo economico 10 settembre 2010.",
+    "breve": "Aree non idonee per impianti a biomasse, biogas e biometano",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDcr.aspx?id=250304",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dcr-ven-2013-5",
+    "tipo": "delibera_assemblea_legislativa",
+    "estremi": "D.C.R. Veneto 31 gennaio 2013, n. 5",
+    "titolo": "Individuazione delle aree e dei siti non idonei all'installazione di impianti fotovoltaici con moduli ubicati a terra.",
+    "breve": "Aree non idonee per il fotovoltaico a terra",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDcr.aspx?id=245865",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dcr-ven-2016-90",
+    "tipo": "piano_regionale",
+    "estremi": "Delib. Consiglio regionale Veneto 19 aprile 2016, n. 90",
+    "titolo": "Aggiornamento del Piano regionale di tutela e risanamento dell'atmosfera (PRTRA)",
+    "breve": "Piano aria 2016",
+    "url": "https://bur.regione.veneto.it/BurvServices/pubblica/DettaglioDcr.aspx?id=322037",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dcr-ven-2025-per",
+    "tipo": "piano_regionale",
+    "estremi": "Delib. Consiglio regionale Veneto 18 marzo 2025, n. 20",
+    "titolo": "\"Nuovo Piano Energetico (NPER)\" ai sensi dell'articolo 2, comma 2, della Legge regionale n. 25/2000",
+    "breve": "Nuovo piano energetico regionale: il file è la proposta n. 84 approvata dal Consiglio",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDcr.aspx?id=553012",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dd-ven-2023-154",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto direttoriale Veneto 7 agosto 2023, n. 154",
+    "titolo": "Autorizzazione di carattere generale, ai sensi dell'art. 272, comma 3, del D. Lgs. 152/2006, per le emissioni in atmosfera provenienti da impianti costituiti da gruppi elettrogeni di emergenza, inseriti in cicli produttivi e aventi funzionamento annuale inferiore a 200 ore, alimentati da benzina, gasolio, metano, gpl",
+    "breve": "",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDecreto.aspx?id=516125",
+    "stato": "da_verificare"
+   },
+   {
+    "chiave": "dd-ven-2025-8",
+    "tipo": "determinazione_regionale",
+    "estremi": "Decreto/determina dirigenziale Veneto 20 marzo 2025, n. 8",
+    "titolo": "Autorizzazione Unica, ai sensi dell'art. 9 del D.Lgs. n. 190/2024, alla costruzione ed all'esercizio di impianti di produzione di energia elettrica da fonte fotovoltaica. Adozione del modello per la presentazione delle istanze di autorizzazione unica",
+    "breve": "Modulistica per l'autorizzazione unica FER (art. 9 D.Lgs. 190/2024)",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDecreto.aspx?id=553894",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2014-1059",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Veneto 24 giugno 2014, n. 1059",
+    "titolo": "Linee Guida per la predisposizione del \"Piano dell'illuminazione per il contenimento dell'inquinamento luminoso\" (PICIL). Art. 5, comma 1, lettera a), legge regionale 7 agosto 2009, n. 17",
+    "breve": "Come redigere il piano comunale dell'illuminazione (PICIL)",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDgr.aspx?id=276992",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2014-1363",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Veneto 28 luglio 2014, n. 1363",
+    "titolo": "Approvazione delle disposizioni attuative sugli adempimenti previsti per gli impianti di climatizzazione degli edifici dal D.Lgs. 192/2005, dal D.P.R. 74/2013 e dai D.M. 10 febbraio 2014 e 20 giugno 2014. Riapprovazione del Libretto",
+    "breve": "Regole attuative su libretto, controlli e rapporti degli impianti di climatizzazione",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDgr.aspx?id=278968",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2014-2569",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Veneto 23 dicembre 2014, n. 2569",
+    "titolo": "Istituzione ed attivazione del Catasto unico regionale degli impianti termici denominato \"CIRCE - Catasto Impianti e Rapporti di Controllo di Efficienza energetica\", in attuazione del D.P.R. 16 aprile 2013, n. 74",
+    "breve": "Istituisce CIRCE, catasto regionale degli impianti termici",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDgr.aspx?id=288995",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2014-726",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Veneto 27 maggio 2014, n. 726",
+    "titolo": "Approvazione, con integrazioni, del modello di Libretto di impianto per la climatizzazione degli edifici ed adozione dei modelli di Rapporto di controllo di efficienza energetica, ai sensi del Decreto del Presidente della Repubblica 16 aprile 2013, n.74 e Decreto 10 febbraio 2014 del Ministero dello Sviluppo Economico.",
+    "breve": "Modelli regionali di libretto e rapporto di controllo",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDgr.aspx?id=275276",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2015-1258",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Veneto 28 settembre 2015, n. 1258",
+    "titolo": "Decreti del 26 giugno 2015 emanati dal Ministero dello sviluppo economico relativi alla metodologia di calcolo delle prestazioni energetiche e definizione delle prescrizioni e dei requisiti minimi degli edifici, agli schemi e modalità di riferimento per la compilazione della relazione tecnica di progetto ed all'adeguamento delle Linee guida nazionali per la certificazione energetica degli edifici, pubblicati nel S.O. n.39 alla Gazzetta Ufficiale della Repubblica Italiana n.162 del 15 luglio 201",
+    "breve": "Recepisce i decreti del 26 giugno 2015 su APE e requisiti minimi",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDgr.aspx?id=307427",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2019-1090",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Veneto 30 luglio 2019, n. 1090",
+    "titolo": "Definizione delle modalità per l'effettuazione dei controlli della qualità dell'attestazione della prestazione energetica degli edifici resa dai soggetti certificatori con l'Attestato di Prestazione Energetica A.P.E.",
+    "breve": "Controlli di qualità sugli APE",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDgr.aspx?id=399700",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2025-1473",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Veneto 20 novembre 2025, n. 1473",
+    "titolo": "Articolo, 1, comma 3, Decreto legislativo 25 novembre 2024, n. 190 \"Disciplina dei regimi amministrativi per la produzione di energia da fonti rinnovabili, in attuazione dell'art. 26, commi 4 e 5, lettera b) e d), della legge 5 agosto 2022, n. 118",
+    "breve": "Disposizioni regionali sui regimi del D.Lgs. 190/2024",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDgr.aspx?id=570757",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2025-377",
+    "tipo": "piano_regionale",
+    "estremi": "D.G.R. Veneto 15 aprile 2025, n. 377",
+    "titolo": "Aggiornamento del Piano regionale di tutela e risanamento dell'atmosfera (PRTRA)",
+    "breve": "Aggiornamento 2025 del piano aria",
+    "url": "https://www.regione.veneto.it/article-detail?articleGroupId=10709&articleId=14015658",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2025-794",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Veneto 15 luglio 2025, n. 794",
+    "titolo": "Adempimenti conseguenti all'attribuzione alla Regione della competenza dei procedimenti di autorizzazione unica alla costruzione e all'esercizio degli impianti di accumulo elettrochimico o di accumulatori elettrici termomeccanici",
+    "breve": "Autorizzazione unica degli accumuli elettrici stand alone",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDgr.aspx?id=560712",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "dgr-ven-2026-1038",
+    "tipo": "dgr",
+    "estremi": "D.G.R. Veneto 23 settembre 2026, n. 1038",
+    "titolo": "Prosecuzione delle attività volte a promuovere e sostenere la costituzione delle Comunità Energetiche (CER) e dei gruppi di autoconsumatori di energia rinnovabile che agiscono collettivamente (AERAC) sul territorio regionale",
+    "breve": "Attività regionali 2026 a sostegno delle CER (L.R. 16/2022)",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioDgr.aspx?id=592372",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-ven-1985-33",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Veneto 16 aprile 1985, n. 33",
+    "titolo": "Norme per la tutela dell'ambiente",
+    "breve": "Legge quadro su competenze, scarichi ed emissioni",
+    "url": "https://www.arpa.veneto.it/servizi/ippc/file-e-allegati/normativa-regionale/2008_10_22_arpav_ippc_normativaregionale_leggeregionale33-85.pdf/@@download/file",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-ven-2000-25",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Veneto 27 dicembre 2000, n. 25",
+    "titolo": "Norme per la pianificazione energetica regionale, l’incentivazione del risparmio energetico e lo sviluppo delle fonti rinnovabili di energia.",
+    "breve": "Pianificazione energetica, risparmio e rinnovabili: legge quadro regionale",
+    "url": "https://www.gse.it/normativa_site/GSE%20Documenti%20normativa/VENETO_LR_n25__27_12_2000.pdf",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-ven-2009-17",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Veneto 7 agosto 2009, n. 17",
+    "titolo": "Nuove norme per il contenimento dell'inquinamento luminoso, il risparmio energetico nell'illuminazione per esterni e per la tutela dell'ambiente e dell'attività svolta dagli osservatori astronomici",
+    "breve": "Inquinamento luminoso e illuminazione esterna",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioLegge.aspx?id=217634",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-ven-2022-16",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Veneto 5 luglio 2022, n. 16",
+    "titolo": "Promozione dell'istituzione delle comunità energetiche rinnovabili e di autoconsumatori di energia rinnovabile che agiscono collettivamente sul territorio regionale",
+    "breve": "Comunità energetiche e autoconsumo collettivo",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioLegge.aspx?id=480529",
+    "stato": "vigente"
+   },
+   {
+    "chiave": "lr-ven-2022-17",
+    "tipo": "legge_regionale",
+    "estremi": "L.R. Veneto 19 luglio 2022, n. 17",
+    "titolo": "Norme per la disciplina per la realizzazione di impianti fotovoltaici con moduli ubicati a terra",
+    "breve": "Fotovoltaico a terra e aree agricole",
+    "url": "https://bur.regione.veneto.it/BurvServices/Pubblica/DettaglioLegge.aspx?id=481082",
+    "stato": "vigente"
+   }
+  ]
+ }
+}

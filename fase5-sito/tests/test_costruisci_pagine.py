@@ -79,7 +79,7 @@ GRUPPI = {"clima": ["dati.html", "legge10.html", "pluviometria.html", "prevision
           "aria": ["aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-progetto.html", "aria-verifica.html", "aria-recuperatori.html",
                        "aria-destratificazione.html", "aria-condensa.html", "aria-glaser.html"],   # (14/11/2026)
                "statistiche": ["indici-prezzi.html", "indicatori.html", "rete-elettrica.html", "elettricita.html", "carichi.html",
-                               "suolo.html"]}   # (11/11/2026) Indici dei prezzi prima;
+                               "suolo.html", "normativa.html"]}   # (11/11/2026) Indici dei prezzi prima;
 #                                                    (17/11/2026) Stato della rete elettrica in fondo; (22/11/2026) Suolo e aree agricole
 VIETATI = ("PUN Index GME =", "€/MWh", "Prezzo medio")   # nessun valore nelle pagine in attesa della licenza GME
 
@@ -677,7 +677,7 @@ def test_etichette_brevi_nelle_tendine():
     # (27/12/2026) + sei voci di Fotovoltaico (sperimentali): 18; restano 8 voci in lavorazione
     # (30/12/2026) + sette voci di Cogenerazione (sperimentali): 25; resta una voce GME (Prezzo catturato) e 7 in lavorazione
     # (31/12/2026) Trattamento aria: + Progetto UTA, Verifica, Destratificazione, Condensa e muffa, Glaser (Free cooling → Recuperatori): 30
-    assert len(s) == pannello.count(">sperimentale<") == 30 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 1
+    assert len(s) == pannello.count(">sperimentale<") == 31 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 1
     # (18/12/2026) + Rinnovabili › Opportunità idroelettriche (idro.html) in lavorazione: 15 voci, 17 triangoli
     assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 7   # (18/12/2026) idro.html attiva
     assert tendine.count('fill="#f5c400"') == 9 and tendine.count('stroke="#1a1a1a"') >= 11      # giallo con il bordo scuro
@@ -841,7 +841,7 @@ ACCESSIBILI = {"clima": ["dati.html", "legge10.html", "pluviometria.html", "prev
                "aria": ["aria-trasformazioni.html", "aria-ore.html", "aria-latenti.html", "aria-progetto.html", "aria-verifica.html", "aria-recuperatori.html",
                        "aria-destratificazione.html", "aria-condensa.html", "aria-glaser.html"],   # (14/11/2026)
                "statistiche": ["indici-prezzi.html", "indicatori.html", "rete-elettrica.html", "elettricita.html", "carichi.html",
-                               "suolo.html"]}   # (11/11/2026) Indici dei prezzi prima;
+                               "suolo.html", "normativa.html"]}   # (11/11/2026) Indici dei prezzi prima;
 #                                                    (17/11/2026) Stato della rete elettrica in fondo; (22/11/2026) Suolo e aree agricole
 
 

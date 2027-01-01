@@ -478,6 +478,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `cog-car.html`, `cog-confronto.html`, `cog-rischio.html`, `cog-simulazione.html`, `cog-spark-spread.html`, `edificio-conto-termico.html`, `edificio-ecobonus.html`, `edificio-fabbisogno.html`, `edificio-impianti.html`, `edificio-involucro.html`, `fv-mercato.html`, `lidar.html`, `visure.html` | – | c (segnaposto) | niente (da aggiungere quando diventano pagine con scelte) |
 | `carichi.html` | carichi.js | a | zona, da, a, passo (già della pagina, 20/11/2026; dal 21/11/2026 `passo` solo con le ore, `passo=60`); dal 22/11/2026 finestra (`finestra=AAAA-MM-GG_AAAA-MM-GG`, solo se non è tutto il periodo) e spente (`spente=fv,eol`, solo con fonti spente); dal 22/11/2026 b gli stessi sei con «2» per la metà destra (`zona2`, `da2`, `a2`, `passo2`, `finestra2`, `spente2`); dal 10/12/2026 ora (`ora=AAAA-MM-GGTHH`, ora dello schema dei flussi, solo se scelta) e `ora2` |
 | `suolo.html` | suolo.js | a | regione o vista=italia, provincia, modo, scheda=colorata (scritti dalla pagina), inizio, fine, unita (solo se non ha), barre, fondo, ortofoto (22/11/2026) |
+| `normativa.html` | normativa.js | a | argomento, ente (codice della regione, `TN` o `BZ`) (01/01/2027) |
 
 - Moduli comuni toccati: `strati_gl.js` (caselle particelle e contorni con `data-collegamento`), `scelta_aria.js` (anni e
   livello dall'indirizzo, più forti della memoria del browser), `gruppi_ore.js` (gruppi dall'indirizzo), `diagramma_aria.js`
@@ -702,6 +703,13 @@ fini statistici e non di allerta, licenza CC BY-SA 4.0 scritta accanto ai dati.
 - Stile: blocco «dati pluviometrici» in `stile.css`; 375 px senza scorrimento orizzontale. Prove:
   `test_pluviometria_browser.py` (con `page.route` sulle rotte e immagini finte), `test_rete_browser.py`,
   `test_costruisci_pagine.py`.
+
+## Statistiche › Archivio normativo (01/01/2027, richiesta di Paolo; sperimentale, non ancora pubblicata)
+
+Pagina `normativa.html` + `normativa.js`, dopo «Suolo e aree agricole». Mappa SVG (`dati/mappa/italia.json`, con Trento e Bolzano
+da `dati/mappa/04.json`) colorata con la copertura, schede per argomento, riquadretto comune (`EUGENIO.suggerimenti`), scheda
+della regione al clic, tabella di tutte le regioni. `main[data-senza-minimappa]` spegne la piccola mappa di `minimappa.js`.
+Dati `dati/normativa/archivio.json`, costruiti dalla fase 21 e tenuti nel repository. Prove: `tests/test_normativa_browser.py`.
 
 ## Statistiche › Suolo e aree agricole (22/11/2026, richiesta di Paolo; sperimentale, release `v2026.11.22`, versione 20261122a)
 
