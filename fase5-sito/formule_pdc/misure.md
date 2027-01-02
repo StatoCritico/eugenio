@@ -38,7 +38,8 @@ Le funzioni fra parentesi sono pure ed esportate. I calcoli 58 e 62 usano `firma
 ## 60. Verbale di collaudo (`collaudo`, `esitoProva`)
 - Potenza netta = (1,163·G·ΔT·t − kWh di sbrinamento)/(t + t sbrinamento). Resa = potenza netta / potenza elettrica media su tutto il tempo.
 - Alle condizioni dichiarate: resa per il rapporto delle rese di Carnot tarate; potenza in caldo ad aria con `potenzaRel`; in freddo o ad acqua la potenza non si corregge. Si aggiunge il 30 % della correzione all'incertezza (ipotesi).
-- Conforme: m(1 − u) ≥ soglia. Non conforme: m(1 + u) < soglia. Altrimenti non decidibile. Soglia = dichiarato · (1 − tolleranza scritta dall'utente).
+- Conforme: m(1 − u) ≥ soglia. Non conforme: m(1 + u) < soglia. Altrimenti non decidibile. Soglia s = dichiarato · (1 − tolleranza scritta dall'utente).
+- Sonde che servono per decidere: l'incertezza ammessa è `|1 − s/m|`; quindi `e = ΔT/√2 · √[(1 − s/m)² − portata² − elettricità² − (0,3 · correzione)²]`, con l'elettricità solo per la resa. Esempio: COP 3,602 contro 3,45 (salto 5 K, portata ±1 %, elettricità ±1 %, correzione 4,4 %) → ±0,13 K.
 - Impianto: Gs = Gp(Tm − Tri)/(Tmi − Tri); ritorno mescolato = (Tm − Tmi)/(Tm − Tri).
 - Esempio: 1,72 m³/h · 5 K = 10,0 kW; con 40/35/39/35 °C l'impianto fa 2,15 m³/h e la mandata contiene il 20 % di ritorno. Sonde ±0,1 K e portata ±2 % → ±3,6 %.
 

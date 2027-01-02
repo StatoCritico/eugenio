@@ -13,14 +13,14 @@ Unità: °C (K nei rapporti di Carnot), kW, kWh, kg/s di aria secca, x in kg/kg.
 
 ## 18. Consumo annuo
 `E = Σ q/(EER·f)`; ausiliari = kW × ore accese; resa media = Σq/ΣE. Tre letture con lo stesso freddo: Q/SEER, conto orario, Q/EER di targa.
-Limite: il conto orario descrive una macchina pulita; la targa è la lettura prudente, non una misura.
+Limite: il conto orario descrive una macchina pulita; la targa è la lettura prudente, non una misura. Se il conto orario sta sotto la targa (molti accendi e spegni, acqua fredda, caldo) la pagina lo dice e non chiama più prudente la targa.
 
 ## 19. Acqua refrigerata più alta
 1. Dalla scheda della batteria: punto di superficie `ts` sulla saturazione (retta ingresso–uscita), bypass `BF = (t2 − ts)/(t1 − ts)`, `K = (ts − Tw,in)/Q`.
 2. Umidità massima immessa: `xmax = xamb − G/m`.
 3. Per ora: `xs = (xmax − BF·x)/(1 − BF)` → `ts` = rugiada di xs; per il sensibile `ts = (tmax − BF·t)/(1 − BF)`; vale la minore. `Tw,max = ts − K·Q`.
 4. Portata d'acqua relativa: `Kw/[(ts − Tw)/Q − (K − Kw)]`, `Kw = (Tw,out − Tw,in)/(2Q)` di progetto. Pompe ∝ portata², minimo 20 % (i).
-5. «Ora per ora»: fra l'acqua di oggi e Tw,max (9 valori) quella con meno elettricità di frigo e pompe.
+5. «Ora per ora»: fra l'acqua di oggi e Tw,max (9 valori) quella con meno elettricità di frigo e pompe. Il valore fisso migliore si propone solo se consuma meno di oggi, pompe comprese.
 
 Esempio: 20.000 m³/h, 33 °C 50 % → 13 °C 95 %, acqua 7/12: ts 10,98 °C, BF 0,092, Q 259 kW, K 0,0154 K/kW. Con aria a 22 °C 85 % e xmax 10,4 g/kg basta acqua a 12,3 °C. Il modello ε-NTU di `batterie_aria.js`, con la stessa acqua, dà 10,43 g/kg: scarto 0,03.
 Limiti: portata d'aria costante, frigo a pieno carico, altri terminali non verificati.

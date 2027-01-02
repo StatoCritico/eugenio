@@ -133,3 +133,20 @@ def test_accumulo():
 def test_tempo():
     d = js("""const c = X.contesto(16, 11, 87600); return F.strumenti.map((s) => { s.calcola(X.PAG.valori(s), c); const t = Date.now(); s.calcola(X.PAG.valori(s), c); return Date.now() - t; });""")
     assert max(d) < 900, d                                           # obiettivo 300 ms, con margine per macchine cariche
+
+
+def test_stessa_macchina_dei_calcoli_18_23():
+    """Stessa targa e stesso carico: aria e torre consumano come nel motore di pdc_frigo_a.js, anche con acqua diversa da 7 °C."""
+    d = js(f"""const A = require({json.dumps(str(QUI.parent / 'sito' / 'pdc_frigo_a.js'))}), c = X.casi.freddo(), out = [];
+      for (const tw of [7, 10, 14]) {{ const r = calc(25, {{ picco: 500, base: 50, mandata: tw, ritorno: tw + 5, eer_aria: 3.2, eer_acqua: 5.5, avv_torre: 4, aux_torre: 0, gratis: false }}, c), t = tab(r, "Confronto");
+        const q = B.carico(c.serie.t, c.ore, {{ picco: 500, tProgetto: 34, tZero: 18, base: 50, oraDa: 7, oraA: 21, giorni: "tutti" }});
+        for (const [i, fonte, eer] of [[0, "aria", 3.2], [1, "torre", 5.5]]) {{ const s = A.simula({{ q, ts: A.sorgente(c.serie, fonte, 4, q), mac: A.macchina({{ kw: 1e5, eer, fonte, min: 0.01, cd: 0 }}), tw, mese: c.ore.mese }}); out.push([t[i][3], s.kwh / c.anni]); }} }}
+      return out;""")
+    for mio, suo in d:
+        assert mio == pytest.approx(suo, rel=1e-6)
+    assert d[0][0] > d[2][0] > d[4][0]                               # acqua più calda, meno elettricità
+
+
+def test_san_francesco():
+    d = js("return [[2025, 1004, 5, 10], [2026, 1004, 6, 10], [2027, 1004, 0, 10], [2024, 1004, 4, 10]].map((a) => F.fascia(...a));")
+    assert d == [2, 3, 3, 1]                                         # festa nazionale dal 2026

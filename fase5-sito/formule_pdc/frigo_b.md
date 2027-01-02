@@ -4,7 +4,7 @@ Codice: `sito/pdc_frigo_b.js`. Prove: `tests/test_pdc_frigo_b.py`. Unità: °C, 
 
 ## Parti comuni
 - **Carico**: `B.carico`, retta fra «T senza freddo» e «T di progetto» (al massimo 1,5 volte il progetto) nelle ore e nei giorni scelti, più una parte costante presente sempre.
-- **EER**: `B.frigo`, ciclo di Carnot con salti fissi, tarato sul punto scritto dall'utente. Nei calcoli 25–28 le macchine ad aria tengono la condensazione costante sotto 15 °C fuori (ipotesi di EuGEnio: senza, l'EER invernale sarebbe irreale).
+- **EER**: `B.frigo`, ciclo di Carnot con salti fissi, tarato sulla targa scritta dall'utente, che vale per acqua fredda a 7 °C (calcoli 25, 27 e 28: poi si porta alla mandata scritta, circa +3 % per grado, come nei calcoli 18–23). Nei calcoli 25–28 le macchine ad aria tengono la condensazione costante (25 °C, come nei calcoli 18–23) sotto 13 °C fuori (ipotesi di EuGEnio: senza, l'EER invernale sarebbe irreale).
 - Nessuna perdita a carico parziale, salvo il gruppo grande del calcolo 27.
 - Medie annue = somme della serie / anni della serie.
 
@@ -19,7 +19,7 @@ Codice: `sito/pdc_frigo_b.js`. Prove: `tests/test_pdc_frigo_b.py`. Unità: °C, 
 - **Limiti**: carico solo sensibile (il latente va aggiunto dall'utente); taglio e arresto sono esempi, il dato vero è sul manuale.
 
 ## 25. Aria, torre o dry cooler (`condensa`)
-- Acqua al condensatore: torre `Tbu + avv`; dry cooler `Te + avv`; adiabatico `Te − eff·(Te − Tbu) + avv` sopra la soglia; mai sotto il minimo.
+- Acqua al condensatore: torre `Tbu + avv`; dry cooler `Te + avv`; adiabatico `Te − eff·(Te − Tbu) + avv` sopra la soglia; mai sotto il minimo (di partenza 20 °C, cioè condensazione a 25 °C come nei calcoli 18–23).
 - Calore `Qc = Qf,gruppo·(1 + 1/EER) + Qf,gratis`. Evaporata `Qc/675` m³ (2.430 kJ/kg); spurgo `evaporata/(C − 1)`; reintegro `evaporata·C/(C − 1)`.
 - Adiabatico: l'aria scambia Qc scaldandosi di ΔTa; raffreddarla prima di δ gradi costa `Qc·δ/ΔTa/675` m³, più lo spurgo. ΔTa deve stare sotto avvicinamento + 5 °C.
 - Ausiliari: kW fissi, oppure proporzionali al carico e mai sotto il 30 %.
@@ -49,6 +49,7 @@ Codice: `sito/pdc_frigo_b.js`. Prove: `tests/test_pdc_frigo_b.py`. Unità: °C, 
 - Costo di un kWh di freddo: diretto `prezzo/EER`; accumulato `prezzo·(1/EERcarica + pompe)/(1 − perdita)`.
 - Ogni ciclo va dall'inizio della carica alla stessa ora del giorno dopo. Le ore di carica in ordine di costo crescente si abbinano a quelle di uso in ordine di costo decrescente, finché conviene, entro capacità, potenza libera e carico.
 - Potenza: −1 % per °C d'aria sopra 35, −3 % per °C d'acqua più fredda (ipotesi).
-- Fasce: deliberazione 181/06, con feste nazionali e lunedì di Pasqua. Prezzi solo dell'utente; senza prezzi si minimizzano i kWh.
+- La potenza di targa vale per acqua a 7 °C: +3 % per °C di mandata in più.
+- Fasce: deliberazione 181/06, con feste nazionali (dal 2026 anche il 4 ottobre, legge 151/2025) e lunedì di Pasqua. Prezzi solo dell'utente; senza prezzi si minimizzano i kWh.
 - **Esempio**: capacità 100 kWh; uso 50 kWh a 0,10 e 80 kWh a 0,20; carica 60 kWh a 0,05 e poi a 0,08 → si tolgono 80 + 20 kWh, guadagno 16 + 2 − 3 − 3,2 = 11,8. Serbatoio da 60 m³, 7 °C, 90 % → 440 kWh.
 - **Limiti**: conosce già il giorno dopo; quote di potenza e fotovoltaico non contati.

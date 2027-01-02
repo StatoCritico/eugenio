@@ -203,3 +203,15 @@ def test_cicli_quindici_minuti_e_buchi():
 def test_tempi():
     a = js('const x = meteo(87600), t = (g) => { const a = performance.now(); g(); return performance.now() - a; }; x.serieReale.n = 87600; fai("firma", {}, x); fai("gas-perso", {}, x); return [t(() => fai("firma", { giorni: "separati" }, x)), t(() => fai("gas-perso", {}, x)), t(() => fai("cicli", {}))];')
     assert max(a) < 1000
+
+
+def test_sonda_che_basta_per_decidere():
+    """La precisione suggerita è proprio il confine: un po' meglio decide, un po' peggio no. Vale sopra e sotto la soglia."""
+    d = js("""const out = []; for (const c of [{ g_resa: 3.45, g_kw: 9 }, { g_resa: 3.8, g_kw: 9 }, { g_kw: 9.9, g_resa: 3 }, { g_kw: 11.1, g_resa: 3 }]) {
+        const b = { ...c, e_port: 1, e_el: 1, e_sonda: 0.4 }, r = fai("verbale", b), s = Number(/± ([\\d,]+) K/.exec(r.avvisi.map((y) => y.testo).join(" "))[1].replace(",", "."));
+        out.push([s, r.cifre[0].v, fai("verbale", { ...b, e_sonda: Math.floor((s - 0.006) * 100) / 100 }).cifre[0].v, fai("verbale", { ...b, e_sonda: s + 0.01 }).cifre[0].v]); } return out;""")
+    for s, prima, meglio, peggio in d:
+        assert prima == peggio == "non decidibile" and meglio != "non decidibile", d
+    m, kr = 3.6022, 3.6022 / 3.4489
+    atteso = 5 / math.sqrt(2) * math.sqrt((1 - 3.45 / m) ** 2 - 2 * 0.01 ** 2 - (0.3 * (kr - 1)) ** 2)
+    assert d[0][0] == pytest.approx(atteso, abs=0.006)

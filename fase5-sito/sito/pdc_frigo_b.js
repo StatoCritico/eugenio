@@ -7,7 +7,10 @@
   const somma = (v) => v.reduce((s, x) => s + x, 0), sec = (v, q) => (v === null || v === undefined ? null : q);
   const EVAPORA = 675;                                // kWh smaltiti per m³ d'acqua evaporata (2.430 kJ/kg a circa 30 °C)
   const CP_ARIA_V = 0.34;                             // Wh/(m³·K)
-  const PIATTA = 15;                                  // °C: sotto quest'aria la condensazione si tiene costante e l'EER non sale più (ipotesi)
+  const PIATTA = 13;                                  // °C: sotto quest'aria la condensazione resta a 25 °C e l'EER non sale più (ipotesi, la stessa di pdc_frigo_a.js)
+  const TW_TARGA = 7;                                 // °C: acqua fredda a cui vale l'EER di targa, come in pdc_frigo_a.js
+  // macchina tarata alla targa (acqua fredda a 7 °C) e usata con la mandata tw
+  const daTarga = (eer, ts, fonte, tw) => { const m = B.frigo({ eer, tw: TW_TARGA, ts, fonte }); return { eta: m.eta, eer: (t, w) => m.eer(t, fin(w) ? w : tw) }; };
   const GIORNI = [["tutti", "tutti i giorni"], ["feriali", "da lunedì a venerdì"]];
   const inOrario = (h, da, a) => (da < a ? h >= da && h < a : da > a ? h >= da || h < a : true);
   const neiMesi = (m, da, a) => (da <= a ? m >= da && m <= a : m >= da || m <= a);
@@ -124,7 +127,7 @@
   const SOLUZIONI = [["aria", "Aria"], ["torre", "Torre"], ["dry", "Dry cooler"], ["adia", "Dry cooler adiabatico"], ["perdere", "Acqua a perdere"]];
   // o = { t, ur, p, q, mese, tw, tr, eerAria, eerAcqua, tCond, minCond, saltoCond, avvTorre, avvDry, auxTorre, auxDry (kW), modo, cicli, soglia, efficacia, ariaDry, gratis, scambiatore, perdere: { t, dT } }
   function condensazione(o) {
-    const fa = B.frigo({ eer: o.eerAria, tw: o.tw, ts: 35, fonte: "aria" }), fw = B.frigo({ eer: o.eerAcqua, tw: o.tw, ts: o.tCond, fonte: "acqua" });
+    const fa = daTarga(o.eerAria, 35, "aria", o.tw), fw = daTarga(o.eerAcqua, o.tCond, "acqua", o.tw);
     const r = Object.fromEntries(SOLUZIONI.map(([k]) => [k, { el: 0, comp: 0, aux: 0, m3: 0, oreTot: 0, orePar: 0, gratis: 0, mesi: new Array(12).fill(0) }])); let tot = 0, ore = 0, picco = 0, oreBagnate = 0;
     for (let i = 0; i < o.q.length; i++) if (o.q[i] > picco) picco = o.q[i];
     const metti = (s, k, q, comp, aux, m3, g) => { s.comp += comp; s.aux += aux; s.el += comp + aux; s.m3 += m3; s.mesi[k] += comp + aux; if (g >= 1) s.oreTot++; else if (g > 0) s.orePar++; s.gratis += g * q; };
@@ -154,8 +157,8 @@
     domanda: "Dove conviene buttare il calore del gruppo frigo: nell'aria, in una torre o in un dry cooler, contando anche l'acqua.",
     gruppi: [
       gruppoCarico(500, 50, 18, 7, 21),
-      { titolo: "Macchine", nota: "L'EER ad aria comprende i ventilatori; quello ad acqua è del solo gruppo, con l'acqua che entra al condensatore alla temperatura indicata e si scalda di 5 °C. I valori di partenza sono esempi.", campi: [
-        N("mandata", "Acqua fredda in mandata [°C]", 7, 4, 20, 1), N("ritorno", "Acqua fredda di ritorno [°C]", 12, 6, 28, 1), N("eer_aria", "EER ad aria con 35 °C fuori", 3.2, 1.5, 7, 2), N("eer_acqua", "EER ad acqua, solo gruppo", 5.5, 2, 12, 2), N("t_cond", "con acqua al condensatore a [°C]", 30, 15, 40, 1), N("min_cond", "Acqua al condensatore, minimo [°C]", 18, 8, 30, 1)] },
+      { titolo: "Macchine", nota: "L'EER ad aria comprende i ventilatori; quello ad acqua è del solo gruppo, con l'acqua che entra al condensatore alla temperatura indicata e si scalda di 5 °C. Tutti e due sono di targa, con acqua fredda a 7 °C: il conto li porta alla mandata scritta. I valori di partenza sono esempi.", campi: [
+        N("mandata", "Acqua fredda in mandata [°C]", 7, 4, 20, 1), N("ritorno", "Acqua fredda di ritorno [°C]", 12, 6, 28, 1), N("eer_aria", "EER ad aria con 35 °C fuori", 3.2, 1.5, 7, 2), N("eer_acqua", "EER ad acqua, solo gruppo", 5.5, 2, 12, 2), N("t_cond", "con acqua al condensatore a [°C]", 30, 15, 40, 1), N("min_cond", "Acqua al condensatore, minimo [°C]", 20, 8, 30, 1)] },
       { titolo: "Torre e dry cooler", nota: "L'acqua di torre si ferma qualche grado sopra il bulbo umido dell'aria, quella del dry cooler qualche grado sopra l'aria. Le differenze di partenza sono ipotesi. Cicli = quante volte i sali si concentrano prima dello spurgo: dipende dalla durezza dell'acqua.", campi: [
         N("avv_torre", "Torre: gradi sopra il bulbo umido", 4.5, 2, 12, 1), N("avv_dry", "Dry cooler: gradi sopra l'aria", 7, 3, 15, 1), N("aux_torre", "Torre: pompe e ventilatori [kW per 100 kW di freddo]", 2, 0, 10, 1), N("aux_dry", "Dry cooler: pompe e ventilatori [kW per 100 kW di freddo]", 3, 0, 10, 1),
         S("modo", "Pompe e ventilatori", [["carico", "seguono il carico (inverter)"], ["fissa", "sempre a piena potenza"]], "carico"), N("cicli", "Cicli di concentrazione", 4, 1.5, 12, 1), N("soglia", "Adiabatico: bagna l'aria sopra [°C]", 25, 10, 40, 1), N("efficacia", "Adiabatico: efficacia [%]", 70, 20, 95, 0), N("aria_dry", "Dry cooler: aria che si scalda di [°C]", 8, 3, 20, 1)] },
@@ -198,7 +201,7 @@
       "Calore da smaltire = freddo + elettricità del gruppo. Acqua evaporata [m³] = calore [kWh] / 675; spurgo = evaporata / (cicli − 1). È un massimo: una parte del calore, soprattutto d'inverno, va via senza evaporare.",
       "Adiabatico: sopra la soglia l'aria si raffredda di efficacia · (aria − bulbo umido). L'acqua serve solo a raffreddare l'aria che passa: calore smaltito · gradi tolti / (riscaldamento dell'aria · 675).",
       "Freddo gratis: se l'acqua di torre o dry cooler, più lo scambiatore, è sotto la mandata, il gruppo è spento. Fra mandata e ritorno la quota è (ritorno − acqua) / (ritorno − mandata).",
-      "Acqua a perdere [m³] = calore [kWh] / (1,163 · gradi di cui si scalda). Sotto 15 °C fuori la macchina ad aria tiene la condensazione costante (ipotesi di EuGEnio)."],
+      "Acqua a perdere [m³] = calore [kWh] / (1,163 · gradi di cui si scalda). Sotto 13 °C fuori la macchina ad aria tiene la condensazione costante (ipotesi di EuGEnio)."],
     limiti: ["Non contano la resa a carico parziale, il glicole e lo sporco, che cambiano anche il confronto.", "L'avvicinamento è tenuto costante: quello vero della torre cresce quando l'aria è fredda, quindi il freddo gratis con la torre è un po' ottimista.", "L'acqua spruzzata e non evaporata dell'adiabatico può essere di più: dipende dalla macchina.", "La macchina ad aria è senza batteria di freddo gratis."],
     fonti: [["U.S. Department of Energy, gestione delle torri: evaporazione, spurgo e cicli di concentrazione (in inglese)", "https://www.energy.gov/node/849241"], ["Istituto Superiore di Sanità, EpiCentro: linee guida nazionali sulla legionellosi (7 maggio 2015)", "https://www.epicentro.iss.it/legionellosi/documentazione-italia"]],
   };
@@ -265,7 +268,7 @@
   const caricoBanchi = (el, eer, merce, dentro) => (dentro ? el + merce : merce - el * eer);
   // o = { t, attiva: i → bool, mese, L, kwC, eerC, minC, pompeC, kwP, eerP, auxP, tw, tr, avv, auxF, cd }
   function fuoriStagione(o) {
-    const fc = B.frigo({ eer: o.eerC, tw: o.tw, ts: 35, fonte: "aria" }), fp = B.frigo({ eer: o.eerP, tw: o.tw, ts: 35, fonte: "aria" });
+    const fc = daTarga(o.eerC, 35, "aria", o.tw), fp = daTarga(o.eerP, 35, "aria", o.tw);
     const kC = (L) => B.caricoParziale(L / o.kwC, { phiMin: o.minC, cd: o.cd }), r = { centrale: 0, piccolo: 0, gratis: 0 }, mesi = { centrale: new Array(12).fill(0), piccolo: new Array(12).fill(0), gratis: new Array(12).fill(0) }; let ore = 0, sC = 0, sP = 0, oreTot = 0, orePar = 0;
     for (let i = 0; i < o.t.length; i++) {
       const te = o.t[i]; if (!fin(te) || !o.attiva(i)) continue;
@@ -286,8 +289,8 @@
         N("apparecchi", "Apparecchi accesi nel locale [kW elettrici]", 15, 0, 2000, 1, { se: (v) => v.origine === "stimo" }), N("banchi", "Banchi frigo [kW elettrici medi]", 2, 0, 500, 1, { se: (v) => v.origine === "stimo" }), S("condensatore", "Condensatore dei banchi", [["dentro", "nel locale"], ["fuori", "all'esterno"]], "dentro", { se: (v) => v.origine === "stimo" }), N("eer_banchi", "EER dei banchi", 2.5, 0.8, 6, 1, { se: (v) => v.origine === "stimo" && v.condensatore === "fuori" }),
         N("merce", "Merce messa nei banchi [kg/h]", 0, 0, 20000, 0, { se: (v) => v.origine === "stimo" }), N("dt_merce", "La merce si raffredda di [°C]", 15, 0, 60, 0, { se: (v) => v.origine === "stimo" }), N("cp_merce", "Calore specifico della merce [kJ/(kg·°C)]", 3.5, 1, 4.2, 1, { se: (v) => v.origine === "stimo" }),
         N("ora_da", "Dalle ore", 0, 0, 23, 0), N("ora_a", "Alle ore", 24, 0, 24, 0), S("giorni", "Giorni", GIORNI, "tutti"), S("mese_da", "La centrale è già accesa per l'edificio da", voceMesi, "5"), S("mese_a", "fino a", voceMesi, "9")] },
-      { titolo: "Centrale di oggi", campi: [N("kw_grande", "Potenza della macchina accesa [kW]", 400, 2, 20000, 0), N("eer_grande", "EER con 35 °C fuori", 3, 1.5, 7, 2), N("min_grande", "Potenza minima [%]", 25, 3, 100, 0), N("cd", "Resa persa con gli accendi e spegni [%]", 15, 0, 50, 0), N("pompe_grande", "Pompe della centrale accese [kW elettrici]", 8, 0, 500, 1)] },
-      { titolo: "Piccolo gruppo o split dedicato", campi: [N("eer_piccolo", "EER con 35 °C fuori", 3.2, 1.5, 7, 2), N("aux_piccolo", "Pompa e ventilatori [kW elettrici]", 0.4, 0, 100, 2)] },
+      { titolo: "Centrale di oggi", campi: [N("kw_grande", "Potenza della macchina accesa [kW]", 400, 2, 20000, 0), N("eer_grande", "EER con 35 °C fuori", 3, 1.5, 7, 2, { aiuto: "Di targa, con acqua fredda a 7 °C: il conto lo porta alla mandata scritta sotto." }), N("min_grande", "Potenza minima [%]", 25, 3, 100, 0), N("cd", "Resa persa con gli accendi e spegni [%]", 15, 0, 50, 0), N("pompe_grande", "Pompe della centrale accese [kW elettrici]", 8, 0, 500, 1)] },
+      { titolo: "Piccolo gruppo o split dedicato", campi: [N("eer_piccolo", "EER con 35 °C fuori", 3.2, 1.5, 7, 2, { aiuto: "Di targa, con acqua fredda a 7 °C. Per uno split togli circa il 3 % per ogni grado di mandata sopra 7 °C: la sua targa non dipende dall'acqua." }), N("aux_piccolo", "Pompa e ventilatori [kW elettrici]", 0.4, 0, 100, 2)] },
       { titolo: "Freddo gratis", nota: "Un dry cooler raffredda l'acqua con l'aria di fuori; il piccolo gruppo fa il resto. I gradi sono la somma di dry cooler e scambiatore.", campi: [N("mandata", "Acqua che basta ai terminali [°C]", 12, 5, 24, 1), N("ritorno", "Acqua di ritorno [°C]", 17, 7, 32, 1), N("avv", "Acqua più calda dell'aria di [°C]", 8, 2, 20, 1), N("aux_dry", "Pompe e ventilatori del dry cooler [kW elettrici]", 1, 0, 100, 2)] },
       { titolo: "Prezzi (facoltativi)", campi: [N("prezzo_el", "Elettricità [€/kWh]", null, 0.01, 2, 3, { facoltativo: true }), N("costo_piccolo", "Costo del piccolo gruppo [€]", null, 0, 1000000, 0, { facoltativo: true }), N("costo_dry", "Costo in più per il freddo gratis [€]", null, 0, 1000000, 0, { facoltativo: true })] },
     ],
@@ -313,10 +316,10 @@
       };
     },
     metodo: ["Si contano solo i mesi in cui la centrale non è già accesa per l'edificio. Gruppo grande: freddo / (EER · perdita per accendi e spegni) + pompe della centrale, sempre accese. Piccolo gruppo: freddo / EER + i suoi ausiliari.",
-      "L'EER segue il ciclo di Carnot tarato sul dato a 35 °C; sotto 15 °C fuori resta costante, perché la macchina tiene alta la condensazione (ipotesi di EuGEnio).",
+      "L'EER segue il ciclo di Carnot tarato sul dato a 35 °C; sotto 13 °C fuori resta costante, perché la macchina tiene alta la condensazione (ipotesi di EuGEnio).",
       "Freddo gratis: acqua = aria + gradi indicati. Sotto la mandata basta da sola; fra mandata e ritorno copre la quota (ritorno − acqua) / (ritorno − mandata). Si usa solo nelle ore in cui consuma meno del piccolo gruppo.",
       "Banchi con condensatore nel locale: calore = elettricità + calore tolto alla merce. Con condensatore fuori: calore = calore tolto alla merce − elettricità · EER. Calore della merce [kW] = kg/h · calore specifico · gradi / 3.600."],
-    limiti: ["Le macchine devono poter lavorare in freddo con aria sotto zero: chiedi il limite al costruttore.", "Luci e ventilatori dentro i banchi con condensatore fuori sono trascurati.", "Non è contato il congelamento della merce.", "Un carico variabile va provato più volte con valori diversi."],
+    limiti: ["Le macchine devono poter lavorare in freddo con aria sotto zero: chiedi il limite al costruttore.", "La potenza del gruppo grande è tenuta uguale a quella di targa: con aria fresca è più alta, quindi lavora ancora più lontano dal suo minimo.", "Luci e ventilatori dentro i banchi con condensatore fuori sono trascurati.", "Non è contato il congelamento della merce.", "Un carico variabile va provato più volte con valori diversi."],
     fonti: [["Bilancio di energia e di massa", null]],
   };
 
@@ -326,10 +329,11 @@
     const g = a % 19, c = Math.floor(a / 100), d = a % 100, e = (19 * g + c - Math.floor(c / 4) - Math.floor((c - Math.floor((c + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (c % 4) + 2 * Math.floor(d / 4) - e - d % 4) % 7, m = Math.floor((g + 11 * e + 22 * l) / 451), k = e + l - 7 * m + 114;
     const mese = Math.floor(k / 31), giorno = k % 31 + 1; return giorno === 31 && mese === 3 ? 401 : mese * 100 + giorno + 1;
   }
+  // 4 ottobre: festa nazionale dal 2026 (legge 151/2025)
   const FESTE = new Set([101, 106, 425, 501, 602, 815, 1101, 1208, 1225, 1226]), memoPasqua = new Map();
   function fascia(anno, mmgg, dow, ora) {             // 1, 2 o 3 (deliberazione 181/06)
     if (!memoPasqua.has(anno)) memoPasqua.set(anno, pasquetta(anno));
-    if (dow === 6 || FESTE.has(mmgg) || memoPasqua.get(anno) === mmgg) return 3;
+    if (dow === 6 || FESTE.has(mmgg) || (mmgg === 1004 && anno >= 2026) || memoPasqua.get(anno) === mmgg) return 3;
     if (dow === 5) return ora >= 7 && ora < 23 ? 2 : 3;
     return ora >= 8 && ora < 19 ? 1 : ora >= 7 && ora < 23 ? 2 : 3;
   }
@@ -360,7 +364,7 @@
     domanda: "Se fare freddo di notte e tenerlo in un serbatoio fa risparmiare energia o soldi, con i prezzi della tua bolletta.",
     gruppi: [
       gruppoCarico(300, 0, 20, 8, 20),
-      { titolo: "Gruppo frigo", campi: [N("kw35", "Potenza con aria a 35 °C [kW]", 330, 1, 20000, 1), N("eer", "EER con aria a 35 °C", 3.1, 1.5, 7, 2), N("mandata", "Acqua fredda in mandata [°C]", 7, 4, 18, 1)] },
+      { titolo: "Gruppo frigo", campi: [N("kw35", "Potenza con aria a 35 °C [kW]", 330, 1, 20000, 1, { aiuto: "Di targa, con acqua fredda a 7 °C." }), N("eer", "EER con aria a 35 °C", 3.1, 1.5, 7, 2, { aiuto: "Di targa, con acqua fredda a 7 °C." }), N("mandata", "Acqua fredda in mandata [°C]", 7, 4, 18, 1)] },
       { titolo: "Serbatoio", nota: "Acqua: freddo utile = 1,163 · m³ · gradi · parte utile. Ghiaccio: il gruppo deve lavorare con acqua glicolata sotto zero, e non tutti i gruppi possono. I valori di partenza sono ipotesi.", campi: [
         S("mezzo", "Accumulo", [["acqua", "acqua fredda"], ["ghiaccio", "ghiaccio"]], "acqua"), N("volume", "Volume [m³]", 60, 0.5, 20000, 1), N("banda", "Gradi fra serbatoio pieno e vuoto [°C]", 7, 2, 15, 1, { se: (v) => v.mezzo !== "ghiaccio" }), N("utile", "Parte utile del volume [%]", 90, 40, 100, 0, { se: (v) => v.mezzo !== "ghiaccio" }), N("kwh_m3", "Freddo utile del ghiaccio [kWh/m³]", 45, 20, 85, 0, { se: (v) => v.mezzo === "ghiaccio" }),
         N("t_carica", "Acqua durante la carica [°C]", 5, 3, 18, 1, { se: (v) => v.mezzo !== "ghiaccio" }), N("t_ghiaccio", "Glicole durante la carica [°C]", -4, -12, -1, 1, { se: (v) => v.mezzo === "ghiaccio" }), N("perdita", "Freddo perso fino all'uso [%]", 5, 0, 50, 0), N("aux", "Pompe della carica [% del freddo caricato]", 2, 0, 15, 1), N("carica_da", "Si carica dalle ore", 22, 0, 23, 0), N("carica_a", "alle ore", 7, 0, 23, 0)] },
@@ -372,11 +376,11 @@
       const dati = [v.f1, v.f2, v.f3].filter((y) => y !== null).length; if (dati && dati < 3) return { errore: "Scrivi il prezzo di tutte e tre le fasce, o lasciale tutte vuote. Con un prezzo unico ripeti lo stesso numero." };
       if (v.carica_da === v.carica_a) return { errore: "L'ora di inizio e quella di fine della carica devono essere diverse." };
       const gh = v.mezzo === "ghiaccio", twc = gh ? v.t_ghiaccio : v.t_carica; if (twc > v.mandata) return { errore: "Durante la carica l'acqua non può essere più calda della mandata ai terminali." };
-      const t = x.serie.t, o = x.ore, a = x.anni, n = t.length, q = caricoDi(v, t, o), f = B.frigo({ eer: v.eer, tw: v.mandata, ts: 35, fonte: "aria" }), prezzo = dati ? [0, v.f1, v.f2, v.f3] : [0, 1, 1, 1], tiene = 1 - v.perdita / 100, calo = Math.max(0.3, 1 - 0.03 * (v.mandata - twc));
+      const t = x.serie.t, o = x.ore, a = x.anni, n = t.length, q = caricoDi(v, t, o), f = daTarga(v.eer, 35, "aria", v.mandata), prezzo = dati ? [0, v.f1, v.f2, v.f3] : [0, 1, 1, 1], tiene = 1 - v.perdita / 100, calo = Math.max(0.3, 1 - 0.03 * (v.mandata - twc));
       const k0 = new Float64Array(n), kC = new Float64Array(n), c0 = new Float64Array(n), cC = new Float64Array(n), libera = new Float64Array(n), fa = new Uint8Array(n);
       for (let i = 0; i < n; i++) {
         fa[i] = fascia(o.anno[i], o.mmgg[i], o.dow[i], o.ora[i]); if (!fin(t[i])) { c0[i] = 0; cC[i] = 1e9; continue; }
-        const ta = Math.max(PIATTA, t[i]), P = v.kw35 * Math.max(0, Math.min(1.15, 1 - 0.01 * (t[i] - 35))); k0[i] = 1 / f.eer(ta, v.mandata); kC[i] = 1 / f.eer(ta, twc) + v.aux / 100; c0[i] = k0[i] * prezzo[fa[i]]; cC[i] = kC[i] * prezzo[fa[i]]; libera[i] = Math.max(0, P - q[i]) * calo;
+        const ta = Math.max(PIATTA, t[i]), P = v.kw35 * Math.max(0.5, Math.min(1.3, 1 - 0.01 * (t[i] - 35) + 0.03 * (v.mandata - TW_TARGA))); k0[i] = 1 / f.eer(ta, v.mandata); kC[i] = 1 / f.eer(ta, twc) + v.aux / 100; c0[i] = k0[i] * prezzo[fa[i]]; cC[i] = kC[i] * prezzo[fa[i]]; libera[i] = Math.max(0, P - q[i]) * calo;
       }
       const giorni = cicli(o.ora, v.carica_da, v.carica_a), perM3 = gh ? v.kwh_m3 : B.CW * v.banda * v.utile / 100; let giornoMax = 0, tot = 0;
       for (let i = 0; i < n; i++) tot += q[i]; for (const [, c, z] of giorni) { let s = 0; for (let i = c; i < z; i++) s += q[i]; if (s > giornoMax) giornoMax = s; }
@@ -398,7 +402,7 @@
     },
     metodo: ["Ogni giorno comincia con la carica. Il programma mette in fila le ore di carica dalla più economica e le ore di uso dalla più cara, e sposta freddo finché conviene, entro il volume, la potenza libera del gruppo e il freddo richiesto.",
       "Costo di un kWh di freddo = prezzo della fascia / EER dell'ora. Per quello accumulato: EER con l'acqua di carica, più le pompe, diviso per la parte che non si perde.",
-      "L'EER segue il ciclo di Carnot tarato sul dato a 35 °C e resta costante sotto 15 °C fuori. La potenza cala dell'1 % per grado d'aria sopra 35 °C e del 3 % per grado d'acqua più fredda (ipotesi di EuGEnio)."],
+      "L'EER segue il ciclo di Carnot tarato sul dato a 35 °C e resta costante sotto 13 °C fuori. La potenza cala dell'1 % per grado d'aria sopra 35 °C e del 3 % per grado d'acqua più fredda (ipotesi di EuGEnio)."],
     limiti: ["Il gruppo può servire l'edificio e caricare nella stessa ora: con acqua di carica molto più fredda serve una macchina a parte.", "I prezzi sono quelli scritti, uguali tutto l'anno. Le quote fisse e quelle sulla potenza non sono contate.", "Se la potenza del gruppo non basta nelle ore di punta, l'aiuto del serbatoio non è contato."],
     fonti: [["ARERA, deliberazione 181/06, tabella delle fasce orarie", "https://www.arera.it/allegati/docs/06/181-06tab.pdf"], ["ARERA, glossario: fasce orarie", "https://www.arera.it/bolletta/glossario-dei-termini/dettaglio/fasce-orarie"]],
   };

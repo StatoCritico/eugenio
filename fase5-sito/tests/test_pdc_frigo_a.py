@@ -144,3 +144,14 @@ def test_sostituzione():
 def test_dieci_anni_veloci():
     t = js("""const c = T.contesto(14, 10, 87600), o = {}; for (const s of F.strumenti) { const v = T.PAG.valori(s); s.calcola(v, c); const a = Date.now(); s.calcola(v, c); o[s.id] = Date.now() - a; } return o;""")
     assert max(t.values()) < 900, t                                                 # obiettivo 300 ms; margine per macchine lente
+
+
+def test_consigli_non_invertiti():
+    """Valore fisso che consuma più di oggi, targa non prudente, risparmio tutto sulla carta: la frase segue i numeri."""
+    d = js("""const c = T.casi.caldo(), a = calc("acqua", { pompa: 200, b_w2: 15, tw_max: 9 }, c), n = calc("acqua"), t = calc("consumo", { tw: 5, t_zero: 28, minimo: 100 }, c), u = calc("consumo"), s = calc("sostituzione", { n_eer: 2.7, n_tipo: "gradini", n_min: 100 });
+      return { a: a.frase, fissi: tab(a, "Modi").slice(1, -2).map((y) => y[3]), n: n.frase, t: tab(t, "Tre"), avv: t.avvisi.map((y) => y.testo).join(" "), u: tab(u, "Tre"), s: s.frase, q: cifra(s, "sulla carta") };""")
+    assert max(d["fissi"]) < 0 and "non conviene" in d["a"] and "si risparmiano" not in d["a"]
+    assert "si risparmiano" in d["n"]
+    assert d["t"][1][1] < 3.1 and d["t"][2][0] == "Resa di targa" and "lettura prudente è il conto ora per ora" in d["avv"]
+    assert d["u"][2][0] == "Resa di targa, prudente"
+    assert d["q"] == 100 and "102" not in d["s"] and "in più di quella di oggi" in d["s"]
