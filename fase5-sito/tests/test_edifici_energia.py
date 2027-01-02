@@ -69,8 +69,9 @@ def gemello(t, S, T):
     import datetime as dt
     n, Af, V = 8760, 480, 1300
     vet, op = [5 + k for k in range(8)], [55 - k for k in range(8)]
-    Hp, Ht, Hg, Hv = sum(op) * 1.1 * 1.1, 200 * 1.4 * 1.1, 200 * 1.2 * 0.6, sum(vet) * 4.5
-    Hop, His = Hp + Ht + Hg, 15 * Af
+    Hp, Ht, Hg, Hv = sum(op) * 1.1, 200 * 1.4, 200 * 1.2 * 0.6, sum(vet) * 4.5
+    Hb = 0.1 * (Hp + Ht)                                                      # ponti termici: W/K senza sole
+    Hop, His = Hp + Ht + Hg + Hb, 15 * Af
     Hms = 1 / (1 / Hop - 1 / His)
     Cm, Ca = 60 * Af, max(0.335 * V * 5, 5 * Af)
     inf, rin = 0.335 * V * 0.25, 0.335 * V * 0.8
@@ -91,13 +92,13 @@ def gemello(t, S, T):
                 I = S[k][i]
                 f = 0.6 if I > 200 and (not inverno or Ti > 25) else 1
                 qs += vet[k] * 0.75 * 0.8 * 0.9 * I * f
-                absp += op[k] * 1.1 * 1.1 * 0.04 * 0.6 * I
+                absp += op[k] * 1.1 * 0.04 * 0.6 * I
             ass = Hms / Hop * (absp - Hp * 0.04 * 15 + Ht * 0.04 * (0.65 * T[i] - 40))
             qi = Af * (12 if dentro else 1.5)
             ap = 0.335 * V * 2 if (not inverno and Ti > 24 and t[i] < Ti - 1) else 0
             Hve = inf + ap + (rin * (1 - (0 if (not inverno and t[i] < Ti) else 0.3)) if dentro else 0)
             A = np.array([[Ca + Hv + Hve + His, -His], [-His, Cm + His + Hms]])
-            b = np.array([Ca * Ti + 0.5 * qi + 0.1 * qs + (Hv + Hve) * t[i], Cm * Tm + 0.5 * qi + 0.9 * qs + ass + Hms * ((Hp + Ht) * t[i] + Hg * suolo[i]) / Hop])
+            b = np.array([Ca * Ti + 0.5 * qi + 0.1 * qs + (Hv + Hve) * t[i], Cm * Tm + 0.5 * qi + 0.9 * qs + ass + Hms * ((Hp + Ht + Hb) * t[i] + Hg * suolo[i]) / Hop])
             x0 = np.linalg.solve(A, b)
             dx = np.linalg.solve(A, np.array([1.0, 0.0]))
             Q = 0.0
@@ -111,6 +112,51 @@ def gemello(t, S, T):
                 caldo += max(Q, 0) / 1000
                 freddo += max(-Q, 0) / 1000
     return {"caldo": caldo, "freddo": freddo}
+
+
+def test_parti_non_riscaldate_terreno_e_usi():
+    """Nodi in equilibrio rifatti a mano, opzioni nel verso giusto, usi diversi = somma delle zone."""
+    r = node(CASO + """
+      const b = (e, i, u) => { const x = N.bilancio({ ...ed, ...e }, { ...inv, ...i }, { ...us, ...u }, clima, sole), a = x.anno; return { q: a.riscaldamento, f: a.raffrescamento, H: x.H, oltre: x.oltre, chiude: a.riscaldamento - a.raffrescamento + a.sole + a.interni + a.soleOpaco - a.trasmissione - a.ventilazione }; };
+      const o = { base: b({ perimetro: 60 }), freddo: b({ perimetro: 60, sopra: "freddo", falde: 230, volumeSottotetto: 300 }), ventilato: b({ perimetro: 60, sopra: "ventilato", falde: 230, volumeSottotetto: 300 }), cantina: b({ perimetro: 60, sotto: "cantina" }), garage: b({ perimetro: 60, sotto: "garage" }), portico: b({ perimetro: 60, sotto: "portico" }),
+        scala: b({ perimetro: 60, interne: 50 }), notte: b({ perimetro: 60 }, { notteR: 0.2 }), cassonetti: b({ perimetro: 60 }, { cassonettiWK: 20 }), processo: b({ perimetro: 60 }, {}, { processo: { portata: 1000, orario: [8, 12], giorni: 5 } }),
+        mai: b({ perimetro: 60 }, {}, { aperture: "mai", raffresca: false }), si: b({ perimetro: 60 }, {}, { raffresca: false }), vent: b({ perimetro: 60 }, {}, { aperture: "ventilatore", raffresca: false }),
+        uguali: b({ perimetro: 60 }, {}, { parti: [{ quota: 0.5, uso: N.USI.uffici }, { quota: 0.5, uso: N.USI.uffici }] }), misti: b({ perimetro: 60 }, {}, { parti: [{ quota: 0.7, uso: N.USI.uffici }, { quota: 0.3, uso: N.USI.ospedale }] }),
+        lato: b({ perimetro: 60 }, { schermo: { N: 0.6, NE: 0.6, E: 0.6, SE: 0.6, S: 0.6, SO: 0.6, O: 0.6, NO: 0.1 } }) };
+      console.log(JSON.stringify(o));""")
+    B = 200 / 30
+    assert r["base"]["H"]["pavimento"] == pytest.approx(200 / (1 / 1.2 + 0.05 + 0.18 * B))
+    Hi, He = 200 * 1.4, 230 * 2 + 0.335 * 0.5 * 300
+    assert r["freddo"]["H"]["tetto"] == pytest.approx(Hi * He / (Hi + He))
+    assert r["portico"]["H"]["pavimento"] == pytest.approx(240) and r["scala"]["H"]["interne"] == pytest.approx(50 * 1.1 / 2)
+    assert r["freddo"]["H"]["tetto"] < r["ventilato"]["H"]["tetto"] < Hi
+    assert r["cantina"]["H"]["pavimento"] < r["garage"]["H"]["pavimento"] < r["portico"]["H"]["pavimento"]
+    assert all(abs(x["chiude"]) < 0.003 * r["base"]["q"] for x in r.values())
+    assert r["notte"]["q"] < r["base"]["q"] < min(r["cassonetti"]["q"], r["processo"]["q"], r["scala"]["q"])
+    assert r["mai"]["oltre"] >= r["si"]["oltre"] >= r["vent"]["oltre"] and r["lato"]["f"] < r["base"]["f"]
+    assert r["uguali"]["q"] == pytest.approx(r["base"]["q"], rel=1e-6) and r["uguali"]["H"] == pytest.approx(r["base"]["H"])
+    assert r["misti"]["q"] > r["base"]["q"]
+
+
+def test_ponti_dopo_i_lavori_e_taglia_della_pompa():
+    r = node(CASO + """const f = (x) => { const y = N.applica(inv, us, x, ed); return [N.pontiWK(ed, y.inv), y.inv.fattoreMassa || 1, y.inv.U.parete]; }, l = { cm: 10, lambda: 0.035 };
+      console.log(JSON.stringify({ oggi: N.pontiWK(ed, inv), est: f({ parete: l }), int: f({ parete: { ...l, posa: "interno" } }), tetto: f({ tetto: l }), meta: f({ parete: { ...l, quota: 0.5 } }), t: N.tagliaPdc(10, -5, 55, 0), resa: N.potenzaPdc(-5, 55, { potenza: N.tagliaPdc(10, -5, 55, 0) }) }));""")
+    assert r["est"][0] == pytest.approx(r["oggi"] / 2) and r["int"][:2] == [pytest.approx(r["oggi"]), 0.6] and r["tetto"][0] == pytest.approx(r["oggi"])
+    assert r["meta"][0] == pytest.approx(0.75 * r["oggi"]) and r["meta"][2] == pytest.approx((1.1 + r["est"][2]) / 2)
+    assert r["t"] > 14 and r["resa"] == pytest.approx(10000)
+
+
+def test_geometria_falde_sovrapposti_e_parti_fredde():
+    r = node("""
+      const q = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], c = (id, ring, gronda, o = {}) => ({ id, edificio: 1, ring, gronda, colmo: null, tetto: "piano", ...o }), f = (k) => { const g = E.indicatori(k); return [g.volume_lordo, g.superficie_tetti, g.pareti_esposte, g.perimetro_esposto, E.partiFacciate(k).reduce((s, p) => s + p.area, 0)]; };
+      const cap = E.indicatori([c(1, q(0, 0, 20, 10), 9, { colmo: 12, tetto: "capanna" })]);
+      console.log(JSON.stringify({ mono: f([c(1, q(0, 0, 20, 10), 6, { colmo: 9, tetto: "monofalda" })]), cap: f([c(1, q(0, 0, 20, 10), 6, { colmo: 9, tetto: "capanna" })]), due: f([c(1, q(0, 0, 20, 10), 6), c(2, q(0, 0, 20, 10), 9)]), torre: f([c(1, q(0, 0, 20, 10), 6), c(2, q(5, 2, 5, 5), 15)]),
+        pendio: f([c(1, q(0, 0, 10, 10), 9, { quota: 0 }), c(2, q(10, 0, 10, 10), 9, { quota: 3 })]), freddo: E.involucroRiscaldato(cap, { sopra: "freddo", pianiFreddi: 1, interpiano: 3 }) }));""")
+    assert r["mono"][:4] == pytest.approx([1500, 200 * math.hypot(10, 3) / 10, 360 + 30 + 60, 60])
+    assert r["cap"][:3] == pytest.approx([1500, 200 * math.hypot(5, 3) / 5, 390])
+    assert r["due"] == pytest.approx([1800, 200, 540, 60, 540]) and r["torre"] == pytest.approx([1425, 200, 540, 60, 540])
+    assert r["pendio"][2] == pytest.approx(570) and r["pendio"][4] == pytest.approx(570)
+    assert (r["freddo"]["volume_lordo"], r["freddo"]["pareti_esposte"], r["freddo"]["superficie_tetti"]) == pytest.approx((1200, 360, 200))
 
 
 def test_interventi_e_coperture_vanno_nel_verso_giusto():
@@ -153,7 +199,7 @@ def test_solare_termico_conserva_l_energia():
 
 def test_finestre_ed_epoche():
     r = node("""console.log(JSON.stringify({ q: N.quotaFacciata({ larghezza: 1.2, altezza: 1.5, passo: 3, interpiano: 3 }), e: [1900, 1919, 1960, 1961, 2005, 2020].map((a) => N.epocaDaAnno(a).id), u: N.EPOCHE.map((e) => e.parete), v: N.epocaDaAnno(null) }));""")
-    assert r["q"] == pytest.approx(0.2) and r["e"] == ["E8", "E9", "E10", "E11", "E15", "E16"] and r["u"] == sorted(r["u"], reverse=True) and r["v"] is None
+    assert r["q"] == pytest.approx(0.2) and r["e"] == ["E8", "E9", "E10", "E11", "E15", "E16b"] and r["u"] == sorted(r["u"], reverse=True) and r["v"] is None
 
 
 # ---------------------------------------------------------------------------------------------- incentivi

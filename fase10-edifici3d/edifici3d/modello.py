@@ -72,7 +72,7 @@ class Corpo:
         """Altezza media del volume: tetto piano = gronda; falde = gronda + metà del dislivello."""
         if self.colmo is None or self.colmo <= self.gronda or self.tetto == "piano":
             return self.gronda
-        return self.gronda + (self.colmo - self.gronda) / (2 if self.tetto == "capanna" else 3)
+        return self.gronda + (self.colmo - self.gronda) / (2 if self.tetto in ("capanna", "monofalda") else 3)
 
     def proprieta(self) -> dict:
         d = {k: v for k, v in asdict(self).items() if k not in ("sagoma", "extra")}
@@ -218,6 +218,25 @@ def in_comune(a, b, altro: Polygon) -> float:
     return min(tot, lung)
 
 
+def timpani(c: Corpo) -> list[tuple[float, float]]:
+    """Pareti sopra la gronda, [(azimut, m²)]: i due triangoli della capanna e, con una falda, anche la parete alta.
+    Gemello di timpani() in fase5-sito/sito/edifici_calcoli.js (02/01/2027)."""
+    if not c.colmo or c.colmo <= c.gronda or c.tetto not in ("capanna", "monofalda"):
+        return []
+    xs = list(c.sagoma.minimum_rotated_rectangle.exterior.coords)
+    l1, l2 = math.dist(xs[0], xs[1]), math.dist(xs[1], xs[2])
+    az = math.degrees(math.atan2(xs[1][0] - xs[0][0], xs[1][1] - xs[0][1]))
+    lungo = az if l1 >= l2 else az + 90
+    giu, salto = lungo + 90, c.colmo - c.gronda
+    if math.cos(math.radians(giu)) > 1e-9:
+        giu += 180
+    luce, traverso, pieno = min(l1, l2), max(l1, l2), min(1.0, c.area / max(1e-9, l1 * l2))
+    out = [((giu + 90) % 360, luce * salto / 2 * pieno), ((giu - 90) % 360, luce * salto / 2 * pieno)]
+    if c.tetto == "monofalda":
+        out.append(((giu + 180) % 360, traverso * salto * pieno))
+    return out
+
+
 def indicatori(edificio: Edificio, vicini: list[Corpo] = ()) -> dict:
     """Volume lordo, superfici disperdenti, S/V, pareti per orientamento e in comune (analisi 1 del § 9).
 
@@ -241,10 +260,12 @@ def indicatori(edificio: Edificio, vicini: list[Corpo] = ()) -> dict:
             r = p.minimum_rotated_rectangle
             xs = list(r.exterior.coords)
             l1 = math.dist(xs[0], xs[1]); l2 = math.dist(xs[1], xs[2])
-            semi = max(min(l1, l2) / 2, 0.5)
+            semi = max(min(l1, l2) / (1 if c.tetto == "monofalda" else 2), 0.5)
             tetti += c.area / math.cos(math.atan((c.colmo - c.gronda) / semi))
         else:
             tetti += c.area
+        for az, a in timpani(c):
+            pareti[settore(az)] += a
         ccw = p.exterior.is_ccw
         for a, b in _lati(p):
             seg = LineString([a, b])

@@ -26,7 +26,8 @@
     { id: "E13", nome: "1981–1990", fino: 1990, parete: 0.8, tetto: 0.9, pavimento: 0.9, finestra: 3.3, g: 0.75, n: 0.20 },
     { id: "E14", nome: "1991–2000", fino: 2000, parete: 0.65, tetto: 0.7, pavimento: 0.8, finestra: 3.0, g: 0.75, n: 0.20 },
     { id: "E15", nome: "2001–2005", fino: 2005, parete: 0.55, tetto: 0.55, pavimento: 0.6, finestra: 2.6, g: 0.70, n: 0.15 },
-    { id: "E16", nome: "dopo il 2005", fino: 9999, parete: 0.35, tetto: 0.32, pavimento: 0.35, finestra: 2.0, g: 0.60, n: 0.10 }];
+    { id: "E16", nome: "2006–2015", fino: 2015, parete: 0.35, tetto: 0.32, pavimento: 0.35, finestra: 2.0, g: 0.60, n: 0.10 },
+    { id: "E16b", nome: "dopo il 2015", fino: 9999, parete: 0.26, tetto: 0.22, pavimento: 0.27, finestra: 1.4, g: 0.50, n: 0.07 }];   // oltre le classi del censimento
   const epoca = (id) => EPOCHE.find((e) => e.id === id) || null;
   const epocaDaAnno = (a) => (fin(a) && a >= 1000 ? EPOCHE.find((e) => a <= e.fino) : null);
   // uso: apporti interni medi nelle ore d'uso e fuori (W/m² netto), aria di rinnovo nelle ore d'uso (vol/h), orario [dalle, alle)
@@ -47,6 +48,34 @@
     media: { nome: "media (tegole, ghiaia)", alfa: 0.65, dR: 0, evapora: 0 },
     fredda: { nome: "tetto freddo (rivestimento riflettente)", alfa: 0.25, dR: 0, evapora: 0 },
     verde: { nome: "tetto verde estensivo", alfa: 0.75, dR: 0.35, evapora: 0.45 } };
+
+  // ------------------------------------------------------------------ parti che confinano con locali non riscaldati (02/01/2027)
+  // Ogni parte ha un coefficiente verso l'esterno (W/K) e una temperatura esterna equivalente. Il locale non riscaldato è un nodo in
+  // equilibrio fra la casa, l'aria e (se c'è) il terreno: la dispersione è quella delle due resistenze in serie.
+  const SOPRA = { riscaldato: { nome: "riscaldato fino alle falde, o tetto piano" }, freddo: { nome: "sottotetto non riscaldato", n: 0.5 }, ventilato: { nome: "sottotetto non riscaldato e ventilato", n: 5 } };
+  const SOTTO = { terreno: { nome: "terreno" }, cantina: { nome: "cantina non riscaldata", n: 0.5, interrata: 1 }, garage: { nome: "garage chiuso", n: 2, interrata: 0 }, portico: { nome: "portico, pilotis o passaggio aperto" } };
+  const U_FALDA = 2.0, U_LOCALI = 1.4, H_LOCALI = 2.5;      // falde e muri di sottotetti e cantine non isolati (W/m²K); altezza di cantine e garage (m)
+  // Terreno: una resistenza in più che cresce con la «larghezza» B' = area / mezzo perimetro. Retta di EuGEnio ricavata da un calcolo alle
+  // differenze finite della sezione muro–terreno, per un terreno da 2 W/mK (argilla o limo umidi)
+  const resistenzaTerreno = (B, lambda = 2) => (0.05 + 0.18 * Math.max(1, B)) * 2 / lambda;
+  // ed.sopra, ed.falde (m² inclinati), ed.volumeSottotetto → { H, sole: quota del sole-aria delle falde che arriva in casa }
+  function versoSopra(ed, U) {
+    const Hi = ed.tetto * U, s = SOPRA[ed.sopra];
+    if (!s || !s.n || !(Hi > 0)) return { H: Hi, sole: 1 };
+    const Hf = (ed.falde || ed.tetto) * U_FALDA, Ha = RHO_C * s.n * Math.max(0, fin(ed.volumeSottotetto) ? ed.volumeSottotetto : ed.tetto), He = Hf + Ha;
+    return { H: Hi * He / (Hi + He), sole: Hf / He };
+  }
+  // ed.sotto, ed.perimetro (m), ed.lambdaTerreno → { H, suolo: quota verso il terreno (il resto è verso l'aria) }. Senza perimetro: 60 % della U
+  function versoSotto(ed, U) {
+    const A = ed.pavimento, Hi = A * U, tipo = ed.sotto || "terreno";
+    if (!(Hi > 0)) return { H: 0, suolo: 1 };
+    if (tipo === "portico") return { H: Hi, suolo: 0 };
+    if (!fin(ed.perimetro)) return { H: Hi * 0.6, suolo: 1 };
+    const P = ed.perimetro, B = P > 0 ? Math.min(50, A / (0.5 * P)) : 50, Rt = resistenzaTerreno(B, ed.lambdaTerreno || 2), s = SOTTO[tipo];
+    if (!s || !s.n) return { H: A / (1 / U + Rt), suolo: 1 };
+    const muri = P * H_LOCALI, Hs = A / (0.2 + Rt) + muri * s.interrata / (1 / U_LOCALI + 0.5), Ha = muri * (1 - s.interrata) * U_LOCALI + RHO_C * s.n * A * H_LOCALI, He = Hs + Ha;
+    return { H: Hi * He / (Hi + He), suolo: Hs / He };
+  }
 
   // ------------------------------------------------------------------ finestre: superfici per orientamento
   // parti: quelle di EUGENIO_EDIFICI.partiFacciate (corpo, settore, area, azimut); piani: { idCorpo: n }; F: parametri della facciata
@@ -110,30 +139,41 @@
   }
 
   // ------------------------------------------------------------------ bilancio orario
-  // ed: { netta (m²), volume (m³ d'aria), superfici {settore: {vetrata, opaca}}, tetto (m²), pavimento (m²) }
-  // inv: { U: {parete, tetto, pavimento, finestra}, g, telaio (quota di vetro), schermo (quota che passa con le schermature chiuse),
-  //        ponti (maggiorazione delle U opache, 0–1), copertura (chiave di COPERTURE) o alfaTetto, alfaPareti, massa, infiltrazione (vol/h) }
-  // uso: { apporti, fuori, rinnovo, orario, giorni, inverno, attenuata, estate, recupero (0–1), raffresca (bool), riscalda, periodo }
-  // clima: { inizio, t[], ur[]? }, sole: { S: W/m²…, tetto: W/m² } da soleOrario
+  // ed: { netta (m²), volume (m³ d'aria), superfici {settore: {vetrata, opaca}}, tetto (m²), pavimento (m²) } e, dal 02/01/2027, facoltativi:
+  //     { sopra, falde, volumeSottotetto, sotto, perimetro, lambdaTerreno (v. sopra), interne (m² di pareti verso vani scala e locali freddi), pareteFreddaU }
+  // inv: { U: {parete, tetto, pavimento, finestra}, g, telaio (quota di vetro), schermo (quota che passa con le schermature chiuse, una o per settore),
+  //        ponti (maggiorazione delle U opache, 0–1) o pontiWK (W/K, da lunghezze e ψ), copertura (chiave di COPERTURE) o alfaTetto, alfaPareti, massa,
+  //        fattoreMassa, infiltrazione (vol/h), notteR (m²K/W in più sulle finestre di notte), cassonettiWK (W/K) }
+  // uso: { apporti, fuori, rinnovo, orario, giorni, inverno, attenuata, estate, recupero (0–1), raffresca (bool), riscalda, periodo,
+  //        aperture ("si" | "mai" | "ventilatore"), processo: { portata m³/h, orario, giorni }, parti: [{ quota, uso }] (usi diversi) }
+  // clima: { inizio, t[], ur[]? }, sole: { S: W/m²…, tetto: W/m², vetri: { S: … } (facoltativo: sole sulle finestre, con sporti e tende) }
+  const APERTURE = { mai: 0, si: 2, ventilatore: 4 };      // vol/h in più quando fuori è più fresco (scelta di EuGEnio)
   function bilancio(ed, inv, uso, clima, sole) {
+    if (Array.isArray(uso.parti) && uso.parti.length) return bilancioUsi(ed, inv, uso, clima, sole);
     const n = clima.t.length, cal = calendario(clima.inizio, n), cop = COPERTURE[inv.copertura] || COPERTURE.media;
-    const alfaT = fin(inv.alfaTetto) ? inv.alfaTetto : cop.alfa, alfaP = fin(inv.alfaPareti) ? inv.alfaPareti : 0.6, mag = 1 + (inv.ponti || 0);
+    const alfaT = fin(inv.alfaTetto) ? inv.alfaTetto : cop.alfa, alfaP = fin(inv.alfaPareti) ? inv.alfaPareti : 0.6;
     const te = Float32Array.from(clima.t, (x, i) => (fin(x) ? x : fin(clima.t[i - 1]) ? clima.t[i - 1] : 10)), suolo = mediaMobile(te, Math.min(n, 90 * 24));
+    // sotto l'edificio la stagione arriva smorzata: resta il 35 % dello scarto fra la media di 90 giorni e quella dell'anno
+    if (fin(ed.perimetro)) { const media = te.reduce((a, b) => a + b, 0) / n; for (let i = 0; i < n; i++) suolo[i] = media + 0.35 * (suolo[i] - media); }
     const Af = Math.max(1, ed.netta), V = Math.max(1, ed.volume), vetro = SETTORI.map((s) => ed.superfici[s].vetrata), opaca = SETTORI.map((s) => ed.superfici[s].opaca);
     const Av = vetro.reduce((a, b) => a + b, 0), Ap = opaca.reduce((a, b) => a + b, 0);
-    const Ut = 1 / (1 / inv.U.tetto + cop.dR), Hp = Ap * inv.U.parete * mag, Ht = ed.tetto * Ut * mag, Hg = ed.pavimento * inv.U.pavimento * 0.6, Hv = Av * inv.U.finestra;
-    // Il pavimento verso il terreno vale il 60 % della sua U (il terreno attorno isola): scelta di EuGEnio, dichiarata
-    const Hop = Hp + Ht + Hg, His = 15 * Af;                               // scambio aria–strutture: 3 m² di superfici per m² netto × 5 W/m²K
+    const Ut = 1 / (1 / inv.U.tetto + cop.dR), su = versoSopra(ed, Ut), giu = versoSotto(ed, inv.U.pavimento), Hp = Ap * inv.U.parete, Ht = su.H, Hg = giu.H;
+    const Hl = (ed.interne || 0) * (fin(ed.pareteFreddaU) ? ed.pareteFreddaU : inv.U.parete) * 0.5;       // vani scala e locali freddi: a metà strada fra dentro e fuori
+    const Hpt = pontiWK(ed, inv), Hc = inv.cassonettiWK || 0, Hv = Av * inv.U.finestra + Hc, HvN = inv.notteR > 0 ? Av / (1 / inv.U.finestra + inv.notteR) + Hc : Hv;
+    const Haria = Hp + Ht + Hpt + Hl + Hg * (1 - giu.suolo), Hsuolo = Hg * giu.suolo;
+    const Hop = Haria + Hsuolo, His = 15 * Af;                             // scambio aria–strutture: 3 m² di superfici per m² netto × 5 W/m²K
     const Hms = Hop > 0 ? 1 / Math.max(1 / Hop - 1 / His, 1e-9) : 0;       // dalle strutture all'esterno, così che in serie resti Hop
     const quota = Hop > 0 ? Hms / Hop : 0;                                 // sole assorbito fuori: come se scaldasse l'aria esterna (temperatura sole-aria)
-    const Cm = (MASSE[inv.massa] || MASSE.media) * Af, Ca = Math.max(RHO_C * V * 5, 5 * Af);          // Wh/K: aria con mobili e finiture leggere
-    const telaio = fin(inv.telaio) ? inv.telaio : 0.75, schermo = fin(inv.schermo) ? inv.schermo : 0.5;
+    const Cm = (MASSE[inv.massa] || MASSE.media) * (inv.fattoreMassa || 1) * Af, Ca = Math.max(RHO_C * V * 5, 5 * Af);          // Wh/K: aria con mobili e finiture leggere
+    const telaio = fin(inv.telaio) ? inv.telaio : 0.75, schermo = SETTORI.map((s) => { const v = inv.schermo && typeof inv.schermo === "object" ? inv.schermo[s] : inv.schermo; return fin(v) ? v : 0.5; });
     const Hinf = RHO_C * V * (inv.infiltrazione || 0), Hrin = RHO_C * V * (uso.rinnovo || 0), rec = Math.min(0.95, Math.max(0, uso.recupero || 0));
+    const pr = uso.processo && uso.processo.portata > 0 ? uso.processo : null, Hpro = pr ? RHO_C * pr.portata : 0, orPr = pr ? pr.orario || uso.orario : null, ggPr = pr ? pr.giorni || uso.giorni : 0;
+    const arie = APERTURE[uso.aperture] ?? APERTURE.si;
     // potenza dell'impianto: scritta dall'utente, altrimenti 1,3 volte la dispersione a regime con il freddo di progetto (la
     // ripresa del mattino non può chiedere potenza senza limite)
-    const Htot = Hop + Hv + Hinf + Hrin * (1 - rec), tProg = fin(uso.tProgetto) ? uso.tProgetto : quantile(te, 0.004);
+    const Htot = Hop + Hv + Hinf + Hrin * (1 - rec) + Hpro, tProg = fin(uso.tProgetto) ? uso.tProgetto : quantile(te, 0.004);
     const Pmax = fin(uso.potenza) && uso.potenza > 0 ? uso.potenza * 1000 : 1.3 * Htot * Math.max(5, uso.inverno - tProg);
-    const z = () => new Array(MESI).fill(0), ris = { riscaldamento: z(), raffrescamento: z(), sole: z(), interni: z(), trasmissione: z(), ventilazione: z(), soleOpaco: z() };
+    const z = () => new Array(MESI).fill(0), ris = { riscaldamento: z(), raffrescamento: z(), sole: z(), interni: z(), trasmissione: z(), ventilazione: z(), soleOpaco: z(), processo: z() };
     const caldo = new Float32Array(n), freddo = new Float32Array(n), ti = new Float32Array(n);
     const soleS = Object.fromEntries(SETTORI.map((s) => [s, { estate: 0, inverno: 0, anno: 0 }]));
     let Ti = uso.inverno, Tm = uso.inverno, oltre = 0, tettoMax = -99;
@@ -146,18 +186,20 @@
         for (let k = 0; k < 8; k++) {
           const I = sole[SETTORI[k]] ? sole[SETTORI[k]][i] : 0;
           if (I <= 0) continue;
-          const sch = I > 200 && (estate || Ti > uso.estate - 1) ? schermo : 1, q = vetro[k] * telaio * inv.g * 0.9 * I * sch;     // 0,9: incidenza obliqua
-          qs += q; assorbP += quota * opaca[k] * inv.U.parete * mag * RSE * alfaP * I;
+          const Iv = sole.vetri && sole.vetri[SETTORI[k]] ? sole.vetri[SETTORI[k]][i] : I;
+          const sch = Iv > 200 && (estate || Ti > uso.estate - 1) ? schermo[k] : 1, q = vetro[k] * telaio * inv.g * 0.9 * Iv * sch;     // 0,9: incidenza obliqua
+          qs += q; assorbP += quota * opaca[k] * inv.U.parete * RSE * alfaP * I;
           if (registra) { const s = soleS[SETTORI[k]]; s.anno += q; if (m >= 5 && m <= 8) s.estate += q; else if (m >= 10 || m <= 2) s.inverno += q; }
         }
-        const It = sole.tetto ? sole.tetto[i] : 0, assorbT = quota * ed.tetto * Ut * mag * RSE * (alfaT * (1 - cop.evapora) * It - CIELO.tetto);
+        const It = sole.tetto ? sole.tetto[i] : 0, assorbT = quota * Ht * su.sole * RSE * (alfaT * (1 - cop.evapora) * It - CIELO.tetto);
         const qi = Af * (dentro ? uso.apporti : uso.fuori);
-        // free cooling: d'estate, se fuori è più fresco e dentro fa caldo, si aprono le finestre (2 vol/h in più)
-        const aperte = estate && Ti > 24 && te[i] < Ti - 1 ? RHO_C * V * 2 : 0;
-        const Hve = Hinf + (dentro ? Hrin * (1 - (estate && te[i] < Ti ? 0 : rec)) : 0) + aperte;
-        const qa = 0.5 * qi + 0.1 * qs + (Hv + Hve) * te[i], qm = 0.5 * qi + 0.9 * qs + assorbP + assorbT + (Hms * ((Hp + Ht) * te[i] + Hg * suolo[i])) / (Hop || 1);
+        // free cooling: d'estate, se fuori è più fresco e dentro fa caldo, si aprono le finestre (2 vol/h in più; 4 con un ventilatore; 0 se restano chiuse)
+        const aperte = arie && estate && Ti > 24 && te[i] < Ti - 1 ? RHO_C * V * arie : 0, Hvi = HvN !== Hv && !estate && (h >= 22 || h < 7) ? HvN : Hv;
+        const Hpr = pr && cal.giorno[i] < ggPr && h >= orPr[0] && h < orPr[1] ? Hpro : 0;
+        const Hve = Hinf + (dentro ? Hrin * (1 - (estate && te[i] < Ti ? 0 : rec)) : 0) + aperte + Hpr, Te = Haria * te[i] + Hsuolo * suolo[i];
+        const qa = 0.5 * qi + 0.1 * qs + (Hvi + Hve) * te[i], qm = 0.5 * qi + 0.9 * qs + assorbP + assorbT + (Hms * Te) / (Hop || 1);
         // Eulero implicito a un'ora sui due nodi: [a11 a12; a21 a22][Ti Tm] = [b1 + Q; b2]
-        const a11 = Ca + Hv + Hve + His, a22 = Cm + His + Hms, b1 = Ca * Ti + qa, b2 = Cm * Tm + qm, det = a11 * a22 - His * His;
+        const a11 = Ca + Hvi + Hve + His, a22 = Cm + His + Hms, b1 = Ca * Ti + qa, b2 = Cm * Tm + qm, det = a11 * a22 - His * His;
         const libera = (b1 * a22 + His * b2) / det;
         let Q = 0;
         const obiettivo = dentro ? uso.inverno : uso.attenuata;
@@ -166,9 +208,9 @@
         const T1 = ((b1 + Q) * a22 + His * b2) / det, M1 = (a11 * b2 + His * (b1 + Q)) / det;
         if (registra) {
           ti[i] = T1; if (Q > 0) { caldo[i] = Q; ris.riscaldamento[m] += Q; } else if (Q < 0) { freddo[i] = -Q; ris.raffrescamento[m] -= Q; }
-          ris.sole[m] += qs; ris.interni[m] += qi; ris.soleOpaco[m] += assorbP + assorbT; ris.ventilazione[m] += Hve * (T1 - te[i]);
+          ris.sole[m] += qs; ris.interni[m] += qi; ris.soleOpaco[m] += assorbP + assorbT; ris.ventilazione[m] += Hve * (T1 - te[i]); if (Hpr && !estate) ris.processo[m] += Hpr * Math.max(0, T1 - te[i]);
           // dal nodo delle strutture all'esterno, tolto il sole assorbito dalle superfici opache (contato a parte)
-          ris.trasmissione[m] += Hv * (T1 - te[i]) + Hms * (M1 - ((Hp + Ht) * te[i] + Hg * suolo[i]) / (Hop || 1));
+          ris.trasmissione[m] += Hvi * (T1 - te[i]) + Hms * (M1 - Te / (Hop || 1));
           if (estate && dentro && T1 > uso.estate + 0.05) oltre++;
           tettoMax = Math.max(tettoMax, te[i] + RSE * (alfaT * (1 - cop.evapora) * It - CIELO.tetto));              // superficie del tetto: 25 W/m²K verso l'aria
         }
@@ -179,10 +221,32 @@
     const k = (v) => v.map((x) => x / 1000), somma = (v) => v.reduce((a, b) => a + b, 0) / 1000;
     const anno = Object.fromEntries(Object.entries(ris).map(([q, v]) => [q, somma(v)]));
     return { mensile: Object.fromEntries(Object.entries(ris).map(([q, v]) => [q, k(v)])), anno, caldo, freddo, ti, te, cal,
-      H: { pareti: Hp, tetto: Ht, pavimento: Hg, finestre: Hv, infiltrazione: Hinf, rinnovo: Hrin * (1 - rec) },
+      H: { pareti: Hp, tetto: Ht, pavimento: Hg, finestre: Hv, infiltrazione: Hinf, rinnovo: Hrin * (1 - rec), ponti: Hpt, ...(Hl ? { interne: Hl } : {}), ...(Hpro ? { processo: Hpro } : {}) },
       regime: Htot * Math.max(0, uso.inverno - tProg) / 1000, tProgetto: tProg, Htot, potenza: Pmax / 1000,
       picco: { caldo: massimo(caldo) / 1000, freddo: massimo(freddo) / 1000 }, oltre, tettoMax, soleSettori: Object.fromEntries(Object.entries(soleS).map(([s, x]) => [s, { estate: x.estate / 1000, inverno: x.inverno / 1000, anno: x.anno / 1000 }])),
       perM2: { riscaldamento: anno.riscaldamento / Af, raffrescamento: anno.raffrescamento / Af } };
+  }
+  // ponti termici in W/K: scritti (somma di lunghezza × ψ) oppure come quota delle dispersioni di pareti e tetto
+  function pontiWK(ed, inv) {
+    if (fin(inv.pontiWK)) return Math.max(0, inv.pontiWK);
+    const cop = COPERTURE[inv.copertura] || COPERTURE.media, Ap = SETTORI.reduce((a, s) => a + ed.superfici[s].opaca, 0);
+    return (inv.ponti || 0) * (Ap * inv.U.parete + versoSopra(ed, 1 / (1 / inv.U.tetto + cop.dR)).H);
+  }
+  // ---- usi diversi nello stesso edificio: ogni uso è una zona a sé con la sua quota di superfici e volume; le ore si sommano
+  function scala(ed, q) {
+    const k = (v) => (fin(v) ? v * q : v), superfici = Object.fromEntries(SETTORI.map((s) => [s, { ...ed.superfici[s], lorda: k(ed.superfici[s].lorda), vetrata: k(ed.superfici[s].vetrata), opaca: k(ed.superfici[s].opaca) }]));
+    return { ...ed, netta: k(ed.netta), volume: k(ed.volume), superfici, tetto: k(ed.tetto), pavimento: k(ed.pavimento), falde: k(ed.falde), volumeSottotetto: k(ed.volumeSottotetto), perimetro: k(ed.perimetro), interne: k(ed.interne) };
+  }
+  function bilancioUsi(ed, inv, uso, clima, sole) {
+    const { parti, ...com } = uso, tot = parti.reduce((a, p) => a + p.quota, 0) || 1, invQ = (q) => ({ ...inv, ...(fin(inv.pontiWK) ? { pontiWK: inv.pontiWK * q } : {}), ...(inv.cassonettiWK ? { cassonettiWK: inv.cassonettiWK * q } : {}) });
+    const ris = parti.map((p, i) => { const q = p.quota / tot; return { q, nome: p.nome, r: bilancio(scala(ed, q), invQ(q), { ...com, ...p.uso, recupero: com.recupero, raffresca: com.raffresca, riscalda: com.riscalda, aperture: com.aperture, periodo: com.periodo, tProgetto: com.tProgetto,
+      potenza: fin(com.potenza) ? com.potenza * q : undefined, processo: i ? null : com.processo, parti: null }, clima, sole) }; });
+    const a = ris[0].r, piu = (f) => ris.reduce((s, x) => s + f(x.r, x.q), 0), serie = (f) => { const o = new Float32Array(a.caldo.length); for (const x of ris) { const v = f(x.r, x.q); for (let i = 0; i < o.length; i++) o[i] += v[i]; } return o; };
+    const unisci = (o, f) => Object.fromEntries(Object.keys(o).map((k) => [k, f(k)])), caldo = serie((r) => r.caldo), freddo = serie((r) => r.freddo), anno = unisci(a.anno, (k) => piu((r) => r.anno[k]));
+    const H = {}; for (const x of ris) for (const [k, v] of Object.entries(x.r.H)) H[k] = (H[k] || 0) + v;
+    return { ...a, mensile: unisci(a.mensile, (k) => a.mensile[k].map((_, m) => piu((r) => r.mensile[k][m]))), anno, caldo, freddo, ti: serie((r, q) => r.ti.map((v) => v * q)), H, regime: piu((r) => r.regime), Htot: piu((r) => r.Htot), potenza: piu((r) => r.potenza),
+      picco: { caldo: massimo(caldo) / 1000, freddo: massimo(freddo) / 1000 }, oltre: Math.round(piu((r, q) => r.oltre * q)), soleSettori: unisci(a.soleSettori, (s) => unisci(a.soleSettori[s], (k) => piu((r) => r.soleSettori[s][k]))),
+      perM2: { riscaldamento: anno.riscaldamento / Math.max(1, ed.netta), raffrescamento: anno.raffrescamento / Math.max(1, ed.netta) }, usi: ris.map((x) => ({ nome: x.nome, quota: x.q, anno: x.r.anno, perM2: x.r.perM2, regime: x.r.regime })) };
   }
   const quantile = (v, q) => { const o = Float32Array.from(v).sort(); return o[Math.min(o.length - 1, Math.max(0, Math.round(q * (o.length - 1))))]; };
   const massimo = (v) => { let m = 0; for (const x of v) if (x > m) m = x; return m; };
@@ -295,18 +359,28 @@
   }
 
   // ------------------------------------------------------------------ scenari di intervento
-  // U dopo un cappotto: resistenza aggiunta spessore/λ. interventi: { cappotto: {cm, lambda}, tetto: {cm, lambda}, pavimento, finestre: {U, g}, recupero, copertura }
+  // U dopo un cappotto: resistenza aggiunta spessore/λ. x: { parete: {cm, lambda, posa, quota}, tetto: {cm, lambda, quota}, pavimento,
+  // finestre: {U, g, quota}, recupero, schermo, copertura, notteR, aperture }. quota (0–1): parte della superficie su cui si lavora.
+  // posa: "esterno" (cappotto) | "interno" | "intercapedine". Ponti termici: restano gli stessi W/K, perché i nodi non spariscono
+  // quando la parete migliora; il cappotto esterno ne toglie metà, l'intercapedine un quinto, l'interno niente (scelta di EuGEnio).
   const conIsolante = (U, cm, lambda) => 1 / (1 / U + cm / 100 / lambda);
-  function applica(inv, uso, x) {
-    const i = { ...inv, U: { ...inv.U } }, u = { ...uso };
-    for (const k of ["parete", "tetto", "pavimento"]) if (x[k] && x[k].cm > 0) i.U[k] = conIsolante(inv.U[k], x[k].cm, x[k].lambda || 0.035);
-    if (x.parete && x.parete.cm > 0) i.ponti = (inv.ponti || 0) / 2;
-    if (x.finestre) { i.U.finestra = x.finestre.U; if (fin(x.finestre.g)) i.g = x.finestre.g; i.infiltrazione = Math.min(inv.infiltrazione || 0, 0.1); }
-    if (fin(x.schermo)) i.schermo = x.schermo;
+  const PONTI_DOPO = { esterno: 0.5, interno: 1, intercapedine: 0.8 }, MASSA_INTERNO = 0.6;      // l'isolante interno separa i muri dalla stanza: resta il 60 % della massa
+  function applica(inv, uso, x, ed = null) {
+    const i = { ...inv, U: { ...inv.U } }, u = { ...uso }, q = (y) => (fin(y.quota) ? Math.max(0, Math.min(1, y.quota)) : 1), misto = (a, b, k) => a * (1 - k) + b * k;
+    for (const k of ["parete", "tetto", "pavimento"]) if (x[k] && x[k].cm > 0) i.U[k] = misto(inv.U[k], conIsolante(inv.U[k], x[k].cm, x[k].lambda || 0.035), q(x[k]));
+    const posa = x.parete && x.parete.cm > 0 ? x.parete.posa || "esterno" : null, resta = posa ? misto(1, PONTI_DOPO[posa] ?? 1, q(x.parete)) : 1;
+    if (ed && (posa || (x.tetto && x.tetto.cm > 0))) i.pontiWK = pontiWK(ed, inv) * resta; else if (posa) { if (fin(inv.pontiWK)) i.pontiWK = inv.pontiWK * resta; else i.ponti = (inv.ponti || 0) * resta; }
+    if (posa === "interno") i.fattoreMassa = (inv.fattoreMassa || 1) * misto(1, MASSA_INTERNO, q(x.parete));
+    if (x.finestre) { const k = q(x.finestre); i.U.finestra = misto(inv.U.finestra, x.finestre.U, k); if (fin(x.finestre.g)) i.g = misto(inv.g, x.finestre.g, k); i.infiltrazione = misto(inv.infiltrazione || 0, Math.min(inv.infiltrazione || 0, 0.1), k); if (inv.cassonettiWK) i.cassonettiWK = inv.cassonettiWK * (1 - 0.5 * k); }
+    if (fin(x.schermo) || (x.schermo && typeof x.schermo === "object")) i.schermo = x.schermo;
     if (x.copertura) { i.copertura = x.copertura; i.alfaTetto = null; }
+    if (fin(x.notteR)) i.notteR = x.notteR;
     if (fin(x.recupero)) u.recupero = x.recupero;
+    if (x.aperture) u.aperture = x.aperture;
     return { inv: i, uso: u };
   }
+  // potenza di catalogo (aria 7 °C, acqua 35 °C) che serve per dare «regime» kW con l'aria di progetto e l'acqua alla mandata scelta
+  const tagliaPdc = (regime, tProgetto, mandataT, brina = 0.1) => regime / (potenzaPdc(tProgetto, mandataT, { potenza: 1, brina }) / 1000);
 
   // ------------------------------------------------------------------ conti economici semplici
   // flussi costanti; tasso reale
@@ -319,7 +393,7 @@
     return { van, semplice, netto: cum };
   }
 
-  const X = { SETTORI, EPOCHE, USI, MASSE, PERIODI, COPERTURE, GAS_PCS, GAS_PCI, RSI, RSE, epoca, epocaDaAnno, superfici, quotaFacciata, soleOrario, calendario, nelPeriodo, mediaMobile, bilancio,
+  const X = { SETTORI, EPOCHE, USI, MASSE, PERIODI, COPERTURE, SOPRA, SOTTO, APERTURE, PONTI_DOPO, RHO_C, resistenzaTerreno, versoSopra, versoSotto, pontiWK, scala, tagliaPdc, GAS_PCS, GAS_PCI, RSI, RSE, epoca, epocaDaAnno, superfici, quotaFacciata, soleOrario, calendario, nelPeriodo, mediaMobile, bilancio,
     gasDaCalore, acquaCalda, copPdc, potenzaPdc, mandata, pompaCalore, solareTermico, rettaCarico, bivalenza, quantile, conIsolante, applica, ritorno };
   radice.EUGENIO_ENERGIA = X;
   if (typeof module !== "undefined" && module.exports) module.exports = X;

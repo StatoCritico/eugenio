@@ -398,14 +398,35 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <label>Piani fuori terra <input id="csv-piani_fuori_terra" data-collegamento="piani_fuori_terra" type="number" min="1" step="1"></label>
       </div>
       <p class="aiuto" id="nota-epoca" aria-live="polite"></p>
+      <details id="dati-parti"><summary>Parti non riscaldate e usi diversi</summary>
+      <div class="riga-campi">
+        <label>Sopra l'ultimo piano <select id="sopra" data-collegamento><option value="">da scegliere (conto il tetto)</option></select></label>
+        <label>Sotto il piano più basso riscaldato <select id="sotto" data-collegamento><option value="">terreno</option></select></label>
+        <label>Piani bassi non riscaldati <small>garage, cantine, negozi chiusi fuori terra</small> <input id="piani-freddi" data-collegamento="piani_freddi" type="number" min="0" max="50" step="1" value="0"></label>
+        <label>Pareti verso vani scala e locali freddi (m²) <input id="interne-m2" data-collegamento="interne_m2" type="number" min="0" step="any" value="0"></label>
+        <label>Terreno <select id="terreno" data-collegamento><option value="">argilla, limo o non so</option><option value="1.5">sabbia o ghiaia asciutta</option><option value="3.5">roccia</option></select></label>
+      </div>
+      <p class="aiuto">Un locale non riscaldato si porta da solo a una temperatura fra dentro e fuori: la casa disperde meno che verso l'aria aperta.</p>
+      <div class="riga-campi">
+        <label>Altro uso <small>per esempio negozi al piano terra</small> <select id="uso-2" data-collegamento><option value="">nessuno</option></select></label>
+        <label>Quota della superficie (%) <input id="uso-2-quota" data-collegamento="uso_2_quota" type="number" min="0" max="99" step="any"></label>
+        <label>Un altro uso <select id="uso-3" data-collegamento><option value="">nessuno</option></select></label>
+        <label>Quota della superficie (%) <input id="uso-3-quota" data-collegamento="uso_3_quota" type="number" min="0" max="99" step="any"></label>
+      </div>
+      </details>
       <details><summary>Trasmittanze, vetri e tetto</summary>
       <div class="riga-campi">
+        <label>Epoca del tetto <small>se rifatto</small> <select id="epoca-tetto" data-collegamento><option value="">come l'edificio</option></select></label>
+        <label>Epoca delle finestre <small>se cambiate</small> <select id="epoca-finestre" data-collegamento><option value="">come l'edificio</option></select></label>
         <label>Pareti U (W/m²K) <input id="u-parete" data-collegamento="u_parete" type="number" min="0.05" max="5" step="any"></label>
         <label>Tetto U <input id="u-tetto" data-collegamento="u_tetto" type="number" min="0.05" max="5" step="any"></label>
         <label>Pavimento U <input id="u-pavimento" data-collegamento="u_pavimento" type="number" min="0.05" max="5" step="any"></label>
         <label>Finestre U <input id="u-finestra" data-collegamento="u_finestra" type="number" min="0.5" max="7" step="any"></label>
         <label>Vetro, fattore solare g <input id="g-vetro" data-collegamento="g_vetro" type="number" min="0.05" max="0.95" step="any"></label>
         <label>Ponti termici (%) <small>maggiorano le U opache</small> <input id="ponti" data-collegamento="ponti" type="number" min="0" max="60" step="any" value="10"></label>
+        <label>Ponti termici (W/K) <small>se scritti, al posto della percentuale</small> <input id="ponti-wk" data-collegamento="ponti_wk" type="number" min="0" step="any"></label>
+        <label>Di notte si chiudono <select id="notte" data-collegamento><option value="">niente</option><option value="tende">tende pesanti</option><option value="scuri">scuri o persiane</option><option value="tapparelle">tapparelle</option></select></label>
+        <label>Cassonetti non isolati (numero) <input id="cassonetti" data-collegamento="cassonetti" type="number" min="0" step="1" value="0"></label>
         <label>Sole che passa con le schermature chiuse (%) <input id="schermo" data-collegamento="schermo" type="number" min="0" max="100" step="any" value="60"></label>
         <label>Copertura <select id="copertura" data-collegamento></select></label>
         <label>Struttura <select id="massa" data-collegamento><option value="leggera">leggera (legno, pannelli)</option><option value="media" selected>media (latero-cemento)</option><option value="pesante">pesante (pietra, mattoni pieni)</option></select></label>
@@ -417,10 +438,15 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <label>Inverno, fuori orario (°C) <input id="t-attenuata" data-collegamento="t_attenuata" type="number" min="5" max="28" step="any"></label>
         <label>Estate (°C) <input id="t-estate" data-collegamento="t_estate" type="number" min="18" max="35" step="any"></label>
         <label>Ore d'uso <small>per esempio 7–19</small> <input id="orario" data-collegamento="orario" type="text" inputmode="text"></label>
+        <label>Giorni d'uso alla settimana <input id="giorni-uso" data-collegamento="giorni_uso" type="number" min="1" max="7" step="1"></label>
+        <label>C'è il condizionatore? <select id="condizionatore" data-collegamento><option value="">sì</option><option value="no">no</option></select></label>
+        <label>D'estate le finestre si aprono col fresco <select id="aperture" data-collegamento><option value="">sì</option><option value="mai">no, restano chiuse</option><option value="ventilatore">sì, con un ventilatore che ricambia l'aria</option></select></label>
         <label>Persone, luci e apparecchi (W/m²) <small>nelle ore d'uso</small> <input id="apporti" data-collegamento="apporti" type="number" min="0" max="100" step="any"></label>
         <label>Aria di rinnovo (volumi/ora) <small>nelle ore d'uso</small> <input id="rinnovo" data-collegamento="rinnovo" type="number" min="0" max="20" step="any"></label>
         <label>Recupero di calore (%) <input id="recupero" data-collegamento="recupero" type="number" min="0" max="95" step="any" value="0"></label>
         <label>Spifferi (volumi/ora) <input id="infiltrazione" data-collegamento="infiltrazione" type="number" min="0" max="5" step="any"></label>
+        <label>Aria estratta da cappe e lavorazioni (m³/h) <input id="processo-portata" data-collegamento="processo_portata" type="number" min="0" step="any"></label>
+        <label>Ore delle lavorazioni <small>per esempio 8–12</small> <input id="processo-ore" data-collegamento="processo_ore" type="text" inputmode="text"></label>
         <label>Quota riscaldata (%) <input id="quota-climatizzata" data-collegamento="quota_climatizzata" type="number" min="1" max="100" step="any" value="100"></label>
         <label>Volume d'aria (m³) <input id="volume-aria" data-collegamento="volume_aria" type="number" min="1" step="any"></label>
         <label>Zona climatica <select id="zona-climatica" data-collegamento="zona"><option value="">dal comune</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></label>
@@ -587,7 +613,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="sole_grafici.js?v=20270102a"></script>
 <script src="edificio_energia.js?v=20270102a"></script>
 <script src="incentivi_calcolo.js?v=20270102a"></script>
+<script src="edificio_ombre.js?v=20270102a"></script>
+<script src="edificio_ponti.js?v=20270102a"></script>
 <script src="edificio_pagine.js?v=20270102a"></script>
+<script src="edificio_incentivi.js?v=20270102a"></script>
 <script src="edificio3d.js?v=20270102a"></script>
 </body>
 </html>

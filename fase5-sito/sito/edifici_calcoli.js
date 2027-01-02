@@ -161,7 +161,53 @@
   }
   function altezzaMedia(c) {
     if (!c.colmo || c.colmo <= c.gronda || c.tetto === "piano") return c.gronda;
-    return c.gronda + (c.colmo - c.gronda) / (c.tetto === "capanna" ? 2 : 3);
+    return c.gronda + (c.colmo - c.gronda) / (c.tetto === "capanna" || c.tetto === "monofalda" ? 2 : 3);
+  }
+  // ---- corpi uno sopra l'altro, timpani e quote del terreno (02/01/2027) ----
+  // salto di quota del terreno fra due corpi (0 se una delle due manca)
+  const saltoQuota = (c, o) => (Number.isFinite(c.quota) && Number.isFinite(o.quota) ? o.quota - c.quota : 0);
+  // punti di prova dentro un corpo (griglia 16 × 16 sul suo riquadro)
+  function puntiDentro(c) {
+    const xs = c.ring.map((p) => p[0]), ys = c.ring.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), out = [];
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { const q = [x0 + (i + 0.5) * (x1 - x0) / 16, y0 + (j + 0.5) * (y1 - y0) / 16]; if (dentroCorpo(q, c)) out.push(q); }
+    return out;
+  }
+  // corpi dello stesso edificio che occupano la stessa pianta di c (almeno il 2 %) e sono più alti (a pari altezza, il primo):
+  // { sopra: [corpi], libera: quota di pianta che resta a c }
+  function sovrapposti(c, corpi) {
+    const k = corpi.indexOf(c), xs = c.ring.map((p) => p[0]), ys = c.ring.map((p) => p[1]), b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    const cand = corpi.filter((o, j) => o !== c && o.edificio === c.edificio && (o.gronda + saltoQuota(c, o) > c.gronda + 1e-6 || (Math.abs(o.gronda + saltoQuota(c, o) - c.gronda) <= 1e-6 && j < k))
+      && o.ring.some((p) => p[0] > b[0] - 1e-6 || p[1] > b[1] - 1e-6) && Math.max(...o.ring.map((p) => p[0])) > b[0] + 0.3 && Math.min(...o.ring.map((p) => p[0])) < b[2] - 0.3
+      && Math.max(...o.ring.map((p) => p[1])) > b[1] + 0.3 && Math.min(...o.ring.map((p) => p[1])) < b[3] - 0.3);
+    if (!cand.length) return { sopra: [], libera: 1 };
+    const P = puntiDentro(c);
+    if (!P.length) return { sopra: [], libera: 1 };
+    const sopra = cand.filter((o) => P.filter((q) => dentroCorpo(q, o)).length > 0.02 * P.length);
+    return { sopra, libera: sopra.length ? P.filter((q) => !sopra.some((o) => dentroCorpo(q, o))).length / P.length : 1 };
+  }
+  // c'è qualche sovrapposizione fra i corpi? (di solito no: allora valgono i conti esatti sui lati)
+  const ciSonoSovrapposti = (corpi) => corpi.length > 1 && corpi.some((c) => sovrapposti(c, corpi).sopra.length);
+  // pareti sopra la gronda: i due triangoli della capanna; con una falda anche la parete alta. [{ tipo, azimut, settore, area }]
+  function timpani(c) {
+    if (!c || !(c.colmo > c.gronda) || (c.tetto !== "capanna" && c.tetto !== "monofalda")) return [];
+    const m = rettangoloMinimo(c.ring), [s, t] = m.lati, lungo = s >= t ? m.dir : m.dir + 90, salto = c.colmo - c.gronda;
+    const f = (c.falde || []).find((x) => x && Number.isFinite(x.orientamento) && x.pendenza > 1);
+    let giu = f ? f.orientamento : lungo + 90;                                   // verso in cui scende la falda
+    if (!f && Math.cos(giu * GRAD) > 1e-9) giu += 180;                          // senza altri dati la falda sola scende verso sud
+    const lungoU = Math.abs(Math.cos((giu - m.dir) * GRAD)) > Math.SQRT1_2, luce = lungoU ? s : t, traverso = lungoU ? t : s, pieno = Math.min(1, areaCorpo(c) / Math.max(1e-9, s * t));
+    const pezzo = (tipo, az, a) => { const z = ((az % 360) + 360) % 360; return { tipo, azimut: z, settore: settore(z), area: a * pieno }; };
+    const out = [pezzo("timpano", giu + 90, luce * salto / 2), pezzo("timpano", giu - 90, luce * salto / 2)];
+    if (c.tetto === "monofalda") out.push(pezzo("parete alta", giu + 180, traverso * salto));
+    return out;
+  }
+  // superficie inclinata del tetto: somma delle falde se coprono la pianta, altrimenti dal dislivello sul rettangolo minimo
+  function superficieTetto(c) {
+    const A = areaCorpo(c);
+    if (!c.colmo || c.colmo <= c.gronda || c.tetto === "piano") return A;
+    const F = (c.falde || []).filter((f) => f && f.superficie > 0 && f.area_pianta > 0), P = F.reduce((s, f) => s + f.area_pianta, 0);
+    if (F.length && Math.abs(P - A) < 0.1 * A) return F.reduce((s, f) => s + f.superficie, 0) * A / P;
+    const luce = Math.min(...rettangoloMinimo(c.ring).lati) / (c.tetto === "monofalda" ? 1 : 2);
+    return A / Math.cos(Math.atan((c.colmo - c.gronda) / Math.max(luce, 0.5)));
   }
   function rettangoloMinimo(r) {
     // lati del rettangolo minimo orientato su un lato dell'inviluppo convesso (basta per la campata del tetto)
@@ -180,35 +226,62 @@
   }
   // corpi: [{ id, edificio, ring, gronda, colmo, tetto }]; vicini: corpi di altri edifici
   function indicatori(corpi, vicini = []) {
-    const altri = vicini.filter((v) => !corpi.some((c) => c.edificio === v.edificio));
-    let volume = 0, tetti = 0, pavimenti = 0, stesso = 0, conVicini = 0;
-    const pareti = Object.fromEntries(SETTORI.map((s) => [s, 0]));
+    const altri = vicini.filter((v) => !corpi.some((c) => c.edificio === v.edificio)), strati = ciSonoSovrapposti(corpi);
+    let volume = 0, tetti = 0, pavimenti = 0, stesso = 0, conVicini = 0, sottotetto = 0, sopraGronda = 0, perimetro = 0;
+    const pareti = Object.fromEntries(SETTORI.map((s) => [s, 0])), alte = Object.fromEntries(SETTORI.map((s) => [s, 0]));
     for (const c of corpi) {
-      const A = areaCorpo(c);
-      volume += A * altezzaMedia(c); pavimenti += A;
-      if (c.colmo && c.colmo > c.gronda && c.tetto !== "piano") {
-        const semi = Math.max(Math.min(...rettangoloMinimo(c.ring).lati) / 2, 0.5);
-        tetti += A / Math.cos(Math.atan((c.colmo - c.gronda) / semi));
-      } else tetti += A;
+      const sov = strati ? sovrapposti(c, corpi) : { sopra: [], libera: 1 }, A = areaCorpo(c) * sov.libera;
+      volume += A * altezzaMedia(c); pavimenti += A; tetti += superficieTetto(c) * sov.libera; sottotetto += A * (altezzaMedia(c) - c.gronda);
+      for (const p of timpani(c)) { const a = p.area * sov.libera; pareti[p.settore] += a; alte[p.settore] += a; sopraGronda += a; }
       const ccw = areaConSegno(c.ring) > 0;
       for (const [a, b] of latiCorpo(c)) {
-        const lung = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        let esposta = lung * c.gronda;
+        const lung = Math.hypot(b[0] - a[0], b[1] - a[1]), az = orientamento(a, b, ccw);
+        if (strati) {                                                            // corpi uno sopra l'altro: a pezzi di mezzo metro
+          const n = Math.max(1, Math.ceil(lung / 0.5)), nx = Math.sin(az * GRAD) * 0.35, ny = Math.cos(az * GRAD) * 0.35;
+          for (let k = 0; k < n; k++) {
+            const f = (k + 0.5) / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, L = lung / n, h = copertura(c, [x + nx, y + ny], [x - nx, y - ny], sov.sopra, corpi, altri);
+            if (h === null) continue;
+            const g = Math.min(c.gronda, Math.max(h.stesso, h.vicini)); pareti[settore(az)] += L * (c.gronda - g); if (g <= 0) perimetro += L;
+            if (g > 0) { if (h.stesso >= h.vicini) stesso += L * g / 2; else conVicini += L * g; }
+          }
+          continue;
+        }
+        let esposta = lung * c.gronda, libero = lung;
         for (const o of [...corpi, ...altri]) {
           if (o === c) continue;
           const com = inComune(a, b, o);
           if (com <= 0.01) continue;
-          const coperta = com * Math.min(c.gronda, o.gronda);
-          esposta -= coperta;
+          const coperta = com * Math.max(0, Math.min(c.gronda, o.gronda + saltoQuota(c, o)));
+          esposta -= coperta; if (coperta > 0) libero -= com;
           if (o.edificio === c.edificio) stesso += coperta / 2; else conVicini += coperta;
         }
-        pareti[settore(orientamento(a, b, ccw))] += Math.max(esposta, 0);
+        pareti[settore(az)] += Math.max(esposta, 0); perimetro += Math.max(0, libero);
       }
     }
     const esposte = Object.values(pareti).reduce((x, y) => x + y, 0), disp = esposte + tetti + pavimenti;
     return { volume_lordo: volume, superficie_pavimento_terra: pavimenti, superficie_tetti: tetti, pareti_esposte: esposte,
       pareti_per_orientamento: pareti, pareti_in_comune_tra_corpi: stesso, pareti_in_comune_con_vicini: conVicini,
-      superficie_disperdente: disp, s_su_v: volume > 0 ? disp / volume : null };
+      superficie_disperdente: disp, s_su_v: volume > 0 ? disp / volume : null,
+      volume_sottotetto: sottotetto, pareti_sopra_gronda: sopraGronda, sopra_gronda_per_orientamento: alte, perimetro_esposto: perimetro, corpi_sovrapposti: strati };
+  }
+  // altezza coperta davanti a un punto di parete (fuori: 35 cm oltre il muro; dentro: 35 cm prima): null = parete nascosta dentro un corpo più alto
+  function copertura(c, fuori, dentroP, sopra, corpi, altri) {
+    if (sopra.some((o) => dentroCorpo(dentroP, o))) return null;
+    const h = (l) => l.reduce((m, o) => (o !== c && dentroCorpo(fuori, o) ? Math.max(m, o.gronda + saltoQuota(c, o)) : m), 0);
+    return { stesso: h(corpi), vicini: h(altri) };
+  }
+  // Parte riscaldata dell'edificio (02/01/2027): toglie dal volume e dall'involucro il sottotetto freddo e i piani bassi non riscaldati.
+  // g: indicatori(); opz: { sopra: "riscaldato" | "freddo" | "ventilato", pianiFreddi, interpiano (m) } → stesse chiavi di g, più «tolto»
+  function involucroRiscaldato(g, { sopra = "riscaldato", pianiFreddi = 0, interpiano = 3.5 } = {}) {
+    if (!g) return null;
+    const freddo = sopra === "freddo" || sopra === "ventilato", h = Math.max(0, pianiFreddi || 0) * interpiano, pianta = g.superficie_pavimento_terra;
+    const alte = g.sopra_gronda_per_orientamento || {}, base = Math.max(0, g.pareti_esposte - (g.pareti_sopra_gronda || 0)), giu = Math.min(base, (g.perimetro_esposto || 0) * h), k = base > 0 ? 1 - giu / base : 1;
+    const pareti = Object.fromEntries(SETTORI.map((s) => [s, Math.max(0, (g.pareti_per_orientamento[s] || 0) - (alte[s] || 0)) * k + (freddo ? 0 : alte[s] || 0)]));
+    const volume = Math.max(0, g.volume_lordo - (freddo ? g.volume_sottotetto || 0 : 0) - pianta * h), esposte = Object.values(pareti).reduce((a, b) => a + b, 0);
+    const tetti = freddo ? pianta : g.superficie_tetti, disp = esposte + tetti + pianta;
+    return { ...g, volume_lordo: volume, superficie_tetti: tetti, pareti_esposte: esposte, pareti_per_orientamento: pareti, superficie_disperdente: disp, s_su_v: volume > 0 ? disp / volume : null,
+      pareti_sopra_gronda: freddo ? 0 : g.pareti_sopra_gronda, volume_sottotetto: freddo ? 0 : g.volume_sottotetto,
+      tolto: { volume: g.volume_lordo - volume, superficie: g.superficie_disperdente - disp, sottotetto: freddo, piani: pianiFreddi || 0 } };
   }
   // divide un anello con la retta per p1 e p2 (taglio dei semipiani): due anelli, o null se la retta non lo attraversa
   function dividi(r, p1, p2) {
@@ -369,8 +442,9 @@
   // quota: le parti in comune non ricevono sole. Per ogni parte esposta: centro, normale (azimut), area; l'orizzonte
   // del centro (72 direzioni) lo calcola chi chiama (Web Worker), qui si restano i dati geometrici.
   function partiFacciate(corpi, vicini = [], { passo = 4, fascia = 3 } = {}) {
-    const tutti = [...corpi, ...vicini], parti = [];
+    const tutti = [...corpi, ...vicini], parti = [], strati = ciSonoSovrapposti(corpi);
     for (const c of corpi) {
+      const sopra = strati ? sovrapposti(c, corpi).sopra : [];
       const ccw = areaConSegno(c.ring) > 0, base = c.quota || 0;
       latiCorpo(c).forEach(([a, b], il) => {
         const lung = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -382,9 +456,14 @@
           const p0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], p1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
           // altezza fino a cui il segmento è coperto da un corpo confinante
           let coperto = 0;
-          for (const o of tutti) {
+          for (const o of strati ? vicini : tutti) {
             if (o === c) continue;
             if (inComune(p0, p1, o) > 0.5 * lung / ns) coperto = Math.max(coperto, Math.min(c.gronda, o.gronda + ((o.quota || 0) - base)));
+          }
+          if (strati) {
+            const mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, h = copertura(c, [mx + nx * 0.35, my + ny * 0.35], [mx - nx * 0.35, my - ny * 0.35], sopra, corpi, []);
+            if (h === null) continue;
+            coperto = Math.max(coperto, Math.min(c.gronda, h.stesso));
           }
           for (let k = 0; k < nf; k++) {
             const z0 = k * c.gronda / nf, z1 = (k + 1) * c.gronda / nf;
@@ -849,7 +928,7 @@
   }
 
   const API = { INTERPIANI, CORTILE_MIN_M2, cortiliDi, faldeStimate, rettangoloTetto, IPOTESI_TETTO, USI_TETTO_PIANO, comuneDelNord, zonaAltimetrica, motivoTettoPiano, tettoIpotizzato, tettoScelto, tettoDistanza, RAPPORTO_PADIGLIONE, UN_PIANO, SOVRALZO, NETTA_SU_LORDA, SETTORI, FACOLTATIVE, ETICHETTE, numero, norm, colonnaFacoltativa,
-    mappaFacoltative, leggiFacoltative, usoDa, stimaPiani, scegli, superfici, area, centroide, lati, chiudi, indicatori, dividi,
+    mappaFacoltative, leggiFacoltative, usoDa, stimaPiani, scegli, superfici, area, centroide, lati, chiudi, indicatori, timpani, superficieTetto, sovrapposti, involucroRiscaldato, dividi,
     areaCorpo, dentroCorpo, latiCorpo, anelliOrientati,
     inviluppo, dentro, rettangoloMinimo, proiezione, sole, ombra, orizzonte, altezzaOrizzonte, svf, cieloVisto, dietroIlPiano, trasponi, producibilita,
     climaSintetico, completaClima, testoAnnoClima, firma, altezzaMedia, uniscio, partiFacciate, irraggiamentoFacciate, riepilogoFacciate,
