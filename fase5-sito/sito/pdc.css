@@ -32,10 +32,12 @@
 .pdc-legenda span { display: inline-flex; align-items: center; gap: .4rem; }
 .pdc-legenda i { display: inline-block; width: 20px; height: 0; border-top: 3px solid; }
 .pdc-legenda i.pieno { width: 12px; height: 12px; border: 0; }
-.pdc-tabella th, .pdc-tabella td { white-space: normal; }
+.pagina-pdc .pdc-tabella th, .pagina-pdc .pdc-tabella td:not(.num) { white-space: normal; }
 .pdc-tabella tbody th { min-width: 8rem; }
-.pdc-tabella td:not(.num) { min-width: 9rem; max-width: 22rem; overflow-wrap: anywhere; }
+.pagina-pdc .pdc-tabella td:not(.num) { min-width: 8rem; max-width: 24rem; }
 .pdc-metodo { margin-top: var(--s4); font-size: var(--c-s); }
 .pdc-metodo summary { cursor: pointer; font-weight: 700; }
 .pdc-metodo p, .pdc-metodo li { margin: .5rem 0; }
 @media (max-width: 860px) { .pdc-accanto { display: none; } }
+.pagina-pdc #mappa[hidden] { display: none; }
+.pagina-pdc .mappa-area > h1, .pagina-pdc .mappa-area > .sotto { align-self: flex-start; margin-left: 0; }
