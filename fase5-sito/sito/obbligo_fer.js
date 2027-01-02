@@ -35,6 +35,7 @@
     primo: "ristrutturazione importante di primo livello",
     secondo: "ristrutturazione importante di secondo livello",
     impianto: "ristrutturazione dell'impianto termico",
+    riqualificazione: "riqualificazione energetica dell'involucro (fino al 25 %)",
     ampliamento: "ampliamento o recupero di volumi",
     generatore: "sola sostituzione del generatore o manutenzione",
   };
@@ -119,7 +120,7 @@
   function regime(lista, o) {
     const r = lista.find((x) => o.data >= x.dal && (!x.al || o.data <= x.al));
     if (!r) return null;
-    const v = r.valori[o.intervento], note = [...r.note];
+    const v = r.valori[o.intervento] ?? NO, note = [...r.note];
     const norma = { nome: r.nome, punto: r.punto, indirizzo: r.indirizzo, dal: r.dal, al: r.al };
     if (v === NO) return { esito: NO, k: null, kw: null, kwMinimo: null, quote: q(null, null), norma, note };
     let [k, quote] = v, esito = "obbligo", S = o.superficie;
@@ -190,6 +191,7 @@
     if (o.intervento === "primo" && naz && !nuova) note.push("Fino al 2/8/2026 lo Stato chiedeva le rinnovabili solo per nuove costruzioni e ristrutturazioni rilevanti: se l'edificio supera 1.000 m² utili e si rifà tutto l'involucro scegli «ristrutturazione rilevante».");
     if (o.intervento === "rilevante" && nuova) note.push("Dal 3/8/2026 l'Allegato III parla di ristrutturazioni importanti: per lo Stato quella rilevante è contata come primo livello.");
     if (o.intervento === "impianto" && nuova) note.push("Per l'impianto termico l'obbligo vale ove tecnicamente, economicamente e funzionalmente fattibile (art. 26, comma 1).");
+    if (o.intervento === "riqualificazione") note.push("Lavori su non più del 25 % dell'involucro, senza rifare l'impianto: le regole lette non chiedono rinnovabili. Se rifai anche l'impianto termico scegli «ristrutturazione dell'impianto termico».");
     if (o.intervento === "generatore") note.push("Sostituire il solo generatore con uno dello stesso tipo non è ristrutturazione dell'impianto termico, che richiede di modificare in modo sostanziale tutti i sistemi presenti (indicazioni del MASE del 12/6/2026, lette su una copia: l'originale sul sito del Ministero non è stato aperto).");
     if (o.intervento === "ampliamento") {
       note.push("Per lo Stato ampliamenti e recuperi di volumi non hanno obblighi di rinnovabili; una nuova unità accatastata a parte è invece un nuovo edificio (indicazioni del MASE del 12/6/2026, lette su una copia: l'originale sul sito del Ministero non è stato aperto).");
@@ -222,7 +224,22 @@
       nazionale: naz, regionale: reg, millesimi, note, avvisi, letto: LETTO };
   }
 
-  const API = { calcola, regioneDaIstat, nomeRegione: (c) => (REGIONI[c] ? REGIONI[c][0] : null), INTERVENTI, USI_LOMBARDI, LETTO };
+  // H'T massimo (02/01/2027): quando la legge lo chiede e con quale tabella del DM 26/6/2015 aggiornato dal DM 28/10/2025 (Allegato 1,
+  // Appendice A, par. 2.1), secondo l'intervento e la data del titolo. ampliamento: "nuovo" (oltre il 15 % o 500 m³, o unità nuova) | "esistente" | null
+  // → { tabella: 10 | 11 | null, parte: "edificio" | "nuova", testo }
+  const DAL_DM_2025 = "2026-06-03";
+  function requisitoHt({ intervento, data = null, ampliamento = null }) {
+    const si = (tabella, parte = "edificio", testo = "") => ({ tabella, parte, testo }), no = (testo) => ({ tabella: null, parte: "edificio", testo });
+    if ((data || isoOggi()) < DAL_DM_2025) return no(`titolo chiesto prima del 3/6/2026: valgono le tabelle del DM 26/6/2015, non comprese${intervento === "secondo" ? " (allora la verifica c'era anche per il secondo livello)" : ""}`);
+    if (intervento === "nuovo" || intervento === "demolizione") return si(10);
+    if (intervento === "primo") return si(11);
+    if (intervento === "rilevante") return si(11, "edificio", "se si rifà anche l'impianto dell'intero edificio (primo livello)");
+    if (intervento === "ampliamento") return ampliamento === "nuovo" ? si(10, "nuova") : ampliamento === "esistente" ? no("non richiesto: ampliamento sotto il 15 % e i 500 m³, con le regole degli edifici esistenti")
+      : si(10, "nuova", "solo oltre il 15 % del volume o 500 m³, sulla sola parte nuova");
+    return no(`non richiesto per ${intervento === "secondo" ? "il secondo livello (titoli dal 3/6/2026)" : intervento === "impianto" ? "il solo impianto" : intervento === "generatore" ? "il solo generatore" : "la riqualificazione energetica"}`);
+  }
+
+  const API = { calcola, requisitoHt, DAL_DM_2025, regioneDaIstat, nomeRegione: (c) => (REGIONI[c] ? REGIONI[c][0] : null), INTERVENTI, USI_LOMBARDI, LETTO };
   radice.EUGENIO_OBBLIGO = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof self !== "undefined" ? self : globalThis);
