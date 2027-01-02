@@ -2,11 +2,13 @@
 
 Prove: `tests/test_pdc_scelta_b.py`. Fisica comune (COP, brina, curva dell'acqua, carico orario): `sito/pdc_base.js`.
 
+**Riscaldamento acceso** (7, 9 e 8 se il solare aiuta anche il riscaldamento; nell'8 la chiave è `stagione`): mesi scelti dall'utente, di partenza ottobre–aprile, come nei calcoli 2–5 (`B.STAGIONI`).
+
 ## 7. Basta il contatore?
 - `P = calore/COP + circolatori + resistenza + altri consumi + apparecchi a orario` [kW], ogni ora o ogni quarto d'ora (file con i quarti).
 - Potenza disponibile = 1,1 · impegnata fino a 30 kW, poi uguale (oppure scritta). Livelli: 0,5 kW fino a 6, 1 kW fino a 10, 5 kW fino a 30 (ARERA); oltre, kW intero.
 - Picchi: il più alto fra serie per l'energia e serie reale. Ore oltre: serie per l'energia, divise per gli anni.
-- Gestore: si fermano apparecchi rinviabili, resistenza, pompa, in quest'ordine. Il calore mancato `D` si recupera con la potenza libera del contatore e della macchina. Gradi persi = `D / (τ·H)`, `H = picco/(20 − T progetto)`: stima prudente, perché trascura che una casa più fredda disperde meno.
+- Gestore: si fermano apparecchi rinviabili, resistenza, pompa, in quest'ordine. Il calore mancato `D` si recupera con la potenza libera del contatore e della macchina. Gradi persi = `D / (τ·H)`, mai più di `20 − T progetto`, `H = picco/(20 − T progetto)`: stima prudente, perché trascura che una casa più fredda disperde meno.
 - Curva dell'utente: stessa data e ora in ogni anno della serie; l'ora doppia di ottobre torna alla media; le ore mancanti non si contano. I giorni della settimana del file non coincidono con quelli della serie.
 - Costi fissi = spesa/durata (15 anni se manca) + costi annui + quota · kW impegnati. Senza energia e senza interessi.
 - Esempio: limite 3 kW; casa 1 + auto 1 + pompa 2 = 4 kW → rinviato 1 kWh dell'auto; casa 2 + pompa 2 (COP 3) → 1 kWh elettrico, 3 kWh di calore rinviati.
@@ -35,6 +37,7 @@ Prove: `tests/test_pdc_scelta_b.py`. Fisica comune (COP, brina, curva dell'acqua
 - Ipotesi di EuGEnio: Ca 10 Wh/(m²·K); Cm 40, 80 o 130; G 10 W/(m²·K); ritardo dei terminali 0,1, 0,3 o 3 ore (`P·(1 − e^(−t/ritardo))`).
 - Anticipo: per bisezione, l'ultima accensione che porta l'aria a temperatura al rientro. Oltre 240 ore: «mai».
 - Calore = `H·∫(Ta − Te)`; spegnere usa il COP con l'acqua della ripresa, tenere caldo quello normale.
+- Con una temperatura minima: elettricità = `Qtenuto/COP normale + (Q − Qtenuto)/COP ripresa`, `Qtenuto` = calore dato prima della ripresa per non scendere sotto la minima. Esempio: 168 ore a 18 °C invece di 20 (casa di partenza, 5 °C fuori) → circa 22 kWh elettrici in meno.
 - Esempio a una capacità: C 10 kWh/K, H 0,25 kW/K, 0 °C fuori: dopo 10 ore 15,6 °C; con 10 kW servono circa 8 ore.
 - Limiti: esterno costante, niente sole, niente calore interno, niente brina.
 

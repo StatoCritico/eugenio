@@ -191,3 +191,39 @@ def test_saltuario():
 def test_mare():
     r = js("return [{},{soglia_no:500,soglia_att:1000},{soglia_no:100,soglia_att:1000},{soglia_no:100,soglia_att:200},{soglia_no:900,soglia_att:200}].map(c=>{const z=s('casi').calcola(v('casi',{caso:'mare',...c}));return z.errore||z.frase})")
     assert "chiedile" in r[0] and "esclude" in r[1] and "non basta" in r[2] and "non chiede" in r[3] and "più grande" in r[4]
+
+
+def test_mare_distanza_mancante():
+    """Senza la distanza della protezione la pagina non può dire che non serve."""
+    r = js("return [{soglia_no:100},{soglia_att:200}].map(c=>s('casi').calcola(v('casi',{caso:'mare',...c})).frase)")
+    assert "non chiede" not in r[0] and "chiedila" in r[0] and "fatti confermare" in r[1]
+
+
+def test_minima_con_cop_normale():
+    """Una settimana a 18 °C invece di 20 (fuori 5): il mantenimento usa il COP normale, quindi si risparmia circa 13 kWh su 15 per
+    grado e per ora → (1 − 13/15) del consumo, meno il poco che costa la ripresa. Prima usciva «tenere la temperatura costa meno»."""
+    r = js("const z=s('ripresa').calcola(v('ripresa',{minima:18,ore_via:168}));return [z.cifre.at(-1).v,z.avvisi.map(a=>a.testo).join(' ')]")
+    sempre = 7 / 25 * 15 * 168 / (4.3 * 1.0)                          # COP di targa vicino a quello a 5/35
+    assert 0.08 * sempre < r[0] < 2 / 15 * sempre * 1.1 and "costa meno" not in r[1]
+    a = js("const c=M.casa(.28,120,'media'),f=(min)=>M.assenza({c,te:5,t:20,p:11,ritardo:.3,minima:min},168);return [f(18),f(null)]")
+    assert a[1]["tenuto"] == 0 and 0.28 * 13 * 130 < a[0]["tenuto"] < a[0]["calore"]
+
+
+def test_gradi_persi_con_tetto():
+    """La casa non può scendere sotto la temperatura esterna: al massimo 20 − (−5) = 25 °C."""
+    r = js("return s('contatore').calcola(v('contatore',{impegnata:3,kw:5,resistenza:3,picco:9}),K.casi.freddo()).cifre[4].v")
+    vicino(r, 25)
+
+
+def test_solare_stagione():
+    """Il campo si vede solo con il riscaldamento; fuori stagione resta solo l'acqua calda; senza riscaldamento la stagione non conta."""
+    r = js("""const x=K.casi.freddo(),c=K.PAG.campiDi(s('solare')).find(c=>c.k==='stagione'),g=s('solare').gruppi.find(g=>g.campi.some(c=>c.k==='stagione')),
+      f=(o)=>s('solare').calcola(v('solare',o),x).grafici[0].serie.map(y=>Array.from(y.y)),z=['tutto','ott-apr','nov-mar'].map(m=>f({riscalda:true,stagione:m}));
+      return [c.et,c.val,!!g.se({riscalda:false}),!!g.se({riscalda:true}),z,f({stagione:'tutto'}),f({stagione:'nov-mar'})]""")
+    assert r[:4] == ["Riscaldamento acceso", "ott-apr", False, True] and r[5] == r[6]
+    tutto, ott, nov = (z[0] for z in r[4])
+    acs = r[5][0]
+    vicino(ott[4:9], acs[4:9], rel=0.02)
+    assert sum(tutto[4:9]) > 1.2 * sum(ott[4:9]) and ott[0] == tutto[0] == nov[0] and nov[9] < ott[9]
+    for z in r[4]:
+        assert all(u <= d * 1.001 + 1e-6 for u, d in zip(z[1], z[0]))

@@ -10,9 +10,10 @@
   const slot = (mmgg, h) => { const m = Math.floor(mmgg / 100), g = mmgg % 100; return (INIZIO[m - 1] + Math.min(g, GIORNI[m - 1]) - 1) * 24 + h; };
   const ore1 = (h) => (h === Infinity ? "non ci arriva" : h < 1.5 ? `${fmt(h * 60)} minuti` : `${fmt(h, 1)} ore`);
   const SCALDA = (o = {}) => [N("picco", "Calore con il freddo di progetto [kW]", o.picco || 7, 0.5, 5000, 1), N("t_progetto", "T esterna di progetto [°C]", -5, -30, 10, 1), N("t_zero", "Sopra questa T non serve calore [°C]", 16, 5, 25, 1)];
+  const CAMPO_MESI = (k = "mesi") => S(k, "Riscaldamento acceso", [["ott-apr", "da ottobre ad aprile"], ["nov-mar", "da novembre a marzo"], ["tutto", "tutto l'anno"]], "ott-apr");
   const PDC = (o = {}) => [N("kw", "Potenza di targa a 7/35 [kW]", o.kw || 8, 0.5, 5000, 1), N("cop", "COP di targa a 7/35", 4.3, 1.5, 8, 2), N("mandata", "Acqua con il freddo di progetto [°C]", 45, 25, 75, 0)];
   const erroreT = (v) => (v.t_zero <= v.t_progetto + 2 ? "La temperatura senza riscaldamento deve superare di almeno 2 °C quella di progetto." : null);
-  const simula = (serie, ore, v, kw = v.kw) => { const q = B.carico(serie.t, ore, { picco: v.picco, tProgetto: v.t_progetto, tZero: v.t_zero });
+  const simula = (serie, ore, v, kw = v.kw) => { const q = B.carico(serie.t, ore, { picco: v.picco, tProgetto: v.t_progetto, tZero: v.t_zero, mesi: B.STAGIONI[v.mesi] });
     return { q, ...B.simulaPdc({ t: serie.t, ur: serie.ur, p: serie.p, q, kw, cop: v.cop, acqua: (te) => B.curvaAcqua(te, { mandata: v.mandata, tProgetto: v.t_progetto }) }) }; };
 
   // ================================================================== 7. contatore
@@ -74,7 +75,7 @@
     domanda: "Di quanti kW sale il prelievo con la pompa di calore, l'induzione e l'auto elettrica, e se la potenza impegnata basta ancora.",
     gruppi: [
       { titolo: "Contatore", campi: [N("impegnata", "Potenza impegnata [kW]", 4.5, 0.5, 10000, 1, { aiuto: "È scritta in bolletta." }), N("disponibile", "Potenza disponibile [kW]", null, 0.5, 11000, 1, { facoltativo: true, aiuto: "Vuoto: impegnata più il 10 % fino a 30 kW, uguale all'impegnata oltre." })] },
-      { titolo: "Calore e pompa di calore", campi: [...SCALDA(), ...PDC(), N("aux", "Circolatori e comandi [W]", 80, 0, 100000, 0), N("resistenza", "Resistenza di integrazione [kW]", 2, 0, 2000, 1), N("assorb_max", "Assorbimento massimo della macchina [kW]", null, 0.2, 2000, 1, { facoltativo: true, aiuto: "Dalla scheda tecnica. Serve per il caso peggiore." })] },
+      { titolo: "Calore e pompa di calore", campi: [...SCALDA(), CAMPO_MESI(), ...PDC(), N("aux", "Circolatori e comandi [W]", 80, 0, 100000, 0), N("resistenza", "Resistenza di integrazione [kW]", 2, 0, 2000, 1), N("assorb_max", "Assorbimento massimo della macchina [kW]", null, 0.2, 2000, 1, { facoltativo: true, aiuto: "Dalla scheda tecnica. Serve per il caso peggiore." })] },
       { titolo: "Consumi che ci sono già", nota: "Con la curva di carico del tuo contatore il conto usa i consumi veri. Se non l'hai, scrivi tre potenze medie.",
         campi: [F("curva", "Curva di carico (facoltativa)", leggiCurva, { accetta: ".csv,.txt,.xlsx,.ods" }), N("notte", "Altri consumi di notte, 23–7 [kW]", 0.2, 0, 10000, 2, { se: (v) => !v.curva }), N("giorno", "Di giorno, 7–18 [kW]", 0.4, 0, 10000, 2, { se: (v) => !v.curva }), N("sera", "Di sera, 18–23 [kW]", 0.9, 0, 10000, 2, { se: (v) => !v.curva })] },
       { titolo: "Apparecchi nuovi", nota: "Scrivi solo gli apparecchi che non sono già nei consumi sopra. «Può aspettare»: un gestore dei carichi può fermarlo per qualche ora.",
@@ -91,7 +92,7 @@
       const curva = v.curva ? curvaKw(v.curva) : null, a = x.anni, c = carichiCasa(x.serie, x.ore, v, curva), r = picchi(c), diversa = x.serieReale !== x.serie;
       const cp = diversa ? carichiCasa(x.serieReale, x.oreReali, v, curva) : c, rp = diversa ? picchi(cp) : r, orep = diversa ? x.oreReali : x.ore, max = Math.max(r.max, rp.max), prima = Math.max(...r.prima, ...rp.prima);
       if (!(max > 0)) return { errore: "Nessun consumo da sommare: controlla la curva di carico o scrivi le potenze." };
-      const soglia = c.soglia, basta = max <= soglia + EPS, nuova = potenzaDaChiedere(max), H = v.picco / (20 - v.t_progetto), gradi = Math.max(r.gestore.caloreMax, rp.gestore.caloreMax) / (v.tau * H), g = r.gestore;
+      const soglia = c.soglia, basta = max <= soglia + EPS, nuova = potenzaDaChiedere(max), H = v.picco / (20 - v.t_progetto), gradi = Math.min(20 - v.t_progetto, Math.max(r.gestore.caloreMax, rp.gestore.caloreMax) / (v.tau * H)), g = r.gestore;
       const twp = v.mandata, cop = B.pompa({ cop: v.cop, ts: 7, tw: 35 }).cop(v.t_progetto, twp), elp = v.assorb_max > 0 ? v.assorb_max : Math.min(v.picco, v.kw * B.potenzaRel(v.t_progetto, twp)) / cop + v.aux / 1000;
       const altriMax = curva ? curva.reduce((m, q) => q.reduce((z, y) => (y > z ? y : z), m), 0) : Math.max(v.notte, v.giorno, v.sera), app = somma(v.apparecchi.map((y) => y.kw)), tutto = altriMax + app + elp + v.resistenza;
       // giorno del picco, ora per ora
@@ -115,9 +116,9 @@
           ...(conti.length ? [{ titolo: "Costi fissi all'anno", testa: ["Sistema", "Spesa divisa per gli anni [€]", "Costi fissi [€]", "Quota del contatore [€]", "Totale [€/anno]"], dec: [null, 0, 0, 0, 0], nota: "Senza l'energia consumata e senza interessi.", righe: conti.map(([s, t]) => [s.nome || "Sistema", (s.spesa || 0) / (s.anni || 15), s.fissi || 0, (v.costo_kw || 0) * (s.kw || 0), t]) }] : [])],
       };
     },
-    metodo: ["Per ogni ora: potenza elettrica = calore dato / COP + circolatori + resistenza + altri consumi + apparecchi accesi a quell'ora. Con la curva a quarti d'ora il conto si fa su ogni quarto.",
+    metodo: ["Per ogni ora: potenza elettrica = calore dato / COP + circolatori + resistenza + altri consumi + apparecchi accesi a quell'ora. Con la curva a quarti d'ora il conto si fa su ogni quarto. Il riscaldamento conta solo nei mesi scelti.",
       "Il COP segue il ciclo di Carnot tarato sul dato di targa, con la brina calcolata dall'umidità. La resistenza lavora solo quando la pompa non basta.",
-      "Gestore dei carichi: quando si supera il limite si fermano prima gli apparecchi che possono aspettare, poi la resistenza, poi la pompa. Il calore mancato si recupera appena c'è potenza libera. Gradi persi = calore mancato / (costante di tempo · dispersione per grado): è una stima prudente."],
+      "Gestore dei carichi: quando si supera il limite si fermano prima gli apparecchi che possono aspettare, poi la resistenza, poi la pompa. Il calore mancato si recupera appena c'è potenza libera. Gradi persi = calore mancato / (costante di tempo · dispersione per grado), mai più della differenza fra casa e freddo di progetto: è una stima prudente."],
     limiti: ["Le temperature sono orarie: avvii, sbrinamenti e cotture di pochi minuti restano nascosti.", "L'acqua calda fatta dalla pompa va aggiunta fra gli apparecchi, con i kW elettrici e l'orario."],
     fonti: [["ARERA, potenza del contatore: livelli di potenza e margine del 10 %", "https://www.arera.it/consumatori/potenza-del-contatore"], ["ARERA, servizio elettrico: potenza disponibile fino a 30 kW", "https://www.arera.it/single-digital-gateway-elettricita"]],
   };
@@ -154,7 +155,7 @@
     domanda: "Quanta elettricità risparmia un solare termico quando l'acqua calda la fa già la pompa di calore, e quanto renderebbe lo stesso tetto con il fotovoltaico.",
     gruppi: [
       { titolo: "Acqua calda e calore", campi: [N("litri", "Acqua calda al giorno [litri]", 200, 10, 100000, 0), N("t_acs", "T dell'acqua calda [°C]", 50, 35, 65, 0), N("t_rete", "T dell'acqua di rete [°C]", 14, 3, 25, 0), C("riscalda", "Il solare aiuta anche il riscaldamento", false)] },
-      { titolo: "Riscaldamento", se: (v) => v.riscalda, campi: SCALDA() },
+      { titolo: "Riscaldamento", se: (v) => v.riscalda, campi: [...SCALDA(), CAMPO_MESI("stagione")] },
       { titolo: "Pompa di calore", campi: [N("cop", "COP di targa a 7/35", 4.3, 1.5, 8, 2), N("salto_acs", "Acqua della macchina sopra l'acqua calda [°C]", 5, 0, 15, 0), N("mandata", "Acqua del riscaldamento con il freddo di progetto [°C]", 40, 25, 75, 0, { se: (v) => v.riscalda })] },
       { titolo: "Solare termico", nota: "Il sole è stimato dalla differenza fra massima e minima di ogni giorno: è un ordine di grandezza. Se hai la producibilità di un programma o del costruttore, scrivila mese per mese.",
         campi: [N("area", "Superficie dei collettori [m²]", 4, 0.5, 5000, 1), N("accumulo", "Serbatoio solare [litri]", 300, 20, 500000, 0), N("t_max", "T massima del serbatoio [°C]", 75, 45, 95, 0), N("perdite", "Calore perso in tubi e serbatoio [%]", 20, 0, 70, 0), N("pompa_w", "Circolatore solare [W]", 40, 0, 20000, 0),
@@ -169,7 +170,7 @@
       if (v.t_acs <= v.t_rete + 5) return { errore: "L'acqua calda deve essere almeno 5 °C più calda di quella di rete." };
       if (v.riscalda && erroreT(v)) return { errore: erroreT(v) };
       if (v.modo === "scritta" && v.mesi.length !== 12) return { errore: "Scrivi la producibilità di tutti i dodici mesi, da gennaio a dicembre." };
-      const { t } = x.serie, n = t.length, a = x.anni, q = v.riscalda ? B.carico(t, x.ore, { picco: v.picco, tProgetto: v.t_progetto, tZero: v.t_zero }) : null, geo = new Map(), col = { eta0: v.eta0, a1: v.a1, a2: v.a2, tm: v.t_media }, krs = v.zona_sole === "costa" ? 0.19 : 0.16;
+      const { t } = x.serie, n = t.length, a = x.anni, q = v.riscalda ? B.carico(t, x.ore, { picco: v.picco, tProgetto: v.t_progetto, tZero: v.t_zero, mesi: B.STAGIONI[v.stagione] }) : null, geo = new Map(), col = { eta0: v.eta0, a1: v.a1, a2: v.a2, tm: v.t_media }, krs = v.zona_sole === "costa" ? 0.19 : 0.16;
       const dAcs = B.CW * v.litri / 1000 * (v.t_acs - v.t_rete), G = { mese: [], prod: [], acs: [], risc: [], te: [], piano: [], ore: [] }, tg = new Float64Array(24);
       for (let i = 0; i < n;) {
         const g = x.ore.mmgg[i]; let j = i, mn = Infinity, mx = -Infinity, s = 0, c = 0, qg = 0; tg.fill(NaN);
@@ -198,7 +199,7 @@
       };
     },
     metodo: ["Sole di ogni giorno sull'orizzontale = coefficiente · √(T massima − T minima) · sole fuori dall'atmosfera. Il coefficiente è 0,16 nell'interno e 0,19 sulla costa. Da qui la parte diffusa, le singole ore e il piano inclinato verso sud.",
-      "Collettore, ora per ora: rendimento ottico · sole − a1 · ΔT − a2 · ΔT², con ΔT fra collettore e aria. Il serbatoio passa al giorno dopo il calore avanzato, finché non è pieno.",
+      "Collettore, ora per ora: rendimento ottico · sole − a1 · ΔT − a2 · ΔT², con ΔT fra collettore e aria. Il serbatoio passa al giorno dopo il calore avanzato, finché non è pieno. Il riscaldamento, se lo aggiungi, conta solo nei mesi scelti.",
       "Elettricità risparmiata = calore usato / COP che la pompa avrebbe avuto quel giorno, meno il circolatore. D'estate, quando c'è più sole, il COP è alto: per questo il risparmio è piccolo."],
     limiti: ["Il sole stimato dalla temperatura può sbagliare molto nel singolo giorno e anche di qualche decimo sul totale, soprattutto con vento, nebbia o vicino al mare.", "La temperatura nel collettore è fissa: con il serbatoio già caldo la resa vera è più bassa.", "La brina della pompa di calore e le perdite del suo serbatoio non sono contate."],
     fonti: [["Formula di Hargreaves descritta nel quaderno FAO Irrigation and Drainage 56: pagina di NCAR", "https://www.ncl.ucar.edu/Document/Functions/Crop/radsol3_hargreaves_fao56.shtml"], ["J. A. Duffie, W. A. Beckman, Solar Engineering of Thermal Processes: ore del giorno e piano inclinato", null]],
@@ -233,7 +234,7 @@
     domanda: "Quando usare la pompa di calore e quando l'altra fonte, se il teleriscaldamento va a orari o la legna scalda lo stesso serbatoio.",
     gruppi: [
       { titolo: "Altra fonte", campi: [S("fonte", "Insieme alla pompa di calore c'è", [["tele", "teleriscaldamento a orari"], ["bio", "caldaia a legna sullo stesso serbatoio"]], "tele")] },
-      { titolo: "Calore e pompa di calore", campi: [...SCALDA({ picco: 60 }), ...PDC({ kw: 50 })] },
+      { titolo: "Calore e pompa di calore", campi: [...SCALDA({ picco: 60 }), CAMPO_MESI(), ...PDC({ kw: 50 })] },
       { titolo: "Teleriscaldamento", se: TELE, campi: [R("orari", "Orari della rete", [{ k: "da", et: "Dalle ore", min: 0, max: 24 }, { k: "a", et: "Alle ore", min: 0, max: 24 }], [[5, 10], [16, 21]], { max: 6 }), N("kw_rete", "Potenza dello scambiatore [kW]", 60, 0.5, 50000, 1), N("t_scamb", "Acqua che esce dallo scambiatore [°C]", 65, 30, 95, 0), N("resa_scamb", "Resa dello scambiatore e dei tubi [%]", 97, 50, 100, 0)] },
       { titolo: "Prezzi (facoltativi)", se: TELE, nota: "Scrivi il prezzo completo di ogni kWh in più, senza le quote fisse. Senza prezzi la rete entra solo quando la pompa non basta.", campi: [N("prezzo_el", "Elettricità [€/kWh]", null, 0.001, 5, 3, { facoltativo: true }), N("prezzo_calore", "Calore della rete [€/kWh]", null, 0.001, 5, 3, { facoltativo: true })] },
       { titolo: "Legna", se: BIO, nota: "Potere calorifico e rendimento sono esempi: dipendono dall'umidità della legna e dalla caldaia.", campi: [N("kg", "Legna per carica [kg]", 60, 1, 5000, 0), N("pci", "Potere calorifico [kWh/kg]", 4, 2, 5.5, 1), N("resa_legna", "Rendimento della caldaia [%]", 85, 30, 98, 0), N("ore_fuoco", "Durata della carica [ore]", 5, 0.5, 48, 1), N("cariche", "Cariche all'anno", 100, 0, 3000, 0), N("prezzo_legna", "Prezzo della legna [€/kg]", null, 0, 5, 2, { facoltativo: true }), N("prezzo_el2", "Elettricità [€/kWh]", null, 0.001, 5, 3, { facoltativo: true })] },
@@ -263,7 +264,7 @@
           { titolo: "Quando conviene la rete, secondo il COP di pareggio", testa: ["COP di pareggio", "Conviene la rete", "Ore di rete all'anno", "Calore dalla rete [kWh]"], dec: [null, null, 0, 0], righe: livelli, nota: "COP di pareggio = prezzo dell'elettricità · resa dello scambiatore / prezzo del calore. La temperatura è senza brina; le ore comprendono quelle in cui la pompa non basta." }],
       };
     },
-    metodo: ["COP di pareggio = prezzo dell'elettricità · resa dello scambiatore / prezzo del calore della rete. Sotto questo COP un kWh di calore costa meno dalla rete.",
+    metodo: ["Il calore da dare cresce in linea retta con il freddo, solo nei mesi scelti. COP di pareggio = prezzo dell'elettricità · resa dello scambiatore / prezzo del calore della rete. Sotto questo COP un kWh di calore costa meno dalla rete.",
       "Ogni ora: se la rete è in orario e il COP è sotto il pareggio, lavora prima la rete e la pompa aggiunge quello che manca. Altrimenti lavora la pompa e la rete, se è in orario, la aiuta.",
       "Legna: litri = (kg · potere calorifico · rendimento − calore preso dalla casa durante il fuoco) / (1,163 · salto di temperatura), con il risultato in m³. La pompa resta ferma finché il serbatoio supera il suo limite."],
     limiti: ["Il serbatoio è considerato tutto alla stessa temperatura e senza perdite: con l'acqua calda in alto e la sonda in basso la pompa può ripartire prima.", "Con la legna il calcolo riguarda solo l'energia. Scarico di sicurezza, valvola termica e vaso di espansione li sceglie il progettista.", "Orari e limiti del teleriscaldamento dipendono dal contratto e dalle regole locali."],
@@ -304,15 +305,16 @@
     const s = { ...s0 }; for (let h = dt; h <= MAX_ORE; h += dt) { passo(s, o.c, o.te, o.t, disponibileDopo(o, h), dt); if (s.a >= o.t - 0.02) return { ore: h, m: s.m }; }
     return { ore: Infinity, m: s.m };
   }
+  // tenuto = parte del calore data prima della ripresa per non scendere sotto la minima [kWh]
   // assenza di L ore, macchina spenta o casa tenuta a minima; → T alla fine, ore di ripresa al rientro, anticipo per trovare caldo, calore con l'anticipo e tenendo sempre caldo
   function assenza(o, L, s0 = { a: o.t, m: o.t }) {
-    const dt = passoH(L), n = Math.max(1, Math.round(L / dt)), d = L / n, s = { ...s0 }, a = [s.a], m = [s.m], min = fin(o.minima) ? Math.min(o.minima, o.t) : -Infinity;
-    for (let i = 0; i < n; i++) { passo(s, o.c, o.te, min === -Infinity ? -1e6 : min, min === -Infinity ? 0 : o.p, d); a.push(s.a); m.push(s.m); }
+    const dt = passoH(L), n = Math.max(1, Math.round(L / dt)), d = L / n, s = { ...s0 }, a = [s.a], m = [s.m], dato = [0], min = fin(o.minima) ? Math.min(o.minima, o.t) : -Infinity;
+    for (let i = 0; i < n; i++) { const p = passo(s, o.c, o.te, min === -Infinity ? -1e6 : min, min === -Infinity ? 0 : o.p, d); a.push(s.a); m.push(s.m); dato.push(dato[i] + p * d); }
     const fine = { a: a[n], m: m[n] }, r = ripresa(o, fine, Math.min(d, 0.1)); let x = 0, y = n;
     if (ripresa(o, { a: a[1], m: m[1] }, d).ore === Infinity) return { fine, ripresa: r, anticipo: Infinity, calore: null, sempre: o.c.H * (o.t - o.te) * L, a, m, d };
     while (y - x > 1) { const k = (x + y) >> 1; if (ripresa(o, { a: a[k], m: m[k] }, d).ore <= (n - k) * d + EPS) x = k; else y = k; }
     const q = { a: a[x], m: m[x] }; let disp = 0; for (let i = 1; i <= x; i++) disp += o.c.H * (a[i] - o.te) * d; for (let i = x, h = d; i < n; i++, h += d) { passo(q, o.c, o.te, o.t, disponibileDopo(o, h), d); disp += o.c.H * (q.a - o.te) * d; }
-    return { fine, ripresa: r, anticipo: (n - x) * d, calore: Math.max(0, disp), arrivo: q, sempre: o.c.H * (o.t - o.te) * L, a, m, d };
+    return { fine, ripresa: r, anticipo: (n - x) * d, calore: Math.max(0, disp), tenuto: Math.min(dato[x], Math.max(0, disp)), arrivo: q, sempre: o.c.H * (o.t - o.te) * L, a, m, d };
   }
   // potenza per tornare caldi in un certo numero di ore
   function potenzaPer(o, s0, ore) { let x = 0, y = o.c.H * (o.t - o.te) + (o.c.ca + o.c.cm) * (o.t - s0.a + 1) / Math.max(ore, 0.05) * 20; for (let i = 0; i < 24; i++) { const p = (x + y) / 2; if (ripresa({ ...o, p }, s0, Math.min(0.05, ore / 20)).ore <= ore) y = p; else x = p; } return y; }
@@ -331,7 +333,7 @@
       if (v.t_esterna < v.t_progetto) return { errore: "Il giorno medio non può essere più freddo di quello di progetto." };
       if (v.minima !== null && v.minima >= v.t_casa) return { errore: "La temperatura minima deve essere più bassa di quella voluta." };
       const H = v.picco / (20 - v.t_progetto), c = casa(H, v.mq, v.peso), P = B.pompa({ cop: v.cop, ts: 7, tw: 35 }), caso = (te, L = v.ore_via) => { const o = { c, te, t: v.t_casa, p: v.kw * B.potenzaRel(te, v.mandata_rip) + v.altra, ritardo: RITARDO[v.terminali], minima: v.minima }; return { o, r: assenza(o, L) }; };
-      const F_ = caso(v.t_progetto), M = caso(v.t_esterna), tau = (c.ca + c.cm) / H, copN = P.cop(v.t_esterna, v.mandata), copR = P.cop(v.t_esterna, v.mandata_rip), m = M.r, elS = m.sempre / copN, elO = m.calore === null ? null : m.calore / copR, diff = elO === null ? null : elS - elO;
+      const F_ = caso(v.t_progetto), M = caso(v.t_esterna), tau = (c.ca + c.cm) / H, copN = P.cop(v.t_esterna, v.mandata), copR = P.cop(v.t_esterna, v.mandata_rip), m = M.r, elS = m.sempre / copN, elO = m.calore === null ? null : m.tenuto / copN + (m.calore - m.tenuto) / copR, diff = elO === null ? null : elS - elO;
       const L = v.ore_via, rOk = [F_, M].map((k) => (k.r.ripresa.ore === Infinity ? 24 : k.r.ripresa.ore)), fine = L + Math.min(96, Math.max(4, 1.3 * Math.max(...rOk))), np = 160, passi = Array.from({ length: np + 1 }, (_, i) => fine * i / np);
       const traccia = ({ o }) => { const s = { a: o.t, m: o.t }, y = [s.a], d = fine / np / 8; let h = 0; for (let i = 0; i < np * 8; i++) { h += d; if (h <= L + EPS) passo(s, c, o.te, fin(o.minima) ? o.minima : -1e6, fin(o.minima) ? o.p : 0, d); else passo(s, c, o.te, o.t, disponibileDopo(o, h - L), d); if (i % 8 === 7) y.push(s.a); } return y; };
       const durate = [...new Set([8, 12, 24, 48, 96, 168, L])].sort((p, q) => p - q), R_ = m.ripresa.ore, anti = m.anticipo;
@@ -347,7 +349,7 @@
     },
     metodo: ["La casa è fatta di due parti: aria con gli arredi, che si scalda in fretta, e muri, che si scaldano piano. Il calore esce in proporzione alla differenza con l'esterno; la macchina dà al massimo la sua potenza a quella temperatura.",
       `Ipotesi di EuGEnio: aria e arredi ${C_ARIA} Wh/K per m²; muri ${PESO.leggera}, ${PESO.media} o ${PESO.pesante} Wh/K per m²; scambio fra aria e muri ${G_MASSA} W/K per m². I terminali arrivano alla piena potenza con un ritardo di ${fmt(RITARDO.aria, 1)}, ${fmt(RITARDO.radiatori, 1)} o ${fmt(RITARDO.radiante)} ore.`,
-      "Consumo: tenere caldo = calore disperso / COP normale. Spegnere = calore disperso con la casa più fredda / COP con l'acqua della ripresa. L'anticipo è calcolato per arrivare alla temperatura voluta al rientro."],
+      "Consumo: tenere caldo = calore disperso / COP normale. Spegnere = calore disperso con la casa più fredda / COP con l'acqua della ripresa; il calore che serve a non scendere sotto la temperatura minima è contato con il COP normale. L'anticipo è calcolato per arrivare alla temperatura voluta al rientro."],
     limiti: ["Temperatura esterna costante, senza sole né calore di persone ed elettrodomestici: nella realtà si scende un po' meno.", "Oltre 10 giorni di ripresa il risultato è «mai».", "È un ordine di grandezza: la prova vera è una notte spenta con un termometro in casa.", "La brina non è contata: nelle mattine umide la ripresa è più lenta."],
     fonti: [["Bilancio di energia di una casa con due capacità", null]],
   };
@@ -407,7 +409,7 @@
     const fascia = no === null && att === null ? null : no !== null && v.distanza < no ? "no" : att !== null && v.distanza < att ? "prot" : "ok", esposta = v.esposizione !== "riparata", trattata = v.batteria !== "standard";
     const righe = [["Distanza dal mare", `${fmt(v.distanza)} m`], ["Distanza minima del costruttore", no === null ? "da chiedere" : `${fmt(no)} m`], ["Protezione richiesta fino a", att === null ? "da chiedere" : `${fmt(att)} m`], ["Posizione", esposta ? "esposta: cerca un lato riparato dal vento di mare" : "riparata dal vento di mare"], ["Batteria", trattata ? "trattata: chiedi prova e garanzia scritte" : "senza trattamento"], ["Lavaggi con acqua dolce", `${fmt(v.lavaggi)} all'anno`]];
     return {
-      frase: fascia === null ? "Senza le distanze del costruttore non si può dire se la macchina va bene: chiedile e scrivile qui." : fascia === "no" ? `A ${fmt(v.distanza)} m dal mare il costruttore esclude questa macchina: cambia posizione o modello.` : fascia === "prot" ? (trattata ? `A ${fmt(v.distanza)} m dal mare serve una batteria protetta, e quella scelta lo è.` : `A ${fmt(v.distanza)} m dal mare serve una batteria protetta: quella scelta non basta.`) : `A ${fmt(v.distanza)} m dal mare il costruttore non chiede protezioni.`,
+      frase: fascia === null ? "Senza le distanze del costruttore non si può dire se la macchina va bene: chiedile e scrivile qui." : fascia === "no" ? `A ${fmt(v.distanza)} m dal mare il costruttore esclude questa macchina: cambia posizione o modello.` : fascia === "prot" ? (trattata ? `A ${fmt(v.distanza)} m dal mare serve una batteria protetta, e quella scelta lo è.` : `A ${fmt(v.distanza)} m dal mare serve una batteria protetta: quella scelta non basta.`) : att === null ? `A ${fmt(v.distanza)} m dal mare la macchina è ammessa, ma manca la distanza entro cui serve la protezione: chiedila al costruttore.` : `A ${fmt(v.distanza)} m dal mare il costruttore non chiede protezioni${no === null ? "; fatti confermare anche la distanza minima" : ""}.`,
       cifre: [{ v: v.distanza, u: "m", et: "dal mare" }, ...(no !== null ? [{ v: v.distanza - no, u: "m", et: "di margine sulla distanza minima" }] : []), ...(att !== null ? [{ v: v.distanza - att, u: "m", et: "di margine sulla fascia con protezione" }] : []), { v: v.lavaggi, u: "all'anno", et: "lavaggi con acqua dolce" }],
       avvisi: [...(fascia === "no" || (fascia === "prot" && !trattata) ? [{ testo: "La corrosione della batteria può non essere coperta dalla garanzia.", grave: true }] : []), ...(esposta && v.soglia_att !== null && fascia === "ok" && v.distanza < 2 * att ? [{ testo: "Sei poco oltre la fascia e la posizione prende il vento di mare: la protezione è prudente." }] : []), { testo: "Da scrivere nell'ordine: trattamento della batteria, viti e mobile resistenti al sale, garanzia valida a questa distanza, lavaggi compresi nella manutenzione." }],
       tabelle: [{ titolo: "Promemoria per l'ordine", testa: ["Voce", "Valore"], righe }],
