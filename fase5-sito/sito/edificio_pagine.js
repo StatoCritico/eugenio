@@ -322,8 +322,11 @@
       scelte("sopra", N.SOPRA); scelte("sotto", N.SOTTO, "terreno");
       for (const k of [2, 3]) if ($(`uso-${k}`)) Object.keys(N.USI).forEach((u) => { const o = h("option", null, u === "capannone" ? "capannone o palestra" : u); o.value = u; $(`uso-${k}`).appendChild(o); });
       Object.entries(N.COPERTURE).forEach(([k, c]) => { const o = h("option", null, c.nome); o.value = k; $("copertura").appendChild(o); }); $("copertura").value = "media";
-      if ($("pdc-tipo")) Object.keys(PAGINA === "conto" ? I.REGOLE.conto.pdc : I.REGOLE.ecobonus.cop).forEach((t) => { const o = h("option", null, t); o.value = t; $("pdc-tipo").appendChild(o); });
-      if ($("pdc-tipo")) $("pdc-tipo").value = PAGINA === "conto" ? "aria/acqua, media temperatura" : "aria/acqua";
+      if ($("pdc-tipo")) {                                                  // una tabella sola per Ecobonus e Conto Termico; i nomi vecchi degli indirizzi salvati diventano quelli nuovi
+        Object.keys(I.PDC).forEach((t) => { const o = h("option", null, t); o.value = t; $("pdc-tipo").appendChild(o); });
+        Object.keys(I.ALIAS).forEach((t) => { const o = h("option", null, t); o.value = t; o.hidden = o.disabled = true; $("pdc-tipo").appendChild(o); });
+        $("pdc-tipo").value = "aria/acqua, media temperatura"; $("pdc-tipo").addEventListener("change", (e) => { if (I.ALIAS[e.target.value]) e.target.value = I.ALIAS[e.target.value]; });
+      }
       sel.addEventListener("change", () => { M.scritta = !!sel.value; $("nota-epoca").textContent = sel.value ? "Epoca scelta da te." : "Scegli l'epoca di costruzione."; suggerimenti(); vecchio(); });
       $("csv-anno_costruzione").addEventListener("change", () => { M.scritta = false; if (st.corpi.length) proponiEpoca(); });
       for (const id of ["uso", "epoca-tetto", "epoca-finestre", "sopra", "piani-freddi"]) if ($(id)) $(id).addEventListener("change", suggerimenti);

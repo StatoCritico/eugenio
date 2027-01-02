@@ -226,7 +226,7 @@ def test_conto_termico():
         f: I.contoTermico({ ...casa, lavori: { solare: { spesa: 9000, m2: 5.04, qu: 524.2, uso: "acs" } } }), g: I.contoTermico({ ...casa, lavori: { pdc: { ...pdc, tipo: "aria/aria split (fino a 12 kW)", kw: 14, scop: 4 } } }) }));""")
     # Ia = Ci · P · Quf · (1 − 1/SCOP) · kp, con kp = ηs/ηs minima e ηs = 100 · SCOP/2,5 − 3
     annuo = 0.150 * 12 * 1700 * (1 - 1 / 4) * ((100 * 4 / 2.5 - 3) / 110)
-    assert r["a"]["totale"] == pytest.approx(2 * annuo) and r["a"]["flussi"][:3] == pytest.approx([annuo, annuo, 0])
+    assert r["a"]["totale"] == pytest.approx(2 * annuo) and r["a"]["flussi"][:3] == pytest.approx([2 * annuo, 0, 0])   # fino a 15.000 € i privati hanno una rata sola
     assert r["b"]["totale"] == pytest.approx(0.65 * 5000)                                # mai oltre il 65 % della spesa
     assert r["c"]["totale"] == 0                                                         # involucro: non per le case dei privati
     assert r["d"]["totale"] == pytest.approx(0.5 * 200 * 100)                            # zona E: 50 % del costo massimo 200 €/m²

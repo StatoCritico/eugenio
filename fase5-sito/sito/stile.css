@@ -2523,11 +2523,14 @@ details.con-dati > summary::after { content: " · in uso"; color: var(--primario
 .riga-campi label small { color: var(--tenue); font-weight: 400; }
 .lavoro { border: 1px solid var(--linea); border-radius: var(--r); padding: var(--s3); margin: var(--s3) 0; }
 .lavoro > label.casella { margin: 0; }
-.lavoro:not(:has(> label.casella input:checked)) .riga-campi { display: none; }        /* i campi del lavoro solo se è acceso */
+.lavoro:not(:has(> label.casella input:checked)) :is(.riga-campi, details) { display: none; }        /* i campi del lavoro solo se è acceso */
 .controllo { margin: 0 0 .25rem; font-size: var(--c-s); }
 .controllo::before { content: ""; display: inline-block; width: .6rem; height: .6rem; margin-right: .4rem; border-radius: 50%; background: var(--attenzione); }
 .controllo.va::before { background: var(--successo); }
 .controllo.non-va::before { background: var(--errore); border-radius: 0; }
+.lavoro > details > summary, .sezione-incentivi > summary { cursor: pointer; font-weight: 600; padding: var(--s2) 0; }
+.sezione-incentivi { border-top: 1px solid var(--linea); margin-top: var(--s3); }
+#eco-riparto textarea { display: block; width: 100%; box-sizing: border-box; margin-top: var(--s1); }
 #risultati-energia tr.totale > * { font-weight: 600; }
 [data-energia] .riga-campi select { max-width: min(26rem, 100%); }
 #avviso-correttivo { margin-bottom: var(--s4); }

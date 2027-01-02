@@ -253,7 +253,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         e <a href="https://zornade.com">dati elaborati da Zornade</a>. Alberi, dove ci sono: chiome dai rilievi
         LiDAR della <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/quadri-di-unione/layer-16">Regione
         Emilia-Romagna</a> (CC BY 4.0) elaborati da EuGEnio.</p>
-      <p>ISTAT, Censimento 2011 per sezione (epoca degli edifici, CC BY 4.0); fattori di CO₂: ISPRA, Rapporto 430/2026 (CC BY 4.0); zone climatiche: DPR 412/93. Regole: <a href="https://www.gazzettaufficiale.it/eli/gu/2026/12/30/302/so/48/sg/pdf">L. 30/12/2026 n. 242</a>, art. 1, comma 19; requisiti tecnici: DM 6/8/2020; <a href="https://www.efficienzaenergetica.enea.it/detrazioni-fiscali.html">ENEA – Detrazioni fiscali</a>. Trasmittanze, apporti e orari di partenza: valori tipici scelti da EuGEnio.</p>
+      <p>ISTAT, Censimento 2011 per sezione (epoca degli edifici, CC BY 4.0); fattori di CO₂: ISPRA, Rapporto 430/2026 (CC BY 4.0); zone climatiche: DPR 412/93. Regole: <a href="https://www.gazzettaufficiale.it/eli/gu/2026/12/30/302/so/48/sg/pdf">L. 30/12/2026 n. 242</a>, art. 1, comma 19; requisiti tecnici: DM 6/8/2020, <a href="https://www.studiotecnicopagliai.it/wp-content/uploads/2026/09/DLgs_5_2026_parti_grafiche_art30.pdf">D.Lgs. 5/2026, Allegato IV</a> e <a href="https://ance.it/wp-content/uploads/allegati/Vademecum_Ecobonus_ott_26.pdf">vademecum ENEA</a>; costi massimi: <a href="https://biblus.acca.it/massimali-superbonus-ecco-la-lista-dei-costi-massimi-ammissibili-in-pdf/">DM 14/2/2022</a>; <a href="https://www.efficienzaenergetica.enea.it/detrazioni-fiscali.html">ENEA – Detrazioni fiscali</a>. Trasmittanze, apporti e orari di partenza: valori tipici scelti da EuGEnio.</p>
       <p>Altezze del DBTR approssimate (circa ±3 m): piani, superfici, ombre e producibilità sono stime e vanno
         verificate prima di usarle in un progetto.</p>
       </div>
@@ -542,78 +542,136 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="riga-campi">
         <label>Lavori su <select id="eco-chi" data-collegamento="lavori_su"><option value="unita">una sola unità (casa, ufficio…)</option><option value="parti">parti comuni di un condominio</option></select></label>
         <label>Unità nell'edificio <input id="eco-unita" data-collegamento="eco_unita" type="number" min="1" step="1" value="1"></label>
-        <label>Spese già detratte per gli stessi lavori (€) <input id="eco-gia" data-collegamento="eco_gia" type="number" min="0" step="any" value="0"></label>
+        <label>Inizio dei lavori <select id="eco-inizio" data-collegamento="eco_inizio"><option value="dopo">dal 4/2/2026 in poi</option><option value="prima">prima del 4/2/2026</option></select></label>
+        <label>Spese già detratte per gli stessi lavori (€) <small>per esempio quelle pagate nel 2026</small> <input id="eco-gia" data-collegamento="eco_gia" type="number" min="0" step="any" value="0"></label>
         <label>La tua imposta lorda in un anno (€) <small>facoltativa</small> <input id="eco-imposta" data-collegamento="eco_imposta" type="number" min="0" step="any"></label>
       </div>
+      <div id="eco-solo-unita">
       <div class="riga-campi">
         <label class="casella"><input id="eco-abitazione" type="checkbox" checked data-collegamento="eco_abitazione"> abitazione principale di chi paga, che ne è proprietario o ha un diritto reale</label>
       </div>
+      <div id="eco-in-condominio" hidden>
+      <div class="riga-campi">
+        <label>Dove sta l'unità <select id="eco-posizione" data-collegamento="eco_posizione"><option value="">non indicato</option><option value="mezzo">piano intermedio</option><option value="ultimo">ultimo piano</option><option value="terra">piano terra</option><option value="tutti">unico piano dell'edificio</option></select></label>
+        <label>Superficie disperdente dell'unità (m²) <small>pareti, finestre, tetto e pavimento verso l'esterno</small> <input id="eco-disperdente" data-collegamento="eco_disperdente" type="number" min="0" step="any"></label>
+        <button class="bottone secondario piccolo" id="eco-proponi" type="button">Usa la proposta</button>
+      </div>
+      <p class="aiuto" id="eco-proposta" aria-live="polite"></p>
+      </div>
       <p class="aiuto">Se i lavori riguardano solo una casa in un edificio più grande, scrivi la sua quota in «Quota riscaldata» e le superfici di ogni lavoro.</p>
+      </div>
+      <div id="eco-solo-parti" hidden>
+      <div class="riga-campi">
+        <label>Unità che sono abitazione principale <small>di chi paga; vuoto: nessuna</small> <input id="eco-principali" data-collegamento="eco_principali" type="number" min="0" step="1"></label>
+      </div>
+      <details id="eco-riparto"><summary>Divisione fra i condòmini</summary>
+      <label>Una riga per unità: nome; millesimi; sì se è abitazione principale <textarea id="eco-millesimi" rows="4" placeholder="Unità 1; 120; sì&#10;Unità 2; 80,5; no"></textarea></label>
+      <div class="riga-campi"><label>Oppure un file CSV con le stesse colonne <input id="eco-millesimi-file" type="file" accept=".csv,.txt,text/csv,text/plain"></label></div>
+      <p class="aiuto" id="eco-nota-millesimi" aria-live="polite">I nomi restano nel browser: nell'indirizzo vanno solo i millesimi. La divisione vera segue la delibera.</p>
+      </details>
+      </div>
       <div class="lavoro"><label class="casella"><input id="lav-parete" type="checkbox" data-collegamento="lav_parete"> <b>Cappotto alle pareti</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-parete" data-collegamento="spesa_parete" type="number" min="0" step="any"></label>
-        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-parete" data-collegamento="cm_parete" type="number" min="0" max="60" step="any"></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-parete" data-collegamento="spesa_parete" type="number" min="0" step="any"></label>
+        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-parete" data-collegamento="cm_parete" type="number" min="0" step="any" max="60"></label>
         <label>Superficie (m²) <small>vuoto: tutta quella dell'edificio</small> <input id="m2-parete" data-collegamento="m2_parete" type="number" min="0" step="any"></label>
+        <label>Posa <select id="posa-parete" data-collegamento="posa_parete"><option value="esterno">esterna</option><option value="interno">interna</option><option value="ventilato">ventilata</option></select></label>
+        <label>Di cui beni (€) <small>senza posa e IVA, per il costo massimo</small> <input id="beni-parete" data-collegamento="beni_parete" type="number" min="0" step="any"></label>
       </div>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-tetto" type="checkbox" data-collegamento="lav_tetto"> <b>Isolamento del tetto</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-tetto" data-collegamento="spesa_tetto" type="number" min="0" step="any"></label>
-        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-tetto" data-collegamento="cm_tetto" type="number" min="0" max="60" step="any"></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-tetto" data-collegamento="spesa_tetto" type="number" min="0" step="any"></label>
+        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-tetto" data-collegamento="cm_tetto" type="number" min="0" step="any" max="60"></label>
         <label>Superficie (m²) <small>vuoto: tutta quella dell'edificio</small> <input id="m2-tetto" data-collegamento="m2_tetto" type="number" min="0" step="any"></label>
+        <label>Posa <select id="posa-tetto" data-collegamento="posa_tetto"><option value="esterno">esterna</option><option value="interno">interna</option><option value="ventilato">ventilata</option></select></label>
+        <label>Di cui beni (€) <small>senza posa e IVA, per il costo massimo</small> <input id="beni-tetto" data-collegamento="beni_tetto" type="number" min="0" step="any"></label>
       </div>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-pavimento" type="checkbox" data-collegamento="lav_pavimento"> <b>Isolamento del pavimento</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-pavimento" data-collegamento="spesa_pavimento" type="number" min="0" step="any"></label>
-        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-pavimento" data-collegamento="cm_pavimento" type="number" min="0" max="60" step="any"></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-pavimento" data-collegamento="spesa_pavimento" type="number" min="0" step="any"></label>
+        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-pavimento" data-collegamento="cm_pavimento" type="number" min="0" step="any" max="60"></label>
         <label>Superficie (m²) <small>vuoto: tutta quella dell'edificio</small> <input id="m2-pavimento" data-collegamento="m2_pavimento" type="number" min="0" step="any"></label>
+        <label>Posa <select id="posa-pavimento" data-collegamento="posa_pavimento"><option value="esterno">esterna</option><option value="interno">interna o sul terreno</option></select></label>
+        <label>Di cui beni (€) <small>senza posa e IVA, per il costo massimo</small> <input id="beni-pavimento" data-collegamento="beni_pavimento" type="number" min="0" step="any"></label>
       </div>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-finestre" type="checkbox" data-collegamento="lav_finestre"> <b>Finestre nuove</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-finestre" data-collegamento="spesa_finestre" type="number" min="0" step="any"></label>
-        <label>U (W/m²K) <input id="u-finestre-nuove" data-collegamento="u_finestre_nuove" type="number" min="0.4" max="4" step="any" value="1.3"></label>
-        <label>Fattore solare g <input id="g-finestre-nuove" data-collegamento="g_finestre_nuove" type="number" min="0" max="0.9" step="any" value="0.5"></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-finestre" data-collegamento="spesa_finestre" type="number" min="0" step="any"></label>
+        <label>U (W/m²K) <input id="u-finestre-nuove" data-collegamento="u_finestre_nuove" type="number" min="0.4" step="any" max="4" value="1.3"></label>
+        <label>Fattore solare g <input id="g-finestre-nuove" data-collegamento="g_finestre_nuove" type="number" min="0" step="any" max="0.9" value="0.5"></label>
         <label>Superficie (m²) <small>vuoto: tutte</small> <input id="m2-finestre" data-collegamento="m2_finestre" type="number" min="0" step="any"></label>
+        <label>Di cui beni (€) <small>senza posa e IVA, per il costo massimo</small> <input id="beni-finestre" data-collegamento="beni_finestre" type="number" min="0" step="any"></label>
+        <label class="casella"><input id="oscurante-finestre" type="checkbox" data-collegamento="oscurante_finestre"> con persiane, scuri o tapparelle</label>
       </div>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-schermature" type="checkbox" data-collegamento="lav_schermature"> <b>Schermature solari esterne</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-schermature" data-collegamento="spesa_schermature" type="number" min="0" step="any"></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-schermature" data-collegamento="spesa_schermature" type="number" min="0" step="any"></label>
         <label>Superficie (m²) <small>vuoto: da est a ovest</small> <input id="m2-schermature" data-collegamento="m2_schermature" type="number" min="0" step="any"></label>
+        <label>gtot di vetro e schermatura <small>dalla scheda del prodotto</small> <input id="schermo-gtot" data-collegamento="schermo_gtot" type="number" min="0" step="any" max="1"></label>
+        <label>Mobili? <select id="schermo-mobili" data-collegamento="schermo_mobili"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Di cui beni (€) <small>senza posa e IVA, per il costo massimo</small> <input id="beni-schermature" data-collegamento="beni_schermature" type="number" min="0" step="any"></label>
       </div>
       </div>
-      <div class="lavoro"><label class="casella"><input id="lav-pdc" type="checkbox" data-collegamento="lav_pdc"> <b>Pompa di calore al posto dell'impianto</b></label>
+      <div class="lavoro"><label class="casella"><input id="lav-pdc" type="checkbox" data-collegamento="lav_pdc"> <b>Pompa di calore</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-pdc" data-collegamento="spesa_pdc" type="number" min="0" step="any"></label>
+        <label>Come lavora <select id="pdc-modo" data-collegamento="pdc_modo"><option value="sola">al posto dell'impianto di oggi</option><option value="ibrida">ibrida, con una caldaia a gas</option></select></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-pdc" data-collegamento="spesa_pdc" type="number" min="0" step="any"></label>
         <label>Tipo <select id="pdc-tipo" data-collegamento="pdc_tipo"></select></label>
-        <label>Potenza (kW) <small>vuoto: quella a regime</small> <input id="pdc-potenza" data-collegamento="pdc_potenza" type="number" min="0" step="any"></label>
-        <label>COP di catalogo <small>aria 7 °C, acqua 35 °C</small> <input id="pdc-cop" data-collegamento="pdc_cop" type="number" min="1" max="9" step="any"></label>
+        <label>Potenza nominale (kW) <small>a 7 °C, acqua 35 °C; vuoto: quella che serve</small> <input id="pdc-potenza" data-collegamento="pdc_potenza" type="number" min="0" step="any"></label>
+        <label>COP di catalogo <small>aria 7 °C, acqua 35 °C</small> <input id="pdc-cop" data-collegamento="pdc_cop" type="number" min="1" step="any" max="9"></label>
+        <label>SCOP di catalogo <input id="pdc-scop" data-collegamento="pdc_scop" type="number" min="1" step="any" max="9"></label>
         <label class="casella"><input id="pdc-inverter" type="checkbox" checked data-collegamento="pdc_inverter"> con inverter</label>
-        <label>Acqua nel freddo di progetto (°C) <input id="pdc-mandata" data-collegamento="pdc_mandata" type="number" min="25" max="75" step="any" value="55"></label>
+        <label>Acqua nel freddo di progetto (°C) <input id="pdc-mandata" data-collegamento="pdc_mandata" type="number" min="25" step="any" max="75" value="55"></label>
       </div>
+      <details><summary>Altri dati della pompa di calore</summary>
+      <div class="riga-campi">
+        <label>Efficienza stagionale ηs (%) <small>se non hai lo SCOP</small> <input id="pdc-eta" data-collegamento="pdc_eta" type="number" min="0" step="any" max="400"></label>
+        <label>Potenza del generatore di oggi (kW) <input id="kw-vecchio" data-collegamento="kw_vecchio" type="number" min="0" step="any"></label>
+        <label>Acqua calda <select id="pdc-acqua" data-collegamento="pdc_acqua"><option value="pompa">la fa la pompa di calore</option><option value="resta">resta com'è oggi, a gas</option></select></label>
+        <label>Di cui beni (€) <small>senza posa e IVA, per il costo massimo</small> <input id="beni-pdc" data-collegamento="beni_pdc" type="number" min="0" step="any"></label>
+        <label class="casella"><input id="pdc-tutto" type="checkbox" data-collegamento="pdc_tutto"> rifaccio anche tubi e terminali</label>
+      </div>
+      </details>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-solare" type="checkbox" data-collegamento="lav_solare"> <b>Solare termico per l'acqua calda</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-solare" data-collegamento="spesa_solare" type="number" min="0" step="any"></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-solare" data-collegamento="spesa_solare" type="number" min="0" step="any"></label>
         <label>Collettori (m² lordi) <input id="m2-solare" data-collegamento="m2_solare" type="number" min="0" step="any"></label>
+        <label>Solar Keymark? <select id="solare-keymark" data-collegamento="solare_keymark"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Garanzia di 5 anni? <select id="solare-garanzia" data-collegamento="solare_garanzia"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Energia certificata (kWh/m² anno) <small>Solar Keymark, Würzburg; serve solo al confronto con il Conto Termico</small> <input id="solare-qu" data-collegamento="solare_qu" type="number" min="0" step="any"></label>
+        <label>Inclinazione dei telai (°) <small>solo su tetto piano</small> <input id="solare-inclinazione" data-collegamento="solare_inclinazione" type="number" min="0" step="any" max="90" value="40"></label>
       </div>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-scaldacqua" type="checkbox" data-collegamento="lav_scaldacqua"> <b>Scaldacqua a pompa di calore</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-scaldacqua" data-collegamento="spesa_scaldacqua" type="number" min="0" step="any"></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-scaldacqua" data-collegamento="spesa_scaldacqua" type="number" min="0" step="any"></label>
+        <label>COP di catalogo <input id="scaldacqua-cop" data-collegamento="scaldacqua_cop" type="number" min="1" step="any" max="9"></label>
+        <label>Classe A o superiore? <select id="scaldacqua-classe" data-collegamento="scaldacqua_classe"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Accumulo (litri) <input id="scaldacqua-litri" data-collegamento="scaldacqua_litri" type="number" min="0" step="any"></label>
+        <label>Di cui beni (€) <small>senza posa e IVA, per il costo massimo</small> <input id="beni-scaldacqua" data-collegamento="beni_scaldacqua" type="number" min="0" step="any"></label>
       </div>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-regolazione" type="checkbox" data-collegamento="lav_regolazione"> <b>Controllo da remoto degli impianti</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-regolazione" data-collegamento="spesa_regolazione" type="number" min="0" step="any"></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-regolazione" data-collegamento="spesa_regolazione" type="number" min="0" step="any"></label>
+        <label>Superficie servita (m²) <small>vuoto: tutta la netta</small> <input id="m2-regolazione" data-collegamento="m2_regolazione" type="number" min="0" step="any"></label>
+        <label>Classe B o superiore? <select id="regolazione-classe" data-collegamento="regolazione_classe"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Di cui beni (€) <small>senza posa e IVA, per il costo massimo</small> <input id="beni-regolazione" data-collegamento="beni_regolazione" type="number" min="0" step="any"></label>
       </div>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-altro" type="checkbox" data-collegamento="lav_altro"> <b>Altre spese ammesse</b></label>
       <div class="riga-campi">
-        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-altro" data-collegamento="spesa_altro" type="number" min="0" step="any"></label>
+        <label>Spesa (€) <small>dal preventivo, con posa e IVA</small> <input id="spesa-altro" data-collegamento="spesa_altro" type="number" min="0" step="any"></label>
       </div>
+      </div>
+      <div class="riga-campi">
+        <label>IVA sui beni (%) <small>facoltativa: toglie anche l'IVA della parte oltre il costo massimo</small> <input id="eco-iva" data-collegamento="eco_iva" type="number" min="0" step="any" max="22"></label>
+        <label>Fine dei lavori <small>per la scadenza ENEA</small> <input id="eco-fine" data-collegamento="eco_fine" type="date"></label>
       </div>
       <div class="riga-campi">
         <label>Isolante, conducibilità λ (W/mK) <input id="iso-lambda" data-collegamento="iso_lambda" type="number" min="0.015" max="0.2" step="any" value="0.035"></label>
@@ -630,7 +688,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 
     <div class="passo" id="passo-report" hidden>
       <h2><span class="n">8</span>Report</h2>
-      <p class="aiuto">Lavori con i requisiti controllati, detrazione, risparmio di energia e conti in 20 anni. Con le fonti di ogni dato: prima premi «Calcola». Se l'ortofoto è accesa, la vista entra nel PDF con la licenza e la citazione.</p>
+      <p class="aiuto">Lavori con i requisiti controllati, detrazione, documenti, risparmio di energia e conti in 20 anni. Con le fonti di ogni dato: prima premi «Calcola». Se l'ortofoto è accesa, la vista entra nel PDF con la licenza e la citazione.</p>
       <div id="report"></div>
       <p class="aiuto">Con lo stesso edificio e gli stessi dati: <a data-stesso-edificio href="edificio-fabbisogno.html">Fabbisogno</a> · <a data-stesso-edificio href="edificio-involucro.html">Facciate e tetti</a> · <a data-stesso-edificio href="edificio-impianti.html">Pompe di calore e solare termico</a>.</p>
     </div>
