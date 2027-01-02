@@ -204,27 +204,42 @@
 
   // ------------------------------------------------------------------ pompa di calore
   // Rendimento sul ciclo di Carnot tarato sul punto di catalogo (aria 7 °C, acqua 35 °C); temperature dei fluidi con salti fissi
-  // (5 K al condensatore, 7 K all'evaporatore). Brina tra −5 e +5 °C: riduce resa e COP quanto scrive l'utente, di più se umido.
+  // (5 K al condensatore, 7 K all'evaporatore). Brina dall'umidità dell'aria, ora per ora; senza umidità vale il ripiego p.brina.
   const DT_COND = 5, DT_EVAP = 7;
   const carnot = (te, tw) => (tw + DT_COND + 273.15) / Math.max(10, tw + DT_COND - (te - DT_EVAP));
-  function copPdc(te, tw, p) {
-    const eta = p.cop / carnot(7, 35), brina = te > -5 && te < 5 && (!fin(p.ur) || p.ur >= 75) ? 1 - (p.brina || 0) : 1;
-    return Math.max(1, Math.min(9, eta * carnot(te, tw) * brina));
+  // Brina: stessa formula e stessi valori di EUGENIO_PDC_BASE.brina (pdc_base.js), riscritta qui perché questa pagina non carica
+  // psicro.js; tests/test_edifici_energia.py controlla che i numeri restino uguali. La superficie sta 8 K sotto l'aria; se è sotto
+  // zero e l'aria è più umida della saturazione sul ghiaccio, l'acqua in più ghiaccia. → quota del calore preso dall'aria persa.
+  const BRINA = { dT: 8, rendimento: 0.5, p: 101325 };
+  const pSatura = (t) => { const T = t + 273.15; return Math.exp(t <= 0.01    // ASHRAE Fundamentals 2017, cap. 1: sul ghiaccio e sull'acqua [Pa]
+    ? -5674.5359 / T + 6.3925247 - 0.009677843 * T + 0.00000062215701 * T * T + 0.0000000020747825 * T ** 3 - 9.484024e-13 * T ** 4 + 4.1635019 * Math.log(T)
+    : -5800.2206 / T + 1.3914993 - 0.048640239 * T + 0.000041764768 * T * T - 0.000000014452093 * T ** 3 + 6.5459673 * Math.log(T)); };
+  function perditaBrina(te, ur, p = BRINA.p) {
+    const ts = te - BRINA.dT; if (!fin(te) || !fin(ur) || ts >= 0) return 0;
+    const x = (pv) => 0.621945 * pv / (p - pv), dx = x(Math.min(100, ur) / 100 * pSatura(te)) - x(611.15 * Math.exp(22.452 * ts / (272.55 + ts)));
+    return dx > 0 ? Math.min(0.5, 3600 * dx / (1.006 * BRINA.dT + 2834 * dx) * 0.093 / BRINA.rendimento) : 0;
   }
-  // potenza resa: −2,2 % per ogni grado sotto i 7 °C, −0,5 % per ogni grado di acqua oltre i 35 °C
-  const potenzaPdc = (te, tw, p) => Math.max(0.2, 1 + 0.022 * (Math.min(te, 20) - 7) - 0.005 * (tw - 35)) * p.potenza * 1000 * (te > -5 && te < 5 && (!fin(p.ur) || p.ur >= 75) ? 1 - (p.brina || 0) : 1);
+  const copSecco = (te, tw, p) => Math.max(1, Math.min(9, p.cop / carnot(7, 35) * carnot(te, tw)));
+  // quota della resa persa per sbrinare; senza umidità: p.brina fra −5 e +5 °C (ripiego dichiarato)
+  const quotaBrina = (te, tw, p) => (fin(p.ur) ? perditaBrina(te, p.ur, p.pressione) * (1 - 1 / copSecco(te, tw, p)) : te > -5 && te < 5 ? p.brina || 0 : 0);
+  const copPdc = (te, tw, p) => Math.max(1, copSecco(te, tw, p) * (1 - quotaBrina(te, tw, p)));
+  // potenza resa rispetto alla targa: −2,2 % per ogni grado sotto i 7 °C, −0,5 % per ogni grado di acqua oltre i 35 °C
+  const potenzaRel = (te, tw) => Math.max(0.2, 1 + 0.022 * (Math.min(te, 20) - 7) - 0.005 * (tw - 35));
+  const potenzaPdc = (te, tw, p) => potenzaRel(te, tw) * p.potenza * 1000 * (1 - quotaBrina(te, tw, p));
+  // potenza di targa (7/35) che dà «kw» con il freddo di progetto e l'acqua a «mandata» °C, senza contare la brina
+  const taglia = (kw, tProgetto, tw) => kw / potenzaRel(tProgetto, tw);
   // temperatura dell'acqua: retta climatica dal progetto (tProgetto → mandata) a 20 °C fuori (→ 25 °C), senza scendere sotto il minimo
   const mandata = (te, p) => { const k = Math.max(0, Math.min(1, (20 - te) / Math.max(1, 20 - p.tProgetto))); return Math.max(p.minima ?? 28, 25 + (p.mandata - 25) * k); };
-  // p: { potenza (kW a 7/35), cop, mandata (°C al progetto), tProgetto, brina, limite (°C sotto cui si spegne), acsT, acs (bool) }
+  // p: { potenza (kW a 7/35), cop, mandata (°C al progetto), tProgetto, brina (ripiego senza umidità), pressione (Pa), limite (°C sotto cui si spegne), acsT, acs (bool) }
   function pompaCalore(caldo, acs, clima, p) {
     const n = caldo.length, cal = calendario(clima.inizio, n), z = () => new Array(MESI).fill(0);
-    const r = { calore: z(), elettrica: z(), integrazione: z(), acs: z() }; let oreInt = 0, oreBrina = 0, oreFunz = 0, elRisc = 0, calRisc = 0, elAcs = 0, calAcs = 0;
+    const r = { calore: z(), elettrica: z(), integrazione: z(), acs: z() }; let oreInt = 0, oreBrina = 0, oreSenzaUr = 0, oreFunz = 0, elRisc = 0, calRisc = 0, elAcs = 0, calAcs = 0;
     for (let i = 0; i < n; i++) {
       const te = clima.t[i], q = caldo[i], a = p.acs && acs ? acs.w[i] : 0;
       if (!(q > 0 || a > 0) || !fin(te)) continue;
       const pp = { ...p, ur: clima.ur ? clima.ur[i] : undefined }, m = cal.mese[i], spenta = fin(p.limite) && te < p.limite;
       let quota = 1, int = 0;                          // quota dell'ora già usata: prima l'acqua calda, poi il riscaldamento
-      if (te > -5 && te < 5 && (!fin(pp.ur) || pp.ur >= 75)) oreBrina++;
+      if (quotaBrina(te, 35, pp) > 0) oreBrina++; if (!fin(pp.ur)) oreSenzaUr++;
       if (a > 0) {
         const cap = spenta ? 0 : potenzaPdc(te, p.acsT, pp), d = Math.min(a, cap), e = d ? d / copPdc(te, p.acsT, pp) : 0;
         quota = cap ? 1 - d / cap : 0; int += a - d; r.elettrica[m] += e; r.acs[m] += d; elAcs += e; calAcs += d;
@@ -240,7 +255,7 @@
     const cal0 = calRisc / 1000, tot = s(r.calore) + s(r.acs) + s(r.integrazione);
     return { mensile: Object.fromEntries(Object.entries(r).map(([q, v]) => [q, k(v)])), calore: s(r.calore), acs: s(r.acs), elettrica: s(r.elettrica), integrazione: s(r.integrazione),
       scop: elRisc > 0 ? calRisc / elRisc : null, scopAcs: elAcs > 0 ? calAcs / elAcs : null, scopTotale: elRisc + elAcs > 0 ? (calRisc + calAcs) / (elRisc + elAcs) : null,
-      copertura: tot > 0 ? (cal0 + s(r.acs)) / tot : null, oreIntegrazione: oreInt, oreBrina, oreFunzionamento: oreFunz, bivalenza: bivalenza(caldo, clima, p) };
+      copertura: tot > 0 ? (cal0 + s(r.acs)) / tot : null, oreIntegrazione: oreInt, oreBrina, oreSenzaUr, oreFunzionamento: oreFunz, bivalenza: bivalenza(caldo, clima, p) };
   }
   // temperatura di bivalenza: dove la retta del carico medio giornaliero incontra la potenza della macchina; null = copre tutto
   function rettaCarico(caldo, clima) {
@@ -320,7 +335,7 @@
   }
 
   const X = { SETTORI, EPOCHE, USI, MASSE, PERIODI, COPERTURE, GAS_PCS, GAS_PCI, RSI, RSE, epoca, epocaDaAnno, superfici, quotaFacciata, soleOrario, calendario, nelPeriodo, mediaMobile, bilancio,
-    gasDaCalore, acquaCalda, copPdc, potenzaPdc, mandata, pompaCalore, solareTermico, rettaCarico, bivalenza, quantile, conIsolante, applica, ritorno };
+    gasDaCalore, acquaCalda, perditaBrina, copPdc, potenzaRel, potenzaPdc, taglia, mandata, pompaCalore, solareTermico, rettaCarico, bivalenza, quantile, conIsolante, applica, ritorno };
   radice.EUGENIO_ENERGIA = X;
   if (typeof module !== "undefined" && module.exports) module.exports = X;
 })(typeof self !== "undefined" ? self : globalThis);

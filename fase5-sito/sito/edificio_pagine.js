@@ -228,11 +228,11 @@
   // ================================================================== Pompe di calore e solare termico
   function calcolaImpianti(x, box) {
     const r = x.r, cl = x.b.clima, R = reale(r, cl), k = R && R.rapporto && acceso("usa-reale") ? R.rapporto : 1, caldo = k === 1 ? r.caldo : r.caldo.map((v) => v * k), a = acs(cl), conAcs = acceso("pdc-acs");
-    const eta = pct("rendimento", 75), pot = val("pdc-potenza", r.regime * k), man = val("pdc-mandata", 55);
+    const eta = pct("rendimento", 75), man = val("pdc-mandata", 55), pot = val("pdc-potenza", N.taglia(r.regime * k, r.tProgetto, man));   // vuoto: la dispersione a regime, riportata a 7/35 °C
     const p = { potenza: pot, cop: val("pdc-cop", 4), mandata: man, tProgetto: r.tProgetto, brina: pct("pdc-brina", 10), limite: num("pdc-limite"), acsT: val("acs-temperatura", 45) + 7, acs: conAcs }, P = N.pompaCalore(caldo, a, cl, p);
     const calore = r.anno.riscaldamento * k + (conAcs ? a.annuo : 0), gasOggi = N.gasDaCalore(calore, eta), gasInt = N.gasDaCalore(P.integrazione, eta), pg = num("prezzo-gas"), pe = num("prezzo-el");
     box.append(h("h3", null, "Pompa di calore al posto della caldaia"), cifre(cifra(fmt(P.scop, 2), "", "SCOP del riscaldamento", `acqua a ${fmt(man)} °C nel freddo di progetto`), cifra(perc(P.copertura), "", "del calore dalla pompa", P.oreIntegrazione ? `integrazione in ${fmt(P.oreIntegrazione)} ore, anche per la ripresa del mattino` : "senza integrazione"),
-      cifra(P.bivalenza === null ? "nessuna" : fmt(P.bivalenza, 1), P.bivalenza === null ? "" : "°C", "temperatura di bivalenza", P.bivalenza === null ? "la macchina basta sempre, in media sul giorno" : "sotto serve l'integrazione"), cifra(fmt(P.elettrica), "kWh", "elettricità all'anno", `${fmt(pot, 1)} kW di potenza, ${fmt(P.oreBrina)} ore con rischio di brina`)));
+      cifra(P.bivalenza === null ? "nessuna" : fmt(P.bivalenza, 1), P.bivalenza === null ? "" : "°C", "temperatura di bivalenza", P.bivalenza === null ? "la macchina basta sempre, in media sul giorno" : "sotto serve l'integrazione"), cifra(fmt(P.elettrica), "kWh", "elettricità all'anno", `${fmt(pot, 1)} kW di targa a 7/35, ${fmt(P.oreBrina)} ore con brina${P.oreSenzaUr ? " (stimate senza l'umidità)" : ""}`)));
     const riga = (n, g, e) => ({ celle: [n, fmt(g), fmt(e), fmt((g * CO2_GAS + e * CO2_EL) / 1000, 1), ...(pg && pe ? [fmt(g * pg + e * pe)] : [])] });
     sezione(box, "Oggi e con la pompa di calore", [["Impianto"], ["Gas Smc", 1], ["Elettricità kWh", 1], ["CO₂ t", 1], ...(pg && pe ? [["Costo €/anno", 1]] : [])], [riga("Caldaia di oggi", gasOggi, 0), riga("Pompa di calore, integrazione a gas", gasInt, P.elettrica), ...(P.integrazione > 1 ? [riga("Pompa di calore, integrazione elettrica", 0, P.elettrica + P.integrazione)] : [])],
       `${conAcs ? "Con l'acqua calda. " : "Solo riscaldamento. "}CO₂ con i fattori ISPRA del 2024: 2,026 kg/Smc e 192,6 g per kWh consumato.${pg && pe ? "" : " Per i costi scrivi i prezzi delle tue bollette."}`);
@@ -280,14 +280,15 @@
     for (const k of ["parete", "tetto", "pavimento"]) if (i[k] && i[k].quota < 1) { y.inv.U[k] = y.inv.U[k] * i[k].quota + x.inv.U[k] * (1 - i[k].quota); if (k === "parete") y.inv.ponti = x.inv.ponti * (1 - i[k].quota / 2); }
     if (i.finestre && i.finestre.quota < 1) { const q = i.finestre.quota; y.inv.U.finestra = y.inv.U.finestra * q + x.inv.U.finestra * (1 - q); y.inv.g = y.inv.g * q + x.inv.g * (1 - q); y.inv.infiltrazione = y.inv.infiltrazione * q + x.inv.infiltrazione * (1 - q); }
     const dopo = N.bilancio(x.ed, y.inv, y.uso, x.b.clima, x.b.sole);
-    if (out.pdc && !(out.pdc.kw > 0)) out.pdc.kw = Math.max(1, Math.round(dopo.regime * 10) / 10);      // macchina scelta sull'edificio già isolato
+    // vuoto: macchina scelta sull'edificio già isolato. targa (7/35) per i consumi; il Conto Termico conta invece la potenza nel freddo di progetto
+    if (out.pdc && !(out.pdc.kw > 0)) { const dec = (v) => Math.max(1, Math.round(v * 10) / 10); out.pdc.targa = dec(N.taglia(dopo.regime, x.r.tProgetto, val("pdc-mandata", 55))); out.pdc.kw = PAGINA === "conto" ? dec(dopo.regime) : out.pdc.targa; }
     return { lavori: out, dopo };
   }
   function risparmio(x, L) {
     const R = reale(x.r, x.b.clima), k = R && R.rapporto ? R.rapporto : 1, eta = pct("rendimento", 75), cl = x.b.clima, prima = x.r.anno.riscaldamento * k, dopo = L.dopo.anno.riscaldamento * k, a = acs(cl);
     const gas0 = N.gasDaCalore(prima + a.annuo, eta); let gas = N.gasDaCalore(dopo + a.annuo, eta), el = 0, P = null, sol = 0;
     if (L.lavori.solare && L.lavori.solare.m2 > 0) { const t = x.b.tetti.map((_, i) => x.b.sole[`t${i}`]).sort((u, w) => w.reduce((s, v) => s + v, 0) - u.reduce((s, v) => s + v, 0))[0]; if (t) { sol = N.solareTermico(t, a, cl, { area: L.lavori.solare.m2, eta0: 0.75, a1: 3.8, a2: 0.015, accumulo: L.lavori.solare.m2 * 60 }).utile; gas = N.gasDaCalore(dopo + a.annuo - sol, eta); } }
-    if (L.lavori.pdc) { P = N.pompaCalore(L.dopo.caldo.map((v) => v * k), null, cl, { potenza: L.lavori.pdc.kw, cop: L.lavori.pdc.cop || 4, mandata: val("pdc-mandata", 55), tProgetto: x.r.tProgetto, brina: 0.1, acsT: 52, acs: false }); el = P.elettrica; gas = N.gasDaCalore(P.integrazione + a.annuo - sol, eta); }
+    if (L.lavori.pdc) { P = N.pompaCalore(L.dopo.caldo.map((v) => v * k), null, cl, { potenza: L.lavori.pdc.targa || L.lavori.pdc.kw, cop: L.lavori.pdc.cop || 4, mandata: val("pdc-mandata", 55), tProgetto: x.r.tProgetto, brina: 0.1, acsT: 52, acs: false }); el = P.elettrica; gas = N.gasDaCalore(P.integrazione + a.annuo - sol, eta); }
     const pg = num("prezzo-gas"), pe = num("prezzo-el"), euro = pg && (!el || pe) ? (gas0 - gas) * pg - el * (pe || 0) : null;
     return { gas0, gas, el, euro, k, calore: 1 - (x.r.anno.riscaldamento ? L.dopo.anno.riscaldamento / x.r.anno.riscaldamento : 0), co2: ((gas0 - gas) * CO2_GAS - el * CO2_EL) / 1000, nota: testoReale(R) };
   }

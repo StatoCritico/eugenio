@@ -135,8 +135,29 @@ def test_pompa_di_calore():
     carnot = lambda te, tw: (tw + 5 + 273.15) / (tw + 5 - te + 7)                      # noqa: E731
     assert r["b"]["scop"] == pytest.approx(4 * carnot(-8, 35) / carnot(7, 35), rel=1e-6)
     assert r["c"]["integrazione"] == pytest.approx(8760 * 2, rel=1e-6) and r["c"]["copertura"] == pytest.approx(0.6, rel=1e-6)
-    assert r["d"] == pytest.approx(0.9 * r["e"], rel=1e-6)                             # brina
+    assert r["d"] == pytest.approx(0.9 * r["e"], rel=1e-6)                             # senza umidità: ripiego scritto dall'utente
     assert r["f"]["elettrica"] == 0 and r["f"]["integrazione"] == pytest.approx(8760 * 5)
+
+
+def test_brina_dalla_umidita_come_pdc_base():
+    """La formula riscritta in edificio_energia.js dà gli stessi numeri di pdc_base.js (con psicro.js), anche ora per ora sull'anno."""
+    r = node(f"""const B = require({json.dumps(str(SITO / 'pdc_base.js'))});
+      let max = 0, conta = 0; for (let t = -25; t <= 15; t += 0.5) for (let u = 5; u <= 105; u += 5) for (const p of [101325, 90000]) {{ const a = B.brina(t, u, {{ p }}).perdita, b = N.perditaBrina(t, u, p); max = Math.max(max, Math.abs(a - b)); if (b > 0) conta++; }}
+      const n = 8760, t = Array.from({{ length: n }}, (_, i) => 8 - 9 * Math.cos(2 * Math.PI * i / n) + 4 * Math.sin(2 * Math.PI * i / 24)), ur = t.map((_, i) => 75 + 25 * Math.sin(i * 0.11)), q = t.map((x) => Math.max(0, 300 * (16 - x)));
+      const p = {{ potenza: 20, cop: 4, mandata: 45, tProgetto: -5, brina: 0.3, acsT: 52, acs: false }}, clima = {{ inizio: "2025-01-01T00:00:00Z", t, ur }};
+      const a = N.pompaCalore(q, null, clima, p), b = B.simulaPdc({{ t, ur, q: q.map((x) => x / 1000), kw: 20, cop: 4, acqua: (te) => N.mandata(te, p) }}), c = N.pompaCalore(q, null, {{ ...clima, ur: undefined }}, p);
+      const f = (te, u) => N.perditaBrina(te, u); console.log(JSON.stringify({{ max, conta, a: [a.elettrica, a.calore, a.oreBrina, a.oreSenzaUr], b: [b.elettrica, b.calore, b.oreBrina], c: c.oreSenzaUr, v: [f(7, 95), f(-5, 50), f(2, 90), f(9, 100), f(-20, 90)] }}));""")
+    assert r["max"] < 1e-12 and r["conta"] > 500
+    assert r["a"][0] == pytest.approx(r["b"][0], rel=1e-9) and r["a"][1] == pytest.approx(r["b"][1], rel=1e-9)
+    assert r["a"][2] == r["b"][2] > 500 and r["a"][3] == 0 and r["c"] > 5000          # con l'umidità il ripiego non si usa mai
+    umido7, secco5, due, nove, meno20 = r["v"]
+    assert umido7 > 0.05 > secco5 and nove == 0 and due > 3 * meno20                     # conta l'umidità, non la fascia −5/+5
+
+
+def test_taglia_di_partenza_riportata_alla_targa():
+    """12 kW a −5 °C con acqua a 55 °C: resa 1 − 0,022·12 − 0,005·20 = 0,636, quindi 18,87 kW di targa."""
+    r = node("console.log(JSON.stringify({ t: N.taglia(12, -5, 55), r: N.potenzaPdc(-5, 55, { potenza: N.taglia(12, -5, 55), cop: 4, brina: 0 }) }))")
+    assert r["t"] == pytest.approx(12 / 0.636) and r["r"] == pytest.approx(12000)
 
 
 def test_solare_termico_conserva_l_energia():

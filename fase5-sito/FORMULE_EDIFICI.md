@@ -33,8 +33,18 @@ vale quella. Limite: un lato in aderenza a un corpo più basso resta senza fines
 Assorbimento 0,85 scuro, 0,65 medio, 0,25 freddo. Tetto verde: 0,75, il 45 % del calore tolto dall'evaporazione, 0,35 m²K/W in più.
 
 ## 5. Pompa di calore
-`COP = η · (Tw + 5 + 273,15)/(Tw + 5 − Te + 7)`, η tarato sul COP di catalogo a 7/35 °C. Potenza −2,2 % per grado sotto i 7 °C e −0,5 % per grado di acqua oltre 35 °C. Brina: perdita
-scritta dall'utente fra −5 e +5 °C con UR ≥ 75 %. Mandata: retta climatica fino a 25 °C con 20 °C fuori, mai sotto 28 °C. Bivalenza: dove la retta del carico medio giornaliero incontra la potenza.
+`COP = η · (Tw + 5 + 273,15)/(Tw + 5 − Te + 7)`, η tarato sul COP di catalogo a 7/35 °C. Potenza −2,2 % per grado sotto i 7 °C e −0,5 % per grado di acqua oltre 35 °C.
+Mandata: retta climatica fino a 25 °C con 20 °C fuori, mai sotto 28 °C. Bivalenza: dove la retta del carico medio giornaliero incontra la potenza (senza brina).
+
+**Brina** (corretta il 2/1/2027). Prima: quota fissa fra −5 e +5 °C con UR ≥ 75 %. Ora si calcola ogni ora dall'umidità: superficie della batteria `Ts = Te − 8`; se `Ts < 0` e l'aria contiene più acqua
+della saturazione sul ghiaccio a Ts, `Δx = x(Te, UR) − x_ghiaccio(Ts)`; ghiaccio `g = 3600·Δx/(1,006·8 + 2834·Δx)` kg per kWh preso dall'aria; perdita `= g·0,093/0,5`, al più 0,5; quota della resa persa
+`= perdita·(1 − 1/COP)`, tolta a potenza e COP. È la formula di `EUGENIO_PDC_BASE.brina` (`formule_pdc/scelta_a.md`), riscritta in `edificio_energia.js` perché la pagina non carica `psicro.js`;
+la prova `test_brina_dalla_umidita_come_pdc_base` confronta le due. Pressione 101.325 Pa. Il campo «Perdita per la brina» è il **ripiego**: vale fra −5 e +5 °C solo nelle ore senza umidità.
+`GET /api/edifici/clima-orario` deve dare anche `ur`: finché non la dà, la pagina usa il ripiego e lo scrive accanto alle ore di brina.
+
+**Taglia di partenza** (corretta il 2/1/2027). La dispersione a regime è la potenza che serve con il freddo di progetto, non quella di targa: `targa = regime / (1 − 0,022·(7 − Tprogetto) − 0,005·(mandata − 35))`.
+Con −5 °C e acqua a 55 °C il fattore è 0,636: 12 kW di dispersione chiedono 18,9 kW di targa. Prima la macchina proposta era troppo piccola e l'integrazione troppo alta. Vale anche per Ecobonus e Conto Termico
+quando la potenza è lasciata vuota. La brina non è compresa nel fattore.
 
 ## 6. Solare termico
 Accumulo mescolato, quattro passi all'ora, `η = η0 − a1·ΔT/G − a2·ΔT²/G`, 10 % perso nei tubi, 85 °C al massimo, perdite dell'accumulo `0,16·√litri` W/K.

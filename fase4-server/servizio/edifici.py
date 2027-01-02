@@ -119,7 +119,7 @@ def clima_orario(request: Request, istat: str, anno: int | None = None):
             "anni_disponibili": completi, "inizio": d.time.iloc[0].isoformat(), "passo_ore": 1,
             "ore_mancanti": int(d["shortwave_radiation"].isna().sum()),
             "avviso": None if trovato else f"Il {anno} non è disponibile o non è completo per questo comune: i dati sono del {scelto}.",
-            "ghi": num("shortwave_radiation"), "dhi": num("diffuse_radiation"), "t": num("temperature_2m"),
+            "ghi": num("shortwave_radiation"), "dhi": num("diffuse_radiation"), "t": num("temperature_2m"), "ur": num("relative_humidity_2m"),
             "vento": num("wind_speed_10m"), "fonte": FONTE_ORARIA,
             "nota": "W/m², media dell'ora precedente (UTC); temperatura in °C, vento in km/h a 10 m. Una voce per ogni ora "
                     "dell'anno da 1/1 00:00 UTC; null = dato mancante. I buchi fino a 3 ore sono interpolati."}

@@ -466,10 +466,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <p class="aiuto">Il carico viene dal bilancio dell'edificio. Il rendimento della macchina parte dal COP di catalogo e cambia ogni ora con l'aria fuori e l'acqua dell'impianto.</p>
       <h3>Pompa di calore</h3>
       <div class="riga-campi">
-        <label>Potenza (kW) <small>aria 7 °C, acqua 35 °C; vuoto: quella a regime</small> <input id="pdc-potenza" data-collegamento="pdc_potenza" type="number" min="0" step="any"></label>
+        <label>Potenza (kW) <small>di targa, aria 7 °C e acqua 35 °C; vuoto: quella che copre la dispersione nel freddo di progetto</small> <input id="pdc-potenza" data-collegamento="pdc_potenza" type="number" min="0" step="any"></label>
         <label>COP di catalogo <small>aria 7 °C, acqua 35 °C</small> <input id="pdc-cop" data-collegamento="pdc_cop" type="number" min="1.5" max="8" step="any" value="4"></label>
         <label>Acqua nel freddo di progetto (°C) <small>35 pannelli, 45 ventilconvettori, 55 radiatori</small> <input id="pdc-mandata" data-collegamento="pdc_mandata" type="number" min="25" max="75" step="any" value="55"></label>
-        <label>Perdita per la brina (%) <small>fra −5 e +5 °C con aria umida</small> <input id="pdc-brina" data-collegamento="pdc_brina" type="number" min="0" max="40" step="any" value="10"></label>
+        <label>Perdita per la brina (%) <small>solo se manca l'umidità oraria del comune: di norma la brina si calcola da quella</small> <input id="pdc-brina" data-collegamento="pdc_brina" type="number" min="0" max="40" step="any" value="10"></label>
         <label>Si spegne sotto (°C) <small>vuoto: mai</small> <input id="pdc-limite" data-collegamento="pdc_limite" type="number" min="-30" max="15" step="any"></label>
       </div>
       <div class="riga-campi">

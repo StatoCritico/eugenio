@@ -42,7 +42,7 @@ def orario_sintetico(dal="2023-01-01", al="2024-12-31 23:00"):
     t = pd.date_range(dal, al, freq="h", tz="UTC")
     g = np.clip(800 * np.cos(np.pi * (t.hour - 12) / 12), 0, None)
     return pd.DataFrame({"time": t, "shortwave_radiation": g, "diffuse_radiation": 0.4 * g, "temperature_2m": 12.0,
-                         "wind_speed_10m": 5.0})
+                         "wind_speed_10m": 5.0, "relative_humidity_2m": 80.0})
 
 
 def test_anno_orario_sceglie_anno_completo():
@@ -120,7 +120,7 @@ def test_rotte(client, monkeypatch):
     via = (o.time >= "2025-10-29 10:00+00:00") & (o.time < "2025-11-03 10:00+00:00")
     monkeypatch.setattr(A.meteo, "storico_orario", lambda istat: o[~via])
     d = cl.get("/api/edifici/clima-orario/099014").json()
-    assert d["anno"] == 2025 and len(d["ghi"]) == len(d["dhi"]) == len(d["t"]) == 8760 and d["ore_mancanti"] == 120
+    assert d["anno"] == 2025 and len(d["ghi"]) == len(d["dhi"]) == len(d["t"]) == 8760 and d["ore_mancanti"] == 120 and len(d["ur"]) == 8760 and d["ur"][0] == 80.0
     assert d["ghi"].count(None) == 120 and d["anno_disponibile"] and d["avviso"] is None and d["anni_disponibili"] == [2024, 2025]
     assert "ICON" in d["fonte"] and "ERA5" not in d["fonte"]
     d = cl.get("/api/edifici/clima-orario/099014?anno=2019").json()
