@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api/edifici")
 FONTE = "Elaborazione EuGEnio su dati Open-Meteo.com (ERA5/Copernicus corretto verso ICON), CC BY 4.0"
 FONTE_ORARIA = "Elaborazione EuGEnio su dati Open-Meteo.com (serie oraria ICON storica del DWD), CC BY 4.0"
 COPERTURA_ANNO, COPERTURA_MESE, BUCO_MASSIMO = 0.98, 0.80, 3        # quote delle ore con la radiazione; ore da interpolare
-VARIABILI_ORARIE = ("shortwave_radiation", "diffuse_radiation", "temperature_2m", "wind_speed_10m")
+VARIABILI_ORARIE = ("shortwave_radiation", "diffuse_radiation", "temperature_2m", "wind_speed_10m", "relative_humidity_2m")
 MANCA = "i dati meteo del comune non sono ancora sul server: arriveranno nei prossimi giorni"
 
 
