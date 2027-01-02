@@ -212,7 +212,7 @@
     const regole = "Stima con il DM 7/8/2025: va rivista con il decreto correttivo firmato il 26/11/2026."; box.appendChild(h("p", "messaggio attenzione", regole));
     riassunto(box, r.righe); tabellaAmmissibilita(box); testoPompa(box, x, L);
     tabellaControlli(box, r.righe, [["Incentivo €", (y) => fmt(y.incentivo), "incentivo_euro"], ["Anni", (y) => String(y.anni), "anni"]]);
-    const con = r.righe.filter((y) => y.formula > 0);
+    const con = r.righe.filter((y) => y.formula > 0 && ["pdc", "solare", "biomassa"].includes(y.id));      // gli altri lavori dipendono già dalla spesa
     if (con.length) gruppo(box, "Quanto conta la spesa", false, (d) => sezione(d, "Quanto conta la spesa", [["Lavoro"], ["Dalla formula €", 1], ["Limite sulla spesa €", 1], ["Vale"], ["Oltre questa spesa non cresce €", 1]], con.map((y) => ({ celle: [y.nome, fmt(y.formula), fmt(y.limite), !y.ammessa ? "non ammesso" : y.comanda === "formula" ? "la formula: spendere di più non lo alza" : "il limite sulla spesa", fmt(y.spesaUtile)] })), "Per pompe di calore e solare la formula guarda macchina e zona climatica, non la spesa: aggiungere ventilconvettori, tubi o ventilazione non alza l'incentivo."));
     const comb = I.combinazioni(v);
     if (comb.length) gruppo(box, "Lavori insieme", comb.some((c) => c[1] === false), (d) => sezione(d, "Lavori insieme", [["Lavori"], ["Ammessi insieme"], ["Perché"]], comb.map((c) => ({ celle: [c[0], c[1] === true ? "sì" : c[1] === false ? "no" : "da verificare", c[2]] })), "Indicazioni pratiche del 2026, da confermare con il GSE: su alcuni casi la risposta è cambiata nel tempo."));
