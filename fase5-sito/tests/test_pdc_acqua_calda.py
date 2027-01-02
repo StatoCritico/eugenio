@@ -116,3 +116,11 @@ def test_scaldacqua():
     c = d[2][0]
     assert c["prima"] - c["aria"] == pytest.approx(4000 / 24 / 80, abs=1e-6)
     assert c["netta"] == pytest.approx(2 + 4 * 30 / 80 / 3.5, abs=1e-6)
+
+
+def test_legionella_caldo_sotto_tiepido():
+    assert "sempre caldo" in js("calc('legionella',{calda:50,tiepida:59})")["errore"]
+
+
+def test_limite_ventilazione_obbligatoria():
+    assert any("ventilazione obbligatoria" in t for t in js("s('scaldacqua').limiti"))

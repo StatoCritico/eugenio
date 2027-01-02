@@ -48,6 +48,7 @@ Stagioni: riscaldamento ottobre–aprile, raffrescamento maggio–settembre. Il 
 - Ore a rischio: per ogni ora della serie reale si segue il raffreddamento per la durata dell'interruzione.
 - Glicole, a pari calore e salto: G'/G = (ρc)acqua/(ρc)miscela; Δp' da Darcy-Weisbach; pompa ∝ G'·Δp'. ρ, c e gelo da `batterie_aria.js`.
 - Viscosità [mPa·s]: ln μ = k₀ + k₁c + k₂c² + k₃z + k₄cz + k₅c²z + k₆z² + k₇cz², z = 100/(t + 133), c in % in volume, 10–60. Minimi quadrati su CoolProp 8.2 (AEG, APG), da −30 a 80 °C: scarto massimo 5 % e 10 %.
+- Resa persa dalla macchina `x` (dal manuale): `COP' = COP·(1 − x)`, elettricità in più `E·[1/(1 − x) − 1]`. Con 20 % in meno di COP si consuma il 25 % in più.
 - Scambiatore: la macchina lavora più calda dei gradi persi, ora per ora.
 - **Esempio**: propilenico 30 % → gelo a −13 °C; a 0 °C portata +7 %, perdita di carico +73 % (tubo da 26 mm, 1,7 m³/h).
 - **Limiti**: un metro di tubo diritto; valvole, curve e scambiatore della macchina gelano prima. Costo delle valvole diviso 15 anni (ipotesi).

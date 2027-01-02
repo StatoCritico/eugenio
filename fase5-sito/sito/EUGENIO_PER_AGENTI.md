@@ -189,6 +189,30 @@ Parametri comuni alle cinque pagine: `epoca=E8…E16` (classi ISTAT 2011), `u_pa
 `prezzo_el`, `vetro=S40_E20` (quota di vetro per facciata, in percento), `fin_l`, `fin_h`, `fin_d`, `fin_p`, `fin_t` (finestre). Gli stessi nomi valgono in tutte e cinque:
 i collegamenti in fondo a ogni pagina portano edificio e dati alle altre.
 
+### Pompe di calore (pagine sperimentali, non ancora pubblicate: arrivano con la prossima versione)
+
+Dieci pagine, 65 calcoli. Ogni pagina ne mostra uno alla volta: nell'indirizzo `strumento=<id>` lo sceglie (senza, è il primo) e i campi cambiati
+seguono con il loro nome, per esempio `pdc-scelta.html?comune=099014&strumento=taglie`. I calcoli girano nel browser; quelli con il clima usano la serie oraria
+del comune (`comune`, `anni`, `clima=tipo`). I file caricati non escono dal browser. Nel PDF, preparato dal server, i nomi di sedi e utenze entrano solo con la spunta dell'utente.
+Anche `edificio-impianti.html` (pompa di calore e solare sull'edificio in 3D) sta in questo gruppo.
+
+| Pagina | Calcoli (`strumento`) |
+|---|---|
+| `pdc-scelta.html` – Scelta e taglia | `brina` Brina sulla batteria; `radiatori` Radiatori: quanto calda l'acqua; `taglie` Quale taglia: confronto; `caldaia` Quando passare alla caldaia; `due-in-serie` Acqua a 65–80 °C con due macchine; `cop-sistema` COP di tutto l'impianto; `contatore` Basta il contatore?; `solare` Con il solare termico; `seconda` Con teleriscaldamento o biomassa; `ripresa` Ripresa dopo un'assenza; `casi` Casi particolari |
+| `pdc-impianto.html` – Impianto e terminali | `volano` Volano e accensioni; `tubi` Tubi e circolatori esistenti; `miscela` Miscelazione primario e secondario; `radiante` Pannelli radianti d'estate; `ventilconvettori` Ventilconvettori; `gelo` Gelo: valvole o glicole |
+| `pdc-frigo.html` – Gruppi frigo | `consumo` Consumo annuo ora per ora; `acqua` Acqua refrigerata più alta; `sequenza` Quali macchine accendere, e la riserva; `polivalente` Polivalente, recupero o macchine separate; `post` Post-riscaldamento con il calore del frigo; `sostituzione` Sostituire il vecchio gruppo frigo; `ondate` Ondate di caldo; `condensa` Aria, torre o dry cooler; `pompe` Pompe che girano per niente; `fuori-stagione` Piccolo freddo fuori stagione; `accumulo` Freddo di notte e accumulo |
+| `pdc-refrigeranti.html` – Gas refrigeranti | `controlli` Quanto gas ho e quando controllarlo; `divieti` Posso ancora comprarlo o ricaricarlo?; `censimento` Censimento delle macchine di un ente; `locale` Gas e volume del locale; `sala` Sala macchine: aria da estrarre; `serra` Effetto serra: fughe ed elettricità; `tubi` Gas da aggiungere per i tubi; `cambio` Cambio del gas, riparare o sostituire |
+| `pdc-vrf.html` – VRF e split | `potenza` Potenza vera, non di catalogo; `macchine` Una macchina grande o più piccole; `umidita` Umidità con tanta gente; `riparti` Dividere i consumi fra più utenze; `calore` Calore reso dal solo contatore elettrico; `casi` Aria esterna, più stanze, split e caldaia |
+| `pdc-acqua-calda.html` – Acqua calda sanitaria | `accumulo` Accumulo e potenza dai prelievi; `ricircolo` Ricircolo e perdite dell'accumulo; `legionella` Costo delle strategie antilegionella; `estate` Estate: minuti senza fresco; `scaldacqua` Scaldacqua: da dove prende l'aria |
+| `pdc-geotermia.html` – Falda e geotermia | `falda` Acqua di falda, pompa compresa; `sonde` Campo sonde: metri e deriva negli anni; `sporco` Scambiatore sporco: quando lavarlo; `terreno` Temperatura del terreno nel comune; `permessi` Sonde e pozzi: quali permessi |
+| `pdc-posizione.html` – Posizione e rumore | `rumore` Rumore alla finestra del vicino; `tubi` Posizione, tubi, neve e condensa; `propano` Zona di rispetto del propano (R290); `locale` Macchina in un locale o con canali |
+| `pdc-misure.html` – Resa misurata | `resa` Resa dai contatori; `firma` Consumi dalla sola curva elettrica; `scheda` Leggi la scheda del costruttore; `verbale` Verbale di collaudo; `diagnosi` Che cosa non va?; `gas-perso` Sospetta perdita di gas; `cicli` Accensioni e sbrinamenti |
+| `pdc-pratiche.html` – Pratiche e incentivi | `pratiche` Che pratica serve; `foto` Foto e documenti prima di smontare |
+
+Regole per chi le usa: sono stime di massima, non progetti né verifiche di norma (EN 378, EN 14825, UNI/TS 11300). I valori di partenza sono esempi, non dati del
+caso: vanno sostituiti tutti. I prezzi li scrive l'utente. Le regole di legge (gas fluorurati, geotermia, pratiche) hanno articolo, fonte, data di lettura e un segno
+«verificata» sì o no: riportare sempre quel segno. Per la legionella danno solo energia e costi, mai indicazioni sanitarie.
+
 Gruppo **Fotovoltaico**:
 
 | Pagina | A cosa serve | Ingressi | Stato |

@@ -155,3 +155,16 @@ def test_tutti_i_calcoli():
     r = subprocess.run(["node", str(QUI / "pdc_node.js"), str(SITO / "pdc_impianto.js")], capture_output=True, text=True, timeout=120)
     d = json.loads(r.stdout)
     assert [x["n"] for x in d.values()] == list(range(12, 18)) and all(not x["errori"] for x in d.values()), d
+
+
+def test_glicole_resa_persa():
+    """COP più basso del 20 % → consumo × 1/0,8 = +25 %, non +20 %. Il consumo della macchina si ricava da due valori."""
+    a, b, c = js("return [null, 20, 30].map((k) => fa('gelo', { cop_gl: k }).tabelle[1].righe[2][1])")
+    assert (c - a) / (b - a) == pytest.approx((1 / 0.7 - 1) / (1 / 0.8 - 1), rel=1e-6)
+
+
+def test_consigli_che_seguono_i_numeri():
+    r = js("const a = (z) => z.avvisi.map((y) => y.testo).join(' ');"
+           "return [a(fa('miscela', { gp: 3, gs: 2 })), a(fa('miscela')), fa('radiante', { deum: 0, tw: 24 }, T.casi.freddo()).frase, a(fa('radiante', { deum: 0 })), fa('radiante', { deum: 0 }).tabelle[0].righe, a(fa('radiante')), fa('radiante').tabelle[0].righe]")
+    assert "Rimedi" not in r[0] and "Rimedi" in r[1] and "deumidificatore" not in r[2]
+    assert r[4][0][1] < r[4][2][1] and "aiuta" in r[3] and r[6][0][1] > r[6][2][1] and "porta dentro vapore" in r[5]

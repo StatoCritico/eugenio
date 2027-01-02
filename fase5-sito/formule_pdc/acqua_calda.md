@@ -36,7 +36,7 @@ Nessun coefficiente o prospetto di norma. Prezzi solo dell'utente. Prove: `tests
 
 ## 47. Scaldacqua: da dove prende l'aria
 - Casa, aria resa in casa: inverno `1 / [1/COP + (1 − 1/COP)/COPrisc]`; estate, se raffrescata, il calore tolto vale `/EER` in meno.
-- Casa, aria **espulsa**: conta solo la ventilazione `0,34 · m³/h · ore · (Ti − Te)`. Il calore tolto a quell'aria non si somma: l'aria esce comunque.
+- Casa, aria **espulsa**: conta solo la ventilazione `0,34 · m³/h · ore · (Ti − Te)`. Il calore tolto a quell'aria non si somma: l'aria esce comunque. Se è già la ventilazione obbligatoria, nemmeno la sua perdita va contata di nuovo: resta solo il consumo dello scaldacqua.
 - Cantina: `T = (Σ UA·T − calore tolto) / Σ UA`, risolta insieme al COP; il riscaldamento paga `UAcasa · (T prima − T dopo)`.
 - Due macchine in serie: `COP1·COP2/(COP1 + COP2 − 1)`; d'estate la sorgente è il ritorno dell'acqua fredda.
 - COP con l'aria presa: Carnot tarato sul dato di prova. Le perdite del serbatoio sono già nel COP di prova.

@@ -155,3 +155,14 @@ def test_regole():
         assert x["verificata"] or x["nota"], k
     r = js("A.percorso({tipo:'verticali',kw:60,m:100,edificio:'esistente',confine:3,rispetto:false})")
     assert "indagini" in r["chiavi"] and "ispra" in r["chiavi"] and len(r["blocchi"]) == 1
+
+
+def test_sporco_blocco_sopra_uscita_pulita():
+    # prima: «Conviene lavarlo ogni −12 giorni»
+    r = js("calc('sporco',{blocco:9.5,prezzo:.25,lavaggio:200})")
+    assert "blocco" in r["errore"]
+
+
+def test_frase_con_sonde_scritte():
+    a, b, c = js("[1,8,null].map(n=>calc('sonde',{fori:n}).frase)")
+    assert "non basta" in a and "ne servono 3" in a and "bastano" in b and "basterebbero 3" in b and c.startswith("Per 12")

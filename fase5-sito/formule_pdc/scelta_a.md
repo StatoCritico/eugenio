@@ -9,6 +9,7 @@ potenza · `(1 − perdita·(1 − 1/COP))`. Acqua: `curvaAcqua` (retta fino a 2
 
 ## 1. Brina
 Superficie `Ts = te − 8`. Se `Ts < 0` e `Δx = x(te, UR) − x_ghiaccio(Ts) > 0`: ghiaccio `g = 3600·Δx/(1,006·8 + 2834·Δx)` [kg per kWh preso dall'aria]; perdita `= g·0,093/0,5`, al più 0,5.
+Carico solo nei mesi scelti (di partenza ottobre–aprile), come nei calcoli 2–5.
 Limiti: crescita della brina e comando dello sbrinamento dipendono dal costruttore.
 
 ## 2. Radiatori

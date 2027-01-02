@@ -469,6 +469,7 @@ si aggiorna automaticamente a ogni modifica; reincollandolo si riparte esattamen
 | `aria-destratificazione.html` | aria_destratificazione.js | a | comune, anni, misure del capannone, sistema, modo, macchina, orari, prezzi |
 | `aria-condensa.html` | aria_condensa.js | a | comune, anni, ti, ur, parete_da, u, punto, t_parete, frsi, te, umidita, volume, ricambio, ur_max |
 | `aria-glaser.html` | aria_glaser.js | a | comune, anni, strati (`materiale_cm_λ_μ_Sd_densità` separati da `*`), umidita, ti, ur, ti_estate, ur_estate, vapore, volume, ricambio, rsi, rse, soglia, mese, asse |
+| `pdc-scelta.html`, `pdc-impianto.html`, `pdc-frigo.html`, `pdc-refrigeranti.html`, `pdc-vrf.html`, `pdc-acqua-calda.html`, `pdc-geotermia.html`, `pdc-posizione.html`, `pdc-misure.html`, `pdc-pratiche.html` | pdc_pagina.js | a | comune, anni, strumento (se non è il primo) e i soli campi diversi dalla partenza; mai file né campi con `personale: true` (02/01/2027) |
 | `cog-emissioni.html` | emissioni_cog.js | a | modo, elettrica, calore, gas, unita_gas, potenza, ore, eta_e, eta_t, anno, rete, eta_caldaia, calcolato (il calcolo si rifà da solo) |
 | `fv-autoconsumo.html` | fv_autoconsumo.js | b | scheda, istat, p (valori cambiati), parametri d'arrivo `istat, lat, lon, kwp, incl, az, perdite, gamma, noct, tipo, da`; mai consumi, bollette né curve |
 | `fv-certificazioni.html` | certificazioni_calcolo.js, fv_certificazioni.js | a | tutti i campi (produzione, autoconsumo, elettricita, gas, tetti, moduli…), materiali (`nome~m²~riflettanza*…`), da (pagina di provenienza); non il nome del progetto |
@@ -2828,3 +2829,29 @@ Conteggi nella nota e nella legenda (`foto-lidar`, `con-tegole`), voce «tetto s
 dalla pagina solo se serve), attribuzioni AGEA e LiDAR sotto la mappa, nell'immagine, nel report e in Sitografia. `vista3d.js`: le
 parti stimate si disegnano come gli altri pezzi, con gli **spigoli rossi** (#b5432f). `sole_calcoli.js`: le falde delle parti portano la
 loro fonte nei calcoli del fotovoltaico. Prove: `tests/test_vista3d_browser.py` (`stimati`).
+
+## Pompe di calore (02/01/2027, sperimentali)
+
+Gruppo di menu nuovo fra Edifici e Trattamento aria: `edificio-impianti.html` (spostata da Edifici, stesso indirizzo) e dieci pagine `pdc-*.html` con 65 calcoli.
+Ogni calcolo è una dichiarazione (campi, funzione di calcolo, metodo, fonti) in `sito/pdc_<nome>.js`; `pdc_pagina.js` costruisce campi, risultati, grafici, CSV, PDF e
+collegamento; `pdc_base.js` ha la fisica comune (Carnot tarato sulla targa, brina dall'umidità, potenza con il freddo, carico orario, volano, miscelazione, rumore); `pdc_avvio.js` avvia.
+Regole per aggiungerne uno: `formule_pdc/CONTRATTO.md`. Formule, ipotesi ed esempi svolti: `formule_pdc/<nome>.md`.
+
+| Pagina | File | Calcoli |
+|---|---|---|
+| `pdc-scelta.html` | `pdc_scelta_a.js`, `pdc_scelta_b.js` | 1–11: Brina sulla batteria; Radiatori: quanto calda l'acqua; Quale taglia: confronto; Quando passare alla caldaia; Acqua a 65–80 °C con due macchine; COP di tutto l'impianto; Basta il contatore?; Con il solare termico; Con teleriscaldamento o biomassa; Ripresa dopo un'assenza; Casi particolari |
+| `pdc-impianto.html` | `pdc_impianto.js` | 12–17: Volano e accensioni; Tubi e circolatori esistenti; Miscelazione primario e secondario; Pannelli radianti d'estate; Ventilconvettori; Gelo: valvole o glicole |
+| `pdc-frigo.html` | `pdc_frigo_a.js`, `pdc_frigo_b.js` | 18–28: Consumo annuo ora per ora; Acqua refrigerata più alta; Quali macchine accendere, e la riserva; Polivalente, recupero o macchine separate; Post-riscaldamento con il calore del frigo; Sostituire il vecchio gruppo frigo; Ondate di caldo; Aria, torre o dry cooler; Pompe che girano per niente; Piccolo freddo fuori stagione; Freddo di notte e accumulo |
+| `pdc-refrigeranti.html` | `pdc_refrigeranti.js` | 29–36: Quanto gas ho e quando controllarlo; Posso ancora comprarlo o ricaricarlo?; Censimento delle macchine di un ente; Gas e volume del locale; Sala macchine: aria da estrarre; Effetto serra: fughe ed elettricità; Gas da aggiungere per i tubi; Cambio del gas, riparare o sostituire |
+| `pdc-vrf.html` | `pdc_vrf.js` | 37–42: Potenza vera, non di catalogo; Una macchina grande o più piccole; Umidità con tanta gente; Dividere i consumi fra più utenze; Calore reso dal solo contatore elettrico; Aria esterna, più stanze, split e caldaia |
+| `pdc-acqua-calda.html` | `pdc_acqua_calda.js` | 43–47: Accumulo e potenza dai prelievi; Ricircolo e perdite dell'accumulo; Costo delle strategie antilegionella; Estate: minuti senza fresco; Scaldacqua: da dove prende l'aria |
+| `pdc-geotermia.html` | `pdc_geotermia.js` | 48–52: Acqua di falda, pompa compresa; Campo sonde: metri e deriva negli anni; Scambiatore sporco: quando lavarlo; Temperatura del terreno nel comune; Sonde e pozzi: quali permessi |
+| `pdc-posizione.html` | `pdc_posizione.js` | 53–56: Rumore alla finestra del vicino; Posizione, tubi, neve e condensa; Zona di rispetto del propano (R290); Macchina in un locale o con canali |
+| `pdc-misure.html` | `pdc_misure.js` | 57–63: Resa dai contatori; Consumi dalla sola curva elettrica; Leggi la scheda del costruttore; Verbale di collaudo; Che cosa non va?; Sospetta perdita di gas; Accensioni e sbrinamenti |
+| `pdc-pratiche.html` | `pdc_pratiche.js` | 64–65: Che pratica serve; Foto e documenti prima di smontare |
+
+- Non fatte: vasche riabilitative e piscine (escluse). Formule di EN 378 ed EN 60335-2-40 non pubblicate: il calcolo 32 fa solo il confronto fisico con il limite di infiammabilità.
+- `edificio_energia.js`: la brina si calcola ora per ora dall'umidità (prima: quota fissa fra −5 e +5 °C); la potenza lasciata vuota è la dispersione riportata alle condizioni di targa.
+  Per il Conto Termico resta la potenza nel freddo di progetto. `GET /api/edifici/clima-orario/{istat}` restituisce anche `ur`.
+- Nomi di sedi e utenze: fuori dal collegamento; nel documento per il PDF solo con la spunta `#pdc-nomi`.
+- Prove: `tests/test_pdc_comune.py` (tutti i calcoli: partenza, limiti dei campi, tre climi, browser a 1366 e 375 px), `tests/test_pdc_<nome>.py`, aiuto `tests/pdc_node.js`.

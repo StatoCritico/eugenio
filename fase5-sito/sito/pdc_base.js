@@ -82,6 +82,7 @@
     }
     return q;
   }
+  const STAGIONI = { "ott-apr": [10, 11, 12, 1, 2, 3, 4], "nov-mar": [11, 12, 1, 2, 3], tutto: null };   // mesi di riscaldamento acceso, per carico({ mesi })
   const bulboUmido = (t, ur, p) => P.tBulboUmido(t, P.xDaUR(t, ur, p), p);
 
   // ------------------------------------------------------------------ pompa di calore aria-acqua ora per ora
@@ -118,7 +119,7 @@
   const fattoreAttuale = (tasso, anni) => (tasso > 0 ? (1 - (1 + tasso) ** -anni) / tasso : anni);
 
   const API = { CW, SALTI, carnotFreddo, carnotCaldo, frigo, pompa, caricoParziale, cascata, brina, DT_BATTERIA, REND_SBRINAMENTO, portata, potenza, pompaKW, miscela,
-    accensioni, litriVolano, litriPer, carico, bulboUmido, potenzaRel, curvaAcqua, simulaPdc, quantile, incertezza, rumore, sommaDb, fattoreAttuale };
+    accensioni, litriVolano, litriPer, carico, STAGIONI, bulboUmido, potenzaRel, curvaAcqua, simulaPdc, quantile, incertezza, rumore, sommaDb, fattoreAttuale };
   radice.EUGENIO_PDC_BASE = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof self !== "undefined" ? self : globalThis);

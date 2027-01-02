@@ -2,6 +2,8 @@
 
 Unità: °C, K, kW, kWh, m³/h, m. Serve il comune per 48, 49, 51. Somme della serie divise per gli anni. Prove: `tests/test_pdc_geotermia.py`.
 
+**Riscaldamento acceso** (48 e 49): mesi scelti dall'utente, di partenza ottobre–aprile, come nei calcoli 2–5 (`B.STAGIONI`). Il raffrescamento non ha limiti di mese.
+
 ## 48. Acqua di falda, pompa compresa
 - Calore dall'acqua `P·(1 − 1/COP)`, d'estate ceduto `P·(1 + 1/EER)`. Portata `kW/(1,163·salto)`. Pompa `m³/h · m / (367·rendimento)`.
 - Resa ora per ora: Carnot tarato sulla targa, con l'evaporazione 2 °C sotto l'acqua in **uscita** (condensazione 2 °C sopra, d'estate): uscita = T acqua ∓ gradi persi nello scambiatore ∓ salto. Targa: 10/7 e 30/35; 30/35 e 12/7. EER al massimo 9 (ipotesi).
@@ -26,7 +28,7 @@ Unità: °C, K, kW, kWh, m³/h, m. Serve il comune per 48, 49, 51. Somme della s
 
 ## 50. Scambiatore sporco
 - COP di oggi dal Carnot tarato sul pulito, evaporazione 2 °C sotto l'uscita. Sporco lineare nei giorni di marcia.
-- Costo medio al giorno `C/t + k·t/2`, minimo a `t = √(2C/k)`, `k` = aumento del costo giornaliero per giorno. Mai oltre l'80 % dei giorni che portano al blocco (ipotesi).
+- Costo medio al giorno `C/t + k·t/2`, minimo a `t = √(2C/k)`, `k` = aumento del costo giornaliero per giorno. Mai oltre l'80 % dei giorni che portano al blocco (ipotesi). La temperatura di blocco deve stare sotto l'uscita a scambiatore pulito, altrimenti il conto si ferma.
 - Esempi: uscita da 13 a 5 °C con acqua a 35 °C → −21,6 %. C = 200 €, k = 0,02 €/giorno² → 141 giorni.
 
 ## 51. Temperatura del terreno

@@ -8,7 +8,7 @@
   const DS = 2;                                       // evaporazione e condensazione: gradi oltre l'acqua che esce dallo scambiatore [K], ipotesi
   // macchine ad acqua: resa legata alla temperatura dell'acqua in uscita. Targa: caldo 10/7 → 30/35; freddo 30/35 → 12/7
   const macchinaCaldo = (cop) => B.pompa({ cop, ts: 7, tw: 35, fonte: "acqua", saltoEvap: DS }), macchinaFreddo = (eer) => B.frigo({ eer, tw: 7, ts: 35, fonte: "acqua", saltoCond: DS, tetto: 9 });
-  const AGO = (o) => ({ picco: o.picco, tProgetto: o.tp, tZero: o.tz });
+  const AGO = (o) => ({ picco: o.picco, tProgetto: o.tp, tZero: o.tz, mesi: o.mesi });
 
   // ------------------------------------------------------------------ 48. acqua di falda o di superficie
   // un punto: pt [kW resi], cop o eer di macchina, salto [K], metri, rend, aus [kW], k = acqua pompata / acqua usata
@@ -19,10 +19,10 @@
 
   const CARICHI = (pc, pf) => [
     { titolo: "Calore e fresco da dare", nota: "Il carico cresce in linea retta con la temperatura esterna del tuo comune. Se non serve il fresco, scrivi 0.",
-      campi: [N("picco", "Riscaldamento con il freddo di progetto [kW]", pc, 0.5, 20000, 1), N("t_progetto", "T esterna di progetto, inverno [°C]", -5, -30, 10, 1), N("t_zero", "Sopra questa T non serve calore [°C]", 16, 5, 25, 1), N("picco_f", "Raffrescamento con il caldo di progetto [kW]", pf, 0, 20000, 1), N("t_progetto_f", "T esterna di progetto, estate [°C]", 34, 25, 45, 1), N("t_zero_f", "Sotto questa T non serve fresco [°C]", 24, 15, 30, 1)] }];
+      campi: [N("picco", "Riscaldamento con il freddo di progetto [kW]", pc, 0.5, 20000, 1), N("t_progetto", "T esterna di progetto, inverno [°C]", -5, -30, 10, 1), N("t_zero", "Sopra questa T non serve calore [°C]", 16, 5, 25, 1), S("mesi", "Riscaldamento acceso", [["ott-apr", "da ottobre ad aprile"], ["nov-mar", "da novembre a marzo"], ["tutto", "tutto l'anno"]], "ott-apr"), N("picco_f", "Raffrescamento con il caldo di progetto [kW]", pf, 0, 20000, 1), N("t_progetto_f", "T esterna di progetto, estate [°C]", 34, 25, 45, 1), N("t_zero_f", "Sotto questa T non serve fresco [°C]", 24, 15, 30, 1)] }];
   const erroreCarichi = (v) => (v.t_zero <= v.t_progetto + 2 ? "La temperatura senza riscaldamento deve superare di almeno 2 °C quella di progetto." : v.picco_f > 0 && v.t_progetto_f <= v.t_zero_f + 2 ? "La temperatura estiva di progetto deve superare di almeno 2 °C quella senza raffrescamento." : v.picco_f > 0 && v.t_zero_f < v.t_zero ? "Il raffrescamento non può cominciare sotto la temperatura a cui finisce il riscaldamento." : null);
   const fino = (q, max) => { for (let i = 0; i < q.length; i++) if (q[i] > max) q[i] = max; return q; };   // oltre la T di progetto la macchina dà al massimo il picco
-  const carichi = (v, x) => ({ qc: fino(B.carico(x.serie.t, x.ore, AGO({ picco: v.picco, tp: v.t_progetto, tz: v.t_zero })), v.picco), qf: v.picco_f > 0 ? fino(B.carico(x.serie.t, x.ore, AGO({ picco: v.picco_f, tp: v.t_progetto_f, tz: v.t_zero_f })), v.picco_f) : new Float64Array(x.serie.t.length) });
+  const carichi = (v, x) => ({ qc: fino(B.carico(x.serie.t, x.ore, AGO({ picco: v.picco, tp: v.t_progetto, tz: v.t_zero, mesi: B.STAGIONI[v.mesi] })), v.picco), qf: v.picco_f > 0 ? fino(B.carico(x.serie.t, x.ore, AGO({ picco: v.picco_f, tp: v.t_progetto_f, tz: v.t_zero_f })), v.picco_f) : new Float64Array(x.serie.t.length) });
 
   const falda = {
     n: 48, id: "falda", titolo: "Acqua di falda, pompa compresa", clima: true,
@@ -70,7 +70,7 @@
           { titolo: "Acqua mese per mese", testa: ["Mese", "T dell'acqua [°C]", "Acqua pompata [m³]", "Pompa [kWh]"], dec: [null, 1, 0, 0], righe: mese.map((m, i) => [MESI[i], ts[i], m.v / a, (m.p || 0) / a]) }],
       };
     },
-    metodo: ["Calore preso dall'acqua = calore reso · (1 − 1/COP); d'estate calore ceduto = fresco reso · (1 + 1/EER). Portata [m³/h] = calore scambiato / (1,163 · salto).",
+    metodo: ["Il riscaldamento conta solo nei mesi scelti, il raffrescamento tutto l'anno. Calore preso dall'acqua = calore reso · (1 − 1/COP); d'estate calore ceduto = fresco reso · (1 + 1/EER). Portata [m³/h] = calore scambiato / (1,163 · salto).",
       "Pompa [kW] = m³/h · metri / (367 · rendimento). Con portata variabile le perdite di carico calano con il quadrato della portata, il dislivello no; la portata non scende sotto il 20 % della massima.",
       "COP ed EER ora per ora seguono il ciclo di Carnot tarato sulla targa, con la temperatura dell'acqua in uscita dallo scambiatore della macchina: T dell'acqua ∓ gradi persi ∓ salto.",
       "Limite allo scarico: acqua da pompare = acqua della macchina · salto / limite. Corso d'acqua: variazione = portata scaricata · variazione allo scarico / (portata scaricata + portata del corso d'acqua).",
@@ -151,8 +151,8 @@
       const serve = sondeNecessarie(o, carico, v.t_min, v.t_max), n = v.fori !== null ? Math.round(v.fori) : serve;
       if (!n) return { errore: "Non bastano 150 sonde: aumenta la profondità o la distanza, oppure dividi il campo. Per impianti così grandi serve un progetto specifico." };
       const r = campoSonde(o, carico, n), solo = carico.map((c, i) => ({ media: mesi[i].c * kc / a / 730, caldo: c.caldo, freddo: 0 })), rs = preso > 0 ? campoSonde(o, solo, n) : null, serveSolo = preso > 0 ? sondeNecessarie(o, solo, v.t_min, v.t_max) : null, L = r.metri, punta = Math.max(...carico.map((c) => c.caldo)), puntaF = Math.max(...carico.map((c) => c.freddo)), deriva = r.anni[r.anni.length - 1].parete - r.anni[0].parete, sbil = 100 * (preso - ceduto) / Math.max(preso, ceduto), avvisi = [];
-      const g = (t) => (fin(t) ? t : null), ult = r.anni[r.anni.length - 1], anniT = r.anni.map((_, i) => i).filter((i) => i === 0 || i === 1 || (i + 1) % 5 === 0 || i === r.anni.length - 1);
-      if (v.fori !== null && (r.min < v.t_min || r.max > v.t_max)) avvisi.push({ testo: `Le ${fmt(n)} sonde scritte non bastano: il fluido esce dai limiti.${serve ? ` Ne servono ${fmt(serve)}.` : ""}`, grave: true });
+      const fuori = v.fori !== null && (r.min < v.t_min || r.max > v.t_max), g = (t) => (fin(t) ? t : null), ult = r.anni[r.anni.length - 1], anniT = r.anni.map((_, i) => i).filter((i) => i === 0 || i === 1 || (i + 1) % 5 === 0 || i === r.anni.length - 1);
+      if (fuori) avvisi.push({ testo: `${n === 1 ? "La sonda scritta non basta" : `Le ${fmt(n)} sonde scritte non bastano`}: il fluido esce dai limiti.${serve ? ` Ne servono ${fmt(serve)}.` : ""}`, grave: true });
       if (r.min < 0) avvisi.push({ testo: "Il fluido scende sotto 0 °C: serve antigelo, e il terreno intorno alle sonde può gelare.", grave: true });
       if (Math.abs(deriva) > 2) avvisi.push({ testo: `Fra il primo anno e il ${fmt(o.anni)}° il terreno intorno alle sonde ${deriva < 0 ? "si raffredda" : "si scalda"} di ${fmt(Math.abs(deriva), 1)} °C: ${deriva < 0 ? "ricaricalo d'estate, allontana le sonde o aumenta i metri" : "riduci il calore ceduto d'estate o allontana le sonde"}.`, grave: true });
       if (v.picco >= 50 || v.picco_f >= 50) avvisi.push({ testo: "Da 50 kW in su il decreto del 2 aprile 2026 (art. 4) chiede la prova di risposta termica o una campagna di indagini sul terreno." });
@@ -160,7 +160,7 @@
       if (ceduto > 0 && t0 > 17) avvisi.push({ testo: "Con il terreno sopra i 17 °C il raffrescamento gratuito, a macchina spenta, rende poco." });
       const qh = punta * 1000, tre = preso > 0 ? treImpulsi({ ...o, qa: (preso - ceduto) / 8760 * 1000, qm: Math.max(...carico.map((c) => c.media)) * 1000, qh, tf: v.t_min }) : null, nb = [3, 5, 7, 10, 15];
       return {
-        frase: `Per ${fmt(v.picco, 1)} kW servono circa ${fmt(L)} metri: ${fmt(n)} ${n === 1 ? "sonda" : "sonde"} da ${fmt(v.h)} m. Fra il primo anno e il ${fmt(o.anni)}° il terreno intorno alle sonde ${Math.abs(deriva) < 0.05 ? "non cambia temperatura" : `${deriva < 0 ? "si raffredda" : "si scalda"} di ${fmt(Math.abs(deriva), 1)} °C`}.`,
+        frase: `${v.fori === null ? `Per ${fmt(v.picco, 1)} kW servono circa ${fmt(L)} metri: ${fmt(n)} ${n === 1 ? "sonda" : "sonde"} da ${fmt(v.h)} m` : `${n === 1 ? "La sonda scritta" : `Le ${fmt(n)} sonde scritte`} (${fmt(L)} metri) ${fuori ? `non ${n === 1 ? "basta" : "bastano"}` : n === 1 ? "basta" : "bastano"} per ${fmt(v.picco, 1)} kW${serve && serve !== n ? `: ${fuori ? (serve === 1 ? "ne serve" : "ne servono") : serve === 1 ? "ne basterebbe" : "ne basterebbero"} ${fmt(serve)} da ${fmt(v.h)} m` : ""}`}. Fra il primo anno e il ${fmt(o.anni)}° il terreno intorno alle sonde ${Math.abs(deriva) < 0.05 ? "non cambia temperatura" : `${deriva < 0 ? "si raffredda" : "si scalda"} di ${fmt(Math.abs(deriva), 1)} °C`}.`,
         cifre: [{ v: L, u: "m", et: "di sonde in tutto", nota: `${fmt(n)} × ${fmt(v.h)} m` }, { v: punta > 0 ? punta * 1000 / L : puntaF * 1000 / L, u: "W/m", et: `${punta > 0 ? "presi dal" : "ceduti al"} terreno alla punta` }, { v: punta > 0 ? r.min : "—", dec: 1, u: "°C", et: "fluido più freddo in tutti gli anni" }, { v: puntaF > 0 ? r.max : "—", dec: 1, u: "°C", et: "fluido più caldo in tutti gli anni" }, { v: preso - ceduto, u: "kWh/anno", et: "presi dal terreno più di quelli resi", nota: `squilibrio ${fmt(sbil)} %` }, { v: t0, dec: 1, u: "°C", et: "terreno indisturbato" }],
         avvisi,
         grafici: [{ titolo: "Temperatura del fluido anno per anno", tipo: "linee", x: r.anni.map((_, i) => i + 1), zero: false, decx: 0, serie: [...(punta > 0 ? [{ nome: "più fredda dell'anno", y: r.anni.map((y) => y.min), colore: 2 }] : []), { nome: "parete del foro, media", y: r.anni.map((y) => y.parete), colore: 5 }, ...(puntaF > 0 ? [{ nome: "più calda dell'anno", y: r.anni.map((y) => y.max), colore: 1 }] : []), ...(rs && ceduto > 0 ? [{ nome: "più fredda senza ricarica estiva", y: rs.anni.map((y) => y.min), tratto: "6 4", colore: 4 }] : [])], assex: "anno", assey: "°C" },
@@ -170,7 +170,7 @@
           { titolo: "Controlli", testa: ["Controllo", "Valore"], righe: [...(serveSolo ? [["Sonde se d'estate non si ricaricasse il terreno", `${fmt(serveSolo)} (${fmt(serveSolo * v.h)} m)`]] : []), ...(tre ? [["Metri con la formula a tre impulsi, 10 anni, sonde lontane", `${fmt(Math.max(0, tre.metri))} m`]] : []), ["Diffusività del terreno", `${fmt(o.a * 86400, 3)} m²/giorno`]] }],
       };
     },
-    metodo: ["Calore preso dal terreno = calore reso · (1 − 1/COP); ceduto d'estate = fresco · (1 + 1/EER). Carichi medi di ogni mese e punte di 6 ore, dal clima del comune.",
+    metodo: ["Calore preso dal terreno = calore reso · (1 − 1/COP); ceduto d'estate = fresco · (1 + 1/EER). Carichi medi di ogni mese e punte di 6 ore, dal clima del comune; il riscaldamento conta solo nei mesi scelti, il raffrescamento tutto l'anno.",
       "Ogni sonda è una linea che scambia calore lungo la sua profondità, con la superficie a temperatura costante (sorgente lineare finita). Con una profondità infinita la formula diventa E1(r² / (4 · a · t)) / (4π · λ). Gli effetti dei mesi passati e delle sonde vicine si sommano.",
       "Temperatura media del fluido = parete del foro ∓ punta · (risposta a 6 ore + resistenza del foro) / metri. Il numero di sonde è il più piccolo che tiene il fluido nei limiti in tutti gli anni.",
       "Terreno indisturbato, se non lo scrivi: media annua dell'aria più 0,03 °C per metro, a metà profondità."],
@@ -193,6 +193,7 @@
       if (v.in_pulito <= v.out_pulito || v.in_oggi <= v.out_oggi) return { errore: "L'acqua deve entrare nell'evaporatore più calda di come esce." };
       if (v.in_pulito >= v.pozzo) return { errore: "L'ingresso alla macchina deve essere più freddo dell'acqua di pozzo." };
       if (v.in_oggi > v.in_pulito) return { errore: "Oggi l'ingresso è più caldo che con lo scambiatore pulito: non risulta sporco." };
+      if (v.blocco >= v.out_pulito) return { errore: "La temperatura di blocco deve essere più bassa dell'uscita con lo scambiatore pulito." };
       if (v.mandata <= v.out_pulito + 5) return { errore: "L'acqua calda prodotta deve essere molto più calda di quella del pozzo." };
       const m = B.pompa({ cop: v.cop, ts: v.out_pulito, tw: v.mandata, fonte: "acqua", saltoEvap: DS }), c1 = m.cop(v.out_pulito), c2 = Math.min(c1, m.cop(v.out_oggi)), giorno = v.kwh / v.giorni_anno, piu = giorno * (1 / c2 - 1 / c1), perso = piu * v.giorni / 2, ve = (v.in_pulito - v.in_oggi) / v.giorni, vo = (v.out_pulito - v.out_oggi) / v.giorni, kE = piu / v.giorni, blocco = vo > 0 ? (v.out_pulito - v.blocco) / vo : Infinity, avvisi = [];
       const d1 = v.pozzo - v.in_pulito, d2 = v.pozzo - v.in_oggi, soldi = v.prezzo !== null && v.lavaggio !== null, t = soldi ? intervalloLavaggio(v.lavaggio, kE * v.prezzo) : null, resta = fin(blocco) ? blocco - v.giorni : Infinity, utile = t === null ? null : Math.min(t, 0.8 * blocco), costo = (g) => v.lavaggio / g + kE * v.prezzo * g / 2;

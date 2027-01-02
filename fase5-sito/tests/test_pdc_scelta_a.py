@@ -166,3 +166,25 @@ def test_cop_di_sistema():
 def test_testi_pubblici_senza_riferimenti_interni():
     s = (SITO / "pdc_scelta_a.js").read_text(encoding="utf-8").lower()
     assert not any(x in s for x in ("forum", "edilclima", "discussion", "paolo", "toFixed".lower()))
+
+
+def test_stagione_di_riscaldamento():
+    """Calcoli 1, 7, 9, 48 e 49: stesso campo e stesse voci dei calcoli 2–5. Il calore del carico lineare cade nei mesi scelti; il fresco non cambia."""
+    codice = """
+const K=require('./pdc_node.js'),B=require('../sito/pdc_base.js'),f=(n)=>require('../sito/pdc_'+n+'.js').strumenti,S=[...f('scelta_a'),...f('scelta_b'),...f('geotermia')],x=K.casi.freddo();
+const campo=(n)=>K.PAG.campiDi(S.find(s=>s.n===n)).find(c=>c.k==='mesi'),calc=(n,o)=>{const s=S.find(z=>z.n===n);return s.calcola(K.PAG.valori(s,o),x)};
+const q=(m)=>B.carico(x.serie.t,x.ore,{picco:10,tProgetto:-5,tZero:16,mesi:B.STAGIONI[m]}),ore=(m)=>q(m).filter(y=>y>0).length;
+const v=['tutto','ott-apr','nov-mar'];
+console.log(JSON.stringify({campi:[1,2,3,4,5,7,9,48,49].map(n=>{const c=campo(n);return [c.et,c.voci,c.val]}),ore:v.map(ore),
+ brina:v.map(m=>calc(1,{mesi:m}).cifre[0].v),pdc:v.map(m=>{const c=calc(9,{mesi:m}).cifre;return c.find(y=>y.et==='con la pompa di calore accesa').v}),
+ contatore:v.map(m=>calc(7,{mesi:m,impegnata:3}).cifre[1].v),
+ falda:v.map(m=>calc(48,{mesi:m}).cifre[1].v),fresco:v.map(m=>calc(49,{mesi:m}).grafici[1].serie.map(s=>s.y))}))"""
+    r = subprocess.run(["node", "-e", codice], cwd=Path(__file__).resolve().parent, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr[-1500:]
+    d = json.loads(r.stdout)
+    assert all(c == d["campi"][1] for c in d["campi"]) and d["campi"][0][2] == "ott-apr"
+    assert d["pdc"] == d["ore"]                                       # la pompa lavora in tutte e sole le ore con carico
+    for k in ("ore", "brina", "contatore", "falda"):
+        assert d[k][0] >= d[k][1] >= d[k][2] and d[k][0] > d[k][2], k
+    (ca, fa), (cb, fb), _ = d["fresco"]
+    assert fa == fb and sum(fb) > 0 and sum(cb[4:9]) == 0 < sum(ca[4:9]) and cb[:4] == ca[:4]

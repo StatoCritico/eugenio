@@ -98,6 +98,9 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
   Le condizioni di progetto delle pagine sono statistiche della serie, non valori di norma; ?prova=1 usa dati sintetici.
   Pagine: aria-trasformazioni, aria-ore, aria-latenti, aria-progetto, aria-verifica, aria-recuperatori, aria-destratificazione,
   aria-condensa, aria-glaser (.html). Sono stime di massima: riporta avvisi, incertezze e forbici, non il solo valore centrale.
+- Pompe di calore (sperimentali): dieci pagine con 65 calcoli brevi nel browser: pdc-scelta, pdc-impianto, pdc-frigo, pdc-refrigeranti, pdc-vrf,
+  pdc-acqua-calda, pdc-geotermia, pdc-posizione, pdc-misure, pdc-pratiche (.html); ?strumento=<id> sceglie il calcolo (elenco in EUGENIO_PER_AGENTI.md).
+  Stime di massima con valori di esempio da sostituire; le regole di legge portano fonte, data e segno di verifica: riportali.
 - Download anni tipo (Clima e meteo, anni-tipo.html, dal 24/12/2026, sperimentale): anno climatico sintetico di 8.760 ore per
   comune. GET /api/anno-tipo/{istat} (riepilogo JSON) e GET /api/anno-tipo/{istat}/file?formato=csv|csv-en|giorno|mese|epw|tmy3|pvsyst;
   scelte nella query (inclinazione, azimut 0 = Sud, periodo, scenario, decennio, estremi_rad, estremi_t, serie, seme…). 60 calcoli

@@ -174,6 +174,7 @@
     calcola(v) {
       if (v.uso <= v.fredda) return { errore: "L'acqua usata deve essere più calda di quella di rete." };
       if (v.t_ciclo <= v.tiepida) return { errore: "Il ciclo deve essere più caldo dell'accumulo tiepido." };
+      if (v.calda < v.tiepida) return { errore: "L'accumulo sempre caldo non può essere più freddo di quello tiepido." };
       if (v.calda < v.uso || v.tiepida < v.uso || v.erogata < v.uso) return { errore: "Le temperature da confrontare non possono stare sotto quella dell'acqua usata." };
       const c = copA(v.cop), o = { litri: v.litri, fredda: v.fredda, locale: v.locale, usoLitri: v.uso_litri, tUso: v.uso, rete: v.rete, litriRete: v.litri_rete, tmax: v.tmax, cop: (t) => c(v.aria, t), recupero: v.recupero / 100 }, volte = 365 / v.giorni, tt = v.erogata + v.scarto;
       const s = [{ et: "Accumulo sempre caldo", t: v.calda, r: strategia(o, v.calda, null), sotto: v.calda >= 60 ? 0 : 8760 },
@@ -298,7 +299,7 @@
       "Cantina: temperatura a cui il calore che entra da casa, terreno ed esterno pareggia quello tolto. La cantina più fredda prende più calore dalla casa: d'inverno lo paga il riscaldamento.",
       "Due macchine in serie: la prima scalda l'acqua dell'impianto, lo scaldacqua la usa come sorgente. Resa totale = COP1 · COP2 / (COP1 + COP2 − 1). D'estate la sorgente è il ritorno dell'acqua fredda.",
       "Il COP cambia con l'aria presa secondo il ciclo di Carnot tarato sul dato di prova."],
-    limiti: ["Le medie di stagione nascondono i giorni più freddi, quando la cantina scende di più.", "Il ventilatore lavora di più con canali lunghi: il costruttore indica la lunghezza massima.", "Con un riscaldamento a gas il COP del riscaldamento va scritto come equivalente in costo, e i kWh elettrici sono equivalenti."],
+    limiti: ["Se l'aria buttata fuori è già quella della ventilazione obbligatoria, la sua perdita non va contata di nuovo: per quella scelta guarda solo il consumo dello scaldacqua.", "Le medie di stagione nascondono i giorni più freddi, quando la cantina scende di più.", "Il ventilatore lavora di più con canali lunghi: il costruttore indica la lunghezza massima.", "Con un riscaldamento a gas il COP del riscaldamento va scritto come equivalente in costo, e i kWh elettrici sono equivalenti."],
     fonti: [["Bilancio di energia e di massa", null]],
   };
 
