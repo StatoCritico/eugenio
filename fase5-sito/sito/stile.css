@@ -2531,3 +2531,8 @@ details.con-dati > summary::after { content: " · in uso"; color: var(--primario
 #risultati-energia tr.totale > * { font-weight: 600; }
 [data-energia] .riga-campi select { max-width: min(26rem, 100%); }
 #avviso-correttivo { margin-bottom: var(--s4); }
+/* Geometria e luce naturale: tabella dei piani con i campi (02/01/2027) */
+#tabella-piani input[type="number"] { appearance: textfield; -moz-appearance: textfield; max-width: 100%; }
+#tabella-piani input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
+#tabella-piani tr.totale > *, #scheda-pareti tr.totale > * { font-weight: 600; }
+@media (max-width: 600px) { #tabella-piani input[type="number"] { width: 3.1rem; padding: .2rem .25rem; font-size: var(--c-xs); } #tabella-piani :is(th, td) { padding: .3rem .2rem; } }

@@ -134,7 +134,7 @@ def test_vista_three_solo_in_modelli3d_e_tetti_stimati(browser, base, tmp_path):
 
 def test_coperture_assente_in_modelli3d_presente_in_edificio(browser, base):
     """La sezione «Coperture» (tegola, Inclinazione, Reset piani, Esporta e Importa tetti) non c'è più in Modelli 3D e resta
-    nelle pagine Edificio, che non caricano vista3d.js né three.js; passi rinumerati."""
+    nelle pagine Edificio, che non caricano three.js; passi rinumerati."""
     ctx, pg = pagina(browser)
     pg.goto(base + "modelli3d.html")
     attendi(pg, "window.EUGENIO_EDIFICIO3D && !!window.EUGENIO_EDIFICIO3D.stato.mappa", 30000)
@@ -148,8 +148,9 @@ def test_coperture_assente_in_modelli3d_presente_in_edificio(browser, base):
         attendi(pg, "window.EUGENIO_EDIFICIO3D && !!window.EUGENIO_EDIFICIO3D.stato.mappa && !!document.getElementById('tegola').dataset.pronto", 30000)
         assert pg.locator("#passo-coperture #tegola").count() == 1
         assert pg.locator("#strato-finestre").count() == 0
-        assert not pg.evaluate("!!window.EUGENIO_VISTA3D"), nome
-        assert not pg.evaluate("performance.getEntriesByType('resource').some((r) => /vista3d|three/.test(r.name))"), nome
+        # (02/01/2027) Geometria usa vista3d.js solo per contare le finestre che disegna: niente three.js e niente vista three
+        assert pg.evaluate("!!window.EUGENIO_VISTA3D") == (nome == "edificio-geometria.html"), nome
+        assert not pg.evaluate("performance.getEntriesByType('resource').some((r) => /three/.test(r.name))"), nome
     assert not pg.errori, pg.errori
     ctx.close()
 
@@ -164,6 +165,8 @@ def test_html_vista3d_e_three_solo_in_modelli3d():
             assert 'src="vista3d.js' in t and 'data-vista3d="three"' in t and 'id="passo-coperture"' not in t
         elif p.name in fotovoltaico:
             assert 'src="vista3d.js' in t and 'data-vista3d="three"' in t and 'data-tetti="stimati"' in t and 'id="tegola"' in t
+        elif p.name in ("edificio-geometria.html", "edificio-obblighi.html"):      # (02/01/2027) solo i metri quadri delle finestre disegnate
+            assert 'src="vista3d.js' in t and "data-vista3d" not in t and "lib/three/" not in t, p.name
         else:
             assert "vista3d.js" not in t and "lib/three/" not in t, p.name
     assert (SITO / "lib" / "three" / "LICENSE").read_text(encoding="utf-8").startswith("The MIT License")
