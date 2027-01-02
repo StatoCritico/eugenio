@@ -54,10 +54,27 @@
   }
 
   // ------------------------------------------------------------------------------------------------ esito e rimedi
+  // lo stesso fattore fRsi nella Verifica di Glaser, che lo controlla accanto agli strati della parete
+  function versoGlaser(v) {
+    const p = $("cond-a-glaser"), a = h("a", null, "Verifica di Glaser"), it = (x) => String(+x.toFixed(4)).replace(".", ",");
+    p.textContent = "";
+    if (v.motivo || v.motivoVapore) return;
+    const indirizzo = () => {
+      const qui = new URLSearchParams(location.search), q = new URLSearchParams();
+      for (const k of ["regione", "comune", "anni", "prova"]) if (qui.get(k)) q.set(k, qui.get(k));
+      const campi = { frsi_ponte: v.f, soglia_muffa: v.soglia, ti: v.ti, ti_estate: v.tiEstate, ...(umidita() === "produzione" ? { vapore: v.G, volume: v.V, ricambio: v.nBase } : { ur: v.ur, ur_estate: v.urEstate }) };
+      if (umidita() === "produzione") q.set("umidita", "produzione");
+      for (const [k, x] of Object.entries(campi)) q.set(k, it(x));
+      return `aria-glaser.html?${q}`;
+    };
+    a.href = indirizzo(); a.addEventListener("click", () => { a.href = indirizzo(); });
+    p.append("Se conosci gli strati della parete, apri la ", a, ": porta con sé questo punto e controlla anche la condensa dentro.");
+  }
   function esito(v) {
     const box = $("cond-esito");
     box.textContent = "";
     box.className = "cond-esito";
+    versoGlaser(v);
     if (v.motivo) { box.append(h("b", "cond-parola", "—"), h("p", null, v.motivo)); $("cond-rimedi").replaceChildren(h("p", "aiuto", v.motivo)); return null; }
     const r = C.rimedi({ ti: v.ti, ur: v.ur, te: v.te, f: v.f, rsi: v.rsi, soglia: v.soglia }), a = r.partenza, e = ESITI[a.esito];
     box.classList.add(`esito-${a.esito}`);

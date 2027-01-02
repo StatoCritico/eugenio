@@ -3,7 +3,10 @@
 
 La pressione di vapore è la spezzata convessa più alta sotto la saturazione (inviluppo convesso inferiore): dove tocca la
 saturazione c'è un piano di condensa, g = δ0·(pendenza interna − pendenza esterna). Un piano con acqua resta alla
-saturazione finché non si asciuga (il mese si divide in quel momento). Test: tests/test_pareti.py."""
+saturazione finché non si asciuga (il mese si divide in quel momento).
+
+Superficie interna (02/01/2027): Tsup = Te + fRsi·(Ti − Te), fRsi = R/(R + Rsi), umidità = pi/psat(Tsup), con le stesse
+condizioni mensili; la Rsi di questo conto è 0,25 di partenza, scelta di EuGEnio modificabile. Test: tests/test_pareti.py."""
 from __future__ import annotations
 
 import math
@@ -12,6 +15,7 @@ from . import condensa as K
 from . import psicro as P
 
 DELTA0, R_MAX, M_MIN, G_MIN = 2e-10, 0.25, 1e-9, 1e-14
+RSI_SUP, LAMBDA_ISO, SALTO_MAX = 0.25, 0.035, 15
 GIORNI = (31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
 
@@ -121,6 +125,61 @@ def condizioni(clima, o) -> list[dict]:
         ti, pi = K.interno(o, c["mese"], c["t"], c["pw"])
         out.append({"ti": ti, "pi": pi, "te": c["t"], "pe": c["pw"]})
     return out
+
+
+def f_rsi(par, rsi: float = RSI_SUP) -> float:
+    R = par["Rtot"] - par["rsi"]
+    return R / (R + rsi)
+
+
+def superficiale(mesi, f, interni=None, soglia=K.SOGLIA, sogliaCondensa=100, rsi=RSI_SUP, R=None, **altro) -> dict:
+    """verifica della superficie interna nei 12 mesi di condizioni(); con R anche l'isolante che manca (λ: altro["lambda"])"""
+    s, sc, o = soglia, sogliaCondensa, interni or {}
+    prod, estivi = o.get("modo") == "produzione", o.get("mesiEstate") or K.MESI_ESTATE
+
+    def ti_basta(c):
+        if not f > 0:
+            return None
+        t = c["ti"]
+        for _ in range(60):
+            pw = min(P.psat(t), c["pe"] + K.delta_p(o["G"], o["V"], o["n"], t)) if prod else c["pi"]
+            t = c["te"] + (P.t_rugiada_pw(pw / (s / 100)) - c["te"]) / f
+            if not t <= c["ti"] + 4 * SALTO_MAX:
+                return None
+        return t if t <= c["ti"] + SALTO_MAX else None
+
+    out = []
+    for k, c in enumerate(mesi):
+        ur = c["pi"] / P.psat(c["ti"]) * 100
+        a, b = K.superficie(c["ti"], ur, c["te"], f, s), K.superficie(c["ti"], ur, c["te"], f, sc)
+        esito = "condensa" if a["urSup"] >= sc else "muffa" if a["urSup"] > s else "tranquillo"
+        male, spazio = esito != "tranquillo", s / 100 * P.psat(a["tsup"]) - c["pe"]
+        out.append({"mese": k + 1, "te": c["te"], "ti": c["ti"], "pi": c["pi"], "urInt": ur, "tsup": a["tsup"], "urSup": a["urSup"],
+                    "fMuffa": a["fMuffa"], "fCondensa": b["fMuffa"], "urMax": min(100, a["urMax"]), "esito": esito, "estate": k + 1 in estivi,
+                    "tiBasta": ti_basta(c) if male else None,
+                    "nBasta": K.delta_p(o["G"], o["V"], 1, c["ti"]) / spazio if male and prod and spazio > 0 else None})
+    male = [m for m in out if m["esito"] != "tranquillo"]
+    freddi, caldi = [m for m in male if not m["estate"]], [m for m in male if m["estate"]]
+
+    def peggio(elenco, k):
+        return {"basta": None if any(m[k] is None for m in elenco) else max(m[k] for m in elenco)} if elenco else None
+
+    def minimo(elenco):
+        return min((m["urMax"] for m in elenco), default=None)
+    critico = max(out, key=lambda m: m["urSup"])
+    pretende = max((m for m in out if m["fMuffa"] is not None), key=lambda m: m["fMuffa"], default=None)
+    isolante = None
+    if male and R is not None:
+        serve = 1 if any(m["fMuffa"] is None for m in male) else max(m["fMuffa"] for m in male)
+        ok = serve < 1 and all(c["pi"] / P.psat(c["te"] + serve * (c["ti"] - c["te"])) * 100 <= s + 1e-6 for c in mesi)
+        manca = max(0, serve * rsi / (1 - serve) - R) if ok else None
+        isolante = {"R": manca, "cm": None if manca is None else manca * (altro.get("lambda") or LAMBDA_ISO) * 100}
+    return {"f": f, "soglia": s, "sogliaCondensa": sc, "mesi": out, "critico": critico["mese"],
+            "fMin": pretende and pretende["fMuffa"], "meseFMin": pretende and pretende["mese"],
+            **{k: [m["mese"] for m in out if m["esito"] == k] for k in ("muffa", "condensa")},
+            "esito": "condensa" if any(m["esito"] == "condensa" for m in out) else "muffa" if male else "tranquillo",
+            "rimedi": {"ur": None if prod else minimo(freddi), "urEstate": None if prod else minimo(caldi), "ti": peggio(freddi, "tiBasta"),
+                       "tiEstate": peggio(caldi, "tiBasta"), "n": peggio(male, "nBasta") if prod else None, "isolante": isolante}}
 
 
 def percento_massa(par, piano) -> list[dict]:

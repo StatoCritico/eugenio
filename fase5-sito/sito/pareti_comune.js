@@ -85,13 +85,13 @@
   // passo «tondo» dell'asse per circa `n` tacche
   function passo(max, n = 5) { const g = max / n, p = 10 ** Math.floor(Math.log10(g)); return [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= g - 1e-12); }
 
-  // colonne (impilate) e soglie per i 12 mesi. o: { colonne: [{ nome, colore, valori }], soglie: [{ v, nome, colore }], unita, dec, max, descrizione }
+  // colonne (impilate), linee facoltative e soglie per i 12 mesi. o: { colonne: [{ nome, colore, valori }], linee: [idem], soglie: [{ v, nome, colore }], unita, dec, max, descrizione }
   function graficoMesi(dest, misure, o) {
     const m = misure || {}, W = Math.max(280, m.larghezza || 560), H = m.riquadro ? m.altezza : 230, st = !!o.stampa;
     const sx = 52, dx = 8, su = 26, gi = 26, C = (n) => colore(n, st), testo = { "font-size": 12, "font-family": "Helvetica, Arial, sans-serif" };
     const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.descrizione, ...(st ? { width: W, height: H, xmlns: NS } : {}) }, dest);
     const somme = MESI.map((_, i) => o.colonne.reduce((a, c) => a + (Number.isFinite(c.valori[i]) ? c.valori[i] : 0), 0));
-    const max = Math.max(o.max || 0, ...somme, ...(o.soglie || []).filter((s) => s.sempre).map((s) => s.v * 1.05), 1e-9), pa = passo(max), alto = Math.ceil(max / pa - 1e-9) * pa;
+    const linee = o.linee || [], max = Math.max(o.max || 0, ...somme, ...linee.flatMap((l) => l.valori.filter(Number.isFinite)), ...(o.soglie || []).filter((s) => s.sempre).map((s) => s.v * 1.05), 1e-9), pa = passo(max), alto = Math.ceil(max / pa - 1e-9) * pa;
     const Y = (v) => su + (H - su - gi) * (1 - v / alto), pas = (W - sx - dx) / 12;
     for (let v = 0; v <= alto + pa / 1e6; v += pa) {
       el("line", { x1: sx, x2: W - dx, y1: Y(v), y2: Y(v), stroke: C("--linea"), "stroke-width": 1 }, svg);
@@ -108,13 +108,19 @@
         righe.push([c.coloreMese ? C(c.coloreMese(i)) : C(c.colore), `${c.nome}: ${fmt(v, o.dec || 0)} ${o.unita}`]);
         base += v;
       }
+      for (const l of linee) righe.push([C(l.colore), `${l.nome}: ${fmt(l.valori[i], o.dec || 0)} ${o.unita}`]);
       if (W > 420 || i % 2 === 0) el("text", { x, y: H - 8, "text-anchor": "middle", fill: C("--tenue"), ...testo }, svg, nome);
       return { x, titolo: MESI_INTERI[i], righe, elementi };
     });
+    for (const l of linee) {
+      const q = l.valori.map((v, i) => [sx + pas * (i + 0.5), Y(v)]);
+      el("path", { d: q.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(""), fill: "none", stroke: C(l.colore), "stroke-width": 2.5, "stroke-linejoin": "round" }, svg);
+      q.forEach(([x, y]) => el("circle", { cx: x, cy: y, r: 4, fill: C(l.colore), stroke: C("--foglio"), "stroke-width": 1.5 }, svg));
+    }
     for (const s of o.soglie || []) if (s.v <= alto) el("line", { x1: sx, x2: W - dx, y1: Y(s.v), y2: Y(s.v), stroke: C(s.colore), "stroke-width": 2, "stroke-dasharray": "7 4" }, svg);
     if (!st) {
       if (window.EUGENIO_GRAFICI) window.EUGENIO_GRAFICI.osserva(svg, punti, { area: [sx, su, W - dx, H - gi], guida: false });
-      legenda(dest, [...(o.legenda || o.colonne.map((c) => [C(c.colore), c.nome])), ...(o.soglie || []).filter((s) => s.v <= alto).map((s) => [C(s.colore), s.nome, "tratto"])]);
+      legenda(dest, [...(o.legenda || o.colonne.map((c) => [C(c.colore), c.nome])), ...linee.map((l) => [C(l.colore), l.nome, "linea"]), ...(o.soglie || []).filter((s) => s.v <= alto).map((s) => [C(s.colore), s.nome, "tratto"])]);
     }
     return svg;
   }

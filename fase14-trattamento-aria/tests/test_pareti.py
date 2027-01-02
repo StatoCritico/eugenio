@@ -131,6 +131,66 @@ def test_glaser_anno_bilancio():
     assert b["esito"] == "residua" and b["evaporata"] == 0 and b["residuo"] == pytest.approx(b["condensata"])
 
 
+# ------------------------------------------------------------------------------------------------ superficie interna
+FISSI = {"inverno": {"t": 20, "ur": 65}, "estate": {"t": 26, "ur": 50}, "mesiEstate": [6, 7, 8, 9]}
+
+
+def _condizioni(te, interni=FISSI, ur_fuori=80):
+    return G.condizioni([{"mese": k + 1, "t": t, "pw": ur_fuori / 100 * P.psat(t)} for k, t in enumerate(te)], interni)
+
+
+TE = [0, 2, 7, 11, 16, 20, 23, 22, 18, 13, 7, 2]
+
+
+def test_superficiale_a_mano():
+    # parete con R = 0,7 dalla superficie interna all'esterno e Rsi 0,25: fRsi = 0,7/0,95 = 0,7368; a 0 °C fuori Tsup = 14,74 °C
+    # psat(20) = 2.339 Pa, al 65 % 1.520 Pa; psat(14,74) = 1.677 Pa: 90,7 % → muffa. L'80 % sta a 16,7 °C → fRsi 0,833
+    p = G.parete([{"d": 0.066, "lambda": 0.1, "sd": 1}])                       # 0,66 + 0,04 = 0,70
+    f = G.f_rsi(p)
+    assert f == pytest.approx(0.7368, abs=1e-4)
+    c = _condizioni(TE)
+    r = G.superficiale(c, f, FISSI, R=p["Rtot"] - p["rsi"])
+    g = r["mesi"][0]
+    assert g["tsup"] == pytest.approx(14.74, abs=0.01) and g["pi"] == pytest.approx(1520, abs=2) and g["urSup"] == pytest.approx(90.7, abs=0.3)
+    assert g["fMuffa"] == pytest.approx(0.833, abs=0.003) and r["critico"] == 1 and r["meseFMin"] == 1 and r["esito"] == "muffa" and r["condensa"] == []
+    # isolante: R = 0,833·0,25/0,167 = 1,25 m²K/W, ne mancano 0,55 → 1,9 cm con λ 0,035
+    i = r["rimedi"]["isolante"]
+    assert i["R"] == pytest.approx(0.55, abs=0.03) and i["cm"] == pytest.approx(i["R"] * 3.5)
+    f2 = (0.7 + i["R"]) / (0.95 + i["R"])
+    assert max(m["urSup"] for m in G.superficiale(c, f2, FISSI)["mesi"]) == pytest.approx(80, abs=1e-6)
+    # umidità e temperatura che bastano da sole
+    asciutto = {**FISSI, "inverno": {"t": 20, "ur": r["rimedi"]["ur"]}}
+    assert max(m["urSup"] for m in G.superficiale(_condizioni(TE, asciutto), f, asciutto)["mesi"]) == pytest.approx(80, abs=1e-6)
+    t = r["rimedi"]["ti"]["basta"]
+    assert t > 20 and g["pi"] / P.psat(0 + f * t) * 100 == pytest.approx(80, abs=1e-6)
+    assert r["rimedi"]["urEstate"] is None and r["rimedi"]["n"] is None
+
+
+def test_superficiale_soglie_e_ponte():
+    c = _condizioni(TE)
+    assert G.superficiale(c, 0.9, FISSI)["esito"] == "tranquillo" and G.superficiale(c, 0.9, FISSI)["rimedi"] == dict.fromkeys(("ur", "urEstate", "ti", "tiEstate", "n", "isolante"))
+    assert G.superficiale(c, 0.9, FISSI, soglia=60)["esito"] == "muffa"
+    b = G.superficiale(c, 0.5, FISSI)                                           # angolo: 10 °C sotto la rugiada di 13,2 °C
+    assert b["esito"] == "condensa" and 1 in b["condensa"] and b["rimedi"]["isolante"] is None
+    assert G.superficiale(c, 0.5, FISSI, sogliaCondensa=130)["condensa"] == []
+    # aria della stanza già oltre la soglia: nessuna parete basta
+    umido = {**FISSI, "inverno": {"t": 20, "ur": 85}}
+    u = G.superficiale(_condizioni(TE, umido), 0.7, umido, R=0.6)
+    assert u["rimedi"]["isolante"] == {"R": None, "cm": None} and u["fMin"] > 1
+
+
+def test_superficiale_ricambio():
+    o = {**FISSI, "modo": "produzione", "G": 10, "V": 250, "n": 0.25}
+    r = G.superficiale(_condizioni(TE, o), 0.7, o, R=0.6)
+    assert r["esito"] != "tranquillo"
+    n = r["rimedi"]["n"]["basta"]
+    o2 = {**o, "n": n}
+    assert n > 0.25 and max(m["urSup"] for m in G.superficiale(_condizioni(TE, o2), 0.7, o2)["mesi"]) == pytest.approx(80, abs=1e-6)
+    t = r["rimedi"]["ti"]["basta"]
+    o3 = {**o, "inverno": {"t": t, "ur": 50}, "estate": {"t": max(t, 26), "ur": 50}}
+    assert max(m["urSup"] for m in G.superficiale(_condizioni(TE, o3), 0.7, o3)["mesi"] if not m["estate"]) == pytest.approx(80, abs=1e-5)
+
+
 # ------------------------------------------------------------------------------------------------ esempio pubblicato
 def test_esercitazione_chieti_pescara():
     """cls 10 cm – isolante 3 cm – cls 15 cm; 18 °C 70 %, −5 °C 80 %; hi 8, he 23"""
@@ -164,6 +224,7 @@ CASI = {"istat": "037006", "anni": 3, "fine": "2026-11-01T12:00:00Z", "freddo": 
         "superfici": [{"ti": 20, "ur": u, "te": te, "f": f} for u, te, f in ((50, 0, 0.7), (65, -3, 0.55), (85, 8, 0.9), (55, 5, 0.05))],
         "interni": [BASE, {**BASE, "modo": "produzione", "G": 9, "V": 220, "n": 0.35}, {**BASE, "inverno": {"t": 19, "ur": 68}, "soglia": 75, "inerzia": 1}],
         "ricambi": [{"G": 6, "V": 250, "ti": 20, "urMax": 55, "xe": x, "nBase": 0.2, "nMax": 0.5} for x in (0.003, 0.0065, 0.0075, 0.012)],
+        "verifiche": [{"k": "muratura", "ponte": 0.45}, {"k": "cappotto", "ponte": 0.7, "soglia": 70, "sogliaCondensa": 95, "rsi": 0.5, "lambda": 0.04}, {"k": "tetto", "ponte": 0.05}],
         "vapore": {"persone": 4, "ore": 13, "kgOra": 0.05, "pasti": 2, "kgPasto": 0.6, "docce": 4, "kgDoccia": 0.3, "bucati": 4, "kgBucato": 2},
         "doppia": [{"d": 0.06, "lambda": 0.04, "sd": 0.1}, {"d": 0.01, "lambda": 0.2, "sd": 1.0}, {"d": 0.06, "lambda": 0.04, "sd": 0.1}, {"d": 0.01, "lambda": 1.0, "sd": 5.0}]}
 
@@ -218,4 +279,20 @@ def test_parita(js):
             esiti.add(a["esito"])
             i += 1
     assert {"nessuna", "asciuga"} <= esiti
+    i, esiti = 0, set()
+    for n, o in enumerate(CASI["interni"]):
+        for q in CASI["verifiche"]:
+            z = {k: v for k, v in q.items() if k not in ("k", "ponte")}
+            p = G.parete(js["esempi"][q["k"]])
+            c = G.condizioni(clima, o)
+            a = G.superficiale(c, G.f_rsi(p, z.get("rsi", 0.25)), o, R=p["Rtot"] - p["rsi"], **z)
+            b = G.superficiale(c, q["ponte"], o, **z)
+            uguali(a, js["superficiale"][i], f"superficiale.{n}.{q['k']}", 1e-7)
+            uguali(b, js["superficiale"][i + 1], f"ponte.{n}.{q['k']}", 1e-7)
+            # stessi mesi della pagina Condensa e muffa con lo stesso fRsi e la stessa soglia
+            s = C.rischio({**comune, **o, "f": a["f"], "soglia": a["soglia"]})["mesi"]
+            assert [m["sup"]["urSup"] for m in s] == pytest.approx([m["urSup"] for m in a["mesi"]], rel=1e-9)
+            esiti |= {a["esito"], b["esito"]}
+            i += 2
+    assert esiti == {"tranquillo", "muffa", "condensa"}
     uguali(G.anno(G.parete(CASI["doppia"]), G.condizioni(clima, CASI["interni"][1])), js["doppia"], "doppia", 1e-7)

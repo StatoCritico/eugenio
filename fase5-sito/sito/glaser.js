@@ -8,11 +8,18 @@
 //   di condensa: g = δ0·(pendenza dal lato interno − pendenza verso l'esterno). Dove c'è già acqua la pressione è quella di
 //   saturazione finché l'acqua non è finita (il mese si divide nel momento in cui un piano si asciuga).
 // d in m, λ W/(m·K), Sd m, pressioni Pa, quantità in g/m².
+//
+// Superficie interna (02/01/2027), con le stesse condizioni mensili: equilibrio termico Tsup = Te + fRsi·(Ti − Te), con
+//   fRsi = R/(R + Rsi) e R dalla superficie interna all'aria esterna; umidità sulla superficie = pi/psat(Tsup). La Rsi di
+//   questo conto è più grande di quella del flusso (superficie più fredda): 0,25 di partenza, scelta di EuGEnio modificabile.
 (function (radice) {
   const P = radice.EUGENIO_PSICRO || (typeof require === "function" ? require("./psicro.js") : null);
   const K = radice.EUGENIO_CONDENSA || (typeof require === "function" ? require("./condensa.js") : null);
   const DELTA0 = 2e-10, R_MAX = 0.25, M_MIN = 1e-9, G_MIN = 1e-14;     // kg/(m·s·Pa); m²K/W; kg/m²; kg/(m²·s)
   const GIORNI = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const RSI_SUP = 0.25, LAMBDA_ISO = 0.035, SALTO_MAX = 15;             // m²K/W; W/(m·K); K di riscaldamento in più che ha senso proporre
+  // resistenza superficiale interna del flusso: valori usuali, modificabili (il calore che sale passa meglio di quello che scende)
+  const TIPI = { parete: { nome: "Parete", rsi: 0.13 }, tetto: { nome: "Tetto o soffitto", rsi: 0.10 }, pavimento: { nome: "Pavimento sull'esterno", rsi: 0.17 } };
   const fin = Number.isFinite;
 
   // strati: [{ d, lambda, mu, sd?, rho?, nome? }] → nodi con Sd, R e posizione (m) dall'interno
@@ -116,6 +123,51 @@
     return clima.map((c) => { const d = K.interno(o, c.mese, c.t, c.pw); return { ti: d.ti, pi: d.pw, te: c.t, pe: c.pw }; });
   }
 
+  // fattore di temperatura della parete piana con la resistenza superficiale scelta per la verifica
+  const fRsi = (par, rsi = RSI_SUP) => { const R = par.Rtot - par.rsi; return R / (R + rsi); };
+
+  // verifica della superficie interna nei 12 mesi. mesi: quelli di condizioni(); o: { f, soglia, sogliaCondensa, interni,
+  // rsi, R, lambda }. Con R (resistenza dalla superficie interna all'esterno) dice anche quanto isolante manca; senza (ponte
+  // termico) solo umidità, ricambio e temperatura. Ogni rimedio è quello che basterebbe da solo; basta: null = non basta.
+  function superficiale(mesi, o) {
+    const s = fin(o.soglia) ? o.soglia : K.SOGLIA, sc = fin(o.sogliaCondensa) ? o.sogliaCondensa : 100, I = o.interni || {}, f = o.f;
+    const prod = I.modo === "produzione", estivi = I.mesiEstate || K.MESI_ESTATE;
+    const ok = (ff) => mesi.every((c) => c.pi / P.psat(c.te + ff * (c.ti - c.te)) * 100 <= s + 1e-6);
+    // temperatura interna che porta la superficie alla soglia, a parità di vapore (o di vapore prodotto e ricambio)
+    function tiBasta(c) {
+      if (!(f > 0)) return null;
+      let t = c.ti;
+      for (let i = 0; i < 60; i++) {
+        const pw = prod ? Math.min(P.psat(t), c.pe + K.deltaP(I.G, I.V, I.n, t)) : c.pi;
+        t = c.te + (P.tRugiadaPw(pw / (s / 100)) - c.te) / f;
+        if (!(t <= c.ti + 4 * SALTO_MAX)) return null;
+      }
+      return t <= c.ti + SALTO_MAX ? t : null;
+    }
+    const out = mesi.map((c, k) => {
+      const ur = c.pi / P.psat(c.ti) * 100, a = K.superficie({ ti: c.ti, ur, te: c.te, f, soglia: s }), b = K.superficie({ ti: c.ti, ur, te: c.te, f, soglia: sc });
+      const esito = a.urSup >= sc ? "condensa" : a.urSup > s ? "muffa" : "tranquillo", male = esito !== "tranquillo";
+      const spazio = s / 100 * P.psat(a.tsup) - c.pe;                       // vapore in più che la superficie sopporta rispetto a fuori
+      return { mese: k + 1, te: c.te, ti: c.ti, pi: c.pi, urInt: ur, tsup: a.tsup, urSup: a.urSup, fMuffa: a.fMuffa, fCondensa: b.fMuffa,
+        urMax: Math.min(100, a.urMax), esito, estate: estivi.includes(k + 1), tiBasta: male ? tiBasta(c) : null,
+        nBasta: male && prod && spazio > 0 ? K.deltaP(I.G, I.V, 1, c.ti) / spazio : null };
+    });
+    const male = out.filter((m) => m.esito !== "tranquillo"), freddi = male.filter((m) => !m.estate), caldi = male.filter((m) => m.estate);
+    const peggio = (l, k) => (l.length ? { basta: l.some((m) => m[k] === null) ? null : Math.max(...l.map((m) => m[k])) } : null);
+    const minimo = (l) => (l.length ? Math.min(...l.map((m) => m.urMax)) : null);
+    let critico = out[0], pretende = null, isolante = null;
+    for (const m of out) { if (m.urSup > critico.urSup) critico = m; if (m.fMuffa !== null && (!pretende || m.fMuffa > pretende.fMuffa)) pretende = m; }
+    if (male.length && fin(o.R)) {
+      const serve = male.some((m) => m.fMuffa === null) ? 1 : Math.max(...male.map((m) => m.fMuffa)), rsi = fin(o.rsi) ? o.rsi : RSI_SUP;
+      const R = serve < 1 && ok(serve) ? Math.max(0, serve * rsi / (1 - serve) - o.R) : null;
+      isolante = { R, cm: R === null ? null : R * (o.lambda || LAMBDA_ISO) * 100 };
+    }
+    return { f, soglia: s, sogliaCondensa: sc, mesi: out, critico: critico.mese, fMin: pretende ? pretende.fMuffa : null, meseFMin: pretende ? pretende.mese : null,
+      muffa: out.filter((m) => m.esito === "muffa").map((m) => m.mese), condensa: out.filter((m) => m.esito === "condensa").map((m) => m.mese),
+      esito: out.some((m) => m.esito === "condensa") ? "condensa" : male.length ? "muffa" : "tranquillo",
+      rimedi: { ur: prod ? null : minimo(freddi), urEstate: prod ? null : minimo(caldi), ti: peggio(freddi, "tiBasta"), tiEstate: peggio(caldi, "tiBasta"), n: prod ? peggio(male, "nBasta") : null, isolante } };
+  }
+
   // aumento di umidità in % della massa dello strato che ospita (o tocca) un piano, se la densità è nota
   function percentoMassa(par, piano) {
     const vicini = piano.interfaccia && piano.strato + 1 < par.strati.length ? [piano.strato, piano.strato + 1] : [piano.strato];
@@ -140,11 +192,13 @@
     cappotto: { nome: "Muratura con cappotto", strati: [[0], [3], [8], [2]] },
     interno: { nome: "Isolamento interno senza freno al vapore", strati: [[14], [10], [3], [1]] },
     interno_freno: { nome: "Isolamento interno con freno al vapore", strati: [[14], [18], [10], [3], [1]] },
+    tetto: { nome: "Tetto in legno isolato", tipo: "tetto", strati: [[15], [18], [11, 16], [16]] },
+    pavimento: { nome: "Pavimento su portico, isolato sotto", tipo: "pavimento", strati: [[20], [6], [8, 10], [2]] },
   };
   const daMateriale = (i, cm) => { const m = MATERIALI[i]; return { nome: m.nome, d: (cm || m.cm) / 100, lambda: m.lambda, mu: m.mu, sd: m.sd, rho: m.rho }; };
   const esempio = (k) => ESEMPI[k].strati.map(([i, cm]) => daMateriale(i, cm));
 
-  const API = { DELTA0, GIORNI, MATERIALI, ESEMPI, parete, pressioni, temperature, mese, anno, condizioni, percentoMassa, daMateriale, esempio };
+  const API = { DELTA0, GIORNI, RSI_SUP, LAMBDA_ISO, SALTO_MAX, TIPI, fRsi, superficiale, MATERIALI, ESEMPI, parete, pressioni, temperature, mese, anno, condizioni, percentoMassa, daMateriale, esempio };
   radice.EUGENIO_GLASER = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof self !== "undefined" ? self : globalThis);

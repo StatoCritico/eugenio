@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EuGEnio – Verifica di Glaser</title>
-<meta name="description" content="Condensa dentro la parete mese per mese, con il metodo di Glaser e il clima del comune.">
+<meta name="description" content="Condensa dentro la parete e muffa sulla superficie interna, mese per mese, con il metodo di Glaser e il clima del comune.">
 <!-- testa -->
 <script>/* tema e vestito prima del CSS, per non vedere lampi di colori sbagliati; aspetto.js fa il resto */
 try{var d=document.documentElement,t=localStorage.getItem("tema"),v=localStorage.getItem("vestito");
@@ -55,17 +55,24 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 .gla-numeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr)); gap: .4rem .6rem; margin-top: .4rem; }
 .gla-numeri label { margin: 0; font-size: var(--c-xs); font-weight: 600; }
 .gla-numeri input { width: 100%; min-width: 0; }
-.gla-esito { margin: 0; padding: .8rem 1rem; border: 1px solid var(--linea); border-left: 6px solid var(--tenue); border-radius: var(--r); }
-.gla-esito.esito-nessuna, .gla-esito.esito-asciuga { border-left-color: var(--successo); }
-.gla-esito.esito-soglia { border-left-color: var(--attenzione); }
-.gla-esito.esito-residua { border-left-color: var(--errore); }
-.gla-esito b { font: 700 var(--c-2xl)/1.15 var(--titoli); display: block; }
-.gla-esito p { margin: .2rem 0 0; }
+.gla-esiti { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: .7rem; }
+.gla-esiti > :nth-child(3) { grid-column: 1 / -1; }
+.gla-esiti small { color: var(--tenue); font-size: var(--c-s); }
+.gla-esito, .gla-sup { margin: 0; padding: .8rem 1rem; border: 1px solid var(--linea); border-left: 6px solid var(--tenue); border-radius: var(--r); }
+.gla-esito.esito-nessuna, .gla-esito.esito-asciuga, .gla-sup.esito-tranquillo { border-left-color: var(--successo); }
+.gla-esito.esito-soglia, .gla-sup.esito-muffa { border-left-color: var(--attenzione); }
+.gla-esito.esito-residua, .gla-sup.esito-condensa { border-left-color: var(--errore); }
+.gla-esito b, .gla-sup > b { font: 700 var(--c-2xl)/1.15 var(--titoli); display: block; }
+.gla-esito p, .gla-sup p { margin: .2rem 0 0; }
 .gla-comandi { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem 1rem; margin: .6rem 0 .3rem; }
 .gla-comandi label { margin: 0; }
 .gla-comandi select { width: auto; }
 .pareti-tabella td.gla-testo { text-align: left; }
+#gla-superficie thead th:nth-child(5), #gla-ponte thead th:nth-child(5) { text-align: left; }
 tr.gla-scelto > * { background: var(--tinta) !important; }
+.gla-porta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin-top: .6rem; }
+.gla-porta .bottone { margin: 0; white-space: normal; text-align: left; }
+.gla-porta .aiuto { margin: 0; flex: 1 1 14rem; }
 .cond-consigli { padding-left: 1.2rem; }
 .cond-consigli li { margin: .4rem 0; }
 </style>
@@ -245,7 +252,7 @@ tr.gla-scelto > * { background: var(--tinta) !important; }
   <section class="mappa-area" aria-label="Mappa dei comuni e diagramma dell'aria">
     <p class="gruppo-servizio">Trattamento aria</p>
     <h1>Verifica di Glaser</h1>
-    <p class="sotto">Descrivi la parete strato per strato: la pagina calcola, mese per mese e con il clima vero del comune, se dentro si forma condensa, quanta acqua si accumula e se si asciuga entro l'anno. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
+    <p class="sotto">Descrivi la parete strato per strato: la pagina calcola, mese per mese e con il clima vero del comune, se dentro si forma condensa e se si asciuga entro l'anno, e se sulla superficie interna c'è rischio di muffa. Tocca un comune per sceglierlo, toccalo di nuovo per toglierlo.</p>
     <div class="mappa aria-mappa" id="mappa"><div class="etichetta-mappa" id="etichetta"></div></div>
     <div id="diagramma-aria"></div>
     <footer class="piede piede-colonna" id="piede" role="contentinfo">
@@ -269,14 +276,21 @@ tr.gla-scelto > * { background: var(--tinta) !important; }
     <div class="passo gla-passo" id="passo-strati">
       <h2><span class="n">2</span>Strati della parete</h2>
       <p class="aiuto">Parti da un esempio e cambia quello che serve. Gli strati vanno dall'interno (in alto) all'esterno (in basso); le frecce li spostano. I valori dei materiali sono tipici e solo orientativi: sostituiscili con quelli della scheda del prodotto.</p>
-      <div class="gla-esempi" id="gla-esempi" role="group" aria-label="Pareti d'esempio"></div>
+      <div class="gla-esempi" id="gla-esempi" role="group" aria-label="Esempi di pareti, tetto e pavimento"></div>
+      <div class="pareti-campi">
+        <label for="gla-tipo"><span>Che cos'è</span><select id="gla-tipo" data-collegamento="tipo"><option value="parete">Parete</option><option value="tetto">Tetto o soffitto</option><option value="pavimento">Pavimento sull'esterno (portico)</option></select></label>
+        <label for="gla-nome"><span>Nome <small>facoltativo</small></span><input type="text" id="gla-nome" maxlength="60" autocomplete="off" data-collegamento="nome"></label>
+      </div>
       <p class="gla-lato">Interno</p>
       <ol class="gla-strati" id="gla-strati"></ol>
       <p class="gla-lato">Esterno</p>
       <button type="button" class="bottone secondario piccolo" id="gla-aggiungi">Aggiungi uno strato all'esterno</button>
       <p class="aiuto" id="gla-riepilogo" aria-live="polite"></p>
+      <div class="gla-porta"><button type="button" class="bottone secondario" id="gla-porta">Porta questa parete nel calcolo dell'edificio</button>
+        <p class="aiuto">Apre <a href="edificio-fabbisogno.html">Fabbisogno di energia</a> con questa trasmittanza già scritta. Gli strati restano nel tuo browser.</p></div>
       <details class="pareti-tecnico"><summary>Che cosa sono μ e Sd, e le resistenze superficiali</summary>
         <p class="aiuto">μ dice quante volte un materiale frena il vapore più dell'aria ferma; Sd = μ × spessore è lo spessore d'aria equivalente, in metri. Se scrivi Sd (per esempio di una membrana), vale quello e μ non si usa. La densità serve solo a dire quanto si bagna lo strato in percentuale della sua massa.</p>
+        <p class="aiuto">La resistenza superficiale interna cambia con il verso del calore: 0,13 per le pareti, 0,10 per tetti e soffitti, 0,17 per i pavimenti. Sono valori usuali: EuGEnio li mette da sé quando scegli «Che cos'è», poi puoi cambiarli.</p>
         <div class="pareti-campi">
           <label for="gla-rsi"><span>Resistenza superficiale interna, m²K/W</span><input type="text" inputmode="decimal" id="gla-rsi" value="0,13" data-min="0" data-max="1" data-collegamento="rsi"></label>
           <label for="gla-rse"><span>Resistenza superficiale esterna, m²K/W <small>0,13 dietro una facciata ventilata</small></span><input type="text" inputmode="decimal" id="gla-rse" value="0,04" data-min="0" data-max="1" data-collegamento="rse"></label>
@@ -303,16 +317,40 @@ tr.gla-scelto > * { background: var(--tinta) !important; }
       <p class="aiuto">Per stimare il vapore prodotto in casa usa la pagina <a href="aria-condensa.html">Condensa e muffa</a>. La soglia di 500 g/m² è solo un valore d'uso comune per murature: legno, pannelli e isolanti fibrosi ne sopportano molto meno, chiedi il limite al produttore.</p>
     </div>
 
+    <div class="passo gla-passo" id="passo-superficie">
+      <h2><span class="n">4</span>Superficie interna: muffa e condensa</h2>
+      <p class="aiuto">La muffa cresce sulle superfici fredde, anche senza gocce. I valori di partenza vanno bene per un primo controllo: aggiungi il punto debole, se lo conosci.</p>
+      <div class="pareti-campi">
+        <label for="gla-frsi-ponte"><span>fRsi di un angolo o ponte termico <small>facoltativo, tra 0 e 1</small></span><input type="text" inputmode="decimal" id="gla-frsi-ponte" value="" data-min="0" data-max="1" data-vuoto data-collegamento="frsi_ponte"></label>
+        <label for="gla-lambda-iso"><span>λ dell'isolante da aggiungere, W/(m·K)</span><input type="text" inputmode="decimal" id="gla-lambda-iso" value="0,035" data-min="0.005" data-max="1" data-collegamento="lambda_iso"></label>
+      </div>
+      <p class="aiuto">Il fattore fRsi va da 0 (superficie fredda come fuori) a 1 (calda come la stanza). Quello della parete si calcola dagli strati; quello di un ponte termico lo dà il catalogo o il calcolo del nodo, oppure lo ricavi da una misura nella pagina <a href="aria-condensa.html?parete_da=misura">Condensa e muffa</a>.</p>
+      <details class="pareti-tecnico"><summary>Soglie e resistenza superficiale di questa verifica</summary>
+        <div class="pareti-campi">
+          <label for="gla-rsi-sup"><span>Resistenza superficiale interna per la muffa, m²K/W <small>più alta = più prudente</small></span><input type="text" inputmode="decimal" id="gla-rsi-sup" value="0,25" data-min="0.01" data-max="2" data-collegamento="rsi_sup"></label>
+          <label for="gla-soglia-muffa"><span>Soglia della muffa, UR sulla superficie %</span><input type="text" inputmode="decimal" id="gla-soglia-muffa" value="80" data-min="40" data-max="100" data-collegamento="soglia_muffa"></label>
+          <label for="gla-soglia-condensa"><span>Soglia della condensa, UR sulla superficie %</span><input type="text" inputmode="decimal" id="gla-soglia-condensa" value="100" data-min="50" data-max="100" data-collegamento="soglia_condensa"></label>
+        </div>
+        <p class="aiuto">0,25 m²K/W è una scelta di EuGEnio: rappresenta un punto poco toccato dall'aria della stanza, più freddo del centro della parete. Dietro un armadio prova 0,50. Non cambia la trasmittanza U né il conto dentro la parete, che usano la resistenza del passo 2.</p>
+      </details>
+    </div>
+
     <div class="passo" id="passo-risultati" hidden>
-      <h2><span class="n">4</span>Risultati</h2>
+      <h2><span class="n">5</span>Risultati</h2>
       <div id="aria-risultati" aria-live="polite"></div>
       <div id="gla-report"></div>
       <p class="messaggio" id="gla-messaggio" role="status"></p>
     </div>
 
     <div class="passo" id="passo-metodo">
-      <h2><span class="n">5</span>Metodo e limiti</h2>
+      <h2><span class="n">6</span>Guida, metodo e limiti</h2>
+      <p><b>Come leggere i risultati.</b> Le verifiche sono due e una non sostituisce l'altra.</p>
       <ul class="cond-consigli">
+        <li><b>Dentro la parete.</b> Il vapore attraversa gli strati e può condensare dove trova freddo. Conta quanta acqua si ferma e se d'estate se ne va.</li>
+        <li><b>Sulla superficie interna.</b> L'aria della stanza si raffredda quando tocca la parete e la sua umidità relativa sale. Oltre l'80 % per giorni può crescere la muffa; al 100 % si forma acqua. Il «fRsi che serve» è il fattore minimo per restare sotto la soglia in quel mese: la verifica è superata se quello della parete è almeno uguale in tutti i mesi.</li>
+        <li><b>Il mese critico</b> è quello con l'umidità più alta sulla superficie. Non è sempre il più freddo: conta anche il vapore in stanza.</li>
+        <li><b>I rimedi</b> (isolante, umidità, ricambio, temperatura) sono alternativi: ciascuno basterebbe da solo. Dopo avere aggiunto isolante guarda di nuovo la condensa dentro la parete.</li>
+        <li><b>Dove andare dopo.</b> <a href="aria-condensa.html">Condensa e muffa</a> conta le ore a rischio, il ricambio d'aria e il deumidificatore. <a href="edificio-fabbisogno.html">Fabbisogno di energia</a> usa la trasmittanza di questa parete per i consumi dell'edificio.</li>
         <li><b>Non è una verifica di legge.</b> È un controllo di massima con il clima vero del comune: per la relazione tecnica servono il metodo e i dati climatici chiesti dalle norme e la firma di un tecnico.</li>
         <li><b>Che cosa manca.</b> Il conto è in regime stazionario, mese per mese: niente acqua che si sposta da sola nei materiali porosi, pioggia battente, sole sulla facciata, vapore assorbito e restituito dai materiali, aria che passa da fessure. In pareti in muratura l'acqua liquida può asciugare prima di quanto risulta qui; una fessura nel freno al vapore può invece portare molto più vapore della diffusione.</li>
         <li><b>Quando serve di più.</b> Isolamento interno su muri storici o bagnati dalla pioggia, tetti e pareti in legno, celle e piscine vanno studiati con una simulazione dinamica.</li>
@@ -323,6 +361,10 @@ tr.gla-scelto > * { background: var(--tinta) !important; }
           <li>Temperatura lineare nella resistenza termica; pressione di vapore lineare in Sd. Gli strati con resistenza oltre 0,25 m²K/W sono divisi in parti.</li>
           <li>Dove la retta delle pressioni supera la saturazione si traccia la tangente: la spezzata tocca la saturazione in uno o più piani e lì g = δ0·(Δp/Sd dal lato interno − Δp/Sd verso l'esterno), con δ0 = 2·10⁻¹⁰ kg/(m·s·Pa).</li>
           <li>Un piano che contiene acqua resta alla saturazione finché non si asciuga; se succede a metà mese, il mese si divide lì. L'anno parte dal primo mese con condensa dopo uno asciutto e dura 12 mesi: se alla fine resta acqua, la parete «non si asciuga entro l'anno».</li>
+          <li>Superficie interna: in equilibrio termico T superficie = T esterna + fRsi·(T interna − T esterna), con fRsi = R/(R + Rsi) e R la resistenza dalla superficie interna all'aria esterna. Umidità sulla superficie = pressione di vapore interna / saturazione a quella temperatura. Le condizioni mensili dentro e fuori sono le stesse della verifica dentro la parete.</li>
+          <li>fRsi che serve: quello che porta la superficie alla temperatura in cui l'umidità è uguale alla soglia. Isolante che manca: ΔR = fRsi·Rsi/(1 − fRsi) − R nel mese più esigente, per λ. Temperatura: a parità di vapore in stanza o, con il vapore prodotto, a parità di produzione e ricambio.</li>
+          <li>Per un ponte termico si usa il fRsi scritto al passo 4, senza ricalcolarlo: deve essere stato ricavato con una resistenza superficiale prudente. Lo spessore di isolante non si calcola, perché dipende dal disegno del nodo.</li>
+          <li>Il tetto non tiene conto del cielo sereno, che di notte lo raffredda sotto la temperatura dell'aria. Il pavimento è quello sopra un portico: contro terra o sopra una cantina fuori fa meno freddo e questo conto non vale.</li>
           <li>Con «vapore prodotto»: pressione interna = esterna + G/(n·V)·Rv·T, al più la saturazione; T interna mai sotto quella esterna.</li>
           <li>Il metodo di Glaser è quello trattato dalla norma UNI EN ISO 13788, citata solo per titolo: qui non ci sono suoi testi, prospetti o dati.</li>
         </ul>
