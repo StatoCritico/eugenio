@@ -58,12 +58,12 @@
   // Terreno: una resistenza in più che cresce con la «larghezza» B' = area / mezzo perimetro. Retta di EuGEnio ricavata da un calcolo alle
   // differenze finite della sezione muro–terreno, per un terreno da 2 W/mK (argilla o limo umidi)
   const resistenzaTerreno = (B, lambda = 2) => (0.05 + 0.18 * Math.max(1, B)) * 2 / lambda;
-  // ed.sopra, ed.falde (m² inclinati), ed.volumeSottotetto → { H, sole: quota del sole-aria delle falde che arriva in casa }
+  // ed.sopra, ed.falde (m² inclinati), ed.volumeSottotetto, ed.ricambiSottotetto (vol/h, facoltativo) → { H, sole: quota del sole-aria delle falde che arriva in casa, Hi, Hf, Ha }
   function versoSopra(ed, U) {
     const Hi = ed.tetto * U, s = SOPRA[ed.sopra];
     if (!s || !s.n || !(Hi > 0)) return { H: Hi, sole: 1 };
-    const Hf = (ed.falde || ed.tetto) * U_FALDA, Ha = RHO_C * s.n * Math.max(0, fin(ed.volumeSottotetto) ? ed.volumeSottotetto : ed.tetto), He = Hf + Ha;
-    return { H: Hi * He / (Hi + He), sole: Hf / He };
+    const Hf = (ed.falde || ed.tetto) * U_FALDA, Ha = RHO_C * (fin(ed.ricambiSottotetto) ? Math.max(0, ed.ricambiSottotetto) : s.n) * Math.max(0, fin(ed.volumeSottotetto) ? ed.volumeSottotetto : ed.tetto), He = Hf + Ha;
+    return { H: Hi * He / (Hi + He), sole: Hf / He, Hi, Hf, Ha };
   }
   // ed.sotto, ed.perimetro (m), ed.lambdaTerreno → { H, suolo: quota verso il terreno (il resto è verso l'aria) }. Senza perimetro: 60 % della U
   function versoSotto(ed, U) {
@@ -98,7 +98,8 @@
   // ------------------------------------------------------------------ sole ora per ora sulle superfici
   // superfici da colpire: [{ id, inclinazione, azimut, orizzonti: [profili di 72 angoli] }] → { id: Float32Array (W/m²) }.
   // La diretta conta per la quota dei punti che vedono il sole, la diffusa per il cielo visto in media.
-  function soleOrario(clima, lat, lon, piani, { albedo = 0.2 } = {}) {
+  // parti (facoltativo): oggetto da riempire con { diretta: { id: W/m² con l'alone del sole }, riflessa: { id }, azimut, altezza }, per le ombre vicine alle finestre
+  function soleOrario(clima, lat, lon, piani, { albedo = 0.2, parti = null } = {}) {
     const M = FV(), cl = M.completaClima(clima), n = cl.ghi.length, t0 = Date.parse(cl.inizio);
     const E = radice.EUGENIO_EDIFICI, out = {};
     const pr = piani.map((p) => {
@@ -106,15 +107,18 @@
       out[p.id] = new Float32Array(n);
       return { ...p, o, svf: o.length ? o.reduce((s, h) => s + (E && E.cieloVisto ? E.cieloVisto(h, p.inclinazione, p.azimut) : 1), 0) / o.length : 1 };
     });
+    if (parti) { const v = () => Object.fromEntries(piani.map((p) => [p.id, new Float32Array(n)])); Object.assign(parti, { diretta: v(), riflessa: v(), azimut: new Float32Array(n), altezza: new Float32Array(n) }); }
     for (let i = 0; i < n; i++) {
       const ghi = cl.ghi[i];
       if (!(ghi > 0)) continue;
       const dhi = fin(cl.dhi[i]) ? cl.dhi[i] : 0.3 * ghi, s = M.sole(new Date(t0 + (i - 0.5) * 3600000), lat, lon);
       if (s.altezza <= 0) continue;
+      if (parti) { parti.azimut[i] = s.azimut; parti.altezza[i] = s.altezza; }
       for (const p of pr) {
         const senza = M.trasponi(ghi, dhi, s, p.inclinazione, p.azimut, { albedo, fattoreCielo: p.svf, beam: false }).poa;
         const visti = p.o.length ? p.o.reduce((k, h) => k + (s.altezza > E.altezzaOrizzonte(h, s.azimut) ? 1 : 0), 0) / p.o.length : 1;
         out[p.id][i] = visti > 0 ? senza + visti * (M.trasponi(ghi, dhi, s, p.inclinazione, p.azimut, { albedo, fattoreCielo: p.svf, beam: true }).poa - senza) : senza;
+        if (parti) { parti.diretta[p.id][i] = out[p.id][i] - senza; parti.riflessa[p.id][i] = ghi * albedo * (1 - Math.cos(p.inclinazione * GRAD)) / 2; }
       }
     }
     return out;
