@@ -13,7 +13,11 @@ descrizione = "Gli edifici sulla mappa con il catasto, le foto aeree e il 3D: da
 
 [gruppi.edificio]
 parte = "l'edificio"
-descrizione = "Cosa chiede la legge all'edificio, com'è fatto, quanto consuma e come migliorarlo: geometria, firma energetica, fabbisogno, facciate, impianti e detrazioni."
+descrizione = "Cosa chiede la legge all'edificio, com'è fatto, quanto consuma e come migliorarlo: geometria, firma energetica, fabbisogno, facciate e detrazioni."
+
+[gruppi.pompe]
+parte = "la pompa di calore e il gruppo frigo"
+descrizione = "Pompe di calore, gruppi frigo e gas refrigeranti: taglia, impianto, resa vera, acqua calda, rumore, controlli di legge e pratiche."
 
 [gruppi.aria]
 parte = "l'impianto dell'aria sul tetto"
@@ -60,6 +64,16 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "edificio-involucro.html" = "finestre da correggere sul 3D, sole che entra, schermature, tetti chiari e tetti verdi"
 "edificio-impianti.html" = "resa vera di una pompa di calore e acqua calda dal sole, con il clima del comune"
 "edificio-ecobonus.html" = "requisiti, detrazione per le spese del 2027 e risparmio in bolletta"
+"pdc-scelta.html" = "taglia, radiatori, caldaia e contatore con il clima del comune"
+"pdc-impianto.html" = "volano, tubi, miscelazione, pannelli e ventilconvettori"
+"pdc-frigo.html" = "resa, sequenza e convenienza delle centrali frigorifere"
+"pdc-refrigeranti.html" = "controlli delle perdite, scadenze, gas a confronto e carica"
+"pdc-vrf.html" = "gas nelle stanze, potenza vera, tubazioni e consumi divisi"
+"pdc-acqua-calda.html" = "accumulo, ricircolo, disinfezione e condomini"
+"pdc-geotermia.html" = "pozzi, scambiatori e sonde nel terreno"
+"pdc-posizione.html" = "aria, rumore ai vicini, distanze e condensa"
+"pdc-misure.html" = "il COP e l'EER veri dai dati del tuo impianto"
+"pdc-pratiche.html" = "le verifiche da fare prima della domanda"
 "aria-trasformazioni.html" = "le trasformazioni dell'aria sul diagramma psicrometrico"
 "aria-ore.html" = "quante ore dell'anno cadono in ogni zona di trattamento"
 "aria-latenti.html" = "quanta umidità togliere o aggiungere all'aria esterna"
@@ -154,16 +168,16 @@ descrizione = "Vincoli di un terreno, sole e ombre sui tetti, energia prodotta, 
 pagine = ["fv-vincoli.html", "fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html", "fv-autoconsumo.html", "fv-dlgs199.html", "fv-certificazioni.html"]
 
 [parti.solare-termico]
-gruppo = "edificio"
+gruppo = "pompe"
 titolo = "Solare termico"
 descrizione = "Collettori e accumulo per l'acqua calda: quanto coprono del fabbisogno, comune per comune."
 pagine = ["edificio-impianti.html"]
 
 [parti.pdc]
-gruppo = "edificio"
+gruppo = "pompe"
 titolo = "Pompe di calore"
-descrizione = "Rendimento stagionale della pompa di calore con il clima ora per ora del comune."
-pagine = ["edificio-impianti.html"]
+descrizione = "Taglia, resa stagionale, impianto, acqua calda e rumore, con il clima ora per ora del comune."
+pagine = ["edificio-impianti.html", "pdc-scelta.html", "pdc-impianto.html", "pdc-acqua-calda.html", "pdc-posizione.html", "pdc-misure.html"]
 
 [parti.caldaia]
 gruppo = "edificio"
@@ -172,10 +186,10 @@ descrizione = "Quanto calore serve all'edificio, da dove esce, che cosa cambia c
 pagine = ["edificio-fabbisogno.html", "edificio-ecobonus.html", "edificio-conto-termico.html"]
 
 [parti.frigo]
-gruppo = "edificio"
+gruppo = "pompe"
 titolo = "Raffrescamento"
-descrizione = "Il caldo d'estate: sole dalle finestre, schermature, tetti chiari e verdi, freddo che serve all'edificio."
-pagine = ["edificio-involucro.html", "edificio-fabbisogno.html"]
+descrizione = "Il caldo d'estate: sole dalle finestre, schermature, tetti chiari e verdi, freddo che serve all'edificio, gruppi frigo e gas refrigeranti."
+pagine = ["pdc-frigo.html", "pdc-refrigeranti.html", "pdc-vrf.html", "edificio-involucro.html", "edificio-fabbisogno.html"]
 
 [parti.cogenerazione]
 gruppo = "cogenerazione"

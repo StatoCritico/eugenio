@@ -1,0 +1,40 @@
+/* Pagine «Pompe di calore» (pdc-*.html): stili comuni, prefisso .pdc- (colori e spazi da stile.css) */
+.pdc-scelta { display: flex; flex-wrap: wrap; gap: .45rem; margin: var(--s3) 0 var(--s2); }
+.pdc-voce { padding: .45rem .8rem; border: 1px solid var(--linea); border-radius: var(--r); background: transparent; color: var(--inchiostro); font: 600 var(--c-s)/1.25 var(--testo); text-align: left; cursor: pointer; }
+.pdc-voce:hover { border-color: var(--inchiostro); }
+.pdc-voce[aria-pressed="true"] { border-color: var(--serie-1); box-shadow: inset 0 -3px 0 var(--serie-1); font-weight: 700; }
+.pdc-domanda { margin: 0 0 var(--s3); font-size: var(--c-m); }
+.pdc-blocco { margin: var(--s3) 0; padding: .55rem .8rem .7rem; border: 1px solid var(--linea); border-radius: var(--r); min-width: 0; }
+.pdc-blocco legend { padding: 0 .3rem; font-weight: 700; font-size: var(--c-s); }
+.pdc-blocco .aria-campi { margin-top: 0; align-items: flex-start; }
+.pdc-blocco > .aiuto { margin: .55rem 0 0; }
+.pdc-campo { min-width: 0; max-width: 15rem; }
+.pdc-campo.largo { max-width: 100%; flex: 1 1 100%; }
+.pdc-campo.largo input[type="text"] { width: 100%; }
+.pdc-campo input[type="text"] { width: 6.4em; }
+.pdc-campo select { max-width: 100%; }
+.pdc-campo small { display: block; margin-top: .2rem; font-weight: 400; }
+.pdc-casella { display: inline-flex; align-items: center; gap: .45rem; margin: .2rem 0; font-weight: 500; }
+.pdc-campo[hidden], .pdc-blocco[hidden], .pdc-casella[hidden], .pdc-righe[hidden] { display: none; }
+.pdc-righe { flex: 1 1 100%; min-width: 0; }
+.pdc-righe-titolo { margin: 0 0 .3rem; font-weight: 600; font-size: var(--c-s); }
+.pdc-righe-scorre { overflow-x: auto; margin-bottom: .45rem; }
+.pdc-righe table { border-collapse: collapse; }
+.pdc-righe th { padding: 0 .4rem .25rem 0; color: var(--tenue); font-size: var(--c-xs); font-weight: 600; text-align: left; vertical-align: bottom; }
+.pdc-righe td { padding: 0 .4rem .3rem 0; }
+.pdc-righe td input[type="text"] { width: 5.4em; }
+.pdc-righe td:first-child input[type="text"] { width: 8.5em; }
+.pdc-righe td select { width: auto; max-width: 12rem; }
+.pdc-frase { margin: var(--s3) 0; font-size: var(--c-m); font-weight: 600; }
+.pdc-risultati h3 { margin: var(--s5) 0 var(--s2); font: 700 var(--c-l)/1.3 var(--titoli); }
+.pdc-figura svg { display: block; width: 100%; height: auto; }
+.pdc-legenda { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin: .4rem 0 0; font-size: var(--c-s); }
+.pdc-legenda span { display: inline-flex; align-items: center; gap: .4rem; }
+.pdc-legenda i { display: inline-block; width: 20px; height: 0; border-top: 3px solid; }
+.pdc-legenda i.pieno { width: 12px; height: 12px; border: 0; }
+.pdc-tabella th, .pdc-tabella td { white-space: normal; }
+.pdc-tabella tbody th { min-width: 8rem; }
+.pdc-metodo { margin-top: var(--s4); font-size: var(--c-s); }
+.pdc-metodo summary { cursor: pointer; font-weight: 700; }
+.pdc-metodo p, .pdc-metodo li { margin: .5rem 0; }
+@media (max-width: 860px) { .pdc-accanto { display: none; } }
