@@ -542,22 +542,36 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 
     <div class="messaggio attenzione" id="avviso-correttivo" role="note"><div><b>Regole in cambiamento.</b> Questa pagina usa il DM 7/8/2025. Il 26/11/2026 il
       Ministero ha firmato un decreto correttivo e il GSE sta adeguando il portale
-      (<a href="https://www.gse.it/servizi-per-te_site/news_site/Pagine/conto-termico-3-adeguamento-del-portaltermico-al-decreto-correttivo.aspx">avviso del 18/12/2026</a>): le regole nuove non sono ancora qui.</div></div>
+      (<a href="https://www.gse.it/servizi-per-te_site/news_site/Pagine/conto-termico-3-adeguamento-del-portaltermico-al-decreto-correttivo.aspx">avviso del 18/12/2026</a>): le regole nuove non sono ancora qui e i risultati vanno rivisti.</div></div>
 
     <div class="passo" id="passo-energia" data-energia hidden>
       <h2><span class="n">5</span>Lavori e incentivo</h2>
-      <p class="aiuto">Regole del DM 7/8/2025. È un orientamento: vale quello che risponde il GSE. Non si somma con l'Ecobonus per la stessa spesa.</p>
+      <p class="aiuto">I risultati valgono per il <b>DM 7/8/2025</b> e vanno rivisti con il decreto correttivo. È un orientamento: vale quello che risponde il GSE. Non si somma con l'Ecobonus per la stessa spesa.</p>
       <div class="riga-campi">
-        <label>Chi fa i lavori <select id="ct-soggetto" data-collegamento="soggetto"><option value="pa">amministrazione pubblica o ente assimilato</option><option value="terziario">privato, edificio del terziario</option><option value="residenziale">privato, edificio residenziale</option></select></label>
+        <label>Chi fa i lavori <small>conta la categoria catastale, non l'attività</small> <select id="ct-soggetto" data-collegamento="soggetto"><option value="pa">amministrazione pubblica o ente assimilato</option><option value="terziario">privato, edificio del terziario</option><option value="residenziale">privato, edificio residenziale</option><option value="impresa">impresa o ente del terzo settore che fa attività economica</option></select></label>
+        <label>Fine dei lavori <small>per i tempi di pagamento</small> <input id="ct-fine" data-collegamento="ct_fine" type="date"></label>
       </div>
       <div class="riga-campi">
         <label class="casella"><input id="ct-pieno" type="checkbox" data-collegamento="ct_pieno"> 100 % delle spese: comune fino a 15.000 abitanti su un suo edificio, scuola o ospedale pubblico</label>
         <label class="casella"><input id="ct-ue" type="checkbox" data-collegamento="ct_ue"> componenti prodotti nell'Unione europea</label>
+        <label class="casella"><input id="ct-impresa-casa" type="checkbox" data-collegamento="ct_impresa_casa"> impresa: l'edificio è residenziale</label>
       </div>
+      <details id="ct-domande"><summary>Sei nel caso giusto? Otto domande prima dei conti</summary>
+      <div class="riga-campi">
+        <label>C'è già un generatore di calore, installato prima del decreto? <select id="ct-d-generatore" data-collegamento="ct_d_generatore"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Il vecchio generatore viene tolto e smaltito? <select id="ct-d-smaltito" data-collegamento="ct_d_smaltito"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>La macchina nuova serve gli stessi locali della vecchia? <select id="ct-d-locali" data-collegamento="ct_d_locali"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>L'unità si stacca dal riscaldamento centralizzato? <select id="ct-d-distacco" data-collegamento="ct_d_distacco"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Installi anche una caldaia nuova di riserva? <select id="ct-d-riserva" data-collegamento="ct_d_riserva"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Il generatore di oggi è di altri, per esempio di chi fornisce il calore? <select id="ct-d-altrui" data-collegamento="ct_d_altrui"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Il generatore di oggi fa solo acqua calda? <select id="ct-d-soloacqua" data-collegamento="ct_d_soloacqua"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Hai già avuto il Conto Termico per lo stesso tipo di lavoro da meno di un anno? <select id="ct-d-recente" data-collegamento="ct_d_recente"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+      </div>
+      </details>
       <div class="lavoro"><label class="casella"><input id="lav-parete" type="checkbox" data-collegamento="lav_parete"> <b>Cappotto alle pareti</b></label>
       <div class="riga-campi">
         <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-parete" data-collegamento="spesa_parete" type="number" min="0" step="any"></label>
-        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-parete" data-collegamento="cm_parete" type="number" min="0" max="60" step="any"></label>
+        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-parete" data-collegamento="cm_parete" type="number" min="0" step="any" max="60"></label>
         <label>Superficie (m²) <small>vuoto: tutta quella dell'edificio</small> <input id="m2-parete" data-collegamento="m2_parete" type="number" min="0" step="any"></label>
         <label>Posa <select id="posa-parete" data-collegamento="posa_parete"><option value="esterno">esterna</option><option value="interno">interna</option><option value="ventilato">ventilata</option></select></label>
       </div>
@@ -565,7 +579,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="lavoro"><label class="casella"><input id="lav-tetto" type="checkbox" data-collegamento="lav_tetto"> <b>Isolamento del tetto</b></label>
       <div class="riga-campi">
         <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-tetto" data-collegamento="spesa_tetto" type="number" min="0" step="any"></label>
-        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-tetto" data-collegamento="cm_tetto" type="number" min="0" max="60" step="any"></label>
+        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-tetto" data-collegamento="cm_tetto" type="number" min="0" step="any" max="60"></label>
         <label>Superficie (m²) <small>vuoto: tutta quella dell'edificio</small> <input id="m2-tetto" data-collegamento="m2_tetto" type="number" min="0" step="any"></label>
         <label>Posa <select id="posa-tetto" data-collegamento="posa_tetto"><option value="esterno">esterna</option><option value="interno">interna</option><option value="ventilato">ventilata</option></select></label>
       </div>
@@ -573,16 +587,16 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="lavoro"><label class="casella"><input id="lav-pavimento" type="checkbox" data-collegamento="lav_pavimento"> <b>Isolamento del pavimento</b></label>
       <div class="riga-campi">
         <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-pavimento" data-collegamento="spesa_pavimento" type="number" min="0" step="any"></label>
-        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-pavimento" data-collegamento="cm_pavimento" type="number" min="0" max="60" step="any"></label>
+        <label>Spessore (cm) <small>vuoto: il minimo per il requisito</small> <input id="cm-pavimento" data-collegamento="cm_pavimento" type="number" min="0" step="any" max="60"></label>
         <label>Superficie (m²) <small>vuoto: tutta quella dell'edificio</small> <input id="m2-pavimento" data-collegamento="m2_pavimento" type="number" min="0" step="any"></label>
-        <label>Posa <select id="posa-pavimento" data-collegamento="posa_pavimento"><option value="esterno">esterna</option><option value="interno">interna</option></select></label>
+        <label>Posa <select id="posa-pavimento" data-collegamento="posa_pavimento"><option value="esterno">esterna</option><option value="interno">interna o sul terreno</option></select></label>
       </div>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-finestre" type="checkbox" data-collegamento="lav_finestre"> <b>Finestre nuove</b></label>
       <div class="riga-campi">
         <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-finestre" data-collegamento="spesa_finestre" type="number" min="0" step="any"></label>
-        <label>U (W/m²K) <input id="u-finestre-nuove" data-collegamento="u_finestre_nuove" type="number" min="0.4" max="4" step="any" value="1.3"></label>
-        <label>Fattore solare g <input id="g-finestre-nuove" data-collegamento="g_finestre_nuove" type="number" min="0" max="0.9" step="any" value="0.5"></label>
+        <label>U (W/m²K) <input id="u-finestre-nuove" data-collegamento="u_finestre_nuove" type="number" min="0.4" step="any" max="4" value="1.3"></label>
+        <label>Fattore solare g <input id="g-finestre-nuove" data-collegamento="g_finestre_nuove" type="number" min="0" step="any" max="0.9" value="0.5"></label>
         <label>Superficie (m²) <small>vuoto: tutte</small> <input id="m2-finestre" data-collegamento="m2_finestre" type="number" min="0" step="any"></label>
       </div>
       </div>
@@ -590,25 +604,73 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="riga-campi">
         <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-schermature" data-collegamento="spesa_schermature" type="number" min="0" step="any"></label>
         <label>Superficie (m²) <small>vuoto: da est a ovest</small> <input id="m2-schermature" data-collegamento="m2_schermature" type="number" min="0" step="any"></label>
+        <label>gtot di vetro e schermatura <small>dalla scheda del prodotto</small> <input id="schermo-gtot" data-collegamento="schermo_gtot" type="number" min="0" step="any" max="1"></label>
+        <label>Mobili? <select id="schermo-mobili" data-collegamento="schermo_mobili"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
       </div>
       </div>
-      <div class="lavoro"><label class="casella"><input id="lav-pdc" type="checkbox" data-collegamento="lav_pdc"> <b>Pompa di calore al posto dell'impianto</b></label>
+      <div class="lavoro"><label class="casella"><input id="lav-pdc" type="checkbox" data-collegamento="lav_pdc"> <b>Pompa di calore</b></label>
       <div class="riga-campi">
+        <label>Come lavora <select id="pdc-modo" data-collegamento="pdc_modo"><option value="sola">al posto dell'impianto di oggi</option><option value="ibrida">ibrida, con una caldaia a gas</option></select></label>
         <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-pdc" data-collegamento="spesa_pdc" type="number" min="0" step="any"></label>
         <label>Tipo <select id="pdc-tipo" data-collegamento="pdc_tipo"></select></label>
-        <label>Potenza (kW) <small>vuoto: quella a regime</small> <input id="pdc-potenza" data-collegamento="pdc_potenza" type="number" min="0" step="any"></label>
-        <label>COP di catalogo <small>aria 7 °C, acqua 35 °C</small> <input id="pdc-cop" data-collegamento="pdc_cop" type="number" min="1" max="9" step="any"></label>
-        <label>SCOP di catalogo <input id="pdc-scop" data-collegamento="pdc_scop" type="number" min="1" max="9" step="any"></label>
-        <label>Acqua nel freddo di progetto (°C) <input id="pdc-mandata" data-collegamento="pdc_mandata" type="number" min="25" max="75" step="any" value="55"></label>
+        <label>Potenza nominale (kW) <small>a 7 °C, acqua 35 °C; vuoto: quella che serve</small> <input id="pdc-potenza" data-collegamento="pdc_potenza" type="number" min="0" step="any"></label>
+        <label>COP di catalogo <small>aria 7 °C, acqua 35 °C</small> <input id="pdc-cop" data-collegamento="pdc_cop" type="number" min="1" step="any" max="9"></label>
+        <label>SCOP di catalogo <input id="pdc-scop" data-collegamento="pdc_scop" type="number" min="1" step="any" max="9"></label>
+        <label>Acqua nel freddo di progetto (°C) <input id="pdc-mandata" data-collegamento="pdc_mandata" type="number" min="25" step="any" max="75" value="55"></label>
       </div>
+      <details><summary>Altri dati della pompa di calore</summary>
+      <div class="riga-campi">
+        <label>Efficienza stagionale ηs (%) <small>se non hai lo SCOP</small> <input id="pdc-eta" data-collegamento="pdc_eta" type="number" min="0" step="any" max="400"></label>
+        <label>Potenza del generatore di oggi (kW) <input id="kw-vecchio" data-collegamento="kw_vecchio" type="number" min="0" step="any"></label>
+        <label>Acqua calda <select id="pdc-acqua" data-collegamento="pdc_acqua"><option value="pompa">la fa la pompa di calore</option><option value="resta">resta com'è oggi, a gas</option></select></label>
+        <label>Coefficiente Ci (€/kWh) <small>solo per rooftop e acqua/aria</small> <input id="pdc-ci" data-collegamento="pdc_ci" type="number" min="0" step="any" max="1"></label>
+        <label class="casella"><input id="pdc-tutto" type="checkbox" data-collegamento="pdc_tutto"> rifaccio anche tubi e terminali</label>
+      </div>
+      </details>
       </div>
       <div class="lavoro"><label class="casella"><input id="lav-solare" type="checkbox" data-collegamento="lav_solare"> <b>Solare termico per l'acqua calda</b></label>
       <div class="riga-campi">
         <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-solare" data-collegamento="spesa_solare" type="number" min="0" step="any"></label>
         <label>Collettori (m² lordi) <input id="m2-solare" data-collegamento="m2_solare" type="number" min="0" step="any"></label>
+        <label>Solar Keymark? <select id="solare-keymark" data-collegamento="solare_keymark"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
         <label>Energia certificata (kWh/m² anno) <small>Solar Keymark, Würzburg</small> <input id="solare-qu" data-collegamento="solare_qu" type="number" min="0" step="any"></label>
+        <label>Inclinazione dei telai (°) <small>solo su tetto piano</small> <input id="solare-inclinazione" data-collegamento="solare_inclinazione" type="number" min="0" step="any" max="90" value="40"></label>
       </div>
       </div>
+      <div class="lavoro"><label class="casella"><input id="lav-scaldacqua" type="checkbox" data-collegamento="lav_scaldacqua"> <b>Scaldacqua a pompa di calore</b></label>
+      <div class="riga-campi">
+        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-scaldacqua" data-collegamento="spesa_scaldacqua" type="number" min="0" step="any"></label>
+        <label>COP di catalogo <input id="scaldacqua-cop" data-collegamento="scaldacqua_cop" type="number" min="1" step="any" max="9"></label>
+        <label>Incentivo in tutto (€) <small>dalla tabella del decreto o dal catalogo del GSE</small> <input id="scaldacqua-incentivo" data-collegamento="scaldacqua_incentivo" type="number" min="0" step="any"></label>
+      </div>
+      </div>
+      <div class="lavoro"><label class="casella"><input id="lav-biomassa" type="checkbox" data-collegamento="lav_biomassa"> <b>Stufa o caldaia a biomassa</b></label>
+      <div class="riga-campi">
+        <label>Spesa (€) <small>dal preventivo</small> <input id="spesa-biomassa" data-collegamento="spesa_biomassa" type="number" min="0" step="any"></label>
+        <label>Tipo <select id="bio-tipo" data-collegamento="bio_tipo"><option value="stufa">stufa o termocamino</option><option value="caldaia">caldaia</option></select></label>
+        <label>Potenza nominale (kW) <input id="bio-kw" data-collegamento="bio_kw" type="number" min="0" step="any"></label>
+        <label>5 stelle? <select id="bio-stelle" data-collegamento="bio_stelle"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+        <label>Al posto di un altro generatore? <select id="bio-sostituisce" data-collegamento="bio_sostituisce"><option value="">non so</option><option value="si">sì</option><option value="no">no</option></select></label>
+      </div>
+      <details><summary>Coefficienti e accumulo</summary>
+      <div class="riga-campi">
+        <label>Ore all'anno <small>vuoto: dalla zona climatica</small> <input id="bio-ore" data-collegamento="bio_ore" type="number" min="0" step="any"></label>
+        <label>Ci (€/kWh) <small>vuoto: 0,055, stufe a pellet</small> <input id="bio-ci" data-collegamento="bio_ci" type="number" min="0" step="any" max="1"></label>
+        <label>Premio emissioni Ce <small>da 1 a 1,5, dal certificato</small> <input id="bio-ce" data-collegamento="bio_ce" type="number" min="1" step="any" max="1.5"></label>
+        <label>Accumulo (litri) <small>solo caldaie</small> <input id="bio-accumulo" data-collegamento="bio_accumulo" type="number" min="0" step="any"></label>
+      </div>
+      </details>
+      </div>
+      <details><summary>Altri lavori e confronto con l'Ecobonus</summary>
+      <div class="riga-campi">
+        <label class="casella"><input id="ct-una-caldaia" type="checkbox" data-collegamento="ct_una_caldaia"> oggi una sola caldaia fa riscaldamento e acqua calda</label>
+        <label class="casella"><input id="ct-fotovoltaico" type="checkbox" data-collegamento="ct_fotovoltaico"> metto anche il fotovoltaico</label>
+      </div>
+      <div class="riga-campi">
+        <label class="casella"><input id="eco-abitazione" type="checkbox" checked data-collegamento="eco_abitazione"> Ecobonus: abitazione principale di chi paga</label>
+        <label>Ecobonus: la tua imposta lorda in un anno (€) <small>facoltativa</small> <input id="eco-imposta" data-collegamento="eco_imposta" type="number" min="0" step="any"></label>
+      </div>
+      </details>
       <div class="riga-campi">
         <label>Isolante, conducibilità λ (W/mK) <input id="iso-lambda" data-collegamento="iso_lambda" type="number" min="0.015" max="0.2" step="any" value="0.035"></label>
         <label>Tasso di sconto reale (%) <input id="tasso" data-collegamento="tasso" type="number" min="0" max="20" step="any" value="6"></label>
