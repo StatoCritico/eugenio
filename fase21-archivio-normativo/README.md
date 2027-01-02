@@ -12,6 +12,8 @@ del mouse, clic con pagine regionali, norme e bollettino.
 | `atti_aggiunti.toml` | atti che non stanno in AURA (chiavi `x-…`) |
 | `pagine_regionali.toml` | pagine dei siti regionali dedicate a un argomento |
 | `atti_aura.json` | estratto dell'archivio di AURA con i soli atti citati; lo scrive `--estrai` |
+| `verifiche.toml` | esito della verifica atto per atto (02/01/2027) e correzioni: vale sopra gli altri due file di atti |
+| `portali.toml` | correzioni ai portali degli enti |
 | `costruisci.py` | costruisce `fase5-sito/sito/dati/normativa/archivio.json` |
 
 ```bash
@@ -32,8 +34,11 @@ Il file costruito sta nel repository: sul server non c'è niente da fare oltre a
   atti: i testi non sono stati riletti uno per uno.
 - **Legge regionale sì/no**: ricavata dagli atti. Le proposte di legge non contano.
 - **Trento e Bolzano** sono separate, con i confini delle province di `dati/mappa/04.json`.
-- I collegamenti vengono da AURA (censiti il 22/12/2026) e dalle ricerche: non sono stati riaperti uno per uno.
-  Molte delibere puntano alla copia sul sito del GSE, non al bollettino.
+- **Verifica del 02/01/2027** (agenti, 21 enti): 365 atti di partenza, 173 confermati, 100 corretti, 92 non controllabili perché il
+  sito non rispondeva (GSE in manutenzione; Regione Umbria, Regione Toscana, Molise e altri chiusi fuori dall'Italia). 156 testi aperti;
+  per gli altri fa fede il risultato di ricerca sul sito ufficiale. 94 atti aggiunti. `letto` in `verifiche.toml` dice quali.
+- **Casi limite, scelta prudente**: un solo articolo sulle autorizzazioni = parziale; catasto degli impianti previsto ma non in
+  funzione = parziale; norme sulla luce dentro una legge più ampia = parziale.
 
 ## Licenza
 

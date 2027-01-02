@@ -112,6 +112,10 @@ def costruisci() -> dict:
     pagine = leggi("pagine_regionali.toml")
     agg = {a["chiave"]: a for a in leggi("atti_aggiunti.toml")["atto"]}
     tutti = {reg: {a["chiave"]: a for a in v} for reg, v in aura["atti"].items()}
+    ver = leggi("verifiche.toml") if (QUI / "verifiche.toml").exists() else {}
+    for gruppo in (agg, *tutti.values()):               # le correzioni della verifica valgono sopra gli atti di partenza
+        for k, x in gruppo.items():
+            x.update({c: v for c, v in ver.get(k, {}).items() if c not in ("esito", "letto")})
     atti, argomenti, usati = {}, [], set()
     for a in cop["argomento"]:
         assert set(a["regioni"]) == set(ENTI), f"{a['id']}: regioni mancanti o in più"
@@ -130,6 +134,8 @@ def costruisci() -> dict:
                 if x["url"]:
                     atti[k]["u"] = quote(x["url"], safe=":/?#[]@!$&'()*+,;=%~")
                     atti[k]["c"] = tipo_collegamento(x["url"])
+                    if ver.get(k, {}).get("esito") == "non_controllabile":
+                        atti[k]["n"] = 1                # il sito non ha risposto al controllo: la pagina lo dice
                 elenco.append(k)
             in_vigore = [k for k in elenco if atti[k]["s"] != "proposta"]
             assert (v["copertura"] in "TP") <= bool(elenco), f"{a['id']}/{reg}: copertura senza atti"
@@ -146,7 +152,7 @@ def costruisci() -> dict:
                           "strumento": a.get("strumento", "legge"), "regioni": regioni})
     assert usati >= agg.keys(), f"atti aggiunti mai citati: {agg.keys() - usati}"
     return {"versione": cop["versione"], "verificato": cop["verificato"], "aura": aura["commit"][:10],
-            "enti": {cod: {"nome": n, **portali(aura["portali"][reg])} for reg, (cod, n) in ENTI.items()},
+            "enti": {cod: {"nome": n, **portali(aura["portali"][reg]), **leggi("portali.toml").get(reg, {})} for reg, (cod, n) in ENTI.items()},
             "argomenti": argomenti, "atti": atti}
 
 

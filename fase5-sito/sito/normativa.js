@@ -134,6 +134,7 @@
     else if (x.c === "BUR") fonte.append("Il collegamento apre il bollettino ufficiale.");
     else if (x.c === "testo") fonte.append("Il collegamento apre la pagina o il testo sul sito ufficiale.");
     else fonte.append(`Il collegamento apre la ${x.c}.`);
+    if (x.n) fonte.append(" Il sito non ha risposto al nostro controllo: se non si apre, cerca nel ", esterno(ente.bur, "bollettino"), ".");
     li.append(fonte);
     return li;
   }

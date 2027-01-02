@@ -103,7 +103,8 @@ def test_mappa_riquadretto_e_clic(browser, base):
     passa_sopra(pg, "08")
     t = pg.locator(".etichetta-mappa").inner_text()
     assert "Emilia-Romagna" in t and "Legge regionale: sì" in t and "CRITER" in t
-    passa_sopra(pg, "05")
+    termici = [a for a in DATI["argomenti"] if a["id"] == "termici"][0]["regioni"]
+    passa_sopra(pg, next(c for c, r in termici.items() if not r["l"] and r["c"] != "V" and c not in ("TN", "BZ")))
     assert "Legge regionale: no" in pg.locator(".etichetta-mappa").inner_text()
     x, y = passa_sopra(pg, "08")
     pg.mouse.click(x, y)

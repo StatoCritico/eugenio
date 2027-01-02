@@ -6,8 +6,8 @@
 # Riga di una regione: copertura = "T", atti = [chiavi di atti_aura.json o degli [[atto]] qui sotto], nota = "…" (facoltativa).
 # La legge regionale («sì/no» nel riquadretto) si ricava dagli atti: c'è se almeno uno è una legge regionale o provinciale.
 
-versione = "2027-01-01"
-verificato = "01/01/2027"
+versione = "2027-01-02"
+verificato = "02/01/2027"
 
 [[argomento]]
 id = "efficienza"
@@ -20,26 +20,26 @@ senza = "valgono i requisiti minimi statali"
 stato = [["D.Lgs. 192/2005", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2005-08-19;192"]]
 [argomento.regioni]
 abruzzo = { copertura = "N" }
-basilicata = { copertura = "N" }
-calabria = { copertura = "P", atti = ["lr-cal-2011-41", "rr-cal-2016-19"] }
-campania = { copertura = "N" }
+basilicata = { copertura = "P", atti = ["x-n-basilicata-lr28"], nota = "Principi, richiamo ai decreti statali e incentivi di volume; nessun requisito minimo regionale trovato." }
+calabria = { copertura = "P", atti = ["lr-cal-2011-41", "rr-cal-2016-19"], nota = "Certificazione di sostenibilità con il Protocollo ITACA Calabria; per le prestazioni energetiche valgono i requisiti minimi statali." }
+campania = { copertura = "P", atti = ["lr-cam-2018-37", "x-n-campania-itaca"], nota = "Solo principi e incentivi, più il protocollo volontario ITACA: per le prestazioni degli edifici valgono i requisiti minimi statali." }
 emilia_romagna = { copertura = "T", atti = ["lr-er-2004-26", "dgr-er-2015-967", "dgr-er-2016-1715", "dgr-er-2020-1383", "dgr-er-2022-1261", "dgr-er-2026-792"] }
-friuli_venezia_giulia = { copertura = "V", nota = "Nessun atto nell'archivio di partenza; risulta una legge regionale sull'edilizia sostenibile del 2005, da controllare sulla banca dati regionale." }
-lazio = { copertura = "P", atti = ["lr-laz-2008-6"] }
-liguria = { copertura = "P", atti = ["lr-lig-2007-22", "rr-lig-2018-1"] }
-lombardia = { copertura = "T", atti = ["lr-lom-2006-24", "dgr-lom-2015-3868", "dd-lom-2026-6437", "dgr-lom-2026-6153", "dd-lom-2017-3490"] }
+friuli_venezia_giulia = { copertura = "P", atti = ["x-n-friuli_venezia_giulia-lr8-2025"], nota = "La legge del 2005 sull'edilizia sostenibile è stata abrogata nel 2015. Valgono i requisiti statali; la Regione dà contributi per l'efficienza." }
+lazio = { copertura = "P", atti = ["lr-laz-2008-6"], nota = "Certificazione volontaria e quote di rinnovabili negli edifici; per i requisiti di prestazione non sono state trovate regole regionali." }
+liguria = { copertura = "P", atti = ["lr-lig-2007-22", "rr-lig-2018-1"], nota = "Valgono i requisiti minimi statali; la legge regionale li richiama nell'art. 26." }
+lombardia = { copertura = "T", atti = ["dd-lom-2026-6437", "lr-lom-2006-24", "x-n-lombardia-lr11-2025", "dgr-lom-2026-6153", "dgr-lom-2015-3868"] }
 marche = { copertura = "P", atti = ["lr-mar-2008-14"] }
-molise = { copertura = "N" }
-piemonte = { copertura = "P", atti = ["lr-pie-2015-3", "dgr-pie-2009-46-11968", "dgr-pie-2018-42-7890"], nota = "I requisiti regionali per edifici e impianti vengono dallo stralcio di piano del 2009 sul riscaldamento." }
-puglia = { copertura = "P", atti = ["dgr-pug-2020-1304", "dgr-pug-2023-1891", "dgr-pug-2023-1941", "dgr-pug-2024-1226"], nota = "Le delibere attuano la L.R. 13/2008 sull'abitare sostenibile, da aggiungere all'archivio dopo averne controllato la vigenza." }
-sardegna = { copertura = "N" }
-sicilia = { copertura = "N" }
+molise = { copertura = "P", atti = ["x-n-molise-lr8"], nota = "Una legge del 2015 recepisce per intero i requisiti statali; nessun requisito regionale proprio." }
+piemonte = { copertura = "P", atti = ["dgr-pie-2009-46-11968", "x-n-piemonte-dgr-3386", "lr-pie-2015-3", "dgr-pie-2018-42-7890"], nota = "Lo stralcio di piano del 2009 fissa limiti regionali per involucro e impianti, in parte superati dai decreti statali." }
+puglia = { copertura = "P", atti = ["x-n-puglia-lr13-2008", "dgr-pug-2023-1891", "dgr-pug-2020-1304", "dgr-pug-2024-1226", "x-n-puglia-dgr1246-2025"], nota = "Certificazione di sostenibilità ITACA: volontaria, obbligatoria solo con finanziamento pubblico oltre il 50%. Per i requisiti energetici valgono quelli statali." }
+sardegna = { copertura = "P", atti = ["x-n-sardegna-lr8-2015", "dgr-sar-2018-58-10"], nota = "Solo principi e incentivi edilizi; le linee guida del 2018 riguardano attestati e impianti. Per i requisiti valgono quelli statali." }
+sicilia = { copertura = "P", atti = ["x-n-sicilia-lr6-2010", "lr-sic-2005-4"], nota = "Solo incentivi edilizi per isolamento, bioedilizia ed efficienza; per i requisiti energetici valgono quelli statali." }
 toscana = { copertura = "P", atti = ["lr-tos-2005-39", "dpgr-tos-2023-17r"] }
-trentino_bolzano = { copertura = "T", atti = ["lp-bz-2010-9", "dpp-bz-2025-6", "dpp-bz-2026-32"] }
-trentino_trento = { copertura = "T", atti = ["lp-tn-2015-15", "dpp-tn-2009-11-13", "dgp-tn-2026-1795"] }
-umbria = { copertura = "P", atti = ["lr-umb-2015-1", "dgr-umb-2019-480"] }
-valle_d_aosta = { copertura = "T", atti = ["lr-vda-2015-13", "dgr-vda-2026-600"] }
-veneto = { copertura = "P", atti = ["dgr-ven-2015-1258"] }
+trentino_bolzano = { copertura = "T", atti = ["lp-bz-2010-9", "dpp-bz-2025-6", "dpp-bz-2026-32"], nota = "Nel 2026 il TAR di Bolzano ha annullato due requisiti (art. 4, c. 3 lett. d e c. 7): su quei punti valgono le regole statali." }
+trentino_trento = { copertura = "T", atti = ["dpp-tn-2009-11-13", "dgp-tn-2026-1795", "lp-tn-2015-15"] }
+umbria = { copertura = "P", atti = ["lr-umb-2015-1", "dgr-umb-2019-480"], nota = "Certificazione di sostenibilità ambientale degli edifici; i requisiti minimi di energia sono quelli statali." }
+valle_d_aosta = { copertura = "P", atti = ["lr-vda-2015-13", "dgr-vda-2026-600"], nota = "Dal 3 giugno 2026 la Regione ha revocato i propri requisiti del 2016 e applica quelli statali." }
+veneto = { copertura = "P", atti = ["x-n-veneto-lr4-2007", "dgr-ven-2015-1258"], nota = "Valgono i requisiti statali; la legge regionale del 2007 promuove l'edilizia sostenibile con certificazione volontaria." }
 
 [[argomento]]
 id = "ape"
@@ -51,27 +51,27 @@ parziale = "solo una parte: trasmissione, catasto o prime disposizioni"
 senza = "valgono le linee guida nazionali"
 stato = [["D.Lgs. 192/2005", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2005-08-19;192"]]
 [argomento.regioni]
-abruzzo = { copertura = "P", atti = ["dgr-abr-2013-567"] }
-basilicata = { copertura = "P", atti = ["dgr-bas-2016-767", "dgr-bas-2022-669"] }
-calabria = { copertura = "P", atti = ["lr-cal-2011-41", "rr-cal-2016-19"], nota = "Legge e regolamento riguardano soprattutto la certificazione di sostenibilità." }
-campania = { copertura = "T", atti = ["lr-cam-2018-39", "dgr-cam-2024-100"] }
+abruzzo = { copertura = "P", atti = ["dgr-abr-2013-567", "x-n-abruzzo-835"], catasto = "APE-R Abruzzo", nota = "Invio obbligatorio degli attestati al sistema APE-R Abruzzo; i controlli di qualità spettano alle Province." }
+basilicata = { copertura = "P", atti = ["dgr-bas-2016-767", "dgr-bas-2022-669", "x-n-basilicata-lr28"], catasto = "APE Basilicata", nota = "Regole regionali su rilascio e trasmissione, con il sistema informativo degli attestati." }
+calabria = { copertura = "P", atti = ["x-n-calabria-ape-15058", "x-n-calabria-ape-16966", "x-n-calabria-ape-13892", "x-n-calabria-dgr217-2020", "x-n-calabria-lr2-2020"], catasto = "APE Calabria", nota = "Gli attestati si trasmettono solo per via telematica al portale APE Calabria; la Regione tiene il registro dei certificatori." }
+campania = { copertura = "T", atti = ["lr-cam-2018-39", "dgr-cam-2024-100"], catasto = "APE-Campania", nota = "Gli attestati si depositano sul portale APE-Campania; la Regione tiene il registro dei certificatori e fa i controlli." }
 emilia_romagna = { copertura = "T", atti = ["lr-er-2004-26", "dgr-er-2015-1275", "dgr-er-2016-304", "dgr-er-2020-1385"] }
-friuli_venezia_giulia = { copertura = "P", atti = ["lr-fvg-2018-3"], nota = "La legge regola il deposito degli APE dal 1° marzo 2018." }
-lazio = { copertura = "T", atti = ["rr-laz-2025-16", "dd-laz-2021-g09082", "dd-laz-2023-g10491"] }
-liguria = { copertura = "T", atti = ["lr-lig-2007-22", "rr-lig-2018-1", "dgr-lig-2023-1341", "dd-lig-2025-6422"] }
-lombardia = { copertura = "T", atti = ["lr-lom-2006-24", "dgr-lom-2015-3868", "dd-lom-2026-6437", "dgr-lom-2016-5900"] }
-marche = { copertura = "P", atti = ["dgr-mar-2013-382", "dgr-mar-2014-870"] }
-molise = { copertura = "P", atti = ["dgr-mol-2020-374"] }
-piemonte = { copertura = "T", atti = ["lr-pie-2015-3", "dgr-pie-2015-14-2119", "dgr-pie-2018-43-8097", "dd-pie-2023-1020"] }
-puglia = { copertura = "T", atti = ["lr-pug-2016-36", "lr-pug-2018-6", "lr-pug-2019-44"] }
-sardegna = { copertura = "P", atti = ["dd-sar-2015-170"] }
-sicilia = { copertura = "P", atti = ["dd-sic-2020-11-27"] }
+friuli_venezia_giulia = { copertura = "T", atti = ["lr-fvg-2018-3", "x-n-friuli_venezia_giulia-lr18-2022"], catasto = "CENEDfvg", nota = "Gli APE si depositano in CENEDfvg; verifiche e ispezioni sono affidate a FVG Energia." }
+lazio = { copertura = "T", atti = ["rr-laz-2025-16", "dd-laz-2021-g09082", "dd-laz-2023-g10491"], catasto = "APE Lazio" }
+liguria = { copertura = "T", atti = ["lr-lig-2007-22", "rr-lig-2018-1", "dd-lig-2025-6422", "x-n-liguria-dd-9229", "x-n-liguria-dgr-1334", "dgr-lig-2023-1341"] }
+lombardia = { copertura = "T", atti = ["lr-lom-2006-24", "dgr-lom-2015-3868", "dd-lom-2026-6437", "dgr-lom-2016-5900", "x-n-lombardia-dd14891-2021"], catasto = "CENED" }
+marche = { copertura = "P", atti = ["dgr-mar-2013-382", "dgr-mar-2014-870"], catasto = "APE Marche – ENEA", nota = "Gli attestati si inviano al portale APE Marche, gestito con ENEA." }
+molise = { copertura = "P", atti = ["dgr-mol-2020-374", "x-n-molise-lr8"], catasto = "APE Molise", nota = "Catasto regionale degli attestati gestito con ENEA; il rilascio segue le regole nazionali." }
+piemonte = { copertura = "T", atti = ["lr-pie-2015-3", "dgr-pie-2015-14-2119", "dgr-pie-2018-43-8097", "dd-pie-2023-1020"], catasto = "SIPEE" }
+puglia = { copertura = "T", atti = ["lr-pug-2016-36", "lr-pug-2018-6", "lr-pug-2019-44", "x-n-puglia-dgr1398-2018"], catasto = "APE Puglia" }
+sardegna = { copertura = "T", atti = ["dgr-sar-2018-58-10", "x-n-sardegna-dgr67-17-2025", "dd-sar-2015-170"], catasto = "CERESar", nota = "Linee guida regionali, catasto CERESar obbligatorio dal 23 gennaio 2025 e programma regionale dei controlli." }
+sicilia = { copertura = "P", atti = ["dd-sic-2020-11-27"], catasto = "APE Sicilia", nota = "Linee guida del 2020 che recepiscono le norme statali; attestati trasmessi al portale APE Sicilia." }
 toscana = { copertura = "T", atti = ["lr-tos-2005-39", "lr-tos-2016-85", "dpgr-tos-2023-17r", "dgr-tos-2024-1087", "dd-tos-2019-1963"] }
 trentino_bolzano = { copertura = "T", atti = ["dpp-bz-2025-6", "dpp-bz-2026-32"], nota = "Certificato CasaClima." }
-trentino_trento = { copertura = "T", atti = ["dpp-tn-2009-11-13", "dgp-tn-2024-914"] }
-umbria = { copertura = "T", atti = ["dgr-umb-2015-1131", "dd-umb-2020-551"] }
-valle_d_aosta = { copertura = "T", atti = ["lr-vda-2015-13", "dgr-vda-2021-1249"] }
-veneto = { copertura = "T", atti = ["dgr-ven-2015-1258", "dgr-ven-2019-1090"] }
+trentino_trento = { copertura = "T", atti = ["dpp-tn-2009-11-13", "dgp-tn-2024-914"], catasto = "Portale APE Odatech" }
+umbria = { copertura = "T", atti = ["x-n-umbria-lr-2015-17", "dgr-umb-2015-1131", "dd-umb-2020-551"] }
+valle_d_aosta = { copertura = "T", atti = ["lr-vda-2015-13", "dgr-vda-2021-1249", "x-n-valle_d_aosta-pd-3954"], catasto = "Beauclimat" }
+veneto = { copertura = "T", atti = ["x-n-veneto-lr11-2001", "dgr-ven-2015-1258", "dgr-ven-2019-1090"], catasto = "Ve.Net.energia-edifici", nota = "Gli APE si registrano in Ve.Net.energia-edifici; i controlli spettano a Province, Città metropolitana e Comuni maggiori." }
 
 [[argomento]]
 id = "termici"
@@ -83,27 +83,27 @@ parziale = "solo una parte: modulistica, libretto o regole senza un catasto regi
 senza = "vale il regolamento statale"
 stato = [["D.P.R. 74/2013", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:2013-04-16;74"]]
 [argomento.regioni]
-abruzzo = { copertura = "T", atti = ["lr-abr-2015-18", "rr-abr-2020-2"] }
-basilicata = { copertura = "T", atti = ["lr-bas-2016-30", "lr-bas-2025-54", "dgr-bas-2025-204"] }
+abruzzo = { copertura = "P", atti = ["lr-abr-2015-18", "rr-abr-2020-2", "x-n-abruzzo-835"], nota = "Regole regionali su controlli e ispezioni; il catasto unico regionale è previsto ma non risulta attivo. Se ne occupano le Province." }
+basilicata = { copertura = "T", atti = ["lr-bas-2016-30", "lr-bas-2025-54", "dgr-bas-2025-204"], catasto = "Catasto unico regionale degli impianti termici", nota = "Legge propria con il catasto unico regionale; controlli affidati ad API-Bas per la provincia di Potenza." }
 calabria = { copertura = "T", atti = ["rr-cal-2016-3", "rr-cal-2016-13", "x-cal-dd-11309"], catasto = "CIT-CAL" }
-campania = { copertura = "T", atti = ["lr-cam-2018-39", "dgr-cam-2024-100"], catasto = "CIT Campania" }
+campania = { copertura = "T", atti = ["lr-cam-2018-39", "dgr-cam-2024-100"], catasto = "CIT Campania", nota = "CIT Campania raccoglie i dati dei catasti locali: libretti e rapporti si trasmettono alle autorità competenti (Comuni maggiori, Città metropolitana, Province)." }
 emilia_romagna = { copertura = "T", atti = ["lr-er-2004-26", "rr-er-2017-1", "rr-er-2018-2", "rr-er-2022-2", "dgr-er-2017-614"], catasto = "CRITER" }
-friuli_venezia_giulia = { copertura = "P", atti = ["lr-fvg-2012-19", "dgr-fvg-2020-2018"], nota = "Catasto regionale da verificare." }
-lazio = { copertura = "T", atti = ["rr-laz-2020-30"], catasto = "CURITEL" }
+friuli_venezia_giulia = { copertura = "T", atti = ["dgr-fvg-2020-2018", "lr-fvg-2012-19"], catasto = "CRIT-FVG", nota = "Dal 2021 la Regione è l'autorità competente in tutti i Comuni, con il catasto regionale CRIT-FVG." }
+lazio = { copertura = "P", atti = ["rr-laz-2020-30"], catasto = "CURITEL (non risulta attivo)", nota = "Regole regionali in vigore, ma la pagina regionale (ferma a febbraio 2023) dice che il catasto CURITEL non è ancora operativo." }
 liguria = { copertura = "T", atti = ["lr-lig-2007-22", "rr-lig-2018-1", "dgr-lig-2022-1379", "dd-lig-2025-993", "dd-lig-2026-8200"], catasto = "CAITEL" }
-lombardia = { copertura = "T", atti = ["lr-lom-2006-24", "dgr-lom-2020-3502", "dgr-lom-2021-5360", "dgr-lom-2023-816", "ddg-lom-2022-11237"], catasto = "CURIT" }
+lombardia = { copertura = "T", atti = ["lr-lom-2006-24", "dgr-lom-2020-3502", "dgr-lom-2021-5360", "dgr-lom-2023-816", "ddg-lom-2022-11237", "x-n-lombardia-dgr4767-2025"], catasto = "CURIT" }
 marche = { copertura = "T", atti = ["lr-mar-2015-19", "lr-mar-2021-36", "dgr-mar-2024-1706", "dd-mar-2015-61"], catasto = "CURMIT" }
-molise = { copertura = "P", atti = ["lr-mol-2022-6", "dgr-mol-2017-74", "dd-mol-2021-4574"], nota = "Regole su controlli e ispezioni; catasto regionale da verificare." }
-piemonte = { copertura = "T", atti = ["lr-pie-2015-3", "dgr-pie-2014-13-381", "dgr-pie-2021-10-3262"], catasto = "CIT" }
-puglia = { copertura = "T", atti = ["lr-pug-2016-36", "dgr-pug-2023-367", "dgr-pug-2018-2446"] }
-sardegna = { copertura = "T", atti = ["dgr-sar-2018-58-10"], catasto = "CURITS" }
-sicilia = { copertura = "T", atti = ["ddg-sic-2012-71", "dd-sic-2014-07-23", "dd-sic-2015-01-14"], catasto = "CURI" }
+molise = { copertura = "P", atti = ["lr-mol-2022-6", "dgr-mol-2017-74", "dd-mol-2021-4574"], catasto = "Catasto impianti termici della Regione Molise", nota = "Regole su controlli e ispezioni; un catasto regionale è citato, ma il suo avvio è da confermare." }
+piemonte = { copertura = "T", atti = ["lr-pie-2015-3", "dgr-pie-2021-10-3262"], catasto = "CIT", nota = "Valgono le regole del 2021; la delibera del 2014 che istituì il catasto CIT è stata revocata." }
+puglia = { copertura = "T", atti = ["lr-pug-2016-36", "dgr-pug-2023-367", "dgr-pug-2018-2446", "lr-pug-2018-6"], catasto = "CIT Puglia" }
+sardegna = { copertura = "P", atti = ["dgr-sar-2018-58-10"], nota = "Linee guida regionali del 2018; il catasto CURITSar è previsto, ma nel 2025 la Regione scriveva che non era ancora attivo." }
+sicilia = { copertura = "T", atti = ["dd-sic-2014-07-23", "ddg-sic-2012-71", "dd-sic-2015-01-14"], catasto = "CURI" }
 toscana = { copertura = "T", atti = ["lr-tos-2005-39", "lr-tos-2016-85", "lr-tos-2024-31", "dpgr-tos-2023-17r", "dgr-tos-2024-453"], catasto = "SIERT – CIT" }
-trentino_bolzano = { copertura = "P", atti = ["dd-bz-2026-146", "circ-bz-2012-2"] }
+trentino_bolzano = { copertura = "P", atti = ["x-n-trentino_bolzano-dpp18-2026", "dd-bz-2026-146", "dpp-bz-2025-6", "x-n-trentino_bolzano-dgp1344-2017", "circ-bz-2012-2"], nota = "Libretto e manutenzione nel regolamento del 2026, controlli di efficienza in quello del 2025. Non risulta un catasto provinciale." }
 trentino_trento = { copertura = "T", atti = ["lp-tn-2012-20", "dgp-tn-2016-1008"], catasto = "SIRE" }
-umbria = { copertura = "T", atti = ["dgr-umb-2016-1431", "dgr-umb-2016-609"], catasto = "CURIT Umbria" }
-valle_d_aosta = { copertura = "T", atti = ["lr-vda-2015-13", "dgr-vda-2016-1665", "pd-vda-2018-392"], catasto = "CIT-VDA" }
-veneto = { copertura = "T", atti = ["dgr-ven-2014-2569", "dgr-ven-2014-1363", "dgr-ven-2014-726"], catasto = "CIRCE" }
+umbria = { copertura = "T", atti = ["x-n-umbria-lr-2015-17", "dgr-umb-2016-1431", "dgr-umb-2016-609"], catasto = "CURIT Umbria" }
+valle_d_aosta = { copertura = "T", atti = ["lr-vda-2015-13", "dgr-vda-2016-1665", "pd-vda-2018-392", "x-n-valle_d_aosta-dgr-574"], catasto = "CIT-VDA" }
+veneto = { copertura = "T", atti = ["dgr-ven-2014-2569", "dgr-ven-2014-1363", "dgr-ven-2014-726", "x-n-veneto-lr11-2001"], catasto = "CIRCE" }
 
 [[argomento]]
 id = "emissioni"
@@ -115,27 +115,27 @@ parziale = "solo uno dei due, oppure solo un tema particolare (per esempio gli o
 senza = "vale il Codice dell'ambiente"
 stato = [["D.Lgs. 152/2006, parte quinta", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2006-04-03;152"], ["D.Lgs. 155/2010", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2010-08-13;155"]]
 [argomento.regioni]
-abruzzo = { copertura = "P", atti = ["dgr-abr-2025-391", "dgr-abr-2024-82"] }
-basilicata = { copertura = "P", atti = ["lr-bas-2021-39", "dgr-bas-2019-326"], nota = "La legge riguarda le emissioni odorigene." }
-calabria = { copertura = "V", nota = "Nessun atto nell'archivio di partenza: da cercare sul sito regionale." }
-campania = { copertura = "T", atti = ["lr-cam-2020-36", "dgr-cam-2015-243", "dgr-cam-1992-4102"] }
-emilia_romagna = { copertura = "T", atti = ["lr-er-2004-21", "dal-er-2024-152", "dgr-er-2009-2236", "dgr-er-2010-1769", "dgr-er-2012-855", "dgr-er-2012-362", "dgr-er-2011-1496", "dgr-er-2026-1505"] }
-friuli_venezia_giulia = { copertura = "P", atti = ["lr-fvg-2007-16"] }
-lazio = { copertura = "T", atti = ["lr-laz-2011-16", "dcr-laz-2022-8", "dcr-laz-2025-6", "rr-laz-2021-19"] }
-liguria = { copertura = "T", atti = ["lr-lig-2017-12", "dgr-lig-2020-808", "dgr-lig-2020-810"] }
-lombardia = { copertura = "T", atti = ["lr-lom-2006-24", "dgr-lom-2018-449", "dgr-lom-2018-982", "dgr-lom-2018-983", "dgr-lom-2024-3649", "dgr-lom-2025-4720", "dgr-lom-2012-3018"] }
-marche = { copertura = "P", atti = ["lr-mar-1999-12"], nota = "La legge riguarda le funzioni delle Province." }
+abruzzo = { copertura = "T", atti = ["x-n-abruzzo-aria2022", "dgr-abr-2025-391", "dgr-abr-2024-82", "x-n-abruzzo-117"], nota = "Piano dell'aria del 2022, linee guida sugli odori del 2025 e autorizzazioni generali per i medi impianti di combustione." }
+basilicata = { copertura = "P", atti = ["lr-bas-2021-39", "dgr-bas-2019-326"], nota = "La legge riguarda le emissioni odorigene; nessun piano dell'aria approvato trovato." }
+calabria = { copertura = "T", atti = ["x-n-calabria-prtqa", "x-n-calabria-emissioni-14085", "x-n-calabria-emissioni-6852"], nota = "Piano di tutela della qualità dell'aria del 2022 e autorizzazione generale regionale per le emissioni." }
+campania = { copertura = "T", atti = ["lr-cam-2020-36", "dgr-cam-2015-243", "x-n-campania-dgr465-2017", "dgr-cam-1992-4102", "x-n-campania-dd370-2014", "x-n-campania-piano-aria-2007", "x-n-campania-ptqa"] }
+emilia_romagna = { copertura = "T", atti = ["dal-er-2024-152", "lr-er-2004-21", "dgr-er-2026-1505", "dgr-er-2009-2236", "dgr-er-2010-1769", "dgr-er-2012-855", "dgr-er-2011-1496", "dgr-er-2012-362"] }
+friuli_venezia_giulia = { copertura = "T", atti = ["lr-fvg-2007-16", "x-n-friuli_venezia_giulia-prqa2024"], nota = "Il piano della qualità dell'aria è stato approvato il 18 aprile 2024." }
+lazio = { copertura = "T", atti = ["dcr-laz-2022-8", "dcr-laz-2025-6", "x-n-lazio-dgr-2026-1317", "lr-laz-2011-16", "rr-laz-2021-19"] }
+liguria = { copertura = "T", atti = ["lr-lig-2017-12", "x-n-liguria-dcr-2006-4", "x-n-liguria-dgr-2025-67", "dgr-lig-2020-808", "dgr-lig-2020-810", "x-n-liguria-dd-5996"], nota = "Il piano dell'aria in vigore è del 2006; nel 2025 la Giunta ha approvato la proposta di aggiornamento." }
+lombardia = { copertura = "T", atti = ["lr-lom-2006-24", "dgr-lom-2018-449", "x-n-lombardia-dcr1131-2025", "dgr-lom-2018-982", "dgr-lom-2018-983", "dgr-lom-2024-3649", "dgr-lom-2025-4720", "dgr-lom-2012-3018"], nota = "Vale il piano dell'aria del 2018; il nuovo piano è avviato dal 2025 ma non ancora approvato." }
+marche = { copertura = "P", atti = ["lr-mar-1999-12", "x-n-marche-piano-aria-2010", "x-n-marche-zonizzazione-2025"], nota = "Un piano dell'aria del 2010 e una legge che affida alle Province le autorizzazioni alle emissioni." }
 molise = { copertura = "T", atti = ["lr-mol-2011-16", "dgr-mol-2022-154", "dgr-mol-2025-508"] }
-piemonte = { copertura = "T", atti = ["lr-pie-2000-43", "dcr-pie-2026-166-17641", "dd-pie-2026-335", "dd-pie-2026-575"] }
-puglia = { copertura = "P", atti = ["lr-pug-2018-32", "lr-pug-2007-17", "dgr-pug-2026-1410"], nota = "Legge sugli odori e sulle competenze; il piano dell'aria risulta ancora in approvazione." }
-sardegna = { copertura = "T", atti = ["lr-sar-2006-9", "dgr-sar-2017-1-3", "dgr-sar-2012-9-42"] }
-sicilia = { copertura = "P", atti = ["dgr-sic-2018-268"] }
-toscana = { copertura = "T", atti = ["lr-tos-2010-9", "dcr-tos-2025-59", "dgr-tos-2024-808", "dgr-tos-2026-128", "lr-tos-2024-31"] }
-trentino_bolzano = { copertura = "T", atti = ["lp-bz-2000-8", "rr-bz-2011-37", "rr-bz-2012-19"] }
-trentino_trento = { copertura = "P", atti = ["dgp-tn-2021-1960"], nota = "La delibera attua il Testo unico provinciale sugli inquinamenti (d.P.G.P. 1-41/Legisl. del 1987)." }
-umbria = { copertura = "V", nota = "Nessun atto nell'archivio di partenza: da cercare sul sito regionale." }
-valle_d_aosta = { copertura = "T", atti = ["lr-vda-2007-2", "lr-vda-2016-23"] }
-veneto = { copertura = "T", atti = ["lr-ven-1985-33", "dcr-ven-2016-90", "dgr-ven-2025-377", "dd-ven-2023-154"] }
+piemonte = { copertura = "T", atti = ["lr-pie-2000-43", "dcr-pie-2026-166-17641", "dd-pie-2026-335", "dd-pie-2026-575"], nota = "Il piano dell'aria è stato aggiornato dal Consiglio regionale il 28 luglio 2026." }
+puglia = { copertura = "T", atti = ["lr-pug-2018-32", "dgr-pug-2026-1410", "x-n-puglia-lr52-2019", "x-n-puglia-dgr1994-2025", "lr-pug-2007-17"], nota = "Legge sulle emissioni odorigene e Piano della qualità dell'aria, adottato nel 2025 e approvato dalla Giunta nell'ottobre 2026." }
+sardegna = { copertura = "T", atti = ["dgr-sar-2017-1-3", "dgr-sar-2012-9-42", "lr-sar-2006-9"] }
+sicilia = { copertura = "T", atti = ["dgr-sic-2018-268", "x-n-sicilia-da175-2007"], nota = "Piano dell'aria del 2018, con alcune misure sulle industrie censurate dal TAR, e procedure regionali per autorizzare le emissioni." }
+toscana = { copertura = "T", atti = ["dcr-tos-2025-59", "lr-tos-2010-9", "dgr-tos-2024-808", "dgr-tos-2026-128", "lr-tos-2024-31"] }
+trentino_bolzano = { copertura = "T", atti = ["lp-bz-2000-8", "rr-bz-2011-37", "rr-bz-2012-19", "x-n-trentino_bolzano-dgp320-2018"] }
+trentino_trento = { copertura = "T", atti = ["x-n-trentino_trento-piano-aria", "dgp-tn-2021-1960"], nota = "Piano dell'aria del 2018 e autorizzazioni generali fondate sul Testo unico provinciale sugli inquinamenti (d.P.G.P. 1-41/Legisl. del 1987)." }
+umbria = { copertura = "T", atti = ["x-n-umbria-prqa-2022-286", "x-n-umbria-prqa-2013-296", "x-n-umbria-odori-2025-947", "x-n-umbria-agc-2024-11885", "x-n-umbria-agc-2026-12333"], nota = "Piano dell'aria del 2013 aggiornato nel 2022, autorizzazioni generali alle emissioni e linee guida sugli odori." }
+valle_d_aosta = { copertura = "T", atti = ["lr-vda-2007-2", "lr-vda-2016-23", "x-n-valle_d_aosta-dgr-1326", "x-n-valle_d_aosta-pd-5964"], nota = "Il piano dell'aria copriva il periodo 2016-2024; il nuovo piano 2025-2031 ha il parere ambientale ma non risulta approvato." }
+veneto = { copertura = "T", atti = ["lr-ven-1985-33", "dgr-ven-2025-377", "x-n-veneto-lr22-2026", "dcr-ven-2016-90", "dd-ven-2023-154"], nota = "Il piano dell'aria in vigore è l'aggiornamento approvato dalla Giunta il 15 aprile 2025." }
 
 [[argomento]]
 id = "autorizzazioni"
@@ -147,27 +147,27 @@ parziale = "solo chiarimenti, criteri transitori o norme precedenti al Testo uni
 senza = "vale il Testo unico statale"
 stato = [["D.Lgs. 190/2024", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190"]]
 [argomento.regioni]
-abruzzo = { copertura = "P", atti = ["dgr-abr-2007-754", "dgr-abr-2012-148", "dgr-abr-2021-275"] }
-basilicata = { copertura = "P", atti = ["lr-bas-2010-1", "lr-bas-2012-8", "dgr-bas-2017-284"] }
-calabria = { copertura = "T", atti = ["lr-cal-2008-42", "dgr-cal-2025-312", "dd-cal-2025-6047"] }
-campania = { copertura = "P", atti = ["circ-cam-2025-10-13", "circ-cam-2026-05-26", "dgr-cam-2016-532", "dgr-cam-2020-15"] }
-emilia_romagna = { copertura = "T", atti = ["lr-er-2026-5", "lr-er-2026-15", "dgr-er-2026-2129"] }
+abruzzo = { copertura = "P", atti = ["dgr-abr-2007-754", "dgr-abr-2012-148", "dgr-abr-2021-275", "x-n-abruzzo-lr27"], nota = "Si applica il Testo unico statale; gli atti regionali sono precedenti al 2024." }
+basilicata = { copertura = "P", atti = ["lr-bas-2010-1", "lr-bas-2012-8", "dgr-bas-2017-284"], nota = "Le leggi regionali rinviano ancora alle norme statali precedenti al Testo unico del 2024." }
+calabria = { copertura = "P", atti = ["lr-cal-2008-42", "dgr-cal-2025-312", "dd-cal-2025-6047"], nota = "La legge è del 2008 e in parte annullata; nel 2025 la Giunta ha adottato solo alcune determinazioni sul nuovo Testo unico." }
+campania = { copertura = "P", atti = ["lr-cam-2018-37", "x-n-campania-lr35-2025", "circ-cam-2025-10-13", "circ-cam-2026-05-26", "x-n-campania-drd110-2026", "dgr-cam-2016-532", "dgr-cam-2020-15"], nota = "La L.R. 37/2018, art. 11, aggiornata nell'ottobre 2025, regola i titoli autorizzativi; le circolari chiariscono PAS e agrivoltaico." }
+emilia_romagna = { copertura = "T", atti = ["lr-er-2026-5", "lr-er-2026-15", "dgr-er-2026-2129"], nota = "La L.R. 5/2026 disciplina gli impianti per fonte; i regimi autorizzativi restano quelli del Testo unico statale." }
 friuli_venezia_giulia = { copertura = "T", atti = ["lr-fvg-2012-19", "lr-fvg-2025-2"] }
-lazio = { copertura = "P", atti = ["lr-laz-2011-16", "dgr-laz-2023-171", "dgr-laz-2024-1021"] }
-liguria = { copertura = "V", nota = "Nessun atto dedicato alle autorizzazioni nell'archivio di partenza; la L.R. 12/2026 riguarda le aree idonee." }
-lombardia = { copertura = "T", atti = ["lr-lom-2026-10", "dgr-lom-2021-4803", "dgr-lom-2024-3139", "dgr-lom-2026-7194"] }
-marche = { copertura = "T", atti = ["dgr-mar-2026-180", "dgr-mar-2025-344"] }
-molise = { copertura = "P", atti = ["dgr-mol-2011-621", "dd-mol-2026-5068", "dgr-mol-2023-158"] }
-piemonte = { copertura = "T", atti = ["dgr-pie-2025-16-1431", "dgr-pie-2026-19-2547"] }
-puglia = { copertura = "T", atti = ["lr-pug-2012-25", "lr-pug-2026-20", "dgr-pug-2025-933", "dgr-pug-2012-2122"] }
-sardegna = { copertura = "T", atti = ["dgr-sar-2026-3-15", "dgr-sar-2025-30-42"] }
-sicilia = { copertura = "T", atti = ["lr-sic-2026-21", "dpreg-sic-2012-38", "circ-sic-2026-62023", "circ-sic-2025-39593"] }
+lazio = { copertura = "P", atti = ["lr-laz-2011-16"], nota = "La legge regionale rinvia al Testo unico del 2024. I criteri transitori della D.G.R. 171/2023 sono stati annullati nel 2025." }
+liguria = { copertura = "P", atti = ["lr-lig-2026-12"], nota = "L'art. 5 della L.R. 12/2026 affida l'autorizzazione unica a Province e Città metropolitana, anche per i procedimenti già avviati." }
+lombardia = { copertura = "T", atti = ["lr-lom-2026-10", "x-n-lombardia-lr8-2025", "dgr-lom-2021-4803", "dgr-lom-2026-7194", "dgr-lom-2024-3139"], nota = "Il regolamento regionale previsto dalla L.R. 8/2025 non risulta ancora emanato; le linee guida del 2021 sono in revisione." }
+marche = { copertura = "P", atti = ["dgr-mar-2025-344", "dcr-mar-2010-13"], nota = "Vale il Testo unico statale: la Regione ha revocato le proprie linee guida e regola solo garanzie e oneri istruttori." }
+molise = { copertura = "P", atti = ["dgr-mol-2011-621", "dd-mol-2026-5068", "dgr-mol-2023-158", "lr-mol-2026-14", "x-n-molise-lr23"], nota = "Le linee guida in uso sono del 2011: la legge del novembre 2026 ne prevede di nuove entro 240 giorni." }
+piemonte = { copertura = "P", atti = ["lr-pie-2026-15", "lr-pie-2002-23", "dgr-pie-2025-16-1431", "dgr-pie-2026-19-2547", "x-n-piemonte-dgr-1331", "x-n-piemonte-dgr-3314"], nota = "La L.R. 15/2026 regola cumulo e compensazioni; le linee guida del 2025 valgono solo per gli accumuli. Altre linee guida sono attese entro gennaio 2027." }
+puglia = { copertura = "T", atti = ["dgr-pug-2025-933", "lr-pug-2012-25", "lr-pug-2026-20", "x-n-puglia-dgr1824-2025", "dgr-pug-2012-2122"], nota = "Le linee guida del 2025 sono successive al Testo unico; la legge 25/2012 è stata modificata due volte nel 2026." }
+sardegna = { copertura = "T", atti = ["dgr-sar-2025-30-42", "dgr-sar-2026-3-15"] }
+sicilia = { copertura = "T", atti = ["lr-sic-2026-21", "x-n-sicilia-lr14-2026", "x-n-sicilia-dpreg48-2012", "lr-sic-2015-29", "circ-sic-2026-62023", "circ-sic-2025-39593", "dd-sic-2025-34"], nota = "Regolamento del 2012 aggiornato dalle leggi 14 e 21 del 2026, su garanzie e priorità istruttoria." }
 toscana = { copertura = "T", atti = ["lr-tos-2026-35", "lr-tos-2005-39", "lr-tos-2024-44", "dgr-tos-2026-310"] }
-trentino_bolzano = { copertura = "T", atti = ["lp-bz-2010-9", "dpp-bz-2020-13", "dpp-bz-2026-6"] }
-trentino_trento = { copertura = "T", atti = ["lp-tn-2022-4", "lp-tn-2012-20", "circ-tn-2025-lp4-2022"] }
-umbria = { copertura = "T", atti = ["lr-umb-2025-7", "rr-umb-2011-7", "dgr-umb-2025-883", "dgr-umb-2025-165", "dgr-umb-2026-1229"] }
+trentino_bolzano = { copertura = "T", atti = ["dpp-bz-2020-13", "dpp-bz-2026-6", "x-n-trentino_bolzano-dpp18-2025", "lp-bz-2010-9"] }
+trentino_trento = { copertura = "T", atti = ["lp-tn-2022-4", "circ-tn-2025-lp4-2022", "x-n-trentino_trento-circ-2026"] }
+umbria = { copertura = "T", atti = ["lr-umb-2025-7", "rr-umb-2011-7", "dgr-umb-2025-883", "dgr-umb-2025-165", "dgr-umb-2026-1229", "x-n-umbria-lr-2026-4"] }
 valle_d_aosta = { copertura = "T", atti = ["lr-vda-2025-24", "dgr-vda-2025-1133"] }
-veneto = { copertura = "T", atti = ["dgr-ven-2025-1473", "dd-ven-2025-8", "dgr-ven-2025-794"] }
+veneto = { copertura = "T", atti = ["x-ven-dgr1540", "dgr-ven-2025-794", "x-n-veneto-lr11-2001", "lr-ven-2022-17"], nota = "Dal 23 dicembre 2026 valgono le nuove regole operative; le domande passano dalla piattaforma nazionale SUER." }
 
 [[argomento]]
 id = "aree"
@@ -179,27 +179,27 @@ parziale = "legge transitoria, impugnata o in parte annullata, oppure solo atti 
 senza = "valgono le sole aree idonee statali"
 stato = [["D.Lgs. 190/2024, art. 11-bis", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art11bis"]]
 [argomento.regioni]
-abruzzo = { copertura = "T", atti = ["lr-abr-2026-9", "x-abr-lr34"] }
+abruzzo = { copertura = "T", atti = ["lr-abr-2026-9", "x-abr-lr34"], nota = "Legge del maggio 2026, con l'elenco delle aree riscritto a ottobre 2026." }
 basilicata = { copertura = "P", atti = ["lr-bas-2015-54", "dgr-bas-2015-903"], nota = "Solo aree non idonee: nessuna legge sulle aree idonee." }
-calabria = { copertura = "N", atti = ["x-cal-pdl116"], nota = "Proposta di legge depositata, non approvata." }
-campania = { copertura = "P", atti = ["dgr-cam-2016-533", "dd-cam-2026-193"], nota = "Solo aree non idonee per l'eolico e indicazioni sull'agrivoltaico." }
-emilia_romagna = { copertura = "T", atti = ["lr-er-2026-5", "lr-er-2026-15", "dal-er-2023-125", "dgr-er-2024-693"] }
-friuli_venezia_giulia = { copertura = "T", atti = ["lr-fvg-2025-2"], nota = "Legge scritta prima dell'art. 11-bis del Testo unico." }
-lazio = { copertura = "P", atti = ["dgr-laz-2024-744"], nota = "Solo indirizzi della Giunta: nessuna legge." }
-liguria = { copertura = "T", atti = ["lr-lig-2026-12"] }
-lombardia = { copertura = "T", atti = ["lr-lom-2026-10", "dgr-lom-2026-6914", "dgr-lom-2024-2783", "dgr-lom-2026-7194"] }
-marche = { copertura = "P", atti = ["lr-mar-2024-4", "lr-mar-2024-11", "dcr-mar-2010-13", "x-mar-pdl73"], nota = "Norme transitorie sul fotovoltaico; la nuova legge, approvata il 15/12/2026, non risultava ancora sul BUR." }
-molise = { copertura = "T", atti = ["lr-mol-2026-14", "dgr-mol-2022-187"] }
-piemonte = { copertura = "T", atti = ["lr-pie-2026-15", "dgr-pie-2010-3-1183", "dgr-pie-2012-6-3315", "dgr-pie-2023-58-7356"] }
-puglia = { copertura = "T", atti = ["lr-pug-2026-26", "rr-pug-2010-24"] }
-sardegna = { copertura = "P", atti = ["lr-sar-2024-20", "lr-sar-2025-31", "dgr-sar-2020-59-90"], nota = "In vigore solo in parte: la Corte costituzionale ne ha annullato alcune norme (sentenze 184/2025 e 144/2026)." }
-sicilia = { copertura = "T", atti = ["lr-sic-2026-21", "lr-sic-2015-29", "dpreg-sic-2017-10-10", "dd-sic-2025-34"] }
-toscana = { copertura = "T", atti = ["lr-tos-2026-35"] }
-trentino_bolzano = { copertura = "N", nota = "Nessuna legge provinciale sulle aree idonee trovata." }
-trentino_trento = { copertura = "T", atti = ["lp-tn-2022-4", "dgp-tn-2024-2053"] }
-umbria = { copertura = "P", atti = ["lr-umb-2025-7", "rr-umb-2011-7"], nota = "Legge impugnata dal Governo davanti alla Corte costituzionale." }
+calabria = { copertura = "P", atti = ["x-n-calabria-lr36-2024", "x-cal-pdl116"], nota = "Nessuna legge sulle aree idonee: c'è solo il divieto di grandi centrali a biomasse nei parchi. La proposta n. 116/2026 non è approvata." }
+campania = { copertura = "P", atti = ["dgr-cam-2016-533", "dd-cam-2026-193", "x-n-campania-drd110-2026"], nota = "Solo aree non idonee per l'eolico e indicazioni sull'agrivoltaico: nessuna legge sulle aree idonee trovata." }
+emilia_romagna = { copertura = "T", atti = ["lr-er-2026-5", "lr-er-2026-15", "dal-er-2023-125", "dgr-er-2024-693"], nota = "L.R. 5/2026 modificata dalla L.R. 15/2026, che il Governo ha deciso di non impugnare (3 dicembre 2026)." }
+friuli_venezia_giulia = { copertura = "T", atti = ["lr-fvg-2025-2"], nota = "Legge scritta prima dell'art. 11-bis del Testo unico: nel testo vigente dal 21 ottobre 2025 richiama ancora le norme statali precedenti." }
+lazio = { copertura = "P", atti = ["x-n-lazio-dgr-2022-390", "x-n-lazio-dgr-2021-782", "dgr-laz-2024-744"], nota = "Nessuna legge sulle aree idonee trovata: solo linee guida sulle aree non idonee e un gruppo tecnico." }
+liguria = { copertura = "T", atti = ["lr-lig-2026-12"], nota = "Entro 180 giorni la Giunta deve proporre le nuove aree non idonee per l'eolico; fino ad allora valgono quelle del 2009." }
+lombardia = { copertura = "T", atti = ["lr-lom-2026-10", "dgr-lom-2026-6914", "dgr-lom-2026-7194", "dgr-lom-2024-2783"] }
+marche = { copertura = "T", atti = ["x-mar-lr21"], nota = "Legge in vigore dal 25 dicembre 2026. La Giunta deve ancora fissare i criteri per le aree di elevato valore agricolo." }
+molise = { copertura = "T", atti = ["lr-mol-2026-14", "dgr-mol-2022-187"], nota = "Legge in vigore dal 25 novembre 2026; le regole precedenti sui siti non idonei sono destinate a cessare nel 2027." }
+piemonte = { copertura = "T", atti = ["lr-pie-2026-15", "dgr-pie-2010-3-1183", "dgr-pie-2012-6-3315"], nota = "Le regole del 2023 sulle aree agricole di pregio sono state annullate dal Consiglio di Stato." }
+puglia = { copertura = "T", atti = ["lr-pug-2026-26", "rr-pug-2010-24"], nota = "Legge in vigore dal 26 novembre 2026; non si applica ai procedimenti già avviati e completi. Attuazione attesa entro 180 giorni." }
+sardegna = { copertura = "P", atti = ["lr-sar-2024-20", "lr-sar-2025-31", "dgr-sar-2020-59-90"], nota = "In vigore solo in parte: la Corte ha annullato il divieto nelle aree non idonee (sent. 184/2025) e il blocco delle autorizzazioni (sent. 144/2026)." }
+sicilia = { copertura = "T", atti = ["lr-sic-2026-21", "lr-sic-2015-29", "dpreg-sic-2017-10-10"], nota = "La legge 21/2026 individua le aree idonee regionali; per l'eolico resta il decreto del 2017 sulle aree non idonee." }
+toscana = { copertura = "T", atti = ["lr-tos-2026-35"], nota = "In vigore dal 10 dicembre 2026. Il termine per un eventuale ricorso del Governo non è ancora scaduto." }
+trentino_bolzano = { copertura = "N", nota = "Nessuna legge provinciale sulle aree idonee trovata; criteri di installazione nel regolamento sulle rinnovabili." }
+trentino_trento = { copertura = "T", atti = ["lp-tn-2022-4", "dgp-tn-2024-2053"], nota = "Aree idonee ampliate e nuove regole per le aree agricole con la L.P. 7 agosto 2026, n. 6." }
+umbria = { copertura = "P", atti = ["lr-umb-2025-7", "x-n-umbria-lr-2026-4", "rr-umb-2011-7"], nota = "Legge in vigore, modificata nel 2026. Il Governo l'ha impugnata due volte: udienza il 17/11/2026, sentenza non ancora trovata." }
 valle_d_aosta = { copertura = "T", atti = ["lr-vda-2025-24", "dgr-vda-2025-1133"], nota = "Legge scritta prima dell'art. 11-bis del Testo unico." }
-veneto = { copertura = "P", atti = ["lr-ven-2022-17", "x-ven-dgr1540", "dcr-ven-2013-5", "dcr-ven-2013-38", "x-ven-ddl"], nota = "Legge del 2022 sul fotovoltaico in area agricola; il disegno di legge sulle aree idonee è all'esame del Consiglio." }
+veneto = { copertura = "P", atti = ["lr-ven-2022-17", "x-ven-ddl", "dcr-ven-2013-5", "dcr-ven-2013-38"], nota = "Legge del 2022 sul fotovoltaico in area agricola; il disegno di legge sulle ulteriori aree idonee (n. 108) è all'esame del Consiglio." }
 
 [[argomento]]
 id = "accelerazione"
@@ -212,27 +212,27 @@ senza = "nessun piano regionale trovato"
 strumento = "piano"
 stato = [["D.Lgs. 190/2024, art. 12", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2024-11-25;190~art12"]]
 [argomento.regioni]
-abruzzo = { copertura = "N" }
-basilicata = { copertura = "P", atti = ["dgr-bas-2025-617", "dgr-bas-2026-473"] }
-calabria = { copertura = "N" }
-campania = { copertura = "N" }
+abruzzo = { copertura = "N", nota = "Nessun piano regionale trovato al 2 gennaio 2027." }
+basilicata = { copertura = "P", atti = ["dgr-bas-2025-617", "dgr-bas-2026-473"], nota = "Proposta di piano del 2025, integrata a luglio 2026; nessuna approvazione definitiva trovata." }
+calabria = { copertura = "N", nota = "Nessun piano regionale trovato al 2 gennaio 2027." }
+campania = { copertura = "N", nota = "Nessun piano regionale trovato al 2 gennaio 2027." }
 emilia_romagna = { copertura = "N" }
 friuli_venezia_giulia = { copertura = "N" }
-lazio = { copertura = "N" }
-liguria = { copertura = "P", atti = ["dgr-lig-2026-137"] }
-lombardia = { copertura = "P", atti = ["x-lom-dgr6961"] }
-marche = { copertura = "P", atti = ["x-mar-pizat"], nota = "Trovato solo il rapporto preliminare di agosto 2025." }
-molise = { copertura = "N" }
-piemonte = { copertura = "P", atti = ["x-pie-prizat"] }
-puglia = { copertura = "P", atti = ["x-pug-dgr1271"] }
-sardegna = { copertura = "P", atti = ["dgr-sar-2026-10-14", "dgr-sar-2025-45-1", "x-sar-relazione"] }
-sicilia = { copertura = "P", atti = ["x-sic-nadefr"], nota = "Piano in fase di stesura, valutazione ambientale avviata." }
-toscana = { copertura = "P", atti = ["x-tos-prizat"] }
+lazio = { copertura = "N", nota = "Nessun piano regionale trovato al 2 gennaio 2027." }
+liguria = { copertura = "P", atti = ["dgr-lig-2026-137"], nota = "Schema di piano approvato dalla Giunta ad aprile 2026 e in valutazione ambientale; manca il voto del Consiglio." }
+lombardia = { copertura = "P", atti = ["x-lom-dgr6961"], nota = "Proposta di piano in valutazione ambientale; non risulta approvazione definitiva al 2 gennaio 2027." }
+marche = { copertura = "P", atti = ["x-mar-pizat"], nota = "Piano non ancora approvato: la proposta indica le sole aree industriali." }
+molise = { copertura = "N", nota = "Nessun piano trovato al 2 gennaio 2027; la L.R. 14/2026 impegna la Regione ad adottarlo con urgenza." }
+piemonte = { copertura = "P", atti = ["x-pie-prizat", "x-n-piemonte-dd-662"], nota = "Piano adottato il 15 giugno 2026; il parere ambientale è dell'11 settembre 2026. L'approvazione definitiva non risulta." }
+puglia = { copertura = "P", atti = ["x-pug-dgr1271"], nota = "Adottato il documento preliminare e avviata la valutazione ambientale; non risulta un'adozione successiva." }
+sardegna = { copertura = "P", atti = ["dgr-sar-2026-10-14", "x-sar-relazione", "dgr-sar-2025-45-1"], nota = "Piano adottato il 4 marzo 2026, solo fotovoltaico; consultazione ambientale avviata, approvazione finale non trovata." }
+sicilia = { copertura = "P", atti = ["x-sic-nadefr"], nota = "Piano in fase di stesura, solo per fotovoltaico e accumuli; valutazione ambientale avviata con la consultazione preliminare." }
+toscana = { copertura = "P", atti = ["x-tos-prizat"], nota = "Proposta di piano in valutazione ambientale: consultazione chiusa il 18 settembre 2026." }
 trentino_bolzano = { copertura = "N" }
-trentino_trento = { copertura = "N" }
-umbria = { copertura = "T", atti = ["x-umb-prizat", "dgr-umb-2026-1211"], nota = "Per ora solo fotovoltaico." }
-valle_d_aosta = { copertura = "N" }
-veneto = { copertura = "P", atti = ["x-ven-dgr798"], nota = "Proposta approvata dalla Giunta il 16/12/2026, ora all'esame del Consiglio." }
+trentino_trento = { copertura = "N", atti = ["lp-tn-2022-4"], nota = "La legge provinciale, modificata nel 2026, prevede il piano delle zone di accelerazione; il piano non risulta ancora adottato." }
+umbria = { copertura = "T", atti = ["x-umb-prizat", "dgr-umb-2026-1211"], nota = "Solo fotovoltaico: aree industriali, 11 cave dismesse, sito di Terni-Papigno e coperture degli edifici." }
+valle_d_aosta = { copertura = "N", nota = "Nessun piano regionale trovato al 2 gennaio 2027." }
+veneto = { copertura = "P", atti = ["x-n-veneto-pizat-dic2026", "x-ven-dgr798"], nota = "Piano adottato il 28 luglio 2026; la proposta definitiva della Giunta, del 16 dicembre 2026, è all'esame del Consiglio." }
 
 [[argomento]]
 id = "cer"
@@ -247,21 +247,21 @@ stato = [["D.Lgs. 199/2021", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:sta
 abruzzo = { copertura = "T", atti = ["lr-abr-2022-8"] }
 basilicata = { copertura = "T", atti = ["lr-bas-2022-12"] }
 calabria = { copertura = "T", atti = ["lr-cal-2020-25", "x-cal-lr20"] }
-campania = { copertura = "P", atti = ["x-cam-lr38"] }
+campania = { copertura = "P", atti = ["x-cam-lr38"], nota = "Un solo articolo della legge di stabilità 2021, modificato nel 2022." }
 emilia_romagna = { copertura = "T", atti = ["lr-er-2022-5"] }
-friuli_venezia_giulia = { copertura = "V", nota = "Ci sono contributi regionali alle CER; la norma che li istituisce è da individuare." }
+friuli_venezia_giulia = { copertura = "P", atti = ["x-n-friuli_venezia_giulia-lr7-2024", "x-n-friuli_venezia_giulia-lr18-2022", "x-n-friuli_venezia_giulia-lr16-2023", "x-n-friuli_venezia_giulia-dpreg158-2024"], nota = "Le norme sono in articoli di leggi più ampie: contributi alle comunità energetiche e una comunità energetica estesa a tutta la regione." }
 lazio = { copertura = "P", atti = ["x-laz-lr14"] }
 liguria = { copertura = "T", atti = ["lr-lig-2020-13"] }
 lombardia = { copertura = "T", atti = ["lr-lom-2022-2"] }
-marche = { copertura = "T", atti = ["lr-mar-2021-10"] }
-molise = { copertura = "N" }
+marche = { copertura = "T", atti = ["lr-mar-2021-10", "dgr-mar-2026-180"] }
+molise = { copertura = "P", atti = ["lr-mol-2026-14"], nota = "Un articolo della legge del 2026 sulle aree idonee; nessuna legge dedicata." }
 piemonte = { copertura = "T", atti = ["lr-pie-2025-22", "dgr-pie-2026-11-3133"] }
 puglia = { copertura = "T", atti = ["lr-pug-2019-45", "dgr-pug-2020-1346"] }
-sardegna = { copertura = "T", atti = ["lr-sar-2022-15", "dgr-sar-2022-6-20"] }
-sicilia = { copertura = "N", nota = "Trovati solo contributi ai Comuni (2022)." }
+sardegna = { copertura = "T", atti = ["lr-sar-2022-15", "dgr-sar-2022-6-20"], nota = "Legge sull'energia con un intero capo sulle comunità energetiche e il reddito energetico regionale." }
+sicilia = { copertura = "N", nota = "Nessuna legge regionale trovata; solo contributi, da ultimo 61,5 milioni nel 2025 per le comunità con i Comuni." }
 toscana = { copertura = "T", atti = ["lr-tos-2022-42"] }
 trentino_bolzano = { copertura = "N" }
-trentino_trento = { copertura = "N", nota = "Trovate solo linee guida per i Comuni." }
+trentino_trento = { copertura = "P", atti = ["lp-tn-2012-20"], nota = "L'art. 18 bis della legge sull'energia promuove le comunità energetiche e istituisce l'elenco provinciale." }
 umbria = { copertura = "T", atti = ["lr-umb-2024-5"] }
 valle_d_aosta = { copertura = "T", atti = ["lr-vda-2024-15"] }
 veneto = { copertura = "T", atti = ["lr-ven-2022-16", "dgr-ven-2026-1038"] }
@@ -277,27 +277,27 @@ senza = "nessun piano trovato"
 strumento = "piano"
 stato = [["L. 10/1991, art. 5", "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1991-01-09;10~art5"]]
 [argomento.regioni]
-abruzzo = { copertura = "P", atti = ["dcr-abr-2009-27-6"] }
-basilicata = { copertura = "P", atti = ["lr-bas-2010-1"] }
-calabria = { copertura = "P", atti = ["dcr-cal-2005-315"] }
-campania = { copertura = "T", atti = ["lr-cam-2018-37", "dgr-cam-2017-363"] }
-emilia_romagna = { copertura = "T", atti = ["dal-er-2017-111", "lr-er-2004-26"] }
-friuli_venezia_giulia = { copertura = "T", atti = ["dpreg-fvg-2024-167"] }
-lazio = { copertura = "P", atti = ["dcr-laz-2001-45"] }
+abruzzo = { copertura = "P", atti = ["dcr-abr-2009-27-6"], nota = "Piano del 2009 con obiettivi al 2015: orizzonte superato." }
+basilicata = { copertura = "P", atti = ["lr-bas-2010-1"], nota = "PIEAR del 2010, con orizzonte al 2020." }
+calabria = { copertura = "P", atti = ["dcr-cal-2005-315", "x-n-calabria-priec"], nota = "Il piano in vigore è del 2005; il nuovo piano energia e clima (PRIEC) è avviato ma non risulta approvato." }
+campania = { copertura = "T", atti = ["x-n-campania-pear377", "lr-cam-2018-37", "dgr-cam-2017-363"], nota = "Piano energetico ambientale approvato nel 2020; resta valido fino al successivo." }
+emilia_romagna = { copertura = "T", atti = ["dal-er-2017-111", "x-n-er-dal-112-2022", "lr-er-2004-26", "x-n-er-lr-20-2026"], nota = "Il piano vigente è il PER 2030; è in preparazione il nuovo piano al 2035, non ancora approvato." }
+friuli_venezia_giulia = { copertura = "T", atti = ["dpreg-fvg-2024-167", "lr-fvg-2012-19"] }
+lazio = { copertura = "P", atti = ["dcr-laz-2001-45", "x-n-lazio-dgr-2022-595", "x-n-lazio-dgr-2020-98"], nota = "In vigore il piano del 2001; l'aggiornamento è stato adottato dalla Giunta nel 2022, senza un'approvazione del Consiglio trovata." }
 liguria = { copertura = "T", atti = ["dcr-lig-2026-7"] }
-lombardia = { copertura = "T", atti = ["dgr-lom-2022-7553"] }
-marche = { copertura = "P", atti = ["dcr-mar-2016-42", "dgr-mar-2025-1148"] }
-molise = { copertura = "T", atti = ["dcr-mol-2017-953"] }
-piemonte = { copertura = "T", atti = ["lr-pie-2002-23", "dcr-pie-2022-200-5472"] }
-puglia = { copertura = "P", atti = ["dgr-pug-2025-1280", "dgr-pug-2024-1484"], nota = "Aggiornamento adottato dalla Giunta; approvazione finale da verificare." }
-sardegna = { copertura = "T", atti = ["dgr-sar-2016-45-40", "dgr-sar-2024-39-39"] }
-sicilia = { copertura = "T", atti = ["dgr-sic-2022-67", "dgr-sic-2025-11-10"] }
-toscana = { copertura = "P", atti = ["dcr-tos-2015-10"] }
-trentino_bolzano = { copertura = "V", nota = "Nessun atto nell'archivio di partenza: da cercare sul sito della Provincia." }
-trentino_trento = { copertura = "T", atti = ["lp-tn-2012-20", "dgp-tn-2021-952"] }
-umbria = { copertura = "P", atti = ["dcr-umb-2017-205"], nota = "Strategia 2014–2020." }
-valle_d_aosta = { copertura = "T", atti = ["lr-vda-2015-13", "dcr-vda-2024-3360"] }
-veneto = { copertura = "T", atti = ["lr-ven-2000-25", "dcr-ven-2025-per"] }
+lombardia = { copertura = "T", atti = ["dgr-lom-2022-7553", "x-n-lombardia-lr11-2025"] }
+marche = { copertura = "P", atti = ["dcr-mar-2016-42", "dgr-mar-2025-1148"], nota = "Il piano in vigore ha orizzonte 2020. Il PREC 2030 è stato adottato nel luglio 2025, ma non risulta approvato dall'Assemblea." }
+molise = { copertura = "T", atti = ["dcr-mol-2017-953", "x-n-molise-lr23"], nota = "Piano del 2017; l'aggiornamento 2022-2030 è avviato ma non risulta approvato." }
+piemonte = { copertura = "T", atti = ["dcr-pie-2022-200-5472", "lr-pie-2002-23"] }
+puglia = { copertura = "P", atti = ["dgr-pug-2025-1280", "dgr-pug-2024-1484"], nota = "Adottato in via definitiva dalla Giunta nel settembre 2025; l'approvazione del Consiglio regionale non risulta ancora." }
+sardegna = { copertura = "T", atti = ["dgr-sar-2016-45-40", "x-n-sardegna-dgr27-48-2026", "dgr-sar-2024-39-39"], nota = "Piano 2015-2030 in vigore; aggiornamento in corso, con la valutazione ambientale avviata nel maggio 2026." }
+sicilia = { copertura = "T", atti = ["dgr-sic-2025-11-10", "x-n-sicilia-dp5-2025"], nota = "PEARS 2030 riapprovato nel novembre 2025, dopo che la giustizia amministrativa aveva annullato l'approvazione del 2022." }
+toscana = { copertura = "P", atti = ["dcr-tos-2015-10", "x-n-toscana-lr-35-2022"], nota = "Il PAER del 2015 resta in vigore finché non sarà approvato il piano per la transizione ecologica (PRTE), previsto dalla L.R. 35/2022." }
+trentino_bolzano = { copertura = "T", atti = ["x-n-trentino_bolzano-piano-clima"], nota = "Piano Clima Alto Adige 2040, approvato nel 2023: è un piano per il clima e l'energia, non un piano energetico in senso stretto." }
+trentino_trento = { copertura = "T", atti = ["dgp-tn-2021-952", "lp-tn-2012-20"] }
+umbria = { copertura = "P", atti = ["dcr-umb-2017-205", "x-n-umbria-pauer"], nota = "Strategia 2014-2020 con orizzonte passato; il nuovo piano (PaUEr) è in valutazione ambientale." }
+valle_d_aosta = { copertura = "T", atti = ["dcr-vda-2024-3360", "lr-vda-2015-13"] }
+veneto = { copertura = "T", atti = ["dcr-ven-2025-per", "lr-ven-2000-25"] }
 
 [[argomento]]
 id = "luce"
@@ -311,20 +311,20 @@ stato = []
 [argomento.regioni]
 abruzzo = { copertura = "T", atti = ["lr-abr-2005-12"] }
 basilicata = { copertura = "T", atti = ["lr-bas-2000-41"] }
-calabria = { copertura = "N" }
+calabria = { copertura = "N", atti = ["x-n-calabria-pl36-luce"], nota = "Nessuna legge regionale: la proposta n. 36/2026 non è ancora approvata." }
 campania = { copertura = "T", atti = ["lr-cam-2002-12"] }
 emilia_romagna = { copertura = "T", atti = ["lr-er-2003-19", "dgr-er-2015-1732"] }
 friuli_venezia_giulia = { copertura = "T", atti = ["lr-fvg-2007-15"] }
 lazio = { copertura = "T", atti = ["lr-laz-2000-23", "rr-laz-2005-8"] }
-liguria = { copertura = "T", atti = ["lr-lig-2007-22", "rr-lig-2009-5"] }
-lombardia = { copertura = "T", atti = ["lr-lom-2015-31", "dgr-lom-2026-7201"] }
+liguria = { copertura = "P", atti = ["lr-lig-2007-22", "rr-lig-2009-5"], nota = "Non c'è una legge dedicata: le norme sono nel titolo III della legge sull'energia e in un regolamento del 2009." }
+lombardia = { copertura = "T", atti = ["lr-lom-2015-31", "dgr-lom-2026-7201"], nota = "La legge è in vigore; il regolamento con le norme tecniche è ancora una proposta." }
 marche = { copertura = "T", atti = ["lr-mar-2002-10"] }
 molise = { copertura = "T", atti = ["lr-mol-2010-2"] }
 piemonte = { copertura = "T", atti = ["lr-pie-2000-31", "lr-pie-2018-3"] }
 puglia = { copertura = "T", atti = ["lr-pug-2005-15", "rr-pug-2006-13"] }
-sardegna = { copertura = "P", atti = ["dgr-sar-2007-48-31"] }
-sicilia = { copertura = "P", atti = ["lr-sic-2005-4"] }
-toscana = { copertura = "P", atti = ["lr-tos-2005-39", "dgr-tos-2004-962"] }
+sardegna = { copertura = "P", atti = ["dgr-sar-2007-48-31", "x-n-sardegna-lr2-2007"], nota = "Linee guida della Giunta previste da un articolo della legge finanziaria 2007." }
+sicilia = { copertura = "P", atti = ["lr-sic-2005-4"], nota = "Un solo articolo, che rinvia a un decreto attuativo di cui non abbiamo trovato traccia." }
+toscana = { copertura = "P", atti = ["lr-tos-2005-39", "dgr-tos-2004-962"], nota = "La L.R. 37/2000, dedicata, è stata abrogata nel 2005: le norme sono ora nella legge regionale sull'energia (L.R. 39/2005, artt. 34 e seguenti)." }
 trentino_bolzano = { copertura = "T", atti = ["lp-bz-2011-4", "dgp-bz-2022-477"] }
 trentino_trento = { copertura = "T", atti = ["lp-tn-2007-16", "dpp-tn-2010-2-34", "dgp-tn-2009-3265"] }
 umbria = { copertura = "T", atti = ["lr-umb-2005-20", "rr-umb-2007-2"] }

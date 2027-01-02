@@ -1,0 +1,1357 @@
+# Esito della verifica del 02/01/2027, atto per atto, e correzioni agli atti di AURA e aggiunti. Vale sopra atti_aura.json.
+# esito: ok | corretto | non_trovato | non_controllabile (il sito non risponde ai controlli: non vuol dire rotto). letto = aperto il testo.
+["circ-bz-2012-2"]
+esito = "ok"
+letto = true
+breve = "Rapporto di controllo tecnico per generatori di calore fino a 35 kW (dicembre 2012)"
+["circ-cam-2025-10-13"]
+esito = "corretto"
+letto = true
+url = "https://www.regione.campania.it/assets/documents/circolare-pas-direzione-rev1.pdf"
+["circ-cam-2026-05-26"]
+esito = "corretto"
+letto = true
+url = "https://agricoltura.regione.campania.it/rinnovabili/circolare-26-05-26.pdf"
+breve = "Dichiarazione asseverata per gli impianti agrivoltaici: indicazioni ai Comuni e agli uffici"
+["circ-sic-2025-39593"]
+esito = "non_controllabile"
+letto = false
+breve = "Autorizzazione unica FER: come dimostrare la disponibilità giuridica dei suoli dopo le sentenze del TAR"
+["circ-sic-2026-62023"]
+esito = "non_controllabile"
+letto = false
+["circ-tn-2025-lp4-2022"]
+esito = "ok"
+letto = false
+["dal-er-2017-111"]
+esito = "ok"
+letto = true
+["dal-er-2023-125"]
+esito = "corretto"
+letto = false
+url = "https://bur.regione.emilia-romagna.it/area-bollettini/bollettini-in-lavorazione/n-152-del-08-06-2023-parte-seconda.2023-06-07.0870315410/bollettino_view/++widget++form.widgets.pdf_firmato/@@download"
+breve = "Criteri per il fotovoltaico in area agricola: restano solo le regole sulle colture di pregio (art. 21 L.R. 5/2026)"
+["dal-er-2024-152"]
+esito = "ok"
+letto = true
+["dcr-abr-2009-27-6"]
+esito = "non_controllabile"
+letto = false
+["dcr-cal-2005-315"]
+esito = "non_controllabile"
+letto = false
+["dcr-laz-2001-45"]
+esito = "corretto"
+letto = false
+url = "https://regione.lazio.it/documenti/31380"
+["dcr-laz-2022-8"]
+esito = "corretto"
+letto = false
+url = "https://atticrlarchivio.regione.lazio.it/atticrlundicesima/allegati/propostedeliberazione/TESTI_APPROVATI/PD%2077.pdf"
+["dcr-laz-2025-6"]
+esito = "ok"
+letto = true
+["dcr-lig-2026-7"]
+esito = "non_controllabile"
+letto = false
+["dcr-mar-2010-13"]
+esito = "corretto"
+letto = false
+url = "https://www.consiglio.marche.it/banche_dati_e_documentazione/iter_degli_atti/paa/pdf/d_am17_9.pdf"
+breve = "Fotovoltaico a terra: dal 25/12/2026 restano efficaci solo oneri istruttori e garanzie (allegato II, punti 4 e 5)"
+["dcr-mar-2016-42"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.marche.it/Regione-Utile/Energia/Piano-Energetico-Ambientale-Regionale"
+["dcr-mol-2017-953"]
+esito = "non_controllabile"
+letto = false
+["dcr-pie-2022-200-5472"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2022/12/attach/aa_aa_deliberazione%20del%20consiglio%20regionale_2022-03-21_80670.pdf"
+["dcr-pie-2026-166-17641"]
+esito = "ok"
+letto = true
+stato = "vigente"
+["dcr-tos-2015-10"]
+esito = "non_controllabile"
+letto = false
+["dcr-tos-2025-59"]
+esito = "non_controllabile"
+letto = false
+["dcr-umb-2017-205"]
+esito = "non_controllabile"
+letto = false
+["dcr-vda-2024-3360"]
+esito = "non_controllabile"
+letto = false
+["dcr-ven-2013-38"]
+esito = "ok"
+letto = true
+["dcr-ven-2013-5"]
+esito = "ok"
+letto = false
+["dcr-ven-2016-90"]
+esito = "ok"
+letto = false
+breve = "Piano aria 2016, aggiornato nel 2025 dalla D.G.R. 377"
+["dcr-ven-2025-per"]
+esito = "ok"
+letto = false
+breve = "Nuovo piano energetico regionale (NPER), con obiettivi al 2030"
+["dd-bz-2026-146"]
+esito = "ok"
+letto = true
+["dd-cal-2025-6047"]
+esito = "corretto"
+letto = true
+url = "https://www.regione.calabria.it/wp-content/uploads/2025/04/PDF_74289_8513965549316854252.pdf"
+["dd-cam-2026-193"]
+esito = "corretto"
+letto = true
+url = "https://agricoltura.regione.campania.it/rinnovabili/DRD_193-05-06-26.pdf"
+["dd-laz-2021-g09082"]
+esito = "corretto"
+letto = false
+url = "https://regione.lazio.it/sites/default/files/documentazione/AMB_DD_G09082_08_07_2021.pdf"
+["dd-laz-2023-g10491"]
+esito = "non_controllabile"
+letto = false
+["dd-lig-2025-6422"]
+esito = "corretto"
+letto = true
+url = "https://www.ireliguria.it/images/div.energia/certificazione/REG_AM_6422_2025_SIGNED_validita_APE.pdf"
+["dd-lig-2025-993"]
+esito = "ok"
+letto = true
+["dd-lig-2026-8200"]
+esito = "ok"
+letto = true
+["dd-lom-2017-3490"]
+esito = "corretto"
+letto = true
+url = "https://www.cened.it/documents/22239/409243/Decreto+dirigente+unita%CC%80+organizzativa+29+marzo+2017+-+n.+3490/7d938c50-cb36-4b9e-a246-d3550741b8e6"
+breve = "Vecchi criteri per le sanzioni sugli APE, sostituiti dal decreto 14891/2021"
+stato = "abrogato"
+["dd-lom-2026-6437"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/10-energia/01-impianti-termici-edilizia-sostenibile-e-certificazione-energetica/red-disposizioni-per-efficienza-energetica-degli-edifici/allegati/Decreto-6437-del-15-maggio-2026.pdf"
+["dd-mar-2015-61"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.marche.it/impiantitermici"
+["dd-mol-2021-4574"]
+esito = "non_controllabile"
+letto = false
+["dd-mol-2026-5068"]
+esito = "non_controllabile"
+letto = false
+stato = "da_verificare"
+["dd-pie-2023-1020"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2023/51/attach/dda1610001020_10300.pdf"
+breve = "Accertamento contabile 2024 degli oneri dei certificatori; gli importi sono nella D.G.R. 24-2360/2015"
+["dd-pie-2026-335"]
+esito = "ok"
+letto = true
+breve = "Autorizzazione generale alle emissioni: lavorazione e trattamento di materiali metallici"
+stato = "vigente"
+["dd-pie-2026-575"]
+esito = "ok"
+letto = true
+breve = "Autorizzazione generale alle emissioni: metalli, rivestimenti, mastici e colle fino a 100 kg/giorno"
+stato = "vigente"
+["dd-sar-2015-170"]
+esito = "non_controllabile"
+letto = false
+breve = "Modalità di trasmissione degli APE prima del catasto CERESar, attivo dal 2025"
+stato = "da_verificare"
+["dd-sic-2014-07-23"]
+esito = "non_controllabile"
+letto = false
+estremi = "D.D.G. Dipartimento Energia Sicilia 23 luglio 2014, n. 556"
+breve = "Obbligo di registrare gli impianti termici nel catasto regionale, solo per via telematica"
+["dd-sic-2015-01-14"]
+esito = "non_controllabile"
+letto = false
+estremi = "D.D.G. Dipartimento Energia Sicilia 14 gennaio 2015, n. 2"
+["dd-sic-2020-11-27"]
+esito = "corretto"
+letto = false
+url = "https://pti.regione.sicilia.it/portal/page/portal/PIR_PORTALE/PIR_LaStrutturaRegionale/PIR_AssEnergia/PIR_DipEnergia/PIR_Infoedocumenti/PIR_Decretideldipartimentoenergia/PIR_2020Decreti/PIR_Novembre2020/1388-IrideWeb_428577.pdf"
+estremi = "D.D.G. Dipartimento Energia Sicilia 27 novembre 2020, n. 1388"
+stato = "vigente"
+["dd-sic-2025-34"]
+esito = "non_controllabile"
+letto = false
+estremi = "D.A. Agricoltura Sicilia 2 aprile 2025, n. 34/Gab"
+["dd-tos-2019-1963"]
+esito = "non_controllabile"
+letto = false
+["dd-umb-2020-551"]
+esito = "non_controllabile"
+letto = false
+["dd-ven-2023-154"]
+esito = "ok"
+letto = false
+breve = "Autorizzazione generale alle emissioni dei gruppi elettrogeni di emergenza sotto le 200 ore l'anno"
+stato = "vigente"
+["dd-ven-2025-8"]
+esito = "ok"
+letto = true
+breve = "Vecchio modello di istanza per l'autorizzazione unica del fotovoltaico, superato dalla D.G.R. 1540/2026"
+stato = "abrogato"
+["ddg-lom-2022-11237"]
+esito = "corretto"
+letto = true
+url = "https://www.curit.it/documents/22402/34357/DDUO+n.+11237+del+28+luglio+2022/aa0068c3-8a9b-48f7-972b-040ef8e81a6b"
+["ddg-sic-2012-71"]
+esito = "non_controllabile"
+letto = false
+stato = "vigente"
+["dgp-bz-2022-477"]
+esito = "ok"
+letto = true
+stato = "vigente"
+["dgp-tn-2009-3265"]
+esito = "ok"
+letto = false
+["dgp-tn-2016-1008"]
+esito = "corretto"
+letto = false
+url = "https://www.provincia.tn.it/content/download/20091/250662/file/Del_GP_n_1008_di_data_13_giugno_2016.pdf"
+stato = "vigente"
+["dgp-tn-2021-1960"]
+esito = "corretto"
+letto = false
+url = "https://www.provincia.tn.it/Amministrazione/Documenti/Deliberazione-della-Giunta-Provinciale-n.-1960-del-19-11-2021"
+breve = "Autorizzazioni generali alle emissioni in atmosfera e aggiornamento dei limiti provinciali"
+stato = "vigente"
+["dgp-tn-2021-952"]
+esito = "corretto"
+letto = false
+url = "https://www.provincia.tn.it/Amministrazione/Documenti/Piano-Energetico-Ambientale-Provinciale-2021-2030"
+breve = "Piano energetico ambientale provinciale (PEAP) 2021-2030"
+stato = "vigente"
+["dgp-tn-2024-2053"]
+esito = "corretto"
+letto = false
+url = "https://www.provincia.tn.it/content/download/75752/5757202/file/DGP%202053%20del%2013%20dicembre%202024%20fascia%20rispetto%20fv%20(2).pdf"
+breve = "Criteri per fotovoltaico e solare termico a terra nelle fasce di rispetto stradale delle aree idonee"
+["dgp-tn-2024-914"]
+esito = "non_controllabile"
+letto = false
+["dgp-tn-2026-1795"]
+esito = "ok"
+letto = true
+stato = "vigente"
+["dgr-abr-2007-754"]
+esito = "corretto"
+letto = false
+url = "https://bura.regione.abruzzo.it/bollettino/24413/storico"
+["dgr-abr-2012-148"]
+esito = "non_controllabile"
+letto = false
+["dgr-abr-2013-567"]
+esito = "corretto"
+letto = false
+url = "https://bura.regione.abruzzo.it/bollettino/51793/storico"
+["dgr-abr-2021-275"]
+esito = "corretto"
+letto = false
+url = "https://bura.regione.abruzzo.it/bollettino/80399/storico"
+["dgr-abr-2024-82"]
+esito = "ok"
+letto = false
+breve = "Schede di semplificazione per AUA e autorizzazione alle emissioni in atmosfera"
+stato = "vigente"
+["dgr-abr-2025-391"]
+esito = "ok"
+letto = false
+breve = "Linee guida regionali sulle emissioni odorigene di impianti e attività (art. 272-bis D.Lgs. 152/2006)"
+["dgr-bas-2015-903"]
+esito = "non_controllabile"
+letto = false
+["dgr-bas-2016-767"]
+esito = "corretto"
+letto = false
+url = "https://www.apebasilicata.enea.it/doc/2016_Basilicata-DGR-767_2016.pdf"
+stato = "vigente"
+["dgr-bas-2017-284"]
+esito = "non_controllabile"
+letto = false
+["dgr-bas-2019-326"]
+esito = "ok"
+letto = true
+stato = "vigente"
+["dgr-bas-2022-669"]
+esito = "corretto"
+letto = false
+url = "https://www.apebasilicata.enea.it/doc/DGR%20n.%20699-2022%20Regione%20Basilicata.pdf"
+["dgr-bas-2025-204"]
+esito = "non_controllabile"
+letto = false
+["dgr-bas-2025-617"]
+esito = "non_controllabile"
+letto = false
+stato = "proposta"
+["dgr-bas-2026-473"]
+esito = "non_controllabile"
+letto = false
+stato = "proposta"
+["dgr-cal-2025-312"]
+esito = "corretto"
+letto = true
+url = "https://www.regione.calabria.it/wp-content/uploads/2025/09/DGR-312-del-20-giugno-2025.pdf"
+["dgr-cam-1992-4102"]
+esito = "ok"
+letto = true
+["dgr-cam-2015-243"]
+esito = "ok"
+letto = true
+["dgr-cam-2016-532"]
+esito = "non_controllabile"
+letto = false
+breve = "Indirizzi per valutare gli impatti cumulativi degli impianti eolici oltre 20 kW"
+["dgr-cam-2016-533"]
+esito = "non_controllabile"
+letto = false
+["dgr-cam-2017-363"]
+esito = "non_controllabile"
+letto = false
+breve = "Atto preparatorio del piano energetico ambientale regionale"
+["dgr-cam-2020-15"]
+esito = "non_controllabile"
+letto = false
+["dgr-cam-2024-100"]
+esito = "ok"
+letto = true
+["dgr-er-2009-2236"]
+esito = "ok"
+letto = true
+["dgr-er-2010-1769"]
+esito = "ok"
+letto = true
+["dgr-er-2011-1496"]
+esito = "ok"
+letto = true
+["dgr-er-2012-362"]
+esito = "ok"
+letto = true
+stato = "da_verificare"
+["dgr-er-2012-855"]
+esito = "ok"
+letto = true
+["dgr-er-2015-1275"]
+esito = "ok"
+letto = true
+["dgr-er-2015-1732"]
+esito = "ok"
+letto = true
+["dgr-er-2015-967"]
+esito = "ok"
+letto = true
+["dgr-er-2016-1715"]
+esito = "ok"
+letto = true
+["dgr-er-2016-304"]
+esito = "ok"
+letto = true
+["dgr-er-2017-614"]
+esito = "ok"
+letto = true
+["dgr-er-2020-1383"]
+esito = "ok"
+letto = true
+["dgr-er-2020-1385"]
+esito = "ok"
+letto = true
+["dgr-er-2022-1261"]
+esito = "ok"
+letto = true
+["dgr-er-2024-693"]
+esito = "ok"
+letto = true
+["dgr-er-2026-1505"]
+esito = "ok"
+letto = true
+breve = "Qualità dell'aria: misure compensative al posto del blocco dei diesel Euro 5 (riscaldamento civile, biomasse, limiti emergenziali)"
+stato = "vigente"
+["dgr-er-2026-2129"]
+esito = "ok"
+letto = true
+["dgr-er-2026-792"]
+esito = "ok"
+letto = true
+["dgr-fvg-2020-2018"]
+esito = "ok"
+letto = false
+["dgr-laz-2023-171"]
+esito = "corretto"
+letto = false
+url = "https://regione.lazio.it/sites/default/files/documentazione/AMB_DGR_171_12_05_2023.pdf"
+breve = "Criteri transitori per autorizzare impianti FER con PAUR; annullata dai giudici amministrativi nel 2025"
+stato = "abrogato"
+["dgr-laz-2024-1021"]
+esito = "non_controllabile"
+letto = false
+breve = "Proroga i criteri transitori della D.G.R. 171/2023, poi annullata dai giudici amministrativi"
+stato = "da_verificare"
+["dgr-laz-2024-744"]
+esito = "corretto"
+letto = false
+url = "https://regione.lazio.it/sites/default/files/documentazione/2024/AMB-DGR-744-03-10-2024.pdf"
+breve = "Nuova composizione del gruppo tecnico per le aree idonee e non idonee agli impianti FER"
+["dgr-lig-2020-808"]
+esito = "ok"
+letto = true
+breve = "Rinnovo delle autorizzazioni di carattere generale per le emissioni in atmosfera"
+["dgr-lig-2020-810"]
+esito = "ok"
+letto = true
+breve = "Linee guida per il piano di gestione degli odori (L.R. 12/2017, art. 17)"
+["dgr-lig-2022-1379"]
+esito = "ok"
+letto = true
+["dgr-lig-2023-1341"]
+esito = "non_controllabile"
+letto = false
+["dgr-lig-2026-137"]
+esito = "non_controllabile"
+letto = false
+breve = "Schema di piano delle aree di accelerazione, in valutazione ambientale: manca il voto del Consiglio"
+stato = "proposta"
+["dgr-lom-2012-3018"]
+esito = "ok"
+letto = true
+["dgr-lom-2015-3868"]
+esito = "corretto"
+letto = true
+url = "https://www.cened.it/documents/22239/409243/DELIBERAZIONE+DI+GIUNTA+REGIONALE%2C+17+luglio+2015+-+X_3868/0a882d59-861b-4e2b-9b9a-a3bff0ae4fe3"
+["dgr-lom-2016-5900"]
+esito = "corretto"
+letto = true
+url = "https://www.cened.it/documents/22239/409243/Delibera+Giunta+Regionale%2C+28+novembre+2016+-+X_5900/7475e5d2-9767-4c13-9564-b90fdf5e109b"
+["dgr-lom-2018-449"]
+esito = "ok"
+letto = true
+["dgr-lom-2018-982"]
+esito = "ok"
+letto = false
+["dgr-lom-2018-983"]
+esito = "ok"
+letto = false
+["dgr-lom-2020-3502"]
+esito = "ok"
+letto = true
+["dgr-lom-2021-4803"]
+esito = "corretto"
+letto = true
+url = "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/10-energia/red-linee-guida-impianti-produzione-energia-elettrica-da-fonti-rinnovabili/allegati/dgr_4803_310521_LineeGuidaFER.pdf"
+breve = "Linee guida per autorizzare gli impianti FER, in revisione dopo il Testo unico del 2024"
+["dgr-lom-2021-5360"]
+esito = "corretto"
+letto = true
+url = "https://www.curit.it/documents/22402/34357/DGR+5360+del+11.10.2021/b24f31ca-de35-4d2a-9b9e-2acd7e36e3a6"
+["dgr-lom-2022-7553"]
+esito = "ok"
+letto = true
+["dgr-lom-2023-816"]
+esito = "ok"
+letto = true
+["dgr-lom-2024-2783"]
+esito = "non_controllabile"
+letto = false
+breve = "Indirizzi sugli agrivoltaici in area agricola, annullati in parte dai giudici amministrativi"
+stato = "da_verificare"
+["dgr-lom-2024-3139"]
+esito = "non_controllabile"
+letto = false
+breve = "Biometano negli allevamenti con AIA: come classificare le modifiche degli impianti"
+["dgr-lom-2024-3649"]
+esito = "corretto"
+letto = true
+url = "https://www.curit.it/documents/22402/34357/DGR+3649+del+16+dicembre+2024/2b8927c4-9c32-4009-a6cc-a1e9d9ae95b5"
+breve = "Impianti civili a biomassa sopra 35 kW: requisiti dal 15 ottobre 2026"
+["dgr-lom-2025-4720"]
+esito = "corretto"
+letto = true
+url = "https://www.curit.it/documents/22402/34357/DGR+4720+del+14-07-2025/a6709e1a-2283-405c-8c34-4554ec117206"
+breve = "Caldaie a biomassa fino a 35 kW: requisiti dal 15 ottobre 2027"
+["dgr-lom-2026-6153"]
+esito = "corretto"
+letto = true
+url = "https://www.cened.it/documents/22239/409243/DELIBERA+DI+GIUNTA+REGIONALE+11+maggio+2026+-+6153/bb4e25d7-376b-4a4f-9b8c-83dcb3a37eb9"
+["dgr-lom-2026-6914"]
+esito = "non_controllabile"
+letto = false
+["dgr-lom-2026-7194"]
+esito = "corretto"
+letto = true
+url = "https://www.regione.lombardia.it/content/dam/rl/canali-tematici-servizi/06-ambiente-e-territorio/16-paesaggio/piano-paesaggistico-regionale-ppr/allegati-normativa-ppr/Dgr%20e%20%20Linee%20guida%20FER.pdf"
+["dgr-lom-2026-7201"]
+esito = "non_controllabile"
+letto = false
+stato = "proposta"
+["dgr-mar-2013-382"]
+esito = "non_controllabile"
+letto = false
+["dgr-mar-2014-870"]
+esito = "non_controllabile"
+letto = false
+["dgr-mar-2024-1706"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.marche.it/impiantitermici"
+["dgr-mar-2025-1148"]
+esito = "non_controllabile"
+letto = false
+["dgr-mar-2025-344"]
+esito = "corretto"
+letto = true
+url = "https://bur.regione.marche.it/bur/PDF/2025/N28%20del%2028%20marzo%202025.pdf"
+breve = "Adegua al Testo unico garanzie e oneri istruttori; revoca le linee guida regionali del 2011"
+["dgr-mar-2026-180"]
+esito = "non_controllabile"
+letto = false
+breve = "Indirizzo di politica energetica: studio per impianti FER su immobili regionali, verso una comunità energetica"
+["dgr-mol-2011-621"]
+esito = "non_controllabile"
+letto = false
+breve = "Linee guida per l'autorizzazione unica FER; la L.R. 14/2026 ne prevede la cessazione nel 2027"
+["dgr-mol-2017-74"]
+esito = "non_controllabile"
+letto = false
+["dgr-mol-2020-374"]
+esito = "corretto"
+letto = false
+url = "https://www.apemolise.enea.it/pdf/DGR%20del%2013%20ottobre%202020,%20n.%20374%20(senza%20allegato).pdf"
+["dgr-mol-2022-154"]
+esito = "non_controllabile"
+letto = false
+["dgr-mol-2022-187"]
+esito = "non_controllabile"
+letto = false
+breve = "Siti non idonei per impianti FER; la L.R. 14/2026 ne prevede la cessazione nel 2027"
+["dgr-mol-2023-158"]
+esito = "non_controllabile"
+letto = false
+breve = "Criteri localizzativi per il fotovoltaico agricolo; la L.R. 14/2026 ne prevede la cessazione nel 2027"
+["dgr-mol-2025-508"]
+esito = "non_controllabile"
+letto = false
+["dgr-pie-2009-46-11968"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2009/31/attach/dgr_11968_930_04082009.pdf"
+["dgr-pie-2010-3-1183"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2010/50/attach/dgr_01183_430_14122010.pdf"
+["dgr-pie-2012-6-3315"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2012/05/attach/dgr_03315_430_30012012.pdf"
+["dgr-pie-2014-13-381"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2014/41/attach/dgr_00381_430_06102014.pdf"
+breve = "Ha istituito il catasto CIT nel 2014; revocata dalla D.G.R. 32-7605/2018"
+stato = "abrogato"
+["dgr-pie-2015-14-2119"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2015/44/attach/dgr_02360_430_02112015.pdf"
+estremi = "D.G.R. Piemonte 21 settembre 2015, n. 14-2119, rettificata dalla D.G.R. 2 novembre 2015, n. 24-2360"
+breve = "Regole regionali sugli APE; il collegamento apre il testo rettificato dalla D.G.R. 24-2360/2015"
+["dgr-pie-2018-42-7890"]
+esito = "ok"
+letto = true
+["dgr-pie-2018-43-8097"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2018/51/attach/dgr_08097_990_14122018.pdf"
+["dgr-pie-2021-10-3262"]
+esito = "ok"
+letto = false
+["dgr-pie-2023-58-7356"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/web/temi/agricoltura/agroambiente-meteo-suoli/indicazioni-sullinstallazione-impianti-fotovoltaici-aree-agricole"
+breve = "Annullata dal Consiglio di Stato (sentenza 6160/2025): non è più applicabile"
+stato = "abrogato"
+["dgr-pie-2025-16-1431"]
+esito = "corretto"
+letto = false
+url = "https://trasparenza.regione.piemonte.it/media/28121/download"
+breve = "Linee guida per l'autorizzazione unica dei soli sistemi di accumulo; la competenza è delle Province"
+["dgr-pie-2026-11-3133"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/40/attach/dgr_03133_990_05102026.pdf"
+["dgr-pie-2026-19-2547"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/19/attach/dgr_02547_1050_11052026.pdf"
+["dgr-pug-2012-2122"]
+esito = "corretto"
+letto = false
+url = "https://burp.regione.puglia.it/documents/20135/689631/DELIBERAZIONE+DELLA+GIUNTA+REGIONALE+23+ottobre+2012,+n.+2122+(id+4958250).pdf/c98c4e57-88ff-387c-17e1-b6af281ebab6?t=1622729283358"
+["dgr-pug-2018-2446"]
+esito = "corretto"
+letto = false
+url = "https://burp.regione.puglia.it/delibera?anno=2018&numero=2446"
+breve = "Disposizioni operative sugli impianti termici: rettifica la D.G.R. 1399/2018; tabelle sostituite dalla D.G.R. 367/2023"
+stato = "vigente"
+["dgr-pug-2020-1304"]
+esito = "corretto"
+letto = false
+url = "https://burp.regione.puglia.it/delibera?anno=2020&numero=1304"
+["dgr-pug-2020-1346"]
+esito = "corretto"
+letto = false
+url = "https://burp.regione.puglia.it/delibera?anno=2020&numero=1346"
+["dgr-pug-2023-1891"]
+esito = "corretto"
+letto = false
+url = "https://burp.regione.puglia.it/delibera?anno=2023&numero=1891"
+["dgr-pug-2023-1941"]
+esito = "ok"
+letto = true
+breve = "Limiti di costo per l'edilizia residenziale pubblica, con maggiorazioni legate alla prestazione energetica e ambientale"
+["dgr-pug-2023-367"]
+esito = "ok"
+letto = true
+["dgr-pug-2024-1226"]
+esito = "ok"
+letto = true
+["dgr-pug-2024-1484"]
+esito = "ok"
+letto = false
+breve = "Adozione della proposta di aggiornamento del piano energetico (PEAR) e avvio della valutazione ambientale"
+stato = "proposta"
+["dgr-pug-2025-1280"]
+esito = "corretto"
+letto = false
+url = "https://burp.regione.puglia.it/delibera?anno=2025&numero=1280"
+breve = "Adozione definitiva dell'aggiornamento del piano energetico (PEAR) e trasmissione al Consiglio regionale"
+stato = "proposta"
+["dgr-pug-2025-933"]
+esito = "corretto"
+letto = true
+url = "https://burp.regione.puglia.it/delibera?anno=2025&numero=933"
+["dgr-pug-2026-1410"]
+esito = "ok"
+letto = true
+breve = "Approva il Piano regionale della qualità dell'aria a conclusione della valutazione ambientale"
+stato = "vigente"
+["dgr-sar-2007-48-31"]
+esito = "ok"
+letto = false
+breve = "Linee guida per ridurre l'inquinamento luminoso e i consumi dell'illuminazione esterna"
+["dgr-sar-2012-9-42"]
+esito = "corretto"
+letto = false
+url = "https://delibere.regione.sardegna.it/delibera/17642"
+["dgr-sar-2016-45-40"]
+esito = "corretto"
+letto = true
+url = "https://buras.regione.sardegna.it/custom/frontend/viewInsertion.xhtml?insertionId=bb79222e-552a-4b53-99ec-9ebda7a0cafe"
+["dgr-sar-2017-1-3"]
+esito = "ok"
+letto = true
+breve = "Approva il Piano regionale di qualità dell'aria ambiente"
+stato = "vigente"
+["dgr-sar-2018-58-10"]
+esito = "ok"
+letto = true
+breve = "Linee guida su attestati (APE), controlli, impianti termici e catasti CERESar e CURITSar"
+["dgr-sar-2020-59-90"]
+esito = "corretto"
+letto = false
+url = "https://delibere.regione.sardegna.it/delibera/53435"
+["dgr-sar-2022-6-20"]
+esito = "non_controllabile"
+letto = false
+["dgr-sar-2024-39-39"]
+esito = "ok"
+letto = false
+["dgr-sar-2025-30-42"]
+esito = "corretto"
+letto = false
+url = "https://delibere.regione.sardegna.it/delibera/76375"
+["dgr-sar-2025-45-1"]
+esito = "corretto"
+letto = false
+url = "https://delibere.regione.sardegna.it/delibera/115929"
+breve = "Proposta preliminare del piano delle zone di accelerazione terrestri"
+stato = "proposta"
+["dgr-sar-2026-10-14"]
+esito = "ok"
+letto = true
+breve = "Adotta il piano delle zone di accelerazione terrestri con rapporto ambientale e valutazione di incidenza"
+stato = "proposta"
+["dgr-sar-2026-3-15"]
+esito = "corretto"
+letto = true
+url = "https://delibere.regione.sardegna.it/delibera/116972"
+breve = "Integra le linee guida sull'autorizzazione unica FER: come si svolge la valutazione di impatto ambientale"
+["dgr-sic-2018-268"]
+esito = "ok"
+letto = false
+breve = "Piano di tutela della qualità dell'aria; alcune misure sulle emissioni industriali sono state censurate dal TAR"
+["dgr-sic-2022-67"]
+esito = "corretto"
+letto = false
+url = "https://www2.regione.sicilia.it/deliberegiunta/file/giunta/allegati/N.067_12.02.2022.pdf"
+breve = "PEARS 2030, prima approvazione: annullata dal CGA nel 2025 e sostituita dalla D.G.R. 344/2025"
+stato = "abrogato"
+["dgr-sic-2025-11-10"]
+esito = "corretto"
+letto = false
+url = "https://www2.regione.sicilia.it/deliberegiunta/file/giunta/allegati/N.344_10.11.2025.pdf"
+estremi = "D.G.R. Sicilia 10 novembre 2025, n. 344"
+breve = "Nuova approvazione del piano energetico PEARS 2030 dopo le sentenze del CGA"
+stato = "vigente"
+["dgr-tos-2004-962"]
+esito = "ok"
+letto = false
+["dgr-tos-2024-1087"]
+esito = "non_controllabile"
+letto = false
+["dgr-tos-2024-453"]
+esito = "non_controllabile"
+letto = false
+["dgr-tos-2024-808"]
+esito = "non_controllabile"
+letto = false
+breve = "Nuove autorizzazioni generali alle emissioni in atmosfera (art. 272, comma 2, D.Lgs. 152/2006)"
+stato = "vigente"
+["dgr-tos-2026-128"]
+esito = "non_controllabile"
+letto = false
+breve = "Emissioni odorigene: modalità operative regionali per applicare gli indirizzi nazionali sull'art. 272-bis D.Lgs. 152/2006"
+stato = "vigente"
+["dgr-tos-2026-310"]
+esito = "non_controllabile"
+letto = false
+["dgr-umb-2015-1131"]
+esito = "non_controllabile"
+letto = false
+["dgr-umb-2016-1431"]
+esito = "corretto"
+letto = false
+url = "https://regione.umbria.it/documents/18/7962084/DGR+1431+del+05122016/608a6a4b-9343-40db-80eb-95407969fdac"
+["dgr-umb-2016-609"]
+esito = "non_controllabile"
+letto = false
+["dgr-umb-2019-480"]
+esito = "non_controllabile"
+letto = false
+["dgr-umb-2025-165"]
+esito = "non_controllabile"
+letto = false
+["dgr-umb-2025-883"]
+esito = "non_controllabile"
+letto = false
+["dgr-umb-2026-1211"]
+esito = "non_controllabile"
+letto = false
+breve = "Adozione del piano delle zone di accelerazione (PRIZAT), poi approvato dall'Assemblea il 17/12/2026"
+["dgr-umb-2026-1229"]
+esito = "non_controllabile"
+letto = false
+["dgr-vda-2016-1665"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.vda.it/allegato.aspx?pk=81559"
+["dgr-vda-2021-1249"]
+esito = "ok"
+letto = false
+["dgr-vda-2025-1133"]
+esito = "ok"
+letto = false
+breve = "Autorizzazione unica per l'idroelettrico; revoca le vecchie aree non idonee della D.G.R. 9/2011"
+["dgr-vda-2026-600"]
+esito = "ok"
+letto = false
+breve = "Dal 3 giugno 2026 applica i requisiti minimi statali al posto di quelli regionali del 2016"
+["dgr-ven-2014-1059"]
+esito = "ok"
+letto = false
+["dgr-ven-2014-1363"]
+esito = "ok"
+letto = false
+["dgr-ven-2014-2569"]
+esito = "ok"
+letto = true
+["dgr-ven-2014-726"]
+esito = "ok"
+letto = false
+["dgr-ven-2015-1258"]
+esito = "ok"
+letto = true
+breve = "Applica in Veneto i decreti del 26 giugno 2015 e regola la registrazione degli APE in Ve.Net.energia-edifici"
+["dgr-ven-2019-1090"]
+esito = "ok"
+letto = true
+["dgr-ven-2025-1473"]
+esito = "ok"
+letto = false
+breve = "Prime disposizioni regionali sul D.Lgs. 190/2024, sostituite dalla D.G.R. 1540/2026"
+stato = "abrogato"
+["dgr-ven-2025-377"]
+esito = "corretto"
+letto = false
+url = "https://bur.regione.veneto.it/BurvServices/pubblica/DettaglioDgr.aspx?id=554376"
+["dgr-ven-2025-794"]
+esito = "ok"
+letto = false
+["dgr-ven-2026-1038"]
+esito = "ok"
+letto = true
+["dpgr-tos-2023-17r"]
+esito = "ok"
+letto = true
+["dpp-bz-2020-13"]
+esito = "non_controllabile"
+letto = false
+["dpp-bz-2025-6"]
+esito = "ok"
+letto = true
+breve = "Requisiti energetici minimi, certificato CasaClima e bonus volumetrico; art. 4 annullato in due punti nel 2026"
+["dpp-bz-2026-32"]
+esito = "non_controllabile"
+letto = false
+breve = "Modifica il regolamento sulla prestazione energetica: bonus energia prorogato al 2029"
+["dpp-bz-2026-6"]
+esito = "non_controllabile"
+letto = false
+["dpp-tn-2009-11-13"]
+esito = "ok"
+letto = true
+breve = "Requisiti minimi e certificazione energetica in Trentino, modificato nel 2022 e nel 2026"
+["dpp-tn-2010-2-34"]
+esito = "corretto"
+letto = true
+url = "https://www25.consiglio.provincia.tn.it/leggi/codice-provinciale/pagine/legge?id=21400"
+["dpreg-fvg-2024-167"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.fvg.it/rafvg/cms/RAFVG/ambiente-territorio/energia/FOGLIA2/"
+tipo = "piano_regionale"
+breve = "Piano energetico regionale, con 42 azioni e traguardo della transizione al 2045"
+["dpreg-sic-2012-38"]
+esito = "non_controllabile"
+letto = false
+breve = "Termini di conclusione dei procedimenti del Dipartimento regionale dell'energia"
+["dpreg-sic-2017-10-10"]
+esito = "non_controllabile"
+letto = false
+estremi = "D.P.Reg. Sicilia 10 ottobre 2017, n. 26"
+["lp-bz-2000-8"]
+esito = "ok"
+letto = true
+["lp-bz-2010-9"]
+esito = "corretto"
+letto = false
+url = "https://www.gazzettaufficiale.it/eli/gu/2011/02/26/8/s3/pdf"
+["lp-bz-2011-4"]
+esito = "corretto"
+letto = false
+url = "https://www.gazzettaufficiale.it/eli/gu/2011/08/13/32/s3/pdf"
+stato = "vigente"
+["lp-tn-2007-16"]
+esito = "ok"
+letto = true
+["lp-tn-2012-20"]
+esito = "ok"
+letto = true
+["lp-tn-2015-15"]
+esito = "ok"
+letto = false
+["lp-tn-2022-4"]
+esito = "ok"
+letto = true
+["lr-abr-2005-12"]
+esito = "non_controllabile"
+letto = false
+breve = "Inquinamento luminoso e risparmio energetico; modificata dalla L.R. 12/2011"
+["lr-abr-2015-18"]
+esito = "non_controllabile"
+letto = true
+["lr-abr-2022-8"]
+esito = "non_controllabile"
+letto = false
+breve = "Sostegno a comunità energetiche e autoconsumo collettivo; in piccola parte annullata da Corte cost. 48/2023"
+["lr-abr-2026-9"]
+esito = "non_controllabile"
+letto = true
+breve = "Aree idonee regionali per gli impianti FER; art. 2 sostituito dalla L.R. 34/2026"
+["lr-bas-2000-41"]
+esito = "ok"
+letto = true
+["lr-bas-2010-1"]
+esito = "ok"
+letto = true
+["lr-bas-2012-8"]
+esito = "ok"
+letto = true
+["lr-bas-2015-54"]
+esito = "ok"
+letto = true
+["lr-bas-2016-30"]
+esito = "ok"
+letto = true
+["lr-bas-2021-39"]
+esito = "ok"
+letto = true
+["lr-bas-2022-12"]
+esito = "ok"
+letto = true
+["lr-bas-2025-54"]
+esito = "ok"
+letto = true
+breve = "Modifica la L.R. 30/2016: personale di API-Bas e ritorno alla Regione dei controlli di Potenza e Matera"
+["lr-cal-2008-42"]
+esito = "ok"
+letto = true
+breve = "Autorizzazione degli impianti elettrici da fonti rinnovabili, in parte annullata dalla Corte costituzionale"
+["lr-cal-2011-41"]
+esito = "ok"
+letto = true
+["lr-cal-2020-25"]
+esito = "ok"
+letto = true
+["lr-cam-2002-12"]
+esito = "ok"
+letto = true
+["lr-cam-2018-37"]
+esito = "ok"
+letto = true
+["lr-cam-2018-39"]
+esito = "ok"
+letto = true
+["lr-cam-2020-36"]
+esito = "ok"
+letto = true
+breve = "Qualità dell'aria: limiti a biomasse e combustioni, misure contro il PM10, incentivi per i veicoli"
+["lr-er-2003-19"]
+esito = "ok"
+letto = false
+["lr-er-2004-21"]
+esito = "ok"
+letto = false
+["lr-er-2004-26"]
+esito = "ok"
+letto = false
+["lr-er-2022-5"]
+esito = "ok"
+letto = false
+["lr-er-2026-15"]
+esito = "ok"
+letto = true
+["lr-er-2026-5"]
+esito = "ok"
+letto = true
+["lr-fvg-2007-15"]
+esito = "corretto"
+letto = false
+url = "https://lexview-int.regione.fvg.it/fontinormative/xml/xmllex.aspx?anno=2007&legge=15"
+["lr-fvg-2007-16"]
+esito = "corretto"
+letto = false
+url = "https://lexview-int.regione.fvg.it/fontinormative/xml/scarico.aspx?ANN=2007&LEX=0016&tip=0&id=&lang=ita"
+["lr-fvg-2012-19"]
+esito = "ok"
+letto = false
+["lr-fvg-2018-3"]
+esito = "corretto"
+letto = false
+url = "https://lexview-int.regione.fvg.it/fontinormative/xml/xmlLex.aspx?anno=2018&legge=3"
+["lr-fvg-2025-2"]
+esito = "ok"
+letto = true
+["lr-laz-2000-23"]
+esito = "ok"
+letto = true
+["lr-laz-2008-6"]
+esito = "ok"
+letto = true
+breve = "Bioedilizia: certificazione volontaria e quote obbligatorie di rinnovabili negli edifici"
+["lr-laz-2011-16"]
+esito = "ok"
+letto = true
+breve = "Norme ambientali e fonti rinnovabili: PAS, aree non idonee individuate dai comuni, biomasse"
+["lr-lig-2007-22"]
+esito = "ok"
+letto = true
+["lr-lig-2017-12"]
+esito = "ok"
+letto = true
+["lr-lig-2020-13"]
+esito = "ok"
+letto = true
+["lr-lig-2026-12"]
+esito = "ok"
+letto = true
+breve = "Aree idonee aggiuntive e regimi autorizzativi: autorizzazione unica a Province e Città metropolitana"
+["lr-lom-2006-24"]
+esito = "ok"
+letto = true
+["lr-lom-2015-31"]
+esito = "non_controllabile"
+letto = false
+["lr-lom-2022-2"]
+esito = "ok"
+letto = false
+stato = "vigente"
+["lr-lom-2026-10"]
+esito = "non_controllabile"
+letto = false
+["lr-mar-1999-12"]
+esito = "ok"
+letto = true
+["lr-mar-2002-10"]
+esito = "ok"
+letto = true
+["lr-mar-2008-14"]
+esito = "ok"
+letto = false
+["lr-mar-2015-19"]
+esito = "ok"
+letto = false
+["lr-mar-2021-10"]
+esito = "ok"
+letto = false
+["lr-mar-2021-36"]
+esito = "ok"
+letto = true
+["lr-mar-2024-11"]
+esito = "ok"
+letto = true
+stato = "abrogato"
+["lr-mar-2024-4"]
+esito = "ok"
+letto = true
+stato = "abrogato"
+["lr-mol-2010-2"]
+esito = "non_controllabile"
+letto = false
+["lr-mol-2011-16"]
+esito = "non_controllabile"
+letto = false
+["lr-mol-2022-6"]
+esito = "non_controllabile"
+letto = false
+["lr-mol-2026-14"]
+esito = "non_controllabile"
+letto = true
+breve = "Aree idonee, comunità energetiche, piano energetico e piano delle zone di accelerazione"
+["lr-pie-2000-31"]
+esito = "non_controllabile"
+letto = false
+["lr-pie-2000-43"]
+esito = "non_controllabile"
+letto = false
+["lr-pie-2002-23"]
+esito = "non_controllabile"
+letto = false
+["lr-pie-2015-3"]
+esito = "non_controllabile"
+letto = false
+["lr-pie-2018-3"]
+esito = "non_controllabile"
+letto = false
+["lr-pie-2025-22"]
+esito = "non_controllabile"
+letto = false
+["lr-pie-2026-15"]
+esito = "corretto"
+letto = true
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/29/attach/aa_aa_regione%20piemonte%20-%20legge%20regionale_2026-07-27_101737.pdf"
+breve = "Ulteriori aree idonee; regole su cumulo degli impianti, PAS, autorizzazione unica e compensazioni"
+["lr-pug-2005-15"]
+esito = "non_controllabile"
+letto = false
+["lr-pug-2007-17"]
+esito = "ok"
+letto = false
+["lr-pug-2012-25"]
+esito = "non_controllabile"
+letto = false
+["lr-pug-2016-36"]
+esito = "corretto"
+letto = true
+url = "https://burp.regione.puglia.it/documents/20135/1033098/LR36.pdf"
+["lr-pug-2018-32"]
+esito = "corretto"
+letto = false
+url = "http://bussolanormativa.consiglio.puglia.it/public/leges/azione.asp?K=2018LV32"
+["lr-pug-2018-6"]
+esito = "corretto"
+letto = true
+url = "https://burp.regione.puglia.it/documents/20135/1148580/LR_06_2018.pdf"
+["lr-pug-2019-44"]
+esito = "corretto"
+letto = true
+url = "https://burp.regione.puglia.it/documents/20135/1321002/LR_44_2019.pdf"
+["lr-pug-2019-45"]
+esito = "corretto"
+letto = false
+url = "https://bussolanormativa.consiglio.puglia.it/public/leges/azione.asp?K=2019LV45"
+["lr-pug-2026-20"]
+esito = "non_controllabile"
+letto = false
+["lr-pug-2026-26"]
+esito = "ok"
+letto = true
+["lr-sar-2006-9"]
+esito = "corretto"
+letto = false
+url = "https://leggiregionali.regione.sardegna.it/legge-regionale?data=12-6-2006&numero=9"
+["lr-sar-2022-15"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.sardegna.it/documenti/1_422_20221018082804.pdf"
+["lr-sar-2024-20"]
+esito = "corretto"
+letto = true
+url = "https://leggiregionali.regione.sardegna.it/legge-regionale?data=5-12-2024&numero=20"
+breve = "Aree idonee e non idonee per gli impianti FER; in parte annullata dalla Corte costituzionale (sent. 184/2025)"
+["lr-sar-2025-31"]
+esito = "corretto"
+letto = true
+url = "https://leggiregionali.regione.sardegna.it/legge-regionale?data=6-11-2025&amp=&numero=31"
+breve = "Modifica la legge sulle aree idonee; annullata la sospensione delle autorizzazioni (sent. 144/2026)"
+["lr-sic-2005-4"]
+esito = "ok"
+letto = true
+breve = "Bonus di spessori e altezze per l'isolamento degli edifici; art. 3 sull'inquinamento luminoso"
+["lr-sic-2015-29"]
+esito = "ok"
+letto = true
+breve = "Aree non idonee all'eolico oltre 20 kW; dal 2026 contiene anche le aree idonee regionali e le garanzie per le autorizzazioni"
+["lr-sic-2026-21"]
+esito = "ok"
+letto = true
+breve = "Individua le aree idonee regionali, ulteriori a quelle statali, e la priorità istruttoria (modifica la L.R. 29/2015)"
+["lr-tos-2005-39"]
+esito = "ok"
+letto = true
+["lr-tos-2010-9"]
+esito = "ok"
+letto = false
+["lr-tos-2016-85"]
+esito = "ok"
+letto = false
+["lr-tos-2022-42"]
+esito = "ok"
+letto = false
+["lr-tos-2024-31"]
+esito = "ok"
+letto = false
+["lr-tos-2024-44"]
+esito = "ok"
+letto = false
+["lr-tos-2026-35"]
+esito = "ok"
+letto = true
+["lr-umb-2005-20"]
+esito = "ok"
+letto = true
+["lr-umb-2015-1"]
+esito = "ok"
+letto = true
+breve = "Testo unico del territorio: certificazione volontaria di sostenibilità degli edifici (artt. 161 e 163) e rumore"
+["lr-umb-2024-5"]
+esito = "ok"
+letto = true
+["lr-umb-2025-7"]
+esito = "ok"
+letto = true
+breve = "Aree idonee e non idonee e regole per gli impianti FER; modificata dalla L.R. 4/2026, impugnata dal Governo"
+["lr-vda-1998-17"]
+esito = "non_controllabile"
+letto = false
+["lr-vda-2007-2"]
+esito = "non_controllabile"
+letto = false
+["lr-vda-2015-13"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.vda.it/allegato.aspx?pk=81499"
+["lr-vda-2016-23"]
+esito = "non_controllabile"
+letto = false
+breve = "Piano regionale della qualità dell'aria 2016/2024; l'aggiornamento 2025/2031 non risulta approvato"
+stato = "vigente"
+["lr-vda-2024-15"]
+esito = "ok"
+letto = false
+["lr-vda-2025-24"]
+esito = "ok"
+letto = false
+["lr-ven-1985-33"]
+esito = "ok"
+letto = false
+["lr-ven-2000-25"]
+esito = "corretto"
+letto = true
+url = "https://www.consiglioveneto.it/web/crv/dettaglio-legge?numeroDocumento=25&id=1743033"
+["lr-ven-2009-17"]
+esito = "ok"
+letto = false
+["lr-ven-2022-16"]
+esito = "ok"
+letto = false
+["lr-ven-2022-17"]
+esito = "ok"
+letto = false
+["pd-vda-2018-392"]
+esito = "ok"
+letto = false
+["rr-abr-2020-2"]
+esito = "non_controllabile"
+letto = true
+breve = "Regolamento attuativo: esercizio, controlli, ispezioni, codice impianto e contributi"
+["rr-bz-2011-37"]
+esito = "ok"
+letto = true
+stato = "vigente"
+["rr-bz-2012-19"]
+esito = "ok"
+letto = true
+stato = "vigente"
+["rr-cal-2016-13"]
+esito = "ok"
+letto = true
+["rr-cal-2016-19"]
+esito = "corretto"
+letto = true
+url = "https://www.regione.calabria.it/wp-content/uploads/2017/07/testo_coord._r.r._19_2016_con_r.r._7_2017.pdf"
+["rr-cal-2016-3"]
+esito = "ok"
+letto = true
+["rr-er-2017-1"]
+esito = "ok"
+letto = false
+["rr-er-2018-2"]
+esito = "ok"
+letto = false
+["rr-er-2022-2"]
+esito = "ok"
+letto = true
+breve = "Contributi ridotti per fasce di potenza (allegato D del R.R. 1/2017), previsti fino al 31 dicembre 2026"
+stato = "da_verificare"
+["rr-laz-2005-8"]
+esito = "ok"
+letto = false
+["rr-laz-2020-30"]
+esito = "ok"
+letto = false
+["rr-laz-2021-19"]
+esito = "ok"
+letto = false
+["rr-laz-2025-16"]
+esito = "ok"
+letto = true
+["rr-lig-2009-5"]
+esito = "ok"
+letto = true
+["rr-lig-2018-1"]
+esito = "ok"
+letto = false
+["rr-pug-2006-13"]
+esito = "corretto"
+letto = false
+url = "https://burp.regione.puglia.it/documents/20135/265615/REGOLAMENTO+REGIONALE+22+agosto+2006,+n.+13+(id+5229592).pdf/65b97e04-5441-b23b-929a-c24e8a78ba57?version=1.0&t=1622709798805"
+["rr-pug-2010-24"]
+esito = "corretto"
+letto = false
+url = "https://bussolanormativa.consiglio.puglia.it/public/leges/LeggeNavscroll.aspx?id=12174"
+["rr-umb-2007-2"]
+esito = "ok"
+letto = true
+["rr-umb-2011-7"]
+esito = "ok"
+letto = true
+["x-abr-lr34"]
+esito = "corretto"
+letto = true
+url = "https://bura.regione.abruzzo.it/sites/bura.regione.abruzzo.it/files/bollettini/2026-10-29/v-049-02-signed-signed-0.pdf"
+breve = "Legge di adeguamento agli impegni col Governo: l'art. 11 sostituisce l'art. 2 della L.R. 9/2026 sulle aree idonee"
+["x-cal-dd-11309"]
+esito = "ok"
+letto = true
+["x-cal-lr20"]
+esito = "ok"
+letto = true
+["x-cal-pdl116"]
+esito = "corretto"
+letto = true
+url = "https://www.consiglioregionale.calabria.it/pl13/116.pdf"
+breve = "Aree idonee e non idonee, parcheggi solari, repowering: proposta non approvata"
+["x-cam-lr38"]
+esito = "corretto"
+letto = true
+url = "https://www.regione.campania.it/normativa/item.php?pgCode=G19I231R1916&id_doc_type=1&id_tema=1"
+["x-laz-lr14"]
+esito = "corretto"
+letto = false
+url = "https://regione.lazio.it/sites/default/files/documentazione/AGC_LR_14_11_08_2021.pdf"
+breve = "Promozione e sostegno delle comunità energetiche (art. 74); testo originario, modificato dalla L.R. 19/2022"
+["x-lom-dgr6961"]
+esito = "non_controllabile"
+letto = false
+["x-mar-lr21"]
+esito = "corretto"
+letto = true
+url = "https://bur.regione.marche.it/bur/PDF/2026/N115%20del%2024%20dicembre%202026.pdf"
+estremi = "L.R. Marche 17 dicembre 2026, n. 21"
+tipo = "legge_regionale"
+breve = "Ulteriori aree idonee per gli impianti da fonti rinnovabili; abroga le L.R. 4/2024 e 11/2024"
+stato = "vigente"
+["x-mar-pizat"]
+esito = "ok"
+letto = false
+["x-pie-prizat"]
+esito = "corretto"
+letto = true
+url = "https://www.regione.piemonte.it/governo/bollettino/abbonati/2026/24/attach/dgr_02685_1050_15062026.pdf"
+estremi = "D.G.R. Piemonte 15 giugno 2026, n. 14-2685"
+tipo = "dgr"
+breve = "Adozione del piano delle zone di accelerazione terrestri e del rapporto ambientale, per la fase VAS"
+["x-pug-dgr1271"]
+esito = "corretto"
+letto = true
+url = "https://burp.regione.puglia.it/delibera?anno=2025&numero=1271"
+["x-sar-relazione"]
+esito = "non_controllabile"
+letto = false
+["x-sic-nadefr"]
+esito = "ok"
+letto = false
+["x-tos-prizat"]
+esito = "non_controllabile"
+letto = false
+["x-umb-prizat"]
+esito = "ok"
+letto = true
+["x-ven-ddl"]
+esito = "corretto"
+letto = false
+url = "https://www.regione.veneto.it/article-detail?articleId=14400165"
+estremi = "Disegno di legge Veneto n. 108 (XII legislatura), approvato dalla Giunta il 28 luglio 2026"
+breve = "Ulteriori aree idonee: esame avviato in II commissione del Consiglio il 12 novembre 2026"
+["x-ven-dgr1540"]
+esito = "ok"
+letto = true
+breve = "Regole operative per autorizzare fotovoltaico, eolico, biomasse e accumuli; sostituisce la D.G.R. 1473/2025"
+["x-ven-dgr798"]
+esito = "corretto"
+letto = false
+url = "https://bur.regione.veneto.it/BurvServices/pubblica/DettaglioDgr.aspx?id=589497"
