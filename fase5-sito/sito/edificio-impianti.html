@@ -424,13 +424,29 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <label>Finestre U <input id="u-finestra" data-collegamento="u_finestra" type="number" min="0.5" max="7" step="any"></label>
         <label>Vetro, fattore solare g <input id="g-vetro" data-collegamento="g_vetro" type="number" min="0.05" max="0.95" step="any"></label>
         <label>Ponti termici (%) <small>maggiorano le U opache</small> <input id="ponti" data-collegamento="ponti" type="number" min="0" max="60" step="any" value="10"></label>
-        <label>Ponti termici (W/K) <small>se scritti, al posto della percentuale</small> <input id="ponti-wk" data-collegamento="ponti_wk" type="number" min="0" step="any"></label>
+        <label>Ponti termici (W/K) <small>di tutto l'edificio, al posto della percentuale</small> <input id="ponti-wk" data-collegamento="ponti_wk" type="number" min="0" step="any"></label>
         <label>Di notte si chiudono <select id="notte" data-collegamento><option value="">niente</option><option value="tende">tende pesanti</option><option value="scuri">scuri o persiane</option><option value="tapparelle">tapparelle</option></select></label>
         <label>Cassonetti non isolati (numero) <input id="cassonetti" data-collegamento="cassonetti" type="number" min="0" step="1" value="0"></label>
         <label>Sole che passa con le schermature chiuse (%) <input id="schermo" data-collegamento="schermo" type="number" min="0" max="100" step="any" value="60"></label>
         <label>Copertura <select id="copertura" data-collegamento></select></label>
         <label>Struttura <select id="massa" data-collegamento><option value="leggera">leggera (legno, pannelli)</option><option value="media" selected>media (latero-cemento)</option><option value="pesante">pesante (pietra, mattoni pieni)</option></select></label>
       </div>
+      <div id="riga-glaser" hidden><div class="riga-campi">
+        <label>Parete con gli strati <small>dalla verifica di Glaser</small> <select id="glaser-dove"><option value="parete">pareti</option><option value="tetto">tetto</option><option value="pavimento">pavimento</option></select></label>
+        <button class="bottone secondario" id="usa-glaser" type="button">Usa la parete della verifica di Glaser</button>
+      </div></div>
+      <p class="aiuto" id="nota-glaser" aria-live="polite"></p>
+      <p class="aiuto">Se conosci gli strati, la trasmittanza si calcola nella <a href="aria-glaser.html">verifica di Glaser</a>: poi la ritrovi qui.</p>
+      <details id="dati-ponti"><summary>Ponti termici a metri</summary>
+      <p class="aiuto">EuGEnio misura angoli, solai, tetto e contorno delle finestre sulla sagoma e li moltiplica per un coefficiente ψ. Metri e coefficienti si possono cambiare.</p>
+      <div class="riga-campi">
+        <label>Le pareti oggi hanno isolante? <select id="ponti-isolamento" data-collegamento><option value="">decido dalla U</option><option value="nessuno">no</option><option value="esterno">sì, cappotto esterno</option><option value="interno">sì, da dentro</option><option value="intercapedine">sì, nell'intercapedine</option></select></label>
+        <label>Balconi attaccati al solaio (m) <small>lunghezza in tutto</small> <input id="ponti-balconi" data-collegamento="ponti_balconi" type="number" min="0" step="any" value="0"></label>
+        <label class="casella"><input id="ponti-risvolto" type="checkbox" data-collegamento="ponti_risvolto"> l'isolante gira fino al telaio delle finestre</label>
+        <button class="bottone secondario" id="calcola-ponti" type="button">Calcola i metri</button>
+      </div>
+      <div id="tabella-ponti" aria-live="polite"></div>
+      </details>
       </details>
       <details><summary>Temperature, orari e aria</summary>
       <div class="riga-campi">

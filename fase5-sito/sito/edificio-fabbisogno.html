@@ -192,7 +192,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 </header>
 <!-- /testata -->
 
-<main class="strumento pagina-edificio3d" data-vista="energia" data-vista3d="three" data-tetti="stimati" data-edifici="fabbisogno" data-passi="passo-finestre passo-dati passo-energia">
+<main class="strumento pagina-edificio3d" data-vista="energia" data-vista3d="three" data-tetti="stimati" data-edifici="fabbisogno" data-passi="passo-finestre passo-dati passo-energia passo-strumenti">
   <section class="mappa-area" aria-label="Edificio in 3D">
     <p class="gruppo-servizio">Edifici</p>
     <h1>Fabbisogno di energia</h1>
@@ -424,13 +424,29 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <label>Finestre U <input id="u-finestra" data-collegamento="u_finestra" type="number" min="0.5" max="7" step="any"></label>
         <label>Vetro, fattore solare g <input id="g-vetro" data-collegamento="g_vetro" type="number" min="0.05" max="0.95" step="any"></label>
         <label>Ponti termici (%) <small>maggiorano le U opache</small> <input id="ponti" data-collegamento="ponti" type="number" min="0" max="60" step="any" value="10"></label>
-        <label>Ponti termici (W/K) <small>se scritti, al posto della percentuale</small> <input id="ponti-wk" data-collegamento="ponti_wk" type="number" min="0" step="any"></label>
+        <label>Ponti termici (W/K) <small>di tutto l'edificio, al posto della percentuale</small> <input id="ponti-wk" data-collegamento="ponti_wk" type="number" min="0" step="any"></label>
         <label>Di notte si chiudono <select id="notte" data-collegamento><option value="">niente</option><option value="tende">tende pesanti</option><option value="scuri">scuri o persiane</option><option value="tapparelle">tapparelle</option></select></label>
         <label>Cassonetti non isolati (numero) <input id="cassonetti" data-collegamento="cassonetti" type="number" min="0" step="1" value="0"></label>
         <label>Sole che passa con le schermature chiuse (%) <input id="schermo" data-collegamento="schermo" type="number" min="0" max="100" step="any" value="60"></label>
         <label>Copertura <select id="copertura" data-collegamento></select></label>
         <label>Struttura <select id="massa" data-collegamento><option value="leggera">leggera (legno, pannelli)</option><option value="media" selected>media (latero-cemento)</option><option value="pesante">pesante (pietra, mattoni pieni)</option></select></label>
       </div>
+      <div id="riga-glaser" hidden><div class="riga-campi">
+        <label>Parete con gli strati <small>dalla verifica di Glaser</small> <select id="glaser-dove"><option value="parete">pareti</option><option value="tetto">tetto</option><option value="pavimento">pavimento</option></select></label>
+        <button class="bottone secondario" id="usa-glaser" type="button">Usa la parete della verifica di Glaser</button>
+      </div></div>
+      <p class="aiuto" id="nota-glaser" aria-live="polite"></p>
+      <p class="aiuto">Se conosci gli strati, la trasmittanza si calcola nella <a href="aria-glaser.html">verifica di Glaser</a>: poi la ritrovi qui.</p>
+      <details id="dati-ponti"><summary>Ponti termici a metri</summary>
+      <p class="aiuto">EuGEnio misura angoli, solai, tetto e contorno delle finestre sulla sagoma e li moltiplica per un coefficiente ψ. Metri e coefficienti si possono cambiare.</p>
+      <div class="riga-campi">
+        <label>Le pareti oggi hanno isolante? <select id="ponti-isolamento" data-collegamento><option value="">decido dalla U</option><option value="nessuno">no</option><option value="esterno">sì, cappotto esterno</option><option value="interno">sì, da dentro</option><option value="intercapedine">sì, nell'intercapedine</option></select></label>
+        <label>Balconi attaccati al solaio (m) <small>lunghezza in tutto</small> <input id="ponti-balconi" data-collegamento="ponti_balconi" type="number" min="0" step="any" value="0"></label>
+        <label class="casella"><input id="ponti-risvolto" type="checkbox" data-collegamento="ponti_risvolto"> l'isolante gira fino al telaio delle finestre</label>
+        <button class="bottone secondario" id="calcola-ponti" type="button">Calcola i metri</button>
+      </div>
+      <div id="tabella-ponti" aria-live="polite"></div>
+      </details>
       </details>
       <details><summary>Temperature, orari e aria</summary>
       <div class="riga-campi">
@@ -476,12 +492,17 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <p class="aiuto">Bilancio termico ora per ora: dispersioni, sole con le ombre vere, persone e apparecchi, aria, inerzia dei muri.</p>
       <details><summary>Interventi da provare</summary>
       <div class="riga-campi">
-        <label>Cappotto (cm) <input id="sc-cappotto" data-collegamento="sc_cappotto" type="number" min="0" max="60" step="any" value="12"></label>
-        <label>Tetto (cm) <input id="sc-tetto" data-collegamento="sc_tetto" type="number" min="0" max="60" step="any" value="16"></label>
+        <label>Isolamento delle pareti (cm) <input id="sc-cappotto" data-collegamento="sc_cappotto" type="number" min="0" max="60" step="any" value="12"></label>
+        <label>messo <select id="sc-posa" data-collegamento><option value="">da fuori (cappotto)</option><option value="interno">da dentro</option><option value="intercapedine">nell'intercapedine</option></select></label>
+        <label>Intercapedine libera (cm) <small>se c'è</small> <input id="sc-cavita" data-collegamento="sc_cavita" type="number" min="0" max="40" step="any" value="8"></label>
+        <label>Tetto o ultimo solaio (cm) <input id="sc-tetto" data-collegamento="sc_tetto" type="number" min="0" max="60" step="any" value="16"></label>
         <label>Pavimento (cm) <input id="sc-pavimento" data-collegamento="sc_pavimento" type="number" min="0" max="60" step="any" value="8"></label>
         <label>Isolante, conducibilità λ (W/mK) <input id="iso-lambda" data-collegamento="iso_lambda" type="number" min="0.015" max="0.2" step="any" value="0.035"></label>
         <label>Finestre nuove U <input id="sc-u-finestre" data-collegamento="sc_u_finestre" type="number" min="0.4" max="4" step="any" value="1.3"></label>
         <label>Finestre nuove g <input id="sc-g-finestre" data-collegamento="sc_g_finestre" type="number" min="0" max="0.9" step="any" value="0.5"></label>
+        <label>Chiusure nuove per la notte <select id="sc-notte" data-collegamento><option value="tapparelle">tapparelle</option><option value="scuri">scuri o persiane</option><option value="tende">tende pesanti</option><option value="no">non provarle</option></select></label>
+        <label>Gradi in meno d'inverno <input id="sc-gradi" data-collegamento="sc_gradi" type="number" min="0.5" max="5" step="0.5" value="1"></label>
+        <label>Ore in meno al giorno <input id="sc-ore" data-collegamento="sc_ore" type="number" min="0" max="12" step="1" value="1"></label>
       </div>
       </details>
       <div class="riga-campi">
@@ -491,6 +512,110 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="messaggio" id="messaggio-energia" role="status" aria-live="polite"></div>
       <div id="risultati-energia" hidden></div>
       <div class="scarica"><button class="bottone secondario" id="csv-energia" type="button" disabled>Scarica i valori (CSV)</button></div>
+    </div>
+
+    <div class="passo" id="passo-strumenti" hidden>
+      <h2><span class="n">6</span>Approfondisci</h2>
+      <p class="aiuto">Ogni strumento usa i dati scritti sopra e ha il suo pulsante. Quello che calcoli qui entra nel report.</p>
+
+      <details class="gruppo strumento-edificio" data-nome="taratura"><summary>Il calcolo non torna con la bolletta?</summary>
+        <div>
+        <p class="aiuto">Scrivi il consumo di un anno in «Impianto, acqua calda e consumo vero». EuGEnio cerca quali dati incerti possono spiegare la differenza. Propone: decidi tu se usarli.</p>
+        <button class="bottone" type="button" data-strumento="taratura">Cerca che cosa spiega la differenza</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="ordine"><summary>Da dove comincio?</summary>
+        <div>
+        <p class="aiuto">Mette in fila gli interventi del passo sopra. Se scrivi la spesa di ognuno, conta quanto calore risparmi per ogni euro.</p>
+        <div class="riga-campi">
+          <label>Spesa pareti (€) <input id="costo-parete" data-collegamento="costo_parete" type="number" min="0" step="any"></label>
+          <label>Spesa tetto (€) <input id="costo-tetto" data-collegamento="costo_tetto" type="number" min="0" step="any"></label>
+          <label>Spesa pavimento (€) <input id="costo-pavimento" data-collegamento="costo_pavimento" type="number" min="0" step="any"></label>
+          <label>Spesa finestre (€) <input id="costo-finestre" data-collegamento="costo_finestre" type="number" min="0" step="any"></label>
+          <label>Spesa ventilazione (€) <input id="costo-recupero" data-collegamento="costo_recupero" type="number" min="0" step="any"></label>
+          <label>Spesa chiusure (€) <input id="costo-notte" data-collegamento="costo_notte" type="number" min="0" step="any"></label>
+          <label>Spesa cassonetti (€) <input id="costo-cassonetti" data-collegamento="costo_cassonetti" type="number" min="0" step="any"></label>
+          <label>Spesa massima in tutto (€) <input id="costo-massimo" data-collegamento="costo_massimo" type="number" min="0" step="any"></label>
+        </div>
+        <button class="bottone" type="button" data-strumento="ordine">Metti in ordine</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="spessori"><summary>Quanti centimetri, e con quale isolante?</summary>
+        <div>
+        <p class="aiuto">I primi centimetri contano molto, gli ultimi poco. Qui vedi dove la curva si appiattisce.</p>
+        <button class="bottone" type="button" data-strumento="spessori">Disegna la curva</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="posa"><summary>Isolare da fuori, da dentro o nell'intercapedine</summary>
+        <div>
+        <p class="aiuto">Stesso isolante, tre posizioni: cambiano i ponti termici, la massa che resta al caldo e i metri quadri in casa.</p>
+        <button class="bottone" type="button" data-strumento="posa">Confronta</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="muffa"><summary>C'è rischio di muffa?</summary>
+        <div>
+        <p class="aiuto">Guarda la superficie interna nel mese più freddo: sulla parete e negli angoli, prima e dopo i lavori.</p>
+        <div class="riga-campi"><label>Umidità in casa d'inverno (%) <input id="muffa-ur" data-collegamento="muffa_ur" type="number" min="20" max="90" step="any" value="50"></label></div>
+        <button class="bottone" type="button" data-strumento="muffa">Controlla</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="piani"><summary>Piano per piano e distacco dall'impianto comune</summary>
+        <div>
+        <p class="aiuto">Quanto calore serve al piano terra, a quelli in mezzo e all'ultimo. Poi che cosa cambia se un alloggio si stacca. È una stima: non serve a dividere le spese e non sostituisce la relazione di un tecnico.</p>
+        <div class="riga-campi">
+          <label>Si stacca un alloggio <select id="dist-piano" data-collegamento><option value="">nessuno</option><option value="terra">al piano più basso</option><option value="intermedio">a un piano in mezzo</option><option value="ultimo">all'ultimo piano</option></select></label>
+          <label>Parte del piano (%) <input id="dist-quota" data-collegamento="dist_quota" type="number" min="1" max="100" step="any" value="50"></label>
+          <label>Temperatura che terrà chi si stacca (°C) <input id="dist-t" data-collegamento="dist_t" type="number" min="5" max="26" step="any" value="18"></label>
+          <label>Solai fra i piani U (W/m²K) <input id="dist-u" data-collegamento="dist_u" type="number" min="0.1" max="4" step="any" value="1.5"></label>
+          <label>Quota fissa delle spese (%) <small>dal regolamento</small> <input id="dist-fissa" data-collegamento="dist_fissa" type="number" min="0" max="100" step="any" value="30"></label>
+          <label>Rendimento dopo il distacco (%) <small>vuoto: come oggi</small> <input id="dist-eta" data-collegamento="dist_eta" type="number" min="20" max="110" step="any"></label>
+        </div>
+        <button class="bottone" type="button" data-strumento="piani">Calcola i piani</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="lati"><summary>Lato al sole e lato all'ombra</summary>
+        <div>
+        <p class="aiuto">Divide l'edificio in due metà, come se non si scambiassero calore: fa vedere se conviene regolarle separatamente.</p>
+        <button class="bottone" type="button" data-strumento="lati">Confronta i due lati</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="lavorazioni"><summary>Aria da cappe e lavorazioni</summary>
+        <div>
+        <p class="aiuto">L'aria estratta va rimpiazzata con aria fredda. Scrivi la portata in «Temperature, orari e aria».</p>
+        <div class="riga-campi"><label>Recupero di calore da provare (%) <input id="pro-recupero" data-collegamento="pro_recupero" type="number" min="0" max="95" step="any" value="60"></label></div>
+        <button class="bottone" type="button" data-strumento="lavorazioni">Quanto costa quest'aria</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="nicchie"><summary>Nicchie dei radiatori sotto le finestre</summary>
+        <div>
+        <p class="aiuto">Dietro il radiatore il muro spesso è più sottile. Quanto disperde, e quanto si guadagna con pochi centimetri di isolante.</p>
+        <div class="riga-campi">
+          <label>Nicchie (numero) <input id="nic-n" data-collegamento="nic_n" type="number" min="0" step="1" value="0"></label>
+          <label>Area di una nicchia (m²) <input id="nic-area" data-collegamento="nic_area" type="number" min="0" step="any" value="1"></label>
+          <label>U della nicchia (W/m²K) <small>vuoto: metà muro</small> <input id="nic-u" data-collegamento="nic_u" type="number" min="0.1" max="6" step="any"></label>
+          <label>Isolante (cm) <input id="nic-cm" data-collegamento="nic_cm" type="number" min="0" max="20" step="any" value="3"></label>
+        </div>
+        <button class="bottone" type="button" data-strumento="nicchie">Calcola</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="quote"><summary>Condominio: quota fissa e quota a consumo</summary>
+        <div>
+        <p class="aiuto">Quando tutti consumano meno, le perdite dei tubi restano. Esempio con appartamenti uguali: non è il calcolo dei millesimi.</p>
+        <div class="riga-campi">
+          <label>Spesa di una stagione (€) <input id="quo-spesa" data-collegamento="quo_spesa" type="number" min="0" step="any"></label>
+          <label>Appartamenti <input id="quo-n" data-collegamento="quo_n" type="number" min="1" step="1" value="10"></label>
+          <label>Quota fissa (%) <input id="quo-fissa" data-collegamento="quo_fissa" type="number" min="0" max="100" step="any" value="30"></label>
+          <label>Quanto calano i consumi dei radiatori (%) <input id="quo-calo" data-collegamento="quo_calo" type="number" min="0" max="95" step="any" value="30"></label>
+        </div>
+        <button class="bottone" type="button" data-strumento="quote">Mostra l'effetto</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
+
+      <details class="gruppo strumento-edificio" data-nome="raccolta"><summary>Raccolta dati per la diagnosi</summary>
+        <div>
+        <p class="aiuto">L'elenco di quello che hai scritto, di quello che EuGEnio ha stimato e di quello che manca, con chi può darlo. Non è una diagnosi: serve a prepararla.</p>
+        <button class="bottone" type="button" data-strumento="raccolta">Prepara l'elenco</button>
+        <button class="bottone secondario" type="button" id="csv-raccolta" disabled>Scarica l'elenco (CSV, si apre con Excel)</button>
+        <div class="uscita" aria-live="polite"></div></div></details>
     </div>
 
     <div class="passo" id="passo-report" hidden>
@@ -543,6 +668,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="sole_grafici.js?v=20270102a"></script>
 <script src="edificio_energia.js?v=20270102a"></script>
 <script src="incentivi_calcolo.js?v=20270102a"></script>
+<script src="psicro.js?v=20270102a"></script>
+<script src="condensa.js?v=20270102a"></script>
+<script src="glaser.js?v=20270102a"></script>
+<script src="edificio_analisi.js?v=20270102a"></script>
 <script src="edificio_ombre.js?v=20270102a"></script>
 <script src="edificio_ponti.js?v=20270102a"></script>
 <script src="edificio_pagine.js?v=20270102a"></script>
