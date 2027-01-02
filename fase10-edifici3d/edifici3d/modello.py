@@ -9,7 +9,9 @@ Piani: valore dichiarato nel CSV → visura catastale → stima dall'altezza (in
 
 Indicatori geometrici: volume lordo, superficie disperdente (pareti esposte + tetto + pavimento a terra), S/V, pareti
 per orientamento (8 settori), pareti in comune con altri corpi (dello stesso edificio o confinanti): non disperdono,
-tranne la parte che sporge sopra il corpo vicino più basso. Sono grandezze geometriche, non metodiche UNI.
+tranne la parte che sporge sopra il corpo vicino più basso. Dal 02/01/2027, come nel sito: le altezze dei corpi si confrontano
+con la quota del terreno (`quota_terreno`; None = quota ignota, nessun salto) e dove due corpi dello stesso edificio occupano
+la stessa pianta vale solo il più alto. Sono grandezze geometriche, non metodiche UNI.
 
 Le stesse regole sono nel sito (`fase5-sito/sito/edifici_calcoli.js`); i test controllano che le tabelle coincidano.
 """
@@ -18,8 +20,9 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, asdict
 
-from shapely.geometry import LineString, Polygon, MultiPolygon
+from shapely.geometry import LineString, Point, Polygon, MultiPolygon
 from shapely.geometry.base import BaseGeometry
+from shapely.ops import unary_union
 
 # interpiano tipico per uso (m), § 8: residenziale e uso ignoto 3,5 (31/12/2026, come fonti/piani.toml); uffici e scuole 3,3–3,6; ospedali 3,8–4,5; capannoni un piano
 INTERPIANI: dict[str, float] = {
@@ -150,7 +153,7 @@ class Edificio:
         for c in self.corpi:
             p = c.piani if c.piani else stima_piani(c.gronda, c.uso or "altro")
             per_corpo.append({"corpo": c.id, "piani": p, "fonte": "dato del corpo" if c.piani else "stima"})
-            lorda_stimata += c.area * p
+            lorda_stimata += _parte_libera(c, self.corpi)[1].area * p     # due corpi sulla stessa pianta: conta il più alto
         piani_max = max((x["piani"] for x in per_corpo), default=None)
         piani = scegli(csv.get("piani_fuori_terra"), visura.get("piani_fuori_terra"), piani_max)
         interrati = scegli(csv.get("piani_interrati"), visura.get("piani_interrati"), None)
@@ -237,56 +240,126 @@ def timpani(c: Corpo) -> list[tuple[float, float]]:
     return out
 
 
+def salto_quota(c: Corpo, o: Corpo) -> float:
+    """Quanto il terreno di `o` è più alto di quello di `c` (m); 0 se una delle due quote manca."""
+    a, b = c.quota_terreno, o.quota_terreno
+    return float(b - a) if a is not None and b is not None and math.isfinite(a) and math.isfinite(b) else 0.0
+
+
+def _valida(g: BaseGeometry) -> BaseGeometry:
+    return g if g.is_valid else g.buffer(0)
+
+
+def _parte_libera(c: Corpo, corpi: list[Corpo]) -> tuple[list[Corpo], BaseGeometry]:
+    """(corpi più alti dello stesso edificio sulla stessa pianta, almeno il 2 %; pianta che resta a `c`). Gemello di sovrapposti()."""
+    p, k = _valida(c.sagoma), next(i for i, x in enumerate(corpi) if x is c)
+    sopra = []
+    for j, o in enumerate(corpi):
+        if o is c or o.edificio != c.edificio:
+            continue
+        d = o.gronda + salto_quota(c, o) - c.gronda
+        if (d > 1e-6 or (abs(d) <= 1e-6 and j < k)) and p.intersection(_valida(o.sagoma)).area > 0.02 * p.area:
+            sopra.append(o)
+    return sopra, p.difference(unary_union([_valida(o.sagoma) for o in sopra])) if sopra else p
+
+
+def _tratti(a, b, az: float, sopra: list[Corpo], davanti: list[Corpo]):
+    """Tratti del lato a→b (lunghezza, punto 35 cm fuori, punto 35 cm dentro) dove non cambia ciò che sta davanti e dietro."""
+    lung = math.dist(a, b)
+    nx, ny = math.sin(math.radians(az)) * 0.35, math.cos(math.radians(az)) * 0.35
+    tagli = {0.0, lung}
+    for segno, lista in ((1, davanti), (-1, sopra)):
+        p0 = Point(a[0] + segno * nx, a[1] + segno * ny)
+        linea = LineString([p0, (b[0] + segno * nx, b[1] + segno * ny)])
+        for o in lista:
+            x = linea.intersection(_valida(o.sagoma).boundary)
+            for g in getattr(x, "geoms", [x]):
+                tagli |= {min(lung, p0.distance(Point(q))) for q in g.coords} if not g.is_empty else set()
+    t = sorted(tagli)
+    for u, v in zip(t, t[1:]):
+        if v - u > 1e-6:
+            f = (u + v) / 2 / lung
+            x, y = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+            yield v - u, Point(x + nx, y + ny), Point(x - nx, y - ny)
+
+
 def indicatori(edificio: Edificio, vicini: list[Corpo] = ()) -> dict:
     """Volume lordo, superfici disperdenti, S/V, pareti per orientamento e in comune (analisi 1 del § 9).
 
     Ogni lato di ogni corpo è una parete alta quanto la gronda del corpo; per i tratti che toccano un altro corpo
     (dello stesso edificio o dei vicini) la parte fino alla gronda del vicino è «in comune» e non disperde; la parte
-    che sporge sopra disperde. I tetti a falde contano con la superficie inclinata."""
-    altri = [c for c in vicini if c.edificio != edificio.id]
-    volume = tetti = pavimenti = 0.0
-    pareti = {s: 0.0 for s in SETTORI}
-    comuni_stesso = comuni_vicini = 0.0
-    corpi = edificio.corpi
+    che sporge sopra disperde. I tetti a falde contano con la superficie inclinata. Stesse chiavi e stesse regole di
+    indicatori() in fase5-sito/sito/edifici_calcoli.js (che in più usa le falde del rilievo, se ci sono)."""
     from shapely.geometry.polygon import orient
-    for c in corpi:
-        p = c.sagoma.buffer(0) if not c.sagoma.is_valid else c.sagoma
+    altri = [c for c in vicini if c.edificio != edificio.id]
+    corpi = edificio.corpi
+    libere = [_parte_libera(c, corpi) for c in corpi]
+    strati = any(sopra for sopra, _ in libere)
+    volume = tetti = pavimenti = sottotetto = perimetro = 0.0
+    pareti = {s: 0.0 for s in SETTORI}
+    alte = {s: 0.0 for s in SETTORI}
+    comuni_stesso = comuni_vicini = 0.0
+    for c, (sopra, libera) in zip(corpi, libere):
+        p = _valida(c.sagoma)
         if isinstance(p, Polygon):
             p = orient(p, 1.0)          # esterno antiorario, fori orari: la normale dei lati dei cortili guarda il cortile
-        volume += c.area * c.altezza_media
-        pavimenti += c.area
+        area = libera.area
+        quota = area / c.area if c.area else 0.0
+        volume += area * c.altezza_media
+        sottotetto += area * (c.altezza_media - c.gronda)
+        pavimenti += area
         if c.colmo and c.colmo > c.gronda and c.tetto != "piano":
             # larghezza minore del rettangolo minimo come campata: falde inclinate di atan(dislivello / semi-campata)
-            r = p.minimum_rotated_rectangle
-            xs = list(r.exterior.coords)
-            l1 = math.dist(xs[0], xs[1]); l2 = math.dist(xs[1], xs[2])
-            semi = max(min(l1, l2) / (1 if c.tetto == "monofalda" else 2), 0.5)
-            tetti += c.area / math.cos(math.atan((c.colmo - c.gronda) / semi))
+            xs = list(p.minimum_rotated_rectangle.exterior.coords)
+            luce = min(math.dist(xs[0], xs[1]), math.dist(xs[1], xs[2]))
+            semi = max(luce / (1 if c.tetto == "monofalda" else 2), 0.5)
+            tetti += area / math.cos(math.atan((c.colmo - c.gronda) / semi))
         else:
-            tetti += c.area
+            tetti += area
         for az, a in timpani(c):
-            pareti[settore(az)] += a
+            pareti[settore(az)] += a * quota
+            alte[settore(az)] += a * quota
         ccw = p.exterior.is_ccw
         for a, b in _lati(p):
-            seg = LineString([a, b])
-            lung = seg.length
+            lung = math.dist(a, b)
             if lung <= 1e-6:
                 continue
             az = orientamento(a, b, ccw)
-            esposta = lung * c.gronda
+            if strati:                     # corpi uno sopra l'altro: tratto per tratto
+                for pezzo, fuori, dentro in _tratti(a, b, az, sopra, [o for o in corpi + altri if o is not c]):
+                    if any(_valida(o.sagoma).contains(dentro) for o in sopra):
+                        continue           # parete nascosta dentro un corpo più alto
+                    def alto(lista):
+                        return max(((o.gronda + salto_quota(c, o), -i) for i, o in enumerate(lista)
+                                    if o is not c and o.gronda + salto_quota(c, o) > 0 and _valida(o.sagoma).contains(fuori)), default=(0.0, 0))
+                    hs, ks = alto(corpi)
+                    hv, _ = alto(altri)
+                    g = min(c.gronda, max(hs, hv))
+                    pareti[settore(az)] += pezzo * (c.gronda - g)
+                    if g <= 0:
+                        perimetro += pezzo
+                    elif hs >= hv:         # il corpo davanti prosegue sotto c: il contatto si vede da un lato solo
+                        comuni_stesso += pezzo * g / (1 if _valida(corpi[-ks].sagoma).contains(dentro) else 2)
+                    else:
+                        comuni_vicini += pezzo * g
+                continue
+            esposta, libero = lung * c.gronda, lung
             for o in corpi + altri:
                 if o is c:
                     continue
                 comune = in_comune(a, b, o.sagoma)
                 if comune <= 0.01:
                     continue
-                coperta = comune * min(c.gronda, o.gronda)
+                coperta = comune * max(0.0, min(c.gronda, o.gronda + salto_quota(c, o)))
                 esposta -= coperta
+                if coperta > 0:
+                    libero -= comune
                 if o.edificio == c.edificio:
                     comuni_stesso += coperta / 2       # vista dai due corpi: metà per lato
                 else:
                     comuni_vicini += coperta
             pareti[settore(az)] += max(esposta, 0.0)
+            perimetro += max(libero, 0.0)
     pareti_esposte = sum(pareti.values())
     disperdente = pareti_esposte + tetti + pavimenti
     return {
@@ -294,4 +367,6 @@ def indicatori(edificio: Edificio, vicini: list[Corpo] = ()) -> dict:
         "pareti_esposte": pareti_esposte, "pareti_per_orientamento": pareti,
         "pareti_in_comune_tra_corpi": comuni_stesso, "pareti_in_comune_con_vicini": comuni_vicini,
         "superficie_disperdente": disperdente, "s_su_v": disperdente / volume if volume > 0 else None,
+        "volume_sottotetto": sottotetto, "pareti_sopra_gronda": sum(alte.values()), "sopra_gronda_per_orientamento": alte,
+        "perimetro_esposto": perimetro, "corpi_sovrapposti": strati,
     }

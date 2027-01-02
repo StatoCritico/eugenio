@@ -83,12 +83,13 @@
     for (let i = 0; i < 3; i++) { const n = numero(v[i]); if (n !== null && n > 0) return { valore: n, fonte: nomi[i] }; }
     return { valore: null, fonte: "mancante" };
   }
-  // corpi: [{ ring, gronda, piani, uso }]; csv, visura: oggetti con le colonne facoltative
+  // corpi: [{ ring, gronda, piani, uso }]; csv, visura: oggetti con le colonne facoltative. Dove due corpi occupano la stessa
+  // pianta conta solo il più alto, come negli indicatori (02/01/2027)
   function superfici(corpi, csv = {}, visura = {}) {
     let lorda = 0, pmax = 0;
     const perCorpo = corpi.map((c) => {
       const p = c.piani || stimaPiani(c.gronda, c.uso || "altro");
-      lorda += areaCorpo(c) * p; pmax = Math.max(pmax, p);
+      lorda += areaCorpo(c) * sovrapposti(c, corpi).libera * p; pmax = Math.max(pmax, p);
       return { corpo: c.id, piani: p, fonte: c.piani ? "dato del corpo" : "stima" };
     });
     const l = scegli(csv.superficie_lorda, visura.superficie_lorda, lorda || null);
@@ -166,24 +167,46 @@
   // ---- corpi uno sopra l'altro, timpani e quote del terreno (02/01/2027) ----
   // salto di quota del terreno fra due corpi (0 se una delle due manca)
   const saltoQuota = (c, o) => (Number.isFinite(c.quota) && Number.isFinite(o.quota) ? o.quota - c.quota : 0);
-  // punti di prova dentro un corpo (griglia 16 × 16 sul suo riquadro)
-  function puntiDentro(c) {
-    const xs = c.ring.map((p) => p[0]), ys = c.ring.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), out = [];
-    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { const q = [x0 + (i + 0.5) * (x1 - x0) / 16, y0 + (j + 0.5) * (y1 - y0) / 16]; if (dentroCorpo(q, c)) out.push(q); }
-    return out;
+  // pianta di c a strisce orizzontali fra un vertice (o un incrocio di lati) e l'altro: dentro ogni striscia le lunghezze cambiano in modo
+  // lineare, perciò la misura a metà altezza è esatta. → { area, con: [m² in comune con ogni altro corpo], libera: m² senza nessuno sopra }
+  function strisce(c, altri) {
+    const anelliDi = (o) => [o.ring, ...buchiDi(o)], quote = (o) => anelliDi(o).flatMap((r) => r.map((p) => p[1]));
+    const tagli = (o, y) => {
+      const x = [];
+      for (const r of anelliDi(o)) for (const [a, b] of lati(r)) if ((a[1] > y) !== (b[1] > y)) x.push(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]));
+      x.sort((u, v) => u - v);
+      const iv = []; for (let i = 0; i + 1 < x.length; i += 2) iv.push([x[i], x[i + 1]]);
+      return iv;
+    };
+    const comune = (A, B) => { let t = 0; for (const [a, b] of A) for (const [u, v] of B) t += Math.max(0, Math.min(b, v) - Math.max(a, u)); return t; };
+    const unione = (l) => { const o = []; for (const [a, b] of l.sort((u, v) => u[0] - v[0])) { const z = o[o.length - 1]; if (z && a <= z[1]) z[1] = Math.max(z[1], b); else o.push([a, b]); } return o; };
+    const yc = quote(c), y0 = Math.min(...yc), y1 = Math.max(...yc), tutti = [c, ...altri].map((o) => anelliDi(o).flatMap(lati)), incroci = [], con = altri.map(() => 0);
+    tutti.forEach((l, i) => tutti.slice(i + 1).forEach((m) => { for (const [a, b] of l) for (const [u, v] of m) {
+      if (Math.max(a[1], b[1]) < Math.min(u[1], v[1]) || Math.max(u[1], v[1]) < Math.min(a[1], b[1])) continue;
+      const dx = b[0] - a[0], dy = b[1] - a[1], ex = v[0] - u[0], ey = v[1] - u[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-12) continue;
+      const t = ((u[0] - a[0]) * ey - (u[1] - a[1]) * ex) / den; if (t > 0 && t < 1) incroci.push(a[1] + t * dy);
+    } }));
+    const ys = [...new Set([...yc, ...altri.flatMap(quote), ...incroci])].filter((y) => y >= y0 && y <= y1).sort((a, b) => a - b);
+    let A = 0, coperta = 0;
+    for (let i = 0; i + 1 < ys.length; i++) {
+      const d = ys[i + 1] - ys[i], y = ys[i] + d / 2;
+      if (d < 1e-9) continue;
+      const io = tagli(c, y), loro = altri.map((o) => tagli(o, y));
+      A += io.reduce((t, [a, b]) => t + b - a, 0) * d; loro.forEach((l, m) => { con[m] += comune(io, l) * d; });
+      coperta += comune(io, unione(loro.flat().map((v) => [...v]))) * d;
+    }
+    return { area: A, con, libera: Math.max(0, A - coperta) };
   }
   // corpi dello stesso edificio che occupano la stessa pianta di c (almeno il 2 %) e sono più alti (a pari altezza, il primo):
   // { sopra: [corpi], libera: quota di pianta che resta a c }
   function sovrapposti(c, corpi) {
-    const k = corpi.indexOf(c), xs = c.ring.map((p) => p[0]), ys = c.ring.map((p) => p[1]), b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    const cand = corpi.filter((o, j) => o !== c && o.edificio === c.edificio && (o.gronda + saltoQuota(c, o) > c.gronda + 1e-6 || (Math.abs(o.gronda + saltoQuota(c, o) - c.gronda) <= 1e-6 && j < k))
-      && o.ring.some((p) => p[0] > b[0] - 1e-6 || p[1] > b[1] - 1e-6) && Math.max(...o.ring.map((p) => p[0])) > b[0] + 0.3 && Math.min(...o.ring.map((p) => p[0])) < b[2] - 0.3
-      && Math.max(...o.ring.map((p) => p[1])) > b[1] + 0.3 && Math.min(...o.ring.map((p) => p[1])) < b[3] - 0.3);
+    const riq = (o) => { const x = o.ring.map((p) => p[0]), y = o.ring.map((p) => p[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; };
+    const k = corpi.indexOf(c), b = riq(c), tocca = (o) => { const r = riq(o); return r[2] > b[0] + 0.3 && r[0] < b[2] - 0.3 && r[3] > b[1] + 0.3 && r[1] < b[3] - 0.3; };
+    const cand = corpi.filter((o, j) => o !== c && o.edificio === c.edificio && (o.gronda + saltoQuota(c, o) > c.gronda + 1e-6 || (Math.abs(o.gronda + saltoQuota(c, o) - c.gronda) <= 1e-6 && j < k)) && tocca(o));
     if (!cand.length) return { sopra: [], libera: 1 };
-    const P = puntiDentro(c);
-    if (!P.length) return { sopra: [], libera: 1 };
-    const sopra = cand.filter((o) => P.filter((q) => dentroCorpo(q, o)).length > 0.02 * P.length);
-    return { sopra, libera: sopra.length ? P.filter((q) => !sopra.some((o) => dentroCorpo(q, o))).length / P.length : 1 };
+    const t = strisce(c, cand), sopra = cand.filter((_, j) => t.con[j] > 0.02 * t.area);
+    if (!(t.area > 0) || !sopra.length) return { sopra: [], libera: 1 };
+    return { sopra, libera: (sopra.length === cand.length ? t : strisce(c, sopra)).libera / t.area };
   }
   // c'è qualche sovrapposizione fra i corpi? (di solito no: allora valgono i conti esatti sui lati)
   const ciSonoSovrapposti = (corpi) => corpi.length > 1 && corpi.some((c) => sovrapposti(c, corpi).sopra.length);
@@ -225,50 +248,81 @@
     return migliore || { A: 0, lati: [0, 0], dir: 0 };
   }
   // corpi: [{ id, edificio, ring, gronda, colmo, tetto }]; vicini: corpi di altri edifici
-  function indicatori(corpi, vicini = []) {
+  // dettaglio: true aggiunge «voci», una riga per superficie di ogni corpo (per la scheda): { corpo, tipo, confine, azimut, settore, inclinazione, area }.
+  // Le pareti in comune vi compaiono intere, viste da ogni corpo; nel totale ogni contatto conta una volta
+  function indicatori(corpi, vicini = [], { dettaglio = false } = {}) {
     const altri = vicini.filter((v) => !corpi.some((c) => c.edificio === v.edificio)), strati = ciSonoSovrapposti(corpi);
     let volume = 0, tetti = 0, pavimenti = 0, stesso = 0, conVicini = 0, sottotetto = 0, sopraGronda = 0, perimetro = 0;
-    const pareti = Object.fromEntries(SETTORI.map((s) => [s, 0])), alte = Object.fromEntries(SETTORI.map((s) => [s, 0]));
+    const pareti = Object.fromEntries(SETTORI.map((s) => [s, 0])), alte = Object.fromEntries(SETTORI.map((s) => [s, 0])), voci = [];
+    const voce = (c, tipo, confine, az, a, inclinazione = 90) => { if (dettaglio && a > 0.005) voci.push({ corpo: c.id, tipo, confine, azimut: az, settore: az === null ? null : settore(az), inclinazione, area: a }); };
     for (const c of corpi) {
       const sov = strati ? sovrapposti(c, corpi) : { sopra: [], libera: 1 }, A = areaCorpo(c) * sov.libera;
       volume += A * altezzaMedia(c); pavimenti += A; tetti += superficieTetto(c) * sov.libera; sottotetto += A * (altezzaMedia(c) - c.gronda);
-      for (const p of timpani(c)) { const a = p.area * sov.libera; pareti[p.settore] += a; alte[p.settore] += a; sopraGronda += a; }
+      voce(c, "pavimento", "terreno", null, A, 0); vociTetto(c).forEach((t) => voce(c, "tetto", "aria", t.azimut, t.area * sov.libera, t.inclinazione));
+      for (const p of timpani(c)) { const a = p.area * sov.libera; pareti[p.settore] += a; alte[p.settore] += a; sopraGronda += a; voce(c, p.tipo, "aria", p.azimut, a); }
       const ccw = areaConSegno(c.ring) > 0;
       for (const [a, b] of latiCorpo(c)) {
         const lung = Math.hypot(b[0] - a[0], b[1] - a[1]), az = orientamento(a, b, ccw);
-        if (strati) {                                                            // corpi uno sopra l'altro: a pezzi di mezzo metro
-          const n = Math.max(1, Math.ceil(lung / 0.5)), nx = Math.sin(az * GRAD) * 0.35, ny = Math.cos(az * GRAD) * 0.35;
-          for (let k = 0; k < n; k++) {
-            const f = (k + 0.5) / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, L = lung / n, h = copertura(c, [x + nx, y + ny], [x - nx, y - ny], sov.sopra, corpi, altri);
-            if (h === null) continue;
-            const g = Math.min(c.gronda, Math.max(h.stesso, h.vicini)); pareti[settore(az)] += L * (c.gronda - g); if (g <= 0) perimetro += L;
-            if (g > 0) { if (h.stesso >= h.vicini) stesso += L * g / 2; else conVicini += L * g; }
+        if (strati) {                                                            // corpi uno sopra l'altro: tratto per tratto
+          let su = 0, st = 0, vi = 0;
+          for (const t of tratti(c, a, b, az, sov.sopra, corpi, altri)) {
+            if (!t.copre) continue;
+            const L = t.fine - t.inizio, h = t.copre, g = Math.min(c.gronda, Math.max(h.stesso, h.vicini)); su += L * (c.gronda - g); if (g <= 0) perimetro += L;
+            if (g > 0) { if (h.stesso >= h.vicini) { stesso += L * g / (h.dentro ? 1 : 2); st += L * g; } else { conVicini += L * g; vi += L * g; } }
           }
+          pareti[settore(az)] += su; voce(c, "parete", "aria", az, su); voce(c, "parete", "stesso edificio", az, st); voce(c, "parete", "edificio vicino", az, vi);
           continue;
         }
-        let esposta = lung * c.gronda, libero = lung;
+        let esposta = lung * c.gronda, libero = lung, st = 0, vi = 0;
         for (const o of [...corpi, ...altri]) {
           if (o === c) continue;
           const com = inComune(a, b, o);
           if (com <= 0.01) continue;
           const coperta = com * Math.max(0, Math.min(c.gronda, o.gronda + saltoQuota(c, o)));
           esposta -= coperta; if (coperta > 0) libero -= com;
-          if (o.edificio === c.edificio) stesso += coperta / 2; else conVicini += coperta;
+          if (o.edificio === c.edificio) { stesso += coperta / 2; st += coperta; } else { conVicini += coperta; vi += coperta; }
         }
         pareti[settore(az)] += Math.max(esposta, 0); perimetro += Math.max(0, libero);
+        voce(c, "parete", "aria", az, Math.max(esposta, 0)); voce(c, "parete", "stesso edificio", az, st); voce(c, "parete", "edificio vicino", az, vi);
       }
     }
     const esposte = Object.values(pareti).reduce((x, y) => x + y, 0), disp = esposte + tetti + pavimenti;
     return { volume_lordo: volume, superficie_pavimento_terra: pavimenti, superficie_tetti: tetti, pareti_esposte: esposte,
       pareti_per_orientamento: pareti, pareti_in_comune_tra_corpi: stesso, pareti_in_comune_con_vicini: conVicini,
       superficie_disperdente: disp, s_su_v: volume > 0 ? disp / volume : null,
-      volume_sottotetto: sottotetto, pareti_sopra_gronda: sopraGronda, sopra_gronda_per_orientamento: alte, perimetro_esposto: perimetro, corpi_sovrapposti: strati };
+      volume_sottotetto: sottotetto, pareti_sopra_gronda: sopraGronda, sopra_gronda_per_orientamento: alte, perimetro_esposto: perimetro, corpi_sovrapposti: strati, ...(dettaglio ? { voci } : {}) };
+  }
+  // falde di un tetto per la scheda, con la stessa superficie totale di superficieTetto(): [{ azimut, inclinazione, area }]
+  function vociTetto(c) {
+    const tot = superficieTetto(c), A = areaCorpo(c), F = (c.falde && c.falde.filter ? c.falde : []).filter((f) => f && f.superficie > 0), s = F.reduce((t, f) => t + f.superficie, 0);
+    if (!(c.colmo > c.gronda) || c.tetto === "piano") return [{ azimut: null, inclinazione: 0, area: tot }];
+    if (s > 0 && Math.abs(s - tot) < 0.1 * tot) return F.map((f) => ({ azimut: f.pendenza > 1 && Number.isFinite(f.orientamento) ? f.orientamento : null, inclinazione: f.pendenza || 0, area: f.superficie * tot / s }));
+    return [{ azimut: null, inclinazione: Math.acos(Math.min(1, A / tot)) / GRAD, area: tot }];
+  }
+  // tratti di un lato a→b dove non cambia ciò che sta davanti (35 cm fuori) e dietro (35 cm dentro): [{ inizio, fine, copre }] in metri dal
+  // punto a; copre = copertura() a metà tratto, null se la parete è nascosta in un corpo più alto
+  function tratti(c, a, b, az, sopra, corpi, altri) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [Math.sin(az * GRAD) * 0.35, Math.cos(az * GRAD) * 0.35], T = [0, L];
+    const incrocia = (o, p) => { for (const [q, r] of latiCorpo(o)) {
+      const e = [r[0] - q[0], r[1] - q[1]], den = u[0] * e[1] - u[1] * e[0]; if (Math.abs(den) < 1e-12) continue;
+      const w = [q[0] - p[0], q[1] - p[1]], t = (w[0] * e[1] - w[1] * e[0]) / den, k = (w[0] * u[1] - w[1] * u[0]) / den; if (t > 0 && t < L && k >= -1e-9 && k <= 1 + 1e-9) T.push(t); } };
+    const vicino = (o) => { const x = o.ring.map((p) => p[0]), y = o.ring.map((p) => p[1]); return Math.min(...x) <= Math.max(a[0], b[0]) + 1 && Math.max(...x) >= Math.min(a[0], b[0]) - 1 && Math.min(...y) <= Math.max(a[1], b[1]) + 1 && Math.max(...y) >= Math.min(a[1], b[1]) - 1; };
+    const qui = corpi.filter((o) => o !== c && vicino(o)), fuori = altri.filter(vicino);
+    [...qui, ...fuori].forEach((o) => incrocia(o, [a[0] + n[0], a[1] + n[1]])); sopra.forEach((o) => incrocia(o, [a[0] - n[0], a[1] - n[1]])); T.sort((x, y) => x - y);
+    const out = [];
+    for (let i = 0; i + 1 < T.length; i++) {
+      if (T[i + 1] - T[i] < 1e-6) continue;
+      const t = (T[i] + T[i + 1]) / 2, x = a[0] + u[0] * t, y = a[1] + u[1] * t;
+      out.push({ inizio: T[i], fine: T[i + 1], copre: copertura(c, [x + n[0], y + n[1]], [x - n[0], y - n[1]], sopra, qui, fuori) });
+    }
+    return out;
   }
   // altezza coperta davanti a un punto di parete (fuori: 35 cm oltre il muro; dentro: 35 cm prima): null = parete nascosta dentro un corpo più alto
   function copertura(c, fuori, dentroP, sopra, corpi, altri) {
     if (sopra.some((o) => dentroCorpo(dentroP, o))) return null;
-    const h = (l) => l.reduce((m, o) => (o !== c && dentroCorpo(fuori, o) ? Math.max(m, o.gronda + saltoQuota(c, o)) : m), 0);
-    return { stesso: h(corpi), vicini: h(altri) };
+    const alto = (l) => l.reduce((m, o) => { const q = o !== c && dentroCorpo(fuori, o) ? o.gronda + saltoQuota(c, o) : 0; return q > m.q ? { q, o } : m; }, { q: 0, o: null });
+    const s = alto(corpi);                                                      // dentro: il corpo davanti prosegue sotto c, e il contatto si vede da un lato solo
+    return { stesso: s.q, vicini: alto(altri).q, dentro: !!(s.o && dentroCorpo(dentroP, s.o)) };
   }
   // Parte riscaldata dell'edificio (02/01/2027): toglie dal volume e dall'involucro il sottotetto freddo e i piani bassi non riscaldati.
   // g: indicatori(); opz: { sopra: "riscaldato" | "freddo" | "ventilato", pianiFreddi, interpiano (m) } → stesse chiavi di g, più «tolto»
@@ -561,10 +615,13 @@
   // disperdente (pareti esposte + tetti + pavimento a terra, come per H'T).
   const FINESTRE_SU_PARETI = { residenziale: 0.15, uffici: 0.3, scuola: 0.25, ospedale: 0.22, commerciale: 0.3, capannone: 0.08,
     palestra: 0.12, industriale: 0.08, altro: 0.18 };
-  function quotaVetrataStimata(geometria, uso = "altro") {
+  // (02/01/2027) una stima sola per tutte le pagine: se ci sono le finestre disegnate in 3D (vetrate() di vista3d.js) valgono i loro m²,
+  // altrimenti il rapporto per uso. fonte: "disegnate" | "uso"
+  function quotaVetrataStimata(geometria, uso = "altro", vetrate = null) {
     if (!geometria || !(geometria.superficie_disperdente > 0)) return null;
-    const wwr = FINESTRE_SU_PARETI[uso] ?? FINESTRE_SU_PARETI.altro;
-    return { quota: 100 * wwr * geometria.pareti_esposte / geometria.superficie_disperdente, finestre_su_pareti: wwr, uso };
+    const m2 = vetrate && vetrate.finestre > 0 ? Math.min(0.9 * geometria.pareti_esposte, Object.values(vetrate.settori || {}).reduce((a, b) => a + b, 0)) : 0, disegnate = m2 > 0 && geometria.pareti_esposte > 0;
+    const wwr = disegnate ? m2 / geometria.pareti_esposte : FINESTRE_SU_PARETI[uso] ?? FINESTRE_SU_PARETI.altro;
+    return { quota: 100 * wwr * geometria.pareti_esposte / geometria.superficie_disperdente, finestre_su_pareti: wwr, uso, m2: wwr * geometria.pareti_esposte, fonte: disegnate ? "disegnate" : "uso" };
   }
 
   // Colonne visura_… di EuGEnio Visure (fase 11) → stesse chiavi delle colonne facoltative, per la precedenza
@@ -927,8 +984,8 @@
     return { tipo: r.tipo, falde: r.falde, colmo, inclinazione: z.inclinazione, montagna: z.montagna, quota: z.quota, soglia: z.soglia };
   }
 
-  const API = { INTERPIANI, CORTILE_MIN_M2, cortiliDi, faldeStimate, rettangoloTetto, IPOTESI_TETTO, USI_TETTO_PIANO, comuneDelNord, zonaAltimetrica, motivoTettoPiano, tettoIpotizzato, tettoScelto, tettoDistanza, RAPPORTO_PADIGLIONE, UN_PIANO, SOVRALZO, NETTA_SU_LORDA, SETTORI, FACOLTATIVE, ETICHETTE, numero, norm, colonnaFacoltativa,
-    mappaFacoltative, leggiFacoltative, usoDa, stimaPiani, scegli, superfici, area, centroide, lati, chiudi, indicatori, timpani, superficieTetto, sovrapposti, involucroRiscaldato, dividi,
+  const API = { INTERPIANI, CORTILE_MIN_M2, cortiliDi, faldeStimate, rettangoloTetto, IPOTESI_TETTO, USI_TETTO_PIANO, comuneDelNord, zonaAltimetrica, motivoTettoPiano, tettoIpotizzato, tettoScelto, tettoDistanza, RAPPORTO_PADIGLIONE, UN_PIANO, SOVRALZO, NETTA_SU_LORDA, TOLLERANZA_COMUNE, SETTORI, FACOLTATIVE, ETICHETTE, numero, norm, colonnaFacoltativa,
+    mappaFacoltative, leggiFacoltative, usoDa, stimaPiani, scegli, superfici, area, centroide, lati, chiudi, indicatori, timpani, superficieTetto, sovrapposti, tratti, ciSonoSovrapposti, inComune, orientamento, settore, areaConSegno, involucroRiscaldato, dividi,
     areaCorpo, dentroCorpo, latiCorpo, anelliOrientati,
     inviluppo, dentro, rettangoloMinimo, proiezione, sole, ombra, orizzonte, altezzaOrizzonte, svf, cieloVisto, dietroIlPiano, trasponi, producibilita,
     climaSintetico, completaClima, testoAnnoClima, firma, altezzaMedia, uniscio, partiFacciate, irraggiamentoFacciate, riepilogoFacciate,

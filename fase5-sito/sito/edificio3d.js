@@ -1725,7 +1725,7 @@
     stato.sintetico = tutti.some((x) => x.sintetico);
     // pannelli dell'edificio nascosti finché non se ne sceglie uno (restavano i dati dell'edificio di prima)
     ["passo-corpi", "passo-superfici", "passo-geometria", "passo-obblighi", "passo-ombre", "passo-facciate", "passo-fv", "passo-pvgis",
-      "passo-consumi", "passo-report"].forEach((id) => { if ($(id)) $(id).hidden = true; });
+      "passo-consumi", "passo-report", ...(VISTA === "geometria" ? (main.dataset.passi || "").split(" ").filter(Boolean) : [])].forEach((id) => { if ($(id)) $(id).hidden = true; });
     if ($("scheda-edificio")) $("scheda-edificio").hidden = true;
     if ($("nota-pubblico")) $("nota-pubblico").hidden = true;
     evidenzia2d("");
@@ -2552,6 +2552,11 @@
   $("uso").addEventListener("change", () => { stato.uso = $("uso").value; if (stato.edificio) aggiorna(); });
 
   // ------------------------------------------------------------------ indicatori geometrici
+  // finestre ipotetiche disegnate da vista3d.js (dove la pagina lo carica): la stessa stima dei vetri per tutte le pagine (02/01/2027)
+  function vetriDisegnati() {
+    const V = window.EUGENIO_VISTA3D;
+    try { return V && V.vetrate && stato.corpi.length ? V.vetrate(stato) : null; } catch (e) { console.warn("vetrate", e); return null; }
+  }
   function geometria() {
     const g = E.indicatori(stato.corpi, stato.vicini);
     stato.geometria = g;
@@ -2559,9 +2564,16 @@
     const t = h("table", "totali"); const b = t.createTBody();
     [["Volume lordo", g.volume_lordo, "m³", 0], ["Superficie disperdente", g.superficie_disperdente, "m²", 0], ["Rapporto S/V", g.s_su_v, "m⁻¹", 2],
       ["Tetti", g.superficie_tetti, "m²", 0], ["Pavimento a terra", g.superficie_pavimento_terra, "m²", 0], ["Pareti esposte", g.pareti_esposte, "m²", 0],
-      ["Pareti in comune tra corpi", g.pareti_in_comune_tra_corpi, "m²", 0], ["Pareti in comune con edifici vicini", g.pareti_in_comune_con_vicini, "m²", 0]]
-      .forEach(([n, v, u, d]) => { const r = b.insertRow(); r.appendChild(h("th", null, n)); r.appendChild(h("td", "num", `${fmt(v, d)} ${u}`)); });
+      ["Pareti in comune tra corpi", g.pareti_in_comune_tra_corpi, "m²", 0], ["Pareti in comune con edifici vicini", g.pareti_in_comune_con_vicini, "m²", 0],
+      // (02/01/2027) ciò che sta sopra la gronda è già nei totali: qui si vede quanto pesa
+      ...(g.volume_sottotetto > 0.5 ? [["Sottotetto (sopra la gronda)", g.volume_sottotetto, "m³", 0, "già nel volume"]] : []),
+      ...(g.pareti_sopra_gronda > 0.05 ? [["Timpani e pareti alte (sopra la gronda)", g.pareti_sopra_gronda, "m²", 0, "già nelle pareti esposte"]] : [])]
+      .forEach(([n, v, u, d, nota]) => { const r = b.insertRow(), th = h("th", null, n); if (nota) th.appendChild(h("small", null, nota)); r.appendChild(th); r.appendChild(h("td", "num", `${fmt(v, d)} ${u}`)); });
     box.appendChild(t);
+    if (g.corpi_sovrapposti) {
+      const l = stato.corpi.map((c) => ({ c, s: E.sovrapposti(c, stato.corpi) })).filter((x) => x.s.sopra.length);
+      box.appendChild(h("p", "aiuto", `Ci sono corpi uno sopra l'altro: dove occupano la stessa pianta conta solo il più alto. ${l.slice(0, 6).map((x) => `${nomeCorpo(x.c.id, true)}: coperto per il ${fmt(100 * (1 - x.s.libera))} % da ${x.s.sopra.map((o) => nomeCorpo(o.id)).join(", ")}`).join("; ")}${l.length > 6 ? "…" : ""}.`));
+    }
     if (G) G.registra($("grafico-orientamenti"), (dest, mis) => disegnaRosa(dest, mis, g.pareti_per_orientamento), { titolo: "Pareti esposte per orientamento" });
   }
   function svgEl(tag, a, p) { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(a)) { if ((k === "fill" || k === "stroke") && String(v).startsWith("var(")) e.style.setProperty(k, v); else e.setAttribute(k, v); } if (p) p.appendChild(e); return e; }
@@ -3469,11 +3481,11 @@
     const zona = riga ? riga[1] : null, gg = riga ? riga[0] : null, sv = stato.geometria ? stato.geometria.s_su_v : null;
     const ht = E.htMassimo(zona, sv);
     const qIns = E.numero($("quota-vetrata") ? $("quota-vetrata").value : null);
-    const qSt = qIns === null ? E.quotaVetrataStimata(stato.geometria, stato.uso || (stato.visura || {}).uso || "altro") : null;
+    const qSt = qIns === null ? E.quotaVetrataStimata(stato.geometria, stato.uso || (stato.visura || {}).uso || "altro", vetriDisegnati()) : null;
     const quota = qIns !== null ? qIns : qSt ? qSt.quota : null;
     const ht11 = quota !== null ? E.htMassimoPrimoLivello(zona, quota) : null;
     const testoQuota = qIns !== null ? `${fmt(qIns, Number.isInteger(qIns) ? 0 : 1)} % (dato inserito)` : qSt
-      ? `${fmt(qSt.quota, 1)} % (stima: finestre ${fmt(100 * qSt.finestre_su_pareti)} % delle pareti esposte, uso ${qSt.uso})` : "—";
+      ? `${fmt(qSt.quota, 1)} % (stima: ${qSt.fonte === "disegnate" ? `${fmt(qSt.m2)} m² di finestre come le disegna il 3D, ` : "finestre "}${fmt(100 * qSt.finestre_su_pareti)} % delle pareti esposte${qSt.fonte === "disegnate" ? "" : `, uso ${qSt.uso}`})` : "—";
     const testoHt11 = ht11 ? `${fmt(ht11.valore, 2)} W/m²K (zona ${zona}, vetrate ${testoQuota.replace(/ \(.*$/, "")}`
       + (ht11.interpolato ? `; tra le colonne ${ht11.colonne.map(([q, v]) => `${q} % = ${fmt(v, 2)}`).join(" e ")}, interpolazione lineare di EuGEnio`
         : ht11.nota ? `; ${ht11.nota}` : "") + ")" : "—";
@@ -3702,7 +3714,7 @@
     if (stato.lontanoInfo) fonti.push(stato.lontanoInfo.fonte);
     if (stato.pvgis) fonti.push(stato.pvgis.fonte);
     if (stato.sede) note.push(`Edificio aperto dalla sede «${stato.sede.nome}» del Patrimonio` + (stato.sede.visura ? "; piani e superficie catastale dalle visure lette da EuGEnio Visure (non sostituiscono le visure ufficiali)." : "."));
-    if (stato.obblighi && stato.obblighi.quota_vetrata_fonte === "stima") note.push("Quota di superfici vetrate stimata dall'uso dell'edificio: il limite della Tabella 11 va ricontrollato con il rilievo.");
+    if (stato.obblighi && stato.obblighi.quota_vetrata_fonte === "stima") note.push("Quota di superfici vetrate stimata (finestre ipotizzate dal 3D o rapporto tipico per uso): il limite della Tabella 11 va ricontrollato con il rilievo.");
     { const t = testoFontiCorpi(); if (t) note.push(t.replace(/ Il dettaglio.*$/, "")); }
     { const t = testoOmbre(); if (t) note.push(t); }      // (10/12/2026) giorno e ora dell'orologio
     { const t = testoTettiStimati(); if (t) note.push(`${t} Falde, pendenze e superfici dei tetti di questi corpi sono stime.`); }
@@ -4044,7 +4056,7 @@
   });
   chiama("collega", { stato, main, VISTA, E, SOLE, G, R, V3, $, h, svgEl, fmt, messaggio, colore, rel, chiama, conteggio, latiModulo, campioni, orizzonti, orizzontiArea,
     ostacoliRelativi, orizzonteLontano, clima, svuotaRisultati, tabellaFv, testoSceltaTetti, ridisegna, mostraFacciate, puntoVisto, puntoSole, dataScelta, riadattaArea, testoTetti,
-    finisciModo, tettoIn, nomeArea, nomeCorpo, aggiungiArea, disegnaMensile, aggiorna, OROLOGIO, CORREGGIBILI });
+    finisciModo, tettoIn, nomeArea, nomeCorpo, vetriDisegnati, aggiungiArea, disegnaMensile, aggiorna, OROLOGIO, CORREGGIBILI });
   window.EUGENIO_EDIFICIO3D = { stato, corpoReport, scegli, apriModello, edificioNelPunto, alberiVicini, ostacoliRelativi, genera, entra3d, esci3d,
     vistaNominata, opzioniImmagine, livelloFonte, orologio: OROLOGIO, testoOmbre, scegli2d, impostaPunto, puntoCambiato, trovato, coperto, nessunEdificio, geojson, edificiOsm,
     fonteTerreno, testoAltezza, lontanoDal3d, testoTetti, contaTetti, cambiaFormaTetti, accendiTegola, cliccaTegola, chiaveTetto, statoTetti,

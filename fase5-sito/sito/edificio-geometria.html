@@ -192,11 +192,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 </header>
 <!-- /testata -->
 
-<main class="strumento pagina-edificio3d" data-vista="geometria">
+<main class="strumento pagina-edificio3d" data-vista="geometria" data-passi="passo-piani passo-scheda passo-luce passo-aria passo-cappotto">
   <section class="mappa-area" aria-label="Edificio in 3D">
     <p class="gruppo-servizio">Edifici</p>
     <h1>Geometria e luce naturale</h1>
-    <p class="sotto">Volume lordo, superficie disperdente, rapporto S/V, pareti per orientamento e pareti in comune con i corpi vicini, calcolati dai corpi 3D dell'edificio che scegli. Trova l'edificio sulla mappa (indirizzo, foglio e particella o clic), poi «Genera il 3D», come in <a href="modelli3d.html">Modelli 3D</a>.</p>
+    <p class="sotto">Volume lordo, superficie disperdente, rapporto S/V, pareti per orientamento e pareti in comune con i corpi vicini, calcolati dai corpi 3D dell'edificio che scegli; superficie utile piano per piano, scheda da scaricare, luce in una stanza, prima e dopo il cappotto. Trova l'edificio sulla mappa (indirizzo, foglio e particella o clic), poi «Genera il 3D», come in <a href="modelli3d.html">Modelli 3D</a>.</p>
     <div class="mappa mappa-gl" id="mappa3d" role="region" aria-label="Mappa degli edifici"></div>
     <div class="comandi-edificio" id="comandi-edificio">
       <button class="bottone" id="genera-3d" type="button" disabled>Genera il 3D</button>
@@ -399,6 +399,127 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="grafico-orientamenti"></div>
     </div>
 
+    <div class="passo" id="passo-piani" hidden>
+      <h2><span class="n">5</span>Superficie utile piano per piano</h2>
+      <p class="aiuto">La superficie utile è quella calpestabile dei piani scaldati: senza muri, con le scale contate a ogni
+        piano, senza le parti basse. In grigio c'è la stima di EuGEnio; scrivi i valori veri dove li hai. I muri in m² vincono
+        sulla percentuale.</p>
+      <div id="tabella-piani"></div>
+      <div class="azioni">
+        <button class="bottone" id="usa-netta" type="button" disabled>Usa come superficie netta</button>
+        <button class="bottone secondario" id="azzera-piani" type="button" disabled>Torna alle stime</button>
+      </div>
+      <div class="messaggio" id="messaggio-piani" role="status" aria-live="polite"></div>
+      <details><summary>Sottotetto e interrati</summary>
+        <div class="riga-campi">
+          <label>Nel sottotetto conta la parte alta almeno (m) <input id="sottotetto-altezza" data-collegamento="sottotetto_altezza" type="number" min="0" max="3" step="0.1" value="1.5"></label>
+        </div>
+        <p class="aiuto">Il sottotetto compare con un tetto a falde; il suo pavimento è messo all'altezza della gronda. La soglia di
+          1,50 m è quella della <a href="https://www.cened.it/documents/22239/5160783/3+Approfondimento+-+Superficie+e+volume.pdf">definizione
+          di superficie utile degli attestati energetici in Lombardia</a>; i regolamenti edilizi possono averne un'altra. Gli interrati sono
+          quelli scritti in «Piani e superfici», grandi come la pianta: correggili se sono più piccoli.</p>
+      </details>
+    </div>
+
+    <div class="passo" id="passo-scheda" hidden>
+      <h2><span class="n">6</span>Scheda delle superfici</h2>
+      <p class="aiuto">Tutte le misure in un file, da riportare in un altro programma: pareti per orientamento e per corpo, timpani,
+        tetti, pavimento, pareti in comune, volumi, S/V e piani, con le fonti.</p>
+      <div id="scheda-pareti"></div>
+      <div class="azioni">
+        <button class="bottone" id="scheda-xlsx" type="button">Scarica Excel</button>
+        <button class="bottone secondario" id="scheda-csv" type="button">Scarica CSV</button>
+        <button class="bottone secondario" id="scheda-geojson" type="button">Scarica i volumi (GeoJSON)</button>
+      </div>
+      <div class="messaggio" id="messaggio-scheda" role="status" aria-live="polite"></div>
+      <p class="aiuto">Sono misure lorde della sagoma, non un rilievo: le altezze possono sbagliare di circa 3 m.</p>
+    </div>
+
+    <div class="passo" id="passo-luce" hidden>
+      <h2><span class="n">7</span>Luce naturale in una stanza</h2>
+      <p class="aiuto">Il fattore medio di luce diurna dice quanta luce del cielo coperto arriva in media nella stanza rispetto
+        all'esterno. Scegli facciata e piano: EuGEnio guarda nel 3D che cosa copre il cielo davanti a quella finestra.</p>
+      <div class="riga-campi">
+        <label class="largo">Facciata <select id="luce-facciata" data-collegamento="luce_facciata"></select></label>
+        <label>Piano (0 = terra) <input id="luce-piano" data-collegamento="luce_piano" type="number" min="0" max="60" step="1" value="0"></label>
+      </div>
+      <h3>Stanza</h3>
+      <div class="riga-campi">
+        <label>Larghezza lungo la facciata (m) <input id="stanza-larghezza" data-collegamento="stanza_larghezza" type="number" min="1" max="60" step="0.1" value="3.5"></label>
+        <label>Profondità (m) <input id="stanza-profondita" data-collegamento="stanza_profondita" type="number" min="1" max="60" step="0.1" value="4"></label>
+        <label>Altezza (m) <input id="stanza-altezza" data-collegamento="stanza_altezza" type="number" min="1.5" max="15" step="0.05" value="2.7"></label>
+      </div>
+      <h3>Finestre</h3>
+      <div class="riga-campi">
+        <label>Quante <input id="luce-finestre" data-collegamento="luce_finestre" type="number" min="1" max="30" step="1" value="1"></label>
+        <label>Larghezza del foro (m) <input id="luce-larghezza" data-collegamento="luce_larghezza" type="number" min="0.2" max="30" step="0.05" value="1.2"></label>
+        <label>Altezza del foro (m) <input id="luce-altezza" data-collegamento="luce_altezza" type="number" min="0.2" max="10" step="0.05" value="1.5"></label>
+        <label>Davanzale (m) <input id="luce-davanzale" data-collegamento="luce_davanzale" type="number" min="0" max="5" step="0.05" value="0.9"></label>
+      </div>
+      <details><summary>Vetro, sporti, colori e soglia</summary>
+        <div class="riga-campi">
+          <label>Luce che passa dal vetro (%) <input id="luce-vetro" data-collegamento="luce_vetro" type="number" min="5" max="95" step="1" value="70"></label>
+          <label>Telaio (% del foro) <input id="luce-telaio" data-collegamento="luce_telaio" type="number" min="0" max="80" step="1" value="25"></label>
+          <label>Vetro arretrato dal filo del muro (cm) <input id="luce-arretramento" data-collegamento="luce_arretramento" type="number" min="0" max="200" step="1" value="20"></label>
+          <label>Sporto sopra la finestra (cm) <input id="luce-sporto" data-collegamento="luce_sporto" type="number" min="0" max="500" step="5" value="0"></label>
+          <label>Sporto più in alto della finestra di (cm) <input id="luce-sporto-sopra" data-collegamento="luce_sporto_sopra" type="number" min="0" max="500" step="5" value="30"></label>
+          <label>Posizione lungo la facciata (%) <input id="luce-posizione" data-collegamento="luce_posizione" type="number" min="0" max="100" step="5" value="50"></label>
+          <label>Ostacolo davanti (gradi) <input id="luce-ostruzione" data-collegamento="luce_ostruzione" type="number" min="0" max="89" step="1" placeholder="dal 3D"></label>
+          <label>Luce riflessa dal pavimento (%) <input id="rifl-pavimento" data-collegamento="rifl_pavimento" type="number" min="0" max="95" step="5" value="30"></label>
+          <label>Dalle pareti (%) <input id="rifl-pareti" data-collegamento="rifl_pareti" type="number" min="0" max="95" step="5" value="60"></label>
+          <label>Dal soffitto (%) <input id="rifl-soffitto" data-collegamento="rifl_soffitto" type="number" min="0" max="95" step="5" value="70"></label>
+          <label>Soglia da confrontare (%) <input id="luce-soglia" data-collegamento="luce_soglia" type="number" min="0" max="20" step="0.1" placeholder="2 per le case"></label>
+        </div>
+        <p class="aiuto">Valori di partenza scelti da EuGEnio: vetrocamera chiaro, pareti e soffitto chiari, pavimento medio. Quello del
+          tuo vetro è nella scheda del produttore (trasmissione luminosa). L'ostacolo in gradi serve se davanti c'è qualcosa che il
+          3D non conosce: è l'angolo fra l'orizzonte e la cima, visto dal centro della finestra.</p>
+      </details>
+      <div id="luce" aria-live="polite"></div>
+      <p class="aiuto">Fonti: <a href="https://www.lavoripubblici.it/documenti2022/lvpb2/dm-05071975.pdf">DM 5/7/1975</a>, art. 5 (almeno
+        2 % nelle stanze delle abitazioni); formula della Circolare dei Lavori pubblici 3151/1967, letta nelle
+        <a href="https://iuav.it/Ateneo1/docenti/docenti201/Carbonari-/materiali-1/claSA-06-0/luc2_naturale.pdf">dispense dello IUAV</a>.</p>
+    </div>
+
+    <div class="passo" id="passo-aria" hidden>
+      <h2><span class="n">8</span>Rapporto fra finestra e pavimento</h2>
+      <p class="aiuto">Il DM 5/7/1975 chiede una superficie finestrata apribile di almeno 1/8 del pavimento. C'è chi misura il foro,
+        chi il vetro, chi la sola parte che si apre: qui ci sono tutti e tre, oggi e dopo i lavori. La stanza è quella qui sopra.</p>
+      <div class="riga-campi">
+        <label>Apertura <select id="aria-apertura" data-collegamento="aria_apertura"><option value="battente">a battente</option><option value="scorrevole">scorrevole</option><option value="fissa">fissa</option></select></label>
+        <label>Parte che si apre (% del foro) <input id="aria-apribile" data-collegamento="aria_apribile" type="number" min="0" max="100" step="5"></label>
+        <label>Foro più stretto dopo i lavori (cm per lato) <input id="aria-risvolto" data-collegamento="aria_risvolto" type="number" min="0" max="50" step="0.5" value="3"></label>
+        <label>Locale <select id="aria-locale" data-collegamento="aria_locale"><option value="abitabile">stanza abitabile</option><option value="montagna">stanza abitabile, comune oltre 1.000 m</option><option value="accessorio">bagno, corridoio, ripostiglio</option></select></label>
+      </div>
+      <div id="aeroilluminante" aria-live="polite"></div>
+      <p class="aiuto">I centimetri si tolgono ai due fianchi e all'architrave: è il risvolto del cappotto o un telaio nuovo sopra il
+        vecchio. I regolamenti comunali possono misurare in un altro modo o chiedere di più. Con certe condizioni un tecnico può
+        asseverare stanze alte fino a 2,40 m (<a href="https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:2001-06-06;380">DPR 380/2001</a>,
+        art. 24, commi 5-bis e 5-ter).</p>
+    </div>
+
+    <div class="passo" id="passo-cappotto" hidden>
+      <h2><span class="n">9</span>Prima e dopo il cappotto</h2>
+      <p class="aiuto">L'isolante fuori fa crescere volume, sagoma e superfici e avvicina l'edificio ai vicini; quello dentro toglie
+        superficie utile. Scrivi gli spessori.</p>
+      <div class="riga-campi">
+        <label>Pareti (cm) <input id="cap-parete" data-collegamento="cap_parete" type="number" min="0" max="100" step="1" value="12"></label>
+        <label>dove <select id="cap-posa" data-collegamento="cap_posa"><option value="esterno">all'esterno</option><option value="interno">all'interno</option></select></label>
+        <label>Tetto (cm) <input id="cap-tetto" data-collegamento="cap_tetto" type="number" min="0" max="100" step="1" value="0"></label>
+        <label>dove <select id="cap-posa-tetto" data-collegamento="cap_posa_tetto"><option value="esterno">all'esterno</option><option value="interno">all'interno</option></select></label>
+      </div>
+      <details><summary>Pavimento, muri e altezza interna</summary>
+        <div class="riga-campi">
+          <label>Pavimento, dall'interno (cm) <input id="cap-pavimento" data-collegamento="cap_pavimento" type="number" min="0" max="100" step="1" value="0"></label>
+          <label>Spessore dei muri esterni (cm) <input id="cap-muro" data-collegamento="cap_muro" type="number" min="5" max="200" step="1" value="40"></label>
+          <label>Altezza interna dei piani (m) <input id="cap-altezza" data-collegamento="cap_altezza" type="number" min="1.5" max="15" step="0.05" value="2.7"></label>
+        </div>
+      </details>
+      <div id="cappotto" aria-live="polite"></div>
+      <p class="aiuto">Le pareti in comune con altri edifici restano com'erano. Deroga di 10 cm sulle altezze:
+        <a href="https://prod-energia.regione.fvg.it/export/sites/energia/documents/DM-28-ottobre-2025.pdf">DM 28/10/2025</a>, allegato 1,
+        paragrafo 2.3, comma 4.</p>
+    </div>
+
     <div class="passo" id="passo-obblighi" hidden>
       <h2><span class="n">5</span>Obblighi di legge</h2>
       <p class="aiuto">Potenza minima degli impianti a fonti rinnovabili sopra o dentro l'edificio (<a
@@ -559,7 +680,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="dbtr_locale.js?v=20270102a"></script>
 <script src="sposta_ortofoto.js?v=20270102a"></script>
 <script src="righello.js?v=20270102a"></script>
+<script src="vista3d.js?v=20270102a"></script>
 <script src="sole_calcoli.js?v=20270102a"></script>
+<script src="xlsx_compila.js?v=20270102a"></script>
+<script src="documenti_locali.js?v=20270102a"></script>
+<script src="edificio_geometria.js?v=20270102a"></script>
 <script src="edificio3d.js?v=20270102a"></script>
 </body>
 </html>
