@@ -121,3 +121,23 @@ def test_modello_pdf():
     except Exception as e:  # noqa: BLE001
         pytest.skip(f"report non importabile: {e}")
     report.Documento(titolo="Prova", sezioni=[{"titolo": "R", "blocchi": [{"tipo": "chiave_valore", "voci": [{"chiave": "a", "valore": "1"}]}]}])
+
+
+def test_nomi_fuori_dal_pdf(base, browser):
+    """Nomi di sedi e utenze: nel documento per il server solo con la spunta dell'utente, e mai nel collegamento."""
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    for pagina, i, nome in (("pdc-refrigeranti", "censimento", "Sede A"), ("pdc-vrf", None, "Negozio A")):
+        pg.goto(f"{base}{pagina}.html?prova=1&comune=015146&anni=1")
+        pg.wait_for_function("window.EUGENIO_PDC_STATO")
+        i = i or pg.evaluate("EUGENIO_PDC_STATO.strumenti.find((s) => s.n === 40).id")
+        pg.evaluate("i => EUGENIO_PDC_STATO.apri(i)", i)
+        pg.wait_for_selector("#pdc-nomi")
+        assert nome not in json.dumps(pg.evaluate("EUGENIO_PDC_STATO.documentoDaInviare()"), ensure_ascii=False)
+        svg = pg.evaluate("EUGENIO_PDC_STATO.documentoDaInviare().sezioni.flatMap((s) => s.blocchi).filter((b) => b.tipo === 'immagine').map((b) => atob(b.dati)).join()")
+        assert nome not in svg
+        pg.check("#pdc-nomi")
+        assert nome in json.dumps(pg.evaluate("EUGENIO_PDC_STATO.documentoDaInviare()"), ensure_ascii=False)
+        pg.wait_for_timeout(600)
+        assert "Sede" not in pg.url and "Negozio" not in pg.url
+    ctx.close()

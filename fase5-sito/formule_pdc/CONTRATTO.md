@@ -13,6 +13,8 @@ Modello da imitare: `sito/pdc_scelta_a.js` (calcolo 1, brina). API dei campi e d
 - Numeri nei testi con `fmt(v, decimali)` di `pdc_pagina.js` (punto delle migliaia, virgola, «—», «mai» per Infinity). Mai `toFixed` nei testi.
 - Dati impossibili → `{ errore: "frase che dice che cosa correggere" }`, mai NaN. Per rientri infiniti usare `Infinity` come numero.
 
+- Nomi di persone, sedi o utenze: campo con `personale: true` (fuori dal collegamento; nel PDF solo con la spunta dell'utente). Nomi letti da un file: metterli in `personali` del risultato. Una colonna di testo che non è un nome: `pubblica: true`.
+
 ## Regole dei testi
 - Italiano semplice, frasi brevi, unità fra parentesi quadre nell'etichetta. Prima la risposta (`frase`), poi le cifre (3–6), poi avvisi, grafici (0–2) e tabelle (1–3).
 - Testi pubblici: mai nomi di persone, forum, discussioni, date di decisioni, fasi di lavoro, agenti. Le scelte prudenti sono «ipotesi di EuGEnio».

@@ -17,6 +17,7 @@
 //  risultato = { errore: testo | [testi] }  oppure  { frase, cifre: [{ v, dec, u, et, nota }], avvisi: [{ testo, grave }],
 //    tabelle: [{ titolo, testa: [testi], righe: [[testo, numero…]], dec: [null, 0, 1…], nota }],
 //    grafici: [{ titolo, tipo: "linee"|"barre"|"punti", x: [numeri o etichette], serie: [{ nome, y: [], tratto, colore: 1-6, punti }], assex, assey, decx, decy, zero, nota }],
+//    personali: [testi] (nomi letti da un file: con quelli dei campi personale: true nel PDF diventano «nome 1», «nome 2»… salvo consenso),
 //    dati: { nome, testa, righe } }    dati = CSV lungo facoltativo (per esempio ora per ora)
 (function (radice) {
   const fin = Number.isFinite;
@@ -164,7 +165,7 @@
       else {
         i = h("input"); i.type = "file"; i.accept = c.accetta || ".csv,.txt,.xlsx,.ods"; const esito = h("small", "aiuto", v[c.k] ? "File già letto." : "Il file resta nel tuo browser.");
         i.addEventListener("change", async () => { const f = i.files[0]; if (!f) { cambia(c, null); return; } esito.textContent = "Leggo il file…"; try { const d = await c.leggi(f); esito.textContent = `${f.name}: ${d && d.esito ? d.esito : "letto"}.`; cambia(c, d); } catch (e) { esito.textContent = `File non letto: ${e.message}`; cambia(c, null); } });
-        i.id = id; l.classList.add("largo"); l.append(i, esito); return l;
+        i.id = id; l.classList.add("largo"); l.append(i, esito); if (c.aiuto) l.appendChild(h("small", "aiuto", c.aiuto)); return l;
       }
       i.id = id; if (c.aiuto) i.title = c.aiuto; l.appendChild(i); if (c.aiuto) l.appendChild(h("small", "aiuto", c.aiuto)); return l;
     }
@@ -243,6 +244,7 @@
       const sca = h("div", "scarica"), esito = h("p", "aiuto"); esito.id = "pdc-esito"; esito.setAttribute("role", "status");
       const voci = [["csv", "Risultati (CSV)", csv], ["pdf", "Relazione (PDF)", pdf]]; if (r.dati) voci.push(["dati", "Dati di dettaglio (CSV)", csvDati]);
       voci.forEach(([id, n, f]) => { const b = h("button", "bottone secondario", n); b.type = "button"; b.id = `pdc-${id}`; b.addEventListener("click", f); sca.appendChild(b); });
+      if (personali().length) { const l = h("label", "pdc-casella"), i = h("input"); i.type = "checkbox"; i.id = "pdc-nomi"; l.append(i, h("span", null, "Metti anche i nomi nel PDF: lo prepara il server, che quindi li riceve. Senza la spunta restano nel browser e nel PDF c'è un numero. Il CSV li contiene sempre e si prepara qui.")); box.ris.append(sca, l, esito, metodo(s)); } else
       box.ris.append(sca, esito, metodo(s)); if (st.ctx) box.ris.appendChild(h("p", "fonti", fonteSerie()));
       caselle.forEach(([g, d]) => radice.EUGENIO_GRAFICI.registra(d, (dest, mis) => disegna(g, dest, mis, PAGINA), { titolo: g.titolo, adatta: true }));
     }
@@ -260,6 +262,7 @@
     function csv() { const r = st.r; salva(testoCsv([...capo(), ...(r.cifre || []).map((x) => [x.et, x.v, x.u || "", x.nota || ""]), ...(r.tabelle || []).flatMap((t) => [[], [t.titolo], t.testa, ...t.righe]), [], ["Dati inseriti"], ...inseriti(), ...((r.avvisi || []).length ? [[], ["Avvisi"], ...r.avvisi.map((a) => [a.testo])] : []), ...coda()]), `${nomeFile()}.csv`); }
     function csvDati() { const d = st.r.dati; salva(testoCsv([...capo(), d.testa, ...Array.from(d.righe), ...coda()]), `${nomeFile()}_${d.nome || "dati"}.csv`); }
     function immagine(g) {
+      const pn = $("pdc-nomi"), nn = pn && !pn.checked ? personali() : []; if (nn.length) g = { ...senzaNomi({ ...g, serie: g.serie.map((x) => ({ nome: x.nome, colore: x.colore, tratto: x.tratto, punti: x.punti })) }, nn), x: typeof g.x[0] === "string" ? senzaNomi([...g.x], nn) : g.x, serie: g.serie.map((x) => ({ ...x, nome: senzaNomi([x.nome], nn)[0] })), tipo: g.tipo };
       const d = h("div"); disegna(g, d, { larghezza: 640, riquadro: false }, STAMPA); const svg = d.querySelector("svg"); svg.removeAttribute("aria-label"); svg.removeAttribute("role"); svg.querySelectorAll("text").forEach((x) => x.setAttribute("font-family", "sans-serif"));
       const b = new TextEncoder().encode(new XMLSerializer().serializeToString(svg)); let t = ""; b.forEach((x) => { t += String.fromCharCode(x); });
       const nomi = ["rosso", "blu", "ocra", "viola", "verde", "grigio"]; return { tipo: "immagine", formato: "svg", dati: btoa(t), larghezza_cm: 16, didascalia: `${g.titolo}${g.serie.length > 1 ? `. ${g.serie.map((x, i) => `${nomi[(x.colore || (i % 6) + 1) - 1]}: ${x.nome}`).join("; ")}` : ""}`.slice(0, 290) };
@@ -275,10 +278,22 @@
         { titolo: "Metodo e limiti", blocchi: [{ tipo: "elenco", voci: [...(s.metodo || []), ...(s.limiti || [])] }] }],
       fonti: [...(st.ctx ? [{ testo: fonteSerie() }] : []), ...(s.fonti || []).map(([testo, u]) => (u ? { testo, url: u } : { testo }))] };
     }
+    // il PDF lo prepara il server: nomi, sedi e utenze partono solo se l'utente lo chiede con la casella
+    function personali() {
+      const v = st.v.get(st.s.id), t = new Set(st.r && st.r.personali ? st.r.personali : []);
+      for (const c of campiDi(st.s)) { if (!c.personale) continue; if (c.tipo === "testo") t.add(v[c.k]); else if (c.tipo === "righe") v[c.k].forEach((r) => c.colonne.forEach((q) => { if (q.tipo === "testo" && !q.pubblica) t.add(r[q.k]); })); }
+      return [...t].map((x) => String(x || "").trim()).filter(Boolean);
+    }
+    function senzaNomi(doc, nomi) {
+      const m = new Map(nomi.map((x, i) => [x, `nome ${i + 1}`])), lunghi = nomi.filter((x) => x.length > 2).sort((a, b) => b.length - a.length);
+      const giro = (x, k) => (typeof x === "string" ? (["url", "dati", "tipo", "formato", "nome_file"].includes(k) ? x : m.get(x.trim()) || lunghi.reduce((t, n) => (t.includes(n) ? t.split(n).join(m.get(n)) : t), x)) : Array.isArray(x) ? x.map((y) => giro(y)) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([a, b]) => [a, giro(b, a)])) : x);
+      return giro(doc);
+    }
+    function documentoDaInviare() { const n = personali(), c = $("pdc-nomi"); return n.length && !(c && c.checked) ? senzaNomi(documento(), n) : documento(); }
     async function pdf() {
       const e = $("pdc-esito"), b = $("pdc-pdf"); b.disabled = true; e.textContent = "Preparo il PDF…";
       try {
-        let r; try { r = await fetch("/api/report?formato=pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(documento()) }); } catch { throw new Error("Server non raggiungibile: riprova più tardi. Il CSV si prepara anche senza server."); }
+        let r; try { r = await fetch("/api/report?formato=pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(documentoDaInviare()) }); } catch { throw new Error("Server non raggiungibile: riprova più tardi. Il CSV si prepara anche senza server."); }
         if (r.status === 429) throw new Error("Hai raggiunto il limite dei file per ora: riprova tra qualche minuto.");
         if (!r.ok || !/pdf/i.test(r.headers.get("Content-Type") || "")) throw new Error(`PDF non preparato (errore ${r.status}). Il CSV si prepara anche senza server.`);
         const n = radice.EUGENIO_REPORT.nomeDaIntestazione(r.headers.get("Content-Disposition")) || `${nomeFile()}.pdf`; salva(await r.blob(), n); e.textContent = `Download avviato: ${n}.`;
@@ -297,6 +312,6 @@
     stretto.addEventListener("change", posto); posto();
     apri(strumenti.find((s) => s.id === url.get("strumento")) || strumenti[0]);
     if (clima) clima.su((d) => { st.comune = d.comune || null; st.zona = d.zona || null; if (st.s.clima) calcola(); });
-    radice.EUGENIO_PDC_STATO = { strumenti, apri: (id) => apri(strumenti.find((s) => s.id === id)), stato: () => st, documento, calcola };
+    radice.EUGENIO_PDC_STATO = { strumenti, apri: (id) => apri(strumenti.find((s) => s.id === id)), stato: () => st, documento, documentoDaInviare, calcola };
   };
 })(typeof self !== "undefined" ? self : globalThis);

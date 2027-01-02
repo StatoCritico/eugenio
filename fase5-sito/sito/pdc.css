@@ -34,6 +34,7 @@
 .pdc-legenda i.pieno { width: 12px; height: 12px; border: 0; }
 .pdc-tabella th, .pdc-tabella td { white-space: normal; }
 .pdc-tabella tbody th { min-width: 8rem; }
+.pdc-tabella td:not(.num) { min-width: 9rem; max-width: 22rem; overflow-wrap: anywhere; }
 .pdc-metodo { margin-top: var(--s4); font-size: var(--c-s); }
 .pdc-metodo summary { cursor: pointer; font-weight: 700; }
 .pdc-metodo p, .pdc-metodo li { margin: .5rem 0; }
