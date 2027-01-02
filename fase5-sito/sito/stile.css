@@ -2550,6 +2550,7 @@ details.con-dati > summary::after { content: " · in uso"; color: var(--primario
 #deroghe label.casella, #amp-corpi label.casella { display: flex; margin: .35rem 0; }
 #deroghe-note { width: 100%; }
 .pagina-edificio3d[data-vista="obblighi"] .riga-campi select { max-width: min(26rem, 100%); width: auto; }
+.pagina-edificio3d[data-vista="obblighi"] .riga-campi label { max-width: 100%; }
 :is(#tabella-lavori, #solare) .campo-stretto { width: 5.2rem; min-height: 0; }
 #tappe .tappa { min-width: 0; border: 1px solid var(--linea); border-radius: var(--r); padding: var(--s2) var(--s3); margin: var(--s3) 0; }
 #tappe .tappa legend { font-weight: 600; padding: 0 var(--s1); }

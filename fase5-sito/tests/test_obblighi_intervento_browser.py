@@ -84,7 +84,7 @@ def test_casi_particolari_indirizzo_e_report(browser, base):  # noqa: F811
     ctx, pg = _pagina(browser, base, "&amp_parte=misure&amp_volume=600&amp_superficie=420&cu_caldo=no&cu_unita=intero&dia_lavoro=distacco&dia_potenza=150&deroghe=vincolo_zzz&tappe=2027-03~t100~no!2029-04~p100_f100~tutto&millesimi=80&unita_pianta=90")
     assert _liv(pg) == "ampliamento" and "come un edificio nuovo" in pg.inner_text("#ampliamento")
     r = _ht(pg)                                                              # S/V 420/600 = 0,70: zona E, 0,50 per la sola parte nuova
-    assert r[0] is True and r[1] == pytest.approx(EE_MAX) and "della parte nuova" in json.dumps(pg.evaluate(f"{S}.obblighi.righe"), ensure_ascii=False)
+    assert r[0] is True and r[1] == pytest.approx(0.50) and "della parte nuova" in json.dumps(pg.evaluate(f"{S}.obblighi.righe"), ensure_ascii=False)
     _fai(pg, "amp-volume", "400")
     assert _liv(pg) == "riqualificazione" and _ht(pg)[0] is False                                         # 400 m³ e meno del 15 %: esistente
     _fai(pg, "amp-separata", True)
@@ -94,13 +94,14 @@ def test_casi_particolari_indirizzo_e_report(browser, base):  # noqa: F811
     assert pg.locator("#tappe .tappa input:visible").count() == 10 and pg.locator("#tappe tbody tr").count() == 2
     pg.fill("#deroghe-note", "Via Rossi 7")
     _fai(pg, "amp-parte", "")
+    _fai(pg, "intervento-199", "impianto")
     pg.click("#calcola-solare")
     attendi(pg, "document.querySelector('#solare table')", 40000)
     attendi(pg, "/tappe=/.test(location.search)", 5000)
     assert "Rossi" not in pg.url and "deroghe=vincolo&" in pg.url + "&"
     s = pg.evaluate(f"{EE}.corpoReport().sezioni_edificio")
     t = [x["titolo"] for x in s]
-    assert {"Che cosa scatta a ogni livello", "Rinnovabili per una sola unità", "Cambio d'uso", "Serve una diagnosi energetica?", "Area solare equivalente estiva", "Deroghe e vincoli: lista di controllo", "Lavori a tappe"} <= set(t) or "Rinnovabili per una sola unità" not in t
+    assert {"Che cosa scatta a ogni livello", "Rinnovabili per una sola unità", "Cambio d'uso", "Serve una diagnosi energetica?", "Area solare equivalente estiva", "Deroghe e vincoli: lista di controllo", "Lavori a tappe"} <= set(t), t
     assert "Via Rossi 7" in json.dumps(s) and not re.search(r"NaN|undefined|Infinity", json.dumps(s)) and len(s) <= 20 and all(len(x["intestazioni"]) <= 8 and len(x["testi"]) <= 12 for x in s)
     # l'area solare segue le schermature
     a = pg.evaluate("parseFloat(document.querySelector('#solare .cifra b').textContent.replace(',', '.'))")
@@ -110,9 +111,6 @@ def test_casi_particolari_indirizzo_e_report(browser, base):  # noqa: F811
     assert "edificio=E-DEMO" in q and "titolo=2026-12-26" in q and "intervento=" in q and "archivio=demo" in q
     assert not pg.errori, pg.errori
     ctx.close()
-
-
-EE_MAX = 0.50
 
 
 def test_telefono(browser, base):  # noqa: F811
