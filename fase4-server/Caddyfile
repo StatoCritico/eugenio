@@ -126,6 +126,9 @@
 		# le immagini dei frame hanno nomi con data e ora e non cambiano più (una settimana di cache)
 		@radar_indice path /dati/radar/indice.json
 		header @radar_indice Cache-Control "no-cache"
+		# (02/01/2027) «Archivio normativo»: elenco degli atti nuovi scritto dal worker
+		@norme_novita path /dati/normativa_novita/indice.json
+		header @norme_novita Cache-Control "no-cache"
 		@radar_frame path_regexp ^/dati/radar/(CUM3|CUM6|CUM12|CUM24)/\d{8}T\d{4}Z\.png$
 		header @radar_frame Cache-Control "public, max-age=604800, immutable"
 		file_server

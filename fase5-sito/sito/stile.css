@@ -2543,6 +2543,12 @@ table.obbligo-fer tr.riga-tema td { background: var(--rialzo); font-weight: 600;
 .atti-norme { list-style: none; margin: 0; padding: 0; }
 .atti-norme li { padding: var(--s3) 0; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; }
 .atti-norme li:last-child { border-bottom: 0; } .atti-norme p { margin: .2rem 0 0; }
+.novita-norme { list-style: none; margin: 0; padding: 0; }
+.novita-norme li { padding: var(--s3) 0; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; } .novita-norme p { margin: .2rem 0 0; }
+.novita-norme li:last-child { border-bottom: 0; }
+.novita-norme dl { display: grid; grid-template-columns: max-content 1fr; gap: .1rem .75rem; margin: .4rem 0 0; font-size: var(--c-xs); }
+.novita-norme dt { color: var(--tenue); } .novita-norme dd { margin: 0; }
+.filtri-novita { display: flex; flex-wrap: wrap; gap: .75rem; } .filtri-novita[hidden], #novita-altre[hidden] { display: none; } .filtri-novita label { flex: 1 1 12rem; min-width: 0; } .filtri-novita select { width: 100%; }
 .atto-tipo { display: block; color: var(--tenue); font-size: var(--c-xs); }
 .atto-avviso { display: inline-block; margin-left: .5rem; padding: 0 .4rem; border: 1px solid var(--attenzione); border-radius: 3px; font-size: var(--c-xs); }
 .tabella-norme { width: 100%; border-collapse: collapse; } .tabella-norme th, .tabella-norme td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--linea); }

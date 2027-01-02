@@ -442,6 +442,15 @@ AGCOM_MESI = [int(m) for m in os.environ.get("AGCOM_MESI", "1,4,7,10").split(","
 AGCOM_GIORNO = int(os.environ.get("AGCOM_GIORNO", "20"))
 AGCOM_ORA = int(os.environ.get("AGCOM_ORA", "7"))
 
+# (02/01/2027, fase 21, richiesta di Paolo) Statistiche › «Archivio normativo»: il worker cerca atti regionali nuovi nei giorni
+# NORMATIVA_GIORNI (0 = lunedì) dalle NORMATIVA_ORA (ora italiana) e li pubblica da solo in NORMATIVA_SITO/indice.json, letto
+# dalla pagina; la memoria del giro sta in NORMATIVA_DATI. La copertura sulla mappa non cambia da sola.
+NORMATIVA_ATTIVA = os.environ.get("NORMATIVA_ATTIVA", "true").lower() not in ("false", "0", "no", "spento")
+NORMATIVA_GIORNI = [int(g) for g in os.environ.get("NORMATIVA_GIORNI", "0,3").split(",") if g.strip()]
+NORMATIVA_ORA = int(os.environ.get("NORMATIVA_ORA", "7"))
+NORMATIVA_DATI = Path(os.environ.get("NORMATIVA_DATI") or str(DATI / "normativa"))
+NORMATIVA_SITO = Path(os.environ.get("NORMATIVA_SITO") or str(SITO_DATI / "normativa_novita"))
+
 # (18/12/2026, fase 19, decisione di Paolo) Rinnovabili › «Opportunità idroelettriche» (servizio/idro.py): al massimo
 # IDRO_ORA scouting all'ora per IP (limite «idro_valutazioni»; approfondimenti e relazioni della stessa analisi non contano
 # di nuovo). Archivi in CARTELLA_IDRO (rete, portate, impianti; vedi fase19-idroelettrico/CONTRATTO.md).

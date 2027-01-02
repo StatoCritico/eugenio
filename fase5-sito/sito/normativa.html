@@ -240,6 +240,17 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="scheda-regione"><p class="aiuto">Scegli una regione dalla mappa o dalla tabella.</p></div>
     </div>
 
+    <div class="passo" id="passo-novita-norme">
+      <h2>Aggiornamenti trovati</h2>
+      <p id="stato-novita-norme">Caricamento degli aggiornamenti…</p>
+      <div class="filtri-novita" id="filtri-novita" hidden>
+        <label>Argomento <select id="novita-argomento"><option value="">Tutti</option></select></label>
+        <label>Regione <select id="novita-ente"><option value="">Tutte</option></select></label>
+      </div>
+      <ul class="novita-norme" id="novita-norme" aria-live="polite"></ul>
+      <button type="button" class="bottone secondario piccolo" id="novita-altre" hidden>Mostra altri</button>
+    </div>
+
     <div class="passo" id="passo-tabella-norme">
       <h2>Tutte le regioni</h2>
       <div class="tabella-scorre" data-titolo="Normativa regionale" id="tabella-norme"></div>
@@ -250,6 +261,8 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <p>La copertura è una valutazione di EuGEnio, non un parere legale. «Totale» e «parziale» cambiano significato con
         l'argomento: la definizione è sopra la mappa. «Nessuna norma trovata» vuol dire che la ricerca non ha dato risultati,
         non che la norma manchi di sicuro. Dettagli in <a href="metodo.html#archivio-normativo">Come funziona</a>.</p>
+      <p>Gli aggiornamenti arrivano da soli, due volte alla settimana, dalle fonti ufficiali. Un atto trovato così è «non
+        ancora controllato» e non cambia i colori della mappa finché non lo verifichiamo.</p>
       <p>Manca un atto o un collegamento non funziona? <a href="contatti.html">Scrivici</a>.</p>
     </div>
   </section>

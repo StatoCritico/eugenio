@@ -22,7 +22,7 @@ python costruisci.py --estrai <clone AURA> # quando si cita un atto nuovo di AUR
 python costruisci.py --controlla
 ```
 
-Il file costruito sta nel repository: sul server non c'è niente da fare oltre all'aggiornamento del sito.
+Il file costruito sta nel repository. Gli aggiornamenti automatici li scrive invece il worker (sotto).
 
 ## Regole
 
@@ -39,6 +39,28 @@ Il file costruito sta nel repository: sul server non c'è niente da fare oltre a
   per gli altri fa fede il risultato di ricerca sul sito ufficiale. 94 atti aggiunti. `letto` in `verifiche.toml` dice quali.
 - **Casi limite, scelta prudente**: un solo articolo sulle autorizzazioni = parziale; catasto degli impianti previsto ma non in
   funzione = parziale; norme sulla luce dentro una legge più ampia = parziale.
+
+## Aggiornamenti automatici (02/01/2027, richiesta di Paolo)
+
+Il worker (`python -m servizio.worker normativa`; lunedì e giovedì dalle 7, e subito se manca l'elenco) cerca atti nuovi e li
+pubblica da solo nella pagina, senza rilascio. Codice in `normativa/sorveglia.py`, lavoro in
+`fase4-server/servizio/normativa_novita.py`.
+
+- **Fonti** (189): feed della Gazzetta Ufficiale, serie Regioni (tutte le Regioni, con mesi di ritardo), feed del BURERT, pagine
+  regionali, bollettini e banche dati delle leggi di `archivio.json`. Dal workspace di Claude il 02/01/2027 se ne leggevano 121: le
+  altre non rispondono fuori dall'Italia o chiedono una verifica anti-robot (Marche), che **non si aggira**. Dal server: da misurare.
+- **Un atto si pubblica se** ha tipo, numero e data (o anno), la data è al più 120 giorni prima della verifica dell'archivio
+  (400 per la Gazzetta), non è già in archivio, cita parole di un argomento (o sta in una pagina dedicata a un solo argomento) e
+  non riguarda un singolo impianto, un bando o una persona.
+- **Campi**: regione, argomento, tipo, estremi, data, oggetto, fonte, giorno in cui è stato trovato; etichetta «non ancora controllato».
+- **La copertura non cambia da sola**: è una valutazione. Email a Paolo con gli atti trovati; quando un atto entra in
+  `coperture.toml` sparisce dagli aggiornamenti.
+- **Togliere un errore**: `docker compose exec worker python -m servizio.worker normativa-nascondi <chiave>` (la chiave è nell'email).
+- **File sul server**: `/srv/energia/dati/normativa/stato.json` e `/srv/energia/sito/dati/normativa_novita/indice.json`, mai nel repository.
+- **Limiti**: pagine costruite dal browser (JavaScript) e PDF non si leggono; i bollettini regionali senza feed per atto si coprono
+  solo con le pagine tematiche e, in ritardo, con la Gazzetta.
+- Variabili: `NORMATIVA_ATTIVA`, `NORMATIVA_GIORNI` (0,3), `NORMATIVA_ORA` (7), `NORMATIVA_DATI`, `NORMATIVA_SITO`.
+- Prove: `python -m pytest tests` (campioni veri dei feed), `fase4-server/tests/test_normativa_novita.py`.
 
 ## Licenza
 

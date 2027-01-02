@@ -73,6 +73,8 @@ COPY fase18-fv-vincoli/fv_vincoli /app/fv_vincoli
 # degli archivi SQLite con sqlite3 + numpy + shapely + pyproj), usato da servizio/idro.py; i moduli che costruiscono gli
 # archivi (rete dal DTM, EFAS, impianti) girano sull'host con il venv della fase e qui si importano solo se servono
 COPY fase19-idroelettrico/idro /app/idro
+# (02/01/2027) fase 21 «Archivio normativo»: ricerca degli atti regionali nuovi (servizio/normativa_novita.py)
+COPY fase21-archivio-normativo/normativa /app/normativa
 # registro delle versioni (07/11/2026): la newsletter mensile mette le voci del mese nella sezione «Novità di EuGEnio»
 COPY fase5-sito/novita.toml /app/novita.toml
 COPY fase4-server/servizio /app/servizio

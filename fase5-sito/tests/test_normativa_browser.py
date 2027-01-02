@@ -129,6 +129,42 @@ def test_tutti_gli_argomenti_e_gli_enti(browser, base):
     pg.close()
 
 
+NOVITA = {"controllato": "2027-01-04", "fonti": 189, "lette": 121, "voci": [
+    {"k": "03-dgr-6912-2026", "ente": "03", "arg": ["emissioni"], "t": "dgr", "e": "D.G.R. Lombardia 12 ottobre 2026, n. 6912", "data": "2026-10-12", "anno": 2026,
+     "o": "<img src=x onerror=window.rotto=1> Monitoraggio del PRIA", "u": "https://www.regione.lombardia.it/x.pdf", "fonte": "PRIA", "trovato": "2027-01-04"},
+    {"k": "z", "ente": "03", "arg": ["cer"], "t": "dgr", "e": "cattivo", "data": None, "anno": 2026, "o": "", "u": "javascript:alert(1)", "fonte": "x", "trovato": "2027-01-04"}]}
+
+
+def test_aggiornamenti_pubblicati(browser, base):
+    pg = browser.new_page(viewport={"width": 375, "height": 800})
+    pg.route("**/normativa_novita/indice.json", lambda r: r.fulfill(json=NOVITA))
+    pg.goto(f"{base}/normativa.html?argomento=termici")
+    pg.wait_for_function(PRONTA)
+    v = pg.locator("#novita-norme")
+    assert v.locator("> li").count() == 1 and "non ancora controllato" in v.inner_text() and "12/10/2026" in v.inner_text()
+    assert "04/01/2027, 121 fonti lette su 189" in pg.locator("#stato-novita-norme").inner_text()
+    assert not pg.locator("#novita-altre").is_visible() and pg.locator("#filtri-novita").is_visible()
+    assert pg.evaluate("window.rotto") is None and pg.evaluate("document.documentElement.scrollWidth") <= 375
+    prima = pg.evaluate("EUGENIO_NORMATIVA.stato.dati.argomenti.find((a) => a.id === 'emissioni').regioni['03'].c")
+    v.locator("button").click()                                  # la regione apre la sua scheda sull'argomento dell'atto
+    assert pg.evaluate("[EUGENIO_NORMATIVA.stato.argomento, EUGENIO_NORMATIVA.stato.ente]") == ["emissioni", "03"]
+    assert "D.G.R. Lombardia 12 ottobre 2026, n. 6912" in pg.locator("#scheda-regione").inner_text()
+    assert prima == [a for a in DATI["argomenti"] if a["id"] == "emissioni"][0]["regioni"]["03"]["c"]
+    pg.select_option("#novita-argomento", "luce")
+    assert v.locator("> li").count() == 0 and "Nessun aggiornamento con questa scelta" in pg.locator("#stato-novita-norme").inner_text()
+    pg.close()
+
+
+def test_senza_aggiornamenti(browser, base):
+    """Sul server un file che manca dà la pagina iniziale (try_files): la pagina deve reggere."""
+    pg = browser.new_page()
+    pg.route("**/normativa_novita/indice.json", lambda r: r.fulfill(body="<!doctype html><p>home</p>", content_type="text/html"))
+    pg.goto(f"{base}/normativa.html")
+    pg.wait_for_function(PRONTA)
+    assert "non ha ancora pubblicato" in pg.locator("#stato-novita-norme").inner_text()
+    pg.close()
+
+
 def test_telefono(browser, base):
     pg = apri(browser, base, "?argomento=aree&ente=TN", viewport={"width": 375, "height": 800})
     assert pg.evaluate("document.documentElement.scrollWidth") <= 375

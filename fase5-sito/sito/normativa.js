@@ -2,6 +2,7 @@
 // Statistiche › Archivio normativo (01/01/2027, richiesta di Paolo).
 // Schede per argomento; mappa di Regioni e Province autonome colorata con la copertura; riquadretto al passaggio del
 // mouse («Legge regionale: sì / no»); clic = pagine regionali, atti con il collegamento al testo, bollettino.
+// Aggiornamenti trovati dal worker e pubblicati da soli (02/01/2027): dati/normativa_novita/indice.json, non nel repository.
 // Dati: dati/normativa/archivio.json (fase21-archivio-normativo/costruisci.py). Collegamento: ?argomento=…&ente=…
 (function () {
   const V = "20270102a";
@@ -15,7 +16,7 @@
   const TIPI = { legge_regionale: "Legge", legge_provinciale: "Legge", regolamento_regionale: "Regolamento",
     regolamento_provinciale: "Regolamento", dgr: "Delibera di Giunta", delibera_assemblea_legislativa: "Delibera dell'Assemblea",
     determinazione_regionale: "Atto dirigenziale", piano_regionale: "Piano", circolare: "Circolare", proposta_di_legge: "Proposta di legge" };
-  const stato = { pronto: false, dati: null, argomento: null, ente: null };
+  const stato = { pronto: false, dati: null, argomento: null, ente: null, novita: null, quante: 10 };
   const percorsi = new Map();
 
   function h(tag, attr, ...figli) {
@@ -27,6 +28,8 @@
   const esterno = (url, testo) => h("a", { href: url, target: "_blank", rel: "noopener" }, testo);
   const arg = () => stato.dati.argomenti.find((a) => a.id === stato.argomento);
   const nomeLegge = (cod) => (cod === "TN" || cod === "BZ" ? "Legge provinciale" : "Legge regionale");
+  const novitaDi = (cod, id) => (stato.novita ? stato.novita.voci.filter((v) => (!cod || v.ente === cod) && (!id || v.arg.includes(id))) : []);
+  const giorno = (iso) => iso.split("-").reverse().join("/");
   const marca = (c) => h("i", { class: `segno-norma ${CLASSE[c]}`, "aria-hidden": "true" });
 
   function rigaLegge(cod, r) {
@@ -64,7 +67,7 @@
     const s = E.suggerimenti(svg, { selettore: "[data-cod]", contenuto: (t) => {
       const cod = t.dataset.cod, a = arg(), r = a.regioni[cod];
       return { titolo: stato.dati.enti[cod].nome, righe: [[null, rigaLegge(cod, r)], [null, rigaStrumento(a, r)], [null, NOME[r.c]],
-        [null, r.catasto ? `Catasto: ${r.catasto}` : null]].filter((x) => x[1]) };
+        [null, r.catasto ? `Catasto: ${r.catasto}` : null], [null, novitaDi(cod, a.id).length ? `Aggiornamenti da controllare: ${novitaDi(cod, a.id).length}` : null]].filter((x) => x[1]) };
     } });
     // da tastiera: lo stesso riquadretto al centro della regione che ha il fuoco
     percorsi.forEach((p) => {
@@ -152,12 +155,52 @@
     if (!pagine.length) nodi.push(h("p", { class: "aiuto" }, "Nessuna pagina dedicata trovata: si parte dal sito istituzionale."));
     pagine.push(h("li", {}, esterno(ente.sito, "Sito istituzionale")));
     nodi.push(h("ul", { class: "pagine-norme" }, ...pagine));
+    const nuove = novitaDi(cod, a.id);
+    if (nuove.length) nodi.push(h("h3", {}, "Aggiornamenti trovati"), h("ul", { class: "novita-norme" }, ...nuove.map((v) => voceNovita(v, false))));
     if (r.a.length) nodi.push(h("h3", {}, "Norme e atti"), h("ul", { class: "atti-norme" }, ...r.a.map((k) => voceAtto(k, ente))));
     const ufficiali = h("ul", { class: "pagine-norme" }, h("li", {}, esterno(ente.bur, cod === "TN" || cod === "BZ" ? "Bollettino ufficiale della Regione Trentino-Alto Adige" : "Bollettino ufficiale (BUR)")));
     if (ente.leggi) ufficiali.append(h("li", {}, esterno(ente.leggi, "Banca dati delle leggi")));
     if (ente.delibere) ufficiali.append(h("li", {}, esterno(ente.delibere, "Delibere")));
     nodi.push(h("h3", {}, "Dove controllare"), ufficiali, h("p", { class: "aiuto" }, `Ricerca aggiornata al ${stato.dati.verificato}.`));
     box.replaceChildren(...nodi);
+  }
+
+  // ------------------------------------------------------------------ aggiornamenti trovati dal worker
+  function voceNovita(v, conScelta) {
+    const campo = (n, val) => (val ? [h("dt", {}, n), h("dd", {}, val)] : []);
+    const nomi = v.arg.map((id) => stato.dati.argomenti.find((a) => a.id === id)).filter(Boolean);
+    let ente = stato.dati.enti[v.ente].nome;
+    if (conScelta) {
+      const b = h("button", { type: "button", class: "collegamento-norma" }, ente);
+      b.addEventListener("click", () => { if (nomi.length && !v.arg.includes(stato.argomento)) stato.argomento = nomi[0].id; scegli(v.ente, false); $("passo-regione").scrollIntoView({ behavior: "smooth", block: "start" }); });
+      ente = b;
+    }
+    return h("li", {}, h("b", {}, esterno(v.u, v.e)), h("span", { class: "atto-avviso" }, "non ancora controllato"), v.o ? h("p", {}, v.o) : null,
+      h("dl", {}, ...(conScelta ? campo("Regione", ente) : []), ...campo("Argomento", nomi.map((a) => a.nome).join(", ")), ...campo("Tipo", TIPI[v.t] || "Atto"),
+        ...campo("Data", v.data ? giorno(v.data) : String(v.anno)), ...campo("Trovato il", giorno(v.trovato)), ...campo("Fonte", v.fonte)));
+  }
+  function disegnaNovita() {
+    const n = stato.novita;
+    if (!n) { $("stato-novita-norme").textContent = "Il controllo automatico non ha ancora pubblicato risultati."; return; }
+    const voci = novitaDi($("novita-ente").value, $("novita-argomento").value);
+    $("stato-novita-norme").textContent = `Ultimo controllo: ${giorno(n.controllato)}, ${n.lette} fonti lette su ${n.fonti}. ` + (n.voci.length
+      ? (voci.length ? "" : "Nessun aggiornamento con questa scelta.") : "Nessun atto nuovo rispetto all'archivio.");
+    $("filtri-novita").hidden = !n.voci.length;
+    $("novita-norme").replaceChildren(...voci.slice(0, stato.quante).map((v) => voceNovita(v, true)));
+    $("novita-altre").hidden = voci.length <= stato.quante;
+  }
+  async function caricaNovita() {
+    try {                         // sul server un file che manca dà la pagina iniziale: allora il JSON non si legge
+      const r = await fetch("dati/normativa_novita/indice.json", { cache: "no-cache" });
+      const d = r.ok ? await r.json() : null;
+      if (d && Array.isArray(d.voci)) { d.voci = d.voci.filter((v) => stato.dati.enti[v.ente] && /^https?:\/\//.test(v.u)); stato.novita = d; }
+    } catch (e) { stato.novita = null; }
+    const scelte = (id, voci) => $(id).append(...voci.map(([v, t]) => h("option", { value: v }, t)));
+    scelte("novita-argomento", stato.dati.argomenti.map((a) => [a.id, a.nome]));
+    scelte("novita-ente", Object.entries(stato.dati.enti).map(([c, e]) => [c, e.nome]).sort((x, y) => x[1].localeCompare(y[1], "it")));
+    ["novita-argomento", "novita-ente"].forEach((id) => $(id).addEventListener("change", () => { stato.quante = 10; disegnaNovita(); }));
+    $("novita-altre").addEventListener("click", () => { stato.quante += 10; disegnaNovita(); });
+    disegnaNovita();
   }
 
   // ------------------------------------------------------------------ scelte
@@ -192,7 +235,7 @@
     stato.argomento = stato.dati.argomenti.some((a) => a.id === q.get("argomento")) ? q.get("argomento") : primo;
     stato.ente = Object.hasOwn(stato.dati.enti, q.get("ente") || "") ? q.get("ente") : null;
     disegnaSchede();
-    await disegnaMappa();
+    await Promise.all([disegnaMappa(), caricaNovita()]);
     stato.pronto = true;
     disegna();
   }

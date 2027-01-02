@@ -2177,6 +2177,13 @@ cd fase4-server && python -m pytest -q tests
 poi 3, 6, 7, 8, 15, 16, 17 in coda): non serve più il PYTHONPATH a mano. Servono le librerie di `api/requirements.txt`
 (anche `fpdf2`, `rasterio`, `dpc-radar`). Il 24/11/2026: 439 passate.
 
+## Archivio normativo: atti nuovi (02/01/2027)
+
+Lavoro `normativa` del worker (`servizio/normativa_novita.py`, lettore in `fase21-archivio-normativo/normativa`): lunedì e giovedì
+dalle 7, e subito se manca l'elenco. Scrive `/sito/dati/normativa_novita/indice.json`, che la pagina legge senza rilascio; memoria in
+`/dati/normativa/stato.json`. Email solo con atti nuovi. Se nessuna fonte risponde resta l'elenco di prima. `normativa-nascondi <chiave>`
+toglie una voce. Variabili `NORMATIVA_*` in `config.py`; regole e limiti nel README della fase 21.
+
 ## Banda larga: famiglie raggiunte da FTTH per comune, AGCOM (18/12/2026)
 
 Decisione di Paolo del 18/12/2026 (opzione A). Modulo `servizio/banda_larga.py`, prove in `tests/test_banda_larga.py`.

@@ -54,6 +54,10 @@
                          (20) dalle AGCOM_ORA (7): ultima rilevazione nel catalogo della Broadband Map, file per comune
                          (AGCOM_FTTH_URL o /dati/agcom/ingresso) → /dati/agcom/ftth_comuni.json (mai nel repository); email
                          una volta per rilevazione nuova senza file. Licenza da confermare: valore solo a video
+  archivio normativo     (02/01/2027, servizio/normativa_novita.py, fase 21) nei giorni NORMATIVA_GIORNI (lunedì e giovedì)
+                         dalle NORMATIVA_ORA (7), subito se il sito non ha l'elenco: atti regionali nuovi da Gazzetta serie
+                         Regioni, BURERT e pagine regionali → /sito/dati/normativa_novita/indice.json, pubblicati da soli;
+                         email con gli atti trovati. normativa-nascondi <chiave> ne toglie uno
 I file del sito (indicatori, clima) si scrivono in una cartella nuova e si scambiano con quella pubblicata solo a
 lavoro finito e controllato: se qualcosa va storto restano quelli di prima.
 Gli errori vengono segnalati per email all'amministratore (EMAIL_AMMINISTRATORE).
@@ -61,7 +65,7 @@ Gli errori vengono segnalati per email all'amministratore (EMAIL_AMMINISTRATORE)
   python -m servizio.worker                 ciclo continuo
   python -m servizio.worker previsioni|storico|psicro|mercati|mercato-mgp|prezzi|mensile|settimanale|avvisi|territorio|anncsu|indicatori|clima
                             |rete-interruzioni|rete-saturazione|rete-inversioni|gse-aree|terna-api|elettricita|carichi|suolo|suolo-forza
-                            |radar|agcom
+                            |radar|agcom|normativa|normativa-nascondi <chiave>
                                             una sola esecuzione (anche con docker compose run --rm worker …)
 """
 from __future__ import annotations
@@ -324,6 +328,21 @@ def agcom() -> dict:
     esito = banda_larga.aggiorna()
     log.info("AGCOM Broadband Map: %s", esito)
     return esito
+
+
+def normativa() -> dict:
+    """(02/01/2027) Atti regionali nuovi per l'Archivio normativo (servizio/normativa_novita.py)."""
+    from . import normativa_novita
+    esito = normativa_novita.aggiorna()
+    log.info("Archivio normativo: %s", esito)
+    return esito
+
+
+def normativa_nascondi() -> dict:
+    from . import normativa_novita
+    if len(sys.argv) < 3:
+        raise SystemExit("Uso: python -m servizio.worker normativa-nascondi <chiave>")
+    return normativa_novita.nascondi(sys.argv[2])
 
 
 # ---------------------------------------------------------------------------------------------- dati di Terna (20/11/2026)
@@ -778,6 +797,12 @@ def ciclo() -> None:
                 and fatti.get("agcom") != oggi:
             _sicuro(agcom, "banda larga AGCOM")
             fatti["agcom"] = oggi
+        # (02/01/2027) norme regionali nuove: una volta al giorno anche se fallisce
+        if C.NORMATIVA_ATTIVA and fatti.get("normativa") != oggi and (
+                (loc.weekday() in C.NORMATIVA_GIORNI and loc.hour >= C.NORMATIVA_ORA)
+                or not (C.NORMATIVA_SITO / "indice.json").exists()):
+            _sicuro(normativa, "archivio normativo")
+            fatti["normativa"] = oggi
         _stato_scrivi(fatti)
         time.sleep(300)
 
@@ -789,4 +814,5 @@ if __name__ == "__main__":
      "mercati": mercati, "mercato-mgp": mercato_mgp, "prezzi": prezzi, "mensile": mensile, "settimanale": settimanale, "avvisi": avvisi_meteo, "territorio": territorio, "anncsu": anncsu,
      "indicatori": indicatori, "clima": clima, "rete-interruzioni": rete_interruzioni,
      "rete-saturazione": rete_saturazione, "rete-inversioni": rete_inversioni, "gse-aree": gse_aree, "terna-api": terna_api, "elettricita": elettricita,
-     "carichi": carichi, "suolo": suolo, "suolo-forza": lambda: suolo(forza=True), "radar": radar, "agcom": agcom}[cmd]()
+     "carichi": carichi, "suolo": suolo, "suolo-forza": lambda: suolo(forza=True), "radar": radar, "agcom": agcom,
+     "normativa": normativa, "normativa-nascondi": normativa_nascondi}[cmd]()
