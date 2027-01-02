@@ -21,6 +21,17 @@
 # Mai dati di mercato GME o EEX, mai la fase 2, mai il modulo privato delle norme UNI.
 
 [[voce]]
+data = "2027-01-02"
+versione = "20270102a"
+titolo = "Edifici: fabbisogno di energia, facciate e tetti, pompe di calore, Ecobonus"
+nuovo = [
+  "Edifici › Fabbisogno di energia (sperimentale): quanto calore e quanto freddo serve all'edificio, ora per ora, con il clima del comune. Mostra da dove esce il calore, che cosa cambia con gli interventi e il confronto con il consumo vero. È una stima con il metodo di EuGEnio, non un calcolo UNI né un attestato energetico.",
+  "Edifici › Facciate e tetti (sperimentale): le finestre disegnate sul 3D sono quelle usate nei calcoli e si possono correggere facciata per facciata. Mostra il sole che entra d'inverno e d'estate, le ore troppo calde e l'effetto di schermature, vetri selettivi, tetti chiari e tetti verdi.",
+  "Edifici › Pompe di calore e solare termico (sperimentale): potenza necessaria, resa nella stagione con le temperature del comune, confronto di spesa con la caldaia, collettori per l'acqua calda con le ombre degli edifici vicini.",
+  "Edifici › Ecobonus (sperimentale): requisiti principali, detrazione per le spese del 2027, risparmio e tempo di ritorno. Non è una consulenza fiscale.",
+]
+
+[[voce]]
 data = "2026-12-31"
 versione = "20261231c"
 titolo = "Modelli 3D: altezze migliori in Emilia-Romagna, a Torino e nei capoluoghi, piani stimati meglio"

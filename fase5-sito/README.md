@@ -1,12 +1,12 @@
 # Fase 5 – Sito: mappa, previsione, patrimonio, Legge 10, metodo
 
-## Pagine di Edifici: Fabbisogno, Facciate e tetti, Pompe di calore, Ecobonus, Conto Termico (31/12/2026, ramo `claude/2026-12-31-edifici`)
+## Pagine di Edifici: Fabbisogno, Facciate e tetti, Pompe di calore, Ecobonus, Conto Termico (31/12/2026, pubblicate con la `v2027.01.02`, `?v=20270102a`)
 
 Cinque pagine sullo strumento 3D (`main[data-edifici]`, passi `passo-finestre`, `passo-dati`, `passo-energia`), con gli stessi dati e gli stessi nomi nell'indirizzo. Formule e scelte in
 **`FORMULE_EDIFICI.md`**. File nuovi: `edificio_energia.js`, `incentivi_calcolo.js` (calcoli, senza DOM), `edificio_pagine.js` (modulo di `edificio3d.js`). `vista3d.js`: finestre parametriche
 (`api.facciata`, attributo `aFin`) e `vetrate()`; le altre pagine disegnano come prima. Il menu dice «Fabbisogno di energia» (prima «Fabbisogno con le metodiche UNI»: non è un calcolo UNI).
 Conto Termico è pronto ma resta in lavorazione finché il decreto correttivo non è in vigore (Paolo). Le pagine non usano più `analisi_uni.js`, che resta per il modulo privato.
-Versione del sito e Novità: da fare alla pubblicazione.
+Pubblicazione: voce di Novità del 02/01/2027, procedura `AGGIORNAMENTO_2027-01-02.md`.
 
 Sito statico (HTML, CSS e JavaScript senza librerie esterne), servito da Caddy nella fase 4.
 
