@@ -91,7 +91,7 @@ def test_menu_sei_gruppi_e_voci_raggiungibili(sito):
     # dal 05/11/2026 (seconda pubblicazione) il sesto gruppo Statistiche, con «Costi energetici Sanità» (indicatori.html)
     # (08/11/2026) «Edificio» → «Edifici» (data-gruppo resta «edificio»: la scelta fissata nei browser non si perde)
     # (18/12/2026) Rinnovabili tra Fotovoltaico e Statistiche
-    assert titoli == ["Clima e meteo", "Territorio", "Edifici", "Trattamento aria", "Cogenerazione", "Fotovoltaico", "Rinnovabili",
+    assert titoli == ["Clima e meteo", "Territorio", "Edifici", "Pompe di calore", "Trattamento aria", "Cogenerazione", "Fotovoltaico", "Rinnovabili",
                       "Statistiche"]
     for gruppo, voci in GRUPPI.items():
         blocco = re.search(rf'data-gruppo="{gruppo}"><summary>.*?</details>', t, re.S).group(0)
@@ -403,7 +403,7 @@ def test_riga_fissata_nella_testata_e_nel_head():
     assert t.index('class="testata-menu"') < t.index('class="riga-fissata"') < t.index("</header>")
     h = (C.PARTI / "testa.html").read_text(encoding="utf-8")
     assert 'localStorage.getItem("menu-fissato")' in h and "d.dataset.menuFissato" in h
-    assert "clima|patrimonio|edificio|aria|cogenerazione|fotovoltaico|rinnovabili|statistiche" in h   # (14/11/2026) Trattamento aria
+    assert "clima|patrimonio|edificio|pompe|aria|cogenerazione|fotovoltaico|rinnovabili|statistiche" in h   # (14/11/2026) Trattamento aria
     js = (QUI / "sito" / "aspetto.js").read_text(encoding="utf-8")
     for testo in ("Clicca qui per fissare il menu ${nome} sotto la barra",
                   "Clicca qui per richiudere la barra di ${nome} e tornare al menu a tendina", "aria-pressed", '"menu-fissato"'):
@@ -670,7 +670,7 @@ def test_etichette_brevi_nelle_tendine():
     # (30/12/2026) + sette voci di Cogenerazione (sperimentali): 25; resta una voce GME (Prezzo catturato) e 7 in lavorazione
     # (31/12/2026) Trattamento aria: + Progetto UTA, Verifica, Destratificazione, Condensa e muffa, Glaser (Free cooling → Recuperatori): 30
     # (31/12/2026) Edifici: + Fabbisogno, Facciate e tetti, Pompe di calore e solare termico, Ecobonus: 34; in lavorazione 3
-    assert len(s) == pannello.count(">sperimentale<") == 34 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 1
+    assert len(s) == pannello.count(">sperimentale<") == 44 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 1
     # (18/12/2026) + Rinnovabili › Opportunità idroelettriche (idro.html) in lavorazione: 15 voci, 17 triangoli
     assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 3   # (18/12/2026) idro.html attiva
     assert tendine.count('fill="#f5c400"') == 5 and tendine.count('stroke="#1a1a1a"') >= 7      # giallo con il bordo scuro
@@ -813,7 +813,10 @@ def test_novita_versione_feed_e_menu():
 # ---------------------------------------------------------------- menu dell'08/11/2026 (decisioni di Paolo, ore 12:19)
 # pagine «in lavorazione»: voce col triangolo giallo e non cliccabile, nessun collegamento nel sito, avviso in cima
 EDIFICI_SPERIMENTALI = ["edificio-obblighi.html", "edificio-geometria.html", "edificio-consumi.html",      # (09/11/2026 f) riattivate, «S»
-                        "edificio-fabbisogno.html", "edificio-involucro.html", "edificio-impianti.html", "edificio-ecobonus.html"]   # (31/12/2026)
+                        "edificio-fabbisogno.html", "edificio-involucro.html", "edificio-ecobonus.html"]   # (31/12/2026)
+# (02/01/2027) gruppo «Pompe di calore» fra Edifici e Trattamento aria: la pagina sull'edificio viene da Edifici, le altre sono nuove
+POMPE = ["edificio-impianti.html", "pdc-scelta.html", "pdc-impianto.html", "pdc-frigo.html", "pdc-refrigeranti.html", "pdc-vrf.html", "pdc-acqua-calda.html",
+         "pdc-geotermia.html", "pdc-posizione.html", "pdc-misure.html", "pdc-pratiche.html"]
 PAGINE_IN_CORSO = ["edificio-conto-termico.html",                      # (31/12/2026) pronta, chiusa finché il decreto correttivo non è in vigore
                    "edificio-cer.html",
                    "fv-curve.html"]                                      # (24/11/2026) in attesa dell'accesso da persona giuridica
@@ -841,7 +844,7 @@ ACCESSIBILI = {"clima": ["dati.html", "legge10.html", "pluviometria.html", "prev
 def test_menu_08_11_gruppi_e_voci_in_lavorazione(sito):
     t = (C.PARTI / "testata.html").read_text(encoding="utf-8")
     gruppi = {g["id"]: g for g in C.gruppi_menu(t)}
-    assert [g["titolo"] for g in gruppi.values()] == ["Clima e meteo", "Territorio", "Edifici", "Trattamento aria", "Cogenerazione", "Fotovoltaico",
+    assert [g["titolo"] for g in gruppi.values()] == ["Clima e meteo", "Territorio", "Edifici", "Pompe di calore", "Trattamento aria", "Cogenerazione", "Fotovoltaico",
                                                       "Rinnovabili", "Statistiche"]   # (18/12/2026) Rinnovabili
     for gid, voci in ACCESSIBILI.items():
         assert [v["pagina"] for v in gruppi[gid]["voci"]] == voci and all(v["tipo"] == "" for v in gruppi[gid]["voci"]), gid
@@ -855,6 +858,10 @@ def test_menu_08_11_gruppi_e_voci_in_lavorazione(sito):
     assert [v["pagina"] for v in ed[:-1]] == EDIFICI_SPERIMENTALI and all(v["tipo"] == "" for v in ed[:-1])
     assert ed[-1]["tipo"] == "corso"
     for p in EDIFICI_SPERIMENTALI:
+        assert len(re.findall(rf'href="{re.escape(p)}">[^<]*<span class="cantiere prova', t)) == 2, p
+    pompe = gruppi["pompe"]["voci"]
+    assert [v["pagina"] for v in pompe] == POMPE and all(v["tipo"] == "" for v in pompe)
+    for p in POMPE:
         assert len(re.findall(rf'href="{re.escape(p)}">[^<]*<span class="cantiere prova', t)) == 2, p
     # (18/12/2026) Comunità energetiche in Rinnovabili, prima di Opportunità idroelettriche; in Fotovoltaico la voce GME in fondo
     fv = gruppi["fotovoltaico"]["voci"]

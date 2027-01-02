@@ -72,7 +72,7 @@ def test_scena_nella_finestra_e_solo_bersagli(browser, base):
     # solo i 16 bersagli più il collegamento verde al file per gli LLM (24/11/2026) sono attivi (nessuna sagoma .parte)
     assert pg.locator(".sh-punto").count() == 17 and pg.locator("a.sh-punto.sh-file[href='EUGENIO_PER_AGENTI.md']").count() == 1 and pg.locator("#scena-home .parte").count() == 0
     # all'inizio solo «Da dove cominciare», con un pulsante per gruppo
-    assert pg.locator(".home-scheda:visible").count() == 1 and pg.locator("#home-scelte button").count() == 8
+    assert pg.locator(".home-scheda:visible").count() == 1 and pg.locator("#home-scelte button").count() == 9
     assert not errori, errori
     ctx.close()
 

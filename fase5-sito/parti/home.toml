@@ -177,7 +177,7 @@ pagine = ["edificio-impianti.html"]
 gruppo = "pompe"
 titolo = "Pompe di calore"
 descrizione = "Taglia, resa stagionale, impianto, acqua calda e rumore, con il clima ora per ora del comune."
-pagine = ["edificio-impianti.html", "pdc-scelta.html", "pdc-impianto.html", "pdc-acqua-calda.html", "pdc-posizione.html", "pdc-misure.html"]
+pagine = ["edificio-impianti.html", "pdc-scelta.html", "pdc-impianto.html", "pdc-acqua-calda.html", "pdc-geotermia.html", "pdc-posizione.html", "pdc-misure.html", "pdc-pratiche.html"]
 
 [parti.caldaia]
 gruppo = "edificio"

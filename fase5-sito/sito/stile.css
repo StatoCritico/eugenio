@@ -1643,7 +1643,8 @@ a.voce-novita.con-novita::after { content: ""; display: inline-block; width: .45
   .menu-strumenti { min-width: 0; flex: 1 1 auto; }
   .menu-gruppi { flex-wrap: wrap; }
 }
-@media (min-width: 1061px) and (max-width: 1340px) {
+/* (02/01/2027) nove gruppi con «Pompe di calore»: titoli più stretti fino a 1.500 px, così a 1.366 px restano su una riga */
+@media (min-width: 1061px) and (max-width: 1500px) {
   .voce-gruppo > summary { padding: 0 .6rem; font-size: 1rem; }
 }
 .menu-gruppi > li:nth-child(n) .tendina.a-sinistra { left: 0; right: auto; }   /* li mette aspetto.js se la tendina uscirebbe */

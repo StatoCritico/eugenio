@@ -231,9 +231,9 @@ def test_menu_08_11_sei_gruppi_tendine_e_tastiera(base, browser):
         titoli = pg.locator("details.voce-gruppo > summary").all_inner_texts()
         # (14/11/2026) settimo gruppo «Trattamento aria» tra Edifici e Cogenerazione
         # (18/12/2026) Rinnovabili tra Fotovoltaico e Statistiche
-        assert [t.strip() for t in titoli] == ["Clima e meteo", "Territorio", "Edifici", "Trattamento aria", "Cogenerazione", "Fotovoltaico",
+        assert [t.strip() for t in titoli] == ["Clima e meteo", "Territorio", "Edifici", "Pompe di calore", "Trattamento aria", "Cogenerazione", "Fotovoltaico",
                                                "Rinnovabili", "Statistiche"]
-        for g in ("clima", "patrimonio", "edificio", "aria", "cogenerazione", "fotovoltaico", "rinnovabili", "statistiche"):
+        for g in ("clima", "patrimonio", "edificio", "pompe", "aria", "cogenerazione", "fotovoltaico", "rinnovabili", "statistiche"):
             pg.hover(G.format(g) + " > summary")
             assert aperto(pg, g)
             d = pg.evaluate(f"""() => {{ const t = document.querySelector('{G.format(g)} .tendina'), b = t.getBoundingClientRect();
@@ -248,7 +248,7 @@ def test_menu_08_11_sei_gruppi_tendine_e_tastiera(base, browser):
         assert pg.locator(G.format("clima") + " .tendina > li").nth(-2).text_content().strip() == "Newsletter e avvisi"
         assert pg.locator(G.format("edificio") + " .tendina > li").first.text_content().strip().startswith("Obblighi di legge")
         # (09/11/2026 f) Obblighi di legge, Geometria e luce naturale, Consumi di nuovo cliccabili (sperimentali)
-        assert pg.locator(G.format("edificio") + " .tendina a").count() == 7
+        assert pg.locator(G.format("edificio") + " .tendina a").count() == 6
         assert pg.locator(G.format("edificio") + " .tendina .voce-corso").count() == 1
         # (11/11/2026) Statistiche: Indici dei prezzi prima di Costi energetici Sanità; (20/11/2026) in fondo
         # «Produzione e consumi di elettricità» e poi «Carichi elettrici»; (22/11/2026) «Suolo e aree agricole»;
