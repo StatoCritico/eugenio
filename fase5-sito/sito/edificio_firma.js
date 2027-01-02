@@ -13,11 +13,16 @@
   const h = (tag, cls, testo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (testo !== undefined && testo !== null) e.textContent = testo; return e; };
   const el = (tag, a, p) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(a)) { if ((k === "fill" || k === "stroke") && String(v).startsWith("var(")) e.style.setProperty(k, v); else e.setAttribute(k, v); } if (p) p.appendChild(e); return e; };
   const ORA = F.ORA, GIORNO = 24 * ORA, ESEMPIO = "esempi/curva_firma_esempio_sintetico.csv";
-  const VETTORI = { elettricita: { nome: "elettricità", u: "kWh", p: "kW" }, gas: { nome: "gas", u: "Smc", p: "Smc/h" }, calore: { nome: "calore", u: "kWh", p: "kW" } };
+  // per: quante unità mostrate vale una unità scritta (MWh e GJ del teleriscaldamento diventano kWh); comb: voce di consumi_calcoli.js
+  const VETTORI = { elettricita: { nome: "elettricità", u: "kWh", p: "kW", comb: "elettricita" }, gas: { nome: "gas", u: "Smc", p: "Smc/h", comb: "gas" }, calore: { nome: "calore", u: "kWh", p: "kW", comb: "calore" },
+    calore_mwh: { nome: "calore", u: "kWh", p: "kW", comb: "calore", scritta: "MWh", per: 1000 }, calore_gj: { nome: "calore", u: "kWh", p: "kW", comb: "calore", scritta: "GJ", per: 1000 / 3.6 },
+    gpl_l: { nome: "GPL", u: "litri", p: "litri/h", comb: "gpl" }, gpl_kg: { nome: "GPL", u: "kg", p: "kg/h", comb: "gpl" }, gpl_mc: { nome: "GPL", u: "mc", p: "mc/h", comb: "gpl" }, gasolio_l: { nome: "gasolio", u: "litri", p: "litri/h", comb: "gasolio" }, gasolio_kg: { nome: "gasolio", u: "kg", p: "kg/h", comb: "gasolio" },
+    olio: { nome: "olio combustibile", u: "kg", p: "kg/h", comb: "olio" }, pellet: { nome: "pellet", u: "kg", p: "kg/h", comb: "pellet" }, legna: { nome: "legna", u: "kg", p: "kg/h", comb: "legna" } };
   const PERIODI = { ora: ["Ora", "ora", "ore"], giorno: ["Giorno", "giorno", "giorni"], settimana: ["Settimana", "settimana", "settimane"], mese: ["Mese", "mese", "mesi"] };
   const ORE = { ora: 1, giorno: 24, settimana: 168, mese: 730.5 };
   const NOMI = { costante: "costante (la temperatura non conta)", retta: "un tratto (retta)", risc: "due tratti: base e riscaldamento", raffr: "due tratti: base e raffrescamento", entrambi: "tre tratti: riscaldamento, base e raffrescamento" };
   const COLORI = ["var(--primario)", "var(--serie-2)"];
+  const CO = window.EUGENIO_CONSUMI, SEGUITO = [];            // funzioni chiamate dopo ogni calcolo (edificio_consumi.js)
   const st = { file: null, nomeFile: "", letto: null, colonna: undefined, esempio: false, S: null, comune: null, sceltoQui: false, meteo: null, giroMeteo: 0, copie: new Map(), T: null, controlli: [], escludi: new Map([["negativi", true]]),
     fuori: new Set(), ris: null, timer: 0, date: null, clima: new Map() };
 
@@ -30,6 +35,7 @@
   const daIso = (s, piu = 0) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m ? F.daCivile(+m[1], +m[2], +m[3] + piu, 0) : null; };
   const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   function nomePeriodo(p, periodo) {
+    if (p.a !== undefined) return `${dataIt(p.da)} – ${dataIt(p.a - ORA)}`;      // periodo fra due letture
     if (periodo === "ora") return oraIt(p.da);
     if (periodo === "mese") return `${MESI[p.k % 12]} ${Math.floor(p.k / 12)}`;
     return periodo === "settimana" ? `settimana dal ${dataIt((p.k * 7 - 3) * GIORNO)}` : dataIt(p.da);
@@ -43,7 +49,9 @@
   const messaggio = (id, t, tipo) => { const m = $(id); m.textContent = t || ""; m.classList.toggle("errore", tipo === "errore"); m.classList.toggle("attenzione", tipo === "attenzione"); };
   const bollette = () => $("fe-bollette").value.split(/\r?\n/).map((r) => r.trim().split(/[;\t]/)).map(([m, v]) => {
     const x = /^(\d{4})-(\d{1,2})/.exec(m || "") || (() => { const y = /^(\d{1,2})\/(\d{4})$/.exec(m || ""); return y && [0, y[2], y[1]]; })();
-    return x && +x[2] >= 1 && +x[2] <= 12 && v !== undefined ? { mese: `${x[1]}-${due(+x[2])}`, consumo: E.numero(v) } : null; }).filter((x) => x && x.consumo !== null);
+    return x && +x[2] >= 1 && +x[2] <= 12 && v !== undefined ? { mese: `${x[1]}-${due(+x[2])}`, consumo: CO.numeroIt(v, !vettore().per) } : null; }).filter((x) => x && x.consumo !== null).map((x) => ({ ...x, consumo: x.consumo * (vettore().per || 1) }));
+  const letture = () => { const L = CO.leggiLetture($("fe-letture").value, !vettore().per), k = vettore().per || 1; return { ...L, periodi: L.periodi.map((p) => ({ ...p, consumo: p.consumo * k })) }; };
+  const conCurva = () => fonte() === "curva";
 
   // ------------------------------------------------------------------ file
   let zip = null;
@@ -62,6 +70,7 @@
       const { righe, ...letto } = x;                                   // eslint-disable-line no-unused-vars
       Object.assign(st, { file, nomeFile: file.name || "", letto, colonna: x.colonna, S, esempio, date: null });
       st.fuori.clear(); st.escludi = new Map([["negativi", true]]);
+      st.per = 1; scala();
       messaggio("fe-msg", "");
       document.querySelector("input[name=fe-fonte][value=curva]").checked = true; preferisci("settimana");
     } catch (e) {
@@ -70,14 +79,19 @@
     }
     await caricaMeteo(); calcola();
   }
+  // curva in MWh o GJ: nella pagina tutto è in kWh
+  function scala() { const k = vettore().per || 1; if (st.S && k !== st.per) { const q = k / st.per; for (let i = 0; i < st.S.v.length; i++) st.S.v[i] *= q; } st.per = k; }
   function togli() { Object.assign(st, { file: null, letto: null, S: null, T: null, esempio: false, date: null }); st.fuori.clear(); $("fe-msg").textContent = ""; caricaMeteo().then(calcola); }
   const preferisci = (p) => { document.querySelector(`input[name=fe-periodo][value=${p}]`).checked = true; };
 
   // ------------------------------------------------------------------ meteo
   function inizioDati() {
     if (fonte() === "curva") return st.S ? st.S.inizio : null;
+    if (fonte() === "letture") { const e = estremiLetture(); return e && e[0]; }
     const b = bollette().map((x) => x.mese).sort(); return b.length ? F.daCivile(+b[0].slice(0, 4), +b[0].slice(5, 7), 1, 0) : null;
   }
+  const mezzanotte = (d) => { const x = new Date(d * GIORNO); return F.daCivile(x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate(), 0); };
+  function estremiLetture() { const l = letture().periodi; return l.length ? [mezzanotte(l[0].d0), mezzanotte(l[l.length - 1].d1)] : null; }
   async function caricaMeteo() {
     const giro = ++st.giroMeteo, da = inizioDati(), riga = $("fe-meteo");
     if (fonte() === "curva" && st.esempio) {
@@ -130,7 +144,7 @@
   const ESITI = { ok: ["a posto", "ok"], attenzione: ["da guardare", "att"], non_verificabile: ["non si può dire", "nv"] };
   function mostraControlli() {
     const box = $("fe-controlli"); box.replaceChildren();
-    if (!st.controlli.length) { box.appendChild(h("p", "aiuto", fonte() === "curva" ? "Il controllo compare dopo aver caricato la curva." : "Con le sole bollette non c'è una curva da controllare.")); return; }
+    if (!st.controlli.length) { box.appendChild(h("p", "aiuto", fonte() === "curva" ? "Il controllo compare dopo aver caricato la curva." : "Senza la curva di carico non c'è niente da controllare ora per ora.")); return; }
     const n = st.controlli.filter((c) => c.esito === "attenzione").length, t = h("table", "fe-tab fe-controlli"), testa = t.createTHead().insertRow(), b = t.createTBody();
     ["Controllo", "Esito", "Che cosa farne"].forEach((x) => { const y = h("th", null, x); y.scope = "col"; testa.appendChild(y); });
     for (const c of st.controlli) {
@@ -147,23 +161,23 @@
   const opzioni = () => ({ periodo: periodoScelto(), giorni: fonte() === "curva" ? $("fe-giorni").value : "insieme", sabato: $("fe-sabato").value, copertura: Math.min(1, Math.max(0.1, (numero("fe-copertura") || 90) / 100)) });
   function punti(da, a) {
     const o = opzioni(); if (!st.meteo) return { punti: [], scartati: 0 };
-    if (fonte() === "bollette") { const P = F.puntiBollette(bollette(), st.meteo, o); return { ...P, punti: P.punti.filter((p) => (da === undefined || p.da >= da) && (a === undefined || p.da < a)) }; }
+    if (!conCurva()) { const P = fonte() === "letture" ? CO.puntiPeriodi(letture().periodi, st.meteo, o) : F.puntiBollette(bollette(), st.meteo, o); return { ...P, punti: P.punti.filter((p) => (da === undefined || p.da >= da) && (a === undefined || p.da < a)) }; }
     return st.S ? F.periodi(st.S, st.T, { ...o, escluse: st.escluse, da, a }) : { punti: [], scartati: 0 };
   }
   const modello = () => ({ modello: $("fe-modello").value, th: numero("fe-th"), tc: numero("fe-tc") });
   const nomeGruppo = (g) => { const x = opzioni().giorni; return x === "insieme" ? "tutti i giorni" : g ? "festivi" : "feriali"; };
   function accendiPeriodi() {
     // le voci non possibili sono spente con il motivo
-    const con = fonte() === "bollette"; let primo = null;
+    const con = !conCurva(); let primo = null;
     for (const [k, [, uno, tanti]] of Object.entries(PERIODI)) {
       const i = document.querySelector(`input[name=fe-periodo][value=${k}]`), nota = i.parentElement.querySelector("small"); let perche = "";
-      if (con && k !== "mese") perche = "le bollette hanno un valore al mese";
+      if (con && k !== "mese") perche = fonte() === "letture" ? "vale la durata di ogni lettura" : "le bollette hanno un valore al mese";
       else if (!con && st.S) { const n = Math.floor(st.S.n / (k === "mese" ? 672 : ORE[k])); if (n < 3) perche = n ? `la curva ha solo ${piu(n, uno, tanti)}` : `la curva dura meno di ${uno === "ora" ? "un'ora" : `una ${uno}`}`.replace("una giorno", "un giorno").replace("una mese", "un mese"); }
       i.disabled = !!perche; nota.textContent = perche; if (!perche && !primo) primo = k;
     }
     const x = document.querySelector("input[name=fe-periodo]:checked");
     if (x && x.disabled) preferisci(con ? "mese" : ["settimana", "giorno", "ora", "mese"].find((k) => !document.querySelector(`input[name=fe-periodo][value=${k}]`).disabled) || "ora");
-    $("fe-giorni").disabled = con; $("fe-sabato").disabled = con || $("fe-giorni").value === "insieme"; $("fe-giorni-perche").textContent = con ? "Con le bollette i giorni non si separano." : "";
+    $("fe-giorni").disabled = con; $("fe-sabato").disabled = con || $("fe-giorni").value === "insieme"; $("fe-giorni-perche").textContent = con ? "Con bollette e letture i giorni non si separano." : "";
   }
   function firma(P) {
     const out = [];
@@ -178,7 +192,7 @@
     clearTimeout(st.timer);
     accendiPeriodi();
     const curva = fonte() === "curva";
-    $("fe-riga-curva").hidden = !curva; $("fe-togli").hidden = !st.S;
+    $("fe-riga-curva").hidden = !curva; $("fe-riga-letture").hidden = fonte() !== "letture"; $("fe-riga-bollette").hidden = fonte() === "letture"; document.querySelector("#passo-firma-t .fe-periodi").hidden = fonte() === "letture"; mostraLetture(); $("fe-togli").hidden = !st.S;
     st.ris = null; st.controlli = []; st.escluse = null; st.T = null;
     if (curva && st.S) {
       st.T = st.meteo ? F.allineaMeteo(st.S, st.meteo) : null;
@@ -188,12 +202,17 @@
     mostraFile(); mostraControlli();
     const P = punti(), gruppi = firma(P);
     st.ris = { P, gruppi, o: opzioni(), v: vettore(), buono: gruppi.some((g) => g.F) };
-    mostraFirma(); mostraDurata(); proponiDate(); mostraConfronto();
+    mostraFirma(); mostraDurata(); proponiDate(); mostraConfronto(); SEGUITO.forEach((f) => f());
     $("fe-scarica").hidden = !st.ris.buono;
     if (COL && st.pronto) COL.aggiorna();
   }
   const programma = () => { clearTimeout(st.timer); st.timer = setTimeout(calcola, 250); };
 
+  function mostraLetture() {
+    const b = $("fe-letture-esito"); b.replaceChildren(); if (fonte() !== "letture" || !$("fe-letture").value.trim()) return; const L = letture(), n = L.periodi.length, giorni = L.periodi.reduce((s, p) => s + p.d1 - p.d0, 0);
+    if (n) b.appendChild(h("p", "aiuto", `${piu(n, "periodo letto", "periodi letti")}${L.contatore ? " dalle differenze fra le letture" : ""}: ${fmt(giorni)} giorni, ${fmt(L.periodi.reduce((s, p) => s + p.consumo, 0))} ${vettore().u}.${giorni / n > 45 && n >= 3 ? " I periodi sono lunghi: la media smussa il freddo e la firma è meno precisa." : ""}`));
+    if (L.errori.length) { const m = h("div", "messaggio attenzione"), d = h("div"); L.errori.slice(0, 5).forEach((e) => d.appendChild(h("p", null, `${e[0].toUpperCase()}${e.slice(1)}.`))); m.appendChild(d); b.appendChild(m); }
+  }
   function mostraFile() {
     const b = $("fe-file"); b.replaceChildren(); if (!st.S || fonte() !== "curva") return;
     const S = st.S, L = st.letto, tot = S.v.reduce((s, x) => s + (Number.isFinite(x) ? x : 0), 0);
@@ -210,6 +229,7 @@
   function perche() {
     if (fonte() === "curva" && !st.S) return "Carica una curva di carico (o prova quella d'esempio).";
     if (fonte() === "bollette" && !bollette().length) return "Scrivi i consumi mensili delle bollette.";
+    if (fonte() === "letture" && !letture().periodi.length) return "Scrivi le letture con le loro date.";
     if (!st.meteo) return st.comune ? "La temperatura del comune non è arrivata." : "Scrivi il comune: serve la temperatura esterna.";
     const n = st.ris.P.punti.length;
     return n < 3 ? `Servono almeno 3 periodi completi con la temperatura, qui ce ne sono ${fmt(n)}${st.ris.P.scartati ? ` (${fmt(st.ris.P.scartati)} scartati perché con troppe ore mancanti)` : ""}.`
@@ -300,7 +320,7 @@
       righe: [[null, `temperatura: ${fmt(p.t, 1)} °C`], [COLORI[g.g], `misurato: ${fmt(p.y * k, cifre(p.y * k))} ${u}`], [null, `dalla firma: ${fmt(F.valore(g.F, p.t) * k, cifre(p.y * k))} ${u}`]] }); }));
     else for (let T = Math.ceil(Tm); T <= TM; T++) { const r = []; gg.forEach((g) => { const v = g.tutti.filter((p) => Math.abs(p.t - T) <= 0.5); if (v.length) r.push([COLORI[g.g], `${gg.length > 1 ? `${g.nome}: ` : ""}media ${fmt(k * v.reduce((s, p) => s + p.y, 0) / v.length, 1)} ${u} (${fmt(v.length)} punti)`]); r.push([null, `dalla firma: ${fmt(k * F.valore(g.F, T), 1)} ${u}`]); }); punti.push({ x: X(T), titolo: `intorno a ${fmt(T)} °C`, segni: gg.map((g) => [X(T), Y(k * F.valore(g.F, T)), COLORI[g.g]]), righe: r }); }
     if (G && !(mis && mis.immagine)) G.osserva(svg, punti.sort((a, b) => a.x - b.x), { area: A.area });
-    const voci = gg.flatMap((g) => [[COLORI[g.g], gg.length > 1 ? g.nome : PERIODI[per][2]], [COLORI[g.g], `firma${gg.length > 1 ? ` ${g.nome}` : ""}, con l'intervallo`, g.g ? "tratteggio" : "linea"]]);
+    const voci = gg.flatMap((g) => [[COLORI[g.g], gg.length > 1 ? g.nome : fonte() === "letture" ? "periodi fra due letture" : PERIODI[per][2]], [COLORI[g.g], `firma${gg.length > 1 ? ` ${g.nome}` : ""}, con l'intervallo`, g.g ? "tratteggio" : "linea"]]);
     if (gg.some((g) => g.L.size)) voci.push(["var(--attenzione)", "punti lontani", "anello"]); if (tagliati.length) voci.push(["var(--tenue)", `${piu(tagliati.length, "punto fuori scala, sul bordo", "punti fuori scala, sul bordo")} in alto`, "nota"]);
     if (!(mis && mis.immagine)) legenda(dest, voci); return voci;
   }
@@ -318,7 +338,7 @@
   }
   function mostraDurata() {
     const box = $("fe-durata"), no = $("fe-durata-perche"), si = fonte() === "curva" && !!st.S; box.hidden = !si; no.hidden = si; st.durata = null;
-    if (!si) { no.textContent = fonte() === "bollette" ? "Con le bollette non si può: serve una curva oraria o quartoraria." : "Compare dopo aver caricato la curva."; return; }
+    if (!si) { no.textContent = !conCurva() ? "Con bollette e letture non si può: serve una curva oraria o quartoraria." : "Compare dopo aver caricato la curva."; return; }
     const v = Float64Array.from(st.S.v, (x, i) => (st.escluse && st.escluse[i] ? NaN : x)), prova = F.durata(v, 0), u = vettore().p; if (!prova) return;
     if (st.sogliaPer !== st.S) { const s = $("fe-soglia"); if (!s.value || st.sogliaPer) { const x = prova.media, d = 10 ** Math.floor(Math.log10(x || 1)); s.value = String(Math.round(x / d * 2) / 2 * d || 1).replace(/(\.\d{3})\d+$/, "$1").replace(".", ","); } st.sogliaPer = st.S; }
     const so = numero("fe-soglia") ?? 0, sT = numero("fe-soglia-t") ?? 15, D = F.durata(v, so), T = st.T ? F.durata(Array.from(st.T).filter((x, i) => Number.isFinite(v[i])), sT) : null;
@@ -332,6 +352,7 @@
   // ------------------------------------------------------------------ consumo normalizzato sul clima
   function estremi() {
     if (fonte() === "curva") return st.S ? [st.S.inizio, st.S.inizio + st.S.n * ORA] : null;
+    if (fonte() === "letture") return estremiLetture();
     const b = bollette().map((x) => x.mese).sort(); if (!b.length) return null; const f = b[b.length - 1]; return [F.daCivile(+b[0].slice(0, 4), +b[0].slice(5, 7), 1, 0), F.daCivile(+f.slice(0, 4) + (f.slice(5, 7) === "12" ? 1 : 0), +f.slice(5, 7) % 12 + 1, 1, 0)];
   }
   function proponiDate() {
@@ -371,8 +392,8 @@
   const it = (x, d = 4) => (x === null || x === undefined || !Number.isFinite(x) ? "" : String(+x.toFixed(d)).replace(".", ","));
   const itData = (s) => (s ? s.split("-").reverse().join("/") : "—");
   function salva(testo, nome) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff", testo], { type: "text/csv;charset=utf-8" })); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
-  const provenienza = () => [st.esempio && fonte() === "curva" ? "DATI SINTETICI DI ESEMPIO: curva e temperatura inventate" : `Consumi: ${fonte() === "curva" ? "curva di carico dell'utente" : "bollette scritte dall'utente"} (${vettore().nome})`, st.meteo.fonte];
-  const testoScelte = () => { const o = st.ris.o; return `Periodo: ${PERIODI[o.periodo][1]}; giorni: ${o.giorni}${o.giorni === "insieme" ? "" : ` (sabato ${o.sabato})`}; ore minime per periodo: ${fmt(100 * o.copertura)} %`; };
+  const provenienza = () => [st.esempio && fonte() === "curva" ? "DATI SINTETICI DI ESEMPIO: curva e temperatura inventate" : `Consumi: ${{ curva: "curva di carico", bollette: "bollette", letture: "letture con le date" }[fonte()]} dell'utente (${vettore().nome})`, st.meteo.fonte];
+  const testoScelte = () => { const o = st.ris.o; return `Periodo: ${fonte() === "letture" ? "fra una lettura e l'altra" : PERIODI[o.periodo][1]}; giorni: ${o.giorni}${o.giorni === "insieme" ? "" : ` (sabato ${o.sabato})`}; ore minime per periodo: ${fmt(100 * o.copertura)} %`; };
   const escluse = () => st.controlli.filter((c) => c.escludibile && st.escludi.get(c.id)).map((c) => `${TESTI[c.id](c.dati)[0].toLowerCase()} (${fmt(c.ore.length)} ore)`);
   function csvFirma() {
     const gg = st.ris.gruppi, out = ["# Firma energetica con la temperatura - EuGEnio, https://eugenio.statocritico.it", ...provenienza().map((x) => `# ${x}`), `# ${testoScelte()}`, `# Ore escluse dall'utente: ${escluse().join(", ") || "nessuna"}`];
@@ -407,6 +428,7 @@
     return x;
   }
   function completaReport(r) {                       // aggiunge la firma al corpo del report della pagina
+    if (window.EUGENIO_CONSUMI_PAGINA) window.EUGENIO_CONSUMI_PAGINA.report(r);
     const x = perReport(); if (!x) return r; const { figure, ...f } = x; r.firma_temperatura = f; if (figure) r.immagini = [...(r.immagini || []), ...figure];
     r.fonti = [...(r.fonti || []), ...(x.sintetico ? [] : [st.meteo.fonte])]; return r;
   }
@@ -427,20 +449,22 @@
   });
   $("fe-togli").addEventListener("click", togli);
   $("fe-fuso").addEventListener("change", () => { if (st.file) leggi(st.file, { colonna: st.colonna, esempio: st.esempio }); });
-  document.querySelectorAll("input[name=fe-fonte]").forEach((i) => i.addEventListener("change", () => { st.fuori.clear(); preferisci(fonte() === "curva" ? "settimana" : "mese"); caricaMeteo().then(calcola); }));
+  document.querySelectorAll("input[name=fe-fonte]").forEach((i) => i.addEventListener("change", () => { st.fuori.clear(); preferisci(conCurva() ? "settimana" : "mese"); caricaMeteo().then(calcola); }));
   document.querySelectorAll("input[name=fe-periodo]").forEach((i) => i.addEventListener("change", () => { st.fuori.clear(); calcola(); }));
   ["fe-giorni", "fe-sabato", "fe-modello"].forEach((i) => $(i).addEventListener("change", () => { st.fuori.clear(); calcola(); }));
-  const etichette = () => { $("fe-bollette-u").textContent = vettore().u; $("fe-soglia-u").textContent = vettore().p; };
-  $("fe-vettore").addEventListener("change", () => { etichette(); calcola(); });
+  const etichette = () => { document.querySelectorAll("#fe-bollette-u, #fe-letture-u").forEach((e) => { e.textContent = vettore().scritta || vettore().u; }); $("fe-soglia-u").textContent = vettore().p; };
+  $("fe-vettore").addEventListener("change", () => { etichette(); scala(); calcola(); });
+  $("fe-letture").addEventListener("change", () => caricaMeteo().then(calcola));
   $("fe-grandezza").addEventListener("change", calcola);
   ["fe-th", "fe-tc", "fe-copertura", "fe-soglia", "fe-soglia-t", "fe-rif-da", "fe-rif-a", "fe-es-da", "fe-es-a"].forEach((i) => $(i).addEventListener("input", programma));
   $("fe-bollette").addEventListener("change", () => caricaMeteo().then(calcola)); $("fe-bollette").addEventListener("input", () => { if (fonte() === "curva") programma(); });
   $("fe-copia").addEventListener("click", () => {
-    const v = { gas: "gas", termica: "calore", elettricita: "elettricita" }[$("vettore").value], u = $("unita-consumi").value.trim().toLowerCase();
+    const da = $("vettore").value, comb = da === "termica" ? "calore" : da, u = $("unita-consumi").value.trim(), v = { gas: "gas", calore: "calore", elettricita: "elettricita", gpl: "gpl_kg", gasolio: "gasolio_l", olio: "olio", pellet: "pellet", legna: "legna" }[comb];
     if (!$("consumi").value.trim()) { messaggio("fe-msg", "Nel passo «Consumi e firma energetica» non ci sono consumi da copiare.", "attenzione"); return; }
-    if (u && u !== VETTORI[v].u.toLowerCase()) { messaggio("fe-msg", `Di là i consumi sono in «${$("unita-consumi").value}», qui servono in ${VETTORI[v].u}: convertili prima.`, "attenzione"); return; }
+    const A = CO.inKwh(1, u || VETTORI[v].u, comb), k = A.kwh === null ? null : A.kwh / CO.inKwh(1, VETTORI[v].u, comb).kwh;
+    if (k === null) { messaggio("fe-msg", `Consumi non copiati: ${A.errore}.`, "attenzione"); return; }
     if (!st.S) $("fe-vettore").value = v; else if (v !== $("fe-vettore").value) { messaggio("fe-msg", `Di là i consumi sono di ${VETTORI[v].nome}, la curva è di ${vettore().nome}.`, "attenzione"); return; }
-    $("fe-bollette").value = $("consumi").value; $("fe-bollette").closest("details").open = true; messaggio("fe-msg", ""); etichette(); caricaMeteo().then(calcola);
+    $("fe-bollette").value = Math.abs(k - 1) < 1e-9 ? $("consumi").value : $("consumi").value.split(/\r?\n/).map((r) => { const [m, x] = r.split(/[;,\t]/), n = E.numero(x); return n === null ? r : `${m};${String(+(n * k).toFixed(3)).replace(".", ",")}`; }).join("\n"); $("fe-bollette").closest("details").open = true; messaggio("fe-msg", ""); etichette(); caricaMeteo().then(calcola);
   });
   $("fe-csv").addEventListener("click", () => salva(csvFirma(), "firma_energetica.csv"));
   $("fe-csv-durata").addEventListener("click", () => { if (st.durata) salva(csvDurata(), "curva_di_durata.csv"); });
@@ -449,5 +473,5 @@
   if (COL) COL.registra({ chiavi: ["firma_comune"], leggi: () => ({ firma_comune: st.sceltoQui && st.comune ? st.comune.istat : null }),
     applica: async (p) => { const i = p.get("firma_comune"); if (/^\d{6}$/.test(i || "") && window.EUGENIO_SCELTA_COMUNE) { const c = await window.EUGENIO_SCELTA_COMUNE.trova(i); if (c) scegliComune(c, true); } } });
   st.pronto = true; etichette(); calcola();
-  window.EUGENIO_FIRMA_PAGINA = { stato: st, leggi, calcola, corpo: () => completaReport({ titolo: "Firma energetica", note: [], fonti: [] }), csvFirma, csvDurata };
+  window.EUGENIO_FIRMA_PAGINA = { stato: st, fonte, vettore, letture, bollette, punti, opzioni, mezzanotte, caricaMeteo, seguito: (f) => { SEGUITO.push(f); f(); }, leggi, calcola, corpo: () => completaReport({ titolo: "Firma energetica", note: [], fonti: [] }), csvFirma, csvDurata };
 })();

@@ -307,15 +307,17 @@
   function derivate(F, T) {
     return F.nomi.map((p) => (p === "base" ? 1 : p === "s" ? T : p === "sh" ? Math.max(0, F.th - T) : p === "sc" ? Math.max(0, T - F.tc) : p === "th" ? (T < F.th ? F.sh : 0) : T > F.tc ? -F.sc : 0));
   }
+  // peso facoltativo dei punti (w, in media 1): periodi di lettura di durata diversa; senza, tutti uguali
+  const peso = (p) => (p.w > 0 ? p.w : 1);
   function preparazione(punti) {
-    const o = [...punti].sort((a, b) => a.t - b.t || a.k - b.k || a.g - b.g), n = o.length, my = o.reduce((s, p) => s + p.y, 0) / n;
-    const T = o.map((p) => p.t), cum = [0, 1, 2, 3].map(() => new Float64Array(n + 1)); let syy = 0;
-    for (let i = 0; i < n; i++) { const y = o[i].y - my, x = T[i]; cum[0][i + 1] = cum[0][i] + x; cum[1][i + 1] = cum[1][i] + x * x; cum[2][i + 1] = cum[2][i] + y; cum[3][i + 1] = cum[3][i] + x * y; syy += y * y; }
+    const o = [...punti].sort((a, b) => a.t - b.t || a.k - b.k || a.g - b.g), n = o.length, w = o.map(peso), my = o.reduce((s, p, i) => s + w[i] * p.y, 0) / n;
+    const T = o.map((p) => p.t), cum = [0, 1, 2, 3, 4].map(() => new Float64Array(n + 1)); let syy = 0;
+    for (let i = 0; i < n; i++) { const y = o[i].y - my, x = T[i], q = w[i]; cum[0][i + 1] = cum[0][i] + q * x; cum[1][i + 1] = cum[1][i] + q * x * x; cum[2][i + 1] = cum[2][i] + q * y; cum[3][i + 1] = cum[3][i] + q * x * y; cum[4][i + 1] = cum[4][i] + q; syy += q * y * y; }
     const sotto = (v) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (T[m] < v) a = m + 1; else b = m; } return a; };          // quanti < v
     const finoA = (v) => { let a = 0, b = n; while (a < b) { const m = (a + b) >> 1; if (T[m] <= v) a = m + 1; else b = m; } return a; };        // quanti ≤ v
     // somme di x = max(0, Th − T) e di x = max(0, T − Tc): [quanti, Σx, Σx², Σxy]
-    const H = (Th) => { const i = sotto(Th), a = cum[0][i], b = cum[1][i]; return [i, Th * i - a, Th * Th * i - 2 * Th * a + b, Th * cum[2][i] - cum[3][i]]; };
-    const C = (Tc) => { const i = finoA(Tc), m = n - i, a = cum[0][n] - cum[0][i], b = cum[1][n] - cum[1][i]; return [m, a - Tc * m, b - 2 * Tc * a + Tc * Tc * m, cum[3][n] - cum[3][i] - Tc * (cum[2][n] - cum[2][i])]; };
+    const H = (Th) => { const i = sotto(Th), q = cum[4][i], a = cum[0][i], b = cum[1][i]; return [i, Th * q - a, Th * Th * q - 2 * Th * a + b, Th * cum[2][i] - cum[3][i]]; };
+    const C = (Tc) => { const i = finoA(Tc), m = cum[4][n] - cum[4][i], a = cum[0][n] - cum[0][i], b = cum[1][n] - cum[1][i]; return [n - i, a - Tc * m, b - 2 * Tc * a + Tc * Tc * m, cum[3][n] - cum[3][i] - Tc * (cum[2][n] - cum[2][i])]; };
     return { o, n, my, T, syy, H, C, minimo: Math.max(3, Math.ceil(0.05 * n)) };
   }
   // minimi quadrati con le T di cambio date → { sse, base, s, sh, sc } o null se le pendenze non sono positive o i punti pochi
@@ -367,7 +369,7 @@
     F.nomi = ["base", ...(modello === "retta" ? ["s"] : []), ...(F.sh !== null ? ["sh"] : []), ...(F.sc !== null ? ["sc"] : []), ...(F.sh !== null && fh === null ? ["th"] : []), ...(F.sc !== null && fc === null ? ["tc"] : [])];
     F.k = F.nomi.length;
     const r = punti.map((p) => p.y - valore(F, p.t));
-    F.sse = r.reduce((s, x) => s + x * x, 0); F.media = P.my; F.r2 = P.syy > 0 ? Math.max(0, 1 - F.sse / P.syy) : 0; Object.assign(F, correlazione(punti, r)); F.residui = r;
+    F.sse = r.reduce((s, x, i) => s + peso(punti[i]) * x * x, 0); F.media = P.my; F.r2 = P.syy > 0 ? Math.max(0, 1 - F.sse / P.syy) : 0; Object.assign(F, correlazione(punti, r)); F.residui = r;
     return F;
   }
   function unModello(P, punti, modello, fh, fc) {
@@ -384,6 +386,7 @@
   function adatta(punti, opz = {}) {
     const fh = fin(opz.th) ? opz.th : null, fc = fin(opz.tc) ? opz.tc : null, scelto = opz.modello || "auto";
     if (punti.length < 3) return null;
+    if (punti.some((p) => p.w > 0)) { const m = punti.reduce((s, p) => s + peso(p), 0) / punti.length; punti = punti.map((p) => ({ ...p, w: peso(p) / m })); }
     const P = preparazione(punti), F = new Map();
     for (const k of scelto === "auto" ? MODELLI : [scelto]) { const f = unModello(P, punti, k, fh, fc); if (f) F.set(k, f); }
     if (!F.size) return null;
@@ -393,7 +396,7 @@
     for (const g of tutti) { g.rmse = Math.sqrt(g.sse / Math.max(1, g.n - g.k)); g.cv = g.media ? g.rmse / Math.abs(g.media) : null; }
     // covarianza dei parametri (linearizzata nelle T di cambio), allargata per la correlazione dei residui
     f.nEff = f.n / f.allarga; f.gl = Math.max(1, f.n - f.k); f.t95 = t95(f.gl);
-    const J = punti.map((p) => derivate(f, p.t)), M = f.nomi.map((_, i) => f.nomi.map((_, j) => J.reduce((s, r) => s + r[i] * r[j], 0))), I = inversa(M), s2 = f.rmse * f.rmse * f.allarga;
+    const J = punti.map((p) => derivate(f, p.t)), M = f.nomi.map((_, i) => f.nomi.map((_, j) => J.reduce((s, r, h) => s + peso(punti[h]) * r[i] * r[j], 0))), I = inversa(M), s2 = f.rmse * f.rmse * f.allarga;
     f.cov = I ? I.map((r) => r.map((x) => x * s2)) : null;
     f.ic = {}; f.nomi.forEach((p, i) => { f.ic[p] = f.cov && f.cov[i][i] >= 0 ? f.t95 * Math.sqrt(f.cov[i][i]) : null; });
     f.scelta = scelto === "auto" ? "automatica" : "utente"; f.prove = tutti.map((g) => ({ modello: g.modello, bic: g.bic, r2: g.r2, cv: g.cv }));
