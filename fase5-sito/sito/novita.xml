@@ -6,9 +6,18 @@
   <id>tag:eugenio.statocritico.it,2026:novita</id>
   <link rel="self" type="application/atom+xml" href="https://eugenio.statocritico.it/novita.xml"/>
   <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html"/>
-  <updated>2026-12-31T12:00:00Z</updated>
+  <updated>2027-01-02T12:00:00Z</updated>
   <author><name>Stato Critico</name><uri>https://statocritico.it</uri></author>
   <icon>https://eugenio.statocritico.it/logo/corallo/icona_32_chiaro.svg</icon>
+  <entry>
+    <title>2 gennaio 2027 – Edifici: fabbisogno di energia, facciate e tetti, pompe di calore, Ecobonus</title>
+    <id>tag:eugenio.statocritico.it,2026:novita/d20270102</id>
+    <link rel="alternate" type="text/html" href="https://eugenio.statocritico.it/novita.html#d20270102"/>
+    <updated>2027-01-02T12:00:00Z</updated>
+    <summary>Edifici: fabbisogno di energia, facciate e tetti, pompe di calore, Ecobonus</summary>
+    <content type="html">&lt;p class=&quot;novita-tipo&quot;&gt;Nuovo&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Edifici › Fabbisogno di energia (sperimentale): quanto calore e quanto freddo serve all&amp;#x27;edificio, ora per ora, con il clima del comune. Mostra da dove esce il calore, che cosa cambia con gli interventi e il confronto con il consumo vero. È una stima con il metodo di EuGEnio, non un calcolo UNI né un attestato energetico.&lt;/li&gt;&lt;li&gt;Edifici › Facciate e tetti (sperimentale): le finestre disegnate sul 3D sono quelle usate nei calcoli e si possono correggere facciata per facciata. Mostra il sole che entra d&amp;#x27;inverno e d&amp;#x27;estate, le ore troppo calde e l&amp;#x27;effetto di schermature, vetri selettivi, tetti chiari e tetti verdi.&lt;/li&gt;&lt;li&gt;Edifici › Pompe di calore e solare termico (sperimentale): potenza necessaria, resa nella stagione con le temperature del comune, confronto di spesa con la caldaia, collettori per l&amp;#x27;acqua calda con le ombre degli edifici vicini.&lt;/li&gt;&lt;li&gt;Edifici › Ecobonus (sperimentale): requisiti principali, detrazione per le spese del 2027, risparmio e tempo di ritorno. Non è una consulenza fiscale.&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <title>31 dicembre 2026 – Modelli 3D: altezze migliori in Emilia-Romagna, a Torino e nei capoluoghi, piani stimati meglio</title>
     <id>tag:eugenio.statocritico.it,2026:novita/d20261231-3</id>

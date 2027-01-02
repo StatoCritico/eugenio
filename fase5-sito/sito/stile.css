@@ -2554,3 +2554,16 @@ table.obbligo-fer tr.riga-tema td { background: var(--rialzo); font-weight: 600;
   .pagina-normativa .mappa { flex: 0 0 auto; height: max(30rem, calc(100vh - var(--alto-testata) - 24rem)); }
 }
 @media (max-width: 860px) { .pagina-normativa .mappa { height: 120vw; } }
+/* ------------------------------------------------------------------------------------------- pagine di Edifici (31/12/2026) */
+.campo-stretto { width: 4.5rem; padding: .2rem .4rem; text-align: right; }
+.riga-campi label small { color: var(--tenue); font-weight: 400; }
+.lavoro { border: 1px solid var(--linea); border-radius: var(--r); padding: var(--s3); margin: var(--s3) 0; }
+.lavoro > label.casella { margin: 0; }
+.lavoro:not(:has(> label.casella input:checked)) .riga-campi { display: none; }        /* i campi del lavoro solo se è acceso */
+.controllo { margin: 0 0 .25rem; font-size: var(--c-s); }
+.controllo::before { content: ""; display: inline-block; width: .6rem; height: .6rem; margin-right: .4rem; border-radius: 50%; background: var(--attenzione); }
+.controllo.va::before { background: var(--successo); }
+.controllo.non-va::before { background: var(--errore); border-radius: 0; }
+#risultati-energia tr.totale > * { font-weight: 600; }
+[data-energia] .riga-campi select { max-width: min(26rem, 100%); }
+#avviso-correttivo { margin-bottom: var(--s4); }

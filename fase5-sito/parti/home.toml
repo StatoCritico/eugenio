@@ -13,7 +13,7 @@ descrizione = "Gli edifici sulla mappa con il catasto, le foto aeree e il 3D: da
 
 [gruppi.edificio]
 parte = "l'edificio"
-descrizione = "Cosa chiede la legge all'edificio, com'è fatto e quanto consuma: geometria, firma energetica, priorità tra le sedi."
+descrizione = "Cosa chiede la legge all'edificio, com'è fatto, quanto consuma e come migliorarlo: geometria, firma energetica, fabbisogno, facciate, impianti e detrazioni."
 
 [gruppi.aria]
 parte = "l'impianto dell'aria sul tetto"
@@ -56,6 +56,10 @@ descrizione = "I numeri dell'energia in Italia: prezzi, produzione e consumi di 
 "edificio-obblighi.html" = "rinnovabili minime, rapporto S/V e limiti di trasmittanza"
 "edificio-geometria.html" = "volume, superfici e pareti esposte dell'edificio in 3D"
 "edificio-consumi.html" = "consumi per metro quadro, firma energetica e sedi da guardare per prime"
+"edificio-fabbisogno.html" = "calore e freddo che servono, da dove escono e quanto fa risparmiare ogni intervento"
+"edificio-involucro.html" = "finestre da correggere sul 3D, sole che entra, schermature, tetti chiari e tetti verdi"
+"edificio-impianti.html" = "resa vera di una pompa di calore e acqua calda dal sole, con il clima del comune"
+"edificio-ecobonus.html" = "requisiti, detrazione per le spese del 2027 e risparmio in bolletta"
 "aria-trasformazioni.html" = "le trasformazioni dell'aria sul diagramma psicrometrico"
 "aria-ore.html" = "quante ore dell'anno cadono in ogni zona di trattamento"
 "aria-latenti.html" = "quanta umidità togliere o aggiungere all'aria esterna"
@@ -164,15 +168,15 @@ pagine = ["edificio-impianti.html"]
 
 [parti.caldaia]
 gruppo = "edificio"
-titolo = "Fabbisogno e Conto Termico"
-descrizione = "Caldaie e fabbisogno di energia per il riscaldamento con le metodiche UNI, e gli incentivi per sostituirle."
-pagine = ["edificio-fabbisogno.html", "edificio-conto-termico.html"]
+titolo = "Fabbisogno e incentivi"
+descrizione = "Quanto calore serve all'edificio, da dove esce, che cosa cambia con gli interventi e quanto si detrae."
+pagine = ["edificio-fabbisogno.html", "edificio-ecobonus.html", "edificio-conto-termico.html"]
 
 [parti.frigo]
 gruppo = "edificio"
 titolo = "Raffrescamento"
-descrizione = "Il freddo per l'edificio: carichi estivi, ore di funzionamento e consumi del gruppo frigo."
-pagine = ["edificio-impianti.html"]
+descrizione = "Il caldo d'estate: sole dalle finestre, schermature, tetti chiari e verdi, freddo che serve all'edificio."
+pagine = ["edificio-involucro.html", "edificio-fabbisogno.html"]
 
 [parti.cogenerazione]
 gruppo = "cogenerazione"

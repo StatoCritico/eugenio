@@ -103,7 +103,7 @@ def test_esempi_gruppi_indice_e_collegamenti():
     indice = re.search(r'<nav class="indice"[^>]*>(.*?)</nav>', m, re.S).group(1)
     assert re.findall(r'href="#([^"]+)"', indice) == [x[0] for x in titoli]
     vietate = {v["pagina"] for g in gruppi for v in g["voci"] if v["tipo"]}            # in lavorazione e GME
-    assert len(vietate) >= 8      # (30/12/2026) Cogenerazione accessibile: 7 in lavorazione e 1 GME
+    assert len(vietate) >= 4      # (31/12/2026) quasi tutto Edifici accessibile: 3 in lavorazione e 1 GME
     collegate = set()
     for href in re.findall(r'<a [^>]*href="([^"]+)"', m):
         if href.startswith(("#", "http")):

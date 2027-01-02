@@ -4,7 +4,7 @@
 // mouse («Legge regionale: sì / no»); clic = pagine regionali, atti con il collegamento al testo, bollettino.
 // Dati: dati/normativa/archivio.json (fase21-archivio-normativo/costruisci.py). Collegamento: ?argomento=…&ente=…
 (function () {
-  const V = "20261231c";
+  const V = "20270102a";
   const E = window.EUGENIO;
   const $ = (id) => document.getElementById(id);
   const COPERTURE = [["T", "Copertura totale", "totale"], ["P", "Copertura parziale", "parziale"],

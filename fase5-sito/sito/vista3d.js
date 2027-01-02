@@ -197,6 +197,34 @@
     for (const x of iv) { if (m.length && x[0] <= m[m.length - 1][1] + 0.3) m[m.length - 1][1] = Math.max(m[m.length - 1][1], x[1]); else m.push([...x]); }
     return m;
   }
+  // (31/12/2026) facciata parametrica dell'edificio scelto (pagine di Edifici): api.facciata(corpo, azimut del lato) →
+  // { larghezza, altezza, davanzale, porte (quota di porte-finestre a terra), passo (m, null = regola dell'1/8), quota (vetrata
+  // della parete, null = dalle finestre) }. Le stesse campate servono al disegno e ai metri quadri (vetrate()).
+  const BASE = { larghezza: LARG, altezza: ALT, davanzale: DAV, porte: PORTE_TERRA, passo: null, quota: null };
+  function facciataDi(c, azimut, scelto) {
+    const f = scelto && S.api && S.api.facciata ? S.api.facciata(c, azimut) : null;
+    return f ? { ...BASE, ...f } : BASE;
+  }
+  // altezza del vetro in un piano alto hp: [davanzale, architrave]; null = non ci sta
+  function vano(F, hp) { const y1 = Math.min(F.davanzale + F.altezza, hp - 0.25); return y1 >= F.davanzale + Math.min(0.6, F.altezza * 0.9) ? [F.davanzale, y1] : null; }
+  // campata del lato (m), 0 = niente finestre
+  function passoLato(x, F, Lesp, motivo) {
+    const hp = Math.max(x.piani.interpiano, 2.4), minimo = F.larghezza + (F === BASE ? 0.8 : 0.05);
+    if (motivo || Lesp < CAMPATA_MIN) return 0;
+    if (finito(F.quota)) { const v = vano(F, x.piani.interpiano); return F.quota > 0 && v ? Math.max(minimo, F.larghezza * (v[1] - v[0]) / (F.quota * x.piani.interpiano)) : 0; }
+    if (finito(F.passo) && F.passo > 0) return Math.max(minimo, F.passo);
+    const nPiano = window.EUGENIO_EDIFICI.areaCorpo({ ring: x.ring, buchi: x.buchi }) * RAPPORTO / (F.larghezza * F.altezza);
+    return nPiano <= 0 ? 0 : Math.max(Lesp / nPiano, F.larghezza + 0.8, F.larghezza * F.altezza / (VETRATA_MAX * hp));
+  }
+  // vetro di una campata, sommato sui piani (m²): al piano terra la quota di porte-finestre arriva a terra
+  function vetroCampata(x, F) {
+    let m2 = 0;
+    for (let k = 0; k < x.piani.n; k++) {
+      const base = k === 0 ? 0 : x.piani.piano_terra + (k - 1) * x.piani.interpiano, v = vano(F, k === 0 ? x.piani.piano_terra : x.piani.interpiano);
+      if (v && base + v[1] <= x.gronda - 0.1) m2 += F.larghezza * (v[1] - v[0] + (k === 0 ? F.porte * v[0] : 0));
+    }
+    return m2;
+  }
   // indice a griglia dei corpi (riquadri di 25 m) per cercare i confinanti
   function griglia(corpi, lato = 25) {
     const g = new Map(), k = (i, j) => `${i}_${j}`;
@@ -227,22 +255,9 @@
   // antiorari visti da fuori in un sistema con y verso nord: con y verso sud diventano orari, e la matrice di MapLibre (che
   // a sua volta rovescia l'asse y) li rimette antiorari sullo schermo; le normali calcolate da three.js vanno quindi
   // rovesciate (ricostruisci)
-  function costruisci() {
-    const st = S.api.stato, E = window.EUGENIO_EDIFICI, T = S.T;
-    const pr = st.proj;
-    if (!pr) return null;
-    const [lon0, lat0] = pr.indietro([0, 0]);
-    const merc = (lon, lat) => [(lon + 180) / 360, (180 - 180 / Math.PI * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / 360];
-    const [ox, oy] = merc(lon0, lat0);
-    const s = 1 / (2 * Math.PI * 6371008.8 * Math.cos(lat0 * Math.PI / 180));    // unità di Mercatore per metro all'origine (raggio di MapLibre)
-    const xy = (p) => { const ll = pr.indietro(p), m = merc(ll[0], ll[1]); return [(m[0] - ox) / s, (m[1] - oy) / s]; };
-    S.modello = { ox, oy, s };
-    const scelti = new Set((st.corpi || []).map((c) => c.id));
-    const pubblici = new Set((st.pubbliciNascosti || []).map(String));
-    const col = S.api.colori();
-    const cPrim = lineare(col.primario), cEd = lineare(col.edifici), cOsm = lineare(COLORE_OSM), cRet = lineare(FONDO_RETINO);
-    const cVetroShed = lineare("#7f9db3"), cStima = lineare("#b5432f");
-    const cSud = lineare("#f4a261"), cMezzo = lineare("#9c89b8"), cNord = lineare("#457b9d");
+  // corpi da disegnare: l'edificio scelto e i vicini entro il raggio, a pezzi dove il rilievo cambia quota
+  function raccogli(st) {
+    const E = window.EUGENIO_EDIFICI;
     const tutti = [...(st.corpi || []), ...(st.vicini || [])].filter((c) => c && Array.isArray(c.ring) && c.ring.length >= 3 && +c.gronda > 0
       && Math.hypot(...E.centroide(c.ring)) <= RAGGIO_MAX);
     const visti = new Set(), corpi = [];
@@ -275,10 +290,78 @@
       }
       corpi.push({ ...voce(c, ring, buchi, +c.gronda, faldeDi(c), pianiDi(c)), volumi: c.volumi || [], appoggio: c.appoggio || null, stima: !!c.stimato });
     }
+    return corpi;
+  }
+  // perché un volume non ha finestre (null = le ha)
+  function senzaVetri(x) {
+    const c = x.c;
+    return x.piani.n < 1 ? x.piani.nessuno
+      : /^(shed|capanne_ripetute|botte|botti_ripetute)$/.test(c.formaRilievo || "") ? "capannone (tetto a shed, a capanne o a botte)" : senzaFinestre({ ...c, gronda: x.gronda });
+  }
+  // lati di un volume con i tratti esposti, i parametri della facciata e la campata
+  function latiDi(x, vicini, scelto) {
+    const c = x.c, forzata = scelto && S.api && S.api.facciata && [0, 90, 180, 270].some((z) => finito(facciataDi(c, z, true).quota)), motivo = forzata ? null : senzaVetri(x);
+    const lati = [];
+    const ccw = areaSegno(x.ring) > 0;
+    x.anelli.forEach((r, k) => {
+      for (let i = 0; i < r.length; i++) {
+        let a = r[i], b = r[(i + 1) % r.length];
+        // verso con l'esterno a destra: anello esterno antiorario, fori orari
+        const esterno = k === 0 ? ccw : areaSegno(r) < 0;
+        if (!esterno) [a, b] = [b, a];
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (L < 0.05) continue;
+        const altri = vicini([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]).filter((y) => y !== x);
+        const cop = coperti(a, b, altri);
+        // tratti esposti (complemento dei coperti), solo quelli lunghi almeno una campata
+        const esp = [];
+        let t = 0;
+        for (const [lo, hi] of cop) { if (lo - t >= CAMPATA_MIN) esp.push([t, lo]); t = Math.max(t, hi); }
+        if (L - t >= CAMPATA_MIN) esp.push([t, L]);
+        // tetto a una falda appoggiato a un vicino: sul lato alto (azimut appoggio.lato, ±45°) niente finestre
+        const azEst = (Math.atan2(b[1] - a[1], -(b[0] - a[0])) * 180 / Math.PI + 360) % 360;   // normale esterna (dy, −dx)
+        const lato = x.appoggio && finito(x.appoggio.lato) ? +x.appoggio.lato : null;
+        const cieco = lato !== null && Math.abs(((azEst - lato + 540) % 360) - 180) < 45;
+        lati.push({ a, b, L, cop, esp: cieco ? [] : esp, az: azEst });
+      }
+    });
+    const Lesp = lati.reduce((s2, l) => s2 + l.esp.reduce((q, e) => q + e[1] - e[0], 0), 0);
+    lati.forEach((l) => { l.F = facciataDi(c, l.az, scelto); l.passo = passoLato(x, l.F, Lesp, motivo); });
+    return lati;
+  }
+  // superfici vetrate delle facciate dell'edificio scelto, dalle stesse campate del disegno: { settore: m² }, finestre
+  function vetrate(st = S.api && S.api.stato) {
+    const E = window.EUGENIO_EDIFICI, out = Object.fromEntries(E.SETTORI.map((k) => [k, 0]));
+    if (!st || !(st.corpi || []).length) return { settori: out, finestre: 0, senza: [] };
+    const corpi = raccogli(st), vicini = griglia(corpi), scelti = new Set(st.corpi.map((c) => c.id)), senza = [];
+    let n = 0;
+    corpi.filter((x) => scelti.has(x.c.id)).forEach((x) => {
+      const m = senzaVetri(x); if (m) senza.push({ corpo: x.c.id, motivo: m });
+      latiDi(x, vicini, true).forEach((l) => { if (l.passo > 0) l.esp.forEach(([lo, hi]) => { const nb = Math.floor((hi - lo) / l.passo); out[E.SETTORI[Math.floor(((l.az + 22.5) % 360) / 45)]] += nb * vetroCampata(x, l.F); n += nb * pianiConFinestre(x.piani, x.gronda, l.F); }); });
+    });
+    return { settori: out, finestre: n, senza };
+  }
+  function costruisci() {
+    const st = S.api.stato, E = window.EUGENIO_EDIFICI, T = S.T;
+    const pr = st.proj;
+    if (!pr) return null;
+    const [lon0, lat0] = pr.indietro([0, 0]);
+    const merc = (lon, lat) => [(lon + 180) / 360, (180 - 180 / Math.PI * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))) / 360];
+    const [ox, oy] = merc(lon0, lat0);
+    const s = 1 / (2 * Math.PI * 6371008.8 * Math.cos(lat0 * Math.PI / 180));    // unità di Mercatore per metro all'origine (raggio di MapLibre)
+    const xy = (p) => { const ll = pr.indietro(p), m = merc(ll[0], ll[1]); return [(m[0] - ox) / s, (m[1] - oy) / s]; };
+    S.modello = { ox, oy, s };
+    const scelti = new Set((st.corpi || []).map((c) => c.id));
+    const pubblici = new Set((st.pubbliciNascosti || []).map(String));
+    const col = S.api.colori();
+    const cPrim = lineare(col.primario), cEd = lineare(col.edifici), cOsm = lineare(COLORE_OSM), cRet = lineare(FONDO_RETINO);
+    const cVetroShed = lineare("#7f9db3"), cStima = lineare("#b5432f");
+    const cSud = lineare("#f4a261"), cMezzo = lineare("#9c89b8"), cNord = lineare("#457b9d");
+    const corpi = raccogli(st);
     const vicini = griglia(corpi);
     const terreno = S.terreno, sotto = terreno ? SOTTO : 0;
     // buffer (senza indici): posizione, colore, facciata (u, v), campata (u0, larghezza, numero, segni), piani
-    const P = [], C = [], F = [], K = [], N = [], Q = [];
+    const P = [], C = [], F = [], K = [], N = [], Q = [], W = [];         // W: finestra (larghezza, altezza, davanzale, porte)
     // (10/12/2026 sera, Paolo: «ci sono, ma non si leggono… anche se l'inquadratura è dall'alto») contorni delle falde:
     // colmi, displuvi, compluvi e gronde come linee scure sopra il tetto (posizione, colore, corpo)
     const LP = [], LC = [], LQ = [];
@@ -299,40 +382,11 @@
       const base = scelto ? cPrim : ret ? cRet : osm ? cOsm : cEd;
       const falde = x.falde;
       const cLinea = mescola(base, NERO, 0.94);   // colori lineari: 0,94 verso il nero = linea quasi nera ma col tono del corpo
-      const pp = x.piani, motivo = pp.n < 1 ? pp.nessuno
-        : /^(shed|capanne_ripetute|botte|botti_ripetute)$/.test(c.formaRilievo || "") ? "capannone (tetto a shed, a capanne o a botte)" : senzaFinestre({ ...c, gronda });
+      const pp = x.piani, motivo = senzaVetri(x);
       if (motivo) { if (!senza.includes(c.id)) senza.push(c.id); } else if (!con.includes(c.id)) con.push(c.id);
       const piani = [pp.n, pp.interpiano, pp.piano_terra, gronda];
       // finestre del corpo: passo dalle aree (1/8 della pianta per piano) e dalla lunghezza dei lati esposti
-      const lati = [];
-      const ccw = areaSegno(x.ring) > 0;
-      x.anelli.forEach((r, k) => {
-        for (let i = 0; i < r.length; i++) {
-          let a = r[i], b = r[(i + 1) % r.length];
-          // verso con l'esterno a destra: anello esterno antiorario, fori orari
-          const esterno = k === 0 ? ccw : areaSegno(r) < 0;
-          if (!esterno) [a, b] = [b, a];
-          const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          if (L < 0.05) continue;
-          const altri = vicini([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]).filter((y) => y !== x);
-          const cop = coperti(a, b, altri);
-          // tratti esposti (complemento dei coperti), solo quelli lunghi almeno una campata
-          const esp = [];
-          let t = 0;
-          for (const [lo, hi] of cop) { if (lo - t >= CAMPATA_MIN) esp.push([t, lo]); t = Math.max(t, hi); }
-          if (L - t >= CAMPATA_MIN) esp.push([t, L]);
-          // tetto a una falda appoggiato a un vicino: sul lato alto (azimut appoggio.lato, ±45°) niente finestre
-          const azEst = (Math.atan2(b[1] - a[1], -(b[0] - a[0])) * 180 / Math.PI + 360) % 360;   // normale esterna (dy, −dx)
-          const lato = x.appoggio && finito(x.appoggio.lato) ? +x.appoggio.lato : null;
-          const cieco = lato !== null && Math.abs(((azEst - lato + 540) % 360) - 180) < 45;
-          lati.push({ a, b, L, cop, esp: cieco ? [] : esp });
-        }
-      });
-      const Lesp = lati.reduce((s2, l) => s2 + l.esp.reduce((q, e) => q + e[1] - e[0], 0), 0);
-      const A = E.areaCorpo({ ring: x.ring, buchi: x.buchi });
-      const nPiano = A * RAPPORTO / (LARG * ALT);                       // finestre per piano
-      const passo = motivo || Lesp < CAMPATA_MIN || nPiano <= 0 ? 0
-        : Math.max(Lesp / nPiano, CAMPATA_MIN, LARG * ALT / (VETRATA_MAX * Math.max(pp.interpiano, 2.4)));
+      const lati = latiDi(x, vicini, scelto);
       // quote dei vertici del tetto per i muri: punti delle falde sul lato e incroci con i lati delle falde
       const zTetto = (p) => (falde.length ? quotaTetto(p, falde, gronda) : gronda);
       for (const l of lati) {
@@ -361,8 +415,8 @@
           const p0 = pt(t0), p1 = pt(t1), z0 = zTetto(p0), z1 = zTetto(p1);
           const e = l.esp.find(([lo, hi]) => tm > lo && tm < hi);
           let camp = [0, 0, 0, 0];
-          if (e && passo > 0) {
-            const nb = Math.floor((e[1] - e[0]) / passo);
+          if (e && l.passo > 0) {
+            const nb = Math.floor((e[1] - e[0]) / l.passo);
             if (nb >= 1) camp = [e[0], (e[1] - e[0]) / nb, nb, 1];
           }
           const segni = camp[3] + (ret ? 2 : 0) + 4 * seme;
@@ -375,11 +429,11 @@
           const v = [[g0, -sotto, t0], [g1, -sotto, t1], [g1, z1, t1], [g0, z0, t0]];
           for (const j of [0, 1, 2, 0, 2, 3]) {
             const [g, z, u] = v[j];
-            P.push(g[0], g[1], z); C.push(...base); F.push(u, z); K.push(camp[0], camp[1], camp[2], segni); N.push(...piani); Q.push(ib);
+            P.push(g[0], g[1], z); C.push(...base); F.push(u, z); K.push(camp[0], camp[1], camp[2], segni); N.push(...piani); W.push(l.F.larghezza, l.F.altezza, l.F.davanzale, l.F.porte); Q.push(ib);
           }
         }
         // finestre contate per la legenda e le prove (campate × piani che ci stanno sotto la gronda)
-        if (passo > 0) l.esp.forEach(([lo, hi]) => { const nb = Math.floor((hi - lo) / passo); finestre += nb * pianiConFinestre(pp, gronda); });
+        if (l.passo > 0) l.esp.forEach(([lo, hi]) => { const nb = Math.floor((hi - lo) / l.passo); finestre += nb * pianiConFinestre(pp, gronda, l.F); });
       }
       // tetto: falde inclinate (colore per orientamento sull'edificio scelto, come nella legenda) o piano alla gronda
       const tetto = (pts3, colore, contorno = false) => {
@@ -397,7 +451,7 @@
         for (const t of tri) {
           const [i0, i1, i2] = t, a2 = (g2[i1][0] - g2[i0][0]) * (g2[i2][1] - g2[i0][1]) - (g2[i2][0] - g2[i0][0]) * (g2[i1][1] - g2[i0][1]);
           for (const j of a2 <= 0 ? [i0, i1, i2] : [i0, i2, i1]) {
-            P.push(g2[j][0], g2[j][1], pts3[j][2]); C.push(...colore); F.push(g2[j][0], g2[j][1]); K.push(0, 0, 0, (ret ? 2 : 0) + 4 * seme); N.push(0, 0, 0, gronda); Q.push(ib);
+            P.push(g2[j][0], g2[j][1], pts3[j][2]); C.push(...colore); F.push(g2[j][0], g2[j][1]); K.push(0, 0, 0, (ret ? 2 : 0) + 4 * seme); N.push(0, 0, 0, gronda); W.push(1, 1, 1, 0); Q.push(ib);
           }
         }
       };
@@ -409,7 +463,7 @@
         for (const t of tri) {
           const [i0, i1, i2] = t, a2 = (tuttiP[i1][0] - tuttiP[i0][0]) * (tuttiP[i2][1] - tuttiP[i0][1]) - (tuttiP[i2][0] - tuttiP[i0][0]) * (tuttiP[i1][1] - tuttiP[i0][1]);
           for (const j of a2 <= 0 ? [i0, i1, i2] : [i0, i2, i1]) {
-            P.push(tuttiP[j][0], tuttiP[j][1], z); C.push(...scala(base, 0.93)); F.push(tuttiP[j][0], tuttiP[j][1]); K.push(0, 0, 0, (ret ? 2 : 0) + 4 * seme); N.push(0, 0, 0, gronda); Q.push(ib);
+            P.push(tuttiP[j][0], tuttiP[j][1], z); C.push(...scala(base, 0.93)); F.push(tuttiP[j][0], tuttiP[j][1]); K.push(0, 0, 0, (ret ? 2 : 0) + 4 * seme); N.push(0, 0, 0, gronda); W.push(1, 1, 1, 0); Q.push(ib);
           }
         }
       };
@@ -437,7 +491,7 @@
         const ordini = dueFacce ? [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]] : [[0, 1, 2, 0, 2, 3]];
         for (const o of ordini) for (const j of o) {
           const [g, z, u] = v[j];
-          P.push(g[0], g[1], z); C.push(...colore); F.push(u, z); K.push(0, 0, 0, (ret ? 2 : 0) + 4 * seme); N.push(0, 0, 0, gronda); Q.push(ib);
+          P.push(g[0], g[1], z); C.push(...colore); F.push(u, z); K.push(0, 0, 0, (ret ? 2 : 0) + 4 * seme); N.push(0, 0, 0, gronda); W.push(1, 1, 1, 0); Q.push(ib);
         }
       };
       // falde che non combaciano (facce adattate una per una, ali che finiscono con un timpano contro la falda dell'altra):
@@ -471,14 +525,14 @@
     S.raggio = Math.min(RAGGIO_MAX + 60, raggio);
     S.conteggi = { corpi: corpi.length, finestre, senza, con, conFalde: corpi.filter((x) => x.falde.length).length, stimati: corpi.filter((x) => x.stima && x.falde.length).length };
     S.corpi = corpi;
-    return { P, C, F, K, N, Q, corpi, LP, LC, LQ };
+    return { P, C, F, K, N, Q, W, corpi, LP, LC, LQ };
   }
-  function pianiConFinestre(pp, gronda) {
+  function pianiConFinestre(pp, gronda, F = BASE) {
     let n = 0;
     for (let k = 0; k < pp.n; k++) {
       const base = k === 0 ? 0 : pp.piano_terra + (k - 1) * pp.interpiano, hp = k === 0 ? pp.piano_terra : pp.interpiano;
-      const y1 = Math.min(DAV + ALT, hp - 0.25);
-      if (y1 >= DAV + 0.6 && base + y1 <= gronda - 0.1) n++;
+      const v = vano(F, hp);
+      if (v && base + v[1] <= gronda - 0.1) n++;
     }
     return n;
   }
@@ -507,12 +561,15 @@
 attribute vec2 aFac;
 attribute vec4 aCamp;
 attribute vec4 aPiani;
+attribute vec4 aFin;
+varying vec4 vFin;
 varying vec2 vFac;
 varying vec4 vCamp;
 varying vec4 vPiani;`;
   const GLSL_FRAMMENTO = `
 uniform float uFinestre;
 uniform float uNotte;
+varying vec4 vFin;
 varying vec2 vFac;
 varying vec4 vCamp;
 varying vec4 vPiani;
@@ -539,16 +596,16 @@ vec3 finestre(vec2 fw) {
   float vv = v - base;
   float i = floor(u / w);
   float dentro = step(-0.5, i) * step(i, nb - 0.5) * step(k, n - 0.5) * step(0.0, v);   // margini di mezzo intero: niente puntini
-  float porta = k < 0.5 ? step(caso(vec2(i + 0.5, seme)), ${PORTE_TERRA.toFixed(2)}) : 0.0;
-  float y1 = min(${(DAV + ALT).toFixed(2)}, hp - 0.25);
-  float y0 = mix(${DAV.toFixed(2)}, 0.0, porta);
-  float sta = step(${(DAV + 0.6).toFixed(2)}, y1) * step(base + y1, gr - 0.1);
+  float porta = k < 0.5 ? step(caso(vec2(i + 0.5, seme)), vFin.w) : 0.0;
+  float y1 = min((vFin.z + vFin.y), hp - 0.25);
+  float y0 = mix(vFin.z, 0.0, porta);
+  float sta = step((vFin.z + min(0.6, vFin.y * 0.9)), y1) * step(base + y1, gr - 0.1);
   float uu = u - (i + 0.5) * w;
-  float vetro = fascia(uu, -${(LARG / 2).toFixed(2)}, ${(LARG / 2).toFixed(2)}, fw.x) * fascia(vv, y0, y1, fw.y) * sta;
+  float vetro = fascia(uu, -vFin.x * 0.5, vFin.x * 0.5, fw.x) * fascia(vv, y0, y1, fw.y) * sta;
   float mp = k > 0.5 ? fascia(vv, 0.0, 0.15, fw.y) : 0.0;
   // sotto il pixel: la media del disegno (vetro della campata, marcapiano dell'interpiano)
-  float lontano = smoothstep(0.3, 0.9, max(fw.x / ${LARG.toFixed(2)}, fw.y / ${ALT.toFixed(2)}));
-  float media = sta * ${LARG.toFixed(2)} * (y1 - mix(${DAV.toFixed(2)}, 0.0, k < 0.5 ? ${PORTE_TERRA.toFixed(2)} : 0.0)) / (w * hp);
+  float lontano = smoothstep(0.3, 0.9, max(fw.x / vFin.x, fw.y / vFin.y));
+  float media = sta * vFin.x * (y1 - mix(vFin.z, 0.0, k < 0.5 ? vFin.w : 0.0)) / (w * hp);
   vetro = mix(vetro, media, lontano) * dentro * attive;
   mp = mix(mp, 0.15 / hp, lontano) * attive * step(0.0, v) * step(k, n - 0.5) * step(v, gr);
   float h1 = caso(vec2(i + 3.0, k * 7.0 + seme)), h2 = caso(vec2(k * 3.0 + seme, i * 5.0 + 11.0));
@@ -587,11 +644,11 @@ float retino(vec2 fw) {
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, S.uniformi);
       sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>${GLSL_VERTICE}`)
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\n  vFac = aFac; vCamp = aCamp; vPiani = aPiani;");
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n  vFac = aFac; vCamp = aCamp; vPiani = aPiani; vFin = aFin;");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>${GLSL_FRAMMENTO}`)
         .replace("#include <color_fragment>", `#include <color_fragment>${GLSL_COLORE}`);
     };
-    m.customProgramCacheKey = () => "eugenio-vista3d-1";
+    m.customProgramCacheKey = () => "eugenio-vista3d-2";
     return m;
   }
 
@@ -675,6 +732,7 @@ float retino(vec2 fw) {
     geo.setAttribute("aFac", new T.Float32BufferAttribute(g.F, 2));
     geo.setAttribute("aCamp", new T.Float32BufferAttribute(g.K, 4));
     geo.setAttribute("aPiani", new T.Float32BufferAttribute(g.N, 4));
+    geo.setAttribute("aFin", new T.Float32BufferAttribute(g.W, 4));
     geo.computeVertexNormals();
     const nn = geo.attributes.normal.array;     // triangoli orari con y verso sud: normali rovesciate (verso l'esterno)
     for (let i = 0; i < nn.length; i++) nn[i] = -nn[i];
@@ -825,6 +883,6 @@ float retino(vec2 fw) {
       sole: { ...S.sole }, notte: notte(S.sole.altezza), terreno: S.terreno, disegnati: S.disegnati.length,
       sopra: S.sopra ? S.sopra.geometry.attributes.position.count / 3 : 0 };
   }
-  window.EUGENIO_VISTA3D = { impostaSole, collega, aggiorna, nascosti, info, verifica, carica,
-    _calcoli: { pianiDi, senzaFinestre, faldeDi, coperti, notte, piano } };
+  window.EUGENIO_VISTA3D = { impostaSole, collega, aggiorna, nascosti, info, verifica, carica, vetrate,
+    _calcoli: { BASE, vano, passoLato, vetroCampata, pianiDi, senzaFinestre, faldeDi, coperti, notte, piano } };
 })();
