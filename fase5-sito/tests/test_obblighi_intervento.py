@@ -75,8 +75,7 @@ def test_ht_e_prima_combinazione():
     assert r["oggi"]["ht"] == pytest.approx((224.4 + 240 + 39.6 * 3) / 504) and r["ponti"] == pytest.approx((224.4 + 240 + 118.8 + 34.44) / 504)
     assert r["n"] == 15 and r["no"] is None                                          # U dopo 10,5 cm: 1/(1 + 3) = 0,25
     assert r["tutte"] == pytest.approx((464.4 * 0.25 + 39.6 * 1.2) / 504)
-    assert r["prima"]["nomi"] == ["pareti", "tetto", "finestre"] or r["prima"]["ht"] <= 0.6
-    assert len(r["prima"]["nomi"]) == 3 - (1 if (224.4 * .25 + 120 * .25 + 120 + 118.8) / 504 <= 0.6 else 0)
+    assert r["prima"]["nomi"] == ["pareti", "tetto", "finestre"] and r["prima"]["ht"] == pytest.approx((224.4 * 0.25 + 30 + 120 + 47.52) / 504)   # le coppie restano sopra 0,6
 
 
 def test_ampliamento_soglie():
@@ -124,7 +123,7 @@ def test_diagnosi():
       scrivi([f({ lavoro: "impianto", potenza: 100 }), f({ lavoro: "distacco", potenza: 99 }), f({ lavoro: "impianto" }), f({ lavoro: "impianto", potenza: 300, data: "2026-06-02" }), f({ lavoro: "conto", potenza: 300 }),
         f({ appalto: true, livello: "primo", superficie: 1200 }), f({ appalto: true, livello: "secondo", superficie: 1000 }), f({ appalto: true, livello: "impianto", superficie: 5000 }), f({})]);""")
     no = "non richiesta da questa regola"
-    assert r == [["obbligatoria"], [no], ["da verificare"], ["da verificare"], ["da verificare"], ["obbligatoria"], [no], [], []]
+    assert r == [["obbligatoria"], [no], ["da verificare"], ["da verificare"], ["da verificare"], ["da verificare"], [no], [], []]
 
 
 def test_area_solare():

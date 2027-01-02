@@ -55,7 +55,7 @@
   const scriviLavori = (l) => VOCI.filter((v) => parte(l, v) > 0).map((v) => `${v}${+(100 * l[v]).toFixed(1)}`).join("_");
   function leggiLavori(t) {
     const o = {};
-    for (const x of String(t || "").slice(0, 300).split("_")) { const m = x.match(/^(t|p|f|w(?:NE|NO|SE|SO|N|E|S|O))(\d{1,3}(?:\.\d+)?)$/); if (m && +m[2] > 0) o[m[1]] = Math.min(1, +m[2] / 100); }
+    for (const x of String(t || "").slice(0, 300).split("_")) { const m = x.match(/^(t|p|f|w(?:NE|NO|SE|SO|N|E|S|O))(\d{1,3}(?:\.\d+)?)$/); if (m && +m[2] > 0) o[m[1]] = Math.min(1, Math.round(10 * m[2]) / 1000); }
     return o;
   }
 
@@ -159,7 +159,7 @@
     if (appalto && ["primo", "secondo"].includes(l)) {
       if (data && data < "2026-02-02") v("Appalto pubblico con i CAM Edilizia", "da verificare", "I criteri del DM 24/11/2025 valgono dal 2/2/2026.", "cam");
       else if (!fin(superficie)) v("Appalto pubblico con i CAM Edilizia", "da verificare", "Serve la superficie: la regola vale oltre 1.000 m².", "cam");
-      else v("Appalto pubblico con i CAM Edilizia", superficie > 1000 ? "obbligatoria" : "non richiesta da questa regola", superficie > 1000 ? "Ristrutturazione importante oltre 1.000 m²: diagnosi con simulazione dinamica ora per ora (CAM Edilizia, DM 24/11/2025)." : "Ristrutturazione importante fino a 1.000 m².", "cam");
+      else v("Appalto pubblico con i CAM Edilizia", superficie > 1000 ? "da verificare" : "non richiesta da questa regola", superficie > 1000 ? "Ristrutturazione importante oltre 1.000 m²: i CAM Edilizia (DM 24/11/2025) risultano chiedere una diagnosi con simulazione dinamica ora per ora. Letto solo in una sintesi." : "Ristrutturazione importante fino a 1.000 m².", "cam");
     }
     return out;
   }

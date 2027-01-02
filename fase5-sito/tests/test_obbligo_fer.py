@@ -177,6 +177,7 @@ def valori(pg):
 def test_pagina_obblighi(browser, base):
     pg = apri(browser, base + "edificio-obblighi.html?archivio=demo&edificio=E-DEMO&intervento=nuovo&pubblico=1&titolo=2026-12-26")
     pg.wait_for_function("/88 %/.test(document.querySelector('#obblighi').textContent)", timeout=20000)      # il collegamento rimette le scelte
+    pg.evaluate("document.getElementById('riquadro-norme').open = true")      # (02/01/2027) la tabella completa sta in un riquadro chiuso
     v = valori(pg)
     assert "Rimini (Emilia-Romagna)" in v["Titolo edilizio e luogo"] and v["Quota rinnovabile dei consumi previsti"].startswith("88 % dell'acqua calda")
     assert v["Minimo nazionale della quota rinnovabile"].startswith("65 %") and v["Potenza minima da rinnovabili, P = k · S"].startswith("58,3 kW")

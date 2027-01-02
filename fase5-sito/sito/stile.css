@@ -2536,3 +2536,20 @@ details.con-dati > summary::after { content: " · in uso"; color: var(--primario
 #tabella-piani input[type="number"]::-webkit-inner-spin-button { appearance: none; margin: 0; }
 #tabella-piani tr.totale > *, #scheda-pareti tr.totale > * { font-weight: 600; }
 @media (max-width: 600px) { #tabella-piani input[type="number"] { width: 3.1rem; padding: .2rem .25rem; font-size: var(--c-xs); } #tabella-piani :is(th, td) { padding: .3rem .2rem; } }
+/* Obblighi di legge: soglie, esito e caso corrente (02/01/2027) */
+.barra-soglie { position: relative; height: .9rem; margin: var(--s2) 0 1.9rem; border-radius: var(--r); background: var(--rialzo); border: 1px solid var(--linea); }
+.barra-soglie > i { display: block; height: 100%; border-radius: inherit; background: var(--primario); }
+.barra-soglie > b { position: absolute; top: -3px; bottom: -3px; border-left: 2px solid var(--inchiostro); font: 400 var(--c-xs)/1 var(--testo); color: var(--tenue); white-space: nowrap; }
+.barra-soglie > b { padding-top: 1.35rem; }
+.esito-intervento { margin: var(--s2) 0; font-weight: 600; font-size: var(--c-l, 1.1rem); }
+#tabella-livelli tr.caso-corrente > * { background: var(--rialzo); font-weight: 600; }
+#tabella-livelli tr.caso-corrente > th { box-shadow: inset 3px 0 0 var(--primario); }
+#tabella-lavori label.casella { margin: 0; }
+#tabella-lavori tr.sotto-voce th { padding-left: 1.4rem; font-weight: 400; }
+#ht tr.totale > * { font-weight: 600; }
+#deroghe label.casella, #amp-corpi label.casella { display: flex; margin: .35rem 0; }
+#deroghe-note { width: 100%; }
+.pagina-edificio3d[data-vista="obblighi"] .riga-campi select { max-width: min(26rem, 100%); width: auto; }
+:is(#tabella-lavori, #solare) .campo-stretto { width: 5.2rem; min-height: 0; }
+#tappe .tappa { min-width: 0; border: 1px solid var(--linea); border-radius: var(--r); padding: var(--s2) var(--s3); margin: var(--s3) 0; }
+#tappe .tappa legend { font-weight: 600; padding: 0 var(--s1); }

@@ -192,11 +192,13 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 </header>
 <!-- /testata -->
 
-<main class="strumento pagina-edificio3d" data-vista="obblighi">
+<main class="strumento pagina-edificio3d" data-vista="obblighi" data-passi="passo-intervento passo-livelli passo-casi">
   <section class="mappa-area" aria-label="Edificio in 3D">
     <p class="gruppo-servizio">Edifici</p>
     <h1>Obblighi di legge</h1>
-    <p class="sotto">Scegli l'edificio: potenza minima e quote di rinnovabili (D.Lgs. 199/2021 e regole di Emilia-Romagna e Lombardia), rapporto di forma S/V, zona climatica del comune (DPR 412/93) e limite di H'T per le nuove costruzioni (DM 26/6/2015 aggiornato). Trova l'edificio sulla mappa (indirizzo, foglio e particella o clic), poi «Genera il 3D», come in <a href="modelli3d.html">Modelli 3D</a>.</p>
+    <p class="sotto">Scegli l'edificio e segna i lavori: EuGEnio dice che tipo di intervento è e che cosa chiede la legge (rinnovabili,
+      isolamento, H'T). Trova l'edificio sulla mappa (indirizzo, foglio e particella o clic), poi «Genera il 3D», come in
+      <a href="modelli3d.html">Modelli 3D</a>.</p>
     <div class="mappa mappa-gl" id="mappa3d" role="region" aria-label="Mappa degli edifici"></div>
     <div class="comandi-edificio" id="comandi-edificio">
       <button class="bottone" id="genera-3d" type="button" disabled>Genera il 3D</button>
@@ -399,17 +401,45 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="grafico-orientamenti"></div>
     </div>
 
+    <div class="passo" id="passo-intervento" hidden>
+      <h2><span class="n">5</span>Che intervento è?</h2>
+      <p class="aiuto">Segna che cosa tocchi. Conta la quota dell'involucro di <b>tutto l'edificio</b>, non del solo appartamento: se
+        l'edificio è fatto di più sagome sceglile tutte (Maiuscolo + clic).</p>
+      <div id="risposta-intervento" aria-live="polite"></div>
+      <div id="tabella-lavori"></div>
+      <div class="riga-campi">
+        <label>Si rifà l'impianto termico? <select id="impianto" data-collegamento>
+          <option value="no">no</option><option value="generatore">solo il generatore</option>
+          <option value="tutto">tutto, per l'intero edificio</option><option value="unita">tutto, ma di una sola unità</option></select></label>
+        <label class="casella"><input id="pavimento-impianto" type="checkbox" data-collegamento="pavimento_impianto"> il pavimento si rifà solo per l'impianto (per esempio radiante)</label>
+      </div>
+      <details><summary>Che cosa vuol dire «rifare tutto l'impianto»</summary>
+        <p class="aiuto">Vuol dire cambiare in modo sostanziale tutti i sistemi che ci sono: generatore, tubi e terminali. La sola caldaia
+          cambiata con una dello stesso tipo non basta (<a href="https://www.anit.it/wp-content/uploads/2025/12/Indicazioni_operatori_RM_20260612_signed_prot.pdf">indicazioni
+          del Ministero del 12/6/2026</a>, lette su una copia). Conta molto: dal 3/8/2026 chi rifà l'impianto ha anche l'obbligo di
+          rinnovabili, e con più del 50 % dell'involucro si passa al primo livello.</p>
+      </details>
+      <details id="parti-fredde"><summary>Parti non riscaldate</summary>
+        <p class="aiuto">Conta solo l'involucro che chiude il volume riscaldato. Sopra un sottotetto freddo conta l'ultimo solaio, non il tetto.</p>
+        <div class="riga-campi">
+          <label>Sopra l'ultimo piano <select id="sopra" data-collegamento><option value="">tetto, o sottotetto riscaldato</option><option value="freddo">sottotetto non riscaldato</option><option value="ventilato">sottotetto non riscaldato e ventilato</option></select></label>
+          <label>Piani bassi non riscaldati <small>garage, cantine, negozi chiusi fuori terra</small> <input id="piani-freddi" data-collegamento="piani_freddi" type="number" min="0" max="50" step="1" value="0"></label>
+          <label>Sotto il piano più basso riscaldato <select id="sotto" data-collegamento><option value="">terreno</option><option value="cantina">cantina non riscaldata</option><option value="garage">garage chiuso</option><option value="portico">portico o passaggio aperto</option></select></label>
+        </div>
+      </details>
+      <details id="riquadro-margine"><summary>E se le altezze sono sbagliate?</summary>
+        <p class="aiuto">Le altezze dei database topografici possono sbagliare di circa 3 m. Ecco gli stessi conti con l'edificio più basso e più
+          alto. Per i corpi con l'altezza corretta da te l'errore è al più 1 m.</p>
+        <div class="riga-campi"><label>Errore possibile (m) <input id="margine-altezza" data-collegamento="margine_altezza" type="number" min="0.5" max="6" step="0.5" value="3"></label></div>
+        <div id="margine" aria-live="polite"></div>
+      </details>
+    </div>
+
     <div class="passo" id="passo-obblighi" hidden>
       <h2><span class="n">5</span>Obblighi di legge</h2>
-      <p class="aiuto">Potenza minima degli impianti a fonti rinnovabili sopra o dentro l'edificio (<a
-        href="https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2021-11-08;199!vig=">D.Lgs. 199/2021</a>,
-        art. 26 e Allegato III) e quote dei consumi da coprire. Le regole dipendono dalla data in cui si chiede il titolo
-        edilizio e dalla Regione, che può chiedere di più: EuGEnio conosce quelle dell'Emilia-Romagna (titoli dal 29/7/2022) e
-        della Lombardia (dal 3/6/2026) e mostra sempre anche il minimo nazionale; altrove c'è solo quello, con un avviso. Poi
-        il rapporto di forma S/V con la zona climatica del comune (DPR 412/93, Allegato A) per il
-        limite di H'T del DM 26/6/2015 aggiornato dal DM 28/10/2025: Tabella 10 per le nuove costruzioni, Tabella 11 per le
-        ristrutturazioni importanti di primo livello (dipende dalla quota di superfici vetrate: se non la scrivi, EuGEnio la
-        stima dall'uso dell'edificio).</p>
+      <p class="aiuto">Le regole dipendono dall'intervento, dalla data in cui si chiede il titolo edilizio e dalla Regione. Il tipo di
+        intervento arriva dal passo sopra; puoi cambiarlo.</p>
+      <div id="obblighi-breve" aria-live="polite"></div>
       <div class="riga-campi">
         <label>Intervento <select id="intervento-199" data-collegamento="intervento">
           <option value="nuovo">nuova costruzione</option>
@@ -440,8 +470,120 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <label>Superfici vetrate (% dell'involucro, prima dell'intervento) <input id="quota-vetrata" type="number" min="0"
           max="100" step="0.5" placeholder="stima"></label>
       </div>
-      <div id="obblighi" data-riquadro-tabella data-titolo="Obblighi di legge"></div>
-      <p class="aiuto" id="nota-obblighi"></p>
+      <div class="azioni"><a class="bottone secondario" id="verso-fer" href="fv-dlgs199.html">Verifica le rinnovabili su questo edificio</a></div>
+      <p class="aiuto">Lì ci sono la potenza possibile sui tetti, le quote con i tuoi consumi, i motivi tecnici o economici se l'obbligo non si
+        può rispettare e il testo per la relazione.</p>
+      <details id="riquadro-unita"><summary>Una sola unità in condominio</summary>
+        <p class="aiuto">Se rifà l'impianto una sola unità, non è scritto quanti kW le spettino. Ci sono due letture: la quota in millesimi della
+          potenza di tutto l'edificio, oppure la pianta dell'unità con lo stesso k.</p>
+        <div class="riga-campi"><label>Pianta dell'unità (m²) <input id="unita-pianta" data-collegamento="unita_pianta" type="number" min="0" step="any"></label></div>
+        <div id="unita" aria-live="polite"></div>
+      </details>
+      <details id="riquadro-norme"><summary>Tutti i valori, con le norme</summary>
+        <p class="aiuto">Potenza minima delle rinnovabili: <a
+          href="https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2021-11-08;199!vig=">D.Lgs. 199/2021</a>, art. 26 e
+          Allegato III. La Regione può chiedere di più: EuGEnio conosce le regole dell'Emilia-Romagna (titoli dal 29/7/2022) e della
+          Lombardia (dal 3/6/2026) e mostra sempre anche il minimo nazionale; altrove c'è solo quello, con un avviso. H'T massimo: DM 26/6/2015
+          aggiornato dal DM 28/10/2025, per i titoli chiesti dal 3/6/2026; Tabella 10 per le nuove costruzioni (dipende da S/V e zona climatica),
+          Tabella 11 per il primo livello (dipende dalla quota di superfici vetrate, stimata se non la scrivi).</p>
+        <div id="obblighi" data-riquadro-tabella data-titolo="Obblighi di legge"></div>
+        <p class="aiuto" id="nota-obblighi"></p>
+      </details>
+    </div>
+
+    <div class="passo" id="passo-livelli" hidden>
+      <h2><span class="n">6</span>Che cosa scatta a ogni livello</h2>
+      <div id="tabella-livelli"></div>
+      <details id="riquadro-u"><summary>Trasmittanze massime e centimetri di isolante</summary>
+        <div class="riga-campi">
+          <label>Epoca dell'edificio <select id="epoca" data-collegamento><option value="">scegli…</option></select></label>
+          <label>Pareti isolate <select id="ob-posa" data-collegamento="ob_posa"><option value="esterno">da fuori</option><option value="interno">da dentro</option><option value="intercapedine">nell'intercapedine</option></select></label>
+          <label>λ dell'isolante (W/mK) <input id="ob-lambda" data-collegamento="ob_lambda" type="number" min="0.005" max="0.2" step="any" value="0.035"></label>
+        </div>
+        <details><summary>U di oggi, se le conosci</summary>
+          <div class="riga-campi">
+            <label>Pareti U (W/m²K) <input id="u-parete" data-collegamento="u_parete" type="number" min="0.05" max="5" step="any"></label>
+            <label>Tetto U <input id="u-tetto" data-collegamento="u_tetto" type="number" min="0.05" max="5" step="any"></label>
+            <label>Pavimento U <input id="u-pavimento" data-collegamento="u_pavimento" type="number" min="0.05" max="5" step="any"></label>
+            <label>Finestre U <input id="u-finestra" data-collegamento="u_finestra" type="number" min="0.5" max="7" step="any"></label>
+            <label>Ponti termici (%) <small>maggiorano le U opache</small> <input id="ponti" data-collegamento="ponti" type="number" min="0" max="60" step="any" value="10"></label>
+          </div>
+        </details>
+        <div id="tabella-u" aria-live="polite"></div>
+      </details>
+      <details id="riquadro-ht"><summary>H'T: oggi, dopo i lavori, massimo</summary>
+        <p class="aiuto">H'T è quanto calore passa in media da ogni m² di involucro, per ogni grado di differenza. Qui è una stima: la verifica la
+          fa il progettista. Campi vuoti: i centimetri e le finestre che bastano per le U di legge.</p>
+        <div class="riga-campi">
+          <label>Pareti (cm) <input id="cm-parete" data-collegamento="cm_parete" type="number" min="0" max="60" step="any"></label>
+          <label>Tetto (cm) <input id="cm-tetto" data-collegamento="cm_tetto" type="number" min="0" max="60" step="any"></label>
+          <label>Pavimento (cm) <input id="cm-pavimento" data-collegamento="cm_pavimento" type="number" min="0" max="60" step="any"></label>
+          <label>Finestre nuove U (W/m²K) <input id="u-nuove" data-collegamento="u_nuove" type="number" min="0.4" max="5" step="any"></label>
+        </div>
+        <div id="ht" aria-live="polite"></div>
+      </details>
+    </div>
+
+    <div class="passo" id="passo-casi" hidden>
+      <h2><span class="n">7</span>Casi particolari</h2>
+      <p class="aiuto">Apri solo quello che ti serve. Ciò che compili entra nel report.</p>
+      <details id="caso-ampliamento"><summary>Ampliamento, sopralzo o recupero di un sottotetto</summary>
+        <p class="aiuto">La parte nuova segue le regole degli edifici nuovi se supera il 15 % del volume riscaldato esistente o 500 m³.</p>
+        <div class="riga-campi">
+          <label>La parte nuova è <select id="amp-parte" data-collegamento="amp_parte"><option value="">nessuna</option><option value="corpi">fatta di corpi del 3D</option><option value="sottotetto">il sottotetto del 3D, recuperato</option><option value="misure">scritta da me</option></select></label>
+          <label id="campo-amp-volume" hidden>Volume nuovo (m³) <input id="amp-volume" data-collegamento="amp_volume" type="number" min="0" step="any"></label>
+          <label id="campo-amp-superficie" hidden>Sua superficie disperdente (m²) <input id="amp-superficie" data-collegamento="amp_superficie" type="number" min="0" step="any"></label>
+          <label>L'impianto esistente è <select id="amp-impianto" data-collegamento="amp_impianto"><option value="centralizzato">centralizzato</option><option value="autonomo">autonomo</option></select></label>
+          <label id="campo-amp-base" hidden>Volume riscaldato dell'unità da ampliare (m³) <input id="amp-base" data-collegamento="amp_base" type="number" min="0" step="any"></label>
+          <label class="casella"><input id="amp-separata" type="checkbox" data-collegamento="amp_separata"> diventa una nuova unità accatastata a parte</label>
+        </div>
+        <div id="amp-corpi"></div>
+        <div id="ampliamento" aria-live="polite"></div>
+      </details>
+      <details id="caso-uso"><summary>Cambio d'uso e locali mai riscaldati</summary>
+        <div class="riga-campi">
+          <label>Era riscaldato, e lo puoi dimostrare? <select id="cu-caldo" data-collegamento="cu_caldo"><option value="">scegli…</option><option value="si">sì</option><option value="no">no, mai riscaldato</option><option value="non-so">non si può dimostrare</option></select></label>
+          <label>L'uso di prima <select id="cu-prima" data-collegamento="cu_prima"><option value="incluso">rientrava nel decreto</option><option value="escluso">ne era escluso</option></select></label>
+          <label>L'uso di dopo <select id="cu-dopo" data-collegamento="cu_dopo"><option value="incluso">rientra nel decreto</option><option value="escluso">ne è escluso</option></select></label>
+          <label>Il locale <select id="cu-unita" data-collegamento="cu_unita"><option value="sola">resta un'unità a sé</option><option value="unisce">si unisce a un'unità esistente</option><option value="intero">è tutto l'edificio</option></select></label>
+        </div>
+        <p class="aiuto">Gli usi esclusi sono elencati nel decreto: in dubbio chiedi al Comune. I lavori sono quelli segnati in «Che intervento è?».</p>
+        <div id="cambio-uso" aria-live="polite"></div>
+      </details>
+      <details id="caso-diagnosi"><summary>Serve una diagnosi energetica?</summary>
+        <div class="riga-campi">
+          <label>Che cosa fai <select id="dia-lavoro" data-collegamento="dia_lavoro"><option value="no">niente di questo</option><option value="impianto">rifaccio l'impianto o cambio il generatore</option><option value="distacco">un alloggio si stacca dal centralizzato</option><option value="conto">chiedo il Conto Termico</option></select></label>
+          <label>Potenza del generatore centralizzato (kW) <input id="dia-potenza" data-collegamento="dia_potenza" type="number" min="0" step="any"></label>
+          <label class="casella"><input id="dia-intero" type="checkbox" data-collegamento="dia_intero"> lavori sull'intero edificio</label>
+          <label class="casella"><input id="dia-appalto" type="checkbox" data-collegamento="dia_appalto"> appalto pubblico</label>
+        </div>
+        <div id="diagnosi" aria-live="polite"></div>
+      </details>
+      <details id="caso-sole"><summary>Sole d'estate dalle finestre (area solare equivalente)</summary>
+        <p class="aiuto">Dice quanto sole di luglio entra dalle finestre rispetto alla superficie utile. I limiti del DM 28/10/2025 (Allegato 1,
+          Appendice A, par. 2.2, Tabella 12) sono 0,030 per le abitazioni e 0,040 per gli altri usi. Qui è una stima, con le finestre disegnate dal
+          3D e le ombre di case e rilievi, ma senza balconi e sporti.</p>
+        <div class="riga-campi">
+          <label>Vetro, fattore solare g <input id="g-vetro" data-collegamento="g_vetro" type="number" min="0.05" max="0.95" step="any"></label>
+          <label>Sole che passa con le schermature chiuse (%) <input id="schermo" data-collegamento="schermo" type="number" min="0" max="100" step="any" value="60"></label>
+          <label>Telaio (% della finestra) <input id="as-telaio" data-collegamento="as_telaio" type="number" min="0" max="80" step="any" value="25"></label>
+          <label>Sole medio annuo a Roma, in piano (W/m²) <input id="as-roma" data-collegamento="as_roma" type="number" min="50" max="400" step="any" placeholder="dall'anno tipo"></label>
+        </div>
+        <div class="azioni"><button class="bottone" id="calcola-solare" type="button">Calcola</button></div>
+        <div class="messaggio" id="messaggio-solare" role="status" aria-live="polite"></div>
+        <div id="solare"></div>
+      </details>
+      <details id="caso-deroghe"><summary>Deroghe, vincoli e appalti pubblici: lista di controllo</summary>
+        <div id="deroghe"></div>
+        <label for="deroghe-note">Appunti <small>entrano nel report, non nell'indirizzo della pagina</small></label>
+        <textarea id="deroghe-note" rows="3" maxlength="1000"></textarea>
+      </details>
+      <details id="caso-tappe"><summary>Lavori a tappe</summary>
+        <p class="aiuto">Per ogni tappa scrivi quanto tocchi, in percento. EuGEnio mostra la quota di ciascuna e quella di tutte insieme. Le fonti lette
+          non danno una regola su come sommare lavori fatti in anni diversi: chiedi al Comune quale quota vale.</p>
+        <div id="tappe"></div>
+        <div class="azioni"><button class="bottone secondario" id="aggiungi-tappa" type="button">Aggiungi una tappa</button></div>
+      </details>
     </div>
 
     <div class="passo" id="passo-ombre" hidden>
@@ -576,6 +718,9 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="lib/clipper-lib/clipper.js?v=20270102a"></script>
 <script src="impronta.js?v=20270102a"></script>
 <script src="obbligo_fer.js?v=20270102a"></script>
+<script src="edificio_energia.js?v=20270102a"></script>
+<script src="incentivi_calcolo.js?v=20270102a"></script>
+<script src="obblighi_intervento.js?v=20270102a"></script>
 <script src="minimappa.js?v=20270102a"></script>
 <script src="confini_gl.js?v=20270102a"></script>
 <script src="esporta_mappa.js?v=20270102a"></script>
@@ -586,6 +731,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="righello.js?v=20270102a"></script>
 <script src="vista3d.js?v=20270102a"></script>
 <script src="sole_calcoli.js?v=20270102a"></script>
+<script src="edificio_obblighi.js?v=20270102a"></script>
 <script src="edificio3d.js?v=20270102a"></script>
 </body>
 </html>

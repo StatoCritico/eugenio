@@ -1725,7 +1725,7 @@
     stato.sintetico = tutti.some((x) => x.sintetico);
     // pannelli dell'edificio nascosti finché non se ne sceglie uno (restavano i dati dell'edificio di prima)
     ["passo-corpi", "passo-superfici", "passo-geometria", "passo-obblighi", "passo-ombre", "passo-facciate", "passo-fv", "passo-pvgis",
-      "passo-consumi", "passo-report", ...(VISTA === "geometria" ? (main.dataset.passi || "").split(" ").filter(Boolean) : [])].forEach((id) => { if ($(id)) $(id).hidden = true; });
+      "passo-consumi", "passo-report", ...(["geometria", "obblighi"].includes(VISTA) ? (main.dataset.passi || "").split(" ").filter(Boolean) : [])].forEach((id) => { if ($(id)) $(id).hidden = true; });
     if ($("scheda-edificio")) $("scheda-edificio").hidden = true;
     if ($("nota-pubblico")) $("nota-pubblico").hidden = true;
     evidenzia2d("");
@@ -3478,6 +3478,8 @@
     if (!box || !stato.edificio) return;
     // (26/12/2026) unione delle sagome: due corpi uno sopra l'altro contano una volta sola (impronta.js)
     const S = window.EUGENIO_IMPRONTA && window.ClipperLib ? window.EUGENIO_IMPRONTA.superficie(stato.corpi) : stato.corpi.reduce((s, c) => s + E.areaCorpo(c), 0);
+    // (02/01/2027) pagina Obblighi (edificio_obblighi.js): involucro riscaldato, ampliamento e livello dai lavori, che compila l'elenco
+    const X = chiama("perObblighi") || null, geo = (X && X.geometria) || stato.geometria;
     const intervento = $("intervento-199").value, pubblico = $("pubblico-199").checked, giro = ++giroObblighi;
     const val = (id) => ($(id) ? E.numero($(id).value) : null);
     let com = stato.comune;
@@ -3487,25 +3489,28 @@
     const mostra = (id, si) => { if ($(id)) $(id).hidden = !si; };
     mostra("campo-uso-lombardo", regione === "03"); mostra("campo-ampliamento", intervento === "ampliamento");
     mostra("campo-alloggi", regione === "08" && !!dataTitolo && dataTitolo < "2026-08-03" && ["nuovo", "demolizione", "rilevante"].includes(intervento));
+    const ampliata = val("superficie-ampliata") ?? (X && X.piantaNuova) ?? null, per = (i) => OB.calcola({ superficie: S, intervento: i, pubblico, data: dataTitolo, regione,
+      usoLombardo: regione === "03" && $("uso-lombardo") ? $("uso-lombardo").value || null : null, superficieAmpliata: ampliata, alloggi: val("alloggi"), superficieClimatizzata: val("superficie-climatizzata"),
+      residenziale: !(val("superficie-climatizzata") > 0), millesimi: val("millesimi") });
     let o;
     try {
-      o = OB.calcola({ superficie: S, intervento, pubblico, data: dataTitolo, regione, usoLombardo: regione === "03" && $("uso-lombardo") ? $("uso-lombardo").value || null : null,
-        superficieAmpliata: val("superficie-ampliata"), alloggi: val("alloggi"), superficieClimatizzata: val("superficie-climatizzata"),
-        residenziale: !(val("superficie-climatizzata") > 0), millesimi: val("millesimi") });
+      o = per(intervento);
     } catch (e) { box.innerHTML = ""; box.appendChild(h("p", "messaggio errore", `Controlla i dati: ${e.message}.`)); $("nota-obblighi").textContent = ""; stato.obblighi = null; noteObblighi([]); return; }
     const kwpFv = stato.aree.reduce((s, a) => s + conteggio(a).kwp, 0);
     const dpr = await datiDpr(), riga = dpr && stato.comune ? dpr.comuni[stato.comune.istat] : null;
-    const zona = riga ? riga[1] : null, gg = riga ? riga[0] : null, sv = stato.geometria ? stato.geometria.s_su_v : null;
-    const ht = E.htMassimo(zona, sv);
+    const zona = riga ? riga[1] : null, gg = riga ? riga[0] : null, rq = OB.requisitoHt({ intervento, data: o.data, ampliamento: X && X.ampliamento });
+    const sv = rq.parte === "nuova" ? (X ? X.svNuova : null) : geo ? geo.s_su_v : null, ht = rq.tabella === 10 ? E.htMassimo(zona, sv) : null;
     const qIns = E.numero($("quota-vetrata") ? $("quota-vetrata").value : null);
-    const qSt = qIns === null ? E.quotaVetrataStimata(stato.geometria, stato.uso || (stato.visura || {}).uso || "altro", vetriDisegnati()) : null;
+    const qSt = qIns === null ? (X && X.vetro) || E.quotaVetrataStimata(stato.geometria, stato.uso || (stato.visura || {}).uso || "altro", vetriDisegnati()) : null;
     const quota = qIns !== null ? qIns : qSt ? qSt.quota : null;
-    const ht11 = quota !== null ? E.htMassimoPrimoLivello(zona, quota) : null;
+    const ht11 = rq.tabella === 11 && quota !== null ? E.htMassimoPrimoLivello(zona, quota) : null;
     const testoQuota = qIns !== null ? `${fmt(qIns, Number.isInteger(qIns) ? 0 : 1)} % (dato inserito)` : qSt
       ? `${fmt(qSt.quota, 1)} % (stima: ${qSt.fonte === "disegnate" ? `${fmt(qSt.m2)} m² di finestre come le disegna il 3D, ` : "finestre "}${fmt(100 * qSt.finestre_su_pareti)} % delle pareti esposte${qSt.fonte === "disegnate" ? "" : `, uso ${qSt.uso}`})` : "—";
     const testoHt11 = ht11 ? `${fmt(ht11.valore, 2)} W/m²K (zona ${zona}, vetrate ${testoQuota.replace(/ \(.*$/, "")}`
       + (ht11.interpolato ? `; tra le colonne ${ht11.colonne.map(([q, v]) => `${q} % = ${fmt(v, 2)}`).join(" e ")}, interpolazione lineare di EuGEnio`
         : ht11.nota ? `; ${ht11.nota}` : "") + ")" : "—";
+    // H'T massimo solo se l'intervento e la data lo chiedono (02/01/2027): una riga sola, con la tabella giusta
+    const testoHt = rq.tabella === null ? rq.testo : rq.tabella === 11 ? testoHt11 : ht ? `${fmt(ht.valore, 2)} W/m²K (zona ${zona}, ${ht.fascia})` : rq.parte === "nuova" ? "descrivi la parte nuova in «Casi particolari»" : "—";
     const normaQuote = o.regionale && (o.regionale.quote.acs !== null || o.regionale.quote.totale !== null) && !(o.nazionale && o.nazionale.quote.totale > o.regionale.quote.totale)
       ? o.regionale.norma : o.nazionale && o.nazionale.norma;
     const righe = [
@@ -3520,17 +3525,17 @@
       ["Quota rinnovabile dei consumi previsti", testoQuote(o), testoNorma(normaQuote), normaQuote],
       ["Minimo nazionale della quota rinnovabile", o.nazionale ? testoQuote({ ...o.nazionale, intervento }) : "—", testoNorma(o.nazionale && o.nazionale.norma), o.nazionale && o.nazionale.norma],
       ["Zona climatica e gradi giorno del comune", zona ? `zona ${zona}, ${fmt(gg)} GG` : "—", "DPR 412/93, Allegato A"],
-      ["Rapporto di forma S/V", sv ? `${fmt(sv, 2)} m⁻¹` : "—", "indicatori geometrici (passo 4)"],
-      ["H'T massimo per nuova costruzione e demolizione/ricostruzione", ht ? `${fmt(ht.valore, 2)} W/m²K (zona ${zona}, ${ht.fascia})` : "—", "DM 26/6/2015, All. 1, App. A, § 2.1, Tab. 10 (DM 28/10/2025)"],
+      [`Rapporto di forma S/V${rq.parte === "nuova" ? " della parte nuova" : ""}`, sv ? `${fmt(sv, 2)} m⁻¹` : "—", X && X.ridotto && rq.parte !== "nuova" ? "indicatori geometrici, sola parte riscaldata" : "indicatori geometrici"],
       ["Superfici vetrate sul totale dei componenti dell'involucro, prima dell'intervento", testoQuota, qIns !== null ? "dato inserito" : "stima di EuGEnio (da rilevare)"],
-      [`H'T massimo per ristrutturazione importante di primo livello${intervento === "primo" ? " (intervento scelto)" : ""}`, testoHt11, "DM 26/6/2015, All. 1, App. A, § 2.1, Tab. 11 (DM 28/10/2025)"],
+      [`H'T massimo${rq.tabella === 10 ? (rq.parte === "nuova" ? " della parte nuova" : " (nuova costruzione)") : rq.tabella === 11 ? " (primo livello)" : ""}`, testoHt + (rq.tabella && rq.testo ? `; ${rq.testo}` : ""),
+        rq.tabella ? `DM 26/6/2015, All. 1, App. A, § 2.1, Tab. ${rq.tabella} (DM 28/10/2025)` : "DM 28/10/2025, in vigore dal 3/6/2026"],
     ];
     stato.obblighi = { intervento: o.nomeIntervento, pubblico, superficie: S, k: o.k, kw: o.kw, kwp_fv: kwpFv,
       data_titolo: o.data, regione: o.regione ? o.regione.nome : null, esito: o.esito, kw_nazionale: o.nazionale ? o.nazionale.kw : null,
       norme: [o.regionale && o.regionale.esito !== "nessuno" ? o.regionale.norma : null, o.nazionale && o.nazionale.norma].filter(Boolean).map((n) => ({ nome: testoNorma(n), indirizzo: n.indirizzo })),
       note: [...o.avvisi, ...o.note], letto: o.letto,
       quota_acs: o.quote.acs, quota_totale: o.quote.totale, zona, gg, s_su_v: sv, ht_max: ht ? ht.valore : null, ht_fascia: ht ? ht.fascia : null,
-      quota_vetrata: quota, quota_vetrata_fonte: qIns !== null ? "dato inserito" : qSt ? "stima" : null, ht_max_primo_livello: ht11 ? ht11.valore : null,
+      quota_vetrata: quota, quota_vetrata_fonte: qIns !== null ? "dato inserito" : qSt ? "stima" : null, ht_max_primo_livello: ht11 ? ht11.valore : null, ht_richiesto: rq.tabella !== null, ht_testo: testoHt,
       righe: righe.map(([v, x, r]) => ({ voce: v, valore: x, riferimento: r })) };
     box.innerHTML = "";
     const t = h("table"), r1 = t.createTHead().insertRow();
@@ -3548,6 +3553,7 @@
       + `(All. III, sez. C, punto 2). Norme lette il ${o.letto} sulle fonti ufficiali, collegate nella tabella. È un promemoria: non sostituisce la relazione del progettista.`
       + (telai ? " Tetti piani: l'asse dei moduli non deve superare la balaustra o, senza balaustra, 30 cm dal piano (sez. C, punto 3): controlla i telai." : "");
     noteObblighi([...o.avvisi, ...o.note]);
+    chiama("obblighiFatti", { o, per, rq, zona, gg, sv, regione, comune: com, S, kwpFv, quotaVetro: quota, massimo: ht ? ht.valore : ht11 ? ht11.valore : null, testoHt, testoPotenza, testoQuote });
   }
   function noteObblighi(testi) {
     let ul = $("elenco-note-obblighi");
@@ -4093,7 +4099,7 @@
   });
   chiama("collega", { stato, main, VISTA, E, SOLE, G, R, V3, $, h, svgEl, fmt, messaggio, colore, rel, chiama, conteggio, latiModulo, campioni, orizzonti, orizzontiArea,
     ostacoliRelativi, orizzonteLontano, clima, svuotaRisultati, tabellaFv, testoSceltaTetti, ridisegna, mostraFacciate, puntoVisto, puntoSole, dataScelta, riadattaArea, testoTetti,
-    finisciModo, tettoIn, nomeArea, nomeCorpo, vetriDisegnati, aggiungiArea, disegnaMensile, aggiorna, OROLOGIO, CORREGGIBILI });
+    finisciModo, tettoIn, nomeArea, nomeCorpo, vetriDisegnati, aggiungiArea, disegnaMensile, aggiorna, obblighi, OROLOGIO, CORREGGIBILI });
   window.EUGENIO_EDIFICIO3D = { stato, corpoReport, scegli, apriModello, edificioNelPunto, alberiVicini, ostacoliRelativi, genera, entra3d, esci3d,
     vistaNominata, opzioniImmagine, livelloFonte, orologio: OROLOGIO, testoOmbre, scegli2d, impostaPunto, puntoCambiato, trovato, coperto, nessunEdificio, geojson, edificiOsm,
     fonteTerreno, testoAltezza, lontanoDal3d, testoTetti, contaTetti, cambiaFormaTetti, accendiTegola, cliccaTegola, chiaveTetto, statoTetti,
