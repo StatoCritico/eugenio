@@ -184,7 +184,8 @@
     const alte = g.sopra_gronda_per_orientamento || {}, dritte = Math.max(1e-9, g.pareti_esposte - (g.pareti_sopra_gronda || 0)), k = f > 0 ? Math.max(0, 1 - f * interpiano() * (g.perimetro_esposto || 0) / dritte) : 1, sup = {};
     for (const s of SETT) { const x = F.settori[s], t = freddo ? 0 : alte[s] || 0; sup[s] = { lorda: x.lorda * k + t, vetrata: x.vetrata * k, opaca: x.opaca * k + t, scritta: x.scritta }; }
     const ed = { netta: nettaRiscaldata(), volume: val("volume-aria", R.volume_lordo * 0.72), superfici: sup, tetto: freddo ? g.superficie_pavimento_terra : b.areaT, pavimento: g.superficie_pavimento_terra, perimetro: g.perimetro_esposto,
-      sopra, falde: b.areaT, volumeSottotetto: g.volume_sottotetto, sotto: f > 0 ? "garage" : sceltoIn("sotto") || "terreno", lambdaTerreno: +sceltoIn("terreno") || 2, interne: val("interne-m2", 0) };
+      sopra, falde: b.areaT, volumeSottotetto: g.volume_sottotetto > 0 ? g.volume_sottotetto : g.superficie_pavimento_terra,      // tetto piano sul 3D: soffitta alta un metro
+      sotto: f > 0 ? "garage" : sceltoIn("sotto") || "terreno", lambdaTerreno: +sceltoIn("terreno") || 2, interne: val("interne-m2", 0) };
     return { ...N.scala(ed, quota), F, pianiFreddi: f, quota };        // quota riscaldata: riduce insieme superficie, volume e pareti
   }
   // sporti, balconi, logge e tende: cambiano il sole sulle sole finestre (edificio_ombre.js)
@@ -259,6 +260,7 @@
     if (altriUsi().troppi) l.push({ tipo: "insolito", testo: "Gli altri usi coprono tutto l'edificio: non li conto. Le quote insieme devono stare sotto il 100 %." });
     if (x.ed.pianiFreddi > 0 && sup.piani_fuori_terra && x.ed.pianiFreddi >= sup.piani_fuori_terra.valore) l.push({ tipo: "insolito", testo: "I piani non riscaldati sono tutti quelli dell'edificio." });
     if (tetto && !sceltoIn("sopra")) l.push({ tipo: "scelta", testo: "Il tetto è a falde e il calcolo scalda anche il sottotetto: se sopra l'ultimo piano c'è una soffitta fredda, dillo in «Parti non riscaldate»." });
+    if (x.ed.sopra !== "riscaldato" && !(st.geometria.volume_sottotetto > 0)) l.push({ tipo: "scelta", testo: "Hai scelto un sottotetto non riscaldato, ma sul 3D il tetto è piano: lo conto alto un metro. Se conosci la forma del tetto, correggila nel passo del 3D." });
     const stimati = [];
     if (M.proposta && !M.scritta) stimati.push("epoca (proposta ISTAT)"); if (sup.superficie_netta && sup.superficie_netta.fonte === "stima") stimati.push("superficie netta"); if (sup.piani_fuori_terra && sup.piani_fuori_terra.fonte === "stima") stimati.push("piani");
     const u = [["u-parete", "pareti"], ["u-tetto", "tetto"], ["u-pavimento", "pavimento"], ["u-finestra", "finestre"]].filter(([id]) => !scritto(id)).map((y) => y[1]); if (u.length) stimati.push(`trasmittanze di ${u.join(", ")}`);

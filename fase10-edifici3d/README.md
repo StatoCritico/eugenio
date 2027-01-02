@@ -1,5 +1,8 @@
 # Fase 10 – Edifici 3D, ortofoto, LiDAR e analisi energetiche
 
+Stato al 02/01/2027 (sul ramo, non pubblicato): **`modello.indicatori` corretto** insieme al sito: tetto a una falda (volume e parete alta), timpani della capanna, corpi dello stesso edificio uno
+sopra l'altro (conta solo il più alto), quota del terreno fra corpi vicini. Parità con `edifici_calcoli.js` su forme a mano e a caso: `tests/test_indicatori_parita.py`. Il sito usa anche le falde del rilievo, il gemello no.
+
 Stato al 31/12/2026: **epoca di costruzione per sezione ISTAT 2011** (`edifici3d/epoca_istat.py`, comando `epoca-istat`; prova `tests/test_epoca_istat.py`): dai file della fase 7
 (`istat-sezioni-2011 --confini`) all'archivio `epoca_sezioni.sqlite` della rotta `/api/edifici/epoca`. Sul server:
 ```bash

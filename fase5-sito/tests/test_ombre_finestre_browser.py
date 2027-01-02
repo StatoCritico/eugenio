@@ -137,7 +137,7 @@ def test_con_e_senza_condizionatore(browser, base):  # noqa: F811
     for k, v in (("prezzo-gas", "1"), ("prezzo-el", "0.25"), ("tetto-costo", "15"), ("tetto-costo-verde", "60"), ("sopra", "freddo"), ("tetto-vincolo", "Nessun vincolo")):
         _campo(pg, k, v)
     _calcola(pg)
-    assert "il sottotetto non ha volume" in pg.inner_text("#risultati-energia")                       # tetto piano della demo
+    assert "lo conto alto un metro" in pg.inner_text("#risultati-energia")                       # tetto piano della demo
     pg.evaluate(f"{EE}.stato.geometria.volume_sottotetto = 900")
     _calcola(pg)
     t = pg.inner_text("#risultati-energia")

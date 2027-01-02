@@ -180,7 +180,6 @@
   function sottotetti(x, box, { coppia, f, colonne, celle }) {
     const s = N.SOPRA[x.ed.sopra];
     if (!s || !s.n) return;
-    if (!(x.ed.volumeSottotetto >= 1)) { box.appendChild(h("p", "aiuto", "Hai scelto un sottotetto freddo, ma sul 3D il tetto è piano e il sottotetto non ha volume: per confrontare aria e isolante correggi la forma del tetto.")); return; }
     const vol = x.ed.volumeSottotetto, portata = val("sottotetto-portata", 500), cm = val("sottotetto-cm", 16), c = N.COPERTURE[x.inv.copertura] || N.COPERTURE.media, alfa = fin(x.inv.alfaTetto) ? x.inv.alfaTetto : c.alfa;
     const casi = [["Chiuso", N.SOPRA.freddo.n, 0], ["Ventilato dalle aperture", N.SOPRA.ventilato.n, 0], ...(portata > 0 ? [[`Chiuso, con ventilatore da ${fmt(portata)} m³/h`, N.SOPRA.freddo.n + portata * x.ed.quota / vol, 0]] : []), ...(cm > 0 ? [[`Chiuso, con ${fmt(cm)} cm di isolante sul solaio`, N.SOPRA.freddo.n, cm], [`Ventilato, con ${fmt(cm)} cm di isolante`, N.SOPRA.ventilato.n, cm]] : [])];
     const T = casi.map(([nome, n, k]) => {

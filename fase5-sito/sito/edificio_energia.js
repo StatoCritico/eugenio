@@ -62,7 +62,7 @@
   function versoSopra(ed, U) {
     const Hi = ed.tetto * U, s = SOPRA[ed.sopra];
     if (!s || !s.n || !(Hi > 0)) return { H: Hi, sole: 1 };
-    const Hf = (ed.falde || ed.tetto) * U_FALDA, Ha = RHO_C * (fin(ed.ricambiSottotetto) ? Math.max(0, ed.ricambiSottotetto) : s.n) * Math.max(0, fin(ed.volumeSottotetto) ? ed.volumeSottotetto : ed.tetto), He = Hf + Ha;
+    const Hf = (ed.falde || ed.tetto) * U_FALDA, Ha = RHO_C * (fin(ed.ricambiSottotetto) ? Math.max(0, ed.ricambiSottotetto) : s.n) * (ed.volumeSottotetto > 0 ? ed.volumeSottotetto : ed.tetto), He = Hf + Ha;
     return { H: Hi * He / (Hi + He), sole: Hf / He, Hi, Hf, Ha };
   }
   // ed.sotto, ed.perimetro (m), ed.lambdaTerreno → { H, suolo: quota verso il terreno (il resto è verso l'aria) }. Senza perimetro: 60 % della U

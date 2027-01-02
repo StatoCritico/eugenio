@@ -23,9 +23,10 @@
     "acqua/aria": { cop: 4.7, scop: 3.625, eta: 137, corr: 8, ci: null, costo: 1560 },
     "geotermica (salamoia/acqua), media temperatura": { cop: 4.3, scop: 2.825, eta: 110, corr: 3, ci: [0.160, 0.060], costo: 2280 },
     "geotermica (salamoia/acqua), bassa temperatura": { cop: 4.3, scop: 3.2, eta: 125, corr: 3, ci: [0.160, 0.060], costo: 2280 },
-    "geotermica (salamoia/aria)": { cop: 4.3, scop: null, eta: null, corr: 3, ci: null, costo: 2280 } };
+    "geotermica (salamoia/aria), fino a 12 kW": { cop: 4.3, scop: 3.8, eta: 149, corr: 3, ci: null, a: 12, costo: 2280 },
+    "geotermica (salamoia/aria), oltre 12 kW": { cop: 4.3, scop: 3.625, eta: 137, corr: 8, ci: null, da: 12, costo: 2280 } };
   // nomi usati prima negli indirizzi salvati
-  const ALIAS = { "aria/aria": "aria/aria split (fino a 12 kW)", "aria/acqua": "aria/acqua, media temperatura", "salamoia/aria": "geotermica (salamoia/aria)", "salamoia/acqua": "geotermica (salamoia/acqua), media temperatura", "acqua/acqua": "acqua/acqua, media temperatura" };
+  const ALIAS = { "aria/aria": "aria/aria split (fino a 12 kW)", "aria/acqua": "aria/acqua, media temperatura", "salamoia/aria": "geotermica (salamoia/aria), fino a 12 kW", "geotermica (salamoia/aria)": "geotermica (salamoia/aria), fino a 12 kW", "salamoia/acqua": "geotermica (salamoia/acqua), media temperatura", "acqua/acqua": "acqua/acqua, media temperatura" };
   const tipoPdc = (t) => PDC[t] || PDC[ALIAS[t]] || null;
   const REGOLE = {
     letto: "31/12/2026",
@@ -123,7 +124,7 @@
         const m = copMinimo(x.tipo, x.kw, x.inverter), t = tipoPdc(x.tipo);
         c.push(m && fin(x.cop) ? esito(x.cop >= m - 1e-9, `COP ${it(x.cop)} contro ${it(m)} (${x.tipo}${x.inverter ? ", con inverter" : ""})`) : esito(null, "servono tipo e COP dal catalogo"));
         if (nuovo) c.push(...stagionale(x).controlli);
-        if (nuovo && t && ((t.a && x.kw > t.a) || (t.da && x.kw <= t.da))) c.push(esito(null, t.a ? "i minimi di SCOP degli split valgono fino a 12 kW: sopra scegli VRF o un altro tipo" : "i minimi di SCOP dei VRF valgono oltre 12 kW: sotto scegli split"));
+        if (nuovo && t && ((t.a && x.kw > t.a) || (t.da && x.kw <= t.da))) c.push(esito(null, t.a ? "i minimi di SCOP di questo tipo valgono fino a 12 kW: sopra scegli VRF o il tipo oltre 12 kW" : "i minimi di SCOP di questo tipo valgono oltre 12 kW: fino a 12 kW scegli split o il tipo fino a 12 kW"));
         if (x.kwVecchio > 0 && x.kw > 0) c.push(esito(x.kw <= x.kwVecchio * R.potenza + 1e-9 ? true : null, `potenza ${it(x.kw, 1)} kW contro ${it(x.kwVecchio, 1)} del generatore di oggi${x.kw <= x.kwVecchio * R.potenza + 1e-9 ? "" : ": oltre il 10 % in più serve il calcolo dei carichi firmato da un tecnico"}`));
         else c.push(esito(null, "scrivi la potenza del generatore di oggi: oltre il 10 % in più serve una giustificazione tecnica"));
         if (x.ibrida) c.push(esito(null, "sistema ibrido: anche la caldaia ha i suoi requisiti, da controllare sulla scheda del prodotto"));
@@ -230,8 +231,8 @@
       if (!t || !v.zona || !(x.kw > 0) || S.scop === null || !t.eta) { c.push(esito(null, "servono tipo, potenza nominale, SCOP e zona climatica")); agg("pdc", 0, 2, c); }
       else {
         const grande = x.kw > 35, tab = t.ci ? t.ci[grande ? 1 : 0] : null, ci = tab ?? (x.ci > 0 ? x.ci : null), anni = grande ? 5 : 2;
-        if (t.a && x.kw > t.a) c.push(esito(false, "gli split sono ammessi fino a 12 kW"));
-        if (t.da && x.kw <= t.da) c.push(esito(false, "i VRF sono ammessi oltre 12 kW: fino a 12 kW scegli split"));
+        if (t.a && x.kw > t.a) c.push(esito(false, "questo tipo è ammesso fino a 12 kW"));
+        if (t.da && x.kw <= t.da) c.push(esito(false, "questo tipo è ammesso oltre 12 kW: per macchine più piccole scegli quello fino a 12 kW"));
         if (ci === null && !(t.a && x.kw > t.a)) c.push(esito(null, "scrivi il coefficiente Ci di questa macchina, dalla tabella 9 dell'Allegato 2 del decreto"));
         const kp = S.eta / t.eta, qu = x.kw * R.Quf[v.zona], ei = qu * (1 - 1 / S.scop) * kp, annuo = (ci || 0) * ei;
         agg("pdc", annuo * anni, anni, c, { annuo, kp, energia: ei, ci });

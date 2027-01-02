@@ -98,6 +98,10 @@ limiti, flussi passo passo, cosa non fare, privacy, attribuzioni) sono in un sol
   Le condizioni di progetto delle pagine sono statistiche della serie, non valori di norma; ?prova=1 usa dati sintetici.
   Pagine: aria-trasformazioni, aria-ore, aria-latenti, aria-progetto, aria-verifica, aria-recuperatori, aria-destratificazione,
   aria-condensa, aria-glaser (.html). Sono stime di massima: riporta avvisi, incertezze e forbici, non il solo valore centrale.
+- Pagine di Edifici (stime, non calcoli a norma): Obblighi di legge propone il tipo di intervento dai lavori; Geometria dà superficie utile,
+  luce naturale e misure dopo il cappotto; Consumi accetta letture con date qualsiasi; Fabbisogno ha taratura, ponti termici, spessori e
+  raccolta dati per la diagnosi; Facciate conta balconi, tende e schermature; Ecobonus distingue rispettato, non rispettato e da verificare.
+  Verifica di Glaser controlla mese per mese anche muffa e condensa sulla superficie interna.
 - Download anni tipo (Clima e meteo, anni-tipo.html, dal 24/12/2026, sperimentale): anno climatico sintetico di 8.760 ore per
   comune. GET /api/anno-tipo/{istat} (riepilogo JSON) e GET /api/anno-tipo/{istat}/file?formato=csv|csv-en|giorno|mese|epw|tmy3|pvsyst;
   scelte nella query (inclinazione, azimut 0 = Sud, periodo, scenario, decennio, estremi_rad, estremi_t, serie, seme…). 60 calcoli

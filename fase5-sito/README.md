@@ -1,5 +1,20 @@
 # Fase 5 – Sito: mappa, previsione, patrimonio, Legge 10, metodo
 
+## Pagine di Edifici ampliate e Glaser sulla superficie (02/01/2027, sul ramo `claude/2027-01-02-edifici-proposte`, **non pubblicate**)
+
+Formule, scelte, limiti e fonti in **`FORMULE_EDIFICI.md`**; manca ancora la versione del sito e la voce di Novità.
+
+| Pagina | Novità | File | Prove |
+|---|---|---|---|
+| cinque pagine di energia | parti non riscaldate, usi diversi, epoche di tetto e finestre, ponti in W/K, chiusure di notte, lavorazioni, avvisi sui dati | `edificio_pagine.js` (comune, `window.EUGENIO_EDIFICI_COMUNE`: ogni pagina si registra con `C.registra`), `edificio_energia.js` | `test_edifici_energia*.py` |
+| Obblighi | che intervento è, livelli, U e centimetri, H'T stimato, ampliamenti, cambio d'uso, diagnosi, area solare, deroghe, tappe | `obblighi_intervento.js`, `edificio_obblighi.js` | `test_obblighi_intervento*.py` |
+| Geometria | piani, scheda superfici, luce naturale, aeroilluminante, prima/dopo cappotto | `edificio_geometria.js` | `test_geometria*.py` |
+| Consumi | letture con date, combustibili, potenza, consumo normale, usi elettrici, classifica | `consumi_calcoli.js`, `edificio_consumi.js` | `test_consumi_veri*.py` |
+| Fabbisogno | taratura, gestione, ordine dei lavori, spessori, muffa, piani e distacco, raccolta dati | `edificio_fabbisogno.js`, `edificio_analisi.js`, `edificio_ponti.js` | `test_strumenti_fabbisogno*.py`, `test_ponti_termici.py` |
+| Facciate e tetti | ombre vicine, schermature per lato, elenco finestre, settimana calda, sottotetto, tetto per la relazione | `edificio_involucro.js`, `edificio_ombre.js` | `test_ombre_finestre*.py` |
+| Ecobonus, Conto Termico (ancora chiuso) | requisiti, costi massimi, documenti e `.ics`, Bonus casa, condòmini; ammissibilità, combinazioni, imprese, tempi | `edificio_incentivi.js`, `incentivi_calcolo.js` | `test_incentivi*.py` |
+| Verifica di Glaser | superficie interna mese per mese, ponte termico, rimedi, passaggio al Fabbisogno (`localStorage` `eugenio-glaser-parete`) | `glaser.js`, `aria_glaser.js` | `test_aria_pareti_browser.py`, fase 14 |
+
 ## Pagine di Edifici: Fabbisogno, Facciate e tetti, Pompe di calore, Ecobonus, Conto Termico (31/12/2026, pubblicate con la `v2027.01.02`, `?v=20270102a`)
 
 Cinque pagine sullo strumento 3D (`main[data-edifici]`, passi `passo-finestre`, `passo-dati`, `passo-energia`), con gli stessi dati e gli stessi nomi nell'indirizzo. Formule e scelte in

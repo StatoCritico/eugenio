@@ -6,6 +6,10 @@ browser con `fase5-sito/sito/psicro.js`; qui ci sono il **gemello Python** con l
 riferimento indipendente e i test di parità con il sito, e il generatore del **foglio Excel** `psicro_UTA.xlsx` che il sito
 offre da scaricare.
 
+**Verifica di Glaser, superficie interna (02/01/2027, sul ramo, non pubblicata)**: `aria/glaser.py` ha `f_rsi` e `superficiale`, gemelli di `glaser.js`: per ogni mese temperatura e
+umidità sulla superficie interna, fRsi della parete e fRsi che serve, muffa (80 %) e condensa (100 %), rimedi (isolante, umidità, ricambio, temperatura), anche per un ponte termico.
+Condizioni mensili uguali a quelle della verifica dentro la parete. Resistenza della superficie per questa verifica 0,25 m²K/W, scelta di EuGEnio modificabile. Prove: `tests/test_pareti.py`.
+
 ```
 aria/psicro.py        gemello di psicro.js: stati, inverse, trasformazioni, sequenza UTA, serie orarie (NumPy),
                       condizioni di progetto, ora locale e gruppi di ore
