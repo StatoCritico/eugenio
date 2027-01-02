@@ -387,6 +387,55 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="tabella-finestre"></div>
       <p class="aiuto" id="nota-finestre"></p>
       <button class="bottone secondario piccolo" id="azzera-facciate" type="button">Torna alla regola di partenza</button>
+
+      <details id="det-ombre"><summary>Sporti, balconi, logge e tende a sbalzo</summary>
+      <p class="aiuto">Fanno ombra solo sulle finestre. EuGEnio calcola ora per ora quanta parte del vetro resta al sole e quanto cielo vede. Scrivi le misure
+        per tutte le facciate; poi, se serve, scegli un lato e correggi solo quello.</p>
+      <div class="riga-campi">
+        <label>Vale per <select id="om-lato"><option value="tutte">tutte le facciate</option></select></label>
+        <label>Parti da <select id="om-modello"><option value="">scegli un esempio…</option><option value="gronda">gronda di 60 cm</option><option value="balcone">balcone sopra di 1,2 m</option><option value="loggia">loggia di 1,5 m</option><option value="spalle">spalle o alette di 50 cm</option><option value="tenda">tenda a bracci di 1,5 m</option><option value="nessuna">niente</option></select></label>
+        <label>Sporto o balcone sopra (m) <input id="om-sporto" type="number" min="0" max="20" step="any"></label>
+        <label>Distanza dal bordo alto della finestra (m) <input id="om-sopra" type="number" min="0" max="10" step="any"></label>
+        <label>Quanto continua oltre ogni fianco (m) <input id="om-oltre" type="number" min="0" max="50" step="any"></label>
+        <label>Spalle o alette ai lati (m) <input id="om-spalle" type="number" min="0" max="20" step="any"></label>
+        <label>Distanza delle spalle dal vetro (m) <input id="om-dist" type="number" min="0" max="20" step="any"></label>
+        <label>Vetro rientrato nel muro (m) <input id="om-rientro" type="number" min="0" max="3" step="any"></label>
+        <label>Tenda a sbalzo, sporgenza (m) <input id="om-tenda" type="number" min="0" max="10" step="any"></label>
+        <label>Inclinazione della tenda (°) <input id="om-incl" type="number" min="0" max="80" step="any"></label>
+        <label>Sole che attraversa il telo (%) <input id="om-passa" type="number" min="0" max="100" step="any"></label>
+        <label>La tenda è aperta <select id="om-quando"><option value="estate">da maggio a settembre</option><option value="sempre">tutto l'anno</option></select></label>
+        <label>Finestre che hanno queste ombre (%) <input id="om-quota" type="number" min="0" max="100" step="any"></label>
+      </div>
+      <p class="aiuto" id="om-riepilogo" aria-live="polite"></p>
+      <button class="bottone secondario piccolo" id="om-togli" type="button">Togli tutte le ombre</button>
+      </details>
+
+      <details id="det-schermi"><summary>Schermature lato per lato</summary>
+      <p class="aiuto">Tende, veneziane, persiane e tapparelle che si chiudono quando il sole è forte e il calore non serve. Ogni tipo parte da un valore scelto da
+        EuGEnio: se hai la scheda del prodotto, scrivi il suo gtot in «Vetro + schermo» (controlla che sia riferito al tuo vetro). «Valore unico» usa
+        la percentuale scritta nel passo «Com'è fatto l'edificio».</p>
+      <div id="tabella-schermi"></div>
+      <p class="aiuto">Il limite di 0,35 vale per vetro e schermatura insieme, da est a ovest passando per sud, quando si rifanno le finestre di un edificio esistente;
+        non vale per gli edifici industriali e artigianali (<a href="https://prod-energia.regione.fvg.it/export/sites/energia/documents/DM-28-ottobre-2025.pdf">DM 28/10/2025</a>, Allegato 1, 5.2, e Appendice B, tabella 8).
+        Qui è un confronto con una stima: per la verifica serve il gtot dichiarato dal produttore.</p>
+      </details>
+
+      <details id="det-elenco"><summary>Elenco delle finestre, una per una</summary>
+      <p class="aiuto">Facoltativo. Per i lati che compaiono nell'elenco la somma prende il posto della quota di vetro; gli altri lati restano come sono. U e g vuoti
+        usano quelli dell'edificio. Il piano serve solo a te: non cambia il calcolo.</p>
+      <div class="azioni">
+        <button class="bottone secondario piccolo" id="elenco-aggiungi" type="button">Aggiungi una riga</button>
+        <button class="bottone secondario piccolo" id="elenco-riempi" type="button">Riempi dalle finestre del 3D</button>
+        <button class="bottone secondario piccolo" id="elenco-csv" type="button" disabled>Scarica l'elenco (CSV)</button>
+        <button class="bottone secondario piccolo" id="elenco-svuota" type="button" disabled>Svuota</button>
+      </div>
+      <div id="tabella-elenco"></div>
+      <p class="aiuto" id="nota-elenco" aria-live="polite"></p>
+      <label class="casella"><input id="elenco-usa" type="checkbox" checked> usa l'elenco nei calcoli</label>
+      <label>Carica un elenco (CSV) <small>colonne: piano; lato; larghezza_m; altezza_m; numero; U_W_m2K; g; schermo</small> <input id="elenco-file" type="file" accept=".csv,text/csv,text/plain"></label>
+      <div class="messaggio" id="messaggio-elenco" role="status" aria-live="polite"></div>
+      <p class="aiuto">Un elenco lungo non sta tutto nell'indirizzo della pagina: conservalo anche con il CSV. Il file resta nel tuo browser.</p>
+      </details>
     </div>
 
     <div class="passo" id="passo-dati" data-energia hidden>

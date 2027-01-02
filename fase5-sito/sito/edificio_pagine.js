@@ -36,13 +36,16 @@
   }
   const NOTTE = { "": 0, tende: 0.05, scuri: 0.15, tapparelle: 0.2 };      // m²K/W in più con le chiusure abbassate (scelta di EuGEnio)
   const CASSONETTO_WK = 1.5;                                                // W/K per un cassonetto non isolato (circa 0,4 m²; scelta di EuGEnio)
+  // edificio_ombre.js: elenco delle finestre, schermature e ombre vicine (ganci facoltativi)
+  const gancio = (nome, base, ...a) => { const O = window.EUGENIO_OMBRE; return O && O[nome] ? O[nome](...a) : base; };
   function involucro() {
     const q = epoche(), u = (id, b) => val(id, b);
     if (!q) return null;
     const schermo = pct("schermo", 60), lati = Object.keys(M.schermi).length ? Object.fromEntries(SETT.map((s) => [s, M.schermi[s] ?? schermo])) : schermo;
-    return { U: { parete: u("u-parete", q.muri.parete), tetto: u("u-tetto", q.tetto.tetto), pavimento: u("u-pavimento", q.muri.pavimento), finestra: u("u-finestra", q.finestre.finestra) }, g: u("g-vetro", q.finestre.g),
+    const inv = { U: { parete: u("u-parete", q.muri.parete), tetto: u("u-tetto", q.tetto.tetto), pavimento: u("u-pavimento", q.muri.pavimento), finestra: u("u-finestra", q.finestre.finestra) }, g: u("g-vetro", q.finestre.g),
       infiltrazione: u("infiltrazione", q.finestre.n), ponti: pct("ponti", 10), ...(scritto("ponti-wk") ? { pontiWK: num("ponti-wk") } : {}), schermo: lati, copertura: $("copertura").value || "media", massa: $("massa").value || "media", telaio: 0.75,
       notteR: NOTTE[sceltoIn("notte")] || 0, cassonettiWK: val("cassonetti", 0) * CASSONETTO_WK };
+    return gancio("suInvolucro", inv, inv);
   }
   const orarioDa = (testo) => { const o = (testo || "").match(/^\s*(\d{1,2})\s*[-–]\s*(\d{1,2})\s*$/); return o && +o[1] < +o[2] && +o[2] <= 24 ? [+o[1], +o[2]] : null; };
   // usi diversi nello stesso edificio: quello principale tiene i valori scritti, gli altri quelli di partenza
@@ -105,7 +108,7 @@
   const largo = (id, b) => { const v = num(id); return v !== null && v > 0 ? v : b; };
   function facciata(_c, azimut) {
     const s = SETT[Math.floor(((azimut + 22.5) % 360) / 45)], q = M.quote[s];
-    return { larghezza: largo("fin-larghezza", 1.2), altezza: largo("fin-altezza", 1.5), davanzale: val("fin-davanzale", 0.9), porte: Math.min(1, pct("fin-porte", 40)), passo: num("fin-passo"), quota: q ?? null };
+    return { larghezza: largo("fin-larghezza", 1.2), altezza: largo("fin-altezza", 1.5), davanzale: val("fin-davanzale", 0.9), porte: Math.min(1, pct("fin-porte", 40)), passo: num("fin-passo"), quota: q ?? null, ...gancio("misure", null, s) };
   }
   function superfici() {
     const corpi = st.corpi.map((c) => ({ ...c, quota: A.rel(c) })), vicini = st.vicini.map((c) => ({ ...c, quota: A.rel(c) })), parti = E.partiFacciate(corpi, vicini);
@@ -120,10 +123,12 @@
   function tabellaFinestre() {
     const box = $("tabella-finestre");
     if (!box || !st.corpi.length) return;
+    gancio("quote", null);                                                // i lati dell'elenco danno la loro quota di vetro
     const F = superfici(), tot = { lorda: 0, vetrata: 0, opaca: 0 }, fuoco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.settore : null;
     const righe = SETT.filter((s) => F.settori[s].lorda > 0.5).map((s) => {
       const x = F.settori[s], i = h("input"); for (const k of Object.keys(tot)) tot[k] += x[k];
       Object.assign(i, { type: "number", min: 0, max: 90, step: 1, value: x.scritta ? Math.round(100 * M.quote[s]) : "", placeholder: fmt(100 * x.vetrata / x.lorda, 0) }); i.dataset.settore = s; i.className = "campo-stretto";
+      if (M.daElenco && M.daElenco.has(s)) { i.disabled = true; i.title = "Dall'elenco delle finestre"; }
       i.setAttribute("aria-label", `Quota di vetro della facciata a ${NOMI_SETT[s]}, in percento`);
       i.addEventListener("change", () => { const v = E.numero(i.value); if (v === null) delete M.quote[s]; else M.quote[s] = Math.max(0, Math.min(90, v)) / 100; cambiaFacciate(); });
       return { celle: [NOMI_SETT[s], fmt(x.lorda), fmt(x.vetrata), fmt(x.opaca), i] };
@@ -132,7 +137,7 @@
     SP.tabella(box, [["Facciate a"], ["Lorda m²", 1], ["Vetrata m²", 1], ["Opaca m²", 1], ["Vetro %", 1]], righe, { titolo: "Superfici delle facciate" });
     if (fuoco) { const i = box.querySelector(`[data-settore="${fuoco}"]`); if (i) i.focus(); }
     $("nota-finestre").textContent = `${fmt(F.finestre)} finestre disegnate${F.finestre ? "" : ": scrivi le quote nella tabella"}. Le finestre sono ipotizzate, non rilevate: contale su una foto e correggi.` + (F.senza.length ? ` Senza finestre: ${F.senza.map((x) => `${A.nomeCorpo(x.corpo, true)} (${x.motivo})`).join(", ")}.` : "");
-    M.facciate = F;
+    M.facciate = F; gancio("aggiorna", null, F);
   }
   let tf = 0;
   function cambiaFacciate() { clearTimeout(tf); tf = setTimeout(() => { tabellaFinestre(); if (A.V3) A.V3.aggiorna(); vecchio(); if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna(); }, 80); }
@@ -153,10 +158,10 @@
     const media = (s) => { const p = F.parti.filter((x) => x.settore === s); let x = 0, y = 0; p.forEach((q) => { x += Math.sin(q.azimut * Math.PI / 180) * q.area; y += Math.cos(q.azimut * Math.PI / 180) * q.area; }); return (Math.atan2(x, y) * 180 / Math.PI + 360) % 360; };
     const piani = [...SETT.filter((s) => F.settori[s].lorda > 0.5).map((s) => ({ id: s, inclinazione: 90, azimut: media(s), orizzonti: di(s) })),
       ...tetti.map((t, k) => { const inc = t.piana ? 0 : t.inclinazione; return { id: `t${k}`, inclinazione: inc, azimut: t.piana ? 180 : t.orientamento, orizzonti: di(`t${k}`).map((x) => A.SOLE.liberaPiano(x, inc, t.orientamento)) }; })];
-    const sole = N.soleOrario(clima, lat, lon, piani), areaT = tetti.reduce((s, t) => s + t.area, 0), n = clima.t.length, tetto = new Float32Array(n);
+    const parti = {}, sole = N.soleOrario(clima, lat, lon, piani, { parti }), areaT = tetti.reduce((s, t) => s + t.area, 0), n = clima.t.length, tetto = new Float32Array(n);
     tetti.forEach((t, k) => { const v = sole[`t${k}`]; for (let i = 0; i < n; i++) tetto[i] += v[i] * t.area / areaT; });
     sole.tetto = tetto;
-    M.base = { sole, clima, tetti, areaT: areaT || (st.geometria || {}).superficie_tetti || 0, lat, lon, lontano: !!lont }; M.chiave = chiave;
+    M.base = { sole, parti, facciate: piani.filter((p) => p.inclinazione === 90 && SETT.includes(p.id)), clima, tetti, areaT: areaT || (st.geometria || {}).superficie_tetti || 0, lat, lon, lontano: !!lont }; M.chiave = chiave;
     return M.base;
   }
   // geometria della sola parte riscaldata: senza il sottotetto freddo e i piani bassi non riscaldati
@@ -258,7 +263,7 @@
       `Temperature: inverno ${f(x.us.inverno, 1)} °C, fuori orario ${f(x.us.attenuata, 1)} °C, estate ${f(x.us.estate, 1)} °C; orario ${x.us.orario.join("–")}, ${x.us.giorni} giorni alla settimana. Meteo: ${x.b.clima.nome}${x.b.clima.comune ? ` di ${x.b.clima.comune}` : ""}.`,
       "Bilancio termico orario di EuGEnio: è una stima e non sostituisce il calcolo con le norme UNI/TS 11300 e UNI EN ISO 52016, né una diagnosi o un attestato di prestazione energetica."]);
   }
-  function fine(x, box) { mostraAvvisi(x, box); ipotesi(x); msg(`${SP.testoMeteo(x.b.clima)}${M.proposta && !M.scritta ? " L'epoca è quella proposta dall'ISTAT: confermala o cambiala." : ""}`, !!x.b.clima.sintetico); $("risultati-energia").hidden = false; M.fresco = true; }
+  function fine(x, box) { const o = gancio("testi", [], x); if (o.length) testoSezione("Finestre, ombre e schermature usate nel calcolo", o); mostraAvvisi(x, box); ipotesi(x); msg(`${SP.testoMeteo(x.b.clima)}${M.proposta && !M.scritta ? " L'epoca è quella proposta dall'ISTAT: confermala o cambiala." : ""}`, !!x.b.clima.sintetico); $("risultati-energia").hidden = false; M.fresco = true; }
   function vecchio() { if (M.fresco) { M.fresco = false; msg("Hai cambiato i dati: premi di nuovo «Calcola»."); } }
 
   // ================================================================== avvio
@@ -290,12 +295,12 @@
       for (const id of ["uso", "epoca-tetto", "epoca-finestre", "sopra", "piani-freddi"]) if ($(id)) $(id).addEventListener("change", suggerimenti);
       document.querySelectorAll("[id^=fin-]").forEach((e) => e.addEventListener("input", cambiaFacciate));
       main.addEventListener("input", (e) => { if (e.target.closest("[data-energia]")) vecchio(); });
-      if ($("azzera-facciate")) $("azzera-facciate").addEventListener("click", () => { M.quote = {}; document.querySelectorAll("[id^=fin-]").forEach((e) => { e.value = e.defaultValue; }); cambiaFacciate(); });
+      if ($("azzera-facciate")) $("azzera-facciate").addEventListener("click", () => { M.quote = {}; gancio("lasciaElenco", null); document.querySelectorAll("[id^=fin-]").forEach((e) => { e.value = e.defaultValue; }); cambiaFacciate(); });
       $("calcola-energia").addEventListener("click", calcola);
       if ($("csv-energia")) $("csv-energia").addEventListener("click", () => { if (M.csv) SP.scaricaTesto([...M.csv.map((r) => r.join(";")), "", "Fonte: EuGEnio – eugenio.statocritico.it (CC BY 4.0). Stima, non un calcolo secondo norma."].join("\r\n"), `eugenio-${PAGINA}.csv`); });
       document.addEventListener("click", (e) => { if (e.target.closest("a[data-stesso-edificio]")) rimandi(); }, true);
       if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: ["vetro", "epoca", "schermi"], pronto: () => st.pronto,
-        leggi: () => ({ schermi: Object.entries(M.schermi).map(([k, v]) => `${k}${Math.round(100 * v)}`).join("_") || null, vetro: Object.entries(M.quote).map(([k, v]) => `${k}${Math.round(100 * v)}`).join("_") || null, epoca: M.scritta && $("epoca").value ? $("epoca").value : null }),
+        leggi: () => ({ schermi: Object.entries(M.schermi).map(([k, v]) => `${k}${Math.round(100 * v)}`).join("_") || null, vetro: Object.entries(M.quote).filter(([k]) => !(M.daElenco && M.daElenco.has(k))).map(([k, v]) => `${k}${Math.round(100 * v)}`).join("_") || null, epoca: M.scritta && $("epoca").value ? $("epoca").value : null }),
         applica: async (p) => { (p.get("schermi") || "").split("_").forEach((t) => { const m = t.match(/^([NSEO]{1,2})(\d{1,3})$/); if (m && SETT.includes(m[1])) M.schermi[m[1]] = Math.min(100, +m[2]) / 100; });
           (p.get("vetro") || "").split("_").forEach((t) => { const m = t.match(/^([NSEO]{1,2})(\d{1,2})$/); if (m && SETT.includes(m[1])) M.quote[m[1]] = +m[2] / 100; });
           if (N.epoca(p.get("epoca"))) { $("epoca").value = p.get("epoca"); M.scritta = true; $("nota-epoca").textContent = "Epoca scelta da te."; } suggerimenti(); if (st.corpi.length) cambiaFacciate(); } });

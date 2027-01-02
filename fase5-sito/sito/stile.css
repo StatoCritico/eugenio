@@ -2516,6 +2516,10 @@ table.obbligo-fer tr.riga-tema td { background: var(--rialzo); font-weight: 600;
 
 /* ------------------------------------------------------------------------------------------- pagine di Edifici (31/12/2026) */
 .campo-stretto { width: 4.5rem; padding: .2rem .4rem; text-align: right; }
+.campo-tabella { min-width: 9rem; max-width: 12rem; padding: .2rem .4rem; }
+details.con-dati > summary::after { content: " · in uso"; color: var(--primario); font-weight: 400; }
+#tabella-elenco .campo-stretto, #tabella-schermi .campo-stretto { width: 4rem; min-width: 4rem; }
+.testo-relazione { width: 100%; min-height: 14rem; }
 .riga-campi label small { color: var(--tenue); font-weight: 400; }
 .lavoro { border: 1px solid var(--linea); border-radius: var(--r); padding: var(--s3); margin: var(--s3) 0; }
 .lavoro > label.casella { margin: 0; }

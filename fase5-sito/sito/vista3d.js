@@ -300,7 +300,7 @@
   }
   // lati di un volume con i tratti esposti, i parametri della facciata e la campata
   function latiDi(x, vicini, scelto) {
-    const c = x.c, forzata = scelto && S.api && S.api.facciata && [0, 90, 180, 270].some((z) => finito(facciataDi(c, z, true).quota)), motivo = forzata ? null : senzaVetri(x);
+    const c = x.c, forzata = scelto && S.api && S.api.facciata && [0, 45, 90, 135, 180, 225, 270, 315].some((z) => finito(facciataDi(c, z, true).quota)), motivo = forzata ? null : senzaVetri(x);
     const lati = [];
     const ccw = areaSegno(x.ring) > 0;
     x.anelli.forEach((r, k) => {

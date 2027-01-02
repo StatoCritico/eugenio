@@ -383,6 +383,55 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div id="tabella-finestre"></div>
       <p class="aiuto" id="nota-finestre"></p>
       <button class="bottone secondario piccolo" id="azzera-facciate" type="button">Torna alla regola di partenza</button>
+
+      <details id="det-ombre"><summary>Sporti, balconi, logge e tende a sbalzo</summary>
+      <p class="aiuto">Fanno ombra solo sulle finestre. EuGEnio calcola ora per ora quanta parte del vetro resta al sole e quanto cielo vede. Scrivi le misure
+        per tutte le facciate; poi, se serve, scegli un lato e correggi solo quello.</p>
+      <div class="riga-campi">
+        <label>Vale per <select id="om-lato"><option value="tutte">tutte le facciate</option></select></label>
+        <label>Parti da <select id="om-modello"><option value="">scegli un esempio…</option><option value="gronda">gronda di 60 cm</option><option value="balcone">balcone sopra di 1,2 m</option><option value="loggia">loggia di 1,5 m</option><option value="spalle">spalle o alette di 50 cm</option><option value="tenda">tenda a bracci di 1,5 m</option><option value="nessuna">niente</option></select></label>
+        <label>Sporto o balcone sopra (m) <input id="om-sporto" type="number" min="0" max="20" step="any"></label>
+        <label>Distanza dal bordo alto della finestra (m) <input id="om-sopra" type="number" min="0" max="10" step="any"></label>
+        <label>Quanto continua oltre ogni fianco (m) <input id="om-oltre" type="number" min="0" max="50" step="any"></label>
+        <label>Spalle o alette ai lati (m) <input id="om-spalle" type="number" min="0" max="20" step="any"></label>
+        <label>Distanza delle spalle dal vetro (m) <input id="om-dist" type="number" min="0" max="20" step="any"></label>
+        <label>Vetro rientrato nel muro (m) <input id="om-rientro" type="number" min="0" max="3" step="any"></label>
+        <label>Tenda a sbalzo, sporgenza (m) <input id="om-tenda" type="number" min="0" max="10" step="any"></label>
+        <label>Inclinazione della tenda (°) <input id="om-incl" type="number" min="0" max="80" step="any"></label>
+        <label>Sole che attraversa il telo (%) <input id="om-passa" type="number" min="0" max="100" step="any"></label>
+        <label>La tenda è aperta <select id="om-quando"><option value="estate">da maggio a settembre</option><option value="sempre">tutto l'anno</option></select></label>
+        <label>Finestre che hanno queste ombre (%) <input id="om-quota" type="number" min="0" max="100" step="any"></label>
+      </div>
+      <p class="aiuto" id="om-riepilogo" aria-live="polite"></p>
+      <button class="bottone secondario piccolo" id="om-togli" type="button">Togli tutte le ombre</button>
+      </details>
+
+      <details id="det-schermi"><summary>Schermature lato per lato</summary>
+      <p class="aiuto">Tende, veneziane, persiane e tapparelle che si chiudono quando il sole è forte e il calore non serve. Ogni tipo parte da un valore scelto da
+        EuGEnio: se hai la scheda del prodotto, scrivi il suo gtot in «Vetro + schermo» (controlla che sia riferito al tuo vetro). «Valore unico» usa
+        la percentuale scritta nel passo «Com'è fatto l'edificio».</p>
+      <div id="tabella-schermi"></div>
+      <p class="aiuto">Il limite di 0,35 vale per vetro e schermatura insieme, da est a ovest passando per sud, quando si rifanno le finestre di un edificio esistente;
+        non vale per gli edifici industriali e artigianali (<a href="https://prod-energia.regione.fvg.it/export/sites/energia/documents/DM-28-ottobre-2025.pdf">DM 28/10/2025</a>, Allegato 1, 5.2, e Appendice B, tabella 8).
+        Qui è un confronto con una stima: per la verifica serve il gtot dichiarato dal produttore.</p>
+      </details>
+
+      <details id="det-elenco"><summary>Elenco delle finestre, una per una</summary>
+      <p class="aiuto">Facoltativo. Per i lati che compaiono nell'elenco la somma prende il posto della quota di vetro; gli altri lati restano come sono. U e g vuoti
+        usano quelli dell'edificio. Il piano serve solo a te: non cambia il calcolo.</p>
+      <div class="azioni">
+        <button class="bottone secondario piccolo" id="elenco-aggiungi" type="button">Aggiungi una riga</button>
+        <button class="bottone secondario piccolo" id="elenco-riempi" type="button">Riempi dalle finestre del 3D</button>
+        <button class="bottone secondario piccolo" id="elenco-csv" type="button" disabled>Scarica l'elenco (CSV)</button>
+        <button class="bottone secondario piccolo" id="elenco-svuota" type="button" disabled>Svuota</button>
+      </div>
+      <div id="tabella-elenco"></div>
+      <p class="aiuto" id="nota-elenco" aria-live="polite"></p>
+      <label class="casella"><input id="elenco-usa" type="checkbox" checked> usa l'elenco nei calcoli</label>
+      <label>Carica un elenco (CSV) <small>colonne: piano; lato; larghezza_m; altezza_m; numero; U_W_m2K; g; schermo</small> <input id="elenco-file" type="file" accept=".csv,text/csv,text/plain"></label>
+      <div class="messaggio" id="messaggio-elenco" role="status" aria-live="polite"></div>
+      <p class="aiuto">Un elenco lungo non sta tutto nell'indirizzo della pagina: conservalo anche con il CSV. Il file resta nel tuo browser.</p>
+      </details>
     </div>
 
     <div class="passo" id="passo-dati" data-energia hidden>
@@ -473,10 +522,31 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 
     <div class="passo" id="passo-energia" data-energia hidden>
       <h2><span class="n">5</span>Sole, caldo e coperture</h2>
-      <p class="aiuto">Le prove confrontano lo stesso edificio cambiando una cosa sola. «Ore troppo calde» sono quelle senza condizionatore, con le finestre aperte quando fuori è più fresco.</p>
+      <p class="aiuto">Le prove confrontano lo stesso edificio cambiando una cosa sola. «Ore troppo calde» sono quelle che ci sarebbero senza condizionatore. I risultati cambiano se dici che il condizionatore non c'è: si sceglie in «Temperature, orari e aria».</p>
       <div class="riga-campi">
         <label>Meteo <select id="meteo" data-collegamento><option value="tipo">Anno tipo, ultimi 10 anni</option></select></label>
+        <label>Condizionatore, resa media (EER) <small>kWh di freddo per kWh elettrico</small> <input id="eer-freddo" data-collegamento="eer" type="number" min="1" max="10" step="any" value="3"></label>
       </div>
+      <details id="dati-tetto"><summary>Tetto freddo o verde per la relazione tecnica</summary>
+      <p class="aiuto">Quando si rifà il tetto, la relazione tecnica deve confrontare costi e benefici di una copertura riflettente o di una soluzione passiva, come il tetto verde.
+        Scrivi i dati del prodotto: EuGEnio prepara i numeri e un testo da correggere.</p>
+      <div class="riga-campi">
+        <label>Riflettanza solare del prodotto <small>da 0 a 1; meglio quella dopo qualche anno, se la scheda la riporta</small> <input id="tetto-riflettanza" data-collegamento="tetto_riflettanza" type="number" min="0.05" max="0.95" step="any" value="0.65"></label>
+        <label>Tetto riflettente, costo in più (€/m²) <input id="tetto-costo" data-collegamento="tetto_costo" type="number" min="0" step="any"></label>
+        <label>Tetto verde, costo in più (€/m²) <input id="tetto-costo-verde" data-collegamento="tetto_costo_verde" type="number" min="0" step="any"></label>
+        <label>Durata (anni) <input id="tetto-anni" data-collegamento="tetto_anni" type="number" min="1" max="60" step="1" value="20"></label>
+        <label>Tasso reale (%) <input id="tetto-tasso" data-collegamento="tetto_tasso" type="number" min="0" max="15" step="any" value="3"></label>
+      </div>
+      <label>Vincoli o motivi tecnici <small>facoltativo, per esempio il parere della Soprintendenza</small> <textarea id="tetto-vincolo" rows="2" maxlength="400"></textarea></label>
+      <p class="aiuto">I prezzi di gas ed elettricità si scrivono in «Impianto, acqua calda e consumo vero». Senza prezzi e costi il confronto resta in kWh e ore.</p>
+      </details>
+      <details id="dati-sottotetto"><summary>Sottotetto: ventilatore e isolante</summary>
+      <p class="aiuto">Serve solo se in «Parti non riscaldate» hai scelto un sottotetto freddo.</p>
+      <div class="riga-campi">
+        <label>Ventilatore nel sottotetto (m³/h) <input id="sottotetto-portata" data-collegamento="sottotetto_portata" type="number" min="0" step="any" value="500"></label>
+        <label>Isolante sul solaio, per la prova (cm) <input id="sottotetto-cm" data-collegamento="sottotetto_cm" type="number" min="0" max="60" step="any" value="16"></label>
+      </div>
+      </details>
       <button class="bottone" id="calcola-energia" type="button">Calcola</button>
       <div class="messaggio" id="messaggio-energia" role="status" aria-live="polite"></div>
       <div id="risultati-energia" hidden></div>
@@ -485,7 +555,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 
     <div class="passo" id="passo-report" hidden>
       <h2><span class="n">8</span>Report</h2>
-      <p class="aiuto">Superfici delle facciate, sole per orientamento, confronto fra schermature e vetri e fra coperture. Con le fonti di ogni dato: prima premi «Calcola». Se l'ortofoto è accesa, la vista entra nel PDF con la licenza e la citazione.</p>
+      <p class="aiuto">Superfici delle facciate, sole per orientamento, ombre vicine, confronto fra schermature e vetri, settimana più calda, coperture con il testo per la relazione tecnica. Con le fonti di ogni dato: prima premi «Calcola». Se l'ortofoto è accesa, la vista entra nel PDF con la licenza e la citazione.</p>
       <div id="report"></div>
       <p class="aiuto">Con lo stesso edificio e gli stessi dati: <a data-stesso-edificio href="edificio-fabbisogno.html">Fabbisogno</a> · <a data-stesso-edificio href="edificio-impianti.html">Pompe di calore e solare termico</a> · <a data-stesso-edificio href="edificio-ecobonus.html">Ecobonus</a>.</p>
     </div>
