@@ -113,8 +113,8 @@
     const t = `Pompa di calore: ${fmt(p.kw, 1)} kW nominali (aria 7 °C, acqua 35 °C)${p.proposta ? ", proposti da EuGEnio" : ""}. Con ${fmt(x.r.tProgetto, 1)} °C fuori e acqua a ${fmt(val("pdc-mandata", 55))} °C ne dà circa ${fmt(p.alFreddo, 1)}; dopo i lavori l'edificio ne chiede ${fmt(p.regime, 1)}. È una stima: non sostituisce il calcolo dei carichi.`;
     box.appendChild(h("p", "aiuto", t)); testoSezione("Potenza della pompa di calore", [t]);
     if (!acceso("pdc-tutto")) return;
-    const m = h("p", "messaggio attenzione", "Rifai anche tubi e terminali: è una ristrutturazione dell'impianto termico e può scattare l'obbligo di fonti rinnovabili. "), a = h("a", null, "Controlla in Obblighi di legge"); a.href = "edificio-obblighi.html?intervento=impianto";
-    a.addEventListener("click", () => { const q = new URLSearchParams(location.search); q.set("intervento", "impianto"); a.href = `edificio-obblighi.html?${q}`; }); m.appendChild(a); box.appendChild(m); testoSezione("Obblighi", [m.textContent]);
+    const m = h("div", "messaggio attenzione"), y = h("p", null, "Rifai anche tubi e terminali: è una ristrutturazione dell'impianto termico e può scattare l'obbligo di fonti rinnovabili. "), a = h("a", null, "Controlla in Obblighi di legge"); a.href = "edificio-obblighi.html?intervento=impianto";
+    a.addEventListener("click", () => { const q = new URLSearchParams(location.search); q.set("intervento", "impianto"); a.href = `edificio-obblighi.html?${q}`; }); y.appendChild(a); m.appendChild(y); box.appendChild(m); testoSezione("Obblighi", [m.textContent]);
   }
   const fonti = (l) => l.map(([t, u]) => `${t}: ${u}`);
   const attuale = (flussi) => flussi.reduce((s, v, i) => s + v / (1 + pct("tasso", 6)) ** (i + 1), 0);
@@ -141,9 +141,9 @@
   function confrontoDueVie(box, e, c, v) {
     const no = (r) => r.righe.flatMap((y) => y.controlli).filter((y) => y.esito === "non rispettato").length, dv = (r) => r.righe.flatMap((y) => y.controlli).filter((y) => y.esito === "da verificare").length, anni = c.flussi.filter((y) => y > 0).length, pa = v.soggetto === "pa";
     gruppo(box, "Ecobonus e Conto Termico a confronto", false, (d) => {
-      sezione(d, "Ecobonus e Conto Termico a confronto", [["Voce"], ["Ecobonus", 1], ["Conto Termico", 1]], [["In tutto, €", pa ? "—" : fmt(e.utile * 10), fmt(c.totale)], ["Arriva in", pa ? "—" : "10 anni, come minore imposta", anni ? `${anni} ${anni === 1 ? "rata" : "rate annuali"}, in denaro` : "—"],
+      sezione(d, "Ecobonus e Conto Termico a confronto", [["Voce"], ["Ecobonus", 1], ["Conto Termico", 1]], [["In tutto, €", pa ? "—" : fmt(e.utile * 10), fmt(c.totale)], ["Arriva in", pa ? "—" : "10 anni", anni ? `${anni} ${anni === 1 ? "rata" : "rate annuali"}` : "—"],
         [`Valore di oggi, €, tasso ${perc(pct("tasso", 6), 1)}`, pa ? "—" : fmt(attuale(e.flussi)), fmt(attuale(c.flussi))], ["Perso per imposta bassa, €", pa ? "—" : fmt(e.persa), "0"], ["Requisiti non rispettati", fmt(no(e)), fmt(no(c))], ["Requisiti da verificare", fmt(dv(e)), fmt(dv(c))]].map((r) => ({ celle: r })),
-      `La stessa spesa non può avere i due aiuti. Il Conto Termico è in revisione: la stima usa il DM 7/8/2025 e va rifatta con il decreto correttivo.${ECO ? " Considera un edificio privato; controllo da remoto e altre spese non entrano nella sua stima." : " L'Ecobonus è per chi paga le imposte: qui conta una sola unità e tutta la spesa, senza i costi massimi dei beni."} EuGEnio mostra i numeri e non consiglia una delle due strade.`);
+      `L'Ecobonus arriva come minore imposta, il Conto Termico in denaro. La stessa spesa non può avere i due aiuti. Il Conto Termico è in revisione: la stima usa il DM 7/8/2025 e va rifatta con il decreto correttivo.${ECO ? " Considera un edificio privato; controllo da remoto e altre spese non entrano nella sua stima." : " L'Ecobonus è per chi paga le imposte: qui conta una sola unità e tutta la spesa, senza i costi massimi dei beni."} EuGEnio mostra i numeri e non consiglia una delle due strade.`);
     });
   }
 
@@ -159,7 +159,7 @@
       ["Chi può usarlo", "abitazioni e altri edifici esistenti con riscaldamento", casa ? "solo abitazioni" : "solo abitazioni: questo edificio non lo è"],
       ["U da rispettare", lim ? `${lim} W/m²K` : "limiti del DM 6/8/2020", "nessun limite proprio; restano quelli di legge sui lavori"],
       ["COP e SCOP", "minimi da rispettare", "da verificare per i lavori iniziati dal 4/2/2026"], ["Costo massimo dei beni", "sì, DM 14/2/2022", "da verificare"], ["Più del 25 % dell'involucro", "sì, per pareti, tetto e pavimento", "no"],
-      ["Comunicazione a ENEA", "sì, entro 90 giorni", "sì, se il lavoro fa risparmiare energia"], ["Spesa massima", `${fmt(r.pieno)} €`, `${fmt(b.tetto)} €`], ["Detrazione", perc(r.aliquota, r.aliquota * 100 % 1 ? 1 : 0), "la stessa"], ["Euro in dieci anni", fmt(r.detrazione), fmt(b.detrazione)]].map((c) => ({ celle: c })),
+      ["Comunicazione a ENEA", "sì, entro 90 giorni", "sì, se il lavoro fa risparmiare energia"], ["Spesa massima", `${fmt(r.pieno)} €`, `${fmt(b.tetto)} €`], ["Detrazione", perc(r.aliquota, r.aliquota * 100 % 1 ? 1 : 0), "la stessa"], ["Euro in dieci anni", fmt(r.detrazione), casa ? fmt(b.detrazione) : "—"]].map((c) => ({ celle: c })),
     "Il Bonus casa conta la spesa intera dei lavori accesi, se sono opere ammesse e se non hai già usato il suo tetto. Secondo la relazione al disegno di legge i due tetti sono separati: da verificare sul testo finale (art. 360-quater). La stessa spesa va in una sola delle due. EuGEnio non consiglia quale scegliere."));
   }
   function tabellaRiparto(box, v, r) {

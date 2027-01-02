@@ -40,7 +40,8 @@ def test_scop_ed_efficienza_stagionale():
 
 def test_quarto_dell_involucro_e_u_di_partenza():
     r = node("""const f = (d, x, v = {}) => I.ecobonus({ chi: "unita", abitazione: true, zona: "B", disperdente: d, ...v, lavori: { parete: { spesa: 9000, m2: 80, U: 0.3, U0: 1.2, ...x } } });
-      return [f(2000, {}), f(null, {}, { suUnita: true }), f(200, {}, { suUnita: true }), f(400, { U0: 0.35, daEpoca: true }), f(400, { U0: 0.38 }), f(300, { U0: undefined })];""")
+      return [f(2000, {}), f(null, {}, { suUnita: true }), f(200, {}, { suUnita: true }), f(400, { U0: 0.35, daEpoca: true }), f(400, { U0: 0.38 }), f(300, { U0: undefined }), f(50, {}, { suUnita: true })];""")
+    assert esiti(r[6]["righe"][0], "più grandi") == ["da verificare"]
     assert esiti(r[0]["righe"][0], "25 %") == ["non rispettato"] and r[0]["mancano"] == 420 and "mancano 420 m²" in json.dumps(r[0], ensure_ascii=False)
     assert esiti(r[1]["righe"][0], "dell'unità") == ["da verificare"] and r[1]["detrazione"] == 4500
     assert esiti(r[2]["righe"][0], "25 %") == ["rispettato"] and r[2]["mancano"] == 0

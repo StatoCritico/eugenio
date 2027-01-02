@@ -118,7 +118,7 @@
         else c.push(esito(null, "serve la U prima dei lavori: deve superare il limite"));
         c.push(lim && fin(x.U) ? esito(x.U <= lim + 1e-9, `U dopo i lavori ${it(x.U, 3)} contro ${it(lim)} W/m²K (zona ${v.zona})`) : esito(null, "servono la zona climatica e la U dopo i lavori"));
       }
-      if (opache.includes(k)) c.push(quota === null ? esito(null, `serve la superficie disperdente ${dove}`) : esito(quota > R.quotaInvolucro, `superfici opache isolate: ${it(100 * quota, 1)} % dell'involucro disperdente ${dove}, serve più del 25 %${mancano > 0 ? `: mancano ${migliaia(Math.ceil(mancano))} m²` : ""}`));
+      if (opache.includes(k)) c.push(quota > 1.0001 ? esito(null, `le superfici isolate sono più grandi dell'involucro ${dove}: scrivi i metri quadri giusti`) : quota === null ? esito(null, `serve la superficie disperdente ${dove}`) : esito(quota > R.quotaInvolucro, `superfici opache isolate: ${it(100 * quota, 1)} % dell'involucro disperdente ${dove}, serve più del 25 %${mancano > 0 ? `: mancano ${migliaia(Math.ceil(mancano))} m²` : ""}`));
       if (k === "pdc") {
         const m = copMinimo(x.tipo, x.kw, x.inverter), t = tipoPdc(x.tipo);
         c.push(m && fin(x.cop) ? esito(x.cop >= m - 1e-9, `COP ${it(x.cop)} contro ${it(m)} (${x.tipo}${x.inverter ? ", con inverter" : ""})`) : esito(null, "servono tipo e COP dal catalogo"));
