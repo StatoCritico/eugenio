@@ -10,9 +10,10 @@ sito **`?v=20270102a`**. Nessuna libreria nuova. Una tabella facoltativa sul ser
 
 ## Passi
 1. **[Browser]** Apri https://github.com/StatoCritico/eugenio/pull/90 e premi **Squash and merge**, poi **Confirm**. Deve comparire «Merged».
-2. **[Browser]** Apri il collegamento già compilato e premi **Publish release**:
+2. **[Browser]** Se sul server sta ancora lavorando `passi_server_2026-12-31c.sh` (altezze e tetti), aspetta che finisca: dopo la pubblicazione l'installazione
+   parte da sola alle 4:40. Poi apri il collegamento già compilato e premi **Publish release**:
    https://github.com/StatoCritico/eugenio/releases/new?tag=v2027.01.02&target=main&title=v2027.01.02+%E2%80%93+Edifici%3A+fabbisogno+di+energia%2C+facciate+e+tetti%2C+pompe+di+calore%2C+Ecobonus&body=Edifici%3A+fabbisogno+di+energia%2C+facciate+e+tetti%2C+pompe+di+calore%2C+Ecobonus%0A%0ANuovo%0A-+Edifici+%E2%80%BA+Fabbisogno+di+energia+%28sperimentale%29%3A+quanto+calore+e+quanto+freddo+serve+all%27edificio%2C+ora+per+ora%2C+con+il+clima+del+comune.+Mostra+da+dove+esce+il+calore%2C+che+cosa+cambia+con+gli+interventi+e+il+confronto+con+il+consumo+vero.+%C3%88+una+stima+con+il+metodo+di+EuGEnio%2C+non+un+calcolo+UNI+n%C3%A9+un+attestato+energetico.%0A-+Edifici+%E2%80%BA+Facciate+e+tetti+%28sperimentale%29%3A+le+finestre+disegnate+sul+3D+sono+quelle+usate+nei+calcoli+e+si+possono+correggere+facciata+per+facciata.+Mostra+il+sole+che+entra+d%27inverno+e+d%27estate%2C+le+ore+troppo+calde+e+l%27effetto+di+schermature%2C+vetri+selettivi%2C+tetti+chiari+e+tetti+verdi.%0A-+Edifici+%E2%80%BA+Pompe+di+calore+e+solare+termico+%28sperimentale%29%3A+potenza+necessaria%2C+resa+nella+stagione+con+le+temperature+del+comune%2C+confronto+di+spesa+con+la+caldaia%2C+collettori+per+l%27acqua+calda+con+le+ombre+degli+edifici+vicini.%0A-+Edifici+%E2%80%BA+Ecobonus+%28sperimentale%29%3A+requisiti+principali%2C+detrazione+per+le+spese+del+2027%2C+risparmio+e+tempo+di+ritorno.+Non+%C3%A8+una+consulenza+fiscale.%0A%0ADopo+l%27installazione%3A+passi+4+e+5+di+AGGIORNAMENTO_2027-01-02.md.%0A%0ASito+%3Fv%3D20270102a%0A
-3. **[Server]** Se sul server sta ancora lavorando un comando della procedura precedente (le altezze dentro `tmux`), aspetta che finisca. Poi:
+3. **[Server]** Installazione:
    ```bash
    ~/energia/fase4-server/aggiorna_da_github.sh
    ```
