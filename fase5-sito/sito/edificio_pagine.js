@@ -11,7 +11,7 @@
   const NOMI_SETT = { N: "nord", NE: "nord-est", E: "est", SE: "sud-est", S: "sud", SO: "sud-ovest", O: "ovest", NO: "nord-ovest" };
   const CO2_GAS = 2.026, CO2_EL = 0.1926;                // kg/Smc e kg/kWh consumato: ISPRA, Rapporto 430/2026, anno 2024
   let A, E, $, h, fmt, st, SP;                            // api di edificio3d.js e di sole_grafici.js
-  const M = { base: null, chiave: "", ris: null, epoca: null, proposta: null, dpr: null, giro: 0, quote: {}, schermi: {}, sezioni: [] };
+  const M = { base: null, chiave: "", ris: null, epoca: null, proposta: null, dpr: null, giro: 0, quote: {}, schermi: {}, sezioni: [], taratura: {} };
   const num = (id) => { const e = $(id); return e ? E.numero(e.value) : null; };
   const val = (id, base) => { const v = num(id); return v === null ? base : v; };
   const pct = (id, base) => val(id, base) / 100;
@@ -20,6 +20,8 @@
   const kwh = (v) => `${fmt(v)} kWh`;
   const msg = (t, errore = false) => A.messaggio("messaggio-energia", t, errore);
 
+  // scrive in un campo come farebbe l'utente (indirizzo, avvisi e risultati vecchi si aggiornano da soli)
+  function scrivi(id, v) { const e = $(id); if (!e) return; e.value = v === null || v === undefined ? "" : String(v); for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); }
   const scritto = (id) => num(id) !== null;
   const sceltoIn = (id) => ($(id) ? $(id).value : "");
   // ogni pagina registra qui il suo calcolo (edificio_fabbisogno.js, edificio_involucro.js, edificio_impianti.js, edificio_incentivi.js)
@@ -27,6 +29,7 @@
   const registra = (nome, modulo) => { PAGINE_ENERGIA[nome] = modulo; };
 
   // ================================================================== dati dell'edificio
+  const zonaClimatica = () => sceltoIn("zona-climatica") || (M.dpr && M.dpr.zona) || "E";
   function usoScelto() { const u = $("uso").value || (st.visura || {}).uso || (st.corpi[0] || {}).uso || "altro"; return N.USI[u] ? u : "altro"; }
   const epocaScelta = () => N.epoca($("epoca").value);
   // muri, tetto e finestre possono avere epoche diverse: l'epoca dell'edificio vale per tutto ciò che non ha la sua
@@ -51,7 +54,7 @@
     return { lista: tot < 1 ? l : [], troppi: tot >= 1 };
   }
   function uso() {
-    const u = usoScelto(), b = N.USI[u], z = $("zona-climatica").value || (M.dpr && M.dpr.zona) || "E", altri = altriUsi().lista, portata = val("processo-portata", 0);
+    const u = usoScelto(), b = N.USI[u], z = zonaClimatica(), altri = altriUsi().lista, portata = val("processo-portata", 0);
     const mio = { ...b, inverno: val("t-inverno", b.inverno), attenuata: val("t-attenuata", b.attenuata), estate: val("t-estate", b.estate), rinnovo: val("rinnovo", b.rinnovo), apporti: val("apporti", b.apporti), orario: orarioDa($("orario").value) || b.orario, giorni: val("giorni-uso", b.giorni) };
     const comuni = { recupero: pct("recupero", 0), periodo: N.PERIODI[z], raffresca: sceltoIn("condizionatore") !== "no", aperture: sceltoIn("aperture") || "si",
       processo: portata > 0 ? { portata, orario: orarioDa(sceltoIn("processo-ore")) || mio.orario, giorni: mio.giorni } : null };
@@ -141,7 +144,7 @@
   // profili d'orizzonte: al più 6 punti per orientamento e 12 per i tetti (i più grandi e distribuiti)
   const scelta = (l, n) => (l.length <= n ? l : Array.from({ length: n }, (_, k) => l[Math.floor((k + 0.5) * l.length / n)]));
   async function soleBase() {
-    const chiave = JSON.stringify([st.corpi.map((c) => [c.id, c.gronda, c.colmo, c.tetto, (c.falde || []).map((f) => [f.pendenza, f.orientamento])]), st.vicini.length, $("meteo").value, st.comune && st.comune.istat, st.alberiVisibili]);
+    const chiave = JSON.stringify([st.corpi.map((c) => [c.id, c.gronda, c.colmo, c.tetto, (c.falde || []).map((f) => [f.pendenza, f.orientamento]), c.ring.length, Math.round(10 * E.area(c.ring)), A.rel(c)]), st.vicini.map((c) => [c.gronda, A.rel(c)]), $("meteo").value, st.comune && st.comune.istat, st.alberiVisibili]);
     if (M.base && M.chiave === chiave) return M.base;
     msg("Calcolo le ombre su facciate e tetti…");
     const F = superfici(), tetti = SP.tetti(3), ost = A.ostacoliRelativi(), lont = await A.orizzonteLontano(), punti = [], chi = [];
@@ -189,6 +192,7 @@
     if (!epocaScelta()) { $("epoca").focus(); throw new Error("scegli l'epoca di costruzione: serve per le dispersioni di partenza"); }
     await zona();
     const b0 = await soleBase(), b = { ...b0, sole: conOmbre(b0) }, ed = edificio(b), inv = involucro(), us = uso();
+    if (ed.quota < 1) { if (inv.pontiWK) inv.pontiWK *= ed.quota; inv.cassonettiWK *= ed.quota; }        // W/K scritti per tutto l'edificio
     if (!(ed.netta > 0)) throw new Error("manca la superficie netta");
     return { b, ed, inv, us, r: N.bilancio(ed, inv, us, b.clima, b.sole) };
   }
@@ -208,6 +212,34 @@
     : `Il consumo vero è ${perc(x.rapporto)} di quello stimato: la differenza è sotto il 30 %. Non vuol dire che ogni dato è giusto: due errori possono compensarsi.`)
     + (sceltoIn("meteo") === "tipo" ? " Il consumo è di un anno vero, la stima è sull'anno tipo: un inverno freddo o mite sposta il confronto anche del 10–20 %; se sai l'anno, sceglilo in «Meteo»." : ""));
 
+  // ------------------------------------------------------------------ taratura: dati cambiati per avvicinarsi al consumo vero
+  // M.taratura = { id del campo: { prima, dopo } } (testi dei campi). La correzione resta scritta in tutte le pagine, nell'indirizzo e nel report.
+  const TARABILI = { "t-inverno": "temperatura d'inverno", "t-attenuata": "temperatura fuori orario", orario: "ore d'uso", infiltrazione: "spifferi", rinnovo: "aria di rinnovo", "u-parete": "U pareti", "u-tetto": "U tetto", "u-pavimento": "U pavimento", "u-finestra": "U finestre", ponti: "ponti termici (%)", "ponti-wk": "ponti termici (W/K)", rendimento: "rendimento" };
+  function pulisciTaratura() { for (const [id, t] of Object.entries(M.taratura)) if (!$(id) || $(id).value !== t.dopo) delete M.taratura[id]; return Object.entries(M.taratura); }   // campo ritoccato a mano: non è più taratura
+  function tara(valori) {                                                 // { id: testo }
+    for (const [id, v] of Object.entries(valori)) { const e = $(id); if (!e || !TARABILI[id]) continue; const gia = M.taratura[id], prima = gia && e.value === gia.dopo ? gia.prima : e.value; scrivi(id, v); M.taratura[id] = { prima, dopo: e.value }; }
+    if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna();
+  }
+  function annullaTaratura() { const l = pulisciTaratura(); M.taratura = {}; l.forEach(([id, t]) => scrivi(id, t.prima)); if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.aggiorna(); }
+  function testoTaratura() {
+    const l = pulisciTaratura(), n = (v) => (/^[\d.]+$/.test(v) ? v.replace(".", ",") : v);
+    return l.length ? `Dati corretti con la taratura sul consumo vero, non misurati: ${l.map(([id, t]) => `${TARABILI[id]} ${n(t.dopo)} (prima ${t.prima ? n(t.prima) : "il valore di partenza"})`).join("; ")}.` : null;
+  }
+
+  // ------------------------------------------------------------------ U dagli strati: la parete salvata da Trattamento aria › Verifica di Glaser
+  const DOVE_U = { parete: "pareti", tetto: "tetto", pavimento: "pavimento" };
+  function pareteGlaser() {
+    try { const d = JSON.parse(localStorage.getItem("eugenio-glaser-parete") || "null"), U = d && Number(d.U); return U > 0.02 && U < 8 ? { nome: String(d.nome || "parete senza nome").slice(0, 80), U, tipo: DOVE_U[d.tipo] ? d.tipo : "parete", strati: (Array.isArray(d.strati) ? d.strati : []).slice(0, 20), quando: d.quando } : null; } catch { return null; }
+  }
+  const stratiTesto = (p) => p.strati.map((q) => { const cm = Number(q.cm) || 100 * Number(q.d); return q && q.nome ? `${String(q.nome).slice(0, 60)}${cm > 0 ? ` ${fmt(cm, cm < 1 ? 2 : 1)} cm` : ""}` : null; }).filter(Boolean).join(", ");
+  function riquadroGlaser() {
+    const box = $("riga-glaser"); if (!box) return;
+    const p = pareteGlaser(); box.hidden = !p; if (!p) { $("nota-glaser").textContent = ""; return; }
+    $("nota-glaser").textContent = `Salvata: ${p.nome}, U ${fmt(p.U, 2)} W/m²K${stratiTesto(p) ? ` (${stratiTesto(p)})` : ""}.`;
+  }
+  // la parete è in uso se il campo U contiene ancora il suo numero
+  function pareteInUso() { const p = pareteGlaser(); return p ? Object.keys(DOVE_U).filter((k) => num(`u-${k}`) !== null && Math.abs(num(`u-${k}`) - p.U) < 0.0051 && (M.glaser === k || p.tipo === k)).map((k) => `${DOVE_U[k][0].toUpperCase()}${DOVE_U[k].slice(1)}: U dagli strati della verifica di Glaser, ${p.nome}${stratiTesto(p) ? ` (${stratiTesto(p)})` : ""}.`) : []; }
+
   // ------------------------------------------------------------------ avvisi: valori insoliti e dati stimati
   const LIMITI = [["u-parete", 0.1, 2.5, "trasmittanza delle pareti"], ["u-tetto", 0.1, 2.8, "trasmittanza del tetto"], ["u-pavimento", 0.1, 2.5, "trasmittanza del pavimento"], ["u-finestra", 0.7, 6, "trasmittanza delle finestre"], ["g-vetro", 0.2, 0.9, "fattore solare del vetro"],
     ["infiltrazione", 0.02, 1, "spifferi"], ["ponti", 0, 40, "ponti termici"], ["t-inverno", 16, 24, "temperatura d'inverno"], ["t-estate", 22, 29, "temperatura d'estate"], ["apporti", 1, 40, "apporti di persone, luci e apparecchi"], ["rinnovo", 0.1, 8, "aria di rinnovo"], ["rendimento", 45, 100, "rendimento dell'impianto"]];
@@ -225,8 +257,9 @@
     const stimati = [];
     if (M.proposta && !M.scritta) stimati.push("epoca (proposta ISTAT)"); if (sup.superficie_netta && sup.superficie_netta.fonte === "stima") stimati.push("superficie netta"); if (sup.piani_fuori_terra && sup.piani_fuori_terra.fonte === "stima") stimati.push("piani");
     const u = [["u-parete", "pareti"], ["u-tetto", "tetto"], ["u-pavimento", "pavimento"], ["u-finestra", "finestre"]].filter(([id]) => !scritto(id)).map((y) => y[1]); if (u.length) stimati.push(`trasmittanze di ${u.join(", ")}`);
-    if (!SETT.some((s) => x.ed.superfici[s].scritta)) stimati.push("finestre"); if (!scritto("volume-aria")) stimati.push("volume d'aria");
+    if (!SETT.some((s) => x.ed.superfici[s].scritta)) stimati.push("superficie delle finestre"); if (!scritto("volume-aria")) stimati.push("volume d'aria");
     if (stimati.length) l.push({ tipo: "stimato", testo: `Dati stimati da EuGEnio: ${stimati.join("; ")}. Quelli veri rendono il risultato più affidabile.` });
+    const tar = testoTaratura(); if (tar) l.push({ tipo: "taratura", testo: tar });
     AVVISI.forEach((fn) => l.push(...(fn(x) || [])));
     return l;
   }
@@ -253,7 +286,8 @@
     const e = epocaScelta(), v = (id) => (num(id) === null ? "di partenza" : "scritto da te"), f = (y, d = 2) => fmt(y, d);
     testoSezione("Dati dell'edificio usati nel calcolo", [
       `Uso ${x.us.parti ? x.us.parti.map((p) => `${p.nome} ${perc(p.quota)}`).join(", ") : usoScelto()}; superficie netta ${fmt(x.ed.netta)} m²; volume d'aria ${fmt(x.ed.volume)} m³; epoca ${e.nome}${M.proposta && !M.scritta ? " (proposta dal Censimento ISTAT 2011 della sezione, non confermata)" : ""}.`,
-      `Trasmittanze (W/m²K): pareti ${f(x.inv.U.parete)} (${v("u-parete")}), tetto ${f(x.inv.U.tetto)} (${v("u-tetto")}), pavimento ${f(x.inv.U.pavimento)} (${v("u-pavimento")}), finestre ${f(x.inv.U.finestra)} (${v("u-finestra")}).${epoche().tetto !== e || epoche().finestre !== e ? ` Tetto di epoca ${epoche().tetto.nome}, finestre di epoca ${epoche().finestre.nome}.` : ""} Ponti termici ${f(x.r.H.ponti, 0)} W/K (${scritto("ponti-wk") ? "da lunghezze" : `${f(num("ponti") ?? 10, 0)} % di pareti e tetto`}).`,
+      `Trasmittanze (W/m²K): pareti ${f(x.inv.U.parete)} (${v("u-parete")}), tetto ${f(x.inv.U.tetto)} (${v("u-tetto")}), pavimento ${f(x.inv.U.pavimento)} (${v("u-pavimento")}), finestre ${f(x.inv.U.finestra)} (${v("u-finestra")}).${epoche().tetto !== e || epoche().finestre !== e ? ` Tetto di epoca ${epoche().tetto.nome}, finestre di epoca ${epoche().finestre.nome}.` : ""} Ponti termici ${f(x.r.H.ponti, 0)} W/K (${scritto("ponti-wk") ? "scritti in W/K" : `${f(num("ponti") ?? 10, 0)} % di pareti e tetto`}).`,
+      ...pareteInUso(), window.EUGENIO_PONTI && window.EUGENIO_PONTI.testo ? window.EUGENIO_PONTI.testo() : null, testoTaratura(),
       `Sopra: ${(N.SOPRA[x.ed.sopra] || N.SOPRA.riscaldato).nome}. Sotto: ${x.ed.pianiFreddi > 0 ? `${f(x.ed.pianiFreddi, 0)} piani bassi non riscaldati` : N.SOTTO[x.ed.sotto].nome}.${x.ed.interne > 0 ? ` Pareti verso vani scala e locali freddi: ${f(x.ed.interne, 0)} m².` : ""}${x.ed.quota < 1 ? ` Parte riscaldata: ${perc(x.ed.quota)}.` : ""}`,
       `Temperature: inverno ${f(x.us.inverno, 1)} °C, fuori orario ${f(x.us.attenuata, 1)} °C, estate ${f(x.us.estate, 1)} °C; orario ${x.us.orario.join("–")}, ${x.us.giorni} giorni alla settimana. Meteo: ${x.b.clima.nome}${x.b.clima.comune ? ` di ${x.b.clima.comune}` : ""}.`,
       "Bilancio termico orario di EuGEnio: è una stima e non sostituisce il calcolo con le norme UNI/TS 11300 e UNI EN ISO 52016, né una diagnosi o un attestato di prestazione energetica."]);
@@ -273,7 +307,7 @@
   }
   // collegamenti alle altre pagine di Edifici con lo stesso edificio e gli stessi dati
   function rimandi() { document.querySelectorAll("a[data-stesso-edificio]").forEach((a) => { a.href = a.getAttribute("href").split("?")[0] + location.search; }); }
-  const C = window.EUGENIO_EDIFICI_COMUNE = { PAGINA, N, I, M, SETT, NOMI_SETT, CO2_GAS, CO2_EL, num, val, pct, acceso, scritto, sceltoIn, perc, kwh, msg, usoScelto, epocaScelta, epoche, involucro, uso, altriUsi, orarioDa, superfici, scelta, soleBase, edificio, riscaldata, nettaRiscaldata, interpiano,
+  const C = window.EUGENIO_EDIFICI_COMUNE = { PAGINA, N, I, M, SETT, NOMI_SETT, CO2_GAS, CO2_EL, num, val, pct, acceso, scritto, sceltoIn, perc, kwh, msg, usoScelto, epocaScelta, epoche, involucro, uso, altriUsi, orarioDa, superfici, scelta, soleBase, edificio, scrivi, zonaClimatica, tara, annullaTaratura, testoTaratura, pulisciTaratura, pareteGlaser, ricalcola: calcola, riscaldata, nettaRiscaldata, interpiano,
     base, acs, reale, testoReale, cifra, cifre, sezione, testoSezione, grafico, avvisi, avvisa: (fn) => AVVISI.push(fn), registra, vecchio, suggerimenti, cambiaFacciate };
   PAGINE.push({
     collega(api) {
@@ -289,14 +323,18 @@
       $("csv-anno_costruzione").addEventListener("change", () => { M.scritta = false; if (st.corpi.length) proponiEpoca(); });
       for (const id of ["uso", "epoca-tetto", "epoca-finestre", "sopra", "piani-freddi"]) if ($(id)) $(id).addEventListener("change", suggerimenti);
       document.querySelectorAll("[id^=fin-]").forEach((e) => e.addEventListener("input", cambiaFacciate));
+      if ($("usa-glaser")) { riquadroGlaser(); const p = pareteGlaser(); if (p) $("glaser-dove").value = p.tipo;
+        $("usa-glaser").addEventListener("click", () => { const q = pareteGlaser(), k = $("glaser-dove").value; if (!q) return riquadroGlaser(); M.glaser = k; scrivi(`u-${k}`, Math.round(1000 * q.U) / 1000); $("nota-glaser").textContent = `${q.nome}: U ${fmt(q.U, 2)} W/m²K messa nel campo «${$("glaser-dove").selectedOptions[0].textContent}».`; });
+        window.addEventListener("focus", riquadroGlaser); }
       main.addEventListener("input", (e) => { if (e.target.closest("[data-energia]")) vecchio(); });
       if ($("azzera-facciate")) $("azzera-facciate").addEventListener("click", () => { M.quote = {}; document.querySelectorAll("[id^=fin-]").forEach((e) => { e.value = e.defaultValue; }); cambiaFacciate(); });
       $("calcola-energia").addEventListener("click", calcola);
       if ($("csv-energia")) $("csv-energia").addEventListener("click", () => { if (M.csv) SP.scaricaTesto([...M.csv.map((r) => r.join(";")), "", "Fonte: EuGEnio – eugenio.statocritico.it (CC BY 4.0). Stima, non un calcolo secondo norma."].join("\r\n"), `eugenio-${PAGINA}.csv`); });
       document.addEventListener("click", (e) => { if (e.target.closest("a[data-stesso-edificio]")) rimandi(); }, true);
-      if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: ["vetro", "epoca", "schermi"], pronto: () => st.pronto,
-        leggi: () => ({ schermi: Object.entries(M.schermi).map(([k, v]) => `${k}${Math.round(100 * v)}`).join("_") || null, vetro: Object.entries(M.quote).map(([k, v]) => `${k}${Math.round(100 * v)}`).join("_") || null, epoca: M.scritta && $("epoca").value ? $("epoca").value : null }),
-        applica: async (p) => { (p.get("schermi") || "").split("_").forEach((t) => { const m = t.match(/^([NSEO]{1,2})(\d{1,3})$/); if (m && SETT.includes(m[1])) M.schermi[m[1]] = Math.min(100, +m[2]) / 100; });
+      if (window.EUGENIO_COLLEGAMENTO) window.EUGENIO_COLLEGAMENTO.registra({ chiavi: ["vetro", "epoca", "schermi", "taratura"], pronto: () => st.pronto,
+        leggi: () => ({ taratura: pulisciTaratura().map(([id, t]) => `${id}~${t.prima}~${t.dopo}`).join("_") || null, schermi: Object.entries(M.schermi).map(([k, v]) => `${k}${Math.round(100 * v)}`).join("_") || null, vetro: Object.entries(M.quote).map(([k, v]) => `${k}${Math.round(100 * v)}`).join("_") || null, epoca: M.scritta && $("epoca").value ? $("epoca").value : null }),
+        applica: async (p) => { (p.get("taratura") || "").split("_").forEach((t) => { const m = t.match(/^([a-z-]+)~([\d.,–-]{0,12})~([\d.,–-]{1,12})$/); if (m && TARABILI[m[1]] && $(m[1]) && $(m[1]).value === m[3]) M.taratura[m[1]] = { prima: m[2], dopo: m[3] }; });
+          (p.get("schermi") || "").split("_").forEach((t) => { const m = t.match(/^([NSEO]{1,2})(\d{1,3})$/); if (m && SETT.includes(m[1])) M.schermi[m[1]] = Math.min(100, +m[2]) / 100; });
           (p.get("vetro") || "").split("_").forEach((t) => { const m = t.match(/^([NSEO]{1,2})(\d{1,2})$/); if (m && SETT.includes(m[1])) M.quote[m[1]] = +m[2] / 100; });
           if (N.epoca(p.get("epoca"))) { $("epoca").value = p.get("epoca"); M.scritta = true; $("nota-epoca").textContent = "Epoca scelta da te."; } suggerimenti(); if (st.corpi.length) cambiaFacciate(); } });
       const api2 = { A, E, $, h, fmt, st, SP };
