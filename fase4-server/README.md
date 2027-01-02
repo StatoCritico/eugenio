@@ -1,5 +1,7 @@
 # Fase 4 – Server di EuGEnio: eugenio.statocritico.it
 
+**31/12/2026**: rotta `GET /api/edifici/epoca` (`servizio/epoca.py`, variabile facoltativa `EPOCA_SEZIONI`) e sezioni `sezioni_edificio` nel report «edificio» per le pagine nuove di Edifici.
+
 **EuGEnio** (Europa + EGE) è il primo pezzo online di **Stato Critico**: gira sul server Oracle della
 fase 1 ed è pubblicato tramite Cloudflare su
 - `eugenio.statocritico.it` – il servizio (sito e API);

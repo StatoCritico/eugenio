@@ -177,7 +177,7 @@ def test_segnaposto_senza_dati_gme(sito):
     pagine = [f for f in sito.glob("*.html") if 'class="articolo segnaposto"' in f.read_text(encoding="utf-8")]
     # 20 al 03/11/2026; dal 04/11/2026 (Fase B) Ortofoto, Irradiazione, PVGIS, D.Lgs. 199 e Obblighi sono strumenti; dal
     # 05/11/2026 anche Emissioni (blocco 3) e le pagine delle analisi senza UNI
-    assert len(pagine) >= 8
+    assert len(pagine) >= 3                                                 # (31/12/2026) le cinque pagine di Edifici sono strumenti
     for f in pagine:
         s = f.read_text(encoding="utf-8")
         assert 'class="stato-pagina"' in s and 'id="fonti"' in s, f.name
@@ -188,11 +188,12 @@ def test_segnaposto_senza_dati_gme(sito):
 # ---------------------------------------------------------------- edifici 3D (fase 10, Fase A, 04/11/2026)
 PAGINE_3D = ["modelli3d.html", "edificio-geometria.html", "edificio-consumi.html", "fv-ombre.html", "fv-producibilita.html",
              "fv-irradiazione.html", "fv-dlgs199.html", "edificio-obblighi.html"]   # ultime 4: Fase B
+ENERGIA_3D = ["edificio-fabbisogno.html", "edificio-involucro.html", "edificio-impianti.html", "edificio-ecobonus.html", "edificio-conto-termico.html"]   # (31/12/2026)
 FV_3D = ("fv-ombre.html", "fv-irradiazione.html", "fv-producibilita.html")
 
 
 def test_pagine_3d_librerie_locali():
-    for nome in PAGINE_3D:
+    for nome in PAGINE_3D + ENERGIA_3D:
         s = (QUI / "sito" / nome).read_text(encoding="utf-8")
         assert 'class="strumento pagina-edificio3d"' in s and 'id="mappa3d"' in s, nome
         assert 'src="lib/maplibre-gl/maplibre-gl.js' in s and 'src="lib/pmtiles/pmtiles.js' in s, nome
@@ -317,25 +318,16 @@ def test_pagine_fase_c():
     assert 'content="noindex, nofollow"' in p and "/api/interno/edifici/stato" in (QUI / "sito" / "interno" / "edifici.js").read_text()
 
 
-# dal 05/11/2026 le analisi 7, 9 e 13 (senza norme UNI) sono nel codice pubblico: le loro pagine non chiedono più lo stato
-ANALISI_PAGINE = {"edificio-fabbisogno.html": {"5"}, "edificio-involucro.html": {"8", "12"}, "edificio-impianti.html": {"10", "11"}}
-
-
-def test_pagine_fase_e_aggancio_analisi():
-    """Analisi 5 e 7–13: ogni pagina parte da «non disponibile in questa installazione» (anche senza JavaScript) e
-    chiede lo stato al server; nessun contenuto di norme UNI nelle pagine né nello script."""
-    trovati = set()
-    for nome, attese in ANALISI_PAGINE.items():
+def test_pagine_edifici_senza_modulo_uni():
+    """(31/12/2026, decisione di Paolo) Fabbisogno, Facciate e tetti e Pompe di calore usano il metodo di EuGEnio: le pagine non chiedono lo
+    stato del modulo privato UNI, dicono che è una stima e non portano contenuti delle norme. L'aggancio sul server resta."""
+    for nome in ("edificio-fabbisogno.html", "edificio-involucro.html", "edificio-impianti.html"):
         s = (QUI / "sito" / nome).read_text(encoding="utf-8")
-        ids = set(re.findall(r'data-analisi="(\d+)"', s))
-        assert ids == attese, nome
-        assert s.count("analisi non disponibile in questa installazione") >= len(attese)
-        assert re.search(r'<script src="analisi_uni\.js\?v=\d{8}[a-z]?"></script>', s), nome
-        trovati |= ids
-    assert trovati == {"5", "8", "10", "11", "12"}
-    js = (QUI / "sito" / "analisi_uni.js").read_text(encoding="utf-8")
-    assert "/api/analisi/stato" in js and "analisi non disponibile in questa installazione" in js
-    assert "uni_privato" not in js
+        assert "data-analisi" not in s and "analisi_uni.js" not in s and "edificio_energia.js" in s, nome
+    assert "non un calcolo secondo le norme UNI" in (QUI / "sito" / "edificio-fabbisogno.html").read_text(encoding="utf-8")
+    js = (QUI / "sito" / "edificio_energia.js").read_text(encoding="utf-8") + (QUI / "sito" / "edificio_pagine.js").read_text(encoding="utf-8")
+    assert "uni_privato" not in js and not re.search(r"(?i)prospetto \d", js)
+    assert "non sostituisce il calcolo con le norme UNI/TS 11300" in js
 
 
 # ---------------------------------------------------------------- Importa DXF/IFC (04/11/2026)
@@ -677,10 +669,11 @@ def test_etichette_brevi_nelle_tendine():
     # (27/12/2026) + sei voci di Fotovoltaico (sperimentali): 18; restano 8 voci in lavorazione
     # (30/12/2026) + sette voci di Cogenerazione (sperimentali): 25; resta una voce GME (Prezzo catturato) e 7 in lavorazione
     # (31/12/2026) Trattamento aria: + Progetto UTA, Verifica, Destratificazione, Condensa e muffa, Glaser (Free cooling → Recuperatori): 30
-    assert len(s) == pannello.count(">sperimentale<") == 30 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 1
+    # (31/12/2026) Edifici: + Fabbisogno, Facciate e tetti, Pompe di calore e solare termico, Ecobonus: 34; in lavorazione 3
+    assert len(s) == pannello.count(">sperimentale<") == 34 and len(v) == pannello.count(">in sviluppo<") == 2 and len(g) == 1
     # (18/12/2026) + Rinnovabili › Opportunità idroelettriche (idro.html) in lavorazione: 15 voci, 17 triangoli
-    assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 7   # (18/12/2026) idro.html attiva
-    assert tendine.count('fill="#f5c400"') == 9 and tendine.count('stroke="#1a1a1a"') >= 11      # giallo con il bordo scuro
+    assert tendine.count('class="voce-gme voce-corso"') == pannello.count('class="voce-gme voce-corso"') == 3   # (18/12/2026) idro.html attiva
+    assert tendine.count('fill="#f5c400"') == 5 and tendine.count('stroke="#1a1a1a"') >= 7      # giallo con il bordo scuro
     css = (QUI / "sito" / "stile.css").read_text(encoding="utf-8")
     assert ".cantiere.breve" in css and ".cantiere .segnale" in css
     # «Costi energetici Sanità» senza etichetta (pagina validata)
@@ -819,9 +812,9 @@ def test_novita_versione_feed_e_menu():
 
 # ---------------------------------------------------------------- menu dell'08/11/2026 (decisioni di Paolo, ore 12:19)
 # pagine «in lavorazione»: voce col triangolo giallo e non cliccabile, nessun collegamento nel sito, avviso in cima
-EDIFICI_SPERIMENTALI = ["edificio-obblighi.html", "edificio-geometria.html", "edificio-consumi.html"]   # (09/11/2026 f) riattivate, «S»
-PAGINE_IN_CORSO = ["edificio-fabbisogno.html",
-                   "edificio-involucro.html", "edificio-impianti.html", "edificio-ecobonus.html", "edificio-conto-termico.html",
+EDIFICI_SPERIMENTALI = ["edificio-obblighi.html", "edificio-geometria.html", "edificio-consumi.html",      # (09/11/2026 f) riattivate, «S»
+                        "edificio-fabbisogno.html", "edificio-involucro.html", "edificio-impianti.html", "edificio-ecobonus.html"]   # (31/12/2026)
+PAGINE_IN_CORSO = ["edificio-conto-termico.html",                      # (31/12/2026) pronta, chiusa finché il decreto correttivo non è in vigore
                    "edificio-cer.html",
                    "fv-curve.html"]                                      # (24/11/2026) in attesa dell'accesso da persona giuridica
 # (27/12/2026) Fotovoltaico: tutte le voci accessibili e sperimentali, tranne quella con la licenza GME
@@ -859,8 +852,8 @@ def test_menu_08_11_gruppi_e_voci_in_lavorazione(sito):
     # e sperimentali, le altre in lavorazione
     ed = gruppi["edificio"]["voci"]
     assert ed[0]["nome"] == "Obblighi di legge" and [v["nome"] for v in ed[-2:]] == ["Ecobonus", "Conto Termico"]
-    assert [v["pagina"] for v in ed[:3]] == EDIFICI_SPERIMENTALI and all(v["tipo"] == "" for v in ed[:3])
-    assert all(v["tipo"] == "corso" for v in ed[3:])
+    assert [v["pagina"] for v in ed[:-1]] == EDIFICI_SPERIMENTALI and all(v["tipo"] == "" for v in ed[:-1])
+    assert ed[-1]["tipo"] == "corso"
     for p in EDIFICI_SPERIMENTALI:
         assert len(re.findall(rf'href="{re.escape(p)}">[^<]*<span class="cantiere prova', t)) == 2, p
     # (18/12/2026) Comunità energetiche in Rinnovabili, prima di Opportunità idroelettriche; in Fotovoltaico la voce GME in fondo
@@ -942,9 +935,9 @@ def test_stesso_gruppo_ed_etichetta_dal_menu(sito):
     s = (sito / "lidar.html").read_text(encoding="utf-8")
     blocco = re.search(r'<ul class="stesso-gruppo">(.*?)</ul>', s, re.S).group(1)
     assert re.findall(r'href="([^"]+)"', blocco) == ACCESSIBILI["patrimonio"]
-    for p in ("edificio-ecobonus.html", "edificio-conto-termico.html"):
+    for p in ("edificio-ecobonus.html", "edificio-conto-termico.html"):       # (31/12/2026) non più segnaposto
         s = (sito / p).read_text(encoding="utf-8")
-        assert 'class="articolo segnaposto"' in s and 'class="stato-pagina"' in s and 'id="fonti"' in s, p
+        assert 'segnaposto"' not in s and "data-edifici=" in s and 'id="calcola-energia"' in s, p
 
 
 def test_ricerca_esempio_cesena_e_partenza():

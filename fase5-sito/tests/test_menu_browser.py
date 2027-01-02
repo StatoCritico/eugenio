@@ -114,7 +114,7 @@ def test_menu_computer(base, browser):
     gme.click()
     pg.hover(G.format("edificio") + " > summary")
     corso = pg.locator(G.format("edificio") + " .tendina .voce-corso")
-    assert corso.count() == 5
+    assert corso.count() == 1
     assert corso.first.get_attribute("title") == "In lavorazione: disponibile prossimamente"
     assert corso.first.locator("svg.segnale path[fill='#f5c400']").count() == 1           # triangolo giallo
     assert float(corso.first.evaluate("e => getComputedStyle(e).opacity")) < 1 and corso.first.evaluate("e => getComputedStyle(e).cursor") == "not-allowed"
@@ -248,8 +248,8 @@ def test_menu_08_11_sei_gruppi_tendine_e_tastiera(base, browser):
         assert pg.locator(G.format("clima") + " .tendina > li").nth(-2).text_content().strip() == "Newsletter e avvisi"
         assert pg.locator(G.format("edificio") + " .tendina > li").first.text_content().strip().startswith("Obblighi di legge")
         # (09/11/2026 f) Obblighi di legge, Geometria e luce naturale, Consumi di nuovo cliccabili (sperimentali)
-        assert pg.locator(G.format("edificio") + " .tendina a").count() == 3
-        assert pg.locator(G.format("edificio") + " .tendina .voce-corso").count() == 5
+        assert pg.locator(G.format("edificio") + " .tendina a").count() == 7
+        assert pg.locator(G.format("edificio") + " .tendina .voce-corso").count() == 1
         # (11/11/2026) Statistiche: Indici dei prezzi prima di Costi energetici Sanità; (20/11/2026) in fondo
         # «Produzione e consumi di elettricità» e poi «Carichi elettrici»; (22/11/2026) «Suolo e aree agricole»;
         # (30/11/2026, Paolo) «Carichi elettrici» diventa «Carichi elettrici nazionali»

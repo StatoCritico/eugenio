@@ -40,7 +40,7 @@
 // affidabilità) se c'è, altrimenti il DBTR dell'Emilia-Romagna; i corpi di un archivio meno affidabile che cadono dentro
 // quelli di uno più affidabile non si usano.
 //
-// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20261231c):
+// Seconda pubblicazione del 05/11/2026 (prove di Paolo su ?v=20270102a):
 //  - il punto trovato con la ricerca (cerca_luogo.js, modulo comune con Ortofoto) si **trascina** per correggerlo (l'ANNCSU
 //    è a volte impreciso) e, da zoom 15, un clic sulla mappa lo sposta lì; la scelta dell'edificio usa sempre il punto
 //    corretto (l'edificio che lo contiene, o il più vicino entro 30 m) e «Genera il 3D» parte da lì;
@@ -192,7 +192,7 @@
     let elenco = null;
     const valida = (b) => typeof b === "string" && /^\/edifici3d\/[\w-]+(\/[\w-]+)*\/$/.test(b) && !b.includes("..");
     try {
-      const r = await fetch("/edifici3d/archivi.json?v=20261231c", { cache: "no-cache" });   // mai l'elenco vecchio
+      const r = await fetch("/edifici3d/archivi.json?v=20270102a", { cache: "no-cache" });   // mai l'elenco vecchio
       if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) {
         const d = await r.json();
         elenco = d.archivi;
@@ -2350,7 +2350,7 @@
   // comune che contiene il punto (confini ISTAT del sito, dati/mappa/08.json, stesse coordinate di patrimonio.js)
   async function comuneDi(lon, lat) {
     try {
-      const m = await json("dati/mappa/08.json?v=20261231c");
+      const m = await json("dati/mappa/08.json?v=20270102a");
       const p = lonlatSvg(lon, lat);
       for (const c of m.comuni) {
         for (const parte of c.d.split("M").filter(Boolean)) {
@@ -2791,7 +2791,7 @@
   let lavoratore = null;
   function orizzonti(punti, ostacoli, lontano = null) {
     return new Promise((ok, ko) => {
-      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20261231c"); } catch (e) { ko(e); return; }
+      try { lavoratore = lavoratore || new Worker("ombre_worker.js?v=20270102a"); } catch (e) { ko(e); return; }
       const id = Math.random();
       const f = (e) => { if (e.data.id === id) { lavoratore.removeEventListener("message", f); ok(e.data.orizzonti); } };
       lavoratore.addEventListener("message", f);
@@ -3440,7 +3440,7 @@
   async function datiDpr() {
     if (stato.dpr === null) {
       stato.dpr = false;
-      try { stato.dpr = await json("dati/dpr412.json?v=20261231c"); } catch { /* senza file: niente zona */ }
+      try { stato.dpr = await json("dati/dpr412.json?v=20270102a"); } catch { /* senza file: niente zona */ }
     }
     return stato.dpr || null;
   }
@@ -3896,7 +3896,8 @@
       if (OROLOGIO) { stato.mappa.on("moveend", () => OROLOGIO.aggiornaSole()); ombre(); }   // (10/12/2026) sole nel punto della vista
       // (10/12/2026) vista three.js con tetti veri e finestre ipotetiche (solo Modelli 3D, vista3d.js)
       if (V3) V3.collega(stato.mappa, { stato, filtri: () => filtriCorpi(stato.mappa), osm: (c) => !!(archivioDi(c) || {}).osm,
-        colori: () => ({ primario: colore("--primario"), edifici: coloreEdifici() }), sovrapposti: CORREGGIBILI ? sovrapposti : null });
+        colori: () => ({ primario: colore("--primario"), edifici: coloreEdifici() }), sovrapposti: CORREGGIBILI ? sovrapposti : null,
+        facciata: MODULI.some((m) => typeof m.facciata === "function") ? (...a) => chiama("facciata", ...a) || null : null });     // facciata parametrica delle pagine di Edifici (31/12/2026)
       if (DUE_TEMPI) { stato.mappa.boxZoom.disable(); abilitaGenera(); }   // Maiuscolo + clic sceglie più edifici (19/11/2026)
       controlliCoperture(); evidenziaTetti2d();             // sezione «Coperture» (09/11/2026 c)
       // livelli sopra la foto (particelle, contorni degli edifici): non nella demo, i cui edifici sono inventati
