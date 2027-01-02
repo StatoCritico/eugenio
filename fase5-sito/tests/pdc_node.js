@@ -13,7 +13,7 @@ function guasti(r, dove = "") {                       // NaN, undefined e testi 
   if (!r || typeof r !== "object") return [`${dove}nessun risultato`]; giro(r, ""); return e;
 }
 function provaTutto(s, ctx) {
-  const e = [], v0 = PAG.valori(s), c = s.clima ? ctx : null, prova = (v, nome, erroreOk) => { try { const r = s.calcola(JSON.parse(JSON.stringify(v)), c); if (r && r.errore) { if (!erroreOk) e.push(`${nome}: errore «${r.errore}»`); } else { e.push(...guasti(r, `${nome} `)); if (r && !(r.cifre || []).length && !(r.tabelle || []).length) e.push(`${nome}: niente cifre né tabelle`); } } catch (x) { e.push(`${nome}: eccezione ${x.message} ${String(x.stack).split("\n")[1] || ""}`); } };
+  const e = [], v0 = PAG.valori(s), prova = (v, nome, erroreOk) => { try { const c = (typeof s.clima === "function" ? s.clima(v) : s.clima) ? ctx : null, r = s.calcola(JSON.parse(JSON.stringify(v)), c); if (r && r.errore) { if (!erroreOk) e.push(`${nome}: errore «${r.errore}»`); } else { e.push(...guasti(r, `${nome} `)); if (r && !(r.cifre || []).length && !(r.tabelle || []).length) e.push(`${nome}: niente cifre né tabelle`); } } catch (x) { e.push(`${nome}: eccezione ${x.message} ${String(x.stack).split("\n")[1] || ""}`); } };
   const d = PAG.controlla(s, v0); if (d.length) e.push(`valori di partenza non validi: ${d.map((x) => x.testo).join(" ")}`);
   prova(v0, "partenza", false);
   for (const q of PAG.campiDi(s)) {

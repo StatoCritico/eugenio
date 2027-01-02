@@ -4,7 +4,7 @@
 // cifre, tabelle, grafici, CSV, PDF e collegamento. Contratto completo in formule_pdc/CONTRATTO.md.
 //
 //  EUGENIO_PDC_PAGINA.crea(strumenti)             nella pagina; nei test in node si usano valori(s) e controlla(s, v)
-//  strumento = { id, titolo, domanda, clima: false | true, gruppi: [{ titolo, nota, se, campi: [campo…] }],
+//  strumento = { id, titolo, domanda, clima: false | true | (v) => sì o no, gruppi: [{ titolo, nota, se, campi: [campo…] }],
 //                calcola(v, ctx) → risultato, metodo: [testi], limiti: [testi], fonti: [[testo, url]] }
 //  campo:  N(chiave, etichetta, valore|null, min, max, decimali, { aiuto, facoltativo, se })   numero; facoltativo e vuoto = null
 //          S(chiave, etichetta, [[valore, testo]…], valore, { aiuto, se })                     scelta
@@ -39,6 +39,7 @@
   }
   const numTesto = (v, d) => (radice.EUGENIO_NUMERI ? radice.EUGENIO_NUMERI.formato(v, d) : v.toFixed(d).replace(".", ",")).replace(/^-/, "−");
   const fmt = (v, d = 0) => (fin(v) ? numTesto(Object.is(v, -0) ? 0 : v, d) : v === Infinity ? "mai" : "—");
+  const usaClima = (s, v) => (typeof s.clima === "function" ? !!s.clima(v) : !!s.clima);
   const visibile = (c, v) => (!c.seGruppo || !!c.seGruppo(v)) && (!c.se || !!c.se(v));
   // errori di intervallo sui campi visibili: [{ k, testo }]
   function controlla(s, v) {
@@ -145,7 +146,7 @@
     let nodi = [];
     function programma() { clearTimeout(st.attesa); st.attesa = setTimeout(calcola, 200); }
     function cambia(c, x) { st.v.get(st.s.id)[c.k] = x; mostraCampi(); programma(); }
-    function mostraCampi() { const v = st.v.get(st.s.id); nodi.forEach(({ c, g, casa }) => { casa.hidden = c ? !visibile(c, v) : !!(g.se && !g.se(v)); }); }
+    function mostraCampi() { const v = st.v.get(st.s.id), cl = usaClima(st.s, v); if (box.comune) box.comune.hidden = !cl; if (box.mappa) box.mappa.hidden = !cl; box.nCampi.textContent = cl ? "2" : "1"; $("pdc-n-ris").textContent = cl ? "3" : "2"; nodi.forEach(({ c, g, casa }) => { casa.hidden = c ? !visibile(c, v) : !!(g.se && !g.se(v)); }); }
     function numero(val, dec, su, et) {
       const i = h("input"); Object.assign(i, { type: "text", inputMode: "decimal", autocomplete: "off", value: val === null ? "" : scritto(val, dec) });
       if (et) i.setAttribute("aria-label", et);
@@ -189,7 +190,7 @@
     function apri(s) {
       st.s = s; const v = valoriIniziali(s);
       bottoni.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.strumento === s.id)));
-      box.domanda.textContent = s.domanda; if (box.comune) box.comune.hidden = !s.clima; if (box.mappa) box.mappa.hidden = !s.clima; box.nCampi.textContent = s.clima ? "2" : "1"; $("pdc-n-ris").textContent = s.clima ? "3" : "2";
+      box.domanda.textContent = s.domanda; 
       box.campi.textContent = ""; nodi = [];
       for (const g of s.gruppi) {
         const f = h("fieldset", "pdc-blocco"), r = h("div", "aria-campi"); f.append(h("legend", null, g.titolo), r);
@@ -210,7 +211,7 @@
       clearTimeout(st.attesa); const s = st.s, v = st.v.get(s.id), e = controlla(s, v); st.r = null; st.ctx = null;
       box.campi.querySelectorAll("[data-campo]").forEach((n) => n.querySelectorAll("input[type=text]").forEach((i) => i.setAttribute("aria-invalid", String(e.some((x) => x.k === n.dataset.campo) && !n.classList.contains("pdc-righe")))));
       if (e.length) return mostra(e.map((x) => x.testo));
-      if (s.clima) { st.ctx = contesto(); if (!st.ctx) return mostra(null, "Scegli un comune al passo 1: i risultati compaiono qui."); }
+      if (usaClima(s, v)) { st.ctx = contesto(); if (!st.ctx) return mostra(null, "Scegli un comune al passo 1: i risultati compaiono qui."); }
       let r; try { r = s.calcola(v, st.ctx); } catch (x) { console.error(s.id, x); return mostra(["Il calcolo non è riuscito con questi valori: controlla i dati inseriti."]); }
       if (r.errore) return mostra([].concat(r.errore));
       st.r = r; mostra();

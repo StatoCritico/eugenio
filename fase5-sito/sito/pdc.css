@@ -18,7 +18,7 @@
 .pdc-campo[hidden], .pdc-blocco[hidden], .pdc-casella[hidden], .pdc-righe[hidden] { display: none; }
 .pdc-righe { flex: 1 1 100%; min-width: 0; }
 .pdc-righe-titolo { margin: 0 0 .3rem; font-weight: 600; font-size: var(--c-s); }
-.pdc-righe-scorre { overflow-x: auto; margin-bottom: .45rem; }
+.pdc-righe-scorre { position: relative; overflow-x: auto; margin-bottom: .45rem; }
 .pdc-righe table { border-collapse: collapse; }
 .pdc-righe th { padding: 0 .4rem .25rem 0; color: var(--tenue); font-size: var(--c-xs); font-weight: 600; text-align: left; vertical-align: bottom; }
 .pdc-righe td { padding: 0 .4rem .3rem 0; }
