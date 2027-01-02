@@ -22,7 +22,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <link rel="stylesheet" href="lib/maplibre-gl/maplibre-gl.css?v=20270102a">
 <style>
 /* Firma con la temperatura (edificio_firma.js): prefisso fe- */
-#passo-firma-t h3 { margin-top: var(--s5); }
+:is(#passo-firma-t, #passo-normale, #passo-usi) h3 { margin-top: var(--s5); }
 #passo-firma-t [hidden] { display: none !important; }
 .fe-scelte { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0; padding: 0; border: 0; min-width: 0; }
 .fe-scelte legend { font-weight: 600; padding: 0; margin-bottom: var(--s1); }
@@ -60,6 +60,13 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 .fe-legenda .fe-tratteggio { width: 1.4rem; border-top: 3px dashed var(--c); }
 #passo-firma-t details { margin: var(--s2) 0; }
 #passo-firma-t summary { cursor: pointer; font-weight: 600; }
+.co-voto { font-size: var(--c-l); margin: var(--s3) 0 var(--s1); }
+.co-poteri input { width: 5.5rem; }
+.us-tab input { width: 5rem; }
+.us-tab input.us-nome { width: 10rem; }
+#no-forma { max-width: 100%; }
+.us-tab :is(th, td) { vertical-align: middle; }
+#passo-normale [hidden], #passo-usi [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -528,9 +535,11 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         archivio meteo di EuGEnio) e li dividiamo per superficie e volume. Con una curva di carico, o per vedere anche il
         raffrescamento, usa il passo <a href="#passo-firma-t">Firma con la temperatura</a>.</p>
       <div class="riga-campi">
-        <label>Vettore <select id="vettore" data-collegamento><option value="gas">gas</option><option value="termica">energia termica</option>
-          <option value="elettricita">energia elettrica</option></select></label>
-        <label>Unità <input id="unita-consumi" data-collegamento="unita" type="text" value="Smc"></label>
+        <label>Vettore <select id="vettore" data-collegamento><option value="gas">gas</option><option value="termica">energia termica, teleriscaldamento</option>
+          <option value="elettricita">energia elettrica</option><option value="gpl">GPL</option><option value="gasolio">gasolio</option><option value="olio">olio combustibile</option>
+          <option value="pellet">pellet</option><option value="legna">legna</option></select></label>
+        <label>Unità <input id="unita-consumi" data-collegamento="unita" type="text" value="Smc" list="unita-note"></label>
+        <datalist id="unita-note"><option value="Smc"></option><option value="mc"></option><option value="Nmc"></option><option value="kWh"></option><option value="MWh"></option><option value="GJ"></option><option value="MJ"></option><option value="litri"></option><option value="kg"></option><option value="t"></option></datalist>
       </div>
       <label for="consumi">Consumi mensili</label>
       <textarea id="consumi" data-collegamento data-collegamento-secondario rows="6" placeholder="2025-01;4170"></textarea>
@@ -553,10 +562,13 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       <div class="fe-scelte" role="radiogroup" aria-label="Da dove vengono i consumi">
         <label><input type="radio" name="fe-fonte" value="curva" checked data-collegamento="firma_fonte"> <span>curva di carico</span></label>
         <label><input type="radio" name="fe-fonte" value="bollette" data-collegamento="firma_fonte"> <span>bollette mensili</span></label>
+        <label><input type="radio" name="fe-fonte" value="letture" data-collegamento="firma_fonte"> <span>letture con le date</span></label>
       </div>
       <div class="riga-campi">
         <label>Che cosa misura <select id="fe-vettore" data-collegamento="firma_vettore"><option value="elettricita">elettricità (kWh)</option>
-          <option value="gas">gas (Smc)</option><option value="calore">calore (kWh)</option></select></label>
+          <option value="gas">gas (Smc)</option><option value="calore">calore, teleriscaldamento (kWh)</option><option value="calore_mwh">calore, teleriscaldamento (MWh)</option><option value="calore_gj">calore, teleriscaldamento (GJ)</option>
+          <option value="gpl_l">GPL (litri)</option><option value="gpl_kg">GPL (kg)</option><option value="gpl_mc">GPL (mc al contatore)</option><option value="gasolio_l">gasolio (litri)</option><option value="gasolio_kg">gasolio (kg)</option>
+          <option value="olio">olio combustibile (kg)</option><option value="pellet">pellet (kg)</option><option value="legna">legna (kg)</option></select></label>
         <label>Comune <span class="combo-comune"><input id="fe-comune" type="text" placeholder="scrivi il nome"></span></label>
       </div>
       <div id="fe-riga-curva">
@@ -571,12 +583,25 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           della skill load-curve, o una tabella con data, ora e valore. <b>Il file si legge in questo browser e non va mai al
           server.</b> <a href="esempi/curva_firma_esempio_sintetico.csv" download>File d'esempio</a> (dati inventati).</p>
       </div>
-      <details class="fe-bollette">
+      <div id="fe-riga-letture" hidden>
+        <label for="fe-letture">Una riga per periodo, in <span id="fe-letture-u">kWh</span>: dal; al; consumo</label>
+        <textarea id="fe-letture" rows="6" placeholder="15/10/2024;12/12/2024;820&#10;13/12/2024;10/02/2025;1450"></textarea>
+        <p class="aiuto">I periodi possono durare quanto vuoi e andare da un anno all'altro. Se hai i numeri del contatore scrivi
+          <code>data;lettura</code>: il consumo è la differenza. Con almeno tre periodi, fra freddi e miti, c'è la firma; con uno solo c'è il
+          confronto più sotto. I dati restano in questo browser.</p>
+        <div id="fe-letture-esito" role="status"></div>
+      </div>
+      <details class="fe-bollette" id="fe-riga-bollette">
         <summary>Consumi delle bollette</summary>
         <label for="fe-bollette">Un mese per riga, in <span id="fe-bollette-u">kWh</span> (<code>2025-01;4170</code>)</label>
         <textarea id="fe-bollette" rows="6" placeholder="2025-01;4170"></textarea>
         <button class="bottone secondario piccolo" id="fe-copia" type="button" hidden>Copia dal passo «Consumi e firma energetica»</button>
         <p class="aiuto">Con la curva caricata servono a controllare che i totali tornino; da sole danno la firma a mesi.</p>
+      </details>
+      <details id="co-poteri"><summary>Quanta energia c'è in ogni combustibile</summary>
+        <p class="aiuto">Energia per unità sul potere calorifico inferiore, da tabelle ufficiali. Se il fornitore ti dà un valore più preciso, scrivilo:
+          vale per la potenza, per i confronti e per la classifica.</p>
+        <div id="co-tabella-poteri"></div>
       </details>
       <div class="messaggio" id="fe-msg" role="status" aria-live="polite"></div>
       <div id="fe-file"></div>
@@ -611,6 +636,7 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
           media per 24 ore, 168 ore o un mese di 730,5 ore: così mesi di 28 e 31 giorni si confrontano alla pari.</p>
       </details>
       <div id="fe-risultato" aria-live="polite"></div>
+      <div id="co-fiducia"></div>
       <div id="fe-grafico"></div>
       <div id="fe-lontani"></div>
 
@@ -633,6 +659,27 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <label>In esame dal <input id="fe-es-da" type="date"></label><label>al <input id="fe-es-a" type="date"></label>
       </div>
       <div id="fe-confronto"></div>
+
+      <h3>Stagione per stagione</h3>
+      <p class="aiuto">Ogni stagione va dal 1° luglio al 30 giugno. EuGEnio riporta il consumo al clima medio con i gradi giorno degli stessi
+        giorni: così un inverno mite e uno freddo si confrontano alla pari.</p>
+      <div class="riga-campi">
+        <label>Consumo al giorno senza riscaldamento (<span id="co-base-u">kWh</span>) <input id="co-base" type="text" inputmode="decimal" placeholder="dai mesi estivi" data-collegamento="firma_base_giorno"></label>
+        <label>Zona climatica <select id="co-zona" data-collegamento="firma_zona"><option value="">del comune</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></label>
+      </div>
+      <div id="co-stagioni" aria-live="polite"></div>
+
+      <h3 id="co-titolo-potenza">Potenza del generatore dal consumo vero</h3>
+      <p class="aiuto">La firma, portata alla temperatura di progetto, dice quanta potenza serve nel giorno più freddo. Acqua calda e cucina restano
+        fuori: sono nella base.</p>
+      <div class="riga-campi">
+        <label>Temperatura di progetto (°C) <input id="co-tp" type="text" inputmode="decimal" data-collegamento="firma_t_progetto"></label>
+        <label><span id="co-eta-nome">Rendimento del generatore (%)</span> <input id="co-eta" type="text" inputmode="decimal" data-collegamento="firma_rendimento"></label>
+        <label>Ore di accensione al giorno <input id="co-ore" type="text" inputmode="decimal" placeholder="24" data-collegamento="firma_ore"></label>
+        <label>Margine (%) <input id="co-margine" type="text" inputmode="decimal" placeholder="10" data-collegamento="firma_margine"></label>
+        <label>Potenza installata oggi (kW) <input id="co-installata" type="text" inputmode="decimal" placeholder="facoltativa" data-collegamento="firma_installata"></label>
+      </div>
+      <div id="co-potenza" aria-live="polite"></div>
 
       <details class="fe-metodo"><summary>Come si calcola e che limiti ha</summary>
         <p class="aiuto">Ogni punto è un periodo: potenza media e temperatura media sulle stesse ore. I modelli sono spezzate ai minimi
@@ -660,11 +707,47 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
       </div>
     </div>
 
+    <div class="passo" id="passo-normale">
+      <h2><span class="n">9</span>Il mio consumo è normale?</h2>
+      <p class="aiuto">EuGEnio confronta i consumi del passo <a href="#passo-firma-t">Firma con la temperatura</a> con quelli che si aspetta negli stessi
+        giorni da un edificio della stessa epoca. Basta anche un solo periodo fra due letture. Per scuole e uffici ci sono anche i consumi
+        misurati da ENEA.</p>
+      <div class="riga-campi">
+        <label>Uso <select id="no-uso" data-collegamento="normale_uso"><option value="residenziale">abitazioni</option><option value="uffici">uffici</option><option value="scuola">scuola</option>
+          <option value="ospedale">ospedale</option><option value="commerciale">negozi</option><option value="capannone">capannone o palestra</option><option value="altro">altro</option></select></label>
+        <label>Epoca di costruzione <select id="no-epoca" data-collegamento="normale_epoca"><option value="">scegli</option></select></label>
+        <label>Superficie netta riscaldata (m²) <input id="no-netta" type="text" inputmode="decimal" data-collegamento="normale_netta"></label>
+        <label>Forma <select id="no-forma" data-collegamento="normale_forma"></select></label>
+        <label id="no-riga-piani">Piani riscaldati <input id="no-piani" type="text" inputmode="numeric" placeholder="1" data-collegamento="normale_piani"></label>
+        <label><span id="no-eta-nome">Rendimento dell'impianto (%)</span> <input id="no-eta" type="text" inputmode="decimal" data-collegamento="normale_rendimento"></label>
+      </div>
+      <label class="fe-spunta"><input type="checkbox" id="no-acqua" checked data-collegamento="normale_acqua"> il consumo comprende l'acqua calda</label>
+      <div class="riga-campi"><button class="bottone" id="no-calcola" type="button">Confronta</button></div>
+      <div class="messaggio" id="no-msg" role="status" aria-live="polite"></div>
+      <div id="no-esito" aria-live="polite"></div>
+    </div>
+
+    <div class="passo" id="passo-usi">
+      <h2><span class="n">10</span>Dove va l'elettricità</h2>
+      <p class="aiuto">Scrivi gli apparecchi con potenza media e ore d'uso: EuGEnio somma i consumi e li confronta con la bolletta. I W sono quelli
+        assorbiti in media mentre l'apparecchio lavora, di solito meno della targa.</p>
+      <div class="tabella-scorre" data-titolo="Usi elettrici"><table class="fe-tab us-tab" id="us-tabella"></table></div>
+      <div class="riga-campi"><button class="bottone secondario piccolo" id="us-aggiungi" type="button">Aggiungi una riga</button>
+        <button class="bottone secondario piccolo" id="us-tipiche" type="button">Aggiungi le voci più comuni</button>
+        <button class="bottone secondario piccolo" id="us-svuota" type="button">Svuota</button></div>
+      <div class="riga-campi"><label>Elettricità consumata in un anno (kWh) <input id="us-bolletta" type="text" inputmode="decimal" placeholder="dalle bollette" data-collegamento="usi_bolletta"></label>
+        <label>Autoconsumo del fotovoltaico (kWh) <input id="us-fv" type="text" inputmode="decimal" placeholder="0" data-collegamento="usi_autoconsumo"></label></div>
+      <p class="aiuto">Con il fotovoltaico la bolletta dice solo il prelievo: il consumo è il prelievo più l'autoconsumo.</p>
+      <div id="us-esito" aria-live="polite"></div>
+      <div class="scarica" id="us-scarica" hidden><button class="bottone secondario" id="us-csv" type="button">Usi elettrici (CSV)</button></div>
+    </div>
+
     <div class="passo" id="passo-priorita">
       <h2><span class="n">11</span>Classifica di priorità del patrimonio</h2>
-      <p class="aiuto">Dove intervenire prima: ogni sede riceve un punteggio da 0 a 100 per ogni criterio (consumo per m²,
-        sensibilità al clima, quota del carico di base, costo per m², fotovoltaico possibile per m²) rispetto alle altre
-        sedi, poi la media pesata. Aggiungi gli edifici che hai analizzato qui sopra, oppure carica un file con una riga per
+      <p class="aiuto">Dove intervenire prima: ogni sede riceve un punteggio da 0 a 100 per ogni criterio (consumo termico ed
+        elettrico per m², sensibilità al clima, quota del carico di base, costo per m², fotovoltaico possibile per m²), poi la media
+        pesata. Il consumo termico è corretto con i gradi giorno del comune (DPR 412/93); il posto si fa fra le sedi dello stesso uso,
+        se sono almeno tre. Aggiungi gli edifici che hai analizzato qui sopra, oppure carica un file con una riga per
         sede. Restano solo in questo browser.</p>
       <div class="scarica">
         <button class="bottone secondario" id="aggiungi-priorita" type="button" disabled>Aggiungi questo edificio</button>
@@ -673,11 +756,15 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
         <button class="bottone secondario" id="svuota-priorita" type="button">Svuota la classifica</button>
       </div>
       <p class="aiuto">Colonne del file (CSV, Excel o ODS; titoli in qualunque ordine): <code>nome</code>,
-        <code>superficie</code> (m² lordi), <code>consumo_termico</code> e <code>unita_termico</code> (kWh o Smc),
-        <code>consumo_elettrico</code> (kWh), <code>costo</code> (€ all'anno, dalla tua convenzione o dalle bollette),
+        <code>superficie</code> (m² lordi), <code>uso</code>, <code>comune</code> (nome o codice ISTAT) oppure <code>gradi_giorno</code>,
+        <code>consumo_termico</code>, <code>unita_termico</code> (kWh, MWh, GJ, Smc, mc, Nmc, litri, kg, t) e
+        <code>combustibile</code> (gas, GPL, gasolio, pellet, legna, teleriscaldamento), <code>consumo_elettrico</code> (kWh), <code>costo</code> (€ all'anno, dalla tua convenzione o dalle bollette),
         <code>fv_kwh</code> (kWh/anno possibili), <code>sensibilita</code> (kWh per grado giorno), <code>base</code> (quota
-        del carico di base, 0–1). Il gas si converte con il potere calorifico superiore convenzionale (0,03852 GJ/Smc ≈ 10,70 kWh/Smc).</p>
+        del carico di base, 0–1). I combustibili si convertono con il potere calorifico inferiore (gas 9,525
+        kWh/Smc), come nel Fabbisogno. Una sede con un'unità non riconosciuta entra senza consumo, e la pagina lo dice.</p>
       <div class="riga-campi">
+        <label>Uso di questo edificio <select id="uso-priorita" data-collegamento="priorita_uso"><option value="">dalla mappa</option><option value="residenziale">residenziale</option><option value="uffici">uffici</option><option value="scuola">scuola</option>
+          <option value="ospedale">ospedale</option><option value="commerciale">commerciale</option><option value="capannone">capannone o palestra</option><option value="altro">altro</option></select></label>
         <label>Costo annuo dell'energia di questo edificio (€) <input id="costo-edificio" data-collegamento="costo" type="number" min="0" step="100"></label>
       </div>
       <p class="aiuto">Il costo lo scrivi tu (bollette, o il prezzo della tua convenzione regionale per i consumi): EuGEnio non
@@ -722,7 +809,10 @@ document.querySelectorAll("img[data-logo]").forEach(function(i){var s="logo/"+v+
 <script src="scelta_comune.js?v=20270102a"></script>
 <script src="curve_locali.js?v=20270102a"></script>
 <script src="firma_energetica.js?v=20270102a"></script>
+<script src="edificio_energia.js?v=20270102a"></script>
+<script src="consumi_calcoli.js?v=20270102a"></script>
 <script src="edificio_firma.js?v=20270102a"></script>
+<script src="edificio_consumi.js?v=20270102a"></script>
 <script src="edificio3d.js?v=20270102a"></script>
 </body>
 </html>

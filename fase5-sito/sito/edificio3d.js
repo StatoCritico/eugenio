@@ -2875,10 +2875,24 @@
   }
 
   // ------------------------------------------------------------------ consumi e firma energetica
+  const CONSUMI = window.EUGENIO_CONSUMI;              // consumi_calcoli.js, solo nella pagina Consumi (02/01/2027)
+  async function gradiGiornoMensili(filtro = "") {
+    try {
+      const r = await fetch(`/api/edifici/gradi-giorno/${stato.comune.istat}${filtro}`);
+      if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) return await r.json();
+    } catch { /* server non raggiungibile */ }
+    return null;
+  }
+  // gradi giorno medi dei dodici mesi: servono quando i consumi non coprono tutto l'anno
+  function mesiMedi(mesi) {
+    const per = Array.from({ length: 12 }, () => []); mesi.slice(-121).forEach((m) => { const g = Number.isFinite(m.gg20) ? m.gg20 : m.gg_esempio; if (Number.isFinite(g) && (m.giorni === undefined || m.giorni >= 27)) per[+m.mese.slice(5, 7) - 1].push(g); });
+    return per.map((v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null));
+  }
   function leggiConsumi(testo) {
     return testo.split(/\r?\n/).map((r) => r.trim()).filter((r) => r && !/^mese/i.test(r)).map((r) => {
-      const [m, v] = r.split(/[;,\t]/);
-      return { mese: (m || "").trim().slice(0, 7), consumo: E.numero(v) };
+      const [m, v] = r.split(/[;,\t]/), u = CONSUMI && CONSUMI.unita($("unita-consumi").value), n = E.numero(v);
+      // «4.170» Smc è quattromila; in MWh e GJ il punto resta decimale
+      return { mese: (m || "").trim().slice(0, 7), consumo: CONSUMI && n !== null && n >= 0 ? CONSUMI.numeroIt(v, !(u && u.tipo === "energia" && u.k > 1)) : n };
     }).filter((x) => /^\d{4}-\d{2}$/.test(x.mese) && x.consumo !== null);
   }
   $("esempio-consumi").addEventListener("click", async () => {
@@ -2894,10 +2908,8 @@
     if (consumi.length < 3) { messaggio("messaggio-firma", "Servono almeno tre mesi di consumi (2025-01;4170).", true); return; }
     let gg = null, fonte = "";
     if (stato.comune) {
-      try {
-        const r = await fetch(`/api/edifici/gradi-giorno/${stato.comune.istat}?dal=${consumi[0].mese}&al=${consumi[consumi.length - 1].mese}`);
-        if (r.ok && /json/.test(r.headers.get("Content-Type") || "")) { const d = await r.json(); gg = new Map(d.mesi.map((m) => [m.mese, m.gg20])); fonte = d.fonte; }
-      } catch { /* server non raggiungibile */ }
+      const ordine = consumi.map((c) => c.mese).sort(), d = await gradiGiornoMensili(`?dal=${ordine[0]}&al=${ordine[ordine.length - 1]}`);
+      if (d && Array.isArray(d.mesi)) { gg = new Map(d.mesi.map((m) => [m.mese, m.gg20])); fonte = d.fonte; }
     }
     let sintetici = false;
     if (!gg && stato.consumiSintetici) {   // solo per i consumi d'esempio: i loro gradi giorno, anch'essi sintetici
@@ -2911,15 +2923,20 @@
     stato.firma = { ...f, unita, mesi: punti.map((p, i) => ({ mese: p.mese, consumo: p.consumo, gg20: Number.isFinite(p.gg) ? p.gg : null, atteso: f.atteso[i] })), sintetici, fonte };
     const box = $("firma"); box.innerHTML = "";
     const t = h("table", "totali"), b = t.createTBody();
-    const anno = punti.reduce((s, p) => s + p.consumo, 0) * 12 / punti.length;
+    // anno intero: somma dei dodici mesi; se ne mancano, stima con la firma e i gradi giorno medi; altrimenti niente (02/01/2027)
+    const manca = new Set(punti.map((p) => p.mese.slice(5, 7))).size < 12, medi = !manca ? null : sintetici ? mesiMedi(stato.consumiSintetici) : mesiMedi(((await gradiGiornoMensili()) || { mesi: [] }).mesi);
+    const ANNO = CONSUMI.annoDaMesi(punti, f, medi), anno = ANNO.valore; stato.firma.anno = ANNO; stato.firma.vettore = $("vettore").value;
     const s = stato.superfici || {}, lorda = s.superficie_lorda && s.superficie_lorda.valore, netta = s.superficie_netta && s.superficie_netta.valore;
     const vol = stato.geometria && stato.geometria.volume_lordo;
-    const norm = [["Consumo annuo (dai mesi inseriti)", anno, unita, 0], [`Per m² lordo`, lorda ? anno / lorda : null, `${unita}/m²`, 2],
-      [`Per m² netto`, netta ? anno / netta : null, `${unita}/m²`, 2], [`Per m³ lordo`, vol ? anno / vol : null, `${unita}/m³`, 3]];
+    const norm = [[`Consumo annuo (${{ completo: "dai mesi inseriti", stima: "stima: i mesi mancanti dalla firma", manca: "mancano dei mesi" }[ANNO.modo]})`, anno, unita, 0], [`Per m² lordo`, lorda && anno !== null ? anno / lorda : null, `${unita}/m²`, 2],
+      [`Per m² netto`, netta && anno !== null ? anno / netta : null, `${unita}/m²`, 2], [`Per m³ lordo`, vol && anno !== null ? anno / vol : null, `${unita}/m³`, 3]];
     stato.normalizzati = norm.filter((x) => x[1] !== null).map(([voce, valore, u]) => ({ voce, valore, unita: u }));
     [["Carico di base", f.base, `${unita}/mese`, 0], ["Sensibilità al clima", f.pendenza, `${unita}/(°C·giorno)`, 2], ["R²", f.r2, "", 2], ...norm]
       .forEach(([n, v, u, d]) => { const r = b.insertRow(); r.appendChild(h("th", null, n)); r.appendChild(h("td", "num", `${fmt(v, d)} ${u}`)); });
     box.appendChild(t);
+    if (ANNO.modo !== "completo") box.appendChild(h("p", "aiuto", ANNO.modo === "stima" ? `Mancano ${fmt(ANNO.mancanti.length)} mesi su 12: il loro consumo è stimato con la firma e i gradi giorno medi del comune.`
+      : `Il consumo di un anno non si può dire: mancano ${fmt(ANNO.mancanti.length)} mesi su 12 e ${ANNO.perche}. Moltiplicare i mesi che hai darebbe un numero sbagliato.`));
+    { const u = CONSUMI.inKwh(1, unita, combustibileQui()); if (u.errore) box.appendChild(h("p", "aiuto attenzione", `Attenzione: ${u.errore}. Nella classifica questo consumo non entra finché l'unità non è chiara.`)); }
     messaggio("messaggio-firma", sintetici ? "Firma calcolata con i gradi giorno sintetici dell'esempio (il server non ha ancora l'archivio meteo)."
       : `Firma calcolata con i gradi giorno reali di ${stato.comune.nome}. ${fonte}`);
     if (G) G.registra($("grafico-firma"), (dest, mis) => disegnaFirma(dest, mis), { titolo: "Firma energetica" });
@@ -3530,31 +3547,37 @@
 
   // ------------------------------------------------------------------ Fase B: classifica di priorità (analisi 4)
   const CHIAVE_PRIORITA = "eugenio_priorita";
-  const NOMI_CRITERI = { intensita: "Consumo per m²", sensibilita: "Sensibilità al clima", base: "Carico di base", costo: "Costo per m²", fv: "FV possibile per m²" };
-  const KWH_SMC = 0.03852 * 1e3 / 3.6;            // PCS convenzionale 0,03852 GJ/Smc ≈ 10,70 kWh/Smc
-  let pesi = { ...E.PESI_PRIORITA };
+  const NOMI_CRITERI = { intensita: "Consumo termico per m²", elettrico: "Consumo elettrico per m²", sensibilita: "Sensibilità al clima", base: "Carico di base", costo: "Costo per m²", fv: "FV possibile per m²" };
+  // unità e combustibili in consumi_calcoli.js, sul potere calorifico inferiore come nel Fabbisogno (02/01/2027)
+  let pesi = { ...(CONSUMI ? CONSUMI.PESI : E.PESI_PRIORITA) };
   function leggiPriorita() { try { return JSON.parse(localStorage.getItem(CHIAVE_PRIORITA) || "[]"); } catch { return []; } }
   function salvaPriorita(l) { try { localStorage.setItem(CHIAVE_PRIORITA, JSON.stringify(l)); } catch { /* solo per la pagina aperta */ } stato.sedi = l; }
   stato.sedi = leggiPriorita();
-  const inKwh = (v, u) => (/smc|m3|m³/i.test(u || "") ? v * KWH_SMC : /mwh/i.test(u || "") ? v * 1000 : v);
-  function sedeDaQui() {
+  const poteri = () => (window.EUGENIO_CONSUMI_PAGINA ? window.EUGENIO_CONSUMI_PAGINA.poteri() : {});
+  const combustibileQui = () => { const v = $("vettore").value; return v === "termica" ? "calore" : v; };
+  async function ggComune(istat) {
+    try { stato.dpr412 = stato.dpr412 || fetch("dati/dpr412.json").then((r) => r.json()); const c = (await stato.dpr412).comuni[istat]; return c ? c[0] : null; } catch { stato.dpr412 = null; return null; }
+  }
+  async function sedeDaQui() {
     const s = stato.superfici || {}, lorda = s.superficie_lorda && s.superficie_lorda.valore;
     if (!lorda) return null;
-    const F = stato.firma, u = F ? F.unita : "";
-    const anno = F ? F.mesi.reduce((x, m) => x + m.consumo, 0) * 12 / F.mesi.length : null;
+    const F = stato.firma, v = F ? F.vettore === "termica" ? "calore" : F.vettore : null, k = F ? CONSUMI.inKwh(1, F.unita, v, poteri()) : { kwh: null, errore: null };
+    const anno = F && k.kwh !== null && F.anno.valore !== null ? F.anno.valore * k.kwh : null, elettrico = v === "elettricita";
     const fv = stato.fv ? stato.fv.reduce((x, a) => x + a.kwh, 0) : null;
     const costo = E.numero($("costo-edificio") ? $("costo-edificio").value : null);
+    const prima = leggiPriorita().find((y) => y.id === `${stato.edificio}` && "termico" in y) || {};      // l'altro vettore, aggiunto prima, resta
     return { id: `${stato.edificio}`, nome: `Edificio ${stato.edificio}` + (stato.comune ? ` (${stato.comune.nome})` : ""), superficie: lorda,
-      kwh_m2: anno ? inKwh(anno, u) / lorda : null, sensibilita: F ? inKwh(F.pendenza, u) / lorda : null,
-      base_quota: F && anno ? Math.max(0, Math.min(1, F.base * 12 / anno)) : null, fv_kwh_m2: fv ? fv / lorda : null,
-      costo_m2: costo ? costo / lorda : null, s_su_v: stato.geometria ? stato.geometria.s_su_v : null,
+      uso: $("uso-priorita").value || stato.uso || (stato.corpi[0] || {}).uso || "", gg: stato.comune ? await ggComune(stato.comune.istat) : null,
+      termico: !elettrico && F ? anno : prima.termico ?? null, elettrico: elettrico ? anno : prima.elettrico ?? null, errore: F ? k.errore || (F.anno.valore === null ? "manca il consumo di un anno intero" : null) : null,
+      sensibilita: !elettrico && F && k.kwh !== null ? F.pendenza * k.kwh / lorda : prima.sensibilita ?? null, base_quota: !elettrico && F && F.anno.valore ? Math.max(0, Math.min(1, F.base * 12 / F.anno.valore)) : prima.base_quota ?? null,
+      fv_kwh_m2: fv ? fv / lorda : null, costo_m2: costo ? costo / lorda : null, s_su_v: stato.geometria ? stato.geometria.s_su_v : null,
       sintetico: stato.sintetico || !!(F && F.sintetici), fonte: "pagina 3D" };
   }
-  $("aggiungi-priorita").addEventListener("click", () => {
-    const x = sedeDaQui();
+  $("aggiungi-priorita").addEventListener("click", async () => {
+    const x = CONSUMI ? await sedeDaQui() : null;
     if (!x) { messaggio("messaggio-priorita", "Serve la superficie lorda dell'edificio (passo «Piani e superfici»).", true); return; }
     const l = leggiPriorita().filter((y) => y.id !== x.id); l.push(x); salvaPriorita(l); classifica();
-    messaggio("messaggio-priorita", `${x.nome} aggiunto` + (x.kwh_m2 === null ? ": senza consumi (calcola prima la firma) conta solo per gli altri criteri." : "."));
+    messaggio("messaggio-priorita", `${x.nome} aggiunto` + (x.errore ? `, ma senza questo consumo: ${x.errore}.` : x.termico === null && x.elettrico === null ? ": senza consumi (calcola prima la firma) conta solo per gli altri criteri." : x.elettrico === null ? ". Per l'elettricità calcola la firma con il vettore «energia elettrica» e aggiungilo di nuovo." : "."));
   });
   $("svuota-priorita").addEventListener("click", () => { salvaPriorita([]); classifica(); messaggio("messaggio-priorita", "Classifica svuotata."); });
   $("file-priorita").addEventListener("change", async (ev) => {
@@ -3565,20 +3588,27 @@
       const tit = righe[0].map((x) => E.norm(String(x).replace(/\s*[([].*$/, "")));
       const col = (...n) => tit.findIndex((x) => n.includes(x));
       const c = { nome: col("nome", "sede", "edificio", "descrizione"), sup: col("superficie", "superficie_lorda", "sup_lorda", "slp", "m2"),
-        ter: col("consumo_termico", "termico", "gas", "calore"), ut: col("unita_termico", "unita_gas"), ele: col("consumo_elettrico", "elettrico", "energia_elettrica"),
+        ter: col("consumo_termico", "termico", "gas", "calore"), ut: col("unita_termico", "unita_gas", "unita"), comb: col("combustibile", "vettore", "vettore_termico"), uso: col("uso", "destinazione", "destinazione_d_uso"), com: col("comune", "istat", "codice_istat"), gg: col("gradi_giorno", "gg"), ele: col("consumo_elettrico", "elettrico", "energia_elettrica"),
         costo: col("costo", "costo_annuo", "spesa"), fv: col("fv_kwh", "fv", "fotovoltaico"), sens: col("sensibilita"), base: col("base", "carico_base") };
       if (c.nome < 0 || c.sup < 0) throw new Error("servono almeno le colonne «nome» e «superficie»");
       const n = (r, i) => (i < 0 ? null : T.numero(r[i], { decimalePunto: d.decimalePunto }));
-      const nuove = righe.slice(1).filter((r) => r.length > 1 && !String(r[0]).startsWith("#")).map((r, i) => {
-        const sup = n(r, c.sup); if (!(sup > 0)) return null;
-        const ter = n(r, c.ter), ele = n(r, c.ele), ut = c.ut >= 0 ? r[c.ut] : "kWh";
-        const kwh = (ter !== null ? inKwh(ter, ut) : 0) + (ele || 0);
-        return { id: `file-${i}-${r[c.nome]}`, nome: String(r[c.nome]).slice(0, 80), superficie: sup, kwh_m2: ter !== null || ele !== null ? kwh / sup : null,
+      const SC = window.EUGENIO_SCELTA_COMUNE, persi = [], senzaComune = [], nuove = [];
+      const usoDa = (t) => { const x = E.norm(t || ""); return /scuol|istitut|asil/.test(x) ? "scuola" : /uffic|municip/.test(x) ? "uffici" : /osped|rsa|sanit/.test(x) ? "ospedale" : /resid|abit|casa|condom/.test(x) ? "residenziale" : /negoz|commerc/.test(x) ? "commerciale" : /capann|palestr|industr/.test(x) ? "capannone" : x; };
+      const gradi = async (t) => {                       // codice ISTAT, «Rimini» o «Rimini (RN)»; un nome che vale per più comuni non si indovina
+        const x = String(t || "").trim(); if (!x || !SC) return null; if (/^\d{5,6}$/.test(x)) return ggComune(x.padStart(6, "0"));
+        const m = /^(.*?)\s*\(([A-Za-z]{2})\)$/.exec(x), l = (await SC.conNome(m ? m[1] : x).catch(() => [])).filter((c) => !m || c.prov === m[2].toUpperCase()); return l.length === 1 ? ggComune(l[0].istat) : null;
+      };
+      for (const [i, r] of righe.slice(1).filter((x) => x.length > 1 && !String(x[0]).startsWith("#")).entries()) {
+        const sup = n(r, c.sup); if (!(sup > 0)) continue;
+        const ter = n(r, c.ter), ele = n(r, c.ele), ut = c.ut >= 0 ? r[c.ut] : "kWh", nome = String(r[c.nome]).slice(0, 80), K = ter === null ? { kwh: null } : CONSUMI.inKwh(ter, ut, c.comb >= 0 ? CONSUMI.qualeCombustibile(r[c.comb]) : null, poteri());
+        if (K.errore) persi.push(`${nome} (${K.errore})`);
+        const gg = n(r, c.gg) ?? (c.com >= 0 ? await gradi(r[c.com]) : null); if (!gg && K.kwh !== null) senzaComune.push(nome);
+        nuove.push({ id: `file-${i}-${nome}`, nome, superficie: sup, uso: c.uso >= 0 ? usoDa(r[c.uso]) : "", gg, termico: K.kwh, elettrico: ele,
           sensibilita: n(r, c.sens) !== null ? n(r, c.sens) / sup : null, base_quota: n(r, c.base), costo_m2: n(r, c.costo) !== null ? n(r, c.costo) / sup : null,
-          fv_kwh_m2: n(r, c.fv) !== null ? n(r, c.fv) / sup : null, fonte: `file ${f.name}` };
-      }).filter(Boolean);
+          fv_kwh_m2: n(r, c.fv) !== null ? n(r, c.fv) / sup : null, fonte: `file ${f.name}` });
+      }
       salvaPriorita([...leggiPriorita().filter((y) => !String(y.id).startsWith("file-")), ...nuove]); classifica();
-      messaggio("messaggio-priorita", `${nuove.length} sedi lette dal file. ${d.nota || ""}`);
+      messaggio("messaggio-priorita", `${nuove.length} sedi lette dal file. ${d.nota || ""}${persi.length ? ` Consumo termico non contato: ${persi.slice(0, 5).join("; ")}${persi.length > 5 ? "; …" : ""}.` : ""}${senzaComune.length ? ` Senza correzione per il clima, manca il comune o non è chiaro: ${senzaComune.slice(0, 5).join(", ")}${senzaComune.length > 5 ? ", …" : ""}.` : ""}`, persi.length > 0);
     } catch (e) { messaggio("messaggio-priorita", `File non letto: ${e.message || e}`, true); }
   });
   function campiPesi() {
@@ -3594,22 +3624,29 @@
     const box = $("priorita"); box.innerHTML = "";
     const l = stato.sedi || [];
     if (!l.length) { stato.priorita = null; return; }
-    const righe = E.priorita(l, pesi);
-    stato.priorita = { righe, pesi: { ...pesi } };
+    if (!CONSUMI) return;
+    const K = CONSUMI.classifica(l, pesi), righe = K.righe;
+    stato.priorita = { righe: righe.map((x) => ({ ...x, kwh_m2: x.termico_m2 === null && x.elettrico_m2 === null ? null : (x.termico_corretto || 0) + (x.elettrico_m2 || 0) })), pesi: { ...pesi }, ggRiferimento: K.ggRiferimento };
     const t = h("table"), r1 = t.createTHead().insertRow();
-    ["Posto", "Sede", "Punteggio", ...Object.values(NOMI_CRITERI), "kWh/m²", ""].forEach((x, k) => r1.appendChild(h("th", k > 1 ? "num" : null, x)));
+    ["Posto", "Sede", "Punteggio", "Termico kWh/m²", "a pari clima", "Elettrico kWh/m²", ...Object.values(NOMI_CRITERI).map((x) => `Punti: ${x[0].toLowerCase()}${x.slice(1)}`.replace("fV", "FV")), ""].forEach((x, k) => r1.appendChild(h("th", k > 1 ? "num" : null, x)));
     const b = t.createTBody();
     righe.forEach((x) => {
-      const r = b.insertRow();
-      r.appendChild(h("td", "num", x.posto ?? "—")); r.appendChild(h("th", null, x.nome + (x.sintetico ? " (sintetico)" : "")));
+      const r = b.insertRow(), nome = h("th", null, x.nome + (x.sintetico ? " (sintetico)" : ""));
+      r.appendChild(h("td", "num", x.posto ?? "—")); if (x.uso) nome.appendChild(h("small", "aiuto", ` ${x.uso}`)); r.appendChild(nome);
       r.appendChild(h("td", "num", fmt(x.punteggio)));
+      r.append(h("td", "num", fmt(x.termico_m2)), h("td", "num", x.clima ? fmt(x.termico_corretto) : "—"), h("td", "num", fmt(x.elettrico_m2)));
       Object.keys(NOMI_CRITERI).forEach((k) => r.appendChild(h("td", "num", x.punteggi[k] === undefined || x.punteggi[k] === null ? "—" : fmt(x.punteggi[k]))));
-      r.appendChild(h("td", "num", fmt(x.kwh_m2)));
       const tx = h("td"), bt = h("button", "filtro", "Togli"); bt.type = "button";
       bt.addEventListener("click", () => { salvaPriorita(leggiPriorita().filter((y) => y.id !== x.id)); classifica(); });
       tx.appendChild(bt); r.appendChild(tx);
     });
     box.appendChild(t);
+    const note = [], nomi = (f) => righe.filter(f).map((x) => x.nome).slice(0, 5).join(", "), un = righe.filter((x) => (x.termico_m2 === null) !== (x.elettrico_m2 === null)), gruppi = [...new Set(righe.flatMap((x) => Object.values(x.gruppi)).filter((x) => x && x !== "tutte"))];
+    if (K.ggRiferimento) note.push(`«A pari clima»: consumo termico riportato a ${fmt(K.ggRiferimento)} gradi giorno, la media delle sedi. La parte che non dipende dal clima, se è nota, resta com'è.`);
+    note.push(gruppi.length ? `Confronto dentro lo stesso uso per: ${gruppi.join(", ")}. Gli altri sono confrontati con tutte le sedi.` : "Confronto fra tutte le sedi: per confrontare dentro lo stesso uso ne servono almeno tre.");
+    if (un.length) note.push(`Con un solo vettore fra termico ed elettrico: ${nomi((x) => un.includes(x))}. Il punteggio usa solo i criteri che hai: completa i dati prima di decidere.`);
+    if (righe.some((x) => x.vecchia)) note.push(`Salvate con il calcolo di prima, senza separare termico ed elettrico: ${nomi((x) => x.vecchia)}. Aggiungile di nuovo per contare il consumo.`);
+    note.forEach((x) => box.appendChild(h("p", "aiuto", x))); stato.priorita.note = note;
     if (l.length < 3) box.appendChild(h("p", "aiuto", "Con meno di tre sedi la classifica dice poco: aggiungine altre."));
   }
   campiPesi(); classifica();
