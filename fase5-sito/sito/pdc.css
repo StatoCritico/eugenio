@@ -40,4 +40,5 @@
 .pdc-metodo p, .pdc-metodo li { margin: .5rem 0; }
 @media (max-width: 860px) { .pdc-accanto { display: none; } }
 .pagina-pdc #mappa[hidden] { display: none; }
-.pagina-pdc .mappa-area > h1, .pagina-pdc .mappa-area > .sotto { align-self: flex-start; margin-left: 0; }
+/* la colonna ha la barra a sinistra (direzione invertita): larghezza piena, così il testo parte sempre da sinistra */
+.pagina-pdc .mappa-area > h1, .pagina-pdc .mappa-area > .sotto { max-width: none; }
